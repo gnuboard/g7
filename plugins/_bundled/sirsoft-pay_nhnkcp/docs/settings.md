@@ -34,7 +34,9 @@
 기본값 파일: `config/settings/defaults.json` · 설정 화면 레이아웃: `resources/layouts/admin/plugin_settings.g7.html`
 <!-- @generated:settings-schema END -->
 
-**REST 테스트 인증 자료의 대체값** — 테스트 모드에서 `test_cert_pem`·`test_private_key_pem` 을 둘 다 비우면 플러그인에 동봉한 KCP 공개 테스트 서비스 인증서·개인키(KCP 개발자센터 공개본, 2031-06-28 만료, 비밀번호 공개값)를 쓴다. 하나만 넣으면 메우지 않고 저장 검증이 빠진 쪽을 알린다. 라이브(`live_*`)에는 대체값이 없다. 시스템 점검 응답 `summary.rest_credentials.source` 가 `stored`·`public_test` 로 출처를 알린다(PO 결정 2026-11-04).
+**REST 인증 자료 칸의 표시** — 테스트 인증 자료 칸은 테스트 모드에서만 보입니다. 라이브 칸은 전환 전에 미리 넣을 수 있도록 두 모드 모두에서 보입니다. 라이브 모드에서 숨겨도 저장된 테스트 값은 지워지지 않습니다.
+
+**REST 테스트 인증 자료의 대체값** — 테스트 모드에서 `test_cert_pem`·`test_private_key_pem` 을 둘 다 비우면 플러그인에 동봉한 KCP 공개 테스트 서비스 인증서·개인키(KCP 개발자센터 공개본, 2031-06-28 만료, 비밀번호 공개값)를 쓴다. 하나만 넣으면 메우지 않고 저장 검증이 빠진 쪽을 알린다. 라이브(`live_*`)에는 대체값이 없다. 시스템 점검 응답 `summary.rest_credentials.source` 가 `stored`·`public_test` 로 출처를 알린다.
 
 <!-- @intent START -->
 `test_*`/`live_*` 쌍 구조는 `sirsoft-pay_kginicis`와 동일한 이유입니다 — 테스트 모드와 운영

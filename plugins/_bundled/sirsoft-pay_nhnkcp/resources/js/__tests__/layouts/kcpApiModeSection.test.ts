@@ -27,6 +27,12 @@ function findById(node: unknown, id: string): Node | null {
   return null;
 }
 
+/** 컴포넌트 표시 조건을 주어진 폼 값으로 평가한다. */
+function isVisible(id: string, form: Node): boolean {
+  const expression = String(findById(settingsLayout, id)?.if ?? '').replace(/^\{\{|\}\}$/g, '');
+  return Boolean(new Function('_local', `return (${expression});`)({ form }));
+}
+
 /** 저장 단추의 PUT 호출 성공 처리 목록을 꺼낸다. */
 function saveSuccessActions(): Node[] {
   const button = findById(settingsLayout, 'save_button');
@@ -46,6 +52,18 @@ describe('NHN KCP 환경설정 — KCP 연동 방식 구역', () => {
     for (const id of ['rest_test_credentials', 'rest_live_credentials']) {
       expect(findById(settingsLayout, id)?.if, id).toContain("api_mode === 'rest'");
     }
+  });
+
+  // @scenario mode=rest
+  // @effects live_mode_hides_test_credentials
+  it('REST 라이브 모드면 테스트 칸을 숨기고, 라이브 칸은 전환 준비를 위해 테스트 모드에서도 보인다', () => {
+    const live = { api_mode: 'rest', is_test_mode: false };
+    const test = { api_mode: 'rest', is_test_mode: true };
+
+    expect(isVisible('rest_test_credentials', live)).toBe(false);
+    expect(isVisible('rest_test_credentials', test)).toBe(true);
+    expect(isVisible('rest_live_credentials', live)).toBe(true);
+    expect(isVisible('rest_live_credentials', test)).toBe(true);
   });
 
   // @scenario mode=rest

@@ -61,7 +61,7 @@ NHN KCP Standard Pay 결제를 그누보드7 `sirsoft-ecommerce` 모듈에 연�
 ```mermaid
 flowchart LR
   A[체크아웃 주문 생성] -->|PC| B["payplus_web.jsp 결제창 iframe 로드"]
-  A -->|모바일| C["/mobile/approval-key 호출 → SOAP 승인키 발급"]
+  A -->|모바일| C["/mobile/approval-key 호출 → 승인키 발급(REST 거래등록 또는 기존 SOAP)"]
   B --> D["/payment/callback (enc_data·enc_info)"]
   C --> E["모바일 결제창 → /payment/callback"]
   D --> F[서버가 KCP CLI 실행해 승인 확인]
@@ -90,7 +90,7 @@ PC 결제 승인은 `NhnKcpApiService`가 OS 를 판별해 `pp_cli`/`pp_cli_x64`
 |---|---|
 | 그누보드7 코어 | `>=7.2.1` |
 | PHP | `^8.2` |
-| PHP 확장(권장) | `soap` — 모바일 결제(SmartPhone Pay) 승인키 발급에 필요 |
+| PHP 확장(권장) | `soap` — 기존 방식(CLI·SOAP)의 모바일 결제 승인키 발급에 필요 — REST API 방식은 쓰지 않음 |
 | 의존 모듈 | `sirsoft-ecommerce` `>=1.4.0` |
 | 외부 스크립트 호스트 | `testpay.kcp.co.kr`, `pay.kcp.co.kr`, `testnpay.kcp.co.kr`, `npay.kcp.co.kr`, `testspay.kcp.co.kr`, `spay.kcp.co.kr` |
 <!-- @generated:requirements END -->
@@ -302,7 +302,7 @@ php artisan plugin:update sirsoft-pay_nhnkcp --force
 | 결제 승인 시 res_cd=9502 오류 | `plugin:update` 가 CLI 바이너리 실행 권한을 0664 로 되돌림 | 관리자 설정 화면의 시스템 점검을 실행하거나 `chmod 755` 로 직접 복구 |
 | 가상계좌 입금통보가 반영되지 않음 | 운영 환경 IP 화이트리스트에 KCP 통보 서버 IP가 없음 | 최신 연동 가이드의 통보 서버 IP로 화이트리스트를 갱신 |
 | 결제 요청이 CLI 인자 오류로 거부됨 | 주문번호·인코딩 데이터 등에 위험 문자/제어문자 포함 | `assertSafeCliValue()`가 의도적으로 거부한 것 — 원인 값을 정제하지 말고 왜 그런 값이 만들어졌는지 상위 데이터를 확인 |
-| 모바일 결제 승인키 발급 실패 | PHP SOAP 확장 미설치 또는 WSDL 파일 누락 | `php -m`으로 soap 확장 확인, `bin/*.wsdl` 존재 확인 |
+| 모바일 결제 승인키 발급 실패 (기존 방식) | PHP SOAP 확장 미설치 또는 WSDL 파일 누락 | `php -m`으로 soap 확장 확인, `bin/*.wsdl` 존재 확인 |
 | 결제 성공했는데 간편결제 버튼 클릭 시 오류 | KCP 계약이 없는 결제수단/간편결제를 활성화 | 계약이 완료된 결제수단만 관리자 설정에서 활성화 |
 <!-- @intent END -->
 

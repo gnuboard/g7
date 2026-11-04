@@ -926,7 +926,7 @@
                                                 "text": "$t:sirsoft-pay_nhnkcp.settings.cert_summary_title"
                                             },
                                             {
-                                                "comment": "테스트 칸을 비워 플러그인에 들어 있는 KCP 공개 테스트 인증서를 쓰는 중임을 알린다 (PO 결정 2026-11-04)",
+                                                "comment": "테스트 칸을 비워 플러그인에 들어 있는 KCP 공개 테스트 인증서를 쓰는 중임을 알린다",
                                                 "id": "rest_cert_public_test_badge",
                                                 "type": "basic",
                                                 "name": "P",
@@ -966,7 +966,7 @@
                                         "id": "rest_test_credentials",
                                         "type": "basic",
                                         "name": "Div",
-                                        "if": "{{_local.form && _local.form.api_mode === 'rest'}}",
+                                        "if": "{{_local.form && _local.form.api_mode === 'rest' && _local.form.is_test_mode}}",
                                         "props": {
                                             "className": "paynhnkcp:space-y-6"
                                         },

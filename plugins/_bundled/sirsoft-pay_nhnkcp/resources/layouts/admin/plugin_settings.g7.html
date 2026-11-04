@@ -177,13 +177,13 @@ e2e:allow KCP 연동 방식 구역(표시 조건)과 저장 뒤 시스템 점검
           </div>
           <div data-ref="rest_cert_summary" data-if="{{_local.form?.api_mode === 'rest' &amp;&amp; !!health.data?.summary?.rest_credentials?.subject}}" class="paynhnkcp:p-3 paynhnkcp:rounded paynhnkcp:border paynhnkcp:border-gray-200 paynhnkcp:dark:border-gray-700 paynhnkcp:text-sm paynhnkcp:space-y-1">
             <p class="pay-nhnkcp-form-label">$t:sirsoft-pay_nhnkcp.settings.cert_summary_title</p>
-            <!-- 테스트 칸을 비워 플러그인에 들어 있는 KCP 공개 테스트 인증서를 쓰는 중임을 알린다 (PO 결정 2026-11-04) -->
+            <!-- 테스트 칸을 비워 플러그인에 들어 있는 KCP 공개 테스트 인증서를 쓰는 중임을 알린다 -->
             <p data-ref="rest_cert_public_test_badge" data-if="{{health.data?.summary?.rest_credentials?.source === 'public_test'}}" class="paynhnkcp:text-xs paynhnkcp:font-medium pay-nhnkcp-tone-info">$t:sirsoft-pay_nhnkcp.settings.cert_summary_public_test</p>
             <p class="pay-nhnkcp-text-secondary paynhnkcp:text-xs">$t:sirsoft-pay_nhnkcp.settings.cert_summary_subject: {{health.data.summary.rest_credentials.subject}}</p>
             <p class="pay-nhnkcp-text-secondary paynhnkcp:text-xs">$t:sirsoft-pay_nhnkcp.settings.cert_summary_valid_to: {{health.data.summary.rest_credentials.valid_to ?? ''}} ($t:sirsoft-pay_nhnkcp.settings.cert_summary_days_left {{health.data.summary.rest_credentials.days_left ?? ''}})</p>
             <p class="pay-nhnkcp-text-secondary paynhnkcp:text-xs paynhnkcp:font-mono paynhnkcp:break-all">$t:sirsoft-pay_nhnkcp.settings.cert_summary_fingerprint: {{health.data.summary.rest_credentials.fingerprint}}</p>
           </div>
-          <div data-ref="rest_test_credentials" data-if="{{_local.form &amp;&amp; _local.form.api_mode === 'rest'}}" class="paynhnkcp:space-y-6">
+          <div data-ref="rest_test_credentials" data-if="{{_local.form &amp;&amp; _local.form.api_mode === 'rest' &amp;&amp; _local.form.is_test_mode}}" class="paynhnkcp:space-y-6">
             <div>
               <h4 class="pay-nhnkcp-form-label">$t:sirsoft-pay_nhnkcp.settings.rest_test_credentials_title</h4>
               <p class="pay-nhnkcp-form-hint">$t:sirsoft-pay_nhnkcp.settings.rest_test_credentials_hint</p>
