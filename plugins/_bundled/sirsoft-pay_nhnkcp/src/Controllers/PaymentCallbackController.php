@@ -325,7 +325,15 @@ class PaymentCallbackController
 
             // 3단계: KCP CLI로 최종 승인 확인. 청구액(ordr_mony)은 주문 저장값에서 산정한 금액을 싣는다 —
             // KCP 가 결제창에서 인증된 금액과 대조해 다르면 승인 자체를 거절한다.
-            $pgResponse = $this->apiService->approvePayment($encData, $encInfo, $ordrIdxx, $custIp, $expectedAmount);
+            $pgResponse = $this->apiService->approvePayment(
+                $encData,
+                $encInfo,
+                $ordrIdxx,
+                $custIp,
+                $expectedAmount,
+                (string) ($validated['tran_cd'] ?? ''),
+                (string) ($order->payment?->paymentMethodId() ?? ''),
+            );
 
             HookManager::doAction('sirsoft-pay_nhnkcp.payment.after_confirm', $hookOrder, $pgResponse);
 
@@ -760,7 +768,15 @@ class PaymentCallbackController
             // PC: CLI 호출. 호출 자체 실패(권한 누락 / pub.key 부재 등)는 발급 여부 미확정이므로 안전하게 실패 처리.
             // 발급 요청에도 청구액(ordr_mony)을 실어 KCP 가 결제창 금액과 다르면 발급을 거절하게 한다.
             try {
-                $pgResponse = $this->apiService->approvePayment($encData, $encInfo, $ordrIdxx, $custIp, $expectedAmount);
+                $pgResponse = $this->apiService->approvePayment(
+                    $encData,
+                    $encInfo,
+                    $ordrIdxx,
+                    $custIp,
+                    $expectedAmount,
+                    (string) ($validated['tran_cd'] ?? ''),
+                    (string) ($order->payment?->paymentMethodId() ?? ''),
+                );
             } catch (\Exception $e) {
                 Log::error('KCP: vbank CLI exception — treating as issuance failure', [
                     'ordr_idxx' => $ordrIdxx,
@@ -922,7 +938,7 @@ class PaymentCallbackController
                 vbankNumber: $this->stringOrNullValue($account),
                 vbankHolder: $this->stringOrNullValue($pgResponse['depositor'] ?? null),
                 vbankDueAt: $vbankDueAt,
-                paymentDevice: $isMobile ? 'mobile' : 'pc',
+                paymentDevice: $isMobile ? 'mobile' : DeviceDetector::detect($request),
                 paymentMeta: [
                     'result_code' => $pgResponse['res_cd'] ?? null,
                     'tno' => $tno ?: null,

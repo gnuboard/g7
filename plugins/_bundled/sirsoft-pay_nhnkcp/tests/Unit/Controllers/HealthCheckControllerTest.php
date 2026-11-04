@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Plugins\Sirsoft\PayNhnkcp\Tests\Unit\Controllers;
 
 use App\Http\Controllers\Api\Base\AdminBaseController;
+use App\Services\PluginSettingsService;
 use Illuminate\Support\Facades\Http;
 use Plugins\Sirsoft\PayNhnkcp\Controllers\HealthCheckController;
 use Plugins\Sirsoft\PayNhnkcp\Tests\PluginTestCase;
@@ -41,7 +42,7 @@ class HealthCheckControllerTest extends PluginTestCase
             'api.ipify.org*' => Http::response(['ip' => '203.0.113.45']),
         ]);
 
-        $response = (new HealthCheckController)->check();
+        $response = app(HealthCheckController::class)->check();
         $payload = $response->getData(true);
 
         $this->assertSame('203.0.113.45', data_get($payload, 'data.summary.cancel_server_ip.address'));
@@ -67,7 +68,7 @@ class HealthCheckControllerTest extends PluginTestCase
         $this->app['request']->server->set('SERVER_ADDR', '198.51.100.7');
         $_SERVER['SERVER_ADDR'] = '198.51.100.7';
 
-        $response = (new HealthCheckController)->check();
+        $response = app(HealthCheckController::class)->check();
         $payload = $response->getData(true);
 
         $this->assertSame('198.51.100.7', data_get($payload, 'data.summary.cancel_server_ip.address'));
@@ -94,7 +95,7 @@ class HealthCheckControllerTest extends PluginTestCase
         ]);
         app()->setLocale('en');
 
-        $payload = (new HealthCheckController)->check()->getData(true);
+        $payload = app(HealthCheckController::class)->check()->getData(true);
 
         $checks = data_get($payload, 'data.checks', []);
         $this->assertNotEmpty($checks);
@@ -124,7 +125,7 @@ class HealthCheckControllerTest extends PluginTestCase
             'api.ipify.org*' => Http::response(['ip' => '203.0.113.45']),
         ]);
 
-        $controller = new HealthCheckController;
+        $controller = app(HealthCheckController::class);
         $this->assertInstanceOf(AdminBaseController::class, $controller);
 
         $payload = $controller->check()->getData(true);
@@ -155,7 +156,7 @@ class HealthCheckControllerTest extends PluginTestCase
         $beforeMode = substr(sprintf('%o', fileperms($file)), -4);
 
         try {
-            $controller = new HealthCheckController;
+            $controller = app(HealthCheckController::class);
             $binDir = new \ReflectionProperty(HealthCheckController::class, 'binDir');
             $binDir->setAccessible(true);
             $binDir->setValue($controller, $dir);
@@ -177,5 +178,106 @@ class HealthCheckControllerTest extends PluginTestCase
             @unlink($file);
             @rmdir($dir);
         }
+    }
+
+    /**
+     * 통신 방식을 설정 서비스로 바꿔 끼운다.
+     *
+     * @param  array<string, mixed>  $settings  플러그인 설정
+     * @return void 반환값 없음
+     */
+    private function useSettings(array $settings): void
+    {
+        $mock = $this->createMock(PluginSettingsService::class);
+        $mock->method('get')->willReturn($settings);
+        $this->app->instance(PluginSettingsService::class, $mock);
+    }
+
+    /**
+     * REST 모드는 cURL·OpenSSL·인증 자료만 점검하고, 인증서 요약에는 원문·개인키를 싣지 않는다.
+     *
+     * @scenario case=c06
+     *
+     * @effects health_check_rest_mode_checks_rest_prerequisites
+     *
+     * @return void 반환값 없음
+     */
+    public function test_rest_mode_checks_rest_prerequisites_and_summarizes_certificate(): void
+    {
+        Http::fake(['api.ipify.org*' => Http::response(['ip' => '203.0.113.45'])]);
+        $private = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048]);
+        $csr = openssl_csr_new(['commonName' => 'G7TEST'], $private, ['digest_alg' => 'sha256']);
+        openssl_x509_export(openssl_csr_sign($csr, null, $private, 20, ['digest_alg' => 'sha256']), $cert);
+        openssl_pkey_export($private, $key, 'pw');
+        $this->useSettings([
+            'api_mode' => 'rest',
+            'is_test_mode' => true,
+            'test_cert_pem' => $cert,
+            'test_private_key_pem' => $key,
+            'test_private_key_password' => 'pw',
+        ]);
+
+        $payload = app(HealthCheckController::class)->check()->getData(true);
+
+        $this->assertSame(['curl_extension', 'openssl_extension', 'rest_credentials'], array_column(data_get($payload, 'data.checks'), 'id'));
+        $this->assertSame('rest', data_get($payload, 'data.summary.api_mode'));
+        $this->assertTrue(data_get($payload, 'data.summary.pc_payment_ready'));
+        // 20일 남은 인증서 — 쓸 수 있되 만료 임박 경고
+        $this->assertSame('warning', data_get($payload, 'data.checks.2.status'));
+        $this->assertSame('G7TEST', data_get($payload, 'data.summary.rest_credentials.subject'));
+        $this->assertSame('test', data_get($payload, 'data.summary.rest_credentials.mode'));
+        $this->assertNotNull(data_get($payload, 'data.summary.cancel_server_ip'));
+        $json = json_encode($payload);
+        $this->assertStringNotContainsString('BEGIN', $json);
+        $this->assertStringNotContainsString('PRIVATE KEY', $json);
+    }
+
+    /**
+     * REST 테스트 모드에서 테스트 인증 자료를 넣지 않았으면 동봉한 KCP 공개 테스트 인증서로 점검을 통과하고,
+     * 요약과 점검 줄이 「KCP 공개 테스트 인증서 사용 중」임을 알린다.
+     *
+     * @scenario case=c06
+     *
+     * @effects health_check_rest_test_mode_reports_public_test_credentials
+     *
+     * @return void 반환값 없음
+     */
+    public function test_rest_test_mode_without_credentials_reports_the_public_test_set(): void
+    {
+        Http::fake(['api.ipify.org*' => Http::response(['ip' => '203.0.113.45'])]);
+        $this->useSettings(['api_mode' => 'rest', 'is_test_mode' => true]);
+
+        $payload = app(HealthCheckController::class)->check()->getData(true);
+
+        $this->assertSame('ok', data_get($payload, 'data.checks.2.status'));
+        $this->assertTrue(data_get($payload, 'data.summary.pc_payment_ready'));
+        $this->assertSame('public_test', data_get($payload, 'data.summary.rest_credentials.source'));
+        $this->assertSame('2021062910000024', data_get($payload, 'data.summary.rest_credentials.subject'));
+        $this->assertStringContainsString(
+            (string) __('sirsoft-pay_nhnkcp::messages.health.rest_credentials.public_test_label'),
+            (string) data_get($payload, 'data.checks.2.detail'),
+        );
+    }
+
+    /**
+     * 기존 방식은 지금 점검 항목에 「2.0.0 에서 제거」 경고를 더한다(결제 준비 여부는 바꾸지 않는다).
+     *
+     * @scenario case=c07
+     *
+     * @effects health_check_legacy_mode_warns_removal_in_2_0_0
+     *
+     * @return void 반환값 없음
+     */
+    public function test_legacy_mode_adds_removal_warning(): void
+    {
+        Http::fake(['api.ipify.org*' => Http::response(['ip' => '203.0.113.45'])]);
+        $this->useSettings(['api_mode' => 'legacy', 'is_test_mode' => true]);
+
+        $payload = app(HealthCheckController::class)->check()->getData(true);
+        $notice = collect(data_get($payload, 'data.checks'))->firstWhere('id', 'legacy_api_mode');
+
+        $this->assertSame('legacy', data_get($payload, 'data.summary.api_mode'));
+        $this->assertSame('warning', $notice['status'] ?? null);
+        $this->assertStringContainsString('2.0.0', $notice['detail'] ?? '');
     }
 }

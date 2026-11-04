@@ -1,5 +1,5 @@
 {
-    "comment": "NHN KCP 결제 플러그인 환경설정 화면 — 상점 인증정보와 결제수단별 사용 여부를 정하고, 연동 상태를 함께 확인한다",
+    "comment": "NHN KCP 결제 플러그인 환경설정 화면 — 상점 인증정보와 결제수단별 사용 여부를 정하고, 연동 상태를 함께 확인한다\ne2e:allow KCP 연동 방식 구역(표시 조건)과 저장 뒤 시스템 점검 재요청 — 구조 Vitest(kcpApiModeSection.test.ts) + Playwright MCP 개발 사이트 T1~T7 실측(2026-11-03)",
     "version": "1.0.0",
     "layout_name": "plugin_settings",
     "extends": "_admin_base",
@@ -330,7 +330,7 @@
                                                 "props": {
                                                     "className": "pay-nhnkcp-text-secondary paynhnkcp:text-xs paynhnkcp:mt-1 paynhnkcp:ml-6"
                                                 },
-                                                "text": "$t:sirsoft-pay_nhnkcp.settings.health.pc_payment_requires"
+                                                "text": "{{health.data.summary.api_mode === 'rest' ? '$t:sirsoft-pay_nhnkcp.settings.health.pc_payment_requires_rest' : '$t:sirsoft-pay_nhnkcp.settings.health.pc_payment_requires'}}"
                                             }
                                         ]
                                     },
@@ -381,7 +381,7 @@
                                                 "props": {
                                                     "className": "pay-nhnkcp-text-secondary paynhnkcp:text-xs paynhnkcp:mt-1 paynhnkcp:ml-6"
                                                 },
-                                                "text": "$t:sirsoft-pay_nhnkcp.settings.health.mobile_payment_requires"
+                                                "text": "{{health.data.summary.api_mode === 'rest' ? '$t:sirsoft-pay_nhnkcp.settings.health.mobile_payment_requires_rest' : '$t:sirsoft-pay_nhnkcp.settings.health.mobile_payment_requires'}}"
                                             }
                                         ]
                                     },
@@ -432,7 +432,7 @@
                                                 "props": {
                                                     "className": "pay-nhnkcp-text-secondary paynhnkcp:text-xs paynhnkcp:mt-1 paynhnkcp:ml-6"
                                                 },
-                                                "text": "$t:sirsoft-pay_nhnkcp.settings.health.mobile_vbank_requires"
+                                                "text": "{{health.data.summary.api_mode === 'rest' ? '$t:sirsoft-pay_nhnkcp.settings.health.mobile_vbank_requires_rest' : '$t:sirsoft-pay_nhnkcp.settings.health.mobile_vbank_requires'}}"
                                             }
                                         ]
                                     }
@@ -500,7 +500,7 @@
                                                                         "props": {
                                                                             "className": "{{check.category === 'pc' ? 'paynhnkcp:text-xs paynhnkcp:px-1.5 paynhnkcp:py-0.5 paynhnkcp:rounded paynhnkcp:bg-gray-100 paynhnkcp:dark:bg-gray-700 paynhnkcp:text-gray-600 paynhnkcp:dark:text-gray-300' : 'paynhnkcp:text-xs paynhnkcp:px-1.5 paynhnkcp:py-0.5 paynhnkcp:rounded paynhnkcp:bg-indigo-100 paynhnkcp:dark:bg-indigo-900/30 paynhnkcp:text-indigo-700 paynhnkcp:dark:text-indigo-300'}}"
                                                                         },
-                                                                        "text": "{{check.category === 'pc' ? '$t:sirsoft-pay_nhnkcp.settings.health.category_pc' : '$t:sirsoft-pay_nhnkcp.settings.health.category_mobile'}}"
+                                                                        "text": "{{check.category === 'pc' ? '$t:sirsoft-pay_nhnkcp.settings.health.category_pc' : (check.category === 'rest' ? '$t:sirsoft-pay_nhnkcp.settings.health.category_rest' : '$t:sirsoft-pay_nhnkcp.settings.health.category_mobile')}}"
                                                                     },
                                                                     {
                                                                         "type": "basic",
@@ -723,6 +723,646 @@
                                                     "className": "paynhnkcp:mt-1 paynhnkcp:text-sm pay-nhnkcp-tone-warning"
                                                 },
                                                 "text": "$t:sirsoft-pay_nhnkcp.settings.live_mode_warning_body"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "id": "api_mode_section",
+                        "type": "basic",
+                        "name": "Div",
+                        "props": {
+                            "className": "paynhnkcp:mt-6 paynhnkcp:bg-white paynhnkcp:dark:bg-gray-800 paynhnkcp:rounded-lg paynhnkcp:shadow-sm paynhnkcp:border paynhnkcp:border-gray-200 paynhnkcp:dark:border-gray-700"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Div",
+                                "props": {
+                                    "className": "pay-nhnkcp-flex-start paynhnkcp:justify-between paynhnkcp:px-6 paynhnkcp:py-4"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "H3",
+                                                "props": {
+                                                    "className": "pay-nhnkcp-section-heading-md"
+                                                },
+                                                "text": "$t:sirsoft-pay_nhnkcp.settings.section_api_mode"
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "P",
+                                                "props": {
+                                                    "className": "pay-nhnkcp-form-hint"
+                                                },
+                                                "text": "$t:sirsoft-pay_nhnkcp.settings.section_api_mode_hint"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Div",
+                                "props": {
+                                    "className": "paynhnkcp:p-6 paynhnkcp:space-y-6"
+                                },
+                                "children": [
+                                    {
+                                        "id": "field_api_mode",
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "props": {
+                                            "className": "pay-nhnkcp-grid-3col-responsive"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "paynhnkcp:lg:col-span-1"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Label",
+                                                        "props": {
+                                                            "className": "pay-nhnkcp-form-label"
+                                                        },
+                                                        "text": "$t:sirsoft-pay_nhnkcp.settings.api_mode"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "P",
+                                                        "props": {
+                                                            "className": "pay-nhnkcp-form-hint"
+                                                        },
+                                                        "text": "$t:sirsoft-pay_nhnkcp.settings.api_mode_hint"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "paynhnkcp:lg:col-span-2"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Select",
+                                                        "props": {
+                                                            "name": "api_mode",
+                                                            "aria-label": "$t:sirsoft-pay_nhnkcp.settings.api_mode",
+                                                            "className": "paynhnkcp:dark:focus:ring-blue-400 paynhnkcp:focus:border-transparent",
+                                                            "disabled": "{{_computed.isPluginReadOnly}}"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Option",
+                                                                "props": {
+                                                                    "value": "rest"
+                                                                },
+                                                                "text": "$t:sirsoft-pay_nhnkcp.settings.api_mode_rest"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Option",
+                                                                "props": {
+                                                                    "value": "legacy"
+                                                                },
+                                                                "text": "$t:sirsoft-pay_nhnkcp.settings.api_mode_legacy"
+                                                            }
+                                                        ]
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "if": "{{_local.errors?.api_mode}}",
+                                                        "props": {
+                                                            "className": "pay-nhnkcp-text-error-soft"
+                                                        },
+                                                        "text": "{{_local.errors?.api_mode?.[0]}}"
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "id": "legacy_deprecated_warning",
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "if": "{{_local.form && _local.form.api_mode === 'legacy'}}",
+                                        "props": {
+                                            "role": "status",
+                                            "className": "paynhnkcp:bg-amber-50 paynhnkcp:dark:bg-amber-900/20 paynhnkcp:border paynhnkcp:border-amber-200 paynhnkcp:dark:border-amber-700 paynhnkcp:rounded-lg paynhnkcp:p-4"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "paynhnkcp:flex paynhnkcp:gap-3"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Icon",
+                                                        "props": {
+                                                            "name": "triangle-exclamation",
+                                                            "className": "paynhnkcp:text-xl paynhnkcp:leading-none paynhnkcp:text-amber-600 paynhnkcp:dark:text-amber-400 paynhnkcp:flex-shrink-0 paynhnkcp:mt-0.5"
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "H4",
+                                                                "props": {
+                                                                    "className": "paynhnkcp:text-sm paynhnkcp:font-semibold pay-nhnkcp-tone-warning-strong"
+                                                                },
+                                                                "text": "$t:sirsoft-pay_nhnkcp.settings.legacy_deprecated_title"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "P",
+                                                                "props": {
+                                                                    "className": "paynhnkcp:mt-1 paynhnkcp:text-sm pay-nhnkcp-tone-warning"
+                                                                },
+                                                                "text": "$t:sirsoft-pay_nhnkcp.settings.legacy_deprecated_body"
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "id": "rest_cert_summary",
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "if": "{{_local.form?.api_mode === 'rest' && !!health.data?.summary?.rest_credentials?.subject}}",
+                                        "props": {
+                                            "className": "paynhnkcp:p-3 paynhnkcp:rounded paynhnkcp:border paynhnkcp:border-gray-200 paynhnkcp:dark:border-gray-700 paynhnkcp:text-sm paynhnkcp:space-y-1"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "P",
+                                                "props": {
+                                                    "className": "pay-nhnkcp-form-label"
+                                                },
+                                                "text": "$t:sirsoft-pay_nhnkcp.settings.cert_summary_title"
+                                            },
+                                            {
+                                                "comment": "테스트 칸을 비워 플러그인에 들어 있는 KCP 공개 테스트 인증서를 쓰는 중임을 알린다 (PO 결정 2026-11-04)",
+                                                "id": "rest_cert_public_test_badge",
+                                                "type": "basic",
+                                                "name": "P",
+                                                "if": "{{health.data?.summary?.rest_credentials?.source === 'public_test'}}",
+                                                "props": {
+                                                    "className": "paynhnkcp:text-xs paynhnkcp:font-medium pay-nhnkcp-tone-info"
+                                                },
+                                                "text": "$t:sirsoft-pay_nhnkcp.settings.cert_summary_public_test"
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "P",
+                                                "props": {
+                                                    "className": "pay-nhnkcp-text-secondary paynhnkcp:text-xs"
+                                                },
+                                                "text": "$t:sirsoft-pay_nhnkcp.settings.cert_summary_subject: {{health.data.summary.rest_credentials.subject}}"
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "P",
+                                                "props": {
+                                                    "className": "pay-nhnkcp-text-secondary paynhnkcp:text-xs"
+                                                },
+                                                "text": "$t:sirsoft-pay_nhnkcp.settings.cert_summary_valid_to: {{health.data.summary.rest_credentials.valid_to ?? ''}} ($t:sirsoft-pay_nhnkcp.settings.cert_summary_days_left {{health.data.summary.rest_credentials.days_left ?? ''}})"
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "P",
+                                                "props": {
+                                                    "className": "pay-nhnkcp-text-secondary paynhnkcp:text-xs paynhnkcp:font-mono paynhnkcp:break-all"
+                                                },
+                                                "text": "$t:sirsoft-pay_nhnkcp.settings.cert_summary_fingerprint: {{health.data.summary.rest_credentials.fingerprint}}"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "id": "rest_test_credentials",
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "if": "{{_local.form && _local.form.api_mode === 'rest'}}",
+                                        "props": {
+                                            "className": "paynhnkcp:space-y-6"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "H4",
+                                                        "props": {
+                                                            "className": "pay-nhnkcp-form-label"
+                                                        },
+                                                        "text": "$t:sirsoft-pay_nhnkcp.settings.rest_test_credentials_title"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "P",
+                                                        "props": {
+                                                            "className": "pay-nhnkcp-form-hint"
+                                                        },
+                                                        "text": "$t:sirsoft-pay_nhnkcp.settings.rest_test_credentials_hint"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "field_test_cert_pem",
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "pay-nhnkcp-grid-3col-responsive"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "props": {
+                                                            "className": "paynhnkcp:lg:col-span-1"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Label",
+                                                                "props": {
+                                                                    "className": "pay-nhnkcp-form-label"
+                                                                },
+                                                                "text": "$t:sirsoft-pay_nhnkcp.settings.cert_pem"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "P",
+                                                                "props": {
+                                                                    "className": "pay-nhnkcp-form-hint"
+                                                                },
+                                                                "text": "$t:sirsoft-pay_nhnkcp.settings.cert_pem_hint"
+                                                            }
+                                                        ]
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "props": {
+                                                            "className": "paynhnkcp:lg:col-span-2"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Textarea",
+                                                                "props": {
+                                                                    "name": "test_cert_pem",
+                                                                    "rows": 6,
+                                                                    "aria-label": "$t:sirsoft-pay_nhnkcp.settings.cert_pem",
+                                                                    "placeholder": "-----BEGIN CERTIFICATE-----",
+                                                                    "className": "paynhnkcp:w-full paynhnkcp:font-mono paynhnkcp:text-xs",
+                                                                    "disabled": "{{_computed.isPluginReadOnly}}"
+                                                                }
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "if": "{{_local.errors?.test_cert_pem}}",
+                                                                "props": {
+                                                                    "className": "pay-nhnkcp-text-error-soft"
+                                                                },
+                                                                "text": "{{_local.errors?.test_cert_pem?.[0]}}"
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "field_test_private_key_pem",
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "pay-nhnkcp-grid-3col-responsive"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "props": {
+                                                            "className": "paynhnkcp:lg:col-span-1"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Label",
+                                                                "props": {
+                                                                    "className": "pay-nhnkcp-form-label"
+                                                                },
+                                                                "text": "$t:sirsoft-pay_nhnkcp.settings.private_key_pem"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "P",
+                                                                "props": {
+                                                                    "className": "pay-nhnkcp-form-hint"
+                                                                },
+                                                                "text": "$t:sirsoft-pay_nhnkcp.settings.private_key_pem_hint"
+                                                            }
+                                                        ]
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "props": {
+                                                            "className": "paynhnkcp:lg:col-span-2"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Textarea",
+                                                                "props": {
+                                                                    "name": "test_private_key_pem",
+                                                                    "rows": 6,
+                                                                    "aria-label": "$t:sirsoft-pay_nhnkcp.settings.private_key_pem",
+                                                                    "placeholder": "-----BEGIN ENCRYPTED PRIVATE KEY-----",
+                                                                    "className": "paynhnkcp:w-full paynhnkcp:font-mono paynhnkcp:text-xs",
+                                                                    "disabled": "{{_computed.isPluginReadOnly}}"
+                                                                }
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "field_test_private_key_password",
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "pay-nhnkcp-grid-3col-responsive"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "props": {
+                                                            "className": "paynhnkcp:lg:col-span-1"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Label",
+                                                                "props": {
+                                                                    "className": "pay-nhnkcp-form-label"
+                                                                },
+                                                                "text": "$t:sirsoft-pay_nhnkcp.settings.private_key_password"
+                                                            }
+                                                        ]
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "props": {
+                                                            "className": "paynhnkcp:lg:col-span-2"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Input",
+                                                                "props": {
+                                                                    "type": "password",
+                                                                    "name": "test_private_key_password",
+                                                                    "aria-label": "$t:sirsoft-pay_nhnkcp.settings.private_key_password",
+                                                                    "placeholder": "••••••••",
+                                                                    "className": "paynhnkcp:dark:focus:ring-blue-400 paynhnkcp:focus:border-transparent paynhnkcp:font-mono",
+                                                                    "disabled": "{{_computed.isPluginReadOnly}}"
+                                                                }
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "id": "rest_live_credentials",
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "if": "{{_local.form && _local.form.api_mode === 'rest'}}",
+                                        "props": {
+                                            "className": "paynhnkcp:space-y-6"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "H4",
+                                                        "props": {
+                                                            "className": "pay-nhnkcp-form-label"
+                                                        },
+                                                        "text": "$t:sirsoft-pay_nhnkcp.settings.rest_live_credentials_title"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "P",
+                                                        "props": {
+                                                            "className": "pay-nhnkcp-form-hint"
+                                                        },
+                                                        "text": "$t:sirsoft-pay_nhnkcp.settings.rest_live_credentials_hint"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "field_live_cert_pem",
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "pay-nhnkcp-grid-3col-responsive"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "props": {
+                                                            "className": "paynhnkcp:lg:col-span-1"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Label",
+                                                                "props": {
+                                                                    "className": "pay-nhnkcp-form-label"
+                                                                },
+                                                                "text": "$t:sirsoft-pay_nhnkcp.settings.cert_pem"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "P",
+                                                                "props": {
+                                                                    "className": "pay-nhnkcp-form-hint"
+                                                                },
+                                                                "text": "$t:sirsoft-pay_nhnkcp.settings.cert_pem_hint"
+                                                            }
+                                                        ]
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "props": {
+                                                            "className": "paynhnkcp:lg:col-span-2"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Textarea",
+                                                                "props": {
+                                                                    "name": "live_cert_pem",
+                                                                    "rows": 6,
+                                                                    "aria-label": "$t:sirsoft-pay_nhnkcp.settings.cert_pem",
+                                                                    "placeholder": "-----BEGIN CERTIFICATE-----",
+                                                                    "className": "paynhnkcp:w-full paynhnkcp:font-mono paynhnkcp:text-xs",
+                                                                    "disabled": "{{_computed.isPluginReadOnly}}"
+                                                                }
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "if": "{{_local.errors?.live_cert_pem}}",
+                                                                "props": {
+                                                                    "className": "pay-nhnkcp-text-error-soft"
+                                                                },
+                                                                "text": "{{_local.errors?.live_cert_pem?.[0]}}"
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "field_live_private_key_pem",
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "pay-nhnkcp-grid-3col-responsive"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "props": {
+                                                            "className": "paynhnkcp:lg:col-span-1"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Label",
+                                                                "props": {
+                                                                    "className": "pay-nhnkcp-form-label"
+                                                                },
+                                                                "text": "$t:sirsoft-pay_nhnkcp.settings.private_key_pem"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "P",
+                                                                "props": {
+                                                                    "className": "pay-nhnkcp-form-hint"
+                                                                },
+                                                                "text": "$t:sirsoft-pay_nhnkcp.settings.private_key_pem_hint"
+                                                            }
+                                                        ]
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "props": {
+                                                            "className": "paynhnkcp:lg:col-span-2"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Textarea",
+                                                                "props": {
+                                                                    "name": "live_private_key_pem",
+                                                                    "rows": 6,
+                                                                    "aria-label": "$t:sirsoft-pay_nhnkcp.settings.private_key_pem",
+                                                                    "placeholder": "-----BEGIN ENCRYPTED PRIVATE KEY-----",
+                                                                    "className": "paynhnkcp:w-full paynhnkcp:font-mono paynhnkcp:text-xs",
+                                                                    "disabled": "{{_computed.isPluginReadOnly}}"
+                                                                }
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "field_live_private_key_password",
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "pay-nhnkcp-grid-3col-responsive"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "props": {
+                                                            "className": "paynhnkcp:lg:col-span-1"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Label",
+                                                                "props": {
+                                                                    "className": "pay-nhnkcp-form-label"
+                                                                },
+                                                                "text": "$t:sirsoft-pay_nhnkcp.settings.private_key_password"
+                                                            }
+                                                        ]
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "props": {
+                                                            "className": "paynhnkcp:lg:col-span-2"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Input",
+                                                                "props": {
+                                                                    "type": "password",
+                                                                    "name": "live_private_key_password",
+                                                                    "aria-label": "$t:sirsoft-pay_nhnkcp.settings.private_key_password",
+                                                                    "placeholder": "••••••••",
+                                                                    "className": "paynhnkcp:dark:focus:ring-blue-400 paynhnkcp:focus:border-transparent paynhnkcp:font-mono",
+                                                                    "disabled": "{{_computed.isPluginReadOnly}}"
+                                                                }
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
                                             }
                                         ]
                                     }
@@ -2172,7 +2812,7 @@
                                 "name": "Button",
                                 "actions": [
                                     {
-                                        "comment": "설정 저장. 저장 중 플래그로 버튼을 잠그고 직전 오류를 지운 뒤 보내며, 성공하면 설정을 다시 받아 화면을 서버 값에 맞춘다 — 서버가 비밀키를 마스크해 돌려주므로 다시 싣지 않으면 화면 값과 저장값이 어긋난다",
+                                        "comment": "설정 저장. 저장 중 플래그로 버튼을 잠그고 직전 오류를 지운 뒤 보내며, 성공하면 설정을 다시 받아 화면을 서버 값에 맞춘다 — 서버가 비밀키를 마스크해 돌려주므로 다시 싣지 않으면 화면 값과 저장값이 어긋난다. 시스템 점검도 다시 받는다 — 연동 방식·인증서 점검과 저장된 인증서 요약이 그 응답에서 오므로, 받지 않으면 방금 저장한 인증서가 「다시 검사」 전까지 없다고 나온다",
                                         "type": "click",
                                         "handler": "sequence",
                                         "actions": [
@@ -2212,6 +2852,12 @@
                                                         "handler": "refetchDataSource",
                                                         "params": {
                                                             "dataSourceId": "settings"
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "refetchDataSource",
+                                                        "params": {
+                                                            "dataSourceId": "health"
                                                         }
                                                     }
                                                 ],

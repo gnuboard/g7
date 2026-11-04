@@ -9,6 +9,13 @@
         "test_site_key": "",
         "live_site_cd": "",
         "live_site_key": "",
+        "api_mode": "rest",
+        "test_cert_pem": "",
+        "test_private_key_pem": "",
+        "test_private_key_password": "",
+        "live_cert_pem": "",
+        "live_private_key_pem": "",
+        "live_private_key_password": "",
         "redirect_success_url": "{shopBase}/orders/{orderId}/complete",
         "redirect_fail_url": "{shopBase}/checkout"
     },
@@ -18,6 +25,13 @@
         "test_site_key": { "expose": false },
         "live_site_cd": { "expose": false },
         "live_site_key": { "expose": false },
+        "api_mode": { "expose": false },
+        "test_cert_pem": { "expose": false },
+        "test_private_key_pem": { "expose": false },
+        "test_private_key_password": { "expose": false },
+        "live_cert_pem": { "expose": false },
+        "live_private_key_pem": { "expose": false },
+        "live_private_key_password": { "expose": false },
         "redirect_success_url": { "expose": false },
         "redirect_fail_url": { "expose": false }
     }

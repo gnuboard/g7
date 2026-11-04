@@ -1152,6 +1152,44 @@ class PaymentCallbackControllerTest extends PluginTestCase
         $this->assertEquals('mobile', $payment->payment_device);
     }
 
+    /**
+     * 휴대폰 결제창이 인증 데이터를 돌려준 가상계좌 발급도 결제 기기를 mobile 로 기록한다.
+     *
+     * 인증 데이터 유무는 승인 경로를 가를 뿐 기기를 가르지 않는다(KCP 실측 주문 122, Android, 2026-11-04).
+     *
+     * @return void 반환값 없음
+     *
+     * @effects kcp_auth_callback_records_mobile_payment_device
+     */
+    public function test_vbank_issue_with_auth_data_records_mobile_device(): void
+    {
+        $order = $this->createTestOrder(30000, [], PaymentMethodEnum::VBANK);
+        $this->mockPluginSettings();
+
+        $tno = 'KCP_VBANK_MOBILE';
+        $this->mockApiService([
+            'res_cd' => 'V000',
+            'res_msg' => '가상계좌가 발급되었습니다.',
+            'tno' => $tno,
+            'bankname' => 'NH농협',
+            'account' => 'T1109260001455',
+            'va_date' => '20260516235959',
+            'amount' => '30000',
+        ]);
+
+        $response = $this->post(
+            '/plugins/sirsoft-pay_nhnkcp/payment/callback',
+            $this->makeCallbackParams($order->order_number, 30000, [
+                'tno' => $tno,
+                'use_pay_method' => 'VCNT',
+            ]),
+            ['User-Agent' => 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36']
+        );
+
+        $response->assertRedirect("/shop/orders/{$order->order_number}/complete");
+        $this->assertSame('mobile', $order->payment->fresh()->payment_device);
+    }
+
     // ===== 가상계좌 입금 통보 (KCP 공식 webhook 페이로드) =====
     //
     // 페이로드 키 (그누보드5 settle_kcp_common.php 참고):

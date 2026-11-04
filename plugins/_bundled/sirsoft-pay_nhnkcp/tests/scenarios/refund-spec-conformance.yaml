@@ -12,6 +12,7 @@ axes:
 effects:
   - partial_cancel_support_follows_kcp_constraints
   - tg03_partial_cancel_sends_tax_split
+  - tg03_partial_cancel_follows_cancelled_items
   - non_tg03_or_full_cancel_omits_tax_split
   - settled_vbank_refund_is_declined_without_pg_call
   - partial_cancel_transaction_id_carries_sequence_number

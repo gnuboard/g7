@@ -170,6 +170,9 @@ class ClaimPaymentApproveListener implements HookListenerInterface
                 $payment->payment_number,
                 (string) ($callback['cust_ip'] ?? '127.0.0.1'),
                 $expectedAmount,
+                (string) ($callback['tran_cd'] ?? ''),
+                // REST 승인의 pay_type 근거는 결제 건에 저장된 결제수단이다 — 콜백의 use_pay_method 는 쓰지 않는다.
+                (string) $payment->payment_method,
             );
 
             $pgResCd = (string) ($pgResponse['res_cd'] ?? '');

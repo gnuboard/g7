@@ -1,0 +1,19 @@
+# e2e:allow 굽기 산출(JSON)의 표시 조건·저장 후속 동작만 다룬다 — 화면 전환·저장 왕복은 2026-11-03 브라우저 실측 매트릭스가 덮는다.
+feature: NHN KCP 환경설정 KCP 연동 방식 구역
+
+description: |
+  연동 방식이 기존 방식이면 2.0.0 제거 안내를 보이고 인증 자료 입력을 숨긴다. REST 면 테스트·라이브 인증 자료 입력을 보인다.
+  저장된 인증서 요약은 시스템 점검 응답(summary.rest_credentials)에서 읽는다.
+  저장에 성공하면 설정과 시스템 점검을 함께 다시 받는다 — 인증서를 넣고 저장한 직후에도 점검 결과·요약이 맞아야 한다.
+
+axes:
+  mode: [legacy, rest, save_success]
+
+effects:
+  - legacy_shows_removal_notice_and_hides_credentials   # 기존 방식 → 제거 안내(role=status), 인증 자료 입력 숨김
+  - rest_cert_summary_reads_health_summary              # REST + 점검이 발급 대상을 돌려줄 때만 요약 표시
+  - rest_cert_summary_marks_public_test_certificate     # source=public_test 면 요약에 「KCP 공개 테스트 인증서」 표시
+  - save_success_refetches_settings_and_health          # 저장 성공 → settings·health 둘 다 다시 받음
+
+test_files:
+  - plugins/_bundled/sirsoft-pay_nhnkcp/resources/js/__tests__/layouts/kcpApiModeSection.test.ts

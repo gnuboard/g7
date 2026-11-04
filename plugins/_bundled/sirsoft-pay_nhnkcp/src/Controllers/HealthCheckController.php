@@ -7,19 +7,22 @@ namespace Plugins\Sirsoft\PayNhnkcp\Controllers;
 use App\Helpers\PermissionHelper;
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Api\Base\AdminBaseController;
+use App\Services\PluginSettingsService;
 use App\Support\ExecutionEnvironment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
+use Plugins\Sirsoft\PayNhnkcp\Services\KcpCredentialService;
+use Plugins\Sirsoft\PayNhnkcp\Support\KcpApiMode;
+use Plugins\Sirsoft\PayNhnkcp\Support\KcpPublicTestCredentials;
 
 /**
  * NHN KCP 플러그인 시스템 점검 컨트롤러
  *
- * 관리자 설정 페이지에서 호출되어:
- *   - PC 결제 (Standard Pay CLI 바이너리) 실행 환경
- *   - 모바일 결제 (SmartPhone Pay SOAP 호출) 실행 환경
- * 두 가지 사전조건을 진단하고, 자동 복구 가능한 항목(예: chmod +x)은
- * 즉시 수정한 뒤 결과를 반환한다.
+ * 관리자 설정 페이지에서 호출되어 현재 통신 방식(`api_mode`)의 사전조건을 진단한다.
+ *   - 기존 방식: PC 결제(Standard Pay CLI 바이너리)·모바일 결제(SmartPhone Pay SOAP) 실행 환경 +
+ *     「2.0.0 에서 제거」 안내. 자동 복구 가능한 항목(예: chmod +x)은 즉시 수정한 뒤 결과를 반환한다.
+ *   - REST: cURL(TLS 1.2)·OpenSSL·현재 모드의 서비스 인증서/개인키(짝·유효기간). 인증서 요약을 함께 돌려준다.
  *
  * 자동 복구 불가능한 항목(php-soap 미설치, exec() disabled 등)은
  * "사용자 조치 안내" 메시지(remediation)를 함께 반환한다.
@@ -40,9 +43,14 @@ class HealthCheckController extends AdminBaseController
      * 플러그인 루트의 bin 디렉토리 경로를 점검 대상으로 정합니다.
      *
      * CLI 바이너리·pub.key·WSDL 파일이 모두 이 디렉토리 아래에 있어야 한다.
+     *
+     * @param  PluginSettingsService  $pluginSettingsService  통신 방식·테스트 모드를 읽을 플러그인 설정 서비스
+     * @param  KcpCredentialService  $credentialService  REST 인증 자료 검사 서비스
      */
-    public function __construct()
-    {
+    public function __construct(
+        private readonly PluginSettingsService $pluginSettingsService,
+        private readonly KcpCredentialService $credentialService,
+    ) {
         parent::__construct();
 
         $this->binDir = dirname(__DIR__, 2).'/bin';
@@ -55,6 +63,12 @@ class HealthCheckController extends AdminBaseController
      */
     public function check(): JsonResponse
     {
+        $settings = $this->pluginSettingsService->get('sirsoft-pay_nhnkcp') ?? [];
+
+        if (KcpApiMode::fromSettings($settings) === KcpApiMode::REST) {
+            return $this->checkRest((bool) ($settings['is_test_mode'] ?? true));
+        }
+
         // 현재 OS/아키텍처에 해당하는 CLI 바이너리만 체크 — NhnKcpApiService::executeCli() 와 동일 기준
         [$cliFilename, $cliArch, $cliRequireExec] = $this->resolveCliForCurrentOs();
 
@@ -65,17 +79,194 @@ class HealthCheckController extends AdminBaseController
             $this->checkPubKey(),
             $this->checkSoapExtension(),
             $this->checkWsdlFile(),
+            $this->legacyDeprecationNotice(),
         ];
 
         $summary = array_merge(
             $this->summarize($checks, $cliFilename),
-            ['cancel_server_ip' => $this->resolveCancelServerIp()]
+            ['api_mode' => KcpApiMode::LEGACY, 'cancel_server_ip' => $this->resolveCancelServerIp()]
         );
 
         return ResponseHelper::success('sirsoft-pay_nhnkcp::messages.health.checked', [
             'summary' => $summary,
             'checks' => $checks,
         ]);
+    }
+
+    /**
+     * REST 모드 점검 — cURL·OpenSSL·현재 모드 인증 자료.
+     *
+     * REST 는 PC·모바일·가상계좌가 같은 HTTPS 통신을 쓰므로 세 결제 경로의 준비 여부가 같다.
+     * 취소는 KCP 상점관리자에 등록한 서버 IP 에서만 되므로(KCP 8012) 취소 서버 IP 안내는 그대로 싣는다.
+     *
+     * @param  bool  $isTestMode  테스트 모드 여부
+     * @return JsonResponse 점검 결과 (summary·checks)
+     */
+    private function checkRest(bool $isTestMode): JsonResponse
+    {
+        $inspection = $this->credentialService->inspectStored($isTestMode);
+
+        $checks = [
+            $this->checkCurl(),
+            $this->checkOpenssl(),
+            $this->checkRestCredentials($inspection),
+        ];
+
+        $ready = true;
+        $errorCount = 0;
+        $warningCount = 0;
+
+        foreach ($checks as $c) {
+            if ($c['status'] === self::STATUS_ERROR) {
+                $ready = false;
+                $errorCount++;
+            } elseif ($c['status'] === self::STATUS_WARNING) {
+                $warningCount++;
+            }
+        }
+
+        return ResponseHelper::success('sirsoft-pay_nhnkcp::messages.health.checked', [
+            'summary' => [
+                'api_mode' => KcpApiMode::REST,
+                'pc_payment_ready' => $ready,
+                'mobile_payment_ready' => $ready,
+                'mobile_vbank_only_ready' => $ready,
+                'error_count' => $errorCount,
+                'warning_count' => $warningCount,
+                'fixed_count' => 0,
+                'cancel_server_ip' => $this->resolveCancelServerIp(),
+                // 인증서 원문·개인키는 싣지 않는다 — 대상·유효기간·지문만(설정 화면 요약용)
+                'rest_credentials' => [
+                    'mode' => $isTestMode ? 'test' : 'live',
+                    'ok' => $inspection['ok'],
+                    'subject' => $inspection['subject'],
+                    'valid_to' => $inspection['valid_to'] !== null ? substr($inspection['valid_to'], 0, 10) : null,
+                    'days_left' => $inspection['days_left'],
+                    'fingerprint' => $inspection['fingerprint'],
+                    // stored(운영자가 넣은 값) · public_test(테스트 칸이 비어 동봉한 KCP 공개 테스트 인증서를 씀)
+                    'source' => $inspection['source'] ?? 'stored',
+                ],
+            ],
+            'checks' => $checks,
+        ]);
+    }
+
+    /**
+     * cURL 확장과 TLS 1.2 지원 여부 — REST 통신 필수.
+     *
+     * @return array<string, string> 점검 항목 결과
+     */
+    private function checkCurl(): array
+    {
+        if (! function_exists('curl_init') || ! defined('CURL_SSLVERSION_TLSv1_2')) {
+            return [
+                'id' => 'curl_extension',
+                'category' => 'rest',
+                'label' => $this->t('curl.label'),
+                'status' => self::STATUS_ERROR,
+                'detail' => $this->t('curl.missing'),
+                'remediation' => $this->t('curl.missing_remediation'),
+            ];
+        }
+
+        return [
+            'id' => 'curl_extension',
+            'category' => 'rest',
+            'label' => $this->t('curl.label'),
+            'status' => self::STATUS_OK,
+            'detail' => $this->t('curl.ok'),
+        ];
+    }
+
+    /**
+     * OpenSSL 확장 여부 — 인증서 읽기·서명 필수.
+     *
+     * @return array<string, string> 점검 항목 결과
+     */
+    private function checkOpenssl(): array
+    {
+        if (! function_exists('openssl_sign') || ! function_exists('openssl_x509_read')) {
+            return [
+                'id' => 'openssl_extension',
+                'category' => 'rest',
+                'label' => $this->t('openssl.label'),
+                'status' => self::STATUS_ERROR,
+                'detail' => $this->t('openssl.missing'),
+                'remediation' => $this->t('openssl.missing_remediation'),
+            ];
+        }
+
+        return [
+            'id' => 'openssl_extension',
+            'category' => 'rest',
+            'label' => $this->t('openssl.label'),
+            'status' => self::STATUS_OK,
+            'detail' => $this->t('openssl.ok'),
+        ];
+    }
+
+    /**
+     * 현재 모드의 서비스 인증서·개인키 — 없거나 짝이 안 맞거나 만료면 오류, 30일 안 만료면 경고.
+     * 테스트 칸이 비어 KCP 공개 테스트 인증서를 쓰고 있으면 통과 문구가 그 사실과 라이브 전 등록 안내를 함께 담는다.
+     *
+     * @param  array{ok: bool, errors: list<string>, warnings: list<string>, subject: string, valid_from: string|null, valid_to: string|null, days_left: int|null, fingerprint: string, source?: string}  $inspection  인증 자료 검사 결과
+     * @return array<string, string> 점검 항목 결과
+     */
+    private function checkRestCredentials(array $inspection): array
+    {
+        $base = ['id' => 'rest_credentials', 'category' => 'rest', 'label' => $this->t('rest_credentials.label')];
+
+        if (! $inspection['ok']) {
+            return $base + [
+                'status' => self::STATUS_ERROR,
+                'detail' => $this->t('rest_credentials.invalid', [
+                    'reasons' => implode(', ', array_map(
+                        fn (string $code) => (string) __('sirsoft-pay_nhnkcp::messages.settings.credential_errors.'.$code),
+                        $inspection['errors'],
+                    )),
+                ]),
+                'remediation' => $this->t('rest_credentials.invalid_remediation'),
+            ];
+        }
+
+        $replace = [
+            'valid_to' => (string) substr((string) $inspection['valid_to'], 0, 10),
+            'days' => (string) $inspection['days_left'],
+        ];
+
+        if ($inspection['warnings'] !== []) {
+            return $base + [
+                'status' => self::STATUS_WARNING,
+                'detail' => $this->t('rest_credentials.expiring', $replace),
+                'remediation' => $this->t('rest_credentials.expiring_remediation'),
+            ];
+        }
+
+        if (($inspection['source'] ?? 'stored') === KcpPublicTestCredentials::SOURCE) {
+            return $base + [
+                'status' => self::STATUS_OK,
+                'detail' => $this->t('rest_credentials.ok_public_test', $replace + ['label' => $this->t('rest_credentials.public_test_label')]),
+            ];
+        }
+
+        return $base + ['status' => self::STATUS_OK, 'detail' => $this->t('rest_credentials.ok', $replace)];
+    }
+
+    /**
+     * 기존 방식 사용 안내 — 2.0.0 에서 제거되므로 REST 전환을 권한다(동작에는 지장 없는 경고).
+     *
+     * @return array<string, string> 점검 항목 결과
+     */
+    private function legacyDeprecationNotice(): array
+    {
+        return [
+            'id' => 'legacy_api_mode',
+            'category' => 'pc',
+            'label' => $this->t('legacy.label'),
+            'status' => self::STATUS_WARNING,
+            'detail' => $this->t('legacy.deprecated'),
+            'remediation' => $this->t('legacy.deprecated_remediation'),
+        ];
     }
 
     /**

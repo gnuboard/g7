@@ -225,6 +225,7 @@ PC 표준결제(`requestPayment` 핸들러)가 투명 iframe 으로 여는 결�
 | res_cd | string | 예(nullable 허용) | KCP 인증 결과코드 |
 | res_msg | string | 아니오 | KCP 결과 메시지 |
 | enc_data / enc_info | string | 아니오 | 승인 요청에 쓰는 암호화 데이터·정보 |
+| tran_cd | string | 아니오 | 결제창이 돌려주는 요청 코드(8자리 숫자). REST API 승인의 필수값이고 기존 방식은 쓰지 않는다. 형식이 다르면 결제 실패 화면(`error=invalid_params`)으로 보낸다 |
 | tno | string | 아니오 | 거래번호. 브라우저가 보낸 값은 기록·취소에 쓰지 않는다 — 결제 기록의 거래번호는 KCP 승인 응답의 `tno` 다 |
 | good_mny | numeric | 아니오 | 결제창 금액 (min 1). 승인 전 거절 판정에만 쓰고 승인 금액의 근거로 쓰지 않는다 |
 | use_pay_method | string | 아니오 | 사용된 결제수단 |

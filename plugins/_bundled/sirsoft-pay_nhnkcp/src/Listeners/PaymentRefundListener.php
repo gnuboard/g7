@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\PaymentLookup;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderPayment;
+use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
 use Plugins\Sirsoft\PayNhnkcp\Exceptions\NhnKcpRejectedException;
 use Plugins\Sirsoft\PayNhnkcp\Services\NhnKcpApiService;
 
@@ -112,27 +113,66 @@ class PaymentRefundListener implements HookListenerInterface
     /**
      * 복합과세(TG03) 승인 결제의 부분취소 과세 분리 금액을 계산합니다. (P-D8)
      *
-     * 승인 때와 같은 조건(주문 비과세액 > 0)이면 TG03 으로 승인됐다. 취소 금액을 주문의 비과세:과세 비율로 나누고,
-     * 과세분의 부가세는 승인 때와 같은 비율(주문 부가세 ÷ 과세 총액)로 뗀다. 세 금액의 합은 취소 금액과 같다.
+     * 환불 기록에 취소 전후 세금 값이 있으면 그 차이가 이번에 취소한 상품의 과세 구성이다. 주문 세금 컬럼은 환불 훅 전에
+     * 잔여값으로 줄어 있어, 그 값으로 나누면 과세 상품 취소가 비과세로 나간다. 차이를 구할 수 없을 때만 주문의
+     * 비과세:과세 비율로 나눈다. 세 금액의 합은 취소 금액과 같다.
      *
      * @param  Order  $order  주문
      * @param  int  $cancelAmt  이번 부분취소 금액
+     * @param  OrderRefund|null  $refund  이번 환불 기록
      * @return array<string, string> {tax_flag, mod_tax_mny, mod_vat_mny, mod_free_mny} (복합과세가 아니면 빈 배열)
      */
-    private function buildPartialTaxFields(Order $order, int $cancelAmt): array
+    private function buildPartialTaxFields(Order $order, int $cancelAmt, ?OrderRefund $refund = null): array
     {
+        if ($cancelAmt <= 0) {
+            return [];
+        }
+
+        $before = $refund?->original_calculation_snapshot;
+        $after = $refund?->recalculated_snapshot;
+        if (is_array($before) && is_array($after)) {
+            if (! $this->wasApprovedAsMixedTax($order, $before)) {
+                return [];
+            }
+
+            $taxFree = max(0, $this->snapshotTaxFree($before) - $this->snapshotTaxFree($after));
+            $taxable = max(0, $this->snapshotTaxable($before) - $this->snapshotTaxable($after));
+            $vatTotal = max(0, (int) round((float) ($before['total_vat_amount'] ?? 0)) - (int) round((float) ($after['total_vat_amount'] ?? 0)));
+
+            if ($taxFree + $taxable > 0) {
+                return $this->splitTaxFields($cancelAmt, $taxFree, $taxable, $vatTotal);
+            }
+        }
+
         // 승인 때와 같은 분류 — 면세 = 면세 + 영세, 과세 = 영세를 뺀 과세 합계(이커머스 1.3.3).
         // 세 값은 이커머스 계약이 훅이 넘긴 주문(그 값 그대로)으로 계산한다.
         $taxSplit = $this->payments->pgTaxSplit($order);
         $taxFree = (int) round($taxSplit->taxFree);
-        $taxable = (int) round($taxSplit->taxable);
-        if ($taxFree <= 0 || $cancelAmt <= 0 || $taxFree + $taxable <= 0) {
+        if ($taxFree <= 0) {
             return [];
         }
 
+        return $this->splitTaxFields(
+            $cancelAmt,
+            $taxFree,
+            (int) round($taxSplit->taxable),
+            (int) round($taxSplit->vat),
+        );
+    }
+
+    /**
+     * 취소 금액을 비과세·과세 합계의 비율로 나누고 과세분의 부가세를 뗍니다.
+     *
+     * @param  int  $cancelAmt  이번 부분취소 금액
+     * @param  int  $taxFree  비과세 합계
+     * @param  int  $taxable  과세 합계(부가세 포함)
+     * @param  int  $vatTotal  과세 합계의 부가세
+     * @return array<string, string> {tax_flag, mod_tax_mny, mod_vat_mny, mod_free_mny}
+     */
+    private function splitTaxFields(int $cancelAmt, int $taxFree, int $taxable, int $vatTotal): array
+    {
         $freeShare = min($cancelAmt, (int) round($cancelAmt * $taxFree / ($taxFree + $taxable)));
         $taxablePart = $cancelAmt - $freeShare;
-        $vatTotal = (int) round($taxSplit->vat);
         $vat = $taxablePart > 0 && $taxable > 0 && $vatTotal > 0
             ? min($taxablePart, (int) round($taxablePart * $vatTotal / $taxable))
             : 0;
@@ -143,6 +183,45 @@ class PaymentRefundListener implements HookListenerInterface
             'mod_vat_mny' => (string) $vat,
             'mod_free_mny' => (string) $freeShare,
         ];
+    }
+
+    /**
+     * 이 결제가 복합과세(TG03)로 승인됐는지 판정합니다.
+     *
+     * 결제창은 면세분이 있는 주문을 TG03 으로 승인한다. 승인 때 분류는 주문의 첫 환불이 취소 전 값으로 남겨 두어,
+     * 면세분을 먼저 모두 취소한 뒤의 회차도 TG03 으로 판정한다.
+     *
+     * @param  Order  $order  주문
+     * @param  array<string, mixed>  $before  이번 환불의 취소 전 세금 값
+     * @return bool 복합과세 승인이면 true
+     */
+    private function wasApprovedAsMixedTax(Order $order, array $before): bool
+    {
+        $first = $order->refunds()->orderBy('id')->value('original_calculation_snapshot');
+
+        return $this->snapshotTaxFree(is_array($first) ? $first : $before) > 0;
+    }
+
+    /**
+     * 세금 스냅샷의 결제사 면세 금액(면세 + 영세)을 읽습니다.
+     *
+     * @param  array<string, mixed>  $snapshot  취소 전 또는 취소 후 세금 값
+     * @return int 면세 + 영세
+     */
+    private function snapshotTaxFree(array $snapshot): int
+    {
+        return (int) round((float) ($snapshot['total_tax_free_amount'] ?? 0) + (float) ($snapshot['total_zero_rated_amount'] ?? 0));
+    }
+
+    /**
+     * 세금 스냅샷의 결제사 과세 금액(영세를 뺀 과세 합계, 부가세 포함)을 읽습니다.
+     *
+     * @param  array<string, mixed>  $snapshot  취소 전 또는 취소 후 세금 값
+     * @return int 과세 합계(영세 제외)
+     */
+    private function snapshotTaxable(array $snapshot): int
+    {
+        return (int) round(max(0.0, (float) ($snapshot['total_tax_amount'] ?? 0) - (float) ($snapshot['total_zero_rated_amount'] ?? 0)));
     }
 
     /**
@@ -196,6 +275,7 @@ class PaymentRefundListener implements HookListenerInterface
      * @param  OrderPayment  $payment  대상 결제 정보
      * @param  float  $refundAmount  환불 금액
      * @param  string|null  $reason  환불 사유 (없으면 기본 메시지)
+     * @param  OrderRefund|null  $refund  이번 환불 기록 (복합과세 과세 분리의 근거)
      * @return array success / error_code / error_message / transaction_id
      */
     public function processRefund(
@@ -204,6 +284,7 @@ class PaymentRefundListener implements HookListenerInterface
         OrderPayment $payment,
         float $refundAmount,
         ?string $reason = null,
+        ?OrderRefund $refund = null,
     ): array {
         if ($payment->pg_provider !== self::PG_PROVIDER_ID) {
             return $result;
@@ -270,7 +351,7 @@ class PaymentRefundListener implements HookListenerInterface
                     $totalAmt,
                     // 입금된 가상계좌는 위에서 돌려보냈다 — 여기 오는 결제는 환불계좌가 필요 없다.
                     null,
-                    $isPartial ? $this->buildPartialTaxFields($order, $cancelAmt) : [],
+                    $isPartial ? $this->buildPartialTaxFields($order, $cancelAmt, $refund) : [],
                 );
 
                 Log::info('KCP: refund success', [

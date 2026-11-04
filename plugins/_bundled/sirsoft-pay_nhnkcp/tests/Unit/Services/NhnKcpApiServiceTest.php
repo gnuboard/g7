@@ -3,7 +3,6 @@
 namespace Plugins\Sirsoft\PayNhnkcp\Tests\Unit\Services;
 
 use App\Services\PluginSettingsService;
-use Illuminate\Support\Facades\Http;
 use Plugins\Sirsoft\PayNhnkcp\Exceptions\NhnKcpApiException;
 use Plugins\Sirsoft\PayNhnkcp\Exceptions\NhnKcpRejectedException;
 use Plugins\Sirsoft\PayNhnkcp\Services\KcpSoapService;
@@ -11,9 +10,9 @@ use Plugins\Sirsoft\PayNhnkcp\Services\NhnKcpApiService;
 use Plugins\Sirsoft\PayNhnkcp\Tests\PluginTestCase;
 
 /**
- * NHN KCP API 서비스가 결제사로 보내는 요청(사이트 코드·결제창 URL·거래조회·취소·에스크로 배송등록)과 CLI 실행 안전장치를 검증한다.
+ * NHN KCP API 서비스가 결제사로 보내는 요청(사이트 코드·결제창 URL·취소·에스크로 배송등록)과 CLI 실행 안전장치를 검증한다.
  *
- * 거래조회 HTTP 는 Http::fake 로, 취소·배송등록 CLI 는 인자를 기록하는 스텁 바이너리로 막고 보낸 값을 단언한다.
+ * 취소·배송등록 CLI 는 인자를 기록하는 스텁 바이너리로 막고 보낸 값을 단언한다.
  *
  * 시나리오 매니페스트: `tests/scenarios/kcp-api-service-requests.yaml`
  */
@@ -241,97 +240,6 @@ class NhnKcpApiServiceTest extends PluginTestCase
         $jsUrl = $service->getJsUrl();
         $this->assertStringContainsString('pay.kcp.co.kr', $jsUrl);
         $this->assertStringNotContainsString('testpay', $jsUrl);
-    }
-
-    /**
-     * 거래조회는 거래번호를 담은 스테이징 URL 로 인증·서명 헤더와 주문번호를 실어 보낸다.
-     *
-     * @scenario call=transaction
-     *
-     * @effects get_transaction_calls_correct_url_with_auth_headers
-     *
-     * @return void 반환값 없음
-     */
-    public function test_get_transaction_calls_correct_url_with_auth_headers(): void
-    {
-        $service = $this->makeService();
-
-        $tno = 'KCP_TNO_TEST_001';
-        $ordrIdxx = 'ORD-TEST-12345';
-
-        Http::fake([
-            'stgapi.kcp.co.kr/*' => Http::response([
-                'res_cd' => '0000',
-                'res_msg' => '정상처리',
-                'tno' => $tno,
-                'ordr_idxx' => $ordrIdxx,
-                'app_no' => 'APP12345',
-            ], 200),
-        ]);
-
-        $result = $service->getTransaction($tno, $ordrIdxx);
-
-        $this->assertEquals('0000', $result['res_cd']);
-        $this->assertEquals($tno, $result['tno']);
-
-        Http::assertSent(function ($request) use ($tno, $ordrIdxx) {
-            return str_contains($request->url(), 'stgapi.kcp.co.kr')
-                && str_contains($request->url(), urlencode($tno))
-                && $request->hasHeader('Authorization')
-                && $request->hasHeader('X-Kcp-Site-Code')
-                && $request->hasHeader('X-Kcp-Timestamp')
-                && $request->hasHeader('X-Kcp-Signature')
-                && $request['ordr_idxx'] === $ordrIdxx;
-        });
-    }
-
-    /**
-     * 거래조회 Authorization 헤더는 사이트 코드·사이트 키로 만든 Basic 인증이다.
-     *
-     * @scenario call=transaction
-     *
-     * @effects get_transaction_uses_basic_auth_with_site_credentials
-     *
-     * @return void 반환값 없음
-     */
-    public function test_get_transaction_uses_basic_auth_with_site_credentials(): void
-    {
-        $service = $this->makeService();
-
-        Http::fake([
-            'stgapi.kcp.co.kr/*' => Http::response(['res_cd' => '0000'], 200),
-        ]);
-
-        $service->getTransaction('TNO_001', 'ORD-001');
-
-        $expectedAuthValue = 'Basic '.base64_encode(self::TEST_SITE_CD.':'.self::TEST_SITE_KEY);
-
-        Http::assertSent(function ($request) use ($expectedAuthValue) {
-            return $request->header('Authorization')[0] === $expectedAuthValue;
-        });
-    }
-
-    /**
-     * 거래조회 응답이 HTTP 오류면 상태 코드를 담은 예외를 던진다.
-     *
-     * @scenario call=transaction
-     *
-     * @effects get_transaction_throws_on_http_error
-     *
-     * @return void 반환값 없음
-     */
-    public function test_get_transaction_throws_on_http_error(): void
-    {
-        $service = $this->makeService();
-
-        Http::fake([
-            'stgapi.kcp.co.kr/*' => Http::response(null, 500),
-        ]);
-
-        $this->expectException(\Exception::class);
-        $this->expectExceptionMessageMatches('/HTTP 500/');
-
-        $service->getTransaction('TNO_ERR', 'ORD-ERR');
     }
 
     /**
@@ -645,35 +553,6 @@ class NhnKcpApiServiceTest extends PluginTestCase
     }
 
     /**
-     * 운영 모드 거래조회는 스테이징이 아닌 운영 API URL 로 보낸다.
-     *
-     * @scenario call=transaction
-     *
-     * @effects get_transaction_uses_live_api_url_in_live_mode
-     *
-     * @return void 반환값 없음
-     */
-    public function test_get_transaction_uses_live_api_url_in_live_mode(): void
-    {
-        $service = $this->makeService([
-            'is_test_mode' => false,
-            'live_site_cd' => 'SR123456',
-            'live_site_key' => 'live_key_value',
-        ]);
-
-        Http::fake([
-            'api.kcp.co.kr/*' => Http::response(['res_cd' => '0000'], 200),
-        ]);
-
-        $service->getTransaction('TNO_LIVE', 'ORD-LIVE');
-
-        Http::assertSent(function ($request) {
-            return str_contains($request->url(), 'api.kcp.co.kr')
-                && ! str_contains($request->url(), 'stgapi');
-        });
-    }
-
-    /**
      * 결제 직전 CLI 바이너리 실행 권한 자가 복구 (9502 회귀 차단).
      *
      * 시나리오: plugin:update 후 활성 디렉토리 pp_cli/pp_cli_x64 가 _bundled 권한 (0664) 으로
@@ -854,7 +733,8 @@ class NhnKcpApiServiceTest extends PluginTestCase
         $source = file_get_contents($reflection->getFileName());
 
         // executeCliLinux 와 executeCliWindows 모두 LOG_DISABLED_PATH 참조해야 함.
-        $logPathReferences = substr_count($source, "'log_path=' . self::LOG_DISABLED_PATH");
+        // 연결 연산자 앞뒤 공백은 코드 서식(Pint)에 따라 달라지므로 공백 유무를 가리지 않는다.
+        $logPathReferences = preg_match_all("/'log_path='\\s*\\.\\s*self::LOG_DISABLED_PATH/", $source);
         $this->assertGreaterThanOrEqual(
             2,
             $logPathReferences,

@@ -23,15 +23,20 @@ NHN KCP Standard Pay 결제를 sirsoft-ecommerce 에 연결하는 결제 플러�
 
 <!-- @intent START -->
 NHN KCP Standard Pay 결제를 그누보드7 `sirsoft-ecommerce` 모듈에 연결하는 결제 플러그인입니다. PC
-결제는 `payplus_web.jsp` 결제창 + 서버의 KCP CLI 승인 모듈을, 모바일 결제는 SmartPhone Pay
-SOAP 승인키 발급 + 모바일 결제창을 씁니다.
+결제는 `payplus_web.jsp` 결제창을, 모바일 결제는 SmartPhone Pay 모바일 결제창을 씁니다. KCP 서버와
+승인·취소를 주고받는 방식은 설정 「KCP 연동 방식」에서 고릅니다.
+
+- **REST API (권장, 신규 설치 기본값)** — 서버에 실행파일 없이 HTTPS JSON 으로 통신합니다. KCP 에서 발급받은
+  서비스 인증서·개인키가 필요합니다.
+- **기존 방식** — 서버의 KCP CLI 승인 모듈(`pp_cli`) 실행과 SOAP 승인키 발급. **2.0.0 에서 제거됩니다.**
+  1.2.0 으로 업데이트한 기존 사이트는 이 방식을 유지하므로, 인증서를 등록한 뒤 REST API 로 바꾸세요.
 
 `sirsoft-pay_kginicis`와 마찬가지로 이 플러그인은 결제 자체의 상태(주문·결제 성공/실패/취소)를
 소유하지 않습니다 — 그 상태는 `sirsoft-ecommerce`의 주문·결제 테이블에 있고, 이 플러그인은
 "그 상태를 KCP CLI/SOAP API 와 어떻게 주고받는가"만 책임집니다(§data-model.md). 다른 PG
-플러그인과 구별되는 이 플러그인만의 특징은 PC 결제 최종 승인이 HTTP API 호출이 아니라
-**서버에서 실행하는 CLI 바이너리**라는 점입니다 — KCP 가 표준결제 승인 로직을 컴파일된
-실행파일로만 배포하기 때문입니다.
+플러그인과 구별되던 이 플러그인만의 특징은 기존 방식의 PC 결제 최종 승인이 **서버에서 실행하는 CLI
+바이너리**라는 점이었습니다. KCP 가 REST API 를 제공하고 새 구축에는 이쪽을 권장하므로, 1.2.0 부터 REST 를
+기본으로 두고 실행파일 방식은 2.0.0 에서 걷어냅니다.
 <!-- @intent END -->
 
 ## 주요 기능
@@ -41,13 +46,13 @@ SOAP 승인키 발급 + 모바일 결제창을 씁니다.
 |---|---|
 | 결제수단 | 신용카드, 계좌이체, 가상계좌, 휴대폰결제 |
 | 간편결제 | PAYCO, 네이버페이, 네이버페이 포인트, 카카오페이, Apple Pay 결제수단 등록 (Apple Pay 는 iOS 기기에서만 노출) |
-| PC 결제 | `payplus_web.jsp` 표준결제창 + 서버 KCP CLI 승인 |
-| 모바일 결제 | SmartPhone Pay SOAP 승인키 발급 + 모바일 결제창 |
+| PC 결제 | `payplus_web.jsp` 표준결제창 + 서버 승인 (REST API 또는 기존 CLI) |
+| 모바일 결제 | 승인키 발급(REST 거래등록 API 또는 기존 SOAP) + 모바일 결제창 |
 | 가상계좌 | 발급, 입금통보, 테스트 모드 모의입금 |
 | 에스크로 | 결제, 배송 등록, 공통통보(구매확인/구매취소/구매취소확인/배송시작) |
 | 결제 취소 | 전액/부분취소, PG 취소 확인 시점 별도 활동 로그(PG 응답 시각·취소 거래번호) |
 | 영수증 | 주문 완료/마이페이지 영수증, 현금영수증 조회 버튼 |
-| 관리자 확장 | 주문 상세 KCP 거래 정보 표시, KCP 실행 환경(CLI/SOAP) 점검 |
+| 관리자 확장 | 주문 상세 KCP 거래 정보 표시, KCP 연동 환경 점검(REST: cURL·OpenSSL·인증서 / 기존: CLI·SOAP) |
 <!-- @intent END -->
 
 ## 동작 방식
@@ -93,11 +98,19 @@ PC 결제 승인은 `NhnKcpApiService`가 OS 를 판별해 `pp_cli`/`pp_cli_x64`
 <!-- @intent START -->
 | 항목 | 필요한 것 |
 |---|---|
-| PC 결제 | PHP `exec()` 사용 가능, KCP CLI 바이너리, `pub.key` |
-| 모바일 결제 | PHP SOAP 확장, KCP WSDL 파일 |
+| REST API | PHP cURL(TLS 1.2)·OpenSSL 확장, KCP 서비스 인증서·PKCS8 개인키·개인키 비밀번호(테스트·라이브 각각) |
+| 기존 방식 — PC 결제 | PHP `exec()` 사용 가능, KCP CLI 바이너리, `pub.key` |
+| 기존 방식 — 모바일 결제 | PHP SOAP 확장, KCP WSDL 파일 |
+| 취소 | KCP 파트너관리자 → 기술관리센터 → 보안관리 → 서버 IP 설정(결제)에 이 서버의 IP 등록 (두 방식 공통) |
 | 운영 환경 | HTTPS 도메인, 올바른 `APP_URL`, KCP 가맹점 계약 정보 |
 
-`bin/` 디렉토리에는 아래 파일이 필요합니다.
+REST API 테스트 모드는 테스트 인증서·개인키 칸을 비워 두면 플러그인에 들어 있는 KCP 공개 테스트 인증서·개인키
+(KCP 개발자센터 `splCert.pem`·`splPrikeyPKCS8.pem` 과 같은 값, 2031-06-28 만료)를 씁니다 — 새로 설치해도 바로
+테스트 결제를 할 수 있고, 시스템 점검이 「KCP 공개 테스트 인증서 사용 중」으로 알립니다. 상점 전용 테스트 인증 자료가
+있으면 인증서와 개인키를 함께 넣습니다. 운영용은 KCP 파트너관리자 → 기술관리센터 → 인증센터 → KCP-PG API 에서
+발급해 라이브 칸에 넣어야 합니다(라이브는 대체값이 없습니다).
+
+기존 방식을 쓸 때 `bin/` 디렉토리에는 아래 파일이 필요합니다.
 
 ```text
 bin/pp_cli
@@ -149,6 +162,13 @@ php artisan plugin:update sirsoft-pay_nhnkcp --force
 | `test_site_key` | 테스트 사이트 키 (site_key) | - |
 | `live_site_cd` | 라이브 사이트 코드 (site_cd) | - |
 | `live_site_key` | 라이브 사이트 키 (site_key) | - |
+| `api_mode` | KCP 연동 방식 | `rest` |
+| `test_cert_pem` | 테스트 서비스 인증서 (REST) | - |
+| `test_private_key_pem` | 테스트 개인키 (REST, PKCS8) | - |
+| `test_private_key_password` | 테스트 개인키 비밀번호 (REST) | - |
+| `live_cert_pem` | 라이브 서비스 인증서 (REST) | - |
+| `live_private_key_pem` | 라이브 개인키 (REST, PKCS8) | - |
+| `live_private_key_password` | 라이브 개인키 비밀번호 (REST) | - |
 | `redirect_success_url` | 결제 성공 리다이렉트 URL | `{shopBase}/orders/{orderId}/complete` |
 | `redirect_fail_url` | 결제 실패 리다이렉트 URL | `{shopBase}/checkout` |
 | `use_escrow` | 에스크로 결제 활성화 | `false` |

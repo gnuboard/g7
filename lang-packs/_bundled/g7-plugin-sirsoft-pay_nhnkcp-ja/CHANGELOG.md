@@ -6,6 +6,10 @@
 
 ## [1.1.5] - 2026-12-18
 
+### Added
+
+- NHN KCP 1.2.2 의 「KCP 연동 방식」(REST API·기존 방식) 설정 구역, 서비스 인증서·개인키 입력 칸과 안내, 인증 자료 저장 검증 오류(`settings.credential_errors.*`), 시스템 점검의 cURL·OpenSSL·인증서·기존 방식 제거 안내 항목, REST API 요청을 보내지 않았거나 결과를 확인하지 못했을 때의 관리자 안내(`messages.errors.rest.*`), 테스트 인증 칸을 비웠을 때 쓰는 KCP 공개 테스트 인증서 안내(설정 화면·시스템 점검)의 일본어 번역을 추가했습니다.
+
 ### Changed
 
 - NHN KCP 플러그인 1.2.2 에서 간편결제 5종의 결제수단 이름에 결제대행사가 붙은 것에 맞춰 일본어 이름(`payment_methods.*.name`)을 「PAYCO (NHN KCP)」·「ネイバーペイ カード (NHN KCP)」·「ネイバーペイ ポイント (NHN KCP)」·「カカオペイ (NHN KCP)」·「アップルペイ (NHN KCP)」로 바꿨습니다.
