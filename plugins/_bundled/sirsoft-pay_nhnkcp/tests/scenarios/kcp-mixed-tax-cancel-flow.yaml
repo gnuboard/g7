@@ -1,0 +1,21 @@
+# e2e:allow 화면 변경 없음 — 관리자 취소 API 부터 KCP REST 전문까지의 서버 흐름이라 Feature 테스트로 잠근다
+feature: NHN KCP 복합과세 상품별 취소 흐름
+
+description: |
+  과세 1,000원·면세 15,000원 복합과세 주문을 관리자 취소 API 로 상품별 취소한다. 이커머스가 만든 실제 환불 기록으로
+  과세 분리를 계산하고 실제 NhnKcpApiService·RestKcpTransport 를 거친다. KCP 서버만 Http::fake 로 대신한다.
+
+axes:
+  order:
+    - free_first
+    - taxable_first
+    - free_partial_quantity
+
+effects:
+  - free_item_cancel_sends_all_free      # 면세 상품 취소 → TG03, 공급가·부가세 0, 취소 금액 전액 비과세
+  - taxable_item_cancel_sends_tax        # 과세 상품 취소 → TG03, 공급가 909·부가세 91·비과세 0
+  - later_taxable_round_keeps_tg03       # 면세분이 소진된 뒤 과세 회차도 TG03 유지
+  - order_totals_follow_cancelled_item   # 주문 세금 합계가 취소한 상품만큼 줄고 남은 상품은 결제완료 유지
+
+test_files:
+  - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Feature/MixedTaxCancelFlowTest.php
