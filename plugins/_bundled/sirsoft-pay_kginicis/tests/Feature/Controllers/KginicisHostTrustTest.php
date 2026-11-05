@@ -203,6 +203,7 @@ class KginicisHostTrustTest extends PluginTestCase
         $this->assertSame($site.'/close', $config['callback_urls']['close'] ?? null);
         $this->assertSame($site.'/mobile/callback', $config['callback_urls']['mobile_callback'] ?? null);
         $this->assertSame($site.'/mobile/vbank-notify', $config['callback_urls']['mobile_vbank_notify'] ?? null);
+        $this->assertSame($site.'/pro/callback', $config['callback_urls']['pro_callback'] ?? null);
         $this->assertSame($site.'/cbt/callback', $config['callback_urls']['cbt_callback'] ?? null);
         $this->assertSame($site.'/cbt/cvs-notify', $config['cbt_extra_data']['payment']['cvs']['notiUrl'] ?? null);
     }

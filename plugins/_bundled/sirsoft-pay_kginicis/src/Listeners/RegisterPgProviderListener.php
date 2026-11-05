@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Plugins\Sirsoft\PayKginicis\Listeners;
 
 use App\Contracts\Extension\HookListenerInterface;
+use App\Support\ScreenUrl;
 use App\Support\SiteUrl;
 use Plugins\Sirsoft\PayKginicis\Services\KgInicisApiService;
+use Plugins\Sirsoft\PayKginicis\Support\ShopRedirectUrl;
 
 class RegisterPgProviderListener implements HookListenerInterface
 {
@@ -125,7 +127,12 @@ class RegisterPgProviderListener implements HookListenerInterface
                 'mobile_signature' => SiteUrl::absolute('/api/plugins/sirsoft-pay_kginicis/payment/mobile/signature'),
                 'mobile_callback' => SiteUrl::absolute('/plugins/sirsoft-pay_kginicis/payment/mobile/callback'),
                 'mobile_vbank_notify' => SiteUrl::absolute('/plugins/sirsoft-pay_kginicis/payment/mobile/vbank-notify'),
+                'pro_callback' => SiteUrl::absolute('/plugins/sirsoft-pay_kginicis/payment/pro/callback'),
+                'pro_close' => ScreenUrl::toAbsolute(ShopRedirectUrl::resolve($settings['redirect_fail_url'] ?? ShopRedirectUrl::DEFAULT_FAIL_URL)),
             ],
+            // INIpay PRO 는 금액위변조 해시키로 결제를 연다 — 해시키가 없는 상점은 기존 결제 모듈을 계속 쓴다.
+            'pro_enabled' => $this->isMobileConfigured($settings, $isTest),
+            'pro_sdk_url' => KgInicisApiService::PRO_JS_URL,
             'japan_enabled' => $settings['japan_enabled'] ?? false,
             'japan_restrict_jpy_payment_methods' => (bool) ($settings['japan_restrict_jpy_payment_methods'] ?? false),
             'japan_configured' => $this->isJapanConfigured($settings, $isTest),

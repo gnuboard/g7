@@ -151,6 +151,33 @@ describe('paymentCloseMessageListener', () => {
         expect(apiPost).not.toHaveBeenCalled();
     });
 
+    // @scenario case=pro_close
+    // @effects pro_window_close_message_resets_checkout
+    it('INIpay PRO 결제창 닫기 메시지를 받으면 체크아웃 제출 상태를 해제한다', () => {
+        installPaymentCloseMessageListener();
+
+        window.dispatchEvent(new MessageEvent('message', {
+            origin: 'https://paypro.inicis.com',
+            data: { childData: 'viewOff' },
+        }));
+
+        expect(setLocal).toHaveBeenCalledWith({ isSubmittingOrder: false });
+        expect(consumeStandardPaySdkReloadFlag()).toBe(true);
+    });
+
+    // @scenario case=pro_close
+    // @effects pro_window_close_message_resets_checkout
+    it('이니시스가 아닌 출처의 닫기 메시지는 무시한다', () => {
+        installPaymentCloseMessageListener();
+
+        window.dispatchEvent(new MessageEvent('message', {
+            origin: 'https://evil-paypro.inicis.com.example.net',
+            data: { childData: 'viewOff' },
+        }));
+
+        expect(setLocal).not.toHaveBeenCalled();
+    });
+
     // @scenario case=foreign_origin
     // @effects foreign_messages_ignored
     it('다른 origin 메시지는 무시한다', () => {
@@ -347,6 +374,8 @@ describe('클레임 추가결제 창 닫힘', () => {
         vi.restoreAllMocks();
     });
 
+    // @scenario case=claim_close
+    // @effects claim_close_returns_to_the_request_detail
     it('신청서 화면에서 닫힘 메시지를 받으면 주문 닫힘 보고 없이 신청서 상세로 돌아간다', async () => {
         markStandardPaymentCloseReportContext({
             closeReportUrl: 'https://shop.example.test/api/plugins/sirsoft-pay_kginicis/payment/close-report',
@@ -367,6 +396,8 @@ describe('클레임 추가결제 창 닫힘', () => {
         expect(apiPost).not.toHaveBeenCalled();
     });
 
+    // @scenario case=claim_close
+    // @effects claim_close_returns_to_the_request_detail
     it('신청서 복귀 주소가 다른 출처면 그 주소로 이동하지 않는다', async () => {
         markStandardPaymentCloseReportContext({
             closeReportUrl: 'https://shop.example.test/api/plugins/sirsoft-pay_kginicis/payment/close-report',
@@ -642,6 +673,8 @@ describe('사이트 주소 절대 URL 닫힘 보고', () => {
         vi.restoreAllMocks();
     });
 
+    // @scenario case=close_message
+    // @effects close_reported_to_server
     it('같은 출처 절대 URL 은 G7Core.api 에 /plugins 경로로 넘긴다', async () => {
         const apiPost = vi.fn().mockResolvedValue({ success: true });
         // 닫힘 메시지는 체크아웃 화면에서만 처리한다 — 체크아웃 판정은 상태 계약(_global.shopBase)이 기준이다.

@@ -266,7 +266,7 @@
         "live_iniapi_iv": "Live INIAPI IV",
         "live_iniapi_iv_hint": "Initialization vector for cancel / inquiry API encryption.",
         "live_mobile_hash_key": "Live Mobile Anti-Forgery Hash Key",
-        "live_mobile_hash_key_hint": "Used to generate P_CHKFAKE on the mobile payment page.",
+        "live_mobile_hash_key_hint": "Used to generate P_CHKFAKE on the INIpay PRO and mobile payment pages. If left empty, payments use the previous payment window.",
         "section_easy_pay": "Easy Pay",
         "section_easy_pay_hint": "Configure KG Inicis easy pay services.",
         "easy_pay_allow_with_other_pg": "Allow with Other PG",

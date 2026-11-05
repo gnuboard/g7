@@ -119,7 +119,7 @@ CBT 인증 URL로 이동할지는 핸들러 내부에서 서버 응답(§API `/p
 <!-- @intent START -->
 `window.__SirsoftKginicis` 로 노출되는 이유는 코어가 로케일 전환 시 이 이름으로 재등록
 진입점을 찾기 때문입니다(§코어 AGENTS.md "재등록 진입점"). `initPlugin()`이 KG 이니시스 결제창
-스크립트(`INIStdPay.js`) 자체를 미리 로드하지 않는 것도 의도입니다 — 그 스크립트는
+스크립트(`INIStdPay.js`·`INIPayPro_v2.js`) 자체를 미리 로드하지 않는 것도 의도입니다 — 그 스크립트는
 `requestPayment` 핸들러가 실제 결제 시도 시점에만 동적으로 로드합니다(모든 방문자가 결제
 페이지에 오는 것은 아니므로 전역 부팅에서 미리 불러올 필요가 없습니다).
 <!-- @intent END -->
@@ -137,7 +137,7 @@ CBT 인증 URL로 이동할지는 핸들러 내부에서 서버 응답(§API `/p
 <!-- @generated:assets END -->
 
 <!-- @intent START -->
-KG 이니시스가 제공하는 `INIStdPay.js`/모바일 결제창 스크립트는 이 목록에 없습니다 — 그
+KG 이니시스가 제공하는 `INIStdPay.js`·`INIPayPro_v2.js`/모바일 결제창 스크립트는 이 목록에 없습니다 — 그
 스크립트들은 KG 이니시스 CDN 에서 결제 시도 시점에 동적으로 로드되는 제3자 자산이라, 이
 플러그인이 빌드 시 번들링하는 `dist/` 산출물과는 다른 층입니다. 결제창 자체는 KG 이니시스가 그리므로
 이 플러그인의 CSS 산출물(`dist/css/plugin.css`, 원본 `resources/css/main.css`)은 이 플러그인 화면(환경설정 화면과

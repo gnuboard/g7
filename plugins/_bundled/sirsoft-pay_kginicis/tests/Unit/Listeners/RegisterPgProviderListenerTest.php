@@ -40,6 +40,42 @@ class RegisterPgProviderListenerTest extends PluginTestCase
     }
 
     /**
+     * INIpay PRO 는 운영 해시키가 있는 상점만 쓰고, 없으면 기존 결제 모듈에 남는다.
+     *
+     * @scenario mode=live
+     *
+     * @effects pro_is_enabled_only_with_the_hash_key
+     *
+     * @return void 반환값 없음
+     */
+    public function test_pro_is_enabled_only_with_the_hash_key(): void
+    {
+        $this->mockSettings([
+            'is_test_mode' => false,
+            'live_mid' => 'live-mid',
+            'live_sign_key' => 'live-sign-key',
+            'live_mobile_hash_key' => '',
+        ]);
+
+        $config = (new RegisterPgProviderListener)->getClientConfig([], 'kginicis');
+
+        $this->assertFalse($config['pro_enabled']);
+        $this->assertTrue($config['standard_configured']);
+
+        $this->mockSettings([
+            'is_test_mode' => false,
+            'live_mid' => 'live-mid',
+            'live_sign_key' => 'live-sign-key',
+            'live_mobile_hash_key' => 'live-mobile-hash-key',
+        ]);
+
+        $config = (new RegisterPgProviderListener)->getClientConfig([], 'kginicis');
+
+        $this->assertTrue($config['pro_enabled']);
+        $this->assertSame('https://paypro.inicis.com/std/payment/js/INIPayPro_v2.js', $config['pro_sdk_url']);
+    }
+
+    /**
      * 테스트 모드 설정이 갖춰지면 준비 완료로 알리고, 간편결제는 켜 둔 네이버페이와 카카오페이만 싣는지 확인한다.
      *
      * @scenario mode=test

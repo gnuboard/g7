@@ -1,0 +1,43 @@
+# e2e:allow 결제창은 외부 PG 화면이라 spec 으로 재현하지 않는다 — 서버 콜백 판정을 Http::fake 로 고정하고 실결제는 브라우저 실측으로 확인한다.
+feature: KG이니시스 INIpay PRO 콜백의 승인·재처리·되돌림
+
+description: |
+  INIpay PRO 인증결과 콜백(P_AUTH_TID)을 주문·클레임 결제 두 경로에서 고정한다.
+  승인 금액은 주문에서 계산하고, 승인 호스트는 IDC 코드 화이트리스트로만 만든다.
+  망취소는 승인 뒤에도 인증 거래번호로 동작하므로, 재전송된 콜백은 PG 를 부르지 않고 끝내고,
+  승인이 없었던 경로에서는 망취소를 보내지 않는다. 승인됐거나 승인 여부를 모르는 거래는
+  망취소를 먼저 시도하고, 거절되면 승인 거래번호로 취소 API 를 부른다.
+
+axes:
+  path: [order, claim]
+  result: [approved, replayed, not_payable, rejected, approve_unknown, approved_mismatch, local_failure, vbank_issued]
+
+exclusions:
+  - { path: [claim], result: [not_payable, local_failure], reason: "클레임 결제는 주문 상태 판정이 없고(not_payable), 승인 뒤 거절은 모듈의 void_approval 이 맡는다(local_failure)" }
+
+effects:
+  - pro_card_approval_completes_the_order_with_the_approval_tid
+  - pro_approval_sends_the_order_amount_not_the_callback_amount
+  - pro_approval_fires_the_authorize_hooks
+  - pro_replayed_callback_calls_nothing_at_the_pg   # 재처리에 망취소가 나가면 정상 결제가 취소된다
+  - pro_concurrent_callback_rereads_the_order_after_the_lock   # 결과 폼 이중 제출 — 락 전에 읽은 주문으로 재승인하면 망취소로 번진다
+  - pro_callback_for_a_paid_order_calls_nothing_at_the_pg
+  - pro_callback_rejects_an_unknown_idc_without_calling_the_pg
+  - pro_failed_authentication_is_not_approved
+  - pro_rejected_approval_is_not_net_cancelled
+  - pro_approval_failure_is_net_cancelled_with_the_auth_tid
+  - pro_amount_mismatch_is_net_cancelled
+  - pro_order_mismatch_is_net_cancelled
+  - pro_approval_without_a_tid_is_net_cancelled
+  - pro_approval_ignores_the_tid_sent_by_the_browser   # 응답에 없는 거래번호를 콜백 P_TID 로 메우면 위조값이 결제완료로 저장된다
+  - pro_local_failure_falls_back_to_the_cancel_api_when_net_cancel_fails
+  - pro_vbank_issue_stores_the_account_and_blocks_replay
+  - pro_claim_payment_is_approved
+  - pro_claim_amount_mismatch_is_net_cancelled
+  - pro_claim_approval_failure_is_net_cancelled
+  - pro_replayed_claim_callback_calls_nothing_at_the_pg
+  - pro_rejected_claim_approval_is_not_net_cancelled
+  - pro_claim_vbank_approval_is_net_cancelled
+
+test_files:
+  - plugins/_bundled/sirsoft-pay_kginicis/tests/Feature/Controllers/ProPaymentCallbackTest.php

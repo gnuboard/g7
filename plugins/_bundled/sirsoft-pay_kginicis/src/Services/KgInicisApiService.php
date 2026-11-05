@@ -7,6 +7,7 @@ namespace Plugins\Sirsoft\PayKginicis\Services;
 use Carbon\CarbonImmutable;
 use App\Extension\HookManager;
 use App\Services\PluginSettingsService;
+use App\Support\ExecutionEnvironment;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -57,11 +58,36 @@ class KgInicisApiService
     /** 모바일 결제창 URL (테스트/라이브 공통, MID로 모드 구분) */
     private const MOBILE_PAYMENT_URL = 'https://mobile.inicis.com/smart/payment/';
 
+    /** INIpay PRO 결제창 JS SDK URL (테스트/라이브 공통, MID로 모드 구분 — 공식 샘플 기준) */
+    public const PRO_JS_URL = 'https://paypro.inicis.com/std/payment/js/INIPayPro_v2.js';
+
+    /**
+     * P_IDCNAME → INIpay PRO 서버 호스트 화이트리스트 (SSRF 방어)
+     * 출처: 이니시스 INIpay PRO 매뉴얼 방화벽 정보 표
+     */
+    private const IDC_PRO_HOSTS = [
+        'fc' => 'fcpaypro.inicis.com',
+        'ks' => 'kspaypro.inicis.com',
+        'stg' => 'stgpaypro.inicis.com',
+    ];
+
+    private const PRO_APPROVE_PATH = '/payment/v1/rest/payAppl.ini';
+
+    private const PRO_NET_CANCEL_PATH = '/payment/v1/rest/payNetCancel.ini';
+
+    private const PRO_SUCCESS_STATUS = '00';
+
+    /** 망취소 메시지 길이 제한 (P_CANCEL_MSG, byte) */
+    private const PRO_CANCEL_MESSAGE_MAX_BYTES = 100;
+
     private const ESCROW_TEST_MID = 'iniescrow0';
 
     private const ESCROW_TEST_INIAPI_KEY = 'yERbIlJ3NhTeObsA';
 
     private const ESCROW_TEST_INIAPI_IV = 'tOGDXbfoajk2DQ==';
+
+    /** 에스크로 테스트 MID 전용 금액위변조 해시키 — 표준 테스트 MID 의 키와 다르다 */
+    private const ESCROW_TEST_MOBILE_HASH_KEY = '37F3A120C1DFCDEB708B00F5383D2263';
 
     /** 에스크로 테스트 구매결정용 signKey (mKey = SHA-256(signKey)) */
     private const ESCROW_TEST_SIGN_KEY = 'SU5JTElURV9UUklQTEVERVNfS0VZU1RS';
@@ -109,6 +135,8 @@ class KgInicisApiService
 
     private string $standardTestInapiIv;
 
+    private string $standardTestMobileHashKey;
+
     private bool $japanEnabled;
 
     private string $japanMid;
@@ -149,6 +177,7 @@ class KgInicisApiService
         $this->standardTestMid = $settings['test_mid'] ?? 'INIpayTest';
         $this->standardTestInapiKey = $settings['test_iniapi_key'] ?? 'ItEQKi3rY7uvDS8l';
         $this->standardTestInapiIv = $settings['test_iniapi_iv'] ?? '2IgsAQSbMqHkAkj3';
+        $this->standardTestMobileHashKey = $settings['test_mobile_hash_key'] ?? '';
         $this->japanEnabled = $settings['japan_enabled'] ?? false;
         $this->japanMid = $this->isTest
             ? self::JAPAN_TEST_MID
@@ -157,7 +186,7 @@ class KgInicisApiService
             ? ($settings['test_japan_sign_key'] ?? '')
             : ($settings['live_japan_sign_key'] ?? '');
         $this->mobileHashKey = $this->isTest
-            ? ($settings['test_mobile_hash_key'] ?? '')
+            ? ($useEscrow ? self::ESCROW_TEST_MOBILE_HASH_KEY : $this->standardTestMobileHashKey)
             : ($settings['live_mobile_hash_key'] ?? '');
     }
 
@@ -188,7 +217,7 @@ class KgInicisApiService
     /**
      * 에스크로 여부에 맞는 테스트 자격증명으로 교체합니다.
      *
-     * 테스트 모드에서만 동작한다 — 에스크로 테스트 MID 는 표준 테스트 키와 다른 inapi 키를 쓴다.
+     * 테스트 모드에서만 동작한다 — 에스크로 테스트 MID 는 표준 테스트 키와 다른 inapi 키·금액위변조 해시키를 쓴다.
      *
      * @param  bool  $isEscrow  에스크로 결제 여부
      * @return void 반환값 없음
@@ -203,10 +232,12 @@ class KgInicisApiService
             $this->mid = self::ESCROW_TEST_MID;
             $this->inapiKey = self::ESCROW_TEST_INIAPI_KEY;
             $this->inapiIv = self::ESCROW_TEST_INIAPI_IV;
+            $this->mobileHashKey = self::ESCROW_TEST_MOBILE_HASH_KEY;
         } else {
             $this->mid = $this->standardTestMid;
             $this->inapiKey = $this->standardTestInapiKey;
             $this->inapiIv = $this->standardTestInapiIv;
+            $this->mobileHashKey = $this->standardTestMobileHashKey;
         }
     }
 
@@ -226,12 +257,13 @@ class KgInicisApiService
         $this->isTest = $isTest;
         $this->mid = $mid;
 
-        // KG 이니시스 에스크로 테스트 MID 는 표준 테스트 키와 다른 inapi 키 사용
+        // KG 이니시스 에스크로 테스트 MID 는 표준 테스트 키와 다른 inapi 키·금액위변조 해시키 사용
         $isEscrowTest = $isTest && $mid === self::ESCROW_TEST_MID;
 
         if ($isEscrowTest) {
             $this->inapiKey = self::ESCROW_TEST_INIAPI_KEY;
             $this->inapiIv = self::ESCROW_TEST_INIAPI_IV;
+            $this->mobileHashKey = self::ESCROW_TEST_MOBILE_HASH_KEY;
 
             return;
         }
@@ -242,6 +274,9 @@ class KgInicisApiService
         $this->inapiIv = $isTest
             ? ($this->settingsSnapshot['test_iniapi_iv'] ?? $this->standardTestInapiIv)
             : ($this->settingsSnapshot['live_iniapi_iv'] ?? '');
+        $this->mobileHashKey = $isTest
+            ? $this->standardTestMobileHashKey
+            : ($this->settingsSnapshot['live_mobile_hash_key'] ?? '');
     }
 
     /**
@@ -696,6 +731,125 @@ class KgInicisApiService
         parse_str($response->body(), $result);
 
         return $result;
+    }
+
+    /**
+     * INIpay PRO 호출이 허용된 IDC 코드인지 반환합니다.
+     *
+     * @param  string  $idcName  인증결과의 P_IDCNAME
+     * @return bool 허용된 코드면 true
+     */
+    public function isValidProIdc(string $idcName): bool
+    {
+        return isset(self::IDC_PRO_HOSTS[$idcName]);
+    }
+
+    /**
+     * INIpay PRO 승인을 요청합니다.
+     *
+     * 승인 금액은 브라우저를 거친 콜백 값이 아니라 호출자가 주문에서 계산한 값을 받는다.
+     *
+     * @param  string  $idcName  인증결과의 P_IDCNAME
+     * @param  string  $authTid  인증결과의 P_AUTH_TID
+     * @param  int  $amount  주문에서 계산한 결제 금액
+     * @return array<string, mixed> PG 응답 데이터
+     *
+     * @throws KgInicisApiException 허용되지 않은 IDC 코드이거나 HTTP 오류일 때
+     */
+    public function authorizeProPayment(string $idcName, string $authTid, int $amount): array
+    {
+        $url = $this->resolveProUrl($idcName, self::PRO_APPROVE_PATH);
+
+        if ($url === null) {
+            throw new KgInicisApiException('KG Inicis PRO authorize API error: unknown IDC');
+        }
+
+        $response = $this->pgHttp()->asForm()->post($url, [
+            'P_MID' => $this->mid,
+            'P_AUTH_TID' => $authTid,
+            'P_AMT' => (string) $amount,
+            'P_CHARSET' => 'UTF-8',
+        ]);
+
+        if ($response->failed()) {
+            throw new KgInicisApiException('KG Inicis PRO authorize API error: HTTP '.$response->status());
+        }
+
+        parse_str($response->body(), $result);
+
+        return $result;
+    }
+
+    /**
+     * INIpay PRO 망취소를 요청합니다. (서버 승인 중 예외 발생 시 결제 원천 취소)
+     *
+     * 요청 가능 시간이 인증 TID 10분·승인 TID 1분으로 짧아 실패할 수 있다. 실패는 false 로 돌려주어
+     * 호출자가 일반 취소로 넘어가게 한다.
+     *
+     * @param  string  $idcName  인증결과의 P_IDCNAME
+     * @param  string  $authTid  인증결과의 P_AUTH_TID
+     * @param  int  $amount  결제 요청 금액
+     * @param  string  $oid  주문번호
+     * @param  string  $message  망취소 사유
+     * @return bool 망취소 성공 여부
+     */
+    public function sendProNetCancel(string $idcName, string $authTid, int $amount, string $oid, string $message): bool
+    {
+        $url = $this->resolveProUrl($idcName, self::PRO_NET_CANCEL_PATH);
+
+        if ($url === null) {
+            Log::error('KG Inicis PRO net cancel failed: unknown IDC', ['oid' => $oid]);
+
+            return false;
+        }
+
+        $timestamp = (string) (int) floor(microtime(true) * 1000);
+
+        try {
+            $response = $this->pgHttp()->asForm()->post($url, [
+                'P_MID' => $this->mid,
+                'P_AUTH_TID' => $authTid,
+                'P_AMT' => (string) $amount,
+                'P_OID' => $oid,
+                'P_CANCEL_MSG' => mb_strcut($message, 0, self::PRO_CANCEL_MESSAGE_MAX_BYTES, 'UTF-8'),
+                'P_TIMESTAMP' => $timestamp,
+                'P_CHKFAKE' => $this->generateMobileChkfake($oid, $amount, $timestamp),
+                'P_CHARSET' => 'UTF-8',
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('KG Inicis PRO net cancel failed', ['oid' => $oid, 'error' => $e->getMessage()]);
+
+            return false;
+        }
+
+        parse_str($response->body(), $result);
+
+        if ($response->successful() && ($result['P_STATUS'] ?? null) === self::PRO_SUCCESS_STATUS) {
+            return true;
+        }
+
+        Log::error('KG Inicis PRO net cancel rejected', [
+            'oid' => $oid,
+            'http_status' => $response->status(),
+            'P_STATUS' => $result['P_STATUS'] ?? null,
+            'P_RMESG' => $result['P_RMESG'] ?? null,
+        ]);
+
+        return false;
+    }
+
+    /**
+     * P_IDCNAME 으로 INIpay PRO API URL 을 만듭니다. 허용 목록에 없는 값은 null 입니다.
+     *
+     * @param  string  $idcName  인증결과의 P_IDCNAME
+     * @param  string  $path  API 경로
+     * @return string|null API URL
+     */
+    private function resolveProUrl(string $idcName, string $path): ?string
+    {
+        $host = self::IDC_PRO_HOSTS[$idcName] ?? null;
+
+        return $host === null ? null : 'https://'.$host.$path;
     }
 
     /**
@@ -1193,9 +1347,12 @@ class KgInicisApiService
             return $serverIp;
         }
 
-        $hostIp = gethostbyname((string) gethostname());
-        if (filter_var($hostIp, FILTER_VALIDATE_IP) !== false) {
-            return $hostIp;
+        // 호스팅이 두 함수를 따로 차단할 수 있다 — 차단되면 호스트명 조회만 건너뛰고 요청 IP 로 넘어간다.
+        if (ExecutionEnvironment::hasFunction('gethostname') && ExecutionEnvironment::hasFunction('gethostbyname')) {
+            $hostIp = gethostbyname((string) gethostname());
+            if (filter_var($hostIp, FILTER_VALIDATE_IP) !== false) {
+                return $hostIp;
+            }
         }
 
         return request()->ip() ?? '127.0.0.1';

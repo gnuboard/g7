@@ -266,7 +266,7 @@
     "live_iniapi_iv": "ライブINIAPI IV",
     "live_iniapi_iv_hint": "キャンセル/照会API暗号化初期化ベクトルです。",
     "live_mobile_hash_key": "ライブモバイル偽造変造ハッシュキー",
-    "live_mobile_hash_key_hint": "モバイル決済窓のP_CHKFAKE生成に使用されます。",
+    "live_mobile_hash_key_hint": "INIpay PRO・モバイル決済窓のP_CHKFAKE生成に使用されます。空欄の場合は従来の決済窓で決済します。",
     "section_easy_pay": "簡便決済",
     "section_easy_pay_hint": "KGイニシス簡便決済サービスを設定します。",
     "easy_pay_allow_with_other_pg": "他のPGと使用可能です",

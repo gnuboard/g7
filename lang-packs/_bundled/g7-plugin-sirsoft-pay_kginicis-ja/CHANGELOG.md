@@ -4,6 +4,12 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.2.5] - 2026-11-21
+
+### Changed
+
+- 라이브 모바일 해시키 설정 안내를 INIpay PRO 결제창 기준으로 갱신했습니다.
+
 ## [1.2.4] - 2026-11-20
 
 ### Added

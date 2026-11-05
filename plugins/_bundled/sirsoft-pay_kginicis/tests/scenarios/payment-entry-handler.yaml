@@ -7,7 +7,7 @@ description: |
   환산한 청구 통화)만 본다. 설정이 모자라거나 통화·결제수단 조합이 맞지 않으면 결제창을 열지 않고 오류 창으로 끝낸다.
 
 axes:
-  flow: [entry_guard, pc_standard, cbt, mobile, sdk_gate]
+  flow: [entry_guard, pc_standard, cbt, mobile, sdk_gate, pro_routing, pro_request, pro_sdk]
 
 effects:
   - payment_method_read_from_action_argument_only
@@ -19,6 +19,18 @@ effects:
   - mobile_form_follows_manual
   - sdk_host_allowlisted
   - tax_split_follows_manual   # 면세분 있음: PC tax·taxfree / 모바일 P_TAX·P_TAXFREE(합 규칙 = KCP·나이스), 없음: 미전송
+  - pro_routing_keeps_unsupported_payments_on_the_legacy_module   # 해시키 없음·코드 없는 수단·1,000원 미만·PC 카드 포인트
+  - pro_reserved_is_json_with_valid_buyer_fields_only
+  - pro_reserved_carries_the_payment_options
+  - pro_pc_easy_pay_stays_in_the_modal   # d_easypay 는 PC 에서 팝업이다 — API 호출 뒤라 차단될 수 있고 닫아도 신호가 없어 주문서가 멈춘다
+  - pro_mobile_easy_pay_goes_directly
+  - pro_pc_request_follows_the_manual
+  - pro_mobile_request_returns_to_the_checkout_on_close
+  - pro_payment_types_carry_their_required_fields
+  - pro_reopen_rearms_the_sdk_without_reloading_it   # 재로드하면 SDK message 리스너가 겹쳐 결과 폼이 두 번 제출된다
+  - pro_sdk_waits_for_jquery_before_requesting
+  - pro_sdk_host_is_allowlisted
 
 test_files:
+  - plugins/_bundled/sirsoft-pay_kginicis/resources/js/__tests__/handlers/requestProPayment.test.ts
   - plugins/_bundled/sirsoft-pay_kginicis/resources/js/__tests__/handlers/requestPayment.test.ts

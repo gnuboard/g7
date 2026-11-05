@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\Sirsoft\PayKginicis\Controllers;
 
+use App\Extension\HookManager;
 use App\Services\PluginSettingsService;
 use App\Support\ScreenUrl;
 use Carbon\Carbon;
@@ -14,6 +15,7 @@ use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\PaymentCompletion;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\VbankIssuance;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\PaymentGatewayBridge;
 use Modules\Sirsoft\Ecommerce\Exceptions\PaymentAmountMismatchException;
+use Modules\Sirsoft\Ecommerce\Helpers\DeviceDetector;
 use Plugins\Sirsoft\PayKginicis\Concerns\BindsApprovalToOrder;
 use Plugins\Sirsoft\PayKginicis\Concerns\HandlesClaimPaymentCallbacks;
 use Plugins\Sirsoft\PayKginicis\Concerns\IssuesReceiptCookie;
@@ -25,16 +27,21 @@ use Plugins\Sirsoft\PayKginicis\Concerns\SplitsInicisTax;
 use Plugins\Sirsoft\PayKginicis\Concerns\ValidatesCbtOrderContext;
 use Plugins\Sirsoft\PayKginicis\Http\Requests\MobileCallbackRequest;
 use Plugins\Sirsoft\PayKginicis\Services\KgInicisApiService;
+use Plugins\Sirsoft\PayKginicis\Support\ProApprovalResponse;
 use Plugins\Sirsoft\PayKginicis\Support\ShopRedirectUrl;
 
 /**
- * KG 이니시스 모바일 결제 콜백 컨트롤러
+ * KG 이니시스 모바일·INIpay PRO 결제 콜백 컨트롤러
  *
  * 모바일 결제 흐름:
  *  1단계: 프론트엔드가 https://mobile.inicis.com/smart/payment/ 로 폼 제출 (페이지 이동)
  *  2단계: KG 이니시스 인증 후 P_NEXT_URL(이 컨트롤러)로 POST 콜백 (manual.inicis.com/pay/stdpay_m.html)
  *  3단계: 서버가 P_REQ_URL로 서버 승인 요청 (P_MID + P_TID)
  *  4단계: 승인 응답(URL-encoded) 파싱 후 주문 완료 처리 (가상계좌는 발급 정보만 저장)
+ *
+ * INIpay PRO 는 PC·모바일이 같은 흐름이다 (manual.inicis.com/pay/pro.html). 콜백의 P_AUTH_TID 로 구분하며,
+ * 승인 요청만 다르고 승인 응답은 {@see ProApprovalResponse} 로 모바일 키에 맞춰 같은 후속 처리를 탄다.
+ * 망취소가 승인 뒤에도 인증 거래번호로 동작하므로, 같은 콜백 재전송은 승인 전 단계에서 끝낸다.
  */
 class MobileCallbackController
 {
@@ -70,6 +77,9 @@ class MobileCallbackController
         'P_CARD_INTEREST',
         'P_MID',
         'P_GOODS',
+        'P_AUTH_TID',
+        'P_APPL_TID',
+        'P_SRC_CODE',
     ];
 
     private const MOBILE_VBANK_ISSUE_RESPONSE_KEYS = [
@@ -88,7 +98,16 @@ class MobileCallbackController
         'P_VACT_TIME',
         'P_MID',
         'P_GOODS',
+        'P_AUTH_TID',
+        'P_APPL_TID',
     ];
+
+    /**
+     * 승인을 요청한 INIpay PRO 거래의 망취소 재료 — 없으면 망취소를 보내지 않는다.
+     *
+     * @var array{idc: string, auth_tid: string, amount: int}|null
+     */
+    private ?array $proCancelContext = null;
 
     /**
      * @param  PaymentGatewayBridge  $bridge  이커머스 결제 공개 계약
@@ -111,8 +130,11 @@ class MobileCallbackController
     {
         $validated = $request->validated();
         $selectedEasyPayMethod = $this->resolveSelectedEasyPayMethod($request);
+        $this->proCancelContext = null;
 
         $pStatus = $validated['P_STATUS'];
+        $authTid = (string) ($validated['P_AUTH_TID'] ?? '');
+        $isPro = $authTid !== '';
         // KG 이니시스 모바일 메뉴얼(STEP 2) 표준 응답에는 P_OID 가 없으므로 P_NEXT_URL 쿼리스트링의
         // orderId 를 fallback 으로 사용한다. 일부 PG 환경에서 P_OID 를 echo 하면 우선 채택.
         $moid = $validated['P_OID'] ?? $request->query('orderId') ?? null;
@@ -137,7 +159,7 @@ class MobileCallbackController
 
         // 인증 실패
         if ($pStatus !== '00') {
-            $pMesg = (string) ($validated['P_RMESG1'] ?? '');
+            $pMesg = (string) ($validated['P_RMESG1'] ?? $validated['P_RMESG'] ?? '');
             $isUserCancel = $this->isUserCancelMessage($pMesg);
 
             Log::info('KG Inicis mobile: auth not success', [
@@ -170,23 +192,28 @@ class MobileCallbackController
         }
 
         $pTid = $validated['P_TID'] ?? null;
-        $idcName = $validated['idc_name'] ?? null;
+        $idcName = $validated[$isPro ? 'P_IDCNAME' : 'idc_name'] ?? null;
         $reqUrl = $validated['P_REQ_URL'] ?? null;
 
-        if (! $pTid || ! $idcName || ! $reqUrl) {
+        if (! $idcName || (! $isPro && (! $pTid || ! $reqUrl))) {
             Log::error('KG Inicis mobile: missing required fields', [
                 'P_OID' => $moid,
                 'idc_name' => $idcName,
                 'P_TID' => $pTid,
                 'P_REQ_URL' => $reqUrl,
+                'P_AUTH_TID' => $authTid,
             ]);
 
             return redirect($this->resolveFailUrl(['error' => 'missing_fields', 'orderId' => $moid]));
         }
 
-        // P_REQ_URL 화이트리스트 검증 (모바일 IDC URL, SSRF 방어)
-        if (! $this->apiService->isValidIdcAuthUrl($idcName, $reqUrl)) {
-            Log::error('KG Inicis mobile: P_REQ_URL not in whitelist (possible SSRF attempt)', [
+        // 승인 호스트 화이트리스트 검증 (SSRF 방어) — PRO 는 호스트를 IDC 코드로만 만든다.
+        $hostIsAllowed = $isPro
+            ? $this->apiService->isValidProIdc($idcName)
+            : $this->apiService->isValidIdcAuthUrl($idcName, $reqUrl);
+
+        if (! $hostIsAllowed) {
+            Log::error('KG Inicis mobile: approve host not in whitelist (possible SSRF attempt)', [
                 'P_OID' => $moid,
                 'idc_name' => $idcName,
                 'received' => $reqUrl,
@@ -233,8 +260,54 @@ class MobileCallbackController
 
             $callbackLock = $this->acquireOrderCallbackLock('mobileAuthCallback', $moid);
 
-            // 서버 승인 요청: POST P_REQ_URL with P_MID + P_TID
-            $result = $this->apiService->authorizeMobilePayment($reqUrl, $pTid);
+            if ($isPro) {
+                // 락을 기다리는 동안 앞선 콜백이 결제를 확정했을 수 있다 — 락 전에 읽은 값으로 아래를 판정하지 않는다.
+                $order = $this->bridge->findOrderByNumber($moid, 'kginicis');
+
+                if (! $order) {
+                    Log::error('KG Inicis mobile: order not found after callback lock', ['P_OID' => $moid]);
+
+                    return redirect($this->resolveFailUrl(['error' => 'order_not_found', 'orderId' => $moid]));
+                }
+
+                // 망취소는 승인 뒤에도 인증 거래번호로 동작한다 — 이미 반영한 콜백을 다시 태우면 재승인 실패가
+                // 예외로 번져 정상 결제를 망취소할 수 있으므로 PG 를 부르지 않고 끝낸다.
+                if ($this->isProCallbackReplay($order, $authTid)) {
+                    $this->logReplayDetected($authTid, $moid, 'pro authCallback');
+                    $this->queueReceiptCookie($moid);
+
+                    return redirect($this->resolveSuccessUrl($moid));
+                }
+
+                // 승인 전이라 돈이 움직이지 않았다 — 망취소 없이 끝낸다.
+                if (! $order->orderStatus->isBeforePayment()) {
+                    return redirect($this->resolveFailUrl(['error' => 'order_not_payable', 'orderId' => $moid]));
+                }
+
+                // PRO 승인은 금액을 요청에 싣는다. 브라우저를 거친 콜백 값이 아니라 주문에서 계산한 값을 쓴다.
+                $proAmount = $this->resolveExpectedPaymentPriceOrNull($order, 'pro_auth_callback', [
+                    'tid' => $authTid,
+                    'received_amount' => (int) ($validated['P_AMT'] ?? 0),
+                ]);
+                if ($proAmount === null) {
+                    return redirect($this->resolveFailUrl(['error' => 'invalid_payment_currency', 'orderId' => $moid]));
+                }
+
+                // 이 플러그인의 공개 훅은 첫 인자로 주문 Model 을 넘긴다(시그니처 유지, D10) — 읽기 전용 Model 조회로 얻는다.
+                $hookOrder = $this->bridge->findOrderModel($moid, 'kginicis');
+
+                HookManager::doAction('sirsoft-pay_kginicis.payment.before_authorize', $hookOrder, $validated);
+
+                $this->proCancelContext = ['idc' => $idcName, 'auth_tid' => $authTid, 'amount' => $proAmount];
+                $result = ProApprovalResponse::normalize(
+                    $this->apiService->authorizeProPayment($idcName, $authTid, $proAmount)
+                );
+
+                HookManager::doAction('sirsoft-pay_kginicis.payment.after_authorize', $hookOrder, $result);
+            } else {
+                // 서버 승인 요청: POST P_REQ_URL with P_MID + P_TID
+                $result = $this->apiService->authorizeMobilePayment($reqUrl, $pTid);
+            }
 
             $resultStatus = $result['P_STATUS'] ?? '';
 
@@ -256,7 +329,18 @@ class MobileCallbackController
                 ]));
             }
 
-            $tid = $result['P_TID'] ?? $pTid;
+            // PRO 의 거래번호는 승인 응답으로만 받는다 — 브라우저를 거친 콜백 값으로 메우지 않는다.
+            $tid = $result['P_TID'] ?? ($isPro ? null : $pTid);
+
+            // 승인 거래번호가 없으면 이후 취소·환불이 불가능하다 — 인증 거래번호로 망취소하고 끝낸다.
+            if (! $tid) {
+                Log::error('KG Inicis mobile: approve result has no transaction id; cancelling', ['P_OID' => $moid]);
+
+                $this->autoCancelIfApproved(null, $moid, 0, 'approval_tid_missing');
+
+                return redirect($this->resolveFailUrl(['error' => 'approve_failed', 'orderId' => $moid]));
+            }
+
             // 승인액은 승인 응답의 P_AMT 만 쓴다 — 콜백 P_AMT 는 브라우저를 거친 값이라 대조 근거가 될 수
             // 없다. 응답에 없으면 0 이 되어 아래 대조에서 자동 취소 + 실패로 끝난다.
             $totPrice = (int) ($result['P_AMT'] ?? 0);
@@ -300,7 +384,7 @@ class MobileCallbackController
                 }
 
                 if ($issueDecision === 'issue') {
-                    $this->handleVbankIssued($order, $result, $tid);
+                    $this->handleVbankIssued($order, $result, $tid, $isPro ? DeviceDetector::detect($request) : 'mobile');
                 } else {
                     $this->logReplayDetected((string) $tid, $moid, 'mobile authCallback (vbank issue)');
                 }
@@ -377,8 +461,8 @@ class MobileCallbackController
                     'pg_response_sanitized' => true,
                     'pg_raw_response' => $this->sanitizePgResponse($result, self::MOBILE_APPROVE_RESPONSE_KEYS),
                     // 결제창이 과세 구분(P_TAX·P_TAXFREE)을 실은 결제 — 부분취소가 같은 구분을 싣는 근거
-                ], $this->buildEasyPayPaymentMeta($selectedEasyPayMethod), $this->buildTaxSplitApprovalMeta($order, $totPrice)),
-                paymentDevice: 'mobile',
+                ], $this->buildProPaymentMeta(), $this->buildEasyPayPaymentMeta($selectedEasyPayMethod), $this->buildTaxSplitApprovalMeta($order, $totPrice)),
+                paymentDevice: $isPro ? DeviceDetector::detect($request) : 'mobile',
                 isEscrow: $this->apiService->isEscrowEnabled() && $selectedEasyPayMethod === null,
                 takeOverProvider: true,
             ), $totPrice);
@@ -439,6 +523,9 @@ class MobileCallbackController
      * cancel 자체가 실패해도 사용자 응답 흐름은 막지 않음 — 로깅만 수행하고
      * 운영자가 KG 이니시스 가맹점 관리자에서 수동 처리하도록 신호.
      *
+     * INIpay PRO 는 망취소를 먼저 시도한다. 승인 응답을 받지 못한 거래도 인증 거래번호로 되돌릴 수 있고,
+     * 승인 거래번호 기준 1분이 지나 실패하면 거래번호가 있는 건만 cancel 로 넘어간다.
+     *
      * @param  string|null  $tid  승인된 거래번호 (없으면 아무것도 하지 않음)
      * @param  string  $moid  주문번호
      * @param  int  $totPrice  승인 금액 (결제 통화)
@@ -451,6 +538,16 @@ class MobileCallbackController
         int $totPrice,
         string $reason,
     ): void {
+        if ($this->proCancelContext !== null && $this->apiService->sendProNetCancel(
+            $this->proCancelContext['idc'],
+            $this->proCancelContext['auth_tid'],
+            $this->proCancelContext['amount'],
+            $moid,
+            'auto-cancel: '.$reason,
+        )) {
+            return;
+        }
+
         if ($tid === null || $tid === '') {
             return;
         }
@@ -492,9 +589,10 @@ class MobileCallbackController
      * @param  OrderRecord  $order  대상 주문
      * @param  array  $result  모바일 승인 응답
      * @param  string  $tid  PG 거래번호
+     * @param  string  $paymentDevice  결제 기기
      * @return void 반환값 없음
      */
-    private function handleVbankIssued(OrderRecord $order, array $result, string $tid): void
+    private function handleVbankIssued(OrderRecord $order, array $result, string $tid, string $paymentDevice): void
     {
         $vactDate = $result['P_VACT_DATE'] ?? null;
         $vactTime = $result['P_VACT_TIME'] ?? '235959';
@@ -521,8 +619,8 @@ class MobileCallbackController
             vbankDueAt: $vbankDueAt,
             // 에스크로를 켠 상점의 가상계좌는 에스크로 MID 로 발급된다 (S4-D18)
             isEscrow: $this->apiService->isEscrowEnabled(),
-            paymentDevice: 'mobile',
-            paymentMeta: [
+            paymentDevice: $paymentDevice,
+            paymentMeta: array_merge([
                 'result_code' => $result['P_STATUS'] ?? '00',
                 'pay_method' => 'VBank',
                 'auth_date' => $result['P_AUTH_DT'] ?? null,
@@ -530,7 +628,7 @@ class MobileCallbackController
                 'is_test_mode' => $this->apiService->isTestMode(),
                 'pg_response_sanitized' => true,
                 'pg_raw_response' => $this->sanitizePgResponse($result, self::MOBILE_VBANK_ISSUE_RESPONSE_KEYS),
-            ],
+            ], $this->buildProPaymentMeta()),
             clearCart: true,
             takeOverProvider: true,
         ));
@@ -543,6 +641,28 @@ class MobileCallbackController
             // audit:allow datetime-display-user-timezone reason: UTC 저장 — 표시 시 변환
             'vbank_due_at' => $vbankDueAt?->toDateTimeString(),
         ]);
+    }
+
+    /**
+     * 이 주문의 결제 레코드에 이미 반영한 INIpay PRO 인증인지 판별합니다.
+     *
+     * @param  OrderRecord  $order  대상 주문
+     * @param  string  $authTid  콜백의 인증 거래번호
+     * @return bool 이미 반영한 인증이면 true
+     */
+    private function isProCallbackReplay(OrderRecord $order, string $authTid): bool
+    {
+        return ($order->payment?->paymentMeta['auth_tid'] ?? null) === $authTid;
+    }
+
+    /**
+     * INIpay PRO 결제의 재처리 판별 근거를 결제 메타로 만듭니다.
+     *
+     * @return array<string, string> PRO 결제면 인증 거래번호, 아니면 빈 배열
+     */
+    private function buildProPaymentMeta(): array
+    {
+        return $this->proCancelContext === null ? [] : ['auth_tid' => $this->proCancelContext['auth_tid']];
     }
 
     /**

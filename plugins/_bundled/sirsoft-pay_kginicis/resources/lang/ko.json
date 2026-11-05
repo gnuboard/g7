@@ -266,7 +266,7 @@
         "live_iniapi_iv": "라이브 INIAPI IV",
         "live_iniapi_iv_hint": "취소/조회 API 암호화 초기화 벡터입니다.",
         "live_mobile_hash_key": "라이브 모바일 위변조 해시키",
-        "live_mobile_hash_key_hint": "모바일 결제창의 P_CHKFAKE 생성에 사용됩니다.",
+        "live_mobile_hash_key_hint": "INIpay PRO·모바일 결제창의 P_CHKFAKE 생성에 사용됩니다. 비워 두면 기존 결제창으로 결제합니다.",
         "section_easy_pay": "간편결제",
         "section_easy_pay_hint": "KG 이니시스 간편결제 서비스를 설정합니다.",
         "easy_pay_allow_with_other_pg": "타 PG와 사용가능함",

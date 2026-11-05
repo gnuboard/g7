@@ -4,6 +4,7 @@ namespace Plugins\Sirsoft\PayKginicis\Tests\Unit\Services;
 
 use App\Services\PluginSettingsService;
 use Illuminate\Support\Facades\Http;
+use Plugins\Sirsoft\PayKginicis\Exceptions\KgInicisApiException;
 use Plugins\Sirsoft\PayKginicis\Services\KgInicisApiService;
 use Plugins\Sirsoft\PayKginicis\Tests\PluginTestCase;
 
@@ -23,6 +24,10 @@ class KgInicisApiServiceTest extends PluginTestCase
     private const TEST_INIAPI_KEY = 'ItEQKi3rY7uvDS8l';
 
     private const TEST_INIAPI_IV = 'HYb3yQ4f65QL89==';
+
+    private const TEST_MOBILE_HASH_KEY = '3CB8183A4BE283555ACC8363C0360223';
+
+    private const ESCROW_TEST_MOBILE_HASH_KEY = '37F3A120C1DFCDEB708B00F5383D2263';
 
     /**
      * 테스트 상점 설정(덮어쓰기 반영)으로 API 서비스를 만듭니다.
@@ -310,6 +315,198 @@ class KgInicisApiServiceTest extends PluginTestCase
         $service->sendNetCancel('https://stginiapi.inicis.com/api/v1/netcancel', 'TOKEN');
 
         $this->assertTrue(true);
+    }
+
+    /**
+     * 금액위변조 해시는 이니시스 공식 PRO 데모가 만든 값과 일치한다.
+     *
+     * @scenario call=signature
+     *
+     * @effects chkfake_matches_the_official_pro_demo_value
+     *
+     * @return void 반환값 없음
+     */
+    public function test_chkfake_matches_the_official_pro_demo_value(): void
+    {
+        $service = $this->makeService(['test_mobile_hash_key' => self::TEST_MOBILE_HASH_KEY]);
+
+        $chkfake = $service->generateMobileChkfake('DemoTest_1793862653524', 1000, '1793862653524');
+
+        $this->assertSame(
+            'Zv9ebc+X7v92QDwH8yOlIUbT5OdnmScctfKWIDGmRzxMc1KSVAHV4K+yThLc1gwV9/AED8a6m6J0S0Zk4v9ifA==',
+            $chkfake
+        );
+    }
+
+    /**
+     * 에스크로 테스트 MID 는 어떤 경로로 자격증명을 정하든 전용 해시키를 쓴다.
+     *
+     * @scenario call=signature
+     *
+     * @effects escrow_test_mid_uses_its_own_hash_key
+     *
+     * @return void 반환값 없음
+     */
+    public function test_escrow_test_mid_uses_its_own_hash_key(): void
+    {
+        $oid = 'ORDER-1';
+        $timestamp = '1793862653524';
+        $expected = base64_encode(hash('sha512', '1000'.$oid.$timestamp.self::ESCROW_TEST_MOBILE_HASH_KEY, true));
+        $standard = base64_encode(hash('sha512', '1000'.$oid.$timestamp.self::TEST_MOBILE_HASH_KEY, true));
+        $settings = ['test_mobile_hash_key' => self::TEST_MOBILE_HASH_KEY];
+
+        $configured = $this->makeService($settings + ['use_escrow' => true]);
+        $this->assertSame($expected, $configured->generateMobileChkfake($oid, 1000, $timestamp));
+
+        $switched = $this->makeService($settings);
+        $switched->useEscrowCredentials(true);
+        $this->assertSame($expected, $switched->generateMobileChkfake($oid, 1000, $timestamp));
+
+        $switched->useEscrowCredentials(false);
+        $this->assertSame($standard, $switched->generateMobileChkfake($oid, 1000, $timestamp));
+
+        $stored = $this->makeService($settings);
+        $stored->useStoredCredentials(true, 'iniescrow0');
+        $this->assertSame($expected, $stored->generateMobileChkfake($oid, 1000, $timestamp));
+
+        $stored->useStoredCredentials(true, self::TEST_MID);
+        $this->assertSame($standard, $stored->generateMobileChkfake($oid, 1000, $timestamp));
+    }
+
+    /**
+     * PRO 승인은 P_IDCNAME 의 호스트로 주문 금액을 실어 보내고 key=value 응답을 푼다.
+     *
+     * @scenario call=pro_authorize
+     *
+     * @effects authorize_pro_payment_posts_to_idc_host_and_parses_response
+     *
+     * @return void 반환값 없음
+     */
+    public function test_authorize_pro_payment_posts_to_idc_host_and_parses_response(): void
+    {
+        $service = $this->makeService();
+        $url = 'https://stgpaypro.inicis.com/payment/v1/rest/payAppl.ini';
+
+        Http::fake([
+            $url => Http::response('P_STATUS=00&P_APPL_TID=TID123&P_AMT=1000&P_RMESG=%EC%A0%95%EC%83%81', 200),
+        ]);
+
+        $result = $service->authorizeProPayment('stg', 'AUTH_TID', 1000);
+
+        $this->assertSame('00', $result['P_STATUS']);
+        $this->assertSame('TID123', $result['P_APPL_TID']);
+        $this->assertSame('정상', $result['P_RMESG']);
+
+        Http::assertSent(function ($request) use ($url) {
+            return $request->url() === $url
+                && $request['P_MID'] === self::TEST_MID
+                && $request['P_AUTH_TID'] === 'AUTH_TID'
+                && $request['P_AMT'] === '1000'
+                && $request['P_CHARSET'] === 'UTF-8';
+        });
+    }
+
+    /**
+     * 허용 목록에 없는 IDC 코드로는 승인 요청을 보내지 않는다.
+     *
+     * @scenario call=pro_authorize
+     *
+     * @effects authorize_pro_payment_rejects_unknown_idc_without_request
+     *
+     * @return void 반환값 없음
+     */
+    public function test_authorize_pro_payment_rejects_unknown_idc_without_request(): void
+    {
+        $service = $this->makeService();
+
+        Http::fake();
+
+        try {
+            $service->authorizeProPayment('evil.example.com/', 'AUTH_TID', 1000);
+            $this->fail('허용되지 않은 IDC 코드는 예외를 던져야 한다.');
+        } catch (KgInicisApiException) {
+            Http::assertNothingSent();
+        }
+    }
+
+    /**
+     * PRO 승인 HTTP 오류는 예외로 올린다.
+     *
+     * @scenario call=pro_authorize
+     *
+     * @effects authorize_pro_payment_throws_on_http_error
+     *
+     * @return void 반환값 없음
+     */
+    public function test_authorize_pro_payment_throws_on_http_error(): void
+    {
+        $service = $this->makeService();
+
+        Http::fake(['*' => Http::response(null, 500)]);
+
+        $this->expectException(KgInicisApiException::class);
+
+        $service->authorizeProPayment('fc', 'AUTH_TID', 1000);
+    }
+
+    /**
+     * PRO 망취소는 해시를 실어 보내고 P_STATUS 00 일 때만 성공으로 돌려준다.
+     *
+     * @scenario call=pro_net_cancel
+     *
+     * @effects send_pro_net_cancel_posts_signed_request_and_reports_success
+     *
+     * @return void 반환값 없음
+     */
+    public function test_send_pro_net_cancel_posts_signed_request_and_reports_success(): void
+    {
+        $service = $this->makeService(['test_mobile_hash_key' => self::TEST_MOBILE_HASH_KEY]);
+        $url = 'https://kspaypro.inicis.com/payment/v1/rest/payNetCancel.ini';
+
+        Http::fake([$url => Http::response('P_STATUS=00&P_RMESG=OK', 200)]);
+
+        $this->assertTrue($service->sendProNetCancel('ks', 'AUTH_TID', 1000, 'ORDER-1', str_repeat('가', 50)));
+
+        Http::assertSent(function ($request) use ($url) {
+            $expected = base64_encode(hash(
+                'sha512',
+                '1000ORDER-1'.$request['P_TIMESTAMP'].self::TEST_MOBILE_HASH_KEY,
+                true
+            ));
+
+            return $request->url() === $url
+                && $request['P_MID'] === self::TEST_MID
+                && $request['P_AUTH_TID'] === 'AUTH_TID'
+                && $request['P_AMT'] === '1000'
+                && $request['P_OID'] === 'ORDER-1'
+                && $request['P_CHKFAKE'] === $expected
+                && strlen($request['P_CANCEL_MSG']) <= 100
+                && preg_match('/^\d{13}$/', $request['P_TIMESTAMP']) === 1;
+        });
+    }
+
+    /**
+     * PRO 망취소 실패는 예외 없이 false 로 돌려준다.
+     *
+     * @scenario call=pro_net_cancel
+     *
+     * @effects send_pro_net_cancel_returns_false_on_failure
+     *
+     * @return void 반환값 없음
+     */
+    public function test_send_pro_net_cancel_returns_false_on_failure(): void
+    {
+        $service = $this->makeService();
+
+        Http::fake(['*' => Http::sequence()
+            ->push('P_STATUS=01&P_RMESG=FAIL', 200)
+            ->push(null, 500)]);
+
+        $this->assertFalse($service->sendProNetCancel('fc', 'AUTH_TID', 1000, 'ORDER-1', 'reason'));
+        $this->assertFalse($service->sendProNetCancel('fc', 'AUTH_TID', 1000, 'ORDER-1', 'reason'));
+        $this->assertFalse($service->sendProNetCancel('unknown', 'AUTH_TID', 1000, 'ORDER-1', 'reason'));
+
+        Http::assertSentCount(2);
     }
 
     /**

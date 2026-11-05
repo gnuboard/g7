@@ -13,6 +13,7 @@ use Plugins\Sirsoft\PayKginicis\Services\KgInicisApiService;
 use Plugins\Sirsoft\PayKginicis\Support\CbtClaimApproveToken;
 use Plugins\Sirsoft\PayKginicis\Support\CbtClaimAuthAmount;
 use Plugins\Sirsoft\PayKginicis\Support\CbtCvsResponse;
+use Plugins\Sirsoft\PayKginicis\Support\ProApprovalResponse;
 
 /**
  * 클레임 추가결제 승인 리스너
@@ -21,8 +22,8 @@ use Plugins\Sirsoft\PayKginicis\Support\CbtCvsResponse;
  * 클레임 결제 건(CP 채번)을 승인합니다. 계약은 이커머스 모듈
  * `modules/_bundled/sirsoft-ecommerce/docs/api/claim-payments.md` "결제 플러그인 연동 계약 (필터 훅)" 절이 단일 출처입니다.
  *
- * 콜백 파라미터의 형태로 PC(authToken + authUrl)/모바일(P_TID + P_REQ_URL)을 구분한다.
- * 두 경로 모두 승인 URL 은 idc_name 화이트리스트로 검증한다 — 이 필터는 클라이언트가
+ * 콜백 파라미터의 형태로 PC(authToken + authUrl)/모바일(P_TID + P_REQ_URL)/PRO(P_AUTH_TID + P_IDCNAME)를
+ * 구분한다. 모든 경로의 승인 URL 은 IDC 코드 화이트리스트로 검증한다 — 이 필터는 클라이언트가
  * 호출하는 승인 API 경로에서도 발화하므로, 컨트롤러 검증에 기대지 않고 여기서 다시 막는다
  * (SSRF 방어).
  *
@@ -80,6 +81,10 @@ class ClaimPaymentApproveListener implements HookListenerInterface
         'P_CARD_NUM',
         'P_CARD_ISSUER_CODE',
         'P_FN_NM',
+        'P_RMESG',
+        'P_AUTH_TID',
+        'P_APPL_TID',
+        'P_APPL_NUM',
     ];
 
     /**
@@ -145,7 +150,7 @@ class ClaimPaymentApproveListener implements HookListenerInterface
      *
      * @param  array  $result  승인 결과 (기본값)
      * @param  ClaimPayment  $payment  승인 대상 결제 건
-     * @param  array  $callback  PG 콜백 파라미터 (PC: authToken/authUrl, 모바일: P_TID/P_REQ_URL)
+     * @param  array  $callback  PG 콜백 파라미터 (PC: authToken/authUrl, 모바일: P_TID/P_REQ_URL, PRO: P_AUTH_TID/P_IDCNAME)
      * @return array 승인 결과 {handled, success, transaction_id, paid_amount, raw_response, error_code, error_message}
      */
     public function processApprove(array $result, ClaimPayment $payment, array $callback): array
@@ -157,6 +162,10 @@ class ClaimPaymentApproveListener implements HookListenerInterface
         // CBT(일본 엔화)는 승인 재료가 sid 하나다 — 컨트롤러가 그 값을 `cbt_sid` 로 실어 보낸다.
         if (! empty($callback['cbt_sid'])) {
             return $this->approveCbt($payment, $callback);
+        }
+
+        if (! empty($callback['P_AUTH_TID'])) {
+            return $this->approvePro($payment, $callback);
         }
 
         if (isset($callback['P_TID'], $callback['P_REQ_URL'])) {
@@ -565,6 +574,137 @@ class ClaimPaymentApproveListener implements HookListenerInterface
             $this->sendNetCancelQuietly($apiService, $netCancelUrl, $authToken, $payment);
 
             Log::error('KG Inicis: claim payment authorize exception (pc)', [
+                'payment_number' => $payment->payment_number,
+                'error' => $e->getMessage(),
+            ]);
+
+            return $this->failure('PG_API_ERROR', $e->getMessage());
+        }
+    }
+
+    /**
+     * INIpay PRO 승인을 처리합니다. (P_IDCNAME 호스트의 payAppl.ini POST)
+     *
+     * 승인 뒤 되돌림은 망취소를 먼저 시도하고, 승인 거래번호 기준 1분이 지나 실패하면 취소 API 로 넘어간다.
+     * 이미 확정된 결제 건은 모듈이 이 필터를 부르기 전에 끝내므로 재전송으로 망취소가 나가지 않는다.
+     *
+     * @param  ClaimPayment  $payment  결제 건
+     * @param  array  $callback  PRO 콜백 파라미터
+     * @return array 승인 결과
+     */
+    private function approvePro(ClaimPayment $payment, array $callback): array
+    {
+        $pStatus = (string) ($callback['P_STATUS'] ?? '00');
+
+        if ($pStatus !== '00') {
+            return $this->failure(
+                $pStatus !== '' ? $pStatus : 'WINDOW_FAILED',
+                (string) ($callback['P_RMESG'] ?? __('sirsoft-pay_kginicis::messages.claim.window_failed')),
+            );
+        }
+
+        $authTid = (string) $callback['P_AUTH_TID'];
+        $idcName = (string) ($callback['P_IDCNAME'] ?? '');
+
+        if ($idcName === '') {
+            return $this->failure('INVALID_CALLBACK', __('sirsoft-pay_kginicis::messages.claim.invalid_callback'));
+        }
+
+        $apiService = $this->getApiService();
+
+        if (! $apiService->isValidProIdc($idcName)) {
+            Log::error('KG Inicis: claim P_IDCNAME not in whitelist (possible SSRF attempt)', [
+                'payment_number' => $payment->payment_number,
+                'idc_name' => $idcName,
+            ]);
+
+            return $this->failure('AUTH_URL_INVALID', __('sirsoft-pay_kginicis::messages.claim.auth_url_invalid'));
+        }
+
+        $expectedAmount = $this->expectedChargeAmount($payment, 'KRW');
+
+        if ($expectedAmount === null) {
+            return $this->failure('AMOUNT_MISMATCH', __('sirsoft-pay_kginicis::messages.claim.amount_mismatch'));
+        }
+
+        $void = function (string $tid) use ($apiService, $idcName, $authTid, $expectedAmount, $payment): void {
+            $cancelled = $apiService->sendProNetCancel(
+                $idcName,
+                $authTid,
+                $expectedAmount,
+                (string) $payment->payment_number,
+                __('sirsoft-pay_kginicis::messages.claim.compensation_cancel_reason'),
+            );
+
+            if (! $cancelled) {
+                $this->cancelMobileApprovalQuietly($apiService, $tid, $payment);
+            }
+        };
+
+        try {
+            $pgResponse = ProApprovalResponse::normalize(
+                $apiService->authorizeProPayment($idcName, $authTid, $expectedAmount)
+            );
+            $resultStatus = (string) ($pgResponse['P_STATUS'] ?? '');
+            $sanitized = $this->sanitizePgResponse($pgResponse, self::CLAIM_AUTH_RESPONSE_KEYS);
+
+            if ($resultStatus !== '00') {
+                return $this->failure(
+                    $resultStatus !== '' ? $resultStatus : 'AUTHORIZE_FAILED',
+                    (string) ($pgResponse['P_RMESG1'] ?? ''),
+                    $sanitized,
+                );
+            }
+
+            $tid = (string) ($pgResponse['P_TID'] ?? '');
+
+            if (strcasecmp((string) ($pgResponse['P_TYPE'] ?? ''), 'VBank') === 0) {
+                $void($tid);
+
+                return $this->failure(
+                    'CLAIM_DEPOSIT_METHOD_NOT_SUPPORTED',
+                    __('sirsoft-pay_kginicis::messages.claim.deposit_not_supported'),
+                    $sanitized,
+                );
+            }
+
+            $amount = $this->responseAmount($pgResponse, ['P_AMT']);
+            $orderIdMismatch = $this->firstFilled($pgResponse, ['P_OID']) !== (string) $payment->payment_number;
+
+            if ($tid === '' || $orderIdMismatch || $amount !== $expectedAmount) {
+                Log::error('KG Inicis: claim PRO approve response does not match the payment — cancelling', [
+                    'payment_number' => $payment->payment_number,
+                    'tid' => $tid,
+                    'response_amount' => $amount,
+                    'expected' => $expectedAmount,
+                ]);
+                $void($tid);
+
+                return $orderIdMismatch
+                    ? $this->failure('ORDER_ID_MISMATCH', __('sirsoft-pay_kginicis::messages.claim.order_id_mismatch'), $sanitized)
+                    : $this->failure('AMOUNT_MISMATCH', __('sirsoft-pay_kginicis::messages.claim.amount_mismatch'), $sanitized);
+            }
+
+            Log::info('KG Inicis: claim payment approved (PRO)', [
+                'payment_number' => $payment->payment_number,
+                'tid' => $tid,
+                'amount' => $amount,
+            ]);
+
+            return [
+                'handled' => true,
+                'success' => true,
+                'transaction_id' => $tid,
+                'paid_amount' => $amount,
+                'raw_response' => $sanitized,
+                'error_code' => null,
+                'error_message' => null,
+            ];
+        } catch (\Exception $e) {
+            // 승인 응답을 받지 못했어도 PG 에서는 승인됐을 수 있다 — 인증 거래번호로 되돌린다.
+            $void('');
+
+            Log::error('KG Inicis: claim payment authorize exception (PRO)', [
                 'payment_number' => $payment->payment_number,
                 'error' => $e->getMessage(),
             ]);

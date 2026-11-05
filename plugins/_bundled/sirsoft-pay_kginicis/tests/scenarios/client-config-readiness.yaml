@@ -10,6 +10,7 @@ axes:
 
 effects:
   - live_mode_without_live_mid_reports_unconfigured
+  - pro_is_enabled_only_with_the_hash_key
   - client_config_lists_only_enabled_easy_pay_methods
 
 test_files:
