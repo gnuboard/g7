@@ -104,11 +104,9 @@ PC 결제 승인은 `NhnKcpApiService`가 OS 를 판별해 `pp_cli`/`pp_cli_x64`
 | 취소 | KCP 파트너관리자 → 기술관리센터 → 보안관리 → 서버 IP 설정(결제)에 이 서버의 IP 등록 (두 방식 공통) |
 | 운영 환경 | HTTPS 도메인, 올바른 `APP_URL`, KCP 가맹점 계약 정보 |
 
-REST API 테스트 모드는 테스트 인증서·개인키 칸을 비워 두면 플러그인에 들어 있는 KCP 공개 테스트 인증서·개인키
-(KCP 개발자센터 `splCert.pem`·`splPrikeyPKCS8.pem` 과 같은 값, 2031-06-28 만료)를 씁니다 — 새로 설치해도 바로
-테스트 결제를 할 수 있고, 시스템 점검이 「KCP 공개 테스트 인증서 사용 중」으로 알립니다. 상점 전용 테스트 인증 자료가
-있으면 인증서와 개인키를 함께 넣습니다. 운영용은 KCP 파트너관리자 → 기술관리센터 → 인증센터 → KCP-PG API 에서
-발급해 라이브 칸에 넣어야 합니다(라이브는 대체값이 없습니다).
+REST API 테스트 모드는 입력할 것이 없습니다. 플러그인에 들어 있는 KCP 공개 테스트 인증서·개인키(KCP 발급, 2031-06-28 만료)를
+써서 새로 설치해도 바로 테스트 결제를 할 수 있고, 시스템 점검이 「KCP 공개 테스트 인증서 사용 중」으로 알립니다. 라이브 인증서·개인키는
+KCP 파트너관리자 → 기술관리센터 → 인증센터 → KCP-PG API 에서 발급해 라이브 칸에 넣어야 합니다(라이브는 대체값이 없습니다).
 
 기존 방식을 쓸 때 `bin/` 디렉토리에는 아래 파일이 필요합니다.
 
@@ -163,9 +161,6 @@ php artisan plugin:update sirsoft-pay_nhnkcp --force
 | `live_site_cd` | 라이브 사이트 코드 (site_cd) | - |
 | `live_site_key` | 라이브 사이트 키 (site_key) | - |
 | `api_mode` | KCP 연동 방식 | `rest` |
-| `test_cert_pem` | 테스트 서비스 인증서 (REST) | - |
-| `test_private_key_pem` | 테스트 개인키 (REST, PKCS8) | - |
-| `test_private_key_password` | 테스트 개인키 비밀번호 (REST) | - |
 | `live_cert_pem` | 라이브 서비스 인증서 (REST) | - |
 | `live_private_key_pem` | 라이브 개인키 (REST, PKCS8) | - |
 | `live_private_key_password` | 라이브 개인키 비밀번호 (REST) | - |

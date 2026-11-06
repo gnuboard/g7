@@ -16,7 +16,7 @@ use Plugins\Sirsoft\PayNhnkcp\Support\KcpPublicTestCredentials;
  * 바로 고치게 한다. 입력이 없거나 화면이 마스크를 그대로 돌려보낸 항목은 저장된 값으로 본다
  * (저장 서비스도 같은 규칙으로 기존 값을 유지한다). 기존 방식으로 저장할 때, 그리고 이미 REST 이고 모드·인증 자료를
  * 바꾸지 않는 저장(새 설치에서 다른 설정만 저장)은 검사하지 않는다 — 그 상태의 인증 자료 문제는 시스템 점검이 알린다.
- * 테스트 모드에서 테스트 인증서·개인키를 둘 다 비우면 KCP 공개 테스트 인증 자료로 검사한다(PO 결정 2026-11-04).
+ * 테스트 모드는 입력을 보지 않고 KCP 공개 테스트 인증 자료로 검사한다.
  */
 class ValidateKcpCredentialSettingsListener implements HookListenerInterface
 {
@@ -84,17 +84,16 @@ class ValidateKcpCredentialSettingsListener implements HookListenerInterface
     {
         $stored = app(PluginSettingsService::class)->get(self::IDENTIFIER) ?? [];
         $isTestMode = filter_var($this->effective('is_test_mode', $input, $stored) ?? true, FILTER_VALIDATE_BOOLEAN);
-        $prefix = $isTestMode ? 'test_' : 'live_';
 
-        if ($this->untouchedRest($input, $stored, $isTestMode, $prefix)) {
+        if ($this->untouchedRest($input, $stored, $isTestMode)) {
             return [];
         }
 
         $credentials = KcpPublicTestCredentials::resolve(
             $isTestMode,
-            (string) $this->effective($prefix.'cert_pem', $input, $stored),
-            (string) $this->effective($prefix.'private_key_pem', $input, $stored),
-            (string) $this->effective($prefix.'private_key_password', $input, $stored),
+            (string) $this->effective('live_cert_pem', $input, $stored),
+            (string) $this->effective('live_private_key_pem', $input, $stored),
+            (string) $this->effective('live_private_key_password', $input, $stored),
         );
 
         return app(KcpCredentialService::class)->inspect($credentials['cert'], $credentials['key'], $credentials['password'])['errors'];
@@ -110,18 +109,16 @@ class ValidateKcpCredentialSettingsListener implements HookListenerInterface
      * @param  array<string, mixed>  $input  이번 요청 입력값
      * @param  array<string, mixed>  $stored  저장된 설정 (복호화된 값)
      * @param  bool  $isTestMode  저장 뒤 적용될 테스트 모드 여부
-     * @param  string  $prefix  저장 뒤 적용될 모드의 설정 키 앞글자
      * @return bool 검사를 건너뛰면 true
      */
-    private function untouchedRest(array $input, array $stored, bool $isTestMode, string $prefix): bool
+    private function untouchedRest(array $input, array $stored, bool $isTestMode): bool
     {
         if (KcpApiMode::fromSettings($stored) !== KcpApiMode::REST
             || filter_var($stored['is_test_mode'] ?? true, FILTER_VALIDATE_BOOLEAN) !== $isTestMode) {
             return false;
         }
 
-        foreach (['cert_pem', 'private_key_pem', 'private_key_password'] as $field) {
-            $key = $prefix.$field;
+        foreach (['live_cert_pem', 'live_private_key_pem', 'live_private_key_password'] as $key) {
             if ((string) $this->effective($key, $input, $stored) !== (string) ($stored[$key] ?? '')) {
                 return false;
             }

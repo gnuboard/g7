@@ -42,7 +42,7 @@ class KcpCredentialServiceTest extends PluginTestCase
     }
 
     /**
-     * 주어진 테스트 모드 인증 자료를 돌려주는 설정으로 서비스를 만든다.
+     * 주어진 인증 자료를 돌려주는 설정으로 서비스를 만든다.
      *
      * @param  array<string, string>  $settings  플러그인 설정값
      * @return KcpCredentialService 서비스
@@ -56,7 +56,7 @@ class KcpCredentialServiceTest extends PluginTestCase
     }
 
     /**
-     * 테스트 모드 인증 자료 설정 배열.
+     * 라이브 모드 인증 자료 설정 배열.
      *
      * @param  array{cert: string, key: string}  $credential  인증 자료
      * @param  string  $password  개인키 비밀번호
@@ -65,9 +65,9 @@ class KcpCredentialServiceTest extends PluginTestCase
     private function storedSettings(array $credential, string $password = self::PASSWORD): array
     {
         return [
-            'test_cert_pem' => $credential['cert'],
-            'test_private_key_pem' => $credential['key'],
-            'test_private_key_password' => $password,
+            'live_cert_pem' => $credential['cert'],
+            'live_private_key_pem' => $credential['key'],
+            'live_private_key_password' => $password,
         ];
     }
 
@@ -192,9 +192,9 @@ class KcpCredentialServiceTest extends PluginTestCase
         $this->assertSame(['cert_expired'], $result['errors']);
 
         // 저장된 값 검사는 현재 시각 기준이라 이 인증서는 아직 유효하다 — 만료 판정은 위 기준 시각으로 고정했다.
-        $service->assertUsable(true);
+        $service->assertUsable(false);
         $this->expectException(NhnKcpApiException::class);
-        // 빈 라이브 인증 자료는 쓸 수 없다 (빈 테스트 칸은 KCP 공개 테스트 인증 자료로 메워진다 — PO 결정 2026-11-04)
+        // 빈 라이브 인증 자료는 쓸 수 없다 (라이브에는 대체값이 없다)
         $this->makeService([])->assertUsable(false);
     }
 
@@ -231,12 +231,12 @@ class KcpCredentialServiceTest extends PluginTestCase
         $credential = $this->makeCredential();
         $service = $this->makeService($this->storedSettings($credential));
 
-        $certInfo = $service->certInfo(true);
+        $certInfo = $service->certInfo(false);
         $this->assertStringStartsWith('-----BEGIN CERTIFICATE-----', $certInfo);
         $this->assertStringNotContainsString("\n", $certInfo);
         $this->assertStringNotContainsString("\r", $certInfo);
 
-        $signature = base64_decode($service->sign(true, 'T0000', '20261103000000', 'STSC'), true);
+        $signature = base64_decode($service->sign(false, 'T0000', '20261103000000', 'STSC'), true);
         $this->assertNotFalse($signature);
 
         $publicKey = openssl_pkey_get_public($credential['cert']);
@@ -248,15 +248,13 @@ class KcpCredentialServiceTest extends PluginTestCase
      * 테스트 모드에서 테스트 인증서·개인키가 둘 다 비어 있으면 동봉한 KCP 공개 테스트 인증 자료를 쓴다 —
      * KCP 발급(spl.kcp.co.kr) 인증서, 2031-06-28 만료, 서명은 그 인증서 공개키로 검증된다.
      *
-     * PO 결정(2026-11-04): 테스트 인증 자료는 KCP 공개 고정값이라 입력하게 하지 않는다.
-     *
      * @scenario credential=public_test
      *
-     * @effects kcp_credentials_empty_test_fields_use_bundled_public_test_set
+     * @effects kcp_credentials_test_mode_uses_bundled_public_test_set
      *
      * @return void 반환값 없음
      */
-    public function test_empty_test_credentials_fall_back_to_the_bundled_kcp_public_test_set(): void
+    public function test_test_mode_uses_the_bundled_kcp_public_test_set(): void
     {
         $service = $this->makeService([]);
 
@@ -273,7 +271,7 @@ class KcpCredentialServiceTest extends PluginTestCase
     }
 
     /**
-     * 운영자가 넣은 테스트 인증 자료가 있으면 그것을 쓰고, 하나만 넣었거나 라이브 모드면 공개 자료로 메우지 않는다.
+     * 테스트 모드는 설정에 남은 값과 무관하게 공개 테스트 자료를 쓰고, 라이브는 저장값만 쓴다.
      *
      * @scenario credential=public_test
      *
@@ -281,21 +279,26 @@ class KcpCredentialServiceTest extends PluginTestCase
      *
      * @return void 반환값 없음
      */
-    public function test_stored_partial_or_live_credentials_never_use_the_public_test_set(): void
+    public function test_test_mode_ignores_stored_values_and_live_uses_only_stored_values(): void
     {
         $credential = $this->makeCredential();
+        $service = $this->makeService($this->storedSettings($credential) + [
+            'test_cert_pem' => $credential['cert'],
+            'test_private_key_pem' => $credential['key'],
+            'test_private_key_password' => self::PASSWORD,
+        ]);
 
-        $stored = $this->makeService($this->storedSettings($credential))->inspectStored(true);
-        $this->assertSame('stored', $stored['source']);
-        $this->assertSame('G7TEST', $stored['subject']);
+        $test = $service->inspectStored(true);
+        $this->assertSame('public_test', $test['source']);
+        $this->assertSame('2021062910000024', $test['subject']);
 
-        $partial = $this->makeService(['test_cert_pem' => $credential['cert']])->inspectStored(true);
-        $this->assertSame('stored', $partial['source']);
-        $this->assertContains('key_missing', $partial['errors']);
-
-        $live = $this->makeService([])->inspectStored(false);
+        $live = $service->inspectStored(false);
         $this->assertSame('stored', $live['source']);
-        $this->assertSame(['cert_missing', 'key_missing'], $live['errors']);
+        $this->assertSame('G7TEST', $live['subject']);
+
+        $empty = $this->makeService([])->inspectStored(false);
+        $this->assertSame('stored', $empty['source']);
+        $this->assertSame(['cert_missing', 'key_missing'], $empty['errors']);
     }
 
     /**
@@ -319,7 +322,7 @@ class KcpCredentialServiceTest extends PluginTestCase
         $this->assertStringNotContainsString('wrong-secret-pw', $serialized);
 
         try {
-            $service->sign(true, 'T0000', '20261103000000', 'STSC');
+            $service->sign(false, 'T0000', '20261103000000', 'STSC');
             $this->fail('서명이 실패해야 한다');
         } catch (NhnKcpApiException $e) {
             $this->assertStringNotContainsString('wrong-secret-pw', $e->getMessage());

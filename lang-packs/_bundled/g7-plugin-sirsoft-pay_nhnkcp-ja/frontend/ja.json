@@ -208,9 +208,7 @@
     "api_mode_legacy": "既存の方式（実行ファイル·SOAP）",
     "legacy_deprecated_title": "既存の方式は2.0.0で削除されます",
     "legacy_deprecated_body": "現在、サーバーはKCP実行ファイル(pp_cli)とSOAPで通信しています。KCPからサービス認証書と秘密鍵を取得して、連動方式をREST APIに変更してください。",
-    "rest_test_credentials_title": "テスト認証資料",
     "rest_live_credentials_title": "ライブ認証資料",
-    "rest_live_credentials_hint": "KCPパートナー管理者→技術管理センター→認証センター→KCP-PG APIで発行されます。テスト認証資料とは混ぜて使用しないでください。",
     "cert_pem": "サービス認証書",
     "cert_pem_hint": "-----BEGIN CERTIFICATE-----から最後まで貼り付けます。",
     "private_key_pem": "秘密鍵（PKCS8）",
@@ -221,8 +219,8 @@
     "cert_summary_days_left": "残り日数",
     "cert_summary_fingerprint": "SHA-256フィンガープリント",
     "cert_summary_title": "使用中の認証書（現在のモード）",
-    "cert_summary_public_test": "KCP 公開テスト認証書（プラグインに含まれている値 — テスト認証資料を入力するとその値に変わります）",
-    "rest_test_credentials_hint": "空にしておくと、プラグインに含まれているKCP公開テスト認証書·秘密鍵（KCP発行、2031-06-28失効）を使用します。ショップ専用テスト認証資料がある場合のみ入力してください — 認証書と秘密鍵を一緒に入力する必要があり、どちらか一方だけ入力すると保存されません。"
+    "rest_live_credentials_hint": "KCPパートナー管理者 → 技術管理センター → 認証センター → KCP-PG APIで発行されます。テストモードはプラグインに含まれているKCP公開テスト認証書を使用するため、入力する必要はありません。",
+    "cert_summary_public_test": "KCP公開テスト認証書（プラグインに含まれている値）"
   },
   "easy_pay": {
     "section_title": "簡便決済"

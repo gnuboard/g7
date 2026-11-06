@@ -82,38 +82,6 @@ class Plugin extends AbstractPlugin
                     'en' => 'The REST API talks to KCP over HTTPS without server-side binaries. The legacy method (binaries and SOAP) is removed in 2.0.0.',
                 ],
             ],
-            'test_cert_pem' => [
-                'type' => 'string',
-                'default' => '',
-                'max' => 65536,
-                'label' => ['ko' => '테스트 서비스 인증서 (REST)', 'en' => 'Test Service Certificate (REST)'],
-                'hint' => [
-                    'ko' => 'KCP 에서 발급받은 서비스 인증서 PEM 전체(-----BEGIN CERTIFICATE----- 부터)를 붙여 넣습니다.',
-                    'en' => 'Paste the whole service certificate PEM issued by KCP (from -----BEGIN CERTIFICATE-----).',
-                ],
-            ],
-            'test_private_key_pem' => [
-                'type' => 'string',
-                'default' => '',
-                'max' => 65536,
-                'sensitive' => true,
-                'label' => ['ko' => '테스트 개인키 (REST, PKCS8)', 'en' => 'Test Private Key (REST, PKCS8)'],
-                'hint' => [
-                    'ko' => 'KCP 에서 발급받은 PKCS8 개인키 PEM 전체. 저장하면 암호화되어 다시 표시되지 않습니다.',
-                    'en' => 'The whole PKCS8 private key PEM issued by KCP. It is encrypted on save and never shown again.',
-                ],
-            ],
-            'test_private_key_password' => [
-                'type' => 'string',
-                'default' => '',
-                'max' => 255,
-                'sensitive' => true,
-                'label' => ['ko' => '테스트 개인키 비밀번호 (REST)', 'en' => 'Test Private Key Password (REST)'],
-                'hint' => [
-                    'ko' => '개인키를 발급받을 때 정한 비밀번호. 저장하면 암호화되어 다시 표시되지 않습니다.',
-                    'en' => 'The password set when the private key was issued. It is encrypted on save and never shown again.',
-                ],
-            ],
             'live_cert_pem' => [
                 'type' => 'string',
                 'default' => '',
@@ -211,9 +179,6 @@ class Plugin extends AbstractPlugin
             'live_site_cd' => '',
             'live_site_key' => '',
             'api_mode' => 'rest',
-            'test_cert_pem' => '',
-            'test_private_key_pem' => '',
-            'test_private_key_password' => '',
             'live_cert_pem' => '',
             'live_private_key_pem' => '',
             'live_private_key_password' => '',

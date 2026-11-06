@@ -118,7 +118,7 @@ Ubuntu/Debian: sudo apt install php8.x-curl && sudo systemctl restart php8.x-fpm
             'expiring' => ':valid_to に有効期限が切れます (:days日残っています)。',
             'expiring_remediation' => 'KCP パートナー管理者からサービス証明書を再発行してもらい変更してください。有効期限が切れると決済·取消が停止します。',
             'public_test_label' => 'KCP公開テストの認証書を使用中です',
-            'ok_public_test' => ':label — :valid_toまで（残り:days日）。テスト認証資料欄を空のままにしておくと、プラグインに含まれるKCP公開テストの認証書·秘密鍵を使用します。ライブモードに切り替える前に、ショップの認証書·秘密鍵を登録してください。',
+            'ok_public_test' => ':label — :valid_to までの (:days日残り)。テストモードはプラグインに含まれている KCP 公開テスト認証書·秘密鍵を使用します。ライブに変更する前に、店舗認証書·秘密鍵を登録してください。',
         ],
         'legacy' => [
             'label' => 'KCP 連携方式 — 従来の方式',

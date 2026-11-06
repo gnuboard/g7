@@ -143,7 +143,7 @@ class HealthCheckController extends AdminBaseController
                     'valid_to' => $inspection['valid_to'] !== null ? substr($inspection['valid_to'], 0, 10) : null,
                     'days_left' => $inspection['days_left'],
                     'fingerprint' => $inspection['fingerprint'],
-                    // stored(운영자가 넣은 값) · public_test(테스트 칸이 비어 동봉한 KCP 공개 테스트 인증서를 씀)
+                    // stored(운영자가 넣은 라이브 값) · public_test(테스트 모드가 쓰는 KCP 공개 테스트 인증서)
                     'source' => $inspection['source'] ?? 'stored',
                 ],
             ],

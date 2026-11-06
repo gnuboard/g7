@@ -49,19 +49,22 @@ describe('NHN KCP 환경설정 — KCP 연동 방식 구역', () => {
     expect(warning?.if).toContain("api_mode === 'legacy'");
     expect(warning?.props?.role).toBe('status');
 
-    for (const id of ['rest_test_credentials', 'rest_live_credentials']) {
+    for (const id of ['rest_live_credentials']) {
       expect(findById(settingsLayout, id)?.if, id).toContain("api_mode === 'rest'");
     }
   });
 
   // @scenario mode=rest
-  // @effects live_mode_hides_test_credentials
-  it('REST 라이브 모드면 테스트 칸을 숨기고, 라이브 칸은 전환 준비를 위해 테스트 모드에서도 보인다', () => {
+  // @effects test_credentials_have_no_input_fields
+  it('테스트 인증 자료 입력칸은 없고, 라이브 칸은 두 모드 모두에서 보인다', () => {
     const live = { api_mode: 'rest', is_test_mode: false };
     const test = { api_mode: 'rest', is_test_mode: true };
+    const layoutJson = JSON.stringify(settingsLayout);
 
-    expect(isVisible('rest_test_credentials', live)).toBe(false);
-    expect(isVisible('rest_test_credentials', test)).toBe(true);
+    expect(findById(settingsLayout, 'rest_test_credentials')).toBeNull();
+    for (const field of ['test_cert_pem', 'test_private_key_pem', 'test_private_key_password']) {
+      expect(layoutJson).not.toContain(field);
+    }
     expect(isVisible('rest_live_credentials', live)).toBe(true);
     expect(isVisible('rest_live_credentials', test)).toBe(true);
   });

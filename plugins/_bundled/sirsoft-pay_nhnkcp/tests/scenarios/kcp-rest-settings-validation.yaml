@@ -7,7 +7,7 @@ description: |
   KcpCredentialService 로 검사해, 쓸 수 없으면 이유를 담아 저장을 막는다.
   입력이 없거나 마스크인 항목은 저장값으로 판정한다. legacy 저장은 검사하지 않는다.
   이미 REST 로 저장돼 있고 모드·인증 자료를 바꾸지 않는 저장도 검사하지 않는다 — 새 설치(REST 기본·인증 자료 없음)에서
-  다른 설정만 저장할 수 있게(PO 결정 2026-11-03). 인증 자료 문제는 시스템 점검이 알린다.
+  다른 설정만 저장할 수 있게(설계 결정 2026-11-03). 인증 자료 문제는 시스템 점검이 알린다.
 
 axes:
   case:
@@ -22,7 +22,7 @@ axes:
 effects:
   - rest_save_passes_with_usable_credentials           # 짝이 맞는 인증서·키 → 통과
   - rest_save_rejected_with_reasons                    # 라이브 인증 자료 없음 → 이유(인증서·개인키 없음) 담아 거절
-  - rest_test_mode_save_uses_public_test_credentials   # 테스트 모드 인증 자료 없음 → KCP 공개 테스트 자료로 통과, 인증서만 입력 → 개인키 없음으로 거절 (PO 결정 2026-11-04)
+  - rest_test_mode_save_uses_public_test_credentials   # 테스트 모드는 동봉한 KCP 공개 테스트 자료로 검사해 통과
   - rest_save_uses_stored_values_for_masked_secrets    # 마스크 → 저장값으로 판정, 틀린 비밀번호 입력은 거절
   - legacy_save_skips_credential_check                 # legacy 저장은 검사 안 함
   - rest_save_checks_the_mode_being_saved              # 라이브로 저장하면 라이브 인증 자료로 판정

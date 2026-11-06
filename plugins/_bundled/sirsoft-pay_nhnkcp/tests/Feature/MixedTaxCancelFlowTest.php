@@ -75,11 +75,6 @@ class MixedTaxCancelFlowTest extends PluginTestCase
             ]);
         }
 
-        $private = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048]);
-        $csr = openssl_csr_new(['commonName' => 'G7TEST'], $private, ['digest_alg' => 'sha256']);
-        openssl_x509_export(openssl_csr_sign($csr, null, $private, 30, ['digest_alg' => 'sha256']), $cert);
-        openssl_pkey_export($private, $key, 'pw');
-
         $settings = $this->createMock(PluginSettingsService::class);
         $settings->method('get')->willReturn([
             'api_mode' => 'rest',
@@ -89,9 +84,6 @@ class MixedTaxCancelFlowTest extends PluginTestCase
             'escrow_test_site_cd' => 'T0007',
             'live_site_cd' => '',
             'live_site_key' => '',
-            'test_cert_pem' => $cert,
-            'test_private_key_pem' => $key,
-            'test_private_key_password' => 'pw',
         ]);
         $this->app->instance(PluginSettingsService::class, $settings);
 

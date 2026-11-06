@@ -211,10 +211,10 @@ class HealthCheckControllerTest extends PluginTestCase
         openssl_pkey_export($private, $key, 'pw');
         $this->useSettings([
             'api_mode' => 'rest',
-            'is_test_mode' => true,
-            'test_cert_pem' => $cert,
-            'test_private_key_pem' => $key,
-            'test_private_key_password' => 'pw',
+            'is_test_mode' => false,
+            'live_cert_pem' => $cert,
+            'live_private_key_pem' => $key,
+            'live_private_key_password' => 'pw',
         ]);
 
         $payload = app(HealthCheckController::class)->check()->getData(true);
@@ -225,7 +225,7 @@ class HealthCheckControllerTest extends PluginTestCase
         // 20일 남은 인증서 — 쓸 수 있되 만료 임박 경고
         $this->assertSame('warning', data_get($payload, 'data.checks.2.status'));
         $this->assertSame('G7TEST', data_get($payload, 'data.summary.rest_credentials.subject'));
-        $this->assertSame('test', data_get($payload, 'data.summary.rest_credentials.mode'));
+        $this->assertSame('live', data_get($payload, 'data.summary.rest_credentials.mode'));
         $this->assertNotNull(data_get($payload, 'data.summary.cancel_server_ip'));
         $json = json_encode($payload);
         $this->assertStringNotContainsString('BEGIN', $json);
@@ -233,7 +233,7 @@ class HealthCheckControllerTest extends PluginTestCase
     }
 
     /**
-     * REST 테스트 모드에서 테스트 인증 자료를 넣지 않았으면 동봉한 KCP 공개 테스트 인증서로 점검을 통과하고,
+     * REST 테스트 모드는 동봉한 KCP 공개 테스트 인증서로 점검하고,
      * 요약과 점검 줄이 「KCP 공개 테스트 인증서 사용 중」임을 알린다.
      *
      * @scenario case=c06
@@ -242,7 +242,7 @@ class HealthCheckControllerTest extends PluginTestCase
      *
      * @return void 반환값 없음
      */
-    public function test_rest_test_mode_without_credentials_reports_the_public_test_set(): void
+    public function test_rest_test_mode_reports_the_public_test_set(): void
     {
         Http::fake(['api.ipify.org*' => Http::response(['ip' => '203.0.113.45'])]);
         $this->useSettings(['api_mode' => 'rest', 'is_test_mode' => true]);

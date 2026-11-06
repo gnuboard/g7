@@ -12,14 +12,14 @@ use Plugins\Sirsoft\PayNhnkcp\Support\KcpPublicTestCredentials;
 /**
  * KCP REST API 의 서비스 인증서·개인키를 검사하고 요청용 값(직렬화 인증서·서명)을 만든다.
  *
- * 인증서·개인키·비밀번호는 플러그인 설정에 저장된다(개인키·비밀번호는 설정 스키마 sensitive 로
+ * 라이브 인증서·개인키·비밀번호는 플러그인 설정에 저장된다(개인키·비밀번호는 설정 스키마 sensitive 로
  * 암호화 보관). 개인키 원문과 키 리소스는 메서드 안에서만 쓰고 속성·로그·예외 메시지에 남기지
  * 않는다. 개인키는 승인에는 쓰이지 않고 취소·환불·에스크로 상태변경 서명에만 쓰인다(KCP
  * 「개인키와 서비스 인증서」) — 그래도 승인 전에 짝을 확인해 두면 승인 뒤 저장이 실패했을 때
  * 자동취소가 설정 누락으로 막히지 않는다.
  *
- * 테스트 모드에서 테스트 인증서·개인키를 둘 다 넣지 않았으면 동봉한 KCP 공개 테스트 인증 자료를 쓴다
- * (KcpPublicTestCredentials, PO 결정 2026-11-04). 라이브는 언제나 운영자가 넣은 값.
+ * 테스트 모드는 동봉한 KCP 공개 테스트 인증 자료(KcpPublicTestCredentials)를 쓴다. 라이브는 언제나
+ * 운영자가 넣은 값.
  */
 class KcpCredentialService
 {
@@ -245,7 +245,7 @@ class KcpCredentialService
     }
 
     /**
-     * 설정에 저장된 테스트/운영 인증 자료를 읽는다.
+     * 현재 모드의 인증 자료를 읽는다 — 테스트는 공개 테스트 자료, 라이브는 설정에 저장된 값.
      *
      * @param  bool  $isTestMode  테스트 모드 여부
      * @return array{cert: string, key: string, password: string, source: string} 인증서 PEM·개인키 PEM·비밀번호·출처
@@ -253,13 +253,12 @@ class KcpCredentialService
     private function stored(bool $isTestMode): array
     {
         $settings = $this->pluginSettingsService->get(self::PLUGIN_IDENTIFIER) ?? [];
-        $prefix = $isTestMode ? 'test_' : 'live_';
 
         return KcpPublicTestCredentials::resolve(
             $isTestMode,
-            (string) ($settings[$prefix.'cert_pem'] ?? ''),
-            (string) ($settings[$prefix.'private_key_pem'] ?? ''),
-            (string) ($settings[$prefix.'private_key_password'] ?? ''),
+            (string) ($settings['live_cert_pem'] ?? ''),
+            (string) ($settings['live_private_key_pem'] ?? ''),
+            (string) ($settings['live_private_key_password'] ?? ''),
         );
     }
 }

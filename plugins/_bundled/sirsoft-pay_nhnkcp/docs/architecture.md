@@ -60,8 +60,8 @@ Listener (RegisterPgProviderListener 등)
   (누락·비밀번호·RSA·짝·유효기간), 요청의 `kcp_cert_info` 와 취소류 서명
   `kcp_sign_data`(`site_cd^tno^mod_type`, SHA256withRSA)를 만든다. 개인키는 승인에는 쓰이지
   않고 취소·환불·에스크로 상태변경에만 쓰인다. 검사 결과와 예외에는 PEM·비밀번호를 담지 않는다.
-  테스트 모드에서 테스트 인증서·개인키가 둘 다 비면 `KcpPublicTestCredentials`(KCP 공개 테스트 인증서·개인키, 2031-06-28
-  만료)를 쓴다 — 하나만 넣었거나 라이브 모드면 메우지 않는다. 시스템 점검 요약의 `rest_credentials.source` 가
+  테스트 모드는 `KcpPublicTestCredentials`(KCP 공개 테스트 인증서·개인키, 2031-06-28
+  만료)를 쓴다 — 라이브에는 대체값이 없다. 시스템 점검 요약의 `rest_credentials.source` 가
   `stored`·`public_test` 로 출처를 알린다.
 - `KcpPayType` — 주문·클레임에 저장된 결제수단을 승인 `pay_type`(PACA·PABK·PAVC·PAMC)으로
   바꾼다. 브라우저가 보낸 결제수단 값은 쓰지 않는다 — KCP 가 이 값을 결제창에서 인증된

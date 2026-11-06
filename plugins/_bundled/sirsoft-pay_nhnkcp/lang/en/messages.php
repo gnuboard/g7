@@ -114,7 +114,7 @@ return [
             'expiring' => 'Expires on :valid_to (:days days left).',
             'expiring_remediation' => 'Issue a new service certificate in the KCP partner admin and replace it. Payments and cancellations stop once it expires.',
             'public_test_label' => 'Using the KCP public test certificate',
-            'ok_public_test' => ':label — valid until :valid_to (:days days left). The test credential fields are empty, so the KCP public test certificate and private key bundled with the plugin are used. Register your store certificate and private key before switching to live.',
+            'ok_public_test' => ':label — valid until :valid_to (:days days left). Test mode uses the KCP public test certificate and private key bundled with the plugin. Register your store certificate and private key before switching to live.',
         ],
         'legacy' => [
             'label' => 'KCP integration method — legacy',

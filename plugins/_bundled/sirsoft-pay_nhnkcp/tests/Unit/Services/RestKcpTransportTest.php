@@ -11,6 +11,7 @@ use Plugins\Sirsoft\PayNhnkcp\Exceptions\KcpResultUnknownException;
 use Plugins\Sirsoft\PayNhnkcp\Exceptions\NhnKcpApiException;
 use Plugins\Sirsoft\PayNhnkcp\Services\KcpCredentialService;
 use Plugins\Sirsoft\PayNhnkcp\Services\RestKcpTransport;
+use Plugins\Sirsoft\PayNhnkcp\Support\KcpPublicTestCredentials;
 use Plugins\Sirsoft\PayNhnkcp\Tests\PluginTestCase;
 
 /**
@@ -35,25 +36,16 @@ class RestKcpTransportTest extends PluginTestCase
     private string $certPem;
 
     /**
-     * 임시 인증 자료가 저장된 설정으로 통신 객체를 만든다.
+     * 라이브 인증 자료가 없는 설정으로 통신 객체를 만든다 — 테스트 모드는 공개 테스트 자료로 서명한다.
      *
-     * @param  bool  $withCredentials  인증 자료를 저장해 둘지 여부
      * @return RestKcpTransport 통신 객체
      */
-    private function makeTransport(bool $withCredentials = true): RestKcpTransport
+    private function makeTransport(): RestKcpTransport
     {
-        $private = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048]);
-        $csr = openssl_csr_new(['commonName' => 'G7TEST'], $private, ['digest_alg' => 'sha256']);
-        openssl_x509_export(openssl_csr_sign($csr, null, $private, 30, ['digest_alg' => 'sha256']), $cert);
-        openssl_pkey_export($private, $key, 'pw');
-        $this->certPem = $cert;
+        $this->certPem = KcpPublicTestCredentials::certPem();
 
         $settingsMock = $this->createMock(PluginSettingsService::class);
-        $settingsMock->method('get')->willReturn($withCredentials ? [
-            'test_cert_pem' => $cert,
-            'test_private_key_pem' => $key,
-            'test_private_key_password' => 'pw',
-        ] : []);
+        $settingsMock->method('get')->willReturn([]);
 
         return new RestKcpTransport(new KcpCredentialService($settingsMock));
     }
@@ -151,7 +143,7 @@ class RestKcpTransportTest extends PluginTestCase
         }
 
         try {
-            $this->approve($this->makeTransport(false), '00100000', false);
+            $this->approve($this->makeTransport(), '00100000', false);
             $this->fail('인증 자료 없는 승인은 거절되어야 한다');
         } catch (NhnKcpApiException $e) {
             $this->assertNotInstanceOf(KcpResultUnknownException::class, $e);
@@ -339,7 +331,7 @@ class RestKcpTransportTest extends PluginTestCase
         }
 
         try {
-            $this->approve($this->makeTransport(false), '00100000', false);
+            $this->approve($this->makeTransport(), '00100000', false);
             $this->fail('인증 자료 없는 승인은 거절되어야 한다');
         } catch (NhnKcpApiException $e) {
             $this->assertStringContainsString(__('sirsoft-pay_nhnkcp::messages.settings.credential_errors.cert_missing'), $e->getMessage());

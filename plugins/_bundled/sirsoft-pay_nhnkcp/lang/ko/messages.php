@@ -114,7 +114,7 @@ return [
             'expiring' => ':valid_to 에 만료됩니다 (:days일 남음).',
             'expiring_remediation' => 'KCP 파트너관리자에서 서비스 인증서를 다시 발급받아 바꿔 넣으세요. 만료되면 결제·취소가 멈춥니다.',
             'public_test_label' => 'KCP 공개 테스트 인증서 사용 중',
-            'ok_public_test' => ':label — :valid_to 까지 (:days일 남음). 테스트 인증 자료 칸을 비워 두어 플러그인에 들어 있는 KCP 공개 테스트 인증서·개인키를 씁니다. 라이브로 바꾸기 전에 상점 인증서·개인키를 등록하세요.',
+            'ok_public_test' => ':label — :valid_to 까지 (:days일 남음). 테스트 모드는 플러그인에 들어 있는 KCP 공개 테스트 인증서·개인키를 씁니다. 라이브로 바꾸기 전에 상점 인증서·개인키를 등록하세요.',
         ],
         'legacy' => [
             'label' => 'KCP 연동 방식 — 기존 방식',

@@ -86,22 +86,20 @@ class ValidateKcpCredentialSettingsListenerTest extends PluginTestCase
      */
     public function test_rest_with_valid_credentials_passes(): void
     {
-        $this->storeSettings(['is_test_mode' => true]);
+        $this->storeSettings(['is_test_mode' => false]);
         $credential = $this->credential();
 
         $this->assertNull($this->apiModeError([
             'api_mode' => 'rest',
-            'test_cert_pem' => $credential['cert'],
-            'test_private_key_pem' => $credential['key'],
-            'test_private_key_password' => 'pw',
+            'live_cert_pem' => $credential['cert'],
+            'live_private_key_pem' => $credential['key'],
+            'live_private_key_password' => 'pw',
         ]));
     }
 
     /**
      * 인증 자료 없이 REST 로 저장하면 테스트 모드는 동봉한 KCP 공개 테스트 인증 자료로 통과하고,
-     * 라이브 모드는 이유를 담아 거절한다. 테스트 인증서·개인키 중 하나만 넣으면 공개 자료로 메우지 않는다.
-     *
-     * PO 결정(2026-11-04): 테스트 인증 자료는 KCP 공개 고정값이라 입력하게 하지 않는다.
+     * 라이브 모드는 이유를 담아 거절한다.
      *
      * @scenario case=rest_without_credentials
      *
@@ -119,10 +117,6 @@ class ValidateKcpCredentialSettingsListenerTest extends PluginTestCase
         $this->assertNotNull($error, '라이브 인증 자료는 계속 필수다');
         $this->assertStringContainsString('서비스 인증서가 없습니다', $error);
         $this->assertStringContainsString('개인키가 없습니다', $error);
-
-        $this->storeSettings(['is_test_mode' => true]);
-        $error = $this->apiModeError(['api_mode' => 'rest', 'test_cert_pem' => $this->credential()['cert']]);
-        $this->assertStringContainsString('개인키가 없습니다', (string) $error, '인증서만 넣으면 공개 개인키로 메우지 않는다');
     }
 
     /**
@@ -138,21 +132,21 @@ class ValidateKcpCredentialSettingsListenerTest extends PluginTestCase
     {
         $credential = $this->credential();
         $this->storeSettings([
-            'is_test_mode' => true,
-            'test_cert_pem' => $credential['cert'],
-            'test_private_key_pem' => $credential['key'],
-            'test_private_key_password' => 'pw',
+            'is_test_mode' => false,
+            'live_cert_pem' => $credential['cert'],
+            'live_private_key_pem' => $credential['key'],
+            'live_private_key_password' => 'pw',
         ]);
 
         $this->assertNull($this->apiModeError([
             'api_mode' => 'rest',
-            'test_private_key_pem' => SensitiveSettingMask::MASK,
-            'test_private_key_password' => SensitiveSettingMask::MASK,
+            'live_private_key_pem' => SensitiveSettingMask::MASK,
+            'live_private_key_password' => SensitiveSettingMask::MASK,
         ]));
 
         $this->assertNotNull($this->apiModeError([
             'api_mode' => 'rest',
-            'test_private_key_password' => 'wrong',
+            'live_private_key_password' => 'wrong',
         ]));
     }
 
@@ -173,7 +167,7 @@ class ValidateKcpCredentialSettingsListenerTest extends PluginTestCase
     }
 
     /**
-     * 라이브 모드로 저장하면 라이브 인증 자료로 판정한다 — 테스트 인증 자료만 있으면 거절.
+     * 라이브 모드로 저장하면 라이브 인증 자료로 판정한다 — 비어 있으면 거절하고, 테스트 모드는 통과한다.
      *
      * @scenario case=rest_live_mode
      *
@@ -183,13 +177,7 @@ class ValidateKcpCredentialSettingsListenerTest extends PluginTestCase
      */
     public function test_live_mode_is_checked_with_live_credentials(): void
     {
-        $credential = $this->credential();
-        $this->storeSettings([
-            'is_test_mode' => true,
-            'test_cert_pem' => $credential['cert'],
-            'test_private_key_pem' => $credential['key'],
-            'test_private_key_password' => 'pw',
-        ]);
+        $this->storeSettings(['is_test_mode' => true]);
 
         $this->assertNotNull($this->apiModeError(['api_mode' => 'rest', 'is_test_mode' => false]));
         $this->assertNull($this->apiModeError(['api_mode' => 'rest', 'is_test_mode' => '1']));
@@ -215,25 +203,25 @@ class ValidateKcpCredentialSettingsListenerTest extends PluginTestCase
             'api_mode' => 'rest',
             'is_test_mode' => true,
             'live_site_cd' => 'ABCDE',
-            'test_cert_pem' => '',
-            'test_private_key_pem' => '',
-            'test_private_key_password' => '',
+            'live_cert_pem' => '',
+            'live_private_key_pem' => '',
+            'live_private_key_password' => '',
         ]));
 
         $credential = $this->credential();
         $this->storeSettings([
             'api_mode' => 'rest',
-            'is_test_mode' => true,
-            'test_cert_pem' => $credential['cert'],
-            'test_private_key_pem' => $credential['key'],
-            'test_private_key_password' => 'wrong-but-stored',
+            'is_test_mode' => false,
+            'live_cert_pem' => $credential['cert'],
+            'live_private_key_pem' => $credential['key'],
+            'live_private_key_password' => 'wrong-but-stored',
         ]);
 
         $this->assertNull($this->apiModeError([
             'api_mode' => 'rest',
-            'test_cert_pem' => $credential['cert'],
-            'test_private_key_pem' => SensitiveSettingMask::MASK,
-            'test_private_key_password' => SensitiveSettingMask::MASK,
+            'live_cert_pem' => $credential['cert'],
+            'live_private_key_pem' => SensitiveSettingMask::MASK,
+            'live_private_key_password' => SensitiveSettingMask::MASK,
         ]));
     }
 
@@ -251,22 +239,24 @@ class ValidateKcpCredentialSettingsListenerTest extends PluginTestCase
         $credential = $this->credential();
         $this->storeSettings([
             'api_mode' => 'rest',
-            'is_test_mode' => true,
-            'test_cert_pem' => $credential['cert'],
-            'test_private_key_pem' => $credential['key'],
-            'test_private_key_password' => 'pw',
+            'is_test_mode' => false,
+            'live_cert_pem' => $credential['cert'],
+            'live_private_key_pem' => $credential['key'],
+            'live_private_key_password' => 'pw',
         ]);
 
         $this->assertStringContainsString('비밀번호', (string) $this->apiModeError([
             'api_mode' => 'rest',
-            'test_private_key_password' => 'wrong',
+            'live_private_key_password' => 'wrong',
         ]));
-
-        $this->assertNotNull($this->apiModeError(['api_mode' => 'rest', 'is_test_mode' => false]));
 
         $this->assertStringContainsString('서비스 인증서가 없습니다', (string) $this->apiModeError([
             'api_mode' => 'rest',
-            'test_cert_pem' => '',
+            'live_cert_pem' => '',
         ]));
+
+        $this->storeSettings(['api_mode' => 'rest', 'is_test_mode' => true]);
+
+        $this->assertNotNull($this->apiModeError(['api_mode' => 'rest', 'is_test_mode' => false]));
     }
 }
