@@ -447,6 +447,50 @@ class ProPaymentCallbackTest extends PluginTestCase
     }
 
     /**
+     * 실제 PRO 가상계좌 응답은 은행을 P_FN_* 로 준다 — PC 구독자의 은행 키가 비면 안 된다.
+     *
+     * @scenario path=order, result=vbank_issued
+     *
+     * @effects pro_authorize_hooks_keep_the_pc_keys
+     *
+     * @return void 반환값 없음
+     */
+    public function test_pro_vbank_bank_comes_from_the_financial_keys(): void
+    {
+        $vbank = ProHookPayload::authorizeResponse([
+            'P_TYPE' => 'VBANK',
+            'P_FN_CD1' => '89',
+            'P_FN_NM' => '케이뱅크',
+            'P_RVACTNM' => '주식회사 예시',
+        ]);
+
+        $this->assertSame('89', $vbank['VACT_BankCode']);
+        $this->assertSame('케이뱅크', $vbank['vactBankName']);
+        $this->assertSame('주식회사 예시', $vbank['VACT_Name']);
+    }
+
+    /**
+     * 카드의 P_FN_* 는 카드사다 — 가상계좌 은행 키로 옮기면 구독자가 카드 결제를 가상계좌로 읽는다.
+     *
+     * @scenario path=order, result=approved
+     *
+     * @effects pro_authorize_hooks_keep_the_pc_keys
+     *
+     * @return void 반환값 없음
+     */
+    public function test_pro_card_issuer_is_not_reported_as_a_vbank_bank(): void
+    {
+        $card = ProHookPayload::authorizeResponse([
+            'P_TYPE' => 'CARD',
+            'P_FN_CD1' => '03',
+            'P_FN_NM' => '롯데카드',
+        ]);
+
+        $this->assertArrayNotHasKey('VACT_BankCode', $card);
+        $this->assertArrayNotHasKey('vactBankName', $card);
+    }
+
+    /**
      * 이미 반영한 콜백이 다시 오면 PG 를 부르지 않고 성공으로 끝낸다 — 망취소가 나가면 정상 결제가 취소된다.
      *
      * @scenario path=order, result=replayed

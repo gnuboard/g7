@@ -52,6 +52,8 @@ final class ProHookPayload
     public static function authorizeResponse(array $response): array
     {
         $payType = strtoupper((string) ($response['P_TYPE'] ?? ''));
+        // 실제 PRO 가상계좌 응답은 은행을 P_FN_* 로 준다. 카드의 P_FN_* 는 카드사라 가상계좌에서만 읽는다.
+        $vbank = $payType === 'VBANK' ? $response : [];
 
         return $response + self::filled([
             'resultCode' => self::resultCode($response),
@@ -66,9 +68,9 @@ final class ProHookPayload
             'cardName' => $response['P_CARD_ISSUER_NAME'] ?? null,
             'cardQuota' => $response['P_CARD_QUOTA'] ?? null,
             'VACT_Num' => $response['P_VACT_NUM'] ?? null,
-            'VACT_Name' => $response['P_VACT_NAME'] ?? null,
-            'VACT_BankCode' => $response['P_VACT_BANK_CODE'] ?? null,
-            'vactBankName' => $response['P_VACT_BANK_NAME'] ?? null,
+            'VACT_Name' => $response['P_VACT_NAME'] ?? $vbank['P_RVACTNM'] ?? null,
+            'VACT_BankCode' => $response['P_VACT_BANK_CODE'] ?? $vbank['P_FN_CD1'] ?? null,
+            'vactBankName' => $response['P_VACT_BANK_NAME'] ?? $vbank['P_FN_NM'] ?? null,
             'VACT_Date' => $response['P_VACT_DATE'] ?? null,
             'VACT_Time' => $response['P_VACT_TIME'] ?? null,
         ]);
