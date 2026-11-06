@@ -55,6 +55,22 @@ describe('NHN KCP 환경설정 — KCP 연동 방식 구역', () => {
   });
 
   // @scenario mode=rest
+  // @effects live_credentials_accept_pem_files
+  it('라이브 인증서·개인키 칸에 파일 선택이 붙고, 저장하면 불러온 파일 이름을 지운다', () => {
+    for (const field of ['live_cert_pem', 'live_private_key_pem']) {
+      const picker = findById(settingsLayout, `${field}_file`);
+
+      expect(picker?.props?.type).toBe('file');
+      expect(picker?.props?.disabled).toBe('{{_computed.isPluginReadOnly}}');
+      expect(picker?.props?.name, '자동 바인딩 칸이 아니다').toBeUndefined();
+      expect(JSON.stringify(picker?.actions)).toContain('sirsoft-pay_nhnkcp.readPemFile');
+      expect(JSON.stringify(picker?.actions)).toContain(field);
+      expect(findById(settingsLayout, `${field}_file_name`)?.if).toContain(`pemFiles?.${field}`);
+    }
+    expect(JSON.stringify(saveSuccessActions())).toContain('"pemFiles":null');
+  });
+
+  // @scenario mode=rest
   // @effects test_credentials_have_no_input_fields
   it('테스트 인증 자료 입력칸은 없고, 라이브 칸은 두 모드 모두에서 보인다', () => {
     const live = { api_mode: 'rest', is_test_mode: false };

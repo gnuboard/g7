@@ -11,6 +11,7 @@ axes:
 
 effects:
   - legacy_shows_removal_notice_and_hides_credentials   # 기존 방식 → 제거 안내(role=status), 인증 자료 입력 숨김
+  - live_credentials_accept_pem_files                   # 라이브 인증서·개인키 칸에 파일 선택, 읽기 전용이면 잠김, 저장하면 파일 이름 지움
   - test_credentials_have_no_input_fields               # 테스트 인증 자료 입력칸 없음, 라이브 칸은 두 모드 모두 표시
   - rest_cert_summary_reads_health_summary              # REST + 점검이 발급 대상을 돌려줄 때만 요약 표시
   - rest_cert_summary_marks_public_test_certificate     # source=public_test 면 요약에 「KCP 공개 테스트 인증서」 표시

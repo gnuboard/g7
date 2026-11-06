@@ -1034,6 +1034,38 @@
                                                         },
                                                         "children": [
                                                             {
+                                                                "id": "live_cert_pem_file",
+                                                                "type": "basic",
+                                                                "name": "Input",
+                                                                "actions": [
+                                                                    {
+                                                                        "comment": "파일을 브라우저에서 글자로 읽어 아래 칸에 넣는다. 서버에는 저장 때 글자로 보낸다",
+                                                                        "type": "change",
+                                                                        "handler": "sirsoft-pay_nhnkcp.readPemFile",
+                                                                        "params": {
+                                                                            "field": "live_cert_pem"
+                                                                        }
+                                                                    }
+                                                                ],
+                                                                "props": {
+                                                                    "type": "file",
+                                                                    "accept": ".pem,.crt,.cer,.key,.txt",
+                                                                    "disabled": "{{_computed.isPluginReadOnly}}",
+                                                                    "aria-label": "$t:sirsoft-pay_nhnkcp.settings.pem_file_pick_cert",
+                                                                    "className": "paynhnkcp:block paynhnkcp:w-full paynhnkcp:mb-2 paynhnkcp:text-sm pay-nhnkcp-text-secondary"
+                                                                }
+                                                            },
+                                                            {
+                                                                "id": "live_cert_pem_file_name",
+                                                                "type": "basic",
+                                                                "name": "P",
+                                                                "if": "{{_local.pemFiles?.live_cert_pem}}",
+                                                                "props": {
+                                                                    "className": "paynhnkcp:mb-2 paynhnkcp:text-xs paynhnkcp:break-all pay-nhnkcp-text-secondary"
+                                                                },
+                                                                "text": "$t:sirsoft-pay_nhnkcp.settings.pem_file_loaded|file={{_local.pemFiles?.live_cert_pem}}"
+                                                            },
+                                                            {
                                                                 "type": "basic",
                                                                 "name": "Textarea",
                                                                 "props": {
@@ -1098,6 +1130,38 @@
                                                             "className": "paynhnkcp:lg:col-span-2"
                                                         },
                                                         "children": [
+                                                            {
+                                                                "id": "live_private_key_pem_file",
+                                                                "type": "basic",
+                                                                "name": "Input",
+                                                                "actions": [
+                                                                    {
+                                                                        "comment": "파일을 브라우저에서 글자로 읽어 아래 칸에 넣는다. 서버에는 저장 때 글자로 보낸다",
+                                                                        "type": "change",
+                                                                        "handler": "sirsoft-pay_nhnkcp.readPemFile",
+                                                                        "params": {
+                                                                            "field": "live_private_key_pem"
+                                                                        }
+                                                                    }
+                                                                ],
+                                                                "props": {
+                                                                    "type": "file",
+                                                                    "accept": ".pem,.crt,.cer,.key,.txt",
+                                                                    "disabled": "{{_computed.isPluginReadOnly}}",
+                                                                    "aria-label": "$t:sirsoft-pay_nhnkcp.settings.pem_file_pick_key",
+                                                                    "className": "paynhnkcp:block paynhnkcp:w-full paynhnkcp:mb-2 paynhnkcp:text-sm pay-nhnkcp-text-secondary"
+                                                                }
+                                                            },
+                                                            {
+                                                                "id": "live_private_key_pem_file_name",
+                                                                "type": "basic",
+                                                                "name": "P",
+                                                                "if": "{{_local.pemFiles?.live_private_key_pem}}",
+                                                                "props": {
+                                                                    "className": "paynhnkcp:mb-2 paynhnkcp:text-xs paynhnkcp:break-all pay-nhnkcp-text-secondary"
+                                                                },
+                                                                "text": "$t:sirsoft-pay_nhnkcp.settings.pem_file_loaded|file={{_local.pemFiles?.live_private_key_pem}}"
+                                                            },
                                                             {
                                                                 "type": "basic",
                                                                 "name": "Textarea",
@@ -2636,7 +2700,8 @@
                                                         "params": {
                                                             "target": "local",
                                                             "isSaving": false,
-                                                            "hasChanges": false
+                                                            "hasChanges": false,
+                                                            "pemFiles": null
                                                         }
                                                     },
                                                     {

@@ -8,7 +8,7 @@
 
 ### Added
 
-- NHN KCP 1.2.2 의 「KCP 연동 방식」(REST API·기존 방식) 설정 구역, 서비스 인증서·개인키 입력 칸과 안내, 인증 자료 저장 검증 오류(`settings.credential_errors.*`), 시스템 점검의 cURL·OpenSSL·인증서·기존 방식 제거 안내 항목, REST API 요청을 보내지 않았거나 결과를 확인하지 못했을 때의 관리자 안내(`messages.errors.rest.*`), 테스트 모드가 쓰는 KCP 공개 테스트 인증서 안내(설정 화면·시스템 점검)의 일본어 번역을 추가했습니다.
+- NHN KCP 1.2.2 의 「KCP 연동 방식」(REST API·기존 방식) 설정 구역, 서비스 인증서·개인키 입력 칸과 파일 불러오기 안내, 인증 자료 저장 검증 오류(`settings.credential_errors.*`), 시스템 점검의 cURL·OpenSSL·인증서·기존 방식 제거 안내 항목, REST API 요청을 보내지 않았거나 결과를 확인하지 못했을 때의 관리자 안내(`messages.errors.rest.*`), 테스트 모드가 쓰는 KCP 공개 테스트 인증서 안내(설정 화면·시스템 점검)의 일본어 번역을 추가했습니다.
 
 ### Changed
 

@@ -194,6 +194,13 @@ e2e:allow KCP 연동 방식 구역(표시 조건)과 저장 뒤 시스템 점검
                 <p class="pay-nhnkcp-form-hint">$t:sirsoft-pay_nhnkcp.settings.cert_pem_hint</p>
               </div>
               <div class="paynhnkcp:lg:col-span-2">
+                <input data-ref="live_cert_pem_file" type="file" accept=".pem,.crt,.cer,.key,.txt" disabled="{{_computed.isPluginReadOnly}}" aria-label="$t:sirsoft-pay_nhnkcp.settings.pem_file_pick_cert" class="paynhnkcp:block paynhnkcp:w-full paynhnkcp:mb-2 paynhnkcp:text-sm pay-nhnkcp-text-secondary">
+                  <on type="change">
+                    <!-- 파일을 브라우저에서 글자로 읽어 아래 칸에 넣는다. 서버에는 저장 때 글자로 보낸다 -->
+                    <action handler="sirsoft-pay_nhnkcp.readPemFile" field="live_cert_pem"/>
+                  </on>
+                </input>
+                <p data-ref="live_cert_pem_file_name" data-if="{{_local.pemFiles?.live_cert_pem}}" class="paynhnkcp:mb-2 paynhnkcp:text-xs paynhnkcp:break-all pay-nhnkcp-text-secondary">$t:sirsoft-pay_nhnkcp.settings.pem_file_loaded|file={{_local.pemFiles?.live_cert_pem}}</p>
                 <textarea name="live_cert_pem" :rows="6" aria-label="$t:sirsoft-pay_nhnkcp.settings.cert_pem" placeholder="-----BEGIN CERTIFICATE-----" class="paynhnkcp:w-full paynhnkcp:font-mono paynhnkcp:text-xs" disabled="{{_computed.isPluginReadOnly}}"/>
                 <span data-if="{{_local.errors?.live_cert_pem}}" class="pay-nhnkcp-text-error-soft">{{_local.errors?.live_cert_pem?.[0]}}</span>
               </div>
@@ -204,6 +211,13 @@ e2e:allow KCP 연동 방식 구역(표시 조건)과 저장 뒤 시스템 점검
                 <p class="pay-nhnkcp-form-hint">$t:sirsoft-pay_nhnkcp.settings.private_key_pem_hint</p>
               </div>
               <div class="paynhnkcp:lg:col-span-2">
+                <input data-ref="live_private_key_pem_file" type="file" accept=".pem,.crt,.cer,.key,.txt" disabled="{{_computed.isPluginReadOnly}}" aria-label="$t:sirsoft-pay_nhnkcp.settings.pem_file_pick_key" class="paynhnkcp:block paynhnkcp:w-full paynhnkcp:mb-2 paynhnkcp:text-sm pay-nhnkcp-text-secondary">
+                  <on type="change">
+                    <!-- 파일을 브라우저에서 글자로 읽어 아래 칸에 넣는다. 서버에는 저장 때 글자로 보낸다 -->
+                    <action handler="sirsoft-pay_nhnkcp.readPemFile" field="live_private_key_pem"/>
+                  </on>
+                </input>
+                <p data-ref="live_private_key_pem_file_name" data-if="{{_local.pemFiles?.live_private_key_pem}}" class="paynhnkcp:mb-2 paynhnkcp:text-xs paynhnkcp:break-all pay-nhnkcp-text-secondary">$t:sirsoft-pay_nhnkcp.settings.pem_file_loaded|file={{_local.pemFiles?.live_private_key_pem}}</p>
                 <textarea name="live_private_key_pem" :rows="6" aria-label="$t:sirsoft-pay_nhnkcp.settings.private_key_pem" placeholder="-----BEGIN ENCRYPTED PRIVATE KEY-----" class="paynhnkcp:w-full paynhnkcp:font-mono paynhnkcp:text-xs" disabled="{{_computed.isPluginReadOnly}}"/>
               </div>
             </div>
@@ -484,7 +498,7 @@ e2e:allow KCP 연동 방식 구역(표시 조건)과 저장 뒤 시스템 점검
               <set-state target="local" :isSaving="true" :errors="null"/>
               <api-call :auth_required="true" target="/api/admin/plugins/{{route.identifier}}/settings" method="PUT" body="{{_local.form}}">
                 <success>
-                  <set-state target="local" :isSaving="false" :hasChanges="false"/>
+                  <set-state target="local" :isSaving="false" :hasChanges="false" :pemFiles="null"/>
                   <toast type="success" message="$t:admin.plugins.settings.save_success"/>
                   <refetch-data-source dataSourceId="settings"/>
                   <refetch-data-source dataSourceId="health"/>

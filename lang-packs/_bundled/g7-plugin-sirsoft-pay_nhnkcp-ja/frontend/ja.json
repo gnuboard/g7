@@ -210,9 +210,7 @@
     "legacy_deprecated_body": "現在、サーバーはKCP実行ファイル(pp_cli)とSOAPで通信しています。KCPからサービス認証書と秘密鍵を取得して、連動方式をREST APIに変更してください。",
     "rest_live_credentials_title": "ライブ認証資料",
     "cert_pem": "サービス認証書",
-    "cert_pem_hint": "-----BEGIN CERTIFICATE-----から最後まで貼り付けます。",
     "private_key_pem": "秘密鍵（PKCS8）",
-    "private_key_pem_hint": "保存すると暗号化されて再度表示されません。変更する場合のみ新しく貼り付けてください。",
     "private_key_password": "秘密鍵パスワード",
     "cert_summary_subject": "発行対象",
     "cert_summary_valid_to": "有効期限",
@@ -220,7 +218,17 @@
     "cert_summary_fingerprint": "SHA-256フィンガープリント",
     "cert_summary_title": "使用中の認証書（現在のモード）",
     "rest_live_credentials_hint": "KCPパートナー管理者 → 技術管理センター → 認証センター → KCP-PG APIで発行されます。テストモードはプラグインに含まれているKCP公開テスト認証書を使用するため、入力する必要はありません。",
-    "cert_summary_public_test": "KCP公開テスト認証書（プラグインに含まれている値）"
+    "cert_summary_public_test": "KCP公開テスト認証書（プラグインに含まれている値）",
+    "cert_pem_hint": "ファイルを選択するか、-----BEGIN CERTIFICATE----- から最後まで貼り付けます。",
+    "private_key_pem_hint": "保存すると暗号化されて再び表示されません。変更する時のみ新しいファイルを選択するか貼り付けてください。",
+    "pem_file_loaded": "{{file}} ファイルを読み込みました。保存して適用する必要があります。",
+    "pem_file_too_large": "ファイルが大きすぎます。証明書·秘密鍵ファイルが正しいか確認してください。",
+    "pem_file_private_key_in_cert": "秘密鍵が含まれているファイルです。サービス証明書ファイルを選択してください。",
+    "pem_file_not_certificate": "サービス証明書ファイルではありません。-----BEGIN CERTIFICATE----- で始まるファイルを選択してください。",
+    "pem_file_not_private_key": "秘密鍵ファイルではありません。PRIVATE KEY が記載された PKCS8 ファイルを選択してください。",
+    "pem_file_read_failed": "ファイルを読み込めませんでした。もう一度選択するか内容を貼り付けてください。",
+    "pem_file_pick_cert": "サービス認証書ファイル選択",
+    "pem_file_pick_key": "秘密鍵ファイル選択"
   },
   "easy_pay": {
     "section_title": "簡便決済"
