@@ -72,6 +72,7 @@ exclusions:
   - { caller: unauthenticated_browser, threat: stale_timestamp, reason: "타임스탬프 신선도는 PG 서명 페이로드 축" }
 
 effects:
+  - auth_callback_net_cancels_an_approval_without_a_result_code   # 결과 코드가 없으면 승인 여부를 모른다 — 되돌리지 않으면 PG 승인이 남는다
   - vbank_issue_clears_ordered_cart_items   # 가상계좌 계좌 발급 시 주문한 장바구니 항목 정리(입금 전)
   # Replay defense — PreventsReplayCallback trait
   - replay_detected_on_second_arrival

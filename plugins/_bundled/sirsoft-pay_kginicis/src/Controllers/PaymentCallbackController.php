@@ -8,6 +8,7 @@ use App\Extension\HookManager;
 use App\Services\PluginSettingsService;
 use App\Support\ScreenUrl;
 use Carbon\Carbon;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -25,6 +26,7 @@ use Plugins\Sirsoft\PayKginicis\Concerns\BindsApprovalToOrder;
 use Plugins\Sirsoft\PayKginicis\Concerns\HandlesClaimPaymentCallbacks;
 use Plugins\Sirsoft\PayKginicis\Concerns\IssuesReceiptCookie;
 use Plugins\Sirsoft\PayKginicis\Concerns\PreventsReplayCallback;
+use Plugins\Sirsoft\PayKginicis\Concerns\ResolvesBusyCallback;
 use Plugins\Sirsoft\PayKginicis\Concerns\ResolvesEasyPaySelection;
 use Plugins\Sirsoft\PayKginicis\Concerns\SanitizesPgResponse;
 use Plugins\Sirsoft\PayKginicis\Concerns\SerializesPaymentCallbacks;
@@ -49,6 +51,7 @@ class PaymentCallbackController
     use HandlesClaimPaymentCallbacks;
     use IssuesReceiptCookie;
     use PreventsReplayCallback;
+    use ResolvesBusyCallback;
     use ResolvesEasyPaySelection;
     use SanitizesPgResponse;
     use SerializesPaymentCallbacks;
@@ -304,6 +307,13 @@ class PaymentCallbackController
                     'result_msg' => $pgResponse['resultMsg'] ?? '',
                 ]);
 
+                // 결과 코드가 없는 응답은 거절이 아니라 승인 여부를 모르는 응답이다 — 승인이 남았을 수 있어 되돌린다.
+                if ($pgResultCode === '') {
+                    $this->apiService->sendNetCancel($netCancelUrl, $authToken);
+
+                    return redirect($this->resolveFailUrl(['error' => 'authorize_failed', 'orderId' => $moid]));
+                }
+
                 // 승인이 성립하지 않았다 — 실제로 결제된 것이 없으므로 주문 상태를 바꾸지 않는다.
                 // 이 엔드포인트는 PG 서명도 IP 증명도 없는 비인증 브라우저 POST 이고 주문번호(moid)도
                 // 요청자가 고른 값이라, "승인 실패" 는 남의 주문번호와 위조 authToken 을 보내기만 해도
@@ -455,6 +465,9 @@ class PaymentCallbackController
             $this->queueReceiptCookie($moid);
 
             return redirect($this->resolveSuccessUrl($moid));
+
+        } catch (LockTimeoutException) {
+            return redirect($this->resolveBusyCallbackUrl($moid));
 
         } catch (PaymentAmountMismatchException $e) {
             Log::error('KG Inicis: amount mismatch', [

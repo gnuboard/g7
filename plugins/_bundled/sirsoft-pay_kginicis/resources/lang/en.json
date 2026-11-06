@@ -352,7 +352,17 @@
     "payment": {
         "error": {
             "sdk_url_untrusted": "The payment module address is not valid, so the payment cannot proceed. Please contact the administrator.",
-            "request_failed": "Could not start the payment. Please try again in a moment."
+            "request_failed": "Could not start the payment. Please try again in a moment.",
+            "sdk_unavailable": "The payment module could not be loaded. Please try again in a moment.",
+            "method_missing": "The payment method could not be confirmed. Please place the order again.",
+            "config_unavailable": "The payment settings could not be loaded. Please try again in a moment.",
+            "japan_method_requires_jpy": "Japan payment methods are available only for JPY orders.",
+            "easy_pay_disabled": "The selected easy payment is currently unavailable. Please choose another payment method.",
+            "unsupported_currency": "Only KRW or JPY orders can be paid.",
+            "japan_not_configured": "Japan payment setup is not complete. Please contact the administrator.",
+            "jpy_method_restricted": "JPY orders can be paid only with Japan payment methods.",
+            "standard_not_configured": "Payment setup is not complete. Please contact the administrator.",
+            "mobile_not_configured": "Mobile payment setup is not complete. Please contact the administrator."
         }
     },
     "plugin_read_only": "You do not have permission to change this plugin's settings, so they are shown read-only."

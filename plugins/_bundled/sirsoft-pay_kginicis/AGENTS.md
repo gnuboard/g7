@@ -136,6 +136,14 @@ CBT 인증 URL 로 폼 POST → KG 이니시스가 `sid` 를 콜백으로 전달
 |---|---|---|
 | 상대 서명 URL(`temporarySignedRoute(..., absolute: false)`)을 그대로 응답에 싣기 | `AssetUrl::sitePath(URL::temporarySignedRoute(..., absolute: false))` | 상대 URL 생성은 요청의 마운트 접두사를 벗기므로 하위 폴더 설치에서 사이트 밖을 가리킨다. 서명은 접두사를 뺀 경로에 걸리고 검증(`hasValidSignature(absolute: false)`)도 접두사를 뺀 `Request::path()` 로 하므로, 서명된 값 밖에서 붙인 접두사는 서명을 깨지 않는다 |
 | 입금된 가상계좌 환불을 일반 경로(`/v2/pg/refund`)로, 계좌번호를 평문으로 보낸다 | `/v2/pg/refund/vacct`·`/v2/pg/partialRefund/vacct` + `refundAcctNum` AES-128-CBC·base64(현금영수증 `issueNumber` 와 같은 암호화) | KG이니시스 취소 매뉴얼의 가상계좌 환불 규격이다 — 어기면 환불이 거절되고 계좌번호가 평문으로 나간다 |
+| PRO 재전송 콜백을 승인 단계까지 태우기 | 결제 메타 `auth_tid` 로 승인 전에 끝낸다. 승인이 일어나지 않은 경로에서는 망취소를 보내지 않는다 | 망취소는 승인 뒤에도 인증 거래번호로 동작해, 재승인 실패가 예외로 번지면 정상 결제가 취소된다 |
+| 콜백 락을 잡기 전에 읽은 주문으로 PRO 재처리·결제 가능 여부를 판정 | 락을 얻은 뒤 주문을 다시 읽고 판정한다 | 결과 폼이 두 번 제출되면 두 번째 콜백은 락을 기다린 뒤에도 낡은 주문을 들고 있어, 재승인 실패가 망취소로 번져 정상 결제가 취소된다 |
+| PRO 승인 응답에 없는 거래번호를 콜백 `P_TID` 로 메우기 | PRO 거래번호는 승인 응답으로만 받고, 없으면 망취소한다 | 콜백 값은 브라우저를 거친 입력이라 위조 거래번호가 결제완료로 저장된다 |
+| PRO SDK 를 다시 로드해 결제창을 재오픈 | `boolInitDone` 만 풀어 모달을 다시 만든다 | SDK 의 message 리스너가 겹쳐 결제 결과 폼이 두 번 제출된다 |
+| 결제 실패 모달에 `Error.message` 를 그대로 넘기거나 영문 문구를 던짐 | 구매자에게 보일 문구는 `InicisUserFacingError(t('payment.error.*', …))` 로 던지고, 잡은 오류는 `resolvePaymentErrorMessage` 로 고른다 | `G7Core.api` 실패의 message 는 Axios 영문이고 5xx 의 `response.data.message` 는 디버그 환경에서 예외 원문이다. 구매자에게는 번역 문구와 서버의 4xx 사유만 보이고, 나머지는 상태와 메시지만 로그로 남긴다 |
+| PRO 승인 응답에 `P_STATUS` 가, PC 승인 응답에 `resultCode` 가 없을 때 거절처럼 끝냄 | 명시적 거절만 망취소 없이 끝내고, 상태가 없으면 인증 값으로 망취소한다 | 상태 없는 응답은 승인 여부를 모르는 응답이다 — 되돌리지 않으면 PG 승인이 남고 주문은 미결제로 남는다 |
+| PG 응답을 검증하지 않은 콜백 경로에서 `queueReceiptCookie()` 호출 | PG 응답·`auth_tid` 로 이 결제임을 확인한 뒤에만 발급한다 | 콜백은 비인증 요청이고 쿠키만으로 비회원 영수증이 열린다 |
+| PRO 경로의 `before_authorize`·`after_authorize` 에 `P_*` 값만 싣거나, PC 키를 승인 처리에 섞음 | `ProHookPayload` 로 만든 값을 훅에만 넘긴다 | 해시키 상점의 PC 카드 결제도 PRO 로 승인된다. 공개 훅의 인자 모양은 마이너에서 바꿀 수 없고, PC 키가 결제 레코드에 섞이면 저장 응답이 오염된다 |
 | PG 콜백의 `authUrl`/`P_REQ_URL`/`netCancelUrl`을 화이트리스트 없이 그대로 호출 | KG 이니시스 허용 URL 목록과 대조 후에만 호출 | 콜백 파라미터를 신뢰하면 공격자가 임의 URL로 서버발 요청을 유도할 수 있다(SSRF) |
 | 동일 거래번호 콜백을 매번 재처리 | 콜백 재처리 방지 검사를 거친 뒤 처리 | 재처리를 막지 않으면 같은 결제가 중복 완료 처리되거나 중복 환불될 수 있다 |
 | 결제창 서명/모바일 해시/CBT 해시 요청에 타임스탬프 검증 생략 | 타임스탬프 신선도 검증 유지 | 오래된 서명 재사용(replay)으로 위조 결제 요청이 통과할 수 있다 |

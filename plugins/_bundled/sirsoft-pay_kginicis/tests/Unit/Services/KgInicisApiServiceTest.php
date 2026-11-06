@@ -4,6 +4,7 @@ namespace Plugins\Sirsoft\PayKginicis\Tests\Unit\Services;
 
 use App\Services\PluginSettingsService;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Plugins\Sirsoft\PayKginicis\Exceptions\KgInicisApiException;
 use Plugins\Sirsoft\PayKginicis\Services\KgInicisApiService;
 use Plugins\Sirsoft\PayKginicis\Tests\PluginTestCase;
@@ -315,6 +316,26 @@ class KgInicisApiServiceTest extends PluginTestCase
         $service->sendNetCancel('https://stginiapi.inicis.com/api/v1/netcancel', 'TOKEN');
 
         $this->assertTrue(true);
+    }
+
+    /**
+     * PG 가 망취소를 받지 않으면 승인이 남았을 수 있으므로 운영자가 찾을 수 있게 남긴다.
+     *
+     * @scenario call=net_cancel
+     *
+     * @effects rejected_net_cancel_is_logged_for_manual_reconciliation
+     *
+     * @return void 반환값 없음
+     */
+    public function test_rejected_net_cancel_is_logged_for_manual_reconciliation(): void
+    {
+        Log::spy();
+        Http::fake(['https://stgstdpay.inicis.com/api/netCancel' => Http::response('', 500)]);
+
+        $this->makeService()->sendNetCancel('https://stgstdpay.inicis.com/api/netCancel', 'AUTH-TOKEN');
+
+        Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context = []) => str_contains($message, 'manual reconciliation required')
+            && ($context['http_status'] ?? null) === 500);
     }
 
     /**

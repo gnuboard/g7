@@ -8,6 +8,7 @@ use App\Services\PluginSettingsService;
 use App\Support\SafeExceptionMessage;
 use App\Support\ScreenUrl;
 use Carbon\Carbon;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\OrderRecord;
@@ -19,6 +20,7 @@ use Plugins\Sirsoft\PayKginicis\Concerns\HandlesCbtClaimPayments;
 use Plugins\Sirsoft\PayKginicis\Concerns\HandlesClaimPaymentCallbacks;
 use Plugins\Sirsoft\PayKginicis\Concerns\IssuesReceiptCookie;
 use Plugins\Sirsoft\PayKginicis\Concerns\PreventsReplayCallback;
+use Plugins\Sirsoft\PayKginicis\Concerns\ResolvesBusyCallback;
 use Plugins\Sirsoft\PayKginicis\Concerns\SerializesPaymentCallbacks;
 use Plugins\Sirsoft\PayKginicis\Concerns\ValidatesCbtOrderContext;
 use Plugins\Sirsoft\PayKginicis\Http\Requests\CbtCallbackRequest;
@@ -44,6 +46,7 @@ class CbtCallbackController
     use HandlesClaimPaymentCallbacks;
     use IssuesReceiptCookie;
     use PreventsReplayCallback;
+    use ResolvesBusyCallback;
     use SerializesPaymentCallbacks;
     use ValidatesCbtOrderContext;
 
@@ -356,6 +359,9 @@ class CbtCallbackController
             Log::info('KG Inicis CBT: payment completed', ['oid' => $oid, 'tid' => $tid]);
 
             return redirect($this->resolveSuccessUrl($oid));
+
+        } catch (LockTimeoutException) {
+            return redirect($this->resolveBusyCallbackUrl($oid));
 
         } catch (\Exception $e) {
             Log::error('KG Inicis CBT: callback exception', [

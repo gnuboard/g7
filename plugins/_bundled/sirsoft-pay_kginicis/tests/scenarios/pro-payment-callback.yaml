@@ -19,6 +19,7 @@ effects:
   - pro_card_approval_completes_the_order_with_the_approval_tid
   - pro_approval_sends_the_order_amount_not_the_callback_amount
   - pro_approval_fires_the_authorize_hooks
+  - pro_authorize_hooks_keep_the_pc_keys   # 공개 훅 호환 — PC 인자를 읽던 구독자가 해시키 상점의 PC 카드 결제에서 값을 잃지 않는다
   - pro_replayed_callback_calls_nothing_at_the_pg   # 재처리에 망취소가 나가면 정상 결제가 취소된다
   - pro_concurrent_callback_rereads_the_order_after_the_lock   # 결과 폼 이중 제출 — 락 전에 읽은 주문으로 재승인하면 망취소로 번진다
   - pro_callback_for_a_paid_order_calls_nothing_at_the_pg
@@ -29,6 +30,7 @@ effects:
   - pro_amount_mismatch_is_net_cancelled
   - pro_order_mismatch_is_net_cancelled
   - pro_approval_without_a_tid_is_net_cancelled
+  - pro_approval_without_a_status_is_net_cancelled   # 상태가 없으면 거절이 아니라 승인 여부를 모르는 응답이다 — 되돌리지 않으면 승인이 남는다
   - pro_approval_ignores_the_tid_sent_by_the_browser   # 응답에 없는 거래번호를 콜백 P_TID 로 메우면 위조값이 결제완료로 저장된다
   - pro_local_failure_falls_back_to_the_cancel_api_when_net_cancel_fails
   - pro_vbank_issue_stores_the_account_and_blocks_replay
@@ -37,6 +39,8 @@ effects:
   - pro_claim_approval_failure_is_net_cancelled
   - pro_replayed_claim_callback_calls_nothing_at_the_pg
   - pro_rejected_claim_approval_is_not_net_cancelled
+  - pro_claim_approval_without_a_status_is_net_cancelled
+  - pro_unresolved_approval_asks_for_manual_reconciliation   # 망취소까지 실패하면 주문은 미결제인데 카드는 승인됐을 수 있다
   - pro_claim_vbank_approval_is_net_cancelled
 
 test_files:

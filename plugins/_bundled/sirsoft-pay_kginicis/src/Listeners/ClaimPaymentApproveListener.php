@@ -511,6 +511,11 @@ class ClaimPaymentApproveListener implements HookListenerInterface
             $pgResultCode = (string) ($pgResponse['resultCode'] ?? '');
 
             if ($pgResultCode !== '0000') {
+                // 결과 코드가 없는 응답은 거절이 아니라 승인 여부를 모르는 응답이다 — 승인이 남았을 수 있어 되돌린다.
+                if ($pgResultCode === '') {
+                    $this->sendNetCancelQuietly($apiService, $netCancelUrl, $authToken, $payment);
+                }
+
                 return $this->failure(
                     $pgResultCode !== '' ? $pgResultCode : 'AUTHORIZE_FAILED',
                     (string) ($pgResponse['resultMsg'] ?? ''),
@@ -636,8 +641,18 @@ class ClaimPaymentApproveListener implements HookListenerInterface
                 __('sirsoft-pay_kginicis::messages.claim.compensation_cancel_reason'),
             );
 
-            if (! $cancelled) {
-                $this->cancelMobileApprovalQuietly($apiService, $tid, $payment);
+            if ($cancelled) {
+                return;
+            }
+
+            $this->cancelMobileApprovalQuietly($apiService, $tid, $payment);
+
+            // 거래번호가 없으면 취소 API 도 못 부른다 — 승인이 남았는지 운영자가 확인해야 한다.
+            if ($tid === '') {
+                Log::error('KG Inicis: claim approval could not be reverted — MANUAL CANCEL REQUIRED', [
+                    'payment_number' => $payment->payment_number,
+                    'auth_tid' => $authTid,
+                ]);
             }
         };
 
@@ -647,16 +662,20 @@ class ClaimPaymentApproveListener implements HookListenerInterface
             );
             $resultStatus = (string) ($pgResponse['P_STATUS'] ?? '');
             $sanitized = $this->sanitizePgResponse($pgResponse, self::CLAIM_AUTH_RESPONSE_KEYS);
+            $tid = (string) ($pgResponse['P_TID'] ?? '');
 
             if ($resultStatus !== '00') {
+                // 상태가 없는 응답은 거절이 아니라 승인 여부를 모르는 응답이다 — 승인이 남았을 수 있어 되돌린다.
+                if ($resultStatus === '') {
+                    $void($tid);
+                }
+
                 return $this->failure(
                     $resultStatus !== '' ? $resultStatus : 'AUTHORIZE_FAILED',
                     (string) ($pgResponse['P_RMESG1'] ?? ''),
                     $sanitized,
                 );
             }
-
-            $tid = (string) ($pgResponse['P_TID'] ?? '');
 
             if (strcasecmp((string) ($pgResponse['P_TYPE'] ?? ''), 'VBank') === 0) {
                 $void($tid);

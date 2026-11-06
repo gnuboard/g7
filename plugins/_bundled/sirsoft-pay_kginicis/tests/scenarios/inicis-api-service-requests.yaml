@@ -23,6 +23,7 @@ effects:
   - authorize_payment_throws_on_http_error
   - send_net_cancel_posts_auth_token_to_net_cancel_url
   - send_net_cancel_does_not_throw_on_http_error
+  - rejected_net_cancel_is_logged_for_manual_reconciliation   # 망취소가 거절되면 승인이 남았을 수 있다
   - chkfake_matches_the_official_pro_demo_value   # 이니시스 공식 PRO 데모 페이지가 만든 P_CHKFAKE 를 그대로 재현
   - escrow_test_mid_uses_its_own_hash_key   # iniescrow0 은 설정·전환·결제 당시 자격증명 어느 경로든 전용 해시키
   - authorize_pro_payment_posts_to_idc_host_and_parses_response

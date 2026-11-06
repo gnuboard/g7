@@ -1,0 +1,19 @@
+feature: KG이니시스 결제 콜백의 락 대기 초과 안내
+
+description: |
+  결과 폼이 이중 제출되면 뒤 요청은 같은 주문의 콜백 락을 기다린다. 승인 API 제한 시간(20초)이 락 대기(10초)보다 길어
+  뒤 요청이 먼저 끝날 수 있고, 브라우저가 보여 주는 것은 이 뒤 요청의 응답이다. 락을 얻지 못한 콜백은 PG 를 부르지 않고
+  주문을 다시 읽어, 이미 결제됐으면 완료 화면으로, 아니면 처리 중 안내로 보낸다. 실패로 단정하면 결제가 끝난 구매자가
+  다시 결제를 시도할 수 있다. 클레임 결제의 같은 경로는 validate-p2-plugin.yaml 이 고정한다.
+
+axes:
+  route: [pro, pc, cbt]
+  order: [paid, pending]
+
+effects:
+  - busy_callback_shows_the_completed_payment
+  - busy_callback_does_not_report_a_failure_while_the_first_one_runs
+  - busy_callback_issues_no_receipt_token   # 비인증 요청이다 — PG 검증 없이 쿠키를 주면 주문번호만으로 비회원 영수증이 열린다
+
+test_files:
+  - plugins/_bundled/sirsoft-pay_kginicis/tests/Feature/Controllers/BusyCallbackLockTest.php

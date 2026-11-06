@@ -347,7 +347,43 @@ describe('INIpay PRO 결제창 진입', () => {
         await paying;
 
         expect(win().G7Core.state.setLocal).toHaveBeenCalledWith(expect.objectContaining({
-            paymentErrorMessage: '번역:sirsoft-pay_kginicis.payment_error.message',
+            paymentErrorMessage: '번역:sirsoft-pay_kginicis.payment.error.sdk_unavailable',
+        }));
+    });
+
+    // @scenario flow=pro_sdk
+    // @effects pro_sdk_waits_for_jquery_before_requesting
+    it('코어 로더가 거부해도 내부 주소를 보이지 않고 안내 문구로 끝낸다', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        delete win().INIPayPro;
+        loadScript.mockRejectedValue(new Error(`Failed to load script: ${SDK_URL}`));
+        vi.stubGlobal('CSS', { escape: (value: string) => value }); // jsdom 에 CSS.escape 가 없다
+
+        await pay();
+        vi.unstubAllGlobals();
+
+        expect(win().G7Core.state.setLocal).toHaveBeenCalledWith(expect.objectContaining({
+            paymentErrorMessage: '결제 모듈을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.',
+        }));
+    });
+
+    // @scenario flow=pro_sdk
+    // @effects pro_sdk_waits_for_jquery_before_requesting
+    it('SDK 스크립트 로드 실패는 내부 주소를 보이지 않고 안내 문구로 끝낸다', async () => {
+        delete win().INIPayPro;
+        delete win().G7Core.asset;
+        vi.stubGlobal('CSS', { escape: (value: string) => value }); // jsdom 에 CSS.escape 가 없다
+
+        const paying = pay();
+
+        await vi.waitFor(() => expect(document.head.querySelector('script')).not.toBeNull());
+        document.head.querySelector('script')!.dispatchEvent(new Event('error'));
+        await paying;
+        document.head.querySelector('script')!.remove();
+        vi.unstubAllGlobals();
+
+        expect(win().G7Core.state.setLocal).toHaveBeenCalledWith(expect.objectContaining({
+            paymentErrorMessage: '결제 모듈을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.',
         }));
     });
 

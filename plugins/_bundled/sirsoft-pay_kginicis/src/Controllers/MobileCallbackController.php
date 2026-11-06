@@ -8,6 +8,7 @@ use App\Extension\HookManager;
 use App\Services\PluginSettingsService;
 use App\Support\ScreenUrl;
 use Carbon\Carbon;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\OrderRecord;
@@ -20,6 +21,7 @@ use Plugins\Sirsoft\PayKginicis\Concerns\BindsApprovalToOrder;
 use Plugins\Sirsoft\PayKginicis\Concerns\HandlesClaimPaymentCallbacks;
 use Plugins\Sirsoft\PayKginicis\Concerns\IssuesReceiptCookie;
 use Plugins\Sirsoft\PayKginicis\Concerns\PreventsReplayCallback;
+use Plugins\Sirsoft\PayKginicis\Concerns\ResolvesBusyCallback;
 use Plugins\Sirsoft\PayKginicis\Concerns\ResolvesEasyPaySelection;
 use Plugins\Sirsoft\PayKginicis\Concerns\SanitizesPgResponse;
 use Plugins\Sirsoft\PayKginicis\Concerns\SerializesPaymentCallbacks;
@@ -28,6 +30,7 @@ use Plugins\Sirsoft\PayKginicis\Concerns\ValidatesCbtOrderContext;
 use Plugins\Sirsoft\PayKginicis\Http\Requests\MobileCallbackRequest;
 use Plugins\Sirsoft\PayKginicis\Services\KgInicisApiService;
 use Plugins\Sirsoft\PayKginicis\Support\ProApprovalResponse;
+use Plugins\Sirsoft\PayKginicis\Support\ProHookPayload;
 use Plugins\Sirsoft\PayKginicis\Support\ShopRedirectUrl;
 
 /**
@@ -49,6 +52,7 @@ class MobileCallbackController
     use HandlesClaimPaymentCallbacks;
     use IssuesReceiptCookie;
     use PreventsReplayCallback;
+    use ResolvesBusyCallback;
     use ResolvesEasyPaySelection;
     use SanitizesPgResponse;
     use SerializesPaymentCallbacks;
@@ -296,14 +300,14 @@ class MobileCallbackController
                 // 이 플러그인의 공개 훅은 첫 인자로 주문 Model 을 넘긴다(시그니처 유지, D10) — 읽기 전용 Model 조회로 얻는다.
                 $hookOrder = $this->bridge->findOrderModel($moid, 'kginicis');
 
-                HookManager::doAction('sirsoft-pay_kginicis.payment.before_authorize', $hookOrder, $validated);
+                HookManager::doAction('sirsoft-pay_kginicis.payment.before_authorize', $hookOrder, ProHookPayload::authorizeRequest($validated));
 
                 $this->proCancelContext = ['idc' => $idcName, 'auth_tid' => $authTid, 'amount' => $proAmount];
                 $result = ProApprovalResponse::normalize(
                     $this->apiService->authorizeProPayment($idcName, $authTid, $proAmount)
                 );
 
-                HookManager::doAction('sirsoft-pay_kginicis.payment.after_authorize', $hookOrder, $result);
+                HookManager::doAction('sirsoft-pay_kginicis.payment.after_authorize', $hookOrder, ProHookPayload::authorizeResponse($result));
             } else {
                 // 서버 승인 요청: POST P_REQ_URL with P_MID + P_TID
                 $result = $this->apiService->authorizeMobilePayment($reqUrl, $pTid);
@@ -317,6 +321,13 @@ class MobileCallbackController
                     'P_STATUS' => $resultStatus,
                     'P_RMESG1' => $result['P_RMESG1'] ?? '',
                 ]);
+
+                // 상태가 없는 응답은 거절이 아니라 승인 여부를 모르는 응답이다 — 승인이 남았을 수 있어 되돌린다.
+                if ($isPro && $resultStatus === '') {
+                    $this->autoCancelIfApproved($result['P_TID'] ?? null, $moid, (int) ($result['P_AMT'] ?? 0), 'approval_status_missing');
+
+                    return redirect($this->resolveFailUrl(['error' => 'approve_failed', 'orderId' => $moid]));
+                }
 
                 // 승인이 성립하지 않았다 — 실제로 결제된 것이 없으므로 주문 상태를 바꾸지 않는다.
                 // 비인증 브라우저 콜백이라 주문번호(P_OID)와 P_TID 는 요청자가 고른 값이고,
@@ -471,6 +482,9 @@ class MobileCallbackController
 
             return redirect($this->resolveSuccessUrl($moid));
 
+        } catch (LockTimeoutException) {
+            return redirect($this->resolveBusyCallbackUrl($moid));
+
         } catch (PaymentAmountMismatchException $e) {
             Log::error('KG Inicis mobile: amount mismatch', [
                 'P_OID' => $moid,
@@ -549,6 +563,16 @@ class MobileCallbackController
         }
 
         if ($tid === null || $tid === '') {
+            // 거래번호가 없으면 취소 API 도 못 부른다 — 승인이 남았는지 운영자가 확인해야 한다.
+            if ($this->proCancelContext !== null) {
+                Log::error('KG Inicis mobile: approval could not be reverted — manual reconciliation required', [
+                    'P_OID' => $moid,
+                    'auth_tid' => $this->proCancelContext['auth_tid'],
+                    'amount' => $this->proCancelContext['amount'],
+                    'reason' => $reason,
+                ]);
+            }
+
             return;
         }
 

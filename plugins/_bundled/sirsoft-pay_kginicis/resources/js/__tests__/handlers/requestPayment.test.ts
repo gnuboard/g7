@@ -71,7 +71,7 @@ describe('requestPaymentHandler', () => {
         expect(setLocalSpy).toHaveBeenCalledWith(
             expect.objectContaining({
                 isSubmittingOrder: false,
-                paymentErrorMessage: '결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+                paymentErrorMessage: '결제수단 정보를 확인할 수 없습니다. 주문을 다시 진행해 주세요.',
             }),
         );
     });
@@ -87,7 +87,7 @@ describe('requestPaymentHandler', () => {
         expect(setLocalSpy).toHaveBeenCalledWith(
             expect.objectContaining({
                 isSubmittingOrder: false,
-                paymentErrorMessage: '결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+                paymentErrorMessage: '결제 설정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.',
             }),
         );
         // 진단용 내부 문구는 콘솔에 남는다.
@@ -135,10 +135,101 @@ describe('requestPaymentHandler', () => {
                     claim_cancel_return_url: '/mypage/claims/EX-1?claim_payment=cancelled&claim_number=EX-1',
                 },
             },
-        })).rejects.toThrow('결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+        })).rejects.toThrow('결제 설정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
 
         expect(modalOpen).not.toHaveBeenCalled();
         expect(setLocalSpy).not.toHaveBeenCalledWith(expect.objectContaining({ paymentErrorMessage: expect.anything() }));
+    });
+
+    /** G7Core.api 가 던지는 Axios 오류 모양 */
+    const axiosError = (message: string, response?: unknown) =>
+        Object.assign(new Error(message), { isAxiosError: true, response });
+
+    // @scenario flow=entry_guard
+    // @effects payment_error_never_shows_raw_english_to_the_buyer
+    it('서버가 사유를 주면 Axios 영문 문구 대신 서버 사유를 보여 준다', async () => {
+        apiGet.mockRejectedValue(axiosError('Request failed with status code 422', {
+            status: 422,
+            data: { message: '서버가 번역한 사유입니다.' },
+        }));
+
+        await requestPaymentHandler({ params: { pgPaymentData: PG_PAYMENT } });
+
+        expect(setLocalSpy).toHaveBeenCalledWith(
+            expect.objectContaining({ paymentErrorMessage: '서버가 번역한 사유입니다.' }),
+        );
+    });
+
+    // @scenario flow=entry_guard
+    // @effects payment_error_never_shows_raw_english_to_the_buyer
+    it('5xx 응답의 message 는 예외 원문일 수 있어 일반 안내로 바꾼다', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        apiGet.mockRejectedValue(axiosError('Request failed with status code 500', {
+            status: 500,
+            data: { message: 'SQLSTATE[42S02]: Base table or view not found', file: '/app/Foo.php' },
+        }));
+
+        await requestPaymentHandler({ params: { pgPaymentData: PG_PAYMENT } });
+
+        expect(setLocalSpy).toHaveBeenCalledWith(
+            expect.objectContaining({
+                paymentErrorMessage: '결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+            }),
+        );
+    });
+
+    // @scenario flow=entry_guard
+    // @effects payment_error_never_shows_raw_english_to_the_buyer
+    it('서버 사유가 없는 요청 실패는 Axios 영문 문구를 노출하지 않는다', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        apiGet.mockRejectedValue(axiosError('Network Error'));
+
+        await requestPaymentHandler({ params: { pgPaymentData: PG_PAYMENT } });
+
+        expect(setLocalSpy).toHaveBeenCalledWith(
+            expect.objectContaining({
+                paymentErrorMessage: '결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+            }),
+        );
+    });
+
+    // @scenario flow=entry_guard
+    // @effects payment_error_never_shows_raw_english_to_the_buyer
+    it.each([
+        ['코드 오류', new TypeError("Cannot read properties of undefined (reading 'data')"), 'Cannot read'],
+        ['SDK 일반 오류', new Error('INIPayPro: invalid parameter'), 'INIPayPro'],
+        ['Error 가 아닌 값', 'boom', 'boom'],
+    ])('%s 는 구매자에게 일반 안내만 보이고 원문은 진단 로그에 남긴다', async (_label, thrown, logged) => {
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        apiGet.mockRejectedValue(thrown);
+
+        await requestPaymentHandler({ params: { pgPaymentData: PG_PAYMENT } });
+
+        expect(setLocalSpy).toHaveBeenCalledWith(
+            expect.objectContaining({ isSubmittingOrder: false, paymentErrorMessage: '결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.' }),
+        );
+        expect(JSON.stringify(consoleError.mock.calls)).toContain(logged);
+    });
+
+    // @scenario flow=entry_guard
+    // @effects payment_error_never_shows_raw_english_to_the_buyer
+    it('번역이 있으면 결제 오류 문구를 번역으로 보여 준다', async () => {
+        const translate = (key: string) => `번역:${key}`;
+        (window as Record<string, unknown>).G7Core = {
+            api: { get: apiGet },
+            state: { setLocal: setLocalSpy },
+            modal: { open: vi.fn() },
+            t: translate,
+        };
+        apiGet.mockResolvedValue({});
+
+        await requestPaymentHandler({ params: { pgPaymentData: PG_PAYMENT } });
+
+        expect(setLocalSpy).toHaveBeenCalledWith(
+            expect.objectContaining({
+                paymentErrorMessage: '번역:sirsoft-pay_kginicis.payment.error.config_unavailable',
+            }),
+        );
     });
 });
 
@@ -261,7 +352,7 @@ describe('requestPaymentHandler — PC closeUrl', () => {
         expect((window as any).G7Core.state.setLocal).toHaveBeenCalledWith(
             expect.objectContaining({
                 isSubmittingOrder: false,
-                paymentErrorMessage: '결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+                paymentErrorMessage: '원화 또는 엔화 주문만 결제할 수 있습니다.',
             }),
         );
         // 사유(내부 영어 문구)는 화면이 아니라 콘솔에 남는다.
@@ -293,7 +384,7 @@ describe('requestPaymentHandler — PC closeUrl', () => {
         expect((window as any).G7Core.state.setLocal).toHaveBeenCalledWith(
             expect.objectContaining({
                 isSubmittingOrder: false,
-                paymentErrorMessage: '결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+                paymentErrorMessage: '결제 설정이 완료되지 않았습니다. 관리자에게 문의해 주세요.',
             }),
         );
         // 사유(내부 영어 문구)는 화면이 아니라 콘솔에 남는다.
@@ -324,7 +415,7 @@ describe('requestPaymentHandler — PC closeUrl', () => {
         expect((window as any).G7Core.state.setLocal).toHaveBeenCalledWith(
             expect.objectContaining({
                 isSubmittingOrder: false,
-                paymentErrorMessage: '결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+                paymentErrorMessage: '선택한 간편결제는 현재 사용할 수 없습니다. 다른 결제수단을 선택해 주세요.',
             }),
         );
         // 사유(내부 영어 문구)는 화면이 아니라 콘솔에 남는다.
@@ -638,7 +729,7 @@ describe('requestPaymentHandler — CBT (JPPG) 분기', () => {
         expect((window as any).G7Core.state.setLocal).toHaveBeenCalledWith(
             expect.objectContaining({
                 isSubmittingOrder: false,
-                paymentErrorMessage: '결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+                paymentErrorMessage: '일본 결제수단은 엔화 주문에서만 사용할 수 있습니다.',
             }),
         );
         // 사유(내부 영어 문구)는 화면이 아니라 콘솔에 남는다.
@@ -685,7 +776,7 @@ describe('requestPaymentHandler — CBT (JPPG) 분기', () => {
         expect((window as any).G7Core.state.setLocal).toHaveBeenCalledWith(
             expect.objectContaining({
                 isSubmittingOrder: false,
-                paymentErrorMessage: '결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+                paymentErrorMessage: '엔화 주문은 일본 결제수단으로만 결제할 수 있습니다.',
             }),
         );
         // 사유(내부 영어 문구)는 화면이 아니라 콘솔에 남는다.
@@ -763,7 +854,7 @@ describe('requestPaymentHandler — CBT (JPPG) 분기', () => {
         expect((window as any).G7Core.state.setLocal).toHaveBeenCalledWith(
             expect.objectContaining({
                 isSubmittingOrder: false,
-                paymentErrorMessage: '결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+                paymentErrorMessage: '일본 결제 설정이 완료되지 않았습니다. 관리자에게 문의해 주세요.',
             }),
         );
         // 사유(내부 영어 문구)는 화면이 아니라 콘솔에 남는다.

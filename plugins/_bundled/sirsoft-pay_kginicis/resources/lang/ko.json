@@ -352,7 +352,17 @@
     "payment": {
         "error": {
             "sdk_url_untrusted": "결제 모듈 주소가 올바르지 않아 결제를 진행할 수 없습니다. 관리자에게 문의해 주세요.",
-            "request_failed": "결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요."
+            "request_failed": "결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+            "sdk_unavailable": "결제 모듈을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+            "method_missing": "결제수단 정보를 확인할 수 없습니다. 주문을 다시 진행해 주세요.",
+            "config_unavailable": "결제 설정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+            "japan_method_requires_jpy": "일본 결제수단은 엔화 주문에서만 사용할 수 있습니다.",
+            "easy_pay_disabled": "선택한 간편결제는 현재 사용할 수 없습니다. 다른 결제수단을 선택해 주세요.",
+            "unsupported_currency": "원화 또는 엔화 주문만 결제할 수 있습니다.",
+            "japan_not_configured": "일본 결제 설정이 완료되지 않았습니다. 관리자에게 문의해 주세요.",
+            "jpy_method_restricted": "엔화 주문은 일본 결제수단으로만 결제할 수 있습니다.",
+            "standard_not_configured": "결제 설정이 완료되지 않았습니다. 관리자에게 문의해 주세요.",
+            "mobile_not_configured": "모바일 결제 설정이 완료되지 않았습니다. 관리자에게 문의해 주세요."
         }
     },
     "plugin_read_only": "이 플러그인 설정을 수정할 권한이 없어 읽기 전용으로 표시됩니다."

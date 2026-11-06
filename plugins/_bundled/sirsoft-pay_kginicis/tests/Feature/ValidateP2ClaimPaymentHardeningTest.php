@@ -207,6 +207,32 @@ class ValidateP2ClaimPaymentHardeningTest extends PluginTestCase
     }
 
     /**
+     * PC 승인 응답에 결과 코드가 없으면 승인 여부를 모르는 응답이므로 망취소한 뒤 거절한다.
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario concern=approve_path_independence
+     *
+     * @effects inicis_claim_pc_approval_without_a_result_code_is_net_cancelled
+     */
+    public function test_a_pc_response_without_a_result_code_is_net_cancelled(): void
+    {
+        ['payment' => $payment] = $this->makeClaimPayment();
+        $api = $this->inicis();
+        $api->shouldReceive('authorizePayment')->once()->andReturn([]);
+        $api->shouldReceive('sendNetCancel')->once();
+
+        try {
+            app(UserClaimService::class)->approve($payment, $this->pcCallback($payment));
+            $this->fail('결과 코드가 없는 승인이 확정됐다.');
+        } catch (OrderClaimException) {
+            // 거절 자체가 아니라 보상(망취소)의 유무를 본다.
+        }
+
+        $this->assertSame(ClaimPaymentStatusEnum::PENDING, $payment->fresh()->payment_status);
+    }
+
+    /**
      * PC 승인 응답에 TotPrice 가 없으면 콜백 TotPrice 로 채우지 않고 망취소한 뒤 거절한다.
      *
      * 수정 전: `응답 TotPrice ?? 콜백 TotPrice` 로 채워 브라우저 값이 청구액과 대조됐고 성공으로 끝났다.

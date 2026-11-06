@@ -239,6 +239,22 @@ function t(key: string, fallback: string): string {
 }
 
 /**
+ * 구매자에게 숨긴 결제 오류를 진단용으로 남긴다.
+ *
+ * Axios 오류 객체에는 구매자 정보가 든 요청 본문이 있어 상태와 메시지만 남긴다.
+ *
+ * @param error 결제 흐름에서 잡힌 오류
+ */
+function logPaymentFailure(error: unknown): void {
+    const status = (error as { response?: { status?: unknown } } | null)?.response?.status;
+
+    console.error('[sirsoft-pay_kginicis] payment failed', {
+        status,
+        message: error instanceof Error ? error.message : String(error),
+    });
+}
+
+/**
  * 사용자에게 그대로 보여도 되는(이미 번역된) 결제 진입 오류입니다.
  *
  * 핸들러 안의 나머지 오류(설정 누락·통화 불일치 같은 내부 영어 문구, 네트워크 오류)는 콘솔에만 남기고 화면에는
@@ -250,7 +266,7 @@ export class InicisUserFacingError extends Error {}
  * 결제 진입 실패를 화면에 보일 문구로 바꿉니다.
  *
  * 이미 번역된 오류(`InicisUserFacingError`)는 그 문구, 서버가 준 응답 문구(`response.data.message`·`error`)는 그 문구,
- * 나머지는 번역된 일반 문구다.
+ * 나머지는 번역된 일반 문구다. 5xx 의 message 는 디버그 환경에서 예외 원문이라 보이지 않고, 숨긴 오류는 진단 로그로만 남긴다.
  *
  * @param error 잡은 오류
  * @returns 화면에 보일 문구
@@ -260,14 +276,17 @@ export function resolvePaymentErrorMessage(error: unknown): string {
         return error.message;
     }
 
-    const data = (error as { response?: { data?: { message?: unknown; error?: unknown } } })?.response?.data;
+    const response = (error as { response?: { status?: number; data?: { message?: unknown; error?: unknown } } })?.response;
+    const data = response?.data;
     const serverMessage = typeof data?.message === 'string' && data.message !== ''
         ? data.message
         : (typeof data?.error === 'string' && data.error !== '' ? data.error : null);
 
-    if (serverMessage !== null) {
+    if (serverMessage !== null && !(typeof response?.status === 'number' && response.status >= 500)) {
         return serverMessage;
     }
+
+    logPaymentFailure(error);
 
     return t('payment.error.request_failed', '결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.');
 }
@@ -368,7 +387,13 @@ async function loadScript(src: string, isLoaded: () => boolean = () => !!window.
     const loader = (window as any)?.G7Core?.asset?.loadScript;
 
     if (typeof loader === 'function') {
-        await loader(src, {}, { label: 'kginicis SDK' });
+        try {
+            await loader(src, {}, { label: 'kginicis SDK' });
+        } catch (error: unknown) {
+            logPaymentFailure(error);
+
+            throw new InicisUserFacingError(t('payment.error.sdk_unavailable', '결제 모듈을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'));
+        }
 
         return;
     }
@@ -378,7 +403,7 @@ async function loadScript(src: string, isLoaded: () => boolean = () => !!window.
         script.src = src;
         script.async = true;
         script.onload = () => resolve();
-        script.onerror = () => reject(new Error(`Failed to load script: ${src}`));
+        script.onerror = () => reject(new InicisUserFacingError(t('payment.error.sdk_unavailable', '결제 모듈을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.')));
         document.head.appendChild(script);
     });
 }
@@ -758,7 +783,7 @@ async function prepareProSdk(sdkUrl: unknown): Promise<void> {
     const isReady = (): boolean => !!window.INIPayPro && typeof window.$ === 'function';
 
     if (typeof sdkUrl !== 'string') {
-        throw new Error(
+        throw new InicisUserFacingError(
             t('payment.error.sdk_url_untrusted', '결제 모듈 주소가 올바르지 않아 결제를 진행할 수 없습니다.')
         );
     }
@@ -770,7 +795,7 @@ async function prepareProSdk(sdkUrl: unknown): Promise<void> {
     }
 
     if (!isReady()) {
-        throw new Error(t('payment_error.message', '결제 처리 중 오류가 발생했습니다.'));
+        throw new InicisUserFacingError(t('payment.error.sdk_unavailable', '결제 모듈을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'));
     }
 
     if (consumeStandardPaySdkReloadFlag()) {
@@ -910,7 +935,7 @@ async function requestKoreanPayment(
     }
 
     if (!window.INIStdPay) {
-        throw new Error(t('payment_error.message', '결제 처리 중 오류가 발생했습니다.'));
+        throw new InicisUserFacingError(t('payment.error.sdk_unavailable', '결제 모듈을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'));
     }
 
     const callbackUrl = appendSelectedPaymentMethod(
@@ -1144,13 +1169,13 @@ export async function requestPaymentHandler(action: any, _context?: any): Promis
 
     try {
         if (paymentMethod === '') {
-            throw new Error('KG Inicis payment method is missing from pg_payment_data.');
+            throw new InicisUserFacingError(t('payment.error.method_missing', '결제수단 정보를 확인할 수 없습니다. 주문을 다시 진행해 주세요.'));
         }
 
         const configJson = await G7Core.api.get('/modules/sirsoft-ecommerce/payments/client-config/kginicis');
 
         if (!configJson.data) {
-            throw new Error('Failed to fetch KG Inicis client config');
+            throw new InicisUserFacingError(t('payment.error.config_unavailable', '결제 설정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'));
         }
 
         const config: ClientConfig = configJson.data;
@@ -1168,36 +1193,36 @@ export async function requestPaymentHandler(action: any, _context?: any): Promis
         const shouldRestrictJpyPaymentMethods = config.japan_restrict_jpy_payment_methods === true;
 
         if (isJapanPaymentMethod && !isJpy) {
-            throw new Error('KG Inicis Japan payment methods require a JPY order.');
+            throw new InicisUserFacingError(t('payment.error.japan_method_requires_jpy', '일본 결제수단은 엔화 주문에서만 사용할 수 있습니다.'));
         }
 
         if (isDomesticEasyPayMethod && Array.isArray(config.easy_pay_enabled_methods)
             && !config.easy_pay_enabled_methods.includes(paymentMethod)
         ) {
-            throw new Error('Selected KG Inicis easy pay method is disabled.');
+            throw new InicisUserFacingError(t('payment.error.easy_pay_disabled', '선택한 간편결제는 현재 사용할 수 없습니다. 다른 결제수단을 선택해 주세요.'));
         }
 
         if (!isJpy && !isKrw) {
-            throw new Error('KG Inicis supports only KRW standard payments or JPY Japan CBT payments.');
+            throw new InicisUserFacingError(t('payment.error.unsupported_currency', '원화 또는 엔화 주문만 결제할 수 있습니다.'));
         }
 
         if (isJpy && !isJapanConfigured) {
-            throw new Error('KG Inicis Japan CBT payment is not configured.');
+            throw new InicisUserFacingError(t('payment.error.japan_not_configured', '일본 결제 설정이 완료되지 않았습니다. 관리자에게 문의해 주세요.'));
         }
 
         if (isJpy && shouldRestrictJpyPaymentMethods && !CBT_ALLOWED_PAYMENT_METHODS.has(paymentMethod)) {
-            throw new Error('JPY orders can only use KG Inicis Japan CBT payment methods.');
+            throw new InicisUserFacingError(t('payment.error.jpy_method_restricted', '엔화 주문은 일본 결제수단으로만 결제할 수 있습니다.'));
         }
 
         const isMobile = isMobileUserAgent();
         const useProPayment = isKrw && shouldUseProPayment(config, pgPaymentData, paymentMethod, isMobile);
 
         if (isKrw && !useProPayment && config.standard_configured === false) {
-            throw new Error('KG Inicis live standard payment is not configured.');
+            throw new InicisUserFacingError(t('payment.error.standard_not_configured', '결제 설정이 완료되지 않았습니다. 관리자에게 문의해 주세요.'));
         }
 
         if (isKrw && !useProPayment && isMobile && config.mobile_configured === false) {
-            throw new Error('KG Inicis live mobile payment is not configured.');
+            throw new InicisUserFacingError(t('payment.error.mobile_not_configured', '모바일 결제 설정이 완료되지 않았습니다. 관리자에게 문의해 주세요.'));
         }
 
         if (isJpy) {
@@ -1211,8 +1236,7 @@ export async function requestPaymentHandler(action: any, _context?: any): Promis
         }
 
     } catch (error: unknown) {
-        // 내부 영어 문구는 콘솔에만 남기고 화면에는 번역된 문구를 보인다.
-        console.error('[sirsoft-pay_kginicis] requestPayment error', error);
+        // 내부 영어 문구는 진단 로그에만 남기고 화면에는 번역된 문구를 보인다.
         const errorMessage = resolvePaymentErrorMessage(error);
 
         // 클레임 추가결제(교환·반품·환불 신청서의 결제)는 신청서 화면에서 열린다 — 그 화면에는 주문서 전용 오류 모달이

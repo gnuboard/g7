@@ -23,6 +23,11 @@
 "이게 CBT 인지 일반인지"를 페이로드로 분기해야 합니다. `before_cancel`은 발행 위치 설명에
 "본인인증 등 확장 지점"이라고 명시돼 있습니다 — 고액 취소에 관리자 재인증을 강제하고 싶은
 확장은 이 훅에서 예외를 던져 PG 호출 자체를 막을 수 있습니다.
+
+`before_authorize`/`after_authorize` 는 PC 표준결제와 INIpay PRO 에서 발행합니다. 해시키가 있는 상점은 PC 카드 결제도 PRO 로
+승인하므로, PRO 의 두 번째 인자에도 PC 키(`authToken`·`resultCode`·`tid`·`payMethod` 등)를 같은 값 체계로 싣고(`resultCode` 성공은
+`0000`, `payMethod` 는 `Card`·`VBank`·`DirectBank`·`HPP`) `P_*` 키를 함께 줍니다. PRO 에 대응 값이 없는 `authUrl`·`netCancelUrl` 은
+없고, 일부 부가 필드는 응답에 있을 때만 실립니다. 기존 모바일 결제창 경로는 발행하지 않습니다.
 <!-- @intent END -->
 
 ## 구독 훅

@@ -9,6 +9,7 @@ use App\Services\PluginSettingsService;
 use Exception;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Mockery;
 use Modules\Sirsoft\Ecommerce\Database\Factories\ClaimPaymentFactory;
 use Modules\Sirsoft\Ecommerce\Database\Factories\OrderFactory;
@@ -24,7 +25,9 @@ use Modules\Sirsoft\Ecommerce\Enums\ReturnStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\ClaimPayment;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Services\OrderProcessingService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Plugins\Sirsoft\PayKginicis\Listeners\ClaimPaymentApproveListener;
+use Plugins\Sirsoft\PayKginicis\Support\ProHookPayload;
 use Plugins\Sirsoft\PayKginicis\Tests\PluginTestCase;
 
 /**
@@ -309,6 +312,141 @@ class ProPaymentCallbackTest extends PluginTestCase
     }
 
     /**
+     * PC 인자를 읽던 공개 훅 구독자가 PRO 결제에서도 같은 키와 값 체계로 읽을 수 있다.
+     *
+     * @scenario path=order, result=approved
+     *
+     * @effects pro_authorize_hooks_keep_the_pc_keys
+     *
+     * @return void 반환값 없음
+     */
+    public function test_pro_authorize_hooks_keep_the_pc_keys(): void
+    {
+        $order = $this->createPendingOrder(50000);
+        $oid = $order->order_number;
+        $before = [];
+        $after = [];
+
+        HookManager::addAction('sirsoft-pay_kginicis.payment.before_authorize', function ($hookOrder, $callback) use (&$before) {
+            $before = $callback;
+        });
+        HookManager::addAction('sirsoft-pay_kginicis.payment.after_authorize', function ($hookOrder, $pgResponse) use (&$after) {
+            $after = $pgResponse;
+        });
+
+        Http::fake([self::APPROVE_URL => Http::response($this->approval($oid, 50000), 200)]);
+
+        $this->post(self::CALLBACK_PATH, $this->authResult($oid, 50000));
+
+        $this->assertSame('0000', $before['resultCode']);
+        $this->assertSame('성공', $before['resultMsg']);
+        $this->assertSame('AUTH-'.$oid, $before['authToken']);
+        $this->assertSame('stg', $before['idc_name']);
+        $this->assertSame($oid, $before['MOID']);
+        $this->assertSame('50000', $before['TotPrice']);
+        $this->assertSame('AUTH-'.$oid, $before['P_AUTH_TID']);
+
+        $this->assertSame('0000', $after['resultCode']);
+        $this->assertSame('정상처리', $after['resultMsg']);
+        $this->assertSame('APPL-'.$oid, $after['tid']);
+        $this->assertSame($oid, $after['MOID']);
+        $this->assertSame('50000', $after['TotPrice']);
+        $this->assertSame('Card', $after['payMethod']);
+        $this->assertSame('30001234', $after['applNum']);
+        $this->assertSame('20261105101112', $after['applDate']);
+        $this->assertSame('신한', $after['cardName']);
+        $this->assertSame('03', $after['cardQuota']);
+        $this->assertSame('APPL-'.$oid, $after['P_TID']);
+    }
+
+    /**
+     * PC 키를 덧붙이는 것은 훅 인자뿐이다 — 결제 레코드에 남는 응답은 그대로다.
+     *
+     * @scenario path=order, result=approved
+     *
+     * @effects pro_authorize_hooks_keep_the_pc_keys
+     *
+     * @return void 반환값 없음
+     */
+    public function test_pro_hook_keys_do_not_reach_the_stored_payment(): void
+    {
+        $order = $this->createPendingOrder(50000);
+        $oid = $order->order_number;
+
+        Http::fake([self::APPROVE_URL => Http::response($this->approval($oid, 50000), 200)]);
+
+        $this->post(self::CALLBACK_PATH, $this->authResult($oid, 50000));
+
+        $stored = $order->payment()->first()->payment_meta['pg_raw_response'] ?? [];
+
+        $this->assertArrayHasKey('P_STATUS', $stored);
+        $this->assertArrayNotHasKey('resultCode', $stored);
+        $this->assertArrayNotHasKey('tid', $stored);
+    }
+
+    /**
+     * 거절 응답을 PC 성공 코드로 옮기지 않는다 — 구독자가 `0000` 으로 성공을 판정한다.
+     *
+     * @scenario path=order, result=rejected
+     *
+     * @effects pro_authorize_hooks_keep_the_pc_keys
+     *
+     * @return void 반환값 없음
+     */
+    public function test_pro_rejection_is_not_reported_to_hooks_as_a_pc_success(): void
+    {
+        $order = $this->createPendingOrder(50000);
+        $oid = $order->order_number;
+        $after = [];
+
+        HookManager::addAction('sirsoft-pay_kginicis.payment.after_authorize', function ($hookOrder, $pgResponse) use (&$after) {
+            $after = $pgResponse;
+        });
+
+        Http::fake([self::APPROVE_URL => Http::response('P_STATUS=01&P_RMESG=FAIL', 200)]);
+
+        $this->post(self::CALLBACK_PATH, $this->authResult($oid, 50000));
+
+        $this->assertSame('01', $after['resultCode']);
+        $this->assertSame('FAIL', $after['resultMsg']);
+    }
+
+    /**
+     * 가상계좌와 결제수단 값도 PC 구독자가 판정하는 값으로 옮긴다.
+     *
+     * @scenario path=order, result=vbank_issued
+     *
+     * @effects pro_authorize_hooks_keep_the_pc_keys
+     *
+     * @return void 반환값 없음
+     */
+    public function test_pro_vbank_and_pay_methods_use_the_pc_values(): void
+    {
+        $vbank = ProHookPayload::authorizeResponse([
+            'P_TYPE' => 'VBANK',
+            'P_VACT_NUM' => '110123456789',
+            'P_VACT_NAME' => '주식회사 예시',
+            'P_VACT_BANK_CODE' => '88',
+            'P_VACT_BANK_NAME' => '신한은행',
+            'P_VACT_DATE' => '20261108',
+            'P_VACT_TIME' => '235900',
+        ]);
+
+        $this->assertSame('VBank', $vbank['payMethod']);
+        $this->assertSame('110123456789', $vbank['VACT_Num']);
+        $this->assertSame('주식회사 예시', $vbank['VACT_Name']);
+        $this->assertSame('88', $vbank['VACT_BankCode']);
+        $this->assertSame('신한은행', $vbank['vactBankName']);
+        $this->assertSame('20261108', $vbank['VACT_Date']);
+        $this->assertSame('235900', $vbank['VACT_Time']);
+
+        $this->assertSame('DirectBank', ProHookPayload::authorizeResponse(['P_TYPE' => 'BANK'])['payMethod']);
+        $this->assertSame('HPP', ProHookPayload::authorizeResponse(['P_TYPE' => 'HPP'])['payMethod']);
+        $this->assertSame('Card', ProHookPayload::authorizeResponse(['P_TYPE' => 'card'])['payMethod']);
+        $this->assertArrayNotHasKey('resultCode', ProHookPayload::authorizeResponse([]));
+    }
+
+    /**
      * 이미 반영한 콜백이 다시 오면 PG 를 부르지 않고 성공으로 끝낸다 — 망취소가 나가면 정상 결제가 취소된다.
      *
      * @scenario path=order, result=replayed
@@ -577,6 +715,76 @@ class ProPaymentCallbackTest extends PluginTestCase
     }
 
     /**
+     * 승인 상태가 없는 응답은 거절이 아니라 승인 여부를 모르는 응답이므로 인증 거래번호로 망취소한다.
+     *
+     * @scenario path=order, result=approve_unknown
+     *
+     * @effects pro_approval_without_a_status_is_net_cancelled
+     *
+     * @param  string  $body  승인 응답 본문
+     * @return void 반환값 없음
+     */
+    #[DataProvider('responsesWithoutAStatus')]
+    public function test_pro_approval_without_a_status_is_net_cancelled(string $body): void
+    {
+        $order = $this->createPendingOrder(50000);
+        $oid = $order->order_number;
+
+        Http::fake([
+            self::APPROVE_URL => Http::response($body, 200),
+            self::NET_CANCEL_URL => Http::response('P_STATUS=00', 200),
+        ]);
+
+        $response = $this->post(self::CALLBACK_PATH, $this->authResult($oid, 50000));
+
+        $this->assertStringContainsString('error=approve_failed', (string) $response->headers->get('Location'));
+        Http::assertSent(fn (HttpRequest $request) => $request->url() === self::NET_CANCEL_URL
+            && $request['P_AUTH_TID'] === 'AUTH-'.$oid);
+        $this->assertNotPaid($order);
+    }
+
+    /**
+     * 승인 상태를 읽을 수 없는 응답 본문을 돌려줍니다.
+     *
+     * @return array<string, array{0: string}> 응답 본문
+     */
+    public static function responsesWithoutAStatus(): array
+    {
+        return [
+            '빈 본문' => [''],
+            '다른 형식의 본문' => ['<html>gateway</html>'],
+            '상태만 빠진 응답' => ['P_APPL_TID=TID-1&P_AMT=50000'],
+        ];
+    }
+
+    /**
+     * 승인 여부를 모르는데 망취소도 실패하면 운영자가 찾을 수 있는 수동 대사 로그를 남긴다.
+     *
+     * @scenario path=order, result=approve_unknown
+     *
+     * @effects pro_unresolved_approval_asks_for_manual_reconciliation
+     *
+     * @return void 반환값 없음
+     */
+    public function test_pro_unresolved_approval_asks_for_manual_reconciliation(): void
+    {
+        $order = $this->createPendingOrder(50000);
+        $oid = $order->order_number;
+        Log::spy();
+
+        Http::fake([
+            self::APPROVE_URL => Http::response(null, 500),
+            self::NET_CANCEL_URL => Http::response(null, 500),
+        ]);
+
+        $this->post(self::CALLBACK_PATH, $this->authResult($oid, 50000));
+
+        Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context = []) => str_contains($message, 'manual reconciliation required')
+            && ($context['P_OID'] ?? null) === $oid
+            && ($context['auth_tid'] ?? null) === 'AUTH-'.$oid);
+    }
+
+    /**
      * 승인 응답에 거래번호가 없으면 브라우저가 보낸 P_TID 로 메우지 않는다.
      *
      * @scenario path=order, result=approved_mismatch
@@ -797,6 +1005,57 @@ class ProPaymentCallbackTest extends PluginTestCase
 
         Http::assertSentCount(1);
         $this->assertNotEquals(ClaimPaymentStatusEnum::PAID, $payment->refresh()->payment_status);
+    }
+
+    /**
+     * 클레임 결제도 승인 상태가 없는 응답은 승인 여부를 모르는 응답으로 보고 되돌린다.
+     *
+     * @scenario path=claim, result=approve_unknown
+     *
+     * @effects pro_claim_approval_without_a_status_is_net_cancelled
+     *
+     * @return void 반환값 없음
+     */
+    public function test_pro_claim_approval_without_a_status_is_net_cancelled(): void
+    {
+        $payment = $this->createPendingClaimPayment();
+
+        Http::fake([
+            self::APPROVE_URL => Http::response('', 200),
+            self::NET_CANCEL_URL => Http::response('P_STATUS=00', 200),
+        ]);
+
+        $this->post(self::CALLBACK_PATH, $this->authResult($payment->payment_number, 3000));
+
+        Http::assertSent(fn (HttpRequest $request) => $request->url() === self::NET_CANCEL_URL);
+        $this->assertNotEquals(ClaimPaymentStatusEnum::PAID, $payment->refresh()->payment_status);
+    }
+
+    /**
+     * 클레임 결제도 되돌리지 못한 승인은 수동 처리 로그를 남긴다.
+     *
+     * @scenario path=claim, result=approve_unknown
+     *
+     * @effects pro_unresolved_approval_asks_for_manual_reconciliation
+     *
+     * @return void 반환값 없음
+     */
+    public function test_pro_unresolved_claim_approval_asks_for_manual_cancel(): void
+    {
+        $payment = $this->createPendingClaimPayment();
+        $number = $payment->payment_number;
+        Log::spy();
+
+        Http::fake([
+            self::APPROVE_URL => Http::response(null, 500),
+            self::NET_CANCEL_URL => Http::response(null, 500),
+        ]);
+
+        $this->post(self::CALLBACK_PATH, $this->authResult($number, 3000));
+
+        Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context = []) => str_contains($message, 'MANUAL CANCEL REQUIRED')
+            && ($context['payment_number'] ?? null) === $number
+            && ($context['auth_tid'] ?? null) === 'AUTH-'.$number);
     }
 
     /**

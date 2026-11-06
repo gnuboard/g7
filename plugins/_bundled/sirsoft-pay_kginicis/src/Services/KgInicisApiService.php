@@ -677,11 +677,19 @@ class KgInicisApiService
     public function sendNetCancel(string $netCancelUrl, string $authToken): void
     {
         try {
-            $this->pgHttp()->asForm()->post($netCancelUrl, [
+            $response = $this->pgHttp()->asForm()->post($netCancelUrl, [
                 'authToken' => $authToken,
             ]);
         } catch (\Throwable $e) {
-            Log::error('KG Inicis net cancel failed', ['error' => $e->getMessage()]);
+            Log::error('KG Inicis net cancel failed — manual reconciliation required', ['error' => $e->getMessage()]);
+
+            return;
+        }
+
+        if ($response->failed()) {
+            Log::error('KG Inicis net cancel rejected — manual reconciliation required', [
+                'http_status' => $response->status(),
+            ]);
         }
     }
 
