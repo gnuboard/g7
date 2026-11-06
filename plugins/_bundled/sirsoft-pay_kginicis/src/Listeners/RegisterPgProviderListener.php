@@ -7,6 +7,7 @@ namespace Plugins\Sirsoft\PayKginicis\Listeners;
 use App\Contracts\Extension\HookListenerInterface;
 use App\Support\ScreenUrl;
 use App\Support\SiteUrl;
+use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
 use Plugins\Sirsoft\PayKginicis\Services\KgInicisApiService;
 use Plugins\Sirsoft\PayKginicis\Support\ShopRedirectUrl;
 
@@ -22,11 +23,11 @@ class RegisterPgProviderListener implements HookListenerInterface
 
     private const CBT_AUTH_URL_LIVE = 'https://cbt.inicis.com/cbtauth';
 
-    private const DOMESTIC_EASY_PAY_SETTINGS = [
-        'kginicis_samsung_pay' => 'easy_pay_samsung_pay',
-        'kginicis_naverpay' => 'easy_pay_naverpay',
-        'kginicis_lpay' => 'easy_pay_lpay',
-        'kginicis_kakaopay' => 'easy_pay_kakaopay',
+    private const DOMESTIC_EASY_PAY_METHODS = [
+        'kginicis_samsung_pay',
+        'kginicis_naverpay',
+        'kginicis_lpay',
+        'kginicis_kakaopay',
     ];
 
     /**
@@ -145,7 +146,7 @@ class RegisterPgProviderListener implements HookListenerInterface
             'cbt_extra_data' => $this->buildCbtExtraData($settings),
             'use_credit_point' => (bool) ($settings['use_credit_point'] ?? false),
             'easy_pay_show_brand_button' => (bool) ($settings['easy_pay_show_brand_button'] ?? false),
-            'easy_pay_enabled_methods' => $this->enabledDomesticEasyPayMethods($settings),
+            'easy_pay_enabled_methods' => $this->enabledDomesticEasyPayMethods(),
         ]);
     }
 
@@ -256,21 +257,21 @@ class RegisterPgProviderListener implements HookListenerInterface
     }
 
     /**
-     * 국내 간편결제 중 플러그인 설정에서 활성화된 수단 ID 목록을 반환합니다.
+     * 국내 간편결제 중 이커머스 주문설정에서 활성화된 수단 ID 목록을 반환합니다.
      *
-     * @param  array<string, mixed>  $settings
-     * @return list<string>
+     * 간편결제 토글은 주문설정 결제수단 목록에 있고 주문서도 같은 값을 읽는다. 플러그인 설정의 `easy_pay_*` 는
+     * 주문설정에 저장값이 없을 때의 기본값으로만 카탈로그에 실린다 (RegisterEasyPayMethodsListener).
+     *
+     * @return list<string> 활성 수단 ID 목록
      */
-    private function enabledDomesticEasyPayMethods(array $settings): array
+    private function enabledDomesticEasyPayMethods(): array
     {
-        $enabled = [];
-        foreach (self::DOMESTIC_EASY_PAY_SETTINGS as $method => $settingKey) {
-            if ((bool) ($settings[$settingKey] ?? false)) {
-                $enabled[] = $method;
-            }
-        }
+        $activeIds = collect(app(EcommerceSettingsService::class)->getSetting('order_settings.payment_methods', []))
+            ->filter(fn (array $method): bool => (bool) ($method['is_active'] ?? false))
+            ->pluck('id')
+            ->all();
 
-        return $enabled;
+        return array_values(array_intersect(self::DOMESTIC_EASY_PAY_METHODS, $activeIds));
     }
 
     /**

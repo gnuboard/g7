@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Plugins\Sirsoft\PayKginicis\Tests\Unit\Listeners;
 
+use App\Extension\HookManager;
 use App\Services\PluginSettingsService;
 use App\Support\AssetUrl;
+use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
+use Plugins\Sirsoft\PayKginicis\Listeners\RegisterEasyPayMethodsListener;
 use Plugins\Sirsoft\PayKginicis\Listeners\RegisterPgProviderListener;
 use Plugins\Sirsoft\PayKginicis\Tests\PluginTestCase;
 
@@ -76,7 +79,11 @@ class RegisterPgProviderListenerTest extends PluginTestCase
     }
 
     /**
-     * 테스트 모드 설정이 갖춰지면 준비 완료로 알리고, 간편결제는 켜 둔 네이버페이와 카카오페이만 싣는지 확인한다.
+     * 테스트 모드 설정이 갖춰지면 준비 완료로 알리고, 간편결제는 이커머스 주문설정에서 켠 수단만 싣는지 확인한다.
+     *
+     * 간편결제 토글은 이커머스 주문설정으로 옮겨 갔고 플러그인 설정 화면의 토글은 숨겨져 있다. 플러그인 값을
+     * 주문설정과 반대로 두어, 주문서에 보이는 수단이 결제 시점에 막히던 회귀를 고정한다.
+     * [case:backend-kginicis-easy-pay-settings-source]
      *
      * @scenario mode=test
      *
@@ -91,10 +98,17 @@ class RegisterPgProviderListenerTest extends PluginTestCase
             'test_mid' => 'INIpayTest',
             'test_sign_key' => 'test-sign-key',
             'test_mobile_hash_key' => 'test-mobile-hash-key',
-            'easy_pay_samsung_pay' => false,
-            'easy_pay_naverpay' => true,
-            'easy_pay_lpay' => false,
-            'easy_pay_kakaopay' => true,
+            'easy_pay_samsung_pay' => true,
+            'easy_pay_naverpay' => false,
+            'easy_pay_lpay' => true,
+            'easy_pay_kakaopay' => false,
+        ]);
+        $this->subscribeEasyPayCatalog();
+        $this->saveEasyPayActivation([
+            'kginicis_samsung_pay' => false,
+            'kginicis_naverpay' => true,
+            'kginicis_lpay' => false,
+            'kginicis_kakaopay' => true,
         ]);
 
         $config = (new RegisterPgProviderListener)->getClientConfig([], 'kginicis');
@@ -102,6 +116,32 @@ class RegisterPgProviderListenerTest extends PluginTestCase
         $this->assertTrue($config['standard_configured']);
         $this->assertTrue($config['mobile_configured']);
         $this->assertSame(['kginicis_naverpay', 'kginicis_kakaopay'], $config['easy_pay_enabled_methods']);
+    }
+
+    /**
+     * 주문설정에 간편결제 저장값이 아직 없으면 플러그인 설정이 카탈로그 기본값으로 쓰이는지 확인한다.
+     *
+     * @scenario mode=test
+     *
+     * @effects client_config_lists_only_enabled_easy_pay_methods
+     *
+     * @return void 반환값 없음
+     */
+    public function test_client_config_uses_plugin_setting_as_default_until_order_settings_are_saved(): void
+    {
+        $this->mockSettings([
+            'is_test_mode' => true,
+            'test_mid' => 'INIpayTest',
+            'test_sign_key' => 'test-sign-key',
+            'test_mobile_hash_key' => 'test-mobile-hash-key',
+            'easy_pay_kakaopay' => true,
+        ]);
+        $this->subscribeEasyPayCatalog();
+        $this->saveEasyPayActivation([]);
+
+        $config = (new RegisterPgProviderListener)->getClientConfig([], 'kginicis');
+
+        $this->assertSame(['kginicis_kakaopay'], $config['easy_pay_enabled_methods']);
     }
 
     /**
@@ -142,8 +182,41 @@ class RegisterPgProviderListenerTest extends PluginTestCase
     private function mockSettings(array $settings): void
     {
         $settingsService = $this->createMock(PluginSettingsService::class);
-        $settingsService->method('get')->willReturn($settings);
+        $settingsService->method('get')
+            ->willReturnCallback(fn (string $identifier, ?string $key = null, mixed $default = null): mixed => $key === null
+                ? $settings
+                : ($settings[$key] ?? $default));
 
         $this->app->instance(PluginSettingsService::class, $settingsService);
+    }
+
+    /**
+     * 간편결제 카탈로그 훅을 실제 리스너로 구독합니다.
+     *
+     * @return void 반환값 없음
+     */
+    private function subscribeEasyPayCatalog(): void
+    {
+        $hook = 'sirsoft-ecommerce.settings.filter_available_payment_methods';
+        $inject = [new RegisterEasyPayMethodsListener, 'injectEasyPayMethods'];
+
+        HookManager::addFilter($hook, $inject, 20);
+        $this->beforeApplicationDestroyed(fn () => HookManager::removeFilter($hook, $inject));
+    }
+
+    /**
+     * 이커머스 주문설정에 간편결제 활성 상태를 저장합니다.
+     *
+     * @param  array<string, bool>  $activation  결제수단 ID => 활성 여부
+     * @return void 반환값 없음
+     */
+    private function saveEasyPayActivation(array $activation): void
+    {
+        $methods = [['id' => 'card', 'is_active' => true]];
+        foreach ($activation as $id => $isActive) {
+            $methods[] = ['id' => $id, 'is_active' => $isActive];
+        }
+
+        app(EcommerceSettingsService::class)->setSetting('order_settings.payment_methods', $methods);
     }
 }
