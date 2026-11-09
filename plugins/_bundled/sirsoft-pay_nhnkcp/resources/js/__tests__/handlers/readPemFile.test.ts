@@ -123,6 +123,53 @@ describe('readPemFile', () => {
         expect(setLocal).not.toHaveBeenCalled();
     });
 
+    // @scenario file=dropped
+    // @effects pem_file_drop_fills_field
+    it('끌어다 놓은 파일로 칸을 채우고, 놓은 자리의 글자 칸은 비우지 않는다', async () => {
+        const textarea = document.createElement('textarea');
+        textarea.value = '기존 글자';
+        const event = { type: 'drop', target: textarea, dataTransfer: { files: [new File([CERT], 'cert.pem')] } };
+
+        await expect(readPemFileHandler(certAction, { event })).resolves.toBe(true);
+
+        expect(setLocal.mock.calls[0][0]['form.live_cert_pem']).toBe(CERT);
+        expect(textarea.value).toBe('기존 글자');
+    });
+
+    // @scenario file=dropped
+    // @effects pem_file_drop_reads_files_synchronously
+    it('드롭 파일을 첫 비동기 경계 전에 집는다 — 브라우저는 이벤트가 끝나면 목록을 비운다', async () => {
+        const files = [new File([CERT], 'cert.pem')];
+        const event = { type: 'drop', target: document.createElement('div'), dataTransfer: { get files() { return files; } } };
+
+        const pending = readPemFileHandler(certAction, { event });
+        files.length = 0;
+
+        await expect(pending).resolves.toBe(true);
+        expect(setLocal).toHaveBeenCalledTimes(1);
+    });
+
+    // @scenario file=drag_over
+    // @effects pem_file_dragover_does_nothing
+    it('끌고 지나가는 중에는 아무것도 하지 않는다', async () => {
+        const event = { type: 'dragover', target: document.createElement('div'), dataTransfer: { files: [new File([CERT], 'cert.pem')] } };
+
+        await expect(readPemFileHandler(certAction, { event })).resolves.toBe(false);
+
+        expect(setLocal).not.toHaveBeenCalled();
+        expect(dispatch).not.toHaveBeenCalled();
+    });
+
+    // @scenario file=read_only
+    // @effects pem_file_drop_blocked_when_read_only
+    it('읽기 전용이면 놓아도 칸을 고치지 않는다', async () => {
+        const event = { type: 'drop', target: document.createElement('div'), dataTransfer: { files: [new File([CERT], 'cert.pem')] } };
+
+        await expect(readPemFileHandler({ params: { field: 'live_cert_pem', disabled: true } }, { event })).resolves.toBe(false);
+
+        expect(setLocal).not.toHaveBeenCalled();
+    });
+
     // @scenario file=cancelled
     // @effects pem_file_ignores_cancelled_pick
     it('파일을 고르지 않고 닫으면 아무것도 하지 않는다', async () => {

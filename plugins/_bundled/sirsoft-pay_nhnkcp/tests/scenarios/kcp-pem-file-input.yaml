@@ -14,6 +14,9 @@ axes:
     - not_pem
     - too_large
     - cancelled
+    - dropped
+    - drag_over
+    - read_only
 
 effects:
   - pem_file_fills_field_and_marks_changed       # 칸을 채우고 변경 표시·파일 이름을 남긴다
@@ -24,6 +27,10 @@ effects:
   - pem_file_rejects_oversized                   # 서버 상한을 넘으면 넣지 않는다
   - pem_file_ignores_unknown_field               # 정해진 칸 밖은 고치지 않는다
   - pem_file_ignores_cancelled_pick              # 파일을 고르지 않으면 아무것도 하지 않는다
+  - pem_file_drop_fills_field                    # 끌어다 놓으면 칸을 채우고 놓은 자리의 글자 칸은 비우지 않는다
+  - pem_file_drop_reads_files_synchronously      # 이벤트가 끝나면 비는 드롭 파일 목록을 첫 비동기 경계 전에 집는다
+  - pem_file_dragover_does_nothing               # 끌고 지나가는 중에는 상태를 고치지 않는다
+  - pem_file_drop_blocked_when_read_only         # 읽기 전용이면 놓아도 칸을 고치지 않는다
   - pem_file_reaches_autobound_field             # 실제 엔진에서 자동 바인딩 칸과 저장 본문까지 값이 닿는다
 
 test_files:

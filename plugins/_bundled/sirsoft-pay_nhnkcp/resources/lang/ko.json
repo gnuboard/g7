@@ -146,6 +146,8 @@
         "cert_pem_hint": "파일을 고르거나 -----BEGIN CERTIFICATE----- 부터 끝까지 붙여 넣습니다.",
         "private_key_pem": "개인키 (PKCS8)",
         "private_key_pem_hint": "저장하면 암호화되어 다시 보이지 않습니다. 바꿀 때만 새 파일을 고르거나 붙여 넣으세요.",
+        "pem_file_drop_hint": "파일을 여기에 끌어다 놓거나 아래 버튼으로 고르세요.",
+        "pem_file_pick_button": "파일 선택",
         "pem_file_pick_cert": "서비스 인증서 파일 선택",
         "pem_file_pick_key": "개인키 파일 선택",
         "pem_file_loaded": "{{file}} 파일을 불러왔습니다. 저장해야 적용됩니다.",

@@ -12,7 +12,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
-import { fireEvent, waitFor } from '@testing-library/react';
+import { createEvent, fireEvent, waitFor } from '@testing-library/react';
 
 import { TemplateApp } from '@core/TemplateApp';
 import * as engine from '@core/template-engine';
@@ -55,7 +55,8 @@ function findById(node: unknown, id: string): Node | null {
     return findById(Object.values(node), id);
 }
 
-const passthrough = (tag: string) => ({ children, text, className }: any) => React.createElement(tag, { className }, children ?? text);
+const passthrough = (tag: string) => ({ children, text, className, onDrop, onDragOver }: any) =>
+    React.createElement(tag, { className, onDrop, onDragOver }, children ?? text);
 
 /** 칸 대역 — name·value·onChange 와 파일 입력 속성을 그대로 DOM 에 넘긴다 */
 const field = (tag: string) => ({ name, value, onChange, type, disabled, accept, 'aria-label': ariaLabel }: any) => React.createElement(tag, {
@@ -91,6 +92,7 @@ async function mount(): Promise<() => void> {
         P: entry(passthrough('p')),
         Span: entry(passthrough('span')),
         Label: entry(passthrough('label')),
+        Icon: entry(passthrough('i')),
         Input: entry(field('input')),
         Textarea: entry(field('textarea')),
     };
@@ -168,5 +170,24 @@ describe('인증서 파일 불러오기 — 실제 엔진', () => {
         expect(site.value).toBe('ABCDE');
         expect(local.pemFiles.live_cert_pem).toBe('KCP_AUTH_ABCDE_CERT.pem');
         await waitFor(() => expect(document.body.textContent).toContain('pem_file_loaded'));
+    });
+
+    // @scenario file=dropped
+    // @effects pem_file_drop_fills_field, pem_file_drop_reads_files_synchronously
+    it('글자 칸 위에 놓아도 파일로 칸을 채우고 기본 동작을 막는다 — 이벤트가 끝나면 파일 목록이 빈다', async () => {
+        stop = await mount();
+
+        const textarea = document.querySelector('textarea[name="live_cert_pem"]') as HTMLTextAreaElement;
+        const files = [new File([CERT], 'KCP_AUTH_ABCDE_CERT.pem')];
+        const over = createEvent.dragOver(textarea, { dataTransfer: { files: [], types: ['Files'] } });
+        fireEvent(textarea, over);
+        const drop = createEvent.drop(textarea, { dataTransfer: { get files() { return files; } } });
+        fireEvent(textarea, drop);
+        files.length = 0;
+
+        expect(over.defaultPrevented, '끌고 지나갈 때 막지 않으면 놓을 수 없다').toBe(true);
+        expect(drop.defaultPrevented, '막지 않으면 브라우저가 파일을 연다').toBe(true);
+        await waitFor(() => expect(textarea.value).toBe(CERT));
+        expect((window as any).G7Core.state.getLocal().hasChanges).toBe(true);
     });
 });

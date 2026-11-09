@@ -66,6 +66,25 @@ describe('NHN KCP 환경설정 — KCP 연동 방식 구역', () => {
       expect(JSON.stringify(picker?.actions)).toContain('sirsoft-pay_nhnkcp.readPemFile');
       expect(JSON.stringify(picker?.actions)).toContain(field);
       expect(findById(settingsLayout, `${field}_file_name`)?.if).toContain(`pemFiles?.${field}`);
+
+      // 브라우저 기본 표시는 다국어를 따르지 않고 템플릿 입력칸 모양이 입혀진다 — 숨기고 라벨 버튼으로 연다
+      const button = findById(settingsLayout, `${field}_file_button`);
+
+      expect(String(picker?.props?.className)).toContain('paynhnkcp:sr-only');
+      expect(String(picker?.props?.className)).toContain('paynhnkcp:peer');
+      expect(button?.name).toBe('Label');
+      expect(button?.props?.htmlFor).toBe(`${field}_file`);
+      expect(JSON.stringify(button)).toContain('$t:sirsoft-pay_nhnkcp.settings.pem_file_pick_button');
+      expect(String(button?.props?.className)).toContain('paynhnkcp:peer-disabled:opacity-50');
+      expect(String(button?.props?.className)).toContain('paynhnkcp:peer-focus-visible:ring-2');
+
+      const zone = findById(settingsLayout, `${field}_drop`);
+      const events = (zone?.actions ?? []).map((action: Node) => action.type ?? action.event);
+
+      expect(events).toEqual(expect.arrayContaining(['dragover', 'drop']));
+      expect(JSON.stringify(zone?.actions)).toContain('{{_computed.isPluginReadOnly}}');
+      expect(findById(zone, `${field}_file`), '파일 선택이 놓는 자리 안에 있다').not.toBeNull();
+      expect(JSON.stringify(zone), '글자 칸 위에 놓아도 브라우저가 파일을 열지 않게 글자 칸을 감싼다').toContain(`"name":"${field}"`);
     }
     expect(JSON.stringify(saveSuccessActions())).toContain('"pemFiles":null');
   });

@@ -68,21 +68,30 @@ function pemProblem(text: string, kind: 'cert' | 'key'): [string, string] | null
 }
 
 /**
- * 고른 PEM 파일을 브라우저에서 글자로 읽어 설정 칸에 넣습니다.
+ * 고르거나 끌어다 놓은 PEM 파일을 브라우저에서 글자로 읽어 설정 칸에 넣습니다.
  *
  * 파일은 서버로 보내지 않는다. 칸에 넣은 뒤의 검사·암호화는 기존 설정 저장 경로가 맡고, 칸은 그대로 고칠 수 있다.
+ * `dragover` 는 놓을 수 있게 엔진이 기본 동작을 막도록 걸어 둔 것이라 여기서는 할 일이 없다.
  *
- * @param action `{ params: { field } }` — field 는 채울 설정 칸
- * @param context 엔진 문맥 (change 이벤트)
+ * @param action `{ params: { field, disabled? } }` — field 는 채울 설정 칸, disabled 면 읽기 전용
+ * @param context 엔진 문맥 (change·drop·dragover 이벤트)
  * @returns 칸을 채웠으면 true
  */
 export async function readPemFileHandler(action: any, context?: any): Promise<boolean> {
     const field = String(action?.params?.field ?? '');
     const kind = FIELD_KINDS[field];
-    const input = context?.event?.target as HTMLInputElement | undefined;
-    const file = input?.files?.[0];
+    const event = context?.event;
 
-    if (! kind || ! file) {
+    if (event?.type === 'dragover') {
+        return false;
+    }
+
+    // 브라우저는 drop 이벤트가 끝나면 파일 목록을 비운다 — 첫 await 전에 집는다
+    const isDrop = event?.type === 'drop';
+    const input = isDrop ? undefined : event?.target as HTMLInputElement | undefined;
+    const file = isDrop ? event.dataTransfer?.files?.[0] : input?.files?.[0];
+
+    if (! kind || ! file || action?.params?.disabled === true) {
         return false;
     }
 
@@ -114,7 +123,10 @@ export async function readPemFileHandler(action: any, context?: any): Promise<bo
 
         return false;
     } finally {
-        // 같은 파일을 다시 고를 수 있게 하고, 고른 파일을 입력칸에 남기지 않는다
-        input.value = '';
+        // 같은 파일을 다시 고를 수 있게 하고, 고른 파일을 입력칸에 남기지 않는다.
+        // 놓은 자리는 글자 칸일 수 있어 비우지 않는다
+        if (input) {
+            input.value = '';
+        }
     }
 }
