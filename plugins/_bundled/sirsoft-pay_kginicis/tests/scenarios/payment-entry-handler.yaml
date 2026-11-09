@@ -23,8 +23,13 @@ effects:
   - pro_routing_keeps_unsupported_payments_on_the_legacy_module   # 해시키 없음·코드 없는 수단·1,000원 미만·PC 카드 포인트
   - pro_reserved_is_json_with_valid_buyer_fields_only
   - pro_reserved_carries_the_payment_options
-  - pro_pc_easy_pay_stays_in_the_modal   # d_easypay 는 PC 에서 팝업이다 — API 호출 뒤라 차단될 수 있고 닫아도 신호가 없어 주문서가 멈춘다
+  - pro_pc_easy_pay_opens_directly
+  - pro_pc_easy_pay_close_restores_checkout
+  - pro_pc_easy_pay_block_restores_checkout_with_guidance
+  - pro_pc_easy_pay_result_keeps_one_native_submission
+  - pro_pc_easy_pay_retries_do_not_stack
   - pro_mobile_easy_pay_goes_directly
+  - pro_naverpay_uses_the_official_code_on_both_devices   # PC·모바일 요청 모두 d_easypay=N, only_cardcode 없음
   - pro_pc_request_follows_the_manual
   - pro_mobile_request_returns_to_the_checkout_on_close
   - pro_payment_types_carry_their_required_fields

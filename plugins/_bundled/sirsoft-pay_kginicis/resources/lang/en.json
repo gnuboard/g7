@@ -351,6 +351,7 @@
     },
     "payment": {
         "error": {
+            "popup_blocked": "The payment popup could not be opened. Allow popups for this site in your browser, then try paying again.",
             "sdk_url_untrusted": "The payment module address is not valid, so the payment cannot proceed. Please contact the administrator.",
             "request_failed": "Could not start the payment. Please try again in a moment.",
             "sdk_unavailable": "The payment module could not be loaded. Please try again in a moment.",

@@ -10,6 +10,7 @@ import {
     installPaymentCloseMessageListener,
     markStandardPaymentCloseReportContext,
     reportStandardPaymentFailureOnReturn,
+    reportStandardPaymentWindowClosed,
     resetCheckoutSubmittingState,
 } from '../paymentCloseMessageListener';
 
@@ -115,6 +116,28 @@ describe('paymentCloseMessageListener', () => {
             },
         );
         expect(setLocal).toHaveBeenCalledWith({ isSubmittingOrder: false });
+    });
+
+    // @scenario case=close_message
+    // @effects close_reported_to_server
+    it('이전 닫힘 보고가 늦게 끝나도 재시도한 새 결제 컨텍스트를 지우지 않는다', async () => {
+        let finishOldReport!: (value: unknown) => void;
+        const apiPost = vi.fn()
+            .mockImplementationOnce(() => new Promise((resolve) => { finishOldReport = resolve; }))
+            .mockResolvedValue({ success: true });
+        windowRecord().G7Core = {
+            api: { post: apiPost }, state: { get: globalState(), setLocal },
+        };
+        const context = { closeReportUrl: '/api/plugins/sirsoft-pay_kginicis/payment/close-report', price: 1000 };
+        markStandardPaymentCloseReportContext({ ...context, oid: 'OLD-ORDER' });
+        const oldReport = reportStandardPaymentWindowClosed();
+        markStandardPaymentCloseReportContext({ ...context, oid: 'RETRY-ORDER' });
+        finishOldReport({ success: true });
+        await oldReport;
+        await reportStandardPaymentWindowClosed();
+
+        expect(apiPost).toHaveBeenCalledTimes(2);
+        expect(apiPost).toHaveBeenLastCalledWith(context.closeReportUrl, expect.objectContaining({ oid: 'RETRY-ORDER' }));
     });
 
     // @scenario case=iframe_only

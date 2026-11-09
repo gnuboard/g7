@@ -13,6 +13,7 @@ import {
 import {
     markStandardPaymentCloseReportContext,
 } from '../paymentCloseMessageListener';
+import { beginProEasyPayPopupAttempt, type ProEasyPayPopupAttempt } from '../proEasyPayPopup';
 
 interface PgPaymentData {
     order_number: string;
@@ -515,14 +516,15 @@ export const PRO_PAY_TYPE_MAP: Record<string, string> = {
 /**
  * 간편결제 → P_RESERVED 간편결제 코드 매핑. 간편결제는 P_PAY_TYPE=CARD 로 연다.
  *
- * 매뉴얼에 코드표가 없어 공개된 코드 값을 쓴다. 테스트 MID 로 각 간편결제 화면이 열리는 것을 확인했고, 네이버페이는
- * 테스트 MID 에 계약이 없어(결제창 목록에 없다) 실제 계약 MID 로만 확인할 수 있다.
+ * PRO 매뉴얼의 「간편결제 코드」 표(P_RESERVED.d_easypay)와 맞춘다.
+ * https://manual.inicis.com/pay/pro.html (코드표: assets/add-option.html#popup_90)
+ * 네이버페이는 N이다. 결제창 진입과 승인은 해당 MID의 계약으로 별도 확인한다.
  */
 export const PRO_EASY_PAY_CODES: Record<string, string> = {
     kginicis_samsung_pay: 'B',
     kginicis_lpay:        'L',
     kginicis_kakaopay:    'O',
-    kginicis_naverpay:    'I',
+    kginicis_naverpay:    'N',
 };
 
 /** PRO 규격에 `below1000` 대응 옵션이 없어 이 금액 미만은 기존 결제 모듈로 연다 */
@@ -677,7 +679,7 @@ async function requestMobileKoreanPayment(
  * @param config 클라이언트 설정
  * @param pgPaymentData 서버 결제 데이터
  * @param paymentMethod 결제수단 ID
- * @param isMobile 모바일 기기 여부
+ * @param _isMobile 기존 호출부 호환용 기기 인자. 예약 옵션은 PC·모바일 공통이다.
  * @returns PRO 결제창을 쓰면 true
  */
 export function shouldUseProPayment(
@@ -724,9 +726,8 @@ function cutUtf8(value: string, maxBytes: number): string {
  *
  * SDK 가 이메일(6~64자)·전화번호(10~13자) 형식이 어긋나면 결제창을 열지 않으므로 맞는 값만 싣는다.
  *
- * PC 간편결제는 `d_easypay` 를 쓰지 않는다 — PC 에서는 팝업으로 열려 API 호출을 기다린 뒤에는 브라우저가 차단할
- * 수 있고, 차단되거나 닫혀도 SDK 가 알려 주지 않아 주문서가 결제 중에 멈춘다. `only_cardcode` 는 같은 모달 안에
- * 그 간편결제만 노출한다. 모바일은 페이지 이동이라 팝업이 없으므로 바로 연다.
+ * 간편결제는 PC·모바일 모두 `d_easypay`로 선택한 수단을 바로 연다. PC 팝업의 닫힘·차단은
+ * proEasyPayPopup에서 기존 주문서 복구 경로에 연결하고, 모바일은 기존 페이지 이동을 유지한다.
  *
  * @param config 클라이언트 설정
  * @param pgPaymentData 서버 결제 데이터
@@ -738,7 +739,7 @@ export function buildProReserved(
     config: ClientConfig,
     pgPaymentData: PgPaymentData,
     paymentMethod: string,
-    isMobile: boolean,
+    _isMobile: boolean,
 ): string {
     const reserved: Record<string, string> = {};
     const email = (pgPaymentData.customer_email ?? '').trim();
@@ -754,7 +755,7 @@ export function buildProReserved(
     }
 
     if (easyPayCode) {
-        reserved[isMobile ? 'd_easypay' : 'only_cardcode'] = easyPayCode;
+        reserved.d_easypay = easyPayCode;
     } else if (config.use_escrow) {
         reserved.useescrow = 'Y';
     }
@@ -823,7 +824,7 @@ function resolveProMobileCloseUrl(config: ClientConfig, pgPaymentData: PgPayment
 /**
  * KG 이니시스 INIpay PRO 결제 (PC·모바일 공통)
  *
- * PC 는 SDK 가 iframe 모달을 띄우고, 모바일은 페이지를 이동한다. 어느 쪽이든 인증 결과는 P_NEXT_URL 로
+ * PC 일반 결제는 iframe 모달, 간편결제는 팝업, 모바일은 페이지를 이동한다. 어느 쪽이든 인증 결과는 P_NEXT_URL 로
  * 돌아와 서버가 승인한다 (manual.inicis.com/pay/pro.html).
  */
 async function requestProPayment(
@@ -832,6 +833,7 @@ async function requestProPayment(
     pgPaymentData: PgPaymentData,
     paymentMethod: string,
     isMobile: boolean,
+    popupAttempt: ProEasyPayPopupAttempt | null,
 ): Promise<void> {
     const timestamp = String(Math.floor(Date.now()));
 
@@ -847,6 +849,8 @@ async function requestProPayment(
     );
 
     await prepareProSdk(config.pro_sdk_url);
+
+    if (popupAttempt && !popupAttempt.attach(window.INIPayPro)) return;
 
     const payType = PRO_PAY_TYPE_MAP[paymentMethod] ?? 'CARD';
     const fields: Record<string, string> = {
@@ -1149,7 +1153,7 @@ async function requestCbtPayment(
  *
  * 결제 흐름:
  *   - JPY (japan_enabled): CBT 페이지 전환 결제
- *   - KRW + PRO 사용 가능: INIpay PRO (PC 는 모달, 모바일은 페이지 이동)
+ *   - KRW + PRO 사용 가능: INIpay PRO (PC 일반 결제는 모달·간편결제는 팝업, 모바일은 페이지 이동)
  *   - KRW + 모바일 UA: 모바일 결제 (페이지 이동)
  *   - KRW + PC: INIStdPay 팝업 (표준결제)
  */
@@ -1166,6 +1170,7 @@ export async function requestPaymentHandler(action: any, _context?: any): Promis
     const paymentMethod = typeof pgPaymentData.payment_method === 'string' ? pgPaymentData.payment_method : '';
 
     const G7Core = (window as any).G7Core;
+    let popupAttempt: ProEasyPayPopupAttempt | null = null;
 
     try {
         if (paymentMethod === '') {
@@ -1228,7 +1233,16 @@ export async function requestPaymentHandler(action: any, _context?: any): Promis
         if (isJpy) {
             await requestCbtPayment(G7Core, config, pgPaymentData, paymentMethod);
         } else if (useProPayment) {
-            await requestProPayment(G7Core, config, pgPaymentData, paymentMethod, isMobile);
+            if (!isMobile && PRO_EASY_PAY_CODES[paymentMethod]) {
+                popupAttempt = beginProEasyPayPopupAttempt(pgPaymentData.order_number, () => {
+                    showPaymentError(G7Core, new InicisUserFacingError(t(
+                        'payment.error.popup_blocked',
+                        '결제 팝업을 열지 못했습니다. 브라우저에서 이 사이트의 팝업을 허용한 뒤 다시 결제해 주세요.',
+                    )), paymentMethod);
+                });
+                if (!popupAttempt) return;
+            }
+            await requestProPayment(G7Core, config, pgPaymentData, paymentMethod, isMobile, popupAttempt);
         } else if (isMobile) {
             await requestMobileKoreanPayment(G7Core, config, pgPaymentData, paymentMethod);
         } else {
@@ -1236,17 +1250,23 @@ export async function requestPaymentHandler(action: any, _context?: any): Promis
         }
 
     } catch (error: unknown) {
-        // 내부 영어 문구는 진단 로그에만 남기고 화면에는 번역된 문구를 보인다.
-        const errorMessage = resolvePaymentErrorMessage(error);
+        popupAttempt?.dispose();
 
+        // 내부 영어 문구는 진단 로그에만 남기고 화면에는 번역된 문구를 보인다.
         // 클레임 추가결제(교환·반품·환불 신청서의 결제)는 신청서 화면에서 열린다 — 그 화면에는 주문서 전용 오류 모달이
         // 없어 모달을 열면 안내 없이 「결제 진행 중…」에 멈췄다. 문구를 담아 던지면 이커머스 신청서 핸들러가 dispatch
         // 결과로 받아 진행 표시를 내리고 문구를 보여 준다. 상태 코드 없는 오류라 템플릿의 상태 코드별 오류 처리는 타지 않는다.
         if (pgPaymentData.claim_cancel_return_url) {
-            throw new Error(errorMessage);
+            throw new Error(resolvePaymentErrorMessage(error));
         }
 
-        G7Core?.state?.setLocal?.({ paymentErrorMessage: errorMessage, isSubmittingOrder: false, paymentMethod });
-        G7Core?.modal?.open?.('kginicis_payment_error_modal');
+        showPaymentError(G7Core, error, paymentMethod);
     }
+}
+
+/** 동기 요청 실패와 SDK 지연 팝업 차단에 같은 구매자 안내를 사용한다. */
+function showPaymentError(G7Core: any, error: unknown, paymentMethod: string): void {
+    const errorMessage = resolvePaymentErrorMessage(error);
+    G7Core?.state?.setLocal?.({ paymentErrorMessage: errorMessage, isSubmittingOrder: false, paymentMethod });
+    G7Core?.modal?.open?.('kginicis_payment_error_modal');
 }

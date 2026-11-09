@@ -104,8 +104,13 @@ function isPaymentCloseMessage(data: unknown): data is PaymentCloseMessage {
  * @returns PRO 결제창 닫기 메시지면 true
  */
 function isProWindowClosedMessage(event: MessageEvent): boolean {
-    return PRO_WINDOW_ORIGIN.test(event.origin)
+    return isProPaymentWindowOrigin(event.origin)
         && (event.data as { childData?: unknown } | null)?.childData === 'viewOff';
+}
+
+/** @returns KG PRO가 결제창 메시지를 보내는 출처인지 여부 */
+export function isProPaymentWindowOrigin(origin: string): boolean {
+    return PRO_WINDOW_ORIGIN.test(origin);
 }
 
 /**
@@ -319,7 +324,8 @@ export async function reportStandardPaymentWindowClosed(
     } catch (error) {
         logger.warn('failed to report KG payment window close', { reason, error });
     } finally {
-        clearStandardPaymentCloseReportContext();
+        // 닫힘 보고를 기다리는 동안 다음 결제가 시작됐으면 그 컨텍스트는 보존한다.
+        if (getActiveStandardPaymentCloseContext() === context) clearStandardPaymentCloseReportContext();
     }
 }
 
@@ -401,14 +407,8 @@ export function installPaymentCloseMessageListener(): void {
             return;
         }
 
-        if (returnToClaimDetailIfClaimPayment()) {
-            return;
-        }
-
         const reason = isProClose ? PRO_CLOSE_REASON : event.data.reason;
-
-        void reportStandardPaymentWindowClosed(reason);
-        resetCheckoutSubmittingState(reason);
+        handleStandardPaymentWindowClosed(reason);
     });
 
     window.addEventListener('pagehide', () => {
@@ -439,4 +439,14 @@ export function installPaymentCloseMessageListener(): void {
 
     w[LISTENER_INSTALLED_KEY] = true;
     resetAfterMobilePaymentReturn('mobile-payment-listener-installed');
+}
+
+/**
+ * SDK 팝업과 기존 닫힘 메시지가 함께 사용하는 복구 경로입니다.
+ * 클레임은 원래 상세로 돌아가고, 주문은 소유권을 증명하는 보고와 제출 상태 해제를 수행합니다.
+ */
+export function handleStandardPaymentWindowClosed(reason = 'payment-window-closed'): void {
+    if (returnToClaimDetailIfClaimPayment()) return;
+    void reportStandardPaymentWindowClosed(reason);
+    resetCheckoutSubmittingState(reason);
 }

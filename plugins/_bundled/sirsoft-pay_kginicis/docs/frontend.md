@@ -104,6 +104,33 @@ CBT 인증 URL로 이동할지는 핸들러 내부에서 서버 응답(§API `/p
 결제수단이 없으면 결제창을 열지 않고 오류 창으로 끝냅니다.
 <!-- @intent END -->
 
+## PC PRO 간편결제 직접 호출
+
+PRO가 지원하는 삼성페이(B)·L.pay(L)·카카오페이(O)·네이버페이(N)는 PC에서도 `P_RESERVED.d_easypay`로 선택한 수단을 바로 연다. 코드는 [공식 PRO 매뉴얼](https://manual.inicis.com/pay/pro.html)의 ‘간편결제 코드’ 표를 따른다. 결제창 진입과 승인은 해당 가맹점의 계약으로 확인해야 한다.
+모바일은 기존 페이지 이동을 유지하고, 일반 카드·계좌이체·가상계좌·휴대폰은 기존 결제창을 사용한다.
+
+PC 팝업 수명은 `resources/js/proEasyPayPopup.ts`에서 관리한다. 서명 요청부터 시도를 하나로 제한하고, SDK의
+`createPopup()` 실행 동안만 `POPUP_FAIL` 콜백을 연결한다. 팝업을 닫을 때 SDK가 호출하는 인자 없는 `viewOff()`는
+기존 닫힘 처리로 연결한다. 주문은 소유권을 확인하는 닫힘 보고와 제출 상태 해제를 수행하고, 클레임 추가결제는 원래 상세로 돌아간다.
+차단된 구매자는 오류 안내 창에서 사이트 팝업을 허용한 뒤 다시 결제하라는 안내를 받는다. 비동기 서명·SDK 준비 뒤에 창을 여는
+구조이므로 실제 브라우저가 팝업을 차단할 수 있으며, 차단 우회나 브라우저 허용 설정의 자동 변경은 하지 않는다.
+
+생성이 끝나면 콜백을 즉시 원복한다. 신뢰된 PRO 출처에서 현재 주문의 결과가 도착하면 닫힘 보고를 중단하고,
+SDK가 기존 결과 폼을 한 번 제출하도록 둔다. 별도 결과 폼이나 SDK message 리스너를 추가하지 않고 SDK도 재로드하지 않는다.
+닫힘·차단·결과 수신·페이지 이탈 때 연결한 메서드와 리스너를 해제한다. 이전 닫힘 보고가 늦게 끝나도 새 시도 정보는 보존한다.
+SDK가 이 수명 인터페이스를 제공하지 않으면 결제 모듈 오류 안내로 끝낸다.
+
+회귀: `resources/js/__tests__/handlers/requestProPayment.test.ts`, `resources/js/__tests__/paymentCloseMessageListener.test.ts`.
+공식 옵션: [INIpay PRO 매뉴얼](https://manual.inicis.com/pay/pro.html).
+
+### 네이버페이 요청 실패 진단
+
+네이버페이는 `P_RESERVED.d_easypay=N`으로 요청한다. `I`는 공식 PRO 간편결제 코드표의 네이버페이 값과 다르다.
+매뉴얼의 ‘간편결제’ 링크가 여는 코드표는 별도로 불러오는 [간편결제 코드 표](https://manual.inicis.com/assets/add-option.html#popup_90)에 있다.
+매뉴얼 본문에서 표를 찾지 못했거나 테스트 결제창에서 수단이 보이지 않는다는 이유만으로 가맹점 미계약이라고 단정하지 않는다.
+요청 코드를 먼저 대조하고, 가맹점 계약 및 실제 승인 결과는 별도로 확인한다.
+회귀 테스트는 `requestProPayment.test.ts`의 ‘네이버페이는 공식 코드 N을 SDK에 전달한다’이며 PC·모바일을 모두 검사한다.
+
 ## 전역 진입점
 
 <!-- @generated:frontend-entry START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
