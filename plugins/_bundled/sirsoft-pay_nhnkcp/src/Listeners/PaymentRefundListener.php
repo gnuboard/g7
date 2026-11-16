@@ -6,16 +6,22 @@ namespace Plugins\Sirsoft\PayNhnkcp\Listeners;
 
 use App\Contracts\Extension\HookListenerInterface;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\PaymentLookup;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderPayment;
 use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
+use Plugins\Sirsoft\PayNhnkcp\Exceptions\KcpResultUnknownException;
 use Plugins\Sirsoft\PayNhnkcp\Exceptions\NhnKcpRejectedException;
 use Plugins\Sirsoft\PayNhnkcp\Services\NhnKcpApiService;
+use Plugins\Sirsoft\PayNhnkcp\Services\RestKcpTransport;
 
 class PaymentRefundListener implements HookListenerInterface
 {
+    /** 보낸 뒤 결과를 단정할 수 없는 환불의 오류 코드 — 이커머스 실패 로그의 error_code 로 남는다 */
+    private const PG_RESULT_UNKNOWN = 'PG_RESULT_UNKNOWN';
+
     private const PG_PROVIDER_ID = 'nhnkcp';
 
     /**
@@ -188,8 +194,10 @@ class PaymentRefundListener implements HookListenerInterface
     /**
      * 이 결제가 복합과세(TG03)로 승인됐는지 판정합니다.
      *
-     * 결제창은 면세분이 있는 주문을 TG03 으로 승인한다. 승인 때 분류는 주문의 첫 환불이 취소 전 값으로 남겨 두어,
-     * 면세분을 먼저 모두 취소한 뒤의 회차도 TG03 으로 판정한다.
+     * 결제창은 면세분이 있는 주문을 TG03 으로 승인한다. 근거는 승인 때 payment_meta 에 남긴 `kcp_mixed_tax` 다.
+     * 그 값이 없는 옛 승인분은 세금 값을 담은 가장 이른 환불 기록의 취소 전 값으로 판정해, 면세분을 먼저 모두
+     * 취소한 뒤의 회차도 TG03 으로 본다. 교환 차액 환불 기록은 세금 값을 싣지 않으므로 건너뛴다 — 그것을 첫
+     * 기록으로 읽으면 면세분이 0 으로 보여 TG03 승인 건의 부분취소가 과세 분리 없이 나간다.
      *
      * @param  Order  $order  주문
      * @param  array<string, mixed>  $before  이번 환불의 취소 전 세금 값
@@ -197,7 +205,13 @@ class PaymentRefundListener implements HookListenerInterface
      */
     private function wasApprovedAsMixedTax(Order $order, array $before): bool
     {
-        $first = $order->refunds()->orderBy('id')->value('original_calculation_snapshot');
+        $recorded = ($order->payment?->payment_meta ?? [])['kcp_mixed_tax'] ?? null;
+        if (is_bool($recorded)) {
+            return $recorded;
+        }
+
+        $first = $order->refunds()->orderBy('id')->pluck('original_calculation_snapshot')
+            ->first(fn ($snapshot) => is_array($snapshot) && array_key_exists('total_tax_free_amount', $snapshot));
 
         return $this->snapshotTaxFree(is_array($first) ? $first : $before) > 0;
     }
@@ -314,7 +328,7 @@ class PaymentRefundListener implements HookListenerInterface
         }
 
         try {
-            $lock = Cache::lock('nhnkcp:refund:'.$payment->id, 30);
+            $lock = Cache::lock('nhnkcp:refund:'.$payment->id, RestKcpTransport::LOCK_TTL_SECONDS);
             if (! $lock->get()) {
                 return [
                     'success' => false,
@@ -379,16 +393,97 @@ class PaymentRefundListener implements HookListenerInterface
                 'error' => $e->getMessage(),
             ]);
 
+            if ($e instanceof KcpResultUnknownException) {
+                $this->recordRefundResultUnknown($order, $payment, (int) round($refundAmount), $refund);
+            }
+
             return [
                 'success' => false,
                 'handled' => true,
-                'error_code' => 'PG_API_ERROR',
+                // 보낸 뒤 결과를 단정할 수 없으면(시간 초과·응답 대조 불일치) 일반 실패와 다른 코드로 알린다 —
+                // 이커머스는 실패로 롤백하고, 이 코드는 그 실패 로그(error_code)에 남는다.
+                'error_code' => $e instanceof KcpResultUnknownException ? self::PG_RESULT_UNKNOWN : 'PG_API_ERROR',
                 // 이 사유는 쇼핑몰이 「PG 환불 처리에 실패했습니다. (…)」 안내에 끼워 회원·비회원·관리자 응답으로 낸다 —
                 // 결제대행사 거절 사유만 그대로 싣고 통신·내부 오류 원문은 위 로그에만 남긴다.
                 'error_message' => $this->refundFailureReason($e),
                 'transaction_id' => null,
             ];
         }
+    }
+
+    /**
+     * KCP 취소 결과를 알 수 없게 끝난 환불의 흔적을 결제 정보에 남깁니다.
+     *
+     * 이 필터는 이커머스 환불 트랜잭션 안에서 불리고, 실패를 돌려주면 그 트랜잭션은 롤백된다. 그래서 기록은 열린
+     * 트랜잭션이 모두 끝난 뒤에 쓴다 — 안에서 쓰면 함께 지워진다. 관리자 주문 상세의 KCP 거래
+     * 정보가 이 값으로 「KCP 상점관리자에서 확인」 안내를 띄운다. 다시 환불해도 KCP 가 남은 금액(`rem_mny`) 대조·이미
+     * 취소된 거래 거절로 이중 취소를 막으므로, 남는 위험은 장부가 KCP 와 어긋나는 것이다.
+     *
+     * @param  Order  $order  주문
+     * @param  OrderPayment  $payment  결제행
+     * @param  int  $amount  요청한 취소 금액
+     * @param  OrderRefund|null  $refund  이번 환불 기록
+     * @return void 반환값 없음
+     */
+    private function recordRefundResultUnknown(Order $order, OrderPayment $payment, int $amount, ?OrderRefund $refund): void
+    {
+        $record = [
+            // audit:allow datetime-display-user-timezone reason: ISO8601(오프셋 포함) 기계값 — 표시는 관리자 조회가 보는 사람 시간대로 바꾼다
+            'at' => now()->toIso8601String(),
+            'amount' => $amount,
+            'refund_number' => $refund?->refund_number,
+        ];
+
+        Log::critical('KCP: refund result unknown — reconcile in the KCP admin before refunding again', [
+            'order_id' => $order->id,
+            'order_number' => $order->order_number,
+        ] + $record);
+
+        $write = function () use ($payment, $record, $order): void {
+            try {
+                $fresh = $payment->fresh();
+                if ($fresh === null) {
+                    return;
+                }
+
+                $meta = $fresh->payment_meta ?? [];
+                $meta['kcp_refund_result_unknown'] = $record;
+                $fresh->update(['payment_meta' => $meta]);
+            } catch (\Throwable $markerFailure) {
+                Log::error('KCP: failed to record refund result unknown', [
+                    'order_id' => $order->id,
+                    'error' => $markerFailure->getMessage(),
+                ]);
+            }
+        };
+
+        $this->writeAfterTransactions($write);
+    }
+
+    /**
+     * 열린 트랜잭션이 모두 끝난 뒤 한 번 씁니다. (롤백이든 커밋이든)
+     *
+     * 롤백 뒤 콜백은 그 트랜잭션을 연 바깥 트랜잭션 안에서 돈다 — 자동 전이처럼 트랜잭션이 겹쳐 있으면 바깥이 다시
+     * 롤백하며 기록을 지운다. 그래서 끝날 때마다 다시 미루고, 남은 트랜잭션이 없으면 `afterCommit` 이 즉시 실행한다.
+     *
+     * @param  callable(): void  $write  쓰기
+     * @return void 반환값 없음
+     */
+    private function writeAfterTransactions(callable $write): void
+    {
+        $done = false;
+        $once = function () use (&$done, $write): void {
+            if (! $done) {
+                $done = true;
+                $write();
+            }
+        };
+        $defer = function () use (&$defer, $once): void {
+            DB::afterRollBack($defer);
+            DB::afterCommit($once);
+        };
+
+        $defer();
     }
 
     /**
@@ -448,7 +543,9 @@ class PaymentRefundListener implements HookListenerInterface
     /**
      * 환불 실패 결과에 실을 사유를 고릅니다.
      *
-     * NHN KCP 가 돌려준 거절 사유는 운영자·구매자가 조치에 쓰는 정보라 그대로 싣는다. 통신 예외(연결·시간 초과)
+     * NHN KCP 가 돌려준 거절 사유는 운영자·구매자가 조치에 쓰는 정보라 그대로 싣는다. 결과 불명(보낸 뒤 결과를 받지
+     * 못함)은 고정 안내 문구(「KCP 상점관리자에서 결과를 확인」)라 원문 노출이 없고, 다시 시도하기 전에 대사하라는
+     * 조치 안내이므로 함께 싣는다. 통신 예외(연결·시간 초과)
      * 원문에는 결제대행사 API 주소와 cURL 오류 문구가, DB 예외 원문에는 SQL·DB 접속 정보가 담기므로 운영 모드에서는
      * 일반 문구로 바꾼다(원문은 호출 측이 서버 로그에 남긴다). 디버그 모드는 코어 관례(SafeExceptionMessage)대로 원문을 둔다.
      *
@@ -457,7 +554,7 @@ class PaymentRefundListener implements HookListenerInterface
      */
     private function refundFailureReason(\Throwable $e): string
     {
-        if ($e instanceof NhnKcpRejectedException || config('app.debug')) {
+        if ($e instanceof NhnKcpRejectedException || $e instanceof KcpResultUnknownException || config('app.debug')) {
             return $e->getMessage();
         }
 

@@ -12,6 +12,7 @@ use Modules\Sirsoft\Ecommerce\Models\ClaimPayment;
 use Plugins\Sirsoft\PayNhnkcp\Concerns\ReadsKcpApprovedAmount;
 use Plugins\Sirsoft\PayNhnkcp\Concerns\SanitizesPgResponse;
 use Plugins\Sirsoft\PayNhnkcp\Services\NhnKcpApiService;
+use Plugins\Sirsoft\PayNhnkcp\Support\KcpPayType;
 
 /**
  * 클레임 추가결제 승인 리스너
@@ -271,7 +272,7 @@ class ClaimPaymentApproveListener implements HookListenerInterface
     }
 
     /**
-     * KCP 결제수단 값이 가상계좌인지 판정합니다. (문자 코드 VCNT · 12자리 코드 001000000000)
+     * KCP 결제수단 값이 가상계좌인지 판정합니다. (문자 코드 VCNT · 12자리 코드 001000000000 · REST 승인 응답 PAVC)
      *
      * @param  string  $method  결제수단 값
      * @return bool 가상계좌이면 true
@@ -280,7 +281,7 @@ class ClaimPaymentApproveListener implements HookListenerInterface
     {
         $method = strtoupper(trim($method));
 
-        return $method === 'VCNT' || $method === '001000000000';
+        return in_array($method, ['VCNT', '001000000000', KcpPayType::VBANK], true);
     }
 
     /**

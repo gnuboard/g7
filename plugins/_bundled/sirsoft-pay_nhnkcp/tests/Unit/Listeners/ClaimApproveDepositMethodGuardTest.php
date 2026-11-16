@@ -119,6 +119,7 @@ class ClaimApproveDepositMethodGuardTest extends PluginTestCase
 
     /**
      * 콜백이 결제수단을 숨겨도 KCP 응답이 가상계좌를 말하면 발급분을 취소하고 거절한다.
+     * REST 승인 응답은 결제수단을 `pay_method`(PAVC)로 싣는다.
      *
      * @return void 반환값 없음
      *
@@ -128,8 +129,12 @@ class ClaimApproveDepositMethodGuardTest extends PluginTestCase
      */
     public function test_a_virtual_account_in_the_pg_response_is_cancelled_and_refused(): void
     {
-        foreach (['VCNT', '001000000000'] as $code) {
-            $this->kcp(['res_cd' => '0000', 'tno' => 'TNO-V', 'use_pay_method' => $code], expectCancel: true);
+        foreach ([
+            'VCNT' => ['use_pay_method' => 'VCNT'],
+            '001000000000' => ['use_pay_method' => '001000000000'],
+            'PAVC' => ['pay_method' => 'PAVC'],
+        ] as $code => $method) {
+            $this->kcp(['res_cd' => '0000', 'tno' => 'TNO-V', ...$method], expectCancel: true);
             $payment = $this->pendingKrwPayment(['payment_method' => 'card']);
 
             $result = $this->approve($payment, $this->windowCallback());

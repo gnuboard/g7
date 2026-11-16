@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\ClaimPaymentLookup;
 use Modules\Sirsoft\Ecommerce\Models\ClaimPayment;
 use Plugins\Sirsoft\PayNhnkcp\Services\NhnKcpApiService;
+use Plugins\Sirsoft\PayNhnkcp\Services\RestKcpTransport;
 
 /**
  * 클레임 추가결제 환급 리스너
@@ -84,7 +85,7 @@ class ClaimPaymentRefundListener implements HookListenerInterface
         }
 
         try {
-            $lock = Cache::lock('nhnkcp:claim-refund:'.$payment->id, 30);
+            $lock = Cache::lock('nhnkcp:claim-refund:'.$payment->id, RestKcpTransport::LOCK_TTL_SECONDS);
 
             if (! $lock->get()) {
                 return $this->failure('REFUND_IN_PROGRESS', __('sirsoft-pay_nhnkcp::messages.refund.in_progress'));

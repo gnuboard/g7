@@ -293,4 +293,38 @@ trait RecordsPaymentWindowClosure
             && blank($payment->cardApprovalNumber)
             && $payment->paidAt === null;
     }
+
+    /**
+     * 승인 결과를 알 수 없게 끝난 결제에 흔적을 남깁니다. (주문 상태는 바꾸지 않는다)
+     *
+     * 경보 로그와 결제 정보의 `kcp_approval_result_unknown_at` 이 운영자 대사의 근거다 — 관리자 주문 상세의 KCP
+     * 거래 정보가 이 값으로 경고를 띄운다. 기록에 실패해도 결제 흐름은 실패 화면으로 그대로 간다.
+     *
+     * @param  Order  $order  주문
+     * @param  string  $ordrIdxx  주문번호
+     * @return void 반환값 없음
+     */
+    protected function recordApprovalResultUnknown(Order $order, string $ordrIdxx): void
+    {
+        Log::critical('KCP: approval result unknown — reconcile in the KCP admin before the customer retries', [
+            'ordr_idxx' => $ordrIdxx,
+        ]);
+
+        $payment = $order->payment;
+        if ($payment === null) {
+            return;
+        }
+
+        try {
+            $meta = $payment->payment_meta ?? [];
+            // audit:allow datetime-display-user-timezone reason: ISO8601(오프셋 포함) 기계값 — 표시는 관리자 조회가 보는 사람 시간대로 바꾼다
+            $meta['kcp_approval_result_unknown_at'] = now()->toIso8601String();
+            $payment->update(['payment_meta' => $meta]);
+        } catch (\Throwable $markerFailure) {
+            Log::error('KCP: failed to record approval result unknown', [
+                'ordr_idxx' => $ordrIdxx,
+                'error' => $markerFailure->getMessage(),
+            ]);
+        }
+    }
 }

@@ -16,6 +16,7 @@ effects:
   - non_tg03_or_full_cancel_omits_tax_split
   - settled_vbank_refund_is_declined_without_pg_call
   - partial_cancel_transaction_id_carries_sequence_number
+  - refund_result_unknown_is_reported_to_ecommerce   # KCP 결과 불명 → error_code PG_RESULT_UNKNOWN + 결제 정보 기록, 일반 실패는 PG_API_ERROR·기록 없음
 
 test_files:
   - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Feature/RefundSpecConformanceTest.php

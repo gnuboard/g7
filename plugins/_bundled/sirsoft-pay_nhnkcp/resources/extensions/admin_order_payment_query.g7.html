@@ -8,6 +8,10 @@
     </div>
   </inject>
   <inject target-id="tab_content_area" position="append_child">
+    <!-- 승인 요청 뒤 결과를 받지 못한 결제 — 거래번호가 없어 아래 패널은 그려지지 않는다. KCP 에서 승인됐을 수 있어 고객이 다시 결제하면 이중 청구가 되므로 운영자에게 대사를 알린다. -->
+    <div data-ref="kcp_approval_result_unknown_notice" data-if="{{!!kcp_status.data?.approval_result_unknown_at}}" data-testid="nhnkcp-approval-result-unknown" class="pay-nhnkcp-admin-card paynhnkcp:border-red-300 paynhnkcp:bg-red-50 paynhnkcp:text-sm paynhnkcp:text-red-800 paynhnkcp:dark:border-red-700 paynhnkcp:dark:bg-red-900/20 paynhnkcp:dark:text-red-300">$t:sirsoft-pay_nhnkcp.admin.approval_result_unknown_notice|at={{kcp_status.data?.approval_result_unknown_at ?? ''}}</div>
+    <!-- KCP 취소 결과를 받지 못한 환불 — 쇼핑몰은 실패로 롤백했지만 KCP 에서는 취소됐을 수 있다. 다시 환불하면 KCP 가 남은 금액 대조로 거절하므로 이중 취소보다 장부 불일치가 문제다. -->
+    <div data-ref="kcp_refund_result_unknown_notice" data-if="{{!!kcp_status.data?.refund_result_unknown_at}}" data-testid="nhnkcp-refund-result-unknown" class="pay-nhnkcp-admin-card paynhnkcp:border-red-300 paynhnkcp:bg-red-50 paynhnkcp:text-sm paynhnkcp:text-red-800 paynhnkcp:dark:border-red-700 paynhnkcp:dark:bg-red-900/20 paynhnkcp:dark:text-red-300">$t:sirsoft-pay_nhnkcp.admin.refund_result_unknown_notice|at={{kcp_status.data?.refund_result_unknown_at ?? ''}}|amount={{kcp_status.data?.refund_result_unknown_amount_formatted ?? ''}}</div>
     <div data-ref="kcp_info_panel" data-if="{{!!kcp_status.data?.tno}}" class="pay-nhnkcp-admin-card">
       <div class="paynhnkcp:flex paynhnkcp:items-center paynhnkcp:gap-2 paynhnkcp:mb-4">
         <div class="paynhnkcp:w-1.5 paynhnkcp:h-4 paynhnkcp:bg-blue-500 paynhnkcp:rounded-full paynhnkcp:flex-shrink-0"/>

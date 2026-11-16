@@ -31,6 +31,7 @@ use Plugins\Sirsoft\PayNhnkcp\Concerns\ResolvesEasyPayDisplay;
 use Plugins\Sirsoft\PayNhnkcp\Concerns\SanitizesPgResponse;
 use Plugins\Sirsoft\PayNhnkcp\Concerns\SendsKcpNotifyResponse;
 use Plugins\Sirsoft\PayNhnkcp\Concerns\SerializesPaymentCallbacks;
+use Plugins\Sirsoft\PayNhnkcp\Exceptions\KcpResultUnknownException;
 use Plugins\Sirsoft\PayNhnkcp\Http\Requests\AuthCallbackRequest;
 use Plugins\Sirsoft\PayNhnkcp\Http\Requests\VbankNotifyRequest;
 use Plugins\Sirsoft\PayNhnkcp\Services\NhnKcpApiService;
@@ -442,6 +443,8 @@ class PaymentCallbackController
                 paymentMeta: [
                     'res_cd' => $pgResCd,
                     ...$this->currentCredentialMeta(),
+                    ...$this->approvalTaxMeta($order),
+                    ...$this->carriedApprovalResultUnknown($order),
                     ...($easyPayMeta === [] ? [] : [
                         'nhnkcp_easy_pay_method' => $easyPayMeta['method'],
                         'nhnkcp_easy_pay_provider' => $easyPayMeta['provider'],
@@ -509,6 +512,12 @@ class PaymentCallbackController
             ]);
 
             $this->autoCancelIfApproved($approvedTno, $ordrIdxx, $approvedAmtForCancel, 'confirm_failed');
+
+            // 승인 요청을 보낸 뒤 결과를 알 수 없다 — KCP 에서 승인됐을 수도 있어 취소할 거래번호도 없다.
+            // 주문 상태는 바꾸지 않고(대부분은 승인되지 않았다) 운영자가 KCP 상점관리자와 대사할 흔적만 남긴다.
+            if ($e instanceof KcpResultUnknownException && ! $this->hasApproval($approvedTno) && $order instanceof Order) {
+                $this->recordApprovalResultUnknown($order, $ordrIdxx);
+            }
 
             // 승인 이후의 후속 처리 실패만 주문에 반영한다 (위 amount_mismatch catch 와 동일 기준).
             if ($order instanceof OrderRecord && $this->hasApproval($approvedTno)) {
@@ -658,6 +667,8 @@ class PaymentCallbackController
                     'op_cd' => $opCd,
                     'noti_id' => $notiId,
                     ...$this->currentCredentialMeta((string) ($validated['site_cd'] ?? '')),
+                    ...$this->approvalTaxMeta($order),
+                    ...$this->carriedApprovalResultUnknown($order),
                     'bank_code' => $validated['bank_code'] ?? null,
                     'ipgm_time' => $validated['tx_tm'] ?? null,
                     'pg_response_sanitized' => true,
@@ -946,6 +957,8 @@ class PaymentCallbackController
                     'result_code' => $pgResponse['res_cd'] ?? null,
                     'tno' => $tno ?: null,
                     ...$this->currentCredentialMeta(),
+                    ...$this->approvalTaxMeta($order),
+                    ...$this->carriedApprovalResultUnknown($order),
                     'bankname' => $bankname,
                     'bankcode' => $pgResponse['bankcode'] ?? $pgResponse['bank_code'] ?? null,
                     'va_date' => $pgResponse['va_date'] ?? $pgResponse['vnbank_expire_date'] ?? null,
@@ -1120,6 +1133,40 @@ class PaymentCallbackController
             'site_cd' => $siteCd !== '' ? $siteCd : $this->apiService->getSiteCd(),
             'is_test_mode' => $this->apiService->isTestMode(),
         ];
+    }
+
+    /**
+     * 앞선 승인의 「결과 불명」 흔적을 이번 승인의 payment_meta 로 넘깁니다.
+     *
+     * 결제완료는 payment_meta 를 통째로 바꾼다. 결과를 받지 못한 첫 승인 뒤 고객이 다시 결제해 성공하면, 흔적이 없어져
+     * 정작 이중 청구를 확인해야 할 주문에서 관리자 안내가 사라진다.
+     *
+     * @param  Order  $order  주문
+     * @return array{kcp_approval_result_unknown_at?: string} 흔적이 없으면 빈 배열
+     */
+    private function carriedApprovalResultUnknown(Order $order): array
+    {
+        $at = ($order->payment?->payment_meta ?? [])['kcp_approval_result_unknown_at'] ?? null;
+
+        return is_string($at) && $at !== '' ? ['kcp_approval_result_unknown_at' => $at] : [];
+    }
+
+    /**
+     * 승인 때의 과세 구분을 payment_meta 에 남긴다 — 이후 부분취소가 같은 구분으로 나가야 한다.
+     *
+     * 결제창은 면세분(면세 + 영세)이 있는 주문을 복합과세(TG03)로 승인한다. 승인 뒤에는 주문 합계와 환불 기록의
+     * 세금 값이 취소·교환으로 바뀌므로, 부분취소의 TG03 판정은 이 값을 근거로 삼는다(PaymentRefundListener).
+     *
+     * @param  Order  $order  승인한 주문 (아직 취소분이 없는 상태)
+     * @return array{kcp_mixed_tax: bool}
+     */
+    private function approvalTaxMeta(Order $order): array
+    {
+        $taxFree = method_exists($order, 'pgTaxFreeAmount')
+            ? $order->pgTaxFreeAmount()
+            : (float) ($order->total_tax_free_amount ?? 0);
+
+        return ['kcp_mixed_tax' => (int) round($taxFree) > 0];
     }
 
     /**

@@ -10,12 +10,15 @@ axes:
     - free_first
     - taxable_first
     - free_partial_quantity
+    - result_unknown
 
 effects:
   - free_item_cancel_sends_all_free      # 면세 상품 취소 → TG03, 공급가·부가세 0, 취소 금액 전액 비과세
   - taxable_item_cancel_sends_tax        # 과세 상품 취소 → TG03, 공급가 909·부가세 91·비과세 0
   - later_taxable_round_keeps_tg03       # 면세분이 소진된 뒤 과세 회차도 TG03 유지
   - order_totals_follow_cancelled_item   # 주문 세금 합계가 취소한 상품만큼 줄고 남은 상품은 결제완료 유지
+  - refund_result_unknown_survives_the_rollback  # KCP 취소 결과 불명(500) → 취소 롤백, 결제 정보 기록은 남고 관리자 조회가 낸다
 
 test_files:
   - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Feature/MixedTaxCancelFlowTest.php
+  - plugins/_bundled/sirsoft-pay_nhnkcp/resources/js/__tests__/layouts/adminOrderApprovalResultUnknown.test.ts

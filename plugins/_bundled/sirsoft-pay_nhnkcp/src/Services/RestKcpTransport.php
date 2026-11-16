@@ -51,6 +51,16 @@ class RestKcpTransport
 
     private const TIMEOUT_SECONDS = 45;
 
+    /** 요청 한 번이 기다릴 수 있는 최대 시간 — 연결 + 응답 */
+    public const MAX_REQUEST_SECONDS = self::CONNECT_TIMEOUT_SECONDS + self::TIMEOUT_SECONDS;
+
+    /**
+     * KCP 요청을 감싸는 잠금의 유지 시간 — 요청 두 번(승인 뒤 자동취소)과 앞뒤 DB 처리를 덮는다.
+     *
+     * 요청 대기보다 짧으면 응답을 기다리는 사이 잠금이 먼저 풀려 같은 결제의 환불·콜백이 동시에 진행된다.
+     */
+    public const LOCK_TTL_SECONDS = 2 * self::MAX_REQUEST_SECONDS + 10;
+
     private const MAX_RESPONSE_BYTES = 1048576;
 
     /**

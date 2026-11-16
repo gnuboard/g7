@@ -177,6 +177,7 @@ effects:
   # 에스크로 공통 통보 — 거래번호(tno) 대조
   - kcp_escrow_notify_retries_on_tno_mismatch_without_hooks
   - kcp_escrow_notify_with_matching_tno_fires_purchase_confirmed_hook
+  - approval_result_unknown_is_recorded_without_mutating_the_order   # 승인 결과 불명: 주문 상태 그대로, payment_meta 흔적, 관리자 조회가 흔적을 낸다
 
 # 미작성 원장의 9건은 모두 정리했다.
 #   - 5건은 테스트를 써서 effects 로 승격(재생 로그·유일 인덱스·취소 주문 복구 시점·승인 뒤 자동 취소·승인 뒤 실패 기록).
@@ -187,6 +188,7 @@ effects:
 
 test_files:
   - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Feature/Controllers/PaymentCallbackControllerTest.php
+  - plugins/_bundled/sirsoft-pay_nhnkcp/resources/js/__tests__/layouts/adminOrderApprovalResultUnknown.test.ts
   - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Feature/Controllers/PaymentCloseReportControllerTest.php
   - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Feature/Concerns/PreventsReplayCallbackTest.php
   - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Unit/Services/CliInjectionDefenseTest.php

@@ -48,6 +48,9 @@ class MixedTaxCancelFlowTest extends PluginTestCase
 
     private User $adminUser;
 
+    /** true 면 KCP 취소 요청이 HTTP 500 으로 끝난다(결과 불명) */
+    private bool $modifyFails = false;
+
     /**
      * REST 모드 설정, 취소 채번, 환불 리스너를 준비합니다.
      *
@@ -59,7 +62,7 @@ class MixedTaxCancelFlowTest extends PluginTestCase
 
         Queue::fake();
 
-        $this->adminUser = $this->createAdminUser(['sirsoft-ecommerce.orders.update', 'sirsoft-ecommerce.claims.execute-refund']);
+        $this->adminUser = $this->createAdminUser(['sirsoft-ecommerce.orders.read', 'sirsoft-ecommerce.orders.update', 'sirsoft-ecommerce.claims.execute-refund']);
 
         foreach ([SequenceType::CANCEL, SequenceType::REFUND] as $type) {
             $config = $type->getDefaultConfig();
@@ -93,7 +96,7 @@ class MixedTaxCancelFlowTest extends PluginTestCase
 
         HookListenerRegistrar::register(PaymentRefundListener::class, 'sirsoft-pay_nhnkcp');
 
-        Http::fake([self::MODIFY_URL => fn (Request $request) => Http::response([
+        Http::fake([self::MODIFY_URL => fn (Request $request) => $this->modifyFails ? Http::response('gateway timeout', 500) : Http::response([
             'res_cd' => '0000',
             'tno' => self::TNO,
             'mod_mny' => $request['mod_mny'],
@@ -184,6 +187,45 @@ class MixedTaxCancelFlowTest extends PluginTestCase
         $order->refresh();
         $this->assertEqualsWithDelta(1000, (float) $order->total_tax_amount, 0.001);
         $this->assertEqualsWithDelta(10000, (float) $order->total_tax_free_amount, 0.001);
+    }
+
+    /**
+     * KCP 취소 결과를 알 수 없으면(HTTP 500) 쇼핑몰은 취소를 되돌리지만, 결제 정보에 결과 불명 기록이 남고 관리자 KCP
+     * 거래 조회가 그 기록을 낸다 — 이커머스 트랜잭션이 롤백돼도 기록은 남아야 한다.
+     *
+     * @scenario order=result_unknown
+     *
+     * @effects refund_result_unknown_survives_the_rollback
+     *
+     * @return void 반환값 없음
+     */
+    public function test_unknown_cancel_result_is_recorded_after_the_rollback(): void
+    {
+        [$order, , $free] = $this->mixedTaxOrder();
+        $this->modifyFails = true;
+
+        $status = $this->actingAs($this->adminUser)
+            ->postJson("/api/modules/sirsoft-ecommerce/admin/orders/{$order->order_number}/cancel", [
+                'type' => 'partial',
+                'items' => [['order_option_id' => $free->id, 'cancel_quantity' => 1]],
+                'reason' => 'changed_mind',
+                'auto_advance_refund' => true,
+            ])
+            ->status();
+
+        $this->assertNotSame(200, $status);
+        $this->assertEquals(OrderStatusEnum::PAYMENT_COMPLETE, $free->refresh()->option_status);
+
+        $record = $order->payment->fresh()->payment_meta['kcp_refund_result_unknown'] ?? null;
+        $this->assertIsArray($record);
+        $this->assertSame(15000, $record['amount']);
+        $this->assertNotEmpty($record['at']);
+
+        $lookup = $this->actingAs($this->adminUser)
+            ->getJson("/api/plugins/sirsoft-pay_nhnkcp/admin/orders/{$order->order_number}/transaction-status")
+            ->assertOk();
+        $this->assertNotEmpty($lookup->json('data.refund_result_unknown_at'));
+        $this->assertNotEmpty($lookup->json('data.refund_result_unknown_amount_formatted'));
     }
 
     /**

@@ -14,6 +14,7 @@ use Modules\Sirsoft\Ecommerce\Models\Cart;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Models\ProductOption;
+use Plugins\Sirsoft\PayNhnkcp\Exceptions\KcpResultUnknownException;
 use Plugins\Sirsoft\PayNhnkcp\Services\NhnKcpApiService;
 use Plugins\Sirsoft\PayNhnkcp\Tests\PluginTestCase;
 
@@ -696,6 +697,7 @@ class PaymentCallbackControllerTest extends PluginTestCase
         $payment = $order->payment;
         $payment->refresh();
         $this->assertEquals($tno, $payment->transaction_id);
+        $this->assertFalse($payment->payment_meta['kcp_mixed_tax']);
     }
 
     /**
@@ -728,10 +730,12 @@ class PaymentCallbackControllerTest extends PluginTestCase
         $payment = $order->payment;
         $payment->refresh();
         $this->assertEquals($tno, $payment->transaction_id);
+        $this->assertTrue($payment->payment_meta['kcp_mixed_tax']);
     }
 
     /**
-     * 과세·비과세가 섞인 주문의 승인 콜백이 결제완료로 끝난다.
+     * 과세·비과세가 섞인 주문의 승인 콜백이 결제완료로 끝난다. 면세분이 있는 승인은 이후 부분취소가 TG03 으로 나가도록
+     * payment_meta.kcp_mixed_tax 를 남긴다(전액 과세는 false).
      *
      * @return void 반환값 없음
      *
@@ -758,6 +762,7 @@ class PaymentCallbackControllerTest extends PluginTestCase
         $response->assertRedirect("/shop/orders/{$order->order_number}/complete");
         $order->refresh();
         $this->assertEquals(OrderStatusEnum::PAYMENT_COMPLETE, $order->order_status);
+        $this->assertTrue($order->payment->fresh()->payment_meta['kcp_mixed_tax']);
     }
 
     // ===== 실패/취소 =====
@@ -917,6 +922,71 @@ class PaymentCallbackControllerTest extends PluginTestCase
         $this->assertEquals($paymentStatusBefore, $payment->payment_status, '비인증 콜백이 결제 상태를 바꿨습니다.');
         $this->assertNotEquals(OrderStatusEnum::CANCELLED, $order->order_status);
         $this->assertArrayNotHasKey('failure_stage', $payment->payment_meta ?? []);
+    }
+
+    /**
+     * 승인 요청 뒤 결과를 알 수 없으면(시간 초과 등) 주문 상태는 그대로 두고 결제 정보에 흔적만 남긴다 —
+     * 관리자 KCP 거래 조회가 그 흔적으로 대사를 알린다. 고객이 다시 결제해 성공해도 흔적은 이어진다.
+     *
+     * @return void 반환값 없음
+     *
+     * @effects approval_result_unknown_is_recorded_without_mutating_the_order
+     */
+    public function test_auth_callback_records_an_unknown_approval_result_without_mutating_the_order(): void
+    {
+        $order = $this->createTestOrder(50000);
+        $this->mockPluginSettings();
+        // 첫 승인은 결과 불명, 고객이 다시 결제한 두 번째 승인은 성공 — 같은 요청 처리기가 같은 목을 쓴다.
+        $retry = $this->makeCliResponse('KCP_TNO_RETRY', $order->order_number, 50000);
+        $calls = 0;
+        $mock = $this->createMock(NhnKcpApiService::class);
+        $mock->method('approvePayment')->willReturnCallback(function () use (&$calls, $retry) {
+            if (++$calls === 1) {
+                throw new KcpResultUnknownException('result unknown');
+            }
+
+            return $retry;
+        });
+        $mock->expects($this->never())->method('cancelPayment');
+        $this->app->instance(NhnKcpApiService::class, $mock);
+
+        $statusBefore = $order->order_status;
+
+        $response = $this->post(
+            '/plugins/sirsoft-pay_nhnkcp/payment/callback',
+            $this->makeCallbackParams($order->order_number, 50000)
+        );
+
+        $response->assertRedirect();
+        $this->assertStringContainsString('error=confirm_failed', $response->headers->get('Location'));
+
+        $order->refresh();
+        $payment = $order->payment->fresh();
+        $this->assertEquals($statusBefore, $order->order_status);
+        $this->assertNotEmpty($payment->payment_meta['kcp_approval_result_unknown_at'] ?? null);
+        $this->assertArrayNotHasKey('failure_stage', $payment->payment_meta);
+
+        $admin = $this->createAdminUser(['sirsoft-ecommerce.orders.read']);
+        $this->actingAs($admin)
+            ->getJson("/api/plugins/sirsoft-pay_nhnkcp/admin/orders/{$order->order_number}/transaction-status")
+            ->assertOk()
+            ->assertJsonPath('data.tno', null);
+        $this->assertNotEmpty($this->actingAs($admin)
+            ->getJson("/api/plugins/sirsoft-pay_nhnkcp/admin/orders/{$order->order_number}/transaction-status")
+            ->json('data.approval_result_unknown_at'));
+
+        // 고객이 다시 결제해 성공해도 흔적은 남는다 — 첫 승인이 실제로 성립했다면 바로 이 주문이 이중 청구다.
+        $this->post(
+            '/plugins/sirsoft-pay_nhnkcp/payment/callback',
+            $this->makeCallbackParams($order->order_number, 50000, ['tno' => 'KCP_TNO_RETRY'])
+        )->assertRedirect("/shop/orders/{$order->order_number}/complete");
+
+        $this->assertNotEmpty($order->payment->fresh()->payment_meta['kcp_approval_result_unknown_at'] ?? null);
+        $status = $this->actingAs($admin)
+            ->getJson("/api/plugins/sirsoft-pay_nhnkcp/admin/orders/{$order->order_number}/transaction-status")
+            ->assertOk()
+            ->assertJsonPath('data.tno', 'KCP_TNO_RETRY');
+        $this->assertNotEmpty($status->json('data.approval_result_unknown_at'));
     }
 
     /**
