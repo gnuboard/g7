@@ -259,6 +259,56 @@ const KCP_PAY_METHOD: Record<string, string> = {
     phone:           '000010000000',
 };
 
+/** KCP 가 오류로 처리할 수 있는 문자 — 서버 `KcpText::FORBIDDEN_CHARS` 와 같다(표준결제 연동가이드 v1.0.2 p.3) */
+const KCP_FORBIDDEN_CHARS = /[,&;\r\n\\|'"<>]/g;
+
+/**
+ * 금지 문자를 공백으로 바꾸고 제어문자를 지운 뒤 UTF-8 글자 경계에서 바이트 수로 자른다.
+ * 서버 `KcpText::clean()` 과 같은 규칙이다.
+ *
+ * @param value 원문
+ * @param maxBytes 최대 바이트
+ * @returns 정리한 문자열
+ */
+function kcpCleanText(value: string, maxBytes: number): string {
+    // eslint-disable-next-line no-control-regex
+    const cleaned = String(value ?? '').replace(KCP_FORBIDDEN_CHARS, ' ').replace(/[\x00-\x1F\x7F]/g, '').trim();
+    const encoder = new TextEncoder();
+    let out = '';
+    let bytes = 0;
+    for (const char of cleaned) {
+        const size = encoder.encode(char).length;
+        if (bytes + size > maxBytes) {
+            break;
+        }
+        out += char;
+        bytes += size;
+    }
+    return out.trimEnd();
+}
+
+/**
+ * 결제창 상품명(`good_name`) — 100 바이트(가이드 p.20).
+ *
+ * @param value 상품명 원문
+ * @returns 정리한 상품명
+ */
+export function kcpGoodName(value: string): string {
+    return kcpCleanText(value, 100);
+}
+
+/**
+ * 휴대폰 결제 필수 회원 식별값(`shop_user_id`, 20 바이트, 가이드 p.21). 결제창 데이터에 회원 ID 가 없어
+ * 주문마다 유일한 주문번호를 쓴다 — 서버 `KcpText::shopUserId()` 와 같다.
+ *
+ * @param orderNumber 주문번호
+ * @param payMethod PC 결제창 결제수단 코드
+ * @returns 휴대폰 결제면 `{ shop_user_id }`, 아니면 빈 객체
+ */
+export function buildKcpShopUserIdField(orderNumber: string, payMethod: string): Record<string, string> {
+    return payMethod === '000010000000' ? { shop_user_id: kcpCleanText(orderNumber, 20) } : {};
+}
+
 /**
  * PC 결제창에 넘길 KCP 결제수단 비트마스크를 정합니다.
  *
@@ -600,6 +650,8 @@ async function handleMobilePayment(
     }
 
     document.body.appendChild(form);
+    // 가이드 p.9 — 결제창을 연 창의 이름을 tar_opener 로 선언하지 않으면 앱카드 등에서 돌아올 때 결제가 원활하지 않을 수 있다
+    window.name = 'tar_opener';
     form.submit();
 
     // 페이지가 pay_url 로 이동하므로 Promise는 자연스럽게 중단됨
@@ -629,7 +681,7 @@ async function handlePcPayment(
     const fields: Record<string, string> = {
         site_cd: siteCd,
         ordr_idxx: pgPaymentData.order_number,
-        good_name: pgPaymentData.order_name,
+        good_name: kcpGoodName(pgPaymentData.order_name),
         good_mny: String(pgPaymentData.amount),
         buyr_name: pgPaymentData.customer_name ?? '',
         buyr_mail: pgPaymentData.customer_email ?? '',
@@ -639,6 +691,7 @@ async function handlePcPayment(
     };
 
     Object.assign(fields, buildKcpTaxFields(pgPaymentData));
+    Object.assign(fields, buildKcpShopUserIdField(pgPaymentData.order_number, payMethod));
     Object.assign(fields, buildKcpEasyPayReturnFields(paymentMethod, isEasyPay));
 
     // 가상계좌 전용 파라미터

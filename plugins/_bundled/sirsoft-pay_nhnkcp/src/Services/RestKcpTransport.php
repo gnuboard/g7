@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Log;
 use Plugins\Sirsoft\PayNhnkcp\Exceptions\KcpResultUnknownException;
 use Plugins\Sirsoft\PayNhnkcp\Exceptions\NhnKcpApiException;
 use Plugins\Sirsoft\PayNhnkcp\Support\KcpPayType;
+use Plugins\Sirsoft\PayNhnkcp\Support\KcpText;
 use Throwable;
 
 /**
@@ -44,7 +45,7 @@ class RestKcpTransport
     private const MODIFY_TYPES = ['STSC', 'STPC', 'STE1'];
 
     /** KCP 가 요청 값에서 허용하지 않는 문자 (쉼표·&·;·줄바꿈·역슬래시·|·따옴표·부등호) */
-    private const FORBIDDEN_CHARS = [',', '&', ';', "\r", "\n", '\\', '|', "'", '"', '<', '>'];
+    private const FORBIDDEN_CHARS = KcpText::FORBIDDEN_CHARS;
 
     private const CONNECT_TIMEOUT_SECONDS = 10;
 
@@ -268,7 +269,7 @@ class RestKcpTransport
         $body = [
             'site_cd' => $siteCd,
             'ordr_idxx' => $ordrIdxx,
-            'good_name' => $this->cleanText($goodName, 100),
+            'good_name' => KcpText::goodName($goodName),
             'good_mny' => (string) $goodMny,
             'pay_method' => $payMethod,
             'Ret_URL' => $retUrl,
@@ -456,17 +457,14 @@ class RestKcpTransport
     }
 
     /**
-     * 자유 문자열에서 KCP 금지 문자·제어문자를 빼고 길이를 자른다.
+     * 자유 문자열에서 KCP 금지 문자·제어문자를 빼고 바이트 수로 자른다 — 가이드는 길이를 바이트로 정한다.
      *
      * @param  string  $value  원문
-     * @param  int  $maxChars  최대 글자 수
+     * @param  int  $maxBytes  최대 바이트
      * @return string 정리한 문자열
      */
-    private function cleanText(string $value, int $maxChars): string
+    private function cleanText(string $value, int $maxBytes): string
     {
-        $value = str_replace(self::FORBIDDEN_CHARS, ' ', $value);
-        $value = (string) preg_replace('/[\x00-\x1F\x7F]/u', '', $value);
-
-        return mb_substr(trim($value), 0, $maxChars);
+        return KcpText::clean($value, $maxBytes);
     }
 }

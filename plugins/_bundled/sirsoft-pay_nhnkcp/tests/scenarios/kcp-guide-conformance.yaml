@@ -1,0 +1,30 @@
+# e2e:allow 결제창 필드·영수증 주소 규칙 — KCP 결제창은 외부 테스트 서버라 필드와 응답 값으로 잰다
+feature: NHN KCP 표준결제 연동가이드 v1.0.2 준수 (결제창 필드·상품명·영수증)
+
+description: |
+  공식 가이드 v1.0.2 와 PHP 샘플 대조에서 나온 결제창 필수·주의 항목. 모바일 결제창 창 이름(tar_opener),
+  모바일 PayUrl 필드, 휴대폰 결제 shop_user_id, 상품명 100바이트·금지 문자 정리(PHP KcpText 와 TS 같은 규칙),
+  계좌이체 거래명세표 acnt_bill 과 현금영수증 번호 cash_authno.
+
+axes:
+  rule:
+    - forbidden_chars
+    - byte_limit
+    - shop_user_id
+    - tar_opener
+    - mobile_fields
+    - bank_receipt
+
+effects:
+  - good_name_strips_forbidden_chars            # 금지 문자는 공백, 제어문자는 삭제
+  - good_name_is_cut_at_100_bytes               # UTF-8 글자 경계에서 100 바이트
+  - shop_user_id_fits_20_bytes                  # 휴대폰 결제에만, 20 바이트 이내
+  - mobile_window_named_tar_opener              # 모바일 결제창 폼 전송 직전 창 이름
+  - mobile_fields_follow_kcp_guide              # 모바일 필드에 PayUrl·정리한 상품명·휴대폰 shop_user_id
+  - bank_receipt_uses_account_bill_and_cash_authno  # 계좌이체 acnt_bill, 현금영수증 cash_authno
+
+test_files:
+  - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Unit/Support/KcpTextTest.php
+  - plugins/_bundled/sirsoft-pay_nhnkcp/resources/js/__tests__/handlers/requestPayment.kcpGuide.test.ts
+  - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Feature/Controllers/MobileApprovalControllerTest.php
+  - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Feature/Controllers/UserReceiptControllerTest.php

@@ -19,6 +19,7 @@ use Plugins\Sirsoft\PayNhnkcp\Concerns\RecordsPaymentWindowClosure;
 use Plugins\Sirsoft\PayNhnkcp\Concerns\VerifiesOrderOwnership;
 use Plugins\Sirsoft\PayNhnkcp\Exceptions\NhnKcpApiException;
 use Plugins\Sirsoft\PayNhnkcp\Services\KcpSoapService;
+use Plugins\Sirsoft\PayNhnkcp\Support\KcpText;
 
 /**
  * KCP SmartPhone Pay 승인키 컨트롤러
@@ -193,7 +194,7 @@ class MobileApprovalController
 
             $result = $this->soapService->getApprovalKey(
                 orderNumber: $validated['order_number'],
-                goodName: $validated['good_name'],
+                goodName: KcpText::goodName($validated['good_name']),
                 amount: (int) $validated['amount'],
                 payMethod: $mobilePayMethod,
                 retUrl: $retUrl,
@@ -211,7 +212,7 @@ class MobileApprovalController
                 'ordr_idxx' => $validated['order_number'],
                 'pay_method' => $mobilePayMethod,
                 'good_mny' => (string) $validated['amount'],
-                'good_name' => $validated['good_name'],
+                'good_name' => KcpText::goodName($validated['good_name']),
                 'buyr_name' => $validated['buyr_name'] ?? '',
                 'buyr_mail' => $validated['buyr_mail'] ?? '',
                 'buyr_tel1' => $validated['buyr_tel1'] ?? '',
@@ -221,8 +222,15 @@ class MobileApprovalController
                 'quotaopt' => '12',
                 'currency' => '410',
                 'approval_key' => $result['approval_key'],
+                // 가이드 v1.0.2 p.11 필수 — 거래등록이 돌려준 결제창 주소를 그대로 싣는다(이미 호스트 검증을 거쳤다)
+                'PayUrl' => $result['pay_url'],
                 ...($order !== null ? $this->buildTaxFields($order, (int) $validated['amount']) : []),
             ];
+
+            // 휴대폰 결제 필수 회원 식별값(가이드 p.11)
+            if ($mobilePayMethod === 'MOBX') {
+                $fields['shop_user_id'] = KcpText::shopUserId($validated['order_number']);
+            }
 
             // 가상계좌 전용 파라미터
             if ($mobilePayMethod === 'VCNT') {

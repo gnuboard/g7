@@ -634,6 +634,8 @@ class PaymentCallbackControllerTest extends PluginTestCase
                 'buyr_tel1' => '01012345678',
                 'account' => '1234567890123456',
                 'unexpected_sensitive' => 'store-me-not',
+                'cash_authno' => '591234567',
+                'cash_no' => '20370466727800',
             ]
         ));
 
@@ -651,6 +653,9 @@ class PaymentCallbackControllerTest extends PluginTestCase
         $this->assertTrue($meta['pg_response_sanitized'] ?? false);
         $this->assertSame($tno, $meta['pg_raw_response']['tno'] ?? null);
         $this->assertSame('APP12345', $meta['pg_raw_response']['app_no'] ?? null);
+        // 계좌이체 현금영수증 번호 — 가이드 p.29 응답 키, 영수증 링크가 쓴다
+        $this->assertSame('591234567', $meta['pg_raw_response']['cash_authno'] ?? null);
+        $this->assertSame('20370466727800', $meta['pg_raw_response']['cash_no'] ?? null);
         $this->assertArrayNotHasKey('card_no', $meta['pg_raw_response']);
         $this->assertArrayNotHasKey('buyr_name', $meta['pg_raw_response']);
         $this->assertArrayNotHasKey('buyr_mail', $meta['pg_raw_response']);

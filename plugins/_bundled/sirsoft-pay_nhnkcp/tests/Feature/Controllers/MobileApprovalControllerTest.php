@@ -187,6 +187,37 @@ class MobileApprovalControllerTest extends PluginTestCase
     // ===== 기본 승인키 획득 =====
 
     /**
+     * 결제창 필드는 표준결제 연동가이드 v1.0.2 를 따른다 — 필수 `PayUrl`, 100바이트·금지 문자 정리한 상품명,
+     * 휴대폰 결제의 필수 `shop_user_id`.
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario rule=mobile_fields
+     *
+     * @effects mobile_fields_follow_kcp_guide
+     */
+    public function test_mobile_fields_follow_the_kcp_standard_payment_guide(): void
+    {
+        $order = $this->createOrder(10000);
+        $this->mockSoapService('APPROVAL_GUIDE');
+        $this->mockPluginSettings();
+
+        $card = $this->actingAs($order->user)->postJson(self::APPROVAL_KEY_ENDPOINT, $this->approvalKeyPayload($order, [
+            'good_name' => '상품 <A>, "B" & C;'.str_repeat('가', 40),
+        ]));
+
+        $card->assertOk()->assertJsonPath('data.fields.PayUrl', self::TEST_PAY_URL);
+        $goodName = (string) $card->json('data.fields.good_name');
+        $this->assertLessThanOrEqual(100, strlen($goodName));
+        $this->assertDoesNotMatchRegularExpression('/[<>,"&;]/', $goodName);
+        $this->assertNull($card->json('data.fields.shop_user_id'), '휴대폰 결제가 아니면 보내지 않는다');
+
+        $phone = $this->actingAs($order->user)->postJson(self::APPROVAL_KEY_ENDPOINT, $this->approvalKeyPayload($order, ['pay_method' => 'phone']));
+
+        $phone->assertOk()->assertJsonPath('data.fields.shop_user_id', $order->order_number);
+    }
+
+    /**
      * 승인키 요청이 KCP 결제 주소와 결제창 필드(승인키·주문번호·금액)를 돌려준다.
      *
      * @return void 반환값 없음

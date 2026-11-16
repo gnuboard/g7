@@ -92,6 +92,9 @@ class PaymentCallbackController
         'bank_name',
         'cash_yn',
         'receipt_no',
+        // 계좌이체 현금영수증 승인번호·거래번호 — REST 승인 응답 키(가이드 p.29), 영수증 링크가 쓴다
+        'cash_authno',
+        'cash_no',
     ];
 
     private const VBANK_NOTIFY_RESPONSE_KEYS = [
