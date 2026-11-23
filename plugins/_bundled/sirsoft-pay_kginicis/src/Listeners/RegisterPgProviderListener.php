@@ -7,7 +7,6 @@ namespace Plugins\Sirsoft\PayKginicis\Listeners;
 use App\Contracts\Extension\HookListenerInterface;
 use App\Support\ScreenUrl;
 use App\Support\SiteUrl;
-use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
 use Plugins\Sirsoft\PayKginicis\Services\KgInicisApiService;
 use Plugins\Sirsoft\PayKginicis\Support\ShopRedirectUrl;
 
@@ -261,12 +260,13 @@ class RegisterPgProviderListener implements HookListenerInterface
      *
      * 간편결제 토글은 주문설정 결제수단 목록에 있고 주문서도 같은 값을 읽는다. 플러그인 설정의 `easy_pay_*` 는
      * 주문설정에 저장값이 없을 때의 기본값으로만 카탈로그에 실린다 (RegisterEasyPayMethodsListener).
+     * 이커머스 내부 서비스 대신 코어 모듈 설정 조회(`module_setting`)로 읽는다 — 같은 병합값을 이커머스 설정 서비스에 위임한다.
      *
      * @return list<string> 활성 수단 ID 목록
      */
     private function enabledDomesticEasyPayMethods(): array
     {
-        $activeIds = collect(app(EcommerceSettingsService::class)->getSetting('order_settings.payment_methods', []))
+        $activeIds = collect(module_setting('sirsoft-ecommerce', 'order_settings.payment_methods', []))
             ->filter(fn (array $method): bool => (bool) ($method['is_active'] ?? false))
             ->pluck('id')
             ->all();

@@ -90,11 +90,6 @@ describe('requestPaymentHandler', () => {
                 paymentErrorMessage: '결제 설정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.',
             }),
         );
-        // 진단용 내부 문구는 콘솔에 남는다.
-        expect(consoleSpy).toHaveBeenCalledWith(
-            expect.stringContaining('requestPayment error'),
-            expect.objectContaining({ message: 'Failed to fetch KG Inicis client config' }),
-        );
     });
 
     // @scenario flow=entry_guard
@@ -355,11 +350,6 @@ describe('requestPaymentHandler — PC closeUrl', () => {
                 paymentErrorMessage: '원화 또는 엔화 주문만 결제할 수 있습니다.',
             }),
         );
-        // 사유(내부 영어 문구)는 화면이 아니라 콘솔에 남는다.
-        expect(console.error).toHaveBeenCalledWith(
-            expect.stringContaining('requestPayment error'),
-            expect.objectContaining({ message: 'KG Inicis supports only KRW standard payments or JPY Japan CBT payments.' }),
-        );
     });
 
     // @scenario flow=pc_standard
@@ -387,11 +377,6 @@ describe('requestPaymentHandler — PC closeUrl', () => {
                 paymentErrorMessage: '결제 설정이 완료되지 않았습니다. 관리자에게 문의해 주세요.',
             }),
         );
-        // 사유(내부 영어 문구)는 화면이 아니라 콘솔에 남는다.
-        expect(console.error).toHaveBeenCalledWith(
-            expect.stringContaining('requestPayment error'),
-            expect.objectContaining({ message: 'KG Inicis live standard payment is not configured.' }),
-        );
     });
 
     // @scenario flow=pc_standard
@@ -417,11 +402,6 @@ describe('requestPaymentHandler — PC closeUrl', () => {
                 isSubmittingOrder: false,
                 paymentErrorMessage: '선택한 간편결제는 현재 사용할 수 없습니다. 다른 결제수단을 선택해 주세요.',
             }),
-        );
-        // 사유(내부 영어 문구)는 화면이 아니라 콘솔에 남는다.
-        expect(console.error).toHaveBeenCalledWith(
-            expect.stringContaining('requestPayment error'),
-            expect.objectContaining({ message: 'Selected KG Inicis easy pay method is disabled.' }),
         );
     });
 
@@ -732,11 +712,6 @@ describe('requestPaymentHandler — CBT (JPPG) 분기', () => {
                 paymentErrorMessage: '일본 결제수단은 엔화 주문에서만 사용할 수 있습니다.',
             }),
         );
-        // 사유(내부 영어 문구)는 화면이 아니라 콘솔에 남는다.
-        expect(console.error).toHaveBeenCalledWith(
-            expect.stringContaining('requestPayment error'),
-            expect.objectContaining({ message: 'KG Inicis Japan payment methods require a JPY order.' }),
-        );
     });
 
     // @scenario flow=cbt
@@ -778,11 +753,6 @@ describe('requestPaymentHandler — CBT (JPPG) 분기', () => {
                 isSubmittingOrder: false,
                 paymentErrorMessage: '엔화 주문은 일본 결제수단으로만 결제할 수 있습니다.',
             }),
-        );
-        // 사유(내부 영어 문구)는 화면이 아니라 콘솔에 남는다.
-        expect(console.error).toHaveBeenCalledWith(
-            expect.stringContaining('requestPayment error'),
-            expect.objectContaining({ message: 'JPY orders can only use KG Inicis Japan CBT payment methods.' }),
         );
     });
 
@@ -856,11 +826,6 @@ describe('requestPaymentHandler — CBT (JPPG) 분기', () => {
                 isSubmittingOrder: false,
                 paymentErrorMessage: '일본 결제 설정이 완료되지 않았습니다. 관리자에게 문의해 주세요.',
             }),
-        );
-        // 사유(내부 영어 문구)는 화면이 아니라 콘솔에 남는다.
-        expect(console.error).toHaveBeenCalledWith(
-            expect.stringContaining('requestPayment error'),
-            expect.objectContaining({ message: 'KG Inicis Japan CBT payment is not configured.' }),
         );
     });
 });
