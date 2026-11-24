@@ -78,11 +78,26 @@ describe('shouldUseProPayment', () => {
 
     // @scenario flow=pro_routing
     // @effects pro_routing_keeps_unsupported_payments_on_the_legacy_module
-    it('PRO 규격에 없는 1,000원 미만 결제와 PC 카드 포인트는 기존 모듈에 남긴다', () => {
+    it('소액 승인 검증 전에는 1,000원 미만 결제를 기존 모듈에 남긴다', () => {
         expect(decide({ amount: 999 })).toBe(false);
         expect(decide({ amount: 1000 })).toBe(true);
+    });
+
+    // @scenario flow=pro_routing
+    // @effects pro_credit_point_fallback_applies_only_to_pc_card
+    it('카드 포인트가 켜진 상점은 PC 일반 카드만 기존 결제창으로 연다', () => {
         expect(decide({ use_credit_point: true }, 'card', false)).toBe(false);
         expect(decide({ use_credit_point: true }, 'card', true)).toBe(true);
+    });
+
+    // @scenario flow=pro_routing
+    // @effects pro_credit_point_fallback_applies_only_to_pc_card
+    it.each([
+        'bank', 'vbank', 'phone', 'kginicis_samsung_pay', 'kginicis_lpay', 'kginicis_kakaopay', 'kginicis_naverpay',
+    ])('카드 포인트가 켜져도 PC %s는 자체 PRO 진입 조건을 따른다', (method) => {
+        expect(decide({ use_credit_point: true, amount: 1000 }, method)).toBe(true);
+        expect(decide({ use_credit_point: true, amount: 999 }, method)).toBe(false);
+        expect(decide({ use_credit_point: true, pro_enabled: false }, method)).toBe(false);
     });
 });
 

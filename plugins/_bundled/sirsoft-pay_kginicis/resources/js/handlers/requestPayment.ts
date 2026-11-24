@@ -527,7 +527,7 @@ export const PRO_EASY_PAY_CODES: Record<string, string> = {
     kginicis_naverpay:    'N',
 };
 
-/** PRO 규격에 `below1000` 대응 옵션이 없어 이 금액 미만은 기존 결제 모듈로 연다 */
+/** 소액 결제의 승인 호환성을 확인할 때까지 유지하는 PRO 전환 기준 */
 const PRO_MIN_AMOUNT = 1000;
 
 const PRO_GOODS_MAX_BYTES = 80;
@@ -673,13 +673,13 @@ async function requestMobileKoreanPayment(
 /**
  * 이 결제를 INIpay PRO 결제창으로 열 수 있는지 판정합니다.
  *
- * PRO 규격에 대응 항목이 없는 기능(1,000원 미만 결제·PC 카드 포인트)과 코드를 모르는 간편결제는 기존 결제
- * 모듈에 남겨 기능을 잃지 않게 한다.
+ * 소액 승인과 기존 포인트 선택·차감의 호환성을 확인할 때까지 해당 경로는 기존 결제창을 쓴다.
+ * 카드 포인트 설정은 PC 일반 신용카드의 결제창 선택에만 관여한다.
  *
  * @param config 클라이언트 설정
  * @param pgPaymentData 서버 결제 데이터
  * @param paymentMethod 결제수단 ID
- * @param _isMobile 기존 호출부 호환용 기기 인자. 예약 옵션은 PC·모바일 공통이다.
+ * @param isMobile 모바일 기기 여부
  * @returns PRO 결제창을 쓰면 true
  */
 export function shouldUseProPayment(
@@ -689,11 +689,12 @@ export function shouldUseProPayment(
     isMobile: boolean,
 ): boolean {
     const isSupportedMethod = paymentMethod in PRO_PAY_TYPE_MAP || paymentMethod in PRO_EASY_PAY_CODES;
+    const needsLegacyPcCardPoint = !isMobile && paymentMethod === 'card' && config.use_credit_point;
 
     return config.pro_enabled === true
         && isSupportedMethod
         && Number(pgPaymentData.amount) >= PRO_MIN_AMOUNT
-        && (isMobile || !config.use_credit_point);
+        && !needsLegacyPcCardPoint;
 }
 
 /**

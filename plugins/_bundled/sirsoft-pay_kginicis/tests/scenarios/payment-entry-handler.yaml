@@ -20,7 +20,8 @@ effects:
   - mobile_form_follows_manual
   - sdk_host_allowlisted
   - tax_split_follows_manual   # 면세분 있음: PC tax·taxfree / 모바일 P_TAX·P_TAXFREE(합 규칙 = KCP·나이스), 없음: 미전송
-  - pro_routing_keeps_unsupported_payments_on_the_legacy_module   # 해시키 없음·코드 없는 수단·1,000원 미만·PC 카드 포인트
+  - pro_routing_keeps_unsupported_payments_on_the_legacy_module   # 해시키 없음·코드 없는 수단·1,000원 미만
+  - pro_credit_point_fallback_applies_only_to_pc_card
   - pro_reserved_is_json_with_valid_buyer_fields_only
   - pro_reserved_carries_the_payment_options
   - pro_pc_easy_pay_opens_directly
