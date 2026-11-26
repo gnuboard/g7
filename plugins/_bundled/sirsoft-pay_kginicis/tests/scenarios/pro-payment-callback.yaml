@@ -33,6 +33,8 @@ effects:
   - pro_approval_without_a_status_is_net_cancelled   # 상태가 없으면 거절이 아니라 승인 여부를 모르는 응답이다 — 되돌리지 않으면 승인이 남는다
   - pro_approval_ignores_the_tid_sent_by_the_browser   # 응답에 없는 거래번호를 콜백 P_TID 로 메우면 위조값이 결제완료로 저장된다
   - pro_local_failure_falls_back_to_the_cancel_api_when_net_cancel_fails
+  - pro_approval_is_net_cancelled_if_the_order_is_cancelled_during_approval
+  - pro_approval_does_not_cancel_a_transaction_already_recorded_and_cancelled
   - pro_vbank_issue_stores_the_account_and_blocks_replay
   - pro_claim_payment_is_approved
   - pro_claim_amount_mismatch_is_net_cancelled

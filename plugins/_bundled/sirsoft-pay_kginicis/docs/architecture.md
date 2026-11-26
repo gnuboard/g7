@@ -58,6 +58,11 @@ Listeners (RegisterPgProviderListener 등 — 이커머스 레지스트리 등�
 계산하고(`mutatePaymentMetaWithLock`), 일본 CBT 대사 기록은 주문 meta 의 자기 키(`kginicis_cbt_reconciliation`)만
 주문 행 잠금 아래 바꿉니다(`mutateOrderMetaWithLock`).
 
+INIpay PRO 승인 콜백과 결제창 닫힘 보고는 같은 주문 락을 공유합니다. PG 요청이 끝나면
+이커머스 계약의 주문·결제 행 잠금 안에서 승인이나 가상계좌 발급을 반영할 수 있는지 다시 확인합니다.
+반영이 건너뛰어진 경우 현재 결제의 거래번호와 대조해 이미 기록된 거래를 보호하고
+새로 승인되거나 발급됐지만 기록되지 않은 거래의 취소를 요청합니다.
+
 미들웨어(`InicisNotifyIpWhitelist`)는 이 흐름과 별도 레인에서 가상계좌/CBT 편의점 입금통보
 라우트 앞단을 지킵니다 — Service 계층이 아니라 라우팅 계층에서 걸러야 신뢰할 수 없는 발신자의
 요청이 애초에 비즈니스 로직에 닿지 않습니다.

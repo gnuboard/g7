@@ -1419,7 +1419,7 @@ _이 엔드포인트는 JSON `data` 를 반환하지 않습니다. 브라우저 
 
 | 리다이렉트 대상 | 조건 | 쿼리 파라미터 |
 | --- | --- | --- |
-| 성공 URL (`redirect_success_url`, 기본 `{shopBase}/orders/{orderId}/complete`) | 서버 승인 성공(결제완료 또는 가상계좌 발급), 이미 반영한 인증의 재전송 | 없음 (주문번호는 경로에 치환) |
+| 성공 URL (`redirect_success_url`, 기본 `{shopBase}/orders/{orderId}/complete`) | 승인 또는 발급 결과가 주문에 반영됐을 때, 이미 반영한 인증의 재전송 | 없음 (주문번호는 경로에 치환) |
 | 실패 URL (`redirect_fail_url`, 기본 `{shopBase}/checkout`) | 인증 실패·검증 실패·승인 실패 | `error` (`invalid_params` \| `order_id_missing` \| `missing_fields` \| `req_url_invalid` \| `order_not_found` \| `order_not_payable` \| `invalid_payment_currency` \| `amount_mismatch` \| `approve_failed` 등), `message`, `orderId` |
 
 **응답 예시**
@@ -1454,6 +1454,8 @@ INIpay PRO 결제창(PC·모바일 공통, KRW)의 인증 결과를 수신해 �
 주문번호 자리(`P_OID`)에 클레임 추가결제 결제번호(`CP` 채번)가 실려 오면 클레임 결제 건을 승인하고 신청서 상세로 리다이렉트합니다.
 
 주의사항: (1) 망취소는 승인 뒤에도 인증 거래번호로 동작합니다. 그래서 이미 반영한 인증(`P_AUTH_TID`)이 다시 오면 승인·망취소 없이 성공 페이지로 복귀하고, 결제할 수 없는 주문은 승인 전에 `error=order_not_payable` 로 끝냅니다. (2) 승인 요청이 실패했거나 승인 뒤 로컬 처리가 실패하면 망취소를 먼저 시도하고, 망취소가 거절되면 승인 거래번호로 취소 API 를 호출합니다. 승인 거래번호 기준 망취소 가능 시간은 1분입니다. (3) PG 가 승인을 거절한 경우에는 되돌릴 거래가 없으므로 망취소를 보내지 않습니다. (4) 승인 결과가 가상계좌면 결제완료 처리를 하지 않고 계좌 정보만 저장해 입금대기로 두며, 입금통보는 모바일 가상계좌 입금통보 주소로 받습니다.
+
+승인 중 주문이 취소되면 `order_not_payable`로 돌아갑니다. 주문에 기록되지 않은 거래는 망취소를 시도하며, 이미 기록된 동일 거래에 망취소를 중복 요청하지 않습니다.
 
 리다이렉트 주소는 요청 Host 가 아니라 사용자 화면 주소 기준 절대 URL 로 만듭니다.
 
@@ -1501,7 +1503,7 @@ _이 엔드포인트는 JSON `data` 를 반환하지 않습니다. 브라우저 
 
 | 리다이렉트 대상 | 조건 | 쿼리 파라미터 |
 | --- | --- | --- |
-| 성공 URL (`redirect_success_url`, 기본 `{shopBase}/orders/{orderId}/complete`) | 서버 승인 성공(결제완료 또는 가상계좌 발급), 이미 반영한 인증의 재전송 | 없음 (주문번호는 경로에 치환) |
+| 성공 URL (`redirect_success_url`, 기본 `{shopBase}/orders/{orderId}/complete`) | 승인 또는 발급 결과가 주문에 반영됐을 때, 이미 반영한 인증의 재전송 | 없음 (주문번호는 경로에 치환) |
 | 실패 URL (`redirect_fail_url`, 기본 `{shopBase}/checkout`) | 인증 실패·검증 실패·승인 실패 | `error` (`invalid_params` \| `order_id_missing` \| `missing_fields` \| `req_url_invalid` \| `order_not_found` \| `order_not_payable` \| `invalid_payment_currency` \| `amount_mismatch` \| `approve_failed` 등), `message`, `orderId` |
 
 **응답 예시**
@@ -1536,6 +1538,8 @@ INIpay PRO 결제창(PC·모바일 공통, KRW)의 인증 결과를 수신해 �
 주문번호 자리(`P_OID`)에 클레임 추가결제 결제번호(`CP` 채번)가 실려 오면 클레임 결제 건을 승인하고 신청서 상세로 리다이렉트합니다.
 
 주의사항: (1) 망취소는 승인 뒤에도 인증 거래번호로 동작합니다. 그래서 이미 반영한 인증(`P_AUTH_TID`)이 다시 오면 승인·망취소 없이 성공 페이지로 복귀하고, 결제할 수 없는 주문은 승인 전에 `error=order_not_payable` 로 끝냅니다. (2) 승인 요청이 실패했거나 승인 뒤 로컬 처리가 실패하면 망취소를 먼저 시도하고, 망취소가 거절되면 승인 거래번호로 취소 API 를 호출합니다. 승인 거래번호 기준 망취소 가능 시간은 1분입니다. (3) PG 가 승인을 거절한 경우에는 되돌릴 거래가 없으므로 망취소를 보내지 않습니다. (4) 승인 결과가 가상계좌면 결제완료 처리를 하지 않고 계좌 정보만 저장해 입금대기로 두며, 입금통보는 모바일 가상계좌 입금통보 주소로 받습니다.
+
+승인 중 주문이 취소되면 `order_not_payable`로 돌아갑니다. 주문에 기록되지 않은 거래는 망취소를 시도하며, 이미 기록된 동일 거래에 망취소를 중복 요청하지 않습니다.
 
 리다이렉트 주소는 요청 Host 가 아니라 사용자 화면 주소 기준 절대 URL 로 만듭니다.
 

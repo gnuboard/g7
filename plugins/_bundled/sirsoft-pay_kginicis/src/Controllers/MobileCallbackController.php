@@ -8,13 +8,17 @@ use App\Extension\HookManager;
 use App\Services\PluginSettingsService;
 use App\Support\ScreenUrl;
 use Carbon\Carbon;
+use Closure;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\OrderRecord;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\PaymentCompletion;
+use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\PaymentOutcome;
+use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\PaymentRecord;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\VbankIssuance;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\PaymentGatewayBridge;
+use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Exceptions\PaymentAmountMismatchException;
 use Modules\Sirsoft\Ecommerce\Helpers\DeviceDetector;
 use Plugins\Sirsoft\PayKginicis\Concerns\BindsApprovalToOrder;
@@ -262,7 +266,8 @@ class MobileCallbackController
                 return redirect($this->resolveFailUrl(['error' => 'order_not_found', 'orderId' => $moid]));
             }
 
-            $callbackLock = $this->acquireOrderCallbackLock('mobileAuthCallback', $moid);
+            // PC PRO도 이 컨트롤러에서 승인하지만, 닫힘 보고는 authCallback 락을 쓴다.
+            $callbackLock = $this->acquireOrderCallbackLock($isPro ? 'authCallback' : 'mobileAuthCallback', $moid);
 
             if ($isPro) {
                 // 락을 기다리는 동안 앞선 콜백이 결제를 확정했을 수 있다 — 락 전에 읽은 값으로 아래를 판정하지 않는다.
@@ -380,7 +385,8 @@ class MobileCallbackController
                 // 발급 금액은 승인 응답의 P_AMT 로만 판정한다 — 응답에 없으면 null 로 넘겨 발급을 거절한다
                 // (0 을 "금액 없음" 으로 바꾸지 않는다. 0 원 발급도 청구액과의 불일치로 거절된다).
                 $issuedAmount = is_numeric($result['P_AMT'] ?? null) ? (int) $result['P_AMT'] : null;
-                $issueDecision = $this->vbankIssueDecision($order, $issuedAmount, (string) $tid);
+                // PRO 발급은 PG 요청 중 주문이 바뀔 수 있으므로 아래의 행 잠금 안에서 판정한다.
+                $issueDecision = $isPro ? 'issue' : $this->vbankIssueDecision($order, $issuedAmount, (string) $tid);
                 if ($issueDecision === 'reject') {
                     Log::warning('KG Inicis mobile: vbank issue rejected (order not payable or amount mismatch); cancelling', [
                         'P_OID' => $moid,
@@ -395,7 +401,15 @@ class MobileCallbackController
                 }
 
                 if ($issueDecision === 'issue') {
-                    $this->handleVbankIssued($order, $result, $tid, $isPro ? DeviceDetector::detect($request) : 'mobile');
+                    $guard = $isPro
+                        ? fn (OrderRecord $locked): ?string => $this->vbankIssueDecision($locked, $issuedAmount, $tid) === 'issue'
+                            ? null : 'order_not_payable'
+                        : null;
+                    $outcome = $this->handleVbankIssued($order, $result, $tid, $isPro ? DeviceDetector::detect($request) : 'mobile', $guard);
+
+                    if ($isPro && ! $this->confirmProApprovalApplied($outcome, $tid, $moid, $totPrice)) {
+                        return redirect($this->resolveFailUrl(['error' => 'order_not_payable', 'orderId' => $moid]));
+                    }
                 } else {
                     $this->logReplayDetected((string) $tid, $moid, 'mobile authCallback (vbank issue)');
                 }
@@ -454,7 +468,11 @@ class MobileCallbackController
 
             // 결제사 id 인수와 에스크로 표시는 결제 완료와 같은 트랜잭션에서 쓴다(종전 완료 뒤 별도 갱신).
             // 에스크로를 켠 상점의 결제는 에스크로 MID 로 승인된다 — [구매결정]·에스크로 배송 등록·환불이 이 표시로 판정한다 (S4-D18)
-            $this->bridge->completePayment($order->orderNumber, 'kginicis', new PaymentCompletion(
+            $guard = $isPro
+                ? static fn (OrderRecord $locked, ?PaymentRecord $payment): ?string => $locked->orderStatus->isBeforePayment()
+                    && $payment !== null && ! $payment->isPaid && ! $payment->isWaitingDeposit ? null : 'order_not_payable'
+                : null;
+            $outcome = $this->bridge->completePayment($order->orderNumber, 'kginicis', new PaymentCompletion(
                 transactionId: $tid,
                 cardApprovalNumber: $result['P_APPL_NUM'] ?? null,
                 cardNumberMasked: $result['P_CARD_NUM'] ?? null,
@@ -476,7 +494,11 @@ class MobileCallbackController
                 paymentDevice: $isPro ? DeviceDetector::detect($request) : 'mobile',
                 isEscrow: $this->apiService->isEscrowEnabled() && $selectedEasyPayMethod === null,
                 takeOverProvider: true,
-            ), $totPrice);
+            ), $totPrice, $guard);
+
+            if ($isPro && ! $this->confirmProApprovalApplied($outcome, $tid, $moid, $totPrice)) {
+                return redirect($this->resolveFailUrl(['error' => 'order_not_payable', 'orderId' => $moid]));
+            }
 
             $this->queueReceiptCookie($moid);
 
@@ -525,6 +547,34 @@ class MobileCallbackController
         } finally {
             $this->releaseOrderCallbackLock($callbackLock);
         }
+    }
+
+    /**
+     * PRO 승인·발급의 주문 반영 결과를 확인하고 미반영된 거래만 되돌립니다.
+     *
+     * @param  PaymentOutcome  $outcome  행 잠금 아래 판정한 반영 결과
+     * @param  string  $tid  PG가 승인·발급한 거래번호
+     * @param  string  $orderNumber  주문번호
+     * @param  int  $amount  PG가 승인·발급한 금액
+     * @return bool 구매자에게 완료 화면을 보여 줄 수 있는지
+     */
+    private function confirmProApprovalApplied(PaymentOutcome $outcome, string $tid, string $orderNumber, int $amount): bool
+    {
+        if ($outcome->applied) {
+            return true;
+        }
+
+        $order = $outcome->order;
+        $payment = $order?->payment;
+        if ($payment?->transactionId === $tid) {
+            // 이미 저장된 동일 거래는 뒤이어 취소됐어도 다시 망취소할 대상이 아니다.
+            return $order->orderStatus !== OrderStatusEnum::CANCELLED
+                && ($payment->isPaid || $payment->isWaitingDeposit);
+        }
+
+        $this->autoCancelIfApproved($tid, $orderNumber, $amount, 'order_not_payable');
+
+        return false;
     }
 
     /**
@@ -614,9 +664,10 @@ class MobileCallbackController
      * @param  array  $result  모바일 승인 응답
      * @param  string  $tid  PG 거래번호
      * @param  string  $paymentDevice  결제 기기
-     * @return void 반환값 없음
+     * @param  Closure|null  $guard  주문·결제 행 잠금 안의 발급 판정
+     * @return PaymentOutcome 발급 반영 결과
      */
-    private function handleVbankIssued(OrderRecord $order, array $result, string $tid, string $paymentDevice): void
+    private function handleVbankIssued(OrderRecord $order, array $result, string $tid, string $paymentDevice, ?Closure $guard): PaymentOutcome
     {
         $vactDate = $result['P_VACT_DATE'] ?? null;
         $vactTime = $result['P_VACT_TIME'] ?? '235959';
@@ -631,9 +682,9 @@ class MobileCallbackController
             }
         }
 
-        // 입금 대기 전이 + 발급 정보 저장 + (커밋 뒤) 장바구니 정리를 계약이 한 번에 한다.
+        // 입금 대기 전이·발급 정보 저장·장바구니 정리를 계약이 처리한다.
         // 계좌를 받은 순간 고객의 주문은 끝났다 — 입금 전이라도 주문한 장바구니 항목을 정리한다(재고는 입금 때 차감).
-        $this->bridge->onVbankAccountIssued($order->orderNumber, 'kginicis', new VbankIssuance(
+        $outcome = $this->bridge->onVbankAccountIssued($order->orderNumber, 'kginicis', new VbankIssuance(
             vbankIssuedAt: now(),
             transactionId: $tid ?: null,
             vbankCode: $result['P_VACT_BANK_CODE'] ?? $result['P_FN_CD1'] ?? null,
@@ -655,16 +706,20 @@ class MobileCallbackController
             ], $this->buildProPaymentMeta()),
             clearCart: true,
             takeOverProvider: true,
-        ));
+        ), $guard);
 
-        Log::info('KG Inicis mobile: vbank account issued', [
-            'P_OID' => $order->orderNumber,
-            'P_TID' => $tid,
-            'vbank_name' => $result['P_VACT_BANK_NAME'] ?? $result['P_FN_NM'] ?? null,
-            'vbank_number' => $result['P_VACT_NUM'] ?? null,
-            // audit:allow datetime-display-user-timezone reason: UTC 저장 — 표시 시 변환
-            'vbank_due_at' => $vbankDueAt?->toDateTimeString(),
-        ]);
+        if ($outcome->applied) {
+            Log::info('KG Inicis mobile: vbank account issued', [
+                'P_OID' => $order->orderNumber,
+                'P_TID' => $tid,
+                'vbank_name' => $result['P_VACT_BANK_NAME'] ?? $result['P_FN_NM'] ?? null,
+                'vbank_number' => $result['P_VACT_NUM'] ?? null,
+                // audit:allow datetime-display-user-timezone reason: UTC 저장 — 표시 시 변환
+                'vbank_due_at' => $vbankDueAt?->toDateTimeString(),
+            ]);
+        }
+
+        return $outcome;
     }
 
     /**

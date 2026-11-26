@@ -230,7 +230,7 @@ class BusyCallbackLockTest extends PluginTestCase
      */
     public function test_busy_pro_callback_shows_the_completed_payment(): void
     {
-        $this->assertBusyCallbackShowsCompletion('pro', 'mobileAuthCallback');
+        $this->assertBusyCallbackShowsCompletion('pro', 'authCallback');
     }
 
     /**
@@ -244,7 +244,7 @@ class BusyCallbackLockTest extends PluginTestCase
      */
     public function test_busy_pro_callback_does_not_report_a_failure_while_the_first_one_runs(): void
     {
-        $this->assertBusyCallbackShowsProcessing('pro', 'mobileAuthCallback');
+        $this->assertBusyCallbackShowsProcessing('pro', 'authCallback');
     }
 
     /**

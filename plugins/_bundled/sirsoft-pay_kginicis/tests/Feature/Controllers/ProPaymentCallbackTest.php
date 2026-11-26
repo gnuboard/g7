@@ -576,6 +576,91 @@ class ProPaymentCallbackTest extends PluginTestCase
     }
 
     /**
+     * 승인 요청 동안 주문이 취소되면 PG 결과를 되돌리고 결제완료 화면으로 보내지 않는다.
+     *
+     * @scenario path=order, result=local_failure
+     *
+     * @effects pro_approval_is_net_cancelled_if_the_order_is_cancelled_during_approval
+     *
+     * @param  string  $payType  PG 승인 결과의 결제수단
+     * @return void 반환값 없음
+     */
+    #[DataProvider('proPaymentTypesForCancellation')]
+    public function test_pro_approval_is_net_cancelled_if_the_order_is_cancelled_during_approval(string $payType): void
+    {
+        $order = $this->createPendingOrder(50000);
+        $oid = $order->order_number;
+
+        Http::preventStrayRequests();
+        Http::fake([
+            self::APPROVE_URL => function () use ($order, $oid, $payType) {
+                $order->fresh()->update(['order_status' => OrderStatusEnum::CANCELLED]);
+                $order->payment()->update(['payment_status' => PaymentStatusEnum::CANCELLED]);
+
+                return Http::response($this->approval($oid, 50000, ['P_TYPE' => $payType]), 200);
+            },
+            self::NET_CANCEL_URL => Http::response('P_STATUS=00', 200),
+        ]);
+
+        $response = $this->post(self::CALLBACK_PATH, $this->authResult($oid, 50000));
+
+        $this->assertStringContainsString('error=order_not_payable', (string) $response->headers->get('Location'));
+        $this->assertEquals(OrderStatusEnum::CANCELLED, $order->fresh()->order_status);
+        $this->assertEquals(PaymentStatusEnum::CANCELLED, $order->payment()->first()->payment_status);
+        $this->assertNull($order->payment()->first()->transaction_id);
+        Http::assertSentCount(2);
+        Http::assertSent(fn (HttpRequest $request) => $request->url() === self::NET_CANCEL_URL
+            && $request['P_AUTH_TID'] === 'AUTH-'.$oid);
+    }
+
+    /**
+     * 승인과 취소 경합을 확인할 PRO 결제수단을 돌려줍니다.
+     *
+     * @return array<string, array{string}> 승인 응답의 결제수단
+     */
+    public static function proPaymentTypesForCancellation(): array
+    {
+        return [
+            '일반 카드 승인' => ['CARD'],
+            '가상계좌 발급' => ['VBANK'],
+        ];
+    }
+
+    /**
+     * 이미 반영한 동일 거래가 취소된 경우 승인 결과 복귀에서 망취소를 중복 호출하지 않는다.
+     *
+     * @scenario path=order, result=local_failure
+     *
+     * @effects pro_approval_does_not_cancel_a_transaction_already_recorded_and_cancelled
+     *
+     * @return void 반환값 없음
+     */
+    public function test_pro_approval_does_not_cancel_a_transaction_already_recorded_and_cancelled(): void
+    {
+        $order = $this->createPendingOrder(50000);
+        $oid = $order->order_number;
+
+        Http::preventStrayRequests();
+        Http::fake([
+            self::APPROVE_URL => function () use ($order, $oid) {
+                $order->fresh()->update(['order_status' => OrderStatusEnum::CANCELLED]);
+                $order->payment()->update([
+                    'payment_status' => PaymentStatusEnum::CANCELLED,
+                    'transaction_id' => 'APPL-'.$oid,
+                ]);
+
+                return Http::response($this->approval($oid, 50000), 200);
+            },
+        ]);
+
+        $response = $this->post(self::CALLBACK_PATH, $this->authResult($oid, 50000));
+
+        $this->assertStringContainsString('error=order_not_payable', (string) $response->headers->get('Location'));
+        $this->assertEquals(OrderStatusEnum::CANCELLED, $order->fresh()->order_status);
+        Http::assertSentCount(1);
+    }
+
+    /**
      * 허용 목록에 없는 IDC 코드는 PG 를 부르지 않고 거절한다.
      *
      * @scenario path=order, result=rejected
