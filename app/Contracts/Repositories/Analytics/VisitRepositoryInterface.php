@@ -80,7 +80,7 @@ interface VisitRepositoryInterface
     public function update(AnalyticsVisit $visit, array $attributes): bool;
 
     /**
-     * 최근 N 분 안에 활동이 있는 방문을 조회합니다.
+     * 최근 N 분 안에 화면을 본 방문을 조회합니다(last_seen_at 기준).
      *
      * @param  int  $minutes  현재 접속자로 볼 시간 창 (분)
      * @param  array<int, string>  $visitorTypes  포함할 방문자 유형
@@ -241,13 +241,25 @@ interface VisitRepositoryInterface
     public function deleteAllInBatches(int $chunkSize = 1000): int;
 
     /**
-     * 최근 활동이 있었던 서로 다른 방문자 수를 셉니다.
+     * 최근 N 분 안에 화면을 본 서로 다른 방문자 수를 셉니다(last_seen_at 기준).
      *
      * @param  int  $minutes  최근 몇 분 안을 볼지
      * @param  array<int, string>  $visitorTypes  포함할 방문자 유형
      * @return int 방문자 수
      */
     public function realtimeCount(int $minutes, array $visitorTypes = []): int;
+
+    /**
+     * 열린 방문 하나의 「마지막으로 화면을 본 시각」만 당깁니다 — 살아 있음 신호.
+     *
+     * 방문을 새로 만들지 않고 액션·페이지뷰·체류 시간·last_action_at 은 건드리지 않습니다.
+     *
+     * @param  string  $visitorKey  방문자 키
+     * @param  Carbon  $since  열린 방문으로 볼 마지막 액션 하한
+     * @param  Carbon  $seenAt  기록할 시각
+     * @return bool 갱신한 방문이 있으면 true
+     */
+    public function touchOpenVisit(string $visitorKey, Carbon $since, Carbon $seenAt): bool;
 
     /**
      * 가장 최근에 적재된 방문의 활동 시각을 돌려줍니다.

@@ -29,6 +29,8 @@ class MigrationSmokeTest extends TestCase
         'analytics_visits' => [
             'idx_analytics_visits_visitor_last', 'idx_analytics_visits_date_type', 'idx_analytics_visits_last_action',
             'idx_analytics_visits_user', 'idx_analytics_visits_ip', 'idx_analytics_visits_ip_hash',
+            // 현재 접속자 판정(마지막으로 화면을 본 시각)
+            'idx_analytics_visits_last_seen',
         ],
         'analytics_actions' => ['idx_analytics_actions_visit', 'idx_analytics_actions_name', 'idx_analytics_actions_occurred', 'idx_analytics_actions_type'],
         'analytics_conversions' => ['idx_analytics_conversions_goal', 'idx_analytics_conversions_visit', 'idx_analytics_conversions_ext'],

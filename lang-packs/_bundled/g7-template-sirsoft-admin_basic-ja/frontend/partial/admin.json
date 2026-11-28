@@ -210,7 +210,22 @@
     "asset_url_mode_drift_title": "アセットファイル配信方式がサーバー環境と異なります",
     "asset_url_mode_drift_description": "保存された方式では一部のアドレスがサーバーに遮断され、画面が表示されない可能性があります。訪問者画面はブラウザが自動的に補正しますが、検索エンジンボットには補正が適用されないため、環境設定で検出結果を保存してください。",
     "asset_url_mode_drift_action": "環境設定 > 一般で確認する",
-    "alert_action_no_permission": "この警告を処理する権限がありません。権限のある管理者に依頼してください。"
+    "alert_action_no_permission": "この警告を処理する権限がありません。権限のある管理者に依頼してください。",
+    "members": {
+      "title": "会員状況",
+      "joined": "登録",
+      "withdrawn": "退会",
+      "total_joined": "直近7日の登録",
+      "total_withdrawn": "直近7日の退会",
+      "recent_title": "最近登録した会員",
+      "view_all": "すべて表示",
+      "empty": "まだ登録した会員がいません。"
+    },
+    "tabs": {
+      "overview": "概要",
+      "members": "会員",
+      "analytics": "訪問者統計"
+    }
   },
   "users": {
     "member_fields": {
@@ -624,6 +639,15 @@
       "result_unchanged": "{{unchanged}}名は反映済みのため変更なし",
       "reason_already_assigned": "既に持っているロール",
       "reason_not_assigned": "持っていないロール"
+    },
+    "summary": {
+      "title": "会員状況",
+      "total": "全体 {{count}}名",
+      "today": "本日登録 {{count}}",
+      "this_week": "今週登録 {{count}}",
+      "this_month": "今月登録 {{count}}",
+      "active_this_week": "今週ログイン {{count}}",
+      "calendar_hint": "今週は月曜日から、今月は1日から数えます。クリックするとその期間の会員一覧を開きます。"
     }
   },
   "language_packs": {
@@ -2126,7 +2150,7 @@
         },
         "storage": {
           "title": "保存先とキャッシュ",
-          "desc": "サムネイルファイルは、元画像が公開かどうかによって 2 か所に分けて保存します。保存先は「保存」を押すと変わり、削除は押した時点ですぐに実行されます。",
+          "desc": "サムネイルファイルは、元画像が公開かどうかによって 2 か所に分けて保存します。保存先は「保存」を押すと変わり、削除は確認画面で範囲と削除件数を示してから実行されます。",
           "kinds": {
             "public": "公開画像のサムネイル",
             "gated": "権限が必要な画像のサムネイル"
@@ -2150,15 +2174,14 @@
           "purge_all": "両方とも削除",
           "pregenerate": "既存画像のサムネイルを作成",
           "cdn_purge_notice": "公開サムネイルを公開ストレージ（CDN）に置く場合、削除や元画像の削除時の CDN キャッシュ無効化は CDN プラグインが処理します。プラグインがない場合、CDN に残ったコピーが期限切れになるまで表示されることがあります。",
-          "same_bucket_warning": "ドライバータブの公開アセットディスクも Amazon S3 のため、権限が必要な画像のサムネイルと同じバケットを使います。バケットに公開読み取りポリシーがあると、これらのサムネイルもバケットの URL から直接読み取られる可能性があります。サムネイルのパス（thumbnails/）に公開ポリシーが適用されていないか確認してください。"
-        },
-        "purge_all_modal": {
-          "title": "サムネイルをすべて削除",
-          "body": "下の 2 つの保存先にあるサムネイルファイルをすべて削除します。",
-          "disk": "ディスク: {{disk}}",
-          "warning": "元画像はそのまま残ります。削除したサムネイルは次のリクエスト時に再作成されます。",
-          "confirm": "すべて削除",
-          "success": "サムネイルを削除しました。公開 {{public}} 件、権限 {{gated}} 件"
+          "same_bucket_warning": "ドライバータブの公開アセットディスクも Amazon S3 のため、権限が必要な画像のサムネイルと同じバケットを使います。バケットに公開読み取りポリシーがあると、これらのサムネイルもバケットの URL から直接読み取られる可能性があります。サムネイルのパス（thumbnails/）に公開ポリシーが適用されていないか確認してください。",
+          "source_purge": "元の種類ごとに削除",
+          "source_purge_hint": "1つの元の種類（掲示板は1つの掲示板まで）のサムネイルのみを削除します。",
+          "source": "元の種類",
+          "source_placeholder": "元の種類を選択",
+          "scope": "掲示板",
+          "scope_all": "すべての掲示板",
+          "scope_search": "掲示板を検索"
         },
         "pregenerate_modal": {
           "title": "既存画像のサムネイルを作成",
@@ -2226,6 +2249,22 @@
             "name": "例: banner_wide",
             "height": "自動"
           }
+        },
+        "purge_modal": {
+          "title": "サムネイルを削除",
+          "range": "範囲",
+          "range_location": "保存場所: {{location}}",
+          "range_source": "元の種類: {{source}}",
+          "range_scope": "掲示板: {{scope}}",
+          "range_preset": "規格: {{preset}}",
+          "both_locations": "両方の保存場所",
+          "counting": "削除するファイルを数えています…",
+          "remote": "リモートストレージのため件数を数えません。",
+          "count": "削除するファイル: {{count}}件（{{size}}）",
+          "empty": "削除するファイルはありません。",
+          "count_failed": "削除するファイル数を数えられませんでした。それでも削除できます。",
+          "warning": "元の画像は削除しません。次に表示するときに再作成されます。",
+          "confirm": "削除"
         }
       },
       "orphan_cleanup": "孤立した添付ファイルのクリーンアップ",
@@ -4822,13 +4861,13 @@
       "settings_static_cache_republish_modal": "初期画面静的ファイルの再作成確認",
       "cron_token_rotate_modal": "ウェブ cron 呼び出し番号の再発行モーダル",
       "ip_restriction_rule_form_modal": "IP アクセス制限ルール編集",
-      "settings_thumbnail_purge_all_modal": "サムネイルをすべて削除の確認",
       "settings_thumbnail_pregenerate_modal": "既存画像のサムネイルを作成",
       "member_field_form_modal": "会員項目の追加と編集",
       "member_field_delete_modal": "会員項目の削除確認",
       "member_field_required_modal": "会員項目の必須切り替え確認",
       "extension_trust_key_add_modal": "拡張信頼鍵の追加",
-      "extension_trust_key_delete_modal": "拡張信頼鍵の削除"
+      "extension_trust_key_delete_modal": "拡張信頼鍵の削除",
+      "settings_thumbnail_purge_modal": "サムネイル削除の確認"
     },
     "admin_template_list": {
       "template_activate_modal": "テンプレート有効化確認",
@@ -5009,7 +5048,9 @@
         "90d": "90日",
         "this_month": "今月",
         "last_month": "先月",
-        "this_year": "今年"
+        "this_year": "今年",
+        "12m": "過去12か月",
+        "all": "全期間"
       },
       "from": "開始日",
       "to": "終了日",
@@ -5254,7 +5295,8 @@
         "bounce": "直帰",
         "bounce_yes": "1ページだけ見て離脱",
         "bounce_no": "複数ページを閲覧",
-        "last_action": "最終アクティビティ"
+        "last_action": "最終アクティビティ",
+        "last_seen": "最後に画面を表示した時刻"
       },
       "visits_title": "訪問履歴",
       "visit_summary": "{{pages}}ページ · {{minutes}}分{{seconds}}秒",
@@ -5492,7 +5534,9 @@
         "track_outlinks": "外部リンククリック記録",
         "download_extensions": "ダウンロードとして見なす拡張子",
         "public_summary": "ユーザー画面訪問者カウンター",
-        "public_summary_hint": "ホーム下部のカウンターが読む公開サマリー API をオンにします。"
+        "public_summary_hint": "ホーム下部のカウンターが読む公開サマリー API をオンにします。",
+        "public_online": "ユーザー画面に現在の接続者数を表示",
+        "public_online_hint": "直近{{minutes}}分以内に画面を見た訪問者数のみを表示します。誰が接続しているかは表示されません。"
       },
       "opt_out": {
         "title": "自分の訪問をカウントしない",
@@ -5683,6 +5727,12 @@
       "unit_downgraded": "項目別の集計は日単位のため、時間単位ではなく日単位で表示します。",
       "empty": "この期間の記録はありません。",
       "error": "推移を読み込めませんでした。しばらく経ってからもう一度開いてください。"
+    },
+    "trend_table": {
+      "title": "推移表",
+      "period": "期間",
+      "total": "合計",
+      "partial_note": "* 照会期間の一部のみを合計したセルです。"
     }
   },
   "brand_name": "グヌボード7",

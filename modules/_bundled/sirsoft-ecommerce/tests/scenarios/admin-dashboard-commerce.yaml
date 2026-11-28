@@ -21,6 +21,7 @@ description: |
     - 판매 수량/순매출: 주문상품(order_options) 의 매출 반영 7종 상태(option_status) 옵션만 SUM(unit_price × quantity) — quantity 는 분할 뒤 잔여 수량, cancelled_quantity 는 이력, 날짜는 orders.ordered_at 귀속
     - 변화율: 직전 7일 데이터 부족 시 '—' 폴백 + 색상은 emerald(상승)/rose(하락)/slate(폴백)
     - ExtensionBadge: commerce 슬롯 우상단에 sirsoft-ecommerce 모듈 배지
+    - 1.4.2(코어 7.2.2 대시보드 탭): commerce 구획은 옛 `admin_dashboard_commerce` 슬롯 대신 overlay 로 붙는다 — `dashboard_tabs`(구역 바로가기, 스크롤 추적형)에 탭 항목(id commerce, `sirsoft-ecommerce.dashboard.view` 권한 조건), `dashboard_extension_tab_content` 에 구역(DOM id `dashboard_section_commerce`, 늘 보임 — 탭을 누르면 그리로 스크롤). 권한 없는 관리자의 403 은 토스트 없이 삼킨다. quick_menu 는 개요 구역 슬롯 그대로.
 
 axes:
   module_state: [active, inactive]
@@ -43,6 +44,10 @@ effects:
   - quick_menu_coupon_button_visible_when_module_active
   - quick_menu_shipping_button_visible_when_module_active
   - commerce_section_visible_when_module_active
+  # 1.4.2 — 커머스 구획이 대시보드 확장 구역 자리로 옮겨지고 「커머스」 바로가기 탭이 붙었다(코어 7.2.2). 탭·구역은 대시보드 API 권한으로 숨는다.
+  - commerce_tab_item_hidden_without_dashboard_permission
+  - commerce_section_always_visible_with_scroll_id
+  - commerce_data_sources_suppress_403_without_permission
   - today_order_status_badges_reflect_overview_api
   - sales_graph_chart_renders_7_days_from_sales_graph_api
   - total_quantity_displays_sum_of_7_days

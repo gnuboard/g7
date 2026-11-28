@@ -256,6 +256,10 @@ return [
         'fetch_success' => '방문자 요약을 불러왔습니다.',
         'disabled' => '공개 방문자 요약이 꺼져 있습니다.',
     ],
+    'online' => [
+        'fetch_success' => '현재 접속자 수를 불러왔습니다.',
+        'disabled' => '사용자 화면 현재 접속자 수 표시가 꺼져 있습니다.',
+    ],
     // 검증 오류 문구의 항목명 — 설정 필드는 관리자 「방문자 통계 설정」 화면의 이름과 같다
     'attributes' => [
         'enabled' => '방문자 통계 수집',
@@ -303,6 +307,7 @@ return [
         'report_weekly_enabled' => '주간 리포트 메일',
         'report_monthly_enabled' => '월간 리포트 메일',
         'public_summary_enabled' => '사용자 화면 방문자 카운터',
+        'public_online_enabled' => '사용자 화면 현재 접속자 수',
         'preset' => '기간 프리셋',
         'from' => '시작일',
         'to' => '종료일',

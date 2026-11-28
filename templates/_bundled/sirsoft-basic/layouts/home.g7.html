@@ -43,6 +43,14 @@
       </on-code>
     </error-handling>
   </data-source>
+  <!-- 방문자 카운터 「현재」 칸 — 최근 N분 안에 화면을 본 방문자 수 하나뿐. 운영자가 켠 사이트에서만 부르고, 그 사이 꺼져 404 가 와도 조용히 넘긴다. -->
+  <data-source id="visitor_online" label_key="$t:editor.data_source.visitor_online" type="api" endpoint="/api/analytics/online" method="GET" :auto_fetch="true" loading_strategy="background" if="{{_global.settings?.analytics?.public_online_enabled === true}}">
+    <error-handling>
+      <on-code code="404">
+        <suppress/>
+      </on-code>
+    </error-handling>
+  </data-source>
   <!-- 최근 글 5건 — 게시판을 가리지 않고 새로 올라온 순서다(인기순인 아래 목록과 다르다). -->
   <data-source id="recent_posts" label_key="$t:editor.data_source.recent_posts" type="api" endpoint="/api/modules/sirsoft-board/boards/posts/recent?limit=5" method="GET" :auto_fetch="true" auth_mode="optional" loading_strategy="progressive" if="{{(_global.activeModules?.includes('sirsoft-board') ?? true) && (_global.templateSettings?.home?.show_feature_row ?? true)}}">
     <fallback>

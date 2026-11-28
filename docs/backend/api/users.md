@@ -36,7 +36,7 @@
 | lock_state | query | string | 아니오 | `all`, `locked`, `unlocked` | 계정 잠금 (locked = 영구 잠금 또는 해제 시각이 미래) |
 | start_date | query | date | 아니오 | — | 가입일 시작 (그날 0시부터) |
 | end_date | query | date | 아니오 | ≥ start_date | 가입일 종료 (그날 끝까지 포함) |
-| date_filter | query | string | 아니오 | `all`, `week`, `month`, `custom` | 가입 기간 프리셋 (all: 전체, week: 최근 1주, month: 최근 1개월, custom: start_date/end_date 로 직접 지정). week·month 의 기본 기간은 보는 사람 시간대의 오늘로 끝난다 |
+| date_filter | query | string | 아니오 | `all`, `week`, `month`, `custom` | 가입 기간 프리셋 (all: 전체, week: 이번 주, month: 이번 달, custom: start_date/end_date 로 직접 지정). week 는 보는 사람 시간대의 이번 주 월요일 ~ 오늘, month 는 이번 달 1일 ~ 오늘(달력 기준) |
 | last_login_start | query | date | 아니오 | — | 최근 로그인 시작 |
 | last_login_end | query | date | 아니오 | ≥ last_login_start | 최근 로그인 종료 |
 | never_logged_in | query | boolean | 아니오 | `true`, `false`, `1`, `0` | 로그인 이력이 없는 회원만 (참이면 최근 로그인 기간은 무시) |
@@ -196,7 +196,12 @@ HTTP/1.1 200
             "users_this_week": 82,
             "users_this_month": 82,
             "users_today": 70,
-            "active_users_this_week": 3
+            "active_users_this_week": 3,
+            "periods": {
+                "today": {"start_date": "2026-11-28", "end_date": "2026-11-28"},
+                "week": {"start_date": "2026-11-23", "end_date": "2026-11-28"},
+                "month": {"start_date": "2026-11-01", "end_date": "2026-11-28"}
+            }
         },
         "abilities": {
             "can_create": true,
@@ -1097,10 +1102,11 @@ _단건 응답: `data` 객체의 필드._
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
 | total_users | integer | `82` | 전체 사용자 수 (통계 객체는 count/추이 포함) |
-| users_this_week | integer | `82` | 이번 주 신규 가입자 수 |
-| users_this_month | integer | `82` | 이번 달 신규 가입자 수 |
+| users_this_week | integer | `82` | 이번 주 신규 가입자 수 — 사이트 표준시 이번 주 월요일 0시부터 |
+| users_this_month | integer | `82` | 이번 달 신규 가입자 수 — 사이트 표준시 이번 달 1일 0시부터 |
 | users_today | integer | `70` | 오늘 신규 가입자 수 (보는 사람의 시간대로 오늘) |
-| active_users_this_week | integer | `3` | 이번 주 활동(로그인) 사용자 수 |
+| active_users_this_week | integer | `3` | 이번 주 활동(로그인) 사용자 수 — 사이트 표준시 이번 주 월요일 0시부터 |
+| periods | object | `{"today":{"start_date":"2026-11-28","end_date":"2026-11-28"},…}` | 위 수가 가리키는 기간을 회원 목록 필터 값(Y-m-d)으로 — `today`(보는 사람의 오늘)·`week`(사이트 표준시 이번 주 월요일 ~ 오늘)·`month`(이번 달 1일 ~ 오늘). 화면 요약 칸을 누르면 이 값으로 `start_date`/`end_date`·`last_login_start`/`last_login_end` 를 건다 |
 | language_distribution | object | `{"ko":82}` | 언어별 사용자 분포 (언어 코드 => 사용자 수) |
 
 **응답 예시**
@@ -1119,6 +1125,11 @@ HTTP/1.1 200
         "users_this_month": 82,
         "users_today": 70,
         "active_users_this_week": 3,
+        "periods": {
+            "today": {"start_date": "2026-11-28", "end_date": "2026-11-28"},
+            "week": {"start_date": "2026-11-23", "end_date": "2026-11-28"},
+            "month": {"start_date": "2026-11-01", "end_date": "2026-11-28"}
+        },
         "language_distribution": {
             "ko": 82
         }

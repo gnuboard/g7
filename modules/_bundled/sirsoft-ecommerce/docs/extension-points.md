@@ -1553,7 +1553,7 @@ scoped 인스턴스만 비우므로 싱글톤이면 재시작 전까지 옛 값�
 | `resources/extensions/admin-user-list-filter-address.g7.html` | 다른 확장/템플릿 레이아웃에 주입되는 조각 — 확장점 `admin_user_list_filters` |
 | `resources/extensions/admin-user-list-filter-mileage.g7.html` | 다른 확장/템플릿 레이아웃에 주입되는 조각 — 확장점 `admin_user_list_filters` |
 | `resources/extensions/admin-user-mileage-tab.g7.html` | 다른 확장/템플릿 레이아웃에 주입되는 조각 — 대상 레이아웃 `admin_user_detail` |
-| `resources/extensions/admin_dashboard_commerce.g7.html` | 다른 확장/템플릿 레이아웃에 주입되는 조각 — 확장점 `admin_dashboard_commerce` |
+| `resources/extensions/admin_dashboard_commerce.g7.html` | 다른 확장/템플릿 레이아웃에 주입되는 조각 — 대상 레이아웃 `admin_dashboard` |
 | `resources/extensions/admin_dashboard_quick_menu.g7.html` | 다른 확장/템플릿 레이아웃에 주입되는 조각 — 확장점 `admin_dashboard_quick_menu` |
 | `resources/extensions/checkout_cash_receipt.g7.html` | 다른 확장/템플릿 레이아웃에 주입되는 조각 — 확장점 `shop_checkout_cash_receipt_slot` |
 | `resources/extensions/header-currency-selector-admin.g7.html` | 다른 확장/템플릿 레이아웃에 주입되는 조각 — 대상 레이아웃 `_admin_base` |
@@ -1572,7 +1572,12 @@ scoped 인스턴스만 비우므로 싱글톤이면 재시작 전까지 옛 값�
 템플릿 레이아웃을 직접 고치지 않기 위한 장치이며, 대상별로 세 무리입니다:
 
 - **관리자 회원 화면**: 통화·배송국가 필드와 마일리지 탭 (`admin-user-*`)
-- **관리자 대시보드**: 커머스 요약 위젯과 빠른 메뉴 (`admin_dashboard_*`)
+- **관리자 대시보드**: 커머스 요약 위젯과 빠른 메뉴 (`admin_dashboard_*`). 1.4.2(코어 7.2.2)부터 커머스 요약은 개요 구역의
+  옛 확장점 `admin_dashboard_commerce` 가 아니라 대상 레이아웃 `admin_dashboard` 에 overlay 로 붙는다 — 구역 바로가기
+  탭 목록(`dashboard_tabs`)에 「커머스」 항목을 덧붙이고(`inject_props` append), 구역은 확장 구역 자리
+  (`dashboard_extension_tab_content`)에 DOM id `dashboard_section_commerce` 로 붙인다(늘 보이고, 탭을 누르면 그리로 스크롤).
+  탭과 구역은 대시보드 API 와 같은 권한(`sirsoft-ecommerce.dashboard.view`)이 있을 때만 보인다. 빠른 메뉴는 개요 구역의
+  `admin_dashboard_quick_menu` 그대로다
 - **템플릿 사용자 화면**: 헤더 통화 선택기 · 회원가입 폼의 통화/배송국가 필드 · 마이페이지
   마일리지 카드 · 주문서와 마이페이지의 현금영수증 영역. 회원가입 통화 필드는 고를 수 있는 통화(기본 통화 또는
   환율이 잡힌 통화)가 둘 이상일 때만 그린다 — 하나뿐이면 묻지 않고 가입 뒤 기본 통화 지정 리스너가 정한다

@@ -4,6 +4,22 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.2.2] - 2026-11-28
+
+### Added
+
+- 방문자 통계의 「최근 12개월」·「전체」 프리셋(`presets.12m`·`all`), 「기간별 추이」 표(`trend_table.*`), 「사용자 화면에 현재 접속자 수 표시」 설정(`public_online`·`public_online_hint`), 방문자 상세 「마지막으로 화면을 본 시각」(`visitor_detail.visit_info.last_seen`) 문구의 일본어 번역을 추가했습니다.
+- 환경설정 › 업로드의 썸네일 비우기 확인 창(`purge_modal.*`)과 원천·범위별 저장소 표 문구(`storage.source_*`·`scope*`·`modal_label`)의 일본어 번역을 추가했습니다.
+- 대시보드 구역 바로가기 탭(`dashboard.tabs.*`)·「회원 현황」 구역(`dashboard.members.*`)·회원 현황 요약 칸(`users.summary.*`)과 편집기 데이터 소스 이름(`data_source.dashboard_user_graph`·`dashboard_recent_users`)의 일본어 번역을 추가했습니다.
+
+### Changed
+
+- 썸네일 저장소 안내(`storage.desc`) 일본어 번역을 원천별 비우기에 맞게 고쳤습니다.
+
+### Removed
+
+- 하나로 합친 썸네일 「전체 비우기」 확인 창의 문구(`purge_all_modal.*`) 번역을 뺐습니다.
+
 ## [1.2.1] - 2026-11-27
 
 ### Added

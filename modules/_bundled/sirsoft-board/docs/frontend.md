@@ -5,11 +5,11 @@
 ## 레이아웃
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 61개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 62개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
-| `admin` | 61개 |
+| `admin` | 62개 |
 
 | 레이아웃 | 그룹 | 종류 | extends |
 |---|---|---|---|
@@ -26,6 +26,7 @@
 | `_board_type_manage_modal` | `admin` | partial | - |
 | `_content_media_policy` | `admin` | partial | - |
 | `_guest_author_field_add_modal` | `admin` | partial | - |
+| `_modal_board_thumbnail_purge` | `admin` | partial | - |
 | `_tab_basic` | `admin` | partial | - |
 | `_tab_list` | `admin` | partial | - |
 | `_tab_notification` | `admin` | partial | - |

@@ -2596,7 +2596,7 @@ class LayoutExtensionService
             }
         }
 
-        $stats['deleted'] += $this->removeOrphanFragments($sourceType, $identifier, $templateId, $liveKeys, LayoutSyncMode::fromPreserve($preserveModified), $report);
+        $stats['deleted'] += $this->removeOrphanFragments($sourceType, $identifier, $templateId, $liveKeys, LayoutSyncMode::fromPreserve($preserveModified), $report, $this->liveTargetsByKey($definitions));
 
         return $stats;
     }
@@ -2713,15 +2713,24 @@ class LayoutExtensionService
      * @param  array<int, string>  $liveKeys  소스 디렉토리에 실재하는 조각 키 집합
      * @param  LayoutSyncMode  $mode  동기화 모드 — keep 이면 관리자가 고친 조각은 새 버전에서 빠졌어도 남긴다(D4·L10 — 템플릿 레이아웃과 같은 규칙)
      * @param  LayoutSyncReport|null  $report  결과를 모을 보고
+     * @param  array<string, array<int, string>>|null  $liveTargets  조각 키 → 지금 가리키는 `종류|대상` 서명. 주면 키가 살아 있어도 서명이 다른 옛 행(파일 이름 그대로 종류·대상을 바꾼 조각)을 지운다
      * @return int 정리된 행 수
      */
-    public function removeOrphanFragments(LayoutSourceType $sourceType, string $identifier, int $templateId, array $liveKeys, LayoutSyncMode $mode = LayoutSyncMode::Overwrite, ?LayoutSyncReport $report = null): int
+    public function removeOrphanFragments(LayoutSourceType $sourceType, string $identifier, int $templateId, array $liveKeys, LayoutSyncMode $mode = LayoutSyncMode::Overwrite, ?LayoutSyncReport $report = null, ?array $liveTargets = null): int
     {
         $live = array_fill_keys($liveKeys, true);
         $deleted = 0;
 
         foreach ($this->repository->getBySource($sourceType, $identifier) as $row) {
-            if ((int) $row->template_id !== $templateId || isset($live[(string) $row->fragment_key])) {
+            if ((int) $row->template_id !== $templateId) {
+                continue;
+            }
+
+            $key = (string) $row->fragment_key;
+            // 키가 살아 있어도 그 조각이 지금 가리키는 (종류, 대상) 이 아니면 옛 행이다 — 파일 이름은 그대로 두고
+            // 확장 지점 조각을 오버레이로 바꾸면(예: 대시보드 확장점 구역 → 오버레이 구역) 새 판은 새 행으로 들어가고
+            // 옛 확장 지점 행이 키만 보고 살아남아 같은 내용이 두 번 주입됐다.
+            if (isset($live[$key]) && ($liveTargets === null || ! isset($liveTargets[$key]) || in_array($this->rowTargetSignature($row), $liveTargets[$key], true))) {
                 continue;
             }
 
@@ -2744,6 +2753,45 @@ class LayoutExtensionService
         }
 
         return $deleted;
+    }
+
+    /**
+     * 조각 정의들에서 조각 키 → 지금 가리키는 (종류, 대상) 서명 목록을 만듭니다.
+     *
+     * @param  array<int, array{key: string, data: array}>  $definitions  조각 정의 목록
+     * @return array<string, array<int, string>> 조각 키 → `종류|대상` 서명 목록
+     */
+    private function liveTargetsByKey(array $definitions): array
+    {
+        $targets = [];
+        foreach ($definitions as $definition) {
+            $key = (string) ($definition['key'] ?? '');
+            $data = $definition['data'] ?? [];
+            if ($key === '' || ! is_array($data)) {
+                continue;
+            }
+            if (isset($data['extension_point'])) {
+                $targets[$key][] = LayoutExtensionType::ExtensionPoint->value.'|'.$data['extension_point'];
+            }
+            if (isset($data['target_layout'])) {
+                $targets[$key][] = LayoutExtensionType::Overlay->value.'|'.$data['target_layout'];
+            }
+        }
+
+        return $targets;
+    }
+
+    /**
+     * 확장 행의 (종류, 대상) 서명을 돌려줍니다 — liveTargetsByKey() 와 같은 꼴.
+     *
+     * @param  object  $row  레이아웃 확장 행
+     * @return string `종류|대상` 서명
+     */
+    private function rowTargetSignature(object $row): string
+    {
+        $type = $row->extension_type instanceof LayoutExtensionType ? $row->extension_type->value : (string) $row->extension_type;
+
+        return $type.'|'.$row->target_name;
     }
 
     /**

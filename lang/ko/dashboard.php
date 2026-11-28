@@ -13,6 +13,8 @@ return [
     // API 응답 메시지
     'stats_loaded' => '대시보드 통계를 성공적으로 조회했습니다.',
     'stats_failed' => '대시보드 통계 조회에 실패했습니다.',
+    'user_graph_loaded' => '회원 가입·탈퇴 추이를 조회했습니다.',
+    'user_graph_failed' => '회원 가입·탈퇴 추이를 불러오지 못했습니다.',
     'resources_loaded' => '시스템 리소스 정보를 성공적으로 조회했습니다.',
     'resources_failed' => '시스템 리소스 정보 조회에 실패했습니다.',
     'activities_loaded' => '최근 활동을 성공적으로 조회했습니다.',

@@ -74,6 +74,13 @@ return [
         'target_key' => '対象',
         'target' => '対象',
         'keyword' => '検索語',
+        'metrics_period' => '成果期間',
+        'metrics_from' => '成果開始日',
+        'metrics_to' => '成果終了日',
+        'metrics_unit' => '成果単位',
+        'track_events' => '報告イベント',
+        'track_banner_id' => 'バナー',
+        'track_type' => 'イベント種類',
     ],
     'pc_video' => [
         'required' => '動画ファイル(PC)をアップロードしてください。モバイル用動画がない場合はPC動画を使用します。',
@@ -84,5 +91,8 @@ return [
     'target' => [
         'not_allowed' => ':position 位置は対象を選択しません。',
         'not_found' => '選択した対象が見つかりません。削除されている可能性があるため、対象を再度選択してください。',
+    ],
+    'metrics' => [
+        'range_too_long' => '成果は一度に:days日まで照会できます。',
     ],
 ];

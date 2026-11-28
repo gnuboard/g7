@@ -70,6 +70,7 @@ readonly class AnalyticsConfig
      * @param  bool  $reportWeeklyEnabled  주간 리포트 발송 여부
      * @param  bool  $reportMonthlyEnabled  월간 리포트 발송 여부
      * @param  bool  $publicSummaryEnabled  공개 요약 API·위젯 사용 여부
+     * @param  bool  $publicOnlineEnabled  사용자 화면 현재 접속자 수(공개 API·카운터 「현재」 칸) 사용 여부
      * @param  int  $visitorCookieDays  방문자 쿠키 보관일
      * @param  bool  $archiveOnViewEnabled  화면을 열 때 오래된 집계를 다시 계산할지 여부
      * @param  int  $archiveOnViewMaxVisits  화면 열 때 집계를 건너뛸 오늘 방문 건수 상한
@@ -120,6 +121,7 @@ readonly class AnalyticsConfig
         public bool $archiveOnViewEnabled = true,
         public int $archiveOnViewMaxVisits = 50000,
         public array $durationBucketBounds = [10, 30, 60, 180, 600, 1800],
+        public bool $publicOnlineEnabled = false,
         public array $pagesBucketBounds = [1, 2, 3, 4, 5, 7, 10, 14, 20],
     ) {}
 
@@ -183,6 +185,8 @@ readonly class AnalyticsConfig
             visitorCookieDays: (int) $get('visitor_cookie_days', 395),
             archiveOnViewEnabled: (bool) $get('archive_on_view_enabled', true),
             archiveOnViewMaxVisits: max(1, (int) $get('archive_on_view_max_visits', 50000)),
+            // 새 공개 노출이라 운영자가 켜야 보인다 — 업그레이드 사이트 화면이 갑자기 바뀌지 않게 기본 꺼짐
+            publicOnlineEnabled: (bool) $get('public_online_enabled', false),
             durationBucketBounds: self::parseBounds($get('duration_bucket_bounds', self::DEFAULT_DURATION_BUCKET_BOUNDS), self::DEFAULT_DURATION_BUCKET_BOUNDS),
             pagesBucketBounds: self::parseBounds($get('pages_bucket_bounds', self::DEFAULT_PAGES_BUCKET_BOUNDS), self::DEFAULT_PAGES_BUCKET_BOUNDS),
         );

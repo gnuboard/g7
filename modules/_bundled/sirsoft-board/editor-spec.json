@@ -2920,6 +2920,33 @@
         ]
       },
       {
+        "comment": "게시판 썸네일 삭제 창 — 수정 화면의 [썸네일 삭제]가 게시판 이름과 예상 개수를 담아 연다. 편집기에서는 이 상태로 담아야 문구가 빈 이름·「세는 중」으로만 보이지 않는다.",
+        "scope": {
+          "kind": "modal",
+          "match": "board_thumbnail_purge_modal"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "boardThumbnailPurge": {
+                  "name": "자유게시판",
+                  "estimate": {
+                    "count": 12,
+                    "bytes": 524288,
+                    "remote": false
+                  },
+                  "purging": false
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
         "comment": "모달 본문이 읽는 전역 상태(deleteTarget, reactionDeleteLoading, selectedIds) — 목록 행의 클릭이 담는 값이라, 편집기에서는 이 상태로 담아야 본문이 빈 채로 열리지 않는다.",
         "scope": {
           "kind": "modal",

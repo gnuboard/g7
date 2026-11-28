@@ -103,6 +103,8 @@ class BannerResource extends BaseApiResource
             'has_mobile_image' => (bool) $this->resource->getAttribute('has_mobile_image'),
             'button_without_link' => ($this->link_url === null || $this->link_url === '')
                 && array_filter($buttonText, fn ($v) => is_string($v) && trim($v) !== '') !== [],
+            // 목록 성과 — 목록 조회가 붙인 값. 노출 0 이면 ctr null
+            'metrics' => $this->resource->getAttribute('metrics') ?? ['impressions' => 0, 'clicks' => 0, 'ctr' => null],
             ...$this->resourceMeta($request),
         ];
     }

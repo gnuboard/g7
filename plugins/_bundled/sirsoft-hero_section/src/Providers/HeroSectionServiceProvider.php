@@ -5,8 +5,10 @@ namespace Plugins\Sirsoft\HeroSection\Providers;
 use App\Extension\BasePluginServiceProvider;
 use Plugins\Sirsoft\HeroSection\Console\Commands\PruneTempImagesCommand;
 use Plugins\Sirsoft\HeroSection\Repositories\BannerImageRepository;
+use Plugins\Sirsoft\HeroSection\Repositories\BannerMetricRepository;
 use Plugins\Sirsoft\HeroSection\Repositories\BannerRepository;
 use Plugins\Sirsoft\HeroSection\Repositories\Contracts\BannerImageRepositoryInterface;
+use Plugins\Sirsoft\HeroSection\Repositories\Contracts\BannerMetricRepositoryInterface;
 use Plugins\Sirsoft\HeroSection\Repositories\Contracts\BannerRepositoryInterface;
 use Plugins\Sirsoft\HeroSection\Repositories\Contracts\PositionSettingRepositoryInterface;
 use Plugins\Sirsoft\HeroSection\Repositories\Contracts\TargetSettingRepositoryInterface;
@@ -14,6 +16,7 @@ use Plugins\Sirsoft\HeroSection\Repositories\PositionSettingRepository;
 use Plugins\Sirsoft\HeroSection\Repositories\TargetSettingRepository;
 use Plugins\Sirsoft\HeroSection\Services\BannerImageService;
 use Plugins\Sirsoft\HeroSection\Services\PositionRegistry;
+use Plugins\Sirsoft\HeroSection\Services\BannerTrackingService;
 use Plugins\Sirsoft\HeroSection\Services\PreviewFrameResolver;
 use Plugins\Sirsoft\HeroSection\Services\PublicHeroService;
 
@@ -38,6 +41,7 @@ class HeroSectionServiceProvider extends BasePluginServiceProvider
     protected array $repositories = [
         BannerRepositoryInterface::class => BannerRepository::class,
         BannerImageRepositoryInterface::class => BannerImageRepository::class,
+        BannerMetricRepositoryInterface::class => BannerMetricRepository::class,
         PositionSettingRepositoryInterface::class => PositionSettingRepository::class,
         TargetSettingRepositoryInterface::class => TargetSettingRepository::class,
     ];
@@ -50,6 +54,7 @@ class HeroSectionServiceProvider extends BasePluginServiceProvider
     protected array $cacheServices = [
         PublicHeroService::class,
         PreviewFrameResolver::class,
+        BannerTrackingService::class,
     ];
 
     /**

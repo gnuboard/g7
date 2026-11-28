@@ -3,10 +3,12 @@
 use Illuminate\Support\Facades\Route;
 use Plugins\Sirsoft\HeroSection\Http\Controllers\Admin\BannerController;
 use Plugins\Sirsoft\HeroSection\Http\Controllers\Admin\BannerImageController;
+use Plugins\Sirsoft\HeroSection\Http\Controllers\Admin\BannerMetricsController;
 use Plugins\Sirsoft\HeroSection\Http\Controllers\Admin\PositionSettingController;
 use Plugins\Sirsoft\HeroSection\Http\Controllers\Admin\PositionTargetController;
 use Plugins\Sirsoft\HeroSection\Http\Controllers\Admin\TargetSettingController;
 use Plugins\Sirsoft\HeroSection\Http\Controllers\Public\BannerImageController as PublicBannerImageController;
+use Plugins\Sirsoft\HeroSection\Http\Controllers\Public\BannerTrackController;
 use Plugins\Sirsoft\HeroSection\Http\Controllers\Public\HeroController;
 
 /*
@@ -30,6 +32,10 @@ Route::get('/images/{hash}', [PublicBannerImageController::class, 'show'])
     ->where('hash', '[A-Za-z0-9]{64}')
     ->middleware('throttle:600,1,sirsoft-hero_section.images')
     ->name('images.show');
+// 노출·클릭 보고 — 브라우저가 실제로 보인 배너와 누른 배너를 알린다. 응답은 언제나 204. 같은 IP 의 보고는 분당 120회까지
+Route::post('/track', [BannerTrackController::class, 'store'])
+    ->middleware(['optional.sanctum', 'allow.pending_required_fields', 'throttle:120,1,sirsoft-hero_section.track'])
+    ->name('track.store');
 
 // 관리자
 Route::prefix('admin')->name('admin.')->middleware(['auth:sanctum', 'admin'])->group(function () {
@@ -44,6 +50,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:sanctum', 'admin'])->g
     Route::patch('/banners/bulk-status', [BannerController::class, 'bulkStatus'])->middleware($update)->name('banners.bulk-status');
     Route::delete('/banners/bulk', [BannerController::class, 'bulkDestroy'])->middleware($delete)->name('banners.bulk-destroy');
     Route::post('/banners', [BannerController::class, 'store'])->middleware($update)->name('banners.store');
+    Route::get('/banners/{banner}/metrics', [BannerMetricsController::class, 'show'])->whereNumber('banner')->middleware($read)->name('banners.metrics');
     Route::get('/banners/{banner}', [BannerController::class, 'show'])->whereNumber('banner')->middleware($read)->name('banners.show');
     Route::put('/banners/{banner}', [BannerController::class, 'update'])->whereNumber('banner')->middleware($update)->name('banners.update');
     Route::delete('/banners/{banner}', [BannerController::class, 'destroy'])->whereNumber('banner')->middleware($delete)->name('banners.destroy');

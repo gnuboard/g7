@@ -108,6 +108,28 @@
           </on>
           $t:admin.analytics.period.presets.this_year
         </button>
+        <button data-ref="preset_12m" type="button" class="{{(query.from ? '' : (query.preset || '7d')) === '12m' ? 'btn-date active' : 'btn-date cursor-pointer'}}">
+          <on type="click">
+            <!-- 지난 12개월 — 11개월 전 1일부터 오늘까지. 월 단위로 보면 열두 칸이다. -->
+            <sequence>
+              <navigate path="{{_local.periodPath}}" :mergeQuery="true">
+                <query preset="12m" from="{{undefined}}" to="{{undefined}}" :page="1"/>
+              </navigate>
+            </sequence>
+          </on>
+          $t:admin.analytics.period.presets.12m
+        </button>
+        <button data-ref="preset_all" type="button" class="{{(query.from ? '' : (query.preset || '7d')) === 'all' ? 'btn-date active' : 'btn-date cursor-pointer'}}">
+          <on type="click">
+            <!-- 전체 기간 — 일 집계 첫날부터 오늘까지. 시작일은 서버가 정해 응답 meta 로 돌려준다. -->
+            <sequence>
+              <navigate path="{{_local.periodPath}}" :mergeQuery="true">
+                <query preset="all" from="{{undefined}}" to="{{undefined}}" :page="1"/>
+              </navigate>
+            </sequence>
+          </on>
+          $t:admin.analytics.period.presets.all
+        </button>
       </div>
       <!-- 두 칸은 지금 조건의 날짜 범위를 보여 준다. 프리셋이면 URL 에 날짜가 없으므로 화면이 넘겨 준
         `_computed.periodFrom`·`periodTo` 를 읽는다 — 그 값은 서버가 되돌려 준 구간이라 기간 해석이 서버와
@@ -229,9 +251,11 @@
         <icon name="refresh" class="text-xl"/>
       </button>
     </div>
-    <!-- 주소로 들어온 기간이 서버 한도(366일, `PeriodRequest::MAX_RANGE_DAYS`)를 넘으면 그 자리에서 알린다.
+    <!-- 주소로 들어온 기간이 서버 한도(`PeriodRequest::maxRangeDays()`)를 넘으면 그 자리에서 알린다.
       요청은 422 로 거절되는데 다시 시도해도 풀리지 않으므로, 실패 카드가 아니라 기간 바가 원인을 말해야 한다.
-      프리셋은 한도를 넘지 않으므로 직접 지정 기간(`from`)만 본다. -->
-    <p data-ref="period_range_error" data-if="{{!!query.from &amp;&amp; Math.round((Date.parse(query.to || query.from) - Date.parse(query.from)) / 86400000) + 1 > 366}}" class="mt-2 text-sm text-red-600 dark:text-red-400">$t:admin.analytics.period.range_too_long|days=366</p>
+      한도는 실제로 그릴 단위를 따른다 — 시간·일 366일, 주 731일, 월 3660일, 연 36600일. 단위 칸이 없는 화면(리포트 표)은 366일,
+      단위 칸이 있는 화면(개요)에서 자동이면 서버처럼 기간 길이로 단위를 먼저 정한다(2일↓ 시간, 92일↓ 일, 730일↓ 주, 그 위 월).
+      프리셋은 한도를 넘지 않으므로 직접 지정 기간(`from`)만 본다. 개요의 실패 카드 숨김 조건도 같은 식을 쓴다. -->
+    <p data-ref="period_range_error" data-if="{{!!query.from &amp;&amp; Math.round((Date.parse(query.to || query.from) - Date.parse(query.from)) / 86400000) + 1 > (function(days, unit, showUnit) { const caps = {hour: 366, day: 366, week: 731, month: 3660, year: 36600}; if (showUnit !== true) { return 366; } const u = !unit || unit === 'auto' ? (days &lt;= 2 ? 'hour' : (days &lt;= 92 ? 'day' : (days &lt;= 730 ? 'week' : 'month'))) : unit; return caps[u] ?? 366; })(Math.round((Date.parse(query.to || query.from) - Date.parse(query.from)) / 86400000) + 1, query.unit, _local.showUnit)}}" class="mt-2 text-sm text-red-600 dark:text-red-400">$t:admin.analytics.period.range_too_long|days={{(function(days, unit, showUnit) { const caps = {hour: 366, day: 366, week: 731, month: 3660, year: 36600}; if (showUnit !== true) { return 366; } const u = !unit || unit === 'auto' ? (days &lt;= 2 ? 'hour' : (days &lt;= 92 ? 'day' : (days &lt;= 730 ? 'week' : 'month'))) : unit; return caps[u] ?? 366; })(Math.round((Date.parse(query.to || query.from) - Date.parse(query.from)) / 86400000) + 1, query.unit, _local.showUnit)}}</p>
   </div>
 </partial>

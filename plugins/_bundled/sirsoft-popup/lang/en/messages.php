@@ -4,6 +4,7 @@ return [
     'popup' => [
         'conflict' => 'Another administrator saved this popup first. Your input is kept. Compare it with the latest popup and save again.',
         'fetched' => 'Popups loaded.',
+        'metrics_fetched' => 'Popup performance loaded.',
         'created' => 'Popup created.',
         'updated' => 'Popup updated.',
         'deleted' => 'Popup deleted.',

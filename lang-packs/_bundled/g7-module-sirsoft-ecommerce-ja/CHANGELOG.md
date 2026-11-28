@@ -4,6 +4,12 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.3.2] - 2026-11-28
+
+### Added
+
+- 관리자 대시보드 「커머스」 탭 이름(`admin.dashboard.tab_label`, 「コマース」)의 일본어 번역을 추가했습니다.
+
 ## [1.3.1] - 2026-11-27
 
 ### Added

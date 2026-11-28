@@ -1,3 +1,4 @@
+// e2e:allow 단위 시험 파일(가짜 시계) — 살아 있음 신호 라이브 축은 Playwright 실측이 덮는다
 /**
  * 트래커 — 전송 방식·첫 비콘·체류 시간·예외 격리.
  *
@@ -5,20 +6,22 @@
  * 핸들러를 기다려도, 화면은 그대로 굴러가야 한다. 그 성질은 「아무 일도 안 일어남」
  * 으로 보이므로 깨져도 눈에 띄지 않는다 — 여기서 직접 단언한다.
  *
- * @scenario source=beacon, dispatch=sync, visit_state=new|open
- * @effects tracker_sends_beacon_on_route_change, only_the_first_beacon_carries_init_and_referrer,
+ * 시나리오 요약(마커 아님, 평문): source=beacon, dispatch=sync, visit_state=new|open
+ * 효과 요약(마커 아님, 평문): tracker_sends_beacon_on_route_change, only_the_first_beacon_carries_init_and_referrer,
  *   tracker_reports_previous_page_dwell_time, tracker_caps_dwell_time_at_the_configured_maximum,
  *   tracker_attaches_bearer_token_when_present, tracker_defers_sending_so_navigation_is_not_delayed,
  *   tracker_swallows_transport_failures, tracker_skips_excluded_requests_before_sending,
  *   download_and_outlink_actions_store_target_in_dictionary,
  *   tracker_uses_keepalive_so_unloading_pages_still_deliver, tracker_fits_payload_to_server_field_limits,
  *   prerendered_page_counts_its_landing_pageview_when_activated,
- *   unknown_screen_size_is_not_recorded_as_a_resolution
+ *   unknown_screen_size_is_not_recorded_as_a_resolution, ping_every_minute_while_tab_visible, ping_paused_while_tab_hidden,
+ *   ping_stops_after_idle_and_resumes_on_input, ping_requires_a_sent_pageview_and_stops_with_tracker, ping_respects_consent_gate
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AnalyticsTracker } from '../Tracker';
+import { createTracker } from '../index';
 import type { ConsentSnapshotLike, ConsentSource } from '../consent';
 
 /** 코어 동의 런타임 흉내 — 판정 대기·완료를 테스트가 직접 조작한다 */
@@ -725,5 +728,155 @@ describe('AnalyticsTracker', () => {
     } finally {
       delete doc.prerendering;
     }
+  });
+  describe('살아 있음 신호', () => {
+    /** 신호 경로로 나간 요청의 페이로드 */
+    const pinged = (): Array<Record<string, unknown>> => fetchMock.mock.calls
+      .filter(([url]) => String(url).includes('/api/analytics/ping'))
+      .map(([, init]) => JSON.parse(init.body));
+
+    /**
+     * 탭 보임 상태를 정한다 — jsdom 의 visibilityState 는 읽기 전용이라 속성을 다시 정의한다.
+     *
+     * @param state 보임 상태
+     */
+    const setVisibility = (state: 'visible' | 'hidden'): void => {
+      Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+    };
+
+    /**
+     * 첫 화면 비콘을 보낸 뒤 신호를 켠 트래커.
+     *
+     * @param settings 수집 설정 덮어쓰기
+     * @returns 트래커
+     */
+    const beating = (settings: Record<string, unknown> = {}): AnalyticsTracker => {
+      const tracker = new AnalyticsTracker({ settings: { ...SETTINGS, ...settings }, getAuthToken: () => 'tok-9' });
+      tracker.trackPageview({ path: '/' });
+      vi.advanceTimersByTime(0);
+      tracker.startHeartbeat();
+
+      return tracker;
+    };
+
+    beforeEach(() => setVisibility('visible'));
+    afterEach(() => setVisibility('visible'));
+
+    // @scenario source=beacon, signal=ping, tab=visible
+    // @effects ping_every_minute_while_tab_visible
+    it('탭이 보이는 동안 60초마다 신호를 보내고 페이지뷰는 늘지 않는다', () => {
+      const tracker = beating();
+
+      vi.advanceTimersByTime(59_999);
+      expect(pinged()).toHaveLength(0);
+      vi.advanceTimersByTime(1);
+      expect(pinged()).toHaveLength(1);
+      vi.advanceTimersByTime(60_000 * 2);
+      expect(pinged()).toHaveLength(3);
+
+      expect(collected(), '신호는 수집 비콘이 아니다 — 첫 페이지뷰 1건뿐').toHaveLength(1);
+      const ping = pinged()[0];
+      expect(ping.url).toBe(window.location.href);
+      expect(ping.dims, '차원은 싣지 않는다').toBeUndefined();
+      expect(ping.lang).toBe(navigator.language);
+      // 토큰을 실어야 회원·관리자 방문의 신호가 같은 방문을 찾는다
+      const init = fetchMock.mock.calls.find(([url]) => String(url).includes('/api/analytics/ping'))![1];
+      expect(init.headers.Authorization).toBe('Bearer tok-9');
+      expect(init.keepalive).toBe(true);
+
+      tracker.stop();
+    });
+
+    // @scenario source=beacon, signal=ping, tab=hidden
+    // @effects ping_paused_while_tab_hidden
+    it('탭이 숨으면 보내지 않고 다시 보이면 이어 보낸다', () => {
+      const tracker = beating();
+
+      setVisibility('hidden');
+      vi.advanceTimersByTime(60_000 * 3);
+      expect(pinged()).toHaveLength(0);
+
+      setVisibility('visible');
+      vi.advanceTimersByTime(60_000);
+      expect(pinged()).toHaveLength(1);
+
+      tracker.stop();
+    });
+
+    // @scenario source=beacon, signal=ping, idle=30m
+    // @effects ping_stops_after_idle_and_resumes_on_input
+    it('마지막 입력 뒤 30분이 지나면 멈추고, 입력이 오면 다음 주기부터 다시 보낸다', () => {
+      const tracker = beating();
+
+      vi.advanceTimersByTime(30 * 60_000);
+      const untilIdle = pinged().length;
+      expect(untilIdle).toBe(30);
+
+      vi.advanceTimersByTime(60_000 * 5);
+      expect(pinged(), '30분 무입력 뒤에는 보내지 않는다').toHaveLength(untilIdle);
+
+      window.dispatchEvent(new Event('scroll'));
+      vi.advanceTimersByTime(60_000);
+      expect(pinged()).toHaveLength(untilIdle + 1);
+
+      tracker.stop();
+    });
+
+    // @scenario source=beacon, signal=ping, visit_state=none
+    // @effects ping_requires_a_sent_pageview_and_stops_with_tracker
+    it('페이지뷰를 보내기 전·수집 제외 주소·멈춘 뒤에는 보내지 않는다', () => {
+      const fresh = new AnalyticsTracker({ settings: SETTINGS });
+      fresh.startHeartbeat();
+      vi.advanceTimersByTime(60_000 * 2);
+      expect(pinged(), '열린 방문이 없으면 신호를 보낼 이유가 없다').toHaveLength(0);
+      fresh.stop();
+
+      const excluded = beating({ excluded_url_patterns: ['/*'] });
+      vi.advanceTimersByTime(60_000 * 2);
+      expect(pinged(), '수집 제외 화면은 「사이트를 보고 있음」이 아니다').toHaveLength(0);
+      excluded.stop();
+
+      const stopped = beating();
+      stopped.stop();
+      vi.advanceTimersByTime(60_000 * 3);
+      expect(pinged(), '멈춘 트래커는 신호도 멈춘다').toHaveLength(0);
+    });
+
+    // @scenario source=beacon, signal=ping, mode=consent
+    // @effects ping_respects_consent_gate
+    it('동의 연동 모드에서 동의가 없으면 보내지 않는다', async () => {
+      const source = fakeConsentSource();
+      const tracker = consentTracker(source);
+      const started = tracker.start();
+      source.settle({ status: 'ready', categories: { necessary: true, analytics: false } });
+      await started;
+      tracker.trackPageview({ path: '/' });
+      tracker.startHeartbeat();
+
+      vi.advanceTimersByTime(60_000 * 2);
+      expect(pinged()).toHaveLength(0);
+
+      tracker.stop();
+    });
+
+    // @scenario source=beacon, signal=ping, exclusion=disabled
+    // @effects ping_not_sent_when_collection_disabled
+    it('수집이 꺼져 있으면 신호 타이머가 아예 없고, 켜진 트래커만 신호를 보낸다', () => {
+      expect(createTracker({ settings: { ...SETTINGS, enabled: false } }), '수집이 꺼지면 트래커를 만들지 않는다').toBeNull();
+      vi.advanceTimersByTime(60_000 * 3);
+      expect(pinged(), '수집 꺼짐 — 신호 0').toHaveLength(0);
+
+      // 꺼진 설정의 트래커에 신호를 직접 켜도 보내지 않는다(설정 판정이 신호에도 걸린다)
+      const off = beating({ enabled: false });
+      vi.advanceTimersByTime(60_000 * 3);
+      expect(pinged(), '꺼진 설정의 트래커도 신호 0').toHaveLength(0);
+      off.stop();
+
+      // 대조 — 같은 조건에서 켜져 있으면 신호가 나간다(모집단이 비어 통과하지 않게)
+      const on = beating();
+      vi.advanceTimersByTime(60_000);
+      expect(pinged().length, '켜진 트래커는 신호를 보낸다').toBeGreaterThan(0);
+      on.stop();
+    });
   });
 });

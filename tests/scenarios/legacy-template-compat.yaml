@@ -15,6 +15,7 @@ test_files:
 axes:
   template_shape:
     - legacy_7_1
+    - legacy_7_2_1
     - current_7_2
     - heavily_customized
   screen:
@@ -23,6 +24,7 @@ axes:
     - register
     - profile_reauth
     - change_password
+    - admin_dashboard
     - other
 
 effects:
@@ -43,3 +45,5 @@ effects:
   - legacy_template_accepts_contract_extension_point_rows
   - plugin_fragment_rendered_into_shimmed_extension_point
   - editor_response_has_no_shim
+  - legacy_dashboard_gets_extension_tab_anchor
+  - current_dashboard_untouched

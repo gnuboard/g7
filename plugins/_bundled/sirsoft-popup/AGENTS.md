@@ -22,7 +22,8 @@
 - **상태는 저장하지 않는다**: 비활성 > 예약 > 종료 > 노출중을 조회 시점에 SQL 로 판정한다(히어로 섹션 플러그인과 같은 규칙, cron 없음, UTC 저장).
 - **「보지 않기」**: 그때 레이어에 보이던 팝업 id 마다 만료를 쿠키 하나(`g7_popup_dismissed`)에 기록한다 — 그 뒤 새로 올린 팝업은 바로 뜬다. 쿠키 이름은 GDPR 계약 훅으로 필수 저장 항목에 등록한다(GDPR 은 고치지 않는다).
 - **직접 작성형 본문**: 저장 때 HTMLPurifier(플러그인 composer 의존성)로 정화하고 출력 때 DOMPurify 로 한 번 더 거른다.
-- **의도적으로 하지 않는 것**: 노출·클릭 통계(2차), 팝업별 위치·크기(표시 방식은 전역), 페이지명으로 노출 페이지 고르기, 관리자 메뉴 그룹, 소유자 범위(owner_key), 휴지통.
+- **노출·클릭 성과**: 공개 팝업 응답은 방문자 공용 캐시라 서버가 노출을 셀 수 없다 — 레이어(`usePopupTracking`)가 열려 실제로 보인 팝업(마운트당 팝업별 1회)과 누른 링크를 `POST /track` 으로 알리고, `PopupTrackingService` 가 봇·SEO 렌더·비활성 팝업을 거른 뒤 클릭은 IP·브라우저 키로 `click_dedupe_minutes` 동안 1회로 묶어 `popup_metrics_daily`(팝업 × 사이트 날짜) 에 더한다. 관리자 조회는 `PopupMetricsService`. 팝업 삭제는 성과 행을 함께 지운다. 노출은 스크립트로 부풀릴 수 있고 throttle(분당 120회/IP)로만 막는다.
+- **의도적으로 하지 않는 것**: 팝업별 위치·크기(표시 방식은 전역), 페이지명으로 노출 페이지 고르기, 관리자 메뉴 그룹, 소유자 범위(owner_key), 휴지통.
 <!-- @intent END -->
 
 ## 2. 디렉토리 지도
@@ -73,7 +74,7 @@
 <!-- @generated:extension-points-summary START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 확장점 | 수 | 상세 |
 |---|---|---|
-| 발행 훅 | 27개 | [발행 훅](docs/extension-points.md#발행-훅) |
+| 발행 훅 | 29개 | [발행 훅](docs/extension-points.md#발행-훅) |
 | 구독 훅 | 24개 | [구독 훅](docs/extension-points.md#구독-훅) |
 | 훅 리스너 | 6개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
 | 레이아웃 확장 | 1개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
@@ -144,10 +145,10 @@
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 28개 | `plugins/_bundled/sirsoft-popup/tests` |
-| Vitest | 15개 | `vitest.config.ts` |
+| PHPUnit | 30개 | `plugins/_bundled/sirsoft-popup/tests` |
+| Vitest | 16개 | `vitest.config.ts` |
 | Playwright | 5개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 16개 | `tests/scenarios` |
+| 시나리오 매니페스트 | 17개 | `tests/scenarios` |
 
 기저 TestCase: `tests/PluginTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

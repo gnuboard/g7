@@ -23,7 +23,8 @@
 - **노출 상태**(노출중·예약·종료·비활성)는 저장하지 않는다. 조회 시점에 기간·사용 여부로 계산하고(cron 없음), 목록 필터·정렬과 공개 노출은 같은 SQL 조건을 쓴다. 시간은 UTC 로 저장·비교하고 사이트 시간대 변환은 입력·표시에서만 한다.
 - **다국어**: 제목·설명·버튼 문구·대체 텍스트를 언어별로 저장하고, 비운 언어는 사이트 기본 언어로 대체한다.
 - **미디어**: 배너마다 이미지·영상 파일(`media_type`). PC 이미지는 어느 종류든 대표 이미지로 필수다. 유튜브 등 제3자 영상 플랫폼은 받지 않는다(추후 보완 출시 — 재도입 참고는 `docs/frontend.md`). 영상 파일은 이미지 테이블의 `kind=video` 행이고 공개 응답은 범위 요청을 받는다.
-- **의도적으로 하지 않는 것**: 노출수·클릭수 통계(2차), 관리자별 소유 범위, 휴지통(삭제는 영구), 이커머스 「메인배너 관리」 시안 정리(별도 이슈).
+- **노출·클릭 성과**: 공개 배너 응답은 방문자 공용 캐시라 서버가 노출을 셀 수 없다 — 슬라이더(`useBannerTracking`)가 실제로 보인 배너(화면 절반 이상, 마운트당 배너별 1회)와 누른 배너를 `POST /track` 으로 알리고, `BannerTrackingService` 가 봇·SEO 렌더·비활성 배너를 거른 뒤 클릭은 IP·브라우저 키로 `click_dedupe_minutes` 동안 1회로 묶어 `hero_section_banner_metrics_daily`(배너 × 사이트 날짜) 에 더한다. 관리자 조회는 `BannerMetricsService`(기간 프리셋·일/월 추이·클릭률). 배너 삭제는 성과 행을 함께 지운다. 노출은 스크립트로 부풀릴 수 있고 throttle(분당 120회/IP)로만 막는다.
+- **의도적으로 하지 않는 것**: 관리자별 소유 범위, 휴지통(삭제는 영구), 이커머스 「메인배너 관리」 시안 정리(별도 이슈).
 <!-- @intent END -->
 
 ## 2. 디렉토리 지도
@@ -72,7 +73,7 @@
 <!-- @generated:extension-points-summary START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 확장점 | 수 | 상세 |
 |---|---|---|
-| 발행 훅 | 26개 | [발행 훅](docs/extension-points.md#발행-훅) |
+| 발행 훅 | 28개 | [발행 훅](docs/extension-points.md#발행-훅) |
 | 구독 훅 | 53개 | [구독 훅](docs/extension-points.md#구독-훅) |
 | 훅 리스너 | 9개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
 | 레이아웃 확장 | 5개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
@@ -124,10 +125,10 @@
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 39개 | `plugins/_bundled/sirsoft-hero_section/tests` |
-| Vitest | 20개 | `vitest.config.ts` |
+| PHPUnit | 41개 | `plugins/_bundled/sirsoft-hero_section/tests` |
+| Vitest | 21개 | `vitest.config.ts` |
 | Playwright | 24개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 23개 | `tests/scenarios` |
+| 시나리오 매니페스트 | 24개 | `tests/scenarios` |
 
 기저 TestCase: `tests/PluginTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

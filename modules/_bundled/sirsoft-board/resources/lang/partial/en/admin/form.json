@@ -314,5 +314,22 @@
     "delete": "Delete {{label}} field",
     "delete_confirm": "Deleting the \"{{label}}\" field removes it from every board and also deletes the values guests entered for it. Delete it?",
     "delete_success": "Field deleted."
+  },
+  "thumbnail_purge": {
+    "label": "Delete this board's thumbnails",
+    "description": "Deletes only the thumbnails of this board's attached images. Originals stay and thumbnails are rebuilt the next time they are viewed.",
+    "button": "Delete thumbnails",
+    "modal_title": "Delete board thumbnails",
+    "target": "Deletes the thumbnails of the {{board}} board.",
+    "counting": "Counting the files to delete…",
+    "remote": "Remote storage is not counted.",
+    "count": "Files to delete: {{count}} ({{size}})",
+    "empty": "There are no thumbnails to delete.",
+    "count_failed": "Could not count the files. You can still delete them.",
+    "warning": "Original attachments are not deleted.",
+    "confirm": "Delete",
+    "success": "Deleted {{count}} thumbnails.",
+    "success_one": "Deleted {{count}} thumbnail.",
+    "failed": "Could not delete the thumbnails."
   }
 }

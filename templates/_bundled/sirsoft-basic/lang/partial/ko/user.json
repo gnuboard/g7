@@ -120,7 +120,8 @@
         "today": "오늘",
         "yesterday": "어제",
         "max": "최대",
-        "total": "전체"
+        "total": "전체",
+        "online": "현재"
     },
     "auth": {
         "login_title": "로그인",

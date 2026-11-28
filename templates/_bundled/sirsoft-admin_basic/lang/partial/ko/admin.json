@@ -210,7 +210,22 @@
     "asset_url_mode_drift_title": "에셋 파일 서빙 방식이 서버 환경과 다릅니다",
     "asset_url_mode_drift_description": "저장된 방식으로는 일부 주소가 서버에 가로채여 화면이 뜨지 않을 수 있습니다. 방문자 화면은 브라우저가 자동으로 보정하지만 검색엔진 봇에는 보정이 적용되지 않으므로, 환경설정에서 감지 결과를 저장해 주세요.",
     "asset_url_mode_drift_action": "환경설정 > 일반에서 확인하기",
-    "alert_action_no_permission": "이 경고를 처리할 권한이 없습니다. 권한이 있는 관리자에게 요청하세요."
+    "alert_action_no_permission": "이 경고를 처리할 권한이 없습니다. 권한이 있는 관리자에게 요청하세요.",
+    "members": {
+      "title": "회원 현황",
+      "joined": "가입",
+      "withdrawn": "탈퇴",
+      "total_joined": "최근 7일 가입",
+      "total_withdrawn": "최근 7일 탈퇴",
+      "recent_title": "최근 가입 회원",
+      "view_all": "전체 보기",
+      "empty": "아직 가입한 회원이 없습니다."
+    },
+    "tabs": {
+      "overview": "개요",
+      "members": "회원",
+      "analytics": "방문자 통계"
+    }
   },
   "users": {
     "member_fields": {
@@ -624,6 +639,15 @@
     "action": {
       "reset": "초기화",
       "edit_search": "검색편집"
+    },
+    "summary": {
+      "title": "회원 현황",
+      "total": "전체 {{count}}명",
+      "today": "오늘 가입 {{count}}",
+      "this_week": "이번 주 가입 {{count}}",
+      "this_month": "이번 달 가입 {{count}}",
+      "active_this_week": "이번 주 로그인 {{count}}",
+      "calendar_hint": "이번 주는 월요일부터, 이번 달은 1일부터 셉니다. 누르면 그 기간 회원 목록을 엽니다."
     }
   },
   "language_packs": {
@@ -2126,7 +2150,7 @@
         },
         "storage": {
           "title": "저장 위치 · 캐시",
-          "desc": "썸네일 파일을 원본의 공개 여부에 따라 두 곳에 나눠 저장합니다. 저장 위치는 「저장」을 눌러야 바뀌고, 비우기는 누르는 즉시 실행됩니다.",
+          "desc": "썸네일 파일을 원본의 공개 여부에 따라 두 곳에 나눠 저장합니다. 저장 위치는 「저장」을 눌러야 바뀌고, 비우기는 확인 창에서 범위와 지울 개수를 보인 뒤 실행됩니다.",
           "kinds": {
             "public": "공개 이미지 썸네일",
             "gated": "권한이 걸린 이미지 썸네일"
@@ -2148,17 +2172,32 @@
           "purge_success": "썸네일 {{count}}개를 지웠습니다.",
           "purge_failed": "썸네일을 비우지 못했습니다.",
           "purge_all": "두 곳 모두 비우기",
+          "source_purge": "원천별 비우기",
+          "source_purge_hint": "원본 종류 하나(게시판은 게시판 하나까지)의 썸네일만 지웁니다.",
+          "source": "원본 종류",
+          "source_placeholder": "원본 종류 선택",
+          "scope": "게시판",
+          "scope_all": "전체 게시판",
+          "scope_search": "게시판 검색",
           "pregenerate": "기존 이미지 썸네일 만들기",
           "cdn_purge_notice": "공개 썸네일을 공개 저장소(CDN)에 두면, 비우기와 원본 삭제 때 CDN 캐시 무효화는 CDN 플러그인이 처리합니다. 플러그인이 없으면 CDN 에 남은 사본이 만료될 때까지 보일 수 있습니다.",
           "same_bucket_warning": "드라이버 탭의 공개 자산 디스크도 Amazon S3 라서 권한이 걸린 이미지 썸네일과 같은 버킷을 씁니다. 버킷에 공개 읽기 정책이 있으면 이 썸네일도 버킷 주소로 직접 읽힐 수 있으니, 썸네일 경로(thumbnails/)에 공개 정책이 걸리지 않았는지 확인하세요."
         },
-        "purge_all_modal": {
-          "title": "썸네일 모두 비우기",
-          "body": "아래 두 저장 위치의 썸네일 파일을 모두 지웁니다.",
-          "disk": "디스크: {{disk}}",
-          "warning": "원본 이미지는 그대로입니다. 지운 썸네일은 다음 요청 때 다시 만들어집니다.",
-          "confirm": "모두 비우기",
-          "success": "썸네일을 지웠습니다. 공개 {{public}}개, 권한 {{gated}}개"
+        "purge_modal": {
+          "title": "썸네일 비우기",
+          "range": "범위",
+          "range_location": "저장 위치: {{location}}",
+          "range_source": "원본 종류: {{source}}",
+          "range_scope": "게시판: {{scope}}",
+          "range_preset": "규격: {{preset}}",
+          "both_locations": "두 저장 위치 모두",
+          "counting": "지울 파일을 세는 중입니다…",
+          "remote": "원격 저장소라 개수를 세지 않습니다.",
+          "count": "지울 파일: {{count}}개 ({{size}})",
+          "empty": "지울 파일이 없습니다.",
+          "count_failed": "지울 파일 수를 세지 못했습니다. 그래도 비울 수 있습니다.",
+          "warning": "원본은 지우지 않습니다. 다음에 볼 때 다시 만들어집니다.",
+          "confirm": "비우기"
         },
         "pregenerate_modal": {
           "title": "기존 이미지 썸네일 만들기",
@@ -4864,7 +4903,9 @@
         "90d": "90일",
         "this_month": "이번 달",
         "last_month": "지난달",
-        "this_year": "올해"
+        "this_year": "올해",
+        "12m": "지난 12개월",
+        "all": "전체 기간"
       },
       "from": "시작일",
       "to": "종료일",
@@ -5109,7 +5150,8 @@
         "bounce": "이탈",
         "bounce_yes": "한 페이지만 보고 떠남",
         "bounce_no": "여러 페이지 봄",
-        "last_action": "마지막 활동"
+        "last_action": "마지막 활동",
+        "last_seen": "마지막으로 화면을 본 시각"
       },
       "visits_title": "방문 이력",
       "referrer_label": "유입 주소",
@@ -5347,7 +5389,9 @@
         "track_outlinks": "외부 링크 클릭 기록",
         "download_extensions": "내려받기로 볼 확장자",
         "public_summary": "사용자 화면 방문자 카운터",
-        "public_summary_hint": "홈 하단 카운터가 읽는 공개 요약 API 를 켭니다."
+        "public_summary_hint": "홈 하단 카운터가 읽는 공개 요약 API 를 켭니다.",
+        "public_online": "사용자 화면에 현재 접속자 수 표시",
+        "public_online_hint": "최근 {{minutes}}분 안에 화면을 본 방문자 수만 보입니다. 누가 접속했는지는 보이지 않습니다."
       },
       "opt_out": {
         "title": "내 방문은 세지 않기",
@@ -5531,6 +5575,12 @@
       "plain_time": "마지막 집계 {{time}}",
       "plain_date": "마지막 집계 {{month}}월 {{day}}일 {{time}}"
     },
+    "trend_table": {
+      "title": "추이 표",
+      "period": "기간",
+      "total": "합계",
+      "partial_note": "* 조회 기간의 일부만 합한 칸입니다."
+    },
     "row_trend": {
       "open": "이 항목의 추이 보기",
       "title": "{{label}} 추이",
@@ -5591,7 +5641,7 @@
       "core_update_guide_modal": "코어 업데이트 안내",
       "core_update_result_modal": "코어 업데이트 확인 결과",
       "cron_token_rotate_modal": "웹 크론 호출 번호 재발급 모달",
-      "settings_thumbnail_purge_all_modal": "썸네일 모두 비우기 확인",
+      "settings_thumbnail_purge_modal": "썸네일 비우기 확인",
       "settings_thumbnail_pregenerate_modal": "기존 이미지 썸네일 만들기",
       "member_field_form_modal": "회원 항목 추가와 수정",
       "member_field_delete_modal": "회원 항목 삭제 확인",

@@ -1674,6 +1674,73 @@ HTTP/1.1 200
 **설명** 게시판 설정을 수정합니다. `auth:sanctum` + `sirsoft-board.boards.update` 권한이 필요하며, `UpdateBoardRequest` 로 검증된 값으로 이름/설명/제한값/권한 매트릭스 등을 갱신합니다. 슬러그와 타입은 생성 시 고정되므로 이 요청으로는 변경 대상이 아니며, 성공 시 갱신된 게시판 리소스를 반환합니다.
 
 
+### POST /api/modules/sirsoft-board/admin/boards/{slug}/thumbnails/purge
+<!-- @generated:start:api.modules.sirsoft-board.admin.boards.thumbnails.purge -->
+- **라우트명**: `api.modules.sirsoft-board.admin.boards.thumbnails.purge`
+- **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\Admin\BoardThumbnailController@purge`
+- **인증/권한**: `auth:sanctum` + `permission:sirsoft-board.boards.update`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| slug | path | string | 예 | `[A-Za-z0-9_-]+` | 게시판 슬러그 |
+| cursor | body | string | 아니오 | `{디스크 순번 0·1}:{base64url}`, 최대 2048자 | 직전 응답의 `next_cursor`. 처음이면 생략 |
+
+**응답 필드** (`data` 내부)
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| deleted | integer | `12` | 이번 호출에서 지운 썸네일 파일 수(화면이 호출마다 더한다) |
+| next_cursor | string \| null | `null` | 다음 호출에 넘길 커서. null 이면 끝 |
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-board.boards.update`)이 없는 경우 |
+| 404 | Not Found | 게시판이 없는 경우 |
+| 422 | Unprocessable Entity | 형식이 틀린 커서 (`errors` 에 필드별 메시지) |
+
+<!-- @generated:end -->
+
+**설명** 이 게시판 첨부 이미지의 썸네일 파생본만 지웁니다(원본 첨부는 그대로, 다음에 열 때 다시 만들어집니다). 코어 원천별 비우기(`POST /api/admin/thumbnails/purge` 의 `source=sirsoft-board.attachment`, `scope={slug}`)와 같은 동작을 게시판 수정 권한으로 엽니다 — 환경설정 권한이 없는 게시판 관리자도 자기 게시판을 비울 수 있게. 시간 예산만큼만 걷고 `next_cursor` 를 돌려주므로 화면은 null 이 될 때까지 다시 부릅니다.
+
+
+### GET /api/modules/sirsoft-board/admin/boards/{slug}/thumbnails/estimate
+<!-- @generated:start:api.modules.sirsoft-board.admin.boards.thumbnails.estimate -->
+- **라우트명**: `api.modules.sirsoft-board.admin.boards.thumbnails.estimate`
+- **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\Admin\BoardThumbnailController@estimate`
+- **인증/권한**: `auth:sanctum` + `permission:sirsoft-board.boards.read`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| slug | path | string | 예 | `[A-Za-z0-9_-]+` | 게시판 슬러그 |
+
+**응답 필드** (`data` 내부)
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| count | integer \| null | `12` | 지워질 썸네일 파일 수. 원격 저장소면 null |
+| bytes | integer \| null | `524288` | 지워질 용량(바이트). 원격 저장소면 null |
+| remote | boolean | `false` | 원격 저장소라 세지 않았으면 true |
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-board.boards.read`)이 없는 경우 |
+| 404 | Not Found | 게시판이 없는 경우 |
+
+<!-- @generated:end -->
+
+**설명** 게시판 설정 › 게시글 탭의 「이 게시판 썸네일 비우기」 확인 창이 [비우기] 전에 부릅니다.
+
+
 ### POST /api/modules/sirsoft-board/admin/boards/{board}/add-to-menu
 <!-- @generated:start:api.modules.sirsoft-board.admin.boards.add-to-menu -->
 - **라우트명**: `api.modules.sirsoft-board.admin.boards.add-to-menu`

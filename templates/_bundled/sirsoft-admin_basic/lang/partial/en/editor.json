@@ -1794,6 +1794,8 @@
     "memberFields": "Member Fields",
     "memberNicknameRecompute": "Nickname Duplicate Check Preparation Status",
     "extensionTrustKeys": "Extension trust keys",
-    "identityCheckpoints": "Identity checkpoints"
+    "identityCheckpoints": "Identity checkpoints",
+    "dashboard_user_graph": "Dashboard member join/withdrawal trend",
+    "dashboard_recent_users": "Dashboard recently joined members"
   }
 }

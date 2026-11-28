@@ -781,6 +781,7 @@ effects:
   - edited_backfilled_row_keeps_its_edits_when_rekeyed   # 운영자가 고친 옛 키 행은 수정본을 지닌 채 이어진다(keep 전략이 본다)
   - reregistration_preserves_other_extensions_edits   # 한 확장의 활성화·업데이트가 부르는 전 확장 재등록은 다른 확장 수정본을 덮지 않는다
   - reactivation_does_not_revive_cleaned_fragment_rows   # 재활성화 복원은 소스 키 행만 되살린다
+  - retargeted_fragment_drops_stale_row   # 파일 이름은 그대로 두고 종류·대상을 바꾼 조각(확장점 → 오버레이)은 옛 행을 지운다 — 두 번 주입 금지
   - unedited_rows_with_empty_maps_are_not_judged_modified   # 빈 map `{}`/`[]` 차이로 손대지 않은 행이 "사용자 수정" 이 되지 않는다(기존 해시 포함)
   - edited_rows_are_still_judged_modified   # 실제 편집은 여전히 수정본
   - editor_created_layout_survives_template_refresh   # 편집기 「새 파일」 레이아웃이 고아 오버라이드 정리로 영구 삭제되지 않는다

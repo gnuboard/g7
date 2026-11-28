@@ -236,13 +236,15 @@ class ReportController extends AdminBaseController
                     // 익명 모드 칸은 신규·재방문을 알 수 없다 — 0 이 아니라 빈 칸으로 낸다.
                     $point['new_visitors'] ?? '',
                     $point['returning_visitors'] ?? '',
+                    // 주·월·연 칸이 조회 기간 일부만 합한 칸이면 1 — 화면의 「*」 표시와 같은 값
+                    ! empty($point['partial']) ? 1 : 0,
                 ];
             }
         };
 
         return $this->csv->stream(
             sprintf('analytics-series-%s_%s.csv', $from, $to),
-            ['ts', 'visits', 'visitors', 'pageviews', 'bounce_rate', 'avg_time_seconds', 'pages_per_visit', 'new_visitors', 'returning_visitors'],
+            ['ts', 'visits', 'visitors', 'pageviews', 'bounce_rate', 'avg_time_seconds', 'pages_per_visit', 'new_visitors', 'returning_visitors', 'partial'],
             $rows(),
         );
     }

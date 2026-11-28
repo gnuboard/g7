@@ -405,6 +405,70 @@ HTTP/1.1 200
 **설명** 서버의 CPU·메모리·디스크 사용량을 조회합니다. 인증(`auth:sanctum`)과 `core.dashboard.resources` 권한이 필요합니다(7.1.0 — 전용 권한 정의에 맞춤). 각 항목은 사용률(`percentage`)과 상태 색상(`color`), 메모리·디스크의 경우 사용량/총량 문자열을 포함하며, 대시보드 시스템 리소스 게이지를 렌더링할 때 사용합니다. 수집 경로가 없는 서버(외부 명령 실행 차단 등)에서는 `percentage` 가 `null` 로 내려가며 화면은 이를 "측정 불가" 로 표기해야 합니다 — `0` 으로 채우면 실측 0% 와 구분되지 않습니다.
 
 
+### GET /api/admin/dashboard/user-graph
+- **라우트명**: `api.admin.dashboard.user-graph`
+- **컨트롤러**: `App\Http\Controllers\Api\Admin\DashboardController@userGraph`
+- **인증/권한**: `auth:sanctum` + `permission:core.dashboard.read` + `permission:core.users.read`
+
+**요청 파라미터**
+
+_요청 파라미터 없음._ 기간은 최근 7일(사이트 표준시 달력, 오늘 포함)로 고정이다.
+
+**요청 예시**
+
+```http
+GET /api/admin/dashboard/user-graph HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
+
+**응답 필드** (`data` 내부)
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| days | array | `[{"date":"2026-11-22","joined":0,"withdrawn":0},…]` | 최근 7일의 날짜별 가입(`created_at`)·탈퇴(`withdrawn_at`) 수. 날짜는 사이트 표준시 달력, 0건인 날도 채운다 |
+| total_joined | integer | `48` | 7일 가입 합계 |
+| total_withdrawn | integer | `0` | 7일 탈퇴 합계 |
+| joined_change | number\|null | `-5.9` | 직전 7일 대비 가입 증감률(%). 직전 7일이 0이면 비교할 수 없어 `null` |
+| withdrawn_change | number\|null | `null` | 직전 7일 대비 탈퇴 증감률(%). 같은 규칙 |
+
+모든 수는 요청자의 회원 조회 범위(`core.users.read` 스코프) 안에서 센다 — 회원 목록이 숨기는 회원을 수로 흘리지 않는다.
+
+**응답 예시**
+
+```json
+{
+    "success": true,
+    "message": "회원 가입·탈퇴 추이를 조회했습니다.",
+    "data": {
+        "days": [
+            {"date": "2026-11-22", "joined": 0, "withdrawn": 0},
+            {"date": "2026-11-23", "joined": 0, "withdrawn": 0},
+            {"date": "2026-11-24", "joined": 4, "withdrawn": 0},
+            {"date": "2026-11-25", "joined": 18, "withdrawn": 0},
+            {"date": "2026-11-26", "joined": 0, "withdrawn": 0},
+            {"date": "2026-11-27", "joined": 26, "withdrawn": 0},
+            {"date": "2026-11-28", "joined": 0, "withdrawn": 0}
+        ],
+        "total_joined": 48,
+        "total_withdrawn": 0,
+        "joined_change": -5.9,
+        "withdrawn_change": null
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | `core.dashboard.read` 또는 `core.users.read` 권한이 없는 경우 |
+| 500 | Server Error | 집계 실패 (`dashboard.user_graph_failed`) |
+
+**설명** 대시보드 「회원 현황」 구역의 가입·탈퇴 막대 그래프 데이터다. 화면은 권한이 없어 403 이 오면 오류를 삼키고, 구역은 회원 조회 권한이 없으면 그리지 않는다.
+
 ### GET /api/admin/dashboard/stats
 <!-- @generated:start:api.admin.dashboard.stats -->
 - **라우트명**: `api.admin.dashboard.stats`
@@ -430,7 +494,7 @@ _단건 응답: `data` 객체의 필드._
 
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
-| total_users | object | `{"count":82,"change_percent":0,"change_display":"+82","tr…` | 전체 사용자 수 (통계 객체는 count/추이 포함) |
+| total_users | object | `{"count":82,"change_percent":0,"change_display":"+82","tr…` | 전체 사용자 수 (통계 객체는 count/추이 포함). 「회원 현황」 구역 요약 줄용으로 `today`(오늘 가입)·`this_week`(이번 주 가입)·`this_month`(이번 달 가입)·`active_this_week`(이번 주 로그인)·`periods`(각 수가 가리키는 기간, 회원 목록 필터 값 — [users.md](users.md) `statistics.periods` 와 같은 모양)를 함께 낸다. 수는 요청자의 회원 조회 범위 안 |
 | installed_modules | object | `{"total":4,"active":4}` | 설치된 모듈 집계 객체 (total/active) |
 | active_plugins | object | `{"total":8,"active":8}` | 활성 플러그인 집계 객체 (total/active) |
 | installed_templates | object | `{"total":2,"active":2}` | 설치된 템플릿 집계 객체 (total/active) |
@@ -452,7 +516,16 @@ HTTP/1.1 200
             "count": 82,
             "change_percent": 0,
             "change_display": "+82",
-            "trend": "up"
+            "trend": "up",
+            "today": 0,
+            "this_week": 48,
+            "this_month": 82,
+            "active_this_week": 3,
+            "periods": {
+                "today": {"start_date": "2026-11-28", "end_date": "2026-11-28"},
+                "week": {"start_date": "2026-11-23", "end_date": "2026-11-28"},
+                "month": {"start_date": "2026-11-01", "end_date": "2026-11-28"}
+            }
         },
         "installed_modules": {
             "total": 4,

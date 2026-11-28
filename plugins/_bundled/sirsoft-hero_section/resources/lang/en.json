@@ -15,7 +15,8 @@
             "placements": "Target list (targets with banners)",
             "heroSectionProduct": "Product detail banners",
             "heroSectionCategory": "Category list banners",
-            "target_settings": "Target slider settings"
+            "target_settings": "Target slider settings",
+            "banner_metrics": "Banner performance"
         },
         "state": {
             "with_data": "With banners",
@@ -48,6 +49,10 @@
             "public_cache_minutes": {
                 "label": "Banner cache time on user screens (minutes)",
                 "hint": "Set 0 to disable caching (0–60). Saving, deleting or reordering banners is reflected immediately, and the cache also expires at scheduled start and end times."
+            },
+            "click_dedupe_minutes": {
+                "label": "Click de-duplication window (minutes)",
+                "hint": "Repeated clicks on the same banner by the same person within this window count once. 1 to 1440 minutes; empty means 30."
             },
             "public_asset_disk": {
                 "label": "Public Asset Disk",
@@ -209,7 +214,10 @@
                 "period": "Period",
                 "status": "Status",
                 "order": "Order",
-                "created_at": "Created"
+                "created_at": "Created",
+                "impressions": "Impressions",
+                "clicks": "Clicks",
+                "ctr": "CTR"
             },
             "action": {
                 "edit": "Edit",
@@ -528,6 +536,22 @@
                 "max_height_mobile": "Mobile max height (px)"
             },
             "load_failed": "Could not load settings for this target. Your changes are preserved. Please try again."
+        },
+        "metrics": {
+            "title": "Performance",
+            "period_label": "Performance period",
+            "periods": {
+                "7d": "7 days",
+                "30d": "30 days",
+                "90d": "90 days",
+                "12m": "12 months",
+                "all": "All"
+            },
+            "impressions": "Impressions {{count}}",
+            "clicks": "Clicks {{count}}",
+            "ctr": "CTR {{value}}",
+            "empty": "No records yet.",
+            "partial_note": "* 12 months is shown by month; the first and current months cover only part of the period."
         }
     }
 }

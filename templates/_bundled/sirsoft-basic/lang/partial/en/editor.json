@@ -676,6 +676,9 @@
     "vc_total": {
       "label": "Total"
     },
+    "vc_online": {
+      "label": "Online"
+    },
     "vc_layout": {
       "label": "Layout",
       "row": "Row",
@@ -1148,7 +1151,8 @@
     "visitor_today": "Visits today",
     "visitor_yesterday": "Visits yesterday",
     "visitor_max": "Peak visits",
-    "visitor_total": "Total visits"
+    "visitor_total": "Total visits",
+    "visitor_online": "Online now"
   },
   "state_label": {
     "current_user": "Current user",
@@ -1226,6 +1230,7 @@
     "wishlist": "Wishlist",
     "scrap": "Scrap",
     "visitor_summary": "Visitor summary",
+    "visitor_online": "Online visitor count",
     "claimable": "Claimable items",
     "claims": "Claim requests",
     "claim": "Claim request",

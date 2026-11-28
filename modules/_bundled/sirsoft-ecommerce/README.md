@@ -5,9 +5,9 @@
 
 <!-- @generated:badges START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.4.1-0066FF?style=flat-square" alt="version 1.4.1">
+  <img src="https://img.shields.io/badge/version-1.4.2-0066FF?style=flat-square" alt="version 1.4.2">
   <img src="https://img.shields.io/badge/type-%EB%AA%A8%EB%93%88-555555?style=flat-square" alt="type 모듈">
-  <img src="https://img.shields.io/badge/%EA%B7%B8%EB%88%84%EB%B3%B4%EB%93%9C7-%3E%3D7.2.1-1F883D?style=flat-square" alt="그누보드7 &gt;=7.2.1">
+  <img src="https://img.shields.io/badge/%EA%B7%B8%EB%88%84%EB%B3%B4%EB%93%9C7-%3E%3D7.2.2-1F883D?style=flat-square" alt="그누보드7 &gt;=7.2.2">
   <img src="https://img.shields.io/badge/license-MIT-8250DF?style=flat-square" alt="license MIT">
 </p>
 <!-- @generated:badges END -->
@@ -51,7 +51,7 @@
 | 리뷰·문의 | 구매자 리뷰(이미지 첨부·작성 기한·노출 관리), 상품 1:1 문의(게시판 모듈에 글로 보관) |
 | 회원 | 회원별 배송지, 결제 통화·배송 국가 지정, 장바구니(비로그인 → 로그인 시 자동 병합), 찜 목록 |
 | 내보내기 | 주문·상품·마일리지 목록의 [내보내기]로 지금 검색 조건·선택 항목을 CSV 로 만듭니다(행 단위·항목·기간·언어·합계 행 선택, 큐에서 생성). 「이커머스 › 내보내기 관리」에서 진행 상황·다운로드 이력을 보고 받거나 지우며, 실패 건은 다시 요청합니다. 개인정보 열은 별도 권한과 다운로드 사유가 필요하고, 파일은 보관 기간(기본 7일)이 지나면 정리됩니다. 다른 파일 형식(예: XLSX)은 플러그인으로 더할 수 있습니다 |
-| 대시보드·통계 | 매출·주문 현황 집계, 미처리 주문 요약, 관리자 대시보드에 커머스 위젯 주입 |
+| 대시보드·통계 | 매출·주문 현황 집계, 미처리 주문 요약, 관리자 대시보드에 「커머스」 구역·바로가기 탭 주입 |
 | 다국어·다통화 | 기본/표시/결제 통화 분리, 통화별 소수 자릿수·절사 규칙, 주문 시점 통화 정보 보존 |
 | SEO | 상품·카테고리·검색·상점 첫 화면의 메타 정보와 구조화 데이터 자동 생성 |
 <!-- @intent END -->
@@ -156,7 +156,7 @@ flowchart LR
 <!-- @generated:requirements START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 항목 | 값 |
 |---|---|
-| 그누보드7 코어 | `>=7.2.1` |
+| 그누보드7 코어 | `>=7.2.2` |
 | PHP | `^8.2` |
 <!-- @generated:requirements END -->
 

@@ -496,7 +496,7 @@ public static function getSubscribedHooks(): array
 | `core.thumbnail.filter_url` | filter | `(string $url, string $originalUrl, string $preset)` | 봇 화면과 `og:image` 의 썸네일 주소를 이미지 변환 서비스 주소로 바꾸기. 사람 화면 주소는 바뀌지 않는다 |
 | `core.thumbnail.filter_processors` | filter | `(array $processors)` — `[엔진 id => ImageProcessorInterface]` | 이미지 처리 엔진 추가(드라이버 카탈로그 `core.settings.available_image_drivers` 와 짝). 배열이 아니면 코어 엔진만 쓰고, 엔진이 아닌 항목은 버리며, 비거나 빠진 코어 id(`gd`·`imagick`) 자리는 코어 엔진이다 |
 | `core.thumbnail.filter_animated_original` | filter | `(bool $serveOriginal, string $format, ThumbnailSource $source, ThumbnailSpec $spec)` — 형식 `gif`·`webp`·`png`, 기본값은 설정 `upload.thumbnail_animated_original` | 움직이는 이미지를 원본으로 낼지(`true`) 첫 프레임 썸네일로 만들지(`false`) 형식·원본·규격별로 바꾸기 |
-| `core.thumbnail.before_purge` | action | `(string $location, ?string $preset)` | 관리자 「비우기」 직전 |
+| `core.thumbnail.before_purge` | action | `(string $location, ?string $preset, ?string $source, ?string $scope)` — 원천(원본 제공자 키·`__unclassified`)과 범위는 원천별 비우기일 때만 값이 있고, 뒤에 붙인 인자라 두 인자만 받는 리스너도 그대로 돈다 | 관리자 「비우기」 직전 |
 | `core.thumbnail.before_pregenerate` / `after_pregenerate` | action | `(?string $cursor, array $sources, array $presets)` / `(array $result, array $sources, array $presets)` | 「기존 이미지 썸네일 만들기」 한 번분 앞뒤 |
 | `core.thumbnail.after_purge` | action | `(array $items)` — `[{source_disk, prefix, thumbnail_disk, public_url_prefix, original_public_url, original_is_directory}]` | 원본 삭제·덮어쓰기·「비우기」로 지운 접두. 요청 하나(큐 작업 하나) 동안 모아 한 번 발행 — CDN 무효화용 |
 

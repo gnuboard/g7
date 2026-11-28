@@ -1,3 +1,4 @@
+// e2e:allow 본문 HTML 재삽입 방지 — 실제 클릭 이동·보고는 Playwright 실측과 PopupLayer.test.tsx 가 덮는다
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import DOMPurify from 'dompurify';
 import { usePopupRefresh } from '../../lib/usePopupRefresh';
@@ -9,6 +10,7 @@ import { boxesFor } from '../../lib/overlays';
 import { ImageFrame } from '../../lib/ImageFrame';
 import { popupImageSizes, type PopupImageSizesInput } from '../../lib/thumbnail';
 import { sitePath } from '../../apiUrl';
+import { usePopupTracking } from '../../lib/popupTracking';
 import { useViewportWidth as useEngineWidth } from '../../support/viewportWidth';
 
 /** 레이어 배치(이미지 비율 제외) — 장이 제 이미지 비율을 더해 `<img sizes>` 를 정한다 */
@@ -479,6 +481,17 @@ export const PopupLayer: React.FC<PopupLayerProps> = ({ popups, settings, path =
 
   const current = count > 0 ? Math.min(index, count - 1) : 0;
   indexRef.current = current;
+
+  // 노출·클릭 보고 — 사용자 화면에서만. 관리자 미리보기(preview)·레이아웃 편집기(inEditor)는 보내지 않는다
+  const shownPopupId = open ? Number(visible[current]?.id) || null : null;
+  const trackClick = usePopupTracking({ enabled: !preview && !inEditor, shownPopupId });
+  const onLinkActivate = (event: React.MouseEvent) => {
+    const anchor = (event.target as Element | null)?.closest?.('a') as HTMLElement | null;
+    const slide = anchor?.closest?.('[data-popup-id]') as HTMLElement | null;
+    if (anchor && slide && (event.type === 'click' || event.button === 1)) {
+      trackClick(Number(slide.getAttribute('data-popup-id')) || null);
+    }
+  };
 
   // 목록이 바뀌면(경로 이동·기기 전환) 처음 장부터
   useEffect(() => {
@@ -1060,6 +1073,9 @@ export const PopupLayer: React.FC<PopupLayerProps> = ({ popups, settings, path =
         className={`g7pp-dialog g7pp-dialog--${variant}${holding ? ' g7pp-dialog--held' : ''}`}
         style={dialogStyle}
         onKeyDown={onKeyDown}
+        // 팝업 링크(덮는 링크·본문 링크)를 누르면 그 팝업의 클릭을 바로 알린다 — SPA 이동보다 먼저. 가운데 버튼(새 탭)도 센다
+        onClickCapture={onLinkActivate}
+        onAuxClick={onLinkActivate}
         onMouseEnter={() => setHovering(true)}
         onMouseLeave={() => setHovering(false)}
         onFocus={(event) => {
@@ -1194,6 +1210,9 @@ export const PopupContent: React.FC<PopupContentProps> = ({ popup, eager, isMobi
   const [overflowing, setOverflowing] = useState(false);
   const isHtml = popup.content_type === 'html';
   const cleanHtml = useMemo(() => (isHtml ? String(DOMPurify.sanitize(popup.body_html ?? '', PURIFY_CONFIG)) : ''), [isHtml, popup.body_html]);
+  // React 19 는 dangerouslySetInnerHTML 객체가 바뀌면 문자열이 같아도 본문을 다시 넣는다 — 누르는 순간(끌기 준비 렌더) 링크 요소가
+  // 새것으로 바뀌어 놓아도 클릭이 생기지 않았다. 같은 본문이면 같은 객체를 넘긴다
+  const htmlProp = useMemo(() => ({ __html: cleanHtml }), [cleanHtml]);
 
   useEffect(() => {
     if (!isHtml) {
@@ -1222,7 +1241,7 @@ export const PopupContent: React.FC<PopupContentProps> = ({ popup, eager, isMobi
         aria-label={overflowing ? t('sirsoft-popup.layer.scroll_region') : undefined}
         tabIndex={overflowing && !inert ? 0 : undefined}
         // 저장 때 HTMLPurifier, 출력 때 DOMPurify 로 거른 본문
-        dangerouslySetInnerHTML={{ __html: cleanHtml }}
+        dangerouslySetInnerHTML={htmlProp}
       />
     );
   }

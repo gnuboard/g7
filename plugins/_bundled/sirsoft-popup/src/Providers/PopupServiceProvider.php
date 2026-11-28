@@ -5,10 +5,13 @@ namespace Plugins\Sirsoft\Popup\Providers;
 use App\Extension\BasePluginServiceProvider;
 use Plugins\Sirsoft\Popup\Console\Commands\PruneTempImagesCommand;
 use Plugins\Sirsoft\Popup\Repositories\Contracts\PopupImageRepositoryInterface;
+use Plugins\Sirsoft\Popup\Repositories\Contracts\PopupMetricRepositoryInterface;
 use Plugins\Sirsoft\Popup\Repositories\Contracts\PopupRepositoryInterface;
 use Plugins\Sirsoft\Popup\Repositories\PopupImageRepository;
+use Plugins\Sirsoft\Popup\Repositories\PopupMetricRepository;
 use Plugins\Sirsoft\Popup\Repositories\PopupRepository;
 use Plugins\Sirsoft\Popup\Services\PopupImageService;
+use Plugins\Sirsoft\Popup\Services\PopupTrackingService;
 use Plugins\Sirsoft\Popup\Services\PublicPopupService;
 
 /**
@@ -32,6 +35,7 @@ class PopupServiceProvider extends BasePluginServiceProvider
     protected array $repositories = [
         PopupRepositoryInterface::class => PopupRepository::class,
         PopupImageRepositoryInterface::class => PopupImageRepository::class,
+        PopupMetricRepositoryInterface::class => PopupMetricRepository::class,
     ];
 
     /**
@@ -41,6 +45,7 @@ class PopupServiceProvider extends BasePluginServiceProvider
      */
     protected array $cacheServices = [
         PublicPopupService::class,
+        PopupTrackingService::class,
     ];
 
     /**

@@ -5,7 +5,7 @@
 ## 발행 훅
 
 <!-- @generated:hooks-published START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-발행 훅 169종 / 호출 지점 178곳. 이 중 169종은 `getHooks()` 선언에 없어 소스에서 자동 감지한 것입니다 — 선언에 추가하면 유형과 설명이 함께 실립니다.
+발행 훅 170종 / 호출 지점 179곳. 이 중 170종은 `getHooks()` 선언에 없어 소스에서 자동 감지한 것입니다 — 선언에 추가하면 유형과 설명이 함께 실립니다.
 
 | 훅 이름 | 유형 | 설명 | 발행 위치 |
 |---|---|---|---|
@@ -61,6 +61,7 @@
 | `sirsoft-board.board.posts.before_force_delete` | action | — | `src/Services/BoardService.php:893` |
 | `sirsoft-board.board.reorder_validation_rules` | filter | — | `src/Http/Requests/Admin/ReorderBoardsRequest.php:49` |
 | `sirsoft-board.board.store_validation_rules` | filter | — | `src/Http/Requests/StoreBoardRequest.php:272` |
+| `sirsoft-board.board.thumbnail_purge_validation_rules` | filter | — | `src/Http/Requests/Admin/BoardThumbnailPurgeRequest.php:36` |
 | `sirsoft-board.board.update_validation_rules` | filter | — | `src/Http/Requests/UpdateBoardRequest.php:269` |
 | `sirsoft-board.board_type.after_create` | action | — | `src/Services/BoardTypeService.php:49` |
 | `sirsoft-board.board_type.after_delete` | action | — | `src/Services/BoardTypeService.php:114` |
@@ -632,7 +633,7 @@ Post CRUD 를 재사용하는 위임 지점입니다 — 이커머스가 훅을 
 | `resources/extensions/admin-user-reactions-tab.g7.html` | 다른 확장/템플릿 레이아웃에 주입되는 조각 — 대상 레이아웃 `admin_user_detail` |
 | `resources/extensions/admin-user-scraps-tab.g7.html` | 다른 확장/템플릿 레이아웃에 주입되는 조각 — 대상 레이아웃 `admin_user_detail` |
 | `resources/extensions/admin-user-search-history-tab.g7.html` | 다른 확장/템플릿 레이아웃에 주입되는 조각 — 대상 레이아웃 `admin_user_detail` |
-| `resources/extensions/admin_dashboard_community.g7.html` | 다른 확장/템플릿 레이아웃에 주입되는 조각 — 확장점 `admin_dashboard_community` |
+| `resources/extensions/admin_dashboard_community.g7.html` | 다른 확장/템플릿 레이아웃에 주입되는 조각 — 대상 레이아웃 `admin_dashboard` |
 | `resources/extensions/admin_dashboard_quick_menu.g7.html` | 다른 확장/템플릿 레이아웃에 주입되는 조각 — 확장점 `admin_dashboard_quick_menu` |
 <!-- @generated:layout-extensions END -->
 
@@ -641,6 +642,11 @@ Post CRUD 를 재사용하는 위임 지점입니다 — 이커머스가 훅을 
 `admin_dashboard_quick_menu.g7.html` 은 board 자신의 화면이 아니라 **다른 확장(이커머스 문의
 설정 화면, 관리자 대시보드)에** 게시판 관련 UI 를 끼워 넣는 조각입니다. 이 모듈이 다른 확장의
 레이아웃을 코드로 알지 못한 채(레이아웃 확장 시스템을 통해서만) UI 를 주입한다는 뜻입니다.
+대시보드 커뮤니티 구획(`admin_dashboard_community.g7.html`)은 옛 확장 지점이 아니라 대시보드 레이아웃(`admin_dashboard`)에
+overlay 로 붙습니다 — 구역 바로가기 탭 항목(`community`)은 `dashboard_tabs` 의 탭 목록에 `inject_props` 로 덧붙이고,
+구역은 `dashboard_extension_tab_content` 에 자식으로 붙여 DOM id `dashboard_section_community` 를 줍니다(늘 보이고, 탭을 누르면
+그 구역으로 스크롤). 탭 id 와 구역 id 가 짝이라 한쪽만 바꾸면 탭을 눌러도 갈 곳이 없습니다. 코어가 개요 구역에 남겨 둔
+`admin_dashboard_community` 확장 지점은 탭을 모르는 예전 확장을 위한 자리로, 이 모듈은 더 쓰지 않습니다.
 회원의 알림 수신 설정은 조각이 아니라 회원 항목 선언(`getFields()`)으로 들어갑니다. 관리자 회원 폼과 상세는
 코어 템플릿의 공용 조각이 「확장 항목」 구획에 그리므로, 예전의 `user-notification-*` 조각 2개는 없앴습니다.
 

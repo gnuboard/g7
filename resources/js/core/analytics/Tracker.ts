@@ -19,6 +19,29 @@ import { withBasePrefix } from '../support/assetUrl';
  */
 const COLLECT_ENDPOINT = '/api/analytics/collect';
 
+/**
+ * 살아 있음 신호 경로 — 앱 기준(접두사 없음). 서버는 열린 방문의 「마지막으로 본 시각」만 당긴다(현재 접속자 판정 전용).
+ * 페이지뷰·체류 시간·방문 이어짐에는 영향이 없다.
+ */
+const PING_ENDPOINT = '/api/analytics/ping';
+
+/**
+ * 살아 있음 신호 주기 (ms).
+ *
+ * 관리자 실시간 창(기본 5분, 1~60분) 안에 신호가 최소 한 번 들어오도록 1분이다. 한 페이지에 오래 머문 방문자도
+ * 현재 접속자에서 빠지지 않는다.
+ */
+export const PING_INTERVAL_MS = 60_000;
+
+/**
+ * 마지막 입력 뒤 신호를 멈추는 시간 (ms) — 탭을 띄워 두고 자리를 비운 사람을 무한히 접속 중으로 세지 않는다.
+ * 방문 이어짐 창(기본 30분)과 같다. 입력이 다시 오면 다음 주기부터 신호가 다시 나간다.
+ */
+export const IDLE_STOP_MS = 30 * 60_000;
+
+/** 「사람이 화면 앞에 있다」로 보는 입력 */
+const PRESENCE_EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'] as const;
+
 /** 수집 제외 토글 주소 — 서버가 `g7_analytics_optout` 쿠키를 심고 지운다. */
 const OPT_OUT_ENDPOINT = '/api/admin/analytics/opt-out';
 
@@ -171,6 +194,12 @@ export class AnalyticsTracker {
    */
   private deferredPageview: { route: TitleSource | null } | undefined = undefined;
 
+  /** 살아 있음 신호 타이머 (멈춰 있으면 null) */
+  private pingTimer: ReturnType<typeof setInterval> | null = null;
+
+  /** 마지막 입력 시각 (ms) — 이 뒤로 IDLE_STOP_MS 가 지나면 신호를 보내지 않는다 */
+  private lastInputAt = Date.now();
+
   /**
    * 트래커를 만듭니다.
    *
@@ -205,6 +234,82 @@ export class AnalyticsTracker {
     this.consent.stop();
     this.unwatchActivation();
     this.deferredPageview = undefined;
+    this.stopHeartbeat();
+  }
+
+  /**
+   * 살아 있음 신호를 시작합니다 — 이미 돌고 있으면 그대로 둡니다.
+   *
+   * 수집이 켜진 사이트에서 트래커를 만드는 쪽(createTracker)이 부른다. stop() 이 함께 멈춘다.
+   *
+   * @returns 없음
+   */
+  startHeartbeat(): void {
+    try {
+      if (this.pingTimer !== null || typeof window === 'undefined') return;
+
+      this.lastInputAt = Date.now();
+      for (const name of PRESENCE_EVENTS) {
+        window.addEventListener(name, this.markInput, { passive: true, capture: true });
+      }
+      this.pingTimer = setInterval(() => this.ping(), PING_INTERVAL_MS);
+    } catch {
+      // 트래커는 어떤 경우에도 호출자에게 예외를 돌려주지 않는다.
+    }
+  }
+
+  /**
+   * 살아 있음 신호를 멈춥니다.
+   *
+   * @returns 없음
+   */
+  private stopHeartbeat(): void {
+    if (this.pingTimer !== null) {
+      clearInterval(this.pingTimer);
+      this.pingTimer = null;
+    }
+
+    if (typeof window === 'undefined') return;
+
+    for (const name of PRESENCE_EVENTS) {
+      window.removeEventListener(name, this.markInput, { capture: true });
+    }
+  }
+
+  /**
+   * 입력을 기록합니다(살아 있음 신호를 이어 가는 근거).
+   *
+   * @returns 없음
+   */
+  private markInput = (): void => {
+    this.lastInputAt = Date.now();
+  };
+
+  /**
+   * 살아 있음 신호 한 번을 보냅니다 — 보낼 조건이 아니면 조용히 건너뜁니다.
+   *
+   * 조건: 이 화면에서 페이지뷰를 이미 보냈다(열린 방문이 있다), 탭이 보인다, 마지막 입력 뒤 30분 안이다,
+   * 수집 제외 주소가 아니다, 동의가 확인됐다. 하나라도 아니면 그 주기는 보내지 않는다.
+   *
+   * @returns 없음
+   */
+  private ping(): void {
+    try {
+      if (!this.initialSent) return;
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      if (Date.now() - this.lastInputAt > IDLE_STOP_MS) return;
+
+      const url = this.currentUrl();
+      if (shouldSkip(url, this.options.settings) !== null) return;
+      if (this.consent.isPending() || !this.consent.allowsSending()) return;
+
+      // 방문자를 수집 비콘과 같은 키로 알아보도록 같은 식별 재료(언어·해상도·힌트)를 싣는다. 차원은 싣지 않는다.
+      const { dims: _dims, ...body } = this.decorate({ t: 'ping', url });
+
+      this.dispatch(JSON.stringify(body), PING_ENDPOINT);
+    } catch {
+      // 트래커는 어떤 경우에도 호출자에게 예외를 돌려주지 않는다.
+    }
   }
 
   /**
@@ -589,9 +694,10 @@ export class AnalyticsTracker {
    * 중에도 전송이 보장되는 성질은 둘이 같습니다.
    *
    * @param body 직렬화된 페이로드
+   * @param endpoint 보낼 경로 (기본 수집 경로, 살아 있음 신호는 PING_ENDPOINT)
    * @returns 없음
    */
-  private dispatch(body: string): void {
+  private dispatch(body: string, endpoint: string = COLLECT_ENDPOINT): void {
     try {
       const token = this.options.getAuthToken?.();
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -599,7 +705,7 @@ export class AnalyticsTracker {
       if (token) headers.Authorization = `Bearer ${token}`;
 
       if (typeof fetch === 'function' && 'keepalive' in new Request('')) {
-        void fetch(withBasePrefix(COLLECT_ENDPOINT), {
+        void fetch(withBasePrefix(endpoint), {
           method: 'POST',
           keepalive: true,
           credentials: 'same-origin',
@@ -612,7 +718,7 @@ export class AnalyticsTracker {
         return;
       }
 
-      navigator.sendBeacon?.(withBasePrefix(COLLECT_ENDPOINT), new Blob([body], { type: 'application/json' }));
+      navigator.sendBeacon?.(withBasePrefix(endpoint), new Blob([body], { type: 'application/json' }));
     } catch {
       // 전송 실패가 화면에 드러나지 않는다.
     }

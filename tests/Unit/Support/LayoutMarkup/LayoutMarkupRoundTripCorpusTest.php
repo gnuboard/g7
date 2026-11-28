@@ -140,6 +140,8 @@ class LayoutMarkupRoundTripCorpusTest extends LayoutMarkupTestCase
         'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_tab_notification.g7.html',
         'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_tab_permissions.g7.html',
         'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_tab_post.g7.html',
+        // 게시판별 썸네일 비우기 확인 창 — 처음부터 마크업으로 저작.
+        'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_modal_board_thumbnail_purge.g7.html',
         'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_post_detail/_comment.g7.html',
         'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_post_detail/_comments.g7.html',
         'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_post_detail/_post_card_content.g7.html',
@@ -1033,8 +1035,8 @@ class LayoutMarkupRoundTripCorpusTest extends LayoutMarkupTestCase
         'templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_settings/_tab_update.g7.html',
         'templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_settings/_modal_cron_token_rotate.g7.html',
         'templates/_bundled/sirsoft-basic/settings/template_settings.g7.html',
-        // ── 이미지 썸네일이 새로 저작한 환경설정 업로드 탭 창 2건(두 곳 모두 비우기 확인·기존 이미지 썸네일 만들기).
-        'templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_settings/_modal_thumbnail_purge_all.g7.html',
+        // ── 이미지 썸네일이 새로 저작한 환경설정 업로드 탭 창 2건(비우기 확인 — 위치·원천·전체 통합 창으로 바꿈·기존 이미지 썸네일 만들기).
+        'templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_settings/_modal_thumbnail_purge.g7.html',
         'templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_settings/_modal_thumbnail_pregenerate.g7.html',
         // ── 번들 CloudFront 플러그인(sirsoft-cdn_cloudfront)의 설정 화면 — 신규 플러그인이 처음부터 마크업으로 저작.
         'plugins/_bundled/sirsoft-cdn_cloudfront/resources/layouts/admin/plugin_settings.g7.html',

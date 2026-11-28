@@ -4,6 +4,13 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.2.2] - 2026-11-28
+
+### Added
+
+- 게시판 설정 › 게시글 탭의 「이 게시판 썸네일 비우기」 버튼·확인 창 문구(`thumbnail_purge.*`)의 일본어 번역을 추가했습니다.
+- 관리자 대시보드 「커뮤니티」 탭 이름(`dashboard.tab_label`, 「コミュニティ」)의 일본어 번역을 추가했습니다.
+
 ## [1.2.1] - 2026-11-27
 
 ### Added

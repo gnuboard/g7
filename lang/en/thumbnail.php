@@ -8,12 +8,15 @@ return [
         'stats_loaded' => 'Thumbnail usage loaded.',
         'purged' => 'Thumbnails cleared.',
         'pregenerate_progressed' => 'Thumbnails generated for existing images.',
+        'scopes_loaded' => 'Scopes loaded.',
+        'estimated' => 'Counted the thumbnails to clear.',
     ],
 
     // Source provider labels (ThumbnailSourceProvider::label)
     'sources' => [
         'core_attachment' => 'Attachment images',
         'layout_attachment' => 'Layout editor images',
+        'unclassified' => 'Unclassified (disabled extensions, old storage)',
     ],
 
     // Thumbnail-only disk labels (public asset disks use the driver catalog labels)
@@ -27,6 +30,9 @@ return [
         'cursor' => 'resume position',
         'sources' => 'source types',
         'presets' => 'thumbnail presets',
+        'source' => 'source',
+        'scope' => 'scope',
+        'q' => 'search term',
     ],
 
     'console' => [

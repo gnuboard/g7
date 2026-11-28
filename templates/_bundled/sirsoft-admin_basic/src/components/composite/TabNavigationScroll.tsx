@@ -1,3 +1,4 @@
+// e2e:allow 스크롤 추적 탭 판정(맨 위 첫 탭·기준선 판정·스크롤바 끌기 고정 해제) — 라이브 검증은 Chrome MCP T1~T7 매트릭스(대시보드 맨 위·구역 머리 5곳·맨 아래·스크롤바·탭 클릭 4회, 이력 문서), 단위 회귀는 TabNavigationScroll.test.tsx 「스크롤 영역 맨 위」·「기준선」·「스크롤바 끌기」.
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Button } from '../basic/Button';
 import { Div } from '../basic/Div';
@@ -357,6 +358,57 @@ export const TabNavigationScroll: React.FC<TabNavigationScrollProps> = ({
       return atBottom;
     };
 
+    // 스크롤 영역 맨 위 판정 — 첫 구역이 짧으면 「가장 많이 보이는 구역」이 둘째 구역이라 맨 위에서도 둘째 탭이
+    // 켜진다(대시보드 개요 = 바로가기 한 줄). 맨 위면 첫 탭으로 본다. 실제로 스크롤할 수 있는 영역일 때만 판정한다.
+    const isAtTop = () => {
+      const container = rootElement;
+      const scrollTop = container
+        ? container.scrollTop
+        : window.pageYOffset || document.documentElement.scrollTop;
+      const scrollHeight = container
+        ? container.scrollHeight
+        : document.documentElement.scrollHeight;
+      const clientHeight = container
+        ? container.clientHeight
+        : document.documentElement.clientHeight;
+
+      return scrollHeight > clientHeight && scrollTop <= 2;
+    };
+
+    // 위치 판정 — 탭 줄 바로 아래 기준선(스크롤 영역 위 + scrollSpyOffset)을 지난 구역 중 마지막 구역의 탭.
+    // 「가장 많이 보이는 구역」은 짧은 구역이 기준선에 와 있어도 그 아래 긴 구역을 골랐다(대시보드 방문자 통계 → 커뮤니티).
+    // 탭 순서 = 구역 순서를 전제한다. 위치를 잴 수 없으면(크기 0) null — 교차 비율 판정으로 넘긴다.
+    const pickByPosition = (): string | number | null => {
+      const rootRect = rootElement ? rootElement.getBoundingClientRect() : null;
+      const rootTop = rootRect ? rootRect.top : 0;
+      const viewHeight = rootRect ? rootRect.height : window.innerHeight;
+      // 구역 머리가 탭 줄 아래 화면 위쪽(높이의 1/4, 최대 160px)에 들어오면 그 구역이다 — 탭 줄 바로 아래 한 줄로 잡으면
+      // 구역이 막 보이기 시작해도 앞 구역 탭이 켜져 있다
+      const line = rootTop + scrollSpyOffset + Math.min(160, Math.max(0, (viewHeight || 0) * 0.25));
+      let picked: string | number | null = null;
+      let measured = false;
+      tabs.forEach((tab) => {
+        const el = document.getElementById(`${sectionIdPrefix}${tab.id}`);
+        if (!el || typeof el.getBoundingClientRect !== 'function') {
+          return;
+        }
+        const rect = el.getBoundingClientRect();
+        if (!rect || (rect.height === 0 && rect.top === 0)) {
+          return;
+        }
+        measured = true;
+        if (rect.top <= line) {
+          picked = tab.id;
+        }
+      });
+
+      if (!measured) {
+        return null;
+      }
+
+      return picked ?? tabs[0]?.id ?? null;
+    };
+
     const observerCallback = (entries: IntersectionObserverEntry[]) => {
       // 교차 비율은 항상 갱신한다 — 고정이 풀린 뒤 첫 판정이 그동안 바뀐 보임 상태를 알아야 한다
       entries.forEach((entry) => {
@@ -370,6 +422,11 @@ export const TabNavigationScroll: React.FC<TabNavigationScrollProps> = ({
 
       // 탭을 눌러 이동한 뒤에는 사용자가 직접 스크롤할 때까지 누른 탭을 그대로 둔다
       if (isScrollingRef.current || pinnedTabRef.current !== null) {
+        return;
+      }
+
+      if (isAtTop() && tabs[0]) {
+        setActiveTab(tabs[0].id);
         return;
       }
 
@@ -397,7 +454,14 @@ export const TabNavigationScroll: React.FC<TabNavigationScrollProps> = ({
         return;
       }
 
-      // 가장 많이 보이는 섹션의 탭 활성화
+      // 위치를 잴 수 있으면 기준선 판정이 우선이다
+      const byPosition = pickByPosition();
+      if (byPosition !== null) {
+        setActiveTab(byPosition);
+        return;
+      }
+
+      // 가장 많이 보이는 섹션의 탭 활성화 (위치를 잴 수 없을 때)
       if (mostVisibleId) {
         const tabId = mostVisibleId.replace(sectionIdPrefix, '');
         const numericTabId = Number(tabId);
@@ -410,11 +474,31 @@ export const TabNavigationScroll: React.FC<TabNavigationScrollProps> = ({
       }
     };
 
-    // 스크롤 이벤트 핸들러 (현재는 IntersectionObserver가 모든 처리를 담당)
+    // 스크롤 이벤트 — 교차 비율이 바뀌지 않는 이동(맨 위 도달, 기준선만 넘는 이동)은 관찰자가 부르지 않으므로
+    // 스크롤마다 직접 판정한다: 맨 위 → 첫 탭, 맨 아래이고 마지막 구역이 보이면 → 마지막 탭, 그 밖은 기준선 판정.
     const handleScroll = () => {
-      // IntersectionObserver가 모든 탭 활성화를 처리하므로 여기서는 추가 동작 없음
-      // 향후 필요시 추가 로직 구현 가능
+      if (isScrollingRef.current || pinnedTabRef.current !== null) {
+        return;
+      }
+      if (isAtTop() && tabs[0]) {
+        setActiveTab(tabs[0].id);
+        return;
+      }
+      const lastTab = tabs[tabs.length - 1];
+      if (lastTab && isAtBottom()) {
+        const lastEl = document.getElementById(`${sectionIdPrefix}${lastTab.id}`);
+        const rootBottom = rootElement ? rootElement.getBoundingClientRect().bottom : window.innerHeight;
+        if (lastEl && typeof lastEl.getBoundingClientRect === 'function' && lastEl.getBoundingClientRect().top < rootBottom) {
+          setActiveTab(lastTab.id);
+          return;
+        }
+      }
+      const byPosition = pickByPosition();
+      if (byPosition !== null) {
+        setActiveTab(byPosition);
+      }
     };
+    const scrollTarget: HTMLElement | Window = rootElement ?? window;
 
     // 사용자가 직접 스크롤하면 누른 탭 고정을 푼다(휠·터치·스크롤 키). 프로그램 스크롤(탭 이동)은 이 이벤트를 내지 않는다.
     const scrollKeys = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
@@ -439,6 +523,9 @@ export const TabNavigationScroll: React.FC<TabNavigationScrollProps> = ({
     window.addEventListener('wheel', releasePin, { passive: true });
     window.addEventListener('touchmove', releasePin, { passive: true });
     window.addEventListener('keydown', handleUserScrollKey);
+    // 스크롤바 끌기는 휠·터치·키 이벤트를 내지 않는다 — 스크롤 영역을 누르는 것으로 고정을 푼다.
+    // 탭을 누를 때도 mousedown 이 먼저 오지만, 이어지는 click 이 그 탭으로 다시 고정한다.
+    scrollTarget.addEventListener('mousedown', releasePin, { passive: true });
 
     const observer = new IntersectionObserver(observerCallback, observerOptions);
 
@@ -450,13 +537,14 @@ export const TabNavigationScroll: React.FC<TabNavigationScrollProps> = ({
       }
     });
 
-    // 스크롤 이벤트 리스너 등록
-    window.addEventListener('scroll', handleScroll, { passive: true });
+    // 스크롤 이벤트 리스너 등록 (스크롤 영역이 지정되면 그 영역의 스크롤)
+    scrollTarget.addEventListener('scroll', handleScroll, { passive: true });
 
     // Cleanup
     return () => {
       observer.disconnect();
-      window.removeEventListener('scroll', handleScroll);
+      scrollTarget.removeEventListener('scroll', handleScroll);
+      scrollTarget.removeEventListener('mousedown', releasePin);
       window.removeEventListener('wheel', releasePin);
       window.removeEventListener('touchmove', releasePin);
       window.removeEventListener('keydown', handleUserScrollKey);

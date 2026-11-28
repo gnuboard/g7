@@ -1,3 +1,4 @@
+// e2e:allow 단위 시험 파일 — 브라우저 축은 Playwright 실측이 덮는다
 /**
  * @file HeroSlider.test.tsx
  * @description 사용자 슬라이더 — 빈 목록 숨김, 1장 컨트롤 없음, picture 전환, 문구 표시, 링크 방식, 새 창 rel,
@@ -83,6 +84,71 @@ describe('HeroSlider', () => {
 
     rerender(<HeroSlider banners={[banner(7)]} editable forceDevice="pc" />);
     expect(container.querySelector('a.hs-slider__admin-edit')).toBeNull();
+  });
+
+  describe('노출·클릭 보고', () => {
+    let fetchMock: ReturnType<typeof vi.fn>;
+    let observerCallback: ((entries: Array<{ isIntersecting: boolean; intersectionRatio: number }>) => void) | null;
+
+    /** 보고 경로로 나간 이벤트 전부 */
+    const sent = (): Array<{ banner_id: number; type: string }> => fetchMock.mock.calls
+      .filter(([url]) => String(url).includes('/api/plugins/sirsoft-hero_section/track'))
+      .flatMap(([, init]) => JSON.parse(init.body).events);
+
+    beforeEach(() => {
+      observerCallback = null;
+      fetchMock = vi.fn().mockResolvedValue({ ok: true });
+      vi.stubGlobal('fetch', fetchMock);
+      vi.stubGlobal('IntersectionObserver', class {
+        constructor(callback: typeof observerCallback) { observerCallback = callback; }
+        observe(): void {}
+        disconnect(): void {}
+      });
+    });
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    // @scenario surface=tracking_for_site_editors
+    // @effects tracking_counts_admins_viewing_the_site
+    it('배너 수정 권한이 있는 관리자가 사용자 화면을 볼 때도(수정 링크가 보여도) 노출·클릭을 보고한다', () => {
+      const { container } = render(<HeroSlider banners={[banner(7)]} position="home_hero" editable />);
+      expect(container.querySelector('a.hs-slider__admin-edit'), '수정 권한 화면').not.toBeNull();
+
+      act(() => observerCallback?.([{ isIntersecting: true, intersectionRatio: 1 }]));
+      act(() => { vi.advanceTimersByTime(2000); });
+      fireEvent.click(container.querySelector('a.hs-slider__link') as HTMLElement);
+
+      expect(sent()).toEqual([{ banner_id: 7, type: 'impression' }, { banner_id: 7, type: 'click' }]);
+    });
+
+    // @scenario surface=tracking_for_site_editors
+    // @effects tracking_skips_click_after_drag
+    it('마우스·손가락으로 끌어 넘긴 뒤 손을 뗀 자리의 링크 클릭은 세지 않고(이동도 막힘), 끌지 않은 클릭만 센다', () => {
+      const { container } = render(<HeroSlider banners={[banner(7), banner(8)]} position="home_hero" />);
+      const link = () => container.querySelector('.hs-slider__slide--active a.hs-slider__link') as HTMLElement;
+
+      // 끌기 직후 — Swiper 가 클릭을 막는 중
+      act(() => { if (swiperState.instance) swiperState.instance.allowClick = false; });
+      fireEvent.click(link());
+      expect(sent().filter((e) => e.type === 'click'), '끌어 넘긴 손 떼기는 클릭이 아니다').toEqual([]);
+
+      // 평소 클릭
+      act(() => { if (swiperState.instance) swiperState.instance.allowClick = true; });
+      fireEvent.click(link());
+      expect(sent().filter((e) => e.type === 'click')).toEqual([{ banner_id: 7, type: 'click' }]);
+    });
+
+    // @scenario surface=tracking_for_site_editors
+    // @effects tracking_off_in_admin_preview
+    it('관리자 미리보기(기기 고정·위치 없음)는 수정 권한이어도 보고하지 않는다', () => {
+      const { container } = render(<HeroSlider banners={[banner(7)]} editable forceDevice="pc" />);
+
+      act(() => observerCallback?.([{ isIntersecting: true, intersectionRatio: 1 }]));
+      act(() => { vi.advanceTimersByTime(4000); });
+      fireEvent.click(container.querySelector('a.hs-slider__link') as HTMLElement);
+
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
   });
 
   // @scenario surface=renders_nothing_when_empty

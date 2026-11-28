@@ -121,7 +121,8 @@
         "today": "Today",
         "yesterday": "Yesterday",
         "max": "Peak",
-        "total": "Total"
+        "total": "Total",
+        "online": "Online"
     },
     "auth": {
         "login_title": "Sign In",

@@ -2,8 +2,7 @@
  * @file visitorCounter.test.tsx
  * @description 홈 방문자 카운터 조각·데이터소스의 런타임 계약
  *
- * 잠그는 것: 공개 요약 소스가 설정이 켜졌을 때만 받고 404 를 삼키는 것, 조각이 설정 켬 + 응답 도착일 때만 그려지는 것
- * (꺼졌거나 실패하면 0 대신 숨김), VisitorCounter 가 네 숫자와 번역 라벨을 받는 것, 라벨 키가 ko/en 에 있는 것.
+ * 잠그는 것: 공개 요약·현재 접속자 소스가 각 설정이 켜졌을 때만 받고 404 를 삼키는 것, 조각이 둘 중 하나라도 켬 + 응답 도착일 때만\n * 그려지는 것(꺼졌거나 실패하면 0 대신 숨김), 꺼진 쪽 칸은 null 로 넘겨 그리지 않는 것, 라벨 키가 ko/en 에 있는 것.
  */
 
 import { describe, it, expect } from 'vitest';
@@ -50,40 +49,79 @@ describe('홈 방문자 카운터', () => {
     expect(JSON.stringify(home)).toContain('partials/_visitor_counter.json');
   });
 
+  /**
+   * 조각의 식 하나를 평가한다.
+   *
+   * @param binding `{{식}}` 문자열
+   * @param scope 식이 읽는 값
+   * @returns 평가 결과
+   */
+  const evalBinding = (binding: unknown, scope: Record<string, unknown>): unknown => {
+    const [expr] = scanBindings(String(binding ?? '')).map((b) => b.expr);
+    expect(expr, `바인딩: ${String(binding)}`).toBeTruthy();
+    return evaluateSafeExpression(expr, scope);
+  };
+
+  const summary = { data: { today: 1, yesterday: 2, max: 3, total: 4 } };
+  const online = { data: { count: 7 } };
+  // 응답 값은 인자 개수로 가린다 — 기본 매개변수는 undefined 를 넘기면 기본값으로 바뀌어 「응답 전」을 잴 수 없다
+  const scope = (summaryOn: unknown, onlineOn: unknown, ...responses: unknown[]) => ({
+    _global: { settings: { analytics: { public_summary_enabled: summaryOn, public_online_enabled: onlineOn } } },
+    visitor_summary: responses.length > 0 ? responses[0] : summary,
+    visitor_online: responses.length > 1 ? responses[1] : online,
+  });
+
+  // @scenario screen=home_widget, state=normal, viewport=1440, locale=ko
+  // @effects home_online_source_is_gated_by_setting
+  it('현재 접속자 소스는 표시 설정이 켜졌을 때만 background 로 받고 404 를 삼킨다', () => {
+    const ds = (home.data_sources ?? []).find((d: any) => d.id === 'visitor_online');
+    expect(ds?.endpoint).toBe('/api/analytics/online');
+    expect(ds?.if).toBe('{{_global.settings?.analytics?.public_online_enabled === true}}');
+    expect(ds?.loading_strategy).toBe('background');
+    expect(JSON.stringify(ds?.errorHandling)).toContain('"404"');
+    expect(JSON.stringify(ds?.errorHandling)).toContain('"handler":"suppress"');
+    expect(ds?.fallback).toBeUndefined();
+  });
+
   // @scenario screen=home_widget, state=collection_off, viewport=1440, locale=ko
   // @effects home_counter_hides_when_disabled_or_failed
-  it('조각은 설정 켬 + 응답 도착 + 오류 없음일 때만 그려진다 (0 을 그리지 않는다)', () => {
+  it('조각은 요약·현재 중 하나라도 켬 + 응답 도착일 때만 그려진다 (0 을 그리지 않는다)', () => {
     const root = collect(partial).find((o) => o.id === 'visitor_counter_section');
-    // 조건 식을 실제로 평가해 진리표로 잰다 — 부분 문자열로 재면 `!` 하나가 뒤집혀도 초록이다.
-    const [expr] = scanBindings(String(root?.if ?? '')).map((b) => b.expr);
-    expect(expr, '카운터 조각의 표시 조건').toBeTruthy();
-    const shown = (enabled: unknown, summary: unknown): boolean =>
-      !!evaluateSafeExpression(expr, { _global: { settings: { analytics: { public_summary_enabled: enabled } } }, visitor_summary: summary });
-    const data = { data: { today: 1, yesterday: 2, max: 3, total: 4 } };
+    const shown = (s: Record<string, unknown>): boolean => !!evalBinding(root?.if, s);
 
-    expect(shown(true, data), '켜짐 + 응답 도착').toBe(true);
-    expect(shown(false, data), '설정 꺼짐 — 0 대신 숨김').toBe(false);
-    expect(shown(undefined, data), '설정 값을 모름(공개 설정에 키 없음)').toBe(false);
-    expect(shown('1', data), '참 비슷한 값이 아니라 정확히 true 만').toBe(false);
-    expect(shown(true, undefined), '응답 전 — 0 을 그리지 않는다').toBe(false);
-    expect(shown(true, { data: null }), '빈 응답').toBe(false);
-    // 받기 실패 — 엔진은 값을 null 로 두고 `_dataSourceErrors.visitor_summary` 에 적는다(값에 error 를 싣지 않는다)
-    expect(shown(true, null), '실패(404 를 삼킨 뒤)').toBe(false);
+    expect(shown(scope(true, false)), '요약만 켜짐 + 응답').toBe(true);
+    expect(shown(scope(false, true)), '현재만 켜짐 + 응답').toBe(true);
+    expect(shown(scope(true, true)), '둘 다 켜짐').toBe(true);
+    expect(shown(scope(false, false)), '둘 다 꺼짐 — 카운터 영역 자체가 없음').toBe(false);
+    expect(shown(scope(undefined, undefined)), '설정 값을 모름').toBe(false);
+    expect(shown(scope('1', '1')), '정확히 true 만').toBe(false);
+    expect(shown(scope(true, false, undefined)), '요약 응답 전').toBe(false);
+    expect(shown(scope(true, false, null)), '요약 실패(404 를 삼킨 뒤)').toBe(false);
+    expect(shown(scope(false, true, summary, null)), '현재 실패').toBe(false);
   });
 
   // @scenario screen=home_widget, state=normal, viewport=390, locale=en
   // @effects home_counter_labels_exist_in_ko_and_en
-  it('VisitorCounter 는 네 숫자와 번역 라벨을 받고 라벨 키는 ko/en 에 있다', () => {
+  it('켜진 쪽 칸만 숫자를 받고 꺼진 쪽 칸은 null — 라벨 키는 ko/en 에 있다', () => {
     const node = collect(partial).find((o) => o.name === 'VisitorCounter');
-    expect(node?.props?.today).toBe('{{visitor_summary?.data?.today ?? 0}}');
-    expect(node?.props?.yesterday).toBe('{{visitor_summary?.data?.yesterday ?? 0}}');
-    expect(node?.props?.max).toBe('{{visitor_summary?.data?.max ?? 0}}');
-    expect(node?.props?.total).toBe('{{visitor_summary?.data?.total ?? 0}}');
+    const value = (key: string, s: Record<string, unknown>) => evalBinding(node?.props?.[key], s);
+
+    const both = scope(true, true);
+    expect(['today', 'yesterday', 'max', 'total', 'online'].map((k) => value(k, both))).toEqual([1, 2, 3, 4, 7]);
+
+    const onlyOnline = scope(false, true);
+    expect(['today', 'yesterday', 'max', 'total'].map((k) => value(k, onlyOnline)), '요약 꺼짐 — 네 칸 없음').toEqual([null, null, null, null]);
+    expect(value('online', onlyOnline)).toBe(7);
+
+    const onlySummary = scope(true, false);
+    expect(value('online', onlySummary), '현재 꺼짐 — 칸 없음').toBeNull();
+    expect(value('today', scope(true, false, { data: { today: null } })), '응답 칸이 비면 0').toBe(0);
+
     expect(node?.props?.layout).toBe('row');
     const labels = node?.props?.labels ?? {};
     const ko = read('lang/partial/ko/user.json');
     const en = read('lang/partial/en/user.json');
-    for (const k of ['today', 'yesterday', 'max', 'total']) {
+    for (const k of ['today', 'yesterday', 'max', 'total', 'online']) {
       expect(labels[k], k).toBe(`$t:user.visitor_counter.${k}`);
       expect(typeof ko.visitor_counter?.[k], k).toBe('string');
       expect(typeof en.visitor_counter?.[k], k).toBe('string');

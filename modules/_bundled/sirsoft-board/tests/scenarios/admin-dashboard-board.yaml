@@ -11,15 +11,16 @@ feature: 관리자 대시보드 게시판 영역 모듈 주입
 
 description: |
   관리자 대시보드(`admin_dashboard`)의 게시판 영역을 게시판 모듈이 layout extension 으로
-  스스로 채우는 구조. 템플릿은 `admin_dashboard_quick_menu`/`admin_dashboard_community`
-  두 빈 슬롯만 노출하고, 게시판 모듈이 활성일 때만 버튼·카드가 주입된다.
+  스스로 채우는 구조. 바로가기 버튼은 개요 탭의 `admin_dashboard_quick_menu` 슬롯에, 커뮤니티 카드는
+  overlay 로 자기 「커뮤니티」 탭(`dashboard_tabs` 항목 + `dashboard_extension_tab_content` 본문)에
+  주입된다. 게시판 모듈이 활성이고 게시판 대시보드 조회 권한이 있을 때만 버튼·탭·카드가 보인다.
 
   핵심 동작:
-    - 모듈 활성: quick_menu 슬롯에 게시글/신고 버튼 2개 + community 슬롯에 카드 4종(오늘 배지, 게시물 추세 그래프, 최신글, 미처리 신고) 주입
-    - 모듈 비활성: 두 슬롯 모두 default([]) 로 처리되어 게시판 흔적이 화면에서 사라짐
+    - 모듈 활성: quick_menu 슬롯에 게시글/신고 버튼 2개 + 「커뮤니티」 탭에 카드 4종(오늘 배지, 게시물 추세 그래프, 최신글, 미처리 신고) 주입
+    - 모듈 비활성: quick_menu 슬롯은 default([]) 로, 「커뮤니티」 탭은 주입되지 않아 게시판 흔적이 화면에서 사라짐
     - 데이터 소스 4종: overview / post-graph / recent-posts / pending-reports — 모두 board_stats 집계 테이블 또는 인덱스만 조회 (원본 풀스캔 금지)
     - 변화율: 직전 7일 데이터 부족 시 '—' 폴백 + 색상은 emerald(상승)/rose(하락)/slate(폴백)
-    - ExtensionBadge: community 슬롯 우상단에 sirsoft-board 모듈 배지
+    - ExtensionBadge: 커뮤니티 구획 우상단에 sirsoft-board 모듈 배지
 
 axes:
   module_state: [active, inactive]

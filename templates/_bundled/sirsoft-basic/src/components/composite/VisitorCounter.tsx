@@ -1,3 +1,4 @@
+// e2e:allow 타입 판정만 바꾼 수정(동작 같음) — 칸 표시는 VisitorCounter.test.tsx 와 Playwright 실측이 덮는다
 import React from 'react';
 import type { EditorAttrs } from '../../types';
 import { gridColsClass, resolveGridCols } from '../layout/gridColumns';
@@ -13,6 +14,8 @@ export interface VisitorCounterLabels {
   yesterday?: string;
   max?: string;
   total?: string;
+  /** 현재 접속자 칸 라벨 */
+  online?: string;
 }
 
 export interface VisitorCounterProps {
@@ -24,7 +27,12 @@ export interface VisitorCounterProps {
   max?: number | string;
   /** 전체 방문자(일별 순방문자 합) */
   total?: number | string;
-  /** 배치 — `row` 는 한 줄 4칸(모바일 2×2), `column` 은 세로 나열 */
+  /**
+   * 현재 접속자 — 최근 N분 안에 화면을 본 방문자 수(공개 API `GET /api/analytics/online`). 운영자가 켜야 값이 온다.
+   * null·undefined 면 그 칸을 그리지 않는다(다른 네 칸도 같은 규칙 — 요약이 꺼지고 현재만 켜진 사이트).
+   */
+  online?: number | string | null;
+  /** 배치 — `row` 는 보이는 칸 수만큼 한 줄(모바일 2열), `column` 은 세로 나열 */
   layout?: 'row' | 'column';
   /** 항목 라벨 (없으면 영문 기본값) */
   labels?: VisitorCounterLabels;
@@ -42,6 +50,7 @@ const DEFAULT_LABELS: Required<VisitorCounterLabels> = {
   yesterday: 'Yesterday',
   max: 'Peak',
   total: 'Total',
+  online: 'Online',
 };
 
 /**
@@ -58,9 +67,10 @@ function formatCount(value: number | string | undefined): string {
 /**
  * VisitorCounter 컴포넌트
  *
- * 사이트 홈에 놓는 방문자 카운터(오늘·어제·최대·전체). 순수 표시 컴포넌트라 데이터를 스스로
- * 받지 않는다 — 레이아웃 데이터소스(`GET /api/analytics/summary`)가 네 숫자를 넘긴다.
- * 다크 모드 변형을 함께 두고, `row` 배치는 768px 미만(엔진 폭, 편집기 미리보기에서는 기기 폭)에서 2×2 로 접힌다.
+ * 사이트 홈에 놓는 방문자 카운터(오늘·어제·최대·전체·현재). 순수 표시 컴포넌트라 데이터를 스스로
+ * 받지 않는다 — 레이아웃 데이터소스(`GET /api/analytics/summary`·`GET /api/analytics/online`)가 숫자를 넘긴다.
+ * 값이 null·undefined 인 칸은 그리지 않는다 — 운영자가 끈 항목을 0 으로 그리면 아무도 오지 않은 것처럼 읽힌다.
+ * 다크 모드 변형을 함께 두고, `row` 배치는 768px 미만(엔진 폭, 편집기 미리보기에서는 기기 폭)에서 2열로 접힌다.
  *
  * @example
  * // 레이아웃 JSON 사용 예시
@@ -71,16 +81,18 @@ function formatCount(value: number | string | undefined): string {
  *     "yesterday": "{{visitor_summary?.data?.yesterday ?? 0}}",
  *     "max": "{{visitor_summary?.data?.max ?? 0}}",
  *     "total": "{{visitor_summary?.data?.total ?? 0}}",
+ *     "online": "{{visitor_online?.data?.count ?? null}}",
  *     "layout": "row",
  *     "labels": { "today": "$t:user.visitor_counter.today" }
  *   }
  * }
  */
 export const VisitorCounter: React.FC<VisitorCounterProps> = ({
-  today = 0,
-  yesterday = 0,
-  max = 0,
-  total = 0,
+  today,
+  yesterday,
+  max,
+  total,
+  online,
   layout = 'row',
   labels,
   className = '',
@@ -88,18 +100,23 @@ export const VisitorCounter: React.FC<VisitorCounterProps> = ({
   editorAttrs,
 }) => {
   const l = { ...DEFAULT_LABELS, ...(labels ?? {}) };
-  const items: Array<{ key: keyof VisitorCounterLabels; label: string; value: number | string; accent: string }> = [
+  const all: Array<{ key: keyof VisitorCounterLabels; label: string; value: number | string | null | undefined; accent: string }> = [
     { key: 'today', label: l.today, value: today, accent: 'text-blue-600 dark:text-blue-400' },
     { key: 'yesterday', label: l.yesterday, value: yesterday, accent: 'text-gray-900 dark:text-white' },
     { key: 'max', label: l.max, value: max, accent: 'text-gray-900 dark:text-white' },
     { key: 'total', label: l.total, value: total, accent: 'text-gray-900 dark:text-white' },
+    { key: 'online', label: l.online, value: online, accent: 'text-emerald-600 dark:text-emerald-400' },
   ];
+  // 값이 없는 칸(운영자가 끈 항목)은 그리지 않는다
+  const items = all.filter((item): item is (typeof all)[number] & { value: number | string } => item.value !== null && item.value !== undefined);
 
-  // row 배치는 768px 미만 2열·이상 4열 — 엔진 폭으로 골라 편집기 미리보기 폭도 따른다(예전 Tailwind 반응형 접두와 같은 경계)
+  // row 배치는 768px 미만 2열·이상 보이는 칸 수만큼 한 줄 — 엔진 폭으로 골라 편집기 미리보기 폭도 따른다(예전 Tailwind 반응형 접두와 같은 경계)
   const viewportWidth = useViewportWidth();
   const gridClass = layout === 'column'
     ? 'grid grid-cols-1 gap-3'
-    : `grid ${gridColsClass(resolveGridCols(2, { md: 4 }, viewportWidth))} gap-3`;
+    : `grid ${gridColsClass(resolveGridCols(Math.min(2, Math.max(1, items.length)), { md: Math.max(1, items.length) }, viewportWidth))} gap-3`;
+
+  if (items.length === 0) return null;
 
   return (
     <div

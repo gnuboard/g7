@@ -1,7 +1,7 @@
 /**
  * 방문자 통계 기간 프리셋 핸들러
  *
- * 통계 화면의 기간 바 프리셋(오늘·어제·7일·30일·90일·이번 달·지난달·올해)을
+ * 통계 화면의 기간 바 프리셋(오늘·어제·7일·30일·90일·이번 달·지난달·올해·지난 12개월·전체)을
  * 시작일·종료일 **날짜 문자열(YYYY-MM-DD)** 로 계산해 돌려준다.
  *
  * `setDateRange` 를 재사용하지 않는 이유: 그 핸들러는 시·분·초가 붙은 datetime-local 문자열을
@@ -26,10 +26,12 @@ export type AnalyticsPeriodPreset =
   | '90d'
   | 'this_month'
   | 'last_month'
-  | 'this_year';
+  | 'this_year'
+  | '12m'
+  | 'all';
 
 /**
- * 프리셋 전체 목록 — 기간 바 버튼 8개와 같은 순서.
+ * 프리셋 전체 목록 — 기간 바 버튼 10개와 같은 순서.
  */
 export const ANALYTICS_PERIOD_PRESETS: readonly AnalyticsPeriodPreset[] = [
   'today',
@@ -40,6 +42,8 @@ export const ANALYTICS_PERIOD_PRESETS: readonly AnalyticsPeriodPreset[] = [
   'this_month',
   'last_month',
   'this_year',
+  '12m',
+  'all',
 ] as const;
 
 interface SetAnalyticsPeriodParams {
@@ -121,6 +125,16 @@ export function resolveAnalyticsPeriod(
 
     case 'this_year':
       start.setUTCMonth(0, 1);
+      break;
+
+    case '12m':
+      // 지난 12개월 — 11개월 전 1일 ~ 오늘(서버 PeriodRequest 의 12m 과 같다). 1일로 먼저 옮겨 말일 넘침을 피한다.
+      start.setUTCDate(1);
+      start.setUTCMonth(start.getUTCMonth() - 11);
+      break;
+
+    case 'all':
+      // 전체 — 시작일은 서버만 안다(일 집계 첫날). 첫 응답 전에는 오늘 하루로 두고, 그 뒤 날짜 칸은 응답 meta.from 을 읽는다.
       break;
   }
 

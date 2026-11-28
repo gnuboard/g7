@@ -1072,6 +1072,31 @@
                                                                         "props": {
                                                                             "className": "text-hint whitespace-nowrap"
                                                                         },
+                                                                        "text": "$t:admin.analytics.visitor_detail.visit_info.last_seen"
+                                                                    },
+                                                                    {
+                                                                        "type": "basic",
+                                                                        "name": "Span",
+                                                                        "props": {
+                                                                            "className": "text-body break-all"
+                                                                        },
+                                                                        "text": "{{visit.last_seen_at | datetime | default('-')}}"
+                                                                    }
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Div",
+                                                                "props": {
+                                                                    "className": "kv-row"
+                                                                },
+                                                                "children": [
+                                                                    {
+                                                                        "type": "basic",
+                                                                        "name": "Span",
+                                                                        "props": {
+                                                                            "className": "text-hint whitespace-nowrap"
+                                                                        },
                                                                         "text": "$t:admin.analytics.visitor_detail.visit_info.source"
                                                                     },
                                                                     {

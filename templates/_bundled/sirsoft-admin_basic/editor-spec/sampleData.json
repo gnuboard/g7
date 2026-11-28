@@ -1,6 +1,32 @@
 {
   "comment": "admin 자체 + 코어 SSoT 도메인. locales/admin_menus/me/installed_modules/active_plugins/users 등. 실제 데이터소스 ID 는 착수 시점 admin 레이아웃 data_sources 로 재검증 — 본 블록은 코어 SSoT/공통 폴백.",
   "byDataSourceId": {
+    "dashboard_user_graph": {
+      "data": {
+        "days": [
+          { "date": "2026-11-22", "joined": 2, "withdrawn": 0 },
+          { "date": "2026-11-23", "joined": 4, "withdrawn": 1 },
+          { "date": "2026-11-24", "joined": 3, "withdrawn": 0 },
+          { "date": "2026-11-25", "joined": 6, "withdrawn": 0 },
+          { "date": "2026-11-26", "joined": 1, "withdrawn": 0 },
+          { "date": "2026-11-27", "joined": 5, "withdrawn": 1 },
+          { "date": "2026-11-28", "joined": 3, "withdrawn": 0 }
+        ],
+        "total_joined": 24,
+        "total_withdrawn": 2,
+        "joined_change": 14.3,
+        "withdrawn_change": null
+      }
+    },
+    "dashboard_recent_users": {
+      "data": {
+        "data": [
+          { "uuid": "sample-user-1", "name": "홍길동", "email": "hong@example.com", "created_at": "2026-11-28 09:12" },
+          { "uuid": "sample-user-2", "name": "김영희", "email": "kim@example.com", "created_at": "2026-11-27 18:40" },
+          { "uuid": "sample-user-3", "name": "이철수", "email": "lee@example.com", "created_at": "2026-11-27 11:05" }
+        ]
+      }
+    },
     "identityCheckpoints": {
       "data": {
         "checkpoints": [
@@ -970,7 +996,12 @@
           "users_this_week": 354,
           "users_this_month": 355,
           "users_today": 0,
-          "active_users_this_week": 1
+          "active_users_this_week": 1,
+          "periods": {
+            "today": { "start_date": "2026-11-28", "end_date": "2026-11-28" },
+            "week": { "start_date": "2026-11-23", "end_date": "2026-11-28" },
+            "month": { "start_date": "2026-11-01", "end_date": "2026-11-28" }
+          }
         },
         "abilities": {
           "can_create": true,
@@ -2499,7 +2530,16 @@
       "data": {
         "total_users": {
           "count": 1284,
-          "change_display": "+5.2%"
+          "change_display": "+5.2%",
+          "today": 3,
+          "this_week": 21,
+          "this_month": 64,
+          "active_this_week": 140,
+          "periods": {
+            "today": { "start_date": "2026-11-28", "end_date": "2026-11-28" },
+            "week": { "start_date": "2026-11-23", "end_date": "2026-11-28" },
+            "month": { "start_date": "2026-11-01", "end_date": "2026-11-28" }
+          }
         },
         "installed_modules": {
           "total": 3,

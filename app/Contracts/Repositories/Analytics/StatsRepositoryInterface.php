@@ -124,6 +124,13 @@ interface StatsRepositoryInterface
     public function maxDailyVisitors(array $visitorTypes = []): ?object;
 
     /**
+     * 일 집계가 있는 가장 이른 일자를 돌려줍니다 — 기간 프리셋 「전체」의 시작일입니다.
+     *
+     * @return string|null 가장 이른 일자 (Y-m-d), 집계가 없으면 null
+     */
+    public function earliestDailyDate(): ?string;
+
+    /**
      * 일 집계의 방문자 수를 모두 더합니다.
      *
      * 방문자 키는 날마다 회전할 수 있으므로 이 값은 「일별 순방문자의 합」입니다.

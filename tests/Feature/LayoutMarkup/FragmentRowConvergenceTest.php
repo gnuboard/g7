@@ -332,4 +332,46 @@ class FragmentRowConvergenceTest extends TestCase
         $this->assertSame([$live->id], $this->liveRows('vendor-conva')->pluck('id')->all(), '정리된 옛 행이 재활성화로 되살아나 두 번 주입된다');
         $this->assertSoftDeleted($orphan);
     }
+
+    /**
+     * 파일 이름은 그대로 두고 확장 지점 조각을 오버레이로 바꾸면 옛 확장 지점 행이 지워진다.
+     *
+     * 대시보드 구역(확장 지점 `admin_dashboard_community`)을 대시보드 탭(오버레이 `admin_dashboard`)으로 바꾼
+     * 게시판 갱신에서, 새 판은 새 행으로 들어가고 옛 행은 조각 키가 살아 있다는 이유만으로 남아 같은 내용이
+     * 개요 탭과 커뮤니티 탭에 두 번 그려졌다.
+     *
+     * @scenario compile_unit=install,source_health=valid
+     *
+     * @effects retargeted_fragment_drops_stale_row
+     *
+     * @return void 없음
+     */
+    public function test_retargeted_fragment_removes_stale_row_with_same_key(): void
+    {
+        $this->writeFragment('a', 'conv-dash');
+        $stale = LayoutExtension::create([
+            'template_id' => $this->template->id,
+            'extension_type' => LayoutExtensionType::ExtensionPoint,
+            'target_name' => 'conv_old_point',
+            'fragment_key' => 'conv-dash',
+            'source_type' => LayoutSourceType::Module,
+            'source_identifier' => 'vendor-convr',
+            'content' => ['extension_point' => 'conv_old_point', 'mode' => 'append', 'components' => []],
+            'priority' => 100,
+            'is_active' => true,
+        ]);
+
+        $manager = app(ModuleManager::class);
+        $module = $this->module('vendor-convr', 'a');
+        $this->bindActiveModules(['vendor-convr' => $module]);
+
+        $register = new \ReflectionMethod(ModuleManager::class, 'registerLayoutExtensions');
+        $register->invoke($manager, $module);
+
+        $rows = $this->liveRows('vendor-convr');
+        $this->assertCount(1, $rows, '옛 확장 지점 행이 남아 같은 조각이 두 번 주입된다');
+        $this->assertSame(LayoutExtensionType::Overlay, $rows->first()->extension_type);
+        $this->assertSame($this->host, $rows->first()->target_name);
+        $this->assertSoftDeleted($stale);
+    }
 }

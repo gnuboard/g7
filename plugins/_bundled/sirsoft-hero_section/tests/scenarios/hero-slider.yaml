@@ -17,6 +17,7 @@ description: |
 axes:
   surface:
     - admin_edit_link_for_editors
+    - tracking_for_site_editors
     - renders_nothing_when_empty
     - single_banner_hides_controls
     - loop_and_touch_swipe_enabled
@@ -82,6 +83,9 @@ effects:
   - hidden_slide_media_deferred   # 전환 효과와 상관없이 지금 장·다음 장(과 한 번 받은 장)만 이미지·영상 주소를 붙이고, 점·이전으로 먼 장에 가면 그 장을 바로 붙인다. 편집 미리보기는 전부 붙인다
   - loading_skeleton_reserves_slot   # 받는 중에는 같은 비율의 스켈레톤으로 자리를 잡고, 직전 방문의 모양(0건·화면 전체)과 표시 폭 힌트를 따른다
   - admin_edit_link_shown_only_to_editors   # 수정 권한이 있을 때만(편집 미리보기 제외) 지금 보이는 배너의 관리자 수정 화면 링크를 새 탭으로 그린다
+  - tracking_counts_admins_viewing_the_site   # 배너 수정 권한 관리자가 사용자 화면에서 본 노출·클릭도 보고한다
+  - tracking_off_in_admin_preview   # 관리자 미리보기(기기 고정·위치 없음)는 수정 권한이어도 보고하지 않는다
+  - tracking_skips_click_after_drag   # 끌어 넘기고 손을 뗀 자리의 링크 클릭은 세지 않는다(Swiper allowClick=false)
   - slider_renders_without_asset_api   # 코어 자산 API 가 없으면 Swiper CSS 를 싣지 않고 바로 슬라이더를 그린다
   - swiper_css_loaded_once_behind_skeleton   # 동봉 Swiper CSS 를 한 번만 싣고, 실릴 때까지 같은 폭의 스켈레톤을 둔 뒤 실린 link 를 옮기지 않고 슬라이더를 그린다
   - swiper_css_failure_notified_with_retry   # Swiper CSS 를 끝내 못 실으면 다시 시도가 걸린 실패 알림을 내고 슬라이더는 그대로 그린다

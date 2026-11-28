@@ -4,8 +4,10 @@ use Illuminate\Support\Facades\Route;
 use Plugins\Sirsoft\Popup\Http\Controllers\Admin\DisplaySettingsController;
 use Plugins\Sirsoft\Popup\Http\Controllers\Admin\PopupController;
 use Plugins\Sirsoft\Popup\Http\Controllers\Admin\PopupImageController;
+use Plugins\Sirsoft\Popup\Http\Controllers\Admin\PopupMetricsController;
 use Plugins\Sirsoft\Popup\Http\Controllers\Public\PopupController as PublicPopupController;
 use Plugins\Sirsoft\Popup\Http\Controllers\Public\PopupImageController as PublicPopupImageController;
+use Plugins\Sirsoft\Popup\Http\Controllers\Public\PopupTrackController;
 
 /*
 |--------------------------------------------------------------------------
@@ -24,6 +26,10 @@ use Plugins\Sirsoft\Popup\Http\Controllers\Public\PopupImageController as Public
 Route::get('/popups', [PublicPopupController::class, 'index'])
     ->middleware(['optional.sanctum', 'throttle:120,1,sirsoft-popup.popups'])
     ->name('popups.index');
+// 노출·클릭 보고 — 브라우저가 실제로 열린 팝업과 누른 링크를 알린다. 응답은 언제나 204. 같은 IP 의 보고는 분당 120회까지
+Route::post('/track', [PopupTrackController::class, 'store'])
+    ->middleware(['optional.sanctum', 'allow.pending_required_fields', 'throttle:120,1,sirsoft-popup.track'])
+    ->name('track.store');
 Route::get('/images/{hash}', [PublicPopupImageController::class, 'show'])
     ->where('hash', '[A-Za-z0-9]{64}')
     ->middleware('throttle:600,1,sirsoft-popup.images')
@@ -43,6 +49,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:sanctum', 'admin'])->g
     Route::post('/popups/bulk-copy', [PopupController::class, 'bulkCopy'])->middleware($update)->name('popups.bulk-copy');
     Route::delete('/popups/bulk', [PopupController::class, 'bulkDestroy'])->middleware($delete)->name('popups.bulk-destroy');
     Route::post('/popups', [PopupController::class, 'store'])->middleware($update)->name('popups.store');
+    Route::get('/popups/{popup}/metrics', [PopupMetricsController::class, 'show'])->whereNumber('popup')->middleware($read)->name('popups.metrics');
     Route::get('/popups/{popup}', [PopupController::class, 'show'])->whereNumber('popup')->middleware($read)->name('popups.show');
     Route::put('/popups/{popup}', [PopupController::class, 'update'])->whereNumber('popup')->middleware($update)->name('popups.update');
     Route::delete('/popups/{popup}', [PopupController::class, 'destroy'])->whereNumber('popup')->middleware($delete)->name('popups.destroy');

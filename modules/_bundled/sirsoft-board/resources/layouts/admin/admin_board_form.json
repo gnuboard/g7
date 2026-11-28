@@ -133,6 +133,104 @@
             "availableChannels"
         ]
     },
+    "named_actions": {
+        "boardThumbnailPurgeStep": {
+            "comment": "이 게시판 썸네일 삭제의 한 걸음 — 확인 창 [삭제]가 `_global.boardThumbnailPurge` 를 깔고 부른다. 서버가 시간 예산만큼만 걷고\n       next_cursor 를 돌려주면 자기 자신을 다시 부르고, 지운 수는 deleted 에 쌓는다. 끝나면 개수를 알리고 창이 맨 위일 때만 닫는다. 실패도 상태를 비운다.",
+            "handler": "apiCall",
+            "target": "{{'/api/modules/sirsoft-board/admin/boards/' + encodeURIComponent(_global.boardThumbnailPurge?.slug ?? '') + '/thumbnails/purge'}}",
+            "auth_required": true,
+            "params": {
+                "method": "POST",
+                "body": {
+                    "cursor": "{{_global.boardThumbnailPurge?.cursor ?? null}}"
+                }
+            },
+            "onSuccess": {
+                "handler": "sequence",
+                "actions": [
+                    {
+                        "handler": "setState",
+                        "params": {
+                            "target": "global",
+                            "boardThumbnailPurge.cursor": "{{response?.data?.next_cursor ?? null}}",
+                            "boardThumbnailPurge.deleted": "{{(_global.boardThumbnailPurge?.deleted ?? 0) + (response?.data?.deleted ?? 0)}}"
+                        }
+                    },
+                    {
+                        "handler": "switch",
+                        "params": {
+                            "value": "{{response?.data?.next_cursor ? 'next' : 'done'}}"
+                        },
+                        "cases": {
+                            "next": {
+                                "actionRef": "boardThumbnailPurgeStep"
+                            },
+                            "done": {
+                                "handler": "sequence",
+                                "actions": [
+                                    {
+                                        "handler": "toast",
+                                        "params": {
+                                            "type": "success",
+                                            "message": "{{$t('sirsoft-board.admin.form.thumbnail_purge.success', {count: _global.boardThumbnailPurge?.deleted ?? 0})}}"
+                                        }
+                                    },
+                                    {
+                                        "handler": "switch",
+                                        "params": {
+                                            "value": "{{(_global.modalStack ?? []).slice(-1)[0] === 'board_thumbnail_purge_modal' ? 'close' : 'keep'}}"
+                                        },
+                                        "cases": {
+                                            "close": {
+                                                "handler": "closeModal"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "boardThumbnailPurge": null
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                ]
+            },
+            "onError": {
+                "handler": "sequence",
+                "actions": [
+                    {
+                        "handler": "toast",
+                        "params": {
+                            "type": "error",
+                            "message": "{{error.message ?? '$t:sirsoft-board.admin.form.thumbnail_purge.failed'}}"
+                        }
+                    },
+                    {
+                        "handler": "switch",
+                        "params": {
+                            "value": "{{(_global.modalStack ?? []).slice(-1)[0] === 'board_thumbnail_purge_modal' ? 'close' : 'keep'}}"
+                        },
+                        "cases": {
+                            "close": {
+                                "handler": "closeModal"
+                            }
+                        }
+                    },
+                    {
+                        "handler": "setState",
+                        "params": {
+                            "target": "global",
+                            "boardThumbnailPurge": null
+                        }
+                    }
+                ]
+            }
+        }
+    },
     "init_actions": [
         {
             "comment": "들어올 때마다 「고친 것 있음」 을 끈다 — 이탈 확인(meta.leave_guard)이 읽는 값이라, 같은 레이아웃의 다른 게시판으로 넘어와도 직전 표시가 남지 않게 한다",
@@ -560,6 +658,9 @@
         {
             "comment": "비회원 작성자 항목 추가 창 — 「글 설정」 탭의 비회원 작성자 항목 표에서 연다",
             "partial": "partials/admin_board_form/_guest_author_field_add_modal.json"
+        },
+        {
+            "partial": "partials/admin_board_form/_modal_board_thumbnail_purge.json"
         }
     ]
 }

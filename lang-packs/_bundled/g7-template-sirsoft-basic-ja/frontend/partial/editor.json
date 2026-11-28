@@ -701,6 +701,9 @@
     },
     "pc_show_actions": {
       "label": "カート・お気に入りボタン"
+    },
+    "vc_online": {
+      "label": "現在"
     }
   },
   "component": {
@@ -1148,7 +1151,8 @@
     "visitor_today": "本日の訪問",
     "visitor_yesterday": "昨日の訪問",
     "visitor_max": "最大訪問",
-    "visitor_total": "全訪問"
+    "visitor_total": "全訪問",
+    "visitor_online": "現在の接続"
   },
   "state_label": {
     "current_user": "現在のユーザー",
@@ -1234,6 +1238,7 @@
     "user_coupons": "クーポンボックス一覧",
     "couponZone": "クーポンゾーン一覧",
     "myReviews": "マイレビュー一覧",
-    "myActivity": "マイアクティビティ記録"
+    "myActivity": "マイアクティビティ記録",
+    "visitor_online": "現在の接続者数"
   }
 }

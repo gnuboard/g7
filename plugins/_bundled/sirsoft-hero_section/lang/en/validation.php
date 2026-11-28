@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'metrics' => [
+        'range_too_long' => 'You can view at most :days days of performance at a time.',
+    ],
     'link_url' => [
         'unsafe' => 'Links must be a site path (starting with /) or an http or https address. Addresses starting with // and schemes such as javascript: are not allowed.',
     ],
@@ -33,6 +36,13 @@ return [
         'dimensions' => 'Image width and height must be 4000 pixels or less.',
     ],
     'attributes' => [
+        'metrics_period' => 'performance period',
+        'metrics_from' => 'performance start date',
+        'metrics_to' => 'performance end date',
+        'metrics_unit' => 'performance unit',
+        'track_events' => 'report events',
+        'track_banner_id' => 'banner',
+        'track_type' => 'event type',
         'target_key' => 'target',
         'target' => 'target',
         'keyword' => 'keyword',

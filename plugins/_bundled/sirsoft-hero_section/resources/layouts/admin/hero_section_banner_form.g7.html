@@ -34,6 +34,10 @@
       <field name="errorCode" :value="403"/>
     </field>
   </data-source>
+  <!-- 성과 카드 — 수정 화면에만. 기간 버튼이 _local.metricsPeriod 를 바꾸고 이 소스를 다시 부른다(12개월은 월 단위) -->
+  <data-source id="banner_metrics" label_key="$t:sirsoft-hero_section.editor.data_source.banner_metrics" type="api" endpoint="/api/plugins/sirsoft-hero_section/admin/banners/{{route.id}}/metrics" method="GET" if="{{!!route.id}}" :auto_fetch="true" :auth_required="true" loading_strategy="background">
+    <params period="{{_local.metricsPeriod || '30d'}}" unit="{{(_local.metricsPeriod || '30d') === '12m' ? 'month' : 'day'}}"/>
+  </data-source>
   <!-- 위치 목록·업로드 한도 — 플러그인 설정 API 는 설정 관리 권한이라 배너 담당자가 못 읽을 수 있어, 배너 조회 권한으로 열리는 위치 설정 응답의 `upload` 를 쓴다. 못 받으면 기본 5MB 로 안내한다.
     이 응답이 와야 위치가 동적인지 안다 — 오기 전에 저장하면 대상 없이(target_key null) 보내 422 가 나므로 저장을 막는다. 받지 못하면 전역 표식(`heroPositionSettingsFailed`, 목록 화면과 같은 표식)을 세워 다시 받기를 준다 -->
   <data-source id="position_settings" label_key="$t:sirsoft-hero_section.editor.data_source.position_settings" type="api" endpoint="/api/plugins/sirsoft-hero_section/admin/position-settings" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="background">
@@ -254,6 +258,33 @@
         <responsive on="desktop" class="hs:grid hs:grid-cols-3 hs:gap-6"/>
         <div data-ref="form_sections" data-key="form" data-track-changes data-debounce="0" class="hs:flex hs:flex-col hs:gap-6">
           <responsive on="desktop" class-merge="hs:col-span-2"/>
+          <!-- 성과 — 수정 화면에만. 노출·클릭·클릭률 합계와 노출·클릭 두 선 그래프. 노출이 없으면 그래프 대신 안내. 12개월은 월 단위이고 첫·마지막 달은 일부 기간 -->
+          <section data-ref="metrics_card" data-if="{{!!route.id}}" class="hs-admin-card" data-testid="hero-metrics-card">
+            <div class="hs:flex hs:flex-wrap hs:items-center hs:justify-between hs:gap-2 hs:mb-3">
+              <h2 class="hs-card-title">$t:sirsoft-hero_section.admin.metrics.title</h2>
+              <div role="group" aria-label="$t:sirsoft-hero_section.admin.metrics.period_label" class="hs:flex hs:gap-2">
+                <button data-each="p in {{['30d', '90d', '12m']}}" type="button" aria-pressed="{{(_local.metricsPeriod || '30d') === p}}" class="{{(_local.metricsPeriod || '30d') === p ? 'hs-btn hs-btn-primary hs:text-xs hs:px-3 hs:py-1' : 'hs-btn hs-btn-secondary hs:text-xs hs:px-3 hs:py-1'}}">
+                  <on type="click">
+                    <sequence>
+                      <set-state target="local" metricsPeriod="{{p}}"/>
+                      <refetch-data-source dataSourceId="banner_metrics"/>
+                    </sequence>
+                  </on>
+                  {{$t('sirsoft-hero_section.admin.metrics.periods.' + p)}}
+                </button>
+              </div>
+            </div>
+            <div data-ref="metrics_totals" class="hs:flex hs:flex-wrap hs:gap-x-6 hs:gap-y-1 hs:text-sm hs:text-gray-700 hs:dark:text-gray-300 hs:mb-3">
+              <span class="hs:tabular-nums" data-testid="hero-metrics-impressions">$t:sirsoft-hero_section.admin.metrics.impressions|count={{Number(banner_metrics?.data?.totals?.impressions ?? 0).toLocaleString()}}</span>
+              <span class="hs:tabular-nums" data-testid="hero-metrics-clicks">$t:sirsoft-hero_section.admin.metrics.clicks|count={{Number(banner_metrics?.data?.totals?.clicks ?? 0).toLocaleString()}}</span>
+              <span class="hs:tabular-nums" data-testid="hero-metrics-ctr">$t:sirsoft-hero_section.admin.metrics.ctr|value={{banner_metrics?.data?.totals?.ctr == null ? '-' : banner_metrics.data.totals.ctr + '%'}}</span>
+            </div>
+            <div data-ref="metrics_chart_frame" data-if="{{(banner_metrics?.data?.totals?.impressions ?? 0) > 0}}" class="hs:h-[200px]">
+              <line-chart data-type="composite" data-ref="metrics_chart" labels="{{(banner_metrics?.data?.points ?? []).map(p => (banner_metrics?.data?.unit === 'month' ? String(p.ts).slice(0, 7) : String(p.ts).slice(5, 10)) + (p.partial ? '*' : ''))}}" datasets="{{[{label: $t('sirsoft-hero_section.admin.list.column.impressions'), data: (banner_metrics?.data?.points ?? []).map(p => p.impressions ?? 0), color: '#0EA5E9', fill: true}, {label: $t('sirsoft-hero_section.admin.list.column.clicks'), data: (banner_metrics?.data?.points ?? []).map(p => p.clicks ?? 0), color: '#F59E0B'}]}}" height="100%" :showLegend="true" :showYGrid="true" :showYAxis="true"/>
+            </div>
+            <p data-ref="metrics_empty" data-if="{{banner_metrics !== undefined &amp;&amp; (banner_metrics?.data?.totals?.impressions ?? 0) === 0}}" class="hs:text-sm hs-text-muted">$t:sirsoft-hero_section.admin.metrics.empty</p>
+            <p data-ref="metrics_partial_note" data-if="{{banner_metrics?.data?.unit === 'month'}}" class="hs:text-xs hs-text-muted hs:mt-2">$t:sirsoft-hero_section.admin.metrics.partial_note</p>
+          </section>
           <!-- 기본 정보 — 노출 위치는 템플릿이 열어 둔 히어로섹션 자리(확장점) 이름과 같다 -->
           <section data-ref="basic_card" class="hs-admin-card">
             <h2 class="hs-card-title">$t:sirsoft-hero_section.admin.form.section.basic</h2>

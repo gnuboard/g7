@@ -135,7 +135,9 @@
         "csvFilename": "{{'analytics-series-' + (_computed.periodFrom || '') + '_' + (_computed.periodTo || '') + '.csv'}}",
         "periodFrom": "{{query.from || analytics_overview?.data?.meta?.from || _local.periodComputed?.from || ''}}",
         "periodTo": "{{query.to || query.from || analytics_overview?.data?.meta?.to || _local.periodComputed?.to || ''}}",
-        "archiveFreshness": "{{analytics_overview?.data?.freshness ?? null}}"
+        "archiveFreshness": "{{analytics_overview?.data?.freshness ?? null}}",
+        "trendRows": "{{(function(pts, unit) { return pts.map(p => { const ts = String(p.ts ?? '').replace('T', ' '); const base = unit === 'hour' ? ts.slice(5, 16) : (unit === 'month' ? ts.slice(0, 7) : (unit === 'year' ? ts.slice(0, 4) : ts.slice(5, 10))); return Object.assign({}, p, {label: p.partial ? base + '*' : base}); }); })(analytics_overview?.data?.series?.points ?? [], analytics_overview?.data?.series?.unit ?? 'day')}}",
+        "trendTotals": "{{(function(pts) { const sum = f => pts.reduce((s, p) => s + (p[f] ?? 0), 0); const v = sum('visits'); const known = f => pts.some(p => p[f] != null) ? sum(f) : null; return {visits: v, visitors: sum('visitors'), pageviews: sum('pageviews'), bounce_rate: v > 0 ? Math.round(sum('bounces') / v * 1000) / 10 : 0, avg_time: v > 0 ? Math.round(sum('total_time_seconds') / v) : 0, new_visitors: known('new_visitors'), returning_visitors: known('returning_visitors'), has_partial: pts.some(p => p.partial === true)}; })(analytics_overview?.data?.series?.points ?? [])}}"
     },
     "permissions": [
         "core.analytics.read"
@@ -256,7 +258,7 @@
                         "id": "overview_load_failed",
                         "type": "basic",
                         "name": "Div",
-                        "if": "{{analytics_overview?.unavailable === true && !(!!query.from && Math.round((Date.parse(query.to || query.from) - Date.parse(query.from)) / 86400000) + 1 > 366)}}",
+                        "if": "{{analytics_overview?.unavailable === true && !(!!query.from && Math.round((Date.parse(query.to || query.from) - Date.parse(query.from)) / 86400000) + 1 > (function(days, unit) { const caps = {hour: 366, day: 366, week: 731, month: 3660, year: 36600}; const u = !unit || unit === 'auto' ? (days <= 2 ? 'hour' : (days <= 92 ? 'day' : (days <= 730 ? 'week' : 'month'))) : unit; return caps[u] ?? 366; })(Math.round((Date.parse(query.to || query.from) - Date.parse(query.from)) / 86400000) + 1, query.unit))}}",
                         "props": {
                             "className": "alert-danger mb-4"
                         },
@@ -425,7 +427,7 @@
                                         "name": "LineChart",
                                         "if": "{{(analytics_overview?.data?.series?.points ?? []).length > 0}}",
                                         "props": {
-                                            "labels": "{{(analytics_overview?.data?.series?.points ?? []).map(p => String(p.ts ?? '').replace('T', ' ').slice(5, 16))}}",
+                                            "labels": "{{(_computed.trendRows ?? []).map(r => r.label)}}",
                                             "datasets": "{{[{label: $t('admin.analytics.common.visitors'), data: (analytics_overview?.data?.series?.points ?? []).map(p => p.visitors ?? 0), color: '#7C3AED', fill: true}, {label: $t('admin.analytics.common.visits'), data: (analytics_overview?.data?.series?.points ?? []).map(p => p.visits ?? 0), color: '#0EA5E9'}, {label: $t('admin.analytics.common.pageviews'), data: (analytics_overview?.data?.series?.points ?? []).map(p => p.pageviews ?? 0), color: '#F59E0B'}, {label: $t('admin.analytics.overview.new_visitors'), data: (analytics_overview?.data?.series?.points ?? []).map(p => p.new_visitors ?? 0), color: '#10B981'}, {label: $t('admin.analytics.overview.returning_visitors'), data: (analytics_overview?.data?.series?.points ?? []).map(p => p.returning_visitors ?? 0), color: '#F43F5E'}]}}",
                                             "height": "100%",
                                             "showLegend": true,
@@ -456,6 +458,293 @@
                                     "className": "text-label-subtle mt-3"
                                 },
                                 "text": "$t:admin.analytics.overview.visitors_daily_sum_note"
+                            }
+                        ]
+                    },
+                    {
+                        "comment": "추이 표 — 차트와 같은 칸을 숫자로 본다. 월·연 단위에서 칸마다 값을 읽을 수 있어야 한다. 모바일은 가로 스크롤.\n           순방문자는 일별 순방문자의 합이고(머리 주석), 기간 일부만 합한 칸은 라벨 뒤 「*」와 표 아래 주석으로 알린다.\n           칸 라벨(computed trendRows)은 단위마다 형식이 다르다(시간 MM-DD HH:mm, 일·주 MM-DD, 월 YYYY-MM, 연 YYYY) — 차트와 표가\n           같은 행을 쓴다. 월 칸을 MM-DD 로 자르면 「11-01」처럼 연도가 사라졌다. 합계(computed trendTotals)는 같은 응답의 칸을\n           더하고(월·연 합 = 일 합), 이탈률·평균 체류는 칸 평균의 평균이 아니라 합계로 다시 나눈다.",
+                        "id": "trend_table_card",
+                        "type": "basic",
+                        "name": "Div",
+                        "if": "{{analytics_overview?.unavailable !== true && (analytics_overview?.data?.series?.points ?? []).length > 0}}",
+                        "blur_until_loaded": {
+                            "enabled": true,
+                            "data_sources": "analytics_overview"
+                        },
+                        "props": {
+                            "className": "admin-card mb-4"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "H2",
+                                "props": {
+                                    "className": "section-heading mb-1"
+                                },
+                                "text": "$t:admin.analytics.trend_table.title"
+                            },
+                            {
+                                "id": "trend_table_visitors_note",
+                                "type": "basic",
+                                "name": "P",
+                                "props": {
+                                    "className": "text-label-subtle mb-3"
+                                },
+                                "text": "$t:admin.analytics.overview.visitors_daily_sum_note"
+                            },
+                            {
+                                "id": "analytics_trend_table_scroll",
+                                "type": "basic",
+                                "name": "Div",
+                                "props": {
+                                    "className": "overflow-x-auto"
+                                },
+                                "children": [
+                                    {
+                                        "id": "analytics_trend_table",
+                                        "type": "basic",
+                                        "name": "Table",
+                                        "props": {
+                                            "className": "table whitespace-nowrap"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Thead",
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Tr",
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Th",
+                                                                "text": "$t:admin.analytics.trend_table.period"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Th",
+                                                                "props": {
+                                                                    "className": "text-right"
+                                                                },
+                                                                "text": "$t:admin.analytics.common.visits"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Th",
+                                                                "props": {
+                                                                    "className": "text-right"
+                                                                },
+                                                                "text": "$t:admin.analytics.common.visitors"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Th",
+                                                                "props": {
+                                                                    "className": "text-right"
+                                                                },
+                                                                "text": "$t:admin.analytics.common.pageviews"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Th",
+                                                                "props": {
+                                                                    "className": "text-right"
+                                                                },
+                                                                "text": "$t:admin.analytics.overview.quality.bounce_rate"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Th",
+                                                                "props": {
+                                                                    "className": "text-right"
+                                                                },
+                                                                "text": "$t:admin.analytics.overview.quality.avg_time"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Th",
+                                                                "props": {
+                                                                    "className": "text-right"
+                                                                },
+                                                                "text": "$t:admin.analytics.overview.new_visitors"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Th",
+                                                                "props": {
+                                                                    "className": "text-right"
+                                                                },
+                                                                "text": "$t:admin.analytics.overview.returning_visitors"
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Tbody",
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Tr",
+                                                        "iteration": {
+                                                            "source": "{{_computed.trendRows ?? []}}",
+                                                            "item_var": "row"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Td",
+                                                                "props": {
+                                                                    "className": "tabular-nums"
+                                                                },
+                                                                "text": "{{row.label}}"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Td",
+                                                                "props": {
+                                                                    "className": "text-right tabular-nums"
+                                                                },
+                                                                "text": "{{Number(row.visits ?? 0).toLocaleString()}}"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Td",
+                                                                "props": {
+                                                                    "className": "text-right tabular-nums"
+                                                                },
+                                                                "text": "{{Number(row.visitors ?? 0).toLocaleString()}}"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Td",
+                                                                "props": {
+                                                                    "className": "text-right tabular-nums"
+                                                                },
+                                                                "text": "{{Number(row.pageviews ?? 0).toLocaleString()}}"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Td",
+                                                                "props": {
+                                                                    "className": "text-right tabular-nums"
+                                                                },
+                                                                "text": "{{row.bounce_rate == null ? '-' : row.bounce_rate + '%'}}"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Td",
+                                                                "props": {
+                                                                    "className": "text-right tabular-nums"
+                                                                },
+                                                                "text": "{{row.avg_time == null ? '-' : Math.floor(row.avg_time / 60) + ':' + String(row.avg_time % 60).padStart(2, '0')}}"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Td",
+                                                                "props": {
+                                                                    "className": "text-right tabular-nums"
+                                                                },
+                                                                "text": "{{row.new_visitors == null ? '-' : Number(row.new_visitors).toLocaleString()}}"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Td",
+                                                                "props": {
+                                                                    "className": "text-right tabular-nums"
+                                                                },
+                                                                "text": "{{row.returning_visitors == null ? '-' : Number(row.returning_visitors).toLocaleString()}}"
+                                                            }
+                                                        ]
+                                                    },
+                                                    {
+                                                        "id": "analytics_trend_total_row",
+                                                        "type": "basic",
+                                                        "name": "Tr",
+                                                        "props": {
+                                                            "className": "font-semibold"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Td",
+                                                                "text": "$t:admin.analytics.trend_table.total"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Td",
+                                                                "props": {
+                                                                    "className": "text-right tabular-nums"
+                                                                },
+                                                                "text": "{{Number(_computed.trendTotals?.visits ?? 0).toLocaleString()}}"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Td",
+                                                                "props": {
+                                                                    "className": "text-right tabular-nums"
+                                                                },
+                                                                "text": "{{Number(_computed.trendTotals?.visitors ?? 0).toLocaleString()}}"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Td",
+                                                                "props": {
+                                                                    "className": "text-right tabular-nums"
+                                                                },
+                                                                "text": "{{Number(_computed.trendTotals?.pageviews ?? 0).toLocaleString()}}"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Td",
+                                                                "props": {
+                                                                    "className": "text-right tabular-nums"
+                                                                },
+                                                                "text": "{{(_computed.trendTotals?.bounce_rate ?? 0) + '%'}}"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Td",
+                                                                "props": {
+                                                                    "className": "text-right tabular-nums"
+                                                                },
+                                                                "text": "{{Math.floor((_computed.trendTotals?.avg_time ?? 0) / 60) + ':' + String((_computed.trendTotals?.avg_time ?? 0) % 60).padStart(2, '0')}}"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Td",
+                                                                "props": {
+                                                                    "className": "text-right tabular-nums"
+                                                                },
+                                                                "text": "{{_computed.trendTotals?.new_visitors == null ? '-' : Number(_computed.trendTotals.new_visitors).toLocaleString()}}"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Td",
+                                                                "props": {
+                                                                    "className": "text-right tabular-nums"
+                                                                },
+                                                                "text": "{{_computed.trendTotals?.returning_visitors == null ? '-' : Number(_computed.trendTotals.returning_visitors).toLocaleString()}}"
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "id": "trend_table_partial_note",
+                                "type": "basic",
+                                "name": "P",
+                                "if": "{{_computed.trendTotals?.has_partial === true}}",
+                                "props": {
+                                    "className": "text-label-subtle mt-2"
+                                },
+                                "text": "$t:admin.analytics.trend_table.partial_note"
                             }
                         ]
                     },

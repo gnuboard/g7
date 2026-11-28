@@ -10,6 +10,7 @@
 | `max_upload_mb` | `integer` | `5` | 이미지 최대 용량(MB) |
 | `max_video_upload_mb` | `integer` | `30` | 영상 최대 용량(MB) |
 | `public_cache_minutes` | `integer` | `10` | 사용자 화면 배너 캐시 시간(분) |
+| `click_dedupe_minutes` | `integer` | `30` | 클릭 중복 판정 시간(분) |
 | `public_asset_disk` | `string` | - | 공개 자산 디스크 |
 
 기본값 파일: `config/settings/defaults.json` · 설정 화면 레이아웃: `resources/layouts/admin/plugin_settings.g7.html`

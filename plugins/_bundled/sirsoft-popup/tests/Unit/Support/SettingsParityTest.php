@@ -3,6 +3,7 @@
 namespace Plugins\Sirsoft\Popup\Tests\Unit\Support;
 
 use Plugins\Sirsoft\Popup\Plugin;
+use Plugins\Sirsoft\Popup\Services\PopupTrackingService;
 use Plugins\Sirsoft\Popup\Services\PublicPopupService;
 use Plugins\Sirsoft\Popup\Support\DisplaySettings;
 use Plugins\Sirsoft\Popup\Support\UploadLimit;
@@ -66,6 +67,8 @@ class SettingsParityTest extends PluginTestCase
         return match ($key) {
             'max_upload_mb' => UploadLimit::settingMb(),
             'public_cache_minutes' => app(PublicPopupService::class)->cacheMinutes(),
+            // 클릭 중복 판정 시간 — 보고를 받는 서비스가 읽는다
+            'click_dedupe_minutes' => app(PopupTrackingService::class)->clickDedupeMinutes(),
             // Plugin::getStorageDiskFor('images') 와 같은 읽기식 — 문자열이 아니면(없음) 코어 설정 따름('')
             'public_asset_disk' => is_string($value = plugin_setting('sirsoft-popup', 'public_asset_disk', '')) ? $value : '',
             default => DisplaySettings::current()[$key],

@@ -43,6 +43,8 @@
 | sort_order | query | string | 아니오 | `asc`, `desc` | 정렬 방향 (기본 asc) |
 | page | query | integer | 아니오 | min 1 | 조회할 페이지 번호 (1부터 시작) |
 | per_page | query | integer | 아니오 | min 1, max 100 | 페이지당 항목 수 (기본 20) |
+| metrics_period | query | string | 아니오 | `7d`, `30d`, `90d`, `12m`, `all` | 행마다 실을 노출·클릭 합의 기간 프리셋(기본 `30d`) |
+| metrics_from · metrics_to | query | date | 아니오 | Y-m-d, `metrics_to` 는 `metrics_from` 이후, 최대 3,660일 | 성과 기간 직접 지정 — 주면 `metrics_period` 보다 우선. 3,660일을 넘으면 422 |
 
 > 이 엔드포인트는 확장이 목록 조건을 가공할 수 있습니다 (`sirsoft-popup.popup.filter_list_params`).
 
@@ -78,6 +80,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.abilities` + `data
 | created_at_display | string | `2026-01-15 10:00:00` | 등록 일시(사이트 시간대, `Y-m-d H:i:s`) |
 | thumbnail | object | `{"id":1,"hash":"{hash}","device":"pc","url":"/api/plugins/sirsoft-…` | PC 이미지 정보(업로드 응답과 같은 모양 — `id`·`hash`·`url`·`original_filename`·`width`·`height` 등). 직접 작성형이거나 PC 이미지가 없으면 null |
 | abilities | object | `{"can_update":true,"can_delete":true}` | 현재 사용자가 이 팝업에 수행 가능한 작업 — `can_update`(등록·수정 권한), `can_delete`(삭제 권한) |
+| metrics | object | `{"impressions":120,"clicks":6,"ctr":5.0}` | 성과 기간의 노출·클릭 합과 클릭률(%, 소수 첫째 자리, 노출 0 이면 null) |
 
 **응답 예시**
 
@@ -982,7 +985,47 @@ HTTP/1.1 200
 팝업 한 건을 **영구 삭제**합니다(되돌릴 수 없음). 권한은 `auth:sanctum` + 관리자 + 팝업 삭제 권한(`sirsoft-popup.popups.delete`)입니다.
 
 - PC·모바일 이미지를 먼저 떼어 낸 뒤 팝업 행을 지우고, 트랜잭션이 끝난 뒤 이미지 파일·행을 지웁니다. 파일 삭제가 실패한 이미지는 임시 이미지로 남아 정리 스케줄이 다시 지웁니다.
+- 그 팝업의 노출·클릭 기록(일별 성과 행)도 함께 지웁니다(일괄 삭제도 같다).
 - 발행 훅: `sirsoft-popup.popup.before_delete` → `sirsoft-popup.popup.after_delete`(ID·삭제 전 스냅숏). 공개 캐시는 즉시 비워지고 활동 로그가 남습니다.
+
+
+### GET /api/plugins/sirsoft-popup/admin/popups/{popup}/metrics
+<!-- @generated:start:api.plugins.sirsoft-popup.admin.popups.metrics -->
+- **라우트명**: `api.plugins.sirsoft-popup.admin.popups.metrics`
+- **컨트롤러**: `Plugins\Sirsoft\Popup\Http\Controllers\Admin\PopupMetricsController@show`
+- **인증/권한**: `auth:sanctum` + `permission:sirsoft-popup.popups.read`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| popup | path | integer | 예 | — | 팝업 ID |
+| period | query | string | 아니오 | `7d`, `30d`, `90d`, `12m`, `all` | 기간 프리셋(사이트 날짜 기준, 오늘까지). 기본 `30d`. `12m` 은 365일, `all` 은 최대 3,660일 |
+| from · to | query | date | 아니오 | Y-m-d, `to` 는 `from` 이후 | 직접 지정 기간 — 주면 `period` 보다 우선(최대 3,660일) |
+| unit | query | string | 아니오 | `day`, `month` | 추이 단위. 기본 `day` |
+
+**응답 필드** (`data` 내부)
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| totals | object | `{"impressions":120,"clicks":6,"ctr":5.0}` | 기간 합계와 클릭률(%, 노출 0 이면 null) |
+| unit · from · to | string | `day` · `2026-10-30` · `2026-11-28` | 실제 단위와 기간 |
+| points[] | array | `[{"ts":"2026-11-28","impressions":4,"clicks":1,"partial":false}]` | 기간의 모든 칸(기록 없는 날·달은 0). 월 단위에서 달 전체가 기간에 들지 않으면 `partial: true` |
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-popup.popups.read`)이 없는 경우 |
+| 404 | Not Found | 팝업이 없는 경우 |
+| 422 | Unprocessable Entity | 모르는 프리셋·단위, `to` 가 `from` 보다 앞섬, 직접 지정 기간이 3,660일 초과 (`errors` 에 필드별 메시지) |
+
+<!-- @generated:end -->
+
+**설명**
+
+팝업 편집 화면의 성과 카드가 읽습니다. 노출·클릭은 사용자 화면 팝업 레이어가 [track.md](track.md) 로 보고한 값을 팝업 × 사이트 날짜로 더한 것입니다.
 
 
 ### GET /api/plugins/sirsoft-popup/admin/popups/{popup}

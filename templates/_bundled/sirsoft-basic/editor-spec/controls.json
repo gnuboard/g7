@@ -11802,6 +11802,14 @@
     },
     "label": "$t:editor.control.vc_total.label"
   },
+  "vcOnline": {
+    "widget": "text",
+    "apply": {
+      "type": "propValue",
+      "propKey": "online"
+    },
+    "label": "$t:editor.control.vc_online.label"
+  },
   "vcLayout": {
     "widget": "select",
     "apply": {

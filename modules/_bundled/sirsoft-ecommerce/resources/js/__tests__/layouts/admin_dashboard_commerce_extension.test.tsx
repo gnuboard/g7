@@ -4,7 +4,8 @@
  *
  * @description
  * - quick_menu extension: 상품/주문/리뷰/쿠폰/배송 버튼 5개 + 슬롯/모드/priority
- * - commerce extension: data_sources 4개 + ExtensionBadge + 카드(오늘 배지 7종/판매 차트/최신 리뷰/미답변 문의)
+ * - commerce extension: 대시보드 「커머스」 탭(overlay — dashboard_tabs 탭 항목 + dashboard_extension_tab_content 본문)
+ *   + data_sources 4개 + ExtensionBadge + 카드(오늘 배지 7종/판매 차트/최신 리뷰/미답변 문의)
  * - 데이터 바인딩 경로 (commerce_overview / commerce_sales_graph / commerce_recent_reviews / commerce_pending_inquiries)
  * - 다국어 키 (sirsoft-ecommerce.admin.dashboard.*)
  * - iteration 변수명 (item_var/index_var)
@@ -27,7 +28,7 @@ function findById(node: any, id: string): any | null {
     }
     if (typeof node !== 'object') return null;
     if (node.id === id) return node;
-    for (const key of ['components', 'children']) {
+    for (const key of ['components', 'children', 'injections']) {
         if (node[key] && Array.isArray(node[key])) {
             const found = findById(node[key], id);
             if (found) return found;
@@ -45,7 +46,7 @@ function findByName(node: any, name: string): any[] {
     }
     if (typeof node !== 'object') return results;
     if (node.name === name) results.push(node);
-    for (const key of ['components', 'children']) {
+    for (const key of ['components', 'children', 'injections']) {
         if (node[key] && Array.isArray(node[key])) {
             results.push(...findByName(node[key], name));
         }
@@ -126,13 +127,62 @@ describe('admin_dashboard_quick_menu.json - 이커머스 quick_menu 슬롯 주�
     });
 });
 
-describe('admin_dashboard_commerce.json - commerce 슬롯 주입', () => {
+describe('admin_dashboard_commerce.json - 대시보드 「커머스」 탭 주입', () => {
     // @scenario module_state=active, user_role=admin_with_dashboard_permission, data_state=has_orders
     // @effects commerce_section_visible_when_module_active
-    it('extension_point / mode / priority 가 올바르다', () => {
-        expect(commerceExt.extension_point).toBe('admin_dashboard_commerce');
-        expect(commerceExt.mode).toBe('append');
-        expect(commerceExt.priority).toBe(100);
+    it('대시보드 레이아웃에 overlay 로 붙고(옛 확장 지점은 쓰지 않는다) priority 가 올바르다', () => {
+        const ext = commerceExt as any;
+        expect(ext.target_layout).toBe('admin_dashboard');
+        expect(ext.extension_point).toBeUndefined();
+        expect(ext.priority).toBe(100);
+        expect(ext.injections.map((i: any) => [i.target_id, i.position])).toEqual([
+            ['dashboard_tabs', 'inject_props'],
+            ['dashboard_extension_tab_content', 'append_child'],
+        ]);
+    });
+
+    // @scenario module_state=active, user_role=admin_without_dashboard_permission, data_state=has_orders
+    // @effects commerce_tab_item_hidden_without_dashboard_permission
+    it('탭 목록에 「커머스」 탭을 덧붙이고, 대시보드 API 권한이 없으면 숨긴다', () => {
+        const tabsInject = (commerceExt as any).injections.find((i: any) => i.target_id === 'dashboard_tabs');
+        const items = tabsInject.props.tabs._append;
+        expect(items).toHaveLength(1);
+        const item = items[0];
+        expect(item.id).toBe('commerce');
+        // 바로가기 탭은 주소로 가지 않고 구역으로 스크롤한다
+        expect(item.href).toBeUndefined();
+        expect(item.label).toBe('$t:sirsoft-ecommerce.admin.dashboard.tab_label');
+        expect(item.if).toContain("'sirsoft-ecommerce.dashboard.view'");
+
+        // 탭 조건식을 권한 목록 두 모양(문자열·객체)으로 평가해 본다
+        // eslint-disable-next-line no-new-func
+        const evalIf = (current_user: any) => new Function('current_user', `return (${item.if.slice(2, -2)});`)(current_user);
+        expect(evalIf({ data: { permissions: ['sirsoft-ecommerce.dashboard.view'] } })).toBe(true);
+        expect(evalIf({ data: { permissions: [{ identifier: 'sirsoft-ecommerce.dashboard.view' }] } })).toBe(true);
+        expect(evalIf({ data: { permissions: ['core.users.read'] } })).toBe(false);
+        expect(evalIf(undefined)).toBe(false);
+    });
+
+    // @scenario module_state=active, user_role=admin_with_dashboard_permission, data_state=has_orders
+    // @effects commerce_section_always_visible_with_scroll_id
+    it('구역은 확장 구역 자리에 붙고 늘 보이며(스크롤 대상 DOM id), 같은 권한을 요구한다', () => {
+        const bodyInject = (commerceExt as any).injections.find((i: any) => i.target_id === 'dashboard_extension_tab_content');
+        expect(bodyInject.components).toHaveLength(1);
+        const body = bodyInject.components[0];
+        expect(body.id).toBe('ext_commerce_tab_content');
+        expect(body.if).toBeUndefined();
+        expect(body.props.id).toBe('dashboard_section_commerce');
+        expect(body.permissions).toEqual(['sirsoft-ecommerce.dashboard.view']);
+        // 기존 구역이 그대로 본문 아래에 있다
+        expect(findById(body, 'commerce_section_wrapper')).not.toBeNull();
+    });
+
+    // @scenario module_state=active, user_role=admin_without_dashboard_permission, data_state=has_orders
+    // @effects commerce_data_sources_suppress_403_without_permission
+    it('네 데이터소스는 권한이 없을 때의 403 을 토스트 없이 삼킨다', () => {
+        for (const ds of (commerceExt as any).data_sources) {
+            expect(ds.errorHandling?.['403'], ds.id).toEqual({ handler: 'suppress' });
+        }
     });
 
     // @scenario module_state=active, user_role=admin_with_dashboard_permission, data_state=has_orders

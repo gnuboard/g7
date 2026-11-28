@@ -403,7 +403,11 @@ describe('배너 등록·수정 화면', () => {
   // @scenario surface=form_section_order_image_first
   // @effects form_guides_operator_before_save
   it('입력 순서는 기본 정보 → 배너 구성 → 미디어 → 이미지 → 이미지 표시 → 문구 → 문구 위치·효과 → 링크 → 기간이다 — 미디어 종류를 고르고 사진·영상을 먼저 올려 미리보기를 보며 문구를 쓴다', () => {
-    const sections = asArray<any>(findById(form, 'form_sections')!.children).map((n) => n.id).filter((id) => String(id).endsWith('_card'));
+    const cards = asArray<any>(findById(form, 'form_sections')!.children).filter((n) => String(n.id).endsWith('_card'));
+    // 성과 카드는 입력이 아니라 수정 화면에서만(route.id) 맨 위에 보이는 읽기 전용 카드다 — 입력 순서에서 뺀다
+    expect(cards[0].id).toBe('metrics_card');
+    expect(cards[0].if).toBe('{{!!route.id}}');
+    const sections = cards.map((n) => n.id).filter((id) => id !== 'metrics_card');
     expect(sections).toEqual(['basic_card', 'layout_card', 'media_card', 'image_card', 'presentation_card', 'text_card', 'text_layout_card', 'link_card', 'period_card']);
   });
 

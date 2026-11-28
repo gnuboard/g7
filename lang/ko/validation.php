@@ -1270,6 +1270,8 @@ return [
         'thumbnail_preset_name_distinct' => '같은 이름의 규격이 이미 있습니다.',
         'thumbnail_preset_name_reserved' => "기본 규격 이름(':name')이라 쓸 수 없습니다.",
         'thumbnail_preset_name_literal' => "레이아웃 파이프가 문자열로 읽지 않는 낱말(':name')이라 규격 이름으로 쓸 수 없습니다.",
+        'thumbnail_scope_unsupported' => '이 원천은 범위를 나눠 지울 수 없습니다.',
+        'thumbnail_source_location_all' => '원천별 비우기는 두 저장 위치 모두(all)에서만 됩니다.',
         'thumbnail_preset_name_format' => '규격 이름은 영문 소문자로 시작하고 영문 소문자, 숫자, 밑줄(_)만 써서 2~32자로 입력해주세요.',
         'thumbnail_preset_name_locked' => '기본 규격과 확장 규격은 이름을 바꿀 수 없습니다.',
         'thumbnail_preset_extension_unknown' => "':name' 규격을 등록한 확장이 켜져 있지 않습니다.",

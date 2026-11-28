@@ -1716,7 +1716,9 @@
     "memberFields": "会員項目",
     "memberNicknameRecompute": "ニックネーム重複チェックの準備状態",
     "extensionTrustKeys": "拡張信頼鍵",
-    "identityCheckpoints": "本人認証の拡張ポイント"
+    "identityCheckpoints": "本人認証の拡張ポイント",
+    "dashboard_user_graph": "ダッシュボード会員登録・退会推移",
+    "dashboard_recent_users": "ダッシュボード最近登録した会員"
   },
   "array_group": {
     "chart_labels": "項目ラベル",

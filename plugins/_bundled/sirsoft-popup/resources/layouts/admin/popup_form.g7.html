@@ -5,6 +5,10 @@
   같은 화면에서 최신본과 비교·재적용한다. -->
 <layout name="popup_form" version="1.0.0" extends="_admin_base">
   <meta leave_guard="{{_local.hasChanges === true}}" title="{{route.id ? '$t:sirsoft-popup.admin.form.edit_title' : '$t:sirsoft-popup.admin.form.create_title'}}"/>
+  <!-- 성과 카드 — 수정 화면에만. 기간 버튼이 _local.metricsPeriod 를 바꾸고 이 소스를 다시 부른다(12개월은 월 단위) -->
+  <data-source id="popup_metrics" label_key="$t:sirsoft-popup.editor.data_source.popup_metrics" type="api" endpoint="/api/plugins/sirsoft-popup/admin/popups/{{route.id}}/metrics" method="GET" if="{{!!route.id}}" :auto_fetch="true" :auth_required="true" loading_strategy="background">
+    <params period="{{_local.metricsPeriod || '30d'}}" unit="{{(_local.metricsPeriod || '30d') === '12m' ? 'month' : 'day'}}"/>
+  </data-source>
   <!-- 수정 진입일 때만 원본을 받아 폼에 한 번 심는다(initLocal). 성공 콜백에서 폼을 다시 쓰지 않는다 — 재조회가 손댄 값을 덮지 않게 -->
   <data-source id="popup" label_key="$t:sirsoft-popup.editor.data_source.popup" type="api" endpoint="/api/plugins/sirsoft-popup/admin/popups/{{route.id}}" method="GET" if="{{!!route.id}}" initLocal="form" :refetchOnMount="true" :auto_fetch="true" :auth_required="true" loading_strategy="blocking">
     <error-handling>
@@ -185,6 +189,33 @@
         </section>
         <div data-ref="form_sections" data-key="form" data-track-changes data-debounce="0" class="gpp:flex gpp:flex-col gpp:gap-6">
           <responsive on="desktop" class-merge="gpp:col-span-2"/>
+          <!-- 성과 — 수정 화면에만. 노출·클릭·클릭률 합계와 노출·클릭 두 선 그래프. 노출이 없으면 그래프 대신 안내. 12개월은 월 단위이고 첫·마지막 달은 일부 기간 -->
+          <section data-ref="metrics_card" data-if="{{!!route.id}}" class="g7pp-admin-card" data-testid="popup-metrics-card">
+            <div class="gpp:flex gpp:flex-wrap gpp:items-center gpp:justify-between gpp:gap-2 gpp:mb-3">
+              <h2 class="g7pp-card-title">$t:sirsoft-popup.admin.metrics.title</h2>
+              <div role="group" aria-label="$t:sirsoft-popup.admin.metrics.period_label" class="gpp:flex gpp:gap-2">
+                <button data-each="p in {{['30d', '90d', '12m']}}" type="button" aria-pressed="{{(_local.metricsPeriod || '30d') === p}}" class="{{(_local.metricsPeriod || '30d') === p ? 'g7pp-btn g7pp-btn-primary gpp:text-xs gpp:px-3 gpp:py-1' : 'g7pp-btn g7pp-btn-secondary gpp:text-xs gpp:px-3 gpp:py-1'}}">
+                  <on type="click">
+                    <sequence>
+                      <set-state target="local" metricsPeriod="{{p}}"/>
+                      <refetch-data-source dataSourceId="popup_metrics"/>
+                    </sequence>
+                  </on>
+                  {{$t('sirsoft-popup.admin.metrics.periods.' + p)}}
+                </button>
+              </div>
+            </div>
+            <div data-ref="metrics_totals" class="gpp:flex gpp:flex-wrap gpp:gap-x-6 gpp:gap-y-1 gpp:text-sm gpp:text-gray-700 gpp:dark:text-gray-300 gpp:mb-3">
+              <span class="gpp:tabular-nums" data-testid="popup-metrics-impressions">$t:sirsoft-popup.admin.metrics.impressions|count={{Number(popup_metrics?.data?.totals?.impressions ?? 0).toLocaleString()}}</span>
+              <span class="gpp:tabular-nums" data-testid="popup-metrics-clicks">$t:sirsoft-popup.admin.metrics.clicks|count={{Number(popup_metrics?.data?.totals?.clicks ?? 0).toLocaleString()}}</span>
+              <span class="gpp:tabular-nums" data-testid="popup-metrics-ctr">$t:sirsoft-popup.admin.metrics.ctr|value={{popup_metrics?.data?.totals?.ctr == null ? '-' : popup_metrics.data.totals.ctr + '%'}}</span>
+            </div>
+            <div data-ref="metrics_chart_frame" data-if="{{(popup_metrics?.data?.totals?.impressions ?? 0) > 0}}" class="gpp:h-[200px]">
+              <line-chart data-type="composite" data-ref="metrics_chart" labels="{{(popup_metrics?.data?.points ?? []).map(p => (popup_metrics?.data?.unit === 'month' ? String(p.ts).slice(0, 7) : String(p.ts).slice(5, 10)) + (p.partial ? '*' : ''))}}" datasets="{{[{label: $t('sirsoft-popup.admin.list.column.impressions'), data: (popup_metrics?.data?.points ?? []).map(p => p.impressions ?? 0), color: '#0EA5E9', fill: true}, {label: $t('sirsoft-popup.admin.list.column.clicks'), data: (popup_metrics?.data?.points ?? []).map(p => p.clicks ?? 0), color: '#F59E0B'}]}}" height="100%" :showLegend="true" :showYGrid="true" :showYAxis="true"/>
+            </div>
+            <p data-ref="metrics_empty" data-if="{{popup_metrics !== undefined &amp;&amp; (popup_metrics?.data?.totals?.impressions ?? 0) === 0}}" class="gpp:text-sm g7pp-text-muted">$t:sirsoft-popup.admin.metrics.empty</p>
+            <p data-ref="metrics_partial_note" data-if="{{popup_metrics?.data?.unit === 'month'}}" class="gpp:text-xs g7pp-text-muted gpp:mt-2">$t:sirsoft-popup.admin.metrics.partial_note</p>
+          </section>
           <!-- 기본 정보 — 관리용 제목은 관리자 목록에만 보인다(다국어 아님) -->
           <section data-ref="basic_card" class="g7pp-admin-card">
             <h2 class="g7pp-card-title">$t:sirsoft-popup.admin.form.section.basic</h2>

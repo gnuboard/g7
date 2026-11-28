@@ -132,7 +132,8 @@ const CASES: WidthCase[] = [
   },
   {
     name: 'VisitorCounter row 배치 (옛 grid-cols-2 md:grid-cols-4)',
-    ui: () => <VisitorCounter layout="row" />,
+    // 값이 없는 칸은 그리지 않으므로 레이아웃처럼 네 값을 넘긴다 — 「현재」 칸은 공개를 켤 때만 온다
+    ui: () => <VisitorCounter layout="row" today={1} yesterday={2} max={3} total={4} />,
     target: (c) => c.querySelector('dl'),
     expectAt: (width) =>
       width >= 768
