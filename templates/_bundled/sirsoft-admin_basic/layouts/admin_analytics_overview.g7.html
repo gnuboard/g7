@@ -107,6 +107,8 @@
   <computed name="periodFrom">{{query.from || analytics_overview?.data?.meta?.from || _local.periodComputed?.from || ''}}</computed>
   <computed name="periodTo">{{query.to || query.from || analytics_overview?.data?.meta?.to || _local.periodComputed?.to || ''}}</computed>
   <computed name="archiveFreshness">{{analytics_overview?.data?.freshness ?? null}}</computed>
+  <computed name="trendRows">{{(function(pts, unit) { return pts.map(p =&gt; { const ts = String(p.ts ?? '').replace('T', ' '); const base = unit === 'hour' ? ts.slice(5, 16) : (unit === 'month' ? ts.slice(0, 7) : (unit === 'year' ? ts.slice(0, 4) : ts.slice(5, 10))); return Object.assign({}, p, {label: p.partial ? base + '*' : base}); }); })(analytics_overview?.data?.series?.points ?? [], analytics_overview?.data?.series?.unit ?? 'day')}}</computed>
+  <computed name="trendTotals">{{(function(pts) { const sum = f =&gt; pts.reduce((s, p) =&gt; s + (p[f] ?? 0), 0); const v = sum('visits'); const known = f =&gt; pts.some(p =&gt; p[f] != null) ? sum(f) : null; return {visits: v, visitors: sum('visitors'), pageviews: sum('pageviews'), bounce_rate: v &gt; 0 ? Math.round(sum('bounces') / v * 1000) / 10 : 0, avg_time: v &gt; 0 ? Math.round(sum('total_time_seconds') / v) : 0, new_visitors: known('new_visitors'), returning_visitors: known('returning_visitors'), has_partial: pts.some(p =&gt; p.partial === true)}; })(analytics_overview?.data?.series?.points ?? [])}}</computed>
   <permissions>
     <permission>core.analytics.read</permission>
   </permissions>
@@ -144,7 +146,7 @@
       </div>
       <include src="partials/admin_analytics/_partial_status_alerts.g7.html"/>
       <include src="partials/admin_analytics/_partial_period_bar.g7.html"/>
-      <div data-ref="overview_load_failed" data-if="{{analytics_overview?.unavailable === true &amp;&amp; !(!!query.from &amp;&amp; Math.round((Date.parse(query.to || query.from) - Date.parse(query.from)) / 86400000) + 1 > 366)}}" class="alert-danger mb-4">
+      <div data-ref="overview_load_failed" data-if="{{analytics_overview?.unavailable === true &amp;&amp; !(!!query.from &amp;&amp; Math.round((Date.parse(query.to || query.from) - Date.parse(query.from)) / 86400000) + 1 > (function(days, unit) { const caps = {hour: 366, day: 366, week: 731, month: 3660, year: 36600}; const u = !unit || unit === 'auto' ? (days &lt;= 2 ? 'hour' : (days &lt;= 92 ? 'day' : (days &lt;= 730 ? 'week' : 'month'))) : unit; return caps[u] ?? 366; })(Math.round((Date.parse(query.to || query.from) - Date.parse(query.from)) / 86400000) + 1, query.unit))}}" class="alert-danger mb-4">
         <div class="flex-center gap-3">
           <icon name="triangle-exclamation" class="text-xl text-red-600 dark:text-red-400 flex-shrink-0"/>
           <p class="text-error-soft flex-1">$t:admin.analytics.alerts.load_failed</p>
@@ -176,12 +178,61 @@
         <!-- 모바일은 220, 그 위로는 260 — 계획서 §4.11 와이어프레임의 높이다. 차트는 감싸개를 채운다. -->
         <div data-ref="trend_chart_frame" class="h-[220px]">
           <responsive on="640-" class="h-[260px]"/>
-          <line-chart data-type="composite" data-ref="trend_chart" data-if="{{(analytics_overview?.data?.series?.points ?? []).length > 0}}" labels="{{(analytics_overview?.data?.series?.points ?? []).map(p => String(p.ts ?? '').replace('T', ' ').slice(5, 16))}}" datasets="{{[{label: $t('admin.analytics.common.visitors'), data: (analytics_overview?.data?.series?.points ?? []).map(p => p.visitors ?? 0), color: '#7C3AED', fill: true}, {label: $t('admin.analytics.common.visits'), data: (analytics_overview?.data?.series?.points ?? []).map(p => p.visits ?? 0), color: '#0EA5E9'}, {label: $t('admin.analytics.common.pageviews'), data: (analytics_overview?.data?.series?.points ?? []).map(p => p.pageviews ?? 0), color: '#F59E0B'}, {label: $t('admin.analytics.overview.new_visitors'), data: (analytics_overview?.data?.series?.points ?? []).map(p => p.new_visitors ?? 0), color: '#10B981'}, {label: $t('admin.analytics.overview.returning_visitors'), data: (analytics_overview?.data?.series?.points ?? []).map(p => p.returning_visitors ?? 0), color: '#F43F5E'}]}}" height="100%" :showLegend="true" :showYGrid="true" :showYAxis="true"/>
+          <line-chart data-type="composite" data-ref="trend_chart" data-if="{{(analytics_overview?.data?.series?.points ?? []).length > 0}}" labels="{{(_computed.trendRows ?? []).map(r => r.label)}}" datasets="{{[{label: $t('admin.analytics.common.visitors'), data: (analytics_overview?.data?.series?.points ?? []).map(p => p.visitors ?? 0), color: '#7C3AED', fill: true}, {label: $t('admin.analytics.common.visits'), data: (analytics_overview?.data?.series?.points ?? []).map(p => p.visits ?? 0), color: '#0EA5E9'}, {label: $t('admin.analytics.common.pageviews'), data: (analytics_overview?.data?.series?.points ?? []).map(p => p.pageviews ?? 0), color: '#F59E0B'}, {label: $t('admin.analytics.overview.new_visitors'), data: (analytics_overview?.data?.series?.points ?? []).map(p => p.new_visitors ?? 0), color: '#10B981'}, {label: $t('admin.analytics.overview.returning_visitors'), data: (analytics_overview?.data?.series?.points ?? []).map(p => p.returning_visitors ?? 0), color: '#F43F5E'}]}}" height="100%" :showLegend="true" :showYGrid="true" :showYAxis="true"/>
         </div>
         <empty-state data-type="composite" data-ref="trend_empty" data-if="{{analytics_overview !== undefined &amp;&amp; (analytics_overview?.data?.series?.points ?? []).length === 0}}" iconName="chart-line" title="$t:admin.analytics.common.empty_title" description="$t:admin.analytics.common.empty_description" class="py-8"/>
         <!-- 방문자 키가 일자마다 바뀌므로(config_id) 여러 날에 걸친 진짜 순방문자는 원리적으로 셀 수
              없다. 기간을 넓히면 같은 사람이 날마다 다시 세어진다 — 그 정의를 화면에 밝힌다(계획서 D11). -->
         <p data-ref="visitors_daily_sum_note" class="text-label-subtle mt-3">$t:admin.analytics.overview.visitors_daily_sum_note</p>
+      </div>
+      <!-- 추이 표 — 차트와 같은 칸을 숫자로 본다. 월·연 단위에서 칸마다 값을 읽을 수 있어야 한다. 모바일은 가로 스크롤.
+           순방문자는 일별 순방문자의 합이고(머리 주석), 기간 일부만 합한 칸은 라벨 뒤 「*」와 표 아래 주석으로 알린다.
+           칸 라벨(computed trendRows)은 단위마다 형식이 다르다(시간 MM-DD HH:mm, 일·주 MM-DD, 월 YYYY-MM, 연 YYYY) — 차트와 표가
+           같은 행을 쓴다. 월 칸을 MM-DD 로 자르면 「11-01」처럼 연도가 사라졌다. 합계(computed trendTotals)는 같은 응답의 칸을
+           더하고(월·연 합 = 일 합), 이탈률·평균 체류는 칸 평균의 평균이 아니라 합계로 다시 나눈다. -->
+      <div data-ref="trend_table_card" data-if="{{analytics_overview?.unavailable !== true &amp;&amp; (analytics_overview?.data?.series?.points ?? []).length > 0}}" class="admin-card mb-4">
+        <blur-until-loaded sources="analytics_overview"/>
+        <h2 class="section-heading mb-1">$t:admin.analytics.trend_table.title</h2>
+        <p data-ref="trend_table_visitors_note" class="text-label-subtle mb-3">$t:admin.analytics.overview.visitors_daily_sum_note</p>
+        <div data-ref="analytics_trend_table_scroll" class="overflow-x-auto">
+          <table data-ref="analytics_trend_table" class="table whitespace-nowrap">
+            <thead>
+              <tr>
+                <th>$t:admin.analytics.trend_table.period</th>
+                <th class="text-right">$t:admin.analytics.common.visits</th>
+                <th class="text-right">$t:admin.analytics.common.visitors</th>
+                <th class="text-right">$t:admin.analytics.common.pageviews</th>
+                <th class="text-right">$t:admin.analytics.overview.quality.bounce_rate</th>
+                <th class="text-right">$t:admin.analytics.overview.quality.avg_time</th>
+                <th class="text-right">$t:admin.analytics.overview.new_visitors</th>
+                <th class="text-right">$t:admin.analytics.overview.returning_visitors</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-each="row in {{_computed.trendRows ?? []}}">
+                <td class="tabular-nums">{{row.label}}</td>
+                <td class="text-right tabular-nums">{{Number(row.visits ?? 0).toLocaleString()}}</td>
+                <td class="text-right tabular-nums">{{Number(row.visitors ?? 0).toLocaleString()}}</td>
+                <td class="text-right tabular-nums">{{Number(row.pageviews ?? 0).toLocaleString()}}</td>
+                <td class="text-right tabular-nums">{{row.bounce_rate == null ? '-' : row.bounce_rate + '%'}}</td>
+                <td class="text-right tabular-nums">{{row.avg_time == null ? '-' : Math.floor(row.avg_time / 60) + ':' + String(row.avg_time % 60).padStart(2, '0')}}</td>
+                <td class="text-right tabular-nums">{{row.new_visitors == null ? '-' : Number(row.new_visitors).toLocaleString()}}</td>
+                <td class="text-right tabular-nums">{{row.returning_visitors == null ? '-' : Number(row.returning_visitors).toLocaleString()}}</td>
+              </tr>
+              <tr data-ref="analytics_trend_total_row" class="font-semibold">
+                <td>$t:admin.analytics.trend_table.total</td>
+                <td class="text-right tabular-nums">{{Number(_computed.trendTotals?.visits ?? 0).toLocaleString()}}</td>
+                <td class="text-right tabular-nums">{{Number(_computed.trendTotals?.visitors ?? 0).toLocaleString()}}</td>
+                <td class="text-right tabular-nums">{{Number(_computed.trendTotals?.pageviews ?? 0).toLocaleString()}}</td>
+                <td class="text-right tabular-nums">{{(_computed.trendTotals?.bounce_rate ?? 0) + '%'}}</td>
+                <td class="text-right tabular-nums">{{Math.floor((_computed.trendTotals?.avg_time ?? 0) / 60) + ':' + String((_computed.trendTotals?.avg_time ?? 0) % 60).padStart(2, '0')}}</td>
+                <td class="text-right tabular-nums">{{_computed.trendTotals?.new_visitors == null ? '-' : Number(_computed.trendTotals.new_visitors).toLocaleString()}}</td>
+                <td class="text-right tabular-nums">{{_computed.trendTotals?.returning_visitors == null ? '-' : Number(_computed.trendTotals.returning_visitors).toLocaleString()}}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p data-ref="trend_table_partial_note" data-if="{{_computed.trendTotals?.has_partial === true}}" class="text-label-subtle mt-2">$t:admin.analytics.trend_table.partial_note</p>
       </div>
       <div data-ref="quality_row" data-if="{{analytics_overview?.unavailable !== true}}" class="grid grid-cols-2 auto-rows-fr gap-4 mb-4">
         <responsive on="desktop" class-merge="grid-cols-4"/>

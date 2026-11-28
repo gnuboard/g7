@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Plugins\Sirsoft\Popup\Enums\ContentType;
 use Plugins\Sirsoft\Popup\Models\Popup;
 use Plugins\Sirsoft\Popup\Models\PopupImage;
+use Plugins\Sirsoft\Popup\Repositories\Contracts\PopupMetricRepositoryInterface;
 use Plugins\Sirsoft\Popup\Repositories\Contracts\PopupRepositoryInterface;
 
 /**
@@ -34,11 +35,15 @@ class PopupService
      * @param  PopupRepositoryInterface  $popups  팝업 Repository
      * @param  PopupImageService  $imageService  이미지 서비스(선택 적용·떼어 내기·복제·파일 삭제)
      * @param  PopupHtmlSanitizer  $sanitizer  본문 정화기
+     * @param  PopupMetricsService  $metrics  성과 조회 서비스(목록 열)
+     * @param  PopupMetricRepositoryInterface  $metricRows  성과 행 Repository(팝업 삭제 시 함께 지움)
      */
     public function __construct(
         private PopupRepositoryInterface $popups,
         private PopupImageService $imageService,
         private PopupHtmlSanitizer $sanitizer,
+        private PopupMetricsService $metrics,
+        private PopupMetricRepositoryInterface $metricRows,
     ) {}
 
     /**
@@ -51,7 +56,14 @@ class PopupService
     {
         $filters = HookManager::applyFilters('sirsoft-popup.popup.filter_list_params', $filters);
 
-        return $this->popups->paginateForAdmin($filters, now());
+        $page = $this->popups->paginateForAdmin($filters, now());
+
+        // 이 쪽 팝업들의 성과(노출·클릭·클릭률)를 한 질의로 붙인다 — 기존 summary(건수)와 다른 이름 metrics
+        [$from, $to] = $this->metrics->resolveRange($filters['metrics_period'] ?? null, $filters['metrics_from'] ?? null, $filters['metrics_to'] ?? null);
+        $totals = $this->metrics->totals($page->getCollection()->pluck('id')->map(fn ($id) => (int) $id)->all(), $from, $to);
+        $page->getCollection()->each(fn (Popup $popup) => $popup->setAttribute('metrics', $totals[(int) $popup->id] ?? ['impressions' => 0, 'clicks' => 0, 'ctr' => null]));
+
+        return $page;
     }
 
     /**
@@ -214,6 +226,8 @@ class PopupService
             $popup = $this->popups->findForUpdate($id);
             $snapshot = $popup->toArray();
             $released = $this->imageService->releaseForPopups([$id]);
+            // 성과 행은 FK cascade 에 기대지 않고 명시적으로 지운다(삭제는 서비스에서)
+            $this->metricRows->deleteForPopups([$id]);
             $this->popups->delete($popup);
 
             return [$released, $snapshot];
@@ -333,6 +347,7 @@ class PopupService
             $popups = $popups->sortBy('id')->map(fn (Popup $popup) => $this->popups->findForUpdate($popup->id));
             $snapshots = $popups->map(fn (Popup $popup) => $popup->toArray())->keyBy('id')->all();
             $released = $this->imageService->releaseForPopups($popups->pluck('id')->all());
+            $this->metricRows->deleteForPopups($popups->pluck('id')->map(fn ($id) => (int) $id)->values()->all());
             $deleted = 0;
             foreach ($popups as $popup) {
                 $deleted += $this->popups->delete($popup) ? 1 : 0;

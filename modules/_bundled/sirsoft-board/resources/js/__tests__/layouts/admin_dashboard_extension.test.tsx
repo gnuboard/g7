@@ -3,7 +3,7 @@
  *
  * @description
  * - quick_menu extension: 게시판/신고 버튼 2개 + 슬롯/모드/priority
- * - community extension: data_sources 4개 + ExtensionBadge + 카드 4종(오늘 배지/추세 그래프/최신글/미처리 신고)
+ * - community extension: overlay(탭 항목 + 탭 본문) + data_sources 4개 + ExtensionBadge + 카드 4종(오늘 배지/추세 그래프/최신글/미처리 신고)
  * - 데이터 바인딩 경로 (board_overview / board_post_graph / board_recent_posts / board_pending_reports)
  * - 다국어 키 (sirsoft-board.admin.dashboard.*)
  * - iteration 변수명 (item_var/index_var)
@@ -18,7 +18,7 @@ import { findByIdPrefix } from '@core/template-engine/__tests__/utils/layoutShap
 
 /**
  * 컴포넌트 트리에서 특정 ID 를 가진 노드를 재귀적으로 찾습니다.
- * extension JSON 의 components/children 양쪽을 모두 탐색합니다.
+ * extension JSON 의 injections(overlay 확장)/components/children 을 모두 탐색합니다.
  *
  * 반복(iteration) 안의 노드는 id 에 인덱스 보간 접미(`_{{i}}`)가 붙는다 — 엔진이
  * 반복 노드의 정적 id 를 전수 동적화했기 때문이다(같은 리터럴 id 가 행마다 중복돼
@@ -40,7 +40,7 @@ function findById(node: any, id: string): any | null {
     if (typeof node.id === 'string' && /^_\{\{[^}]+\}\}$/.test(node.id.slice(id.length)) && node.id.startsWith(id)) {
         return node;
     }
-    for (const key of ['components', 'children']) {
+    for (const key of ['injections', 'components', 'children']) {
         if (node[key] && Array.isArray(node[key])) {
             const found = findById(node[key], id);
             if (found) return found;
@@ -61,7 +61,7 @@ function findByName(node: any, name: string): any[] {
     }
     if (typeof node !== 'object') return results;
     if (node.name === name) results.push(node);
-    for (const key of ['components', 'children']) {
+    for (const key of ['injections', 'components', 'children']) {
         if (node[key] && Array.isArray(node[key])) {
             results.push(...findByName(node[key], name));
         }
@@ -140,13 +140,47 @@ describe('admin_dashboard_quick_menu.json - quick_menu 슬롯 주입', () => {
     });
 });
 
-describe('admin_dashboard_community.json - community 슬롯 주입', () => {
+describe('admin_dashboard_community.json - 「커뮤니티」 탭 주입(overlay)', () => {
     // @scenario case=community
     // @effects community_injection_contract
-    it('extension_point / mode / priority 가 올바르다', () => {
-        expect(communityExt.extension_point).toBe('admin_dashboard_community');
-        expect(communityExt.mode).toBe('append');
-        expect(communityExt.priority).toBe(100);
+    it('대시보드 레이아웃에 overlay 로 붙고 옛 확장 지점은 쓰지 않는다', () => {
+        const ext = communityExt as any;
+        expect(ext.target_layout).toBe('admin_dashboard');
+        expect(ext.priority).toBe(100);
+        expect(ext.extension_point).toBeUndefined();
+        expect(ext.mode).toBeUndefined();
+        expect(ext.injections.map((i: any) => [i.target_id, i.position])).toEqual([
+            ['dashboard_tabs', 'inject_props'],
+            ['dashboard_extension_tab_content', 'append_child'],
+        ]);
+    });
+
+    // @scenario case=community
+    // @effects community_injection_contract
+    it('「커뮤니티」 탭 항목을 탭 목록 끝에 덧붙이고 게시판 대시보드 조회 권한으로 거른다', () => {
+        const tabs = (communityExt as any).injections[0].props.tabs._append;
+        expect(tabs).toHaveLength(1);
+        const [tab] = tabs;
+        expect(tab.id).toBe('community');
+        // 바로가기 탭은 주소로 가지 않고 구역으로 스크롤한다
+        expect(tab.href).toBeUndefined();
+        expect(tab.label).toBe('$t:sirsoft-board.admin.dashboard.tab_label');
+        const visible = (permissions: unknown[]) =>
+            new Function('current_user', `return (${tab.if.replace(/^\{\{|\}\}$/g, '')});`)({ data: { permissions } });
+        expect(visible(['sirsoft-board.dashboard.view'])).toBe(true);
+        expect(visible([{ identifier: 'sirsoft-board.dashboard.view' }])).toBe(true);
+        expect(visible(['sirsoft-board.boards.read'])).toBe(false);
+        expect(visible([])).toBe(false);
+    });
+
+    // @scenario case=community
+    // @effects community_injection_contract
+    it('구역은 확장 구역 자리에 붙고 늘 보이며, 탭이 스크롤할 DOM id 를 갖는다', () => {
+        const body = (communityExt as any).injections[1].components;
+        expect(body.map((c: any) => c.id)).toEqual(['community_section_wrapper']);
+        expect(body[0].if).toBeUndefined();
+        expect(body[0].props.id).toBe('dashboard_section_community');
+        expect(body[0].permissions).toEqual(['sirsoft-board.dashboard.view']);
     });
 
     // @scenario case=community

@@ -219,6 +219,7 @@ class Plugin extends AbstractPlugin
     public function getDynamicTables(): array
     {
         return [
+            'popup_metrics_daily',
             'popup_images',
             'popups',
         ];
@@ -308,6 +309,15 @@ class Plugin extends AbstractPlugin
                 'hint' => [
                     'ko' => '0 이면 캐시를 쓰지 않습니다. 팝업을 저장·삭제하거나 순서를 바꾸면 바로 반영되고, 예약 시작·종료 시각에도 캐시가 먼저 만료됩니다.',
                     'en' => 'Set 0 to disable caching. Saving, deleting or reordering popups is reflected immediately, and the cache also expires at scheduled start and end times.',
+                ],
+            ],
+            // 노출·클릭 수 — 같은 사람(IP + 브라우저)이 이 시간 안에 같은 팝업 링크를 다시 눌러도 한 번으로 센다. 비우면 30분
+            'click_dedupe_minutes' => [
+                'type' => 'integer', 'min' => 1, 'max' => 1440, 'default' => 30, 'required' => false,
+                'label' => ['ko' => '클릭 중복 판정 시간(분)', 'en' => 'Click de-duplication window (minutes)'],
+                'hint' => [
+                    'ko' => '같은 사람이 이 시간 안에 같은 팝업 링크를 다시 눌러도 한 번으로 셉니다. 1~1440분.',
+                    'en' => 'Repeated clicks on the same popup link by the same person within this window count once. 1 to 1440 minutes.',
                 ],
             ],
             // 선택지가 코어 카탈로그 + 플러그인 훅 등록 디스크로 동적이라 enum 불가 — string.

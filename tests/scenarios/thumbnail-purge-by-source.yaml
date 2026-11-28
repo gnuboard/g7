@@ -1,0 +1,26 @@
+feature: 원천별·범위별 썸네일 비우기
+
+description: |
+  관리자 환경설정 「원천별 비우기」 — 원천(원본 제공자) 하나, 범위를 나누는 원천이면 그 안의 범위 하나(게시판 하나),
+  또는 어느 원천에도 맞지 않는 「분류 안 됨」의 파생본만 지운다. 파생본 키를 걸으며 판정하고(시간 예산 + 커서),
+  썸네일 디스크(공개·권한, 같으면 하나)를 차례로 걷는다. 시작 훅 before_purge 는 원천·범위를 뒤에 덧붙여 받는다.
+  확인 모달용 예상 개수(estimate)·범위 목록(scopes) API 와 stats 의 원천별 집계(by_source)·scoped 표시를 함께 잠근다.
+  축은 경우 하나로 둔다.
+
+axes:
+  case: [source_only, scope_only, unclassified, preset_combo, cursor_resume, disks, hooks, remote_disk, api_validation, api_scopes_estimate]
+
+effects:
+  - purge_source_deletes_only_that_source
+  - purge_scope_keeps_other_scopes
+  - purge_unclassified_only_orphans
+  - purge_source_with_preset
+  - purge_source_resumes_with_cursor
+  - purge_source_walks_each_thumbnail_disk_once
+  - before_purge_appends_source_scope_and_after_purge_carries_prefixes
+  - remote_disk_purged_by_walk_and_estimate_is_remote
+  - purge_api_rejects_invalid_source_scope_pairs
+  - scopes_and_estimate_api_with_permissions_and_stats_by_source
+
+test_files:
+  - tests/Feature/Api/Admin/ThumbnailPurgeSourceTest.php

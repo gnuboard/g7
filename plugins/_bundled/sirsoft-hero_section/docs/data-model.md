@@ -9,6 +9,7 @@
 |---|---|---|---|---|
 | `Banner` | `hero_section_banners` | 26 | images→BannerImage | - |
 | `BannerImage` | `hero_section_banner_images` | 13 | banner→Banner | - |
+| `BannerMetricDaily` | `hero_section_banner_metrics_daily` | 4 | banner→Banner | - |
 | `PositionSetting` | `hero_section_position_settings` | 10 | - | - |
 | `TargetSetting` | `hero_section_target_settings` | 4 | - | - |
 <!-- @generated:models END -->
@@ -25,6 +26,7 @@
 | 테이블 | 모델 |
 |---|---|
 | `hero_section_banner_images` | `BannerImage` |
+| `hero_section_banner_metrics_daily` | `BannerMetricDaily` |
 | `hero_section_banners` | `Banner` |
 | `hero_section_position_settings` | `PositionSetting` |
 | `hero_section_target_settings` | `TargetSetting` |
@@ -41,7 +43,7 @@
 ## 마이그레이션
 
 <!-- @generated:migrations START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-마이그레이션 12개.
+마이그레이션 13개.
 
 | 파일 | 생성 테이블 | 변경 테이블 | down() |
 |---|---|---|---|
@@ -57,6 +59,7 @@
 | `2026_11_10_000010_add_target_key_to_hero_section_banners.php` | - | `hero_section_banners` | ✅ |
 | `2026_11_11_000011_add_max_height_to_hero_section_position_settings.php` | - | `hero_section_position_settings` | ✅ |
 | `2026_11_11_000012_create_hero_section_target_settings_table.php` | `hero_section_target_settings` | - | ✅ |
+| `2026_11_28_000001_create_hero_section_banner_metrics_daily_table.php` | `hero_section_banner_metrics_daily` | - | ✅ |
 <!-- @generated:migrations END -->
 
 <!-- @intent START -->
@@ -98,6 +101,8 @@
 |---|---|---|
 | `BannerImageRepository` | 구현 | 배너 이미지 Repository |
 | `BannerImageRepositoryInterface` | 인터페이스 | 배너 이미지 Repository 인터페이스 |
+| `BannerMetricRepository` | 구현 | 배너 일별 성과 저장소 |
+| `BannerMetricRepositoryInterface` | 인터페이스 | 배너 일별 성과 저장소 |
 | `BannerRepository` | 구현 | 배너 Repository |
 | `BannerRepositoryInterface` | 인터페이스 | 배너 Repository 인터페이스 — 배너 쿼리는 모두 여기서 만든다. |
 | `PositionSettingRepository` | 구현 | 위치별 슬라이더 설정 Repository |

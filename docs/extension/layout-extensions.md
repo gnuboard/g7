@@ -586,6 +586,7 @@ v1.17.0 이전: modals 내부의 extension_point는 처리되지 않았음
 | `auth/register` | `auth_register_extensions` | `dataKey`/`id` 가 `registerForm` 인 Form | 폼 앞 확장점 |
 | `mypage/profile-edit` | `mypage_reauth_methods` | `/api/me/verify-password` 를 부르는 Form | 그 폼은 비밀번호 있는 회원에게만, 비밀번호 없는 회원에게 「본인 확인 계속하기」와 확장점, `?verification_token=` 교환 초기화 |
 | `mypage/change-password` | `mypage_change_password_reauth` | `/api/me/password` 를 부르는 Form | 비밀번호 없는 회원에게 현재 비밀번호 칸을 숨기고, 폼 앞에 첫 설정 안내와 확장점 |
+| `admin_dashboard` (7.2.2+) | 노드 `dashboard_extension_tab_content` | 옛 확장점 `admin_dashboard_commerce`·`admin_dashboard_community` | 그 확장점 앞에 확장 구역 자리 — 탭 자리가 없는 7.2.1 복사본에서도 구역 자리로 옮긴 확장 구역(게시판·이커머스)을 전처럼 그린다. 바로가기 탭 항목은 붙을 곳이 없어 생략. 옛 확장점이 없는 대시보드는 건드리지 않는다 |
 
 - 확장 조각 등록 판정은 이 확장점들에 한해 호스트 화면(위 표)이 있으면 확장점이 없어도 등록한다 — 서빙 때 심이 만든 자리에 붙는다.
 - 기준 폼을 못 찾으면(크게 고친 복사 템플릿) 넣지 않고 경고 로그를 (템플릿, 화면, 앵커)마다 한 번 남긴다. 화면은 오늘과 같다.

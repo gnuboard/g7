@@ -1,0 +1,40 @@
+<!-- 이 게시판 썸네일 삭제 확인 창. 게시판 수정 화면 「글」 탭의 「이 게시판 썸네일 삭제」가 연다.
+  상태는 전역 한 객체(`_global.boardThumbnailPurge`)에 모은다 — 여는 쪽이 범위(slug·이름)를 넣고 예상 개수(`GET …/boards/{slug}/thumbnails/estimate`)를 채운다.
+  [삭제]는 `POST …/boards/{slug}/thumbnails/purge` 를 next_cursor 가 null 이 될 때까지 이어 부르고(서버가 시간 예산만큼만 걷는다), 끝나면 지운 개수를 알리고
+  창을 닫는다. 원격 저장소는 개수를 세지 않는다고 알리고, 지울 파일이 없으면 [삭제]를 잠근다. 원본은 지우지 않는다. -->
+<partial description="이 게시판 썸네일 삭제 확인 창">
+  <modal data-type="composite" data-ref="board_thumbnail_purge_modal" title="$t:sirsoft-board.admin.form.thumbnail_purge.modal_title" width="480px" :closeOnBackdropClick="false">
+    <div data-ref="btp_body" class="board-row-stack">
+      <p data-ref="btp_target" class="board-text-heading" data-testid="board-thumbnail-purge-target">$t:sirsoft-board.admin.form.thumbnail_purge.target|board={{_global.boardThumbnailPurge?.name ?? ''}}</p>
+      <p data-ref="btp_counting" data-if="{{_global.boardThumbnailPurge?.estimate === null}}" class="board-form-hint">$t:sirsoft-board.admin.form.thumbnail_purge.counting</p>
+      <p data-ref="btp_remote" data-if="{{_global.boardThumbnailPurge?.estimate?.remote === true}}" class="board-form-hint" data-testid="board-thumbnail-purge-remote">$t:sirsoft-board.admin.form.thumbnail_purge.remote</p>
+      <p data-ref="btp_count" data-if="{{_global.boardThumbnailPurge?.estimate?.remote === false &amp;&amp; (_global.boardThumbnailPurge?.estimate?.count ?? 0) > 0}}" class="board-text-heading board:tabular-nums" data-testid="board-thumbnail-purge-count">$t:sirsoft-board.admin.form.thumbnail_purge.count|count={{_global.boardThumbnailPurge?.estimate?.count ?? 0}}|size={{(function(b) { return (b === null || b === undefined) ? '-' : (b &gt;= 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : (b &gt;= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : (b &gt;= 1024 ? (b / 1024).toFixed(1) + ' KB' : b + ' B'))); })(_global.boardThumbnailPurge?.estimate?.bytes)}}</p>
+      <p data-ref="btp_empty" data-if="{{_global.boardThumbnailPurge?.estimate?.remote === false &amp;&amp; (_global.boardThumbnailPurge?.estimate?.count ?? 0) === 0}}" class="board-form-hint" data-testid="board-thumbnail-purge-empty">$t:sirsoft-board.admin.form.thumbnail_purge.empty</p>
+      <p data-ref="btp_failed" data-if="{{_global.boardThumbnailPurge?.estimate?.failed === true}}" class="board-form-hint">$t:sirsoft-board.admin.form.thumbnail_purge.count_failed</p>
+      <p data-ref="btp_warning" class="board-form-hint">$t:sirsoft-board.admin.form.thumbnail_purge.warning</p>
+    </div>
+    <footer>
+      <button data-ref="btp_cancel" type="button" class="board-btn board-btn-secondary" disabled="{{_global.boardThumbnailPurge?.purging}}">
+        <on type="click">
+          <!-- 취소 — 창을 닫고 상태를 비운다. 지우는 요청은 하나도 나가지 않는다. -->
+          <sequence>
+            <close-modal/>
+            <set-state target="global" :boardThumbnailPurge="null"/>
+          </sequence>
+        </on>
+        <span>$t:sirsoft-board.common.cancel</span>
+      </button>
+      <button data-ref="btp_confirm" type="button" class="board-btn board-btn-danger" disabled="{{_global.boardThumbnailPurge?.purging || _global.boardThumbnailPurge?.estimate === null || (_global.boardThumbnailPurge?.estimate?.remote === false &amp;&amp; (_global.boardThumbnailPurge?.estimate?.count ?? 0) === 0)}}" data-testid="board-thumbnail-purge-confirm">
+        <on type="click">
+          <!-- 진행 표시를 먼저 켜 연타를 막고 걸음 액션을 부른다. -->
+          <sequence>
+            <set-state target="global" :boardThumbnailPurge.purging="true" :boardThumbnailPurge.cursor="null" :boardThumbnailPurge.deleted="0"/>
+            <action-ref name="boardThumbnailPurgeStep"/>
+          </sequence>
+        </on>
+        <icon data-if="{{_global.boardThumbnailPurge?.purging}}" name="spinner" class="board-spinner-sm"/>
+        <span>$t:sirsoft-board.admin.form.thumbnail_purge.confirm</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

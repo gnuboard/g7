@@ -98,6 +98,16 @@ interface UserRepositoryInterface
     public function getStatistics(bool $applyPermissionScope = true): array;
 
     /**
+     * 주어진 기간의 날짜별 가입·탈퇴 회원 수를 셉니다(현재 사용자의 조회 스코프 안).
+     *
+     * @param  string  $startDate  시작일(Y-m-d, $timezone 달력)
+     * @param  string  $endDate  종료일(Y-m-d, $timezone 달력, 포함)
+     * @param  string  $timezone  날짜를 가를 시간대
+     * @return array<string, array{joined: int, withdrawn: int}> 날짜(Y-m-d) => 가입·탈퇴 수, 기간의 모든 날짜를 0 으로 채운다
+     */
+    public function getDailyJoinWithdrawCounts(string $startDate, string $endDate, string $timezone): array;
+
+    /**
      * 키워드로 사용자를 검색합니다. (이름, 닉네임, 이메일)
      *
      * @param  string  $keyword  검색할 키워드

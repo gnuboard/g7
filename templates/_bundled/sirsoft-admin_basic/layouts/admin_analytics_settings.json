@@ -965,6 +965,49 @@
                                                         }
                                                     }
                                                 ]
+                                            },
+                                            {
+                                                "comment": "사용자 화면 방문자 카운터의 「현재」 칸. 기본 꺼짐 — 운영자가 켜야 공개 API 가 열린다. 창(분)은 실시간 설정을 공유한다.",
+                                                "id": "field_public_online_enabled",
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "flex-between"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "props": {
+                                                                    "className": "form-label-block"
+                                                                },
+                                                                "text": "$t:admin.analytics.settings.collection.public_online"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "props": {
+                                                                    "className": "form-hint"
+                                                                },
+                                                                "text": "$t:admin.analytics.settings.collection.public_online_hint|minutes={{_local.form?.settings?.realtime_window_minutes ?? 5}}"
+                                                            }
+                                                        ]
+                                                    },
+                                                    {
+                                                        "type": "composite",
+                                                        "name": "Toggle",
+                                                        "props": {
+                                                            "name": "settings.public_online_enabled",
+                                                            "ariaLabel": "$t:admin.analytics.settings.collection.public_online",
+                                                            "size": "md",
+                                                            "disabled": "{{_computed.isReadOnly}}"
+                                                        }
+                                                    }
+                                                ]
                                             }
                                         ]
                                     },
@@ -3358,7 +3401,7 @@
                                                 "auth_required": true,
                                                 "params": {
                                                     "method": "PUT",
-                                                    "body": "{{(function() { const groups = { collection: ['enabled', 'visit_timeout_minutes', 'max_actions_per_visit', 'excluded_url_patterns', 'site_search_enabled', 'track_downloads', 'track_outlinks', 'download_extensions', 'public_summary_enabled'], privacy: ['privacy_mode', 'respect_dnt', 'ip_mask_octets', 'geo_before_mask', 'anonymize_referrer', 'pseudonymize_user_id', 'visitor_cookie_days'], bots: ['bot_detector_enabled', 'bot_tracking_enabled', 'block_headless', 'exclude_prefetch', 'excluded_ips', 'ip_allowlist', 'excluded_user_agents', 'block_cloud_ip_ranges', 'country_filter_mode', 'country_filter_codes'], retention: ['retention_days', 'hourly_retention_days', 'bot_hits_retention_days', 'failure_log_retention_days', 'ledger_warning_actions', 'ledger_warning_visits', 'archive_chunk_size', 'archive_on_view_enabled', 'archive_on_view_max_visits', 'duration_bucket_bounds', 'pages_bucket_bounds', 'realtime_poll_seconds', 'realtime_window_minutes', 'top_n_overview', 'top_n_dashboard', 'top_n_detail'], reports: ['report_weekly_enabled', 'report_monthly_enabled'] }; const tab = query.tab || 'collection'; const s = _local.form?.settings || {}; const base = analytics_settings?.data?.settings || {}; const all = groups.collection.concat(groups.privacy, groups.bots, groups.retention, groups.reports); const changed = all.filter(k => s[k] !== undefined && JSON.stringify(s[k] ?? null) !== JSON.stringify(base[k] ?? null)); const keys = changed.length > 0 ? changed : (groups[tab] || []).filter(k => s[k] !== undefined); return Object.fromEntries(keys.map(k => [k, s[k]])); })()}}"
+                                                    "body": "{{(function() { const groups = { collection: ['enabled', 'visit_timeout_minutes', 'max_actions_per_visit', 'excluded_url_patterns', 'site_search_enabled', 'track_downloads', 'track_outlinks', 'download_extensions', 'public_summary_enabled', 'public_online_enabled'], privacy: ['privacy_mode', 'respect_dnt', 'ip_mask_octets', 'geo_before_mask', 'anonymize_referrer', 'pseudonymize_user_id', 'visitor_cookie_days'], bots: ['bot_detector_enabled', 'bot_tracking_enabled', 'block_headless', 'exclude_prefetch', 'excluded_ips', 'ip_allowlist', 'excluded_user_agents', 'block_cloud_ip_ranges', 'country_filter_mode', 'country_filter_codes'], retention: ['retention_days', 'hourly_retention_days', 'bot_hits_retention_days', 'failure_log_retention_days', 'ledger_warning_actions', 'ledger_warning_visits', 'archive_chunk_size', 'archive_on_view_enabled', 'archive_on_view_max_visits', 'duration_bucket_bounds', 'pages_bucket_bounds', 'realtime_poll_seconds', 'realtime_window_minutes', 'top_n_overview', 'top_n_dashboard', 'top_n_detail'], reports: ['report_weekly_enabled', 'report_monthly_enabled'] }; const tab = query.tab || 'collection'; const s = _local.form?.settings || {}; const base = analytics_settings?.data?.settings || {}; const all = groups.collection.concat(groups.privacy, groups.bots, groups.retention, groups.reports); const changed = all.filter(k => s[k] !== undefined && JSON.stringify(s[k] ?? null) !== JSON.stringify(base[k] ?? null)); const keys = changed.length > 0 ? changed : (groups[tab] || []).filter(k => s[k] !== undefined); return Object.fromEntries(keys.map(k => [k, s[k]])); })()}}"
                                                 },
                                                 "onSuccess": [
                                                     {

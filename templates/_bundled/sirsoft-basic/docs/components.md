@@ -217,7 +217,7 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다.
 | 컴포넌트 | 설명 | 주요 Props |
 |----------|------|-----------|
 | `Avatar` | 사용자 아바타 (이미지 또는 이름 첫 글자) | name, avatar, size, text |
-| `VisitorCounter` | 방문자 카운터 (오늘·어제·최대·전체, 순수 표시) | today, yesterday, max, total, layout(`row`·`column`), labels{title,today,yesterday,max,total}, className, id, editorAttrs |
+| `VisitorCounter` | 방문자 카운터 (오늘·어제·최대·전체·현재 접속자, 순수 표시). 값이 `null`·`undefined` 인 칸은 그리지 않고(운영자가 끈 항목), 보일 칸이 없으면 아무것도 그리지 않는다 | today, yesterday, max, total, online, layout(`row`·`column`), labels{title,today,yesterday,max,total,online}, className, id, editorAttrs |
 | `AvatarUploader` | 아바타 이미지 업로드 (원형 UI, 즉시 업로드. 업로드·삭제 주소가 동일 출처일 때만 토큰을 싣는다. 성공 후 액션(`uploadSuccessActions`·`deleteSuccessActions`)이 없으면 코어 `G7Core.dataSource.refetch('user')` 로 회원 정보를 다시 읽는다) | src, fallbackText, size, uploadEndpoint, deleteEndpoint, showDeleteButton, ... |
 | `UserInfo` | 사용자 정보 표시 및 드롭다운 | name, userId, subText, subTextTitle, isGuest, isWithdrawn, showDropdown, clickable, profilePath, text, author, layout, stopPropagation, menuItems, hideMenuItems, appendMenuItems, className |
 
@@ -314,7 +314,7 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다.
 | `Header` 회원 이름 | 640px 미만 `hidden`, 이상 `line-clamp-1` |
 | `Pagination` 맨 앞·맨 끝 단추 | 640px 미만 `hidden`, 이상 `inline-block` |
 | `FileUploader` 썸네일 격자 | 2열, 640px 이상 3열, 768px 이상 4열, 1024px 이상 5열 |
-| `VisitorCounter` `row` 배치 | 768px 미만 2열, 이상 4열 |
+| `VisitorCounter` `row` 배치 | 768px 미만 2열(보일 칸이 1개면 1열), 이상 보이는 칸 수만큼 한 줄(최대 5열) |
 | `PageSkeleton` 헤더 뼈대의 메뉴 자리 | 1024px 미만 `hidden`, 이상 `flex` |
 
 회귀 테스트: `src/components/composite/__tests__/ResponsiveWidthClasses.test.tsx`(폭별 클래스, 접두 없음, 창 크기 변경, 편집기 미리보기 폭), `src/components/layout/__tests__/viewportWidth.test.ts`.

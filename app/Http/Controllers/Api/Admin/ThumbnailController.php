@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Api\Base\AdminBaseController;
+use App\Http\Requests\Admin\Thumbnail\ThumbnailEstimateRequest;
 use App\Http\Requests\Admin\Thumbnail\ThumbnailPregenerateRequest;
 use App\Http\Requests\Admin\Thumbnail\ThumbnailPurgeRequest;
+use App\Http\Requests\Admin\Thumbnail\ThumbnailScopesRequest;
 use App\Http\Requests\Admin\Thumbnail\ThumbnailStatsRequest;
 use App\Services\ThumbnailAdminService;
 use App\Support\SafeExceptionMessage;
@@ -55,10 +57,50 @@ class ThumbnailController extends AdminBaseController
             $result = $this->thumbnailAdminService->purge(
                 (string) $request->validated('location'),
                 $request->validated('preset'),
-                $request->validated('cursor')
+                $request->validated('cursor'),
+                null,
+                $request->validated('source'),
+                $request->validated('scope')
             );
 
             return $this->success('thumbnail.messages.purged', $result);
+        } catch (\Exception $e) {
+            return $this->error('common.error_occurred', 500, ['error' => SafeExceptionMessage::for($e, ['operation' => __METHOD__])]);
+        }
+    }
+
+    /**
+     * 범위를 나눌 수 있는 원천의 범위 목록(최대 50개, 이름·키 검색)을 조회합니다 — 「원천별 비우기」 범위 선택칸.
+     *
+     * @param  ThumbnailScopesRequest  $request  조회 요청
+     * @return JsonResponse 범위 목록 JSON 응답
+     */
+    public function scopes(ThumbnailScopesRequest $request): JsonResponse
+    {
+        try {
+            return $this->success('thumbnail.messages.scopes_loaded', [
+                'scopes' => $this->thumbnailAdminService->scopes((string) $request->validated('source'), $request->validated('q')),
+            ]);
+        } catch (\Exception $e) {
+            return $this->error('common.error_occurred', 500, ['error' => SafeExceptionMessage::for($e, ['operation' => __METHOD__])]);
+        }
+    }
+
+    /**
+     * 비우기 확인 모달의 예상 개수·용량을 조회합니다 — 원격 저장소면 세지 않습니다(`remote: true`).
+     *
+     * @param  ThumbnailEstimateRequest  $request  조회 요청
+     * @return JsonResponse 예상 값 JSON 응답
+     */
+    public function estimate(ThumbnailEstimateRequest $request): JsonResponse
+    {
+        try {
+            return $this->success('thumbnail.messages.estimated', $this->thumbnailAdminService->estimate(
+                (string) $request->validated('location'),
+                $request->validated('preset'),
+                $request->validated('source'),
+                $request->validated('scope')
+            ));
         } catch (\Exception $e) {
             return $this->error('common.error_occurred', 500, ['error' => SafeExceptionMessage::for($e, ['operation' => __METHOD__])]);
         }

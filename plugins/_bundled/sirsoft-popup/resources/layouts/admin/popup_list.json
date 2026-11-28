@@ -25,7 +25,8 @@
                 "sort_by": "{{query.sort_by || 'sort_order'}}",
                 "sort_order": "{{query.sort_order || 'asc'}}",
                 "page": "{{query.page || 1}}",
-                "per_page": "{{query.per_page || 20}}"
+                "per_page": "{{query.per_page || 20}}",
+                "metrics_period": "{{query.metrics_period || '30d'}}"
             },
             "errorHandling": {
                 "403": {
@@ -628,6 +629,57 @@
                                         "text": "$t:sirsoft-popup.admin.summary.change_settings"
                                     }
                                 ]
+                            }
+                        ]
+                    },
+                    {
+                        "comment": "성과 기간 — 목록의 노출·클릭·클릭률 열이 셀 기간. 주소(metrics_period)에 남겨 새로고침·뒤로 가기에도 같은 기간을 보인다. 기본 30일",
+                        "id": "metrics_period_bar",
+                        "type": "basic",
+                        "name": "Div",
+                        "props": {
+                            "role": "group",
+                            "aria-label": "$t:sirsoft-popup.admin.metrics.period_label",
+                            "className": "gpp:flex gpp:flex-wrap gpp:items-center gpp:justify-end gpp:gap-2 gpp:mb-3",
+                            "data-testid": "popup-metrics-period"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "props": {
+                                    "className": "gpp:text-sm g7pp-text-muted"
+                                },
+                                "text": "$t:sirsoft-popup.admin.metrics.period_label"
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Button",
+                                "iteration": {
+                                    "source": "{{['7d', '30d', '90d', 'all']}}",
+                                    "item_var": "p"
+                                },
+                                "actions": [
+                                    {
+                                        "type": "click",
+                                        "handler": "navigate",
+                                        "params": {
+                                            "path": "/admin/plugins/sirsoft-popup/popups",
+                                            "mergeQuery": true,
+                                            "replace": true,
+                                            "transition_overlay_target": "popup_datagrid__body",
+                                            "query": {
+                                                "metrics_period": "{{p === '30d' ? undefined : p}}"
+                                            }
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "type": "button",
+                                    "aria-pressed": "{{(query.metrics_period || '30d') === p}}",
+                                    "className": "{{(query.metrics_period || '30d') === p ? 'g7pp-btn g7pp-btn-primary gpp:text-xs gpp:px-3 gpp:py-1' : 'g7pp-btn g7pp-btn-secondary gpp:text-xs gpp:px-3 gpp:py-1'}}"
+                                },
+                                "text": "{{$t('sirsoft-popup.admin.metrics.periods.' + p)}}"
                             }
                         ]
                     },
@@ -1594,6 +1646,54 @@
                                                 "className": "gpp:tabular-nums gpp:text-sm gpp:text-gray-600 gpp:dark:text-gray-400"
                                             },
                                             "text": "{{row.sort_order + 1}}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "field": "metrics_impressions",
+                                    "header": "$t:sirsoft-popup.admin.list.column.impressions",
+                                    "width": "90px",
+                                    "align": "right",
+                                    "cellChildren": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "gpp:tabular-nums gpp:text-sm gpp:text-gray-700 gpp:dark:text-gray-300"
+                                            },
+                                            "text": "{{Number(row.metrics?.impressions ?? 0).toLocaleString()}}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "field": "metrics_clicks",
+                                    "header": "$t:sirsoft-popup.admin.list.column.clicks",
+                                    "width": "80px",
+                                    "align": "right",
+                                    "cellChildren": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "gpp:tabular-nums gpp:text-sm gpp:text-gray-700 gpp:dark:text-gray-300"
+                                            },
+                                            "text": "{{Number(row.metrics?.clicks ?? 0).toLocaleString()}}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "field": "metrics_ctr",
+                                    "header": "$t:sirsoft-popup.admin.list.column.ctr",
+                                    "width": "80px",
+                                    "align": "right",
+                                    "cellChildren": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "gpp:tabular-nums gpp:text-sm gpp:text-gray-700 gpp:dark:text-gray-300"
+                                            },
+                                            "text": "{{row.metrics?.ctr == null ? '-' : row.metrics.ctr + '%'}}"
                                         }
                                     ]
                                 },

@@ -19,6 +19,7 @@ use App\Models\NotificationLog;
 use App\Models\User;
 use App\Support\ExecutionEnvironment;
 use App\Support\SiteUrl;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -99,11 +100,70 @@ class DashboardService
         $trend = $usersThisMonth > 0 ? 'up' : ($usersThisMonth < 0 ? 'down' : 'up');
         $changeDisplay = "+{$usersThisMonth}";
 
+        // 대시보드 「회원 현황」 줄이 그리는 칸 — 회원 목록 요약 줄과 같은 숫자·기간을 쓴다(둘 다 getStatistics()).
         return [
             'count' => $totalUsers,
             'change_percent' => abs($changePercent),
             'change_display' => $changeDisplay,
             'trend' => $trend,
+            'today' => $statistics['users_today'] ?? 0,
+            'this_week' => $statistics['users_this_week'] ?? 0,
+            'this_month' => $usersThisMonth,
+            'active_this_week' => $statistics['active_users_this_week'] ?? 0,
+            'periods' => $statistics['periods'] ?? null,
+        ];
+    }
+
+    /**
+     * 대시보드 「회원 현황」 그래프 — 최근 N일(사이트 표준시 달력)의 날짜별 가입·탈퇴 수와 직전 N일 대비 증감률.
+     *
+     * 게시판 「게시물 현황」 그래프와 같은 모양(days[] + 합계 + 증감률)이다. 증감률은 직전 기간이 0 이면
+     * 비교할 수 없어 null 이다(화면은 「—」).
+     *
+     * @param  int  $graphDays  그래프 날짜 수
+     * @return array{days: array<int, array{date: string, joined: int, withdrawn: int}>, total_joined: int, total_withdrawn: int, joined_change: float|null, withdrawn_change: float|null}
+     */
+    public function getUserGraph(int $graphDays = 7): array
+    {
+        $timezone = TimezoneHelper::getSiteTimezone();
+        // audit:allow datetime-display-user-timezone reason: 사이트 시간대로 만든 날짜 키 — 기계값
+        $today = CarbonImmutable::now($timezone)->startOfDay();
+        $currentStart = $today->subDays($graphDays - 1);
+        $previousStart = $today->subDays($graphDays * 2 - 1);
+
+        $counts = $this->userRepository->getDailyJoinWithdrawCounts(
+            // audit:allow datetime-display-user-timezone reason: 사이트 시간대로 만든 날짜 키 — 기계값
+            $previousStart->toDateString(),
+            // audit:allow datetime-display-user-timezone reason: 사이트 시간대로 만든 날짜 키 — 기계값
+            $today->toDateString(),
+            $timezone,
+        );
+
+        // audit:allow datetime-display-user-timezone reason: 사이트 시간대로 만든 날짜 키 — 기계값
+        $boundary = $currentStart->toDateString();
+        $days = [];
+        $prevJoined = 0;
+        $prevWithdrawn = 0;
+        foreach ($counts as $date => $row) {
+            if ($date < $boundary) {
+                $prevJoined += $row['joined'];
+                $prevWithdrawn += $row['withdrawn'];
+
+                continue;
+            }
+            $days[] = ['date' => $date, 'joined' => $row['joined'], 'withdrawn' => $row['withdrawn']];
+        }
+
+        $totalJoined = array_sum(array_column($days, 'joined'));
+        $totalWithdrawn = array_sum(array_column($days, 'withdrawn'));
+        $change = fn (int $now, int $before): ?float => $before > 0 ? round(($now - $before) / $before * 100, 1) : null;
+
+        return [
+            'days' => $days,
+            'total_joined' => $totalJoined,
+            'total_withdrawn' => $totalWithdrawn,
+            'joined_change' => $change($totalJoined, $prevJoined),
+            'withdrawn_change' => $change($totalWithdrawn, $prevWithdrawn),
         ];
     }
 

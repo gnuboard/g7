@@ -1,0 +1,33 @@
+feature: 팝업 노출·클릭 수
+
+description: |
+  팝업마다 노출 수와 클릭 수를 세고 관리자 목록·수정 화면에서 기간별로 본다(히어로 배너와 같은 모양).
+  - 노출: 레이어가 열려 실제로 보인 팝업(닫기·보지 않기로 걸러진 뒤 남은 팝업 중 보인 장)을 페이지 진입당 팝업별 1회
+  - 클릭: 팝업 링크를 누르는 순간(SPA 이동 전·새 창 포함) 1건, 같은 사람의 반복 클릭은 click_dedupe_minutes(기본 30분) 안에서 1회
+  - 빼는 것: 봇·SEO 렌더러·검수 서버·노출 중 아닌 팝업, 관리자 미리보기(preview)·편집기(inEditor)
+  - 관리자: 목록 행 metrics, 수정 화면 성과 카드(일·월, partial), 팝업 삭제 시 성과 행도 삭제
+  축은 경우 하나로 둔다.
+
+axes:
+  case: [count_today, click_dedupe, exclusions, invalid, throttle, list_metrics, detail, permission_and_delete, uninstall_tables, shown_once, closed, click, disabled, pagehide]
+
+effects:
+  - popup_track_counts_on_site_date_once_per_request
+  - popup_click_dedupe_window_per_popup
+  - popup_excluded_requests_and_unexposed_popups_not_counted
+  - popup_invalid_or_oversized_report_is_silent_204
+  - popup_track_throttle_has_own_prefix
+  - popup_list_rows_carry_metrics_and_ctr
+  - popup_metrics_endpoint_day_and_month_with_partial
+  - popup_metrics_requires_read_and_rows_deleted_with_popup
+  - popup_metrics_table_dropped_before_popups_on_uninstall
+  - popup_impression_once_per_popup_per_mount
+  - popup_closed_layer_counts_nothing
+  - popup_click_sent_immediately_with_keepalive
+  - popup_preview_and_editor_send_nothing
+  - popup_queue_flushed_on_pagehide
+
+test_files:
+  - plugins/_bundled/sirsoft-popup/tests/Feature/Public/PopupTrackTest.php
+  - plugins/_bundled/sirsoft-popup/tests/Feature/Admin/PopupMetricsTest.php
+  - plugins/_bundled/sirsoft-popup/resources/js/__tests__/usePopupTracking.test.ts

@@ -279,6 +279,7 @@
             "report_weekly_enabled": false,
             "report_monthly_enabled": false,
             "public_summary_enabled": true,
+            "public_online_enabled": false,
             "visitor_cookie_days": 395
         },
         "privacy": {
@@ -607,6 +608,7 @@
                 "report_weekly_enabled": { "type": "boolean", "sensitive": false, "expose": false },
                 "report_monthly_enabled": { "type": "boolean", "sensitive": false, "expose": false },
                 "public_summary_enabled": { "type": "boolean", "sensitive": false, "_comment": "사용자 화면 방문자 카운터가 렌더 여부를 판단한다" },
+                "public_online_enabled": { "type": "boolean", "sensitive": false, "_comment": "사용자 화면 방문자 카운터의 「현재」 칸이 렌더·요청 여부를 판단한다" },
                 "visitor_cookie_days": { "type": "integer", "sensitive": false, "expose": false }
             }
         },

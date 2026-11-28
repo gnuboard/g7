@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\AttachmentController as AdminAttachmentController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardController;
+use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardThumbnailController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardSettingsController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardTypeController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\CommentController as AdminCommentController;
@@ -285,6 +286,16 @@ Route::prefix('admin/boards')->middleware(['auth:sanctum', 'admin', 'throttle:60
     Route::delete('/{board}', [BoardController::class, 'destroy'])
         ->middleware('permission:admin,sirsoft-board.boards.delete')
         ->name('destroy');
+
+    // 게시판 하나의 썸네일 비우기·예상 개수 (게시판 수정 화면) — 게시판 권한으로 연다(코어 API 는 환경설정 권한)
+    Route::post('/{slug}/thumbnails/purge', [BoardThumbnailController::class, 'purge'])
+        ->middleware('permission:admin,sirsoft-board.boards.update')
+        ->where('slug', '[A-Za-z0-9_-]+')
+        ->name('thumbnails.purge');
+    Route::get('/{slug}/thumbnails/estimate', [BoardThumbnailController::class, 'estimate'])
+        ->middleware('permission:admin,sirsoft-board.boards.read')
+        ->where('slug', '[A-Za-z0-9_-]+')
+        ->name('thumbnails.estimate');
 
     // 게시판을 관리자 메뉴에 추가
     Route::post('/{board}/add-to-menu', [BoardController::class, 'addToAdminMenu'])

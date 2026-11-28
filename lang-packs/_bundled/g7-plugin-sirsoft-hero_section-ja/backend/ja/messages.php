@@ -10,6 +10,7 @@ return [
         'reordered' => 'バナーの順序を変更しました。',
         'bulk_status' => 'バナー :count個の表示状態を変更しました。',
         'bulk_deleted' => 'バナー :count個を削除しました。',
+        'metrics_fetched' => 'バナーの成果を読み込みました。',
     ],
     'image' => [
         'uploaded' => '画像をアップロードしました。',

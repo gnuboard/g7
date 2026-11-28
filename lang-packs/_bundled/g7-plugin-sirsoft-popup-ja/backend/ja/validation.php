@@ -71,11 +71,21 @@ return [
             'bg_opacity' => '背景の濃さ',
             'shadow' => 'テキストシャドウ',
         ],
+        'metrics_period' => '成果期間',
+        'metrics_from' => '成果開始日',
+        'metrics_to' => '成果終了日',
+        'metrics_unit' => '成果単位',
+        'track_events' => '報告イベント',
+        'track_popup_id' => 'ポップアップ',
+        'track_type' => 'イベント種類',
     ],
     'body_html' => [
         'emptied_by_sanitize' => ':locale 本文に表示する内容がありません。文字または画像を追加してください。空の段落・空白・許可されていない要素のみの内容は保存できません。',
     ],
     'overlays' => [
         'box_past_right_edge' => ':attributeが画像の右側の外に出ました。ボックスを左に移動するか、幅を減らしてください。',
+    ],
+    'metrics' => [
+        'range_too_long' => '成果は一度に:days日まで照会できます。',
     ],
 ];

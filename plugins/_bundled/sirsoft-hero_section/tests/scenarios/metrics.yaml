@@ -1,0 +1,34 @@
+feature: 배너 노출·클릭 수
+
+description: |
+  히어로섹션 배너마다 노출 수와 클릭 수를 세고 관리자 목록·수정 화면에서 기간별로 본다.
+  - 노출: 페이지 진입당 배너별 1회(실제로 보인 배너만 — 활성 슬라이드 + 화면 절반 이상). 브라우저가 보장하고 서버는 한 요청 안 중복만 거른다
+  - 클릭: 같은 사람(IP + 브라우저)의 같은 배너 반복 클릭은 설정 click_dedupe_minutes(기본 30분) 안에서 1회
+  - 빼는 것: 봇·SEO 렌더러·검수 서버·지금 노출 중이 아닌 배너, 관리자 미리보기·편집기(브라우저가 보내지 않음)
+  - 관리자: 목록 행 metrics(노출·클릭·클릭률, 기본 30일), 수정 화면 성과 카드(일·월 단위, partial), 배너 삭제 시 성과 행도 삭제
+  축은 경우 하나로 둔다.
+
+axes:
+  case: [count_today, click_dedupe, exclusions, invalid, throttle, list_metrics, detail, permission_and_delete, uninstall_tables, visible_half, once_per_mount, click, disabled, pagehide]
+
+effects:
+  - track_counts_on_site_date_once_per_request
+  - click_dedupe_window_per_banner
+  - excluded_requests_and_unexposed_banners_not_counted
+  - invalid_or_oversized_report_is_silent_204
+  - track_throttle_has_own_prefix
+  - list_rows_carry_metrics_and_ctr
+  - metrics_endpoint_day_and_month_with_partial
+  - metrics_requires_read_and_rows_deleted_with_banner
+  - metrics_table_dropped_before_banners_on_uninstall
+  - impression_only_when_half_visible
+  - impression_counted_when_root_mounts_after_skeleton
+  - impression_once_per_banner_per_mount
+  - click_sent_immediately_with_keepalive
+  - disabled_sends_nothing
+  - pagehide_flushes_queue
+
+test_files:
+  - plugins/_bundled/sirsoft-hero_section/tests/Feature/Public/BannerTrackTest.php
+  - plugins/_bundled/sirsoft-hero_section/tests/Feature/Admin/BannerMetricsTest.php
+  - plugins/_bundled/sirsoft-hero_section/resources/js/__tests__/useBannerTracking.test.ts

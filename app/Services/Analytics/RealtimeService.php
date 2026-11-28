@@ -125,6 +125,23 @@ class RealtimeService
     }
 
     /**
+     * 사용자 화면에 보일 현재 접속자 수를 셉니다.
+     *
+     * 관리자 실시간 화면의 수와 같은 정의다 — 사람 방문자 유형(공개 방문자 카운터의 「오늘」과 같은 셋),
+     * 창은 설정 `realtime_window_minutes`. 두 화면의 숫자가 다르면 운영자가 어느 쪽을 믿을지 모른다.
+     *
+     * @param  AnalyticsConfig  $config  설정
+     * @return int 현재 접속자 수
+     */
+    public function publicCount(AnalyticsConfig $config): int
+    {
+        // audit:allow service-config-value-clamp 현재 접속자 구간의 상·하한은 이 기능의 정의가 정한다(snapshot 과 같다)
+        $minutes = max(self::MIN_WINDOW_MINUTES, min(self::MAX_WINDOW_MINUTES, $config->realtimeWindowMinutes));
+
+        return $this->visits->realtimeCount($minutes, $this->humanTypes());
+    }
+
+    /**
      * 회원 한 사람을 화면이 쓸 만큼만 간추립니다.
      *
      * 목록 화면(`VisitorController::memberSummary`)과 같은 모양으로 싣습니다 — 두 화면이

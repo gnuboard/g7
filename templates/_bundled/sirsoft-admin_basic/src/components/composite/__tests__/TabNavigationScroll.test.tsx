@@ -1,3 +1,4 @@
+// e2e:allow 스크롤 추적 탭 판정(맨 위 첫 탭·기준선 판정·스크롤바 끌기 고정 해제) — 라이브 검증은 Chrome MCP T1~T7 매트릭스(대시보드 맨 위·구역 머리 5곳·맨 아래·스크롤바·탭 클릭 4회, 이력 문서), 단위 회귀는 TabNavigationScroll.test.tsx 「스크롤 영역 맨 위」·「기준선」·「스크롤바 끌기」.
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { TabNavigationScroll, Tab } from '../TabNavigationScroll';
@@ -388,6 +389,108 @@ describe('TabNavigationScroll', () => {
         const listButton = getTabButton('목록설정');
         expect(listButton).toHaveClass('tab-btn-default-active');
       });
+    });
+
+    /**
+     * 스크롤 영역 맨 위에 닿으면 첫 탭에 불이 들어온다 — 첫 구역이 짧으면(대시보드 개요 = 바로가기 한 줄)
+     * 「가장 많이 보이는 구역」은 둘째 구역이라 맨 위에서도 둘째 탭이 켜져 있었다.
+     *
+     * @scenario case=c15
+     * @effects tab_navigation_scrolls, tab_nav_scroll_spy_activates_visible_section
+     */
+    it('스크롤 영역 맨 위에 닿으면 첫 탭이 활성화되어야 함', async () => {
+      const container = document.createElement('div');
+      container.id = 'spy_container_top';
+      let top = 300;
+      Object.defineProperty(container, 'scrollTop', { get: () => top, configurable: true });
+      Object.defineProperty(container, 'scrollHeight', { value: 3000, configurable: true });
+      Object.defineProperty(container, 'clientHeight', { value: 800, configurable: true });
+      document.body.appendChild(container);
+
+      render(<TabNavigationScroll tabs={mockTabs} enableScrollSpy={true} activeTabId="basic" scrollContainerId="spy_container_top" />);
+
+      // 아래로 내려 둘째 구역이 가장 많이 보인다
+      await waitFor(() => {
+        observerCallback([{ isIntersecting: true, target: { id: 'tab_content_list' }, intersectionRatio: 0.9 } as unknown as IntersectionObserverEntry], {} as any);
+      });
+      await waitFor(() => expect(getTabButton('목록설정')).toHaveClass('tab-btn-default-active'));
+
+      // 맨 위로 — 교차 비율은 그대로(둘째 구역이 여전히 더 많이 보임)여도 첫 탭
+      top = 0;
+      container.dispatchEvent(new Event('scroll'));
+      await waitFor(() => expect(getTabButton('기본정보')).toHaveClass('tab-btn-default-active'));
+
+      container.remove();
+    });
+
+    /**
+     * 짧은 구역이 탭 줄 바로 아래(기준선)에 와 있으면, 그 아래 긴 구역이 더 많이 보여도 짧은 구역의 탭이 켜진다 —
+     * 「가장 많이 보이는 구역」 판정은 대시보드 방문자 통계(짧음) 위치에서 커뮤니티(김)를 켰다.
+     *
+     * @scenario case=c15
+     * @effects tab_navigation_scrolls, tab_nav_scroll_spy_activates_visible_section
+     */
+    it('기준선을 지난 마지막 구역의 탭이 켜져야 함(짧은 구역도)', async () => {
+      const container = document.createElement('div');
+      container.id = 'spy_container_line';
+      Object.defineProperty(container, 'scrollTop', { value: 800, configurable: true });
+      Object.defineProperty(container, 'scrollHeight', { value: 3000, configurable: true });
+      Object.defineProperty(container, 'clientHeight', { value: 800, configurable: true });
+      container.getBoundingClientRect = () => ({ top: 0, bottom: 800, height: 800 }) as DOMRect;
+      document.body.appendChild(container);
+      // 섹션 위치: 기본정보는 이미 위로 지나감, 목록설정(짧음)은 기준선 바로 아래 걸침, 권한설정(김)은 그 아래
+      const rects: Record<string, Partial<DOMRect>> = {
+        tab_content_basic: { top: -600, bottom: -100, height: 500 },
+        tab_content_list: { top: 60, bottom: 260, height: 200 },
+        tab_content_permissions: { top: 260, bottom: 1500, height: 1240 },
+      };
+      (global.document.getElementById as Mock).mockImplementation((id: string) => {
+        if (rects[id]) {
+          return { id, getBoundingClientRect: () => rects[id] } as unknown as HTMLElement;
+        }
+        return realGetElementById(id) ?? ({ id } as HTMLElement);
+      });
+
+      render(<TabNavigationScroll tabs={mockTabs} enableScrollSpy={true} activeTabId="basic" scrollContainerId="spy_container_line" scrollSpyOffset={56} />);
+
+      // 관찰자는 권한설정이 가장 많이 보인다고 알린다
+      await waitFor(() => {
+        observerCallback([
+          { isIntersecting: true, target: { id: 'tab_content_list' }, intersectionRatio: 0.9 },
+          { isIntersecting: true, target: { id: 'tab_content_permissions' }, intersectionRatio: 1 },
+        ] as unknown as IntersectionObserverEntry[], {} as any);
+      });
+      await waitFor(() => expect(getTabButton('목록설정')).toHaveClass('tab-btn-default-active'));
+
+      container.remove();
+    });
+
+    /**
+     * 탭을 눌러 이동한 뒤 스크롤바를 끌어도(휠·터치·키가 아니어도) 누른 탭 고정이 풀린다.
+     *
+     * @scenario case=c15
+     * @effects tab_navigation_scrolls, tab_nav_scroll_spy_activates_visible_section
+     */
+    it('스크롤 영역을 누르면(스크롤바 끌기) 누른 탭 고정이 풀려야 함', async () => {
+      const container = document.createElement('div');
+      container.id = 'spy_container_drag';
+      Object.defineProperty(container, 'scrollTop', { value: 500, configurable: true });
+      Object.defineProperty(container, 'scrollHeight', { value: 3000, configurable: true });
+      Object.defineProperty(container, 'clientHeight', { value: 800, configurable: true });
+      document.body.appendChild(container);
+
+      render(<TabNavigationScroll tabs={mockTabs} enableScrollSpy={true} activeTabId="basic" scrollContainerId="spy_container_drag" />);
+
+      fireEvent.click(getTabButton('권한설정')!);
+      await waitFor(() => expect(getTabButton('권한설정')).toHaveClass('tab-btn-default-active'));
+
+      container.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      await waitFor(() => {
+        observerCallback([{ isIntersecting: true, target: { id: 'tab_content_list' }, intersectionRatio: 0.9 } as unknown as IntersectionObserverEntry], {} as any);
+      });
+      await waitFor(() => expect(getTabButton('목록설정')).toHaveClass('tab-btn-default-active'));
+
+      container.remove();
     });
 
     /**

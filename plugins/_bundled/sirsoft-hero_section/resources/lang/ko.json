@@ -15,7 +15,8 @@
             "placements": "대상 목록 (배너가 있는 대상)",
             "heroSectionProduct": "상품 상세 노출 배너",
             "heroSectionCategory": "카테고리 목록 노출 배너",
-            "target_settings": "대상 슬라이더 설정"
+            "target_settings": "대상 슬라이더 설정",
+            "banner_metrics": "배너 성과"
         },
         "state": {
             "with_data": "배너 있음",
@@ -48,6 +49,10 @@
             "public_cache_minutes": {
                 "label": "사용자 화면 배너 캐시 시간(분)",
                 "hint": "0 이면 캐시를 쓰지 않습니다(0~60). 배너를 저장·삭제하거나 순서를 바꾸면 바로 반영되고, 예약 시작·종료 시각에도 캐시가 먼저 만료됩니다."
+            },
+            "click_dedupe_minutes": {
+                "label": "클릭 중복 판정 시간(분)",
+                "hint": "같은 사람이 이 시간 안에 같은 배너를 다시 눌러도 한 번으로 셉니다. 1~1440분, 비우면 30분."
             },
             "public_asset_disk": {
                 "label": "공개 자산 디스크",
@@ -209,7 +214,10 @@
                 "period": "노출 기간",
                 "status": "상태",
                 "order": "순서",
-                "created_at": "등록일"
+                "created_at": "등록일",
+                "impressions": "노출",
+                "clicks": "클릭",
+                "ctr": "클릭률"
             },
             "action": {
                 "edit": "수정",
@@ -528,6 +536,22 @@
                 "max_height_mobile": "휴대폰 최대 높이(px)"
             },
             "load_failed": "이 대상의 설정을 받지 못했습니다. 입력한 내용은 그대로 있습니다. 다시 받기를 눌러 주세요."
+        },
+        "metrics": {
+            "title": "성과",
+            "period_label": "성과 기간",
+            "periods": {
+                "7d": "7일",
+                "30d": "30일",
+                "90d": "90일",
+                "12m": "12개월",
+                "all": "전체"
+            },
+            "impressions": "노출 {{count}}",
+            "clicks": "클릭 {{count}}",
+            "ctr": "클릭률 {{value}}",
+            "empty": "아직 기록이 없습니다.",
+            "partial_note": "* 12개월은 월 단위이고, 첫 달과 이번 달은 기간 일부만 합한 값입니다."
         }
     }
 }

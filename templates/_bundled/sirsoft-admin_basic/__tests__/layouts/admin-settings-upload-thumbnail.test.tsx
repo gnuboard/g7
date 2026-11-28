@@ -20,7 +20,7 @@ import { asArray } from '@core/template-engine/__tests__/utils/layoutShapeUtils'
 import adminSettings from '../../layouts/admin_settings.json';
 import uploadPartial from '../../layouts/partials/admin_settings/_tab_upload.json';
 import driversPartial from '../../layouts/partials/admin_settings/_tab_drivers.json';
-import purgeAllModal from '../../layouts/partials/admin_settings/_modal_thumbnail_purge_all.json';
+import purgeModal from '../../layouts/partials/admin_settings/_modal_thumbnail_purge.json';
 import commonKo from '../../lang/partial/ko/common.json';
 import pregenModal from '../../layouts/partials/admin_settings/_modal_thumbnail_pregenerate.json';
 import adminKo from '../../lang/partial/ko/admin.json';
@@ -177,11 +177,11 @@ function computedFor(context: Json): Json {
 /**
  * 업로드 탭의 썸네일 두 카드를 렌더합니다.
  *
- * @param opts 폼 업로드 값·저장된 업로드 값·오류·사용량 응답·메타·추가 전역 상태
+ * @param opts 폼 업로드 값·저장된 업로드 값·오류·사용량 응답·메타·추가 전역 상태·추가 지역 상태
  * @returns 레이아웃 테스트 유틸
  */
 async function renderCards(
-  opts: { upload?: Json; savedUpload?: Json; drivers?: Json; errors?: Json; stats?: Json; meta?: Json; readOnly?: boolean; global?: Json; locale?: 'ko' | 'en' } = {}
+  opts: { upload?: Json; savedUpload?: Json; drivers?: Json; errors?: Json; stats?: Json; meta?: Json; readOnly?: boolean; global?: Json; local?: Json; locale?: 'ko' | 'en' } = {}
 ) {
   const savedUpload = opts.savedUpload ?? { thumbnail_disk_public: 'public', thumbnail_disk_gated: 'thumbnails' };
   const local = {
@@ -200,6 +200,7 @@ async function renderCards(
     errors: opts.errors ?? null,
     thumbnailPurgePreset: {},
     thumbnailPurging: null,
+    ...opts.local,
   };
   const global = { settingsAbilities: { can_update: !opts.readOnly }, ...opts.global };
   const data = { settings: { data: { upload: savedUpload } }, thumbnailStats: { data: opts.stats ?? STATS } };
@@ -572,10 +573,13 @@ describe('기존 이미지 썸네일 만들기 사슬', () => {
   // @effects thumbnail_modals_registered
   it('두 창이 화면 창 목록에 있고, 만들기 창은 닫힘 표지로 멈춤을 남긴다', () => {
     const partials = ((adminSettings as Json).modals ?? []).map((m: Json) => m.partial ?? m.layout_name ?? m.id);
-    expect(JSON.stringify(partials)).toContain('_modal_thumbnail_purge_all');
+    expect(JSON.stringify(partials)).toContain('_modal_thumbnail_purge.json');
+    expect(JSON.stringify(partials)).not.toContain('_modal_thumbnail_purge_all');
     expect(JSON.stringify(partials)).toContain('_modal_thumbnail_pregenerate');
     expect(JSON.stringify(pregenModal)).toContain('onUnmount');
-    expect(JSON.stringify(purgeAllModal)).toContain('"location":"all"');
+    // 통합 비우기 창은 넘겨받은 범위(위치·규격·원천·범위)를 그대로 걸음 상태에 깐다
+    expect(JSON.stringify(purgeModal)).toContain('"location":"{{_global.thumbnailPurge?.location ?? \'all\'}}"');
+    expect(JSON.stringify(purgeModal)).toContain('"source":"{{_global.thumbnailPurge?.source ?? null}}"');
   });
 
   // @scenario surface=pregenerate_chain
@@ -694,22 +698,46 @@ describe('썸네일 비우기 사슬', () => {
 
   // @scenario surface=purge_chain
   // @effects purge_chain_continues_until_cursor_null
-  it('next_cursor 가 있으면 자기 자신을 다시 부르고, 없으면 부른 곳(줄·두 곳 모두)에 맞게 끝낸다', () => {
+  it('next_cursor 가 있으면 자기 자신을 다시 부르고, 없으면 끝낸다 — 범위(위치·규격·원천·범위)를 본문에 그대로 싣는다', () => {
     const { call, decide } = purgeStepParts();
 
     expect(call.target).toBe('/api/admin/thumbnails/purge');
     expect(call.params.body.cursor).toBe('{{_global.thumbnailPurgeRun?.cursor ?? null}}');
+    expect(call.params.body.source).toBe('{{_global.thumbnailPurgeRun?.source || undefined}}');
+    expect(call.params.body.scope).toBe('{{_global.thumbnailPurgeRun?.scope || undefined}}');
     expect(decide.cases.next).toEqual({ actionRef: 'thumbnailPurgeStep' });
 
-    const at = (cursor: string | null, origin: string) =>
-      evaluate(decide.params.value, { response: { data: { next_cursor: cursor } }, _global: { thumbnailPurgeRun: { origin } } });
-    expect(at('0:dGh1bWJuYWlscy9h', 'row')).toBe('next');
-    expect(at(null, 'row')).toBe('done_row');
-    expect(at(null, 'all')).toBe('done_all');
+    const at = (cursor: string | null) => evaluate(decide.params.value, { response: { data: { next_cursor: cursor } }, _global: { thumbnailPurgeRun: { origin: 'modal' } } });
+    expect(at('0:dGh1bWJuYWlscy9h')).toBe('next');
+    expect(at(null)).toBe('done');
 
-    // 줄 단추와 두 곳 모두 확인 창이 같은 걸음 액션을 부른다
-    expect(JSON.stringify(uploadPartial)).toContain('"actionRef":"thumbnailPurgeStep"');
-    expect(JSON.stringify(purgeAllModal)).toContain('"actionRef":"thumbnailPurgeStep"');
+    // 줄·원천·두 곳 모두 단추는 확인 창을 여는 액션만 부르고, 지우는 걸음은 확인 창의 [비우기]만 건다(예전 줄 단추는 바로 지웠다)
+    expect(JSON.stringify(uploadPartial)).not.toContain('"actionRef":"thumbnailPurgeStep"');
+    expect(JSON.stringify(uploadPartial).match(/"actionRef":"thumbnailPurgeOpen"/g)?.length).toBe(3);
+    expect(JSON.stringify(purgeModal)).toContain('"actionRef":"thumbnailPurgeStep"');
+  });
+
+  // @scenario surface=purge_modal
+  // @effects purge_openers_pass_range_and_estimate_url
+  it('여는 단추 셋이 범위를 깔고, 여는 액션이 그 범위로 예상 개수를 묻는다', () => {
+    const open = (adminSettings as Json).named_actions.thumbnailPurgeOpen;
+    const estimate = asArray(open.actions).find((a: Json) => a.handler === 'apiCall');
+    const url = (purge: Json) => evaluate(estimate.target, { _global: { thumbnailPurge: purge } });
+
+    expect(asArray(open.actions).find((a: Json) => a.handler === 'openModal')?.target).toBe('settings_thumbnail_purge_modal');
+    expect(url({ location: 'public', preset: 'sm' })).toBe('/api/admin/thumbnails/estimate?location=public&preset=sm');
+    expect(url({ location: 'all', source: 'sirsoft-board.attachment', scope: 'free' })).toBe('/api/admin/thumbnails/estimate?location=all&source=sirsoft-board.attachment&scope=free');
+    expect(url({ location: 'all' })).toBe('/api/admin/thumbnails/estimate?location=all');
+
+    // 실패하면 개수 자리를 「실패」로 둔다(무한 「세는 중」이 되지 않게)
+    const failed = asArray(estimate.onError).find((a: Json) => a.handler === 'setState');
+    expect(evaluate(failed.params['thumbnailPurge.estimate'], {})).toEqual({ count: null, bytes: null, remote: null, failed: true });
+
+    // 원천별 비우기 단추는 두 위치 모두 + 원천·범위를 넘긴다
+    const sourceButton = JSON.stringify(nodeOf(uploadPartial as Json, 'thumbnail_source_purge_button'));
+    expect(sourceButton).toContain('"location":"all"');
+    expect(sourceButton).toContain('"source":"{{_local.thumbnailSourcePurge?.source}}"');
+    expect(sourceButton).toContain('"scope":"{{_local.thumbnailSourcePurge?.scope || null}}"');
   });
 
   // @scenario surface=purge_chain
@@ -733,23 +761,74 @@ describe('썸네일 비우기 사슬', () => {
       asArray(decide.cases[branch]).flatMap((a: Json) => (a.handler === 'sequence' ? asArray(a.actions) : [a])).find((a: Json) => a.handler === 'toast');
 
     const response = { message: '썸네일을 비웠습니다.' };
-    expect(evaluate(toastOf('done_row').params.message, { response, _global: { thumbnailPurgeRun: { location: 'public', deleted: { public: -1 } } } })).toBe('썸네일을 비웠습니다.');
-    expect(evaluate(toastOf('done_all').params.message, { response, _global: { thumbnailPurgeRun: { deleted: { public: 4, gated: -1 } } } })).toBe('썸네일을 비웠습니다.');
+    expect(evaluate(toastOf('done').params.message, { response, _global: { thumbnailPurgeRun: { location: 'public', deleted: { public: -1 } } } })).toBe('썸네일을 비웠습니다.');
+    expect(evaluate(toastOf('done').params.message, { response, _global: { thumbnailPurgeRun: { deleted: { public: 4, gated: -1 } } } })).toBe('썸네일을 비웠습니다.');
   });
 
   // @scenario surface=purge_chain
   // @effects purge_chain_locks_buttons
-  it('비우기가 도는 동안 줄 비우기·규격 select·두 곳 모두 비우기가 잠기고, 부른 줄에만 진행 표시가 돈다', async () => {
+  it('비우기가 도는 동안 줄 비우기·규격 select·원천별 비우기·두 곳 모두 비우기가 잠기고, 부른 줄에만 진행 표시가 돈다', async () => {
     (window as any).__templateApp = { getConfig: () => ({ templateId: 'test-template', locale: 'ko' }) };
     try {
-      const utils = await renderCards({ global: { thumbnailPurgeRun: { origin: 'row', location: 'public', cursor: '0:', deleted: {} } } });
+      let utils = await renderCards({ global: { thumbnailPurgeRun: { origin: 'modal', location: 'public', cursor: '0:', deleted: {} } } });
 
       expect(screen.getByTestId('thumbnail-purge-public')).toBeDisabled();
       expect(screen.getByTestId('thumbnail-purge-gated')).toBeDisabled();
       expect(screen.getByTestId('thumbnail-purge-preset-public')).toBeDisabled();
       expect(screen.getByTestId('thumbnail-purge-all')).toBeDisabled();
+      expect(screen.getByTestId('thumbnail-source-select')).toBeDisabled();
+      expect(screen.getByTestId('thumbnail-source-purge')).toBeDisabled();
       expect(screen.getByTestId('thumbnail-purge-public').querySelector('[data-icon="spinner"]')).not.toBeNull();
       expect(screen.getByTestId('thumbnail-purge-gated').querySelector('[data-icon="spinner"]')).toBeNull();
+      expect(screen.getByTestId('thumbnail-source-purge').querySelector('[data-icon="spinner"]')).toBeNull();
+      utils.cleanup();
+
+      // 원천별 비우기가 돌면 원천 단추에만 진행 표시
+      utils = await renderCards({ global: { thumbnailPurgeRun: { origin: 'modal', location: 'all', source: 'core_attachment', cursor: '0:', deleted: {} } } });
+      expect(screen.getByTestId('thumbnail-source-purge').querySelector('[data-icon="spinner"]')).not.toBeNull();
+      expect(screen.getByTestId('thumbnail-purge-public').querySelector('[data-icon="spinner"]')).toBeNull();
+      utils.cleanup();
+    } finally {
+      delete (window as any).__templateApp;
+    }
+  });
+
+  // @scenario surface=storage_rows
+  // @effects source_purge_row_lists_sources_and_opens_scope_for_scoped
+  it('원천별 비우기 줄 — 원천 목록에 개수와 「분류 안 됨」, 범위를 나누는 원천만 게시판 선택칸이 열리고, 원천을 고르기 전엔 비우기가 잠긴다', async () => {
+    (window as any).__templateApp = { getConfig: () => ({ templateId: 'test-template', locale: 'ko' }) };
+    const stats = {
+      ...STATS,
+      sources: [
+        { key: 'core.attachment', label: '첨부파일 이미지', scoped: false },
+        { key: 'sirsoft-board.attachment', label: '게시판 첨부', scoped: true },
+        { key: '__unclassified', label: '분류 안 됨', scoped: false },
+      ],
+      by_source: { 'core.attachment': { count: 4, bytes: 10 }, 'sirsoft-board.attachment': { count: 9, bytes: 20 } },
+    };
+    try {
+      let utils = await renderCards({ stats });
+      const options = [...(screen.getByTestId('thumbnail-source-select') as HTMLSelectElement).options].map((o) => o.textContent);
+      expect(options).toEqual([adminKo.settings.upload.thumbnail.storage.source_placeholder, '첨부파일 이미지 (4)', '게시판 첨부 (9)', '분류 안 됨 (0)']);
+      expect(screen.getByTestId('thumbnail-source-purge')).toBeDisabled();
+      expect(screen.queryByTestId('thumbnail-scope-select')).not.toBeInTheDocument();
+      utils.cleanup();
+
+      // 범위를 나누는 원천을 고른 상태
+      const local = { thumbnailSourcePurge: { source: 'sirsoft-board.attachment', scope: null, q: '' }, thumbnailScopeOptions: [{ key: 'free', label: '자유게시판 (free)' }] };
+      utils = await renderCards({ stats, local });
+      expect(screen.getByTestId('thumbnail-scope-select')).toBeInTheDocument();
+      expect([...(screen.getByTestId('thumbnail-scope-select') as HTMLSelectElement).options].map((o) => o.textContent)).toEqual([
+        adminKo.settings.upload.thumbnail.storage.scope_all,
+        '자유게시판 (free)',
+      ]);
+      expect(screen.getByTestId('thumbnail-source-purge')).not.toBeDisabled();
+      utils.cleanup();
+
+      // 범위를 나누지 않는 원천이면 게시판 선택칸이 없다
+      utils = await renderCards({ stats, local: { thumbnailSourcePurge: { source: 'core.attachment', scope: null, q: '' }, thumbnailScopeOptions: [] } });
+      expect(screen.queryByTestId('thumbnail-scope-select')).not.toBeInTheDocument();
+      expect(screen.getByTestId('thumbnail-source-purge')).not.toBeDisabled();
       utils.cleanup();
     } finally {
       delete (window as any).__templateApp;
@@ -915,23 +994,24 @@ describe('드라이버 탭 — 이미지 처리 카드', () => {
   });
 });
 
-describe('모두 비우기 창 — 위험 단추 진행 표시 (검토)', () => {
+describe('썸네일 비우기 통합 확인 창', () => {
   /**
-   * 창의 하단 단추 줄을 주어진 진행 상태로 렌더합니다.
+   * 창의 본문과 하단 단추 줄을 주어진 범위 상태로 렌더합니다.
    *
-   * @param purging 진행 중 여부
+   * @param purge `_global.thumbnailPurge` (범위·예상 개수·진행 중)
    * @returns 레이아웃 테스트 유틸
    */
-  async function renderConfirm(purging: boolean) {
+  async function renderModal(purge: Json) {
+    const modal = (purgeModal as Json).components?.[0] ?? purgeModal;
     // 바닥 단추는 Modal 고정 하단(props.footer, 마크업 <footer>)에 있다 — 본문 children 에 단추 줄이 남지 않는다
-    expect(((purgeAllModal as Json).children ?? []).some((node: Json) => node.props?.className === 'modal-footer-buttons')).toBe(false);
-    const footer = { type: 'basic', name: 'Div', props: {}, children: (purgeAllModal as Json).props?.footer ?? [] };
+    expect((modal.children ?? []).some((node: Json) => node.props?.className === 'modal-footer-buttons')).toBe(false);
+    const root = { type: 'basic', name: 'Div', props: {}, children: [...(modal.children ?? []), ...(modal.props?.footer ?? [])] };
     const utils = createLayoutTest(
-      { version: '1.0.0', layout_name: 'test_purge_all_confirm', components: [footer] } as any,
+      { version: '1.0.0', layout_name: 'test_thumbnail_purge_modal', components: [root] } as any,
       {
         componentRegistry: setupRegistry(),
         translations: { admin: adminKo, common: commonKo },
-        initialState: { _local: {}, _global: { thumbnailPurgeAll: { purging, locations: [] } } },
+        initialState: { _local: {}, _global: { thumbnailPurge: purge } },
       },
     );
     await utils.render();
@@ -939,23 +1019,63 @@ describe('모두 비우기 창 — 위험 단추 진행 표시 (검토)', () => 
     return utils;
   }
 
-  // @scenario surface=purge_all_modal
-  // @effects purge_all_confirm_shows_progress_text
+  const base = { location: 'public', locationLabel: '공개 이미지', preset: null, presetLabel: '전 규격', source: null, scope: null, purging: false };
+
+  beforeEach(() => {
+    (window as any).__templateApp = { getConfig: () => ({ templateId: 'test-template', locale: 'ko' }) };
+  });
+
+  afterEach(() => {
+    delete (window as any).__templateApp;
+  });
+
+  // @scenario surface=purge_modal
+  // @effects purge_modal_shows_range_and_estimate_states
+  it('범위(위치 또는 원천·게시판·규격)를 보이고, 예상 개수를 세는 중·원격·0개면 [비우기]가 잠긴다', async () => {
+    let utils = await renderModal({ ...base, estimate: null });
+    expect(screen.getByTestId('thumbnail-purge-modal-range')).toHaveTextContent('공개 이미지');
+    expect(screen.getByTestId('thumbnail-purge-modal-loading')).toBeInTheDocument();
+    expect(screen.getByTestId('thumbnail-purge-confirm')).toBeDisabled();
+    utils.cleanup();
+
+    utils = await renderModal({ ...base, estimate: { count: 0, bytes: 0, remote: false } });
+    expect(screen.getByTestId('thumbnail-purge-modal-empty')).toBeInTheDocument();
+    expect(screen.getByTestId('thumbnail-purge-confirm')).toBeDisabled();
+    utils.cleanup();
+
+    utils = await renderModal({ ...base, estimate: { count: 42, bytes: 2 * 1048576, remote: false } });
+    expect(screen.getByTestId('thumbnail-purge-modal-count')).toHaveTextContent('42');
+    expect(screen.getByTestId('thumbnail-purge-modal-count')).toHaveTextContent('2.0 MB');
+    expect(screen.getByTestId('thumbnail-purge-confirm')).not.toBeDisabled();
+    utils.cleanup();
+
+    // 원격 저장소는 셀 수 없다고 알리고 그대로 비울 수 있다
+    utils = await renderModal({ ...base, estimate: { count: null, bytes: null, remote: true } });
+    expect(screen.getByTestId('thumbnail-purge-modal-remote')).toBeInTheDocument();
+    expect(screen.getByTestId('thumbnail-purge-confirm')).not.toBeDisabled();
+    utils.cleanup();
+
+    // 원천·게시판 범위는 위치 대신 원천과 게시판 이름을 보인다
+    utils = await renderModal({ ...base, location: 'all', source: 'sirsoft-board.attachment', sourceLabel: '게시판 첨부', scope: 'free', scopeLabel: '자유게시판 (free)', estimate: { count: 3, bytes: 30, remote: false } });
+    const range = screen.getByTestId('thumbnail-purge-modal-range');
+    expect(range).toHaveTextContent('게시판 첨부');
+    expect(range).toHaveTextContent('자유게시판 (free)');
+    expect(range).not.toHaveTextContent('공개 이미지');
+    utils.cleanup();
+  });
+
+  // @scenario surface=purge_modal
+  // @effects purge_confirm_shows_progress_text
   it.each([
-    [false, adminKo.settings.upload.thumbnail.purge_all_modal.confirm],
+    [false, adminKo.settings.upload.thumbnail.purge_modal.confirm],
     [true, commonKo.deleting],
   ])('진행 중=%s 이면 단추 문구는 「%s」 다', async (purging, label) => {
-    (window as any).__templateApp = { getConfig: () => ({ templateId: 'test-template', locale: 'ko' }) };
-    try {
-      const utils = await renderConfirm(purging);
-      const confirm = screen.getByTestId('thumbnail-purge-all-confirm') as HTMLButtonElement;
-      expect(confirm).toHaveTextContent(label);
-      expect(confirm.disabled).toBe(purging);
-      expect(confirm.querySelector('[data-icon="spinner"]') !== null).toBe(purging);
-      utils.cleanup();
-    } finally {
-      delete (window as any).__templateApp;
-    }
+    const utils = await renderModal({ ...base, purging, estimate: { count: 5, bytes: 50, remote: false } });
+    const confirm = screen.getByTestId('thumbnail-purge-confirm') as HTMLButtonElement;
+    expect(confirm).toHaveTextContent(label);
+    expect(confirm.disabled).toBe(purging);
+    expect(confirm.querySelector('[data-icon="spinner"]') !== null).toBe(purging);
+    utils.cleanup();
   });
 });
 
@@ -974,7 +1094,7 @@ describe('썸네일 화면 다국어', () => {
     const keys = new Set([
       ...staticKeys(uploadPartial),
       ...staticKeys(driversPartial),
-      ...staticKeys(purgeAllModal),
+      ...staticKeys(purgeModal),
       ...staticKeys(pregenModal),
       ...staticKeys(adminSettings),
       ...Object.entries(dynamic).flatMap(([prefix, values]) => values.map((v) => prefix + v)),

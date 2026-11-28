@@ -1,0 +1,48 @@
+feature: 회원 「이번 주」·「이번 달」 달력 기준
+
+description: |
+  대시보드 회원 카드와 회원 목록 필터의 「이번 주」·「이번 달」을 롤링(지금부터 7일·한 달 전)에서
+  달력(이번 주 월요일 0시, 이번 달 1일 0시)으로 바꾼다.
+
+  - 대시보드 공용 수치(users_this_week, users_this_month, active_users_this_week): 사이트 표준시 달력
+  - 회원 목록 date_filter=week|month: 보는 사람의 계정 시간대 달력
+  - users_today 는 바꾸지 않는다(보는 사람의 오늘)
+  - 통계 칸의 기간(periods): 칸을 눌러 거는 목록 필터 값 — 오늘은 보는 사람, 주·달은 사이트 달력
+  - 대시보드 「회원 현황」: 회원 칸(today·this_week·this_month·active_this_week·periods)과
+    최근 7일 가입·탈퇴 그래프(user-graph, 대시보드 조회 + 회원 조회 권한)
+  화면마다 기준 시간대가 따로 정해져 있어(계획 S1) 화면 × 시간대 곱이 아니라 경우 하나를 축으로 둔다.
+
+axes:
+  case:
+    - dashboard_site_calendar
+    - dashboard_viewer_differs
+    - dashboard_today
+    - list_viewer_calendar
+    - list_viewer_differs
+    - periods_site_calendar
+    - periods_viewer_differs
+    - daily_counts_timezone_bucket
+    - list_statistics_periods
+    - dashboard_stats_user_cells
+    - dashboard_user_graph
+    - dashboard_user_graph_no_previous
+    - dashboard_user_graph_forbidden
+
+effects:
+  - dashboard_week_month_count_from_site_calendar_start
+  - dashboard_counts_ignore_viewer_timezone
+  - users_today_unchanged_viewer_today
+  - list_week_month_filter_from_viewer_calendar_start
+  - list_filter_follows_viewer_timezone
+  - statistics_periods_follow_site_calendar_and_viewer_today
+  - statistics_periods_today_follows_viewer_near_midnight
+  - daily_join_withdraw_counts_bucket_by_timezone_and_zero_fill
+  - users_list_statistics_carry_periods
+  - dashboard_stats_total_users_carry_period_counts_and_periods
+  - dashboard_user_graph_returns_seven_days_totals_and_change
+  - dashboard_user_graph_change_null_when_previous_zero
+  - dashboard_user_graph_requires_users_read_permission
+
+test_files:
+  - tests/Feature/User/UserCalendarPeriodTest.php
+  - tests/Feature/Api/Admin/DashboardControllerTest.php   # 대시보드 회원 칸·회원 현황 그래프 갈래만(나머지 시험은 abilities-gate-710-core.yaml 소유)

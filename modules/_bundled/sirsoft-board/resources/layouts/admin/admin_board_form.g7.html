@@ -160,6 +160,45 @@
       </div>
     </div>
   </slot>
-  <!-- 비회원 작성자 항목 추가 창 — 「글 설정」 탭의 비회원 작성자 항목 표에서 연다 -->
+  <!-- 이 게시판 썸네일 삭제의 한 걸음 — 확인 창 [삭제]가 `_global.boardThumbnailPurge` 를 깔고 부른다. 서버가 시간 예산만큼만 걷고
+       next_cursor 를 돌려주면 자기 자신을 다시 부르고, 지운 수는 deleted 에 쌓는다. 끝나면 개수를 알리고 창이 맨 위일 때만 닫는다. 실패도 상태를 비운다. -->
+  <action name="boardThumbnailPurgeStep">
+    <api-call :auth_required="true" target="{{'/api/modules/sirsoft-board/admin/boards/' + encodeURIComponent(_global.boardThumbnailPurge?.slug ?? '') + '/thumbnails/purge'}}" method="POST">
+      <body cursor="{{_global.boardThumbnailPurge?.cursor ?? null}}"/>
+      <success>
+        <sequence>
+          <set-state target="global" boardThumbnailPurge.cursor="{{response?.data?.next_cursor ?? null}}" boardThumbnailPurge.deleted="{{(_global.boardThumbnailPurge?.deleted ?? 0) + (response?.data?.deleted ?? 0)}}"/>
+          <switch on="{{response?.data?.next_cursor ? 'next' : 'done'}}">
+            <case when="next">
+              <action-ref name="boardThumbnailPurgeStep"/>
+            </case>
+            <case when="done">
+              <sequence>
+                <toast type="success" message="{{$t('sirsoft-board.admin.form.thumbnail_purge.success', {count: _global.boardThumbnailPurge?.deleted ?? 0})}}"/>
+                <switch on="{{(_global.modalStack ?? []).slice(-1)[0] === 'board_thumbnail_purge_modal' ? 'close' : 'keep'}}">
+                  <case when="close">
+                    <close-modal/>
+                  </case>
+                </switch>
+                <set-state target="global" :boardThumbnailPurge="null"/>
+              </sequence>
+            </case>
+          </switch>
+        </sequence>
+      </success>
+      <fail>
+        <sequence>
+          <toast type="error" message="{{error.message ?? '$t:sirsoft-board.admin.form.thumbnail_purge.failed'}}"/>
+          <switch on="{{(_global.modalStack ?? []).slice(-1)[0] === 'board_thumbnail_purge_modal' ? 'close' : 'keep'}}">
+            <case when="close">
+              <close-modal/>
+            </case>
+          </switch>
+          <set-state target="global" :boardThumbnailPurge="null"/>
+        </sequence>
+      </fail>
+    </api-call>
+  </action>  <!-- 비회원 작성자 항목 추가 창 — 「글 설정」 탭의 비회원 작성자 항목 표에서 연다 -->
   <modal src="partials/admin_board_form/_guest_author_field_add_modal.g7.html"/>
+  <modal src="partials/admin_board_form/_modal_board_thumbnail_purge.g7.html"/>
 </layout>

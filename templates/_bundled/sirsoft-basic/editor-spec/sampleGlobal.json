@@ -25,7 +25,8 @@
     "site_name": "샘플 사이트",
     "site_description": "편집 모드 미리보기 — 실제 사이트 설정은 운영 환경에서 적용됩니다.",
     "analytics": {
-      "public_summary_enabled": true
+      "public_summary_enabled": true,
+      "public_online_enabled": true
     }
   },
   "templateSettings": {

@@ -29,6 +29,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $visit_date
  * @property Carbon $first_action_at
  * @property Carbon $last_action_at
+ * @property Carbon|null $last_seen_at 마지막으로 화면을 보고 있던 시각 (UTC) — 현재 접속자 판정 전용
  * @property int $actions_count
  * @property int $pageviews_count
  * @property int $total_time_seconds
@@ -85,6 +86,7 @@ class AnalyticsVisit extends Model
         'visit_date',
         'first_action_at',
         'last_action_at',
+        'last_seen_at',
         'actions_count',
         'pageviews_count',
         'total_time_seconds',
@@ -131,6 +133,7 @@ class AnalyticsVisit extends Model
             'visit_date' => 'date',
             'first_action_at' => 'datetime',
             'last_action_at' => 'datetime',
+            'last_seen_at' => 'datetime',
             'actions_count' => 'integer',
             'pageviews_count' => 'integer',
             'total_time_seconds' => 'integer',
@@ -139,6 +142,23 @@ class AnalyticsVisit extends Model
             'ip' => IpBinary::class,
             'custom_dimensions' => 'array',
         ];
+    }
+
+    /**
+     * 모델 이벤트를 등록합니다.
+     *
+     * 새 방문은 「마지막으로 본 시각」이 마지막 액션 시각과 같다. 적재 경로(VisitEnricher)는 두 값을 함께 쓰지만,
+     * 다른 경로로 만든 방문(가져오기·시드·시험 픽스처)이 비워 두면 현재 접속자 판정(last_seen_at)에서 빠진다 — 그 안전망.
+     *
+     * @return void 없음
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (self $visit): void {
+            if ($visit->last_seen_at === null && $visit->last_action_at !== null) {
+                $visit->last_seen_at = $visit->last_action_at;
+            }
+        });
     }
 
     /**

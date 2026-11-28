@@ -72,7 +72,9 @@
 
 | 종류 | 이름 | 놓이는 화면 |
 | --- | --- | --- |
-| 확장점 | `admin_dashboard_commerce`, `admin_dashboard_community`, `admin_dashboard_quick_menu` | 대시보드 |
+| 확장점 | `admin_dashboard_quick_menu` | 대시보드 「개요」 탭의 바로가기 줄 |
+| 확장점 | `admin_dashboard_commerce`, `admin_dashboard_community` | 대시보드 「개요」 탭 — 탭을 모르는 예전 확장용으로 남긴 자리(7.2.2+). 새 확장은 아래 대시보드 탭 앵커로 자기 탭을 더한다 |
+| 앵커 id | `dashboard_tabs`, `dashboard_extension_tab_content` (7.2.2+) | 대시보드 구역 바로가기. 오버레이(`target-layout="admin_dashboard"`)로 `dashboard_tabs`(스크롤 추적형 탭)의 `tabs` 에 `inject_props` append 로 항목(`id`·`label`·`if`)을 더하고, 구역은 `dashboard_extension_tab_content` 에 `append_child` 로 붙여 DOM id `dashboard_section_{id}` 를 준다 — 구역은 늘 보이고 탭을 누르면 그리로 스크롤한다. 탭 자리가 없는 옛 템플릿에는 코어 호환 심이 구역 자리만 채운다([layout-extensions.md](layout-extensions.md#옛-템플릿-호환-심-720)) |
 | 확장점 | `admin_user_list_filters` | 회원 목록 필터 |
 | 확장점 | `identity_provider_ui:{provider}` | 본인인증 설정 |
 | 확장점 | `notification_definition_row_footer`, `notification_template_form_sections`, `notification_template_form_footer_actions` | 알림 설정·알림 템플릿 편집 창 |

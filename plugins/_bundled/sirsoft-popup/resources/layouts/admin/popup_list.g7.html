@@ -5,7 +5,7 @@
   <meta title="$t:sirsoft-popup.admin.title" description="$t:sirsoft-popup.admin.description"/>
   <!-- 팝업 목록 — 쿼리가 바뀌면 다시 받는다 -->
   <data-source id="popups" label_key="$t:sirsoft-popup.editor.data_source.popups" type="api" endpoint="/api/plugins/sirsoft-popup/admin/popups" method="GET" :auto_fetch="true" :auth_required="true" :refetchOnMount="true" loading_strategy="progressive">
-    <params status="{{query.status}}" device="{{query.device}}" search="{{query.search}}" sort_by="{{query.sort_by || 'sort_order'}}" sort_order="{{query.sort_order || 'asc'}}" page="{{query.page || 1}}" per_page="{{query.per_page || 20}}"/>
+    <params status="{{query.status}}" device="{{query.device}}" search="{{query.search}}" sort_by="{{query.sort_by || 'sort_order'}}" sort_order="{{query.sort_order || 'asc'}}" page="{{query.page || 1}}" per_page="{{query.per_page || 20}}" metrics_period="{{query.metrics_period || '30d'}}"/>
     <error-handling>
       <on-code code="403">
         <show-error-page target="content"/>
@@ -169,6 +169,18 @@
           </a>
         </div>
       </section>
+      <!-- 성과 기간 — 목록의 노출·클릭·클릭률 열이 셀 기간. 주소(metrics_period)에 남겨 새로고침·뒤로 가기에도 같은 기간을 보인다. 기본 30일 -->
+      <div data-ref="metrics_period_bar" role="group" aria-label="$t:sirsoft-popup.admin.metrics.period_label" class="gpp:flex gpp:flex-wrap gpp:items-center gpp:justify-end gpp:gap-2 gpp:mb-3" data-testid="popup-metrics-period">
+        <span class="gpp:text-sm g7pp-text-muted">$t:sirsoft-popup.admin.metrics.period_label</span>
+        <button data-each="p in {{['7d', '30d', '90d', 'all']}}" type="button" aria-pressed="{{(query.metrics_period || '30d') === p}}" class="{{(query.metrics_period || '30d') === p ? 'g7pp-btn g7pp-btn-primary gpp:text-xs gpp:px-3 gpp:py-1' : 'g7pp-btn g7pp-btn-secondary gpp:text-xs gpp:px-3 gpp:py-1'}}">
+          <on type="click">
+            <navigate path="/admin/plugins/sirsoft-popup/popups" :mergeQuery="true" :replace="true" transition_overlay_target="popup_datagrid__body">
+              <query metrics_period="{{p === '30d' ? undefined : p}}"/>
+            </navigate>
+          </on>
+          {{$t('sirsoft-popup.admin.metrics.periods.' + p)}}
+        </button>
+      </div>
       <!-- 필터 줄 — 상태·기기·제목 검색·순서 변경 -->
       <div data-ref="filter_bar" class="gpp:flex gpp:flex-wrap gpp:items-end gpp:gap-3 gpp:mb-4">
         <label class="gpp:flex gpp:flex-col gpp:gap-1 gpp:text-sm gpp:text-gray-700 gpp:dark:text-gray-300" htmlFor="popup_filter_status">
@@ -377,6 +389,21 @@
         <column field="sort_order" header="$t:sirsoft-popup.admin.list.column.order" width="60px">
           <cell>
             <span class="gpp:tabular-nums gpp:text-sm gpp:text-gray-600 gpp:dark:text-gray-400">{{row.sort_order + 1}}</span>
+          </cell>
+        </column>
+        <column field="metrics_impressions" header="$t:sirsoft-popup.admin.list.column.impressions" width="90px" align="right">
+          <cell>
+            <span class="gpp:tabular-nums gpp:text-sm gpp:text-gray-700 gpp:dark:text-gray-300">{{Number(row.metrics?.impressions ?? 0).toLocaleString()}}</span>
+          </cell>
+        </column>
+        <column field="metrics_clicks" header="$t:sirsoft-popup.admin.list.column.clicks" width="80px" align="right">
+          <cell>
+            <span class="gpp:tabular-nums gpp:text-sm gpp:text-gray-700 gpp:dark:text-gray-300">{{Number(row.metrics?.clicks ?? 0).toLocaleString()}}</span>
+          </cell>
+        </column>
+        <column field="metrics_ctr" header="$t:sirsoft-popup.admin.list.column.ctr" width="80px" align="right">
+          <cell>
+            <span class="gpp:tabular-nums gpp:text-sm gpp:text-gray-700 gpp:dark:text-gray-300">{{row.metrics?.ctr == null ? '-' : row.metrics.ctr + '%'}}</span>
           </cell>
         </column>
         <column field="created_at_display" header="$t:sirsoft-popup.admin.list.column.created_at" width="160px"/>

@@ -98,7 +98,7 @@
                             "name": "LineChart",
                             "if": "{{analytics_row_trend?.data?.label === _global.analyticsRowTrend?.label && analytics_row_trend?.data?.report === _global.analyticsRowTrend?.report && (analytics_row_trend?.data?.points ?? []).length > 0}}",
                             "props": {
-                                "labels": "{{(analytics_row_trend?.data?.points ?? []).map(p => String(p.ts ?? '').slice(5, 10))}}",
+                                "labels": "{{(function(pts, unit) { return pts.map(p => { const ts = String(p.ts ?? '').replace('T', ' '); const base = unit === 'hour' ? ts.slice(5, 16) : (unit === 'month' ? ts.slice(0, 7) : (unit === 'year' ? ts.slice(0, 4) : ts.slice(5, 10))); return p.partial ? base + '*' : base; }); })(analytics_row_trend?.data?.points ?? [], analytics_row_trend?.data?.unit ?? 'day')}}",
                                 "datasets": "{{[{label: $t('admin.analytics.common.visits'), data: (analytics_row_trend?.data?.points ?? []).map(p => p.visits ?? 0), color: '#0EA5E9', fill: true}, {label: $t('admin.analytics.common.hits'), data: (analytics_row_trend?.data?.points ?? []).map(p => p.hits ?? 0), color: '#F59E0B'}]}}",
                                 "height": "100%",
                                 "showLegend": true,

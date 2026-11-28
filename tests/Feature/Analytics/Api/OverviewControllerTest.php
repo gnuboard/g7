@@ -170,14 +170,20 @@ class OverviewControllerTest extends AnalyticsApiTestCase
             ->getJson('/api/admin/analytics/overview?from=2026-08-10&to=2026-08-01')
             ->assertStatus(422);
 
-        // 상한은 366일이다 — 그 경계 하루 안쪽은 통과하고 하루 밖은 막혀야 한다.
+        // 일 단위 상한은 366일이다 — 그 경계 하루 안쪽은 통과하고 하루 밖은 막혀야 한다.
         $this->actingAs($admin)
-            ->getJson('/api/admin/analytics/overview?from=2026-01-01&to=2026-12-31')
+            ->getJson('/api/admin/analytics/overview?from=2026-01-01&to=2026-12-31&unit=day')
             ->assertOk();
 
         $this->actingAs($admin)
-            ->getJson('/api/admin/analytics/overview?from=2026-01-01&to=2027-01-02')
+            ->getJson('/api/admin/analytics/overview?from=2026-01-01&to=2027-01-02&unit=day')
             ->assertStatus(422);
+
+        // 단위를 주지 않으면 개요는 auto 로 그린다 — 367일은 주 단위라 주 상한(731일)으로 잰다.
+        $this->actingAs($admin)
+            ->getJson('/api/admin/analytics/overview?from=2026-01-01&to=2027-01-02')
+            ->assertOk()
+            ->assertJsonPath('data.series.unit', 'week');
     }
 
     /**
@@ -393,7 +399,7 @@ class OverviewControllerTest extends AnalyticsApiTestCase
 
         $this->assertStringStartsWith(CsvExporter::BOM, $body, 'BOM 이 없으면 엑셀에서 한글이 전부 깨진다');
         $this->assertStringContainsString(
-            "ts,visits,visitors,pageviews,bounce_rate,avg_time_seconds,pages_per_visit,new_visitors,returning_visitors\r\n",
+            "ts,visits,visitors,pageviews,bounce_rate,avg_time_seconds,pages_per_visit,new_visitors,returning_visitors,partial\r\n",
             $body,
         );
         // 헤더만 나가고 값이 비면 내려받은 파일이 화면과 다르다.

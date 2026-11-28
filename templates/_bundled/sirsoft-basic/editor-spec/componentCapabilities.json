@@ -833,6 +833,7 @@
       "vcYesterday",
       "vcMax",
       "vcTotal",
+      "vcOnline",
       "vcLayout"
     ],
     "dataProps": [
@@ -855,6 +856,11 @@
         "propKey": "total",
         "shape": "scalar",
         "label": "$t:editor.data_prop.visitor_total"
+      },
+      {
+        "propKey": "online",
+        "shape": "scalar",
+        "label": "$t:editor.data_prop.visitor_online"
       }
     ],
     "styleControls": [

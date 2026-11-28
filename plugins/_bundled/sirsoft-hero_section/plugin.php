@@ -243,6 +243,7 @@ class Plugin extends AbstractPlugin
     public function getDynamicTables(): array
     {
         return [
+            'hero_section_banner_metrics_daily',
             'hero_section_banner_images',
             'hero_section_banners',
             'hero_section_target_settings',
@@ -295,6 +296,20 @@ class Plugin extends AbstractPlugin
                     'en' => 'Set 0 to disable caching. Saving, deleting or reordering banners is reflected immediately, and the cache also expires at scheduled start and end times.',
                 ],
                 'required' => true,
+            ],
+            // 노출·클릭 수 — 같은 사람(IP + 브라우저)이 이 시간 안에 같은 배너를 다시 눌러도 한 번으로 센다
+            'click_dedupe_minutes' => [
+                'type' => 'integer',
+                'default' => 30,
+                'min' => 1,
+                'max' => 1440,
+                'label' => ['ko' => '클릭 중복 판정 시간(분)', 'en' => 'Click de-duplication window (minutes)'],
+                'hint' => [
+                    'ko' => '같은 사람이 이 시간 안에 같은 배너를 다시 눌러도 한 번으로 셉니다. 1~1440분.',
+                    'en' => 'Repeated clicks on the same banner by the same person within this window count once. 1 to 1440 minutes.',
+                ],
+                // 비우면 기본 30분 — 이 칸이 없던 설정 화면(업데이트 전 활성본)에서 저장해도 막히지 않게 필수로 두지 않는다
+                'required' => false,
             ],
             // 선택지가 코어 카탈로그 + 플러그인 훅 등록 디스크로 동적이라 enum 불가 — string.
             // 존재하지 않는 디스크 값은 resolvePublicAssetDisk() 가 스트리밍으로 안전 폴백한다.
@@ -358,6 +373,8 @@ class Plugin extends AbstractPlugin
             'max_video_upload_mb' => 30,
             'public_cache_minutes' => 10,
             'public_asset_disk' => '',
+            // 노출·클릭 수 — 저장 파일에 키가 없는 기존 설치(업데이트)도 설정 화면·읽는 곳이 30 분을 본다
+            'click_dedupe_minutes' => 30,
         ];
     }
 }

@@ -1,3 +1,4 @@
+// e2e:allow 단위 시험 파일 — 브라우저 축은 Playwright 실측이 덮는다
 /**
  * @file PopupLayer.test.tsx
  * @description 사용자 팝업 레이어 — 판정(경로·기기·보지 않기·닫음)·캐러셀·자동 넘김·접근성·닫기·보지 않기·배치·GDPR 공존·이미지·링크·본문·끌기 슬라이드.
@@ -1160,6 +1161,21 @@ describe('PopupLayer', () => {
     afterEach(() => {
       rectSpy.mockRestore();
       delete (window as any).PointerEvent;
+    });
+
+    // @scenario surface=html_body_link_survives_press
+    // @effects html_body_link_navigates_on_press
+    it('직접 작성형 본문의 링크를 누르는 동안 본문을 다시 넣지 않는다 — 누른 링크 요소가 그대로라 놓으면 클릭이 그 링크에 간다', () => {
+      const { container } = show([htmlPopup(1, '<p><a href="/board/event">게시판</a></p>'), htmlPopup(2)]);
+      const link = container.querySelector('.g7pp-slide[data-popup-id="1"] a') as HTMLElement;
+
+      fireEvent.pointerDown(link, { pointerId: 9, pointerType: 'mouse', button: 0, clientX: 300, clientY: 200, bubbles: true });
+
+      expect(link.isConnected, '누르는 순간 다시 그려진 본문이 링크 요소를 바꾸면 놓아도 클릭이 생기지 않는다').toBe(true);
+      expect(container.querySelector('.g7pp-slide[data-popup-id="1"] a')).toBe(link);
+
+      fireEvent.pointerUp(link, { pointerId: 9, pointerType: 'mouse', clientX: 300, clientY: 200, bubbles: true });
+      expect(link.isConnected).toBe(true);
     });
 
     // @scenario surface=drag_mouse_moves_to_next_and_previous

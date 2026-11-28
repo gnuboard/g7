@@ -210,7 +210,22 @@
     "asset_url_mode_drift_title": "Asset file serving mode does not match this server",
     "asset_url_mode_drift_description": "With the saved style, some URLs may be intercepted by the server and pages may not load. Visitors are corrected automatically in the browser, but search engine bots are not, so please save the detected style in Settings.",
     "asset_url_mode_drift_action": "Review in Settings > General",
-    "alert_action_no_permission": "You do not have permission to handle this alert. Ask an administrator who has the permission."
+    "alert_action_no_permission": "You do not have permission to handle this alert. Ask an administrator who has the permission.",
+    "members": {
+      "title": "Members",
+      "joined": "Joined",
+      "withdrawn": "Withdrawn",
+      "total_joined": "Joined (last 7 days)",
+      "total_withdrawn": "Withdrawn (last 7 days)",
+      "recent_title": "Recently joined",
+      "view_all": "View all",
+      "empty": "No members have joined yet."
+    },
+    "tabs": {
+      "overview": "Overview",
+      "members": "Members",
+      "analytics": "Visitor analytics"
+    }
   },
   "users": {
     "member_fields": {
@@ -633,6 +648,15 @@
     "action": {
       "reset": "Reset",
       "edit_search": "Edit filters"
+    },
+    "summary": {
+      "title": "Members",
+      "total": "Total {{count}}",
+      "today": "Joined today {{count}}",
+      "this_week": "Joined this week {{count}}",
+      "this_month": "Joined this month {{count}}",
+      "active_this_week": "Logged in this week {{count}}",
+      "calendar_hint": "This week counts from Monday and this month from the 1st. Click to open the member list for that period."
     }
   },
   "language_packs": {
@@ -2158,7 +2182,7 @@
         },
         "storage": {
           "title": "Storage & Cache",
-          "desc": "Thumbnail files are stored in two places depending on whether the original is public. Storage changes apply when you press Save; purging runs immediately.",
+          "desc": "Thumbnail files are stored in two places depending on whether the original is public. Storage changes apply when you press Save; clearing runs after a confirmation that shows the scope and how many files will be removed.",
           "kinds": {
             "public": "Public image thumbnails",
             "gated": "Access-controlled image thumbnails"
@@ -2182,17 +2206,32 @@
           "purge_success_one": "Deleted {{count}} thumbnail.",
           "purge_failed": "Could not purge thumbnails.",
           "purge_all": "Purge Both",
+          "source_purge": "Clear by source",
+          "source_purge_hint": "Clears thumbnails of one source type only (down to a single board for board attachments).",
+          "source": "Source type",
+          "source_placeholder": "Choose a source type",
+          "scope": "Board",
+          "scope_all": "All boards",
+          "scope_search": "Search boards",
           "pregenerate": "Generate Thumbnails for Existing Images",
           "cdn_purge_notice": "When public thumbnails are stored on a public storage (CDN), CDN cache invalidation on purge or original deletion is handled by a CDN plugin. Without one, copies left on the CDN may be served until they expire.",
           "same_bucket_warning": "The public asset disk on the Drivers tab is also Amazon S3, so access-controlled image thumbnails share its bucket. If the bucket allows public reads, these thumbnails can also be read directly from the bucket URL. Make sure no public policy applies to the thumbnail path (thumbnails/)."
         },
-        "purge_all_modal": {
-          "title": "Purge All Thumbnails",
-          "body": "All thumbnail files in both storage locations below will be deleted.",
-          "disk": "Disk: {{disk}}",
-          "warning": "Original images are kept. Deleted thumbnails are generated again on the next request.",
-          "confirm": "Purge All",
-          "success": "Thumbnails deleted. Public {{public}}, access-controlled {{gated}}"
+        "purge_modal": {
+          "title": "Clear thumbnails",
+          "range": "Scope",
+          "range_location": "Storage location: {{location}}",
+          "range_source": "Source type: {{source}}",
+          "range_scope": "Board: {{scope}}",
+          "range_preset": "Preset: {{preset}}",
+          "both_locations": "Both storage locations",
+          "counting": "Counting the files to clear…",
+          "remote": "Remote storage is not counted.",
+          "count": "Files to clear: {{count}} ({{size}})",
+          "empty": "There are no files to clear.",
+          "count_failed": "Could not count the files. You can still clear them.",
+          "warning": "Originals are not deleted. Thumbnails are rebuilt the next time they are viewed.",
+          "confirm": "Clear"
         },
         "pregenerate_modal": {
           "title": "Generate Thumbnails for Existing Images",
@@ -4928,7 +4967,9 @@
         "90d": "90 days",
         "this_month": "This month",
         "last_month": "Last month",
-        "this_year": "This year"
+        "this_year": "This year",
+        "12m": "Last 12 months",
+        "all": "All time"
       },
       "from": "From",
       "to": "To",
@@ -5177,7 +5218,8 @@
         "bounce": "Bounce",
         "bounce_yes": "Left after one page",
         "bounce_no": "Viewed several pages",
-        "last_action": "Last activity"
+        "last_action": "Last activity",
+        "last_seen": "Last seen on screen"
       },
       "visits_title": "Visit history",
       "referrer_label": "Referrer",
@@ -5420,7 +5462,9 @@
         "track_outlinks": "Track outbound link clicks",
         "download_extensions": "Extensions counted as downloads",
         "public_summary": "Visitor counter on the site",
-        "public_summary_hint": "Enables the public summary API read by the home page counter."
+        "public_summary_hint": "Enables the public summary API read by the home page counter.",
+        "public_online": "Show the online visitor count on the site",
+        "public_online_hint": "Shows only how many visitors viewed the site in the last {{minutes}} minutes. It never shows who they are."
       },
       "opt_out": {
         "title": "Don't count my visits",
@@ -5604,6 +5648,12 @@
       "plain_time": "Last archived {{time}}",
       "plain_date": "Last archived {{month}}/{{day}} {{time}}"
     },
+    "trend_table": {
+      "title": "Trend table",
+      "period": "Period",
+      "total": "Total",
+      "partial_note": "* Covers only part of the selected period."
+    },
     "row_trend": {
       "open": "Show the trend of this item",
       "title": "Trend of {{label}}",
@@ -5664,7 +5714,7 @@
       "core_update_guide_modal": "Core Update Guide",
       "core_update_result_modal": "Core Update Check Result",
       "cron_token_rotate_modal": "Web cron call number reissue modal",
-      "settings_thumbnail_purge_all_modal": "Purge All Thumbnails Confirmation",
+      "settings_thumbnail_purge_modal": "Clear thumbnails confirmation",
       "settings_thumbnail_pregenerate_modal": "Generate Thumbnails for Existing Images",
       "member_field_form_modal": "Add or Edit Member Field",
       "member_field_delete_modal": "Confirm Member Field Deletion",

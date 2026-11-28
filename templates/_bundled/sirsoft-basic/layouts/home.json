@@ -69,6 +69,22 @@
             "comment": "방문자 카운터용 공개 요약 — 네 숫자뿐이고 로그인이 필요 없다. 운영자가 카운터를 끄면 404 라 소스 자체를 설정으로 가른다.\n       실패하면 카운터를 그리지 않는다(0 을 그리면 아무도 오지 않은 것처럼 읽힌다)."
         },
         {
+            "id": "visitor_online",
+            "label_key": "$t:editor.data_source.visitor_online",
+            "type": "api",
+            "endpoint": "/api/analytics/online",
+            "method": "GET",
+            "auto_fetch": true,
+            "loading_strategy": "background",
+            "if": "{{_global.settings?.analytics?.public_online_enabled === true}}",
+            "errorHandling": {
+                "404": {
+                    "handler": "suppress"
+                }
+            },
+            "comment": "방문자 카운터 「현재」 칸 — 최근 N분 안에 화면을 본 방문자 수 하나뿐. 운영자가 켠 사이트에서만 부르고, 그 사이 꺼져 404 가 와도 조용히 넘긴다."
+        },
+        {
             "id": "recent_posts",
             "label_key": "$t:editor.data_source.recent_posts",
             "type": "api",

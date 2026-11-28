@@ -265,6 +265,19 @@ class StatsRepository implements StatsRepositoryInterface
     }
 
     /**
+     * 일 집계가 있는 가장 이른 일자를 돌려줍니다 — 기간 프리셋 「전체」의 시작일입니다.
+     *
+     * @return string|null 가장 이른 일자 (Y-m-d), 집계가 없으면 null
+     */
+    public function earliestDailyDate(): ?string
+    {
+        $date = AnalyticsStatsDaily::query()->min('date');
+
+        // audit:allow datetime-display-user-timezone reason: 사이트 표준시로 저장한 일자 키를 그대로 돌려준다 — 기계값
+        return $date === null ? null : Carbon::parse((string) $date)->toDateString();
+    }
+
+    /**
      * 일 집계의 방문자 수를 모두 더합니다.
      *
      * @param  array<int, string>  $visitorTypes  포함할 방문자 유형

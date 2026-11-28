@@ -1,3 +1,4 @@
+// e2e:allow 노출·클릭 보고 켜짐 조건·끌기 클릭 거름 — 실제 마우스 끌기·수정 권한 관리자 화면은 Playwright 실측과 HeroSlider.test.tsx 가 덮는다
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Autoplay, EffectFade, EffectCube, EffectFlip, EffectCoverflow, EffectCreative } from 'swiper/modules';
@@ -5,6 +6,7 @@ import type { Swiper as SwiperInstance, SwiperOptions } from 'swiper';
 // Swiper CSS 는 확장 CSS 에 넣지 않고 동봉 자산으로 따로 싣는다 — support/swiperStyles 참조
 import { useSwiperStyles } from '../../support/swiperStyles';
 import { sitePath } from '../../apiUrl';
+import { useBannerTracking } from '../../support/bannerTracking';
 import { mediaSrc, responsiveSrcset, sliderImageSizes, type SliderBox } from '../../support/thumbnail';
 import { HeroVideoMedia, useHeroScreen, type HeroVideo } from '../../support/media';
 import { LetterText, lineDelay, mediaMotion, textMotion, textWidth, textOverflows, textSpot, textVars, useHeaderOverlay, useTextDrag, type HeroTextPresentation, type TextSpot } from '../../support/text';
@@ -500,6 +502,19 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
   }, [key]);
 
   const activeBanner = banners[index];
+  // 노출·클릭 보고 — 사용자 화면의 위치에서만. 관리자 미리보기(forceDevice·위치 없음)와 레이아웃 편집기(editorAttrs)는 보내지 않는다.
+  // editable(배너 수정 권한 → 「관리자에서 수정」 링크)은 조건에 넣지 않는다 — 수정 권한 관리자가 사이트에서 본 노출·클릭도 센다
+  const trackClick = useBannerTracking({ enabled: !!position && !editorAttrs && !forceDevice, rootRef: regionRef, activeBannerId: activeBanner?.id ?? null });
+  const onLinkActivate = (event: React.MouseEvent) => {
+    const anchor = (event.target as Element | null)?.closest?.('a.hs-slider__link, a.hs-slider__button') as HTMLElement | null;
+    // 끌어 넘기고 손을 뗀 자리의 클릭은 Swiper 가 이동을 막는다(allowClick=false) — 이 캡처가 그보다 먼저 돌므로 직접 보고 거른다
+    if (event.type === 'click' && swiper && swiper.allowClick === false) {
+      return;
+    }
+    if (anchor && (event.type === 'click' || event.button === 1)) {
+      trackClick(Number(anchor.dataset.bannerId) || null);
+    }
+  };
   // 메뉴 겹침 — 사이트 화면의 화면 전체 폭에서만(본문 폭이면 메뉴 양옆이 배너 밖이라 글자가 묻힌다). 편집 미리보기(기기 고정)는 신호를 내지 않는다.
   // 받는 동안에는 힌트(없으면 직전 방문 모양)를 따르고, 바탕 밝기는 직전 첫 장(없으면 사이트 다크 모드면 어두움)으로 둔다
   const skeletonFull = (skeletonWidth || remembered?.width) === 'full';
@@ -774,6 +789,9 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
         }
       }}
       onKeyDown={count > 1 ? onKeyDown : undefined}
+      // 슬라이드 링크를 누르면 그 배너의 클릭을 바로 알린다(이동은 막지 않는다). 가운데 버튼 클릭(새 탭)도 센다
+      onClickCapture={onLinkActivate}
+      onAuxClick={onLinkActivate}
     >
       <Swiper
         key={`${key}:${effect}`}
@@ -1188,7 +1206,7 @@ const HeroSlide: React.FC<HeroSlideProps> = ({
   if (hasButton) {
     line(({ className, style }) => (
       <div key="actions" className={className} data-hs-line="actions" style={{ ...style, textAlign: banner.title_align }}>
-        <a className="hs-slider__button" {...link!} tabIndex={active ? undefined : -1}>{banner.button_text}</a>
+        <a className="hs-slider__button" {...link!} data-banner-id={banner.id} tabIndex={active ? undefined : -1}>{banner.button_text}</a>
       </div>
     ));
   }
@@ -1269,7 +1287,7 @@ const HeroSlide: React.FC<HeroSlideProps> = ({
       {...promoSides}
     >
       {wholeLink && (
-        <a ref={linkRef} className="hs-slider__link" {...link!} aria-label={linkName} tabIndex={active ? undefined : -1} />
+        <a ref={linkRef} className="hs-slider__link" {...link!} data-banner-id={banner.id} aria-label={linkName} tabIndex={active ? undefined : -1} />
       )}
       {promo ? (
         <div className={`hs-promo${textBox ? '' : ' hs-promo--inset'}`}>

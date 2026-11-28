@@ -3768,10 +3768,10 @@
       ]
     },
     {
-      "comment": "업로드 탭 「두 곳 모두 비우기」 확인 창. 카드의 버튼이 `_global.thumbnailPurgeAll.locations` 에 두 저장 위치의 요약을 담고 연다 — 상태 없이는 위치 상자가 하나도 그려지지 않는다. 값은 표본 thumbnailStats 의 것.",
+      "comment": "업로드 탭 썸네일 비우기 통합 확인 창. 여는 버튼이 `_global.thumbnailPurge` 에 범위와 예상 개수를 담고 연다 — 상태 없이는 범위·개수 줄이 그려지지 않는다. 값은 게시판 첨부 원천의 한 게시판 표본.",
       "scope": {
         "kind": "modal",
-        "match": "settings_thumbnail_purge_all_modal"
+        "match": "settings_thumbnail_purge_modal"
       },
       "items": [
         {
@@ -3780,27 +3780,16 @@
           "default": true,
           "initialState": {
             "global": {
-              "thumbnailPurgeAll": {
-                "locations": [
-                  {
-                    "kind": "public",
-                    "current": "thumbnails",
-                    "disk_label": "비공개 썸네일 저장소",
-                    "remote": false,
-                    "loaded": true,
-                    "count": 128,
-                    "size": "5.6 MB"
-                  },
-                  {
-                    "kind": "gated",
-                    "current": "thumbnails",
-                    "disk_label": "비공개 썸네일 저장소",
-                    "remote": false,
-                    "loaded": true,
-                    "count": 42,
-                    "size": "1.1 MB"
-                  }
-                ],
+              "thumbnailPurge": {
+                "location": "all",
+                "locationLabel": "두 저장 위치 모두",
+                "preset": null,
+                "presetLabel": "모든 규격",
+                "source": "sirsoft-board.attachment",
+                "sourceLabel": "게시판 첨부 이미지",
+                "scope": "gallery",
+                "scopeLabel": "갤러리 (gallery)",
+                "estimate": { "count": 32, "bytes": 1258291, "remote": false },
                 "purging": false
               }
             }

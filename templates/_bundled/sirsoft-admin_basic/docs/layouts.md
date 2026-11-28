@@ -184,7 +184,7 @@
 | `_modal_privacy_targets` | `partials` | partial | - |
 | `_modal_static_cache_republish` | `partials` | partial | - |
 | `_modal_thumbnail_pregenerate` | `partials` | partial | - |
-| `_modal_thumbnail_purge_all` | `partials` | partial | - |
+| `_modal_thumbnail_purge` | `partials` | partial | - |
 | `_modal_unsaved_tab_switch` | `partials` | partial | - |
 | `_tab_advanced` | `partials` | partial | - |
 | `_tab_content` | `partials` | partial | - |
@@ -583,6 +583,25 @@ GDPR 배너)을 코어 대시보드 위젯 형태로만 받고, 이 템플릿이
 "템플릿 오버라이드").
 <!-- @intent END -->
 
+## 대시보드 구역과 바로가기 탭
+
+대시보드는 모든 구역을 한 화면에 그리고, 위쪽 바로가기 탭(`dashboard_tabs`, 스크롤 추적형 `TabNavigationScroll`)을 누르면
+그 구역(DOM id `dashboard_section_{탭 id}`)으로 부드럽게 스크롤합니다(코어 7.2.2). 스크롤하면 지금 보이는 구역의 탭이 켜집니다.
+
+| 순서 | 구역(탭 id) | 내용 | 보이는 조건 |
+| --- | --- | --- | --- |
+| 1 | `overview` 개요 | 바로가기(`admin_dashboard_quick_menu`) · 탭을 모르는 예전 확장의 자리(`admin_dashboard_commerce`·`admin_dashboard_community`) | 늘 |
+| 2 | `members` 회원 | 요약 다섯 칸(`dashboard_stats.total_users`) · 최근 7일 가입·탈퇴 그래프(`GET /api/admin/dashboard/user-graph`) · 최근 가입 회원 5명 | `core.users.read` |
+| 3 | `analytics` 방문자 통계 | 방문자 통계 카드(`admin_dashboard_analytics`) | `core.analytics.read` |
+| 4 | 확장 구역 자리 `dashboard_extension_tab_content` | 확장이 붙이는 구역(게시판 `community`, 이커머스 `commerce`) | 확장이 정함 |
+| 5 | (탭 없음) 운영 현황 | 최근 알림·활동 · 설치 현황 칩 · 확장 상태 · 시스템 상태 | 카드별 권한 |
+
+확장은 오버레이로 구역과 탭을 더합니다 — `dashboard_tabs` 의 `tabs` 에 `inject_props` append 로 항목(`id`·`label`·`if`)을 넣고,
+구역은 `dashboard_extension_tab_content` 에 `append_child` 로 붙여 DOM id 를 `dashboard_section_<탭 id>` 로 줍니다. 탭은 목록
+끝에 붙으므로 구역도 코어 구역 뒤(확장 구역 자리)에 둡니다 — 탭 순서와 구역 순서가 같아야 스크롤 추적이 맞습니다. 탭 id 와
+구역 id 가 짝이라 한쪽만 고치면 탭을 눌러도 갈 곳이 없습니다. 탭 자리가 없는 7.2.1 복사본에는 코어 호환 심이 구역 자리만
+채웁니다(구역은 그려지고 탭만 없다).
+
 ## 방문자 통계 화면의 확장 지점
 
 방문자 통계 화면 11면은 본문 맨 아래에 확장이 조각을 붙이는 `extension-point` 를 둡니다 —
@@ -703,7 +722,7 @@ _admin_base.g7.html (베이스 레이아웃)
 │           ├── _modal_privacy_run.g7.html (개인정보 — 직권 실행 확인 창, 건수 재조회 · 휴면 전환·탈퇴의 대기기간 생략)
 │           ├── _tab_upload.g7.html (업로드 — 썸네일 규격 표의 확장 행은 등록 이름 `label`(로케일 맵, `$localized`)을 위에, 식별자를 아래 작게. 본문·비우기 규격 select 도 같은 이름, 없으면 식별자. 썸네일 카드 끝 「고급 — 서버 보호 값」 숫자 칸 여섯(`upload.thumbnail_{generate_per_minute, lock_wait_seconds, max_source_pixels, pregenerate_batch, pregenerate_time_budget, purge_time_budget}`)은 비우면 `_meta.thumbnail_server_defaults` 를 placeholder 로 보이고, `.env` 가 정한 칸은 다른 탭과 같이 `_computed.envLocked` 로 배지·잠금)
 │           ├── _modal_thumbnail_pregenerate.g7.html (업로드 — 기존 이미지 썸네일 만들기 창, 걸음 액션 thumbnailPregenerateStep 이 다음 커서가 없을 때까지 이어 부르고 멈춤·다시 시작·닫으면 멈춤)
-│           ├── _modal_thumbnail_purge_all.g7.html (업로드 — 썸네일 두 저장 위치 모두 비우기 확인 창, 위치별 디스크·파일 수·용량, 공개 위치는 CDN 무효화까지)
+│           ├── _modal_thumbnail_purge.g7.html (업로드 — 썸네일 비우기 통합 확인 창. 위치 줄 [비우기]·원천별 비우기·두 곳 모두 비우기가 `_global.thumbnailPurge` 에 범위(위치·규격·원천·범위)를 깔고 연다. 열 때 `GET /api/admin/thumbnails/estimate` 로 예상 개수·용량을 받아 보이고(원격은 「셀 수 없음」, 0개면 [비우기] 잠금), [비우기]는 걸음 액션 thumbnailPurgeStep 이 다음 커서가 없을 때까지 이어 부른다)
 │           ├── _tab_drivers.g7.html (드라이버)
 │           ├── _tab_seo.g7.html (SEO)
 │           ├── _tab_content.g7.html (본문 콘텐츠 — 허용 기능(그림 설명·동영상/오디오 업로드 허용·외부 영상 삽입)·추가 태그·외부 영상 서비스(프리셋 3종 유튜브·비메오·틱톡 — 공식 퍼가기 플레이어 주소가 있는 서비스만·확장 제공 `_meta.embed_extension_providers`·직접 추가)·미디어 주소 유효 시간, 코어 7.1.5)

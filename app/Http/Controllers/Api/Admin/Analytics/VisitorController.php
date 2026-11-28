@@ -326,6 +326,7 @@ class VisitorController extends AdminBaseController
 
             $visit['first_action_at'] = self::siteTime($visit['first_action_at'] ?? null);
             $visit['last_action_at'] = self::siteTime($visit['last_action_at'] ?? null);
+            $visit['last_seen_at'] = self::siteTime($visit['last_seen_at'] ?? null);
             // 그 방문의 주소가 지금 설정대로 가려진 값인지 — 설정 전 기록은 원래 주소다(7.1.0 실측).
             $visit['ip_masked'] = IpAddress::isMaskedBy(is_string($visit['ip'] ?? null) ? $visit['ip'] : null, $maskOctets);
             // 저장 값(`desktop`·`search`)은 내보내기 파일이 그대로 싣는다 — 화면만 읽을 이름을 덧붙인다.

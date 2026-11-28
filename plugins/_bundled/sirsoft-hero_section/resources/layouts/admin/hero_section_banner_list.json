@@ -26,7 +26,8 @@
                 "sort_by": "{{query.sort_by || 'sort_order'}}",
                 "sort_order": "{{query.sort_order || 'asc'}}",
                 "page": "{{query.page || 1}}",
-                "per_page": "{{query.per_page || 20}}"
+                "per_page": "{{query.per_page || 20}}",
+                "metrics_period": "{{query.metrics_period || '30d'}}"
             },
             "errorHandling": {
                 "403": {
@@ -2878,6 +2879,58 @@
                         ]
                     },
                     {
+                        "comment": "성과 기간 — 목록의 노출·클릭·클릭률 열이 셀 기간. 주소(metrics_period)에 남겨 새로고침·뒤로 가기에도 같은 기간을 보인다. 기본 30일",
+                        "id": "metrics_period_bar",
+                        "type": "basic",
+                        "name": "Div",
+                        "if": "{{_computed.targetReady}}",
+                        "props": {
+                            "role": "group",
+                            "aria-label": "$t:sirsoft-hero_section.admin.metrics.period_label",
+                            "className": "hs:flex hs:flex-wrap hs:items-center hs:justify-end hs:gap-2 hs:mb-3",
+                            "data-testid": "hero-metrics-period"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "props": {
+                                    "className": "hs:text-sm hs-text-muted"
+                                },
+                                "text": "$t:sirsoft-hero_section.admin.metrics.period_label"
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Button",
+                                "iteration": {
+                                    "source": "{{['7d', '30d', '90d', 'all']}}",
+                                    "item_var": "p"
+                                },
+                                "actions": [
+                                    {
+                                        "type": "click",
+                                        "handler": "navigate",
+                                        "params": {
+                                            "path": "/admin/plugins/sirsoft-hero_section/banners",
+                                            "mergeQuery": true,
+                                            "replace": true,
+                                            "transition_overlay_target": "hero_banner_datagrid__body",
+                                            "query": {
+                                                "metrics_period": "{{p === '30d' ? undefined : p}}"
+                                            }
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "type": "button",
+                                    "aria-pressed": "{{(query.metrics_period || '30d') === p}}",
+                                    "className": "{{(query.metrics_period || '30d') === p ? 'hs-btn hs-btn-primary hs:text-xs hs:px-3 hs:py-1' : 'hs-btn hs-btn-secondary hs:text-xs hs:px-3 hs:py-1'}}"
+                                },
+                                "text": "{{$t('sirsoft-hero_section.admin.metrics.periods.' + p)}}"
+                            }
+                        ]
+                    },
+                    {
                         "comment": "필터 줄 — 상태·제목 검색·순서 변경",
                         "id": "filter_bar",
                         "type": "basic",
@@ -3769,6 +3822,54 @@
                                                 "className": "hs:tabular-nums hs:text-sm hs:text-gray-600 hs:dark:text-gray-400"
                                             },
                                             "text": "{{row.sort_order + 1}}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "field": "metrics_impressions",
+                                    "header": "$t:sirsoft-hero_section.admin.list.column.impressions",
+                                    "width": "90px",
+                                    "align": "right",
+                                    "cellChildren": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "hs:tabular-nums hs:text-sm hs:text-gray-700 hs:dark:text-gray-300"
+                                            },
+                                            "text": "{{Number(row.metrics?.impressions ?? 0).toLocaleString()}}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "field": "metrics_clicks",
+                                    "header": "$t:sirsoft-hero_section.admin.list.column.clicks",
+                                    "width": "80px",
+                                    "align": "right",
+                                    "cellChildren": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "hs:tabular-nums hs:text-sm hs:text-gray-700 hs:dark:text-gray-300"
+                                            },
+                                            "text": "{{Number(row.metrics?.clicks ?? 0).toLocaleString()}}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "field": "metrics_ctr",
+                                    "header": "$t:sirsoft-hero_section.admin.list.column.ctr",
+                                    "width": "80px",
+                                    "align": "right",
+                                    "cellChildren": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "hs:tabular-nums hs:text-sm hs:text-gray-700 hs:dark:text-gray-300"
+                                            },
+                                            "text": "{{row.metrics?.ctr == null ? '-' : row.metrics.ctr + '%'}}"
                                         }
                                     ]
                                 },

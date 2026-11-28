@@ -68,7 +68,8 @@ class CoreDisplayTimezoneTest extends TestCase
     }
 
     /**
-     * 회원 목록 「최근 1주」 기본 기간은 보는 사람의 오늘로 끝난다 — UTC 11-04 16:30 = 서울 11-05.
+     * 회원 목록 「이번 주」 기본 기간은 보는 사람 시간대의 이번 주 월요일에 시작해 오늘로 끝난다 — UTC 11-04 16:30 = 서울 11-05(목),
+     * 이번 주 월요일 = 11-02 (최근 7일 → 달력 주로 바꿈).
      *
      * @scenario surface=user_list_default_range
      *
@@ -88,7 +89,7 @@ class CoreDisplayTimezoneTest extends TestCase
         $prepare->invoke($request);
 
         $this->assertSame('2026-11-05', $request->input('end_date'));
-        $this->assertSame('2026-10-29', $request->input('start_date'));
+        $this->assertSame('2026-11-02', $request->input('start_date'));
     }
 
     /**

@@ -303,12 +303,12 @@ CSS 가 아닌 자산은 바이트 그대로 서빙됩니다. 정적 게시본(`
 ## 코어 API 레퍼런스
 
 <!-- @generated:start:api-readme-index -->
-- **문서 수**: 51 · **엔드포인트 수**: 413
+- **문서 수**: 51 · **엔드포인트 수**: 418
 
 | 문서 | 도메인 | 엔드포인트 |
 | --- | --- | --- |
 | [activity-logs.md](activity-logs.md) | `activity-logs` | 3 |
-| [analytics.md](analytics.md) | `analytics` | 30 |
+| [analytics.md](analytics.md) | `analytics` | 32 |
 | [attachment.md](attachment.md) | `attachment` | 1 |
 | [attachments.md](attachments.md) | `attachments` | 4 |
 | [auth.md](auth.md) | `auth` | 28 |
@@ -318,7 +318,7 @@ CSS 가 아닌 자산은 바이트 그대로 서빙됩니다. 정적 게시본(`
 | [consent.md](consent.md) | `consent` | 1 |
 | [core-update.md](core-update.md) | `core-update` | 6 |
 | [csp-report.md](csp-report.md) | `csp-report` | 1 |
-| [dashboard.md](dashboard.md) | `dashboard` | 5 |
+| [dashboard.md](dashboard.md) | `dashboard` | 6 |
 | [extensions.md](extensions.md) | `extensions` | 13 |
 | [extension-trust-keys.md](extension-trust-keys.md) | `extension-trust-keys` | 3 |
 | [favicon.md](favicon.md) | `favicon` | 1 |
@@ -355,7 +355,7 @@ CSS 가 아닌 자산은 바이트 그대로 서빙됩니다. 정적 게시본(`
 | [settings.md](settings.md) | `settings` | 30 |
 | [system.md](system.md) | `system` | 5 |
 | [templates.md](templates.md) | `templates` | 83 |
-| [thumbnails.md](thumbnails.md) | `thumbnails` | 3 |
+| [thumbnails.md](thumbnails.md) | `thumbnails` | 5 |
 | [users.md](users.md) | `users` | 19 |
 | [verify-password.md](verify-password.md) | `verify-password` | 1 |
 
@@ -366,24 +366,24 @@ CSS 가 아닌 자산은 바이트 그대로 서빙됩니다. 정적 게시본(`
 > 각 확장이 자신의 API 문서를 소유합니다. 아래 표는 자동 생성됩니다.
 
 <!-- @generated:start:api-readme-extensions -->
-- **확장 수**: 20 · **엔드포인트 수**: 745
+- **확장 수**: 20 · **엔드포인트 수**: 751
 
 | 확장 | 유형 | API 문서 목차 | 문서/엔드포인트 |
 | --- | --- | --- | --- |
 | `gnuboard7-hello_module` | 모듈 | [docs/api/](../../../modules/_bundled/gnuboard7-hello_module/docs/api/README.md) | 1 / 7 |
-| `sirsoft-board` | 모듈 | [docs/api/](../../../modules/_bundled/sirsoft-board/docs/api/README.md) | 14 / 111 |
+| `sirsoft-board` | 모듈 | [docs/api/](../../../modules/_bundled/sirsoft-board/docs/api/README.md) | 14 / 113 |
 | `sirsoft-ecommerce` | 모듈 | [docs/api/](../../../modules/_bundled/sirsoft-ecommerce/docs/api/README.md) | 41 / 326 |
 | `sirsoft-page` | 모듈 | [docs/api/](../../../modules/_bundled/sirsoft-page/docs/api/README.md) | 2 / 18 |
 | `sirsoft-ckeditor5` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-ckeditor5/docs/api/README.md) | 3 / 5 |
 | `sirsoft-gdpr` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-gdpr/docs/api/README.md) | 6 / 19 |
-| `sirsoft-hero_section` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-hero_section/docs/api/README.md) | 6 / 17 |
+| `sirsoft-hero_section` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-hero_section/docs/api/README.md) | 7 / 19 |
 | `sirsoft-koreaexim` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-koreaexim/docs/api/README.md) | 2 / 4 |
 | `sirsoft-marketing` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-marketing/docs/api/README.md) | 2 / 2 |
 | `sirsoft-message_bizppurio` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-message_bizppurio/docs/api/README.md) | 6 / 21 |
 | `sirsoft-pay_kginicis` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-pay_kginicis/docs/api/README.md) | 6 / 37 |
 | `sirsoft-pay_nhnkcp` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-pay_nhnkcp/docs/api/README.md) | 6 / 15 |
 | `sirsoft-pay_nicepayments` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-pay_nicepayments/docs/api/README.md) | 6 / 14 |
-| `sirsoft-popup` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-popup/docs/api/README.md) | 4 / 16 |
+| `sirsoft-popup` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-popup/docs/api/README.md) | 5 / 18 |
 | `sirsoft-social_login` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-social_login/docs/api/README.md) | 15 / 49 |
 | `sirsoft-sso` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-sso/docs/api/README.md) | 14 / 66 |
 | `sirsoft-tosspayments` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-tosspayments/docs/api/README.md) | 3 / 6 |

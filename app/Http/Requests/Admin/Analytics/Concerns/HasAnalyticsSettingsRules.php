@@ -125,6 +125,7 @@ trait HasAnalyticsSettingsRules
             $key('report_weekly_enabled') => ['sometimes', 'boolean'],
             $key('report_monthly_enabled') => ['sometimes', 'boolean'],
             $key('public_summary_enabled') => ['sometimes', 'boolean'],
+            $key('public_online_enabled') => ['sometimes', 'boolean'],
         ];
     }
 

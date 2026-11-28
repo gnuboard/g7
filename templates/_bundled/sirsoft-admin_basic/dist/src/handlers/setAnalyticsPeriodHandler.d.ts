@@ -1,7 +1,7 @@
 /**
  * 방문자 통계 기간 프리셋 핸들러
  *
- * 통계 화면의 기간 바 프리셋(오늘·어제·7일·30일·90일·이번 달·지난달·올해)을
+ * 통계 화면의 기간 바 프리셋(오늘·어제·7일·30일·90일·이번 달·지난달·올해·지난 12개월·전체)을
  * 시작일·종료일 **날짜 문자열(YYYY-MM-DD)** 로 계산해 돌려준다.
  *
  * `setDateRange` 를 재사용하지 않는 이유: 그 핸들러는 시·분·초가 붙은 datetime-local 문자열을
@@ -15,9 +15,9 @@
 /**
  * 기간 프리셋 — 서버 `PeriodRequest` 의 허용값과 같다.
  */
-export type AnalyticsPeriodPreset = 'today' | 'yesterday' | '7d' | '30d' | '90d' | 'this_month' | 'last_month' | 'this_year';
+export type AnalyticsPeriodPreset = 'today' | 'yesterday' | '7d' | '30d' | '90d' | 'this_month' | 'last_month' | 'this_year' | '12m' | 'all';
 /**
- * 프리셋 전체 목록 — 기간 바 버튼 8개와 같은 순서.
+ * 프리셋 전체 목록 — 기간 바 버튼 10개와 같은 순서.
  */
 export declare const ANALYTICS_PERIOD_PRESETS: readonly AnalyticsPeriodPreset[];
 interface SetAnalyticsPeriodParams {

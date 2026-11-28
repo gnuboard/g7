@@ -146,6 +146,8 @@ class DataSubjectService
                 'user_hash' => $visit->user_hash,
                 'first_action_at' => $visit->first_action_at?->toIso8601String(),
                 'last_action_at' => $visit->last_action_at?->toIso8601String(),
+                // 마지막으로 화면을 띄워 둔 시각(살아 있음 신호) — 언제 사이트에 머물렀는지도 방문자에 대한 기록이다.
+                'last_seen_at' => $visit->last_seen_at?->toIso8601String(),
                 'ip' => $visit->ip !== null ? (string) $visit->ip : null,
                 // 이 방문에 대해 원장이 아는 환경·지역·언어 값 전부. 정보주체 열람 파일이 「나에 대해
                 // 무엇을 아는가」를 빠짐없이 답해야 하고, 방문자 상세 화면도 이 값을 그린다(

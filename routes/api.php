@@ -74,6 +74,8 @@ use App\Http\Controllers\Api\Auth\ProfileFieldFileController as UserProfileField
 use App\Http\Controllers\Api\Auth\SearchHistoryController;
 use App\Http\Controllers\Api\Identity\IdentityVerificationController;
 use App\Http\Controllers\Api\Public\AnalyticsCollectController;
+use App\Http\Controllers\Api\Public\AnalyticsOnlineController;
+use App\Http\Controllers\Api\Public\AnalyticsPingController;
 use App\Http\Controllers\Api\Public\AnalyticsSummaryController;
 use App\Http\Controllers\Api\Public\AssetProbeController;
 use App\Http\Controllers\Api\Public\ConsentController;
@@ -127,6 +129,12 @@ Route::group([], function () use ($publicDataThrottle) {
         ->middleware(['throttle:120,1,analytics_collect', 'optional.sanctum', 'allow.pending_required_fields'])
         ->name('api.public.analytics.collect');
 
+    // 살아 있음 신호 — 탭이 보이는 동안 1분마다. 열린 방문의 「마지막으로 본 시각」만 당긴다(현재 접속자 판정 전용).
+    // 수집 비콘과 같은 방문자로 알아보려고 같은 미들웨어를 둔다. 응답은 언제나 204.
+    Route::post('analytics/ping', [AnalyticsPingController::class, 'store'])
+        ->middleware(['throttle:30,1,analytics_ping', 'optional.sanctum', 'allow.pending_required_fields'])
+        ->name('api.public.analytics.ping');
+
     // 코어 CSP 위반 보고 (공개 #158) — 관리자 환경설정 > 보안의 CSP 모드가 '점검만'·'강제'일 때 정책의
     // `report-uri` 가 이 경로를 가리킨다. 비콘과 같이 잘못된 본문도 204(기록만 생략), 16KB 초과 413.
     Route::post('csp-report', [CspReportController::class, 'store'])
@@ -144,6 +152,11 @@ Route::group([], function () use ($publicDataThrottle) {
     Route::get('analytics/summary', [AnalyticsSummaryController::class, 'index'])
         ->middleware('throttle:60,1,analytics_summary')
         ->name('api.public.analytics.summary');
+
+    // 사용자 화면 방문자 카운터의 「현재」 칸 — 숫자 하나뿐(누가 접속했는지는 싣지 않는다). 운영자가 켜야 열린다(꺼지면 404).
+    Route::get('analytics/online', [AnalyticsOnlineController::class, 'index'])
+        ->middleware('throttle:60,1,analytics_online')
+        ->name('api.public.analytics.online');
 
     // 템플릿 라우트 정보 조회
     Route::prefix('templates')->group(function () use ($publicDataThrottle) {
@@ -665,6 +678,11 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'check.user_status', 'admin'
         Route::get('stats', [AdminDashboardController::class, 'stats'])
             ->middleware('permission:admin,core.dashboard.read')
             ->name('api.admin.dashboard.stats');
+        // 회원 현황 그래프 — 회원 수를 다루므로 대시보드 권한에 더해 회원 조회 권한을 요구한다(목록과 같은 스코프).
+        Route::get('user-graph', [AdminDashboardController::class, 'userGraph'])
+            ->middleware('permission:admin,core.dashboard.read')
+            ->middleware('permission:admin,core.users.read')
+            ->name('api.admin.dashboard.user-graph');
         Route::get('resources', [AdminDashboardController::class, 'resources'])
             ->middleware('permission:admin,core.dashboard.resources')
             ->name('api.admin.dashboard.resources');
@@ -1140,6 +1158,9 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'check.user_status', 'admin'
     Route::prefix('thumbnails')->group(function () {
         Route::get('stats', [AdminThumbnailController::class, 'stats'])->middleware('permission:admin,core.settings.read')->name('api.admin.thumbnails.stats');
         Route::post('purge', [AdminThumbnailController::class, 'purge'])->middleware('permission:admin,core.settings.update')->name('api.admin.thumbnails.purge');
+        // 원천별 비우기의 범위 선택칸·확인 모달 예상 개수 — 읽기 권한
+        Route::get('scopes', [AdminThumbnailController::class, 'scopes'])->middleware('permission:admin,core.settings.read')->name('api.admin.thumbnails.scopes');
+        Route::get('estimate', [AdminThumbnailController::class, 'estimate'])->middleware('permission:admin,core.settings.read')->name('api.admin.thumbnails.estimate');
         Route::post('pregenerate', [AdminThumbnailController::class, 'pregenerate'])->middleware('permission:admin,core.settings.update')->name('api.admin.thumbnails.pregenerate');
     });
 

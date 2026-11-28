@@ -13,6 +13,7 @@ return [
         'bulk_copied_partial' => 'ポップアップ :count個をコピーしましたが、:failed個はコピーできませんでした。画像ファイルを確認した後、再度実行してください。',
         'bulk_deleted' => 'ポップアップ :count個を削除しました。',
         'copy_suffix' => ' (コピー)',
+        'metrics_fetched' => 'ポップアップの成果を読み込みました。',
     ],
     'image' => [
         'uploaded' => '画像をアップロードしました。',

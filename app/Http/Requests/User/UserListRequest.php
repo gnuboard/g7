@@ -274,17 +274,19 @@ class UserListRequest extends FormRequest
             'date_filter' => $this->date_filter ?? 'all',
         ]);
 
-        // 날짜 필터에 따른 기본 날짜 설정 — 보는 사람의 오늘 기준.
+        // 날짜 필터에 따른 기본 날짜 설정 — 보는 사람 시간대의 달력 기준(이번 주 월요일 ~ 오늘, 이번 달 1일 ~ 오늘).
         // 저장소가 이 날짜를 보는 사람 시간대의 하루로 해석하므로(applyViewerDateRangeFilter) 같은 기준으로 만든다.
+        // 주 시작은 월요일 고정 — 대시보드 회원 카드·방문자 통계 주 단위와 같다.
+        // audit:allow datetime-display-user-timezone reason: 시간대를 지정해 만든 Carbon — 날짜 키
         $today = CarbonImmutable::now(TimezoneHelper::getUserTimezone());
         if ($this->date_filter === 'week' && ! $this->start_date && ! $this->end_date) {
             $this->merge([
-                'start_date' => $today->subWeek()->toDateString(),
+                'start_date' => $today->startOfWeek(CarbonImmutable::MONDAY)->toDateString(),
                 'end_date' => $today->toDateString(),
             ]);
         } elseif ($this->date_filter === 'month' && ! $this->start_date && ! $this->end_date) {
             $this->merge([
-                'start_date' => $today->subMonth()->toDateString(),
+                'start_date' => $today->startOfMonth()->toDateString(),
                 'end_date' => $today->toDateString(),
             ]);
         }

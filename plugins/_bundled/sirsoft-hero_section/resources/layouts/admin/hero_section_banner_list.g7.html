@@ -9,7 +9,7 @@
   <!-- 배너 목록 — 쿼리가 바뀌면 다시 받는다. 지금 없는 위치(꺼진 확장의 위치 주소 등)는 서버가 위치 칸 422 로 거절하는데, 화면은 위치 목록으로
     「이 위치는 지금 없습니다」를 보이므로 그 422 만 묵음한다. 다른 422(필터 값 오류 등)는 종전처럼 본문 오류 화면 -->
   <data-source id="banners" label_key="$t:sirsoft-hero_section.editor.data_source.banners" type="api" endpoint="/api/plugins/sirsoft-hero_section/admin/banners" method="GET" :auto_fetch="true" :auth_required="true" :refetchOnMount="true" loading_strategy="progressive">
-    <params position="{{query.position || 'home_hero'}}" target_key="{{query.target}}" status="{{query.status}}" search="{{query.search}}" sort_by="{{query.sort_by || 'sort_order'}}" sort_order="{{query.sort_order || 'asc'}}" page="{{query.page || 1}}" per_page="{{query.per_page || 20}}"/>
+    <params position="{{query.position || 'home_hero'}}" target_key="{{query.target}}" status="{{query.status}}" search="{{query.search}}" sort_by="{{query.sort_by || 'sort_order'}}" sort_order="{{query.sort_order || 'asc'}}" page="{{query.page || 1}}" per_page="{{query.per_page || 20}}" metrics_period="{{query.metrics_period || '30d'}}"/>
     <error-handling>
       <on-code code="403">
         <show-error-page target="content"/>
@@ -738,6 +738,18 @@
           </div>
         </section>
       </div>
+      <!-- 성과 기간 — 목록의 노출·클릭·클릭률 열이 셀 기간. 주소(metrics_period)에 남겨 새로고침·뒤로 가기에도 같은 기간을 보인다. 기본 30일 -->
+      <div data-ref="metrics_period_bar" data-if="{{_computed.targetReady}}" role="group" aria-label="$t:sirsoft-hero_section.admin.metrics.period_label" class="hs:flex hs:flex-wrap hs:items-center hs:justify-end hs:gap-2 hs:mb-3" data-testid="hero-metrics-period">
+        <span class="hs:text-sm hs-text-muted">$t:sirsoft-hero_section.admin.metrics.period_label</span>
+        <button data-each="p in {{['7d', '30d', '90d', 'all']}}" type="button" aria-pressed="{{(query.metrics_period || '30d') === p}}" class="{{(query.metrics_period || '30d') === p ? 'hs-btn hs-btn-primary hs:text-xs hs:px-3 hs:py-1' : 'hs-btn hs-btn-secondary hs:text-xs hs:px-3 hs:py-1'}}">
+          <on type="click">
+            <navigate path="/admin/plugins/sirsoft-hero_section/banners" :mergeQuery="true" :replace="true" transition_overlay_target="hero_banner_datagrid__body">
+              <query metrics_period="{{p === '30d' ? undefined : p}}"/>
+            </navigate>
+          </on>
+          {{$t('sirsoft-hero_section.admin.metrics.periods.' + p)}}
+        </button>
+      </div>
       <!-- 필터 줄 — 상태·제목 검색·순서 변경 -->
       <div data-ref="filter_bar" data-if="{{_computed.targetReady}}" class="hs:flex hs:flex-wrap hs:items-end hs:gap-3 hs:mb-4">
         <label class="hs:flex hs:flex-col hs:gap-1 hs:text-sm hs:text-gray-700 hs:dark:text-gray-300" htmlFor="hero_filter_status">
@@ -937,6 +949,21 @@
         <column field="sort_order" header="$t:sirsoft-hero_section.admin.list.column.order" width="70px">
           <cell>
             <span class="hs:tabular-nums hs:text-sm hs:text-gray-600 hs:dark:text-gray-400">{{row.sort_order + 1}}</span>
+          </cell>
+        </column>
+        <column field="metrics_impressions" header="$t:sirsoft-hero_section.admin.list.column.impressions" width="90px" align="right">
+          <cell>
+            <span class="hs:tabular-nums hs:text-sm hs:text-gray-700 hs:dark:text-gray-300">{{Number(row.metrics?.impressions ?? 0).toLocaleString()}}</span>
+          </cell>
+        </column>
+        <column field="metrics_clicks" header="$t:sirsoft-hero_section.admin.list.column.clicks" width="80px" align="right">
+          <cell>
+            <span class="hs:tabular-nums hs:text-sm hs:text-gray-700 hs:dark:text-gray-300">{{Number(row.metrics?.clicks ?? 0).toLocaleString()}}</span>
+          </cell>
+        </column>
+        <column field="metrics_ctr" header="$t:sirsoft-hero_section.admin.list.column.ctr" width="80px" align="right">
+          <cell>
+            <span class="hs:tabular-nums hs:text-sm hs:text-gray-700 hs:dark:text-gray-300">{{row.metrics?.ctr == null ? '-' : row.metrics.ctr + '%'}}</span>
           </cell>
         </column>
         <column field="created_at_display" header="$t:sirsoft-hero_section.admin.list.column.created_at" width="170px"/>

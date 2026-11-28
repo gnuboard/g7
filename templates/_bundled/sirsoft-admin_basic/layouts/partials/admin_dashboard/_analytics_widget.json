@@ -283,7 +283,7 @@
                             "type": "composite",
                             "name": "LineChart",
                             "props": {
-                                "labels": "{{(dashboard_analytics?.data?.series?.points ?? []).map(p => String(p.ts ?? '').slice(5, 10))}}",
+                                "labels": "{{(function(pts, unit) { return pts.map(p => { const ts = String(p.ts ?? '').replace('T', ' '); const base = unit === 'hour' ? ts.slice(5, 16) : (unit === 'month' ? ts.slice(0, 7) : (unit === 'year' ? ts.slice(0, 4) : ts.slice(5, 10))); return p.partial ? base + '*' : base; }); })(dashboard_analytics?.data?.series?.points ?? [], dashboard_analytics?.data?.series?.unit ?? 'day')}}",
                                 "datasets": "{{[{label: $t('admin.analytics.common.visitors'), data: (dashboard_analytics?.data?.series?.points ?? []).map(p => p.visitors ?? 0), color: '#7C3AED', fill: true}]}}",
                                 "height": 140,
                                 "showYAxis": false,

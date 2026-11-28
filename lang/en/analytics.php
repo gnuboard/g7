@@ -256,6 +256,10 @@ return [
         'fetch_success' => 'Loaded the visitor summary.',
         'disabled' => 'The public visitor summary is turned off.',
     ],
+    'online' => [
+        'fetch_success' => 'Loaded the online visitor count.',
+        'disabled' => 'The public online visitor count is turned off.',
+    ],
     // Field names in validation messages — settings fields match the admin analytics settings screen
     'attributes' => [
         'enabled' => 'visitor analytics collection',
@@ -303,6 +307,7 @@ return [
         'report_weekly_enabled' => 'weekly report email',
         'report_monthly_enabled' => 'monthly report email',
         'public_summary_enabled' => 'public visitor counter',
+        'public_online_enabled' => 'public online visitor count',
         'preset' => 'period preset',
         'from' => 'start date',
         'to' => 'end date',

@@ -193,6 +193,10 @@ effects:
   - counter_labels_are_announced_with_values
   - home_counter_source_is_gated_by_setting
   - home_counter_hides_when_disabled_or_failed
+  # 「현재」 칸
+  - home_online_source_is_gated_by_setting
+  - counter_renders_online_cell
+  - counter_hides_missing_cells
   - home_counter_labels_exist_in_ko_and_en
   - preset_survives_reload_screen_change_and_subtab
   - csv_download_is_text_csv_with_bom

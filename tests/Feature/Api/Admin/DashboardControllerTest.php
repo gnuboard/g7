@@ -9,6 +9,7 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\DashboardService;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -40,6 +41,18 @@ class DashboardControllerTest extends TestCase
         // 리소스·시스템 알림 API 는 화면 카드와 같은 전용 권한을 요구한다(7.1.0 — 전에는 dashboard.read 하나로 열렸다).
         $this->admin = $this->createAdminUser(['core.dashboard.read', 'core.dashboard.resources', 'core.dashboard.alerts']);
         $this->token = $this->admin->createToken('test-token')->plainTextToken;
+    }
+
+    /**
+     * 테스트가 고정한 지금을 풉니다.
+     *
+     * @return void 반환값 없음
+     */
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
     }
 
     /**
@@ -342,6 +355,144 @@ class DashboardControllerTest extends TestCase
 
         $response->assertStatus(200);
         $this->assertEquals('up', $response->json('data.total_users.trend'));
+    }
+
+    // ========================================================================
+    // 회원 현황 (대시보드 회원 칸·그래프) 테스트
+    // ========================================================================
+
+    /**
+     * 지금을 2026-11-28(토) 01:00 UTC(서울 10:00)로, 사이트 표준시를 서울로 고정하고
+     * 이미 있는 회원(관리자)을 경계와 무관한 과거 가입·로그인 없음으로 옮깁니다.
+     *
+     * @return void 반환값 없음
+     */
+    private function freezeSeoulSaturday(): void
+    {
+        config(['app.default_user_timezone' => 'Asia/Seoul']);
+        Carbon::setTestNow(Carbon::parse('2026-11-28 01:00:00', 'UTC'));
+        User::query()->update([
+            'created_at' => '2025-01-01 00:00:00',
+            'last_login_at' => null,
+            'withdrawn_at' => null,
+            'timezone' => 'Asia/Seoul',
+        ]);
+    }
+
+    /**
+     * 통계의 회원 칸이 오늘·이번 주·이번 달·이번 주 활동 수와 그 기간을 함께 싣는다.
+     *
+     * @scenario case=dashboard_stats_user_cells
+     *
+     * @effects dashboard_stats_total_users_carry_period_counts_and_periods
+     *
+     * @return void 반환값 없음
+     */
+    public function test_stats_total_users_include_period_counts_and_periods(): void
+    {
+        $this->freezeSeoulSaturday();
+        // 서울 오늘 01:00 — 오늘·이번 주·이번 달·이번 주 활동
+        User::factory()->create(['created_at' => '2026-11-27 16:00:00', 'last_login_at' => '2026-11-27 16:00:00']);
+        // 서울 월요일 00:30 — 이번 주·이번 달
+        User::factory()->create(['created_at' => '2026-11-22 15:30:00']);
+        // 서울 일요일 23:30 — 이번 달만(그때 로그인도 지난주)
+        User::factory()->create(['created_at' => '2026-11-22 14:30:00', 'last_login_at' => '2026-11-22 14:30:00']);
+        // 서울 10월 31일 23:30 — 어느 칸에도 없음
+        User::factory()->create(['created_at' => '2026-10-31 14:30:00']);
+
+        $response = $this->authRequest()->getJson('/api/admin/dashboard/stats');
+
+        $response->assertOk();
+        $cell = $response->json('data.total_users');
+        $this->assertSame(1, $cell['today']);
+        $this->assertSame(2, $cell['this_week']);
+        $this->assertSame(3, $cell['this_month']);
+        $this->assertSame(1, $cell['active_this_week']);
+        $this->assertSame([
+            'today' => ['start_date' => '2026-11-28', 'end_date' => '2026-11-28'],
+            'week' => ['start_date' => '2026-11-23', 'end_date' => '2026-11-28'],
+            'month' => ['start_date' => '2026-11-01', 'end_date' => '2026-11-28'],
+        ], $cell['periods']);
+    }
+
+    /**
+     * 회원 현황 그래프가 최근 7일(서울 달력) 날짜별 가입·탈퇴와 합계, 직전 7일 대비 증감률을 돌려준다.
+     *
+     * @scenario case=dashboard_user_graph
+     *
+     * @effects dashboard_user_graph_returns_seven_days_totals_and_change
+     *
+     * @return void 반환값 없음
+     */
+    public function test_user_graph_returns_seven_days_with_totals_and_change(): void
+    {
+        $admin = $this->createAdminUser(['core.dashboard.read', 'core.users.read']);
+        $this->freezeSeoulSaturday();
+        User::factory()->create(['created_at' => '2026-11-24 16:30:00']); // 서울 11-25 — 이번 기간
+        User::factory()->create(['created_at' => '2026-11-21 15:30:00']); // 서울 11-22 00:30 — 이번 기간 첫날
+        User::factory()->create(['created_at' => '2026-11-21 14:30:00']); // 서울 11-21 23:30 — 직전 기간
+        User::factory()->create(['created_at' => '2025-01-01 00:00:00', 'withdrawn_at' => '2026-11-27 03:00:00']); // 서울 11-27 탈퇴
+
+        $response = $this->authAs($admin)->getJson('/api/admin/dashboard/user-graph');
+
+        $response->assertOk();
+        $data = $response->json('data');
+        $this->assertSame(
+            ['2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28'],
+            array_column($data['days'], 'date')
+        );
+        $byDate = array_column($data['days'], null, 'date');
+        $this->assertSame(1, $byDate['2026-11-22']['joined']);
+        $this->assertSame(1, $byDate['2026-11-25']['joined']);
+        $this->assertSame(0, $byDate['2026-11-24']['joined']);
+        $this->assertSame(1, $byDate['2026-11-27']['withdrawn']);
+        $this->assertSame(2, $data['total_joined']);
+        $this->assertSame(1, $data['total_withdrawn']);
+        $this->assertEquals(100.0, $data['joined_change'], '직전 7일 1명 → 이번 7일 2명');
+        $this->assertNull($data['withdrawn_change'], '직전 7일 탈퇴 0명이면 비교할 수 없다');
+    }
+
+    /**
+     * 직전 7일이 비어 있으면 가입·탈퇴 증감률은 모두 null 이다.
+     *
+     * @scenario case=dashboard_user_graph_no_previous
+     *
+     * @effects dashboard_user_graph_change_null_when_previous_zero
+     *
+     * @return void 반환값 없음
+     */
+    public function test_user_graph_change_is_null_when_previous_period_is_empty(): void
+    {
+        $admin = $this->createAdminUser(['core.dashboard.read', 'core.users.read']);
+        $this->freezeSeoulSaturday();
+        User::factory()->create(['created_at' => '2026-11-26 03:00:00', 'withdrawn_at' => '2026-11-27 03:00:00']);
+
+        $response = $this->authAs($admin)->getJson('/api/admin/dashboard/user-graph');
+
+        $response->assertOk()
+            ->assertJsonCount(7, 'data.days')
+            ->assertJsonPath('data.total_joined', 1)
+            ->assertJsonPath('data.total_withdrawn', 1)
+            ->assertJsonPath('data.joined_change', null)
+            ->assertJsonPath('data.withdrawn_change', null);
+    }
+
+    /**
+     * 대시보드 조회 권한만 있고 회원 조회 권한이 없으면 회원 현황 그래프는 403 이다.
+     *
+     * @scenario case=dashboard_user_graph_forbidden
+     *
+     * @effects dashboard_user_graph_requires_users_read_permission
+     *
+     * @return void 반환값 없음
+     */
+    public function test_user_graph_returns_403_without_users_read_permission(): void
+    {
+        $user = $this->createAdminUser(['core.dashboard.read']);
+
+        $this->authAs($user)->getJson('/api/admin/dashboard/user-graph')->assertStatus(403);
+        // 기본 관리자(대시보드 권한 묶음, 회원 조회 없음)도 같다
+        $this->authRequest()->getJson('/api/admin/dashboard/user-graph')->assertStatus(403);
     }
 
     // ========================================================================

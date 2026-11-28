@@ -128,6 +128,34 @@ class VisitService
     }
 
     /**
+     * 살아 있음 신호 — 이 방문자의 열린 방문 하나의 「마지막으로 화면을 본 시각」만 당깁니다.
+     *
+     * 수집 비콘과 같은 식별(쿠키·익명 지문)로 방문자 키를 구하고, 방문 이어짐 판정과 같은 창 안에 열린 방문이
+     * 있을 때만 `last_seen_at` 을 지금으로 바꾼다. 방문을 새로 만들지 않고 액션·페이지뷰·체류 시간·
+     * `last_action_at`·일 집계를 건드리지 않는다 — 그래서 30분 뒤에는 탭이 열려 있어도 방문이 끝난다.
+     * 동의가 필요한 모드에서 동의가 없으면 아무것도 하지 않는다(그 방문자는 애초에 수집되지 않았다).
+     *
+     * @param  TrackingRequest  $request  신호 요청
+     * @param  AnalyticsConfig  $config  설정
+     * @return bool 갱신한 방문이 있으면 true
+     */
+    public function touch(TrackingRequest $request, AnalyticsConfig $config): bool
+    {
+        // null 은 「동의 게이트가 없는 모드」다 — 거절은 false 일 때만이다(수집 파이프라인의 판정과 같다).
+        if ($this->privacy->hasAnalyticsConsent($request, $config) === false) {
+            return false;
+        }
+
+        $identity = $this->identify($request, $config);
+
+        return $this->visits->touchOpenVisit(
+            $identity['key'],
+            AnalyticsClock::visitWindowStart($config->visitTimeoutMinutes),
+            AnalyticsClock::now(),
+        );
+    }
+
+    /**
      * 수집 요청을 적재합니다.
      *
      * @param  TrackingRequest  $request  수집 요청
@@ -892,6 +920,8 @@ class VisitService
             'actions_count' => $visit->actions_count + ($merged ? 0 : 1),
             'pageviews_count' => $pageviews,
             'last_action_at' => AnalyticsClock::now(),
+            // 액션도 「화면을 보고 있다」는 신호다 — 현재 접속자 판정(last_seen_at)을 함께 당긴다
+            'last_seen_at' => AnalyticsClock::now(),
             // 페이지를 하나만 보고 떠나면 이탈이다. 두 번째 페이지가 오는 순간 풀린다.
             'is_bounce' => $pageviews <= 1,
         ];

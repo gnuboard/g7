@@ -9,7 +9,7 @@
 
 ## 목차
 
-- [코어](#코어) (746)
+- [코어](#코어) (749)
 - [기본 제공 확장](#기본-제공-확장) (19)
 - [사용 중단](#사용-중단)
 - [이름을 조립하는 발화처](#이름을-조립하는-발화처)
@@ -52,6 +52,7 @@
 | `core.analytics.opt_out_changed` | action | 1 |  |
 | `core.analytics.opt_out_validation_rules` | filter | 2 |  |
 | `core.analytics.period_validation_rules` | filter | 2 |  |
+| `core.analytics.ping_validation_rules` | filter | 2 |  |
 | `core.analytics.privacy_mode_changed` | action | 1 |  |
 | `core.analytics.purge_all` | filter | 1 |  |
 | `core.analytics.purge_validation_rules` | filter | 2 |  |
@@ -694,7 +695,8 @@
 | `core.thumbnail.after_pregenerate` | action | 3 |  |
 | `core.thumbnail.after_purge` | action | 1 |  |
 | `core.thumbnail.before_pregenerate` | action | 3 |  |
-| `core.thumbnail.before_purge` | action | 2 |  |
+| `core.thumbnail.before_purge` | action | 4 |  |
+| `core.thumbnail.estimate_validation_rules` | filter | 2 |  |
 | `core.thumbnail.filter_animated_original` | filter | 4 |  |
 | `core.thumbnail.filter_presets` | filter | 1 |  |
 | `core.thumbnail.filter_processors` | filter | 1 |  |
@@ -703,6 +705,7 @@
 | `core.thumbnail.filter_url_patterns` | filter | 1 |  |
 | `core.thumbnail.pregenerate_validation_rules` | filter | 2 |  |
 | `core.thumbnail.purge_validation_rules` | filter | 2 |  |
+| `core.thumbnail.scopes_validation_rules` | filter | 2 |  |
 | `core.thumbnail.stats_validation_rules` | filter | 2 |  |
 | `core.unique_id.after_generate` | action | 2 |  |
 | `core.unique_id.before_generate` | action | 1 |  |

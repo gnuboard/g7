@@ -49,7 +49,11 @@ axes:
   # 훅 리스너가 큐를 타는가. 수집·검색 리스너는 `sync => true` 라 발화 자리에서 돌고
   # (방문 1건이 잡 1개가 되지 않도록), 활동 로그 같은 리스너는 큐로 간다.
   dispatch: [sync, queue]
-  visit_state: [new, open, timed_out, max_actions]
+  visit_state: [new, open, timed_out, max_actions, none]
+  # 살아 있음 신호 — 탭이 보이는 동안 1분마다, 30분 무입력이면 멈춤
+  signal: [ping]
+  tab: [visible, hidden]
+  idle: [30m]
   # 같은 방문자의 적재를 방문자 키 잠금으로 한 줄로 세우는가 — 캐시 저장소가 정한다
   store_lock: [database, redis, file, array]
   lock_state: [free, held, store_error]
@@ -227,6 +231,13 @@ effects:
   - spa_navigation_sends_another_beacon
   - admin_template_does_not_track
 
+  # 살아 있음 신호
+  - ping_every_minute_while_tab_visible
+  - ping_paused_while_tab_hidden
+  - ping_stops_after_idle_and_resumes_on_input
+  - ping_requires_a_sent_pageview_and_stops_with_tracker
+  - ping_respects_consent_gate
+  - ping_not_sent_when_collection_disabled
 test_files:
   - resources/js/core/analytics/__tests__/publicApi.test.ts
   - resources/js/core/analytics/__tests__/payloadContract.test.ts

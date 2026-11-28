@@ -7,18 +7,18 @@ use App\Services\SettingsService;
 use Tests\TestCase;
 
 /**
- * 설정 스키마 — 45키 전수·기본값 범위·공개 노출 통제.
+ * 설정 스키마 — 46키 전수·기본값 범위·공개 노출 통제(public_online_enabled 추가).
  *
  * `frontend_schema` 에서 `expose` 를 빠뜨리면 보존일·임계치·차단 목록까지 공개 페이지의
  * `G7Config.settings` 로 샌다. 새 키를 더할 때 가장 잊기 쉬운 자리라 목록을 고정한다.
  */
 class SettingsSchemaTest extends TestCase
 {
-    /** 계획서 §4.1 이 ✅ 로 표시한 공개 키 11개 */
+    /** 계획서 §4.1 이 ✅ 로 표시한 공개 키 11개 + 현재 접속자 표시 */
     private const EXPOSED = [
         'enabled', 'privacy_mode', 'respect_dnt', 'excluded_url_patterns', 'exclude_prefetch',
         'track_downloads', 'track_outlinks', 'download_extensions',
-        'realtime_poll_seconds', 'realtime_window_minutes', 'public_summary_enabled',
+        'realtime_poll_seconds', 'realtime_window_minutes', 'public_summary_enabled', 'public_online_enabled',
     ];
 
     /** 계획서 §4.1 의 정수 범위 */
@@ -51,7 +51,7 @@ class SettingsSchemaTest extends TestCase
     }
 
     /**
-     * 기본값 45키가 스키마 45키와 정확히 같고 카테고리에 등록돼 있다.
+     * 기본값 46키가 스키마 46키와 정확히 같고 카테고리에 등록돼 있다.
      *
      * @scenario mode=full
      *
@@ -59,13 +59,13 @@ class SettingsSchemaTest extends TestCase
      *
      * @return void 없음
      */
-    public function test_defaults_and_schema_cover_the_same_45_keys(): void
+    public function test_defaults_and_schema_cover_the_same_46_keys(): void
     {
         $file = $this->defaultsFile();
         $defaults = array_keys($file['defaults']['analytics']);
         $schema = array_keys($file['frontend_schema']['analytics']['fields']);
 
-        $this->assertCount(45, $defaults);
+        $this->assertCount(46, $defaults);
         $this->assertEqualsCanonicalizing($defaults, $schema, '기본값과 스키마의 키 집합이 다르다');
         $this->assertContains('analytics', $file['_meta']['categories']);
         $this->assertArrayNotHasKey('merge_into', $file['frontend_schema']['analytics'], '자기 이름으로 실려야 한다');
@@ -105,7 +105,7 @@ class SettingsSchemaTest extends TestCase
     }
 
     /**
-     * 공개 설정에는 ✅ 11키만 실리고 나머지 34키는 명시적으로 막혀 있다(모두 45키).
+     * 공개 설정에는 ✅ 12키만 실리고 나머지 34키는 명시적으로 막혀 있다(모두 46키).
      *
      * @scenario mode=full
      *
@@ -134,7 +134,7 @@ class SettingsSchemaTest extends TestCase
     }
 
     /**
-     * 런타임 값 객체가 45키 중 표시 전용 1키를 뺀 전부를 읽는다.
+     * 런타임 값 객체가 46키 중 표시 전용 1키를 뺀 전부를 읽는다.
      *
      * @scenario mode=full
      *

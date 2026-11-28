@@ -111,6 +111,15 @@
 폭 미디어를 품은 의미 클래스 사본(`hs-grid-3col-responsive`·`hs-grid-2col-responsive`·`hs-page-title`·`hs-admin-page-content-responsive` 등)도 쓰지 않습니다. 같은 값을 접두 유틸과 `responsive` 구간으로 적습니다 — 예를 들어 넓은 화면에서 3열이 되는 입력 줄은 `class="hs:grid hs:grid-cols-1 hs:gap-4 hs:items-start"` 에 `<responsive on="1024-" class="hs:grid hs:grid-cols-3 hs:gap-4 hs:items-start"/>` 를 둡니다. 알림 상자 다음 칸 여백처럼 그 클래스에 기대던 형제 규칙은 그 자리에 여백 유틸(`hs:mb-4` 등)을 직접 줍니다.
 <!-- @intent END -->
 
+## 노출·클릭 보고 (1.0.2)
+
+`HeroSlider` 가 `resources/js/support/bannerTracking.ts` 의 `useBannerTracking({ enabled, rootRef, activeBannerId })` 로 보고한다. 공개 배너 응답은 방문자 공용 캐시라 서버가 노출을 셀 수 없기 때문이다.
+
+- 켜는 조건: `!!position && !editorAttrs && !forceDevice` — 관리자 미리보기(기기 고정·위치 없음)·편집기·위치 없는 렌더는 보내지 않는다. 배너 수정 권한(`editable`, 「관리자에서 수정」 링크)은 조건이 아니다 — 수정 권한 관리자가 사이트에서 본 노출·클릭도 센다.
+- 노출: 슬라이더 루트에 `IntersectionObserver`(문턱 0·0.5·1)를 걸고, 절반 이상 보이는 동안 활성 슬라이드 배너를 마운트 단위 `Set` 에 처음 넣을 때만 큐에 쌓는다(자동 슬라이드가 여러 바퀴 돌아도 배너별 1회, 새 마운트는 다시 셈). 슬라이더는 받는 동안 스켈레톤(루트 없음)을 먼저 그리므로 관찰은 렌더마다 지금 루트가 관찰 중인 요소와 다른지 보고 다시 건다 — 의존 배열로만 걸면 스켈레톤 뒤 실제 루트에 관찰이 붙지 않아 노출이 한 건도 나가지 않는다.
+- 클릭: 슬라이드 링크(`a.hs-slider__link`·`a.hs-slider__button`, `data-banner-id`)의 `onClickCapture`·`onAuxClick`(가운데 버튼)에서 쌓인 노출을 먼저 비우고 클릭 1건을 바로 보낸다. `preventDefault` 하지 않는다. 끌어 넘기고 손을 뗀 클릭(Swiper `allowClick === false` — Swiper 가 이동을 막는 클릭)은 보내지 않는다.
+- 전송: 2초마다·`pagehide`·탭 숨김 때 `fetch(apiUrl('/api/plugins/sirsoft-hero_section/track'), { method: 'POST', keepalive: true, credentials: 'same-origin' })`, 없으면 `navigator.sendBeacon`. 한 요청 20건씩 나누고 실패는 무시한다(서버는 늘 204).
+
 ## 유튜브 재도입 때 참고
 
 유튜브 등 제3자 영상 플랫폼 배너는 2026-11 에 뺐다(추후 보완 출시). 다시 넣을 때 아래 실측을 먼저 본다.

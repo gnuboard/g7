@@ -1,3 +1,4 @@
+// e2e:allow 시험 대역 — 실제 Swiper 끌기는 Playwright 실측이 덮는다
 /**
  * @file swiperMock.tsx
  * @description jsdom 용 `swiper/react` 대역 — 실제 Swiper 는 레이아웃 크기를 재서 넘기므로(무한 반복·자동 재생 시각) jsdom
@@ -14,6 +15,8 @@ export interface FakeSwiper {
   destroyed: boolean;
   initialized: boolean;
   realIndex: number;
+  /** 끌기 뒤 클릭을 막는 중이면 false — 실제 Swiper 가 손을 떼며 정한다(테스트가 직접 바꾼다) */
+  allowClick: boolean;
   autoplay: { running: boolean; start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn> };
   slideNext: ReturnType<typeof vi.fn>;
   slidePrev: ReturnType<typeof vi.fn>;
@@ -38,6 +41,7 @@ export const Swiper: React.FC<Record<string, any>> = (props) => {
       destroyed: false,
       initialized: true,
       realIndex: 0,
+      allowClick: true,
       autoplay: {
         running: !!props.autoplay,
         start: vi.fn(() => { instance.autoplay.running = true; }),

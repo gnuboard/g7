@@ -16,8 +16,11 @@
 
 ---
 
-> **조회 기간은 최대 366일입니다.** 관리자 조회 API 의 `from`~`to` 가 366일을 넘으면 **422**(`range_too_long`)입니다 —
-> 몇 년치를 한 번에 합산하면 집계 표를 통째로 훑게 되므로, 긴 추이는 월·년 단위로 나눠 봅니다.
+> **조회 기간 상한은 시계열 단위마다 다릅니다.** 시간·일 단위 366일, 주 731일, 월 3,660일, 연 36,600일이고, 넘으면
+> **422**(`range_too_long`, 문구에 그 단위의 상한 일수)입니다. 단위를 생략·`auto` 로 두면 구간 길이로 고른 단위(아래
+> `series.unit` 규칙)의 상한을 씁니다 — 그래서 `preset=12m`·`all` 처럼 1년이 넘는 기간도 주·월로 묶여 한 번에 열립니다.
+> 상위 목록(`reports/{report}`)·봇·유입 주소·방문 목록·시간대 패턴처럼 시계열이 아닌 조회는 단위를 생략하면 일 단위라
+> 지금처럼 366일까지입니다 — 몇 년치 차원 행을 한 번에 합산하면 집계 표를 통째로 훑게 되기 때문입니다.
 
 > **422 오류 문구는 필드 키 대신 항목명을 씁니다.** 예를 들어 `to` 가 `from` 보다 앞서면 「종료일 필드는 시작일 이후
 > 또는 같은 날짜여야 합니다.」로 나옵니다. 설정 저장(`PUT …/settings` · 환경설정의 방문자 통계 탭)도 관리자 화면의 항목
@@ -170,7 +173,7 @@ Set-Cookie: g7_vid=3f2a...; Path=/; Max-Age=34128000; HttpOnly; SameSite=Lax
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| preset | query | string | 아니오 | today, yesterday, 7d, 30d, 90d, this_month, last_month, this_year | 기간 프리셋. 기본 `7d` |
+| preset | query | string | 아니오 | today, yesterday, 7d, 30d, 90d, this_month, last_month, this_year, 12m, all | 기간 프리셋. 기본 `7d`. `12m` 은 11개월 전 1일 ~ 오늘, `all` 은 일 집계 첫날 ~ 오늘(집계가 없으면 오늘 하루) |
 | from | query | date | 아니오 | Y-m-d | 조회 시작일. 주면 `preset` 보다 우선한다 (주소를 공유했을 때 보던 화면이 그대로 열려야 하므로) |
 | to | query | date | 아니오 | Y-m-d, `from` 이후 | 조회 종료일. `from` 만 주면 그 하루 |
 | unit | query | string | 아니오 | auto, hour, day, week, month, year | 시계열 단위. 기본 `auto` (구간 길이로 고름) |
@@ -188,7 +191,7 @@ Set-Cookie: g7_vid=3f2a...; Path=/; Max-Age=34128000; HttpOnly; SameSite=Lax
 | kpi.change_pct | float\|null | 어제 대비 증감률. 어제가 0 이면 `null` (「무한 % 증가」로 적으면 오해를 부른다) |
 | series.unit | string | 실제로 쓰인 시계열 단위 |
 | series.unit_downgraded | boolean | 시간 단위를 요청했으나 그 집계의 보존기간 밖이라 일 단위로 낮춘 경우 `true` |
-| series.points[] | array | `{ts, visits, visitors, pageviews, bounces, bounce_rate, avg_time, pages_per_visit, new_visitors, returning_visitors}`. 신규·재방문은 쿠키를 쓰는 모드에서만 센다 — 칸의 행이 모두 익명 모드면 `null`(모름), 하나라도 값이 있으면 값이 있는 행만 더한다. 기록이 없는 칸도 0 으로 채워 한 칸씩 나간다 — 건너뛰면 차트가 앞뒤 칸을 곧장 이어 그려 추이가 거짓이 된다. 지금 시간·오늘 뒤의 칸은 만들지 않는다. 기간 전체에 기록이 하나도 없으면 빈 배열이다 (화면이 「선택 기간에 기록이 없습니다」를 띄운다) |
+| series.points[] | array | `{ts, visits, visitors, pageviews, bounces, bounce_rate, avg_time, pages_per_visit, new_visitors, returning_visitors}`. 신규·재방문은 쿠키를 쓰는 모드에서만 센다 — 칸의 행이 모두 익명 모드면 `null`(모름), 하나라도 값이 있으면 값이 있는 행만 더한다. 기록이 없는 칸도 0 으로 채워 한 칸씩 나간다 — 건너뛰면 차트가 앞뒤 칸을 곧장 이어 그려 추이가 거짓이 된다. 지금 시간·오늘 뒤의 칸은 만들지 않는다. 기간 전체에 기록이 하나도 없으면 빈 배열이다 (화면이 「선택 기간에 기록이 없습니다」를 띄운다). 주·월·연 단위의 점은 `partial`(boolean)을 더 싣는다 — 그 칸의 달력 구간이 조회 기간에 다 들어오지 않으면(이번 주·이번 달·올해처럼 아직 끝나지 않았거나 기간 경계에 걸림) `true` |
 | top.pages / top.referrers / top.countries | array | 상위 목록 (설정 `top_n_overview` 건) |
 | realtime.count / realtime.visitors[] | integer / array | 현재 접속자 수와 최근 목록. 이 경로에서는 주소를 담지 않는다 |
 | meta.mode | string | 개인정보 수집 모드 (full, consent, anonymous) |
@@ -214,7 +217,7 @@ Set-Cookie: g7_vid=3f2a...; Path=/; Max-Age=34128000; HttpOnly; SameSite=Lax
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| preset | query | string | 아니오 | today, yesterday, 7d, 30d, 90d, this_month, last_month, this_year | 기간 프리셋. 기본 `7d` |
+| preset | query | string | 아니오 | today, yesterday, 7d, 30d, 90d, this_month, last_month, this_year, 12m, all | 기간 프리셋. 기본 `7d`. `12m` 은 11개월 전 1일 ~ 오늘, `all` 은 일 집계 첫날 ~ 오늘(집계가 없으면 오늘 하루) |
 | from | query | date | 아니오 | Y-m-d | 조회 시작일. 주면 `preset` 보다 우선한다 (주소를 공유했을 때 보던 화면이 그대로 열려야 하므로) |
 | to | query | date | 아니오 | Y-m-d, `from` 이후 | 조회 종료일. `from` 만 주면 그 하루 |
 | unit | query | string | 아니오 | auto, hour, day, week, month, year | 시계열 단위. 기본 `auto` (구간 길이로 고름) |
@@ -228,12 +231,13 @@ Set-Cookie: g7_vid=3f2a...; Path=/; Max-Age=34128000; HttpOnly; SameSite=Lax
 | --- | --- | --- |
 | unit | string | 실제 단위 (auto 는 구간 ≤2일 hour, ≤92일 day, ≤730일 week, 그 밖 month) |
 | unit_downgraded | boolean | 시간 집계 보존기간 밖을 시간 단위로 요청해 일 단위로 낮춘 경우 `true` |
-| points[] | array | `{ts, visits, visitors, pageviews, bounces, bounce_rate, avg_time, pages_per_visit, new_visitors, returning_visitors}` (신규·재방문의 `null` 규칙은 개요와 같다). 기록이 없는 칸도 0 으로 채워 한 칸씩 나간다 — 건너뛰면 차트가 앞뒤 칸을 곧장 이어 그려 추이가 거짓이 된다. 지금 시간·오늘 뒤의 칸은 만들지 않는다. 기간 전체에 기록이 하나도 없으면 빈 배열이다 (화면이 「선택 기간에 기록이 없습니다」를 띄운다) |
+| points[] | array | `{ts, visits, visitors, pageviews, bounces, bounce_rate, avg_time, pages_per_visit, new_visitors, returning_visitors}` (신규·재방문의 `null` 규칙은 개요와 같다). 기록이 없는 칸도 0 으로 채워 한 칸씩 나간다 — 건너뛰면 차트가 앞뒤 칸을 곧장 이어 그려 추이가 거짓이 된다. 지금 시간·오늘 뒤의 칸은 만들지 않는다. 기간 전체에 기록이 하나도 없으면 빈 배열이다 (화면이 「선택 기간에 기록이 없습니다」를 띄운다). 주·월·연 단위의 점은 `partial`(boolean)을 더 싣는다 — 그 칸의 달력 구간이 조회 기간에 다 들어오지 않으면(이번 주·이번 달·올해처럼 아직 끝나지 않았거나 기간 경계에 걸림) `true` |
 | freshness | object | [집계 신선도](#집계-신선도--화면-열-때-집계와-datafreshness) |
 
 **CSV 내려받기** — `?format=csv` 는 `ts, visits, visitors, pageviews, bounce_rate,
-avg_time_seconds, pages_per_visit, new_visitors, returning_visitors` 아홉 열입니다(신규·재방문을 알 수 없는
-칸은 빈 칸). 화면의 그래프를 운영자가 스프레드시트에서
+avg_time_seconds, pages_per_visit, new_visitors, returning_visitors, partial` 열 개 열입니다(신규·재방문을 알 수 없는
+칸은 빈 칸). 행은 화면과 같은 단위로 묶이고 `ts` 는 그 칸의 시작일입니다. `partial` 은 기간 일부만 합한 주·월·연 칸이면
+`1`, 아니면 `0` 입니다(시간·일 칸은 늘 `0`). 화면의 그래프를 운영자가 스프레드시트에서
 자기 방식대로 다시 그릴 수 있어야 하기 때문입니다. BOM·CRLF 규약은 목록 내려받기와 같고
 파일명은 `analytics-series-{from}_{to}.csv` 입니다.
 <!-- @generated:end:api.admin.analytics.series -->
@@ -250,7 +254,7 @@ avg_time_seconds, pages_per_visit, new_visitors, returning_visitors` 아홉 열�
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| preset | query | string | 아니오 | today, yesterday, 7d, 30d, 90d, this_month, last_month, this_year | 기간 프리셋. 기본 `7d` |
+| preset | query | string | 아니오 | today, yesterday, 7d, 30d, 90d, this_month, last_month, this_year, 12m, all | 기간 프리셋. 기본 `7d`. `12m` 은 11개월 전 1일 ~ 오늘, `all` 은 일 집계 첫날 ~ 오늘(집계가 없으면 오늘 하루) |
 | from | query | date | 아니오 | Y-m-d | 조회 시작일. 주면 `preset` 보다 우선한다 (주소를 공유했을 때 보던 화면이 그대로 열려야 하므로) |
 | to | query | date | 아니오 | Y-m-d, `from` 이후 | 조회 종료일. `from` 만 주면 그 하루 |
 | unit | query | string | 아니오 | auto, hour, day, week, month, year | 시계열 단위. 기본 `auto` (구간 길이로 고름) |
@@ -328,7 +332,7 @@ pages_per_visit`) 뒤에 **그 리포트의 부가 열**이 붙습니다. 내부
 | report | path | string | 예 | 리포트 이름 또는 별칭 | [상위 목록](#get-apiadminanalyticsreportsreport)과 같은 이름 규약 |
 | label | query | string | 예 | 최대 512자 | 목록 행의 **저장 라벨**(`data[].label`) — 화면용 `label_display` 가 아니다 |
 | preset · from · to | query | — | 아니오 | 기간 규약 | 목록과 같다 |
-| unit | query | string | 아니오 | auto, hour, day, week, month, year | 기본 `auto` — 92일까지 `day`, 그 뒤 `week`(기간 상한이 366일이라 월은 생기지 않는다). `hour` 는 차원 집계가 일 단위뿐이라 `day` 로 낮춘다 |
+| unit | query | string | 아니오 | auto, hour, day, week, month, year | 기본 `auto` — 92일까지 `day`, 730일까지 `week`, 그 뒤 `month`. `hour` 는 차원 집계가 일 단위뿐이라 `day` 로 낮춘다 |
 | exclude[] | query | array | 아니오 | admin, member | 목록과 같다 — 봇 리포트는 목록처럼 제외 토글을 적용하지 않고 봇 유형 행만 읽는다(통계 화면에서 켠 토글이 봇 화면으로 따라와도 추이가 비지 않게) |
 
 **응답 필드** (`data` 내부)
@@ -340,7 +344,7 @@ pages_per_visit`) 뒤에 **그 리포트의 부가 열**이 붙습니다. 내부
 | from · to | string | 실제 조회 기간 |
 | unit | string | 실제 단위 |
 | unit_downgraded | boolean | `hour` 를 요청해 `day` 로 낮췄으면 `true` |
-| points[] | array | `{ts, visits, hits, bounces, total_time_seconds, bounce_rate, avg_time}` — 유형 행을 날짜로 묶어 더한 값. 기록이 없는 칸은 0 으로 채우고, 기간 전체에 기록이 없으면 빈 배열 |
+| points[] | array | `{ts, visits, hits, bounces, total_time_seconds, bounce_rate, avg_time}` — 유형 행을 날짜로 묶어 더한 값. 기록이 없는 칸은 0 으로 채우고, 기간 전체에 기록이 없으면 빈 배열. 주·월·연 단위면 `partial`(그 칸이 조회 기간에 다 들어오지 않음)을 더 싣는다 |
 | freshness | object | [집계 신선도](#집계-신선도--화면-열-때-집계와-datafreshness) |
 
 없는 리포트 이름은 **404**, `label` 이 없으면 **422** 입니다.
@@ -429,7 +433,7 @@ CSV 는 제공하지 않습니다(내려받기는 사이트 목록 리포트가 
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| preset | query | string | 아니오 | today, yesterday, 7d, 30d, 90d, this_month, last_month, this_year | 기간 프리셋. 기본 `7d` |
+| preset | query | string | 아니오 | today, yesterday, 7d, 30d, 90d, this_month, last_month, this_year, 12m, all | 기간 프리셋. 기본 `7d`. `12m` 은 11개월 전 1일 ~ 오늘, `all` 은 일 집계 첫날 ~ 오늘(집계가 없으면 오늘 하루) |
 | from | query | date | 아니오 | Y-m-d | 조회 시작일. 주면 `preset` 보다 우선한다 (주소를 공유했을 때 보던 화면이 그대로 열려야 하므로) |
 | to | query | date | 아니오 | Y-m-d, `from` 이후 | 조회 종료일. `from` 만 주면 그 하루 |
 | unit | query | string | 아니오 | auto, hour, day, week, month, year | 시계열 단위. 기본 `auto` (구간 길이로 고름) |
@@ -464,7 +468,7 @@ CSV 는 제공하지 않습니다(내려받기는 사이트 목록 리포트가 
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| preset | query | string | 아니오 | today, yesterday, 7d, 30d, 90d, this_month, last_month, this_year | 기간 프리셋. 기본 `7d` |
+| preset | query | string | 아니오 | today, yesterday, 7d, 30d, 90d, this_month, last_month, this_year, 12m, all | 기간 프리셋. 기본 `7d`. `12m` 은 11개월 전 1일 ~ 오늘, `all` 은 일 집계 첫날 ~ 오늘(집계가 없으면 오늘 하루) |
 | from | query | date | 아니오 | Y-m-d | 조회 시작일. 주면 `preset` 보다 우선한다 (주소를 공유했을 때 보던 화면이 그대로 열려야 하므로) |
 | to | query | date | 아니오 | Y-m-d, `from` 이후 | 조회 종료일. `from` 만 주면 그 하루 |
 | unit | query | string | 아니오 | auto, hour, day, week, month, year | 시계열 단위. 기본 `auto` (구간 길이로 고름) |
@@ -510,7 +514,7 @@ CSV 는 제공하지 않습니다(내려받기는 사이트 목록 리포트가 
 
 | 필드 | 타입 | 용도/설명 |
 | --- | --- | --- |
-| count | integer | 그 구간에 움직인 서로 다른 방문자 수 |
+| count | integer | 그 구간에 화면을 띄워 둔 서로 다른 방문자 수 — 방문의 `last_seen_at`(마지막 액션, 또는 [살아 있음 신호](#post-apianalyticsping) 중 늦은 시각) 기준이라, 한 페이지를 띄워 두고 읽는 방문자도 센다 |
 | window_minutes | integer | 실제로 쓰인 구간 |
 | visitors[].visitor_key | string | 방문자 키 앞 8자 (전체는 내보내지 않는다) |
 | visitors[].page | string\|null | 마지막으로 본 페이지 — 리포트의 `label_display` 와 같은 화면용 모양(사이트 호스트 제거·인코딩 해제) |
@@ -902,6 +906,7 @@ _없음._
 | --- | --- | --- |
 | visitor | object | 화면의 「방문자 카드」가 읽는 한 덩어리 — `visitor_key`·`visitor_type`·`country_code`·`region_code`·`city`·`device_type`·`device_type_label`(화면용 기기 이름)·`country_name`(화면용 국가 이름)·`browser_name`·`browser_version`·`os_name`·`os_version`·`screen_resolution`·`browser_language`·`browser_language_label`·`locale`·`locale_label`(화면용 언어 이름, 가장 최근 방문 기준)·`visits`·`first_action_at`·`last_action_at`·`user_id`·`user_hash`·`user`(`{uuid, name, email}` — 목록과 같은 모양)·`is_returning`. 기간 안에 방문이 0건이어도 키와 유형은 남아 카드가 비지 않는다 |
 | visits[] | array | 방문과 그 안의 액션 타임라인·전환 (시간순). 액션마다 저장 이름 `name` 과 **화면용** `name_display`(사이트 호스트 제거·퍼센트 인코딩 해제)가 함께 온다 — 내보내기 파일(CSV·정보주체 JSON)은 `name` 만 싣는다 |
+| visits[].last_seen_at | string\|null | 그 방문에서 마지막으로 화면을 띄워 둔 시각(마지막 액션 또는 [살아 있음 신호](#post-apianalyticsping) 중 늦은 시각, 사이트 표준시, 7.2.2+). 정보주체 JSON 내보내기에도 실린다(CSV 열은 그대로) |
 | visits[].referrer_url | string\|null | 그 방문의 유입 주소 |
 | visits[] 부수정보 | mixed | 원장이 아는 그 방문의 값 전부 — `source`(`beacon`·`server`)·`visitor_type`·`ip`·`country_code`·`region_code`·`city`·`browser_name`·`browser_version`·`os_name`·`os_version`·`device_type`·`screen_resolution`·`browser_language`·`locale`·`is_returning`·`is_bounce`·`referrer_type`·`referrer_name`·`referrer_keyword`·`campaign_name`·`campaign_source`·`campaign_medium`·`pageviews`·`total_time_seconds`. 정보주체 내보내기 파일도 같은 값을 싣는다. **화면용**으로 `device_type_label`·`referrer_type_label`·`country_name`·`browser_language_label`·`locale_label`(요청 로케일 이름 — 번역이 없으면 코드)이 붙는다. 내보내기 파일·CSV 는 코드만 싣는다 |
 | visits[].conversions[] | array | 그 방문의 전환 — `occurred_at`·`goal_key`·`label`(전환 속성: 주문번호 등)·`revenue`·`currency`·`custom_dimensions` 에 **화면용** `goal_label`(선언된 목표 이름, 요청 로케일 — 전환 탭과 같은 이름. 등록부에 없는 목표는 `goal_key` 그대로)이 붙는다. 내보내기 파일은 `goal_label` 을 싣지 않는다 |
@@ -969,6 +974,58 @@ _없음._
 로그인 없이 누구나 부르므로 응답을 60초 캐시합니다.
 <!-- @generated:end:api.public.analytics.summary -->
 
+---
+
+### GET /api/analytics/online
+<!-- @generated:start:api.public.analytics.online -->
+- **라우트명**: `api.public.analytics.online`
+- **컨트롤러**: `App\Http\Controllers\Api\Public\AnalyticsOnlineController@index`
+- **인증/권한**: 공개 (인증 불필요) · `throttle:60,1,analytics_online`
+
+**요청 파라미터**
+
+_없음._
+
+**응답 필드** (`data` 내부)
+
+| 필드 | 타입 | 용도/설명 |
+| --- | --- | --- |
+| count | integer | 지금 접속 중인 방문자 수 — [실시간](#get-apiadminanalyticsrealtime)과 같은 판정(설정 `realtime_window_minutes` 안의 `last_seen_at`) |
+
+사용자 화면 방문자 카운터의 「현재」 칸이 읽는 값입니다 — 숫자 하나뿐입니다. 설정 `public_online_enabled`(기본
+`false`)가 꺼져 있으면 **404** 입니다(`public_summary_enabled` 와 같은 이유 — 꺼진 값을 0 으로 답하면 위젯이 「아무도
+없음」으로 그린다). 응답을 15초 캐시합니다.
+<!-- @generated:end:api.public.analytics.online -->
+
+---
+
+### POST /api/analytics/ping
+<!-- @generated:start:api.public.analytics.ping -->
+- **라우트명**: `api.public.analytics.ping`
+- **컨트롤러**: `App\Http\Controllers\Api\Public\AnalyticsPingController@store`
+- **인증/권한**: 공개 (인증 불필요) · `optional.sanctum` · `allow.pending_required_fields` · `throttle:30,1,analytics_ping`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| url | body | string | 아니오 | max 2048 | 지금 보고 있는 주소 |
+| res | body | string | 아니오 | `가로x세로` (2~5자리) | 화면 해상도. `0x0` 은 모름으로 비운다 |
+| lang · locale | body | string | 아니오 | max 16 · max 10 | 브라우저 언어·사이트 로케일 |
+| ch | body | object | 아니오 | — | 클라이언트 힌트 |
+| wd | body | boolean | 아니오 | — | 자동화 브라우저 표식 |
+
+방문자를 [수집 비콘](#post-apianalyticscollect)과 같은 키로 알아보려고 비콘이 싣는 식별 재료만 받습니다.
+
+**응답**: 언제나 **204**(본문 없음) — 검증 실패·수집 꺼짐·검수 서버·동의 거부·열린 방문 없음도 204 입니다
+([응답 계약](#응답-계약--왜-언제나-204-인가)).
+
+사이트 스크립트가 탭이 보이는 동안 60초마다 보내고, 30분 동안 입력(마우스·키보드·스크롤·터치)이 없거나 탭이 숨으면
+멈춥니다. 서버는 그 방문자의 **열린 방문 하나**의 `last_seen_at` 만 지금으로 당깁니다 — 방문을 새로 열거나
+페이지뷰·액션·체류 시간·일 집계는 바꾸지 않으므로 통계 수치는 신호로 늘지 않습니다. 동의 모드에서 동의를 거부한
+방문자는 바꾸지 않습니다. 검증 규칙은 `core.analytics.ping_validation_rules` 필터로 확장합니다.
+<!-- @generated:end:api.public.analytics.ping -->
+
 
 ---
 ---
@@ -978,6 +1035,7 @@ _없음._
 | 훅 | 종류 | 용도 |
 | --- | --- | --- |
 | `core.analytics.collect_validation_rules` | filter | 비콘 검증 규칙에 확장 필드를 더한다 |
+| `core.analytics.ping_validation_rules` | filter | 살아 있음 신호 검증 규칙에 확장 필드를 더한다 (인자 `($rules, FormRequest $request)`) |
 | `core.analytics.tracking_request_received` | action | 적재를 넘겨받는다. 코어 리스너가 `'sync' => true` 로 구독해 **요청 안에서** 돈다 — 구독하는 확장도 같은 전제로 쓴다 |
 | `core.analytics.after_track` | action | 적재 결과를 관찰한다 (방문 ID·액션 ID·종류) |
 | `core.analytics.visit_limit_exceeded` | action | 한 방문의 액션 상한 초과를 알린다 |

@@ -1,3 +1,4 @@
+// e2e:allow 대시보드 칩 순서 단언을 한 화면 구조에 맞춰 원래 단언으로 되돌림 — 화면 동작 무변경, 라이브는 Chrome MCP 대시보드 매트릭스.
 /**
  * 브라우저 검수에서 짚은 일곱 가지를 잠근다.
  *
@@ -99,8 +100,8 @@ describe('① 필터는 주소에 실리고 뒤로 가기로 되돌아간다', (
     const bar = loadLayout('partials/admin_analytics/_partial_period_bar.json');
     const navigates = navigateActions(bar);
 
-    // 모집단은 조각이 실제로 들고 있는 이동 전량이다 — 프리셋 8 · 달력 2 · 단위 1 · 제외 2 · 초기화 1.
-    expect(navigates.length, '기간 바의 이동 개수').toBe(14);
+    // 모집단은 조각이 실제로 들고 있는 이동 전량이다 — 프리셋 10(「최근 12개월」·「전체」 추가) · 달력 2 · 단위 1 · 제외 2 · 초기화 1.
+    expect(navigates.length, '기간 바의 이동 개수').toBe(16);
 
     const replacing = navigates.filter((a) => (a.params ?? a)?.replace === true);
     expect(

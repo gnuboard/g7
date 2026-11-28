@@ -58,7 +58,7 @@ class SeriesService
     {
         $types = $options['visitor_types'] ?? $this->humanTypes();
         $requested = (string) ($options['unit'] ?? 'auto');
-        $unit = $requested === 'auto' ? $this->autoUnit($from, $to) : $requested;
+        $unit = $requested === 'auto' ? self::resolveAutoUnit($from, $to) : $requested;
 
         $downgraded = false;
 
@@ -76,15 +76,48 @@ class SeriesService
         return [
             'unit' => $unit,
             'unit_downgraded' => $downgraded,
-            'points' => $points,
+            'points' => $this->markPartial($points, $from, $to, $unit),
         ];
+    }
+
+    /**
+     * 각 칸에 「기간 일부만 합한 칸」 표시(`partial`)를 붙입니다.
+     *
+     * 주·월·연 칸의 달력 구간이 조회 기간 [from, to] 를 다 덮지 못하면 그 칸은 일부 기간의 합이다 —
+     * 11월 27일까지 조회하면 11월 칸은 1~27일 합이다. 합산 방식은 바꾸지 않는다(월·연 합 = 일 합).
+     * 시간·일 칸은 늘 온전하다.
+     *
+     * @param  array<int, array<string, mixed>>  $points  점 목록 (`ts` 가 칸 시작)
+     * @param  string  $from  시작일 (Y-m-d)
+     * @param  string  $to  종료일 (Y-m-d)
+     * @param  string  $unit  단위 (hour, day, week, month, year)
+     * @return array<int, array<string, mixed>> `partial` 을 붙인 점 목록
+     */
+    private function markPartial(array $points, string $from, string $to, string $unit): array
+    {
+        $rangeStart = Carbon::parse($from)->startOfDay();
+        $rangeEnd = Carbon::parse($to)->startOfDay();
+
+        return array_map(static function (array $point) use ($unit, $rangeStart, $rangeEnd): array {
+            $start = Carbon::parse(substr((string) $point['ts'], 0, 10))->startOfDay();
+            $end = match ($unit) {
+                'week' => $start->copy()->addDays(6),
+                'month' => $start->copy()->endOfMonth()->startOfDay(),
+                'year' => $start->copy()->endOfYear()->startOfDay(),
+                default => null,
+            };
+
+            $point['partial'] = $end !== null && ($start->lessThan($rangeStart) || $end->greaterThan($rangeEnd));
+
+            return $point;
+        }, $points);
     }
 
     /**
      * 차원 라벨 하나의 추이를 만듭니다.
      *
      * 차원 집계는 일 단위뿐이라 시간 단위를 달라고 하면 일 단위로 낮추고 그 사실을 함께 보낸다.
-     * 자동 단위는 92일까지 일, 그 뒤는 주다(기간 상한이 366일이라 월은 생기지 않는다).
+     * 자동 단위는 92일까지 일, 730일까지 주, 그 뒤는 월이다(단위별 기간 상한은 PeriodRequest::maxRangeDays()).
      *
      * @param  string  $dimension  차원 이름
      * @param  string  $label  저장 라벨
@@ -104,7 +137,11 @@ class SeriesService
             $downgraded = true;
         } elseif ($requested === 'auto' || $requested === '') {
             $days = (int) Carbon::parse($from)->diffInDays(Carbon::parse($to)) + 1;
-            $unit = $days <= self::AUTO_DAY_MAX_DAYS ? 'day' : 'week';
+            $unit = match (true) {
+                $days <= self::AUTO_DAY_MAX_DAYS => 'day',
+                $days <= self::AUTO_WEEK_MAX_DAYS => 'week',
+                default => 'month',
+            };
         } else {
             $unit = $requested;
         }
@@ -114,7 +151,7 @@ class SeriesService
         return [
             'unit' => $unit,
             'unit_downgraded' => $downgraded,
-            'points' => $this->dimensionPoints($rows, $from, $to, $unit),
+            'points' => $this->markPartial($this->dimensionPoints($rows, $from, $to, $unit), $from, $to, $unit),
         ];
     }
 
@@ -216,11 +253,14 @@ class SeriesService
     /**
      * 구간 길이로 단위를 고릅니다.
      *
+     * 기간 검증(PeriodRequest)이 `auto` 의 실제 단위로 상한을 재려고 같은 규칙을 부른다 — 둘이 어긋나면
+     * 검증은 통과했는데 그린 단위의 상한을 넘는 일이 생긴다.
+     *
      * @param  string  $from  시작일 (Y-m-d)
      * @param  string  $to  종료일 (Y-m-d)
      * @return string 단위 (hour, day, week, month)
      */
-    private function autoUnit(string $from, string $to): string
+    public static function resolveAutoUnit(string $from, string $to): string
     {
         $days = (int) Carbon::parse($from)->diffInDays(Carbon::parse($to)) + 1;
 

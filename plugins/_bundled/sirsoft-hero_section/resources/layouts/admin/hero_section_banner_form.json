@@ -66,6 +66,22 @@
             "comment": "수정 진입일 때만 원본을 받아 폼에 한 번 심는다(initLocal). 성공 콜백에서 폼을 다시 쓰지 않는다 — 재조회가 손댄 값을 덮고 「고친 것 있음」 을 되살리지 않게"
         },
         {
+            "id": "banner_metrics",
+            "label_key": "$t:sirsoft-hero_section.editor.data_source.banner_metrics",
+            "type": "api",
+            "endpoint": "/api/plugins/sirsoft-hero_section/admin/banners/{{route.id}}/metrics",
+            "method": "GET",
+            "if": "{{!!route.id}}",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "background",
+            "params": {
+                "period": "{{_local.metricsPeriod || '30d'}}",
+                "unit": "{{(_local.metricsPeriod || '30d') === '12m' ? 'month' : 'day'}}"
+            },
+            "comment": "성과 카드 — 수정 화면에만. 기간 버튼이 _local.metricsPeriod 를 바꾸고 이 소스를 다시 부른다(12개월은 월 단위)"
+        },
+        {
             "id": "position_settings",
             "label_key": "$t:sirsoft-hero_section.editor.data_source.position_settings",
             "type": "api",
@@ -523,6 +539,163 @@
                                     "className": "hs:flex hs:flex-col hs:gap-6"
                                 },
                                 "children": [
+                                    {
+                                        "comment": "성과 — 수정 화면에만. 노출·클릭·클릭률 합계와 노출·클릭 두 선 그래프. 노출이 없으면 그래프 대신 안내. 12개월은 월 단위이고 첫·마지막 달은 일부 기간",
+                                        "id": "metrics_card",
+                                        "type": "basic",
+                                        "name": "Section",
+                                        "if": "{{!!route.id}}",
+                                        "props": {
+                                            "className": "hs-admin-card",
+                                            "data-testid": "hero-metrics-card"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "hs:flex hs:flex-wrap hs:items-center hs:justify-between hs:gap-2 hs:mb-3"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "H2",
+                                                        "props": {
+                                                            "className": "hs-card-title"
+                                                        },
+                                                        "text": "$t:sirsoft-hero_section.admin.metrics.title"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "props": {
+                                                            "role": "group",
+                                                            "aria-label": "$t:sirsoft-hero_section.admin.metrics.period_label",
+                                                            "className": "hs:flex hs:gap-2"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Button",
+                                                                "iteration": {
+                                                                    "source": "{{['30d', '90d', '12m']}}",
+                                                                    "item_var": "p"
+                                                                },
+                                                                "actions": [
+                                                                    {
+                                                                        "type": "click",
+                                                                        "handler": "sequence",
+                                                                        "actions": [
+                                                                            {
+                                                                                "handler": "setState",
+                                                                                "params": {
+                                                                                    "target": "local",
+                                                                                    "metricsPeriod": "{{p}}"
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "handler": "refetchDataSource",
+                                                                                "params": {
+                                                                                    "dataSourceId": "banner_metrics"
+                                                                                }
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                ],
+                                                                "props": {
+                                                                    "type": "button",
+                                                                    "aria-pressed": "{{(_local.metricsPeriod || '30d') === p}}",
+                                                                    "className": "{{(_local.metricsPeriod || '30d') === p ? 'hs-btn hs-btn-primary hs:text-xs hs:px-3 hs:py-1' : 'hs-btn hs-btn-secondary hs:text-xs hs:px-3 hs:py-1'}}"
+                                                                },
+                                                                "text": "{{$t('sirsoft-hero_section.admin.metrics.periods.' + p)}}"
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "metrics_totals",
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "hs:flex hs:flex-wrap hs:gap-x-6 hs:gap-y-1 hs:text-sm hs:text-gray-700 hs:dark:text-gray-300 hs:mb-3"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "props": {
+                                                            "className": "hs:tabular-nums",
+                                                            "data-testid": "hero-metrics-impressions"
+                                                        },
+                                                        "text": "$t:sirsoft-hero_section.admin.metrics.impressions|count={{Number(banner_metrics?.data?.totals?.impressions ?? 0).toLocaleString()}}"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "props": {
+                                                            "className": "hs:tabular-nums",
+                                                            "data-testid": "hero-metrics-clicks"
+                                                        },
+                                                        "text": "$t:sirsoft-hero_section.admin.metrics.clicks|count={{Number(banner_metrics?.data?.totals?.clicks ?? 0).toLocaleString()}}"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "props": {
+                                                            "className": "hs:tabular-nums",
+                                                            "data-testid": "hero-metrics-ctr"
+                                                        },
+                                                        "text": "$t:sirsoft-hero_section.admin.metrics.ctr|value={{banner_metrics?.data?.totals?.ctr == null ? '-' : banner_metrics.data.totals.ctr + '%'}}"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "metrics_chart_frame",
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "if": "{{(banner_metrics?.data?.totals?.impressions ?? 0) > 0}}",
+                                                "props": {
+                                                    "className": "hs:h-[200px]"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "id": "metrics_chart",
+                                                        "type": "composite",
+                                                        "name": "LineChart",
+                                                        "props": {
+                                                            "labels": "{{(banner_metrics?.data?.points ?? []).map(p => (banner_metrics?.data?.unit === 'month' ? String(p.ts).slice(0, 7) : String(p.ts).slice(5, 10)) + (p.partial ? '*' : ''))}}",
+                                                            "datasets": "{{[{label: $t('sirsoft-hero_section.admin.list.column.impressions'), data: (banner_metrics?.data?.points ?? []).map(p => p.impressions ?? 0), color: '#0EA5E9', fill: true}, {label: $t('sirsoft-hero_section.admin.list.column.clicks'), data: (banner_metrics?.data?.points ?? []).map(p => p.clicks ?? 0), color: '#F59E0B'}]}}",
+                                                            "height": "100%",
+                                                            "showLegend": true,
+                                                            "showYGrid": true,
+                                                            "showYAxis": true
+                                                        }
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "metrics_empty",
+                                                "type": "basic",
+                                                "name": "P",
+                                                "if": "{{banner_metrics !== undefined && (banner_metrics?.data?.totals?.impressions ?? 0) === 0}}",
+                                                "props": {
+                                                    "className": "hs:text-sm hs-text-muted"
+                                                },
+                                                "text": "$t:sirsoft-hero_section.admin.metrics.empty"
+                                            },
+                                            {
+                                                "id": "metrics_partial_note",
+                                                "type": "basic",
+                                                "name": "P",
+                                                "if": "{{banner_metrics?.data?.unit === 'month'}}",
+                                                "props": {
+                                                    "className": "hs:text-xs hs-text-muted hs:mt-2"
+                                                },
+                                                "text": "$t:sirsoft-hero_section.admin.metrics.partial_note"
+                                            }
+                                        ]
+                                    },
                                     {
                                         "comment": "기본 정보 — 노출 위치는 템플릿이 열어 둔 히어로섹션 자리(확장점) 이름과 같다",
                                         "id": "basic_card",

@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'metrics' => [
+        'range_too_long' => '성과는 한 번에 :days일까지 조회할 수 있습니다.',
+    ],
     'link_url' => [
         'unsafe' => '링크는 사이트 안 경로(/로 시작) 또는 http(s) 주소만 쓸 수 있습니다. //로 시작하는 주소와 javascript: 같은 주소는 쓸 수 없습니다.',
     ],
@@ -33,6 +36,13 @@ return [
         'dimensions' => '이미지 가로·세로는 4000픽셀 이하여야 합니다.',
     ],
     'attributes' => [
+        'metrics_period' => '성과 기간',
+        'metrics_from' => '성과 시작일',
+        'metrics_to' => '성과 종료일',
+        'metrics_unit' => '성과 단위',
+        'track_events' => '보고 이벤트',
+        'track_banner_id' => '배너',
+        'track_type' => '이벤트 종류',
         'target_key' => '대상',
         'target' => '대상',
         'keyword' => '검색어',

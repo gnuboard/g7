@@ -638,39 +638,47 @@
       </api-call>
     </sequence>
   </action>
-  <!-- 썸네일 비우기의 한 걸음 — 업로드 탭 저장 위치 줄의 「비우기」(origin row)와 「두 곳 모두 비우기」 확인 창(origin all)이
-       `_global.thumbnailPurgeRun` 을 깔고 부른다. 같은 디스크를 나눠 쓰는 위치나 규격 하나만 지우면 서버가 파일마다 판정해야 해서,
-       한 요청이 파일 전체를 훑지 않게 시간 예산만큼만 걷고 next_cursor 를 돌려준다. 다음 커서가 있으면 자기 자신을 다시 부르고,
-       위치별 삭제 수는 deleted 에 쌓는다(디스크를 통째로 비운 -1 은 개수를 세지 않았다는 뜻이라 -1 로 남긴다).
-       진행 상태가 전역 하나라 도는 동안 두 단추가 모두 잠겨 사슬이 겹치지 않는다. 끝나면 부른 곳에 맞게 알린다 — 개수를 세지 않은
-       위치가 있으면 「-1개」 대신 서버 문구를 보인다. 확인 창은 아직 맨 위에 열려 있을 때만 닫는다(그 사이 연 다른 창을 닫지 않게). -->
+  <!-- 썸네일 비우기 확인 창 열기 — 여는 곳(위치 줄 [비우기]·「원천별 비우기」·「두 곳 모두 비우기」)이 `_global.thumbnailPurge` 에 범위를 깔고 부른다.
+       창을 먼저 열고 예상 개수를 받는다 — 받는 동안 창은 「세는 중」이고 [비우기]는 잠긴다. 실패하면 개수를 모른다고 알리되 비우기는 막지 않는다. -->
+  <action name="thumbnailPurgeOpen">
+    <sequence>
+      <open-modal target="settings_thumbnail_purge_modal"/>
+      <api-call :auth_required="true" target="{{'/api/admin/thumbnails/estimate?location=' + encodeURIComponent(_global.thumbnailPurge?.location ?? 'all') + (_global.thumbnailPurge?.preset ? '&amp;preset=' + encodeURIComponent(_global.thumbnailPurge.preset) : '') + (_global.thumbnailPurge?.source ? '&amp;source=' + encodeURIComponent(_global.thumbnailPurge.source) : '') + (_global.thumbnailPurge?.scope ? '&amp;scope=' + encodeURIComponent(_global.thumbnailPurge.scope) : '')}}" method="GET">
+        <success>
+          <set-state target="global" thumbnailPurge.estimate="{{response?.data ?? {count: null, bytes: null, remote: true}}}"/>
+        </success>
+        <fail>
+          <set-state target="global" thumbnailPurge.estimate="{{({count: null, bytes: null, remote: null, failed: true})}}"/>
+        </fail>
+      </api-call>
+    </sequence>
+  </action>
+  <!-- 썸네일 비우기의 한 걸음 — 통합 확인 창(settings_thumbnail_purge_modal)의 [비우기]가 `_global.thumbnailPurgeRun` 을 깔고 부른다.
+       위치(location)·규격(preset)·원천(source)·범위(scope)를 그대로 싣는다. 같은 디스크를 나눠 쓰는 위치나 규격·원천 하나만 지우면 서버가 파일마다
+       판정해야 해서, 한 요청이 파일 전체를 훑지 않게 시간 예산만큼만 걷고 next_cursor 를 돌려준다. 다음 커서가 있으면 자기 자신을 다시 부르고,
+       응답의 키별 삭제 수(위치 키 또는 원천 키)는 deleted 에 쌓는다(디스크를 통째로 비운 -1 은 개수를 세지 않았다는 뜻이라 -1 로 남긴다).
+       진행 상태가 전역 하나라 도는 동안 모든 비우기 단추가 잠겨 사슬이 겹치지 않는다. 끝나면 지운 개수를 알리고(세지 않은 곳이 있으면 서버 문구),
+       사용량을 다시 센 뒤 확인 창이 아직 맨 위에 열려 있을 때만 닫는다(그 사이 연 다른 창을 닫지 않게). -->
   <action name="thumbnailPurgeStep">
     <api-call :auth_required="true" target="/api/admin/thumbnails/purge" method="POST">
-      <body location="{{_global.thumbnailPurgeRun?.location}}" preset="{{_global.thumbnailPurgeRun?.preset || undefined}}" cursor="{{_global.thumbnailPurgeRun?.cursor ?? null}}"/>
+      <body location="{{_global.thumbnailPurgeRun?.location}}" preset="{{_global.thumbnailPurgeRun?.preset || undefined}}" source="{{_global.thumbnailPurgeRun?.source || undefined}}" scope="{{_global.thumbnailPurgeRun?.scope || undefined}}" cursor="{{_global.thumbnailPurgeRun?.cursor ?? null}}"/>
       <success>
         <sequence>
-          <set-state target="global" thumbnailPurgeRun.cursor="{{response?.data?.next_cursor ?? null}}" thumbnailPurgeRun.deleted="{{['public', 'gated'].filter(k =&gt; (_global.thumbnailPurgeRun?.deleted ?? {})[k] !== undefined || (response?.data?.deleted ?? {})[k] !== undefined).reduce((acc, k) =&gt; ({ ...acc, [k]: ((_global.thumbnailPurgeRun?.deleted ?? {})[k] === -1 || (response?.data?.deleted ?? {})[k] === -1) ? -1 : ((_global.thumbnailPurgeRun?.deleted ?? {})[k] ?? 0) + ((response?.data?.deleted ?? {})[k] ?? 0) }), {})}}"/>
-          <switch on="{{response?.data?.next_cursor ? 'next' : (_global.thumbnailPurgeRun?.origin === 'all' ? 'done_all' : 'done_row')}}">
+          <set-state target="global" thumbnailPurgeRun.cursor="{{response?.data?.next_cursor ?? null}}" thumbnailPurgeRun.deleted="{{[...new Set([...Object.keys(_global.thumbnailPurgeRun?.deleted ?? {}), ...Object.keys(response?.data?.deleted ?? {})])].reduce((acc, k) =&gt; ({ ...acc, [k]: ((_global.thumbnailPurgeRun?.deleted ?? {})[k] === -1 || (response?.data?.deleted ?? {})[k] === -1) ? -1 : ((_global.thumbnailPurgeRun?.deleted ?? {})[k] ?? 0) + ((response?.data?.deleted ?? {})[k] ?? 0) }), {})}}"/>
+          <switch on="{{response?.data?.next_cursor ? 'next' : 'done'}}">
             <case when="next">
               <action-ref name="thumbnailPurgeStep"/>
             </case>
-            <case when="done_row">
+            <case when="done">
               <sequence>
-                <toast type="success" message="{{(_global.thumbnailPurgeRun?.deleted?.[_global.thumbnailPurgeRun?.location] ?? 0) === -1 ? (response?.message ?? '') : $t('admin.settings.upload.thumbnail.storage.purge_success', {count: _global.thumbnailPurgeRun?.deleted?.[_global.thumbnailPurgeRun?.location] ?? 0})}}"/>
-                <set-state target="global" :thumbnailPurgeRun="null"/>
+                <toast type="success" message="{{Object.values(_global.thumbnailPurgeRun?.deleted ?? {}).includes(-1) ? (response?.message ?? '') : $t('admin.settings.upload.thumbnail.storage.purge_success', {count: Object.values(_global.thumbnailPurgeRun?.deleted ?? {}).reduce((s, n) =&gt; s + (n ?? 0), 0)})}}"/>
                 <refetch-data-source dataSourceId="thumbnailStats"/>
-              </sequence>
-            </case>
-            <case when="done_all">
-              <sequence>
-                <toast type="success" message="{{Object.values(_global.thumbnailPurgeRun?.deleted ?? {}).includes(-1) ? (response?.message ?? '') : $t('admin.settings.upload.thumbnail.purge_all_modal.success', {public: _global.thumbnailPurgeRun?.deleted?.public ?? 0, gated: _global.thumbnailPurgeRun?.deleted?.gated ?? 0})}}"/>
-                <refetch-data-source dataSourceId="thumbnailStats"/>
-                <switch on="{{(_global.modalStack ?? []).slice(-1)[0] === 'settings_thumbnail_purge_all_modal' ? 'close' : 'keep'}}">
+                <switch on="{{(_global.modalStack ?? []).slice(-1)[0] === 'settings_thumbnail_purge_modal' ? 'close' : 'keep'}}">
                   <case when="close">
                     <close-modal/>
                   </case>
                 </switch>
-                <set-state target="global" :thumbnailPurgeRun="null" :thumbnailPurgeAll="null"/>
+                <set-state target="global" :thumbnailPurgeRun="null" :thumbnailPurge="null"/>
               </sequence>
             </case>
           </switch>
@@ -679,12 +687,12 @@
       <fail>
         <sequence>
           <toast type="error" message="{{error.message ?? '$t:admin.settings.upload.thumbnail.storage.purge_failed'}}"/>
-          <switch on="{{_global.thumbnailPurgeRun?.origin === 'all' &amp;&amp; (_global.modalStack ?? []).slice(-1)[0] === 'settings_thumbnail_purge_all_modal' ? 'close' : 'keep'}}">
+          <switch on="{{(_global.modalStack ?? []).slice(-1)[0] === 'settings_thumbnail_purge_modal' ? 'close' : 'keep'}}">
             <case when="close">
               <close-modal/>
             </case>
           </switch>
-          <set-state target="global" :thumbnailPurgeRun="null" :thumbnailPurgeAll="null"/>
+          <set-state target="global" :thumbnailPurgeRun="null" :thumbnailPurge="null"/>
           <refetch-data-source dataSourceId="thumbnailStats"/>
         </sequence>
       </fail>
@@ -1040,7 +1048,7 @@
   <!-- 비밀번호 만료 직권 실행 확인 창(보안 탭) — 사전 안내·만료 처리 두 단계가 함께 쓴다. 명단 창은 위 개인정보 명단 창을 돌려 쓴다. -->
   <modal src="partials/admin_settings/_modal_password_expiry_run.g7.html"/>
   <!-- 썸네일 두 곳 모두 비우기 확인 창(업로드 탭) — 공개·권한 두 저장 위치의 요약을 나눠 보이고 한 번 묻는다. -->
-  <modal src="partials/admin_settings/_modal_thumbnail_purge_all.g7.html"/>
+  <modal src="partials/admin_settings/_modal_thumbnail_purge.g7.html"/>
   <!-- 기존 이미지 썸네일 만들기 창(업로드 탭) — 소스·규격을 고르고 명명 액션 thumbnailPregenerateStep 으로 끝까지 이어 만든다. -->
   <modal src="partials/admin_settings/_modal_thumbnail_pregenerate.g7.html"/>
   <!-- 저장하지 않은 변경이 있을 때 탭 전환 확인 창 — 탭 전환은 설정을 다시 받아 고친 값을 저장된 값으로 되돌린다 -->

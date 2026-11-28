@@ -131,6 +131,7 @@
   - 공개 자산 디스크와 권한 썸네일 디스크를 둘 다 `s3` 로 고르면 같은 버킷이다. 저장은 되지만 저장 응답 `warnings` 와 업로드 탭 「저장 위치」 칸 아래에 경고가 나온다. 버킷에 공개 읽기 정책이 있으면 권한 원본의 썸네일도 버킷 주소로 직접 읽힐 수 있으니 `thumbnails/` 경로에 공개 정책이 걸리지 않게 한다.
 - 파생본 키: `thumbnails/{원본 디스크}/{원본 전체 경로}/{규격명}_{지문}.{ext}` — 어느 디스크든 고정 루트 `thumbnails/` 아래라 「비우기」가 원본을 건드리지 않는다.
 - 두 분류가 같은 디스크를 써도 관리 화면의 「비우기」는 분류별로 지운다(원본 제공자로 판정).
+- 관리 화면은 원천(원본 제공자)별 사용량 줄도 보이고 원천별·범위별로 비울 수 있다 — [범위별 비우기](#범위별-비우기--scopedthumbnailsourceprovider-선택-코어-722).
 - 코어 첨부는 CDN 처리하지 않는다(권한 게이트 원본).
 - 본문 미디어는 문서가 지금 공개여도 권한 원본이다. 게시글의 비밀 전환, 페이지 발행 취소, 상품 전시 중단으로 공개 여부가 바뀌므로 같은 원본의 파생본이 두 저장 위치로 갈리지 않게 고정한다. 원본 응답의 `public`/`private` 는 종전대로 어댑터의 `isPublic` 을 따른다.
 - 원본 응답은 게이트가 실제로 걸린 경우에만 `private` 다: 비밀글·삭제글·블라인드 글 첨부, 미발행 페이지 첨부, 숨김 리뷰, 권한 훅이 매핑되었거나 켜진 본인인증 정책(hook 범위 `core.attachment.before_download_action`·route 범위 `api.attachment.download`)이 걸린 코어 첨부, 관리자 다운로드. 나머지 공개 첨부는 `public` 그대로다.
@@ -311,6 +312,20 @@ public function preview(Request $request, int $id): Response|JsonResponse
 - 확장 저장 디렉터리를 드라이버 밖에서 `File::deleteDirectory()` 로 지우면 `app(ThumbnailStore::class)->purgeIdentifier($identifier)` 도 부른다.
 - 의존 확장은 `g7_version` 을 `>=7.2.0` 으로 선언한다.
 
+### 범위별 비우기 — `ScopedThumbnailSourceProvider` (선택, 코어 7.2.2)
+
+관리자 「원천별 비우기」(환경설정 > 업로드 > 「저장 위치 · 캐시」)는 원본 제공자 하나의 파생본을 통째로 지운다. 원천 안을 더 잘게(예: 게시판 첨부의 게시판 하나) 지우게 하려면 제공자가 `App\Thumbnails\Contracts\ScopedThumbnailSourceProvider`(`ThumbnailSourceProvider` 를 넓힌 계약)를 구현한다.
+
+| 메서드 | 할 일 |
+| --- | --- |
+| `scopes(?string $search, int $limit): list<array{key, label}>` | 관리자 범위 선택칸이 고를 범위 키와 표시 이름(검색어로 이름·키 부분 일치, `$limit` 건까지) |
+| `matchesScope(string $disk, string $path, string $scope): bool` | 원본(디스크·경로)이 그 범위에 속하는지 — `matches()` 가 참인 원본에만 불린다 |
+
+- 판정은 **원본 경로만으로** 한다. 썸네일 파생본에는 DB 메타가 없어, 비우기는 파생본 키에서 원본 디스크·경로를 되살려 제공자에게 묻는다. 원본 경로에 범위가 드러나지 않는 원천(코어 첨부 `Y/m/d`)은 이 계약을 구현하지 않는다 — 구현하지 않은 원천에 `scope` 를 주면 422.
+- 기본 제공 게시판 모듈의 첨부 제공자(`sirsoft-board.attachment`)가 구현한다 — 범위 키는 게시판 슬러그이고 원본 경로 `sirsoft-board/attachments/{slug}/…` 로 가른다. 게시판 설정 화면의 「이 게시판 썸네일 비우기」도 같은 길(`source=sirsoft-board.attachment`, `scope={slug}`)을 쓴다.
+- 어느 제공자에도 속하지 않는 파생본(꺼진 확장·옛 저장소)은 원천 키 `__unclassified`(「분류 안 됨」)로 세고 지운다.
+- 이 계약을 쓰는 확장은 `g7_version` 을 `>=7.2.2` 로 선언한다(구 코어에는 인터페이스가 없어 클래스를 불러오지 못한다).
+
 ## 확장 규격 등록
 
 리스너로 `core.thumbnail.filter_presets` 를 구독한다(`HookListenerInterface` + `getHookListeners()` 등록, 위 「확장 서빙 지점 계약」과 같은 방식).
@@ -358,7 +373,7 @@ public function addPreset(mixed $presets): mixed
 | `core.thumbnail.filter_animated_original` | filter | 움직이는 원본을 그대로 낼지(bool, 기본값은 설정 `upload.thumbnail_animated_original`), 인자: 형식(`gif`·`webp`·`png`)·`ThumbnailSource`·`ThumbnailSpec`. `false` 면 첫 프레임 썸네일 |
 | `core.thumbnail.after_purge` | action | 지운 접두 목록 `[{source_disk, prefix, thumbnail_disk, public_url_prefix, original_public_url, original_is_directory}]` |
 | `core.settings.available_image_drivers` | filter | 이미지 처리 드라이버 카탈로그 |
-| `core.thumbnail.before_purge` | action | 관리자 「비우기」 직전 — 인자: 위치(public·gated·all)·규격 이름 |
+| `core.thumbnail.before_purge` | action | 관리자 「비우기」 직전 — 인자: 위치(public·gated·all)·규격 이름·원천·범위(원천별 비우기가 아니면 null) |
 | `core.thumbnail.before_pregenerate` · `after_pregenerate` | action | 「기존 이미지 썸네일 만들기」 한 번분 앞뒤 — 인자: 커서(또는 결과)·제공자 키·규격 이름 |
 | `core.thumbnail.stats_validation_rules` · `purge_validation_rules` · `pregenerate_validation_rules` | filter | 관리 API 요청 검증 규칙 |
 

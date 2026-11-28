@@ -1292,6 +1292,8 @@ return [
         'thumbnail_preset_name_distinct' => 'A preset with the same name already exists.',
         'thumbnail_preset_name_reserved' => "':name' is a built-in preset name and cannot be used.",
         'thumbnail_preset_name_literal' => "':name' cannot be used as a preset name because layout pipes do not read it as text.",
+        'thumbnail_scope_unsupported' => 'This source cannot be cleared by scope.',
+        'thumbnail_source_location_all' => 'Clearing by source works only across both storage locations (all).',
         'thumbnail_preset_name_format' => 'Preset names must start with a lowercase letter and use only lowercase letters, digits and underscores (2 to 32 characters).',
         'thumbnail_preset_name_locked' => 'Built-in and extension presets cannot be renamed.',
         'thumbnail_preset_extension_unknown' => "The extension that registers the ':name' preset is not active.",

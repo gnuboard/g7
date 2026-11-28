@@ -45,4 +45,14 @@ class VisitorIndexRequest extends PeriodRequest
             'type' => __('analytics.attributes.type'),
         ]);
     }
+
+    /**
+     * 표를 내는 요청이라 단위를 주지 않으면 일 단위 상한(366일)으로 잽니다.
+     *
+     * @return string 기본 단위
+     */
+    protected function defaultUnit(): string
+    {
+        return 'day';
+    }
 }

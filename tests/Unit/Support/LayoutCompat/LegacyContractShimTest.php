@@ -278,4 +278,50 @@ class LegacyContractShimTest extends TestCase
 
         $this->assertSame($layout, (new LegacyContractShim)->apply($layout, 1));
     }
+
+    /**
+     * 탭이 없는 7.2.1 대시보드 복사본에는 옛 확장점 앞에 확장 구역 앵커를 끼운다 — 번들 확장이 구역을 앵커로
+     * 옮겨도 복사본 대시보드에서 구역이 사라지지 않는다.
+     *
+     * @scenario template_shape=legacy_7_2_1,screen=admin_dashboard
+     *
+     * @effects legacy_dashboard_gets_extension_tab_anchor
+     *
+     * @return void 반환값 없음
+     */
+    public function test_legacy_dashboard_gets_extension_tab_anchor(): void
+    {
+        $layout = json_decode((string) file_get_contents(base_path('tests/Fixtures/LegacyLayouts/7.2.1/admin-dashboard.json')), true);
+        $this->assertNull($this->locate($layout['components'], fn (array $n) => ($n['id'] ?? null) === 'dashboard_extension_tab_content'));
+
+        $shimmed = (new LegacyContractShim)->apply($layout, 1);
+
+        $anchor = $this->locate($shimmed['components'], fn (array $n) => ($n['id'] ?? null) === 'dashboard_extension_tab_content');
+        $this->assertNotNull($anchor, '탭 본문 자리가 없으면 탭으로 옮긴 확장 구역이 복사본 대시보드에서 사라진다');
+        [$siblings, $index] = $anchor;
+        $this->assertSame('admin_dashboard_commerce', $siblings[$index + 1]['name'] ?? null, '본문 자리는 옛 확장점이 있던 곳 바로 앞이다');
+        $this->assertSame($layout['initActions'] ?? null, $shimmed['initActions'] ?? null, '초기화는 건드리지 않는다');
+
+        // 한 번 더 걸어도 같은 결과(자리를 두 번 끼우지 않는다)
+        $this->assertSame($shimmed, (new LegacyContractShim)->apply($shimmed, 1));
+    }
+
+    /**
+     * 7.2.2 대시보드(탭 자리 보유)와 옛 확장점이 없는 대시보드(학습용 템플릿)는 건드리지 않는다.
+     *
+     * @scenario template_shape=current_7_2,screen=admin_dashboard
+     *
+     * @effects current_dashboard_untouched
+     *
+     * @return void 반환값 없음
+     */
+    public function test_current_or_plain_dashboard_is_untouched(): void
+    {
+        $current = json_decode((string) file_get_contents(base_path('templates/_bundled/sirsoft-admin_basic/layouts/admin_dashboard.json')), true);
+        $layout = ['layout_name' => 'admin_dashboard', 'components' => $current['slots']['content'], 'initActions' => $current['init_actions']];
+        $this->assertSame($layout, (new LegacyContractShim)->apply($layout, 1));
+
+        $plain = ['layout_name' => 'admin_dashboard', 'components' => [['id' => 'welcome_card', 'type' => 'basic', 'name' => 'Div']]];
+        $this->assertSame($plain, (new LegacyContractShim)->apply($plain, 1));
+    }
 }

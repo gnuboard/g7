@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Plugins\Sirsoft\HeroSection\Models\Banner;
 use Plugins\Sirsoft\HeroSection\Models\BannerImage;
+use Plugins\Sirsoft\HeroSection\Repositories\Contracts\BannerMetricRepositoryInterface;
 use Plugins\Sirsoft\HeroSection\Repositories\Contracts\BannerRepositoryInterface;
 use Plugins\Sirsoft\HeroSection\Support\Positions\Placement;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -29,10 +30,14 @@ class BannerService
      *
      * @param  BannerRepositoryInterface  $banners  배너 Repository
      * @param  BannerImageService  $imageService  이미지 서비스(선택 적용·떼어 내기·파일 삭제)
+     * @param  BannerMetricsService  $metrics  성과 조회 서비스(목록 열)
+     * @param  BannerMetricRepositoryInterface  $metricRows  성과 행 Repository(배너 삭제 시 함께 지움)
      */
     public function __construct(
         private BannerRepositoryInterface $banners,
         private BannerImageService $imageService,
+        private BannerMetricsService $metrics,
+        private BannerMetricRepositoryInterface $metricRows,
     ) {}
 
     /**
@@ -45,7 +50,14 @@ class BannerService
     {
         $filters = HookManager::applyFilters('sirsoft-hero_section.banner.filter_list_params', $filters);
 
-        return $this->banners->paginateForAdmin($filters, now());
+        $page = $this->banners->paginateForAdmin($filters, now());
+
+        // 이 쪽 배너들의 성과(노출·클릭·클릭률)를 한 질의로 붙인다 — 기존 statistics(건수)와 다른 이름 metrics
+        [$from, $to] = $this->metrics->resolveRange($filters['metrics_period'] ?? null, $filters['metrics_from'] ?? null, $filters['metrics_to'] ?? null);
+        $totals = $this->metrics->totals($page->getCollection()->pluck('id')->map(fn ($id) => (int) $id)->all(), $from, $to);
+        $page->getCollection()->each(fn (Banner $banner) => $banner->setAttribute('metrics', $totals[(int) $banner->id] ?? ['impressions' => 0, 'clicks' => 0, 'ctr' => null]));
+
+        return $page;
     }
 
     /**
@@ -199,6 +211,8 @@ class BannerService
             $banner = $this->banners->findForUpdate($id);
             $snapshot = $banner->toArray();
             $released = $this->imageService->releaseForBanners([$id]);
+            // 성과 행은 FK cascade 에 기대지 않고 명시적으로 지운다(삭제는 서비스에서)
+            $this->metricRows->deleteForBanners([$id]);
             $this->banners->delete($banner);
 
             return [$released, $snapshot];
@@ -247,6 +261,7 @@ class BannerService
             $snapshots = $banners->map(fn (Banner $banner) => $banner->toArray())->keyBy('id')->all();
             $lockedIds = $banners->pluck('id')->all();
             $released = $this->imageService->releaseForBanners($lockedIds);
+            $this->metricRows->deleteForBanners($lockedIds);
 
             return [$this->banners->deleteMany($lockedIds), $released, $snapshots];
         });

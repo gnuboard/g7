@@ -1,0 +1,185 @@
+{
+    "comment": "이 게시판 썸네일 삭제 확인 창. 게시판 수정 화면 「글」 탭의 「이 게시판 썸네일 삭제」가 연다.\n  상태는 전역 한 객체(`_global.boardThumbnailPurge`)에 모은다 — 여는 쪽이 범위(slug·이름)를 넣고 예상 개수(`GET …/boards/{slug}/thumbnails/estimate`)를 채운다.\n  [삭제]는 `POST …/boards/{slug}/thumbnails/purge` 를 next_cursor 가 null 이 될 때까지 이어 부르고(서버가 시간 예산만큼만 걷는다), 끝나면 지운 개수를 알리고\n  창을 닫는다. 원격 저장소는 개수를 세지 않는다고 알리고, 지울 파일이 없으면 [삭제]를 잠근다. 원본은 지우지 않는다.",
+    "meta": {
+        "is_partial": true,
+        "description": "이 게시판 썸네일 삭제 확인 창"
+    },
+    "id": "board_thumbnail_purge_modal",
+    "type": "composite",
+    "name": "Modal",
+    "props": {
+        "title": "$t:sirsoft-board.admin.form.thumbnail_purge.modal_title",
+        "width": "480px",
+        "closeOnBackdropClick": false,
+        "footer": [
+            {
+                "id": "btp_cancel",
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "comment": "취소 — 창을 닫고 상태를 비운다. 지우는 요청은 하나도 나가지 않는다.",
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "closeModal"
+                            },
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "boardThumbnailPurge": null
+                                }
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "board-btn board-btn-secondary",
+                    "disabled": "{{_global.boardThumbnailPurge?.purging}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:sirsoft-board.common.cancel"
+                    }
+                ]
+            },
+            {
+                "id": "btp_confirm",
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "comment": "진행 표시를 먼저 켜 연타를 막고 걸음 액션을 부른다.",
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "boardThumbnailPurge.purging": true,
+                                    "boardThumbnailPurge.cursor": null,
+                                    "boardThumbnailPurge.deleted": 0
+                                }
+                            },
+                            {
+                                "actionRef": "boardThumbnailPurgeStep"
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "board-btn board-btn-danger",
+                    "disabled": "{{_global.boardThumbnailPurge?.purging || _global.boardThumbnailPurge?.estimate === null || (_global.boardThumbnailPurge?.estimate?.remote === false && (_global.boardThumbnailPurge?.estimate?.count ?? 0) === 0)}}",
+                    "data-testid": "board-thumbnail-purge-confirm"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Icon",
+                        "if": "{{_global.boardThumbnailPurge?.purging}}",
+                        "props": {
+                            "name": "spinner",
+                            "className": "board-spinner-sm"
+                        }
+                    },
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:sirsoft-board.admin.form.thumbnail_purge.confirm"
+                    }
+                ]
+            }
+        ]
+    },
+    "children": [
+        {
+            "id": "btp_body",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "board-row-stack"
+            },
+            "children": [
+                {
+                    "id": "btp_target",
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "board-text-heading",
+                        "data-testid": "board-thumbnail-purge-target"
+                    },
+                    "text": "$t:sirsoft-board.admin.form.thumbnail_purge.target|board={{_global.boardThumbnailPurge?.name ?? ''}}"
+                },
+                {
+                    "id": "btp_counting",
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{_global.boardThumbnailPurge?.estimate === null}}",
+                    "props": {
+                        "className": "board-form-hint"
+                    },
+                    "text": "$t:sirsoft-board.admin.form.thumbnail_purge.counting"
+                },
+                {
+                    "id": "btp_remote",
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{_global.boardThumbnailPurge?.estimate?.remote === true}}",
+                    "props": {
+                        "className": "board-form-hint",
+                        "data-testid": "board-thumbnail-purge-remote"
+                    },
+                    "text": "$t:sirsoft-board.admin.form.thumbnail_purge.remote"
+                },
+                {
+                    "id": "btp_count",
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{_global.boardThumbnailPurge?.estimate?.remote === false && (_global.boardThumbnailPurge?.estimate?.count ?? 0) > 0}}",
+                    "props": {
+                        "className": "board-text-heading board:tabular-nums",
+                        "data-testid": "board-thumbnail-purge-count"
+                    },
+                    "text": "$t:sirsoft-board.admin.form.thumbnail_purge.count|count={{_global.boardThumbnailPurge?.estimate?.count ?? 0}}|size={{(function(b) { return (b === null || b === undefined) ? '-' : (b >= 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : (b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : (b >= 1024 ? (b / 1024).toFixed(1) + ' KB' : b + ' B'))); })(_global.boardThumbnailPurge?.estimate?.bytes)}}"
+                },
+                {
+                    "id": "btp_empty",
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{_global.boardThumbnailPurge?.estimate?.remote === false && (_global.boardThumbnailPurge?.estimate?.count ?? 0) === 0}}",
+                    "props": {
+                        "className": "board-form-hint",
+                        "data-testid": "board-thumbnail-purge-empty"
+                    },
+                    "text": "$t:sirsoft-board.admin.form.thumbnail_purge.empty"
+                },
+                {
+                    "id": "btp_failed",
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{_global.boardThumbnailPurge?.estimate?.failed === true}}",
+                    "props": {
+                        "className": "board-form-hint"
+                    },
+                    "text": "$t:sirsoft-board.admin.form.thumbnail_purge.count_failed"
+                },
+                {
+                    "id": "btp_warning",
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "board-form-hint"
+                    },
+                    "text": "$t:sirsoft-board.admin.form.thumbnail_purge.warning"
+                }
+            ]
+        }
+    ]
+}

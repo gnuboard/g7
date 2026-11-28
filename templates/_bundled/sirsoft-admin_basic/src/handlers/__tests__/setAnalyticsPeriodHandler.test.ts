@@ -1,6 +1,6 @@
 
 /**
- * setAnalyticsPeriodHandler 테스트 — 프리셋 8종이 서버(`PeriodRequest::resolvedRange`)와
+ * setAnalyticsPeriodHandler 테스트 — 프리셋 10종이 서버(`PeriodRequest::resolvedRange`)와
  * 같은 날짜 구간을 내는지, 월말·윤년 경계에서 하루가 밀리지 않는지 잠근다.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -106,9 +106,11 @@ describe('setAnalyticsPeriodHandler', () => {
 
   // @scenario screen=component, state=normal, viewport=1440, locale=ko
   // @effects period_presets_match_server_rules
-  it('isAnalyticsPeriodPreset 은 서버 허용값 8종만 통과시킨다', () => {
-    expect(ANALYTICS_PERIOD_PRESETS).toHaveLength(8);
+  it('isAnalyticsPeriodPreset 은 서버 허용값 10종만 통과시킨다(12m·all 추가)', () => {
+    expect(ANALYTICS_PERIOD_PRESETS).toHaveLength(10);
     expect(isAnalyticsPeriodPreset('this_month')).toBe(true);
+    expect(isAnalyticsPeriodPreset('12m')).toBe(true);
+    expect(isAnalyticsPeriodPreset('all')).toBe(true);
     expect(isAnalyticsPeriodPreset('week')).toBe(false);
     expect(isAnalyticsPeriodPreset(undefined)).toBe(false);
   });
