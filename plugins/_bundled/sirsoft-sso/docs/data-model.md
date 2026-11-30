@@ -127,4 +127,5 @@ Enum 클래스를 두지 않습니다. 프로토콜 키는 필터로 늘어날 �
 - `SitePolicyRepository::revokeNewlyEnforcedPasswordTokens()` 는 정책 저장 전후의 강제 범위를 비교해 새로 대상이 된 회원(비상 계정 제외)의 `login_method=password` 토큰만 지웁니다.
 - `ProvisioningAccountRepository` 는 SCIM, 주기 점검, 퇴사 뒤 탈퇴가 쓰는 조회(대조 키 검색, 점검 대상 묶음)를 모읍니다.
 - `IdentityProviderRepository::recordOutcome()` 은 IdP 의 마지막 성공, 오류 시각과 코드를 남겨 진단 화면과 IdP 목록이 씁니다.
+- `IdentityProviderRepository::markPeriodicChecked()` 은 주기 점검이 끝난 시각을 IdP 행에 남깁니다 — 점검 시각은 IdP 의 사실이므로 연결 계정 저장소가 아니라 IdP 저장소가 쓴다. 연결 계정 저장소의 `markIdpChecked()` 는 같은 일을 하던 옛 경로로 1.1.0 에서 지웁니다.
 <!-- @intent END -->

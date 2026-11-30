@@ -1,11 +1,11 @@
 feature: 사용자 글 보기 — 링크 조각 표시·클릭 집계와 첨부 다운로드 수·설명 표시
 
 description: |
-  글 보기의 링크 조각(partials/board/show/_post_links.json)은 게시판 「링크 사용」이 켜졌고 링크가 있으며 본문이 열린 글
+  글 보기의 링크 조각(partials/board/show/_post_links.g7.html)은 게시판 「링크 사용」이 켜졌고 링크가 있으며 본문이 열린 글
   (블라인드 아님·content 가 null 아님)일 때만 그린다. 행은 글의 links 배열을 반복하고, 링크는 실제 주소의 새 탭 링크다.
   같은 클릭이 집계 API(apiCall POST …/links/{id}/click)를 부르되 preventDefault: false 로 이동을 막지 않고,
   성공하면 응답의 click_count 를 _local.linkClicks[링크ID] 에 넣어 새로고침 없이 수를 바꾼다.
-  첨부 조각(partials/board/show/_post_attachments.json)은 「다운로드 횟수 표시」가 켜졌을 때만 횟수를,
+  첨부 조각(partials/board/show/_post_attachments.g7.html)은 「다운로드 횟수 표시」가 켜졌을 때만 횟수를,
   「파일 설명 사용」이 켜졌고 설명이 있을 때만 설명 줄을 그린다(이미지·파일 두 목록 모두).
 
 axes:
