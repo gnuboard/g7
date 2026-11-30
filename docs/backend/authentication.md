@@ -31,7 +31,7 @@
 11. [세션 무효화 3단계](#세션-무효화-3단계)
 12. [완전한 로그아웃 구현 예시](#완전한-로그아웃-구현-예시)
 13. [안티 패턴](#안티-패턴)
-14. [운영 설정 (2단계 인증·IP 접근 제한·비밀번호 정책)](#운영-설정-2단계-인증ip-접근-제한비밀번호-정책)
+14. [운영 설정 (2단계 인증·IP 접근 제한·비밀번호 정책)](#운영-설정-2단계-인증ip-접근-제한비밀번호-정책) (회원가입 통제 7.2.2 포함)
 
 ---
 
@@ -562,11 +562,14 @@ $hashedToken = hash('sha256', $bearerToken); // 잘못됨
 
 ### 관리자 IP 접근 제한
 
-`security.ip_restriction_enabled`(마스터 토글) · `admin_allowed_ips`(관리자 영역 허용 IP·CIDR) · `ip_restriction_rules`(경로별 규칙, 사용 중인 첫 매칭 규칙 하나만 적용).
+`security.ip_restriction_enabled`(마스터 토글) · `admin_allowed_ips`(관리자 영역 허용 IP·CIDR) · `blocked_ips`(접근 차단 IP, 7.2.2) · `ip_restriction_rules`(경로별 규칙, 사용 중인 첫 매칭 규칙 하나만 적용). 목록 항목은 IP·CIDR·IPv4 뒤쪽 와일드카드(`10.1.2.*`, 7.2.2)다.
 
 - 관리자 영역은 관리자 화면·코어 관리자 API·관리자 로그인 API·확장 관리자 API 다. 허용 범위 밖이면 접속 IP 를 보여 주는 403 을 받고 활동 로그에 남는다.
 - 결제 승인·입금 통보·웹훅·본인인증 콜백처럼 외부 서버가 보내는 요청은 경로 규칙에 걸리지 않는다. 확장은 `core.security.ip_restriction_exempt_paths` 필터 훅으로 자기 수신 경로를 더한다. 관리자 영역은 어떤 예외 경로로도 빠지지 않는다.
-- 저장하는 관리자 자신이 막히는 설정은 저장되지 않는다. 그래도 잠겼으면 서버에서 끈다 — 목록·규칙은 남는다.
+- **차단이 허용보다 먼저다(7.2.2).** `blocked_ips` 에 맞으면 관리자 허용 IP·규칙 IP 에 함께 들어 있어도 막는다. 외부 콜백 경로는 차단 목록에서도 빠진다. 막힌 화면은 「접근이 차단되었습니다」, 기록 `security.ip_blocked` 의 축은 `blocked` 다. 차단 목록도 마스터 토글을 따르므로 아래 `--disable` 하나로 함께 풀린다.
+- 차단이 닿지 않는 곳 — 웹소켓 서버(Reverb)에 브라우저가 직접 붙는 연결과 웹서버가 바로 내주는 정적 파일은 Laravel 을 거치지 않아 막을 수 없다. 채널 구독 인증(`/broadcasting/auth`)은 막히므로 개인 채널 구독은 되지 않는다. 설치 화면(`public/install`)도 Laravel 밖이지만 설치가 끝나면 잠긴다.
+- 프록시 뒤에서 신뢰 프록시를 적지 않으면 모든 방문자가 프록시 주소 하나로 보이고, 그 주소를 차단 목록에 넣으면 **전원이 막힌다** — 접근 제한 카드의 프록시 경고를 먼저 해결한다.
+- 저장하는 관리자 자신이 막히는 설정(허용 목록 밖, 설정 화면을 막는 규칙, 현재 IP 가 걸리는 차단 목록)은 저장되지 않는다. 그래도 잠겼으면 서버에서 끈다 — 목록·규칙은 남는다.
 
 ```bash
 php artisan security:ip-restriction            # 상태 보기 (--status 와 같음)
@@ -575,6 +578,16 @@ php artisan security:ip-restriction --disable  # IP 접근 제한 끄기 (관리
 
 - 판정 IP 는 신뢰 프록시 해석 뒤의 값이다 — 리버스 프록시 뒤에서 `TRUSTED_PROXIES` 를 적지 않으면 모든 방문자가 프록시 주소 하나로 보인다([reverse-proxy.md](reverse-proxy.md)).
 - 판정 순서·키 형식: [api/settings.md 「IP 접근 제한」](api/settings.md#ip-접근-제한-security-탭) · 미들웨어 위치: [middleware.md](middleware.md)
+
+### 회원가입 통제 (7.2.2)
+
+환경설정 > 보안 > 회원가입 카드. 설정을 쓰지 않으면(기본값) 종전과 같다.
+
+- **가입 금지 메일 도메인** (`security.registration_blocked_email_domains`) — 적은 도메인과 그 하위 도메인의 메일로는 가입하지 못한다. 판정은 `App\Services\EmailDomainPolicyService` 한 곳이며, 공개 가입·관리자 회원 추가·관리자의 메일 변경은 요청 규칙 `App\Rules\AllowedEmailDomain` 이, 요청을 거치지 않는 가입(소셜 로그인·SSO 자동 생성·사전 등록·SCIM)은 `AuthService::register()` 가 같은 판정으로 막는다. 외부 인증 확장은 자기 거절 사유로 먼저 판정하는 것이 좋다(사용자에게 맞는 안내). 이미 그 도메인으로 가입한 회원은 그대로이고 메일을 바꾸지 않는 수정은 막지 않는다. `.invalid` 로 끝나는 도메인(소셜·SSO 의 자리표시 메일)은 저장할 수 없다.
+- **가입 시 추가로 줄 역할** (`security.registration_extra_role`) — 새 회원은 언제나 `user` 를 받고 고른 역할을 함께 받는다. 후보는 관리자 권한이 하나도 없는 활성 역할이고(`App\Services\RegistrationRoleResolver`), 고른 역할이 후보에서 빠지면 `user` 만 받는다. 관리자가 역할을 고르지 않고 회원을 추가해도 같고, 이 역할은 권한 상한 검사(`PermissionEscalationGuard`)에서 `user` 처럼 면제된다. 게시판 등 확장이 기본 권한을 `user` 역할 식별자에 묶어 두었다면 그 권한은 추가 역할과 무관하게 그대로 적용된다 — 추가 역할은 권한을 **더할** 때 쓴다.
+- **실시간 중복 확인** — 가입·정보 수정 화면이 칸을 벗어날 때 `POST /api/auth/availability` 를 부른다([api/auth.md](api/auth.md#post-apiauthavailability)). 같은 IP 분당 허용 수는 `security.register_check_rate_limit_per_minute`(기본 30).
+- **휴대폰 중복 금지** — 회원 항목 「휴대폰」 편집 창의 「중복 금지」([api/field-sets.md](api/field-sets.md)).
+- **본인 API 메일 변경 불가** — `PUT /api/me`·`PUT /api/user/profile` 은 현재 메일과 다른 메일을 422 로 거부한다. 관리자 API 는 바꿀 수 있다.
 
 ### 비밀번호 정책
 

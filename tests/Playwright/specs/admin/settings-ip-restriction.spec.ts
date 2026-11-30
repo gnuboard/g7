@@ -6,6 +6,7 @@
  *  2. 규칙 편집 창이 빈 칸을 막고, 채운 규칙이 표에 서고 저장 요청까지 실려 서버에 남는다
  *  3. 지금 이 화면을 연 IP 를 뺀 허용 목록은 **저장되지 않고** 칸 아래에 이유가 뜬다(자기 잠금 422)
  *  4. 막힌 경로는 사람이 읽는 403 화면(접속 IP·홈 링크)으로, API 는 403 JSON 으로 답한다
+ *  5. 차단 칸(7.2.2)은 토글을 켜야 열리고, 지금 이 화면을 연 IP 를 차단하는 저장은 422 로 막힌다
  *
  * **사이트 상태 안전**: 이 spec 은 관리자 허용 목록을 절대 건드리지 않는다. 막는 것은 **존재하지
  * 않는 고유 접두사**(`__ip-probe-e2e*`) 뿐이며, 시작 시 보안 설정을 통째로 떠 두고 매 테스트 뒤·
@@ -15,9 +16,9 @@
  * 이미 IP 제한을 쓰고 있는 사이트(허용 목록이 비어 있지 않음)에서는 **건드리지 않고 건너뛴다** —
  * 남의 운영 설정을 시험 삼아 덮어쓰지 않는다.
  *
- * @scenario master_toggle=on, master_toggle=off, surface=admin_shell, surface=public_path, admin_list=empty, admin_list=excludes_client, rule=blocks_client, ip_source=direct
+ * 축 요약(마커 아님 — 평문): master_toggle=on, master_toggle=off, surface=admin_shell, surface=public_path, admin_list=empty, admin_list=excludes_client, rule=blocks_client, ip_source=direct, blocked_list=contains_client
  *
- * @effects settings_card_mounts_with_current_ip, rule_modal_requires_pattern_then_ips, rule_modal_commits_once_to_parent_form, applied_rule_survives_save, self_lockout_by_admin_list_is_rejected, self_lockout_message_is_shown_in_place, web_block_renders_403_page_with_client_ip, rule_blocks_outside_ip, blocked_json_request_answers_with_translated_403
+ * 효과 요약(마커 아님 — 평문): settings_card_mounts_with_current_ip, self_lockout_by_blocked_list_is_rejected, settings_card_dims_lists_while_toggle_off, rule_modal_requires_pattern_then_ips, rule_modal_commits_once_to_parent_form, applied_rule_survives_save, self_lockout_by_admin_list_is_rejected, self_lockout_message_is_shown_in_place, web_block_renders_403_page_with_client_ip, rule_blocks_outside_ip, blocked_json_request_answers_with_translated_403
  */
 import { execSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
@@ -132,8 +133,10 @@ test.afterAll(() => {
   }
 });
 
-// @scenario master_toggle=off, surface=admin_shell, admin_list=empty
-// @effects settings_card_mounts_with_current_ip
+/**
+ * @scenario master_toggle=off, surface=admin_shell, admin_list=empty
+ * @effects settings_card_mounts_with_current_ip
+ */
 test('@smoke 보안 탭에 IP 접근 제한 카드가 번역문·현재 접속 IP 와 함께 뜬다', async ({ page }) => {
   const card = page.locator(CARD);
   const text = (await card.innerText()).trim();
@@ -152,8 +155,10 @@ test('@smoke 보안 탭에 IP 접근 제한 카드가 번역문·현재 접속 I
   await expect(page.locator('#ip_restriction_emergency_hint')).toContainText('security:ip-restriction --disable');
 });
 
-// @scenario master_toggle=on, surface=admin_shell, rule=blocks_client
-// @effects rule_modal_requires_pattern_then_ips, rule_modal_commits_once_to_parent_form, applied_rule_survives_save
+/**
+ * @scenario master_toggle=on, surface=admin_shell, rule=blocks_client
+ * @effects rule_modal_requires_pattern_then_ips, rule_modal_commits_once_to_parent_form, applied_rule_survives_save
+ */
 test('규칙 편집 창이 빈 칸을 막고, 채운 규칙은 표에 서고 저장까지 살아남는다', async ({ page }) => {
   await page.locator('#toggle_ip_restriction_enabled .toggle-switch-wrapper').first().click();
   await expect(page.locator('#ip_restriction_add_rule')).toBeEnabled({ timeout: 10_000 });
@@ -201,8 +206,10 @@ test('규칙 편집 창이 빈 칸을 막고, 채운 규칙은 표에 서고 저
   ).toContain(`/${PROBE_PATH}*`);
 });
 
-// @scenario master_toggle=on, surface=admin_shell, admin_list=excludes_client
-// @effects self_lockout_by_admin_list_is_rejected, self_lockout_message_is_shown_in_place
+/**
+ * @scenario master_toggle=on, surface=admin_shell, admin_list=excludes_client
+ * @effects self_lockout_by_admin_list_is_rejected, self_lockout_message_is_shown_in_place
+ */
 test('지금 이 화면을 연 IP 를 뺀 허용 목록은 저장되지 않고 이유가 칸 아래에 뜬다', async ({ page }) => {
   await page.locator('#toggle_ip_restriction_enabled .toggle-switch-wrapper').first().click();
   // 토글이 켜져야 목록 칸이 열린다(꺼진 동안은 흐림 + 입력 잠금).
@@ -235,8 +242,10 @@ test('지금 이 화면을 연 IP 를 뺀 허용 목록은 저장되지 않고 �
   expect(after.body?.data?.security?.admin_allowed_ips ?? []).toEqual(snapshot.admin_allowed_ips ?? []);
 });
 
-// @scenario master_toggle=on, surface=public_path, rule=blocks_client, ip_source=direct
-// @effects web_block_renders_403_page_with_client_ip, rule_blocks_outside_ip, blocked_json_request_answers_with_translated_403
+/**
+ * @scenario master_toggle=on, surface=public_path, rule=blocks_client, ip_source=direct
+ * @effects web_block_renders_403_page_with_client_ip, rule_blocks_outside_ip, blocked_json_request_answers_with_translated_403
+ */
 test('막힌 경로는 403 화면(접속 IP·홈 링크)으로, API 는 403 JSON 으로 답한다', async ({ page }) => {
   const saved = await saveSecurity(page, {
     ...snapshot,
@@ -273,4 +282,43 @@ test('막힌 경로는 403 화면(접속 IP·홈 링크)으로, API 는 403 JSON
   // 규칙 밖 경로는 그대로 열린다 — 이 규칙이 사이트를 통째로 막지 않았다.
   const untouched = await page.request.get('/');
   expect(untouched.status()).toBeLessThan(400);
+});
+
+/**
+ * @scenario master_toggle=on, surface=admin_shell, blocked_list=contains_client
+ * @effects self_lockout_by_blocked_list_is_rejected, settings_card_dims_lists_while_toggle_off
+ */
+test('차단 칸은 토글을 켜야 열리고, 지금 이 화면을 연 IP 를 차단하는 저장은 막히고 이유가 칸 아래에 뜬다', async ({ page }) => {
+  const field = page.locator('#field_blocked_ips');
+  // 토글이 꺼진 동안 차단 칸은 흐리고 입력이 잠긴다.
+  expect(await field.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
+
+  await page.locator('#toggle_ip_restriction_enabled .toggle-switch-wrapper').first().click();
+  await expect(page.locator('#ip_restriction_add_rule')).toBeEnabled({ timeout: 10_000 });
+  expect(await field.evaluate((el) => getComputedStyle(el).pointerEvents)).not.toBe('none');
+  // 차단이 허용 목록보다 먼저라는 안내는 칸 아래에 늘 있다.
+  await expect(page.locator('#ip_restriction_blocked_precedence')).toBeVisible();
+
+  const tagInput = page.locator('#ip_restriction_blocked_ips input:not([type="hidden"])').first();
+  await tagInput.fill(`${clientIp},`);
+  await expect(page.locator('#ip_restriction_blocked_ips').getByText(clientIp, { exact: false }).first())
+    .toBeVisible({ timeout: 5_000 });
+
+  const save = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' && /\/api\/admin\/settings\/?$/.test(new URL(response.url()).pathname),
+    { timeout: 20_000 }
+  );
+  await page.getByRole('button', { name: /^저장$|^Save$/ }).first().click();
+  expect((await save).status(), '자기 차단이 저장돼 버렸습니다').toBe(422);
+
+  const error = field.locator('.form-error').first();
+  await expect(error).toBeVisible({ timeout: 10_000 });
+  const message = (await error.innerText()).trim();
+  expect(message).not.toContain('validation.');
+  expect(message).toContain(clientIp);
+
+  const after = await api(page, '/api/admin/settings');
+  expect(after.body?.data?.security?.ip_restriction_enabled ?? false).toBe(snapshot.ip_restriction_enabled ?? false);
+  expect(after.body?.data?.security?.blocked_ips ?? []).toEqual(snapshot.blocked_ips ?? []);
 });

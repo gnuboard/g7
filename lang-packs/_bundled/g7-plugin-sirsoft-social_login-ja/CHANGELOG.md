@@ -4,6 +4,12 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.0.1] - 2026-11-28
+
+### Added
+
+- 소셜 로그인 1.0.2 의 가입 금지 메일 도메인 문구(`exceptions.flow.email_domain_blocked`, 로그인 화면 `email_domain_blocked`) 일본어 번역을 추가했습니다.
+
 ## [1.0.0] - 2026-11-20
 
 ### Added

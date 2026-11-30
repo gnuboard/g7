@@ -243,6 +243,64 @@
                     ]
                 },
                 {
+                    "comment": "접근 차단 IP(7.2.2) — 허용 목록보다 먼저 적용된다(허용 IP 에 있어도 막는다). 외부 콜백 경로는 막지 않는다.\n           같은 마스터 토글을 따른다 — 꺼지면 흐리게 잠그고, 비상 해제 명령 하나로 차단까지 풀린다.",
+                    "id": "field_blocked_ips",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "{{_computed.ipRestrictionEnabled ? '' : 'opacity-50 pointer-events-none'}}"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "form-label"
+                            },
+                            "text": "$t:admin.settings.security.ip_restriction.blocked_ips"
+                        },
+                        {
+                            "id": "ip_restriction_blocked_ips",
+                            "type": "composite",
+                            "name": "TagInput",
+                            "props": {
+                                "name": "security.blocked_ips",
+                                "creatable": true,
+                                "placeholder": "$t:admin.settings.security.ip_restriction.ip_placeholder",
+                                "className": "w-full",
+                                "defaultVariant": "red",
+                                "disabled": "{{_computed.isReadOnly || !_computed.ipRestrictionEnabled}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{Object.keys(_local.errors ?? {}).some(k => k.startsWith('security.blocked_ips'))}}",
+                            "props": {
+                                "className": "form-error"
+                            },
+                            "text": "{{Object.entries(_local.errors ?? {}).find(([k]) => k.startsWith('security.blocked_ips'))?.[1]?.[0] ?? ''}}"
+                        },
+                        {
+                            "id": "ip_restriction_blocked_precedence",
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "form-hint"
+                            },
+                            "text": "$t:admin.settings.security.ip_restriction.blocked_ips_precedence"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "form-hint"
+                            },
+                            "text": "$t:admin.settings.security.ip_restriction.entry_format_hint"
+                        }
+                    ]
+                },
+                {
                     "comment": "라우트별 규칙 — 위에서부터 처음 맞는 규칙 하나만 적용된다(순서가 곧 우선순위). 편집은 창에서, 사용 토글과\n           삭제는 행에서 곧바로 폼 배열을 고친다. 배열은 통째로 다시 세운다 — 동적 인덱스 키로는 set-state 를 쓸 수 없다.",
                     "id": "field_ip_restriction_rules",
                     "type": "basic",

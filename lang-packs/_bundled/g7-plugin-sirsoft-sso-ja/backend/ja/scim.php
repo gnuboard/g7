@@ -14,6 +14,7 @@ return [
         'unsupported_filter' => 'この属性では絞り込めません。',
         'invalid_patch' => 'PatchOp 演算の形式が正しくありません。',
         'invalid_value' => 'リクエストの値が正しくありません。',
+        'email_domain_blocked' => 'このメールドメインはサイトの登録禁止ドメインのため使用できません。',
     ],
     'attributes' => [
         'schemas' => 'スキーマ',

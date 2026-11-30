@@ -151,7 +151,7 @@ Set-Cookie: g7_login_bind={MASKED}; path=/api/auth; httponly; samesite=lax
 | --- | --- | --- |
 | 403 | Forbidden | `errors.code` = `bind_mismatch` — 시작한 브라우저가 아님(토큰 폐기) |
 | 404 | Not Found | `errors.code` = `pending_expired` 또는 `idp_disabled` |
-| 422 | Unprocessable Entity | 동의 칸이 `accepted` 가 아닌 경우 (`errors` 에 필드별 메시지), 또는 회원 결정 거절 `errors.code` = `already_linked`(같은 IdP 와 subject 연결이 이미 있음), `email_in_use`(같은 이메일 회원이 있어 새로 만들 수 없음) 등 |
+| 422 | Unprocessable Entity | 동의 칸이 `accepted` 가 아닌 경우 (`errors` 에 필드별 메시지), 또는 회원 결정 거절 `errors.code` = `already_linked`(같은 IdP 와 subject 연결이 이미 있음), `email_in_use`(같은 이메일 회원이 있어 새로 만들 수 없음), `email_domain_blocked`(새 회원의 메일이 코어의 가입 금지 메일 도메인, 1.0.2) 등 |
 | 429 | Too Many Requests | 분당 20회를 넘은 경우 |
 
 <!-- @generated:end -->

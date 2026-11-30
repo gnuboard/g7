@@ -34,7 +34,7 @@
       <set-state if="{{(response.data?.data?.verified_claims ?? response.data?.verified_claims)?.status === 'invalid'}}" target="local" registerError="$t:member.required_info.identity.invalid"/>
     </success>
   </data-source>
-  <computed name="memberFieldCtx">{{({ fields: registerFields?.data?.fields ?? [], formKey: 'registerForm', errors: _local.errors ?? {}, disabled: !!_local.isRegistering })}}</computed>
+  <computed name="memberFieldCtx">{{({ fields: registerFields?.data?.fields ?? [], formKey: 'registerForm', errors: _local.errors ?? {}, disabled: !!_local.isRegistering, values: _local.registerForm ?? {}, availability: _local.memberFieldAvailability ?? {} })}}</computed>
   <computed name="registerOrphanErrors">{{Object.entries(_local.errors ?? {}).filter(function(entry) { return ['email','password','password_confirmation','agree_terms','agree_privacy','display_name_kind'].indexOf(entry[0]) === -1 &amp;&amp; !(registerFields?.data?.fields ?? []).some(function(f) { return entry[0] === f.name || entry[0].indexOf(f.name + '.') === 0 || Object.values(f.parts ?? {}).indexOf(entry[0]) !== -1; }); }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })}}</computed>
   <computed name="displayNameSelected">{{(function(dn, chosen) { return (dn?.options ?? []).find(function(o) { return o.value === (chosen || dn?.default_kind); }) ?? null; })(registerFields?.data?.display_name, _local.registerForm?.display_name_kind)}}</computed>
   <init>

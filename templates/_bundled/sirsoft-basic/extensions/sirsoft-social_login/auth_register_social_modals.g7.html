@@ -85,7 +85,25 @@
                   <!-- 확장이 제공한 유형 — 그 확장의 조각이 이 자리에 자기 입력칸을 그린다(조각은 루트에서 자기 유형일 때만 그린다). -->
                   <extension-point data-if="{{!field.deferred &amp;&amp; field.renderer === 'extension'}}" name="member_field_input" data-ref="social_member_field_input_slot_{{field.key}}" field="{{field}}" error="{{_global.socialLoginErrors?.[field.name]?.[0] ?? ''}}" disabled="{{!!_global.socialLoginBusy}}" formKey="{{'_global.socialLoginFieldForm'}}"/>
                   <!-- 그 밖의 유형 — 항목 1개짜리 입력 컴포넌트가 유형과 제한 값을 보고 입력칸을 고른다. 값은 폼 자동 바인딩(name)으로 오간다. 잠긴 항목(field.readonly)은 컴포넌트가 읽기 전용 회색으로 그린다. -->
-                  <member-field-input data-type="composite" data-if="{{!field.deferred &amp;&amp; field.renderer !== 'address' &amp;&amp; field.renderer !== 'extension' &amp;&amp; field.renderer !== 'file'}}" field="{{field}}" name="{{field.name}}" disabled="{{!!_global.socialLoginBusy}}" error="{{Object.entries(_global.socialLoginErrors ?? {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? ''}}" errorId="social_mf_error_{{field.key}}"/>
+                  <member-field-input data-type="composite" data-if="{{!field.deferred &amp;&amp; field.renderer !== 'address' &amp;&amp; field.renderer !== 'extension' &amp;&amp; field.renderer !== 'file'}}" field="{{field}}" name="{{field.name}}" disabled="{{!!_global.socialLoginBusy}}" error="{{Object.entries(_global.socialLoginErrors ?? {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? ''}}" errorId="social_mf_error_{{field.key}}">
+                    <on event="onBlur">
+                      <!-- 실시간 중복 확인(7.2.2) — 닉네임·휴대폰 칸을 벗어날 때, 값이 있고 형식이 맞고 지난 확인과 다를 때만 묻는다. 결과는 참고 안내이고 제출을 막지 않는다(서버가 제출 때 다시 판정한다). 로그인한 화면은 토큰이 실려 본인 값을 뺀다. 실패(429 제외)는 문구 없이 지나간다. -->
+                      <sequence if="{{(field.key === 'nickname' || field.key === 'mobile') &amp;&amp; !field.readonly &amp;&amp; String($event.target.value ?? '').trim() !== '' &amp;&amp; (field.key !== 'mobile' || String($event.target.value).split('').every(function(c) { return '0123456789-+() '.indexOf(c) !== -1; })) &amp;&amp; String($event.target.value) !== String(_global.memberFieldAvailability?.[field.key]?.value ?? '')}}">
+                        <set-state target="global" memberFieldAvailability="{{Object.assign({}, _global.memberFieldAvailability ?? {}, Object.fromEntries([[field.key, { value: String($event.target.value), available: false, message: '' }]]))}}"/>
+                        <api-call target="/api/auth/availability" method="POST" auth_mode="optional">
+                          <body field="{{field.key}}" value="{{$event.target.value}}"/>
+                          <success>
+                            <set-state target="global" memberFieldAvailability="{{Object.assign({}, _global.memberFieldAvailability ?? {}, Object.fromEntries([[field.key, { value: String($event.target.value), available: response.data?.available === true, message: response.data?.message ?? '' }]]))}}"/>
+                          </success>
+                          <fail>
+                            <set-state target="global" memberFieldAvailability="{{Object.assign({}, _global.memberFieldAvailability ?? {}, Object.fromEntries([[field.key, { value: String($event.target.value), available: false, message: error.status === 429 ? (error.message ?? '') : '' }]]))}}"/>
+                          </fail>
+                        </api-call>
+                      </sequence>
+                    </on>
+                  </member-field-input>
+                  <!-- 실시간 확인 결과 — 지금 칸의 값이 확인한 값과 같고 제출 오류가 없을 때만 보인다(고치면 사라지고, 제출 오류가 우선한다). 문구는 서버가 준 글자로만 그린다. -->
+                  <p data-if="{{(field.key === 'nickname' || field.key === 'mobile') &amp;&amp; !!_global.memberFieldAvailability?.[field.key]?.message &amp;&amp; String(_global.socialLoginFieldForm?.[field.name] ?? '') === String(_global.memberFieldAvailability?.[field.key]?.value ?? '') &amp;&amp; !Object.keys(_global.socialLoginErrors ?? {}).some(function(k) { return k === field.name; })}}" data-ref="social_mf_availability_{{field.key}}" role="status" aria-live="polite" class="{{_global.memberFieldAvailability?.[field.key]?.available ? 'mt-1 text-xs text-green-700 dark:text-green-400 break-words' : 'mt-1 text-xs text-red-600 dark:text-red-400 break-words'}}">{{_global.memberFieldAvailability?.[field.key]?.message ?? ''}}</p>
                   <!-- 동의 항목(약관 묶음)의 필수 여부와 약관 보기 링크 — 체크박스 옆 문구에는 별표가 없으므로 「(필수)」「(선택)」을 글자로 알린다.
                        약관 문서 링크는 그 문서를 서빙하는 모듈이 켜져 있을 때만 그린다(새 창). 하위 동의(ui.parent)는 들여 쓴다. -->
                   <p data-if="{{(field.ui?.group ?? '') === 'agreements'}}" data-ref="social_mf_agreement_meta_{{field.key}}" class="ml-6 text-xs text-muted">
@@ -141,6 +159,21 @@
                   <!-- 이메일을 바꾸면 앞서 확인한 인증 상태를 무효로 돌린다 — 다른 주소로 확인 없이 가입하지 못하게 -->
                   <set-state target="global" socialLoginForm.email="{{$event.target.value}}" :socialLoginEmailVerified="false"/>
                 </on>
+                <on event="onBlur">
+                  <!-- 실시간 중복 확인(코어 7.2.2) — 인증번호를 받기 전에 사용 중·가입 금지 도메인을 알린다. 제출·인증번호 요청은 막지 않는다. -->
+                  <sequence if="{{(String($event.target.value ?? '').trim().indexOf('@') > 0 &amp;&amp; String($event.target.value ?? '').trim().indexOf(' ') === -1 &amp;&amp; String($event.target.value ?? '').trim().lastIndexOf('.') > String($event.target.value ?? '').trim().indexOf('@') + 1 &amp;&amp; String($event.target.value ?? '').trim().lastIndexOf('.') &lt; String($event.target.value ?? '').trim().length - 1) &amp;&amp; String($event.target.value) !== String(_global.socialLoginEmailAvailability?.value ?? '')}}">
+                    <set-state target="global" socialLoginEmailAvailability="{{({ value: String($event.target.value), available: false, message: '' })}}"/>
+                    <api-call target="/api/auth/availability" method="POST">
+                      <body field="email" value="{{$event.target.value}}"/>
+                      <success>
+                        <set-state target="global" socialLoginEmailAvailability="{{({ value: String($event.target.value), available: response.data?.available === true, message: response.data?.message ?? '' })}}"/>
+                      </success>
+                      <fail>
+                        <set-state target="global" socialLoginEmailAvailability="{{({ value: String($event.target.value), available: false, message: error.status === 429 ? (error.message ?? '') : '' })}}"/>
+                      </fail>
+                    </api-call>
+                  </sequence>
+                </on>
               </input>
               <button type="button" data-ref="social_signup_request_code" class="sl:shrink-0 sl:px-3 sl:py-3 sl:border sl:border-gray-300 sl:dark:border-gray-600 sl:rounded-lg sl:text-sm sl:text-gray-700 sl:dark:text-gray-300 sl:cursor-pointer sl:disabled:opacity-50 sl:disabled:cursor-not-allowed" disabled="{{_global.socialLoginBusy || _global.socialLoginEmailVerified || !_global.socialLoginForm?.email}}">
                 <responsive on="640-" class-merge="sl:py-2"/>
@@ -164,6 +197,8 @@
                 <span data-if="{{!!_global.socialLoginEmailChallengeId}}">$t:sirsoft-social_login.signup.resend_code</span>
               </button>
             </div>
+            <!-- 이메일 실시간 확인 결과(코어 7.2.2) — 지금 값이 확인한 값과 같고 제출 실패 문구가 없을 때만 보인다(실패 문구가 우선) -->
+            <p data-if="{{!!_global.socialLoginEmailAvailability?.message &amp;&amp; String(_global.socialLoginForm?.email ?? '') === String(_global.socialLoginEmailAvailability?.value ?? '') &amp;&amp; !_global.socialLoginSignupError}}" data-ref="social_signup_email_availability" role="status" aria-live="polite" class="{{_global.socialLoginEmailAvailability?.available ? 'sl:text-xs sl:text-green-700 sl:dark:text-green-400 sl:break-words' : 'sl:text-xs sl:text-red-600 sl:dark:text-red-400 sl:break-words'}}">{{_global.socialLoginEmailAvailability?.message ?? ''}}</p>
             <div data-if="{{!!_global.socialLoginEmailChallengeId &amp;&amp; !_global.socialLoginEmailVerified}}" class="sl:flex sl:gap-2">
               <input type="text" name="social_email_code" value="{{_global.socialLoginForm?.code ?? ''}}" inputMode="numeric" autoComplete="one-time-code" maxLength="10" placeholder="$t:sirsoft-social_login.signup.code_placeholder" class="sl:flex-1 sl:min-w-0 sl:px-3 sl:py-2 sl:text-center sl:tracking-widest sl:font-mono sl:border sl:border-gray-300 sl:dark:border-gray-600 sl:rounded-lg sl:bg-white sl:dark:bg-gray-700 sl:text-gray-900 sl:dark:text-white" disabled="{{_global.socialLoginBusy}}">
                 <on event="onChange">
@@ -262,7 +297,25 @@
                   <!-- 확장이 제공한 유형 — 그 확장의 조각이 이 자리에 자기 입력칸을 그린다(조각은 루트에서 자기 유형일 때만 그린다). -->
                   <extension-point data-if="{{!field.deferred &amp;&amp; field.renderer === 'extension'}}" name="member_field_input" data-ref="social_member_field_input_slot_{{field.key}}" field="{{field}}" error="{{_global.socialLoginErrors?.[field.name]?.[0] ?? ''}}" disabled="{{!!_global.socialLoginBusy}}" formKey="{{'_global.socialLoginFieldForm'}}"/>
                   <!-- 그 밖의 유형 — 항목 1개짜리 입력 컴포넌트가 유형과 제한 값을 보고 입력칸을 고른다. 값은 폼 자동 바인딩(name)으로 오간다. 잠긴 항목(field.readonly)은 컴포넌트가 읽기 전용 회색으로 그린다. -->
-                  <member-field-input data-type="composite" data-if="{{!field.deferred &amp;&amp; field.renderer !== 'address' &amp;&amp; field.renderer !== 'extension' &amp;&amp; field.renderer !== 'file'}}" field="{{field}}" name="{{field.name}}" disabled="{{!!_global.socialLoginBusy}}" error="{{Object.entries(_global.socialLoginErrors ?? {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? ''}}" errorId="social_mf_error_{{field.key}}"/>
+                  <member-field-input data-type="composite" data-if="{{!field.deferred &amp;&amp; field.renderer !== 'address' &amp;&amp; field.renderer !== 'extension' &amp;&amp; field.renderer !== 'file'}}" field="{{field}}" name="{{field.name}}" disabled="{{!!_global.socialLoginBusy}}" error="{{Object.entries(_global.socialLoginErrors ?? {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? ''}}" errorId="social_mf_error_{{field.key}}">
+                    <on event="onBlur">
+                      <!-- 실시간 중복 확인(7.2.2) — 닉네임·휴대폰 칸을 벗어날 때, 값이 있고 형식이 맞고 지난 확인과 다를 때만 묻는다. 결과는 참고 안내이고 제출을 막지 않는다(서버가 제출 때 다시 판정한다). 로그인한 화면은 토큰이 실려 본인 값을 뺀다. 실패(429 제외)는 문구 없이 지나간다. -->
+                      <sequence if="{{(field.key === 'nickname' || field.key === 'mobile') &amp;&amp; !field.readonly &amp;&amp; String($event.target.value ?? '').trim() !== '' &amp;&amp; (field.key !== 'mobile' || String($event.target.value).split('').every(function(c) { return '0123456789-+() '.indexOf(c) !== -1; })) &amp;&amp; String($event.target.value) !== String(_global.memberFieldAvailability?.[field.key]?.value ?? '')}}">
+                        <set-state target="global" memberFieldAvailability="{{Object.assign({}, _global.memberFieldAvailability ?? {}, Object.fromEntries([[field.key, { value: String($event.target.value), available: false, message: '' }]]))}}"/>
+                        <api-call target="/api/auth/availability" method="POST" auth_mode="optional">
+                          <body field="{{field.key}}" value="{{$event.target.value}}"/>
+                          <success>
+                            <set-state target="global" memberFieldAvailability="{{Object.assign({}, _global.memberFieldAvailability ?? {}, Object.fromEntries([[field.key, { value: String($event.target.value), available: response.data?.available === true, message: response.data?.message ?? '' }]]))}}"/>
+                          </success>
+                          <fail>
+                            <set-state target="global" memberFieldAvailability="{{Object.assign({}, _global.memberFieldAvailability ?? {}, Object.fromEntries([[field.key, { value: String($event.target.value), available: false, message: error.status === 429 ? (error.message ?? '') : '' }]]))}}"/>
+                          </fail>
+                        </api-call>
+                      </sequence>
+                    </on>
+                  </member-field-input>
+                  <!-- 실시간 확인 결과 — 지금 칸의 값이 확인한 값과 같고 제출 오류가 없을 때만 보인다(고치면 사라지고, 제출 오류가 우선한다). 문구는 서버가 준 글자로만 그린다. -->
+                  <p data-if="{{(field.key === 'nickname' || field.key === 'mobile') &amp;&amp; !!_global.memberFieldAvailability?.[field.key]?.message &amp;&amp; String(_global.socialLoginFieldForm?.[field.name] ?? '') === String(_global.memberFieldAvailability?.[field.key]?.value ?? '') &amp;&amp; !Object.keys(_global.socialLoginErrors ?? {}).some(function(k) { return k === field.name; })}}" data-ref="social_mf_availability_{{field.key}}" role="status" aria-live="polite" class="{{_global.memberFieldAvailability?.[field.key]?.available ? 'mt-1 text-xs text-green-700 dark:text-green-400 break-words' : 'mt-1 text-xs text-red-600 dark:text-red-400 break-words'}}">{{_global.memberFieldAvailability?.[field.key]?.message ?? ''}}</p>
                   <!-- 동의 항목(약관 묶음)의 필수 여부와 약관 보기 링크 — 체크박스 옆 문구에는 별표가 없으므로 「(필수)」「(선택)」을 글자로 알린다.
                        약관 문서 링크는 그 문서를 서빙하는 모듈이 켜져 있을 때만 그린다(새 창). 하위 동의(ui.parent)는 들여 쓴다. -->
                   <p data-if="{{(field.ui?.group ?? '') === 'agreements'}}" data-ref="social_mf_agreement_meta_{{field.key}}" class="ml-6 text-xs text-muted">

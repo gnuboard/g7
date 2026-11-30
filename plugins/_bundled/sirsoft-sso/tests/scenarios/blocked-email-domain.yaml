@@ -1,0 +1,17 @@
+feature: sso_blocked_email_domain
+description: |
+  SSO 의 회원 생성·메일 변경 경로는 코어의 가입 금지 메일 도메인(코어 7.2.2, 환경설정 > 보안 > 회원가입)을 따른다.
+  자동 생성(JIT)·동의 창은 거절 사유 `email_domain_blocked` 로 로그인 화면에 돌아가고, 관리자 사전 등록은 422,
+  SCIM 생성·메일 변경은 400 invalidValue 다. 로그인 때 메일 동기화는 금지 도메인으로 바꾸지 않는다(skipped).
+  IdP 소유 도메인 밖 메일에 붙는 자리표시 메일(`@sso.invalid`)은 금지 목록에 넣을 수 없다(코어 저장 검증).
+coverage_strategy: full
+axes:
+  case: [jit_with_or_without_consent, preregister, scim_create_and_replace_email]
+effects:
+  - jit_rejects_blocked_email_domain
+  - preregister_rejects_blocked_email_domain
+  - scim_rejects_blocked_email_domain
+test_files:
+  - plugins/_bundled/sirsoft-sso/tests/Feature/Flow/JitBlockedEmailDomainTest.php
+  - plugins/_bundled/sirsoft-sso/tests/Feature/Admin/PreregisterBlockedEmailDomainTest.php
+  - plugins/_bundled/sirsoft-sso/tests/Feature/Scim/ScimBlockedEmailDomainTest.php

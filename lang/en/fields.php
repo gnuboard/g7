@@ -66,6 +66,7 @@ return [
 
     'validation' => [
         'unique' => 'This :attribute is already in use.',
+        'mobile_unique_has_duplicates' => ':count groups of members share the same mobile number, so this cannot be turned on. Clean them up in the member list and try again.',
         'other_required' => 'Please enter a value when you choose Other.',
         'regex_invalid' => 'The regular expression is not valid. Include delimiters, for example /^[a-z]+$/.',
         'date_bound_invalid' => 'Must be a date (for example 2026-01-31), "today" or "after today".',

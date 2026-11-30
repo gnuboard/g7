@@ -15,11 +15,16 @@ use Symfony\Component\HttpFoundation\IpUtils;
  *
  * 판정 순서 (첫 거부에서 멈춘다):
  *   1. 마스터 토글(`ip_restriction_enabled`)이 꺼져 있으면 통과.
- *   2. 관리자 영역이면 허용 목록(`admin_allowed_ips`)을 대조한다. 유효 항목이 하나도 없으면
+ *   2. 관리자 영역이 아니고 제외 경로(외부 서버가 부르는 인바운드 콜백)면 통과 — 차단 목록도
+ *      적용하지 않는다(발신 서버 IP 를 운영자가 고를 수 없다).
+ *   3. 차단 목록(`blocked_ips`)에 맞으면 거부한다 — **차단이 허용보다 먼저다.** 관리자 허용
+ *      IP·규칙 IP 에 함께 들어 있어도 막는다.
+ *   4. 관리자 영역이면 허용 목록(`admin_allowed_ips`)을 대조한다. 유효 항목이 하나도 없으면
  *      이 축은 적용하지 않는다(빈 목록 = 미적용).
- *      관리자 영역이 아니면 제외 경로(외부 서버가 부르는 인바운드 콜백)인지 먼저 보고,
- *      해당하면 규칙 축까지 건너뛰고 통과시킨다.
- *   3. 규칙 목록(`ip_restriction_rules`)에서 **사용 중인 첫 매칭 규칙** 하나만 대조한다.
+ *   5. 규칙 목록(`ip_restriction_rules`)에서 **사용 중인 첫 매칭 규칙** 하나만 대조한다.
+ *
+ * 목록 항목은 IP·CIDR·IPv4 뒤쪽 옥텟 와일드카드(`10.1.2.*`·`10.1.*.*`·짧게 `10.1.*`)다.
+ * 와일드카드는 판정 때 CIDR(/24·/16·/8)로 바꾼다 — 허용·차단 목록이 같은 해석을 쓴다.
  *
  * 경로 패턴은 `Request::is()` 와 같은 glob 이다 — `*` 는 `/` 를 포함해 무엇이든 맞고, 앞뒤
  * `/` 는 무시하며, 대소문자를 구분한다(라우터와 같은 기준이어야 우회 경로가 생기지 않는다).
@@ -33,6 +38,13 @@ final class IpAccessMatcher
 
     /** 라우트별 규칙에서 거부됨 */
     public const AXIS_RULE = 'rule';
+
+    /**
+     * 차단 목록에 걸려 거부됨
+     *
+     * @since 7.2.2
+     */
+    public const AXIS_BLOCKED = 'blocked';
 
     /**
      * 확장이 자기 인바운드 콜백 경로를 제외 목록에 더하는 필터 훅.
@@ -116,8 +128,9 @@ final class IpAccessMatcher
     /**
      * 허용 목록 항목이 IP 또는 CIDR 로 유효한지 판정합니다.
      *
-     * 호스트명·범위 표기(`a-b`)·와일드카드(`192.168.*`)는 받지 않는다 — 매칭 규칙이 없어
-     * 저장만 되고 아무도 통과시키지 못하는 항목이 된다.
+     * IPv4 와일드카드는 뒤쪽 옥텟만 받는다(`10.1.2.*`·`10.1.*.*`·`10.*.*.*`·짧게 `10.1.*`).
+     * 가운데 별표(`10.*.2.3`)·전부 별표·IPv6 별표·호스트명·범위 표기(`a-b`)는 받지 않는다 —
+     * 매칭 규칙이 없어 저장만 되고 아무도 맞추지 못하는 항목이 된다(IPv6 대역은 CIDR 로 적는다).
      *
      * @param  mixed  $entry  검사할 항목
      * @return bool 유효하면 true
@@ -132,6 +145,7 @@ final class IpAccessMatcher
      *
      * 접두 길이는 정수로 다시 쓴다 — `IpUtils` 는 `/00` 같은 표기를 `/0` 과 다르게 다뤄
      * 같은 뜻의 항목이 매칭되지 않는다. 단일 IPv4-mapped 주소는 IPv4 로 내린다.
+     * IPv4 뒤쪽 옥텟 와일드카드는 CIDR 로 바꾼다(`10.1.2.*` → `10.1.2.0/24`).
      *
      * @param  mixed  $entry  허용 목록 항목
      * @return string|null 정규형 (유효하지 않으면 null)
@@ -146,6 +160,10 @@ final class IpAccessMatcher
 
         if ($entry === '') {
             return null;
+        }
+
+        if (str_contains($entry, '*')) {
+            return self::wildcardToCidr($entry);
         }
 
         if (! str_contains($entry, '/')) {
@@ -169,6 +187,56 @@ final class IpAccessMatcher
         }
 
         return null;
+    }
+
+    /**
+     * IPv4 뒤쪽 옥텟 와일드카드를 CIDR 로 바꿉니다 (형식이 아니면 null).
+     *
+     * 앞쪽 1~3 옥텟은 숫자(0~255)이고 그 뒤는 전부 `*` 여야 한다. 옥텟이 4개보다 적으면 빠진
+     * 자리를 `*` 로 본다(`10.1.*` = `10.1.*.*`). 숫자 옥텟이 없으면(전부 별표) 거부한다 —
+     * 모든 IP 를 뜻하는 항목을 차단 목록에 넣는 사고를 막는다.
+     *
+     * @param  string  $entry  와일드카드 항목
+     * @return string|null CIDR 정규형
+     *
+     * @since 7.2.2
+     */
+    private static function wildcardToCidr(string $entry): ?string
+    {
+        if (str_contains($entry, '/') || str_contains($entry, ':')) {
+            return null;
+        }
+
+        $parts = explode('.', $entry);
+
+        if (count($parts) < 2 || count($parts) > 4) {
+            return null;
+        }
+
+        $octets = [];
+        $seenStar = false;
+
+        foreach ($parts as $part) {
+            if ($part === '*') {
+                $seenStar = true;
+
+                continue;
+            }
+
+            if ($seenStar || $part === '' || ! ctype_digit($part) || strlen($part) > 3 || (int) $part > 255) {
+                return null;
+            }
+
+            $octets[] = (string) (int) $part;
+        }
+
+        $fixed = count($octets);
+
+        if ($fixed === 0 || $fixed > 3 || ! $seenStar) {
+            return null;
+        }
+
+        return implode('.', array_pad($octets, 4, '0')).'/'.($fixed * 8);
     }
 
     /**
@@ -233,27 +301,51 @@ final class IpAccessMatcher
      */
     public static function ipMatches(?string $ip, mixed $entries): bool
     {
-        if ($ip === null || trim($ip) === '') {
-            return false;
+        return self::matchedEntry($ip, $entries) !== null;
+    }
+
+    /**
+     * IP 가 맞은 목록 항목을 **적힌 그대로** 돌려줍니다 (기록용, 없으면 null).
+     *
+     * 원래 표기와 mapped 해제 표기를 모두 대조한다. IP 를 알 수 없으면(빈 값·형식 오류)
+     * 어떤 항목에도 맞지 않는다. 형식이 깨진 항목은 건너뛴다.
+     *
+     * @param  string|null  $ip  대상 IP
+     * @param  mixed  $entries  목록 (IP·CIDR·IPv4 와일드카드)
+     * @return string|null 맞은 원래 항목 (앞뒤 공백 제거)
+     *
+     * @since 7.2.2
+     */
+    public static function matchedEntry(?string $ip, mixed $entries): ?string
+    {
+        if ($ip === null || trim($ip) === '' || ! is_array($entries)) {
+            return null;
         }
 
-        $canonical = self::canonicalEntries($entries);
+        $candidates = array_filter(
+            array_unique([trim($ip), self::normalizeIp($ip)]),
+            static fn (string $candidate): bool => filter_var($candidate, FILTER_VALIDATE_IP) !== false
+        );
 
-        if ($canonical === []) {
-            return false;
+        if ($candidates === []) {
+            return null;
         }
 
-        foreach (array_unique([trim($ip), self::normalizeIp($ip)]) as $candidate) {
-            if (filter_var($candidate, FILTER_VALIDATE_IP) === false) {
+        foreach ($entries as $entry) {
+            $canonical = self::canonicalEntry($entry);
+
+            if ($canonical === null) {
                 continue;
             }
 
-            if (IpUtils::checkIp($candidate, $canonical)) {
-                return true;
+            foreach ($candidates as $candidate) {
+                if (IpUtils::checkIp($candidate, $canonical)) {
+                    return trim((string) $entry);
+                }
             }
         }
 
-        return false;
+        return null;
     }
 
     /**
@@ -389,7 +481,7 @@ final class IpAccessMatcher
      * @param  array<int, mixed>  $extraExemptPatterns  확장이 훅으로 등록한 제외 패턴
      * @return array{axis: string, pattern: string|null}|null 거부 사유 (통과면 null)
      *
-     * @throws \UnexpectedValueException 허용 목록·규칙 목록이 배열이 아닐 때
+     * @throws \UnexpectedValueException 허용 목록·차단 목록·규칙 목록이 배열이 아닐 때
      */
     public static function decide(?string $ip, string $path, array $security, array $extraExemptPatterns = []): ?array
     {
@@ -399,18 +491,27 @@ final class IpAccessMatcher
 
         $adminAllowedIps = $security['admin_allowed_ips'] ?? [];
         $rules = $security['ip_restriction_rules'] ?? [];
+        $blockedIps = $security['blocked_ips'] ?? [];
 
-        if (! is_array($adminAllowedIps) || ! is_array($rules)) {
+        if (! is_array($adminAllowedIps) || ! is_array($rules) || ! is_array($blockedIps)) {
             // 운영 로그 전용 진단 문구다(화면·API 응답으로 나가지 않는다) — 호출자가 잡아 기록한다.
-            throw new \UnexpectedValueException('security.admin_allowed_ips and security.ip_restriction_rules must be arrays.');
+            throw new \UnexpectedValueException('security.admin_allowed_ips, security.blocked_ips and security.ip_restriction_rules must be arrays.');
         }
 
-        if (self::isAdminArea($path)) {
-            if (self::canonicalEntries($adminAllowedIps) !== [] && ! self::ipMatches($ip, $adminAllowedIps)) {
-                return ['axis' => self::AXIS_ADMIN, 'pattern' => null];
-            }
-        } elseif (self::isExempt($path, $extraExemptPatterns)) {
+        $isAdminArea = self::isAdminArea($path);
+
+        if (! $isAdminArea && self::isExempt($path, $extraExemptPatterns)) {
             return null;
+        }
+
+        $blockedEntry = self::matchedEntry($ip, $blockedIps);
+
+        if ($blockedEntry !== null) {
+            return ['axis' => self::AXIS_BLOCKED, 'pattern' => $blockedEntry];
+        }
+
+        if ($isAdminArea && self::canonicalEntries($adminAllowedIps) !== [] && ! self::ipMatches($ip, $adminAllowedIps)) {
+            return ['axis' => self::AXIS_ADMIN, 'pattern' => null];
         }
 
         $rule = self::findRule($path, $rules);

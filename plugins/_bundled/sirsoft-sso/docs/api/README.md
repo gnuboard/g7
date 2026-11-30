@@ -30,6 +30,7 @@
 | `idp_not_found` | 404 | IdP 가 없다 |
 | `email_required` | 422 | 사전 등록할 회원의 이메일이 비었거나 형식이 틀렸다 |
 | `email_in_use` | 409 | 사전 등록하려는 이메일을 다른 회원이 쓴다 |
+| `email_domain_blocked` | 422 | 사전 등록하려는 이메일이 코어의 가입 금지 메일 도메인이다(1.0.2) |
 | `idp_disabled` | 422 | (마이페이지 연결 시작) 꺼졌거나 없는 IdP, 또는 리디렉션 로그인이 없는 LDAP IdP 다 |
 | `idp_limit_reached` | 422 | IdP 가 이미 20개다 |
 | `idp_key_reserved` | 422 | `mock_` 으로 시작하는 키는 모의 IdP 전용이다 |
@@ -61,6 +62,7 @@
 | `ldap_invalid_credentials`, `ldap_unavailable`, `directory_unavailable` | 사내 디렉터리(LDAP) 로그인 실패 또는 연결 실패. LDAP 은 코어 로그인 칸으로 들어오므로 웹 라우트가 아니라 코어 로그인 응답과 시도 기록에 남는다 |
 | `not_registered` | 사전 등록 방식 IdP 에 등록되지 않은 계정이다 |
 | `email_in_use` | 같은 이메일 회원이 있어 새로 만들거나 연결하지 못했다 |
+| `email_domain_blocked` | 새로 만들 회원의 메일이 코어의 가입 금지 메일 도메인이다(1.0.2 — 자동 생성·동의 창 가입) |
 | `already_linked` | 이 회사 계정은 이미 다른 회원과 연결돼 있다 |
 | `deprovisioned` | 퇴사 처리된 연결이다 |
 | `idp_disabled` | IdP 가 꺼졌거나 없다(모의 IdP 는 게이트가 꺼진 경우 포함) |

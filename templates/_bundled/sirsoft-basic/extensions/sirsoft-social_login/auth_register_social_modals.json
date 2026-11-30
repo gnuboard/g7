@@ -368,6 +368,49 @@
                                                                     "type": "composite",
                                                                     "name": "MemberFieldInput",
                                                                     "if": "{{!field.deferred && field.renderer !== 'address' && field.renderer !== 'extension' && field.renderer !== 'file'}}",
+                                                                    "actions": [
+                                                                        {
+                                                                            "comment": "실시간 중복 확인(7.2.2) — 닉네임·휴대폰 칸을 벗어날 때, 값이 있고 형식이 맞고 지난 확인과 다를 때만 묻는다. 결과는 참고 안내이고 제출을 막지 않는다(서버가 제출 때 다시 판정한다). 로그인한 화면은 토큰이 실려 본인 값을 뺀다. 실패(429 제외)는 문구 없이 지나간다.",
+                                                                            "event": "onBlur",
+                                                                            "handler": "sequence",
+                                                                            "if": "{{(field.key === 'nickname' || field.key === 'mobile') && !field.readonly && String($event.target.value ?? '').trim() !== '' && (field.key !== 'mobile' || String($event.target.value).split('').every(function(c) { return '0123456789-+() '.indexOf(c) !== -1; })) && String($event.target.value) !== String(_global.memberFieldAvailability?.[field.key]?.value ?? '')}}",
+                                                                            "actions": [
+                                                                                {
+                                                                                    "handler": "setState",
+                                                                                    "params": {
+                                                                                        "target": "global",
+                                                                                        "memberFieldAvailability": "{{Object.assign({}, _global.memberFieldAvailability ?? {}, Object.fromEntries([[field.key, { value: String($event.target.value), available: false, message: '' }]]))}}"
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "handler": "apiCall",
+                                                                                    "target": "/api/auth/availability",
+                                                                                    "auth_mode": "optional",
+                                                                                    "params": {
+                                                                                        "method": "POST",
+                                                                                        "body": {
+                                                                                            "field": "{{field.key}}",
+                                                                                            "value": "{{$event.target.value}}"
+                                                                                        }
+                                                                                    },
+                                                                                    "onSuccess": {
+                                                                                        "handler": "setState",
+                                                                                        "params": {
+                                                                                            "target": "global",
+                                                                                            "memberFieldAvailability": "{{Object.assign({}, _global.memberFieldAvailability ?? {}, Object.fromEntries([[field.key, { value: String($event.target.value), available: response.data?.available === true, message: response.data?.message ?? '' }]]))}}"
+                                                                                        }
+                                                                                    },
+                                                                                    "onError": {
+                                                                                        "handler": "setState",
+                                                                                        "params": {
+                                                                                            "target": "global",
+                                                                                            "memberFieldAvailability": "{{Object.assign({}, _global.memberFieldAvailability ?? {}, Object.fromEntries([[field.key, { value: String($event.target.value), available: false, message: error.status === 429 ? (error.message ?? '') : '' }]]))}}"
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ],
                                                                     "props": {
                                                                         "field": "{{field}}",
                                                                         "name": "{{field.name}}",
@@ -375,6 +418,19 @@
                                                                         "error": "{{Object.entries(_global.socialLoginErrors ?? {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? ''}}",
                                                                         "errorId": "social_mf_error_{{field.key}}"
                                                                     }
+                                                                },
+                                                                {
+                                                                    "comment": "실시간 확인 결과 — 지금 칸의 값이 확인한 값과 같고 제출 오류가 없을 때만 보인다(고치면 사라지고, 제출 오류가 우선한다). 문구는 서버가 준 글자로만 그린다.",
+                                                                    "id": "social_mf_availability_{{field.key}}",
+                                                                    "type": "basic",
+                                                                    "name": "P",
+                                                                    "if": "{{(field.key === 'nickname' || field.key === 'mobile') && !!_global.memberFieldAvailability?.[field.key]?.message && String(_global.socialLoginFieldForm?.[field.name] ?? '') === String(_global.memberFieldAvailability?.[field.key]?.value ?? '') && !Object.keys(_global.socialLoginErrors ?? {}).some(function(k) { return k === field.name; })}}",
+                                                                    "props": {
+                                                                        "role": "status",
+                                                                        "aria-live": "polite",
+                                                                        "className": "{{_global.memberFieldAvailability?.[field.key]?.available ? 'mt-1 text-xs text-green-700 dark:text-green-400 break-words' : 'mt-1 text-xs text-red-600 dark:text-red-400 break-words'}}"
+                                                                    },
+                                                                    "text": "{{_global.memberFieldAvailability?.[field.key]?.message ?? ''}}"
                                                                 },
                                                                 {
                                                                     "comment": "동의 항목(약관 묶음)의 필수 여부와 약관 보기 링크 — 체크박스 옆 문구에는 별표가 없으므로 「(필수)」「(선택)」을 글자로 알린다.\n                       약관 문서 링크는 그 문서를 서빙하는 모듈이 켜져 있을 때만 그린다(새 창). 하위 동의(ui.parent)는 들여 쓴다.",
@@ -649,6 +705,46 @@
                                                                 "socialLoginForm.email": "{{$event.target.value}}",
                                                                 "socialLoginEmailVerified": false
                                                             }
+                                                        },
+                                                        {
+                                                            "comment": "실시간 중복 확인(코어 7.2.2) — 인증번호를 받기 전에 사용 중·가입 금지 도메인을 알린다. 제출·인증번호 요청은 막지 않는다.",
+                                                            "event": "onBlur",
+                                                            "handler": "sequence",
+                                                            "if": "{{(String($event.target.value ?? '').trim().indexOf('@') > 0 && String($event.target.value ?? '').trim().indexOf(' ') === -1 && String($event.target.value ?? '').trim().lastIndexOf('.') > String($event.target.value ?? '').trim().indexOf('@') + 1 && String($event.target.value ?? '').trim().lastIndexOf('.') < String($event.target.value ?? '').trim().length - 1) && String($event.target.value) !== String(_global.socialLoginEmailAvailability?.value ?? '')}}",
+                                                            "actions": [
+                                                                {
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "global",
+                                                                        "socialLoginEmailAvailability": "{{({ value: String($event.target.value), available: false, message: '' })}}"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "handler": "apiCall",
+                                                                    "target": "/api/auth/availability",
+                                                                    "params": {
+                                                                        "method": "POST",
+                                                                        "body": {
+                                                                            "field": "email",
+                                                                            "value": "{{$event.target.value}}"
+                                                                        }
+                                                                    },
+                                                                    "onSuccess": {
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "global",
+                                                                            "socialLoginEmailAvailability": "{{({ value: String($event.target.value), available: response.data?.available === true, message: response.data?.message ?? '' })}}"
+                                                                        }
+                                                                    },
+                                                                    "onError": {
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "global",
+                                                                            "socialLoginEmailAvailability": "{{({ value: String($event.target.value), available: false, message: error.status === 429 ? (error.message ?? '') : '' })}}"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ]
                                                         }
                                                     ],
                                                     "props": {
@@ -748,6 +844,19 @@
                                                     ]
                                                 }
                                             ]
+                                        },
+                                        {
+                                            "comment": "이메일 실시간 확인 결과(코어 7.2.2) — 지금 값이 확인한 값과 같고 제출 실패 문구가 없을 때만 보인다(실패 문구가 우선)",
+                                            "id": "social_signup_email_availability",
+                                            "type": "basic",
+                                            "name": "P",
+                                            "if": "{{!!_global.socialLoginEmailAvailability?.message && String(_global.socialLoginForm?.email ?? '') === String(_global.socialLoginEmailAvailability?.value ?? '') && !_global.socialLoginSignupError}}",
+                                            "props": {
+                                                "role": "status",
+                                                "aria-live": "polite",
+                                                "className": "{{_global.socialLoginEmailAvailability?.available ? 'sl:text-xs sl:text-green-700 sl:dark:text-green-400 sl:break-words' : 'sl:text-xs sl:text-red-600 sl:dark:text-red-400 sl:break-words'}}"
+                                            },
+                                            "text": "{{_global.socialLoginEmailAvailability?.message ?? ''}}"
                                         },
                                         {
                                             "type": "basic",
@@ -1189,6 +1298,49 @@
                                                                     "type": "composite",
                                                                     "name": "MemberFieldInput",
                                                                     "if": "{{!field.deferred && field.renderer !== 'address' && field.renderer !== 'extension' && field.renderer !== 'file'}}",
+                                                                    "actions": [
+                                                                        {
+                                                                            "comment": "실시간 중복 확인(7.2.2) — 닉네임·휴대폰 칸을 벗어날 때, 값이 있고 형식이 맞고 지난 확인과 다를 때만 묻는다. 결과는 참고 안내이고 제출을 막지 않는다(서버가 제출 때 다시 판정한다). 로그인한 화면은 토큰이 실려 본인 값을 뺀다. 실패(429 제외)는 문구 없이 지나간다.",
+                                                                            "event": "onBlur",
+                                                                            "handler": "sequence",
+                                                                            "if": "{{(field.key === 'nickname' || field.key === 'mobile') && !field.readonly && String($event.target.value ?? '').trim() !== '' && (field.key !== 'mobile' || String($event.target.value).split('').every(function(c) { return '0123456789-+() '.indexOf(c) !== -1; })) && String($event.target.value) !== String(_global.memberFieldAvailability?.[field.key]?.value ?? '')}}",
+                                                                            "actions": [
+                                                                                {
+                                                                                    "handler": "setState",
+                                                                                    "params": {
+                                                                                        "target": "global",
+                                                                                        "memberFieldAvailability": "{{Object.assign({}, _global.memberFieldAvailability ?? {}, Object.fromEntries([[field.key, { value: String($event.target.value), available: false, message: '' }]]))}}"
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "handler": "apiCall",
+                                                                                    "target": "/api/auth/availability",
+                                                                                    "auth_mode": "optional",
+                                                                                    "params": {
+                                                                                        "method": "POST",
+                                                                                        "body": {
+                                                                                            "field": "{{field.key}}",
+                                                                                            "value": "{{$event.target.value}}"
+                                                                                        }
+                                                                                    },
+                                                                                    "onSuccess": {
+                                                                                        "handler": "setState",
+                                                                                        "params": {
+                                                                                            "target": "global",
+                                                                                            "memberFieldAvailability": "{{Object.assign({}, _global.memberFieldAvailability ?? {}, Object.fromEntries([[field.key, { value: String($event.target.value), available: response.data?.available === true, message: response.data?.message ?? '' }]]))}}"
+                                                                                        }
+                                                                                    },
+                                                                                    "onError": {
+                                                                                        "handler": "setState",
+                                                                                        "params": {
+                                                                                            "target": "global",
+                                                                                            "memberFieldAvailability": "{{Object.assign({}, _global.memberFieldAvailability ?? {}, Object.fromEntries([[field.key, { value: String($event.target.value), available: false, message: error.status === 429 ? (error.message ?? '') : '' }]]))}}"
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ],
                                                                     "props": {
                                                                         "field": "{{field}}",
                                                                         "name": "{{field.name}}",
@@ -1196,6 +1348,19 @@
                                                                         "error": "{{Object.entries(_global.socialLoginErrors ?? {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? ''}}",
                                                                         "errorId": "social_mf_error_{{field.key}}"
                                                                     }
+                                                                },
+                                                                {
+                                                                    "comment": "실시간 확인 결과 — 지금 칸의 값이 확인한 값과 같고 제출 오류가 없을 때만 보인다(고치면 사라지고, 제출 오류가 우선한다). 문구는 서버가 준 글자로만 그린다.",
+                                                                    "id": "social_mf_availability_{{field.key}}",
+                                                                    "type": "basic",
+                                                                    "name": "P",
+                                                                    "if": "{{(field.key === 'nickname' || field.key === 'mobile') && !!_global.memberFieldAvailability?.[field.key]?.message && String(_global.socialLoginFieldForm?.[field.name] ?? '') === String(_global.memberFieldAvailability?.[field.key]?.value ?? '') && !Object.keys(_global.socialLoginErrors ?? {}).some(function(k) { return k === field.name; })}}",
+                                                                    "props": {
+                                                                        "role": "status",
+                                                                        "aria-live": "polite",
+                                                                        "className": "{{_global.memberFieldAvailability?.[field.key]?.available ? 'mt-1 text-xs text-green-700 dark:text-green-400 break-words' : 'mt-1 text-xs text-red-600 dark:text-red-400 break-words'}}"
+                                                                    },
+                                                                    "text": "{{_global.memberFieldAvailability?.[field.key]?.message ?? ''}}"
                                                                 },
                                                                 {
                                                                     "comment": "동의 항목(약관 묶음)의 필수 여부와 약관 보기 링크 — 체크박스 옆 문구에는 별표가 없으므로 「(필수)」「(선택)」을 글자로 알린다.\n                       약관 문서 링크는 그 문서를 서빙하는 모듈이 켜져 있을 때만 그린다(새 창). 하위 동의(ui.parent)는 들여 쓴다.",

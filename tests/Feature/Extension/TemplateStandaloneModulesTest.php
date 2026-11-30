@@ -122,9 +122,9 @@ class TemplateStandaloneModulesTest extends TestCase
         ], $this->manifest['integrations']['modules'] ?? null);
         $this->assertSame(['sirsoft-daum_postcode' => '>=1.2.0'], $this->manifest['integrations']['plugins'] ?? null);
 
-        // sirsoft-basic 1.4.1 의 코어 요구 판 — 마이페이지 활동 기록의 쪽 이동·기간 조회가 코어 7.2.1 API 를 쓴다.
-        // 단독 사용 판정 키가 없는 코어에서 「모두 켜짐」으로 보는 규칙은 그대로다.
-        $this->assertSame('>=7.2.1', $this->manifest['g7_version']);
+        // sirsoft-basic 1.4.2 의 코어 요구 판 — 가입·내 정보 화면의 실시간 중복 확인이 코어 7.2.2 의
+        // 가입 항목 확인 API 를 쓴다. 단독 사용 판정 키가 없는 코어에서 「모두 켜짐」으로 보는 규칙은 그대로다.
+        $this->assertSame('>=7.2.2', $this->manifest['g7_version']);
     }
 
     /**

@@ -12,7 +12,7 @@
 3. Optional Chaining: {{user?.profile?.name ?? '기본값'}}
 4. 파이프 함수: {{created_at | date}}, {{name | truncate(50)}}
 5. $get 헬퍼: {{$get(obj, ['key1', 'key2'], fallback)}}
-6. 대입문·정규식 리터럴·괄호 안 파이프는 평가기가 조용히 거부 → "평가기가 거부하는 문법" 절
+6. 대입문·정규식 리터럴·`var` 선언·괄호 안 파이프는 평가기가 조용히 거부 → "평가기가 거부하는 문법" 절
 ```
 
 ---
@@ -264,6 +264,7 @@ DataBindingEngine은 `{{}}` 내부에서 다양한 표현식을 지원합니다.
 | 정규식 리터럴 — `url.replace(/^https?:\/\/[^/]+/, '')` | 문자열 메서드 — `url.startsWith('http') ? '/' + url.split('/').slice(3).join('/') : url` |
 | 괄호·삼항·함수 인자 **안의** 파이프 — `x ? (x \| datetime) : '-'` | 파이프를 식 최상위로 — `{{x \| datetime \| default('-')}}`, 번역 인자면 `$t:key\|at={{x \| datetime}}` |
 | 증감(`++`/`--`)·비트 연산·쉼표 연산자 | 산술·논리 연산으로 다시 쓴다 |
+| `var` 선언 — `function(f) { var v = f.value; … }` | `const`/`let` 선언, 또는 선언 없이 식으로 — `function(f) { const v = f.value; … }` |
 
 주소에 싣는 값은 `encodeURIComponent(query.q)` 로 인코딩한다(engine-v1.72.0 허용). 허용 목록 밖의 전역(`encodeURI`·`decodeURIComponent`·`URLSearchParams` 등)은 호출하면 `Attempted to call a non-function value` 로 식 전체가 실패한다.
 

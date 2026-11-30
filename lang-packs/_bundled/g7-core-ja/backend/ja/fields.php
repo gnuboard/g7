@@ -4,51 +4,89 @@ return [
     'sets' => [
         'core_user' => '会員項目',
     ],
-
     'source_type' => [
         'core' => '基本',
         'module' => 'モジュール',
         'plugin' => 'プラグイン',
         'custom' => '追加',
     ],
-
     'edit_scope' => [
         'self' => '本人が編集',
         'admin_edit' => '管理者のみ編集',
         'admin_only' => '管理者のみ閲覧',
     ],
-
     'types' => [
-        'text' => ['label' => '1行テキスト', 'description' => '名前や役職のような短い文字を受け付けます。'],
-        'textarea' => ['label' => '複数行テキスト', 'description' => '自己紹介やメモのような長い文字を受け付けます。'],
-        'number' => ['label' => '数値', 'description' => '年齢や数量のような数値を受け付けます。'],
-        'boolean' => ['label' => 'はい/いいえ', 'description' => 'オンとオフを切り替える値を1つ受け付けます。'],
-        'date' => ['label' => '日付', 'description' => '生年月日のような日付を受け付けます。'],
-        'datetime' => ['label' => '日付+時刻', 'description' => '日付と時刻を一緒に受け付けます。'],
-        'date_range' => ['label' => '期間', 'description' => '開始日と終了日を受け付けます。'],
-        'choice' => ['label' => '単一選択', 'description' => '選択肢の中から1つを選ばせます。'],
-        'multi_choice' => ['label' => '複数選択', 'description' => '選択肢の中から複数を選ばせます。'],
-        'phone' => ['label' => '電話番号', 'description' => '電話番号を受け付けます。'],
-        'email' => ['label' => 'メール', 'description' => '追加の連絡用メールアドレスを受け付けます。'],
-        'url' => ['label' => 'URL', 'description' => 'ウェブアドレスを受け付けます。'],
-        'address' => ['label' => '住所', 'description' => '郵便番号、基本住所、詳細住所を受け付けます。'],
-        'file' => ['label' => 'ファイル', 'description' => 'ファイルを添付させます。会員登録画面では受け付けません。'],
-        'image' => ['label' => '画像', 'description' => '画像を添付させます。会員登録画面では受け付けません。'],
+        'text' => [
+            'label' => '1行テキスト',
+            'description' => '名前や役職のような短い文字を受け付けます。',
+        ],
+        'textarea' => [
+            'label' => '複数行テキスト',
+            'description' => '自己紹介やメモのような長い文字を受け付けます。',
+        ],
+        'number' => [
+            'label' => '数値',
+            'description' => '年齢や数量のような数値を受け付けます。',
+        ],
+        'boolean' => [
+            'label' => 'はい/いいえ',
+            'description' => 'オンとオフを切り替える値を1つ受け付けます。',
+        ],
+        'date' => [
+            'label' => '日付',
+            'description' => '生年月日のような日付を受け付けます。',
+        ],
+        'datetime' => [
+            'label' => '日付+時刻',
+            'description' => '日付と時刻を一緒に受け付けます。',
+        ],
+        'date_range' => [
+            'label' => '期間',
+            'description' => '開始日と終了日を受け付けます。',
+        ],
+        'choice' => [
+            'label' => '単一選択',
+            'description' => '選択肢の中から1つを選ばせます。',
+        ],
+        'multi_choice' => [
+            'label' => '複数選択',
+            'description' => '選択肢の中から複数を選ばせます。',
+        ],
+        'phone' => [
+            'label' => '電話番号',
+            'description' => '電話番号を受け付けます。',
+        ],
+        'email' => [
+            'label' => 'メール',
+            'description' => '追加の連絡用メールアドレスを受け付けます。',
+        ],
+        'url' => [
+            'label' => 'URL',
+            'description' => 'ウェブアドレスを受け付けます。',
+        ],
+        'address' => [
+            'label' => '住所',
+            'description' => '郵便番号、基本住所、詳細住所を受け付けます。',
+        ],
+        'file' => [
+            'label' => 'ファイル',
+            'description' => 'ファイルを添付させます。会員登録画面では受け付けません。',
+        ],
+        'image' => [
+            'label' => '画像',
+            'description' => '画像を添付させます。会員登録画面では受け付けません。',
+        ],
     ],
-
     'boolean' => [
         'yes' => 'はい',
         'no' => 'いいえ',
     ],
-
     'choice' => [
         'other' => 'その他',
     ],
-
     'locks' => [
         'default' => 'この設定は項目の提供元で固定されています。',
     ],
-
     'errors' => [
         'fields_changed' => '他の管理者が項目を変更しました。読み込み直しました。',
         'signup_fields_changed' => '会員登録項目が変更されました。画面を読み込み直しました。',
@@ -56,14 +94,12 @@ return [
         'cannot_delete_declared' => '基本項目と拡張が提供した項目は削除できません。使用をオフにすると画面から消えます。',
         'custom_not_allowed' => 'この項目セットには項目を追加できません。',
     ],
-
     'file' => [
         'uploaded' => 'ファイルをアップロードしました。',
         'deleted' => 'ファイルを削除しました。',
         'not_found' => 'ファイルが見つかりません。',
         'field_not_found' => 'ファイルをアップロードできる項目ではありません。',
     ],
-
     'validation' => [
         'unique' => '既に使用中の:attributeです。',
         'other_required' => 'その他を選んだ場合は内容を入力してください。',
@@ -79,8 +115,8 @@ return [
         'file_max_count' => 'ファイルは:max個までアップロードできます。',
         'locked_identity' => '本人認証で確認した項目のため、ここでは変更できません。',
         'forbidden_word' => ':attributeに使用できない言葉が含まれています: :word',
+        'mobile_unique_has_duplicates' => '同じ携帯電話番号を使用している会員が:count組あるため、有効にできません。会員一覧で整理してから再度有効にしてください。',
     ],
-
     'attributes' => [
         'verification_token' => '本人認証トークン',
         'pending_token' => '登録待機トークン',

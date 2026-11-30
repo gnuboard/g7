@@ -73,6 +73,37 @@ class SecurityIpRestrictionCommandTest extends TestCase
     }
 
     /**
+     * 상태 출력에 차단 항목 수가 나오고, 해제하면 차단 목록도 함께 적용을 멈춥니다.
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario master_toggle=on, surface=public_path, blocked_list=contains_client
+     *
+     * @effects status_reports_blocked_count_and_disable_lifts_block
+     */
+    public function test_status_reports_blocked_count_and_disable_lifts_the_block(): void
+    {
+        $this->storeSecurity([
+            'ip_restriction_enabled' => true,
+            'admin_allowed_ips' => [],
+            'blocked_ips' => ['198.51.100.*', '10.*.2.3'],
+            'ip_restriction_rules' => [],
+        ]);
+
+        $this->artisan('security:ip-restriction --status')
+            ->expectsOutputToContain('접근 차단 IP       : 2건')
+            ->expectsOutputToContain('형식이 잘못된 항목 (판정에서 무시됨): 10.*.2.3')
+            ->assertExitCode(0);
+
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.7'])->getJson('/api/auth/user')->assertStatus(403);
+
+        $this->artisan('security:ip-restriction --disable')->assertExitCode(0);
+
+        $this->assertNotSame(403, $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.7'])->getJson('/api/auth/user')->getStatusCode());
+        $this->assertSame(['198.51.100.*', '10.*.2.3'], app(ConfigRepositoryInterface::class)->getCategory('security')['blocked_ips'], '해제는 목록을 지우지 않아야 합니다.');
+    }
+
+    /**
      * 해제는 마스터 토글만 끄고 목록·규칙을 남기며, 시스템 활동 로그를 남깁니다.
      *
      * @return void 반환값 없음

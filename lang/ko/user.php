@@ -134,6 +134,7 @@ return [
 
     // 유효성 검사 메시지
     'validation' => [
+        'email_change_not_allowed' => '이메일은 내 정보 수정에서 바꿀 수 없습니다.',
         'page_integer' => '페이지 번호는 숫자여야 합니다.',
         'page_min' => '페이지 번호는 1 이상이어야 합니다.',
         'per_page_integer' => '페이지당 항목 수는 숫자여야 합니다.',

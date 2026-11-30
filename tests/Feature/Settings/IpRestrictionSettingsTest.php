@@ -210,7 +210,7 @@ class IpRestrictionSettingsTest extends TestCase
             'ip_restriction_enabled' => true,
             'admin_allowed_ips' => [self::OFFICE_IP, 'admin.example.com'],
             'ip_restriction_rules' => [
-                ['pattern' => '/api/admin users', 'ips' => ['192.168.*']],
+                ['pattern' => '/api/admin users', 'ips' => ['10.*.2.3']],
                 ['pattern' => '/api/ok*', 'ips' => []],
             ],
         ], self::OFFICE_IP);
@@ -224,6 +224,70 @@ class IpRestrictionSettingsTest extends TestCase
         ]);
         $this->assertStringContainsString('admin.example.com', $response->json('errors')['security.admin_allowed_ips.1'][0] ?? '');
         $this->assertFalse($this->storedSecurity()['ip_restriction_enabled'], '거부된 요청이 저장을 남겼습니다.');
+    }
+
+    /**
+     * 차단 목록은 IP·CIDR·뒤쪽 와일드카드를 적힌 그대로 저장하고, 형식 밖 항목은 칸별로 거부합니다.
+     *
+     * 허용 목록도 같은 와일드카드를 받는다(한 판정 함수).
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario master_toggle=on, surface=core_admin_api, blocked_list=excludes_client, entry_format=wildcard
+     *
+     * @effects blocked_list_saves_wildcards_and_rejects_bad_entries
+     */
+    public function test_blocked_list_saves_wildcards_and_rejects_bad_entries(): void
+    {
+        $this->saveSecurity([
+            'ip_restriction_enabled' => true,
+            'admin_allowed_ips' => ['203.0.113.*'],
+            'blocked_ips' => [' 10.20.*.* ', '198.51.100.0/24', '10.20.*.*'],
+            'ip_restriction_rules' => [],
+        ], self::OFFICE_IP)->assertOk();
+
+        $stored = $this->storedSecurity();
+        $this->assertSame(['203.0.113.*'], $stored['admin_allowed_ips']);
+        $this->assertSame(['10.20.*.*', '198.51.100.0/24'], $stored['blocked_ips']);
+
+        $response = $this->saveSecurity([
+            'ip_restriction_enabled' => true,
+            'admin_allowed_ips' => [],
+            'blocked_ips' => ['10.*.2.3', '*.*.*.*', '2001:db8::*'],
+        ], self::OFFICE_IP);
+
+        $response->assertStatus(422);
+        $response->assertJsonValidationErrors(['security.blocked_ips.0', 'security.blocked_ips.1', 'security.blocked_ips.2']);
+        $this->assertSame(['10.20.*.*', '198.51.100.0/24'], $this->storedSecurity()['blocked_ips'], '거부된 요청이 저장을 남겼습니다.');
+    }
+
+    /**
+     * 현재 IP 가 차단 목록에 맞으면 자기 잠금으로 거부합니다 (허용 목록에 있어도).
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario master_toggle=on|off, surface=core_admin_api, admin_list=contains_client, blocked_list=contains_client
+     *
+     * @effects self_lockout_by_blocked_list_is_rejected
+     */
+    public function test_blocked_list_containing_the_current_ip_is_rejected_as_self_lockout(): void
+    {
+        $response = $this->saveSecurity([
+            'ip_restriction_enabled' => true,
+            'admin_allowed_ips' => [self::OFFICE_IP],
+            'blocked_ips' => ['203.0.113.*'],
+        ], self::OFFICE_IP);
+
+        $response->assertStatus(422);
+        $response->assertJsonValidationErrors(['security.blocked_ips']);
+        $this->assertStringContainsString(self::OFFICE_IP, $response->json('errors')['security.blocked_ips'][0] ?? '');
+        $this->assertSame([], $this->storedSecurity()['blocked_ips'] ?? [], '자기 잠금 조합이 저장되었습니다.');
+
+        // 토글이 꺼져 있으면 차단 목록이 적용되지 않으므로 저장할 수 있다.
+        $this->saveSecurity([
+            'ip_restriction_enabled' => false,
+            'blocked_ips' => ['203.0.113.*'],
+        ], self::OFFICE_IP)->assertOk();
     }
 
     /**

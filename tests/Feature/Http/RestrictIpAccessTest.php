@@ -65,6 +65,7 @@ class RestrictIpAccessTest extends TestCase
             'g7_settings.core.security.ip_restriction_enabled' => $security['ip_restriction_enabled'] ?? true,
             'g7_settings.core.security.admin_allowed_ips' => $security['admin_allowed_ips'] ?? [],
             'g7_settings.core.security.ip_restriction_rules' => $security['ip_restriction_rules'] ?? [],
+            'g7_settings.core.security.blocked_ips' => $security['blocked_ips'] ?? [],
         ]);
     }
 
@@ -474,6 +475,55 @@ class RestrictIpAccessTest extends TestCase
     }
 
     /**
+     * 차단 목록에 걸린 웹 요청은 「차단됨」 403 화면을, API 요청은 차단 문구 JSON 을 받습니다.
+     *
+     * 관리자 허용 목록에 같은 IP 가 있어도 차단이 먼저다. 기록에는 축(blocked)과 맞은 항목이
+     * 적힌 그대로 남는다.
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario master_toggle=on, surface=admin_shell, admin_list=contains_client, blocked_list=contains_client, entry_format=wildcard
+     *
+     * @effects blocked_ip_gets_blocked_page_and_json
+     */
+    public function test_blocked_ip_gets_the_blocked_page_and_json_even_when_allowed(): void
+    {
+        $this->restrict([
+            'admin_allowed_ips' => [self::OUTSIDE_IP],
+            'blocked_ips' => ['198.51.100.*'],
+        ]);
+
+        $web = $this->fromIp(self::OUTSIDE_IP)->get('/admin/settings');
+        $web->assertStatus(403);
+        $web->assertSee(__('errors.ip_blocked.title'));
+        $web->assertSee(__('errors.ip_blocked.message'));
+        $web->assertDontSee(__('errors.ip_restricted.title'));
+        $web->assertSee(self::OUTSIDE_IP);
+
+        $api = $this->fromIp(self::OUTSIDE_IP)->getJson('/api/auth/user');
+        $api->assertStatus(403);
+        $api->assertJsonPath('message', __('errors.ip_blocked.message'));
+
+        $log = ActivityLog::query()
+            ->where('action', 'security.ip_blocked')
+            ->where('ip_address', self::OUTSIDE_IP)
+            ->latest('id')
+            ->first();
+
+        $this->assertNotNull($log);
+        $this->assertSame('blocked', $log->properties['axis'] ?? null);
+        $this->assertSame('198.51.100.*', $log->properties['pattern'] ?? null);
+
+        // 외부 콜백 경로는 차단 목록에서도 빠진다 — 미들웨어를 통과해 라우트 단계로 간다(404 등).
+        $callback = $this->fromIp(self::OUTSIDE_IP)->post('/plugins/__probe/payment/notify');
+        $this->assertNotSame(403, $callback->getStatusCode(), '외부 콜백은 차단 목록으로 막지 않아야 합니다.');
+
+        // 차단 목록 밖은 통과한다.
+        $this->restrict(['blocked_ips' => ['198.51.100.*']]);
+        $this->assertNotSame(403, $this->fromIp(self::OFFICE_IP)->getJson('/api/auth/user')->getStatusCode());
+    }
+
+    /**
      * 같은 IP 의 반복 차단은 간격 안에서 한 건만 기록합니다.
      *
      * 활동 로그는 요청마다 동기 DB 쓰기라, 제한이 없으면 차단 IP 의 반복 요청이 그대로 쓰기
@@ -610,9 +660,17 @@ class RestrictIpAccessTest extends TestCase
     {
         $patterns = [];
 
-        foreach (File::allFiles(base_path('plugins/_bundled')) as $file) {
-            $path = str_replace('\\', '/', $file->getPathname());
-            if (! str_contains($path, '/src/Listeners/') || ! str_ends_with($path, '.php')) {
+        // 플러그인마다 src/Listeners 만 훑는다 — 번들 폴더 전체(node_modules·vendor 포함)를 훑고 걸러 내면 이 시험 하나가
+        // 개발 PC 에서 10분을 넘겼다(커밋 전 전체 검증 실측 731초). 모집단(플러그인 소스의 리스너)은 같다.
+        $files = [];
+        foreach (File::directories(base_path('plugins/_bundled')) as $plugin) {
+            if (File::isDirectory($plugin.'/src/Listeners')) {
+                array_push($files, ...File::allFiles($plugin.'/src/Listeners'));
+            }
+        }
+
+        foreach ($files as $file) {
+            if (! str_ends_with($file->getPathname(), '.php')) {
                 continue;
             }
 

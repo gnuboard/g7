@@ -8,6 +8,7 @@ use App\Models\FieldDefinition;
 use App\Models\User;
 use App\Rules\NicknamePolicy;
 use App\Services\IdentityClaimsService;
+use App\Services\MobilePolicyService;
 use App\Services\NicknamePolicyService;
 use App\Services\UserLockedFieldsService;
 use Illuminate\Support\Collection;
@@ -83,6 +84,7 @@ class FieldRuleFactory
                 ...$this->uniqueRules($definition, $type, $context),
                 ...$this->handlerRules($definition, $attribute, $context),
                 ...$this->policyRules($definition, $context),
+                ...$this->mobileUniqueRules($definition, $context),
                 ...$this->displayNameWordRules($definition, $context),
                 ...$this->identityLockRules($definition, $type, $context),
             ];
@@ -380,6 +382,31 @@ class FieldRuleFactory
         $owner = $context->owner instanceof User && $context->owner->exists ? $context->owner : null;
 
         return NicknamePolicy::rules($owner, $context->surface, $context->actor instanceof User ? $context->actor : null);
+    }
+
+    /**
+     * 회원 휴대폰(회원 행 저장)의 중복 금지 규칙을 반환합니다 (7.2.2).
+     *
+     * 휴대폰은 회원 행에 저장하는 코어 항목이라 값 테이블 중복 판정({@see uniqueRules()})이 닿지 않는다. 중복 금지가 켜져 있으면
+     * 숫자만 비교해 다른 회원이 쓰는 번호를 거부한다. 문맥의 회원(본인·수정 대상)은 제외한다.
+     *
+     * @param  FieldDefinition  $definition  항목 정의
+     * @param  FieldContext  $context  요청 문맥
+     * @return array<int, mixed> 규칙 (대상이 아니거나 꺼져 있으면 빈 배열)
+     */
+    protected function mobileUniqueRules(FieldDefinition $definition, FieldContext $context): array
+    {
+        if (! MobilePolicyService::isMobileDefinition($definition) || ! $definition->constraint('unique', false)) {
+            return [];
+        }
+
+        $owner = $context->owner instanceof User && $context->owner->exists ? $context->owner : null;
+
+        return [function (string $attribute, mixed $value, \Closure $fail) use ($owner) {
+            if (is_string($value) && app(MobilePolicyService::class)->taken($value, $owner)) {
+                $fail(__('validation.auth.mobile.taken'));
+            }
+        }];
     }
 
     /**

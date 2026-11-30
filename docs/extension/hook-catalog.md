@@ -9,7 +9,7 @@
 
 ## 목차
 
-- [코어](#코어) (749)
+- [코어](#코어) (750)
 - [기본 제공 확장](#기본-제공-확장) (19)
 - [사용 중단](#사용-중단)
 - [이름을 조립하는 발화처](#이름을-조립하는-발화처)
@@ -105,6 +105,7 @@
 | `core.auth.after_register` | action | 2 |  |
 | `core.auth.after_register_activated` | action | 1 |  |
 | `core.auth.after_reset_password_request` | action | 2 |  |
+| `core.auth.availability_validation_rules` | filter | 2 |  |
 | `core.auth.before_logout` | action | 1 |  |
 | `core.auth.before_register` | action | 2 |  |
 | `core.auth.before_reset_password` | action | 1 |  |

@@ -13,6 +13,7 @@ use App\Helpers\ResponseHelper;
 use App\Http\Requests\Concerns\UsesMemberFields;
 use App\Http\Requests\Concerns\ValidatesDisplayNameChoice;
 use App\Models\User;
+use App\Rules\AllowedEmailDomain;
 use App\Rules\PasswordPolicy;
 use App\Services\IdentityClaimsService;
 use App\Services\IdentityPolicyService;
@@ -55,7 +56,8 @@ class RegisterRequest extends FormRequest implements DefersIdentityPolicyUntilVa
     {
         // 회원 항목(이름, 닉네임, 휴대폰 등과 운영자 추가 항목)의 규칙은 운영자 설정에서 온다 — 아래는 항목이 아닌 고정 규칙이다.
         $rules = $this->withMemberFieldRules([
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)],
+            // 가입 금지 메일 도메인(7.2.2) — 판정은 EmailDomainPolicyService 가 소유한다
+            'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class), new AllowedEmailDomain],
             // 작성 규칙(조합·추측 방지)까지 함께 — 아이디 판정은 입력한 이메일로 한다.
             'password' => ['required', 'string', 'confirmed', ...PasswordPolicy::rules($this->identifierEmail())],
             'agree_terms' => 'accepted',

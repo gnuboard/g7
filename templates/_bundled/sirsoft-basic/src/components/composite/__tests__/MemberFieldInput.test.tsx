@@ -253,6 +253,27 @@ describe('MemberFieldInput', () => {
   });
 
   /**
+   * @scenario case=blur
+   * @effects one_line_input_forwards_blur
+   */
+  it('한 줄 글 계열 입력은 칸을 벗어날 때 onBlur 를 그대로 전달하고, 날짜 칸에는 붙이지 않는다 (7.2.2 실시간 중복 확인)', () => {
+    const onBlur = vi.fn();
+    const { rerender } = render(<MemberFieldInput field={field({ type: 'phone' })} value="010-1234-5678" onChange={onChange} onBlur={onBlur} />);
+
+    fireEvent.blur(screen.getByLabelText('표본'));
+    expect(onBlur).toHaveBeenCalledTimes(1);
+    expect((onBlur.mock.calls[0][0] as any).target.value).toBe('010-1234-5678');
+
+    rerender(<MemberFieldInput field={field({ type: 'date' })} value="2026-01-01" onChange={onChange} onBlur={onBlur} />);
+    fireEvent.blur(screen.getByLabelText('표본'));
+    expect(onBlur).toHaveBeenCalledTimes(1);
+
+    // onBlur 를 주지 않아도 그대로 그린다(기존 화면 호환)
+    rerender(<MemberFieldInput field={field({ type: 'text' })} value="홍길동" onChange={onChange} />);
+    expect(() => fireEvent.blur(screen.getByLabelText('표본'))).not.toThrow();
+  });
+
+  /**
    * @scenario case=widget_country
    * @effects country_widget_lists_codes_with_translated_names
    */

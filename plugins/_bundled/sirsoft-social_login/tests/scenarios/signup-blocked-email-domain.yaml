@@ -1,0 +1,14 @@
+feature: social_login_signup_blocked_email_domain
+description: |
+  소셜 가입은 코어의 가입 금지 메일 도메인(코어 7.2.2, 환경설정 > 보안 > 회원가입)을 따른다. 제공자가 준 메일을 그대로
+  쓰는 가입은 가입 대기를 만들기 전에 로그인 화면 오류(`email_domain_blocked`)로, 회원이 적는 메일은 인증번호를 보내기
+  전에 이메일 칸 오류로 막는다. 대기 중 운영자가 도메인을 금지하면 가입 완료를 소셜 문구로 거절한다.
+coverage_strategy: full
+axes:
+  email_source: [provider_locked, input]
+effects:
+  - provider_email_on_blocked_domain_is_refused
+  - input_email_on_blocked_domain_gets_no_code
+  - blocked_after_pending_refuses_completion
+test_files:
+  - plugins/_bundled/sirsoft-social_login/tests/Feature/Signup/SignupBlockedEmailDomainTest.php

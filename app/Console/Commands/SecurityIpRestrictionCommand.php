@@ -36,7 +36,7 @@ class SecurityIpRestrictionCommand extends Command
      */
     protected $signature = 'security:ip-restriction
         {--status : 상태만 보고 아무것도 바꾸지 않습니다 (옵션을 주지 않아도 상태는 표시합니다)}
-        {--disable : IP 접근 제한을 끕니다 (관리자 잠금 구제)}';
+        {--disable : IP 접근 제한을 끕니다 — 접근 차단 IP 도 함께 풀립니다 (관리자 잠금 구제)}';
 
     /**
      * 커맨드를 실행합니다.
@@ -119,6 +119,7 @@ class SecurityIpRestrictionCommand extends Command
         $enabled = IpAccessMatcher::isEnabled($security);
         $adminAllowedIps = is_array($security['admin_allowed_ips'] ?? null) ? $security['admin_allowed_ips'] : [];
         $rules = is_array($security['ip_restriction_rules'] ?? null) ? array_values($security['ip_restriction_rules']) : [];
+        $blockedIps = is_array($security['blocked_ips'] ?? null) ? $security['blocked_ips'] : [];
 
         $this->line('<options=bold>'.__('common.console.security_ip_restriction.title').'</>');
         $this->line('');
@@ -130,6 +131,7 @@ class SecurityIpRestrictionCommand extends Command
             $this->line('  '.__('common.console.security_ip_restriction.admin_ips_row', ['value' => implode(', ', array_map('strval', array_filter($adminAllowedIps, 'is_scalar')))]));
         }
 
+        $this->line('  '.__('common.console.security_ip_restriction.blocked_ips_row', ['count' => count($blockedIps)]));
         $this->line('  '.__('common.console.security_ip_restriction.rules_row', ['count' => count($rules)]));
 
         if ($rules !== []) {
@@ -149,7 +151,7 @@ class SecurityIpRestrictionCommand extends Command
             );
         }
 
-        $invalid = $this->invalidEntries($adminAllowedIps, $rules);
+        $invalid = $this->invalidEntries([...array_values($adminAllowedIps), ...array_values($blockedIps)], $rules);
 
         if ($invalid !== []) {
             $this->warn('  '.__('common.console.security_ip_restriction.invalid_entries', ['entries' => implode(', ', $invalid)]));
@@ -164,9 +166,9 @@ class SecurityIpRestrictionCommand extends Command
     }
 
     /**
-     * 허용 목록·규칙에서 IP/CIDR 형식이 아닌 항목을 모읍니다.
+     * 허용·차단 목록·규칙에서 IP/CIDR/와일드카드 형식이 아닌 항목을 모읍니다.
      *
-     * @param  array<int|string, mixed>  $adminAllowedIps  관리자 영역 허용 목록
+     * @param  array<int|string, mixed>  $adminAllowedIps  관리자 영역 허용 목록과 차단 목록을 합친 항목
      * @param  array<int|string, mixed>  $rules  규칙 목록
      * @return array<int, string> 잘못된 항목 (표시용 문자열)
      */

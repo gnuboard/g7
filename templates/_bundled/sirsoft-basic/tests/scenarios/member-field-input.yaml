@@ -8,7 +8,7 @@ description: |
 #   case — 유형별 그리기와 값 모양(앞의 열 가지), 오류와 잠금 상태, 날짜 제한 값 해석,
 #          제한 값 widget 이 정하는 선택 목록(국가, 시간대), 잠긴 항목(readonly)의 모양과 선택류 잠금
 axes:
-  case: [text, phone_email_url_number_date, number, textarea, boolean, choice_select, choice_radio, choice_other, multi_choice, date_range, error_disabled_readonly, date_bounds, widget_country, widget_timezone, readonly_lock]
+  case: [text, phone_email_url_number_date, number, textarea, boolean, choice_select, choice_radio, choice_other, multi_choice, date_range, error_disabled_readonly, date_bounds, widget_country, widget_timezone, readonly_lock, blur]
 
 effects:
   - text_input_emits_string_with_name
@@ -26,6 +26,7 @@ effects:
   - country_widget_lists_codes_with_translated_names
   - timezone_widget_is_searchable_and_reads_global_list
   - readonly_locks_select_types_and_greys_input
+  - one_line_input_forwards_blur
 
 test_files:
   - templates/_bundled/sirsoft-basic/src/components/composite/__tests__/MemberFieldInput.test.tsx

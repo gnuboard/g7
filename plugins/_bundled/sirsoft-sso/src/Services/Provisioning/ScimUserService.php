@@ -5,6 +5,7 @@ namespace Plugins\Sirsoft\Sso\Services\Provisioning;
 use App\Extension\HookManager;
 use App\Models\User;
 use App\Services\AuthService;
+use App\Services\EmailDomainPolicyService;
 use App\Services\UserService;
 use App\Support\Auth\SystemOperation;
 use Illuminate\Support\Facades\DB;
@@ -308,6 +309,11 @@ class ScimUserService
             throw new ScimException(409, 'uniqueness', __('sirsoft-sso::scim.error.email_in_use'));
         }
 
+        // 가입 금지 메일 도메인(코어 7.2.2) — 값 자체를 받을 수 없다는 뜻이라 400 invalidValue 로 알린다
+        if (app(EmailDomainPolicyService::class)->blockedEntryFor($email) !== null) {
+            throw new ScimException(400, 'invalidValue', __('sirsoft-sso::scim.error.email_domain_blocked'));
+        }
+
         $name = trim((string) ($changes['name'] ?? $changes['userName'] ?? $subject));
 
         return $this->auth->register([
@@ -385,6 +391,12 @@ class ScimUserService
             }
 
             if (isset($changes['email'])) {
+                // 메일을 바꾸는 요청만 본다 — 이미 그 도메인인 회원의 다른 칸 갱신은 그대로 받는다(코어 7.2.2)
+                if (mb_strtolower((string) $changes['email']) !== mb_strtolower((string) $user->email) // audit:allow resource-member-email-ungated 변경 비교값(응답 아님)
+                    && app(EmailDomainPolicyService::class)->blockedEntryFor((string) $changes['email']) !== null) {
+                    throw new ScimException(400, 'invalidValue', __('sirsoft-sso::scim.error.email_domain_blocked'));
+                }
+
                 $accountUpdates['email'] = mb_substr(mb_strtolower((string) $changes['email']), 0, 255); // audit:allow resource-member-email-ungated 연결 행 저장값(응답 아님)
                 $this->attributeSync->syncEmail($user, $account, $idp, (string) $changes['email']);
             }

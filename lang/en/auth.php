@@ -72,6 +72,25 @@ return [
     'two_factor_means_required' => 'This account requires two-factor authentication, but no verification method is available. Please contact an administrator.',
     'session_cap_reached' => 'Your sign-in time has ended. Please sign in again.',
     'registration_disabled' => 'This site is not accepting new sign-ups.',
+    // Real-time availability check on sign-up and profile screens (7.2.2)
+    'availability' => [
+        'checked' => 'Checked.',
+        'available' => 'This :attribute is available.',
+        'taken' => 'This :attribute is already in use.',
+        'blocked_domain' => 'This email domain cannot be used to sign up.',
+        'forbidden_word' => 'The :attribute contains a word that is not allowed.',
+        'invalid' => 'The :attribute format is not valid.',
+        'field_invalid' => 'This field cannot be checked.',
+        'value_required' => 'Please enter a value to check.',
+        'value_max' => 'The value to check may not be greater than :max characters.',
+        'attributes' => [
+            'email' => 'email',
+            'nickname' => 'nickname',
+            'mobile' => 'mobile number',
+            'field' => 'field to check',
+            'value' => 'value to check',
+        ],
+    ],
     // `auth:handoff-issue` command output
     'handoff_issue_command' => [
         'production_refused' => 'Unbound sign-in handoff codes cannot be issued in production (APP_ENV=production).',

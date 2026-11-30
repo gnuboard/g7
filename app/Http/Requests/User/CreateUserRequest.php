@@ -9,6 +9,7 @@ use App\Fields\FieldContext;
 use App\Http\Requests\Concerns\UsesMemberFields;
 use App\Models\Role;
 use App\Models\User;
+use App\Rules\AllowedEmailDomain;
 use App\Rules\PasswordPolicy;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -41,7 +42,8 @@ class CreateUserRequest extends FormRequest
         // 회원 항목(이름, 닉네임, 연락처, 주소 등과 운영자 추가 항목)의 규칙은 운영자 설정에서 온다 — 아래는 항목이 아닌 고정 규칙이다.
         $rules = $this->withMemberFieldRules([
             // 기본 정보
-            'email' => ['required', 'email', Rule::unique(User::class, 'email'), 'max:255'],
+            // 가입 금지 메일 도메인(7.2.2) — 관리자가 만드는 회원에도 같은 목록을 적용한다
+            'email' => ['required', 'email', Rule::unique(User::class, 'email'), 'max:255', new AllowedEmailDomain],
             // 관리자가 정해 준 비밀번호는 재사용 검사를 하지 않는다(D11) — 회원이 다음 로그인 때 직접 바꾼다.
             // 「비밀번호 없이 만들기」(7.2.0) — 외부 인증(회사 계정)으로만 로그인할 회원을 미리 만든다. 켜면 비밀번호를 받지 않는다.
             'create_without_password' => ['sometimes', 'boolean'],

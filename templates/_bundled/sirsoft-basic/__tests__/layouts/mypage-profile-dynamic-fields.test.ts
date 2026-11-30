@@ -446,8 +446,9 @@ describe('내 정보 수정 — 운영자 설정을 따르는 항목', () => {
      */
     it('공용 조각에 넘기는 문맥이 폼 이름 profileEditForm, 저장 오류, 저장 중 여부다', () => {
       const ctx = evaluate(edit.computed.memberFieldCtx, { _local: { profileErrors: { name: ['필수'] }, isSavingProfile: true } });
-      expect(ctx).toEqual({ formKey: 'profileEditForm', errors: { name: ['필수'] }, disabled: true });
-      expect(evaluate(edit.computed.memberFieldCtx, { _local: {} })).toEqual({ formKey: 'profileEditForm', errors: {}, disabled: false });
+      // values·availability(7.2.2) — 공용 조각의 실시간 중복 확인이 지금 값과 확인 결과를 같은 문맥으로 읽는다
+      expect(ctx).toEqual({ formKey: 'profileEditForm', errors: { name: ['필수'] }, disabled: true, values: {}, availability: {} });
+      expect(evaluate(edit.computed.memberFieldCtx, { _local: {} })).toEqual({ formKey: 'profileEditForm', errors: {}, disabled: false, values: {}, availability: {} });
     });
 
     /**
@@ -760,6 +761,8 @@ describe('내 정보 수정 — 운영자 설정을 따르는 항목', () => {
       expect(calls.map((action) => [action.params.method, action.target])).toEqual([
         ['DELETE', '/api/me/fields/{{field.key}}/file'],
         ['POST', '/api/me/fields/{{field.key}}/file'],
+        // 닉네임·휴대폰 칸의 실시간 중복 확인(7.2.2) — 내 정보 API 가 아니라 공개 확인 API 를 선택 인증으로 부른다
+        ['POST', '/api/auth/availability'],
       ]);
       const refetched = [...new Set(actions.filter((action) => action.handler === 'refetchDataSource').map((action) => action.params.dataSourceId))];
       expect(refetched).toEqual(['profileFields']);
