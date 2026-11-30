@@ -68,6 +68,7 @@ use App\Http\Controllers\Api\Admin\UnplacedBundledNoticeController as AdminUnpla
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\Admin\UserFieldFileController as AdminUserFieldFileController;
 use App\Http\Controllers\Api\Auth\AuthController as UserAuthController;
+use App\Http\Controllers\Api\Auth\AvailabilityController;
 use App\Http\Controllers\Api\Auth\NotificationController as UserNotificationController;
 use App\Http\Controllers\Api\Auth\ProfileController as UserProfileController;
 use App\Http\Controllers\Api\Auth\ProfileFieldFileController as UserProfileFieldFileController;
@@ -438,6 +439,10 @@ Route::prefix('auth')->group(function () {
         ->middleware('throttle:auth-register')
         ->middleware('start.api.session')
         ->name('api.auth.register');
+    // 가입·정보 수정 화면의 실시간 중복 확인(7.2.2) — 토큰이 있으면 본인 값을 뺀다(선택 인증). 같은 IP 분당 보안 설정값만큼
+    Route::post('availability', [AvailabilityController::class, 'check'])
+        ->middleware(['throttle:auth-register-check', 'optional.sanctum'])
+        ->name('api.auth.availability');
     Route::post('forgot-password', [UserAuthController::class, 'forgotPassword'])
         ->middleware('throttle:auth-password-reset')
         ->name('api.auth.forgot-password');

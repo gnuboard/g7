@@ -95,6 +95,9 @@ return [
         'security_password_reset_rate_limit_per_minute_max' => 1000,
         'security_register_rate_limit_per_minute_min' => 1,
         'security_register_rate_limit_per_minute_max' => 1000,
+        // 가입 화면 실시간 중복 확인(POST /api/auth/availability) — IP 당 분당
+        'security_register_check_rate_limit_per_minute_min' => 1,
+        'security_register_check_rate_limit_per_minute_max' => 1000,
         // 비밀번호 정책 — 판독부(PasswordPolicy·PasswordExpiryService)도 이 값으로 양쪽 클램프한다
         'security_password_repeated_chars_length_min' => 3,
         'security_password_repeated_chars_length_max' => 6,

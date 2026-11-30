@@ -2,6 +2,8 @@
 
 namespace App\Analytics;
 
+use App\Support\IpAccessMatcher;
+
 /**
  * IP 주소 유틸
  *
@@ -185,6 +187,9 @@ class IpAddress
      */
     public static function matchesAny(string $ip, array $cidrs): bool
     {
+        // 이중 스택 소켓이 보고하는 IPv4-mapped 주소(`::ffff:a.b.c.d`)는 IPv4 로 내려 IPv4 항목과도 맞게 한다(7.2.2)
+        $ip = IpAccessMatcher::normalizeIp($ip);
+
         foreach ($cidrs as $cidr) {
             if (is_string($cidr) && self::inCidr($ip, $cidr)) {
                 return true;

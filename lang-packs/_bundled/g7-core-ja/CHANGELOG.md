@@ -11,6 +11,8 @@
 - 방문자 통계의 현재 접속자 공개 설정(`analytics.online.*`·항목 이름 `analytics.attributes.public_online_enabled`) 문구의 일본어 번역을 추가했습니다.
 - 대시보드 회원 가입·탈퇴 추이 응답 문구(`dashboard.user_graph_loaded`·`user_graph_failed`)의 일본어 번역을 추가했습니다.
 - 썸네일 원천별·범위별 비우기의 결과·검증 문구(`thumbnail.messages.scopes_loaded`·`estimated`, `thumbnail.sources.unclassified`, 항목 이름 `thumbnail.attributes.source`·`scope`·`q`, `validation.settings.thumbnail_scope_unsupported`·`thumbnail_source_location_all`)의 일본어 번역을 추가했습니다.
+- 코어 7.2.2 의 새 문구 일본어 번역을 추가했습니다 — 접근 차단 화면(`errors.ip_blocked.*`), 실시간 중복 확인(`auth.availability.*`), 가입 금지 메일 도메인·접근 차단 IP·가입 추가 역할·휴대폰 중복 금지 검증 문구(`validation.auth.email.blocked_domain`·`validation.auth.mobile.taken`·`validation.settings.*`·`validation.attributes.*`), 본인 메일 변경 거부(`user.validation.email_change_not_allowed`), 휴대폰 중복 금지 켜기 거부(`fields.validation.mobile_unique_has_duplicates`), 비상 해제 명령의 차단 항목 수(`common.console.security_ip_restriction.blocked_ips_row`).
+
 
 ## [1.2.1] - 2026-11-27
 

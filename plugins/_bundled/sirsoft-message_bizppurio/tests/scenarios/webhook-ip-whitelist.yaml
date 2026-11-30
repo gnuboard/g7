@@ -1,0 +1,11 @@
+feature: bizppurio_webhook_ip_whitelist
+description: |
+  비즈뿌리오 발송 결과 웹훅 경로의 발신 IP 허용 판정. 상수 목록은 그대로 두고 판정만 코어 IpAccessMatcher::ipMatches() 로 한다 —
+  이중 스택 서버가 보고하는 IPv4-mapped 주소(::ffff:a.b.c.d)도 허용 IP 로 본다(코어 7.2.2).
+coverage_strategy: full
+axes:
+  case: [exact_mapped_and_other_ip]
+effects:
+  - webhook_ip_allows_exact_and_mapped_rejects_other
+test_files:
+  - plugins/_bundled/sirsoft-message_bizppurio/tests/Feature/Middleware/WebhookIpWhitelistTest.php

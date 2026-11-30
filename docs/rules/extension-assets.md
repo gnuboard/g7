@@ -77,6 +77,7 @@
 | 큐 요청 문맥 (7.2.0) | `app/Extension/HookContextCapture.php`(`capture()`·`restore()`·`snapshot()`·`revert()`·`within()`) | 이커머스 |
 | 확장 캐시 드라이버 (7.2.0) | `app/Extension/Cache/CacheDriverFactory.php`(`extension()`·`core()`) | 게시판 |
 | 금지어 검증 (7.2.0) | `app/Rules/ForbiddenWords.php`(규칙 객체와 `firstMatch()`) | 게시판 |
+| 가입 금지 메일 도메인 (7.2.2) | `app/Services/EmailDomainPolicyService.php`(`blockedEntryFor()` 판정), `app/Rules/AllowedEmailDomain.php`(요청 규칙) | 소셜 로그인, sso |
 | 본인인증 | `app/Enums/IdentityVerificationChannel.php`, `app/Enums/IdentityVerificationPurpose.php` | totp |
 | SEO | `app/Seo/SeoRenderRequest.php` | 게시판, 이커머스, 페이지 |
 | 설정 응답 | `app/Traits/FiltersFrontendSchema.php` | 페이지 |

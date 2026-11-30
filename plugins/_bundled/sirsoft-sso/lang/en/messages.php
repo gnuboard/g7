@@ -15,6 +15,7 @@ return [
         'ldap_unavailable' => 'Cannot connect to the company directory. Please try again later.',
         'not_registered' => 'This account is not registered on this site. Please contact an administrator.',
         'email_in_use' => 'Another member already uses this email address. Please contact an administrator.',
+        'email_domain_blocked' => 'The email domain of this company account cannot be used to sign up on this site. Please contact an administrator.',
         'already_linked' => 'This company account is already linked to another member.',
         'deprovisioned' => 'This account was deactivated by your company. Please contact an administrator.',
         'idp_disabled' => 'Sign-in with this company account is not available right now.',

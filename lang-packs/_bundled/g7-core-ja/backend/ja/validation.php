@@ -778,6 +778,7 @@ return [
             'required' => 'メールアドレスは必須です。',
             'email' => '正しいメールアドレス形式ではありません。',
             'unique' => 'すでに使用中のメールアドレスです。',
+            'blocked_domain' => ':domain のメールは会員登録に使用できません。',
         ],
         'password' => [
             'required' => 'パスワードは必須です。',
@@ -805,6 +806,7 @@ return [
         'mobile' => [
             'max' => '携帯電話番号は :max文字を超えることはできません。',
             'regex' => '携帯電話番号は数字と -, +, (), スペースのみ入力できます。',
+            'taken' => 'すでに使用されている携帯電話番号です。',
         ],
         'phone' => [
             'max' => '電話番号は :max文字を超えることはできません。',
@@ -1204,6 +1206,13 @@ return [
         'privacy_consent_provider_unknown' => '選択した同意管理プロバイダーが見つかりません。一覧からもう一度選択してください。',
         'thumbnail_scope_unsupported' => 'この元の種類は範囲を分けて削除できません。',
         'thumbnail_source_location_all' => '元の種類ごとの削除は、両方の保存場所（all）でのみ行えます。',
+        'blocked_email_domain_invalid' => '":value" はメールドメインの形式(例: mailinator.com)ではありません。.invalid で終わるドメインは使用できません。',
+        'blocked_email_domains_array' => '登録禁止メールドメインはリストである必要があります。',
+        'registration_extra_role_invalid' => '選択できないロールです。管理者権限のない有効なロールのみ選択できます。',
+        'blocked_email_domains_max' => '登録禁止メールドメインは:max件まで登録できます。',
+        'blocked_ips_array' => 'アクセスブロック IP はリストである必要があります。',
+        'blocked_ips_max' => 'アクセスブロック IP は:max件まで登録できます。',
+        'ip_blocked_self_lockout' => '現在アクセスしている IP(:ip)がブロックリストに含まれているため、保存するとこの画面に再び入れなくなります。ブロックリストから現在の IP に一致する項目を外してから保存してください。',
     ],
     'identity_policy' => [
         'key_required' => 'ポリシーキーを入力してください。',
@@ -1580,6 +1589,10 @@ return [
         'update_zip_file' => '手動アップロードした ZIP ファイル',
         'update_source' => '更新ソース',
         'update_force' => '強制実行',
+        'register_check_rate_limit_per_minute' => '重複確認の1分あたりの許可回数',
+        'registration_blocked_email_domains' => '登録禁止メールドメイン',
+        'registration_extra_role' => '会員登録時に追加で付与するロール',
+        'blocked_ips' => 'アクセスブロック IP',
     ],
     'layout_version' => [
         'limit' => [

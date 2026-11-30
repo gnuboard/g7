@@ -4,6 +4,12 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.2.2] - 2026-11-28
+
+### Fixed
+
+- 이중 스택 서버(IPv4 접속을 `::ffff:a.b.c.d` 로 보고)에서 나이스페이먼츠 가상계좌 입금통보가 허용 IP 에서 와도 403 으로 거절되던 문제를 고쳤습니다. 허용 IP 목록은 그대로이고 판정만 코어 IP 판정으로 바꿨습니다.
+
 ## [1.2.1] - 2026-11-27
 
 ### Changed

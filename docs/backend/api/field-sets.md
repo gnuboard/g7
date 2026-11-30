@@ -23,6 +23,7 @@
 - **요청 속성 경로**: 응답의 `attribute` 는 회원 폼 요청에서 이 항목이 쓰는 키입니다. 컬럼 저장 항목과 확장 선언 항목은 최상위 키, 운영자 추가 항목은 `custom_fields.{key}` 입니다.
 - **정의 버전**: `fields_version` 은 집합의 항목이 하나라도 바뀌면 달라지는 12자 문자열입니다. 변경 요청이 이 값을 싣고 지금 값과 다르면 저장하지 않고 409 와 `error_code: fields_changed`, `data.fields_version`(지금 값)을 돌려줍니다. 싣지 않은 요청은 대조 없이 처리합니다.
 - **서로 얽힌 속성**: 범위(`edit_scope`)가 `self` 가 아니면 `require_existing_members` 는 꺼진 값으로 저장됩니다. 유형이 지원하지 않는 기능(`display_name_usable`·`admin_list_column`·`admin_searchable`·`constraints.unique`)은 켜서 보내도 꺼진 값으로 저장됩니다.
+- **휴대폰 중복 금지(7.2.2)**: 코어 항목은 제한 값을 고칠 수 없지만, 회원 항목 `mobile` 만은 `PUT` 의 `constraints.unique` 하나를 받습니다(응답 `supports.unique` 가 true). 켜면 숫자만 비교해(`010-1234-5678` = `01012345678`) 가입·추가 정보·내 정보·관리자 추가·수정에서 다른 회원의 번호를 422 `mobile` 로 막고, 회원 표의 `mobile_unique_key`(unique 인덱스)를 채워 동시 저장 경합도 막습니다. 이미 같은 번호를 쓰는 회원이 있으면 켜지 않고 422 `constraints.unique`(겹친 쌍 수 안내)입니다. 끄면 키를 모두 비웁니다. 켜는 요청은 응답 전에 휴대폰이 있는 회원을 1,000명씩 끊어 읽어 겹침을 세고 키를 채우므로, 걸리는 시간이 휴대폰을 입력한 회원 수에 비례합니다 — 회원이 많은 사이트는 접속이 적은 시간에 켜고, 요청 제한 시간(웹 서버·PHP 실행 시간)이 짧으면 먼저 늘립니다. 도중에 끊기면 켜기 전 상태로 남으므로 다시 켜면 됩니다.
 - **유형**: 코어 유형은 `text`·`textarea`·`number`·`boolean`·`date`·`datetime`·`date_range`·`choice`·`multi_choice`·`phone`·`email`·`url`·`address`·`file`·`image` 15종이고 확장이 더할 수 있습니다. 유형을 제공한 확장이 꺼지면 그 유형의 항목은 `available: false` 로 목록에 남고 사용자 화면에서는 빠집니다.
 - **다국어 값**: `name`·`description`·`placeholder`·선택지 `label` 은 로케일 키 객체입니다. `name` 과 선택지 `label` 은 사이트 기본 언어 값이 필수이고, 지원하지 않는 로케일 키는 422 입니다. 응답의 `label` 은 요청 로케일로 푼 이름입니다.
 
@@ -91,7 +92,7 @@ Authorization: Bearer {YOUR_TOKEN}
 | fields[].lock_reasons | object | `{"enabled":"nickname_display"}` | 잠긴 속성과 사유 코드. `nickname_display` 는 표시 이름 설정이 닉네임을 쓰고 있어 잠긴 것이고(닉네임 항목의 `enabled`, `required`), `declared` 는 선언한 쪽이 잠근 것 |
 | fields[].ui | object | `{"group":"basic"}` | 화면 배치 |
 | fields[].sort_order | integer | `10` | 표시 순서 |
-| fields[].supports | object | `{"signup":true,"unique":false,"search":true,"list_column":true,"display_name":true,"options":false}` | 이 항목에서 켤 수 있는 기능 |
+| fields[].supports | object | `{"signup":true,"unique":false,"search":true,"list_column":true,"display_name":true,"options":false}` | 이 항목에서 켤 수 있는 기능. `unique` 는 값 테이블 저장 항목과 회원 `mobile`(7.2.2)에서 true |
 | fields[].user_overrides | array | `[]` | 운영자가 고친 속성 목록 |
 | fields_version | string | `06425d431332` | 정의 버전 |
 | types[] | array | — | 이 집합에서 고를 수 있는 유형 |

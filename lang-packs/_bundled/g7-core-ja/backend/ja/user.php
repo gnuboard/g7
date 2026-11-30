@@ -186,6 +186,7 @@ return [
         'list_verified_invalid' => '無効な認証条件です。',
         'list_ext_filters_invalid' => '拡張フィルター条件の形式が正しくありません。',
         'list_ext_filters_max' => '拡張フィルター条件は最大20件までです。',
+        'email_change_not_allowed' => 'メールはプロフィール編集では変更できません。',
     ],
     'list_filter_attributes' => [
         'status' => 'アカウント状態',

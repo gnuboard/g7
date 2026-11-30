@@ -29,6 +29,27 @@
           </div>
           <toggle data-type="composite" name="security.registration_enabled" size="md" disabled="{{_computed.isReadOnly}}"/>
         </div>
+        <!-- 가입 시 추가로 줄 역할(7.2.2) — 후보는 서버가 _meta 로 준다(관리자 권한 없는 활성 역할). 역할 목록 API 는 역할 권한이 없는 운영자에게 본인 역할만 준다. -->
+        <div data-ref="field_registration_extra_role">
+          <label class="form-label">$t:admin.settings.security.registration.extra_role</label>
+          <select name="security.registration_extra_role" disabled="{{_computed.isReadOnly}}" class="w-full" error="{{_local.errors?.['security.registration_extra_role']?.[0] ?? ''}}" options="{{[{ value: '', label: $t('admin.settings.security.registration.extra_role_none') }, ...((_local?.form?._meta?.registration_role_options ?? []).map(function(o) { return { value: o.identifier, label: o.name }; }))]}}"/>
+          <p class="text-hint mt-1">$t:admin.settings.security.registration.extra_role_hint</p>
+          <p data-ref="registration_extra_role_unusable" data-if="{{_local?.form?._meta?.registration_extra_role_status?.usable === false}}" role="status" class="text-warning-soft mt-1 break-words">$t:admin.settings.security.registration.extra_role_unusable|name={{_local?.form?._meta?.registration_extra_role_status?.name ?? ''}}</p>
+        </div>
+        <!-- 가입 금지 메일 도메인(7.2.2) — 항목은 하위 도메인까지 막는다. 저장 때 서버가 @·*.·대소문자를 정리한다. -->
+        <div data-ref="field_registration_blocked_email_domains">
+          <label class="form-label">$t:admin.settings.security.registration.blocked_email_domains</label>
+          <tag-input data-type="composite" data-ref="registration_blocked_email_domains_input" name="security.registration_blocked_email_domains" :creatable="true" placeholder="$t:admin.settings.security.registration.blocked_email_domains_placeholder" class="w-full" defaultVariant="red" disabled="{{_computed.isReadOnly}}"/>
+          <p class="form-hint">$t:admin.settings.security.registration.blocked_email_domains_hint</p>
+          <span data-if="{{Object.keys(_local.errors ?? {}).some(k =&gt; k.startsWith('security.registration_blocked_email_domains'))}}" class="form-error">{{(Object.entries(_local.errors ?? {}).find(([k]) =&gt; k.startsWith('security.registration_blocked_email_domains')) ?? [])[1]?.[0] ?? ''}}</span>
+        </div>
+        <!-- 실시간 중복 확인 요청 제한(7.2.2) — 가입·정보 수정 화면이 칸을 벗어날 때 부르는 확인 API 의 같은 IP 분당 허용 수 -->
+        <div data-ref="field_register_check_rate_limit_per_minute">
+          <label class="form-label">$t:admin.settings.security.registration.check_rate_limit</label>
+          <input type="number" name="security.register_check_rate_limit_per_minute" placeholder="30" min="{{_local?.form?._meta?.limits?.security_register_check_rate_limit_per_minute_min ?? 1}}" max="{{_local?.form?._meta?.limits?.security_register_check_rate_limit_per_minute_max ?? 1000}}" disabled="{{_computed.isReadOnly}}" class="input input-w-md {{_local.errors?.['security.register_check_rate_limit_per_minute'] ? 'input-error' : ''}}"/>
+          <span data-if="{{_local.errors?.['security.register_check_rate_limit_per_minute']}}" class="form-error">{{_local.errors?.['security.register_check_rate_limit_per_minute']?.[0] ?? ''}}</span>
+          <p class="text-hint mt-1">$t:admin.settings.security.registration.check_rate_limit_hint</p>
+        </div>
       </div>
     </div>
     <div data-ref="card_security_settings" class="card-stack-item">

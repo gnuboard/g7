@@ -82,23 +82,26 @@
 ## IP 접근 제한 (`security` 탭)
 
 허용한 IP 에서만 관리자 영역·지정 경로에 접근하게 합니다. 저장 경로는 `security` 탭이며, 키는
-`ip_restriction_enabled`(마스터 토글)·`admin_allowed_ips`(관리자 영역 허용 목록)·`ip_restriction_rules`(경로별 규칙) 셋입니다.
+`ip_restriction_enabled`(마스터 토글)·`admin_allowed_ips`(관리자 영역 허용 목록)·`blocked_ips`(접근 차단 목록, 7.2.2)·`ip_restriction_rules`(경로별 규칙) 넷입니다.
+목록 항목은 IP·CIDR·IPv4 뒤쪽 자리 와일드카드(`10.1.2.*`·`10.1.*.*`·짧게 `10.1.*`, 7.2.2)이고, 와일드카드는 판정 때 CIDR(/24·/16·/8)로 바꿉니다. 가운데 별표·전부 별표·IPv6 별표는 422 입니다(IPv6 대역은 CIDR 로). 저장은 적은 그대로 합니다.
 
 판정은 전역 미들웨어가 모든 요청에 대해 수행하고, 순서는 다음과 같습니다(첫 거부에서 멈춤).
 
-1. 마스터 토글이 꺼져 있으면 통과
-2. **관리자 영역**이면 `admin_allowed_ips` 를 대조한다 — 빈 목록이면 이 축은 적용하지 않는다.
+1. 마스터 토글이 꺼져 있으면 통과 — 차단 목록도 이 토글을 따른다(비상 해제 명령 하나로 함께 풀린다)
+2. 관리자 영역이 아니고 **인바운드 콜백 경로**(아래 3)면 통과 — 차단 목록도 적용하지 않는다
+3. **`blocked_ips`** 에 맞으면 거부 — **차단이 허용보다 먼저다.** 관리자 허용 IP·규칙 IP 에 함께 들어 있어도 막는다(7.2.2)
+4. **관리자 영역**이면 `admin_allowed_ips` 를 대조한다 — 빈 목록이면 이 축은 적용하지 않는다.
    관리자 영역은 관리자 화면(`/admin*`)·코어 관리자 API(`/api/admin/*`)·관리자 로그인 API(`/api/auth/admin/*`)·
    확장 관리자 API(`/api/modules/{id}/admin/*`, `/api/plugins/{id}/admin/*`)다.
-3. 관리자 영역이 아니면 **인바운드 콜백 경로**(결제 승인·입금통보·웹훅·본인인증 콜백)인지 먼저 보고, 해당하면 통과시킨다.
+5. 관리자 영역이 아니면 **인바운드 콜백 경로**(결제 승인·입금통보·웹훅·본인인증 콜백)인지 먼저 보고, 해당하면 통과시킨다.
    코어 고정 목록(`plugins/*/payment/*`, `*/webhook*`, `plugins/*/plugin/*/callback`) 외의 경로는 확장이
    `core.security.ip_restriction_exempt_paths` 필터 훅으로 등록한다. 관리자 영역은 어떤 제외 경로로도 빠져나갈 수 없다.
-4. `ip_restriction_rules` 에서 **사용 중인 첫 매칭 규칙** 하나의 `ips` 를 대조한다.
+6. `ip_restriction_rules` 에서 **사용 중인 첫 매칭 규칙** 하나의 `ips` 를 대조한다.
 
 IP 는 신뢰 프록시 해석 뒤의 값이다 — 리버스 프록시 뒤에서 신뢰 프록시를 설정하지 않으면 전원이 프록시 주소 하나로
 보이므로, 환경설정 화면이 그 상태를 경고로 띄운다([reverse-proxy.md](../reverse-proxy.md)).
 
-**차단 응답** — API 요청은 403 JSON, 웹 요청은 403 페이지(접속 IP 표시)입니다.
+**차단 응답** — API 요청은 403 JSON, 웹 요청은 403 페이지(접속 IP 표시)입니다. 차단 목록에 걸린 요청은 문구가 다릅니다 — 웹 「접근이 차단되었습니다」, API `errors.ip_blocked.message`(「이 IP 에서의 접속은 사이트 운영자가 차단했습니다.」).
 
 ```json
 {
@@ -107,10 +110,10 @@ IP 는 신뢰 프록시 해석 뒤의 값이다 — 리버스 프록시 뒤에�
 }
 ```
 
-차단은 활동 로그 `security.ip_blocked`(유형 시스템)로 남으며, 같은 IP 는 60초에 한 건만 기록합니다.
+차단은 활동 로그 `security.ip_blocked`(유형 시스템)로 남으며, 같은 IP 는 60초에 한 건만 기록합니다. 기록의 `properties.axis` 는 `admin`·`rule`·`blocked`(7.2.2), `pattern` 은 맞은 규칙 패턴 또는 차단 항목(적힌 그대로)입니다.
 
 **자기 잠금 방지** — 저장 요청자의 현재 IP 가 저장 후 설정에서 막히면(관리자 영역 허용 목록 밖, 또는 설정 화면 경로를
-막는 규칙) 저장하지 않고 422 를 돌려줍니다. 그래도 잠긴 경우의 구제는 서버 셸의
+막는 규칙, 또는 차단 목록에 걸림 — 7.2.2) 저장하지 않고 422 를 돌려줍니다(차단 목록이면 `security.blocked_ips` 칸 오류). 그래도 잠긴 경우의 구제는 서버 셸의
 `php artisan security:ip-restriction --disable` 입니다(목록·규칙은 지우지 않고 토글만 끈다).
 
 ## 회원 (`member` 탭) — 닉네임 정책과 표시 이름
@@ -191,6 +194,8 @@ _단건 응답: `data` 객체의 필드._
 | scheduler_enabled_on_this_server | boolean | `true` | 이 요청을 처리한 서버가 스케줄을 실행하는지(`RuntimeRole::schedulerEnabled()` — `G7_SCHEDULER=off` 이거나 검수 서버면 false). 서버마다 다를 수 있다 — 환경설정 화면은 false 일 때 「이 서버는 스케줄 실행이 꺼져 있다」 안내 띠를 띄운다. 공유 설정 `system.cron_mode` 와의 차이는 [스케줄 문서](../scheduling.md) 「5. 중복 방지·다중 서버·점검 모드」 참조 |
 | _meta | object | `{"limits":{"upload_max_file_size_min":1,"upload_max_file_…` | 설정값이 아니라 화면이 쓰는 메타. 조회(GET)와 저장(POST) 응답이 같은 모양으로 동봉한다. 아래 필드로 구성 |
 | _meta.limits | object | `{"upload_max_file_size_min":1,"upload_max_file_size_max":1024,…}` | 각 설정 항목의 min/max 경계값 맵 (`config/core.php` 의 `settings_limits` 가 SSoT, 화면 입력 힌트와 FormRequest 검증이 같은 값을 공유) |
+| _meta.registration_role_options | array | `[{"identifier":"regular-member","name":"정회원"}]` | 「가입 시 추가로 줄 역할」 후보(7.2.2) — 관리자 권한이 하나도 없는 활성 역할(`user`·`guest` 제외). 역할 목록 API 는 역할 권한이 없는 운영자에게 본인 역할만 주므로 이 값을 쓴다 |
+| _meta.registration_extra_role_status | object | `{"selected":"","usable":true,"name":null}` | 고른 추가 역할의 상태(7.2.2). `usable=false` 면 그 역할이 꺼졌거나 지워졌거나 관리자 권한이 생겨 새 회원은 `user` 만 받는다 — 화면이 경고를 띄운다 |
 | _meta.env_priority_enabled | boolean | `false` | `.env` 키 단위 우선 모드(`G7_ENV_PRIORITY`) 활성 여부. 화면은 이 값으로 안내 배너 표시를 판정한다. 기본값 false (스위치 미설정 시 종전 동작) |
 | _meta.env_locked | object | `{"general.site_name":true,"advanced.debug_mode":true}` | `.env` 에 값이 명시되어 편집이 잠긴 필드 목록. 키는 **화면이 쓰는 프론트엔드 키**(`frontend_key`/`merge_into` 변환 후 — 예: `debug.mode` → `advanced.debug_mode`)이며 값은 항상 true. 병합 대상 카테고리와 원본 카테고리 양쪽에 실린다(설정값 자체가 두 위치에 실리는 것과 같은 규칙). 스위치가 꺼져 있으면 빈 객체. 잠긴 필드는 저장 요청에 포함되어도 서버가 제거하므로 값이 반영되지 않는다. 잠긴 필드의 값은 저장값이 아니라 실제로 적용 중인 값으로 내려가되, 비밀번호·시크릿·토큰 등 민감 항목은 그 대체를 하지 않는다 |
 | _meta.consent_providers | array | `[{"id":"sirsoft-gdpr","label":"쿠키 동의 배너 (sirsoft-gdpr)"}]` | 등록된 동의 관리 제공자 `{id, label}` 목록 — 개인정보 탭 「동의 관리 제공자」 선택 상자의 항목. 동의 수집을 꺼 둔 제공자도 실린다(고를 수 있다) |
@@ -402,6 +407,10 @@ HTTP/1.1 200
 | seo.generator_enabled | body | boolean | 아니오 | — | SEO 페이지 생성기 사용 여부 |
 | seo.generator_content | body | string | 아니오 | max 200 | SEO 렌더링 본문 생성 방식 |
 | security.registration_enabled | body | boolean | 아니오 | — | 일반 회원가입 받기(7.2.0, 기본 true). 끄면 공개 가입 API 가 403 `auth.registration_disabled` 이고 소셜 로그인 플러그인의 신규 가입도 닫힌다. 관리자 추가·외부 인증 확장의 회원 생성은 계속된다. 다른 보안 칸 없이 보내도 된다(부분 저장) |
+| security.registration_blocked_email_domains | body | array | 아니오 | max 500 | 가입 금지 메일 도메인(7.2.2, 기본 `[]`). 하위 도메인까지 막는다. 공개 가입·소셜·SSO·SCIM·관리자 회원 추가·관리자 메일 변경에 적용되고 기존 회원은 그대로다. 저장 전에 앞뒤 공백·앞 `@`·앞 `*.`·끝 점을 떼고 소문자로 바꾸며 중복을 합친다 |
+| security.registration_blocked_email_domains.* | body | string | 아니오 | 도메인 형식(라벨 1~63자, 전체 253자, 점 1개 이상), `.invalid` 로 끝나면 422 | 금지 도메인 |
+| security.registration_extra_role | body | string\|null | 아니오 | 빈 값 또는 후보 역할 식별자 | 가입 시 추가로 줄 역할(7.2.2, 기본 `""` = 없음). 후보는 관리자 권한이 하나도 없는 활성 역할(`user`·`guest` 제외) — 조회 응답 `_meta.registration_role_options`. 후보 밖이면 422. 다만 저장돼 있던 역할이 뒤에 꺼지거나 지워져 후보에서 빠진 경우, 그 값을 그대로 다시 보내면 빈 값(없음)으로 저장합니다 — 보안 탭의 다른 설정 저장을 막지 않습니다 |
+| security.register_check_rate_limit_per_minute | body | integer | 아니오 | 1~1000 (`_meta.limits.security_register_check_rate_limit_per_minute_*`) | 실시간 중복 확인(`POST /api/auth/availability`)의 같은 IP 분당 허용 수(7.2.2, 기본 30) |
 | security.force_https | body | boolean | 아니오 | — | HTTPS 강제 리다이렉트 여부 |
 | security.login_attempt_enabled | body | boolean | 아니오 | — | 로그인 시도 제한 사용 여부 |
 | security.auth_token_lifetime | body | integer | 아니오 | min 0, max 3600 | 인증 토큰 유효 시간 (분) |
@@ -416,7 +425,9 @@ HTTP/1.1 200
 | security.register_rate_limit_per_minute | body | integer | 아니오 | min 1, max 1000 | 회원가입의 같은 IP 분당 허용 횟수 (기본 10) |
 | security.ip_restriction_enabled | body | boolean | 아니오 | — | IP 접근 제한 마스터 토글 (기본 false). 끄면 아래 목록·규칙은 저장만 되고 적용되지 않는다 |
 | security.admin_allowed_ips | body | array | 아니오 | max 100 | 관리자 영역(관리자 화면·코어/확장 관리자 API·관리자 로그인 API)에 접근을 허용할 IP·CIDR 목록. **빈 목록 = 이 축 미적용**. 앞뒤 공백·빈 항목·중복은 저장 전에 정리된다 |
-| security.admin_allowed_ips.* | body | string | 아니오 | IPv4·IPv6·CIDR (`203.0.113.0/24`, `2001:db8::/32`) | 허용 항목. 호스트명·범위 표기(`a-b`)·와일드카드(`192.168.*`)는 422 |
+| security.admin_allowed_ips.* | body | string | 아니오 | IPv4·IPv6·CIDR (`203.0.113.0/24`, `2001:db8::/32`)·IPv4 뒤쪽 와일드카드(`203.0.113.*`, 7.2.2) | 허용 항목. 호스트명·범위 표기(`a-b`)·가운데 별표(`10.*.2.3`)·전부 별표·IPv6 별표는 422 |
+| security.blocked_ips | body | array | 아니오 | max 100 | 접근 차단 IP 목록(7.2.2, 기본 `[]`). 마스터 토글을 따르고 허용 목록보다 먼저 적용된다. 외부 콜백 경로는 막지 않는다. 현재 IP 가 걸리면 422 |
+| security.blocked_ips.* | body | string | 아니오 | 허용 항목과 같은 형식 | 차단 항목 |
 | security.ip_restriction_rules | body | array | 아니오 | max 50 | 경로별 접근 규칙 목록. **사용 중인 첫 매칭 규칙 하나만** 적용된다 |
 | security.ip_restriction_rules.*.pattern | body | string | 예 | max 255, 공백·`?`·`#` 불가 | URI glob — `*` 는 `/` 를 포함해 무엇이든 맞고 앞뒤 `/` 는 무시 (예: `/api/admin/users*`) |
 | security.ip_restriction_rules.*.ips | body | array | 예 | 1개 이상, max 100 | 이 규칙에 맞는 경로를 허용할 IP·CIDR 목록 |

@@ -31,6 +31,11 @@ export interface MemberFieldInputProps {
     value?: any;
     /** 값 변경 콜백 (엔진 변경 이벤트를 받는다) */
     onChange?: (event: any) => void;
+    /**
+     * 칸을 벗어날 때 콜백 (한 줄 글 계열 입력 — 글·전화·이메일·URL·숫자 — 에만 전달한다, 7.2.2).
+     * 레이아웃의 `<on event="onBlur">` 가 꽂힌다. 가입·정보 수정 화면의 실시간 중복 확인이 쓴다.
+     */
+    onBlur?: (event: React.FocusEvent<HTMLInputElement>) => void;
     /** 이 칸의 검증 오류 문구 (있으면 빨간 테두리와 aria-invalid) */
     error?: string | null;
     /** 오류 문구 노드의 id (aria-describedby 로 잇는다) */

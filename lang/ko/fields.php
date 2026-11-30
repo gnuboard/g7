@@ -66,6 +66,7 @@ return [
 
     'validation' => [
         'unique' => '이미 사용 중인 :attribute입니다.',
+        'mobile_unique_has_duplicates' => '같은 휴대폰 번호를 쓰는 회원이 :count쌍 있어 켤 수 없습니다. 회원 목록에서 정리한 뒤 다시 켜세요.',
         'other_required' => '기타를 고르면 내용을 입력해 주세요.',
         'regex_invalid' => '정규식이 올바르지 않습니다. /^[a-z]+$/ 처럼 구분자를 포함해 입력해 주세요.',
         'date_bound_invalid' => '날짜(예: 2026-01-31) 또는 「오늘」, 「오늘 이후」 가운데 하나여야 합니다.',

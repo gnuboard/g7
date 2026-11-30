@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\Sirsoft\PayNicepayments\Http\Middleware;
 
+use App\Support\IpAccessMatcher;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,7 +38,8 @@ class VbankNotifyIpWhitelist
             return $next($request);
         }
 
-        if (! in_array($request->ip(), self::ALLOWED_IPS, true)) {
+        // 코어 IP 판정으로 대조한다 — 이중 스택 서버는 IPv4 발신을 `::ffff:a.b.c.d` 로 보고해 정확 일치로는 막혔다
+        if (! IpAccessMatcher::ipMatches($request->ip(), self::ALLOWED_IPS)) {
             abort(403, 'Forbidden');
         }
 

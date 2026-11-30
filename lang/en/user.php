@@ -132,6 +132,7 @@ return [
 
     // Validation messages
     'validation' => [
+        'email_change_not_allowed' => 'Your email cannot be changed from the profile edit.',
         'page_integer' => 'Page number must be an integer.',
         'page_min' => 'Page number must be at least 1.',
         'per_page_integer' => 'Items per page must be an integer.',

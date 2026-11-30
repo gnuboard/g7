@@ -179,6 +179,16 @@ class FieldDefinitionService
     {
         $editable = $definition->isCustom() ? self::CUSTOM_EDITABLE : self::DECLARED_EDITABLE;
         $attributes = array_intersect_key($data, array_flip($editable));
+
+        // 회원 휴대폰(코어 항목)은 제한 값 가운데 「중복 금지」 하나만 운영자가 바꿀 수 있다(7.2.2). 다른 코어 항목은 지금처럼 잠겨 있다.
+        $mobileUnique = MobilePolicyService::isMobileDefinition($definition)
+            && is_array($data['constraints'] ?? null) && array_key_exists('unique', $data['constraints'])
+            ? (bool) $data['constraints']['unique']
+            : null;
+        if ($mobileUnique !== null) {
+            $attributes['constraints'] = ['unique' => $mobileUnique];
+        }
+        $wasMobileUnique = (bool) $definition->constraint('unique', false);
         // 선언한 쪽의 잠금과, 표시 이름 설정이 닉네임 항목에 거는 잠금을 함께 본다.
         foreach (array_keys($this->registry->locksFor($definition)) as $locked) {
             unset($attributes[$locked]);
@@ -197,12 +207,19 @@ class FieldDefinitionService
             $definition,
         );
 
-        DB::transaction(function () use ($definition, $attributes) {
+        DB::transaction(function () use ($definition, $attributes, $mobileUnique, $wasMobileUnique) {
             if (array_key_exists('options', $attributes)) {
                 $this->clearRemovedOptions($definition, (array) ($attributes['options'] ?? []));
             }
             if ($attributes !== []) {
                 $this->definitions->update($definition, $attributes);
+            }
+
+            // 휴대폰 중복 금지를 켜면 기존 회원의 중복 키를 채우고, 끄면 비운다(요청 검증이 켜기 전 중복 0 을 확인했다).
+            if ($mobileUnique === true && ! $wasMobileUnique) {
+                app(MobilePolicyService::class)->fillKeys();
+            } elseif ($mobileUnique === false && $wasMobileUnique) {
+                app(MobilePolicyService::class)->clearKeys();
             }
         });
 

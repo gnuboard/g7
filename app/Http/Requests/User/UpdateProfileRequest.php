@@ -54,7 +54,14 @@ class UpdateProfileRequest extends FormRequest
         // 회원 항목 가운데 본인이 고칠 수 있는 항목의 규칙은 운영자 설정에서 온다 — 아래는 항목이 아닌 고정 규칙이다.
         $rules = $this->withMemberFieldRules([
             // 기본 정보
-            'email' => ['required', 'email', 'max:255', Rule::unique(User::class, 'email')->ignore($userId)],
+            // 본인 API 로는 메일을 바꿀 수 없다(7.2.2) — 화면은 메일 칸을 잠갔고, 다른 값을 받으면 소유 확인 없이 메일이
+            // 바뀌어 인증 상태가 그대로 남는다. 키는 계약을 지키려 필수로 두고 현재 값(대소문자·앞뒤 공백 무시)만 받는다.
+            'email' => ['required', 'email', 'max:255', Rule::unique(User::class, 'email')->ignore($userId), function (string $attribute, mixed $value, \Closure $fail): void {
+                $current = (string) ($this->user()?->email ?? ''); // audit:allow resource-member-email-ungated 변경 비교값(응답 아님)
+                if (! is_string($value) || mb_strtolower(trim($value)) !== mb_strtolower(trim($current))) {
+                    $fail(__('user.validation.email_change_not_allowed'));
+                }
+            }],
             'password' => ['nullable', 'confirmed', ...PasswordPolicy::rules($this->user()?->email)],
             // 비밀번호가 없는 회원(외부 인증 전용)은 처음 정하는 것이라 확인할 현재 비밀번호가 없다(보낸 값은
             // prepareForValidation 이 버린다 — 이 규칙은 값이 남는 일이 없게 두는 방어선).

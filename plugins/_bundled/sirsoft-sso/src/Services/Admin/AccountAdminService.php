@@ -9,6 +9,7 @@ use App\Extension\HookManager;
 use App\Http\Resources\Traits\ExposesMemberContact;
 use App\Models\User;
 use App\Services\AuthService;
+use App\Services\EmailDomainPolicyService;
 use Plugins\Sirsoft\Sso\Exceptions\SsoException;
 use Plugins\Sirsoft\Sso\Listeners\CleanSsoAccountsOnUserLeave;
 use Plugins\Sirsoft\Sso\Models\IdentityProvider;
@@ -157,7 +158,7 @@ class AccountAdminService
      * @param  string  $via  연결 방식
      * @return User 만든 회원
      *
-     * @throws SsoException 이메일 없음·중복
+     * @throws SsoException 이메일 없음·중복·가입 금지 도메인(`email_domain_blocked`)
      */
     public function preregister(IdentityProvider $idp, array $newUser, string $via): User
     {
@@ -169,6 +170,11 @@ class AccountAdminService
 
         if ($this->accounts->findUserByEmail($email) !== null) {
             throw new SsoException('email_in_use', '', 409);
+        }
+
+        // 가입 금지 메일 도메인(코어 7.2.2) — 관리자 사전 등록도 공개 가입과 같은 목록을 따른다
+        if (app(EmailDomainPolicyService::class)->blockedEntryFor($email) !== null) {
+            throw new SsoException('email_domain_blocked', '', 422);
         }
 
         $name = trim((string) ($newUser['name'] ?? ''));

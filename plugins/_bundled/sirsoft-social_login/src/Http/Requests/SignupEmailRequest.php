@@ -2,6 +2,8 @@
 
 namespace Plugins\Sirsoft\SocialLogin\Http\Requests;
 
+use App\Rules\AllowedEmailDomain;
+
 /**
  * 가입 이메일 인증번호 요청.
  *
@@ -17,7 +19,8 @@ class SignupEmailRequest extends PendingSignupRequest
     public function rules(): array
     {
         return parent::rules() + [
-            'email' => ['required', 'string', 'email', 'max:255'],
+            // 가입 금지 메일 도메인(코어 7.2.2) — 인증번호를 보내기 전에 거른다
+            'email' => ['required', 'string', 'email', 'max:255', new AllowedEmailDomain],
         ];
     }
 

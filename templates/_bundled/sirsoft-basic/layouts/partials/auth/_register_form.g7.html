@@ -51,7 +51,25 @@
         <span>$t:auth.email</span>
         <span class="text-red-600 dark:text-red-400 ml-1">*</span>
       </label>
-      <input aria-label="$t:auth.email" type="email" name="email" placeholder="$t:auth.email_placeholder" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500" :required="true" disabled="{{_local?.isRegistering}}"/>
+      <input aria-label="$t:auth.email" type="email" name="email" placeholder="$t:auth.email_placeholder" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500" :required="true" disabled="{{_local?.isRegistering}}">
+        <on event="onBlur">
+          <!-- 실시간 중복 확인(7.2.2) — 칸을 벗어날 때 값이 메일 형식이고 지난 확인과 다를 때만 묻는다(사용 중·가입 금지 도메인). 제출은 막지 않는다. -->
+          <sequence if="{{(String($event.target.value ?? '').trim().indexOf('@') > 0 &amp;&amp; String($event.target.value ?? '').trim().indexOf(' ') === -1 &amp;&amp; String($event.target.value ?? '').trim().lastIndexOf('.') > String($event.target.value ?? '').trim().indexOf('@') + 1 &amp;&amp; String($event.target.value ?? '').trim().lastIndexOf('.') &lt; String($event.target.value ?? '').trim().length - 1) &amp;&amp; String($event.target.value) !== String(_local.registerEmailAvailability?.value ?? '')}}">
+            <set-state target="local" registerEmailAvailability="{{({ value: String($event.target.value), available: false, message: '' })}}"/>
+            <api-call target="/api/auth/availability" method="POST">
+              <body field="email" value="{{$event.target.value}}"/>
+              <success>
+                <set-state target="local" registerEmailAvailability="{{({ value: String($event.target.value), available: response.data?.available === true, message: response.data?.message ?? '' })}}"/>
+              </success>
+              <fail>
+                <set-state target="local" registerEmailAvailability="{{({ value: String($event.target.value), available: false, message: error.status === 429 ? (error.message ?? '') : '' })}}"/>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+      </input>
+      <!-- 실시간 확인 결과 — 지금 값이 확인한 값과 같고 제출 오류가 없을 때만 보인다 -->
+      <p data-if="{{!!_local.registerEmailAvailability?.message &amp;&amp; String(_local.registerForm?.email ?? '') === String(_local.registerEmailAvailability?.value ?? '') &amp;&amp; !_local.errors?.email}}" data-ref="register_email_availability" role="status" aria-live="polite" class="{{_local.registerEmailAvailability?.available ? 'mt-1 text-xs text-green-700 dark:text-green-400 break-words' : 'mt-1 text-xs text-red-600 dark:text-red-400 break-words'}}">{{_local.registerEmailAvailability?.message ?? ''}}</p>
       <span data-if="{{_local.errors?.email}}" class="form-error">{{_local.errors?.email?.[0] ?? ''}}</span>
     </div>
     <!-- 비밀번호 필드 -->

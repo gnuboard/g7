@@ -107,8 +107,10 @@ describe('가입 화면 — 운영자 설정을 따르는 항목', () => {
         registerFields: { data: { fields: [{ key: 'name' }] } },
         _local: { errors: { name: ['필수'] }, isRegistering: true },
       });
-      expect(ctx).toEqual({ fields: [{ key: 'name' }], formKey: 'registerForm', errors: { name: ['필수'] }, disabled: true });
-      expect(evaluate(layout.computed.memberFieldCtx, { registerFields: undefined, _local: {} })).toEqual({ fields: [], formKey: 'registerForm', errors: {}, disabled: false });
+      // values·availability(7.2.2) — 공용 조각의 실시간 중복 확인이 지금 값과 확인 결과를 같은 문맥으로 읽는다
+      expect(ctx).toEqual({ fields: [{ key: 'name' }], formKey: 'registerForm', errors: { name: ['필수'] }, disabled: true, values: {}, availability: {} });
+      expect(evaluate(layout.computed.memberFieldCtx, { registerFields: undefined, _local: {} })).toEqual({ fields: [], formKey: 'registerForm', errors: {}, disabled: false, values: {}, availability: {} });
+      expect(evaluate(layout.computed.memberFieldCtx, { registerFields: undefined, _local: { registerForm: { nickname: 'n' }, memberFieldAvailability: { nickname: { value: 'n' } } } })).toMatchObject({ values: { nickname: 'n' }, availability: { nickname: { value: 'n' } } });
     });
 
     /**

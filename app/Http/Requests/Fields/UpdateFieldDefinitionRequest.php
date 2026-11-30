@@ -6,6 +6,8 @@ use App\Contracts\Repositories\FieldDefinitionRepositoryInterface;
 use App\Extension\HookManager;
 use App\Fields\Contracts\FieldTypeInterface;
 use App\Models\FieldDefinition;
+use App\Services\MobilePolicyService;
+use Illuminate\Contracts\Validation\Validator;
 
 /**
  * 항목 수정 요청 (표의 스위치 한 칸만 보내는 부분 수정 포함).
@@ -52,6 +54,33 @@ class UpdateFieldDefinitionRequest extends FieldDefinitionRequest
         }
 
         return HookManager::applyFilters('core.field_definition.update_validation_rules', $rules, $this);
+    }
+
+    /**
+     * 휴대폰 중복 금지를 켤 때 이미 같은 번호를 쓰는 회원이 있으면 거부합니다 (7.2.2).
+     *
+     * 켠 뒤에는 기존 중복 회원의 키를 채울 수 없다(unique 인덱스) — 운영자가 회원 목록에서 먼저 정리하게 한다.
+     *
+     * @param  Validator  $validator  검증기
+     * @return void 검증기에 오류를 직접 더한다
+     */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator) {
+            $definition = $this->targetDefinition();
+
+            if (! MobilePolicyService::isMobileDefinition($definition)
+                || ! $this->has('constraints.unique')
+                || ! $this->boolean('constraints.unique')
+                || (bool) $definition->constraint('unique', false)) {
+                return;
+            }
+
+            $count = app(MobilePolicyService::class)->duplicateCount();
+            if ($count > 0) {
+                $validator->errors()->add('constraints.unique', __('fields.validation.mobile_unique_has_duplicates', ['count' => $count]));
+            }
+        });
     }
 
     /**

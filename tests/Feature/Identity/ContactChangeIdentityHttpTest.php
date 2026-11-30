@@ -91,7 +91,9 @@ class ContactChangeIdentityHttpTest extends TestCase
     }
 
     /**
-     * 휴대폰·전화·이메일을 바꾸면 본인인증을 요구하고(428) 값은 저장되지 않는다.
+     * 휴대폰·전화를 바꾸면 본인인증을 요구하고(428) 값은 저장되지 않는다.
+     *
+     * 이메일은 7.2.2부터 본인 API 로 바꿀 수 없어 본인인증 정책까지 가지 않고 422 로 거부된다(값은 그대로).
      *
      * @scenario entry_point=update_profile, changed=mobile|phone|email, idv=none, actor=member
      *
@@ -112,7 +114,9 @@ class ContactChangeIdentityHttpTest extends TestCase
         $this->updateProfile($user, ['phone' => '02-999-8888'])->assertStatus(428);
         $this->assertSame('02-111-2222', $user->fresh()->phone);
 
-        $this->updateProfile($user, ['email' => 'changed-'.$user->email])->assertStatus(428);
+        $this->updateProfile($user, ['email' => 'changed-'.$user->email])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['email']);
         $this->assertNotSame('changed-'.$user->email, $user->fresh()->email);
     }
 

@@ -11,6 +11,7 @@ use App\Http\Requests\Concerns\ChecksPasswordReuse;
 use App\Http\Requests\Concerns\UsesMemberFields;
 use App\Models\Role;
 use App\Models\User;
+use App\Rules\AllowedEmailDomain;
 use App\Rules\PasswordPolicy;
 use App\Services\Auth\ReauthenticationService;
 use App\Services\UserLockedFieldsService;
@@ -88,6 +89,8 @@ class UpdateUserRequest extends FormRequest
                 'email',
                 'max:255',
                 Rule::unique(User::class, 'email')->ignore($userId),
+                // 가입 금지 메일 도메인(7.2.2) — 메일을 바꿀 때만 본다(이미 그 도메인인 회원의 다른 칸 수정은 통과)
+                new AllowedEmailDomain($this->targetUser()?->email),
             ],
             'password' => ['nullable', 'confirmed', ...PasswordPolicy::rules($this->identifierEmail())],
             'password_expiry_policy' => ['nullable', 'string', Rule::in(PasswordExpiryPolicy::values())],

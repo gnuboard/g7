@@ -73,7 +73,6 @@ return [
     'two_factor_required_app' => '認証アプリの6桁コードを入力してログインを完了してください。',
     'two_factor_enrollment_required' => 'ログインするには認証アプリの登録が必要です。管理者にお問い合わせください。',
     'account_dormant' => '長期間アクセスがないため、休眠状態のアカウントです。本人確認後、利用することができます。',
-    // `auth:process-password-expiry` コマンド出力
     'console' => [
         'process_password_expiry' => [
             'disabled' => 'パスワード有効期限機能が無効のため実行しませんでした。(security.password_expiry_enabled = false)',
@@ -81,6 +80,24 @@ return [
             'notice' => '有効期限の事前通知: :count 件 (残りの対象 :remaining 件)',
             'expire' => '有効期限日の処理: :count 件 (残りの対象 :remaining 件)',
             'stage_failed' => '段階失敗 — :stage: :error',
+        ],
+    ],
+    'availability' => [
+        'checked' => '確認しました。',
+        'available' => '使用できる:attributeです。',
+        'taken' => 'すでに使用されている:attributeです。',
+        'blocked_domain' => '会員登録に使用できないメールドメインです。',
+        'forbidden_word' => ':attributeに使用できない語句が含まれています。',
+        'invalid' => ':attributeの形式が正しくありません。',
+        'field_invalid' => '確認できない項目です。',
+        'value_required' => '確認する値を入力してください。',
+        'value_max' => '確認する値は:max文字以下で入力してください。',
+        'attributes' => [
+            'email' => 'メール',
+            'nickname' => 'ニックネーム',
+            'mobile' => '携帯電話番号',
+            'field' => '確認する項目',
+            'value' => '確認する値',
         ],
     ],
 ];

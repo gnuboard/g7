@@ -1,0 +1,16 @@
+feature: member_field_availability
+description: |
+  가입·추가 정보 입력·내 정보 수정·소셜/SSO 가입 창의 실시간 중복 확인(코어 7.2.2). 칸을 벗어날 때 코어
+  POST /api/auth/availability 를 선택 인증으로 불러 「쓸 수 있는 값인지」만 칸 아래에 알린다. 결과는 참고 안내이고
+  제출을 막지 않는다. 닉네임·휴대폰은 공용 회원 항목 조각(partials/member/_member_fields)이, 가입 이메일은 가입 폼이,
+  소셜 가입 이메일은 소셜 가입 창이 배선한다. 창 사본은 동등성 테스트(member-fields-markup-parity)가 공용 조각과 맞춘다.
+coverage_strategy: full
+axes:
+  case: [member_field_blur, member_field_message, register_email, social_email_message]
+effects:
+  - social_email_availability_message_yields_to_submit_error
+  - member_fields_blur_checks_nickname_and_mobile_only
+  - member_fields_availability_message_tracks_current_value
+  - register_email_blur_checks_availability
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/member-fields-availability.test.ts

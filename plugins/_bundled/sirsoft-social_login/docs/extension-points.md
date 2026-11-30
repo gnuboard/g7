@@ -9,7 +9,7 @@
 
 | 훅 이름 | 유형 | 설명 | 발행 위치 |
 |---|---|---|---|
-| `core.auth.register_validation_rules` | filter | — | `src/Http/Requests/CompleteSignupRequest.php:66` |
+| `core.auth.register_validation_rules` | filter | — | `src/Http/Requests/CompleteSignupRequest.php:68` |
 | `sirsoft-social_login.account.after_link` | action | 회원에게 소셜 계정 연결을 새로 만든 직후 발행됩니다. 인자: (SocialAccount $account, User $user, array $context — method: link·existing·auto·signup) | 선언 (호출 위치 미확인) |
 | `sirsoft-social_login.account.after_unlink` | action | 소셜 계정 연결을 지운 직후 발행됩니다. 인자: (SocialAccount $account, User $user, string $reason) | 선언 (호출 위치 미확인) |
 | `sirsoft-social_login.account.before_unlink` | action | 소셜 계정 연결을 지우기 직전에 발행됩니다. 인자: (SocialAccount $account, User $user, string $reason — user·admin·webhook·withdraw·delete) | 선언 (호출 위치 미확인) |

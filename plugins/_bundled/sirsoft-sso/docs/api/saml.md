@@ -62,7 +62,7 @@ Set-Cookie: g7_login_bind={MASKED}; path=/api/auth; httponly; samesite=lax
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 302 | Found (실패 이동) | `sso_error` 코드 — `saml_invalid`(서명, 대상, 수신 주소, 유효 기간, InResponseTo, NameID 검증 실패, 형식 오류), `saml_unsolicited`(IdP-initiated 허용이 꺼졌는데 RelayState 가 state 가 아님), `response_replayed`(이미 처리한 응답), `access_denied`(IdP 가 RequestDenied 로 답함), `state_expired`, `bind_mismatch`, `idp_disabled`, 회원 결정 거절(`not_registered`, `email_in_use`, `already_linked`, `deprovisioned`, `admin_target_manual_only`) |
+| 302 | Found (실패 이동) | `sso_error` 코드 — `saml_invalid`(서명, 대상, 수신 주소, 유효 기간, InResponseTo, NameID 검증 실패, 형식 오류), `saml_unsolicited`(IdP-initiated 허용이 꺼졌는데 RelayState 가 state 가 아님), `response_replayed`(이미 처리한 응답), `access_denied`(IdP 가 RequestDenied 로 답함), `state_expired`, `bind_mismatch`, `idp_disabled`, 회원 결정 거절(`not_registered`, `email_in_use`, `email_domain_blocked`, `already_linked`, `deprovisioned`, `admin_target_manual_only`) |
 | 404 | Not Found | `idp` 가 키 형식이 아닌 경우(라우트 제약) |
 | 429 | Too Many Requests | 분당 60회를 넘은 경우 |
 

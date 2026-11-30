@@ -226,6 +226,48 @@
                 {
                     "type": "basic",
                     "name": "Input",
+                    "actions": [
+                        {
+                            "comment": "실시간 중복 확인(7.2.2) — 칸을 벗어날 때 값이 메일 형식이고 지난 확인과 다를 때만 묻는다(사용 중·가입 금지 도메인). 제출은 막지 않는다.",
+                            "event": "onBlur",
+                            "handler": "sequence",
+                            "if": "{{(String($event.target.value ?? '').trim().indexOf('@') > 0 && String($event.target.value ?? '').trim().indexOf(' ') === -1 && String($event.target.value ?? '').trim().lastIndexOf('.') > String($event.target.value ?? '').trim().indexOf('@') + 1 && String($event.target.value ?? '').trim().lastIndexOf('.') < String($event.target.value ?? '').trim().length - 1) && String($event.target.value) !== String(_local.registerEmailAvailability?.value ?? '')}}",
+                            "actions": [
+                                {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "registerEmailAvailability": "{{({ value: String($event.target.value), available: false, message: '' })}}"
+                                    }
+                                },
+                                {
+                                    "handler": "apiCall",
+                                    "target": "/api/auth/availability",
+                                    "params": {
+                                        "method": "POST",
+                                        "body": {
+                                            "field": "email",
+                                            "value": "{{$event.target.value}}"
+                                        }
+                                    },
+                                    "onSuccess": {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "local",
+                                            "registerEmailAvailability": "{{({ value: String($event.target.value), available: response.data?.available === true, message: response.data?.message ?? '' })}}"
+                                        }
+                                    },
+                                    "onError": {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "local",
+                                            "registerEmailAvailability": "{{({ value: String($event.target.value), available: false, message: error.status === 429 ? (error.message ?? '') : '' })}}"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    ],
                     "props": {
                         "aria-label": "$t:auth.email",
                         "type": "email",
@@ -235,6 +277,19 @@
                         "required": true,
                         "disabled": "{{_local?.isRegistering}}"
                     }
+                },
+                {
+                    "comment": "실시간 확인 결과 — 지금 값이 확인한 값과 같고 제출 오류가 없을 때만 보인다",
+                    "id": "register_email_availability",
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{!!_local.registerEmailAvailability?.message && String(_local.registerForm?.email ?? '') === String(_local.registerEmailAvailability?.value ?? '') && !_local.errors?.email}}",
+                    "props": {
+                        "role": "status",
+                        "aria-live": "polite",
+                        "className": "{{_local.registerEmailAvailability?.available ? 'mt-1 text-xs text-green-700 dark:text-green-400 break-words' : 'mt-1 text-xs text-red-600 dark:text-red-400 break-words'}}"
+                    },
+                    "text": "{{_local.registerEmailAvailability?.message ?? ''}}"
                 },
                 {
                     "type": "basic",

@@ -6,6 +6,7 @@ use App\ActivityLog\Traits\ResolvesActivityLogType;
 use App\Contracts\Extension\CacheInterface;
 use App\Extension\HookManager;
 use App\Models\User;
+use App\Services\EmailDomainPolicyService;
 use App\Services\UserService;
 use App\Support\Auth\SystemOperation;
 use Plugins\Sirsoft\Sso\Drivers\Ldap\LdapDriver;
@@ -373,6 +374,11 @@ class AttributeSyncService
         $current = (string) $user->email; // audit:allow resource-member-email-ungated 동기화 비교값(응답 아님)
         if (mb_strtolower($current) === $email) {
             return 'unchanged';
+        }
+
+        // 가입 금지 메일 도메인(코어 7.2.2) 으로는 바꾸지 않는다 — 회원은 지금 메일로 계속 로그인한다
+        if (app(EmailDomainPolicyService::class)->blockedEntryFor($email) !== null) {
+            return 'skipped';
         }
 
         $owner = $this->links->findUserByEmail($email);

@@ -1,0 +1,95 @@
+# audit:allow test-scenario-coverage[cross_product] reason: issue:#935 축은 기능별로 갈린다 — email_domain 은 메일 경로에서만,
+# extra_role 은 회원 생성 경로에서만, mobile_unique 는 휴대폰 칸에서만, caller 는 실시간 확인에서만 의미가 있다. 명목상 곱은
+# 실체 없는 칸이 대부분이라 조합별 docblock 을 매핑할 대상이 없다. 실제 회귀 가드는 effects 이며 전부 test_files 의
+# 테스트에 @effects 로 귀속되어 있다.
+
+feature: 회원 가입·보안 소항목 (금지 메일 도메인 · 실시간 중복 확인 · 가입 추가 역할 · 휴대폰 중복 금지 · 본인 메일 변경 차단)
+
+description: |
+  운영자가 환경설정 > 보안 > 회원가입 카드와 회원 항목 편집 창에서 가입·변경을 통제한다.
+  설정을 쓰지 않으면(기본값) 종전 동작과 같다. 화면 경로와 API 경로가 같은 판정으로 막힌다.
+
+  - 금지 메일 도메인(security.registration_blocked_email_domains): 하위 도메인까지 막는다. 판정은
+    EmailDomainPolicyService 한 곳 — 요청 규칙 AllowedEmailDomain(공개 가입·관리자 추가·관리자 메일 변경)과
+    AuthService::register() 의 최종 방어선(소셜·SSO·SCIM·사전 등록)이 같은 판정을 쓴다. 기존 회원은 그대로다.
+  - 실시간 확인(POST /api/auth/availability): email·nickname·mobile 의 가용 여부만 알려 준다. 토큰이 있으면 본인 값을
+    제외한다. 비로그인은 공개 가입이 닫혀 있으면 403. 리미터 auth-register-check(IP 당 분당 설정값).
+  - 가입 추가 역할(security.registration_extra_role): 새 회원은 언제나 user + 고른 역할. 후보는 관리자 권한이 없는
+    활성 역할(RegistrationRoleResolver 한 곳). 후보에서 빠지면 user 만 붙는다. 관리자 회원 추가에서 역할을 고르지
+    않으면 가입과 같다. 추가 역할은 권한 상한 검사에서 user 처럼 면제된다.
+  - 휴대폰 중복 금지(회원 항목 mobile 의 constraints.unique): 숫자만 비교. 켜져 있을 때만 users.mobile_unique_key 를
+    채운다(unique 인덱스가 동시 가입 경합까지 막는다). 켤 때 기존 중복이 있으면 422.
+  - 본인 API 메일 변경 차단: PUT /api/me·/api/user/profile 은 현재 메일과 다른 값이면 422. 관리자 API 는 허용.
+  - 같은 메일 동시 가입의 unique 위반은 500 이 아니라 email 검증 오류(422)다.
+
+axes:
+  email_domain: [not_listed, exact, subdomain, lookalike]
+  path: [public_signup, register_direct, admin_create, admin_update_change, admin_update_keep, self_update, model_save, settings_save]
+  caller: [guest, member]
+  field: [email, nickname, mobile]
+  extra_role: [none, usable, unusable]
+  mobile_unique: [off, on]
+  blocked_list: [empty, contains_client]
+
+effects:
+  # 금지 메일 도메인
+  - email_domain_entries_are_normalized
+  - blocked_domain_matches_exact_and_subdomain_only
+  - public_signup_rejects_blocked_domain
+  - register_direct_rejects_blocked_domain
+  - admin_create_and_change_reject_blocked_domain
+  - existing_member_with_blocked_domain_keeps_editing
+  - empty_domain_list_keeps_previous_behavior
+  - blocked_domain_setting_validation
+  # 가입 추가 역할
+  - new_member_gets_user_and_extra_role
+  - unusable_extra_role_falls_back_to_user_only
+  - admin_create_without_roles_matches_signup
+  - extra_role_is_exempt_from_escalation_guard
+  - extra_role_setting_accepts_only_candidates
+  - stale_unusable_extra_role_is_saved_as_none_without_blocking_other_settings
+  - settings_meta_exposes_role_options_and_status
+  # 휴대폰 중복 금지
+  - mobile_unique_enable_rejects_existing_duplicates
+  - mobile_unique_enable_fills_keys_and_disable_clears
+  - mobile_unique_blocks_duplicate_on_every_member_path
+  - mobile_unique_compares_digits_only
+  - mobile_unique_race_becomes_validation_error
+  - mobile_unique_check_reads_fresh_without_warming_field_memo
+  - other_core_column_fields_keep_unique_locked
+  - mobile_unique_key_migration_round_trip
+  # 본인 API 메일 변경
+  - self_api_rejects_email_change
+  - admin_api_still_changes_email
+  # 실시간 확인
+  - availability_reports_reason_per_field
+  - availability_excludes_own_values
+  - availability_closed_registration_forbids_guests
+  - availability_is_rate_limited_by_setting
+  - availability_reveals_only_availability
+  # 메일 경합
+  - concurrent_email_signup_becomes_validation_error
+  # 관리자 화면 (보안 탭 · 회원 항목 편집 창)
+  - registration_card_lists_server_role_candidates
+  - registration_card_binds_domains_and_check_limit
+  - ip_card_blocked_list_follows_toggle_with_precedence_hint
+  - member_field_modal_opens_unique_for_core_mobile_only
+  - registration_security_strings_exist_in_ko_en
+
+test_files:
+  - tests/Unit/Services/EmailDomainPolicyServiceTest.php
+  - tests/Feature/Auth/RegisterBlockedEmailDomainTest.php
+  - tests/Feature/Fields/MobileUniqueTest.php
+  - tests/Feature/Migrations/MobileUniqueKeyMigrationTest.php
+  - tests/Feature/Auth/RegisterEmailRaceTest.php
+  - tests/Feature/Role/RegistrationExtraRoleTest.php
+  - tests/Feature/Settings/RegistrationSettingsTest.php
+  - tests/Feature/Api/Profile/ProfileEmailChangeTest.php
+  - tests/Feature/Api/Auth/AvailabilityTest.php
+  - templates/_bundled/sirsoft-admin_basic/__tests__/layouts/admin-settings-security-registration.test.ts
+  - tests/Playwright/specs/auth/register-availability.spec.ts
+  - tests/Playwright/specs/admin/settings-registration.spec.ts
+
+notes: |
+  화면 배선(가입 화면 blur, 보안 탭 카드, 회원 항목 편집 창)은 템플릿 Vitest 가, 실제 브라우저 왕복은 이력 문서의
+  Chrome MCP 매트릭스가 덮는다.

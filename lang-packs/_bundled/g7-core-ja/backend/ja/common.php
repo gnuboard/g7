@@ -112,6 +112,7 @@ return [
             'trusted_proxy_unset' => '未設定 — プロキシの背後では全員がプロキシのアドレス 1 つに見えます (trusted-proxy:status)',
             'config_file_row' => '設定ファイル       : :path',
             'emergency_row' => '緊急解除           : :command',
+            'blocked_ips_row' => 'アクセスブロック IP : :count件(許可リストより先に適用)',
         ],
         'security_audit_dependencies' => [
             'unmeasurable_warning' => '点検不可 :count 件 — 監査ツールが実行されませんでした。「脆弱性なし」とは異なります。',

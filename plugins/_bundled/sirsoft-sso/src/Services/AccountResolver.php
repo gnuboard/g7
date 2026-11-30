@@ -7,6 +7,7 @@ use App\Enums\UserStatus;
 use App\Extension\HookManager;
 use App\Models\User;
 use App\Services\AuthService;
+use App\Services\EmailDomainPolicyService;
 use App\Services\UserService;
 use App\Support\Auth\SystemOperation;
 use Illuminate\Http\Request;
@@ -233,6 +234,11 @@ class AccountResolver
                 return ResolveResult::rejected('email_in_use');
             }
 
+            // 가입 금지 메일 도메인(코어 7.2.2) — 동의 창을 열기 전에 거절한다(회원이 바꿀 수 없는 메일)
+            if (app(EmailDomainPolicyService::class)->blockedEntryFor($email) !== null) {
+                return ResolveResult::rejected('email_domain_blocked');
+            }
+
             if ($idp->require_consent) {
                 $token = $this->pending->create(PendingStore::TYPE_CONSENT, [
                     'idp_id' => (int) $idp->getKey(),
@@ -380,6 +386,11 @@ class AccountResolver
         $email = self::registrationEmail($idp, $identity);
         if ($this->accounts->findUserByEmail($email) !== null) {
             return ResolveResult::rejected('email_in_use');
+        }
+
+        // 동의 창을 띄운 뒤 운영자가 도메인을 금지했을 수 있다 — 코어 가입의 검증 오류 대신 SSO 거절 사유로 돌려준다
+        if (app(EmailDomainPolicyService::class)->blockedEntryFor($email) !== null) {
+            return ResolveResult::rejected('email_domain_blocked');
         }
 
         $registration = [

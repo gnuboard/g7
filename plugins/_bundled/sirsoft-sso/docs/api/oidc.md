@@ -122,7 +122,7 @@ Set-Cookie: g7_login_bind={MASKED}; path=/api/auth; httponly; samesite=lax
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 302 | Found (실패 이동) | `sso_error` 코드 — `state_expired`(state 가 없거나 만료, 다른 IdP 의 state, 값 형식 비정상), `bind_mismatch`(다른 브라우저), `access_denied`(사용자 취소, IdP 거절), `token_error`(IdP 오류, 코드 교환 실패, 그 밖의 예외), `id_token_invalid`(서명, 발급자, 대상, nonce, 만료, 알고리즘 검증 실패), `not_registered`, `email_in_use`, `already_linked`, `deprovisioned`, `admin_target_manual_only`, `ticket_invalid`(연결이나 재확인 대상 회원이 사라짐, 재확인 반영 실패) |
+| 302 | Found (실패 이동) | `sso_error` 코드 — `state_expired`(state 가 없거나 만료, 다른 IdP 의 state, 값 형식 비정상), `bind_mismatch`(다른 브라우저), `access_denied`(사용자 취소, IdP 거절), `token_error`(IdP 오류, 코드 교환 실패, 그 밖의 예외), `id_token_invalid`(서명, 발급자, 대상, nonce, 만료, 알고리즘 검증 실패), `not_registered`, `email_in_use`, `email_domain_blocked`(가입 금지 메일 도메인, 1.0.2), `already_linked`, `deprovisioned`, `admin_target_manual_only`, `ticket_invalid`(연결이나 재확인 대상 회원이 사라짐, 재확인 반영 실패) |
 | 404 | Not Found | `idp` 가 키 형식이 아닌 경우(라우트 제약) |
 | 429 | Too Many Requests | 분당 60회를 넘은 경우 |
 

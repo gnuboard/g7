@@ -769,6 +769,77 @@ HTTP/1.1 200
 이 단계는 토큰을 발급하지 않으므로 회수할 것이 없다. 다만 완료할 수 없는 상대에게 새 인증번호를 보내지 않으므로, challenge 가 식별한 사용자가 관리자가 아니면 `403 auth.admin_required` 로 거부한다. 판정은 기존 challenge 를 취소하고 새 인증번호를 보내기 **전에** 한다(7.2.0) — 거부되면 메일이 다시 가지 않고 원 challenge 도 그대로 남는다. 비밀번호 확인 단계(`POST /api/auth/admin/login`)도 7.2.0 부터 관리자가 아닌 회원에게 challenge 를 만들지 않으므로, 이 403 은 사용자 로그인 등 다른 경로에서 받은 challenge 를 들고 온 경우에만 난다.
 
 
+### POST /api/auth/availability
+<!-- @generated:start:api.auth.availability -->
+- **라우트명**: `api.auth.availability`
+- **컨트롤러**: `App\Http\Controllers\Api\Auth\AvailabilityController@check`
+- **인증/권한**: 선택 인증 (`optional.sanctum` — 토큰이 있으면 본인 값을 뺀다)
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| field | body | string | 예 | `email`·`nickname`·`mobile` | 확인할 칸 |
+| value | body | string | 예 | 최대 255자 | 확인할 값 |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.auth.availability_validation_rules`).
+
+**요청 예시**
+
+```http
+POST /api/auth/availability HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Content-Type: application/json
+
+{
+    "field": "email",
+    "value": "hong@sub.mailinator.com"
+}
+```
+
+**응답 필드** (`data` 내부)
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| field | string | `email` | 확인한 칸 |
+| available | boolean | `false` | 쓸 수 있으면 true |
+| reason | string\|null | `blocked_domain` | `taken`(다른 회원이 씀)·`blocked_domain`(가입 금지 메일 도메인)·`forbidden_word`(닉네임 금지어)·`invalid`(형식 오류)·null(쓸 수 있음) |
+| message | string | `sub.mailinator.com 메일은 가입에 쓸 수 없습니다.` | 칸 아래에 그릴 안내 문구(현재 로케일) |
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "확인했습니다.",
+    "data": {
+        "field": "email",
+        "available": false,
+        "reason": "blocked_domain",
+        "message": "sub.mailinator.com 메일은 가입에 쓸 수 없습니다."
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 403 | Forbidden | 비로그인 호출인데 공개 가입이 닫혀 있음(`auth.registration_disabled`) |
+| 422 | Unprocessable Entity | `field` 가 목록 밖·`value` 없음·255자 초과 |
+| 429 | Too Many Requests | `throttle:auth-register-check` 초과(같은 IP 분당 `security.register_check_rate_limit_per_minute`, 기본 30) |
+
+<!-- @generated:end -->
+
+**설명**
+
+가입·추가 정보 입력·내 정보 수정·소셜/SSO 가입 창이 칸을 벗어날 때 부르는 실시간 중복 확인(7.2.2). 쓸 수 있는지와 사유만 돌려주고 다른 회원의 정보는 싣지 않는다 — 가입 제출에서도 같은 사실(「이미 사용 중인 이메일」)이 드러나므로 새로 열리는 정보는 없고, 대량 조회는 리미터가 막는다. 판정은 제출 때 쓰는 정책을 그대로 부른다 — 메일은 형식 → 가입 금지 도메인 → 중복, 닉네임은 닉네임 정책(금지어, 중복 금지가 켜져 있으면 중복), 휴대폰은 형식과(회원 항목 「휴대폰」의 중복 금지가 켜져 있으면) 숫자만 비교한 중복. 결과는 참고 안내이고 제출을 막지 않는다(확인과 제출 사이에 상태가 바뀔 수 있어 서버가 제출 때 다시 판정한다). 활동 로그는 남기지 않는다.
+
 ### POST /api/auth/forgot-password
 <!-- @generated:start:api.auth.forgot-password -->
 - **라우트명**: `api.auth.forgot-password`

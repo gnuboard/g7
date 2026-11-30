@@ -192,7 +192,7 @@
                                 "auth_required": true,
                                 "params": {
                                     "method": "{{_global.member_field_form_modal?.isNew === true ? 'POST' : 'PUT'}}",
-                                    "body": "{{(function() { const m = _global.member_field_form_modal ?? { }; const f = m.form ?? { }; const custom = m.isNew === true || f.is_custom === true; const scope = f.edit_scope ?? 'self'; const base = { name: f.name ?? { }, description: f.description ?? { }, placeholder: f.placeholder ?? { }, enabled: f.enabled !== false, required: f.required === true, show_on_signup: f.show_on_signup !== false, edit_scope: scope, require_existing_members: scope === 'self' && f.require_existing_members === true, public_profile: f.public_profile === true, admin_list_column: f.admin_list_column === true, admin_searchable: f.admin_searchable === true, idv_lock: (f.idv_claim ?? '') !== '' && f.idv_lock === true }; const current = m.fieldsVersion ?? memberFieldDefs?.data?.fields_version ?? null; const version = current ? { fields_version: current } : { }; const hasOptions = ['choice', 'multi_choice'].includes(f.type) || f.supports?.options === true; const owned = custom ? { constraints: Object.fromEntries(Object.entries(f.constraints ?? { }).map(([k, v]) => [k, v === '' || v === undefined ? null : v])), display_name_usable: f.display_name_usable === true, idv_claim: f.idv_claim || null } : { }; const options = custom && hasOptions ? { options: (f.options ?? []).filter(o => o._removed !== true).map(o => ({ value: o.value, label: o.label ?? { } })) } : { }; const identity = m.isNew === true ? { key: String(f.key ?? '').trim(), type: f.type } : { }; return { ...base, ...version, ...owned, ...options, ...identity }; })()}}"
+                                    "body": "{{(function() { const m = _global.member_field_form_modal ?? { }; const f = m.form ?? { }; const custom = m.isNew === true || f.is_custom === true; const scope = f.edit_scope ?? 'self'; const base = { name: f.name ?? { }, description: f.description ?? { }, placeholder: f.placeholder ?? { }, enabled: f.enabled !== false, required: f.required === true, show_on_signup: f.show_on_signup !== false, edit_scope: scope, require_existing_members: scope === 'self' && f.require_existing_members === true, public_profile: f.public_profile === true, admin_list_column: f.admin_list_column === true, admin_searchable: f.admin_searchable === true, idv_lock: (f.idv_claim ?? '') !== '' && f.idv_lock === true }; const current = m.fieldsVersion ?? memberFieldDefs?.data?.fields_version ?? null; const version = current ? { fields_version: current } : { }; const hasOptions = ['choice', 'multi_choice'].includes(f.type) || f.supports?.options === true; const owned = custom ? { constraints: Object.fromEntries(Object.entries(f.constraints ?? { }).map(([k, v]) => [k, v === '' || v === undefined ? null : v])), display_name_usable: f.display_name_usable === true, idv_claim: f.idv_claim || null } : { }; const options = custom && hasOptions ? { options: (f.options ?? []).filter(o => o._removed !== true).map(o => ({ value: o.value, label: o.label ?? { } })) } : { }; const identity = m.isNew === true ? { key: String(f.key ?? '').trim(), type: f.type } : { }; const mobileUnique = !custom && f.source_type === 'core' && f.key === 'mobile' && f.supports?.unique === true ? { constraints: { unique: f.constraints?.unique === true } } : { }; return { ...base, ...version, ...owned, ...options, ...identity, ...mobileUnique }; })()}}"
                                 },
                                 "onSuccess": [
                                     {
@@ -3560,7 +3560,7 @@
                                                             "name": "Checkbox",
                                                             "actions": [
                                                                 {
-                                                                    "comment": "중복 금지. 두 회원이 같은 값을 쓸 수 없게 한다. 운영자가 추가한 항목 가운데 지원하는 유형에서만 켤 수 있다.",
+                                                                    "comment": "중복 금지. 두 회원이 같은 값을 쓸 수 없게 한다. 운영자가 추가한 항목 가운데 지원하는 유형, 그리고 코어 항목 가운데 휴대폰(7.2.2)에서만 켤 수 있다.",
                                                                     "type": "change",
                                                                     "handler": "setState",
                                                                     "params": {
@@ -3573,7 +3573,7 @@
                                                             "props": {
                                                                 "data-testid": "member-field-form-constraints-unique",
                                                                 "checked": "{{_global.member_field_form_modal?.form?.constraints?.unique === true}}",
-                                                                "disabled": "{{(_global.member_field_form_modal?.readOnly === true || _global.member_field_form_modal?.isSaving === true) || !(_global.member_field_form_modal?.isNew === true || _global.member_field_form_modal?.form?.is_custom === true) || _global.member_field_form_modal?.form?.supports?.unique === false}}"
+                                                                "disabled": "{{(_global.member_field_form_modal?.readOnly === true || _global.member_field_form_modal?.isSaving === true) || !(_global.member_field_form_modal?.isNew === true || _global.member_field_form_modal?.form?.is_custom === true || (_global.member_field_form_modal?.form?.source_type === 'core' && _global.member_field_form_modal?.form?.key === 'mobile')) || _global.member_field_form_modal?.form?.supports?.unique === false}}"
                                                             }
                                                         },
                                                         {
@@ -3582,6 +3582,16 @@
                                                             "text": "$t:admin.settings.member.fields.form.opt.unique"
                                                         }
                                                     ]
+                                                },
+                                                {
+                                                    "id": "member_field_form_mobile_unique_hint",
+                                                    "type": "basic",
+                                                    "name": "P",
+                                                    "if": "{{_global.member_field_form_modal?.form?.source_type === 'core' && _global.member_field_form_modal?.form?.key === 'mobile'}}",
+                                                    "props": {
+                                                        "className": "text-hint mt-1"
+                                                    },
+                                                    "text": "$t:admin.settings.member.fields.form.opt.mobile_unique_hint"
                                                 },
                                                 {
                                                     "type": "basic",

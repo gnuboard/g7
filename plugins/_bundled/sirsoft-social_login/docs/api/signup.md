@@ -87,7 +87,7 @@ Set-Cookie: g7_login_bind=…; path=/api/auth; httponly; samesite=lax
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
-| 422 | Unprocessable Entity | `errors.code` = `email_not_verified`(입력 모드에서 인증번호로 확인한 이메일과 다른 이메일을 보냈거나 확인 전), `name_required`(제공자 이름이 없는데 `name` 도 비었다), `email_taken`(그 이메일을 다른 회원이 쓴다) |
+| 422 | Unprocessable Entity | `errors.code` = `email_not_verified`(입력 모드에서 인증번호로 확인한 이메일과 다른 이메일을 보냈거나 확인 전), `name_required`(제공자 이름이 없는데 `name` 도 비었다), `email_taken`(그 이메일을 다른 회원이 쓴다), `email_domain_blocked`(가입 대기를 만든 뒤 그 메일 도메인이 코어의 가입 금지 도메인이 됐다, 1.0.2) |
 | 403 | Forbidden | `errors.code` = `registration_closed`: 가입 대기를 만든 뒤 사이트 회원가입이 닫혔다 |
 | 404 | Not Found | `errors.code` = `expired`: 가입 대기 토큰이 없거나 유효 시간(설정 `pending_signup_ttl_minutes`, 기본 30분)이 지났다 |
 | 409 | Conflict | `errors.code` = `existing_account_pending`: 같은 이메일의 기존 계정이 있는 단계다. 기존 계정 연결이나 `discard-existing` 을 먼저 거친다 |
@@ -254,7 +254,7 @@ _단건 응답: `data` 객체의 필드._
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
-| 422 | Unprocessable Entity | `errors.code` = `email_locked`(이메일 칸이 입력 모드가 아니다), `email_taken`(그 이메일을 쓰는 회원이 있다) |
+| 422 | Unprocessable Entity | `errors.code` = `email_locked`(이메일 칸이 입력 모드가 아니다), `email_taken`(그 이메일을 쓰는 회원이 있다), `email_domain_blocked`(코어의 가입 금지 메일 도메인, 1.0.2 — 인증번호를 보내지 않는다). 요청 규칙도 같은 도메인을 `email` 칸 검증 오류로 거른다 |
 | 404 | Not Found | `errors.code` = `expired`: 가입 대기 토큰이 없거나 유효 시간(설정 `pending_signup_ttl_minutes`, 기본 30분)이 지났다 |
 | 503 | Service Unavailable | `errors.code` = `mail_failed`: 인증번호 메일을 보내지 못했다(사이트 메일 설정 문제). 시도 기록에 실패로 남는다 |
 | 429 | Too Many Requests | 요청 제한 초과 (`throttle:10,1,sirsoft-social_login.signup-email-request`) |

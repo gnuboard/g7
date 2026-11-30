@@ -105,6 +105,7 @@
 | `core.auth.after_register` | action | 2 |  |
 | `core.auth.after_register_activated` | action | 1 |  |
 | `core.auth.after_reset_password_request` | action | 2 |  |
+| `core.auth.availability_validation_rules` | filter | 2 |  |
 | `core.auth.before_logout` | action | 1 |  |
 | `core.auth.before_register` | action | 2 |  |
 | `core.auth.before_reset_password` | action | 1 |  |

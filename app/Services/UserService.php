@@ -148,7 +148,7 @@ class UserService
             }
             unset($data['roles']);
 
-            // 역할 할당: 요청 역할이 없으면 기본 역할('user')을 자동 배정하고, 요청 역할이
+            // 역할 할당: 요청 역할이 없으면 기본 역할('user')과 가입 추가 역할을 자동 배정하고, 요청 역할이
             // 있으면 액터 상한(ceiling) 검사만 받는다.
             //
             // 역할 부여는 "사용자 관리"(core.users.create — 이 경로는 라우트에서 이미 강제됨)의
@@ -157,8 +157,9 @@ class UserService
             // 않았거나 자신의 범위보다 넓은 권한을 담은 역할은 부여할 수 없다(KVE-2026-1919).
             // 신규 사용자는 기존 역할이 없으므로 요청 역할 전부가 새로 부여되는 역할이다.
             if ($roleIds === null || count($roleIds) === 0) {
-                $defaultRoleId = $this->roleRepository->findByIdentifier('user')?->id;
-                $roleIds = $defaultRoleId ? [$defaultRoleId] : null;
+                // 역할을 고르지 않았으면 가입과 같게 기본 역할 'user' + 「가입 시 추가로 줄 역할」(7.2.2)
+                $defaultRoleIds = app(RegistrationRoleResolver::class)->roleIdsForNewMember();
+                $roleIds = $defaultRoleIds !== [] ? $defaultRoleIds : null;
             } else {
                 $this->escalationGuard->assertRoleAssignmentWithinActorCeiling($roleIds);
             }
@@ -219,8 +220,8 @@ class UserService
                 throw $e;
             }
 
-            // 판정과 저장 사이에 다른 회원이 같은 닉네임을 먼저 저장한 경우 — 닉네임 칸의 검증 오류로 알린다.
-            if (($duplicate = app(NicknamePolicyService::class)->duplicateFrom($e)) !== null) {
+            // 판정과 저장 사이에 다른 회원이 같은 닉네임·휴대폰을 먼저 저장한 경우 — 그 칸의 검증 오류로 알린다.
+            if (($duplicate = app(NicknamePolicyService::class)->duplicateFrom($e) ?? app(MobilePolicyService::class)->duplicateFrom($e)) !== null) {
                 throw $duplicate;
             }
 
@@ -509,8 +510,8 @@ class UserService
                 throw $e;
             }
 
-            // 판정과 저장 사이에 다른 회원이 같은 닉네임을 먼저 저장한 경우 — 닉네임 칸의 검증 오류로 알린다.
-            if (($duplicate = app(NicknamePolicyService::class)->duplicateFrom($e)) !== null) {
+            // 판정과 저장 사이에 다른 회원이 같은 닉네임·휴대폰을 먼저 저장한 경우 — 그 칸의 검증 오류로 알린다.
+            if (($duplicate = app(NicknamePolicyService::class)->duplicateFrom($e) ?? app(MobilePolicyService::class)->duplicateFrom($e)) !== null) {
                 throw $duplicate;
             }
 

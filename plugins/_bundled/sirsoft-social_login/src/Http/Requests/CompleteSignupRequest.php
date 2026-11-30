@@ -8,6 +8,7 @@ use App\Fields\FieldRegistry;
 use App\Fields\FieldSet;
 use App\Helpers\ResponseHelper;
 use App\Http\Requests\Concerns\UsesMemberFields;
+use App\Rules\AllowedEmailDomain;
 use App\Rules\NicknamePolicy;
 use Illuminate\Http\Exceptions\HttpResponseException;
 
@@ -44,7 +45,8 @@ class CompleteSignupRequest extends PendingSignupRequest
     public function rules(): array
     {
         $fixed = parent::rules() + [
-            'email' => ['nullable', 'string', 'email', 'max:255'],
+            // 가입 금지 메일 도메인(코어 7.2.2) — 서비스도 같은 판정으로 막는다(대기 중 설정 변경)
+            'email' => ['nullable', 'string', 'email', 'max:255', new AllowedEmailDomain],
             'agree_terms' => ['accepted'],
             'agree_privacy' => ['accepted'],
             'verification_token' => ['nullable', 'string', 'max:255'],

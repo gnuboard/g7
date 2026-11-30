@@ -79,6 +79,21 @@
                   <!-- 이메일을 바꾸면 앞서 확인한 인증 상태를 무효로 돌린다 — 다른 주소로 확인 없이 가입하지 못하게 -->
                   <set-state target="global" socialLoginForm.email="{{$event.target.value}}" :socialLoginEmailVerified="false"/>
                 </on>
+                <on event="onBlur">
+                  <!-- 실시간 중복 확인(코어 7.2.2) — 인증번호를 받기 전에 사용 중·가입 금지 도메인을 알린다. 제출·인증번호 요청은 막지 않는다. -->
+                  <sequence if="{{(String($event.target.value ?? '').trim().indexOf('@') > 0 &amp;&amp; String($event.target.value ?? '').trim().indexOf(' ') === -1 &amp;&amp; String($event.target.value ?? '').trim().lastIndexOf('.') > String($event.target.value ?? '').trim().indexOf('@') + 1 &amp;&amp; String($event.target.value ?? '').trim().lastIndexOf('.') &lt; String($event.target.value ?? '').trim().length - 1) &amp;&amp; String($event.target.value) !== String(_global.socialLoginEmailAvailability?.value ?? '')}}">
+                    <set-state target="global" socialLoginEmailAvailability="{{({ value: String($event.target.value), available: false, message: '' })}}"/>
+                    <api-call target="/api/auth/availability" method="POST">
+                      <body field="email" value="{{$event.target.value}}"/>
+                      <success>
+                        <set-state target="global" socialLoginEmailAvailability="{{({ value: String($event.target.value), available: response.data?.available === true, message: response.data?.message ?? '' })}}"/>
+                      </success>
+                      <fail>
+                        <set-state target="global" socialLoginEmailAvailability="{{({ value: String($event.target.value), available: false, message: error.status === 429 ? (error.message ?? '') : '' })}}"/>
+                      </fail>
+                    </api-call>
+                  </sequence>
+                </on>
               </input>
               <button type="button" data-ref="social_signup_request_code" class="sl:shrink-0 sl:px-3 sl:py-3 sl:border sl:border-gray-300 sl:dark:border-gray-600 sl:rounded-lg sl:text-sm sl:text-gray-700 sl:dark:text-gray-300 sl:cursor-pointer sl:disabled:opacity-50 sl:disabled:cursor-not-allowed" disabled="{{_global.socialLoginBusy || _global.socialLoginEmailVerified || !_global.socialLoginForm?.email}}">
                 <responsive on="640-" class-merge="sl:py-2"/>
@@ -102,6 +117,8 @@
                 <span data-if="{{!!_global.socialLoginEmailChallengeId}}">$t:sirsoft-social_login.signup.resend_code</span>
               </button>
             </div>
+            <!-- 이메일 실시간 확인 결과(코어 7.2.2) — 지금 값이 확인한 값과 같고 제출 실패 문구가 없을 때만 보인다(실패 문구가 우선) -->
+            <p data-if="{{!!_global.socialLoginEmailAvailability?.message &amp;&amp; String(_global.socialLoginForm?.email ?? '') === String(_global.socialLoginEmailAvailability?.value ?? '') &amp;&amp; !_global.socialLoginSignupError}}" data-ref="social_signup_email_availability" role="status" aria-live="polite" class="{{_global.socialLoginEmailAvailability?.available ? 'sl:text-xs sl:text-green-700 sl:dark:text-green-400 sl:break-words' : 'sl:text-xs sl:text-red-600 sl:dark:text-red-400 sl:break-words'}}">{{_global.socialLoginEmailAvailability?.message ?? ''}}</p>
             <div data-if="{{!!_global.socialLoginEmailChallengeId &amp;&amp; !_global.socialLoginEmailVerified}}" class="sl:flex sl:gap-2">
               <input type="text" name="social_email_code" value="{{_global.socialLoginForm?.code ?? ''}}" inputMode="numeric" autoComplete="one-time-code" maxLength="10" placeholder="$t:sirsoft-social_login.signup.code_placeholder" class="sl:flex-1 sl:min-w-0 sl:px-3 sl:py-2 sl:text-center sl:tracking-widest sl:font-mono sl:border sl:border-gray-300 sl:dark:border-gray-600 sl:rounded-lg sl:bg-white sl:dark:bg-gray-700 sl:text-gray-900 sl:dark:text-white" disabled="{{_global.socialLoginBusy}}">
                 <on event="onChange">
