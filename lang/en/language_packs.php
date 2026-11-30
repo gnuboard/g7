@@ -38,6 +38,7 @@ return [
         'protected_pack' => 'Protected language packs cannot be deactivated or removed.',
         'download_failed' => 'Failed to download the language pack from URL (:url): :error',
         'download_url_not_public' => 'Language packs cannot be downloaded from internal network addresses (private IPs, localhost, etc.). Use a publicly reachable https address.',
+        'download_redirect_not_public' => 'The install was stopped because the download address redirects to an internal network address. Use a publicly reachable https address.',
         'checksum_mismatch' => 'Checksum mismatch.',
         'update_no_source' => 'No update source available (only GitHub-sourced packs can be updated).',
         'update_source_bundled_unavailable' => 'This language pack has no copy bundled on this server, so it cannot be updated with "Only the copy bundled on the server". Change the source to "Automatic" or "GitHub" and try again.',

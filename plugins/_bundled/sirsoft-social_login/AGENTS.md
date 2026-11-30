@@ -116,6 +116,7 @@
 - [ ] 다국어 키 추가 시 ko·en 동시 반영 + 번들 ja 언어팩 증분 동기화
 - [ ] 가입 창 조각(`resources/extensions/auth_register_social_modals.g7.html`)을 고치면 기본 사용자 템플릿의 판본(`templates/_bundled/sirsoft-basic/extensions/sirsoft-social_login/auth_register_social_modals.g7.html`)도 함께 고친다 — 그 템플릿은 이 조각을 통째로 대체해 회원 항목을 그리므로 원본만 고치면 기본 템플릿 사이트에는 반영되지 않는다. 플러그인 버전을 마이너 이상 올리면 판본의 `version-constraint`(지금 `~1.0.0`)도 함께 넓힌다(벗어나면 코어가 원본 창으로 되돌린다). 가입 완료 요청의 규칙을 바꿀 때는 `fields_version` 이 있는 요청과 없는 요청 둘 다 받아들여지는지 `tests/Feature/SignupFieldSetTest.php` 로 확인한다
 - [ ] 로그인 관련 변경은 코어 로그인 인계 계약(`docs/backend/authentication.md` 「외부 인증 로그인」)과 맞는지 확인하고, 플러그인이 토큰을 직접 만들지 않는지 `grep -rnE "createToken\(|Auth::login\(" src` 로 0 을 확인
+- [ ] 제공자로 나가는 새 HTTP 호출을 더하면 주소를 `OutboundUrl::isAllowed()`(드라이버 안에서는 `assertOutboundUrl()`)로 **호출 직전** 검사하고, 클라이언트에 `OutboundRedirectGuard::options()` 를 붙여 리다이렉트 목적지도 매 홉 같은 검사를 받게 한다 — 최초 주소만 보면 302 로 내부 주소를 가리키는 제공자에 뚫린다(KVE-2026-3422). 저장 시점 검사는 FormRequest 에 코어 `PublicOutboundUrl` 규칙으로 넣고, **제공자 응답에서 온 주소**(`jwks_uri`)는 저장 검사가 닿지 않으므로 호출 직전 검사가 유일한 방어선이다
 - [ ] 브라우저가 만드는 주소는 `resources/js/apiUrl.ts` 의 `apiUrl()`, `sitePath()`, `routePath()` 만 쓴다 — 이동, 링크, 요청 주소는 `sitePath()`/`apiUrl()` 로 접두사를 붙이고, `location.pathname` 을 화면 판정에 쓸 때는 `routePath()` 로 벗긴다. 이 파일은 번들 확장 전체가 바이트 동일한 사본으로 갖는다. 어기면 하위 폴더 설치(`https://host/g7/`)에서만 오류 없이 로그인/가입 버튼이 사이트 밖 시작 주소로 간다. 제공자 인가 주소(https 절대 주소)는 대상이 아니므로 그 줄 위에 예외 사유 주석을 단다
 
 ## 6. 금지 패턴
@@ -128,6 +129,7 @@
 | 플러그인 코드에서 `createToken()`, `Auth::login()` 호출 | 코어 `AuthService::loginVerifiedUser()` → 로그인 인계 | 잠금, 2단계 인증, 휴면 같은 코어 관문을 우회한다 |
 | 콜백 주소를 `url()`, `route()` 절대 주소로 만들기 | `SiteUrl::absolute(route(…, false))` | 요청 Host 를 따라 제공자 콘솔 등록값과 어긋난다 |
 | id_token 헤더의 alg 를 보고 검증 방식 고르기 | `Rs256Verifier` (RS256 고정) | alg=none, HS256 다운그레이드 위조 |
+| 제공자 주소로 나가는 호출에 리다이렉트 재검증을 빼기 | `OutboundRedirectGuard::options()` + `OutboundUrl::isAllowed()` | 공개 호스트가 302 로 내부 주소를 가리키면 그 응답이 되돌아온다(SSRF) |
 | state 를 읽고 나서 지우지 않거나 잠금 없이 지우기 | `StateStore::pull()` | 같은 콜백 재사용(인가 코드 재사용) |
 | 마스킹 이메일(`*` 포함)로 회원 찾기 | `NormalizedProfile::email()` 이 null 로 거른다 | 다른 회원과 잘못 연결 |
 | 관리자 응답·훅 인자에 비밀값 싣기 | `ProviderAdminService::present()`(마스크), 훅에는 요약과 바뀐 칸 이름만 | 화면·로그·리스너로 자격증명 유출 |
@@ -140,7 +142,7 @@
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 49개 | `plugins/_bundled/sirsoft-social_login/tests` |
+| PHPUnit | 50개 | `plugins/_bundled/sirsoft-social_login/tests` |
 | Vitest | 10개 | `vitest.config.ts` |
 | Playwright | 8개 | `tests/Playwright` |
 | 시나리오 매니페스트 | 23개 | `tests/scenarios` |

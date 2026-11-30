@@ -428,7 +428,7 @@ class ModuleManager implements ModuleManagerInterface
     {
         $stale = [];
         foreach (array_keys($this->modules) as $identifier) {
-            $class = "Modules\\".$this->convertDirectoryToNamespace((string) $identifier)."\\Module";
+            $class = 'Modules\\'.$this->convertDirectoryToNamespace((string) $identifier).'\\Module';
             $path = $this->modulesPath.DIRECTORY_SEPARATOR.$identifier.DIRECTORY_SEPARATOR.'module.php';
             if (! $this->usedDeclarationIsCurrent($class, $path)) {
                 $stale[] = (string) $identifier;
@@ -1535,7 +1535,7 @@ class ModuleManager implements ModuleManagerInterface
                     'description' => $this->getLocalizedValue($module->getDescription(), $locale),
                     'dependencies' => $this->enrichDependencies($module->getDependencies()),
                     'integrations' => $this->enrichIntegrations($module->getIntegrationConstraints()),
-                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
                     'public_api' => $module->getPublicApi(),
                     'requires_core' => $module->getRequiredCoreVersion(),
                     'status' => 'uninstalled',
@@ -1559,7 +1559,7 @@ class ModuleManager implements ModuleManagerInterface
                     'description' => $this->getLocalizedValue($metadata['description'] ?? '', $locale),
                     'dependencies' => $this->enrichDependencies($metadata['dependencies'] ?? []),
                     'integrations' => $this->enrichIntegrations($metadata['integrations'] ?? []),
-                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
                     'public_api' => PublicApiManifest::normalize($metadata['public_api'] ?? null, 'Modules\\'.ExtensionManager::directoryToNamespace($identifier)),
                     'requires_core' => $metadata['g7_version'] ?? null,
                     'status' => 'uninstalled',
@@ -1583,7 +1583,7 @@ class ModuleManager implements ModuleManagerInterface
                     'description' => $this->getLocalizedValue($metadata['description'] ?? '', $locale),
                     'dependencies' => $this->enrichDependencies($metadata['dependencies'] ?? []),
                     'integrations' => $this->enrichIntegrations($metadata['integrations'] ?? []),
-                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
                     'public_api' => PublicApiManifest::normalize($metadata['public_api'] ?? null, 'Modules\\'.ExtensionManager::directoryToNamespace($identifier)),
                     'requires_core' => $metadata['g7_version'] ?? null,
                     'status' => 'uninstalled',
@@ -1660,7 +1660,7 @@ class ModuleManager implements ModuleManagerInterface
                     'description' => $this->getLocalizedValue($descriptionJson, $locale),
                     'dependencies' => $this->enrichDependencies($module->getDependencies()),
                     'integrations' => $this->enrichIntegrations($module->getIntegrationConstraints()),
-                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
                     'public_api' => $module->getPublicApi(),
                     'requires_core' => $module->getRequiredCoreVersion(),
                     'status' => $record->status,
@@ -1830,7 +1830,7 @@ class ModuleManager implements ModuleManagerInterface
             'requires_core' => $module->getRequiredCoreVersion(),
             'dependencies' => $this->enrichDependencies($module->getDependencies()),
             'integrations' => $this->enrichIntegrations($module->getIntegrationConstraints()),
-            // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+            // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
             'public_api' => $module->getPublicApi(),
             'permissions' => $module->getPermissions()['categories'] ?? [],
             'roles' => method_exists($module, 'getRoles') ? $module->getRoles() : [],
@@ -1888,7 +1888,7 @@ class ModuleManager implements ModuleManagerInterface
                 'requires_core' => $module->getRequiredCoreVersion(),
                 'dependencies' => $this->enrichDependencies($module->getDependencies()),
                 'integrations' => $this->enrichIntegrations($module->getIntegrationConstraints()),
-                // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+                // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
                 'public_api' => $module->getPublicApi(),
                 'permissions' => $module->getPermissions()['categories'] ?? [],
                 'roles' => method_exists($module, 'getRoles') ? $module->getRoles() : [],
@@ -1960,7 +1960,7 @@ class ModuleManager implements ModuleManagerInterface
             'requires_core' => $metadata['g7_version'] ?? null,
             'dependencies' => $this->enrichDependencies($metadata['dependencies'] ?? []),
             'integrations' => $this->enrichIntegrations($metadata['integrations'] ?? []),
-            // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+            // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
             'public_api' => PublicApiManifest::normalize($metadata['public_api'] ?? null, 'Modules\\'.ExtensionManager::directoryToNamespace($metadata['identifier'] ?? $moduleName)),
             'permissions' => $metadata['permissions']['categories'] ?? $metadata['permissions'] ?? [],
             'roles' => $metadata['roles'] ?? [],
@@ -5007,7 +5007,7 @@ class ModuleManager implements ModuleManagerInterface
             throw new \RuntimeException(__('modules.errors.github_url_invalid', ['module' => $module->getIdentifier()]));
         }
 
-        if (! preg_match('#github\.com[/:]([^/]+)/([^/\.]+)#', $githubUrl)) {
+        if (! GithubHelper::isGithubRepoUrl($githubUrl)) {
             throw new \RuntimeException(__('modules.errors.invalid_github_url', ['module' => $module->getIdentifier()]));
         }
 
@@ -5310,7 +5310,7 @@ class ModuleManager implements ModuleManagerInterface
         // 다운그레이드 차단 — fromVersion > toVersion 인 경우 force=false 면 차단.
         // force=true 는 의도적 다운그레이드 (장애 롤백 등) 허용. lang pack 정책과 일관.
         if ($fromVersion && version_compare($toVersion, $fromVersion, '<') && ! $force) {
-            // 받아 둔 ZIP 소스 임시 디렉토리 — 이 차단은 바깥 try 앞이라 그 catch 의 정리를 지나지 않는다 
+            // 받아 둔 ZIP 소스 임시 디렉토리 — 이 차단은 바깥 try 앞이라 그 catch 의 정리를 지나지 않는다
             if ($zipTempDir && File::isDirectory($zipTempDir)) {
                 File::deleteDirectory($zipTempDir);
             }

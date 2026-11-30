@@ -2,8 +2,10 @@
 
 namespace App\Extension\Integrity;
 
+use App\Exceptions\OutboundRedirectBlockedException;
 use App\Exceptions\PackageIntegrityException;
 use App\Extension\Helpers\GithubHelper;
+use App\Support\OutboundRedirectGuard;
 use App\Support\OutboundUrlValidator;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -174,7 +176,17 @@ class PackageAcquirer
             throw new \RuntimeException(__('extension_integrity.errors.signature_url_not_public'));
         }
 
-        $response = Http::timeout(30)->connectTimeout(5)->get($url);
+        try {
+            // 최초 주소만 검사하면 302 로 내부 주소를 가리키는 공개 호스트에 뚫린다 — 매 홉 다시 검사한다.
+            $response = Http::timeout(30)->connectTimeout(5)
+                ->withOptions(OutboundRedirectGuard::options(
+                    static fn (string $hop): bool => OutboundUrlValidator::isPublicHttpUrl($hop),
+                ))
+                ->get($url);
+        } catch (OutboundRedirectBlockedException) {
+            throw new \RuntimeException(__('extension_integrity.errors.signature_redirect_not_public'));
+        }
+
         if (! $response->successful()) {
             throw new \RuntimeException(__('extension_integrity.errors.signature_download_failed', ['status' => (string) $response->status()]));
         }

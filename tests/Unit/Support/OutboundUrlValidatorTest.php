@@ -73,7 +73,9 @@ class OutboundUrlValidatorTest extends PureTestCase
     /**
      * 내부망을 가리키는 URL 은 모두 차단한다.
      *
-     * @effects ascii_internal_targets_are_denied, userinfo_disguised_host_is_rejected
+     * @scenario case=metadata_or_single_label_host__url_validator
+     *
+     * @effects ascii_internal_targets_are_denied, userinfo_disguised_host_is_rejected, metadata_and_single_label_hosts_are_not_public
      *
      * @param  string  $url  검증 대상 URL
      * @param  string  $reason  차단 사유 (실패 메시지용)
@@ -396,6 +398,16 @@ class OutboundUrlValidatorTest extends PureTestCase
             'CRLF 주입' => ["http://example.com/\r\nHost: internal", '제어문자 포함'],
             'file scheme' => ['file:///etc/passwd', '허용 scheme 아님'],
             'host 부재' => ['http:///etc/passwd', 'host 부재'],
+            // KVE-2026-3422 — 같은 클래스의 isMetadataHost()/내부 이름 규칙이 isPublicHost() 에 적용되지
+            // 않아 통과하던 주소들. 공격자 인프라(DNS·리다이렉트) 없이도 내부망을 찌를 수 있었다.
+            'Alibaba 메타데이터 IP' => ['http://100.100.100.200/latest/meta-data/', '메타데이터 대역(100.100.100.200/32)'],
+            'EC2 메타데이터 호스트명' => ['http://instance-data/latest/meta-data/', '메타데이터 호스트명'],
+            'GCP 메타데이터 단축 호스트명' => ['http://metadata.goog/computeMetadata/v1/', '메타데이터 호스트명'],
+            'AWS IPv6 메타데이터' => ['http://[fd00:ec2::254]/latest/meta-data/', '메타데이터 대역(fd00:ec2::254/128)'],
+            '단일 라벨 내부 이름 redis' => ['http://redis:6379/', '점 없는 단일 라벨은 공개 도메인이 아니다'],
+            '단일 라벨 내부 이름 mysql' => ['http://mysql:3306/', '점 없는 단일 라벨'],
+            '단일 라벨 내부 이름 gateway' => ['http://gateway/', '점 없는 단일 라벨'],
+            '쿠버네티스 서비스 이름' => ['http://kubernetes.default.svc/api/v1/', '.svc 내부 접미사'],
         ];
     }
 }

@@ -1,0 +1,69 @@
+feature: 서버가 대신 보내는 요청의 리다이렉트 재검증
+
+description: |
+  서버가 관리자 입력·원격 응답에서 온 주소로 요청을 대신 보내는 지점(스케줄 URL 호출, 주소로 언어팩 설치,
+  서명 파일 내려받기, GeoIP 데이터 내려받기, 확장 내려받기, 외부 로그인 연동)은 요청 전 최초 URL 만
+  검사하고, HTTP 클라이언트가 302 를 따라갈 때는 다시 검사하지 않았다. 공개 호스트가 302 로 내부 주소를
+  가리키면 요청이 그대로 나가고 응답 본문이 되돌아온다. 같은 신고에서 주소 판정 자체의 결함도 드러났다 —
+  검증기가 자기 클래스의 메타데이터 목록을 공개 판정에 쓰지 않아, 리다이렉트 없이도 내부망에 닿았다.
+
+  계약:
+    - 리다이렉트는 따라가되 **매 홉** 목적지를 같은 기준으로 다시 검사한다. 전면 비추종은 쓰지 않는다 —
+      업데이트 경로의 GitHub 릴리스가 S3 로 리다이렉트하므로 실제 설치가 깨진다.
+    - 홉 상한(기본 5)과 프로토콜(http·https)을 선언한다. `file://` 등으로 꺾이는 리다이렉트는 막는다.
+    - 거부된 홉은 전용 예외(`OutboundRedirectBlockedException`)로 끊고, 각 싱크가 자기 도메인 예외·사유
+      문구로 바꿔 운영자에게 보여 준다. 내부 자원의 응답 본문은 어디에도 실리지 않는다.
+    - 공개 주소로 가는 리다이렉트는 그대로 통과한다(정상 내려받기 회귀 없음).
+    - 주소 판정은 메타데이터 대역(`100.100.100.200` 등)·메타데이터 호스트명(`instance-data`,
+      `metadata.goog`)·점 없는 단일 라벨(`redis`)·`.svc` 접미사를 공개 주소로 보지 않는다.
+    - 사내 주소를 의도적으로 쓰던 운영자는 「내부 주소 허용」 설정으로 계속 쓸 수 있다. 원격 코드를
+      내려받는 지점(언어팩·서명)은 그 설정과 무관하게 항상 공개 주소만 받는다.
+    - 원격 응답에서 오는 주소(`jwks_uri`)는 저장 시점 검증이 닿지 않으므로 **호출 직전**에 검사한다.
+
+axes:
+  case:
+    - guard_options__shape
+    - guard_options__max_override
+    - internal_redirect_target__guard_closure
+    - public_redirect_target__guard_closure
+    - internal_redirect_target__schedule_url
+    - internal_redirect_target__language_pack_url
+    - internal_redirect_target__signature_download
+    - internal_redirect_target__geoip_download
+    - internal_redirect_target__github_download
+    - multi_hop_redirect__mock_handler
+    - protocol_downgrade_redirect__mock_handler
+    - hop_limit_exceeded__mock_handler
+    - metadata_or_single_label_host__url_validator
+    - unanchored_github_url__parse_url
+    - remote_supplied_jwks_uri__sso
+    - remote_supplied_jwks_uri__social_login
+    - admin_supplied_endpoint__social_login
+    - admin_supplied_metadata_url__saml
+
+effects:
+  - guard_declares_redirect_revalidation_options
+  - guard_closure_throws_on_disallowed_hop
+  - public_redirect_hops_stay_allowed
+  - schedule_url_call_revalidates_each_redirect_hop
+  - language_pack_download_revalidates_each_redirect_hop
+  - signature_download_revalidates_each_redirect_hop
+  - geoip_download_validates_entry_url_and_does_not_retry_blocked_redirects
+  - github_download_validates_entry_url_and_revalidates_hops
+  - blocked_redirect_does_not_consume_the_next_response
+  - non_http_redirect_protocol_is_refused
+  - redirect_hop_limit_is_declared
+  - metadata_and_single_label_hosts_are_not_public
+  - github_url_parsing_is_anchored_to_the_github_host
+  - sso_revalidates_remote_supplied_jwks_uri
+  - social_login_revalidates_remote_supplied_jwks_uri
+  - social_login_validates_admin_supplied_endpoints
+  - saml_metadata_url_is_validated_before_fetch
+
+test_files:
+  - tests/Unit/Support/OutboundRedirectGuardTest.php
+  - tests/Unit/Support/OutboundUrlValidatorTest.php
+  - tests/Unit/Support/OutboundRedirectHopTest.php
+  - tests/Feature/Security/OutboundRequestGuardTest.php
+  - plugins/_bundled/sirsoft-sso/tests/Unit/OutboundRedirectRevalidationTest.php
+  - plugins/_bundled/sirsoft-social_login/tests/Unit/OutboundRedirectRevalidationTest.php

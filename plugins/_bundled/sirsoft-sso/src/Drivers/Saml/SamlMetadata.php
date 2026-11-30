@@ -3,6 +3,8 @@
 namespace Plugins\Sirsoft\Sso\Drivers\Saml;
 
 use App\Contracts\Extension\CacheInterface;
+use App\Exceptions\OutboundRedirectBlockedException;
+use App\Support\OutboundRedirectGuard;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
@@ -10,6 +12,7 @@ use OneLogin\Saml2\Constants;
 use OneLogin\Saml2\IdPMetadataParser;
 use Plugins\Sirsoft\Sso\Exceptions\SsoException;
 use Plugins\Sirsoft\Sso\Models\IdentityProvider;
+use Plugins\Sirsoft\Sso\Support\SsoOutboundUrl;
 
 /**
  * SAML IdP 메타데이터 — 주소에서 받거나 붙여 넣은 XML 을 라이브러리 파서(`IdPMetadataParser`)로 읽습니다.
@@ -164,9 +167,29 @@ class SamlMetadata
      */
     public function http(IdentityProvider $idp): PendingRequest
     {
-        $client = Http::timeout(self::HTTP_TIMEOUT)->accept('application/samlmetadata+xml, application/xml, text/xml');
+        $client = Http::timeout(self::HTTP_TIMEOUT)->accept('application/samlmetadata+xml, application/xml, text/xml')
+            // 최초 주소만 검사하면 302 로 내부 주소를 가리키는 메타데이터 주소에 뚫린다 — 매 홉 다시 본다.
+            ->withOptions(OutboundRedirectGuard::options(
+                fn (string $hop): bool => $this->isAllowedUrl($idp, $hop),
+            ));
 
         return $idp->isMock() ? $client->withoutVerifying() : $client;
+    }
+
+    /**
+     * 이 IdP 로 보낼 수 있는 주소인지 판정합니다 (최초 주소·리다이렉트 목적지 공통).
+     *
+     * 판정은 `SsoOutboundUrl` 한 곳에만 둔다 — 저장 시점과 호출 직전이 같은 규칙을 써야 한다.
+     *
+     * @param  IdentityProvider  $idp  IdP
+     * @param  string  $url  검사할 주소
+     * @return bool 보낼 수 있으면 true
+     *
+     * @since 1.0.2
+     */
+    public function isAllowedUrl(IdentityProvider $idp, string $url): bool
+    {
+        return SsoOutboundUrl::isAllowed($idp, $url);
     }
 
     /**
@@ -194,6 +217,11 @@ class SamlMetadata
             throw new SsoException('saml_invalid', 'idp metadata not configured');
         }
 
+        // 저장 시점 검사를 거치지 않은 옛 데이터·DB 직접 수정 방어 — 호출 직전이 마지막 방어선이다.
+        if (! $this->isAllowedUrl($idp, $url)) {
+            throw new SsoException('saml_invalid', 'idp metadata url not allowed');
+        }
+
         $key = $this->cacheKey($idp);
         if (! $force) {
             $cached = $this->cache->get($key);
@@ -204,6 +232,10 @@ class SamlMetadata
 
         try {
             $response = $this->http($idp)->get($url);
+        } catch (OutboundRedirectBlockedException $e) {
+            // 전용 타입을 광역 catch 보다 **앞에서** 잡는다 — 뒤에 두면 리다이렉트 차단이 일반
+            // 연결 실패와 한 덩어리가 되어 운영자가 원인을 가릴 수 없다(차단 주소는 로그에만 남긴다).
+            throw new SsoException('saml_invalid', 'metadata redirect not allowed', 422, $e);
         } catch (\Throwable $e) {
             throw new SsoException('saml_invalid', 'metadata fetch failed: '.class_basename($e), 422, $e);
         }

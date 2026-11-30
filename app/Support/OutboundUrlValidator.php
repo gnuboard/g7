@@ -22,7 +22,10 @@ use Symfony\Component\HttpFoundation\IpUtils;
  * 두 메서드 모두 예외를 던지지 않고 bool 만 반환한다. 차단 시 어떤 예외/응답을
  * 낼지는 각 호출 지점이 자신의 반환 계약에 맞춰 결정한다.
  *
- * 방어 범위: **host 레벨**이다. DNS rebinding(검증 시점과 실제 연결 시점 사이에
+ * 방어 범위: **최초 host 레벨**이다. 요청이 리다이렉트를 따라갈 때의 목적지는 이 유틸이 보지 못한다 —
+ * 전송 계층 관심사이므로 `OutboundRedirectGuard` 가 매 홉 이 판정을 다시 부른다(KVE-2026-3422).
+ *
+ * DNS rebinding(검증 시점과 실제 연결 시점 사이에
  * 같은 호스트명이 내부 IP 로 재해석되는 공격)은 막지 못한다. 이를 막으려면 요청
  * 직전에 실제 해석된 IP 를 재검증해야 하며, 이는 본 유틸의 범위 밖이다.
  */
@@ -36,6 +39,9 @@ class OutboundUrlValidator
         '.intranet',
         '.lan',
         '.home.arpa',
+        // 쿠버네티스 클러스터 내부 서비스 이름(`kubernetes.default.svc`, `redis.default.svc`).
+        // 클러스터 밖에서는 풀리지 않으므로 공개 인터넷 주소로 볼 여지가 없다.
+        '.svc',
     ];
 
     /** 그 자체로 내부를 가리키는 호스트명 */
@@ -371,6 +377,13 @@ class OutboundUrlValidator
 
         // IP 리터럴 — 사설/예약 대역 차단 (루프백·링크로컬·메타데이터 포함)
         if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
+            // 플래그 검사만으로는 공개 대역으로 할당된 메타데이터 주소가 빠져나간다 —
+            // `100.100.100.200`(Alibaba) 은 사설도 예약도 아니어서 통과했다(KVE-2026-3422).
+            // 같은 클래스가 이미 「어떤 정상 구성에도 나오지 않는다」고 아는 대역이므로 여기서도 쓴다.
+            if (IpUtils::checkIp(self::unwrapIpv4Mapped($host), self::METADATA_CIDRS)) {
+                return false;
+            }
+
             return filter_var(
                 $host,
                 FILTER_VALIDATE_IP,
@@ -378,10 +391,27 @@ class OutboundUrlValidator
             ) !== false;
         }
 
+        // 클라우드 메타데이터 호스트명 — `instance-data`·`metadata.goog` 는 접미사 목록에 걸리지
+        // 않아 공개 도메인으로 읽혔다. 이름 해석은 하지 않는다(목록 대조만).
+        if (in_array($host, self::METADATA_HOST_NAMES, true)) {
+            return false;
+        }
+
         // 10진수·8진수·16진수로 인코딩된 IP 우회(예: http://2130706433/ = 127.0.0.1) 차단.
         // 공개 도메인은 최상위 라벨이 숫자로만 이루어질 수 없다.
         $lastLabel = substr(strrchr('.'.$host, '.') ?: '', 1);
         if ($lastLabel === '' || ctype_digit($lastLabel) || str_starts_with($host, '0x')) {
+            return false;
+        }
+
+        // 점이 없는 단일 라벨(`redis`·`mysql`·`gateway`·`vault`)은 공개 인터넷 도메인이 될 수 없다 —
+        // 공개 이름은 최소한 TLD 라벨을 갖는다. 사내 DNS·컨테이너 네트워크의 서비스 이름이 이 형태이고,
+        // 접미사 목록으로는 끝이 없어 잡을 수 없다. **IP 리터럴 분기 이후**에 둔다 — 점이 없는 IPv6
+        // 리터럴(`::1`)이 여기 걸리면 사설·예약 대역 판정이 도달 불가가 된다.
+        //
+        // 호환성: 사내 단일 라벨 호스트를 주소 칸에 쓰던 운영자는 환경설정의 「내부 주소 허용」
+        // (`security.allow_internal_outbound_urls`)으로 계속 쓸 수 있다.
+        if (! str_contains($host, '.')) {
             return false;
         }
 
