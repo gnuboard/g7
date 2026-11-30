@@ -25,8 +25,20 @@ export interface AvatarUploaderProps {
     showDeleteButton?: boolean;
     /** 허용 파일 타입 (기본: image/*) */
     accept?: string;
-    /** 최대 파일 크기 (MB, 기본: 5) */
+    /**
+     * 최대 파일 크기 (KB, 기본: 2048). 사이트 설정 `member.avatar_max_size_kb` 를 넘긴다 — 서버가 같은 값으로 거절하므로
+     * 화면이 먼저 막아 헛된 업로드를 줄인다. 숫자 문자열도 받는다(바인딩 결과)
+     */
+    maxSizeKb?: number | string;
+    /**
+     * @deprecated `maxSizeKb` 를 쓴다. 옛 레이아웃 호환용 MB 단위 상한 — `maxSizeKb` 가 없을 때만 쓴다
+     */
     maxSize?: number;
+    /**
+     * 업로드 권한 여부 (기본: true). 본인 응답 `can_upload_avatar` 를 넘긴다 — false 면 올리기·바꾸기 단추를 숨기고
+     * 지우기만 보인다(지우기는 권한 없이 된다)
+     */
+    canUpload?: boolean;
     /** 추가 CSS 클래스 */
     className?: string;
     /** 업로드 버튼 텍스트 */
@@ -58,5 +70,22 @@ export interface AvatarUploaderProps {
     /** 레이아웃 편집기 주입 속성 (편집 모드 전용, 루트에 spread) */
     editorAttrs?: EditorAttrs;
 }
-export declare function AvatarUploader({ src, fallbackText, size, uploadEndpoint, deleteEndpoint, onUploadSuccess, onUploadError, onDeleteSuccess, onDeleteError, showDeleteButton, accept, maxSize, className, uploadButtonText, deleteButtonText, readOnly, confirmDelete, deleteConfirmMessage, confirmUpload, uploadConfirmMessage, uploadSuccessActions, uploadErrorActions, deleteSuccessActions, deleteErrorActions, id, editorAttrs, }: AvatarUploaderProps): import("react/jsx-runtime").JSX.Element;
+/** 기본 용량 상한(KB) — 서버 기본값(`member.avatar_max_size_kb` 2048)과 같다 */
+export declare const DEFAULT_AVATAR_MAX_SIZE_KB = 2048;
+/**
+ * KB 값을 사람이 읽는 단위로 바꿉니다. 1024KB 이상이면 MB(소수 첫째 자리까지, 끝 0 은 뗀다), 아니면 KB.
+ *
+ * @param kb KB 단위 용량
+ * @returns 예: 512 → "512KB", 2048 → "2MB", 1536 → "1.5MB"
+ */
+export declare function formatAvatarSizeLimit(kb: number): string;
+/**
+ * 넘겨받은 상한 props 를 KB 숫자 하나로 정합니다.
+ *
+ * @param maxSizeKb KB 상한(숫자 또는 숫자 문자열)
+ * @param legacyMaxSizeMb 옛 MB 상한
+ * @returns 0 보다 큰 KB 상한. 쓸 수 있는 값이 없으면 기본 2048
+ */
+export declare function resolveAvatarMaxSizeKb(maxSizeKb?: number | string | null, legacyMaxSizeMb?: number | null): number;
+export declare function AvatarUploader({ src, fallbackText, size, uploadEndpoint, deleteEndpoint, onUploadSuccess, onUploadError, onDeleteSuccess, onDeleteError, showDeleteButton, accept, maxSizeKb, maxSize, canUpload, className, uploadButtonText, deleteButtonText, readOnly, confirmDelete, deleteConfirmMessage, confirmUpload, uploadConfirmMessage, uploadSuccessActions, uploadErrorActions, deleteSuccessActions, deleteErrorActions, id, editorAttrs, }: AvatarUploaderProps): import("react/jsx-runtime").JSX.Element;
 export default AvatarUploader;

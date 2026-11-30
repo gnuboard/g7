@@ -55,8 +55,8 @@
       <!-- 데스크탑: 가로 배치 (아바타 + 정보) -->
       <div class="flex gap-4 items-start">
         <responsive on="portable" class="flex flex-col items-center gap-4"/>
-        <!-- 프로필 아바타 - AvatarUploader 컴포넌트 (xl = 96px) -->
-        <avatar-uploader data-type="composite" src="{{user.data?.avatar}}" fallbackText="{{user.data?.name?.charAt(0) ?? 'U'}}" size="xl" :showDeleteButton="true" :confirmDelete="true">
+        <!-- 프로필 아바타 - AvatarUploader 컴포넌트 (xl = 96px). 수정 화면과 같은 용량 상한·업로드 권한을 넘긴다 -->
+        <avatar-uploader data-type="composite" src="{{user.data?.avatar}}" fallbackText="{{user.data?.name?.charAt(0) ?? 'U'}}" size="xl" :showDeleteButton="true" :confirmDelete="true" maxSizeKb="{{_global.settings?.member?.avatar_max_size_kb ?? 2048}}" canUpload="{{user.data?.can_upload_avatar !== false}}">
           <responsive on="portable" size="lg"/>
           <prop name="uploadSuccessActions">
             <item>
@@ -119,6 +119,11 @@
             <div>
               <span class="text-muted">$t:mypage.profile.last_login</span>
               <span class="ml-2 text-purple-600 dark:text-purple-400" title="{{user.data?.last_login_at ?? ''}}">{{user.data?.last_login_human ?? '-'}}</span>
+            </div>
+            <!-- 프로필 공개 여부 — 수정 화면에서 바꾼다. 받은 값이 없으면(옛 서버) 공개로 본다 -->
+            <div data-ref="profile_view_public">
+              <span class="text-muted">$t:mypage.profile.profile_public_label</span>
+              <span class="ml-2 text-purple-600 dark:text-purple-400">{{user.data?.profile_public === false ? $t('mypage.profile.profile_public_off') : $t('mypage.profile.profile_public_on')}}</span>
             </div>
             <!-- 탈퇴 일시 (탈퇴 상태인 경우만 표시) -->
             <div data-if="{{user.data?.status === 'withdrawn' &amp;&amp; user.data?.withdrawn_at}}">

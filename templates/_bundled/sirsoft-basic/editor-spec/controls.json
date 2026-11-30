@@ -11134,7 +11134,7 @@
     "widget": "text",
     "apply": {
       "type": "propValue",
-      "propKey": "maxSize"
+      "propKey": "maxSizeKb"
     },
     "label": "$t:editor.control.au_max_size.label"
   },

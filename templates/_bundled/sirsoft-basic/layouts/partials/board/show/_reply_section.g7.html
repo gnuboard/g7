@@ -26,7 +26,7 @@
         <div class="flex items-center justify-between pb-2 mb-2 border-b border-gray-100 dark:border-gray-700">
           <!-- 왼쪽: 아바타 + 작성자 정보 -->
           <div class="flex items-center gap-2">
-            <avatar data-type="composite" author="{{reply?.author}}" size="sm"/>
+            <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{reply?.author}}" size="sm"/>
             <user-info data-type="composite" author="{{reply?.author}}" layout="horizontal"/>
           </div>
           <!-- 오른쪽: 작성일/조회수/댓글수 -->

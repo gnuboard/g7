@@ -1029,6 +1029,41 @@
                                                 ]
                                             },
                                             {
+                                                "comment": "프로필 공개 — 상세와 같은 자리의 읽기 전용 배지. 회원이 마이페이지에서 고르는 값이라 관리자는 바꾸지 않는다(저장에 싣지 않는다). 수정 화면에서 회원을 받은 뒤에만 그린다.",
+                                                "id": "field_profile_public",
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "if": "{{!!route?.id && user !== undefined && !!user?.data}}",
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Label",
+                                                        "props": {
+                                                            "className": "form-label"
+                                                        },
+                                                        "text": "$t:admin.users.detail.profile_public.label"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "if": "{{user?.data?.profile_public === false}}",
+                                                        "props": {
+                                                            "className": "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200"
+                                                        },
+                                                        "text": "$t:admin.users.detail.profile_public.private"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "if": "{{user?.data?.profile_public !== false}}",
+                                                        "props": {
+                                                            "className": "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
+                                                        },
+                                                        "text": "$t:admin.users.detail.profile_public.public"
+                                                    }
+                                                ]
+                                            },
+                                            {
                                                 "comment": "「비밀번호 없이 만들기」(7.2.0) — 외부 인증(회사 계정)으로만 로그인할 회원을 미리 만든다. 켜면 비밀번호 칸을 숨기고 보내지 않는다. 등록 화면에만 있다.",
                                                 "id": "field_create_without_password",
                                                 "type": "basic",

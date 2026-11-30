@@ -42,18 +42,21 @@ class ImageResizer
      * 상한 이내이거나 지원하지 않는 형식이면 파일을 건드리지 않습니다 — 상한 이내인데도
      * 다시 인코딩하면 아무 이득 없이 화질만 떨어집니다.
      *
+     * 상한을 따로 넘기면(프로필 이미지 전용 상한 등, 7.2.2) 그 값을 쓴다. 0 이하 값은 그 축의 전역 상한을 따른다.
+     *
      * @param  string  $path  이미지 파일 절대 경로 (제자리 수정)
      * @param  string|null  $mimeType  파일 MIME 타입
+     * @param  array{width?: int, height?: int}|null  $bounds  전역 상한 대신 쓸 가로·세로 상한 (null 이면 전역 상한)
      * @return bool 실제로 축소했으면 true
      */
-    public function resizeInPlace(string $path, ?string $mimeType): bool
+    public function resizeInPlace(string $path, ?string $mimeType, ?array $bounds = null): bool
     {
         if (! is_file($path)) {
             return false;
         }
 
-        $maxWidth = $this->limit('image_max_width');
-        $maxHeight = $this->limit('image_max_height');
+        $maxWidth = $this->boundOrLimit($bounds['width'] ?? null, 'image_max_width');
+        $maxHeight = $this->boundOrLimit($bounds['height'] ?? null, 'image_max_height');
 
         if ($maxWidth === null && $maxHeight === null) {
             return false;
@@ -81,10 +84,22 @@ class ImageResizer
     }
 
     /**
-     * 설정된 픽셀 한계값을 반환합니다.
+     * 따로 넘긴 상한이 있으면 그 값을, 없으면 업로드 설정의 상한을 반환합니다.
      *
-     * @param  string  $key  설정 키 (image_max_width / image_max_height)
-     * @return int|null 한계값 (미설정이면 null)
+     * @param  mixed  $bound  따로 넘긴 상한 (0 이하·없음이면 전역 상한)
+     * @param  string  $key  전역 상한 설정 키
+     * @return int|null 상한 (없으면 null)
+     */
+    private function boundOrLimit(mixed $bound, string $key): ?int
+    {
+        return is_numeric($bound) && (int) $bound > 0 ? (int) $bound : $this->limit($key);
+    }
+
+    /**
+     * 업로드 설정의 이미지 상한을 읽습니다.
+     *
+     * @param  string  $key  설정 키 (`image_max_width` 등)
+     * @return int|null 상한 (없거나 0 이면 null)
      */
     private function limit(string $key): ?int
     {

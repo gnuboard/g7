@@ -323,6 +323,12 @@
             "nickname_unique": false,
             "nickname_banned_words": [],
             "nickname_change_interval_days": 0,
+            "profile_visibility_change_interval_days": 0,
+            "display_name_max_length": 0,
+            "avatar_max_size_kb": 2048,
+            "avatar_max_width": 0,
+            "avatar_max_height": 0,
+            "avatar_icon_enabled": true,
             "display_name_selectable_kinds": ["name"],
             "display_name_member_default_kind": "name",
             "display_name_areas": {
@@ -686,11 +692,13 @@
         },
         "member": {
             "expose": true,
-            "_comment": "회원이 고를 수 있는 표시 이름 종류, 회원 기본 종류, 닉네임 변경 주기만 노출한다(가입·내 정보 화면 안내용). 금지어와 영역별 표시 이름 설정은 fields 에 선언하지 않아 내보내지 않는다 — 이 값은 비로그인 공개 API 로도 나간다",
+            "_comment": "회원이 고를 수 있는 표시 이름 종류, 회원 기본 종류, 닉네임 변경 주기(가입·내 정보 화면 안내용)와 프로필 이미지 용량 상한(업로드 화면 사전 검사), 이름 옆 프로필 이미지 표시 여부(사용자 화면)만 노출한다. 금지어와 영역별 표시 이름 설정은 fields 에 선언하지 않아 내보내지 않는다 — 이 값은 비로그인 공개 API 로도 나간다",
             "fields": {
                 "display_name_selectable_kinds": { "type": "array", "sensitive": false },
                 "display_name_member_default_kind": { "type": "string", "sensitive": false },
-                "nickname_change_interval_days": { "type": "integer", "sensitive": false }
+                "nickname_change_interval_days": { "type": "integer", "sensitive": false },
+                "avatar_max_size_kb": { "type": "integer", "sensitive": false },
+                "avatar_icon_enabled": { "type": "boolean", "sensitive": false }
             }
         }
     }

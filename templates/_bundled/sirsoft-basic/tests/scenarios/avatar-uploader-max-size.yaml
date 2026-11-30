@@ -1,0 +1,14 @@
+feature: sirsoft-basic 아바타 업로더 — 사이트 용량 상한(KB)과 업로드 권한
+
+description: |
+  회원 정보 공개 선택, 프로필 이미지 설정의 기본 템플릿 화면 시험. 축 case 는 시험 하나하나를 가리킨다.
+
+axes:
+  case: [limit_512_blocks_600kb, default_2048, string_limit, exact_limit_passes, format_units, resolve_limit, no_permission_with_photo, no_permission_without_photo, default_permission, no_permission_delete_works]
+
+effects:
+  - avatar_client_size_limit_matches_server
+  - avatar_upload_hidden_without_permission
+
+test_files:
+  - templates/_bundled/sirsoft-basic/src/components/composite/__tests__/avatar-uploader-max-size.test.tsx

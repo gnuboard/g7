@@ -868,6 +868,16 @@ export function splitPipes(expr: string): [string, string[]] {
 }
 
 /**
+ * 문자열별 파이프 포함 판정 캐시 (@since engine-v1.99.4)
+ *
+ * 판정은 식 문자열만으로 정해진다. 렌더러마다 같은 식을 한 글자씩 다시 훑던 비용(요소가 많은 화면에서 키 1개에 약 100ms)을
+ * 줄인다. 상한을 넘으면 비운다.
+ */
+const hasPipesCache = new Map<string, boolean>();
+const HAS_PIPES_CACHE_LIMIT = 10000;
+const PIPE_CACHE_MAX_LENGTH = 1000;
+
+/**
  * 표현식에 파이프가 포함되어 있는지 확인
  *
  * || (OR 연산자)는 파이프로 인식하지 않습니다.
@@ -876,6 +886,29 @@ export function splitPipes(expr: string): [string, string[]] {
  * @returns 파이프 포함 여부
  */
 export function hasPipes(expr: string): boolean {
+  // 긴 문자열(본문 등)은 캐시에 붙잡지 않는다
+  if (typeof expr !== 'string' || expr.length > PIPE_CACHE_MAX_LENGTH) {
+    return scanHasPipes(expr);
+  }
+  const cached = hasPipesCache.get(expr);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const result = scanHasPipes(expr);
+  if (hasPipesCache.size >= HAS_PIPES_CACHE_LIMIT) {
+    hasPipesCache.clear();
+  }
+  hasPipesCache.set(expr, result);
+  return result;
+}
+
+/**
+ * 표현식을 한 글자씩 훑어 깊이 0 의 단일 `|` 가 있는지 판정합니다 (`hasPipes` 의 본체).
+ *
+ * @param expr - 표현식
+ * @returns 파이프 포함 여부
+ */
+function scanHasPipes(expr: string): boolean {
   let inString: string | null = null;
   let depth = 0;
 

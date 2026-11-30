@@ -1,0 +1,28 @@
+feature: autobinding_root_rerender
+
+description: |
+  자동바인딩 입력의 저장소 B 쓰기가 루트를 다시 그리는 계약 (engine-v1.99.4 검토, 2026-11-29).
+
+  입력칸은 저장소 A 에 setState 한 뒤 B 에 `setLocal(patch, { render: false })` 로 쓰고, 그 경로가 자동바인딩 경로
+  레지스트리에 있어 render:true 로 승격된다(engine-v1.43.0). 그 루트 다시 그리기가 다른 루트 렌더러에 새 B 를 싣고,
+  `[dataContext._local]` 효과로 override 키·forced 필드를 비운다.
+
+  engine-v1.99.4 검토에서 키 1개당 다시 그리기를 줄이려고 이 호출에 `selfManaged: true` 를 줘 승격을 빼 보았다가 되돌렸다:
+    - 다른 루트가 친 값·hasChanges 를 다음 루트 다시 그리기까지 보지 못했다(state-setstate 사례 54 잠금도 red)
+    - forced·override 키가 남아, 같은 화면 다시 받기(initLocal) 뒤 칸이 앞서 친 값으로 덮였다(화면 ≠ 상태)
+    - 다음에 다른 칸을 치자 저장소 A 의 앞 값이 B 에 되써져 서버 값이 사라졌다
+
+axes:
+  case: [typing_seen_by_sibling_root, refetch_after_typing, response_arrives_mid_typing]
+
+effects:
+  - sibling_root_sees_typed_value
+  - field_matches_store_after_refetch
+  - other_field_typing_keeps_refetched_value
+
+test_files:
+  - resources/js/core/template-engine/__tests__/TemplateApp.autoBindingRootRerender.test.tsx
+
+notes: |
+  fail-first: 수정안(performStateUpdate 의 B 쓰기에 selfManaged:true)을 넣은 상태에서 red, 되돌린 상태에서 green.
+  브라우저 축은 관리자 환경설정 회원 탭·마이페이지 회원정보 수정의 입력 실측이 덮는다.

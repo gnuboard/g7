@@ -15,6 +15,7 @@
         "total_posts": "Total {{count}} posts",
         "total_posts_one": "Total {{count}} post",
         "no_posts": "No posts yet.",
+        "private_notice": "This member has not made their profile public.",
         "view_all": "View All",
         "back_to_profile": "Profile",
         "post_board": "Board",

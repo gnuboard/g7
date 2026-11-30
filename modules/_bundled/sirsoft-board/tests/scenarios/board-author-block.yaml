@@ -1,0 +1,35 @@
+feature: 게시판 글·댓글 작성자 블록의 공개 여부와 비회원 이름 자르기
+
+description: |
+  코어 7.2.2. 글 목록·상세와 댓글의 작성자 블록에 `profile_public` 을 싣는다(공개 회원 true, 비공개 회원 false,
+  비회원 false). 거짓이면 이름 메뉴가 [프로필 보기]·[작성 글]을 숨긴다.
+  비회원 이름도 표시 이름 계산기를 거쳐 「최대 글자 수」가 회원 이름과 같게 걸린다. 관리자 화면 요청은
+  관리자 영역(audience admin)이라 자르지 않고, 최대 글자 수 0(기본값)이면 지금과 같다.
+
+axes:
+  case:
+    - post_author_profile_public
+    - comment_author_profile_public
+    - guest_name_truncated_on_user_screen
+    - guest_name_untouched_by_default
+    - guest_name_untouched_on_admin_screen
+    - popular_author_identity
+
+effects:
+  - post_author_public_member_true
+  - post_author_private_member_false
+  - post_author_guest_false
+  - comment_author_public_member_true
+  - comment_author_private_member_false
+  - comment_author_guest_false
+  - guest_post_name_truncated_in_list
+  - guest_post_name_truncated_in_detail
+  - guest_comment_name_truncated
+  - guest_name_full_when_max_length_zero
+  - admin_list_guest_name_not_truncated
+  - popular_member_author_has_uuid
+  - popular_author_profile_public
+  - popular_guest_author_has_no_uuid
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/Resources/AuthorBlockTest.php

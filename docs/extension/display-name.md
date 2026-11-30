@@ -9,6 +9,7 @@
 - 여러 회원을 그릴 때는 `resolveMany()` 또는 `preload()` 로 추가 항목 값을 한 번에 읽는다.
 - 작성자 검색과 작성자순 정렬은 `App\DisplayName\DisplayNameQuery` 를 쓴다.
 - 확장은 `getDisplayNameKinds()` 로 종류를, `getDisplayNameAreas()` 로 영역을 등록한다.
+- 남에게 보이는 영역(`audience: user`)의 이름은 운영자가 정한 최대 글자 수로 잘린다(7.2.2). 본인 이름이나 가림 처리 전 이름이 필요하면 문맥 `['truncate' => false]` 로 받고, 가공한 뒤 `truncateForArea()` 로 자른다.
 
 ## 종류
 
@@ -56,13 +57,14 @@
 
 ## 설정 값
 
-설정 범주 `member` 의 세 키다.
+설정 범주 `member` 의 네 키다.
 
 | 키 | 모양 | 기본값 |
 | --- | --- | --- |
 | `display_name_selectable_kinds` | 회원이 고를 수 있는 종류 키 배열 | `["name"]` |
 | `display_name_member_default_kind` | 회원이 고르지 않았을 때의 종류 키 | `"name"` |
 | `display_name_areas` | `{영역 키: {mode, kind}}`. `kind` 는 `mode` 가 `fixed` 일 때만 | 사이트 기본은 회원이 고른 값, 관리자 화면은 `name` 고정 |
+| `display_name_max_length` | 남에게 보이는 이름의 최대 글자 수(정수 0~50, 7.2.2). 0 이면 자르지 않는다 | `0` |
 
 회원이 고른 종류는 `users.display_name_kind` 에 저장된다(고르지 않았으면 NULL).
 
@@ -99,6 +101,7 @@ $resolver->preload($posts->pluck('user')->filter(), 'sirsoft-board:posts', ['boa
 | `memberKind(?User $user)` | 「회원이 고른 값」 방식에서 이 회원에게 적용되는 종류 키 |
 | `candidateKinds(string $area, array $context = [])` | 그 영역에서 회원에 따라 쓰일 수 있는 종류 키 목록. 고정이면 하나 |
 | `forget(?User $user = null)` | 읽어 둔 추가 항목 값을 버린다. 같은 요청 안에서 회원의 항목 값을 바꾼 뒤 이름을 다시 계산할 때 부른다 |
+| `truncateForArea(?string $name, string $area)` | 이름을 그 영역의 규칙대로 최대 글자 수로 자른다(7.2.2). 영역 `audience` 가 `user` 일 때만 자르고, 최대 글자 수가 0 이면 그대로 돌려준다. `resolve()` 가 마지막에 부르는 단계를 따로 쓰는 공개 메서드다 |
 
 `$area` 를 생략하면 `core:site` 다. 등록되지 않은 영역 키도 `core:site` 로 계산한다.
 
@@ -106,9 +109,40 @@ $resolver->preload($posts->pluck('user')->filter(), 'sirsoft-board:posts', ['boa
 
 - 탈퇴한 회원은 종류와 무관하게 「탈퇴한 사용자」 문구로 보인다.
 - 비회원(`$user` 가 null)은 문맥의 `guest_name` 을 그대로 보인다. 없으면 null 이다.
-- 마지막에 필터 `core.display_name.filter_resolved` 를 태운다. 필터가 빈 문자열이나 문자열이 아닌 값을 돌려주면 계산한 값을 그대로 쓴다.
+- 필터 `core.display_name.filter_resolved` 를 태운다. 필터가 빈 문자열이나 문자열이 아닌 값을 돌려주면 계산한 값을 그대로 쓴다.
+- 맨 마지막에 최대 글자 수로 자른다(아래 「최대 글자 수」). 필터가 돌려준 이름도 잘린다.
 - 지금 없는 종류(꺼진 확장, 지워진 추가 항목)를 계산하라고 하면 `name` 의 대체 순서로 계산한다.
 - 사용자 화면 응답의 작성자 이름 키에는 그 영역의 표시 이름만 싣는다. 실명은 관리자 요청이고 회원 조회 권한이 있을 때만 별도 키 `real_name` 으로 싣는다.
+
+### 최대 글자 수 (7.2.2)
+
+운영자가 환경설정 > 회원 > 표시 이름의 「최대 글자 수」(`member.display_name_max_length`)를 1 이상으로 정하면, `resolve()` 는 남에게 보이는 이름을 그 글자 수까지 남기고 뒤에 말줄임표 `…`(U+2026) 한 글자를 붙인다. 말줄임표는 글자 수에 넣지 않는다. 자르는 일은 `App\DisplayName\DisplayNameTruncator::apply(?string $name, int $max)` 한 곳이 한다. PHP `intl` 확장이 있으면 화면에 한 글자로 보이는 단위(grapheme)로 세어 이모지 묶음이 반쪽으로 깨지지 않고, 없으면 코드 포인트로 센다.
+
+자르는 경우와 자르지 않는 경우:
+
+| 경우 | 자르나 |
+| --- | --- |
+| 영역 `audience` 가 `user`(사이트 기본, 게시판 글, 상품 후기 등 남에게 보이는 자리). 등록되지 않은 영역 키도 `user` 로 본다 | 자른다 |
+| 비회원 이름(`guest_name`) | 자른다 |
+| 영역 `audience` 가 `admin`(관리자 화면) 또는 `notification`(알림 본문, 받는 사람 이름) | 자르지 않는다 |
+| 탈퇴한 회원의 「탈퇴한 사용자」 문구 | 자르지 않는다 |
+| 문맥 `['truncate' => false]` 로 부른 경우 | 자르지 않는다 |
+| `computeAs()`(선택지 미리보기), `DisplayNameQuery`(검색과 정렬) | 자르기 전 이름을 쓴다 |
+
+문맥 `truncate`:
+
+- 본인 이름은 자르지 않는다. 코어의 본인과 관리자 응답(`UserResource`)은 `resolve($user, $area, ['truncate' => false])` 로 부른다.
+- 계산한 이름을 더 가공한 뒤 보여야 하는 호출처는 `truncate => false` 로 받아 가공하고, 마지막에 `truncateForArea($name, $area)` 로 자른다. 먼저 자르면 가공이 틀어질 수 있다. 예를 들어 이름 안의 실명을 찾아 가리는 처리는 잘린 이름에서 실명을 찾지 못해 가림이 풀린다.
+
+```php
+$resolver = app(DisplayNameResolver::class);
+
+// 자르기 전 이름으로 가린 다음 자른다
+$full = $resolver->resolve($user, $area, ['truncate' => false]);
+$name = $resolver->truncateForArea($this->mask($user, $full), $area);
+```
+
+- 회원 행 없이 저장된 이름(지워진 회원의 글 등)을 직접 보일 때도 `resolve(null, $area, ['guest_name' => $저장된 이름])` 이나 `truncateForArea()` 를 거쳐 회원 이름과 같은 규칙으로 자른다. 저장된 이름을 그대로 응답에 싣지 않는다.
 
 ## 응답에 이름 싣기와 실명 보조
 
@@ -355,7 +389,7 @@ public function getDisplayNameAreas(): array
 | --- | --- |
 | `key` | 영역 키. `{확장 식별자}:{이름}` 형식 |
 | `label` | 운영자 화면에 보일 이름. 번역 키 또는 다국어 배열 |
-| `audience` | `user`(기본), `admin`, `notification` |
+| `audience` | `user`(기본), `admin`, `notification`. 「최대 글자 수」 자르기는 `user` 영역에만 걸린다(7.2.2). 관리자만 보는 자리는 `admin`, 알림 본문에 쓰는 자리는 `notification` 으로 선언해야 이름이 잘리지 않는다 |
 | `parent` | 상위 영역 키. 생략하면 `audience` 가 `admin` 일 때 `core:admin`, 그 밖에는 `core:site` |
 | `default` | 설정에 없을 때의 값 `{mode, kind}`. 생략하면 따름 |
 | `instance_resolver` | `fn (array $context): ?array` — `{mode: fixed 또는 member, kind}` 또는 null |

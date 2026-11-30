@@ -1,0 +1,33 @@
+feature: 공개 후기·문의 작성자 이름의 가림 뒤 자르기
+
+description: |
+  코어 7.2.2 표시 이름 「최대 글자 수」. 공개 후기의 실명 가림은 표시 이름 안에서 실명 문자열을 찾아 바꾸므로
+  먼저 자르면 가림이 풀려 실명 앞부분이 나간다. 그래서 자르기 전 이름을 가린 다음 자른다(회원 후기,
+  이름(닉네임) 종류, 회원 없는 이관 후기). 탈퇴 문구는 자르지 않는다. 회원 행이 지워진 뒤 남은 문의 글의
+  작성 당시 이름도 가린 다음 자른다. 공개 후기 `user` 블록에는 `profile_public` 을 싣는다.
+
+axes:
+  case:
+    - member_review_masked_then_truncated
+    - member_review_name_nickname_masked_then_truncated
+    - imported_review_masked_then_truncated
+    - withdrawn_phrase_not_truncated
+    - review_user_profile_public
+    - deleted_member_inquiry_masked_then_truncated
+
+effects:
+  - review_member_name_is_truncated_masked_value
+  - review_user_name_matches_author_name
+  - review_response_has_no_real_name_fragment
+  - imported_review_name_is_truncated_masked_value
+  - review_withdrawn_phrase_not_truncated
+  - inquiry_withdrawn_phrase_not_truncated
+  - review_user_public_member_true
+  - review_user_private_member_false
+  - review_user_withdrawn_false
+  - deleted_member_inquiry_name_is_truncated_masked_value
+  - deleted_member_inquiry_name_unchanged_when_zero
+  - deleted_member_inquiry_matches_member_inquiry
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Review/PublicReviewNameMaskTruncateTest.php

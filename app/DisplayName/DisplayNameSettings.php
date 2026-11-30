@@ -14,6 +14,7 @@ use App\DisplayName\Kinds\NameKind;
  * | display_name_selectable_kinds | 회원이 고를 수 있는 종류 키 목록 |
  * | display_name_member_default_kind | 회원이 고르지 않았을 때의 종류 키 |
  * | display_name_areas | `{영역 키: {mode, kind}}` |
+ * | display_name_max_length | 남에게 보이는 이름의 최대 글자 수 (0 = 자르지 않음, 7.2.2) |
  *
  * 저장 파일은 기본값과 범주 단위로 얕게 합쳐진다. 그래서 `display_name_areas` 를 한 번이라도 저장한 사이트는
  * 그 뒤 생긴 영역의 기본값이 묶음 안에 없다. 여기서 없는 영역을 영역의 선언 기본값으로 채워 읽고,
@@ -32,6 +33,12 @@ class DisplayNameSettings
     /** 설정 키: 영역별 방식 */
     public const KEY_AREAS = 'member.display_name_areas';
 
+    /** 설정 키: 남에게 보이는 이름의 최대 글자 수 (7.2.2) */
+    public const KEY_MAX_LENGTH = 'member.display_name_max_length';
+
+    /** 최대 글자 수 상한 (이름 입력 상한과 같다) */
+    public const MAX_LENGTH_LIMIT = 50;
+
     /** 어떤 설정도 쓸 수 없을 때의 종류 */
     public const FALLBACK_KIND = NameKind::KEY;
 
@@ -43,6 +50,18 @@ class DisplayNameSettings
         protected DisplayNameKindRegistry $kinds,
         protected DisplayNameAreaRegistry $areas,
     ) {}
+
+    /**
+     * 남에게 보이는 표시 이름의 최대 글자 수를 반환합니다.
+     *
+     * @return int 최대 글자 수 (0 이면 자르지 않음, 0~50 로 맞춘다)
+     */
+    public function maxLength(): int
+    {
+        $value = g7_core_settings(self::KEY_MAX_LENGTH, 0);
+
+        return is_numeric($value) ? max(0, min(self::MAX_LENGTH_LIMIT, (int) $value)) : 0;
+    }
 
     /**
      * 회원이 고를 수 있는 종류 키를 반환합니다 (지금 등록된 종류만).

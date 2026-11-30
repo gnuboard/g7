@@ -339,15 +339,20 @@ class PostResource extends BaseApiResource
                 'avatar' => $isWithdrawn ? null : $this->user->getAvatarUrl(),
                 'status' => $this->user->status,
                 'status_label' => $userStatus?->label() ?? $this->user->status,
+                // 회원이 프로필을 공개했는지 — 거짓이면 이름 메뉴가 [프로필 보기]·[작성 글]을 숨긴다(코어 7.2.2)
+                'profile_public' => ! $isWithdrawn && $this->user->profile_public !== false,
             ], $this->user, $displayName, $request);
         } else {
+            // 비회원과 계정이 지워진 회원도 이름은 표시 이름 계산기를 거친다 — 최대 글자 수 자르기가 회원 이름과 같게 걸린다.
+            $displayNames = app(BoardDisplayNames::class);
             $author = [
                 'uuid' => null,
-                'name' => $this->author_name,
+                'name' => $displayNames->authorOf($this->resource, $displayNames->areaFor($request)),
                 'email' => null,
                 'avatar' => null,
                 'status' => null,
                 'status_label' => null,
+                'profile_public' => false,
             ];
         }
 

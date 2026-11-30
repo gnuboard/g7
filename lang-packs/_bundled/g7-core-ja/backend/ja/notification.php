@@ -29,6 +29,8 @@ return [
     'template_reset' => '通知テンプレートがデフォルト値に復元されました。',
     'template_reset_failed' => '通知テンプレートのデフォルト値復元に失敗しました。',
     'template_inactive' => '該当チャネルの通知テンプレートは無効状態です。',
+    'unsubscribe_footer' => 'このメールは広告情報の受信に同意された方にお送りしています。今後受け取らない場合は :link を押してください。',
+    'unsubscribe_link_text' => '受信拒否',
     'template_not_found' => '該当チャネルの通知テンプレートが見つかりません。',
     'default_data_not_found' => 'デフォルトテンプレートデータが見つかりません。',
     'preview_success' => 'プレビューを作成しました。',

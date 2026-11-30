@@ -276,7 +276,9 @@ Route::group([], function () use ($publicDataThrottle) {
     // - GET /api/modules/sirsoft-board/users/{userId}/posts
     // - GET /api/modules/sirsoft-board/users/{userId}/posts/stats
     Route::prefix('users')->group(function () {
+        // 보는 사람이 본인이면 비공개 프로필도 전부 보인다(7.2.2) — 토큰이 있으면 읽고 없어도 통과한다.
         Route::get('{user}/profile', [PublicProfileController::class, 'show'])
+            ->middleware('optional.sanctum')
             ->name('api.public.users.profile');
     });
 
@@ -573,7 +575,10 @@ Route::prefix('me')->middleware(['auth:sanctum', 'check.user_status', 'throttle:
     // 추가 정보 입력 화면의 저장 — 비어 있던 필수 항목만 받는다. 재확인을 요구하지 않는다
     Route::put('required-fields', [UserProfileController::class, 'completeRequiredFields'])->name('api.me.required-fields.update');
     Route::delete('/', [UserProfileController::class, 'destroy'])->name('api.me.destroy');
-    Route::post('avatar', [UserProfileController::class, 'uploadAvatar'])->name('api.me.avatar.upload');
+    // 프로필 이미지 올리기는 역할 권한으로 막는다(7.2.2). 지우기는 권한 없이 연다 — 권한을 뺀 회원도 자기 이미지는 지운다.
+    Route::post('avatar', [UserProfileController::class, 'uploadAvatar'])
+        ->middleware('permission:user,core.profile.avatar.upload')
+        ->name('api.me.avatar.upload');
     Route::delete('avatar', [UserProfileController::class, 'deleteAvatar'])->name('api.me.avatar.delete');
     Route::post('verify-password', [UserProfileController::class, 'verifyPassword'])->name('api.me.verify-password');
     Route::put('password', [UserProfileController::class, 'changePassword'])->name('api.me.password');

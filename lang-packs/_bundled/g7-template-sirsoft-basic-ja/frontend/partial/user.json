@@ -20,7 +20,8 @@
     "post_title": "タイトル",
     "post_views": "閲覧",
     "post_date": "作成日",
-    "badge_blinded": "ブラインド"
+    "badge_blinded": "ブラインド",
+    "private_notice": "この会員はプロフィールを公開していません。"
   },
   "nav": {
     "home": "ホーム",

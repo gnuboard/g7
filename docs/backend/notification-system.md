@@ -451,6 +451,40 @@ use App\Helpers\TimezoneHelper;
 「며칠 남음·며칠 지남」처럼 날짜 경계로 세는 값도 사이트 시간대의 하루로 계산합니다(UTC 자정으로 자르면 사이트 새벽 시간대에
 하루 적게 나옵니다).
 
+### 광고성 메일과 원클릭 수신거부 (7.2.2)
+
+마케팅 수신 동의를 받은 회원에게만 보내는 광고 메일은 알림을 보내는 도메인이 `extract_data` 반환의 `data` 에 코어 예약 키
+`GenericNotification::MARKETING_KEY`(`'_marketing'`)를 `true` 로 싣습니다. 정보성 알림(주문, 배송, 정보성 쿠폰 발급 등)에는 싣지 않습니다.
+
+```php
+// 도메인의 extract_data 리스너 — 광고성으로 보내는 경우에만
+if ($marketingOnly) {
+    $data[GenericNotification::MARKETING_KEY] = true;
+}
+```
+
+이 키가 `true` 이고 받는 사람이 회원(`User`)이면 `toMail()` 이 다음을 합니다. 비회원 수신자와 다른 채널(사이트 알림, 문자 등)에는 아무것도 하지 않습니다.
+
+1. 필터 `core.mail.filter_unsubscribe_url`(상수 `GenericNotification::UNSUBSCRIBE_URL_FILTER`)로 수신거부 주소를 묻습니다.
+   인자는 `(?array $urls, User $user, string $type, array $data)` 이고 첫 인자의 기본값은 `null` 입니다.
+   돌려줄 값은 `['header' => 메일 헤더에 넣을 API 주소, 'page' => 본문 링크에 쓸 화면 주소]` 입니다.
+   두 값이 모두 `http://` 또는 `https://` 로 시작하는 문자열일 때만 쓰고, 하나라도 어긋나면 둘 다 버립니다.
+   주소를 주는 확장이 없으면(기본 제공 마케팅 플러그인이 꺼져 있거나 이메일 수신 채널을 쓰지 않으면) 메일은 종전과 같습니다.
+2. 템플릿 변수 `{unsubscribe_url}` 에 `page` 주소를 넣고 본문을 치환합니다. 운영자는 본문 원하는 자리에 이 변수를 둘 수 있습니다.
+3. 수신자 언어의 원본 본문에 `{unsubscribe_url}` 자리가 없으면 렌더된 본문 끝에 안내 문단을 붙입니다.
+   문구는 `notification.unsubscribe_footer`(`:link` 자리에 `notification.unsubscribe_link_text` 링크)이고,
+   HTML 은 `<p class="g7-unsubscribe-footer"><small>…</small></p>` 한 문단입니다. 인라인 style 은 넣지 않습니다.
+4. `DbTemplateMail` 의 생성자 인자 `unsubscribeUrl` 에 `header` 주소를 넘깁니다. 값이 있으면 메일 헤더 두 개가 붙습니다.
+
+| 헤더 | 값 |
+| --- | --- |
+| `List-Unsubscribe` | `<{header 주소}>` |
+| `List-Unsubscribe-Post` | `List-Unsubscribe=One-Click` (RFC 8058) |
+
+메일 앱의 「구독 취소」 단추는 `header` 주소로 본문 `List-Unsubscribe=One-Click` 을 실어 POST 를 보냅니다. 그 주소는 로그인 없이
+한 번에 처리되어야 하므로 주소를 주는 확장이 서명으로 회원과 채널을 확인합니다(기본 제공 마케팅 플러그인의 수신거부 API).
+환경설정 > 메일의 [테스트 메일 발송]은 광고가 아니므로 이 처리를 거치지 않습니다.
+
 ---
 
 ## 알림 정의 관리
@@ -1002,6 +1036,7 @@ user_id 없는 비회원(주문자 이메일/이름만 보유)도 회원과 동�
 | `GuestRecipientInterface` | `app/Contracts/Notifications/GuestRecipientInterface.php` | 게스트 판별 코어 계약 (`isGuest()`). 게이트가 구체 타입(User) 검사 대신 이 계약 사용 |
 | 표준 context 키 `guest_recipient` | `{email, name, locale}` | resolver 의 `trigger_user` 규칙이 user_id 없을 때 이 키로 GuestNotifiable 생성 |
 | 표준 data 키 `GenericNotification::RECIPIENT_PHONE_KEY` | `'_recipient_phone'` | 수신자 객체에 전화번호가 없을 때 도메인이 extract_data 의 data 에 싣는 수신 번호. 문자·알림톡 채널은 이 키만 읽는다(번호 없으면 키 생략) |
+| 예약 data 키 `GenericNotification::MARKETING_KEY` | `'_marketing'` | 광고성 메일 표시(7.2.2). 회원 수신자에게만 수신거부 헤더와 본문 안내가 붙는다 — [광고성 메일과 원클릭 수신거부](#광고성-메일과-원클릭-수신거부-722) |
 
 ### 수신자 해석 (NotificationRecipientResolver)
 

@@ -296,13 +296,16 @@ class ProfileController extends AuthBaseController
                 $this->attachmentService->delete($existingAttachment->id);
             }
 
-            // 새 Attachment 생성 (다형성 관계)
+            // 새 Attachment 생성 (다형성 관계) — 프로필 이미지 최대 가로·세로(환경설정 > 회원, 7.2.2)가 있으면
+            // 전역 이미지 상한 대신 그 값으로 비율을 지켜 줄인다. 0 이면 그 축은 업로드 설정을 따른다.
             $attachment = $this->attachmentService->upload(
                 $request->file('avatar'),
                 User::class,
                 $user->id,
                 'avatar',
-                AttachmentSourceType::Core
+                AttachmentSourceType::Core,
+                null,
+                UploadAvatarRequest::resizeBounds(),
             );
 
             $this->logUserActivity('profile.avatar.upload', [

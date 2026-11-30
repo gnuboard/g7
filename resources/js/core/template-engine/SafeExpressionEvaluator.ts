@@ -1734,6 +1734,145 @@ export function getAstCacheStats(): { hits: number; misses: number; size: number
 }
 
 /**
+ * 식이 바깥 문맥(평가 컨텍스트)에서 읽는 식별자 이름을 모은다.
+ *
+ * 식 안에서 묶인 이름(함수·화살표 인자, 구조분해 요소, 함수 이름, let/const/var, for-of 변수,
+ * catch 인자)은 빼고, 멤버 접근의 점 뒤 이름(`a.row`)과 객체 리터럴의 일반 키(`{ row: 1 }`)도 뺀다.
+ * 계산된 키(`a[row]`·`{ [row]: 1 }`)는 센다. 선언보다 앞에서 쓰인 이름은 바깥 것으로 센다 —
+ * 판정이 틀릴 때 "읽는다" 쪽으로 틀리게 해서, 이 결과로 계산을 건너뛰는 호출부가 안전하게 한다.
+ * 해석할 수 없는 식(문법 오류·금지 구문)은 null 이다.
+ *
+ * @param expression `{{ }}` 를 벗긴 식 소스
+ * @return 바깥에서 읽는 식별자 이름 집합, 해석 불가면 null
+ * @since engine-v1.99.3
+ */
+export function collectFreeIdentifiers(expression: string): Set<string> | null {
+    let ast: Node;
+    try {
+        ast = parseToAstCached(expression);
+    } catch {
+        return null;
+    }
+    const free = new Set<string>();
+    let unknownNode = false;
+
+    const bindParam = (p: Param, bound: Set<string>): void => {
+        if (p.name !== null) bound.add(p.name);
+        for (const el of p.elements ?? []) if (el !== null) bound.add(el);
+    };
+
+    const walk = (node: Node | null | undefined, bound: Set<string>): void => {
+        if (!node || unknownNode) return;
+        switch (node.type) {
+            case 'Literal':
+            case 'Break':
+            case 'Continue':
+            case 'Empty':
+                return;
+            case 'Identifier':
+                if (!bound.has(node.name)) free.add(node.name);
+                return;
+            case 'Member':
+                walk(node.object, bound);
+                if (node.computed) walk(node.property, bound);
+                return;
+            case 'Call':
+                walk(node.callee, bound);
+                node.args.forEach((a) => walk(a, bound));
+                return;
+            case 'Unary':
+            case 'Delete':
+            case 'Spread':
+                walk(node.argument, bound);
+                return;
+            case 'Binary':
+            case 'Logical':
+                walk(node.left, bound);
+                walk(node.right, bound);
+                return;
+            case 'Conditional':
+                walk(node.test, bound);
+                walk(node.consequent, bound);
+                walk(node.alternate, bound);
+                return;
+            case 'Array':
+                node.elements.forEach((e) => walk(e, bound));
+                return;
+            case 'Object':
+                for (const prop of node.properties) {
+                    if (prop.kind === 'init' && prop.computed) walk(prop.key, bound);
+                    walk(prop.value, bound);
+                }
+                return;
+            case 'Template':
+                node.expressions.forEach((e) => walk(e, bound));
+                return;
+            case 'New':
+                node.args.forEach((a) => walk(a, bound));
+                return;
+            case 'Arrow':
+            case 'Function': {
+                const inner = new Set(bound);
+                if (node.type === 'Function' && node.name) inner.add(node.name);
+                // 기본값 식은 앞 인자까지만 묶인 상태에서 평가된다 — 순서대로 묶는다
+                for (const p of node.params) {
+                    walk(p.default, inner);
+                    bindParam(p, inner);
+                }
+                walk(node.body, inner);
+                return;
+            }
+            case 'Block': {
+                const inner = new Set(bound);
+                node.body.forEach((s) => walk(s, inner));
+                return;
+            }
+            case 'VarDecl':
+                // 초기값을 먼저 보고 이름을 묶는다(선언 앞 사용은 바깥 이름으로 센다)
+                for (const d of node.declarations) {
+                    walk(d.init, bound);
+                    bound.add(d.name);
+                }
+                return;
+            case 'If':
+                walk(node.test, bound);
+                walk(node.consequent, bound);
+                walk(node.alternate, bound);
+                return;
+            case 'ForOf': {
+                walk(node.iterable, bound);
+                const inner = new Set(bound);
+                inner.add(node.name);
+                walk(node.body, inner);
+                return;
+            }
+            case 'Return':
+                walk(node.argument, bound);
+                return;
+            case 'ExprStmt':
+                walk(node.expression, bound);
+                return;
+            case 'Try': {
+                walk(node.block, bound);
+                if (node.handler) {
+                    const inner = new Set(bound);
+                    if (node.handlerParam) inner.add(node.handlerParam);
+                    walk(node.handler, inner);
+                }
+                walk(node.finalizer, bound);
+                return;
+            }
+            default:
+                // 새 노드 종류가 생겼는데 여기를 고치지 않은 경우 — 판정 불가로 돌린다
+                unknownNode = true;
+        }
+    };
+
+    walk(ast, new Set());
+    return unknownNode ? null : free;
+}
+
+/**
  * 테스트 간 상태 누수를 막기 위해 AST 캐시와 통계를 비운다.
  *
  * @return void

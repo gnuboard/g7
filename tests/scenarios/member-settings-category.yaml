@@ -7,13 +7,17 @@ description: |
 coverage_strategy: full
 
 axes:
-  setting: [defaults, save, validation, frontend_exposure]
+  setting: [defaults, save, validation, frontend_exposure, display_items_960, seo_clear]
 
 effects:
   - member_settings_defaults_keep_legacy_behavior
   - member_settings_tab_save_roundtrip
   - member_settings_validation
   - member_settings_public_exposure_is_limited
+  - member_display_items_defaults
+  - member_display_items_range_validation
+  - member_display_items_roundtrip
+  - member_save_clears_seo_cache
 
 test_files:
   - tests/Feature/Settings/MemberSettingsCategoryTest.php

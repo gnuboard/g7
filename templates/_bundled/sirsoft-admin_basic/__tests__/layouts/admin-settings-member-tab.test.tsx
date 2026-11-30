@@ -2,8 +2,8 @@
  * @file admin-settings-member-tab.test.tsx
  * @description 환경설정 「회원」 탭의 뼈대와 렌더 계약
  *
- * 탭 목록에 「회원」이 보안 뒤에 들어가 16개가 되고, 하위 탭 막대는 「가입 항목」「표시 이름」「닉네임 정책」 셋이다
- * (「표시 이름」 구획의 내용은 admin-settings-member-display-name 테스트가 잠근다). 항목 정의는 회원 탭에서만 받는다. 화면에 번역 키가 그대로 보이면 안 되고,
+ * 탭 목록에 「회원」이 보안 뒤에 들어가 16개가 되고, 하위 탭 막대는 「가입 항목」「표시 이름」「닉네임 정책」「프로필 공개」「프로필 이미지」 다섯이다
+ * (「표시 이름」 구획의 내용은 admin-settings-member-display-name, 프로필 공개와 프로필 이미지 구획은 member-tab-new-sections 테스트가 잠근다). 항목 정의는 회원 탭에서만 받는다. 화면에 번역 키가 그대로 보이면 안 되고,
  * 조회 권한만 있는 관리자에게는 스위치, 손잡이, 「항목 추가」가 잠기고 행 단추는 [보기]만 나온다.
  *
  * 레이아웃 JSON 은 파일에서 그대로 읽어 렌더한다(사본 금지).
@@ -100,22 +100,22 @@ describe('환경설정 회원 탭 — 뼈대', () => {
 
   // @scenario case=sub_tabs
   // @effects member_sub_tabs_are_fields_and_nickname
-  it('하위 탭 막대는 「가입 항목」「표시 이름」「닉네임 정책」 셋이고 member_section_ 구획으로 스크롤한다', () => {
+  it('하위 탭 막대는 「가입 항목」「표시 이름」「닉네임 정책」「프로필 공개」「프로필 이미지」 다섯이고 member_section_ 구획으로 스크롤한다', () => {
     const sub = collect(settings.slots, (n) => n.id === 'member_sub_tab_navigation')[0];
 
     expect(sub.name).toBe('TabNavigationScroll');
     expect(String(sub.if)).toContain("'member'");
     expect(sub.props.sectionIdPrefix).toBe('member_section_');
-    expect(sub.props.tabs.map((t: Json) => t.id)).toEqual(['fields', 'display_name', 'nickname']);
+    expect(sub.props.tabs.map((t: Json) => t.id)).toEqual(['fields', 'display_name', 'nickname', 'profile', 'avatar']);
 
     // 탭 id 마다 같은 이름의 구획이 탭 본문에 있다
     const tab = loadLayout('partials/admin_settings/_tab_member.json');
-    for (const id of ['fields', 'display_name', 'nickname']) {
+    for (const id of ['fields', 'display_name', 'nickname', 'profile', 'avatar']) {
       expect(collect(tab, (n) => n.id === `member_section_${id}`), `member_section_${id}`).toHaveLength(1);
     }
-    // 구획 순서도 탭 순서와 같다(가입 항목, 표시 이름, 닉네임 정책)
+    // 구획 순서도 탭 순서와 같다(가입 항목, 표시 이름, 닉네임 정책, 프로필 공개, 프로필 이미지)
     const sections: string[] = collect(tab, (n) => typeof n.id === 'string' && n.id.startsWith('member_section_')).map((n) => n.id);
-    expect(sections).toEqual(['member_section_fields', 'member_section_display_name', 'member_section_nickname']);
+    expect(sections).toEqual(['member_section_fields', 'member_section_display_name', 'member_section_nickname', 'member_section_profile', 'member_section_avatar']);
     expect(fs.existsSync(path.join(PARTIALS_DIR, '_tab_member_display_name.g7.html'))).toBe(true);
   });
 
@@ -175,7 +175,7 @@ describe('환경설정 회원 탭 — 뼈대', () => {
     // 조각이 쓰는 `admin.settings.member.*` 키(고정 키)는 모두 번역에 있다. 끝이 식으로 이어지는 키는 묶음이 있어야 한다
     const known = new Set(koKeys.map((k) => `admin.settings.member.${k}`));
     const files = fs.readdirSync(PARTIALS_DIR).filter((f) => /^_(tab|modal)_member.*\.json$/.test(f));
-    expect(files).toHaveLength(8);
+    expect(files).toHaveLength(10);
     let usedTotal = 0;
     for (const file of files) {
       const text = fs.readFileSync(path.join(PARTIALS_DIR, file), 'utf-8');

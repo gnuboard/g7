@@ -133,6 +133,16 @@ HTTP/1.1 200
 
 **게시판 읽기 권한** 열람자가 읽을 수 없는 게시판(`sirsoft-board.{slug}.posts.read` 없음 — 비로그인은 guest 기준)의 글은 목록에서 빠지고 `total` 에도 세지 않습니다. 본인 프로필은 예외입니다.
 
+**비공개 프로필 (1.3.2+, 코어 7.2.2)** 회원이 내 정보에서 프로필을 비공개로 골랐고 보는 사람이 본인이 아니면(비로그인, 다른 회원, 관리자 모두) 403 과 `errors.code = "profile_private"`(메시지 `sirsoft-board::messages.users.profile_private` 「이 회원은 프로필을 공개하지 않았습니다.」)를 돌려줍니다. 「회원 없음」(404)과 구분하려고 403 을 씁니다. 판정은 코어 `User::isProfileVisibleTo()` 이고, 토큰을 실어 보낸 본인은 비공개여도 그대로 받습니다.
+
+```json
+{
+    "success": false,
+    "message": "이 회원은 프로필을 공개하지 않았습니다.",
+    "errors": { "code": "profile_private" }
+}
+```
+
 ### GET /api/modules/sirsoft-board/users/{user}/posts/stats
 <!-- @generated:start:api.modules.sirsoft-board.users.posts.stats -->
 - **라우트명**: `api.modules.sirsoft-board.users.posts.stats`
@@ -190,4 +200,5 @@ HTTP/1.1 200
 
 **설명** 공개 프로필 페이지 상단에 표시할 특정 사용자(`{user}` 는 회원 uuid)의 게시글·댓글 수 요약을 반환합니다. `status=published` 인 항목만 집계하며, `optional.sanctum` 이 적용되어 비로그인 상태에서도 조회할 수 있습니다. 권한 범위가 「본인만」·「소유역할」이면 그 범위의 글(항목)만 담깁니다(1.2.1+).
 
+**비공개 프로필 (1.3.2+, 코어 7.2.2)** 글 목록과 같은 판정으로, 회원이 프로필을 비공개로 골랐고 보는 사람이 본인이 아니면 403 과 `errors.code = "profile_private"` 를 돌려줍니다. 공개 프로필 화면은 이 403 을 조용히 넘기고 「프로필을 공개하지 않았습니다」만 보입니다.
 

@@ -195,19 +195,25 @@ class CommentResource extends BaseApiResource
                 'status' => $this->user->status,
                 'status_label' => $userStatus?->label() ?? $this->user->status,
                 'is_guest' => false,
+                // 회원이 프로필을 공개했는지 — 거짓이면 이름 메뉴가 [프로필 보기]·[작성 글]을 숨긴다(코어 7.2.2)
+                'profile_public' => ! $isWithdrawn && $this->user->profile_public !== false,
             ], $this->user, $displayName, $request);
         }
 
         // 회원 번호가 남았는데 계정이 없으면(하드 삭제) 비회원이 아니다 — 비회원 배지 없이 이름(없으면
         // 화면이 「알 수 없음」)만 보인다. 게시글 작성자(PostResource)와 같은 판정이다.
+        // 이름은 표시 이름 계산기를 거친다 — 최대 글자 수 자르기가 회원 이름과 같게 걸린다.
+        $displayNames = app(BoardDisplayNames::class);
+
         return [
             'uuid' => null,
-            'name' => $this->author_name,
+            'name' => $displayNames->authorOf($this->resource, $displayNames->areaFor($request)),
             'email' => null,
             'avatar' => null,
             'status' => null,
             'status_label' => null,
             'is_guest' => $this->user_id === null,
+            'profile_public' => false,
         ];
     }
 

@@ -78,6 +78,7 @@ class AttachmentService
      * @param  string  $collection  컬렉션명
      * @param  AttachmentSourceType  $sourceType  소스 타입
      * @param  string|null  $sourceIdentifier  소스 식별자
+     * @param  array{width?: int, height?: int}|null  $resizeBounds  전역 이미지 상한 대신 쓸 가로·세로 상한 (프로필 이미지 등, 7.2.2)
      * @return Attachment 생성된 첨부파일
      */
     public function upload(
@@ -87,6 +88,7 @@ class AttachmentService
         string $collection = 'default',
         AttachmentSourceType $sourceType = AttachmentSourceType::Core,
         ?string $sourceIdentifier = null,
+        ?array $resizeBounds = null,
     ): Attachment {
         // Before 훅
         HookManager::doAction('core.attachment.before_upload', $file, $attachmentableType, $attachmentableId);
@@ -96,7 +98,7 @@ class AttachmentService
 
         // 환경설정 > 업로드의 최대 가로/세로·품질을 실제로 적용한다.
         // 임시 파일을 제자리에서 줄이므로 아래의 저장·크기·메타 계산이 모두 축소본을 본다.
-        $this->imageResizer->resizeInPlace($file->getRealPath(), $file->getMimeType());
+        $this->imageResizer->resizeInPlace($file->getRealPath(), $file->getMimeType(), $resizeBounds);
 
         // 위 한 줄의 약속("모두 축소본을 본다")을 실제로 성립시킨다.
         //

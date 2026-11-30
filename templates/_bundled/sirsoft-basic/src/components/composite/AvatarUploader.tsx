@@ -7,6 +7,8 @@
  * - 업로드/삭제 API 지원
  * - 업로드 오류 표시
  * - 삭제 확인 다이얼로그
+ * - 용량 상한(`maxSizeKb`, 기본 2048KB = 서버 기본값)을 요청 전에 막고, 오류 문구는 사람 단위(KB·MB)로 보인다
+ * - 업로드 권한이 없으면(`canUpload` false) 올리기·바꾸기 단추를 숨기고 지우기만 남긴다
  *
  * @module composite/AvatarUploader
  */
@@ -49,8 +51,20 @@ export interface AvatarUploaderProps {
   showDeleteButton?: boolean;
   /** 허용 파일 타입 (기본: image/*) */
   accept?: string;
-  /** 최대 파일 크기 (MB, 기본: 5) */
+  /**
+   * 최대 파일 크기 (KB, 기본: 2048). 사이트 설정 `member.avatar_max_size_kb` 를 넘긴다 — 서버가 같은 값으로 거절하므로
+   * 화면이 먼저 막아 헛된 업로드를 줄인다. 숫자 문자열도 받는다(바인딩 결과)
+   */
+  maxSizeKb?: number | string;
+  /**
+   * @deprecated `maxSizeKb` 를 쓴다. 옛 레이아웃 호환용 MB 단위 상한 — `maxSizeKb` 가 없을 때만 쓴다
+   */
   maxSize?: number;
+  /**
+   * 업로드 권한 여부 (기본: true). 본인 응답 `can_upload_avatar` 를 넘긴다 — false 면 올리기·바꾸기 단추를 숨기고
+   * 지우기만 보인다(지우기는 권한 없이 된다)
+   */
+  canUpload?: boolean;
   /** 추가 CSS 클래스 */
   className?: string;
   /** 업로드 버튼 텍스트 */
@@ -83,6 +97,44 @@ export interface AvatarUploaderProps {
   editorAttrs?: EditorAttrs;
 }
 
+/** 기본 용량 상한(KB) — 서버 기본값(`member.avatar_max_size_kb` 2048)과 같다 */
+export const DEFAULT_AVATAR_MAX_SIZE_KB = 2048;
+
+/**
+ * KB 값을 사람이 읽는 단위로 바꿉니다. 1024KB 이상이면 MB(소수 첫째 자리까지, 끝 0 은 뗀다), 아니면 KB.
+ *
+ * @param kb KB 단위 용량
+ * @returns 예: 512 → "512KB", 2048 → "2MB", 1536 → "1.5MB"
+ */
+export function formatAvatarSizeLimit(kb: number): string {
+  if (kb >= 1024) {
+    const mb = Math.round((kb / 1024) * 10) / 10;
+    return `${Number.isInteger(mb) ? mb.toFixed(0) : mb.toFixed(1)}MB`;
+  }
+
+  return `${Math.round(kb)}KB`;
+}
+
+/**
+ * 넘겨받은 상한 props 를 KB 숫자 하나로 정합니다.
+ *
+ * @param maxSizeKb KB 상한(숫자 또는 숫자 문자열)
+ * @param legacyMaxSizeMb 옛 MB 상한
+ * @returns 0 보다 큰 KB 상한. 쓸 수 있는 값이 없으면 기본 2048
+ */
+export function resolveAvatarMaxSizeKb(maxSizeKb?: number | string | null, legacyMaxSizeMb?: number | null): number {
+  const kb = Number(maxSizeKb);
+  if (maxSizeKb !== undefined && maxSizeKb !== null && maxSizeKb !== '' && Number.isFinite(kb) && kb > 0) {
+    return kb;
+  }
+  const mb = Number(legacyMaxSizeMb);
+  if (legacyMaxSizeMb !== undefined && legacyMaxSizeMb !== null && Number.isFinite(mb) && mb > 0) {
+    return mb * 1024;
+  }
+
+  return DEFAULT_AVATAR_MAX_SIZE_KB;
+}
+
 // AvatarUploader size를 Avatar size로 매핑
 // AvatarUploader는 프로필 편집용으로 더 큰 사이즈 사용
 const avatarSizeMap: Record<string, 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl'> = {
@@ -105,7 +157,9 @@ export function AvatarUploader({
   onDeleteError,
   showDeleteButton = true,
   accept = 'image/*',
-  maxSize = 5,
+  maxSizeKb,
+  maxSize,
+  canUpload = true,
   className = '',
   uploadButtonText,
   deleteButtonText,
@@ -145,9 +199,12 @@ export function AvatarUploader({
   }, [pendingFile]);
 
   // 다국어 텍스트 가져오기
-  const t = useCallback((key: string): string => {
-    return G7Core?.t?.(key) ?? key;
+  const t = useCallback((key: string, params?: Record<string, string | number>): string => {
+    return G7Core?.t?.(key, params) ?? key;
   }, []);
+
+  // 용량 상한(KB) — 숫자 문자열·옛 MB prop 도 받아 하나로 정한다
+  const limitKb = resolveAvatarMaxSizeKb(maxSizeKb, maxSize);
 
   // API 오류에서 사용자에게 보일 메시지 추출 — 서버 응답이 있으면 그 message, 없으면 기본 문구,
   // 응답 자체가 없으면(네트워크 오류 등) 원래 오류 메시지
@@ -229,10 +286,10 @@ export function AvatarUploader({
       // 오류 상태 초기화
       setErrorMessage(null);
 
-      // 파일 크기 검증
-      const maxBytes = maxSize * 1024 * 1024;
+      // 파일 크기 검증 — 서버와 같은 KB 상한. 문구는 사람 단위(512KB, 2MB)
+      const maxBytes = limitKb * 1024;
       if (file.size > maxBytes) {
-        const error = new Error(t('attachment.file_too_large').replace(':max', `${maxSize}MB`));
+        const error = new Error(t('mypage.profile.avatar_too_large', { size: formatAvatarSizeLimit(limitKb) }));
         setErrorMessage(error.message);
         onUploadError?.(error);
         G7Core?.toast?.error?.(error.message);
@@ -256,7 +313,7 @@ export function AvatarUploader({
         executeUpload(file);
       }
     },
-    [maxSize, accept, onUploadError, confirmUpload, executeUpload, t]
+    [limitKb, accept, onUploadError, confirmUpload, executeUpload, t]
   );
 
   // 삭제 실행 함수
@@ -348,19 +405,21 @@ export function AvatarUploader({
   // 버튼 영역 렌더링
   const renderButtons = () => (
     <Div className="flex items-center justify-center gap-2">
-      {/* 숨겨진 파일 입력 */}
-      <Input
-        ref={inputRef}
-        id={inputId}
-        type="file"
-        accept={accept}
-        className="hidden"
-        onChange={handleFileChange}
-        disabled={isUploading}
-      />
+      {/* 숨겨진 파일 입력 — 업로드 권한이 없으면 두지 않는다 */}
+      {canUpload && (
+        <Input
+          ref={inputRef}
+          id={inputId}
+          type="file"
+          accept={accept}
+          className="hidden"
+          onChange={handleFileChange}
+          disabled={isUploading}
+        />
+      )}
 
       {/* 이미지 없을 때: 이미지 등록 버튼 */}
-      {!hasAvatar && (
+      {!hasAvatar && canUpload && (
         <Label
           htmlFor={inputId}
           className={`inline-flex items-center gap-2 px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer ${
@@ -379,6 +438,7 @@ export function AvatarUploader({
       {/* 이미지 있을 때: 변경 + 삭제 버튼 */}
       {hasAvatar && (
         <>
+          {canUpload && (
           <Label
             htmlFor={inputId}
             className={`inline-flex items-center gap-2 px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer ${
@@ -392,6 +452,7 @@ export function AvatarUploader({
             )}
             <Span>{uploadButtonText || t('common.change')}</Span>
           </Label>
+          )}
 
           {showDeleteButton && (
             <Button

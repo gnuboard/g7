@@ -19,6 +19,7 @@
   "source_register": "Registration",
   "source_admin": "Admin",
   "source_profile": "My Page",
+  "source_unsubscribe_link": "Email unsubscribe link",
   "settings": {
     "title": "Marketing Consent Settings",
     "description": "Manage marketing consent items and terms pages.",

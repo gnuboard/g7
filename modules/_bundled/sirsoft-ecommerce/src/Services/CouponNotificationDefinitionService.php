@@ -96,6 +96,7 @@ class CouponNotificationDefinitionService
                 ['key' => 'coupons_url', 'description' => '쿠폰함 URL'],
                 ['key' => 'coupons_path', 'description' => '쿠폰함 경로 (사이트 주소 없이)'],
                 ['key' => 'site_url', 'description' => '사이트 URL'],
+                ['key' => 'unsubscribe_url', 'description' => '수신거부 화면 주소. 본문에 넣지 않으면 메일 끝에 안내가 자동으로 붙습니다'],
             ],
             'templates' => [
                 [

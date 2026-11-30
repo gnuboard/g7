@@ -1,4 +1,5 @@
-<!-- 남의 글 모아보기 — 프로필에서 «작성글 전체» 로 들어오는 화면이다. 프로필 요약은 로그인해야 볼 수 있지만 글 목록 자체는 누구나 볼 수 있어, 한 화면 안에서 두 데이터소스의 인증 요구가 갈린다. -->
+<!-- 남의 글 모아보기 — 프로필에서 «작성글 전체» 로 들어오는 화면이다. 프로필 요약은 로그인해야 볼 수 있지만 글 목록 자체는 누구나 볼 수 있어, 한 화면 안에서 두 데이터소스의 인증 요구가 갈린다.
+     회원이 프로필을 비공개로 했으면(userProfile.data.is_private, 코어 7.2.2+) 서버가 글 목록을 403(profile_private)으로 막는다 — 이 화면은 이름과 안내 한 줄만 보인다. 본인에게는 전부 보인다. -->
 <layout name="users/posts" version="1.0.0" extends="_user_base">
   <meta>
     <seo :enabled="true" :priority="0.3" changefreq="weekly">
@@ -9,8 +10,9 @@
       <og type="profile"/>
     </seo>
   </meta>
-  <!-- 프로필 머리말(이름·아바타) — 회원만 볼 수 있다. 화면에 다시 들어올 때마다 새로 받아 프로필이 바뀐 뒤에도 옛 값이 남지 않게 한다. -->
-  <data-source id="userProfile" label_key="$t:editor.data_source.userProfile" type="api" endpoint="/api/users/{{route.userId}}/profile" method="GET" :auto_fetch="true" :auth_required="true" :refetchOnMount="true" loading_strategy="progressive">
+  <!-- 프로필 머리말(이름·비공개 여부) — 화면에 다시 들어올 때마다 새로 받아 프로필이 바뀐 뒤에도 옛 값이 남지 않게 한다.
+       비로그인 방문자도 받는다(auth_mode optional) — 비공개 여부(is_private)를 알아야 글 목록 403 을 안내로 바꿔 그린다. 로그인했으면 토큰을 실어 본인을 알아보게 한다. -->
+  <data-source id="userProfile" label_key="$t:editor.data_source.userProfile" type="api" endpoint="/api/users/{{route.userId}}/profile" method="GET" :auto_fetch="true" auth_mode="optional" :refetchOnMount="true" loading_strategy="progressive">
     <error-handling>
       <on-code code="404">
         <show-error-page target="content"/>
@@ -20,6 +22,12 @@
   <!-- 그 사람이 쓴 글 — 위 프로필과 달리 비회원도 읽는다(공개 게시판의 글이므로). 로그인했으면 토큰을 실어 보는 사람이 읽을 수 있는 게시판의 글까지 보인다. 페이지 번호는 URL 질의에서 온다. -->
   <data-source id="userPosts" label_key="$t:editor.data_source.userPosts" type="api" endpoint="/api/modules/sirsoft-board/users/{{route.userId}}/posts" method="GET" :auto_fetch="true" auth_mode="optional" loading_strategy="progressive">
     <params page="{{query.page || 1}}" :per_page="20"/>
+    <error-handling>
+      <on-code code="403">
+        <!-- 비공개 회원(profile_private) — 예정된 거절이다. 화면은 userProfile 의 is_private 로 안내를 그리므로 알림을 띄우지 않는다 -->
+        <suppress/>
+      </on-code>
+    </error-handling>
   </data-source>
   <permissions/>
   <slot name="content">
@@ -27,10 +35,30 @@
       <container data-type="layout" class="py-8">
         <responsive on="portable" class="py-4"/>
         <!-- 로딩 상태 -->
-        <div data-if="{{userPosts === undefined}}" class="flex justify-center items-center py-20">
+        <div data-if="{{userPosts === undefined &amp;&amp; userProfile?.data?.is_private !== true}}" class="flex justify-center items-center py-20">
           <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 dark:border-white"/>
         </div>
-        <!-- 게시글 목록 -->
+        <!-- 비공개 회원 — 이름과 안내 한 줄만. 프로필 화면으로 가는 경로는 남긴다(거기서도 같은 안내를 본다) -->
+        <div data-if="{{userProfile?.data?.is_private === true}}" data-ref="user_posts_private_notice" class="space-y-6">
+          <div class="flex items-center gap-2 text-sm text-muted mb-2">
+            <a href="/users/{{route.userId}}" class="inline-block text-center min-w-0 truncate hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer transition-colors">
+              <on type="click">
+                <navigate/>
+              </on>
+              {{userProfile.data?.name ?? ''}} $t:user.profile.back_to_profile
+            </a>
+          </div>
+          <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 flex items-center gap-4">
+            <responsive on="portable" class-merge="p-4 flex-col gap-3 text-center"/>
+            <avatar data-type="composite" name="{{userProfile.data?.name ?? ''}}" :isGuest="true" size="lg"/>
+            <div class="flex-1 min-w-0 space-y-1">
+              <responsive on="portable" class="w-full min-w-0 space-y-1"/>
+              <h1 class="text-xl font-bold text-gray-900 dark:text-white min-w-0 wrap-anywhere">{{userProfile.data?.name ?? '-'}}</h1>
+              <p class="text-sm text-muted break-words">$t:user.profile.private_notice</p>
+            </div>
+          </div>
+        </div>
+        <!-- 게시글 목록 — 비공개 회원이면 서버가 403 으로 막아 userPosts 에 data 가 오지 않으므로 이 갈래는 그려지지 않는다 -->
         <div data-if="{{userPosts.data}}" class="space-y-6">
           <!-- 브레드크럼 (1행). 경로의 이름은 한 줄 … 로 자르고, 아래 제목은 줄을 바꿔 모두 보인다(공개 #143). -->
           <div class="flex items-center gap-2 text-sm text-muted mb-2">

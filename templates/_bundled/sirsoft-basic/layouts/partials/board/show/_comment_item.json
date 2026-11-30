@@ -28,6 +28,7 @@
             "comment": "댓글 작성자 아바타",
             "type": "composite",
             "name": "Avatar",
+            "if": "{{_global.settings?.member?.avatar_icon_enabled !== false}}",
             "props": {
                 "author": "{{comment?.author}}",
                 "size": "sm"

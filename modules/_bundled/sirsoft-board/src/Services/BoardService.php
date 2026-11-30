@@ -8,6 +8,7 @@ use App\Contracts\Repositories\MenuRepositoryInterface;
 use App\Contracts\Repositories\RoleRepositoryInterface;
 use App\Contracts\Repositories\UserRepositoryInterface;
 use App\Enums\ExtensionOwnerType;
+use App\Enums\UserStatus;
 use App\Exceptions\PermissionEscalationException;
 use App\Extension\HookManager;
 use App\Extension\Traits\ClearsTemplateCaches;
@@ -1573,7 +1574,8 @@ class BoardService
 
         $users = $userIds === []
             ? collect()
-            : $this->userRepository->queryByIds(array_keys($userIds))->get(User::DISPLAY_COLUMNS)->keyBy('id');
+            // 공개 여부(코어 7.2.2)도 함께 읽는다 — 이름 메뉴가 [프로필 보기]·[작성 글]을 숨길지 정한다.
+            : $this->userRepository->queryByIds(array_keys($userIds))->get([...User::DISPLAY_COLUMNS, 'profile_public'])->keyBy('id');
 
         $displayNames = app(BoardDisplayNames::class);
         $displayNames->preload($users, BoardDisplayNames::AREA_POSTS, $board);
@@ -1596,6 +1598,13 @@ class BoardService
 
             if (is_array($item['author'] ?? null)) {
                 $item['author']['name'] = $name;
+                // 회원 작성자의 uuid·공개 여부를 응답 시점에 채운다(캐시 배열에는 없다). uuid 가 없으면 화면이
+                // 「계정이 지워진 회원」으로 보고 모든 작성자를 「탈퇴한 사용자」로 그렸다.
+                $member = $userId !== null ? $users->get((int) $userId) : null;
+                $item['author']['uuid'] = $member?->uuid;
+                $item['author']['profile_public'] = $member !== null
+                    && ($item['author']['status'] ?? null) !== UserStatus::Withdrawn->value
+                    && $member->profile_public !== false;
             } else {
                 $item['author_name'] = $name;
             }

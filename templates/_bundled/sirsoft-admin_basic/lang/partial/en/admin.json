@@ -591,6 +591,11 @@
         "count": "{{count}}",
         "empty": "No saved searches."
       },
+      "profile_public": {
+        "label": "Profile Visibility",
+        "public": "Public",
+        "private": "Private"
+      },
       "revoke_sessions": {
         "button": "Sign out of all devices",
         "confirm_title": "Sign out of all devices",
@@ -2645,7 +2650,9 @@
     "member": {
       "sub_tabs": {
         "fields": "Signup Fields",
-        "nickname": "Nickname Policy"
+        "nickname": "Nickname Policy",
+        "profile": "Profile Visibility",
+        "avatar": "Profile Image"
       },
       "display_name": {
         "sub_tab": "Display Name",
@@ -2689,6 +2696,11 @@
           "require_existing_hint": "When on, existing members with an empty nickname must enter one first when they log in.",
           "already_required": "Existing members are already asked to enter a nickname."
         },
+        "max_length": "Maximum Length",
+        "max_length_unit": "characters",
+        "max_length_hint": "Names shown to other people are cut to this many characters with … added at the end. Admin screens, notifications and your own name are not cut. 0 means no cut.",
+        "max_length_preview": "Preview:",
+        "max_length_sample": "Alexandria Montgomery",
         "lock_link": "View display name settings",
         "usage": {
           "title": "This field is used as a display name and cannot be deleted.",
@@ -2879,6 +2891,7 @@
             "require_existing_members": "Also require from existing members",
             "require_existing_locked": "With the \"Admin edit only\" or \"Admin view only\" scope, existing members cannot be asked to fill it in.",
             "public_profile": "Show on public profile",
+            "public_profile_hint": "When on, this field's value appears on the public profile. It is hidden when the member makes the profile private.",
             "admin_list_column": "Member list column",
             "admin_searchable": "Member search",
             "unique": "No duplicates",
@@ -2921,6 +2934,26 @@
         "change_interval_unit": "days",
         "change_interval_hint": "The number of days before a nickname can be changed again. 0 means no limit.",
         "display_note": "While a display name uses the nickname, the nickname is required."
+      },
+      "profile": {
+        "title": "Profile Visibility",
+        "description": "Members choose on My Page whether their profile is public. It applies after you press \"Save\" below.",
+        "change_interval": "Visibility Change Interval",
+        "change_interval_unit": "days",
+        "change_interval_hint": "The number of days a member must wait after changing the visibility setting before changing it again. 0 means no limit."
+      },
+      "avatar": {
+        "title": "Profile Image",
+        "description": "Set how member profile images are shown and the upload limits. It applies after you press \"Save\" below.",
+        "icon_enabled": "Show Profile Image Next to Names",
+        "icon_enabled_desc": "When off, profile images next to other members' names are hidden. Your own account image and the large image on public profiles stay visible.",
+        "max_size": "Maximum File Size",
+        "max_size_hint": "The maximum size of one profile image a member can upload. You can set 64KB to 10240KB.",
+        "max_width": "Maximum Width",
+        "max_height": "Maximum Height",
+        "max_dimensions_hint": "0 follows the image limit in the upload settings. Larger images are reduced automatically, keeping their proportions.",
+        "permission_note": "Which roles can upload is set with the \"Upload Profile Image\" permission in Role Management.",
+        "roles_link": "Go to Role Management"
       }
     },
     "identity": {

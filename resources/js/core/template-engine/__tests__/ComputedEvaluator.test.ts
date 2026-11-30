@@ -16,6 +16,12 @@ import {
   evaluateComputedDefinitions,
   isInheritableDefinitions,
 } from '../helpers/ComputedEvaluator';
+import {
+  definitionsReadAnyName,
+  inheritsThroughIterationScope,
+  markIterationContext,
+} from '../helpers/ComputedIterationScope';
+import { collectFreeIdentifiers } from '../SafeExpressionEvaluator';
 import { Logger } from '../../utils/Logger';
 
 describe('ComputedEvaluator — 평가 규칙', () => {
@@ -355,5 +361,59 @@ describe('ComputedEvaluator — isInheritableDefinitions (D12)', () => {
     expect(hits.length).toBe(1);
     warn.mockRestore();
     Logger.getInstance().setDebug(false);
+  });
+});
+
+describe('ComputedEvaluator — 반복 행 문맥 물려받기 판정 (engine-v1.99.3)', () => {
+  /**
+   * @scenario layer=render_scope
+   * @effects free_identifier_analysis
+   */
+  it('collectFreeIdentifiers: 바깥에서 읽는 이름만 모으고 묶인 이름·점 뒤 이름·일반 객체 키는 뺀다', () => {
+    const ids = (e: string) => [...(collectFreeIdentifiers(e) ?? new Set(['<null>']))].sort();
+    expect(ids('row.label + _local.n')).toEqual(['_local', 'row']);
+    expect(ids('a.row + b?.row')).toEqual(['a', 'b']);
+    expect(ids('items.map(function(row) { return row.x; })')).toEqual(['items']);
+    expect(ids('items.map((row, i) => row.x + i)')).toEqual(['items']);
+    expect(ids('items.map(([, row]) => row)')).toEqual(['items']);
+    expect(ids('({ row: 1, [rowIdx]: 2 })')).toEqual(['rowIdx']);
+    expect(ids('obj[row]')).toEqual(['obj', 'row']);
+    expect(ids('`${row.a}-${x}`')).toEqual(['row', 'x']);
+    // 블록 안 선언은 그 블록에서만 묶이고, 선언 앞 사용은 바깥 이름으로 센다(읽는 쪽으로 틀린다)
+    expect(ids('(function() { const row = 1; return row; })()')).toEqual([]);
+    expect(ids('(function() { let a = row; const row = 2; return a; })()')).toEqual(['row']);
+    expect(ids('(function() { for (const row of items) { return row; } return row; })()')).toEqual(['items', 'row']);
+    expect(collectFreeIdentifiers('a +')).toBeNull();
+  });
+
+  /**
+   * @scenario layer=render_scope
+   * @effects definitions_read_names_conservative
+   */
+  it('definitionsReadAnyName: 식은 AST 로, 파이프·$switch 는 보수적 문자열 판정으로 본다', () => {
+    expect(definitionsReadAnyName({ a: '{{_local.n}}', b: 'row' }, ['row'])).toBe(false); // {{}} 아닌 문자열은 값
+    expect(definitionsReadAnyName({ a: '{{row.x}}' }, ['row'])).toBe(true);
+    expect(definitionsReadAnyName({ a: '{{list.map(function(row){ return row; })}}' }, ['row'])).toBe(false);
+    expect(definitionsReadAnyName({ a: "{{ list.map(function(row){ return row; }) | json }}" }, ['row'])).toBe(true);
+    expect(definitionsReadAnyName({ a: { $switch: '{{_local.t}}', $cases: { row: 'x' } } }, ['row'])).toBe(true);
+    expect(definitionsReadAnyName({ a: { $switch: '{{_local.t}}', $cases: { a: 'x' } } }, ['row'])).toBe(false);
+    expect(definitionsReadAnyName({ a: '{{rowIdx + 1}}' }, ['row', 'rowIdx'])).toBe(true);
+  });
+
+  /**
+   * @scenario layer=render_scope
+   * @effects iteration_scope_requires_same_base
+   */
+  it('inheritsThroughIterationScope: 표시한 행 문맥이고 base 가 부모 문맥과 같을 때만 참', () => {
+    const base = { _local: { n: 1 } };
+    const row = { ...base, row: { a: 1 } };
+    const defs = { c: '{{_local.n}}' };
+    expect(inheritsThroughIterationScope(row, base, defs)).toBe(false); // 표시 전
+    markIterationContext(row, base, ['row']);
+    expect(inheritsThroughIterationScope(row, base, defs)).toBe(true);
+    expect(inheritsThroughIterationScope(row, { ...base }, defs)).toBe(false); // 다른 세대의 부모 문맥
+    expect(inheritsThroughIterationScope(row, undefined, defs)).toBe(false);
+    expect(inheritsThroughIterationScope(row, base, { c: '{{row.a}}' })).toBe(false);
+    expect(inheritsThroughIterationScope({ ...row }, base, defs)).toBe(false); // 표시는 스프레드로 옮겨 가지 않는다
   });
 });

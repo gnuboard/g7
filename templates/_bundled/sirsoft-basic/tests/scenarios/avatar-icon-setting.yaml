@@ -1,0 +1,13 @@
+feature: sirsoft-basic 이름 옆 프로필 이미지 표시 설정 — 남의 아바타만 숨김
+
+description: |
+  회원 정보 공개 선택, 프로필 이미지 설정의 기본 템플릿 화면 시험. 축 case 는 시험 하나하나를 가리킨다.
+
+axes:
+  case: [targets_have_condition, reply_input_excluded, own_avatars_excluded, no_extra_targets, sample_global_keys, engine_on_off_absent]
+
+effects:
+  - avatar_icon_setting_hides_others_avatar_only
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/avatar-icon-setting.test.tsx

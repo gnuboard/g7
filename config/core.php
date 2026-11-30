@@ -710,6 +710,7 @@ return [
                     ['identifier' => 'core.profile.read', 'type' => 'user', 'name' => ['ko' => '내 정보 조회', 'en' => 'View My Profile'], 'description' => ['ko' => '본인 정보와 활동 기록을 조회할 수 있습니다. 계정이 비활성·차단 등 정상 상태가 아니어도 본인 정보 조회는 이 권한으로 허용됩니다.', 'en' => 'Can view own profile and activity history. Viewing own profile is allowed by this permission even when the account is not active (inactive, blocked, etc.).'], 'order' => 1],
                     ['identifier' => 'core.profile.update', 'type' => 'user', 'name' => ['ko' => '내 정보 수정', 'en' => 'Edit My Profile'], 'description' => ['ko' => '본인 정보를 수정할 수 있습니다.', 'en' => 'Can edit own profile.'], 'order' => 2],
                     ['identifier' => 'core.profile.display_name.choose', 'type' => 'user', 'name' => ['ko' => '표시 이름 직접 선택', 'en' => 'Choose Display Name'], 'description' => ['ko' => '가입 화면과 내 정보 수정에서 다른 회원에게 보일 이름의 종류를 직접 고를 수 있습니다. 고를 수 있는 종류는 환경설정의 회원 탭에서 정합니다.', 'en' => 'Can choose which kind of name is shown to other members on the sign-up and profile edit screens. The selectable kinds are set in the Members tab of the settings.'], 'order' => 3],
+                    ['identifier' => 'core.profile.avatar.upload', 'type' => 'user', 'name' => ['ko' => '프로필 이미지 올리기', 'en' => 'Upload Profile Image'], 'description' => ['ko' => '내 정보에서 프로필 이미지를 올리거나 바꿀 수 있습니다. 지우기는 이 권한 없이도 됩니다.', 'en' => 'Can upload or replace own profile image in My Profile. Removing it does not require this permission.'], 'order' => 4],
                 ],
             ],
             [
@@ -890,6 +891,8 @@ return [
             'attributes' => ['is_active' => true],
             'permissions' => [
                 'core.users.read', 'core.users.create', 'core.users.update',
+                // 프로필 이미지 올리기(7.2.2) — 매니저 계정도 내 정보에서 프로필 이미지를 올린다
+                'core.profile.avatar.upload',
                 'core.menus.read', 'core.menus.create', 'core.menus.update',
                 'core.dashboard.read',
                 'core.dashboard.system-status',
@@ -918,7 +921,7 @@ return [
             'attributes' => ['is_active' => true],
             'permissions' => [
                 'core.user-notifications.read', 'core.user-notifications.update', 'core.user-notifications.delete',
-                'core.profile.read', 'core.profile.update', 'core.profile.display_name.choose',
+                'core.profile.read', 'core.profile.update', 'core.profile.display_name.choose', 'core.profile.avatar.upload',
                 'core.identity.request', 'core.identity.verify', 'core.identity.cancel',
             ],
             // verify/cancel 은 본인 challenge(user_id 일치) 만 — PermissionMiddleware 의 scope=self 가드가 자동 검증

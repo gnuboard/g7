@@ -26,6 +26,7 @@ use Modules\Sirsoft\Board\Http\Requests\User\DestroyPostRequest;
 use Modules\Sirsoft\Board\Http\Requests\User\PostIndexRequest;
 use Modules\Sirsoft\Board\Http\Requests\User\StorePostRequest;
 use Modules\Sirsoft\Board\Http\Requests\User\UpdatePostRequest;
+use Modules\Sirsoft\Board\Http\Requests\User\UserPostsStatsRequest;
 use Modules\Sirsoft\Board\Http\Requests\User\VerifyGuestPasswordRequest;
 use Modules\Sirsoft\Board\Http\Requests\User\VerifyThreadPasswordRequest;
 use Modules\Sirsoft\Board\Http\Resources\BoardResource;
@@ -1073,6 +1074,10 @@ class PostController extends PublicBaseController
     // audit:allow controller-base-request-injection reason: GET 사용자별 글 목록. per_page/sort 페이징 파라미터만 input()으로 읽음 (검증 불필요)
     public function userPosts(Request $request, User $user): JsonResponse
     {
+        if ($denied = $this->denyPrivateProfile($request, $user)) {
+            return $denied;
+        }
+
         try {
             $perPage = (int) $request->input('per_page', 20);
             $perPage = min(max($perPage, 1), 100);
@@ -1095,11 +1100,16 @@ class PostController extends PublicBaseController
      * 공개 프로필 페이지에서 사용됩니다.
      * status=published인 게시글/댓글만 카운트합니다.
      *
+     * @param  UserPostsStatsRequest  $request  HTTP 요청 (토큰이 있으면 보는 사람)
      * @param  User  $user  사용자 모델 (Route Model Binding, uuid 기반)
      * @return JsonResponse 통계 정보
      */
-    public function userPostsStats(User $user): JsonResponse
+    public function userPostsStats(UserPostsStatsRequest $request, User $user): JsonResponse
     {
+        if ($denied = $this->denyPrivateProfile($request, $user)) {
+            return $denied;
+        }
+
         try {
             $stats = $this->postService->getUserPublicStats($user->id);
 
@@ -1107,6 +1117,27 @@ class PostController extends PublicBaseController
         } catch (\Exception $e) {
             return $this->error('sirsoft-board::messages.posts.fetch_failed', 500, $e->getMessage());
         }
+    }
+
+    /**
+     * 회원이 프로필을 비공개로 골랐고 보는 사람이 본인이 아니면 403 응답을 반환합니다 (코어 7.2.2).
+     *
+     * 작성 글 모아보기와 통계는 공개 프로필의 일부라 같은 공개 여부를 따른다. 404 로 돌려주면 「회원 없음」과
+     * 섞이므로 403 과 코드 `profile_private` 로 구분한다. 관리자도 공개 화면에서는 남과 같이 본다.
+     *
+     * @param  Request  $request  HTTP 요청
+     * @param  User  $user  대상 회원
+     * @return JsonResponse|null 막으면 403 응답, 통과면 null
+     */
+    private function denyPrivateProfile(Request $request, User $user): ?JsonResponse
+    {
+        $viewer = $request->user();
+
+        if ($user->isProfileVisibleTo($viewer instanceof User ? $viewer : null)) {
+            return null;
+        }
+
+        return $this->error('sirsoft-board::messages.users.profile_private', 403, ['code' => 'profile_private']);
     }
 
     /**

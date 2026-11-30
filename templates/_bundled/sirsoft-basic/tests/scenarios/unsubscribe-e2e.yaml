@@ -1,0 +1,21 @@
+feature: 광고 메일 수신거부 확인 화면 E2E (/unsubscribe)
+
+description: |
+  메일 본문의 서명된 수신거부 링크를 실제 브라우저로 연다. 여는 것만으로는 철회 요청이 나가지 않고, [수신거부] 를 누르면 done,
+  새로고침 뒤 다시 누르면 already, 서명 1글자를 바꾼 주소는 403 과 invalid 다. 모바일 390 에서 버튼은 카드 안쪽 전체 폭이다.
+  서명은 서버 앱 키로 만들어 spec 안에서 만들 수 없어 환경변수 G7_E2E_UNSUBSCRIBE_URL 로 받는다(이메일 수신에 동의한 회원의 주소).
+  없으면 사유를 남기고 건너뛴다. 개발 DB 에 쓰는 spec 이다(동의 1건 철회 + 이력 1행).
+
+# axis 의미:
+#   case — confirm_then_done 진입과 철회, reload_already 반복, tampered_invalid 서명 변조, mobile_full_width 모바일 배치
+axes:
+  case: [confirm_then_done, reload_already, tampered_invalid, mobile_full_width]
+
+effects:
+  - unsubscribe_e2e_open_then_done      # 진입 POST 0, 버튼 활성, 누르면 POST 1 건 200 already:false, done + 마이페이지 링크
+  - unsubscribe_e2e_repeat_already      # 새로고침 뒤 다시 누르면 already:true, already 상태
+  - unsubscribe_e2e_tampered_invalid    # 변조 서명 403, invalid + 홈 링크
+  - unsubscribe_e2e_mobile_full_width   # 390 에서 버튼 폭 = 카드 안쪽 폭(±1px), 가로 넘침 0
+
+test_files:
+  - templates/_bundled/sirsoft-basic/tests/Playwright/specs/unsubscribe.spec.ts

@@ -65,6 +65,16 @@
         "title": "$t:user.identity.verify_link.title"
       }
     },
+    {
+      "_comment": "광고 메일 수신거부 확인 화면 — 메일 본문 링크(/unsubscribe?u=&c=&sig=)의 착지. 여는 것만으로는 철회하지 않고 [수신거부] 버튼으로 마케팅 플러그인 API 를 부른다. 플러그인이 꺼지면 라우트가 빠진다.",
+      "path": "/unsubscribe",
+      "layout": "auth/unsubscribe",
+      "auth_required": false,
+      "requires": {"plugins": ["sirsoft-marketing"]},
+      "meta": {
+        "title": "$t:auth.unsubscribe.page_title"
+      }
+    },
 
     {
       "_comment": "=== 게시판 ===",

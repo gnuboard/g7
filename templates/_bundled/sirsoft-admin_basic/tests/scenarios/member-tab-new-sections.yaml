@@ -1,0 +1,38 @@
+feature: 환경설정 「회원」 탭에 더한 칸과 구획
+
+description: |
+  회원 탭은 가입 항목, 표시 이름, 닉네임 정책, 프로필 공개, 프로필 이미지 다섯 구획이고 하위 탭 막대도 같은 순서다.
+  표시 이름 구획에는 최대 글자 수 칸과 미리보기를 두고, 프로필 공개 구획은 공개 설정 재변경 기간,
+  프로필 이미지 구획은 이름 옆 표시, 최대 용량, 최대 가로와 세로, 역할 관리 링크를 둔다.
+  새 칸은 설정 폼의 `member` 칸에 묶여 하단 「저장」이 회원 탭 몫으로 함께 보낸다. 칸의 범위는 서버 검증과 같다.
+  미리보기는 표본 이름을 글자 묶음 단위로 잘라 뒤에 …을 붙인다(이모지 묶음, 국기, 결합 부호를 반쪽 내지 않는다).
+  회원 항목 창의 「공개 프로필 노출」에는 비공개 회원에게는 보이지 않는다는 도움말이 붙고,
+  회원 상세에는 프로필 공개 배지가 읽기 전용으로 보인다.
+
+axes:
+  case:
+    - sections
+    - sections_render
+    - bindings
+    - save_body
+    - preview_basic
+    - preview_grapheme
+    - preview_before_form
+    - field_modal_hint
+    - detail_badge
+    - i18n
+
+effects:
+  - member_tab_has_five_sections_in_sub_tab_order
+  - new_sections_render_without_raw_keys
+  - new_fields_bound_to_member_form_with_server_ranges
+  - save_body_carries_new_member_keys
+  - preview_cuts_sample_and_appends_ellipsis
+  - preview_counts_grapheme_clusters
+  - preview_hidden_until_form_loaded
+  - public_profile_checkbox_has_private_hint
+  - user_detail_shows_profile_public_badge_read_only
+  - new_keys_exist_in_ko_and_en
+
+test_files:
+  - templates/_bundled/sirsoft-admin_basic/__tests__/layouts/member-tab-new-sections.test.tsx

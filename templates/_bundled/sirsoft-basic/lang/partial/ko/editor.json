@@ -419,7 +419,7 @@
       "label": "허용 파일 형식"
     },
     "au_max_size": {
-      "label": "최대 파일 크기(MB)"
+      "label": "최대 파일 크기(KB)"
     },
     "au_upload_btn": {
       "label": "업로드 버튼 텍스트"

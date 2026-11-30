@@ -311,6 +311,51 @@ function extractVariant(className: string): string {
 }
 
 /**
+ * 클래스 토큰별 그룹·변형 캐시 (@since engine-v1.99.4)
+ *
+ * `findClassGroup`·`extractVariant` 의 결과는 토큰 문자열과 확장 앞글자 목록(`G7Config.extensionClassPrefixes`)만으로
+ * 정해진다(그룹 정규식 표는 상수). 렌더러마다 className 을 합칠 때 토큰마다 정규식 표 전체를 다시 돌던 비용(요소가 많은
+ * 화면에서 키 1개에 약 90ms)을 줄인다. 앞글자 목록의 내용이 바뀌면 캐시를 비우고, 토큰 수가 상한을 넘으면 비운다.
+ */
+const classTokenInfoCache = new Map<string, { group: string | null; variant: string }>();
+let classTokenInfoPrefixKey: string | null = null;
+const CLASS_TOKEN_INFO_CACHE_LIMIT = 20000;
+
+/**
+ * 지금 확장 앞글자 목록을 캐시 구분 문자열로 만듭니다.
+ *
+ * @returns 앞글자 목록 구분 문자열 (목록이 없으면 빈 문자열)
+ */
+function currentExtensionPrefixKey(): string {
+  const prefixes = typeof window !== 'undefined' ? (window as any).G7Config?.extensionClassPrefixes : undefined;
+  return Array.isArray(prefixes) ? prefixes.join('\u0000') : '';
+}
+
+/**
+ * 클래스 토큰의 그룹과 변형을 돌려줍니다 — `findClassGroup`·`extractVariant` 와 같은 값입니다.
+ *
+ * @param className 클래스 토큰 1개
+ * @param prefixKey `currentExtensionPrefixKey()` 결과 (호출 1회당 한 번 계산해 넘긴다)
+ * @returns 그룹(없으면 null)과 변형 접두
+ */
+function classTokenInfo(className: string, prefixKey: string): { group: string | null; variant: string } {
+  if (classTokenInfoPrefixKey !== prefixKey || classTokenInfoCache.size >= CLASS_TOKEN_INFO_CACHE_LIMIT) {
+    classTokenInfoCache.clear();
+    classTokenInfoPrefixKey = prefixKey;
+  }
+  let info = classTokenInfoCache.get(className);
+  if (!info) {
+    const group = findClassGroup(className);
+    info = { group, variant: group ? extractVariant(className) : '' };
+    // 비정상적으로 긴 토큰은 캐시에 붙잡지 않는다
+    if (className.length <= 200) {
+      classTokenInfoCache.set(className, info);
+    }
+  }
+  return info;
+}
+
+/**
  * Tailwind CSS 클래스를 런타임에서 병합합니다.
  *
  * 같은 CSS 속성을 제어하는 클래스가 충돌하면 override 클래스를 우선 적용합니다.
@@ -347,12 +392,14 @@ export function mergeClasses(baseClasses: string, overrideClasses?: string): str
   const baseArr = baseClasses.split(/\s+/).filter(Boolean);
   const overrideArr = overrideClasses.split(/\s+/).filter(Boolean);
 
+  // 토큰별 그룹·변형은 캐시에서 읽는다 — 값은 findClassGroup·extractVariant 와 같다 (@since engine-v1.99.4)
+  const prefixKey = currentExtensionPrefixKey();
+
   // override 클래스들의 그룹+variant 조합을 수집 — 상위 그룹이면 덮는 하위 그룹도 함께 (@since engine-v1.83.0)
   const overrideGroupVariants = new Map<string, string>();
   for (const cls of overrideArr) {
-    const group = findClassGroup(cls);
+    const { group, variant } = classTokenInfo(cls, prefixKey);
     if (group) {
-      const variant = extractVariant(cls);
       overrideGroupVariants.set(`${group}:${variant}`, cls);
       for (const covered of CONFLICTING_CLASS_GROUPS[group] ?? []) {
         overrideGroupVariants.set(`${covered}:${variant}`, cls);
@@ -362,10 +409,9 @@ export function mergeClasses(baseClasses: string, overrideClasses?: string): str
 
   // base 클래스 중 override와 충돌하지 않는 것만 유지
   const filteredBase = baseArr.filter((cls) => {
-    const group = findClassGroup(cls);
+    const { group, variant } = classTokenInfo(cls, prefixKey);
     if (!group) return true; // 그룹을 못 찾으면 유지
 
-    const variant = extractVariant(cls);
     const key = `${group}:${variant}`;
 
     // override에 같은 그룹+variant 조합이 있으면 제거

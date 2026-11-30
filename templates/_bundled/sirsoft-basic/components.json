@@ -1436,7 +1436,7 @@
           "author": {
             "type": "object",
             "required": false,
-            "description": "작성자 객체 (name/id/is_guest/status 를 일괄 전달). 개별 props 가 우선"
+            "description": "작성자 객체 (name/id/is_guest/status/profile_public 을 일괄 전달). 개별 props 가 우선. profile_public 이 false 면 기본 메뉴의 프로필 보기·작성 글을 숨긴다"
           },
           "subTextTitle": {
             "type": "string",
@@ -1599,7 +1599,9 @@
         "type": "composite",
         "description": "모달 다이얼로그 (ESC 키 닫기, 포커스 트랩, 오버레이 클릭 닫기)",
         "path": "src/components/composite/Modal.tsx",
-        "skipBindingKeys": ["footer"],
+        "skipBindingKeys": [
+          "footer"
+        ],
         "props": {
           "closeOnBackdropClick": {
             "type": "boolean",
@@ -1786,11 +1788,22 @@
             "default": "image/*",
             "description": "허용 파일 타입"
           },
+          "maxSizeKb": {
+            "type": "number",
+            "required": false,
+            "default": 2048,
+            "description": "최대 파일 크기 (KB). 사이트 설정 member.avatar_max_size_kb 를 넘긴다 — 넘으면 요청 전에 막고 문구는 KB·MB 로 보인다"
+          },
           "maxSize": {
             "type": "number",
             "required": false,
-            "default": 5,
-            "description": "최대 파일 크기 (MB)"
+            "description": "(옛 prop) 최대 파일 크기 (MB). maxSizeKb 가 없을 때만 쓴다"
+          },
+          "canUpload": {
+            "type": "boolean",
+            "required": false,
+            "default": true,
+            "description": "업로드 권한 여부 (본인 응답 can_upload_avatar). false 면 올리기·바꾸기 단추를 숨기고 지우기만 보인다"
           },
           "readOnly": {
             "type": "boolean",

@@ -208,7 +208,7 @@ HTTP/1.1 200
 | issue_condition | body | string | 예 | `manual`, `signup`, `first_purchase`, `birthday` | 발급조건: manual(수동), signup(회원가입), first_purchase(첫구매), birthday(생일) |
 | first_purchase_trigger_status | body | string | 아니오 | `payment_complete`, `preparing`, `shipping`, `delivered`, `confirmed` | 첫구매 쿠폰의 발급 시점 주문 상태(1.4.1). `issue_condition=first_purchase` 일 때만 의미가 있고, 등록에서 비우면 `confirmed` 로 채운다. 다른 조건이면 null 로 바뀐다 |
 | notify_enabled | body | boolean | 아니오 | — | 발급 알림 사용(1.4.1). 켜면 이 쿠폰 전용 알림 종류 `coupon_issued.{id}` 를 만든다. `issue_method=download` 면 false 로 바뀐다. 문자열 `"true"`/`"1"` 도 수용 |
-| notify_marketing_only | body | boolean | 아니오 | — | 광고성 안내(1.4.1). 켜면 제목에 「(광고) 」가 붙고 메일·문자·알림톡은 마케팅 수신 동의 회원에게만 간다(미동의 회원은 사이트 알림만) |
+| notify_marketing_only | body | boolean | 아니오 | — | 광고성 안내(1.4.1). 켜면 제목에 「(광고) 」가 붙고 메일·문자·알림톡은 마케팅 수신 동의 회원에게만 간다(미동의 회원은 사이트 알림만). 1.4.2 부터 이 쿠폰의 발급 메일은 광고성 메일로 표시되어 원클릭 수신거부 헤더와 본문 수신거부 안내가 붙는다(마케팅 플러그인이 켜져 있을 때, 템플릿 변수 `{unsubscribe_url}`) |
 | issue_status | body | string | 예 | `issuing`, `stopped` | 발급상태: issuing(발급중), stopped(발급중단) |
 | total_quantity | body | integer | 아니오 | min 1 | 총 발급 수량 (미입력 시 무제한) |
 | per_user_limit | body | integer | 예 | min 0 | 회원 1인당 발급 제한 수량 (0=무제한) |
@@ -641,7 +641,7 @@ _예시는 대표 필드만 발췌한 축약본입니다. 전체 필드는 생�
 | issue_condition | body | string | 예 | `manual`, `signup`, `first_purchase`, `birthday` | 발급조건: manual(수동), signup(회원가입), first_purchase(첫구매), birthday(생일) |
 | first_purchase_trigger_status | body | string | 아니오 | `payment_complete`, `preparing`, `shipping`, `delivered`, `confirmed` | 첫구매 쿠폰의 발급 시점 주문 상태(1.4.1). `issue_condition=first_purchase` 일 때만 의미가 있고, 등록에서 비우면 `confirmed` 로 채운다. 다른 조건이면 null 로 바뀐다 |
 | notify_enabled | body | boolean | 아니오 | — | 발급 알림 사용(1.4.1). 켜면 이 쿠폰 전용 알림 종류 `coupon_issued.{id}` 를 만든다. `issue_method=download` 면 false 로 바뀐다. 문자열 `"true"`/`"1"` 도 수용 |
-| notify_marketing_only | body | boolean | 아니오 | — | 광고성 안내(1.4.1). 켜면 제목에 「(광고) 」가 붙고 메일·문자·알림톡은 마케팅 수신 동의 회원에게만 간다(미동의 회원은 사이트 알림만) |
+| notify_marketing_only | body | boolean | 아니오 | — | 광고성 안내(1.4.1). 켜면 제목에 「(광고) 」가 붙고 메일·문자·알림톡은 마케팅 수신 동의 회원에게만 간다(미동의 회원은 사이트 알림만). 1.4.2 부터 이 쿠폰의 발급 메일은 광고성 메일로 표시되어 원클릭 수신거부 헤더와 본문 수신거부 안내가 붙는다(마케팅 플러그인이 켜져 있을 때, 템플릿 변수 `{unsubscribe_url}`) |
 | issue_status | body | string | 예 | `issuing`, `stopped` | 발급상태: issuing(발급중), stopped(발급중단) |
 | total_quantity | body | integer | 아니오 | min 1 | 총 발급 수량 (미입력 시 무제한) |
 | per_user_limit | body | integer | 예 | min 0 | 회원 1인당 발급 제한 수량 (0=무제한) |

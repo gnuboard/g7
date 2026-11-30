@@ -799,25 +799,33 @@ class EcommerceNotificationDataListener implements HookListenerInterface
             $context['channels'] = MarketingConsentGate::allowedChannels((int) $user->id, ['mail', 'database', 'sms', 'alimtalk']);
         }
 
+        $data = [
+            'name' => '{recipient_name}',
+            'app_name' => config('app.name'),
+            'ad_prefix' => $marketingOnly ? (string) __('sirsoft-ecommerce::messages.coupon.notification.ad_prefix', [], $locale) : '',
+            'coupon_name' => $coupon->getLocalizedName($locale),
+            'coupon_benefit' => $coupon->benefit_formatted,
+            'coupon_min_order_amount' => (float) ($coupon->min_order_amount ?? 0) > 0
+                ? ecommerce_format_price($coupon->min_order_amount)
+                : (string) __('sirsoft-ecommerce::messages.coupon.notification.no_min_order', [], $locale),
+            'coupon_expires_date' => $expires,
+            'coupon_code' => (string) $issue->coupon_code,
+            'issue_source_label' => $source?->label() ?? '',
+            'coupons_url' => ScreenUrl::toAbsoluteForLinks(EcommerceScreenUrl::mypageCoupons()),
+            'coupons_path' => EcommerceScreenUrl::mypageCoupons(),
+            'site_url' => ScreenUrl::userLinkBase(),
+        ];
+
+        // 광고성 쿠폰 메일 표시 — 코어가 이 키를 보고 마케팅 플러그인에게 수신거부 주소를 물어 메일 헤더
+        // (List-Unsubscribe, List-Unsubscribe-Post)와 본문 수신거부 안내를 붙인다. 정보성 발급 알림에는 싣지 않는다.
+        if ($marketingOnly) {
+            $data[GenericNotification::MARKETING_KEY] = true;
+        }
+
         return [
             'notifiable' => null,
             'notifiables' => null,
-            'data' => [
-                'name' => '{recipient_name}',
-                'app_name' => config('app.name'),
-                'ad_prefix' => $marketingOnly ? (string) __('sirsoft-ecommerce::messages.coupon.notification.ad_prefix', [], $locale) : '',
-                'coupon_name' => $coupon->getLocalizedName($locale),
-                'coupon_benefit' => $coupon->benefit_formatted,
-                'coupon_min_order_amount' => (float) ($coupon->min_order_amount ?? 0) > 0
-                    ? ecommerce_format_price($coupon->min_order_amount)
-                    : (string) __('sirsoft-ecommerce::messages.coupon.notification.no_min_order', [], $locale),
-                'coupon_expires_date' => $expires,
-                'coupon_code' => (string) $issue->coupon_code,
-                'issue_source_label' => $source?->label() ?? '',
-                'coupons_url' => ScreenUrl::toAbsoluteForLinks(EcommerceScreenUrl::mypageCoupons()),
-                'coupons_path' => EcommerceScreenUrl::mypageCoupons(),
-                'site_url' => ScreenUrl::userLinkBase(),
-            ],
+            'data' => $data,
             'context' => $context,
         ];
     }

@@ -584,6 +584,10 @@ class LayoutMarkupRoundTripCorpusTest extends LayoutMarkupTestCase
         'templates/_bundled/sirsoft-admin_basic/layouts/partials/_modal_lifecycle_warnings.g7.html',
         'templates/_bundled/sirsoft-admin_basic/layouts/partials/_modal_notification_delete_all_confirm.g7.html',
         'templates/_bundled/sirsoft-admin_basic/layouts/partials/_package_integrity_notice.g7.html',
+        // 확장 업데이트 창의 고급 설정·진행 상태·결과 창 조각(7.2.1 커밋 956a8f268c 에서 생겼는데 목록에 빠져 있었다).
+        'templates/_bundled/sirsoft-admin_basic/layouts/partials/_shared/_extension_update_advanced.g7.html',
+        'templates/_bundled/sirsoft-admin_basic/layouts/partials/_shared/_extension_update_status.g7.html',
+        'templates/_bundled/sirsoft-admin_basic/layouts/partials/_shared/_modal_extension_update_result.g7.html',
         'templates/_bundled/sirsoft-admin_basic/layouts/partials/_shared/_layout_sync_preview.g7.html',
         'templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_activity_log_list/_partial_datagrid.g7.html',
         'templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_activity_log_list/_partial_filter.g7.html',
@@ -727,6 +731,7 @@ class LayoutMarkupRoundTripCorpusTest extends LayoutMarkupTestCase
         'templates/_bundled/sirsoft-basic/layouts/auth/login.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/auth/register.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/auth/reset_password.g7.html',
+        'templates/_bundled/sirsoft-basic/layouts/auth/unsubscribe.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/board/boards.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/board/form.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/board/index.g7.html',
@@ -1057,6 +1062,9 @@ class LayoutMarkupRoundTripCorpusTest extends LayoutMarkupTestCase
         // 회원 탭의 표시 이름 구획.
         'templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_settings/_tab_member_display_name.g7.html',
         'templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_settings/_tab_member_nickname.g7.html',
+        // 회원 탭의 프로필 공개, 프로필 이미지 구획.
+        'templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_settings/_tab_member_profile.g7.html',
+        'templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_settings/_tab_member_avatar.g7.html',
         'templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_settings/_modal_member_field_form.g7.html',
         'templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_settings/_modal_member_field_delete.g7.html',
         'templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_settings/_modal_member_field_required.g7.html',

@@ -9,7 +9,7 @@
         <div class="flex items-center justify-between">
           <!-- 아바타 + 이름 -->
           <div class="flex items-center gap-2">
-            <avatar data-type="composite" name="{{_global.reviewForModal?.userName ?? '?'}}" avatar="{{_global.reviewForModal?.userAvatar ?? null}}" size="sm"/>
+            <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" name="{{_global.reviewForModal?.userName ?? '?'}}" avatar="{{_global.reviewForModal?.userAvatar ?? null}}" size="sm"/>
             <span class="font-medium text-sm text-gray-900 dark:text-white">{{_global.reviewForModal?.userName ?? ''}}</span>
           </div>
           <div class="flex items-center gap-2">

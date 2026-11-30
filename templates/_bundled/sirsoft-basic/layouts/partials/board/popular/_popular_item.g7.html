@@ -27,7 +27,7 @@
       <div class="flex items-center justify-between gap-2">
         <!-- 작성자 (Avatar + UserInfo) -->
         <div class="flex items-center gap-2 min-w-0">
-          <avatar data-type="composite" author="{{post.author}}" size="xs"/>
+          <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{post.author}}" size="xs"/>
           <user-info data-type="composite" author="{{post.author}}" :showDropdown="true" class="text-sm"/>
         </div>
         <div class="flex items-center gap-2 shrink-0">

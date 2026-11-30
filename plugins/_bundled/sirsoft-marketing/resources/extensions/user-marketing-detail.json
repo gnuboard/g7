@@ -220,12 +220,13 @@
                                                                             ]
                                                                         },
                                                                         {
+                                                                            "comment": "이력 출처 4갈래(회원가입, 관리자, 마이페이지, 메일 수신거부 링크). 모르는 값은 원문 그대로 보인다 — 새 출처를 「마이페이지」로 잘못 보이지 않게 한다",
                                                                             "type": "basic",
                                                                             "name": "Td",
                                                                             "props": {
                                                                                 "className": "marketing:px-2 marketing:py-1.5 marketing:text-xs marketing-text-muted"
                                                                             },
-                                                                            "text": "{{history?.source === 'register' ? '$t:sirsoft-marketing.source_register' : history?.source === 'admin' ? '$t:sirsoft-marketing.source_admin' : '$t:sirsoft-marketing.source_profile'}}"
+                                                                            "text": "{{history?.source === 'register' ? '$t:sirsoft-marketing.source_register' : history?.source === 'admin' ? '$t:sirsoft-marketing.source_admin' : history?.source === 'profile' ? '$t:sirsoft-marketing.source_profile' : history?.source === 'unsubscribe_link' ? '$t:sirsoft-marketing.source_unsubscribe_link' : (history?.source ?? '-')}}"
                                                                         }
                                                                     ]
                                                                 }

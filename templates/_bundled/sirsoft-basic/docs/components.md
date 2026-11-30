@@ -219,8 +219,8 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다.
 |----------|------|-----------|
 | `Avatar` | 사용자 아바타 (이미지 또는 이름 첫 글자) | name, avatar, size, text |
 | `VisitorCounter` | 방문자 카운터 (오늘·어제·최대·전체·현재 접속자, 순수 표시). 값이 `null`·`undefined` 인 칸은 그리지 않고(운영자가 끈 항목), 보일 칸이 없으면 아무것도 그리지 않는다 | today, yesterday, max, total, online, layout(`row`·`column`), labels{title,today,yesterday,max,total,online}, className, id, editorAttrs |
-| `AvatarUploader` | 아바타 이미지 업로드 (원형 UI, 즉시 업로드. 업로드·삭제 주소가 동일 출처일 때만 토큰을 싣는다. 성공 후 액션(`uploadSuccessActions`·`deleteSuccessActions`)이 없으면 코어 `G7Core.dataSource.refetch('user')` 로 회원 정보를 다시 읽는다) | src, fallbackText, size, uploadEndpoint, deleteEndpoint, showDeleteButton, ... |
-| `UserInfo` | 사용자 정보 표시 및 드롭다운 | name, userId, subText, subTextTitle, isGuest, isWithdrawn, showDropdown, clickable, profilePath, text, author, layout, stopPropagation, menuItems, hideMenuItems, appendMenuItems, className |
+| `AvatarUploader` | 아바타 이미지 업로드 (원형 UI, 즉시 업로드. 업로드·삭제 주소가 동일 출처일 때만 토큰을 싣는다. 성공 후 액션(`uploadSuccessActions`·`deleteSuccessActions`)이 없으면 코어 `G7Core.dataSource.refetch('user')` 로 회원 정보를 다시 읽는다. 1.4.2 부터 용량 상한은 `maxSizeKb`(KB, 기본 2048 — 사이트 설정 `member.avatar_max_size_kb` 를 넘긴다)로 받고 옛 `maxSize`(MB)도 읽는다. 넘으면 「:size 이하」 문구(512KB, 2MB 단위). `canUpload` 가 false 면(본인 응답 `can_upload_avatar`) 올리기 단추를 숨기고 지우기만 보인다) | src, fallbackText, size, uploadEndpoint, deleteEndpoint, showDeleteButton, maxSizeKb, canUpload, ... |
+| `UserInfo` | 사용자 정보 표시 및 드롭다운. 1.4.2 부터 `author.profile_public === false`(작성자가 프로필 비공개)면 기본 메뉴의 [프로필 보기](`view_profile`), [작성 글](`view_posts`)을 숨기고, 남은 항목이 없으면 이름을 누를 수 없는 글로 그린다. 값이 없는 옛 응답은 공개로 본다 | name, userId, subText, subTextTitle, isGuest, isWithdrawn, showDropdown, clickable, profilePath, text, author, layout, stopPropagation, menuItems, hideMenuItems, appendMenuItems, className |
 
 #### 에디터/콘텐츠
 

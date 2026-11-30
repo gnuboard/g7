@@ -2,9 +2,12 @@
 
 namespace Modules\Sirsoft\Ecommerce\Http\Resources;
 
+use App\DisplayName\DisplayNameResolver;
+use App\Enums\UserStatus;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Modules\Sirsoft\Ecommerce\Support\AuthorNameMasker;
+use Modules\Sirsoft\Ecommerce\Support\MemberDisplayName;
 
 /**
  * 공개 상품 후기 리소스
@@ -15,6 +18,9 @@ use Modules\Sirsoft\Ecommerce\Support\AuthorNameMasker;
  * 작성자 이름은 후기 영역의 표시 이름(부모 리소스가 계산한 값)이다. 가림은 실명을 가리는 장치라 표시 이름 안의
  * 회원 실명만 가린다 — 닉네임, 이미 가린 종류(가린 이름·가린 아이디), 탈퇴 문구는 그대로 두고(두 번 가리지 않는다),
  * 회원 없는 후기(이관 후기)의 저장된 이름은 7.1.6 처럼 이름 전체를 가린다. 응답의 `user.name` 도 같은 값이다.
+ *
+ * 표시 이름 「최대 글자 수」(코어 7.2.2)는 가린 다음에 자른다. 먼저 자르면 잘린 이름 안에서 실명을 찾지 못해
+ * 가림이 풀린다. 그래서 여기서는 자르기 전 이름을 다시 계산해 가리고 마지막에 자른다.
  */
 class PublicProductReviewResource extends ProductReviewResource
 {
@@ -30,22 +36,60 @@ class PublicProductReviewResource extends ProductReviewResource
 
         unset($data['user_id']);
 
+        $area = MemberDisplayName::areaFor($request, MemberDisplayName::AREA_REVIEW);
         $author = $this->resource->isImported() ? null : $this->resource->user;
-        $data['author_name'] = $this->maskForPublic($author, (string) ($data['author_name'] ?? ''));
+        $data['author_name'] = $this->publicName($author, $area, $this->resource->author_name);
 
         if ($this->resource->relationLoaded('user')) {
             $user = $this->resource->user;
-            $shown = is_array($data['user'] ?? null) ? (string) ($data['user']['name'] ?? '') : '';
 
             $data['user'] = $user === null ? null : [
-                'name' => $this->maskForPublic($user, $shown),
+                'name' => $this->publicName($user, $area, null),
                 'email' => $this->canExposeMemberEmail($request, $user->id)
                     ? $user->email
                     : null,
+                // 회원이 프로필을 공개했는지 (코어 7.2.2)
+                'profile_public' => ! $this->isWithdrawn($user) && $user->profile_public !== false,
             ];
         }
 
         return $data;
+    }
+
+    /**
+     * 공개 후기에 보일 작성자 이름을 만듭니다 — 자르기 전 표시 이름 → 가림 → 최대 글자 수 자르기.
+     *
+     * @param  User|null  $user  작성 회원 (회원 없는 후기면 null)
+     * @param  string  $area  표시 이름 영역 키
+     * @param  string|null  $guestName  회원 없는 후기의 저장된 이름
+     * @return string 공개 응답에 실을 이름
+     */
+    private function publicName(?User $user, string $area, ?string $guestName): string
+    {
+        $resolver = app(DisplayNameResolver::class);
+        $context = ['truncate' => false] + ($user === null ? ['guest_name' => $guestName] : []);
+        $masked = $this->maskForPublic($user, (string) ($resolver->resolve($user, $area, $context) ?? ''));
+
+        // 탈퇴 문구는 자르지 않는다(계산기 규칙과 같다).
+        if ($masked === '' || ($user !== null && $this->isWithdrawn($user))) {
+            return $masked;
+        }
+
+        return (string) $resolver->truncateForArea($masked, $area);
+    }
+
+    /**
+     * 탈퇴한 회원인지 반환합니다.
+     *
+     * @param  User  $user  회원
+     * @return bool 탈퇴했으면 true
+     */
+    private function isWithdrawn(User $user): bool
+    {
+        $status = $user->getAttribute('status');
+        $status = $status instanceof \BackedEnum ? $status->value : $status;
+
+        return $status === UserStatus::Withdrawn->value;
     }
 
     /**

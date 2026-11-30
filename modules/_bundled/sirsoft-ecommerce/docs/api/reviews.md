@@ -1296,7 +1296,7 @@ _목록 응답: `data.reviews.data[]` 배열 항목의 필드. 페이지 정보�
 | product_id | integer | `12` | 상품 번호 |
 | product | object | `{"product_code":"P-0012","name":"…","thumbnail_url":"…"}` | 후기가 달린 상품 요약(상품코드·현재 로케일 이름·대표 이미지 주소) |
 | author_name | string | `홍*동` | 작성자 표시 이름. 환경설정 「리뷰 설정 → 작성자 이름 가림」이 「가운데 가림」(기본)이면 가린 이름 |
-| user | object\|null | `{"name":"홍*동","email":null}` | 작성 회원(이름은 같은 규칙으로 가림, 회원 식별자는 싣지 않음). 회원 없이 등록한 후기는 `null` |
+| user | object\|null | `{"name":"홍*동","email":null,"profile_public":true}` | 작성 회원(이름은 같은 규칙으로 가림, 회원 식별자는 싣지 않음). `profile_public` 은 회원이 프로필을 공개했는지(1.4.2, 탈퇴는 false). 회원 없이 등록한 후기는 `null` |
 | is_imported | boolean | `false` | 회원·주문 없이 등록한 후기 여부 |
 | rating | integer | `5` | 별점 |
 | content | string | `좋아요` | 본문 |

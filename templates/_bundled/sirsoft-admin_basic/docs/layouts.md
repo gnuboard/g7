@@ -5,14 +5,14 @@
 ## 레이아웃 목록
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 226개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 228개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
 | `(root)` | 42개 |
 | `auth` | 1개 |
 | `errors` | 7개 |
-| `partials` | 176개 |
+| `partials` | 178개 |
 
 | 레이아웃 | 그룹 | 종류 | extends |
 |---|---|---|---|
@@ -199,10 +199,12 @@
 | `_tab_language_packs` | `partials` | partial | - |
 | `_tab_mail` | `partials` | partial | - |
 | `_tab_member` | `partials` | partial | - |
+| `_tab_member_avatar` | `partials` | partial | - |
 | `_tab_member_display_name` | `partials` | partial | - |
 | `_tab_member_fields` | `partials` | partial | - |
 | `_tab_member_fields_cards` | `partials` | partial | - |
 | `_tab_member_nickname` | `partials` | partial | - |
+| `_tab_member_profile` | `partials` | partial | - |
 | `_tab_notification_definitions` | `partials` | partial | - |
 | `_tab_privacy` | `partials` | partial | - |
 | `_tab_security` | `partials` | partial | - |
@@ -677,7 +679,7 @@ _admin_base.g7.html (베이스 레이아웃)
 ├── 사용자 관리
 │   ├── admin_user_list.g7.html (목록)
 │   ├── admin_user_form.g7.html (생성/수정)
-│   ├── admin_user_detail.g7.html (상세)
+│   ├── admin_user_detail.g7.html (상세 — 회원이 고른 프로필 공개 여부를 읽기 전용 배지로 보임, 관리자는 바꾸지 않음)
 │   ├── partials/admin_user_list/
 │   │   ├── _partial_filter_section.g7.html (필터 카드 — 기본/상세 슬롯·검색편집·빠른 기간·확장 필터 자리)
 │   │   └── _modal_bulk_roles.g7.html (선택 회원 역할 일괄 추가·제거 창)
@@ -748,12 +750,14 @@ _admin_base.g7.html (베이스 레이아웃)
 │           ├── _tab_identity_policies.g7.html (인증 정책 — 정책 조회 권한이 없으면 목록 대신 권한 안내)
 │           ├── _tab_identity_providers.g7.html (인증 수단 — 프로바이더 설정 조회 권한이 없으면 목록 대신 권한 안내)
 │           ├── _tab_language_packs.g7.html (언어팩 — 언어팩 조회 권한이 없으면 탭 항목 숨김, 직접 진입은 권한 안내)
-│           ├── _tab_member.g7.html (회원 — 가입 항목, 표시 이름, 닉네임 정책 세 구획을 담는 껍데기. 하위 탭 막대는 부모 화면 고정 머리에 있고 `member_section_*` 구획으로 스크롤)
+│           ├── _tab_member.g7.html (회원 — 가입 항목, 표시 이름, 닉네임 정책, 프로필 공개, 프로필 이미지 다섯 구획을 담는 껍데기. 하위 탭 막대는 부모 화면 고정 머리에 있고 `member_section_*` 구획으로 스크롤)
 │           ├── _tab_member_fields.g7.html (회원 > 가입 항목 표 — 스위치와 순서는 즉시 저장, 설정 폼과 「변경 있음」은 건드리지 않음)
 │           ├── _tab_member_fields_cards.g7.html (회원 > 가입 항목의 768px 미만 카드 판 — 표와 같은 배선에 「위로」「아래로」 순서 단추)
-│           ├── _tab_member_display_name.g7.html (회원 > 표시 이름 — 고를 수 있는 종류, 회원 기본 종류(아래에 이 값을 쓰는 영역, computed `memberDefaultKindUsage`), 자리별 방식(따름, 고정, 회원 선택). 하단 「저장」으로 보냄)
+│           ├── _tab_member_display_name.g7.html (회원 > 표시 이름 — 고를 수 있는 종류, 회원 기본 종류(아래에 이 값을 쓰는 영역, computed `memberDefaultKindUsage`), 자리별 방식(따름, 고정, 회원 선택), 최대 글자 수(`member.display_name_max_length`, 0~50, 표본 이름을 잘라 보이는 미리보기). 하단 「저장」으로 보냄)
 │           ├── _tab_member_nickname.g7.html (회원 > 닉네임 정책 — 중복 금지, 금지어, 변경 주기. 하단 「저장」으로 보내고 중복 금지를 켤 때 겹치는 닉네임을 먼저 확인)
-│           ├── _modal_member_field_form.g7.html (회원 항목 추가, 수정, 보기 겸용 창 — 추가는 유형 고르기 다음 내용 적기의 두 단계)
+│           ├── _tab_member_profile.g7.html (회원 > 프로필 공개 — 공개 설정 재변경 기간(일, `member.profile_visibility_change_interval_days`, 0 이면 제한 없음). 구획 `member_section_profile`)
+│           ├── _tab_member_avatar.g7.html (회원 > 프로필 이미지 — 이름 옆 프로필 이미지 표시, 최대 용량(KB), 최대 가로, 세로(px, 0 이면 업로드 설정을 따름), 올릴 역할은 「프로필 이미지 올리기」 권한으로 정한다는 안내와 역할 관리 링크. 구획 `member_section_avatar`)
+│           ├── _modal_member_field_form.g7.html (회원 항목 추가, 수정, 보기 겸용 창 — 추가는 유형 고르기 다음 내용 적기의 두 단계. 「공개 프로필 노출」 도움말은 회원이 프로필을 비공개로 하면 보이지 않는다고 알림)
 │           ├── _modal_member_field_delete.g7.html (회원 항목 삭제 확인 — 값이 있는 회원 수를 보이고 확인 체크 뒤에 삭제, 표시 이름 종류로 쓰이면 서버가 409 로 막음)
 │           ├── _modal_member_field_required.g7.html (회원 항목을 필수로 바꿀 때 비어 있는 기존 회원에게 언제 입력을 요구할지 고르는 창)
 │           ├── _modal_notification_identity_definition_add.g7.html (알림 설정 > 본인인증 — 정책별 문구 추가)
@@ -874,6 +878,9 @@ _admin_base.g7.html (베이스 레이아웃)
 │   ├── partials/_package_integrity_notice.g7.html (패키지 서명 확인 결과·미서명 경고 패널 — 모듈·플러그인·템플릿 설치·업데이트 창과 언어팩 설치·업데이트 창이 공유, 닫히면 결과 전역값을 지움. 서버의 큰 문구가 사유 문장을 이미 품으면 사유 문단을 다시 그리지 않는다)
 │   ├── partials/_modal_lifecycle_warnings.g7.html (확장 설치·활성화·업데이트 부분 실패 경고 결과 창 — 대시보드·모듈·플러그인·언어팩·환경설정 공유)
 │   ├── partials/_shared/_layout_sync_preview.g7.html (화면별 처리 미리보기 — 모듈·플러그인·템플릿 목록의 레이아웃 갱신·업데이트 창 공용. 처리 방식(수정 유지·모두 교체)과 화면별 결정을 고르고, 판정은 서버 미리보기 API 결과를 그대로 그린다)
+│   ├── partials/_shared/_extension_update_advanced.g7.html (확장 업데이트 창의 「고급 설정」 접이식 안 카드 — 터미널 업데이트 명령과 같은 선택지: PHP 라이브러리 설치 방식(모듈·플러그인만), 소스, ZIP, 강제. 모듈·플러그인·템플릿·언어팩 업데이트 창 공용, 7.2.1)
+│   ├── partials/_shared/_extension_update_status.g7.html (확장 업데이트·설치 창 공용 진행·실패 안내 — 진행 중 시작 시각과 경과, 실패 응답의 outcome 별 지금 상태와 할 일. 필드 없는 옛 서버 응답이면 그리지 않는다, 7.2.1)
+│   ├── partials/_shared/_modal_extension_update_result.g7.html (확장 업데이트 결과 창 — 이전 판에서 새 판, 화면별 레이아웃 처리 결과, 깨진 조각과 의존 경고. 모듈·플러그인·템플릿·언어팩 목록과 환경설정이 연다, 7.2.1)
 │   └── partials/_modal_notification_delete_all_confirm.g7.html
 │
 ├── 에러 페이지

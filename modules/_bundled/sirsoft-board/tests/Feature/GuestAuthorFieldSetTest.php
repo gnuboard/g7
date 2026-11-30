@@ -544,7 +544,11 @@ class GuestAuthorFieldSetTest extends BoardTestCase
 
         $this->assertSame(['mode' => 'inherit', 'kind' => null], $form['display_name_setting']);
         $this->assertContains('nickname', array_column($form['display_name_options']['kinds'], 'value'));
-        $this->assertSame('name', $form['display_name_options']['inherited']['kind']);
+        // 사이트 기본의 처음 방식은 「회원이 고른 값」이다(코어 7.2.0 — 고정 종류가 없어 kind 는 null)
+        $this->assertSame(
+            ['mode' => 'member', 'kind' => null, 'kind_label' => null],
+            $form['display_name_options']['inherited']
+        );
         $this->assertSame(['author_name', 'password', 'email'], array_column($form['guest_author_field_rows'], 'key'));
         $this->assertFalse($form['guest_author_fields']['email']['post']['enabled']);
 

@@ -64,6 +64,9 @@ return [
     ],
 
     // 게시글 관리 메시지 (관리자)
+    'users' => [
+        'profile_private' => '이 회원은 프로필을 공개하지 않았습니다.',
+    ],
     'posts' => [
         'fetch_success' => '게시글 목록을 조회했습니다.',
         'fetch_failed' => '게시글 목록 조회에 실패했습니다.',
