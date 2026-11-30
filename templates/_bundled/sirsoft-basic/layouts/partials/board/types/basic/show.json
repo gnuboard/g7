@@ -246,6 +246,7 @@
                                         {
                                             "type": "composite",
                                             "name": "Avatar",
+                                            "if": "{{_global.settings?.member?.avatar_icon_enabled !== false}}",
                                             "props": {
                                                 "author": "{{post?.data?.author}}",
                                                 "size": "md"

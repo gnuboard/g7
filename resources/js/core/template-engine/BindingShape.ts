@@ -41,6 +41,11 @@ export const LITERALS = new Map<string, unknown>([
  */
 export type ExpressionShape = 'empty' | 'literal' | 'pipe' | 'expression' | 'path';
 
+/** 단일 바인딩 판정 캐시 — 값이 null 인 결과도 담는다 (@since engine-v1.99.4) */
+const singleBindingCache = new Map<string, string | null>();
+const SINGLE_BINDING_CACHE_LIMIT = 10000;
+const SINGLE_BINDING_CACHE_MAX_LENGTH = 1000;
+
 /**
  * 문자열 전체가 단일 `{{ }}` 바인딩인지 판정하고 내부 식을 반환
  *
@@ -54,6 +59,8 @@ export type ExpressionShape = 'empty' | 'literal' | 'pipe' | 'expression' | 'pat
  * `{{}}` 는 빈 문자열을 반환한다 — "바인딩이긴 하나 식이 없음"이며, 호출 지점은
  * `classifyExpression` 이 돌려주는 `'empty'` 로 이 상태를 구분해 처리한다.
  *
+ * 결과는 문자열만으로 정해지므로 문자열별로 캐시한다(@since engine-v1.99.4 — 렌더러마다 같은 식을 다시 훑던 비용).
+ *
  * @param value 검사할 문자열
  * @returns 단일 바인딩이면 내부 식(trim), 아니면 null
  */
@@ -61,6 +68,29 @@ export function extractSingleBinding(value: string): string | null {
   if (typeof value !== 'string') return null;
   if (!value.startsWith('{{') || !value.endsWith('}}') || value.length < 4) return null;
 
+  // 긴 문자열(본문 등)은 캐시에 붙잡지 않는다
+  if (value.length > SINGLE_BINDING_CACHE_MAX_LENGTH) {
+    return scanSingleBinding(value);
+  }
+  const cached = singleBindingCache.get(value);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const result = scanSingleBinding(value);
+  if (singleBindingCache.size >= SINGLE_BINDING_CACHE_LIMIT) {
+    singleBindingCache.clear();
+  }
+  singleBindingCache.set(value, result);
+  return result;
+}
+
+/**
+ * `{{` 로 시작하고 `}}` 로 끝나는 문자열의 안쪽을 훑어 단일 바인딩이면 내부 식을 돌려줍니다 (`extractSingleBinding` 의 본체).
+ *
+ * @param value `{{…}}` 모양 문자열
+ * @returns 단일 바인딩이면 내부 식(trim), 아니면 null
+ */
+function scanSingleBinding(value: string): string | null {
   const inner = value.slice(2, -2);
   let quote: string | null = null;
   let depth = 0;

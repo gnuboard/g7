@@ -19,6 +19,7 @@
   "source_register": "회원가입",
   "source_admin": "관리자",
   "source_profile": "마이페이지",
+  "source_unsubscribe_link": "메일 수신거부 링크",
   "settings": {
     "title": "마케팅 동의 설정",
     "description": "마케팅 동의 항목 및 약관 페이지를 관리합니다.",

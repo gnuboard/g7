@@ -34,6 +34,9 @@ return [
     'template_reset' => 'Notification template has been reset to default.',
     'template_reset_failed' => 'Failed to reset notification template to default.',
     'template_inactive' => 'Notification template for this channel is inactive.',
+    // Unsubscribe notice appended to marketing emails (7.2.2)
+    'unsubscribe_footer' => 'You are receiving this email because you agreed to receive marketing messages. To stop receiving them, click :link.',
+    'unsubscribe_link_text' => 'Unsubscribe',
     'template_not_found' => 'Notification template for this channel not found.',
     'default_data_not_found' => 'Default template data not found.',
 

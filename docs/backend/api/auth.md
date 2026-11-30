@@ -230,6 +230,9 @@ _단건 응답: `data` 객체의 필드._
 | display_name | string\|null | `최고관리자` | 관리자 화면에 보이는 본인 이름(관리자 화면 영역의 표시 이름) |
 | display_name_kind | string\|null | `nickname` | 회원이 고른 표시 이름 종류. 고르지 않았으면 null (회원 기본 종류로 보인다) |
 | can_choose_display_name | boolean | `true` | 표시 이름 종류를 직접 고를 수 있는지 (권한 `core.profile.display_name.choose` 가 있고 운영자가 허용한 종류가 둘 이상) |
+| profile_public | boolean | `true` | 회원이 고른 프로필 공개 여부(7.2.2). false 면 다른 사람에게 공개 프로필과 작성 글 모아보기가 가려진다. 관리자 회원 상세에서는 읽기 전용이다 |
+| profile_public_next_changeable_at | string\|null | `null` | 공개 여부를 다시 바꿀 수 있는 시각(ISO 8601). 재변경 기간(환경설정 > 회원 > 프로필 공개) 안이면 그 시각, 지금 바꿀 수 있으면 null |
+| can_upload_avatar | boolean | `true` | 프로필 이미지를 올릴 수 있는지 (역할 권한 `core.profile.avatar.upload`, 7.2.2). false 여도 지우기는 된다 |
 
 **응답 예시**
 
@@ -2008,6 +2011,9 @@ _단건 응답: `data` 객체의 필드._
 | display_name | string\|null | `길동이` | 다른 회원에게 보이는 이름(사이트 기본 영역). `name`, `nickname` 은 원본 그대로이고 이 값이 더해진다 |
 | display_name_kind | string\|null | `nickname` | 회원이 고른 표시 이름 종류. 고르지 않았으면 null (회원 기본 종류로 보인다) |
 | can_choose_display_name | boolean | `true` | 표시 이름 종류를 직접 고를 수 있는지 (권한 `core.profile.display_name.choose` 가 있고 운영자가 허용한 종류가 둘 이상) |
+| profile_public | boolean | `true` | 회원이 고른 프로필 공개 여부(7.2.2). false 면 다른 사람에게 공개 프로필과 작성 글 모아보기가 가려진다. 관리자 회원 상세에서는 읽기 전용이다 |
+| profile_public_next_changeable_at | string\|null | `null` | 공개 여부를 다시 바꿀 수 있는 시각(ISO 8601). 재변경 기간(환경설정 > 회원 > 프로필 공개) 안이면 그 시각, 지금 바꿀 수 있으면 null |
+| can_upload_avatar | boolean | `true` | 프로필 이미지를 올릴 수 있는지 (역할 권한 `core.profile.avatar.upload`, 7.2.2). false 여도 지우기는 된다 |
 | notify_post_complete | boolean | `false` | 게시판 새 글 작성 완료 알림 수신 설정 (marketing 플러그인 주입) |
 | notify_post_reply | boolean | `false` | 내 게시글에 답글 달림 알림 수신 설정 (marketing 플러그인 주입) |
 | notify_comment | boolean | `false` | 내 게시글에 댓글 달림 알림 수신 설정 (marketing 플러그인 주입) |

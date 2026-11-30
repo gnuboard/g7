@@ -16,7 +16,7 @@
       <div data-if="{{_global.reportModal.type === 'comment' &amp;&amp; _global.reportModal.comment_content}}" class="p-4 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
         <p class="text-xs font-medium text-muted mb-2">$t:board.post.report_target_comment</p>
         <div data-if="{{_global.reportModal.comment_author_name}}" class="flex items-center gap-2 mb-2">
-          <avatar data-type="composite" name="{{_global.reportModal.comment_author_name}}" avatar="{{_global.reportModal.comment_author_avatar}}" size="xs"/>
+          <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" name="{{_global.reportModal.comment_author_name}}" avatar="{{_global.reportModal.comment_author_avatar}}" size="xs"/>
           <span class="text-xs font-medium text-gray-600 dark:text-gray-400">{{_global.reportModal.comment_author_name}}</span>
           <span class="text-xs text-gray-500 dark:text-gray-400/80">{{_global.reportModal.comment_created_at}}</span>
         </div>

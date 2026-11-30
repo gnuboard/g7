@@ -131,6 +131,7 @@
                                         {
                                             "type": "composite",
                                             "name": "Avatar",
+                                            "if": "{{_global.settings?.member?.avatar_icon_enabled !== false}}",
                                             "props": {
                                                 "author": "{{reply?.author}}",
                                                 "size": "sm"

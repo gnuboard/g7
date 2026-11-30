@@ -165,6 +165,9 @@ class User extends Authenticatable implements HasLocalePreference
         // 휴대폰 중복 금지(7.2.2) — saving 이벤트가 채운다
         'mobile_unique_key',
         'required_fields_deferred_at',
+        // 프로필 공개 여부(7.2.2) — 본인 수정 경로에서 서비스 계층만 채운다(관리자 경로의 값은 서비스가 버린다)
+        'profile_public',
+        'profile_public_changed_at',
     ];
 
     /**
@@ -209,7 +212,27 @@ class User extends Authenticatable implements HasLocalePreference
             'password_expired_processed_at' => 'datetime',
             'password_change_postponed_until' => 'datetime',
             'search_history_auto_save' => 'boolean',
+            'profile_public' => 'boolean',
+            'profile_public_changed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * 이 회원의 공개 프로필(소개, 아바타, 공개 회원 항목, 작성 글 모아보기)을 보는 사람에게 보일지 판정합니다.
+     *
+     * 회원이 공개를 골랐거나 보는 사람이 본인이면 보인다. 관리자도 공개 화면에서는 남과 같이 본다
+     * (관리자 열람은 관리자 화면 몫이다).
+     *
+     * @param  User|null  $viewer  보는 사람 (비로그인은 null)
+     * @return bool 보이면 true
+     */
+    public function isProfileVisibleTo(?User $viewer): bool
+    {
+        if ($this->profile_public !== false) {
+            return true;
+        }
+
+        return $viewer !== null && $viewer->is($this);
     }
 
     /**

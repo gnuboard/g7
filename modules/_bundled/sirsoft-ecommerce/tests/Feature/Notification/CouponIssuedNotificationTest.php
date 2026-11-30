@@ -9,6 +9,7 @@ use App\Notifications\GenericNotification;
 use App\Services\NotificationDefinitionService;
 use Illuminate\Support\Facades\Notification;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueCondition;
+use Modules\Sirsoft\Ecommerce\Enums\CouponIssueMethod;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueSource;
 use Modules\Sirsoft\Ecommerce\Listeners\EcommerceNotificationDataListener;
 use Modules\Sirsoft\Ecommerce\Models\Coupon;
@@ -277,6 +278,37 @@ class CouponIssuedNotificationTest extends ModuleTestCase
     }
 
     /**
+     * 광고성 쿠폰의 발급 알림에만 코어 광고성 표시(`_marketing`)가 실린다 — 코어는 이 표시를 보고 수신거부 헤더와
+     * 본문 안내를 붙인다. 정보성 발급 알림에 실리면 광고가 아닌 메일에 수신거부가 붙고, 빠지면 광고 메일에 수신거부 수단이 없다.
+     * 변수 안내에는 `unsubscribe_url` 이 있다(본문에 넣지 않으면 코어가 끝에 안내를 붙인다).
+     *
+     * @scenario case=marketing_unsubscribe_flag
+     *
+     * @effects coupon_notification_marketing_flag_only_for_ad
+     *
+     * @return void 반환값 없음
+     */
+    public function test_marketing_flag_only_for_marketing_only_coupon(): void
+    {
+        $ad = $this->makeAutoCoupon(CouponIssueCondition::SIGNUP, ['notify_enabled' => true, 'notify_marketing_only' => true]);
+        $plain = $this->makeAutoCoupon(CouponIssueCondition::SIGNUP, ['notify_enabled' => true, 'notify_marketing_only' => false]);
+
+        $adResult = $this->withConsents(['marketing_consent' => true, 'email_subscription' => true], fn () => $this->extract($ad, $this->issue($ad)));
+        $this->assertSame('_marketing', GenericNotification::MARKETING_KEY);
+        $this->assertTrue($adResult['data'][GenericNotification::MARKETING_KEY] ?? null);
+
+        // 동의가 없어도(사이트 알림만 나가는 경우) 광고성 표시는 같다 — 채널을 줄이는 것은 동의 판정의 몫이다
+        $adWithoutConsent = $this->extract($ad, $this->issue($ad));
+        $this->assertTrue($adWithoutConsent['data'][GenericNotification::MARKETING_KEY] ?? null);
+
+        $plainResult = $this->extract($plain, $this->issue($plain));
+        $this->assertArrayNotHasKey(GenericNotification::MARKETING_KEY, $plainResult['data']);
+
+        $variables = array_column($this->definitions()->definitionFor($ad)['variables'], 'key');
+        $this->assertContains('unsubscribe_url', $variables);
+    }
+
+    /**
      * 직접발급은 그 자리에서 발급 알림 훅을 발화한다.
      *
      * @scenario case=direct_issue
@@ -288,7 +320,7 @@ class CouponIssuedNotificationTest extends ModuleTestCase
     public function test_direct_issue_fires_notification_hook(): void
     {
         $coupon = $this->makeAutoCoupon(CouponIssueCondition::MANUAL, [
-            'issue_method' => \Modules\Sirsoft\Ecommerce\Enums\CouponIssueMethod::DIRECT,
+            'issue_method' => CouponIssueMethod::DIRECT,
             'notify_enabled' => true,
         ]);
         $user = $this->createUser();

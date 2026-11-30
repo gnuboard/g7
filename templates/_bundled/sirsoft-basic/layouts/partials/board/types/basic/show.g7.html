@@ -47,7 +47,7 @@
         <div class="flex items-center justify-between">
           <!-- 작성자 정보 -->
           <div class="flex items-center gap-3">
-            <avatar data-type="composite" author="{{post?.data?.author}}" size="md"/>
+            <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{post?.data?.author}}" size="md"/>
             <user-info data-type="composite" author="{{post?.data?.author}}"/>
           </div>
           <!-- 날짜/조회수/댓글수 -->

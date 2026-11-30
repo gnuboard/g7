@@ -82,4 +82,101 @@ test.describe('computed 스코프 물려받기 (배포 번들)', () => {
 
     expect(errors).toEqual([]);
   });
+
+  // engine-v1.99.3: 반복·정렬 목록 행 문맥에서도 행 변수를 읽지 않는 computed 는 부모 값을 물려받는다.
+  // 정렬 목록(wrapperElement: tr)은 itemTemplate 의 칸마다 첫 렌더러라, 수정 전에는 칸마다 computed 를 다시 계산했다.
+  const MARK = "(_local.filter.f0 ?? '') + '|row-free'";
+  const rowLayout = {
+    version: '1.0.0',
+    layout_name: '__e2e_engine_computed_scope_rows',
+    meta: { title: 'engine computed scope rows e2e' },
+    data_sources: [],
+    computed: {
+      c_free: `{{${MARK}}}`,
+      // 식 안 함수 인자 이름이 행 변수와 같아도 바깥 row 를 읽지 않으므로 물려받는다
+      c_names: "{{['a', 'b', 'c'].map(function(row) { return row; }).join('') + (_local.filter.f0 ?? '')}}",
+    },
+    components: [
+      div('r_root', [
+        {
+          id: 'r_input', type: 'basic', name: 'Input',
+          props: { name: 'r_input', type: 'text', value: "{{_local.filter.f0 ?? ''}}" },
+          actions: [{ type: 'change', handler: 'setState', params: { target: 'local', 'filter.f0': '{{$event.target.value}}' } }],
+        },
+        {
+          id: 'r_table', type: 'basic', name: 'Table',
+          children: [{
+            id: 'r_tbody', type: 'basic', name: 'Tbody',
+            sortable: { source: "{{[{id: 1, label: 'r1'}, {id: 2, label: 'r2'}, {id: 3, label: 'r3'}]}}", itemVar: 'row', itemKey: 'id', indexVar: 'rowIdx', wrapperElement: 'tr' },
+            itemTemplate: {
+              type: 'basic', name: 'Fragment',
+              children: [
+                { type: 'basic', name: 'Td', children: [span('r_cell_a', '{{_computed.c_free}}')] },
+                { type: 'basic', name: 'Td', children: [span('r_cell_b', '{{_computed.c_names}}')] },
+                { type: 'basic', name: 'Td', children: [span('r_cell_label', '{{row.label}}')] },
+              ],
+            },
+          }],
+        },
+        {
+          id: 'r_iter', type: 'basic', name: 'Div',
+          iteration: { source: "{{[{label: 'i1'}, {label: 'i2'}]}}", item_var: 'row', index_var: 'idx' },
+          children: [span('r_iter_free', '{{_computed.c_free}}')],
+        },
+      ]),
+    ],
+  };
+
+  // @scenario layer=browser
+  // @effects computed_inherited_through_sortable_row
+  test('정렬 목록·반복 행에서 행 변수를 읽지 않는 computed 는 키 1개에 스코프당 1회만 평가되고 표시가 최신이다', async ({ page, request }) => {
+    const token = issueToken('core.templates.read');
+    const res = await request.post(`/api/admin/templates/sirsoft-admin_basic/layouts/${rowLayout.layout_name}/preview`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      data: { content: rowLayout },
+    });
+    expect(res.status()).toBe(200);
+    const previewUrl: string = (await res.json()).data.preview_url;
+
+    const errors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', (e) => errors.push(String(e)));
+
+    await authenticatePage(page, token);
+    await page.goto(previewUrl);
+    await expect(page.locator('#r_cell_a')).toHaveText(['|row-free', '|row-free', '|row-free'], { timeout: 30_000 });
+
+    // 그림자 검증을 켜고(물려받은 값과 직접 계산한 값 비교) 표식 식의 평가 횟수를 센다
+    await page.evaluate((mark) => {
+      (window as any).G7Core.engineFlags.set({ verifyComputedInheritance: true });
+      const P = (window as any).G7Core.__runtime.DataBindingEngine.prototype;
+      const orig = P.evaluateExpression;
+      (window as any).__markCount = 0;
+      P.evaluateExpression = function (expr: unknown, ...rest: unknown[]) {
+        if (expr === mark) (window as any).__markCount++;
+        return orig.call(this, expr, ...rest);
+      };
+    }, MARK);
+
+    await page.locator('input[name=r_input]').pressSequentially('x');
+    await expect(page.locator('#r_cell_a')).toHaveText(['x|row-free', 'x|row-free', 'x|row-free']);
+    await expect(page.locator('#r_cell_b')).toHaveText(['abcx', 'abcx', 'abcx']);
+    await expect(page.locator('#r_cell_label')).toHaveText(['r1', 'r2', 'r3']);
+    await expect(page.locator('#r_iter_free')).toHaveText(['x|row-free', 'x|row-free']);
+
+    // 그림자 검증은 물려받는 렌더러도 직접 계산해 비교하므로 횟수를 늘린다 — 횟수는 검증을 끈 상태로 다시 잰다
+    await page.evaluate(() => {
+      (window as any).G7Core.engineFlags.set({ verifyComputedInheritance: false });
+      (window as any).__markCount = 0;
+    });
+    await page.locator('input[name=r_input]').pressSequentially('y');
+    await expect(page.locator('#r_cell_a')).toHaveText(['xy|row-free', 'xy|row-free', 'xy|row-free']);
+    const count = await page.evaluate(() => (window as any).__markCount as number);
+    // 루트급 렌더러 몇 개(레이아웃 루트·부분 다시 그리기)만 계산한다. 수정 전에는 칸 9개·반복 행 2개가 더 계산했다
+    expect(count).toBeGreaterThan(0);
+    expect(count).toBeLessThanOrEqual(4);
+
+    expect(errors.filter((e) => !e.includes('computed-scope-mismatch'))).toEqual([]);
+    expect(errors.filter((e) => e.includes('computed-scope-mismatch'))).toEqual([]);
+  });
 });

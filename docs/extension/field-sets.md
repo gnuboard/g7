@@ -153,7 +153,7 @@ public function getFields(): array
 | `show_on_signup` | 가입 화면에 보일지 | `true` |
 | `edit_scope` | `self`(본인 수정), `admin_edit`(관리자만 수정, 본인은 열람), `admin_only`(관리자만 열람). 그 밖의 값은 `self` 로 읽는다 | `self` |
 | `require_existing_members` | 이미 가입한 회원에게도 입력을 요구할지. `edit_scope` 가 `self` 가 아니면 `false` 로 저장된다 | `false` |
-| `public_profile` | 공개 프로필에 보일지 | `false` |
+| `public_profile` | 공개 프로필에 보일지 ([공개 프로필 노출](#공개-프로필-노출)) | `false` |
 | `admin_list_column` | 관리자 회원 목록의 열로 쓸지 | `false` |
 | `admin_searchable` | 관리자 회원 목록 검색 대상인지 | `false` |
 | `display_name_usable` | 표시 이름 종류로 쓸 수 있는지 ([표시 이름](display-name.md#종류)) | `false` |
@@ -173,6 +173,17 @@ public function getFields(): array
 ```
 
 표시 이름 설정이 닉네임을 요구할 때 닉네임 항목에 걸리는 잠금처럼, 다른 설정이 요청 시점에 거는 잠금도 있다. 지금 걸린 잠금 전체는 `FieldRegistry::locksFor($definition)` 이 돌려준다.
+
+### 공개 프로필 노출
+
+`public_profile` 이 `true` 인 회원 집합(`core_user`) 항목은 7.2.2 부터 실제로 남에게 보인다. 운영자 화면의 「공개 프로필 노출」 체크박스가 이 값이다.
+
+- 공개 프로필 API(`GET /api/users/{user}/profile`)의 `fields` 에 실린다. 사용 중이고 `edit_scope` 가 `admin_only` 가 아닌 항목만, `sort_order` 순서대로, 값이 빈 항목은 빼고 싣는다. 원소는 `{key, label, type, value_display}` 이고 `value_display` 는 유형의 보기용 문자열(`FieldTypeInterface::display()`)이다.
+- 유형이 `image` 인 항목은 그 첨부를 남도 내려받을 수 있다. 다른 유형의 파일 첨부는 본인과 회원 조회 권한(`core.users.read`)이 있는 사람만 받는다.
+- 회원이 내 정보 수정에서 프로필 공개를 끄면(`users.profile_public = false`) 본인 말고는 두 곳 모두 막힌다. `fields` 는 빈 배열이 되고 이미지 첨부도 내려받지 못한다. 판정은 `User::isProfileVisibleTo(?User $viewer)` 다. 회원 조회 권한이 있는 관리자는 첨부를 그대로 받는다(관리자 경로).
+- 회원 상태가 소개를 가리는 상태(inactive, blocked)이면 `fields` 도 싣지 않는다.
+
+이미 이 값을 켜 둔 사이트는 7.2.2 로 올린 뒤 그 항목 값이 공개 프로필에 보이기 시작한다. 남에게 보이면 안 되는 항목은 이 값을 끈다.
 
 ### `legacy_keys`
 

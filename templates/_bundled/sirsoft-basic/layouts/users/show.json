@@ -1,5 +1,5 @@
 {
-    "comment": "남의 프로필 — 글 목록 화면과 달리 프로필까지 비회원에게 열려 있다(공개 프로필). 요약 통계와 최근 글을 각각 따로 받아 한쪽이 늦어도 나머지가 먼저 보인다.",
+    "comment": "남의 프로필 — 글 목록 화면과 달리 프로필까지 비회원에게 열려 있다(공개 프로필). 요약 통계와 최근 글을 각각 따로 받아 한쪽이 늦어도 나머지가 먼저 보인다.\n     회원이 프로필을 비공개로 했으면(profile.data.is_private, 코어 7.2.2+) 이름과 안내 한 줄만 보이고 통계와 최근 글은 그리지 않는다 — 서버도 두 게시판 API 를 403(profile_private)으로 막는다.\n     공개면 자기소개 아래에 운영자가 「공개 프로필 노출」로 연 회원 항목(profile.data.fields)을 「라벨 : 값」 목록으로 보인다.",
     "version": "1.0.0",
     "layout_name": "users/show",
     "extends": "_user_base",
@@ -29,7 +29,7 @@
             "endpoint": "/api/users/{{route.userId}}/profile",
             "method": "GET",
             "auto_fetch": true,
-            "auth_required": false,
+            "auth_mode": "optional",
             "refetchOnMount": true,
             "loading_strategy": "progressive",
             "errorHandling": {
@@ -40,7 +40,7 @@
                     }
                 }
             },
-            "comment": "프로필 본문 — 화면에 다시 들어올 때마다 새로 받는다(자기 프로필을 고치고 돌아오는 경우가 있다)."
+            "comment": "프로필 본문 — 화면에 다시 들어올 때마다 새로 받는다(자기 프로필을 고치고 돌아오는 경우가 있다).\n       로그인했으면 토큰을 싣는다(auth_mode optional) — 비공개 프로필도 본인에게는 전부 보이는데, 토큰이 없으면 서버가 본인을 알아보지 못해 본인에게도 비공개 안내가 뜬다."
         },
         {
             "id": "postStats",
@@ -54,6 +54,10 @@
             "if": "{{_global.activeModules?.includes('sirsoft-board') ?? true}}",
             "errorHandling": {
                 "404": {
+                    "handler": "suppress"
+                },
+                "403": {
+                    "comment": "비공개 회원(profile_private) — 예정된 거절이다. 화면은 프로필의 is_private 로 안내를 그리므로 알림을 띄우지 않는다",
                     "handler": "suppress"
                 }
             },
@@ -74,6 +78,10 @@
             },
             "errorHandling": {
                 "404": {
+                    "handler": "suppress"
+                },
+                "403": {
+                    "comment": "비공개 회원(profile_private) — 예정된 거절이다. 화면은 프로필의 is_private 로 안내를 그리므로 알림을 띄우지 않는다",
                     "handler": "suppress"
                 }
             },
@@ -186,9 +194,10 @@
                                                 },
                                                 "children": [
                                                     {
-                                                        "comment": "아바타 (author 객체로 탈퇴 사용자 자동 처리)",
+                                                        "comment": "아바타 (author 객체로 탈퇴 사용자 자동 처리). 이 화면의 큰 이미지는 「이름 옆 프로필 이미지 표시」 설정과 무관하게 그린다",
                                                         "type": "composite",
                                                         "name": "Avatar",
+                                                        "if": "{{profile.data?.is_private !== true}}",
                                                         "responsive": {
                                                             "portable": {
                                                                 "props": {
@@ -202,10 +211,89 @@
                                                         }
                                                     },
                                                     {
+                                                        "comment": "비공개 회원 — 사진 대신 기본 사람 아이콘",
+                                                        "id": "user_profile_private_avatar",
+                                                        "type": "composite",
+                                                        "name": "Avatar",
+                                                        "if": "{{profile.data?.is_private === true}}",
+                                                        "responsive": {
+                                                            "portable": {
+                                                                "props": {
+                                                                    "size": "lg"
+                                                                }
+                                                            }
+                                                        },
+                                                        "props": {
+                                                            "name": "{{profile.data?.name ?? ''}}",
+                                                            "isGuest": true,
+                                                            "size": "xl"
+                                                        }
+                                                    },
+                                                    {
+                                                        "comment": "기본 정보 (비공개 회원) — 이름과 안내 한 줄만",
+                                                        "id": "user_profile_private_notice",
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "if": "{{profile.data?.is_private === true && profile.data?.status !== 'withdrawn'}}",
+                                                        "responsive": {
+                                                            "portable": {
+                                                                "props": {
+                                                                    "className": "w-full min-w-0 space-y-3 text-center"
+                                                                }
+                                                            }
+                                                        },
+                                                        "props": {
+                                                            "className": "flex-1 min-w-0 space-y-3"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "H2",
+                                                                "responsive": {
+                                                                    "portable": {
+                                                                        "classMerge": "text-xl"
+                                                                    }
+                                                                },
+                                                                "props": {
+                                                                    "className": "text-2xl font-bold text-gray-900 dark:text-white break-words"
+                                                                },
+                                                                "text": "{{profile.data?.name ?? '-'}}"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "P",
+                                                                "responsive": {
+                                                                    "portable": {
+                                                                        "classMerge": "justify-center"
+                                                                    }
+                                                                },
+                                                                "props": {
+                                                                    "className": "flex items-center gap-2 text-sm text-muted break-words"
+                                                                },
+                                                                "children": [
+                                                                    {
+                                                                        "type": "basic",
+                                                                        "name": "Icon",
+                                                                        "props": {
+                                                                            "name": "lock",
+                                                                            "size": "sm",
+                                                                            "className": "shrink-0"
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "type": "basic",
+                                                                        "name": "Span",
+                                                                        "text": "$t:user.profile.private_notice"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ]
+                                                    },
+                                                    {
                                                         "comment": "기본 정보 (일반 사용자)",
                                                         "type": "basic",
                                                         "name": "Div",
-                                                        "if": "{{profile.data?.status !== 'withdrawn'}}",
+                                                        "if": "{{profile.data?.status !== 'withdrawn' && profile.data?.is_private !== true}}",
                                                         "responsive": {
                                                             "portable": {
                                                                 "props": {
@@ -276,6 +364,63 @@
                                                                     "className": "text-gray-600 dark:text-gray-300 whitespace-pre-wrap break-words mt-4"
                                                                 },
                                                                 "text": "{{profile.data?.bio}}"
+                                                            },
+                                                            {
+                                                                "comment": "공개 회원 항목 — 운영자가 「공개 프로필 노출」을 켠 항목 중 값이 있는 것만 서버가 항목 순서대로 준다(value_display 는 표시용 글자)",
+                                                                "id": "user_profile_fields",
+                                                                "type": "basic",
+                                                                "name": "Div",
+                                                                "if": "{{(profile.data?.fields ?? []).length > 0}}",
+                                                                "responsive": {
+                                                                    "portable": {
+                                                                        "classMerge": "text-left"
+                                                                    }
+                                                                },
+                                                                "props": {
+                                                                    "className": "space-y-1 mt-4 pt-4 border-t border-gray-200 dark:border-gray-700 text-sm"
+                                                                },
+                                                                "children": [
+                                                                    {
+                                                                        "id": "user_profile_field_{{profileField.key}}",
+                                                                        "type": "basic",
+                                                                        "name": "Div",
+                                                                        "iteration": {
+                                                                            "source": "{{profile.data?.fields ?? []}}",
+                                                                            "item_var": "profileField"
+                                                                        },
+                                                                        "dataKey": "{{profileField.key}}",
+                                                                        "props": {
+                                                                            "className": "flex gap-2 min-w-0"
+                                                                        },
+                                                                        "children": [
+                                                                            {
+                                                                                "type": "basic",
+                                                                                "name": "Span",
+                                                                                "props": {
+                                                                                    "className": "shrink-0 text-muted max-w-32 truncate",
+                                                                                    "title": "{{profileField.label ?? ''}}"
+                                                                                },
+                                                                                "text": "{{profileField.label ?? ''}}"
+                                                                            },
+                                                                            {
+                                                                                "type": "basic",
+                                                                                "name": "Span",
+                                                                                "props": {
+                                                                                    "className": "shrink-0 text-muted"
+                                                                                },
+                                                                                "text": ":"
+                                                                            },
+                                                                            {
+                                                                                "type": "basic",
+                                                                                "name": "Span",
+                                                                                "props": {
+                                                                                    "className": "min-w-0 wrap-anywhere text-gray-700 dark:text-gray-300 whitespace-pre-wrap"
+                                                                                },
+                                                                                "text": "{{profileField.value_display ?? ''}}"
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                ]
                                                             }
                                                         ]
                                                     },
@@ -320,7 +465,7 @@
                                         "id": "user_profile_post_stats",
                                         "type": "basic",
                                         "name": "Div",
-                                        "if": "{{_global.activeModules?.includes('sirsoft-board') ?? true}}",
+                                        "if": "{{(_global.activeModules?.includes('sirsoft-board') ?? true) && profile.data?.is_private !== true}}",
                                         "responsive": {
                                             "portable": {
                                                 "props": {
@@ -399,7 +544,7 @@
                                         "id": "user_profile_recent_posts",
                                         "type": "basic",
                                         "name": "Div",
-                                        "if": "{{recentPosts.data?.data?.length > 0 && (_global.activeModules?.includes('sirsoft-board') ?? true)}}",
+                                        "if": "{{recentPosts.data?.data?.length > 0 && (_global.activeModules?.includes('sirsoft-board') ?? true) && profile.data?.is_private !== true}}",
                                         "props": {
                                             "className": "bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700"
                                         },
@@ -597,7 +742,7 @@
                                         "id": "user_profile_recent_posts_empty",
                                         "type": "basic",
                                         "name": "Div",
-                                        "if": "{{recentPosts !== undefined && !recentPosts.data?.data?.length && (_global.activeModules?.includes('sirsoft-board') ?? true)}}",
+                                        "if": "{{recentPosts !== undefined && !recentPosts.data?.data?.length && (_global.activeModules?.includes('sirsoft-board') ?? true) && profile.data?.is_private !== true}}",
                                         "props": {
                                             "className": "bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700"
                                         },

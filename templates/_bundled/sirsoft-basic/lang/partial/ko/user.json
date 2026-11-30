@@ -14,6 +14,7 @@
         "posts_suffix": "님의 작성글",
         "total_posts": "총 {{count}}개",
         "no_posts": "작성한 게시글이 없습니다.",
+        "private_notice": "이 회원은 프로필을 공개하지 않았습니다.",
         "view_all": "전체보기",
         "back_to_profile": "프로필",
         "post_board": "게시판",

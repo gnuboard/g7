@@ -12,6 +12,15 @@
 - 대시보드 회원 가입·탈퇴 추이 응답 문구(`dashboard.user_graph_loaded`·`user_graph_failed`)의 일본어 번역을 추가했습니다.
 - 썸네일 원천별·범위별 비우기의 결과·검증 문구(`thumbnail.messages.scopes_loaded`·`estimated`, `thumbnail.sources.unclassified`, 항목 이름 `thumbnail.attributes.source`·`scope`·`q`, `validation.settings.thumbnail_scope_unsupported`·`thumbnail_source_location_all`)의 일본어 번역을 추가했습니다.
 - 코어 7.2.2 의 새 문구 일본어 번역을 추가했습니다 — 접근 차단 화면(`errors.ip_blocked.*`), 실시간 중복 확인(`auth.availability.*`), 가입 금지 메일 도메인·접근 차단 IP·가입 추가 역할·휴대폰 중복 금지 검증 문구(`validation.auth.email.blocked_domain`·`validation.auth.mobile.taken`·`validation.settings.*`·`validation.attributes.*`), 본인 메일 변경 거부(`user.validation.email_change_not_allowed`), 휴대폰 중복 금지 켜기 거부(`fields.validation.mobile_unique_has_duplicates`), 비상 해제 명령의 차단 항목 수(`common.console.security_ip_restriction.blocked_ips_row`).
+- 광고성 메일 끝에 붙는 수신거부 안내 문구(`notification.unsubscribe_footer`, `notification.unsubscribe_link_text`)의 일본어 번역을 추가했습니다.
+- 프로필 공개 재변경 기간 오류 문구(`user.validation.profile_visibility_change_interval`)와 환경설정 회원 탭 새 칸 여섯 개의 항목 이름(`validation.attributes.member_*`)의 일본어 번역을 추가했습니다.
+- 새 권한 「프로필 이미지 올리기」(`core.profile.avatar.upload`)의 이름과 설명 일본어 번역을 추가했습니다.
+
+### Changed
+
+- 프로필 이미지 용량 오류 문구가 2MB 고정 대신 사이트 설정 상한(`:size`)을 알립니다(`user.validation.avatar_max`).
+
+빌드 스크립트의 번역 API 를 쓸 수 없어 이번 문구는 세션이 같은 팩의 기존 표현에 맞춰 직접 번역했습니다.
 
 
 ## [1.2.1] - 2026-11-27

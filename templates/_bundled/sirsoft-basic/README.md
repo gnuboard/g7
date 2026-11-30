@@ -194,6 +194,7 @@ php artisan template:update sirsoft-basic --force
 | `sirsoft-ecommerce` | 모듈 | `>=1.4.1` | ✅ |
 | `sirsoft-page` | 모듈 | `>=1.2.0` | ✅ |
 | `sirsoft-daum_postcode` | 플러그인 | `>=1.2.0` | ✅ |
+| `sirsoft-marketing` | 플러그인 | `>=1.1.6` | ✅ |
 <!-- @generated:integrations END -->
 
 ## 문서

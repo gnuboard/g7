@@ -50,6 +50,9 @@ return [
             'restore' => '復元',
         ],
     ],
+    'users' => [
+        'profile_private' => 'この会員はプロフィールを公開していません。',
+    ],
     'posts' => [
         'fetch_success' => '投稿リストを閲覧しました。',
         'fetch_failed' => '投稿リストの閲覧に失敗しました。',

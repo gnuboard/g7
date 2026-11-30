@@ -305,6 +305,12 @@
                 <span class="text-primary text-sm">{{route?.id &amp;&amp; user?.data?.email_verified_at ? '$t:admin.users.form.fields.email_verified' : '$t:admin.users.detail.not_verified'}}</span>
               </div>
             </div>
+            <!-- 프로필 공개 — 상세와 같은 자리의 읽기 전용 배지. 회원이 마이페이지에서 고르는 값이라 관리자는 바꾸지 않는다(저장에 싣지 않는다). 수정 화면에서 회원을 받은 뒤에만 그린다. -->
+            <div data-ref="field_profile_public" data-if="{{!!route?.id &amp;&amp; user !== undefined &amp;&amp; !!user?.data}}">
+              <label class="form-label">$t:admin.users.detail.profile_public.label</label>
+              <span data-if="{{user?.data?.profile_public === false}}" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200">$t:admin.users.detail.profile_public.private</span>
+              <span data-if="{{user?.data?.profile_public !== false}}" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">$t:admin.users.detail.profile_public.public</span>
+            </div>
             <!-- 「비밀번호 없이 만들기」(7.2.0) — 외부 인증(회사 계정)으로만 로그인할 회원을 미리 만든다. 켜면 비밀번호 칸을 숨기고 보내지 않는다. 등록 화면에만 있다. -->
             <div data-ref="field_create_without_password" data-if="{{!route?.id}}" class="flex items-start gap-2">
               <checkbox name="create_without_password" :autoBinding="false" checked="{{_local.form?.create_without_password === true}}" aria-label="$t:admin.users.form.fields.create_without_password" class="mt-0.5">

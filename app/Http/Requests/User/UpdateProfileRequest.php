@@ -4,11 +4,13 @@ namespace App\Http\Requests\User;
 
 use App\Extension\HookManager;
 use App\Fields\FieldContext;
+use App\Helpers\TimezoneHelper;
 use App\Http\Requests\Concerns\ChecksPasswordReuse;
 use App\Http\Requests\Concerns\UsesMemberFields;
 use App\Http\Requests\Concerns\ValidatesDisplayNameChoice;
 use App\Models\User;
 use App\Rules\PasswordPolicy;
+use App\Services\ProfileVisibilityPolicyService;
 use App\Services\UserLockedFieldsService;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
@@ -77,6 +79,23 @@ class UpdateProfileRequest extends FormRequest
         $rules = $this->withDisplayNameChoiceRules($rules, $user instanceof User ? $user : null);
 
         $rules = app(UserLockedFieldsService::class)->applyRules($rules, $user instanceof User ? $user : null, UserLockedFieldsService::SURFACE_PROFILE);
+
+        // 프로필 공개 여부(7.2.2) — 값을 바꾸려는데 재변경 기간 중이면 다음 가능 시각을 알린다. 같은 값은 통과(저장도 기록도 하지 않는다).
+        $rules['profile_public'] = ['sometimes', 'boolean', function (string $attribute, mixed $value, \Closure $fail) use ($user) {
+            if (! $user instanceof User) {
+                return;
+            }
+            $wanted = filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($wanted === null || $wanted === ($user->profile_public !== false)) {
+                return;
+            }
+            $next = app(ProfileVisibilityPolicyService::class)->nextChangeableAt($user);
+            if ($next !== null) {
+                $fail(__('user.validation.profile_visibility_change_interval', [
+                    'date' => $next->copy()->setTimezone(TimezoneHelper::getUserTimezone())->format('Y-m-d H:i'),
+                ]));
+            }
+        }];
 
         // 모듈/플러그인이 validation rules를 동적으로 추가할 수 있도록 훅 제공
         return HookManager::applyFilters('core.user.update_profile_validation_rules', $rules, $this);

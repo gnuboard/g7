@@ -64,6 +64,9 @@ return [
     ],
 
     // Posts management messages (admin)
+    'users' => [
+        'profile_private' => 'This member has not made their profile public.',
+    ],
     'posts' => [
         'fetch_success' => 'Posts retrieved.',
         'fetch_failed' => 'Failed to retrieve posts.',

@@ -1,0 +1,22 @@
+feature: 관리자 회원 상세 동의 이력의 출처 표시
+
+description: |
+  동의 이력의 출처 값은 넷이다(register, admin, profile, unsubscribe_link). 관리자 회원 상세 조각은 출처마다 제 문구를 보이고,
+  모르는 값은 원문 그대로 보인다. 예전에는 register, admin 이 아니면 모두 「마이페이지」로 보여 메일 수신거부 링크로 철회한 행이
+  마이페이지에서 바꾼 것처럼 보였다.
+
+axes:
+  case:
+    - c01  # 출처 4갈래 문구
+    - c02  # 모르는 출처 원문, 빈 값 -
+    - c03  # 새 문구 ko, en
+
+effects:
+  - history_source_label_per_source   # 출처마다 제 문구
+  - history_unknown_source_shown_raw  # 모르는 출처는 원문
+
+test_files:
+  - plugins/_bundled/sirsoft-marketing/resources/js/__tests__/layouts/consent-history-source-label.test.ts
+
+validation:
+  audit_rule: test-scenario-coverage

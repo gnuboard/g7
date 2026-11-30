@@ -10,8 +10,8 @@
 | 훅 이름 | 유형 | 설명 | 발행 위치 |
 |---|---|---|---|
 | `sirsoft-marketing.consent.is_consented` | filter | 회원이 동의 항목에 동의했는지 묻는 필터 훅 — 다른 확장이 이 플러그인을 직접 참조하지 않고 동의 여부를 확인할 때 쓴다 | 선언 (호출 위치 미확인) |
-| `sirsoft-marketing.filter_consent_data` | filter | 동의 항목을 일괄 저장하기 전에 동의 데이터를 가공하는 필터 훅 | `src/Services/MarketingConsentService.php:382` |
-| `sirsoft-marketing.user.consent_changed` | action | 사용자 마케팅 동의 변경 시 실행되는 액션 훅 | `src/Services/MarketingConsentService.php:364` |
+| `sirsoft-marketing.filter_consent_data` | filter | 동의 항목을 일괄 저장하기 전에 동의 데이터를 가공하는 필터 훅 | `src/Services/MarketingConsentService.php:406` |
+| `sirsoft-marketing.user.consent_changed` | action | 사용자 마케팅 동의 변경 시 실행되는 액션 훅 | `src/Services/MarketingConsentService.php:387` |
 | `sirsoft-marketing.user.subscribed` | action | 사용자 마케팅 동의 필드가 동의(granted)로 변경될 때 실행되는 액션 훅 | 선언 (호출 위치 미확인) |
 | `sirsoft-marketing.user.unsubscribed` | action | 사용자 마케팅 동의 필드가 철회(revoked)로 변경될 때 실행되는 액션 훅 | 선언 (호출 위치 미확인) |
 <!-- @generated:hooks-published END -->
@@ -42,6 +42,7 @@
 |---|---|---|---|---|
 | `core.auth.register_validation_rules` | filter | `MarketingConsentListener` | `addLegacyRegisterRules` | 10 |
 | `core.field.filter_definitions` | filter | `MarketingConsentListener` | `filterFieldDefinitions` | 10 |
+| `core.mail.filter_unsubscribe_url` | filter | `UnsubscribeUrlListener` | `provideUrls` | 10 |
 | `core.plugin_settings.after_save` | action (미선언) | `MarketingConsentListener` | `syncFieldDeclarations` | 10 |
 | `core.plugin_settings.filter_save_data` | filter | `MarketingConsentListener` | `normalizeChannelsSaveData` | 10 |
 | `core.user.before_delete` | action (미선언) | `MarketingConsentListener` | `beforeDelete` | 10 |
@@ -50,7 +51,7 @@
 <!-- @generated:hooks-subscribed END -->
 
 <!-- @intent START -->
-전부 코어 훅입니다. 동의 값의 검증과 저장은 회원 항목 선언(`Plugin::getFields()`)과 저장소 어댑터
+`sirsoft-marketing.consent.is_consented` 를 뺀 나머지는 코어 훅입니다. 동의 값의 검증과 저장은 회원 항목 선언(`Plugin::getFields()`)과 저장소 어댑터
 (`Fields\MarketingConsentFieldHandler`)가 맡으므로, 구독은 그 주변만 잇습니다.
 
 | 코어 훅 | 이 플러그인이 하는 일 |
@@ -61,6 +62,7 @@
 | `user.before_delete` | 회원 삭제 시 동의 기록 정리 (**CASCADE 에 맡기지 않는다**) |
 | `plugin_settings.filter_save_data` | 채널 목록 저장 형태 정규화 |
 | `plugin_settings.after_save` | 이 플러그인의 설정이 저장되면 항목 선언을 다시 동기화 — 채널을 더하고 지우고 이름을 바꾸면 회원 항목 표의 행이 따라간다 |
+| `mail.filter_unsubscribe_url` | 코어가 광고성 메일(알림 data 의 `GenericNotification::MARKETING_KEY` = `_marketing` 이 true)을 회원에게 보낼 때 수신거부 주소 두 개 `{header, page}` 를 돌려준다(1.1.6, `UnsubscribeUrlListener`). 이메일 수신 채널(`email_subscription`)이 꺼져 있으면 답하지 않아 코어가 헤더와 안내를 붙이지 않는다 |
 
 회원 생성과 수정의 검증 규칙 필터(`user.{create,update,update_profile}_validation_rules`), 수정 데이터 필터
 (`user.filter_update_data`), 저장 액션(`user.after_create`, `user.after_update`, `auth.after_register`)은
@@ -80,18 +82,21 @@
 |---|---|---|---|---|
 | `ConsentQueryListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/ConsentQueryListener.php` |
 | `MarketingConsentListener` | 6개 | 명시 등록 | ✅ | `src/Listeners/MarketingConsentListener.php` |
+| `UnsubscribeUrlListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/UnsubscribeUrlListener.php` |
 <!-- @generated:listeners END -->
 
 <!-- @intent START -->
-리스너는 `MarketingConsentListener` 하나입니다. 판정과 기록을 직접 하지 않고 `MarketingConsentService` 와
+동의 흐름의 리스너는 `MarketingConsentListener` 하나입니다(`ConsentQueryListener` 는 다른 확장의 동의 조회에 답하고,
+`UnsubscribeUrlListener` 는 광고 메일의 수신거부 주소를 발급한다). 판정과 기록을 직접 하지 않고 `MarketingConsentService` 와
 `Fields\MarketingConsentFields`(항목 선언, 지금 받는 항목, 약관 링크)에 위임합니다. 데이터 접근은
 Repository 인터페이스 주입으로만 하며, `Model::query()`, `DB::table()`, `$row->save()` 를 직접 부르지 않습니다.
 
-동의 이력의 출처(`register` / `admin` / `profile`)는 리스너가 아니라 저장소 어댑터가 회원 항목의 표면에서
+동의 이력의 출처(`register` / `admin` / `profile` / `unsubscribe_link`)는 리스너가 아니라 저장소 어댑터가 회원 항목의 표면에서
 정합니다(`signup` → `register`, `admin_create`와 `admin_update` → `admin`, `self_update`와 `required_info` →
 `profile`). 요청 경로를 읽지 않으므로 화면 없는 경로에서도 출처가 맞습니다. 새 표면에서 동의를 받게 되면
 그 표면의 출처를 어댑터에서 구분해야 합니다 — 구분하지 않은 표면은 요청한 사람이 본인이면 `profile`,
-아니면 `admin` 으로 기록됩니다.
+아니면 `admin` 으로 기록됩니다. 메일 수신거부(링크, 헤더 원클릭)는 회원 항목 표면을 거치지 않으므로
+`UnsubscribeService` 가 `unsubscribe_link` 로 기록합니다.
 <!-- @intent END -->
 
 ## 레이아웃 확장

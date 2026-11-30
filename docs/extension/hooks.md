@@ -390,6 +390,17 @@ if ($order->isGuestOrder() && $phone !== '') {
 본문을 만드는 채널 드라이버는 `getData()` 대신 `$notification->getDataFor($notifiable)` 로 같은 값을 받습니다.
 상세: [알림 시스템 — 언어별 변수 값](../backend/notification-system.md#언어별-변수-값-720).
 
+### 광고성 메일 수신거부 훅 (7.2.2)
+
+광고성 메일은 도메인이 `data` 에 예약 키 `GenericNotification::MARKETING_KEY`(`'_marketing'`)를 `true` 로 싣습니다.
+그러면 코어가 회원 수신자의 메일을 만들 때 아래 필터로 수신거부 주소를 묻습니다.
+
+| 훅 | 타입 | 인자 | 시점 |
+| --- | --- | --- | --- |
+| `core.mail.filter_unsubscribe_url` | filter | `(?array $urls, User $user, string $type, array $data)` — 첫 인자 기본값 `null` | 광고성 메일의 본문 치환 직전. `['header' => API 주소, 'page' => 화면 주소]` 를 돌려주면 `header` 는 `List-Unsubscribe` 헤더로, `page` 는 변수 `{unsubscribe_url}` 과 자동 안내 문단의 링크로 쓴다. 둘 중 하나라도 http(s) 주소가 아니면 둘 다 버린다 |
+
+상세: [알림 시스템 — 광고성 메일과 원클릭 수신거부](../backend/notification-system.md#광고성-메일과-원클릭-수신거부-722).
+
 ### 알림 정의 시딩 계약 (7.1.0)
 
 채널을 제공하는 확장이 **모든 도메인의 알림 정의에 자기 채널 템플릿을 더할 때** 답하는 코어 훅입니다.
@@ -527,6 +538,7 @@ public static function getSubscribedHooks(): array
 | `core.field_definition.after_update` | action | `(FieldDefinition $definition, array $attributes)` — `$attributes` 는 실제로 저장한 속성(잠긴 속성은 빠져 있다) | 운영자가 항목 설정을 고친 뒤. 선언 항목의 사용, 필수 변경도 여기로 온다 |
 | `core.field_definition.after_delete` | action | `(FieldDefinition $snapshot)` — 삭제 직전의 사본 | 운영자가 추가 항목과 그 값을 지운 뒤 |
 | `core.user.fields.after_update` | action | `(User $user, array $changes, string $surface)` — `$changes` = `항목 키 => ['old' => 값, 'new' => 값]` | 회원 수정으로 컬럼이 아닌 항목 값(운영자 추가 항목, 확장 핸들러 항목)이 실제로 바뀐 뒤. `core.user.after_update` 뒤에 발화하고 바뀐 것이 없으면 발화하지 않는다. 회원 행의 스냅샷에는 이 값이 없으므로 항목 값 변경을 기록하려면 이 액션을 구독한다 |
+| `core.user.profile_visibility_changed` | action | `(User $user, bool $public)` | 회원이 내 정보 수정(`PUT /api/me`)에서 프로필 공개 여부를 실제로 바꾼 뒤(7.2.2). 같은 값으로 다시 저장하거나 관리자 경로로 보낸 값은 버려져 발화하지 않는다. 공개 프로필을 미리 그려 두거나 캐시하는 쪽이 구독한다(코어 SEO 캐시 무효화가 이 액션을 쓴다) |
 | `core.user.nickname_rejected` | action | `(User $user, string $nickname, string $reason, array $context)` — `$reason` = `duplicate`, `forbidden_word`, `change_interval`, `$context` = `surface`, `operation`(`register`, `update`) | 닉네임이 닉네임 정책에 걸렸는데 호출 쪽이 옵션 `nickname_policy => 'skip_field'` 로 닉네임만 버리고 저장하게 한 경우(화면 없는 외부 인증 가입과 동기화). 옵션이 없는 요청은 이 액션 없이 422 로 끝난다 |
 | `core.user.field_file.after_upload` | action | `(User $owner, FieldDefinition $definition, Attachment $attachment)` | 회원의 파일, 이미지 항목에 파일을 올린 뒤 |
 | `core.user.field_file.after_delete` | action | `(User $owner, FieldDefinition $definition, int $attachmentId)` | 회원의 파일, 이미지 항목에서 파일을 지운 뒤 |

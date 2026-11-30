@@ -208,6 +208,12 @@
                   <span class="text-primary text-sm">{{user?.data?.email_verified_at ? '$t:admin.users.form.fields.email_verified' : '$t:admin.users.detail.not_verified'}}</span>
                 </div>
               </div>
+              <!-- 프로필 공개 — 회원이 마이페이지에서 고르는 값을 읽기 전용으로 보인다(관리자는 바꾸지 않는다). 응답을 받은 뒤에만 그린다. -->
+              <div data-ref="field_profile_public" data-if="{{user !== undefined &amp;&amp; !!user?.data}}">
+                <label class="text-label-subtle block font-medium mb-1">$t:admin.users.detail.profile_public.label</label>
+                <span data-if="{{user?.data?.profile_public === false}}" data-testid="user-detail-profile-private" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200">$t:admin.users.detail.profile_public.private</span>
+                <span data-if="{{user?.data?.profile_public !== false}}" data-testid="user-detail-profile-public" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">$t:admin.users.detail.profile_public.public</span>
+              </div>
             </div>
           </div>
         </div>

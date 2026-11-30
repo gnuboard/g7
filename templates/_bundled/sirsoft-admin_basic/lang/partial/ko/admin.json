@@ -582,6 +582,11 @@
         "count": "{{count}}건",
         "empty": "저장된 검색어가 없습니다."
       },
+      "profile_public": {
+        "label": "프로필 공개",
+        "public": "공개",
+        "private": "비공개"
+      },
       "revoke_sessions": {
         "button": "모든 기기에서 로그아웃",
         "confirm_title": "모든 기기에서 로그아웃",
@@ -2607,7 +2612,9 @@
     "member": {
       "sub_tabs": {
         "fields": "가입 항목",
-        "nickname": "닉네임 정책"
+        "nickname": "닉네임 정책",
+        "profile": "프로필 공개",
+        "avatar": "프로필 이미지"
       },
       "display_name": {
         "sub_tab": "표시 이름",
@@ -2650,6 +2657,11 @@
           "require_existing_hint": "켜면 닉네임이 비어 있는 기존 회원이 로그인했을 때 닉네임부터 입력하게 합니다.",
           "already_required": "기존 회원에게도 닉네임 입력을 이미 요구하고 있습니다."
         },
+        "max_length": "최대 글자 수",
+        "max_length_unit": "자",
+        "max_length_hint": "다른 사람에게 보이는 이름을 이 글자 수까지 보이고 뒤에 …을 붙입니다. 관리자 화면, 알림, 내 이름은 자르지 않습니다. 0 이면 자르지 않습니다.",
+        "max_length_preview": "미리보기:",
+        "max_length_sample": "가나다라마바사아자차",
         "lock_link": "표시 이름 설정 보기",
         "usage": {
           "title": "표시 이름에 쓰이고 있어 삭제할 수 없습니다.",
@@ -2837,6 +2849,7 @@
             "require_existing_members": "기존 회원에게도 입력 요구",
             "require_existing_locked": "「관리자만 수정」「관리자만 열람」 범위에서는 기존 회원에게 입력을 요구할 수 없습니다.",
             "public_profile": "공개 프로필 노출",
+            "public_profile_hint": "켜면 이 항목 값이 공개 프로필에 보입니다. 회원이 프로필을 비공개로 하면 보이지 않습니다.",
             "admin_list_column": "회원 목록 열",
             "admin_searchable": "회원 검색",
             "unique": "중복 금지",
@@ -2879,6 +2892,26 @@
         "change_interval_unit": "일",
         "change_interval_hint": "닉네임을 바꾼 뒤 다시 바꿀 수 있을 때까지의 날 수입니다. 0 이면 제한이 없습니다.",
         "display_note": "표시 이름이 닉네임을 쓰는 동안 닉네임은 필수입니다."
+      },
+      "profile": {
+        "title": "프로필 공개",
+        "description": "회원은 마이페이지에서 자기 프로필을 공개할지 고릅니다. 아래 「저장」을 눌러야 적용됩니다.",
+        "change_interval": "공개 설정 재변경 기간",
+        "change_interval_unit": "일",
+        "change_interval_hint": "회원이 공개 설정을 바꾼 뒤 다시 바꾸기까지 기다릴 날 수. 0 이면 제한 없음"
+      },
+      "avatar": {
+        "title": "프로필 이미지",
+        "description": "회원 프로필 이미지의 표시와 올리기 제한을 정합니다. 아래 「저장」을 눌러야 적용됩니다.",
+        "icon_enabled": "이름 옆 프로필 이미지 표시",
+        "icon_enabled_desc": "끄면 다른 회원 이름 옆의 프로필 이미지를 숨깁니다. 내 계정의 이미지와 공개 프로필의 큰 이미지는 그대로 보입니다.",
+        "max_size": "최대 용량",
+        "max_size_hint": "회원이 올릴 수 있는 프로필 이미지 한 장의 최대 용량입니다. 64KB 부터 10240KB 까지 정할 수 있습니다.",
+        "max_width": "최대 가로",
+        "max_height": "최대 세로",
+        "max_dimensions_hint": "0 이면 업로드 설정의 이미지 상한을 따릅니다. 넘는 이미지는 비율을 지켜 자동으로 줄입니다.",
+        "permission_note": "올릴 수 있는 역할은 역할 관리에서 「프로필 이미지 올리기」 권한으로 정합니다.",
+        "roles_link": "역할 관리로 가기"
       }
     },
     "identity": {

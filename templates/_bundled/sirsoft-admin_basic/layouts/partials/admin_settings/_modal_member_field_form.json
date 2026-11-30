@@ -3410,7 +3410,7 @@
                                                             "name": "Checkbox",
                                                             "actions": [
                                                                 {
-                                                                    "comment": "공개 프로필 노출. 다른 회원이 보는 프로필에 이 값을 보인다.",
+                                                                    "comment": "공개 프로필 노출. 다른 회원이 보는 프로필에 이 값을 보인다. 회원이 프로필을 비공개로 하면 보이지 않는다.",
                                                                     "type": "change",
                                                                     "handler": "setState",
                                                                     "params": {
@@ -3432,6 +3432,15 @@
                                                             "text": "$t:admin.settings.member.fields.form.opt.public_profile"
                                                         }
                                                     ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "P",
+                                                    "props": {
+                                                        "data-testid": "member-field-form-public_profile-hint",
+                                                        "className": "form-hint break-words"
+                                                    },
+                                                    "text": "$t:admin.settings.member.fields.form.opt.public_profile_hint"
                                                 },
                                                 {
                                                     "type": "basic",

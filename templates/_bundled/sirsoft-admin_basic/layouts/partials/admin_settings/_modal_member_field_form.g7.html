@@ -661,12 +661,13 @@
               <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                 <checkbox data-testid="member-field-form-public_profile" checked="{{_global.member_field_form_modal?.form?.public_profile === true}}" disabled="{{(_global.member_field_form_modal?.readOnly === true || _global.member_field_form_modal?.isSaving === true) || !!_global.member_field_form_modal?.form?.locks?.public_profile}}">
                   <on type="change">
-                    <!-- 공개 프로필 노출. 다른 회원이 보는 프로필에 이 값을 보인다. -->
+                    <!-- 공개 프로필 노출. 다른 회원이 보는 프로필에 이 값을 보인다. 회원이 프로필을 비공개로 하면 보이지 않는다. -->
                     <set-state target="global" member_field_form_modal.form.public_profile="{{$event.target.checked}}" :member_field_form_modal.dirty="true"/>
                   </on>
                 </checkbox>
                 <span>$t:admin.settings.member.fields.form.opt.public_profile</span>
               </label>
+              <p data-testid="member-field-form-public_profile-hint" class="form-hint break-words">$t:admin.settings.member.fields.form.opt.public_profile_hint</p>
               <span data-if="{{(_global.member_field_form_modal?.errors?.errors?.['public_profile']?.[0] ?? '') !== ''}}" class="form-error">{{(_global.member_field_form_modal?.errors?.errors?.['public_profile']?.[0] ?? '')}}</span>
             </div>
             <div>

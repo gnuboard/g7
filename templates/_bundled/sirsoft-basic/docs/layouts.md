@@ -7,12 +7,12 @@
 회원·비회원 주문상세의 클레임 신청 버튼은 상품 목록 바로 아래에서 환불 빨강·반품 주황·교환 파랑으로 표시한다. 공통 클레임 목록의 탭·페이지는 로컬 상태와 `replaceUrl`을 갱신한 뒤 `claims` 데이터소스만 동기 재조회하여 스크롤을 유지한다. 탭 대기 중에는 스피너와 `aria-disabled`·액션 가드를 함께 사용해 포커스와 중복 클릭 방지를 유지한다. 다른 비동기 신청·저장 버튼은 기존 `Icon` 스피너와 `disabled` 패턴을 따른다.
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 215개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 216개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
 | `(root)` | 2개 |
-| `auth` | 6개 |
+| `auth` | 7개 |
 | `board` | 5개 |
 | `errors` | 7개 |
 | `mypage` | 19개 |
@@ -31,6 +31,7 @@
 | `login` | `auth` | 화면 | `_user_base` |
 | `register` | `auth` | 화면 | `_user_base` |
 | `reset_password` | `auth` | 화면 | `_user_base` |
+| `unsubscribe` | `auth` | 화면 | `_user_base` |
 | `boards` | `board` | 화면 | `_user_base` |
 | `form` | `board` | 화면 | `_user_base` |
 | `index` | `board` | 화면 | `_user_base` |
@@ -322,6 +323,7 @@
 | `/reset-password` | `auth/reset_password` | - |
 | `/identity/challenge` | `auth/identity_challenge` | - |
 | `/identity/verify` | `auth/identity_verify` | - |
+| `/unsubscribe` | `auth/unsubscribe` | - |
 | `/boards` | `board/boards` | - |
 | `/boards/popular` | `board/popular` | - |
 | `/board/:slug` | `board/index` | - |
@@ -597,6 +599,7 @@ _user_base.g7.html (베이스 레이아웃)
 │   ├── reset_password.g7.html (비밀번호 재설정)
 │   ├── identity_challenge.g7.html (2단계 인증 챌린지)
 │   ├── identity_verify.g7.html (본인인증 메일 링크 착지 — 확인만, 결과는 인증을 시작한 화면이 받음)
+│   ├── unsubscribe.g7.html (광고 메일 수신거부 확인 — 여는 것만으로는 철회하지 않고 [수신거부] 버튼이 마케팅 플러그인 API 를 부름. 상태 confirm/done/already/invalid, 429 는 토스트. 마케팅 플러그인이 켜져 있을 때만 라우트가 실림)
 │   └── partials/auth/
 │       ├── _login_form.g7.html (로그인 폼)
 │       ├── _register_form.g7.html (회원가입 폼)
@@ -721,8 +724,8 @@ _user_base.g7.html (베이스 레이아웃)
 │   ├── profile-edit.g7.html (프로필 수정)
 │   ├── required-info.g7.html (추가 정보 입력 — 기존 회원에게도 입력을 요구한 필수 항목이 비어 있는 회원이 로그인 뒤 거치는 화면, 저장하면 redirect 로, 없으면 홈으로)
 │   │   └── partials/mypage/profile/
-│   │       ├── _view.g7.html (프로필 보기 섹션 — 국가는 응답의 country_name 으로 이름 표시)
-│   │       ├── _edit.g7.html (프로필 수정 섹션 — 국가 선택은 profile-edit 의 countryList define)
+│   │       ├── _view.g7.html (프로필 보기 섹션 — 국가는 응답의 country_name 으로 이름 표시, 프로필 공개 여부 한 줄)
+│   │       ├── _edit.g7.html (프로필 수정 섹션 — 국가 선택은 profile-edit 의 countryList define, 프로필 공개 토글)
 │   │       ├── _password_verify_section.g7.html (비밀번호 확인)
 │   │       ├── _modal_withdraw.g7.html (회원 탈퇴)
 │   │       └── _modal_logout_all_devices.g7.html (모든 기기에서 로그아웃 확인 — 내 정보 보안 카드)
@@ -827,8 +830,8 @@ _user_base.g7.html (베이스 레이아웃)
 │               └── _section.g7.html (페이지 결과 섹션)
 │
 ├── 사용자 (users/)
-│   ├── show.g7.html (사용자 프로필)
-│   └── posts.g7.html (사용자 게시글)
+│   ├── show.g7.html (사용자 프로필 — 비공개 회원이면 이름과 안내 한 줄만, 공개면 공개 회원 항목 목록)
+│   └── posts.g7.html (사용자 게시글 — 비공개 회원의 403 은 알림 없이 넘김)
 │
 ├── 페이지 (page/)
 │   └── show.g7.html (정적 페이지)
@@ -1218,6 +1221,20 @@ slots.content:
 부르지 않고 전역 선호값(`preferredCurrency`·`preferredShippingCountry`)만 맞춥니다 — 저장이 두 요청으로
 갈라지면 한쪽만 실패한 채 저장 완료가 뜨는 상태가 생깁니다.
 
+**프로필 공개 (1.4.2, 코어 7.2.2)**: `_edit.g7.html` 의 표시 이름 종류 아래 「프로필 공개」 토글(`data-testid="profile-public-toggle"`)은
+폼 상태 `profileEditForm.profile_public` 에 담겨 같은 `PUT /api/me` 로 갑니다. 받은 값(`user.data.profile_public`)과 다를 때만
+본문에 싣습니다 — 재변경 기간 중이면 서버가 바뀐 값만 422(`errors.profile_public`)로 거절하므로 다른 칸만 고친 저장이 막히지 않습니다.
+`profile_public_next_changeable_at` 이 미래면 토글을 잠그고 바꿀 수 있는 날을 보입니다. 보기 화면(`_view.g7.html`)은 「프로필 공개: 공개/비공개」
+한 줄을 보입니다. 받은 값이 없으면(옛 서버) 공개로 봅니다.
+
+**프로필 이미지 (1.4.2)**: 보기, 수정 화면의 `<avatar-uploader>` 는 `maxSizeKb="{{_global.settings?.member?.avatar_max_size_kb ?? 2048}}"`
+로 서버와 같은 용량 상한을 쓰고, 본인 응답 `can_upload_avatar` 가 false 면 올리기 단추 없이 지우기만 보입니다.
+
+**이름 옆 프로필 이미지 (1.4.2)**: 게시판 목록(기본, 카드, 갤러리), 글 상세 작성자, 댓글과 답글 작성자, 인기 글, 신고 창, 상품 후기 카드와
+후기 이미지 창의 남의 `<avatar>` 에는 `if="{{_global.settings?.member?.avatar_icon_enabled !== false}}"` 가 달려, 운영자가
+환경설정 > 회원 > 프로필 이미지의 「이름 옆 프로필 이미지 표시」를 끄면 이름만 보입니다. 공개 프로필 화면의 큰 이미지와 본인 입력칸의
+아바타는 이 설정과 무관합니다.
+
 **저장 국가가 배송 불가로 내려간 경우**: 운영자가 회원이 저장해 둔 배송국가를 배송 가능 목록에서 내리면 헤더·주문서·
 서버는 기본 국가로 계산합니다. 내 정보(`_view.g7.html`)·내 정보 수정(`_edit.g7.html`)의 배송국가 칸은 그때
 「{저장 국가}은(는) 지금 배송할 수 없는 국가라 적용되지 않습니다. 지금 적용 중인 배송국가: {국가}」 를 보입니다
@@ -1280,6 +1297,12 @@ slots.content:
 글 목록·건수 데이터 소스는 `auth_mode="optional"` 이다. 로그인한 방문자는 토큰을 실어 자신이 읽을 수 있는
 게시판(회원전용 등)의 글까지 보고, 비로그인 방문자는 토큰 없이 요청해 공개 게시판 기준으로 본다(서버
 `optional.sanctum`). `required` 로 두면 비로그인 방문자에게는 요청을 건너뛰어 공개 프로필이 빈다.
+
+**비공개 프로필 (1.4.2, 코어 7.2.2)**: 프로필 데이터 소스도 `auth_mode="optional"` 이다 — 토큰이 없으면 서버가 본인을 알아보지 못해
+본인에게도 비공개 안내가 보인다. `profile.data.is_private` 이면 아바타 자리에 기본 사람 아이콘, 이름, 「이 회원은 프로필을 공개하지
+않았습니다」만 보이고 통계와 최근 글은 그리지 않는다. 게시판의 글 목록, 통계 API 가 비공개 회원에게 돌려주는 403(`profile_private`)은
+`postStats`, `recentPosts`, 글 목록 데이터 소스의 `on-code code="403"` → `suppress` 로 알림 없이 넘긴다. 공개면 자기소개 아래에
+운영자가 「공개 프로필 노출」로 연 회원 항목(`profile.data.fields`)을 「라벨 : 값」 목록으로 보인다.
 
 ##### 정적 페이지 (page/show.g7.html)
 

@@ -3,6 +3,7 @@
 namespace App\Listeners\Fields;
 
 use App\Contracts\Extension\HookListenerInterface;
+use App\Contracts\Repositories\UserRepositoryInterface;
 use App\Fields\FieldRegistry;
 use App\Fields\FieldSet;
 use App\Fields\Storage\FieldFileStorage;
@@ -93,7 +94,14 @@ class FieldAttachmentAccessListener implements HookListenerInterface
             return $definition->edit_scope !== FieldDefinition::SCOPE_ADMIN_ONLY;
         }
 
-        return $definition->enabled && $definition->public_profile && $definition->type === 'image'
-            && $definition->edit_scope !== FieldDefinition::SCOPE_ADMIN_ONLY;
+        if (! ($definition->enabled && $definition->public_profile && $definition->type === 'image'
+            && $definition->edit_scope !== FieldDefinition::SCOPE_ADMIN_ONLY)) {
+            return false;
+        }
+
+        // 회원이 프로필을 비공개로 골랐으면 공개 항목 이미지도 남에게 내주지 않는다(7.2.2).
+        $owner = app(UserRepositoryInterface::class)->findById((int) $attachment->attachmentable_id);
+
+        return $owner !== null && $owner->isProfileVisibleTo($viewer);
     }
 }

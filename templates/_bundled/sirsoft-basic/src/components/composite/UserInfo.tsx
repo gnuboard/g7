@@ -89,7 +89,15 @@ export interface AuthorInfo {
   status?: 'active' | 'inactive' | 'blocked' | 'withdrawn' | 'dormant' | 'pending_verification';
   /** 비회원 여부 */
   is_guest?: boolean;
+  /**
+   * 프로필 공개 여부(게시판 글·댓글 작성자 블록, 커머스 공개 후기 user 블록, 코어 7.2.2+).
+   * false 면 기본 메뉴의 [프로필 보기]·[작성 글] 을 숨긴다. 값이 없으면(옛 서버) 공개로 본다
+   */
+  profile_public?: boolean;
 }
+
+/** 프로필이 비공개일 때 숨기는 기본 메뉴 항목 키 — 공개 프로필·작성 글 모아보기 화면으로 가는 두 항목 */
+const PRIVATE_PROFILE_HIDDEN_KEYS = ['view_profile', 'view_posts'];
 
 export interface UserInfoProps {
   /**
@@ -311,10 +319,14 @@ export const UserInfo: React.FC<UserInfoProps> = ({
       return menuItems.filter((item) => item.show !== false);
     }
 
-    // 기본 메뉴에서 숨길 항목 제거
+    // 기본 메뉴에서 숨길 항목 제거 — 작성자가 프로필을 비공개로 했으면(`profile_public === false`) 프로필·작성 글 두 항목도 뺀다.
+    // 두 화면과 그 API 가 비공개 회원을 막으므로(403) 눌러도 갈 곳이 없다. 값이 없는 옛 응답은 그대로 보인다
+    const isProfilePrivate = author?.profile_public === false;
     const defaultItems = createDefaultMenuItems();
     let items = defaultItems.filter(
-      (item) => !hideMenuItems.includes(item.key) && item.show !== false
+      (item) => !hideMenuItems.includes(item.key)
+        && item.show !== false
+        && !(isProfilePrivate && PRIVATE_PROFILE_HIDDEN_KEYS.includes(item.key))
     );
 
     // 추가 항목 병합
@@ -323,7 +335,7 @@ export const UserInfo: React.FC<UserInfoProps> = ({
     }
 
     return items;
-  }, [menuItems, hideMenuItems, appendMenuItems]);
+  }, [menuItems, hideMenuItems, appendMenuItems, author?.profile_public]);
 
   // 드롭다운 위치 계산 (뷰포트 기준 fixed 위치 — Portal 사용)
   const updateMenuPosition = useCallback(() => {
@@ -424,6 +436,20 @@ export const UserInfo: React.FC<UserInfoProps> = ({
   const nameButtonClass = (showDropdown || clickable)
     ? `${defaultColorClass} hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer font-medium truncate max-w-32`.trim()
     : `${defaultColorClass} font-medium truncate max-w-32`.trim();
+
+  // 비공개 프로필이라 드롭다운에 남은 항목이 없으면 이름을 누를 수 없는 글로 그린다 — 빈 메뉴를 여는 단추(aria-haspopup)를 두지 않는다
+  if (showDropdown && author?.profile_public === false && finalMenuItems.length === 0) {
+    return (
+      <Div className={`relative inline-block ${className}`} id={id} {...editorAttrs}>
+        <Div className={LAYOUT_CLASSES[layout]}>
+          <Span className={`${defaultColorClass} font-medium truncate max-w-32`.trim()} title={actualName} data-testid="userinfo-name-private">
+            {actualName}
+          </Span>
+          <SubText text={subText} title={subTextTitle} />
+        </Div>
+      </Div>
+    );
+  }
 
   return (
     // 메뉴(포털) 안 어디에서든 Esc 로 닫고 이름 단추로 돌아간다 — 종전에는 바깥 클릭과 스크롤로만 닫혔다

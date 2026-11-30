@@ -137,7 +137,7 @@
         <div class="px-5 py-3 bg-gray-50 dark:bg-gray-900/30">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2 min-w-0">
-              <avatar data-type="composite" author="{{post?.author}}" size="xs" class="{{(post?.status === 'blinded' || post?.deleted_at) ? 'opacity-40' : ''}}"/>
+              <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{post?.author}}" size="xs" class="{{(post?.status === 'blinded' || post?.deleted_at) ? 'opacity-40' : ''}}"/>
               <user-info data-type="composite" author="{{post?.author}}" :showDropdown="true" :stopPropagation="true" class="relative z-20 text-xs font-medium {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-muted' : 'text-gray-700 dark:text-gray-300'}}"/>
               <span class="text-xs text-muted">·</span>
               <span class="text-xs {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-muted' : 'text-muted'}}" title="{{post?.created_at ?? ''}}">{{post?.created_at_formatted ?? ''}}</span>

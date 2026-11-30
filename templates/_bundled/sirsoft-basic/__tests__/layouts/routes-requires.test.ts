@@ -87,6 +87,7 @@ describe('routes.json requires', () => {
     // @effects core_routes_have_no_requires
     it('나머지(홈·인증·회원 프로필·코어 마이페이지·검색·오류)는 requires 가 없다 — 모듈이 모두 꺼져도 사이트가 선다', () => {
         const guarded = new Set([
+            '/unsubscribe',
             ...BOARD_PATHS,
             ...SHOP_MYPAGE_PATHS,
             '/mypage/inquiries',
@@ -95,18 +96,30 @@ describe('routes.json requires', () => {
         const rest = routes.filter((r) => !guarded.has(r.path) && !r.path.startsWith(SHOP_PREFIX));
         expect(rest.map((r) => r.path)).toEqual(expect.arrayContaining(['/', '/login', '/register', '/users/:userId', '/search', '/mypage/profile', '/mypage/notifications', '/mypage/activity']));
         rest.forEach((r) => expect(r.requires, r.path).toBeUndefined());
-        // 표의 행 수 합계 = 9 + 14 + 11 + 1 + 1 = 36 (쇼핑 경로에 리뷰 모아보기, 쿠폰존·쿠폰함·내 리뷰 추가)
-        expect(routes.filter((r) => r.requires).length).toBe(36);
+        // 표의 행 수 합계 = 9 + 14 + 11 + 1 + 1 = 36 (쇼핑 경로에 리뷰 모아보기, 쿠폰존·쿠폰함·내 리뷰 추가) + 플러그인 화면 1(수신거부)
+        expect(routes.filter((r) => r.requires).length).toBe(37);
     });
 
     // @scenario surface=routes
     // @effects routes_require_their_module
-    it('requires 는 modules 키 하나의 식별자 배열이고, 식별자는 template.json integrations 에 선언된 모듈이다', () => {
+    it('광고 메일 수신거부 확인 화면(/unsubscribe)은 마케팅 플러그인을 요구한다 — 플러그인이 꺼지면 수신거부 API 도 없다', () => {
+        expect(route('/unsubscribe').requires).toEqual({ plugins: ['sirsoft-marketing'] });
+    });
+
+    // @scenario surface=routes
+    // @effects routes_require_their_module
+    it('requires 는 modules 또는 plugins 키 하나의 식별자 배열이고, 식별자는 template.json integrations 에 선언된 확장이다', () => {
         const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../template.json'), 'utf8'));
-        const declared = Object.keys(manifest.integrations?.modules ?? {});
+        const declared = {
+            modules: Object.keys(manifest.integrations?.modules ?? {}),
+            plugins: Object.keys(manifest.integrations?.plugins ?? {}),
+        };
         routes.filter((r) => r.requires).forEach((r) => {
-            expect(Object.keys(r.requires!), r.path).toEqual(['modules']);
-            r.requires!.modules!.forEach((id) => expect(declared, `${r.path} → ${id}`).toContain(id));
+            const keys = Object.keys(r.requires!);
+            expect(keys, r.path).toHaveLength(1);
+            const type = keys[0] as 'modules' | 'plugins';
+            expect(['modules', 'plugins'], r.path).toContain(type);
+            r.requires![type]!.forEach((id) => expect(declared[type], `${r.path} → ${id}`).toContain(id));
         });
     });
 });

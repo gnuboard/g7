@@ -89,6 +89,10 @@ class MarketingConsentFieldHandler implements FieldValueHandlerInterface
      * | self_update, required_info | profile |
      * | 그 밖(확장 표면) | 요청한 사람이 본인이 아니면 admin, 본인이면 profile |
      *
+     * 회원 항목 표면을 거치지 않는 경로는 이 표 밖에서 정한다 — 메일의 수신거부 링크와 헤더 원클릭
+     * (`UnsubscribeController`)은 `unsubscribe_link` 로 기록한다. 이력 출처 값은 이 넷(register, admin,
+     * profile, unsubscribe_link)이며, 관리자 회원 상세의 이력 표시도 이 넷을 나눠 보인다.
+     *
      * @param  FieldContext  $context  요청 문맥
      * @param  User  $owner  값의 소유자
      * @return string 변경 경로 (register|admin|profile)

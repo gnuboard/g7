@@ -1,0 +1,17 @@
+feature: sirsoft-basic 회원 정보 공개 선택 — 비공개 회원을 비로그인으로 보기 (E2E)
+
+description: |
+  회원이 공개 여부를 비공개로 저장하면 본인은 자기 프로필을 전부 보고, 비로그인 방문자는 공개 프로필과 작성 글 화면에서 이름과 비공개 안내만 본다.
+  게시판 통계 403 은 알림 없이 삼키고, 글 보기의 작성자 이름 메뉴에는 [프로필 보기]·[작성 글] 이 없다. 모바일 390 에서 넘치지 않는다.
+  축 case 는 spec 의 시험 하나하나를 가리킨다.
+
+axes:
+  case: [owner_saved_private, guest_profile_private, guest_board_author_menu, guest_mobile_390]
+
+effects:
+  - profile_private_saved_and_owner_sees_all
+  - guest_sees_name_and_notice_only
+  - guest_author_menu_has_no_profile_links
+
+test_files:
+  - templates/_bundled/sirsoft-basic/tests/Playwright/specs/mypage-profile-visibility.spec.ts

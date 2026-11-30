@@ -95,7 +95,14 @@
 갱신하고 이력 한 줄(`action`, `source`, `ip_address`)을 적재한 뒤
 `sirsoft-marketing.user.consent_changed` 를 발행합니다. 이력의 출처는 요청 경로가 아니라 회원 항목의
 표면에서 정합니다(`signup` → `register`, `admin_create`와 `admin_update` → `admin`,
-`self_update`와 `required_info` → `profile`).
+`self_update`와 `required_info` → `profile`). 상태 갱신과 이력 적재는 한 트랜잭션이고, 훅은 커밋 뒤에 발행합니다.
+
+**광고 메일 수신거부(1.1.6)**: 코어가 광고성 메일(알림 data 의 `_marketing` 이 true)을 보낼 때 필터
+`core.mail.filter_unsubscribe_url` 로 묻고 → `UnsubscribeUrlListener` 가 서명한 주소 두 개를 돌려줌(헤더용 API
+`/api/plugins/sirsoft-marketing/unsubscribe?u=&c=&sig=`, 본문용 화면 `/unsubscribe?…`, 화면 주소 키 `marketing.unsubscribe`) →
+코어가 `List-Unsubscribe` 헤더와 본문 안내를 붙임 → 메일 앱의 원클릭 POST 나 확인 화면의 버튼이 `POST unsubscribe` 를 부름 →
+`UnsubscribeService` 가 서명(`src/Support/UnsubscribeSignature.php`, 만료 없는 HMAC)을 확인하고 이메일 수신(`email_subscription`)만
+출처 `unsubscribe_link` 로 철회합니다. 서명 불일치, 없는 회원, 탈퇴 회원, 형식 오류는 모두 같은 403 입니다.
 
 **채널 추가**: 운영자가 설정 화면에서 채널을 더함 → `PUT admin/channels` →
 `core.plugin_settings.filter_save_data` 필터가 저장 형태를 정규화 → `channels` 설정(JSON)에
@@ -119,8 +126,8 @@
 | 확장점 | 수 | 상세 |
 |---|---|---|
 | 발행 훅 | 5개 | [발행 훅](docs/extension-points.md#발행-훅) |
-| 구독 훅 | 7개 | [구독 훅](docs/extension-points.md#구독-훅) |
-| 훅 리스너 | 2개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
+| 구독 훅 | 8개 | [구독 훅](docs/extension-points.md#구독-훅) |
+| 훅 리스너 | 3개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
 | 레이아웃 확장 | 1개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
 | 미들웨어 | 0개 | [미들웨어](docs/extension-points.md#미들웨어) |
 | 브로드캐스트 채널 | 0개 | [브로드캐스트 채널](docs/extension-points.md#브로드캐스트-채널) |
@@ -186,6 +193,8 @@
 |---|---|---|
 | 동의 항목을 추가하려고 `user_marketing_consents` 에 컬럼을 더하기 | `channels` 설정에 항목을 추가 (EAV 구조) | 항목마다 컬럼을 만들면 운영자가 채널을 늘릴 때마다 배포가 필요해진다 — 이 플러그인이 존재하는 이유가 사라진다 |
 | 동의 상태만 갱신하고 이력을 남기지 않기 | 상태 갱신과 이력 적재를 같은 트랜잭션에 | 이력이 없는 동의는 법적 근거로 쓸 수 없다. "언제 어느 경로로 동의했는가"가 동의 그 자체다 |
+| 수신거부 경로에서 `MarketingConsentService::updateConsent()` 를 거치지 않고 동의 테이블을 직접 고치거나, 다른 출처 값으로 기록하기 | `UnsubscribeService::unsubscribe()` 가 `updateConsent($id, 'email_subscription', false, 'unsubscribe_link')` 로 철회 | 직접 고치면 이력과 철회 훅이 빠지고, 출처가 다르면 관리자 이력 표에서 「메일 수신거부 링크」로 보이지 않는다 |
+| 수신거부 링크(GET)를 여는 것만으로 철회하기, 서명에 만료를 두기, 응답을 실패 사유별로 다르게 주기 | GET 은 확인 화면으로 302 만, 철회는 POST, 서명은 만료 없는 HMAC, 실패는 모두 같은 403 | 메일 보안 스캐너가 링크를 미리 열면 회원 모르게 철회된다. 몇 주 뒤에 연 광고 메일의 수신거부가 기한으로 실패하면 법정 수신거부 수단이 사라진다. 응답 차이로 회원 존재를 캐낼 수 있다 |
 | 동의 항목의 수정 범위를 관리자만 수정으로 바꾸거나 내 정보 수정 표면에서 빼기 | 본인 수정 범위(`edit_scope = self`)를 유지 — 내 정보 수정의 동의 칸은 코어 템플릿이 항목 계약대로 그린다 | 동의를 받은 경로와 철회 경로가 대칭이 아니면 그 동의는 무효가 된다 |
 | 코어 `User` 모델이나 회원 컨트롤러를 고쳐 동의 필드를 넣기 | 회원 항목 선언(`Plugin::getFields()`)과 저장소 어댑터(`MarketingConsentFieldHandler`) | 코어 수정은 업그레이드마다 충돌하고, 이 플러그인을 비활성화해도 필드가 남는다 |
 | 검증 규칙 필터(`core.user.*_validation_rules`)나 저장 액션 훅(`core.user.after_create`, `after_update`, `core.auth.after_register`)을 다시 구독해 동의 값을 처리하기 | 선언과 저장소 어댑터에만 맡긴다 | 같은 값이 두 번 검증되고 두 번 저장된다 — 이력과 동의 변경 훅이 두 번 남는다 |
@@ -200,10 +209,10 @@
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 13개 | `plugins/_bundled/sirsoft-marketing/tests` |
-| Vitest | 16개 | `vitest.config.ts` |
+| PHPUnit | 16개 | `plugins/_bundled/sirsoft-marketing/tests` |
+| Vitest | 17개 | `vitest.config.ts` |
 | Playwright | 1개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 24개 | `tests/scenarios` |
+| 시나리오 매니페스트 | 26개 | `tests/scenarios` |
 
 기저 TestCase: `tests/PluginTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

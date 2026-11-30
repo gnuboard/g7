@@ -1,0 +1,13 @@
+feature: sirsoft-basic 이름 클릭 메뉴 — 비공개 작성자의 프로필·작성 글 항목 숨김
+
+description: |
+  회원 정보 공개 선택, 프로필 이미지 설정의 기본 템플릿 화면 시험. 축 case 는 시험 하나하나를 가리킨다.
+
+axes:
+  case: [private_no_items_plain_name, private_keeps_appended, public_or_absent_shows_both, explicit_menu_untouched]
+
+effects:
+  - private_author_menu_hides_profile_links
+
+test_files:
+  - templates/_bundled/sirsoft-basic/src/components/composite/__tests__/user-info-menu-private.test.tsx

@@ -5,6 +5,24 @@
 >
 > 형식: [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)
 
+## [engine-v1.99.4] - 2026-11-29
+
+### Fixed
+
+- (engine-v1.99.4) 렌더러가 많은 화면에서 키 1개마다 렌더러 수만큼 화면 상태 `_local` 을 통째로 복사하던 비용을 줄였습니다. 자식 렌더러는 `deepMergeState(부모 _local, 부모 _local 의 얕은 사본)` 으로 화면 문맥을 만드는데, 같은 값끼리의 깊은 병합이라 결과는 부모와 값이 같은데도 일반 객체를 렌더러마다 전부 새로 만들었습니다(관리자 환경설정 회원 탭은 렌더러 1,737개 — 키 1개에 이 병합만 0.3~0.5초). 이제 `mergeChildRenderLocal` 이 `dynamicState` 가 부모 `_local` 의 얕은 사본이고 부모 `_local` 이 이미 「일반 객체로만 된」 병합 결과(WeakSet 표식)이면 복사하지 않고 그대로 씁니다. 표식은 얕은 사본과 실제로 병합한 결과와, 표식 있는 값에 일반 객체로만 된 `__g7ForcedLocalFields` 를 얹은 결과(`mergeForcedRenderLocal`)에만 붙고 루트 렌더러 합성 결과에는 붙지 않아, 루트 바로 아래 자식은 종전처럼 실제 병합하고(다시 그릴 때마다 새 객체) 그보다 깊은 렌더러가 그 객체를 함께 씁니다. 값·다시 그리는 렌더러 집합·횟수·저장소 A/B·pending·forced·override 처리는 그대로이고, 얕은 사본이 아닌 입력(슬롯처럼 등록 때 붙잡은 문맥과 지금 문맥을 함께 받는 렌더러)과 Date·클래스 인스턴스가 섞인 값은 종전대로 병합합니다. 렌더러 `_local` 의 중첩 객체를 제자리에서 바꾸는 코드는 엔진·번들 확장에 없습니다 — 바꾸는 경로를 더하면 공유 전제가 깨집니다. 오래된 구조라 특정 커밋의 회귀가 아닙니다. 잠금: `DynamicRenderer.childLocalShare.test.tsx`(실물 렌더러 fiber 로 깊은 렌더러의 `_local` 공유·값 동치·반복 행·세대가 다른 문맥 쌍·forced·errors·Date), `StateMerge.renderLocal.test.ts`(입력 모양 9종 사슬 동치), E2E `engine-render-local-share.spec.ts`.
+- (engine-v1.99.4) 문자열만으로 결과가 정해지는 판정 세 가지를 문자열별로 캐시합니다 — `hasPipes`(파이프 포함), `extractSingleBinding`(단일 `{{…}}` 바인딩과 안쪽 식), `mergeClasses` 의 클래스 토큰 그룹·변형 분류. 렌더러마다 같은 식·클래스를 다시 훑던 비용(요소가 많은 화면에서 키 1개에 각각 약 0.1초)을 줄입니다. 값을 담지 않는 판정 캐시라 화면 문맥과 무관하며, 1,000자(클래스 토큰은 200자) 넘는 문자열은 캐시하지 않고 상한을 넘으면 비웁니다. 클래스 캐시는 확장 앞글자 목록(`G7Config.extensionClassPrefixes`) 내용이 바뀌면 비웁니다. 잠금: `PureStringCaches.test.ts`.
+- (engine-v1.99.4) 관리자 환경설정 회원 탭 보이는 입력 칸 7개의 키 1개당 엔진 CPU 가 칸별 580~935ms → 236~316ms, 긴 작업 합이 376~632ms → 148~209ms 로 줄었습니다(engine-v1.99.3 번들과 교대 6회, 중앙값). 렌더러가 적은 마이페이지 회원정보 수정 15칸은 바로 붙은 구·신 쌍의 합 기준 6쌍 중 5쌍에서 10~30% 줄었습니다(이 복사의 몫이 작다). 키 1개에 커밋이 세 번(입력칸의 저장소 A setState · 자동바인딩 B 쓰기의 render:true 승격 루트 다시 그리기 · `[dataContext._local]` 효과의 A 정리)인 구조는 그대로라 긴 작업 약 0.15~0.2초가 남습니다.
+
+### Changed
+
+- (engine-v1.99.4) 자동바인딩 칸의 저장소 B 쓰기(`performStateUpdate` 의 `setLocal(patch, { render: false })`)가 render:true 로 승격되는 것은 의도된 계약임을 주석과 시험으로 못박았습니다. 이 호출에 `selfManaged: true` 를 줘 승격을 빼면 키당 다시 그리기가 줄지만, 다른 루트 렌더러가 친 값·hasChanges 를 다음 루트 다시 그리기까지 보지 못하고, override 키·forced 필드가 비워지지 않아 같은 화면 다시 받기(initLocal) 뒤 칸이 앞서 친 값으로 덮이며(화면 ≠ 상태), 다음 칸 입력이 그 앞 값을 B 에 되써 서버 값이 사라집니다. 검토 중 그렇게 바꿔 보았다가 되돌렸고, `TemplateApp.autoBindingRootRerender.test.tsx`(다른 루트·다시 받기·응답 도중 입력)가 잠급니다. 코드 동작은 바뀌지 않습니다.
+
+## [engine-v1.99.3] - 2026-11-28
+
+### Fixed
+
+- (engine-v1.99.3) 반복(`iteration`)·정렬 목록(`sortable`) 행 아래에서 computed 스코프 물려받기(engine-v1.74.0)가 적용되지 않아, 행 아래 첫 렌더러마다 computed 전체를 다시 계산하던 문제를 고쳤습니다. 행 문맥은 `{ ...부모 문맥, 행 변수 }` 라 물려받기 조건 「부모가 넘긴 문맥 그대로」 가 같은 객체 비교로 늘 거짓이었고, 정렬 목록에 `wrapperElement` 가 있으면 itemTemplate 의 자식(칸)이 각각 첫 렌더러라 칸마다 계산했습니다. 관리자 환경설정 › 회원 탭(회원 항목 표)에서 키 1개에 재계산 1,204회·표현식 평가 45,898회·긴 작업 약 1초 × 2 로 모든 입력칸이 버벅였습니다. 이제 행 문맥을 표시해 두고(`markIterationContext`), computed 정의가 그 행 변수(`item_var`·`index_var`·`{item_var}_index`, sortable `itemVar`·`indexVar`)를 바깥 문맥에서 읽지 않으면 부모 값을 물려받습니다. 읽는지 여부는 식 AST 의 자유 식별자로 판정하고(새 `collectFreeIdentifiers` — 식 안 함수 인자·점 뒤 이름·일반 객체 키는 제외), 파이프 식·`$switch` 객체·해석 못 하는 식은 이름이 글자로 나타나면 읽는 것으로 보고 종전대로 행마다 계산합니다. 행 변수를 읽는 computed 는 종전처럼 행별 값입니다. 같은 화면 실측: 재계산 1,204 → 1회, 표현식 평가 45,898 → 9,808회(2,034 → 114ms), 긴 작업 1,087+1,028 → 182+207ms. 안전 스위치 `computedScopeInheritance: false` 는 종전대로 물려받기 전체를 끕니다. 발생 시점: engine-v1.74.0(물려받기 도입 때 반복 행을 계산 경계로 둠, 7.1.x 부터 출시본 포함). 회귀 잠금: `DynamicRenderer.computedScopeIteration.test.tsx`(9건, 수정 전 엔진에서 3건 실패 확인), `ComputedEvaluator.test.ts` 「반복 행 문맥 물려받기 판정」(3건) (DynamicRenderer.tsx, helpers/ComputedIterationScope.ts 신설, helpers/ComputedEvaluator.ts, SafeExpressionEvaluator.ts)
+
 ## [engine-v1.99.2] - 2026-11-25
 
 ### Fixed

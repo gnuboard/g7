@@ -9,7 +9,7 @@
 
 ## 목차
 
-- [코어](#코어) (750)
+- [코어](#코어) (752)
 - [기본 제공 확장](#기본-제공-확장) (19)
 - [사용 중단](#사용-중단)
 - [이름을 조립하는 발화처](#이름을-조립하는-발화처)
@@ -345,6 +345,7 @@
 | `core.layout_resolver.before_resolve` | action | 2 |  |
 | `core.layout_version.list_validation_rules` | filter | 2 |  |
 | `core.mail.after_send` | action | 1 |  |
+| `core.mail.filter_unsubscribe_url` | filter | 4 |  |
 | `core.mail.send_failed` | action | 1 |  |
 | `core.mail.send_skipped` | action | 1 |  |
 | `core.member_field.info_validation_rules` | filter | 2 |  |
@@ -755,6 +756,7 @@
 | `core.user.locked_fields` | filter | 3 |  |
 | `core.user.nickname_rejected` | action | 4 |  |
 | `core.user.profile_fields_validation_rules` | filter | 2 |  |
+| `core.user.profile_visibility_changed` | action | 2 |  |
 | `core.user.search_validation_rules` | filter | 2 |  |
 | `core.user.update_language_validation_rules` | filter | 2 |  |
 | `core.user.update_profile_validation_rules` | filter | 2 |  |

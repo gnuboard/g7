@@ -36,14 +36,15 @@ class DbTemplateMail extends Mailable
     /**
      * DbTemplateMail 생성자.
      *
-     * @param string $renderedSubject 변수 치환 완료된 제목
-     * @param string $renderedBody 변수 치환 완료된 HTML 본문
-     * @param string $recipientEmail 수신자 이메일 주소
-     * @param string $templateType 템플릿 유형 (예: welcome, reset_password)
-     * @param ExtensionOwnerType $extensionType 확장 타입 (core, module, plugin)
-     * @param string $extensionIdentifier 확장 식별자 (예: core, sirsoft-board)
-     * @param string $source 발송 출처 (예: notification, test_mail)
-     * @param string|null $recipientName 수신자 이름
+     * @param  string  $renderedSubject  변수 치환 완료된 제목
+     * @param  string  $renderedBody  변수 치환 완료된 HTML 본문
+     * @param  string  $recipientEmail  수신자 이메일 주소
+     * @param  string  $templateType  템플릿 유형 (예: welcome, reset_password)
+     * @param  ExtensionOwnerType  $extensionType  확장 타입 (core, module, plugin)
+     * @param  string  $extensionIdentifier  확장 식별자 (예: core, sirsoft-board)
+     * @param  string  $source  발송 출처 (예: notification, test_mail)
+     * @param  string|null  $recipientName  수신자 이름
+     * @param  string|null  $unsubscribeUrl  원클릭 수신거부 주소 (광고성 메일만, 있으면 List-Unsubscribe 헤더 2개를 넣는다 — 7.2.2)
      */
     public function __construct(
         private string $renderedSubject,
@@ -54,6 +55,7 @@ class DbTemplateMail extends Mailable
         private string $extensionIdentifier = 'core',
         private string $source = 'notification',
         private ?string $recipientName = null,
+        public ?string $unsubscribeUrl = null,
     ) {
         $this->to($this->recipientEmail, $this->recipientName);
     }
@@ -64,11 +66,11 @@ class DbTemplateMail extends Mailable
      * 메일 템플릿이 비활성이거나 미등록인 경우 사용합니다.
      * send() 시점에 로그 기록 + send_skipped 훅만 실행하고 실제 발송하지 않습니다.
      *
-     * @param string $recipientEmail 수신자 이메일 주소
-     * @param string $templateType 템플릿 유형
-     * @param ExtensionOwnerType $extensionType 확장 타입
-     * @param string $extensionIdentifier 확장 식별자
-     * @param string|null $recipientName 수신자 이름
+     * @param  string  $recipientEmail  수신자 이메일 주소
+     * @param  string  $templateType  템플릿 유형
+     * @param  ExtensionOwnerType  $extensionType  확장 타입
+     * @param  string  $extensionIdentifier  확장 식별자
+     * @param  string|null  $recipientName  수신자 이름
      * @return static 스킵 플래그가 설정된 인스턴스
      */
     public static function skipped(
@@ -128,20 +130,26 @@ class DbTemplateMail extends Mailable
      */
     public function headers(): Headers
     {
-        return new Headers(
-            text: [
-                'X-G7-Template-Type' => $this->templateType,
-                'X-G7-Extension-Type' => $this->extensionType->value,
-                'X-G7-Extension-Id' => $this->extensionIdentifier,
-                'X-G7-Source' => $this->source,
-            ],
-        );
+        $text = [
+            'X-G7-Template-Type' => $this->templateType,
+            'X-G7-Extension-Type' => $this->extensionType->value,
+            'X-G7-Extension-Id' => $this->extensionIdentifier,
+            'X-G7-Source' => $this->source,
+        ];
+
+        // 광고성 메일의 원클릭 수신거부(RFC 8058, 7.2.2) — 메일 앱의 「구독 취소」 버튼이 이 주소로 POST 를 보낸다.
+        if (is_string($this->unsubscribeUrl) && $this->unsubscribeUrl !== '') {
+            $text['List-Unsubscribe'] = '<'.$this->unsubscribeUrl.'>';
+            $text['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click';
+        }
+
+        return new Headers(text: $text);
     }
 
     /**
      * 메일을 발송하고, 실패 시 이력을 기록합니다.
      *
-     * @param MailerContract $mailer 메일러 인스턴스
+     * @param  MailerContract  $mailer  메일러 인스턴스
      * @return SentMessage|null 발송된 메시지
      *
      * @throws \Throwable 발송 실패 시 예외를 다시 던짐

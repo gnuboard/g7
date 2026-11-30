@@ -1772,6 +1772,14 @@
                                         {
                                             "id": "nickname",
                                             "label": "$t:admin.settings.member.sub_tabs.nickname"
+                                        },
+                                        {
+                                            "id": "profile",
+                                            "label": "$t:admin.settings.member.sub_tabs.profile"
+                                        },
+                                        {
+                                            "id": "avatar",
+                                            "label": "$t:admin.settings.member.sub_tabs.avatar"
                                         }
                                     ]
                                 }

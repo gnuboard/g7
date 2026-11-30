@@ -557,6 +557,7 @@
                                                         {
                                                             "type": "composite",
                                                             "name": "Avatar",
+                                                            "if": "{{_global.settings?.member?.avatar_icon_enabled !== false}}",
                                                             "props": {
                                                                 "author": "{{post?.author}}",
                                                                 "size": "xs",
@@ -824,6 +825,7 @@
                                                                 {
                                                                     "type": "composite",
                                                                     "name": "Avatar",
+                                                                    "if": "{{_global.settings?.member?.avatar_icon_enabled !== false}}",
                                                                     "props": {
                                                                         "author": "{{post?.author}}",
                                                                         "size": "xs",

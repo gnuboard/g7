@@ -1,7 +1,7 @@
 feature: 마이페이지 주문내역 레이아웃 구조
 
 description: |
-  사용자 템플릿의 마이페이지 주문 목록(orders.json · _list.json)과 주문 상세(show.json)가
+  사용자 템플릿의 마이페이지 주문 목록(orders.g7.html · _list.g7.html)과 주문 상세(show.g7.html)가
   모듈 API 를 바른 경로로 부르고, 서버가 만든 표기 필드와 어휘를 그대로 그리는지 잰다.
   API 계약 자체는 `mypage-order-api-contract.yaml` 이 맡는다.
 
@@ -12,7 +12,7 @@ description: |
   ③ 지운 옛 취소 모달의 흔적(모달 참조·로컬 상태·핸들러)이 남으면 누를 수 없는 버튼이 남는다.
 
 # axis 의미:
-#   screen — list 는 orders.json·_list.json, detail 은 show.json·_items.json 이다.
+#   screen — list 는 orders.g7.html·_list.g7.html, detail 은 show.g7.html·_items.g7.html 이다.
 axes:
   screen: [list, detail]
 

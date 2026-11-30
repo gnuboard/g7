@@ -10,7 +10,9 @@ description: |
   핵심 동작:
     - 전처리·변수 추출·AST 는 입력 문자열만으로 정해지므로 모듈 스코프 캐시(값은 담지 않음)
     - computed 는 상태 스코프 단위로 1회 계산하고, 입력이 같은 자식은 부모 값을 물려받는다.
-      경계(루트급·iteration 항목·격리 상태·$parent·extensionPoint·미적용 _localInit·편집 모드)는 계산
+      경계(루트급·격리 상태·$parent·extensionPoint·미적용 _localInit·편집 모드)는 계산
+    - iteration·sortable 행 문맥은 행 변수를 computed 정의가 바깥 문맥에서 읽을 때만 계산하고, 읽지 않으면
+      부모 값을 물려받는다(engine-v1.99.3 — 식 AST 자유 식별자 판정, 파이프·$switch·해석 불가는 보수적 문자열 판정)
     - 뒤쪽 키·자기·대상 불명 참조가 있는 정의는 물려받기를 끄고 종전처럼 전 렌더러가 계산(D12)
     - computed 계산 지점(렌더·액션 sequence·라우트 진입·편집기 미리보기)이 공용 평가기 하나를 쓴다 —
       정의 순서 참조, 앞뒤 공백 무시, 파이프·$switch·리터럴 규칙 통일
@@ -47,6 +49,18 @@ effects:
   - computed_expression_and_switch_values
   - computed_namespace_and_alias_read
   - computed_prop_path_skips_value_cache
+  - computed_inherited_through_iteration_row
+  - computed_inherited_through_sortable_row
+  - computed_reading_row_var_recomputes
+  - computed_reading_index_var_recomputes
+  - computed_function_param_named_like_row_still_inherits
+  - computed_shadowed_context_key_recomputes
+  - computed_unanalyzable_definition_recomputes
+  - computed_inheritance_flag_off_restores_old_path
+  - computed_shadow_verification_matches_on_iteration
+  - free_identifier_analysis
+  - definitions_read_names_conservative
+  - iteration_scope_requires_same_base
 
 test_files:
   - resources/js/core/template-engine/__tests__/ExpressionCompileCache.test.ts
@@ -54,6 +68,7 @@ test_files:
   - resources/js/core/template-engine/__tests__/EngineFlags.test.ts
   - resources/js/core/template-engine/__tests__/ComputedEvaluator.test.ts
   - resources/js/core/template-engine/__tests__/DynamicRenderer.computedScope.test.tsx
+  - resources/js/core/template-engine/__tests__/DynamicRenderer.computedScopeIteration.test.tsx
   - resources/js/core/template-engine/__tests__/DynamicRenderer.computedLateKeys.test.ts
   - resources/js/core/template-engine/__tests__/ActionDispatcher.sequenceComputed.test.ts
   - resources/js/core/__tests__/TemplateApp.calculateComputed.test.ts

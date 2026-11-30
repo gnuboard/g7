@@ -7,7 +7,7 @@
     <!-- 답글 아이콘 (depth > 0일 때만) -->
     <icon data-if="{{(comment?.depth ?? 0) > 0}}" name="turn-up" size="sm" class="fa-rotate-90 text-muted flex-shrink-0 self-start mt-4"/>
     <!-- 댓글 작성자 아바타 -->
-    <avatar data-type="composite" author="{{comment?.author}}" size="sm"/>
+    <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{comment?.author}}" size="sm"/>
     <!-- 본문 칸은 줄어들 수 있고(min-w-0) 댓글 글은 아무 데서나 줄을 바꾼다 — 공백 없는 긴 URL 이 화면 밖으로 넘쳤다(공개 #143). -->
     <div class="flex-1 min-w-0">
       <!-- 작성자 정보 + 버튼 영역 -->

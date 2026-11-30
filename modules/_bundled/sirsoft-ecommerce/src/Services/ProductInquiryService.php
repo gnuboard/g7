@@ -3,6 +3,7 @@
 namespace Modules\Sirsoft\Ecommerce\Services;
 
 use App\Contracts\Repositories\UserRepositoryInterface;
+use App\DisplayName\DisplayNameResolver;
 use App\Extension\HookManager;
 use App\Helpers\PermissionHelper;
 use App\Support\NameMasker;
@@ -138,10 +139,14 @@ class ProductInquiryService
 
             $userId = $post['user_id'] ?? null;
             // 회원이 쓴 글은 그 회원의 표시 이름이다(영역 설정이 정한 값 그대로 — 여기서 다시 가리지 않는다).
-            // 회원 행이 없는 글(회원이 지워진 뒤 남은 글)은 글에 남은 작성 당시 이름을 종전처럼 가려 보인다.
+            // 회원 행이 없는 글(회원이 지워진 뒤 남은 글)은 글에 남은 작성 당시 이름을 종전처럼 가려 보이고,
+            // 가린 뒤 표시 이름 「최대 글자 수」로 자른다(코어 7.2.2 — 회원 이름과 같은 규칙).
             $authorName = $userId && $authors->has($userId)
                 ? ($authorNames[$userId] ?? null)
-                : NameMasker::maskName($post['author_name'] ?? null);
+                : app(DisplayNameResolver::class)->truncateForArea(
+                    NameMasker::maskName($post['author_name'] ?? null),
+                    MemberDisplayName::AREA_INQUIRY,
+                );
 
             // 비밀글 이중 방어(KVE-2026-1914): 게시판 훅(getByIds)이 이미 요청자 신원으로
             // 원문을 마스킹하지만, 훅이 신원 판정만 하고 특정 필드 null 처리를 누락하는 회귀에

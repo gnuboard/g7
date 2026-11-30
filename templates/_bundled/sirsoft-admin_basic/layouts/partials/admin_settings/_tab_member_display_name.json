@@ -1,5 +1,5 @@
 {
-    "comment": "회원 탭의 **표시 이름** 구획. 회원을 화면에 어떤 이름으로 보일지 정한다.\n  세 가지를 다룬다. 회원이 고를 수 있는 종류(체크 목록), 회원이 고르지 않았을 때 쓰는 회원 기본 종류, 이름이 보이는 자리(영역)마다의 방식.\n  방식은 「상위 자리를 따름」「한 종류로 고정」「회원이 고른 값」 셋이고 고정일 때만 종류를 고른다. 사이트 기본 자리는 따를 상위가 없어 「따름」이 없다.\n  종류와 자리 목록, 종류별 미리보기 글자(표본 회원을 그 종류로 계산한 값. 가림 규칙이 서버와 같게 보이도록 서버가 만든다)는 데이터소스\n  `memberDisplayNameOptions` 가 준다. 자리는 서버가 나무 순서로 펴서 주고 `depth` 만큼 들여 쓴다. 확장이 선언한 종류와 자리는 그 확장의 식별자를 꼬리표로 붙인다.\n\n  닉네임 정책 구획과 같이 **즉시 저장이 아니다.** 값은 설정 폼(`_local.form.member.display_name_*`)에 담고 화면 하단 「저장」이 회원 탭 몫을 한 번에 보낸다.\n  자리 설정은 `{자리 키: {mode, kind}}` 한 객체로 보낸다. 자리 키에 `:` 이 들어 있어 자동 바인딩을 쓰지 않고, 고칠 때마다 객체를 통째로 다시 담는다.\n  폼에 아직 없는 자리(저장된 적 없는 자리)는 서버가 준 지금 값(`area.mode`, `area.kind`)으로 보인다.\n\n  닉네임 안내(U12): 고친 설정이 닉네임을 더 강하게 요구하게 되면(판정은 화면의 computed `memberDisplayNamePending`) 저장하기 전에\n  「닉네임 항목이 고정됩니다」와 닉네임이 비어 있는 회원 수(데이터소스 `memberNicknameEmptyCount`)를 보이고, 전원 필수가 되는 경우에는\n  「로그인 시 닉네임 입력 요구」 체크칸을 함께 보인다. 체크하고 저장하면 서버가 닉네임 항목의 「기존 회원에게도 입력 요구」를 함께 켠다.",
+    "comment": "회원 탭의 **표시 이름** 구획. 회원을 화면에 어떤 이름으로 보일지 정한다.\n  세 가지를 다룬다. 회원이 고를 수 있는 종류(체크 목록), 회원이 고르지 않았을 때 쓰는 회원 기본 종류, 이름이 보이는 자리(영역)마다의 방식.\n  회원 기본 종류 아래에는 다른 사람에게 보이는 이름의 최대 글자 수(`display_name_max_length`, 0 = 자르지 않음)와 그 미리보기를 둔다.\n  방식은 「상위 자리를 따름」「한 종류로 고정」「회원이 고른 값」 셋이고 고정일 때만 종류를 고른다. 사이트 기본 자리는 따를 상위가 없어 「따름」이 없다.\n  종류와 자리 목록, 종류별 미리보기 글자(표본 회원을 그 종류로 계산한 값. 가림 규칙이 서버와 같게 보이도록 서버가 만든다)는 데이터소스\n  `memberDisplayNameOptions` 가 준다. 자리는 서버가 나무 순서로 펴서 주고 `depth` 만큼 들여 쓴다. 확장이 선언한 종류와 자리는 그 확장의 식별자를 꼬리표로 붙인다.\n\n  닉네임 정책 구획과 같이 **즉시 저장이 아니다.** 값은 설정 폼(`_local.form.member.display_name_*`)에 담고 화면 하단 「저장」이 회원 탭 몫을 한 번에 보낸다.\n  자리 설정은 `{자리 키: {mode, kind}}` 한 객체로 보낸다. 자리 키에 `:` 이 들어 있어 자동 바인딩을 쓰지 않고, 고칠 때마다 객체를 통째로 다시 담는다.\n  폼에 아직 없는 자리(저장된 적 없는 자리)는 서버가 준 지금 값(`area.mode`, `area.kind`)으로 보인다.\n\n  닉네임 안내(U12): 고친 설정이 닉네임을 더 강하게 요구하게 되면(판정은 화면의 computed `memberDisplayNamePending`) 저장하기 전에\n  「닉네임 항목이 고정됩니다」와 닉네임이 비어 있는 회원 수(데이터소스 `memberNicknameEmptyCount`)를 보이고, 전원 필수가 되는 경우에는\n  「로그인 시 닉네임 입력 요구」 체크칸을 함께 보인다. 체크하고 저장하면 서버가 닉네임 항목의 「기존 회원에게도 입력 요구」를 함께 켠다.",
     "meta": {
         "is_partial": true,
         "description": "환경설정 > 회원 탭 표시 이름 — 회원이 고를 수 있는 종류, 회원 기본 종류, 자리별 방식과 종류. 하단 저장 단추로 저장"
@@ -265,6 +265,97 @@
                                 "className": "form-error"
                             },
                             "text": "{{_local.errors?.['member.display_name_member_default_kind']?.[0] ?? ''}}"
+                        }
+                    ]
+                },
+                {
+                    "id": "field_display_name_max_length",
+                    "type": "basic",
+                    "name": "Div",
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "form-label"
+                            },
+                            "text": "$t:admin.settings.member.display_name.max_length"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "flex-center gap-2"
+                            },
+                            "children": [
+                                {
+                                    "comment": "audit:allow layout-input-boundary-hardcoded 이 칸의 한계값은 서버가 내려주지 않는다(`_meta.limits` 에 회원 탭 키가 없다). 저장 규칙이 `min:0`, `max:50` 고정이라 같은 값을 적는다. 규칙을 바꾸면 여기도 함께 바꾼다.",
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "props": {
+                                        "type": "number",
+                                        "data-testid": "display-name-max-length",
+                                        "name": "member.display_name_max_length",
+                                        "aria-label": "$t:admin.settings.member.display_name.max_length",
+                                        "placeholder": "0",
+                                        "min": 0,
+                                        "max": 50,
+                                        "disabled": "{{_computed.isReadOnly}}",
+                                        "className": "input input-w-md {{_local.errors?.['member.display_name_max_length'] ? 'input-error' : ''}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "text-label-subtle"
+                                    },
+                                    "text": "$t:admin.settings.member.display_name.max_length_unit"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "form-hint break-words"
+                            },
+                            "text": "$t:admin.settings.member.display_name.max_length_hint"
+                        },
+                        {
+                            "comment": "미리보기. 표본 이름(번역 키 `max_length_sample`)을 지금 칸의 글자 수로 잘라 보인다. 0 이면 자르지 않는다.\n             서버는 글자 묶음(grapheme) 단위로 자르므로 여기서도 이모지 묶음, 결합 부호, 국기 쌍을 반쪽 내지 않게 코드 포인트를 묶어 센다.\n             엔진 식 평가기는 `Intl` 을 허용 전역으로 두지 않아 `Intl.Segmenter` 를 부를 수 없다. 그래서 `Array.from` 코드 포인트에\n             결합 규칙(ZWJ 잇기, 이형 선택자, 피부색 수식, 결합 부호, 한글 중성과 종성 자모, 태그 문자, 국기 두 글자)을 얹어 묶는다.",
+                            "id": "member_display_name_max_length_preview",
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{_local.form !== undefined}}",
+                            "props": {
+                                "className": "form-hint break-words"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:admin.settings.member.display_name.max_length_preview"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "data-testid": "display-name-max-length-preview",
+                                        "className": "ml-1 text-heading"
+                                    },
+                                    "text": "{{(function(sample, max) { const ext = function(p) { return (p >= 768 && p <= 879) || (p >= 4448 && p <= 4607) || (p >= 6832 && p <= 6911) || (p >= 7616 && p <= 7679) || (p >= 8400 && p <= 8447) || (p >= 65024 && p <= 65039) || (p >= 65056 && p <= 65071) || (p >= 127995 && p <= 127999) || (p >= 917536 && p <= 917631) || p === 8205; }; const flag = function(p) { return p >= 127462 && p <= 127487; }; const units = Array.from(sample).reduce(function(acc, ch) { const p = ch.codePointAt(0); const last = acc.length > 0 ? acc[acc.length - 1] : null; const prev = last === null ? -1 : Array.from(last).slice(-1)[0].codePointAt(0); const join = last !== null && (ext(p) || prev === 8205 || (flag(p) && flag(prev) && Array.from(last).length === 1)); return join ? acc.slice(0, -1).concat([last + ch]) : acc.concat([ch]); }, []); return sample + ' → ' + (max > 0 && units.length > max ? units.slice(0, max).join('') + '…' : sample); })(String($t('admin.settings.member.display_name.max_length_sample')), Math.max(0, Math.floor(Number(_local.form?.member?.display_name_max_length ?? 0) || 0)))}}"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.['member.display_name_max_length']}}",
+                            "props": {
+                                "className": "form-error"
+                            },
+                            "text": "{{_local.errors?.['member.display_name_max_length']?.[0] ?? ''}}"
                         }
                     ]
                 },

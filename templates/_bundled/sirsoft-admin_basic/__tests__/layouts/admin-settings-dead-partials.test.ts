@@ -81,7 +81,7 @@ describe('환경설정 partial — 죽은 조각 0', () => {
      * @scenario partial_reach=included
      * @effects member_tab_partials_are_included
      */
-    it('회원 탭 조각 여덟(표시 이름 구획 포함)이 모두 있고 끌려온다', () => {
+    it('회원 탭 조각 열(표시 이름, 프로필 공개, 프로필 이미지 구획 포함)이 모두 있고 끌려온다', () => {
         const included = includedPartials();
         const names = [
             '_tab_member',
@@ -89,6 +89,8 @@ describe('환경설정 partial — 죽은 조각 0', () => {
             '_tab_member_fields_cards',
             '_tab_member_display_name',
             '_tab_member_nickname',
+            '_tab_member_profile',
+            '_tab_member_avatar',
             '_modal_member_field_form',
             '_modal_member_field_delete',
             '_modal_member_field_required',
@@ -101,7 +103,7 @@ describe('환경설정 partial — 죽은 조각 0', () => {
             expect(included.has(`partials/admin_settings/${name}.json`), name).toBe(true);
         }
 
-        // 회원 탭 조각은 위 여덟뿐이다(표시 이름 구획 `_tab_member_display_name` 은 8단계에서 들어왔다)
+        // 회원 탭 조각은 위 열뿐이다(표시 이름 구획 `_tab_member_display_name` 은 8단계에서, 프로필 공개와 프로필 이미지 구획은 7.2.2 에서 들어왔다)
         const memberFiles = fs
             .readdirSync(settingsPartialsDir)
             .filter((name) => /^_(tab|modal)_member/.test(name))

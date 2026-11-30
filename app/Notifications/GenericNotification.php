@@ -7,6 +7,7 @@ use App\Contracts\Notifications\GuestRecipientInterface;
 use App\Enums\ExtensionOwnerType;
 use App\Extension\HookManager;
 use App\Mail\DbTemplateMail;
+use App\Models\User;
 use App\Services\NotificationChannelService;
 use App\Services\NotificationDefinitionService;
 use App\Services\NotificationLogService;
@@ -24,6 +25,19 @@ class GenericNotification extends BaseNotification
      * 문자·알림톡 같은 채널 드라이버는 도메인을 모른 채 이 키만 읽는다.
      */
     public const RECIPIENT_PHONE_KEY = '_recipient_phone';
+
+    /**
+     * 알림 data 에서 「광고성 메일」을 표시하는 코어 예약 키 (7.2.2).
+     *
+     * 마케팅 수신 동의를 받은 회원에게만 보내는 광고 메일은 data 에 이 키를 true 로 싣는다. 그러면 코어가 필터
+     * `core.mail.filter_unsubscribe_url` 로 수신거부 주소를 받아 메일 헤더(List-Unsubscribe, RFC 8058 원클릭)를 넣고,
+     * 본문에 `{unsubscribe_url}` 자리가 없으면 본문 끝에 수신거부 안내 문단을 붙인다. 주소를 주는 쪽(마케팅 플러그인)이
+     * 없으면 아무것도 붙이지 않는다.
+     */
+    public const MARKETING_KEY = '_marketing';
+
+    /** 수신거부 주소 필터 이름 (인자: ?array $urls, User $user, string $type, array $data) */
+    public const UNSUBSCRIBE_URL_FILTER = 'core.mail.filter_unsubscribe_url';
 
     /**
      * 채널별 발송 결과를 받을 보고서 (호출자가 붙였을 때만 기록 — 없으면 동작 변화 없음).
@@ -363,7 +377,20 @@ class GenericNotification extends BaseNotification
         }
 
         $locale = self::resolveNotifiableLocale($notifiable);
-        $rendered = $template->replaceVariables($this->data, $locale);
+
+        // 광고성 메일이면 수신거부 주소를 받아 본문 변수 `{unsubscribe_url}` 로도 쓰고 헤더에도 넣는다(7.2.2).
+        $unsubscribe = $this->unsubscribeUrls($notifiable);
+        $data = $this->data;
+        if ($unsubscribe !== null) {
+            $data['unsubscribe_url'] = $unsubscribe['page'];
+        }
+
+        $rendered = $template->replaceVariables($data, $locale);
+
+        // 운영자가 본문에 수신거부 자리를 두지 않았으면 끝에 안내 문단을 붙인다 — 광고 메일에는 수신거부 방법이 있어야 한다.
+        if ($unsubscribe !== null && ! str_contains($template->getLocalizedBody($locale), '{unsubscribe_url}')) {
+            $rendered['body'] .= self::unsubscribeFooter($unsubscribe['page'], $locale);
+        }
 
         return new DbTemplateMail(
             renderedSubject: $rendered['subject'],
@@ -375,7 +402,60 @@ class GenericNotification extends BaseNotification
             source: 'notification',
             // 메일의 받는 사람 이름은 본문의 받는 사람 이름과 같은 영역(메일 채널)의 표시 이름이다.
             recipientName: app(RecipientDisplayName::class)->forChannel($notifiable, 'mail'),
+            unsubscribeUrl: $unsubscribe['header'] ?? null,
         );
+    }
+
+    /**
+     * 광고성 메일의 수신거부 주소 두 개를 반환합니다 (7.2.2).
+     *
+     * data 의 {@see self::MARKETING_KEY} 가 true 이고 받는 사람이 회원일 때만 필터를 부른다.
+     * 필터 응답은 `{header: 메일 헤더에 넣을 API 주소, page: 본문 링크에 쓸 화면 주소}` 이고, 두 값이 모두
+     * http(s) 주소일 때만 쓴다. 하나라도 어긋나면 둘 다 버린다.
+     *
+     * @param  object  $notifiable  알림 수신자
+     * @return array{header: string, page: string}|null 수신거부 주소 (광고 메일이 아니거나 주는 쪽이 없으면 null)
+     */
+    private function unsubscribeUrls(object $notifiable): ?array
+    {
+        if (($this->data[self::MARKETING_KEY] ?? false) !== true || ! $notifiable instanceof User) {
+            return null;
+        }
+
+        $urls = HookManager::applyFilters(self::UNSUBSCRIBE_URL_FILTER, null, $notifiable, $this->type, $this->data);
+
+        if (! is_array($urls)) {
+            return null;
+        }
+
+        $header = $urls['header'] ?? null;
+        $page = $urls['page'] ?? null;
+
+        foreach ([$header, $page] as $url) {
+            if (! is_string($url) || ! preg_match('#^https?://#i', $url)) {
+                return null;
+            }
+        }
+
+        return ['header' => $header, 'page' => $page];
+    }
+
+    /**
+     * 본문 끝에 붙일 수신거부 안내 문단을 만듭니다 (7.2.2).
+     *
+     * @param  string  $pageUrl  수신거부 화면 주소
+     * @param  string|null  $locale  메일 로케일
+     * @return string 안내 문단 HTML
+     */
+    private static function unsubscribeFooter(string $pageUrl, ?string $locale): string
+    {
+        $link = '<a href="'.e($pageUrl).'">'.e(__('notification.unsubscribe_link_text', [], $locale)).'</a>';
+        $text = e(__('notification.unsubscribe_footer', ['link' => '__G7_UNSUBSCRIBE_LINK__'], $locale));
+
+        // 인라인 style 없이 작은 글자 문단으로 둔다 — 메일 본문 서식은 운영자 템플릿과 메일 보기 화면이 정한다.
+        return '<p class="g7-unsubscribe-footer"><small>'
+            .str_replace('__G7_UNSUBSCRIBE_LINK__', $link, $text)
+            .'</small></p>';
     }
 
     /**

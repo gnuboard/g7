@@ -4,6 +4,14 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.0.4] - 2026-11-27
+
+### Added
+
+- 광고 메일 수신거부 결과 문구(`messages.unsubscribe_*`)와 관리자 회원 상세 동의 이력의 「메일 수신거부 링크」 경로 이름 일본어 번역을 추가했습니다.
+
+빌드 스크립트의 번역 API 를 쓸 수 없어 이번 문구는 세션이 같은 팩의 기존 표현에 맞춰 직접 번역했습니다.
+
 ## [1.0.3] - 2026-11-20
 
 ### Added
