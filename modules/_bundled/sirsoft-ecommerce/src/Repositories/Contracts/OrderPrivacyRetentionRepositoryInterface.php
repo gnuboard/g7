@@ -5,8 +5,10 @@ namespace Modules\Sirsoft\Ecommerce\Repositories\Contracts;
 /**
  * 종결 주문 개인정보 보유기간 처리 Repository 인터페이스
  *
- * 주문 한 건에 딸린 행들의 개인정보를 지우거나 행째 영구 삭제합니다. 무엇을 지우는지(컬럼·테이블
- * 전수)는 이 저장소가, 언제·어떤 순서로 하는지는 서비스가 정합니다.
+ * 번들 코드는 주문 옵션 ID 조회(`optionIds()`)만 이 인터페이스로 한다. 각 표의 쓰기는 서비스가 그 표의 전용 저장소
+ * 인터페이스로 하고(전용 저장소가 없는 주문 배송지·세금계산서는 부모인 `OrderRepositoryInterface`), 무엇을(컬럼·테이블
+ * 전수)·언제·어떤 순서로 하는지는 서비스가 정합니다. `anonymizeOrder()`·`purgeOrder()` 는 1.4.x 에 출시된 계약이라
+ * 1.5.0 까지 deprecated 로 남깁니다.
  */
 interface OrderPrivacyRetentionRepositoryInterface
 {
@@ -19,6 +21,8 @@ interface OrderPrivacyRetentionRepositoryInterface
      * @param  array<string, mixed>  $orderMeta  익명화 표지를 더한 주문 메타
      * @param  string  $maskedValue  NOT NULL 칸에 넣는 치환값
      * @return void 반환값 없음
+     *
+     * @deprecated 1.4.2 — OrderPrivacyRetentionService::anonymize() 를 쓴다. 1.5.0 에서 제거
      */
     public function anonymizeOrder(int $orderId, array $orderMeta, string $maskedValue): void;
 
@@ -38,6 +42,8 @@ interface OrderPrivacyRetentionRepositoryInterface
      *
      * @param  int  $orderId  주문 ID
      * @return void 반환값 없음
+     *
+     * @deprecated 1.4.2 — OrderPrivacyRetentionService::purge() 를 쓴다. 1.5.0 에서 제거
      */
     public function purgeOrder(int $orderId): void;
 }

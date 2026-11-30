@@ -1052,6 +1052,185 @@ class BoardSettingsControllerTest extends ModuleTestCase
         $this->assertSame(15, $followUp->json('data.settings.purge_retention_days'));
     }
 
+    // ========================================
+    // 링크·첨부 설정 (기본값·중복 방지 시간·일괄 적용)
+    // ========================================
+
+    /**
+     * 게시판 기본값의 링크·첨부 설정 4개를 저장하면 불리언·정수로 저장된다 (화면 토글 문자열·숫자 문자열도 받는다).
+     *
+     * @scenario case=settings_request_saves_link_and_attachment_defaults
+     *
+     * @effects settings_request_saves_link_and_attachment_defaults
+     *
+     * @return void 반환값 없음
+     */
+    public function test_settings_request_saves_link_and_attachment_defaults(): void
+    {
+        $this->actingAs($this->adminUser)
+            ->putJson('/api/modules/sirsoft-board/admin/settings', [
+                'basic_defaults' => [
+                    'use_link' => 'true',
+                    'link_count' => '5',
+                    'show_download_count' => true,
+                    'use_file_description' => 'off',
+                ],
+            ])
+            ->assertStatus(200);
+
+        $saved = $this->actingAs($this->adminUser)
+            ->getJson('/api/modules/sirsoft-board/admin/settings/basic_defaults')
+            ->assertStatus(200);
+
+        $this->assertTrue($saved->json('data.settings.use_link'));
+        $this->assertSame(5, $saved->json('data.settings.link_count'));
+        $this->assertTrue($saved->json('data.settings.show_download_count'));
+        $this->assertFalse($saved->json('data.settings.use_file_description'));
+
+        // 하한 1 도 받는다
+        $this->actingAs($this->adminUser)
+            ->putJson('/api/modules/sirsoft-board/admin/settings', ['basic_defaults' => ['link_count' => 1]])
+            ->assertStatus(200);
+    }
+
+    /**
+     * 게시판 기본값의 링크 개수는 1~5 밖(0·6)이면 422 이고 오류가 그 칸에 붙는다.
+     *
+     * @scenario case=settings_request_link_count_rejects_out_of_range
+     *
+     * @effects settings_request_link_count_rejects_out_of_range
+     *
+     * @return void 반환값 없음
+     */
+    public function test_settings_request_link_count_rejects_out_of_range(): void
+    {
+        foreach ([0, 6] as $value) {
+            $this->actingAs($this->adminUser)
+                ->putJson('/api/modules/sirsoft-board/admin/settings', ['basic_defaults' => ['link_count' => $value]])
+                ->assertStatus(422)
+                ->assertJsonValidationErrors(['basic_defaults.link_count']);
+        }
+    }
+
+    /**
+     * 링크 클릭·다운로드 중복 방지 시간(분)은 1~1440 만 받는다 — 0·1441 거부, 1·1440 저장.
+     *
+     * @scenario case=settings_request_link_download_dedupe_minutes_bounds
+     *
+     * @effects settings_request_link_download_dedupe_minutes_bounds
+     *
+     * @return void 반환값 없음
+     */
+    public function test_settings_request_link_download_dedupe_minutes_bounds(): void
+    {
+        foreach ([0, 1441] as $value) {
+            $this->actingAs($this->adminUser)
+                ->putJson('/api/modules/sirsoft-board/admin/settings', ['spam_security' => ['link_download_dedupe_minutes' => $value]])
+                ->assertStatus(422)
+                ->assertJsonValidationErrors(['spam_security.link_download_dedupe_minutes']);
+        }
+
+        foreach ([1, 1440] as $value) {
+            // 저장 응답(저장 직후 다시 읽은 전체 설정)과, 중복 판정(BoardCounterDedupe)이 읽는 config 미러로 확인한다.
+            // 같은 시험 안에서 GET 카테고리 조회를 두 번 부르면 그 라우트의 컨트롤러 인스턴스(Laravel 이 라우트마다 캐시)가 쥔
+            // 설정 서비스의 메모가 첫 값을 돌려준다 — 요청마다 새 프로세스인 실제 서버와 다른 시험 하네스 현상이라 쓰지 않는다.
+            $this->actingAs($this->adminUser)
+                ->putJson('/api/modules/sirsoft-board/admin/settings', ['spam_security' => ['link_download_dedupe_minutes' => $value]])
+                ->assertStatus(200)
+                ->assertJsonPath('data.spam_security.link_download_dedupe_minutes', $value);
+
+            $this->assertSame($value, (int) g7_module_settings('sirsoft-board', 'spam_security.link_download_dedupe_minutes'));
+        }
+    }
+
+    /**
+     * 일괄 적용은 링크·첨부 설정 4개를 허용 필드로 받아, 고른 게시판에만 환경설정 기본값을 쓴다.
+     *
+     * @scenario case=bulk_apply_applies_link_and_attachment_fields
+     *
+     * @effects bulk_apply_applies_link_and_attachment_fields
+     *
+     * @return void 반환값 없음
+     */
+    public function test_bulk_apply_applies_link_and_attachment_fields(): void
+    {
+        Config::set('g7_settings.modules.sirsoft-board.basic_defaults.use_link', true);
+        Config::set('g7_settings.modules.sirsoft-board.basic_defaults.link_count', 4);
+        Config::set('g7_settings.modules.sirsoft-board.basic_defaults.show_download_count', true);
+        Config::set('g7_settings.modules.sirsoft-board.basic_defaults.use_file_description', true);
+
+        $target = Board::create([
+            'name' => ['ko' => '링크 대상', 'en' => 'Link Target'],
+            'slug' => 'settings-test-'.substr(md5(microtime().'link1'), 0, 8),
+            'type' => 'basic',
+        ]);
+        $other = Board::create([
+            'name' => ['ko' => '링크 제외', 'en' => 'Link Other'],
+            'slug' => 'settings-test-'.substr(md5(microtime().'link2'), 0, 8),
+            'type' => 'basic',
+        ]);
+
+        $this->actingAs($this->adminUser)
+            ->postJson('/api/modules/sirsoft-board/admin/settings/bulk-apply', [
+                'fields' => ['use_link', 'link_count', 'show_download_count', 'use_file_description'],
+                'apply_all' => false,
+                'board_ids' => [$target->id],
+            ])
+            ->assertStatus(200);
+
+        $target->refresh();
+        $other->refresh();
+        $this->assertTrue($target->use_link);
+        $this->assertSame(4, $target->link_count);
+        $this->assertTrue($target->show_download_count);
+        $this->assertTrue($target->use_file_description);
+
+        // 고르지 않은 게시판은 출고값(꺼짐·개수 2) 그대로
+        $this->assertFalse($other->use_link);
+        $this->assertSame(2, $other->link_count);
+        $this->assertFalse($other->show_download_count);
+        $this->assertFalse($other->use_file_description);
+    }
+
+    /**
+     * 일괄 적용의 덮어쓸 값(override_values)도 링크 개수 1~5 범위를 받는다 — 6 은 422, 5 는 반영.
+     *
+     * @scenario case=bulk_apply_override_link_count_follows_limits
+     *
+     * @effects bulk_apply_override_link_count_follows_limits
+     *
+     * @return void 반환값 없음
+     */
+    public function test_bulk_apply_override_link_count_follows_limits(): void
+    {
+        $board = Board::create([
+            'name' => ['ko' => '링크 개수', 'en' => 'Link Count'],
+            'slug' => 'settings-test-'.substr(md5(microtime().'link3'), 0, 8),
+            'type' => 'basic',
+        ]);
+
+        $this->actingAs($this->adminUser)
+            ->postJson('/api/modules/sirsoft-board/admin/settings/bulk-apply', [
+                'fields' => ['link_count'],
+                'apply_all' => false,
+                'board_ids' => [$board->id],
+                'override_values' => ['link_count' => 6],
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['override_values.link_count']);
+
+        $this->actingAs($this->adminUser)
+            ->postJson('/api/modules/sirsoft-board/admin/settings/bulk-apply', [
+                'fields' => ['link_count'],
+                'apply_all' => false,
+                'board_ids' => [$board->id],
+                'override_values' => ['link_count' => 5],
+            ])
+            ->assertStatus(200);
+
+        $this->assertSame(5, $board->fresh()->link_count);
+    }
+
     /**
      * 보존기간 하한(1일) 미만은 거부되는지 확인 — 사용자 파일을 파기하는 설정이므로.
      *

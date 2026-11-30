@@ -76,7 +76,7 @@
       <p class="text-sm font-medium text-gray-900 dark:text-white mb-3">$t:mypage.order_detail.cancel_reason_title</p>
       <div class="space-y-3">
         <!-- 취소 건별 카드 -->
-        <div data-each="cancel in order.data.cancels?.data ?? order.data.cancels ?? []" class="bg-gray-50 dark:bg-gray-700 rounded-lg p-3 border border-gray-200 dark:border-gray-600">
+        <div data-each="cancel in {{order.data.cancels?.data ?? order.data.cancels ?? []}}" class="bg-gray-50 dark:bg-gray-700 rounded-lg p-3 border border-gray-200 dark:border-gray-600">
           <!-- 사유 라벨 + 취소일시 -->
           <div class="flex items-center justify-between gap-2">
             <span class="text-sm text-gray-900 dark:text-white font-medium">{{cancel.cancel_reason_label ?? ''}}</span>

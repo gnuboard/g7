@@ -17,7 +17,7 @@
 | `errors` | 7개 |
 | `mypage` | 19개 |
 | `page` | 1개 |
-| `partials` | 159개 |
+| `partials` | 160개 |
 | `search` | 1개 |
 | `shop` | 13개 |
 | `users` | 2개 |
@@ -93,6 +93,7 @@
 | `_comment_section` | `partials` | partial | - |
 | `_navigation` | `partials` | partial | - |
 | `_post_attachments` | `partials` | partial | - |
+| `_post_links` | `partials` | partial | - |
 | `_reply_section` | `partials` | partial | - |
 | `_type_renderer` | `partials` | partial | - |
 | `_modal_delete` | `partials` | partial | - |

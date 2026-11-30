@@ -178,6 +178,8 @@ interface OrderRepositoryInterface
      * @param  int|null  $courierId  택배사 ID
      * @param  string|null  $trackingNumber  운송장 번호
      * @return int 변경된 개수
+     *
+     * @deprecated 1.4.2 — OrderService::bulkUpdateShipping()(before/after 훅 발행)을 쓴다. 1.5.0 에서 제거
      */
     public function bulkUpdateShipping(array $ids, ?int $courierId, ?string $trackingNumber): int;
 
@@ -213,6 +215,8 @@ interface OrderRepositoryInterface
      *
      * @param  int  $orderId  주문 ID
      * @return int 삭제된 행 수
+     *
+     * @deprecated 1.4.2 — 각 상품 행 저장소의 deleteByClaimsOfOrder() 를 쓴다. 1.5.0 에서 제거
      */
     public function deleteClaimItemRows(int $orderId): int;
 
@@ -346,4 +350,105 @@ interface OrderRepositoryInterface
      * @return Order|null 주문 (없으면 null)
      */
     public function findEarliestOrderReachingStatuses(int $userId, array $statuses, bool $orConfirmedAt = false): ?Order;
+
+    /**
+     * 주문들을 배송 행·주문 옵션과 함께 조회합니다. (주문 목록 일괄 운송장 입력)
+     *
+     * @param  array<int, int>  $ids  주문 ID 배열
+     * @return Collection<int, Order> 배송 행(shippings)·옵션(options)을 적재한 주문 목록
+     */
+    public function getWithShippingsAndOptionsByIds(array $ids): Collection;
+
+    /**
+     * 주문 한 건(휴지통 포함)의 칸을 모델 이벤트·수정 시각 갱신 없이 덮어씁니다. (개인정보 보유기간 익명화)
+     *
+     * 수정 시각은 레거시 주문의 종결 시각 대용으로도 쓰이므로 건드리지 않는다. 통계 캐시는 비우지 않는다 —
+     * 호출한 서비스가 커밋 뒤에 비운다.
+     *
+     * @param  int  $orderId  주문 ID
+     * @param  array<string, mixed>  $values  컬럼 => 값 (JSON 컬럼은 호출자가 문자열로 넘긴다)
+     * @return int 갱신된 행 수
+     */
+    public function updateColumnsQuietlyIncludingTrashed(int $orderId, array $values): int;
+
+    /**
+     * 주문 한 건(휴지통 포함)을 영구 삭제합니다. (개인정보 보유기간 삭제 — 참조 행은 호출자가 먼저 지운다)
+     *
+     * 모델 이벤트는 발행하지 않는다(질의 삭제). 통계 캐시는 비우지 않는다 — 호출한 서비스가 커밋 뒤에 비운다.
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function forceDeleteIncludingTrashed(int $orderId): int;
+
+    /**
+     * 주문 meta 를 저장하고 수정 시각을 갱신합니다. (모델 저장 — 결제사 플러그인 공개 계약의 잠근 주문 meta 갱신)
+     *
+     * 통계 캐시는 비우지 않는다(meta 만 바뀐다).
+     *
+     * @param  Order  $order  주문 (호출자가 잠가 읽은 행)
+     * @param  array<string, mixed>  $meta  주문 meta 전체
+     * @return void 반환값 없음
+     */
+    public function saveOrderMeta(Order $order, array $meta): void;
+
+    /**
+     * 샘플 주문을 주문번호로 찾고 없으면 팩토리로 만듭니다(개발 환경 전용 — API 문서 실측 샘플).
+     *
+     * @param  string  $orderNumber  주문번호
+     * @param  User  $owner  소유 회원
+     * @return Order 주문
+     */
+    public function firstOrCreateSampleOrder(string $orderNumber, User $owner): Order;
+
+    /**
+     * 주문에 배송지 행이 없으면 팩토리로 만듭니다(개발 환경 전용). 주문 배송지는 전용 저장소가 없어 주문 저장소가 쓴다.
+     *
+     * @param  Order  $order  주문
+     * @param  array<string, mixed>  $attributes  배송지 값
+     * @return void 반환값 없음
+     */
+    public function ensureSampleShippingAddress(Order $order, array $attributes): void;
+
+    /**
+     * 주문의 세금계산서 행을 삭제합니다. (관리자 주문 삭제 — DB CASCADE 에 기대지 않는 명시 삭제)
+     *
+     * 세금계산서는 전용 저장소가 없어 주문 저장소가 쓴다. 모델 이벤트는 발행하지 않는다(질의 삭제).
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function deleteTaxInvoicesByOrderId(int $orderId): int;
+
+    /**
+     * 주문의 배송지 행을 삭제합니다. (관리자 주문 삭제 — DB CASCADE 에 기대지 않는 명시 삭제)
+     *
+     * 주문 배송지는 전용 저장소가 없어 주문 저장소가 쓴다. 모델 이벤트는 발행하지 않는다(질의 삭제).
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function deleteAddressesByOrderId(int $orderId): int;
+
+    /**
+     * 주문의 배송지 행 칸을 모델 이벤트·수정 시각 갱신 없이 바꿉니다. (보유기간 익명화)
+     *
+     * 주문 배송지는 전용 저장소가 없어 주문 저장소가 쓴다. 어떤 칸을 무엇으로 바꿀지는 호출한 서비스가 정한다.
+     *
+     * @param  int  $orderId  주문 ID
+     * @param  array<string, mixed>  $values  칸 => 값
+     * @return int 바뀐 행 수
+     */
+    public function anonymizeAddressesByOrderId(int $orderId, array $values): int;
+
+    /**
+     * 주문의 세금계산서 행 칸을 모델 이벤트·수정 시각 갱신 없이 바꿉니다. (보유기간 익명화)
+     *
+     * 세금계산서는 전용 저장소가 없어 주문 저장소가 쓴다. 어떤 칸을 무엇으로 바꿀지는 호출한 서비스가 정한다.
+     *
+     * @param  int  $orderId  주문 ID
+     * @param  array<string, mixed>  $values  칸 => 값
+     * @return int 바뀐 행 수
+     */
+    public function anonymizeTaxInvoicesByOrderId(int $orderId, array $values): int;
 }

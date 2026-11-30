@@ -14,6 +14,12 @@
 - 코어 「표시 이름 최대 글자 수」가 상품 후기와 문의의 작성자 이름에도 걸립니다. 공개 후기는 작성자 이름 가림을 먼저 하고 자르므로 실명이 일부라도 드러나지 않고, 회원이 지워진 문의의 이름도 가린 뒤 자릅니다. 탈퇴 문구는 자르지 않습니다.
 - 공개 후기 응답의 `user` 에 회원의 프로필 공개 여부(`profile_public`)가 실립니다.
 
+### Deprecated
+
+- 결제사 계약 저장소(`PaymentGatewayRepositoryInterface`)의 쓰기 메서드 8개와 보유기간 저장소의 `anonymizeOrder()`·`purgeOrder()`, 주문 저장소의 `bulkUpdateShipping()`·`deleteClaimItemRows()` 를 사용 중단 예정으로 표시했습니다. 지금은 종전대로 동작하고 1.5.0 에서 제거합니다.
+  직접 부르는 확장은 다음으로 옮기세요 — 결제사 계약 쓰기 메서드는 결제 저장소(`OrderPaymentRepositoryInterface`)의 같은 이름 메서드, `anonymizeOrder()`·`purgeOrder()` 는 `OrderPrivacyRetentionService` 의 `anonymize()`·`purge()`, `bulkUpdateShipping()` 은 `OrderService::bulkUpdateShipping()`, `deleteClaimItemRows()` 는 교환·반품·취소·환불 상품 행 저장소의 `deleteByClaimsOfOrder()`.
+  번들 코드는 1.4.2 부터 이 메서드들을 부르지 않습니다 — 저장소 바인딩을 바꿔 끼워 이 쓰기를 가로채던 확장은 위 대체 경로의 저장소를 대상으로 옮겨야 합니다.
+
 ## [1.4.1] - 2026-11-27
 
 ### Added

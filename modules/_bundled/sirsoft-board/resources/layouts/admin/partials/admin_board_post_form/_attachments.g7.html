@@ -9,7 +9,9 @@
       <p data-ref="attachments_desc" class="board:text-xs board-text-muted board:mb-2">$t:sirsoft-board.admin.posts.form.attachments_desc|count={{form_meta?.data?.board?.max_file_count ?? 5}}|maxFiles={{form_meta?.data?.board?.max_file_count ?? 5}}|maxSize={{form_meta?.data?.board?.max_file_size ?? 10}}</p>
       <p data-ref="attachments_no_permission" data-if="{{!_computed.isReadOnly &amp;&amp; form_meta?.data?.board?.user_abilities?.can_upload !== true}}" class="board:text-xs board:text-amber-700 board:dark:text-amber-400 board:mb-2">$t:sirsoft-board.admin.posts.form.attachments_no_permission</p>
       <!-- 첨부 업로더 확장점 — 업로더 플러그인이 mode="replace" 로 이 자리를 바꾼다. 업로드 권한이 없으면 계약의 disabled 가 참이라
-           대체 업로더도 잠긴다(기본 업로더와 같다). 새 글은 정렬 주소가 없다. 저장 버튼의 upload:board_attachments 신호와 결과 모양은 그대로다. -->
+           대체 업로더도 잠긴다(기본 업로더와 같다). 새 글은 정렬 주소가 없다. 저장 버튼의 upload:board_attachments 신호와 결과 모양은 그대로다.
+           ui.description 은 파일 설명 칸(게시판 「파일 설명 사용」이 켜졌을 때만) — 모르는 대체 업로더는 설명 칸 없이 동작한다(선택 키). -->
+
       <extension-point name="attachment_uploader" data-ref="attachments_uploader_slot" class="board:contents">
         <prop name="uploader">
           <field name="version" :value="1"/>
@@ -40,6 +42,10 @@
           <field name="autoUpload" :value="false"/>
           <field name="ui">
             <field name="confirmBeforeRemove" :value="true"/>
+            <field name="description">
+              <field name="enabled" value="{{form_meta?.data?.board?.use_file_description === true}}"/>
+              <field name="maxLength" :value="255"/>
+            </field>
           </field>
           <field name="context">
             <field name="owner" value="sirsoft-board"/>
@@ -58,7 +64,7 @@
           </sequence>
         </callback>
         <default>
-          <file-uploader data-type="composite" disabled="{{_computed.isReadOnly || form_meta?.data?.board?.user_abilities?.can_upload !== true}}" collection="post_attachments" maxFiles="{{form_meta?.data?.board?.max_file_count ?? 5}}" maxSize="{{form_meta?.data?.board?.max_file_size ?? 10}}" accept="{{form_meta?.data?.board?.allowed_extensions?.length ? '.' + form_meta.data.board.allowed_extensions.join(',.') : '.jpg,.jpeg,.png,.gif,.pdf,.zip'}}" initialFiles="{{form_meta?.data?.attachments ?? []}}" :autoUpload="false" uploadTriggerEvent="upload:board_attachments" size="sm" :confirmBeforeRemove="true" confirmRemoveTitle="$t:sirsoft-board.admin.posts.form.confirm_remove_attachment_title" confirmRemoveMessage="$t:sirsoft-board.admin.posts.form.confirm_remove_attachment_message">
+          <file-uploader data-type="composite" disabled="{{_computed.isReadOnly || form_meta?.data?.board?.user_abilities?.can_upload !== true}}" collection="post_attachments" maxFiles="{{form_meta?.data?.board?.max_file_count ?? 5}}" maxSize="{{form_meta?.data?.board?.max_file_size ?? 10}}" accept="{{form_meta?.data?.board?.allowed_extensions?.length ? '.' + form_meta.data.board.allowed_extensions.join(',.') : '.jpg,.jpeg,.png,.gif,.pdf,.zip'}}" initialFiles="{{form_meta?.data?.attachments ?? []}}" :autoUpload="false" uploadTriggerEvent="upload:board_attachments" enableDescription="{{form_meta?.data?.board?.use_file_description === true}}" :descriptionMaxLength="255" descriptionPlaceholder="$t:sirsoft-board.admin.posts.form.attachment_description_placeholder" size="sm" :confirmBeforeRemove="true" confirmRemoveTitle="$t:sirsoft-board.admin.posts.form.confirm_remove_attachment_title" confirmRemoveMessage="$t:sirsoft-board.admin.posts.form.confirm_remove_attachment_message">
             <prop name="uploadParams">
               <field name="temp_key" value="{{_local.tempKey}}"/>
             </prop>

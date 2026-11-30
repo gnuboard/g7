@@ -32,6 +32,15 @@
               <span class="board-text-tertiary board:block">$t:sirsoft-board.admin.settings.fields.view_count_cache_ttl_hint</span>
             </div>
           </div>
+          <!-- 링크 클릭·다운로드 중복 방지 시간(분) — 같은 사람이 같은 링크·첨부를 이 시간 안에 다시 눌러도 한 번만 센다(조회수 창과 별개) -->
+          <div data-ref="field_link_download_dedupe_minutes">
+            <label class="board-form-label">
+              <span>$t:sirsoft-board.admin.settings.fields.link_download_dedupe_minutes</span>
+            </label>
+            <input type="number" name="spam_security.link_download_dedupe_minutes" min="{{_local?.form?._meta?.limits?.link_download_dedupe_minutes_min ?? 1}}" max="{{_local?.form?._meta?.limits?.link_download_dedupe_minutes_max ?? 1440}}" class="{{(_local.errors?.['spam_security.link_download_dedupe_minutes']) ? 'board-input-error' : ''}}" disabled="{{_computed.isReadOnly}}"/>
+            <span data-if="{{_local.errors?.['spam_security.link_download_dedupe_minutes']}}" class="board-form-error">{{(Array.isArray(_local.errors?.['spam_security.link_download_dedupe_minutes']) ? _local.errors['spam_security.link_download_dedupe_minutes'][0] : _local.errors?.['spam_security.link_download_dedupe_minutes']) ?? ''}}</span>
+            <span class="board-text-tertiary board:block">$t:sirsoft-board.admin.settings.fields.link_download_dedupe_minutes_hint|min={{_local?.form?._meta?.limits?.link_download_dedupe_minutes_min ?? 1}}|max={{_local?.form?._meta?.limits?.link_download_dedupe_minutes_max ?? 1440}}</span>
+          </div>
         </div>
         <div data-ref="spam_security_identifier_info" class="board-alert-info">
           <div class="board-flex-center board:gap-2">

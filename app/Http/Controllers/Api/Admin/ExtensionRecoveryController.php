@@ -1,13 +1,12 @@
 <?php
 
+// audit:allow api-doc-coverage reason: 요청·응답 계약 불변 — 컨트롤러가 저장소 대신 서비스를 부르도록 계층만 정리(경로·파라미터·응답 모양·상태 코드 무변경, api:docgen --check drift 없음)
+
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Contracts\Extension\ModuleManagerInterface;
 use App\Contracts\Extension\PluginManagerInterface;
 use App\Contracts\Extension\TemplateManagerInterface;
-use App\Contracts\Repositories\ModuleRepositoryInterface;
-use App\Contracts\Repositories\PluginRepositoryInterface;
-use App\Contracts\Repositories\TemplateRepositoryInterface;
 use App\Enums\DeactivationReason;
 use App\Extension\CoreVersionChecker;
 use App\Extension\Helpers\DependencyEnricher;
@@ -31,7 +30,7 @@ use Illuminate\Http\JsonResponse;
 class ExtensionRecoveryController extends AdminBaseController
 {
     /**
-     * @param  ExtensionCompatibilityAlertService  $alertService  dismiss 상태 관리 서비스
+     * @param  ExtensionCompatibilityAlertService  $alertService  dismiss 상태 관리·자동 비활성화 확장 조회 서비스
      */
     public function __construct(
         private readonly ExtensionCompatibilityAlertService $alertService,
@@ -47,17 +46,13 @@ class ExtensionRecoveryController extends AdminBaseController
      */
     public function autoDeactivated(AutoDeactivatedListRequest $request): JsonResponse
     {
-        $repos = [
-            'plugins' => app(PluginRepositoryInterface::class),
-            'modules' => app(ModuleRepositoryInterface::class),
-            'templates' => app(TemplateRepositoryInterface::class),
-        ];
+        $types = ['plugins', 'modules', 'templates'];
 
         // 사용자별 dismiss 이력 (Listener 와 동일 SSoT — Service 가 단일 진입점)
         $dismissedIds = $this->alertService->getDismissedAlertIds($request->user()?->id);
 
         $result = [];
-        foreach ($repos as $type => $repo) {
+        foreach ($types as $type) {
             $singular = rtrim($type, 's');
 
             // 그 종류의 활성화 권한이 없으면 목록을 비운다 — 복구·닫기를 할 수 없는 항목을 보이지 않는다.
@@ -67,7 +62,7 @@ class ExtensionRecoveryController extends AdminBaseController
                 continue;
             }
 
-            $result[$type] = $repo->findAutoDeactivated()
+            $result[$type] = $this->alertService->findAutoDeactivated($singular)
                 ->reject(fn ($record) => $this->isHiddenExtension($singular, $record->identifier))
                 ->reject(fn ($record) => in_array("compat_{$type}_{$record->identifier}", $dismissedIds, true))
                 ->map(function ($record) {
@@ -95,12 +90,11 @@ class ExtensionRecoveryController extends AdminBaseController
      */
     public function recover(RecoverRequest $request, string $type, string $identifier): JsonResponse
     {
-        $repo = $this->resolveRepository($type);
-        if (! $repo) {
+        if (! $this->alertService->supportsExtensionType($type)) {
             return ResponseHelper::error('extensions.errors.invalid_type', 422);
         }
 
-        $record = $repo->findByIdentifier($identifier);
+        $record = $this->alertService->findExtensionRecord($type, $identifier);
         if (! $record) {
             // 문구의 :identifier 자리표시자를 채워 찾지 못한 확장을 알린다
             return ResponseHelper::error('extensions.errors.not_found', 404, [], ['identifier' => $identifier]);
@@ -186,22 +180,6 @@ class ExtensionRecoveryController extends AdminBaseController
         return ResponseHelper::success('extensions.alerts.dismissed', [
             'alert_id' => $alertId,
         ]);
-    }
-
-    /**
-     * 타입에 해당하는 Repository 를 반환합니다.
-     *
-     * @param  string  $type  확장 타입
-     * @return mixed|null Repository 또는 null
-     */
-    protected function resolveRepository(string $type): mixed
-    {
-        return match ($type) {
-            'plugin' => app(PluginRepositoryInterface::class),
-            'module' => app(ModuleRepositoryInterface::class),
-            'template' => app(TemplateRepositoryInterface::class),
-            default => null,
-        };
     }
 
     /**

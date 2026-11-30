@@ -1,0 +1,24 @@
+feature: 사용자 글쓰기 링크 칸 — 입력값이 저장 본문 form.links 에 실린다
+
+description: |
+  게시판 「링크 사용」이 켜지고 「링크 입력」 권한이 있으면 글쓰기에 링크 칸(주소·표시 이름)이 게시판 링크 개수만큼 생긴다.
+  칸마다 change 가 form.links 배열 하나를 다시 만든다 — 바꾼 칸의 그 값만 바꾸고 같은 칸의 id·다른 값과 다른 칸은 그대로 둔다.
+  네이티브 입력의 change 는 식 문맥에 `$event` 스냅샷만 싣는다(`$args` 는 컴포넌트 콜백 인자) — `$args` 를 읽으면 값이 비어
+  저장 본문에 주소·표시 이름 없이 id 만 나간다(브라우저 실측으로 발견).
+  저장 본문의 첨부 설명(attachment_descriptions)은 업로더가 description 키를 돌려준 항목만 싣는다 — 이 키를 모르는
+  대체 업로더 항목까지 null 로 실으면 서버가 저장된 설명을 지운다.
+
+axes:
+  field: [url, title, description]
+
+effects:
+  - link_url_reaches_save_body
+  - link_title_reaches_save_body
+  - other_field_of_same_row_kept
+  - native_input_reads_event_not_args
+  - attachment_descriptions_reach_save_body
+  - unknown_uploader_items_keep_saved_description   # description 키가 없는 항목은 싣지 않는다 — null 로 실으면 저장된 설명이 지워진다
+  - attachment_descriptions_absent_when_disabled
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/board-post-form-links.test.ts

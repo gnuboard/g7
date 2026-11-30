@@ -215,4 +215,15 @@ class ClaimPaymentRepository implements ClaimPaymentRepositoryInterface
     {
         return $this->model->newQuery()->where('payment_method', $method)->exists();
     }
+
+    /**
+     * 주문에 딸린 클레임 추가결제 행을 모두 삭제합니다. (개인정보 보유기간 삭제)
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function deleteByOrderId(int $orderId): int
+    {
+        return $this->model->newQuery()->where('order_id', $orderId)->delete();
+    }
 }

@@ -57,7 +57,12 @@ interface AttachmentUploaderContract {
   initialFiles: AttachmentItem[];      // 화면에 처음 보일 기존 첨부
   disabled: boolean;
   autoUpload: boolean;                 // false 면 triggerEvent 신호를 받을 때 올린다
-  ui?: { confirmBeforeRemove?: boolean; enablePrimarySelection?: boolean; primaryFileId?: string | number | null };
+  ui?: {
+    confirmBeforeRemove?: boolean;
+    enablePrimarySelection?: boolean;
+    primaryFileId?: string | number | null;
+    description?: { enabled: boolean; maxLength: number }; // 선택 키(7.2.2) — 항목마다 한 줄 설명 칸
+  };
   context: { owner: string; purpose: string }; // 예 { owner: 'sirsoft-page', purpose: 'page_attachments' }
 }
 
@@ -73,6 +78,33 @@ interface AttachmentUploaderResult {   // triggerEvent 리스너가 돌려주는
 - `endpoints.reorder` 가 `null` 이면 정렬 요청을 보내지 않습니다. 새 글·새 상품처럼 아직 저장되지 않은 화면과, 정렬 API 가 없는 화면(카테고리·반응 아이콘·배너·팝업·클레임)이 그렇습니다.
 - `context.owner` 는 화면을 소유한 확장 식별자(관리자 환경설정은 `core`), `purpose` 는 그 안의 자리 이름입니다. 업로더가 자리마다 모양을 달리하고 싶을 때 읽습니다.
 - 모르는 `version` 을 받으면 업로더는 주입하지 않은 것처럼 비켜야 합니다(아래 규약).
+
+### 첨부 설명 (`ui.description`, 7.2.2)
+
+`ui.description.enabled` 가 참이면 업로더가 첨부마다 한 줄 설명 칸을 둡니다(최대 `maxLength` 자). 받은 설명은 `AttachmentItem.description?: string | null` 로 돌려줍니다.
+계약 버전은 1 그대로입니다 — 선택 키라서 이 키를 모르는 업로더는 설명 칸 없이 동작하고 깨지지 않습니다.
+
+- **처음 값**은 `initialFiles[i].description` 입니다. 사용자가 고친 값은 부모가 `initialFiles` 를 다시 넘겨도 남습니다.
+- **결과**: 업로드 신호 결과의 `uploadedAttachments`·`existingFiles`·`allFiles` 각 항목과 `onFilesChange` 로 넘기는 대기 파일 항목에 `description` 을 싣습니다.
+  앞뒤 공백을 지우고, 비면 `null` 입니다. 기존 첨부의 설명만 고쳐도 `onFilesChange` 를 불러 화면이 「변경 있음」을 켤 수 있게 합니다.
+- **대기 → 업로드**: 올리기 전 대기 파일에 적은 설명은 업로드가 끝나면 그 첨부로 옮기고 `onUploadComplete` 인자에도 싣습니다.
+  업로드 요청 본문에는 싣지 않습니다 — 저장은 화면이 자기 저장 요청으로 합니다(예: 게시판은 글 저장 본문의 `attachment_descriptions` = 첨부 ID → 설명).
+  화면은 `description` 키가 **있는** 항목만 저장 본문에 싣습니다 — 이 키를 모르는 업로더가 돌려준 항목까지 `null` 로 실으면 저장된 설명이 지워집니다.
+- **꺼져 있으면** 칸이 없고 결과·콜백 항목에 `description` 키를 더하지 않습니다(종전 모양 그대로).
+- 기본 업로더(두 번들 템플릿 `FileUploader`)는 같은 값을 props 로 한 번 더 받습니다 — `enableDescription`(기본 `false`)·`descriptionMaxLength`(기본 255)·
+  `descriptionPlaceholder`(기본 `$t:attachment.description_placeholder`). 관리자 업로더는 `disabled` 면 설명 칸도 잠급니다.
+
+```text
+<field name="ui">
+  <field name="description">
+    <field name="enabled" value="{{!!form_meta?.data?.board?.use_file_description}}"/>
+    <field name="maxLength" :value="255"/>
+  </field>
+</field>
+<!-- 저장 본문: 업로드 신호 결과에서 설명을 모은다 — description 키가 없는 항목(이 키를 모르는 업로더)은 빼서
+     저장된 설명을 null 로 덮지 않는다 -->
+attachment_descriptions="{{Object.fromEntries((_eventResult.data?.[0]?.allFiles ?? []).filter(f => f && f.id && f.description !== undefined).map(f => [f.id, f.description ?? null]))}}"
+```
 
 ## 콜백
 

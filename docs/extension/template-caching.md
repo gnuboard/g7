@@ -504,7 +504,8 @@ $this->incrementExtensionCacheVersion();
 
 ```php
 // LayoutService::restoreVersion() 내부
-$newVersion = $this->versionRepository->restoreVersion($layout->id, $versionId);
+// 한 트랜잭션에서 버전 조회 → 레이아웃 본문 교체(레이아웃 저장소) → 새 버전 저장(버전 저장소)
+$newVersion = $this->restoreLayoutVersionRows($layout->id, $versionId);
 
 // 동일하게 캐시 무효화
 $this->clearDependentLayoutsCache($templateId, $name);

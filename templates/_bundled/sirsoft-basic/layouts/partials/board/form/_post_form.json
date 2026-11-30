@@ -55,7 +55,7 @@
                                     "type": "basic",
                                     "name": "Ul",
                                     "iteration": {
-                                        "source": "typeof _local.errors === 'string' ? [_local.errors] : Object.entries(_local.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])",
+                                        "source": "{{typeof _local.errors === 'string' ? [_local.errors] : Object.entries(_local.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])}}",
                                         "item_var": "message"
                                     },
                                     "props": {
@@ -714,6 +714,155 @@
             "text": "{{_local.errors?.content?.[0] ?? _local.errors?.content}}"
         },
         {
+            "comment": "링크 (게시판 「링크 사용」 + 링크 입력 권한). 칸 수는 게시판 개수와 이 글에 저장된 개수 중 큰 쪽 — 개수를 줄여도 기존 링크가 사라지지 않는다.\n         값은 form.links 배열 하나로 저장 본문에 실린다. 기존 링크는 id 를 실어 되돌려 보내 클릭 수를 지킨다(주소를 바꾸면 서버가 0 으로 돌린다).\n         넓은 화면은 주소·표시 이름을 한 줄에, 좁은 화면은 세로로",
+            "id": "post_form_links",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{form_meta?.data?.board?.use_link === true && form_meta?.data?.board?.user_abilities?.can_write_link === true}}",
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Label",
+                    "props": {
+                        "className": "form-label"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "link",
+                                "size": "sm",
+                                "className": "inline mr-1"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:board.form.links"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "space-y-3"
+                    },
+                    "children": [
+                        {
+                            "id": "post_form_link_row_{{slot}}",
+                            "type": "basic",
+                            "name": "Div",
+                            "iteration": {
+                                "source": "{{Array.from({length: Math.max(form_meta?.data?.board?.link_count ?? 2, (_local.form?.links ?? []).length)}, (_, idx) => idx)}}",
+                                "item_var": "slot"
+                            },
+                            "responsive": {
+                                "768-": {
+                                    "props": {
+                                        "className": "grid grid-cols-[1fr_16rem] gap-2"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "grid grid-cols-1 gap-2"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "이 칸의 주소만 바꾸고 나머지 칸·id·표시 이름은 그대로 둔다",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "hasChanges": true,
+                                                        "form.links": "{{Array.from({length: Math.max(form_meta?.data?.board?.link_count ?? 2, (_local.form?.links ?? []).length)}, (_, j) => j === slot ? Object.assign({ id: null, title: '' }, (_local.form?.links ?? [])[j] ?? {}, { url: $event.target.value }) : ((_local.form?.links ?? [])[j] ?? { id: null, url: '', title: '' }))}}"
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "text",
+                                                "aria-label": "$t:board.form.link_url_label|n={{slot + 1}}",
+                                                "value": "{{(_local.form?.links ?? [])[slot]?.url ?? ''}}",
+                                                "maxLength": 2048,
+                                                "placeholder": "$t:board.form.link_url_placeholder",
+                                                "className": "w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 {{_local.errors?.['links.' + slot + '.url'] ? 'border-red-500 dark:border-red-500 focus:ring-red-500' : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500'}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "P",
+                                            "if": "{{_local.errors?.['links.' + slot + '.url']}}",
+                                            "props": {
+                                                "className": "mt-1 text-sm text-red-600 dark:text-red-400"
+                                            },
+                                            "text": "{{_local.errors?.['links.' + slot + '.url']?.[0] ?? ''}}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "이 칸의 표시 이름만 바꾼다 — 비우면 글 보기에 주소가 보인다",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "hasChanges": true,
+                                                        "form.links": "{{Array.from({length: Math.max(form_meta?.data?.board?.link_count ?? 2, (_local.form?.links ?? []).length)}, (_, j) => j === slot ? Object.assign({ id: null, url: '' }, (_local.form?.links ?? [])[j] ?? {}, { title: $event.target.value }) : ((_local.form?.links ?? [])[j] ?? { id: null, url: '', title: '' }))}}"
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "text",
+                                                "aria-label": "$t:board.form.link_title_label|n={{slot + 1}}",
+                                                "value": "{{(_local.form?.links ?? [])[slot]?.title ?? ''}}",
+                                                "maxLength": 100,
+                                                "placeholder": "$t:board.form.link_title_placeholder",
+                                                "className": "w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 {{_local.errors?.['links.' + slot + '.title'] ? 'border-red-500 dark:border-red-500 focus:ring-red-500' : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500'}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "P",
+                                            "if": "{{_local.errors?.['links.' + slot + '.title']}}",
+                                            "props": {
+                                                "className": "mt-1 text-sm text-red-600 dark:text-red-400"
+                                            },
+                                            "text": "{{_local.errors?.['links.' + slot + '.title']?.[0] ?? ''}}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{_local.errors?.links}}",
+                    "props": {
+                        "className": "mt-1 text-sm text-red-600 dark:text-red-400"
+                    },
+                    "text": "{{_local.errors?.links?.[0] ?? ''}}"
+                }
+            ]
+        },
+        {
             "comment": "파일 첨부 (게시판 설정 + 권한 체크)",
             "type": "basic",
             "name": "Div",
@@ -751,7 +900,7 @@
                     "text": "$t:board.form.attachments_desc|count={{form_meta?.data?.board?.max_file_count ?? 5}}|maxFiles={{form_meta?.data?.board?.max_file_count ?? 5}}|maxSize={{form_meta?.data?.board?.max_file_size ?? 10}}"
                 },
                 {
-                    "comment": "첨부 업로더 확장점 — 업로더 플러그인이 mode=\"replace\" 로 이 자리를 바꾼다. 표시 조건(파일 첨부 사용 + 업로드 권한)은 위 감싸는 칸에 있어\n           대체 업로더도 권한 없는 회원에게는 그려지지 않는다. 계약(uploader)은 기본 업로더에 넘기는 값과 같고, 새 글은 정렬 주소가 없다.\n           저장 버튼의 upload:board_attachments 신호와 결과(_eventResult) 모양은 그대로다.",
+                    "comment": "첨부 업로더 확장점 — 업로더 플러그인이 mode=\"replace\" 로 이 자리를 바꾼다. 표시 조건(파일 첨부 사용 + 업로드 권한)은 위 감싸는 칸에 있어\n           대체 업로더도 권한 없는 회원에게는 그려지지 않는다. 계약(uploader)은 기본 업로더에 넘기는 값과 같고, 새 글은 정렬 주소가 없다.\n           저장 버튼의 upload:board_attachments 신호와 결과(_eventResult) 모양은 그대로다.\n           ui.description 은 파일 설명 칸(게시판 「파일 설명 사용」이 켜졌을 때만) — 모르는 대체 업로더는 설명 칸 없이 동작한다(선택 키).",
                     "id": "post_attachments_uploader_slot",
                     "type": "extension_point",
                     "name": "attachment_uploader",
@@ -785,7 +934,11 @@
                             "disabled": false,
                             "autoUpload": false,
                             "ui": {
-                                "confirmBeforeRemove": true
+                                "confirmBeforeRemove": true,
+                                "description": {
+                                    "enabled": "{{form_meta?.data?.board?.use_file_description === true}}",
+                                    "maxLength": 255
+                                }
                             },
                             "context": {
                                 "owner": "sirsoft-board",
@@ -842,6 +995,9 @@
                                 "initialFiles": "{{form_meta?.data?.attachments ?? []}}",
                                 "autoUpload": false,
                                 "uploadTriggerEvent": "upload:board_attachments",
+                                "enableDescription": "{{form_meta?.data?.board?.use_file_description === true}}",
+                                "descriptionMaxLength": 255,
+                                "descriptionPlaceholder": "$t:board.form.attachment_description_placeholder",
                                 "confirmBeforeRemove": true,
                                 "confirmRemoveTitle": "$t:board.posts.form.confirm_remove_attachment_title",
                                 "confirmRemoveMessage": "$t:board.posts.form.confirm_remove_attachment_message",
@@ -991,7 +1147,7 @@
                                     "auth_required": true,
                                     "params": {
                                         "method": "{{route.id ? 'PUT' : 'POST'}}",
-                                        "body": "{{Object.assign({}, _local.form, { temp_key: _local?.tempKey }, (!_global.currentUser?.uuid && !route.id && (form_meta?.data?.board?.guest_fields?.post ?? []).length > 0) ? { guest_fields: Object.fromEntries(form_meta.data.board.guest_fields.post.map(function(f) { return [f.key, (_local.form?.guest_fields ?? {})[f.key] ?? f.default ?? null]; }).filter(function(entry) { return entry[1] !== null && entry[1] !== ''; })) } : {})}}"
+                                        "body": "{{Object.assign({}, _local.form, { temp_key: _local?.tempKey }, form_meta?.data?.board?.use_file_description === true ? { attachment_descriptions: Object.fromEntries([].concat(_local._eventResult?.data ?? []).reduce((all, r) => all.concat(r?.allFiles ?? []), []).filter(f => f && f.id && f.description !== undefined).map(f => [String(f.id), f.description ?? null])) } : {}, (!_global.currentUser?.uuid && !route.id && (form_meta?.data?.board?.guest_fields?.post ?? []).length > 0) ? { guest_fields: Object.fromEntries(form_meta.data.board.guest_fields.post.map(function(f) { return [f.key, (_local.form?.guest_fields ?? {})[f.key] ?? f.default ?? null]; }).filter(function(entry) { return entry[1] !== null && entry[1] !== ''; })) } : {})}}"
                                     },
                                     "onSuccess": [
                                         {

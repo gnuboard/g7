@@ -350,7 +350,8 @@ class LayoutVersionRepositoryTest extends TestCase
         $this->layout->update(['content' => $contentV2]);
         $this->repository->saveVersion($this->layout->id, $contentV2, $contentV1);
 
-        // Act — v1 으로 복원
+        // Act — v1 으로 복원. 7.2.2 부터 deprecated 인 저장소 호환 경로(7.3.0 제거)가 그대로 동작하는지 이 시험이 지킨다 —
+        // 번들 코드가 타는 LayoutService::restoreVersion() 은 tests/Unit/Services/LayoutRestoreVersionServiceTest.php 가 본다.
         $restored = $this->repository->restoreVersion($this->layout->id, $v1->id);
 
         // Assert — 1) 레이아웃 content 가 v1 으로 정확히 복원됨 (content 만 의존)

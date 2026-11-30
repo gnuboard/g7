@@ -661,6 +661,7 @@
                                 },
                                 "actions": [
                                     {
+                                        "comment": "성과 기간 단추 — 기간을 주소 쿼리에 싣는다(기본 30d 는 쿼리에서 뺀다)",
                                         "type": "click",
                                         "handler": "navigate",
                                         "params": {

@@ -2,6 +2,7 @@
 
 namespace Modules\Sirsoft\Ecommerce\Repositories\Contracts;
 
+use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Modules\Sirsoft\Ecommerce\Models\OrderExchange;
@@ -226,4 +227,38 @@ interface OrderExchangeRepositoryInterface
      * @return Collection<int, OrderExchange> 후보 (상품 행 로드)
      */
     public function listOverdueCollectionCandidates(int $limit): Collection;
+
+    /**
+     * 주문에 딸린 교환신청서 행의 칸을 모델 이벤트·수정 시각 갱신 없이 덮어씁니다. (개인정보 보유기간 처리)
+     *
+     * 파기는 행의 변경이 아니라서 수정 시각을 건드리지 않는다. 무엇을 지울지는 호출한 서비스가 정한다.
+     *
+     * @param  int  $orderId  주문 ID
+     * @param  array<string, mixed>  $values  컬럼 => 값
+     * @return int 갱신된 행 수
+     */
+    public function updateColumnsQuietlyByOrderId(int $orderId, array $values): int;
+
+    /**
+     * 주문의 교환 재배송지 스냅샷을 한 행씩 다시 씁니다. (개인정보 보유기간 익명화 — 모델 이벤트·수정 시각 갱신 없음)
+     *
+     * 스냅샷이 있는 행만 ID 순으로 100건씩 순회한다 — 스냅샷을 비우는 행이 조회 조건(NOT NULL)에서 빠져도
+     * 건너뛰는 행이 없다. 콜백은 JSON 을 해석한 값(해석할 수 없으면 null)을 받아 새 값을 돌려주고, 배열이면
+     * 유니코드 비이스케이프 JSON 으로 다시 쓰고 배열이 아니면 NULL 로 비운다. 무엇을 가릴지는 콜백(서비스)이 정한다.
+     *
+     * @param  int  $orderId  주문 ID
+     * @param  Closure(mixed): mixed  $rewrite  해석한 스냅샷 → 새 스냅샷
+     * @return void 반환값 없음
+     */
+    public function rewriteRedeliverySnapshotsByOrderId(int $orderId, Closure $rewrite): void;
+
+    /**
+     * 주문에 딸린 교환신청서 행을 모두 삭제합니다. (개인정보 보유기간 삭제 — DB CASCADE 에 기대지 않는 명시 삭제)
+     *
+     * 교환 상품 행을 먼저 지운 뒤 부른다. 모델 이벤트는 발행하지 않는다(질의 삭제).
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function deleteByOrderId(int $orderId): int;
 }

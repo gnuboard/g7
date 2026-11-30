@@ -201,6 +201,13 @@ return [
         'target_success' => 'Content media upload settings retrieved.',
     ],
 
+    // Post link click counting
+    'links' => [
+        'click_recorded' => 'The link click was recorded.',
+        'not_found' => 'The link could not be found.',
+        'forbidden' => 'You do not have permission to view this link.',
+    ],
+
     'attachment' => [
         'uploaded' => 'File has been uploaded.',
         'upload_success' => 'File has been uploaded.',

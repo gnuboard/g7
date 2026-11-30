@@ -129,7 +129,7 @@
             <span data-if="{{post?.deleted_at}}" class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300 flex-shrink-0">$t:board.post.deleted_badge</span>
           </div>
           <!-- 본문 요약 (비밀글 미열람/블라인드/삭제됨 제외) -->
-          <html-content data-type="composite" data-if="{{post?.content_preview &amp;&amp; !(post?.is_secret &amp;&amp; !(post?.is_author || posts?.data?.abilities?.can_read_secret || posts?.data?.abilities?.can_manage))}}" content="{{post?.content_preview ?? ''}}" :isHtml="false" class="text-sm mt-1.5 line-clamp-2 overflow-hidden !whitespace-normal {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-muted' : 'text-muted'}}"/>
+          <html-content data-type="composite" :ugcLinks="true" data-if="{{post?.content_preview &amp;&amp; !(post?.is_secret &amp;&amp; !(post?.is_author || posts?.data?.abilities?.can_read_secret || posts?.data?.abilities?.can_manage))}}" content="{{post?.content_preview ?? ''}}" :isHtml="false" class="text-sm mt-1.5 line-clamp-2 overflow-hidden !whitespace-normal {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-muted' : 'text-muted'}}"/>
         </div>
         <!-- 구분선 -->
         <div class="border-t border-gray-200 dark:border-gray-700"/>

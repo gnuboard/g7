@@ -5,8 +5,6 @@ namespace Modules\Sirsoft\Ecommerce\Tests\Unit\Services;
 use App\Extension\HookManager;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Queue;
 use Mockery;
 use Mockery\MockInterface;
@@ -16,7 +14,11 @@ use Modules\Sirsoft\Ecommerce\DTO\ManualPaidTransition;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderPayment;
+use Modules\Sirsoft\Ecommerce\Models\OrderShipping;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderOptionRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderPaymentRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderShippingRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\UserAddressRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Services\ClaimAttachmentService;
 use Modules\Sirsoft\Ecommerce\Services\OrderProcessingService;
@@ -41,7 +43,9 @@ class OrderServiceTest extends ModuleTestCase
     protected $mockProcessing;
 
     /**
-     * 주문 리포지토리 목과 실제 재고·첨부 서비스를 주입해 주문 서비스를 준비하고, 옵션 상태 동기화 전후 조회와 신청 상품 행 정리 호출은 기본 허용으로 둔다.
+     * 주문 리포지토리 목과 실제 재고·첨부 서비스를 주입해 주문 서비스를 준비하고, 옵션 상태 동기화 전후 조회는 기본 허용으로 둔다.
+     *
+     * 주문 삭제의 신청 상품 행 정리는 주문 저장소가 아니라 각 상품 행 저장소(실제 구현)가 맡는다.
      *
      * @return void 반환값 없음
      */
@@ -53,10 +57,8 @@ class OrderServiceTest extends ModuleTestCase
         Queue::fake();
 
         $this->mockRepository = Mockery::mock(OrderRepositoryInterface::class);
-        // 상품 상태 동기화의 전/후 읽기와 주문 삭제의 신청 상품 행 정리는 각 테스트가 따로
-        // 단언하지 않는 한 허용만 한다(전/후 없음 → 동기화 훅 미발행).
+        // 상품 상태 동기화의 전/후 읽기는 각 테스트가 따로 단언하지 않는 한 허용만 한다(전/후 없음 → 동기화 훅 미발행).
         $this->mockRepository->shouldReceive('collectOptionStatusSyncChanges')->andReturn([])->byDefault();
-        $this->mockRepository->shouldReceive('deleteClaimItemRows')->andReturn(0)->byDefault();
         $mockUserAddressRepository = Mockery::mock(UserAddressRepositoryInterface::class);
 
         // 수동 결제 처리 세 항목(Q13)은 잠근 주문 행을 DB 에서 다시 읽는다 — 저장소를 목으로 둔 이 단위
@@ -467,7 +469,9 @@ class OrderServiceTest extends ModuleTestCase
     // ========================================
 
     /**
-     * 주문 삭제가 세금계산서·배송·주소·결제·주문옵션 관계를 각각 한 번씩 지운 뒤 리포지토리 삭제 결과(true)를 돌려주는지 확인한다.
+     * 주문 삭제가 세금계산서·배송·주소·결제·주문옵션 행을 각 리포지토리로 한 번씩 지운 뒤 리포지토리 삭제 결과(true)를 돌려주는지 확인한다.
+     *
+     * 세금계산서·배송지는 전용 리포지토리가 없어 주문 리포지토리가, 나머지는 각 전용 리포지토리가 지운다.
      *
      * @scenario area=delete
      *
@@ -477,31 +481,28 @@ class OrderServiceTest extends ModuleTestCase
      */
     public function test_delete_removes_order(): void
     {
-        // Given: 주문 존재 (관계 메서드 mock)
+        // Given: 주문 존재
         $order = Mockery::mock(Order::class)->makePartial();
         $order->shouldReceive('getAttribute')->with('id')->andReturn(1);
         $order->shouldReceive('getAttribute')->with('order_number')->andReturn('ORD-001');
 
-        // 관계 삭제 mock (반환 타입 일치 필수)
-        $mockTaxInvoices = Mockery::mock(HasMany::class);
-        $mockTaxInvoices->shouldReceive('delete')->once();
-        $order->shouldReceive('taxInvoices')->once()->andReturn($mockTaxInvoices);
+        // 전용 리포지토리가 없는 표는 주문 리포지토리가 지운다
+        $this->mockRepository->shouldReceive('deleteTaxInvoicesByOrderId')->with(1)->once()->andReturn(0);
+        $this->mockRepository->shouldReceive('deleteAddressesByOrderId')->with(1)->once()->andReturn(0);
 
-        $mockShippings = Mockery::mock(HasMany::class);
-        $mockShippings->shouldReceive('delete')->once();
-        $order->shouldReceive('shippings')->once()->andReturn($mockShippings);
+        // 전용 리포지토리 삭제 mock
+        $mockShippings = Mockery::mock(OrderShippingRepositoryInterface::class);
+        $mockShippings->shouldReceive('deleteByOrderId')->with(1)->once()->andReturn(0);
+        $this->app->instance(OrderShippingRepositoryInterface::class, $mockShippings);
 
-        $mockAddresses = Mockery::mock(HasMany::class);
-        $mockAddresses->shouldReceive('delete')->once();
-        $order->shouldReceive('addresses')->once()->andReturn($mockAddresses);
+        $mockPayments = Mockery::mock(OrderPaymentRepositoryInterface::class);
+        $mockPayments->shouldReceive('deleteByOrderId')->with(1)->once()->andReturn(0);
+        $this->app->instance(OrderPaymentRepositoryInterface::class, $mockPayments);
 
-        $mockPayment = Mockery::mock(HasOne::class);
-        $mockPayment->shouldReceive('delete')->once();
-        $order->shouldReceive('payment')->once()->andReturn($mockPayment);
-
-        $mockOptions = Mockery::mock(HasMany::class);
-        $mockOptions->shouldReceive('delete')->once();
-        $order->shouldReceive('options')->once()->andReturn($mockOptions);
+        $mockOptions = Mockery::mock(OrderOptionRepositoryInterface::class);
+        $mockOptions->shouldReceive('getIdsByOrderId')->with(1)->andReturn([]);
+        $mockOptions->shouldReceive('deleteByOrderId')->with(1)->once()->andReturn(0);
+        $this->app->instance(OrderOptionRepositoryInterface::class, $mockOptions);
 
         $this->mockRepository
             ->shouldReceive('delete')
@@ -576,7 +577,9 @@ class OrderServiceTest extends ModuleTestCase
     }
 
     /**
-     * 일괄 배송정보 변경이 택배사·송장번호를 리포지토리에 넘기고 스코프 재적용 조회를 한 번만 한 뒤 처리 건수를 돌려주는지 확인한다.
+     * 일괄 배송정보 변경이 택배사·송장번호를 배송 리포지토리에 넘기고 스코프 재적용 조회를 한 번만 한 뒤 처리 건수를 돌려주는지 확인한다.
+     *
+     * 주문 조회는 주문 리포지토리, 배송 행 쓰기는 배송 리포지토리가 한다(리포지토리는 자기 모델만 쓴다).
      *
      * @scenario area=bulk
      *
@@ -601,11 +604,32 @@ class OrderServiceTest extends ModuleTestCase
             ->once()
             ->andReturn([]);
 
+        // 배송 행이 하나씩 있는 주문 두 건 — 기존 배송 행을 갱신하는 갈래
+        $orders = new Collection(array_map(function (int $id) {
+            $order = (new Order)->forceFill(['id' => $id]);
+            $order->setRelation('shippings', new Collection([new OrderShipping]));
+            $order->setRelation('options', new Collection);
+
+            return $order;
+        }, $ids));
+
         $this->mockRepository
-            ->shouldReceive('bulkUpdateShipping')
-            ->with($ids, 1, '123456789012')
+            ->shouldReceive('getWithShippingsAndOptionsByIds')
+            ->with($ids)
             ->once()
-            ->andReturn(2);
+            ->andReturn($orders);
+
+        $mockShippingRepository = Mockery::mock(OrderShippingRepositoryInterface::class);
+        $mockShippingRepository
+            ->shouldReceive('updateRow')
+            ->with(Mockery::type(OrderShipping::class), Mockery::on(fn (array $updates) => $updates['carrier_id'] === 1
+                && $updates['tracking_number'] === '123456789012'
+                && $updates['shipping_status'] === 'shipped'
+                && isset($updates['shipped_at'])))
+            ->twice()
+            ->andReturn(true);
+        $mockShippingRepository->shouldNotReceive('create');
+        $this->app->instance(OrderShippingRepositoryInterface::class, $mockShippingRepository);
 
         // 서비스 진입부의 스코프 재적용 조회 — 일괄 라우트는 라우트 모델이 없어
         // PermissionMiddleware 의 스코프 검사가 스킵되므로 서비스가 재적용한다.

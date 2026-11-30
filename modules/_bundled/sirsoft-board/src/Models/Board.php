@@ -46,6 +46,10 @@ class Board extends Model
         'use_file_upload' => ['label_key' => 'sirsoft-board::activity_log.fields.use_file_upload', 'type' => 'boolean'],
         'max_file_size' => ['label_key' => 'sirsoft-board::activity_log.fields.max_file_size', 'type' => 'number'],
         'max_file_count' => ['label_key' => 'sirsoft-board::activity_log.fields.max_file_count', 'type' => 'number'],
+        'use_link' => ['label_key' => 'sirsoft-board::activity_log.fields.use_link', 'type' => 'boolean'],
+        'link_count' => ['label_key' => 'sirsoft-board::activity_log.fields.link_count', 'type' => 'number'],
+        'show_download_count' => ['label_key' => 'sirsoft-board::activity_log.fields.show_download_count', 'type' => 'boolean'],
+        'use_file_description' => ['label_key' => 'sirsoft-board::activity_log.fields.use_file_description', 'type' => 'boolean'],
     ];
 
     /**
@@ -175,6 +179,12 @@ class Board extends Model
         'max_file_size',
         'max_file_count',
         'allowed_extensions',
+        'show_download_count',
+        'use_file_description',
+
+        // 링크 설정
+        'use_link',
+        'link_count',
 
         // 본문 미디어 정책 (null: 첨부 정책을 따름)
         'content_media_policy',
@@ -240,6 +250,10 @@ class Board extends Model
             // 활성 반응 유형 code 목록 (문자열 배열, 예: ["like","dislike"])
             'active_reaction_types' => 'array',
             'use_file_upload' => 'boolean',
+            'show_download_count' => 'boolean',
+            'use_file_description' => 'boolean',
+            'use_link' => 'boolean',
+            'link_count' => 'integer',
             'notify_author' => 'boolean',
             'notify_admin_on_post' => 'boolean',
             'secret_mode' => SecretMode::class,

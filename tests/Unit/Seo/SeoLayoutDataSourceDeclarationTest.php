@@ -31,6 +31,7 @@ class SeoLayoutDataSourceDeclarationTest extends TestCase
         'shop/index::recentProducts' => '브라우저에 저장된 열람 이력이 필요해 봇에게는 늘 빈 값',
         'shop/show::productDownloadableCoupons' => '로그인 사용자 전용 쿠폰이라 봇에게 의미 없음',
         'home::visitor_summary' => '방문 수는 수시로 바뀌는 실시간 숫자라 검색 노출 가치가 없고, 봇 렌더마다 통계 API 를 부르지 않도록 일부러 뺌(운영자 설정으로 꺼질 수도 있다)',
+        'home::visitor_online' => '현재 접속자 수는 visitor_summary 보다 더 짧게 바뀌는 실시간 숫자라 같은 이유로 뺌(운영자 설정으로 꺼질 수도 있다)',
     ];
 
     /**

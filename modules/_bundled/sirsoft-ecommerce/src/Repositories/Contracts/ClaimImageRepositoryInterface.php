@@ -122,4 +122,15 @@ interface ClaimImageRepositoryInterface
      * @return Collection<int, ClaimImage> 행 (id·disk·path·mime_type·width·height)
      */
     public function chunkByMimeTypes(array $mimeTypes, int $afterId, int $limit): Collection;
+
+    /**
+     * 주문의 교환·반품·환불 신청서 첨부와 그 주문의 임시 첨부 행을 모두 삭제합니다. (개인정보 보유기간 삭제)
+     *
+     * 첨부는 주문 FK 가 없어(다형 연결) CASCADE 로도 남으므로 명시 삭제한다. 신청서 행을 지우기 전에 부른다
+     * (신청서 ID 를 서브쿼리로 고른다). 행만 지운다 — 저장 파일은 호출자가 커밋 뒤에 지운다. 모델 이벤트는 발행하지 않는다.
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function deleteByOrderId(int $orderId): int;
 }

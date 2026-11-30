@@ -1,0 +1,54 @@
+feature: 게시판 첨부 파일 설명·다운로드 횟수
+
+description: |
+  게시판 설정 use_file_description 이 켜지면 첨부마다 설명(255자)을 글 저장 본문 attachment_descriptions 로 저장한다 — 그 글에 묶인 첨부만,
+  첨부 업로드 권한이 있을 때만. 꺼지면 보낸 설명은 무시하고 사용자 응답 description 은 null(관리자 응답은 저장값).
+  다운로드 횟수는 사용자 화면 내려받기만 200·304 응답에서 센다(관리자 화면 내려받기·미리보기·403/404·봇 제외), 같은 사람은 중복 창 안에 한 번.
+  사용자 응답 download_count 는 show_download_count 가 꺼지면 null, 관리자 응답은 늘 숫자. 잠긴 비밀글은 첨부(설명 포함)를 싣지 않는다.
+
+# axis 의미: 케이스 하나가 한 경로·한 판정을 잠근다(경로·판정 축을 곱하면 의미 없는 조합이 대부분이라 케이스 축 하나로 둔다).
+axes:
+  case:
+    - user_download_is_counted_once_per_window
+    - not_modified_revalidation_is_counted
+    - download_increment_keeps_updated_at
+    - forbidden_download_is_not_counted
+    - missing_file_download_is_not_counted
+    - bot_download_is_not_counted
+    - admin_download_is_not_counted
+    - preview_is_not_counted
+    - response_download_count_follows_board_setting
+    - store_saves_descriptions_and_skips_foreign_attachment
+    - update_changes_and_clears_descriptions
+    - description_length_limit_is_255
+    - disabled_board_ignores_input_and_nulls_user_response
+    - member_without_upload_permission_cannot_change_description
+    - secret_post_hides_descriptions
+    - admin_update_saves_description
+    - admin_without_upload_permission_cannot_change_description
+    - deleted_post_cascade_attachment_description
+
+effects:
+  - download_count_incremented
+  - duplicate_download_in_window_not_counted
+  - download_increment_keeps_updated_at
+  - rejected_download_not_counted
+  - excluded_download_not_counted
+  - admin_download_not_counted
+  - preview_not_counted
+  - user_response_download_count_follows_board_setting
+  - admin_response_download_count_always_number
+  - description_saved_from_post_body
+  - foreign_attachment_description_ignored
+  - blank_description_cleared
+  - description_over_255_rejected
+  - description_ignored_when_disabled
+  - user_response_description_null_when_disabled
+  - admin_response_description_kept
+  - description_ignored_without_upload_permission
+  - description_hidden_behind_secret_gate
+  - deleted_post_description_follows_attachment_gate
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/User/AttachmentDownloadCountTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/User/AttachmentDescriptionTest.php

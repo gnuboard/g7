@@ -32,6 +32,15 @@ export interface HtmlContentProps {
      */
     text?: string;
     /**
+     * 회원이 쓴 본문(게시판 글·답글·리뷰 등)의 링크 rel 을 다시 정한다 (isHtml=true일 때만 사용)
+     * - 다른 호스트의 http(s) 링크: 작성자가 적은 rel 을 덮어 `noopener noreferrer nofollow ugc`
+     * - 같은 호스트·상대 주소(그 밖의 스킴 포함): 작성자 rel 을 지운다. 단 `target="_blank"` 면 `noopener noreferrer`
+     * 같은 호스트 판정은 `window.location.host`. 운영자가 쓴 본문(페이지·상품 상세·약관)에는 켜지 않는다 — 사이트 자체 링크까지
+     * nofollow 가 붙는다. 봇 화면 짝은 HtmlSanitizer::sanitizeContent 의 ugcLinks 다.
+     * @default false (종전 동작: 외부 http(s) 링크에 rel 이 없을 때만 `noopener noreferrer`)
+     */
+    ugcLinks?: boolean;
+    /**
      * DOM id 속성 (레이아웃 편집기 코어 일괄 ID)
      */
     id?: string;

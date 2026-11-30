@@ -1940,6 +1940,151 @@ class BoardRequestTest extends ModuleTestCase
         ];
     }
 
+    // ==========================================
+    // 링크·첨부 설정 (use_link·link_count·show_download_count·use_file_description)
+    // ==========================================
+
+    /**
+     * 생성 요청의 링크 개수는 1~5(config/board.php limits) 안만 받는다 — 0·6 거부, 1·5 통과, 숫자 아님 거부.
+     *
+     * 링크 사용을 꺼도 개수 값은 받는다(다시 켤 때 그대로 쓴다).
+     *
+     * @scenario request=store_board
+     *
+     * @effects board_link_count_bounds_enforced
+     *
+     * @return void 반환값 없음
+     */
+    public function test_store_request_link_count_bounds(): void
+    {
+        $request = new StoreBoardRequest;
+        $data = $this->getValidStoreBoardData();
+
+        foreach ([0 => false, 1 => true, 5 => true, 6 => false, 'abc' => false] as $value => $shouldPass) {
+            $validator = Validator::make(array_merge($data, ['use_link' => true, 'link_count' => $value]), $request->rules());
+            $this->assertSame($shouldPass, $validator->passes(), "link_count={$value}");
+            if (! $shouldPass) {
+                $this->assertArrayHasKey('link_count', $validator->errors()->toArray(), "link_count={$value} 오류가 그 칸에 붙어야 한다");
+            }
+        }
+
+        $validator = Validator::make(array_merge($data, ['use_link' => false, 'link_count' => 3]), $request->rules());
+        $this->assertTrue($validator->passes(), '링크를 꺼도 범위 안 개수는 받는다');
+    }
+
+    /**
+     * 수정 요청의 링크 개수도 생성과 같은 1~5 범위다.
+     *
+     * @scenario request=update_board
+     *
+     * @effects board_link_count_bounds_enforced
+     *
+     * @return void 반환값 없음
+     */
+    public function test_update_request_link_count_bounds(): void
+    {
+        $request = $this->makeUpdateRequest();
+
+        foreach ([0 => false, 1 => true, 5 => true, 6 => false] as $value => $shouldPass) {
+            $validator = Validator::make(['link_count' => $value], $request->rules());
+            $this->assertSame($shouldPass, $validator->passes(), "link_count={$value}");
+        }
+    }
+
+    /**
+     * 링크 사용·다운로드 횟수 표시·파일 설명 사용은 불리언만 받는다 (생성·수정 같은 규칙).
+     *
+     * 화면 토글이 보내는 "on"/"off" 문자열은 prepareForValidation() 이 불리언으로 바꾸므로 rules() 는 불리언 아닌 값을 거부한다.
+     *
+     * @scenario request=store_board
+     *
+     * @effects board_link_file_toggles_require_boolean
+     *
+     * @return void 반환값 없음
+     */
+    public function test_link_and_attachment_toggles_require_boolean(): void
+    {
+        $storeRules = (new StoreBoardRequest)->rules();
+        $updateRules = $this->makeUpdateRequest()->rules();
+        $data = $this->getValidStoreBoardData();
+
+        foreach (['use_link', 'show_download_count', 'use_file_description'] as $field) {
+            foreach ([true, false] as $valid) {
+                $this->assertTrue(Validator::make(array_merge($data, [$field => $valid]), $storeRules)->passes(), "store {$field}=".var_export($valid, true));
+                $this->assertTrue(Validator::make([$field => $valid], $updateRules)->passes(), "update {$field}=".var_export($valid, true));
+            }
+
+            $store = Validator::make(array_merge($data, [$field => 'not-a-boolean']), $storeRules);
+            $this->assertFalse($store->passes(), "store {$field} 불리언 아님");
+            $this->assertArrayHasKey($field, $store->errors()->toArray());
+
+            $update = Validator::make([$field => 'not-a-boolean'], $updateRules);
+            $this->assertFalse($update->passes(), "update {$field} 불리언 아님");
+            $this->assertArrayHasKey($field, $update->errors()->toArray());
+        }
+    }
+
+    /**
+     * 환경설정 기본값의 링크·첨부 설정도 같은 규칙이다 — 링크 개수 1~5, 토글 3개는 불리언,
+     * 링크 클릭·다운로드 중복 방지 시간은 1~1440 분.
+     *
+     * @scenario request=board_settings
+     *
+     * @effects board_link_count_bounds_enforced, board_link_file_toggles_require_boolean
+     *
+     * @return void 반환값 없음
+     */
+    public function test_settings_request_link_and_attachment_rules(): void
+    {
+        $rules = (new StoreBoardSettingsRequest)->rules();
+
+        foreach ([0 => false, 1 => true, 5 => true, 6 => false] as $value => $shouldPass) {
+            $validator = Validator::make(['basic_defaults' => ['link_count' => $value]], $rules);
+            $this->assertSame($shouldPass, $validator->passes(), "basic_defaults.link_count={$value}");
+        }
+
+        foreach (['use_link', 'show_download_count', 'use_file_description'] as $field) {
+            $this->assertTrue(Validator::make(['basic_defaults' => [$field => true]], $rules)->passes(), "basic_defaults.{$field}=true");
+            $this->assertFalse(Validator::make(['basic_defaults' => [$field => 'not-a-boolean']], $rules)->passes(), "basic_defaults.{$field} 불리언 아님");
+        }
+
+        foreach ([0 => false, 1 => true, 1440 => true, 1441 => false] as $value => $shouldPass) {
+            $validator = Validator::make(['spam_security' => ['link_download_dedupe_minutes' => $value]], $rules);
+            $this->assertSame($shouldPass, $validator->passes(), "spam_security.link_download_dedupe_minutes={$value}");
+        }
+    }
+
+    /**
+     * 생성 요청 전처리는 토글 문자열을 불리언으로 바꾸고, 보내지 않은 링크 설정은 환경설정 기본값(basic_defaults)으로 채운다.
+     *
+     * 기본값 개수를 출고값(2)과 다른 3 으로 두어, 전처리가 하드코딩 폴백이 아니라 환경설정을 읽는지 가른다.
+     *
+     * @scenario request=store_board
+     *
+     * @effects board_link_file_toggles_require_boolean
+     *
+     * @return void 반환값 없음
+     */
+    public function test_store_request_prepares_link_settings_defaults_and_casts(): void
+    {
+        config([
+            'g7_settings.modules.sirsoft-board.basic_defaults.link_count' => 3,
+            'g7_settings.modules.sirsoft-board.basic_defaults.use_file_description' => false,
+        ]);
+
+        $request = new StoreBoardRequest;
+        $request->merge(['use_link' => 'on', 'show_download_count' => 'off']);
+
+        $prepare = new \ReflectionMethod($request, 'prepareForValidation');
+        $prepare->setAccessible(true);
+        $prepare->invoke($request);
+
+        $this->assertTrue($request->input('use_link'));
+        $this->assertFalse($request->input('show_download_count'));
+        $this->assertFalse($request->input('use_file_description'));
+        $this->assertSame(3, $request->input('link_count'));
+    }
+
     /**
      * Mockery 기대값을 정리하고 부모 정리를 수행합니다.
      *

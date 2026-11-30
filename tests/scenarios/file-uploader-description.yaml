@@ -1,0 +1,30 @@
+feature: 첨부 업로더 파일 설명 칸 — FileUploader enableDescription (두 번들 템플릿)
+
+description: |
+  업로더 계약의 선택 키 `ui.description`(계약 버전 1 유지)과 컴포넌트 prop `enableDescription` 이 켜지면 첨부마다 한 줄 설명 칸을 둔다.
+  설명은 업로드 결과(`uploadedAttachments`·`existingFiles`·`allFiles`)와 변경 콜백의 각 항목에 `.description` 으로 실린다(앞뒤 공백 제거,
+  비면 null). 대기 파일에 적은 설명은 업로드 뒤 그 첨부로 옮겨 가고, 업로드 요청 본문에는 싣지 않는다. 기존 첨부 설명만 고쳐도 변경 콜백이
+  불려 폼의 변경 표시가 켜지고, 부모가 initialFiles 를 다시 넘겨도 고친 값이 남는다. 꺼져 있으면 칸이 없고 결과 모양도 종전 그대로다.
+
+axes:
+  enable_description: [true, false]
+  source: [initial_files, pending_then_uploaded, existing_edit]
+
+exclusions:
+  - { enable_description: false, source: pending_then_uploaded, reason: "꺼짐은 칸 부재·결과 모양 불변 한 조합(initial_files)으로 대표 — 출처와 무관하게 description 키를 더하지 않는다" }
+  - { enable_description: false, source: existing_edit, reason: "동일" }
+
+effects:
+  - description_field_hidden_when_disabled
+  - result_shape_unchanged_when_disabled
+  - initial_description_shown
+  - max_length_enforced
+  - pending_description_moves_to_uploaded
+  - result_items_carry_description
+  - existing_description_edit_reported
+  - edited_description_survives_initial_files_resync
+  - description_field_locked_when_uploader_disabled   # 관리자 업로더 disabled — 설명 칸도 잠김(관리자 템플릿 시험만)
+
+test_files:
+  - templates/_bundled/sirsoft-basic/src/components/composite/__tests__/FileUploaderDescription.test.tsx
+  - templates/_bundled/sirsoft-admin_basic/src/components/composite/__tests__/FileUploaderDescription.test.tsx

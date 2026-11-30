@@ -7,6 +7,7 @@ use App\Contracts\Repositories\LayoutRepositoryInterface;
 use App\Contracts\Repositories\TemplateRepositoryInterface;
 use App\Extension\Traits\ComputesLayoutContentHash;
 use App\Extension\Traits\InvalidatesLayoutCache;
+use App\Services\LayoutService;
 use App\Support\LayoutMarkup\EmptyMap;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Config;
@@ -211,7 +212,9 @@ class PlaywrightSeedLayout extends Command
                 File::delete($layoutPath);
             }
             $this->removeSeedRoute($identifier, $templateDir);
-            $this->layoutRepository->deleteByName($template->id, self::LAYOUT_NAME);
+            // 버전 이력과 본 행을 지우는 순서는 서비스가 정한다(레이아웃 저장소는 자기 표만 지운다).
+            // 지울 때만 꺼낸다 — 생성자에서 받으면 artisan 이 뜰 때마다 레이아웃 서비스 의존 전체를 만든다.
+            app(LayoutService::class)->forceDeleteLayoutByName($template->id, self::LAYOUT_NAME);
         } else {
             $fixturePath = base_path(
                 'tests/Playwright/fixtures/seed-layouts/'.$type.'.'.self::LAYOUT_NAME.'.json'

@@ -138,4 +138,24 @@ interface OrderShippingRepositoryInterface
      * @return OrderShipping 생성된 배송 레코드
      */
     public function replicateForOrderOption(OrderShipping $source, int $orderOptionId, array $overrides = []): OrderShipping;
+
+    /**
+     * 주문에 딸린 배송 행을 모두 삭제합니다. (개인정보 보유기간 삭제 — DB CASCADE 에 기대지 않는 명시 삭제)
+     *
+     * 행 자신의 주문 ID(order_id) 로 고른다. 모델 이벤트는 발행하지 않는다(질의 삭제).
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function deleteByOrderId(int $orderId): int;
+
+    /**
+     * 배송 행을 만듭니다. (모델 이벤트 발행)
+     *
+     * 주문 목록 일괄 운송장 입력에서 배송 행이 없는 주문의 옵션마다 한 행씩 만들 때 쓴다.
+     *
+     * @param  array<string, mixed>  $data  컬럼 => 값
+     * @return OrderShipping 만든 배송 행
+     */
+    public function create(array $data): OrderShipping;
 }

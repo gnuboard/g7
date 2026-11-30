@@ -1572,6 +1572,17 @@ class ReportService
     }
 
     /**
+     * 신고자 본인이 남긴 신고 수를 반환합니다 (마이페이지 게시판 활동 카드).
+     *
+     * @param  int  $reporterId  신고자 ID
+     * @return int 신고 로그 수
+     */
+    public function countMyReports(int $reporterId): int
+    {
+        return $this->reportRepository->countLogsByReporter($reporterId);
+    }
+
+    /**
      * 신고자 본인의 신고 목록을 조회합니다 (마이페이지 「내 신고」).
      *
      * @param  int  $reporterId  신고자 ID

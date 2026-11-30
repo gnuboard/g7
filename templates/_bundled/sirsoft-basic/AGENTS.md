@@ -170,6 +170,8 @@ PG 플러그인의 닫힘 보고(close-report)가 이 토큰으로 주문 소유
 ## 5. 수정 시 동반 의무
 
 - [ ] `_bundled` 에서만 수정하고 `php artisan template:update sirsoft-basic --force` 로 반영
+- [ ] 회원이 쓴 본문(게시판 글·답글·부모 글·검색 결과·카드 미리보기·리뷰)을 그리는 새 `HtmlContent`·본문 확장점(`html_content`) 자리를 만들면 `ugcLinks` 를 켠다 — 켠 자리만 외부 링크에 `nofollow ugc` 가 붙고 작성자 rel 이 무시된다. 운영자 본문(페이지 등)은 끈 채 둔다
+- [ ] 사용자 화면(봇이 그리는 화면)의 반복(`data-each`) source 식은 `{{ }}` 로 감싼다 — 봇 화면은 `{{ }}` 식과 단순 점 경로만 읽어, 중괄호 없는 식은 봇 화면에서 행이 비어 나온다
 - [ ] manifest version 상향 시 `package.json` · `package-lock.json` 동기화 + CHANGELOG 기재
 - [ ] 레이아웃은 `.g7.html` 을 고치고 `php artisan layout:decompile <경로> --sync` 로 짝 `.json` 을 다시 굽는다 (짝을 굽지 않으면 화면에 반영되지 않음) — 빌드 없이 update 만, 신규 Tailwind 클래스는 빌드된 CSS 에 존재하는지 확인
 - [ ] TSX/TS 변경 시 `--production` 재빌드 후 `dist/` 커밋 (sourceMappingURL 잔존 금지)

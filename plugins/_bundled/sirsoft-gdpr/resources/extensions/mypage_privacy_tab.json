@@ -876,7 +876,7 @@
                                     "name": "Div",
                                     "if": "{{(gdprMeConsents?.data?.consents ?? []).length > 0}}",
                                     "iteration": {
-                                        "source": "gdprMeConsents?.data?.consents ?? []",
+                                        "source": "{{gdprMeConsents?.data?.consents ?? []}}",
                                         "item_var": "consent",
                                         "index_var": "consentIdx"
                                     },

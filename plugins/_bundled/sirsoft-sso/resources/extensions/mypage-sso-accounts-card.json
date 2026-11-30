@@ -237,7 +237,7 @@
                                     "type": "basic",
                                     "name": "Li",
                                     "iteration": {
-                                        "source": "ssoMyAccounts?.data?.accounts ?? []",
+                                        "source": "{{ssoMyAccounts?.data?.accounts ?? []}}",
                                         "item_var": "account"
                                     },
                                     "dataKey": "{{account.id}}",
@@ -421,7 +421,7 @@
                                             "type": "basic",
                                             "name": "Button",
                                             "iteration": {
-                                                "source": "ssoMyAccounts?.data?.linkable ?? []",
+                                                "source": "{{ssoMyAccounts?.data?.linkable ?? []}}",
                                                 "item_var": "idp"
                                             },
                                             "dataKey": "{{idp.key}}",

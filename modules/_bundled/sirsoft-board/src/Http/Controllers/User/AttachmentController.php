@@ -3,7 +3,6 @@
 namespace Modules\Sirsoft\Board\Http\Controllers\User;
 
 use App\Helpers\InlineMediaPolicy;
-use Modules\Sirsoft\Board\Http\Controllers\Concerns\RespondsToExpiredSession;
 use App\Http\Controllers\Api\Base\PublicBaseController;
 use App\Thumbnails\ThumbnailQuery;
 use App\Thumbnails\ThumbnailResponder;
@@ -15,6 +14,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Board\Exceptions\AttachmentLimitExceededException;
 use Modules\Sirsoft\Board\Exceptions\BoardNotFoundException;
+use Modules\Sirsoft\Board\Http\Controllers\Concerns\RespondsToExpiredSession;
 use Modules\Sirsoft\Board\Http\Requests\ReorderAttachmentsRequest;
 use Modules\Sirsoft\Board\Http\Requests\UploadAttachmentRequest;
 use Modules\Sirsoft\Board\Services\AttachmentService;
@@ -94,7 +94,7 @@ class AttachmentController extends PublicBaseController
             // (사용자 업로드물 — 형제 `PublicStorageController` 와 같은 선언).
             // `Content-Disposition: attachment` 는 스토리지가 세운 것을 헬퍼가 그대로 승계한다.
             // 키 검증도 그 지점(`streamedFileResponseFromMeta()`)이 한다.
-            return $this->streamedFileResponseFromMeta(
+            $response = $this->streamedFileResponseFromMeta(
                 $info,
                 (int) g7_core_settings('cache.layout_ttl', 86400),
                 immutable: false,
@@ -106,6 +106,14 @@ class AttachmentController extends PublicBaseController
                 // 건너뛴다. 서비스가 값을 빠뜨리면 private 쪽으로 판정한다.
                 private: (bool) ($info['private'] ?? true)
             );
+
+            // 다운로드 횟수 — 사용자 화면 내려받기만, 게이트를 지나 파일을 받은 응답(200·304 재검증)만 센다.
+            // 304 판정이 끝난 응답을 보고 세므로 거부(403/404)·실패(5xx)는 세지 않는다. 같은 사람의 반복은 중복 판정이 거른다
+            if (in_array($response->getStatusCode(), [200, 304], true)) {
+                $this->attachmentService->recordDownload($attachment, request());
+            }
+
+            return $response;
         } catch (AccessDeniedHttpException $e) {
             return $this->error('auth.scope_denied', 403);
         } catch (BoardNotFoundException $e) {

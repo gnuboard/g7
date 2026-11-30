@@ -118,6 +118,10 @@ return [
         'use_file_upload' => '파일 업로드 사용',
         'max_file_size' => '최대 파일 크기',
         'max_file_count' => '최대 파일 수',
+        'use_link' => '링크 사용',
+        'link_count' => '링크 개수',
+        'show_download_count' => '다운로드 횟수 표시',
+        'use_file_description' => '파일 설명 사용',
 
         // BoardType
         'slug' => '슬러그',

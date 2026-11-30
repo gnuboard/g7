@@ -10934,6 +10934,14 @@
     },
     "label": "$t:editor.control.hc_is_html.label"
   },
+  "hcUgcLinks": {
+    "widget": "toggle",
+    "apply": {
+      "type": "propValue",
+      "propKey": "ugcLinks"
+    },
+    "label": "$t:editor.control.hc_ugc_links.label"
+  },
   "rteName": {
     "widget": "text",
     "apply": {
@@ -11575,6 +11583,30 @@
       "propKey": "enablePrimarySelection"
     },
     "label": "$t:editor.control.fu_primary_sel.label"
+  },
+  "fuEnableDesc": {
+    "widget": "toggle",
+    "apply": {
+      "type": "propValue",
+      "propKey": "enableDescription"
+    },
+    "label": "$t:editor.control.fu_enable_desc.label"
+  },
+  "fuDescMaxLen": {
+    "widget": "text",
+    "apply": {
+      "type": "propValue",
+      "propKey": "descriptionMaxLength"
+    },
+    "label": "$t:editor.control.fu_desc_max_length.label"
+  },
+  "fuDescPlaceholder": {
+    "widget": "i18n-text",
+    "apply": {
+      "type": "propValue",
+      "propKey": "descriptionPlaceholder"
+    },
+    "label": "$t:editor.control.fu_desc_placeholder.label"
   },
   "hdrSiteName": {
     "widget": "i18n-text",

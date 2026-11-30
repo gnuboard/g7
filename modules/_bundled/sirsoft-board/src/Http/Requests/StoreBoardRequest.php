@@ -74,6 +74,10 @@ class StoreBoardRequest extends FormRequest
             'secret_reply_visibility' => $settings['secret_reply_visibility'] ?? SecretReplyVisibility::ThreadPath->value,
             'max_comment_depth' => $settings['max_comment_depth'] ?? 10,
             'use_file_upload' => $settings['use_file_upload'] ?? false,
+            'show_download_count' => $settings['show_download_count'] ?? false,
+            'use_file_description' => $settings['use_file_description'] ?? false,
+            'use_link' => $settings['use_link'] ?? false,
+            'link_count' => $settings['link_count'] ?? 2,
             // 본문 미디어 정책 기본값 (null: 첨부 정책을 따름)
             'content_media_policy' => $settings['content_media_policy'] ?? null,
             'comment_order' => $settings['comment_order'] ?? 'ASC',
@@ -119,6 +123,7 @@ class StoreBoardRequest extends FormRequest
             'is_active', 'use_comment', 'use_reply', 'use_file_upload',
             'use_report', 'use_scrap', 'use_reaction', 'use_comment_reaction', 'show_view_count', 'is_notice',
             'notify_admin_on_post', 'notify_author',
+            'show_download_count', 'use_file_description', 'use_link',
         ];
 
         foreach ($booleanFields as $field) {
@@ -235,6 +240,12 @@ class StoreBoardRequest extends FormRequest
             // required_if 만으로는 빈 값 허용이 불가하다. exclude_if 로 필드 자체를 검증에서 제거한다.
             'allowed_extensions' => ['exclude_if:use_file_upload,false', 'required', 'array', 'min:1'],
             'allowed_extensions.*' => ['string', 'max:10'],
+            'show_download_count' => ['sometimes', 'boolean'],
+            'use_file_description' => ['sometimes', 'boolean'],
+
+            // 링크 설정 — 링크를 꺼도 개수 값은 받는다(다시 켤 때 그대로 쓰도록)
+            'use_link' => ['sometimes', 'boolean'],
+            'link_count' => ['sometimes', 'integer', "min:{$limits['link_count_min']}", "max:{$limits['link_count_max']}"],
 
             // 게시판 관리 인원 설정 (관리자는 최소 1명 필수, 스텝은 선택적)
             'board_manager_ids' => ['required', 'array', 'min:1'],
@@ -417,6 +428,11 @@ class StoreBoardRequest extends FormRequest
             'max_file_count.max' => __('sirsoft-board::validation.max_file_count.max'),
             'allowed_extensions.required' => __('sirsoft-board::validation.allowed_extensions.min'),
             'allowed_extensions.min' => __('sirsoft-board::validation.allowed_extensions.min'),
+
+            // 링크 개수 검증 메시지
+            'link_count.integer' => __('sirsoft-board::validation.link_count.integer'),
+            'link_count.min' => __('sirsoft-board::validation.link_count.min'),
+            'link_count.max' => __('sirsoft-board::validation.link_count.max'),
 
             // 관리자 설정 검증 메시지
             'board_manager_ids.required' => __('sirsoft-board::validation.board_manager_ids.required'),

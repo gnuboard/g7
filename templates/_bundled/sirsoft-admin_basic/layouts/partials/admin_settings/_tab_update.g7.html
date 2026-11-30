@@ -242,12 +242,14 @@
           <div class="flex flex-wrap gap-2">
             <button data-ref="core_update_selection_all" type="button" class="btn btn-secondary btn-sm">
               <on type="click">
+                <!-- 항목 전부 선택 — 각 항목의 기존 선택(배치 전략 등)은 유지하고 selected 만 켠다 -->
                 <set-state target="global" coreUpdateChoices="{{Object.fromEntries((_computed.coreUpdateRun?.awaiting?.items ?? []).map(item => [item.key, Object.assign({}, (_global.coreUpdateChoices ?? {})[item.key] ?? {}, {selected: true})]))}}"/>
               </on>
               $t:admin.settings.core_update.selection.select_all
             </button>
             <button data-ref="core_update_selection_none" type="button" class="btn btn-secondary btn-sm">
               <on type="click">
+                <!-- 항목 전부 해제 — 각 항목의 기존 선택은 유지하고 selected 만 끈다 -->
                 <set-state target="global" coreUpdateChoices="{{Object.fromEntries((_computed.coreUpdateRun?.awaiting?.items ?? []).map(item => [item.key, Object.assign({}, (_global.coreUpdateChoices ?? {})[item.key] ?? {}, {selected: false})]))}}"/>
               </on>
               $t:admin.settings.core_update.selection.select_none
@@ -258,6 +260,7 @@
               <label class="flex items-center gap-2 flex-1 min-w-0 cursor-pointer">
                 <checkbox :autoBinding="false" aria-label="{{choiceItem.name ?? choiceItem.identifier}}" checked="{{((_global.coreUpdateChoices ?? {})[choiceItem.key]?.selected) ?? (_computed.coreUpdateRun?.awaiting?.kind === 'bundled_updates')}}">
                   <on type="change">
+                    <!-- 이 항목의 선택 여부를 바꾼다(다른 키는 그대로) -->
                     <set-state target="global" coreUpdateChoices="{{Object.assign({}, _global.coreUpdateChoices ?? {}, {[choiceItem.key]: Object.assign({}, (_global.coreUpdateChoices ?? {})[choiceItem.key] ?? {}, {selected: $event.target.checked})})}}"/>
                   </on>
                 </checkbox>
@@ -270,6 +273,7 @@
                 <label class="flex items-center gap-1 cursor-pointer">
                   <input type="radio" :autoBinding="false" name="{{'core_update_strategy_' + choiceItem.key}}" value="overwrite" aria-label="$t:common.row_cell|row={{choiceItem.identifier}}|column=$t:admin.settings.core_update.layout_overwrite" checked="{{(((_global.coreUpdateChoices ?? {})[choiceItem.key]?.strategy) ?? choiceItem.strategy ?? 'overwrite') === 'overwrite'}}" class="radio">
                     <on type="change">
+                      <!-- 이 확장의 레이아웃을 새 판으로 덮어쓴다 -->
                       <set-state target="global" coreUpdateChoices="{{Object.assign({}, _global.coreUpdateChoices ?? {}, {[choiceItem.key]: Object.assign({}, (_global.coreUpdateChoices ?? {})[choiceItem.key] ?? {}, {strategy: 'overwrite'})})}}"/>
                     </on>
                   </input>
@@ -278,6 +282,7 @@
                 <label class="flex items-center gap-1 cursor-pointer">
                   <input type="radio" :autoBinding="false" name="{{'core_update_strategy_' + choiceItem.key}}" value="keep" aria-label="$t:common.row_cell|row={{choiceItem.identifier}}|column=$t:admin.settings.core_update.layout_keep" checked="{{(((_global.coreUpdateChoices ?? {})[choiceItem.key]?.strategy) ?? choiceItem.strategy ?? 'overwrite') === 'keep'}}" class="radio">
                     <on type="change">
+                      <!-- 이 확장의 레이아웃은 운영자가 고친 것을 유지한다 -->
                       <set-state target="global" coreUpdateChoices="{{Object.assign({}, _global.coreUpdateChoices ?? {}, {[choiceItem.key]: Object.assign({}, (_global.coreUpdateChoices ?? {})[choiceItem.key] ?? {}, {strategy: 'keep'})})}}"/>
                     </on>
                   </input>

@@ -340,7 +340,7 @@ class BoardRetentionHandlerTest extends BoardTestCase
      *
      * @scenario axis=guest, toggle=on, guest_mode=delete
      *
-     * @effects board_guest_post_is_deleted_and_scrubbed, board_guest_attachments_are_purged, board_report_snapshot_is_scrubbed, board_retention_preview_equals_processed, board_retention_is_idempotent
+     * @effects board_guest_post_is_deleted_and_scrubbed, board_guest_attachments_are_purged, board_guest_post_links_are_purged, board_report_snapshot_is_scrubbed, board_retention_preview_equals_processed, board_retention_is_idempotent
      */
     #[Test]
     public function guest_delete_removes_post_through_service_and_scrubs_remaining_row(): void
@@ -383,6 +383,14 @@ class BoardRetentionHandlerTest extends BoardTestCase
         ]);
         $logId = $this->reportWithSnapshot('post', $guestPost);
 
+        // 링크 주소·표시 이름도 작성자가 쓴 내용이다 — 비회원 글의 링크만 지우고 회원 글 링크는 둔다
+        $linkRow = fn (int $postId, string $url) => (int) DB::table('board_post_links')->insertGetId([
+            'board_id' => $this->board->id, 'post_id' => $postId, 'sort_order' => 0, 'url' => $url,
+            'title' => '작성자가 붙인 이름', 'click_count' => 3, 'created_at' => $old, 'updated_at' => $old,
+        ]);
+        $guestLink = $linkRow($guestPost, 'https://guest-link.example');
+        $memberLink = $linkRow($memberPost, 'https://member-link.example');
+
         $this->assertSame($baseline + 2, $handler->preview());
         $dry = $handler->process(true);
         $this->assertNull(DB::table('board_posts')->find($guestPost)->deleted_at, 'dry-run 은 글을 지우지 않는다');
@@ -414,6 +422,9 @@ class BoardRetentionHandlerTest extends BoardTestCase
 
         $this->assertNull(Attachment::withTrashed()->find($attachment->id), '첨부 기록이 사라진다');
         $this->assertFalse($storage->exists('attachments', $path), '첨부 파일이 곧바로 지워진다');
+
+        $this->assertNull(DB::table('board_post_links')->find($guestLink), '비회원 글의 링크 행이 사라진다');
+        $this->assertNotNull(DB::table('board_post_links')->find($memberLink), '회원 글 링크는 대상이 아니다');
 
         $snapshot = json_decode(DB::table('boards_report_logs')->find($logId)->snapshot, true);
         $this->assertSame(BoardGuestRetentionHandler::ANONYMIZED_AUTHOR, $snapshot['title']);

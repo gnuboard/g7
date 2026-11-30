@@ -545,6 +545,7 @@
                                     "name": "HtmlContent",
                                     "if": "{{post?.content_preview && !(post?.is_secret && !(post?.is_author || posts?.data?.abilities?.can_read_secret || posts?.data?.abilities?.can_manage))}}",
                                     "props": {
+                                        "ugcLinks": true,
                                         "content": "{{post?.content_preview ?? ''}}",
                                         "isHtml": false,
                                         "className": "text-sm mt-1.5 line-clamp-2 overflow-hidden !whitespace-normal {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-muted' : 'text-muted'}}"

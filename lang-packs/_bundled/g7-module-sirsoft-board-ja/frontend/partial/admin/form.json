@@ -157,7 +157,23 @@
     "active_reaction_types": "使用するリアクションタイプを選択",
     "use_comment_reaction": "コメントリアクション使用",
     "manage_reaction_types": "タイプ管理",
-    "manage_reaction_types_no_permission": "リアクションタイプを管理するには掲示板環境設定の更新権限が必要です。"
+    "manage_reaction_types_no_permission": "リアクションタイプを管理するには掲示板環境設定の更新権限が必要です。",
+    "use_link": {
+      "label": "リンクを使用",
+      "description": "投稿フォームにリンク欄を設けます。入力できる人は権限タブの「リンク入力」で設定します。"
+    },
+    "link_count": {
+      "label": "リンク数",
+      "hint": "{{min}}〜{{max}}個"
+    },
+    "show_download_count": {
+      "label": "ダウンロード回数を表示",
+      "description": "投稿ページの添付ファイルの横にダウンロード回数を表示します。"
+    },
+    "use_file_description": {
+      "label": "ファイル説明を使用",
+      "description": "添付ファイルごとに短い説明を入力できます。"
+    }
   },
   "placeholders": {
     "name": "例：お知らせ",

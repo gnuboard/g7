@@ -2,6 +2,7 @@
 
 namespace App\Contracts\Repositories;
 
+use App\Models\ActivityLog;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
@@ -30,6 +31,17 @@ interface ActivityLogRepositoryInterface
      * @return LengthAwarePaginator|CursorPaginator 페이지네이션된 로그 목록
      */
     public function getPaginated(array $filters = []): LengthAwarePaginator|CursorPaginator;
+
+    /**
+     * 활동 로그 1건을 만듭니다.
+     *
+     * 활동 로그 채널(`Log::channel('activity')`)의 Monolog 핸들러가 로그 레코드에서 뽑은 값을 넘긴다.
+     *
+     * @param  array<string, mixed>  $data  저장할 칸 (log_type, action, description_key, description_params, properties,
+     *                                      changes, user_id, ip_address, user_agent, loggable_type, loggable_id)
+     * @return ActivityLog 만든 활동 로그
+     */
+    public function create(array $data): ActivityLog;
 
     /**
      * 활동 로그를 삭제합니다.

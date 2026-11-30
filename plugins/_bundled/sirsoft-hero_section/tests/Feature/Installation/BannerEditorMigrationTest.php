@@ -49,7 +49,7 @@ class BannerEditorMigrationTest extends PluginTestCase
             $this->assertSame(1, $updated->lock_version);
             $this->assertSame(['mobile_x' => 80], $updated->presentation);
         } finally {
-            foreach (['hero_section_target_settings', 'hero_section_banner_images', 'hero_section_position_settings', 'hero_section_banners'] as $table) {
+            foreach (['hero_section_banner_metrics_daily', 'hero_section_target_settings', 'hero_section_banner_images', 'hero_section_position_settings', 'hero_section_banners'] as $table) {
                 Schema::dropIfExists($table);
             }
             DB::setDefaultConnection($original);
@@ -91,7 +91,7 @@ class BannerEditorMigrationTest extends PluginTestCase
             $this->assertSame('image', DB::table('hero_section_banners')->where('id', $youtube)->value('media_type'));
             $this->assertSame('video', DB::table('hero_section_banners')->where('id', $video)->value('media_type'));
         } finally {
-            foreach (['hero_section_target_settings', 'hero_section_banner_images', 'hero_section_position_settings', 'hero_section_banners'] as $table) {
+            foreach (['hero_section_banner_metrics_daily', 'hero_section_target_settings', 'hero_section_banner_images', 'hero_section_position_settings', 'hero_section_banners'] as $table) {
                 Schema::dropIfExists($table);
             }
             DB::setDefaultConnection($original);
@@ -136,7 +136,7 @@ class BannerEditorMigrationTest extends PluginTestCase
             $this->assertNotNull($banner->pcImage);
             $this->assertNull($banner->pcVideo);
         } finally {
-            foreach (['hero_section_target_settings', 'hero_section_banner_images', 'hero_section_position_settings', 'hero_section_banners'] as $table) {
+            foreach (['hero_section_banner_metrics_daily', 'hero_section_target_settings', 'hero_section_banner_images', 'hero_section_position_settings', 'hero_section_banners'] as $table) {
                 Schema::dropIfExists($table);
             }
             DB::setDefaultConnection($original);
@@ -185,7 +185,7 @@ class BannerEditorMigrationTest extends PluginTestCase
             $this->assertFalse($setting->toSettings()['header_overlay']);
             $this->assertSame('full', $setting->toSettings()['width']);
         } finally {
-            foreach (['hero_section_target_settings', 'hero_section_banner_images', 'hero_section_position_settings', 'hero_section_banners'] as $table) {
+            foreach (['hero_section_banner_metrics_daily', 'hero_section_target_settings', 'hero_section_banner_images', 'hero_section_position_settings', 'hero_section_banners'] as $table) {
                 Schema::dropIfExists($table);
             }
             DB::setDefaultConnection($original);
@@ -224,7 +224,7 @@ class BannerEditorMigrationTest extends PluginTestCase
             $this->assertSame('dots', $setting->toSettings()['pagination']);
             $this->assertSame(['autoplay' => true, 'interval_seconds' => 7, 'effect' => 'fade', 'width' => 'full', 'header_overlay' => true, 'pagination' => 'dots', 'max_height_pc' => null, 'max_height_mobile' => null], $setting->toSettings());
         } finally {
-            foreach (['hero_section_target_settings', 'hero_section_banner_images', 'hero_section_position_settings', 'hero_section_banners'] as $table) {
+            foreach (['hero_section_banner_metrics_daily', 'hero_section_target_settings', 'hero_section_banner_images', 'hero_section_position_settings', 'hero_section_banners'] as $table) {
                 Schema::dropIfExists($table);
             }
             DB::setDefaultConnection($original);
@@ -268,7 +268,7 @@ class BannerEditorMigrationTest extends PluginTestCase
             $saved = $repository->update($setting, ['max_height_pc' => 480, 'max_height_mobile' => 2000])->toSettings();
             $this->assertSame([480, 2000], [$saved['max_height_pc'], $saved['max_height_mobile']]);
         } finally {
-            foreach (['hero_section_target_settings', 'hero_section_banner_images', 'hero_section_position_settings', 'hero_section_banners'] as $table) {
+            foreach (['hero_section_banner_metrics_daily', 'hero_section_target_settings', 'hero_section_banner_images', 'hero_section_position_settings', 'hero_section_banners'] as $table) {
                 Schema::dropIfExists($table);
             }
             DB::setDefaultConnection($original);
@@ -317,7 +317,7 @@ class BannerEditorMigrationTest extends PluginTestCase
             $this->expectException(QueryException::class);
             DB::table('hero_section_target_settings')->insert([['position' => 'board_hero', 'target_key' => '4', 'overrides' => '{}'], ['position' => 'board_hero', 'target_key' => '4', 'overrides' => '{}']]);
         } finally {
-            foreach (['hero_section_target_settings', 'hero_section_banner_images', 'hero_section_position_settings', 'hero_section_banners'] as $table) {
+            foreach (['hero_section_banner_metrics_daily', 'hero_section_target_settings', 'hero_section_banner_images', 'hero_section_position_settings', 'hero_section_banners'] as $table) {
                 Schema::dropIfExists($table);
             }
             DB::setDefaultConnection($original);
@@ -369,7 +369,7 @@ class BannerEditorMigrationTest extends PluginTestCase
             $this->assertSame(1, $repository->nextSortOrder(Placement::of('home_hero')));
             $this->assertSame(0, $repository->nextSortOrder(Placement::of('board_hero', '2')));
         } finally {
-            foreach (['hero_section_target_settings', 'hero_section_banner_images', 'hero_section_position_settings', 'hero_section_banners'] as $table) {
+            foreach (['hero_section_banner_metrics_daily', 'hero_section_target_settings', 'hero_section_banner_images', 'hero_section_position_settings', 'hero_section_banners'] as $table) {
                 Schema::dropIfExists($table);
             }
             DB::setDefaultConnection($original);

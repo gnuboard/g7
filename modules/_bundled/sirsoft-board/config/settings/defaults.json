@@ -35,6 +35,10 @@
       "max_file_size": 10,
       "max_file_count": 5,
       "allowed_extensions": ["jpg", "jpeg", "png", "gif", "webp", "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "hwp", "txt", "zip"],
+      "show_download_count": false,
+      "use_file_description": false,
+      "use_link": false,
+      "link_count": 2,
       "content_media_policy": null,
       "notify_admin_on_post": true,
       "notify_author": true,
@@ -64,6 +68,7 @@
         "posts.write": ["admin", "user"],
         "posts.read-secret": ["admin"],
         "posts.write-notice": ["admin"],
+        "posts.write-link": ["admin", "user"],
         "comments.read": ["admin", "user", "guest"],
         "comments.write": ["admin", "user"],
         "attachments.upload": ["admin", "user"],
@@ -85,7 +90,8 @@
       "post_cooldown_seconds": 0,
       "comment_cooldown_seconds": 0,
       "report_cooldown_seconds": 60,
-      "view_count_cache_ttl": 86400
+      "view_count_cache_ttl": 86400,
+      "link_download_dedupe_minutes": 30
     },
     "display": {
       "date_display_format": "standard"

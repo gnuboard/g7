@@ -86,12 +86,15 @@ effects:
   - completed_claims_extend_closure
   - withdrawn_claims_do_not_hold_closure
   - claim_image_files_survive_a_rolled_back_purge
+  - deprecated_anonymize_order_still_masks_rows   # 1.4.x 계약 anonymizeOrder() — 1.5.0 제거 전까지 같은 칸 목록으로 가린다
+  - deprecated_purge_order_still_deletes_rows     # 1.4.x 계약 purgeOrder() — 1.5.0 제거 전까지 종전대로 지운다
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Privacy/OrderRetentionHandlerTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Privacy/OrderPrivacyRetentionSettingsTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Privacy/OrderRetentionClaimRecordsTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Privacy/OrderPrivacyRetentionServiceTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Privacy/OrderPrivacyRetentionDeprecatedPathTest.php
   - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/admin-ecommerce-privacy-retention-settings.test.ts
   - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminEcommerceSettingsSavePerTab.test.tsx
   - modules/_bundled/sirsoft-ecommerce/tests/Playwright/specs/admin/ecommerce-settings-privacy-retention.spec.ts

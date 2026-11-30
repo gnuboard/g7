@@ -1701,6 +1701,7 @@
             "partial": "partials/_modal_lifecycle_warnings.json"
         },
         {
+            "comment": "확장 업데이트 결과 창(7.2.1) — 업데이트 창의 성공 갈래가 응답을 _global.extUpdateResult 에 담아 연다. 이전 판 → 새 판과 터미널 명령이 찍는 것과 같은 정보를 보여 준다.",
             "partial": "partials/_shared/_modal_extension_update_result.json"
         }
     ]

@@ -16,6 +16,7 @@ use App\Extension\HookManager;
 use App\Helpers\TimezoneHelper;
 use App\Services\GeoIpService;
 use App\Support\TrustedProxyDiagnostic;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
@@ -68,6 +69,18 @@ class DiagnosticsService
         private readonly DimensionRegistryInterface $dimensions,
         private readonly ArchiveFreshnessService $freshness,
     ) {}
+
+    /**
+     * 적재 실패 목록을 페이지네이션하여 조회합니다 (진단 화면 「적재 실패」 표).
+     *
+     * @param  array<string, mixed>  $filters  필터 조건 (reason)
+     * @param  int  $perPage  페이지당 건수
+     * @return LengthAwarePaginator 페이지네이션된 실패 목록
+     */
+    public function getCollectFailuresPaginated(array $filters = [], int $perPage = 20): LengthAwarePaginator
+    {
+        return $this->failures->getPaginated($filters, $perPage);
+    }
 
     /**
      * 진단 결과를 만듭니다.

@@ -860,6 +860,104 @@
                     ]
                 },
                 {
+                    "comment": "링크 사용 — 글쓰기에 링크 칸을 둔다. 개수(1~5)는 켰을 때만 보인다. 입력 권한은 권한 탭 「링크 입력」(posts.write-link)",
+                    "id": "use_link_toggle",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "board-flex-start board:justify-between"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "board:flex-1"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "board-text-heading"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.form.fields.use_link.label"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "board-form-hint"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.form.fields.use_link.description"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "composite",
+                            "name": "Toggle",
+                            "props": {
+                                "name": "use_link",
+                                "disabled": "{{_computed.isReadOnly}}",
+                                "className": "board:flex-shrink-0 board:ml-4"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "link_count_field",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{_local.form.use_link}}",
+                    "children": [
+                        {
+                            "id": "link_count_label",
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "board-form-label"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-board.admin.form.fields.link_count.label"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "link_count_input",
+                            "type": "basic",
+                            "name": "Input",
+                            "props": {
+                                "type": "number",
+                                "name": "link_count",
+                                "min": "{{_local?.form?._meta?.limits?.link_count_min ?? 1}}",
+                                "max": "{{_local?.form?._meta?.limits?.link_count_max ?? 5}}",
+                                "disabled": "{{_computed.isReadOnly}}"
+                            }
+                        },
+                        {
+                            "id": "link_count_hint",
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "board-form-hint"
+                            },
+                            "text": "$t:sirsoft-board.admin.form.fields.link_count.hint|min={{_local?.form?._meta?.limits?.link_count_min ?? 1}}|max={{_local?.form?._meta?.limits?.link_count_max ?? 5}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.link_count}}",
+                            "props": {
+                                "className": "board-form-error-xs board:mt-1"
+                            },
+                            "text": "{{_local.errors?.link_count?.[0] ?? ''}}"
+                        }
+                    ]
+                },
+                {
                     "id": "use_file_upload_toggle",
                     "type": "basic",
                     "name": "Div",
@@ -1189,6 +1287,97 @@
                                 "className": "board-form-error-xs board:mt-1"
                             },
                             "text": "{{_local.errors?.allowed_extensions?.[0] ?? ''}}"
+                        }
+                    ]
+                },
+                {
+                    "comment": "다운로드 횟수 표시·파일 설명 사용 — 첨부를 켰을 때만. 꺼도 저장된 횟수·설명은 지우지 않는다(다시 켜면 그대로 보인다)",
+                    "id": "show_download_count_toggle",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{_local.form.use_file_upload}}",
+                    "props": {
+                        "className": "board-flex-start board:justify-between"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "board:flex-1"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "board-text-heading"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.form.fields.show_download_count.label"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "board-form-hint"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.form.fields.show_download_count.description"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "composite",
+                            "name": "Toggle",
+                            "props": {
+                                "name": "show_download_count",
+                                "disabled": "{{_computed.isReadOnly}}",
+                                "className": "board:flex-shrink-0 board:ml-4"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "use_file_description_toggle",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{_local.form.use_file_upload}}",
+                    "props": {
+                        "className": "board-flex-start board:justify-between"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "board:flex-1"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "board-text-heading"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.form.fields.use_file_description.label"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "board-form-hint"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.form.fields.use_file_description.description"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "composite",
+                            "name": "Toggle",
+                            "props": {
+                                "name": "use_file_description",
+                                "disabled": "{{_computed.isReadOnly}}",
+                                "className": "board:flex-shrink-0 board:ml-4"
+                            }
                         }
                     ]
                 },

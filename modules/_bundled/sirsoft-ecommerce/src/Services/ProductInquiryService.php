@@ -770,6 +770,45 @@ class ProductInquiryService
     }
 
     /**
+     * 관리자 목록의 회원 필터(`user_id` / `user_uuid`)를 회원 ID 로 해석해 전 회원 상품문의 목록을 조회합니다.
+     *
+     * 회원 소유 데이터라 회원 상세에서 `user_uuid` 를 달고 넘어오는 경로가 있다. 해석 규칙은 예전에
+     * 컨트롤러에 있었다(컨트롤러는 저장소를 직접 주입받지 않는다).
+     *
+     * @param  array<string, mixed>  $filters  검증된 필터
+     * @param  int  $perPage  페이지당 개수
+     * @return LengthAwarePaginator 페이지네이션된 목록
+     */
+    public function paginateForAdminWithMemberFilter(array $filters, int $perPage = 20): LengthAwarePaginator
+    {
+        $filters['user_id'] = $this->resolveAdminFilterUserId($filters);
+
+        return $this->paginateForAdmin($filters, $perPage);
+    }
+
+    /**
+     * 회원 필터를 user_id 로 해석합니다.
+     *
+     * user_uuid 가 왔는데 그런 회원이 없으면 -1 을 돌려 빈 결과를 만든다 — 필터를 무시하고
+     * 전체를 보여주면 "이 회원의 데이터" 를 요청한 화면에 남의 데이터가 뜬다.
+     *
+     * @param  array<string, mixed>  $filters  검증된 필터
+     * @return int|null 회원 ID (필터 없으면 null)
+     */
+    private function resolveAdminFilterUserId(array $filters): ?int
+    {
+        if (! empty($filters['user_id'])) {
+            return (int) $filters['user_id'];
+        }
+
+        if (empty($filters['user_uuid'])) {
+            return null;
+        }
+
+        return (int) ($this->userRepository->findByUuid((string) $filters['user_uuid'])?->id ?? -1);
+    }
+
+    /**
      * 관리자가 상품문의 한 건을 삭제합니다 (소유자 무관).
      *
      * 피벗만 지우면 게시판의 질문 글이 살아남아 회원에게 계속 노출된다 —

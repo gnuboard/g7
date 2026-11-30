@@ -7,6 +7,7 @@ use App\Enums\TotalRelation;
 use App\Extension\HookManager;
 use App\Helpers\PermissionHelper;
 use App\Search\SearchPagePolicy;
+use App\Seo\BotDetector;
 use App\Seo\SeoRenderRequest;
 use App\Support\Query\BoundedCount;
 use App\Support\Query\BoundedPage;
@@ -31,9 +32,13 @@ use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Repositories\Contracts\AttachmentRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\CommentRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\PostLinkRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\PostScrapRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\ReactionRepositoryInterface;
 use Modules\Sirsoft\Board\Support\BoardManageScope;
 use Modules\Sirsoft\Board\Support\BoardReadScope;
+use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Support\PostQueryExtensions;
 use Modules\Sirsoft\Board\Support\ReadHookContext;
 use Modules\Sirsoft\Board\Support\SecretThreadAccess;
@@ -87,6 +92,9 @@ class PostService
      * @param  CommentService  $commentService  댓글 서비스
      * @param  CacheInterface  $cache  모듈 캐시 (목록 총 건수·통계 캐시)
      * @param  PostContentMediaService  $contentMediaService  본문 미디어 서비스
+     * @param  PostLinkRepositoryInterface  $postLinkRepository  글 링크 저장소
+     * @param  ReactionRepositoryInterface  $reactionRepository  반응 저장소 (영구 삭제 정리)
+     * @param  PostScrapRepositoryInterface  $postScrapRepository  스크랩 저장소 (영구 삭제 정리)
      */
     public function __construct(
         private PostRepositoryInterface $postRepository,
@@ -96,8 +104,92 @@ class PostService
         private CommentRepositoryInterface $commentRepository,
         private CommentService $commentService,
         private CacheInterface $cache,
-        private PostContentMediaService $contentMediaService
+        private PostContentMediaService $contentMediaService,
+        private PostLinkRepositoryInterface $postLinkRepository,
+        private ReactionRepositoryInterface $reactionRepository,
+        private PostScrapRepositoryInterface $postScrapRepository
     ) {}
+
+    /**
+     * 글들의 링크 행을 지웁니다 (개인정보 보유기간 「삭제」 모드 — 작성자가 쓴 링크 주소·표시 이름 파기).
+     *
+     * @param  array<int, int>  $postIds  게시글 ID 목록
+     * @return int 지운 행 수
+     */
+    public function purgeLinksByPostIds(array $postIds): int
+    {
+        return $this->postLinkRepository->deleteByPostIds($postIds);
+    }
+
+    /**
+     * 게시판 안 게시글을 소프트 삭제분까지 범위 검사 없이 조회합니다 (부모 글 비밀 게이트 판정용).
+     *
+     * 댓글 목록 API 가 부모 글의 비밀글 여부를 보는 데 쓴다 — 없으면 null(호출자가 404 로 닫는다, fail-closed).
+     *
+     * @param  string  $slug  게시판 슬러그
+     * @param  int  $id  게시글 ID
+     * @return Post|null 게시글 또는 null
+     */
+    public function findPostForGate(string $slug, int $id): ?Post
+    {
+        return $this->postRepository->find($slug, $id);
+    }
+
+    /**
+     * 게시글들(답변 포함 ID 목록)과 하위 데이터를 영구 삭제합니다 — 이커머스 샘플 재시드 정리 전용.
+     *
+     * 각 하위 데이터는 자기 리포지토리가 지우고 순서만 여기서 정한다(글 리포지토리가 다른 모델에 쓰지 않는다, 계층 규정).
+     * 첨부 파일 본문과 본문 미디어 행은 호출자가 먼저 AttachmentService::purgeByPostIds·purgeContentMediaByPostIds 로
+     * 정리한다 — 여기서는 남은 첨부 행만 지운다. 반응(글·댓글) → 스크랩 → 링크 → 첨부 행 → 댓글 → 글 순서, 한 트랜잭션.
+     *
+     * @param  int  $boardId  게시판 ID (다른 게시판의 같은 ID 는 지우지 않는다)
+     * @param  array<int, int>  $postIds  원글과 자손 답글 ID 목록 (PostRepository::collectWithRepliesIds 결과)
+     * @return int 삭제된 게시글 수
+     */
+    public function purgePostsWithReplies(int $boardId, array $postIds): int
+    {
+        if ($postIds === []) {
+            return 0;
+        }
+
+        return (int) DB::transaction(function () use ($boardId, $postIds) {
+            $commentIds = $this->commentRepository->getIdsWithTrashedByPostIds($boardId, $postIds);
+
+            $this->reactionRepository->deleteByTargets('post', $postIds);
+            $this->reactionRepository->deleteByTargets('comment', $commentIds);
+            $this->postScrapRepository->deleteByPostIds($postIds);
+            $this->postLinkRepository->deleteByPostIds($postIds);
+            $this->attachmentRepository->forceDeleteRowsByPostIds($boardId, $postIds);
+            $this->commentRepository->forceDeleteByPostIds($boardId, $postIds);
+
+            return $this->postRepository->forceDeleteRowsByIds($boardId, $postIds);
+        });
+    }
+
+    /**
+     * 사용자 목록 검색 필터에 비밀글 본문 매칭을 볼 수 있는 사람을 싣습니다.
+     *
+     * 남의 비밀글은 제목으로만 걸리고 본문까지는 내 비밀글만 걸린다 — 게시판 전체 범위의 비밀글 열람·관리 권한자는 지금처럼.
+     * 관리자 목록·검색어 없는 목록은 그대로 둔다. 목록과 총 건수가 같은 조건을 써야 페이지 수가 맞는다.
+     *
+     * @param  array<string, mixed>  $filters  필터
+     * @param  string  $slug  게시판 슬러그
+     * @param  string  $context  user | admin
+     * @return array<string, mixed> 필터
+     */
+    private function withSecretSearchViewer(array $filters, string $slug, string $context): array
+    {
+        if ($context !== 'user' || empty($filters['search'])) {
+            return $filters;
+        }
+
+        $filters['secret_content_viewer'] = [
+            'user_id' => Auth::id(),
+            'board_wide' => app(PostContentGate::class)->canSearchAllSecretBodies($slug),
+        ];
+
+        return $filters;
+    }
 
     /**
      * 게시글 목록을 조회합니다.
@@ -133,6 +225,8 @@ class PostService
             ? "sirsoft-board.{$slug}.admin.posts.read"
             : "sirsoft-board.{$slug}.posts.read";
         $filters['scope_permission'] = $scopePermission;
+
+        $filters = $this->withSecretSearchViewer($filters, $slug, $context);
 
         // 확장이 목록을 좁히는 조건(원글·공지·답글 줄). 건수(getTotalNormalPosts 의 count)와 같은 조건이어야 페이지 수가 맞는다
         $extensions = PostQueryExtensions::collect(['list', 'notice', 'reply'], [
@@ -173,6 +267,8 @@ class PostService
             ? "sirsoft-board.{$slug}.admin.posts.read"
             : "sirsoft-board.{$slug}.posts.read";
         $filters['scope_permission'] = $scopePermission;
+        // 목록과 같은 검색 조건이어야 페이지 수가 맞는다
+        $filters = $this->withSecretSearchViewer($filters, $slug, $context);
 
         $extensions = PostQueryExtensions::collect(['count', 'reply'], [
             'audience' => $context,
@@ -320,6 +416,9 @@ class PostService
             // 훅: filter_create_data
             $data = HookManager::applyFilters('sirsoft-board.post.filter_create_data', $data, $slug);
 
+            // 링크·첨부 설명은 글의 컬럼이 아니다 — 필터 훅이 본 뒤 떼어 내 글을 만든 다음 같은 트랜잭션에서 저장한다
+            [$links, $attachmentDescriptions] = $this->extractLinksAndDescriptions($data);
+
             // 본문 미디어 서명 주소를 정식 주소로 (편집기가 받은 서명 주소를 그대로 저장하지 않게)
             $data = $this->normalizeContentMedia($data, $slug);
 
@@ -331,6 +430,9 @@ class PostService
 
             // 첨부파일 연결 처리
             $this->linkAttachments($slug, $post->id, $attachmentIds, $tempKey, $files, '생성');
+
+            // 링크·첨부 설명 저장 (첨부 연결 뒤 — 설명은 이 글에 묶인 첨부에만 쓴다)
+            $this->saveLinksAndDescriptions($post, $links, $attachmentDescriptions);
 
             // 본문이 참조한 본문 미디어만 글에 잇는다 — 문서당 최대 개수를 넘으면 422 로 저장 전체를 되돌린다
             // 다른 글 소유 본문 미디어는 이 글 소유로 복제하고 본문 주소를 바꾼다
@@ -416,6 +518,9 @@ class PostService
             // 훅: filter_update_data
             $data = HookManager::applyFilters('sirsoft-board.post.filter_update_data', $data, $post, $slug);
 
+            // 링크·첨부 설명은 글의 컬럼이 아니다 — 키가 없으면(입력 권한 없음·기능 꺼짐) 저장된 값을 그대로 둔다
+            [$links, $attachmentDescriptions] = $this->extractLinksAndDescriptions($data);
+
             // 본문 미디어 서명 주소를 정식 주소로
             $data = $this->normalizeContentMedia($data, $slug);
 
@@ -424,6 +529,9 @@ class PostService
 
             // 첨부파일 연결 처리
             $this->linkAttachments($slug, $updatedPost->id, $attachmentIds, $tempKey, [], '수정');
+
+            // 링크·첨부 설명 저장 (첨부 연결 뒤)
+            $this->saveLinksAndDescriptions($updatedPost, $links, $attachmentDescriptions);
 
             // 본문 미디어 동기화 — 본문에서 빠진 것은 소프트 삭제, 새로 참조한 임시 본문 미디어는 잇는다
             // 다른 글 소유 본문 미디어는 이 글 소유로 복제하고 본문 주소를 바꾼다
@@ -945,7 +1053,8 @@ class PostService
      */
     public function incrementViewCountOnce(string $slug, int $id, ?int $boardId = null): bool
     {
-        if (SeoRenderRequest::matches(request())) {
+        // 검색 봇 방문도 열람이 아니다 — 세면 크롤링 주기마다 조회수가 오른다. 판정은 배너·링크 집계와 같은 BotDetector.
+        if (SeoRenderRequest::matches(request()) || app(BotDetector::class)->isBot(request())) {
             return false;
         }
 
@@ -1167,12 +1276,15 @@ class PostService
             throw new ModelNotFoundException(__('sirsoft-board::messages.errors.board_not_found'));
         }
 
-        // 조회수 증가 (캐시 기반 중복 방지) — 이미 조회한 게시판 ID 를 넘겨 재조회를 막는다
-        $this->incrementViewCountOnce($slug, $id, $board->id);
-
         // 댓글/첨부파일 카운트 포함하여 게시글 조회 + 컨텍스트 기반 스코프 접근 검사.
         // 이미 조회한 Board 를 넘겨 게시판 재조회와 board 관계 적재를 함께 생략한다.
         $post = $this->getPostWithCounts($slug, $id, board: $board, context: $context);
+
+        // 조회수 증가 (캐시 기반 중복 방지) — 범위 검사를 지난 뒤에 센다. 종전에는 범위 밖(본인만 범위의 관리자가 남의 글)
+        // 403 이 나는 조회도 먼저 셌다. 증가분은 이미 조회한 인스턴스에 반영한다
+        if ($this->incrementViewCountOnce($slug, $id, $board->id)) {
+            $post->view_count = (int) $post->view_count + 1;
+        }
 
         // 댓글 로드 (게시판 comment_order 설정 적용, Board 객체 전달로 중복 조회 방지)
         // 상세와 같은 문맥의 댓글 읽기 범위를 건다 — 문맥을 넘기지 않으면 늘 admin 범위로 조회된다
@@ -1264,6 +1376,80 @@ class PostService
         $userId = Auth::id();
 
         return ($userId !== null && $post->user_id !== null && (int) $post->user_id !== (int) $userId) ? 'admin' : 'user';
+    }
+
+    /**
+     * 저장 본문에서 받을 수 없는 링크·첨부 설명 키를 지웁니다 (사용자·관리자 글 저장·수정 공통).
+     *
+     * - 링크(`links`): 게시판 링크 사용이 꺼졌거나 링크 입력 권한이 없으면 키째 지운다. 키가 없으면 저장 단계가 저장된
+     *   링크를 건드리지 않는다 — 권한 없는 작성자가 글을 고쳐도 운영자가 넣은 링크가 사라지지 않는다(422 로 막지 않음, S3).
+     * - 첨부 설명(`attachment_descriptions`): 게시판 파일 설명 사용이 꺼졌거나 첨부 업로드 권한이 없으면 지운다.
+     * 권한 판정은 요청 문맥을 아는 컨트롤러가 하고(사용자: canWriteLink·attachments.upload, 관리자: 늘 허용) 결과만 넘긴다.
+     *
+     * @param  array<string, mixed>  $data  검증된 저장 본문
+     * @param  Board|null  $board  게시판 (못 찾으면 null — 두 키를 모두 지운다)
+     * @param  bool  $canWriteLink  링크 입력 권한 판정 결과
+     * @param  bool  $canWriteDescription  첨부 설명 입력 권한 판정 결과
+     * @return array<string, mixed> 정리한 저장 본문
+     */
+    public function stripUnavailableLinkInput(array $data, ?Board $board, bool $canWriteLink, bool $canWriteDescription): array
+    {
+        if (array_key_exists('links', $data) && (! $board?->use_link || ! $canWriteLink)) {
+            unset($data['links']);
+        }
+
+        if (array_key_exists('attachment_descriptions', $data) && (! $board?->use_file_description || ! $canWriteDescription)) {
+            unset($data['attachment_descriptions']);
+        }
+
+        return $data;
+    }
+
+    /**
+     * 저장 본문에서 링크(`links`)와 첨부 설명(`attachment_descriptions`)을 떼어 냅니다.
+     *
+     * 키가 없으면 null 을 돌려준다 — 저장 단계가 그 값을 건드리지 않는다(입력 권한 없음·기능 꺼짐이면 컨트롤러가 키를 지운다).
+     *
+     * @param  array<string, mixed>  $data  저장 본문 (참조로 받아 두 키를 지운다)
+     * @return array{0: array<int, array<string, mixed>>|null, 1: array<int|string, string|null>|null} [링크 목록, 첨부 설명]
+     */
+    private function extractLinksAndDescriptions(array &$data): array
+    {
+        $links = array_key_exists('links', $data) ? (is_array($data['links']) ? array_values($data['links']) : []) : null;
+        $descriptions = array_key_exists('attachment_descriptions', $data) && is_array($data['attachment_descriptions'])
+            ? $data['attachment_descriptions']
+            : null;
+
+        unset($data['links'], $data['attachment_descriptions']);
+
+        return [$links, $descriptions];
+    }
+
+    /**
+     * 글의 링크와 첨부 설명을 저장합니다 (글 저장 트랜잭션 안에서 호출).
+     *
+     * @param  Post  $post  저장된 게시글
+     * @param  array<int, array<string, mixed>>|null  $links  링크 목록 (null 이면 기존 링크 보존)
+     * @param  array<int|string, string|null>|null  $descriptions  첨부 ID → 설명 (null 이면 기존 설명 보존)
+     * @return void 반환값 없음
+     */
+    private function saveLinksAndDescriptions(Post $post, ?array $links, ?array $descriptions): void
+    {
+        if ($links !== null) {
+            $this->postLinkRepository->syncForPost($post, $links);
+        }
+
+        if ($descriptions !== null && $descriptions !== []) {
+            // 이 글에 묶인 일반 첨부만 바꾼다 — 다른 글·남의 임시 첨부 ID 는 저장소가 건너뛴다
+            $this->attachmentRepository->updateDescriptionsForPost($post->id, $descriptions);
+        }
+
+        if ($links !== null) {
+            $post->unsetRelation('links');
+        }
+        if ($descriptions !== null) {
+            $post->unsetRelation('attachments');
+        }
     }
 
     /**

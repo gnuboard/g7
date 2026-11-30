@@ -9,6 +9,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Seo\SeoRenderRequest;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
 use Modules\Sirsoft\Board\Tests\BoardTestCase;
 
@@ -175,5 +176,96 @@ class PostViewCountIdentityTest extends BoardTestCase
         $this->openPost($postId, '10.0.0.2')->assertOk();
 
         $this->assertSame(2, $this->viewCount($postId));
+    }
+
+    /**
+     * 잠긴 비밀글(본문 null)만 본 비회원 조회는 세지 않는다. 작성자 본인이 열면 센다.
+     *
+     * @scenario viewer=guest
+     *
+     * @effects view_count_skips_locked_secret_post
+     *
+     * @return void 반환값 없음
+     */
+    public function test_locked_secret_post_view_is_not_counted(): void
+    {
+        $author = User::factory()->create();
+        $author->roles()->attach(Role::where('identifier', 'user')->value('id'));
+        $postId = $this->createTestPost(['user_id' => $author->id, 'author_name' => null, 'is_secret' => true]);
+
+        $this->openPost($postId, '10.0.0.1')->assertOk()->assertJsonPath('data.content', null);
+        $this->assertSame(0, $this->viewCount($postId), '본문을 받지 못한 잠긴 비밀글 조회가 세졌다');
+
+        $this->actingAs($author, 'sanctum');
+        $this->openPost($postId, '10.0.0.1')->assertOk();
+        $this->assertSame(1, $this->viewCount($postId));
+    }
+
+    /**
+     * 비밀번호 확인으로 비회원 비밀글을 연 열람은 센다 — 앞선 잠긴 조회는 세지 않았다.
+     *
+     * @scenario viewer=guest
+     *
+     * @effects view_count_on_verify_password_success
+     *
+     * @return void 반환값 없음
+     */
+    public function test_verify_password_success_counts_view(): void
+    {
+        $postId = $this->createTestPost(['user_id' => null, 'is_secret' => true, 'password' => Hash::make('secret-pass-1')]);
+
+        $this->openPost($postId, '10.0.0.5')->assertOk()->assertJsonPath('data.content', null);
+        $this->assertSame(0, $this->viewCount($postId));
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.5'])
+            ->postJson("/api/modules/sirsoft-board/boards/{$this->board->slug}/posts/{$postId}/verify-password", ['password' => 'wrong-pass'])
+            ->assertStatus(403);
+        $this->assertSame(0, $this->viewCount($postId), '틀린 비밀번호가 조회수를 올렸다');
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.5'])
+            ->postJson("/api/modules/sirsoft-board/boards/{$this->board->slug}/posts/{$postId}/verify-password", ['password' => 'secret-pass-1'])
+            ->assertOk();
+        $this->assertSame(1, $this->viewCount($postId));
+    }
+
+    /**
+     * 블라인드 글을 남이 본 조회와, 관리 권한 없는 사람의 삭제 글 조회(404)는 세지 않는다.
+     *
+     * @scenario viewer=guest
+     *
+     * @effects view_count_skips_blinded_and_deleted_post
+     *
+     * @return void 반환값 없음
+     */
+    public function test_blinded_and_deleted_post_views_are_not_counted(): void
+    {
+        $blindedId = $this->createTestPost(['status' => 'blinded']);
+        $deletedId = $this->createTestPost(['deleted_at' => now()]);
+
+        $this->openPost($blindedId, '10.0.0.7')->assertOk();
+        $this->openPost($deletedId, '10.0.0.7')->assertStatus(404);
+
+        $this->assertSame(0, $this->viewCount($blindedId));
+        $this->assertSame(0, $this->viewCount($deletedId));
+    }
+
+    /**
+     * 검색 봇 방문은 조회수를 올리지 않는다.
+     *
+     * @scenario viewer=bot
+     *
+     * @effects view_count_skips_bot
+     *
+     * @return void 반환값 없음
+     */
+    public function test_bot_view_is_not_counted(): void
+    {
+        $postId = $this->createTestPost();
+
+        $this->openPost($postId, '66.249.66.1', ['User-Agent' => 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'])->assertOk();
+        $this->assertSame(0, $this->viewCount($postId));
+
+        $this->openPost($postId, '66.249.66.1')->assertOk();
+        $this->assertSame(1, $this->viewCount($postId), '봇이 같은 IP 의 사람 첫 방문을 선점했다');
     }
 }

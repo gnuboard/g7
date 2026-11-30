@@ -24,7 +24,8 @@ use PHPUnit\Framework\Attributes\Group;
  *
  * 래칫: 게시판 관리 권한을 `PermissionHelper::check()` 로 직접 보는 코드는 0건이어야 한다(게시판 스코프를
  * 건너뛴다 — `ChecksBoardPermission` 을 거친다). 비밀글 조회 권한을 보유만으로 보는 판정은 화면 표시용
- * 권한 맵 두 곳에서만 허용한다(본문 판정은 `SecretContentGate` 의 `checkBoardPermissionFor`).
+ * 권한 맵 두 곳과, 실효 스코프가 전체일 때만 참인 게시판 전체 검색 판정(`PostContentGate::canSearchAllSecretBodies`)에서만
+ * 허용한다(글 단위 본문 판정은 `SecretContentGate` 의 `checkBoardPermissionFor`).
  */
 #[Group('board')]
 #[Group('security')]
@@ -35,6 +36,9 @@ class BoardScopedRouteLedgerTest extends ModuleTestCase
      */
     private const READ_SECRET_HOLD_ONLY_ALLOWLIST = [
         'src/Http/Resources/PostCollection.php',
+        // 게시판 전체 범위 검색 판정 — 글 하나가 아니라 「남의 비밀글 본문까지 검색해도 되나」를 정한다. 보유만이 아니라
+        // 실효 스코프가 전체(null)일 때만 참이라 본문 게이트보다 좁다(본인 글만·소속 글만 범위면 거짓 — 본문 검색에서 남의 비밀글을 뺀다)
+        'src/Support/PostContentGate.php',
     ];
 
     /**

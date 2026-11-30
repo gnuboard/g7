@@ -1297,6 +1297,7 @@
                                                     },
                                                     "actions": [
                                                         {
+                                                            "comment": "비울 범위를 고른다(빈 값이면 원천 전체)",
                                                             "type": "change",
                                                             "handler": "setState",
                                                             "params": {
@@ -1327,6 +1328,7 @@
                                                     },
                                                     "actions": [
                                                         {
+                                                            "comment": "비울 규격을 고른다(빈 값이면 모든 규격)",
                                                             "type": "change",
                                                             "handler": "setState",
                                                             "params": {

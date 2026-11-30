@@ -3,15 +3,18 @@ feature: 게시판 하나의 썸네일 삭제
 description: |
   게시판 수정 화면 「이 게시판 썸네일 삭제」. 게시판 첨부 원천이 범위 계약(ScopedThumbnailSourceProvider)을 구현해
   slug 로 범위를 판정하고, 모듈 엔드포인트가 게시판 권한(boards.update·boards.read)으로 코어 썸네일 비우기를 원천+범위로 부른다.
+  비우기는 그 게시판의 수정 범위(boards.update 스코프)를, 예상 개수는 읽기 범위를 본다 — 범위 밖이면 403(500 이 아니다).
   축은 경우 하나로 둔다.
 
 axes:
-  case: [provider_scope, purge_own_board, permissions]
+  case: [provider_scope, purge_own_board, permissions, update_scope, read_scope]
 
 effects:
   - board_provider_matches_scope_by_slug
   - board_purge_deletes_only_that_board
   - board_purge_requires_boards_update
+  - board_purge_respects_update_scope
+  - board_thumbnail_read_scope_denied_is_403
 
 test_files:
   - modules/_bundled/sirsoft-board/tests/Feature/Admin/BoardThumbnailPurgeTest.php

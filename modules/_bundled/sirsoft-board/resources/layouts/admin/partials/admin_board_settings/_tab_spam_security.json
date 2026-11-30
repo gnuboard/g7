@@ -192,6 +192,57 @@
                                             ]
                                         }
                                     ]
+                                },
+                                {
+                                    "comment": "링크 클릭·다운로드 중복 방지 시간(분) — 같은 사람이 같은 링크·첨부를 이 시간 안에 다시 눌러도 한 번만 센다(조회수 창과 별개)",
+                                    "id": "field_link_download_dedupe_minutes",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Label",
+                                            "props": {
+                                                "className": "board-form-label"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "text": "$t:sirsoft-board.admin.settings.fields.link_download_dedupe_minutes"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "props": {
+                                                "type": "number",
+                                                "name": "spam_security.link_download_dedupe_minutes",
+                                                "min": "{{_local?.form?._meta?.limits?.link_download_dedupe_minutes_min ?? 1}}",
+                                                "max": "{{_local?.form?._meta?.limits?.link_download_dedupe_minutes_max ?? 1440}}",
+                                                "className": "{{(_local.errors?.['spam_security.link_download_dedupe_minutes']) ? 'board-input-error' : ''}}",
+                                                "disabled": "{{_computed.isReadOnly}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{_local.errors?.['spam_security.link_download_dedupe_minutes']}}",
+                                            "props": {
+                                                "className": "board-form-error"
+                                            },
+                                            "text": "{{(Array.isArray(_local.errors?.['spam_security.link_download_dedupe_minutes']) ? _local.errors['spam_security.link_download_dedupe_minutes'][0] : _local.errors?.['spam_security.link_download_dedupe_minutes']) ?? ''}}"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "board-text-tertiary board:block"
+                                            },
+                                            "text": "$t:sirsoft-board.admin.settings.fields.link_download_dedupe_minutes_hint|min={{_local?.form?._meta?.limits?.link_download_dedupe_minutes_min ?? 1}}|max={{_local?.form?._meta?.limits?.link_download_dedupe_minutes_max ?? 1440}}"
+                                        }
+                                    ]
                                 }
                             ]
                         },

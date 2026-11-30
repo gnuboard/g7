@@ -567,6 +567,10 @@ const DECLARED_DYNAMIC_CALL_SITES: ReadonlyArray<{ site: string; reason: string 
         reason: '`saveToLocalStorage` 핸들러 — 키를 레이아웃 액션이 넘긴다. 레이아웃이 임의로 정하는 값이라 목록으로 열거할 수 없다.',
     },
     {
+        site: 'key ← templates/_bundled/sirsoft-basic/src/handlers/identityLauncher.ts',
+        reason: '본인인증 리다이렉트 복귀용 sessionStorage — 키는 코어 `G7Core.identity.redirectStashKey`(기본 `g7.identity.redirectStash`, 허용목록 sessionStorage 에 이미 있음). 코어가 키를 정해 정적으로 풀리지 않을 뿐 같은 키다.',
+    },
+    {
         site: 'key ← templates/_bundled/sirsoft-basic/src/handlers/storageHandlers.ts',
         reason: '`setLocalStorage` 핸들러 — 위와 같은 이유 (레이아웃이 키를 정한다).',
     },

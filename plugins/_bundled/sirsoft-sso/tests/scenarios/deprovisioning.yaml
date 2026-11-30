@@ -26,6 +26,7 @@ axes:
   state: ["reactivated|reblocked|disabled_idp", reactivated, reblocked, disabled_idp]
   env: [production]
   option: [as_of]
+  contract: [deprecated_mark_idp_checked]
 effects:
   - member_blocked
   - tokens_zero
@@ -68,6 +69,7 @@ effects:
   - notice_once
   - no_super_admin_notice
   - command_refused
+  - deprecated_idp_checked_at
 test_files:
   - plugins/_bundled/sirsoft-sso/tests/Feature/Provisioning/DeprovisionServiceTest.php
   - plugins/_bundled/sirsoft-sso/tests/Feature/Provisioning/PeriodicCheckTest.php

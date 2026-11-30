@@ -265,6 +265,7 @@
               <div role="group" aria-label="$t:sirsoft-hero_section.admin.metrics.period_label" class="hs:flex hs:gap-2">
                 <button data-each="p in {{['30d', '90d', '12m']}}" type="button" aria-pressed="{{(_local.metricsPeriod || '30d') === p}}" class="{{(_local.metricsPeriod || '30d') === p ? 'hs-btn hs-btn-primary hs:text-xs hs:px-3 hs:py-1' : 'hs-btn hs-btn-secondary hs:text-xs hs:px-3 hs:py-1'}}">
                   <on type="click">
+                    <!-- 기간 단추 — 고른 기간을 담고 성과 지표를 다시 불러온다 -->
                     <sequence>
                       <set-state target="local" metricsPeriod="{{p}}"/>
                       <refetch-data-source dataSourceId="banner_metrics"/>

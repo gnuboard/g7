@@ -68,6 +68,9 @@ export const FileUploader = forwardRef<FileUploaderRef, FileUploaderProps>(
       enablePrimarySelection = false,
       primaryFileId,
       onPrimaryChange,
+      enableDescription = false,
+      descriptionMaxLength = 255,
+      descriptionPlaceholder,
       id,
       editorAttrs,
     },
@@ -121,6 +124,8 @@ export const FileUploader = forwardRef<FileUploaderRef, FileUploaderProps>(
       uploadTriggerEvent,
       confirmBeforeRemove,
       uploadParams,
+      enableDescription,
+      descriptionMaxLength,
     });
 
     // 컴포넌트 외부에서 호출 가능한 메서드 노출
@@ -256,6 +261,10 @@ export const FileUploader = forwardRef<FileUploaderRef, FileUploaderProps>(
                 enablePrimarySelection={enablePrimarySelection}
                 primaryFileId={primaryFileId}
                 onPrimaryChange={onPrimaryChange}
+                enableDescription={enableDescription}
+                descriptionMaxLength={descriptionMaxLength}
+                descriptionPlaceholder={descriptionPlaceholder ?? t('attachment.description_placeholder')}
+                onDescriptionChange={uploader.setItemDescription}
               />
             )}
           </FileDropZone>

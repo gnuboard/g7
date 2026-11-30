@@ -3,8 +3,8 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\AttachmentController as AdminAttachmentController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardController;
-use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardThumbnailController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardSettingsController;
+use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardThumbnailController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardTypeController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\CommentController as AdminCommentController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\ContentMediaController as AdminContentMediaController;
@@ -20,6 +20,7 @@ use Modules\Sirsoft\Board\Http\Controllers\User\BoardController as UserBoardCont
 use Modules\Sirsoft\Board\Http\Controllers\User\CommentController as UserCommentController;
 use Modules\Sirsoft\Board\Http\Controllers\User\ContentMediaController as UserContentMediaController;
 use Modules\Sirsoft\Board\Http\Controllers\User\PostController as UserPostController;
+use Modules\Sirsoft\Board\Http\Controllers\User\PostLinkController as UserPostLinkController;
 use Modules\Sirsoft\Board\Http\Controllers\User\PostScrapController as UserPostScrapController;
 use Modules\Sirsoft\Board\Http\Controllers\User\ReactionController as UserReactionController;
 use Modules\Sirsoft\Board\Http\Controllers\User\ReportController as UserReportController;
@@ -640,6 +641,13 @@ Route::prefix('boards/{slug}/posts')->middleware(['optional.sanctum', 'throttle:
     Route::post('/{id}/verify-password-for-modify', [UserPostController::class, 'verifyPasswordForModify'])
         ->middleware(['permission:user,sirsoft-board.{slug}.posts.write', 'throttle:sirsoft-board.secret-password-verify'])
         ->name('verify-password-for-modify');
+
+    // 글 링크 클릭 집계 (글 읽기 권한 + 본문 게이트, 같은 사람·같은 링크는 중복 방지 시간 안에 한 번).
+    // 이동은 화면의 <a href> 가 하고 이 요청은 세기만 한다 — 서버 리다이렉트 주소를 두지 않는다(열린 리다이렉트 표면 없음)
+    Route::post('/{id}/links/{linkId}/click', [UserPostLinkController::class, 'click'])
+        ->whereNumber(['id', 'linkId'])
+        ->middleware(['permission:user,sirsoft-board.{slug}.posts.read', 'throttle:120,1,sirsoft-board.link-click'])
+        ->name('links.click');
 });
 
 /*

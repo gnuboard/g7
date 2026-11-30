@@ -192,4 +192,26 @@ class OrderShippingRepository implements OrderShippingRepositoryInterface
 
         return $updated;
     }
+
+    /**
+     * 주문에 딸린 배송 행을 모두 삭제합니다. (개인정보 보유기간 삭제)
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function deleteByOrderId(int $orderId): int
+    {
+        return $this->model->newQuery()->where('order_id', $orderId)->delete();
+    }
+
+    /**
+     * 배송 행을 만듭니다. (모델 이벤트 발행)
+     *
+     * @param  array<string, mixed>  $data  컬럼 => 값
+     * @return OrderShipping 만든 배송 행
+     */
+    public function create(array $data): OrderShipping
+    {
+        return $this->model->create($data);
+    }
 }

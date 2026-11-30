@@ -19,6 +19,11 @@ use Modules\Sirsoft\Board\Tests\ModuleTestCase;
  */
 class BoardAccessTest extends ModuleTestCase
 {
+    /**
+     * 커밋된 다른 게시판을 비활성으로 돌리고 이 클래스가 쓰는 슬러그를 정리합니다.
+     *
+     * @return void 반환값 없음
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -30,6 +35,12 @@ class BoardAccessTest extends ModuleTestCase
 
     /**
      * 비로그인 사용자도 활성화된 게시판 목록 조회 가능
+     *
+     * @scenario case=list_active_only
+     *
+     * @effects guest_board_list_excludes_inactive
+     *
+     * @return void 반환값 없음
      */
     public function test_guest_can_access_active_boards_list(): void
     {
@@ -86,6 +97,12 @@ class BoardAccessTest extends ModuleTestCase
 
     /**
      * 비활성화된 게시판은 목록에 포함되지 않음
+     *
+     * @scenario case=list_active_only
+     *
+     * @effects guest_board_list_excludes_inactive
+     *
+     * @return void 반환값 없음
      */
     public function test_inactive_boards_not_included_in_list(): void
     {
@@ -109,6 +126,12 @@ class BoardAccessTest extends ModuleTestCase
 
     /**
      * 활성화된 게시판 상세 조회 가능
+     *
+     * @scenario case=detail_active
+     *
+     * @effects guest_board_detail_opens_active_board
+     *
+     * @return void 반환값 없음
      */
     public function test_guest_can_access_active_board_detail(): void
     {
@@ -128,13 +151,20 @@ class BoardAccessTest extends ModuleTestCase
             'success' => true,
             'data' => [
                 'slug' => 'test-board',
-                'is_active' => true,
             ],
         ]);
+        // 공개 상세는 화면이 쓰는 키만 싣는다(toPublicArray) — 비활성 게시판은 404 라 활성 여부는 싣지 않는다.
+        $response->assertJsonMissingPath('data.is_active');
     }
 
     /**
      * 비활성화된 게시판 상세 조회 불가 (404)
+     *
+     * @scenario case=detail_inactive
+     *
+     * @effects guest_board_detail_hides_inactive_board
+     *
+     * @return void 반환값 없음
      */
     public function test_guest_cannot_access_inactive_board_detail(): void
     {
@@ -153,6 +183,12 @@ class BoardAccessTest extends ModuleTestCase
 
     /**
      * 존재하지 않는 게시판 조회 시 404
+     *
+     * @scenario case=detail_missing
+     *
+     * @effects guest_board_detail_missing_returns_404
+     *
+     * @return void 반환값 없음
      */
     public function test_accessing_non_existent_board_returns_404(): void
     {
@@ -165,6 +201,12 @@ class BoardAccessTest extends ModuleTestCase
 
     /**
      * 게시판 목록 응답에 페이지네이션 정보가 포함되지 않음 (단순 배열)
+     *
+     * @scenario case=list_unpaginated
+     *
+     * @effects guest_board_list_is_plain_array
+     *
+     * @return void 반환값 없음
      */
     public function test_board_list_response_does_not_include_pagination(): void
     {
@@ -191,6 +233,7 @@ class BoardAccessTest extends ModuleTestCase
      * (PublicRecentPostsVisibilityTest 와 동일 관례).
      *
      * @param  string  $slug  게시판 슬러그
+     * @return void 반환값 없음
      */
     private function grantGuestRead(string $slug): void
     {

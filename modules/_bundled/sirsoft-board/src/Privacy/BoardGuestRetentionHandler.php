@@ -387,6 +387,8 @@ class BoardGuestRetentionHandler implements PrivacyRetentionHandlerInterface
         }
 
         $this->attachmentService->purgeByPostIds([$post->id]);
+        // 링크 주소·표시 이름은 본문처럼 작성자가 쓴 내용이다 — 삭제 모드는 링크 행도 지운다
+        $this->postService->purgeLinksByPostIds([$post->id]);
         $this->scrubSnapshots(ReportType::Post, $post->id, self::MODE_DELETE);
         $this->scrubRow(Post::class, $post->id, $this->deletedRowValues(true, $alive && $post->board === null));
     }

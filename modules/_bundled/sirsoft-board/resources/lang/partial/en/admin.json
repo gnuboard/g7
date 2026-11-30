@@ -208,6 +208,22 @@
         "channels_label": "Channels",
         "channel_mail": "Email",
         "channel_database": "Site Notification"
+      },
+      "use_link": {
+        "label": "Use Links",
+        "description": "Adds link fields to the post form. Who can add links is set by \"Add Links\" on the Permissions tab."
+      },
+      "link_count": {
+        "label": "Number of Links",
+        "hint": "{{min}} to {{max}}"
+      },
+      "show_download_count": {
+        "label": "Show Download Count",
+        "description": "Shows how many times each attachment was downloaded on the post page."
+      },
+      "use_file_description": {
+        "label": "Use File Descriptions",
+        "description": "Lets writers add a short description to each attachment."
       }
     },
     "placeholders": {
@@ -707,7 +723,10 @@
         "error": "Failed to submit report.",
         "report_target": "Report Target: ",
         "comment_by_author": "Comment by {{author}}"
-      }
+      },
+      "download_count": "Downloads {{count}}",
+      "links": "Links ({{count}})",
+      "link_click_count": "Clicks {{count}}"
     },
     "form": {
       "description": "Create or edit a post",
@@ -753,7 +772,13 @@
       "post_content": "Post Content",
       "parent_post_info": "Original Post Information",
       "edit_title": "Edit Post",
-      "create_title": "Create Post"
+      "create_title": "Create Post",
+      "links": "Links",
+      "link_url_label": "Link {{n}} address",
+      "link_title_label": "Link {{n}} name",
+      "link_url_placeholder": "https://",
+      "link_title_placeholder": "Display name (optional)",
+      "attachment_description_placeholder": "File description (optional)"
     },
     "messages": {
       "create_success": "Post has been successfully created",
@@ -1006,8 +1031,18 @@
         "use_file_upload": "Must be ON to apply file attachment feature to new boards.",
         "max_file_size": "Maximum file size for uploads (in MB)",
         "max_file_count": "Maximum number of files per post",
-        "allowed_extensions": "Leave empty to allow all file extensions"
-      }
+        "allowed_extensions": "Leave empty to allow all file extensions",
+        "use_link": "When ON, new boards show link fields on the post form.",
+        "link_count": "How many links a post can have on new boards ({{min}} to {{max}})",
+        "show_download_count": "When ON, new boards show attachment download counts on the post page.",
+        "use_file_description": "When ON, writers on new boards can describe each attachment."
+      },
+      "use_link": "Use Links",
+      "link_count": "Number of Links",
+      "show_download_count": "Show Download Count",
+      "use_file_description": "Use File Descriptions",
+      "link_download_dedupe_minutes": "Link Click and Download Duplicate Window (Minutes)",
+      "link_download_dedupe_minutes_hint": "Repeated clicks or downloads of the same link or attachment by the same person within this window count once. Range in minutes: {{min}}–{{max}} (default: 30). Separate from the view count window."
     },
     "options": {
       "date_display_format": {
@@ -1080,7 +1115,8 @@
         "comments.write": "Create/Edit/Delete Comments",
         "attachments.upload": "Upload/Delete Files",
         "attachments.download": "Download Files",
-        "manager": "Manage Board"
+        "manager": "Manage Board",
+        "posts.write-link": "Add Links"
       }
     },
     "notification_channels": {
@@ -1160,7 +1196,11 @@
         "notify_author": "Author Notification",
         "new_display_hours": "New Post Display Hours",
         "default_board_permissions": "Default Permissions",
-        "manager": "Manage Board"
+        "manager": "Manage Board",
+        "use_link": "Use Links",
+        "link_count": "Number of Links",
+        "show_download_count": "Show Download Count",
+        "use_file_description": "Use File Descriptions"
       }
     },
     "notification_definitions": {

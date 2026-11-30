@@ -1,8 +1,9 @@
 <?php
 
+// audit:allow api-doc-coverage reason: 요청·응답 계약 불변 — 컨트롤러가 저장소 대신 서비스를 부르도록 계층만 정리(경로·파라미터·응답 모양·상태 코드 무변경, api:docgen --check drift 없음)
+
 namespace App\Http\Controllers\Api\Admin;
 
-use App\Contracts\Repositories\UserRepositoryInterface;
 use App\Http\Controllers\Api\Base\AdminBaseController;
 use App\Http\Requests\MemberNotification\MemberNotificationBulkDeleteRequest;
 use App\Http\Requests\MemberNotification\MemberNotificationIndexRequest;
@@ -23,12 +24,10 @@ class MemberNotificationController extends AdminBaseController
     /**
      * MemberNotificationController 생성자
      *
-     * @param  MemberNotificationService  $service  회원 알림함 서비스
-     * @param  UserRepositoryInterface  $userRepository  사용자 리포지토리 (UUID 변환용)
+     * @param  MemberNotificationService  $service  회원 알림함 서비스 (회원 필터의 UUID 변환 포함)
      */
     public function __construct(
         private readonly MemberNotificationService $service,
-        private readonly UserRepositoryInterface $userRepository,
     ) {
         parent::__construct();
     }
@@ -122,6 +121,6 @@ class MemberNotificationController extends AdminBaseController
             return null;
         }
 
-        return (int) ($this->userRepository->findByUuid((string) $filters['user_uuid'])?->id ?? -1);
+        return $this->service->findUserIdByUuid((string) $filters['user_uuid']) ?? -1;
     }
 }

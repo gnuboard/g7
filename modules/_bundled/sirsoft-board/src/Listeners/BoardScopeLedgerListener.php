@@ -148,6 +148,8 @@ class BoardScopeLedgerListener implements HookListenerInterface
                     "{$r}boards.posts.navigation",
                     "{$r}boards.posts.verify-password",
                     "{$r}boards.posts.verify-thread-password",
+                    // 글 링크 클릭 집계 — PostLinkService::recordClick 이 PostService::getPost(user) 로 읽기 범위를 판정한다
+                    "{$r}boards.posts.links.click",
                     "{$r}boards.posts.reports.store",
                     "{$r}boards.comments.reports.store",
                     "{$r}boards.posts.scrap.toggle",
@@ -157,6 +159,7 @@ class BoardScopeLedgerListener implements HookListenerInterface
                 'paths' => [
                     "{$repo}PostRepository::buildSortedPostList",
                     "{$svc}PostService::getPostWithCounts",
+                    "{$svc}PostService::getPost",
                     "{$repo}PostRepository::getAdjacentPosts",
                     "{$sup}BoardReadScope::assertTargetReadable",
                     "{$sup}BoardReadScope::allowsItem",
@@ -220,6 +223,7 @@ class BoardScopeLedgerListener implements HookListenerInterface
                     "{$r}admin.boards.form-data",
                     "{$r}admin.boards.show-by-slug",
                     "{$r}admin.reaction-types.index",
+                    "{$r}admin.boards.thumbnails.estimate",
                 ],
                 'paths' => [
                     "{$repo}BoardRepository::paginate",
@@ -242,10 +246,12 @@ class BoardScopeLedgerListener implements HookListenerInterface
                     "{$r}admin.boards.bulk-members",
                     "{$r}admin.boards.order",
                     "{$r}admin.settings.bulk-apply",
+                    "{$r}admin.boards.thumbnails.purge",
                 ],
                 'paths' => [
                     "{$svc}BoardService::bulkUpdateBoardMembers",
                     "{$svc}BoardService::reorderBoards",
+                    "{$svc}BoardService::getBoardForUpdateBySlug",
                 ],
             ],
 

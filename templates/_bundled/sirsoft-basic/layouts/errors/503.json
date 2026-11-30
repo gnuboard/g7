@@ -102,7 +102,7 @@
                                                         "type": "basic",
                                                         "name": "Span",
                                                         "iteration": {
-                                                            "source": "_global.errorData.modules",
+                                                            "source": "{{_global.errorData.modules}}",
                                                             "item_var": "mod"
                                                         },
                                                         "props": {
@@ -180,7 +180,7 @@
                                                         "type": "basic",
                                                         "name": "Span",
                                                         "iteration": {
-                                                            "source": "_global.errorData.plugins",
+                                                            "source": "{{_global.errorData.plugins}}",
                                                             "item_var": "plug"
                                                         },
                                                         "props": {

@@ -313,6 +313,8 @@ class AttachmentLimitTest extends BoardTestCase
 
         $mock = Mockery::mock(PostService::class);
         $mock->shouldReceive('getPost')->andReturn($post);
+        // 저장 전 링크 입력 정리는 이 검증의 대상이 아니다 — 받은 값을 그대로 돌려준다.
+        $mock->shouldReceive('stripUnavailableLinkInput')->andReturnUsing(fn (array $data): array => $data);
         $mock->shouldReceive('updatePost')
             ->andThrow(new AttachmentLimitExceededException(5, 6));
         $this->app->instance(PostService::class, $mock);

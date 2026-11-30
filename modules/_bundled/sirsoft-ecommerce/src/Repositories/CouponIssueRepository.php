@@ -380,4 +380,16 @@ class CouponIssueRepository implements CouponIssueRepositoryInterface
             ->whereNull('expiry_notified_at')
             ->update(['expiry_notified_at' => now()]);
     }
+
+    /**
+     * 주문에 딸린 쿠폰 발급 행의 칸을 모델 이벤트·수정 시각 갱신 없이 덮어씁니다. (개인정보 보유기간 처리)
+     *
+     * @param  int  $orderId  주문 ID
+     * @param  array<string, mixed>  $values  컬럼 => 값
+     * @return int 갱신된 행 수
+     */
+    public function updateColumnsQuietlyByOrderId(int $orderId, array $values): int
+    {
+        return $this->model->newQuery()->where('order_id', $orderId)->toBase()->update($values);
+    }
 }

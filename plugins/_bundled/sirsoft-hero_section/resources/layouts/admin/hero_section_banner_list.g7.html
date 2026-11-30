@@ -743,6 +743,7 @@
         <span class="hs:text-sm hs-text-muted">$t:sirsoft-hero_section.admin.metrics.period_label</span>
         <button data-each="p in {{['7d', '30d', '90d', 'all']}}" type="button" aria-pressed="{{(query.metrics_period || '30d') === p}}" class="{{(query.metrics_period || '30d') === p ? 'hs-btn hs-btn-primary hs:text-xs hs:px-3 hs:py-1' : 'hs-btn hs-btn-secondary hs:text-xs hs:px-3 hs:py-1'}}">
           <on type="click">
+            <!-- 성과 기간 단추 — 기간을 주소 쿼리에 싣는다(기본 30d 는 쿼리에서 뺀다) -->
             <navigate path="/admin/plugins/sirsoft-hero_section/banners" :mergeQuery="true" :replace="true" transition_overlay_target="hero_banner_datagrid__body">
               <query metrics_period="{{p === '30d' ? undefined : p}}"/>
             </navigate>

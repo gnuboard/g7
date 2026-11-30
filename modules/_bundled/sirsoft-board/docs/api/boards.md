@@ -16,6 +16,54 @@
 
 ---
 
+## 글 링크·첨부 설명·다운로드 수 (1.3.2)
+
+게시판 설정 「링크 사용」·「파일 설명 사용」·「다운로드 횟수 표시」가 켜진 게시판에서 다음 값이 오갑니다. 설정 의미는
+[settings.md](../settings.md) 「글 링크·첨부 표시」 절을 보세요.
+
+- **글 상세**(`GET /boards/{slug}/posts/{id}`): `links` — `[{id, url, title, display_text, click_count}]`(`display_text` = 표시 이름, 비면 주소).
+  게시판 링크가 꺼졌거나 본문을 볼 수 없는 요청(잠긴 비밀글·블라인드·삭제 글)이면 `[]` 입니다. 첨부 항목마다 `description`(설명 사용이 꺼지면 `null`)과
+  `download_count`(표시가 꺼지면 `null`)가 실립니다. 글 응답의 `board` 에 `use_link`·`link_count`·`show_download_count`·`use_file_description` 이 실립니다.
+  목록·최근 글·인기 글·스크랩·검색 결과에는 링크를 싣지 않습니다.
+- **글 작성·수정**(`POST /boards/{slug}/posts`, `PUT …/posts/{id}`): `links` — `[{id?, url, title?}]`, 최대 개수는 게시판 `link_count`
+  (수정이면 그 글에 저장된 개수와 큰 쪽). 주소는 `http`·`https` 만(스킴이 없으면 `https://` 를 붙임, 최대 2048자), 이름 최대 100자, 빈 주소 칸은 버립니다.
+  보낸 목록이 저장된 링크를 대신합니다 — 같은 `id` 는 갱신(주소가 바뀌면 클릭 수 0), 빠진 기존 링크는 삭제, `id` 없는 항목은 추가.
+  `links` 키를 보내지 않으면 저장된 링크를 그대로 둡니다. 링크가 꺼진 게시판이거나 「링크 입력」 권한이 없으면 보낸 `links` 는 오류 없이 무시합니다.
+  `attachment_descriptions` — `{첨부 ID: 설명|null}`(설명 최대 255자). 그 글에 묶인 첨부만 바꾸고 다른 ID 는 건너뜁니다.
+  파일 설명이 꺼졌거나 첨부 업로드 권한이 없으면 무시합니다. 업로드 요청에는 설명을 싣지 않습니다.
+- **글쓰기 메타·수정 폼**: `form-meta` 의 `board.user_abilities.can_write_link`, 수정 폼(`form-data`)의 `links` — `[{id, url, title}]`.
+- **다운로드 수**는 사용자 첨부 내려받기(`GET /boards/{slug}/attachment/{hash}`)가 200·304 로 끝날 때 오릅니다. 같은 사람의 반복은
+  중복 방지 시간(기본 30분) 안에서 한 번만 셉니다. 봇·검색엔진용 화면 렌더 요청은 세지 않습니다.
+
+### POST /api/modules/sirsoft-board/boards/{slug}/posts/{id}/links/{linkId}/click
+
+글 링크 클릭을 셉니다. 이동은 화면의 `<a href>` 가 하고 이 요청은 세기만 합니다 — 서버 리다이렉트 주소는 없습니다.
+
+- 권한: 글 읽기(`sirsoft-board.{slug}.posts.read`, 비회원 가능). 비밀번호로 연 비회원 비밀글은 비밀글 열람 토큰 헤더를 함께 보냅니다.
+- 제한: 분당 120회. 같은 사람·같은 링크는 중복 방지 시간(`spam_security.link_download_dedupe_minutes`, 기본 30분) 안에서 한 번만 셉니다.
+- 응답 `200`: `{ data: { counted: bool, click_count: int } }` — 중복이거나 봇·검색엔진 렌더 요청이면 `counted: false` 와 지금 수.
+- `404`: 게시판이 없거나 꺼졌거나 링크 사용이 꺼졌을 때, 링크가 그 글 소속이 아닐 때. `403`: 읽기 범위 밖이거나 본문을 볼 수 없는 글(잠긴 비밀글·블라인드·삭제 글).
+
+## 공개 게시판 정보 응답 모양 (1.3.2)
+
+`GET /boards/{slug}` 와 글쓰기 메타(`GET /boards/{slug}/posts/form-meta`)의 `board` 는 화면이 쓰는 공개 키만 싣습니다 —
+`id`·`name`·`slug`·`description`·`type`·`categories`·목록 설정(`per_page`·`per_page_mobile`·`order_by`·`order_direction`·`show_view_count`)·
+비밀글·답변·댓글·신고·스크랩·반응 설정·글자 수 한계·첨부 설정(`use_file_upload`·`max_file_size`·`max_file_count`·`allowed_extensions`·
+`show_download_count`·`use_file_description`)·`use_link`·`link_count`·`new_display_hours`·`posts_count`·`category_post_counts`·`user_abilities`(요청 시)·`abilities`.
+
+1.3.1 까지 실리던 관리용 키 `permissions`·`board_managers`·`board_steps`·`board_manager_ids`·`board_step_ids`·`blocked_keywords`·
+`notify_author`·`notify_admin_on_post`·`active_reaction_types`·`is_active`·`display_order`·`add_to_menu`·`content_media_policy`·
+`content_media_policy_fallback`·`created_at`·`updated_at` 는 더 싣지 않습니다. 이 키를 읽던 사용자 화면(제3자 템플릿)은 관리자 API 를 쓰세요.
+
+## 조회수와 비밀글 검색 (1.3.2)
+
+- 글 상세의 조회수는 본문을 볼 수 있을 때만 오릅니다 — 잠긴 비밀글·블라인드·삭제 글 안내는 세지 않고, 비밀번호 확인(`verify-password`)이
+  성공하면 셉니다. 봇 요청은 세지 않습니다. 관리자 글 상세는 읽기 범위 검사를 지난 뒤에 셉니다.
+- 목록 검색에서 비밀글은 제목으로만 걸립니다. 본문으로도 걸리는 것은 내가 쓴 비밀글, 그리고 게시판 전체 범위의 비밀글 열람 권한이나
+  게시판 관리 권한이 있을 때입니다.
+
+---
+
 
 ### GET /api/modules/sirsoft-board/admin/boards
 <!-- @generated:start:api.modules.sirsoft-board.admin.boards.index -->

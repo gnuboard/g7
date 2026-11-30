@@ -29,6 +29,7 @@ use Modules\Sirsoft\Board\Models\Attachment;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\Comment;
 use Modules\Sirsoft\Board\Models\Post;
+use Modules\Sirsoft\Board\Models\PostLink;
 use Modules\Sirsoft\Board\Models\PostScrap;
 use Modules\Sirsoft\Board\Models\Reaction;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
@@ -119,9 +120,11 @@ class PostRepository implements PostRepositoryInterface
 
             $replyRootIds = $filters['reply_match_root_ids'] ?? [];
             $authorBoard = $filters['author_board'] ?? null;
+            // 사용자 목록만 서비스가 싣는다 — 비밀글 본문 매칭을 볼 수 있는 사람으로 좁힌다. 관리자 목록은 null
+            $secretViewer = is_array($filters['secret_content_viewer'] ?? null) ? $filters['secret_content_viewer'] : null;
 
-            $query->where(function ($q) use ($rawKeyword, $likeKeyword, $searchField, $searchAuthorEmail, $replyRootIds, $authorBoard) {
-                $this->applyKeywordCondition($q, $rawKeyword, $likeKeyword, $searchField, $searchAuthorEmail, $authorBoard);
+            $query->where(function ($q) use ($rawKeyword, $likeKeyword, $searchField, $searchAuthorEmail, $replyRootIds, $authorBoard, $secretViewer) {
+                $this->applyKeywordCondition($q, $rawKeyword, $likeKeyword, $searchField, $searchAuthorEmail, $authorBoard, $secretViewer);
 
                 // 관리자 목록 — 답글이 걸린 원글도 결과로 센다(목록은 원글 아래 답글 줄을 이어 그린다)
                 if ($replyRootIds !== []) {
@@ -186,14 +189,43 @@ class PostRepository implements PostRepositoryInterface
      * @param  string  $searchField  검색 대상 (all|title_content|title|content|author|author_name)
      * @param  bool  $searchAuthorEmail  작성자 검색이 회원 이메일까지 찾는지 (관리자 목록만)
      * @param  Board|int|null  $board  게시판 (사용자 화면의 작성자 검색이 이 게시판의 표시 이름 설정을 따른다)
+     * @param  array{user_id: int|null, board_wide: bool}|null  $secretViewer  비밀글 본문 매칭을 볼 수 있는 사람
+     *                                                                         (null = 좁히지 않음 — 관리자 목록·답글 매칭)
      * @return void 반환값 없음
      */
-    private function applyKeywordCondition($q, string $rawKeyword, string $likeKeyword, string $searchField, bool $searchAuthorEmail, Board|int|null $board = null): void
+    private function applyKeywordCondition($q, string $rawKeyword, string $likeKeyword, string $searchField, bool $searchAuthorEmail, Board|int|null $board = null, ?array $secretViewer = null): void
     {
+        // 비밀글 본문으로 걸리는 것은 볼 수 있는 사람만 — 게시판 전체 범위 열람·관리 권한자가 아니면 「내 비밀글」만 본문으로 걸리고
+        // 남의 비밀글은 제목으로만 걸린다(비회원이 본문 검색으로 비밀글 존재와 본문 낱말을 맞혀 볼 수 있었다)
+        $restrictSecret = $secretViewer !== null && empty($secretViewer['board_wide']);
+        $viewerId = $restrictSecret ? ($secretViewer['user_id'] ?? null) : null;
+
         // 제목+내용 검색: FULLTEXT 활용 (all, title_content)
         // 코어 헬퍼를 거쳐야 BOOLEAN MODE 연산자(+ - * " 등) 입력이 500 이 되지 않는다.
         if ($searchField === 'all' || $searchField === 'title_content') {
-            KeywordSearch::apply($q, ['title', 'content'], $rawKeyword, 'or');
+            if (! $restrictSecret) {
+                KeywordSearch::apply($q, ['title', 'content'], $rawKeyword, 'or');
+            } else {
+                $q->orWhere(function ($w) use ($rawKeyword, $likeKeyword, $viewerId) {
+                    // 비밀글이 아닌 글 — 제목·본문 FULLTEXT 그대로
+                    $w->where(function ($open) use ($rawKeyword) {
+                        $open->where('is_secret', false);
+                        KeywordSearch::apply($open, ['title', 'content'], $rawKeyword, 'and');
+                    });
+                    // 비밀글 — 제목으로는 걸리고(제목 공개 정책), 본문까지는 내 글만
+                    $w->orWhere(function ($secret) use ($rawKeyword, $likeKeyword, $viewerId) {
+                        $secret->where('is_secret', true)->where(function ($s) use ($rawKeyword, $likeKeyword, $viewerId) {
+                            $s->where('title', 'like', "%{$likeKeyword}%");
+                            if ($viewerId !== null) {
+                                $s->orWhere(function ($mine) use ($rawKeyword, $viewerId) {
+                                    $mine->where('user_id', $viewerId);
+                                    KeywordSearch::apply($mine, ['title', 'content'], $rawKeyword, 'and');
+                                });
+                            }
+                        });
+                    });
+                });
+            }
         }
 
         // 단일 컬럼 검색 (title / content)
@@ -204,7 +236,19 @@ class PostRepository implements PostRepositoryInterface
         }
 
         if ($searchField === 'content') {
-            $q->orWhere('content', 'like', "%{$likeKeyword}%");
+            if (! $restrictSecret) {
+                $q->orWhere('content', 'like', "%{$likeKeyword}%");
+            } else {
+                $q->orWhere(function ($w) use ($likeKeyword, $viewerId) {
+                    $w->where('content', 'like', "%{$likeKeyword}%")
+                        ->where(function ($s) use ($viewerId) {
+                            $s->where('is_secret', false);
+                            if ($viewerId !== null) {
+                                $s->orWhere('user_id', $viewerId);
+                            }
+                        });
+                });
+            }
         }
 
         // 작성자 검색 — 화면에 보이는 이름으로 찾는다
@@ -638,6 +682,8 @@ class PostRepository implements PostRepositoryInterface
             ->where('board_id', $boardId)
             ->with([
                 ...$relations,
+                // 글 링크 — 응답에 실을지는 PostResource 가 게시판 링크 사용·본문 게이트로 판정한다
+                'links',
                 'parent' => function ($query) {
                     $query->withTrashed()
                         ->with('user');
@@ -2021,13 +2067,31 @@ class PostRepository implements PostRepositoryInterface
     }
 
     /**
+     * 지정한 게시글 행을 소프트 삭제분까지 영구 삭제합니다 (이 게시판 것만, 글 행만).
+     *
+     * 하위 데이터(댓글·첨부 행·반응·스크랩·링크)는 각 리포지토리가 지운다 — 순서는 PostService::purgePostsWithReplies 가
+     * 정한다(글 리포지토리가 다른 모델에 쓰지 않는다, 계층 규정). 답변까지 지우려면 collectWithRepliesIds 로 모은 ID 를 넘긴다.
+     *
+     * @param  int  $boardId  게시판 ID (다른 게시판의 같은 ID 는 지우지 않는다)
+     * @param  array<int, int>  $ids  삭제할 게시글 ID 목록
+     * @return int 삭제된 게시글 수
+     */
+    public function forceDeleteRowsByIds(int $boardId, array $ids): int
+    {
+        if ($ids === []) {
+            return 0;
+        }
+
+        return (int) Post::withTrashed()->where('board_id', $boardId)->whereIn('id', $ids)->forceDelete();
+    }
+
+    /**
      * 지정한 게시글과 그 답변 글(자손 전체)을 하위 데이터와 함께 영구 삭제합니다 (소프트 삭제된 글 포함).
      *
-     * 게시판 전체 답변을 비우던 정리(SB-1)는 운영자가 실제 문의에 단 답변까지 지웠다. 이제는
-     * 넘겨받은 원글에서 parent_id 로 이어진 자손만 모은다. 댓글·첨부 행·반응(글·댓글)·스크랩도 함께
-     * 지워 고아 행을 남기지 않는다. 첨부 파일 본문은 저장소가 다루지 않는다 — 호출하는 쪽이 먼저
-     * AttachmentService::purgeByPostIds 로 파일과 행을 정리한다(남은 행은 여기서 지운다). 본문 미디어 행은 그 뒤
-     * AttachmentService::purgeContentMediaByPostIds 로 먼저 지워 core.content_media.before_delete 를 거치게 한다.
+     * 1.3.1 까지의 공개 계약을 외부 확장용으로 남긴 호환 경로다 — 번들 코드는 PostService::purgePostsWithReplies 를 쓴다.
+     * 1.3.2 에서 생긴 링크 행(`board_post_links`)도 함께 지워 DB CASCADE 에 기대지 않는다.
+     *
+     * @deprecated 1.3.2 — PostService::purgePostsWithReplies() 를 쓴다. 1.4.0 에서 제거
      *
      * @param  int  $boardId  게시판 ID (다른 게시판의 같은 ID 는 지우지 않는다)
      * @param  array<int, int>  $ids  삭제할 원글 ID 목록
@@ -2048,12 +2112,19 @@ class PostRepository implements PostRepositoryInterface
                 ->pluck('id')
                 ->all();
 
+            // audit:allow repository-foreign-model-write reason: 1.3.2 deprecated 호환 경로(외부 확장용) — 1.4.0 제거, 번들 코드는 PostService::purgePostsWithReplies 를 쓴다
             Reaction::query()->where('target_type', 'post')->whereIn('target_id', $allIds)->delete();
             if ($commentIds !== []) {
+                // audit:allow repository-foreign-model-write reason: 1.3.2 deprecated 호환 경로(외부 확장용) — 1.4.0 제거
                 Reaction::query()->where('target_type', 'comment')->whereIn('target_id', $commentIds)->delete();
             }
+            // audit:allow repository-foreign-model-write reason: 1.3.2 deprecated 호환 경로(외부 확장용) — 1.4.0 제거
             PostScrap::query()->whereIn('post_id', $allIds)->delete();
+            // audit:allow repository-foreign-model-write reason: 1.3.2 deprecated 호환 경로(외부 확장용) — 1.4.0 제거
+            PostLink::query()->where('board_id', $boardId)->whereIn('post_id', $allIds)->delete();
+            // audit:allow repository-foreign-model-write reason: 1.3.2 deprecated 호환 경로(외부 확장용) — 1.4.0 제거
             Attachment::withTrashed()->where('board_id', $boardId)->whereIn('post_id', $allIds)->forceDelete();
+            // audit:allow repository-foreign-model-write reason: 1.3.2 deprecated 호환 경로(외부 확장용) — 1.4.0 제거
             Comment::withTrashed()->where('board_id', $boardId)->whereIn('post_id', $allIds)->forceDelete();
 
             return Post::withTrashed()->where('board_id', $boardId)->whereIn('id', $allIds)->forceDelete();

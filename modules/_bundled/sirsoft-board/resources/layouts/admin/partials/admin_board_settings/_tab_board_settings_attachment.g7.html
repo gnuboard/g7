@@ -78,6 +78,40 @@
             <tag-input aria-label="$t:sirsoft-board.admin.settings.fields.allowed_extensions" data-type="composite" name="basic_defaults.allowed_extensions" placeholder="$t:sirsoft-board.admin.settings.fields.allowed_extensions_placeholder" :creatable="true" class="board:w-full" disabled="{{_computed.isReadOnly}}"/>
           </div>
         </div>
+        <div data-ref="field_show_download_count">
+          <div class="board-flex-center board:gap-4">
+            <label class="board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer">
+              <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('show_download_count')}}" disabled="{{!_computed.canBulkApply}}">
+                <on type="change">
+                  <!-- 「다운로드 횟수 표시」를 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                  <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('show_download_count') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'show_download_count') : [...(_local.bulkApplyFields ?? []), 'show_download_count']}}"/>
+                </on>
+              </input>
+              <div>
+                <span>$t:sirsoft-board.admin.settings.fields.show_download_count</span>
+                <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.show_download_count</p>
+              </div>
+            </label>
+            <toggle ariaLabel="$t:sirsoft-board.admin.settings.fields.show_download_count" data-type="composite" name="basic_defaults.show_download_count" class="board:flex-shrink-0" disabled="{{_computed.isReadOnly}}"/>
+          </div>
+        </div>
+        <div data-ref="field_use_file_description">
+          <div class="board-flex-center board:gap-4">
+            <label class="board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer">
+              <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('use_file_description')}}" disabled="{{!_computed.canBulkApply}}">
+                <on type="change">
+                  <!-- 「파일 설명 사용」을 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                  <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('use_file_description') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'use_file_description') : [...(_local.bulkApplyFields ?? []), 'use_file_description']}}"/>
+                </on>
+              </input>
+              <div>
+                <span>$t:sirsoft-board.admin.settings.fields.use_file_description</span>
+                <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.use_file_description</p>
+              </div>
+            </label>
+            <toggle ariaLabel="$t:sirsoft-board.admin.settings.fields.use_file_description" data-type="composite" name="basic_defaults.use_file_description" class="board:flex-shrink-0" disabled="{{_computed.isReadOnly}}"/>
+          </div>
+        </div>
       </div>
     </section-layout>
   </div>

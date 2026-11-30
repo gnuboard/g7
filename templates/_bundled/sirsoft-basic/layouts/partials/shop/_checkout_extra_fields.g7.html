@@ -1,5 +1,5 @@
 <!-- 주문서 추가 항목 반복 조각 — 운영자가 쇼핑몰 설정에서 더한 주문서 항목과 다른 확장이 보탠 항목을 서버가 준 항목 계약대로 그린다.
-     주문자 구획과 배송지 구획이 한 번씩 부른다. include 에는 인자가 없으므로 부르는 쪽이 `data-each="checkoutFieldGroup in …"` 안에 이 조각을 넣는다:
+     주문자 구획과 배송지 구획이 한 번씩 부른다. include 에는 인자가 없으므로 부르는 쪽이 `data-each="checkoutFieldGroup in {{…}}"` 안에 이 조각을 넣는다:
      checkoutFieldGroup = { key(구획 이름: orderer, shipping), label(묶음의 접근 가능한 이름), fields(항목 계약 배열) }.
      입력칸은 회원 항목과 같은 항목 1개짜리 입력 컴포넌트를 쓰고, 값은 폼 자동 바인딩으로 `_local.checkoutForm.extra_fields.{키}` 에 담긴다
      (항목 계약의 name 이 `extra_fields.{키}` 다). 주문서의 금액 재계산 본문(`_local.checkout`)과 섞이지 않게 폼 상태를 따로 둔다.

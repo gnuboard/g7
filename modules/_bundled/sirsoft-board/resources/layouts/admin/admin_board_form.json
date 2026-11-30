@@ -660,6 +660,7 @@
             "partial": "partials/admin_board_form/_guest_author_field_add_modal.json"
         },
         {
+            "comment": "이 게시판 썸네일 삭제 확인 창 — 「글」 탭의 「이 게시판 썸네일 삭제」가 예상 개수를 채워 연다",
             "partial": "partials/admin_board_form/_modal_board_thumbnail_purge.json"
         }
     ]

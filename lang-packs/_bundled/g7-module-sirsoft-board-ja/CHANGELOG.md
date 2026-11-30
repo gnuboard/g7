@@ -11,6 +11,7 @@
 - 게시판 설정 › 게시글 탭의 「이 게시판 썸네일 비우기」 버튼·확인 창 문구(`thumbnail_purge.*`)의 일본어 번역을 추가했습니다.
 - 관리자 대시보드 「커뮤니티」 탭 이름(`dashboard.tab_label`, 「コミュニティ」)의 일본어 번역을 추가했습니다.
 - 프로필을 비공개로 한 회원의 작성 글 모아보기가 막힐 때의 안내(`messages.users.profile_private`) 일본어 번역을 추가했습니다.
+- 게시판 글 링크·첨부 다운로드 수·첨부 설명 문구의 일본어 번역을 추가했습니다 — 게시판 설정(`fields.use_link`·`link_count`·`show_download_count`·`use_file_description`), 게시판 기본 설정·일괄 적용·중복 방지 시간(`link_download_dedupe_minutes`), 권한 「링크 입력」(`posts.write-link`), 관리자 글쓰기·글 상세(`form.links`·`detail.links` 등), 검증·활동 로그·링크 클릭 응답 문구.
 
 빌드 스크립트의 번역 API 를 쓸 수 없어 이번 문구는 세션이 같은 팩의 기존 표현에 맞춰 직접 번역했습니다.
 

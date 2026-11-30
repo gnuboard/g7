@@ -32,6 +32,8 @@ effects:
   - no_cross_board_role_leak
   - clone_includes_add_to_menu_boolean
   - add_to_menu_validation_uses_translated_label
+  # 링크·첨부 설정 4개(use_link·link_count·show_download_count·use_file_description) 승계 — copyBoard 반환과 복제 저장 결과
+  - clone_copies_link_and_attachment_settings
   # 복사 확인 창 안내 박스(Vitest board-copy-modal-info — 레이아웃 JSON 구조, 효과로만 매핑)
   - copy_modal_info_box_has_border_and_dark_pair
   - copy_modal_info_lists_three_items

@@ -15,10 +15,13 @@ use App\Extension\HookManager;
 use App\Extension\Traits\ClearsTemplateCaches;
 use App\Helpers\PermissionHelper;
 use App\Models\TemplateLayout;
+use App\Models\TemplateLayoutVersion;
 use App\Models\User;
 use App\Support\LayoutEmptyObjects;
+use App\Support\LayoutErrorHandlingPrune;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class LayoutService
@@ -1514,6 +1517,34 @@ class LayoutService
     }
 
     /**
+     * 템플릿 안의 레이아웃 1건을 이름으로 찾아 버전 이력과 함께 영구 삭제합니다.
+     *
+     * 이름으로 재등록되는 픽스처 레이아웃(E2E 샌드박스)을 걷어 내는 경로다 — soft delete 잔여 행이 남으면
+     * 같은 이름 재등록이 충돌하므로 영구 삭제한다. 버전 이력은 버전 저장소가 먼저 지우고(DB CASCADE 는 안전망)
+     * 본 행은 레이아웃 저장소가 지운다 — 한 트랜잭션이라 본 행 삭제가 실패하면 버전 이력도 남는다
+     * (LayoutDeletionService 의 삭제 경로와 같은 경계). 훅은 발화하지 않는다.
+     *
+     * @param  int  $templateId  템플릿 ID
+     * @param  string  $name  레이아웃 이름
+     * @return bool 삭제 여부 (대상 부재 시 false)
+     */
+    public function forceDeleteLayoutByName(int $templateId, string $name): bool
+    {
+        $layout = $this->layoutRepository->findByName($templateId, $name);
+
+        if (! $layout) {
+            return false;
+        }
+
+        DB::transaction(function () use ($layout): void {
+            $this->versionRepository->deleteByLayoutIds([(int) $layout->id]);
+            $this->layoutRepository->forceDelete($layout);
+        });
+
+        return true;
+    }
+
+    /**
      * 레이아웃 업데이트
      *
      * @param  int  $templateId  대상 템플릿 ID
@@ -1699,7 +1730,7 @@ class LayoutService
         }
 
         // 버전 복원 (트랜잭션으로 처리됨)
-        $newVersion = $this->versionRepository->restoreVersion($layout->id, $versionId);
+        $newVersion = $this->restoreLayoutVersionRows((int) $layout->id, $versionId);
 
         // 캐시 무효화
         $this->clearDependentLayoutsCache($templateId, $name);
@@ -1711,6 +1742,52 @@ class LayoutService
         HookManager::doAction('core.layout.after_version_restore', $newVersion, $templateId, $name, $versionId);
 
         return $newVersion;
+    }
+
+    /**
+     * 레이아웃을 버전 하나로 되돌리고 그 결과를 새 버전으로 남깁니다 (한 트랜잭션).
+     *
+     * 순서: ① 복원할 버전 ② 레이아웃 현재 본문(변경 요약 기준) ③ 레이아웃 본문 교체 + lock_version 증가
+     * ④ 복원 결과를 새 버전으로 저장. 레이아웃 행은 레이아웃 저장소가, 버전 행은 버전 저장소가 쓴다.
+     *
+     * @param  int  $layoutId  레이아웃 ID
+     * @param  int  $versionId  복원할 버전 ID
+     * @return TemplateLayoutVersion 복원 후 생성된 새 버전
+     *
+     * @throws ModelNotFoundException 그 레이아웃의 버전이 아니거나 레이아웃이 없을 때
+     */
+    private function restoreLayoutVersionRows(int $layoutId, int $versionId): TemplateLayoutVersion
+    {
+        return DB::transaction(function () use ($layoutId, $versionId): TemplateLayoutVersion {
+            // 1. 복원할 버전 조회 — 다른 레이아웃의 버전 ID 면 없는 것으로 본다
+            $versionToRestore = $this->versionRepository->getVersion($versionId);
+            if ($versionToRestore === null || (int) $versionToRestore->layout_id !== $layoutId) {
+                throw (new ModelNotFoundException)->setModel(TemplateLayoutVersion::class);
+            }
+
+            // 2. 레이아웃 모델 조회 및 복원 직전 content 보관 (변경 요약 기준)
+            $layout = $this->layoutRepository->findById($layoutId);
+            if ($layout === null) {
+                throw (new ModelNotFoundException)->setModel(TemplateLayout::class, [$layoutId]);
+            }
+            // 버전 행·현재 행 모두 원문 그대로 읽는다 — 캐스트는 `{}` 를 `[]` 로 만들어 복원 한 번으로
+            // 본 행의 빈 객체가 사라진다
+            $currentContent = LayoutEmptyObjects::rawPreserving($layout);
+            // 빈 동작 오류 코드는 편집기 저장 직렬화와 같은 규칙으로 지운다 — 그 규칙 이전에 저장된 버전을
+            // 복원해도 빈 항목이 되살아나 default 와 onError 처리를 가리지 않게 한다
+            $restoredContent = LayoutErrorHandlingPrune::prune(LayoutEmptyObjects::rawPreserving($versionToRestore));
+
+            // 3. 레이아웃을 복원할 content로 업데이트 — lock_version 도 올린다. 복원 직전 화면을 열어 둔
+            //    다른 편집기가 옛 lock 으로 저장하면 409 가 나야 복원 결과가 조용히 덮이지 않는다.
+            $this->layoutRepository->saveAttributes($layoutId, [
+                'content' => $restoredContent,
+                'lock_version' => ((int) ($layout->lock_version ?? 0)) + 1,
+            ]);
+
+            // 4. 복원 결과를 새 버전으로 저장 — content 는 복원된 내용, changes_summary 는 복원
+            //    직전(currentContent) 대비 변경이다(복원으로 줄면 「삭제」, 늘면 「추가」).
+            return $this->versionRepository->saveVersion($layoutId, $restoredContent, $currentContent);
+        });
     }
 
     /**

@@ -25,7 +25,6 @@ use Modules\Sirsoft\Board\Http\Requests\UpdatePostRequest;
 use Modules\Sirsoft\Board\Http\Resources\BoardResource;
 use Modules\Sirsoft\Board\Http\Resources\PostCollection;
 use Modules\Sirsoft\Board\Http\Resources\PostResource;
-use Modules\Sirsoft\Board\Repositories\Contracts\ReactionRepositoryInterface;
 use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Services\PostContentMediaService;
 use Modules\Sirsoft\Board\Services\PostService;
@@ -50,12 +49,14 @@ class PostController extends AdminBaseController
      * @param  BoardService  $boardService  게시판 서비스
      * @param  ReportService  $reportService  신고 서비스
      * @param  PostContentMediaService  $contentMediaService  본문 미디어 서비스 (폼 메타의 업로드 계약)
+     * @param  ReactionService  $reactionService  반응 서비스 (내 댓글 반응 일괄 조회)
      */
     public function __construct(
         private PostService $postService,
         private BoardService $boardService,
         private ReportService $reportService,
-        private PostContentMediaService $contentMediaService
+        private PostContentMediaService $contentMediaService,
+        private ReactionService $reactionService
     ) {
         parent::__construct();
     }
@@ -164,7 +165,7 @@ class PostController extends AdminBaseController
                 // 내 댓글 반응 일괄 조회 (댓글 수와 무관하게 쿼리 1회 — 프리로드 키가 없으면
                 // Resource 가 댓글마다 개별 조회로 조용히 퇴화한다).
                 $myCommentReactions = ! empty($commentIds)
-                    ? app(ReactionRepositoryInterface::class)
+                    ? $this->reactionService
                         ->getUserReactionTypeIdsByTargets($user->id, ReactionService::TARGET_COMMENT, $commentIds)
                     : [];
 
@@ -219,6 +220,16 @@ class PostController extends AdminBaseController
             if (! empty($validated['is_notice']) && ! $this->canSetNotice($slug)) {
                 return $this->forbidden('sirsoft-board::messages.permission.notice_denied');
             }
+
+            // 링크·첨부 설명은 게시판 설정이 켜졌을 때만 받는다 — 관리자 글쓰기(admin.posts.write)는 링크 입력 권한
+            // (posts.write-link, 사용자 화면 권한)을 따로 보지 않는다(S3). 첨부 설명은 관리자 첨부 업로드 권한이 있을 때만
+            // 받는다 — 첨부를 올리지 못하는 사람은 설명도 바꾸지 못한다(사용자 경로와 같은 기준). 키 정리는 서비스가 한다
+            $validated = $this->postService->stripUnavailableLinkInput(
+                $validated,
+                $this->boardService->getBoardBySlug($slug, checkScope: false),
+                canWriteLink: true,
+                canWriteDescription: $this->checkBoardPermission($slug, 'admin.attachments.upload'),
+            );
 
             // 작성자 정보 및 IP 주소 자동 설정
             $validated['user_id'] = Auth::id();
@@ -304,6 +315,15 @@ class PostController extends AdminBaseController
 
         try {
             $validated = $request->validated();
+
+            // 링크·첨부 설명은 게시판 설정이 켜졌을 때만 받는다 — 꺼졌으면 키를 지워 저장된 값을 보존한다(S14).
+            // 첨부 설명은 관리자 첨부 업로드 권한이 있을 때만 받는다(없으면 저장된 설명 보존). 키 정리는 서비스가 한다
+            $validated = $this->postService->stripUnavailableLinkInput(
+                $validated,
+                $this->boardService->getBoardBySlug($slug, checkScope: false),
+                canWriteLink: true,
+                canWriteDescription: $this->checkBoardPermission($slug, 'admin.attachments.upload'),
+            );
 
             // 첨부파일 ID 배열 추출
             $attachmentIds = $validated['attachment_ids'] ?? [];
@@ -503,9 +523,12 @@ class PostController extends AdminBaseController
             if ($request->filled('post_id')) {
                 $postId = (int) $request->get('post_id');
                 $post = $this->postService->getPost($slug, $postId);
+                // 링크는 수정 폼 칸을 채운다 (관리자 폼은 원문을 받는 경로 — toFormArray 의 관리 권한 판정)
+                $post->load('links');
 
                 $postResource = new PostResource($post);
                 $postData = $postResource->toArray($request);
+                $formLinks = $postResource->toFormArray($request)['links'] ?? [];
 
                 // form에 필요한 필드만 추출 (API 전송용)
                 $formData = [
@@ -517,6 +540,8 @@ class PostController extends AdminBaseController
                     'is_notice' => $postData['is_notice'] ?? false,
                     'is_secret' => $postData['is_secret'] ?? false,
                     'parent_id' => $postData['parent_id'] ?? null,
+                    // 링크 — 수정 본문이 id 를 실어 되돌려 보내 같은 링크의 클릭 수를 지킨다(S16)
+                    'links' => $formLinks,
                 ];
             }
             // 답변글 모드: parent_id가 있으면 기본값 설정

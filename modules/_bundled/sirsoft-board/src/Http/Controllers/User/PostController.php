@@ -34,7 +34,6 @@ use Modules\Sirsoft\Board\Http\Resources\PostCollection;
 use Modules\Sirsoft\Board\Http\Resources\PostResource;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\Post;
-use Modules\Sirsoft\Board\Repositories\Contracts\ReactionRepositoryInterface;
 use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Services\CommentService;
 use Modules\Sirsoft\Board\Services\PostContentMediaService;
@@ -42,6 +41,7 @@ use Modules\Sirsoft\Board\Services\PostService;
 use Modules\Sirsoft\Board\Services\ReactionService;
 use Modules\Sirsoft\Board\Services\ReportService;
 use Modules\Sirsoft\Board\Services\SecretViewTokenService;
+use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Support\PostModifyGate;
 use Modules\Sirsoft\Board\Support\SecretContentGate;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
@@ -70,6 +70,7 @@ class PostController extends PublicBaseController
      * @param  ReportService  $reportService  신고 서비스
      * @param  SecretViewTokenService  $secretViewTokens  비밀글 열람 토큰 서비스
      * @param  PostContentMediaService  $contentMediaService  본문 미디어 서비스 (폼 메타의 업로드 계약)
+     * @param  ReactionService  $reactionService  반응 서비스 (내 댓글 반응 일괄 조회)
      */
     public function __construct(
         private PostService $postService,
@@ -77,7 +78,8 @@ class PostController extends PublicBaseController
         private CommentService $commentService,
         private ReportService $reportService,
         private SecretViewTokenService $secretViewTokens,
-        private PostContentMediaService $contentMediaService
+        private PostContentMediaService $contentMediaService,
+        private ReactionService $reactionService
     ) {}
 
     /**
@@ -172,9 +174,12 @@ class PostController extends PublicBaseController
                 }
             }
 
-            // 조회수 증가 (캐시 기반 중복 방지). 권한 확인을 통과한 열람만 센다.
+            // 조회수 증가 (캐시 기반 중복 방지). 권한 확인을 통과하고 본문을 실제로 받는 열람만 센다 —
+            // 잠긴 비밀글·블라인드·삭제 안내문만 본 요청은 세지 않는다(본문 게이트는 PostContentGate 하나).
+            // 비밀번호로 연 비회원 비밀글은 verifyPassword 성공 응답에서 센다.
             // 증가분은 이미 조회한 인스턴스에 반영해 조회수 하나 때문에 글을 다시 읽지 않는다.
-            if ($this->postService->incrementViewCountOnce($slug, $id, $board->id)) {
+            if (app(PostContentGate::class)->canReadBody($post, $request, $slug)
+                && $this->postService->incrementViewCountOnce($slug, $id, $board->id)) {
                 $post->view_count = (int) $post->view_count + 1;
             }
 
@@ -300,6 +305,15 @@ class PostController extends PublicBaseController
                 return $this->forbidden('sirsoft-board::messages.permission.notice_denied');
             }
 
+            // 링크·첨부 설명은 게시판 설정과 입력 권한이 있을 때만 받는다 — 아니면 조용히 버린다(S3).
+            // 권한 판정은 여기서, 키 정리는 서비스가 한다
+            $data = $this->postService->stripUnavailableLinkInput(
+                $data,
+                $board,
+                canWriteLink: $this->canWriteLink($slug),
+                canWriteDescription: $this->checkBoardPermission($slug, 'attachments.upload', PermissionType::User),
+            );
+
             // user_id 설정 (인증 필수)
             $data['user_id'] = Auth::id();
 
@@ -409,6 +423,15 @@ class PostController extends PublicBaseController
             // 남고 이후 본인 확인이 "bcrypt 가 아니다" 예외로 끝나 본인이 자기 글을 수정·삭제할
             // 수 없게 된다. 댓글 수정 경로(CommentController::update)와 같은 규칙이다.
             $data = collect($request->validated())->except(['password', 'verification_token'])->toArray();
+
+            // 링크·첨부 설명은 게시판 설정과 입력 권한이 있을 때만 받는다 — 권한 없는 사람이 고쳐도 운영자가 넣은
+            // 링크가 사라지지 않게 키를 지워 저장된 값을 보존한다(S3). 권한 판정은 여기서, 키 정리는 서비스가 한다
+            $data = $this->postService->stripUnavailableLinkInput(
+                $data,
+                $board,
+                canWriteLink: $this->canWriteLink($slug),
+                canWriteDescription: $this->checkBoardPermission($slug, 'attachments.upload', PermissionType::User),
+            );
 
             // 공지 등록·해제는 게시판 관리 권한 또는 공지 등록 권한 보유자만 가능하다.
             // 수정 폼은 서버가 준 기존 값을 통째로 되돌려 보내므로, 값이 바뀔 때만 판정한다 —
@@ -574,6 +597,13 @@ class PostController extends PublicBaseController
             $viewToken = $this->secretViewTokens->grant($request, $slug, $id);
             $this->secretViewTokens->useForRequest($viewToken['token'], $request, request());
 
+            // 비밀번호로 원문을 연 열람은 조회수로 센다 — 잠긴 상세 조회는 세지 않았다.
+            // 블라인드 글은 비밀번호로 열리지 않으므로 같은 본문 게이트를 지날 때만 센다.
+            if (app(PostContentGate::class)->canReadBody($post, $request, $slug)
+                && $this->postService->incrementViewCountOnce($slug, $id, $board->id)) {
+                $post->view_count = (int) $post->view_count + 1;
+            }
+
             // 상세 조회와 같은 스키마를 돌려준다. 화면은 이 응답으로 게시글 데이터소스를
             // 통째로 교체하므로, 댓글을 싣지 않으면 목록이 사라진 채 "댓글 N" 헤더만 남는다.
             $this->attachComments($request, $post, $board, $slug, $id);
@@ -734,11 +764,12 @@ class PostController extends PublicBaseController
                 throw new BoardNotFoundException($slug);
             }
 
-            // Admin과 동일하게 BoardResource 사용
+            // 공개 모양(toPublicArray)을 쓴다 — 관리자 설정 키(권한 역할 표·관리자 명단·금지어·알림 설정)는
+            // 글쓰기 화면이 읽지 않고 비회원에게도 열리는 응답이라 싣지 않는다
             // user_abilities 포함을 위해 include_user_abilities 파라미터 설정
             $request->merge(['include_user_abilities' => true]);
             $boardResource = new BoardResource($board);
-            $boardData = $boardResource->toArray($request);
+            $boardData = $boardResource->toPublicArray($request);
 
             // 게시글 폼에서는 게시판 이름을 로컬라이즈된 문자열로 반환
             $boardData['name'] = $board->getLocalizedName();
@@ -882,6 +913,9 @@ class PostController extends PublicBaseController
                     }
                 }
 
+                // 링크는 수정 폼 칸을 채운다 — 원문을 받는 사람에게만(toFormArray 의 본문 판정)
+                $post->load('links');
+
                 // 폼용 경량 변환 (abilities/IP/신고 등 불필요한 권한 체크 생략)
                 $postResource = new PostResource($post);
                 $postData = $postResource->toFormArray($request);
@@ -896,6 +930,8 @@ class PostController extends PublicBaseController
                     'is_secret' => $postData['is_secret'] ?? false,
                     'parent_id' => $postData['parent_id'] ?? null,
                     'attachments' => $postData['attachments'] ?? [],
+                    // 링크 — 수정 본문이 id 를 실어 되돌려 보내 같은 링크의 클릭 수를 지킨다(S16)
+                    'links' => $postData['links'] ?? [],
                     // 비회원 글 수정 시 verification_token 유지 (PUT 요청에 필요)
                     'verification_token' => $this->verificationTokenFrom($request),
                 ];
@@ -1240,7 +1276,7 @@ class PostController extends PublicBaseController
                 ->getReportedTargetIds($user->id, $board->id, 'comment', $commentIds);
 
             // 내 댓글 반응도 같은 이유로 일괄 조회한다 (댓글 수와 무관하게 쿼리 1회).
-            $myCommentReactions = app(ReactionRepositoryInterface::class)
+            $myCommentReactions = $this->reactionService
                 ->getUserReactionTypeIdsByTargets($user->id, ReactionService::TARGET_COMMENT, $commentIds);
 
             foreach ($comments as $comment) {

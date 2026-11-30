@@ -1,6 +1,6 @@
 <!-- 게시판 비회원 작성자 항목 반복 조각 — 운영자가 게시판 설정에서 켠 비회원 항목(이메일, 추가 항목, 다른 확장이 보탠 항목)을 서버가 준 항목 계약대로 그린다.
      이름과 비밀번호는 글과 댓글의 고정 칸이라 이 조각이 그리지 않는다(부르는 쪽이 그 아래에 이 조각을 둔다).
-     글쓰기 폼, 댓글 입력칸, 답글 입력칸이 한 번씩 부른다. include 에는 인자가 없으므로 부르는 쪽이 `data-each="boardGuestFieldGroup in …"` 안에 이 조각을 넣는다:
+     글쓰기 폼, 댓글 입력칸, 답글 입력칸이 한 번씩 부른다. include 에는 인자가 없으므로 부르는 쪽이 `data-each="boardGuestFieldGroup in {{…}}"` 안에 이 조각을 넣는다:
      boardGuestFieldGroup = { key(자리 이름: post, comment, reply), formKey(값이 담기는 폼 상태 이름), fields(항목 계약 배열), errors(검증 오류 묶음), disabled(보내는 중), inputClassName(입력칸 클래스) }.
      입력칸은 회원 항목과 같은 항목 1개짜리 입력 컴포넌트를 쓰고, 값은 폼 자동 바인딩으로 부르는 쪽 폼 상태의 `guest_fields.{키}` 에 담긴다(항목 계약의 name 이 `guest_fields.{키}` 다).
      어느 폼 상태인지는 부르는 쪽을 감싼 data-key 가 정한다(글쓰기는 form, 댓글은 commentGuestForm, 답글은 replyGuestForm).

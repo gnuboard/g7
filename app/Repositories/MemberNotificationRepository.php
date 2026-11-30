@@ -125,6 +125,7 @@ class MemberNotificationRepository implements MemberNotificationRepositoryInterf
      */
     public function deleteById(string $id): bool
     {
+        // audit:allow repository-foreign-model-write reason: 관리자 「회원 알림」 범위의 담당 저장소이고 대상 모델이 Laravel 기본 DatabaseNotification 이다(회원 본인 범위는 NotificationRepository) — 이름 추론으로 남의 모델로 잡힌 경우
         return DatabaseNotification::query()->where('id', $id)->delete() > 0;
     }
 
@@ -133,6 +134,7 @@ class MemberNotificationRepository implements MemberNotificationRepositoryInterf
      */
     public function deleteMany(array $ids): int
     {
+        // audit:allow repository-foreign-model-write reason: 관리자 「회원 알림」 범위의 담당 저장소이고 대상 모델이 Laravel 기본 DatabaseNotification 이다(회원 본인 범위는 NotificationRepository) — 이름 추론으로 남의 모델로 잡힌 경우
         return (int) DatabaseNotification::query()->whereIn('id', $ids)->delete();
     }
 

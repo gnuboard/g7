@@ -1227,6 +1227,7 @@
                                             "name": "Button",
                                             "actions": [
                                                 {
+                                                    "comment": "항목 전부 선택 — 각 항목의 기존 선택(배치 전략 등)은 유지하고 selected 만 켠다",
                                                     "type": "click",
                                                     "handler": "setState",
                                                     "params": {
@@ -1247,6 +1248,7 @@
                                             "name": "Button",
                                             "actions": [
                                                 {
+                                                    "comment": "항목 전부 해제 — 각 항목의 기존 선택은 유지하고 selected 만 끈다",
                                                     "type": "click",
                                                     "handler": "setState",
                                                     "params": {
@@ -1294,6 +1296,7 @@
                                                             "name": "Checkbox",
                                                             "actions": [
                                                                 {
+                                                                    "comment": "이 항목의 선택 여부를 바꾼다(다른 키는 그대로)",
                                                                     "type": "change",
                                                                     "handler": "setState",
                                                                     "params": {
@@ -1364,6 +1367,7 @@
                                                                     "name": "Input",
                                                                     "actions": [
                                                                         {
+                                                                            "comment": "이 확장의 레이아웃을 새 판으로 덮어쓴다",
                                                                             "type": "change",
                                                                             "handler": "setState",
                                                                             "params": {
@@ -1401,6 +1405,7 @@
                                                                     "name": "Input",
                                                                     "actions": [
                                                                         {
+                                                                            "comment": "이 확장의 레이아웃은 운영자가 고친 것을 유지한다",
                                                                             "type": "change",
                                                                             "handler": "setState",
                                                                             "params": {

@@ -5,6 +5,8 @@ namespace Modules\Sirsoft\Board\Tests\Feature\Admin;
 // ModuleTestCase를 수동으로 require (autoload 전에 로드 필요)
 require_once __DIR__.'/../../ModuleTestCase.php';
 
+use App\Extension\HookManager;
+use App\Identity\IdentityCheckpointRegistry;
 use App\Models\IdentityPolicy;
 use App\Models\Permission;
 use App\Models\Role;
@@ -349,17 +351,36 @@ class BoardIdentityPolicyPermissionGateTest extends ModuleTestCase
     {
         $updater = $this->adminWith(['sirsoft-board.identity.policies.read', 'sirsoft-board.identity.policies.update']);
 
-        foreach ([
-            ['scope' => 'hook', 'target' => 'sirsoft-board.post.before_delete'],
-            ['scope' => 'route', 'target' => 'api.modules.sirsoft-board.admin.example'],
-            ['scope' => 'custom', 'target' => 'sirsoft-board.custom.example'],
-        ] as $own) {
-            $payload = $this->newPolicyPayload($own);
+        // 「사용자 지정」 대상은 활성 확장이 선언한 체크포인트여야 한다(코어 7.2.1) — 게시판이 선언한 지점으로 픽스처를 둔다.
+        $declare = function (array $checkpoints): array {
+            $checkpoints['sirsoft-board.custom.example'] = [
+                'key' => 'sirsoft-board.custom.example',
+                'name' => ['ko' => '시험 지점', 'en' => 'Test checkpoint'],
+                'source_type' => 'module',
+                'source_identifier' => 'sirsoft-board',
+            ];
 
-            $this->actingAs($updater)
-                ->postJson(self::BASE, $payload)
-                ->assertCreated()
-                ->assertJsonPath('data.target', $own['target']);
+            return $checkpoints;
+        };
+        HookManager::addFilter('core.identity.filter_checkpoints', $declare, 10);
+        app(IdentityCheckpointRegistry::class)->flush();
+
+        try {
+            foreach ([
+                ['scope' => 'hook', 'target' => 'sirsoft-board.post.before_delete'],
+                ['scope' => 'route', 'target' => 'api.modules.sirsoft-board.admin.example'],
+                ['scope' => 'custom', 'target' => 'sirsoft-board.custom.example'],
+            ] as $own) {
+                $payload = $this->newPolicyPayload($own);
+
+                $this->actingAs($updater)
+                    ->postJson(self::BASE, $payload)
+                    ->assertCreated()
+                    ->assertJsonPath('data.target', $own['target']);
+            }
+        } finally {
+            HookManager::removeFilter('core.identity.filter_checkpoints', $declare);
+            app(IdentityCheckpointRegistry::class)->flush();
         }
     }
 

@@ -37,7 +37,9 @@
       "read-secret": "View Secret Posts",
       "read-secret_desc": "Can view secret posts without entering password.",
       "write-notice": "Create Notice Posts",
-      "write-notice_desc": "Can set posts as notice or unset them when writing or editing."
+      "write-notice_desc": "Can set posts as notice or unset them when writing or editing.",
+      "write-link": "Add Links",
+      "write-link_desc": "Can add links to posts when the board uses links."
     },
     "comments": {
       "read": "View Comments",

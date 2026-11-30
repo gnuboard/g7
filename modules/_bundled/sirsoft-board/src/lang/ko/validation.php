@@ -133,6 +133,25 @@ return [
         'min' => '최대 파일 개수는 최소 :min개 이상이어야 합니다.',
         'max' => '최대 파일 개수는 :max개를 초과할 수 없습니다.',
     ],
+    'link_count' => [
+        'integer' => '링크 개수는 숫자로 입력해 주세요.',
+        'min' => '링크 개수는 최소 :min개 이상이어야 합니다.',
+        'max' => '링크 개수는 :max개를 넘을 수 없습니다.',
+    ],
+    'links' => [
+        'array' => '링크 형식이 올바르지 않습니다.',
+        'max' => '링크는 :max개까지 넣을 수 있습니다.',
+        'url_required' => '링크 주소를 입력해 주세요.',
+        'url_invalid' => 'http 나 https 로 시작하는 올바른 주소를 입력해 주세요.',
+        'url_max' => '링크 주소는 :max자를 넘을 수 없습니다.',
+        'title_max' => '링크 표시 이름은 :max자를 넘을 수 없습니다.',
+        'title_invalid' => '링크 표시 이름은 글자로 입력해 주세요.',
+    ],
+    'attachment_descriptions' => [
+        'array' => '파일 설명 형식이 올바르지 않습니다.',
+        'max' => '파일 설명은 :max자를 넘을 수 없습니다.',
+        'invalid' => '파일 설명은 글자로 입력해 주세요.',
+    ],
     'allowed_extensions' => [
         'min' => '허용 파일 확장자를 최소 1개 이상 입력해야 합니다.',
     ],
@@ -401,6 +420,10 @@ return [
             'basic_defaults.notify_admin_on_post' => '게시글 작성 시 관리자 알림',
             'basic_defaults.notify_author' => '작성자 알림',
             'basic_defaults.new_display_hours' => '신규 표시 시간',
+            'basic_defaults.show_download_count' => '다운로드 횟수 표시',
+            'basic_defaults.use_file_description' => '파일 설명 사용',
+            'basic_defaults.use_link' => '링크 사용',
+            'basic_defaults.link_count' => '링크 개수',
             'basic_defaults.default_board_permissions' => '기본 게시판 권한',
             // report_policy
             'report_policy.auto_hide_threshold' => '자동 숨김 신고 수',
@@ -417,6 +440,7 @@ return [
             'spam_security.comment_cooldown_seconds' => '댓글 작성 쿨다운(초)',
             'spam_security.report_cooldown_seconds' => '신고 쿨다운(초)',
             'spam_security.view_count_cache_ttl' => '조회수 캐시 유효시간(초)',
+            'spam_security.link_download_dedupe_minutes' => '링크 클릭·다운로드 중복 방지 시간(분)',
             // 묶음·나머지 칸 — 대체 문구에 필드 키가 보이지 않게 화면 이름을 쓴다
             '_tab' => '설정 탭',
             'basic_defaults' => '게시판 설정',
@@ -463,6 +487,10 @@ return [
             'parent_id' => '원글',
             'files' => '첨부파일',
             'file' => '첨부파일',
+            'links' => '링크',
+            'link_url' => '링크 주소',
+            'link_title' => '링크 표시 이름',
+            'attachment_descriptions' => '파일 설명',
         ],
         'comment' => [
             'content' => '댓글 내용',
@@ -532,6 +560,10 @@ return [
             'override_values.max_file_size' => '최대 파일 크기',
             'override_values.max_file_count' => '최대 파일 개수',
             'override_values.new_display_hours' => '신규 표시 시간',
+            'override_values.link_count' => '링크 개수',
+            'override_values.use_link' => '링크 사용',
+            'override_values.show_download_count' => '다운로드 횟수 표시',
+            'override_values.use_file_description' => '파일 설명 사용',
 
             // attachment_settings
             'attachment_settings.purge_enabled' => '삭제 첨부 영구 정리',
@@ -694,6 +726,7 @@ return [
             'write' => '게시글 작성',
             'read-secret' => '비밀글 조회',
             'write-notice' => '공지 등록',
+            'write-link' => '링크 입력',
         ],
         'comments' => [
             'read' => '댓글 조회',

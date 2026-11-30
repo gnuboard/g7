@@ -249,6 +249,7 @@
                                     "name": "html_content",
                                     "if": "{{reply?.status !== 'blinded' && !(reply?.is_secret && reply?.content == null)}}",
                                     "props": {
+                                        "ugcLinks": true,
                                         "content": "{{reply?.content ?? ''}}",
                                         "isHtml": "{{(reply?.content_mode ?? 'text') === 'html'}}",
                                         "className": "prose-sm dark:prose-invert max-w-none {{_local?.expandedReplyId === reply?.id ? '' : '[&_img]:!hidden [&_table]:!hidden'}}"
@@ -258,6 +259,7 @@
                                             "type": "composite",
                                             "name": "HtmlContent",
                                             "props": {
+                                                "ugcLinks": true,
                                                 "content": "{{reply?.content ?? ''}}",
                                                 "isHtml": "{{(reply?.content_mode ?? 'text') === 'html'}}",
                                                 "className": "prose-sm dark:prose-invert max-w-none {{_local?.expandedReplyId === reply?.id ? '' : '[&_img]:!hidden [&_table]:!hidden'}}"

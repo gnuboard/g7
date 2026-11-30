@@ -256,12 +256,14 @@
               <select data-ref="thumbnail_scope_select" data-if="{{(thumbnailStats?.data?.sources ?? []).find(s =&gt; s.key === _local.thumbnailSourcePurge?.source)?.scoped === true}}" aria-label="$t:admin.settings.upload.thumbnail.storage.scope" value="{{_local.thumbnailSourcePurge?.scope ?? ''}}" disabled="{{_computed.isReadOnly || !!_global.thumbnailPurgeRun}}" class="w-full" data-testid="thumbnail-scope-select" options="{{[{value: '', label: $t('admin.settings.upload.thumbnail.storage.scope_all')}].concat((_local.thumbnailScopeOptions ?? []).map(o =&gt; ({value: o.key, label: o.label})))}}">
                 <responsive on="desktop" class="w-48"/>
                 <on type="change">
+                  <!-- 비울 범위를 고른다(빈 값이면 원천 전체) -->
                   <set-state target="local" thumbnailSourcePurge.scope="{{$event.target.value || null}}"/>
                 </on>
               </select>
               <select data-ref="thumbnail_source_preset_select" aria-label="$t:admin.settings.upload.thumbnail.storage.purge_preset" value="{{_local.thumbnailSourcePurge?.preset ?? ''}}" disabled="{{_computed.isReadOnly || !!_global.thumbnailPurgeRun}}" class="w-full" data-testid="thumbnail-source-preset" options="{{[{value: '', label: $t('admin.settings.upload.thumbnail.storage.all_presets')}].concat((thumbnailStats?.data?.presets ?? []).map(p =&gt; ({value: p, label: $localized((_local.form?.upload?.thumbnail_presets_rows ?? []).find(r =&gt; r.name === p)?.label) || p})))}}">
                 <responsive on="desktop" class="w-36"/>
                 <on type="change">
+                  <!-- 비울 규격을 고른다(빈 값이면 모든 규격) -->
                   <set-state target="local" thumbnailSourcePurge.preset="{{$event.target.value || null}}"/>
                 </on>
               </select>

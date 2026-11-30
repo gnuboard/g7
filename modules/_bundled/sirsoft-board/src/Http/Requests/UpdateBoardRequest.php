@@ -100,6 +100,7 @@ class UpdateBoardRequest extends FormRequest
             'is_active', 'use_comment', 'use_reply', 'use_file_upload',
             'use_report', 'use_scrap', 'use_reaction', 'use_comment_reaction', 'show_view_count', 'is_notice',
             'notify_admin_on_post', 'notify_author',
+            'show_download_count', 'use_file_description', 'use_link',
         ];
 
         foreach ($booleanFields as $field) {
@@ -224,6 +225,12 @@ class UpdateBoardRequest extends FormRequest
             // exclude_if 는 배열 첫 번째여야 한다. 앞선 규칙이 먼저 실패하면 배제되어도 메시지가 남는다.
             'allowed_extensions' => ['exclude_if:use_file_upload,false', 'sometimes', 'required', 'array', 'min:1'],
             'allowed_extensions.*' => ['string', 'max:10'],
+            'show_download_count' => ['sometimes', 'boolean'],
+            'use_file_description' => ['sometimes', 'boolean'],
+
+            // 링크 설정 — 링크를 꺼도 개수 값은 받는다(다시 켤 때 그대로 쓰도록, StoreBoardRequest 와 같은 규칙)
+            'use_link' => ['sometimes', 'boolean'],
+            'link_count' => ['sometimes', 'integer', "min:{$limits['link_count_min']}", "max:{$limits['link_count_max']}"],
 
             // 관리자 설정 (관리자는 최소 1명 필수, 스텝은 선택적)
             // audit:allow formrequest-sometimes-array-min-inert reason: 관리자 0명은 유효한 상태가 아니다.
@@ -409,6 +416,11 @@ class UpdateBoardRequest extends FormRequest
             'max_file_count.max' => __('sirsoft-board::validation.max_file_count.max'),
             'allowed_extensions.required' => __('sirsoft-board::validation.allowed_extensions.min'),
             'allowed_extensions.min' => __('sirsoft-board::validation.allowed_extensions.min'),
+
+            // 링크 개수 검증 메시지
+            'link_count.integer' => __('sirsoft-board::validation.link_count.integer'),
+            'link_count.min' => __('sirsoft-board::validation.link_count.min'),
+            'link_count.max' => __('sirsoft-board::validation.link_count.max'),
 
             // 관리자 설정 검증 메시지
             'board_manager_ids.required' => __('sirsoft-board::validation.board_manager_ids.required'),

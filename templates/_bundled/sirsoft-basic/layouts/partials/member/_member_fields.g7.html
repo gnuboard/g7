@@ -1,6 +1,6 @@
 <!-- 회원 항목 반복 조각 — 서버가 준 항목 계약(사용, 필수, 순서, 유형은 운영자가 환경설정에서 정한다)을 돌며 라벨, 필수 별표, 입력칸, 잠금 안내, 안내, 오류 줄을 그린다.
      가입 화면, 내 정보 수정, 추가 정보 입력이 함께 쓴다. 한 화면이 카드마다 여러 번 부를 수 있게 항목은 반복 변수로 받는다:
-     부르는 화면이 `data-each="memberFieldGroup in …"` 안에 이 조각을 include 하고(include 에는 인자가 없지만 반복 변수는 보인다),
+     부르는 화면이 `data-each="memberFieldGroup in {{…}}"` 안에 이 조각을 include 하고(include 에는 인자가 없지만 반복 변수는 보인다),
      memberFieldGroup = { key(묶음 이름), fields(항목 계약 배열), className(칸을 늘어놓는 클래스, 생략하면 세로 한 줄), portableClassName(좁은 화면용) }.
      묶음과 무관한 문맥은 화면의 computed `memberFieldCtx` 가 준다: { formKey(폼 상태 이름), errors(검증 오류), disabled(제출 중) }.
      약관 묶음(ui.group = agreements)은 묶음이 includeAgreements 를 켰을 때만 그린다 — 가입 화면은 동의 줄 자리에 따로 묶어 부르고, 내 정보는 확장별 카드에서 함께 그린다.

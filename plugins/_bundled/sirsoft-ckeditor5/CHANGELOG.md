@@ -4,6 +4,12 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.2.2] - 2026-11-29
+
+### Changed
+
+- 게시판 글·답글·리뷰처럼 회원이 쓴 본문을 이 편집기로 보여줄 때도 본문의 링크 rel 정리(외부 링크 `nofollow ugc`, 작성자가 적은 `rel` 무시 — 사람이 보는 화면은 템플릿 sirsoft-basic 1.4.2·sirsoft-admin_basic 1.2.2 의 본문 `ugcLinks`, 검색엔진 화면은 코어 7.2.2)가 적용되도록, 본문 표시 자리가 넘긴 표시 옵션을 빠짐없이 그대로 씁니다.
+
 ## [1.2.1] - 2026-11-27
 
 ### Changed

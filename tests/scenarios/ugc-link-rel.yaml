@@ -1,0 +1,36 @@
+feature: 회원 작성 본문 링크 rel 정리 — 일반 화면 HtmlContent ugcLinks · 봇 화면 HtmlSanitizer 같은 판정
+
+description: |
+  게시판 글·답글·리뷰처럼 회원이 쓴 본문은 작성자가 적은 rel 을 믿지 않는다(`rel="opener"` 로 새 창이 원래 창을 조종하는 우회 차단).
+  다른 호스트의 http(s) 링크는 `noopener noreferrer nofollow ugc` 로 덮고, 같은 사이트·상대 주소·`#`·`?`·`mailto:` 는 작성자 rel 을 지우며
+  `target="_blank"` 면 `noopener noreferrer` 만 단다. 꺼져 있으면(운영자 본문 등) 종전 동작 그대로다.
+
+  일반 화면은 브라우저가 실제로 여는 주소(`new URL(href, location.href)`)의 host(포트 포함)로, 봇 화면은 같은 결과가 나오도록
+  공백·탭 제거·역슬래시 정규화·스킴 없는 `//host`·다른 스킴의 슬래시 생략을 브라우저처럼 읽어 판정한다. 두 판정이 갈리면 봇 경로에서만
+  외부 링크가 nofollow 없이 나가거나 내부 링크에 nofollow 가 붙는다. 두 번들 템플릿 사본을 같은 축으로 잰다.
+
+axes:
+  ugc_links: [true, false]
+  link: [external, internal]
+  mode: [html, text]
+  surface: [browser, bot]
+
+exclusions:
+  - { ugc_links: false, link: internal, reason: "꺼짐은 종전 동작 회귀 한 조합(외부 rel 없는 링크·작성자 rel·내부 링크를 한 표본에)으로 대표" }
+  - { mode: text, link: internal, reason: "평문 모드는 링크를 만들지 않아 링크 종류와 무관 — external 조합이 대표" }
+  - { mode: text, ugc_links: false, reason: "평문 모드는 ugcLinks 와 무관하게 링크를 만들지 않는다 — 켜짐 조합이 대표" }
+  - { mode: text, surface: bot, reason: "봇 정화기에는 평문 모드가 없다(본문은 늘 HTML 정화)" }
+  - { ugc_links: false, surface: bot, reason: "봇 쪽 꺼짐(운영자 본문) 동작은 기존 HtmlSanitizer 시험이 잠근다" }
+
+effects:
+  - external_link_gets_ugc_rel
+  - author_rel_overridden
+  - internal_link_rel_removed
+  - internal_blank_target_keeps_noopener
+  - disabled_keeps_previous_behavior
+  - bot_external_judgement_matches_browser
+
+test_files:
+  - templates/_bundled/sirsoft-basic/src/components/composite/__tests__/HtmlContent.ugcLinks.test.tsx
+  - templates/_bundled/sirsoft-admin_basic/src/components/composite/__tests__/HtmlContent.ugcLinks.test.tsx
+  - tests/Unit/Seo/HtmlSanitizerUgcLinksTest.php

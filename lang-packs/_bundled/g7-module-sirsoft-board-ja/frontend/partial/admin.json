@@ -206,6 +206,22 @@
         "channels_label": "通知チャネル",
         "channel_mail": "メール",
         "channel_database": "サイト通知"
+      },
+      "use_link": {
+        "label": "リンクを使用",
+        "description": "投稿フォームにリンク欄を設けます。入力できる人は権限タブの「リンク入力」で設定します。"
+      },
+      "link_count": {
+        "label": "リンク数",
+        "hint": "{{min}}〜{{max}}個"
+      },
+      "show_download_count": {
+        "label": "ダウンロード回数を表示",
+        "description": "投稿ページの添付ファイルの横にダウンロード回数を表示します。"
+      },
+      "use_file_description": {
+        "label": "ファイル説明を使用",
+        "description": "添付ファイルごとに短い説明を入力できます。"
       }
     },
     "placeholders": {
@@ -688,7 +704,10 @@
         "error": "通報受け付けに失敗しました。",
         "report_target": "通報対象: ",
         "comment_by_author": "{{author}}さんのコメント"
-      }
+      },
+      "download_count": "ダウンロード {{count}}",
+      "links": "リンク（{{count}}）",
+      "link_click_count": "クリック {{count}}"
     },
     "form": {
       "description": "投稿を作成または編集します",
@@ -733,7 +752,13 @@
       "post_content": "投稿内容",
       "parent_post_info": "元の投稿情報",
       "edit_title": "投稿を編集",
-      "create_title": "投稿を作成"
+      "create_title": "投稿を作成",
+      "links": "リンク",
+      "link_url_label": "リンク{{n}}のアドレス",
+      "link_title_label": "リンク{{n}}の表示名",
+      "link_url_placeholder": "https://",
+      "link_title_placeholder": "表示名（任意）",
+      "attachment_description_placeholder": "ファイルの説明（任意）"
     },
     "messages": {
       "create_success": "投稿が正常に作成されました",
@@ -983,8 +1008,18 @@
         "use_file_upload": "ONに設定する必要があり、新しい掲示板にファイル添付機能が適用されます。",
         "max_file_size": "アップロード可能な最大ファイルサイズです (MB単位)",
         "max_file_count": "投稿ごとに添付可能な最大ファイル数です",
-        "allowed_extensions": "空白の場合、すべての拡張子が許可されます"
-      }
+        "allowed_extensions": "空白の場合、すべての拡張子が許可されます",
+        "use_link": "ONにすると、新しい掲示板の投稿フォームにリンク欄が表示されます。",
+        "link_count": "新しい掲示板で1件の投稿に入れられるリンク数（{{min}}〜{{max}}個）",
+        "show_download_count": "ONにすると、新しい掲示板の投稿ページに添付のダウンロード回数が表示されます。",
+        "use_file_description": "ONにすると、新しい掲示板で添付ファイルごとに説明を入力できます。"
+      },
+      "use_link": "リンクを使用",
+      "link_count": "リンク数",
+      "show_download_count": "ダウンロード回数を表示",
+      "use_file_description": "ファイル説明を使用",
+      "link_download_dedupe_minutes": "リンククリック・ダウンロードの重複防止時間（分）",
+      "link_download_dedupe_minutes_hint": "同じ人が同じリンクや添付をこの時間内に再度押しても1回だけ数えます。{{min}}〜{{max}}分、既定は30分です。閲覧数の基準とは別です。"
     },
     "options": {
       "date_display_format": {
@@ -1057,7 +1092,8 @@
         "attachments.upload": "ファイルアップロード/削除",
         "attachments.download": "ファイルダウンロード",
         "manager": "掲示板管理",
-        "posts.write-notice": "お知らせ登録"
+        "posts.write-notice": "お知らせ登録",
+        "posts.write-link": "リンク入力"
       }
     },
     "notification_channels": {
@@ -1107,7 +1143,11 @@
         "notify_author": "投稿者通知",
         "new_display_hours": "新規投稿表示時間",
         "default_board_permissions": "デフォルト権限",
-        "manager": "掲示板管理"
+        "manager": "掲示板管理",
+        "use_link": "リンクを使用",
+        "link_count": "リンク数",
+        "show_download_count": "ダウンロード回数を表示",
+        "use_file_description": "ファイル説明を使用"
       }
     },
     "notification_definitions": {

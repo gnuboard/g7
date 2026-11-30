@@ -250,6 +250,20 @@ class Post extends Model implements FulltextSearchable
     }
 
     /**
+     * 글 링크(board_post_links) 목록과의 관계를 정의합니다.
+     *
+     * 글 안 순서(sort_order)대로 돌려준다. 응답에 실을 때는 PostContentGate 로 본문 열람 가능 여부를 먼저 본다.
+     *
+     * @return HasMany<PostLink> 링크 목록과의 관계
+     */
+    public function links(): HasMany
+    {
+        return $this->hasMany(PostLink::class, 'post_id')
+            ->orderBy('sort_order')
+            ->orderBy('id');
+    }
+
+    /**
      * 본문 미디어(편집기 본문에 넣은 이미지·동영상·오디오)와의 관계를 정의합니다.
      *
      * 첨부 목록·첨부 개수·목록 썸네일에 들지 않는다. 서빙은 본문 미디어 경로(글 읽기 권한·비밀·삭제·블라인드 게이트)가 맡는다.

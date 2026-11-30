@@ -1,0 +1,126 @@
+{
+    "comment": "글 링크 목록 — 게시판 「링크 사용」이 켜졌고 저장된 링크가 있을 때만. 잠긴 비밀글·블라인드는 응답의 links 가 빈 배열이고\n     (서버 본문 게이트), 화면도 첨부 조각과 같은 잠금 조건을 한 번 더 건다.\n     링크는 실제 주소의 <a target=\"_blank\"> 라 마우스를 올리면 주소가 보이고 복사·공유해도 깨지지 않는다. 클릭은 브라우저가 새 탭으로 열고,\n     같은 클릭이 집계 API 를 부른다(preventDefault: false — 새 탭을 막지 않는다). 휠 클릭·우클릭 「새 탭에서 열기」는 세지 않는다(알려진 한계).\n     비밀번호로 연 비회원 비밀글은 전역 헤더(X-Board-Secret-View-Token)가 집계 요청에도 실린다. 응답의 click_count 를 _local.linkClicks 에 넣어\n     새로고침 없이 수를 갱신한다",
+    "meta": {
+        "is_partial": true,
+        "description": "게시글 링크 목록 (주소 또는 표시 이름 + 클릭 수)"
+    },
+    "id": "post_links_section",
+    "type": "basic",
+    "name": "Div",
+    "if": "{{post?.data?.board?.use_link && (post?.data?.links ?? []).length > 0 && post?.data?.status !== 'blinded' && post?.data?.content !== null}}",
+    "props": {
+        "data-section": "post-links",
+        "className": "mb-6 border-t border-gray-200 dark:border-gray-700 px-6 pt-4"
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "H3",
+            "props": {
+                "className": "flex items-center gap-2 mb-3"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Icon",
+                    "props": {
+                        "name": "link",
+                        "size": "lg",
+                        "className": "text-gray-600 dark:text-gray-400"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "text-sm font-semibold text-gray-900 dark:text-white"
+                    },
+                    "text": "$t:board.links.title"
+                }
+            ]
+        },
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "space-y-2"
+            },
+            "children": [
+                {
+                    "id": "post_link_row_{{link.id}}",
+                    "type": "basic",
+                    "name": "Div",
+                    "iteration": {
+                        "source": "{{post?.data?.links ?? []}}",
+                        "item_var": "link"
+                    },
+                    "props": {
+                        "data-testid": "post-link-row",
+                        "className": "flex items-center gap-3 p-3 card-plain min-w-0"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "link",
+                                "size": "sm",
+                                "className": "flex-shrink-0 text-muted"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "A",
+                            "actions": [
+                                {
+                                    "comment": "집계만 한다 — 이동은 브라우저가 새 탭으로 한다(진입 액션의 preventDefault: false). 실패해도 이동은 이미 일어났으므로 알리지 않는다",
+                                    "type": "click",
+                                    "handler": "apiCall",
+                                    "target": "/api/modules/sirsoft-board/boards/{{route.slug}}/posts/{{route.id}}/links/{{link.id}}/click",
+                                    "auth_mode": "optional",
+                                    "params": {
+                                        "method": "POST"
+                                    },
+                                    "onSuccess": {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "local",
+                                            "linkClicks": "{{Object.assign({}, _local.linkClicks ?? {}, Object.fromEntries([[String(link.id), result?.data?.click_count ?? link.click_count]]))}}"
+                                        }
+                                    },
+                                    "onError": {
+                                        "comment": "집계 실패(403·404·429 등)는 알리지 않는다 — 이동은 브라우저가 이미 했고, 화면의 클릭 수는 받은 값 그대로 둔다",
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "local",
+                                            "linkClickFailed": true
+                                        }
+                                    },
+                                    "preventDefault": false
+                                }
+                            ],
+                            "props": {
+                                "href": "{{link.url}}",
+                                "target": "_blank",
+                                "rel": "noopener noreferrer nofollow ugc",
+                                "data-testid": "post-link-anchor",
+                                "title": "{{link.url}}",
+                                "className": "flex-1 min-w-0 truncate text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline"
+                            },
+                            "text": "{{link.display_text}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "data-testid": "post-link-click-count",
+                                "className": "flex-shrink-0 text-xs text-muted"
+                            },
+                            "text": "$t:board.links.click_count|count={{(_local.linkClicks ?? {})[String(link.id)] ?? link.click_count ?? 0}}"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -182,6 +182,19 @@ class ReactionService
     }
 
     /**
+     * 회원이 대상들에 누른 반응 유형 ID 를 한 번에 조회합니다 (목록 프리로드 — 대상마다 조회하지 않게).
+     *
+     * @param  int  $userId  사용자 ID
+     * @param  string  $targetType  대상 종류 (TARGET_POST | TARGET_COMMENT)
+     * @param  array<int, int>  $targetIds  대상 ID 목록
+     * @return array<int, int|null> 대상 ID → 반응 유형 ID
+     */
+    public function getUserReactionTypeIdsByTargets(int $userId, string $targetType, array $targetIds): array
+    {
+        return $this->reactionRepository->getUserReactionTypeIdsByTargets($userId, $targetType, $targetIds);
+    }
+
+    /**
      * 회원 본인의 반응 목록을 조회합니다 (마이페이지).
      *
      * @param  int  $userId  사용자 ID

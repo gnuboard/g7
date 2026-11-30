@@ -72,6 +72,9 @@ interface LayoutRepositoryInterface
     /**
      * 레이아웃 행을 영구 삭제합니다 (이미 읽어 둔 행 — 지워진 행이어도 된다).
      *
+     * 버전 이력(`template_layout_versions`)은 지우지 않는다 — 호출하는 Service 가 먼저
+     * `LayoutVersionRepositoryInterface::deleteByLayoutIds()` 로 지운다(DB CASCADE 는 안전망).
+     *
      * @param  TemplateLayout  $layout  지울 행
      * @return void 반환값 없음
      */
@@ -92,6 +95,9 @@ interface LayoutRepositoryInterface
      * soft delete 가 아닌 `forceDelete` 다. 이름으로 재등록될 수 있는 레이아웃
      * (파일 → DB 동기화 대상) 은 soft delete 잔여 행이 남으면 재등록이 충돌하므로
      * 파일 기준 동기화 경로와 동일하게 영구 삭제한다.
+     *
+     * 버전 이력(`template_layout_versions`)은 지우지 않는다 — 호출하는 Service 가 먼저
+     * `LayoutVersionRepositoryInterface::deleteByLayoutIds()` 로 지운다(DB CASCADE 는 안전망).
      *
      * @param  int  $templateId  템플릿 ID
      * @param  string  $name  레이아웃 이름
@@ -359,6 +365,9 @@ interface LayoutRepositoryInterface
     /**
      * 특정 모듈의 레이아웃을 영구 삭제합니다 (soft delete 포함).
      *
+     * 버전 이력(`template_layout_versions`)은 지우지 않는다 — 호출하는 Service 가 먼저
+     * `LayoutVersionRepositoryInterface::deleteByLayoutIds()` 로 지운다(DB CASCADE 는 안전망).
+     *
      * @param  string  $moduleIdentifier  모듈 식별자
      * @return int 삭제된 레코드 수
      */
@@ -427,6 +436,9 @@ interface LayoutRepositoryInterface
     /**
      * 출처의 레이아웃을 영구 삭제합니다 (soft delete 포함, 확장 삭제).
      *
+     * 버전 이력(`template_layout_versions`)은 지우지 않는다 — 호출하는 Service 가 먼저
+     * `LayoutVersionRepositoryInterface::deleteByLayoutIds()` 로 지운다(DB CASCADE 는 안전망).
+     *
      * @param  string  $identifier  출처 식별자
      * @param  LayoutSourceType  $sourceType  출처 타입
      * @return int 삭제된 레코드 수
@@ -444,6 +456,9 @@ interface LayoutRepositoryInterface
 
     /**
      * 특정 템플릿의 모든 레이아웃을 삭제합니다.
+     *
+     * 버전 이력(`template_layout_versions`)은 지우지 않는다 — 호출하는 Service 가 먼저
+     * `LayoutVersionRepositoryInterface::deleteByLayoutIds()` 로 지운다(DB CASCADE 는 안전망).
      *
      * @param  int  $templateId  템플릿 ID
      * @return int 삭제된 레코드 수
@@ -479,6 +494,9 @@ interface LayoutRepositoryInterface
 
     /**
      * 특정 소스 식별자의 레이아웃을 모두 삭제합니다.
+     *
+     * 버전 이력(`template_layout_versions`)은 지우지 않는다 — 호출하는 Service 가 먼저
+     * `LayoutVersionRepositoryInterface::deleteByLayoutIds()` 로 지운다(DB CASCADE 는 안전망).
      *
      * @param  string  $sourceIdentifier  소스 식별자 (모듈/템플릿 식별자)
      * @return int 삭제된 레코드 수

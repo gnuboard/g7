@@ -17,6 +17,7 @@ import { Span } from '../../basic/Span';
 import { P } from '../../basic/P';
 import { I } from '../../basic/I';
 import { Img } from '../../basic/Img';
+import { Input } from '../../basic/Input';
 
 import type { Attachment, PendingFile } from './types';
 import { getFileIcon, t } from './utils';
@@ -40,6 +41,13 @@ export interface SortableThumbnailItemProps {
   isPrimary?: boolean;
   /** 대표 이미지 설정 클릭 핸들러 */
   onPrimaryClick?: () => void;
+  /** 설명 칸 (업로더의 enableDescription 이 켜졌을 때만 넘긴다 — 없으면 칸을 그리지 않는다) */
+  description?: {
+    value: string;
+    maxLength: number;
+    placeholder: string;
+    onChange: (value: string) => void;
+  };
 }
 
 export const SortableThumbnailItem: React.FC<SortableThumbnailItemProps> = ({
@@ -50,6 +58,7 @@ export const SortableThumbnailItem: React.FC<SortableThumbnailItemProps> = ({
   onDownload,
   isPrimary,
   onPrimaryClick,
+  description,
 }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: 'hash' in file ? file.hash : file.id,
@@ -317,6 +326,24 @@ export const SortableThumbnailItem: React.FC<SortableThumbnailItemProps> = ({
           {isPending ? (file as PendingFile).size_formatted : (file as Attachment).size_formatted}
         </P>
       </Div>
+
+      {/* 설명 칸 — 다운로드로 이어지는 파일 정보 칸 밖에 둔다(누르거나 입력해도 내려받지 않는다). 칸 폭에 맞춰 줄어든다 */}
+      {description && (
+        <Div className="px-2 pb-2 min-w-0">
+          <Input
+            type="text"
+            data-uploader-field="description"
+            value={description.value}
+            maxLength={description.maxLength}
+            placeholder={description.placeholder}
+            aria-label={t('attachment.description_label', { name: file.original_filename })}
+            title={description.value !== '' ? description.value : undefined}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => description.onChange(e.target.value)}
+            onClick={(e: React.MouseEvent<HTMLInputElement>) => e.stopPropagation()}
+            className="block w-full min-w-0 h-8 px-2 text-xs rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 disabled:opacity-50"
+          />
+        </Div>
+      )}
     </Div>
   );
 };

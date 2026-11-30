@@ -57,6 +57,10 @@ class BulkApplySettingsRequest extends FormRequest
         'max_file_size',
         'max_file_count',
         'allowed_extensions',
+        'show_download_count',
+        'use_file_description',
+        'use_link',
+        'link_count',
         'content_media_policy',
         'notify_admin_on_post',
         'notify_author',
@@ -143,6 +147,10 @@ class BulkApplySettingsRequest extends FormRequest
             'override_values.max_file_size' => ['nullable', 'integer', "min:{$limits['max_file_size_min']}", "max:{$limits['max_file_size_max']}"],
             'override_values.max_file_count' => ['nullable', 'integer', "min:{$limits['max_file_count_min']}", "max:{$limits['max_file_count_max']}"],
             'override_values.new_display_hours' => ['nullable', 'integer', "min:{$limits['new_display_hours_min']}", "max:{$limits['new_display_hours_max']}"],
+            'override_values.link_count' => ['nullable', 'integer', "min:{$limits['link_count_min']}", "max:{$limits['link_count_max']}"],
+            'override_values.use_link' => ['nullable', 'boolean'],
+            'override_values.show_download_count' => ['nullable', 'boolean'],
+            'override_values.use_file_description' => ['nullable', 'boolean'],
             // 본문 미디어 정책 — 형식은 코어가 정한다
             ...ContentMediaPolicyRules::settingsRules('override_values.content_media_policy'),
         ];

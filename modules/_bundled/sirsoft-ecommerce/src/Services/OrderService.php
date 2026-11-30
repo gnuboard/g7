@@ -19,6 +19,7 @@ use Modules\Sirsoft\Ecommerce\DTO\ManualPaidTransition;
 use Modules\Sirsoft\Ecommerce\Enums\DeliveryMemoPresetEnum;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\PaymentMethodEnum;
+use Modules\Sirsoft\Ecommerce\Enums\ShippingStatusEnum;
 use Modules\Sirsoft\Ecommerce\Exceptions\InsufficientStockException;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderEmailChannelUnavailableException;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderMileageDeductionException;
@@ -29,8 +30,19 @@ use Modules\Sirsoft\Ecommerce\Exceptions\ReactivationCouponConflictException;
 use Modules\Sirsoft\Ecommerce\Fields\OrderContactFields;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ClaimPaymentRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderCancelOptionRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderCancelRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderCashReceiptRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderExchangeOptionRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderExchangeRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderOptionRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderPaymentRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRefundOptionRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRefundRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderReturnOptionRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderReturnRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderShippingRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\UserAddressRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Traits\ReappliesPermissionScope;
@@ -99,6 +111,84 @@ class OrderService
     private function orderOptions(): OrderOptionRepositoryInterface
     {
         return $this->orderOptionRepository ??= app(OrderOptionRepositoryInterface::class);
+    }
+
+    /**
+     * 주문에 딸린 클레임 신청 상품 행(교환·반품·취소·환불)을 모두 삭제합니다. (주문 삭제 트랜잭션 안에서 호출)
+     *
+     * 신청서 헤더를 지우기 **전에** 부른다 — 상품 행을 명시적으로 지운다(DB CASCADE 비의존). 헤더 외래키의
+     * 연쇄 삭제는 안전망일 뿐이다(외래키가 꺼진 환경에서는 헤더 없는 상품 행이 남는다). 각 상품 행은 그 표의
+     * 전용 저장소가 지우고, 순서(교환 → 반품 → 취소 → 환불)는 여기서 정한다.
+     *
+     * @param  int  $orderId  주문 ID
+     * @return void 반환값 없음
+     */
+    private function deleteClaimItemRows(int $orderId): void
+    {
+        app(OrderExchangeOptionRepositoryInterface::class)->deleteByClaimsOfOrder($orderId);
+        app(OrderReturnOptionRepositoryInterface::class)->deleteByClaimsOfOrder($orderId);
+        app(OrderCancelOptionRepositoryInterface::class)->deleteByClaimsOfOrder($orderId);
+        app(OrderRefundOptionRepositoryInterface::class)->deleteByClaimsOfOrder($orderId);
+    }
+
+    /**
+     * 주문들의 배송 정보(택배사·운송장)를 일괄로 씁니다. (주문 목록 일괄 운송장 입력)
+     *
+     * 배송 행이 있는 주문은 그 행 전부를 갱신하고, 없는 주문은 옵션마다 배송 행을 만든다. 운송장 번호를 넣으면
+     * 배송중(`shipped`)과 발송 시각을 함께 남긴다. 바꿀 값이 없는 주문은 건너뛴다. 주문 조회는 주문 저장소,
+     * 배송 행 쓰기는 배송 저장소가 하고, 한 트랜잭션으로 묶는다.
+     *
+     * @param  array<int, int>  $ids  주문 ID 배열
+     * @param  int|null  $courierId  택배사 ID
+     * @param  string|null  $trackingNumber  운송장 번호
+     * @return int 배송 정보를 쓴 주문 수
+     */
+    private function writeBulkShipping(array $ids, ?int $courierId, ?string $trackingNumber): int
+    {
+        $updatedCount = 0;
+
+        DB::transaction(function () use ($ids, $courierId, $trackingNumber, &$updatedCount) {
+            $orders = $this->repository->getWithShippingsAndOptionsByIds($ids);
+            $shippingRepository = app(OrderShippingRepositoryInterface::class);
+
+            foreach ($orders as $order) {
+                $updateData = [];
+
+                if ($courierId !== null) {
+                    $updateData['carrier_id'] = $courierId;
+                }
+                if ($trackingNumber !== null) {
+                    $updateData['tracking_number'] = $trackingNumber;
+                    $updateData['shipping_status'] = ShippingStatusEnum::SHIPPED->value;
+                    $updateData['shipped_at'] = now();
+                }
+
+                if (empty($updateData)) {
+                    continue;
+                }
+
+                if ($order->shippings->isNotEmpty()) {
+                    // 기존 shipping 레코드 업데이트
+                    foreach ($order->shippings as $shipping) {
+                        $shippingRepository->updateRow($shipping, $updateData);
+                    }
+                } else {
+                    // shipping 레코드 미존재 시 옵션별로 생성
+                    foreach ($order->options as $option) {
+                        $shippingRepository->create(array_merge([
+                            'order_id' => $order->id,
+                            'order_option_id' => $option->id,
+                            'shipping_status' => ShippingStatusEnum::PENDING->value,
+                            'shipping_type' => 'parcel',
+                        ], $updateData));
+                    }
+                }
+
+                $updatedCount++;
+            }
+        });
+
+        return $updatedCount;
     }
 
     /**
@@ -533,18 +623,22 @@ class OrderService
     /**
      * 주문과 그 관계 레코드를 명시적으로 지웁니다. (트랜잭션 안에서 호출)
      *
+     * 각 표는 그 전용 저장소가 지우고(전용 저장소가 없는 세금계산서·배송지는 주문 저장소), 순서는 여기서 정한다.
+     *
      * @param  Order  $order  주문 모델
      * @return bool 삭제 성공 여부
      */
     private function deleteOrderRecords(Order $order): bool
     {
+        $orderId = (int) $order->id;
+
         // 관계 레코드 명시적 삭제 (CASCADE 의존 금지)
-        $order->taxInvoices()->delete();
-        $order->shippings()->delete();
-        $order->addresses()->delete();
+        $this->repository->deleteTaxInvoicesByOrderId($orderId);
+        app(OrderShippingRepositoryInterface::class)->deleteByOrderId($orderId);
+        $this->repository->deleteAddressesByOrderId($orderId);
         // 현금영수증 이력은 결제(order_payment_id)를 참조하므로 결제보다 먼저 삭제한다.
-        $order->cashReceipts()->delete();
-        $order->payment()->delete();
+        app(OrderCashReceiptRepositoryInterface::class)->deleteByOrderId($orderId);
+        app(OrderPaymentRepositoryInterface::class)->deleteByOrderId($orderId);
 
         // 클레임 계열도 명시적으로 지운다. 주문옵션을 먼저 지우면 교환·반품·환불의 **상품 행만**
         // 외래키 연쇄 삭제에 휩쓸려 사라지고 금액을 든 신청서 헤더가 상품 0개로 남는다(주문은 soft-delete 라
@@ -556,20 +650,20 @@ class OrderService
         //
         // 신청 상품 행(교환·반품·취소·환불)도 헤더보다 먼저 명시적으로 지운다. 헤더의 FK CASCADE 에
         // 기대면 외래키가 꺼진 환경에서 헤더 없는 상품 행이 남고, 그 행이 잔여 수량 집계에 섞인다.
-        $order->claimPayments()->delete();
-        $this->repository->deleteClaimItemRows((int) $order->id);
-        $order->exchanges()->delete();
-        $order->returns()->delete();
-        $order->cancels()->delete();
-        $order->refunds()->delete();
+        app(ClaimPaymentRepositoryInterface::class)->deleteByOrderId($orderId);
+        $this->deleteClaimItemRows($orderId);
+        app(OrderExchangeRepositoryInterface::class)->deleteByOrderId($orderId);
+        app(OrderReturnRepositoryInterface::class)->deleteByOrderId($orderId);
+        app(OrderCancelRepositoryInterface::class)->deleteByOrderId($orderId);
+        app(OrderRefundRepositoryInterface::class)->deleteByOrderId($orderId);
 
         // 주문옵션에 묶인 리뷰를 이미지 행·파일째 먼저 지운다 — 옵션 행을 지우면 리뷰가 남을 자리가 없고, DB 연쇄 삭제에
         // 맡기면 이미지 파일이 저장소에 고아로 남는다. 파일은 커밋된 뒤에 지운다(개인정보 보유기간 삭제와 같은 경로).
         $this->reviewService()->purgeForOrderOptions(
-            $this->orderOptions()->getIdsByOrderId((int) $order->id)
+            $this->orderOptions()->getIdsByOrderId($orderId)
         );
 
-        $order->options()->delete();
+        $this->orderOptions()->deleteByOrderId($orderId);
 
         // 주문서 추가 항목 값은 주문 FK 가 없어(공용 값 테이블) 주문을 지워도 남는다. 주소와 함께 지운다.
         app(OrderContactFields::class)->purge($order);
@@ -739,7 +833,7 @@ class OrderService
 
             // 배송 정보 일괄 변경 (운송장 번호 또는 택배사)
             if ($carrierId !== null || $trackingNumber !== null) {
-                $shippingUpdatedCount = $this->repository->bulkUpdateShipping($ids, $carrierId, $trackingNumber);
+                $shippingUpdatedCount = $this->writeBulkShipping($ids, $carrierId, $trackingNumber);
                 $updatedCount = max($updatedCount, $shippingUpdatedCount);
             }
 
@@ -1025,7 +1119,7 @@ class OrderService
             'tracking_number' => $trackingNumber,
         ]);
 
-        $updatedCount = $this->repository->bulkUpdateShipping($ids, $carrierId, $trackingNumber);
+        $updatedCount = $this->writeBulkShipping($ids, $carrierId, $trackingNumber);
 
         // after 훅 (스냅샷 전달)
         HookManager::doAction('sirsoft-ecommerce.order.after_bulk_shipping_update', $ids, $updatedCount, $snapshots);

@@ -180,12 +180,38 @@
                                     "text": "{{attachment?.original_filename}}"
                                 },
                                 {
+                                    "comment": "크기 옆 다운로드 횟수는 게시판 「다운로드 횟수 표시」가 켜졌을 때, 설명 줄은 「파일 설명 사용」이 켜졌고 설명이 있을 때",
                                     "type": "basic",
                                     "name": "Span",
                                     "props": {
                                         "className": "block text-xs text-muted"
                                     },
-                                    "text": "{{attachment?.size_formatted}}"
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "{{attachment?.size_formatted}}"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{post?.data?.board?.show_download_count === true}}",
+                                            "props": {
+                                                "data-testid": "attachment-download-count"
+                                            },
+                                            "text": " · $t:board.attachments.download_count|count={{attachment?.download_count ?? 0}}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{post?.data?.board?.use_file_description === true && !!attachment?.description}}",
+                                    "props": {
+                                        "data-testid": "attachment-description",
+                                        "className": "block text-xs text-gray-600 dark:text-gray-300 mt-1 break-words"
+                                    },
+                                    "text": "{{attachment?.description}}"
                                 }
                             ]
                         },
@@ -308,12 +334,38 @@
                                     "text": "{{attachment?.original_filename}}"
                                 },
                                 {
+                                    "comment": "크기 옆 다운로드 횟수는 게시판 「다운로드 횟수 표시」가 켜졌을 때, 설명 줄은 「파일 설명 사용」이 켜졌고 설명이 있을 때",
                                     "type": "basic",
                                     "name": "Span",
                                     "props": {
                                         "className": "block text-xs text-muted"
                                     },
-                                    "text": "{{attachment?.size_formatted}}"
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "{{attachment?.size_formatted}}"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{post?.data?.board?.show_download_count === true}}",
+                                            "props": {
+                                                "data-testid": "attachment-download-count"
+                                            },
+                                            "text": " · $t:board.attachments.download_count|count={{attachment?.download_count ?? 0}}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{post?.data?.board?.use_file_description === true && !!attachment?.description}}",
+                                    "props": {
+                                        "data-testid": "attachment-description",
+                                        "className": "block text-xs text-gray-600 dark:text-gray-300 mt-1 break-words"
+                                    },
+                                    "text": "{{attachment?.description}}"
                                 }
                             ]
                         },

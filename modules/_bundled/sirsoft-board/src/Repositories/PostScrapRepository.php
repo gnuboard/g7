@@ -353,6 +353,18 @@ class PostScrapRepository implements PostScrapRepositoryInterface
     /**
      * {@inheritDoc}
      */
+    public function deleteByPostIds(array $postIds): int
+    {
+        if ($postIds === []) {
+            return 0;
+        }
+
+        return $this->model->newQuery()->whereIn('post_id', $postIds)->delete();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public function deleteByUser(int $userId): Collection
     {
         // audit:allow query-unbounded-get reason: 삭제되는 회원 한 명의 스크랩만 고른다 — 행 수가 그 회원의 스크랩 행위에 묶이고 네 열만 읽는다

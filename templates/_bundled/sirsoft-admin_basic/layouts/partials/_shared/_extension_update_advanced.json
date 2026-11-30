@@ -55,6 +55,7 @@
                                     "name": "Input",
                                     "actions": [
                                         {
+                                            "comment": "vendor 설치 방식 — 자동(`--vendor-mode=auto`)",
                                             "type": "change",
                                             "handler": "setState",
                                             "params": {
@@ -107,6 +108,7 @@
                                     "name": "Input",
                                     "actions": [
                                         {
+                                            "comment": "vendor 설치 방식 — composer 로 설치(`--vendor-mode=composer`)",
                                             "type": "change",
                                             "handler": "setState",
                                             "params": {
@@ -159,6 +161,7 @@
                                     "name": "Input",
                                     "actions": [
                                         {
+                                            "comment": "vendor 설치 방식 — 함께 묶인 vendor 사용(`--vendor-mode=bundled`)",
                                             "type": "change",
                                             "handler": "setState",
                                             "params": {
@@ -246,6 +249,7 @@
                                     "name": "Input",
                                     "actions": [
                                         {
+                                            "comment": "새 판을 가져올 곳 — 자동(`--source=auto`)",
                                             "type": "change",
                                             "handler": "setState",
                                             "params": {
@@ -298,6 +302,7 @@
                                     "name": "Input",
                                     "actions": [
                                         {
+                                            "comment": "새 판을 가져올 곳 — 번들(`--source=bundled`)",
                                             "type": "change",
                                             "handler": "setState",
                                             "params": {
@@ -350,6 +355,7 @@
                                     "name": "Input",
                                     "actions": [
                                         {
+                                            "comment": "새 판을 가져올 곳 — GitHub 공개 릴리스(`--source=github`)",
                                             "type": "change",
                                             "handler": "setState",
                                             "params": {
@@ -439,6 +445,7 @@
                                     "name": "Input",
                                     "actions": [
                                         {
+                                            "comment": "직접 올린 ZIP 사용 안 함 — 실행 버튼이 zip_file 을 싣지 않는다",
                                             "type": "change",
                                             "handler": "setState",
                                             "params": {
@@ -496,6 +503,7 @@
                                     "name": "Input",
                                     "actions": [
                                         {
+                                            "comment": "대기 폴더의 이 ZIP 으로 업데이트한다(`--zip`)",
                                             "type": "change",
                                             "handler": "setState",
                                             "params": {

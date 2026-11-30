@@ -59,7 +59,7 @@
               <icon name="paperclip" class="text-muted text-sm"/>
               <span class="text-sm font-medium text-gray-700 dark:text-gray-300">$t:user.page.attachments</span>
             </div>
-            <div data-each="att_item, att_index in page?.data?.attachments ?? []" class="space-y-2">
+            <div data-each="att_item, att_index in {{page?.data?.attachments ?? []}}" class="space-y-2">
               <div class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
                 <div class="flex items-center gap-3 min-w-0">
                   <!-- 이미지 썸네일 (이미지 파일인 경우) - preview_url 공개 서빙 -->

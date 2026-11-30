@@ -67,6 +67,14 @@ export interface FileListProps {
   primaryFileId?: number | string | null;
   /** 대표 이미지 변경 핸들러 */
   onPrimaryChange?: (id: number | string | null) => void;
+  /** 항목마다 설명 칸을 둘지 */
+  enableDescription?: boolean;
+  /** 설명 글자 수 상한 */
+  descriptionMaxLength?: number;
+  /** 설명 칸 안내 문구 */
+  descriptionPlaceholder?: string;
+  /** 설명 변경 핸들러 */
+  onDescriptionChange?: (item: PendingFile | Attachment, value: string) => void;
 }
 
 export const FileList: React.FC<FileListProps> = ({
@@ -85,6 +93,10 @@ export const FileList: React.FC<FileListProps> = ({
   enablePrimarySelection,
   primaryFileId,
   onPrimaryChange,
+  enableDescription = false,
+  descriptionMaxLength = 255,
+  descriptionPlaceholder,
+  onDescriptionChange,
 }) => {
   // 썸네일 열 수 — 640 미만 2·640 이상 3·768 이상 4·1024 이상 5열. 엔진 폭으로 골라 편집기 미리보기 폭도 따른다
   // (예전에는 Tailwind 반응형 접두로 나눴는데, 접두는 창 폭으로 판정되어 미리보기 폭을 따르지 못한다)
@@ -132,6 +144,16 @@ export const FileList: React.FC<FileListProps> = ({
                   onPrimaryClick={
                     enablePrimarySelection && isExisting
                       ? () => onPrimaryChange?.((item as Attachment).hash || (item as Attachment).id)
+                      : undefined
+                  }
+                  description={
+                    enableDescription
+                      ? {
+                          value: (item as { description?: string | null }).description ?? '',
+                          maxLength: descriptionMaxLength,
+                          placeholder: descriptionPlaceholder ?? '',
+                          onChange: (value: string) => onDescriptionChange?.(item, value),
+                        }
                       : undefined
                   }
                 />

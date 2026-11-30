@@ -147,7 +147,10 @@
       "comment_by_author": "{{author}}さんのコメント"
     },
     "reaction_total": "反応 {{count}}",
-    "download_failed": "添付ファイルをダウンロードできませんでした。"
+    "download_failed": "添付ファイルをダウンロードできませんでした。",
+    "download_count": "ダウンロード {{count}}",
+    "links": "リンク（{{count}}）",
+    "link_click_count": "クリック {{count}}"
   },
   "form": {
     "description": "投稿を作成または編集します",
@@ -193,7 +196,13 @@
     "post_content": "投稿内容",
     "parent_post_info": "元の投稿情報",
     "edit_title": "投稿を編集",
-    "create_title": "投稿を作成"
+    "create_title": "投稿を作成",
+    "links": "リンク",
+    "link_url_label": "リンク{{n}}のアドレス",
+    "link_title_label": "リンク{{n}}の表示名",
+    "link_url_placeholder": "https://",
+    "link_title_placeholder": "表示名（任意）",
+    "attachment_description_placeholder": "ファイルの説明（任意）"
   },
   "messages": {
     "create_success": "投稿が正常に作成されました",

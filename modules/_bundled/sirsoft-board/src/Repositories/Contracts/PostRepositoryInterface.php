@@ -362,12 +362,22 @@ interface PostRepositoryInterface
     public function forceDeleteByBoardId(int $boardId): int;
 
     /**
+     * 지정한 게시글 행을 소프트 삭제분까지 영구 삭제합니다 (이 게시판 것만, 글 행만).
+     *
+     * 하위 데이터(댓글·첨부 행·반응·스크랩·링크)는 지우지 않는다 — 각 리포지토리가 지우고 순서는
+     * PostService::purgePostsWithReplies 가 정한다(이커머스 샘플 재시드 정리 `sirsoft-ecommerce.inquiry.purge_sample_posts`).
+     * 답변까지 지우려면 collectWithRepliesIds 로 모은 ID 를 넘긴다.
+     *
+     * @param  int  $boardId  게시판 ID (다른 게시판의 같은 ID 는 지우지 않는다)
+     * @param  array<int, int>  $ids  삭제할 게시글 ID 목록
+     * @return int 삭제된 게시글 수
+     */
+    public function forceDeleteRowsByIds(int $boardId, array $ids): int;
+
+    /**
      * 지정한 게시글과 그 답변 글(자손 전체)을 하위 데이터와 함께 영구 삭제합니다 (소프트 삭제된 글 포함).
      *
-     * 이커머스 샘플 시더의 재시드 정리(`sirsoft-ecommerce.inquiry.purge_sample_posts` 훅)에서
-     * 사용합니다. 넘겨받은 ID 의 글과 그 글에 달린 답변만 지우고, 같은 게시판의 다른 글(운영자 답변·
-     * 실제 문의)은 건드리지 않습니다. 댓글·첨부 행·반응·스크랩도 함께 지웁니다.
-     * 운영 경로의 삭제는 PostService 를 거칩니다.
+     * @deprecated 1.3.2 — PostService::purgePostsWithReplies() 를 쓴다(하위 데이터는 각 리포지토리가 지운다). 1.4.0 에서 제거
      *
      * @param  int  $boardId  게시판 ID (다른 게시판의 같은 ID 는 지우지 않는다)
      * @param  array<int, int>  $ids  삭제할 원글 ID 목록

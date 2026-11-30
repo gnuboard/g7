@@ -350,6 +350,9 @@
     "hc_is_html": {
       "label": "Render HTML"
     },
+    "hc_ugc_links": {
+      "label": "User-generated link rel"
+    },
     "rte_name": {
       "label": "Field Name"
     },
@@ -592,6 +595,15 @@
     },
     "fu_primary_sel": {
       "label": "Primary Selection"
+    },
+    "fu_enable_desc": {
+      "label": "File description field"
+    },
+    "fu_desc_max_length": {
+      "label": "Description max length"
+    },
+    "fu_desc_placeholder": {
+      "label": "Description placeholder"
     },
     "hdr_site_name": {
       "label": "Site Name"
