@@ -837,6 +837,7 @@
                                                     "name": "Button",
                                                     "actions": [
                                                         {
+                                                            "comment": "누르면 공개/비공개가 뒤집힌다 — 지금 값의 반대를 폼 상태에 쓰고, 저장 단추를 누를 때 함께 보낸다(여기서 바로 서버로 보내지 않는다).",
                                                             "type": "click",
                                                             "handler": "setState",
                                                             "params": {
