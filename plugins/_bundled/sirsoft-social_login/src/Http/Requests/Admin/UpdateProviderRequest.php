@@ -2,6 +2,7 @@
 
 namespace Plugins\Sirsoft\SocialLogin\Http\Requests\Admin;
 
+use App\Rules\PublicOutboundUrl;
 use App\Rules\TranslatableField;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -72,11 +73,11 @@ class UpdateProviderRequest extends FormRequest
             'signup_allowed' => ['sometimes', 'boolean'],
             'email_missing_policy' => ['sometimes', Rule::enum(EmailMissingPolicy::class)],
             'email_trust' => ['sometimes', Rule::enum(EmailTrust::class)],
-            'discovery_url' => ['sometimes', 'nullable', 'url:https', 'max:'.self::URL_MAX],
-            'authorize_url' => ['sometimes', 'nullable', 'url:https', 'max:'.self::URL_MAX],
-            'token_url' => ['sometimes', 'nullable', 'url:https', 'max:'.self::URL_MAX],
-            'userinfo_url' => ['sometimes', 'nullable', 'url:https', 'max:'.self::URL_MAX],
-            'jwks_url' => ['sometimes', 'nullable', 'url:https', 'max:'.self::URL_MAX],
+            'discovery_url' => ['sometimes', 'nullable', 'url:https', 'max:'.self::URL_MAX, new PublicOutboundUrl(['http', 'https'])],
+            'authorize_url' => ['sometimes', 'nullable', 'url:https', 'max:'.self::URL_MAX, new PublicOutboundUrl(['http', 'https'])],
+            'token_url' => ['sometimes', 'nullable', 'url:https', 'max:'.self::URL_MAX, new PublicOutboundUrl(['http', 'https'])],
+            'userinfo_url' => ['sometimes', 'nullable', 'url:https', 'max:'.self::URL_MAX, new PublicOutboundUrl(['http', 'https'])],
+            'jwks_url' => ['sometimes', 'nullable', 'url:https', 'max:'.self::URL_MAX, new PublicOutboundUrl(['http', 'https'])],
             'issuer' => ['sometimes', 'nullable', 'string', 'max:255'],
             'graph_api_version' => ['sometimes', 'nullable', 'string', 'regex:/^v\d{1,3}\.\d{1,2}$/'],
             'button_style' => ['sometimes', 'nullable', 'array'],

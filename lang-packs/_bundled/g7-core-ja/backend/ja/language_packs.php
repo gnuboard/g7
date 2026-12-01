@@ -37,6 +37,7 @@ return [
         'protected_pack' => '保護された言語パックは無効化·削除できません。',
         'download_failed' => 'URL(:url) から言語パックをダウンロードできませんでした: :error',
         'download_url_not_public' => '内部ネットワークアドレス(プライベートIP·localhostなど)からは言語パックをダウンロードできません。外部からアクセス可能なhttpsアドレスを使用してください。',
+        'download_redirect_not_public' => 'ダウンロードアドレスが内部ネットワークアドレスへ転送(リダイレクト)しているため、インストールを中断しました。外部からアクセス可能な https アドレスを使用してください。',
         'checksum_mismatch' => 'チェックサムが一致しません。',
         'update_no_source' => 'アップデートソース情報がありません(GitHubソース言語パックのみアップデート可能)。',
         'update_source_bundled_unavailable' => 'この言語パックはサーバー同梱版がないため、「サーバー同梱版のみ」ではアップデートできません。取得元を「自動」または「GitHub」に変更して再試行してください。',

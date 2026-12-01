@@ -4,6 +4,8 @@ namespace App\Services\Analytics;
 
 use App\Analytics\AnalyticsClock;
 use App\Services\SettingsService;
+use App\Support\OutboundRedirectGuard;
+use App\Support\OutboundUrlValidator;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -49,7 +51,13 @@ class CloudIpRangeService
 
         foreach ($sources as $name => $url) {
             try {
-                $response = Http::timeout(self::TIMEOUT_SECONDS)->get((string) $url);
+                // 목적지가 config 상수라 저위험이지만, 같은 결함군을 한 번에 닫는다 — 아래 Throwable
+                // catch 가 차단 예외를 그대로 받아 그 소스를 실패로 기록한다.
+                $response = Http::timeout(self::TIMEOUT_SECONDS)
+                    ->withOptions(OutboundRedirectGuard::options(
+                        static fn (string $hop): bool => OutboundUrlValidator::isPublicHttpUrl($hop, ['schemes' => ['http', 'https']]),
+                    ))
+                    ->get((string) $url);
 
                 if (! $response->successful()) {
                     $failed[] = (string) $name;

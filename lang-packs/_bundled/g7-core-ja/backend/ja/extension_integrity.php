@@ -41,6 +41,7 @@ return [
         'package_signature_invalid' => 'パッケージの署名が一致しないため、インストールを中止しました。:reason',
         'package_signer_untrusted' => '信頼していない鍵で署名されたパッケージのため、インストールを中止しました。:reason',
         'signature_url_not_public' => '署名ファイルの URL は公開された http・https アドレスである必要があります。',
+        'signature_redirect_not_public' => '署名ファイルの URL が公開されていないアドレスへ転送(リダイレクト)しているため、ダウンロードを中断しました。',
         'signature_download_failed' => '署名ファイルをダウンロードできませんでした。(HTTP :status)',
         'signature_too_large' => '署名ファイルが大きすぎます(最大 64KB)。',
         'signature_file_not_found' => '署名ファイルが見つかりません: :path',

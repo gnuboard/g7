@@ -7,6 +7,7 @@ use App\Contracts\Repositories\PermissionRepositoryInterface;
 use App\Enums\ExtensionOwnerType;
 use App\Enums\PermissionType;
 use App\Exceptions\CoreUpdateOperationException;
+use App\Exceptions\OutboundRedirectBlockedException;
 use App\Exceptions\PackageIntegrityException;
 use App\Exceptions\UpgradeHandoffException;
 use App\Extension\AbstractUpgradeStep;
@@ -45,6 +46,7 @@ use App\Extension\Vendor\VendorMode;
 use App\Extension\Vendor\VendorResolver;
 use App\Support\CoreVersionDiskReader;
 use App\Support\ExecutionEnvironment;
+use App\Support\OutboundRedirectGuard;
 use App\Support\PackageManifestCacheHelper;
 use App\Support\RuntimeRole;
 use App\Support\ScopedPermissionEnforcement;
@@ -952,12 +954,11 @@ class CoreUpdateService
     protected function cacheRemoteChangelog(string $githubUrl, string $version): void
     {
         try {
-            if (! preg_match('#github\.com[/:]([^/]+)/([^/\.]+)#', $githubUrl, $matches)) {
+            if (! GithubHelper::isGithubRepoUrl($githubUrl)) {
                 return;
             }
 
-            $owner = $matches[1];
-            $repo = $matches[2];
+            [$owner, $repo] = GithubHelper::parseUrl($githubUrl);
             $token = config('app.update.github_token', '');
 
             $content = GithubHelper::fetchRawFile($owner, $repo, $version, 'CHANGELOG.md', $token);
@@ -1017,12 +1018,11 @@ class CoreUpdateService
         }
 
         try {
-            if (! preg_match('#github\.com[/:]([^/]+)/([^/\.]+)#', $githubUrl, $matches)) {
+            if (! GithubHelper::isGithubRepoUrl($githubUrl)) {
                 return ['version' => null, 'error' => __('settings.core_update.invalid_github_url')];
             }
 
-            $owner = $matches[1];
-            $repo = $matches[2];
+            [$owner, $repo] = GithubHelper::parseUrl($githubUrl);
             $apiUrl = "https://api.github.com/repos/{$owner}/{$repo}/releases/latest";
             $token = (string) (config('app.update.github_token') ?? '');
 
@@ -1034,7 +1034,18 @@ class CoreUpdateService
                     ->when($token !== '', fn ($r) => $r->withToken($token))
                     ->timeout(5)
                     ->connectTimeout(5)
+                    // 목적지가 코드·설정 상수라 저위험이지만, 같은 결함군을 한 번에 닫는다.
+                    ->withOptions(OutboundRedirectGuard::options(
+                        static fn (string $hop): bool => GithubHelper::isDownloadableUrl($hop),
+                    ))
                     ->get($apiUrl);
+            } catch (OutboundRedirectBlockedException $e) {
+                Log::channel('upgrade')->warning(__('settings.core_update.log_api_call_failed'), [
+                    'url' => $apiUrl,
+                    'error' => 'outbound redirect blocked: '.$e->url,
+                ]);
+
+                return ['version' => null, 'error' => __('validation.outbound_url.redirect_not_allowed')];
             } catch (ConnectionException $e) {
                 Log::channel('upgrade')->warning(__('settings.core_update.log_api_call_failed'), [
                     'url' => $apiUrl,
@@ -1258,7 +1269,7 @@ class CoreUpdateService
     {
         $githubUrl = (string) config('app.update.github_url');
 
-        if (! preg_match('#github\.com[/:]([^/]+)/([^/\.]+)#', $githubUrl, $matches)) {
+        if (! GithubHelper::isGithubRepoUrl($githubUrl)) {
             throw new CoreUpdateOperationException('settings.core_update.invalid_github_url');
         }
 
@@ -1267,10 +1278,11 @@ class CoreUpdateService
         }
 
         $token = (string) (config('app.update.github_token') ?? '');
+        [$owner, $repo] = GithubHelper::parseUrl($githubUrl);
 
         try {
             return app(PackageAcquirer::class)->fromGithubRelease(
-                $matches[1], $matches[2], $version, $token, PackageExpectation::core($version), $integrity, $destDir
+                $owner, $repo, $version, $token, PackageExpectation::core($version), $integrity, $destDir
             );
         } catch (PackageReleaseNotFoundException) {
             // 어느 태그로도 배포본 주소를 얻지 못했다 = 한 번도 내려받지 않았다(태그 없음·GitHub 연결 실패).
@@ -1292,11 +1304,12 @@ class CoreUpdateService
     public function preflightReleaseIntegrity(string $version, PackageIntegrityOptions $integrity): void
     {
         $githubUrl = (string) config('app.update.github_url');
-        if (! preg_match('#github\.com[/:]([^/]+)/([^/\.]+)#', $githubUrl, $matches)) {
+        if (! GithubHelper::isGithubRepoUrl($githubUrl)) {
             return;
         }
 
-        $release = GithubHelper::fetchReleaseByTag($matches[1], $matches[2], $version, (string) (config('app.update.github_token') ?? ''));
+        [$owner, $repo] = GithubHelper::parseUrl($githubUrl);
+        $release = GithubHelper::fetchReleaseByTag($owner, $repo, $version, (string) (config('app.update.github_token') ?? ''));
         if ($release['error'] !== null) {
             // 확인할 수 없으면 착수 전에 막지 않는다 — 내려받을 때 같은 판정을 다시 한다
             return;

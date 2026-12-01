@@ -2483,11 +2483,11 @@ PHP;
         PackageIntegrityOptions $options,
         string $token = '',
     ): array {
-        if (! preg_match('#github\.com[/:]([^/]+)/([^/\.]+)#', $githubUrl, $matches)) {
+        if (! GithubHelper::isGithubRepoUrl($githubUrl)) {
             throw new \RuntimeException(__('settings.core_update.invalid_github_url'));
         }
 
-        [$owner, $repo] = [$matches[1], $matches[2]];
+        [$owner, $repo] = GithubHelper::parseUrl($githubUrl);
         $tempDir = storage_path('app/temp/'.$type.'_update_'.uniqid());
         // 부모 storage/app/temp 소유권까지 맞춘다 — sudo 코어 업데이트가 최초 생성자면 root 로 굳는다
         ExtensionPendingHelper::ensureUpdateTempDirectory($tempDir);

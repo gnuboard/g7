@@ -2,7 +2,9 @@
 
 namespace Plugins\Sirsoft\SocialLogin\Drivers;
 
+use App\Exceptions\OutboundRedirectBlockedException;
 use App\Support\LocalizedValue;
+use App\Support\OutboundRedirectGuard;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -19,6 +21,7 @@ use Plugins\Sirsoft\SocialLogin\Models\SocialAccount;
 use Plugins\Sirsoft\SocialLogin\Models\SocialLoginProvider;
 use Plugins\Sirsoft\SocialLogin\Models\SocialLoginWebhookEvent;
 use Plugins\Sirsoft\SocialLogin\Support\Jwt\Base64Url;
+use Plugins\Sirsoft\SocialLogin\Support\OutboundUrl;
 
 /**
  * OAuth 2.0 인가 코드 흐름 공통 구현.
@@ -350,6 +353,8 @@ abstract class AbstractOAuth2Driver implements ProviderDriverInterface
 
         $params += $this->extraTokenParams($req);
 
+        $this->assertOutboundUrl((string) $this->endpoint('token'), 'token_exchange_failed');
+
         $response = $this->send(fn () => $this->http()->asForm()->post((string) $this->endpoint('token'), $params), 'token_exchange_failed');
 
         return $this->tokenSetFrom($response, 'token_exchange_failed');
@@ -399,6 +404,8 @@ abstract class AbstractOAuth2Driver implements ProviderDriverInterface
      */
     public function fetchProfile(TokenSet $tokens, AuthorizationRequest $req, array $callbackInput = []): NormalizedProfile
     {
+        $this->assertOutboundUrl((string) $this->endpoint('userinfo'), 'profile_fetch_failed');
+
         $response = $this->send(
             fn () => $this->http()->withToken($tokens->accessToken)->get((string) $this->endpoint('userinfo')),
             'profile_fetch_failed',
@@ -442,11 +449,50 @@ abstract class AbstractOAuth2Driver implements ProviderDriverInterface
      */
     protected function http(): PendingRequest
     {
-        $client = Http::timeout(self::HTTP_TIMEOUT_SECONDS)->acceptJson();
+        $client = Http::timeout(self::HTTP_TIMEOUT_SECONDS)->acceptJson()
+            // 최초 주소만 검사하면 302 로 내부 주소를 가리키는 제공자에 뚫린다 — 매 홉 같은 판정을 다시 받는다.
+            // 이 한 곳이 모든 제공자 호출(토큰 교환·프로필·discovery)의 통로다.
+            ->withOptions(OutboundRedirectGuard::options(
+                fn (string $hop): bool => $this->isAllowedOutboundUrl($hop),
+            ));
 
         // 모의 제공자는 이 사이트 자신을 부른다. 개발 환경의 자체 서명 인증서에서 TLS 검증이 실패하므로 모의일 때만 끈다.
         // 실제 제공자 요청은 언제나 검증한다.
         return $this->isMock() ? $client->withoutVerifying() : $client;
+    }
+
+    /**
+     * 이 제공자로 요청을 보내도 되는 주소인지 판정합니다 (최초 주소·리다이렉트 목적지 공통).
+     *
+     * @param  string  $url  검사할 주소
+     * @return bool 보낼 수 있으면 true
+     *
+     * @since 1.0.2
+     */
+    public function isAllowedOutboundUrl(string $url): bool
+    {
+        return OutboundUrl::isAllowed($url, $this->isMock());
+    }
+
+    /**
+     * 호출 직전에 주소를 다시 검사하고, 허용되지 않으면 제공자 오류로 끊습니다.
+     *
+     * 관리자 입력(`token_url`·`userinfo_url`)은 저장 검증을 거치지만 옛 데이터·DB 직접 수정이 있고,
+     * `jwks_uri`·discovery 안의 주소는 **제공자가 준 값**이라 저장 검증이 아예 닿지 않는다.
+     *
+     * @param  string  $url  보낼 주소
+     * @param  string  $code  차단 시 쓸 오류 코드
+     * @return void 반환값 없음
+     *
+     * @throws ProviderException 허용되지 않는 주소일 때
+     *
+     * @since 1.0.2
+     */
+    protected function assertOutboundUrl(string $url, string $code): void
+    {
+        if (! $this->isAllowedOutboundUrl($url)) {
+            throw new ProviderException($code, 'url_not_allowed');
+        }
     }
 
     /**
@@ -472,6 +518,15 @@ abstract class AbstractOAuth2Driver implements ProviderDriverInterface
     {
         try {
             return $call();
+        } catch (OutboundRedirectBlockedException $e) {
+            // ConnectionException 보다 **앞에서** 잡는다 — 뒤에 두면 「연결 실패」로 뭉개져 운영자가
+            // 왜 막혔는지 알 수 없다. 차단된 주소는 로그에만 남기고 응답에는 싣지 않는다.
+            Log::warning('[social_login] 허용되지 않는 리다이렉트로 제공자 호출을 중단했습니다', [
+                'provider' => $this->key(),
+                'blocked_url' => $e->url,
+            ]);
+
+            throw new ProviderException($code, 'redirect_blocked', null, $e);
         } catch (ConnectionException $e) {
             throw new ProviderException($code, 'connection_failed', null, $e);
         }

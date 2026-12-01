@@ -1520,6 +1520,34 @@ use App\Rules\ConnectionHost;
 - 연결 직전에 한 번 더 확인할 때는 같은 판정을 쓴다 — 호스트는 `ConnectionHost::violation($value, $allowSocketAndTls)`(`format`·`blocked`·`null`), 주소는 `App\Support\OutboundUrlValidator::isRefusedConnectionUrl($url)`.
 - `OutboundUrlValidator` 의 판정 도구(7.1.6): `isMetadataHost($host)`·`isMetadataUrl($url)`(링크로컬·클라우드 메타데이터 주소 — 숫자 대역과 호스트명 목록만 보고 DNS 는 풀지 않는다), `isNumericDisguisedHost($host)`(10진·축약·16진·8진으로 감춘 IP 표기), `isRefusedConnectionUrl($url)`(앞의 둘 중 하나면 true).
 
+### 서버가 대신 보내는 요청은 리다이렉트까지 재검증한다 (7.2.2)
+
+최초 주소만 판정하면 그 주소가 302 로 내부 주소를 가리킬 때 서버가 그대로 따라간다(KVE-2026-3422). 서버가 외부에서 받은 주소로 직접 요청을 보내는 자리는 **판정 2곳**이 짝이다.
+
+1. 호출 직전 판정 — `OutboundUrlValidator::isPublicHttpUrl($url, $schemes)`. 저장 검증(`App\Rules\PublicOutboundUrl`)이 닿지 않는 값(원격 응답에서 온 `jwks_uri` 처럼)은 이쪽이 유일한 방어선이다.
+2. 홉마다 재판정 — `App\Support\OutboundRedirectGuard::options($isAllowed)` 를 요청 옵션에 합친다. Guzzle `on_redirect` 가 홉마다 같은 판정을 다시 돌리고, 막히면 `App\Exceptions\OutboundRedirectBlockedException` 을 던진다.
+
+```php
+use App\Exceptions\OutboundRedirectBlockedException;
+use App\Support\OutboundRedirectGuard;
+
+try {
+    $response = Http::timeout(10)
+        ->withOptions(OutboundRedirectGuard::options(
+            fn (string $url): bool => $this->isAllowed($url),   // 1번과 같은 판정을 넘긴다
+        ))
+        ->get($url);
+} catch (OutboundRedirectBlockedException $e) {
+    throw MyDomainException::redirectBlocked();   // 진단용 원문을 운영자에게 보이지 않는다
+}
+```
+
+- `options()` 가 돌려주는 것은 `allow_redirects` 한 칸이다 — 홉 상한(기본 5)·`protocols` http·https 한정·`strict`·`referer` 차단이 함께 들어간다. 싱크마다 손으로 배열을 쓰지 않는다. 선행 신고(KVE-2026-3126)가 한 싱크만 고쳐 재발했다.
+- 예외 메시지는 진단용이다. 각 싱크가 자기 도메인 예외·언어 키로 바꿔 던지고, 응답 본문은 담지 않는다.
+- 재시도가 걸린 싱크는 이 예외를 재시도 대상에서 제외한다(`retry($times, $delay, $when)` 의 `$when` 에서 `! $e instanceof OutboundRedirectBlockedException`) — 막힌 홉을 다시 때려도 결과는 같다.
+- `isPublicHost()` 가 7.2.2 에 거부 대상을 넷 더했다: 클라우드 메타데이터 대역·호스트명, 점 없는 단일 라벨(`redis`·`gateway` 같은 사내 DNS 이름), `.svc`(쿠버네티스). IPv6 리터럴이 단일 라벨로 걸리지 않도록 IP 리터럴 분기 **뒤**에서 판정한다.
+- 저장 칸에는 `App\Rules\PublicOutboundUrl` 을 쓴다. 다만 메시지 **키**를 돌려주기로 계약된 자리(확장 드라이버 `validateConfig()` 등)에서는 번역문을 넘기면 빈 오류가 뜨므로, 같은 판정을 키로 돌려주는 헬퍼를 따로 둔다.
+
 ---
 
 ## Custom Rule 개발 체크리스트

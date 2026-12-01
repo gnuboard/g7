@@ -522,6 +522,7 @@ return [
     'outbound_url' => [
         'invalid' => 'This is not a valid URL. Enter an address starting with http or https.',
         'internal_not_allowed' => 'Internal network addresses (private IPs, localhost, etc.) are not allowed. Enter a publicly reachable address.',
+        'redirect_not_allowed' => 'The request was stopped because the address redirects to an internal network address. Use an address that does not redirect, or one that redirects to a publicly reachable address.',
     ],
 
     // Schedule command (shell/Artisan) validation messages — these run on the server

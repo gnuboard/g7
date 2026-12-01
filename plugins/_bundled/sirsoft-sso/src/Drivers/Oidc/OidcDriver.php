@@ -15,6 +15,7 @@ use Plugins\Sirsoft\Sso\Exceptions\SsoException;
 use Plugins\Sirsoft\Sso\Models\IdentityProvider;
 use Plugins\Sirsoft\Sso\Models\SsoSession;
 use Plugins\Sirsoft\Sso\Services\AttributeSyncService;
+use Plugins\Sirsoft\Sso\Support\SsoOutboundUrl;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -151,6 +152,10 @@ class OidcDriver implements ProtocolDriverInterface
         $url = (string) ($config['discovery_url'] ?? '');
         if ($url === '' || filter_var($url, FILTER_VALIDATE_URL) === false || ! preg_match('#^https?://#i', $url)) {
             $errors['discovery_url'] = 'sirsoft-sso::validation.url';
+        } elseif (($outboundError = SsoOutboundUrl::storeError($url)) !== null) {
+            // 저장된 주소가 그대로 서버의 outbound 목적지가 된다 — 입력 시점에 내부망을 막는다.
+            // 사내 IdP 를 쓰는 운영은 코어 환경설정의 「내부 주소 허용」으로 풀 수 있다.
+            $errors['discovery_url'] = $outboundError;
         }
         if (trim((string) ($config['client_id'] ?? '')) === '') {
             $errors['client_id'] = 'sirsoft-sso::validation.required';

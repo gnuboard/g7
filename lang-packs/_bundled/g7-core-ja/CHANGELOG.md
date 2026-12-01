@@ -8,6 +8,7 @@
 
 ### Added
 
+- 서버가 대신 보내는 요청의 리다이렉트 재검증 차단 문구(`validation.outbound_url.redirect_not_allowed`·`schedule.url_redirect_not_public`·`language_packs.errors.download_redirect_not_public`·`extension_integrity.errors.signature_redirect_not_public`)의 일본어 번역을 추가했습니다.
 - 방문자 통계의 현재 접속자 공개 설정(`analytics.online.*`·항목 이름 `analytics.attributes.public_online_enabled`) 문구의 일본어 번역을 추가했습니다.
 - 대시보드 회원 가입·탈퇴 추이 응답 문구(`dashboard.user_graph_loaded`·`user_graph_failed`)의 일본어 번역을 추가했습니다.
 - 썸네일 원천별·범위별 비우기의 결과·검증 문구(`thumbnail.messages.scopes_loaded`·`estimated`, `thumbnail.sources.unclassified`, 항목 이름 `thumbnail.attributes.source`·`scope`·`q`, `validation.settings.thumbnail_scope_unsupported`·`thumbnail_source_location_all`)의 일본어 번역을 추가했습니다.

@@ -3,10 +3,13 @@
 namespace Plugins\Sirsoft\Sso\Drivers\Oidc;
 
 use App\Contracts\Extension\CacheInterface;
+use App\Exceptions\OutboundRedirectBlockedException;
+use App\Support\OutboundRedirectGuard;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use Plugins\Sirsoft\Sso\Exceptions\SsoException;
 use Plugins\Sirsoft\Sso\Models\IdentityProvider;
+use Plugins\Sirsoft\Sso\Support\SsoOutboundUrl;
 
 /**
  * OIDC 디스커버리 문서와 JWKS 조회 (캐시 포함).
@@ -46,9 +49,29 @@ class OidcMetadata
      */
     public function http(IdentityProvider $idp): PendingRequest
     {
-        $client = Http::timeout(self::HTTP_TIMEOUT)->acceptJson();
+        $client = Http::timeout(self::HTTP_TIMEOUT)->acceptJson()
+            // 최초 주소만 검사하면 302 로 내부 주소를 가리키는 IdP 에 뚫린다 — 매 홉 같은 판정을 다시 받는다.
+            ->withOptions(OutboundRedirectGuard::options(
+                fn (string $hop): bool => $this->isAllowedUrl($idp, $hop),
+            ));
 
         return $idp->isMock() ? $client->withoutVerifying() : $client;
+    }
+
+    /**
+     * 이 IdP 로 보낼 수 있는 주소인지 판정합니다 (최초 주소·리다이렉트 목적지 공통).
+     *
+     * 판정은 `SsoOutboundUrl` 한 곳에만 둔다 — 저장 시점과 호출 직전이 같은 규칙을 써야 한다.
+     *
+     * @param  IdentityProvider  $idp  IdP
+     * @param  string  $url  검사할 주소
+     * @return bool 보낼 수 있으면 true
+     *
+     * @since 1.0.2
+     */
+    public function isAllowedUrl(IdentityProvider $idp, string $url): bool
+    {
+        return SsoOutboundUrl::isAllowed($idp, $url);
     }
 
     /**
@@ -67,6 +90,11 @@ class OidcMetadata
             throw new SsoException('token_error', 'discovery_url missing');
         }
 
+        // 저장 시점 검사를 거치지 않은 옛 데이터·DB 직접 수정 방어 — 호출 직전이 마지막 방어선이다.
+        if (! $this->isAllowedUrl($idp, $url)) {
+            throw new SsoException('token_error', 'discovery_url not allowed');
+        }
+
         $key = 'oidc:disc:'.$idp->getKey().':'.hash('sha256', $url);
         if (! $force) {
             $cached = $this->cache->get($key);
@@ -77,6 +105,10 @@ class OidcMetadata
 
         try {
             $response = $this->http($idp)->get($url);
+        } catch (OutboundRedirectBlockedException $e) {
+            // 전용 타입을 광역 catch 보다 **앞에서** 잡는다 — 뒤에 두면 리다이렉트 차단이 일반
+            // 연결 실패와 한 덩어리가 되어 운영자가 원인을 가릴 수 없다(차단 주소는 로그에만 남긴다).
+            throw new SsoException('token_error', 'discovery redirect not allowed', 422, $e);
         } catch (\Throwable $e) {
             throw new SsoException('token_error', 'discovery fetch failed: '.class_basename($e), 422, $e);
         }
@@ -109,6 +141,13 @@ class OidcMetadata
     public function jwks(IdentityProvider $idp, bool $force = false): array
     {
         $uri = (string) ($this->discovery($idp)['jwks_uri'] ?? '');
+
+        // `jwks_uri` 는 **IdP 가 준 응답**에서 온다 — 저장 시점 검증이 닿지 않으므로 이 검사가 유일한
+        // 방어선이다. 관리자 권한 없이 로그인 흐름만으로 유발되는 2차 SSRF 를 여기서 끊는다.
+        if (! $this->isAllowedUrl($idp, $uri)) {
+            throw new SsoException('id_token_invalid', 'jwks_uri not allowed');
+        }
+
         $key = 'oidc:jwks:'.$idp->getKey().':'.hash('sha256', $uri);
 
         if (! $force) {
@@ -120,6 +159,10 @@ class OidcMetadata
 
         try {
             $response = $this->http($idp)->get($uri);
+        } catch (OutboundRedirectBlockedException $e) {
+            // `jwks_uri` 는 IdP 응답에서 온다 — 최초 주소를 통과시킨 뒤 302 로 내부를 가리키는
+            // 경로가 2차 SSRF 다. 그 차단을 일반 조회 실패와 구분해 올린다.
+            throw new SsoException('id_token_invalid', 'jwks redirect not allowed', 422, $e);
         } catch (\Throwable $e) {
             throw new SsoException('id_token_invalid', 'jwks fetch failed: '.class_basename($e), 422, $e);
         }

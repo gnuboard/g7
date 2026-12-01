@@ -114,6 +114,10 @@ class OidcDriver extends GoogleDriver
         $doc = $this->cache?->get($cacheKey);
 
         if (! is_array($doc)) {
+            // 관리자 입력 주소지만 저장 검증을 거치지 않은 옛 데이터·DB 직접 수정·관리자 화면의
+            // 즉시 확인(저장 없이 호출)이 있다 — 호출 직전이 마지막 방어선이다.
+            $this->assertOutboundUrl($url, 'discovery_failed');
+
             $response = $this->send(fn () => $this->http()->get($url), 'discovery_failed');
             $doc = $response->json();
             if (! $response->successful() || ! is_array($doc)) {

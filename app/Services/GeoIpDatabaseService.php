@@ -3,11 +3,14 @@
 namespace App\Services;
 
 use App\Contracts\Repositories\ConfigRepositoryInterface;
+use App\Exceptions\OutboundRedirectBlockedException;
 use App\Extension\ExtensionManager;
 use App\Extension\Helpers\SafeArchiveExtractor;
 use App\Extension\HookManager;
 use App\Helpers\TimezoneHelper;
 use App\Support\ConfigCacheHelper;
+use App\Support\OutboundRedirectGuard;
+use App\Support\OutboundUrlValidator;
 use Carbon\Carbon;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\File;
@@ -292,14 +295,41 @@ class GeoIpDatabaseService
         $retryDelayMs = (int) ($context['retry_delay_ms'] ?? 10000);
         $userAgent = (string) ($context['user_agent'] ?? 'g7-core/1.0');
 
+        // 목적지는 `core.geoip.database.filter_download_context` 훅으로 설치된 어떤 확장이든 통째로
+        // 바꿀 수 있고, 응답은 `sink` 로 서버에 저장된다 — 진입 주소부터 검사한다.
+        if (! OutboundUrlValidator::isPublicHttpUrl($url, ['schemes' => ['http', 'https']])) {
+            return [
+                'success' => false,
+                'status' => 'url_not_public',
+                'message' => __('validation.outbound_url.internal_not_allowed'),
+            ];
+        }
+
         try {
             // retry의 기본 $throw=true는 4xx/5xx 시 RequestException을 던집니다.
             // 우리는 응답을 받아 직접 상태 코드를 검사해야 하므로 throw=false를 지정합니다.
             $response = Http::withHeaders(['User-Agent' => $userAgent])
                 ->timeout($timeout)
-                ->retry($retryAttempts, $retryDelayMs, null, false)
+                // $when 으로 차단된 리다이렉트는 재시도에서 뺀다 — null 이면 막힌 뒤에도 재시도 지연
+                // (기본 10초 × 3회)을 그대로 소모하고, 같은 주소로 다시 나갔다 또 막힌다.
+                ->retry(
+                    $retryAttempts,
+                    $retryDelayMs,
+                    static fn (\Throwable $e): bool => ! $e instanceof OutboundRedirectBlockedException,
+                    false,
+                )
+                ->withOptions(OutboundRedirectGuard::options(
+                    static fn (string $hop): bool => OutboundUrlValidator::isPublicHttpUrl($hop, ['schemes' => ['http', 'https']]),
+                ))
                 ->sink($archivePath)
                 ->get($url);
+        } catch (OutboundRedirectBlockedException) {
+            // ConnectionException 보다 앞에서 잡는다 — sink 가 만든 부분 파일은 호출부의 정리 절차가 지운다.
+            return [
+                'success' => false,
+                'status' => 'redirect_not_public',
+                'message' => __('validation.outbound_url.redirect_not_allowed'),
+            ];
         } catch (ConnectionException $e) {
             return [
                 'success' => false,

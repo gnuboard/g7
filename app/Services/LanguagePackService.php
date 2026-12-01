@@ -10,6 +10,7 @@ use App\Enums\LanguagePackScope;
 use App\Enums\LanguagePackStatus;
 use App\Exceptions\LanguagePackOperationException;
 use App\Exceptions\LanguagePackSlotConflictException;
+use App\Exceptions\OutboundRedirectBlockedException;
 use App\Exceptions\PackageIntegrityException;
 use App\Extension\Concerns\TracksGithubVersionCheckError;
 use App\Extension\Helpers\ExtensionBackupHelper;
@@ -32,6 +33,7 @@ use App\Services\LanguagePack\LanguagePackBaseLocales;
 use App\Services\LanguagePack\LanguagePackManifestValidator;
 use App\Services\LanguagePack\LanguagePackPhpArrayValidator;
 use App\Services\LanguagePack\LanguagePackRegistry;
+use App\Support\OutboundRedirectGuard;
 use App\Support\OutboundUrlValidator;
 use App\Support\RuntimeRole;
 use App\Support\SafeExceptionMessage;
@@ -938,7 +940,15 @@ class LanguagePackService
             $zipPath = $tempPath.DIRECTORY_SEPARATOR.'pack.zip';
 
             try {
-                $response = Http::timeout(120)->get($url);
+                // 원격 코드(ZIP)를 내려받는 지점이므로 매 홉도 「내부 주소 허용」과 무관하게 공개 주소만 받는다.
+                $response = Http::timeout(120)
+                    ->withOptions(OutboundRedirectGuard::options(
+                        static fn (string $hop): bool => OutboundUrlValidator::isPublicHttpUrl($hop),
+                    ))
+                    ->get($url);
+            } catch (OutboundRedirectBlockedException) {
+                // ConnectionException 보다 앞에서 잡는다 — 뒤에 두면 「연결 실패」로 뭉개진다.
+                throw new LanguagePackOperationException('language_packs.errors.download_redirect_not_public');
             } catch (ConnectionException $e) {
                 // 이름 해석 실패·연결 거부·시간 초과 — 응답 자체가 없다. HTTP 오류 응답과 같은 문구로 사유를 싣는다.
                 // 그대로 올리면 컨트롤러의 마지막 catch 에서 사유 없는 500 이 된다.

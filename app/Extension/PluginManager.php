@@ -408,7 +408,7 @@ class PluginManager implements PluginManagerInterface
     {
         $stale = [];
         foreach (array_keys($this->plugins) as $identifier) {
-            $class = "Plugins\\".$this->convertDirectoryToNamespace((string) $identifier)."\\Plugin";
+            $class = 'Plugins\\'.$this->convertDirectoryToNamespace((string) $identifier).'\\Plugin';
             $path = $this->pluginsPath.DIRECTORY_SEPARATOR.$identifier.DIRECTORY_SEPARATOR.'plugin.php';
             if (! $this->usedDeclarationIsCurrent($class, $path)) {
                 $stale[] = (string) $identifier;
@@ -1578,7 +1578,7 @@ class PluginManager implements PluginManagerInterface
                     'description' => $this->getLocalizedValue($plugin->getDescription(), $locale),
                     'dependencies' => $this->enrichDependencies($plugin->getDependencies()),
                     'integrations' => $this->enrichIntegrations($plugin->getIntegrationConstraints()),
-                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
                     'public_api' => $plugin->getPublicApi(),
                     'requires_core' => $plugin->getRequiredCoreVersion(),
                     'status' => 'uninstalled',
@@ -1604,7 +1604,7 @@ class PluginManager implements PluginManagerInterface
                     'description' => $this->getLocalizedValue($metadata['description'] ?? '', $locale),
                     'dependencies' => $this->enrichDependencies($metadata['dependencies'] ?? []),
                     'integrations' => $this->enrichIntegrations($metadata['integrations'] ?? []),
-                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
                     'public_api' => PublicApiManifest::normalize($metadata['public_api'] ?? null, 'Plugins\\'.ExtensionManager::directoryToNamespace($identifier)),
                     'requires_core' => $metadata['g7_version'] ?? null,
                     'status' => 'uninstalled',
@@ -1630,7 +1630,7 @@ class PluginManager implements PluginManagerInterface
                     'description' => $this->getLocalizedValue($metadata['description'] ?? '', $locale),
                     'dependencies' => $this->enrichDependencies($metadata['dependencies'] ?? []),
                     'integrations' => $this->enrichIntegrations($metadata['integrations'] ?? []),
-                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
                     'public_api' => PublicApiManifest::normalize($metadata['public_api'] ?? null, 'Plugins\\'.ExtensionManager::directoryToNamespace($identifier)),
                     'requires_core' => $metadata['g7_version'] ?? null,
                     'status' => 'uninstalled',
@@ -1708,7 +1708,7 @@ class PluginManager implements PluginManagerInterface
                     'description' => $this->getLocalizedValue($descriptionJson, $locale),
                     'dependencies' => $this->enrichDependencies($plugin->getDependencies()),
                     'integrations' => $this->enrichIntegrations($plugin->getIntegrationConstraints()),
-                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
                     'public_api' => $plugin->getPublicApi(),
                     'requires_core' => $plugin->getRequiredCoreVersion(),
                     'status' => $record->status,
@@ -1810,7 +1810,7 @@ class PluginManager implements PluginManagerInterface
             'requires_core' => $plugin->getRequiredCoreVersion(),
             'dependencies' => $this->enrichDependencies($plugin->getDependencies()),
             'integrations' => $this->enrichIntegrations($plugin->getIntegrationConstraints()),
-            // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+            // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
             'public_api' => $plugin->getPublicApi(),
             // 선언은 {name, description, categories} 계층이지만 상세 창은 분류 배열을 그린다 —
             // 모듈 정보(ModuleManager::getModuleInfo)와 같은 모양으로 categories 만 내보낸다.
@@ -1873,7 +1873,7 @@ class PluginManager implements PluginManagerInterface
                 'requires_core' => $plugin->getRequiredCoreVersion(),
                 'dependencies' => $this->enrichDependencies($plugin->getDependencies()),
                 'integrations' => $this->enrichIntegrations($plugin->getIntegrationConstraints()),
-                // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+                // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
                 'public_api' => $plugin->getPublicApi(),
                 'permissions' => $plugin->getPermissions()['categories'] ?? [],
                 'roles' => $plugin->getRoles(),
@@ -1945,7 +1945,7 @@ class PluginManager implements PluginManagerInterface
             'requires_core' => $metadata['g7_version'] ?? null,
             'dependencies' => $this->enrichDependencies($metadata['dependencies'] ?? []),
             'integrations' => $this->enrichIntegrations($metadata['integrations'] ?? []),
-            // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+            // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
             'public_api' => PublicApiManifest::normalize($metadata['public_api'] ?? null, 'Plugins\\'.ExtensionManager::directoryToNamespace($metadata['identifier'] ?? $pluginName)),
             'permissions' => $metadata['permissions']['categories'] ?? $metadata['permissions'] ?? [],
             'roles' => $metadata['roles'] ?? [],
@@ -4983,7 +4983,7 @@ class PluginManager implements PluginManagerInterface
             throw new \RuntimeException(__('plugins.errors.invalid_github_url', ['plugin' => $plugin->getIdentifier()]));
         }
 
-        if (! preg_match('#github\.com[/:]([^/]+)/([^/\.]+)#', $githubUrl)) {
+        if (! GithubHelper::isGithubRepoUrl($githubUrl)) {
             throw new \RuntimeException(__('plugins.errors.invalid_github_url', ['plugin' => $plugin->getIdentifier()]));
         }
 
@@ -5281,7 +5281,7 @@ class PluginManager implements PluginManagerInterface
         // 다운그레이드 차단 — fromVersion > toVersion 인 경우 force=false 면 차단.
         // force=true 는 의도적 다운그레이드 (장애 롤백 등) 허용. lang pack/모듈과 일관.
         if ($fromVersion && version_compare($toVersion, $fromVersion, '<') && ! $force) {
-            // 받아 둔 ZIP 소스 임시 디렉토리 — 이 차단은 바깥 try 앞이라 그 catch 의 정리를 지나지 않는다 
+            // 받아 둔 ZIP 소스 임시 디렉토리 — 이 차단은 바깥 try 앞이라 그 catch 의 정리를 지나지 않는다
             if ($zipTempDir && File::isDirectory($zipTempDir)) {
                 File::deleteDirectory($zipTempDir);
             }

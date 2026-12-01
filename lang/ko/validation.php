@@ -521,6 +521,7 @@ return [
     'outbound_url' => [
         'invalid' => '올바른 형식의 URL이 아닙니다. http 또는 https 로 시작하는 주소를 입력해 주세요.',
         'internal_not_allowed' => '내부 네트워크 주소(사설 IP·localhost 등)는 사용할 수 없습니다. 외부에서 접속 가능한 주소를 입력해 주세요.',
+        'redirect_not_allowed' => '입력한 주소가 내부 네트워크 주소로 넘기고 있어(리다이렉트) 요청을 중단했습니다. 넘기지 않거나 외부에서 접속 가능한 주소로 넘기는 주소를 사용해 주세요.',
     ],
 
     // 서버에서 실행되는 스케줄 command(쉘·Artisan) 검증 메시지
