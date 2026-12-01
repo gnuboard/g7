@@ -20,5 +20,7 @@
   "compression_failed": "[{{name}}] 画像を圧縮できませんでした。",
   "upload_failed_save_stopped": "添付ファイルをアップロードできなかったため保存していません。失敗したファイルを再度アップロードするか外してから保存してください。",
   "invalid_file_type": "許可されていないファイル形式です。",
-  "delete_failed": "ファイルの削除に失敗しました。"
+  "delete_failed": "ファイルの削除に失敗しました。",
+  "description_placeholder": "ファイルの説明（任意）",
+  "description_label": "{{name}} の説明"
 }

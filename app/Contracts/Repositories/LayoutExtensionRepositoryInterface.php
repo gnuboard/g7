@@ -70,6 +70,9 @@ interface LayoutExtensionRepositoryInterface
     /**
      * 출처별 확장 영구 삭제
      *
+     * 버전 이력(`template_layout_extension_versions`)은 지우지 않는다 — 호출하는 Service 가 먼저
+     * `LayoutExtensionVersionRepositoryInterface::deleteByExtensionIds()` 로 지운다(DB CASCADE 는 안전망).
+     *
      * @param  LayoutSourceType  $sourceType  출처 타입
      * @param  string  $identifier  출처 식별자
      * @return int 삭제된 레코드 수
@@ -183,6 +186,9 @@ interface LayoutExtensionRepositoryInterface
     /**
      * 특정 템플릿의 모든 확장 삭제
      *
+     * 버전 이력(`template_layout_extension_versions`)은 지우지 않는다 — 호출하는 Service 가 먼저
+     * `LayoutExtensionVersionRepositoryInterface::deleteByExtensionIds()` 로 지운다(DB CASCADE 는 안전망).
+     *
      * @param  int  $templateId  템플릿 ID
      * @return int 삭제된 레코드 수
      */
@@ -248,7 +254,10 @@ interface LayoutExtensionRepositoryInterface
     public function getWithTrashedByTemplateId(int $templateId): Collection;
 
     /**
-     * 조각 행 하나를 버전 이력과 함께 영구 삭제합니다.
+     * 조각 행 하나를 영구 삭제합니다.
+     *
+     * 버전 이력(`template_layout_extension_versions`)은 지우지 않는다 — 호출하는 Service 가 먼저
+     * `LayoutExtensionVersionRepositoryInterface::deleteByExtensionIds()` 로 지운다(DB CASCADE 는 안전망).
      *
      * @param  LayoutExtension  $extension  행
      * @return void 반환값 없음

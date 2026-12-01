@@ -6,10 +6,10 @@ use App\Http\Controllers\Api\Base\AuthBaseController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Modules\Sirsoft\Board\Repositories\Contracts\ReactionRepositoryInterface;
-use Modules\Sirsoft\Board\Repositories\Contracts\ReportRepositoryInterface;
 use Modules\Sirsoft\Board\Services\CommentService;
 use Modules\Sirsoft\Board\Services\PostService;
+use Modules\Sirsoft\Board\Services\ReactionService;
+use Modules\Sirsoft\Board\Services\ReportService;
 
 /**
  * 사용자 게시글 활동 컨트롤러
@@ -37,10 +37,14 @@ class UserActivityController extends AuthBaseController
      *
      * @param  PostService  $postService  게시글 서비스
      * @param  CommentService  $commentService  댓글 서비스
+     * @param  ReactionService  $reactionService  반응 서비스 (활동 카드의 반응 수)
+     * @param  ReportService  $reportService  신고 서비스 (활동 카드의 신고 수)
      */
     public function __construct(
         private PostService $postService,
-        private CommentService $commentService
+        private CommentService $commentService,
+        private ReactionService $reactionService,
+        private ReportService $reportService
     ) {}
 
     /**
@@ -174,10 +178,10 @@ class UserActivityController extends AuthBaseController
             $stats = $this->postService->getUserActivityStats($userId);
 
             // 마이페이지 게시판 활동 카드가 반응·신고 카운터도 보여준다.
-            $stats['total_reactions'] = app(ReactionRepositoryInterface::class)
-                ->summaryByUser((int) $userId)['count'];
-            $stats['total_reports'] = app(ReportRepositoryInterface::class)
-                ->countLogsByReporter((int) $userId);
+            $stats['total_reactions'] = $this->reactionService
+                ->summaryForUser((int) $userId)['count'];
+            $stats['total_reports'] = $this->reportService
+                ->countMyReports((int) $userId);
 
             return $this->success(
                 'sirsoft-board::messages.user_activities.stats_success',

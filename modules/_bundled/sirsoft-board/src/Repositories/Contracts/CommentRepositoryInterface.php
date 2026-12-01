@@ -193,6 +193,24 @@ interface CommentRepositoryInterface
     public function forceDeleteByBoardId(int $boardId): int;
 
     /**
+     * 글들에 달린 댓글 ID 를 소프트 삭제분까지 모읍니다 (이 게시판 것만).
+     *
+     * @param  int  $boardId  게시판 ID
+     * @param  array<int, int>  $postIds  게시글 ID 목록
+     * @return array<int, int> 댓글 ID 목록
+     */
+    public function getIdsWithTrashedByPostIds(int $boardId, array $postIds): array;
+
+    /**
+     * 글들에 달린 댓글을 소프트 삭제분까지 영구 삭제합니다 (이 게시판 것만, 글보다 먼저 부른다).
+     *
+     * @param  int  $boardId  게시판 ID
+     * @param  array<int, int>  $postIds  게시글 ID 목록
+     * @return int 지운 행 수
+     */
+    public function forceDeleteByPostIds(int $boardId, array $postIds): int;
+
+    /**
      * 게시판의 비회원 댓글 ID(휴지통 포함)를 청크 단위로 순회하며 콜백에 전달합니다.
      *
      * 게시판을 영구 삭제하기 전에 비회원 댓글에 딸린 항목 값(이메일 등)을 파기할 때 씁니다.

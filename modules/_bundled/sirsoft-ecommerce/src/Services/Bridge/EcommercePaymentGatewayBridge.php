@@ -772,10 +772,10 @@ class EcommercePaymentGatewayBridge implements PaymentGatewayBridge
             $attributes = $issuance->toAttributes($pg);
             if ($issuance->writeNulls) {
                 // 결제 행 속성에 그대로 넣고 저장 — null 도 기록한다.
-                $this->gateway->forceSavePayment($lockedPayment, $attributes);
+                $this->payments->forceSavePayment($lockedPayment, $attributes);
             } else {
                 // 관계 빌더 갱신과 같은 경로(모델 이벤트 없음, null 키 제외)
-                $this->gateway->updatePaymentColumns((int) $lockedPayment->id, $attributes);
+                $this->payments->updatePaymentColumns((int) $lockedPayment->id, $attributes);
             }
 
             if ($guard !== null && $issuance->clearCart) {
@@ -821,7 +821,7 @@ class EcommercePaymentGatewayBridge implements PaymentGatewayBridge
                 return false;
             }
 
-            $this->gateway->forceSavePayment($payment, [
+            $this->payments->forceSavePayment($payment, [
                 'payment_status' => PaymentStatusEnum::EXPIRED,
                 'payment_meta' => $meta(is_array($payment->payment_meta) ? $payment->payment_meta : []),
             ]);
@@ -976,7 +976,7 @@ class EcommercePaymentGatewayBridge implements PaymentGatewayBridge
                 $updates['payment_meta'] = array_merge(is_array($payment->payment_meta) ? $payment->payment_meta : [], $metaPatch);
             }
             if ($updates !== []) {
-                $this->gateway->updatePayment($payment, $updates);
+                $this->payments->updatePayment($payment, $updates);
             }
 
             return PaymentRecord::fromModel($payment, $lockedOrder->order_number);
@@ -1029,9 +1029,9 @@ class EcommercePaymentGatewayBridge implements PaymentGatewayBridge
             }
 
             if ($encoding === MetaEncoding::UnescapedUnicode) {
-                $this->gateway->writeUnescapedPaymentMeta((int) $payment->id, $next, true);
+                $this->payments->writeUnescapedPaymentMeta((int) $payment->id, $next, true);
             } else {
-                $this->gateway->updatePayment($payment, ['payment_meta' => $next]);
+                $this->payments->updatePayment($payment, ['payment_meta' => $next]);
             }
 
             return $next;
@@ -1070,7 +1070,7 @@ class EcommercePaymentGatewayBridge implements PaymentGatewayBridge
                 }
 
                 // 수정 시각을 건드리지 않는다 — 익명화는 결제 기록의 변경이 아니다.
-                $this->gateway->writeUnescapedPaymentMeta((int) $row->id, $meta, false);
+                $this->payments->writeUnescapedPaymentMeta((int) $row->id, $meta, false);
                 $updated++;
             }
 
@@ -1105,7 +1105,7 @@ class EcommercePaymentGatewayBridge implements PaymentGatewayBridge
             }
 
             $meta[$namespace] = $next;
-            $this->gateway->saveOrderMeta($order, $meta);
+            $this->orders->saveOrderMeta($order, $meta);
 
             return $next;
         });
@@ -1185,7 +1185,7 @@ class EcommercePaymentGatewayBridge implements PaymentGatewayBridge
                 $updates = ['pg_provider' => $pg] + $updates;
             }
 
-            $this->gateway->updatePayment($payment, $updates);
+            $this->payments->updatePayment($payment, $updates);
         });
     }
 

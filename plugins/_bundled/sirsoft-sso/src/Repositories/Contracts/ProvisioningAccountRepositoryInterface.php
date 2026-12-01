@@ -112,6 +112,8 @@ interface ProvisioningAccountRepositoryInterface
     /**
      * IdP 의 마지막 주기 점검 시각을 남깁니다 (진단 화면 「마지막 점검 시각」).
      *
+     * @deprecated 1.0.2 — IdentityProviderRepositoryInterface::markPeriodicChecked() 를 쓴다. 1.1.0 에서 제거
+     *
      * @param  int  $idpId  IdP ID
      * @param  Carbon  $at  시각
      * @return void

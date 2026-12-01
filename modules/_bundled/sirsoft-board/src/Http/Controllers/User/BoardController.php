@@ -86,9 +86,10 @@ class BoardController extends PublicBaseController
             return $this->notFound();
         }
 
+        // 인증 없이 열리는 응답이다 — 공개 모양만 싣는다(관리자 설정 키 제외)
         return $this->success(
             'common.success',
-            BoardResource::make($board)
+            (new BoardResource($board))->toPublicArray(request())
         );
     }
 

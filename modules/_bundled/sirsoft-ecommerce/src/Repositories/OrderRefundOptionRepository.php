@@ -4,6 +4,7 @@ namespace Modules\Sirsoft\Ecommerce\Repositories;
 
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
 use Modules\Sirsoft\Ecommerce\Models\OrderRefundOption;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRefundOptionRepositoryInterface;
 
@@ -99,5 +100,30 @@ class OrderRefundOptionRepository implements OrderRefundOptionRepositoryInterfac
         $option->update(['refund_amount' => $refundAmount]);
 
         return $option->refresh();
+    }
+
+    /**
+     * 주문에 딸린 환불 상품 행을 모두 삭제합니다. (개인정보 보유기간 삭제)
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function deleteByOrderId(int $orderId): int
+    {
+        return $this->model->newQuery()->where('order_id', $orderId)->delete();
+    }
+
+    /**
+     * 그 주문의 환불신청서에 딸린 환불 상품 행을 모두 삭제합니다. (신청서 헤더의 주문 ID 기준)
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function deleteByClaimsOfOrder(int $orderId): int
+    {
+        // 환불신청서 헤더는 읽기만 한다(서브쿼리) — 헤더 행 삭제는 그 전용 저장소가 맡는다.
+        $refundIds = OrderRefund::query()->where('order_id', $orderId)->select('id');
+
+        return $this->model->newQuery()->whereIn('order_refund_id', $refundIds)->delete();
     }
 }

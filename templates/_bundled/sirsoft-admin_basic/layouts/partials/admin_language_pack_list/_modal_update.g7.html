@@ -25,6 +25,7 @@
       <div data-ref="lp_update_advanced_section" class="border-t border-gray-200 dark:border-gray-700 pt-3">
         <button data-ref="lp_update_advanced_toggle" type="button" aria-expanded="{{_global.extUpdateAdvancedOpen === true}}" class="text-label hover:text-gray-900 dark:hover:text-gray-200 inline-flex items-center gap-1">
           <on type="click">
+            <!-- 「고급 설정」 접이식을 펴고 접는다 -->
             <set-state target="global" extUpdateAdvancedOpen="{{_global.extUpdateAdvancedOpen !== true}}"/>
           </on>
           <icon name="{{_global.extUpdateAdvancedOpen === true ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'}}" class="text-xs"/>

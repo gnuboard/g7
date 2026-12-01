@@ -66,6 +66,19 @@ class AnonymizeService
     ) {}
 
     /**
+     * 소급 적용 대상 원장의 행 수를 셉니다 (설정 화면의 소급 적용 모달이 「몇 건에 적용되는가」를 보인다).
+     *
+     * @return array{visits: int, actions: int} 방문 원장·액션 원장 행 수
+     */
+    public function ledgerRowCounts(): array
+    {
+        return [
+            'visits' => $this->visits->countAll(),
+            'actions' => $this->actions->countAll(),
+        ];
+    }
+
+    /**
      * 기간 안의 방문에 마스킹·해시를 소급 적용합니다.
      *
      * @param  array<string, mixed>  $options  적용 옵션 (mask_octets, hash, from, to, triggered_by, trigger)

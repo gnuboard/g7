@@ -18,6 +18,7 @@ axes:
     - forged_header
     - member
     - guest
+    - bot
 
 effects:
   - view_count_skips_seo_render
@@ -25,3 +26,7 @@ effects:
   - seo_render_signature_bound_to_app_key
   - view_count_member_key
   - view_count_guest_ip_key
+  - view_count_skips_locked_secret_post
+  - view_count_on_verify_password_success
+  - view_count_skips_blinded_and_deleted_post
+  - view_count_skips_bot

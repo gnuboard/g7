@@ -1,0 +1,20 @@
+feature: 봇 화면 HtmlContent ugcLinks 전달
+
+description: |
+  회원 작성 본문을 그리는 HtmlContent 는 레이아웃에서 ugcLinks 를 켠다. 봇 화면 매퍼가 그 prop(리터럴·표현식)을 읽어 정화기에 넘겨야
+  일반 화면과 같은 rel 이 나온다. prop 이 없거나 거짓이면 종전 동작 그대로다. rel 판정 자체는 ugc-link-rel 매니페스트가 잰다.
+
+# axis 의미: 케이스 하나가 한 경로·한 판정을 잠근다(축을 곱하면 의미 없는 조합이 대부분이라 케이스 축 하나로 둔다).
+axes:
+  case:
+    - ugc_links_prop_is_passed_to_sanitizer
+    - ugc_links_expression_is_evaluated
+    - without_ugc_links_previous_behavior_is_kept
+
+effects:
+  - bot_mapper_passes_ugc_links_to_sanitizer
+  - bot_mapper_evaluates_ugc_links_expression
+  - bot_mapper_keeps_previous_behavior_without_ugc_links
+
+test_files:
+  - tests/Unit/Seo/ComponentHtmlMapperUgcLinksTest.php

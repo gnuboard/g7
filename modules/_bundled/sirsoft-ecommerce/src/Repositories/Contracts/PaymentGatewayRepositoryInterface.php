@@ -114,6 +114,8 @@ interface PaymentGatewayRepositoryInterface
      * @param  OrderPayment  $payment  결제 행
      * @param  array<string, mixed>  $attributes  컬럼 => 값
      * @return void 반환값 없음
+     *
+     * @deprecated 1.4.2 — OrderPaymentRepositoryInterface::updatePayment() 를 쓴다. 1.5.0 에서 제거
      */
     public function updatePayment(OrderPayment $payment, array $attributes): void;
 
@@ -123,6 +125,8 @@ interface PaymentGatewayRepositoryInterface
      * @param  OrderPayment  $payment  결제 행
      * @param  array<string, mixed>  $attributes  컬럼 => 값
      * @return void 반환값 없음
+     *
+     * @deprecated 1.4.2 — OrderPaymentRepositoryInterface::forceSavePayment() 를 쓴다. 1.5.0 에서 제거
      */
     public function forceSavePayment(OrderPayment $payment, array $attributes): void;
 
@@ -132,6 +136,8 @@ interface PaymentGatewayRepositoryInterface
      * @param  int  $paymentId  결제 행 id
      * @param  array<string, mixed>  $attributes  컬럼 => 값
      * @return void 반환값 없음
+     *
+     * @deprecated 1.4.2 — OrderPaymentRepositoryInterface::updatePaymentColumns() 를 쓴다. 1.5.0 에서 제거
      */
     public function updatePaymentColumns(int $paymentId, array $attributes): void;
 
@@ -142,6 +148,8 @@ interface PaymentGatewayRepositoryInterface
      * @param  array<string, mixed>  $meta  meta
      * @param  bool  $touch  수정 시각을 갱신할지
      * @return void 반환값 없음
+     *
+     * @deprecated 1.4.2 — OrderPaymentRepositoryInterface::writeUnescapedPaymentMeta() 를 쓴다. 1.5.0 에서 제거
      */
     public function writeUnescapedPaymentMeta(int $paymentId, array $meta, bool $touch): void;
 
@@ -168,6 +176,8 @@ interface PaymentGatewayRepositoryInterface
      * @param  Order  $order  주문
      * @param  array<string, mixed>  $meta  주문 meta 전체
      * @return void 반환값 없음
+     *
+     * @deprecated 1.4.2 — OrderRepositoryInterface::saveOrderMeta() 를 쓴다. 1.5.0 에서 제거
      */
     public function saveOrderMeta(Order $order, array $meta): void;
 
@@ -177,6 +187,8 @@ interface PaymentGatewayRepositoryInterface
      * @param  string  $orderNumber  주문번호
      * @param  User  $owner  소유 회원
      * @return Order 주문
+     *
+     * @deprecated 1.4.2 — OrderRepositoryInterface::firstOrCreateSampleOrder() 를 쓴다. 1.5.0 에서 제거
      */
     public function firstOrCreateSampleOrder(string $orderNumber, User $owner): Order;
 
@@ -187,6 +199,8 @@ interface PaymentGatewayRepositoryInterface
      * @param  string  $provider  결제사 id
      * @param  array<string, mixed>  $attributes  결제 행 값
      * @return void 반환값 없음
+     *
+     * @deprecated 1.4.2 — OrderPaymentRepositoryInterface::ensureSamplePayment() 를 쓴다. 1.5.0 에서 제거
      */
     public function ensureSamplePayment(Order $order, string $provider, array $attributes): void;
 
@@ -196,6 +210,8 @@ interface PaymentGatewayRepositoryInterface
      * @param  Order  $order  주문
      * @param  array<string, mixed>  $attributes  배송지 값
      * @return void 반환값 없음
+     *
+     * @deprecated 1.4.2 — OrderRepositoryInterface::ensureSampleShippingAddress() 를 쓴다. 1.5.0 에서 제거
      */
     public function ensureSampleShippingAddress(Order $order, array $attributes): void;
 }

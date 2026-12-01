@@ -19,6 +19,7 @@
         <label class="flex-start gap-2 p-2 rounded cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700">
           <input type="radio" name="ext_update_vendor_mode" value="auto" checked="{{(_global.extUpdateVendorMode ?? 'auto') === 'auto'}}" class="radio mt-0.5">
             <on type="change">
+              <!-- vendor 설치 방식 — 자동(`--vendor-mode=auto`) -->
               <set-state target="global" extUpdateVendorMode="auto"/>
             </on>
           </input>
@@ -30,6 +31,7 @@
         <label class="flex-start gap-2 p-2 rounded cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700">
           <input type="radio" name="ext_update_vendor_mode" value="composer" checked="{{_global.extUpdateVendorMode === 'composer'}}" class="radio mt-0.5">
             <on type="change">
+              <!-- vendor 설치 방식 — composer 로 설치(`--vendor-mode=composer`) -->
               <set-state target="global" extUpdateVendorMode="composer"/>
             </on>
           </input>
@@ -41,6 +43,7 @@
         <label class="flex-start gap-2 p-2 rounded cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700">
           <input type="radio" name="ext_update_vendor_mode" value="bundled" checked="{{_global.extUpdateVendorMode === 'bundled'}}" class="radio mt-0.5">
             <on type="change">
+              <!-- vendor 설치 방식 — 함께 묶인 vendor 사용(`--vendor-mode=bundled`) -->
               <set-state target="global" extUpdateVendorMode="bundled"/>
             </on>
           </input>
@@ -58,6 +61,7 @@
         <label class="flex-start gap-2 p-2 rounded cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700">
           <input type="radio" name="ext_update_source" value="auto" checked="{{(_global.extUpdateSource ?? 'auto') === 'auto'}}" class="radio mt-0.5">
             <on type="change">
+              <!-- 새 판을 가져올 곳 — 자동(`--source=auto`) -->
               <set-state target="global" extUpdateSource="auto"/>
             </on>
           </input>
@@ -69,6 +73,7 @@
         <label class="flex-start gap-2 p-2 rounded cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700">
           <input type="radio" name="ext_update_source" value="bundled" checked="{{_global.extUpdateSource === 'bundled'}}" class="radio mt-0.5">
             <on type="change">
+              <!-- 새 판을 가져올 곳 — 번들(`--source=bundled`) -->
               <set-state target="global" extUpdateSource="bundled"/>
             </on>
           </input>
@@ -80,6 +85,7 @@
         <label class="flex-start gap-2 p-2 rounded cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700">
           <input type="radio" name="ext_update_source" value="github" checked="{{_global.extUpdateSource === 'github'}}" class="radio mt-0.5">
             <on type="change">
+              <!-- 새 판을 가져올 곳 — GitHub 공개 릴리스(`--source=github`) -->
               <set-state target="global" extUpdateSource="github"/>
             </on>
           </input>
@@ -98,6 +104,7 @@
         <label class="flex-start gap-2 p-2 rounded cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700">
           <input type="radio" name="ext_update_zip" value="" checked="{{(_global.extUpdateZipFile ?? '') === ''}}" class="radio mt-0.5">
             <on type="change">
+              <!-- 직접 올린 ZIP 사용 안 함 — 실행 버튼이 zip_file 을 싣지 않는다 -->
               <set-state target="global" extUpdateZipFile=""/>
             </on>
           </input>
@@ -110,6 +117,7 @@
         <label data-each="zipSource in _global.extUpdateManualSources ?? []" class="flex-start gap-2 p-2 rounded cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700">
           <input type="radio" name="ext_update_zip" value="{{zipSource.name}}" checked="{{_global.extUpdateZipFile === zipSource.name}}" class="radio mt-0.5">
             <on type="change">
+              <!-- 대기 폴더의 이 ZIP 으로 업데이트한다(`--zip`) -->
               <set-state target="global" extUpdateZipFile="{{zipSource.name}}"/>
             </on>
           </input>

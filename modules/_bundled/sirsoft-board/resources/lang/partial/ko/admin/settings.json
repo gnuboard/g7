@@ -196,9 +196,19 @@
       "max_file_size": "업로드 가능한 최대 파일 크기입니다 (MB 단위, {{min}}~{{max}})",
       "max_file_count": "게시글당 첨부 가능한 최대 파일 수입니다 ({{min}}~{{max}})",
       "allowed_extensions": "허용할 파일 확장자를 최소 1개 이상 입력하세요",
-      "use_comment_reaction": "댓글에도 반응 버튼을 답니다. 「반응 사용」을 켠 게시판에서만 동작합니다."
+      "use_comment_reaction": "댓글에도 반응 버튼을 답니다. 「반응 사용」을 켠 게시판에서만 동작합니다.",
+      "use_link": "ON 으로 설정하면 새 게시판의 글쓰기에 링크 칸이 생깁니다.",
+      "link_count": "새 게시판의 글 하나에 넣을 수 있는 링크 수 ({{min}}~{{max}}개)",
+      "show_download_count": "ON 으로 설정하면 새 게시판의 글 보기에 첨부 다운로드 횟수가 보입니다.",
+      "use_file_description": "ON 으로 설정하면 새 게시판에서 첨부 파일마다 설명을 쓸 수 있습니다."
     },
-    "use_comment_reaction": "댓글 반응 사용"
+    "use_comment_reaction": "댓글 반응 사용",
+    "use_link": "링크 사용",
+    "link_count": "링크 개수",
+    "show_download_count": "다운로드 횟수 표시",
+    "use_file_description": "파일 설명 사용",
+    "link_download_dedupe_minutes": "링크 클릭·다운로드 중복 방지 시간(분)",
+    "link_download_dedupe_minutes_hint": "같은 사람이 같은 링크나 첨부를 이 시간 안에 다시 눌러도 한 번만 셉니다. {{min}}~{{max}}분, 기본 30분입니다. 조회수 기준과는 따로입니다."
   },
   "options": {
     "date_display_format": {
@@ -285,7 +295,8 @@
       "comments.write": "댓글 작성/수정/삭제",
       "attachments.upload": "파일 업로드/삭제",
       "attachments.download": "파일 다운로드",
-      "manager": "게시판 관리"
+      "manager": "게시판 관리",
+      "posts.write-link": "링크 입력"
     }
   },
   "notification_channels": {
@@ -344,7 +355,11 @@
       "new_display_hours": "새글 표시 시간",
       "blocked_keywords": "금지어",
       "default_board_permissions": "기본 권한",
-      "manager": "게시판 관리"
+      "manager": "게시판 관리",
+      "use_link": "링크 사용",
+      "link_count": "링크 개수",
+      "show_download_count": "다운로드 횟수 표시",
+      "use_file_description": "파일 설명 사용"
     }
   },
   "bulk_apply_modal": {

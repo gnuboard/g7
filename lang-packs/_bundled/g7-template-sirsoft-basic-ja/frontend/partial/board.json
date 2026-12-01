@@ -161,7 +161,8 @@
     "title": "添付ファイル",
     "download": "ダウンロード",
     "size": "ファイルサイズ",
-    "download_no_permission": "ダウンロード権限がありません"
+    "download_no_permission": "ダウンロード権限がありません",
+    "download_count": "ダウンロード {{count}}"
   },
   "prev": "前の投稿",
   "next": "次の投稿",
@@ -201,7 +202,13 @@
     "reply_to": "返信対象",
     "view_original": "原文を表示",
     "show_full_content": "全文を表示",
-    "hide_content": "折りたたむ"
+    "hide_content": "折りたたむ",
+    "links": "リンク",
+    "link_url_label": "リンク{{n}}のアドレス",
+    "link_title_label": "リンク{{n}}の表示名",
+    "link_url_placeholder": "https://",
+    "link_title_placeholder": "表示名（任意）",
+    "attachment_description_placeholder": "ファイルの説明（任意）"
   },
   "popular": {
     "title": "人気投稿",
@@ -251,5 +258,9 @@
     "title": "タイトル",
     "content": "内容",
     "author": "作成者"
+  },
+  "links": {
+    "title": "リンク",
+    "click_count": "クリック {{count}}"
   }
 }

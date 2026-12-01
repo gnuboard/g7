@@ -218,6 +218,15 @@ interface ReactionRepositoryInterface
     public function deleteByUser(int $userId): EloquentCollection;
 
     /**
+     * 대상(글·댓글)들에 달린 반응을 모두 지웁니다 (대상 영구 삭제 — 대상보다 먼저 부른다).
+     *
+     * @param  string  $targetType  대상 종류 (post | comment)
+     * @param  array<int, int>  $targetIds  대상 ID 목록
+     * @return int 지운 행 수
+     */
+    public function deleteByTargets(string $targetType, array $targetIds): int;
+
+    /**
      * 회원의 반응 요약(총계·대상별·최근)을 반환합니다.
      *
      * @param  int  $userId  사용자 ID

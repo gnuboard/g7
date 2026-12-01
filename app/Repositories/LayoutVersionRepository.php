@@ -110,6 +110,8 @@ class LayoutVersionRepository implements LayoutVersionRepositoryInterface
      * @return TemplateLayoutVersion 복원 후 생성된 새 버전 모델
      *
      * @throws ModelNotFoundException 버전을 찾을 수 없는 경우
+     *
+     * @deprecated 7.2.2 — LayoutService::restoreVersion() 을 쓴다. 7.3.0 에서 제거
      */
     public function restoreVersion(int $layoutId, int $versionId): TemplateLayoutVersion
     {
@@ -131,6 +133,7 @@ class LayoutVersionRepository implements LayoutVersionRepositoryInterface
 
             // 3. 레이아웃을 복원할 content로 업데이트 — lock_version 도 올린다. 복원 직전 화면을 열어 둔
             //    다른 편집기가 옛 lock 으로 저장하면 409 가 나야 복원 결과가 조용히 덮이지 않는다.
+            // audit:allow repository-foreign-model-write reason: 7.2.2 deprecated 호환 경로(외부 확장용) — 7.3.0 제거, 번들 코드는 서비스 경로를 쓴다
             $layout->update([
                 'content' => $restoredContent,
                 'lock_version' => ((int) ($layout->lock_version ?? 0)) + 1,
@@ -218,5 +221,22 @@ class LayoutVersionRepository implements LayoutVersionRepositoryInterface
         }
 
         return $updated;
+    }
+
+    /**
+     * 레이아웃 행들의 버전 이력을 지웁니다.
+     *
+     * @param  array<int, int>  $layoutIds  레이아웃 ID 목록 (빈 값·0 은 건너뛴다)
+     * @return int 지운 버전 행 수
+     */
+    public function deleteByLayoutIds(array $layoutIds): int
+    {
+        $deleted = 0;
+
+        foreach (array_chunk(array_values(array_filter($layoutIds)), 500) as $chunk) {
+            $deleted += $this->model->newQuery()->whereIn('layout_id', $chunk)->delete();
+        }
+
+        return $deleted;
     }
 }

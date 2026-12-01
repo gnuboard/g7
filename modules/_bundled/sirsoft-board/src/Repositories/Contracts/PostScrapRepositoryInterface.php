@@ -131,6 +131,14 @@ interface PostScrapRepositoryInterface
     public function deleteByUser(int $userId): Collection;
 
     /**
+     * 글들의 스크랩을 모두 지웁니다 (글 영구 삭제 — 글보다 먼저 부른다).
+     *
+     * @param  array<int, int>  $postIds  게시글 ID 목록
+     * @return int 지운 행 수
+     */
+    public function deleteByPostIds(array $postIds): int;
+
+    /**
      * 회원의 스크랩 요약(건수·최근 스크랩 시각)을 조회합니다.
      *
      * @param  int  $userId  회원 ID

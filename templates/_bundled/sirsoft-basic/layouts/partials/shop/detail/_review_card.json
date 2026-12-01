@@ -140,6 +140,7 @@
             "name": "HtmlContent",
             "if": "{{review.content_mode === 'html'}}",
             "props": {
+                "ugcLinks": true,
                 "content": "{{review.content ?? ''}}",
                 "isHtml": true,
                 "className": "text-gray-700 dark:text-gray-300 mb-3 text-sm prose prose-sm dark:prose-invert max-w-none"

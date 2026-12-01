@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Modules\Sirsoft\Ecommerce\Enums\CancelStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\RefundSourceTypeEnum;
+use Modules\Sirsoft\Ecommerce\Models\OrderCancel;
 use Modules\Sirsoft\Ecommerce\Models\OrderCancelOption;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderCancelOptionRepositoryInterface;
 
@@ -91,5 +92,30 @@ class OrderCancelOptionRepository implements OrderCancelOptionRepositoryInterfac
         return $this->model->newQuery()
             ->where('order_cancel_id', $cancelId)
             ->get();
+    }
+
+    /**
+     * 주문에 딸린 취소 상품 행을 모두 삭제합니다. (개인정보 보유기간 삭제)
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function deleteByOrderId(int $orderId): int
+    {
+        return $this->model->newQuery()->where('order_id', $orderId)->delete();
+    }
+
+    /**
+     * 그 주문의 취소신청서에 딸린 취소 상품 행을 모두 삭제합니다. (신청서 헤더의 주문 ID 기준)
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function deleteByClaimsOfOrder(int $orderId): int
+    {
+        // 취소신청서 헤더는 읽기만 한다(서브쿼리) — 헤더 행 삭제는 그 전용 저장소가 맡는다.
+        $cancelIds = OrderCancel::query()->where('order_id', $orderId)->select('id');
+
+        return $this->model->newQuery()->whereIn('order_cancel_id', $cancelIds)->delete();
     }
 }

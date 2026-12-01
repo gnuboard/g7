@@ -9,9 +9,11 @@ use Illuminate\Validation\Rule;
 use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ProvidesFallbackRuleMessages;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesAttachmentCount;
+use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesPostLinks;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesTempKey;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Rules\BlockedKeywordsRule;
+use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
 
 /**
  * 사용자 게시글 수정 요청 폼 검증
@@ -23,8 +25,10 @@ use Modules\Sirsoft\Board\Rules\BlockedKeywordsRule;
  */
 class UpdatePostRequest extends FormRequest
 {
+    use ChecksBoardPermission;
     use ProvidesFallbackRuleMessages;
     use ValidatesAttachmentCount;
+    use ValidatesPostLinks;
     use ValidatesTempKey;
 
     /**
@@ -59,6 +63,9 @@ class UpdatePostRequest extends FormRequest
         if ($merge) {
             $this->merge($merge);
         }
+
+        // 링크: 빈 칸 제거·공백 정리·스킴 없는 주소에 https:// (ValidatesPostLinks)
+        $this->normalizePostLinksInput();
     }
 
     /**
@@ -114,6 +121,10 @@ class UpdatePostRequest extends FormRequest
             'verification_token' => ['nullable', 'string', 'max:255'],
         ];
 
+        // 링크·첨부 설명 — 수정은 저장된 링크 수까지 상한을 넓힌다(S15)
+        $postId = $this->route('id');
+        $rules += $this->postLinkRules($board, is_numeric($postId) ? (int) $postId : null, $this->canWriteLink((string) $slug));
+
         // 훅: 모듈/플러그인이 validation rules를 동적으로 추가할 수 있도록 필터 제공
         return HookManager::applyFilters('sirsoft-board.user_post.update_validation_rules', $rules, $this);
     }
@@ -125,7 +136,7 @@ class UpdatePostRequest extends FormRequest
      */
     public function messages(): array
     {
-        return [
+        return $this->postLinkMessages() + [
             'title.required' => __('sirsoft-board::validation.post.title.required'),
             'title.min' => __('sirsoft-board::validation.post.title.min'),
             'title.max' => __('sirsoft-board::validation.post.title.max'),
@@ -144,7 +155,7 @@ class UpdatePostRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return [
+        return $this->postLinkAttributes() + [
             'title' => __('sirsoft-board::validation.attributes.post.title'),
             'content' => __('sirsoft-board::validation.attributes.post.content'),
             'content_mode' => __('sirsoft-board::validation.attributes.post.content_mode'),

@@ -605,6 +605,7 @@
                                                                 },
                                                                 "actions": [
                                                                     {
+                                                                        "comment": "기간 단추 — 고른 기간을 담고 성과 지표를 다시 불러온다",
                                                                         "type": "click",
                                                                         "handler": "sequence",
                                                                         "actions": [

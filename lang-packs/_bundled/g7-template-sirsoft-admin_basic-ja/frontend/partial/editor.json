@@ -584,6 +584,15 @@
     "fu_primary_sel": {
       "label": "代表選択を許可"
     },
+    "fu_enable_desc": {
+      "label": "ファイル説明欄"
+    },
+    "fu_desc_max_length": {
+      "label": "説明の最大文字数"
+    },
+    "fu_desc_placeholder": {
+      "label": "説明のプレースホルダー"
+    },
     "dg_pagination": {
       "label": "ページネーション"
     },
@@ -737,6 +746,9 @@
     },
     "hc_is_html": {
       "label": "HTMLレンダリング"
+    },
+    "hc_ugc_links": {
+      "label": "会員作成リンクの rel 整理"
     },
     "he_multilingual": {
       "label": "多言語"

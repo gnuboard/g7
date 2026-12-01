@@ -4,6 +4,12 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.2.2] - 2026-11-29
+
+### Fixed
+
+- 검색엔진이 읽는 화면(봇 화면)에서 쿠키 동의 배너의 항목 목록과 마이페이지 동의 내역이 비어 나오던 문제를 고쳤습니다. 사람이 보는 화면은 종전과 같습니다.
+
 ## [1.2.1] - 2026-11-27
 
 ### Changed

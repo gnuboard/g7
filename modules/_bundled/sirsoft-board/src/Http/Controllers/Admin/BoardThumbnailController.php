@@ -8,6 +8,7 @@ use App\Support\SafeExceptionMessage;
 use Illuminate\Http\JsonResponse;
 use Modules\Sirsoft\Board\Http\Requests\Admin\BoardThumbnailPurgeRequest;
 use Modules\Sirsoft\Board\Services\BoardService;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
  * 게시판 하나의 썸네일 비우기 (게시판 수정 화면 「이 게시판 썸네일 삭제」)
@@ -44,7 +45,8 @@ class BoardThumbnailController extends AdminBaseController
     public function purge(BoardThumbnailPurgeRequest $request, string $slug): JsonResponse
     {
         try {
-            if (! $this->boardService->getBoardBySlug($slug)) {
+            // 비우기는 쓰기 동작이라 읽기 범위가 아니라 그 게시판의 수정 범위를 본다
+            if (! $this->boardService->getBoardForUpdateBySlug($slug)) {
                 return $this->notFound('sirsoft-board::messages.boards.error_404', ['slug' => $slug]);
             }
 
@@ -54,6 +56,8 @@ class BoardThumbnailController extends AdminBaseController
                 'deleted' => (int) ($result['deleted'][self::SOURCE] ?? 0),
                 'next_cursor' => $result['next_cursor'],
             ]);
+        } catch (AccessDeniedHttpException $e) {
+            return $this->error('auth.scope_denied', 403);
         } catch (\Exception $e) {
             return $this->error('common.error_occurred', 500, ['error' => SafeExceptionMessage::for($e, ['operation' => __METHOD__])]);
         }
@@ -73,6 +77,8 @@ class BoardThumbnailController extends AdminBaseController
             }
 
             return $this->success('thumbnail.messages.estimated', $this->thumbnails->estimate(ThumbnailAdminService::LOCATION_ALL, null, self::SOURCE, $slug));
+        } catch (AccessDeniedHttpException $e) {
+            return $this->error('auth.scope_denied', 403);
         } catch (\Exception $e) {
             return $this->error('common.error_occurred', 500, ['error' => SafeExceptionMessage::for($e, ['operation' => __METHOD__])]);
         }

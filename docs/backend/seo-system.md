@@ -70,7 +70,8 @@ Request → web.php catch-all → SeoMiddleware (봇 감지)
 | SeoCacheManager | 캐시 관리 (file/redis) |
 | BotDetector | User-Agent 기반 봇 감지 |
 | ExpressionEvaluator | `{{}}` 바인딩 표현식 평가 |
-| ComponentHtmlMapper | 컴포넌트→HTML 태그 매핑 |
+| ComponentHtmlMapper | 컴포넌트→HTML 태그 매핑 (반복 source 는 `{{ }}` 식이거나 단순 점 경로만 읽는다 — 연산자가 든 식을 중괄호 없이 적으면 행이 나오지 않는다) |
+| HtmlSanitizer | 본문 HTML 정화. `sanitizeContent(..., ugcLinks: true)` 면 회원 작성 본문의 링크 rel 을 다시 정한다 — 일반 화면 HtmlContent `ugcLinks` 의 짝(다른 호스트 http(s) → `nofollow ugc`). 같은 사이트 기준은 `app.url` 의 호스트(포트 포함)다 |
 | DataSourceResolver | 내부 HTTP API 호출 (주소는 APP_URL 고정, 서명한 렌더 표식 헤더 동봉) |
 | SeoRenderRequest | 내부 호출 표식 헤더(`X-G7-Seo-Render`, 앱 키 서명) 생성·판정 — 받는 쪽이 열람 집계에서 뺀다 |
 | SeoUrl | 봇 화면 절대 URL·캐시 키 origin 의 단일 출처 (요청 Host 비의존). 계산은 코어 `App\Support\SiteUrl` 에 위임 — [routing.md](routing.md#절대-url-은-사이트-주소로-만든다) |

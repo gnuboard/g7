@@ -1177,7 +1177,10 @@ class ComponentHtmlMapper
             ? $evaluator->evaluate($props['imageSizes'], $context)
             : null;
 
-        return $this->htmlSanitizer()->sanitizeContent($content, $imageSizes);
+        // 회원 작성 본문(게시판 글·리뷰)은 링크 rel 을 다시 정한다 — 일반 화면 HtmlContent 의 ugcLinks 와 같은 규칙
+        $ugcLinks = $this->evaluateBooleanExpression($props['ugcLinks'] ?? false, $context, $evaluator);
+
+        return $this->htmlSanitizer()->sanitizeContent($content, $imageSizes, $ugcLinks);
     }
 
     /**

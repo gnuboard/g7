@@ -147,7 +147,10 @@
       "error": "신고 접수에 실패했습니다.",
       "report_target": "신고 대상: ",
       "comment_by_author": "{{author}}님의 댓글"
-    }
+    },
+    "download_count": "다운로드 {{count}}",
+    "links": "링크 ({{count}})",
+    "link_click_count": "클릭 {{count}}"
   },
   "form": {
     "description": "게시글을 작성하거나 수정합니다",
@@ -193,7 +196,13 @@
     "post_content": "게시글 내용",
     "parent_post_info": "원글 정보",
     "edit_title": "글 수정",
-    "create_title": "글 작성"
+    "create_title": "글 작성",
+    "links": "링크",
+    "link_url_label": "링크 {{n}} 주소",
+    "link_title_label": "링크 {{n}} 표시 이름",
+    "link_url_placeholder": "https://",
+    "link_title_placeholder": "표시 이름 (선택)",
+    "attachment_description_placeholder": "파일 설명 (선택)"
   },
   "messages": {
     "create_success": "게시글이 성공적으로 작성되었습니다",

@@ -62,6 +62,7 @@ class StoreBoardSettingsRequest extends FormRequest
             'basic_defaults.max_file_size',
             'basic_defaults.max_file_count',
             'basic_defaults.new_display_hours',
+            'basic_defaults.link_count',
             'report_policy.auto_hide_threshold',
             'report_policy.daily_report_limit',
             'report_policy.rejection_limit_count',
@@ -70,6 +71,7 @@ class StoreBoardSettingsRequest extends FormRequest
             'spam_security.comment_cooldown_seconds',
             'spam_security.report_cooldown_seconds',
             'spam_security.view_count_cache_ttl',
+            'spam_security.link_download_dedupe_minutes',
             'attachment_settings.purge_retention_days',
             'privacy_retention.ip_retention_days',
             'privacy_retention.guest_retention_days',
@@ -84,6 +86,9 @@ class StoreBoardSettingsRequest extends FormRequest
             'basic_defaults.use_reaction',
             'basic_defaults.use_comment_reaction',
             'basic_defaults.use_file_upload',
+            'basic_defaults.show_download_count',
+            'basic_defaults.use_file_description',
+            'basic_defaults.use_link',
             'basic_defaults.notify_admin_on_post',
             'basic_defaults.notify_author',
             'report_policy.notify_admin_on_report',
@@ -275,6 +280,10 @@ class StoreBoardSettingsRequest extends FormRequest
                 'sometimes', 'required', 'array', 'min:1',
             ],
             'basic_defaults.allowed_extensions.*' => ['string', 'max:20'],
+            'basic_defaults.show_download_count' => ['nullable', 'boolean'],
+            'basic_defaults.use_file_description' => ['nullable', 'boolean'],
+            'basic_defaults.use_link' => ['nullable', 'boolean'],
+            'basic_defaults.link_count' => ['nullable', 'integer', 'min:'.$this->boardLimit('link_count_min', 1), 'max:'.$this->boardLimit('link_count_max', 5)],
             'basic_defaults.notify_admin_on_post' => ['nullable', 'boolean'],
             'basic_defaults.notify_author' => ['nullable', 'boolean'],
             // 하한 기본값 0 = 신규 배지를 붙이지 않음 — 게시판별 값과 같은 범위를 쓴다(한쪽만 좁으면 기본값을 개별 게시판에 못 준다).
@@ -332,6 +341,7 @@ class StoreBoardSettingsRequest extends FormRequest
             'spam_security.comment_cooldown_seconds' => ['nullable', 'integer', 'min:'.$this->boardLimit('comment_cooldown_seconds_min', 0), 'max:'.$this->boardLimit('comment_cooldown_seconds_max', 3600)],
             'spam_security.report_cooldown_seconds' => ['nullable', 'integer', 'min:'.$this->boardLimit('report_cooldown_seconds_min', 0), 'max:'.$this->boardLimit('report_cooldown_seconds_max', 3600)],
             'spam_security.view_count_cache_ttl' => ['nullable', 'integer', 'min:'.$this->boardLimit('view_count_cache_ttl_min', 60), 'max:'.$this->boardLimit('view_count_cache_ttl_max', 604800)],
+            'spam_security.link_download_dedupe_minutes' => ['nullable', 'integer', 'min:'.$this->boardLimit('link_download_dedupe_minutes_min', 1), 'max:'.$this->boardLimit('link_download_dedupe_minutes_max', 1440)],
 
             // ========================================
             // seo (SEO 설정) 카테고리

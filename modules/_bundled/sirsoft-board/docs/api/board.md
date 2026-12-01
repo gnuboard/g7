@@ -112,6 +112,15 @@ FULLTEXT 연산자를 제거한 뒤 검색하며, 연산자만 입력한 경우�
 
 ---
 
+## 글 링크·첨부 설명·다운로드 수 (1.3.2)
+
+관리자 글 작성·수정(`POST …/admin/board/{slug}/posts`, `PUT …/posts/{id}`)도 사용자 경로와 같은 `links`·`attachment_descriptions` 를 받습니다
+(형식은 [boards.md](boards.md) 「글 링크·첨부 설명·다운로드 수」). 관리자 경로는 「링크 입력」 권한을 보지 않고 게시판 「링크 사용」만 봅니다.
+관리자 글 상세·수정 폼에는 `links` 가 실리고, 첨부의 `download_count` 는 게시판 표시 설정과 무관하게 늘 숫자이고, 첨부의 `description` 도 게시판 「파일 설명 사용」과 무관하게 저장값을 그대로 싣습니다 — 설정을 끈 뒤에도 운영자가 예전에 적힌 설명을 확인할 수 있게 하기 위해서입니다(사용자 경로는 꺼지면 `null`).
+관리자 첨부 내려받기(`GET …/admin/board/{slug}/attachments/download/{hash}`)는 다운로드 수를 올리지 않습니다.
+
+---
+
 
 ### POST /api/modules/sirsoft-board/admin/board/{slug}/attachments
 <!-- @generated:start:api.modules.sirsoft-board.admin.board.attachments.upload -->

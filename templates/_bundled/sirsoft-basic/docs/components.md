@@ -226,19 +226,21 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다.
 
 | 컴포넌트 | 설명 | 주요 Props |
 |----------|------|-----------|
-| `HtmlContent` | HTML 안전 렌더링 (DOMPurify XSS 방지). 코어 7.1.5+ 는 「본문 콘텐츠」 규칙(`G7Core.contentPolicy.sanitize`)으로 정화하고 외부 영상(`oembed`)을 플레이어로 바꾼다 — `purifyConfig.FORBID_TAGS` 는 규칙이 풀지 않는다. 검색엔진 정화기(`HtmlSanitizer`)와 같은 규칙을 쓴다 | content, text, isHtml, purifyConfig, imageSizes |
+| `HtmlContent` | HTML 안전 렌더링 (DOMPurify XSS 방지). 코어 7.1.5+ 는 「본문 콘텐츠」 규칙(`G7Core.contentPolicy.sanitize`)으로 정화하고 외부 영상(`oembed`)을 플레이어로 바꾼다 — `purifyConfig.FORBID_TAGS` 는 규칙이 풀지 않는다. 검색엔진 정화기(`HtmlSanitizer`)와 같은 규칙을 쓴다 | content, text, isHtml, purifyConfig, imageSizes, ugcLinks |
 | `HtmlEditor` | HTML/텍스트 에디터 (WYSIWYG, 미리보기) | name, value, placeholder, isHtml, showPreview, minHeight |
 | `RichTextEditor` | 리치 텍스트 에디터 | value, placeholder |
 | `ImageGallery` | 이미지 갤러리 (썸네일 + 메인 이미지) — 확대 창의 창 이름·단추 이름·「몇 장 중 몇 번째」 등 화면 읽기 이름은 `common.lightbox.*` 로 화면 언어를 따른다 | images |
 
+- **회원 작성 본문 링크(`ugcLinks`)**: 켜면 모든 `a[href]` 의 rel 을 다시 정한다 — 다른 호스트의 http(s) 링크는 작성자 rel 을 덮어 `noopener noreferrer nofollow ugc`, 같은 사이트·상대 주소·`#`·`?`·`mailto:` 는 작성자 rel 을 지우고 `target="_blank"` 면 `noopener noreferrer` 만 단다(`new URL(href, location.href)` 의 host 로 판정). 게시판 글·답글·리뷰처럼 회원이 쓴 본문 자리에서만 켜고, 운영자 본문(페이지 등)은 끈 채 둔다. 본문 확장점(`html_content`)을 대체하는 조각도 이 prop 을 넘겨야 한다. 봇 화면 짝은 `HtmlSanitizer::sanitizeContent(..., ugcLinks: true)`. 회귀 테스트: `src/components/composite/__tests__/HtmlContent.ugcLinks.test.tsx`.
 - **본문 이미지 srcset**: `HtmlContent` 는 서빙 경로 이미지의 `src` 를 본문 규격으로 바꾸고, img `width`(정수)를 알 때만 그 가로 **이하**의 숫자 규격 후보로 `srcset` 을 덮어쓴다. 후보 거르기는 코어 `G7Core.thumbnail.contentSrcsetWithin(src, width)` 한 곳이 하며(`src/support/contentImages.ts` → `src/support/thumbnail.ts` 어댑터), 봇 화면 `HtmlSanitizer` 와 같은 규칙이다. 그 함수가 없는 코어에서는 `srcset` 을 붙이지 않는다(원본보다 큰 후보를 싣지 않는다). 회귀 테스트: `src/components/composite/__tests__/ThumbnailComponents.test.tsx`.
 
 #### 파일/미디어
 
 | 컴포넌트 | 설명 | 주요 Props |
 |----------|------|-----------|
-| `FileUploader` | 파일 업로드 | accept, maxSize, multiple |
+| `FileUploader` | 파일 업로드 | accept, maxSize, multiple, enableDescription, descriptionMaxLength, descriptionPlaceholder |
 
+- **파일 설명 칸(`enableDescription`)**: 켜면 항목마다 한 줄 설명 칸을 둔다(`descriptionMaxLength` 기본 255, `descriptionPlaceholder` 기본 `$t:attachment.description_placeholder`). 처음 값은 `initialFiles[i].description`, 결과(`uploadedAttachments`·`existingFiles`·`allFiles`)와 변경 콜백 항목에 `.description`(앞뒤 공백 제거, 비면 `null`)이 실린다. 대기 파일 설명은 업로드 뒤 그 첨부로 옮기고 업로드 요청에는 싣지 않는다. 꺼져 있으면 칸이 없고 결과 모양도 종전 그대로다. 계약 선택 키 `ui.description` 과 같다 — 코어 문서 `docs/extension/attachment-uploader.md`. 회귀 테스트: `src/components/composite/__tests__/FileUploaderDescription.test.tsx`.
 - **키보드 초점 자리**: 항목의 「삭제」로 항목이 사라지면 초점은 다음 항목(없으면 이전 항목, 둘 다 없으면 「추가」 타일, 목록이 비면 드롭존)의 같은 단추로 간다. 빈 드롭존이나 「추가」 타일로 파일을 고른 뒤 그 요소가 사라지면 「추가」 타일(한도가 차서 없으면 새로 추가된 첫 항목)로 간다. 삭제 확인 창을 거친 삭제도 같다. 초점이 업로더 밖으로 나간 뒤에는 끌어오지 않는다. 자리 판정은 항목 루트의 `data-uploader-item` 과 단추의 `data-uploader-action`(`pick`·`add`·`primary`·`drag`·`download`·`retry`·`remove`)으로 하므로 이 표식을 지우지 않는다. 회귀 테스트: `src/components/composite/__tests__/FileUploaderFocusRecovery.test.tsx`.
 - **언어 전환 인계**: 화면 언어를 바꾸면 엔진이 같은 화면을 새로 마운트한다. 업로더는 언어 전환 중에 내려갈 때만 아직 올리지 않은 대기 파일과 끌어 놓은 순서를 `G7Core.locale.handoff` 에 맡기고(키: 경로 + collection + 업로드 시점), 새 인스턴스가 마운트 때 한 번 꺼내 이어 쓴다. 올리던 항목은 대기 상태로 되돌린다. 일반 화면 이동에서는 맡기지 않는다(engine-v1.79.0). 회귀 테스트: `src/components/composite/__tests__/FileUploaderLocaleHandoff.test.tsx`.
 - **생략한 배열 속성의 기본값**: `initialFiles`·`roleIds` 를 생략하면 모듈 상수인 얼린 빈 배열을 쓴다(렌더마다 새 배열을 기본값으로 만들면 `initialFiles` 동기화 effect 가 끝없이 돈다). 훅은 같은 ID 목록이 새 배열로 들어와도 이전 참조를 쓴다. 회귀 테스트: `src/components/composite/__tests__/FileUploaderDefaultInitialFiles.test.tsx`.

@@ -19,9 +19,9 @@
 ### Changed
 
 - 프로필 이미지 용량 오류 문구가 2MB 고정 대신 사이트 설정 상한(`:size`)을 알립니다(`user.validation.avatar_max`).
+- 웹 코어 업데이트 마무리의 확장 오토로드·훅 캐시 재생성 실패 안내(`settings.core_update.web.log_finalize_autoload_failed`) 일본어 번역에, SSH 없이 FTP 로 캐시 파일을 지우는 방법을 원문과 같이 덧붙였습니다.
 
 빌드 스크립트의 번역 API 를 쓸 수 없어 이번 문구는 세션이 같은 팩의 기존 표현에 맞춰 직접 번역했습니다.
-
 
 ## [1.2.1] - 2026-11-27
 

@@ -30,6 +30,7 @@ trait MapsBoardSettingAttributes
         'use_file_upload', 'max_file_size', 'max_file_count',
         'allowed_extensions', 'notify_admin_on_post', 'notify_author',
         'new_display_hours',
+        'show_download_count', 'use_file_description', 'use_link', 'link_count',
     ];
 
     /**

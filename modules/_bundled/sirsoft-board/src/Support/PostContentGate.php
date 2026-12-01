@@ -1,0 +1,132 @@
+<?php
+
+namespace Modules\Sirsoft\Board\Support;
+
+use App\Enums\PermissionType;
+use App\Helpers\PermissionHelper;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Modules\Sirsoft\Board\Enums\PostStatus;
+use Modules\Sirsoft\Board\Models\Post;
+use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
+
+/**
+ * 게시글 본문을 이 요청에 보여도 되는지 판정합니다 (삭제·블라인드·비밀 3단 게이트).
+ *
+ * 글 상세 본문(PostResource 의 content)·첨부 목록·링크 목록 직렬화, 링크 클릭 집계 API, 사용자 상세 조회수가
+ * 모두 이 판정 하나를 쓴다. 같은 규칙을 경로마다 복사하면 한쪽만 고쳐져 어긋난다(KVE-2026-1914 규율).
+ *
+ * - 삭제된 글: 게시판 관리자만 (Admin 화면: admin.manage / 사용자 화면: manager 또는 admin.manage). 작성자 본인은 아니다.
+ * - 블라인드 글: 회원 작성자 본인 또는 게시판 관리자 (비밀번호·posts.read-secret 은 인정하지 않는다 — 운영 제재)
+ * - 비밀글: SecretContentGate::canView() (작성자·비밀번호 확인·비밀글 열람 권한·게시판 관리자·스레드 경로)
+ */
+class PostContentGate
+{
+    use ChecksBoardPermission;
+
+    /**
+     * 이 요청이 글 본문(과 본문에 딸린 첨부·링크)을 받을 수 있는지 판정합니다.
+     *
+     * @param  Post  $post  대상 게시글
+     * @param  Request  $request  HTTP 요청
+     * @param  string|null  $slug  게시판 슬러그 (없으면 관리 권한 판정을 할 수 없어 관리자 예외가 닫힌다)
+     * @return bool 본문 열람 가능 여부
+     */
+    public function canReadBody(Post $post, Request $request, ?string $slug): bool
+    {
+        if ($post->deleted_at && ! $this->canViewDeleted($request, $slug)) {
+            return false;
+        }
+
+        if ($post->status === PostStatus::Blinded && ! $this->canViewBlinded($post->user_id, $request, $slug)) {
+            return false;
+        }
+
+        if ($post->is_secret && ! $this->canViewSecret($post, $request)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * 사용자 목록 검색에서 이 게시판의 **모든** 비밀글 본문으로 걸려도 되는 사람인지 판정합니다.
+     *
+     * 게시판 관리 권한(manager·admin.manage) 보유자, 또는 비밀글 열람 권한(posts.read-secret)을 게시판 전체 범위로 가진 사람만
+     * 참. 「본인만/소유 역할」 범위·비밀번호로 연 비회원 글·스레드 경로 독자는 거짓 — 검색 쿼리에서 글마다 SecretContentGate 를
+     * 돌릴 수 없어 좁게 연다(본문 매칭이 덜 될 뿐, 제목 검색과 내 비밀글 본문 검색은 그대로 걸린다).
+     *
+     * @param  string  $slug  게시판 슬러그
+     * @return bool 모든 비밀글 본문 매칭 허용 여부
+     */
+    public function canSearchAllSecretBodies(string $slug): bool
+    {
+        if ($this->hasBoardManagePermission($slug)) {
+            return true;
+        }
+
+        $identifier = "sirsoft-board.{$slug}.posts.read-secret";
+
+        return $this->checkBoardPermission($slug, 'posts.read-secret', PermissionType::User)
+            && PermissionHelper::getEffectiveScope($identifier) === null;
+    }
+
+    /**
+     * 비밀글 원문 열람 가능 여부 (SecretContentGate 위임).
+     *
+     * @param  Post  $post  대상 게시글
+     * @param  Request|null  $request  HTTP 요청
+     * @return bool 열람 가능 여부
+     */
+    public function canViewSecret(Post $post, ?Request $request = null): bool
+    {
+        return app(SecretContentGate::class)->canView($post, $request);
+    }
+
+    /**
+     * 블라인드 글 원문 열람 가능 여부 — 회원 작성자 본인 또는 게시판 관리자.
+     *
+     * @param  int|null  $authorId  글 작성자 회원 ID (비회원 글이면 null — 본인 판정 불가)
+     * @param  Request  $request  HTTP 요청
+     * @param  string|null  $slug  게시판 슬러그
+     * @return bool 열람 가능 여부
+     */
+    public function canViewBlinded(?int $authorId, Request $request, ?string $slug): bool
+    {
+        $user = Auth::user();
+        if ($user && $authorId && $authorId === $user->id) {
+            return true;
+        }
+
+        if (! $slug) {
+            return false;
+        }
+
+        if ($this->isAdminRequest($request)) {
+            return $this->checkBoardPermission($slug, 'admin.manage');
+        }
+
+        return $this->checkBoardPermission($slug, 'manager', PermissionType::User);
+    }
+
+    /**
+     * 삭제된 글 원문 열람 가능 여부 — 게시판 관리자만.
+     *
+     * @param  Request  $request  HTTP 요청
+     * @param  string|null  $slug  게시판 슬러그
+     * @return bool 열람 가능 여부
+     */
+    public function canViewDeleted(Request $request, ?string $slug): bool
+    {
+        if (! $slug) {
+            return false;
+        }
+
+        if ($this->isAdminRequest($request)) {
+            return $this->checkBoardPermission($slug, 'admin.manage');
+        }
+
+        return $this->checkBoardPermission($slug, 'manager', PermissionType::User)
+            || $this->checkBoardPermission($slug, 'admin.manage');
+    }
+}

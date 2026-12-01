@@ -174,6 +174,7 @@
         <span class="gpp:text-sm g7pp-text-muted">$t:sirsoft-popup.admin.metrics.period_label</span>
         <button data-each="p in {{['7d', '30d', '90d', 'all']}}" type="button" aria-pressed="{{(query.metrics_period || '30d') === p}}" class="{{(query.metrics_period || '30d') === p ? 'g7pp-btn g7pp-btn-primary gpp:text-xs gpp:px-3 gpp:py-1' : 'g7pp-btn g7pp-btn-secondary gpp:text-xs gpp:px-3 gpp:py-1'}}">
           <on type="click">
+            <!-- 성과 기간 단추 — 기간을 주소 쿼리에 싣는다(기본 30d 는 쿼리에서 뺀다) -->
             <navigate path="/admin/plugins/sirsoft-popup/popups" :mergeQuery="true" :replace="true" transition_overlay_target="popup_datagrid__body">
               <query metrics_period="{{p === '30d' ? undefined : p}}"/>
             </navigate>

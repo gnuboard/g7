@@ -38,6 +38,7 @@ use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Repositories\Contracts\AttachmentRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\CommentRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\PostLinkRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Modules\Sirsoft\Board\Services\Concerns\ResolvesRowStorage;
 use Modules\Sirsoft\Board\Services\ContentMedia\BoardContentMediaService;
@@ -95,6 +96,7 @@ class BoardService
      * @param  StorageInterface  $storage  스토리지 드라이버
      * @param  RoleRepositoryInterface  $roleRepository  코어 역할 리포지토리 (게시판별 역할 동기화용)
      * @param  UserRepositoryInterface  $userRepository  코어 사용자 리포지토리 (통계·UUID 변환용)
+     * @param  PostLinkRepositoryInterface  $postLinkRepository  글 링크 리포지토리 (게시판 영구 삭제 때 링크를 글보다 먼저 지움)
      */
     public function __construct(
         private BoardRepositoryInterface $boardRepository,
@@ -108,7 +110,8 @@ class BoardService
         private MenuRepositoryInterface $menuRepository,
         private StorageInterface $storage,
         private RoleRepositoryInterface $roleRepository,
-        private UserRepositoryInterface $userRepository
+        private UserRepositoryInterface $userRepository,
+        private PostLinkRepositoryInterface $postLinkRepository
     ) {}
 
     /**
@@ -203,6 +206,27 @@ class BoardService
 
         // 권한 스코프 접근 체크 (본인만/역할/전체)
         if ($checkScope && $board && ! PermissionHelper::checkScopeAccess($board, 'sirsoft-board.boards.read')) {
+            throw new AccessDeniedHttpException(__('auth.scope_denied'));
+        }
+
+        return $board;
+    }
+
+    /**
+     * 슬러그로 게시판을 찾되 수정 범위(`sirsoft-board.boards.update` 스코프)까지 확인합니다.
+     *
+     * 게시판 하나에 쓰기 동작(썸네일 비우기 등)을 할 때 쓴다 — `getBoardBySlug()` 는 읽기 범위만 본다.
+     *
+     * @param  string  $slug  게시판 슬러그
+     * @return Board|null 게시판 모델 (없으면 null)
+     *
+     * @throws AccessDeniedHttpException 읽기 또는 수정 범위 밖의 게시판인 경우
+     */
+    public function getBoardForUpdateBySlug(string $slug): ?Board
+    {
+        $board = $this->getBoardBySlug($slug);
+
+        if ($board && ! PermissionHelper::checkScopeAccess($board, 'sirsoft-board.boards.update')) {
             throw new AccessDeniedHttpException(__('auth.scope_denied'));
         }
 
@@ -896,6 +920,9 @@ class BoardService
                 // 비회원 글에 딸린 작성자 항목 값도 글과 함께 파기한다
                 $guestFields->purgeMany(GuestAuthorFields::OWNER_POST, $postIds);
             });
+
+            // 글 링크는 DB CASCADE 에 기대지 않고 글보다 먼저 링크 저장소로 지운다
+            $this->postLinkRepository->deleteByBoardId($board->id);
 
             $this->postRepository->forceDeleteByBoardId($board->id);
 

@@ -56,6 +56,7 @@ class LayoutDeletionService
     {
         return DB::transaction(function () use ($row, $reason, $template): bool {
             $logged = $this->snapshotLayout($row, $reason, $template);
+            $this->layoutVersions->deleteByLayoutIds([(int) $row->id]);
             $this->layouts->forceDelete($row);
 
             return $logged;
@@ -73,9 +74,13 @@ class LayoutDeletionService
     public function forceDeleteLayoutsBySource(string $identifier, LayoutSourceType $sourceType, string $reason): int
     {
         return DB::transaction(function () use ($identifier, $sourceType, $reason): int {
+            $ids = [];
             foreach ($this->layouts->getWithTrashedBySource($identifier, $sourceType) as $row) {
                 $this->snapshotLayout($row, $reason);
+                $ids[] = (int) $row->id;
             }
+
+            $this->layoutVersions->deleteByLayoutIds($ids);
 
             return $this->layouts->forceDeleteBySource($identifier, $sourceType);
         });
@@ -91,9 +96,13 @@ class LayoutDeletionService
     public function forceDeleteLayoutsByTemplate(int $templateId, string $reason): int
     {
         return DB::transaction(function () use ($templateId, $reason): int {
+            $ids = [];
             foreach ($this->layouts->getWithTrashedByTemplateId($templateId) as $row) {
                 $this->snapshotLayout($row, $reason);
+                $ids[] = (int) $row->id;
             }
+
+            $this->layoutVersions->deleteByLayoutIds($ids);
 
             return $this->layouts->deleteByTemplateId($templateId);
         });
@@ -110,6 +119,7 @@ class LayoutDeletionService
     {
         return DB::transaction(function () use ($row, $reason): bool {
             $logged = $this->snapshotExtension($row, $reason);
+            $this->extensionVersions->deleteByExtensionIds([(int) $row->id]);
             $this->extensions->forceDeleteRow($row);
 
             return $logged;
@@ -127,9 +137,13 @@ class LayoutDeletionService
     public function forceDeleteExtensionsBySource(LayoutSourceType $sourceType, string $identifier, string $reason): int
     {
         return DB::transaction(function () use ($sourceType, $identifier, $reason): int {
+            $ids = [];
             foreach ($this->extensions->getWithTrashedBySource($sourceType, $identifier) as $row) {
                 $this->snapshotExtension($row, $reason);
+                $ids[] = (int) $row->id;
             }
+
+            $this->extensionVersions->deleteByExtensionIds($ids);
 
             return $this->extensions->forceDeleteBySource($sourceType, $identifier);
         });
@@ -145,9 +159,13 @@ class LayoutDeletionService
     public function forceDeleteExtensionsByTemplate(int $templateId, string $reason): int
     {
         return DB::transaction(function () use ($templateId, $reason): int {
+            $ids = [];
             foreach ($this->extensions->getWithTrashedByTemplateId($templateId) as $row) {
                 $this->snapshotExtension($row, $reason);
+                $ids[] = (int) $row->id;
             }
+
+            $this->extensionVersions->deleteByExtensionIds($ids);
 
             return $this->extensions->deleteByTemplateId($templateId);
         });

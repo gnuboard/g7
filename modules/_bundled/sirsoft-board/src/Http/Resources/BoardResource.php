@@ -97,6 +97,12 @@ class BoardResource extends BaseApiResource
             'max_file_size' => $this->max_file_size,
             'max_file_count' => $this->max_file_count,
             'allowed_extensions' => $this->formatAllowedExtensions(),
+            'show_download_count' => (bool) $this->show_download_count,
+            'use_file_description' => (bool) $this->use_file_description,
+
+            // 링크 설정
+            'use_link' => (bool) $this->use_link,
+            'link_count' => (int) ($this->link_count ?? 2),
 
             // 본문 미디어 정책 — 폼 요청에만. 값이 있으면 「직접 정하기」 켬(use_custom), 없으면 null(첨부 정책을 따름).
             // fallback 은 지금 첨부 설정으로 만든 대체 정책(화면이 「따르는 값」으로 보여 준다)
@@ -149,6 +155,82 @@ class BoardResource extends BaseApiResource
                 : null,
 
             // 표준 권한 메타 (is_owner + permissions)
+            ...$this->resourceMeta($request),
+        ];
+    }
+
+    /**
+     * 공개(사용자) 응답용 게시판 정보를 배열로 변환합니다.
+     *
+     * 인증 없이 열리는 공개 게시판 상세(`GET boards/{slug}`)와 사용자 글쓰기 메타(`posts/form-meta` 의 board)가
+     * 쓴다. 관리자 설정 키(권한 역할 표·게시판 관리자·스텝 명단·금지어·알림 설정·활성 반응 유형 원본·
+     * 사용 여부·정렬 순서·메뉴 등록·본문 미디어 정책 원본·생성·수정 시각)는 싣지 않는다 — 전체 모양(toArray)을
+     * 그대로 내보내면 운영진 명단과 역할 구성이 비로그인 응답으로 수집됐다.
+     * 관리자 경로(form-data·관리자 상세·복사)는 toArray 그대로다.
+     *
+     * @param  Request  $request  HTTP 요청
+     * @return array<string, mixed> 공개용 배열
+     */
+    public function toPublicArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->getLocalizedName(),
+            'slug' => $this->slug,
+            'description' => $this->getLocalizedDescription(),
+            'type' => $this->type,
+            'categories' => $this->categories ?? [],
+
+            'per_page' => $this->per_page,
+            'per_page_mobile' => $this->per_page_mobile,
+            'order_by' => $this->order_by,
+            'order_direction' => $this->order_direction,
+
+            'show_view_count' => $this->show_view_count,
+            'secret_mode' => $this->secret_mode,
+            'use_comment' => $this->use_comment,
+            'use_reply' => $this->use_reply,
+            'max_reply_depth' => $this->max_reply_depth,
+            'reply_delete_policy' => $this->reply_delete_policy,
+            'secret_reply_visibility' => $this->secret_reply_visibility,
+            'use_report' => $this->use_report,
+            'use_scrap' => $this->use_scrap,
+            'use_reaction' => $this->use_reaction,
+            'use_comment_reaction' => $this->use_comment_reaction,
+            'reaction_type_options' => self::reactionsEnabled($this->resource)
+                ? self::buildReactionTypeOptions($this->active_reaction_types ?? [])
+                : [],
+            'comment_order' => $this->comment_order,
+            'max_comment_depth' => $this->max_comment_depth,
+
+            'min_title_length' => $this->min_title_length,
+            'max_title_length' => $this->max_title_length,
+            'min_content_length' => $this->min_content_length,
+            'max_content_length' => $this->max_content_length,
+            'min_comment_length' => $this->min_comment_length,
+            'max_comment_length' => $this->max_comment_length,
+
+            'use_file_upload' => $this->use_file_upload,
+            'max_file_size' => $this->max_file_size,
+            'max_file_count' => $this->max_file_count,
+            'allowed_extensions' => $this->formatAllowedExtensions(),
+            'show_download_count' => (bool) $this->show_download_count,
+            'use_file_description' => (bool) $this->use_file_description,
+            'use_link' => (bool) $this->use_link,
+            'link_count' => (int) ($this->link_count ?? 2),
+
+            'new_display_hours' => $this->new_display_hours ?? 24,
+
+            'category_post_counts' => isset($this->category_post_counts)
+                ? $this->category_post_counts
+                : null,
+            'posts_count' => isset($this->posts_count)
+                ? $this->posts_count
+                : null,
+            'user_abilities' => $request->has('include_user_abilities')
+                ? $this->getUserBoardAbilities($request)
+                : null,
+
             ...$this->resourceMeta($request),
         ];
     }
@@ -233,6 +315,10 @@ class BoardResource extends BaseApiResource
                 'use_comment_reaction' => $this->use_comment_reaction,
                 'secret_mode' => $this->secret_mode,
                 'show_view_count' => $this->show_view_count,
+                'use_link' => (bool) $this->use_link,
+                'link_count' => (int) ($this->link_count ?? 2),
+                'show_download_count' => (bool) $this->show_download_count,
+                'use_file_description' => (bool) $this->use_file_description,
                 'per_page' => $this->per_page,
                 'posts_per_page' => $this->per_page,
                 'posts_per_page_mobile' => $this->per_page_mobile ?? $this->per_page,
@@ -270,6 +356,10 @@ class BoardResource extends BaseApiResource
                 'secret_mode' => $this->secret_mode,
                 // 관리자 목록 「조회수」 열이 이 값으로 열을 감춘다(사용자 목록과 같은 자리)
                 'show_view_count' => $this->show_view_count,
+                'use_link' => (bool) $this->use_link,
+                'link_count' => (int) ($this->link_count ?? 2),
+                'show_download_count' => (bool) $this->show_download_count,
+                'use_file_description' => (bool) $this->use_file_description,
                 'per_page' => $this->per_page,
                 'per_page_mobile' => $this->per_page_mobile ?? $this->per_page,
                 'order_by' => $this->order_by instanceof \BackedEnum ? $this->order_by->value : ($this->order_by ?? 'created_at'),
@@ -537,6 +627,8 @@ class BoardResource extends BaseApiResource
                 // 글쓰기 화면의 공지 옵션 노출 게이트 — 관리 권한(can_manage) 없이 공지 등록 권한만
                 // 받은 역할(게시판 스텝 등)도 옵션을 볼 수 있어야 서버 판정(canSetNotice)과 맞는다
                 'can_write_notice' => "sirsoft-board.{$slug}.posts.write-notice",
+                // 글쓰기 화면의 링크 칸 노출 게이트 — 아래에서 서버 판정(canWriteLink)으로 다시 맞춘다
+                'can_write_link' => "sirsoft-board.{$slug}.posts.write-link",
                 // 유저 화면에서 관리자 게시판 화면 진입 게이트 (Admin 타입 admin.manage 보유자만 true)
                 'can_access_admin' => "sirsoft-board.{$slug}.admin.manage",
             ];
@@ -597,6 +689,12 @@ class BoardResource extends BaseApiResource
         // 화면이 잠겼다
         if ($isAdminRoute) {
             $result['can_write_notice'] = $user !== null && $this->canSetNotice((string) $slug);
+            // 관리자 글쓰기는 게시판 링크 사용이 켜져 있으면 늘 링크를 넣을 수 있다(관리자 글 저장 경로와 같은 판정)
+            $result['can_write_link'] = $user !== null;
+        } else {
+            // 링크 칸 노출은 서버 저장 판정(canWriteLink: 관리 권한 또는 링크 입력 권한)과 같은 값이어야 한다 —
+            // 관리 권한만 가진 게시판 관리자도 링크를 넣을 수 있다
+            $result['can_write_link'] = $this->canWriteLink((string) $slug);
         }
 
         return $result;

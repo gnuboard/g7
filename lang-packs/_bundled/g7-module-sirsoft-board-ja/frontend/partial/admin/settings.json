@@ -189,7 +189,11 @@
       "allowed_extensions": "許可するファイル拡張子を最低1つ以上入力してください",
       "use_scrap": "会員が投稿を個人フォルダに保存するスクラップ機能を有効化します",
       "use_reaction": "投稿に推薦/非推薦などのリアクションを残す機能を有効化します",
-      "use_comment_reaction": "コメントにもリアクションボタンを追加します。「リアクション使用」を有効にした掲示板でのみ動作します。"
+      "use_comment_reaction": "コメントにもリアクションボタンを追加します。「リアクション使用」を有効にした掲示板でのみ動作します。",
+      "use_link": "ONにすると、新しい掲示板の投稿フォームにリンク欄が表示されます。",
+      "link_count": "新しい掲示板で1件の投稿に入れられるリンク数（{{min}}〜{{max}}個）",
+      "show_download_count": "ONにすると、新しい掲示板の投稿ページに添付のダウンロード回数が表示されます。",
+      "use_file_description": "ONにすると、新しい掲示板で添付ファイルごとに説明を入力できます。"
     },
     "attachment_purge_enabled": "削除済み添付ファイルの永久削除",
     "attachment_purge_enabled_hint": "デフォルトは無効です。運営者が有効にしたときにのみ毎日の自動整理が動作します。有効にすると、削除されてから保存期間が経過した添付ファイルとそのレコードが永久削除されます。サーバーで直接実行する整理コマンドはこの設定に左右されません。",
@@ -198,7 +202,13 @@
     "use_scrap": "スクラップの使用",
     "use_reaction": "リアクション使用",
     "active_reaction_types": "使用するリアクションタイプを選択",
-    "use_comment_reaction": "コメントリアクション使用"
+    "use_comment_reaction": "コメントリアクション使用",
+    "use_link": "リンクを使用",
+    "link_count": "リンク数",
+    "show_download_count": "ダウンロード回数を表示",
+    "use_file_description": "ファイル説明を使用",
+    "link_download_dedupe_minutes": "リンククリック・ダウンロードの重複防止時間（分）",
+    "link_download_dedupe_minutes_hint": "同じ人が同じリンクや添付をこの時間内に再度押しても1回だけ数えます。{{min}}〜{{max}}分、既定は30分です。閲覧数の基準とは別です。"
   },
   "options": {
     "date_display_format": {
@@ -285,7 +295,8 @@
       "attachments.upload": "ファイルアップロード·削除",
       "attachments.download": "ファイルダウンロード",
       "manager": "掲示板管理",
-      "posts.write-notice": "お知らせ登録"
+      "posts.write-notice": "お知らせ登録",
+      "posts.write-link": "リンク入力"
     }
   },
   "notification_channels": {
@@ -343,7 +354,11 @@
       "manager": "掲示板管理",
       "use_scrap": "スクラップの使用",
       "use_reaction": "リアクション使用",
-      "use_comment_reaction": "コメントリアクション使用"
+      "use_comment_reaction": "コメントリアクション使用",
+      "use_link": "リンクを使用",
+      "link_count": "リンク数",
+      "show_download_count": "ダウンロード回数を表示",
+      "use_file_description": "ファイル説明を使用"
     },
     "select_boards_hint": "下記から一括適用する掲示板を検索して選択してください。"
   },

@@ -1,0 +1,20 @@
+feature: 관리자 글쓰기 링크 칸 — 입력값이 저장 본문 form.links 에 실린다
+
+description: |
+  관리자 글쓰기(`admin_board_post_form`)도 게시판 「링크 사용」이 켜지면 링크 칸(주소·표시 이름)을 링크 개수만큼 둔다.
+  칸마다 change 가 form.links 배열을 다시 만들며 바꾼 칸의 그 값만 바꾼다. 네이티브 입력의 change 는 식 문맥에 `$event`
+  스냅샷만 싣는다 — `$args` 를 읽으면 주소·표시 이름이 빠진 채 저장된다(브라우저 실측으로 발견, 사용자 글쓰기와 같은 결함).
+
+axes:
+  field: [url, title, description]
+
+effects:
+  - link_url_reaches_save_body
+  - link_title_reaches_save_body
+  - other_field_of_same_row_kept
+  - native_input_reads_event_not_args
+  - attachment_descriptions_reach_save_body
+  - unknown_uploader_items_keep_saved_description   # 작성·수정 두 저장 본문 — description 키가 없는 항목은 싣지 않는다
+
+test_files:
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-post-form-links.test.ts

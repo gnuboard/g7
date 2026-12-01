@@ -196,9 +196,19 @@
       "max_file_size": "Maximum file size for uploads (in MB, {{min}}–{{max}})",
       "max_file_count": "Maximum number of files per post ({{min}}–{{max}})",
       "allowed_extensions": "Enter at least one allowed file extension",
-      "use_comment_reaction": "Show reaction buttons on comments too. Works only on boards where \"Enable Reactions\" is on."
+      "use_comment_reaction": "Show reaction buttons on comments too. Works only on boards where \"Enable Reactions\" is on.",
+      "use_link": "When ON, new boards show link fields on the post form.",
+      "link_count": "How many links a post can have on new boards ({{min}} to {{max}})",
+      "show_download_count": "When ON, new boards show attachment download counts on the post page.",
+      "use_file_description": "When ON, writers on new boards can describe each attachment."
     },
-    "use_comment_reaction": "Enable Comment Reactions"
+    "use_comment_reaction": "Enable Comment Reactions",
+    "use_link": "Use Links",
+    "link_count": "Number of Links",
+    "show_download_count": "Show Download Count",
+    "use_file_description": "Use File Descriptions",
+    "link_download_dedupe_minutes": "Link Click and Download Duplicate Window (Minutes)",
+    "link_download_dedupe_minutes_hint": "Repeated clicks or downloads of the same link or attachment by the same person within this window count once. Range in minutes: {{min}}–{{max}} (default: 30). Separate from the view count window."
   },
   "options": {
     "date_display_format": {
@@ -285,7 +295,8 @@
       "comments.write": "Create/Edit/Delete Comments",
       "attachments.upload": "Upload/Delete Files",
       "attachments.download": "Download Files",
-      "manager": "Manage Board"
+      "manager": "Manage Board",
+      "posts.write-link": "Add Links"
     }
   },
   "notification_channels": {
@@ -344,7 +355,11 @@
       "new_display_hours": "New Post Display Hours",
       "blocked_keywords": "Blocked Keywords",
       "default_board_permissions": "Default Permissions",
-      "manager": "Manage Board"
+      "manager": "Manage Board",
+      "use_link": "Use Links",
+      "link_count": "Number of Links",
+      "show_download_count": "Show Download Count",
+      "use_file_description": "Use File Descriptions"
     }
   },
   "bulk_apply_modal": {

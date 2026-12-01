@@ -34,6 +34,7 @@ use Composer\Semver\Semver;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 
@@ -2242,7 +2243,7 @@ class LayoutExtensionService
         $extension = $this->getExtensionById($extensionId);
 
         // 버전 복원 (트랜잭션으로 처리됨)
-        $newVersion = $this->versionRepository->restoreVersion($extensionId, $versionId);
+        $newVersion = $this->restoreExtensionVersionRows($extensionId, $versionId);
 
         // 캐시 무효화
         $this->invalidateExtensionCache(
@@ -2254,6 +2255,48 @@ class LayoutExtensionService
         HookManager::doAction('core.layout_extension.after_version_restore', $newVersion, $extensionId, $versionId);
 
         return $newVersion;
+    }
+
+    /**
+     * 확장 조각을 버전 하나로 되돌리고 그 결과를 새 버전으로 남깁니다 (한 트랜잭션).
+     *
+     * 순서: ① 복원할 버전 ② 조각 현재 본문(변경 요약 기준) ③ 조각 본문 교체 + lock_version 증가
+     * ④ 복원 결과를 새 버전으로 저장. 조각 행은 조각 저장소가, 버전 행은 버전 저장소가 쓴다.
+     *
+     * @param  int  $extensionId  확장 ID
+     * @param  int  $versionId  복원할 버전 ID
+     * @return TemplateLayoutExtensionVersion 복원 후 생성된 새 버전
+     *
+     * @throws ModelNotFoundException 그 조각의 버전이 아니거나 조각이 없을 때
+     */
+    private function restoreExtensionVersionRows(int $extensionId, int $versionId): TemplateLayoutExtensionVersion
+    {
+        return DB::transaction(function () use ($extensionId, $versionId): TemplateLayoutExtensionVersion {
+            // 1. 복원할 버전 조회 — 다른 조각의 버전 ID 면 없는 것으로 본다
+            $versionToRestore = $this->versionRepository->getVersion($versionId);
+            if ($versionToRestore === null || (int) $versionToRestore->extension_id !== $extensionId) {
+                throw (new ModelNotFoundException)->setModel(TemplateLayoutExtensionVersion::class);
+            }
+
+            // 2. 확장 모델 조회 및 복원 직전 content 보관 (변경 요약 기준)
+            $extension = $this->repository->findById($extensionId);
+            if ($extension === null) {
+                throw (new ModelNotFoundException)->setModel(LayoutExtension::class, [$extensionId]);
+            }
+            // 원문 그대로 읽는다 — 캐스트는 `{}` 를 `[]` 로 만든다
+            $currentContent = LayoutEmptyObjects::rawPreserving($extension);
+            $restoredContent = LayoutEmptyObjects::rawPreserving($versionToRestore);
+
+            // 3. 확장을 복원할 content로 업데이트 — lock_version 도 올린다(레이아웃 본체와 동형).
+            $this->repository->saveModelAttributes($extension, [
+                'content' => $restoredContent,
+                'lock_version' => ((int) ($extension->lock_version ?? 0)) + 1,
+            ]);
+
+            // 4. 복원 결과를 새 버전으로 저장 — content 는 복원된 내용, changes_summary 는 복원
+            //    직전(currentContent) 대비 변경(레이아웃 본체와 동일 — 복원으로 줄면 삭제, 늘면 추가).
+            return $this->versionRepository->saveVersion($extensionId, $restoredContent, $currentContent);
+        });
     }
 
     /**

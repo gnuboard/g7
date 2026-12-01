@@ -118,6 +118,10 @@ return [
         'use_file_upload' => 'Use File Upload',
         'max_file_size' => 'Max File Size',
         'max_file_count' => 'Max File Count',
+        'use_link' => 'Use Links',
+        'link_count' => 'Number of Links',
+        'show_download_count' => 'Show Download Count',
+        'use_file_description' => 'Use File Descriptions',
 
         // BoardType
         'slug' => 'Slug',

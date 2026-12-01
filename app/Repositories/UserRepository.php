@@ -135,6 +135,7 @@ class UserRepository implements UserRepositoryInterface
      */
     public function deleteMenuPermissions(User $user): int
     {
+        // audit:allow repository-foreign-model-write reason: menu_permissions 는 전용 저장소가 없는 자식 행 — 부모 저장소가 지우는 7.2.0 계약(deleteMenuPermissions)
         return MenuPermission::query()->where('user_id', $user->id)->delete();
     }
 

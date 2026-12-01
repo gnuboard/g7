@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Contracts\Repositories\MemberNotificationRepositoryInterface;
+use App\Contracts\Repositories\UserRepositoryInterface;
 use App\Extension\HookManager;
 use Illuminate\Contracts\Pagination\Paginator;
 
@@ -19,10 +20,25 @@ class MemberNotificationService
      * MemberNotificationService 생성자
      *
      * @param  MemberNotificationRepositoryInterface  $repository  회원 알림함 리포지토리
+     * @param  UserRepositoryInterface  $userRepository  사용자 리포지토리 (회원 필터의 UUID 변환용)
      */
     public function __construct(
         private readonly MemberNotificationRepositoryInterface $repository,
+        private readonly UserRepositoryInterface $userRepository,
     ) {}
+
+    /**
+     * 회원 UUID 를 회원 ID 로 바꿉니다 (관리자 알림함 목록의 회원 필터).
+     *
+     * @param  string  $uuid  회원 UUID
+     * @return int|null 회원 ID (그런 회원이 없으면 null)
+     */
+    public function findUserIdByUuid(string $uuid): ?int
+    {
+        $id = $this->userRepository->findByUuid($uuid)?->id;
+
+        return $id !== null ? (int) $id : null;
+    }
 
     /**
      * 관리자용 전 회원 알림 목록을 조회합니다.

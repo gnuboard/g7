@@ -1,9 +1,10 @@
 <?php
 
+// audit:allow api-doc-coverage reason: 요청·응답 계약 불변 — 컨트롤러가 저장소 대신 서비스를 부르도록 계층만 정리(경로·파라미터·응답 모양·상태 코드 무변경, api:docgen --check drift 없음)
+
 namespace App\Http\Controllers\Api\Admin\Analytics;
 
 use App\Analytics\AnalyticsClock;
-use App\Contracts\Repositories\Analytics\ArchiveRunRepositoryInterface;
 use App\Enums\Analytics\ArchiveRunType;
 use App\Extension\HookManager;
 use App\Http\Controllers\Api\Base\AdminBaseController;
@@ -28,11 +29,9 @@ class ArchiveRunController extends AdminBaseController
     /**
      * 집계 실행 컨트롤러를 생성합니다.
      *
-     * @param  ArchiveRunRepositoryInterface  $runs  실행 이력 저장소
      * @param  ArchiveService  $archive  집계 서비스
      */
     public function __construct(
-        private readonly ArchiveRunRepositoryInterface $runs,
         private readonly ArchiveService $archive,
     ) {
         parent::__construct();
@@ -46,7 +45,7 @@ class ArchiveRunController extends AdminBaseController
      */
     public function index(ArchiveRunIndexRequest $request): JsonResponse
     {
-        $paginator = $this->runs->getPaginated(
+        $paginator = $this->archive->getRunsPaginated(
             array_filter([
                 'run_type' => $request->input('run_type'),
                 'status' => $request->input('status'),
@@ -73,7 +72,7 @@ class ArchiveRunController extends AdminBaseController
      */
     public function show(int $run): JsonResponse
     {
-        $found = $this->runs->findById($run);
+        $found = $this->archive->findRun($run);
 
         if ($found === null) {
             return $this->error('analytics.archive_runs.not_found', 404);

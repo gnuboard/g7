@@ -494,6 +494,7 @@
                                     "name": "html_content",
                                     "if": "{{post?.data?.parent?.status !== 'blinded' && !(post?.data?.parent?.is_secret && post?.data?.parent?.content === null)}}",
                                     "props": {
+                                        "ugcLinks": true,
                                         "content": "{{post?.data?.parent?.content ?? ''}}",
                                         "isHtml": "{{(post?.data?.parent?.content_mode ?? 'text') === 'html'}}",
                                         "className": "{{_local?.parentContentExpanded ? 'prose dark:prose-invert max-w-none' : '[&_img]:!hidden [&_table]:!hidden'}}"
@@ -503,6 +504,7 @@
                                             "type": "composite",
                                             "name": "HtmlContent",
                                             "props": {
+                                                "ugcLinks": true,
                                                 "content": "{{post?.data?.parent?.content ?? ''}}",
                                                 "isHtml": "{{(post?.data?.parent?.content_mode ?? 'text') === 'html'}}",
                                                 "className": "{{_local?.parentContentExpanded ? 'prose dark:prose-invert max-w-none' : '[&_img]:!hidden [&_table]:!hidden'}}"
@@ -685,6 +687,7 @@
                                     "type": "extension_point",
                                     "name": "html_content",
                                     "props": {
+                                        "ugcLinks": true,
                                         "content": "{{post?.data?.content ?? ''}}",
                                         "isHtml": "{{(post?.data?.content_mode ?? 'text') === 'html'}}",
                                         "className": "prose dark:prose-invert max-w-none"
@@ -694,6 +697,7 @@
                                             "type": "composite",
                                             "name": "HtmlContent",
                                             "props": {
+                                                "ugcLinks": true,
                                                 "content": "{{post?.data?.content ?? ''}}",
                                                 "isHtml": "{{(post?.data?.content_mode ?? 'text') === 'html'}}",
                                                 "className": "prose dark:prose-invert max-w-none"
@@ -1120,6 +1124,7 @@
                             "name": "html_content",
                             "if": "{{post?.data?.status !== 'blinded' && post?.data?.content !== null}}",
                             "props": {
+                                "ugcLinks": true,
                                 "content": "{{post?.data?.content ?? ''}}",
                                 "isHtml": "{{(post?.data?.content_mode ?? 'text') === 'html'}}",
                                 "className": "prose dark:prose-invert max-w-none mb-6"
@@ -1129,6 +1134,7 @@
                                     "type": "composite",
                                     "name": "HtmlContent",
                                     "props": {
+                                        "ugcLinks": true,
                                         "content": "{{post?.data?.content ?? ''}}",
                                         "isHtml": "{{(post?.data?.content_mode ?? 'text') === 'html'}}",
                                         "className": "prose dark:prose-invert max-w-none mb-6"
@@ -1137,6 +1143,10 @@
                             ]
                         }
                     ]
+                },
+                {
+                    "comment": "링크 — 노출 조건(링크 사용·잠금)은 조각의 루트가 들고 있다",
+                    "partial": "partials/board/show/_post_links.json"
                 },
                 {
                     "comment": "게시글 하단 바 — 반응(추천/비추천) 영역과 액션 버튼(답변/신고/수정/삭제)을 한 줄에 좌우로 배치. 반응은 왼쪽, 액션은 오른쪽. 휴대폰 폭에서는 두 묶음을 풀어(contents) 단추가 한 흐름으로 이어 채우게 한다 — 묶음마다 줄을 따로 써 3줄이 되던 것을 2줄로. 둘 중 하나만 표시될 때도 justify-between 으로 정렬 유지. 둘 다 없으면 바 자체 미노출.",

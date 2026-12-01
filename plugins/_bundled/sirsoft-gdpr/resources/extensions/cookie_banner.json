@@ -555,7 +555,7 @@
                                     "type": "basic",
                                     "name": "Div",
                                     "iteration": {
-                                        "source": "gdprPublicSettings?.data?.cookie_categories ?? []",
+                                        "source": "{{gdprPublicSettings?.data?.cookie_categories ?? []}}",
                                         "item_var": "category",
                                         "index_var": "categoryIdx"
                                     },

@@ -4,15 +4,24 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
-## [1.0.2] - 2026-11-28
+## [1.0.2] - 2026-11-29
 
 ### Added
 
 - 코어의 「가입 금지 메일 도메인」을 따릅니다. 자동 생성·동의 창 가입은 거절 사유 `email_domain_blocked` 로 로그인 화면에 돌아가고, 관리자 사전 등록은 422, SCIM 생성·메일 변경은 400(`invalidValue`)으로 거부합니다. 로그인할 때의 메일 동기화는 금지 도메인으로 바꾸지 않습니다(지금 메일로 계속 로그인). 이미 그 도메인인 회원의 다른 칸 갱신은 그대로 받습니다.
+- 확장 개발 API: IdP 저장소 계약(`IdentityProviderRepositoryInterface`)에 `markPeriodicChecked()`(마지막 주기 점검 시각 기록)를 추가했습니다. 이 계약을 직접 구현해 바인딩한 확장은 함께 구현해야 합니다.
 
 ### Changed
 
 - 이 플러그인은 코어 7.2.2 이상이 필요합니다(가입 금지 메일 도메인 판정을 코어에서 받습니다).
+
+### Deprecated
+
+- 연결 계정 저장소의 `markIdpChecked()` 를 사용 중단 예정으로 표시했습니다. 지금은 종전대로 동작하고 1.1.0 에서 제거합니다. 직접 부르는 확장은 IdP 저장소(`IdentityProviderRepositoryInterface`)의 `markPeriodicChecked()` 를 쓰세요.
+
+### Fixed
+
+- 검색엔진이 읽는 화면(봇 화면)에서 로그인 화면의 외부 로그인 버튼과 마이페이지의 연결 계정 목록이 비어 나오던 문제를 고쳤습니다. 사람이 보는 화면은 종전과 같습니다.
 
 ## [1.0.1] - 2026-11-27
 

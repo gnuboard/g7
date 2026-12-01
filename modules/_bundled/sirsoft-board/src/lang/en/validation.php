@@ -100,6 +100,25 @@ return [
         'min' => 'Maximum file count must be at least :min.',
         'max' => 'Maximum file count cannot exceed :max.',
     ],
+    'link_count' => [
+        'integer' => 'The number of links must be a number.',
+        'min' => 'The number of links must be at least :min.',
+        'max' => 'The number of links cannot exceed :max.',
+    ],
+    'links' => [
+        'array' => 'The links are not in a valid format.',
+        'max' => 'You can add up to :max links.',
+        'url_required' => 'Please enter a link address.',
+        'url_invalid' => 'Please enter a valid address starting with http or https.',
+        'url_max' => 'A link address cannot exceed :max characters.',
+        'title_max' => 'A link name cannot exceed :max characters.',
+        'title_invalid' => 'A link name must be text.',
+    ],
+    'attachment_descriptions' => [
+        'array' => 'The file descriptions are not in a valid format.',
+        'max' => 'A file description cannot exceed :max characters.',
+        'invalid' => 'A file description must be text.',
+    ],
     'allowed_extensions' => [
         'min' => 'At least one allowed file extension is required.',
     ],
@@ -401,6 +420,10 @@ return [
             'basic_defaults.notify_admin_on_post' => 'Notify Admin on Post',
             'basic_defaults.notify_author' => 'Notify Author',
             'basic_defaults.new_display_hours' => 'New Display Hours',
+            'basic_defaults.show_download_count' => 'Show Download Count',
+            'basic_defaults.use_file_description' => 'Use File Descriptions',
+            'basic_defaults.use_link' => 'Use Links',
+            'basic_defaults.link_count' => 'Number of Links',
             'basic_defaults.default_board_permissions' => 'Default Board Permissions',
             // report_policy
             'report_policy.auto_hide_threshold' => 'Auto Hide Threshold',
@@ -417,6 +440,7 @@ return [
             'spam_security.comment_cooldown_seconds' => 'Comment Cooldown (Seconds)',
             'spam_security.report_cooldown_seconds' => 'Report Cooldown (Seconds)',
             'spam_security.view_count_cache_ttl' => 'View Count Cache TTL (Seconds)',
+            'spam_security.link_download_dedupe_minutes' => 'Link Click and Download Duplicate Window (Minutes)',
             // Groups and remaining fields — screen names so fallback messages never show field keys
             '_tab' => 'Settings Tab',
             'basic_defaults' => 'Board Settings',
@@ -463,6 +487,10 @@ return [
             'parent_id' => 'Parent Post',
             'files' => 'Attachments',
             'file' => 'Attachment',
+            'links' => 'Links',
+            'link_url' => 'Link Address',
+            'link_title' => 'Link Name',
+            'attachment_descriptions' => 'File Descriptions',
         ],
         'comment' => [
             'content' => 'Comment Content',
@@ -532,6 +560,10 @@ return [
             'override_values.max_file_size' => 'Max File Size',
             'override_values.max_file_count' => 'Max File Count',
             'override_values.new_display_hours' => 'New Display Hours',
+            'override_values.link_count' => 'Number of Links',
+            'override_values.use_link' => 'Use Links',
+            'override_values.show_download_count' => 'Show Download Count',
+            'override_values.use_file_description' => 'Use File Descriptions',
 
             // attachment_settings
             'attachment_settings.purge_enabled' => 'Permanent Cleanup Of Deleted Attachments',
@@ -694,6 +726,7 @@ return [
             'write' => 'Create Posts',
             'read-secret' => 'View Secret Posts',
             'write-notice' => 'Create Notice Posts',
+            'write-link' => 'Add Links',
         ],
         'comments' => [
             'read' => 'View Comments',

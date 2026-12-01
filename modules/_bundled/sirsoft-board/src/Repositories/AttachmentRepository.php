@@ -205,6 +205,53 @@ class AttachmentRepository implements AttachmentRepositoryInterface
     }
 
     /**
+     * {@inheritDoc}
+     */
+    public function incrementDownload(int $id): int
+    {
+        // 다운로드 집계가 첨부 행의 수정 시각을 바꾸지 않게 toBase() 로 올린다
+        Attachment::query()->where('id', $id)->toBase()->increment('download_count');
+
+        return (int) Attachment::query()->where('id', $id)->value('download_count');
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function updateDescriptionsForPost(int $postId, array $descriptions): int
+    {
+        if ($descriptions === []) {
+            return 0;
+        }
+
+        $ids = array_values(array_filter(array_map('intval', array_keys($descriptions)), fn (int $id) => $id > 0));
+        if ($ids === []) {
+            return 0;
+        }
+
+        $rows = Attachment::query()
+            ->where('post_id', $postId)
+            ->whereIn('id', $ids)
+            ->whereNotIn('collection', Attachment::RESERVED_COLLECTIONS)
+            ->get();
+
+        $changed = 0;
+        foreach ($rows as $row) {
+            $value = $descriptions[$row->id] ?? $descriptions[(string) $row->id] ?? null;
+            $value = is_string($value) ? trim($value) : null;
+            $value = ($value === '' || $value === null) ? null : $value;
+
+            if ($row->description !== $value) {
+                $row->description = $value;
+                $row->save();
+                $changed++;
+            }
+        }
+
+        return $changed;
+    }
+
+    /**
      * 첨부파일 삭제
      *
      * @param  string  $slug  게시판 슬러그
@@ -631,6 +678,18 @@ class AttachmentRepository implements AttachmentRepositoryInterface
     public function forceDeleteByBoardId(int $boardId): int
     {
         return Attachment::where('board_id', $boardId)->forceDelete();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function forceDeleteRowsByPostIds(int $boardId, array $postIds): int
+    {
+        if ($postIds === []) {
+            return 0;
+        }
+
+        return (int) Attachment::withTrashed()->where('board_id', $boardId)->whereIn('post_id', $postIds)->forceDelete();
     }
 
     /**

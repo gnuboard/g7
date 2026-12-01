@@ -64,6 +64,16 @@ class ReactionTypeService
     ) {}
 
     /**
+     * 활성 반응 유형 전체를 display_order 순으로 반환합니다 (게시판 설정 화면의 「사용할 반응 유형」 옵션).
+     *
+     * @return Collection<int, ReactionType> 활성 유형 목록
+     */
+    public function getActiveTypes(): Collection
+    {
+        return $this->reactionTypeRepository->getActive();
+    }
+
+    /**
      * 환경설정 화면이 쓸 전 유형(활성+비활성) 행을 반환합니다.
      *
      * 편집기는 비활성 유형도 보여야 하고(다시 켤 수 있어야 하므로), 행마다 반응 수가

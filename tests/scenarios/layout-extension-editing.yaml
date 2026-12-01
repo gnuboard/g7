@@ -103,6 +103,7 @@ test_files:
   - tests/Feature/Services/LayoutExtensionIntegrationTest.php
   - tests/Unit/Repositories/LayoutExtensionVersionRepositoryTest.php
   - tests/Unit/Repositories/LayoutVersionRepositoryTest.php
+  - tests/Unit/Services/LayoutRestoreVersionServiceTest.php
   - tests/Unit/Services/LayoutExtensionServiceEditingTest.php
   - templates/_bundled/sirsoft-admin_basic/__tests__/layouts/admin-template-layout-edit.test.tsx
 

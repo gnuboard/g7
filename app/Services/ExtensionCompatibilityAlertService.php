@@ -3,7 +3,12 @@
 namespace App\Services;
 
 use App\Contracts\Extension\CacheInterface;
+use App\Contracts\Repositories\ModuleRepositoryInterface;
+use App\Contracts\Repositories\PluginRepositoryInterface;
+use App\Contracts\Repositories\TemplateRepositoryInterface;
 use App\Extension\Cache\CacheDriverFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 /**
  * 확장 호환성 알림 dismiss 상태 관리 서비스.
@@ -86,6 +91,61 @@ class ExtensionCompatibilityAlertService
             $dismissed[] = $alertId;
             $this->cache->put($key, $dismissed, self::DISMISS_CACHE_TTL);
         }
+    }
+
+    /**
+     * 코어 버전 비호환으로 자동 비활성화된 확장 행을 종류별로 조회합니다 (배너·대시보드 카드 데이터 소스).
+     *
+     * @param  string  $type  확장 종류 (module|plugin|template)
+     * @return Collection<int, Model> 자동 비활성화된 확장 행 (지원하지 않는 종류면 빈 컬렉션)
+     */
+    public function findAutoDeactivated(string $type): Collection
+    {
+        $repository = $this->repositoryFor($type);
+
+        return $repository === null ? collect() : $repository->findAutoDeactivated();
+    }
+
+    /**
+     * 복구 대상 확장 행을 종류와 식별자로 찾습니다.
+     *
+     * @param  string  $type  확장 종류 (module|plugin|template)
+     * @param  string  $identifier  확장 식별자
+     * @return Model|null 확장 행 (없으면 null)
+     */
+    public function findExtensionRecord(string $type, string $identifier): ?Model
+    {
+        return $this->repositoryFor($type)?->findByIdentifier($identifier);
+    }
+
+    /**
+     * 복구·조회를 지원하는 확장 종류인지 판정합니다.
+     *
+     * @param  string  $type  확장 종류
+     * @return bool module|plugin|template 이면 true
+     */
+    public function supportsExtensionType(string $type): bool
+    {
+        return in_array($type, ['plugin', 'module', 'template'], true);
+    }
+
+    /**
+     * 확장 종류의 저장소를 꺼냅니다.
+     *
+     * 생성자에서 받지 않는다 — 이 서비스는 리스너가 컨테이너 없이도 만드는 경로({@see fallback()})가 있어
+     * 생성자 의존을 캐시 하나로 둔다. 저장소는 조회할 때만 컨테이너에서 꺼낸다.
+     *
+     * @param  string  $type  확장 종류 (module|plugin|template)
+     * @return PluginRepositoryInterface|ModuleRepositoryInterface|TemplateRepositoryInterface|null 저장소 (지원하지 않는 종류면 null)
+     */
+    private function repositoryFor(string $type): PluginRepositoryInterface|ModuleRepositoryInterface|TemplateRepositoryInterface|null
+    {
+        return match ($type) {
+            'plugin' => app(PluginRepositoryInterface::class),
+            'module' => app(ModuleRepositoryInterface::class),
+            'template' => app(TemplateRepositoryInterface::class),
+            default => null,
+        };
     }
 
     /**

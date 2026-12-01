@@ -3,6 +3,7 @@
 namespace Modules\Sirsoft\Ecommerce\Repositories;
 
 use App\Support\Query\PaginationLimits;
+use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -390,5 +391,51 @@ class OrderExchangeRepository implements OrderExchangeRepositoryInterface
             // 판정은 모델 한 곳(`OrderExchange::pendingRefundItems` 와 그 쿼리판)이다.
             $query->pendingRefund();
         }
+    }
+
+    /**
+     * 주문에 딸린 교환신청서 행의 칸을 모델 이벤트·수정 시각 갱신 없이 덮어씁니다. (개인정보 보유기간 처리)
+     *
+     * @param  int  $orderId  주문 ID
+     * @param  array<string, mixed>  $values  컬럼 => 값
+     * @return int 갱신된 행 수
+     */
+    public function updateColumnsQuietlyByOrderId(int $orderId, array $values): int
+    {
+        return $this->model->newQuery()->where('order_id', $orderId)->toBase()->update($values);
+    }
+
+    /**
+     * 주문의 교환 재배송지 스냅샷을 한 행씩 다시 씁니다. (모델 이벤트·수정 시각 갱신 없음)
+     *
+     * @param  int  $orderId  주문 ID
+     * @param  Closure(mixed): mixed  $rewrite  해석한 스냅샷 → 새 스냅샷
+     * @return void 반환값 없음
+     */
+    public function rewriteRedeliverySnapshotsByOrderId(int $orderId, Closure $rewrite): void
+    {
+        // ID 순회 — 스냅숏을 비우는 행이 조회 조건(NOT NULL)에서 빠져도 건너뛰는 행이 없다.
+        $this->model->newQuery()->where('order_id', $orderId)->whereNotNull('redelivery_address_snapshot')
+            ->toBase()->select(['id', 'redelivery_address_snapshot'])
+            ->chunkById(100, function ($rows) use ($rewrite) {
+                foreach ($rows as $row) {
+                    $snapshot = $rewrite(json_decode((string) $row->redelivery_address_snapshot, true));
+
+                    $this->model->newQuery()->whereKey($row->id)->toBase()->update([
+                        'redelivery_address_snapshot' => is_array($snapshot) ? json_encode($snapshot, JSON_UNESCAPED_UNICODE) : null,
+                    ]);
+                }
+            });
+    }
+
+    /**
+     * 주문에 딸린 교환신청서 행을 모두 삭제합니다. (개인정보 보유기간 삭제)
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function deleteByOrderId(int $orderId): int
+    {
+        return $this->model->newQuery()->where('order_id', $orderId)->delete();
     }
 }

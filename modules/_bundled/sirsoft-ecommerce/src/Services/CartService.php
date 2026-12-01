@@ -2,6 +2,7 @@
 
 namespace Modules\Sirsoft\Ecommerce\Services;
 
+use App\Contracts\Repositories\UserRepositoryInterface;
 use App\Extension\HookManager;
 use App\Support\LocalizedValue;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -47,6 +48,7 @@ class CartService
      * @param  OrderRepositoryInterface  $orderRepository  주문 리포지토리
      * @param  ProductRepositoryInterface  $productRepository  상품 리포지토리
      * @param  AdditionalOptionSelectionService  $additionalOptionSelectionService  추가 옵션 선택 서비스
+     * @param  UserRepositoryInterface|null  $userRepository  코어 사용자 리포지토리 (관리자 목록 회원 필터 uuid 해석 — 비우면 늦게 해석)
      */
     public function __construct(
         protected CartRepositoryInterface $cartRepository,
@@ -54,8 +56,19 @@ class CartService
         protected OrderCalculationService $orderCalculationService,
         protected OrderRepositoryInterface $orderRepository,
         protected ProductRepositoryInterface $productRepository,
-        protected AdditionalOptionSelectionService $additionalOptionSelectionService
+        protected AdditionalOptionSelectionService $additionalOptionSelectionService,
+        protected ?UserRepositoryInterface $userRepository = null,
     ) {}
+
+    /**
+     * 코어 사용자 리포지토리를 늦게 해석합니다. (기존 6인수 생성 호출부 호환)
+     *
+     * @return UserRepositoryInterface 코어 사용자 리포지토리
+     */
+    private function users(): UserRepositoryInterface
+    {
+        return $this->userRepository ??= app(UserRepositoryInterface::class);
+    }
 
     /**
      * cart_key 발급 (비회원용)
@@ -1140,6 +1153,45 @@ class CartService
     public function paginateForAdmin(array $filters, int $perPage = 20): LengthAwarePaginator
     {
         return $this->cartRepository->paginateForAdmin($filters, $perPage);
+    }
+
+    /**
+     * 관리자 목록의 회원 필터(`user_id` / `user_uuid`)를 회원 ID 로 해석해 전 회원 장바구니 목록을 조회합니다.
+     *
+     * 회원 소유 데이터라 회원 상세에서 `user_uuid` 를 달고 넘어오는 경로가 있다. 해석 규칙은 예전에
+     * 컨트롤러에 있었다(컨트롤러는 저장소를 직접 주입받지 않는다).
+     *
+     * @param  array<string, mixed>  $filters  검증된 필터
+     * @param  int  $perPage  페이지당 개수
+     * @return LengthAwarePaginator 페이지네이션된 목록
+     */
+    public function paginateForAdminWithMemberFilter(array $filters, int $perPage = 20): LengthAwarePaginator
+    {
+        $filters['user_id'] = $this->resolveAdminFilterUserId($filters);
+
+        return $this->paginateForAdmin($filters, $perPage);
+    }
+
+    /**
+     * 회원 필터를 user_id 로 해석합니다.
+     *
+     * user_uuid 가 왔는데 그런 회원이 없으면 -1 을 돌려 빈 결과를 만든다 — 필터를 무시하고
+     * 전체를 보여주면 "이 회원의 데이터" 를 요청한 화면에 남의 데이터가 뜬다.
+     *
+     * @param  array<string, mixed>  $filters  검증된 필터
+     * @return int|null 회원 ID (필터 없으면 null)
+     */
+    private function resolveAdminFilterUserId(array $filters): ?int
+    {
+        if (! empty($filters['user_id'])) {
+            return (int) $filters['user_id'];
+        }
+
+        if (empty($filters['user_uuid'])) {
+            return null;
+        }
+
+        return (int) ($this->users()->findByUuid((string) $filters['user_uuid'])?->id ?? -1);
     }
 
     /**

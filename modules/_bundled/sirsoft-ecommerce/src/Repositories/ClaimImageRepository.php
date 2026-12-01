@@ -3,10 +3,15 @@
 namespace Modules\Sirsoft\Ecommerce\Repositories;
 
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Log;
+use Modules\Sirsoft\Ecommerce\Enums\ClaimTypeEnum;
 use Modules\Sirsoft\Ecommerce\Models\ClaimImage;
+use Modules\Sirsoft\Ecommerce\Models\OrderExchange;
+use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
+use Modules\Sirsoft\Ecommerce\Models\OrderReturn;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ClaimImageRepositoryInterface;
 
 /**
@@ -184,5 +189,28 @@ class ClaimImageRepository implements ClaimImageRepositoryInterface
             ->orderBy('id')
             ->limit($limit)
             ->get(['id', 'disk', 'path', 'mime_type', 'width', 'height']);
+    }
+
+    /**
+     * 주문의 교환·반품·환불 신청서 첨부와 그 주문의 임시 첨부 행을 모두 삭제합니다. (행만 — 파일은 호출자)
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function deleteByOrderId(int $orderId): int
+    {
+        // 이 주문의 신청서 ID 는 목록으로 끌어오지 않고 서브쿼리로 넘긴다.
+        return $this->model->newQuery()->where(function (Builder $query) use ($orderId) {
+            foreach ([
+                ClaimTypeEnum::EXCHANGE->value => OrderExchange::query()->select('id')->where('order_id', $orderId),
+                ClaimTypeEnum::RETURN->value => OrderReturn::query()->select('id')->where('order_id', $orderId),
+                ClaimTypeEnum::REFUND->value => OrderRefund::query()->select('id')->where('order_id', $orderId),
+            ] as $type => $ids) {
+                $query->orWhere(fn (Builder $q) => $q->where('claimable_type', $type)->whereIn('claimable_id', $ids));
+            }
+
+            // 신청으로 이어지지 않은 임시 첨부 — 주문 ID 로 묶여 있다.
+            $query->orWhere(fn (Builder $q) => $q->where('claimable_type', ClaimImage::PENDING_CLAIMABLE_TYPE)->where('claimable_id', $orderId));
+        })->delete();
     }
 }

@@ -650,6 +650,35 @@ class CommentRepository implements CommentRepositoryInterface
     /**
      * {@inheritDoc}
      */
+    public function getIdsWithTrashedByPostIds(int $boardId, array $postIds): array
+    {
+        if ($postIds === []) {
+            return [];
+        }
+
+        return Comment::withTrashed()
+            ->where('board_id', $boardId)
+            ->whereIn('post_id', $postIds)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function forceDeleteByPostIds(int $boardId, array $postIds): int
+    {
+        if ($postIds === []) {
+            return 0;
+        }
+
+        return (int) Comment::withTrashed()->where('board_id', $boardId)->whereIn('post_id', $postIds)->forceDelete();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public function eachGuestIdChunkByBoardId(int $boardId, int $size, callable $callback): void
     {
         Comment::withTrashed()

@@ -161,7 +161,8 @@
     "title": "첨부파일",
     "download": "다운로드",
     "size": "파일 크기",
-    "download_no_permission": "다운로드 권한이 없습니다"
+    "download_no_permission": "다운로드 권한이 없습니다",
+    "download_count": "다운로드 {{count}}"
   },
   "prev": "이전글",
   "next": "다음글",
@@ -201,7 +202,13 @@
     "reply_to": "답글 대상",
     "view_original": "원문 보기",
     "show_full_content": "전체 내용 보기",
-    "hide_content": "접기"
+    "hide_content": "접기",
+    "links": "링크",
+    "link_url_label": "링크 {{n}} 주소",
+    "link_title_label": "링크 {{n}} 표시 이름",
+    "link_url_placeholder": "https://",
+    "link_title_placeholder": "표시 이름 (선택)",
+    "attachment_description_placeholder": "파일 설명 (선택)"
   },
   "popular": {
     "title": "인기글",
@@ -251,5 +258,9 @@
     "title": "제목",
     "content": "내용",
     "author": "작성자"
+  },
+  "links": {
+    "title": "링크",
+    "click_count": "클릭 {{count}}"
   }
 }

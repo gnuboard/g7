@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\Sirsoft\Ecommerce\Enums\MileageTransactionTypeEnum;
+use Modules\Sirsoft\Ecommerce\Models\ClaimPayment;
 use Modules\Sirsoft\Ecommerce\Models\MileageTransaction;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
@@ -719,5 +720,45 @@ class MileageTransactionRepository implements MileageTransactionRepositoryInterf
             ->where('claim_payment_id', $claimPaymentId)
             ->where('type', MileageTransactionTypeEnum::ORDER_USE->value)
             ->first();
+    }
+
+    /**
+     * 주문에 딸린 마일리지 거래 행의 칸을 모델 이벤트·수정 시각 갱신 없이 덮어씁니다. (개인정보 보유기간 삭제)
+     *
+     * @param  int  $orderId  주문 ID
+     * @param  array<string, mixed>  $values  컬럼 => 값
+     * @return int 갱신된 행 수
+     */
+    public function updateColumnsQuietlyByOrderId(int $orderId, array $values): int
+    {
+        return MileageTransaction::query()->where('order_id', $orderId)->toBase()->update($values);
+    }
+
+    /**
+     * 그 주문의 클레임 추가결제를 가리키는 거래 행에서 추가결제 연결만 끊습니다. (수정 시각 보존)
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 연결을 끊은 행 수
+     */
+    public function detachClaimPaymentsByOrderId(int $orderId): int
+    {
+        // 이 주문의 결제 ID 는 목록으로 끌어오지 않고 서브쿼리로 넘긴다.
+        $claimPaymentIds = ClaimPayment::query()->select('id')->where('order_id', $orderId);
+
+        return MileageTransaction::query()->whereIn('claim_payment_id', $claimPaymentIds)->toBase()->update(['claim_payment_id' => null]);
+    }
+
+    /**
+     * 그 주문의 환불신청서를 가리키는 거래 행에서 환불 연결만 끊습니다. (수정 시각 보존)
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 연결을 끊은 행 수
+     */
+    public function detachOrderRefundsByOrderId(int $orderId): int
+    {
+        // 이 주문의 신청서 ID 는 목록으로 끌어오지 않고 서브쿼리로 넘긴다.
+        $refundIds = OrderRefund::query()->select('id')->where('order_id', $orderId);
+
+        return MileageTransaction::query()->whereIn('order_refund_id', $refundIds)->toBase()->update(['order_refund_id' => null]);
     }
 }

@@ -196,6 +196,8 @@ class LayoutExtensionVersionRepositoryTest extends TestCase
         // 현재 content 를 다른 값으로 변경
         $this->extension->update(['content' => ['extension_point' => 'footer']]);
 
+        // 7.2.2 부터 deprecated 인 저장소 호환 경로(7.3.0 제거)가 그대로 동작하는지 이 시험이 지킨다 —
+        // 번들 코드가 타는 LayoutExtensionService::restoreExtensionVersion() 은 tests/Unit/Services/LayoutRestoreVersionServiceTest.php 가 본다.
         $newVersion = $this->repository->restoreVersion($this->extension->id, $versionToRestore->id);
 
         // 확장 content 가 복원됨

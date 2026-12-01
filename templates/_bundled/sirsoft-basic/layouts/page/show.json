@@ -264,7 +264,7 @@
                                                 "type": "basic",
                                                 "name": "Div",
                                                 "iteration": {
-                                                    "source": "page?.data?.attachments ?? []",
+                                                    "source": "{{page?.data?.attachments ?? []}}",
                                                     "item_var": "att_item",
                                                     "index_var": "att_index"
                                                 },

@@ -409,6 +409,7 @@
                             "name": "Button",
                             "actions": [
                                 {
+                                    "comment": "「고급 설정」 접이식을 펴고 접는다",
                                     "type": "click",
                                     "handler": "setState",
                                     "params": {

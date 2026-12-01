@@ -21,5 +21,7 @@
   "upload_failed_save_stopped": "Some attachments failed to upload, so nothing was saved. Retry or remove the failed files, then save again.",
   "file_too_large": "[{{name}}] File size ({{size}}) exceeds the maximum allowed size ({{max}}MB).",
   "type_not_allowed": "[{{name}}] This file type is not allowed. (Allowed: {{accept}})",
-  "upload_response_invalid": "The upload response could not be read."
+  "upload_response_invalid": "The upload response could not be read.",
+  "description_placeholder": "File description (optional)",
+  "description_label": "Description for {{name}}"
 }

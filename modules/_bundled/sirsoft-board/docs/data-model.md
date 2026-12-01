@@ -7,12 +7,13 @@
 <!-- @generated:models START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 모델 | 테이블 | fillable | 관계 | 특성 |
 |---|---|---|---|---|
-| `Attachment` | `board_attachments` | 16 | board→Board, post→Post, creator→User | SoftDeletes |
-| `Board` | `boards` | 46 | creator→User, updater→User, posts→Post, comments→Comment, attachments→Attachment, reports→Report | - |
+| `Attachment` | `board_attachments` | 17 | board→Board, post→Post, creator→User | SoftDeletes |
+| `Board` | `boards` | 50 | creator→User, updater→User, posts→Post, comments→Comment, attachments→Attachment, reports→Report | - |
 | `BoardStat` | `board_stats` | 3 | - | - |
 | `BoardType` | `board_types` | 3 | - | HasUserOverrides |
 | `Comment` | `board_comments` | 15 | board→Board, post→Post, user→User, parent→self, replies→self | SoftDeletes |
-| `Post` | `board_posts` | 23 | board→Board, user→User, parent→self, replies→self, comments→Comment, attachments→Attachment, 외 2개 | SoftDeletes, 검색 색인 |
+| `Post` | `board_posts` | 23 | board→Board, user→User, parent→self, replies→self, comments→Comment, attachments→Attachment, 외 3개 | SoftDeletes, 검색 색인 |
+| `PostLink` | `board_post_links` | 5 | post→Post | - |
 | `PostScrap` | `board_post_scraps` | 3 | user→User, post→Post, board→Board | - |
 | `Reaction` | `board_reactions` | 5 | user→User, reactionType→ReactionType, board→Board, post→Post, comment→Comment | - |
 | `ReactionType` | `board_reaction_types` | 7 | iconAttachment→Attachment, reactions→Reaction | HasUserOverrides |
@@ -38,6 +39,7 @@
 | `board_attachments` | `Attachment` |
 | `board_comments` | `Comment` |
 | `board_mail_templates` | - |
+| `board_post_links` | `PostLink` |
 | `board_post_scraps` | `PostScrap` |
 | `board_posts` | `Post` |
 | `board_reaction_types` | `ReactionType` |
@@ -86,12 +88,26 @@
 
 `boards.content_media_policy`(json, 1.2.3)는 게시판별 본문 미디어 정책 `{image|video|audio: {enabled, max_size_mb, extensions[]}, max_per_document}`
 입니다. null 이면 그 게시판 첨부 정책(파일당 크기·허용 확장자 중 이미지)으로 만든 대체 정책을 씁니다 — 동영상·오디오는 코어 「본문 콘텐츠」 스위치를 따릅니다.
+
+글 링크·첨부 표시 설정(1.3.2)은 `boards` 의 컬럼 4개입니다 — `use_link`(bool, 기본 false)·`link_count`(1~5, 기본 2)·
+`show_download_count`(bool, 기본 false)·`use_file_description`(bool, 기본 false). 기존 게시판은 모두 꺼진 채로 올라옵니다.
+설정을 꺼도 저장된 링크·설명·횟수는 지우지 않고, 다시 켜면 그대로 보입니다.
+
+`board_post_links`(1.3.2, 모델 `PostLink`)는 글 하나에 여러 행입니다 — `board_id`·`post_id`(둘 다 cascade FK, 삭제 경로는 명시 삭제)·
+`sort_order`·`url`(http/https 절대 주소, 최대 2048자)·`title`(표시 이름, 최대 100자, nullable)·`click_count`. 링크마다 클릭 수를 원자적으로
+올려야 해서 글 표에 `link1`/`link2` 컬럼을 두지 않습니다. 글을 고칠 때 같은 `id` 는 갱신하고(주소가 바뀌면 클릭 수 0), 본문에 없는 기존 행은
+지우고, `id` 없는 항목은 새 행으로 만듭니다. `click_count` 는 일괄 할당 대상이 아니고 증가는 `updated_at` 을 건드리지 않습니다.
+글 영구 삭제·게시판 삭제·문의 샘플 글 정리·비회원 글 보유기간 「삭제」 모드는 이 행을 글보다 먼저 지웁니다.
+링크 주소·이름은 게시판 검색·통합 검색·신고 사본·글 활동 로그·사이트맵·OG 메타에 넣지 않습니다(비밀글 게이트 밖으로 새지 않게).
+
+`board_attachments.description`(1.3.2, string 255, nullable)은 첨부 설명이고 `download_count`(1.3.2, 기본 0)는 사용자 화면 내려받기 횟수입니다.
+관리자 화면 내려받기·본문 이미지 미리보기·썸네일은 세지 않습니다. 증가는 `updated_at` 을 건드리지 않습니다.
 <!-- @intent END -->
 
 ## 마이그레이션
 
 <!-- @generated:migrations START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-마이그레이션 49개.
+마이그레이션 52개.
 
 | 파일 | 생성 테이블 | 변경 테이블 | down() |
 |---|---|---|---|
@@ -144,6 +160,9 @@
 | `2026_11_09_000001_add_guest_owner_hash_to_board_attachments_table.php` | - | `board_attachments` | ✅ |
 | `2026_11_10_000001_add_content_media_policy_to_boards_table.php` | - | `boards` | ✅ |
 | `2026_11_12_000001_add_member_field_settings_to_boards_table.php` | - | `boards` | ✅ |
+| `2026_11_29_000001_add_link_and_file_options_to_boards_table.php` | - | `boards` | ✅ |
+| `2026_11_29_000002_create_board_post_links_table.php` | `board_post_links` | - | ✅ |
+| `2026_11_29_000003_add_description_and_download_count_to_board_attachments_table.php` | - | `board_attachments` | ✅ |
 <!-- @generated:migrations END -->
 
 <!-- @intent START -->
@@ -218,6 +237,8 @@ MySQL 은 DDL 을 롤백하지 않으므로 한 파일이 컬럼 → 인덱스 �
 | `BoardTypeRepositoryInterface` | 인터페이스 | - |
 | `CommentRepository` | 구현 | 댓글 Repository |
 | `CommentRepositoryInterface` | 인터페이스 | 댓글 Repository 인터페이스 |
+| `PostLinkRepository` | 구현 | 게시글 링크 Repository 구현체 |
+| `PostLinkRepositoryInterface` | 인터페이스 | 게시글 링크 Repository 인터페이스 |
 | `PostRepository` | 구현 | 게시글 Repository |
 | `PostRepositoryInterface` | 인터페이스 | 게시글 Repository 인터페이스 |
 | `PostScrapRepository` | 구현 | 게시글 스크랩 Repository 구현체 |

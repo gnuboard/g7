@@ -785,6 +785,7 @@ class LayoutMarkupRoundTripCorpusTest extends LayoutMarkupTestCase
         'templates/_bundled/sirsoft-basic/layouts/partials/board/show/_comment_section.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/board/show/_navigation.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/board/show/_post_attachments.g7.html',
+        'templates/_bundled/sirsoft-basic/layouts/partials/board/show/_post_links.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/board/show/_reply_section.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/board/show/_type_renderer.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/board/show/modals/_modal_delete.g7.html',

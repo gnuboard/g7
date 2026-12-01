@@ -584,6 +584,15 @@
     "fu_primary_sel": {
       "label": "대표 선택 허용"
     },
+    "fu_enable_desc": {
+      "label": "파일 설명 칸"
+    },
+    "fu_desc_max_length": {
+      "label": "설명 최대 글자 수"
+    },
+    "fu_desc_placeholder": {
+      "label": "설명 안내 문구"
+    },
     "dg_pagination": {
       "label": "페이지네이션"
     },
@@ -737,6 +746,9 @@
     },
     "hc_is_html": {
       "label": "HTML 렌더"
+    },
+    "hc_ugc_links": {
+      "label": "회원 작성 링크 rel 정리"
     },
     "he_multilingual": {
       "label": "다국어"

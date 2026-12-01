@@ -10,6 +10,22 @@ import { Attachment, PendingFile, FileUploaderProps, ApiEndpoints } from './type
  * @returns 바로 열 주소 (없으면 undefined)
  */
 export declare function directZoomSource(file: Attachment): string | undefined;
+/**
+ * 첨부 설명 입력값을 내보낼 값으로 고칩니다 — 앞뒤 공백을 지우고, 비었으면 null.
+ *
+ * @param value 입력값
+ * @returns 내보낼 설명 (없으면 null)
+ */
+export declare function normalizeDescription(value: unknown): string | null;
+/**
+ * 목록의 각 항목에 내보낼 설명(`description`)을 싣습니다 — 설명 칸이 켜진 업로더만 부른다.
+ *
+ * @param items 대기 파일 또는 첨부 목록
+ * @returns 각 항목에 정리한 `description` 을 실은 새 목록
+ */
+export declare function withNormalizedDescriptions<T extends {
+    description?: string | null;
+}>(items: T[]): T[];
 export interface UseFileUploaderOptions {
     attachmentableType?: string;
     attachmentableId?: number;
@@ -31,6 +47,10 @@ export interface UseFileUploaderOptions {
     uploadTriggerEvent?: string;
     confirmBeforeRemove: boolean;
     uploadParams?: Record<string, string>;
+    /** 항목마다 설명을 받는지 (꺼져 있으면 콜백·결과 모양이 종전 그대로) */
+    enableDescription?: boolean;
+    /** 설명 글자 수 상한 */
+    descriptionMaxLength?: number;
 }
 export interface UseFileUploaderReturn {
     existingFiles: Attachment[];
@@ -64,6 +84,8 @@ export interface UseFileUploaderReturn {
     requestAuthenticatedImage: (ids: number[]) => void;
     clear: () => void;
     getPendingFiles: () => PendingFile[];
+    /** 항목 설명을 바꾼다 (대기 파일은 PendingFile.description, 기존 첨부는 Attachment.description) */
+    setItemDescription: (item: PendingFile | Attachment, value: string) => void;
 }
 export declare function useFileUploader(options: UseFileUploaderOptions): UseFileUploaderReturn;
 export default useFileUploader;

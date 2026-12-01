@@ -13,12 +13,14 @@ use Modules\Sirsoft\Board\Fields\GuestAuthorFields;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ProvidesFallbackRuleMessages;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ResolvesAllowedExtensions;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesAttachmentCount;
+use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesPostLinks;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesTempKey;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Rules\BlockedKeywordsRule;
 use Modules\Sirsoft\Board\Rules\CooldownRule;
 use Modules\Sirsoft\Board\Rules\ParentPostValidationRule;
+use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
 
 /**
  * 사용자 게시글 생성 요청 폼 검증
@@ -30,9 +32,11 @@ use Modules\Sirsoft\Board\Rules\ParentPostValidationRule;
  */
 class StorePostRequest extends FormRequest
 {
+    use ChecksBoardPermission;
     use ProvidesFallbackRuleMessages;
     use ResolvesAllowedExtensions;
     use ValidatesAttachmentCount;
+    use ValidatesPostLinks;
     use ValidatesTempKey;
 
     /**
@@ -67,6 +71,9 @@ class StorePostRequest extends FormRequest
         if ($merge) {
             $this->merge($merge);
         }
+
+        // 링크: 빈 칸 제거·공백 정리·스킴 없는 주소에 https:// (ValidatesPostLinks)
+        $this->normalizePostLinksInput();
     }
 
     /**
@@ -170,6 +177,9 @@ class StorePostRequest extends FormRequest
             $rules['files.*'] = ['file', 'max:'.$maxSizeKB, ...$this->attachmentFileTypeRules($allowedExtensions)];
         }
 
+        // 링크·첨부 설명 (게시판 링크 사용이 켜졌고 링크 입력 권한이 있을 때만 링크 내용을 검증한다 — 권한 없으면 무시, S3)
+        $rules += $this->postLinkRules($board, null, $this->canWriteLink((string) $slug));
+
         // 훅: 모듈/플러그인이 validation rules를 동적으로 추가할 수 있도록 필터 제공
         return HookManager::applyFilters('sirsoft-board.user_post.store_validation_rules', $rules, $this);
     }
@@ -194,7 +204,7 @@ class StorePostRequest extends FormRequest
      */
     public function messages(): array
     {
-        return $this->guestFieldTexts('messages') + [
+        return $this->guestFieldTexts('messages') + $this->postLinkMessages() + [
             'title.required' => __('sirsoft-board::validation.post.title.required'),
             'title.min' => __('sirsoft-board::validation.post.title.min'),
             'title.max' => __('sirsoft-board::validation.post.title.max'),
@@ -225,7 +235,7 @@ class StorePostRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return $this->guestFieldTexts('attributes') + [
+        return $this->guestFieldTexts('attributes') + $this->postLinkAttributes() + [
             'title' => __('sirsoft-board::validation.attributes.post.title'),
             'content' => __('sirsoft-board::validation.attributes.post.content'),
             'content_mode' => __('sirsoft-board::validation.attributes.post.content_mode'),

@@ -17,6 +17,10 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\PaymentGatewayRepositoryInt
 
 /**
  * 결제사 플러그인 공개 계약 구현 전용 저장소
+ *
+ * 번들 코드는 조회만 이 저장소로 한다. 결제 행·주문·배송지 쓰기는 각 전용 저장소(`OrderPaymentRepositoryInterface` ·
+ * `OrderRepositoryInterface`)가 맡고, 이 저장소의 쓰기 메서드는 1.4.x 에 출시된 계약이라 외부 확장 호환을 위해
+ * 1.5.0 까지 deprecated 로 남긴다.
  */
 class PaymentGatewayRepository implements PaymentGatewayRepositoryInterface
 {
@@ -136,6 +140,8 @@ class PaymentGatewayRepository implements PaymentGatewayRepositoryInterface
 
     /**
      * {@inheritDoc}
+     *
+     * @deprecated 1.4.2 — OrderPaymentRepositoryInterface::updatePayment() 를 쓴다. 1.5.0 에서 제거
      */
     public function updatePayment(OrderPayment $payment, array $attributes): void
     {
@@ -144,6 +150,8 @@ class PaymentGatewayRepository implements PaymentGatewayRepositoryInterface
 
     /**
      * {@inheritDoc}
+     *
+     * @deprecated 1.4.2 — OrderPaymentRepositoryInterface::forceSavePayment() 를 쓴다. 1.5.0 에서 제거
      */
     public function forceSavePayment(OrderPayment $payment, array $attributes): void
     {
@@ -152,14 +160,19 @@ class PaymentGatewayRepository implements PaymentGatewayRepositoryInterface
 
     /**
      * {@inheritDoc}
+     *
+     * @deprecated 1.4.2 — OrderPaymentRepositoryInterface::updatePaymentColumns() 를 쓴다. 1.5.0 에서 제거
      */
     public function updatePaymentColumns(int $paymentId, array $attributes): void
     {
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         OrderPayment::query()->whereKey($paymentId)->update($attributes);
     }
 
     /**
      * {@inheritDoc}
+     *
+     * @deprecated 1.4.2 — OrderPaymentRepositoryInterface::writeUnescapedPaymentMeta() 를 쓴다. 1.5.0 에서 제거
      */
     public function writeUnescapedPaymentMeta(int $paymentId, array $meta, bool $touch): void
     {
@@ -168,6 +181,7 @@ class PaymentGatewayRepository implements PaymentGatewayRepositoryInterface
             $values['updated_at'] = now();
         }
 
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         OrderPayment::query()->whereKey($paymentId)->toBase()->update($values);
     }
 
@@ -193,6 +207,8 @@ class PaymentGatewayRepository implements PaymentGatewayRepositoryInterface
 
     /**
      * {@inheritDoc}
+     *
+     * @deprecated 1.4.2 — OrderRepositoryInterface::saveOrderMeta() 를 쓴다. 1.5.0 에서 제거
      */
     public function saveOrderMeta(Order $order, array $meta): void
     {
@@ -201,6 +217,8 @@ class PaymentGatewayRepository implements PaymentGatewayRepositoryInterface
 
     /**
      * {@inheritDoc}
+     *
+     * @deprecated 1.4.2 — OrderRepositoryInterface::firstOrCreateSampleOrder() 를 쓴다. 1.5.0 에서 제거
      */
     public function firstOrCreateSampleOrder(string $orderNumber, User $owner): Order
     {
@@ -210,6 +228,8 @@ class PaymentGatewayRepository implements PaymentGatewayRepositoryInterface
 
     /**
      * {@inheritDoc}
+     *
+     * @deprecated 1.4.2 — OrderPaymentRepositoryInterface::ensureSamplePayment() 를 쓴다. 1.5.0 에서 제거
      */
     public function ensureSamplePayment(Order $order, string $provider, array $attributes): void
     {
@@ -221,6 +241,8 @@ class PaymentGatewayRepository implements PaymentGatewayRepositoryInterface
 
     /**
      * {@inheritDoc}
+     *
+     * @deprecated 1.4.2 — OrderRepositoryInterface::ensureSampleShippingAddress() 를 쓴다. 1.5.0 에서 제거
      */
     public function ensureSampleShippingAddress(Order $order, array $attributes): void
     {

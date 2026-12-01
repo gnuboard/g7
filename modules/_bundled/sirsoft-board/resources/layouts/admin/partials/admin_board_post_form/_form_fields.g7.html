@@ -89,6 +89,36 @@
             </html-editor>
           </default>
         </extension-point>
+        <!-- 링크 — 게시판 「링크 사용」이 켜졌을 때만. 칸 수는 게시판 개수와 이 글에 저장된 개수 중 큰 쪽(개수를 줄여도 기존 링크가 사라지지 않게).
+             값은 form.links 배열 하나로 저장 본문에 실린다. 기존 링크는 id 를 실어 되돌려 보내 클릭 수를 지킨다(주소를 바꾸면 서버가 0 으로 돌린다).
+             관리자 글쓰기는 링크 입력 권한(posts.write-link)을 따로 보지 않는다 -->
+        <div data-ref="links_section" data-if="{{form_meta?.data?.board?.use_link === true}}">
+          <label class="board-text-label-subtle board:block board:font-medium board:mb-2">$t:sirsoft-board.admin.posts.form.links</label>
+          <div class="board-row-stack">
+            <div data-ref="link_row_{{slot}}" data-each="slot in Array.from({length: Math.max(form_meta?.data?.board?.link_count ?? 2, (_local.form?.links ?? []).length)}, (_, idx) => idx)" class="board:grid board:grid-cols-1 board:gap-2">
+              <responsive on="768-" class-merge="board:grid-cols-[1fr_16rem]"/>
+              <div>
+                <input type="text" aria-label="$t:sirsoft-board.admin.posts.form.link_url_label|n={{slot + 1}}" value="{{(_local.form?.links ?? [])[slot]?.url ?? ''}}" :maxLength="2048" disabled="{{_computed.isReadOnly}}" placeholder="$t:sirsoft-board.admin.posts.form.link_url_placeholder" class="{{_local.errors?.['links.' + slot + '.url'] ? 'board-input board:block board:w-full board-input-error' : 'board-input board:block board:w-full'}}">
+                  <on type="change">
+                    <!-- 이 칸의 주소만 바꾸고 나머지 칸·id·표시 이름은 그대로 둔다 -->
+                    <set-state target="local" :hasChanges="true" form.links="{{Array.from({length: Math.max(form_meta?.data?.board?.link_count ?? 2, (_local.form?.links ?? []).length)}, (_, j) => j === slot ? Object.assign({ id: null, title: '' }, (_local.form?.links ?? [])[j] ?? {}, { url: $event.target.value }) : ((_local.form?.links ?? [])[j] ?? { id: null, url: '', title: '' }))}}"/>
+                  </on>
+                </input>
+                <span data-if="{{_local.errors?.['links.' + slot + '.url']}}" class="board-form-error-xs board:mt-1">{{_local.errors?.['links.' + slot + '.url']?.[0] ?? ''}}</span>
+              </div>
+              <div>
+                <input type="text" aria-label="$t:sirsoft-board.admin.posts.form.link_title_label|n={{slot + 1}}" value="{{(_local.form?.links ?? [])[slot]?.title ?? ''}}" :maxLength="100" disabled="{{_computed.isReadOnly}}" placeholder="$t:sirsoft-board.admin.posts.form.link_title_placeholder" class="board-input board:block board:w-full">
+                  <on type="change">
+                    <!-- 이 칸의 표시 이름만 바꾼다 — 비우면 글 보기에 주소가 보인다 -->
+                    <set-state target="local" :hasChanges="true" form.links="{{Array.from({length: Math.max(form_meta?.data?.board?.link_count ?? 2, (_local.form?.links ?? []).length)}, (_, j) => j === slot ? Object.assign({ id: null, url: '' }, (_local.form?.links ?? [])[j] ?? {}, { title: $event.target.value }) : ((_local.form?.links ?? [])[j] ?? { id: null, url: '', title: '' }))}}"/>
+                  </on>
+                </input>
+                <span data-if="{{_local.errors?.['links.' + slot + '.title']}}" class="board-form-error-xs board:mt-1">{{_local.errors?.['links.' + slot + '.title']?.[0] ?? ''}}</span>
+              </div>
+            </div>
+          </div>
+          <span data-if="{{_local.errors?.links}}" class="board-form-error-xs board:mt-1">{{_local.errors?.links?.[0] ?? ''}}</span>
+        </div>
       </div>
     </div>
   </div>

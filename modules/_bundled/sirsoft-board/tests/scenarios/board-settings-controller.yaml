@@ -49,6 +49,12 @@ axes:
     - bulk_apply_rolls_back_with_generic_when_column_update_fails
     - attachment_cleanup_settings_are_saved_on_general_tab
     - attachment_purge_retention_days_below_minimum_is_rejected
+    # 링크·첨부 설정(기본값 4개·중복 방지 시간·일괄 적용 필드)
+    - settings_request_saves_link_and_attachment_defaults
+    - settings_request_link_count_rejects_out_of_range
+    - settings_request_link_download_dedupe_minutes_bounds
+    - bulk_apply_applies_link_and_attachment_fields
+    - bulk_apply_override_link_count_follows_limits
 
 effects:
   - admin_can_fetch_all_settings
@@ -87,3 +93,9 @@ effects:
   - bulk_apply_rolls_back_with_generic_when_column_update_fails
   - attachment_cleanup_settings_are_saved_on_general_tab
   - attachment_purge_retention_days_below_minimum_is_rejected
+  # 링크·첨부 설정
+  - settings_request_saves_link_and_attachment_defaults
+  - settings_request_link_count_rejects_out_of_range
+  - settings_request_link_download_dedupe_minutes_bounds
+  - bulk_apply_applies_link_and_attachment_fields
+  - bulk_apply_override_link_count_follows_limits

@@ -459,7 +459,7 @@ return [
             'log_upgrade_steps_none' => 'No upgrade steps to run (:from → :to)',
             'log_finalize_prepared' => 'Recorded the version and cleared caches - sent restart signals to queue workers and the real-time notification server (Reverb)',
             'log_finalize_autoload_rebuilt' => 'Rebuilt the extension autoload and hook caches for the new version',
-            'log_finalize_autoload_failed' => 'Could not rebuild the extension autoload and hook caches - run `php artisan extension:update-autoload` on the server',
+            'log_finalize_autoload_failed' => 'Could not rebuild the extension autoload and hook caches - run `php artisan extension:update-autoload` on the server. Without SSH access, delete `bootstrap/cache/autoload-extensions.php` over FTP instead (the next request rebuilds it)',
             'log_finalize_cleaned' => 'Cleaned up backup and temporary files',
             'log_finalize_ownership' => 'Restored file ownership and permissions',
             'log_finalize_link_cache' => 'Checked the public storage link and rebuilt config/route caches; scheduled extension static file publishing',
@@ -851,7 +851,7 @@ return [
         'update_failed' => 'Failed to update the GeoIP database.',
     ],
 
-    // 저장은 허용하되 알려야 할 저장소 조합 
+    // 저장은 허용하되 알려야 할 저장소 조합
     'warnings' => [
         'private_attachment_same_as_public_asset' => 'Private attachment storage and the public asset disk are the same disk (:disk). If the bucket allows public reads, private originals can be read directly from the bucket URL. Use a bucket or path without a public policy for private originals.',
         'gated_thumbnail_same_as_public_asset' => 'Access-controlled image thumbnails and the public asset disk use the same S3 bucket (:disk). If the bucket allows public reads, thumbnails of access-controlled images can also be read directly from the bucket URL. Make sure no public policy applies to the thumbnail path (thumbnails/).',

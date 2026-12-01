@@ -1,0 +1,17 @@
+feature: 봇 화면 — 사용자 글 보기 링크 목록 조각이 행까지 그려진다
+
+description: |
+  검색엔진(봇) 화면은 템플릿 `seo-config.json` 의 컴포넌트 매핑으로 레이아웃을 HTML 로 바꾼다. 반복(`data-each`)의 source 는
+  `{{ }}` 식으로만 계산하고 그 밖은 점 경로로만 읽으므로, 연산자가 든 식은 중괄호로 감싸야 한다(일반 화면 엔진은 둘 다 받는다).
+  글 보기 링크 목록(`_post_links`)이 중괄호 없는 식이라 봇 화면에 조각 제목만 있고 행이 비었던 것을 잠근다.
+
+axes:
+  case: [links_rendered, no_links]
+
+effects:
+  - bot_link_rows_rendered
+  - bot_link_rows_use_ugc_rel
+  - bot_link_section_hidden_without_links
+
+test_files:
+  - tests/Unit/Seo/BoardPostLinksSeoRenderTest.php

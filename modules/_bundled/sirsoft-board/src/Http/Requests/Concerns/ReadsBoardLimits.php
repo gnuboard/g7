@@ -65,6 +65,11 @@ trait ReadsBoardLimits
         'view_count_cache_ttl_min' => 60,
         'view_count_cache_ttl_max' => 604800,
 
+        'link_count_min' => 1,
+        'link_count_max' => 5,
+        'link_download_dedupe_minutes_min' => 1,
+        'link_download_dedupe_minutes_max' => 1440,
+
         'new_display_hours_min' => 0,
         'new_display_hours_max' => 720,
 

@@ -56,6 +56,7 @@ test_files:
   - resources/js/core/template-engine/layout-editor/__tests__/hooks/useLayoutDocument.test.ts
   - resources/js/core/template-engine/layout-editor/__tests__/components/RouteTreePanel.test.tsx
   - tests/Unit/Repositories/LayoutVersionRepositoryTest.php
+  - tests/Unit/Services/LayoutRestoreVersionServiceTest.php
   - tests/Feature/Api/Admin/AdminTemplateAssetControllerTest.php
   - tests/Feature/Api/Admin/LayoutControllerTest.php
   - tests/Playwright/specs/layout-editor/tree-version-badge-and-modal-scroll.spec.ts

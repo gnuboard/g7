@@ -36,6 +36,12 @@ export interface AttachmentItem {
   order?: number;
   is_image?: boolean;
   meta?: Record<string, unknown>;
+  /**
+   * 첨부 설명(선택 키). 화면이 `ui.description.enabled` 를 켰을 때 업로더가 항목마다 받은 한 줄 설명이다.
+   * 업로더는 `onFilesChange`·업로드 신호 결과(`uploadedAttachments`·`existingFiles`·`allFiles`)의 각 항목에 실어 돌려준다.
+   * 비었으면 `null`. 이 키를 모르는 업로더는 싣지 않아도 된다 — 화면은 `?? null` 로 읽는다.
+   */
+  description?: string | null;
   [key: string]: unknown;
 }
 
@@ -92,6 +98,12 @@ export interface AttachmentUploaderContract {
     confirmBeforeRemove?: boolean;
     enablePrimarySelection?: boolean;
     primaryFileId?: string | number | null;
+    /**
+     * 항목마다 한 줄 설명 칸을 둘지(선택 키 — 계약 버전은 1 그대로). 켜지면 업로더는 설명을 받아
+     * {@link AttachmentItem.description} 으로 돌려준다. 이 키를 모르는 업로더는 설명 칸 없이 동작한다(깨지지 않는다).
+     * `maxLength` 는 설명 한 건의 글자 수 상한이다.
+     */
+    description?: { enabled: boolean; maxLength: number };
   };
   /** 어느 확장의 어느 자리인지 — 업로더가 화면별로 모양을 다르게 하고 싶을 때 읽는다 */
   context: { owner: string; purpose: string };

@@ -288,7 +288,7 @@
                             "type": "basic",
                             "name": "Div",
                             "iteration": {
-                                "source": "order.data.cancels?.data ?? order.data.cancels ?? []",
+                                "source": "{{order.data.cancels?.data ?? order.data.cancels ?? []}}",
                                 "item_var": "cancel"
                             },
                             "props": {

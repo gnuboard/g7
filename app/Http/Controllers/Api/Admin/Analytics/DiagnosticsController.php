@@ -1,11 +1,12 @@
 <?php
 
+// audit:allow api-doc-coverage reason: 요청·응답 계약 불변 — 컨트롤러가 저장소 대신 서비스를 부르도록 계층만 정리(경로·파라미터·응답 모양·상태 코드 무변경, api:docgen --check drift 없음)
+
 namespace App\Http\Controllers\Api\Admin\Analytics;
 
 use App\Analytics\AnalyticsClock;
 use App\Analytics\AnalyticsConfig;
 use App\Analytics\IpAddress;
-use App\Contracts\Repositories\Analytics\CollectFailureRepositoryInterface;
 use App\Http\Controllers\Api\Base\AdminBaseController;
 use App\Http\Requests\Admin\Analytics\CollectFailureIndexRequest;
 use App\Http\Requests\Admin\Analytics\DiagnosticsRequest;
@@ -25,11 +26,9 @@ class DiagnosticsController extends AdminBaseController
      * 진단 컨트롤러를 생성합니다.
      *
      * @param  DiagnosticsService  $diagnostics  진단 서비스
-     * @param  CollectFailureRepositoryInterface  $failures  적재 실패 저장소
      */
     public function __construct(
         private readonly DiagnosticsService $diagnostics,
-        private readonly CollectFailureRepositoryInterface $failures,
     ) {
         parent::__construct();
     }
@@ -56,7 +55,7 @@ class DiagnosticsController extends AdminBaseController
      */
     public function failures(CollectFailureIndexRequest $request): JsonResponse
     {
-        $paginator = $this->failures->getPaginated(
+        $paginator = $this->diagnostics->getCollectFailuresPaginated(
             array_filter(['reason' => $request->input('reason')]),
             (int) $request->input('per_page', 20),
         );

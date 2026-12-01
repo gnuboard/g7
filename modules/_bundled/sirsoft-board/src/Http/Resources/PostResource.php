@@ -21,6 +21,7 @@ use Modules\Sirsoft\Board\Repositories\Contracts\ReactionRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReportRepositoryInterface;
 use Modules\Sirsoft\Board\Services\PostContentMediaService;
 use Modules\Sirsoft\Board\Support\BoardPermissionCacheKeys;
+use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Support\SecretContentGate;
 use Modules\Sirsoft\Board\Support\SecretThreadAccess;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
@@ -87,6 +88,8 @@ class PostResource extends BaseApiResource
             // 댓글 페이지네이션을 요청한 경우에만 실린다 (미요청 시 null — 기존 응답 형태 유지)
             'comments_pagination' => $this->comments_pagination ?? null,
             'attachments' => $this->getAttachmentsForResponse($request, $slug),
+            // 링크 — 게시판 링크 사용이 꺼졌거나 본문을 볼 수 없으면(삭제·블라인드·잠긴 비밀글) 빈 배열(본문과 같은 게이트)
+            'links' => $this->getLinksForResponse($request, $slug),
             'replies' => $this->relationLoaded('replies') ? static::collection($this->replies) : null,
 
             // 상세 전용: 본문이 가려진 답변을 스레드 조상(비회원 글) 비밀번호로 열 수 있는지 (1비트만 노출)
@@ -188,6 +191,13 @@ class PostResource extends BaseApiResource
             'attachments' => $this->relationLoaded('attachments')
                 ? ($canReceiveContent ? AttachmentResource::collection($this->attachments) : [])
                 : null,
+
+            // 링크 — 본문과 같은 판정(원문을 받는 사람만). 수정 폼이 id 를 실어 되돌려 보내 같은 링크의 클릭 수를 지킨다
+            'links' => $this->relationLoaded('links')
+                ? ($canReceiveContent
+                    ? $this->links->map(fn ($link) => ['id' => $link->id, 'url' => $link->url, 'title' => $link->title])->values()->all()
+                    : [])
+                : [],
 
             // 원글 정보 (답변글 수정 시)
             'parent' => $this->relationLoaded('parent') ? $this->getParentInfoForForm() : null,
@@ -478,6 +488,11 @@ class PostResource extends BaseApiResource
                 ? BoardResource::buildReactionTypeOptions($this->board->active_reaction_types ?? [])
                 : [],
             'show_view_count' => $this->board->show_view_count,
+            // 글 보기의 링크 조각·첨부 다운로드 수·파일 설명 줄 표시 조건
+            'use_link' => (bool) $this->board->use_link,
+            'link_count' => (int) ($this->board->link_count ?? 2),
+            'show_download_count' => (bool) $this->board->show_download_count,
+            'use_file_description' => (bool) $this->board->use_file_description,
             'max_reply_depth' => $this->board->max_reply_depth ?? g7_module_settings('sirsoft-board', 'basic_defaults.max_reply_depth', 5),
             'max_comment_depth' => $this->board->max_comment_depth ?? g7_module_settings('sirsoft-board', 'basic_defaults.max_comment_depth', 10),
             'report_types' => ReportReasonType::toArray(),
@@ -861,6 +876,41 @@ class PostResource extends BaseApiResource
         return AttachmentResource::collectionFor($this->attachments, $signedPreviewSlug);
     }
 
+    /**
+     * 링크 목록을 권한에 따라 반환합니다.
+     *
+     * 게시판 링크 사용이 꺼졌거나(저장된 링크는 지우지 않고 보이지만 않는다, S14), 본문을 볼 수 없으면(삭제·블라인드·
+     * 잠긴 비밀글 — PostContentGate, 본문과 같은 판정) 빈 배열. 표시 이름이 비면 주소를 보인다(display_text).
+     *
+     * @param  Request  $request  HTTP 요청
+     * @param  string|null  $slug  게시판 슬러그
+     * @return array<int, array<string, mixed>> 링크 목록
+     */
+    private function getLinksForResponse(Request $request, ?string $slug): array
+    {
+        if (! $this->relationLoaded('links')) {
+            return [];
+        }
+
+        $board = $this->relationLoaded('board') ? $this->board : null;
+        if (! $board || ! $board->use_link) {
+            return [];
+        }
+
+        $post = $this->resolvePostModel();
+        if ($post === null || ! app(PostContentGate::class)->canReadBody($post, $request, $slug)) {
+            return [];
+        }
+
+        return $this->links->map(fn ($link) => [
+            'id' => $link->id,
+            'url' => $link->url,
+            'title' => $link->title,
+            'display_text' => $link->displayText(),
+            'click_count' => (int) $link->click_count,
+        ])->values()->all();
+    }
+
     // =========================================================================
     // 권한 관련 메서드
     // =========================================================================
@@ -981,8 +1031,8 @@ class PostResource extends BaseApiResource
         }
 
         // 판정 규칙은 SecretContentGate(SSoT)에 있다 — 리스너·댓글 경로와 규칙을 공유해
-        // 드리프트를 방지한다.
-        return self::canViewSecretForPost($post, $request);
+        // 드리프트를 방지한다. PostContentGate 도 같은 판정에 위임한다.
+        return app(PostContentGate::class)->canViewSecret($post, $request);
     }
 
     /**
@@ -1153,22 +1203,8 @@ class PostResource extends BaseApiResource
      */
     private function canViewBlindedContent(Request $request, ?string $slug): bool
     {
-        // 1. 작성자 본인 (회원 게시글)
-        $user = Auth::user();
-        if ($user && $this->user_id && $this->user_id === $user->id) {
-            return true;
-        }
-
-        // 2. 게시판 관리자 권한
-        if (! $slug) {
-            return false;
-        }
-
-        if ($this->isAdminRequest($request)) {
-            return $this->checkBoardPermission($slug, 'admin.manage');
-        }
-
-        return $this->checkBoardPermission($slug, 'manager', PermissionType::User);
+        // 판정 규칙은 PostContentGate(SSoT)에 있다 — 링크 직렬화·링크 클릭 API·조회수가 같은 판정을 쓴다
+        return app(PostContentGate::class)->canViewBlinded($this->user_id ? (int) $this->user_id : null, $request, $slug);
     }
 
     /**
@@ -1185,15 +1221,7 @@ class PostResource extends BaseApiResource
      */
     private function canViewDeletedContent(Request $request, ?string $slug): bool
     {
-        if (! $slug) {
-            return false;
-        }
-
-        if ($this->isAdminRequest($request)) {
-            return $this->checkBoardPermission($slug, 'admin.manage');
-        }
-
-        return $this->checkBoardPermission($slug, 'manager', PermissionType::User)
-            || $this->checkBoardPermission($slug, 'admin.manage');
+        // 판정 규칙은 PostContentGate(SSoT)에 있다
+        return app(PostContentGate::class)->canViewDeleted($request, $slug);
     }
 }

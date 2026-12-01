@@ -122,6 +122,43 @@
               </div>
             </div>
           </div>
+          <div data-ref="field_use_link">
+            <div class="board-flex-center board:gap-4">
+              <label class="board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer">
+                <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('use_link')}}" disabled="{{!_computed.canBulkApply}}">
+                  <on type="change">
+                    <!-- 「링크 사용」을 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                    <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('use_link') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'use_link') : [...(_local.bulkApplyFields ?? []), 'use_link']}}"/>
+                  </on>
+                </input>
+                <div>
+                  <span>$t:sirsoft-board.admin.settings.fields.use_link</span>
+                  <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.use_link</p>
+                </div>
+              </label>
+              <toggle ariaLabel="$t:sirsoft-board.admin.settings.fields.use_link" data-type="composite" name="basic_defaults.use_link" class="board:flex-shrink-0" disabled="{{_computed.isReadOnly}}"/>
+            </div>
+          </div>
+          <div data-ref="field_link_count">
+            <div class="board-flex-center board:gap-4">
+              <label class="board-flex-start board:gap-2 board-text-body board:font-medium board:flex-1 board:cursor-pointer">
+                <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('link_count')}}" disabled="{{!_computed.canBulkApply}}">
+                  <on type="change">
+                    <!-- 「링크 개수」를 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                    <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('link_count') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'link_count') : [...(_local.bulkApplyFields ?? []), 'link_count']}}"/>
+                  </on>
+                </input>
+                <div>
+                  <span>$t:sirsoft-board.admin.settings.fields.link_count</span>
+                  <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.link_count|min={{_local?.form?._meta?.limits?.link_count_min ?? 1}}|max={{_local?.form?._meta?.limits?.link_count_max ?? 5}}</p>
+                </div>
+              </label>
+              <div class="board:flex-shrink-0">
+                <input aria-label="$t:sirsoft-board.admin.settings.fields.link_count" type="number" name="basic_defaults.link_count" min="{{_local?.form?._meta?.limits?.link_count_min ?? 1}}" max="{{_local?.form?._meta?.limits?.link_count_max ?? 5}}" class="{{(_local.errors?.['basic_defaults.link_count']) ? 'board:w-32 board-input-error' : 'board:w-32'}}" disabled="{{_computed.isReadOnly}}"/>
+                <span data-if="{{_local.errors?.['basic_defaults.link_count']}}" class="board-form-error">{{(Array.isArray(_local.errors?.['basic_defaults.link_count']) ? _local.errors['basic_defaults.link_count'][0] : _local.errors?.['basic_defaults.link_count']) ?? ''}}</span>
+              </div>
+            </div>
+          </div>
         </div>
       </section-layout>
       <!-- 비회원 작성자 항목 기본값 카드 — 새 게시판을 만들 때 그 게시판의 비회원 작성자 항목 설정으로 복사된다(이미 만든 게시판은 그대로) -->

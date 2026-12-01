@@ -183,6 +183,8 @@ class LayoutExtensionVersionRepository implements LayoutExtensionVersionReposito
      * @return TemplateLayoutExtensionVersion 복원 후 생성된 새 버전
      *
      * @throws ModelNotFoundException 버전을 찾을 수 없는 경우
+     *
+     * @deprecated 7.2.2 — LayoutExtensionService::restoreExtensionVersion() 을 쓴다. 7.3.0 에서 제거
      */
     public function restoreVersion(int $extensionId, int $versionId): TemplateLayoutExtensionVersion
     {
@@ -200,6 +202,7 @@ class LayoutExtensionVersionRepository implements LayoutExtensionVersionReposito
             $restoredContent = LayoutEmptyObjects::rawPreserving($versionToRestore);
 
             // 3. 확장을 복원할 content로 업데이트 — lock_version 도 올린다(레이아웃 본체와 동형).
+            // audit:allow repository-foreign-model-write reason: 7.2.2 deprecated 호환 경로(외부 확장용) — 7.3.0 제거, 번들 코드는 서비스 경로를 쓴다
             $extension->update([
                 'content' => $restoredContent,
                 'lock_version' => ((int) ($extension->lock_version ?? 0)) + 1,
@@ -209,5 +212,22 @@ class LayoutExtensionVersionRepository implements LayoutExtensionVersionReposito
             //    직전(currentContent) 대비 변경(레이아웃 본체와 동일 — 복원으로 줄면 삭제, 늘면 추가).
             return $this->saveVersion($extensionId, $restoredContent, $currentContent);
         });
+    }
+
+    /**
+     * 확장 조각 행들의 버전 이력을 지웁니다.
+     *
+     * @param  array<int, int>  $extensionIds  조각 ID 목록 (빈 값·0 은 건너뛴다)
+     * @return int 지운 버전 행 수
+     */
+    public function deleteByExtensionIds(array $extensionIds): int
+    {
+        $deleted = 0;
+
+        foreach (array_chunk(array_values(array_filter($extensionIds)), 500) as $chunk) {
+            $deleted += $this->model->newQuery()->whereIn('extension_id', $chunk)->delete();
+        }
+
+        return $deleted;
     }
 }

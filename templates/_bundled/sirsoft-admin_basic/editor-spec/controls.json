@@ -28155,6 +28155,30 @@
       "propKey": "enablePrimarySelection"
     }
   },
+  "fuEnableDesc": {
+    "label": "$t:editor.control.fu_enable_desc.label",
+    "widget": "toggle",
+    "apply": {
+      "type": "propValue",
+      "propKey": "enableDescription"
+    }
+  },
+  "fuDescMaxLen": {
+    "label": "$t:editor.control.fu_desc_max_length.label",
+    "widget": "text",
+    "apply": {
+      "type": "propValue",
+      "propKey": "descriptionMaxLength"
+    }
+  },
+  "fuDescPlaceholder": {
+    "label": "$t:editor.control.fu_desc_placeholder.label",
+    "widget": "i18n-text",
+    "apply": {
+      "type": "propValue",
+      "propKey": "descriptionPlaceholder"
+    }
+  },
   "dgPagination": {
     "label": "$t:editor.control.dg_pagination.label",
     "widget": "toggle",
@@ -36846,6 +36870,14 @@
     "apply": {
       "type": "propValue",
       "propKey": "isHtml"
+    }
+  },
+  "hcUgcLinks": {
+    "label": "$t:editor.control.hc_ugc_links.label",
+    "widget": "toggle",
+    "apply": {
+      "type": "propValue",
+      "propKey": "ugcLinks"
     }
   },
   "heMultilingual": {

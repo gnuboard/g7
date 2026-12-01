@@ -592,6 +592,177 @@
                                             ]
                                         }
                                     ]
+                                },
+                                {
+                                    "id": "field_use_link",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "board-flex-center board:gap-4"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Label",
+                                                    "props": {
+                                                        "className": "board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Input",
+                                                            "actions": [
+                                                                {
+                                                                    "comment": "「링크 사용」을 일괄 적용 대상에 넣었다 뺐다 한다",
+                                                                    "type": "change",
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "bulkApplyFields": "{{(_local.bulkApplyFields ?? []).includes('use_link') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'use_link') : [...(_local.bulkApplyFields ?? []), 'use_link']}}"
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "type": "checkbox",
+                                                                "className": "board-checkbox-aligned",
+                                                                "checked": "{{(_local.bulkApplyFields ?? []).includes('use_link')}}",
+                                                                "disabled": "{{!_computed.canBulkApply}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "text": "$t:sirsoft-board.admin.settings.fields.use_link"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "P",
+                                                                    "props": {
+                                                                        "className": "board-text-field-hint"
+                                                                    },
+                                                                    "text": "$t:sirsoft-board.admin.settings.fields.descriptions.use_link"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "composite",
+                                                    "name": "Toggle",
+                                                    "props": {
+                                                        "ariaLabel": "$t:sirsoft-board.admin.settings.fields.use_link",
+                                                        "name": "basic_defaults.use_link",
+                                                        "className": "board:flex-shrink-0",
+                                                        "disabled": "{{_computed.isReadOnly}}"
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "field_link_count",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "board-flex-center board:gap-4"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Label",
+                                                    "props": {
+                                                        "className": "board-flex-start board:gap-2 board-text-body board:font-medium board:flex-1 board:cursor-pointer"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Input",
+                                                            "actions": [
+                                                                {
+                                                                    "comment": "「링크 개수」를 일괄 적용 대상에 넣었다 뺐다 한다",
+                                                                    "type": "change",
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "bulkApplyFields": "{{(_local.bulkApplyFields ?? []).includes('link_count') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'link_count') : [...(_local.bulkApplyFields ?? []), 'link_count']}}"
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "type": "checkbox",
+                                                                "className": "board-checkbox-aligned",
+                                                                "checked": "{{(_local.bulkApplyFields ?? []).includes('link_count')}}",
+                                                                "disabled": "{{!_computed.canBulkApply}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "text": "$t:sirsoft-board.admin.settings.fields.link_count"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "P",
+                                                                    "props": {
+                                                                        "className": "board-text-field-hint"
+                                                                    },
+                                                                    "text": "$t:sirsoft-board.admin.settings.fields.descriptions.link_count|min={{_local?.form?._meta?.limits?.link_count_min ?? 1}}|max={{_local?.form?._meta?.limits?.link_count_max ?? 5}}"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "props": {
+                                                        "className": "board:flex-shrink-0"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Input",
+                                                            "props": {
+                                                                "aria-label": "$t:sirsoft-board.admin.settings.fields.link_count",
+                                                                "type": "number",
+                                                                "name": "basic_defaults.link_count",
+                                                                "min": "{{_local?.form?._meta?.limits?.link_count_min ?? 1}}",
+                                                                "max": "{{_local?.form?._meta?.limits?.link_count_max ?? 5}}",
+                                                                "className": "{{(_local.errors?.['basic_defaults.link_count']) ? 'board:w-32 board-input-error' : 'board:w-32'}}",
+                                                                "disabled": "{{_computed.isReadOnly}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "if": "{{_local.errors?.['basic_defaults.link_count']}}",
+                                                            "props": {
+                                                                "className": "board-form-error"
+                                                            },
+                                                            "text": "{{(Array.isArray(_local.errors?.['basic_defaults.link_count']) ? _local.errors['basic_defaults.link_count'][0] : _local.errors?.['basic_defaults.link_count']) ?? ''}}"
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
                                 }
                             ]
                         }

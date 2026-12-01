@@ -164,7 +164,8 @@
     "title": "Attachments",
     "download": "Download",
     "size": "File size",
-    "download_no_permission": "You do not have permission to download"
+    "download_no_permission": "You do not have permission to download",
+    "download_count": "Downloads {{count}}"
   },
   "prev": "Previous",
   "next": "Next",
@@ -205,7 +206,13 @@
     "reply_to": "Reply to",
     "view_original": "View Original",
     "show_full_content": "Show Full Content",
-    "hide_content": "Hide"
+    "hide_content": "Hide",
+    "links": "Links",
+    "link_url_label": "Link {{n}} address",
+    "link_title_label": "Link {{n}} name",
+    "link_url_placeholder": "https://",
+    "link_title_placeholder": "Display name (optional)",
+    "attachment_description_placeholder": "File description (optional)"
   },
   "popular": {
     "title": "Popular Posts",
@@ -255,5 +262,9 @@
     "title": "Title",
     "content": "Content",
     "author": "Author"
+  },
+  "links": {
+    "title": "Links",
+    "click_count": "Clicks {{count}}"
   }
 }

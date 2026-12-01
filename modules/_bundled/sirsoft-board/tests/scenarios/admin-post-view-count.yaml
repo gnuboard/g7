@@ -1,0 +1,31 @@
+feature: 관리자 게시글 상세 조회수 — 캐시 기반 1회 판정과 범위 밖 조회 제외
+
+description: |
+  관리자 상세도 조회수를 센다(의도). 같은 사람은 view_count_cache_ttl 안에 한 번만 센다. 범위 검사(본인 글만 등)를 지난 뒤에 세므로
+  범위 밖 403 조회는 세지 않는다(종전에는 범위 검사 전에 셌다).
+
+# axis 의미: 케이스 하나가 한 경로·한 판정을 잠근다(축을 곱하면 의미 없는 조합이 대부분이라 케이스 축 하나로 둔다).
+axes:
+  case:
+    - it_increments_view_count_on_first_view
+    - it_does_not_increment_view_count_on_duplicate_view_within_cache_period
+    - it_increments_view_count_after_cache_flush
+    - it_increments_view_count_for_different_posts
+    - it_increments_view_count_for_own_post
+    - it_increments_view_count_when_calling_show_api
+    - it_increments_view_count_only_once_within_cache_period_via_api
+    - it_includes_view_count_in_api_response
+    - out_of_scope_admin_view_is_rejected_without_counting
+
+effects:
+  - admin_view_count_first_view_incremented
+  - admin_view_count_duplicate_in_cache_period_skipped
+  - admin_view_count_counted_after_cache_expiry
+  - admin_view_count_per_post_key
+  - admin_view_count_own_post_counted
+  - admin_show_api_counts_view
+  - admin_show_response_reflects_increment
+  - admin_out_of_scope_view_not_counted
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/Admin/PostViewCountTest.php

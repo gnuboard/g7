@@ -201,6 +201,13 @@ return [
         'target_success' => '본문 미디어 업로드 조건을 조회했습니다.',
     ],
 
+    // 글 링크 클릭 집계
+    'links' => [
+        'click_recorded' => '링크 클릭을 기록했습니다.',
+        'not_found' => '링크를 찾을 수 없습니다.',
+        'forbidden' => '이 링크를 볼 권한이 없습니다.',
+    ],
+
     'attachment' => [
         'uploaded' => '파일이 업로드되었습니다.',
         'upload_success' => '파일이 업로드되었습니다.',

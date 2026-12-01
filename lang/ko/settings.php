@@ -459,7 +459,7 @@ return [
             'log_upgrade_steps_none' => '실행할 업그레이드 스텝 없음 (:from → :to)',
             'log_finalize_prepared' => '버전 기록·캐시 비우기 완료 — 큐 워커·실시간 알림 서버(Reverb)에 재시작 신호를 보냈습니다',
             'log_finalize_autoload_rebuilt' => '확장 오토로드·훅 캐시를 새 판 기준으로 다시 만들었습니다',
-            'log_finalize_autoload_failed' => '확장 오토로드·훅 캐시를 다시 만들지 못했습니다 — 서버에서 `php artisan extension:update-autoload` 를 실행하세요',
+            'log_finalize_autoload_failed' => '확장 오토로드·훅 캐시를 다시 만들지 못했습니다 — 서버에서 `php artisan extension:update-autoload` 를 실행하세요. SSH 를 쓸 수 없으면 FTP 로 `bootstrap/cache/autoload-extensions.php` 를 삭제해도 됩니다(다음 요청에서 다시 만듭니다)',
             'log_finalize_cleaned' => '백업·임시 파일 정리 완료',
             'log_finalize_ownership' => '파일 소유권·권한 복원 완료',
             'log_finalize_link_cache' => '공개 저장소 링크 점검·설정/라우트 캐시 다시 생성 완료, 확장 정적 파일 게시 예약',
@@ -851,7 +851,7 @@ return [
         'update_failed' => 'GeoIP 데이터베이스를 갱신하지 못했습니다.',
     ],
 
-    // 저장은 허용하되 알려야 할 저장소 조합 
+    // 저장은 허용하되 알려야 할 저장소 조합
     'warnings' => [
         'private_attachment_same_as_public_asset' => '비공개 첨부 저장소와 공개 자산 디스크가 같은 디스크(:disk)입니다. 버킷에 공개 읽기 정책이 있으면 비공개 원본도 버킷 주소로 직접 읽힐 수 있으니, 비공개 원본은 공개 정책이 없는 버킷이나 경로를 쓰세요.',
         'gated_thumbnail_same_as_public_asset' => '권한이 걸린 이미지 썸네일과 공개 자산 디스크가 같은 S3 버킷(:disk)을 씁니다. 버킷에 공개 읽기 정책이 있으면 권한이 걸린 이미지의 썸네일도 버킷 주소로 직접 읽힐 수 있으니, 썸네일 경로(thumbnails/)에 공개 정책이 걸리지 않았는지 확인하세요.',

@@ -305,7 +305,7 @@ return [
             'log_upgrade_steps_none' => '実行するアップグレードステップはありません（:from → :to）',
             'log_finalize_prepared' => 'バージョン記録・キャッシュ消去完了 — キューワーカー・リアルタイム通知サーバー（Reverb）に再起動シグナルを送りました',
             'log_finalize_autoload_rebuilt' => '拡張のオートロード・フックキャッシュを新しいバージョン基準で再生成しました',
-            'log_finalize_autoload_failed' => '拡張のオートロード・フックキャッシュを再生成できませんでした — サーバーで `php artisan extension:update-autoload` を実行してください',
+            'log_finalize_autoload_failed' => '拡張のオートロード・フックキャッシュを再生成できませんでした — サーバーで `php artisan extension:update-autoload` を実行してください。SSH が使えない場合は FTP で `bootstrap/cache/autoload-extensions.php` を削除しても構いません（次のリクエストで再生成されます）',
             'log_finalize_cleaned' => 'バックアップ・一時ファイルの整理完了',
             'log_finalize_ownership' => 'ファイル所有権・権限の復元完了',
             'log_finalize_link_cache' => '公開ストレージリンクの点検・設定/ルートキャッシュの再生成完了、拡張の静的ファイル公開を予約',

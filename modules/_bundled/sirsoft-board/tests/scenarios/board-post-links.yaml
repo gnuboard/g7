@@ -1,0 +1,96 @@
+feature: 게시글 링크 — 저장·수정 동기화·주소 규칙·권한·게이트와 클릭 집계
+
+description: |
+  게시판마다 링크 사용(use_link)·개수(link_count 1~5)를 켜면 글에 링크(주소 + 표시 이름)를 board_post_links 행으로 단다.
+  저장은 글 저장 본문의 links 로 하고, 수정은 id 로 동기화한다(같은 id 갱신·주소가 바뀌면 클릭 수 0·빠진 행 삭제·id 없는 항목 새 행).
+  개수 상한은 게시판 개수, 수정은 max(게시판 개수, 저장 개수). 주소는 http(s) 절대 주소만, 2048자, 공백·역슬래시 거부, 스킴 없으면 https://.
+  링크 입력 권한(posts.write-link)이 없거나 링크 사용이 꺼졌으면 보낸 링크는 조용히 버리고 저장 링크를 보존한다.
+  응답의 links 는 본문과 같은 게이트(삭제·블라인드·잠긴 비밀글이면 [])를 따른다. 스레드 경로의 비밀 답글은 경로 규칙으로 본문이 열리는 사람만 링크를 받는다.
+  비밀번호로 연 비회원 비밀글은 verify-password 가 준 열람 토큰(X-Board-Secret-View-Token)을 실은 클릭만 센다.
+  클릭 집계 API 는 읽기 권한·본문 게이트를 지난 요청만 세고, 같은 사람(회원 ID / 비회원 IP+브라우저)·같은 링크는 중복 창 안에 한 번,
+  봇·SEO 렌더러·검수 런타임은 세지 않는다. 증가는 updated_at 을 바꾸지 않는다.
+
+# axis 의미: 케이스 하나가 한 경로·한 판정을 잠근다(경로·판정 축을 곱하면 의미 없는 조합이 대부분이라 케이스 축 하나로 둔다).
+axes:
+  case:
+    - store_saves_links_in_order_with_https_prefix
+    - update_syncs_links_by_id
+    - update_with_changed_url_resets_click_count
+    - update_with_foreign_link_id_creates_new_row
+    - store_rejects_links_over_board_count
+    - update_allows_saved_count_after_board_count_reduced
+    - store_rejects_unsafe_url
+    - store_accepts_2048_char_url
+    - member_without_write_link_permission_is_ignored
+    - guest_links_are_ignored_by_default
+    - use_link_off_ignores_input_and_hides_response
+    - show_response_carries_links_with_display_text
+    - locked_secret_post_returns_empty_links
+    - blinded_post_returns_empty_links
+    - deleted_post_resource_returns_empty_links
+    - secret_thread_reply_links_follow_thread_path
+    - form_data_carries_links_with_ids
+    - admin_store_form_data_and_show_carry_links
+    - admin_store_ignores_links_when_use_link_off
+    - member_click_is_counted_once_per_window
+    - members_sharing_ip_are_counted_separately
+    - guest_key_uses_ip_and_user_agent
+    - bot_click_is_not_counted
+    - seo_render_click_is_not_counted
+    - stage_runtime_click_is_not_counted
+    - locked_secret_post_click_is_forbidden
+    - password_verified_guest_secret_post_click_is_counted
+    - blinded_post_click_is_forbidden
+    - link_of_another_post_is_not_found
+    - use_link_off_is_not_found
+    - guest_without_read_permission_is_rejected
+    - click_increment_keeps_updated_at
+    - click_route_carries_read_permission_and_throttle
+    - e2e_admin_enables_links_member_writes_and_clicks
+
+effects:
+  - link_rows_saved_in_order
+  - missing_scheme_prefixed_https
+  - blank_link_row_dropped
+  - same_id_updated_keeps_click_count
+  - missing_link_row_deleted
+  - new_link_row_created
+  - changed_url_resets_click_count
+  - foreign_link_id_creates_new_row
+  - link_count_over_board_limit_rejected
+  - update_allows_saved_link_count_after_board_limit_reduced
+  - unsafe_link_url_rejected
+  - unsafe_link_error_keeps_slot_index        # 빈 칸 뒤 잘못된 주소의 오류가 그 칸 번호(links.1.url)로 — 화면의 다른 칸 아래에 뜨지 않게
+  - non_ascii_and_host_port_links_accepted    # 한글 도메인·경로·쿼리, host:port 는 받는다(https:// 보정 포함)
+  - links_ignored_without_write_link_permission
+  - invalid_links_ignored_without_write_link_permission  # 권한이 없으면 잘못된 주소·개수 초과도 422 가 아니라 무시(S3)
+  - saved_links_preserved
+  - links_ignored_when_use_link_off
+  - response_links_empty_when_use_link_off
+  - response_links_carry_display_text
+  - response_links_empty_behind_content_gate
+  - thread_path_reader_receives_secret_reply_links
+  - form_data_carries_link_ids
+  - admin_links_saved_without_write_link_permission
+  - click_count_incremented
+  - duplicate_click_in_window_not_counted
+  - click_counted_again_after_window
+  - member_key_separates_shared_ip
+  - guest_key_uses_ip_and_user_agent
+  - excluded_click_not_counted
+  - locked_post_click_forbidden
+  - verified_secret_post_click_counted_with_view_token
+  - foreign_link_click_not_found
+  - use_link_off_click_not_found
+  - click_requires_read_permission
+  - click_increment_keeps_updated_at
+  - click_route_has_dedicated_throttle
+  # 브라우저 흐름(Playwright board-post-links-flow) — 관리자 토글 → 회원 저장 → 글 보기 클릭
+  - e2e_admin_toggle_enables_link_inputs
+  - e2e_member_saves_two_links
+  - e2e_link_click_opens_new_tab_and_counts
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/User/PostLinkTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/User/PostLinkClickTest.php
+  - modules/_bundled/sirsoft-board/tests/Playwright/specs/user/board-post-links-flow.spec.ts

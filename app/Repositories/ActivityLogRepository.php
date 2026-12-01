@@ -275,6 +275,18 @@ class ActivityLogRepository implements ActivityLogRepositoryInterface
     }
 
     /**
+     * 활동 로그 1건을 만듭니다.
+     *
+     * @param  array<string, mixed>  $data  저장할 칸 (log_type, action, description_key, description_params, properties,
+     *                                      changes, user_id, ip_address, user_agent, loggable_type, loggable_id)
+     * @return ActivityLog 만든 활동 로그
+     */
+    public function create(array $data): ActivityLog
+    {
+        return ActivityLog::create($data);
+    }
+
+    /**
      * 활동 로그를 삭제합니다.
      *
      * @param  int  $id  삭제할 활동 로그 ID

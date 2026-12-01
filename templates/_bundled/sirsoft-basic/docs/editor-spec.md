@@ -13,7 +13,7 @@
 | 스타일 시스템 | `tailwind` |
 | 다크 모드 전략 | `ancestor-class` |
 
-> 분할 13블록 · 팔레트 49 · 스타일 컨트롤 182 · 편집 역량 56 · 중첩 컨테이너 17 · 프리뷰 샘플 76 · 엔드포인트 샘플 1 · 페이지 상태 51 · 액션 레시피 21
+> 분할 13블록 · 팔레트 49 · 스타일 컨트롤 186 · 편집 역량 56 · 중첩 컨테이너 17 · 프리뷰 샘플 76 · 엔드포인트 샘플 1 · 페이지 상태 51 · 액션 레시피 21
 <!-- @generated:editor-spec-summary END -->
 
 <!-- @intent START -->
@@ -32,7 +32,7 @@
 |---|---|---|---|
 | `componentPalette.entries` | 편집기 "요소 추가" 팔레트에 나타나는 항목 | 49 | `editor-spec/componentPalette.json` |
 | `componentPalette.groups` | 팔레트 좌측 목록의 묶음 | 2 | `editor-spec/componentPalette.json` |
-| `controls` | 재사용 스타일 컨트롤 정의 | 182 | `editor-spec/controls.json` |
+| `controls` | 재사용 스타일 컨트롤 정의 | 186 | `editor-spec/controls.json` |
 | `componentCapabilities` | 컴포넌트별 편집 역량(어떤 속성을 편집기가 다루는가) | 56 | `editor-spec/componentCapabilities.json` |
 | `nesting.draggable` | 캔버스에서 끌어 옮길 수 있는 컴포넌트 | 49 | `editor-spec/nesting.json` |
 | `nesting.containers` | 자식을 담을 수 있는 컴포넌트와 그 허용 규칙 | 17 | `editor-spec/nesting.json` |

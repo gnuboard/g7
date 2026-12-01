@@ -208,6 +208,7 @@
               <span data-ref="profile_public_state" class="shrink-0 text-sm text-muted">{{_local.profileEditForm?.profile_public === false ? $t('mypage.profile.profile_public_off') : $t('mypage.profile.profile_public_on')}}</span>
               <button type="button" role="switch" data-testid="profile-public-toggle" aria-labelledby="profile-public-label" aria-checked="{{_local.profileEditForm?.profile_public !== false}}" disabled="{{!!_local.isSavingProfile || (!!user.data?.profile_public_next_changeable_at &amp;&amp; new Date(user.data.profile_public_next_changeable_at).getTime() > Date.now())}}" class="{{'relative inline-flex h-6 w-11 shrink-0 items-center justify-start p-0.5 rounded-full transition-colors ' + (_local.profileEditForm?.profile_public !== false ? 'bg-blue-600 dark:bg-blue-500' : 'bg-gray-300 dark:bg-gray-600') + ((!!user.data?.profile_public_next_changeable_at &amp;&amp; new Date(user.data.profile_public_next_changeable_at).getTime() > Date.now()) ? ' opacity-50 cursor-not-allowed' : ' cursor-pointer')}}">
                 <on type="click">
+                  <!-- 누르면 공개/비공개가 뒤집힌다 — 지금 값의 반대를 폼 상태에 쓰고, 저장 단추를 누를 때 함께 보낸다(여기서 바로 서버로 보내지 않는다). -->
                   <set-state target="local" profileEditForm.profile_public="{{_local.profileEditForm?.profile_public === false}}"/>
                 </on>
                 <span class="{{'inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ' + (_local.profileEditForm?.profile_public !== false ? 'translate-x-5' : 'translate-x-0')}}"/>

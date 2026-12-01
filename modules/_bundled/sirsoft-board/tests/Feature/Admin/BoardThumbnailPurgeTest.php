@@ -2,6 +2,10 @@
 
 namespace Modules\Sirsoft\Board\Tests\Feature\Admin;
 
+use App\Enums\ScopeType;
+use App\Models\Permission;
+use App\Models\Role;
+use App\Models\User;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Storage;
 use Modules\Sirsoft\Board\Support\AttachmentThumbnailSourceProvider;
@@ -146,5 +150,84 @@ class BoardThumbnailPurgeTest extends BoardTestCase
         $this->assertStringContainsString('no-such-board', (string) $response->json('message'));
         $this->assertStringNotContainsString(':slug', (string) $response->json('message'));
         $this->assertStringNotContainsString(':slug', (string) $this->actingAs($editor)->getJson('/api/modules/sirsoft-board/admin/boards/no-such-board/thumbnails/estimate')->assertNotFound()->json('message'));
+    }
+
+    /**
+     * 스코프 위임 관리자 — 관리자 화면 진입(admin 역할, 권한 없음) + 게시판 읽기·수정 권한을 스코프와 함께 가진 역할.
+     *
+     * @param  ScopeType|null  $readScope  읽기 권한 스코프 (null = 전체)
+     * @param  ScopeType|null  $updateScope  수정 권한 스코프 (null = 전체, false 면 수정 권한 없음)
+     * @return User 위임 관리자
+     */
+    private function scopedDelegate(?ScopeType $readScope, ?ScopeType $updateScope): User
+    {
+        $user = User::factory()->create();
+        $user->roles()->attach(Role::where('identifier', 'admin')->first()->id);
+
+        $role = Role::create([
+            'identifier' => 'thumb-purge-delegate-'.uniqid(),
+            'name' => ['ko' => '썸네일 위임', 'en' => 'Thumbnail Delegate'],
+            'is_active' => true,
+        ]);
+        $user->roles()->attach($role->id);
+
+        foreach (['sirsoft-board.boards.read' => $readScope, 'sirsoft-board.boards.update' => $updateScope] as $identifier => $scope) {
+            $permission = Permission::updateOrCreate(
+                ['identifier' => $identifier],
+                ['name' => ['ko' => $identifier, 'en' => $identifier], 'type' => 'admin', 'resource_route_key' => 'board', 'owner_key' => 'created_by']
+            );
+            $role->permissions()->syncWithoutDetaching([$permission->id => ['scope_type' => $scope?->value]]);
+        }
+
+        $this->resetPermissionMiddlewareCache();
+
+        return $user;
+    }
+
+    /**
+     * 수정 범위가 「본인 게시판」인 관리자는 남의 게시판 썸네일을 비울 수 없다(403, 파일 보존) — 읽기는 전체라 예상 개수는 본다.
+     * 자기 게시판이면 비운다(대조군).
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario case=update_scope
+     *
+     * @effects board_purge_respects_update_scope
+     */
+    public function test_purge_respects_update_scope(): void
+    {
+        $this->plant();
+        $delegate = $this->scopedDelegate(null, ScopeType::Self);
+        $this->board->forceFill(['created_by' => User::factory()->create()->id])->save();
+        $base = "/api/modules/sirsoft-board/admin/boards/{$this->board->slug}/thumbnails";
+
+        $this->actingAs($delegate)->getJson("{$base}/estimate")->assertOk()->assertJsonPath('data.count', 2);
+        $this->actingAs($delegate)->postJson("{$base}/purge")->assertForbidden();
+        $this->assertSame(2, $this->left("modules/sirsoft-board/attachments/{$this->board->slug}"), '남의 게시판 썸네일은 그대로');
+
+        $this->board->forceFill(['created_by' => $delegate->id])->save();
+        $this->actingAs($delegate)->postJson("{$base}/purge")->assertOk();
+        $this->assertSame(0, $this->left("modules/sirsoft-board/attachments/{$this->board->slug}"), '자기 게시판은 비운다');
+    }
+
+    /**
+     * 읽기 범위 밖 게시판의 예상 개수·비우기는 500 이 아니라 403 이다(스코프 거부 예외를 일반 오류로 바꾸지 않는다).
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario case=read_scope
+     *
+     * @effects board_thumbnail_read_scope_denied_is_403
+     */
+    public function test_out_of_read_scope_is_forbidden_not_server_error(): void
+    {
+        $this->plant();
+        $delegate = $this->scopedDelegate(ScopeType::Self, ScopeType::Self);
+        $this->board->forceFill(['created_by' => User::factory()->create()->id])->save();
+        $base = "/api/modules/sirsoft-board/admin/boards/{$this->board->slug}/thumbnails";
+
+        $this->actingAs($delegate)->getJson("{$base}/estimate")->assertForbidden();
+        $this->actingAs($delegate)->postJson("{$base}/purge")->assertForbidden();
+        $this->assertSame(2, $this->left("modules/sirsoft-board/attachments/{$this->board->slug}"));
     }
 }

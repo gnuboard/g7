@@ -88,6 +88,8 @@ class Attachment extends Model
         'temp_key',
         'hash',
         'original_filename',
+        // 첨부 파일 설명 (게시판의 파일 설명 사용이 켜졌을 때 글 저장 본문으로 받는다). download_count 는 원자적 증가로만 바꾼다.
+        'description',
         'stored_filename',
         'disk',
         'path',
@@ -123,6 +125,7 @@ class Attachment extends Model
             'board_id' => 'integer',
             'size' => 'integer',
             'order' => 'integer',
+            'download_count' => 'integer',
             'meta' => 'array',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',

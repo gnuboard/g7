@@ -140,6 +140,15 @@ partial 파일이므로 한쪽만 고치면 다른 화면은 그대로입니다 
 
 화면 폭에 따라 배치가 바뀌는 곳은 Tailwind 반응형 접두(`board:md:…` 등) 대신 엔진 `<responsive on="…">` 구간으로 씁니다. 기본 클래스 일부만 바뀌는 구간은 `class-merge` 로 바뀐 클래스만 적습니다(코어 7.2.1 이상) — 예를 들어 좁은 화면에서 폭만 채우는 칸은 `<responsive on="portable" class-merge="board:w-full"/>` 한 줄입니다. 구간 `class` 는 className 을 통째로 바꾸므로, `class` 를 쓰는 구간에는 그 폭에서 살아 있는 클래스를 모두 적습니다. 기본 클래스를 지우기만 하는 구간, `board:bg-white` 처럼 단계 숫자가 없는 색을 바꾸는 구간, 구성이 기본과 전혀 다른 구간은 `class` 를 씁니다(코어 `docs/frontend/responsive-layout.md` 「바뀐 클래스만 덧붙이기」).
 
+글 링크·첨부 설명·다운로드 수(1.3.2)의 관리자 화면 자리는 다음과 같습니다. 게시판 수정 › 게시글 탭(`_tab_post`)의 「링크 사용」·「링크 개수」와
+파일 업로드 묶음 안의 「다운로드 횟수 표시」·「파일 설명 사용」, 게시판 기본 설정의 같은 항목(`_tab_board_settings_post`·`_tab_board_settings_attachment`),
+스팸·보안 탭(`_tab_spam_security`)의 중복 방지 시간, 일괄 적용 창(`_bulk_apply_modal`)의 구역 표입니다. 관리자 글쓰기(`admin_board_post_form/_form_fields`)는
+링크 칸 수를 `max(게시판 개수, 저장된 개수)` 로 그리고, 첨부(`_attachments`)는 업로더 계약 `ui.description` 과 `enableDescription` 으로 설명 칸을 켭니다.
+저장 본문의 `attachment_descriptions` 는 업로드 신호 결과의 `allFiles[i].description` 으로 만듭니다. 관리자 글 상세(`_post_card_content`)는 링크 목록(클릭 수)과
+첨부 설명·다운로드 수를 보입니다. 회원이 쓴 본문을 그리는 관리자 자리(`_post_card_content`·`_reply_card_content`·글쓰기 `_parent_post`·신고 상세
+`_card_report_info`)의 `HtmlContent` 에는 `:ugcLinks="true"` 를 줍니다 — 작성자가 적은 rel 을 믿지 않고 외부 링크에 `nofollow ugc` 를 답니다.
+방문자 화면(글쓰기 링크 칸, 글 보기 링크 목록 조각 `partials/board/show/_post_links`)은 이 모듈이 아니라 사용자 템플릿에 있습니다.
+
 폭 미디어를 품은 의미 클래스 사본(`board-grid-3col-responsive`·`board-grid-2col-responsive`·`board-page-title`·`board-admin-page-content-responsive`·`board-filter-label`·`board-page-header-fullbleed` 등)과 모듈 CSS 의 폭 규칙 클래스(`board-category-select`)도 쓰지 않습니다. 이 사본들의 정의는 사이트에서 직접 고친 레이아웃의 호환을 위해 폭 부분까지 폐지 예정으로 남아 있고 다음 출시 이후 제거됩니다 — 새 레이아웃은 쓰지 않습니다. 같은 값을 접두 유틸과 `responsive` 구간으로 적습니다 — 예를 들어 넓은 화면에서 3열이 되는 입력 줄은 `class="board:grid board:grid-cols-1 board:gap-4 board:items-start"` 에 `<responsive on="1024-" class="board:grid board:grid-cols-3 board:gap-4 board:items-start"/>` 를 둡니다. 알림 상자 다음 칸 여백처럼 그 클래스에 기대던 형제 규칙은 그 자리에 여백 유틸(`board:mb-4` 등)을 직접 줍니다.
 <!-- @intent END -->
 

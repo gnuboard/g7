@@ -158,7 +158,23 @@
     },
     "use_comment_reaction": "Enable Comment Reactions",
     "manage_reaction_types": "Manage Types",
-    "manage_reaction_types_no_permission": "You need the board settings update permission to manage reaction types."
+    "manage_reaction_types_no_permission": "You need the board settings update permission to manage reaction types.",
+    "use_link": {
+      "label": "Use Links",
+      "description": "Adds link fields to the post form. Who can add links is set by \"Add Links\" on the Permissions tab."
+    },
+    "link_count": {
+      "label": "Number of Links",
+      "hint": "{{min}} to {{max}}"
+    },
+    "show_download_count": {
+      "label": "Show Download Count",
+      "description": "Shows how many times each attachment was downloaded on the post page."
+    },
+    "use_file_description": {
+      "label": "Use File Descriptions",
+      "description": "Lets writers add a short description to each attachment."
+    }
   },
   "placeholders": {
     "name": "e.g., Notice Board",

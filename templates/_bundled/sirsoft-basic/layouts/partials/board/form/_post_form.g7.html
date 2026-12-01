@@ -7,7 +7,7 @@
         <icon name="triangle-exclamation" class="text-red-600 dark:text-red-400 mt-0.5" size="lg"/>
         <div class="flex-1">
           <h3 class="text-sm font-semibold text-red-800 dark:text-red-200 mb-2">$t:common.validation_errors</h3>
-          <ul data-each="message in typeof _local.errors === 'string' ? [_local.errors] : Object.entries(_local.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])" class="list-disc list-inside space-y-1 text-sm text-red-700 dark:text-red-300">
+          <ul data-each="message in {{typeof _local.errors === 'string' ? [_local.errors] : Object.entries(_local.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])}}" class="list-disc list-inside space-y-1 text-sm text-red-700 dark:text-red-300">
             <li class="text-sm text-red-700 dark:text-red-300">{{message}}</li>
           </ul>
         </div>
@@ -142,6 +142,39 @@
     </div>
     <!-- 내용 필드 에러 메시지 -->
     <p data-if="{{_local.errors?.content}}" class="mt-1 text-sm text-red-600 dark:text-red-400">{{_local.errors?.content?.[0] ?? _local.errors?.content}}</p>
+    <!-- 링크 (게시판 「링크 사용」 + 링크 입력 권한). 칸 수는 게시판 개수와 이 글에 저장된 개수 중 큰 쪽 — 개수를 줄여도 기존 링크가 사라지지 않는다.
+         값은 form.links 배열 하나로 저장 본문에 실린다. 기존 링크는 id 를 실어 되돌려 보내 클릭 수를 지킨다(주소를 바꾸면 서버가 0 으로 돌린다).
+         넓은 화면은 주소·표시 이름을 한 줄에, 좁은 화면은 세로로 -->
+    <div data-ref="post_form_links" data-if="{{form_meta?.data?.board?.use_link === true &amp;&amp; form_meta?.data?.board?.user_abilities?.can_write_link === true}}">
+      <label class="form-label">
+        <icon name="link" size="sm" class="inline mr-1"/>
+        <span>$t:board.form.links</span>
+      </label>
+      <div class="space-y-3">
+        <div data-ref="post_form_link_row_{{slot}}" data-each="slot in {{Array.from({length: Math.max(form_meta?.data?.board?.link_count ?? 2, (_local.form?.links ?? []).length)}, (_, idx) => idx)}}" class="grid grid-cols-1 gap-2">
+          <responsive on="768-" class="grid grid-cols-[1fr_16rem] gap-2"/>
+          <div>
+            <input type="text" aria-label="$t:board.form.link_url_label|n={{slot + 1}}" value="{{(_local.form?.links ?? [])[slot]?.url ?? ''}}" :maxLength="2048" placeholder="$t:board.form.link_url_placeholder" class="w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 {{_local.errors?.['links.' + slot + '.url'] ? 'border-red-500 dark:border-red-500 focus:ring-red-500' : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500'}}">
+              <on type="change">
+                <!-- 이 칸의 주소만 바꾸고 나머지 칸·id·표시 이름은 그대로 둔다 -->
+                <set-state target="local" :hasChanges="true" form.links="{{Array.from({length: Math.max(form_meta?.data?.board?.link_count ?? 2, (_local.form?.links ?? []).length)}, (_, j) => j === slot ? Object.assign({ id: null, title: '' }, (_local.form?.links ?? [])[j] ?? {}, { url: $event.target.value }) : ((_local.form?.links ?? [])[j] ?? { id: null, url: '', title: '' }))}}"/>
+              </on>
+            </input>
+            <p data-if="{{_local.errors?.['links.' + slot + '.url']}}" class="mt-1 text-sm text-red-600 dark:text-red-400">{{_local.errors?.['links.' + slot + '.url']?.[0] ?? ''}}</p>
+          </div>
+          <div>
+            <input type="text" aria-label="$t:board.form.link_title_label|n={{slot + 1}}" value="{{(_local.form?.links ?? [])[slot]?.title ?? ''}}" :maxLength="100" placeholder="$t:board.form.link_title_placeholder" class="w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 {{_local.errors?.['links.' + slot + '.title'] ? 'border-red-500 dark:border-red-500 focus:ring-red-500' : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500'}}">
+              <on type="change">
+                <!-- 이 칸의 표시 이름만 바꾼다 — 비우면 글 보기에 주소가 보인다 -->
+                <set-state target="local" :hasChanges="true" form.links="{{Array.from({length: Math.max(form_meta?.data?.board?.link_count ?? 2, (_local.form?.links ?? []).length)}, (_, j) => j === slot ? Object.assign({ id: null, url: '' }, (_local.form?.links ?? [])[j] ?? {}, { title: $event.target.value }) : ((_local.form?.links ?? [])[j] ?? { id: null, url: '', title: '' }))}}"/>
+              </on>
+            </input>
+            <p data-if="{{_local.errors?.['links.' + slot + '.title']}}" class="mt-1 text-sm text-red-600 dark:text-red-400">{{_local.errors?.['links.' + slot + '.title']?.[0] ?? ''}}</p>
+          </div>
+        </div>
+      </div>
+      <p data-if="{{_local.errors?.links}}" class="mt-1 text-sm text-red-600 dark:text-red-400">{{_local.errors?.links?.[0] ?? ''}}</p>
+    </div>
     <!-- 파일 첨부 (게시판 설정 + 권한 체크) -->
     <div data-if="{{form_meta?.data?.board?.use_file_upload === true &amp;&amp; form_meta?.data?.board?.user_abilities?.can_upload}}">
       <label class="form-label">
@@ -151,7 +184,9 @@
       <p class="text-xs text-muted mb-2">$t:board.form.attachments_desc|count={{form_meta?.data?.board?.max_file_count ?? 5}}|maxFiles={{form_meta?.data?.board?.max_file_count ?? 5}}|maxSize={{form_meta?.data?.board?.max_file_size ?? 10}}</p>
       <!-- 첨부 업로더 확장점 — 업로더 플러그인이 mode="replace" 로 이 자리를 바꾼다. 표시 조건(파일 첨부 사용 + 업로드 권한)은 위 감싸는 칸에 있어
            대체 업로더도 권한 없는 회원에게는 그려지지 않는다. 계약(uploader)은 기본 업로더에 넘기는 값과 같고, 새 글은 정렬 주소가 없다.
-           저장 버튼의 upload:board_attachments 신호와 결과(_eventResult) 모양은 그대로다. -->
+           저장 버튼의 upload:board_attachments 신호와 결과(_eventResult) 모양은 그대로다.
+           ui.description 은 파일 설명 칸(게시판 「파일 설명 사용」이 켜졌을 때만) — 모르는 대체 업로더는 설명 칸 없이 동작한다(선택 키). -->
+
       <extension-point name="attachment_uploader" data-ref="post_attachments_uploader_slot" class="contents">
         <prop name="uploader">
           <field name="version" :value="1"/>
@@ -182,6 +217,10 @@
           <field name="autoUpload" :value="false"/>
           <field name="ui">
             <field name="confirmBeforeRemove" :value="true"/>
+            <field name="description">
+              <field name="enabled" value="{{form_meta?.data?.board?.use_file_description === true}}"/>
+              <field name="maxLength" :value="255"/>
+            </field>
           </field>
           <field name="context">
             <field name="owner" value="sirsoft-board"/>
@@ -200,7 +239,7 @@
           </sequence>
         </callback>
         <default>
-          <file-uploader data-type="composite" collection="post_attachments" maxFiles="{{form_meta?.data?.board?.max_file_count ?? 5}}" maxSize="{{form_meta?.data?.board?.max_file_size ?? 10}}" accept="{{form_meta?.data?.board?.allowed_extensions?.length ? '.' + form_meta?.data?.board?.allowed_extensions?.join(',.') : '.jpg,.jpeg,.png,.gif,.pdf,.zip'}}" initialFiles="{{form_meta?.data?.attachments ?? []}}" :autoUpload="false" uploadTriggerEvent="upload:board_attachments" :confirmBeforeRemove="true" confirmRemoveTitle="$t:board.posts.form.confirm_remove_attachment_title" confirmRemoveMessage="$t:board.posts.form.confirm_remove_attachment_message">
+          <file-uploader data-type="composite" collection="post_attachments" maxFiles="{{form_meta?.data?.board?.max_file_count ?? 5}}" maxSize="{{form_meta?.data?.board?.max_file_size ?? 10}}" accept="{{form_meta?.data?.board?.allowed_extensions?.length ? '.' + form_meta?.data?.board?.allowed_extensions?.join(',.') : '.jpg,.jpeg,.png,.gif,.pdf,.zip'}}" initialFiles="{{form_meta?.data?.attachments ?? []}}" :autoUpload="false" uploadTriggerEvent="upload:board_attachments" enableDescription="{{form_meta?.data?.board?.use_file_description === true}}" :descriptionMaxLength="255" descriptionPlaceholder="$t:board.form.attachment_description_placeholder" :confirmBeforeRemove="true" confirmRemoveTitle="$t:board.posts.form.confirm_remove_attachment_title" confirmRemoveMessage="$t:board.posts.form.confirm_remove_attachment_message">
             <prop name="uploadParams">
               <field name="temp_key" value="{{_local.tempKey}}"/>
             </prop>
@@ -247,7 +286,7 @@
             <!-- 업로드가 하나라도 실패하면 저장하지 않는다 — 실패한 파일 없이 저장된 줄 알게 된다. 실패 문구는 업로더가 파일마다 이미 알린다. -->
             <set-state if="{{(_local.uploadFailedCount ?? 0) > 0}}" target="local" :isSaving="false"/>
             <toast if="{{(_local.uploadFailedCount ?? 0) > 0}}" type="error" message="$t:attachment.upload_failed_save_stopped"/>
-            <api-call if="{{(_local.uploadFailedCount ?? 0) === 0}}" target="{{route.id ? '/api/modules/sirsoft-board/boards/' + route.slug + '/posts/' + route.id : '/api/modules/sirsoft-board/boards/' + route.slug + '/posts'}}" :auth_required="true" method="{{route.id ? 'PUT' : 'POST'}}" body="{{Object.assign({}, _local.form, { temp_key: _local?.tempKey }, (!_global.currentUser?.uuid &amp;&amp; !route.id &amp;&amp; (form_meta?.data?.board?.guest_fields?.post ?? []).length > 0) ? { guest_fields: Object.fromEntries(form_meta.data.board.guest_fields.post.map(function(f) { return [f.key, (_local.form?.guest_fields ?? {})[f.key] ?? f.default ?? null]; }).filter(function(entry) { return entry[1] !== null &amp;&amp; entry[1] !== ''; })) } : {})}}">
+            <api-call if="{{(_local.uploadFailedCount ?? 0) === 0}}" target="{{route.id ? '/api/modules/sirsoft-board/boards/' + route.slug + '/posts/' + route.id : '/api/modules/sirsoft-board/boards/' + route.slug + '/posts'}}" :auth_required="true" method="{{route.id ? 'PUT' : 'POST'}}" body="{{Object.assign({}, _local.form, { temp_key: _local?.tempKey }, form_meta?.data?.board?.use_file_description === true ? { attachment_descriptions: Object.fromEntries([].concat(_local._eventResult?.data ?? []).reduce((all, r) => all.concat(r?.allFiles ?? []), []).filter(f => f &amp;&amp; f.id &amp;&amp; f.description !== undefined).map(f => [String(f.id), f.description ?? null])) } : {}, (!_global.currentUser?.uuid &amp;&amp; !route.id &amp;&amp; (form_meta?.data?.board?.guest_fields?.post ?? []).length > 0) ? { guest_fields: Object.fromEntries(form_meta.data.board.guest_fields.post.map(function(f) { return [f.key, (_local.form?.guest_fields ?? {})[f.key] ?? f.default ?? null]; }).filter(function(entry) { return entry[1] !== null &amp;&amp; entry[1] !== ''; })) } : {})}}">
               <success>
                 <set-state target="local" :isSaving="false" :hasChanges="false" :errors="null"/>
                 <toast type="success" message="{{route?.id ? '$t:board.post_updated' : '$t:board.post_created'}}"/>

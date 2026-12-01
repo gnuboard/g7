@@ -1,0 +1,28 @@
+feature: 게시판 1.3.2 업그레이드 — 링크 입력 권한 소급과 새 기본값 병합
+
+description: |
+  스텝 01 은 저장된 기본 권한 설정(basic_defaults.json)에 posts.write-link=[admin,user] 를 posts.write-notice 뒤에 넣고,
+  스텝 02 는 기존 게시판마다 권한 행을 만들어 admin·user·게시판 관리자·스텝 역할을 붙인다. 둘 다 멱등이다.
+  새 스칼라 기본값(use_link·link_count·show_download_count·use_file_description·link_download_dedupe_minutes)은 스텝 없이 1단계 병합으로 채워진다.
+
+# axis 의미: 케이스 하나가 한 경로·한 판정을 잠근다(축을 곱하면 의미 없는 조합이 대부분이라 케이스 축 하나로 둔다).
+axes:
+  case:
+    - step01_backfills_saved_default_permissions_idempotently
+    - step01_skips_when_settings_file_missing
+    - step02_seeds_existing_board_permission_idempotently
+    - step02_skips_board_without_permission_tree
+    - new_scalar_defaults_merge_over_saved_settings
+    - bundled_defaults_declare_new_scalar_keys
+
+effects:
+  - saved_default_permissions_gain_write_link
+  - upgrade_step_idempotent
+  - operator_adjusted_default_left_untouched
+  - missing_settings_file_skipped
+  - existing_board_gets_write_link_permission_with_default_roles
+  - board_without_permission_tree_skipped
+  - new_scalar_defaults_merged_over_saved_settings
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/Upgrade/Upgrade132Test.php

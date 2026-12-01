@@ -294,7 +294,7 @@
                                                 "auth_required": true,
                                                 "params": {
                                                     "method": "{{route?.id ? 'PUT' : 'POST'}}",
-                                                    "body": "{{Object.assign({}, _local.form, { temp_key: _local.tempKey })}}"
+                                                    "body": "{{Object.assign({}, _local.form, { temp_key: _local.tempKey, attachment_descriptions: form_meta?.data?.board?.use_file_description ? Object.fromEntries([].concat(_local._eventResult?.data ?? []).reduce((all, r) => all.concat(r?.allFiles ?? []), []).filter(f => f && f.id && f.description !== undefined).map(f => [String(f.id), f.description ?? null])) : undefined })}}"
                                                 },
                                                 "onSuccess": [
                                                     {
@@ -616,7 +616,7 @@
                                                         "auth_required": true,
                                                         "params": {
                                                             "method": "{{route?.id ? 'PUT' : 'POST'}}",
-                                                            "body": "{{Object.assign({}, _local.form, { temp_key: _local.tempKey })}}"
+                                                            "body": "{{Object.assign({}, _local.form, { temp_key: _local.tempKey, attachment_descriptions: form_meta?.data?.board?.use_file_description ? Object.fromEntries([].concat(_local._eventResult?.data ?? []).reduce((all, r) => all.concat(r?.allFiles ?? []), []).filter(f => f && f.id && f.description !== undefined).map(f => [String(f.id), f.description ?? null])) : undefined })}}"
                                                         },
                                                         "onSuccess": [
                                                             {
