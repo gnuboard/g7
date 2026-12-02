@@ -8,7 +8,8 @@
 | 모델 | 테이블 | fillable | 관계 | 특성 |
 |---|---|---|---|---|
 | `Attachment` | `board_attachments` | 17 | board→Board, post→Post, creator→User | SoftDeletes |
-| `Board` | `boards` | 50 | creator→User, updater→User, posts→Post, comments→Comment, attachments→Attachment, reports→Report | - |
+| `Board` | `boards` | 55 | creator→User, updater→User, posts→Post, comments→Comment, attachments→Attachment, reports→Report | - |
+| `BoardNew` | `board_new` | 5 | newable→?, board→Board | - |
 | `BoardStat` | `board_stats` | 3 | - | - |
 | `BoardType` | `board_types` | 3 | - | HasUserOverrides |
 | `Comment` | `board_comments` | 15 | board→Board, post→Post, user→User, parent→self, replies→self | SoftDeletes |
@@ -39,6 +40,7 @@
 | `board_attachments` | `Attachment` |
 | `board_comments` | `Comment` |
 | `board_mail_templates` | - |
+| `board_new` | `BoardNew` |
 | `board_post_links` | `PostLink` |
 | `board_post_scraps` | `PostScrap` |
 | `board_posts` | `Post` |
@@ -107,7 +109,7 @@
 ## 마이그레이션
 
 <!-- @generated:migrations START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-마이그레이션 52개.
+마이그레이션 55개.
 
 | 파일 | 생성 테이블 | 변경 테이블 | down() |
 |---|---|---|---|
@@ -163,6 +165,9 @@
 | `2026_11_29_000001_add_link_and_file_options_to_boards_table.php` | - | `boards` | ✅ |
 | `2026_11_29_000002_create_board_post_links_table.php` | `board_post_links` | - | ✅ |
 | `2026_11_29_000003_add_description_and_download_count_to_board_attachments_table.php` | - | `board_attachments` | ✅ |
+| `2026_12_01_000001_create_board_new_table.php` | `board_new` | - | ✅ |
+| `2026_12_01_000002_add_new_and_rss_settings_to_boards_table.php` | - | `boards` | ✅ |
+| `2026_12_01_000003_add_rss_content_length_to_boards_table.php` | - | `boards` | ✅ |
 <!-- @generated:migrations END -->
 
 <!-- @intent START -->
@@ -199,6 +204,7 @@ MySQL 은 DDL 을 롤백하지 않으므로 한 파일이 컬럼 → 인덱스 �
 | Enum | backing | case 수 | case |
 |---|---|---|---|
 | `BoardOrderBy` | `string` | 4 | `created_at`, `view_count`, `title`, `author` |
+| `NewSecretVisibility` | `string` | 2 | `title`, `hidden` |
 | `OrderDirection` | `string` | 2 | `ASC`, `DESC` |
 | `PostStatus` | `string` | 3 | `published`, `blinded`, `deleted` |
 | `ReplyDeletePolicy` | `string` | 2 | `block`, `cascade` |
@@ -225,8 +231,11 @@ MySQL 은 DDL 을 롤백하지 않으므로 한 파일이 컬럼 → 인덱스 �
 <!-- @generated:repositories START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 클래스 | 종류 | 설명 |
 |---|---|---|
+| `AppliesCrossBoardReadScope` | 구현 | 여러 게시판을 가로지르는 쿼리에 게시판별 읽기 스코프(본인만·소유역할)를 거는 조건 조립기 |
 | `AttachmentRepository` | 구현 | 게시판 첨부파일 Repository 구현체 |
 | `AttachmentRepositoryInterface` | 인터페이스 | 게시판 첨부파일 Repository 인터페이스 |
+| `BoardNewRepository` | 구현 | 새글 모음 집계 테이블(board_new) 데이터 접근 |
+| `BoardNewRepositoryInterface` | 인터페이스 | 새글 모음 집계 테이블(board_new) 데이터 접근 계약 |
 | `BoardPermissionRepository` | 구현 | 게시판 동적 권한 Repository 구현체 |
 | `BoardPermissionRepositoryInterface` | 인터페이스 | 게시판 동적 권한 Repository 인터페이스 |
 | `BoardRepository` | 구현 | 게시판 Repository |

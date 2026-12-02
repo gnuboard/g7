@@ -19,6 +19,7 @@ use Modules\Sirsoft\Board\Enums\BoardOrderBy;
 use Modules\Sirsoft\Board\Enums\OrderDirection;
 use Modules\Sirsoft\Board\Enums\ReplyDeletePolicy;
 use Modules\Sirsoft\Board\Enums\SecretMode;
+use Modules\Sirsoft\Board\Enums\NewSecretVisibility;
 use Modules\Sirsoft\Board\Enums\SecretReplyVisibility;
 
 class Board extends Model
@@ -40,6 +41,11 @@ class Board extends Model
         'max_reply_depth' => ['label_key' => 'sirsoft-board::activity_log.fields.max_reply_depth', 'type' => 'number'],
         'reply_delete_policy' => ['label_key' => 'sirsoft-board::activity_log.fields.reply_delete_policy', 'type' => 'enum', 'enum' => ReplyDeletePolicy::class],
         'secret_reply_visibility' => ['label_key' => 'sirsoft-board::activity_log.fields.secret_reply_visibility', 'type' => 'enum', 'enum' => SecretReplyVisibility::class],
+        'new_secret_visibility' => ['label_key' => 'sirsoft-board::activity_log.fields.new_secret_visibility', 'type' => 'enum', 'enum' => NewSecretVisibility::class],
+        'use_rss' => ['label_key' => 'sirsoft-board::activity_log.fields.use_rss', 'type' => 'boolean'],
+        'rss_include_content' => ['label_key' => 'sirsoft-board::activity_log.fields.rss_include_content', 'type' => 'boolean'],
+        'rss_item_count' => ['label_key' => 'sirsoft-board::activity_log.fields.rss_item_count', 'type' => 'number'],
+        'rss_content_length' => ['label_key' => 'sirsoft-board::activity_log.fields.rss_content_length', 'type' => 'number'],
         'use_report' => ['label_key' => 'sirsoft-board::activity_log.fields.use_report', 'type' => 'boolean'],
         'use_scrap' => ['label_key' => 'sirsoft-board::activity_log.fields.use_scrap', 'type' => 'boolean'],
         'use_comment_reaction' => ['label_key' => 'sirsoft-board::activity_log.fields.use_comment_reaction', 'type' => 'boolean'],
@@ -159,6 +165,11 @@ class Board extends Model
         'max_reply_depth',
         'reply_delete_policy',
         'secret_reply_visibility',
+        'new_secret_visibility',
+        'use_rss',
+        'rss_include_content',
+        'rss_item_count',
+        'rss_content_length',
         'use_report',
         'use_scrap',
         'use_reaction',
@@ -240,6 +251,11 @@ class Board extends Model
             'max_reply_depth' => 'integer',
             'reply_delete_policy' => ReplyDeletePolicy::class,
             'secret_reply_visibility' => SecretReplyVisibility::class,
+            'new_secret_visibility' => NewSecretVisibility::class,
+            'use_rss' => 'boolean',
+            'rss_include_content' => 'boolean',
+            'rss_item_count' => 'integer',
+            'rss_content_length' => 'integer',
             // Post::isNew() 가 Carbon 시간 연산에 넘기는 값 — 조회 시점과 무관하게 정수를 보장한다.
             'new_display_hours' => 'integer',
             'use_report' => 'boolean',

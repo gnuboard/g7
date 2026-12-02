@@ -12,6 +12,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 use Modules\Sirsoft\Board\Enums\ReplyDeletePolicy;
+use Modules\Sirsoft\Board\Enums\NewSecretVisibility;
 use Modules\Sirsoft\Board\Enums\SecretReplyVisibility;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\MapsBoardSettingAttributes;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\NamesContentMediaPolicyFields;
@@ -251,6 +252,13 @@ class UpdateBoardRequest extends FormRequest
             'max_reply_depth' => ['sometimes', 'nullable', 'integer', "min:{$maxReplyDepthMin}", "max:{$maxReplyDepthMax}"],
             'reply_delete_policy' => ['sometimes', 'nullable', 'string', Rule::in(ReplyDeletePolicy::values())],
             'secret_reply_visibility' => ['sometimes', 'nullable', 'string', Rule::in(SecretReplyVisibility::values())],
+
+            // 새글 모음·RSS 피드 설정 (등록 요청과 같은 규칙 — 한쪽만 두면 수정에서 값이 막히거나 새어 들어간다)
+            'new_secret_visibility' => ['sometimes', 'nullable', 'string', Rule::in(NewSecretVisibility::values())],
+            'use_rss' => ['sometimes', 'boolean'],
+            'rss_include_content' => ['sometimes', 'boolean'],
+            'rss_item_count' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'rss_content_length' => ['sometimes', 'integer', 'min:0', 'max:5000'],
             'max_comment_depth' => ['sometimes', 'nullable', 'integer', "min:{$maxCommentDepthMin}", "max:{$maxCommentDepthMax}"],
 
             // 알림 설정
@@ -304,6 +312,12 @@ class UpdateBoardRequest extends FormRequest
             'description' => __('sirsoft-board::validation.attributes.board.description'),
             'blocked_keywords' => __('sirsoft-board::validation.attributes.board.blocked_keywords'),
             'add_to_menu' => __('sirsoft-board::validation.attributes.board.add_to_menu'),
+            // 새글 모음·RSS 설정 — 등록 요청과 같은 라벨(명시 참조 이유도 같다)
+            'new_secret_visibility' => __('sirsoft-board::validation.new_rss_attributes.new_secret_visibility'),
+            'use_rss' => __('sirsoft-board::validation.new_rss_attributes.use_rss'),
+            'rss_include_content' => __('sirsoft-board::validation.new_rss_attributes.rss_include_content'),
+            'rss_item_count' => __('sirsoft-board::validation.new_rss_attributes.rss_item_count'),
+            'rss_content_length' => __('sirsoft-board::validation.new_rss_attributes.rss_content_length'),
         ];
 
         // 정수/설정 필드의 표시명 매핑 (.integer 등 기본 메시지 폴백 시 :attribute 가

@@ -1,0 +1,53 @@
+{
+  "page_title": "New Posts",
+  "page_description": "Review new posts and comments from every board in one place and delete the ones you pick.",
+  "search": "Search",
+  "reset": "Reset",
+  "refresh": "Refresh",
+  "selected_count": "{count} selected",
+  "total_count": "{count} total",
+  "table_empty": "No posts or comments match the filters.",
+  "pagination_info": "{from}-{to} of {total}",
+  "kind": {
+    "post": "Post",
+    "comment": "Comment"
+  },
+  "columns": {
+    "kind": "Type",
+    "board": "Board",
+    "title": "Title",
+    "author": "Author",
+    "created_at": "Created"
+  },
+  "badges": {
+    "guest": "Guest"
+  },
+  "filters": {
+    "author_placeholder": "Find by author member identifier (uuid)",
+    "board_label": "Board",
+    "board_all": "All boards",
+    "view_label": "Type",
+    "view_all": "All",
+    "view_posts": "Posts",
+    "view_comments": "Comments",
+    "created_at_label": "Created",
+    "date_quick_today": "Today",
+    "date_quick_3days": "3 days",
+    "date_quick_week": "1 week",
+    "date_quick_month": "1 month",
+    "date_quick_3months": "3 months",
+    "date_quick_all": "All"
+  },
+  "actions": {
+    "bulk_delete": "Delete selected",
+    "bulk_delete_confirm": "Delete"
+  },
+  "modals": {
+    "bulk_delete_title": "Delete selected posts and comments",
+    "bulk_delete_editor_label": "New posts bulk delete confirmation",
+    "bulk_delete_confirm": "This deletes the {count} selected items. Continue?",
+    "bulk_delete_confirm_one": "This deletes the {count} selected item. Continue?",
+    "bulk_delete_notice": "Deleting a post also deletes its comments, attachments and replies. They can be restored from the trash.",
+    "bulk_delete_skipped": "{count} skipped - {reasons}"
+  }
+}

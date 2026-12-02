@@ -111,7 +111,8 @@ class EcommerceInquirySamplePurgeTest extends BoardTestCase
         $this->assertDatabaseMissing('board_comments', ['id' => $sampleCommentId]);
         $this->assertSame(0, DB::table('board_reactions')->where('board_id', $this->board->id)->count(), '글·댓글 반응이 고아로 남으면 안 됩니다.');
         $this->assertSame(0, DB::table('board_post_scraps')->where('post_id', $sampleId)->count(), '스크랩이 고아로 남으면 안 됩니다.');
-        $this->assertSame(2, (int) DB::table('boards')->where('id', $this->board->id)->value('posts_count'), '게시판 글 수를 다시 세야 합니다.');
+        // 게시판 글 수는 **공개 원글 수**다 — 남는 원글은 「실제 문의」 하나이고 운영자 답변은 답글이라 세지 않는다
+        $this->assertSame(1, (int) DB::table('boards')->where('id', $this->board->id)->value('posts_count'), '게시판 글 수를 다시 세야 합니다.');
         $this->assertSame(0, (int) DB::table('boards')->where('id', $this->board->id)->value('comments_count'));
     }
 
@@ -191,7 +192,7 @@ class EcommerceInquirySamplePurgeTest extends BoardTestCase
         $withReply = $this->listener->seedSamplePost(null, $this->board->slug, ['title' => '문의 1', 'content' => '내용'], ['content' => '답변']);
         $this->listener->seedSamplePost(null, $this->board->slug, ['title' => '문의 2', 'content' => '내용']);
 
-        $this->assertSame(3, (int) DB::table('boards')->where('id', $this->board->id)->value('posts_count'), '문의 2건 + 답변 1건');
+        $this->assertSame(2, (int) DB::table('boards')->where('id', $this->board->id)->value('posts_count'), '공개 원글인 문의 2건만 센다 — 답변 1건은 답글이다');
         $this->assertSame(1, (int) DB::table('board_posts')->where('id', $withReply['post_id'])->value('replies_count'));
     }
 

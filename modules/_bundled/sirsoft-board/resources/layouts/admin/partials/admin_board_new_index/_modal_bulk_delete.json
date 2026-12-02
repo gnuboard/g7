@@ -1,0 +1,164 @@
+{
+    "meta": {
+        "is_partial": true,
+        "description": "새글 모음 일괄 삭제 확인 모달",
+        "editor_label": "$t:sirsoft-board.admin.new.modals.bulk_delete_editor_label"
+    },
+    "comment": "선택 삭제 확인 — 고른 집계 행 id 를 목록에서 되찾아 `{type, board, id}` 로 바꿔 보낸다. 집계 행 id 는 목록 전체에서 하나뿐이지만, 서버는 무엇을(글/댓글) 어느 게시판에서 지울지 알아야 한다.",
+    "id": "admin_new_bulk_delete_modal",
+    "type": "composite",
+    "name": "Modal",
+    "props": {
+        "data-testid": "admin-new-bulk-delete-modal",
+        "title": "$t:sirsoft-board.admin.new.modals.bulk_delete_title",
+        "size": "sm",
+        "footer": [
+            {
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "type": "click",
+                        "handler": "closeModal"
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "board-btn board-btn-secondary"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:common.cancel"
+                    }
+                ]
+            },
+            {
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "comment": "확인 버튼을 먼저 잠근다 — 응답이 늦는 사이 두 번 눌리면 같은 삭제가 겹친다",
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "newDeleteLoading": true
+                                }
+                            },
+                            {
+                                "comment": "본문의 선택 id 를 목록 행과 맞춰 `{type, board, id}` 로 푼다. 누산기에 멤버 대입을 쓰지 않고\n                 map 으로만 구성한다 — 표현식 평가기가 멤버 대입을 거부하면 식 전체가 평가되지 않아 본문이\n                 원문 문자열로 전송되고, 오류도 경고도 남지 않는다.",
+                                "handler": "apiCall",
+                                "target": "/api/modules/sirsoft-board/admin/new/bulk",
+                                "auth_required": true,
+                                "params": {
+                                    "method": "DELETE",
+                                    "body": {
+                                        "items": "{{(_global.selectedIds || []).map(id => (adminNewList?.data?.data ?? []).find(r => r.id === id)).filter(r => r).map(r => ({type: r.type, board: r.board_slug, id: r.target_id}))}}"
+                                    }
+                                },
+                                "onSuccess": [
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "newDeleteLoading": false,
+                                            "selectedIds": []
+                                        }
+                                    },
+                                    {
+                                        "handler": "closeModal"
+                                    },
+                                    {
+                                        "handler": "toast",
+                                        "params": {
+                                            "type": "success",
+                                            "message": "{{response.message}}"
+                                        }
+                                    },
+                                    {
+                                        "comment": "건너뜀이 있으면 사유별 건수를 함께 알린다 — 「2건을 지웠습니다. 건너뜀 1건」처럼 운영자가 결과를 읽을 수 있어야 한다",
+                                        "handler": "toast",
+                                        "if": "{{(response.data?.skipped ?? []).length > 0}}",
+                                        "params": {
+                                            "type": "warning",
+                                            "message": "{{$t('sirsoft-board.admin.new.modals.bulk_delete_skipped', { count: (response.data?.skipped ?? []).length, reasons: (response.data?.skipped ?? []).map(s => s.reason_label).filter((v, i, a) => a.indexOf(v) === i).join(', ') })}}"
+                                        }
+                                    },
+                                    {
+                                        "handler": "refetchDataSource",
+                                        "params": {
+                                            "dataSourceId": "adminNewList"
+                                        }
+                                    }
+                                ],
+                                "onError": [
+                                    {
+                                        "comment": "실패하면 선택을 그대로 둔다 — 다시 누르면 되는 상태가 자연스럽다",
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "newDeleteLoading": false
+                                        }
+                                    },
+                                    {
+                                        "handler": "toast",
+                                        "params": {
+                                            "type": "error",
+                                            "message": "{{error.message}}"
+                                        }
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "data-testid": "admin-new-bulk-delete-confirm",
+                    "className": "board:px-4 board:py-2 board:bg-red-600 board:dark:bg-red-700 board:text-white board:rounded-lg board:hover:bg-red-700 board:dark:hover:bg-red-800 board:disabled:opacity-50 board:disabled:cursor-not-allowed",
+                    "disabled": "{{_global.newDeleteLoading}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:sirsoft-board.admin.new.actions.bulk_delete_confirm"
+                    }
+                ]
+            }
+        ]
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "board:py-2"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "board-text-body"
+                    },
+                    "text": "$t:sirsoft-board.admin.new.modals.bulk_delete_confirm|count={{(_global.selectedIds || []).length}}"
+                },
+                {
+                    "comment": "글을 지우면 그 글의 댓글·첨부·답글까지 함께 지워진다는 안내 — 기존 단건·일괄 삭제와 같은 연쇄다",
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "board-text-tertiary board:mt-2"
+                    },
+                    "text": "$t:sirsoft-board.admin.new.modals.bulk_delete_notice"
+                }
+            ]
+        }
+    ]
+}

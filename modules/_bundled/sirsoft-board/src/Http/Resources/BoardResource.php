@@ -15,6 +15,7 @@ use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionTypeRepositoryInterface;
 use Modules\Sirsoft\Board\Services\PostContentMediaService;
+use Modules\Sirsoft\Board\Support\BoardFeedUrl;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
 
 /**
@@ -66,6 +67,14 @@ class BoardResource extends BaseApiResource
             'max_reply_depth' => $this->max_reply_depth,
             'reply_delete_policy' => $this->reply_delete_policy,
             'secret_reply_visibility' => $this->secret_reply_visibility,
+            'new_secret_visibility' => $this->new_secret_visibility,
+            'use_rss' => $this->use_rss,
+            'rss_include_content' => $this->rss_include_content,
+            'rss_item_count' => $this->rss_item_count,
+            'rss_content_length' => $this->rss_content_length,
+            // 피드 주소는 **켜진 게시판에서만** 싣는다 — 화면은 이 값의 유무만 보고 안내를 그린다.
+            // 꺼진 게시판에 주소를 실으면 화면이 「설정은 꺼졌지만 주소는 있다」를 판정해야 한다.
+            'rss_url' => $this->use_rss ? BoardFeedUrl::board($this->slug) : null,
             'use_report' => $this->use_report,
             'use_scrap' => $this->use_scrap,
             'use_reaction' => $this->use_reaction,
@@ -193,6 +202,14 @@ class BoardResource extends BaseApiResource
             'max_reply_depth' => $this->max_reply_depth,
             'reply_delete_policy' => $this->reply_delete_policy,
             'secret_reply_visibility' => $this->secret_reply_visibility,
+            'new_secret_visibility' => $this->new_secret_visibility,
+            'use_rss' => $this->use_rss,
+            'rss_include_content' => $this->rss_include_content,
+            'rss_item_count' => $this->rss_item_count,
+            'rss_content_length' => $this->rss_content_length,
+            // 피드 주소는 **켜진 게시판에서만** 싣는다 — 화면은 이 값의 유무만 보고 안내를 그린다.
+            // 꺼진 게시판에 주소를 실으면 화면이 「설정은 꺼졌지만 주소는 있다」를 판정해야 한다.
+            'rss_url' => $this->use_rss ? BoardFeedUrl::board($this->slug) : null,
             'use_report' => $this->use_report,
             'use_scrap' => $this->use_scrap,
             'use_reaction' => $this->use_reaction,
@@ -304,6 +321,9 @@ class BoardResource extends BaseApiResource
             'type' => $this->type,
             'categories' => $this->categories ?? [],
             'show_category' => $this->hasCategories(),
+            // 피드 주소 — 화면의 RSS 아이콘이 이 값으로만 그려진다(없으면 아이콘을 그리지 않는다).
+            // `use_rss` 를 따로 싣지 않는 이유: 꺼져 있으면 주소가 `null` 이라 화면 조건이 하나로 모인다.
+            'rss_url' => $this->use_rss ? BoardFeedUrl::board($this->slug) : null,
             'settings' => [
                 'use_file_upload' => $this->use_file_upload,
                 'use_comment' => $this->use_comment,

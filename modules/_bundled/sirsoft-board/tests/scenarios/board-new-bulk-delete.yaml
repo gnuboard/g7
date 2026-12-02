@@ -1,0 +1,39 @@
+feature: 새글 모음 골라 지우기 (사용자 화면 · 관리자 화면)
+
+description: |
+  새글 모음에서 고른 글·댓글을 지운다. 사용자 화면과 관리자 화면이 **같은 서비스**를 쓰므로
+  두 표면을 한 매니페스트의 축으로 둔다 — 표면마다 다른 결과가 나오면 같은 권한자가 화면에 따라
+  다른 것을 지우게 되고, 그것이 이 기능에서 가장 위험한 어긋남이다.
+
+  권한은 게시판별이 아니라 **모듈 권한**(`sirsoft-board.new.manage`)이다. 교차 게시판 자원이라
+  게시판별 권한으로는 「어느 게시판의 권한으로 지우는가」가 정해지지 않는다. 그래서 권한 보유
+  여부를 두 번째 축으로 두고, 양쪽 표면에서 **없으면 403·있으면 지워진다**를 모두 잰다
+  (거부만 재면 아무도 못 지우는 상태도 초록이 된다).
+
+  축 밖에서 함께 재는 것:
+  - 글을 지우면 그 글의 댓글·첨부·답글까지 기존 삭제 경로와 같게 연쇄 정리된다(새 경로가 기존
+    삭제를 재사용한다는 증거)
+  - 댓글도 글과 **같은 게시판 단위 스코프 검사**를 받는다 — 글만 검사하면 「본인이 만든 게시판만」
+    위임 관리자가 남의 게시판 댓글을 지울 수 있고, 같은 요청의 글은 막히는데 댓글만 통과한다
+  - 없는 ID·이미 지운 항목은 422 가 아니라 **건너뜀 사유**로 돌아온다(목록이 살짝 낡았다는 이유로
+    정상 항목까지 막지 않는다)
+  - 한 번에 지울 수 있는 상한은 100건이다
+
+axes:
+  surface: [user, admin]
+  actor: [with_manage, without_manage]
+
+effects:
+  - board_new_delete_requires_manage_permission
+  - board_new_delete_post_cascades_children
+  - board_new_delete_comment_is_soft_deleted
+  - board_new_delete_comment_requires_board_scope
+  - board_new_delete_skips_missing_items_instead_of_422
+  - board_new_delete_rejects_over_limit_request
+  - board_new_delete_removes_row_from_list
+  - board_new_admin_index_requires_view_permission
+  - board_new_admin_index_matches_user_surface
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/Board/BoardNewDeleteTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Admin/AdminBoardNewTest.php

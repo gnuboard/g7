@@ -2085,6 +2085,152 @@ class BoardRequestTest extends ModuleTestCase
         $this->assertSame(3, $request->input('link_count'));
     }
 
+    // ==========================================
+    // 새글 모음·RSS 설정 (new_secret_visibility·use_rss·rss_include_content·rss_item_count)
+    // ==========================================
+
+    /**
+     * 생성·수정 요청의 비밀글 표시 설정은 열거형 값만 받는다 (`title`·`hidden`).
+     *
+     * 모르는 문자열을 그대로 받으면 설정 화면이 그 값을 저장하고, 조회 쪽 판정이 기본 분기로
+     * 떨어지면서 「목록에서 제외」로 둔 게시판의 비밀글이 제목째 노출될 수 있다.
+     *
+     * @scenario request=store_board
+     *
+     * @effects board_new_secret_visibility_enum_enforced
+     *
+     * @return void 반환값 없음
+     */
+    public function test_new_secret_visibility_accepts_only_enum_values(): void
+    {
+        $storeRules = (new StoreBoardRequest)->rules();
+        $updateRules = $this->makeUpdateRequest()->rules();
+        $data = $this->getValidStoreBoardData();
+
+        foreach (['title' => true, 'hidden' => true, 'everything' => false] as $value => $shouldPass) {
+            $store = Validator::make(array_merge($data, ['new_secret_visibility' => $value]), $storeRules);
+            $this->assertSame($shouldPass, $store->passes(), "store new_secret_visibility={$value}");
+
+            $update = Validator::make(['new_secret_visibility' => $value], $updateRules);
+            $this->assertSame($shouldPass, $update->passes(), "update new_secret_visibility={$value}");
+        }
+
+        $this->assertTrue(
+            Validator::make(array_merge($data, ['new_secret_visibility' => null]), $storeRules)->passes(),
+            '비우면 환경설정 기본값을 쓴다 — null 은 통과한다'
+        );
+    }
+
+    /**
+     * RSS 사용·본문 포함은 불리언만, 항목 수는 1~100 만 받는다 (생성·수정 같은 규칙).
+     *
+     * @scenario request=update_board
+     *
+     * @effects board_rss_settings_bounds_enforced
+     *
+     * @return void 반환값 없음
+     */
+    public function test_rss_toggles_and_item_count_bounds(): void
+    {
+        $storeRules = (new StoreBoardRequest)->rules();
+        $updateRules = $this->makeUpdateRequest()->rules();
+        $data = $this->getValidStoreBoardData();
+
+        foreach (['use_rss', 'rss_include_content'] as $field) {
+            $this->assertTrue(Validator::make(array_merge($data, [$field => true]), $storeRules)->passes(), "store {$field}=true");
+            $this->assertFalse(Validator::make(array_merge($data, [$field => 'not-a-boolean']), $storeRules)->passes(), "store {$field} 불리언 아님");
+            $this->assertFalse(Validator::make([$field => 'not-a-boolean'], $updateRules)->passes(), "update {$field} 불리언 아님");
+        }
+
+        foreach ([0 => false, 1 => true, 100 => true, 101 => false, 'abc' => false] as $value => $shouldPass) {
+            $store = Validator::make(array_merge($data, ['rss_item_count' => $value]), $storeRules);
+            $this->assertSame($shouldPass, $store->passes(), "store rss_item_count={$value}");
+
+            $update = Validator::make(['rss_item_count' => $value], $updateRules);
+            $this->assertSame($shouldPass, $update->passes(), "update rss_item_count={$value}");
+        }
+    }
+
+    /**
+     * 환경설정 기본값의 새글 모음·RSS 값도 같은 범위다 — 보존 기간 0~3650(0 = 영구 보존),
+     * 캐시 수명 0~86400, 통합 항목 상한 1~200.
+     *
+     * 보존 기간과 캐시 수명은 **0 을 받는다** — 각각 「영구 보존」과 「매번 확인」을 뜻하는 값이라
+     * 1 이상으로 막으면 그 설정을 표현할 길이 없어진다.
+     *
+     * @scenario request=board_settings
+     *
+     * @effects board_new_rss_settings_bounds_enforced
+     *
+     * @return void 반환값 없음
+     */
+    public function test_settings_request_new_and_rss_rules(): void
+    {
+        $rules = (new StoreBoardSettingsRequest)->rules();
+
+        foreach ([-1 => false, 0 => true, 90 => true, 3650 => true, 3651 => false] as $value => $shouldPass) {
+            $validator = Validator::make(['basic_defaults' => ['new_retention_days' => $value]], $rules);
+            $this->assertSame($shouldPass, $validator->passes(), "basic_defaults.new_retention_days={$value}");
+        }
+
+        foreach ([-1 => false, 0 => true, 600 => true, 86400 => true, 86401 => false] as $value => $shouldPass) {
+            $validator = Validator::make(['basic_defaults' => ['rss_cache_ttl' => $value]], $rules);
+            $this->assertSame($shouldPass, $validator->passes(), "basic_defaults.rss_cache_ttl={$value}");
+        }
+
+        foreach ([0 => false, 1 => true, 50 => true, 200 => true, 201 => false] as $value => $shouldPass) {
+            $validator = Validator::make(['basic_defaults' => ['rss_feed_limit_total' => $value]], $rules);
+            $this->assertSame($shouldPass, $validator->passes(), "basic_defaults.rss_feed_limit_total={$value}");
+        }
+
+        foreach ([0 => false, 1 => true, 100 => true, 101 => false] as $value => $shouldPass) {
+            $validator = Validator::make(['basic_defaults' => ['rss_item_count' => $value]], $rules);
+            $this->assertSame($shouldPass, $validator->passes(), "basic_defaults.rss_item_count={$value}");
+        }
+
+        foreach (['title' => true, 'hidden' => true, 'nope' => false] as $value => $shouldPass) {
+            $validator = Validator::make(['basic_defaults' => ['new_secret_visibility' => $value]], $rules);
+            $this->assertSame($shouldPass, $validator->passes(), "basic_defaults.new_secret_visibility={$value}");
+        }
+
+        foreach (['use_rss', 'rss_include_content'] as $field) {
+            $this->assertTrue(Validator::make(['basic_defaults' => [$field => true]], $rules)->passes(), "basic_defaults.{$field}=true");
+            $this->assertFalse(Validator::make(['basic_defaults' => [$field => 'not-a-boolean']], $rules)->passes(), "basic_defaults.{$field} 불리언 아님");
+        }
+    }
+
+    /**
+     * 생성 요청 전처리는 보내지 않은 새글 모음·RSS 값을 환경설정 기본값으로 채운다.
+     *
+     * 기본값을 출고값과 다르게 두어, 전처리가 하드코딩 폴백이 아니라 환경설정을 읽는지 가른다.
+     *
+     * @scenario request=store_board
+     *
+     * @effects board_new_rss_settings_bounds_enforced
+     *
+     * @return void 반환값 없음
+     */
+    public function test_store_request_prepares_new_and_rss_defaults(): void
+    {
+        config([
+            'g7_settings.modules.sirsoft-board.basic_defaults.new_secret_visibility' => 'hidden',
+            'g7_settings.modules.sirsoft-board.basic_defaults.use_rss' => true,
+            'g7_settings.modules.sirsoft-board.basic_defaults.rss_include_content' => true,
+            'g7_settings.modules.sirsoft-board.basic_defaults.rss_item_count' => 7,
+        ]);
+
+        $request = new StoreBoardRequest;
+
+        $prepare = new \ReflectionMethod($request, 'prepareForValidation');
+        $prepare->setAccessible(true);
+        $prepare->invoke($request);
+
+        $this->assertSame('hidden', $request->input('new_secret_visibility'));
+        $this->assertTrue($request->input('use_rss'));
+        $this->assertTrue($request->input('rss_include_content'));
+        $this->assertSame(7, $request->input('rss_item_count'));
+    }
+
     /**
      * Mockery 기대값을 정리하고 부모 정리를 수행합니다.
      *

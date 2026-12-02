@@ -173,6 +173,7 @@ export enum IconName {
 
   // 추가 아이콘 (Lucide 호환)
   Fire = 'fa-fire',
+  Rss = 'fa-rss',
   CommentDots = 'fa-comment-dots',
   DollarSign = 'fa-dollar-sign',
   Bars2 = 'fa-bars',
@@ -346,6 +347,7 @@ export const iconNameMap: Record<string, IconName> = {
   'puzzle-piece': IconName.PuzzlePiece,
 
   // Lucide 호환 아이콘 매핑
+  'rss': IconName.Rss,
   'flame': IconName.Fire,
   'fire': IconName.Fire,
   'message-square': IconName.CommentDots,

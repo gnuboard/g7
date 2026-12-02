@@ -23,6 +23,7 @@
             "roles": "Roles",
             "settings": "Board Settings",
             "scraps": "Scrap list",
+            "adminNewList": "New posts list (admin)",
             "reactionTypes": "Reaction Types",
             "reactions": "Reaction list",
             "privacyTargets": "Retention processing targets (author IP and guest)",
@@ -45,6 +46,9 @@
         },
         "reports": {
             "$partial": "partial/en/admin/reports.json"
+        },
+        "new": {
+            "$partial": "partial/en/admin/new.json"
         },
         "scraps": {
             "$partial": "partial/en/admin/scraps.json"

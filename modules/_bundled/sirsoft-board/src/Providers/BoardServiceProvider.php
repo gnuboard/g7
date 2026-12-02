@@ -16,16 +16,20 @@ use Modules\Sirsoft\Board\Console\Commands\PlaywrightSeedBoardReaction;
 use Modules\Sirsoft\Board\Console\Commands\PlaywrightSeedBoardRetention;
 use Modules\Sirsoft\Board\Console\Commands\PlaywrightSeedBoardScrap;
 use Modules\Sirsoft\Board\Console\Commands\PruneAttachmentsCommand;
+use Modules\Sirsoft\Board\Console\Commands\PruneBoardNewCommand;
+use Modules\Sirsoft\Board\Console\Commands\RecountBoardCountsCommand;
 use Modules\Sirsoft\Board\Contracts\BoardDirectory;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
 use Modules\Sirsoft\Board\Fields\GuestAuthorFields;
 use Modules\Sirsoft\Board\Repositories\AttachmentRepository;
+use Modules\Sirsoft\Board\Repositories\BoardNewRepository;
 use Modules\Sirsoft\Board\Repositories\BoardPermissionRepository;
 use Modules\Sirsoft\Board\Repositories\BoardRepository;
 use Modules\Sirsoft\Board\Repositories\BoardStatRepository;
 use Modules\Sirsoft\Board\Repositories\BoardTypeRepository;
 use Modules\Sirsoft\Board\Repositories\CommentRepository;
 use Modules\Sirsoft\Board\Repositories\Contracts\AttachmentRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\BoardNewRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardPermissionRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardStatRepositoryInterface;
@@ -115,6 +119,7 @@ class BoardServiceProvider extends BaseModuleServiceProvider
      */
     protected array $repositories = [
         AttachmentRepositoryInterface::class => AttachmentRepository::class,
+        BoardNewRepositoryInterface::class => BoardNewRepository::class,
         BoardPermissionRepositoryInterface::class => BoardPermissionRepository::class,
         BoardRepositoryInterface::class => BoardRepository::class,
         BoardStatRepositoryInterface::class => BoardStatRepository::class,
@@ -142,6 +147,8 @@ class BoardServiceProvider extends BaseModuleServiceProvider
         PlaywrightSeedBoardRetention::class,
         PlaywrightSeedBoardScrap::class,
         PruneAttachmentsCommand::class,
+        PruneBoardNewCommand::class,
+        RecountBoardCountsCommand::class,
     ];
 
     /**

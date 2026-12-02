@@ -54,6 +54,12 @@ class BoardDashboardServiceTest extends ModuleTestCase
             'slug' => 'dashboard-test-'.uniqid(),
             'type' => 'basic',
         ]);
+
+        // 최신글은 게시판별 관리 읽기 권한으로 게시판 집합을 만든다(전수조사 ①). 모델로 바로
+        // 만든 게시판에는 그 권한 행이 없고 호출자도 비로그인이라, 권한을 심고 관리자로 호출한다 —
+        // 그러지 않으면 이 시험이 측정하려는 축(삭제 글 제외·답글 제외)과 무관하게 빈 목록이 된다.
+        $this->grantAdminRoleBoardScopePermissions($this->board);
+        $this->actingAs($this->createAdminUser(['sirsoft-board.dashboard.view']));
     }
 
     /**

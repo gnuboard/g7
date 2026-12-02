@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Http\Resources\BoardResource;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\Comment;
@@ -341,6 +342,10 @@ class BoardRepository implements BoardRepositoryInterface
             ->whereNull('deleted_at')
             ->whereNull('parent_id')
             ->where('status', 'published')
+            // 짝 메서드(getBoardRecentPostsById)와 **같은** 읽기 스코프(본인만·소유역할)를 건다.
+            // 종전에는 이 판본에만 스코프가 빠져 있어, 다음 코드가 slug 판본을 집으면 범위가 조용히
+            // 사라졌다(전수조사 ⑤).
+            ->when($board->slug, fn ($q, $slug) => PermissionHelper::applyPermissionScope($q, "sirsoft-board.{$slug}.posts.read"))
             ->tap(fn ($q) => $extensions?->apply('board_recent', $q))
             ->orderBy('created_at', 'desc')
             ->limit($limit)
@@ -868,28 +873,46 @@ class BoardRepository implements BoardRepositoryInterface
     }
 
     /**
-     * 게시판의 posts_count 컬럼을 활성 게시글 수로 재계산해 갱신합니다.
+     * 게시판의 posts_count 컬럼을 **공개 원글 수**로 재계산해 갱신합니다.
+     *
+     * 기준: `status = published` AND `deleted_at IS NULL` AND `parent_id IS NULL`.
+     * 비밀글은 **센다** — 제목이 보이는 정책이라(2026-02-04) 목록 건수와 맞아야 한다.
+     *
+     * 종전에는 `deleted_at IS NULL` 만 보아 블라인드 글과 답글까지 세, 게시판 목록의 글 수와 인기
+     * 게시판 순위가 「그 게시판 목록 화면에서 셀 수 있는 수」와 달랐다(전수조사 ⑥).
+     * 이 변경으로 기존 사이트의 보이는 숫자가 줄어든다 — 업그레이드에서 전 게시판을 재집계하고
+     * CHANGELOG `### Changed` 에 그 사실을 적는다.
      *
      * @param  int  $boardId  게시판 ID
      * @return int 갱신된 카운트 값
      */
     public function recalculatePostsCount(int $boardId): int
     {
-        $count = Post::where('board_id', $boardId)->whereNull('deleted_at')->count();
+        $count = Post::where('board_id', $boardId)
+            ->whereNull('deleted_at')
+            ->whereNull('parent_id')
+            ->where('status', PostStatus::Published->value)
+            ->count();
         Board::where('id', $boardId)->update(['posts_count' => $count]);
 
         return $count;
     }
 
     /**
-     * 게시판의 comments_count 컬럼을 활성 댓글 수로 재계산해 갱신합니다.
+     * 게시판의 comments_count 컬럼을 **공개 댓글 수**로 재계산해 갱신합니다.
+     *
+     * 기준: `status = published` AND `deleted_at IS NULL`. 대댓글은 **센다** — 글의 답글과 달리
+     * 댓글 영역에 그대로 보이는 항목이라 목록 건수에 포함되는 것이 맞다. 비밀 댓글도 센다.
      *
      * @param  int  $boardId  게시판 ID
      * @return int 갱신된 카운트 값
      */
     public function recalculateCommentsCount(int $boardId): int
     {
-        $count = Comment::where('board_id', $boardId)->whereNull('deleted_at')->count();
+        $count = Comment::where('board_id', $boardId)
+            ->whereNull('deleted_at')
+            ->where('status', PostStatus::Published->value)
+            ->count();
         Board::where('id', $boardId)->update(['comments_count' => $count]);
 
         return $count;
@@ -937,5 +960,12 @@ class BoardRepository implements BoardRepositoryInterface
         return Board::query()
             ->whereNotNull('display_name_setting')
             ->get(['id', 'slug', 'name', 'display_name_setting']);
+    }
+    /**
+     * {@inheritDoc}
+     */
+    public function hasFeedEnabledBoard(): bool
+    {
+        return Board::query()->where('use_rss', true)->exists();
     }
 }

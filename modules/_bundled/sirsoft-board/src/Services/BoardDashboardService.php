@@ -30,6 +30,7 @@ class BoardDashboardService
      * @param  CommentRepositoryInterface  $commentRepository  댓글 Repository
      * @param  ReportRepositoryInterface  $reportRepository  신고 Repository
      * @param  ReportService  $reportService  신고 표시용 reportable 데이터 빌더
+     * @param  BoardService  $boardService  게시판 집합·권한 판정 (최신글의 관리 읽기 권한 필터)
      */
     public function __construct(
         private readonly BoardStatRepositoryInterface $boardStatRepository,
@@ -37,6 +38,7 @@ class BoardDashboardService
         private readonly CommentRepositoryInterface $commentRepository,
         private readonly ReportRepositoryInterface $reportRepository,
         private readonly ReportService $reportService,
+        private readonly BoardService $boardService,
     ) {}
 
     /**
@@ -142,9 +144,19 @@ class BoardDashboardService
      */
     public function getRecentPosts(int $limit): Collection
     {
+        // 게시판별 관리 읽기 권한을 **쿼리에 밀어넣는다** — 종전에는 판정이 아예 없어
+        // `dashboard.view` 만 가진 위임 관리자가 `admin.posts.read` 없는 게시판의 글 제목·작성자를
+        // 비밀글까지 보았다(전수조사 ①). 읽을 수 있는 게시판이 없으면 빈 목록이다.
+        $boardIds = $this->boardService->adminReadableActiveBoardIds();
+
+        if ($boardIds === []) {
+            return new Collection;
+        }
+
         return $this->postRepository->getRecentAcrossBoards(
             $limit,
-            PostQueryExtensions::collect(['admin_dashboard'], ['audience' => 'admin'])
+            PostQueryExtensions::collect(['admin_dashboard'], ['audience' => 'admin']),
+            $boardIds
         );
     }
 

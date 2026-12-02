@@ -1251,6 +1251,7 @@
     "user_coupons": "My coupon list",
     "couponZone": "Coupon zone list",
     "myReviews": "My reviews",
-    "myActivity": "My activity log"
+    "myActivity": "My activity log",
+    "boardNewList": "New posts list"
   }
 }

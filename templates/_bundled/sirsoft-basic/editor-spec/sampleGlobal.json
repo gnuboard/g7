@@ -54,6 +54,15 @@
           "children": []
         },
         {
+          "id": "new",
+          "kind": "new",
+          "label": {},
+          "is_active": true,
+          "visibility": "all",
+          "roles": [],
+          "children": []
+        },
+        {
           "id": "popular",
           "kind": "popular",
           "label": {},
@@ -65,6 +74,15 @@
         {
           "id": "shop",
           "kind": "shop",
+          "label": {},
+          "is_active": true,
+          "visibility": "all",
+          "roles": [],
+          "children": []
+        },
+        {
+          "id": "coupons",
+          "kind": "coupons",
           "label": {},
           "is_active": true,
           "visibility": "all",

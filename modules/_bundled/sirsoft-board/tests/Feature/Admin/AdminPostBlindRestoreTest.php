@@ -182,16 +182,23 @@ class AdminPostBlindRestoreTest extends BoardTestCase
     }
 
     /**
-     * 블라인드 처리 시 boards.posts_count 무변동 (카운트 불변 정책)
+     * 블라인드 처리 시 boards.posts_count 가 **공개 글 수**로 다시 세어집니다.
+     *
+     * 종전 계약은 「블라인드는 카운트를 바꾸지 않는다」였다. `posts_count` 가 「살아 있는 행」을 세던
+     * 때는 블라인드 글도 살아 있어 그 계약이 맞았지만, 세는 기준이 **공개 원글 수**로 바뀌면서
+     * (전수조사 ⑥) 블라인드를 건 글은 숫자에서 빠지는 것이 맞다 — 게시판 목록의 글 수가 그
+     * 게시판 목록 화면에서 셀 수 있는 수와 같아야 한다. 보이는 숫자가 줄어드는 변경이라 루트
+     * CHANGELOG `### Changed` 에 적는다.
      *
      * @scenario bulk_action=blind, permission=manage, row_state=published
      *
-     * @effects admin_post_blind_keeps_posts_count
+     * @effects admin_post_blind_recounts_published_posts
      *
      * @return void 반환값 없음
      */
-    public function test_blind_post_does_not_change_posts_count(): void
+    public function test_blind_post_recounts_published_posts(): void
     {
+        // 실제 공개 원글 수와 무관한 값을 심어 둔다 — 재집계가 돌았는지를 값의 변화로 판정한다.
         DB::table('boards')->where('id', $this->board->id)->update(['posts_count' => 5]);
         $postId = $this->createTestPost(['status' => 'published']);
 
@@ -200,8 +207,17 @@ class AdminPostBlindRestoreTest extends BoardTestCase
             []
         )->assertStatus(200);
 
-        $count = DB::table('boards')->where('id', $this->board->id)->value('posts_count');
-        $this->assertEquals(5, $count, '블라인드 후 posts_count가 변경되면 안 됩니다.');
+        $expected = DB::table('board_posts')
+            ->where('board_id', $this->board->id)
+            ->whereNull('deleted_at')
+            ->whereNull('parent_id')
+            ->where('status', 'published')
+            ->count();
+
+        $count = (int) DB::table('boards')->where('id', $this->board->id)->value('posts_count');
+
+        $this->assertSame($expected, $count, '블라인드 뒤 posts_count 는 공개 원글 수와 같아야 한다.');
+        $this->assertNotSame(5, $count, '재집계가 돌지 않으면 심어 둔 값 5 가 그대로 남는다.');
     }
 
     /**

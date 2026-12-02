@@ -1,0 +1,18 @@
+feature: 게시판 RSS 피드 링크 — 노출 조건과 목적지의 일치
+
+description: |
+  피드 주소(`board.rss_url`·`feed_url`)가 노출 조건이자 목적지다. 조건을 `use_rss` 같은 별도 값으로 두면
+  「주소는 비었는데 아이콘만 남는」 조합이 생겨, 운영자가 RSS 를 끈 게시판에서 404 로 가는 링크가 보인다.
+  게시판 목록은 기본·카드·갤러리 세 유형이 같은 조각을 쓰므로, 한 유형만 고치면 나머지 두 화면에서 아이콘이 사라진다.
+  아이콘은 글자 없이 아이콘만 둔다 — 글자를 함께 그리면 단추처럼 커져 글쓰기·관리자 링크와 무게가 같아진다.
+
+# axis 의미:
+#   surface — user_screen 사용자 화면(게시판 목록·새글 모음)에서 재는 계약.
+axes:
+  surface: [user_screen]
+
+effects:
+  - board_rss_link_follows_board_setting   # 노출 조건과 목적지가 같은 값을 읽고, 세 유형이 같은 조각을 쓰며, 글자 없이 아이콘만 둔다
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/board-rss-link.test.ts

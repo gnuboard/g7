@@ -337,7 +337,33 @@ return [
     ],
 
     // 필드 속성명 (attributes)
+    // 새글 모음·RSS 설정 칸 이름 — 검증 문구에 필드 키가 노출되지 않게 요청마다 명시 참조한다
+    // (게시판 설정 라벨 묶음은 동적 조회라 정적 검사가 따라가지 못한다)
+    'new_rss_attributes' => [
+        'new_secret_visibility' => '새글 모음 비밀글 표시',
+        'new_retention_days' => '새글 모음 보존 기간',
+        'use_rss' => 'RSS 피드 사용',
+        'rss_include_content' => 'RSS 본문 포함',
+        'rss_item_count' => 'RSS 항목 수',
+        'rss_content_length' => 'RSS 본문 길이',
+        'rss_cache_ttl' => 'RSS 캐시 수명',
+        'rss_feed_limit_total' => '통합 RSS 항목 상한',
+    ],
+
     'attributes' => [
+        // 새글 모음 목록·골라 지우기 질의 칸
+        'board_new' => [
+            'view' => '구분',
+            'board' => '게시판',
+            'user' => '작성자',
+            'from' => '시작일',
+            'to' => '종료일',
+            'page' => '페이지',
+            'per_page' => '페이지 크기',
+            'items' => '선택 항목',
+            'item_type' => '항목 구분',
+            'item_id' => '항목 번호',
+        ],
         'content_media' => [
             'file' => '본문 미디어 파일',
             'temp_key' => '임시 키',
@@ -420,6 +446,14 @@ return [
             'basic_defaults.notify_admin_on_post' => '게시글 작성 시 관리자 알림',
             'basic_defaults.notify_author' => '작성자 알림',
             'basic_defaults.new_display_hours' => '신규 표시 시간',
+            'basic_defaults.new_secret_visibility' => '새글 모음 비밀글 표시',
+            'basic_defaults.new_retention_days' => '새글 모음 보존 기간',
+            'basic_defaults.use_rss' => 'RSS 피드 사용',
+            'basic_defaults.rss_include_content' => 'RSS 본문 포함',
+            'basic_defaults.rss_item_count' => 'RSS 항목 수',
+            'basic_defaults.rss_content_length' => 'RSS 본문 길이',
+            'basic_defaults.rss_cache_ttl' => 'RSS 캐시 수명',
+            'basic_defaults.rss_feed_limit_total' => '통합 RSS 항목 상한',
             'basic_defaults.show_download_count' => '다운로드 횟수 표시',
             'basic_defaults.use_file_description' => '파일 설명 사용',
             'basic_defaults.use_link' => '링크 사용',

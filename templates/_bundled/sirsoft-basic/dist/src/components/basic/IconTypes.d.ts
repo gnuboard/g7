@@ -126,6 +126,7 @@ export declare enum IconName {
     Plug = "fa-plug",
     PuzzlePiece = "fa-puzzle-piece",
     Fire = "fa-fire",
+    Rss = "fa-rss",
     CommentDots = "fa-comment-dots",
     DollarSign = "fa-dollar-sign",
     Bars2 = "fa-bars",

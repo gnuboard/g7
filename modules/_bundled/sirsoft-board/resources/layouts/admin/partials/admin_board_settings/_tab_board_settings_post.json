@@ -1244,6 +1244,713 @@
                             ]
                         }
                     ]
+                },
+                {
+                    "comment": "새글 모음·RSS 기본값 — 체크 칸이 붙은 값은 게시판 설정이라 일괄 적용 대상이 되고,\n           체크 칸이 없는 값(보존 기간·캐시 수명·통합 피드 상한)은 모듈 전체에 걸리는 단일 값이다.\n           보존 기간을 게시판별로 나누지 않는 이유 — 새글 모음은 여러 게시판이 한 화면에 섞여 보이는\n           목록이라, 게시판마다 기간이 다르면 운영자가 「어제 글이 왜 없나」를 설명할 수 없다.",
+                    "id": "section_board_new_rss",
+                    "type": "layout",
+                    "name": "SectionLayout",
+                    "props": {
+                        "className": "board-admin-card"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "H3",
+                            "props": {
+                                "className": "board-card-title"
+                            },
+                            "text": "$t:sirsoft-board.admin.settings.sections.board_new_rss"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "board-row-stack"
+                            },
+                            "children": [
+                                {
+                                    "id": "field_new_secret_visibility",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "board-flex-center board:gap-4"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Label",
+                                                    "props": {
+                                                        "className": "board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Input",
+                                                            "actions": [
+                                                                {
+                                                                    "comment": "「새글 모음의 비밀글 표시」를 일괄 적용 대상에 넣었다 뺐다 한다",
+                                                                    "type": "change",
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "bulkApplyFields": "{{(_local.bulkApplyFields ?? []).includes('new_secret_visibility') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'new_secret_visibility') : [...(_local.bulkApplyFields ?? []), 'new_secret_visibility']}}"
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "type": "checkbox",
+                                                                "className": "board-checkbox-aligned",
+                                                                "checked": "{{(_local.bulkApplyFields ?? []).includes('new_secret_visibility')}}",
+                                                                "disabled": "{{!_computed.canBulkApply}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "text": "$t:sirsoft-board.admin.settings.fields.new_secret_visibility"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "P",
+                                                                    "props": {
+                                                                        "className": "board-text-field-hint"
+                                                                    },
+                                                                    "text": "$t:sirsoft-board.admin.settings.fields.descriptions.new_secret_visibility"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "props": {
+                                                        "className": "board:flex-shrink-0"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Select",
+                                                            "props": {
+                                                                "aria-label": "$t:sirsoft-board.admin.settings.fields.new_secret_visibility",
+                                                                "name": "basic_defaults.new_secret_visibility",
+                                                                "disabled": "{{_computed.isReadOnly}}",
+                                                                "className": "board:w-48",
+                                                                "options": [
+                                                                    {
+                                                                        "value": "title",
+                                                                        "label": "$t:sirsoft-board.admin.settings.options.new_secret_visibility.title"
+                                                                    },
+                                                                    {
+                                                                        "value": "hidden",
+                                                                        "label": "$t:sirsoft-board.admin.settings.options.new_secret_visibility.hidden"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "if": "{{_local.errors?.['basic_defaults.new_secret_visibility']}}",
+                                                            "props": {
+                                                                "className": "board-form-error"
+                                                            },
+                                                            "text": "{{(Array.isArray(_local.errors?.['basic_defaults.new_secret_visibility']) ? _local.errors['basic_defaults.new_secret_visibility'][0] : _local.errors?.['basic_defaults.new_secret_visibility']) ?? ''}}"
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "field_new_retention_days",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "board-flex-center board:gap-4"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "props": {
+                                                        "className": "board:flex-1"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "board-text-heading"
+                                                            },
+                                                            "text": "$t:sirsoft-board.admin.settings.fields.new_retention_days"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "P",
+                                                            "props": {
+                                                                "className": "board-text-field-hint"
+                                                            },
+                                                            "text": "$t:sirsoft-board.admin.settings.fields.descriptions.new_retention_days"
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "props": {
+                                                        "className": "board:flex-shrink-0"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Input",
+                                                            "props": {
+                                                                "aria-label": "$t:sirsoft-board.admin.settings.fields.new_retention_days",
+                                                                "type": "number",
+                                                                "name": "basic_defaults.new_retention_days",
+                                                                "min": "{{_local?.form?._meta?.limits?.new_retention_days_min ?? 0}}",
+                                                                "max": "{{_local?.form?._meta?.limits?.new_retention_days_max ?? 3650}}",
+                                                                "className": "{{(_local.errors?.['basic_defaults.new_retention_days']) ? 'board:w-32 board-input-error' : 'board:w-32'}}",
+                                                                "disabled": "{{_computed.isReadOnly}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "if": "{{_local.errors?.['basic_defaults.new_retention_days']}}",
+                                                            "props": {
+                                                                "className": "board-form-error"
+                                                            },
+                                                            "text": "{{(Array.isArray(_local.errors?.['basic_defaults.new_retention_days']) ? _local.errors['basic_defaults.new_retention_days'][0] : _local.errors?.['basic_defaults.new_retention_days']) ?? ''}}"
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "field_use_rss",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "board-flex-center board:gap-4"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Label",
+                                                    "props": {
+                                                        "className": "board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Input",
+                                                            "actions": [
+                                                                {
+                                                                    "comment": "「RSS 피드 사용」을 일괄 적용 대상에 넣었다 뺐다 한다",
+                                                                    "type": "change",
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "bulkApplyFields": "{{(_local.bulkApplyFields ?? []).includes('use_rss') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'use_rss') : [...(_local.bulkApplyFields ?? []), 'use_rss']}}"
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "type": "checkbox",
+                                                                "className": "board-checkbox-aligned",
+                                                                "checked": "{{(_local.bulkApplyFields ?? []).includes('use_rss')}}",
+                                                                "disabled": "{{!_computed.canBulkApply}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "text": "$t:sirsoft-board.admin.settings.fields.use_rss"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "P",
+                                                                    "props": {
+                                                                        "className": "board-text-field-hint"
+                                                                    },
+                                                                    "text": "$t:sirsoft-board.admin.settings.fields.descriptions.use_rss"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "props": {
+                                                        "className": "board:flex-shrink-0"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "composite",
+                                                            "name": "Toggle",
+                                                            "props": {
+                                                                "ariaLabel": "$t:sirsoft-board.admin.settings.fields.use_rss",
+                                                                "name": "basic_defaults.use_rss",
+                                                                "className": "board:flex-shrink-0",
+                                                                "disabled": "{{_computed.isReadOnly}}"
+                                                            }
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "field_rss_include_content",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "board-flex-center board:gap-4"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Label",
+                                                    "props": {
+                                                        "className": "board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Input",
+                                                            "actions": [
+                                                                {
+                                                                    "comment": "「RSS 본문 포함」을 일괄 적용 대상에 넣었다 뺐다 한다",
+                                                                    "type": "change",
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "bulkApplyFields": "{{(_local.bulkApplyFields ?? []).includes('rss_include_content') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'rss_include_content') : [...(_local.bulkApplyFields ?? []), 'rss_include_content']}}"
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "type": "checkbox",
+                                                                "className": "board-checkbox-aligned",
+                                                                "checked": "{{(_local.bulkApplyFields ?? []).includes('rss_include_content')}}",
+                                                                "disabled": "{{!_computed.canBulkApply}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "text": "$t:sirsoft-board.admin.settings.fields.rss_include_content"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "P",
+                                                                    "props": {
+                                                                        "className": "board-text-field-hint"
+                                                                    },
+                                                                    "text": "$t:sirsoft-board.admin.settings.fields.descriptions.rss_include_content"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "props": {
+                                                        "className": "board:flex-shrink-0"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "composite",
+                                                            "name": "Toggle",
+                                                            "props": {
+                                                                "ariaLabel": "$t:sirsoft-board.admin.settings.fields.rss_include_content",
+                                                                "name": "basic_defaults.rss_include_content",
+                                                                "className": "board:flex-shrink-0",
+                                                                "disabled": "{{_computed.isReadOnly}}"
+                                                            }
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "field_rss_item_count",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "board-flex-center board:gap-4"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Label",
+                                                    "props": {
+                                                        "className": "board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Input",
+                                                            "actions": [
+                                                                {
+                                                                    "comment": "「RSS 항목 수」를 일괄 적용 대상에 넣었다 뺐다 한다",
+                                                                    "type": "change",
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "bulkApplyFields": "{{(_local.bulkApplyFields ?? []).includes('rss_item_count') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'rss_item_count') : [...(_local.bulkApplyFields ?? []), 'rss_item_count']}}"
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "type": "checkbox",
+                                                                "className": "board-checkbox-aligned",
+                                                                "checked": "{{(_local.bulkApplyFields ?? []).includes('rss_item_count')}}",
+                                                                "disabled": "{{!_computed.canBulkApply}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "text": "$t:sirsoft-board.admin.settings.fields.rss_item_count"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "P",
+                                                                    "props": {
+                                                                        "className": "board-text-field-hint"
+                                                                    },
+                                                                    "text": "$t:sirsoft-board.admin.settings.fields.descriptions.rss_item_count"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "props": {
+                                                        "className": "board:flex-shrink-0"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Input",
+                                                            "props": {
+                                                                "aria-label": "$t:sirsoft-board.admin.settings.fields.rss_item_count",
+                                                                "type": "number",
+                                                                "name": "basic_defaults.rss_item_count",
+                                                                "min": "{{_local?.form?._meta?.limits?.rss_item_count_min ?? 1}}",
+                                                                "max": "{{_local?.form?._meta?.limits?.rss_item_count_max ?? 100}}",
+                                                                "className": "{{(_local.errors?.['basic_defaults.rss_item_count']) ? 'board:w-32 board-input-error' : 'board:w-32'}}",
+                                                                "disabled": "{{_computed.isReadOnly}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "if": "{{_local.errors?.['basic_defaults.rss_item_count']}}",
+                                                            "props": {
+                                                                "className": "board-form-error"
+                                                            },
+                                                            "text": "{{(Array.isArray(_local.errors?.['basic_defaults.rss_item_count']) ? _local.errors['basic_defaults.rss_item_count'][0] : _local.errors?.['basic_defaults.rss_item_count']) ?? ''}}"
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "field_rss_content_length",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "board-flex-center board:gap-4"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Label",
+                                                    "props": {
+                                                        "className": "board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Input",
+                                                            "actions": [
+                                                                {
+                                                                    "comment": "「RSS 본문 길이」를 일괄 적용 대상에 넣었다 뺐다 한다",
+                                                                    "type": "change",
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "bulkApplyFields": "{{(_local.bulkApplyFields ?? []).includes('rss_content_length') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'rss_content_length') : [...(_local.bulkApplyFields ?? []), 'rss_content_length']}}"
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "type": "checkbox",
+                                                                "className": "board-checkbox-aligned",
+                                                                "checked": "{{(_local.bulkApplyFields ?? []).includes('rss_content_length')}}",
+                                                                "disabled": "{{!_computed.canBulkApply}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "text": "$t:sirsoft-board.admin.settings.fields.rss_content_length"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "P",
+                                                                    "props": {
+                                                                        "className": "board-text-field-hint"
+                                                                    },
+                                                                    "text": "$t:sirsoft-board.admin.settings.fields.descriptions.rss_content_length"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "props": {
+                                                        "className": "board:flex-shrink-0"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Input",
+                                                            "props": {
+                                                                "aria-label": "$t:sirsoft-board.admin.settings.fields.rss_content_length",
+                                                                "type": "number",
+                                                                "name": "basic_defaults.rss_content_length",
+                                                                "min": "{{_local?.form?._meta?.limits?.rss_content_length_min ?? 0}}",
+                                                                "max": "{{_local?.form?._meta?.limits?.rss_content_length_max ?? 5000}}",
+                                                                "className": "{{(_local.errors?.['basic_defaults.rss_content_length']) ? 'board:w-32 board-input-error' : 'board:w-32'}}",
+                                                                "disabled": "{{_computed.isReadOnly}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "if": "{{_local.errors?.['basic_defaults.rss_content_length']}}",
+                                                            "props": {
+                                                                "className": "board-form-error"
+                                                            },
+                                                            "text": "{{(Array.isArray(_local.errors?.['basic_defaults.rss_content_length']) ? _local.errors['basic_defaults.rss_content_length'][0] : _local.errors?.['basic_defaults.rss_content_length']) ?? ''}}"
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "field_rss_cache_ttl",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "board-flex-center board:gap-4"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "props": {
+                                                        "className": "board:flex-1"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "board-text-heading"
+                                                            },
+                                                            "text": "$t:sirsoft-board.admin.settings.fields.rss_cache_ttl"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "P",
+                                                            "props": {
+                                                                "className": "board-text-field-hint"
+                                                            },
+                                                            "text": "$t:sirsoft-board.admin.settings.fields.descriptions.rss_cache_ttl"
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "props": {
+                                                        "className": "board:flex-shrink-0"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Input",
+                                                            "props": {
+                                                                "aria-label": "$t:sirsoft-board.admin.settings.fields.rss_cache_ttl",
+                                                                "type": "number",
+                                                                "name": "basic_defaults.rss_cache_ttl",
+                                                                "min": "{{_local?.form?._meta?.limits?.rss_cache_ttl_min ?? 0}}",
+                                                                "max": "{{_local?.form?._meta?.limits?.rss_cache_ttl_max ?? 86400}}",
+                                                                "className": "{{(_local.errors?.['basic_defaults.rss_cache_ttl']) ? 'board:w-32 board-input-error' : 'board:w-32'}}",
+                                                                "disabled": "{{_computed.isReadOnly}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "if": "{{_local.errors?.['basic_defaults.rss_cache_ttl']}}",
+                                                            "props": {
+                                                                "className": "board-form-error"
+                                                            },
+                                                            "text": "{{(Array.isArray(_local.errors?.['basic_defaults.rss_cache_ttl']) ? _local.errors['basic_defaults.rss_cache_ttl'][0] : _local.errors?.['basic_defaults.rss_cache_ttl']) ?? ''}}"
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "field_rss_feed_limit_total",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "board-flex-center board:gap-4"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "props": {
+                                                        "className": "board:flex-1"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "board-text-heading"
+                                                            },
+                                                            "text": "$t:sirsoft-board.admin.settings.fields.rss_feed_limit_total"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "P",
+                                                            "props": {
+                                                                "className": "board-text-field-hint"
+                                                            },
+                                                            "text": "$t:sirsoft-board.admin.settings.fields.descriptions.rss_feed_limit_total"
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "props": {
+                                                        "className": "board:flex-shrink-0"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Input",
+                                                            "props": {
+                                                                "aria-label": "$t:sirsoft-board.admin.settings.fields.rss_feed_limit_total",
+                                                                "type": "number",
+                                                                "name": "basic_defaults.rss_feed_limit_total",
+                                                                "min": "{{_local?.form?._meta?.limits?.rss_feed_limit_total_min ?? 1}}",
+                                                                "max": "{{_local?.form?._meta?.limits?.rss_feed_limit_total_max ?? 200}}",
+                                                                "className": "{{(_local.errors?.['basic_defaults.rss_feed_limit_total']) ? 'board:w-32 board-input-error' : 'board:w-32'}}",
+                                                                "disabled": "{{_computed.isReadOnly}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "if": "{{_local.errors?.['basic_defaults.rss_feed_limit_total']}}",
+                                                            "props": {
+                                                                "className": "board-form-error"
+                                                            },
+                                                            "text": "{{(Array.isArray(_local.errors?.['basic_defaults.rss_feed_limit_total']) ? _local.errors['basic_defaults.rss_feed_limit_total'][0] : _local.errors?.['basic_defaults.rss_feed_limit_total']) ?? ''}}"
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
                 }
             ]
         }

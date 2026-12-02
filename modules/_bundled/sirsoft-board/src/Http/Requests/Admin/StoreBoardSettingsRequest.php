@@ -9,6 +9,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 use Modules\Sirsoft\Board\Enums\ReplyDeletePolicy;
+use Modules\Sirsoft\Board\Enums\NewSecretVisibility;
 use Modules\Sirsoft\Board\Enums\SecretReplyVisibility;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ProvidesFallbackRuleMessages;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ReadsBoardLimits;
@@ -233,6 +234,16 @@ class StoreBoardSettingsRequest extends FormRequest
             'basic_defaults.max_reply_depth' => ['nullable', 'integer', "min:{$maxReplyDepthMin}", "max:{$maxReplyDepthMax}"],
             'basic_defaults.reply_delete_policy' => ['nullable', 'string', Rule::in(ReplyDeletePolicy::values())],
             'basic_defaults.secret_reply_visibility' => ['nullable', 'string', Rule::in(SecretReplyVisibility::values())],
+            'basic_defaults.new_secret_visibility' => ['nullable', 'string', Rule::in(NewSecretVisibility::values())],
+            // 새글 모음 집계 보존 기간 — 0 은 영구 보존(정리 스케줄이 건너뛴다)
+            'basic_defaults.new_retention_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
+            'basic_defaults.use_rss' => ['nullable', 'boolean'],
+            'basic_defaults.rss_include_content' => ['nullable', 'boolean'],
+            'basic_defaults.rss_item_count' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'basic_defaults.rss_content_length' => ['nullable', 'integer', 'min:0', 'max:5000'],
+            // RSS 응답 캐시 수명(초)과 통합 피드 항목 상한 — 게시판별이 아니라 모듈 한 값이다
+            'basic_defaults.rss_cache_ttl' => ['nullable', 'integer', 'min:0', 'max:86400'],
+            'basic_defaults.rss_feed_limit_total' => ['nullable', 'integer', 'min:1', 'max:200'],
             'basic_defaults.max_comment_depth' => ['nullable', 'integer', "min:{$maxCommentDepthMin}", "max:{$maxCommentDepthMax}"],
             'basic_defaults.comment_order' => ['nullable', 'string', 'in:ASC,DESC'],
             'basic_defaults.show_view_count' => ['nullable', 'boolean'],
@@ -439,6 +450,15 @@ class StoreBoardSettingsRequest extends FormRequest
         $attributes = __('sirsoft-board::validation.attributes.settings');
 
         return array_merge(is_array($attributes) ? $attributes : [], [
+            // 새글 모음·RSS 기본값 — 키별로 명시해 오류 문구에 필드 키가 노출되지 않게 한다
+            'basic_defaults.new_secret_visibility' => __('sirsoft-board::validation.new_rss_attributes.new_secret_visibility'),
+            'basic_defaults.new_retention_days' => __('sirsoft-board::validation.new_rss_attributes.new_retention_days'),
+            'basic_defaults.use_rss' => __('sirsoft-board::validation.new_rss_attributes.use_rss'),
+            'basic_defaults.rss_include_content' => __('sirsoft-board::validation.new_rss_attributes.rss_include_content'),
+            'basic_defaults.rss_item_count' => __('sirsoft-board::validation.new_rss_attributes.rss_item_count'),
+            'basic_defaults.rss_content_length' => __('sirsoft-board::validation.new_rss_attributes.rss_content_length'),
+            'basic_defaults.rss_cache_ttl' => __('sirsoft-board::validation.new_rss_attributes.rss_cache_ttl'),
+            'basic_defaults.rss_feed_limit_total' => __('sirsoft-board::validation.new_rss_attributes.rss_feed_limit_total'),
             // 개인정보 보유기간 — 키별로 명시해 오류 문구에 필드 키가 노출되지 않게 한다
             'privacy_retention.enabled' => __('sirsoft-board::validation.privacy_retention_attributes.enabled'),
             'privacy_retention.ip_retention_days' => __('sirsoft-board::validation.privacy_retention_attributes.ip_retention_days'),

@@ -7,6 +7,23 @@
 ## [1.3.2] - 2026-11-28
 
 ### Added
+- 게시글 목록 응답의 게시판 정보에 `rss_url` 을, 새글 모음 응답에 통합 피드 주소 `feed_url` 을 더했습니다. 화면이 이 값 하나로 RSS 아이콘을 그릴지 정합니다(RSS 를 끈 게시판은 `null`).
+
+#### 새글 모음·RSS 피드
+
+- 전체 게시판의 새 글·댓글을 한 목록으로 내주는 API 와 집계 표를 추가했습니다 — `GET /api/modules/sirsoft-board/boards/new`(비회원도 열림)·`DELETE …/boards/new`(새글 모음 삭제 권한), 관리자 `GET …/admin/new`·`DELETE …/admin/new/bulk`. 읽을 수 없는 게시판은 목록과 총 건수에서 쿼리 단계로 빠지므로 쪽 나눔과 건수가 어긋나지 않습니다.
+- 관리자 화면 「새글 모음」(`/admin/boards/new`)과 권한 두 개(`새글 모음 조회`·`새글 모음 삭제`)를 추가했습니다. 교차 게시판 자원이라 게시판별 권한이 아니라 모듈 권한입니다.
+- 게시판 RSS 피드를 추가했습니다 — `GET /modules/sirsoft-board/rss.xml`(전체 통합)·`GET /modules/sirsoft-board/rss/{slug}.xml`(게시판별). 공개된 글만 싣고, 비회원이 읽을 수 없는 게시판은 설정을 켜도 404 입니다. 응답은 `application/rss+xml` 이고 `ETag`·`Last-Modified` 조건부 요청에 304 로 답합니다.
+- 피드 본문의 길이 상한 `rss_content_length` 를 더했습니다(컬럼 기본 1000 · 0 = 전문 · 0~5000). HTML 본문은 정화 뒤 태그를 걷어낸 평문으로 세어 자르고, 상한 **안쪽**에 말줄임표(…)를 넣습니다. 상한은 ETag 지문에 들어가 설정을 바꾸면 리더가 새 내용을 받습니다.
+- 게시판 수정 화면의 「피드 주소」 칸을 읽기 전용(`readOnly`)으로 두고 옆에 [복사] 단추를 더했습니다. 단추는 모듈이 소유한 `sirsoft-board.copyToClipboard` 핸들러를 부릅니다 — 보안 컨텍스트에서는 `navigator.clipboard`, 사내망 http 에서는 `execCommand` 폴백이고, 둘 다 막히면 `false` 를 돌려줘 레이아웃이 실패 안내를 띄웁니다(성공 안내를 늘 띄우면 빈 클립보드를 붙여넣게 됩니다). 칸은 `disabled` 가 아니라 `readOnly` 라 끌어 선택해 복사하는 길도 남습니다.
+- 채널에 `<generator>` 를 넣고, 본문 안 뿌리 상대 주소(`src="/…"`·`href="/…"`)를 절대 주소로 바꿉니다 — 리더는 피드를 자기 화면에서 열기 때문에 상대 주소로는 이미지가 깨집니다.
+- 게시판 설정 네 개를 추가했습니다 — `use_rss`·`rss_include_content`·`rss_item_count`·`new_secret_visibility`. 환경설정 기본값(`basic_defaults`)과 전체 게시판 일괄 적용 대상에 함께 들어갑니다.
+- 새글 모음 응답의 작성자 블록이 글 목록과 같은 키를 싣습니다 — `uuid`·`name`·`avatar`·`status`·`profile_public`·`is_guest`. 이름은 그 글이 속한 게시판의 「표시 이름」 설정을 거칩니다. 여러 게시판을 가로지르는 목록이라 회원 관계에서 바로 읽으면 게시판이 가려 놓은 이름이 이 화면에서만 풀립니다.
+- 환경설정 기본값에 `new_retention_days`(기본 90, 0 = 영구)·`rss_cache_ttl`(기본 600)·`rss_feed_limit_total`(기본 50)을 추가했습니다.
+- 집계 표 정리 스케줄과 명령을 추가했습니다 — `sirsoft-board:new-prune`(매일 04:20). 보존 기간이 지난 행과 원본이 사라진 행을 나눠 지웁니다.
+- 게시판 집계 수를 다시 세는 명령 `sirsoft-board:recount` 를 추가했습니다.
+- 확장점을 추가했습니다 — 목록 훅 `sirsoft-board.post.before_new_list`·`filter_new_list_result`·`after_new_list`, 피드 훅 `sirsoft-board.feed.filter_rss_items`. 쪽 나눔 상한 컨텍스트 이름은 `board.new` 입니다.
+- 게시판 목록·상세 화면의 `<head>` 에 그 게시판 피드 안내(`link rel="alternate" type="application/rss+xml"`)를 넣습니다 — 코어 SEO 머리말의 확장 슬롯(`core.seo.filter_view_data`)으로 넣고, RSS 를 켠 **비회원 열람 가능** 게시판에만 붙입니다(피드 라우트의 판정과 같은 집합이라 안내와 응답이 어긋나지 않습니다).
 
 - 게시판 설정 › 게시글 탭에 「이 게시판 썸네일 비우기」를 추가했습니다. 비울 파일 수와 용량을 먼저 보이고, 확인하면 그 게시판 첨부의 썸네일만 지웁니다(원본 첨부는 그대로, 다음에 열 때 다시 만들어집니다). 관리자 API `POST /api/modules/sirsoft-board/admin/boards/{slug}/thumbnails/purge`·`GET …/thumbnails/estimate` 를 추가했습니다.
 - 환경설정 › 업로드의 원천별 썸네일 비우기에서 「게시판 첨부」 원천을 게시판별로 골라 비울 수 있습니다.
@@ -25,6 +42,16 @@
   글 상세 응답에 `links`, 첨부 항목에 `description`·`download_count` 가 실리고, 글 작성·수정이 `links`·`attachment_descriptions` 를 받습니다.
 
 ### Changed
+
+- 새글 모음 목록에서 **해석되지 않는 `board`·`user` 필터는 빈 목록**입니다 — 종전에는 전체 목록으로 되돌아가, 열람 집합 밖 게시판을 지정한 요청이 전체 건수를 받았습니다. 열람 집합 밖 게시판과 없는 게시판이 같은 모양(빈 목록)이라는 설계는 그대로입니다.
+
+- `boards.posts_count`·`boards.comments_count` 가 「공개 글 수」를 셉니다 — 글은 공개 상태인 원글만(비밀글 포함), 댓글은 공개 상태인 댓글만입니다. 블라인드·삭제 대기 글과 답글이 빠져 **기존 사이트의 숫자가 줄어듭니다.** 업그레이드가 전체 게시판을 한 번 다시 셉니다.
+- 글 수·댓글 수 동기화 리스너가 블라인드 훅(`post.after_blind`·`comment.after_blind`)도 구독합니다 — 세는 기준이 공개 상태를 보게 되었기 때문입니다.
+- 관리자 대시보드 최신글이 게시판별 관리 읽기 권한(`admin.posts.read`)으로 게시판 집합을 좁힙니다. `PostRepositoryInterface::getRecentAcrossBoards()` 에 선택 인자 `$boardIds` 가 뒤에 붙습니다(기존 호출은 그대로 동작합니다).
+- 공개 사이트맵이 비회원이 읽을 수 있는 게시판만 싣습니다(게시판 RSS 와 같은 집합).
+- 마이페이지 「내가 쓴 댓글」 응답의 행에 `status`·`is_blinded` 가 실리고, 원문은 글 상세와 같은 열람 판정을 거칩니다.
+- 블라인드·삭제 열람 판정을 `Support\PostContentGate` 한 곳으로 모았습니다 — 댓글 직렬화와 첨부 서빙이 각자 들고 있던 사본을 그 게이트 호출로 바꿨습니다. 판정 규칙과 동작은 그대로입니다. 새 조회 경로는 이 게이트만 씁니다.
+- 「새글 모음 삭제」로 댓글을 지울 때도 글과 같은 게시판 단위 범위 검사를 받습니다.
 
 - 코어 최소 버전을 7.2.2 로 올렸습니다 — 게시판별 썸네일 비우기가 코어 7.2.2 의 범위별 썸네일 원천 기능을 씁니다.
 - 관리자 대시보드의 커뮤니티 구획(오늘 배지·게시물 현황 그래프·최신 게시글·신고 관리)을 대시보드의 확장 구역 자리로 옮기고, 위쪽 구역 바로가기에 「커뮤니티」 탭을 붙였습니다. 탭을 누르면 그 구역으로 부드럽게 스크롤합니다. 탭과 구역은 게시판 대시보드 조회 권한이 있을 때만 보입니다.

@@ -28,6 +28,7 @@ use Modules\Sirsoft\Board\Services\Concerns\ResolvesRowStorage;
 use Modules\Sirsoft\Board\Services\ContentMedia\BoardContentMediaService;
 use Modules\Sirsoft\Board\Support\BoardCounterDedupe;
 use Modules\Sirsoft\Board\Support\GuestUploadOwnerCookie;
+use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Support\SecretContentGate;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -654,10 +655,14 @@ class AttachmentService
     /**
      * 블라인드된 게시글의 첨부파일 접근 권한을 검증합니다.
      *
-     * 블라인드는 운영 제재라 본문은 작성자 본인과 게시판 관리자에게만 보인다(PostResource 의
-     * canViewBlindedContent). 첨부 서빙은 상세와 분리된 요청이라 같은 기준을 여기서 다시 건다 —
-     * 종전에는 화면만 첨부 영역을 숨기고 해시만으로 파일을 받을 수 있었다(2026-10-07 실측).
-     * 서명된 preview(게이트를 통과한 직렬화가 발급)는 getFileInfo 가 이 검사를 건너뛴다.
+     * 블라인드는 운영 제재라 본문은 작성자 본인과 게시판 관리자에게만 보인다. 첨부 서빙은 상세와
+     * 분리된 요청이라 같은 기준을 여기서 다시 건다 — 종전에는 화면만 첨부 영역을 숨기고 해시만으로
+     * 파일을 받을 수 있었다(2026-10-07 실측). 서명된 preview(게이트를 통과한 직렬화가 발급)는
+     * getFileInfo 가 이 검사를 건너뛴다.
+     *
+     * 판정 규칙은 `Support\PostContentGate::canViewBlindedAttachment()` 한 곳에 있다 — 종전에는
+     * 이 메서드가 같은 규칙의 사본을 들고 있어, 글 본문 쪽 게이트를 고쳐도 첨부 서빙은 그대로
+     * 남았다(전수조사 ④).
      *
      * @param  string  $slug  게시판 슬러그
      * @param  Post|null  $post  gatePost() 로 읽은 글
@@ -671,16 +676,9 @@ class AttachmentService
             return;
         }
 
-        $userId = Auth::id();
-        if ($userId !== null && $post->user_id !== null && (int) $post->user_id === (int) $userId) {
-            return;
-        }
+        $authorId = $post->user_id !== null ? (int) $post->user_id : null;
 
-        // 게시판 관리 권한은 게시판 스코프까지 본다 — 보유만 보면 「본인이 만든 게시판만」 위임 관리자가
-        // 남의 게시판 삭제·블라인드 글 첨부를 받는다.
-        $canManage = $this->hasBoardManagePermission($slug);
-
-        if (! $canManage) {
+        if (! app(PostContentGate::class)->canViewBlindedAttachment($authorId, $slug)) {
             throw new AccessDeniedHttpException(__('auth.scope_denied'));
         }
     }

@@ -22,6 +22,7 @@
       "roles": "ロール一覧",
       "settings": "掲示板設定",
       "scraps": "スクラップ一覧",
+      "adminNewList": "新着まとめ一覧（管理者）",
       "reactionTypes": "レスポンスタイプ",
       "reactions": "リアクション一覧",
       "boardPrivacyRetentionPreview": "掲示板 個人情報保有期間 対象件数",
@@ -63,6 +64,9 @@
     },
     "dashboard": {
       "$partial": "partial/admin/dashboard.json"
+    },
+    "new": {
+      "$partial": "partial/admin/new.json"
     },
     "scraps": {
       "$partial": "partial/admin/scraps.json"

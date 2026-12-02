@@ -27,6 +27,12 @@ return [
         'per_post' => 'Per post',
     ],
 
+    // Secret post visibility in the new posts list
+    'new_secret_visibility' => [
+        'title' => 'Show title',
+        'hidden' => 'Hide from list',
+    ],
+
     // Order Direction
     'order_direction' => [
         'asc' => 'Ascending',

@@ -15,7 +15,7 @@
 > **숫자 번호 자리**: 경로의 번호 자리(`{id}`·`{postId}`·`{commentId}`·`{report}` 등)는 숫자만 받습니다. 숫자가 아닌 값(예: `…/attachments/abc`)은 라우트가 없는 것과 같아 **404** 입니다(7.1.6 까지는 일부 경로가 500 서버 오류였습니다).
 
 <!-- @generated:start:api-readme-index -->
-- **문서 수**: 14 · **엔드포인트 수**: 113
+- **문서 수**: 16 · **엔드포인트 수**: 121
 
 | 문서 | 도메인 | 엔드포인트 |
 | --- | --- | --- |
@@ -27,7 +27,9 @@
 | [dashboard.md](dashboard.md) | `dashboard` | 4 |
 | [identity-policies.md](identity-policies.md) | `identity-policies` | 4 |
 | [my-comments.md](my-comments.md) | `my-comments` | 1 |
+| [new.md](new.md) | `new` | 4 |
 | [reaction-types.md](reaction-types.md) | `reaction-types` | 3 |
+| [rss.md](rss.md) | `rss` | 4 |
 | [reactions.md](reactions.md) | `reactions` | 6 |
 | [reports.md](reports.md) | `reports` | 9 |
 | [scraps.md](scraps.md) | `scraps` | 6 |

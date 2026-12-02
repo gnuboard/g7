@@ -31,6 +31,7 @@ trait MapsBoardSettingAttributes
         'allowed_extensions', 'notify_admin_on_post', 'notify_author',
         'new_display_hours',
         'show_download_count', 'use_file_description', 'use_link', 'link_count',
+        'new_secret_visibility', 'use_rss', 'rss_include_content', 'rss_item_count', 'rss_content_length',
     ];
 
     /**

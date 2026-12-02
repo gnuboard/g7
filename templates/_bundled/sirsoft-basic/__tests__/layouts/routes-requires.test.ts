@@ -23,6 +23,8 @@ const SHOP_PREFIX = "/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_r
 const BOARD_PATHS = [
     '/boards',
     '/boards/popular',
+    // 새글 모음 — 전체 게시판의 새 글·댓글을 모아 보는 화면이라 게시판이 꺼지면 열릴 자리가 없다
+    '/boards/new',
     '/board/:slug',
     '/board/:slug/write',
     '/board/:slug/:id',
@@ -96,8 +98,8 @@ describe('routes.json requires', () => {
         const rest = routes.filter((r) => !guarded.has(r.path) && !r.path.startsWith(SHOP_PREFIX));
         expect(rest.map((r) => r.path)).toEqual(expect.arrayContaining(['/', '/login', '/register', '/users/:userId', '/search', '/mypage/profile', '/mypage/notifications', '/mypage/activity']));
         rest.forEach((r) => expect(r.requires, r.path).toBeUndefined());
-        // 표의 행 수 합계 = 9 + 14 + 11 + 1 + 1 = 36 (쇼핑 경로에 리뷰 모아보기, 쿠폰존·쿠폰함·내 리뷰 추가) + 플러그인 화면 1(수신거부)
-        expect(routes.filter((r) => r.requires).length).toBe(37);
+        // 표의 행 수 합계 = 10 + 14 + 11 + 1 + 1 = 37 (게시판 경로에 새글 모음 추가, 쇼핑 경로에 리뷰 모아보기, 쿠폰존·쿠폰함·내 리뷰) + 플러그인 화면 1(수신거부)
+        expect(routes.filter((r) => r.requires).length).toBe(38);
     });
 
     // @scenario surface=routes

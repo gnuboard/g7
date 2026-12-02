@@ -67,7 +67,7 @@ effects:
   - admin_post_blind_requires_manage_permission
   - admin_post_blind_missing_returns_404
   - admin_post_blind_is_idempotent
-  - admin_post_blind_keeps_posts_count
+  - admin_post_blind_recounts_published_posts
   - admin_post_blind_reason_length_boundary
   - admin_post_single_restore_publishes
   - admin_post_restore_requires_manage_permission

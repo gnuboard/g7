@@ -31,6 +31,8 @@ const TARGETS: Array<[string, number]> = [
   ['partials/board/show/_comment_item', 1],
   ['partials/board/show/_reply_section', 1],
   ['partials/board/popular/_popular_item', 1],
+  // 새글 모음은 PC 표와 모바일 카드 두 벌이 DOM 에 함께 있어 한 조각에 아바타가 둘이다
+  ['partials/board/new/_list', 2],
   ['partials/board/show/modals/_modal_report', 1],
   ['partials/shop/detail/_review_card', 1],
   ['partials/shop/detail/_modal_review_image', 1],

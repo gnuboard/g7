@@ -42,4 +42,5 @@ test_files:
   - templates/_bundled/sirsoft-basic/__tests__/layouts/home-shop-sections.test.ts
   - templates/_bundled/sirsoft-basic/__tests__/layouts/address-readonly-postcode.test.ts
   - templates/_bundled/sirsoft-basic/__tests__/components/HeaderFooterModuleFlags.test.tsx
+  - templates/_bundled/sirsoft-basic/__tests__/components/HeaderNewMenuItem.test.tsx
   - templates/_bundled/sirsoft-basic/src/handlers/__tests__/authBoundaryStorage.test.ts

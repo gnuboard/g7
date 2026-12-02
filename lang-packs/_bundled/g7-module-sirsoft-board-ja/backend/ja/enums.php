@@ -15,6 +15,12 @@ return [
         'descendants_only' => '下位のみ',
         'per_post' => '返信ごとに個別',
     ],
+
+    // 新着まとめの秘密投稿表示
+    'new_secret_visibility' => [
+        'title' => 'タイトルを表示',
+        'hidden' => '一覧から除外',
+    ],
     'order_direction' => [
         'asc' => '昇順',
         'desc' => '降順',

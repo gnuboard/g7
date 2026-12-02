@@ -25,6 +25,11 @@ class RecentAcrossBoardsVisibilityTest extends ModuleTestCase
 
     private User $admin;
 
+    /**
+     * 시험 환경 — 대시보드 열람 권한을 가진 관리자를 만듭니다.
+     *
+     * @return void 반환값 없음
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -33,15 +38,24 @@ class RecentAcrossBoardsVisibilityTest extends ModuleTestCase
     }
 
     /**
+     * 대시보드 최신글이 비밀글은 제목째 보이고 블라인드·비활성 게시판 글은 빼는지 확인합니다.
+     *
      * @scenario case=dashboard_recent_visibility
      *
      * @effects dashboard_summary_excludes_hidden_posts
+     *
+     * @return void 반환값 없음
      */
     #[Test]
     public function recent_posts_shows_secret_but_excludes_blinded_and_inactive_board_posts(): void
     {
         $activeBoard = Board::factory()->create(['is_active' => true]);
         $inactiveBoard = Board::factory()->create(['is_active' => false]);
+
+        // 대시보드 최신글은 게시판별 관리 읽기 권한을 쿼리에 밀어넣는다(전수조사 ①) —
+        // 모델로 바로 만든 게시판은 그 권한 행이 없어 이 시험이 노출 필터와 무관하게 빈 목록이 된다.
+        $this->grantAdminRoleBoardScopePermissions($activeBoard);
+        $this->grantAdminRoleBoardScopePermissions($inactiveBoard);
 
         $this->insertPost($activeBoard->id, '공개 발행글', ['is_secret' => false, 'status' => PostStatus::Published->value]);
         $this->insertPost($activeBoard->id, '비밀글', ['is_secret' => true, 'status' => PostStatus::Published->value]);
@@ -65,6 +79,7 @@ class RecentAcrossBoardsVisibilityTest extends ModuleTestCase
      * @param  int  $boardId  게시판 ID
      * @param  string  $title  제목
      * @param  array<string, mixed>  $attributes  추가 속성
+     * @return void 반환값 없음
      */
     private function insertPost(int $boardId, string $title, array $attributes = []): void
     {

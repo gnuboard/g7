@@ -326,4 +326,13 @@ interface BoardRepositoryInterface
      * @return Collection<int, Board> 게시판 목록 (id, slug, name, display_name_setting 만 조회)
      */
     public function getBoardsWithDisplayNameSetting(): Collection;
+    /**
+     * RSS 피드를 켠 게시판이 하나라도 있는지 봅니다.
+     *
+     * 통합 피드는 켠 게시판만 합치므로 하나도 없으면 피드가 404 다. 화면이 죽은 링크를 그리지 않게
+     * 존재 여부만 묻는다 — 목록을 받아 세지 않는다.
+     *
+     * @return bool 하나라도 켜져 있으면 true
+     */
+    public function hasFeedEnabledBoard(): bool;
 }

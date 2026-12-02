@@ -73,7 +73,8 @@
     "report_permissions": "通報管理権限",
     "report_permissions_description": "通報リスト閲覧および通報処理（承認·却下·ブラインド）を実行できるロールを指定します。通報受け付け通知は「通報処理権限」を持つロール基準で発送されます。",
     "attachment_cleanup": "添付ファイルの整理",
-    "attachment_cleanup_description": "削除された添付ファイルの物理ファイルをいつ廃棄するかを設定します。投稿作成中にアップロードされたが保存されなかった一時的な添付は、この設定に関わらず毎日自動で整理されます。"
+    "attachment_cleanup_description": "削除された添付ファイルの物理ファイルをいつ廃棄するかを設定します。投稿作成中にアップロードされたが保存されなかった一時的な添付は、この設定に関わらず毎日自動で整理されます。",
+    "board_new_rss": "新着まとめ・RSS フィード"
   },
   "fields": {
     "type": "掲示板タイプ",
@@ -193,7 +194,15 @@
       "use_link": "ONにすると、新しい掲示板の投稿フォームにリンク欄が表示されます。",
       "link_count": "新しい掲示板で1件の投稿に入れられるリンク数（{{min}}〜{{max}}個）",
       "show_download_count": "ONにすると、新しい掲示板の投稿ページに添付のダウンロード回数が表示されます。",
-      "use_file_description": "ONにすると、新しい掲示板で添付ファイルごとに説明を入力できます。"
+      "use_file_description": "ONにすると、新しい掲示板で添付ファイルごとに説明を入力できます。",
+      "new_secret_visibility": "新しい掲示板が受け継ぐ値です。「タイトルを表示」は鍵とタイトルだけを見せ、本文プレビューを隠します。「一覧から除外」は投稿者本人にも行を外し、人によって件数が変わらないようにします。",
+      "new_retention_days": "新着まとめがさかのぼる期間です。0 なら永久保存で、整理スケジュールは何も削除しません。掲示板ごとには分けません — 複数の掲示板が一つの画面に混ざる一覧なので、期間が掲示板ごとに違うと「昨日の投稿がなぜ無いのか」を説明できません。",
+      "use_rss": "新しい掲示板が受け継ぐ値です。未登録者が読めない掲示板はオンにしてもフィードが開きません。",
+      "rss_include_content": "新しい掲示板が受け継ぐ値です。オフならフィードにタイトルとリンクだけを含めます。",
+      "rss_item_count": "新しい掲示板が受け継ぐ値です（1〜100）。",
+      "rss_content_length": "新しい掲示板が受け継ぐ値です。0 なら全文です（0〜5000）。",
+      "rss_cache_ttl": "フィード応答に付くキャッシュ寿命です。リーダーと中間キャッシュがこの時間だけ同じ応答を使い回します。0 なら毎回確認します。",
+      "rss_feed_limit_total": "統合フィードが含める最大件数です。統合フィードは掲示板の数に比例して大きくなるため、掲示板ごとの件数とは別に持ちます。"
     },
     "attachment_purge_enabled": "削除済み添付ファイルの永久削除",
     "attachment_purge_enabled_hint": "デフォルトは無効です。運営者が有効にしたときにのみ毎日の自動整理が動作します。有効にすると、削除されてから保存期間が経過した添付ファイルとそのレコードが永久削除されます。サーバーで直接実行する整理コマンドはこの設定に左右されません。",
@@ -208,7 +217,15 @@
     "show_download_count": "ダウンロード回数を表示",
     "use_file_description": "ファイル説明を使用",
     "link_download_dedupe_minutes": "リンククリック・ダウンロードの重複防止時間（分）",
-    "link_download_dedupe_minutes_hint": "同じ人が同じリンクや添付をこの時間内に再度押しても1回だけ数えます。{{min}}〜{{max}}分、既定は30分です。閲覧数の基準とは別です。"
+    "link_download_dedupe_minutes_hint": "同じ人が同じリンクや添付をこの時間内に再度押しても1回だけ数えます。{{min}}〜{{max}}分、既定は30分です。閲覧数の基準とは別です。",
+    "new_secret_visibility": "新着まとめの秘密投稿表示",
+    "new_retention_days": "新着まとめの保存期間（日）",
+    "use_rss": "RSS フィードを使う",
+    "rss_include_content": "RSS に本文を含める",
+    "rss_item_count": "RSS の件数",
+    "rss_content_length": "RSS 本文の長さ",
+    "rss_cache_ttl": "RSS キャッシュ寿命（秒）",
+    "rss_feed_limit_total": "統合 RSS の件数上限"
   },
   "options": {
     "date_display_format": {
@@ -261,6 +278,10 @@
       "post": "投稿のみ",
       "comment": "コメントのみ",
       "both": "投稿 + コメント"
+    },
+    "new_secret_visibility": {
+      "title": "タイトルを表示",
+      "hidden": "一覧から除外"
     }
   },
   "permissions_table": {
@@ -358,7 +379,12 @@
       "use_link": "リンクを使用",
       "link_count": "リンク数",
       "show_download_count": "ダウンロード回数を表示",
-      "use_file_description": "ファイル説明を使用"
+      "use_file_description": "ファイル説明を使用",
+      "new_secret_visibility": "新着まとめの秘密投稿表示",
+      "use_rss": "RSS フィードを使う",
+      "rss_include_content": "RSS に本文を含める",
+      "rss_item_count": "RSS の件数",
+      "rss_content_length": "RSS 本文の長さ"
     },
     "select_boards_hint": "下記から一括適用する掲示板を検索して選択してください。"
   },

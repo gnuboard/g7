@@ -2192,6 +2192,132 @@
             "has_more_pages": false
           }
         }
+      },
+      "adminNewList": {
+        "data": {
+          "data": [
+            {
+              "id": 901,
+              "type": "post",
+              "target_id": 482,
+              "board_slug": "free",
+              "board_name": "자유게시판",
+              "post_id": 482,
+              "title": "리액트 18 동시성 기능 정리",
+              "url": "/board/free/482",
+              "is_secret": false,
+              "is_reply": false,
+              "comment_count": 17,
+              "author": {
+                "uuid": "00000000-0000-4000-8000-000000000001",
+                "name": "김개발",
+                "is_guest": false
+              },
+              "content_preview": "useTransition, useDeferredValue 등 동시성 렌더링 API 를 실제 프로젝트에 적용하며 정리했습니다.",
+              "created_at": "2026-06-02 21:14:08",
+              "created_at_formatted": "3시간 전",
+              "is_new": true
+            },
+            {
+              "id": 902,
+              "type": "comment",
+              "target_id": 611,
+              "board_slug": "qna",
+              "board_name": "Q&A",
+              "post_id": 511,
+              "title": "여름 휴가지 추천 받습니다",
+              "url": "/board/qna/511",
+              "is_secret": false,
+              "is_reply": false,
+              "comment_count": null,
+              "author": {
+                "uuid": "00000000-0000-4000-8000-000000000002",
+                "name": "이댓글",
+                "is_guest": false
+              },
+              "content_preview": "저는 통영 쪽을 추천합니다. 숙소는 미리 잡는 게 좋아요.",
+              "created_at": "2026-06-02 21:14:08",
+              "created_at_formatted": "3시간 전",
+              "is_new": true
+            },
+            {
+              "id": 903,
+              "type": "post",
+              "target_id": 480,
+              "board_slug": "free",
+              "board_name": "자유게시판",
+              "post_id": 480,
+              "title": "비밀글 제목만 보입니다",
+              "url": "/board/free/480",
+              "is_secret": true,
+              "is_reply": false,
+              "comment_count": 2,
+              "author": {
+                "uuid": "00000000-0000-4000-8000-000000000003",
+                "name": "박비밀",
+                "is_guest": false
+              },
+              "content_preview": "",
+              "created_at": "2026-06-02 21:14:08",
+              "created_at_formatted": "3시간 전",
+              "is_new": true
+            },
+            {
+              "id": 904,
+              "type": "comment",
+              "target_id": 609,
+              "board_slug": "qna",
+              "board_name": "Q&A",
+              "post_id": 509,
+              "title": "배포 자동화 질문",
+              "url": "/board/qna/509",
+              "is_secret": false,
+              "is_reply": false,
+              "comment_count": null,
+              "author": {
+                "uuid": "00000000-0000-4000-8000-000000000004",
+                "name": "최운영",
+                "is_guest": false
+              },
+              "content_preview": "깃 액션에서 캐시 키를 잠금 파일 해시로 두면 빨라집니다.",
+              "created_at": "2026-06-02 21:14:08",
+              "created_at_formatted": "3시간 전",
+              "is_new": true
+            }
+          ],
+          "pagination": {
+            "current_page": 1,
+            "per_page": 20,
+            "total": 86,
+            "total_relation": "exact",
+            "last_page": 5,
+            "has_more_pages": true
+          },
+          "query": {
+            "view": "all",
+            "board": "",
+            "user": "",
+            "per_page": 20,
+            "page": 1
+          },
+          "available_boards": [
+            {
+              "slug": "free",
+              "name": "자유게시판"
+            },
+            {
+              "slug": "qna",
+              "name": "Q&A"
+            },
+            {
+              "slug": "notice",
+              "name": "공지사항"
+            }
+          ],
+          "abilities": {
+            "can_manage": true
+          }
+        }
       }
     },
     "byEndpointPattern": {
@@ -3961,6 +4087,30 @@
                   "isLoadingMore": false,
                   "title": "$t:sirsoft-board.admin.settings.privacy_retention.targets.title_ip"
                 }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "창 본문이 읽는 전역 상태(selectedIds·newBulkDeleteLoading) — 표에서 고른 집계 행 id 라, 편집기에서는 이 상태로 담아야 본문이 빈 채로 열리지 않는다.",
+        "scope": {
+          "kind": "modal",
+          "match": "admin_new_bulk_delete_modal"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "selectedIds": [
+                  901,
+                  902,
+                  903
+                ],
+                "newBulkDeleteLoading": false
               }
             }
           }

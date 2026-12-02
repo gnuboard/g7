@@ -171,6 +171,14 @@ return [
         // 신규 게시글 NEW 배지 표시 기간 (시간 단위, 0 = 표시 안 함)
         'new_display_hours_min' => 0,
         'new_display_hours_max' => 720,
+        'new_retention_days_min' => 0,
+        'new_retention_days_max' => 3650,
+        'rss_item_count_min' => 1,
+        'rss_item_count_max' => 100,
+        'rss_cache_ttl_min' => 0,
+        'rss_cache_ttl_max' => 86400,
+        'rss_feed_limit_total_min' => 1,
+        'rss_feed_limit_total_max' => 200,
 
         // 답글 깊이 제한
         'max_reply_depth_min' => 1,

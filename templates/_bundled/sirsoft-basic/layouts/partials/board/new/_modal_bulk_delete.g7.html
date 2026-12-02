@@ -1,0 +1,58 @@
+<partial description="새글 모음 선택 삭제 확인 모달" editor_label="$t:user.modal_label.board_new.newBulkDeleteModal">
+  <!-- 선택 삭제 확인 — 고른 글·댓글을 한 요청으로 보낸다. 선택 키는 `유형:id` 문자열이라 보낼 때 다시 객체로 푼다. 게시판 슬러그는 목록 행에서 찾아 싣는다(글과 댓글이 id 를 각자 쓰므로 유형·게시판·번호 셋이 모두 필요하다). -->
+  <modal data-type="composite" data-ref="new_bulk_delete_modal" title="$t:board.new.bulk_delete_title" width="420px">
+    <!-- 확인 표식은 본문 래퍼에 건다 — `<modal>` 의 data-testid 는 Modal 컴포넌트가 ModalProps 외의 prop 을 흘려보내지 않아 DOM 에 닿지 않는다(스크랩 선례와 같다). -->
+    <div data-testid="new-bulk-delete-modal" class="space-y-4">
+      <div class="flex items-start gap-4">
+        <div class="flex-shrink-0 w-11 h-11 flex items-center justify-center rounded-full bg-red-100 dark:bg-red-950">
+          <icon name="trash" iconStyle="solid" class="text-xl text-red-600 dark:text-red-400"/>
+        </div>
+        <div class="flex-1 pt-0.5">
+          <p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">$t:board.new.bulk_delete_confirm|count={{($parent._local.newSelectedKeys ?? []).length}}</p>
+          <!-- 글을 지우면 그 글의 댓글·첨부·답글까지 함께 지워진다는 안내 — 기존 단건 삭제와 같은 연쇄다 -->
+          <p class="text-xs text-muted mt-1">$t:board.new.bulk_delete_notice</p>
+        </div>
+      </div>
+    </div>
+    <footer>
+      <button type="button" class="px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer">
+        <responsive on="portable" type="button" class-merge="flex-1 py-2.5"/>
+        <on type="click">
+          <close-modal/>
+        </on>
+        $t:common.cancel
+      </button>
+      <button data-testid="new-bulk-delete-confirm" type="button" class="px-4 py-2 bg-red-600 dark:bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 dark:hover:bg-red-700 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2" disabled="{{_local.isDeletingNew ?? false}}">
+        <responsive on="portable" type="button" class-merge="flex-1 py-2.5" disabled="{{_local.isDeletingNew ?? false}}"/>
+        <on type="click">
+          <!-- 응답이 늦는 사이 두 번 눌리면 같은 대상이 겹쳐 들어가므로 먼저 잠근다(중복 제출 방지). -->
+          <sequence>
+            <set-state target="local" :isDeletingNew="true"/>
+            <!-- 본문의 선택 키(`유형:id`)를 목록 행과 맞춰 `{type, board, id}` 로 푼다. 누산기에 멤버 대입을 쓰지 않고
+                 map 으로만 구성한다 — 표현식 평가기가 멤버 대입을 거부하면 식 전체가 평가되지 않아 본문이 원문
+                 문자열로 전송되고, 오류도 경고도 남지 않는다. -->
+            <api-call :auth_required="true" auth_mode="required" target="/api/modules/sirsoft-board/boards/new" method="DELETE">
+              <success>
+                <refetch-data-source dataSourceId="newList"/>
+                <!-- 처리 중 표시는 이 창의 값이고 선택 배열은 목록(부모 화면)의 값이라 스코프가 갈린다 — 한 set-state 로 묶어 창의 지역 상태에 쓰면 목록의 「N개 선택」이 남아 다음 삭제가 빈 배열로 422 를 받는다(스크랩 선례) -->
+                <set-state target="local" :isDeletingNew="false"/>
+                <set-state target="$parent._local" :newSelectedKeys="[]"/>
+                <close-modal/>
+                <toast type="success" message="{{response.message}}"/>
+              </success>
+              <fail>
+                <!-- 실패하면 선택을 그대로 둔다 — 다시 누르면 되는 상태가 자연스럽다 -->
+                <set-state target="local" :isDeletingNew="false"/>
+                <toast type="error" message="{{error.message}}"/>
+              </fail>
+              <body items="{{($parent._local.newSelectedKeys ?? []).map(k => (newList?.data?.data ?? []).find(r => r.type + ':' + r.target_id === k)).filter(r => r).map(r => ({type: r.type, board: r.board_slug, id: r.target_id}))}}"/>
+            </api-call>
+          </sequence>
+        </on>
+        <icon data-if="{{_local.isDeletingNew}}" name="spinner" class="animate-spin" size="sm"/>
+        <span data-if="{{!_local.isDeletingNew}}">$t:board.new.bulk_delete_confirm_button</span>
+        <span data-if="{{_local.isDeletingNew}}">$t:common.processing</span>
+      </button>
+    </footer>
+  </modal>
+</partial>
