@@ -16,6 +16,7 @@ use App\Helpers\PermissionHelper;
 use App\Models\Menu;
 use App\Models\Role;
 use App\Models\User;
+use App\Providers\AuthServiceProvider;
 use App\Repositories\Concerns\ResolvesSortSpec;
 use App\Services\MenuService;
 use App\Services\RoleService;
@@ -384,6 +385,65 @@ class BoardService
 
         return $this->boardRepository->getActiveBoardsList()
             ->reject(fn ($board) => PermissionHelper::check("sirsoft-board.{$board->slug}.posts.read", $user))
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * 비회원이 읽을 수 있는 활성 게시판만 반환합니다 (열람자와 무관하게 **비회원 관점 고정**).
+     *
+     * 인증 없이 열리고 외부가 캐시·공유하는 산출물의 단일 기준이다 — 게시판 RSS 피드(게시판별·통합),
+     * 공개 사이트맵, 새글 모음의 비회원 축이 모두 이 집합을 본다. 「로그인한 사람이 열어도 같은
+     * 결과」가 계약이므로 `Auth::user()` 를 보지 않고 guest 역할의 권한만 판정한다 —
+     * `PermissionHelper::check()` 는 인자를 비우면 **현재 로그인 사용자**로 떨어지므로 쓰지 않는다.
+     *
+     * @return Collection<int, Board> 비회원이 `posts.read` 를 가진 활성 게시판 (표시 순서)
+     */
+    public function guestReadableActiveBoards(): Collection
+    {
+        return $this->getActiveBoards('display_order', 'asc')
+            ->filter(fn (Board $board) => AuthServiceProvider::checkGuestPermission(
+                "sirsoft-board.{$board->slug}.posts.read"
+            ) === true)
+            ->values();
+    }
+
+    /**
+     * 비회원이 읽을 수 있는 활성 게시판의 ID 목록을 반환합니다 (비회원 관점 고정).
+     *
+     * 공개 사이트맵처럼 게시판을 스트림으로 순회하면서 「이 게시판을 실어도 되는가」만 묻는 쪽이 쓴다 —
+     * 모델 컬렉션(`guestReadableActiveBoards()`)과 **같은 판정**을 쓰고 모양만 다르다.
+     *
+     * @return array<int, int> 비회원이 읽을 수 있는 활성 게시판 ID 배열
+     */
+    public function guestReadableActiveBoardIds(): array
+    {
+        return $this->guestReadableActiveBoards()
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * 호출자가 **관리자 화면 기준**으로 글을 읽을 수 있는 활성 게시판 ID 목록을 반환합니다.
+     *
+     * 관리자 대시보드 최신글이 쓴다 — 종전에는 게시판별 권한을 전혀 보지 않아
+     * `dashboard.view` 만 가진 위임 관리자가 `admin.posts.read` 없는 게시판의 글 제목과 작성자를
+     * 비밀글까지 보았다(전수조사 ①). 사용자 축(`posts.read`)이 아니라 관리 축
+     * (`admin.posts.read`)을 보는 이유는 대시보드가 관리자 화면이라는 것이다 — 사용자 축으로
+     * 재면 관리 권한이 없는 게시판 글이 관리 화면에 그대로 남는다.
+     *
+     * @return array<int, int> 관리자 축으로 읽을 수 있는 활성 게시판 ID 배열 (없으면 빈 배열)
+     */
+    public function adminReadableActiveBoardIds(): array
+    {
+        $user = Auth::user();
+
+        return $this->boardRepository->getActiveBoardsList()
+            ->filter(fn ($board) => PermissionHelper::check("sirsoft-board.{$board->slug}.admin.posts.read", $user))
             ->pluck('id')
             ->map(fn ($id) => (int) $id)
             ->values()

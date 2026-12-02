@@ -2,7 +2,6 @@
 
 namespace Modules\Sirsoft\Board\Http\Resources;
 
-use App\Enums\PermissionType;
 use App\Enums\UserStatus;
 use App\Http\Resources\BaseApiResource;
 use Carbon\Carbon;
@@ -17,6 +16,7 @@ use Modules\Sirsoft\Board\Repositories\Contracts\ReactionRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionTypeRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReportRepositoryInterface;
 use Modules\Sirsoft\Board\Services\ReactionService;
+use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Support\SecretContentGate;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
 use Modules\Sirsoft\Board\Traits\FormatsBoardDate;
@@ -468,22 +468,13 @@ class CommentResource extends BaseApiResource
      */
     private function canViewBlindedContent(Request $request, ?string $slug): bool
     {
-        // 1. 작성자 본인 (회원 댓글)
-        $user = Auth::user();
-        if ($user && $this->user_id && $this->user_id === $user->id) {
-            return true;
-        }
-
-        // 2. 게시판 관리자 권한
-        if (! $slug) {
-            return false;
-        }
-
-        if ($this->isAdminRequest($request)) {
-            return $this->checkBoardPermission($slug, 'admin.manage');
-        }
-
-        return $this->checkBoardPermission($slug, 'manager', PermissionType::User);
+        // 판정 규칙은 PostContentGate(SSoT)에 있다 — 글 본문·첨부·링크와 같은 판정을 쓴다.
+        // 종전에는 같은 규칙을 이 클래스가 사본으로 들고 있어, 한쪽을 고치면 다른 쪽이 어긋났다(전수조사 ④).
+        return app(PostContentGate::class)->canViewBlinded(
+            $this->user_id ? (int) $this->user_id : null,
+            $request,
+            $slug
+        );
     }
 
     /**
@@ -498,15 +489,7 @@ class CommentResource extends BaseApiResource
      */
     private function canViewDeletedContent(Request $request, ?string $slug): bool
     {
-        if (! $slug) {
-            return false;
-        }
-
-        if ($this->isAdminRequest($request)) {
-            return $this->checkBoardPermission($slug, 'admin.manage');
-        }
-
-        return $this->checkBoardPermission($slug, 'manager', PermissionType::User)
-            || $this->checkBoardPermission($slug, 'admin.manage');
+        // 판정 규칙은 PostContentGate(SSoT)에 있다 (전수조사 ④ — 사본 제거)
+        return app(PostContentGate::class)->canViewDeleted($request, $slug);
     }
 }

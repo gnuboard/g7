@@ -27,6 +27,12 @@ return [
         'per_post' => '답변마다 따로',
     ],
 
+    // 새글 모음의 비밀글 표시
+    'new_secret_visibility' => [
+        'title' => '제목 보이기',
+        'hidden' => '목록에서 제외',
+    ],
+
     // 정렬 방향
     'order_direction' => [
         'asc' => '오름차순',

@@ -337,7 +337,33 @@ return [
     ],
 
     // Field attributes
+    // New posts and RSS setting field names — referenced explicitly per request so validation
+    // messages never expose raw field keys (the shared setting label map is resolved dynamically)
+    'new_rss_attributes' => [
+        'new_secret_visibility' => 'Secret Posts in New Posts List',
+        'new_retention_days' => 'New Posts Retention Days',
+        'use_rss' => 'RSS Feed',
+        'rss_include_content' => 'Include Content in RSS',
+        'rss_item_count' => 'RSS Item Count',
+        'rss_content_length' => 'RSS content length',
+        'rss_cache_ttl' => 'RSS Cache TTL',
+        'rss_feed_limit_total' => 'Combined RSS Item Limit',
+    ],
+
     'attributes' => [
+        // New posts list and bulk delete query fields
+        'board_new' => [
+            'view' => 'Type',
+            'board' => 'Board',
+            'user' => 'Author',
+            'from' => 'Start date',
+            'to' => 'End date',
+            'page' => 'Page',
+            'per_page' => 'page size',
+            'items' => 'Selected items',
+            'item_type' => 'Item type',
+            'item_id' => 'Item ID',
+        ],
         'content_media' => [
             'file' => 'content media file',
             'temp_key' => 'temporary key',
@@ -420,6 +446,14 @@ return [
             'basic_defaults.notify_admin_on_post' => 'Notify Admin on Post',
             'basic_defaults.notify_author' => 'Notify Author',
             'basic_defaults.new_display_hours' => 'New Display Hours',
+            'basic_defaults.new_secret_visibility' => 'Secret Posts in New Posts List',
+            'basic_defaults.new_retention_days' => 'New Posts Retention Days',
+            'basic_defaults.use_rss' => 'RSS Feed',
+            'basic_defaults.rss_include_content' => 'Include Content in RSS',
+            'basic_defaults.rss_item_count' => 'RSS Item Count',
+            'basic_defaults.rss_content_length' => 'RSS content length',
+            'basic_defaults.rss_cache_ttl' => 'RSS Cache TTL',
+            'basic_defaults.rss_feed_limit_total' => 'Combined RSS Item Limit',
             'basic_defaults.show_download_count' => 'Show Download Count',
             'basic_defaults.use_file_description' => 'Use File Descriptions',
             'basic_defaults.use_link' => 'Use Links',

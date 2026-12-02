@@ -37,6 +37,10 @@ type BoardAuthFixtures = {
   memberScrapToken: string;
   /** 게시판/게시글 조회 권한 토큰 (반응 등록/전환/해제 흐름 검증용, 반응은 로그인만 요구) */
   reactionToken: string;
+  /** 새글 모음 조회 권한만 가진 토큰 (삭제 잠금 검증용) */
+  boardNewViewToken: string;
+  /** 새글 모음 조회 + 삭제 권한 토큰 */
+  boardNewManageToken: string;
 };
 
 export const test = base.extend<BoardAuthFixtures>({
@@ -133,6 +137,19 @@ export const test = base.extend<BoardAuthFixtures>({
       issueToken(
         'sirsoft-board.boards.read',
         'sirsoft-board.notice.posts.read',
+      ),
+    );
+  },
+  boardNewViewToken: async ({}, use) => {
+    // 새글 모음은 교차 게시판 자원이라 게시판별 권한이 아니라 모듈 권한을 쓴다.
+    // 조회만 발급해 「삭제 칸이 열리지 않는다」를 재는 대조군으로 쓴다.
+    await use(issueToken('sirsoft-board.new.view'));
+  },
+  boardNewManageToken: async ({}, use) => {
+    await use(
+      issueToken(
+        'sirsoft-board.new.view',
+        'sirsoft-board.new.manage',
       ),
     );
   },

@@ -267,6 +267,17 @@ return [
         'delete_in_use' => ':count個の掲示板で使用中のタイプは削除できません。',
         'delete_is_default' => 'デフォルト値に設定されたタイプは削除できません。',
     ],
+    'board_new' => [
+        'fetch_success' => '新着まとめを取得しました。',
+        'fetch_failed' => '新着まとめの取得に失敗しました。',
+        'delete_success' => '選択した投稿とコメントを削除しました。',
+        'delete_failed' => '選択した投稿とコメントの削除に失敗しました。',
+    ],
+
+    'feed' => [
+        'combined_description' => 'このサイトの掲示板の新しい投稿をまとめたフィードです。',
+    ],
+
     'user_activities' => [
         'fetch_success' => 'マイアクティビティ投稿を閲覧しました。',
         'fetch_failed' => 'マイアクティビティ投稿の閲覧に失敗しました。',
@@ -459,6 +470,20 @@ return [
     ],
     // コンソールコマンド出力
     'console' => [
+        'recount' => [
+            'headers' => [
+                'board' => '掲示板',
+                'posts' => '投稿数',
+                'comments' => 'コメント数',
+            ],
+            'dry_run_done' => '再集計の対象掲示板 :total 件のうち、値が変わるのは :changed 件です（保存していません）。',
+            'done' => '再集計の対象掲示板 :total 件のうち :changed 件の値を修正しました。',
+        ],
+        'new_prune' => [
+            'retention_disabled' => '新着まとめの保存期間が永久保存（0）に設定されているため、削除する対象はありません。',
+            'dry_run' => '保存期間（:days 日）を過ぎた新着まとめの集計行: :count 件（保存していません）',
+            'done' => '保存期間（:days 日）を過ぎた新着まとめの集計行 :count 件を削除しました。',
+        ],
         'playwright_seed' => [
             'cli_only' => 'CLI専用のコマンドです。',
             'bypass_required' => '環境変数 G7_PLAYWRIGHT_BYPASS=1 が必要です。',

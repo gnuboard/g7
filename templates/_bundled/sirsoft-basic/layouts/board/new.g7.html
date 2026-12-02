@@ -1,0 +1,52 @@
+<!-- 새글 모음 — 전체 게시판의 새 글과 댓글을 한 자리에서 시간순으로 본다. 필터·쪽 번호는 상태가 아니라 URL 질의(view·board·user·page)를 바꾸는 이동이라, 고른 조건이 주소에 남고 공유·뒤로가기가 된다(통합검색 화면과 같은 판단). 권한 있는 사람에게만 체크 칸과 선택 삭제가 열린다. -->
+<layout name="board/new" version="1.0.0" extends="_user_base">
+  <meta>
+    <seo :enabled="true" page_type="boards" :priority="0.6" changefreq="daily">
+      <data-sources>
+        <item>newList</item>
+      </data-sources>
+      <extensions>
+        <item type="module" id="sirsoft-board"/>
+      </extensions>
+      <vars site_name="$core_settings:general.site_name"/>
+      <og type="website" title="$t:user.board.new_title"/>
+    </seo>
+  </meta>
+  <!-- 새 글·댓글 통합 목록 — 조회 조건은 전부 URL 질의에서 온다. 누구나 보는 화면이라 로그인을 요구하지 않고(auth_mode optional), 열람자의 권한 집합에 따라 보이는 게시판이 달라지므로 응답을 캐시하지 않는다. -->
+  <data-source id="newList" label_key="$t:editor.data_source.boardNewList" type="api" endpoint="/api/modules/sirsoft-board/boards/new" method="GET" :auto_fetch="true" auth_mode="optional" :refetchOnMount="true">
+    <params view="{{query.view ?? 'all'}}" board="{{query.board ?? ''}}" user="{{query.user ?? ''}}" page="{{query.page ?? 1}}"/>
+    <error-handling>
+      <on-code code="403">
+        <show-error-page target="content"/>
+      </on-code>
+    </error-handling>
+  </data-source>
+  <permissions/>
+  <init>
+    <!-- 선택은 화면에 보이는 행에만 걸린다(selectionScope page) — 필터·쪽 이동마다 비운다. 글과 댓글이 id 를 각자 쓰므로 유형이 바뀌면 값이 겹쳐 남을 수 있어, 선택 키는 `유형:id` 문자열로 둔다. -->
+    <set-state target="local" :newSelectedKeys="[]" :newDeleting="false"/>
+  </init>
+  <slot name="content">
+    <container data-type="layout" class="py-8">
+      <responsive on="portable" class="py-4"/>
+      <!-- 제목 줄 — 오른쪽 끝에 통합 피드 링크를 둔다. 좁은 화면에서 제목이 길어지면 링크가 다음 줄 오른쪽으로 내려간다(flex-wrap + ml-auto). -->
+      <div class="mb-6 flex flex-wrap justify-between items-start gap-3">
+        <div class="min-w-0 flex-1 basis-32">
+          <h1 class="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+            <icon name="newspaper" size="lg" class="text-blue-600"/>
+            <span>$t:board.new.title</span>
+          </h1>
+          <p class="text-gray-600 dark:text-gray-400 mt-1">$t:board.new.description</p>
+        </div>
+        <!-- 통합 피드 링크 — RSS 를 켠 게시판이 하나도 없으면 `feed_url` 이 `null` 이라 통째로 숨는다(피드 자체가 404 다). -->
+        <a data-if="{{newList?.data?.feed_url}}" data-testid="new-feed-link" href="{{newList?.data?.feed_url ?? ''}}" target="_blank" rel="noopener noreferrer" title="$t:board.rss.all_link" aria-label="$t:board.rss.all_link" class="inline-flex items-center justify-center w-9 h-9 text-muted hover:text-orange-500 dark:hover:text-orange-400 transition-colors no-underline shrink-0 ml-auto">
+          <icon name="rss" size="sm"/>
+        </a>
+      </div>
+      <include src="partials/board/new/_filter.g7.html"/>
+      <include src="partials/board/new/_list.g7.html"/>
+    </container>
+  </slot>
+  <!-- 선택 삭제 확인 — 권한 있는 사람에게만 열린다 -->
+  <modal src="partials/board/new/_modal_bulk_delete.g7.html"/>
+</layout>

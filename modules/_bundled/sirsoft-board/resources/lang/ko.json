@@ -23,6 +23,7 @@
             "roles": "역할 목록",
             "settings": "게시판 설정",
             "scraps": "스크랩 목록",
+            "adminNewList": "새글 모음 목록(관리자)",
             "reactionTypes": "반응 유형",
             "reactions": "반응 목록",
             "privacyTargets": "보유기간 처리 대상 목록 (작성 IP·비회원)",
@@ -45,6 +46,9 @@
         },
         "reports": {
             "$partial": "partial/ko/admin/reports.json"
+        },
+        "new": {
+            "$partial": "partial/ko/admin/new.json"
         },
         "scraps": {
             "$partial": "partial/ko/admin/scraps.json"

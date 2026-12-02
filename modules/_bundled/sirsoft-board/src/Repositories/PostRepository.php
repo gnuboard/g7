@@ -32,6 +32,7 @@ use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Models\PostLink;
 use Modules\Sirsoft\Board\Models\PostScrap;
 use Modules\Sirsoft\Board\Models\Reaction;
+use Modules\Sirsoft\Board\Repositories\Concerns\AppliesCrossBoardReadScope;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Modules\Sirsoft\Board\Support\PostQueryExtensions;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
@@ -44,6 +45,7 @@ use Modules\Sirsoft\Board\Traits\FormatsBoardDate;
  */
 class PostRepository implements PostRepositoryInterface
 {
+    use AppliesCrossBoardReadScope;
     use ChecksBoardPermission;
     use FiltersByDateRange;
     use FormatsBoardDate;
@@ -1717,6 +1719,31 @@ class PostRepository implements PostRepositoryInterface
     }
 
     /**
+     * {@inheritDoc}
+     */
+    public function getPublishedForFeed(array $boardIds, int $limit): \Illuminate\Database\Eloquent\Collection
+    {
+        if ($boardIds === []) {
+            return new \Illuminate\Database\Eloquent\Collection;
+        }
+
+        // audit:allow query-unbounded-get reason: limit 이 상한(게시판별 100·통합 200)으로 묶여 있다
+        return Post::query()
+            // 컬럼 프루닝 — 피드가 실제로 읽는 것만(본문은 설정이 켜진 게시판에서만 쓰지만 쿼리는 하나다)
+            ->select(['id', 'board_id', 'title', 'content', 'content_mode', 'created_at', 'updated_at'])
+            ->whereIn('board_id', $boardIds)
+            ->whereNull('deleted_at')
+            ->where('status', PostStatus::Published->value)
+            // 비회원 관점 고정 — 비밀글은 어느 피드에도 들어가지 않는다
+            ->where('is_secret', false)
+            // 정렬 마지막이 id 라 같은 시각의 글에서도 순서가 흔들리지 않는다(ETag 안정)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
      * 게시판에서 키워드로 게시글을 검색합니다.
      *
      * 공개 게시글(published, 비밀글 제외)만 대상으로 제목/본문 LIKE 검색을 수행합니다.
@@ -1896,52 +1923,6 @@ class PostRepository implements PostRepositoryInterface
         $extensions?->apply('search_across', $query);
 
         return $query;
-    }
-
-    /**
-     * 여러 게시판을 가로지르는 쿼리에 게시판별 읽기 스코프(본인만·소유역할)를 겁니다.
-     *
-     * `posts.read` 의 스코프는 게시판마다 다르다 — 전체인 게시판은 그대로, 본인만인 게시판은 내 글만,
-     * 소유역할인 게시판은 나와 역할을 공유하는 회원의 글만 남긴다(비회원 글은 닫힌다). 코어
-     * `PermissionHelper::applyPermissionScope` 와 같은 의미를 게시판별로 OR 로 묶은 것이다.
-     * 명세의 self·role 이 모두 비면 아무것도 덧붙이지 않는다(전 게시판이 전체 범위).
-     *
-     * @param  Builder  $query  게시글 쿼리
-     * @param  array  $readScope  읽기 스코프 명세 (BoardReadScope::resolve())
-     * @return void 반환값 없음
-     */
-    private function applyCrossBoardReadScope(Builder $query, array $readScope): void
-    {
-        $self = $readScope['self'] ?? [];
-        $role = $readScope['role'] ?? [];
-
-        if ($self === [] && $role === []) {
-            return;
-        }
-
-        $full = $readScope['full'] ?? [];
-        $userId = $readScope['user_id'] ?? null;
-        $roleIds = $readScope['role_ids'] ?? [];
-
-        $query->where(function (Builder $w) use ($full, $self, $role, $userId, $roleIds) {
-            // 조건이 하나도 붙지 않으면 행이 없어야 한다(fail-closed)
-            $w->whereRaw('1 = 0');
-
-            if ($full !== []) {
-                $w->orWhereIn('board_id', $full);
-            }
-
-            if ($self !== [] && $userId !== null) {
-                $w->orWhere(fn (Builder $q) => $q->whereIn('board_id', $self)->where('user_id', $userId));
-            }
-
-            if ($role !== [] && $roleIds !== []) {
-                // 코어 PermissionHelper::applyPermissionScope 의 소유역할 판정과 같은 서브쿼리
-                $w->orWhere(fn (Builder $q) => $q->whereIn('board_id', $role)->whereIn('user_id', function ($sub) use ($roleIds) {
-                    $sub->select('user_id')->from('user_roles')->whereIn('role_id', $roleIds);
-                }));
-            }
-        });
     }
 
     /**
@@ -2624,9 +2605,10 @@ class PostRepository implements PostRepositoryInterface
      *
      * @param  int  $limit  조회 건수
      * @param  PostQueryExtensions|null  $extensions  목록 쿼리 확장 조건 (구분값 admin_dashboard)
+     * @param  array<int, int>|null  $boardIds  열람 가능한 게시판 ID 집합 (호출부가 권한으로 만든다. null 이면 제한 없음)
      * @return \Illuminate\Database\Eloquent\Collection<int, Post> 최신 게시글 컬렉션
      */
-    public function getRecentAcrossBoards(int $limit, ?PostQueryExtensions $extensions = null): \Illuminate\Database\Eloquent\Collection
+    public function getRecentAcrossBoards(int $limit, ?PostQueryExtensions $extensions = null, ?array $boardIds = null): \Illuminate\Database\Eloquent\Collection
     {
         return Post::query()
             ->whereNull('deleted_at')
@@ -2635,6 +2617,9 @@ class PostRepository implements PostRepositoryInterface
             // 비밀글은 제목 공개 정책(2026-02-04)에 따라 관리자에게 제목을 노출한다(제외하지 않음).
             ->where('status', PostStatus::Published->value)
             ->whereHas('board', fn ($q) => $q->where('is_active', true))
+            // 열람 가능한 게시판 집합을 쿼리에 밀어넣는다 — 호출부가 관리 읽기 권한으로 집합을 만든다
+            // (전수조사 ①). null 은 「호출부가 권한을 판정하지 않음」이라 제한하지 않는다.
+            ->when($boardIds !== null, fn ($q) => $q->whereIn('board_id', $boardIds))
             ->tap(fn ($q) => $extensions?->apply('admin_dashboard', $q))
             ->with(['board', 'user'])
             ->orderByDesc('created_at')

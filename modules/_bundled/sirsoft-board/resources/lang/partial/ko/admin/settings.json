@@ -73,7 +73,8 @@
     "report_permissions": "신고 관리 권한",
     "report_permissions_description": "신고 목록 조회 및 신고 처리(승인·반려·블라인드)를 수행할 수 있는 역할을 지정합니다. 신고 접수 알림은 '신고 처리 권한'을 가진 역할 기준으로 발송됩니다.",
     "attachment_cleanup": "첨부파일 정리",
-    "attachment_cleanup_description": "삭제한 첨부파일의 물리 파일을 언제 파기할지 정합니다. 글쓰기 중 올렸다가 저장하지 않은 임시 첨부는 이 설정과 무관하게 매일 자동 정리됩니다."
+    "attachment_cleanup_description": "삭제한 첨부파일의 물리 파일을 언제 파기할지 정합니다. 글쓰기 중 올렸다가 저장하지 않은 임시 첨부는 이 설정과 무관하게 매일 자동 정리됩니다.",
+    "board_new_rss": "새글 모음·RSS 피드"
   },
   "fields": {
     "attachment_purge_enabled": "삭제 첨부 영구 정리",
@@ -200,7 +201,15 @@
       "use_link": "ON 으로 설정하면 새 게시판의 글쓰기에 링크 칸이 생깁니다.",
       "link_count": "새 게시판의 글 하나에 넣을 수 있는 링크 수 ({{min}}~{{max}}개)",
       "show_download_count": "ON 으로 설정하면 새 게시판의 글 보기에 첨부 다운로드 횟수가 보입니다.",
-      "use_file_description": "ON 으로 설정하면 새 게시판에서 첨부 파일마다 설명을 쓸 수 있습니다."
+      "use_file_description": "ON 으로 설정하면 새 게시판에서 첨부 파일마다 설명을 쓸 수 있습니다.",
+      "new_secret_visibility": "새 게시판이 물려받는 값입니다. 「제목 보이기」는 자물쇠와 제목만 보이고 본문 미리보기를 가립니다. 「목록에서 제외」는 작성자 본인에게도 행을 빼 사람마다 목록 건수가 달라지지 않게 합니다.",
+      "new_retention_days": "새글 모음 목록이 거슬러 올라가는 기간입니다. 0 이면 영구 보존이고 정리 스케줄이 아무것도 지우지 않습니다. 게시판별로 나누지 않습니다 — 여러 게시판이 한 화면에 섞여 보이는 목록이라 기간이 게시판마다 다르면 「어제 글이 왜 없나」를 설명할 수 없습니다.",
+      "use_rss": "새 게시판이 물려받는 값입니다. 비회원이 읽을 수 없는 게시판은 켜도 피드가 열리지 않습니다.",
+      "rss_include_content": "새 게시판이 물려받는 값입니다. 끄면 피드에 제목과 링크만 싣습니다.",
+      "rss_item_count": "새 게시판이 물려받는 값입니다 (1~100).",
+      "rss_content_length": "새 게시판이 물려받는 값입니다. 0 이면 전문 (0~5000).",
+      "rss_cache_ttl": "피드 응답에 실리는 캐시 수명입니다. 리더와 중간 캐시가 이 시간만큼 같은 응답을 재사용합니다. 0 이면 매번 다시 확인합니다.",
+      "rss_feed_limit_total": "전체 통합 피드가 싣는 최대 항목 수입니다. 통합 피드는 게시판 수에 비례해 커지므로 게시판별 항목 수와 따로 둡니다."
     },
     "use_comment_reaction": "댓글 반응 사용",
     "use_link": "링크 사용",
@@ -208,7 +217,15 @@
     "show_download_count": "다운로드 횟수 표시",
     "use_file_description": "파일 설명 사용",
     "link_download_dedupe_minutes": "링크 클릭·다운로드 중복 방지 시간(분)",
-    "link_download_dedupe_minutes_hint": "같은 사람이 같은 링크나 첨부를 이 시간 안에 다시 눌러도 한 번만 셉니다. {{min}}~{{max}}분, 기본 30분입니다. 조회수 기준과는 따로입니다."
+    "link_download_dedupe_minutes_hint": "같은 사람이 같은 링크나 첨부를 이 시간 안에 다시 눌러도 한 번만 셉니다. {{min}}~{{max}}분, 기본 30분입니다. 조회수 기준과는 따로입니다.",
+    "new_secret_visibility": "새글 모음 비밀글 표시",
+    "new_retention_days": "새글 모음 보존 기간(일)",
+    "use_rss": "RSS 피드 사용",
+    "rss_include_content": "RSS 본문 포함",
+    "rss_item_count": "RSS 항목 수",
+    "rss_content_length": "RSS 본문 길이",
+    "rss_cache_ttl": "RSS 캐시 수명(초)",
+    "rss_feed_limit_total": "통합 RSS 항목 상한"
   },
   "options": {
     "date_display_format": {
@@ -261,6 +278,10 @@
       "post": "게시글만",
       "comment": "댓글만",
       "both": "게시글 + 댓글"
+    },
+    "new_secret_visibility": {
+      "title": "제목 보이기",
+      "hidden": "목록에서 제외"
     }
   },
   "permissions_table": {
@@ -359,7 +380,12 @@
       "use_link": "링크 사용",
       "link_count": "링크 개수",
       "show_download_count": "다운로드 횟수 표시",
-      "use_file_description": "파일 설명 사용"
+      "use_file_description": "파일 설명 사용",
+      "new_secret_visibility": "새글 모음 비밀글 표시",
+      "use_rss": "RSS 피드 사용",
+      "rss_include_content": "RSS 본문 포함",
+      "rss_item_count": "RSS 항목 수",
+      "rss_content_length": "RSS 본문 길이"
     }
   },
   "bulk_apply_modal": {

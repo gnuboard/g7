@@ -72,6 +72,16 @@ trait ReadsBoardLimits
 
         'new_display_hours_min' => 0,
         'new_display_hours_max' => 720,
+        'new_retention_days_min' => 0,
+        'new_retention_days_max' => 3650,
+        'rss_item_count_min' => 1,
+        'rss_item_count_max' => 100,
+        'rss_content_length_min' => 0,
+        'rss_content_length_max' => 5000,
+        'rss_cache_ttl_min' => 0,
+        'rss_cache_ttl_max' => 86400,
+        'rss_feed_limit_total_min' => 1,
+        'rss_feed_limit_total_max' => 200,
 
         'attachment_purge_retention_days_min' => 1,
         'attachment_purge_retention_days_max' => 3650,

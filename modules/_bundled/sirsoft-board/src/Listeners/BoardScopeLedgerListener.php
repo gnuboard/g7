@@ -140,6 +140,33 @@ class BoardScopeLedgerListener implements HookListenerInterface
                     "{$repo}PostRepository::getAdjacentPosts",
                 ],
             ],
+            // 새글 모음 — 교차 게시판 자원이라 게시판별 권한이 아닌 모듈 레벨 권한을 쓴다. 범위 자체는
+            // 게시판별 `posts.read` 의 스코프로 걸리므로(AppliesCrossBoardReadScope), 이 두 키는 보유
+            // 판정만 받는다. 공개 라우트는 원장이 훑는 `permission:` 미들웨어 집합 밖이라, 새 라우트의
+            // 안전판은 전용 Feature 시험(BoardNewListTest·BoardNewDeleteTest·AdminBoardNewTest)이다.
+            'sirsoft-board.new.view' => [
+                'mode' => ScopedPermissionEnforcement::MODE_SERVICE,
+                'routes' => [
+                    "{$r}admin.new.index",
+                ],
+                'paths' => [
+                    "{$svc}BoardNewService::list",
+                    "{$repo}BoardNewRepository::getNewList",
+                    "{$sup}BoardReadScope::resolve",
+                ],
+            ],
+            'sirsoft-board.new.manage' => [
+                'mode' => ScopedPermissionEnforcement::MODE_SERVICE,
+                'routes' => [
+                    "{$r}boards.new.destroy",
+                    "{$r}admin.new.bulk-destroy",
+                ],
+                'paths' => [
+                    // 글은 bulkAction 안의 가드, 댓글은 deleteMany 안의 가드가 같은 판정을 한다
+                    "{$svc}BoardNewService::deleteMany",
+                    "{$svc}PostService::bulkAction",
+                ],
+            ],
             'sirsoft-board.{slug}.posts.read' => [
                 'mode' => ScopedPermissionEnforcement::MODE_SERVICE,
                 'routes' => [

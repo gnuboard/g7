@@ -8,6 +8,9 @@ description: |
   - 활성 상태(is_active): 생성 기본값 true · 명시 false 존중 · 수정(on/off) 저장과 응답 노출 ·
     목록/상세/폼 데이터에 필드 노출 · 부분 수정은 다른 필드를 건드리지 않는다
   - 스크랩 토글(use_scrap): 수정이 저장되고 조회 응답에 노출된다(미노출이면 편집 화면 토글이 DB 값을 못 받는다)
+  - RSS 본문 길이 상한(rss_content_length): 저장·조회 왕복과 함께, **폼 레이아웃에서 뽑은 입력칸 이름 전량**이
+    상세 응답 키에 있는지 본다. 기대값을 손으로 적으면 칸을 새로 넣을 때 또 빠진다 — use_scrap 에서 한 번,
+    rss_content_length 에서 또 한 번 빠졌다(2026-12-01 브라우저 실측으로 확인)
   - slug 라우팅: 상세·수정·폼 데이터(board_slug)·관리자 메뉴 추가 모두 숫자 id 대신 slug 로 게시판을 해석한다
   - 폼 데이터 _meta: limits(답글·댓글 깊이 최소/최대)와 depth 필드가 함께 실린다
   - 역할 동기화: 생성 시 board_manager_ids·board_step_ids 의 사용자가 `sirsoft-board.{slug}.manager|step`
@@ -28,6 +31,9 @@ axes:
     - form_data_default_active
     # 스크랩 토글
     - update_scrap_toggle
+    # RSS 본문 길이 상한 — 폼 칸 ↔ 응답 키 왕복
+    - rss_form_fields_in_detail
+    - update_rss_content_length
     # slug 라우팅
     - detail_by_slug
     - update_by_slug
@@ -56,6 +62,9 @@ effects:
   - form_data_create_mode_is_active_true
   # 스크랩 토글
   - board_use_scrap_update_persists_and_is_exposed
+  # RSS 본문 길이 상한
+  - admin_rss_form_fields_are_all_exposed_in_detail
+  - board_rss_content_length_update_persists_and_is_exposed
   # slug 라우팅
   - slug_resolves_board_in_admin_routes
   # 관리자 메뉴 추가 아이콘

@@ -174,6 +174,41 @@
     "use_file_description": {
       "label": "Use File Descriptions",
       "description": "Lets writers add a short description to each attachment."
+    },
+    "new_secret_visibility": {
+      "label": "Secret posts",
+      "secret_disabled": "This board does not use secret posts, so there is nothing to set.",
+      "options": {
+        "title": "Show title",
+        "hidden": "Hide from list"
+      },
+      "descriptions": {
+        "title": "The new posts list shows a lock icon and the title only; the content preview is hidden.",
+        "hidden": "The row is removed from the new posts list entirely, including for its own author — so the list count is the same for everyone. The post still appears in the board list and in My Page."
+      }
+    },
+    "use_rss": {
+      "label": "RSS feed",
+      "hint": "When on, public posts from this board can be read in an RSS reader. Secret, blinded and deleted posts are never included. Boards that guests cannot read do not serve a feed even when this is on."
+    },
+    "rss_url": {
+      "label": "Feed address",
+      "hint": "Register this address in an RSS reader. Press Copy, or select the text in the field.",
+      "copy": "Copy",
+      "copied": "Copied the feed address.",
+      "copy_failed": "Could not copy. Select the text in the field instead."
+    },
+    "rss_include_content": {
+      "label": "Include content",
+      "hint": "When off, only the title and link are included. When on, the sanitized content is included too."
+    },
+    "rss_item_count": {
+      "label": "Item count",
+      "hint": "How many recent posts the feed carries (1-100)."
+    },
+    "rss_content_length": {
+      "label": "Content length",
+      "hint": "Maximum characters of the body carried in the feed. Longer bodies are cut and get an ellipsis (…). 0 carries the full text (0–5000)."
     }
   },
   "placeholders": {
@@ -347,5 +382,9 @@
     "success": "Deleted {{count}} thumbnails.",
     "success_one": "Deleted {{count}} thumbnail.",
     "failed": "Could not delete the thumbnails."
+  },
+  "sections": {
+    "board_new": "New Posts List",
+    "board_rss": "RSS Feed"
   }
 }

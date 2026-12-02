@@ -1,0 +1,170 @@
+<partial description="새글 모음 목록">
+  <!-- 목록 — PC 표와 모바일 카드 두 벌이 DOM 에 함께 있고 반응형 클래스로 한 쪽만 보인다. 그래서 모바일 쪽 data-testid 에는 `-m` 접미를 붙인다(같은 표식이 둘이면 실측이 어느 쪽을 집었는지 알 수 없다). 체크 칸과 선택 바는 abilities.can_manage 가 참일 때만 DOM 에 들어간다 — 화면만 숨기면 표식이 남아 권한 없는 사람에게도 있는 것으로 읽힌다. -->
+  <div class="space-y-3">
+    <blur-until-loaded sources="newList"/>
+    <!-- 선택 삭제 바 — 권한자 + 목록에 행이 있을 때만. 고를 것이 없는데 「0개 선택」만 남으면 화면이 지저분하다. -->
+    <div data-ref="new_bulk_bar" data-if="{{newList?.data?.abilities?.can_manage === true &amp;&amp; (newList?.data?.data ?? []).length > 0}}" class="flex items-center gap-3">
+      <label class="hidden items-center gap-2 text-sm text-gray-600 dark:text-gray-300 cursor-pointer">
+        <responsive on="portable" class-merge="flex"/>
+        <input data-testid="new-select-all-m" type="checkbox" aria-label="$t:common.select_all" class="w-4 h-4 text-blue-600 border-gray-300 dark:border-gray-600 rounded focus:ring-blue-500" checked="{{(newList?.data?.data ?? []).length > 0 &amp;&amp; (newList?.data?.data ?? []).every(r => (_local.newSelectedKeys ?? []).includes(r.type + ':' + r.target_id))}}">
+          <on type="change">
+            <!-- 전체 선택(모바일) — 이 쪽 전부를 고르거나 비운다. 선택 범위는 언제나 「화면에 보이고 체크된 행」이다 -->
+            <set-state target="local" newSelectedKeys="{{$event.target.checked ? (newList?.data?.data ?? []).map(r => r.type + ':' + r.target_id) : []}}"/>
+          </on>
+        </input>
+        <span>$t:board.new.select_all</span>
+      </label>
+      <span data-ref="new_selected_count" data-testid="new-selected-count" class="text-sm text-muted">$t:board.new.selected_count|count={{(_local.newSelectedKeys ?? []).length}}</span>
+      <button data-ref="new_bulk_delete_button" data-testid="new-bulk-delete-btn" type="button" class="ml-auto px-3 py-1.5 text-xs font-medium rounded-md border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap" disabled="{{!(_local.newSelectedKeys ?? []).length}}">
+        <on type="click">
+          <open-modal target="new_bulk_delete_modal"/>
+        </on>
+        $t:board.new.bulk_delete
+      </button>
+    </div>
+    <!-- 목록 표 (PC) — 모바일에서는 숨긴다 -->
+    <div data-if="{{(newList?.data?.data ?? []).length > 0}}" class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
+      <responsive on="portable" class="hidden"/>
+      <table class="w-full text-sm">
+        <thead class="bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
+          <tr>
+            <th data-if="{{newList?.data?.abilities?.can_manage === true}}" class="px-4 py-3 text-left font-medium text-muted w-10">
+              <!-- 전체 선택 — 「이 쪽의 행이 모두 선택돼 있는가」로 체크 상태를 정한다(every) -->
+              <input data-testid="new-select-all" type="checkbox" aria-label="$t:common.select_all" class="w-4 h-4 text-blue-600 border-gray-300 dark:border-gray-600 rounded focus:ring-blue-500" checked="{{(newList?.data?.data ?? []).length > 0 &amp;&amp; (newList?.data?.data ?? []).every(r => (_local.newSelectedKeys ?? []).includes(r.type + ':' + r.target_id))}}">
+                <on type="change">
+                  <set-state target="local" newSelectedKeys="{{$event.target.checked ? (newList?.data?.data ?? []).map(r => r.type + ':' + r.target_id) : []}}"/>
+                </on>
+              </input>
+            </th>
+            <th class="px-4 py-3 text-left font-medium text-muted w-20">$t:board.new.table.kind</th>
+            <th class="px-4 py-3 text-left font-medium text-muted w-32">$t:board.new.table.board</th>
+            <th class="px-4 py-3 text-left font-medium text-muted">$t:board.new.table.title</th>
+            <th class="px-4 py-3 text-left font-medium text-muted w-40">$t:board.new.table.author</th>
+            <th class="px-4 py-3 text-center font-medium text-muted w-24">$t:board.new.table.created_at</th>
+          </tr>
+        </thead>
+        <tbody data-each="item in {{newList?.data?.data ?? []}}">
+          <tr data-testid="new-row-{{item.type}}-{{item.target_id}}" class="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+            <td data-if="{{newList?.data?.abilities?.can_manage === true}}" class="px-4 py-3">
+              <!-- 행 선택 — 선택 키는 `유형:id` 다. 글과 댓글이 id 를 각자 쓰므로 번호만 담으면 유형이 겹쳐 다른 대상이 지워진다. -->
+              <input data-testid="new-select-row" type="checkbox" aria-label="$t:common.select_item|name={{item.title ?? ''}}" class="w-4 h-4 text-blue-600 border-gray-300 dark:border-gray-600 rounded focus:ring-blue-500" checked="{{(_local.newSelectedKeys ?? []).includes(item.type + ':' + item.target_id)}}">
+                <on type="change">
+                  <set-state target="local" newSelectedKeys="{{(_local.newSelectedKeys ?? []).includes(item.type + ':' + item.target_id) ? (_local.newSelectedKeys ?? []).filter(v => v !== item.type + ':' + item.target_id) : [...(_local.newSelectedKeys ?? []), item.type + ':' + item.target_id]}}"/>
+                </on>
+              </input>
+            </td>
+            <td class="px-4 py-3">
+              <span data-testid="new-kind" class="{{item.type === 'comment' ? 'inline-flex items-center whitespace-nowrap px-2 py-0.5 text-xs rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300' : 'inline-flex items-center whitespace-nowrap px-2 py-0.5 text-xs rounded bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300'}}">{{item.type === 'comment' ? $t('board.new.kind.comment') : $t('board.new.kind.post')}}</span>
+            </td>
+            <td class="px-4 py-3 text-left whitespace-nowrap">
+              <a href="{{`/board/${item.board_slug}`}}" data-testid="new-board-link" class="inline-block max-w-full truncate px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 cursor-pointer">
+                <on type="click">
+                  <!-- audit:allow layout-list-context-navigate-merge-query 게시판명 → 그 게시판 목록 이동. 새글 모음과 게시판 목록은 서로 다른 목록 정체성이라 질의를 병합하지 않는다. -->
+                  <navigate/>
+                </on>
+                {{item.board_name ?? ''}}
+              </a>
+            </td>
+            <td class="px-4 py-3 font-medium text-gray-700 dark:text-gray-300">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <!-- 댓글 행은 부모 글 제목을 「↳ 제목」으로 보이고 링크도 그 글로 간다(댓글 본문을 제목 자리에 넣지 않는다) -->
+                <icon data-if="{{item.type === 'comment'}}" name="reply" size="sm" class="text-gray-400 dark:text-gray-500 flex-shrink-0"/>
+                <a data-testid="new-title-link" href="{{item.url ?? ''}}" class="text-gray-700 dark:text-gray-300 cursor-pointer hover:underline truncate">
+                  <on type="click">
+                    <!-- audit:allow layout-list-context-navigate-merge-query 글 상세로 나가는 이동이라 목록 질의를 가져가지 않는다. -->
+                    <navigate/>
+                  </on>
+                  {{item.title ?? ''}}
+                </a>
+                <icon data-if="{{item.is_secret}}" data-testid="new-secret-icon" name="lock" size="sm" class="text-gray-400 dark:text-gray-500 flex-shrink-0"/>
+                <span data-if="{{item.is_new}}" data-testid="new-badge" class="flex-shrink-0 px-1.5 text-[10px] font-bold rounded bg-red-50 dark:bg-red-950 text-red-600 dark:text-red-400">$t:board.new.badge_new</span>
+                <span data-if="{{item.type === 'post' &amp;&amp; (item.comment_count ?? 0) > 0}}" class="flex-shrink-0 text-xs text-muted">[{{item.comment_count}}]</span>
+              </div>
+            </td>
+            <td class="px-4 py-3 text-left whitespace-nowrap">
+              <!-- 작성자 — 게시판 목록과 같은 「아바타 + 이름 메뉴」다. 이름을 누르면 바로 어디로
+                   가는 대신 메뉴가 열리고, 거기에 이 화면 몫인 [이 회원의 새글만]을 더한다.
+                   비회원·탈퇴·프로필 비공개 처리는 UserInfo 가 한 곳에서 판정한다 — 이 목록만
+                   따로 그리면 다른 화면에서 가린 이름·메뉴가 여기서 풀린다.
+                   값은 회원 uuid 다(숫자 id 는 남의 활동을 순서대로 뒤지는 단서가 된다). -->
+              <div data-ref="new_author_{{item.type}}_{{item.target_id}}" class="flex items-center gap-2 min-w-0">
+                <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{item.author}}" size="xs"/>
+                <user-info data-type="composite" author="{{item.author}}" :showDropdown="true" :stopPropagation="true" appendMenuItems="{{[{ key: 'new_by_user', label: $t('board.new.menu.by_user'), icon: 'newspaper', path: '/boards/new?user=' + (item.author?.uuid ?? ''), show: item.author?.profile_public !== false }]}}" class="text-sm text-gray-600 dark:text-gray-400 min-w-0"/>
+              </div>
+            </td>
+            <td class="px-4 py-3 text-center text-xs text-muted whitespace-nowrap">{{item.created_at_formatted ?? ''}}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <!-- 목록 카드 (모바일) — PC 표와 DOM 에 함께 있다 -->
+    <div data-if="{{(newList?.data?.data ?? []).length > 0}}" class="hidden space-y-2">
+      <responsive on="portable" class-merge="block space-y-2"/>
+      <div data-each="item in {{newList?.data?.data ?? []}}" data-testid="new-card-m-{{item.type}}-{{item.target_id}}" class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-3 shadow-sm">
+        <div class="flex items-start gap-2 min-w-0">
+          <!-- 행 선택(모바일) — PC 표와 같은 `유형:id` 키를 쓴다. 두 벌이 같은 선택 목록을 보므로 어느 쪽에서 골라도 선택 수가 함께 움직인다. -->
+          <input data-if="{{newList?.data?.abilities?.can_manage === true}}" data-testid="new-select-row-m" type="checkbox" aria-label="$t:common.select_item|name={{item.title ?? ''}}" class="mt-0.5 w-4 h-4 flex-shrink-0 text-blue-600 border-gray-300 dark:border-gray-600 rounded focus:ring-blue-500" checked="{{(_local.newSelectedKeys ?? []).includes(item.type + ':' + item.target_id)}}">
+            <on type="change">
+              <set-state target="local" newSelectedKeys="{{(_local.newSelectedKeys ?? []).includes(item.type + ':' + item.target_id) ? (_local.newSelectedKeys ?? []).filter(v => v !== item.type + ':' + item.target_id) : [...(_local.newSelectedKeys ?? []), item.type + ':' + item.target_id]}}"/>
+            </on>
+          </input>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-1.5 text-xs text-muted min-w-0">
+              <span data-testid="new-kind-m">{{item.type === 'comment' ? $t('board.new.kind.comment') : $t('board.new.kind.post')}}</span>
+              <span>·</span>
+              <span data-testid="new-board-m" class="truncate">{{item.board_name ?? ''}}</span>
+            </div>
+            <a data-testid="new-title-link-m" href="{{item.url ?? ''}}" class="mt-0.5 flex items-center gap-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 min-w-0">
+              <on type="click">
+                <!-- audit:allow layout-list-context-navigate-merge-query 글 상세로 나가는 이동이라 목록 질의를 가져가지 않는다. -->
+                <navigate/>
+              </on>
+              <icon data-if="{{item.type === 'comment'}}" name="reply" size="sm" class="text-gray-400 dark:text-gray-500 flex-shrink-0"/>
+              <span class="truncate">{{item.title ?? ''}}</span>
+              <icon data-if="{{item.is_secret}}" data-testid="new-secret-icon-m" name="lock" size="sm" class="text-gray-400 dark:text-gray-500 flex-shrink-0"/>
+              <span data-if="{{item.is_new}}" data-testid="new-badge-m" class="flex-shrink-0 px-1.5 text-[10px] font-bold rounded bg-red-50 dark:bg-red-950 text-red-600 dark:text-red-400">$t:board.new.badge_new</span>
+            </a>
+            <div class="mt-1 flex items-center gap-1.5 text-xs text-muted min-w-0">
+              <div data-ref="new_author_m_{{item.type}}_{{item.target_id}}" class="flex items-center gap-1.5 min-w-0">
+                <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{item.author}}" size="xs"/>
+                <user-info data-type="composite" author="{{item.author}}" :showDropdown="true" :stopPropagation="true" appendMenuItems="{{[{ key: 'new_by_user', label: $t('board.new.menu.by_user'), icon: 'newspaper', path: '/boards/new?user=' + (item.author?.uuid ?? ''), show: item.author?.profile_public !== false }]}}" class="text-xs text-gray-600 dark:text-gray-400 min-w-0"/>
+              </div>
+              <span>·</span>
+              <span data-testid="new-created-at-m">{{item.created_at_formatted ?? ''}}</span>
+              <span data-if="{{item.type === 'post' &amp;&amp; (item.comment_count ?? 0) > 0}}" class="ml-auto flex-shrink-0">[{{item.comment_count}}]</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- 빈 상태 둘 — 「아직 글이 없다」와 「고른 조건에 맞는 글이 없다」는 사용자가 할 일이 다르다(기다리기 vs 조건 풀기) -->
+    <div data-ref="new_empty_no_data" data-testid="new-empty-no-data" data-if="{{!!newList?.data &amp;&amp; (newList?.data?.data ?? []).length === 0 &amp;&amp; (query.view ?? 'all') === 'all' &amp;&amp; (query.board ?? '') === '' &amp;&amp; (query.user ?? '') === ''}}" class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 py-16 text-center shadow-sm">
+      <icon name="newspaper" size="2xl" class="text-gray-300 dark:text-gray-600"/>
+      <p class="mt-3 text-sm text-muted">$t:board.new.empty.no_data</p>
+    </div>
+    <div data-ref="new_empty_no_result" data-testid="new-empty-no-result" data-if="{{!!newList?.data &amp;&amp; (newList?.data?.data ?? []).length === 0 &amp;&amp; ((query.view ?? 'all') !== 'all' || (query.board ?? '') !== '' || (query.user ?? '') !== '')}}" class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 py-16 text-center shadow-sm">
+      <icon name="magnifying-glass" size="2xl" class="text-gray-300 dark:text-gray-600"/>
+      <p class="mt-3 text-sm text-muted">$t:board.new.empty.no_result</p>
+      <!-- 조건 초기화 — 게시판·유형·회원 질의를 모두 떨구고 첫 쪽으로 돌아간다(병합하지 않는 이동이다). 선택도 함께 비운다 — 조건을 풀면 행 집합이 달라진다. -->
+      <a data-testid="new-empty-reset" href="/boards/new" class="mt-3 inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-md border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+        <on type="click">
+          <set-state target="local" :newSelectedKeys="[]"/>
+          <navigate/>
+        </on>
+        <span>$t:common.reset</span>
+      </a>
+    </div>
+    <!-- 쪽 나눔 — 주소에 page 를 남긴다(질의 병합). 총 건수가 상한에서 잘리면 last_page 가 null 이고, 그때는 「마지막으로」만 사라지고 「다음」은 열린다. -->
+    <pagination data-type="composite" data-if="{{((newList?.data?.pagination?.last_page ?? 0) > 1) || (newList?.data?.pagination?.has_more_pages === true) || ((newList?.data?.pagination?.current_page ?? 1) > 1)}}" pageHref="/boards/new?page={page}" :pageHrefMergeQuery="true" currentPage="{{newList?.data?.pagination?.current_page ?? 1}}" totalPages="{{newList?.data?.pagination?.last_page ?? null}}" hasMorePages="{{newList?.data?.pagination?.has_more_pages ?? false}}" class="pt-4 flex justify-center">
+      <on type="change" event="onPageChange">
+        <!-- 다음 쪽으로 넘어가면 화면에 없는 행이 선택된 채로 삭제에 실린다 — 함께 비운다 -->
+        <set-state target="local" :newSelectedKeys="[]"/>
+        <!-- 쪽 이동은 이 자리에서 직접 한다. 쪽나눔은 보통 클릭에서 href 를 쓰지 않고 onPageChange 를 부르므로
+             (Pagination.tsx 의 handleLinkClick) 여기서 옮기지 않으면 눌러도 아무 일도 일어나지 않는다. -->
+        <navigate path="/boards/new" :mergeQuery="true">
+          <query page="{{$args[0]}}"/>
+        </navigate>
+      </on>
+    </pagination>
+  </div>
+</partial>

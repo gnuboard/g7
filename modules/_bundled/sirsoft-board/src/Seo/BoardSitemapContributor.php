@@ -7,6 +7,7 @@ use App\Seo\AbstractSitemapContributor;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
+use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Support\BoardScreenUrl;
 use Modules\Sirsoft\Board\Support\PostQueryExtensions;
 
@@ -24,10 +25,12 @@ class BoardSitemapContributor extends AbstractSitemapContributor
      *
      * @param  BoardRepositoryInterface  $boardRepository  게시판 Repository
      * @param  PostRepositoryInterface  $postRepository  게시글 Repository
+     * @param  BoardService  $boardService  비회원 열람 가능 게시판 집합 판정
      */
     public function __construct(
         private readonly BoardRepositoryInterface $boardRepository,
         private readonly PostRepositoryInterface $postRepository,
+        private readonly BoardService $boardService,
     ) {}
 
     /**
@@ -97,8 +100,18 @@ class BoardSitemapContributor extends AbstractSitemapContributor
             return;
         }
 
+        // 비회원이 읽을 수 없는 게시판은 통째로 건너뛴다 — 사이트맵은 인증 없이 열리는 공개 산출물이고
+        // 요청이 없어 열람자도 없으므로 판정은 비회원 관점 고정이다. 종전에는 판정이 없어 회원 전용
+        // 게시판의 목록·글 URL 이 실려 글의 존재와 ID 가 드러났다(전수조사 ②). 집합을 한 번만
+        // 구해 게시판 스트림의 메모리 유계성을 깨지 않는다(게시판 수는 운영자가 만든 수만큼이다).
+        $guestReadableBoardIds = $this->boardService->guestReadableActiveBoardIds();
+
         // 게시판별 페이지
         foreach ($this->boardRepository->streamActiveForSitemap() as $board) {
+            if (! in_array((int) $board->id, $guestReadableBoardIds, true)) {
+                continue;
+            }
+
             if ($seoBoard) {
                 yield [
                     'url' => BoardScreenUrl::list($board->slug),

@@ -32,7 +32,8 @@
     "cart": "カート",
     "mypage": "マイページ",
     "reviews": "レビュー",
-    "coupons": "クーポン"
+    "coupons": "クーポン",
+    "new": "新着"
   },
   "footer": {
     "info": "情報",
@@ -128,7 +129,8 @@
     "list_title": "掲示板",
     "show_title": "投稿",
     "write_title": "投稿作成",
-    "edit_title": "投稿編集"
+    "edit_title": "投稿編集",
+    "new_title": "新着まとめ"
   },
   "shop": {
     "list_title": "商品一覧",
@@ -225,6 +227,9 @@
     },
     "mypage_reviews": {
       "reviewDeleteModal": "レビュー削除の確認"
+    },
+    "board_new": {
+      "newBulkDeleteModal": "選択削除の確認"
     }
   },
   "visitor_counter": {

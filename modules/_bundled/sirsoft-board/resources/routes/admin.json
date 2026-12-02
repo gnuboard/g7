@@ -68,6 +68,16 @@
             }
         },
         {
+            "path": "*/admin/boards/new",
+            "layout": "admin_board_new_index",
+            "auth_required": true,
+            "meta": {
+                "title": "$t:sirsoft-board.admin.new.page_title",
+                "description": "$t:sirsoft-board.admin.new.page_description",
+                "permission": "sirsoft-board.new.view"
+            }
+        },
+        {
             "path": "*/admin/boards/scraps",
             "layout": "admin_board_scraps_index",
             "auth_required": true,

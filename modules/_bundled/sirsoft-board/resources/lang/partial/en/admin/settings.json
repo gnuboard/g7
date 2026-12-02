@@ -73,7 +73,8 @@
     "report_permissions": "Report Management Permissions",
     "report_permissions_description": "Assign roles that can view the report list and process reports (approve, reject, or blind). Admin notifications for new reports are sent based on the 'Process Reports Permission' role.",
     "attachment_cleanup": "Attachment Cleanup",
-    "attachment_cleanup_description": "Decide when the files of deleted attachments are destroyed. Temporary attachments uploaded while writing but never saved are cleaned up daily regardless of this setting."
+    "attachment_cleanup_description": "Decide when the files of deleted attachments are destroyed. Temporary attachments uploaded while writing but never saved are cleaned up daily regardless of this setting.",
+    "board_new_rss": "New Posts & RSS Feed"
   },
   "fields": {
     "attachment_purge_enabled": "Purge Deleted Attachments",
@@ -200,7 +201,15 @@
       "use_link": "When ON, new boards show link fields on the post form.",
       "link_count": "How many links a post can have on new boards ({{min}} to {{max}})",
       "show_download_count": "When ON, new boards show attachment download counts on the post page.",
-      "use_file_description": "When ON, writers on new boards can describe each attachment."
+      "use_file_description": "When ON, writers on new boards can describe each attachment.",
+      "new_secret_visibility": "Inherited by new boards. \"Show title\" shows a lock and the title while hiding the content preview. \"Hide from list\" removes the row even for its own author, so the list count is the same for everyone.",
+      "new_retention_days": "How far back the new posts list reaches. 0 keeps rows forever and the prune schedule deletes nothing. This is not per board — the list mixes several boards on one screen, so differing windows would make \"why is yesterday missing?\" unanswerable.",
+      "use_rss": "Inherited by new boards. Boards that guests cannot read do not serve a feed even when this is on.",
+      "rss_include_content": "Inherited by new boards. When off, the feed carries only titles and links.",
+      "rss_item_count": "Inherited by new boards (1-100).",
+      "rss_content_length": "Default inherited by new boards. 0 carries the full text (0–5000).",
+      "rss_cache_ttl": "Cache lifetime sent with the feed response. Readers and intermediate caches reuse the same response for this long. 0 revalidates every time.",
+      "rss_feed_limit_total": "Maximum items in the combined feed. The combined feed grows with the number of boards, so it has its own limit."
     },
     "use_comment_reaction": "Enable Comment Reactions",
     "use_link": "Use Links",
@@ -208,7 +217,15 @@
     "show_download_count": "Show Download Count",
     "use_file_description": "Use File Descriptions",
     "link_download_dedupe_minutes": "Link Click and Download Duplicate Window (Minutes)",
-    "link_download_dedupe_minutes_hint": "Repeated clicks or downloads of the same link or attachment by the same person within this window count once. Range in minutes: {{min}}–{{max}} (default: 30). Separate from the view count window."
+    "link_download_dedupe_minutes_hint": "Repeated clicks or downloads of the same link or attachment by the same person within this window count once. Range in minutes: {{min}}–{{max}} (default: 30). Separate from the view count window.",
+    "new_secret_visibility": "Secret posts in new posts list",
+    "new_retention_days": "New posts retention (days)",
+    "use_rss": "RSS feed",
+    "rss_include_content": "Include content in RSS",
+    "rss_item_count": "RSS item count",
+    "rss_content_length": "RSS content length",
+    "rss_cache_ttl": "RSS cache TTL (seconds)",
+    "rss_feed_limit_total": "Combined RSS item limit"
   },
   "options": {
     "date_display_format": {
@@ -261,6 +278,10 @@
       "post": "Posts only",
       "comment": "Comments only",
       "both": "Posts + Comments"
+    },
+    "new_secret_visibility": {
+      "title": "Show title",
+      "hidden": "Hide from list"
     }
   },
   "permissions_table": {
@@ -359,7 +380,12 @@
       "use_link": "Use Links",
       "link_count": "Number of Links",
       "show_download_count": "Show Download Count",
-      "use_file_description": "Use File Descriptions"
+      "use_file_description": "Use File Descriptions",
+      "new_secret_visibility": "Secret posts in new posts list",
+      "use_rss": "RSS feed",
+      "rss_include_content": "Include content in RSS",
+      "rss_item_count": "RSS item count",
+      "rss_content_length": "RSS content length"
     }
   },
   "bulk_apply_modal": {

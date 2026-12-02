@@ -49,6 +49,10 @@ class BoardFactory extends Factory
             'active_reaction_types' => ['like'],
             'reply_delete_policy' => 'cascade',
             'secret_reply_visibility' => 'thread_path',
+            'new_secret_visibility' => 'title',
+            'use_rss' => false,
+            'rss_include_content' => false,
+            'rss_item_count' => 30,
             'use_file_upload' => false,
             'max_file_size' => 10, // 10MB
             'max_file_count' => 5,

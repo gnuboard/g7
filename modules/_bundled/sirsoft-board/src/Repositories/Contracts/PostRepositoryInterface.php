@@ -343,6 +343,22 @@ interface PostRepositoryInterface
     public function streamPublishedForSitemap(int $boardId, int $chunkSize = 500, ?PostQueryExtensions $extensions = null): iterable;
 
     /**
+     * RSS 피드용으로 **비회원이 볼 수 있는** 공개 게시글을 최신순으로 조회합니다.
+     *
+     * 피드는 인증 없이 열리는 주소이고 리더·프록시가 캐시해 공유하므로 열람자를 보지 않는다 —
+     * 조건을 `status = published` AND `is_secret = false` AND `deleted_at IS NULL` 로 **고정**한다
+     * (비밀글·블라인드·삭제는 어느 피드에도 들어가지 않는다). 게시판 집합은 호출부가 비회원 읽기
+     * 권한으로 만들어 넘긴다.
+     *
+     * 항목 수가 상한(게시판별 최대 100, 통합 최대 200)으로 묶여 있어 전량 적재해도 메모리가 유계다.
+     *
+     * @param  array<int, int>  $boardIds  대상 게시판 ID 집합
+     * @param  int  $limit  항목 수 상한
+     * @return Collection<int, Post> 공개 게시글 (최신순, 피드가 읽는 컬럼만)
+     */
+    public function getPublishedForFeed(array $boardIds, int $limit): Collection;
+
+    /**
      * 게시판 ID 기준으로 게시글을 일괄 소프트 삭제합니다.
      *
      * @param  int  $boardId  게시판 ID
@@ -566,11 +582,16 @@ interface PostRepositoryInterface
      * 삭제되지 않은(deleted_at IS NULL) 게시글만 최신순으로 조회하며,
      * 게시판/작성자 관계를 eager load 합니다.
      *
+     * 게시판 집합(`$boardIds`)은 호출부가 **열람 권한으로** 만들어 넘긴다 — 저장소는 권한을 모른다.
+     * `null` 이면 제한하지 않는다(권한을 판정하지 않는 호출부용). 관리자 대시보드는 관리 축
+     * (`sirsoft-board.{slug}.admin.posts.read`)으로 만든 집합을 넘긴다(전수조사 ①).
+     *
      * @param  int  $limit  조회 건수
      * @param  PostQueryExtensions|null  $extensions  목록 쿼리 확장 조건 (구분값 admin_dashboard)
+     * @param  array<int, int>|null  $boardIds  열람 가능한 게시판 ID 집합 (null 이면 제한 없음)
      * @return Collection<int, Post> 최신 게시글 컬렉션
      */
-    public function getRecentAcrossBoards(int $limit, ?PostQueryExtensions $extensions = null): Collection;
+    public function getRecentAcrossBoards(int $limit, ?PostQueryExtensions $extensions = null, ?array $boardIds = null): Collection;
 
     /**
      * 비밀글 스레드 판정용 노드 요약을 ID 로 조회합니다 (삭제 글 포함, 게시판 한정).

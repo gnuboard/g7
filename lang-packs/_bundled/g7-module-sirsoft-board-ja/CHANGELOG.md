@@ -12,6 +12,9 @@
 - 관리자 대시보드 「커뮤니티」 탭 이름(`dashboard.tab_label`, 「コミュニティ」)의 일본어 번역을 추가했습니다.
 - 프로필을 비공개로 한 회원의 작성 글 모아보기가 막힐 때의 안내(`messages.users.profile_private`) 일본어 번역을 추가했습니다.
 - 게시판 글 링크·첨부 다운로드 수·첨부 설명 문구의 일본어 번역을 추가했습니다 — 게시판 설정(`fields.use_link`·`link_count`·`show_download_count`·`use_file_description`), 게시판 기본 설정·일괄 적용·중복 방지 시간(`link_download_dedupe_minutes`), 권한 「링크 입력」(`posts.write-link`), 관리자 글쓰기·글 상세(`form.links`·`detail.links` 등), 검증·활동 로그·링크 클릭 응답 문구.
+- 새글 모음·게시판 RSS 문구의 일본어 번역을 추가했습니다 — 관리자 「새글 모음」 화면(`admin.new.*`, 목록·필터·선택 삭제 확인 창), 게시판 설정 글 탭의 RSS 사용·본문 포함·항목 수·피드 주소와 새글 모음 비밀글 표시(`form.fields.use_rss`·`rss_include_content`·`rss_item_count`·`rss_url`·`new_secret_visibility`), 게시판 기본 설정·일괄 적용의 같은 항목과 보존 기간·RSS 캐시 수명·통합 항목 상한(`settings.*`), 비밀글 표시 열거형(`enums.new_secret_visibility`), 권한 두 개(`새글 모음 조회`·`새글 모음 삭제`), 관리자 메뉴 「새글 모음」, 집계 정리 스케줄, 검증·활동 로그·삭제 응답 문구.
+- RSS 피드 본문 길이 상한 문구의 일본어 번역을 추가했습니다 — 게시판 설정 글 탭의 「본문 길이」 라벨·안내(`form.fields.rss_content_length`), 게시판 기본 설정·일괄 적용의 같은 항목(`settings.fields.rss_content_length`·`bulk_apply.field_labels`), 검증 칸 이름과 활동 로그 필드명.
+- 피드 주소 복사 실패 안내(`form.fields.rss_url.copy_failed`)의 일본어 번역을 추가하고, 복사 단추가 생긴 데 맞춰 같은 칸의 안내 문구(`form.fields.rss_url.hint`)를 고쳤습니다.
 
 빌드 스크립트의 번역 API 를 쓸 수 없어 이번 문구는 세션이 같은 팩의 기존 표현에 맞춰 직접 번역했습니다.
 

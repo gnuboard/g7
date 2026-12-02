@@ -379,6 +379,20 @@ abstract class ModuleTestCase extends TestCase
             Route::getRoutes()->refreshNameLookups();
         }
 
+        // web 라우트(RSS 피드)도 코어 등록기(`ModuleRouteServiceProvider`)와 **같은 접두사·이름**으로
+        // 등록한다. 빠뜨리면 그 라우트를 재는 시험이 전부 404 로 떨어져, 라우트가 없는 것인지 응답이
+        // 틀린 것인지 가릴 수 없다.
+        $webRoutesFile = $this->getModuleBasePath().'/src/routes/web.php';
+
+        if (file_exists($webRoutesFile)) {
+            Route::prefix('modules/sirsoft-board')
+                ->name('web.modules.sirsoft-board.')
+                ->middleware('web')
+                ->group($webRoutesFile);
+
+            Route::getRoutes()->refreshNameLookups();
+        }
+
         // 라우트 캐시가 있는 머신에서 fluent `->name()` 등록분의 이름 조회를 살린다 (공유 trait).
         // 없으면 `route()`/`temporarySignedRoute()` 를 쓰는 테스트가 그 머신에서만 실패한다.
         $this->rebuildRouteNameLookups();
@@ -472,5 +486,32 @@ abstract class ModuleTestCase extends TestCase
             );
             $userRole->permissions()->syncWithoutDetaching([$permission->id]);
         }
+    }
+
+    /**
+     * `admin` 역할에 한 게시판의 **관리 축** 권한을 줍니다.
+     *
+     * 관리자 대시보드 최신글처럼 게시판별 관리 읽기 권한(`admin.posts.read`)을 쿼리에 밀어넣는
+     * 경로는, 게시판을 서비스가 아니라 모델로 바로 만든 시험에서 권한 행이 없어 빈 목록이 된다
+     * (게시판 생성 서비스는 설정 기본 ACL 로 이 권한에 `admin` 역할을 붙인다 — 모델 직접 생성은
+     * 그 연쇄를 타지 않는다). 그 간극을 메우는 helper 다.
+     *
+     * @param  Board  $board  대상 게시판
+     * @param  array<int, string>  $permissionKeys  권한 키 (예: ['admin.posts.read'])
+     * @return void 반환값 없음
+     */
+    protected function grantAdminRoleBoardScopePermissions(Board $board, array $permissionKeys = ['admin.posts.read']): void
+    {
+        $adminRole = Role::where('identifier', 'admin')->first();
+
+        foreach ($permissionKeys as $key) {
+            $permission = Permission::firstOrCreate(
+                ['identifier' => "sirsoft-board.{$board->slug}.{$key}"],
+                ['name' => ['ko' => $key, 'en' => $key], 'type' => 'admin']
+            );
+            $adminRole->permissions()->syncWithoutDetaching([$permission->id]);
+        }
+
+        PermissionMiddleware::clearGuestRoleCache();
     }
 }

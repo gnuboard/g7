@@ -145,13 +145,13 @@
 <!-- @generated:extension-points-summary START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 확장점 | 수 | 상세 |
 |---|---|---|
-| 발행 훅 | 170개 | [발행 훅](docs/extension-points.md#발행-훅) |
-| 구독 훅 | 104개 | [구독 훅](docs/extension-points.md#구독-훅) |
-| 훅 리스너 | 26개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
+| 발행 훅 | 174개 | [발행 훅](docs/extension-points.md#발행-훅) |
+| 구독 훅 | 110개 | [구독 훅](docs/extension-points.md#구독-훅) |
+| 훅 리스너 | 28개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
 | 레이아웃 확장 | 6개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
 | 미들웨어 | 1개 | [미들웨어](docs/extension-points.md#미들웨어) |
 | 브로드캐스트 채널 | 0개 | [브로드캐스트 채널](docs/extension-points.md#브로드캐스트-채널) |
-| 스케줄 | 2개 | [스케줄](docs/extension-points.md#스케줄) |
+| 스케줄 | 3개 | [스케줄](docs/extension-points.md#스케줄) |
 | 알림 정의 | 7개 | [알림 정의](docs/extension-points.md#알림-정의) |
 <!-- @generated:extension-points-summary END -->
 
@@ -218,6 +218,9 @@ CRUD 흐름 자체를 **자기 도메인으로 대체**하는 가장 무거운 �
 | 레이아웃·확장 조각의 메뉴·목록·제목 단추에 폭(`board:w-full`·`board:flex-1`)만 주고 가로 정렬을 지정하지 않기 | 왼쪽에 둘 단추는 `board:justify-start` 를 함께 둔다 | 템플릿 기본 단추가 가운데 정렬을 넣는다(사용자 `Button` 의 `justify-center` 병합, 관리자 `.button`) — 넓어진 단추의 글이 가운데로 간다 |
 | 본문 미디어(`collection=content_media`)의 업로드·저장 동기화·영구 삭제를 게시판 코드에서 따로 구현하거나 행·파일을 직접 지우기 | 코어 본문 미디어 골격을 거친다 — `Services\ContentMedia\BoardContentMediaService`(업로드·동기화·`purgeRows`·`pruneStale`)와 어댑터 `BoardContentMediaStore`, 호출자 시그니처는 `PostContentMediaService`. 서빙 라우트 이름을 바꾸면 `BoardContentMediaStore::SERVE_ROUTE` 와 `BoardServiceProvider` 의 출처 등록(`ContentMediaRegistrar::register`)을 함께 맞춘다 | 골격을 건너뛰면 공용 훅 `core.content_media.*`(업로드·영구 삭제)가 발화하지 않아 그 훅을 구독한 플러그인이 게시판 미디어만 놓친다. 출처 등록이 빠지면 코어가 기본 출처 패턴을 두지 않으므로 본문의 동영상·오디오가 화면·봇 정화에서 지워진다 |
 | 새 쿨다운·도배 방지 검사를 `has()` 로 확인하고 저장은 작성 성공 뒤 Service 에서 `put()` | `CooldownRule` 처럼 검증 시점에 같은 키를 `add()` 로 원자적으로 선점하고, 성공하면 Service 가 덮어쓰고 실패한 요청은 응답 뒤 반납한다 | 확인과 저장 사이에 들어온 동시 요청이 모두 검사를 통과해 쿨다운을 켠 게시판에 글이 여러 개 써졌다. 캐시 오류면 통과시킨다 — 도배 방지가 캐시 장애로 글쓰기 전체를 막으면 안 된다 |
+| 블라인드·삭제 글의 열람 판정을 새 조회 경로에서 다시 구현(`is_blinded` 를 직접 보거나 관리 권한을 따로 판정) | `Support\PostContentGate`(`canViewBlinded`·`canViewDeleted`·`canViewBlindedAttachment`) 한 곳을 호출한다. 비밀글은 `SecretContentGate` | 사본이 늘면 한 곳을 고쳤을 때 나머지가 어긋난다 — 댓글 직렬화·첨부 서빙·마이페이지가 각자 사본을 들고 있어 숨긴 댓글이 원문째 노출됐다. 새 경로는 게이트만 쓴다 |
+| 새글 모음 집계 테이블(`board_new`)에 상태(`status`·`deleted_at`·`is_secret`)를 복제하고 그 값으로 거르기 | 원본을 `whereHasMorph` + `EXISTS` 로 판정한다 (`BoardNewRepository::buildListQuery`) | 복제본은 상태 전이를 놓쳐 지운 글이 목록에 남는다. 또 상태 판정이 열람자에 따라 갈리면 같은 주소의 총 건수와 페이지 경계가 사람마다 달라져 쪽 나눔이 깨진다 — 그래서 상태로 빠지는 행은 작성자 본인·관리자에게도 빠진다 |
+| RSS 피드 응답을 열람자 기준으로 만들기(로그인 사용자에게 더 많은 글을 싣기, 회원 전용 게시판 피드를 열어 주기) | `BoardService::guestReadableActiveBoards()` 로 **비회원 관점 고정**, 그 집합 밖은 404 | 피드는 인증 없이 열리는 주소이고 리더·프록시·CDN 이 캐시해 공유한다 — 열람자에 따라 본문이 달라지면 한 사람의 비밀글이 다른 방문자에게 배달된다. `<author>` 도 넣지 않는다(회원 메일 주소가 공개된다) |
 <!-- @intent END -->
 
 ## 7. 테스트 실행
@@ -225,10 +228,10 @@ CRUD 흐름 자체를 **자기 도메인으로 대체**하는 가장 무거운 �
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 313개 | `modules/_bundled/sirsoft-board/tests` |
-| Vitest | 116개 | `vitest.config.ts` |
-| Playwright | 42개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 255개 | `tests/scenarios` |
+| PHPUnit | 330개 | `modules/_bundled/sirsoft-board/tests` |
+| Vitest | 119개 | `vitest.config.ts` |
+| Playwright | 46개 | `tests/Playwright` |
+| 시나리오 매니페스트 | 262개 | `tests/scenarios` |
 
 기저 TestCase: `tests/ModuleTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

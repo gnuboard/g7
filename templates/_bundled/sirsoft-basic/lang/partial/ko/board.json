@@ -262,5 +262,52 @@
   "links": {
     "title": "링크",
     "click_count": "클릭 {{count}}"
+  },
+  "new": {
+    "title": "새글 모음",
+    "description": "전체 게시판의 새 글과 댓글을 한 자리에서 봅니다",
+    "count": "총 {count}건",
+    "badge_new": "NEW",
+    "select_all": "전체 선택",
+    "selected_count": "{count}개 선택",
+    "bulk_delete": "선택 삭제",
+    "bulk_delete_title": "선택한 글·댓글 삭제",
+    "bulk_delete_confirm": "선택한 {count}건을 지웁니다. 계속할까요?",
+    "bulk_delete_notice": "글을 지우면 그 글의 댓글·첨부·답글도 함께 지워집니다. 휴지통에서 복구할 수 있습니다.",
+    "bulk_delete_confirm_button": "삭제",
+    "kind": {
+      "post": "글",
+      "comment": "댓글"
+    },
+    "table": {
+      "kind": "구분",
+      "board": "게시판",
+      "title": "제목",
+      "author": "작성자",
+      "created_at": "날짜"
+    },
+    "menu": {
+      "by_user": "이 회원의 새글만"
+    },
+    "filter": {
+      "board": "게시판",
+      "all_boards": "전체 게시판",
+      "by_author": "'{name}'의 새글",
+      "clear_author": "작성자 필터 지우기",
+      "view": {
+        "all": "전체",
+        "posts": "글",
+        "comments": "댓글"
+      }
+    },
+    "empty": {
+      "no_data": "아직 올라온 새 글이 없습니다.",
+      "no_result": "고른 조건에 맞는 글이 없습니다."
+    }
+  },
+  "rss": {
+    "label": "RSS",
+    "link": "이 게시판의 RSS 피드 (새 탭)",
+    "all_link": "전체 게시판 RSS 피드 (새 탭)"
   }
 }

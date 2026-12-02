@@ -1,0 +1,470 @@
+{
+    "comment": "게시판 폼의 새글 모음·RSS 피드 설정 조각 — 본문 미디어 정책 조각과 같은 자리에 들어가는 필드 묶음이다.\n     새글 모음의 비밀글 표시는 「목록에서 제외」일 때 열람자와 무관하게 행을 뺀다(작성자 본인 창에서도 빠진다) —\n     숨김이 사람마다 달라지면 같은 주소의 총 건수와 페이지 경계가 갈려 쪽 나눔이 깨지기 때문이다.\n     RSS 는 기본 꺼짐이고, 비회원이 읽을 수 없는 게시판은 켜도 피드가 404 다(피드는 인증 없이 열리는 주소다).",
+    "meta": {
+        "is_partial": true,
+        "description": "Board Form - New Posts and RSS Feed Fragment"
+    },
+    "id": "board_new_rss_section",
+    "type": "basic",
+    "name": "Div",
+    "props": {
+        "className": "board-row-stack"
+    },
+    "children": [
+        {
+            "comment": "새글 모음 — 전체 게시판 새 글·댓글 목록에서 이 게시판의 비밀글을 어떻게 보일지 정한다.\n       「목록에서 제외」는 열람자와 무관하게 행을 뺀다(작성자 본인 창에서도 빠진다) — 숨김이 사람마다\n       달라지면 같은 주소의 총 건수와 페이지 경계가 갈려 쪽 나눔이 깨지기 때문이다.",
+            "id": "section_board_new_group",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "board-row-stack"
+            },
+            "children": [
+                {
+                    "id": "section_board_new",
+                    "type": "basic",
+                    "name": "Label",
+                    "props": {
+                        "className": "board-text-heading"
+                    },
+                    "text": "$t:sirsoft-board.admin.form.sections.board_new"
+                },
+                {
+                    "id": "section_board_new_fields",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "board-row-stack"
+                    },
+                    "children": [
+                        {
+                            "id": "new_secret_visibility_field",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{_local.form.secret_mode !== 'disabled'}}",
+                            "children": [
+                                {
+                                    "id": "new_secret_visibility_label",
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "board-form-label"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:sirsoft-board.admin.form.fields.new_secret_visibility.label"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "new_secret_visibility_select",
+                                    "type": "basic",
+                                    "name": "Select",
+                                    "props": {
+                                        "name": "new_secret_visibility",
+                                        "disabled": "{{_computed.isReadOnly}}",
+                                        "options": [
+                                            {
+                                                "value": "title",
+                                                "label": "$t:sirsoft-board.admin.form.fields.new_secret_visibility.options.title",
+                                                "description": "$t:sirsoft-board.admin.form.fields.new_secret_visibility.descriptions.title"
+                                            },
+                                            {
+                                                "value": "hidden",
+                                                "label": "$t:sirsoft-board.admin.form.fields.new_secret_visibility.options.hidden",
+                                                "description": "$t:sirsoft-board.admin.form.fields.new_secret_visibility.descriptions.hidden"
+                                            }
+                                        ]
+                                    }
+                                },
+                                {
+                                    "id": "new_secret_visibility_description_title",
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{(_local.form.new_secret_visibility ?? 'title') === 'title'}}",
+                                    "props": {
+                                        "className": "board-form-hint"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.form.fields.new_secret_visibility.descriptions.title"
+                                },
+                                {
+                                    "id": "new_secret_visibility_description_hidden",
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{_local.form.new_secret_visibility === 'hidden'}}",
+                                    "props": {
+                                        "className": "board-form-hint"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.form.fields.new_secret_visibility.descriptions.hidden"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{_local.errors?.new_secret_visibility}}",
+                                    "props": {
+                                        "className": "board-form-error-xs board:mt-1"
+                                    },
+                                    "text": "{{_local.errors?.new_secret_visibility?.[0] ?? ''}}"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "new_secret_visibility_disabled_hint",
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{_local.form.secret_mode === 'disabled'}}",
+                            "props": {
+                                "className": "board-form-hint"
+                            },
+                            "text": "$t:sirsoft-board.admin.form.fields.new_secret_visibility.secret_disabled"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "comment": "RSS 피드 — 기본 꺼짐이다. 켜면 비회원이 읽을 수 있는 공개 글만 실린다(비밀글·블라인드·삭제 제외).\n       비회원이 읽을 수 없는 게시판은 이 토글을 켜도 피드가 404 다 — 피드는 인증 없이 열리는 주소이고\n       리더가 캐시·공유하므로, 비공개 게시판을 열어 주면 그 자체가 권한 우회다.",
+            "id": "section_board_rss_group",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "board-row-stack"
+            },
+            "children": [
+                {
+                    "id": "section_board_rss",
+                    "type": "basic",
+                    "name": "Label",
+                    "props": {
+                        "className": "board-text-heading"
+                    },
+                    "text": "$t:sirsoft-board.admin.form.sections.board_rss"
+                },
+                {
+                    "id": "section_board_rss_fields",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "board-row-stack"
+                    },
+                    "children": [
+                        {
+                            "id": "use_rss_toggle",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "board-flex-start board:justify-between"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "board:flex-1 board:min-w-0"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Label",
+                                            "props": {
+                                                "className": "board-text-heading"
+                                            },
+                                            "text": "$t:sirsoft-board.admin.form.fields.use_rss.label"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "P",
+                                            "props": {
+                                                "className": "board-form-hint"
+                                            },
+                                            "text": "$t:sirsoft-board.admin.form.fields.use_rss.hint"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "composite",
+                                    "name": "Toggle",
+                                    "props": {
+                                        "name": "use_rss",
+                                        "disabled": "{{_computed.isReadOnly}}",
+                                        "className": "board:flex-shrink-0 board:ml-4"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "comment": "저장된 뒤에만 주소를 보인다 — 등록 화면에서는 슬러그가 아직 확정되지 않았다",
+                            "id": "rss_url_field",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{_local.form.use_rss && (_local.form?.rss_url ?? '') !== ''}}",
+                            "children": [
+                                {
+                                    "id": "rss_url_label",
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "board-form-label"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:sirsoft-board.admin.form.fields.rss_url.label"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "comment": "읽기 전용 칸 + 복사 단추. 주소는 슬러그에서 만들어지는 값이라 사람이 정하는 것이 아니고\n             (`BoardResource::rss_url` ← `BoardFeedUrl::board($slug)` — 받는 칸도, 컬럼도 없다),\n             이 칸이 하는 일은 하나뿐이다 — 리더에 붙여 넣는 것. 그 하나를 하려고 긴 주소를 끝까지\n             끌어 선택하게 두지 않는다.\n             **철자는 `:readOnly` 여야 한다** — 소문자 `readonly` 는 React 가 모르는 DOM 속성이라 조용히\n             버려져 칸이 실제로는 입력 가능해진다(2026-12-02 실측: `el.readOnly === false`). 그러면 주소를\n             고쳐 쓴 사람이 그 틀린 주소를 리더에 등록하게 된다. `disabled` 가 아니라 `readOnly` 인 이유는\n             끌어 선택해 복사하는 길도 함께 남겨 두기 위해서다.",
+                                    "id": "rss_url_row",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "board-flex-center board:gap-2"
+                                    },
+                                    "children": [
+                                        {
+                                            "id": "rss_url_input",
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "props": {
+                                                "type": "text",
+                                                "readOnly": true,
+                                                "value": "{{_local.form?.rss_url ?? ''}}",
+                                                "className": "board-input board-input-readonly board:flex-1 board:min-w-0"
+                                            }
+                                        },
+                                        {
+                                            "comment": "복사가 **됐는지**로 안내를 가른다. 핸들러는 보안 컨텍스트가 아니면 폴백으로 내려가고\n               그마저 막히면 false 를 돌려준다 — 늘 성공 안내를 띄우면 운영자가 빈 클립보드를 붙여넣고\n               리더에는 아무 피드도 등록되지 않는다.",
+                                            "id": "rss_url_copy_button",
+                                            "type": "basic",
+                                            "name": "Button",
+                                            "actions": [
+                                                {
+                                                    "type": "click",
+                                                    "handler": "sirsoft-board.copyToClipboard",
+                                                    "params": {
+                                                        "text": "{{_local.form?.rss_url ?? ''}}"
+                                                    },
+                                                    "onSuccess": {
+                                                        "handler": "conditions",
+                                                        "conditions": [
+                                                            {
+                                                                "if": "{{result === true}}",
+                                                                "then": {
+                                                                    "handler": "toast",
+                                                                    "params": {
+                                                                        "type": "success",
+                                                                        "message": "$t:sirsoft-board.admin.form.fields.rss_url.copied"
+                                                                    }
+                                                                }
+                                                            },
+                                                            {
+                                                                "then": {
+                                                                    "handler": "toast",
+                                                                    "params": {
+                                                                        "type": "error",
+                                                                        "message": "$t:sirsoft-board.admin.form.fields.rss_url.copy_failed"
+                                                                    }
+                                                                }
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "button",
+                                                "aria-label": "$t:sirsoft-board.admin.form.fields.rss_url.copy",
+                                                "title": "$t:sirsoft-board.admin.form.fields.rss_url.copy",
+                                                "className": "board-btn board-btn-secondary board-flex-center board:gap-1 board:flex-shrink-0"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Icon",
+                                                    "props": {
+                                                        "name": "copy",
+                                                        "iconStyle": "regular",
+                                                        "className": "board:text-sm board:leading-none"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "text": "$t:sirsoft-board.admin.form.fields.rss_url.copy"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "rss_url_hint",
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "board-form-hint"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.form.fields.rss_url.hint"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "rss_include_content_toggle",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{_local.form.use_rss}}",
+                            "props": {
+                                "className": "board-flex-start board:justify-between"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "board:flex-1 board:min-w-0"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Label",
+                                            "props": {
+                                                "className": "board-text-heading"
+                                            },
+                                            "text": "$t:sirsoft-board.admin.form.fields.rss_include_content.label"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "P",
+                                            "props": {
+                                                "className": "board-form-hint"
+                                            },
+                                            "text": "$t:sirsoft-board.admin.form.fields.rss_include_content.hint"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "composite",
+                                    "name": "Toggle",
+                                    "props": {
+                                        "name": "rss_include_content",
+                                        "disabled": "{{_computed.isReadOnly}}",
+                                        "className": "board:flex-shrink-0 board:ml-4"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "rss_item_count_field",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{_local.form.use_rss}}",
+                            "children": [
+                                {
+                                    "id": "rss_item_count_label",
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "board-form-label"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:sirsoft-board.admin.form.fields.rss_item_count.label"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "rss_item_count_input",
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "props": {
+                                        "type": "number",
+                                        "name": "rss_item_count",
+                                        "min": "{{_local?.form?._meta?.limits?.rss_item_count_min ?? 1}}",
+                                        "max": "{{_local?.form?._meta?.limits?.rss_item_count_max ?? 100}}",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                },
+                                {
+                                    "id": "rss_item_count_hint",
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "board-form-hint"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.form.fields.rss_item_count.hint"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{_local.errors?.rss_item_count}}",
+                                    "props": {
+                                        "className": "board-form-error-xs board:mt-1"
+                                    },
+                                    "text": "{{_local.errors?.rss_item_count?.[0] ?? ''}}"
+                                }
+                            ]
+                        },
+                        {
+                            "comment": "본문 길이 상한 — 「본문까지 싣기」를 켰을 때만 뜻이 있다. 0 은 전문.",
+                            "id": "rss_content_length_field",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{_local.form.use_rss && _local.form.rss_include_content}}",
+                            "children": [
+                                {
+                                    "id": "rss_content_length_label",
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "board-form-label"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:sirsoft-board.admin.form.fields.rss_content_length.label"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "rss_content_length_input",
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "props": {
+                                        "type": "number",
+                                        "name": "rss_content_length",
+                                        "min": "{{_local?.form?._meta?.limits?.rss_content_length_min ?? 0}}",
+                                        "max": "{{_local?.form?._meta?.limits?.rss_content_length_max ?? 5000}}",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                },
+                                {
+                                    "id": "rss_content_length_hint",
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "board-form-hint"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.form.fields.rss_content_length.hint"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{_local.errors?.rss_content_length}}",
+                                    "props": {
+                                        "className": "board-form-error-xs board:mt-1"
+                                    },
+                                    "text": "{{_local.errors?.rss_content_length?.[0] ?? ''}}"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

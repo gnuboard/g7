@@ -503,6 +503,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | row_type | string | `normal` | 목록 행 유형. `notice`(공지) / `reply`(답변글) / `normal`(일반) 중 하나로, 목록 렌더링 시 행 스타일과 순번 표시를 분기합니다. |
 | number | integer | `1` | 목록에서의 순번 (페이지네이션 반영 행 번호 — HasRowNumber 파생) |
 | show_category | boolean | `false` | 목록에 카테고리 열을 노출할지 여부. 게시판 설정(`show_category`)에서 파생되어 각 행에 부여됩니다. |
+| board.rss_url | string 또는 null | `null` | 그 게시판의 RSS 피드 주소. RSS 를 끄면 `null` 이고, 화면은 이 값이 있을 때만 RSS 아이콘을 그립니다. |
 
 **응답 예시**
 
@@ -573,6 +574,7 @@ HTTP/1.1 200
             "type": "basic",
             "categories": [],
             "show_category": false,
+            "rss_url": null,
             "settings": {
                 "use_file_upload": true,
                 "use_comment": true,

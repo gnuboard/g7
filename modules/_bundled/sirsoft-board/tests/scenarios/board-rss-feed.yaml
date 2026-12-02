@@ -1,0 +1,56 @@
+feature: 게시판 RSS 피드 (게시판별 · 전체 통합)
+
+description: |
+  게시판마다 켤 수 있는 RSS 2.0 피드와 전체 통합 피드다. 수용 기준은 「공개된 글만 실리고,
+  비회원이 읽을 수 없는 게시판은 설정을 켜도 열리지 않는다」이므로 이 매니페스트의 중심은
+  **열람자와 무관하게 같은 본문이 나가는가**다.
+
+  피드는 인증 없이 열리는 주소이고 리더·프록시·CDN 이 캐시해 **공유한다**. 그래서 응답을
+  비회원 관점으로 고정한다 — 열람자에 따라 본문이 달라지면 한 사람의 비밀글이 다른 방문자에게
+  배달된다. 로그인한 사용자가 같은 주소를 열어도 같은 본문이 나오는 것을 효과로 잰다.
+
+  네 가지 사유(게시판 없음·비활성·`use_rss` 꺼짐·비회원 읽기 불가)를 **모두 404 로 합친다**.
+  사유를 가르면 「설정은 꺼졌지만 존재하는 게시판」이 응답으로 드러나므로, 축은 「열리는가」와
+  「어느 피드인가」 둘로 좁히고 나머지(상태·조건부 요청·설정 조합)는 효과로 잰다.
+
+  축 밖에서 함께 재는 것:
+  - `content_state` — 비밀글·블라인드·삭제 글이 어느 피드에도 들어가지 않는다
+  - `include_content` — 본문 포함 설정이 `description` 유무를 가른다
+  - `request` — `If-None-Match`·`If-Modified-Since` 조건부 요청이 304 로 끝난다
+  - `guest_readable` — 비회원이 읽을 수 없는 게시판은 설정을 켜도 404
+
+axes:
+  feed: [board, all]
+  use_rss: [on, off]
+
+effects:
+  - rss_content_type_rss_xml
+  - rss_404_when_disabled
+  - rss_404_when_not_guest_readable
+  - rss_excludes_secret_and_blinded
+  - rss_body_is_guest_fixed
+  - rss_item_count_limits_entries
+  - rss_include_content_toggles_description
+  - rss_escapes_special_characters
+  - rss_content_length_truncates_with_ellipsis   # 본문 길이 상한이 평문 기준으로 자르고 말줄임표를 붙인다 (0 이면 전문)
+  - rss_body_is_not_double_escaped_inside_cdata   # CDATA 안 평문 본문을 또 escape 하지 않는다 (리더에 &quot; 가 글자로 보임)
+  - rss_body_assets_are_absolutized             # 본문 안 뿌리 상대 주소를 절대 주소로 바꾼다 (리더에서 이미지가 깨지지 않게)
+  - rss_channel_declares_generator               # 채널에 생성기 표기가 있다
+  - rss_etag_304
+  - rss_combined_merges_enabled_public_boards
+  - rss_combined_item_limit
+  - rss_xml_is_parseable_with_special_characters
+  - rss_xml_cdata_is_not_closed_by_body
+  - rss_xml_dates_are_rfc822_gmt
+  - rss_xml_guid_is_stable_identifier
+  - rss_xml_omits_empty_description
+  - rss_xml_never_emits_author
+  - rss_xml_emits_self_link
+  - rss_head_link_announced_for_enabled_public_board
+  - rss_head_link_absent_when_feed_is_unavailable
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/Feed/BoardRssFeedTest.php
+  - modules/_bundled/sirsoft-board/tests/Unit/Feed/BoardRssXmlRendererTest.php
+  - modules/_bundled/sirsoft-board/tests/Playwright/specs/user/board-rss.spec.ts
+  - modules/_bundled/sirsoft-board/tests/Feature/Feed/BoardFeedHeadLinkTest.php

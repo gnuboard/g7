@@ -475,7 +475,7 @@ const Header: React.FC<HeaderProps> = ({
   };
 
   /**
-   * 자동 항목 하나 — 홈·인기글·쇼핑·쿠폰존·게시판 전체. 해당 모듈이 꺼져 있으면 그리지 않는다.
+   * 자동 항목 하나 — 홈·새글 모음·인기글·쇼핑·쿠폰존·게시판 전체. 해당 모듈이 꺼져 있으면 그리지 않는다.
    * 게시판 전체는 상위에서는 「게시판 메뉴 개수」만큼 탭으로 펴고 나머지를 더보기로, 펼침 메뉴 안에서는 전부 나열한다.
    */
   const renderAuto = (item: HeaderMenuItem, key: string, inDropdown: boolean): React.ReactNode => {
@@ -488,6 +488,13 @@ const Header: React.FC<HeaderProps> = ({
             {autoLabel(item, 'nav.home')}
           </LinkButton>
         );
+      case 'new':
+        // 새글 모음 — 전체 게시판의 새 글·댓글을 모아 보는 화면. 게시판 모듈이 꺼져 있으면 그리지 않는다.
+        return boardEnabled ? (
+          <LinkButton key={key} href="/boards/new" onNavigate={() => { navigate('/boards/new'); close(); }} className={inDropdown ? dropdownItemClass(isActiveRoute('/boards/new')) : `flex items-center gap-1 ${getNavButtonClass(isActiveRoute('/boards/new'))}`} data-testid="nav-new" aria-current={isActiveRoute('/boards/new') ? 'page' : undefined}>
+            {autoLabel(item, 'nav.new')}
+          </LinkButton>
+        ) : null;
       case 'popular':
         return boardEnabled ? (
           <LinkButton key={key} href="/boards/popular" onNavigate={() => { navigate('/boards/popular'); close(); }} className={inDropdown ? dropdownItemClass(isActiveRoute('/boards/popular')) : `flex items-center gap-1 ${getNavButtonClass(isActiveRoute('/boards/popular'))}`} data-testid="nav-popular" aria-current={isActiveRoute('/boards/popular') ? 'page' : undefined}>

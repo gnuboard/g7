@@ -12,6 +12,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 use Modules\Sirsoft\Board\Enums\ReplyDeletePolicy;
+use Modules\Sirsoft\Board\Enums\NewSecretVisibility;
 use Modules\Sirsoft\Board\Enums\SecretReplyVisibility;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\MapsBoardSettingAttributes;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\NamesContentMediaPolicyFields;
@@ -72,6 +73,11 @@ class StoreBoardRequest extends FormRequest
             'max_reply_depth' => $settings['max_reply_depth'] ?? 5,
             'reply_delete_policy' => $settings['reply_delete_policy'] ?? ReplyDeletePolicy::Cascade->value,
             'secret_reply_visibility' => $settings['secret_reply_visibility'] ?? SecretReplyVisibility::ThreadPath->value,
+            'new_secret_visibility' => $settings['new_secret_visibility'] ?? NewSecretVisibility::Title->value,
+            'use_rss' => $settings['use_rss'] ?? false,
+            'rss_include_content' => $settings['rss_include_content'] ?? false,
+            'rss_item_count' => $settings['rss_item_count'] ?? 30,
+            'rss_content_length' => $settings['rss_content_length'] ?? 1000,
             'max_comment_depth' => $settings['max_comment_depth'] ?? 10,
             'use_file_upload' => $settings['use_file_upload'] ?? false,
             'show_download_count' => $settings['show_download_count'] ?? false,
@@ -124,6 +130,7 @@ class StoreBoardRequest extends FormRequest
             'use_report', 'use_scrap', 'use_reaction', 'use_comment_reaction', 'show_view_count', 'is_notice',
             'notify_admin_on_post', 'notify_author',
             'show_download_count', 'use_file_description', 'use_link',
+            'use_rss', 'rss_include_content',
         ];
 
         foreach ($booleanFields as $field) {
@@ -262,6 +269,13 @@ class StoreBoardRequest extends FormRequest
             'max_reply_depth' => ['nullable', 'integer', "min:{$maxReplyDepthMin}", "max:{$maxReplyDepthMax}"],
             'reply_delete_policy' => ['required', 'string', Rule::in(ReplyDeletePolicy::values())],
             'secret_reply_visibility' => ['nullable', 'string', Rule::in(SecretReplyVisibility::values())],
+
+            // 새글 모음·RSS 피드 설정 (모듈 환경설정 basic_defaults 를 기본값으로 물려받는다)
+            'new_secret_visibility' => ['nullable', 'string', Rule::in(NewSecretVisibility::values())],
+            'use_rss' => ['sometimes', 'boolean'],
+            'rss_include_content' => ['sometimes', 'boolean'],
+            'rss_item_count' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'rss_content_length' => ['sometimes', 'integer', 'min:0', 'max:5000'],
             'max_comment_depth' => ['nullable', 'integer', "min:{$maxCommentDepthMin}", "max:{$maxCommentDepthMax}"],
 
             // 알림 설정
@@ -310,6 +324,13 @@ class StoreBoardRequest extends FormRequest
             'description' => __('sirsoft-board::validation.attributes.board.description'),
             'blocked_keywords' => __('sirsoft-board::validation.attributes.board.blocked_keywords'),
             'add_to_menu' => __('sirsoft-board::validation.attributes.board.add_to_menu'),
+            // 새글 모음·RSS 설정 — 공용 설정 라벨 묶음(boardSettingAttributes)은 동적 조회라
+            // 정적 검사가 따라가지 못한다. 같은 라벨을 여기서 명시 참조한다.
+            'new_secret_visibility' => __('sirsoft-board::validation.new_rss_attributes.new_secret_visibility'),
+            'use_rss' => __('sirsoft-board::validation.new_rss_attributes.use_rss'),
+            'rss_include_content' => __('sirsoft-board::validation.new_rss_attributes.rss_include_content'),
+            'rss_item_count' => __('sirsoft-board::validation.new_rss_attributes.rss_item_count'),
+            'rss_content_length' => __('sirsoft-board::validation.new_rss_attributes.rss_content_length'),
         ];
 
         // 정수/설정 필드의 표시명 매핑 — 수정 요청과 같은 매핑을 쓴다. 없으면 생성 화면 오류 문구에

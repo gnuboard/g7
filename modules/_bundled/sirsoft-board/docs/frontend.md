@@ -5,16 +5,17 @@
 ## 레이아웃
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 62개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 66개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
-| `admin` | 62개 |
+| `admin` | 66개 |
 
 | 레이아웃 | 그룹 | 종류 | extends |
 |---|---|---|---|
 | `admin_board_form` | `admin` | 화면 | `_admin_base` |
 | `admin_board_index` | `admin` | 화면 | `_admin_base` |
+| `admin_board_new_index` | `admin` | 화면 | `_admin_base` |
 | `admin_board_post_detail` | `admin` | 화면 | `_admin_base` |
 | `admin_board_post_form` | `admin` | 화면 | `_admin_base` |
 | `admin_board_posts_index` | `admin` | 화면 | `_admin_base` |
@@ -23,6 +24,7 @@
 | `admin_board_reports_index` | `admin` | 화면 | `_admin_base` |
 | `admin_board_scraps_index` | `admin` | 화면 | `_admin_base` |
 | `admin_board_settings` | `admin` | 화면 | `_admin_base` |
+| `_board_new_rss` | `admin` | partial | - |
 | `_board_type_manage_modal` | `admin` | partial | - |
 | `_content_media_policy` | `admin` | partial | - |
 | `_guest_author_field_add_modal` | `admin` | partial | - |
@@ -32,6 +34,8 @@
 | `_tab_notification` | `admin` | partial | - |
 | `_tab_permissions` | `admin` | partial | - |
 | `_tab_post` | `admin` | partial | - |
+| `_modal_bulk_delete` | `admin` | partial | - |
+| `_partial_filter` | `admin` | partial | - |
 | `_comment` | `admin` | partial | - |
 | `_comments` | `admin` | partial | - |
 | `_post_card_content` | `admin` | partial | - |
@@ -155,24 +159,31 @@ partial 파일이므로 한쪽만 고치면 다른 화면은 그대로입니다 
 ## 액션 핸들러
 
 <!-- @generated:handlers START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-핸들러 1개 (정의: `resources/js/handlers/index.ts`).
+핸들러 2개 (정의: `resources/js/handlers/index.ts`).
 
 | 핸들러 | 레이아웃에서 부르는 이름 |
 |---|---|
+| `copyToClipboard` | `sirsoft-board.copyToClipboard` |
 | `downloadAttachment` | `sirsoft-board.downloadAttachment` |
 <!-- @generated:handlers END -->
 
 <!-- @intent START -->
-하나뿐입니다 — 관리자 게시글 상세의 게시글·답변 첨부 카드가 부르는 `sirsoft-board.downloadAttachment`.
+둘뿐입니다 — 관리자 게시글 상세의 첨부 카드가 부르는 `sirsoft-board.downloadAttachment` 와,
+게시판 수정 화면의 읽기 전용 「피드 주소」 칸이 부르는 `sirsoft-board.copyToClipboard`.
 나머지 관리자 화면은 코어 빌트인 핸들러(`apiCall`/`navigate`/`setState` 등)만으로 구성됩니다 —
 게시판 CRUD·신고 처리·설정 저장은 결국 REST 호출 + 표준 폼 상태 관리라 전용 핸들러가 필요 없었습니다.
 
-이 핸들러를 모듈이 직접 두는 이유는 둘입니다. 첨부 내려받기 주소는 비회원도 열 수 있는 라우트라
-`<a href>` 로 열면 로그인 토큰이 실리지 않아 요청이 비회원으로 처리되므로(활동 이력의 행위자가 비고
-내려받기 권한도 비회원 기준), 코어 ApiClient 로 blob 을 받아야 합니다. 그런데 코어에는 내려받기
-핸들러가 없고, 같은 이름의 핸들러를 관리자 템플릿(`sirsoft-admin_basic`)이 등록해 두었지만 이 화면은
+둘 다 모듈이 직접 둡니다. 첨부 내려받기 주소는 비회원도 열 수 있는 라우트라 `<a href>` 로 열면
+로그인 토큰이 실리지 않아 요청이 비회원으로 처리되므로(활동 이력의 행위자가 비고 내려받기 권한도
+비회원 기준), 코어 ApiClient 로 blob 을 받아야 합니다. 그런데 코어에는 내려받기 핸들러도 클립보드
+핸들러도 없고, 같은 이름의 핸들러를 관리자 템플릿(`sirsoft-admin_basic`)이 등록해 두었지만 이 화면은
 **어느 관리자 템플릿으로 그려지든** 같게 동작해야 하므로 특정 템플릿의 핸들러에 기대지 않습니다.
-핸들러는 실패하면 예외를 던지고, 안내 문구는 레이아웃의 `onError` 가 띄웁니다.
+
+두 핸들러는 실패를 알리는 방식이 다릅니다. 내려받기는 예외를 던지고 레이아웃의 `onError` 가 받습니다.
+복사는 **false 를 돌려줍니다** — `navigator.clipboard` 는 보안 컨텍스트(HTTPS·localhost)에서만 쓸 수
+있어 사내망 http 로 여는 관리자에서는 화면 밖 textarea + `execCommand('copy')` 폴백으로 내려가고, 그
+폴백마저 막히는 환경이 있기 때문입니다. 레이아웃은 그 반환값으로 성공·실패 안내를 가릅니다 — 늘 성공
+안내를 띄우면 운영자가 빈 클립보드를 붙여넣고 리더에는 아무 피드도 등록되지 않습니다.
 
 새 관리자 화면을 추가할 때도 먼저 빌트인 핸들러 조합으로 가능한지 확인하고, 부족할 때만
 `resources/js/handlers/` 에 더합니다. 핸들러를 더하거나 고치면 셋이 함께 움직입니다 —

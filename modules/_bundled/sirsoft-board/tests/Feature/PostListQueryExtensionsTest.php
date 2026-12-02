@@ -5,6 +5,7 @@ namespace Modules\Sirsoft\Board\Tests\Feature;
 use App\Contracts\Extension\HookListenerInterface;
 use App\Extension\HookListenerRegistrar;
 use App\Extension\HookManager;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -98,6 +99,29 @@ class PostListQueryExtensionsTest extends BoardTestCase
         Auth::forgetGuards();
 
         parent::tearDown();
+    }
+
+    /**
+     * 이 회원이 시험 게시판을 관리자 화면에서 읽을 수 있게 합니다.
+     *
+     * 공용 `admin` 역할을 쓰지 않는다 — 그 역할에 권한을 얹으면 다른 시험의 전제까지 바뀐다.
+     * 회원이 이미 가진 역할에 이 게시판 한 건만 붙인다.
+     *
+     * @param  User  $user  권한을 줄 회원
+     * @return void 반환값 없음
+     */
+    private function grantAdminReadOnTestBoard(User $user): void
+    {
+        $permission = Permission::firstOrCreate(
+            ['identifier' => "sirsoft-board.{$this->board->slug}.admin.posts.read"],
+            ['name' => ['ko' => '관리 글 조회', 'en' => 'Admin read posts'], 'type' => 'admin']
+        );
+
+        foreach ($user->roles as $role) {
+            $role->permissions()->syncWithoutDetaching([$permission->id]);
+        }
+
+        $this->resetPermissionMiddlewareCache();
     }
 
     /**
@@ -430,6 +454,11 @@ class PostListQueryExtensionsTest extends BoardTestCase
     public function test_admin_dashboard_context_is_admin_audience(): void
     {
         $this->hookNarrowToEn();
+        // 대시보드 최근글은 게시판별 관리 읽기 권한을 쿼리에 밀어넣는다 — 읽을 수 있는 게시판이
+        // 없으면 확장 훅까지 가기 전에 빈 목록으로 끝난다. 이 시험이 보는 것은 권한이 아니라
+        // 확장 맥락이므로 전제만 갖춘다(권한 축은 DashboardRecentPostsPermissionTest 가 소유).
+        $this->grantAdminReadOnTestBoard($this->author);
+        Auth::setUser($this->author);
 
         $posts = app(BoardDashboardService::class)->getRecentPosts(50);
         $mine = $posts->where('board_id', $this->board->id);

@@ -1,0 +1,138 @@
+<!-- 새글 모음 관리 — 전체 게시판의 새 글·댓글을 한 표로 보고 골라 지운다. 스크랩 관리와 같은 짜임이다: 조회 조건은 전부 URL 질의에 있고(공유·뒤로가기), 선택은 「화면에 보이고 체크된 행」만(selectionScope page), 일괄 삭제는 확인 창을 지난다. 사용자 화면과 **같은 서비스**를 쓰므로 목록 모양과 삭제 동작이 갈리지 않는다 — 다른 것은 권한 키(new.view·new.manage)와 작성자 입력칸뿐이다. -->
+<layout name="admin_board_new_index" version="1.0.0" extends="_admin_base">
+  <meta title="$t:sirsoft-board.admin.new.page_title" description="$t:sirsoft-board.admin.new.page_description"/>
+  <!-- 새 글·댓글 통합 목록 — 게시판 필터 선택지도 별도 데이터소스가 아니라 이 응답의 메타(available_boards)에서 온다. 게시판 목록 API 는 게시판 관리 권한이 있어야 열려, 새글 모음 조회 권한만 가진 매니저에게는 403 이 나고 셀렉트가 빈다(스크랩·반응 관리와 같은 방식). -->
+  <data-source id="adminNewList" label_key="$t:sirsoft-board.editor.data_source.adminNewList" type="api" endpoint="/api/modules/sirsoft-board/admin/new" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
+    <params page="{{query.page || 1}}" per_page="{{query.per_page || 20}}" view="{{query.view || 'all'}}" board="{{query.board}}" user="{{query.user}}" from="{{query.from}}" to="{{query.to}}"/>
+    <error-handling>
+      <on-code code="403">
+        <show-error-page target="content"/>
+      </on-code>
+    </error-handling>
+  </data-source>
+  <init-local>
+    <field name="authorQuery" value=""/>
+  </init-local>
+  <permissions>
+    <permission>sirsoft-board.new.view</permission>
+  </permissions>
+  <transition-overlay>
+    <wait-for>adminNewList</wait-for>
+  </transition-overlay>
+  <!-- 검색 실행 — 열거한 검색 조건만 덮어쓰고 페이지당 개수 등 나머지 목록 상태는 유지한다. page 는 새 검색이므로 되돌리고, 선택도 비운다(다른 행 집합이다). -->
+  <action name="searchBoardNew">
+    <set-state target="global" :selectedIds="[]"/>
+    <navigate path="/admin/boards/new" :mergeQuery="true">
+      <query page="" view="{{_global.newViewFilter !== undefined ? _global.newViewFilter : (query.view || 'all')}}" board="{{_global.newBoardFilter !== undefined ? _global.newBoardFilter : (query.board || '')}}" user="{{_local.authorQuery || ''}}" from="{{_global.newDateFrom !== undefined ? _global.newDateFrom : (query.from || '')}}" to="{{_global.newDateTo !== undefined ? _global.newDateTo : (query.to || '')}}"/>
+    </navigate>
+  </action>
+  <init>
+    <set-state target="global">
+      <field name="_local">
+        <field name="authorQuery" value="{{query.user || ''}}"/>
+      </field>
+    </set-state>
+  </init>
+  <slot name="content">
+    <div data-ref="board_new_content" class="board-admin-page-content-fluid">
+      <responsive on="portable" class="board-admin-page-content-fluid-compact"/>
+      <page-header data-type="composite" data-ref="page_header" title="$t:sirsoft-board.admin.new.page_title" description="$t:sirsoft-board.admin.new.page_description">
+        <button data-ref="refresh_button" type="button" class="board-btn-icon" aria-label="$t:sirsoft-board.admin.new.refresh">
+          <on type="click">
+            <!-- 새로고침은 보고 있던 목록을 그대로 다시 부르는 것이다 — 페이지·검색·필터를 유지한다 -->
+            <navigate path="/admin/boards/new" :mergeQuery="true">
+              <query/>
+            </navigate>
+          </on>
+          <icon name="arrows-rotate" class="board:text-xl"/>
+        </button>
+      </page-header>
+      <include src="partials/admin_board_new_index/_partial_filter.g7.html"/>
+      <!-- 일괄 동작 바 — 삭제 권한이 없으면 바 자체가 DOM 에 들어가지 않는다(화면만 숨기면 표식이 남아 있는 것으로 읽힌다) -->
+      <div data-ref="bulk_actions_area" data-if="{{adminNewList?.data?.abilities?.can_manage === true}}" class="board-bulk-actions-bar">
+        <span data-ref="selected_count" class="board-text-body board:font-medium">$t:sirsoft-board.admin.new.selected_count|count={{(_global.selectedIds || []).length}}</span>
+        <div data-ref="bulk_buttons" class="board:flex board:gap-2 board:ml-auto">
+          <button type="button" data-ref="bulk_delete" data-testid="admin-new-bulk-delete" class="board:px-3 board:py-1.5 board:bg-red-600 board:text-white board:rounded board:hover:bg-red-700 board:dark:bg-red-600 board:dark:hover:bg-red-700 board:disabled:opacity-50 board:disabled:cursor-not-allowed board:text-sm board:font-medium board:transition-colors" disabled="{{adminNewList?.data?.abilities?.can_manage !== true || !_global.selectedIds || _global.selectedIds.length === 0}}">
+            <on type="click">
+              <!-- 선택 삭제 — 확인 창으로 넘긴다. 삭제 권한이 없으면 버튼이 잠겨 여기까지 오지 않는다 -->
+              <open-modal target="admin_new_bulk_delete_modal"/>
+            </on>
+            <span>$t:sirsoft-board.admin.new.actions.bulk_delete</span>
+          </button>
+        </div>
+      </div>
+      <!-- 건수 줄 — 형제 관리자 목록과 같은 자리. 필터를 걸었을 때 몇 건이 남았는지 표를 세지 않고 안다. -->
+      <div data-ref="table_header_bar" class="board-flex-between board:flex-wrap board:gap-3 board:mb-4">
+        <span class="board-text-label"><blur-until-loaded sources="adminNewList"/>$t:sirsoft-board.admin.new.total_count|count={{adminNewList?.data?.pagination?.total ?? 0}}</span>
+      </div>
+      <!-- 선택 식별자는 집계 행 id 다 — 글과 댓글이 각자 쓰는 번호가 아니라 목록 전체에서 하나뿐인 값이라, 유형이 섞여도 값이 겹치지 않는다. 지울 때 이 id 로 행을 되찾아 유형·게시판·번호를 싣는다. -->
+      <data-grid :pageHrefMergeQuery="true" pageHref="/admin/boards/new?page={page}" data-type="composite" data-ref="board_new_data_grid" rowLabelField="title" :data-blur-until-loaded="true" data="{{adminNewList?.data?.data}}" :sortable="false" :pagination="true" :alwaysShowPagination="true" :pageSize="20" :serverSidePagination="true" serverCurrentPage="{{adminNewList?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{adminNewList?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{adminNewList?.data?.pagination?.has_more_pages ?? false}}" selectable="{{adminNewList?.data?.abilities?.can_manage === true}}" selectionScope="page" selectedIds="{{_global.selectedIds || []}}" idField="id" :showColumnSelector="false" :responsiveBreakpoint="768" :showFirstLast="true" emptyMessage="{{adminNewList === undefined ? '' : (adminNewList === null ? $t('sirsoft-board.common.list_load_failed') : $t('sirsoft-board.admin.new.table_empty'))}}" actionsColumnHeader="$t:common.actions" selectedCountText="">
+        <column field="type" :sortable="false" header="$t:sirsoft-board.admin.new.columns.kind">
+          <cell>
+            <badge data-type="composite" color="{{row.type === 'comment' ? 'gray' : 'blue'}}" size="sm">{{row.type === 'comment' ? $t('sirsoft-board.admin.new.kind.comment') : $t('sirsoft-board.admin.new.kind.post')}}</badge>
+          </cell>
+        </column>
+        <column field="board_name" :sortable="false" header="$t:sirsoft-board.admin.new.columns.board">
+          <cell>
+            <span class="board:text-sm board:min-w-0 board:wrap-anywhere">{{row.board_name ?? ''}}</span>
+          </cell>
+        </column>
+        <column field="title" :sortable="false" header="$t:sirsoft-board.admin.new.columns.title">
+          <cell>
+            <div class="board-flex-center board:gap-1.5 board:min-w-0">
+              <!-- 댓글 행은 부모 글 제목을 보이고 링크도 그 글로 간다 — 운영자가 대상을 알아보는 단위는 「어느 글에 달린 댓글」이다 -->
+              <icon data-if="{{row.type === 'comment'}}" name="reply" class="board:text-xs board:text-gray-400 board:dark:text-gray-500 board:shrink-0"/>
+              <a href="{{row.url ?? ''}}" target="_blank" class="board:text-sm board-text-heading board:min-w-0 board:wrap-anywhere board:hover:underline">{{row.title ?? ''}}</a>
+              <icon data-if="{{row.is_secret}}" name="lock" class="board:text-xs board:text-gray-400 board:dark:text-gray-500 board:shrink-0"/>
+            </div>
+          </cell>
+        </column>
+        <column field="author" :sortable="false" header="$t:sirsoft-board.admin.new.columns.author">
+          <cell>
+            <div class="board-flex-center board:gap-2 board:min-w-0">
+              <!-- 작성자 이름 클릭 → 그 회원으로 검색(회원 uuid). 숫자 번호를 쓰지 않는 이유는 사용자 화면과 같다 -->
+              <a data-if="{{!row.author?.is_guest &amp;&amp; (row.author?.uuid ?? '') !== ''}}" href="/admin/boards/new?user={{row.author?.uuid}}" class="board:text-sm board-text-heading board:min-w-0 board:wrap-anywhere board:hover:underline">
+                <on type="click">
+                  <set-state target="global" :selectedIds="[]"/>
+                  <set-state target="local" authorQuery="{{row.author?.uuid}}"/>
+                  <navigate path="/admin/boards/new" :mergeQuery="true">
+                    <query user="{{row.author?.uuid}}" page=""/>
+                  </navigate>
+                </on>
+                {{row.author?.name ?? ''}}
+              </a>
+              <span data-if="{{row.author?.is_guest || (row.author?.uuid ?? '') === ''}}" class="board:text-sm board-text-body board:min-w-0 board:wrap-anywhere">{{row.author?.name ?? ''}}</span>
+              <badge data-type="composite" data-if="{{row.author?.is_guest}}" color="gray" size="sm">$t:sirsoft-board.admin.new.badges.guest</badge>
+            </div>
+          </cell>
+        </column>
+        <column field="created_at" :sortable="false" header="$t:sirsoft-board.admin.new.columns.created_at">
+          <cell>
+            <!-- 작성 시각은 초까지 밝힌다 — 「2시간 전」 상대 표기는 정리 대상을 고를 때 선후를 가리지 못한다(스크랩·반응 관리와 같은 규약) -->
+            <span class="board:text-sm board:text-gray-900 board:dark:text-white board:whitespace-nowrap">{{row.created_at}}</span>
+          </cell>
+        </column>
+        <on type="change" event="onSelectionChange">
+          <!-- 체크한 행들을 전역에 모은다 — 위 일괄 삭제 버튼이 이 목록을 보고 잠기거나 풀린다 -->
+          <set-state target="global" selectedIds="{{$args[0]}}"/>
+        </on>
+        <on type="change" event="onPageChange">
+          <!-- 페이지 이동. 걸려 있던 검색·필터는 그대로 두고 번호만 바꾼다 -->
+          <sequence>
+            <!-- 쪽을 넘기면 화면에 없는 행이 선택된 채로 삭제에 실린다 — 함께 비운다 -->
+            <set-state target="global" :selectedIds="[]"/>
+            <!-- 쪽 이동은 이 자리에서 직접 한다(관리자 모듈·플러그인 목록과 같은 규약) -->
+            <navigate path="/admin/boards/new" :mergeQuery="true">
+              <query page="{{$args[0]}}"/>
+            </navigate>
+          </sequence>
+        </on>
+      </data-grid>
+      <div data-ref="pagination_info" class="board:mt-4 board-text-label board:text-center">
+        <span><blur-until-loaded sources="adminNewList"/>$t:sirsoft-board.admin.new.pagination_info|total={{adminNewList?.data?.pagination?.total ?? 0}}|from={{adminNewList?.data?.pagination?.from ?? 0}}|to={{adminNewList?.data?.pagination?.to ?? 0}}</span>
+      </div>
+    </div>
+  </slot>
+  <!-- 선택 항목 일괄 삭제 확인 창 — 표 위 「선택 삭제」가 고른 행 수를 채워 연다. 지우지 못한 항목은 사유별 건수로 돌려받는다 -->
+  <modal src="partials/admin_board_new_index/_modal_bulk_delete.g7.html"/>
+</layout>

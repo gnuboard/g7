@@ -2240,6 +2240,10 @@
                 {
                     "comment": "본문 미디어 정책 — 「파일 첨부 사용」과 따로 판정하므로 첨부가 꺼져 있어도 보인다",
                     "partial": "_content_media_policy.json"
+                },
+                {
+                    "comment": "새글 모음·RSS 피드 설정 — 본문 미디어 정책과 같은 자리의 필드 묶음 조각이다.\n           `<partial>` 의 루트는 노드 하나여야 하므로 카드를 따로 두지 않고 조각 하나로 묶는다.",
+                    "partial": "_board_new_rss.json"
                 }
             ]
         }

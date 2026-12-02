@@ -6,7 +6,8 @@
         <icon name="clock" class="text-xl text-muted"/>
         <span>$t:home.recent_posts</span>
       </h3>
-      <a href="/boards/popular" class="text-sm text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer">
+      <!-- [더보기] 는 새글 모음으로 간다 — 이 카드는 「새로 올라온 순서」를 보이는데 종전 링크는 인기글(조회·반응 순)로 가, 더 보려고 누른 사람이 다른 정렬의 목록을 받았다. -->
+      <a href="/boards/new" class="text-sm text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer">
         <on type="click">
           <navigate/>
         </on>

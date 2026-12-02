@@ -73,6 +73,10 @@
         "coupons": {
           "label": "Coupon Zone",
           "hint": "Coupons members can get (shown only when the shop module is on)"
+        },
+        "new": {
+          "label": "New Posts",
+          "hint": "Links to the screen that gathers new posts and comments from every board. Hidden when the board module is off."
         }
       }
     }

@@ -46,6 +46,15 @@
                     "children": []
                 },
                 {
+                    "id": "new",
+                    "kind": "new",
+                    "label": {},
+                    "is_active": true,
+                    "visibility": "all",
+                    "roles": [],
+                    "children": []
+                },
+                {
                     "id": "popular",
                     "kind": "popular",
                     "label": {},
@@ -57,6 +66,15 @@
                 {
                     "id": "shop",
                     "kind": "shop",
+                    "label": {},
+                    "is_active": true,
+                    "visibility": "all",
+                    "roles": [],
+                    "children": []
+                },
+                {
+                    "id": "coupons",
+                    "kind": "coupons",
                     "label": {},
                     "is_active": true,
                     "visibility": "all",
@@ -200,6 +218,10 @@
                     "home": {
                         "label": "$t:settings.header.menu.auto.home.label",
                         "hint": "$t:settings.header.menu.auto.home.hint"
+                    },
+                    "new": {
+                        "label": "$t:settings.header.menu.auto.new.label",
+                        "hint": "$t:settings.header.menu.auto.new.hint"
                     },
                     "popular": {
                         "label": "$t:settings.header.menu.auto.popular.label",

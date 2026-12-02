@@ -7,17 +7,17 @@
 회원·비회원 주문상세의 클레임 신청 버튼은 상품 목록 바로 아래에서 환불 빨강·반품 주황·교환 파랑으로 표시한다. 공통 클레임 목록의 탭·페이지는 로컬 상태와 `replaceUrl`을 갱신한 뒤 `claims` 데이터소스만 동기 재조회하여 스크롤을 유지한다. 탭 대기 중에는 스피너와 `aria-disabled`·액션 가드를 함께 사용해 포커스와 중복 클릭 방지를 유지한다. 다른 비동기 신청·저장 버튼은 기존 `Icon` 스피너와 `disabled` 패턴을 따른다.
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 217개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 222개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
 | `(root)` | 2개 |
 | `auth` | 7개 |
-| `board` | 5개 |
+| `board` | 6개 |
 | `errors` | 7개 |
 | `mypage` | 19개 |
 | `page` | 1개 |
-| `partials` | 160개 |
+| `partials` | 164개 |
 | `search` | 1개 |
 | `shop` | 13개 |
 | `users` | 2개 |
@@ -35,6 +35,7 @@
 | `boards` | `board` | 화면 | `_user_base` |
 | `form` | `board` | 화면 | `_user_base` |
 | `index` | `board` | 화면 | `_user_base` |
+| `new` | `board` | 화면 | `_user_base` |
 | `popular` | `board` | 화면 | `_user_base` |
 | `show` | `board` | 화면 | `_user_base` |
 | `401` | `errors` | 화면 | `_user_base` |
@@ -84,8 +85,12 @@
 | `_admin_links` | `partials` | partial | - |
 | `_empty_states` | `partials` | partial | - |
 | `_loading_error` | `partials` | partial | - |
+| `_rss_link` | `partials` | partial | - |
 | `_type_renderer` | `partials` | partial | - |
 | `_write_button` | `partials` | partial | - |
+| `_filter` | `partials` | partial | - |
+| `_list` | `partials` | partial | - |
+| `_modal_bulk_delete` | `partials` | partial | - |
 | `_popular_item` | `partials` | partial | - |
 | `_popular_list` | `partials` | partial | - |
 | `_comment_input` | `partials` | partial | - |
@@ -327,6 +332,7 @@
 | `/unsubscribe` | `auth/unsubscribe` | - |
 | `/boards` | `board/boards` | - |
 | `/boards/popular` | `board/popular` | - |
+| `/boards/new` | `board/new` | - |
 | `/board/:slug` | `board/index` | - |
 | `/board/:slug/write` | `board/form` | - |
 | `/board/:slug/:id` | `board/show` | - |
@@ -619,6 +625,7 @@ _user_base.g7.html (베이스 레이아웃)
 │   │       ├── _admin_links.g7.html (관리자 전용 바로가기)
 │   │       ├── _empty_states.g7.html (빈 상태)
 │   │       ├── _loading_error.g7.html (로딩/에러)
+│   │       ├── _rss_link.g7.html (RSS 피드 링크 — 게시판이 RSS 를 켠 때만 뜬다)
 │   │       └── _write_button.g7.html (글쓰기 버튼)
 │   ├── show.g7.html (게시글 상세)
 │   │   └── partials/board/show/
@@ -629,7 +636,6 @@ _user_base.g7.html (베이스 레이아웃)
 │   │       ├── _reply_section.g7.html (답글 섹션)
 │   │       ├── _navigation.g7.html (이전글/다음글)
 │   │       ├── _post_attachments.g7.html (첨부파일)
-      ├── _post_links.g7.html (글 링크 목록·클릭 수)
 │   │       ├── _post_links.g7.html (글 링크 목록·클릭 수)
 │   │       └── modals/
 │   │           ├── _modal_delete.g7.html (삭제 확인)
@@ -642,6 +648,11 @@ _user_base.g7.html (베이스 레이아웃)
 │   │       ├── _type_renderer.g7.html (타입별 렌더러 분기)
 │   │       └── _password_verify_modal.g7.html (비밀번호 확인)
 │   ├── partials/board/_guest_fields.g7.html (비회원 작성자 항목 반복 조각 — 운영자가 게시판 설정에서 켠 이메일, 추가 항목, 확장이 보탠 항목을 항목 계약대로 그림. 글쓰기 폼, 댓글, 답글 입력칸이 `data-each="boardGuestFieldGroup in …"` 안에서 부름)
+│   ├── new.g7.html (새글 모음 — 전체 게시판의 새 글·댓글을 한자리에)
+│   │   └── partials/board/new/
+│   │       ├── _list.g7.html (새글 목록 — 쪽 나눔 콜백이 기본 이동을 대체한다)
+│   │       ├── _filter.g7.html (게시판·작성자·기간 거르기)
+│   │       └── _modal_bulk_delete.g7.html (선택 삭제 확인)
 │   ├── popular.g7.html (인기글)
 │   │   └── partials/board/popular/
 │   │       ├── _popular_list.g7.html (인기글 리스트)

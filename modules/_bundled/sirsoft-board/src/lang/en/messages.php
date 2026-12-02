@@ -414,6 +414,19 @@ return [
     ],
 
     // User activities messages
+    // RSS feed
+    'feed' => [
+        'combined_description' => 'New posts from the boards on this site.',
+    ],
+
+    // New posts list (shared response messages for user and admin screens)
+    'board_new' => [
+        'fetch_success' => 'Fetched the new posts list.',
+        'fetch_failed' => 'Failed to fetch the new posts list.',
+        'delete_success' => 'Deleted the selected posts and comments.',
+        'delete_failed' => 'Failed to delete the selected posts and comments.',
+    ],
+
     'user_activities' => [
         'fetch_success' => 'User activities fetched successfully.',
         'fetch_failed' => 'Failed to fetch user activities.',
@@ -566,6 +579,20 @@ return [
             'purge_retention_disabled' => 'Permanent cleanup was skipped because the deleted attachment retention period is less than 1 day.',
             'purge_dry_run' => 'Deleted attachments past retention (days: :days): :count',
             'purge_done' => 'Permanently deleted :deleted of :scanned deleted attachments past retention (days: :days). (Failed: :failed)',
+        ],
+        'recount' => [
+            'headers' => [
+                'board' => 'Board',
+                'posts' => 'Posts',
+                'comments' => 'Comments',
+            ],
+            'dry_run_done' => 'Boards checked: :total · would change: :changed (nothing was saved).',
+            'done' => 'Boards checked: :total · corrected: :changed.',
+        ],
+        'new_prune' => [
+            'retention_disabled' => 'New posts retention is set to keep forever (0), so there is nothing to delete.',
+            'dry_run' => 'New posts rows past retention (days: :days): :count (nothing was saved)',
+            'done' => 'Deleted new posts rows past retention (days: :days): :count',
         ],
     ],
     // Board module seeder console output

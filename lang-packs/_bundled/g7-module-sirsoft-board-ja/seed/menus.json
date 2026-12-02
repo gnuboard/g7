@@ -16,5 +16,8 @@
   },
   "sirsoft-board-reactions": {
     "name": "リアクション管理"
+  },
+  "sirsoft-board-new": {
+    "name": "新着まとめ"
   }
 }

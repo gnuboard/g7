@@ -1,0 +1,51 @@
+feature: 여러 게시판을 가로지르는 경로의 노출 판정 전수 정리 (전수조사 ①~⑥)
+
+description: |
+  「여러 게시판을 한 화면에 모으는 경로가 게시판별 읽기 권한·비밀글·블라인드를 보는가」를 축으로
+  전수조사해 찾은 6건을 닫는다. 새글 모음·RSS 가 같은 결함의 일곱 번째 사례가 되지 않도록, 새 화면이
+  쓰는 판정을 먼저 한 곳으로 모으고 기존 경로를 거기에 맞춘다.
+
+  - ① 관리자 대시보드 최신글(`admin_dashboard_recent`): 게시판별 권한 판정이 **아예 없어**
+    `dashboard.view` 만 가진 위임 관리자가 `admin.posts.read` 없는 게시판의 글 제목·작성자를 비밀글까지
+    보았다. 관리 축으로 만든 게시판 집합을 쿼리에 밀어넣는다.
+  - ② 공개 사이트맵(`sitemap`): 비회원이 읽을 수 없는 게시판의 목록·글 URL 이 실려 글의 존재와 ID 가
+    드러났다. 사이트맵은 요청 없이 굽는 산출물이라 판정은 비회원 관점 고정이고, RSS 피드와 **같은
+    집합**을 본다.
+  - ③ 「내가 쓴 댓글」(`my_comments`): `board_comments.status` 를 읽지도 싣지도 않아 블라인드 댓글이
+    일반 댓글과 구별되지 않은 채 원문째 나갔다 — 열람 판정을 아예 거치지 않는 경로였다.
+  - ④ 블라인드·삭제 열람 판정 사본(`post_body`·`attachment_serving`): 같은 규칙을 `CommentResource`·
+    `AttachmentService` 가 각자 들고 있어 한 곳을 고치면 나머지가 어긋났다. 판정의 집을
+    `Support\PostContentGate` 한 곳으로 모은다 — **규칙 자체는 바꾸지 않는** 행위 보존 리팩터링이라,
+    그 축의 시험은 추출 전에 초록인지 확인하고 추출 뒤 같은 시험이 그대로 초록인지 본다.
+  - ⑤ 게시판 최근글 쌍둥이 메서드(`board_recent_posts`) 중 slug 판본에만 읽기 스코프가 빠져 있었다.
+  - ⑥ `posts_count`·`comments_count` 가 블라인드·삭제 대기·답글을 다 세어 「공개 글 수」가 아니었다.
+    보이는 숫자가 바뀌므로 CHANGELOG `### Changed` 에 적는다.
+
+  `access` 축은 「막혀야 하는 것이 막히는가」와 「열려야 하는 것이 열리는가」를 **쌍으로** 잰다 —
+  거부만 재면 그 경로가 통째로 닫혀도 초록이 되므로 권한 축이 성립하지 않는다.
+
+axes:
+  surface: [admin_dashboard_recent, sitemap, my_comments, post_body, attachment_serving, board_recent_posts, board_counts]
+  access: [allowed, denied]
+
+exclusions:
+  - surface: board_counts
+    reason: "집계 컬럼은 열람자가 없는 공용 숫자다 — 세는 기준(발행·원글)만 바뀌므로 access 축이 성립하지 않는다. 효과 board_counts_count_published_root_posts_only 로 따로 검증한다"
+
+effects:
+  - dashboard_recent_posts_respects_board_admin_read
+  - sitemap_excludes_boards_not_guest_readable
+  - my_comments_marks_blinded_rows
+  - my_comments_content_follows_blinded_gate
+  - my_comments_parent_title_follows_blinded_gate
+  - blinded_and_deleted_gate_has_single_source
+  - board_recent_posts_slug_and_id_variants_match
+  - board_counts_count_published_root_posts_only
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/Dashboard/DashboardRecentPostsPermissionTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Seo/BoardSitemapGuestPermissionTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/User/MyCommentsBlindedContentTest.php
+  - modules/_bundled/sirsoft-board/tests/Unit/Support/BlindedContentGateTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Board/BoardRecentPostsScopeParityTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Board/BoardCountsPublishedOnlyTest.php

@@ -96,6 +96,15 @@
       }
     },
     {
+      "path": "/boards/new",
+      "layout": "board/new",
+      "requires": {"modules": ["sirsoft-board"]},
+      "auth_required": false,
+      "meta": {
+        "title": "$t:user.board.new_title"
+      }
+    },
+    {
       "path": "/board/:slug",
       "layout": "board/index",
       "requires": {"modules": ["sirsoft-board"]},

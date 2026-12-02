@@ -110,6 +110,32 @@ class PostContentGate
     }
 
     /**
+     * 블라인드 글 **첨부 서빙**의 열람 가능 여부 — 회원 작성자 본인 또는 게시판 관리 권한자.
+     *
+     * `canViewBlinded()` 과 규칙이 한 군데 다르다 — 사용자 화면 요청에서도 `admin.manage` 를 인정한다
+     * (`hasBoardManagePermission()` = `admin.manage` OR `manager`). 첨부 다운로드는 화면 요청 종류와
+     * 무관한 서빙 라우트로 들어오고, 종전 `AttachmentService` 의 사설 판정이 이 모양이었다. 좁히면
+     * `admin.manage` 만 가진 권한자가 받던 파일이 막히므로 규칙을 그대로 옮겼다(전수조사 ④ —
+     * 판정의 집을 한 곳으로 모으되 규칙은 바꾸지 않는다).
+     *
+     * @param  int|null  $authorId  글 작성자 회원 ID (비회원 글이면 null — 본인 판정 불가)
+     * @param  string  $slug  게시판 슬러그
+     * @return bool 열람 가능 여부
+     */
+    public function canViewBlindedAttachment(?int $authorId, string $slug): bool
+    {
+        $userId = Auth::id();
+
+        if ($userId !== null && $authorId !== null && (int) $authorId === (int) $userId) {
+            return true;
+        }
+
+        // 게시판 관리 권한은 게시판 스코프까지 본다 — 보유만 보면 「본인이 만든 게시판만」 위임 관리자가
+        // 남의 게시판 블라인드 글 첨부를 받는다.
+        return $this->hasBoardManagePermission($slug);
+    }
+
+    /**
      * 삭제된 글 원문 열람 가능 여부 — 게시판 관리자만.
      *
      * @param  Request  $request  HTTP 요청

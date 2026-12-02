@@ -414,6 +414,19 @@ return [
     ],
 
     // 사용자 활동 메시지
+    // RSS 피드
+    'feed' => [
+        'combined_description' => '이 사이트의 게시판 새 글을 모은 피드입니다.',
+    ],
+
+    // 새글 모음 (사용자·관리자 공용 응답 문구)
+    'board_new' => [
+        'fetch_success' => '새글 모음을 조회했습니다.',
+        'fetch_failed' => '새글 모음 조회에 실패했습니다.',
+        'delete_success' => '선택한 글과 댓글을 지웠습니다.',
+        'delete_failed' => '선택한 글과 댓글 삭제에 실패했습니다.',
+    ],
+
     'user_activities' => [
         'fetch_success' => '내 활동 게시글을 조회했습니다.',
         'fetch_failed' => '내 활동 게시글 조회에 실패했습니다.',
@@ -566,6 +579,20 @@ return [
             'purge_retention_disabled' => '삭제 첨부 보존기간이 1일 미만이어서 영구 정리를 수행하지 않았습니다.',
             'purge_dry_run' => '보존기간(:days일) 경과 삭제 첨부: :count건',
             'purge_done' => '보존기간(:days일) 경과 삭제 첨부 :scanned건 중 :deleted건을 영구 삭제했습니다. (실패 :failed건)',
+        ],
+        'recount' => [
+            'headers' => [
+                'board' => '게시판',
+                'posts' => '글 수',
+                'comments' => '댓글 수',
+            ],
+            'dry_run_done' => '재집계 대상 게시판 :total개 중 값이 바뀔 게시판은 :changed개입니다(저장하지 않았습니다).',
+            'done' => '재집계 대상 게시판 :total개 중 :changed개의 값을 고쳤습니다.',
+        ],
+        'new_prune' => [
+            'retention_disabled' => '새글 모음 보존 기간이 영구 보존(0)으로 설정돼 있어 지울 대상이 없습니다.',
+            'dry_run' => '보존 기간(:days일) 밖 새글 모음 집계 행: :count건 (저장하지 않았습니다)',
+            'done' => '보존 기간(:days일) 밖 새글 모음 집계 행 :count건을 지웠습니다.',
         ],
     ],
     // 게시판 모듈 시더 콘솔 출력

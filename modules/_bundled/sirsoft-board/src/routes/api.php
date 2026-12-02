@@ -6,6 +6,7 @@ use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardSettingsController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardThumbnailController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardTypeController;
+use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardNewController as AdminBoardNewController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\CommentController as AdminCommentController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\ContentMediaController as AdminContentMediaController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\DashboardController;
@@ -17,6 +18,7 @@ use Modules\Sirsoft\Board\Http\Controllers\Admin\ReactionTypeController as Admin
 use Modules\Sirsoft\Board\Http\Controllers\Admin\ReportController as AdminReportController;
 use Modules\Sirsoft\Board\Http\Controllers\User\AttachmentController as UserAttachmentController;
 use Modules\Sirsoft\Board\Http\Controllers\User\BoardController as UserBoardController;
+use Modules\Sirsoft\Board\Http\Controllers\User\BoardNewController as UserBoardNewController;
 use Modules\Sirsoft\Board\Http\Controllers\User\CommentController as UserCommentController;
 use Modules\Sirsoft\Board\Http\Controllers\User\ContentMediaController as UserContentMediaController;
 use Modules\Sirsoft\Board\Http\Controllers\User\PostController as UserPostController;
@@ -57,6 +59,22 @@ Route::prefix('boards')->middleware(['optional.sanctum', 'throttle:600,1'])->nam
     // 네비게이션 메뉴용 경량 게시판 목록 (id, name, slug만 반환)
     Route::get('/board-menu', [UserBoardController::class, 'boardMenu'])
         ->name('board-menu');
+
+    // 새글 모음 — 전체 게시판의 새 글·댓글 통합 목록. `/{slug}` 보다 먼저 선언해야 'new' 가
+    // 게시판 슬러그로 잡히지 않는다.
+    Route::get('/new', [UserBoardNewController::class, 'index'])
+        ->name('new.index');
+
+    // 새글 모음 골라 지우기 (사용자 화면의 관리자 전용 버튼)
+    //
+    // `admin` 미들웨어(관리자 영역 진입 게이트)를 걸지 않는다 — 이 호출은 사용자 화면에서 나가므로
+    // 그 게이트를 걸면 관리자가 사용자 화면에서 누른 버튼이 막힌다. 권한 type 이 `admin` 인 것은
+    // 「관리 동작」이라는 뜻이고 호출 위치와는 다른 축이다.
+    //
+    // 교차 게시판 자원이라 게시판별 권한이 아니라 모듈 레벨 권한을 쓴다(스크랩 관리와 동형).
+    Route::delete('/new', [UserBoardNewController::class, 'destroy'])
+        ->middleware(['auth:sanctum', 'permission:admin,sirsoft-board.new.manage'])
+        ->name('new.destroy');
 
     // 게시판 통계 API (홈 페이지용)
     Route::get('/stats', [UserBoardController::class, 'stats'])
@@ -382,6 +400,30 @@ Route::prefix('admin/scraps')->middleware(['auth:sanctum', 'admin', 'throttle:60
         ->whereNumber('id')
         ->middleware('permission:admin,sirsoft-board.scraps.manage')
         ->name('destroy');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Admin New Posts Routes (새글 모음 관리)
+|--------------------------------------------------------------------------
+|
+| 최종 URL 예시: /api/modules/sirsoft-board/admin/new
+| 최종 Name 예시: api.modules.sirsoft-board.admin.new.index
+|
+| 새글 모음은 전체 게시판을 가로질러 조회되므로 게시판별 권한이 아니라 모듈 레벨 권한
+| (sirsoft-board.new.*)을 쓴다 (스크랩 관리·신고 관리와 동형).
+|
+*/
+Route::prefix('admin/new')->middleware(['auth:sanctum', 'admin', 'throttle:600,1'])->name('admin.new.')->group(function () {
+    // 일괄 삭제 — /{id} 류보다 먼저 선언해야 'bulk' 가 id 로 잡히지 않는다
+    Route::delete('/bulk', [AdminBoardNewController::class, 'bulkDestroy'])
+        ->middleware('permission:admin,sirsoft-board.new.manage')
+        ->name('bulk-destroy');
+
+    // 전체 게시판 새 글·댓글 목록
+    Route::get('/', [AdminBoardNewController::class, 'index'])
+        ->middleware('permission:admin,sirsoft-board.new.view')
+        ->name('index');
 });
 
 /*
