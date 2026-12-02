@@ -113,15 +113,19 @@
           </cell>
         </column>
         <on type="change" event="onSelectionChange">
+          <!-- 체크한 행들을 전역에 모은다 — 위 일괄 삭제 버튼이 이 목록을 보고 잠기거나 풀린다 -->
           <set-state target="global" selectedIds="{{$args[0]}}"/>
         </on>
         <on type="change" event="onPageChange">
-          <!-- 쪽을 넘기면 화면에 없는 행이 선택된 채로 삭제에 실린다 — 함께 비운다 -->
-          <set-state target="global" :selectedIds="[]"/>
-          <!-- 쪽 이동은 이 자리에서 직접 한다(관리자 모듈·플러그인 목록과 같은 규약) -->
-          <navigate path="/admin/boards/new" :mergeQuery="true">
-            <query page="{{$args[0]}}"/>
-          </navigate>
+          <!-- 페이지 이동. 걸려 있던 검색·필터는 그대로 두고 번호만 바꾼다 -->
+          <sequence>
+            <!-- 쪽을 넘기면 화면에 없는 행이 선택된 채로 삭제에 실린다 — 함께 비운다 -->
+            <set-state target="global" :selectedIds="[]"/>
+            <!-- 쪽 이동은 이 자리에서 직접 한다(관리자 모듈·플러그인 목록과 같은 규약) -->
+            <navigate path="/admin/boards/new" :mergeQuery="true">
+              <query page="{{$args[0]}}"/>
+            </navigate>
+          </sequence>
         </on>
       </data-grid>
       <div data-ref="pagination_info" class="board:mt-4 board-text-label board:text-center">
@@ -129,5 +133,6 @@
       </div>
     </div>
   </slot>
+  <!-- 선택 항목 일괄 삭제 확인 창 — 표 위 「선택 삭제」가 고른 행 수를 채워 연다. 지우지 못한 항목은 사유별 건수로 돌려받는다 -->
   <modal src="partials/admin_board_new_index/_modal_bulk_delete.g7.html"/>
 </layout>

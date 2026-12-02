@@ -240,6 +240,7 @@
                         "blur_until_loaded": true,
                         "actions": [
                             {
+                                "comment": "체크한 행들을 전역에 모은다 — 위 일괄 삭제 버튼이 이 목록을 보고 잠기거나 풀린다",
                                 "type": "change",
                                 "event": "onSelectionChange",
                                 "handler": "setState",
@@ -249,6 +250,7 @@
                                 }
                             },
                             {
+                                "comment": "페이지 이동. 걸려 있던 검색·필터는 그대로 두고 번호만 바꾼다",
                                 "type": "change",
                                 "event": "onPageChange",
                                 "handler": "sequence",
@@ -498,6 +500,7 @@
     },
     "modals": [
         {
+            "comment": "선택 항목 일괄 삭제 확인 창 — 표 위 「선택 삭제」가 고른 행 수를 채워 연다. 지우지 못한 항목은 사유별 건수로 돌려받는다",
             "partial": "partials/admin_board_new_index/_modal_bulk_delete.json"
         }
     ]

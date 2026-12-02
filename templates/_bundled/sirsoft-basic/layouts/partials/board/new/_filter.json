@@ -60,6 +60,7 @@
             },
             "children": [
                 {
+                    "comment": "「전체」 — 글·댓글을 함께 본다. 기본값이라 질의에 view 가 없을 때도 이 칸이 켜져 보인다",
                     "type": "basic",
                     "name": "A",
                     "actions": [
@@ -104,6 +105,7 @@
                     ]
                 },
                 {
+                    "comment": "「글」 — 원글만 남긴다. 댓글 행이 빠지므로 총 건수도 함께 줄어든다",
                     "type": "basic",
                     "name": "A",
                     "actions": [
@@ -147,6 +149,7 @@
                     ]
                 },
                 {
+                    "comment": "「댓글」 — 댓글만 남긴다. 제목 칸에는 댓글 본문이 아니라 부모 글 제목이 「↳ 제목」으로 보인다",
                     "type": "basic",
                     "name": "A",
                     "actions": [
@@ -218,6 +221,7 @@
                     "text": "$t:board.new.filter.by_author|name={{(newList?.data?.data ?? []).find(r => r.author?.uuid === query.user)?.author?.name ?? ''}}"
                 },
                 {
+                    "comment": "칩의 × — 회원 질의만 뺀다. 칩 자체는 query.user 가 비면 사라지므로 따로 숨기지 않는다",
                     "type": "basic",
                     "name": "A",
                     "actions": [

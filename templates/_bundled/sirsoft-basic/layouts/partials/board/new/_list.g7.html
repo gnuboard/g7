@@ -102,6 +102,7 @@
       <responsive on="portable" class-merge="block space-y-2"/>
       <div data-each="item in {{newList?.data?.data ?? []}}" data-testid="new-card-m-{{item.type}}-{{item.target_id}}" class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-3 shadow-sm">
         <div class="flex items-start gap-2 min-w-0">
+          <!-- 행 선택(모바일) — PC 표와 같은 `유형:id` 키를 쓴다. 두 벌이 같은 선택 목록을 보므로 어느 쪽에서 골라도 선택 수가 함께 움직인다. -->
           <input data-if="{{newList?.data?.abilities?.can_manage === true}}" data-testid="new-select-row-m" type="checkbox" aria-label="$t:common.select_item|name={{item.title ?? ''}}" class="mt-0.5 w-4 h-4 flex-shrink-0 text-blue-600 border-gray-300 dark:border-gray-600 rounded focus:ring-blue-500" checked="{{(_local.newSelectedKeys ?? []).includes(item.type + ':' + item.target_id)}}">
             <on type="change">
               <set-state target="local" newSelectedKeys="{{(_local.newSelectedKeys ?? []).includes(item.type + ':' + item.target_id) ? (_local.newSelectedKeys ?? []).filter(v => v !== item.type + ':' + item.target_id) : [...(_local.newSelectedKeys ?? []), item.type + ':' + item.target_id]}}"/>
@@ -144,6 +145,7 @@
     <div data-ref="new_empty_no_result" data-testid="new-empty-no-result" data-if="{{!!newList?.data &amp;&amp; (newList?.data?.data ?? []).length === 0 &amp;&amp; ((query.view ?? 'all') !== 'all' || (query.board ?? '') !== '' || (query.user ?? '') !== '')}}" class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 py-16 text-center shadow-sm">
       <icon name="magnifying-glass" size="2xl" class="text-gray-300 dark:text-gray-600"/>
       <p class="mt-3 text-sm text-muted">$t:board.new.empty.no_result</p>
+      <!-- 조건 초기화 — 게시판·유형·회원 질의를 모두 떨구고 첫 쪽으로 돌아간다(병합하지 않는 이동이다). 선택도 함께 비운다 — 조건을 풀면 행 집합이 달라진다. -->
       <a data-testid="new-empty-reset" href="/boards/new" class="mt-3 inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-md border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
         <on type="click">
           <set-state target="local" :newSelectedKeys="[]"/>

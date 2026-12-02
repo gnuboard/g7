@@ -13,6 +13,7 @@
     </select>
     <!-- 유형 세그먼트 — 전체/글/댓글. 각 단추는 `<a href>` + navigate 라 가운데 클릭·새 탭도 동작한다. -->
     <div data-ref="new_view_segment" class="inline-flex rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden">
+      <!-- 「전체」 — 글·댓글을 함께 본다. 기본값이라 질의에 view 가 없을 때도 이 칸이 켜져 보인다 -->
       <a :mergeQuery="true" data-testid="new-view-all" href="/boards/new?view=all" class="{{(query.view ?? 'all') === 'all' ? 'px-3 py-2 text-sm bg-gray-900 dark:bg-white text-white dark:text-gray-900 font-medium' : 'px-3 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}}">
         <on type="click">
           <!-- 유형을 바꾸면 선택을 비운다 — 글 id 와 댓글 id 가 겹쳐 남을 수 있다 -->
@@ -23,6 +24,7 @@
         </on>
         <span>$t:board.new.filter.view.all</span>
       </a>
+      <!-- 「글」 — 원글만 남긴다. 댓글 행이 빠지므로 총 건수도 함께 줄어든다 -->
       <a :mergeQuery="true" data-testid="new-view-posts" href="/boards/new?view=posts" class="{{query.view === 'posts' ? 'px-3 py-2 text-sm bg-gray-900 dark:bg-white text-white dark:text-gray-900 font-medium border-l border-gray-300 dark:border-gray-600' : 'px-3 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 border-l border-gray-300 dark:border-gray-600'}}">
         <on type="click">
           <set-state target="local" :newSelectedKeys="[]"/>
@@ -32,6 +34,7 @@
         </on>
         <span>$t:board.new.filter.view.posts</span>
       </a>
+      <!-- 「댓글」 — 댓글만 남긴다. 제목 칸에는 댓글 본문이 아니라 부모 글 제목이 「↳ 제목」으로 보인다 -->
       <a :mergeQuery="true" data-testid="new-view-comments" href="/boards/new?view=comments" class="{{query.view === 'comments' ? 'px-3 py-2 text-sm bg-gray-900 dark:bg-white text-white dark:text-gray-900 font-medium border-l border-gray-300 dark:border-gray-600' : 'px-3 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 border-l border-gray-300 dark:border-gray-600'}}">
         <on type="click">
           <set-state target="local" :newSelectedKeys="[]"/>
@@ -46,6 +49,7 @@
     <div data-ref="new_user_chip" data-if="{{(query.user ?? '') !== ''}}" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300">
       <icon name="user" size="sm"/>
       <span data-testid="new-user-chip-label">$t:board.new.filter.by_author|name={{(newList?.data?.data ?? []).find(r => r.author?.uuid === query.user)?.author?.name ?? ''}}</span>
+      <!-- 칩의 × — 회원 질의만 뺀다. 칩 자체는 query.user 가 비면 사라지므로 따로 숨기지 않는다 -->
       <a :mergeQuery="true" data-testid="new-user-chip-clear" href="/boards/new" aria-label="$t:board.new.filter.clear_author" class="ml-0.5 hover:text-blue-900 dark:hover:text-blue-100">
         <on type="click">
           <!-- 회원 질의만 뺀다 — 게시판·유형 필터는 그대로 둔다(병합 이동) -->

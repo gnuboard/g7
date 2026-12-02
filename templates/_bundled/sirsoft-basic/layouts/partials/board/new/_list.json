@@ -464,6 +464,7 @@
                             },
                             "children": [
                                 {
+                                    "comment": "행 선택(모바일) — PC 표와 같은 `유형:id` 키를 쓴다. 두 벌이 같은 선택 목록을 보므로 어느 쪽에서 골라도 선택 수가 함께 움직인다.",
                                     "type": "basic",
                                     "name": "Input",
                                     "if": "{{newList?.data?.abilities?.can_manage === true}}",
@@ -707,6 +708,7 @@
                     "text": "$t:board.new.empty.no_result"
                 },
                 {
+                    "comment": "조건 초기화 — 게시판·유형·회원 질의를 모두 떨구고 첫 쪽으로 돌아간다(병합하지 않는 이동이다). 선택도 함께 비운다 — 조건을 풀면 행 집합이 달라진다.",
                     "type": "basic",
                     "name": "A",
                     "actions": [
