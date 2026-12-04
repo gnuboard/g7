@@ -92,6 +92,8 @@ return [
         'necessary_storage_invalid_key' => '保存キーの形式が正しくないため破棄しました(英数字・_ . : @ + - で128文字以内、前方一致は末尾に * を1つ): :items',
         'expose_not_array' => 'expose 宣言が配列ではないため、最初の画面にテンプレート設定を埋め込みません(キー名の配列で記述してください)',
         'expose_missing_engine_keys' => 'template.json にある :keys が expose 宣言にないため、最初の画面で API の往復が1回残ります',
+        'settings_css_unscoped' => '設定画面 CSS の :count 件のルールが画面ルート :scope の外にあり、管理画面全体のレスポンシブ規則を上書きする可能性があります — 設定 CSS は画面ルートのクラス内に範囲を狭めてください: :samples',
+        'preview_isolation_missing' => 'このテンプレートの CSS（画面 CSS または設定 CSS）が @layer を使っていますが editor-spec.json に previewIsolation.flattenLayers の宣言がないため、レイアウトエディタのプレビューでこのテンプレート CSS が加工されずに管理画面へ読み込まれます',
         'declaration_hint' => '拡張機能が宣言した値の誤りのため、再実行しても変わりません — 拡張機能の開発者に知らせてください',
     ],
     'dependency_status' => [

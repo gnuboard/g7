@@ -20,6 +20,14 @@ import {
 import { LayoutEditorProvider, useLayoutEditor } from '../../LayoutEditorContext';
 import type { NodeSource } from '../../utils/layoutTreeUtils';
 
+// 꺼 둔 템플릿 폴백은 `fetchAdminEditorJson` → `getApiClient().get()` 으로 나간다(공개 #167).
+const { apiClient } = vi.hoisted(() => ({
+  apiClient: { get: vi.fn() },
+}));
+vi.mock('../../../../api/ApiClient', () => ({
+  getApiClient: () => apiClient,
+}));
+
 function makeWrapper(): React.FC<{ children: React.ReactNode }> {
   return ({ children }) =>
     React.createElement(LayoutEditorProvider, { templateIdentifier: 'sirsoft-admin_basic', initialLocale: 'ko', children });
@@ -375,6 +383,57 @@ describe('useExtensionDocument — 로드/저장', () => {
     // G3 — 호스트 raw 가 문서에 보존돼 호스트 바인딩 샘플 해석에 쓰인다.
     expect(doc.hostRaw && typeof doc.hostRaw === 'object').toBe(true);
     //  호스트에 이 확장 주입 노드가 존재 → 'ok'(시각 편집 가능 후보).
+    expect(doc.editability).toBe('ok');
+  });
+
+  // @scenario edit_mode=extension, extension_type=extension_point, host_layout_count=single_host
+  // @effects editor_extension_host_served_for_inactive_template
+  it('꺼 둔 템플릿 — 공개 호스트 경로가 404 면 관리자 편집기 경로로 받아 그대로 병합한다', async () => {
+    fetchSpy.mockImplementation((url: string) => {
+      if (url.includes('/layout-extensions/')) {
+        return Promise.resolve(
+          extResponse({
+            id: 7,
+            extension_type: 'extension_point',
+            lock_version: 2,
+            content: JSON.stringify({
+              extension_point: 'header_ext',
+              components: [{ id: 'ext-frag', type: 'basic', name: 'Span' }],
+            }),
+            host_layouts: ['admin_home'],
+          }),
+        );
+      }
+
+      // 꺼 둔 템플릿의 공개 레이아웃 경로는 404 다(`PublicLayoutController` 활성 게이트).
+      return Promise.resolve({ ok: false, status: 404, json: async () => ({ success: false }) });
+    });
+
+    // 관리자 편집기 경로는 같은 산출(`getLayoutForEditor`)을 낸다 — `fetchAdminEditorJson` 은 봉투의 data 를 돌려준다.
+    apiClient.get.mockResolvedValue({
+      data: {
+        components: [
+          { id: 'host-header', name: 'Div', __source: { kind: 'base' } },
+          { id: 'host-ext-old', name: 'Span', __source: { kind: 'extension', extensionId: 7 } },
+        ],
+        lock_version: 0,
+      },
+    });
+
+    const { result } = renderHook(() => combinedHook(), { wrapper: makeWrapper() });
+    enterExtension(result, '7');
+    await waitFor(() => expect(result.current.document.document).not.toBeNull());
+
+    // 관리자 경로로 호스트 이름을 그대로 물어봤다.
+    expect(apiClient.get).toHaveBeenCalled();
+    expect(String(apiClient.get.mock.calls[0][0])).toContain('/api/admin/templates/sirsoft-admin_basic/editor/layout/admin_home');
+
+    const doc = result.current.document.document!;
+    const ids = doc.components.map((n: any) => n.id);
+    // 폴백 산출이 공개 경로와 같은 모양이라 병합·잠금 판정이 그대로 성립한다.
+    expect(ids).toContain('host-header');
+    expect(ids).toContain('host-ext-old');
+    // 폴백을 지우면 호스트가 null → editability 가 'pending' 에 머물러 이 단정이 red 가 된다.
     expect(doc.editability).toBe('ok');
   });
 

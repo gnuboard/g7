@@ -69,6 +69,7 @@ import {
 } from './scrollRestorationValue';
 import { deriveInheritedSeo, seoOwnForPersist } from './seoOwnValue';
 import { suffixed } from '../../../../support/assetUrl';
+import { fetchEditorTemplateConfig } from '../../../../support/adminEditorAsset';
 
 /** 9탭 키 — 헤더 와이어프레임 순서 (scroll 은 engine-v1.85.0) */
 export type PageSettingsTabKey =
@@ -148,13 +149,10 @@ const TAB_LABEL_KEY: Record<PageSettingsTabKey, string> = {
 async function fetchTemplateErrorCodes(templateIdentifier: string): Promise<string[]> {
   if (typeof fetch !== 'function' || !templateIdentifier) return [];
   try {
-    const response = await fetch(
-      suffixed(`/api/templates/${encodeURIComponent(templateIdentifier)}/config`, 'json'),
-      { credentials: 'same-origin', headers: { Accept: 'application/json' } },
-    );
-    if (!response.ok) return [];
-    const body = await response.json().catch(() => null);
-    const map = body?.data?.errorHandling ?? body?.errorHandling;
+    // 꺼진 템플릿은 공개 config 경로가 404 라 관리자 경로로 폴백한다 — 폴백이 없으면 〔템플릿〕 출처
+    // 오류 코드가 하나도 뜨지 않아 이 화면에서 템플릿 수준 오류 처리를 덮어쓸 수 없다(공개 #167)
+    const body = await fetchEditorTemplateConfig(templateIdentifier);
+    const map = body?.errorHandling;
     return map && typeof map === 'object' && !Array.isArray(map) ? Object.keys(map) : [];
   } catch {
     return [];
@@ -201,13 +199,10 @@ async function fetchTemplateScrollRestoration(
 ): Promise<ScrollRestorationValue | undefined> {
   if (typeof fetch !== 'function' || !templateIdentifier) return undefined;
   try {
-    const response = await fetch(
-      suffixed(`/api/templates/${encodeURIComponent(templateIdentifier)}/config`, 'json'),
-      { credentials: 'same-origin', headers: { Accept: 'application/json' } },
-    );
-    if (!response.ok) return undefined;
-    const body = await response.json().catch(() => null);
-    const value = body?.data?.scroll_restoration ?? body?.scroll_restoration;
+    // 꺼진 템플릿은 공개 config 경로가 404 라 관리자 경로로 폴백한다 — 폴백이 없으면 제작자가
+    // 배포한 초깃값이 보이지 않아 운영자가 무엇을 바꾸는지 모른 채 고친다(공개 #167)
+    const body = await fetchEditorTemplateConfig(templateIdentifier);
+    const value = body?.scroll_restoration;
     return value && typeof value === 'object' && !Array.isArray(value) ? (value as ScrollRestorationValue) : undefined;
   } catch {
     return undefined;

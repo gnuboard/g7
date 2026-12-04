@@ -35,8 +35,8 @@ import {
 } from '../devtools/editorTrackers';
 import { setPendingValue, setPendingValues } from './pendingCustomTranslations';
 import { TranslationEngine } from '../../TranslationEngine';
-import { suffixed } from '../../../support/assetUrl';
 import { withBasePrefix } from '../../../support/assetUrl';
+import { fetchEditorTemplateConfig } from '../../../support/adminEditorAsset';
 import {
   stripBindingTokens,
   buildParamizedKeyText,
@@ -740,11 +740,10 @@ export async function bustTranslationCache(
     // 방금 만든 키가 영영 안 보인다. config.json(비캐시)이
     // 최신 cache_version 을 노출하므로 그것을 읽어 엔진 버전을 갱신한 뒤 재로드한다.
     try {
-      const cfg = await fetch(
-        suffixed(`/api/templates/${encodeURIComponent(templateIdentifier)}/config`, 'json'),
-        { headers: { Accept: 'application/json' }, credentials: 'same-origin' },
-      ).then((r) => (r.ok ? r.json() : null));
-      const v = cfg?.data?.cache_version ?? cfg?.cache_version;
+      // 꺼진 템플릿은 공개 config 경로가 404 라 관리자 경로로 폴백한다 — 폴백이 없으면 방금 만든
+      // 키가 옛 캐시 키에 갇혀 영영 안 보인다(공개 #167, 바로 아래 lang 폴백과 같은 이유)
+      const cfg = await fetchEditorTemplateConfig(templateIdentifier);
+      const v = cfg?.cache_version;
       if (typeof v === 'number' && v > 0) {
         engine.setCacheVersion(v);
         const w = window as unknown as { G7Config?: { cache_version?: number } };
@@ -753,7 +752,8 @@ export async function bustTranslationCache(
     } catch {
       // config 조회 실패 — 아래 bustCache(_=ts) 만으로 폴백 시도.
     }
-    await engine.loadTranslations(templateIdentifier, loc, '/api', true);
+    // 꺼진 템플릿은 공개 lang 경로가 404 다 — 편집 권한 가드된 관리자 경로로 폴백한다(공개 #167)
+    await engine.loadTranslations(templateIdentifier, loc, '/api', true, { adminFallback: true });
   } catch {
     // degrade — 재로드 실패해도 재렌더는 시도(다음 진입 시 최신 사전 로드).
   }

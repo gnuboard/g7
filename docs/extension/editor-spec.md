@@ -290,6 +290,18 @@ prop 자리에 `{{...}}` 표현식이나 설정 참조가 저장돼 있으면, �
 
 템플릿이 다크 모드를 어떻게 표현하는지 선언한다. `strategy`: `ancestor-class`(조상 클래스, Tailwind `.dark`) / `media-query` / `none`(다크 미지원 — 편집기 다크 탭 비노출). `previewIsolation`(`rewriteSelector` → `replaceWith`, `flattenLayers`)은 편집기 프리뷰를 admin 호스트의 `html.dark` 조상과 독립적으로 격리하기 위한 셀렉터 치환 규칙이다. `flattenLayers: true` 는 CSS 의 층 이름(Tailwind `theme`·`base`·`utilities` 등)을 프리뷰 층 `g7-preview` 하나로 모은다 — 관리자 화면 CSS 의 같은 층 이름과 순서가 섞이지 않고, 확장 CSS 의미 칸(`g7-extension`)보다는 아래에 놓인다. 코어 CSS 서빙 API 가 이 선언대로 편집기용 CSS 의 다크 셀렉터를 프리뷰 전용 마커로 치환해 서빙한다(사용자 페이지 CSS 는 원본 그대로 — 무영향).
 
+**`@layer` 를 쓰는 사용자 템플릿은 `previewIsolation.flattenLayers` 를 선언한다(7.2.2+).** 템플릿의 화면 CSS
+(템플릿 뿌리의 dist/css/components.css)나 설정 CSS(dist/settings/settings.css)에 `@layer` 가 있는데 이 선언이 없으면,
+편집기 미리보기가 그 CSS 를 층 가공 없이 관리자 화면 문서에 실어 같은 층 이름(`utilities`·`components` 등)끼리
+순서로 겨루게 된다 — 관리자 화면의 반응형 변형 규칙이 「나중에 왔다」는 이유로 밀린다(공개 #167 과 같은 기전).
+그래서 **설치·업데이트 검증이 경고를 낸다**(설치 자체는 성공한다). 경고는 실제로 평탄화가 도는 조건과 같게
+판정한다 — `darkMode.previewIsolation` **안**에 `flattenLayers: true` 와 비어 있지 않은 `rewriteSelector`·
+`replaceWith` 가 모두 있고 `darkMode.strategy` 가 `none` 이 아닐 때만 「선언했다」로 본다. 최상위
+`previewIsolation` 은 스키마가 아니므로 인정하지 않고, `editor-spec.json` 파일을 아예 두지 않은 것도
+미선언으로 본다. `strategy: "none"`(다크 미지원)이면 치환이 돌지 않으므로 그 템플릿은 경고 대상이다 —
+다크를 쓰지 않더라도 층 평탄화가 필요하면 `strategy` 를 `ancestor-class`·`media-query` 로 선언한다.
+명세를 `$include` 로 여러 조각에 나눠도 합본해 읽으므로 `darkMode` 를 조각으로 분리해도 된다.
+
 **화면 폭 조건은 선언하지 않는다.** 다크와 달리 화면 폭은 편집기가 자동으로 격리한다 — 편집기가 떠 있는 동안
 문서의 스타일시트에서 폭 `@media` 와 `vw` 를 프리뷰 영역 폭 기준으로 나눠 두고, 편집기를 벗어나면 원래대로
 돌린다. 설정 키는 없고 CSS 제작 방식(일반 CSS·Bootstrap·Tailwind·CSS-in-JS)과 무관하다. 특정 시트를 빼려면

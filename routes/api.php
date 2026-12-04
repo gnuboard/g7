@@ -1225,9 +1225,21 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'check.user_status', 'admin'
         Route::dualSuffix('{identifier}/editor/routes', 'json', [AdminTemplateAssetController::class, 'serveRoutes'])
             ->middleware('permission:admin,core.templates.layouts.edit')
             ->name('api.admin.templates.editor-routes');
+        // template.json — 공개 `templates/{id}/config.json` 은 꺼진 템플릿에 404 라, 편집기가 그 템플릿의
+        // 오류 코드 목록·scroll_restoration 초깃값·최신 cache_version 을 못 읽었다(공개 #167 묶음 D2 잔여).
+        Route::dualSuffix('{identifier}/editor/config', 'json', [AdminTemplateAssetController::class, 'serveConfig'])
+            ->middleware('permission:admin,core.templates.layouts.edit')
+            ->name('api.admin.templates.editor-config');
         Route::dualSuffix('{identifier}/editor/editor-spec', 'json', [AdminTemplateAssetController::class, 'serveEditorSpec'])
             ->middleware('permission:admin,core.templates.layouts.edit')
             ->name('api.admin.templates.editor-spec');
+        // 병합된 레이아웃 문서 — 공개 `layouts/{템플릿}/{이름}` 은 꺼진 템플릿에 404 라, 다른 자원이 모두
+        // 관리자 경로로 복구돼도 캔버스가 「레이아웃을 찾을 수 없습니다」로 끝나 편집이 성립하지 않았다.
+        // `{name}` 은 `auth/login` 처럼 슬래시를 포함한다 — 형제 레이아웃 라우트와 같은 정규식을 쓴다.
+        Route::dualSuffix('{identifier}/editor/layout/{name}', 'json', [AdminTemplateAssetController::class, 'serveLayout'])
+            ->middleware('permission:admin,core.templates.layouts.edit')
+            ->where('name', '[a-zA-Z0-9_/\.\-]+')
+            ->name('api.admin.templates.editor-layout');
         Route::dualSuffix('{identifier}/editor/lang/{locale}', 'json', [AdminTemplateAssetController::class, 'serveLanguage'])
             ->middleware('permission:admin,core.templates.layouts.edit')
             ->name('api.admin.templates.editor-lang');
@@ -1293,6 +1305,13 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'check.user_status', 'admin'
         Route::put('{identifier}/settings', [AdminTemplateSettingsController::class, 'update'])->middleware('permission:admin,core.templates.settings')->name('api.admin.templates.settings.update');
         Route::post('{identifier}/settings/reset', [AdminTemplateSettingsController::class, 'reset'])->middleware('permission:admin,core.templates.settings')->name('api.admin.templates.settings.reset');
         Route::get('{identifier}/settings/layout', [AdminTemplateSettingsController::class, 'layout'])->middleware('permission:admin,core.templates.read')->name('api.admin.templates.settings.layout');
+        // 설정 화면 문구 — 그 템플릿 것만 `{템플릿id}.{묶음}` 으로 감싸 내준다 (공개 #167).
+        // 종전에는 무인증 공개 다국어 응답에 설치된 전 템플릿분이 함께 실려 꺼진 템플릿의 존재와 문구가 밖으로 나갔다.
+        // 로케일 형식은 언어팩 설치 규칙(BCP 47)과 같다 — 공개 다국어 라우트와 같은 패턴을 쓴다.
+        Route::dualSuffix('{identifier}/settings/lang/{locale}', 'json', [AdminTemplateSettingsController::class, 'language'])
+            ->where('locale', LocaleTag::PATTERN_BODY)
+            ->middleware('permission:admin,core.templates.read')
+            ->name('api.admin.templates.settings.lang');
         Route::get('{templateName}/check-modified-layouts', [AdminTemplateController::class, 'checkModifiedLayouts'])->middleware('permission:admin,core.templates.read')->name('api.admin.templates.check-modified-layouts');
         Route::post('{templateName}/update', [AdminTemplateController::class, 'performUpdate'])->middleware('permission:admin,core.templates.install')->middleware('deny.stage')->name('api.admin.templates.update');
         Route::post('{templateName}/update/preview', [AdminTemplateController::class, 'performUpdatePreview'])->middleware('permission:admin,core.templates.install')->middleware('deny.stage')->name('api.admin.templates.update.preview');

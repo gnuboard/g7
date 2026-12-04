@@ -25,6 +25,7 @@ use App\Extension\Concerns\ResolvesUpdateCoreCompatibility;
 use App\Extension\Concerns\TracksGithubVersionCheckError;
 use App\Extension\Helpers\DependencyEnricher;
 use App\Extension\Helpers\DependencyVersionWarnings;
+use App\Extension\Helpers\EditorSpecAssembler;
 use App\Extension\Helpers\ExtensionBackupHelper;
 use App\Extension\Helpers\ExtensionInstallRollbackHelper;
 use App\Extension\Helpers\ExtensionOperationLock;
@@ -62,6 +63,7 @@ use App\Support\StateContracts;
 use App\Support\Template\ColorSchemeDeclaration;
 use App\Support\Template\ExtensionCssOverrideResolver;
 use App\Support\Template\TemplateSettingCollections;
+use App\Support\Template\TemplateSettingsCssScope;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -658,6 +660,149 @@ class TemplateManager implements TemplateManagerInterface
     }
 
     /**
+     * 설정 화면 묶음 CSS 가 화면 뿌리 클래스 안에 갇혀 있는지 검사합니다 (공개 #167).
+     *
+     * 설치·업데이트를 **막지 않고** 경고로만 알린다 — 기존 사이트가 업데이트 뒤 템플릿을 못 쓰게 되는 쪽이 더 나쁘다.
+     * 저장소가 배포하는 번들 템플릿은 하네스(`check-template-settings-css-scope.cjs` · audit
+     * `template-settings-css-scope`)가 차단하고, 설치본·제3자 템플릿은 이 경고가 본다.
+     *
+     * 왜 보는가: 설정 CSS 의 범위 없는 유틸리티가 관리자 화면에 실리면, 같은 `@layer utilities`·같은 특이도(0,1,0)인
+     * 활성 관리자 템플릿의 반응형 변형 규칙(`lg:grid-cols-4` 등)을 「나중에 왔다」는 이유로 이긴다. 빌드도 테스트도
+     * 조용하고 1024px 이상에서 브라우저를 열어야만 드러난다.
+     *
+     * 뿌리 클래스는 `template.json` 의 `assets.settings_scope` 선언이 있으면 그 값, 없으면 `.{식별자}-settings`.
+     * 선언은 `assets.css` 와 **나란히** 둔다 — `assets.css` **안**에 넣으면 그 키가 CSS 경로 배열로 소비돼
+     * 그 템플릿 스타일시트 선언이 사라진다(`CollectsTemplateStylesheets`·`SeoRenderer`).
+     * 판정식은 하네스 검사기와 같다 — 한쪽만 바꾸면 「저장소는 통과, 설치는 경고」가 갈린다.
+     *
+     * @param  string  $identifier  템플릿 식별자
+     * @param  array<string, mixed>  $manifest  template.json 데이터
+     * @param  bool  $reportWarnings  설치·업데이트처럼 운영자에게 알릴 작업이면 true
+     * @return array<int, string> 경고 사유 (없으면 빈 배열)
+     */
+    public static function settingsCssScopeWarnings(string $identifier, array $manifest, bool $reportWarnings = false): array
+    {
+        $cssPath = base_path('templates/'.$identifier.'/dist/settings/settings.css');
+
+        if (! File::exists($cssPath)) {
+            return [];
+        }
+
+        $scope = TemplateSettingsCssScope::rootClass($identifier, $manifest);
+        $violations = TemplateSettingsCssScope::violations((string) File::get($cssPath), $scope);
+
+        if ($violations === []) {
+            return [];
+        }
+
+        $samples = implode(', ', array_slice($violations, 0, 5));
+        $reason = LifecycleWarnings::reason(
+            'extensions.warnings.settings_css_unscoped',
+            ['count' => count($violations), 'scope' => $scope, 'samples' => $samples],
+            $samples
+        );
+
+        Log::warning('템플릿 설정 화면 CSS 가 화면 뿌리 밖 규칙을 냅니다', [
+            'template' => $identifier,
+            'scope' => $scope,
+            'count' => count($violations),
+            'samples' => array_slice($violations, 0, 10),
+        ]);
+
+        if ($reportWarnings) {
+            // 템플릿 빌드 산출물이 규약을 어긴 것이라 다시 실행해도 같다 — 템플릿 개발자가 고칠 선언으로 표시한다
+            LifecycleWarnings::current()->declaration('settings_css_scope', $identifier, $reason);
+        }
+
+        return [$reason];
+    }
+
+    /**
+     * 사용자 템플릿이 `@layer` 를 쓰는데 `previewIsolation.flattenLayers` 선언이 없는지 검사합니다 (공개 #167).
+     *
+     * 레이아웃 편집기 미리보기는 사용자 템플릿 CSS 를 **관리자 문서 안에** 싣는다. `editor-spec.json` 의
+     * `previewIsolation.flattenLayers` 선언이 있으면 코어가 레이어를 평탄화해 `g7-preview` 층에 담지만, 선언이 없으면
+     * 가공 없이 실려 그 템플릿의 `@layer utilities` 가 관리자 템플릿의 같은 레이어와 한자리에 들어간다 — 공개 #167 과 같은
+     * 기전이 편집기를 연 동안 성립한다.
+     *
+     * 설치·업데이트를 막지 않고 경고로만 알린다.
+     *
+     * @param  string  $identifier  템플릿 식별자
+     * @param  array<string, mixed>  $manifest  template.json 데이터
+     * @param  bool  $reportWarnings  설치·업데이트처럼 운영자에게 알릴 작업이면 true
+     * @return array<int, string> 경고 사유 (없으면 빈 배열)
+     */
+    public static function previewIsolationWarnings(string $identifier, array $manifest, bool $reportWarnings = false): array
+    {
+        // 관리자 템플릿은 미리보기 대상이 아니다 — 편집기가 싣는 것은 편집 대상(사용자) 템플릿 CSS 다
+        if (($manifest['type'] ?? 'user') !== 'user') {
+            return [];
+        }
+
+        $cssPath = base_path('templates/'.$identifier.'/dist/settings/settings.css');
+        $componentsCssPath = base_path('templates/'.$identifier.'/dist/css/components.css');
+        $usesLayers = false;
+
+        foreach ([$componentsCssPath, $cssPath] as $path) {
+            if (File::exists($path) && str_contains((string) File::get($path), '@layer ')) {
+                $usesLayers = true;
+
+                break;
+            }
+        }
+
+        if (! $usesLayers) {
+            return [];
+        }
+
+        // 명세 파일이 **아예 없는** 것도 「미선언」이다 — 편집기는 그 템플릿 CSS 를 그대로 싣고
+        // 평탄화는 선언이 있을 때만 돈다. 파일 부재를 통과시키면 이 검사의 모집단이 「파일은 있고
+        // 선언만 빠진」 부분집합으로 좁아져, 공개 #167 과 같은 기전을 막겠다는 목적을 못 지킨다.
+        // 분할 명세(`$include`)를 합쳐 읽는다 — manifest 만 디코드하면 `darkMode` 블록을 조각으로 분리한
+        // 템플릿이 **선언했는데도** 경고를 받는다(거짓 경고). 서빙 쪽 선례와 같은 합본기를 쓴다.
+        $specPath = base_path('templates/'.$identifier.'/editor-spec.json');
+        $spec = File::exists($specPath) ? EditorSpecAssembler::assemble($specPath) : null;
+
+        // 판정은 **실제로 평탄화가 도는 조건과 같아야** 한다. 편집기 CSS 서빙
+        // (`AdminTemplateAssetController::resolveDarkPreviewIsolation()`)은 ① `darkMode` 가 배열
+        // ② `strategy !== 'none'` ③ `darkMode.previewIsolation` 이 배열 ④ `rewriteSelector`·`replaceWith`
+        // 가 둘 다 비어 있지 않음 — 넷을 **모두** 요구한다. 종전 판정은 최상위 `previewIsolation` 도
+        // 받아 주고 `flattenLayers` 하나만 보아, 그 사이에 걸린 템플릿을 「선언했다」로 통과시켰다.
+        // 그러면 경고도 없고 평탄화도 안 돌아 이 검사가 막겠다고 한 기전이 그대로 성립한다(fail-open).
+        $dark = is_array($spec) ? ($spec['darkMode'] ?? null) : null;
+        $isolation = is_array($dark) && ($dark['strategy'] ?? null) !== 'none'
+            ? ($dark['previewIsolation'] ?? null)
+            : null;
+        $rewrite = is_array($isolation) ? ($isolation['rewriteSelector'] ?? null) : null;
+        $replace = is_array($isolation) ? ($isolation['replaceWith'] ?? null) : null;
+
+        if (
+            is_array($isolation)
+            && ($isolation['flattenLayers'] ?? false) === true
+            && is_string($rewrite) && $rewrite !== ''
+            && is_string($replace) && $replace !== ''
+        ) {
+            return [];
+        }
+
+        $reason = LifecycleWarnings::reason(
+            'extensions.warnings.preview_isolation_missing',
+            [],
+            'previewIsolation.flattenLayers'
+        );
+
+        Log::warning('템플릿이 @layer 를 쓰는데 previewIsolation.flattenLayers 선언이 없습니다', [
+            'template' => $identifier,
+        ]);
+
+        if ($reportWarnings) {
+            LifecycleWarnings::current()->declaration('preview_isolation', $identifier, $reason);
+        }
+
+        return [$reason];
+    }
+
+    /**
      * 활성화된 템플릿을 반환합니다.
      *
      * @param  string  $type  템플릿 타입 ('admin' 또는 'user')
@@ -748,6 +893,12 @@ class TemplateManager implements TemplateManagerInterface
 
                 // 셸에 미리 실을 키 선언(template.json expose) 검사 — 설치는 막지 않고 경고로만 알린다
                 self::exposeDeclarationWarnings($template, $templateName, reportWarnings: true);
+
+                // 설정 화면 CSS 범위·편집기 미리보기 격리 선언 검사 — 설치는 막지 않고 경고로만 알린다 (공개 #167).
+                // 기존 사이트가 업데이트 뒤 템플릿을 못 쓰게 되는 쪽이 더 나쁘다. 저장소가 배포하는 번들 템플릿은
+                // 하네스(check-template-settings-css-scope.cjs · audit template-settings-css-scope)가 차단한다.
+                self::settingsCssScopeWarnings($templateName, $template, reportWarnings: true);
+                self::previewIsolationWarnings($templateName, $template, reportWarnings: true);
 
                 // 레이아웃 검증 (설치 전 모든 레이아웃 파일 유효성 검사) — 7.0 JSON 의 깨진 조각 참조는 경고로 모은다
                 $this->lastLayoutWarnings = [];
@@ -4163,6 +4314,9 @@ class TemplateManager implements TemplateManagerInterface
                 self::normalizeNecessaryStorage($template['necessary_storage'] ?? null, $identifier, reportWarnings: true);
                 // 셸에 미리 실을 키 선언(template.json expose) 검사 — 설치와 같이 경고로만 알린다
                 self::exposeDeclarationWarnings($template, $identifier, reportWarnings: true);
+                // 새 판의 설정 화면 CSS 범위·편집기 미리보기 격리 선언 검사 — 설치와 같이 경고로만 알린다 (공개 #167)
+                self::settingsCssScopeWarnings($identifier, $template, reportWarnings: true);
+                self::previewIsolationWarnings($identifier, $template, reportWarnings: true);
             }
 
             // 새 판이 요구하는 의존 확장 버전 검사 — 모자라면 경고만 하고 갱신은 그대로 둔다(일괄 업데이트처럼 의존 확장이

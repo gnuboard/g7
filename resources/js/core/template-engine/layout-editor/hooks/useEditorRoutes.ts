@@ -260,7 +260,8 @@ export function useEditorRoutes(options: UseEditorRoutesOptions): void {
     const targetLangPromise =
       translationEngine && templateIdentifier !== translationContext?.templateId
         ? translationEngine
-            .loadTranslations(templateIdentifier, targetLocale)
+            // 꺼진 템플릿은 공개 lang 경로가 404 다 — 편집 권한 가드된 관리자 경로로 폴백한다(공개 #167)
+            .loadTranslations(templateIdentifier, targetLocale, '/api', false, { adminFallback: true })
             .then(() => {
               logger.log('편집 대상 lang 로드 완료', { targetTemplate: templateIdentifier, locale: targetLocale });
             })

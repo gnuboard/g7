@@ -179,6 +179,47 @@ export function templateAsset(identifier: string, path: string, version?: number
 }
 
 /**
+ * 템플릿 설정 화면 부품 묶음(JS·CSS) 주소 2개를 만듭니다 (공개 #167).
+ *
+ * 종전에는 서버가 설치된 전 템플릿의 묶음 주소를 `G7Config.templateSettingsAssets` 로 내려
+ * 관리자 화면 전체에 미리 실었다. 그 결과 다른 템플릿의 `settings.css` 가 활성 관리자 템플릿의
+ * 반응형 변형 규칙을 이겼다. 이제 엔진이 설정 화면에 들어갈 때 **그 템플릿 주소만** 여기서
+ * 조립한다 — 목록을 받지 않으므로 서버는 그 키를 빈 배열로 남긴다.
+ *
+ * 규약 경로는 코어 상수와 같은 값이다 — `App\Extension\Template\TemplateSettingsSchema::SETTINGS_ASSETS`
+ * (묶음 안 이름 settings/settings.iife.js · settings/settings.css). 한쪽만 바꾸면 설정 화면이 조용히 비므로
+ * 양쪽 주석에 서로를 적어 둔다.
+ *
+ * 정적 게시(bake) 모드는 서버 `AssetUrl::templateAsset()` 과 같은 우선순위를 따른다 — 게시본이
+ * 있으면 그 경로를, 없으면 API 경로를 쓴다. 게시본이 GC 로 사라진 경우의 폴백은 호출부
+ * (`ModuleAssetLoader.loadBundle()` 의 `staticToLegacy`)가 이미 갖고 있다.
+ *
+ * @param identifier 템플릿 식별자
+ * @param version 캐시 무효화 버전 (생략 시 `G7Config.cache_version`)
+ * @returns 묶음 JS·CSS 주소
+ * @since engine-v1.99.5
+ */
+export function templateSettingsAssetUrls(
+    identifier: string,
+    version?: number | string | null,
+): { js: string; css: string } {
+    const effectiveVersion =
+        version !== undefined ? version : ((globalThis as any)?.G7Config?.cache_version ?? null);
+
+    const build = (relative: string): string => {
+        // 서버와 같은 순서 — 정적 게시본 우선, 없으면 API 경로(자산 URL 모드·마운트 접두사 반영)
+        const staticUrl = extStaticUrl(`templates/${identifier}/assets/${relative}`);
+
+        return staticUrl ?? templateAsset(identifier, relative, effectiveVersion);
+    };
+
+    return {
+        js: build('settings/settings.iife.js'),
+        css: build('settings/settings.css'),
+    };
+}
+
+/**
  * 템플릿 자산 **디렉토리** URL 을 생성합니다.
  *
  * AMD 로더처럼 "디렉토리 접두에 `/파일명` 을 이어 붙이는" 소비자를 위한 것이다

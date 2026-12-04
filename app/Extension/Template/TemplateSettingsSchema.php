@@ -165,8 +165,14 @@ final class TemplateSettingsSchema
     /**
      * 템플릿이 공급한 설정 화면 부품 묶음 중 실제로 빌드된 파일의 `dist/` 상대 경로를 돌려줍니다.
      *
-     * 규약 경로는 고정이다(`templates/{id}/dist/settings/settings.iife.js`·`templates/{id}/dist/settings/settings.css`). 관리자 화면이 설치된 템플릿
-     * (꺼진 것 포함) 묶음을 플러그인 묶음처럼 싣는다.
+     * 규약 경로는 고정이다(`templates/{id}/dist/settings/settings.iife.js`·`templates/{id}/dist/settings/settings.css`).
+     *
+     * **7.2.2+ — 관리자 셸은 이 목록을 더 이상 싣지 않는다**(공개 #167). 종전에는 설치된 템플릿(꺼진 것 포함)
+     * 묶음을 플러그인 묶음처럼 관리자 화면 전체에 미리 실어, 그 CSS 가 관리자 템플릿의 반응형 유틸리티를
+     * 덮었다. 이제 설정 화면이 **진입할 때** 위 규약 경로를 스스로 조립해 그 템플릿 것만 싣고
+     * (`resources/js/core/support/assetUrl.ts` 의 `templateSettingsAssetUrls()`),
+     * `G7Config.templateSettingsAssets` 는 공개 계약 호환으로 빈 배열로 남는다.
+     * 꺼진 템플릿에 이 두 파일만 내주는 서빙 게이트는 {@see self::isSettingsAssetPath()} 가 그대로 쓴다.
      *
      * @param  string  $identifier  템플릿 식별자
      * @param  string|null  $templateRoot  템플릿 디렉토리

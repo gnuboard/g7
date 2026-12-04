@@ -49,6 +49,7 @@ import { readConflictVersion } from '../utils/conflictVersion';
 import type { SaveResult } from './useLayoutDocument';
 import { suffixed } from '../../../support/assetUrl';
 import { withBasePrefix } from '../../../support/assetUrl';
+import { fetchAdminEditorJson } from '../../../support/adminEditorAsset';
 
 /**
  * 확장 편집 모드의 가상 path(`__extension__/{extensionId}`)에서 extensionId 를 추출한다.
@@ -495,7 +496,20 @@ export function useExtensionDocument(): UseExtensionDocumentResult {
       const headers: Record<string, string> = { Accept: 'application/json' };
       if (token) headers.Authorization = `Bearer ${token}`;
       const response = await fetch(withBasePrefix(url), { headers, credentials: 'same-origin' });
-      if (!response.ok) return null;
+
+      // 꺼 둔 템플릿은 공개 레이아웃 경로가 404 다 — 그러면 관리자 편집기 경로로 한 번 더 받는다.
+      // 형제(`useLayoutDocument`)와 같은 폴백이고 그 경로는 같은 `getLayoutForEditor()` 산출
+      // (`__source` 메타 포함)을 내므로 아래 병합·잠금 처리가 그대로 성립한다. 이 폴백이 없으면
+      // 호스트가 null → `editability` 가 `pending` 에 머물러 캔버스가 오류도 없이 비었다.
+      if (!response.ok) {
+        if (response.status !== 404) return null;
+
+        return await fetchAdminEditorJson<Record<string, unknown>>(
+          templateIdentifier,
+          `layout/${hostLayoutName}`,
+        );
+      }
+
       const body = await response.json().catch(() => null);
       // 전체 raw 보존(components 외 data_sources/meta/modals 등 — G3 호스트 바인딩 샘플 해석).
       return ((body && (body.data || body)) ?? {}) as Record<string, unknown>;

@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Contracts\Extension\StorageInterface;
 use App\Contracts\Repositories\AttachmentRepositoryInterface;
 use App\Contracts\Repositories\TemplateRepositoryInterface;
-use App\Enums\ExtensionStatus;
 use App\Extension\HookManager;
 use App\Extension\Storage\CoreStorageDriver;
 use App\Extension\Template\TemplateMenu;
@@ -166,46 +165,20 @@ class TemplateSettingsService
         return $this->screenLayoutName($identifier) === null ? null : '/admin/templates/'.$identifier.'/settings';
     }
 
-    /**
-     * 관리자 화면이 실을 설정 화면 부품 묶음 주소 — 설치된 템플릿(꺼진 것 포함) 중 묶음을 빌드해 둔 것.
+    /*
+     * 설정 화면 부품 묶음 주소는 **서버가 만들지 않는다** (공개 #167).
      *
-     * 플러그인 묶음처럼 관리자 화면을 열 때 함께 싣는다. 꺼진 템플릿 파일은 이 두 규약 경로만 내준다
-     * ({@see TemplateService::getAssetFilePath()}).
+     * 종전에는 `settingsAssetUrls()` 가 설치된 전 템플릿(꺼진 것 포함)의 주소를 모아
+     * `TemplateComposer` 가 관리자 화면 전체에 미리 실었다. 그 결과 다른 템플릿의 `settings.css`
+     * 가 활성 관리자 템플릿의 반응형 변형 규칙을 이겼다(같은 `@layer utilities`·같은 특이도면
+     * 나중에 온 규칙이 이긴다).
      *
-     * @param  int|string|null  $version  캐시 무효화 버전
-     * @return array<int, array{identifier: string, js?: string, css?: string}> 템플릿별 묶음 주소
+     * 이제는 엔진이 설정 화면에 들어갈 때 **그 템플릿 주소만** 규약 경로
+     * ({@see TemplateSettingsSchema::SETTINGS_ASSETS})로 직접 조립해 싣는다
+     * (`resources/js/core/support/assetUrl.ts` 의 `templateSettingsAssetUrls()`).
+     * 서빙 게이트가 쓰는 {@see TemplateSettingsSchema::settingsAssets()}·`isSettingsAssetPath()`
+     * 는 그대로다 — 꺼진 템플릿도 설정 화면은 열려야 하므로 그 두 파일 예외는 유지한다.
      */
-    public function settingsAssetUrls(int|string|null $version): array
-    {
-        $bundles = [];
-
-        foreach ($this->templateRepository->getAllKeyedByIdentifier() as $identifier => $template) {
-            if (! in_array($template->status, [ExtensionStatus::Active->value, ExtensionStatus::Inactive->value], true)) {
-                continue;
-            }
-
-            $assets = TemplateSettingsSchema::settingsAssets((string) $identifier);
-
-            // 켜진 관리자 템플릿은 자기 화면 CSS 가 이미 실려 있다 — 같은 규칙을 두 번 싣지 않는다
-            if ($template->type === 'admin' && $template->status === ExtensionStatus::Active->value) {
-                unset($assets['css']);
-            }
-
-            if ($assets === []) {
-                continue;
-            }
-
-            $bundle = ['identifier' => (string) $identifier];
-
-            foreach ($assets as $kind => $relative) {
-                $bundle[$kind] = AssetUrl::templateAsset((string) $identifier, $relative, $version);
-            }
-
-            $bundles[] = $bundle;
-        }
-
-        return $bundles;
-    }
 
     /**
      * 템플릿 설정을 조회합니다 — 섹션별 기본값 위에 저장값을 병합하고 계산 키를 더한다.

@@ -16,6 +16,7 @@
 - 광고성 메일 끝에 붙는 수신거부 안내 문구(`notification.unsubscribe_footer`, `notification.unsubscribe_link_text`)의 일본어 번역을 추가했습니다.
 - 프로필 공개 재변경 기간 오류 문구(`user.validation.profile_visibility_change_interval`)와 환경설정 회원 탭 새 칸 여섯 개의 항목 이름(`validation.attributes.member_*`)의 일본어 번역을 추가했습니다.
 - 새 권한 「프로필 이미지 올리기」(`core.profile.avatar.upload`)의 이름과 설명 일본어 번역을 추가했습니다.
+- 템플릿 설치·업데이트 검증 경고 문구(`extensions.warnings.settings_css_unscoped`·`preview_isolation_missing`)의 일본어 번역을 추가했습니다.
 
 ### Changed
 

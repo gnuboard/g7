@@ -43,6 +43,7 @@ import type {
 } from './specTypes';
 import { createLogger } from '../../../utils/Logger';
 import { withBasePrefix } from '../../../support/assetUrl';
+import { fetchAdminEditorJson } from '../../../support/adminEditorAsset';
 import {
   collectExtensionPaletteComponents,
   withExtensionComponentPlacement,
@@ -295,6 +296,27 @@ async function fetchSpecBundle(
     }
     return item.spec ?? null;
   });
+
+  // 편집 대상 템플릿이 꺼져 있으면 공개 묶음이 그 항목을 404 로 준다 (공개 #167 묶음 D2 — 공개 라우트에
+  // 상태 게이트를 넣었다). 편집기는 꺼진 템플릿도 열 수 있어야 하므로, 편집 권한 가드된 관리자 경로로
+  // 그 항목만 다시 묻는다. 모듈·플러그인은 비활성이면 실제로 쓰이지 않으므로 그대로 건너뛴다.
+  const templateAt = ordered.findIndex((o) => o.kind === 'template');
+
+  if (templateAt >= 0 && specs[templateAt] === null) {
+    const item = byKey.get(bundleKey('template', ordered[templateAt].id));
+
+    if (!item || item.status === 404) {
+      // 관리자 경로는 `data: { identifier, spec }` 로 싼다(공개 개별 엔드포인트와 같은 모양)
+      const fallback = await fetchAdminEditorJson<{ spec?: EditorSpec | null }>(ordered[templateAt].id, 'editor-spec');
+      const spec = fallback?.spec ?? null;
+
+      if (spec !== null) {
+        logger.log(`fetchSpecBundle: 템플릿 스펙을 관리자 경로로 받았습니다 — ${ordered[templateAt].id}`);
+        specs[templateAt] = spec;
+      }
+    }
+  }
+
   return { specs, failed: false };
 }
 

@@ -100,6 +100,8 @@ return [
         'necessary_storage_invalid_key' => '저장 키 형식이 틀려 버렸습니다(영문·숫자·_ . : @ + - 로 128자 이내, 앞부분 맞춤은 끝에 * 하나): :items',
         'expose_not_array' => 'expose 선언이 배열이 아니라 첫 화면에 템플릿 설정을 싣지 않습니다(키 이름 배열로 적으세요)',
         'expose_missing_engine_keys' => 'template.json 에 있는 :keys 가 expose 선언에 없어 첫 화면에 API 왕복 1회가 남습니다',
+        'settings_css_unscoped' => '설정 화면 CSS 의 규칙 :count개가 화면 뿌리 :scope 밖에 있어 관리자 화면 전체의 반응형 규칙을 덮을 수 있습니다 — 설정 CSS 는 화면 뿌리 클래스 안으로 범위를 좁힙니다: :samples',
+        'preview_isolation_missing' => '이 템플릿 CSS(화면 CSS 또는 설정 CSS)가 @layer 를 쓰는데 editor-spec.json 에 previewIsolation.flattenLayers 선언이 없어, 레이아웃 편집기 미리보기에서 이 템플릿 CSS 가 가공 없이 관리자 화면에 실립니다',
         'declaration_hint' => '확장이 선언한 값이 틀린 것이라 다시 실행해도 바뀌지 않습니다 — 확장 개발자에게 알리세요',
     ],
 
@@ -188,7 +190,7 @@ return [
     ],
 
     'commands' => [
-        // extension:trust-key, extension:keygen, extension:sign 명령 출력 
+        // extension:trust-key, extension:keygen, extension:sign 명령 출력
         'trust_key' => [
             'invalid_action' => '동작은 add·remove·list 중 하나여야 합니다.',
             'public_key_missing' => 'add 에는 공개키(base64) 인자가 필요합니다.',

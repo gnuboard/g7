@@ -1336,7 +1336,10 @@ describe('assetUrl (프론트 자산 URL 빌더)', () => {
             // 실제로 `fetchWithRetry` 네 곳이 그 상태였고, 그 자리에 루트 상대 주소를
             // 넣어도 이 검사와 정적 룰이 전부 초록이었다(변이 실측, 회차 6).
             // 그래서 ① 열거한 이름이 실재하는가 ② 열거되지 않은 래퍼가 생겼는가 를 함께 잰다.
-            const wrapperDefinition = /export\s+(?:async\s+)?function\s+(fetch[A-Za-z]\w*)\s*\(/g;
+            // 이름 뒤에 제네릭 인자(`<T = unknown>`)가 올 수 있다 — 종전 정규식은 이름 바로 뒤 `(` 만 보아
+            // `export async function fetchAdminEditorJson<T = unknown>(` 를 **통째로 수집 밖**에 두었고,
+            // 그래서 미등재 래퍼가 생겨도 아래 `unlisted` 가 빈 배열이라 이 검사가 초록이었다.
+            const wrapperDefinition = /export\s+(?:async\s+)?function\s+(fetch[A-Za-z]\w*)\s*(?:<[^>]*>)?\s*\(/g;
             const defined = new Set<string>();
 
             // 읽은 파일 수를 **컨테이너별로** 센다.
@@ -1417,6 +1420,13 @@ describe('assetUrl (프론트 자산 URL 빌더)', () => {
                 // 인자가 없다. 주소는 내부에서 `getJson('/plugins/…')` → `G7Core.api`
                 // (또는 확장 `apiUrl()` 폴백)로 만들어지므로 그 축은 이미 재고 있다.
                 fetchPublicSettings: 'sirsoft-gdpr — 무인자, 주소는 내부에서 apiUrl 경유',
+                // 첫 인자가 템플릿 식별자다. 주소는 내부에서 `suffixed(withBasePrefix(…))`(공개 경로)와
+                // `adminEditorAssetUrl()`(관리자 폴백)로 만들어지므로 접두사 축은 이미 재고 있다.
+                fetchEditorTemplateConfig: '공개 #167 — 첫 인자가 식별자, 주소는 내부에서 withBasePrefix 경유',
+                // 첫 인자가 템플릿 식별자다. 주소는 내부에서 `adminEditorAssetUrl()` → `suffixed(withBasePrefix(…))`
+                // 로 만들어지므로 접두사 축은 이미 재고 있다. 이 내려받음은 제네릭(`<T = unknown>`)이라
+                // 위 인벤토리 정규식이 이름 뒤 `(` 만 보던 동안 수집 밖이었다(제네릭 허용으로 함께 고쳤다).
+                fetchAdminEditorJson: '공개 #167 — 첫 인자가 식별자, 주소는 내부에서 withBasePrefix 경유',
             };
 
             const unlisted = [...defined].filter(

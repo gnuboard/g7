@@ -633,6 +633,7 @@ php g7-install --no-interaction ...  # 자동화 — INSTALL.md 「방법 5」
   <a href="https://github.com/Lastorder-DC" title="Lastorder-DC"><img src="https://github.com/Lastorder-DC.png" width="48" alt="Lastorder-DC"></a>
   <a href="https://github.com/miles44229" title="miles44229"><img src="https://github.com/miles44229.png" width="48" alt="miles44229"></a>
   <a href="https://github.com/minyho" title="minyho"><img src="https://github.com/minyho.png" width="48" alt="minyho"></a>
+  <a href="https://github.com/murisu" title="murisu"><img src="https://github.com/murisu.png" width="48" alt="murisu"></a>
 </p>
 <!-- community-contributors:end -->
 

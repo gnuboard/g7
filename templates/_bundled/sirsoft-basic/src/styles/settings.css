@@ -3,6 +3,14 @@
  *
  * 관리자 화면에 실린다 — 어느 관리자 템플릿이 켜져 있든. 그래서 화면 초기화(preflight)·사용자 화면 기본 규칙(`@layer base`)은 싣지
  * 않고 테마·유틸리티·설정 화면 부품 의미 클래스(화면 뿌리 `.sirsoft-basic-settings` 안으로 범위를 좁힘)만 싣는다.
+ *
+ * 적재 시점과 범위 (공개 #167)
+ * - 이 CSS 는 **설정 화면에 들어갈 때만** 실린다. 종전에는 설치된 전 템플릿의 설정 CSS 가 관리자 화면 전체에 미리 실려,
+ *   범위 제한 없는 유틸리티가 활성 관리자 템플릿의 반응형 변형 규칙(`lg:grid-cols-4` 등)을 이겼다.
+ * - 아래 의미 클래스(`settings-semantic.css`)는 이미 뿌리 안으로 좁혀져 있지만, Tailwind 가 만드는 `@layer utilities`
+ *   는 범위가 없다. 그래서 산출물(`dist/settings/settings.css`)의 `@layer utilities`·`@layer components` 셀렉터를
+ *   빌드 후처리(`scripts/scope-settings-css.mjs`)가 `.sirsoft-basic-settings` 안으로 가둔다 — 이 소스의 클래스
+ *   문자열은 그대로다(설정 묶음이 사용자 화면과 공유하는 부품을 쓰므로 접두 방식은 쓸 수 없다).
  */
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);

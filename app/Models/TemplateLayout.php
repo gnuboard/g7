@@ -215,6 +215,11 @@ class TemplateLayout extends Model
 
     /**
      * 템플릿 설정 화면 레이아웃 이름의 끝부분 — `{소유 템플릿}.template_settings`
+     *
+     * 엔진도 같은 문자열을 갖는다 — `resources/js/core/support/templateSettingsLayout.ts` 의
+     * `TEMPLATE_SETTINGS_LAYOUT_SUFFIX`. 엔진은 이 이름으로 「지금 들어가는 화면이 어느 템플릿의 설정
+     * 화면인가」를 가려 그 템플릿 부품 묶음만 싣는다(공개 #167). 한쪽만 바꾸면 설정 화면이 묶음을 못 받아
+     * 조용히 빈다.
      */
     public const TEMPLATE_SETTINGS_SUFFIX = 'template_settings';
 

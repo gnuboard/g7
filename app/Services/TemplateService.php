@@ -15,7 +15,6 @@ use App\Enums\ExtensionStatus;
 use App\Enums\LayoutSyncMode;
 use App\Exceptions\ExtensionOperationLockException;
 use App\Exceptions\ExtensionUpdateRequestFailedException;
-use App\Extension\Support\ExtensionUpdateReport;
 use App\Exceptions\PackageIntegrityException;
 use App\Exceptions\TemplateNotFoundException;
 use App\Exceptions\TemplateOperationException;
@@ -30,6 +29,7 @@ use App\Extension\Integrity\PackageAcquirer;
 use App\Extension\Integrity\PackageExpectation;
 use App\Extension\Integrity\PackageIntegrityOptions;
 use App\Extension\Layout\LayoutSyncOptions;
+use App\Extension\Support\ExtensionUpdateReport;
 use App\Extension\Template\TemplateSettingsSchema;
 use App\Extension\Traits\CollectsFragmentSources;
 use App\Extension\Traits\ResolvesLanguageFragments;
@@ -1144,13 +1144,15 @@ class TemplateService
             $locale
         );
 
-        // 8. 관리자 화면 응답이면 설치된 템플릿(꺼진 것 포함)이 공급한 설정 화면 문구를 `{템플릿id}.{묶음}` 으로 감싸 싣는다.
-        //    설정 화면 부품은 그 템플릿 것이고 어느 관리자 템플릿이 켜져 있든 떠야 하므로, 문구도 모듈·플러그인처럼
-        //    식별자로 감싸 관리자 응답에 합친다(그 템플릿 언어팩 오버레이 포함). 꺼진 템플릿 문구 조회
-        //    (`$includeInactive`)는 이 단계를 건너뛴다 — 설정 라벨 조회가 다시 이 단계를 부르지 않게.
-        if (! $includeInactive && $this->templateRepository->findByIdentifier($identifier)?->type === 'admin') {
-            $mergedData = $this->deepMergeLanguageData($mergedData, $this->loadTemplateSettingsLanguageData($locale));
-        }
+        // 8. 설치된 템플릿의 설정 화면 문구는 **여기서 합치지 않는다** (공개 #167).
+        //
+        //    종전에는 관리자 템플릿 응답에 설치된 전 템플릿(꺼진 것 포함)의 설정 문구를 `{템플릿id}.{묶음}` 으로
+        //    감싸 실었다. 이 라우트는 **무인증 공개**라 꺼진 템플릿의 존재와 문구가 그대로 밖으로 나갔다.
+        //    이제 설정 화면이 묶음 적재와 함께 관리자 인증 경로(`GET /api/admin/templates/{id}/settings/lang/{locale}`,
+        //    {@see settingsLanguageData()})로 그 템플릿 문구만 받아 같은 네임스페이스로 등록한다.
+        //
+        //    꺼진 템플릿만 빼는 방식은 쓸 수 없다 — 설정 화면은 꺼진 템플릿도 열 수 있어야 하므로 그러면
+        //    그 화면 문구가 비어 버린다.
 
         return [
             'success' => true,
@@ -1160,42 +1162,55 @@ class TemplateService
     }
 
     /**
-     * 설치된 템플릿이 공급한 설정 화면 문구를 모읍니다 — 설정 화면(`settings/template_settings.*`)이 있는 템플릿의
-     * 프론트 언어 중 부품 매니페스트가 밝힌 묶음(기본 `settings`)을 `{템플릿id}.{묶음}` 으로 감싼다.
+     * **한 템플릿**이 공급한 설정 화면 문구를 `{템플릿id}.{묶음}` 으로 감싸 돌려줍니다 (공개 #167).
      *
+     * 설정 화면(`settings/template_settings.*`)이 있는 템플릿의 프론트 언어 중 부품 매니페스트가 밝힌
+     * 묶음(기본 `settings`)만 담는다. 설정 화면 부품은 그 템플릿 것이고 어느 관리자 템플릿이 켜져 있든 떠야 하므로,
+     * 문구도 모듈·플러그인처럼 식별자로 감싸 엔진 사전에 합쳐진다(그 템플릿 언어팩 오버레이 포함).
+     *
+     * 종전에는 이 문구를 **공개** 다국어 응답(`GET /api/templates/{관리자템플릿}/lang/{locale}.json`)에 설치된 전
+     * 템플릿분 한꺼번에 실었다. 무인증 라우트라 꺼진 템플릿의 존재와 문구가 그대로 밖으로 나갔다. 이제 관리자
+     * 인증 경로가 **그 템플릿 것만** 내주고, 엔진이 설정 묶음 지연 적재와 같은 시점에 받아 등록한다.
+     *
+     * 꺼진 템플릿도 내준다 — 설정 화면은 꺼진 템플릿도 열 수 있어야 한다(자산 서빙 예외와 같은 이유).
+     *
+     * @param  string  $identifier  템플릿 식별자
      * @param  string  $locale  로케일
-     * @return array<string, array<string, mixed>> 템플릿 식별자 => 감싼 문구
+     * @return array{success: bool, data: array<string, array<string, mixed>>, error: string|null} 감싼 문구 (설정 화면이 없으면 빈 데이터)
      */
-    private function loadTemplateSettingsLanguageData(string $locale): array
+    public function settingsLanguageData(string $identifier, string $locale): array
     {
+        $template = $this->templateRepository->findByIdentifier($identifier);
+
+        if (! $template
+            || ! in_array($template->status, [ExtensionStatus::Active->value, ExtensionStatus::Inactive->value], true)) {
+            return ['success' => false, 'data' => [], 'error' => 'template_not_found'];
+        }
+
+        if (TemplateSettingsSchema::layoutPath($identifier) === null) {
+            // 설정 화면을 공급하지 않는 템플릿 — 받을 문구가 없다(화면도 열리지 않는다)
+            return ['success' => true, 'data' => [], 'error' => null];
+        }
+
+        try {
+            $result = $this->getLanguageDataWithModules($identifier, $locale, includeInactive: true);
+        } catch (\Throwable $e) {
+            Log::warning('템플릿 설정 화면 문구 로딩 실패', ['template' => $identifier, 'error' => $e->getMessage()]);
+
+            return ['success' => true, 'data' => [], 'error' => null];
+        }
+
         $wrapped = [];
 
-        foreach ($this->templateRepository->getAllKeyedByIdentifier() as $identifier => $template) {
-            $identifier = (string) $identifier;
+        foreach (TemplateSettingsSchema::settingsLangGroups($identifier) as $group) {
+            $data = $result['data'][$group] ?? null;
 
-            if (! in_array($template->status, [ExtensionStatus::Active->value, ExtensionStatus::Inactive->value], true)
-                || TemplateSettingsSchema::layoutPath($identifier) === null) {
-                continue;
-            }
-
-            try {
-                $result = $this->getLanguageDataWithModules($identifier, $locale, includeInactive: true);
-            } catch (\Throwable $e) {
-                Log::warning('템플릿 설정 화면 문구 로딩 실패 — 그 템플릿만 건너뜀', ['template' => $identifier, 'error' => $e->getMessage()]);
-
-                continue;
-            }
-
-            foreach (TemplateSettingsSchema::settingsLangGroups($identifier) as $group) {
-                $data = $result['data'][$group] ?? null;
-
-                if (is_array($data) && $data !== []) {
-                    $wrapped[$identifier][$group] = $data;
-                }
+            if (is_array($data) && $data !== []) {
+                $wrapped[$identifier][$group] = $data;
             }
         }
 
-        return $wrapped;
+        return ['success' => true, 'data' => $wrapped, 'error' => null];
     }
 
     /**

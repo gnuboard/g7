@@ -206,11 +206,24 @@
 | 파일 | 역할 |
 | --- | --- |
 | `templates/{id}/settings/template_settings.g7.html` (+ 짝 `.json`) | 화면 레이아웃. **`layouts/` 밖**에 둔다(안이면 그 템플릿 자기 화면으로도 등록돼 사용자 템플릿에 관리자 화면이 섞인다). 코어가 켜진 관리자 템플릿마다 `{id}.template_settings` 로 교차 등록하고 `/admin/templates/{id}/settings` 라우트를 만든다. 운영자는 레이아웃 편집기로 고칠 수 있다 |
-| `templates/{id}/dist/settings/settings.iife.js`·`settings.css` | 화면 부품 묶음(규약 경로 고정). 관리자 화면을 열 때 코어가 설치된 템플릿(꺼진 것 포함) 묶음을 플러그인 묶음 뒤에 함께 싣는다. 꺼진 템플릿도 이 두 파일만은 내려 준다. 부품은 `G7Core.getComponentRegistry().registerExtensionComponent('{id}.이름', …)` 으로 등록한다 |
+| `templates/{id}/dist/settings/settings.iife.js`·`settings.css` | 화면 부품 묶음(규약 경로 고정). **그 설정 화면에 들어갈 때** 코어가 그 템플릿 묶음만 싣는다(7.2.2+ — 종전에는 관리자 화면을 열 때 설치된 전 템플릿 묶음을 미리 실었다). 꺼진 템플릿도 이 두 파일만은 내려 준다. 부품은 `G7Core.getComponentRegistry().registerExtensionComponent('{id}.이름', …)` 으로 등록한다 |
 | `components.settings.json` | 화면 부품 매니페스트(확장 매니페스트 형식 — `identifier: {id}`). 레이아웃 검사·편집기가 `{id}.이름` 부품을 알고, 관리자 템플릿이 `overrides` 로 덮어쓸 대상이 된다. `lang` 에 부품이 쓰는 프론트 언어 묶음(최상위 키, 기본 `["settings"]`)을 적는다 |
 
-- **CSS 는 다른 관리자 화면 위에 실린다** — 화면 초기화(preflight)·`body` 같은 전역 규칙을 싣지 말고 화면 뿌리 클래스 안으로 범위를 좁힌다(번들 예: sirsoft-basic `.sirsoft-basic-settings`, hello `.hello-settings`). 켜진 관리자 템플릿이 그 템플릿 자신이면 코어가 CSS 를 싣지 않는다(이미 같은 규칙이 있다).
-- **문구** — 관리자 화면 번역에 설치된 템플릿마다 `lang` 묶음이 `{id}.{묶음}` 으로 감싸여 실린다(언어팩 오버레이 포함). 부품은 `{id}.키` 를 먼저 찾고 없으면 그대로의 키로 찾는다(번들 예: `templates/_bundled/sirsoft-admin_basic/src/utils/translate.ts`·`templates/_bundled/sirsoft-basic/src/support/translate.ts` 의 `translate`, 묶음 진입에서 `setTranslationNamespace(id)`). 화면 공통 문구는 코어 `core.template_settings.*` 를 쓴다. 섹션·칸 라벨은 서버가 그 템플릿 언어 파일로 풀어 조회 응답에 싣는다.
+- **CSS 는 화면 뿌리 클래스 안으로 범위를 좁힌다(필수)** — 화면 초기화(preflight)·`body` 같은 전역 규칙을 싣지 않는 것만으로는 모자라다. **Tailwind 가 만드는 유틸리티(`@layer utilities`)와 부품 규칙(`@layer components`)의 셀렉터까지** 뿌리 안에 있어야 한다(번들 예: `.sirsoft-basic-settings`·`.sirsoft-admin_basic-settings`). hello 2종은 `@layer` 를 쓰지 않는 손글씨 CSS 라 아래 검증의 판정 모집단(`@layer utilities`·`components`) 밖이고, 그 `.hello-settings` 접두는 규약 기본값(`.{식별자}-settings`)이 아니므로 그런 이름을 쓰려면 아래 `settings_scope` 선언이 필요하다.
+
+  범위를 좁히지 않으면 그 유틸리티가 활성 관리자 템플릿의 **같은 `@layer utilities`·같은 특이도(0,1,0)** 자리에 들어가, 「나중에 왔다」는 이유만으로 관리자 화면의 반응형 변형 규칙(`lg:grid-cols-4` 등)을 이긴다. 빌드는 성공하고 경고도 없고 단위 테스트도 초록이라 **1024px 이상에서 브라우저를 열어야만** 드러난다(공개 #167).
+
+  Tailwind v4 의 `@import` 옵션에는 범위 지정이 없고, 접두(`prefix(ns)`)는 설정 묶음이 사용자 화면과 공유하는 부품을 쓸 때 한 파일에 두 어휘가 섞여 쓸 수 없다. 번들 템플릿은 **빌드 후처리**(`templates/_bundled/{id}/scripts/scope-settings-css.mjs` 를 `vite.settings.config.ts` 플러그인으로)로 산출 CSS 의 셀렉터만 가둔다 — 소스의 클래스 문자열은 건드리지 않는다. 가두지 않는 것: `:root`/`:host`/`html`(색·간격 변수는 전역이어야 동작), `@property`·`@keyframes`(전역 등록 대상), 다른 레이어(`theme`·`base`·`properties`), 레이어 밖 규칙.
+
+  뿌리 클래스 이름은 규약 기본값이 `.{식별자}-settings` 다. 다른 이름을 쓰려면 `template.json` 의 `assets` 에 `settings_scope` 를 **`css` 와 나란히** 둔다 — `assets.css` 는 CSS 파일 경로 **배열**로 소비되므로(`"css": ["dist/css/components.css"]`) 그 안에 키를 넣어 객체로 바꾸면 그 템플릿의 스타일시트 선언이 통째로 사라진다(모듈·플러그인의 `assets.css.namespace` 는 그쪽 `assets.css` 가 애초에 객체라서 성립하는 것이고 템플릿은 다르다).
+
+  ```json
+  { "assets": { "css": ["dist/css/components.css"], "js": ["dist/js/components.iife.js"], "settings_scope": ".my-own-scope" } }
+  ```
+
+  설치·업데이트 검증이 이 규약을 **경고로** 알린다(설치는 막지 않는다 — 기존 사이트가 템플릿을 못 쓰게 되는 쪽이 더 나쁘다).
+- **문구** — `GET /api/admin/templates/{id}/settings/lang/{locale}`(템플릿 조회 권한 `core.templates.read` 가드)가 그 템플릿 `lang` 묶음을 `{id}.{묶음}` 으로 감싸 내주고, 엔진이 묶음 적재와 **같은 시점에** 받아 사전에 합친다(7.2.2+ — 종전에는 무인증 공개 다국어 응답에 설치된 전 템플릿분이 함께 실려 꺼진 템플릿의 존재와 문구가 밖으로 나갔다). 부품은 `{id}.키` 를 먼저 찾고 없으면 그대로의 키로 찾는다(번들 예: `templates/_bundled/sirsoft-admin_basic/src/utils/translate.ts`·`templates/_bundled/sirsoft-basic/src/support/translate.ts` 의 `translate`, 묶음 진입에서 `setTranslationNamespace(id)`). 화면 공통 문구는 코어 `core.template_settings.*` 를 쓴다. 섹션·칸 라벨은 서버가 그 템플릿 언어 파일로 풀어 조회 응답에 싣는다.
+- **`G7Config.templateSettingsAssets` 는 항상 빈 배열이다**(7.2.2+). 공개 계약 호환으로 키는 남아 있으나 값은 비어 있고, 설정 화면이 진입 시 규약 경로로 주소를 조립해 스스로 싣는다. 그 키를 읽어 묶음 목록을 얻던 코드는 더 이상 쓸 수 없다.
 - **관리자 템플릿 부품에 기대지 않는다** — 레이아웃은 모든 관리자 템플릿에 있는 기본 부품(`Div`)과 자기 부품만 쓰고, 토스트·모달·탭 줄 대신 부품이 저장 결과·확인 창·탭을 직접 그린다. 레이아웃은 `_admin_base` 의 `content` 슬롯에 들어간다.
 
 빌드는 Vite 라이브러리 모드가 IIFE 진입을 하나만 받으므로 본 부품 묶음과 따로 한다 — 번들 4종은 `vite.settings.config.ts` 를 두고 `npm run build` 에서 잇는다(`{type}:build` 가 그대로 둘 다 굽는다).
@@ -270,6 +283,7 @@
 | 저장 | `core.templates.settings` (「템플릿 설정」) | `PUT /api/admin/templates/{id}/settings` |
 | 기본값으로 되돌리기 | `core.templates.settings` | `POST /api/admin/templates/{id}/settings/reset` — 본문 `section` 이 있으면 그 섹션만 |
 | 설정 화면 원본 | `core.templates.read` | `GET /api/admin/templates/{id}/settings/layout` (화면을 공급하지 않은 템플릿은 404) |
+| 설정 화면 문구 | `core.templates.read` | `GET /api/admin/templates/{id}/settings/lang/{locale}` — 그 템플릿 `lang` 묶음을 `{id}.{묶음}` 으로 감싸 내준다(7.2.2+, 꺼진 템플릿도 포함) |
 | 설정 화면 부품 묶음 | 공개 | `GET /api/templates/assets/{id}/settings/settings.iife.js`·`settings.css` — 설치된 템플릿이면 꺼져 있어도 이 두 파일만 내준다 |
 
 목록·상세 응답의 각 템플릿에 `has_settings`·`settings_route` 가 실리고, 목록 abilities 에 `can_update_settings` 가 있습니다.

@@ -77,7 +77,8 @@
                 'moduleAssets' => $moduleAssets ?? [],
                 'pluginAssets' => $pluginAssets ?? [],
                 'bundleUrls' => $bundleUrls ?? null,
-                // 설치된 템플릿(꺼진 것 포함)이 공급한 설정 화면 부품 묶음 — 관리자 화면만 플러그인 묶음 뒤에 싣는다
+                // 템플릿 설정 화면 부품 묶음 — **항상 빈 배열**이다(공개 #167). 설정 화면이 진입 시 자기 묶음만
+                // 스스로 조립해 싣는다. 키는 공개 계약 호환을 위해 지우지 않고 남긴다.
                 'templateSettingsAssets' => $templateSettingsAssets ?? [],
                 'customAssets' => $customAssets ?? [],
                 // 템플릿 다크 방식 선언 — 엔진이 `<html data-g7-color-scheme>` 중립 표식으로 옮긴다(확장 CSS 는 표식만 본다)
