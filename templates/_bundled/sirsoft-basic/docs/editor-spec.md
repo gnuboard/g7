@@ -13,7 +13,7 @@
 | 스타일 시스템 | `tailwind` |
 | 다크 모드 전략 | `ancestor-class` |
 
-> 분할 13블록 · 팔레트 49 · 스타일 컨트롤 186 · 편집 역량 56 · 중첩 컨테이너 17 · 프리뷰 샘플 77 · 엔드포인트 샘플 1 · 페이지 상태 52 · 액션 레시피 21
+> 분할 13블록 · 팔레트 50 · 스타일 컨트롤 196 · 편집 역량 58 · 중첩 컨테이너 17 · 프리뷰 샘플 81 · 엔드포인트 샘플 1 · 페이지 상태 52 · 액션 레시피 21
 <!-- @generated:editor-spec-summary END -->
 
 <!-- @intent START -->
@@ -32,11 +32,11 @@
 |---|---|---|---|
 | `componentPalette.entries` | 편집기 "요소 추가" 팔레트에 나타나는 항목 | 50 | `editor-spec/componentPalette.json` |
 | `componentPalette.groups` | 팔레트 좌측 목록의 묶음 | 2 | `editor-spec/componentPalette.json` |
-| `controls` | 재사용 스타일 컨트롤 정의 | 186 | `editor-spec/controls.json` |
-| `componentCapabilities` | 컴포넌트별 편집 역량(어떤 속성을 편집기가 다루는가) | 56 | `editor-spec/componentCapabilities.json` |
-| `nesting.draggable` | 캔버스에서 끌어 옮길 수 있는 컴포넌트 | 49 | `editor-spec/nesting.json` |
+| `controls` | 재사용 스타일 컨트롤 정의 | 196 | `editor-spec/controls.json` |
+| `componentCapabilities` | 컴포넌트별 편집 역량(어떤 속성을 편집기가 다루는가) | 58 | `editor-spec/componentCapabilities.json` |
+| `nesting.draggable` | 캔버스에서 끌어 옮길 수 있는 컴포넌트 | 50 | `editor-spec/nesting.json` |
 | `nesting.containers` | 자식을 담을 수 있는 컴포넌트와 그 허용 규칙 | 17 | `editor-spec/nesting.json` |
-| `sampleData.byDataSourceId` | 레이아웃 `data_sources` ID 로 붙는 프리뷰 응답 | 77 | `editor-spec/sampleData.json` |
+| `sampleData.byDataSourceId` | 레이아웃 `data_sources` ID 로 붙는 프리뷰 응답 | 81 | `editor-spec/sampleData.json` |
 | `sampleData.byEndpointPattern` | 엔드포인트 패턴으로 붙는 프리뷰 응답 | 1 | `editor-spec/sampleData.json` |
 | `sampleGlobal` | `_global.*` 프리뷰 baseline 시드 | 9 | `editor-spec/sampleGlobal.json` |
 | `states.groups` | 상태 변종을 적용할 범위(라우트·베이스 레이아웃) | 52 | `editor-spec/states.json` |
@@ -85,7 +85,7 @@
 <!-- @generated:editor-spec-samples START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 자리 | 역할 | 개수 | ID |
 |---|---|---|---|
-| `sampleData.byDataSourceId` | 레이아웃 `data_sources` ID 로 붙는 프리뷰 응답 | 77 | `couponZone` · `user_coupons` · `myReviews` · `myActivity` · `scrap` · `user` · `userNotifications` · `searchResults` · `profile` · `userProfile` · `addresses` · `userAddresses` … 외 65개 |
+| `sampleData.byDataSourceId` | 레이아웃 `data_sources` ID 로 붙는 프리뷰 응답 | 81 | `popular_searches` · `latest_posts_3` · `latest_posts_2` · `latest_posts` · `couponZone` · `user_coupons` · `myReviews` · `myActivity` · `scrap` · `user` · `userNotifications` · `searchResults` … 외 69개 |
 | `sampleData.byEndpointPattern` | 엔드포인트 패턴으로 붙는 프리뷰 응답 | 1 | `/api/modules/sirsoft-page/pages/*` |
 | `states.groups` | 상태 변종을 적용할 범위(라우트·베이스 레이아웃) | 52 | `/login` · `/search` · `/mypage/notifications` · `/mypage/profile/edit` · `/forgot-password` · `/reset-password` · `/identity/challenge` · `/mypage/change-password` · `/mypage/wishlist` · `/mypage/addresses` · `/users/:userId` · `/users/:userId/posts` … 외 40개 |
 

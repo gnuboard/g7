@@ -17,6 +17,7 @@
                 "name": "Button",
                 "actions": [
                     {
+                        "comment": "취소 — 확인 체크를 끄고 닫는다. 켠 채 닫으면 다음에 연 창에서 삭제 단추가 이미 풀려 있다\n               (여는 쪽 행 단추도 끄지만, 닫는 쪽에서도 꺼 두 겹으로 막는다).",
                         "type": "click",
                         "handler": "sequence",
                         "actions": [
