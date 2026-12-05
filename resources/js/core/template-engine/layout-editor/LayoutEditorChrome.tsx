@@ -92,6 +92,7 @@ import { registerCoreWidgets } from './spec/registerCoreWidgets';
 import { registerCoreEditors } from './spec/registerCoreEditors';
 import { exposeLayoutEditorGlobals } from './spec/exposeLayoutEditorGlobals';
 import { suffixed, withBasePrefix } from '../../support/assetUrl';
+import { fetchAdminEditorJson } from '../../support/adminEditorAsset';
 
 /**
  * 편집기 셸 최소 너비(px) — 이 아래로는 셸을 압착하지 않고 브라우저 가로 스크롤로 흡수한다.
@@ -280,8 +281,16 @@ function LayoutEditorChromeBody({
           suffixed(`/api/templates/${encodeURIComponent(templateIdentifier)}/components`, 'json'),
           { credentials: 'same-origin', headers: { Accept: 'application/json' } }
         );
-        if (!response.ok) return;
-        const data = await response.json().catch(() => null);
+        // 꺼진 템플릿은 공개 부품 목록이 404 다(`getComponentsFilePath` 의 Active 게이트) — 편집기는
+        // 꺼진 템플릿도 열 수 있어야 하므로 편집 권한 가드된 관리자 경로로 다시 묻는다. 폴백이 없으면
+        // 팔레트가 부품 0개로 조용히 빈다(공개 #167 라운드 3 실측: 켜진 153개 ↔ 꺼진 0개).
+        // 같은 자원을 쓰는 `ComponentRegistry.loadComponents({ adminFallback: true })` 와 같은 계층이다.
+        let data: unknown = null;
+        if (response.ok) {
+          data = await response.json().catch(() => null);
+        } else if (response.status === 404) {
+          data = await fetchAdminEditorJson<ComponentManifest>(templateIdentifier, 'components');
+        }
         if (!cancelled && data && typeof data === 'object') {
           setManifest(data as ComponentManifest);
         }

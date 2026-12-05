@@ -100,6 +100,8 @@ return [
         'necessary_storage_invalid_key' => 'Dropped storage keys with an invalid format (letters, digits, _ . : @ + - up to 128 characters; a single trailing * for prefix match): :items',
         'expose_not_array' => 'The expose declaration is not an array, so no template settings are embedded in the first page (list key names)',
         'expose_missing_engine_keys' => ':keys exist in template.json but are not in the expose declaration, so the first page still makes one API round trip',
+        'settings_css_unscoped' => ':count rule(s) in the settings screen CSS fall outside the screen root :scope and can override responsive rules across the whole admin screen — narrow the settings CSS to the screen root class: :samples',
+        'preview_isolation_missing' => 'This template CSS (its screen CSS or settings CSS) uses @layer but editor-spec.json declares no previewIsolation.flattenLayers, so this template CSS is injected into the admin screen unprocessed in the layout editor preview',
         'declaration_hint' => 'This is a mistake in the extension\'s own declaration, so running the task again will not change it — let the extension developer know',
     ],
 
@@ -188,7 +190,7 @@ return [
     ],
 
     'commands' => [
-        // extension:trust-key, extension:keygen, extension:sign 명령 출력 
+        // extension:trust-key, extension:keygen, extension:sign 명령 출력
         'trust_key' => [
             'invalid_action' => 'The action must be add, remove or list.',
             'public_key_missing' => 'add requires a public key (base64) argument.',

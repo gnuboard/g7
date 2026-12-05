@@ -5,6 +5,7 @@ namespace Tests\Feature\Api\Public;
 use App\Enums\ExtensionStatus;
 use App\Models\Module;
 use App\Models\Plugin;
+use App\Models\Template;
 use App\Services\ModuleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
@@ -16,7 +17,8 @@ use Tests\TestCase;
  * 묶음 응답이 개별 엔드포인트(`/api/{modules|plugins|templates}/{id}/editor-spec`)와 같은 내용,
  * 같은 활성 판정, 같은 무효화 성질(요청마다 새로 읽기)을 지키는지, 한 항목이 실패해도 나머지를
  * 내는지 확인한다. 서빙은 활성 디렉토리를 읽으므로 고유 식별자의 임시 디렉토리에 파일을 쓰고
- * tearDown 에서 지운다. 템플릿은 설치본 디렉토리를 만들지 않고 이미 설치된 관리자 템플릿을 읽기만 한다.
+ * tearDown 에서 지운다. 템플릿은 설치본 디렉토리를 만들지 않고 이미 설치된 관리자 템플릿을 읽기만 하되,
+ * 공개 판정이 활성 상태를 보므로(공개 #167) 그 템플릿의 DB 행은 {@see self::createTemplate()} 로 만든다.
  */
 class EditorSpecBundleTest extends TestCase
 {
@@ -111,6 +113,29 @@ class EditorSpecBundleTest extends TestCase
     }
 
     /**
+     * 관리자 템플릿 DB 행을 만든다 (설치본 디렉토리는 이미 있으므로 행만).
+     *
+     * 공개 editor-spec 은 **설치되어 있고 켜진** 템플릿만 내준다(공개 #167 — 종전에는 상태를 보지
+     * 않아 꺼진 템플릿 명세까지 무인증으로 공개됐다). 그래서 템플릿 항목이 200 이어야 하는 시험은
+     * 활성 행이 필요하다.
+     *
+     * @param  ExtensionStatus  $status  상태
+     * @return void 반환값 없음
+     */
+    private function createTemplate(ExtensionStatus $status = ExtensionStatus::Active): void
+    {
+        Template::create([
+            'identifier' => $this->templateId,
+            'vendor' => 'sirsoft',
+            'name' => ['ko' => '관리자 기본', 'en' => 'Admin Basic'],
+            'version' => '1.0.0',
+            'type' => 'admin',
+            'status' => $status->value,
+            'description' => ['ko' => '', 'en' => ''],
+        ]);
+    }
+
+    /**
      * 묶음 URL 을 만든다.
      *
      * @param  array<int, string>  $modules  모듈 식별자
@@ -136,6 +161,7 @@ class EditorSpecBundleTest extends TestCase
      */
     public function test_bundle_items_match_individual_endpoints_in_merge_order(): void
     {
+        $this->createTemplate();
         $this->createExtension(Module::class, $this->moduleId, ExtensionStatus::Active);
         $this->createExtension(Plugin::class, $this->pluginId, ExtensionStatus::Active);
         $this->writeExtensionFile('modules', $this->moduleId, 'editor-spec.json', json_encode([
@@ -188,6 +214,7 @@ class EditorSpecBundleTest extends TestCase
      */
     public function test_inactive_and_missing_extensions_are_marked_per_item(): void
     {
+        $this->createTemplate();
         $this->createExtension(Module::class, $this->moduleId, ExtensionStatus::Inactive);
         $this->createExtension(Module::class, $this->secondModuleId, ExtensionStatus::Active);
         $this->createExtension(Plugin::class, $this->pluginId, ExtensionStatus::Inactive);
@@ -292,7 +319,11 @@ class EditorSpecBundleTest extends TestCase
     }
 
     /**
-     * 인증 없이 부를 수 있고(개별 엔드포인트와 같은 공개 판정), 템플릿 스펙 파일이 없으면 spec=null 이다.
+     * 인증 없이 부를 수 있고(개별 엔드포인트와 같은 공개 판정), 설치돼 있지 않은 템플릿은 404 다.
+     *
+     * 종전에는 미설치 식별자도 200 + `spec: null` 이어서 「설치돼 있지만 명세가 없다」와 「아예 없다」가
+     * 밖에서 구별되지 않았다. 모듈·플러그인이 같은 자리에서 쓰는 판정(활성만, 나머지는 404)으로
+     * 맞춘다 — 묶음은 응답 자체는 200 이고 그 항목만 404 로 표시한다(공개 #167).
      *
      * @scenario case=guest_missing_template_spec
      *
@@ -300,18 +331,27 @@ class EditorSpecBundleTest extends TestCase
      *
      * @return void 반환값 없음
      */
-    public function test_guest_can_fetch_and_missing_template_spec_is_null(): void
+    public function test_guest_can_fetch_and_missing_template_is_not_found(): void
     {
+        $this->createTemplate();
+
+        // 켜진 템플릿은 비로그인도 그대로 받는다.
+        $this->getJson($this->bundleUrl([], []))
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.kind', 'template')
+            ->assertJsonPath('data.items.0.status', 200);
+
+        // 설치돼 있지 않은 식별자는 묶음 항목도, 개별 엔드포인트도 404 다.
         $this->getJson($this->bundleUrl([], [], 'testvendor-notemplate'))
             ->assertStatus(200)
             ->assertJsonCount(1, 'data.items')
             ->assertJsonPath('data.items.0.kind', 'template')
-            ->assertJsonPath('data.items.0.status', 200)
-            ->assertJsonPath('data.items.0.spec', null);
+            ->assertJsonPath('data.items.0.status', 404)
+            ->assertJsonPath('data.items.0.spec', null)
+            ->assertJsonPath('data.items.0.error', 'template_not_found');
 
-        $this->getJson('/api/templates/testvendor-notemplate/editor-spec')
-            ->assertStatus(200)
-            ->assertJsonPath('data.spec', null);
+        $this->getJson('/api/templates/testvendor-notemplate/editor-spec')->assertStatus(404);
     }
 
     /**

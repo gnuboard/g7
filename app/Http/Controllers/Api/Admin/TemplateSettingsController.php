@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\Base\AdminBaseController;
 use App\Http\Requests\Admin\ResetTemplateSettingsRequest;
 use App\Http\Requests\Admin\UpdateTemplateSettingsRequest;
 use App\Services\FaviconService;
+use App\Services\TemplateService;
 use App\Services\TemplateSettingsService;
 use Illuminate\Http\JsonResponse;
 
@@ -21,10 +22,12 @@ class TemplateSettingsController extends AdminBaseController
     /**
      * @param  TemplateSettingsService  $templateSettingsService  템플릿 설정 서비스
      * @param  FaviconService  $faviconService  파비콘 해석
+     * @param  TemplateService  $templateService  설정 화면 문구 조립 (공개 #167)
      */
     public function __construct(
         private TemplateSettingsService $templateSettingsService,
         private FaviconService $faviconService,
+        private TemplateService $templateService,
     ) {
         parent::__construct();
     }
@@ -118,6 +121,31 @@ class TemplateSettingsController extends AdminBaseController
         }
 
         return $this->success('common.success', $layout);
+    }
+
+    /**
+     * 설정 화면 문구를 조회합니다 — 그 템플릿 것만, `{템플릿id}.{묶음}` 으로 감싸서 (공개 #167).
+     *
+     * 종전에는 이 문구가 **무인증 공개** 다국어 응답(`GET /api/templates/{관리자템플릿}/lang/{locale}.json`)에
+     * 설치된 전 템플릿분 한꺼번에 실려, 꺼진 템플릿의 존재와 문구가 그대로 밖으로 나갔다. 이제 설정 화면이
+     * 부품 묶음 지연 적재와 **같은 시점에** 이 경로로 그 템플릿 문구만 받아 엔진 사전에 등록한다.
+     *
+     * 꺼진 템플릿도 내준다 — 설정 화면은 꺼진 템플릿도 열 수 있어야 한다(자산 서빙 예외와 같은 이유).
+     * 설정 화면을 공급하지 않는 템플릿은 빈 데이터다(그 화면 자체가 열리지 않는다).
+     *
+     * @param  string  $identifier  템플릿 식별자
+     * @param  string  $locale  로케일 (BCP 47)
+     * @return JsonResponse 감싼 문구 (미설치 404)
+     */
+    public function language(string $identifier, string $locale): JsonResponse
+    {
+        $result = $this->templateService->settingsLanguageData($identifier, $locale);
+
+        if (! $result['success']) {
+            return $this->notFound('templates.settings.not_found');
+        }
+
+        return $this->success('common.success', $result['data']);
     }
 
     /**

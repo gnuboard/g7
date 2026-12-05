@@ -5,6 +5,7 @@ namespace Tests\Feature\Api\Admin;
 use App\Contracts\Extension\ModuleManagerInterface;
 use App\Contracts\Repositories\ModuleRepositoryInterface;
 use App\Enums\ExtensionStatus;
+use App\Extension\HookManager;
 use App\Http\Controllers\Api\Admin\AdminTemplateAssetController;
 use App\Models\Module;
 use App\Models\Permission;
@@ -15,6 +16,8 @@ use App\Models\TemplateLayoutVersion;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
+use Tests\Helpers\CreatesTemplateSettingsFixtures;
 use Tests\TestCase;
 
 /**
@@ -28,6 +31,7 @@ use Tests\TestCase;
  */
 class AdminTemplateAssetControllerTest extends TestCase
 {
+    use CreatesTemplateSettingsFixtures;
     use RefreshDatabase;
 
     protected array $requiredExtensions = [
@@ -38,6 +42,19 @@ class AdminTemplateAssetControllerTest extends TestCase
     private User $adminUser;
 
     private string $adminToken;
+
+    /**
+     * 이 테스트가 만든 템플릿 픽스처와 캐시를 정리한다.
+     *
+     * @return void 반환값 없음
+     */
+    protected function tearDown(): void
+    {
+        $this->cleanUpTemplateSettingsFixtures();
+        Cache::flush();
+
+        parent::tearDown();
+    }
 
     /**
      * 레이아웃 편집 권한(`core.templates.layouts.edit`)을 가진 관리자 토큰을 만든다.
@@ -99,11 +116,66 @@ class AdminTemplateAssetControllerTest extends TestCase
         $this->assertIsArray($data['css']);
         $this->assertIsBool($data['manifest_present']);
 
-        // 빌드되어 있다면 js 배열에 components.iife.js URL 이 1 개 이상 들어 있어야 함
-        if ($data['manifest_present']) {
+        // 빌드되어 있고 **그 템플릿이 켜져 있으면** js 배열에 components.iife.js URL 이 들어 있어야 함.
+        // 꺼져 있거나 DB 행이 없으면 그 주소는 반드시 404 라 내주지 않는다(공개 #167 묶음 D3 —
+        // 전용 축은 test_get_editor_assets_omits_script_url_for_inactive_template).
+        $active = Template::where('identifier', 'sirsoft-basic')
+            ->where('status', ExtensionStatus::Active->value)
+            ->exists();
+
+        if ($data['manifest_present'] && $active) {
             $this->assertNotEmpty($data['js']);
             $this->assertStringContainsString('components.iife.js', $data['js'][0]);
+        } else {
+            $this->assertSame([], $data['js'], '켜지지 않은 템플릿에 404 날 주소를 내줬다');
         }
+    }
+
+    /**
+     * 꺼진 템플릿에는 부품 번들(JS) 주소를 내지 않는다 — 그 주소는 반드시 404 다 (공개 #167 묶음 D3).
+     *
+     * 공개 자산 라우트는 꺼진 템플릿에 규약 2파일(`settings/settings.{css,iife.js}`)만 내주고
+     * `templates/{식별자}/dist/js/components.iife.js` 는 막는다. 그런데 이 매니페스트가 그 주소를 만들어 주어, 편집기가 받아
+     * `<script src>` 로 주입하고 404 로 실패했다 — 캔버스에 원인과 무관한 영문 네트워크 오류가 떴다.
+     * CSS 는 관리자 전용 엔드포인트라 꺼진 템플릿도 그대로 내준다(편집기 미리보기 색·여백이 유지된다).
+     *
+     * @effects editor_endpoints_respond_200_for_installed_template
+     *
+     * @return void 반환값 없음
+     */
+    public function test_get_editor_assets_omits_script_url_for_inactive_template(): void
+    {
+        // 매니페스트는 **DB 상태 + 설치본 빌드**로 갈린다. 설치본 빌드를 남의 템플릿(`sirsoft-basic`)에 기대면
+        // 그 빌드가 없는 클론에서 이 축이 조용히 건너뛰어진다 — 초록이지만 아무것도 재지 않은 상태가 된다.
+        // 그래서 DB 행과 두 빌드 산출물을 **이 테스트가 직접 만든다**(tearDown 이 지운다).
+        $identifier = 'qa167-assets';
+        $template = $this->makeSettingsTemplate($identifier, 'user', ExtensionStatus::Active->value);
+
+        $root = base_path('templates/'.$identifier);
+        File::ensureDirectoryExists($root.'/dist/js');
+        File::put($root.'/dist/js/components.iife.js', '/* qa167 */');
+        File::ensureDirectoryExists($root.'/dist/css');
+        File::put($root.'/dist/css/components.css', '/* qa167 */');
+
+        $headers = ['Authorization' => "Bearer {$this->adminToken}", 'Accept' => 'application/json'];
+
+        // 켜진 상태 — 주소를 낸다
+        Cache::flush();
+        $active = $this->withHeaders($headers)->getJson("/api/admin/templates/{$identifier}/editor-assets")
+            ->assertStatus(200)->json('data');
+
+        $this->assertTrue($active['manifest_present'], '이 테스트가 만든 빌드가 있으므로 매니페스트는 있다 — 건너뛰지 않는다');
+        $this->assertNotEmpty($active['js'], '켜진 템플릿에는 부품 번들 주소를 낸다');
+
+        // 꺼진 상태 — JS 는 빈 목록, CSS 는 그대로, 매니페스트는 있다
+        $template->update(['status' => ExtensionStatus::Inactive->value]);
+        Cache::flush();
+        $inactive = $this->withHeaders($headers)->getJson("/api/admin/templates/{$identifier}/editor-assets")
+            ->assertStatus(200)->json('data');
+
+        $this->assertTrue($inactive['manifest_present'], '빌드가 있으면 매니페스트는 있다 — 「재업데이트」 안내로 바뀌지 않는다');
+        $this->assertSame([], $inactive['js'], '반드시 404 날 주소를 내줬다');
+        $this->assertSame($active['css'], $inactive['css'], 'CSS 는 관리자 전용 경로라 꺼진 템플릿도 그대로 내준다');
     }
 
     /**
@@ -122,6 +194,164 @@ class AdminTemplateAssetControllerTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertJsonStructure(['success', 'message', 'data']);
+    }
+
+    /**
+     * 편집기 config 엔드포인트가 **꺼진 템플릿에도** template.json + cache_version 을 내준다.
+     *
+     * 공개 `templates/{id}/config.json` 은 꺼진 템플릿에 404 다. 편집기는 그 값에서 오류 코드 목록·
+     * `scroll_restoration` 초깃값·최신 `cache_version` 을 읽으므로, 폴백이 없으면 꺼 둔 템플릿을
+     * 편집할 때 그 세 자리가 아무 안내 없이 빈다(공개 #167 묶음 D2 잔여).
+     *
+     * @effects editor_endpoints_respond_200_for_installed_template
+     *
+     * @return void 반환값 없음
+     */
+    public function test_serve_config_returns_template_json_for_inactive_template(): void
+    {
+        $template = Template::firstOrCreate(
+            ['identifier' => 'sirsoft-basic'],
+            [
+                'vendor' => 'sirsoft',
+                'name' => ['ko' => 'sirsoft-basic', 'en' => 'sirsoft-basic'],
+                'description' => ['ko' => '', 'en' => ''],
+                'version' => '1.0.0',
+                'type' => 'user',
+                'status' => ExtensionStatus::Active->value,
+            ]
+        );
+
+        $headers = ['Authorization' => "Bearer {$this->adminToken}", 'Accept' => 'application/json'];
+
+        // 공개 경로는 꺼진 템플릿을 막는다 — 폴백이 필요한 이유를 같은 시험에서 고정한다
+        $template->update(['status' => ExtensionStatus::Inactive->value]);
+        Cache::flush();
+        $this->getJson('/api/templates/sirsoft-basic/config.json')->assertStatus(404);
+
+        // 관리자 편집기 경로는 꺼진 상태에서도 내준다
+        $inactive = $this->withHeaders($headers)
+            ->getJson('/api/admin/templates/sirsoft-basic/editor/config.json')
+            ->assertStatus(200)
+            ->json('data');
+
+        $this->assertSame('sirsoft-basic', $inactive['identifier'] ?? null, 'template.json 전문을 내준다');
+        $this->assertArrayHasKey('cache_version', $inactive, '편집기가 신선한 lang 을 받으려면 최신 버전이 필요하다');
+        $this->assertIsInt($inactive['cache_version']);
+
+        // 켜진 상태에서도 같은 모양 — 상태 가드가 아니라 편집 권한이 게이트다
+        $template->update(['status' => ExtensionStatus::Active->value]);
+        Cache::flush();
+        $active = $this->withHeaders($headers)
+            ->getJson('/api/admin/templates/sirsoft-basic/editor/config.json')
+            ->assertStatus(200)
+            ->json('data');
+
+        $this->assertSame($inactive['identifier'], $active['identifier']);
+    }
+
+    /**
+     * 편집기 레이아웃 엔드포인트가 꺼진 템플릿의 병합 레이아웃을 출처 메타와 함께 내준다.
+     *
+     * 공개 `GET /api/layouts/{템플릿}/{이름}` 은 꺼진 템플릿에 404 라, 부품·문구·명세·설정값이 모두
+     * 관리자 경로로 복구돼도 캔버스가 비어 편집이 성립하지 않았다(공개 #167 묶음 D 잔여).
+     *
+     * @effects editor_endpoints_respond_200_for_installed_template
+     *
+     * @return void 반환값 없음
+     */
+    public function test_serve_layout_returns_merged_document_with_source_meta_for_inactive_template(): void
+    {
+        $template = Template::firstOrCreate(
+            ['identifier' => 'sirsoft-basic'],
+            [
+                'vendor' => 'sirsoft',
+                'name' => ['ko' => 'sirsoft-basic', 'en' => 'sirsoft-basic'],
+                'description' => ['ko' => '', 'en' => ''],
+                'version' => '1.0.0',
+                'type' => 'user',
+                'status' => ExtensionStatus::Active->value,
+            ]
+        );
+
+        $headers = ['Authorization' => "Bearer {$this->adminToken}", 'Accept' => 'application/json'];
+
+        // 레이아웃을 이 시험이 직접 만든다 — 클론에 무엇이 들어 있는지에 기대면 가드가 조용히 건너뛰어진다
+        $name = 'qa167_editor_layout';
+        TemplateLayout::create([
+            'template_id' => $template->id,
+            'name' => $name,
+            'content' => ['components' => [['name' => 'Div', 'props' => ['id' => 'qa167_root']]]],
+        ]);
+        Cache::flush();
+
+        // 공개 경로는 꺼진 템플릿을 막는다 — 폴백이 필요한 이유를 같은 시험에서 고정한다
+        $template->update(['status' => ExtensionStatus::Inactive->value]);
+        Cache::flush();
+        $this->getJson("/api/layouts/sirsoft-basic/{$name}.json?with_source_meta=1")->assertStatus(404);
+
+        // 공개 훅 짝(`core.layout.before_get`·`core.layout.after_get`)이 **둘 다** 불려야 한다 —
+        // 전에서 켜고 후에서 거두는 구독자가 이 경로에서 켜기만 하고 거두지 못하면 안 된다.
+        $fired = [];
+        HookManager::addAction('core.layout.before_get', function () use (&$fired) {
+            $fired[] = 'before';
+        });
+        HookManager::addAction('core.layout.after_get', function () use (&$fired) {
+            $fired[] = 'after';
+        });
+
+        $data = $this->withHeaders($headers)
+            ->getJson("/api/admin/templates/sirsoft-basic/editor/layout/{$name}.json")
+            ->assertStatus(200)
+            ->json('data');
+
+        $this->assertIsArray($data['components'] ?? null, '병합된 components 를 내준다');
+        $this->assertArrayHasKey('lock_version', $data, '편집기 저장 충돌 판정에 필요하다');
+        $this->assertSame(['before', 'after'], $fired, '공개 훅 짝이 순서대로 둘 다 불려야 한다');
+
+        // 출처 메타가 없으면 주입 조각이 「잠금 없음」으로 판정돼 편집기가 드래그·속성 편집을 열어 버린다
+        $encoded = json_encode($data['components']);
+        $this->assertStringContainsString('__source', (string) $encoded, '출처 메타가 빠졌다 — 공개 경로와 같은 산출이어야 한다');
+
+        $template->update(['status' => ExtensionStatus::Active->value]);
+        Cache::flush();
+    }
+
+    /**
+     * 편집기 레이아웃 엔드포인트가 미설치 식별자·없는 레이아웃에 404 를, 비인증에 401 을 준다.
+     *
+     * @effects editor_endpoints_respond_200_for_installed_template
+     *
+     * @return void 반환값 없음
+     */
+    public function test_serve_layout_rejects_unknown_identifier_and_unauthorized(): void
+    {
+        $this->getJson('/api/admin/templates/sirsoft-basic/editor/layout/qa167_editor_layout.json')->assertStatus(401);
+
+        $headers = ['Authorization' => "Bearer {$this->adminToken}", 'Accept' => 'application/json'];
+
+        $this->withHeaders($headers)
+            ->getJson('/api/admin/templates/qa167-not-installed/editor/layout/qa167_editor_layout.json')
+            ->assertStatus(404);
+
+        $this->withHeaders($headers)
+            ->getJson('/api/admin/templates/sirsoft-basic/editor/layout/qa167-no-such-layout.json')
+            ->assertStatus(404);
+    }
+
+    /**
+     * 편집기 config 엔드포인트가 미설치 식별자에 404 를, 비인증·무권한에 401·403 을 준다.
+     *
+     * @effects editor_endpoints_respond_200_for_installed_template
+     *
+     * @return void 반환값 없음
+     */
+    public function test_serve_config_rejects_unknown_identifier_and_unauthorized(): void
+    {
+        $this->getJson('/api/admin/templates/sirsoft-basic/editor/config.json')->assertStatus(401);
+
+        $this->withHeaders(['Authorization' => "Bearer {$this->adminToken}", 'Accept' => 'application/json'])
+            ->getJson('/api/admin/templates/qa167-not-installed/editor/config.json')
+            ->assertStatus(404);
     }
 
     /**

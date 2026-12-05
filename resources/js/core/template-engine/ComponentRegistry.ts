@@ -1,3 +1,8 @@
+// e2e:allow 꺼진 템플릿의 관리자 폴백(공개 #167 묶음 D2)은 「템플릿을 꺼 둔 상태로 레이아웃 편집기를 연다」는
+// 전제가 필요해 Playwright 로그인 흐름 안에서 결정적으로 밟기 어렵다 — 라이브는 Chrome MCP 로 꺼진 템플릿
+// 편집기를 직접 열어 쟀고(이력 문서 T9·T10 행), 404 → 관리자 경로 분기는 tests/Feature/Template/EditorSpecVisibilityTest.php
+// 와 template-engine/__tests__/ComponentRegistry 묶음이 잠근다. 설정 묶음 적재 흐름 자체는 E2E
+// tests/Playwright/specs/admin/template-settings-lazy-load.spec.ts 가 덮는다.
 /**
  * ComponentRegistry.ts
  *
@@ -14,6 +19,7 @@ import React, { type ComponentType } from 'react';
 import { createLogger } from '../utils/Logger';
 import { suffixed, extStaticUrl } from '../support/assetUrl';
 import { fetchStaticFirst } from '../support/fetchStaticFirst';
+import { fetchAdminEditorJson } from '../support/adminEditorAsset';
 
 const logger = createLogger('ComponentRegistry');
 
@@ -217,6 +223,24 @@ export class ComponentRegistry {
   /** 확장 캐시 버전 (0 = 무버전 URL — 편집기 경로) */
   private cacheVersion = 0;
 
+  /**
+   * 공개 경로가 404 일 때 관리자 인증 경로로 다시 물을지 (공개 #167 묶음 D2)
+   *
+   * 레이아웃 편집기만 켠다 — 꺼진 템플릿은 공개 경로가 `components.json` 을 내주지 않으므로, 그 템플릿을
+   * 편집하려면 편집 권한 가드된 관리자 경로를 써야 한다. 사용자 화면·호스트 부팅 경로는 끈 채로 둔다
+   * (일반 방문자의 404 가 관리자 엔드포인트 요청으로 번지지 않게).
+   */
+  private adminFallback = false;
+
+  /**
+   * 부품 번들(IIFE) 전역 변수가 없어도 매니페스트만으로 로드를 끝낸다.
+   *
+   * 꺼 둔 템플릿을 편집기로 열 때만 켠다 — 그 템플릿의 번들 주소는 서버가 아예 내지 않고
+   * 공개 자산 라우트도 반드시 404 다(공개 #167 묶음 D3). 「받아야 하는데 실패」와 구분하려고
+   * 호출자가 명시적으로 켜게 했다. 자세한 근거는 `loadComponents()` 의 옵션 주석.
+   */
+  private allowMissingBundle = false;
+
   /** 로딩 상태 */
   private loadingState: LoadingState = 'idle';
 
@@ -314,8 +338,24 @@ export class ComponentRegistry {
    * @param cacheVersion 확장 캐시 버전 — 0(기본)이면 무버전 URL(편집기 경로,
    *   서버는 `?v` 생략 시 현재 버전 폴백). 매니페스트 캐시 키에도 포함되어
    *   버전 간 교차 오염을 막는다 (공개 #122, @since engine-v1.61.0)
+   * @param options.allowMissingBundle 부품 번들(IIFE)이 **없는 것이 정상**인 호출자용.
+   *   꺼 둔 템플릿은 공개 자산 라우트가 `dist/js/components.iife.js` 를 반드시 404 로 막고
+   *   서버도 그 주소를 아예 내지 않으므로(공개 #167 묶음 D3 — `<script src>` 는 Authorization
+   *   헤더를 실을 수 없다), 편집기가 그 템플릿을 열 때는 전역 변수가 **설계상** 없다.
+   *   이 플래그 없이는 `loadComponentBundle()` 이 `BUNDLE_NOT_LOADED` 로 던져 편집기 캔버스가
+   *   「네트워크 연결을 확인해 주세요」로 끝났다(실측 2026-12-03: 꺼진 템플릿 캔버스 부재 +
+   *   `g7le-access-error` 실재 ↔ 켜진 템플릿 캔버스 835요소). 매니페스트만으로 골격·속성·문구를
+   *   그리는 것이 그 화면의 계약이다.
+   *   **번들을 받아야 하는데 실패한 경우에는 쓰지 않는다** — 호출자가 「서버가 주소를 내지
+   *   않았다」를 확인했을 때만 켠다(`useEditorTemplateAssets` 의 `manifest.js` 빈 목록).
+   *   (@since engine-v1.99.5)
    */
-  public async loadComponents(templateId: string, templateType: string, cacheVersion: number = 0): Promise<void> {
+  public async loadComponents(
+    templateId: string,
+    templateType: string,
+    cacheVersion: number = 0,
+    options: { adminFallback?: boolean; allowMissingBundle?: boolean } = {},
+  ): Promise<void> {
     if (this.loadingState === 'loading') {
       throw new ComponentRegistryError(
         'Components are already being loaded',
@@ -332,6 +372,8 @@ export class ComponentRegistry {
     this.templateId = templateId;
     this.templateType = templateType;
     this.cacheVersion = cacheVersion;
+    this.adminFallback = options.adminFallback === true;
+    this.allowMissingBundle = options.allowMissingBundle === true;
     this.error = null;
 
     try {
@@ -339,7 +381,18 @@ export class ComponentRegistry {
       await this.loadManifest();
 
       // 2. 컴포넌트 번들 동적 import
-      await this.loadComponentBundle();
+      //
+      // 번들이 **없는 것이 정상**인 호출자(`allowMissingBundle`)에게는 전역 변수 부재를
+      // 오류로 올리지 않는다 — 꺼 둔 템플릿을 편집기로 열 때가 그 경우다(위 옵션 주석).
+      // 전역 변수가 **있으면** 그대로 등록한다(호스트가 같은 템플릿을 이미 실은 경우).
+      if (this.allowMissingBundle && !this.isComponentBundleGlobalPresent()) {
+        logger.warn(
+          'Component bundle is absent by design — rendering from manifest only:',
+          templateId,
+        );
+      } else {
+        await this.loadComponentBundle();
+      }
 
       // 3. 로딩 완료
       this.loadingState = 'loaded';
@@ -397,15 +450,28 @@ export class ComponentRegistry {
         { label: 'components.json' }
       );
 
-      if (!response.ok) {
-        throw new ComponentRegistryError(
-          `Failed to fetch manifest: ${response.status} ${response.statusText}`,
-          'MANIFEST_FETCH_FAILED',
-          { status: response.status, statusText: response.statusText }
-        );
-      }
+      // 공개 경로와 관리자 폴백 경로 둘 다 받을 수 있어 처음엔 비워 두고, `validateManifest()` 가
+      // 필수 필드를 확인한 뒤 등록한다.
+      let manifest: ComponentManifest | null = null;
 
-      const manifest = await response.json();
+      if (!response.ok) {
+        // 꺼진 템플릿은 공개 경로가 `components.json` 을 내주지 않는다 — 편집기에서는 편집 권한 가드된
+        // 관리자 경로로 다시 묻는다(공개 #167 묶음 D2). 그 통로가 없으면 편집기 캔버스에 원인과 무관한
+        // 네트워크 오류가 뜬다(실측 2026-12-01).
+        if (this.adminFallback && response.status === 404) {
+          manifest = await fetchAdminEditorJson<ComponentManifest>(this.templateId, 'components');
+        }
+
+        if (manifest === null) {
+          throw new ComponentRegistryError(
+            `Failed to fetch manifest: ${response.status} ${response.statusText}`,
+            'MANIFEST_FETCH_FAILED',
+            { status: response.status, statusText: response.statusText }
+          );
+        }
+      } else {
+        manifest = (await response.json()) as ComponentManifest;
+      }
 
       // 매니페스트 검증
       this.validateManifest(manifest);
@@ -536,6 +602,25 @@ export class ComponentRegistry {
         { originalError: error }
       );
     }
+  }
+
+  /**
+   * 부품 번들 전역 변수가 지금 문서에 있는가.
+   *
+   * `loadComponentBundle()` 이 보는 것과 **같은 판정**을 쓴다(같은 이름 생성기 + 같은
+   * `typeof === 'object'` 검사) — 두 자리가 갈리면 「있다고 보고 건너뛰었는데 등록이 비는」
+   * 모양이 생긴다. (@since engine-v1.99.5)
+   *
+   * @returns 전역 변수가 객체로 있으면 true
+   */
+  private isComponentBundleGlobalPresent(): boolean {
+    if (!this.templateId || typeof window === 'undefined') {
+      return false;
+    }
+
+    const module = (window as any)[this.getGlobalVariableName()];
+
+    return !!module && typeof module === 'object';
   }
 
   /**

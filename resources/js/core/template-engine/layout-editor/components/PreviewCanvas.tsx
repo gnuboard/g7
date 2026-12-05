@@ -33,6 +33,9 @@ import type { NestingSpec, ComponentPaletteSpec, EditorSpec } from '../spec/spec
 import { useDevicePreview, resolveNextAvailableWidth } from '../hooks/useDevicePreview';
 import { useSampleData } from '../hooks/useSampleData';
 import { useEditorTemplateAssets } from '../hooks/useEditorTemplateAssets';
+import { getModuleAssetLoader } from '../../../modules';
+import { templateSettingsOwnerFromLayout } from '../../../support/templateSettingsLayout';
+import { loadTemplateSettingsLanguage } from '../../../support/templateSettingsLang';
 import { useTranslation } from '../../TranslationContext';
 import { AccessErrorPanel } from './AccessErrorPanel';
 import {
@@ -251,7 +254,9 @@ export function PreviewCanvas(props: PreviewCanvasProps = {}): React.ReactElemen
     editorSpec: spec ?? undefined,
     sampleOverride,
   });
-  const { t } = useTranslation();
+  // `translationContext` 는 **호스트**(관리자 셸) 템플릿·로케일이다 — 편집기 chrome 은 코어
+  // `TranslationProvider` 안에서 돌고, `G7Core.t` 도 같은 짝으로 호스트 사전을 본다 (공개 #167).
+  const { t, translationContext: hostTranslationContext } = useTranslation();
 
   // 편집 대상 템플릿 자산 (IIFE 번들 + lang) 격리 로드
   // — 호스트 페이지(admin)의 ComponentRegistry 싱글톤과 충돌 회피
@@ -267,6 +272,69 @@ export function PreviewCanvas(props: PreviewCanvasProps = {}): React.ReactElemen
   useEffect(() => {
     rescanPreviewMediaIsolation();
   }, [assetsReady, deviceWidth]);
+
+  // 템플릿 설정 화면을 고르면 **그 템플릿 설정 묶음**을 싣고 격리 레지스트리에 반영한다 (공개 #167).
+  //
+  // 설정 화면 레이아웃은 활성 관리자 템플릿에 `{소유}.template_settings` 로 교차 등록돼 편집기 트리에
+  // 그대로 노출된다. 그 화면의 부품은 소유 템플릿의 설정 묶음 IIFE 가 **싱글톤**에 등록하는데, 캔버스는
+  // 격리 인스턴스를 쓰고 `applyExtensionComponents()` 를 자산 부트스트랩 때 **한 번만** 부른다.
+  // 종전에는 부팅 때 전 템플릿 묶음을 미리 실어 그 한 번에 이미 들어와 있었고, 지연 적재로 바꾸면서
+  // 미리보기 본문이 오류도 없이 비게 됐다(실측 2026-12-03: 묶음 요청 0건 · 「부품을 모른다」 안내 0건).
+  //
+  // 그래서 ① 그 묶음을 싣고 ② 격리 인스턴스에 확장 부품을 다시 반영하고 ③ 다시 그린다. 적재는
+  // 식별자별 멱등이고 실패해도 reject 하지 않는다. 자산 부트스트랩 전체를 다시 돌리지 않으므로
+  // 매니페스트·CSS·사전을 다시 받지 않는다.
+  // (@since engine-v1.99.5)
+  const settingsOwner = templateSettingsOwnerFromLayout(state.selectedRoute?.layoutName ?? null);
+  const [settingsBundleTick, setSettingsBundleTick] = useState(0);
+
+  // 적용 범위도 **이 경로에서 직접** 선언한다 (공개 #167).
+  //
+  // 편집기는 라우터 매칭을 거치지 않아(`TemplateApp.init()` 이 편집기 모드에서 조기 반환) `routeChange` 가
+  // 한 번도 발행되지 않는다 — 그 핸들러가 부르던 끄기가 이 문서에서는 아무도 부르지 않는다. 그래서 설정
+  // 화면을 한 번 고르면 가두기가 적용되지 않은 제3자 템플릿의 설정 CSS 가 **편집기에 머무는 동안 켜진 채
+  // 남고**, 다른 레이아웃을 골라도 꺼지지 않으며 여러 템플릿을 고르면 누적된다.
+  //
+  // 설정 레이아웃이 아닌 화면(`settingsOwner === null`)에서도 불러야 하므로 적재 effect 와 분리한다.
+  useEffect(() => {
+    getModuleAssetLoader().applyTemplateSettingsCssScope(settingsOwner);
+  }, [settingsOwner]);
+
+  useEffect(() => {
+    if (settingsOwner === null || componentRegistry === null) {
+      return;
+    }
+
+    let cancelled = false;
+
+    void (async () => {
+      // 문구도 **같은 시점에** 받는다 — 설정 화면 문구는 무인증 공개 다국어 응답에서 빠졌고(묶음 D1),
+      // 편집기 lang 폴백은 설치본 `lang/{locale}.json` 원문만 읽어 `{소유}.{묶음}` 네임스페이스가 들어오지
+      // 않는다. 받지 않으면 미리보기의 설정 화면 글자가 부품에 박힌 대체 문구로 보인다.
+      //
+      // 사전 키는 **호스트**(관리자 셸이 부팅한) 템플릿·로케일이다 — 캔버스가 갈아 끼운 `G7Core.t` 는 편집
+      // 대상 격리 엔진을 먼저 보고 못 찾으면 호스트 싱글톤으로 폴백하므로, 호스트 사전에 합쳐야 풀린다.
+      //
+      // 그 값은 **호스트 번역 컨텍스트**에서 읽는다 — 셸이 내려주는 `window.G7Config` 에는 템플릿 식별자·
+      // 로케일이 없다(그 둘은 부팅 인자로만 들어온다). 편집기 chrome 은 코어 `TranslationProvider` 안에서
+      // 돌아가므로 이 컨텍스트가 곧 `G7Core.t` 가 쓰는 짝이다.
+      await Promise.all([
+        getModuleAssetLoader().loadTemplateSettingsBundle(settingsOwner),
+        loadTemplateSettingsLanguage(
+          settingsOwner,
+          hostTranslationContext?.templateId ?? '',
+          hostTranslationContext?.locale ?? '',
+        ),
+      ]);
+      if (cancelled) return;
+      componentRegistry.applyExtensionComponents();
+      setSettingsBundleTick((n) => n + 1);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [settingsOwner, componentRegistry]);
 
   // 편집기 캔버스 전용 코어 엔진 인스턴스 — 일반 사이트 렌더와 격리
   const bindingEngineRef = useRef<DataBindingEngine | null>(null);
@@ -1336,7 +1404,9 @@ export function PreviewCanvas(props: PreviewCanvasProps = {}): React.ReactElemen
                 // 포함해, scripts 로드 완료(false→true) 시점에 이 서브트리를 1회 깨끗이 재마운트
                 // → onMount 가 CKEDITOR 존재 시점에 실행된다. 다른 모드/일반 렌더(PreviewCanvas
                 // 미사용)는 영향 없음 — scriptsReady 가 안정적이라 key 가 바뀌지 않는다.
-                key={`${component.id ?? `preview-${index}`}:t${translationsTick}${state.editMode === 'extension' ? `:s${scriptsReady ? 1 : 0}` : ''}`}
+                // 같은 이유로 설정 화면 묶음이 늦게 도착하면(`settingsBundleTick`) 한 번 재마운트한다 —
+                // 격리 레지스트리에 부품을 반영해도 레지스트리 객체 참조가 같아 다시 그리지 않으면 반영되지 않는다.
+                key={`${component.id ?? `preview-${index}`}:t${translationsTick}:b${settingsBundleTick}${state.editMode === 'extension' ? `:s${scriptsReady ? 1 : 0}` : ''}`}
                 componentDef={component}
                 dataContext={rootRenderContext}
                 // 창 편집 모드에서 호스트 뒤에 덧붙인 창 노드에는 런타임처럼 창을 연 화면의 맥락을 `$parent` 로 넘긴다

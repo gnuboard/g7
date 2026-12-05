@@ -1350,6 +1350,66 @@ class LayoutService
             );
         }
 
+        return $this->mergeLayoutForTemplate($template, $templateIdentifier, $layoutName, $withSourceMeta);
+    }
+
+    /**
+     * 편집기용 레이아웃 조회 — 꺼진 템플릿도 허용한다.
+     *
+     * {@see self::getLayout()} 과 **같은 본문**을 쓰고 활성 게이트만 없다. 공개 경로
+     * (`GET /api/layouts/{템플릿}/{이름}`)는 종전대로 활성만 내주고, 꺼 둔 템플릿은 편집 권한 가드가
+     * 걸린 관리자 경로(`GET /api/admin/templates/{식별자}/editor/layout/{이름}`)가 이 메서드로 내준다.
+     * 그러지 않으면 부품·문구·명세·설정값이 모두 관리자 경로로 복구돼도 캔버스가
+     * 「레이아웃을 찾을 수 없습니다」로 끝나 꺼진 템플릿 편집이 성립하지 않는다(공개 #167 묶음 D 잔여).
+     *
+     * 출처 메타는 항상 붙인다 — 편집기 전용 경로이고, 메타가 없으면 주입 조각·공통 레이아웃 노드가
+     * 「잠금 없음」으로 판정돼 드래그 핸들과 속성 편집이 열린다.
+     *
+     * @param  string  $templateIdentifier  템플릿 식별자
+     * @param  string  $layoutName  레이아웃 이름
+     * @return array 병합된 레이아웃 (출처 메타 포함)
+     *
+     * @throws ModelNotFoundException 템플릿 미설치 또는 레이아웃 부재
+     *
+     * @since 7.2.2
+     */
+    public function getLayoutForEditor(string $templateIdentifier, string $layoutName): array
+    {
+        // Before 훅 — `getLayout()` 과 같은 자리에서 같은 인자로 발행한다.
+        //
+        // `core.layout.before_get`·`core.layout.after_get` 는 공개 훅 카탈로그의 **짝**이다. after 만 내면
+        // 「전에서 켜고 후에서 거두는」 구독자가 이 경로에서 켜기만 하고 거두지 못한다(확장 seam 비대칭).
+        HookManager::doAction('core.layout.before_get', $templateIdentifier, $layoutName);
+
+        $template = $this->templateRepository->findByIdentifier($templateIdentifier);
+
+        if (! $template) {
+            throw new ModelNotFoundException(
+                __('exceptions.template_not_found', ['identifier' => $templateIdentifier])
+            );
+        }
+
+        return $this->mergeLayoutForTemplate($template, $templateIdentifier, $layoutName, true);
+    }
+
+    /**
+     * 템플릿이 정해진 뒤의 병합·확장 적용·메타 부여 본문.
+     *
+     * `getLayout()`(활성만)과 `getLayoutForEditor()`(상태 무관)가 **같은 산출**을 내도록 한 자리에 둔다 —
+     * 둘로 복사하면 한쪽만 고쳐져 편집기와 사이트가 다른 문서를 보게 된다.
+     *
+     * @param  mixed  $template  템플릿 모델
+     * @param  string  $templateIdentifier  템플릿 식별자 (훅 인자)
+     * @param  string  $layoutName  레이아웃 이름
+     * @param  bool  $withSourceMeta  출처 메타 부여 여부
+     * @return array 병합된 레이아웃
+     */
+    private function mergeLayoutForTemplate(
+        mixed $template,
+        string $templateIdentifier,
+        string $layoutName,
+        bool $withSourceMeta
+    ): array {
         // 레이아웃 로드 및 병합 (캐싱 포함)
         $layout = $this->loadAndMergeLayout($template->id, $layoutName, $withSourceMeta);
 

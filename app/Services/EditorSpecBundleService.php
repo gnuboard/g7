@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Contracts\Repositories\TemplateRepositoryInterface;
+use App\Enums\ExtensionStatus;
 use App\Extension\Helpers\EditorSpecAssembler;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -17,7 +19,8 @@ use Throwable;
  * 개별 엔드포인트와 같은 결과를 내기 위해 판정 경로를 공유한다.
  *  - 모듈·플러그인: `ModuleService::getEditorSpec` / `PluginService::getEditorSpec`
  *    (활성 상태 판정, 설치본만 읽기). 비활성·미존재는 그 항목만 404 로 표시한다.
- *  - 템플릿: `templateEditorSpec()` — 개별 템플릿 엔드포인트도 이 메서드를 쓴다.
+ *  - 템플릿: `publicTemplateEditorSpec()` — 활성 상태 판정 + 합본. 개별 템플릿 엔드포인트도 이 메서드를 쓴다.
+ *    합본만 필요한 관리자 인증 경로를 위해 상태 판정 없는 `templateEditorSpec()` 를 따로 둔다(7.2.2+, 공개 #167).
  *
  * 서버 캐시는 두지 않는다. 개별 엔드포인트도 요청마다 설치본 파일과 확장 상태를 새로 읽으므로,
  * 확장 활성화·비활성화·업데이트가 다음 요청에 바로 반영되는 성질이 묶음에서도 그대로 유지된다.
@@ -29,11 +32,38 @@ class EditorSpecBundleService
      *
      * @param  ModuleService  $moduleService  모듈 서비스 (모듈 편집기 스펙 판정)
      * @param  PluginService  $pluginService  플러그인 서비스 (플러그인 편집기 스펙 판정)
+     * @param  TemplateRepositoryInterface  $templateRepository  템플릿 상태 판정 (공개 응답 게이트)
      */
     public function __construct(
         private ModuleService $moduleService,
         private PluginService $pluginService,
+        private TemplateRepositoryInterface $templateRepository,
     ) {}
+
+    /**
+     * **공개 응답용** 템플릿 편집기 스펙 — 설치되어 있고 켜진 템플릿만 (공개 #167 묶음 D2).
+     *
+     * 종전에는 공개 라우트(`GET /api/templates/{id}/editor-spec`·`editor-spec-bundle`)가 템플릿 상태를 **아예 보지
+     * 않아** 설치된 모든 템플릿(꺼진 것 포함)의 편집기 명세가 무인증으로 공개됐다. 모듈·플러그인은 같은 자리에서
+     * 활성만 내주는데(`ModuleService::getEditorSpec`) 이 통로만 비대칭이었다. 없는 식별자도 200(`spec: null`)이라
+     * 「설치돼 있지만 명세가 없다」와 「아예 없다」가 밖에서 구별되지 않았다.
+     *
+     * 꺼진 템플릿 명세는 관리자 인증 경로(`GET /api/admin/templates/{id}/editor/editor-spec.json`)가 낸다 —
+     * 편집기는 꺼진 템플릿을 편집할 때 그 경로를 쓴다.
+     *
+     * @param  string  $identifier  템플릿 식별자
+     * @return array{success: bool, spec: array<string, mixed>|null, error: string|null} 판정 결과 (모듈·플러그인과 같은 모양)
+     */
+    public function publicTemplateEditorSpec(string $identifier): array
+    {
+        $template = $this->templateRepository->findByIdentifier($identifier);
+
+        if (! $template || $template->status !== ExtensionStatus::Active->value) {
+            return ['success' => false, 'spec' => null, 'error' => 'template_not_found'];
+        }
+
+        return ['success' => true, 'spec' => $this->templateEditorSpec($identifier), 'error' => null];
+    }
 
     /**
      * 템플릿 편집기 스펙을 합본해 반환합니다.
@@ -74,11 +104,8 @@ class EditorSpecBundleService
             $items[] = $this->buildItem('plugin', $identifier, fn () => $this->pluginService->getEditorSpec($identifier));
         }
 
-        $items[] = $this->buildItem('template', $templateIdentifier, fn () => [
-            'success' => true,
-            'spec' => $this->templateEditorSpec($templateIdentifier),
-            'error' => null,
-        ]);
+        // 템플릿도 모듈·플러그인과 같은 게이트를 지난다 — 꺼진 템플릿·미설치는 그 항목만 404 (공개 #167)
+        $items[] = $this->buildItem('template', $templateIdentifier, fn () => $this->publicTemplateEditorSpec($templateIdentifier));
 
         return $items;
     }

@@ -1528,6 +1528,14 @@ HTTP/1.1 200
 
 **설명** 레이아웃 편집기 부팅용 자산 매니페스트(컴포넌트 IIFE JS / CSS URL)를 반환합니다. 비활성 템플릿도 편집할 수 있도록 활성 상태와 무관하게 빌드 산출물을 탐색하되 **설치본(`templates/{identifier}/dist/`)만** 봅니다. 설치본에 빌드가 없으면 배포 원본을 대신 쓰지 않고 `manifest_present=false`·빈 목록과 함께 재업데이트 안내 메시지를 돌려줍니다. `core.templates.layouts.edit` 권한이 필요합니다.
 
+> **7.2.2 — 꺼진 템플릿의 `js` 는 빈 목록입니다.** `js` 가 가리키는 공개 자산 라우트(`GET /api/templates/assets/{id}/js/components.iife.js`)는
+> 꺼진 템플릿에 규약 2파일(`templates/{identifier}/dist/settings/settings.css`·`settings.iife.js`)만 내주고 화면 부품 번들은 **반드시 404** 입니다.
+> 종전에는 그 404 날 주소를 내주어, 편집기가 받아 `<script src>` 로 주입하고 실패해 캔버스에 원인과 무관한 네트워크
+> 오류가 떴습니다. `<script src>` 는 Authorization 헤더를 실을 수 없어 이 번들만은 관리자 인증 경로로 옮길 수 없으므로,
+> 주소를 내지 않는 것으로 바꿨습니다. 빌드가 있으면 `manifest_present` 는 그대로 `true` 이고, `css`(관리자 전용
+> 엔드포인트)는 꺼진 템플릿도 그대로 내줍니다. 편집기는 정의 파일(아래 표의 `{kind}` 값 — components·editor-spec·lang)을
+> 관리자 인증 경로에서 받아 화면을 그립니다.
+
 
 ### GET /api/admin/templates/{identifier}/editor/broadcast-catalog
 <!-- @generated:start:api.admin.templates.editor-broadcast-catalog.extensionless -->
@@ -1910,6 +1918,149 @@ HTTP/1.1 200
 <!-- @generated:end -->
 
 **설명** 편집기용 components.json(컴포넌트 정의)을 서빙합니다. 비활성 템플릿도 편집 가능하도록 활성 상태와 무관하게 **설치본만** 읽어 반환합니다. 설치본에 파일이 없으면 배포 원본으로 대신하지 않고 재업데이트 안내와 함께 404 를 돌려줍니다. `core.templates.layouts.edit` 권한이 필요합니다.
+
+
+### GET /api/admin/templates/{identifier}/editor/config
+
+- **라우트명**: `api.admin.templates.editor-config.extensionless` (확장자 없는 형태) · `api.admin.templates.editor-config` (`.json` 형태)
+- **컨트롤러**: `App\Http\Controllers\Api\Admin\AdminTemplateAssetController@serveConfig`
+- **인증/권한**: `auth:sanctum` + `permission:core.templates.layouts.edit`
+- **추가 버전**: 7.2.2
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| identifier | path | string | 예 | — | 대상 템플릿의 식별자 |
+
+**요청 예시**
+
+```http
+GET /api/admin/templates/sirsoft-basic/editor/config.json HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
+
+**응답 필드** (`data` 내부)
+
+_단건 응답: 설치본 `template.json` 전문 + `cache_version`. 공개 `GET /api/templates/{identifier}/config` 와 **같은 모양**이라 호출부가 두 경로를 같은 코드로 읽습니다._
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| identifier | string | `sirsoft-basic` | 템플릿 고유 식별자 |
+| version | string | `1.4.2` | 템플릿 버전 |
+| errorHandling | object | `{"404":{"layout":"error_404"}}` | 템플릿이 선언한 오류 처리 — 편집기 「페이지 설정」 창의 〔템플릿〕 출처 오류 코드 목록이 이 키 목록이다 |
+| scroll_restoration | object | `{"mode":"top"}` | 제작자가 배포한 스크롤 복원 초깃값 |
+| cache_version | integer | `1764000000` | 확장 캐시 버전 — 편집기가 신선한 다국어를 받기 위해 주입한다 |
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "템플릿 설정 정보를 조회했습니다.",
+    "data": {
+        "identifier": "sirsoft-basic",
+        "version": "1.4.2",
+        "type": "user",
+        "errorHandling": {
+            "404": { "layout": "error_404" }
+        },
+        "cache_version": 1764000000
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 요구 권한(`core.templates.layouts.edit`)이 없는 경우 |
+| 404 | Not Found | 설치본에 `template.json` 이 없는 경우(미설치 식별자 포함) |
+| 422 | Unprocessable Entity | 설치본 `template.json` 이 올바른 JSON 이 아닌 경우 |
+
+**설명** 편집기용 `template.json` 을 서빙합니다. 활성 상태와 무관하게 **설치본만** 읽습니다 — 상태 가드가 아니라 편집 권한이 게이트입니다(`editor/components`·`editor/editor-spec` 와 같은 규칙).
+
+공개 `GET /api/templates/{identifier}/config` 는 **켜진 템플릿만** 내줍니다. 편집기는 꺼 둔 템플릿도 열 수 있어야 하는데(운영자가 켜기 전에 화면을 다듬습니다) 그 404 가 조용히 삼켜져 **원인 표시 없이 기능만 비었습니다** — 「페이지 설정」 창의 〔템플릿〕 출처 오류 코드 목록이 빈 배열로, 제작자가 선언한 `scroll_restoration` 초깃값이 미정의로, 인라인 편집 뒤 문구 재적재가 옛 `cache_version` 에 갇혀 방금 만든 키를 못 받는 모양으로 나타났습니다. 7.2.2 부터 편집기가 공개 경로를 먼저 부르고 그쪽이 못 내줄 때만 이 경로로 폴백합니다.
+
+URI 가 두 형태인 이유는 [자산 URL 이중 모드](README.md#자산-url-이중-모드) 입니다 — 확장자 없는 형태(`editor/config`)와 `.json` 형태 둘 다 같은 응답입니다.
+
+
+### GET /api/admin/templates/{identifier}/editor/layout/{name}
+
+- **라우트명**: `api.admin.templates.editor-layout.extensionless` (확장자 없는 형태) · `api.admin.templates.editor-layout` (`.json` 형태)
+- **컨트롤러**: `App\Http\Controllers\Api\Admin\AdminTemplateAssetController@serveLayout`
+- **인증/권한**: `auth:sanctum` + `permission:core.templates.layouts.edit`
+- **추가 버전**: 7.2.2
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| identifier | path | string | 예 | — | 대상 템플릿의 식별자 |
+| name | path | string | 예 | `[a-zA-Z0-9_/.-]+` | 레이아웃 이름. `auth/login` 처럼 슬래시를 포함할 수 있고 **인코딩하지 않습니다** — 라우터가 슬래시를 segment 로 직접 매칭합니다 |
+
+**요청 예시**
+
+```http
+GET /api/admin/templates/sirsoft-basic/editor/layout/my_screen.json HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
+
+**응답 필드** (`data` 내부)
+
+_단건 응답: 병합·확장 적용이 끝난 레이아웃 문서. 공개 `GET /api/layouts/{identifier}/{name}?with_source_meta=1` 와 **같은 모양**이라 편집기가 두 경로를 같은 코드로 읽습니다._
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| components | array | `[{"name":"Div","props":{...},"__source":{...}}]` | 병합된 컴포넌트 트리. 노드마다 출처 메타(`__source`)가 붙습니다 — 없으면 편집기가 주입 조각을 「잠금 없음」으로 판정해 드래그·속성 편집을 엽니다 |
+| lock_version | integer | `3` | 낙관적 잠금 버전 — 편집기 저장 충돌 판정에 씁니다 |
+| data_sources | array | `[{"id":"posts","__source":{"kind":"route"}}]` | 레이아웃이 선언한 데이터소스 (출처 메타 포함) |
+| meta | object | `{}` | 레이아웃 메타 — 비어 있어도 `{}` 로 내려갑니다 |
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "레이아웃이 제공되었습니다.",
+    "data": {
+        "components": [
+            { "name": "Div", "props": { "id": "root" }, "__source": { "kind": "route", "identifier": null } }
+        ],
+        "lock_version": 3,
+        "meta": {}
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 요구 권한(`core.templates.layouts.edit`)이 없는 경우 |
+| 404 | Not Found | 미설치 식별자 또는 그 템플릿에 그 이름의 레이아웃이 없는 경우 |
+
+**설명** 편집기 캔버스용 레이아웃 문서를 서빙합니다. 활성 상태와 무관하게 내주며, 상태 가드가 아니라 편집 권한이 게이트입니다(`editor/components`·`editor/config`·`editor/editor-spec` 와 같은 규칙).
+
+공개 `GET /api/layouts/{identifier}/{name}` 은 **켜진 템플릿만** 내줍니다. 그래서 7.2.2 에서 부품·문구·명세·설정값을 관리자 경로로 복구한 뒤에도 꺼 둔 템플릿을 편집기로 열면 캔버스가 「레이아웃을 찾을 수 없습니다」로 끝나 편집 자체가 성립하지 않았습니다. 관리자 `GET /api/admin/templates/{templateName}/layouts/{name}` 은 `LayoutResource` 를 내 **출처 메타가 없어** 이 자리를 대신할 수 없습니다. 편집기는 공개 경로를 먼저 부르고 그쪽이 404 일 때만 이 경로로 폴백합니다.
+
+꺼 둔 템플릿의 **부품 번들(JS)** 은 종전대로 내주지 않습니다 — `<script src>` 가 Authorization 헤더를 실을 수 없어 관리자 경로로 옮길 수 없습니다. 따라서 이 경로로 문서를 받아도 그 템플릿 부품은 캔버스에 그려지지 않습니다(골격·팔레트·속성까지 동작합니다).
+
+URI 가 두 형태인 이유는 [자산 URL 이중 모드](README.md#자산-url-이중-모드) 입니다 — 확장자 없는 형태(`editor/layout/{name}`)와 `.json` 형태 둘 다 같은 응답입니다.
 
 
 ### GET /api/admin/templates/{identifier}/editor/editor-spec
@@ -95487,7 +95638,78 @@ _단건 응답: 템플릿이 직접 쓴 설정 화면 레이아웃 JSON(sanitize
 
 <!-- @generated:end -->
 
-**설명** 템플릿이 직접 쓴 설정 화면 레이아웃(`templates/{id}/settings/template_settings.g7.html` 을 컴파일한 JSON, 없으면 짝 `.json`)을 돌려줍니다. 그런 화면을 둔 템플릿은 켜진 관리자 템플릿에 `{식별자}.template_settings` 로 등록돼(설치·업데이트·관리자 템플릿 활성화 때) 그 화면으로 그려집니다 — 켜진 관리자 템플릿이 `layouts/overrides/{식별자}/template_settings.*` 를 두면 그 파일로 등록됩니다. 화면은 그 템플릿 부품 묶음(`templates/{id}/dist/settings/settings.iife.js`·`settings.css`, 관리자 화면이 설치된 템플릿마다 싣는다)으로 그립니다. 공용 화면은 없어, 화면을 두지 않은 템플릿은 404 이고 설정 라우트도 없습니다. 이 엔드포인트는 원본 확인용입니다.
+**설명** 템플릿이 직접 쓴 설정 화면 레이아웃(`templates/{id}/settings/template_settings.g7.html` 을 컴파일한 JSON, 없으면 짝 `.json`)을 돌려줍니다. 그런 화면을 둔 템플릿은 켜진 관리자 템플릿에 `{식별자}.template_settings` 로 등록돼(설치·업데이트·관리자 템플릿 활성화 때) 그 화면으로 그려집니다 — 켜진 관리자 템플릿이 `layouts/overrides/{식별자}/template_settings.*` 를 두면 그 파일로 등록됩니다. 화면은 그 템플릿 부품 묶음(`templates/{id}/dist/settings/settings.iife.js`·`settings.css`)으로 그립니다. 공용 화면은 없어, 화면을 두지 않은 템플릿은 404 이고 설정 라우트도 없습니다. 이 엔드포인트는 원본 확인용입니다.
+
+> **7.2.2 — 묶음은 이 화면에 들어갈 때만 실립니다.** 종전에는 관리자 화면을 열 때 설치된 전 템플릿(꺼진 것 포함)의
+> 묶음 주소를 셸(`G7Config.templateSettingsAssets`)에 실어 그 CSS 가 관리자 화면 전체에 깔렸습니다. 그 CSS 의 범위 없는
+> Tailwind 유틸리티가 같은 `@layer utilities`·같은 특이도인 활성 관리자 템플릿의 반응형 변형 규칙(`lg:grid-cols-4` 등)을
+> 「나중에 왔다」는 이유로 이겼습니다. 이제 `G7Config.templateSettingsAssets` 는 **항상 빈 배열**(키는 공개 계약 호환으로
+> 유지)이고, 엔진이 설정 화면 레이아웃(`{식별자}.template_settings`)으로 이동할 때 그 템플릿 묶음만 규약 경로로 조립해
+> 싣습니다. 번들 템플릿의 설정 CSS 는 빌드 후처리로 화면 뿌리 클래스(`.{식별자}-settings`) 안에 가둬집니다.
+
+### GET /api/admin/templates/{identifier}/settings/lang/{locale}
+
+- **라우트명**: `api.admin.templates.settings.lang` (확장자 없는 형태 `…settings.lang.extensionless`)
+- **컨트롤러**: `App\Http\Controllers\Api\Admin\TemplateSettingsController@language`
+- **인증/권한**: `auth:sanctum` + `permission:core.templates.read`
+- **추가 버전**: 7.2.2
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| identifier | path | string | 예 | 영숫자·`_`·`-`·`.` (최대 100자, `..` 불가) | 설정 화면을 공급하는 템플릿 식별자. 꺼진 템플릿도 받는다 |
+| locale | path | string | 예 | BCP 47 (`ko`·`en`·`ja`·`zh-Hant`·`es-419` 등 — 언어팩 설치 규칙과 같다) | 로케일 |
+
+**요청 예시**
+
+```http
+GET /api/admin/templates/sirsoft-basic/settings/lang/ko.json HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
+
+**응답 필드** (`data` 내부)
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| {식별자} | object | `{"settings":{"screen":{"choose_file":"파일 고르기"}}}` | 그 템플릿이 공급한 설정 화면 문구. 부품 매니페스트(`components.settings.json`)의 `lang` 이 밝힌 묶음만 담는다(선언이 없으면 `settings`). 그 템플릿 언어팩 오버레이가 반영된 값이다. 설정 화면을 공급하지 않는 템플릿은 `data` 가 빈 객체 |
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "성공적으로 처리되었습니다.",
+    "data": {
+        "sirsoft-basic": {
+            "settings": {
+                "screen": { "choose_file": "파일 고르기" }
+            }
+        }
+    }
+}
+```
+
+**오류 응답**
+
+| 코드 | 의미 | 조건 |
+| --- | --- | --- |
+| 401 | Unauthorized | 비인증 |
+| 403 | Forbidden | `core.templates.read` 권한 없음 |
+| 404 | Not Found | 설치되지 않은 템플릿, 또는 설치·업데이트·삭제 진행 중 상태(`installing`·`updating`·`uninstalling`·`uninstalled`) — 응답이 그 템플릿을 `active`·`inactive` 중 하나로 볼 수 있을 때만 내준다 |
+
+**설명** 템플릿 설정 화면 문구를 `{식별자}.{묶음}` 네임스페이스로 감싸 돌려줍니다 (7.2.2 신규). 엔진이 설정 화면 묶음 지연 적재와 **같은 시점에** 받아 사전에 합칩니다.
+
+> 종전에는 이 문구가 **무인증 공개** 응답(`GET /api/templates/{관리자템플릿}/lang/{locale}.json`)에 설치된 전 템플릿분
+> 한꺼번에 실려, 꺼진 템플릿의 존재와 문구가 그대로 밖으로 나갔습니다. 꺼진 템플릿만 빼는 방식은 쓸 수 없습니다 —
+> 설정 화면은 꺼진 템플릿도 열 수 있어야 하므로 그러면 그 화면 문구가 비어 버립니다. 그래서 통로를 관리자 인증
+> 경로로 옮겼고, 공개 응답에서는 켜진 템플릿 문구까지 모두 빠졌습니다.
 
 ### GET /api/admin/templates/{templateName}/check-modified-layouts
 <!-- @generated:start:api.admin.templates.check-modified-layouts -->
@@ -98780,7 +99002,13 @@ HTTP/1.1 200
 
 
 
-**설명** 템플릿의 편집기 스펙(editor-spec.json)을 서빙하는 공개 엔드포인트입니다. 분할 스펙은 manifest + `$include` 블록을 합본한 단일 spec으로(활성 디렉토리 기준) 반환하며, 파일 미존재 시 `spec=null`로 폴백합니다. 인증이 필요 없습니다. 7.2.0 부터 코어 레이아웃 편집기는 이 엔드포인트 대신 아래 묶음 엔드포인트(`editor-spec-bundle`)를 부릅니다. 이 엔드포인트는 응답 모양 그대로 남아 있고, 묶음 엔드포인트의 `template` 항목과 같은 판정 메서드(`EditorSpecBundleService::templateEditorSpec`)를 씁니다.
+**설명** 템플릿의 편집기 스펙(editor-spec.json)을 서빙하는 공개 엔드포인트입니다. 분할 스펙은 manifest + `$include` 블록을 합본한 단일 spec으로(활성 디렉토리 기준) 반환하며, 파일 미존재 시 `spec=null`로 폴백합니다. 인증이 필요 없습니다. 7.2.0 부터 코어 레이아웃 편집기는 이 엔드포인트 대신 아래 묶음 엔드포인트(`editor-spec-bundle`)를 부릅니다. 이 엔드포인트는 응답 모양 그대로 남아 있고, 묶음 엔드포인트의 `template` 항목과 같은 판정 메서드(`EditorSpecBundleService::publicTemplateEditorSpec`)를 씁니다.
+
+> **7.2.2 — 설치되어 있고 켜진 템플릿만 냅니다.** 종전에는 템플릿 상태를 보지 않아 설치된 모든 템플릿(꺼진 것 포함)의
+> 편집기 명세가 무인증으로 공개됐고, 설치되지 않은 식별자도 `200`(`spec=null`)이라 설치 여부가 밖에서 드러났습니다.
+> 모듈·플러그인의 같은 엔드포인트는 이미 활성만 내주던 자리라 이 통로만 비대칭이었습니다. 이제 꺼진 템플릿·미설치
+> 식별자는 **404** 입니다. 꺼진 템플릿 명세는 편집 권한 가드된 `GET /api/admin/templates/{identifier}/editor/editor-spec.json`
+> 이 냅니다 — 코어 레이아웃 편집기는 편집 대상이 꺼져 있으면 그 경로로 자동 폴백합니다.
 
 
 ### GET /api/templates/{identifier}/editor-spec-bundle
@@ -98877,7 +99105,7 @@ HTTP/1.1 200
 
 
 
-**설명** 레이아웃 편집기가 편집 대상 템플릿과 활성 모듈·플러그인의 편집기 스펙을 **한 요청으로** 받는 공개 엔드포인트입니다(7.2.0). 종전 편집기는 확장마다 개별 엔드포인트를 불러 편집기를 열 때 요청이 확장 수만큼 나갔습니다. 항목마다 개별 엔드포인트와 같은 판정을 합니다 — 모듈·플러그인은 활성 상태만 내고 설치본만 읽으며(`ModuleService::getEditorSpec`·`PluginService::getEditorSpec`), 템플릿은 설치본 파일만 읽습니다. 서버 캐시를 두지 않고 요청마다 확장 상태와 파일을 새로 읽으므로 확장 활성화·비활성화·업데이트가 다음 요청에 바로 반영됩니다(개별 엔드포인트와 같다). 인증이 필요 없고 개별 엔드포인트와 같은 공개 lane 속도 제한을 받습니다. 개별 엔드포인트(`GET /api/templates/{identifier}/editor-spec`, `GET /api/modules/{identifier}/editor-spec`, `GET /api/plugins/{identifier}/editor-spec`)는 서드파티 호환을 위해 이름과 응답 모양 그대로 남아 있습니다.
+**설명** 레이아웃 편집기가 편집 대상 템플릿과 활성 모듈·플러그인의 편집기 스펙을 **한 요청으로** 받는 공개 엔드포인트입니다(7.2.0). 종전 편집기는 확장마다 개별 엔드포인트를 불러 편집기를 열 때 요청이 확장 수만큼 나갔습니다. 항목마다 개별 엔드포인트와 같은 판정을 합니다 — 모듈·플러그인은 활성 상태만 내고 설치본만 읽으며(`ModuleService::getEditorSpec`·`PluginService::getEditorSpec`), **템플릿도 7.2.2 부터 같은 게이트를 지납니다**(`EditorSpecBundleService::publicTemplateEditorSpec` — 설치되어 있고 켜진 템플릿만, 그 밖은 그 항목만 `status=404`·`spec=null`). 코어 레이아웃 편집기는 편집 대상이 꺼져 있으면 그 항목을 편집 권한 가드된 `GET /api/admin/templates/{identifier}/editor/editor-spec.json` 으로 다시 받습니다. 서버 캐시를 두지 않고 요청마다 확장 상태와 파일을 새로 읽으므로 확장 활성화·비활성화·업데이트가 다음 요청에 바로 반영됩니다(개별 엔드포인트와 같다). 인증이 필요 없고 개별 엔드포인트와 같은 공개 lane 속도 제한을 받습니다. 개별 엔드포인트(`GET /api/templates/{identifier}/editor-spec`, `GET /api/modules/{identifier}/editor-spec`, `GET /api/plugins/{identifier}/editor-spec`)는 서드파티 호환을 위해 이름과 응답 모양 그대로 남아 있습니다.
 
 
 ### GET /api/templates/{identifier}/lang/{locale}
@@ -190759,6 +190987,13 @@ _이 엔드포인트는 `success`/`message`/`data` 봉투를 사용하지 않습
 <!-- @generated:end -->
 
 **설명** 활성 템플릿의 다국어 파일(lang/{locale}.json)을 활성화된 모듈의 다국어 데이터와 병합해 서빙하는 공개 엔드포인트입니다(TemplateService::getLanguageDataWithModules). `{locale}` 은 언어팩 설치 규칙과 같은 BCP 47 형식(`App\Support\LocaleTag`)을 받습니다 — `ko`·`fil`·`fil-PH`·`zh-Hant`·`es-419` 처럼 소문자 주 언어 2~3자 + 선택 문자 표기(`Hant`) + 선택 지역(`PH`·`419`), 최대 20자(7.1.1, 공개 #148). 정규형이 아닌 표기(`fil-ph`·`fil_PH`·`KO`)는 라우트가 맞지 않아 404, 형식은 맞지만 사이트가 켜지 않은 언어와 20자 초과는 서비스 단계에서 404(`locale_not_supported`)입니다 — 종전 500 이던 형식 위반 사유(`invalid_locale`)도 404 로 응답합니다. 지원하지 않는 로케일/파일 부재 시 404입니다. 조건부 캐시가 적용됩니다 — 응답에 ETag 가 부착되며 `If-None-Match` 일치 시 본문 없는 `304` 를 반환하고, Cache-Control 은 프로덕션 `public, max-age=3600` / 그 외 환경 `no-cache` 로 분기합니다. 정적 게시본(`/build/ext/{v}/…`)이 있으면 프론트는 그 정적 파일을 우선 수신하며, 본 API 는 미게시/부분게시/GC 직후의 **폴백 경로**입니다. 인증이 필요 없습니다. 서버 캐시 키는 `v` 쿼리와 무관하게 **서버 현재 확장 캐시 버전**으로만 만들며(임의 `v` 값으로 캐시 엔트리를 늘릴 수 없음 — KVE-2026-2336), `v` 는 위 HTTP 캐시 정책 판단에만 쓰입니다.
+
+> **7.2.2 — 템플릿 설정 화면 문구는 이 응답에 실리지 않습니다.** 종전에는 관리자 템플릿 응답에 설치된 전 템플릿
+> (꺼진 것 포함)의 설정 화면 문구가 `{식별자}.{묶음}` 으로 감싸여 실려, **무인증 라우트**로 꺼진 템플릿의 존재와
+> 문구가 그대로 나갔습니다. 꺼진 템플릿만 빼는 방식은 쓸 수 없습니다 — 설정 화면은 꺼진 템플릿도 열 수 있어야
+> 하므로 그러면 그 화면 문구가 비어 버립니다. 이제 그 문구는 템플릿 조회 권한(`core.templates.read`) 가드된
+> `GET /api/admin/templates/{identifier}/settings/lang/{locale}` 이 **그 템플릿 것만** 내주고, 엔진이 설정 화면
+> 묶음 지연 적재와 같은 시점에 받아 등록합니다.
 
 
 ### GET /api/templates/{identifier}/layout-attachments/{attachment}/file

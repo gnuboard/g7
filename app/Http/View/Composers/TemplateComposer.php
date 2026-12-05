@@ -16,7 +16,6 @@ use App\Http\View\Composers\Traits\CollectsTemplateStylesheets;
 use App\Seo\SeoTitleRuleExporter;
 use App\Services\FrontendConfigService;
 use App\Services\TemplateService;
-use App\Services\TemplateSettingsService;
 use App\Support\StateContracts;
 use App\Support\TrustedScriptHosts;
 use Illuminate\View\View;
@@ -38,7 +37,6 @@ class TemplateComposer
      * @param  PluginManager  $pluginManager  플러그인 매니저
      * @param  TemplateManager  $templateManager  템플릿 매니저
      * @param  FrontendConfigService  $frontendConfigService  프론트엔드 공개 설정 조립
-     * @param  TemplateSettingsService  $templateSettingsService  템플릿 설정 (설정 화면 부품 묶음 주소)
      */
     public function __construct(
         private TemplateService $templateService,
@@ -46,7 +44,6 @@ class TemplateComposer
         private PluginManager $pluginManager,
         private TemplateManager $templateManager,
         private FrontendConfigService $frontendConfigService,
-        private TemplateSettingsService $templateSettingsService,
     ) {}
 
     /**
@@ -110,8 +107,18 @@ class TemplateComposer
         $view->with('moduleAssets', $moduleAssets);
         $view->with('pluginAssets', $pluginAssets);
         $view->with('bundleUrls', $bundleUrls);
-        // 템플릿이 공급한 설정 화면 부품 묶음 — 어느 관리자 템플릿이 켜져 있든 그 템플릿 부품으로 설정 화면을 그린다
-        $view->with('templateSettingsAssets', $this->templateSettingsService->settingsAssetUrls($extensionCacheVersion));
+        // 템플릿이 공급한 설정 화면 부품 묶음 — **항상 빈 배열**이다 (공개 #167).
+        //
+        // 종전에는 설치된 전 템플릿(꺼진 것 포함)의 묶음 주소를 여기서 내려, 관리자 화면 어디서나
+        // 다른 템플릿의 `settings.css` 가 함께 실렸다. 그 CSS 의 Tailwind 유틸리티가 범위 제한 없이
+        // `@layer utilities` 에 들어 있어, 나중에 실린다는 이유만으로 활성 관리자 템플릿의 반응형
+        // 변형 규칙(`lg:grid-cols-4` 등)을 이겼다. 비로그인 `/admin/login` HTML 에도 설치 템플릿
+        // 목록과 수백 KB 가 박혀 내려갔다.
+        //
+        // 이제는 설정 화면이 **진입 시 자기 묶음만** 스스로 조립해 싣는다
+        // (`ModuleAssetLoader.loadTemplateSettingsBundle()`). 이 키는 **공개 계약 호환**을 위해
+        // 지우지 않고 빈 배열로 남긴다 — 제3자 코드가 `G7Config.templateSettingsAssets` 를 읽고 있을 수 있다.
+        $view->with('templateSettingsAssets', []);
         $view->with('activeModulesMeta', $activeModulesMeta);
         $view->with('activePluginsMeta', $activePluginsMeta);
         $view->with('appConfig', $appConfig);

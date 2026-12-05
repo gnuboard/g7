@@ -3,7 +3,22 @@
  *
  * 이 묶음은 다른 관리자 템플릿(예: 부품이 다섯 개뿐인 학습용 관리자 템플릿) 화면 위에도 실린다. 그래서 화면 초기화(preflight)와
  * 기본 글자 규칙(`@layer base`)은 싣지 않고 테마·유틸리티·이 템플릿 의미 클래스만 싣는다 — 켜진 관리자 템플릿 화면을 바꾸지 않게.
- * 이 템플릿이 켜진 관리자 템플릿이면 코어가 이 CSS 를 싣지 않는다(main.css 가 이미 같은 규칙을 갖는다).
+ *
+ * 적재 시점과 범위 (공개 #167)
+ * - 이 CSS 는 **설정 화면에 들어갈 때만** 실린다. 종전에는 설치된 전 템플릿의 설정 CSS 가 관리자 화면 전체에 미리 실려,
+ *   범위 제한 없는 유틸리티가 활성 관리자 템플릿의 반응형 변형 규칙을 이겼다.
+ * - 산출물(`dist/settings/settings.css`)의 `@layer utilities`·`@layer components` 셀렉터는 빌드 후처리
+ *   (`scripts/scope-settings-css.mjs`)가 화면 뿌리 `.sirsoft-admin_basic-settings` 안으로 가둔다. 이 소스의 클래스
+ *   문자열은 그대로다 — 설정 묶음이 사용자 화면과 공유하는 부품을 쓰기 때문에 접두 방식은 쓸 수 없다.
+ *   화면 뿌리 클래스는 `src/settings/TemplateSettingsScreen.tsx` 의 뿌리 `Div` 가 붙인다.
+ *
+ * 크기에 대하여 (산출 786,476 B ≈ 768 KiB — 사용자 템플릿 설정 CSS 66,570 B 의 11.8배.
+ * 가두기 전에는 596,446 B 였고 셀렉터 6,330개에 뿌리 클래스가 붙어 +190,030 B 늘었다)
+ * - 사용자 템플릿(`templates/_bundled/sirsoft-basic/src/styles/settings.css`)은 `source(none)` + `@source` 목록으로 훑을 범위를 좁히는데,
+ *   이 파일은 **자동 감지**에 기대고 있다. 설정 묶음이 쓰는 공유 부품 폴더 목록을 아직 뽑아 두지 않았기 때문이다.
+ * - 그래서 `source(none)` 만 넣으면 그 부품들의 클래스가 통째로 빠져 설정 화면이 깨진다. **줄이려면 실제 참조 목록을
+ *   먼저 뽑아야 한다**(`src/settings/**` 가 import 하는 부품의 전이 폐쇄).
+ * - 적재 시점이 「그 화면에 들어갈 때」로 바뀌어 관리자 화면마다 받던 비용은 사라졌다 — 크기 축소는 별건으로 둔다.
  */
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
