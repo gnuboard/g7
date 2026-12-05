@@ -22,7 +22,9 @@ const BADGE_FILES = [
     'layouts/partials/board/types/gallery/index.g7.html',
     'layouts/partials/board/popular/_popular_item.g7.html',
     'layouts/partials/home/_board_summary.g7.html',
-    'layouts/partials/home/_recent_posts.g7.html',
+    // 홈 최근 글 카드의 행은 이제 레이아웃이 아니라 최신글 위젯이 그린다(제품 결정 2026-12-04).
+    // 위젯의 새글 배지는 배경이 아니라 글자색을 쓰므로 이 목록의 규칙(bg-red-600)과 모집단이 다르다 —
+    // 아래 별도 시험이 같은 취지(다크에서 라이트와 같은 색을 그대로 쓰지 않는다)를 잰다.
 ];
 
 /**
@@ -57,6 +59,21 @@ describe('게시판 새글 배지 다크 모드 색', () => {
                 expect(cls, file).not.toContain('dark:bg-red-500');
             }
         }
+    });
+
+    // @scenario surface=list_and_widgets
+    // @effects new_badge_uses_dark_specific_color
+    it('최신글 위젯의 새글 배지도 다크 전용 색을 쓴다', () => {
+        const widget = fs.readFileSync(
+            path.resolve(__dirname, '../../components/overrides/sirsoft-board/LatestPosts.tsx'),
+            'utf8',
+        );
+        const badge = widget.match(/className="([^"]*)"[^>]*>\s*\{labels\.new/);
+
+        expect(badge, '위젯에 새글 배지가 없다').toBeTruthy();
+        // 라이트와 다크가 같은 색이면 어느 한쪽의 대비가 깨진다 — 다크 전용 값이 있어야 한다
+        expect(badge![1], '새글 배지에 다크 전용 색이 없다').toMatch(/dark:text-red-\d{3}/);
+        expect(badge![1], '새글 배지의 라이트 색').toMatch(/(^|\s)text-red-600(\s|$)/);
     });
 
     // @scenario surface=list_and_widgets

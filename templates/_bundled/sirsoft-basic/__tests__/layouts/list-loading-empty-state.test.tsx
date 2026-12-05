@@ -59,7 +59,11 @@ const CASES: Case[] = [
   { screen: '전체 게시판', file: 'board/boards.json', find: { ifIncludes: 'boardList.data.length === 0' }, source: 'boardList', kind: 'node', empty: { data: [] }, rows: { data: [{ slug: 'free' }] } },
   { screen: '인기글', file: 'partials/board/popular/_popular_list.json', find: { ifIncludes: 'popularPosts.data ?? []).length === 0' }, source: 'popularPosts', kind: 'node', empty: { data: [] }, rows: { data: [{ id: 1 }] } },
   { screen: '홈 · 인기 게시판', file: 'partials/home/_popular_boards.json', find: { ifIncludes: 'popular_boards.data.length === 0' }, source: 'popular_boards', kind: 'node', empty: { data: [] }, rows: { data: [{ slug: 'free' }] } },
-  { screen: '홈 · 최근 글', file: 'partials/home/_recent_posts.json', find: { ifIncludes: 'recent_posts.data.length === 0' }, source: 'recent_posts', kind: 'node', empty: { data: [] }, rows: { data: [{ id: 1 }] } },
+  // 홈 · 최근 글은 빈 안내를 레이아웃이 아니라 위젯(`sirsoft-board.LatestPosts`)이 가진다 —
+  // 손으로 짠 행을 위젯으로 갈아끼웠기 때문이다(제품 결정 2026-12-04). 레이아웃은 받는 중 여부만
+  // (`:loading="{{recent_posts === undefined}}"`) 넘기고 세 상태 판정은 위젯이 한다.
+  // 대체 검증: LatestPosts.loadingState.test.tsx (받는 중/0건/행 있음 3상태) + 홈 조각이 loading 을
+  // 실제로 넘기는지 보는 같은 파일의 단언. 여기서 재면 위젯 안의 문구를 레이아웃에서 찾게 되어 늘 빈손이다.
   { screen: '마이페이지 · 내 글', file: 'partials/mypage/board/_my_posts.json', find: { ifIncludes: 'myPosts.data.data.length === 0' }, source: 'myPosts', kind: 'node', empty: page([]), rows: page([{ id: 1 }]) },
   { screen: '마이페이지 · 내 댓글', file: 'partials/mypage/board/_my_comments.json', find: { ifIncludes: 'myComments.data.data.length === 0' }, source: 'myComments', kind: 'node', empty: page([]), rows: page([{ id: 1 }]) },
   { screen: '마이페이지 · 내 반응', file: 'partials/mypage/board/_my_reactions.json', find: { id: 'my-reactions-empty' }, source: 'myReactions', kind: 'node', empty: page([]), rows: page([{ id: 1 }]) },

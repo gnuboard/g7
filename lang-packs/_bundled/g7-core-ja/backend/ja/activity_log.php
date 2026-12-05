@@ -100,6 +100,7 @@ return [
             'opt_out_changed' => '統計収集除外変更',
             'archive_requested' => '統計手動集計',
             'extension_purged' => '拡張統計データ整理',
+            'labels_deleted' => '統計検索語の削除',
         ],
         'bulk_roles' => 'ロール一括変更',
         'force_deleted' => '完全削除 (直前の記録)',
@@ -336,6 +337,7 @@ return [
         'opt_out_changed' => '管理者収集除外設定変更',
         'archive_requested' => '訪問者統計手動集計実行 (:run_type)',
         'extension_purged' => '拡張統計データ整理 (:identifier)',
+        'labels_deleted' => '訪問者統計の検索語削除 (:count件)',
     ],
     'layout_sync' => [
         'operator_modified' => '運営者の修正版',

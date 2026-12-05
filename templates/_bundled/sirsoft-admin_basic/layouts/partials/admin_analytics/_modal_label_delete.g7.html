@@ -1,0 +1,106 @@
+<!-- 검색어 삭제 확인 창. 행동 화면의 검색어 표(검색어·검색 탭)에서 행 끝 휴지통을 누르면 그 행을
+  `_global.analyticsLabelDelete` 에 담고 연다. 삭제는 되돌릴 수 없어, 지울 범위(검색어·기간)와 지워질
+  집계 행 수를 먼저 보이고 체크 없이는 버튼이 잠긴다 — 행 수는 데이터소스 `analytics_label_count` 가
+  고른 범위로 다시 받는다(아무것도 지우지 않는 읽기 요청).
+  기간은 두 갈래다. 「전 기간」이면 이름 사전까지 지워 검색어가 아예 사라지고, 「보던 기간」이면 그 기간의
+  집계만 지워 사전은 남는다(남은 집계 행이 가리킨다) — 범위를 바꾸면 행 수도 따라 바뀐다.
+  「노출 금지어에도 넣기」를 켜면 같은 요청에서 분석 설정의 금지어 목록에 그 단어를 더해, 지운 뒤 같은
+  검색어가 다시 쌓이지 않는다.
+  이 창의 안전장치 넷(범위 갈래가 건수를 다시 받는 것, 받는 동안 흐리는 것, 금지어 추가 여부를 요청 본문에
+  싣는 것, 확인 체크 전 삭제 단추를 잠그는 것)은 각각 가드가 잠그고 있다 — 하나를 빼면 그 가드가 red 가
+  된다. 지우려면 왜 그 안전장치가 필요 없게 되었는지를 먼저 적는다. -->
+<partial description="방문자 통계 — 검색어 삭제 확인 창" editor_label="$t:admin.modal_label.analytics.label_delete_modal">
+  <modal data-type="composite" data-ref="analytics_label_delete_modal" title="$t:admin.analytics.label_delete.title" size="sm">
+    <div data-ref="label_delete_body" class="py-2 space-y-3">
+      <p class="text-gray-700 dark:text-gray-300">$t:admin.analytics.label_delete.body</p>
+      <p data-ref="label_delete_target" class="text-label-subtle font-mono break-all">{{_global.analyticsLabelDelete?.label_display || _global.analyticsLabelDelete?.label || ''}}</p>
+      <div data-ref="label_delete_scope" class="space-y-2">
+        <label class="inline-clickable">
+          <input type="radio" name="analytics_label_delete_scope" class="radio" value="all" checked="{{(_global.analyticsLabelDeleteScope ?? 'all') === 'all'}}">
+            <on type="change">
+              <!-- 전 기간 — 집계와 이름 사전을 함께 지운다. 고른 범위로 행 수를 다시 받는다. -->
+              <sequence>
+                <set-state target="global" analyticsLabelDeleteScope="all"/>
+                <refetch-data-source dataSourceId="analytics_label_count"/>
+              </sequence>
+            </on>
+          </input>
+          <span class="text-label">$t:admin.analytics.label_delete.scope_all</span>
+        </label>
+        <label class="inline-clickable">
+          <input type="radio" name="analytics_label_delete_scope" class="radio" value="period" checked="{{_global.analyticsLabelDeleteScope === 'period'}}">
+            <on type="change">
+              <!-- 보던 기간만 — 사전은 남긴다. -->
+              <sequence>
+                <set-state target="global" analyticsLabelDeleteScope="period"/>
+                <refetch-data-source dataSourceId="analytics_label_count"/>
+              </sequence>
+            </on>
+          </input>
+          <span class="text-label">$t:admin.analytics.label_delete.scope_period|from={{_global.analyticsLabelDelete?.from ?? ''}}|to={{_global.analyticsLabelDelete?.to ?? ''}}</span>
+        </label>
+      </div>
+      <!-- 행 수는 `rows`(천 단위를 넣어 보일 값)와 `count`(수 그대로) 두 이름으로 넘긴다 — 번역 엔진은
+           `count` 가 수일 때만 en 사전의 단수형(`_one`)을 고르고, 보이는 값은 `| number` 를 거친 쪽이다. -->
+      <div data-ref="label_delete_rows_wrap" class="relative">
+        <blur-until-loaded sources="analytics_label_count"/>
+        <p data-ref="label_delete_rows" class="text-label-subtle">$t:admin.analytics.label_delete.rows|rows={{(analytics_label_count?.data?.rows ?? 0) | number}}|count={{analytics_label_count?.data?.rows ?? 0}}</p>
+      </div>
+      <label class="inline-clickable">
+        <input type="checkbox" class="checkbox" checked="{{_global.analyticsLabelDeleteBlock === true}}">
+          <on type="change">
+            <!-- 노출 금지어에도 넣기 — 지운 뒤 같은 검색어가 다시 쌓이지 않게 한다. 매번 꺼진 값으로 열어
+                 앞 행에서 켠 체크가 다음 행으로 넘어가지 않는다(여는 쪽이 끈다). -->
+            <set-state target="global" analyticsLabelDeleteBlock="{{$event.target.checked}}"/>
+          </on>
+        </input>
+        <span class="text-label">$t:admin.analytics.label_delete.also_block</span>
+      </label>
+      <label class="inline-clickable">
+        <input type="checkbox" class="checkbox" checked="{{_global.analyticsLabelDeleteConfirm === true}}">
+          <on type="change">
+            <!-- 확인 체크 — 켜야 삭제 버튼이 풀린다. -->
+            <set-state target="global" analyticsLabelDeleteConfirm="{{$event.target.checked}}"/>
+          </on>
+        </input>
+        <span class="text-label">$t:admin.analytics.label_delete.confirm_label</span>
+      </label>
+    </div>
+    <footer>
+      <button type="button" class="btn btn-secondary" disabled="{{_global.analyticsLabelDeleting}}">
+        <on type="click">
+          <sequence>
+            <set-state target="global" :analyticsLabelDeleteConfirm="false"/>
+            <close-modal/>
+          </sequence>
+        </on>
+        <span>$t:common.cancel</span>
+      </button>
+      <button data-ref="label_delete_button" type="button" class="flex-center gap-2 px-4 py-2 bg-red-600 dark:bg-red-700 text-white rounded-lg hover:bg-red-700 dark:hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed" disabled="{{_global.analyticsLabelDeleteConfirm !== true || _global.analyticsLabelDeleting}}">
+        <on type="click">
+          <!-- 삭제 실행 — 고른 범위대로 보낸다. 전 기간이면 `from`·`to` 를 아예 싣지 않아야 서버가 사전까지
+               지운다(빈 문자열을 보내면 날짜 검증에 걸린다). 끝나면 표를 다시 받고, 금지어를 더했으면
+               설정 화면이 다음에 열릴 때 그 값을 읽는다. -->
+          <sequence>
+            <set-state target="global" :analyticsLabelDeleting="true"/>
+            <api-call :auth_required="true" target="/api/admin/analytics/reports/{{_global.analyticsLabelDelete?.report ?? 'site_search'}}/labels" method="DELETE">
+              <body labels="{{[_global.analyticsLabelDelete?.label ?? '']}}" also_block="{{_global.analyticsLabelDeleteBlock === true}}" from="{{_global.analyticsLabelDeleteScope === 'period' ? (_global.analyticsLabelDelete?.from || undefined) : undefined}}" to="{{_global.analyticsLabelDeleteScope === 'period' ? (_global.analyticsLabelDelete?.to || undefined) : undefined}}"/>
+              <success>
+                <set-state target="global" :analyticsLabelDeleting="false" :analyticsLabelDeleteConfirm="false" :analyticsLabelDeleteBlock="false"/>
+                <close-modal/>
+                <toast type="success" message="$t:admin.analytics.label_delete.success|rows={{(response?.data?.deleted?.rows ?? 0) | number}}|count={{response?.data?.deleted?.rows ?? 0}}"/>
+                <refetch-data-source dataSourceId="analytics_report"/>
+              </success>
+              <fail>
+                <set-state target="global" :analyticsLabelDeleting="false"/>
+                <toast type="error" message="{{error.message}}"/>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+        <icon data-if="{{_global.analyticsLabelDeleting}}" name="spinner" :spin="true" class="text-sm"/>
+        <span>$t:admin.analytics.label_delete.button</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

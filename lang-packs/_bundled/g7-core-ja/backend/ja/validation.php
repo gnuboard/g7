@@ -1641,6 +1641,7 @@ return [
         'dimensions_too_many' => '分類値は最大20個まで送信できます。',
         'range_too_long' => '一度に照会できる期間は:days日までです。',
         'report_unknown' => '不明なリポートです。',
+        'labels_not_deletable' => 'このリポートでは項目を削除できません。',
         'subject_required' => 'IP·会員番号·訪問者キーのいずれかを指定する必要があります。',
         'confirm_required' => '元に戻すことができない操作です。確認チェックボックスを選択して進める必要があります。',
         'anonymize_target_required' => '隠すオクテット数またはハッシュ処理のいずれかを指定する必要があります。',

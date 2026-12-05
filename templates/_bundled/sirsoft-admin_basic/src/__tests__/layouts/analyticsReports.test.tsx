@@ -3,8 +3,12 @@
  * @description 리포트 화면 6종(페이지·유입·환경·지역·행동·봇)과 공통 표 조각의 런타임 계약
  *
  * 잠그는 것: 서브탭이 `query.tab` 하나를 출처로 삼는 것, 탭 → 리포트 이름 매핑이 엔드포인트에 있는 것,
- * 표의 쪽 이동·정렬·검색이 전부 질의 이동인 것, 지역 화면의 GeoIP 안내, 비율 도넛의 조건, 행동 화면의 차원 탭.
+ * 표의 쪽 이동·정렬·검색이 전부 질의 이동인 것, 지역 화면의 GeoIP 안내, 비율 도넛의 조건, 행동 화면의 차원 탭,
+ * 검색어 삭제 확인 창의 안전장치 넷(범위 갈래의 건수 재요청·받는 동안 흐림·금지어 추가 여부 전달·확인 전 잠금).
  */
+// e2e:allow 이 파일은 구운 레이아웃 선언을 읽어 단언하는 단위 시험이고 제품 표면을 바꾸지 않는다.
+// 삭제 창의 브라우저 동작은 tests/Playwright/specs/admin/analytics-search-label-delete-matrix.spec.ts
+// (analytics_label_delete_screen 축)이 이미 덮는다.
 
 import fs from 'fs';
 import path from 'path';
@@ -49,6 +53,38 @@ function routePath(file: string): string | undefined {
 
 const SCREENS = reportScreens();
 const grid = loadLayout('partials/admin_analytics/_partial_report_grid.json');
+
+/**
+ * 작성자 주석(`comment`)을 걷어낸 사본을 돌려준다.
+ *
+ * 구운 선언은 설계 의도를 `comment` 키로 품는다. 그 주석이 식별자를 글자 그대로 담으면
+ * `JSON.stringify` 포함 검사가 **주석만으로** 통과한다 — 고친 칸을 지워도 초록인 상태가 되고,
+ * 그런 단언은 그 축을 재지 않는다. 선언을 글자로 뒤지는 단언은 먼저 이 함수를 지난다.
+ */
+function withoutComments<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(withoutComments) as unknown as T;
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>)
+        .filter(([key]) => key !== 'comment')
+        .map(([key, child]) => [key, withoutComments(child)]),
+    ) as unknown as T;
+  }
+  return value;
+}
+
+/**
+ * 검색어 삭제 창이 읽는 전역 이름을 **창 선언에서 파생**한다.
+ *
+ * 손으로 열거하면 창에 전역이 하나 늘어도 케이스 없이 통과한다. 주석을 먼저 걷어내므로
+ * 설명문에 적힌 이름이 모집단에 섞이지 않는다.
+ */
+function labelDeleteModalGlobals(): string[] {
+  const modal = withoutComments(loadLayout('partials/admin_analytics/_modal_label_delete.json'));
+  const found = JSON.stringify(modal).match(/_global\.(analyticsLabelDelete[A-Za-z]*)/g) ?? [];
+
+  return [...new Set(found.map((hit) => hit.slice('_global.'.length)))].sort();
+}
 
 describe('리포트 화면 — 탭·엔드포인트·기간 바', () => {
   // @scenario screen=bots, state=normal, viewport=1440, locale=ko
@@ -499,13 +535,14 @@ describe('공통 표 조각', () => {
 
   // @scenario screen=actions, state=normal, viewport=1440, locale=ko
   // @effects report_grid_shows_seven_columns_with_extras
-  it('열은 라벨·방문·조회·이탈률·체류·방문당 페이지·부가·추이 여덟 개이고 정렬은 방문·조회 둘이다', () => {
+  it('열은 라벨·방문·조회·이탈률·체류·방문당 페이지·부가·추이·행 액션 아홉 개이고 정렬은 방문·조회 둘이다', () => {
     // 진입·이탈 수는 진입·이탈 탭에서는 방문과 늘 같고 다른 탭에서는 늘 0 이다 — 열로 두면 인기 페이지마다
     // 「진입 0·이탈 0」이라는 거짓이 보이고, 그 열로 정렬하면 순서가 무의미해진다(브라우저 실측 §8 M3-T3).
     // CSV 는 부록 D 공통 열 규약대로 두 값을 그대로 싣는다.
     const dg = nodesNamed(grid, 'DataGrid')[0];
     const fields = (dg.props.columns ?? []).map((c: any) => c.field);
-    expect(fields).toEqual(['label_display', 'visits', 'hits', 'bounce_rate', 'avg_time', 'pages_per_visit', 'extra', 'trend']);
+    // `row_actions`(검색어 삭제)는 선언만 있고 보일지는 `visibleColumns` 가 리포트·권한으로 정한다.
+    expect(fields).toEqual(['label_display', 'visits', 'hits', 'bounce_rate', 'avg_time', 'pages_per_visit', 'extra', 'trend', 'row_actions']);
     const sortOptions = (nodeById(grid, 'report_sort')?.props?.options ?? []).map((o: any) => o.value);
     expect(sortOptions).toEqual(['visits', 'hits']);
     expect(stringify(dg)).toContain('row.extra?.no_result');
@@ -538,6 +575,67 @@ describe('리포트 표 — 차원별로 뜻 있는 열만', () => {
     expect(visible('event_name')).toEqual(['label_display', 'visits', 'hits', 'trend']);
     expect(visible('visit_duration')).toEqual(['label_display', 'visits', 'hits', 'bounce_rate', 'avg_time', 'pages_per_visit', 'trend']);
     expect(visible('campaign_medium')).toEqual(['label_display', 'visits', 'hits', 'bounce_rate', 'avg_time', 'pages_per_visit', 'trend']);
+  });
+
+  // @scenario screen=actions, state=normal, viewport=1440, locale=ko
+  // @effects report_columns_follow_the_dimension
+  it('검색어 삭제 열은 검색어 두 차원 + 설정 권한일 때만 보인다', () => {
+    // 공통 조각을 여섯 화면이 나눠 쓰므로 열을 그냥 더하면 인기 페이지·유입처 표에도 휴지통이 생긴다.
+    // 권한도 함께 본다 — 조회 권한만 있는 운영자에게 보이면 눌러도 403 인 버튼이 된다.
+    const dg = nodesNamed(grid, 'DataGrid')[0];
+    const [expr] = scanBindings(String(dg.props.visibleColumns ?? '')).map((b) => b.expr);
+    const withPerm = (reportName: string, permissions: string[]) =>
+      evaluateSafeExpression(expr, {
+        _computed: { reportName },
+        current_user: { data: { permissions: permissions.map((identifier) => ({ identifier })) } },
+      });
+
+    expect(withPerm('site_search', ['core.analytics.update'])).toContain('row_actions');
+    expect(withPerm('search_tab', ['core.analytics.update'])).toContain('row_actions');
+    expect(withPerm('site_search', ['core.analytics.read'])).not.toContain('row_actions');
+    expect(withPerm('page_url', ['core.analytics.update'])).not.toContain('row_actions');
+    expect(withPerm('goal', ['core.analytics.update'])).not.toContain('row_actions');
+  });
+
+  // @scenario screen=actions, state=normal, viewport=1440, locale=ko
+  // @effects report_columns_follow_the_dimension
+  it('행 끝 휴지통이 그 행과 보던 기간을 전역에 담고 건수를 다시 받은 뒤 삭제 창을 연다', () => {
+    const button = nodeById(grid, 'row_delete_button');
+    expect(button, '삭제 아이콘').toBeTruthy();
+    expect(button?.props?.['aria-label']).toBe('$t:admin.analytics.label_delete.open');
+
+    // 여는 쪽이 자기가 쓰는 전역 **전부**를 초기화하는지 본다. 창을 닫는 경로는 「취소」만이
+    // 아니라 X·Escape·창 밖 클릭까지 넷이고 그중 셋은 전역을 그대로 두고 닫는다 — 닫을 때 끄는
+    // 것만 믿으면 다음 행의 창이 삭제 단추가 풀린 상태로 열린다.
+    //
+    // 모집단은 손으로 적지 않고 **창 선언에서 파생**한다. 그리고 파생·단언 양쪽에서 작성자
+    // 주석을 먼저 걷어낸다 — 걷어내지 않으면 이 자리의 주석이 전역 이름을 글자 그대로 담고
+    // 있어 `JSON.stringify` 포함 검사가 주석만으로 통과한다(앞선 검증에서 그 상태였다).
+    const setState = actionsWithHandler(withoutComments(button), 'setState')[0];
+    expect(setState?.params?.target, '행 단추는 전역에 담는다').toBe('global');
+
+    const resetKeys = Object.keys(setState?.params ?? {}).filter((k) => k !== 'target');
+    const modalGlobals = labelDeleteModalGlobals();
+
+    expect(modalGlobals.length, '창이 읽는 전역을 선언에서 못 찾았다 — 모집단이 비면 이 시험은 아무것도 재지 않는다').toBeGreaterThan(0);
+    expect(
+      modalGlobals.filter((g) => !resetKeys.includes(g)),
+      '창이 읽는 전역 중 여는 쪽에서 초기화되지 않는 것이 있으면 앞 행의 상태가 다음 행으로 넘어간다',
+    ).toEqual([]);
+
+    const payload = setState?.params?.analyticsLabelDelete ?? {};
+    expect(payload.report).toBe('{{_computed.reportName}}');
+    expect(payload.label).toBe("{{row.label ?? ''}}");
+    // 보던 기간을 담아 둬야 창의 「보던 기간만」 선택이 그 구간을 보낼 수 있다.
+    expect(String(payload.from)).toContain('_computed.periodFrom');
+    expect(String(payload.to)).toContain('_computed.periodTo');
+
+    // 건수 소스는 자동으로 받지 않는다 — 아이콘이 상태를 정한 뒤 직접 다시 받게 해야 창에 행 수가 뜬다.
+    const refetch = actionsWithHandler(button, 'refetchDataSource').map((a) => a.params?.dataSourceId ?? a.dataSourceId);
+    expect(refetch).toContain('analytics_label_count');
+
+    const open = actionsWithHandler(button, 'openModal')[0];
+    expect(open?.target ?? open?.params?.target ?? open?.params?.id).toBe('analytics_label_delete_modal');
   });
 });
 
@@ -906,5 +1004,77 @@ describe('검색어 탭 안내', () => {
     expect(shown('keywords')).toBe(true);
     expect(shown('sites')).toBe(false);
     expect(shown(undefined), '기본 탭(유형)에서는 숨는다').toBe(false);
+  });
+});
+
+describe('검색어 삭제 확인 창', () => {
+  const modal = loadLayout('partials/admin_analytics/_modal_label_delete.json');
+
+  /** 범위 라디오 모집단을 구운 조각에서 파생한다 — 손으로 적으면 갈래가 늘어도 통과한다. */
+  function scopeRadios(): Record<string, any>[] {
+    return nodesNamed(modal, 'Input').filter((n) => n.props?.type === 'radio' && n.props?.name === 'analytics_label_delete_scope');
+  }
+
+  // @scenario screen=actions, state=normal, viewport=1440, locale=ko
+  // @effects label_delete_modal_shows_scope_and_rows
+  it('범위 갈래마다 지울 범위를 정하고 건수를 그 범위로 다시 받는다', () => {
+    // 범위를 바꾸고 건수를 다시 받지 않으면, 「보던 기간만」을 골라도 전 기간 행 수가 그대로 남아
+    // 운영자가 지워질 양을 잘못 보고 되돌릴 수 없는 삭제를 누른다.
+    const radios = scopeRadios();
+    expect(radios.length, '범위 라디오를 찾지 못했다 — 조각 구조가 바뀌었는지 본다').toBeGreaterThan(1);
+    expect(radios.map((r) => r.props.value).sort()).toEqual(['all', 'period']);
+
+    for (const radio of radios) {
+      const value = String(radio.props.value);
+      const setScope = actionsWithHandler(radio, 'setState').find((a) => a.params?.analyticsLabelDeleteScope !== undefined);
+      expect(setScope?.params?.analyticsLabelDeleteScope, `${value} 갈래가 범위를 정하지 않는다`).toBe(value);
+
+      const refetch = actionsWithHandler(radio, 'refetchDataSource').map((a) => a.params?.dataSourceId);
+      expect(refetch, `${value} 갈래가 건수를 다시 받지 않는다 — 앞 범위의 행 수가 남는다`).toContain('analytics_label_count');
+    }
+  });
+
+  // @scenario screen=actions, state=normal, viewport=1440, locale=ko
+  // @effects label_delete_modal_shows_scope_and_rows
+  it('지워질 행 수를 건수 응답에서 읽고 받는 동안 흐린다', () => {
+    const rows = nodeById(modal, 'label_delete_rows');
+    expect(rows, '행 수 줄').toBeTruthy();
+    const s = stringify(rows);
+    expect(s, '행 수가 건수 데이터소스를 읽지 않는다 — 고정값이면 지워질 양을 잘못 보인다').toContain('analytics_label_count?.data?.rows');
+    // 받기 전 0 이 그대로 보이면 「0건 지워진다」로 읽힌다.
+    const wrap = nodeById(modal, 'label_delete_rows_wrap');
+    expect(wrap?.blur_until_loaded?.enabled, '건수를 받는 동안 흐리지 않는다 — 옛 범위의 행 수가 새 범위의 값처럼 보인다').toBe(true);
+    expect(String(wrap?.blur_until_loaded?.data_sources)).toContain('analytics_label_count');
+  });
+
+  // @scenario screen=actions, state=normal, viewport=1440, locale=ko
+  // @effects label_delete_modal_carries_also_block
+  it('「노출 금지어에도 넣기」 체크가 삭제 요청에 실린다', () => {
+    // 체크만 있고 요청에 싣지 않으면 운영자는 막았다고 믿는데 같은 검색어가 다시 쌓인다.
+    const setBlock = actionsWithHandler(modal, 'setState').filter((a) => a.params?.analyticsLabelDeleteBlock !== undefined);
+    expect(setBlock.length, '체크가 전역 상태를 정하지 않는다').toBeGreaterThan(0);
+
+    const call = actionsWithHandler(modal, 'apiCall')[0];
+    expect(call, '삭제 요청').toBeTruthy();
+    expect(String(call?.params?.method ?? call?.method)).toBe('DELETE');
+    expect(stringify(call), '요청 본문에 금지어 추가 여부가 없다').toContain('also_block');
+    expect(stringify(call)).toContain('analyticsLabelDeleteBlock');
+  });
+
+  // @scenario screen=actions, state=normal, viewport=1440, locale=ko
+  // @effects label_delete_modal_locks_until_confirmed
+  it('확인 체크 전에는 삭제 버튼이 잠긴다', () => {
+    const button = nodeById(modal, 'label_delete_button');
+    expect(button, '삭제 버튼').toBeTruthy();
+    const [expr] = scanBindings(String(button?.props?.disabled ?? '')).map((b) => b.expr);
+    expect(expr, '삭제 버튼에 잠금 식이 없다 — 되돌릴 수 없는 삭제가 한 번 누름으로 실행된다').toBeTruthy();
+
+    const locked = (confirm: unknown, deleting: unknown): unknown =>
+      evaluateSafeExpression(expr, { _global: { analyticsLabelDeleteConfirm: confirm, analyticsLabelDeleting: deleting } });
+
+    expect(locked(undefined, false), '확인하지 않았는데 풀려 있다').toBe(true);
+    expect(locked(false, false)).toBe(true);
+    expect(locked(true, false), '확인했는데 잠겨 있다').toBe(false);
+    expect(locked(true, true), '보내는 중에 다시 누를 수 있다 — 같은 삭제가 두 번 간다').toBe(true);
   });
 });

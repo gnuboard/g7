@@ -126,6 +126,15 @@ trait HasAnalyticsSettingsRules
             $key('report_monthly_enabled') => ['sometimes', 'boolean'],
             $key('public_summary_enabled') => ['sometimes', 'boolean'],
             $key('public_online_enabled') => ['sometimes', 'boolean'],
+            $key('public_popular_search_enabled') => ['sometimes', 'boolean'],
+
+            // 내부 검색어 — 노출 금지어와 집계 보존일.
+            // 금지어 규칙은 닉네임 금지어(`member.nickname_banned_words`)와 같다 — 같은 성격의
+            // 목록을 두 화면이 다른 상한으로 받으면 운영자가 한쪽에서만 막힌다.
+            $key('search_blocked_words') => ['sometimes', 'array', 'max:500'],
+            $key('search_blocked_words').'.*' => ['string', 'max:50', 'distinct'],
+            // 0 = 영구(지금 동작). 10년까지 받는다 — 그 이상은 사실상 영구와 같다.
+            $key('search_retention_days') => ['sometimes', 'integer', 'min:0', 'max:3650'],
         ];
     }
 

@@ -49,8 +49,11 @@ interface PostScrapRepositoryInterface
     /**
      * 회원의 스크랩 목록을 최근 스크랩순으로 페이지네이션합니다.
      *
-     * 원글이 삭제된 스크랩도, 스크랩이 중지된 게시판(use_scrap=false·is_active=false)의
-     * 스크랩도 목록에서 숨기지 않는다 — 화면이 배지로 구분하고 해제만 허용한다.
+     * 원글이 삭제된 스크랩은 목록에서 숨기지 않는다 — 화면이 「삭제된 게시글」 카드로 구분하고
+     * 해제만 허용한다. 반면 **읽을 수 없게 된 게시판과 비활성 게시판의 스크랩은 뺀다**: 담은 뒤
+     * 그 게시판이 회원전용으로 바뀌면 게시판 목록·상세는 403 인데 이 목록만 제목을 계속 내주는
+     * 우회로가 된다. `use_scrap=false` 는 여전히 배지로만 구분한다 — 스크랩을 새로
+     * 담지 못할 뿐 이미 담은 것을 숨길 이유가 없다.
      * search 지정 시 searchField 가 가리키는 컬럼(제목/내용/둘 다)에 매칭되는 스크랩만
      * 반환하며, 원글이 삭제된 스크랩과 스크랩 중지 게시판의 스크랩은 검색 결과에서 제외된다.
      *
@@ -58,13 +61,15 @@ interface PostScrapRepositoryInterface
      * @param  int  $perPage  페이지당 개수
      * @param  string|null  $search  검색어
      * @param  string  $searchField  검색 대상 (title_content|title|content)
+     * @param  array<int, int>  $excludedBoardIds  제외할 게시판 ID (읽기 권한 없는 활성 게시판)
      * @return LengthAwarePaginator 페이지네이션된 스크랩 목록
      */
     public function paginateByUser(
         int $userId,
         int $perPage = 20,
         ?string $search = null,
-        string $searchField = self::SEARCH_FIELD_DEFAULT
+        string $searchField = self::SEARCH_FIELD_DEFAULT,
+        array $excludedBoardIds = []
     ): LengthAwarePaginator;
 
     /**

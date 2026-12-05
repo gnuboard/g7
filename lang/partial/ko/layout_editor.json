@@ -1002,6 +1002,10 @@
     }
   },
   "binding": {
+    "data_source_create": "데이터소스 만들기",
+    "data_source_missing": "연결된 데이터소스가 없습니다",
+    "data_source_inherited": "상위 레이아웃의 데이터소스",
+    "data_source_open": "설정 열기",
     "section_title": "데이터 연결",
     "search": "데이터 검색",
     "search_placeholder": "명칭·경로로 검색…",

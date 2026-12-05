@@ -3,6 +3,7 @@
 namespace App\Listeners\Analytics;
 
 use App\Analytics\AnalyticsConfig;
+use App\Analytics\SearchKeywordGate;
 use App\Analytics\TrackingRequest;
 use App\Contracts\Extension\HookListenerInterface;
 use App\Services\Analytics\VisitService;
@@ -56,8 +57,10 @@ class RecordSiteSearchListener implements HookListenerInterface
             return;
         }
 
+        $config = AnalyticsConfig::fromSettings();
+
         // 검색어 수집을 끈 사이트에서는 훅이 와도 적재하지 않는다.
-        if (! AnalyticsConfig::fromSettings()->siteSearchEnabled) {
+        if (! $config->siteSearchEnabled) {
             return;
         }
 
@@ -65,6 +68,12 @@ class RecordSiteSearchListener implements HookListenerInterface
 
         // 빈 검색어는 남길 것이 없다 — 목록을 그냥 연 것과 구분되지 않는다.
         if ($request->searchQuery === null || trim($request->searchQuery) === '') {
+            return;
+        }
+
+        // 노출 금지어가 든 검색어는 기록하지 않는다 — 노출만 막으면 계속 쌓인다.
+        // 검색 자체는 정상 동작한다(검색을 막는 기능이 아니다).
+        if (! SearchKeywordGate::allows($request->searchQuery, $config->searchBlockedWords)) {
             return;
         }
 

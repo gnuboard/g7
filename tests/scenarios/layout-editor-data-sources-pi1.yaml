@@ -58,6 +58,9 @@ effects:
   - ds_tab_global_headers_read_only_section
   - ds_tab_empty_headers_scripts_notice
   - ds_tab_scripts_read_only_section
+  # 속성 패널의 「설정 열기」로 들어오면 그 데이터소스를 펼친 채 시작한다(engine-v1.100.0).
+  # 전달 사슬의 마지막 칸이라, 이 자리를 재지 않으면 사슬 중간을 지워도 전부 초록으로 남는다.
+  - ds_panel_opens_the_requested_source_expanded
 
 test_files:
   - resources/js/core/template-engine/layout-editor/__tests__/components/DataSourcesPanel.enrich.test.tsx

@@ -101,7 +101,8 @@ class PostScrapRepository implements PostScrapRepositoryInterface
         int $userId,
         int $perPage = 20,
         ?string $search = null,
-        string $searchField = self::SEARCH_FIELD_DEFAULT
+        string $searchField = self::SEARCH_FIELD_DEFAULT,
+        array $excludedBoardIds = []
     ): LengthAwarePaginator {
         $query = $this->model
             ->where('user_id', $userId)
@@ -111,6 +112,8 @@ class PostScrapRepository implements PostScrapRepositoryInterface
                 'post.user',
                 'board',
             ]);
+
+        $this->applyBoardVisibility($query, $excludedBoardIds);
 
         if ($search !== null && trim($search) !== '') {
             $keyword = $this->escapeLikeKeyword(trim($search));
@@ -130,10 +133,11 @@ class PostScrapRepository implements PostScrapRepositoryInterface
                 }
             }));
 
-            // 검색 결과에서는 스크랩이 중지된 게시판(비활성·use_scrap=false)을 제외한다.
+            // 검색 결과에서는 스크랩이 중지된 게시판(use_scrap=false)도 제외한다.
             // 기본 목록에서는 배지로 구분해 남기지만, 검색은 "지금 유효한 스크랩" 을 찾는
             // 행위이므로 중지된 게시판의 글을 결과에 넣지 않는다.
-            $query->whereHas('board', fn (Builder $b) => $b->where('is_active', true)->where('use_scrap', true));
+            // is_active 와 읽기 권한은 applyBoardVisibility() 가 검색 여부와 무관하게 건다.
+            $query->whereHas('board', fn (Builder $b) => $b->where('use_scrap', true));
         }
 
         return $query
@@ -143,6 +147,31 @@ class PostScrapRepository implements PostScrapRepositoryInterface
             // audit:allow repository-paginate-column-pruning reason: 사용자 1명에 종속된 스크랩 목록 —
             // where(user_id) 로 이미 좁혀지고, 피벗 성격의 테이블이라 넓은 컬럼이 없다
             ->paginate($perPage);
+    }
+
+    /**
+     * 스크랩 목록 쿼리에 게시판 가시성 조건을 겁니다.
+     *
+     * 비활성 게시판과 읽기 권한을 잃은 게시판의 스크랩을 뺀다. 게시판이 삭제돼
+     * `board_id` 가 NULL 인 행은 **보존한다** — 그 행은 「삭제된 게시글」 카드로 남아야 하고,
+     * SQL 에서 `NULL NOT IN (...)` 은 NULL 이라 `whereNotIn` 만 쓰면 함께 사라진다.
+     *
+     * @param  Builder  $query  대상 쿼리
+     * @param  array<int, int>  $excludedBoardIds  제외할 게시판 ID
+     * @return void 반환값 없음
+     */
+    private function applyBoardVisibility(Builder $query, array $excludedBoardIds): void
+    {
+        $query->where(function (Builder $outer) use ($excludedBoardIds) {
+            $outer->whereNull('board_id')
+                ->orWhere(function (Builder $inner) use ($excludedBoardIds) {
+                    $inner->whereHas('board', fn (Builder $b) => $b->where('is_active', true));
+
+                    if ($excludedBoardIds !== []) {
+                        $inner->whereNotIn('board_id', $excludedBoardIds);
+                    }
+                });
+        });
     }
 
     /**

@@ -5,14 +5,14 @@
 ## 레이아웃 목록
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 228개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 229개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
 | `(root)` | 42개 |
 | `auth` | 1개 |
 | `errors` | 7개 |
-| `partials` | 178개 |
+| `partials` | 179개 |
 
 | 레이아웃 | 그룹 | 종류 | extends |
 |---|---|---|---|
@@ -77,6 +77,7 @@
 | `_modal_extension_update_result` | `partials` | partial | - |
 | `_partial_datagrid` | `partials` | partial | - |
 | `_partial_filter` | `partials` | partial | - |
+| `_modal_label_delete` | `partials` | partial | - |
 | `_modal_purge_all` | `partials` | partial | - |
 | `_modal_reaggregate` | `partials` | partial | - |
 | `_modal_retro_anonymize` | `partials` | partial | - |
@@ -671,6 +672,7 @@ _admin_base.g7.html (베이스 레이아웃)
 │       ├── _partial_notification_definitions.g7.html (설정>리포트 탭의 알림 정의 상태)
 │       ├── _modal_row_trend.g7.html (한 항목 추이 — 리포트 표 행 끝의 추이 아이콘이 연다)
 │       ├── _modal_reaggregate.g7.html (구간 재집계)
+│       ├── _modal_label_delete.g7.html (검색어 한 단어 삭제 — 리포트 표 행의 삭제 단추가 연다. 범위·지워질 건수를 보이고 「노출 금지어에도 넣기」를 함께 고른다)
 │       ├── _modal_purge_all.g7.html (전체 삭제)
 │       ├── _modal_retro_anonymize.g7.html (소급 익명화)
 │       └── _modal_subject_delete.g7.html (정보주체 삭제)

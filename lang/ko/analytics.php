@@ -209,6 +209,7 @@ return [
     'report' => [
         'fetch_success' => '리포트를 불러왔습니다.',
         'inactive_dimension' => ':key (꺼진 확장)',
+        'labels_delete_success' => '검색어 :count건을 삭제했습니다.',
     ],
     'series' => [
         'fetch_success' => '추이를 불러왔습니다.',
@@ -260,6 +261,10 @@ return [
         'fetch_success' => '현재 접속자 수를 불러왔습니다.',
         'disabled' => '사용자 화면 현재 접속자 수 표시가 꺼져 있습니다.',
     ],
+    'popular_search' => [
+        'fetch_success' => '인기검색어를 불러왔습니다.',
+        'disabled' => '사용자 화면 인기검색어 표시가 꺼져 있습니다.',
+    ],
     // 검증 오류 문구의 항목명 — 설정 필드는 관리자 「방문자 통계 설정」 화면의 이름과 같다
     'attributes' => [
         'enabled' => '방문자 통계 수집',
@@ -308,6 +313,13 @@ return [
         'report_monthly_enabled' => '월간 리포트 메일',
         'public_summary_enabled' => '사용자 화면 방문자 카운터',
         'public_online_enabled' => '사용자 화면 현재 접속자 수',
+        'public_popular_search_enabled' => '사용자 화면 인기검색어 표시',
+        'search_blocked_words' => '인기검색어 노출 금지어',
+        'search_retention_days' => '검색어 집계 보존',
+        'labels' => '검색어',
+        'period' => '기간',
+        'limit' => '개수',
+        'also_block' => '노출 금지어에도 넣기',
         'preset' => '기간 프리셋',
         'from' => '시작일',
         'to' => '종료일',

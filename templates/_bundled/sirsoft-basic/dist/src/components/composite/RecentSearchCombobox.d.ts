@@ -1,5 +1,6 @@
 import { default as React } from 'react';
 import { EditorAttrs } from '../../types';
+import { PopularSearchTerm } from './PopularSearches';
 /** 최근 검색어 한 건 (엔진 계약) */
 export interface RecentSearchItem {
     id: number | null;
@@ -45,6 +46,21 @@ export interface RecentSearchComboboxProps {
      * 입력칸 클래스를 주면 오른쪽 여백(`pr-11`)을 단추 폭만큼 둔다
      */
     showClear?: boolean;
+    /**
+     * 인기검색어 목록 — 배열을 주면 펼침 목록에 「인기검색어」 탭이 생긴다(빈 배열도 탭을 만든다).
+     * 주지 않으면(undefined) 탭이 없고 지금까지와 같은 최근 검색어 전용 검색창이다.
+     * 조회는 레이아웃 데이터소스(`GET /api/analytics/popular-searches`)가 하고 이 컴포넌트는 받은 목록을 그린다 —
+     * 운영자가 끄면 그 API 가 404 라 소스가 비고, 레이아웃이 아예 넘기지 않으므로 탭도 생기지 않는다
+     */
+    popularTerms?: PopularSearchTerm[] | null;
+    /** 인기검색어 탭 이름 (없으면 코어 문구) */
+    popularTabText?: string;
+    /** 인기검색어가 0건일 때의 문구 (없으면 코어 문구) */
+    popularEmptyText?: string;
+    /** 순위 칸의 화면 낭독용 접두 (없으면 코어 문구) */
+    popularRankLabel?: string;
+    /** 횟수 칸의 화면 낭독용 접두 (없으면 코어 문구) */
+    popularCountLabel?: string;
     /** 검색 — 인자: 다듬은 검색어. 레이아웃은 `<on event="onSearch">` 와 `$args[0]` 으로 받는다 */
     onSearch?: (keyword: string) => void;
     /** 루트 시험 식별자 */

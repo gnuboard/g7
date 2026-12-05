@@ -48,6 +48,15 @@ export interface ProviderButtonsProps {
   /** 사용자 정의 클래스 */
   className?: string;
 
+  /**
+   * 편집기 스타일 컨트롤이 내려 주는 인라인 스타일 (루트에 적용)
+   *
+   * capability 가 「폭」을 `styleProp` 으로 선언하므로 이 prop 으로만 내려온다 — 받지 않으면
+   * 운영자가 편집기에서 폭을 바꿔도 아무 일이 일어나지 않고 이유도 화면에 나오지 않는다.
+   * 제공자별 브랜드 색(`ProviderItem.style`)과는 다른 것이다 — 그쪽은 버튼 하나하나에 붙는다.
+   */
+  style?: React.CSSProperties;
+
   /** DOM id */
   id?: string;
 
@@ -146,6 +155,7 @@ export const ProviderButtons: React.FC<ProviderButtonsProps> = ({
   size = 'md',
   disabled = false,
   className = '',
+  style,
   id,
   editorAttrs,
 }) => {
@@ -161,19 +171,20 @@ export const ProviderButtons: React.FC<ProviderButtonsProps> = ({
   };
 
   return (
-    <div id={id} className={`sl-buttons sl-buttons--${size} ${className}`.trim()} {...editorAttrs}>
+    <div id={id} className={`sl-buttons sl-buttons--${size} ${className}`.trim()} style={style} {...editorAttrs}>
       {items.map((item) => {
         const key = String(item.key ?? item.provider_key ?? '');
         const brand: ProviderBrand = BRANDS.includes(item.brand as ProviderBrand) ? (item.brand as ProviderBrand) : 'custom';
         const label = String(item.label ?? key);
         const text = buttonText(intent, brand, label);
-        const style: React.CSSProperties | undefined =
+        // 버튼 하나하나의 브랜드 색 — 루트에 적용하는 편집기 `style` prop 과 다른 것이다.
+        const brandStyle: React.CSSProperties | undefined =
           brand === 'custom' && item.style
             ? { backgroundColor: item.style.bg, color: item.style.fg, borderColor: item.style.border }
             : undefined;
         const common = {
           className: `sl-button sl-button--${brand}${disabled ? ' sl-button--disabled' : ''}`,
-          style,
+          style: brandStyle,
           'data-social-provider': key,
           'aria-label': text,
         };

@@ -126,6 +126,8 @@
 
 | 금지 | 올바른 사용 | 이유 |
 |---|---|---|
+| 팔레트 엔트리(`editor-spec.json` 의 `componentPalette`)의 `defaultNode` 가 데이터소스를 바인딩하는데 그 소스를 `defaultDataSources` 로 **선언하지 않기** | 정본 조각(`resources/extensions/auth_login_buttons`)과 같은 선언을 `defaultDataSources` 에 둔다. 노드 조건을 두지 않는 것은 정본과 같다 — 컴포넌트가 빈 목록에서 스스로 `null` 을 돌려준다 | 선언이 없으면 운영자가 편집기에서 블록을 떨궈 놓아도 목록이 빈 배열로 떨어져 **제공자를 켜 두었는데도 버튼이 하나도 보이지 않는다**. 팔레트는 노드만 넣고 데이터소스를 만들지 않으므로 선언이 유일한 통로다 |
+| 편집기 capability 에 스타일 컨트롤(`styleControls` 의 `width` 등)을 선언하고 컴포넌트가 루트용 `style` prop 을 받지 않기 | `style?: React.CSSProperties` 를 선언하고 묶음 루트에 `style={style}` 로 내려 준다. 제공자별 브랜드 색(`ProviderItem.style`)과 **다른 것**이므로 지역 변수는 `brandStyle` 처럼 이름을 가른다 | `styleProp` 으로 적용되는 컨트롤은 그 prop 으로만 내려온다 — 받지 않으면 운영자가 「폭」을 바꿔도 화면이 바뀌지 않는다. 이름이 겹치면 버튼 하나하나에 붙는 색이 루트 스타일처럼 보여 가드가 통과해 버린다(앞선 검증에서 그 자리를 갈랐다) |
 | 플러그인 코드에서 `createToken()`, `Auth::login()` 호출 | 코어 `AuthService::loginVerifiedUser()` → 로그인 인계 | 잠금, 2단계 인증, 휴면 같은 코어 관문을 우회한다 |
 | 콜백 주소를 `url()`, `route()` 절대 주소로 만들기 | `SiteUrl::absolute(route(…, false))` | 요청 Host 를 따라 제공자 콘솔 등록값과 어긋난다 |
 | id_token 헤더의 alg 를 보고 검증 방식 고르기 | `Rs256Verifier` (RS256 고정) | alg=none, HS256 다운그레이드 위조 |

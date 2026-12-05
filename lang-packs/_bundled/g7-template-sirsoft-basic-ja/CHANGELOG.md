@@ -12,6 +12,7 @@
 - 광고성 메일 수신거부 화면(`auth.unsubscribe.*`) 문구의 일본어 번역을 추가했습니다.
 - 마이페이지 「내 프로필 공개」 토글과 재변경 안내, 프로필 이미지 용량 오류(`mypage.profile.*`), 공개 프로필의 비공개 안내(`user.profile.private_notice`) 일본어 번역을 추가했습니다.
 - 게시판 글쓰기 링크 칸·글 보기 링크 목록과 클릭 수·첨부 다운로드 수(`board.form.links`·`board.links.*`·`board.attachments.download_count`), 업로더 첨부 설명 칸(`attachment.description_placeholder`·`description_label`), 레이아웃 편집기 컨트롤(본문 링크 rel 정리·파일 설명 칸) 문구의 일본어 번역을 추가했습니다.
+- 인기검색어 위젯(`user.popular_searches.*`)과 편집기의 인기검색어·최신글 컴포넌트 문구(`editor.control.ps_*`·`lp_*`, `editor.component.popular_searches`·`latest_posts.*`, `editor.data_prop.popular_search_*`, `editor.data_source.popular_searches`, `layout_editor.palette.popular_searches.label`)의 일본어 번역을 추가했습니다.
 
 ### Changed
 

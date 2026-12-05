@@ -77,6 +77,7 @@ use App\Http\Controllers\Api\Identity\IdentityVerificationController;
 use App\Http\Controllers\Api\Public\AnalyticsCollectController;
 use App\Http\Controllers\Api\Public\AnalyticsOnlineController;
 use App\Http\Controllers\Api\Public\AnalyticsPingController;
+use App\Http\Controllers\Api\Public\AnalyticsPopularSearchController;
 use App\Http\Controllers\Api\Public\AnalyticsSummaryController;
 use App\Http\Controllers\Api\Public\AssetProbeController;
 use App\Http\Controllers\Api\Public\ConsentController;
@@ -158,6 +159,12 @@ Route::group([], function () use ($publicDataThrottle) {
     Route::get('analytics/online', [AnalyticsOnlineController::class, 'index'])
         ->middleware('throttle:60,1,analytics_online')
         ->name('api.public.analytics.online');
+
+    // 사용자 화면 인기검색어 위젯이 읽는 목록 — 검색어와 횟수 두 칸뿐이다(누가 찾았는지는 싣지 않는다).
+    // 운영자가 수집과 표시를 모두 켜야 열린다(꺼지면 404). 노출 금지어를 적용한 뒤 상위 N 을 자른다.
+    Route::get('analytics/popular-searches', [AnalyticsPopularSearchController::class, 'index'])
+        ->middleware('throttle:60,1,analytics_popular_search')
+        ->name('api.public.analytics.popular-searches');
 
     // 템플릿 라우트 정보 조회
     Route::prefix('templates')->group(function () use ($publicDataThrottle) {
@@ -1445,6 +1452,12 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'check.user_status', 'admin'
         // 리포트는 차원 이름을 경로로 받는다 — 고정 경로들보다 뒤에 등록해야 가로채지 않는다.
         Route::get('registered', [AdminAnalyticsReportController::class, 'registered'])
             ->middleware('permission:admin,core.analytics.read')->name('api.admin.analytics.registered');
+        // 삭제 확인 창이 보일 「지워질 집계 행 수」 — 아무것도 지우지 않아 읽기 권한이다.
+        Route::get('reports/{report}/labels/count', [AdminAnalyticsReportController::class, 'countLabels'])
+            ->middleware('permission:admin,core.analytics.read')->name('api.admin.analytics.reports.labels.count');
+        // 검색어 한 건 삭제 — `reports/{report}` 보다 앞에 둬야 `{report}` 가 `labels` 를 먹지 않는다.
+        Route::delete('reports/{report}/labels', [AdminAnalyticsReportController::class, 'destroyLabels'])
+            ->middleware('permission:admin,core.analytics.update')->name('api.admin.analytics.reports.labels.destroy');
         // 한 항목의 날짜별 추이 — `reports/{report}` 보다 앞에 둔다.
         Route::get('reports/{report}/series', [AdminAnalyticsReportController::class, 'rowSeries'])
             ->middleware(['permission:admin,core.analytics.read', 'analytics.archive_on_view'])->name('api.admin.analytics.reports.series');

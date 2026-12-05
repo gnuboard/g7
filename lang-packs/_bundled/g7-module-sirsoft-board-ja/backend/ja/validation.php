@@ -839,6 +839,8 @@ return [
         'filters.*.operator' => '検索方式',
         'board_id' => '掲示板',
         'board_slug' => '掲示板',
+        'boards' => '掲示板',
+        'group' => '掲示板ごとにまとめる',
         'user_uuid' => '会員',
         'post_id' => '投稿',
         'parent_id' => '元の投稿',

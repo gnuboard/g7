@@ -1791,6 +1791,7 @@
     "privacyManualRuns": "Privacy action manual run status",
     "privacyTargets": "Privacy action target list",
     "analytics_row_trend": "Analytics item trend",
+    "analytics_label_count": "Analytics search term delete target count",
     "passwordExpiryPreview": "Password expiry target counts",
     "passwordExpiryManualRuns": "Password expiry manual run status",
     "user_check": "User Create Check",

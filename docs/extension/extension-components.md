@@ -288,7 +288,11 @@ JSON 레이아웃에서는 노드 `name` 에 등록 이름을 그대로 쓴다.
       "sirsoft-ecommerce.ProductCard": {
         "label": "$t:sirsoft-ecommerce.editor.palette.product_card.label",
         "requiresDefaultNode": true,
-        "defaultNode": { "type": "composite", "name": "sirsoft-ecommerce.ProductCard", "props": {} }
+        "defaultNode": { "type": "composite", "name": "sirsoft-ecommerce.ProductCard", "props": {} },
+        "defaultDataSources": [
+          { "id": "products", "type": "api", "endpoint": "/api/modules/sirsoft-ecommerce/products",
+            "method": "GET", "auto_fetch": true, "params": { "limit": 8 }, "fallback": { "data": [] } }
+        ]
       }
     }
   },
@@ -299,6 +303,8 @@ JSON 레이아웃에서는 노드 `name` 에 등록 이름을 그대로 쓴다.
 ```
 
 팔레트 키는 레지스트리 등록 이름(`{확장식별자}.{이름}`)을 그대로 쓴다. 라벨은 **확장 자신의 언어팩 네임스페이스**(`$t:{확장식별자}.editor.palette.*`)에 두고 코어의 `editor.*` 를 침범하지 않는다.
+
+데이터를 받아야 비어 있지 않은 컴포넌트는 `defaultDataSources` 를 함께 선언한다 — 놓는 순간 그 데이터소스가 생기고 노드의 바인딩 식이 그것을 가리킨다. 선언하지 않으면 운영자가 블록을 놓고도 페이지 설정에서 데이터소스를 손으로 만들어 바인딩 식까지 적어야 하고, 그 사이 캔버스는 빈 상자다. 같은 `id` 가 이미 있으면 **덮어쓰지 않고** 다음 빈 번호(`products_2`)로 새로 만들고, 그 노드의 바인딩 식도 새 번호를 가리키게 함께 고친다. 판정 규칙 전체는 [editor-spec.md](editor-spec.md#componentpalette--요소-추가-팔레트) 를 본다.
 
 팔레트 목록에 실리는 항목(종류, 설명, 속성 선언)은 편집기가 **그 확장의 `components.json`** 에서 읽는다(`/api/{modules|plugins}/{식별자}/components`). 편집 대상 템플릿의 `components.json` 에는 확장 컴포넌트가 없기 때문이다. 팔레트에 컴포넌트를 등재한 확장만 요청하고, 템플릿이 그 컴포넌트를 대체(`overrides`)했으면 대체본의 설명과 속성을 쓴다. 등재 이름이 그 확장 `components.json` 에 없으면 팔레트에 나오지 않는다.
 

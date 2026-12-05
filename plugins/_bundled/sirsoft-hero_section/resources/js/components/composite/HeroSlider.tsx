@@ -213,6 +213,15 @@ export interface HeroSliderProps {
   className?: string;
 
   /**
+   * 편집기 스타일 컨트롤이 내려 주는 인라인 스타일 (루트에 합쳐 적용)
+   *
+   * capability 가 「폭」을 `styleProp` 으로 선언하므로 이 prop 으로만 내려온다 — 받지 않으면
+   * 운영자가 편집기에서 폭을 바꿔도 아무 일이 일어나지 않고 이유도 화면에 나오지 않는다.
+   * 루트에는 비율·최대높이 CSS 변수가 이미 올라가므로 그 객체에 합친다.
+   */
+  style?: React.CSSProperties;
+
+  /**
    * 배너를 받는 중 — 확장점 조각이 공개 API 응답 전(`undefined`)이면 true 로 넘긴다. 받는 동안 배너가 없으면 같은 비율·폭의
    * 스켈레톤을 그려 받은 뒤 아래 본문이 밀리지 않게 한다. 직전 방문에서 그 위치가 0건이었으면 스켈레톤도 그리지 않는다.
    */
@@ -433,6 +442,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
   onTextMove,
   replay = 0,
   className = '',
+  style: styleProp,
   id,
   editorAttrs,
 }) => {
@@ -682,6 +692,9 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
     ...(pcHeight !== null ? { '--hs-max-height-pc': `${pcHeight}px` } : {}),
     ...(mobileHeight !== null ? { '--hs-max-height-mobile': `${mobileHeight}px` } : {}),
     ...(framed ? { '--hs-index': index } : {}),
+    // 편집기 스타일 컨트롤(폭 등)을 마지막에 얹는다 — 위 비율·높이 변수와 겹치지 않으므로
+    // 운영자가 고른 값이 그대로 선다.
+    ...(styleProp ?? {}),
   } as React.CSSProperties;
 
   if (count === 0 || !stylesReady) {

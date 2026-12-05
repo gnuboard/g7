@@ -352,6 +352,88 @@ pages_per_visit`) 뒤에 **그 리포트의 부가 열**이 붙습니다. 내부
 
 ---
 
+### GET /api/admin/analytics/reports/{report}/labels/count
+<!-- @generated:start:api.admin.analytics.reports.labels.count -->
+- **라우트명**: `api.admin.analytics.reports.labels.count`
+- **컨트롤러**: `App\Http\Controllers\Api\Admin\Analytics\ReportController@countLabels`
+- **인증/권한**: `auth:sanctum` + `permission:admin,core.analytics.read`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| report | path | string | 예 | `site_search`, `search_tab` | 검색어 두 차원만 받는다 — 다른 리포트는 **422** |
+| labels[] | query | array | 예 | 1~50개, 각 최대 512자 | 삭제 범위에 들 **저장 라벨** 목록 |
+| from · to | query | string | 아니오 | `Y-m-d` | 생략하면 전 기간 |
+
+**응답 필드** (`data` 내부)
+
+| 필드 | 타입 | 용도/설명 |
+| --- | --- | --- |
+| report | string | 요청 그대로 |
+| labels | integer | 범위에 든 검색어 수(빈 문자열·중복을 걷은 뒤) |
+| rows | integer | 그 범위에서 지워질 집계 행 수 |
+
+삭제 확인 창이 「무엇을 얼마나 지우는가」를 보이는 데 쓰는 읽기 전용 경로입니다. 아무것도
+지우지 않으므로 조회 권한으로 엽니다 — 되돌릴 수 없는 삭제에서 운영자가 범위를 눈으로
+확인하지 못하면 확인 창이 형식이 됩니다.
+<!-- @generated:end:api.admin.analytics.reports.labels.count -->
+
+---
+
+### DELETE /api/admin/analytics/reports/{report}/labels
+<!-- @generated:start:api.admin.analytics.reports.labels.destroy -->
+- **라우트명**: `api.admin.analytics.reports.labels.destroy`
+- **컨트롤러**: `App\Http\Controllers\Api\Admin\Analytics\ReportController@destroyLabels`
+- **인증/권한**: `auth:sanctum` + `permission:admin,core.analytics.update`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| report | path | string | 예 | `site_search`, `search_tab` | 검색어 두 차원만 받는다 — 다른 리포트는 **422** |
+| labels[] | body | array | 예 | 1~50개, 각 최대 512자 | 지울 **저장 라벨** 목록 |
+| from · to | body | string | 아니오 | `Y-m-d` | 생략하면 전 기간 |
+| also_block | body | boolean | 아니오 | — | `true` 면 지운 단어를 `analytics.search_blocked_words` 에 더한다 |
+
+**응답 필드** (`data` 내부)
+
+| 필드 | 타입 | 용도/설명 |
+| --- | --- | --- |
+| report | string | 요청 그대로 |
+| deleted.labels | integer | 지운 검색어 수 |
+| deleted.rows | integer | 지운 집계 행 수 |
+| deleted.actions | integer | 지운 원본 검색 기록 수 — 같은 범위의 `analytics_actions` 검색 액션 |
+| deleted.names | integer | 지운 이름 사전 행 수 — 기간을 지정한 삭제에서는 언제나 0 |
+| blocked | integer | 노출 금지어에 새로 더한 수 |
+
+**기간이 삭제 범위를 바꿉니다.** 날짜를 주지 않으면 전 기간이고, 그때만 이름
+사전(`analytics_action_names`, `type='search'`)도 함께 지워 검색어가 아예 사라집니다. 기간을
+지정하면 그 기간의 집계만 지우고 사전은 남깁니다 — 남은 집계 행이 그 사전을 가리키므로
+지우면 과거 리포트의 라벨이 끊깁니다.
+
+**집계와 함께 원본 검색 기록도 지웁니다.** 집계만 지우면 같은 기간을 다시 집계할 때
+(`analytics:archive`, 또는 관리자 화면 진입이 유발하는 보충 집계) 그 검색어가 원장에서
+그대로 되살아납니다. 운영자가 지우는 이유는 검색창에 들어온 전화번호·실명을 없애는
+것이므로, 같은 범위의 검색 액션(`analytics_actions`, `action_type='site_search'`)을 함께
+지웁니다. 같은 방문의 페이지뷰·내려받기는 그 검색어와 무관하므로 남습니다. 기간을 지정하면
+원장도 그 기간만 지웁니다 — 사이트 표준시 하루 경계를 집계와 같게 씁니다.
+
+`also_block` 은 이미 든 단어를 건너뛰고 설정 규칙과 같은 상한(500개·각 50자)에서 멈춥니다 —
+삭제는 이미 끝났으므로 금지어가 꽉 찼다고 요청을 되돌리지 않습니다.
+
+되돌릴 수 없는 삭제라 활동 로그(`analytics.labels_deleted`)에 남습니다. 로그에는 지운
+**건수**만 싣고 검색어 자체는 싣지 않습니다 — 개인정보가 섞여 들어오는 칸이라 지우려는 값을
+감사 기록에 다시 적으면 지운 뜻이 없어집니다.
+
+라우트는 `reports/{report}` 보다 **앞에** 등록합니다. 뒤에 두면 `{report}` 가 `labels` 를 먹어
+「알 수 없는 리포트」 404 가 됩니다.
+
+없는 리포트 이름은 **404**, 검색어가 아닌 리포트는 **422** 입니다.
+<!-- @generated:end:api.admin.analytics.reports.labels.destroy -->
+
+---
+
 ### GET /api/admin/analytics/registered
 <!-- @generated:start:api.admin.analytics.registered -->
 - **라우트명**: `api.admin.analytics.registered`
@@ -999,6 +1081,45 @@ _없음._
 
 ---
 
+### GET /api/analytics/popular-searches
+<!-- @generated:start:api.public.analytics.popular-searches -->
+- **라우트명**: `api.public.analytics.popular-searches`
+- **컨트롤러**: `App\Http\Controllers\Api\Public\AnalyticsPopularSearchController@index`
+- **인증/권한**: 공개 (인증 불필요) · `throttle:60,1,analytics_popular_search`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| period | query | string | 아니오 | today, 7d, 30d | 기본 `today`. 관리자 기간 규약의 프리셋 **셋만** 받는다 — 로그인 없이 부르는 경로라 집계 표를 길게 훑지 않게 한다. 해석은 관리자 요청과 같은 함수(사이트 표준시 기준 오늘) |
+| limit | query | integer | 아니오 | 1~50 | 기본값은 설정 `top_n_dashboard` |
+
+**응답 필드** (`data` — 배열)
+
+| 필드 | 타입 | 용도/설명 |
+| --- | --- | --- |
+| keyword | string | 검색어 |
+| count | integer | 그 기간의 **검색 횟수**(많은 순). 방문 수로 세지 않는다 — 한 사람이 같은 말을 다섯 번 쳐도 1 이 되어 한 방문 안에서 일어난 검색들의 순위가 갈리지 않는다(7.2.2 실측) |
+
+사용자 화면 인기검색어 위젯이 읽는 값입니다 — **두 칸뿐**입니다. 라벨 해시·방문자 유형·결과 없음
+건수는 사이트 운영에 쓰는 값이라 내보내지 않습니다. 봇 유형 집계는 세지 않고 사람
+유형(`guest`·`member`·`admin`)만 셉니다.
+
+정렬과 `count` 는 모두 검색 횟수(집계의 `hits`)입니다. 노출 금지어(`search_blocked_words`)를 적용한
+**뒤** 상위 N 을 자릅니다. 금지어로 빠지는 만큼
+더 읽어(요청의 3배, 최대 150행) 보정하므로, 금지어가 1위일 때도 요청한 개수만큼 채워집니다.
+
+설정 `enabled`·`site_search_enabled`·`public_popular_search_enabled` 가 **모두** 켜져 있어야
+열리고, 하나라도 꺼져 있으면 **404** 입니다(빈 배열을 그리면 위젯이 「아무도 찾지 않았다」로
+읽히므로 공개 요약·현재 접속자와 같은 규약을 씁니다).
+
+응답을 60초 캐시합니다. 캐시 키에 종료일을 넣어 자정을 넘긴 뒤 「오늘」이 어제 목록을 들고 있지
+않게 합니다. 59초까지는 같은 목록이 그대로 나오고, 60초가 지난 첫 요청이 새 집계를 읽습니다 —
+그 사이에 쌓인 검색어는 다음 요청에 반영됩니다.
+<!-- @generated:end:api.public.analytics.popular-searches -->
+
+---
+
 ### POST /api/analytics/ping
 <!-- @generated:start:api.public.analytics.ping -->
 - **라우트명**: `api.public.analytics.ping`
@@ -1042,6 +1163,8 @@ _없음._
 | `core.analytics.period_validation_rules` | filter | 기간 조회 파라미터에 확장 필드를 더한다 |
 | `core.analytics.report_validation_rules` | filter | 상위 목록 조회 파라미터를 확장한다 |
 | `core.analytics.row_series_validation_rules` | filter | 한 항목 추이 조회 파라미터를 확장한다 (인자 `($rules, FormRequest $request)`) |
+| `core.analytics.report_label_delete_validation_rules` | filter | 검색어 삭제 요청의 검증 규칙을 확장한다 (인자 `($rules, FormRequest $request)`) |
+| `core.analytics.popular_search_validation_rules` | filter | 공개 인기검색어 조회 파라미터를 확장한다 (인자 `($rules, FormRequest $request)`) |
 | `core.analytics.settings_validation_rules` | filter | 설정 저장 규칙을 확장한다 |
 | `core.analytics.subject_validation_rules` | filter | 정보주체 조회 조건을 확장한다 |
 | `core.analytics.{visitor_index·visitor_show·realtime·referrer_urls·diagnostics·collect_failures·archive_run·archive_runs·anonymize·purge·subject_delete·opt_out}_validation_rules` | filter | 같은 이름 관리자 요청의 검증 규칙을 확장한다 (인자 `($rules, FormRequest $request)`) |
@@ -1049,6 +1172,7 @@ _없음._
 | `core.analytics.registered_goals` / `registered_dimensions` | filter | 모은 목표·분류 기준 선언에 한 번 더 건다 — 운영자가 끈 기능의 목표를 숨기는 등 |
 | `core.analytics.resolve_dimensions` | filter | 수집 요청의 분류 값을 서버가 보탠다. 인자 `($dims, $dto)` — 결과는 등록부로 다시 걸러진다 |
 | `core.analytics.search_engines` / `campaign_params` / `stripped_query_params` / `ua_rules` | filter | 검색엔진 표·캠페인 파라미터 이름·추적 파라미터·브라우저/OS 판정 패턴에 확장 항목을 보탠다 |
+| `core.analytics.filter_search_keyword` | filter | 검색어를 기록·노출해도 되는지에 확장 판정을 끼운다. 인자 `($allowed, string $keyword, array $blockedWords)` — 수집·관리자 표·공개 인기검색어 세 곳이 같은 판정을 쓴다. 결론이 최종이라 금지어에 걸린 검색어를 되살릴 수도 있다 |
 | `core.analytics.exclusion_rules` | filter | 코어 판정을 통과한 요청을 확장이 더 뺀다. 인자 `(null, $dto)`, 제외하려면 등록한 사유 이름을 돌려준다 |
 | `core.analytics.registered_exclusion_reasons` | filter | 확장 제외 사유를 `'{식별자}:{사유}' => 이름` 으로 등록한다 — 등록하지 않은 사유로는 제외할 수 없다 |
 | `core.analytics.subject_delete` / `subject_export` / `purge_all` | filter | 정보주체 삭제(같은 트랜잭션)·내보내기·전체 삭제(코어보다 먼저)에 확장 표를 참여시킨다 |
@@ -1061,6 +1185,7 @@ _없음._
 | `core.analytics.anonymized` | action | 소급 익명화 완료 |
 | `core.analytics.data_purged` | action | 전체 삭제 완료 |
 | `core.analytics.extension_purged` | action | 제거된 확장의 통계 데이터 정리 결과 — 실패해도 지운 행 수 0 으로 쏜다 |
+| `core.analytics.labels_deleted` | action | 검색어 한 건 삭제 완료. 인자 `{report, count, rows, actions, names, blocked, from, to}` — `rows` 는 지운 집계 행 수, `actions` 는 함께 지운 원장 행 수다(집계만 지우면 재집계가 되살리므로 원장도 함께 지운다). 지운 검색어 자체는 싣지 않는다(개인정보가 섞이는 칸이라 감사 기록에 다시 적지 않는다) |
 | `core.analytics.subject_exported` / `subject_deleted` | action | 정보주체 내보내기·삭제 |
 | `core.analytics.settings_updated` / `privacy_mode_changed` | action | 설정·모드 변경 |
 | `core.analytics.opt_out_changed` | action | 수집 제외 전환 |

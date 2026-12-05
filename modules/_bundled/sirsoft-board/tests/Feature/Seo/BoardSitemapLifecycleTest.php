@@ -76,6 +76,11 @@ class BoardSitemapLifecycleTest extends BoardTestCase
             ['slug' => 'kve-sitemap-other'],
             $this->getDefaultBoardAttributes('kve-sitemap-other')
         );
+
+        // 사이트맵은 비회원이 읽을 수 있는 게시판만 싣는다 — 이 시험의 두 게시판은
+        // 「공개 게시판」이라는 전제이므로 비회원 읽기 권한을 명시한다.
+        $this->setGuestPermissions(['posts.read']);
+        $this->grantGuestReadOn($this->otherBoard->slug);
         DB::table('board_posts')->where('board_id', $this->otherBoard->id)->delete();
         $this->cleanSitemapRows();
 

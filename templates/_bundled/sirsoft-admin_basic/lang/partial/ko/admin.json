@@ -5437,7 +5437,12 @@
         "public_summary": "사용자 화면 방문자 카운터",
         "public_summary_hint": "홈 하단 카운터가 읽는 공개 요약 API 를 켭니다.",
         "public_online": "사용자 화면에 현재 접속자 수 표시",
-        "public_online_hint": "최근 {{minutes}}분 안에 화면을 본 방문자 수만 보입니다. 누가 접속했는지는 보이지 않습니다."
+        "public_online_hint": "최근 {{minutes}}분 안에 화면을 본 방문자 수만 보입니다. 누가 접속했는지는 보이지 않습니다.",
+        "search_blocked_words": "인기검색어 노출 금지어",
+        "search_blocked_words_placeholder": "가릴 단어",
+        "search_blocked_words_hint": "이 단어가 든 검색어는 새로 기록되지 않고, 이미 쌓인 검색어는 관리자 표와 사용자 화면에서 숨습니다. 검색 자체는 막지 않습니다.",
+        "public_popular_search": "사용자 화면 인기검색어 표시",
+        "public_popular_search_hint": "꺼 두면 인기검색어 공개 주소가 열리지 않아 사용자 화면 위젯이 비어 있습니다."
       },
       "opt_out": {
         "title": "내 방문은 세지 않기",
@@ -5521,6 +5526,8 @@
         "retention_days": "원장 보존",
         "retention_days_hint": "지난 방문·액션 원장을 지우는 기준. 일·월 집계는 영구 보존됩니다.",
         "hourly_retention_days": "시간 집계 보존",
+        "search_retention_days": "검색어 집계 보존",
+        "search_retention_days_hint": "0 이면 영구 보존입니다. 1 이상으로 두면 그 기간이 지난 검색어 집계를 정리 배치가 지우고, 관리자 「사이트 검색어」 화면의 그 기간 이전 숫자도 함께 사라집니다.",
         "bot_hits_retention_days": "봇 기록 보존(일)",
         "failure_log_retention_days": "실패 로그 보존(일)",
         "ledger_warning_actions": "액션 경고 행수",
@@ -5634,6 +5641,18 @@
       "unit_downgraded": "항목별 집계는 하루 단위라 시간 단위 대신 일 단위로 보여 줍니다.",
       "empty": "이 기간에 기록이 없습니다.",
       "error": "추이를 불러오지 못했습니다. 잠시 후 다시 열어 보세요."
+    },
+    "label_delete": {
+      "open": "이 검색어 지우기",
+      "title": "검색어 삭제",
+      "body": "이 검색어의 집계와 원본 검색 기록을 지웁니다. 되돌릴 수 없습니다.",
+      "scope_all": "전 기간 — 이 검색어의 집계와 검색 기록을 모두 지웁니다",
+      "scope_period": "보던 기간만 ({{from}} ~ {{to}})",
+      "rows": "지워질 집계 행 {{rows}}건",
+      "also_block": "노출 금지어에도 넣기 — 다시 쌓이지 않습니다",
+      "confirm_label": "되돌릴 수 없음을 확인했습니다",
+      "button": "삭제",
+      "success": "집계 {{rows}}건을 지웠습니다."
     }
   },
   "modal_label": {
@@ -5777,7 +5796,8 @@
       "purge_all_modal": "모든 통계 데이터 삭제 확인",
       "reaggregate_modal": "구간 재집계",
       "subject_delete_modal": "정보주체 기록 삭제 확인",
-      "row_trend_modal": "항목 추이"
+      "row_trend_modal": "항목 추이",
+      "label_delete_modal": "검색어 삭제 확인"
     },
     "lifecycle_warnings_modal": "확장 작업 경고 결과 창"
   },

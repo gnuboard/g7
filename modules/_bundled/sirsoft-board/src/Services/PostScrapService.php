@@ -36,11 +36,13 @@ class PostScrapService
      * @param  PostScrapRepositoryInterface  $repository  스크랩 리포지토리
      * @param  PostRepositoryInterface  $postRepository  게시글 리포지토리
      * @param  UserRepositoryInterface  $userRepository  코어 사용자 리포지토리 (UUID 변환용)
+     * @param  BoardService  $boardService  게시판 서비스 (읽기 권한 없는 게시판 판정용)
      */
     public function __construct(
         protected PostScrapRepositoryInterface $repository,
         protected PostRepositoryInterface $postRepository,
-        protected UserRepositoryInterface $userRepository
+        protected UserRepositoryInterface $userRepository,
+        protected BoardService $boardService
     ) {}
 
     /**
@@ -141,6 +143,10 @@ class PostScrapService
     /**
      * 회원의 스크랩 목록을 최근 스크랩순으로 조회합니다.
      *
+     * 담은 뒤 읽기 권한을 잃은 게시판의 스크랩은 뺀다 — 「내가 댓글 단 글」과 같은 판정
+     * ({@see BoardService::getUnreadableActiveBoardIds()})을 쓴다.
+     * 개수 배지는 이 응답의 `pagination.total` 을 그대로 읽으므로 목록과 숫자가 함께 맞는다.
+     *
      * @param  int  $userId  회원 ID
      * @param  int  $perPage  페이지당 개수
      * @param  string|null  $search  검색어
@@ -153,15 +159,18 @@ class PostScrapService
         ?string $search = null,
         string $searchField = PostScrapRepositoryInterface::SEARCH_FIELD_DEFAULT
     ): LengthAwarePaginator {
+        $excludedBoardIds = $this->boardService->getUnreadableActiveBoardIds();
+
         $hookContext = ReadHookContext::make([
             'subject_user_id' => $userId,
             'search' => $search,
             'search_field' => $searchField,
+            'excluded_board_ids' => $excludedBoardIds,
         ]);
 
         HookManager::doAction('sirsoft-board.scrap.before_user_list', $hookContext);
 
-        $scraps = $this->repository->paginateByUser($userId, $perPage, $search, $searchField);
+        $scraps = $this->repository->paginateByUser($userId, $perPage, $search, $searchField, $excludedBoardIds);
 
         $scraps = HookManager::applyFilters('sirsoft-board.scrap.filter_user_list_result', $scraps, $hookContext);
 

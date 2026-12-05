@@ -833,6 +833,95 @@
                                                 ]
                                             },
                                             {
+                                                "comment": "내부 검색어 세 칸을 수집 토글 바로 아래 모은다 — 운영자가 「검색어를 모을지·무엇을 가릴지·얼마나 둘지」를\n                 한자리에서 다룬다. 보존일은 「보존」 탭에 두고, 여기서는 그쪽을 가리키는 도움말만 둔다.\n                 금지어·공개 표시는 수집을 끄면 다룰 것이 없으므로 함께 잠근다.",
+                                                "id": "field_search_blocked_words",
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Label",
+                                                        "props": {
+                                                            "className": "form-label"
+                                                        },
+                                                        "text": "$t:admin.analytics.settings.collection.search_blocked_words"
+                                                    },
+                                                    {
+                                                        "type": "composite",
+                                                        "name": "TagInput",
+                                                        "props": {
+                                                            "name": "settings.search_blocked_words",
+                                                            "creatable": true,
+                                                            "placeholder": "$t:admin.analytics.settings.collection.search_blocked_words_placeholder",
+                                                            "className": "w-full",
+                                                            "defaultVariant": "red",
+                                                            "disabled": "{{_computed.isReadOnly || !_local.form?.settings?.site_search_enabled}}"
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "if": "{{_local.errors?.search_blocked_words}}",
+                                                        "props": {
+                                                            "className": "form-error"
+                                                        },
+                                                        "text": "{{_local.errors?.search_blocked_words?.[0] ?? ''}}"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "if": "{{!_local.errors?.search_blocked_words}}",
+                                                        "props": {
+                                                            "className": "form-hint"
+                                                        },
+                                                        "text": "$t:admin.analytics.settings.collection.search_blocked_words_hint"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "comment": "사용자 화면 인기검색어 위젯의 공개 API 를 여는 토글. 기본 꺼짐 — 운영자가 켜야 열린다\n                 (방문자 카운터의 「현재」 칸과 같은 규약).",
+                                                "id": "field_public_popular_search_enabled",
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "flex-between"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "props": {
+                                                                    "className": "form-label-block"
+                                                                },
+                                                                "text": "$t:admin.analytics.settings.collection.public_popular_search"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "props": {
+                                                                    "className": "form-hint"
+                                                                },
+                                                                "text": "$t:admin.analytics.settings.collection.public_popular_search_hint"
+                                                            }
+                                                        ]
+                                                    },
+                                                    {
+                                                        "type": "composite",
+                                                        "name": "Toggle",
+                                                        "props": {
+                                                            "name": "settings.public_popular_search_enabled",
+                                                            "ariaLabel": "$t:admin.analytics.settings.collection.public_popular_search",
+                                                            "size": "md",
+                                                            "disabled": "{{_computed.isReadOnly || !_local.form?.settings?.site_search_enabled}}"
+                                                        }
+                                                    }
+                                                ]
+                                            },
+                                            {
                                                 "type": "basic",
                                                 "name": "Div",
                                                 "props": {
@@ -2444,6 +2533,69 @@
                                                         ]
                                                     },
                                                     {
+                                                        "comment": "검색어 집계 보존일. 0 = 영구(지금까지의 동작)이고, 1 이상이면 정리 배치가 그 기간이 지난\n                   검색어 집계를 지운다 — 집계 표를 지우는 유일한 설정이라 도움말에 그 결과를 적는다.",
+                                                        "id": "field_search_retention_days",
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Label",
+                                                                "props": {
+                                                                    "className": "form-label"
+                                                                },
+                                                                "text": "$t:admin.analytics.settings.retention.search_retention_days"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Div",
+                                                                "props": {
+                                                                    "className": "flex-center gap-2"
+                                                                },
+                                                                "children": [
+                                                                    {
+                                                                        "type": "basic",
+                                                                        "name": "Input",
+                                                                        "props": {
+                                                                            "type": "number",
+                                                                            "name": "settings.search_retention_days",
+                                                                            "min": "0",
+                                                                            "max": "3650",
+                                                                            "className": "input flex-1 {{_local.errors?.search_retention_days ? 'input-error' : ''}}",
+                                                                            "disabled": "{{_computed.isReadOnly}}"
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "type": "basic",
+                                                                        "name": "Span",
+                                                                        "props": {
+                                                                            "className": "text-label-subtle"
+                                                                        },
+                                                                        "text": "$t:admin.analytics.settings.units.days"
+                                                                    }
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "if": "{{_local.errors?.search_retention_days}}",
+                                                                "props": {
+                                                                    "className": "form-error"
+                                                                },
+                                                                "text": "{{_local.errors?.search_retention_days?.[0] ?? ''}}"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "if": "{{!_local.errors?.search_retention_days}}",
+                                                                "props": {
+                                                                    "className": "form-hint"
+                                                                },
+                                                                "text": "$t:admin.analytics.settings.retention.search_retention_days_hint"
+                                                            }
+                                                        ]
+                                                    },
+                                                    {
                                                         "id": "field_bot_hits_retention_days",
                                                         "type": "basic",
                                                         "name": "Div",
@@ -3401,7 +3553,7 @@
                                                 "auth_required": true,
                                                 "params": {
                                                     "method": "PUT",
-                                                    "body": "{{(function() { const groups = { collection: ['enabled', 'visit_timeout_minutes', 'max_actions_per_visit', 'excluded_url_patterns', 'site_search_enabled', 'track_downloads', 'track_outlinks', 'download_extensions', 'public_summary_enabled', 'public_online_enabled'], privacy: ['privacy_mode', 'respect_dnt', 'ip_mask_octets', 'geo_before_mask', 'anonymize_referrer', 'pseudonymize_user_id', 'visitor_cookie_days'], bots: ['bot_detector_enabled', 'bot_tracking_enabled', 'block_headless', 'exclude_prefetch', 'excluded_ips', 'ip_allowlist', 'excluded_user_agents', 'block_cloud_ip_ranges', 'country_filter_mode', 'country_filter_codes'], retention: ['retention_days', 'hourly_retention_days', 'bot_hits_retention_days', 'failure_log_retention_days', 'ledger_warning_actions', 'ledger_warning_visits', 'archive_chunk_size', 'archive_on_view_enabled', 'archive_on_view_max_visits', 'duration_bucket_bounds', 'pages_bucket_bounds', 'realtime_poll_seconds', 'realtime_window_minutes', 'top_n_overview', 'top_n_dashboard', 'top_n_detail'], reports: ['report_weekly_enabled', 'report_monthly_enabled'] }; const tab = query.tab || 'collection'; const s = _local.form?.settings || {}; const base = analytics_settings?.data?.settings || {}; const all = groups.collection.concat(groups.privacy, groups.bots, groups.retention, groups.reports); const changed = all.filter(k => s[k] !== undefined && JSON.stringify(s[k] ?? null) !== JSON.stringify(base[k] ?? null)); const keys = changed.length > 0 ? changed : (groups[tab] || []).filter(k => s[k] !== undefined); return Object.fromEntries(keys.map(k => [k, s[k]])); })()}}"
+                                                    "body": "{{(function() { const groups = { collection: ['enabled', 'visit_timeout_minutes', 'max_actions_per_visit', 'excluded_url_patterns', 'site_search_enabled', 'track_downloads', 'track_outlinks', 'download_extensions', 'public_summary_enabled', 'public_online_enabled', 'search_blocked_words', 'public_popular_search_enabled'], privacy: ['privacy_mode', 'respect_dnt', 'ip_mask_octets', 'geo_before_mask', 'anonymize_referrer', 'pseudonymize_user_id', 'visitor_cookie_days'], bots: ['bot_detector_enabled', 'bot_tracking_enabled', 'block_headless', 'exclude_prefetch', 'excluded_ips', 'ip_allowlist', 'excluded_user_agents', 'block_cloud_ip_ranges', 'country_filter_mode', 'country_filter_codes'], retention: ['retention_days', 'hourly_retention_days', 'search_retention_days', 'bot_hits_retention_days', 'failure_log_retention_days', 'ledger_warning_actions', 'ledger_warning_visits', 'archive_chunk_size', 'archive_on_view_enabled', 'archive_on_view_max_visits', 'duration_bucket_bounds', 'pages_bucket_bounds', 'realtime_poll_seconds', 'realtime_window_minutes', 'top_n_overview', 'top_n_dashboard', 'top_n_detail'], reports: ['report_weekly_enabled', 'report_monthly_enabled'] }; const tab = query.tab || 'collection'; const s = _local.form?.settings || {}; const base = analytics_settings?.data?.settings || {}; const all = groups.collection.concat(groups.privacy, groups.bots, groups.retention, groups.reports); const changed = all.filter(k => s[k] !== undefined && JSON.stringify(s[k] ?? null) !== JSON.stringify(base[k] ?? null)); const keys = changed.length > 0 ? changed : (groups[tab] || []).filter(k => s[k] !== undefined); return Object.fromEntries(keys.map(k => [k, s[k]])); })()}}"
                                                 },
                                                 "onSuccess": [
                                                     {

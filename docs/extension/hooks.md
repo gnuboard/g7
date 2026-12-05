@@ -924,6 +924,7 @@ core.analytics.search_engines            # (Filter) 검색엔진 표
 core.analytics.campaign_params           # (Filter) 캠페인 파라미터 이름
 core.analytics.stripped_query_params     # (Filter) URL 정규화 때 지울 추적 파라미터
 core.analytics.ua_rules                  # (Filter) 브라우저·OS 판정 패턴
+core.analytics.filter_search_keyword     # (Filter) 검색어를 기록·노출해도 되는지
 core.analytics.exclusion_rules           # (Filter) 코어 판정 통과 요청을 더 뺀다
 core.analytics.registered_exclusion_reasons # (Filter) 확장 제외 사유 등록
 core.analytics.archive.day               # (Action, sync 필수) 하루 집계에 확장 분류 기준 행을 얹는다
@@ -936,6 +937,7 @@ core.analytics.diagnostics_sections      # (Filter) 진단 응답의 확장 섹�
 core.analytics.realtime_fields           # (Filter) 실시간 행의 확장 값
 core.analytics.storage_tables            # (Filter) 저장소 현황에 확장 표
 core.analytics.extension_purged          # (Action) 확장을 데이터까지 지우며 제거하거나 analytics:purge-extension 을 돌린 뒤 — {extension_type, extension_identifier, counts, failed}
+core.analytics.labels_deleted            # (Action) 검색어 한 건 삭제 뒤 — {report, count, rows, actions, names, blocked, from, to} (검색어 자체는 싣지 않는다)
 ```
 
 > `sitemap.index.collect_for_resource` 는 제3자 확장이 리소스 하나에 대한 sitemap 항목을 추가/보정할 때 씁니다(filter — `'type' => 'filter'` 명시 필수). `core.seo.sitemap.after_regenerate_failed` 는 재생성 잡이 실패했을 때 확장이 알림/복구를 걸 수 있는 action 훅입니다.
@@ -1002,6 +1004,7 @@ $boards = $this->cache->remember('board_menu', function () {
 | `core.analytics.campaign_params` | `{name, source, medium}` | — | 이름을 바꾼 맵 |
 | `core.analytics.stripped_query_params` | `string[]` | — | 더한 목록 |
 | `core.analytics.ua_rules` | `{browsers: [[찾을값, 이름]], os: [[…]], hint_brands: {브랜드: 이름}}` | — | 판정은 앞에서부터 — 인앱 브라우저는 앞에 끼운다. 이름이 50자를 넘으면 잘려 저장된다 |
+| `core.analytics.filter_search_keyword` | `bool` (코어 금지어 판정 결과) | 검색어, 노출 금지어 목록 | `bool` — 결론이 최종이다. 금지어에 걸린 검색어를 `true` 로 되살릴 수도 있다(그 책임은 확장에 있다) |
 | `core.analytics.exclusion_rules` | `null` | 수집 요청 배열 | 제외할 때 `'{식별자}:{사유}'`, 아니면 그대로 |
 | `core.analytics.registered_exclusion_reasons` | `[]` | — | `'{식별자}:{사유}' => 이름` 을 더한 맵. 등록하지 않은 사유로는 제외되지 않는다 |
 | `core.analytics.subject_delete` | `[]` | 찾을 기준(마스킹·해시 반영), 방문 ID 목록, 시작일, 종료일(`Y-m-d`, 운영자가 기간을 고르지 않으면 `null` = 전 기간) | `{식별자: 지운 건수}` — 던지면 코어 삭제도 롤백. 방문 ID 로 묶이지 않는 표는 기간 안의 것만 지운다 |

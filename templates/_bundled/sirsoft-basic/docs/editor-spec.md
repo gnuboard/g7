@@ -30,7 +30,7 @@
 <!-- @generated:editor-spec-blocks START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 블록 | 역할 | 항목 수 | 출처 |
 |---|---|---|---|
-| `componentPalette.entries` | 편집기 "요소 추가" 팔레트에 나타나는 항목 | 49 | `editor-spec/componentPalette.json` |
+| `componentPalette.entries` | 편집기 "요소 추가" 팔레트에 나타나는 항목 | 50 | `editor-spec/componentPalette.json` |
 | `componentPalette.groups` | 팔레트 좌측 목록의 묶음 | 2 | `editor-spec/componentPalette.json` |
 | `controls` | 재사용 스타일 컨트롤 정의 | 186 | `editor-spec/controls.json` |
 | `componentCapabilities` | 컴포넌트별 편집 역량(어떤 속성을 편집기가 다루는가) | 56 | `editor-spec/componentCapabilities.json` |
@@ -63,7 +63,7 @@
 | 그룹 | 종류 | 컴포넌트 수 |
 |---|---|---|
 | 디자인 요소 | `design` | 35 |
-| DB 요소 | `data` | 14 |
+| DB 요소 | `data` | 15 |
 <!-- @generated:editor-spec-palette END -->
 
 <!-- @intent START -->

@@ -234,7 +234,7 @@
 | 게시판 목록 `boards` | `board.*_public_list` | 게시판 컬렉션 | `recent_posts_limit` |
 | 게시판 정보 `boards/{slug}` | `board.*_public_show` | 게시판 모델 | `slug` |
 | 게시판 통계 `boards/stats` | `board.*_stats` | 배열 | — |
-| 최근 게시글 `boards/posts/recent` | `post.*_recent_list` | 배열 | `limit` |
+| 최근 게시글 `boards/posts/recent` | `post.*_recent_list` | 배열(묶음 요청이면 `{board, posts}` 묶음 배열) | `limit`, `boards`(요청한 게시판 slug 배열, 지정 없으면 `null`), `group`(게시판별 묶음 여부) |
 | 인기 게시판 `boards/popular-boards` | `board.*_popular_list` | 배열 | `limit` |
 | 인기 게시글 `boards/popular` | `post.*_popular_list` | 배열 | `period`, `limit` |
 | 게시글 목록 `boards/{slug}/posts` | `post.*_public_list` | 페이지네이터 | `board`, `filters`, `with_trashed` |
@@ -393,6 +393,8 @@ class LanguageBoardListener implements HookListenerInterface
 | `core.permission.scope_enforcement_ledger` | filter | `BoardScopeLedgerListener` | `addLedgerEntries` | 10 |
 | `core.privacy.retention_handlers` | filter | `PrivacyRetentionHandlerListener` | `addBoardHandlers` | 20 |
 | `core.required_fields.filter_exempt_routes` | filter | `ExemptRequiredFieldsRoutesListener` | `exemptRoutes` | 10 |
+| `core.role.after_sync_permissions` | action (미선언) | `SeoBoardCacheListener` | `onRolePermissionsSynced` | 20 |
+| `core.role.after_sync_permissions` | action (미선언) | `SeoBoardRegenerateListener` | `onRolePermissionsSynced` | 20 |
 | `core.search.build_response` | filter | `SearchPostsListener` | `buildPostsResponse` | 10 |
 | `core.search.index_validation_rules` | filter | `SearchPostsListener` | `addValidationRules` | 10 |
 | `core.search.results` | filter | `SearchPostsListener` | `searchPosts` | 10 |
@@ -614,8 +616,8 @@ Post CRUD 를 재사용하는 위임 지점입니다 — 이커머스가 훅을 
 | `PrivacyRetentionHandlerListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/PrivacyRetentionHandlerListener.php` |
 | `ProvideNecessaryStorageKeysListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/ProvideNecessaryStorageKeysListener.php` |
 | `SearchPostsListener` | 3개 | 명시 등록 | ✅ | `src/Listeners/SearchPostsListener.php` |
-| `SeoBoardCacheListener` | 15개 | 명시 등록 | ✅ | `src/Listeners/SeoBoardCacheListener.php` |
-| `SeoBoardRegenerateListener` | 5개 | 명시 등록 | ✅ | `src/Listeners/SeoBoardRegenerateListener.php` |
+| `SeoBoardCacheListener` | 16개 | 명시 등록 | ✅ | `src/Listeners/SeoBoardCacheListener.php` |
+| `SeoBoardRegenerateListener` | 6개 | 명시 등록 | ✅ | `src/Listeners/SeoBoardRegenerateListener.php` |
 | `SeoBoardSettingsCacheListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/SeoBoardSettingsCacheListener.php` |
 | `ThumbnailServingListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/ThumbnailServingListener.php` |
 | `UserDeleteCleanupListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/UserDeleteCleanupListener.php` |

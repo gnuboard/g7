@@ -79,7 +79,7 @@ admin/`)이 이 템플릿의 베이스(`_admin_base`)를 extends 하고 이 템�
 | 확장점 | 수 | 상세 |
 |---|---|---|
 | 제공 컴포넌트 | 137개 | [제공 컴포넌트](docs/components.md#제공-컴포넌트) |
-| 레이아웃 | 228개 | [레이아웃 목록](docs/layouts.md#레이아웃-목록) |
+| 레이아웃 | 229개 | [레이아웃 목록](docs/layouts.md#레이아웃-목록) |
 | 전용 핸들러 | 34개 | [템플릿 전용 핸들러](docs/handlers.md#템플릿-전용-핸들러) |
 | 확장 오버라이드 | 0개 | [확장 오버라이드](docs/layouts.md#확장-오버라이드) |
 <!-- @generated:extension-points-summary END -->
@@ -144,6 +144,7 @@ admin/`)이 이 템플릿의 베이스(`_admin_base`)를 extends 하고 이 템�
 | 크기 변형 클래스(`.btn-sm` 등)를 기본 클래스(`.btn`)보다 앞에 선언 | 변형은 기본 바로 뒤에 둔다 | 같은 `@layer components`·같은 명시도라 원문 순서가 승패를 정한다 — 앞에 두면 `btn btn-sm` 이 늘 기본 여백으로 그려진다. 확장 화면 CSS 도 이 순서를 복사한다. 가드: `src/__tests__/styles/sizeModifierOrder.test.ts` |
 | 레이아웃에서 폭에 따라 모양이 바뀌는 의미 클래스(`grid-2col-responsive`·`filter-row`·`page-title`·`admin-page-content-responsive` 등, 정의 안에 `sm:`·`md:`·`lg:`)를 쓰기 | 기본 모양은 접두 없는 유틸(또는 폭과 무관한 의미 클래스 — 필터 줄 라벨은 `filter-field-label`, 곁 라벨 잇기 표식을 겸한다), 폭별 모양은 엔진 `responsive` 구간 값 | 폭 판정이 CSS 미디어 쿼리와 엔진 두 곳으로 갈려 편집기 미리보기 폭·검색 봇 렌더와 어긋난다. 그 클래스들(`filter-label`, 층 밖 폭 미디어의 `page-header`·`page-header-padded`·`page-header-fullbleed`·`page-actions`·`input-split`·`grid-cols-1-lg-3`·`col-span-1-lg`·`col-span-2-lg`·`table-desktop`·`responsive-grid` 포함)은 사이트에서 직접 고친 레이아웃과 확장 화면 CSS 사본의 호환을 위해 폭 부분까지 폐지 예정으로 남아 있고(감사 면제 표식), 다음 출시 이후 제거된다 |
 | 메뉴·목록 단추에 `w-full`·`flex-1` 로 폭을 주면서 가로 정렬을 지정하지 않기 | 왼쪽에 둘 단추는 `justify-start` 를 함께 둔다(`text-left` 만으로는 부족) | 기본 `Button` 의 `.button` 클래스가 `inline-flex items-center justify-center` 라, 넓어진 단추의 글·아이콘이 가운데로 간다 — 언어 선택·다국어 입력 목록이 이렇게 가운데로 갔다 |
+| 검색어 삭제 확인 창(`_modal_label_delete`)에서 넷 중 하나를 빼기 — ① 범위 갈래가 건수를 다시 받는 것 ② 건수를 받는 동안 흐리는 것 ③ 「노출 금지어에도 넣기」를 삭제 요청 본문에 싣는 것 ④ 확인 체크 전 삭제 단추를 잠그는 것 | 넷을 함께 유지한다 | 되돌릴 수 없는 삭제라 운영자가 지워질 양을 보고 결정해야 한다. ①② 가 없으면 범위를 바꿔도 앞 범위의 행 수가 남아 잘못된 양을 보고 누르고, ③ 이 없으면 운영자는 막았다고 믿는데 같은 검색어가 다시 쌓이고, ④ 가 없으면 한 번 누름으로 실행된다. 가드: `src/__tests__/layouts/analyticsReports.test.tsx` 「검색어 삭제 확인 창」 4건(축마다 되돌려 red 확인) |
 <!-- @intent END -->
 
 ### Monaco 편집기 확보 계약 (S3-D12)

@@ -110,6 +110,12 @@ effects:
   - csv_filename_carries_the_actual_date_range
   - csv_url_survives_a_search_term
   - report_columns_follow_the_dimension
+  # 검색어 삭제 확인 창 — 되돌릴 수 없는 삭제라 지울 범위·행 수를 먼저 보이고 체크 없이는 잠긴다.
+  # 창 본문을 재는 검사가 없으면 범위를 바꿔도 앞 범위의 행 수가 남거나, 금지어 체크가 요청에
+  # 실리지 않아 운영자가 막았다고 믿는데 같은 검색어가 다시 쌓인다.
+  - label_delete_modal_shows_scope_and_rows
+  - label_delete_modal_carries_also_block
+  - label_delete_modal_locks_until_confirmed
   - long_labels_wrap_inside_their_cell
   - bots_have_no_exclude_toggles
   - realtime_broadcast_refetches_with_own_window

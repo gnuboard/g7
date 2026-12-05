@@ -158,7 +158,10 @@ describe(`${SIDE} 레이아웃의 스타일 토큰 붙은 아이콘 이름`, () 
 
     expect(files).toBeGreaterThan(100);
     expect(shortCount).toBeGreaterThanOrEqual(8);
-    expect(solidLiteralCount).toBeGreaterThanOrEqual(4);
+    // 4 → 3: 홈 최근 글 카드의 추천 수 아이콘(`fa-solid fa-thumbs-up`)이 빠졌다 —
+    // 그 카드의 행을 최신글 위젯이 그리게 바뀌면서(제품 결정 2026-12-04) 레이아웃에서 사라졌다.
+    // 하한은 「경로가 틀어져 공허하게 통과하지 않는가」를 재는 수치이지 기능 수가 아니다.
+    expect(solidLiteralCount).toBeGreaterThanOrEqual(3);
     // 사용자 레이아웃에는 아직 `?? 'fas fa-…'` 대체값이 없다(fallbackCount=0) — 생기면 아래 시험이 같은 규칙으로 잰다
   });
 

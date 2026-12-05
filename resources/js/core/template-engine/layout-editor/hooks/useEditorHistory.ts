@@ -32,6 +32,33 @@ export interface HistoryEntry<T = unknown> {
   actionKind?: EditorHistoryActionKind;
   /** 스냅샷 페이로드 (Phase 3 에서 LayoutJson) */
   snapshot: T;
+  /**
+   * 그 시점의 데이터소스 스냅샷 — components 밖의 최상위 키라 `snapshot` 에 담기지 않는다.
+   *
+   * 팔레트 삽입이 노드와 데이터소스를 함께 만들기 때문에(engine-v1.100.0), Undo 한 번으로 둘이
+   * 같이 되돌아가려면 이력 항목이 자기 시점의 데이터소스도 들고 있어야 한다. 항목마다 push 시점의
+   * 값을 담고, undo·redo 는 도착한 항목의 값으로 복원한다. 값이 없는 항목(옛 항목·미구현 호출처)은
+   * 데이터소스를 건드리지 않는다.
+   *
+   * @since engine-v1.100.0
+   */
+  dataSources?: HistoryDataSourcesSnapshot | null;
+}
+
+/**
+ * 이력에 함께 담는 데이터소스 스냅샷.
+ *
+ * 편집기 문서는 데이터소스를 두 자리에 둔다 — 최상위 `raw.data_sources`(상속 ∪ 자체, 검색 후보와
+ * 오버레이가 즉시 읽는다)와 `__editor.original.data_sources`(자체만, 저장 골격에 들어간다).
+ * 복원도 두 자리를 함께 되돌려야 한다.
+ *
+ * @since engine-v1.100.0
+ */
+export interface HistoryDataSourcesSnapshot {
+  /** 최상위 `raw.data_sources` 로 쓸 값(상속 ∪ 자체) */
+  merged: Array<Record<string, unknown>>;
+  /** `__editor.original.data_sources` 로 쓸 값(자체만) */
+  own: Array<Record<string, unknown>>;
 }
 
 export interface UseEditorHistoryReturn<T = unknown> {

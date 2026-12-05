@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Analytics;
 
+use App\Analytics\AnalyticsClock;
 use App\Contracts\Repositories\Analytics\ActionRepositoryInterface;
 use App\Enums\Analytics\ActionType;
 use App\Models\Analytics\AnalyticsAction;
@@ -142,6 +143,44 @@ class ActionRepository implements ActionRepositoryInterface
         } while ($count > 0);
 
         return $deleted;
+    }
+
+    /**
+     * 그 검색어들의 원장(검색 액션) 행을 삭제합니다.
+     *
+     * 집계만 지우면 같은 기간을 다시 집계할 때 그 검색어가 원장에서 되살아난다 — 운영자가
+     * 지우는 이유는 검색창에 들어온 전화번호·실명을 없애는 것이므로 원본까지 함께 걷어 낸다.
+     * 지우는 것은 검색 액션뿐이고, 같은 방문의 페이지뷰·내려받기는 남긴다.
+     *
+     * @param  array<int, int>  $actionNameIds  지울 검색어의 사전 행 ID 목록
+     * @param  string|null  $from  시작일 (Y-m-d, 사이트 표준시. 생략 시 전 기간)
+     * @param  string|null  $to  종료일 (Y-m-d, 사이트 표준시. 생략 시 전 기간)
+     * @return int 삭제한 행 수
+     */
+    public function deleteSearchActionsByNameIds(array $actionNameIds, ?string $from = null, ?string $to = null): int
+    {
+        $ids = array_values(array_unique(array_filter($actionNameIds)));
+
+        if ($ids === []) {
+            return 0;
+        }
+
+        return AnalyticsAction::query()
+            ->where('action_type', ActionType::SiteSearch)
+            ->whereIn('action_name_id', $ids)
+            // 원장은 UTC 로 적혀 있고 집계 날짜는 사이트 표준시다 — 같은 경계를 쓰지 않으면
+            // 「보던 기간만」 삭제가 앞뒤 날짜를 먹거나 남긴다.
+            ->when($from !== null, fn ($query) => $query->where(
+                'occurred_at',
+                '>=',
+                AnalyticsClock::dayRangeUtc($from)[0],
+            ))
+            ->when($to !== null, fn ($query) => $query->where(
+                'occurred_at',
+                '<',
+                AnalyticsClock::dayRangeUtc($to)[1],
+            ))
+            ->delete();
     }
 
     /**

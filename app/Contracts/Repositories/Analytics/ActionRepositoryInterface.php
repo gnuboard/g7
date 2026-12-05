@@ -101,6 +101,23 @@ interface ActionRepositoryInterface
     public function deleteForVisits(array $visitIds): int;
 
     /**
+     * 그 검색어들의 원장 행을 지웁니다.
+     *
+     * 검색어 집계만 지우면 **같은 기간을 다시 집계할 때 원장에서 되살아난다**(2026-12-01 실측:
+     * 지운 뒤 집계 4건 → 재집계 뒤 5건). 운영자가 지우는 이유는 검색창에 들어온 전화번호·실명을
+     * 없애는 것이므로, 되살아날 원본까지 함께 걷어 낸다(제품 결정 2026-12-01).
+     *
+     * 지우는 것은 **검색 액션**(`action_type='site_search'`)뿐이다 — 같은 방문의 페이지뷰·다운로드는
+     * 그 검색어와 무관하므로 남긴다.
+     *
+     * @param  array<int, int>  $actionNameIds  지울 검색어의 사전 행 ID 목록
+     * @param  string|null  $from  시작일 (Y-m-d, 사이트 표준시. 생략 시 전 기간)
+     * @param  string|null  $to  종료일 (Y-m-d, 사이트 표준시. 생략 시 전 기간)
+     * @return int 삭제한 행 수
+     */
+    public function deleteSearchActionsByNameIds(array $actionNameIds, ?string $from = null, ?string $to = null): int;
+
+    /**
      * 방문들의 차원 칸에서 지정한 이름을 지웁니다.
      *
      * 개인정보로 선언된 확장 차원을 소급 익명화 때 걷어 낼 때 씁니다. 데이터베이스마다 JSON

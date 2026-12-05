@@ -29,6 +29,15 @@ class StatsRepository implements StatsRepositoryInterface
     private const INSERT_CHUNK = 500;
 
     /**
+     * 부가 값 합산에서 한 질의에 실을 라벨 묶음 키 수
+     *
+     * 관리자 표는 한 쪽(최대 100건)만 넘기지만 내려받기는 쪽을 나누지 않아 거른 라벨
+     * 전량을 넘깁니다. 그 전량을 한 `IN` 에 실으면 MySQL 이 범위 최적화 메모리 상한을
+     * 넘기는 순간 인덱스를 포기해 전체 스캔으로 떨어지므로, 한 쪽 크기로 끊어 읽습니다.
+     */
+    private const EXTRA_LABEL_CHUNK = 100;
+
+    /**
      * 지정한 시각의 시간 집계 행을 **방문자 유형 구분 없이 전부** 지우고 새로 넣습니다.
      *
      * 유형별로 나눠 부르면 안 됩니다 — 첫 호출이 다른 유형 행까지 지웁니다. 자세한
@@ -182,8 +191,14 @@ class StatsRepository implements StatsRepositoryInterface
      * 라벨별 부가 값(`extra`)을 기간 내내 합산해 조회합니다.
      *
      * `extra` 는 JSON 이라 합산 질의의 SUM 으로 묶을 수 없다 — 드라이버마다 JSON 함수가
-     * 달라 SQL 로 풀면 이식성을 잃는다. 대상 라벨이 한 쪽(최대 100건)뿐이므로 그 행들의
-     * 값만 읽어 PHP 에서 키별로 더한다.
+     * 달라 SQL 로 풀면 이식성을 잃는다. 그래서 그 행들의 값만 읽어 PHP 에서 키별로 더한다.
+     *
+     * 호출처는 한 쪽(최대 100건)만 넘길 때도 있고 **전량**을 넘길 때도 있다 — 내려받기는
+     * 쪽을 나누지 않으므로(`ReportService::report()` 의 `unpaged` 갈래) 거른 라벨이 수만 건이
+     * 될 수 있다. 그 전량을 한 `IN` 에 실으면 바인딩이 그만큼 늘고, MySQL 은 범위 최적화
+     * 메모리 상한(`range_optimizer_max_mem_size`)을 넘는 순간 인덱스를 포기해 전체 스캔으로
+     * 떨어진다. 그래서 묶음 키를 `EXTRA_LABEL_CHUNK` 씩 끊어 읽는다 — 결과는 같고 질의
+     * 하나하나가 인덱스 안에 머문다.
      *
      * @param  string  $dimension  차원 이름
      * @param  string  $from  시작일 (Y-m-d)
@@ -200,26 +215,28 @@ class StatsRepository implements StatsRepositoryInterface
 
         $totals = [];
 
-        AnalyticsDimensionStat::query()
-            ->select(['label_hash', 'extra'])
-            ->where('dimension', $dimension)
-            ->whereBetween('date', [$from, $to])
-            ->whereIn('label_hash', $labelHashes)
-            ->whereNotNull('extra')
-            ->when($visitorTypes !== [], fn (Builder $q) => $q->whereIn('visitor_type', $visitorTypes))
-            ->each(function ($row) use (&$totals): void {
-                $extra = is_array($row->extra) ? $row->extra : json_decode((string) $row->extra, true);
+        foreach (array_chunk(array_values($labelHashes), self::EXTRA_LABEL_CHUNK) as $chunk) {
+            AnalyticsDimensionStat::query()
+                ->select(['label_hash', 'extra'])
+                ->where('dimension', $dimension)
+                ->whereBetween('date', [$from, $to])
+                ->whereIn('label_hash', $chunk)
+                ->whereNotNull('extra')
+                ->when($visitorTypes !== [], fn (Builder $q) => $q->whereIn('visitor_type', $visitorTypes))
+                ->each(function ($row) use (&$totals): void {
+                    $extra = is_array($row->extra) ? $row->extra : json_decode((string) $row->extra, true);
 
-                if (! is_array($extra)) {
-                    return;
-                }
+                    if (! is_array($extra)) {
+                        return;
+                    }
 
-                $hash = (string) $row->label_hash;
+                    $hash = (string) $row->label_hash;
 
-                foreach ($extra as $key => $value) {
-                    $totals[$hash][$key] = ($totals[$hash][$key] ?? 0) + (int) $value;
-                }
-            });
+                    foreach ($extra as $key => $value) {
+                        $totals[$hash][$key] = ($totals[$hash][$key] ?? 0) + (int) $value;
+                    }
+                });
+        }
 
         return $totals;
     }
@@ -346,6 +363,113 @@ class StatsRepository implements StatsRepositoryInterface
                 ->where('dimension', StatsDimension::Goal->value)
                 ->where('label', 'like', $extensionIdentifier.'.%'))
             ->delete();
+    }
+
+    /**
+     * 차원 집계에서 라벨 몇 건의 행을 영구 삭제합니다.
+     *
+     * 되돌릴 수 없다 — 호출측(서비스)이 확인 절차와 활동 로그를 맡는다. 기간을 주면 그 기간의
+     * 행만 지우고, 주지 않으면 전 기간을 지운다.
+     *
+     * 라벨은 512자까지 갈 수 있어 비교는 고정 길이 해시로 한다(집계 표의 유니크 키와 같은 축).
+     *
+     * @param  array<int, string>  $dimensions  대상 차원 이름 목록
+     * @param  array<int, string>  $labelHashes  지울 라벨 해시 목록
+     * @param  string|null  $from  시작일 (Y-m-d, 생략 시 전 기간)
+     * @param  string|null  $to  종료일 (Y-m-d, 생략 시 전 기간)
+     * @return int 삭제한 행 수
+     */
+    public function deleteDimensionLabels(array $dimensions, array $labelHashes, ?string $from = null, ?string $to = null): int
+    {
+        if ($dimensions === [] || $labelHashes === []) {
+            return 0;
+        }
+
+        return $this->dimensionLabelQuery($dimensions, $labelHashes, $from, $to)->delete();
+    }
+
+    /**
+     * 그 라벨들의 집계 행 수를 셉니다.
+     *
+     * 삭제 확인 창이 「지워질 행 수」를 먼저 보이는 데 쓴다 — 되돌릴 수 없는 삭제라 범위를
+     * 숫자로 확인시킨다.
+     *
+     * @param  array<int, string>  $dimensions  대상 차원 이름 목록
+     * @param  array<int, string>  $labelHashes  라벨 해시 목록
+     * @param  string|null  $from  시작일 (Y-m-d, 생략 시 전 기간)
+     * @param  string|null  $to  종료일 (Y-m-d, 생략 시 전 기간)
+     * @return int 행 수
+     */
+    public function countDimensionLabelRows(array $dimensions, array $labelHashes, ?string $from = null, ?string $to = null): int
+    {
+        if ($dimensions === [] || $labelHashes === []) {
+            return 0;
+        }
+
+        return $this->dimensionLabelQuery($dimensions, $labelHashes, $from, $to)->count();
+    }
+
+    /**
+     * 라벨 삭제·건수 조회가 함께 쓰는 질의.
+     *
+     * 세는 범위와 지우는 범위가 어긋나면 확인 창이 보인 수와 실제 삭제 수가 달라진다.
+     *
+     * @param  array<int, string>  $dimensions  대상 차원 이름 목록
+     * @param  array<int, string>  $labelHashes  라벨 해시 목록
+     * @param  string|null  $from  시작일 (Y-m-d)
+     * @param  string|null  $to  종료일 (Y-m-d)
+     * @return Builder 질의
+     */
+    private function dimensionLabelQuery(array $dimensions, array $labelHashes, ?string $from, ?string $to): Builder
+    {
+        return AnalyticsDimensionStat::query()
+            ->whereIn('dimension', array_values($dimensions))
+            ->whereIn('label_hash', array_values($labelHashes))
+            // 두 끝을 각각 건다 — 한쪽만 온 요청에서 `&&` 로 묶으면 날짜 조건이 통째로 빠져
+            // 「1월 1일 이후만」이 그 검색어의 **전 기간 삭제**가 된다(되돌릴 수 없다).
+            ->when($from !== null, fn (Builder $q) => $q->where('date', '>=', $from))
+            ->when($to !== null, fn (Builder $q) => $q->where('date', '<=', $to));
+    }
+
+    /**
+     * 보존일이 지난 검색어 차원 행을 삭제합니다.
+     *
+     * 집계 표는 원래 정리 배치의 대상이 아니었다(영구 보존이 설계였다) — 검색어 차원만 예외로
+     * 두는 까닭은 검색창에 들어온 전화번호·실명이 무기한 남기 때문이다.
+     *
+     * @param  array<int, string>  $dimensions  대상 차원 이름 목록
+     * @param  string  $cutoff  이 날짜보다 이전(미포함) 행을 지운다 (Y-m-d)
+     * @return int 삭제한 행 수
+     */
+    public function deleteDimensionsOlderThan(array $dimensions, string $cutoff): int
+    {
+        if ($dimensions === []) {
+            return 0;
+        }
+
+        return AnalyticsDimensionStat::query()
+            ->whereIn('dimension', array_values($dimensions))
+            ->where('date', '<', $cutoff)
+            ->delete();
+    }
+
+    /**
+     * 보존일이 지난 검색어 차원 행 수를 셉니다 (`--dry-run` 표시용).
+     *
+     * @param  array<int, string>  $dimensions  대상 차원 이름 목록
+     * @param  string  $cutoff  이 날짜보다 이전(미포함) 행을 센다 (Y-m-d)
+     * @return int 행 수
+     */
+    public function countDimensionsOlderThan(array $dimensions, string $cutoff): int
+    {
+        if ($dimensions === []) {
+            return 0;
+        }
+
+        return AnalyticsDimensionStat::query()
+            ->whereIn('dimension', array_values($dimensions))
+            ->where('date', '<', $cutoff)
+            ->count();
     }
 
     /**

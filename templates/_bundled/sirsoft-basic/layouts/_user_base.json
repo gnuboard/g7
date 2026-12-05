@@ -99,6 +99,25 @@
             "comment": "로그인 사용자 — initGlobal 로 _global.currentUser 에 올라가 헤더·드로어·본문의 로그인 분기가 전부 이 값을 본다. 비회원도 매 페이지 호출하며 401 은 아래에서 정상 흐름으로 삼킨다."
         },
         {
+            "id": "popular_searches",
+            "label_key": "$t:editor.data_source.popular_searches",
+            "type": "api",
+            "endpoint": "/api/analytics/popular-searches",
+            "method": "GET",
+            "auto_fetch": true,
+            "loading_strategy": "background",
+            "if": "{{_global.settings?.analytics?.public_popular_search_enabled === true}}",
+            "params": {
+                "period": "today"
+            },
+            "errorHandling": {
+                "404": {
+                    "handler": "suppress"
+                }
+            },
+            "comment": "인기검색어 — 방문자가 사이트 안에서 많이 찾은 말. 머리글·모바일 서랍·통합검색 화면의 검색창이 펼침 목록의\n       「인기검색어」 탭으로 함께 쓰고, 홈은 하단 상자로도 쓴다(상속 병합이라 선언은 여기 한 벌뿐이다 — id 는 중복할 수 없다).\n       운영자가 수집과 표시를 모두 켠 사이트에서만 부르고, 그 사이 꺼져 404 가 와도 조용히 넘긴다.\n       개수는 서버가 설정 「대시보드 TOP N」으로 정한다 — 여기서 limit 을 박으면 운영자가 설정을 고쳐도 바뀌지 않는다.\n       실패에 대비한 기본값을 두지 않는다 — 빈 목록을 기본값으로 두면 꺼진 사이트에 빈 탭·빈 상자가 선다."
+        },
+        {
             "id": "cart",
             "label_key": "$t:editor.data_source.cart",
             "type": "api",
@@ -1020,6 +1039,7 @@
                                     ],
                                     "props": {
                                         "scope": "core.site",
+                                        "popularTerms": "{{_global.settings?.analytics?.public_popular_search_enabled === true ? (popular_searches?.data ?? null) : null}}",
                                         "name": "q",
                                         "resultPath": "/search",
                                         "placeholder": "$t:user.search_placeholder",
@@ -3232,6 +3252,7 @@
                         "shopEnabled": "{{_global.activeModules?.includes('sirsoft-ecommerce') ?? true}}",
                         "searchEnabled": "{{(_global.activeModules?.includes('sirsoft-board') ?? true) || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true) || (_global.activeModules?.includes('sirsoft-page') ?? true)}}",
                         "searchHistoryScope": "core.site",
+                        "popularSearches": "{{_global.settings?.analytics?.public_popular_search_enabled === true ? (popular_searches?.data ?? null) : null}}",
                         "availableLocales": "{{$locales}}",
                         "currentLocale": "{{$locale}}",
                         "availableCurrencies": "{{_global.availableCurrencies ?? []}}",

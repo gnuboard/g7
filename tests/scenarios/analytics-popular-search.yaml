@@ -1,0 +1,162 @@
+feature: 인기검색어 — 공개 조회와 사용자 화면 위젯
+
+description: |
+  방문자가 사이트 안에서 많이 찾은 말을 사용자 화면에 보이는 길이다. 공개
+  API(`GET /api/analytics/popular-searches`)와 그 값을 그리는 템플릿 위젯을 함께 다룬다.
+
+  배경:
+  - 검색어 집계는 7.2.0부터 쌓이고 있었지만 읽는 길이 관리자 화면 하나였다. 그누보드5 시절부터
+    사이트 앞면에 있던 인기검색어를 7 에서는 만들 방법이 없었다.
+  - 운영자가 한 번 정한 「몇 개를 보일지」(설정 `top_n_dashboard`)가 아무도 읽지 않는 키로
+    남아 있었다. 위젯이 개수를 다시 묻지 않도록 그 키를 기본값으로 쓴다.
+
+  판정 원칙 셋:
+  - **무엇이 나가지 않는지**가 계약이다. 응답은 `keyword`·`count` 두 칸뿐이고 라벨 해시·방문자
+    유형·결과 없음 건수는 싣지 않는다. 로그인 없이 누구나 부르는 경로다.
+  - 꺼진 기능은 **빈 배열이 아니라 404** 다. 빈 배열을 그리면 위젯이 「아무도 찾지 않았다」로
+    읽히고, 운영자는 켜지 않은 것과 비어 있는 것을 구분할 근거가 없다.
+  - 노출 금지어는 **거른 뒤 자른다**. 금지어로 빠지는 만큼 더 읽어(요청의 3배, 최대 150행)
+    보정하지 않으면 금지어 하나가 1위일 때 위젯이 요청한 개수보다 적게 보인다.
+
+  엔드포인트:
+  - GET /api/analytics/popular-searches (period·limit)
+
+axes:
+  # 축을 하나로 둔다 — 이 기능이 받는 입력 공간은 「무엇을 어떻게 내보이는가」 한 갈래이고,
+  # 설정 조합·열람자는 그 갈래마다 테스트가 안에서 함께 재는 값이다. 곱할 둘째 축을 만들면
+  # 없는 조합(예 「봇 방문자 × 위젯 렌더」)이 생겨 면제 표식이 필요해진다.
+  aspect:
+    - gate # 설정 게이트(수집·표시·전체 수집) → 404
+    - exposure # 응답에 실리는 칸과 실리지 않는 칸
+    - period # 기간 프리셋 셋과 받지 않는 이름
+    - visitor_scope # 방문자 유형 범위(봇 제외, 사람 포함)
+    - limit # 개수 기본값·범위·클램프
+    - blocked_words # 노출 금지어 적용과 개수 보정
+    - cache # 60초 캐시와 캐시 키 축
+    - throttle # 공개 경로의 요청 수 제한
+    - widget_render # 위젯이 받은 목록을 그리는 결과
+    - widget_wiring # 팔레트·컨트롤·capability·표본·조각 등재 정합
+    - search_tab # 검색창 펼침 목록의 「인기검색어」 탭(기본 선택·전환·고르기·키보드·aria)
+
+effects:
+  # 설정 게이트 (D-1·D-2)
+  # 표시 기본값이 2026-12-05 부터 켜짐이다 — 「운영자가 열기 전에는 닫혀 있다」가 아니라
+  # 「설치 기본값에서 열려 있고, 수집·통계를 끄면 닫힌다」를 두 축으로 가른다.
+  - popular_search_is_open_by_default
+  - popular_search_closes_when_collection_or_analytics_is_off
+  # 공개 응답 모양 (D-1)
+  - popular_search_exposes_only_keyword_and_count
+  - popular_search_orders_by_search_count
+  - popular_search_period_presets_read_their_own_range
+  - popular_search_rejects_an_unsupported_period
+  - popular_search_excludes_bot_rows
+  - popular_search_limit_defaults_to_the_dashboard_top_n
+  - popular_search_limit_is_bounded
+  - popular_search_fills_the_list_after_removing_blocked_terms
+  - popular_search_response_is_cached_briefly
+  # 캐시는 적중만 재면 TTL 을 하루로 바꿔도 초록이다 — 59초에 옛 값, 61초에 새 값으로 양쪽을
+  # 잠근다. 접두사는 문자열만 맞고 한도가 풀려 있어도 초록이라 61번째 요청의 상태를 직접 잰다.
+  - popular_search_cache_expires_after_a_minute
+  - popular_search_has_its_own_throttle_prefix
+  - popular_search_route_throttles_past_sixty_per_minute
+  # 사용자 위젯 (D-3)
+  - popular_search_widget_renders_ranked_list
+  - popular_search_widget_links_to_search_results
+  - popular_search_widget_can_turn_off_links
+  - popular_search_widget_can_hide_counts
+  - popular_search_widget_shows_empty_text
+  - popular_search_widget_never_shows_nan
+  - popular_search_widget_skips_blank_keywords
+  - popular_search_widget_passes_editor_attrs
+  # 등재 정합 (D-3)
+  - popular_search_widget_registered_in_three_places
+  - popular_search_widget_palette_carries_its_data_source
+  - popular_search_widget_partial_is_gated_by_the_setting
+  # 조각 게이트는 「응답이 도착했는가」를 소스의 `?.data` 참·거짓으로 잰다. 그 소스에 실패용
+  # 기본값(빈 목록)을 두면 404 를 삼킨 뒤 그 빈 목록이 도착으로 읽혀, 수집을 끈 사이트의 홈에
+  # 제목과 빈 문구만 든 상자가 선다 — 오류도 경고도 남지 않는다. 같은 자리의 카운터 소스들을
+  # 모집단으로 함께 잰다.
+  - public_widget_sources_do_not_fake_arrival_with_a_fallback
+  # 소스 선언의 주석이 적은 계약(설정으로 가른다 · 404 를 넘긴다 · 개수는 서버가 정한다)과 실제
+  # 선언이 갈라지지 않게 짝지어 잰다. 개수를 params 에 박으면 운영자가 설정을 고쳐도 홈 개수가
+  # 바뀌지 않는데, 주석만 보면 설정이 듣는 줄 안다.
+  - popular_search_source_comment_matches_its_declaration
+  # 같은 데이터소스를 만드는 자리가 둘이다 — 레이아웃 선언과, 운영자가 편집기 팔레트에서
+  # 블록을 떨궈 놓을 때 함께 생기는 팔레트 선언. 팔레트 쪽이 설정 게이트를 빼거나 실패용
+  # 기본값을 들고 있으면, 표시 설정이 기본값인 꺼짐인 사이트에서 운영자가 블록을 놓자마자
+  # 방문자가 빈 상자를 본다. 두 선언을 짝지어 잰다.
+  - palette_default_sources_match_the_layout_declaration
+  # 팔레트 선언이 문구 props 를 비우면 컴포넌트 안 영문 기본값으로 떨어져, 한국어 사이트에서
+  # 그 블록만 영문 제목으로 뜨고 언어 전환이 듣지 않는다. 레이아웃 노드가 묶은 번역 키를
+  # 정본으로 삼아 팔레트도 같은 키를 묶는지 잰다.
+  - palette_default_node_binds_the_same_translated_props
+  # 데이터소스 게이트만으로는 목록만 비고 상자는 그대로 선다 — 꺼진 사이트의 방문자가
+  # 운영자가 켜지도 않은 기능의 빈 상자를 본다. 조각은 감싼 영역에 조건을 걸어 아예 그리지
+  # 않으므로, 감싼 영역이 없는 팔레트 블록은 그 조건을 노드에 들어야 같은 동작이 된다.
+  - palette_default_node_carries_the_setting_gate
+  # 그 조건에 쓴 설정 키가 표본 전역에 없으면 편집기에서 조건이 거짓이 되어, 운영자가 블록을
+  # 떨궈 놓는 순간 캔버스에서 사라진다 — 오류도 경고도 남지 않는다.
+  - palette_setting_gate_is_declared_in_the_sample_global
+  # 속성 패널의 스타일 컨트롤 가운데 styleProp 으로 적용되는 것은 컴포넌트의 style prop 으로
+  # 내려온다. 컴포넌트가 그 prop 을 받지 않으면 운영자가 「폭」을 바꿔도 화면이 바뀌지 않고
+  # 바뀌지 않는 이유도 나오지 않는다 — 선언은 있고 동작은 없는 죽은 컨트롤이다.
+  - palette_components_accept_the_style_prop
+  # 위 세 효과는 **이 템플릿의 팔레트 파일 하나**만 보고, 레이아웃에 같은 id 의 소스가 있는
+  # 것만 짝으로 삼는다. 그래서 모듈·플러그인이 올린 팔레트 선언은 파일 자체가 검사 밖이고,
+  # 설령 읽어도 id 가 레이아웃과 달라(홈은 recent_posts, 모듈 팔레트는 latest_posts) 짝에서
+  # 탈락한다 — 그 자리에 게이트 없음과 실패용 기본값이 그대로 남아 있었다.
+  # 아래 셋은 **짝이 없는 엔트리도 자기 계약을 지키는가**를 번들 확장 전량에서 잰다.
+  - palette_entries_from_every_bundled_extension_are_checked
+  - palette_gated_source_requires_the_same_gate_on_its_node
+  - palette_gated_source_keeps_no_failure_fallback
+
+  # 검색창 펼침 목록의 탭 (제품 결정 2026-12-04)
+  # 인기검색어를 보는 자리가 홈 하단 상자 하나였다. 검색하려고 칸을 누른 사람에게는 그 상자가
+  # 화면 밖이라, 정작 무엇을 칠지 고르는 순간에 보이지 않았다. 같은 목록을 검색창 펼침 목록의
+  # 둘째 탭으로 둔다 — 조회는 레이아웃 데이터소스가 하고 검색창은 받은 목록을 그리기만 한다.
+  #
+  # 탭의 유무 판정이 핵심이다. 레이아웃이 배열을 넘길 때만 탭이 생긴다 — 운영자가 끄면 아예
+  # 넘기지 않으므로(null) 탭이 서지 않는다. 빈 배열은 「켰는데 0건」이라 탭은 서고 0건 문구가 든다.
+  - popular_tab_absent_without_terms
+  - popular_tab_present_with_terms
+  - popular_tab_empty_list_still_shows_tab
+  # 처음 펼쳤을 때는 늘 최근 검색어다 — 내가 친 말이 먼저고 인기검색어는 한 번 더 누른다.
+  - popular_tab_defaults_to_recent
+  - popular_tab_switch_shows_rank_keyword_count
+  # 인기검색어를 눌러 검색해도 직접 쳐서 검색한 것과 같이 내 기록에 남는다 — 두 탭이 한 검색창의
+  # 두 얼굴이지 서로 다른 길이 아니다.
+  - popular_item_searches_and_records
+  - popular_tab_arrow_keys_switch_tabs
+  - popular_tab_keyboard_select_and_enter
+  # 지우는 것은 내 기록뿐이다 — 인기검색어는 사이트 전체의 집계라 여기서 지울 수 있는 것이 아니다.
+  - popular_tab_delete_key_does_not_remove
+  # 최근 검색어를 쓸 수 없는 사이트(기능 꺼짐·미선언 범위)에서도 인기검색어만으로 펼친다 —
+  # 둘은 서로 다른 기능이고, 하나가 꺼졌다고 다른 하나를 숨기면 운영자가 켠 것이 보이지 않는다.
+  - popular_tab_opens_without_recent_history
+  - popular_tab_aria_tablist_tabpanel_listbox
+  - popular_tab_touch_targets_44px
+
+  # 위젯·공개 응답 실측 (9-2 C)
+  - popular_search_period_matches_the_aggregate
+  - popular_search_is_the_same_for_every_viewer
+  - popular_search_term_links_to_search
+  - popular_search_widget_renders_variants
+
+test_files:
+  - tests/Feature/Analytics/Api/PopularSearchApiTest.php
+  - templates/_bundled/sirsoft-basic/src/components/composite/__tests__/PopularSearches.test.tsx
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/popular-searches-widget.test.ts
+  - templates/_bundled/sirsoft-basic/src/components/composite/__tests__/RecentSearchCombobox.popularTab.test.tsx
+
+  - tests/Playwright/specs/user/popular-searches-matrix.spec.ts
+
+e2e:
+  - spec: tests/Playwright/specs/user/popular-searches-matrix.spec.ts
+    axes: [period]
+    reason: |
+      Feature 시험은 게이트·필드·금지어 제외를 각각 잠근다. 그 사이의 배선 — 설정을 켠 사이트의
+      홈 조각이 실제로 그려지고, 검색어를 누르면 그 말로 검색한 결과가 열리고, 좁은 폭·다크·영문에서
+      화면이 밀리지 않는지 — 는 브라우저에서만 드러난다.
+
+validation:
+  audit_rule: test-scenario-coverage

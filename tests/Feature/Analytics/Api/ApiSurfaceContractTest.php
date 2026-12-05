@@ -75,7 +75,7 @@ class ApiSurfaceContractTest extends TestCase
     }
 
     /**
-     * 공개 라우트 네 개(수집·요약·현재 접속자·살아 있음 신호)는 요청 수 제한을 달고, 수집·신호 라우트는 로그인 토큰을 선택적으로 읽는다.
+     * 공개 라우트 다섯 개(수집·요약·현재 접속자·인기검색어·살아 있음 신호)는 요청 수 제한을 달고, 수집·신호 라우트는 로그인 토큰을 선택적으로 읽는다.
      *
      * 공개 수집은 인증이 없어 누구나 부를 수 있다 — 제한이 빠지면 원장이 그대로 부푼다.
      *
@@ -91,9 +91,9 @@ class ApiSurfaceContractTest extends TestCase
         $names = array_map(fn (array $pair): string => (string) $pair[1]->getName(), $public);
         sort($names);
         $this->assertSame(
-            ['api.public.analytics.collect', 'api.public.analytics.online', 'api.public.analytics.ping', 'api.public.analytics.summary'],
+            ['api.public.analytics.collect', 'api.public.analytics.online', 'api.public.analytics.ping', 'api.public.analytics.popular-searches', 'api.public.analytics.summary'],
             $names,
-            '공개 통계 라우트는 수집·요약·현재 접속자·살아 있음 신호 넷이다'
+            '공개 통계 라우트는 수집·요약·현재 접속자·인기검색어·살아 있음 신호 다섯이다'
         );
 
         foreach ($public as [$key, $route]) {

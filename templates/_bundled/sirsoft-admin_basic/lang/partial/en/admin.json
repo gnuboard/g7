@@ -5510,7 +5510,12 @@
         "public_summary": "Visitor counter on the site",
         "public_summary_hint": "Enables the public summary API read by the home page counter.",
         "public_online": "Show the online visitor count on the site",
-        "public_online_hint": "Shows only how many visitors viewed the site in the last {{minutes}} minutes. It never shows who they are."
+        "public_online_hint": "Shows only how many visitors viewed the site in the last {{minutes}} minutes. It never shows who they are.",
+        "search_blocked_words": "Blocked words for popular searches",
+        "search_blocked_words_placeholder": "word to hide",
+        "search_blocked_words_hint": "Search terms containing these words are no longer recorded, and terms already collected are hidden from the admin table and the user screen. Search itself is not blocked.",
+        "public_popular_search": "Show popular searches on the user screen",
+        "public_popular_search_hint": "While off, the public popular-search endpoint stays closed and the user-screen widget is empty."
       },
       "opt_out": {
         "title": "Don't count my visits",
@@ -5594,6 +5599,8 @@
         "retention_days": "Ledger retention",
         "retention_days_hint": "When visit/action ledgers are pruned. Daily and monthly aggregates are kept forever.",
         "hourly_retention_days": "Hourly aggregate retention",
+        "search_retention_days": "Search term aggregate retention",
+        "search_retention_days_hint": "Zero keeps them forever. One or more lets the cleanup batch delete search figures older than that period, and the figures before that period also disappear from the admin \"Site search\" screen.",
         "bot_hits_retention_days": "Bot log retention (days)",
         "failure_log_retention_days": "Failure log retention (days)",
         "ledger_warning_actions": "Action row warning",
@@ -5707,6 +5714,20 @@
       "unit_downgraded": "Per-item stats are daily, so this shows days instead of hours.",
       "empty": "No records in this period.",
       "error": "Could not load the trend. Try opening it again shortly."
+    },
+    "label_delete": {
+      "open": "Delete this search term",
+      "title": "Delete search term",
+      "body": "This deletes the aggregates and the raw search records for this search term. It cannot be undone.",
+      "scope_all": "All periods — deletes every aggregate and raw search record for this search term",
+      "scope_period": "Viewed period only ({{from}} ~ {{to}})",
+      "rows": "{{rows}} aggregate rows will be deleted",
+      "rows_one": "{{rows}} aggregate row will be deleted",
+      "also_block": "Also add to blocked words — it will not be recorded again",
+      "confirm_label": "I understand this cannot be undone",
+      "button": "Delete",
+      "success": "Deleted {{rows}} aggregate rows.",
+      "success_one": "Deleted {{rows}} aggregate row."
     }
   },
   "modal_label": {
@@ -5850,7 +5871,8 @@
       "purge_all_modal": "Delete all analytics data confirm",
       "reaggregate_modal": "Re-aggregate range",
       "subject_delete_modal": "Delete data subject records confirm",
-      "row_trend_modal": "Item trend"
+      "row_trend_modal": "Item trend",
+      "label_delete_modal": "Delete search term confirm"
     },
     "lifecycle_warnings_modal": "Extension operation warnings window"
   },

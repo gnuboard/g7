@@ -936,6 +936,8 @@ return [
         'filters.*.operator' => 'Search Operator',
         'board_id' => 'Board',
         'board_slug' => 'Board',
+        'boards' => 'Boards',
+        'group' => 'Group by board',
         'user_uuid' => 'Member',
         'post_id' => 'Post',
         'parent_id' => 'Parent Post',

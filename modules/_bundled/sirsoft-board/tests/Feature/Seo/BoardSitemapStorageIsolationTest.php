@@ -2,6 +2,9 @@
 
 namespace Modules\Sirsoft\Board\Tests\Feature\Seo;
 
+use App\Http\Middleware\PermissionMiddleware;
+use App\Models\Permission;
+use App\Models\Role;
 use App\Seo\Contracts\SeoCacheManagerInterface;
 use App\Seo\SeoCacheRegenerator;
 use App\Seo\SitemapFileStore;
@@ -38,6 +41,18 @@ class BoardSitemapStorageIsolationTest extends ModuleTestCase
         $this->app->instance(SeoCacheRegenerator::class, Mockery::spy(SeoCacheRegenerator::class));
 
         Config::set('g7_settings.core.seo.sitemap_enabled', true);
+
+        // 사이트맵은 비회원이 읽을 수 있는 게시판만 싣는다 — 이 시험의 게시판은
+        // 「공개 게시판」 전제이므로 비회원 읽기 권한을 명시한다.
+        $guestRole = Role::where('identifier', 'guest')->first();
+        if ($guestRole) {
+            $permission = Permission::firstOrCreate(
+                ['identifier' => 'sirsoft-board.isolation-board.posts.read'],
+                ['name' => ['ko' => 'posts.read', 'en' => 'posts.read'], 'type' => 'user']
+            );
+            $guestRole->permissions()->syncWithoutDetaching([$permission->id]);
+            PermissionMiddleware::clearGuestRoleCache();
+        }
     }
 
     /**

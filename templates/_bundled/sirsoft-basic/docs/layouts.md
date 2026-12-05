@@ -69,6 +69,7 @@
 | `_identity_challenge_modal` | `partials` | partial | - |
 | `_modal_notification_delete_all_confirm` | `partials` | partial | - |
 | `_modal_required_info_pending` | `partials` | partial | - |
+| `_popular_searches` | `partials` | partial | - |
 | `_visitor_counter` | `partials` | partial | - |
 | `_login_form` | `partials` | partial | - |
 | `_modal_privacy` | `partials` | partial | - |
@@ -597,7 +598,8 @@ _user_base.g7.html (베이스 레이아웃)
 │       ├── _board_summary.g7.html (게시판 요약)
 │       ├── _community_guide.g7.html (커뮤니티 가이드)
 │       ├── _shop_promo.g7.html (쇼핑 프로모션)
-│       └── _visitor_counter.g7.html (방문자 카운터 — 설정을 켰을 때만, 공개 요약 API)
+│       ├── _visitor_counter.g7.html (방문자 카운터 — 설정을 켰을 때만, 공개 요약 API)
+│       └── _popular_searches.g7.html (인기검색어 — 설정을 켰을 때만, 공개 인기검색어 API. 검색어를 누르면 통합검색 결과로 간다)
 │
 ├── 인증 (auth/)
 │   ├── login.g7.html (로그인)

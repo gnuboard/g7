@@ -417,6 +417,10 @@
                         ]
                     },
                     {
+                        "comment": "=== 맨 아래: 인기검색어 (설정으로 켜고 끈다) ===",
+                        "partial": "partials/_popular_searches.json"
+                    },
+                    {
                         "comment": "=== 맨 아래: 방문자 카운터 (설정으로 켜고 끈다) ===",
                         "partial": "partials/_visitor_counter.json"
                     }

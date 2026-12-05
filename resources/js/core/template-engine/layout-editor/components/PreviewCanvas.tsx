@@ -90,6 +90,13 @@ export interface PreviewCanvasProps {
   onNavigateToDestination?: (destinationPath: string) => void;
   /** 세션 누적 path 변경 — Chrome 의 save 가드에 입력으로 사용 */
   onSessionAddedPathsChange?: (paths: string[]) => void;
+  /**
+   * 속성 패널의 「설정 열기」 — 페이지 설정 모달을 [데이터] 탭으로, 그 소스를 펼친 상태로 연다.
+   * 페이지 설정 모달은 셸(LayoutEditorChrome)이 소유하므로 콜백으로 내려받는다.
+   *
+   * @since engine-v1.100.0
+   */
+  onOpenDataSource?: (sourceId: string | null) => void;
 }
 
 /**
@@ -177,6 +184,7 @@ export function PreviewCanvas(props: PreviewCanvasProps = {}): React.ReactElemen
     resolveRouteMatch,
     onNavigateToDestination,
     onSessionAddedPathsChange,
+    onOpenDataSource,
   } = props;
   const { state, dispatch } = useLayoutEditor();
 
@@ -1283,6 +1291,7 @@ export function PreviewCanvas(props: PreviewCanvasProps = {}): React.ReactElemen
                 resolveRouteMatch={resolveRouteMatch}
                 onNavigateToDestination={onNavigateToDestination}
                 onSessionAddedPathsChange={onSessionAddedPathsChange}
+                onOpenDataSource={onOpenDataSource}
               />
             </div>
             {/* 확장 편집 폴백 오버레이. frame 을 언마운트하지 않고 위를 불투명하게

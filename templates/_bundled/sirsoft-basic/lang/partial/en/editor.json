@@ -16,6 +16,39 @@
     "insert": "Insert"
   },
   "control": {
+    "ps_period": {
+      "label": "Period label"
+    },
+    "ps_show_count": {
+      "label": "Show search count"
+    },
+    "ps_link_to_search": {
+      "label": "Link to search results"
+    },
+    "ps_empty_text": {
+      "label": "Empty state text"
+    },
+    "lp_show_comment_count": {
+      "label": "Comment count"
+    },
+    "lp_show_date": {
+      "label": "Date"
+    },
+    "lp_show_board_name": {
+      "label": "Board name"
+    },
+    "lp_title_length": {
+      "label": "Title length (0 = no truncation)"
+    },
+    "lp_grouped": {
+      "label": "Group by board"
+    },
+    "lp_view": {
+      "label": "View",
+      "list": "List",
+      "thumbnail": "Thumbnail",
+      "card": "Card"
+    },
     "text_align": {
       "label": "Text align",
       "left": "Left",
@@ -745,6 +778,12 @@
     "pagination": "Pagination",
     "search_bar": "Search Bar",
     "avatar": "Avatar",
+    "latest_posts": {
+      "label": "Latest posts",
+      "posts": "Post list",
+      "groups": "Groups by board"
+    },
+    "popular_searches": "Popular searches",
     "visitor_counter": "Visitor counter",
     "user_info": "User Info",
     "html_content": "HTML Content",
@@ -1164,7 +1203,10 @@
     "visitor_yesterday": "Visits yesterday",
     "visitor_max": "Peak visits",
     "visitor_total": "Total visits",
-    "visitor_online": "Online now"
+    "visitor_online": "Online now",
+    "popular_search_terms": "Search term list",
+    "popular_search_keyword": "Search term",
+    "popular_search_count": "Search count"
   },
   "state_label": {
     "current_user": "Current user",
@@ -1243,6 +1285,7 @@
     "scrap": "Scrap",
     "visitor_summary": "Visitor summary",
     "visitor_online": "Online visitor count",
+    "popular_searches": "Popular searches",
     "claimable": "Claimable items",
     "claims": "Claim requests",
     "claim": "Claim request",

@@ -1,4 +1,8 @@
-<!-- 최근 글 카드 — 게시판을 가리지 않고 새로 올라온 순서 다섯 건이다. 게시판 모듈이 꺼져 있으면 카드째 숨긴다. -->
+<!-- 최근 글 카드 — 게시판을 가리지 않고 새로 올라온 순서 다섯 건이다. 게시판 모듈이 꺼져 있으면 카드째 숨긴다.
+     목록 자체는 게시판 모듈의 최신글 위젯(`sirsoft-board.LatestPosts`)이 그린다 — 홈이 손으로 짠 행을 쓰던 자리를
+     그 위젯으로 갈아끼웠다(제품 결정 2026-12-04). 같은 블록을 운영자가 편집기 팔레트에서 다른 화면에도 놓을 수 있고,
+     썸네일·게시판별 묶기 같은 형태 전환이 속성 패널에서 되므로 홈만 따로 고칠 일이 없어진다.
+     카드 제목과 「더보기」는 템플릿 몫이라 여기 남는다 — 위젯은 목록만 그린다. -->
 <partial description="최근 게시글 카드">
   <div data-if="{{_global.activeModules?.includes('sirsoft-board') ?? true}}" class="bg-white dark:bg-gray-800 rounded-xl p-5 shadow-sm border border-gray-100 dark:border-gray-700 h-full flex flex-col">
     <div class="flex items-center justify-between mb-4">
@@ -15,29 +19,16 @@
         <icon name="arrow-right" class="text-base"/>
       </a>
     </div>
-    <div data-if="{{recent_posts.data &amp;&amp; recent_posts.data.length > 0}}" data-each="post in {{recent_posts.data ?? []}}" class="space-y-2 mb-1">
-      <a href="/board/{{post.board_slug}}/{{post.id}}" class="block w-full text-left hover:bg-gray-50 dark:hover:bg-gray-700/50 rounded-lg py-2 transition-colors cursor-pointer">
-        <on type="click">
-          <navigate/>
-        </on>
-        <div class="flex items-center justify-between gap-2 text-xs">
-          <div class="flex items-center gap-2 flex-1 min-w-0">
-            <span class="text-blue-600 dark:text-blue-400 shrink-0 truncate max-w-32">{{post.board_name}}</span>
-            <icon data-if="{{post.is_secret}}" name="lock" class="text-sm text-muted shrink-0"/>
-            <span class="min-w-0 wrap-anywhere text-sm font-medium text-gray-900 dark:text-white text-left line-clamp-1">{{post.title}}</span>
-            <!-- 확장 자리 — 확장이 글마다 배지를 붙인다(공개 #149). 조각은 extensionPointProps.postId 등으로 이 행의 글을 읽는다 -->
-            <extension-point name="board_post_row_badges" data-ref="ext_board_post_row_badges_home_recent_{{post.id}}" class="contents" data-extension-point="board_post_row_badges" post="{{post}}" postId="{{post.id}}" boardSlug="{{post.board_slug}}" context="home_recent"/>
-            <span data-if="{{post.is_new}}" class="px-1.5 py-0.5 text-xs bg-red-600 dark:bg-red-600 text-white rounded shrink-0">N</span>
-            <span data-if="{{post.comment_count > 0}}" class="text-xs font-medium text-blue-600 dark:text-blue-400 shrink-0">[{{post.comment_count}}]</span>
-            <span data-if="{{(post.reaction_total ?? 0) > 0}}" class="text-rose-700 dark:text-rose-300 text-xs font-medium shrink-0 inline-flex items-center gap-0.5"><icon name="fa-solid fa-thumbs-up" class="text-xs"/><span>{{post.reaction_total}}</span></span>
-          </div>
-          <span class="text-xs text-muted shrink-0" title="{{post.created_at ?? ''}}">{{post.created_at_formatted ?? ''}}</span>
-        </div>
-      </a>
-    </div>
-    <div data-if="{{recent_posts !== undefined &amp;&amp; (!recent_posts.data || recent_posts.data.length === 0)}}" class="text-center py-8 text-gray-800 dark:text-gray-300 flex-grow flex flex-col items-center justify-center">
-      <icon name="inbox" class="text-[2rem] mx-auto mb-2 opacity-50"/>
-      <p class="text-sm">$t:home.no_posts</p>
-    </div>
+    <!-- 홈이 이미 받아 둔 `recent_posts` 를 그대로 쓴다 — 위젯이 만드는 `latest_posts` 소스를 따로 두면 같은 주소를 두 번 부른다.
+         글이 0건이면 위젯이 자기 빈 문구를 그리고, 모듈이 꺼지면 위 가드가 카드째 숨긴다(「0건」과 「꺼짐」이 갈린다).
+         받는 중(`recent_posts === undefined`)은 그 둘과 또 다르다 — 위젯에 넘겨 빈 문구를 늦춘다.
+         넘기지 않으면 목록이 닿기 전까지 「아직 글이 없습니다」가 먼저 떠서 글이 있는 사이트가 빈 게시판처럼 보인다. -->
+    <sirsoft-board.latest-posts data-type="composite" data-ref="home_latest_posts" posts="{{recent_posts.data ?? []}}" loading="{{recent_posts === undefined}}" view="thumbnail" :grouped="false" :titleLength="0" :showBoardName="true" :showDate="true" :showCommentCount="true" emptyText="$t:sirsoft-board.latest_posts.empty" class="flex-grow">
+      <prop name="labels">
+        <field name="new" value="$t:sirsoft-board.latest_posts.badge_new"/>
+        <field name="secret" value="$t:sirsoft-board.latest_posts.secret"/>
+        <field name="comments" value="$t:sirsoft-board.latest_posts.comments"/>
+      </prop>
+    </sirsoft-board.latest-posts>
   </div>
 </partial>

@@ -339,6 +339,40 @@ test('편집 후 저장 → PUT 200', async ({ page }) => {
 | `/admin/layout-editor/{id}` 에 모듈/플러그인 식별자 | 그 세그먼트는 **템플릿 식별자** 자리다. 모듈 라우트는 해당 타입 템플릿 트리에 병합되므로 템플릿으로 진입해야 한다 | 템플릿 식별자 (모듈 admin 라우트 → admin 템플릿) |
 | 테스트 예산과 내부 대기를 같은 값으로 | `test` 기본 예산 30초 안에서 30초 `waitForResponse` 를 걸면 앞 단계가 조금만 늦어도 구조적으로 완주 불가 | 내부 대기를 줄이거나 `test.setTimeout()` 상향 |
 
+### 4.3 단언이 늘 참이면 그 축은 미측정이다
+
+초록은 「그 축을 재서 통과했다」를 뜻하지 않는다. 입력과 무관하게 참이 되는 단언은 아무것도
+잠그지 않으므로, 되돌려도 red 가 되지 않는다. 한 기능의 실측 매트릭스 8개 spec 을 훑었을 때
+그런 자리가 7곳 나왔고, 그중 셋은 바로잡지 않았다면 영구히 미측정으로 남을 자리였다 — 응답에
+없는 키를 숫자로 찾고 있었고, 이미지가 0개인 화면에서 이미지 로딩을 재고 있었고, 가드가 잡겠다던
+직렬화 변경을 자기 정규화로 지우고 있었다.
+
+```text
+❌ expect(rows.some(bad) === false || true).toBe(true)      항등식 — 어떤 입력에도 참
+❌ expect(images === 0 || loaded > 0).toBe(true)            잴 대상이 0개면 통과
+❌ expect(loaded > 0 || images === 0).toBe(true)            순서를 바꿔도 같다
+❌ expect(!rows.length || rows[0].id > 0).toBe(true)        `.length < 1`·`<= 0` 도 같은 조건
+❌ expect(true).toBe(true)                                  측정값이 아니라 상수
+❌ expect(Boolean(true)).toBe(true)                         리터럴을 감싸도 상수
+❌ expect(1).toBeGreaterThan(0)                             양쪽이 리터럴이면 상수
+✅ expect(images, '잴 대상이 0개').toBeGreaterThan(0)        모집단이 비면 red
+✅ expect(loaded).toBe(images)                              그 위에서 본 축을 잰다
+✅ expect([200, 201]).toContain(res.status())               측정값이 단정자 자리에 있다
+```
+
+위 형태는 정적 검사가 막는다. 면제가 필요하면 **위반 줄이나 바로
+윗줄** 주석에 `// audit:allow e2e-no-vacuous-assertion <사유>` 를 둔다 — 사유가 필수이고, 창은
+그 두 줄이다(파일 머리에 한 줄 적어 파일 전체를 면제할 수는 없다). 여러 줄에 걸친 `expect(`
+호출은 **시작 줄**이 위반 줄이다.
+
+아래 둘은 정당한 용례와 문법으로 구분되지 않아 정적으로 잡히지 않는다 — 계획 대비 검증의
+닫힘 3요건 검산이 맡는다.
+
+| 형태 | 왜 공허한가 | 대신 |
+|---|---|---|
+| 조건이 안 맞으면 `return`·`continue` 로 건너뛰고 종결을 `toBeGreaterThanOrEqual(n)` 로 둔다 | 건너뛴 축 없이도 종결이 충족돼 그 축이 영원히 안 돌 수 있다 | 건너뛸 조건 자체를 red 로 만들고(`expect(tabs, '로케일 탭이 없다').toBe(2)`) 종결을 `toBe(전체 조합 수)` 로 둔다 |
+| 모집단을 리터럴로 열거한다 | 항목이 하나 늘면 케이스 없이 통과한다 | 응답·스펙·DB 에서 파생하고, 파생 결과가 비면 red 로 만든다 |
+
 ## §5. fixture 패턴
 
 ### 5.1 코어 fixture (`tests/Playwright/fixtures/auth.ts`)

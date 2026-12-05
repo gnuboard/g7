@@ -177,9 +177,28 @@ class PeriodRequest extends FormRequest
             return [$from, is_string($to) && $to !== '' ? $to : $from];
         }
 
+        return self::resolvePresetRange(
+            (string) $this->input('preset', '7d'),
+            fn (Carbon $today): string => $this->earliestDailyDate($today),
+        );
+    }
+
+    /**
+     * 프리셋 이름을 실제 조회 기간으로 풉니다.
+     *
+     * 공개 API(인기검색어)도 같은 프리셋 이름을 받으므로 해석을 한 곳에 둡니다 — 두 벌이면
+     * 「오늘」이 관리자 화면과 사용자 위젯에서 다른 날을 가리킬 수 있습니다. 기준은 늘 사이트
+     * 표준시의 오늘({@see AnalyticsClock::today()})입니다.
+     *
+     * @param  string  $preset  프리셋 이름
+     * @param  (callable(Carbon): string)|null  $earliest  프리셋 `all` 의 시작일을 구하는 호출 (없으면 오늘)
+     * @return array{0: string, 1: string} 시작일과 종료일 (Y-m-d)
+     */
+    public static function resolvePresetRange(string $preset, ?callable $earliest = null): array
+    {
         $today = Carbon::parse(AnalyticsClock::today());
 
-        return match ((string) $this->input('preset', '7d')) {
+        return match ($preset) {
             'today' => [$today->toDateString(), $today->toDateString()],
             'yesterday' => [
                 $today->copy()->subDay()->toDateString(),
@@ -196,7 +215,7 @@ class PeriodRequest extends FormRequest
             // 지난 12개월 — 11개월 전 1일 ~ 오늘(월 단위로 보면 12칸)
             '12m' => [$today->copy()->subMonthsNoOverflow(11)->startOfMonth()->toDateString(), $today->toDateString()],
             // 전체 기간 — 일 집계 첫날 ~ 오늘. 집계가 없으면 오늘 하루
-            'all' => [$this->earliestDailyDate($today), $today->toDateString()],
+            'all' => [$earliest !== null ? $earliest($today) : $today->toDateString(), $today->toDateString()],
             default => [$today->copy()->subDays(6)->toDateString(), $today->toDateString()],
         };
     }

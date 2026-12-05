@@ -151,6 +151,9 @@
       "label": "아바타",
       "default_alt": "사용자 아바타"
     },
+    "popular_searches": {
+      "label": "인기검색어"
+    },
     "visitor_counter": {
       "label": "방문자 카운터"
     },

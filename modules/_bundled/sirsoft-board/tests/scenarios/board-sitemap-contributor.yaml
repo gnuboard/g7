@@ -7,13 +7,17 @@ description: |
   축 url_kind 는 사이트맵 주소 종류(게시판 목록, 게시판, 게시글), entry_condition 은 그 주소가 담기거나 빠지는 조건이다.
   hidden_record 는 비활성 게시판, 비밀글, 블라인드, 삭제 글이고 toggle_off 는 모듈 SEO 설정의 해당 종류 토글을 끈 경우다.
 
+  2026-11-30: 비회원이 읽을 수 없는 게시판은 게시판 주소와 글 주소를 모두 빼도록
+  축 entry_condition 에 unreadable_by_guest 를 더했다. 판정 기준은 비회원 고정이고(사이트맵을 읽는
+  주체가 검색엔진이다) 전수 재적재와 증분 색인이 같은 판정 지점(BoardSitemapVisibility)을 쓴다.
+
 axes:
   url_kind: [boards_index, board_detail, post_detail]
-  entry_condition: [listed, hidden_record, toggle_off, over_url_limit]
+  entry_condition: [listed, hidden_record, toggle_off, over_url_limit, unreadable_by_guest]
 
 exclusions:
-  - { url_kind: boards_index, entry_condition: [hidden_record, over_url_limit],
-      reason: "게시판 목록 주소는 행에 매이지 않고 늘 첫 항목으로 담겨 숨길 행 상태도 상한에 밀릴 자리도 없다." }
+  - { url_kind: boards_index, entry_condition: [hidden_record, over_url_limit, unreadable_by_guest],
+      reason: "게시판 목록 주소는 행에 매이지 않고 늘 첫 항목으로 담겨 숨길 행 상태도 상한에 밀릴 자리도 없다. 읽기 권한도 게시판별 축이라 목록 주소에는 걸리지 않는다." }
 
 effects:
   - implements_sitemap_contributor_interface
@@ -35,6 +39,12 @@ effects:
   - get_urls_excludes_post_detail_when_toggle_off
   - get_urls_includes_all_when_toggles_default_on
   - get_urls_lazy_streams_entries
+  # 2026-11-30 — 비회원이 읽을 수 없는 게시판 제외
+  - unreadable_board_urls_absent_from_sitemap
+  - unreadable_board_post_urls_absent_from_sitemap
+  - readable_board_urls_unchanged
+  - role_permission_change_resyncs_sitemap_index
 
 test_files:
   - modules/_bundled/sirsoft-board/tests/Unit/Seo/BoardSitemapContributorTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Seo/BoardSitemapPermissionTest.php

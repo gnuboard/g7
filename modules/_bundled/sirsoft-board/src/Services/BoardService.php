@@ -45,6 +45,7 @@ use Modules\Sirsoft\Board\Services\Concerns\ResolvesRowStorage;
 use Modules\Sirsoft\Board\Services\ContentMedia\BoardContentMediaService;
 use Modules\Sirsoft\Board\Support\BoardReadScope;
 use Modules\Sirsoft\Board\Support\PostQueryExtensions;
+use Modules\Sirsoft\Board\Support\PostThumbnailUrl;
 use Modules\Sirsoft\Board\Support\ReadHookContext;
 use Modules\Sirsoft\Board\Traits\FormatsBoardDate;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -523,10 +524,16 @@ class BoardService
     /**
      * 최근 게시글을 캐시와 함께 조회합니다.
      *
-     * @param  int  $limit  조회 개수
-     * @return array<int, array<string, mixed>> 결과 배열
+     * `$boardSlugs` 로 게시판을 좁히고, `$group` 으로 게시판별 묶음 응답을 고른다.
+     * 없는 slug 는 거부하지 않고 무시한다 — 게시판이 지워진 뒤에도 위젯이 오류 화면이 되지 않게.
+     * 전부 무시돼 대상이 0개면 빈 목록이다.
+     *
+     * @param  int  $limit  조회 개수 (묶음일 때는 게시판마다 이 수)
+     * @param  array<int, string>|null  $boardSlugs  조회 대상 게시판 slug (null 이면 활성 게시판 전체)
+     * @param  bool  $group  true 면 게시판별 묶음 구조로 돌려준다
+     * @return array<int, array<string, mixed>> 통합은 글 목록, 묶음은 `[{board, posts}]`
      */
-    public function getCachedRecentPosts(int $limit): array
+    public function getCachedRecentPosts(int $limit, ?array $boardSlugs = null, bool $group = false): array
     {
         $ttl = (int) g7_core_settings('cache.default_ttl', 86400);
 
@@ -537,23 +544,55 @@ class BoardService
         // 게시판 이름은 언어별 값이라 캐시를 언어마다 나눈다 — 키에 언어가 없으면 먼저 채운 언어의 이름이
         // 다른 언어 화면에 그대로 나갔다(2026-10-07 실측: 한국어 화면에 영어 게시판 이름·「10 minutes ago」).
         $locale = app()->getLocale();
-        $context = ReadHookContext::make(['limit' => $limit]);
+
+        // 지정한 slug 중 지금 존재하는 활성 게시판만 남긴다 — 없는 slug 는 무시한다.
+        $boardIds = null;
+        if ($boardSlugs !== null) {
+            $boardIds = $this->boardRepository->query()
+                ->where('is_active', true)
+                ->whereIn('slug', $boardSlugs)
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+
+            if ($boardIds === []) {
+                return [];
+            }
+        }
+
+        $context = ReadHookContext::make([
+            'limit' => $limit,
+            'boards' => $boardSlugs,
+            'group' => $group,
+        ]);
 
         HookManager::doAction('sirsoft-board.post.before_recent_list', $context);
 
-        // 키의 v3 는 항목에 작성자 표식(`_author` — 표시 이름을 꺼낸 뒤 계산하기 위한 값)을 담기 전의 캐시를 다시 읽지 않기 위한 것이다.
-        // 확장이 최근 게시글을 사람·언어마다 좁히면 그 축(filter_list_cache_variant)이 키 끝에 붙는다 — 없으면 키는 그대로
-        $posts = $this->cache->remember(
-            "recent_posts_v3_{$limit}_{$locale}".PostQueryExtensions::cacheSuffix('recent'),
-            fn () => $this->rawRecentPosts($limit),
+        // 캐시 키 축: 게시판 묶음 해시 · 묶음 여부 · 개수 · 언어.
+        // v4 는 응답에 썸네일 재료가 붙어 모양이 바뀐 캐시다 — 모듈 업데이트는 이 캐시를 비우지 않으므로
+        // 키를 그대로 두면 TTL 동안 썸네일 없는 옛 값이 응답된다(v3 는 작성자 표식 도입 때의 축).
+        // 확장이 최근 게시글을 사람·언어마다 좁히면 그 축(filter_list_cache_variant)이 키 끝에 붙는다.
+        $boardsHash = $boardIds === null ? 'all' : substr(md5(implode(',', $this->sortedInts($boardIds))), 0, 12);
+        $groupKey = $group ? 'g1' : 'g0';
+
+        $cached = $this->cache->remember(
+            "recent_posts_v4_{$boardsHash}_{$groupKey}_{$limit}_{$locale}".PostQueryExtensions::cacheSuffix('recent'),
+            fn () => $this->rawRecentPosts($limit, $boardIds, $group),
             $ttl,
             tags: ['board-posts']
         );
 
-        // 작성자 이름은 캐시에 담지 않는다. 꺼낸 뒤 지금의 표시 이름 설정과 회원 값으로 계산한다.
-        $posts = $this->fillAuthorNames($this->refreshCachedPostTimes(
-            $this->filterItemsByBoardReadPermission($posts, 'board_slug', fn (array $item) => $item['_owner_id'] ?? null)
-        ));
+        // 묶음은 글을 거른 **뒤** 빈 묶음을 걷는다 — 캐시는 사람과 무관한 안전집합이라 열람 권한
+        // 없는 게시판의 묶음까지 들고 있다. 글만 거르고 묶음을 남기면 `posts: []` 와 함께 게시판
+        // 이름·slug 가 나가, 비회원에게 「이 사이트에 어떤 비회원 전용 게시판이 있는가」가 샌다
+        // (수정 후 실측 A-T4: 비회원 묶음 39개 중 읽을 수 없는 게시판 6개가 이름만 노출됐다).
+        // 글이 0건인 공개 게시판도 같은 규칙으로 걷는다 — 보일 것이 없는 묶음은 빈 상자다.
+        $posts = $group
+            ? array_values(array_filter(array_map(fn (array $bundle) => [
+                'board' => $bundle['board'],
+                'posts' => $this->presentRecentPosts($bundle['posts'] ?? [], $limit),
+            ], $cached), static fn (array $bundle): bool => $bundle['posts'] !== []))
+            : $this->presentRecentPosts($cached, $limit);
 
         // 결과 훅은 캐시 뒤·호출자 권한 필터 뒤에 발행한다 — 리스너는 이미 걸러진 목록을 받는다
         $posts = HookManager::applyFilters('sirsoft-board.post.filter_recent_list_result', $posts, $context);
@@ -561,6 +600,60 @@ class BoardService
         HookManager::doAction('sirsoft-board.post.after_recent_list', $posts, $context);
 
         return $posts;
+    }
+
+    /**
+     * 캐시에서 꺼낸 최근글 항목을 응답용으로 다듬습니다.
+     *
+     * 순서가 규칙이다 — 권한·스코프 필터 → 날짜·New 다시 계산 → 작성자 이름 채우기 →
+     * 썸네일 URL 조립 → 요청 개수로 자르기. 저장소가 권한 필터 몫까지 더 뽑아 두므로
+     * 자르기는 반드시 필터 **뒤**에 와야 요청 개수가 채워진다.
+     *
+     * @param  array<int, array<string, mixed>>  $items  캐시에서 꺼낸 항목 목록
+     * @param  int  $limit  요청 개수
+     * @return array<int, array<string, mixed>> 응답용 항목 목록
+     */
+    private function presentRecentPosts(array $items, int $limit): array
+    {
+        $items = $this->fillAuthorNames($this->refreshCachedPostTimes(
+            $this->filterItemsByBoardReadPermission($items, 'board_slug', fn (array $item) => $item['_owner_id'] ?? null)
+        ));
+
+        $items = array_map(function (array $item) {
+            $marker = $item['_thumbnail'] ?? [];
+            unset($item['_thumbnail']);
+
+            // 보호 글(비밀글·블라인드 글)은 이 목록에서 썸네일을 내보내지 않는다 — 열람 권한 판정은
+            // 글 하나하나의 비밀번호·스레드 경로까지 보는 요청 단위 판정이라 공용 목록에서는 재지 않는다.
+            // 제목은 공개 정책대로 그대로 보이고(2026-02-04), 값만 null 이다.
+            $item['thumbnail_url'] = PostThumbnailUrl::resolve(
+                $item['board_slug'] ?? null,
+                (bool) ($marker['protected'] ?? false),
+                viewerMayView: false,
+                attachmentHash: $marker['hash'] ?? null,
+                contentThumbnailUrl: $marker['content_url'] ?? null
+            );
+
+            return $item;
+        }, $items);
+
+        return array_slice($items, 0, $limit);
+    }
+
+    /**
+     * 정수 배열을 오름차순으로 정렬해 돌려줍니다.
+     *
+     * 캐시 키의 게시판 묶음 해시는 순서에 흔들리지 않아야 한다 — 같은 게시판 집합을 다른 순서로
+     * 보낸 요청이 키를 쪼개면 캐시 적중률이 떨어진다.
+     *
+     * @param  array<int, int>  $values  정수 배열
+     * @return array<int, int> 정렬된 배열
+     */
+    private function sortedInts(array $values): array
+    {
+        sort($values);
+
+        return array_values($values);
     }
 
     /**
@@ -1617,24 +1710,37 @@ class BoardService
     /**
      * 최근 게시글을 조회합니다. (UNION)
      *
+     * 캐시를 쓰지 않는 단건 조회 경로입니다. 저장소가 돌려주는 캐시 모양에는 응답에 실어선 안 되는
+     * 표식(첨부 해시·보호 여부·작성자 번호·원시 시각)이 들어 있으므로, 공개 경로와 **같은 마무리**
+     * (열람 권한 필터 → 날짜·New → 작성자 이름 → 썸네일 주소 조립 → 자르기)를 거쳐 돌려줍니다.
+     * 종전에는 작성자 이름만 채워 그 표식을 그대로 내보냈고, 저장소가 권한 필터 몫으로 요청의 3배
+     * (최대 150건)를 뽑기 때문에 `$limit` 보다 많은 건수가 나갔습니다(앞선 검증에서 고침).
+     *
+     * @deprecated 캐시와 게시판 지정·묶음을 함께 쓰는 {@see self::getCachedRecentPosts()} 를 쓰세요.
+     *             이 메서드는 이미 출시된 판의 공개 표면이라 마이너에서 지우지 않습니다.
+     *
      * @param  int  $limit  조회 개수
      * @return array<int, array<string, mixed>> 결과 배열
      */
     public function getRecentPosts(int $limit): array
     {
-        return $this->fillAuthorNames($this->rawRecentPosts($limit));
+        return $this->presentRecentPosts($this->rawRecentPosts($limit), $limit);
     }
 
     /**
      * 최근 게시글을 작성자 이름을 채우지 않은 채 조회합니다 (캐시에 담는 모양).
      *
-     * @param  int  $limit  조회 개수
+     * @param  int  $limit  조회 개수 (묶음일 때는 게시판마다 이 수)
+     * @param  array<int, int>|null  $boardIds  조회 대상 게시판 ID (null 이면 활성 게시판 전체)
+     * @param  bool  $group  true 면 게시판별 묶음 구조
      * @return array<int, array<string, mixed>> 결과 배열 (항목마다 작성자 표식 `_author`)
      */
-    private function rawRecentPosts(int $limit): array
+    private function rawRecentPosts(int $limit, ?array $boardIds = null, bool $group = false): array
     {
         return $this->boardRepository->getRecentPosts(
             $limit,
+            $boardIds,
+            $group,
             PostQueryExtensions::collect(['recent'], ['audience' => 'user'])
         );
     }

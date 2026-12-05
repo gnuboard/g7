@@ -124,11 +124,19 @@ effects:
   - extension_purge_command_warns_about_an_unknown_identifier
   - extension_purge_command_removes_only_that_extensions_rows
   - extension_purge_command_reports_failure
+  # 검색어 집계 보존일 (E-3) — 집계 표를 지우는 유일한 예외
+  - search_retention_zero_keeps_every_aggregate
+  - search_aggregates_beyond_the_search_retention_are_deleted
+  - search_retention_never_touches_other_dimensions
+  - orphaned_search_dictionary_rows_are_cleaned_up
+  - search_retention_dry_run_counts_without_deleting
+  - search_dimension_list_has_one_source
 
 test_files:
   - tests/Feature/Console/Analytics/PurgeExtensionCommandTest.php
   - tests/Feature/Upgrade/ShiftCoreMenuOrderForAnalyticsTest.php
   - tests/Feature/Console/Analytics/PruneCommandTest.php
+  - tests/Feature/Console/Analytics/SearchRetentionPruneTest.php
   - tests/Feature/Console/Analytics/CheckVolumeCommandTest.php
   - tests/Feature/Console/Analytics/AnonymizeCommandTest.php
   - tests/Feature/Console/Analytics/PurgeCommandTest.php
