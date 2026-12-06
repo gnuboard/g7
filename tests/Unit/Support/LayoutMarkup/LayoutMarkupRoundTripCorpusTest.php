@@ -144,6 +144,9 @@ class LayoutMarkupRoundTripCorpusTest extends LayoutMarkupTestCase
         'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_tab_post.g7.html',
         // 게시판별 썸네일 비우기 확인 창 — 처음부터 마크업으로 저작.
         'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_modal_board_thumbnail_purge.g7.html',
+        'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_post_template_delete_modal.g7.html',
+        'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_post_template_modal.g7.html',
+        'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_tab_post_templates.g7.html',
         'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_new_index/_modal_bulk_delete.g7.html',
         'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_new_index/_partial_filter.g7.html',
         'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_post_detail/_comment.g7.html',
@@ -796,6 +799,7 @@ class LayoutMarkupRoundTripCorpusTest extends LayoutMarkupTestCase
         'templates/_bundled/sirsoft-basic/layouts/partials/board/show/_post_attachments.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/board/show/_post_links.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/board/show/_reply_section.g7.html',
+        'templates/_bundled/sirsoft-basic/layouts/partials/board/show/_sibling_list.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/board/show/_type_renderer.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/board/show/modals/_modal_delete.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/board/show/modals/_modal_report.g7.html',

@@ -3,6 +3,7 @@
         "is_partial": true,
         "description": "Board Form - Post Templates Tab Content"
     },
+    "comment": "게시판 수정 화면의 「양식」 탭 — 이 게시판의 글쓰기 양식 표와 추가·수정·삭제 진입, 회원의 양식 고르기 허용 여부를 둔다",
     "id": "section_post_templates_card",
     "type": "basic",
     "name": "Div",

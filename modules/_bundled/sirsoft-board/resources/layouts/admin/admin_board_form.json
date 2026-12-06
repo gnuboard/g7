@@ -684,9 +684,11 @@
             "partial": "partials/admin_board_form/_guest_author_field_add_modal.json"
         },
         {
+            "comment": "양식 추가·수정 창 — 「양식」 탭의 「추가」·행의 「수정」이 값을 채워 연다",
             "partial": "partials/admin_board_form/_post_template_modal.json"
         },
         {
+            "comment": "양식 삭제 확인 창 — 「양식」 탭 행의 「삭제」가 지울 양식을 담아 연다",
             "partial": "partials/admin_board_form/_post_template_delete_modal.json"
         },
         {

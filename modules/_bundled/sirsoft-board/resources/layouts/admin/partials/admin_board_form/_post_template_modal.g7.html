@@ -26,6 +26,7 @@
         </label>
         <select data-ref="post_template_content_mode_select" data-testid="board-form-post-template-content-mode" value="{{_global.postTemplateEdit?.content_mode ?? 'text'}}">
           <on type="change">
+            <!-- 저장 형태 고르기 — 고른 값을 창이 들고 있는 양식 값에 바로 싣는다 -->
             <set-state target="global" postTemplateEdit.content_mode="{{$event.target.value}}"/>
           </on>
           <options>
@@ -70,6 +71,7 @@
         <label data-ref="post_template_is_active_field" class="board-flex-center board:gap-2 board:cursor-pointer">
           <input type="checkbox" class="board-checkbox-aligned" data-testid="board-form-post-template-is-active" checked="{{_global.postTemplateEdit?.is_active !== false}}">
             <on type="change">
+              <!-- 사용 여부 뒤집기 — 값이 없을 때를 「사용」으로 보므로 false 일 때만 켠다 -->
               <set-state target="global" postTemplateEdit.is_active="{{_global.postTemplateEdit?.is_active === false}}"/>
             </on>
           </input>
@@ -78,6 +80,7 @@
         <label data-ref="post_template_is_default_field" class="board-flex-center board:gap-2 board:cursor-pointer">
           <input type="checkbox" class="board-checkbox-aligned" data-testid="board-form-post-template-is-default" checked="{{_global.postTemplateEdit?.is_default === true}}">
             <on type="change">
+              <!-- 기본 양식 뒤집기 — 값이 없을 때를 「기본 아님」으로 보므로 true 일 때만 끈다 -->
               <set-state target="global" postTemplateEdit.is_default="{{_global.postTemplateEdit?.is_default !== true}}"/>
             </on>
           </input>
@@ -92,6 +95,7 @@
         </label>
         <input data-ref="post_template_sort_order_input" data-testid="board-form-post-template-sort-order" type="number" min="0" max="65535" value="{{_global.postTemplateEdit?.sort_order ?? 0}}">
           <on type="change">
+            <!-- 정렬 순서 — 입력한 숫자를 창이 들고 있는 양식 값에 싣는다 -->
             <set-state target="global" postTemplateEdit.sort_order="{{$event.target.value}}"/>
           </on>
         </input>

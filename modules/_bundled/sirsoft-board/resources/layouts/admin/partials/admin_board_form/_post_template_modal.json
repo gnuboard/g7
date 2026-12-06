@@ -259,6 +259,7 @@
                             "name": "Select",
                             "actions": [
                                 {
+                                    "comment": "저장 형태 고르기 — 고른 값을 창이 들고 있는 양식 값에 바로 싣는다",
                                     "type": "change",
                                     "handler": "setState",
                                     "params": {
@@ -419,6 +420,7 @@
                                     "name": "Input",
                                     "actions": [
                                         {
+                                            "comment": "사용 여부 뒤집기 — 값이 없을 때를 「사용」으로 보므로 false 일 때만 켠다",
                                             "type": "change",
                                             "handler": "setState",
                                             "params": {
@@ -454,6 +456,7 @@
                                     "name": "Input",
                                     "actions": [
                                         {
+                                            "comment": "기본 양식 뒤집기 — 값이 없을 때를 「기본 아님」으로 보므로 true 일 때만 끈다",
                                             "type": "change",
                                             "handler": "setState",
                                             "params": {
@@ -514,6 +517,7 @@
                             "name": "Input",
                             "actions": [
                                 {
+                                    "comment": "정렬 순서 — 입력한 숫자를 창이 들고 있는 양식 값에 싣는다",
                                     "type": "change",
                                     "handler": "setState",
                                     "params": {

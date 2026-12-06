@@ -93,6 +93,7 @@ test.beforeAll(async ({ playwright }, testInfo) => {
     'core.profile.read',
     'sirsoft-board.boards.read',
     'sirsoft-board.boards.update',
+    'sirsoft-board.new.view',
   );
 
   const out = runBoardSeed([`--tag=${seedTag}`, '--posts=0', '--per-page=20', '--json']);
@@ -192,6 +193,53 @@ test('작성자 이름을 눌러 「이 회원으로 검색」을 고르면 그 
     await expect(banner).toBeHidden({ timeout: 30_000 });
     await expect.poll(async () => (await visibleTitles(page)).filter((t) => t.startsWith('[e2e948]')).sort(), { timeout: 30_000 })
       .toEqual([`[e2e948] 다른 글 ${seedTag}`, `[e2e948] 회원 글 ${seedTag}`]);
+  } finally {
+    await context.close();
+  }
+});
+
+/**
+ * 새글 모음 목록도 같은 메뉴를 쓴다 — 「이 회원으로 검색」은 글 목록과 달리 주소의 `user` 질의로 걸고,
+ * 그 값으로 새글 모음 요청을 다시 보낸다(콜백이 기본 동작을 대체하므로 눌러 봐야만 드러난다).
+ *
+ * @scenario case=other_lists_author_menu
+ * @effects author_name_opens_member_menu, search_member_sets_user_uuid_query
+ */
+test('새글 모음에서 작성자 이름을 눌러 「이 회원으로 검색」을 고르면 그 회원의 새 글만 남는다', async ({ browser }, testInfo) => {
+  test.setTimeout(240_000);
+
+  const context = await newProjectContext(browser, testInfo);
+  const page = await context.newPage();
+  try {
+    await authenticatePage(page, adminToken);
+    await page.addInitScript(() => localStorage.setItem('g7_locale', 'ko'));
+    await page.goto('/admin/boards/new');
+    await page.waitForLoadState('domcontentloaded', { timeout: 30_000 });
+    await dismissCookieBanner(page);
+
+    // 새글 모음의 제목 링크는 사용자 화면 주소라 글 목록과 모양이 다르다 — 행을 제목 글자로 찾는다.
+    const memberRow = page.locator('tr', { hasText: `[e2e948] 회원 글 ${seedTag}` }).first();
+    const otherRow = page.locator('tr', { hasText: `[e2e948] 다른 글 ${seedTag}` }).first();
+    await expect(memberRow, '시드한 회원 글이 새글 모음에 보인다').toBeVisible({ timeout: 30_000 });
+    await expect(otherRow, '비교군 글도 보인다').toBeVisible({ timeout: 30_000 });
+
+    const trigger = memberRow.locator('[aria-haspopup="menu"]').first();
+    await expect(trigger, '작성자 이름이 메뉴 트리거다').toBeVisible({ timeout: 30_000 });
+
+    const filtered = page.waitForRequest(
+      (req) => req.url().includes('/api/modules/sirsoft-board/admin/new') && /[?&]user=[^&]+/.test(req.url()),
+      { timeout: 30_000 },
+    );
+    await trigger.click({ timeout: 30_000 });
+    await page.getByRole('menuitem', { name: '이 회원으로 검색' }).click({ timeout: 30_000 });
+    const request = await filtered;
+    const sent = new URL(request.url()).searchParams.get('user');
+    expect(sent, '새글 모음 요청에 회원 UUID 가 실린다').toMatch(/^[0-9a-f-]{36}$/);
+    await expect.poll(() => new URL(page.url()).searchParams.get('user'), { timeout: 30_000 }).toBe(sent);
+
+    // 회원 글은 남고 다른 사람 글은 빠진다.
+    await expect(memberRow).toBeVisible({ timeout: 30_000 });
+    await expect(otherRow, '다른 작성자의 글은 빠진다').toHaveCount(0, { timeout: 30_000 });
   } finally {
     await context.close();
   }

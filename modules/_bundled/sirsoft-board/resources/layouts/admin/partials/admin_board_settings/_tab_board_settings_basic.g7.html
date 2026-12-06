@@ -291,6 +291,7 @@
               <label class="board-flex-center board:gap-2 {{_computed.isReadOnly ? 'board:opacity-50 board:cursor-not-allowed' : 'board:cursor-pointer'}}">
                 <input type="checkbox" class="board-checkbox-aligned board:disabled:cursor-not-allowed" data-testid="settings-ip-view-target-{{ipTarget}}" disabled="{{_computed.isReadOnly}}" checked="{{(_local.form?.basic_defaults?.ip_view_targets ?? ['post', 'reply', 'comment']).includes(ipTarget)}}">
                   <on type="change">
+                    <!-- 보여 줄 자리 넣고 빼기 — 이미 있으면 뺀 새 배열, 없으면 더한 새 배열로 갈아 끼운다 -->
                     <set-state target="local" form.basic_defaults.ip_view_targets="{{(_local.form?.basic_defaults?.ip_view_targets ?? ['post', 'reply', 'comment']).includes(ipTarget) ? (_local.form?.basic_defaults?.ip_view_targets ?? ['post', 'reply', 'comment']).filter(t => t !== ipTarget) : [...(_local.form?.basic_defaults?.ip_view_targets ?? ['post', 'reply', 'comment']), ipTarget]}}" :hasChanges="true"/>
                   </on>
                 </input>

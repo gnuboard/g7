@@ -6,6 +6,7 @@
       <div class="board:flex board:justify-end board:gap-2">
         <button data-ref="post_template_delete_cancel" type="button" class="board-btn">
           <on type="click">
+            <!-- 취소 — 창을 닫고 지우려던 양식을 비운다(다음에 열 때 앞 이름이 남지 않게) -->
             <sequence>
               <close-modal/>
               <set-state target="global" :postTemplateDelete="null"/>
@@ -15,6 +16,7 @@
         </button>
         <button data-ref="post_template_delete_confirm" data-testid="board-form-post-template-delete-confirm" type="button" class="board-btn board-btn-danger">
           <on type="click">
+            <!-- 삭제 확정 — 담아 둔 양식을 지우고, 성공하면 창을 닫은 뒤 표를 다시 받는다 -->
             <api-call :auth_required="true" target="/api/modules/sirsoft-board/admin/boards/{{route.slug}}/post-templates/{{_global.postTemplateDelete?.id}}" method="DELETE">
               <success>
                 <close-modal/>

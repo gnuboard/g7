@@ -24,6 +24,7 @@
                         "name": "Button",
                         "actions": [
                             {
+                                "comment": "취소 — 창을 닫고 지우려던 양식을 비운다(다음에 열 때 앞 이름이 남지 않게)",
                                 "type": "click",
                                 "handler": "sequence",
                                 "actions": [
@@ -58,6 +59,7 @@
                         "name": "Button",
                         "actions": [
                             {
+                                "comment": "삭제 확정 — 담아 둔 양식을 지우고, 성공하면 창을 닫은 뒤 표를 다시 받는다",
                                 "type": "click",
                                 "handler": "apiCall",
                                 "target": "/api/modules/sirsoft-board/admin/boards/{{route.slug}}/post-templates/{{_global.postTemplateDelete?.id}}",

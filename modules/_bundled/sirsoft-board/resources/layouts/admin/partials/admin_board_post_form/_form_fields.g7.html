@@ -91,12 +91,14 @@
             <div class="board:flex board:items-center board:gap-2">
               <button data-ref="admin_post_template_replace_cancel" type="button" class="board-btn board-btn-sm">
                 <on type="click">
+                  <!-- 바꾸기 취소 — 고르던 양식과 대기 중인 양식을 모두 비워 쓴 본문을 그대로 둔다 -->
                   <set-state target="local" pendingTemplateId="{{''}}" selectedTemplateId="{{''}}"/>
                 </on>
                 <span>$t:sirsoft-board.common.cancel</span>
               </button>
               <button data-ref="admin_post_template_replace_confirm" type="button" class="board-btn board-btn-sm board-btn-primary">
                 <on type="click">
+                  <!-- 바꾸기 확정 — 대기 중인 양식의 내용과 저장 형태로 본문을 갈아 끼우고 대기를 푼다 -->
                   <set-state target="local" :hasChanges="true" form.content="{{(form_data?.data?.post_templates ?? []).find(t => String(t.id) === String(_local.pendingTemplateId))?.content ?? ''}}" form.content_mode="{{(form_data?.data?.post_templates ?? []).find(t => String(t.id) === String(_local.pendingTemplateId))?.content_mode ?? 'text'}}" contentMountSlot="{{(_local.contentMountSlot ?? 'a') === 'a' ? 'b' : 'a'}}" pendingTemplateId="{{''}}"/>
                 </on>
                 <span>$t:sirsoft-board.admin.posts.form.post_template.replace_confirm</span>
