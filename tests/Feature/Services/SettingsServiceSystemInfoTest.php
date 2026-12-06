@@ -185,7 +185,9 @@ class SettingsServiceSystemInfoTest extends TestCase
     {
         Exceptions::fake();
 
-        HookManager::addFilter(SystemInfoSectionService::HOOK, function (array $sections): array {
+        $beforeCalls = 0;
+        HookManager::addFilter(SystemInfoSectionService::HOOK, function (array $sections) use (&$beforeCalls): array {
+            $beforeCalls++;
             $sections[] = ['id' => 'acme-server_status.before', 'title' => '앞', 'rows' => []];
 
             return $sections;
@@ -207,6 +209,8 @@ class SettingsServiceSystemInfoTest extends TestCase
             array_column($response->json('data.extra_sections'), 'id'),
         );
         Exceptions::assertReported(fn (\RuntimeException $e): bool => $e->getMessage() === '서버 상태 플러그인 오류');
+        // 던진 리스너가 있어도 성한 리스너는 요청마다 정확히 한 번 돈다 — 재실행 우회로가 두 번 부르던 것을 막는다(공개 #170).
+        $this->assertSame(1, $beforeCalls, '성한 리스너가 한 번 더 불렸다');
     }
 
     /**

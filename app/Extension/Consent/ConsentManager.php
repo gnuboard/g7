@@ -77,13 +77,10 @@ class ConsentManager
      */
     private function collectRegistered(): array
     {
-        try {
-            $merged = HookManager::applyFilters(self::REGISTERED_PROVIDERS_FILTER, []);
-        } catch (\Throwable $e) {
-            Log::warning('동의 제공자 등록 필터 실패', ['error' => $e->getMessage()]);
-
-            return [];
-        }
+        // 리스너 단위 격리 — 확장 하나가 던져도 다른 확장의 동의 제공자는 남는다(공개 #170). 호출 전체를 감싸
+        // 빈 목록으로 되돌리면 사이트의 동의 체계가 통째로 사라진다. 실패는 HookManager 가 경고 + report() 로
+        // 에러 추적기까지 보낸다(동의 판정이 바뀌는 자리라 로그만으로는 부족하다).
+        $merged = HookManager::applyFiltersIsolated(self::REGISTERED_PROVIDERS_FILTER, []);
 
         if (! is_array($merged)) {
             return [];

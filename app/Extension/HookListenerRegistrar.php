@@ -139,14 +139,14 @@ class HookListenerRegistrar
                     }
 
                     return app($listenerClass)->{$method}($value, ...$args);
-                }, $priority);
+                }, $priority, $key);
             } elseif ($forceSync) {
                 // Action + sync: true → 동기 실행 (개발자가 명시적으로 opt-out)
                 HookManager::addAction($hookName, function (...$args) use ($listenerClass, $method, $hookName) {
                     if (self::listenerClassExists($listenerClass, $hookName)) {
                         app($listenerClass)->{$method}(...$args);
                     }
-                }, $priority);
+                }, $priority, $key);
             } else {
                 // Action 기본: 큐 디스패치 (큐 드라이버가 sync 면 Laravel 이 즉시 실행 → 하위호환)
                 self::addQueuedAction(
@@ -156,6 +156,7 @@ class HookListenerRegistrar
                     $priority,
                     [],
                     ListenerQueueOptions::normalize($rawQueueOptions, $listenerClass, $hookName),
+                    $key,
                 );
             }
 
@@ -185,6 +186,7 @@ class HookListenerRegistrar
      * @param  int  $priority  실행 우선순위
      * @param  bool  $sync  true 면 큐 래핑 없이 즉시 동기 실행 (큐 드라이버 무관)
      * @param  array<string, mixed>  $queueOptions  큐 실행 옵션 (`getSubscribedHooks()` 의 `'queue'` 와 같은 10개 키, 공개 #139)
+     * @param  string|null  $source  등록 출처 ('core', 모듈/플러그인 식별자) — 격리 실행의 실패 기록이 어느 확장인지 말하는 데 쓴다
      * @return void 반환값 없음
      */
     public static function registerDynamicAction(
@@ -195,11 +197,14 @@ class HookListenerRegistrar
         int $priority = 10,
         bool $sync = false,
         array $queueOptions = [],
+        ?string $source = null,
     ): void {
+        $key = ($source ?? 'unknown').'::'.$listenerClass;
+
         if ($sync) {
             HookManager::addAction($hookName, function (...$args) use ($listenerClass, $method, $boundArgs) {
                 app($listenerClass)->{$method}(...$boundArgs, ...$args);
-            }, $priority);
+            }, $priority, $key);
 
             return;
         }
@@ -211,6 +216,7 @@ class HookListenerRegistrar
             $priority,
             $boundArgs,
             ListenerQueueOptions::normalize($queueOptions, $listenerClass, $hookName),
+            $key,
         );
     }
 
@@ -256,6 +262,7 @@ class HookListenerRegistrar
      * @param  int  $priority  실행 우선순위
      * @param  array<int, mixed>  $boundArgs  훅 발화 인자 앞에 고정으로 붙일 인자
      * @param  array<string, mixed>  $queueOptions  정규화된 큐 실행 옵션 (ListenerQueueOptions::normalize 결과)
+     * @param  string|null  $source  등록 출처 키 "{출처}::{리스너 FQCN}" (없으면 "unknown::{리스너 FQCN}")
      * @return void 반환값 없음
      */
     private static function addQueuedAction(
@@ -265,6 +272,7 @@ class HookListenerRegistrar
         int $priority,
         array $boundArgs = [],
         array $queueOptions = [],
+        ?string $source = null,
     ): void {
         HookManager::addAction($hookName, function (...$args) use ($listenerClass, $method, $boundArgs, $hookName, $queueOptions) {
             if (! self::listenerClassExists($listenerClass, $hookName)) {
@@ -272,7 +280,7 @@ class HookListenerRegistrar
             }
 
             self::dispatchJob($listenerClass, $method, [...$boundArgs, ...$args], $queueOptions, $hookName);
-        }, $priority);
+        }, $priority, $source ?? 'unknown::'.$listenerClass);
     }
 
     /**

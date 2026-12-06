@@ -1800,25 +1800,15 @@ class SettingsService
                 $message->getHeaders()->addTextHeader('X-G7-Extension-Id', 'core');
             });
 
-            HookManager::doAction('core.mail.after_send', [
-                'recipientEmail' => $toEmail,
-                'senderEmail' => $mailSettings['from_address'] ?? config('mail.from.address'),
-                'senderName' => $mailSettings['from_name'] ?? config('mail.from.name'),
-                'subject' => $subject,
-                'body' => $body,
-                'extensionType' => 'core',
-                'extensionIdentifier' => 'core',
-                'source' => 'test_mail',
-            ]);
-
-            return [
+            $sent = [
                 'success' => true,
                 'message' => __('settings.test_mail_sent'),
                 'subject' => $subject,
                 'body' => $body,
             ];
         } catch (\Exception $e) {
-            HookManager::doAction('core.mail.send_failed', [
+            // 실패 훅도 리스너 단위로 격리한다 — 리스너가 던져 진짜 발송 실패 원인이 그 예외로 덮이면 안 된다.
+            HookManager::doActionIsolated('core.mail.send_failed', [[
                 'recipientEmail' => $toEmail,
                 'senderEmail' => $mailSettings['from_address'] ?? config('mail.from.address'),
                 'senderName' => $mailSettings['from_name'] ?? config('mail.from.name'),
@@ -1828,7 +1818,7 @@ class SettingsService
                 'extensionIdentifier' => 'core',
                 'source' => 'test_mail',
                 'errorMessage' => $e->getMessage(),
-            ]);
+            ]]);
 
             return [
                 'success' => false,
@@ -1836,6 +1826,21 @@ class SettingsService
                 'error' => $e->getMessage(),
             ];
         }
+
+        // 발송 완료 훅은 결과를 확정한 뒤 try 밖에서 리스너 단위로 격리해 부른다 — 리스너가 던져도 보낸 시험 메일이
+        // 실패로 보고되지 않는다(공개 #170).
+        HookManager::doActionIsolated('core.mail.after_send', [[
+            'recipientEmail' => $toEmail,
+            'senderEmail' => $mailSettings['from_address'] ?? config('mail.from.address'),
+            'senderName' => $mailSettings['from_name'] ?? config('mail.from.name'),
+            'subject' => $subject,
+            'body' => $body,
+            'extensionType' => 'core',
+            'extensionIdentifier' => 'core',
+            'source' => 'test_mail',
+        ]]);
+
+        return $sent;
     }
 
     /**

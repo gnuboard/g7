@@ -48,7 +48,34 @@ class HookManager implements HookManagerInterface
     private static array $runningHookStack = [];
 
     /**
+     * 필터 콜백의 등록 출처 — `$filters` 와 같은 키 3단([훅][우선순위][인덱스]) => "{출처}::{리스너 FQCN}".
+     *
+     * `getFilters()` 반환 모양을 지키려고 콜백 배열과 따로 둔다. 레지스트라가 등록한 콜백만 채워지고, 실패 기록이
+     * 「어느 확장의 어느 리스너」인지 말하는 데만 쓴다(정상 발화 경로는 읽지 않는다).
+     *
+     * @var array<string, array<int, array<int, string>>>
+     */
+    private static array $filterSources = [];
+
+    /**
+     * 액션 콜백의 등록 출처 — `$hooks` 와 같은 키 3단 => "{출처}::{리스너 FQCN}".
+     *
+     * @var array<string, array<int, array<int, string>>>
+     */
+    private static array $actionSources = [];
+
+    /**
+     * 격리 실행에서 이미 경고·보고한 실패 키 — (훅|출처|리스너|예외 클래스) 단위로 프로세스에 한 번만 남긴다.
+     *
+     * @var array<string, true>
+     */
+    private static array $listenerFailureLogged = [];
+
+    /**
      * Hook 이벤트를 발생시켜 등록된 콜백들을 실행합니다.
+     *
+     * 리스너가 던지면 예외가 그대로 호출부로 올라가고 같은 훅의 뒤 리스너는 불리지 않습니다. 리스너 하나의 실패가
+     * 다른 리스너를 막으면 안 되는 자리는 {@see self::doActionIsolated()} 를 씁니다.
      *
      * @param  string  $hookName  Hook 이름
      * @param  mixed  ...$args  Hook에 전달할 인수들
@@ -61,25 +88,86 @@ class HookManager implements HookManagerInterface
         self::$runningHookStack[] = $hookName;
 
         try {
-            // 등록된 Hook이 있는지 확인
-            if (isset(self::$hooks[$hookName])) {
-                // Hook들을 우선순위에 따라 정렬
-                $hooks = self::$hooks[$hookName];
-                ksort($hooks);
-
-                // 각 Hook을 순차적으로 실행
-                foreach ($hooks as $priority => $callbacks) {
-                    foreach ($callbacks as $callback) {
-                        call_user_func_array($callback, $args);
-                    }
-                }
-            }
+            self::runActionChain($hookName, $args, false);
 
             // Laravel 이벤트 시스템에도 전달 (직접 Event::listen으로 등록한 외부 리스너용)
             Event::dispatch("hook.{$hookName}", $args);
         } finally {
             array_pop(self::$runningHookStack);
             unset(self::$dispatching[$hookName]);
+        }
+    }
+
+    /**
+     * Action 훅을 리스너 단위로 격리해 실행합니다 — 던진 리스너만 건너뛰고 나머지를 모두 부릅니다.
+     *
+     * 실행 순서·`getRunningHook()`·미러 이중실행 가드는 {@see self::doAction()} 과 같습니다. Laravel 미러
+     * (`Event::listen('hook.{이름}')` 로 직접 단 외부 리스너)도 발화하되, 디스패처가 리스너 단위 제어 지점을 주지 않으므로
+     * 미러 전체를 한 묶음으로 감쌉니다 — 미러 리스너 하나가 던지면 그 뒤 미러 리스너는 돌지 못하고 출처 `event-mirror`
+     * 실패가 남습니다.
+     *
+     * 인수는 가변인자가 아니라 **배열**로 받습니다 — `doAction($h, $a, $b)` 는 `doActionIsolated($h, [$a, $b])` 이고,
+     * 배열 하나를 넘기던 훅(`doAction($h, [...])`)은 `doActionIsolated($h, [[...]])` 입니다.
+     *
+     * @param  string  $hookName  Hook 이름
+     * @param  array<int, mixed>  $args  리스너에 넘길 인수 목록
+     * @param  array<int, array{hook: string, source: string|null, listener: string|null, label: string, message: string}>|null  $failures  이 호출에서 던진 리스너의 실패 레코드 (출력)
+     * @return void 없음
+     */
+    public static function doActionIsolated(string $hookName, array $args = [], ?array &$failures = null): void
+    {
+        $failures = [];
+        self::$dispatching[$hookName] = true;
+        self::$runningHookStack[] = $hookName;
+
+        try {
+            self::runActionChain($hookName, $args, true, $failures);
+
+            try {
+                Event::dispatch("hook.{$hookName}", $args);
+            } catch (\Throwable $e) {
+                $failures[] = self::recordListenerFailure($hookName, null, 'event-mirror', $e);
+            }
+        } finally {
+            array_pop(self::$runningHookStack);
+            unset(self::$dispatching[$hookName]);
+        }
+    }
+
+    /**
+     * Action 훅의 배열 리스너를 우선순위 순으로 실행합니다 (doAction·doActionIsolated·미러 공통).
+     *
+     * `$isolate = false` 는 종전 `doAction()` 본문과 의미가 같습니다 — 첫 예외에서 멈추고 그대로 올립니다.
+     *
+     * @param  string  $hookName  Hook 이름
+     * @param  array<int, mixed>  $args  리스너 인수
+     * @param  bool  $isolate  true 면 리스너마다 예외를 잡아 실패 레코드로 모읍니다
+     * @param  array<int, array<string, mixed>>|null  $failures  실패 레코드 누적 (격리 때만)
+     * @return void 없음
+     */
+    private static function runActionChain(string $hookName, array $args, bool $isolate, ?array &$failures = null): void
+    {
+        if (empty(self::$hooks[$hookName])) {
+            return;
+        }
+
+        $hooks = self::$hooks[$hookName];
+        ksort($hooks);
+
+        foreach ($hooks as $priority => $callbacks) {
+            foreach ($callbacks as $index => $callback) {
+                if (! $isolate) {
+                    call_user_func_array($callback, $args);
+
+                    continue;
+                }
+
+                try {
+                    call_user_func_array($callback, $args);
+                } catch (\Throwable $e) {
+                    $failures[] = self::recordListenerFailure($hookName, $callback, self::$actionSources[$hookName][$priority][$index] ?? null, $e);
+                }
+            }
         }
     }
 
@@ -99,6 +187,9 @@ class HookManager implements HookManagerInterface
     /**
      * Filter를 적용하여 데이터를 변환합니다.
      *
+     * 리스너가 던지면 예외가 그대로 호출부로 올라갑니다. 리스너 하나의 실패가 같은 훅의 다른 리스너 기여까지
+     * 버리면 안 되는 자리는 {@see self::applyFiltersIsolated()} 를 씁니다.
+     *
      * @param  string  $filterName  Filter 이름
      * @param  mixed  $value  변환할 원본 값
      * @param  mixed  ...$args  Filter에 전달할 추가 인수들
@@ -106,25 +197,196 @@ class HookManager implements HookManagerInterface
      */
     public static function applyFilters(string $filterName, $value, ...$args)
     {
-        $eventName = "filter.{$filterName}";
-
         // 등록된 필터가 있는지 확인
         if (! isset(self::$filters[$filterName])) {
             return $value;
         }
 
-        // 필터들을 우선순위에 따라 정렬
+        self::runFilterChain($filterName, $value, $args, false);
+
+        return $value;
+    }
+
+    /**
+     * Filter 를 리스너 단위로 격리해 적용합니다 — 던진 리스너만 건너뛰고 직전 값으로 다음 리스너를 잇습니다.
+     *
+     * 리스너가 모두 던지면 원래 값이 돌아옵니다. 반환값 형식(배열이 아님 등)은 검사하지 않습니다 — 호출부의 기존
+     * 검증이 맡습니다. 리스너는 받은 값에 보태서 돌려주는 형태(가산·멱등)여야 합니다 — 던진 리스너가 값을 바꾸던
+     * 중이었더라도 그 변경은 체인에 들어가지 않고, 이미 만든 외부 부수효과는 되돌리지 않습니다.
+     *
+     * 추가 인수는 가변인자가 아니라 **배열**로 받습니다 — `applyFilters($h, $v, $a)` 는 `applyFiltersIsolated($h, $v, [$a])`.
+     *
+     * @param  string  $filterName  Filter 이름
+     * @param  mixed  $value  변환할 원본 값
+     * @param  array<int, mixed>  $args  리스너에 넘길 추가 인수 목록
+     * @param  array<int, array{hook: string, source: string|null, listener: string|null, label: string, message: string}>|null  $failures  이 호출에서 던진 리스너의 실패 레코드 (출력)
+     * @return mixed 변환된 값
+     */
+    public static function applyFiltersIsolated(string $filterName, mixed $value, array $args = [], ?array &$failures = null): mixed
+    {
+        $failures = [];
+
+        if (! isset(self::$filters[$filterName])) {
+            return $value;
+        }
+
+        self::runFilterChain($filterName, $value, $args, true, $failures);
+
+        return $value;
+    }
+
+    /**
+     * Filter 체인을 우선순위 순으로 적용합니다 (applyFilters·applyFiltersIsolated·구 이름 헬퍼 공통).
+     *
+     * 값은 참조로 갱신합니다 — 비격리 체인이 중간에 던져도 호출부는 직전까지 적용된 값을 들고 있습니다(구 이름
+     * 헬퍼가 그 값으로 구 이름 체인을 잇습니다). `$isolate = false` 는 종전 `applyFilters()` 본문과 의미가 같습니다.
+     *
+     * @param  string  $filterName  Filter 이름
+     * @param  mixed  $value  변환 중인 값 (참조로 갱신)
+     * @param  array<int, mixed>  $args  추가 인수
+     * @param  bool  $isolate  true 면 리스너마다 예외를 잡아 실패 레코드로 모읍니다
+     * @param  array<int, array<string, mixed>>|null  $failures  실패 레코드 누적 (격리 때만)
+     * @return void 없음
+     */
+    private static function runFilterChain(string $filterName, mixed &$value, array $args, bool $isolate, ?array &$failures = null): void
+    {
+        if (! isset(self::$filters[$filterName])) {
+            return;
+        }
+
         $filters = self::$filters[$filterName];
         ksort($filters);
 
-        // 각 필터를 순차적으로 적용
         foreach ($filters as $priority => $callbacks) {
-            foreach ($callbacks as $callback) {
-                $value = call_user_func_array($callback, array_merge([$value], $args));
+            foreach ($callbacks as $index => $callback) {
+                if (! $isolate) {
+                    $value = call_user_func_array($callback, array_merge([$value], $args));
+
+                    continue;
+                }
+
+                try {
+                    $value = call_user_func_array($callback, array_merge([$value], $args));
+                } catch (\Throwable $e) {
+                    $failures[] = self::recordListenerFailure($filterName, $callback, self::$filterSources[$filterName][$priority][$index] ?? null, $e);
+                }
             }
         }
+    }
 
-        return $value;
+    /**
+     * 격리 실행에서 던진 리스너 하나의 실패 레코드를 만들고, 프로세스에 한 번만 경고·보고합니다.
+     *
+     * 레코드의 `label` 은 운영자가 그대로 읽는 「훅 · 누구(짧은 클래스명)」 조각입니다 — 호출부는 `label.': '.message`
+     * 로 실패 원장·로그에 남깁니다. 경고·`report()` 는 (훅|출처|리스너|예외 클래스) 키로 한 번만 — 고장 난 핫 필터가
+     * 요청마다 스택 트레이스를 쌓지 않게 합니다. 매 발화 기록은 호출부의 원장이 맡습니다.
+     *
+     * @param  string  $hookName  훅 이름
+     * @param  callable|null  $callback  던진 콜백 (미러 묶음이면 null)
+     * @param  string|null  $sourceKey  등록 출처 키 "{출처}::{리스너 FQCN}" 또는 'event-mirror' (없으면 null)
+     * @param  \Throwable  $e  던진 예외
+     * @return array{hook: string, source: string|null, listener: string|null, label: string, message: string} 실패 레코드
+     */
+    private static function recordListenerFailure(string $hookName, ?callable $callback, ?string $sourceKey, \Throwable $e): array
+    {
+        $where = null;
+
+        if ($sourceKey === 'event-mirror') {
+            $source = 'event-mirror';
+            $listener = null;
+        } elseif ($sourceKey !== null && str_contains($sourceKey, '::')) {
+            [$source, $listener] = explode('::', $sourceKey, 2);
+            $source = $source === 'unknown' ? ExtensionManager::resolveExtensionByFqcn($listener) : $source;
+        } else {
+            [$source, $listener, $where] = self::describeCallback($callback);
+        }
+
+        $short = $listener !== null ? class_basename($listener) : null;
+        $who = match (true) {
+            $source === 'event-mirror' => '이벤트 미러 리스너',
+            $source === 'core' => '코어('.($short ?? $where ?? '?').')',
+            $source !== null => '확장 '.$source.'('.($short ?? $where ?? '?').')',
+            default => '출처 미상('.($short ?? $where ?? '?').')',
+        };
+
+        $record = [
+            'hook' => $hookName,
+            'source' => $source,
+            'listener' => $listener,
+            'label' => $hookName.' · '.$who,
+            'message' => $e->getMessage(),
+        ];
+
+        $key = $hookName.'|'.($source ?? '').'|'.($listener ?? $where ?? '').'|'.$e::class;
+        if (! isset(self::$listenerFailureLogged[$key])) {
+            self::$listenerFailureLogged[$key] = true;
+            Log::warning('훅 리스너가 던져 그 리스너만 건너뛰고 이어 갑니다', [
+                'hook' => $hookName,
+                'source' => $source,
+                'listener' => $listener ?? $where,
+                'error' => $e->getMessage(),
+                'exception' => $e::class,
+            ]);
+            report($e);
+        }
+
+        return $record;
+    }
+
+    /**
+     * 출처 맵이 없는 콜백(확장이 addFilter 를 직접 부름 등)의 출처·리스너를 추론합니다 — 실패 시점에만 돕니다.
+     *
+     * 배열 콜러블은 그 클래스, 호출 가능 객체는 그 클래스, 클로저는 캡처한 `$listenerClass` → 정의한 클래스(스코프)
+     * → 정의 파일 경로 순으로 봅니다. 클래스가 `App\` 이면 코어, 확장 네임스페이스면 그 확장 식별자, 파일이
+     * `modules/`·`plugins/` 아래면 그 디렉터리 이름이 출처입니다.
+     *
+     * @param  callable|null  $callback  던진 콜백
+     * @return array{0: string|null, 1: string|null, 2: string|null} [출처, 리스너 FQCN, 정의 위치(클래스를 모를 때)]
+     */
+    private static function describeCallback(?callable $callback): array
+    {
+        $listener = null;
+        $where = null;
+
+        try {
+            if (is_array($callback)) {
+                $listener = is_object($callback[0]) ? $callback[0]::class : (string) $callback[0];
+            } elseif (is_string($callback)) {
+                $listener = str_contains($callback, '::') ? explode('::', $callback, 2)[0] : null;
+                $where = $listener === null ? $callback : null;
+            } elseif ($callback instanceof \Closure) {
+                $reflection = new \ReflectionFunction($callback);
+                $captured = $reflection->getStaticVariables()['listenerClass'] ?? null;
+                $scope = $reflection->getClosureScopeClass()?->getName();
+
+                if (is_string($captured) && $captured !== '') {
+                    $listener = $captured;
+                } elseif ($scope !== null && ! in_array($scope, [self::class, HookListenerRegistrar::class], true)) {
+                    $listener = $scope;
+                }
+
+                $file = (string) $reflection->getFileName();
+                $relative = str_replace('\\', '/', str_starts_with($file, base_path()) ? substr($file, strlen(base_path()) + 1) : $file);
+                $where = '클로저 '.$relative.':'.$reflection->getStartLine();
+
+                if ($listener === null && preg_match('#^(?:modules|plugins)/(?:_bundled/)?([a-z0-9]+-[a-z0-9_]+)/#', $relative, $m) === 1) {
+                    return [$m[1], null, $where];
+                }
+            } elseif (is_object($callback)) {
+                $listener = $callback::class;
+            }
+        } catch (\Throwable) {
+            // 추론 실패는 「출처 미상」으로 남긴다 — 실패 기록 자체가 던지면 안 된다.
+        }
+
+        if ($listener === null) {
+            return [null, null, $where];
+        }
+
+        $listener = ltrim($listener, '\\');
+        $source = str_starts_with($listener, 'App\\') ? 'core' : ExtensionManager::resolveExtensionByFqcn($listener);
+
+        return [$source, $listener, null];
     }
 
     /**
@@ -133,9 +395,10 @@ class HookManager implements HookManagerInterface
      * @param  string  $hookName  Hook 이름
      * @param  callable  $callback  실행할 콜백 함수
      * @param  int  $priority  실행 우선순위 (기본값: 10)
+     * @param  string|null  $source  등록 출처 키 "{출처}::{리스너 FQCN}" — 격리 실행의 실패 기록이 「어느 확장의 어느 리스너」인지 말하는 데 쓴다 (레지스트라가 넘긴다)
      * @return void 없음
      */
-    public static function addAction(string $hookName, callable $callback, int $priority = 10): void
+    public static function addAction(string $hookName, callable $callback, int $priority = 10, ?string $source = null): void
     {
         if (! isset(self::$hooks[$hookName])) {
             self::$hooks[$hookName] = [];
@@ -146,6 +409,11 @@ class HookManager implements HookManagerInterface
         }
 
         self::$hooks[$hookName][$priority][] = $callback;
+
+        // 출처는 PHP 가 실제로 붙인 키로 기록한다 — 중간 키를 지운 뒤에도 count() 추정은 어긋난다.
+        if ($source !== null) {
+            self::$actionSources[$hookName][$priority][array_key_last(self::$hooks[$hookName][$priority])] = $source;
+        }
 
         // Laravel 이벤트 시스템에도 미러 (외부 Event::dispatch("hook.x") 용) — 디스패처당 와일드카드 1개
         self::ensureWildcardMirror();
@@ -198,15 +466,9 @@ class HookManager implements HookManagerInterface
             return;
         }
 
-        $hooks = self::$hooks[$hookName];
-        ksort($hooks);
-        $args = array_values($payload);
-
-        foreach ($hooks as $callbacks) {
-            foreach ($callbacks as $callback) {
-                call_user_func_array($callback, $args);
-            }
-        }
+        // 격리하지 않는다 — 이 경로의 발화자는 외부 Event::dispatch('hook.x') 를 부른 코드이고, 격리는 발화하는
+        // 호출부가 고르는 선택이다. 여기서 삼키면 모든 외부 디스패처의 예외 계약이 바뀐다.
+        self::runActionChain($hookName, array_values($payload), false);
     }
 
     /**
@@ -215,9 +477,10 @@ class HookManager implements HookManagerInterface
      * @param  string  $filterName  Filter 이름
      * @param  callable  $callback  실행할 콜백 함수
      * @param  int  $priority  실행 우선순위 (기본값: 10)
+     * @param  string|null  $source  등록 출처 키 "{출처}::{리스너 FQCN}" — 격리 실행의 실패 기록이 「어느 확장의 어느 리스너」인지 말하는 데 쓴다 (레지스트라가 넘긴다)
      * @return void 없음
      */
-    public static function addFilter(string $filterName, callable $callback, int $priority = 10): void
+    public static function addFilter(string $filterName, callable $callback, int $priority = 10, ?string $source = null): void
     {
         if (! isset(self::$filters[$filterName])) {
             self::$filters[$filterName] = [];
@@ -228,6 +491,12 @@ class HookManager implements HookManagerInterface
         }
 
         self::$filters[$filterName][$priority][] = $callback;
+
+        // 출처는 PHP 가 실제로 붙인 키로 기록한다 — 중간 키를 지운 뒤에도 count() 추정은 어긋난다.
+        if ($source !== null) {
+            self::$filterSources[$filterName][$priority][array_key_last(self::$filters[$filterName][$priority])] = $source;
+        }
+
         self::$filterRevision++;
     }
 
@@ -310,7 +579,7 @@ class HookManager implements HookManagerInterface
             foreach (self::$hooks[$hookName] as $priority => $callbacks) {
                 $key = array_search($callback, $callbacks, true);
                 if ($key !== false) {
-                    unset(self::$hooks[$hookName][$priority][$key]);
+                    unset(self::$hooks[$hookName][$priority][$key], self::$actionSources[$hookName][$priority][$key]);
                 }
             }
         }
@@ -331,7 +600,7 @@ class HookManager implements HookManagerInterface
             foreach (self::$filters[$filterName] as $priority => $callbacks) {
                 $key = array_search($callback, $callbacks, true);
                 if ($key !== false) {
-                    unset(self::$filters[$filterName][$priority][$key]);
+                    unset(self::$filters[$filterName][$priority][$key], self::$filterSources[$filterName][$priority][$key]);
                 }
             }
         }
@@ -370,6 +639,7 @@ class HookManager implements HookManagerInterface
         if (isset(self::$hooks[$hookName])) {
             unset(self::$hooks[$hookName]);
         }
+        unset(self::$actionSources[$hookName]);
 
         // Laravel 이벤트 시스템에서도 제거
         Event::forget("hook.{$hookName}");
@@ -386,6 +656,7 @@ class HookManager implements HookManagerInterface
         if (isset(self::$filters[$filterName])) {
             unset(self::$filters[$filterName]);
         }
+        unset(self::$filterSources[$filterName]);
 
         self::$filterRevision++;
     }
@@ -402,6 +673,10 @@ class HookManager implements HookManagerInterface
         self::$hooks = [];
         self::$filters = [];
         self::$dispatching = [];
+        // 출처 맵·실패 보고 기억도 함께 — 남기면 뒤 테스트에서 옛 출처가 붙거나 보고가 한 번으로 눌린다.
+        self::$filterSources = [];
+        self::$actionSources = [];
+        self::$listenerFailureLogged = [];
         self::$filterRevision++;
     }
 
@@ -513,12 +788,34 @@ class HookManager implements HookManagerInterface
      */
     public static function doActionWithLegacyName(string $hookName, string $legacyHookName, ...$args): void
     {
-        static::doAction($hookName, ...$args);
-
-        if (empty(self::$hooks[$legacyHookName])) {
-            return;
+        // 표준 이름 구독자가 던져도 구 이름은 발화한다 — 개명이 「새 이름 구독자의 결함이 옛 이름 구독자를 함께
+        // 끊는」 통로가 되면 안 된다. 원 예외는 구 이름 발화 뒤에 그대로 올린다.
+        $primary = null;
+        try {
+            static::doAction($hookName, ...$args);
+        } catch (\Throwable $e) {
+            $primary = $e;
         }
 
+        if (! empty(self::$hooks[$legacyHookName])) {
+            self::noticeLegacyHook($hookName, $legacyHookName);
+            self::runLegacySecondary(fn () => static::doAction($legacyHookName, ...$args), $primary);
+        }
+
+        if ($primary !== null) {
+            throw $primary;
+        }
+    }
+
+    /**
+     * 구 훅 이름 사용 경고를 이름마다 한 번만 남깁니다.
+     *
+     * @param  string  $hookName  표준 훅 이름
+     * @param  string  $legacyHookName  구 훅 이름
+     * @return void 없음
+     */
+    private static function noticeLegacyHook(string $hookName, string $legacyHookName): void
+    {
         if (! isset(self::$legacyHookNoticeShown[$legacyHookName])) {
             self::$legacyHookNoticeShown[$legacyHookName] = true;
             Log::warning('구 훅 이름 사용 중 — 표준 이름으로 옮겨 주세요', [
@@ -526,8 +823,30 @@ class HookManager implements HookManagerInterface
                 'standard' => $hookName,
             ]);
         }
+    }
 
-        static::doAction($legacyHookName, ...$args);
+    /**
+     * 표준 이름이 이미 던진 뒤의 구 이름 발화 — 여기서 난 2차 예외가 원 예외를 덮지 않게 가둡니다.
+     *
+     * 표준 이름이 던지지 않았으면 구 이름 예외는 종전대로 호출부로 올라갑니다.
+     *
+     * @param  callable  $fire  구 이름 발화
+     * @param  \Throwable|null  $primary  표준 이름이 던진 예외 (없으면 null)
+     * @return void 없음
+     */
+    private static function runLegacySecondary(callable $fire, ?\Throwable $primary): void
+    {
+        if ($primary === null) {
+            $fire();
+
+            return;
+        }
+
+        try {
+            $fire();
+        } catch (\Throwable $secondary) {
+            report($secondary);
+        }
     }
 
     /**
@@ -552,20 +871,26 @@ class HookManager implements HookManagerInterface
         mixed $value = null,
         ...$args
     ): mixed {
-        $value = static::applyFilters($hookName, $value, ...$args);
-
-        if (! isset(self::$filters[$legacyHookName])) {
-            return $value;
+        // 러너가 값을 참조로 갱신하므로, 표준 이름 체인이 중간에 던져도 직전 값으로 구 이름 체인을 잇는다.
+        // 원 예외는 구 이름 적용 뒤에 그대로 올린다.
+        $primary = null;
+        try {
+            self::runFilterChain($hookName, $value, $args, false);
+        } catch (\Throwable $e) {
+            $primary = $e;
         }
 
-        if (! isset(self::$legacyHookNoticeShown[$legacyHookName])) {
-            self::$legacyHookNoticeShown[$legacyHookName] = true;
-            Log::warning('구 훅 이름 사용 중 — 표준 이름으로 옮겨 주세요', [
-                'legacy' => $legacyHookName,
-                'standard' => $hookName,
-            ]);
+        if (isset(self::$filters[$legacyHookName])) {
+            self::noticeLegacyHook($hookName, $legacyHookName);
+            self::runLegacySecondary(function () use ($legacyHookName, &$value, $args): void {
+                self::runFilterChain($legacyHookName, $value, $args, false);
+            }, $primary);
         }
 
-        return static::applyFilters($legacyHookName, $value, ...$args);
+        if ($primary !== null) {
+            throw $primary;
+        }
+
+        return $value;
     }
 }

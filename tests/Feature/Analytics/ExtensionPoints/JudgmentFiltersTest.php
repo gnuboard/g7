@@ -11,6 +11,7 @@ use App\Analytics\UserAgentClassifier;
 use App\Enums\Analytics\CollectFailureReason;
 use App\Enums\Analytics\ReferrerAnonymization;
 use App\Enums\Analytics\ReferrerType;
+use App\Extension\HookListenerRegistrar;
 use App\Extension\HookManager;
 use App\Models\Analytics\AnalyticsCollectFailure;
 use App\Models\Analytics\AnalyticsVisit;
@@ -18,6 +19,7 @@ use App\Services\Analytics\VisitService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Tests\Feature\Analytics\Concerns\FakesAnalyticsExtensions;
+use Tests\Support\Hooks\ThrowingHookListener;
 use Tests\TestCase;
 
 /**
@@ -331,8 +333,9 @@ class JudgmentFiltersTest extends TestCase
             app_path('Analytics/AnalyticsTables.php'),
             app_path('Services/Analytics/GoalRegistry.php'),
             app_path('Services/Analytics/DimensionRegistry.php'),
+            app_path('Analytics/ExclusionCounter.php'),
         ] as $path) {
-            if (preg_match_all("/(?:ExtensionFilter::apply|applyFilters)\\(\\s*'(core\\.analytics\\.[a-z_.]+)'/", (string) file_get_contents($path), $m) > 0) {
+            if (preg_match_all("/(?:ExtensionFilter::apply|applyFiltersIsolated|applyFilters)\\(\\s*'(core\\.analytics\\.[a-z_.]+)'/", (string) file_get_contents($path), $m) > 0) {
                 array_push($hooks, ...$m[1]);
             }
         }
@@ -344,6 +347,10 @@ class JudgmentFiltersTest extends TestCase
         $boom = function (): never {
             throw new \RuntimeException('vendor bug');
         };
+
+        // 제외 사유 등록부는 확장이 제외 판정을 돌려줄 때만 읽힌다 — 등록되지 않은 사유를 돌려줘 읽게 하되 방문은 남긴다.
+        $verdict = fn () => 'vendor-x:unregistered';
+        HookManager::addFilter('core.analytics.exclusion_rules', $verdict);
 
         foreach ($hooks as $hook) {
             AnalyticsCollectFailure::query()->delete();
@@ -373,13 +380,122 @@ class JudgmentFiltersTest extends TestCase
 
             $this->assertNotNull($pageview['visit_id'], "{$hook}: 확장 실패가 코어 방문을 버렸다");
             $this->assertSame(0, AnalyticsCollectFailure::query()->where('reason', CollectFailureReason::DbError->value)->count(), "{$hook}: 데이터베이스 오류로 잘못 분류됐다");
+            // 실패 문구는 「훅 · 누구(클래스): 예외 문구」 — 훅 이름 뒤에 던진 리스너가 붙는다(공개 #170).
             $this->assertTrue(
                 AnalyticsCollectFailure::query()
                     ->where('reason', CollectFailureReason::ListenerException->value)
-                    ->where('message', 'like', $hook.':%')
+                    ->where('message', 'like', $hook.' · %')
                     ->exists(),
                 "{$hook}: 실패 목록에 확장 리스너 오류로 남지 않았다",
             );
         }
+
+        HookManager::removeFilter('core.analytics.exclusion_rules', $verdict);
+    }
+
+    /**
+     * 같은 훅의 리스너 하나가 던져도 다른 리스너의 기여는 적재에 남고, 실패 기록은 던진 확장을 말한다 (공개 #170).
+     *
+     * 수정 전에는 격리 단위가 「훅 호출 하나」라 던진 리스너 앞뒤의 기여가 함께 버려졌다 — 제외 판정은 사라져 빠졌어야
+     * 할 방문이 집계에 들었고, 분류 값은 요청이 실어 온 값만 남았다. 던지는 리스너가 앞에 설 때(뒤 리스너 미호출)와
+     * 뒤에 설 때(앞 리스너 결과 폐기)를 같은 루프에서 잰다.
+     *
+     * @scenario point=judgment, extension_state=active, input=registered
+     *
+     * @effects surviving_listener_contribution_is_kept_when_another_listener_throws
+     *
+     * @return void 없음
+     */
+    public function test_surviving_listener_contribution_is_kept_when_another_listener_throws(): void
+    {
+        $this->activateAnalyticsExtensions([
+            $this->fakeAnalyticsExtension('vendor-good', [], [
+                ['key' => 'channel', 'scope' => 'visit', 'label' => '유입 채널', 'value_type' => 'string'],
+            ]),
+        ]);
+        HookManager::addFilter('core.analytics.registered_exclusion_reasons', fn (array $reasons): array => $reasons + [
+            'vendor-good:staff' => ['ko' => '직원 방문', 'en' => 'Staff visit'],
+        ]);
+
+        $good = [
+            'core.analytics.exclusion_rules' => fn ($verdict) => 'vendor-good:staff',
+            'core.analytics.resolve_dimensions' => fn (array $dims): array => $dims + ['vendor-good:channel' => 'kakao'],
+        ];
+
+        foreach ($good as $hook => $contribution) {
+            foreach (['throwing_first' => 15, 'throwing_last' => 5] as $order => $goodPriority) {
+                AnalyticsCollectFailure::query()->delete();
+                HookListenerRegistrar::clear();
+                foreach (array_keys($good) as $other) {
+                    HookManager::clearFilter($other);
+                }
+                HookListenerRegistrar::registerFromCache(ThrowingHookListener::class, [
+                    $hook => ['method' => 'filter', 'type' => 'filter', 'priority' => 10],
+                ], 'vendor-boom');
+                HookManager::addFilter($hook, $contribution, $goodPriority);
+
+                $result = app(VisitService::class)->track($this->request([
+                    'url' => 'https://example.test/landing',
+                    'cookies' => ['g7_vid' => md5($hook.$order)],
+                ]));
+
+                $label = "{$hook} ({$order})";
+
+                if ($hook === 'core.analytics.exclusion_rules') {
+                    $this->assertSame('ext:vendor-good:staff', $result['excluded'], "{$label}: 성한 확장의 제외 판정이 사라졌다");
+                    $this->assertNull($result['visit_id'], "{$label}: 빠졌어야 할 방문이 집계에 들었다");
+                } else {
+                    $this->assertNotNull($result['visit_id'], "{$label}: 방문이 저장되지 않았다");
+                    $this->assertSame(
+                        'kakao',
+                        AnalyticsVisit::findOrFail($result['visit_id'])->custom_dimensions['vendor-good:channel'] ?? null,
+                        "{$label}: 성한 확장의 분류 값이 버려졌다",
+                    );
+                }
+
+                $failure = AnalyticsCollectFailure::sole();
+                $this->assertSame(CollectFailureReason::ListenerException, $failure->reason, $label);
+                $this->assertStringContainsString($hook, $failure->message, "{$label}: 어느 훅인지 말해야 한다");
+                $this->assertStringContainsString('vendor-boom', $failure->message, "{$label}: 어느 확장인지 말해야 한다");
+                $this->assertStringContainsString('ThrowingHookListener', $failure->message, "{$label}: 어느 리스너인지 말해야 한다");
+                $this->assertSame(0, AnalyticsCollectFailure::query()->where('reason', CollectFailureReason::DbError->value)->count(), $label);
+            }
+        }
+    }
+
+    /**
+     * 제외 사유 등록 필터의 리스너 하나가 던져도 다른 확장의 사유는 남고 그 사유로 제외한 방문이 세어진다 (공개 #170).
+     *
+     * 이 필터는 같은 확장점인데 유일하게 격리 래퍼를 거치지 않아, 던지면 판정 경로 전체가 예외로 죽었다.
+     *
+     * @scenario point=judgment, extension_state=active, input=registered
+     *
+     * @effects registered_exclusion_reasons_filter_failure_is_isolated
+     *
+     * @return void 없음
+     */
+    public function test_registered_exclusion_reasons_filter_failure_is_isolated(): void
+    {
+        HookListenerRegistrar::registerFromCache(ThrowingHookListener::class, [
+            'core.analytics.registered_exclusion_reasons' => ['method' => 'filter', 'type' => 'filter', 'priority' => 5],
+        ], 'vendor-boom');
+        HookManager::addFilter('core.analytics.registered_exclusion_reasons', fn (array $reasons): array => $reasons + [
+            'vendor-hr:staff' => ['ko' => '직원 방문', 'en' => 'Staff visit'],
+        ], 10);
+        HookManager::addFilter('core.analytics.exclusion_rules', fn () => 'vendor-hr:staff');
+
+        $reasons = ExclusionCounter::extensionReasons();
+        $this->assertSame('직원 방문', $reasons['ext:vendor-hr:staff'] ?? null, '성한 확장의 사유가 사라졌다');
+
+        // 위 직접 호출의 실패는 수집 요청 몫이 아니다 — track() 이 시작하며 비운다.
+        $result = app(VisitService::class)->track($this->request());
+
+        $this->assertSame('ext:vendor-hr:staff', $result['excluded']);
+        $this->assertSame(1, app(ExclusionCounter::class)->forDate()['ext:vendor-hr:staff'] ?? 0);
+
+        $failure = AnalyticsCollectFailure::sole();
+        $this->assertSame(CollectFailureReason::ListenerException, $failure->reason);
+        $this->assertStringContainsString('core.analytics.registered_exclusion_reasons', $failure->message);
+        $this->assertStringContainsString('vendor-boom', $failure->message);
     }
 }

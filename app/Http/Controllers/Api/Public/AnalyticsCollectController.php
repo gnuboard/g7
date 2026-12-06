@@ -73,10 +73,22 @@ class AnalyticsCollectController extends PublicBaseController
             // 잡히고 재방문이 항상 0 이 된다. 화면에는 숫자가 보이므로 증상이 없다.
             $identity = $this->visits->identify($dto, $config);
 
-            HookManager::doAction(
-                'core.analytics.tracking_request_received',
-                $dto->withVisitorKey($identity['key'])->toArray(),
-            );
+            //
+            // 리스너 단위로 격리한다 — 확장 하나가 던져도 코어 적재 리스너와 다른 확장은 돌고, 뒤의 방문자 쿠키
+            // 발급도 이어진다(공개 #170). 실패는 출처로 가른다: 확장이면 `listener_exception`(훅·확장 식별자),
+            // 코어 적재 리스너면 적재 자체의 실패라 종전대로 `db_error`.
+            $tracked = $dto->withVisitorKey($identity['key']);
+            $failures = [];
+            HookManager::doActionIsolated('core.analytics.tracking_request_received', [$tracked->toArray()], $failures);
+
+            foreach ($failures as $failure) {
+                $this->failures->log(
+                    $failure['source'] === 'core' ? CollectFailureReason::DbError : CollectFailureReason::ListenerException,
+                    $failure['source'] === 'core' ? $failure['message'] : $failure['label'].': '.$failure['message'],
+                    $tracked,
+                    $config->ipMaskOctets,
+                );
+            }
 
             if ($identity['new_cookie'] !== null) {
                 $response = $this->attachVisitorCookie($response, $identity['new_cookie'], $config);

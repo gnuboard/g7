@@ -41,7 +41,8 @@
 | 정상 수집 | 204 | 방문·액션 원장 |
 | 요청 형식 오류 | 204 | 적재 실패 로그 (사유 `validation`) |
 | 방문당 액션 상한 초과 | 204 | 적재 실패 로그 (사유 `max_actions`) |
-| 적재 중 오류 | 204 | 적재 실패 로그 (사유 `db_error`) |
+| 적재 중 오류 (코어 적재 리스너 포함) | 204 | 적재 실패 로그 (사유 `db_error`) |
+| 확장 훅 리스너가 던짐 | 204 | 적재 실패 로그 (사유 `listener_exception`, 메시지 `훅 · 확장 {식별자}({리스너}): 예외 문구`) — 그 리스너의 기여만 빠지고 코어 적재·다른 확장·방문자 쿠키 발급은 이어진다 |
 | 수집 기능 꺼짐 | 204 | 남기지 않음 (운영자의 결정이지 결함이 아님) |
 | 제외 규칙에 걸림 | 204 | 제외 사유 카운터 (진단 화면) |
 
@@ -1157,7 +1158,7 @@ _없음._
 | --- | --- | --- |
 | `core.analytics.collect_validation_rules` | filter | 비콘 검증 규칙에 확장 필드를 더한다 |
 | `core.analytics.ping_validation_rules` | filter | 살아 있음 신호 검증 규칙에 확장 필드를 더한다 (인자 `($rules, FormRequest $request)`) |
-| `core.analytics.tracking_request_received` | action | 적재를 넘겨받는다. 코어 리스너가 `'sync' => true` 로 구독해 **요청 안에서** 돈다 — 구독하는 확장도 같은 전제로 쓴다 |
+| `core.analytics.tracking_request_received` | action | 적재를 넘겨받는다. 코어 리스너가 `'sync' => true` 로 구독해 **요청 안에서** 돈다 — 구독하는 확장도 같은 전제로 쓴다. **리스너 단위로 격리된다** — 확장 리스너가 던지면 그 리스너만 빠지고 `listener_exception` 으로 남는다([리스너 실패 계약](../../extension/hooks.md#리스너-실패-계약--격리와-비격리)) |
 | `core.analytics.after_track` | action | 적재 결과를 관찰한다 (방문 ID·액션 ID·종류) |
 | `core.analytics.visit_limit_exceeded` | action | 한 방문의 액션 상한 초과를 알린다 |
 | `core.analytics.period_validation_rules` | filter | 기간 조회 파라미터에 확장 필드를 더한다 |

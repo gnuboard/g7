@@ -715,6 +715,8 @@ class VendorIdentityProvider implements IdentityVerificationInterface, ProvidesV
 | `core.required_fields.filter_exempt_routes` | 필터 | `array $routeNames, Request $request` | 미입력 회원에게도 열어 둘 라우트 이름을 보탠다 |
 | `core.identity.filter_verified_claims` | 필터 | `?VerifiedClaims $claims, IdentityVerificationLog $log, ?User $user` | 인증 값을 고치거나 대신 준다 |
 
+`core.field.filter_definitions`·`core.fields.config` 는 격리되지 않는다. 리스너가 던지면 코어 작업도 **함께 실패**한다 — 한쪽만 적용된 채 완료로 보이는 것이 더 나쁘기 때문이다. 입력 칸이 조용히 빠지면 그 항목 없이 가입이 끝나 회원 데이터가 빠진 채 남는다([리스너 실패 계약](hooks.md#리스너-실패-계약--격리와-비격리)).
+
 `core.field.filter_definitions` 에 넘어오는 항목은 사본이다. 속성을 바꿔도 저장된 행과 다른 호출에 영향을 주지 않는다. 목록에 새 `FieldDefinition` 을 더할 때는 `FieldDefinitionSyncHelper::attributesFrom($sourceType, $sourceIdentifier, $declaration)` 으로 선언을 저장 속성으로 바꾸면 동기화된 행과 기본값이 같아진다.
 
 전체 목록과 구독 방법은 [훅 시스템](hooks.md)과 [훅 카탈로그](hook-catalog.md)를 본다.

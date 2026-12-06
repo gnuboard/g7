@@ -4,7 +4,6 @@ namespace App\Analytics;
 
 use App\Contracts\Extension\CacheInterface;
 use App\Enums\Analytics\ExclusionReason;
-use App\Extension\HookManager;
 
 /**
  * 제외 사유 카운터
@@ -118,7 +117,8 @@ class ExclusionCounter
      */
     public static function extensionReasons(): array
     {
-        $declared = HookManager::applyFilters('core.analytics.registered_exclusion_reasons', []);
+        // 같은 확장점의 다른 필터처럼 리스너 단위로 격리한다 — 한 확장이 던져도 다른 확장의 사유는 남는다(공개 #170).
+        $declared = ExtensionFilter::apply('core.analytics.registered_exclusion_reasons', []);
         $reasons = [];
 
         foreach (is_array($declared) ? $declared : [] as $name => $label) {

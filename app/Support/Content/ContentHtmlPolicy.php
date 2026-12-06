@@ -293,11 +293,9 @@ final class ContentHtmlPolicy
     {
         $registered = self::registeredMediaSourcePatterns();
 
-        try {
-            $patterns = HookManager::applyFilters(self::MEDIA_SOURCE_FILTER_HOOK, $registered);
-        } catch (\Throwable) {
-            $patterns = $registered;
-        }
+        // 리스너 단위 격리 — 확장 하나가 던져도 다른 확장의 패턴과 코어 패턴은 남는다(공개 #170). 실패는 HookManager 가
+        // 훅·확장 식별자와 함께 경고로 남긴다. 아래 정규식·형식 검사는 그대로 둔다(이중 방어).
+        $patterns = HookManager::applyFiltersIsolated(self::MEDIA_SOURCE_FILTER_HOOK, $registered);
 
         return array_values(array_filter(is_array($patterns) ? $patterns : [], fn ($p) => is_string($p) && $p !== '' && @preg_match('#'.str_replace('#', '\#', $p).'#', '') !== false));
     }

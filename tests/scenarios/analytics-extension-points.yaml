@@ -121,6 +121,9 @@ effects:
   - extension_hook_failure_is_isolated_as_listener_exception
   - judgment_and_registry_filter_failures_are_isolated
   - extension_exclusion_runs_after_core_defenses
+  # 리스너 단위 격리 (공개 #170) — 같은 훅의 다른 리스너 기여가 함께 버려지지 않는다. 수집 진입 훅 분류는 hook-listener-isolation.yaml
+  - surviving_listener_contribution_is_kept_when_another_listener_throws
+  - registered_exclusion_reasons_filter_failure_is_isolated
   # 개인정보 경로
   - subject_delete_filter_runs_inside_the_core_transaction
   - subject_delete_returns_extension_counts

@@ -164,14 +164,6 @@ class AnonymizeService
             ]);
 
             $this->broadcastRunProgress($run->refresh());
-
-            HookManager::doAction('core.analytics.anonymized', [
-                'mask_octets' => $maskOctets,
-                'hash' => $hash,
-                'from' => $from,
-                'to' => $to,
-                'processed' => $processed,
-            ]);
         } catch (Throwable $e) {
             $this->runs->update($run, [
                 'status' => ArchiveRunStatus::Failed->value,
@@ -182,7 +174,19 @@ class AnonymizeService
             $this->broadcastRunProgress($run->refresh());
 
             Log::error('방문자 통계 소급 익명화 실패', ['error' => $e->getMessage()]);
+
+            return $run->refresh();
         }
+
+        // 완료 알림은 성공/실패를 가르는 try 밖에서 리스너 단위로 격리해 부른다 — 리스너가 던져도 끝난 익명화가
+        // 실패로 기록되지 않고, 같은 훅의 다른 리스너도 알림을 받는다(공개 #170). 인자는 배열 하나 — 공개 계약 그대로.
+        HookManager::doActionIsolated('core.analytics.anonymized', [[
+            'mask_octets' => $maskOctets,
+            'hash' => $hash,
+            'from' => $from,
+            'to' => $to,
+            'processed' => $processed,
+        ]]);
 
         return $run->refresh();
     }

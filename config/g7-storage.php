@@ -65,6 +65,7 @@ return [
         'app/extension-carried-class-files.json',
         'app/extension_update_previews',
         'app/core_pending',
+        'app/extension_pending',
         'app/core_backups',
         'app/core-update',
         'app/core_update',

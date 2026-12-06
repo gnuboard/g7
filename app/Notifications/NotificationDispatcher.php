@@ -44,19 +44,14 @@ class NotificationDispatcher extends NotificationSender
             if ($notification instanceof GenericNotification) {
                 $notification->getDeliveryReport()?->markSent($channel);
             }
-
-            // After 훅: 발송 성공 (로깅, 통계 등)
-            HookManager::doAction('core.notification.after_channel_send', $channel, $context);
-
-            return $result;
         } catch (\Exception $e) {
             if ($notification instanceof GenericNotification) {
                 $notification->getDeliveryReport()?->markFailed($channel, $e->getMessage());
             }
 
-            // Failed 훅: 발송 실패 (에러 로깅 등)
+            // Failed 훅: 발송 실패 (에러 로깅 등) — 리스너 단위로 격리해, 리스너가 던져 진짜 실패 원인이 덮이지 않게 한다.
             $context['error'] = $e->getMessage();
-            HookManager::doAction('core.notification.channel_send_failed', $channel, $context);
+            HookManager::doActionIsolated('core.notification.channel_send_failed', [$channel, $context]);
 
             Log::warning("알림 채널 '{$channel}' 발송 실패", [
                 'channel' => $channel,
@@ -67,6 +62,12 @@ class NotificationDispatcher extends NotificationSender
 
             return null;
         }
+
+        // After 훅: 발송 성공 (로깅, 통계 등) — try 밖에서 리스너 단위로 격리해 부른다. 리스너가 던져도 보낸 채널이
+        // 실패로 바뀌지 않는다(공개 #170).
+        HookManager::doActionIsolated('core.notification.after_channel_send', [$channel, $context]);
+
+        return $result;
     }
 
     /**
