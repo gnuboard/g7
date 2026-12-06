@@ -104,6 +104,127 @@ class ActionNameRepository implements ActionNameRepositoryInterface
     }
 
     /**
+     * 그 종류의 사전 행 중 이름이 주어진 목록에 든 것의 ID 를 찾습니다.
+     *
+     * 검색어를 지울 때 원장(`analytics_actions`)의 어느 행을 지워야 하는지는 이 ID 로 가린다 —
+     * 원장은 이름 문자열이 아니라 사전 ID 로 그 검색어를 가리킨다.
+     *
+     * @param  string  $type  이름 종류 (url, title, download, outlink, search)
+     * @param  array<int, string>  $names  찾을 이름 목록
+     * @return array<int, int> 사전 행 ID 목록
+     */
+    public function findIdsByNames(string $type, array $names): array
+    {
+        $hashes = [];
+
+        foreach ($names as $name) {
+            if (is_string($name) && $name !== '') {
+                $hashes[] = $this->hash($type, $name);
+            }
+        }
+
+        if ($hashes === []) {
+            return [];
+        }
+
+        return AnalyticsActionName::query()
+            ->where('type', $type)
+            ->whereIn('name_hash', array_values(array_unique($hashes)))
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+    }
+
+    /**
+     * 그 종류의 사전 행 중 이름이 주어진 목록에 든 것을 지웁니다.
+     *
+     * 원장(`analytics_actions`)이 아직 그 사전을 가리키고 있으면 **건너뛴다** — 가리키는 행이
+     * 남은 사전을 지우면 원장의 이름이 끊긴다. 검색어 삭제는 같은 범위의 원장을 먼저 걷어 내므로
+     * 전 기간 삭제에서는 이 건너뜀에 걸리지 않는다.
+     *
+     * @param  string  $type  이름 종류 (url, title, download, outlink, search)
+     * @param  array<int, string>  $names  지울 이름 목록
+     * @return int 지운 행 수
+     */
+    public function deleteUnreferencedByNames(string $type, array $names): int
+    {
+        $hashes = [];
+
+        foreach ($names as $name) {
+            if (is_string($name) && $name !== '') {
+                $hashes[] = $this->hash($type, $name);
+            }
+        }
+
+        if ($hashes === []) {
+            return 0;
+        }
+
+        return AnalyticsActionName::query()
+            ->where('type', $type)
+            ->whereIn('name_hash', array_values(array_unique($hashes)))
+            ->whereNotExists(fn ($query) => $query
+                ->selectRaw('1')
+                ->from('analytics_actions')
+                ->whereColumn('analytics_actions.action_name_id', 'analytics_action_names.id'))
+            ->delete();
+    }
+
+    /**
+     * 그 종류의 사전 행 중 아무 집계·원장도 가리키지 않는 고아 행을 지웁니다.
+     *
+     * 보존일 정리가 검색어 집계를 지운 뒤, 그 집계만 가리키던 사전 행을 함께 걷어낸다.
+     *
+     * @param  string  $type  이름 종류
+     * @return int 지운 행 수
+     */
+    public function deleteOrphansByType(string $type): int
+    {
+        return AnalyticsActionName::query()
+            ->where('type', $type)
+            ->whereNotExists(fn ($query) => $query
+                ->selectRaw('1')
+                ->from('analytics_actions')
+                ->whereColumn('analytics_actions.action_name_id', 'analytics_action_names.id'))
+            ->whereNotExists(fn ($query) => $query
+                ->selectRaw('1')
+                ->from('analytics_dimension_stats')
+                ->whereColumn('analytics_dimension_stats.action_name_id', 'analytics_action_names.id'))
+            ->delete();
+    }
+
+    /**
+     * 그 차원 집계를 기준일 이전으로 지우면 고아가 될 사전 행 수를 셉니다.
+     *
+     * `--dry-run` 이 쓰는 값이다. 지금 고아인 행만 세면 **실제 실행보다 적게** 보고된다 —
+     * 실행은 집계를 먼저 지우고 그때 고아가 된 행을 지우므로, 미리보기도 「지워질 집계를
+     * 뺀 뒤」를 기준으로 세야 운영자가 보는 수와 실제 삭제 수가 같다.
+     *
+     * @param  string  $type  이름 종류
+     * @param  array<int, string>  $dimensions  지워질 차원 이름 목록
+     * @param  string  $cutoff  기준일 (Y-m-d) — 이보다 이전 집계가 지워진다
+     * @return int 고아가 될 행 수
+     */
+    public function countOrphansAfterDimensionPrune(string $type, array $dimensions, string $cutoff): int
+    {
+        return AnalyticsActionName::query()
+            ->where('type', $type)
+            ->whereNotExists(fn ($query) => $query
+                ->selectRaw('1')
+                ->from('analytics_actions')
+                ->whereColumn('analytics_actions.action_name_id', 'analytics_action_names.id'))
+            // 살아남을 집계가 하나라도 그 이름을 가리키면 고아가 되지 않는다.
+            ->whereNotExists(fn ($query) => $query
+                ->selectRaw('1')
+                ->from('analytics_dimension_stats')
+                ->whereColumn('analytics_dimension_stats.action_name_id', 'analytics_action_names.id')
+                ->where(fn ($survivor) => $survivor
+                    ->whereNotIn('analytics_dimension_stats.dimension', array_values($dimensions))
+                    ->orWhere('analytics_dimension_stats.date', '>=', $cutoff)))
+            ->count();
+    }
+
+    /**
      * 종류와 이름으로 사전 해시를 만듭니다.
      *
      * @param  string  $type  이름 종류

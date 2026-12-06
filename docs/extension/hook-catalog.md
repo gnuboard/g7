@@ -9,7 +9,7 @@
 
 ## 목차
 
-- [코어](#코어) (752)
+- [코어](#코어) (756)
 - [기본 제공 확장](#기본-제공-확장) (19)
 - [사용 중단](#사용-중단)
 - [이름을 조립하는 발화처](#이름을-조립하는-발화처)
@@ -48,11 +48,14 @@
 | `core.analytics.diagnostics_validation_rules` | filter | 2 |  |
 | `core.analytics.exclusion_rules` | filter | 2 |  |
 | `core.analytics.extension_purged` | action | 1 |  |
+| `core.analytics.filter_search_keyword` | filter | 3 |  |
+| `core.analytics.labels_deleted` | action | 1 |  |
 | `core.analytics.ledger_limit_exceeded` | action | 1 |  |
 | `core.analytics.opt_out_changed` | action | 1 |  |
 | `core.analytics.opt_out_validation_rules` | filter | 2 |  |
 | `core.analytics.period_validation_rules` | filter | 2 |  |
 | `core.analytics.ping_validation_rules` | filter | 2 |  |
+| `core.analytics.popular_search_validation_rules` | filter | 2 |  |
 | `core.analytics.privacy_mode_changed` | action | 1 |  |
 | `core.analytics.purge_all` | filter | 1 |  |
 | `core.analytics.purge_validation_rules` | filter | 2 |  |
@@ -62,6 +65,7 @@
 | `core.analytics.registered_dimensions` | filter | 1 |  |
 | `core.analytics.registered_exclusion_reasons` | filter | 1 |  |
 | `core.analytics.registered_goals` | filter | 1 |  |
+| `core.analytics.report_label_delete_validation_rules` | filter | 2 |  |
 | `core.analytics.report_validation_rules` | filter | 2 |  |
 | `core.analytics.resolve_dimensions` | filter | 2 |  |
 | `core.analytics.row_series_validation_rules` | filter | 2 |  |

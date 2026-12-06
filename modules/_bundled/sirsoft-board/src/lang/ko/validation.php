@@ -936,6 +936,8 @@ return [
         'filters.*.operator' => '검색 방식',
         'board_id' => '게시판',
         'board_slug' => '게시판',
+        'boards' => '게시판',
+        'group' => '게시판별 묶기',
         'user_uuid' => '회원',
         'post_id' => '게시글',
         'parent_id' => '원글',

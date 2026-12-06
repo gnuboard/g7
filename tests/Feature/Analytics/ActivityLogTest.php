@@ -163,6 +163,7 @@ class ActivityLogTest extends TestCase
             'subject_deleted' => ['subject' => ['user_id'], 'counts' => ['visits' => 1]],
             'extension_purged' => ['extension_type' => null, 'extension_identifier' => 'sirsoft-board', 'counts' => [], 'failed' => false],
             'archive_requested' => ['run_type' => 'hour', 'from' => null, 'to' => null, 'triggered_by' => 1],
+            'labels_deleted' => ['report' => 'site_search', 'count' => 2, 'rows' => 5, 'actions' => 6, 'names' => 2, 'blocked' => 0, 'from' => null, 'to' => null],
         ];
 
         $withPlaceholders = array_keys(array_filter(

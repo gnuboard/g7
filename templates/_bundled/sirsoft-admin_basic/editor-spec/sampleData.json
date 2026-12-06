@@ -6522,6 +6522,13 @@
         }
       }
     },
+    "analytics_label_count": {
+      "data": {
+        "report": "site_search",
+        "labels": 1,
+        "rows": 12
+      }
+    },
     "analytics_row_trend": {
       "data": {
         "report": "page_url",

@@ -4,6 +4,7 @@ namespace App\Services\Analytics;
 
 use App\Analytics\AnalyticsClock;
 use App\Analytics\AnalyticsConfig;
+use App\Contracts\Repositories\Analytics\ActionNameRepositoryInterface;
 use App\Contracts\Repositories\Analytics\ActionRepositoryInterface;
 use App\Contracts\Repositories\Analytics\ArchiveRunRepositoryInterface;
 use App\Contracts\Repositories\Analytics\BotHitRepositoryInterface;
@@ -12,6 +13,7 @@ use App\Contracts\Repositories\Analytics\ConversionRepositoryInterface;
 use App\Contracts\Repositories\Analytics\SaltRepositoryInterface;
 use App\Contracts\Repositories\Analytics\StatsRepositoryInterface;
 use App\Contracts\Repositories\Analytics\VisitRepositoryInterface;
+use App\Enums\Analytics\StatsDimension;
 use App\Extension\HookManager;
 use Illuminate\Support\Carbon;
 
@@ -19,7 +21,10 @@ use Illuminate\Support\Carbon;
  * 방문자 통계 보존 정리
  *
  * 보존 기간이 지난 원장과 부속 기록을 지웁니다. 집계 표(일·차원)는 지우지 않습니다 —
- * 원장이 사라져도 과거 숫자는 남아야 하기 때문입니다.
+ * 원장이 사라져도 과거 숫자는 남아야 하기 때문입니다. **검색어 차원만 예외**입니다 —
+ * `analytics.search_retention_days` 가 1 이상이면 그 기간이 지난 `site_search`·`search_tab`
+ * 집계와, 그 뒤 아무것도 가리키지 않는 `type='search'` 이름 사전을 지웁니다. 검색창에 들어온
+ * 전화번호·실명이 무기한 남지 않게 하려는 설정이라, 끄려면(0) 지금까지와 똑같이 영구 보존입니다.
  *
  * 보존 기간의 하한은 이 서비스가 소유합니다. 커맨드 옵션이나 과거 설정으로 0 이
  * 들어오면 오늘 방문까지 지워집니다.
@@ -43,6 +48,11 @@ class PruneService
     public const MINIMUM_SALT_RETENTION_DAYS = 2;
 
     /**
+     * 검색어 집계 사전의 이름 종류
+     */
+    private const SEARCH_NAME_TYPE = 'search';
+
+    /**
      * 정리기를 생성합니다.
      *
      * @param  VisitRepositoryInterface  $visits  방문 원장 저장소
@@ -53,6 +63,7 @@ class PruneService
      * @param  CollectFailureRepositoryInterface  $failures  적재 실패 저장소
      * @param  ArchiveRunRepositoryInterface  $runs  집계 실행 이력 저장소
      * @param  SaltRepositoryInterface  $salts  솔트 저장소
+     * @param  ActionNameRepositoryInterface  $actionNames  이름 사전 저장소 (검색어 보존일 정리)
      */
     public function __construct(
         private readonly VisitRepositoryInterface $visits,
@@ -63,6 +74,7 @@ class PruneService
         private readonly CollectFailureRepositoryInterface $failures,
         private readonly ArchiveRunRepositoryInterface $runs,
         private readonly SaltRepositoryInterface $salts,
+        private readonly ActionNameRepositoryInterface $actionNames,
     ) {}
 
     /**
@@ -119,7 +131,17 @@ class PruneService
         ];
 
         // 이름 사전은 지우지 않는다 — 집계 행이 이 사전을 가리키고 있어, 고아로 보이는
-        // 행을 지우면 과거 리포트의 라벨이 사라진다.
+        // 행을 지우면 과거 리포트의 라벨이 사라진다. 검색어 차원만 집계를 함께 지우므로
+        // 그 뒤 아무것도 가리키지 않게 된 `type='search'` 사전만 걷어낸다.
+        $searchCutoff = $this->searchCutoff($config, $now);
+
+        if ($searchCutoff !== null) {
+            $counts['stats_site_search'] = $this->stats->deleteDimensionsOlderThan(
+                StatsDimension::searchDimensions(),
+                $searchCutoff,
+            );
+            $counts['search_action_names'] = $this->actionNames->deleteOrphansByType(self::SEARCH_NAME_TYPE);
+        }
 
         HookManager::doAction('core.analytics.after_prune', [
             'days' => $days,
@@ -157,7 +179,61 @@ class PruneService
                 $now->copy()->subDays(max(1, $config->failureLogRetentionDays)),
             ),
             'salts' => $this->salts->countOlderThan($now->copy()->subDays($this->saltRetentionDays())),
+        ] + $this->countSearchTargets($config, $now);
+    }
+
+    /**
+     * 검색어 집계 정리 대상 건수를 셉니다.
+     *
+     * 보존일이 0(영구)이면 빈 배열을 돌려줍니다 — `--dry-run` 출력에 늘 0 행을 보이면
+     * 운영자가 설정을 켠 것으로 읽는다.
+     *
+     * @param  AnalyticsConfig  $config  설정
+     * @param  Carbon  $now  현재 시각
+     * @return array<string, int> 대상별 건수 (보존일 0 이면 빈 배열)
+     */
+    private function countSearchTargets(AnalyticsConfig $config, Carbon $now): array
+    {
+        $cutoff = $this->searchCutoff($config, $now);
+
+        if ($cutoff === null) {
+            return [];
+        }
+
+        return [
+            'stats_site_search' => $this->stats->countDimensionsOlderThan(StatsDimension::searchDimensions(), $cutoff),
+            // 실행이 보고하는 칸과 같은 이름으로 싣는다 — 미리보기에만 없으면 운영자가 사전까지
+            // 지워지는 것을 모르고, 두 출력의 칸이 달라 대조도 못 한다.
+            'search_action_names' => $this->actionNames->countOrphansAfterDimensionPrune(
+                self::SEARCH_NAME_TYPE,
+                StatsDimension::searchDimensions(),
+                $cutoff,
+            ),
         ];
+    }
+
+    /**
+     * 검색어 집계를 지울 기준일을 반환합니다.
+     *
+     * @param  AnalyticsConfig  $config  설정
+     * @param  Carbon  $now  현재 시각
+     * @return string|null 기준일 (Y-m-d) 또는 영구 보존이면 null
+     */
+    private function searchCutoff(AnalyticsConfig $config, Carbon $now): ?string
+    {
+        $days = $config->searchRetentionDays;
+
+        // 0 = 영구. 하한을 두지 않는다 — 집계는 날짜 단위라 원장처럼 「집계가 밀려 사라진다」가 없고,
+        // 운영자가 1일을 골랐으면 어제 검색어를 지우겠다는 뜻이다.
+        if ($days < 1) {
+            return null;
+        }
+
+        // 집계 표의 `date` 칸(DATE)과 견주는 기계값이다. 들어온 $now 는 이미 사이트
+        // 표준시(AnalyticsClock::now())이고 집계도 그 시간대로 쌓이므로, 여기서 다시 옮기면
+        // 기준일이 하루 어긋난다.
+        // audit:allow datetime-display-user-timezone reason: 화면·알림에 보이지 않는 집계 비교용 날짜 키 — 기계값
+        return $now->copy()->subDays($days)->toDateString();
     }
 
     /**

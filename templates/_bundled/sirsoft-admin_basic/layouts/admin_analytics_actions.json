@@ -129,6 +129,37 @@
                 }
             },
             "comment": "한 항목 추이 창의 소스 — 자동으로 받지 않는다. 행 끝 추이 아이콘이 `_global.analyticsRowTrend` 를 정한 뒤 이 소스를\n       다시 받게 하고 창을 연다. 기간·제외는 지금 주소 그대로 싣는다."
+        },
+        {
+            "id": "analytics_label_count",
+            "label_key": "$t:editor.data_source.analytics_label_count",
+            "type": "api",
+            "endpoint": "/api/admin/analytics/reports/{{_global.analyticsLabelDelete?.report ?? ''}}/labels/count",
+            "method": "GET",
+            "auto_fetch": false,
+            "auth_required": true,
+            "params": {
+                "labels[]": "{{[_global.analyticsLabelDelete?.label ?? '']}}",
+                "from": "{{_global.analyticsLabelDeleteScope === 'period' ? (_global.analyticsLabelDelete?.from || undefined) : undefined}}",
+                "to": "{{_global.analyticsLabelDeleteScope === 'period' ? (_global.analyticsLabelDelete?.to || undefined) : undefined}}"
+            },
+            "fallback": {
+                "data": {
+                    "rows": 0
+                }
+            },
+            "errorHandling": {
+                "403": {
+                    "handler": "suppress"
+                },
+                "404": {
+                    "handler": "suppress"
+                },
+                "422": {
+                    "handler": "suppress"
+                }
+            },
+            "comment": "검색어 삭제 확인 창이 보일 「지워질 집계 행 수」 — 자동으로 받지 않는다. 행 끝 휴지통이\n       `_global.analyticsLabelDelete` 를 정한 뒤 이 소스를 다시 받게 하고 창을 연다. 창에서 범위를\n       바꿀 때도 다시 받는다. 아무것도 지우지 않는 읽기 요청이다(권한도 조회 권한)."
         }
     ],
     "initLocal": {
@@ -442,6 +473,10 @@
         {
             "comment": "한 항목 추이 창.",
             "partial": "partials/admin_analytics/_modal_row_trend.json"
+        },
+        {
+            "comment": "검색어 삭제 확인 창 — 검색어 두 탭의 행 끝 휴지통이 연다.",
+            "partial": "partials/admin_analytics/_modal_label_delete.json"
         }
     ]
 }

@@ -113,6 +113,9 @@ effects:
   # 셸 라우팅/배지
   - shell_routes_nine_tabs_meta_seo_init_overlay_scroll_computed_state_error_data
   - shell_initial_tab_prop_opens_that_tab
+  # 속성 패널의 「설정 열기」가 넘긴 데이터소스 id 를 셸이 [데이터] 탭으로 그대로 흘리는지
+  # (engine-v1.100.0). 이 한 칸이 빠지면 「설정 열기」가 목록만 띄운다.
+  - shell_forwards_the_requested_data_source_id
   - shell_tab_underline_uses_longhand_only_no_stale_color
   - shell_tab_row_overflow_y_hidden_no_vertical_scrollbar
   - shell_error_tab_receives_standard_http_codes_and_declared_codes

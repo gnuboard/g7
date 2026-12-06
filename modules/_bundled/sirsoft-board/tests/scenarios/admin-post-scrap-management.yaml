@@ -90,6 +90,9 @@ effects:
   # K2 실측(2026-10-06) — 스크랩 조회 권한 없는 관리자에게 회원 상세 요약이 실려 탭 링크가 403 으로 끝났다
   - admin_user_detail_omits_scrap_summary_without_view_permission
   - profile_endpoint_omits_scrap_summary
+  # 관리자 감사 화면은 게시판 가시성을 거르지 않는다는 결정을 잠근다(제품 결정 2026-12-02).
+  # 사용자 화면 내 스크랩 목록은 F-1 로 걸러지고, 관리자 회원 상세 건수는 전수를 센다.
+  - admin_user_detail_scrap_count_intentionally_unfiltered
   - module_declares_scrap_permissions_and_menu
   # 레이아웃 — 관리자 목록
   - admin_list_datasource_passes_all_filters

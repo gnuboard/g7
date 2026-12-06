@@ -7,6 +7,7 @@ use App\Enums\Analytics\StatsDimension;
 use App\Enums\Analytics\VisitorType;
 use App\Extension\HookManager;
 use App\Http\Controllers\Api\Base\AdminBaseController;
+use App\Http\Requests\Admin\Analytics\DeleteReportLabelsRequest;
 use App\Http\Requests\Admin\Analytics\PeriodRequest;
 use App\Http\Requests\Admin\Analytics\ReferrerUrlsRequest;
 use App\Http\Requests\Admin\Analytics\ReportRequest;
@@ -15,6 +16,7 @@ use App\Services\Analytics\CsvExporter;
 use App\Services\Analytics\PatternService;
 use App\Services\Analytics\ReportService;
 use App\Services\Analytics\SeriesService;
+use App\Services\SettingsService;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -62,12 +64,14 @@ class ReportController extends AdminBaseController
      * @param  SeriesService  $series  시계열 서비스
      * @param  PatternService  $patterns  이용 패턴 서비스
      * @param  CsvExporter  $csv  CSV 내보내기
+     * @param  SettingsService  $settings  설정 서비스 (노출 금지어 추가)
      */
     public function __construct(
         private readonly ReportService $reports,
         private readonly SeriesService $series,
         private readonly PatternService $patterns,
         private readonly CsvExporter $csv,
+        private readonly SettingsService $settings,
     ) {
         parent::__construct();
     }
@@ -106,10 +110,13 @@ class ReportController extends AdminBaseController
 
         if ($request->wantsCsv()) {
             // 내려받기는 쪽을 나누지 않는다 — 운영자가 받으려는 것은 화면에 보이던
-            // 25행이 아니라 그 기간 전체다.
+            // 25행이 아니라 그 기간 전체다. `unpaged` 를 주면 노출 금지어가 있는 검색어
+            // 리포트에서도 집계 순서를 **한 번만** 훑어 거른다. 주지 않으면 쪽마다 쪽 번호만큼을
+            // 다시 모으느라 같은 파일을 만드는 데 읽는 양이 쪽 수의 제곱으로 늘어난다.
             return $this->exportCsv($report, $from, $to, array_merge($options, [
                 'page' => 1,
                 'per_page' => 100,
+                'unpaged' => true,
             ]));
         }
 
@@ -314,6 +321,124 @@ class ReportController extends AdminBaseController
                 ['visitor_types' => $request->visitorTypes()],
             ),
         ));
+    }
+
+    /**
+     * 지워질 라벨(검색어) 집계 행 수를 셉니다.
+     *
+     * 삭제 확인 창이 「무엇을 얼마나 지우는가」를 보이는 데 씁니다 — 되돌릴 수 없는 삭제라
+     * 운영자가 범위를 눈으로 확인하지 못하면 확인 창이 형식입니다. 아무것도 지우지 않으므로
+     * 읽기 권한으로 엽니다.
+     *
+     * @param  DeleteReportLabelsRequest  $request  라벨 삭제 요청(범위만 쓴다)
+     * @param  string  $report  리포트 이름
+     * @return JsonResponse 건수 응답
+     */
+    public function countLabels(DeleteReportLabelsRequest $request, string $report): JsonResponse
+    {
+        if (! $this->reports->isValidReport($report)) {
+            return $this->error('validation.analytics.report_unknown', 404);
+        }
+
+        if (! $this->reports->supportsLabelDeletion($report)) {
+            return $this->error('validation.analytics.labels_not_deletable', 422);
+        }
+
+        return $this->success('analytics.report.fetch_success', [
+            'report' => $report,
+            'labels' => count($request->labels()),
+            'rows' => $this->reports->countLabelRows($request->labels(), $request->fromDate(), $request->toDate()),
+        ]);
+    }
+
+    /**
+     * 리포트의 라벨(검색어) 집계를 지웁니다.
+     *
+     * 검색어 리포트만 받습니다 — 다른 차원은 라벨을 지울 대상이 아닙니다
+     * ({@see ReportService::supportsLabelDeletion}).
+     *
+     * 되돌릴 수 없는 삭제라 활동 로그에 남깁니다. 로그에는 지운 **건수**만 싣고 검색어
+     * 자체는 싣지 않습니다 — 개인정보가 섞여 들어오는 칸이라 지우려는 값을 감사 기록에
+     * 다시 적으면 지운 뜻이 없어집니다.
+     *
+     * @param  DeleteReportLabelsRequest  $request  라벨 삭제 요청
+     * @param  string  $report  리포트 이름
+     * @return JsonResponse 삭제 응답
+     */
+    public function destroyLabels(DeleteReportLabelsRequest $request, string $report): JsonResponse
+    {
+        if (! $this->reports->isValidReport($report)) {
+            return $this->error('validation.analytics.report_unknown', 404);
+        }
+
+        if (! $this->reports->supportsLabelDeletion($report)) {
+            return $this->error('validation.analytics.labels_not_deletable', 422);
+        }
+
+        $labels = $request->labels();
+        $from = $request->fromDate();
+        $to = $request->toDate();
+
+        $result = $this->reports->deleteLabels($labels, $from, $to);
+
+        $blocked = $request->alsoBlock() ? $this->appendBlockedWords($labels) : 0;
+
+        HookManager::doAction('core.analytics.labels_deleted', [
+            'report' => $report,
+            'count' => $result['labels'],
+            'rows' => $result['rows'],
+            // 원장 행까지 함께 지운다 — 집계만 지우면 재집계가 되살린다(제품 결정 2026-12-01).
+            'actions' => $result['actions'],
+            'names' => $result['names'],
+            'blocked' => $blocked,
+            'from' => $from,
+            'to' => $to,
+        ]);
+
+        return $this->success('analytics.report.labels_delete_success', [
+            'report' => $report,
+            'deleted' => $result,
+            'blocked' => $blocked,
+        ], 200, ['count' => $result['labels']]);
+    }
+
+    /**
+     * 지운 단어를 노출 금지어 설정에 더합니다.
+     *
+     * 이미 든 단어는 건너뛰고, 설정 규칙과 같은 상한(500)에서 멈춥니다 — 삭제는 이미
+     * 끝났으므로 금지어가 꽉 찼다고 요청을 되돌리지 않습니다.
+     *
+     * @param  array<int, string>  $labels  지운 검색어 목록
+     * @return int 금지어에 새로 더한 수
+     */
+    private function appendBlockedWords(array $labels): int
+    {
+        $current = AnalyticsConfig::fromSettings()->searchBlockedWords;
+        $before = count($current);
+
+        foreach ($labels as $label) {
+            $word = trim($label);
+
+            // 금지어 칸의 규칙(50자)을 넘는 검색어는 저장해도 다음 설정 저장에서 막힌다.
+            if ($word === '' || mb_strlen($word) > 50 || in_array($word, $current, true)) {
+                continue;
+            }
+
+            if (count($current) >= 500) {
+                break;
+            }
+
+            $current[] = $word;
+        }
+
+        $added = count($current) - $before;
+
+        if ($added > 0) {
+            // 설정 저장 경로를 그대로 쓴다 — 파일에 직접 쓰면 설정 캐시·훅이 갈린다.
+            $this->settings->saveSettings(['_tab' => 'analytics', 'analytics' => ['search_blocked_words' => $current]]);
+        }
+
+        return $added;
     }
 
     /**

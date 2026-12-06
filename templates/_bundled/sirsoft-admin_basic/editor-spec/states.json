@@ -4900,6 +4900,35 @@
       ]
     },
     {
+      "comment": "방문자 통계 리포트 행의 「검색어 삭제」 확인 창. 행의 휴지통이 `_global.analyticsLabelDelete` 에 리포트·저장 라벨·보던 기간을 담고 연다 — 창의 대상 줄과 「보던 기간만」 라디오 문구(`{from} ~ {to}`)가 그 값을 읽는다. 상태 없이는 대상이 공란이고 라디오에 `{{from}}` 원문이 그려진다. 지워질 행 수는 데이터소스 `analytics_label_count` 가 답한다.",
+      "scope": {
+        "kind": "modal",
+        "match": "analytics_label_delete_modal"
+      },
+      "items": [
+        {
+          "id": "modal_filled",
+          "label": "$t:editor.state.modal_filled",
+          "default": true,
+          "initialState": {
+            "global": {
+              "analyticsLabelDelete": {
+                "report": "site_search",
+                "label": "그누보드",
+                "label_display": "그누보드",
+                "from": "2026-11-24",
+                "to": "2026-11-30"
+              },
+              "analyticsLabelDeleteScope": "all",
+              "analyticsLabelDeleteBlock": false,
+              "analyticsLabelDeleteConfirm": false,
+              "analyticsLabelDeleting": false
+            }
+          }
+        }
+      ]
+    },
+    {
       "comment": "방문자 통계 설정의 「소급 익명화」 확인 창. 저장 직전 화면이 `_global.analyticsRetro` 에 바뀔 건수(visits·actions)를 담고 연다 — 상태 없이는 「방문 0건·액션 0건」으로 그려진다.",
       "scope": {
         "kind": "modal",

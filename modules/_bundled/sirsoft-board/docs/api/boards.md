@@ -2141,12 +2141,14 @@ _에러 없음 (공개 조회 — 컨트롤러가 캐시된 조회 결과를 그
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| limit | query | integer | 아니오 | min 0 | 반환할 게시글 수 (기본 5, 20 을 넘으면 20 으로 맞춥니다) |
+| limit | query | integer | 아니오 | min 1 | 반환할 게시글 수 (기본 5, 1 보다 작으면 422, 50 을 넘으면 50 으로 맞춥니다). 빈 값(`?limit=`)은 지정하지 않은 것과 같게 기본 5 로 읽습니다 — 레이아웃 데이터소스의 개수 칸을 비워 둔 경우입니다. `group=true` 면 게시판마다 이 수 |
+| boards | query | array\|string | 아니오 | 최대 20개, 항목마다 최대 255자, 중복 불가 | 조회할 게시판 슬러그. 배열(`boards[]=free`) 또는 쉼표로 이은 문자열(`boards=free,notice`). 지정하지 않으면 활성 게시판 전체. 없는 슬러그는 무시하고, 전부 없으면 빈 목록 |
+| group | query | boolean | 아니오 | `true`/`false`/`1`/`0` | `true` 면 게시판별 묶음 구조로 반환 |
 
 **요청 예시**
 
 ```http
-GET /api/modules/sirsoft-board/boards/posts/recent HTTP/1.1
+GET /api/modules/sirsoft-board/boards/posts/recent?limit=10&boards=free,notice&group=true HTTP/1.1
 Host: api.example.com
 Accept: application/json
 Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생략 가능)
@@ -2168,6 +2170,9 @@ Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생�
 | reaction_total | integer | `0` | 게시판이 켠 활성 반응 유형의 반응 수 합계. 게시판이 반응을 껐거나 켠 유형이 없으면 이 키가 실리지 않습니다 |
 | is_secret | boolean | `false` | secret 여부 |
 | is_new | boolean | `true` | new 여부 |
+| thumbnail_url | string\|null | `/api/modules/sirsoft-board/boards/free/attachment/GphsdhFwYiCG/preview` | 대표 이미지 주소. 이미지 첨부가 본문 첫 이미지보다 앞서고, 이미지가 없으면 `null`. 비밀글은 항상 `null` |
+
+`group=true` 면 `data` 는 게시판별 묶음 배열입니다 — 항목마다 `board`(`slug`·`name`)와 `posts`(위 필드 구조)를 담고, 게시판 표시 순서대로 옵니다. **묶음 수는 요청한 게시판 수와 같지 않을 수 있습니다** — 호출자가 읽을 수 없는 게시판과 보일 글이 없는 게시판은 묶음 자체가 빠집니다(게시판 이름·slug 도 나가지 않습니다).
 
 **응답 예시**
 
@@ -2191,7 +2196,31 @@ HTTP/1.1 200
             "view_count": 44,
             "comment_count": 0,
             "is_secret": "{MASKED}",
-            "is_new": true
+            "is_new": true,
+            "thumbnail_url": null
+        }
+    ]
+}
+```
+
+`group=true` 응답 예시:
+
+```json
+{
+    "success": true,
+    "message": "성공적으로 처리되었습니다.",
+    "data": [
+        {
+            "board": { "slug": "notice", "name": "공지사항" },
+            "posts": [
+                { "id": 3854, "board_slug": "notice", "title": "공지 제목", "thumbnail_url": null }
+            ]
+        },
+        {
+            "board": { "slug": "free", "name": "자유게시판" },
+            "posts": [
+                { "id": 3853, "board_slug": "free", "title": "자유 제목", "thumbnail_url": null }
+            ]
         }
     ]
 }
@@ -2199,11 +2228,17 @@ HTTP/1.1 200
 
 **에러 응답**
 
-_에러 없음 (공개 조회 — 컨트롤러가 캐시된 조회 결과를 그대로 반환하며 인증·권한·검증 실패 외 도메인 특이 에러를 던지지 않습니다)._
+| 상태 | 조건 |
+| --- | --- |
+| 422 | `boards` 가 21개 이상, 항목이 문자열이 아니거나 255자를 넘음, 중복, `group` 이 불리언으로 해석되지 않음 |
 
 <!-- @generated:end -->
 
-**설명** 모든 게시판을 통합한 최근 게시글 목록을 반환합니다. 홈 화면의 최신글 위젯 등에 사용하며, `limit`(기본 5, 최대 20)으로 개수를 조절합니다. 각 항목에는 게시판 슬러그/이름과 상대 시간(`created_at_formatted`), 신규 여부(`is_new`)가 함께 담기고, 결과는 캐시에서 제공됩니다. 권한 범위가 「본인만」·「소유역할」이면 그 범위의 글(항목)만 담깁니다(1.2.1+).
+**설명** 여러 게시판을 통합한 최근 게시글 목록을 반환합니다. 홈 화면의 최신글 위젯과 레이아웃 편집기의 「최신글」 블록이 사용하며, `limit`(기본 5, 최대 50)으로 개수를, `boards` 로 대상 게시판을, `group` 으로 응답 모양을 정합니다. 각 항목에는 게시판 슬러그/이름과 상대 시간(`created_at_formatted`), 신규 여부(`is_new`), 대표 이미지(`thumbnail_url`)가 함께 담깁니다.
+
+결과는 캐시에서 제공되지만 **열람 권한은 캐시 밖에서 적용합니다** — 캐시에는 호출자와 무관한 안전집합만 담고, 꺼낸 뒤 게시판별 읽기 권한과 범위를 봅니다. 그래서 권한 범위가 「본인만」·「소유역할」이면 그 범위의 글만 담깁니다(1.2.1+). 그 필터로 결과가 요청 개수보다 적어지지 않도록 요청 개수보다 많이 조회해 두고, 필터를 적용한 뒤 개수를 맞춥니다. 권한 없는 게시판의 글만 최근에 몰려 있으면 요청 개수보다 적게 돌아올 수 있습니다.
+
+대표 이미지 주소도 캐시에 담지 않고 응답 시점에 조립합니다 — 보호 글의 미리보기 주소는 한시 서명 주소이므로 공용 캐시에 담으면 만료되고 비열람자에게도 노출됩니다.
 
 
 ### GET /api/modules/sirsoft-board/boards/stats

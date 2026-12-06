@@ -277,6 +277,11 @@ function resolveCategories(
     const byName = new Map(entries.map((e) => [e.name, e]));
     const seen = new Set<string>();
     const groupCategories: ResolvedCategory[] = [];
+    // 탭 키는 유일해야 한다 — 확장 스펙은 템플릿 뒤에 concat 으로 병합되므로(editorSpecLoader.mergePalette)
+    // 같은 `kind` 를 쓰는 묶음이 둘 이상 들어온다(번들 확장 넷이 모두 `content` 다). 키가 겹치면
+    // 아래 선택이 `find` 로 **첫 일치**를 집어, 뒤 묶음 탭을 눌러도 앞 묶음 목록이 그려지고 그
+    // 확장의 컴포넌트는 자기 탭에서 사라진다(「전체」 탭에서만 보인다).
+    const usedKeys = new Set<string>();
 
     for (const group of componentPalette.groups) {
       const groupEntries: ComponentManifestEntry[] = [];
@@ -287,8 +292,12 @@ function resolveCategories(
         seen.add(name);
       }
       if (groupEntries.length === 0) continue;
+      const baseKey = group.kind ?? group.label;
+      let key = baseKey;
+      for (let suffix = 2; usedKeys.has(key); suffix++) key = `${baseKey}#${suffix}`;
+      usedKeys.add(key);
       groupCategories.push({
-        key: group.kind ?? group.label,
+        key,
         label: group.label,
         entries: groupEntries,
         isI18nKey: group.label.startsWith('$t:') || /^[a-z_.]+$/i.test(group.label),

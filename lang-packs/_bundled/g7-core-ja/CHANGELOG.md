@@ -9,6 +9,7 @@
 ### Added
 
 - 서버가 대신 보내는 요청의 리다이렉트 재검증 차단 문구(`validation.outbound_url.redirect_not_allowed`·`schedule.url_redirect_not_public`·`language_packs.errors.download_redirect_not_public`·`extension_integrity.errors.signature_redirect_not_public`)의 일본어 번역을 추가했습니다.
+- 레이아웃 편집기 속성 패널의 데이터 소스 진입 문구(`layout_editor.binding.data_source_*`)의 일본어 번역을 추가했습니다.
 - 방문자 통계의 현재 접속자 공개 설정(`analytics.online.*`·항목 이름 `analytics.attributes.public_online_enabled`) 문구의 일본어 번역을 추가했습니다.
 - 대시보드 회원 가입·탈퇴 추이 응답 문구(`dashboard.user_graph_loaded`·`user_graph_failed`)의 일본어 번역을 추가했습니다.
 - 썸네일 원천별·범위별 비우기의 결과·검증 문구(`thumbnail.messages.scopes_loaded`·`estimated`, `thumbnail.sources.unclassified`, 항목 이름 `thumbnail.attributes.source`·`scope`·`q`, `validation.settings.thumbnail_scope_unsupported`·`thumbnail_source_location_all`)의 일본어 번역을 추가했습니다.
@@ -17,6 +18,8 @@
 - 프로필 공개 재변경 기간 오류 문구(`user.validation.profile_visibility_change_interval`)와 환경설정 회원 탭 새 칸 여섯 개의 항목 이름(`validation.attributes.member_*`)의 일본어 번역을 추가했습니다.
 - 새 권한 「프로필 이미지 올리기」(`core.profile.avatar.upload`)의 이름과 설명 일본어 번역을 추가했습니다.
 - 템플릿 설치·업데이트 검증 경고 문구(`extensions.warnings.settings_css_unscoped`·`preview_isolation_missing`)의 일본어 번역을 추가했습니다.
+- 방문자 통계 검색어 관리의 문구 일본어 번역을 추가했습니다 — 검색어 삭제 응답(`analytics.report.labels_delete_success`), 활동 로그의 검색어 삭제 항목(`activity_log.action.analytics.labels_deleted`·`activity_log.analytics.labels_deleted`), 항목 이름(`analytics.attributes.labels`·`also_block`·`public_popular_search_enabled`·`search_blocked_words`·`search_retention_days`), 삭제 거부 문구(`validation.analytics.labels_not_deletable`).
+- 공개 인기검색어 API 의 응답·거부 문구(`analytics.popular_search.fetch_success`·`disabled`)와 항목 이름(`analytics.attributes.period`·`limit`)의 일본어 번역을 추가했습니다.
 
 ### Changed
 

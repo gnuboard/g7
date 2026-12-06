@@ -1,4 +1,5 @@
 import { default as React } from 'react';
+import { PopularSearchTerm } from './PopularSearches';
 import { NotificationItem } from './NotificationCenter';
 interface Board {
     id: number;
@@ -108,6 +109,12 @@ interface HeaderProps {
      * 기본값 `core.site`(코어 통합검색). 엔진이 그 범위를 쓸 수 없다고 답하면 펼침 목록 없이 평범한 검색칸이다
      */
     searchHistoryScope?: string;
+    /**
+     * 머리글 검색칸의 인기검색어 목록 — 배열을 주면 펼침 목록에 「인기검색어」 탭이 생긴다.
+     * 조회는 레이아웃 데이터소스(`popular_searches`)가 하고 머리글은 받은 목록을 넘기기만 한다.
+     * 운영자가 끄면 레이아웃이 넘기지 않으므로(null) 탭도 생기지 않는다
+     */
+    popularSearches?: PopularSearchTerm[] | null;
     /**
      * 봇 화면(seo-config header_nav)의 「쇼핑」 링크 주소(예: "/shop/products") — 이 컴포넌트는 읽지 않는다(화면은 shopBase 로 만든다).
      * 옛 코어(7.1.3 이하)의 봇 렌더가 `{shopBase}/products` 같은 섞인 attrs 패턴을 치환하지 못해 레이아웃이 완성된 주소를 넘긴다.

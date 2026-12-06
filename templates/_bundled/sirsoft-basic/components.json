@@ -1400,6 +1400,52 @@
         }
       },
       {
+        "name": "PopularSearches",
+        "type": "composite",
+        "description": "인기검색어 목록 — 순수 표시 컴포넌트, 데이터는 레이아웃 데이터소스(공개 인기검색어 API)가 넘긴다",
+        "path": "src/components/composite/PopularSearches.tsx",
+        "autoBinding": false,
+        "props": {
+          "terms": {
+            "type": "array",
+            "required": false,
+            "description": "검색어 목록 [{keyword, count}] — 많이 찾은 순"
+          },
+          "period": {
+            "type": "string",
+            "required": false,
+            "description": "표시용 기간 이름 (레이아웃이 번역해 넘긴다)"
+          },
+          "showCount": {
+            "type": "boolean",
+            "required": false,
+            "default": true,
+            "description": "횟수를 함께 보일지"
+          },
+          "linkToSearch": {
+            "type": "boolean",
+            "required": false,
+            "default": true,
+            "description": "누르면 검색 결과(/search?q=)로 갈지"
+          },
+          "emptyText": {
+            "type": "string",
+            "required": false,
+            "description": "0건일 때 보일 문구"
+          },
+          "labels": {
+            "type": "object",
+            "required": false,
+            "description": "항목 라벨 { title, rank, count }"
+          },
+          "className": {
+            "type": "string",
+            "required": false,
+            "description": "사용자 정의 클래스"
+          }
+        }
+      },
+      {
         "name": "UserInfo",
         "type": "composite",
         "description": "사용자 정보 표시 및 드롭다운 메뉴 (이름, 서브텍스트, 프로필 링크, 비회원 배지)",
@@ -2281,5 +2327,14 @@
         }
       }
     ]
-  }
+  },
+  "overrides": [
+    {
+      "target": "sirsoft-board",
+      "name": "LatestPosts",
+      "type": "composite",
+      "path": "templates/_bundled/sirsoft-basic/src/components/overrides/sirsoft-board/LatestPosts.tsx",
+      "description": "최신글 — 게시판 모듈 컴포넌트를 이 템플릿의 디자인 토큰으로 대체한 판본. props 계약은 모듈 판본과 같다."
+    }
+  ]
 }

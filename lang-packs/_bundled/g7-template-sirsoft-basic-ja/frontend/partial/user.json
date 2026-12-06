@@ -232,6 +232,13 @@
       "newBulkDeleteModal": "選択削除の確認"
     }
   },
+  "popular_searches": {
+    "title": "人気検索語",
+    "rank": "順位",
+    "count": "検索回数",
+    "period_today": "今日",
+    "empty": "まだ検索履歴がありません。"
+  },
   "visitor_counter": {
     "title": "訪問者",
     "today": "今日",

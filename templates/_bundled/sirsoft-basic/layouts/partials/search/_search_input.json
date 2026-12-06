@@ -30,6 +30,7 @@
             ],
             "props": {
                 "scope": "core.site",
+                "popularTerms": "{{_global.settings?.analytics?.public_popular_search_enabled === true ? (popular_searches?.data ?? null) : null}}",
                 "name": "q",
                 "value": "{{query?.q ?? ''}}",
                 "placeholder": "$t:search.placeholder",

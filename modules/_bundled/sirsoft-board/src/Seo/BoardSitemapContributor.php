@@ -9,6 +9,7 @@ use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Support\BoardScreenUrl;
+use Modules\Sirsoft\Board\Support\BoardSitemapVisibility;
 use Modules\Sirsoft\Board\Support\PostQueryExtensions;
 
 /**
@@ -108,7 +109,13 @@ class BoardSitemapContributor extends AbstractSitemapContributor
 
         // 게시판별 페이지
         foreach ($this->boardRepository->streamActiveForSitemap() as $board) {
-            if (! in_array((int) $board->id, $guestReadableBoardIds, true)) {
+            // 사이트맵은 검색엔진(비로그인)이 읽는다 — 비회원이 읽을 수 없는 게시판은 게시판 URL 과
+            // 글 URL 을 모두 건너뛴다. 판정은 비회원 고정이라 생성 시점의 로그인 상태에
+            // 흔들리지 않는다.
+            // 같은 판정을 두 지점이 낸다 — RSS 피드와 같은 집합(`guestReadableActiveBoardIds()`)과 증분 색인이 쓰는
+            // 공유 지점(`BoardSitemapVisibility`). 둘 다 비회원 역할의 `posts.read` 보유를 본다.
+            if (! in_array((int) $board->id, $guestReadableBoardIds, true)
+                || ! BoardSitemapVisibility::readableByGuest((string) $board->slug)) {
                 continue;
             }
 

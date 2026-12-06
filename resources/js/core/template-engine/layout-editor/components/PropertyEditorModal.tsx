@@ -120,6 +120,20 @@ export interface PropertyEditorModalProps {
    */
   branchLabel?: string | null;
   /**
+   * 현재 레이아웃 문서 raw — 「데이터 연결」의 데이터소스 진입 행이 바인딩한 소스가 자체인지
+   * 상속인지 판정한다. 미전달 시 그 행을 그리지 않는다(종전 화면과 같다).
+   *
+   * @since engine-v1.100.0
+   */
+  documentRaw?: Record<string, unknown> | null;
+  /**
+   * 데이터소스 설정 열기 — 그 소스를 펼친 상태로 페이지 설정 > 데이터소스 탭으로 이동한다.
+   * `null` 이면 새로 만들기. 미전달 시 진입 행을 그리지 않는다.
+   *
+   * @since engine-v1.100.0
+   */
+  onOpenDataSource?: (sourceId: string | null) => void;
+  /**
    * 격리 영역(isolatedScopeId) 검색 드롭다운 후보 — 레이아웃 기존 scopeId +
    * initIsolated 키 + 관용 패턴(buildScopeIdCandidates). EditorCanvasOverlay 가 docCtx.raw 에서
    * 도출해 주입. 미전달 시 IsolatedScopeControl 은 후보 없이 자유 입력만(디그레이드).
@@ -159,6 +173,8 @@ export function PropertyEditorModal({
   initialTab,
   onSaveInjectedProps,
   branchLabel,
+  documentRaw,
+  onOpenDataSource,
   isolatedScopeIdCandidates,
   usedScopeIds,
 }: PropertyEditorModalProps): React.ReactElement {
@@ -434,6 +450,8 @@ export function PropertyEditorModal({
                 candidates={bindingCandidates ?? []}
                 t={t}
                 onPatchNode={onPatchNode}
+                documentRaw={documentRaw}
+                onOpenDataSource={onOpenDataSource}
               />
             )}
             {/* 텍스트 데이터 연결 영역 — 텍스트 보유 컴포넌트의 `text` prop 보간

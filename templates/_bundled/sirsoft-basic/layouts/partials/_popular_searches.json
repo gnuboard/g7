@@ -1,0 +1,33 @@
+{
+    "comment": "홈 하단 인기검색어. 목록은 공개 인기검색어 API(`popular_searches`)에서 온다 — 로그인 없이 누구나 부르는\n  경로라 검색어와 횟수 두 칸만 나가고, 운영자가 수집이나 표시를 끄면(설정 `site_search_enabled`·\n  `public_popular_search_enabled`) API 는 404 로 답한다. 그래서 조각은 표시 설정이 켜져 있고 응답이 실제로\n  도착했을 때만 그린다 — 꺼진 사이트에 빈 상자를 세우면 운영자가 고장으로 읽는다(방문자 카운터 조각과 같은 모양).\n  응답이 0건이면 상자는 서고 안에 빈 문구만 둔다 — 「켰는데 아직 아무도 찾지 않았다」와 「꺼졌다」는 다르다.\n  노출 금지어는 서버가 이미 걸러 보낸다 — 조각에서 다시 거르지 않는다(판정이 두 벌이면 갈린다).",
+    "meta": {
+        "is_partial": true,
+        "description": "홈 하단 인기검색어 (공개 API, 운영자가 켜야 보인다)"
+    },
+    "id": "popular_searches_section",
+    "type": "basic",
+    "name": "Div",
+    "if": "{{_global.settings?.analytics?.public_popular_search_enabled === true && !!popular_searches?.data}}",
+    "props": {
+        "className": "mt-4"
+    },
+    "children": [
+        {
+            "id": "popular_searches",
+            "type": "composite",
+            "name": "PopularSearches",
+            "props": {
+                "terms": "{{popular_searches?.data ?? []}}",
+                "period": "$t:user.popular_searches.period_today",
+                "showCount": true,
+                "linkToSearch": true,
+                "emptyText": "$t:user.popular_searches.empty",
+                "labels": {
+                    "title": "$t:user.popular_searches.title",
+                    "rank": "$t:user.popular_searches.rank",
+                    "count": "$t:user.popular_searches.count"
+                }
+            }
+        }
+    ]
+}

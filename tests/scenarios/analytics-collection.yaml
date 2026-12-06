@@ -174,9 +174,19 @@ effects:
   - server_fallback_records_html_page_loads_only
   - bot_hits_are_recorded_with_cache_status
   - site_search_hook_records_query_and_result_count
+  # 검색어 노출 금지어 — 수집 차단 (E-2). 노출 필터는 관리자 API 매니페스트가 소유한다.
+  - blocked_search_terms_are_never_recorded
+  - empty_blocked_list_changes_nothing
+  - blocked_word_matching_is_normalized_against_evasion
+  - blocked_terms_are_filtered_out_of_listings
+  - extensions_can_add_their_own_search_keyword_judgement
   - collection_listeners_never_go_through_the_queue
   # 운영 표면 (설정 스키마·시딩·활동 로그·스키마 왕복·지역 조회)
   - settings_schema_exposes_only_public_keys
+  # 49키 시험은 비교 양변을 같은 파일에서 읽으므로 키 **이름** 축을 재지 못한다 — 양쪽에서 함께
+  # 고치면 개수도 집합도 그대로 통과한다. 신설 3키의 이름을 파일 밖 리터럴로 박고, 그 값이
+  # 살아나는 경로 전부(기본값·공개 스키마·런타임 값 객체·저장 검증 규칙)에서 같은 이름을 쓰는지 본다.
+  - new_search_setting_keys_are_pinned_by_name
   - permissions_menus_and_definitions_are_seeded
   - activity_log_records_analytics_hooks_as_admin
   - analytics_action_labels_are_translated  # 목록 동작 칸이 원문 키(analytics.xxx)로 새지 않는다 (공개#138 실측 ⑧)
@@ -253,6 +263,7 @@ test_files:
   - tests/Feature/Analytics/TrackServerVisitMiddlewareTest.php
   - tests/Feature/Analytics/TrackBotHitMiddlewareTest.php
   - tests/Feature/Analytics/SiteSearchTrackingTest.php
+  - tests/Feature/Analytics/SearchBlockedWordsTest.php
   - tests/Feature/Analytics/CollectionDispatchTest.php
   - tests/Feature/Analytics/ActivityLogTest.php
   - tests/Feature/Analytics/SettingsSchemaTest.php

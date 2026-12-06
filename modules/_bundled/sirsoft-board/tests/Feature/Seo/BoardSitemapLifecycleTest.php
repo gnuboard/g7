@@ -76,6 +76,11 @@ class BoardSitemapLifecycleTest extends BoardTestCase
             ['slug' => 'kve-sitemap-other'],
             $this->getDefaultBoardAttributes('kve-sitemap-other')
         );
+
+        // 사이트맵은 비회원이 읽을 수 있는 게시판만 싣는다 — 이 시험의 두 게시판은
+        // 「공개 게시판」이라는 전제이므로 비회원 읽기 권한을 명시한다.
+        $this->setGuestPermissions(['posts.read']);
+        $this->grantGuestReadOn($this->otherBoard->slug);
         DB::table('board_posts')->where('board_id', $this->otherBoard->id)->delete();
         $this->cleanSitemapRows();
 
@@ -160,6 +165,41 @@ class BoardSitemapLifecycleTest extends BoardTestCase
             [$this->posts['public_a'], $this->posts['public_b']],
             $this->indexedPostIds($this->board),
             '비밀글·블라인드·삭제글은 재색인되면 안 됩니다.'
+        );
+    }
+
+    /**
+     * 비회원이 읽을 수 없는 게시판은 다시 켜도 글 주소를 색인하지 않는다.
+     *
+     * 사이트맵은 비회원이 읽는다. 게시판 주소는 이미 비회원 판정으로 빠지는데 재활성화의 글 재색인만
+     * 판정 없이 돌면, 회원 전용 게시판을 껐다 켠 순간 그 게시판의 글 주소(글 번호)가 사이트맵에 실린다.
+     *
+     * @scenario lifecycle=reactivate
+     *
+     * @effects reactivated_guest_unreadable_board_keeps_posts_out_of_sitemap
+     *
+     * @return void 반환값 없음
+     */
+    public function test_reactivating_guest_unreadable_board_does_not_reindex_posts(): void
+    {
+        $snapshot = $this->board->fresh()->toArray();
+        $this->board->update(['is_active' => false]);
+        $this->listener->onBoardUpdate($this->board->fresh(), ['is_active' => false], $snapshot);
+        $this->regenerate->onBoardUpdate($this->board->fresh(), ['is_active' => false], $snapshot);
+        $this->assertSame([], $this->indexedPostIds($this->board));
+
+        // 꺼 둔 사이 운영자가 비회원 읽기 권한을 거뒀다.
+        $this->setGuestPermissions([]);
+
+        $snapshot = $this->board->fresh()->toArray();
+        $this->board->update(['is_active' => true]);
+        $this->listener->onBoardUpdate($this->board->fresh(), ['is_active' => true], $snapshot);
+        $this->regenerate->onBoardUpdate($this->board->fresh(), ['is_active' => true], $snapshot);
+
+        $this->assertSame(
+            [],
+            $this->indexedPostIds($this->board),
+            '비회원이 읽을 수 없는 게시판의 글이 재활성화로 색인됐습니다.'
         );
     }
 

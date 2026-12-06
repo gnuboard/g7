@@ -255,7 +255,8 @@ class PostListCacheVariantTest extends BoardTestCase
     {
         $service = app(BoardService::class);
         $this->assertVariantContract(
-            'recent_posts_v3_10_'.app()->getLocale(),
+            // v4 는 응답에 썸네일 재료가 붙은 캐시, `all_g0` 는 「게시판 지정 없음·묶음 아님」 축이다
+            'recent_posts_v4_all_g0_10_'.app()->getLocale(),
             fn () => array_values(array_intersect(array_column($service->getCachedRecentPosts(10), 'id'), $this->ids))
         );
     }

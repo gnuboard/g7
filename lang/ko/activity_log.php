@@ -130,6 +130,7 @@ return [
             'opt_out_changed' => '통계 수집 제외 변경',
             'archive_requested' => '통계 수동 집계',
             'extension_purged' => '확장 통계 데이터 정리',
+            'labels_deleted' => '통계 검색어 삭제',
         ],
     ],
 
@@ -419,6 +420,7 @@ return [
         'opt_out_changed' => '관리자 수집 제외 설정 변경',
         'archive_requested' => '방문자 통계 수동 집계 실행 (:run_type)',
         'extension_purged' => '확장 통계 데이터 정리 (:identifier)',
+        'labels_deleted' => '방문자 통계 검색어 삭제 (:count건)',
     ],
     // 확장 업데이트 레이아웃 병합 결과의 변경 내역 라벨
     'layout_sync' => [

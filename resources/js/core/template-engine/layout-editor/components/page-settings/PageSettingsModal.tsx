@@ -116,6 +116,13 @@ export interface PageSettingsModalProps {
   onClose: () => void;
   /** 초기 활성 탭(보조 진입점에서 특정 탭 직접 열기). 기본 meta */
   initialTab?: PageSettingsTabKey;
+  /**
+   * 열 때 펼칠 데이터소스 — 속성 패널의 「설정 열기」가 `initialTab='data'` 와 함께 넘긴다.
+   * `null` 이면 새로 만들기 폼. 미지정이면 목록만 보인다.
+   *
+   * @since engine-v1.100.0
+   */
+  initialDataSourceId?: string | null;
   /** SEO extensions fetch 주입(테스트). 미전달 시 내부 Bearer fetch */
   extensionsFetcher?: (templateIdentifier: string) => Promise<SeoExtensionRef[]>;
   /** 템플릿 설정 errorHandling 코드 fetch 주입(테스트). 미전달 시 내부 fetch */
@@ -300,6 +307,7 @@ export function PageSettingsModal({
   permissionCandidates,
   onClose,
   initialTab = 'meta',
+  initialDataSourceId,
   extensionsFetcher,
   templateErrorCodesFetcher,
   templateConfigFetcher,
@@ -735,6 +743,7 @@ export function PageSettingsModal({
             pageCandidates={pageCandidates}
             dataSourceCandidates={dataSourceCandidates}
             stateKeyCandidates={stateKeyCandidates}
+            initialDataSourceId={initialDataSourceId}
           />
         );
       default:

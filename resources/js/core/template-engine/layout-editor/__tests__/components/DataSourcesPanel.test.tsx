@@ -840,3 +840,86 @@ describe('DataSourcesPanel — 신규 추가 시 불러오기 조건 저장', ()
     expect(saved.if).toContain('currentUser');
   });
 });
+
+/**
+ * 속성 패널의 「설정 열기」로 들어왔을 때 그 데이터소스가 펼쳐진 채 시작하는지 (engine-v1.100.0).
+ *
+ * 전달 사슬(속성 패널 → 캔버스 → chrome → 페이지 설정 모달 → 이 패널)의 마지막 칸이다.
+ * 사슬 중간만 재면 이 칸을 지워도 전부 초록으로 남아 「설정 열기」가 목록만 띄운다 —
+ * 운영자는 게시판·개수를 고치러 왔는데 다시 같은 id 를 찾아야 한다.
+ */
+describe('DataSourcesPanel — 설정 열기로 들어온 데이터소스 펼침', () => {
+  const own = [
+    { id: 'latest_posts', endpoint: '/api/modules/sirsoft-board/boards/posts/recent' },
+    { id: 'visitor_summary', endpoint: '/api/analytics/summary' },
+  ];
+
+  /**
+   * @scenario subject=data_sources_panel
+   * @effects ds_panel_opens_the_requested_source_expanded
+   */
+  it('initialDataSourceId 를 주지 않으면 목록만 보이고 폼은 닫혀 있다', () => {
+    const { container } = render(
+      <DataSourcesPanel raw={rawWithOwn(own)} onChange={vi.fn()} t={t} onClose={vi.fn()} />,
+    );
+    expect(container.querySelector('.g7le-data-sources__footer')).toBeNull();
+    expect(screen.queryByTestId('g7le-data-sources-field-id')).toBeNull();
+  });
+
+  /**
+   * @scenario subject=data_sources_panel
+   * @effects ds_panel_opens_the_requested_source_expanded
+   */
+  it('initialDataSourceId 가 가리키는 소스의 편집 폼이 펼쳐진 채 열린다', () => {
+    const { container } = render(
+      <DataSourcesPanel
+        raw={rawWithOwn(own)}
+        onChange={vi.fn()}
+        t={t}
+        onClose={vi.fn()}
+        initialDataSourceId="latest_posts"
+      />,
+    );
+    expect(container.querySelector('.g7le-data-sources__footer')).toBeTruthy();
+    expect(
+      (screen.getByTestId('g7le-data-sources-field-id') as HTMLInputElement).value,
+    ).toBe('latest_posts');
+    expect((screen.getByTestId('g7le-ds-endpoint-input') as HTMLInputElement).value).toBe(
+      '/api/modules/sirsoft-board/boards/posts/recent',
+    );
+  });
+
+  /**
+   * @scenario subject=data_sources_panel
+   * @effects ds_panel_opens_the_requested_source_expanded
+   */
+  it('initialDataSourceId 가 null 이면 새로 만들기 폼이 빈 값으로 열린다', () => {
+    render(
+      <DataSourcesPanel
+        raw={rawWithOwn(own)}
+        onChange={vi.fn()}
+        t={t}
+        onClose={vi.fn()}
+        initialDataSourceId={null}
+      />,
+    );
+    expect((screen.getByTestId('g7le-data-sources-field-id') as HTMLInputElement).value).toBe('');
+  });
+
+  /**
+   * @scenario subject=data_sources_panel
+   * @effects ds_panel_opens_the_requested_source_expanded
+   */
+  it('레이아웃에 없는 id 를 주면 폼을 열지 않는다(상속·삭제된 id)', () => {
+    const { container } = render(
+      <DataSourcesPanel
+        raw={rawWithOwn(own)}
+        onChange={vi.fn()}
+        t={t}
+        onClose={vi.fn()}
+        initialDataSourceId="gone"
+      />,
+    );
+    expect(container.querySelector('.g7le-data-sources__footer')).toBeNull();
+  });
+});

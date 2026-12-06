@@ -674,15 +674,19 @@ class PostScrapApiTest extends BoardTestCase
     }
 
     /**
-     * 비활성 게시판(is_active=false)의 스크랩도 같은 분기로 표시된다.
+     * 비활성 게시판(is_active=false)의 스크랩은 목록에서 빠진다.
+     *
+     * `use_scrap=false` 는 배지로만 구분해 남기지만(위 시험), 게시판 비활성은 그 게시판 자체가
+     * 사용자 화면에서 사라지는 축이라 스크랩도 함께 빠진다 — 앞선 전수조사에서 바꾼 정책이다.
+     * 같은 시험이 이전에는 「행이 남고 scrap_enabled=false」를 잠그고 있었다.
      *
      * @scenario board_setting=inactive
      *
-     * @effects mypage_list_flags_inactive_board
+     * @effects mypage_list_excludes_inactive_board
      *
      * @return void 반환값 없음
      */
-    public function test_index_marks_scrap_disabled_when_board_inactive(): void
+    public function test_index_excludes_scrap_when_board_inactive(): void
     {
         $user = $this->createUser();
         $postId = $this->createTestPost(['title' => '비활성 게시판 글']);
@@ -694,8 +698,8 @@ class PostScrapApiTest extends BoardTestCase
         $response = $this->actingAs($user)->getJson('/api/modules/sirsoft-board/me/scraps');
 
         $response->assertStatus(200);
-        $response->assertJsonCount(1, 'data.data');
-        $response->assertJsonPath('data.data.0.scrap_enabled', false);
+        $response->assertJsonCount(0, 'data.data');
+        $response->assertJsonPath('data.pagination.total', 0);
     }
 
     /**

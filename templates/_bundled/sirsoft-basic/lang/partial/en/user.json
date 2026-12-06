@@ -118,6 +118,13 @@
   "home": {
     "page_title": "Home"
   },
+  "popular_searches": {
+    "title": "Popular searches",
+    "rank": "Rank",
+    "count": "Searches",
+    "period_today": "Today",
+    "empty": "No searches recorded yet."
+  },
   "visitor_counter": {
     "title": "Visitors",
     "today": "Today",

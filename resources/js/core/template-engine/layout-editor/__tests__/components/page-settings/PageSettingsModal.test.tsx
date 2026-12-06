@@ -131,8 +131,15 @@ vi.mock('../../../components/page-settings/ErrorHandlingForm', () => ({
     return <div data-testid="mock-error-form" />;
   },
 }));
+// DataSourceTab 은 props 캡처 — 속성 패널의 「설정 열기」로 들어온 데이터소스 id 를 셸이
+// 그대로 흘리는지 확인한다(engine-v1.100.0). 이 한 칸이 빠지면 「설정 열기」가 목록만 띄우고,
+// 사슬의 다른 칸을 재는 시험들은 전부 초록으로 남는다.
+const dataSourceTabProps: { initialDataSourceId?: string | null } = {};
 vi.mock('../../../components/page-settings/DataSourceTab', () => ({
-  DataSourceTab: () => <div data-testid="mock-data-form" />,
+  DataSourceTab: (props: { initialDataSourceId?: string | null }) => {
+    dataSourceTabProps.initialDataSourceId = props.initialDataSourceId;
+    return <div data-testid="mock-data-form" />;
+  },
 }));
 
 // 고급 카운트 — init/computed 미환원 판정을 'advanced' 로 강제(셸 배지 검증).
@@ -395,6 +402,29 @@ describe('PageSettingsModal 셸 — 9탭 라우팅/배지/패널', () => {
   it('initialTab prop → 그 탭으로 직접 진입', () => {
     renderShell({ initialTab: 'error' });
     expect(screen.getByTestId('mock-error-form')).toBeInTheDocument();
+  });
+
+  /**
+   * @scenario subject=page_settings_modal
+   * @effects shell_forwards_the_requested_data_source_id
+   */
+  it('initialDataSourceId → [데이터] 탭에 그대로 흘린다(설정 열기 결선)', () => {
+    dataSourceTabProps.initialDataSourceId = undefined;
+    renderShell({ initialTab: 'data', initialDataSourceId: 'latest_posts' });
+
+    expect(screen.getByTestId('mock-data-form')).toBeInTheDocument();
+    expect(dataSourceTabProps.initialDataSourceId).toBe('latest_posts');
+  });
+
+  /**
+   * @scenario subject=page_settings_modal
+   * @effects shell_forwards_the_requested_data_source_id
+   */
+  it('initialDataSourceId 없이 [데이터] 탭을 열면 아무 소스도 지정하지 않는다', () => {
+    dataSourceTabProps.initialDataSourceId = 'stale';
+    renderShell({ initialTab: 'data' });
+
+    expect(dataSourceTabProps.initialDataSourceId).toBeUndefined();
   });
 
   /**

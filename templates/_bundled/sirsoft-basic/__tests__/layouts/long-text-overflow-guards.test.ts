@@ -360,9 +360,16 @@ describe('U16·U17 홈 인기 게시판·최근 글', () => {
    * @scenario case=home_recent_posts_board_badge
    * @effects narrow_label_ellipsis_with_cap
    */
-  it('최근 글 게시판 배지 truncate max-w-32', () => {
-    const layout = loadLayout('partials/home/_recent_posts.json');
-    expectTokens(findOne(layout, (n) => n.text === '{{post.board_name}}', '최근 글 게시판 배지'), ['truncate', 'max-w-32'], '최근 글 게시판 배지');
+  // 홈 최근 글의 행은 이제 레이아웃이 아니라 위젯(`sirsoft-board.LatestPosts`)이 그린다(제품 결정 2026-12-04).
+  // 같은 보호를 그 위젯의 템플릿 판본 소스에서 잰다 — 레이아웃에서 찾으면 늘 빈손이다.
+  it('최근 글 게시판 배지 truncate max-w-32 (위젯 소스)', () => {
+    const source = fs.readFileSync(
+      path.resolve(__dirname, '../../src/components/overrides/sirsoft-board/LatestPosts.tsx'),
+      'utf8',
+    );
+    const badge = source.match(/<span className="([^"]*)" data-testid="lp-board">/);
+    expect(badge, '위젯에 게시판 이름 배지(lp-board)가 없다').toBeTruthy();
+    expect(badge![1].split(/\s+/)).toEqual(expect.arrayContaining(['truncate', 'max-w-32']));
   });
 });
 
@@ -418,8 +425,13 @@ describe('실측 발견 — 같은 결함군 추가 보호 (2026-10-13 Chrome MC
   it('홈 글 제목(line-clamp-1)은 min-w-0 wrap-anywhere — 공백 없는 제목이 … 없이 잘렸다', () => {
     const summary = loadLayout('partials/home/_board_summary.json');
     expectTokens(findOne(summary, classHas('line-clamp-1'), '요약 글 제목'), ['min-w-0', 'wrap-anywhere'], '요약 글 제목');
-    const recent = loadLayout('partials/home/_recent_posts.json');
-    expectTokens(findOne(recent, (n) => n.text === '{{post.title}}', '최근 글 제목'), ['min-w-0', 'wrap-anywhere'], '최근 글 제목');
+    // 최근 글 제목은 위젯이 그린다 — 거기서는 `line-clamp-1` 대신 `truncate` 를 쓴다.
+    // `truncate` 는 overflow-hidden + 말줄임을 한 벌로 주므로 공백 없는 제목도 … 로 끝난다(같은 보호, 다른 수단).
+    const widget = fs.readFileSync(
+      path.resolve(__dirname, '../../src/components/overrides/sirsoft-board/LatestPosts.tsx'),
+      'utf8',
+    );
+    expect(widget, '위젯 제목에 말줄임 보호가 없다').toMatch(/<span className="truncate">\{title\}<\/span>/);
   });
 
   /**

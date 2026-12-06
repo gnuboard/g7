@@ -28,7 +28,20 @@
       "boardPrivacyRetentionPreview": "掲示板 個人情報保有期間 対象件数",
       "privacyTargets": "保有期間処理対象リスト (作成IP·非会員)",
       "privacyManualRuns": "個人情報措置職権実行状態",
-      "identityCheckpoints": "本人認証の拡張ポイント"
+      "identityCheckpoints": "本人認証の拡張ポイント",
+      "latest_posts": "最新の投稿"
+    },
+    "palette": {
+      "group": "掲示板",
+      "latest_posts": {
+        "label": "最新の投稿"
+      }
+    },
+    "props": {
+      "latest_posts": {
+        "posts": "最新の投稿一覧",
+        "groups": "掲示板ごとのまとまり"
+      }
     }
   },
   "common": {
@@ -89,5 +102,11 @@
   },
   "enums": {
     "$partial": "partial/enums.json"
+  },
+  "latest_posts": {
+    "empty": "まだ投稿がありません",
+    "badge_new": "N",
+    "secret": "秘密の投稿",
+    "comments": "コメント数"
   }
 }

@@ -8,6 +8,8 @@
 
 ### Added
 
+- 최근글 조회의 새 요청 칸 이름(`validation.fallback_attributes.boards`·`group`)의 일본어 번역을 추가했습니다.
+- 레이아웃 편집기 「최신글」 블록의 문구 9키(`editor.palette.group`·`editor.palette.latest_posts.label`·`editor.data_source.latest_posts`·`editor.props.latest_posts.posts`·`groups`·`latest_posts.empty`·`badge_new`·`secret`·`comments`)의 일본어 번역을 추가했습니다.
 - 게시판 설정 › 게시글 탭의 「이 게시판 썸네일 비우기」 버튼·확인 창 문구(`thumbnail_purge.*`)의 일본어 번역을 추가했습니다.
 - 관리자 대시보드 「커뮤니티」 탭 이름(`dashboard.tab_label`, 「コミュニティ」)의 일본어 번역을 추가했습니다.
 - 프로필을 비공개로 한 회원의 작성 글 모아보기가 막힐 때의 안내(`messages.users.profile_private`) 일본어 번역을 추가했습니다.

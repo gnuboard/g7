@@ -164,3 +164,47 @@
     .board-tone-info { color: oklch(48.8% 0.243 264.376); } /* blue-700 */
     .board-tone-info:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) { color: oklch(80.9% 0.105 251.813); } /* blue-300 */
 }
+
+/*
+ * 최신글 위젯 — 모듈이 자기 공급하는 모양(#951 B-1).
+ *
+ * 템플릿은 오버라이드 판본으로 자기 디자인을 낸다. 이 기본 판본은 오버라이드가 없는 템플릿에서도
+ * 목록으로 읽을 수 있을 만큼만 꾸미고, **자기 이름 공간 접두**(`board-`)만 쓴다 — 템플릿 어휘를
+ * 쓰면 템플릿마다 결과가 갈린다.
+ *
+ * 폭 미디어쿼리를 쓰지 않는다. 레이아웃 폭 판정은 엔진 responsive 가 전담하고(브라우저 창 폭이
+ * 아니라 편집기 미리보기 기기 폭을 따른다), 여기서는 폭과 무관한 값만 정의한다 — 카드 격자는
+ * `auto-fill` 로 들어갈 수 있는 만큼 채운다(폭 구간을 CSS 가 판정하지 않는다).
+ * 규정: docs/frontend/responsive-layout.md
+ */
+@layer g7-extension {
+    .board-lp-list { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+    .board-lp-item { display: flex; align-items: flex-start; gap: 0.5rem; min-width: 0; }
+    .board-lp-body { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; flex: 1 1 auto; }
+    .board-lp-title { display: flex; align-items: center; gap: 0.25rem; min-width: 0; }
+    .board-lp-title-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .board-lp-link { color: inherit; text-decoration: none; display: flex; align-items: center; gap: 0.25rem; min-width: 0; }
+    .board-lp-link:hover .board-lp-title-text { text-decoration: underline; }
+    .board-lp-meta { display: flex; align-items: center; gap: 0.375rem; font-size: 0.75rem; color: oklch(55.1% 0.027 264.364); } /* gray-500 */
+    .board-lp-meta:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) { color: oklch(70.7% 0.022 261.325); } /* gray-400 */
+    .board-lp-new { font-size: 0.625rem; font-weight: 700; color: oklch(50.5% 0.213 27.518); } /* red-700 */
+    .board-lp-new:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) { color: oklch(80.8% 0.114 19.571); } /* red-300 */
+    .board-lp-comments { font-size: 0.75rem; color: oklch(55.1% 0.027 264.364); } /* gray-500 */
+    .board-lp-comments:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) { color: oklch(70.7% 0.022 261.325); } /* gray-400 */
+    .board-lp-lock { font-size: 0.75rem; }
+    .board-lp-empty { font-size: 0.875rem; color: oklch(55.1% 0.027 264.364); margin: 0; } /* gray-500 */
+    .board-lp-empty:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) { color: oklch(70.7% 0.022 261.325); } /* gray-400 */
+    .board-lp-group + .board-lp-group { margin-top: 1rem; }
+    .board-lp-group-title { font-size: 0.875rem; font-weight: 700; margin: 0 0 0.375rem; }
+
+    /* 썸네일·카드 — 이미지 자리를 고정 크기로 둬 이미지가 없는 글도 줄이 흔들리지 않는다 */
+    .board-lp-thumb { flex: 0 0 auto; width: 3.5rem; height: 3.5rem; overflow: hidden; border-radius: 0.25rem; background: oklch(96.7% 0.003 264.542); } /* gray-100 */
+    .board-lp-thumb:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) { background: oklch(27.8% 0.033 256.848); } /* gray-800 */
+    .board-lp-thumb-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .board-lp-thumb-blank { display: block; width: 100%; height: 100%; }
+
+    /* 카드 — 들어갈 수 있는 만큼 채우는 격자. 폭 구간을 CSS 가 판정하지 않는다 */
+    .board-lp-card .board-lp-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.75rem; }
+    .board-lp-card .board-lp-item { flex-direction: column; align-items: stretch; }
+    .board-lp-card .board-lp-thumb { width: 100%; height: 7rem; }
+}

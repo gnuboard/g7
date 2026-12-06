@@ -210,6 +210,11 @@
                         "required": false,
                         "description": "사용자 정의 클래스"
                     },
+                    "style": {
+                        "type": "React.CSSProperties",
+                        "required": false,
+                        "description": "편집기 스타일 컨트롤이 내려 주는 인라인 스타일 (루트에 합쳐 적용) capability 가 「폭」을 `styleProp` 으로 선언하므로 이 prop 으로만 내려온다 — 받지 않으면 운영자가 편집기에서 폭을 바꿔도 아무 일이 일어나지 않고 이유도 화면에 나오지 않는다. 루트에는 비율·최대높이 CSS 변수가 이미 올라가므로 그 객체에 합친다."
+                    },
                     "loading": {
                         "type": "boolean",
                         "required": false,

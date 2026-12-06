@@ -20,7 +20,9 @@ use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\Comment;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
+use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Support\PostQueryExtensions;
+use Modules\Sirsoft\Board\Support\PostThumbnailUrl;
 use Modules\Sirsoft\Board\Traits\FormatsBoardDate;
 
 /**
@@ -31,6 +33,16 @@ use Modules\Sirsoft\Board\Traits\FormatsBoardDate;
 class BoardRepository implements BoardRepositoryInterface
 {
     use FormatsBoardDate;
+
+    /**
+     * 최근글의 게시판별 열람 권한 필터로 줄어들 몫을 메우는 뽑기 배수
+     */
+    private const RECENT_PERMISSION_FILL_FACTOR = 3;
+
+    /**
+     * 그 뽑기 수의 상한 — 묶음 요청(게시판 20 × limit 50)이 쿼리 비용을 키우지 않게 한다
+     */
+    private const RECENT_PERMISSION_FILL_CAP = 150;
 
     /**
      * 게시판을 생성합니다.
@@ -225,29 +237,75 @@ class BoardRepository implements BoardRepositoryInterface
     }
 
     /**
-     * 최근 게시글을 조회합니다. (여러 게시판 통합)
+     * 최근 게시글을 조회합니다. (여러 게시판 통합 또는 게시판별 묶음)
      *
      * board_posts 단일 테이블에서 활성 게시판의 최근 게시글을 조회합니다.
+     * `$boardIds` 를 주면 그 게시판만, 주지 않으면 활성 게시판 전체를 본다.
      *
-     * @param  int  $limit  조회 개수
+     * 게시판별 열람 권한은 {@see BoardService::getCachedRecentPosts()}
+     * 가 응답 시점에 적용하므로(캐시 오염 회피), 여기서는 그 필터로 줄어들 몫을 메우려
+     * **요청 개수의 3배(최대 150건)** 를 뽑는다. 종전에는 limit 을 적용한 뒤 필터해서
+     * 「10건을 요청했는데 4건만 보이는」 상태였다.
+     *
+     * @param  int  $limit  조회 개수 (묶음일 때는 게시판마다 이 수)
+     * @param  array<int, int>|null  $boardIds  조회 대상 게시판 ID (null 이면 활성 게시판 전체)
+     * @param  bool  $group  true 면 게시판별 묶음 구조로 돌려준다
      * @param  PostQueryExtensions|null  $extensions  목록 쿼리 확장 조건 (구분값 recent — 게시판별 하위 쿼리마다)
-     * @return array<int, array<string, mixed>>
+     * @return array<int, array<string, mixed>> 통합은 글 목록, 묶음은 `[{board, posts}]`
      */
-    public function getRecentPosts(int $limit, ?PostQueryExtensions $extensions = null): array
-    {
+    public function getRecentPosts(
+        int $limit,
+        ?array $boardIds = null,
+        bool $group = false,
+        ?PostQueryExtensions $extensions = null
+    ): array {
         // audit:allow query-unbounded-get reason: boards 는 운영자 등록 설정성 테이블 — 행 수가 운영자 행위에 묶여 데이터 증가에 비례하지 않는다
-        $activeBoardIds = Board::where('is_active', true)->pluck('id');
+        $boards = Board::where('is_active', true)
+            ->when($boardIds !== null, fn ($q) => $q->whereIn('id', $boardIds))
+            ->orderBy('display_order')
+            ->orderBy('id')
+            ->get(['id', 'slug', 'name', 'use_reaction', 'active_reaction_types']);
 
-        if ($activeBoardIds->isEmpty()) {
+        if ($boards->isEmpty()) {
             return [];
         }
 
-        // 반응 합계는 이 캐시 컬럼에서 나온다 — 빼면 위젯에서만 반응이 항상 0/누락된다.
-        $columns = ['id', 'board_id', 'user_id', 'title', 'author_name', 'created_at', 'view_count', 'is_secret', 'comments_count', 'reaction_counts'];
+        // 권한 필터로 줄어들 몫을 메우는 뽑기 수 — 상한을 두어 묶음 요청이 쿼리 비용을 키우지 않게 한다
+        $fetchLimit = min($limit * self::RECENT_PERMISSION_FILL_FACTOR, self::RECENT_PERMISSION_FILL_CAP);
 
-        // board_id IN (...) + ORDER BY created_at DESC → 풀스캔 방지
-        // 각 board_id별 개별 쿼리(인덱스 활용) 후 UNION ALL로 합침
-        $subQueries = $activeBoardIds->map(
+        if ($group) {
+            return $boards->map(fn ($board) => [
+                'board' => ['slug' => $board->slug, 'name' => $board->getLocalizedName()],
+                'posts' => $this->mapRecentPosts(
+                    $this->fetchRecentPostModels([(int) $board->id], $fetchLimit, $fetchLimit, $extensions)
+                ),
+            ])->values()->all();
+        }
+
+        return $this->mapRecentPosts(
+            $this->fetchRecentPostModels($boards->pluck('id')->map(fn ($id) => (int) $id)->all(), $fetchLimit, $fetchLimit, $extensions)
+        );
+    }
+
+    /**
+     * 최근 게시글 모델을 게시판별 하위 쿼리 UNION 으로 뽑습니다.
+     *
+     * `board_id IN (...)` 한 쿼리로 바꾸면 횡단 정렬 인덱스가 `board_id` 를 선두에 두지 않아
+     * 정렬이 filesort 로 떨어진다 — 게시판별 하위 쿼리(인덱스 활용) 뒤 UNION ALL 을 유지한다.
+     *
+     * @param  array<int, int>  $boardIds  대상 게시판 ID
+     * @param  int  $perBoardLimit  게시판별 하위 쿼리에서 뽑을 개수
+     * @param  int  $totalLimit  합친 뒤 남길 개수
+     * @param  PostQueryExtensions|null  $extensions  목록 쿼리 확장 조건
+     * @return \Illuminate\Support\Collection<int, Post> 게시글 모델 컬렉션 (최신순)
+     */
+    private function fetchRecentPostModels(array $boardIds, int $perBoardLimit, int $totalLimit, ?PostQueryExtensions $extensions)
+    {
+        // 반응 합계는 이 캐시 컬럼에서 나온다 — 빼면 위젯에서만 반응이 항상 0/누락된다.
+        // status·content_thumbnail_url 은 썸네일 판정에 쓴다.
+        $columns = ['id', 'board_id', 'user_id', 'title', 'author_name', 'created_at', 'view_count', 'is_secret', 'status', 'content_thumbnail_url', 'comments_count', 'reaction_counts'];
+
+        $subQueries = collect($boardIds)->map(
             fn ($boardId) => Post::query()
                 ->select($columns)
                 ->where('board_id', $boardId)
@@ -255,11 +313,10 @@ class BoardRepository implements BoardRepositoryInterface
                 ->whereNull('parent_id')
                 ->where('status', 'published')
                 // 비밀글도 제목은 공개한다(본문만 보호) — 2026-02-04 확정 정책. 목록/검색/홈과 동일.
-                // 게시판별 열람 권한은 BoardService::getCachedRecentPosts 가 응답 시점에 적용한다.
                 // 확장 조건은 합치기(unionAll) 전 게시판별 하위 쿼리에 건다 — 걸러진 뒤의 최신 N건을 고른다.
                 ->tap(fn ($q) => $extensions?->apply('recent', $q))
                 ->orderBy('created_at', 'desc')
-                ->limit($limit)
+                ->limit($perBoardLimit)
         );
 
         $unionQuery = $subQueries->shift();
@@ -270,18 +327,32 @@ class BoardRepository implements BoardRepositoryInterface
         $postIds = DB::query()
             ->fromSub($unionQuery, 'sub')
             ->orderBy('created_at', 'desc')
-            ->limit($limit)
+            ->limit($totalLimit)
             ->pluck('id');
 
-        $posts = Post::query()
+        return Post::query()
             // 반응 게이트 판정에 use_reaction/active_reaction_types 가 필요하다
-            ->with('board:id,slug,name,use_reaction,active_reaction_types')
+            ->with(['board:id,slug,name,use_reaction,active_reaction_types', 'thumbnailAttachment:id,post_id,hash,mime_type,collection,order'])
             ->select($columns)
             ->whereIn('id', $postIds)
             ->orderBy('created_at', 'desc')
             ->get();
+    }
 
+    /**
+     * 최근 게시글 모델을 캐시에 담을 배열로 바꿉니다.
+     *
+     * 썸네일은 **URL 을 담지 않는다** — 보호 글(비밀글) 썸네일은 30분 한시 서명 URL 이라 24시간
+     * 공용 캐시에 앉으면 만료되고 비열람자에게도 샌다. 첨부 해시와 보호 여부만 담고
+     * URL 은 응답 시점에 {@see PostThumbnailUrl} 가 만든다.
+     *
+     * @param  \Illuminate\Support\Collection<int, Post>  $posts  게시글 모델 컬렉션
+     * @return array<int, array<string, mixed>> 캐시용 항목 목록
+     */
+    private function mapRecentPosts($posts): array
+    {
         $newHours = g7_module_settings('sirsoft-board', 'basic_defaults.new_display_hours', 24);
+        $dateFormat = g7_module_settings('sirsoft-board', 'display.date_display_format', 'standard');
 
         return $posts->map(fn ($post) => [
             'id' => $post->id,
@@ -293,7 +364,7 @@ class BoardRepository implements BoardRepositoryInterface
             'author_name' => $post->user_id === null ? $post->author_name : null,
             '_author' => $this->authorMarker($post, (int) $post->board_id),
             'created_at' => $this->formatCreatedAt($post->created_at),
-            'created_at_formatted' => $this->formatCreatedAtFormat($post->created_at, g7_module_settings('sirsoft-board', 'display.date_display_format', 'standard')),
+            'created_at_formatted' => $this->formatCreatedAtFormat($post->created_at, $dateFormat),
             'view_count' => $post->view_count,
             'comment_count' => $post->comments_count ?? 0,
             ...$this->reactionTotalFor($post, $post->board),
@@ -303,6 +374,12 @@ class BoardRepository implements BoardRepositoryInterface
             '_created_at' => $post->created_at?->toIso8601String(),
             // 읽기 스코프(본인만·소유역할) 판정용 작성자 ID — 응답 전에 뺀다
             '_owner_id' => $post->user_id !== null ? (int) $post->user_id : null,
+            // 썸네일 조립 재료 — 응답 전에 빼고 thumbnail_url 로 바꾼다
+            '_thumbnail' => [
+                'hash' => $post->thumbnailAttachment?->hash,
+                'content_url' => $post->content_thumbnail_url,
+                'protected' => (bool) $post->is_secret || $post->status === PostStatus::Blinded,
+            ],
         ])->toArray();
     }
 

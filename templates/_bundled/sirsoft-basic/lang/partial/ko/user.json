@@ -117,6 +117,13 @@
   "home": {
     "page_title": "홈"
   },
+  "popular_searches": {
+    "title": "인기검색어",
+    "rank": "순위",
+    "count": "검색 횟수",
+    "period_today": "오늘",
+    "empty": "아직 검색 기록이 없습니다."
+  },
   "visitor_counter": {
     "title": "방문자",
     "today": "오늘",

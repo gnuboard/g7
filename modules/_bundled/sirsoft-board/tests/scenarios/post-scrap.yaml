@@ -34,7 +34,7 @@ description: |
 axes:
   action: [toggle_add, toggle_remove, mypage_list, mypage_delete, mypage_search, mypage_bulk_delete]
   actor: [owner, guest, other_user]
-  board_setting: [use_scrap_on, use_scrap_off, inactive, board_deleted]
+  board_setting: [use_scrap_on, use_scrap_off, inactive, board_deleted, unreadable]
   post_state: [alive, soft_deleted]
   post_scope: [same_board, other_board]
   search_field: [title_content, title, content]
@@ -88,11 +88,17 @@ effects:
   - mypage_single_delete_works_for_disabled_row
   # 2026-09-14 — 세 상태(정상·스크랩 중지·삭제글)의 행 구분
   - mypage_list_flags_scrap_disabled_board
-  - mypage_list_flags_inactive_board
+  - mypage_list_excludes_inactive_board
   - mypage_list_keeps_scraps_of_deleted_board
   - mypage_list_marks_scrap_disabled_row
   - mypage_list_marks_deleted_board_row
   - mypage_list_testids_cover_pc_and_mobile
+  # 2026-11-30 — 담은 뒤 읽기 권한을 잃은 게시판의 스크랩은 목록·개수에서 빠진다
+  - unreadable_board_scraps_absent_from_list
+  - unreadable_board_scraps_absent_from_total
+  - inactive_board_scraps_absent
+  - null_board_scraps_preserved
+  - same_filter_with_and_without_search
   # 기존 화면 계약(이번에 마킹을 채우며 명시)
   - mypage_delete_opens_confirm_modal
   - mypage_list_pagination_always_visible
@@ -106,10 +112,33 @@ effects:
   - mypage_scrap_modal_buttons_show_pointer
   - mypage_scrap_bulk_button_says_remove
 
+  # 화면 실측 (9-2 E 스크랩)
+  - scrap_add_updates_list_and_count
+  - scrap_remove_updates_list_and_count
+  - scrap_count_matches_the_list
+  - scrap_exclusion_matches_my_activity
+  - scrap_list_renders_on_mobile_dark_en
+  - scrap_keeps_rows_whose_board_is_gone
+  # 사이트맵 실측 (9-2 E 사이트맵) — 같은 전수조사 처치라 한 spec 이 둘을 함께 잰다
+  - sitemap_repeat_request_returns_the_same_urls
+  - sitemap_ignores_the_viewer_session
+  - sitemap_empty_section_is_valid_xml
+
 test_files:
   - modules/_bundled/sirsoft-board/tests/Feature/User/PostScrapApiTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/User/PostScrapReadPermissionTest.php
   - templates/_bundled/sirsoft-basic/__tests__/layouts/board-scrap.test.tsx
   - modules/_bundled/sirsoft-board/tests/Playwright/specs/user/board-scrap.spec.ts
+  - tests/Playwright/specs/user/scrap-sitemap-matrix.spec.ts
+
+e2e:
+  - spec: tests/Playwright/specs/user/scrap-sitemap-matrix.spec.ts
+    axes: [viewer]
+    reason: |
+      Feature 시험은 제외 판정과 `board_id` NULL 보존을 각각 잠근다. 그 사이의 배선 —
+      목록과 개수 배지가 같은 수를 보이는지, 형제 화면(내 활동)을 오가도 같은 집합인지,
+      좁은 폭·다크·영문에서 쓸 수 있는지 — 는 브라우저에서만 드러난다. 사이트맵은 같은
+      전수조사 처치의 다른 한쪽이라 같은 spec 이 재요청·로그인 상태 축을 함께 잰다.
 
 validation:
   audit_rule: test-scenario-coverage

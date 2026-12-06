@@ -1,4 +1,115 @@
 {
+  "componentCapabilities": {
+    "sirsoft-board.LatestPosts": {
+      "label": "$t:sirsoft-board.editor.palette.latest_posts.label",
+      "coreProps": [
+        "id"
+      ],
+      "dataProps": [
+        {
+          "propKey": "posts",
+          "shape": "array",
+          "label": "$t:sirsoft-board.editor.props.latest_posts.posts",
+          "itemFields": [
+            "id",
+            "board_slug",
+            "board_name",
+            "title",
+            "author_name",
+            "created_at",
+            "comment_count",
+            "is_secret",
+            "is_new",
+            "thumbnail_url"
+          ]
+        },
+        {
+          "propKey": "groups",
+          "shape": "array",
+          "label": "$t:sirsoft-board.editor.props.latest_posts.groups",
+          "itemFields": [
+            "board",
+            "posts"
+          ]
+        }
+      ],
+      "propControls": [
+        "lpView",
+        "lpGrouped",
+        "lpTitleLength",
+        "lpShowBoardName",
+        "lpShowDate",
+        "lpShowCommentCount"
+      ],
+      "styleControls": [
+        "marginAll",
+        "width"
+      ]
+    }
+  },
+  "componentPalette": {
+    "comment": "확장 컴포넌트는 레지스트리 등록 이름(`{모듈식별자}.{이름}`)을 그대로 키로 쓴다. `controls`·`nesting` 은 템플릿 소유라 모듈이 선언하지 않는다(감사 규칙이 막는다).",
+    "groups": [
+      {
+        "comment": "`kind` 는 팔레트 묶음 탭의 키다 — 템플릿이 쓰는 `design`·`data` 와 겹치면 뒤에 병합된 이 묶음 탭이 앞 묶음 내용을 그려 자기 항목이 탭에서 사라진다. 확장은 `content` 를 쓴다(hello_module·hero_section·social_login 선례).",
+        "label": "$t:sirsoft-board.editor.palette.group",
+        "kind": "content",
+        "components": [
+          "sirsoft-board.LatestPosts"
+        ]
+      }
+    ],
+    "entries": {
+      "sirsoft-board.LatestPosts": {
+        "label": "$t:sirsoft-board.editor.palette.latest_posts.label",
+        "requiresDefaultNode": true,
+        "defaultNode": {
+          "type": "composite",
+          "name": "sirsoft-board.LatestPosts",
+          "if": "{{_global.activeModules?.includes('sirsoft-board') ?? true}}",
+          "comment": "게시판 모듈이 꺼진 사이트에서는 **블록 자체를 그리지 않는다** — 데이터소스 게이트만으로는 목록만 비고 상자는 그대로 서서, 방문자가 「아직 글이 없습니다」 한 줄만 든 상자를 보고 운영자는 그것이 「글이 0건」인지 「기능이 꺼짐」인지 화면에서 가릴 수 없다. 홈 조각이 같은 목록에 거는 조건과 같은 자리다(14차 검증, 제품 결정 「편집기 블록도 꺼지면 숨기기」).\n\n`?? true` 는 편집기 캔버스를 지킨다 — 표본 전역에 활성 모듈 목록이 없어도 조건이 참이 되어, 운영자가 블록을 떨궈 놓는 순간 캔버스에서 사라지지 않는다. 형제 템플릿의 인기검색어는 설정 키를 쓰므로 그 키를 표본 전역에 켠 값으로 선언해야 했지만, 이 조건은 그 보정이 조건식 안에 들어 있다.",
+          "props": {
+            "posts": "{{latest_posts?.data ?? []}}",
+            "groups": "{{latest_posts?.data ?? []}}",
+            "view": "list",
+            "grouped": false,
+            "titleLength": 0,
+            "showBoardName": true,
+            "showDate": true,
+            "showCommentCount": true,
+            "emptyText": "$t:sirsoft-board.latest_posts.empty",
+            "labels": {
+              "new": "$t:sirsoft-board.latest_posts.badge_new",
+              "secret": "$t:sirsoft-board.latest_posts.secret",
+              "comments": "$t:sirsoft-board.latest_posts.comments"
+            }
+          }
+        },
+        "defaultDataSources": [
+          {
+            "id": "latest_posts",
+            "label_key": "$t:sirsoft-board.editor.data_source.latest_posts",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-board/boards/posts/recent",
+            "method": "GET",
+            "auth_mode": "optional",
+            "loading_strategy": "progressive",
+            "if": "{{_global.activeModules?.includes('sirsoft-board') ?? true}}",
+            "comment": "게시판 모듈이 꺼지면 부르지 않고, 실패에 대비한 기본값(fallback)은 두지 않는다 — 빈 목록을 기본값으로 두면 404 를 삼킨 뒤 그 빈 목록이 「응답이 도착했는가」 판정을 통과해, 꺼진 사이트에도 빈 문구만 든 상자가 선다. 그러면 「글이 0건」과 「모듈 꺼짐·고장」이 방문자에게 같은 화면이 된다.\n\n개수(`limit`)는 여기 두어도 된다 — 이 API 는 운영자 설정을 읽지 않고 자체 기본값 5 를 쓰므로, 설정 「대시보드 TOP N」을 읽는 인기검색어와 달리 개수를 보내도 운영자가 고친 값을 가리지 않는다.",
+            "params": {
+              "limit": 5,
+              "group": false
+            },
+            "errorHandling": {
+              "404": {
+                "handler": "suppress"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "moduleId": "sirsoft-board",
   "version": "1.0.0",
@@ -10,8 +121,114 @@
     }
   },
   "sampleData": {
-    "comment": "실제 ID(admin): boards/posts/post/reports/report_detail + 사용자 게시판 페이지 byEndpointPattern(api/modules/sirsoft-board/boards/*). 계획서 추정(board_activity/user_comments 등 미존재) 정정.",
+    "comment": "실제 ID(admin): boards/posts/post/reports/report_detail + 사용자 게시판 페이지 byEndpointPattern(api/modules/sirsoft-board/boards/*). 계획서 추정(board_activity/user_comments 등 미존재) 정정. latest_posts 항목은 **평탄 행과 게시판 묶음을 겸한다** — 표본은 데이터소스 id 하나로 해소되는데(sampleDataProvider 우선순위 1) 최신글 위젯의 posts·groups 두 prop 이 그 한 소스를 함께 바라본다. 묶음 모양이 없으면 「게시판별 묶기」를 켠 캔버스가 오류 없이 「아직 글이 없습니다」로 떠, 수용 기준 「편집기 미리보기 = 실제 화면」이 묶음 축에서 깨진다. 그래서 항목마다 자기 글 필드(평탄 렌더용)와 board·posts(묶음 렌더용)를 함께 싣는다. 런타임은 group 파라미터가 응답 모양을 정하므로 이 겸용이 필요 없다.",
     "byDataSourceId": {
+      "latest_posts": {
+        "data": [
+          {
+            "id": 101,
+            "board_slug": "free",
+            "board_name": "자유게시판",
+            "title": "표본 제목 1 — 최신글 위젯 미리보기",
+            "author_name": "홍길동",
+            "created_at": "1시간 전",
+            "comment_count": 2,
+            "is_secret": false,
+            "is_new": true,
+            "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+            "board": {
+              "slug": "free",
+              "name": "자유게시판"
+            },
+            "posts": [
+              {
+                "id": 101,
+                "board_slug": "free",
+                "board_name": "자유게시판",
+                "title": "표본 제목 1 — 최신글 위젯 미리보기",
+                "author_name": "홍길동",
+                "created_at": "1시간 전",
+                "comment_count": 2,
+                "is_secret": false,
+                "is_new": true,
+                "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E"
+              },
+              {
+                "id": 104,
+                "board_slug": "free",
+                "board_name": "자유게시판",
+                "title": "표본 제목 4",
+                "author_name": "이영희",
+                "created_at": "2시간 전",
+                "comment_count": 1,
+                "is_secret": false,
+                "is_new": false,
+                "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E"
+              }
+            ]
+          },
+          {
+            "id": 102,
+            "board_slug": "notice",
+            "board_name": "공지사항",
+            "title": "표본 제목 2",
+            "author_name": "관리자",
+            "created_at": "3시간 전",
+            "comment_count": 0,
+            "is_secret": false,
+            "is_new": false,
+            "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+            "board": {
+              "slug": "notice",
+              "name": "공지사항"
+            },
+            "posts": [
+              {
+                "id": 102,
+                "board_slug": "notice",
+                "board_name": "공지사항",
+                "title": "표본 제목 2",
+                "author_name": "관리자",
+                "created_at": "3시간 전",
+                "comment_count": 0,
+                "is_secret": false,
+                "is_new": false,
+                "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E"
+              }
+            ]
+          },
+          {
+            "id": 103,
+            "board_slug": "qna",
+            "board_name": "Q&A",
+            "title": "표본 제목 3 — 비밀글",
+            "author_name": "김철수",
+            "created_at": "어제",
+            "comment_count": 3,
+            "is_secret": true,
+            "is_new": false,
+            "thumbnail_url": null,
+            "board": {
+              "slug": "qna",
+              "name": "Q&A"
+            },
+            "posts": [
+              {
+                "id": 103,
+                "board_slug": "qna",
+                "board_name": "Q&A",
+                "title": "표본 제목 3 — 비밀글",
+                "author_name": "김철수",
+                "created_at": "어제",
+                "comment_count": 3,
+                "is_secret": true,
+                "is_new": false,
+                "thumbnail_url": null
+              }
+            ]
+          }
+        ]
+      },
       "identityCheckpoints": {
         "data": {
           "checkpoints": [
@@ -249,7 +466,7 @@
               "reply_count": 2,
               "attachment_count": 3,
               "has_attachment": true,
-              "thumbnail": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+              "thumbnail": null,
               "parent_id": null,
               "depth": 0,
               "is_reply": false,
@@ -464,7 +681,7 @@
           "reply_count": 1,
           "attachment_count": 3,
           "has_attachment": true,
-          "thumbnail": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+          "thumbnail": null,
           "parent_id": null,
           "depth": 0,
           "is_reply": false,
@@ -534,7 +751,7 @@
               "collection": "attachments",
               "order": 0,
               "download_url": "/api/modules/sirsoft-board/boards/free/attachment/img-hash-1/download",
-              "preview_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+              "preview_url": null,
               "is_image": true,
               "meta": null
             },
@@ -1412,7 +1629,7 @@
               "collection": "attachments",
               "order": 0,
               "download_url": "/api/modules/sirsoft-board/boards/free/attachment/img-hash-1/download",
-              "preview_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+              "preview_url": null,
               "is_image": true,
               "meta": null
             }
@@ -2464,7 +2681,7 @@
                     "reply_count": 0,
                     "attachment_count": 0,
                     "has_attachment": false,
-                    "thumbnail": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+                    "thumbnail": null,
                     "parent_id": null,
                     "depth": 0,
                     "is_reply": false,

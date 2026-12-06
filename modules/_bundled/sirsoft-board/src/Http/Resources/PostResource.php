@@ -22,6 +22,7 @@ use Modules\Sirsoft\Board\Repositories\Contracts\ReportRepositoryInterface;
 use Modules\Sirsoft\Board\Services\PostContentMediaService;
 use Modules\Sirsoft\Board\Support\BoardPermissionCacheKeys;
 use Modules\Sirsoft\Board\Support\PostContentGate;
+use Modules\Sirsoft\Board\Support\PostThumbnailUrl;
 use Modules\Sirsoft\Board\Support\SecretContentGate;
 use Modules\Sirsoft\Board\Support\SecretThreadAccess;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
@@ -395,27 +396,6 @@ class PostResource extends BaseApiResource
     }
 
     /**
-     * 썸네일 이미지 URL을 반환합니다.
-     *
-     * @param  string|null  $slug  게시판 슬러그 (서명 주소 발급용)
-     * @param  bool  $signed  한시 서명 주소 발급 여부
-     * @return string|null 썸네일 URL
-     */
-    private function getThumbnailUrl(?string $slug = null, bool $signed = false): ?string
-    {
-        $attachments = is_array($this->attachments) ? collect($this->attachments) : $this->attachments;
-        $firstImage = $attachments
-            ?->filter(fn ($attachment) => InlineMediaPolicy::isInlineImage($attachment?->mime_type))
-            ?->first();
-
-        if ($firstImage && $signed && $slug && $firstImage->hash) {
-            return $firstImage->previewUrlForSlug($slug, signed: true);
-        }
-
-        return $firstImage?->preview_url ?? null;
-    }
-
-    /**
      * 썸네일 URL을 관계 로딩 상태에 따라 반환합니다.
      *
      * thumbnailAttachment(경량 hasOne) 우선, attachments(전체) fallback.
@@ -426,44 +406,56 @@ class PostResource extends BaseApiResource
      */
     private function getThumbnailUrlFromRelations(): ?string
     {
-        // 보안: 비밀글은 썸네일 URL 자체를 방출하지 않는다 — 서빙은 이미 차단되어 이미지가 보이지는
-        // 않지만, URL 에 실린 첨부 해시가 목록·상세 응답으로 나가 있었다.
-        // 판정은 첨부 목록과 같은 SecretContentGate(SSoT)를 쓴다. 필드는 남기고 값만 가린다.
-        // 본문 캐시 폴백도 반드시 이 게이트 뒤 — 에디터 이미지는 공개 hash 서빙이라
-        // 첨부와 달리 서빙측 차단이 없어, 이 게이트가 유일한 차단선이다.
-        if ($this->is_secret && ! $this->canViewSecretContent(request())) {
-            return null;
-        }
-
         $slug = request()->route('slug') ?? ($this->relationLoaded('board') ? $this->board?->slug : null);
 
-        // 블라인드 글: 첨부 서빙은 작성자·게시판 관리자만 받으므로 다른 사람 목록에는 썸네일 주소를 싣지 않는다.
-        // 실으면 카드형·갤러리형 목록 이미지가 깨지고(미리보기 403), 본문 이미지 폴백은 공개 서빙이라 그대로 새어 나간다.
-        if ($this->status === PostStatus::Blinded && ! $this->canViewBlindedContent(request(), $slug)) {
+        // 보호 글(비밀글·블라인드 글)의 노출 판정과 URL 조립은 공유 지점에 있다
+        // ({@see PostThumbnailUrl}) — 횡단 최근글 목록과 같은 규칙을 쓴다.
+        // 여기서는 게이트 판정(비밀글은 SecretContentGate, 블라인드 글은 작성자·게시판 관리자)과
+        // 관계 로딩 상태에 따른 대표 첨부 해석만 맡는다.
+        $isBlinded = $this->status === PostStatus::Blinded;
+        $protected = (bool) $this->is_secret || $isBlinded;
+
+        $viewerMayView = (! $this->is_secret || $this->canViewSecretContent(request()))
+            && (! $isBlinded || $this->canViewBlindedContent(request(), $slug));
+
+        return PostThumbnailUrl::resolve(
+            $slug,
+            $protected,
+            $viewerMayView,
+            $this->resolveThumbnailAttachmentHash(),
+            $this->content_thumbnail_url
+        );
+    }
+
+    /**
+     * 관계 로딩 상태에 따라 대표 이미지 첨부의 해시를 해석합니다.
+     *
+     * 목록용 경량 관계(thumbnailAttachment) 우선, 상세처럼 attachments 가 적재된 경우는 그 안의
+     * 첫 인라인 이미지로 폴백한다. 어느 쪽도 적재되지 않았으면 추가 조회 없이 null 이다 —
+     * 지연 로딩으로 N+1 을 만들지 않는다.
+     *
+     * @return string|null 대표 이미지 첨부 해시
+     */
+    private function resolveThumbnailAttachmentHash(): ?string
+    {
+        if ($this->relationLoaded('thumbnailAttachment') && $this->thumbnailAttachment) {
+            $hash = $this->thumbnailAttachment->hash;
+
+            return $hash !== null && $hash !== '' ? (string) $hash : null;
+        }
+
+        if (! $this->relationLoaded('attachments')) {
             return null;
         }
 
-        $url = null;
+        $attachments = is_array($this->attachments) ? collect($this->attachments) : $this->attachments;
+        $firstImage = $attachments
+            ?->filter(fn ($attachment) => InlineMediaPolicy::isInlineImage($attachment?->mime_type))
+            ?->first();
 
-        // 비밀글·블라인드 글 썸네일은 서빙이 열람 권한자 인증을 요구하는데 <img> 요청에는 토큰이 실리지 않는다 —
-        // 상세의 첨부처럼 서명 주소로 내보내야 작성자·관리자 목록에서도 이미지가 보인다. 여기까지 온 비밀글·블라인드 글은
-        // 위 게이트를 통과한 열람 권한자 응답이다.
-        $signed = $this->is_secret || $this->status === PostStatus::Blinded;
+        $hash = $firstImage?->hash;
 
-        // 목록용 경량 관계 우선 — slug를 직접 전달하여 Board::find() N+1 방지
-        if ($this->relationLoaded('thumbnailAttachment') && $this->thumbnailAttachment) {
-            $attachment = $this->thumbnailAttachment;
-
-            if ($slug && $attachment->hash) {
-                $url = $attachment->previewUrlForSlug($slug, signed: $signed);
-            }
-        } elseif ($this->relationLoaded('attachments')) {
-            // 상세 페이지 등에서 attachments가 로딩된 경우 fallback
-            $url = $this->getThumbnailUrl($slug, $signed);
-        }
-
-        // 이미지 첨부가 없을 때만 본문 첫 내부 이미지 캐시 폴백 (첨부 우선 정책)
-        return $url ?? ($this->content_thumbnail_url ?: null);
+        return $hash !== null && $hash !== '' ? (string) $hash : null;
     }
 
     /**

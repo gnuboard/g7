@@ -209,6 +209,7 @@ return [
     'report' => [
         'fetch_success' => 'Loaded the report.',
         'inactive_dimension' => ':key (inactive extension)',
+        'labels_delete_success' => 'Deleted :count search term(s).',
     ],
     'series' => [
         'fetch_success' => 'Loaded the trend series.',
@@ -260,6 +261,10 @@ return [
         'fetch_success' => 'Loaded the online visitor count.',
         'disabled' => 'The public online visitor count is turned off.',
     ],
+    'popular_search' => [
+        'fetch_success' => 'Loaded the popular search terms.',
+        'disabled' => 'Showing popular searches on the user screen is turned off.',
+    ],
     // Field names in validation messages — settings fields match the admin analytics settings screen
     'attributes' => [
         'enabled' => 'visitor analytics collection',
@@ -308,6 +313,13 @@ return [
         'report_monthly_enabled' => 'monthly report email',
         'public_summary_enabled' => 'public visitor counter',
         'public_online_enabled' => 'public online visitor count',
+        'public_popular_search_enabled' => 'popular searches on the site',
+        'search_blocked_words' => 'blocked words for popular searches',
+        'search_retention_days' => 'search term retention',
+        'labels' => 'search terms',
+        'period' => 'period',
+        'limit' => 'count',
+        'also_block' => 'add to blocked words',
         'preset' => 'period preset',
         'from' => 'start date',
         'to' => 'end date',

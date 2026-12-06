@@ -716,6 +716,39 @@
     },
     "vc_online": {
       "label": "現在"
+    },
+    "lp_view": {
+      "label": "表示形式",
+      "list": "リスト",
+      "thumbnail": "サムネイル",
+      "card": "カード"
+    },
+    "lp_grouped": {
+      "label": "掲示板ごとに分ける"
+    },
+    "lp_title_length": {
+      "label": "タイトルの最大文字数 (0 は制限なし)"
+    },
+    "lp_show_board_name": {
+      "label": "掲示板名を表示"
+    },
+    "lp_show_date": {
+      "label": "日付を表示"
+    },
+    "lp_show_comment_count": {
+      "label": "コメント数を表示"
+    },
+    "ps_period": {
+      "label": "期間の表示名"
+    },
+    "ps_show_count": {
+      "label": "検索回数を表示"
+    },
+    "ps_link_to_search": {
+      "label": "検索結果へリンク"
+    },
+    "ps_empty_text": {
+      "label": "0件のときの文言"
     }
   },
   "component": {
@@ -776,7 +809,13 @@
     "product_rail": "横並び商品リスト",
     "chip_rows": "カテゴリチップ列",
     "mobile_buy_bar": "下部購入バー",
-    "bottom_sheet": "ボトムシート"
+    "bottom_sheet": "ボトムシート",
+    "latest_posts": {
+      "label": "最新の投稿",
+      "posts": "投稿一覧",
+      "groups": "掲示板ごとのまとまり"
+    },
+    "popular_searches": "人気検索語"
   },
   "action": {
     "go_to_page": {
@@ -1164,7 +1203,10 @@
     "visitor_yesterday": "昨日の訪問",
     "visitor_max": "最大訪問",
     "visitor_total": "全訪問",
-    "visitor_online": "現在の接続"
+    "visitor_online": "現在の接続",
+    "popular_search_terms": "検索語一覧",
+    "popular_search_keyword": "検索語",
+    "popular_search_count": "検索回数"
   },
   "state_label": {
     "current_user": "現在のユーザー",
@@ -1252,6 +1294,7 @@
     "myReviews": "マイレビュー一覧",
     "myActivity": "マイアクティビティ記録",
     "visitor_online": "現在の接続者数",
-    "boardNewList": "新着まとめ一覧"
+    "boardNewList": "新着まとめ一覧",
+    "popular_searches": "人気検索語"
   }
 }

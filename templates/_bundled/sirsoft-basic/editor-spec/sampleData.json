@@ -1,6 +1,396 @@
 {
   "comment": "sirsoft-basic 템플릿 직속 데이터소스(실제 layout data_sources ID 기준 — user/userNotifications/searchResults/profile/userProfile). 게시판/이커머스/페이지 도메인 데이터는 각 모듈 editor-spec 이 SSoT, 본 블록은 모듈 미설치 시 폴백.",
   "byDataSourceId": {
+    "popular_searches": {
+      "data": [
+        {
+          "keyword": "그누보드",
+          "count": 128
+        },
+        {
+          "keyword": "레이아웃 편집기",
+          "count": 96
+        },
+        {
+          "keyword": "게시판 스킨",
+          "count": 74
+        },
+        {
+          "keyword": "결제 연동",
+          "count": 51
+        },
+        {
+          "keyword": "회원가입",
+          "count": 33
+        }
+      ]
+    },
+    "popular_searches_2": {
+      "data": [
+        {
+          "keyword": "그누보드",
+          "count": 128
+        },
+        {
+          "keyword": "레이아웃 편집기",
+          "count": 96
+        },
+        {
+          "keyword": "게시판 스킨",
+          "count": 74
+        },
+        {
+          "keyword": "결제 연동",
+          "count": 51
+        },
+        {
+          "keyword": "회원가입",
+          "count": 33
+        }
+      ]
+    },
+    "popular_searches_3": {
+      "data": [
+        {
+          "keyword": "그누보드",
+          "count": 128
+        },
+        {
+          "keyword": "레이아웃 편집기",
+          "count": 96
+        },
+        {
+          "keyword": "게시판 스킨",
+          "count": 74
+        },
+        {
+          "keyword": "결제 연동",
+          "count": 51
+        },
+        {
+          "keyword": "회원가입",
+          "count": 33
+        }
+      ]
+    },
+    "latest_posts_3": {
+      "data": [
+        {
+          "id": 101,
+          "board_slug": "free",
+          "board_name": "자유게시판",
+          "title": "표본 제목 1 — 최신글 위젯 미리보기",
+          "author_name": "홍길동",
+          "created_at": "1시간 전",
+          "comment_count": 2,
+          "is_secret": false,
+          "is_new": true,
+          "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+          "board": {
+            "slug": "free",
+            "name": "자유게시판"
+          },
+          "posts": [
+            {
+              "id": 101,
+              "board_slug": "free",
+              "board_name": "자유게시판",
+              "title": "표본 제목 1 — 최신글 위젯 미리보기",
+              "author_name": "홍길동",
+              "created_at": "1시간 전",
+              "comment_count": 2,
+              "is_secret": false,
+              "is_new": true,
+              "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E"
+            },
+            {
+              "id": 104,
+              "board_slug": "free",
+              "board_name": "자유게시판",
+              "title": "표본 제목 4",
+              "author_name": "이영희",
+              "created_at": "2시간 전",
+              "comment_count": 1,
+              "is_secret": false,
+              "is_new": false,
+              "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E"
+            }
+          ]
+        },
+        {
+          "id": 102,
+          "board_slug": "notice",
+          "board_name": "공지사항",
+          "title": "표본 제목 2",
+          "author_name": "관리자",
+          "created_at": "3시간 전",
+          "comment_count": 0,
+          "is_secret": false,
+          "is_new": false,
+          "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+          "board": {
+            "slug": "notice",
+            "name": "공지사항"
+          },
+          "posts": [
+            {
+              "id": 102,
+              "board_slug": "notice",
+              "board_name": "공지사항",
+              "title": "표본 제목 2",
+              "author_name": "관리자",
+              "created_at": "3시간 전",
+              "comment_count": 0,
+              "is_secret": false,
+              "is_new": false,
+              "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E"
+            }
+          ]
+        },
+        {
+          "id": 103,
+          "board_slug": "qna",
+          "board_name": "Q&A",
+          "title": "표본 제목 3 — 비밀글",
+          "author_name": "김철수",
+          "created_at": "어제",
+          "comment_count": 3,
+          "is_secret": true,
+          "is_new": false,
+          "thumbnail_url": null,
+          "board": {
+            "slug": "qna",
+            "name": "Q&A"
+          },
+          "posts": [
+            {
+              "id": 103,
+              "board_slug": "qna",
+              "board_name": "Q&A",
+              "title": "표본 제목 3 — 비밀글",
+              "author_name": "김철수",
+              "created_at": "어제",
+              "comment_count": 3,
+              "is_secret": true,
+              "is_new": false,
+              "thumbnail_url": null
+            }
+          ]
+        }
+      ]
+    },
+    "latest_posts_2": {
+      "data": [
+        {
+          "id": 101,
+          "board_slug": "free",
+          "board_name": "자유게시판",
+          "title": "표본 제목 1 — 최신글 위젯 미리보기",
+          "author_name": "홍길동",
+          "created_at": "1시간 전",
+          "comment_count": 2,
+          "is_secret": false,
+          "is_new": true,
+          "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+          "board": {
+            "slug": "free",
+            "name": "자유게시판"
+          },
+          "posts": [
+            {
+              "id": 101,
+              "board_slug": "free",
+              "board_name": "자유게시판",
+              "title": "표본 제목 1 — 최신글 위젯 미리보기",
+              "author_name": "홍길동",
+              "created_at": "1시간 전",
+              "comment_count": 2,
+              "is_secret": false,
+              "is_new": true,
+              "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E"
+            },
+            {
+              "id": 104,
+              "board_slug": "free",
+              "board_name": "자유게시판",
+              "title": "표본 제목 4",
+              "author_name": "이영희",
+              "created_at": "2시간 전",
+              "comment_count": 1,
+              "is_secret": false,
+              "is_new": false,
+              "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E"
+            }
+          ]
+        },
+        {
+          "id": 102,
+          "board_slug": "notice",
+          "board_name": "공지사항",
+          "title": "표본 제목 2",
+          "author_name": "관리자",
+          "created_at": "3시간 전",
+          "comment_count": 0,
+          "is_secret": false,
+          "is_new": false,
+          "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+          "board": {
+            "slug": "notice",
+            "name": "공지사항"
+          },
+          "posts": [
+            {
+              "id": 102,
+              "board_slug": "notice",
+              "board_name": "공지사항",
+              "title": "표본 제목 2",
+              "author_name": "관리자",
+              "created_at": "3시간 전",
+              "comment_count": 0,
+              "is_secret": false,
+              "is_new": false,
+              "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E"
+            }
+          ]
+        },
+        {
+          "id": 103,
+          "board_slug": "qna",
+          "board_name": "Q&A",
+          "title": "표본 제목 3 — 비밀글",
+          "author_name": "김철수",
+          "created_at": "어제",
+          "comment_count": 3,
+          "is_secret": true,
+          "is_new": false,
+          "thumbnail_url": null,
+          "board": {
+            "slug": "qna",
+            "name": "Q&A"
+          },
+          "posts": [
+            {
+              "id": 103,
+              "board_slug": "qna",
+              "board_name": "Q&A",
+              "title": "표본 제목 3 — 비밀글",
+              "author_name": "김철수",
+              "created_at": "어제",
+              "comment_count": 3,
+              "is_secret": true,
+              "is_new": false,
+              "thumbnail_url": null
+            }
+          ]
+        }
+      ]
+    },
+    "latest_posts": {
+      "data": [
+        {
+          "id": 101,
+          "board_slug": "free",
+          "board_name": "자유게시판",
+          "title": "표본 제목 1 — 최신글 위젯 미리보기",
+          "author_name": "홍길동",
+          "created_at": "1시간 전",
+          "comment_count": 2,
+          "is_secret": false,
+          "is_new": true,
+          "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+          "board": {
+            "slug": "free",
+            "name": "자유게시판"
+          },
+          "posts": [
+            {
+              "id": 101,
+              "board_slug": "free",
+              "board_name": "자유게시판",
+              "title": "표본 제목 1 — 최신글 위젯 미리보기",
+              "author_name": "홍길동",
+              "created_at": "1시간 전",
+              "comment_count": 2,
+              "is_secret": false,
+              "is_new": true,
+              "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E"
+            },
+            {
+              "id": 104,
+              "board_slug": "free",
+              "board_name": "자유게시판",
+              "title": "표본 제목 4",
+              "author_name": "이영희",
+              "created_at": "2시간 전",
+              "comment_count": 1,
+              "is_secret": false,
+              "is_new": false,
+              "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E"
+            }
+          ]
+        },
+        {
+          "id": 102,
+          "board_slug": "notice",
+          "board_name": "공지사항",
+          "title": "표본 제목 2",
+          "author_name": "관리자",
+          "created_at": "3시간 전",
+          "comment_count": 0,
+          "is_secret": false,
+          "is_new": false,
+          "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+          "board": {
+            "slug": "notice",
+            "name": "공지사항"
+          },
+          "posts": [
+            {
+              "id": 102,
+              "board_slug": "notice",
+              "board_name": "공지사항",
+              "title": "표본 제목 2",
+              "author_name": "관리자",
+              "created_at": "3시간 전",
+              "comment_count": 0,
+              "is_secret": false,
+              "is_new": false,
+              "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E"
+            }
+          ]
+        },
+        {
+          "id": 103,
+          "board_slug": "qna",
+          "board_name": "Q&A",
+          "title": "표본 제목 3 — 비밀글",
+          "author_name": "김철수",
+          "created_at": "어제",
+          "comment_count": 3,
+          "is_secret": true,
+          "is_new": false,
+          "thumbnail_url": null,
+          "board": {
+            "slug": "qna",
+            "name": "Q&A"
+          },
+          "posts": [
+            {
+              "id": 103,
+              "board_slug": "qna",
+              "board_name": "Q&A",
+              "title": "표본 제목 3 — 비밀글",
+              "author_name": "김철수",
+              "created_at": "어제",
+              "comment_count": 3,
+              "is_secret": true,
+              "is_new": false,
+              "thumbnail_url": null
+            }
+          ]
+        }
+      ]
+    },
     "couponZone": {
       "data": {
         "data": [

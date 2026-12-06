@@ -167,6 +167,7 @@ return [
     'report' => [
         'fetch_success' => 'レポートを読み込みました。',
         'inactive_dimension' => ':key（無効な拡張機能）',
+        'labels_delete_success' => '検索語 :count件を削除しました。',
     ],
     'series' => [
         'fetch_success' => 'トレンドを読み込みました。',
@@ -296,6 +297,13 @@ return [
         'ch' => 'クライアントヒント',
         'wd' => '自動化ブラウザフラグ',
         'public_online_enabled' => 'ユーザー画面の現在の接続者数',
+        'public_popular_search_enabled' => 'ユーザー画面の人気検索語の表示',
+        'search_blocked_words' => '人気検索語の表示禁止語',
+        'search_retention_days' => '検索語集計の保存期間',
+        'labels' => '検索語',
+        'period' => '期間',
+        'limit' => '件数',
+        'also_block' => '表示禁止語にも追加',
     ],
     'console' => [
         'anonymize' => [
@@ -379,5 +387,9 @@ return [
     'online' => [
         'fetch_success' => '現在の接続者数を読み込みました。',
         'disabled' => 'ユーザー画面の現在の接続者数表示はオフになっています。',
+    ],
+    'popular_search' => [
+        'fetch_success' => '人気検索語を読み込みました。',
+        'disabled' => 'ユーザー画面の人気検索語表示はオフになっています。',
     ],
 ];

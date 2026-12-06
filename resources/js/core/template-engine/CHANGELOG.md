@@ -5,6 +5,17 @@
 >
 > 형식: [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)
 
+## [engine-v1.100.0] - 2026-12-05
+
+### Added
+
+- (engine-v1.100.0) 팔레트 항목이 **자기가 쓰는 기본 데이터소스를 선언**할 수 있습니다(`componentPalette.entries[이름].defaultDataSources`). 선언이 있으면 그 항목을 떨궈 놓을 때 노드와 데이터소스가 **한 Undo 묶음**으로 함께 생기고 `defaultNode.props` 의 바인딩이 그 소스에 연결됩니다. 종전에는 팔레트가 노드만 넣어, 조회 결과를 그리는 블록을 놓으면 바인딩할 소스가 없어 빈 목록으로 뜨고 운영자가 「페이지 설정 > 데이터소스」에서 소스를 손으로 만들어 props 를 다시 연결해야 했습니다. 선언한 id 가 이미 쓰이고 있으면(부모 레이아웃에서 물려받은 소스 포함) 덮어쓰지 않고 `{id}_2`·`{id}_3` … 으로 비어 있는 다음 id 를 할당하며, 그 노드의 바인딩도 할당된 id 로 다시 묶입니다 — 같은 위젯을 여럿 놓으면 각각 자기 소스를 가져 서로 다른 조회 조건을 가질 수 있습니다. 데이터소스 id 는 부모·자식 레이아웃 사이에서도 유일해야 하므로(`ValidDataSourceMerge`) 상속 id 도 쓰이는 id 로 셉니다. 선언이 없는 항목은 종전처럼 노드만 삽입합니다. 확장이 올린 팔레트 항목도 같게 동작합니다. 이력 항목에 그 시점의 데이터소스 스냅샷(`HistoryEntry.dataSources`)을 함께 담아 Undo·Redo 가 노드와 소스를 같이 되돌립니다 — 담지 않으면 Undo 뒤에 쓰이지 않는 소스가 남습니다. 잠금: `layout-editor/__tests__/spec/paletteDefaultDataSources.test.ts`(13건 — id 충돌·상속 충돌·중첩 props·같은 이름 식별자 보존), `layout-editor/__tests__/components/EditorCanvasOverlay.defaultDataSource.test.tsx`(6건 — 실물 오버레이 삽입·연속 삽입·Undo·Redo·선언 없는 항목).
+- (engine-v1.100.0) 속성 패널의 「데이터 연결」 영역에서 **그 노드가 쓰는 데이터소스 설정으로 바로 갈 수 있습니다**. 바인딩한 소스 id 를 보여 주고 「설정 열기」를 누르면 페이지 설정의 [데이터] 탭에서 그 소스가 펼쳐진 상태로 열립니다. 특정 위젯의 장치가 아니라 `dataProps` 를 가진 **모든 컴포넌트**에 붙습니다. 바인딩이 없거나 가리키는 소스가 레이아웃에 없으면 「연결된 데이터소스가 없습니다」와 「데이터소스 만들기」를 보이고, 부모 레이아웃에서 물려받은 소스는 「상위 레이아웃의 데이터소스」로 알리며 「설정 열기」를 비활성(흐림·커서까지)으로 둡니다 — 그 소스는 이 레이아웃에서 고칠 수 없습니다. 소스 id 판정은 기존 바인딩 파서를 재사용하므로 `_global`·`query` 처럼 다른 소스를 가리키는 prop 에는 이 행이 생기지 않습니다. 「설정 열기」는 창을 쌓지 않고 속성 모달을 먼저 닫습니다 — 쌓으면 Esc 한 번에 두 창이 함께 닫히고 제목 id 가 겹칩니다. 행은 소스 id 앞에 **그 연결의 항목 이름**(capability `dataProps[].label`, 번역이 없으면 prop 키)을 보이고, 한 소스를 여러 항목이 함께 가리키면 그 이름들을 한 칸에 이어 보입니다 — 데이터 항목이 둘 이상인 컴포넌트(최신글 위젯의 목록·게시판 묶음)에서 id 만 보이면 무엇을 고치러 가는지 알 수 없습니다. 페이지 설정이 없는 모드(확장 편집·이터레이션 항목 편집)에서는 **진입 행 자체가 생기지 않습니다** — 진입 가능 판정을 한 곳(`canOpenPageSettings`)에 두어, 버튼을 내보낼지와 창을 열지가 갈려 「활성으로 보이는데 눌러도 아무 창이 열리지 않는」 상태가 되지 않게 했습니다. 잠금: `layout-editor/__tests__/components/DataSourceJumpLink.test.tsx`(16건 — 항목 이름 이음·행 안 배치 순서 포함), `layout-editor/__tests__/components/EditorCanvasOverlay.dataSourceJump.test.tsx`(1건 — 속성 모달이 닫히는지), `layout-editor/__tests__/components/LayoutEditorChrome.dataSourceGate.test.ts`(2건 — 페이지 설정이 없는 모드).
+
+### Fixed
+
+- (engine-v1.100.0) 「요소 추가」 팔레트에서 **같은 `kind` 를 쓴 묶음이 둘 이상이면 뒤 묶음 탭을 눌러도 앞 묶음 목록이 그려지던** 문제를 고쳤습니다. 묶음 탭의 키를 `group.kind ?? group.label` 로만 만들고 선택을 `find` 로 집어 첫 일치만 잡혔습니다. 확장 스펙은 템플릿 스펙 뒤에 concat 으로 병합되고(`mergePalette`) 번들 확장 넷이 모두 `kind:"content"` 를 쓰므로, 팔레트 컴포넌트를 올린 확장을 둘 이상 켠 사이트에서는 그 확장의 컴포넌트가 자기 탭에서 사라지고 「전체」 탭에서만 보였습니다(검증에서 게시판 모듈의 최신글 위젯으로 드러남). 이제 겹치는 키에 `#2`·`#3` … 을 붙여 묶음마다 자기 탭을 갖습니다. 잠금: `layout-editor/__tests__/components/ComponentPalette.duplicateGroupKind.test.tsx`(2건 — 탭 수와 탭별 목록).
+
 ## [engine-v1.99.5] - 2026-12-01
 
 ### Changed

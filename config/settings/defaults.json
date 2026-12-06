@@ -284,6 +284,9 @@
             "report_monthly_enabled": false,
             "public_summary_enabled": true,
             "public_online_enabled": false,
+            "public_popular_search_enabled": true,
+            "search_blocked_words": [],
+            "search_retention_days": 0,
             "visitor_cookie_days": 395
         },
         "privacy": {
@@ -619,6 +622,9 @@
                 "report_monthly_enabled": { "type": "boolean", "sensitive": false, "expose": false },
                 "public_summary_enabled": { "type": "boolean", "sensitive": false, "_comment": "사용자 화면 방문자 카운터가 렌더 여부를 판단한다" },
                 "public_online_enabled": { "type": "boolean", "sensitive": false, "_comment": "사용자 화면 방문자 카운터의 「현재」 칸이 렌더·요청 여부를 판단한다" },
+                "public_popular_search_enabled": { "type": "boolean", "sensitive": false, "_comment": "사용자 화면 인기검색어 조각이 렌더·요청 여부를 판단한다" },
+                "search_blocked_words": { "type": "array", "sensitive": false, "expose": false, "_comment": "노출 금지어 목록 자체는 공개 응답에 싣지 않는다" },
+                "search_retention_days": { "type": "integer", "sensitive": false, "expose": false },
                 "visitor_cookie_days": { "type": "integer", "sensitive": false, "expose": false }
             }
         },

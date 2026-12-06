@@ -38,6 +38,14 @@ export interface VisitorCounterProps {
   labels?: VisitorCounterLabels;
   /** 추가 CSS 클래스 */
   className?: string;
+  /**
+   * 편집기 스타일 컨트롤이 내려 주는 인라인 스타일 (루트에 적용)
+   *
+   * capability 가 「폭」을 `styleProp` 으로 선언하므로 이 prop 으로만 내려온다 — 받지 않으면
+   * 운영자가 폭을 50%·75% 로 바꿔도 아무 일이 일어나지 않고 이유도 화면에 나오지 않는다.
+   * 여백은 클래스로 적용돼 영향이 없어 더 알기 어렵다.
+   */
+  style?: React.CSSProperties;
   /** DOM id 속성 (레이아웃 편집기 코어 일괄 ID) */
   id?: string;
   /** 레이아웃 편집기 주입 속성 (편집 모드 전용, 루트에 spread) */
@@ -96,6 +104,7 @@ export const VisitorCounter: React.FC<VisitorCounterProps> = ({
   layout = 'row',
   labels,
   className = '',
+  style,
   id,
   editorAttrs,
 }) => {
@@ -121,6 +130,7 @@ export const VisitorCounter: React.FC<VisitorCounterProps> = ({
   return (
     <div
       className={`visitor-counter bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border border-gray-100 dark:border-gray-700 ${className}`}
+      style={style}
       id={id}
       data-visitor-counter=""
       role="group"

@@ -105,6 +105,8 @@
 <!-- @intent START -->
 | 금지 | 올바른 사용 | 이유 |
 |---|---|---|
+| 팔레트 엔트리(`editor-spec.json` 의 `componentPalette`)의 `defaultNode` 가 데이터소스를 바인딩하는데 그 소스를 `defaultDataSources` 로 **선언하지 않기** | 그 확장의 정본 조각(`resources/extensions/home_hero`)과 같은 선언을 `defaultDataSources` 에 둔다 | 선언이 없으면 운영자가 편집기에서 블록을 떨궈 놓아도 레이아웃에 그 소스가 없어 `?? []` 로 떨어지고, 노드 조건 `length > 0` 이 늘 거짓이 되어 **배너를 등록해 두어도 블록이 영구히 보이지 않는다**. 팔레트는 노드만 넣고 데이터소스를 만들지 않으므로 선언이 유일한 통로다 |
+| 편집기 capability 에 스타일 컨트롤(`styleControls` 의 `width` 등)을 선언하고 컴포넌트가 `style` prop 을 받지 않기 | `style?: React.CSSProperties` 를 선언하고 시각적 루트에 내려 준다 — 루트에 이미 계산한 CSS 변수가 올라가면 그 객체에 합친다(`HeroSlider.tsx`) | `styleProp` 으로 적용되는 컨트롤은 그 prop 으로만 내려온다. 받지 않으면 운영자가 「폭」을 바꿔도 아무 일이 일어나지 않고 이유도 화면에 나오지 않는다 — 선언은 있고 동작은 없는 죽은 컨트롤이다. 가드: `templates/_bundled/sirsoft-basic/__tests__/layouts/popular-searches-widget.test.ts` 가 번들 확장 전량에서 모집단을 파생해 잰다 |
 | 노출 상태를 컬럼에 저장하거나 목록을 받은 뒤 PHP 에서 상태로 거르기 | Repository 의 기간 조건 하나로 필터·정렬·공개 노출을 모두 처리 | 저장값은 cron 없이는 낡고, PHP 필터는 총건수·쪽 수를 어긋나게 한다 |
 | Service·Controller 에서 `Banner::query()` | RepositoryInterface 메서드 | 계층 규칙(메인테이너 지적) |
 | 공개 캐시 만료를 설정 시간으로만 잡기 | min(설정 시간, 다음 시작·종료 시각) + 꺼낼 때 기간 재판정 | 예약 배너가 시작 뒤에도 안 보이거나 종료 뒤에도 보인다 |

@@ -12,6 +12,13 @@
  * - 데이터 바인딩 타입 검증 (배열/객체 타입 불일치 감지)
  */
 
+// 평가 순서 고정 — 반드시 엔진 임포트보다 앞에 둔다.
+// `ApiClient` 와 `AuthManager` 는 서로를 임포트하는 순환이다. 스펙이 `vi.mock('@core/api/ApiClient', …)` 의
+// 팩토리에서 `vi.importActual` 로 실제 모듈을 펼치면, 그 순간 `AuthManager` 가 **처음** 평가되는 경우
+// 실제 `getApiClient` 에 묶여 모의 클라이언트가 한 번도 불리지 않는다(로그인 액션이 실제 요청으로 나가
+// 「네트워크 요청 실패」로 떨어진다). `ComponentRegistry`·`TemplateApp` 이 `ApiClient` 를 직접 끌어오게 된 뒤로
+// 그 경우가 됐으므로, 여기서 `AuthManager` 를 먼저 평가시켜 모의 모듈에 묶이게 한다.
+import '../../../auth/AuthManager';
 import { vi, expect, type Mock } from 'vitest';
 import { render, screen, waitFor, cleanup as rtlCleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

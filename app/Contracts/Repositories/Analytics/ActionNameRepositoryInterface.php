@@ -41,4 +41,50 @@ interface ActionNameRepositoryInterface
      * @return int 지운 행 수
      */
     public function deleteAllInBatches(int $chunkSize = 1000): int;
+
+    /**
+     * 그 종류의 사전 행 중 이름이 주어진 목록에 든 것의 ID 를 찾습니다.
+     *
+     * 검색어를 지울 때 원장(`analytics_actions`)의 어느 행을 지워야 하는지는 이 ID 로 가린다 —
+     * 원장은 이름 문자열이 아니라 사전 ID 로 그 검색어를 가리킨다.
+     *
+     * @param  string  $type  이름 종류 (url, title, download, outlink, search)
+     * @param  array<int, string>  $names  찾을 이름 목록
+     * @return array<int, int> 사전 행 ID 목록
+     */
+    public function findIdsByNames(string $type, array $names): array;
+
+    /**
+     * 그 종류의 사전 행 중 이름이 주어진 목록에 든 것을 지웁니다.
+     *
+     * 원장(`analytics_actions`)이 아직 가리키는 사전은 건너뜁니다 — 가리키는 행이 남은 사전을
+     * 지우면 원장의 이름이 끊깁니다.
+     *
+     * @param  string  $type  이름 종류 (url, title, download, outlink, search)
+     * @param  array<int, string>  $names  지울 이름 목록
+     * @return int 지운 행 수
+     */
+    public function deleteUnreferencedByNames(string $type, array $names): int;
+
+    /**
+     * 그 종류의 사전 행 중 아무 집계·원장도 가리키지 않는 고아 행을 지웁니다.
+     *
+     * 보존일 정리가 집계를 지운 뒤, 그 집계만 가리키던 사전 행을 함께 걷어냅니다.
+     *
+     * @param  string  $type  이름 종류
+     * @return int 지운 행 수
+     */
+    public function deleteOrphansByType(string $type): int;
+
+    /**
+     * 그 차원 집계를 기준일 이전으로 지우면 고아가 될 사전 행 수를 셉니다.
+     *
+     * `--dry-run` 미리보기용입니다. 지금 고아인 행만 세면 실제 실행보다 적게 보고됩니다.
+     *
+     * @param  string  $type  이름 종류
+     * @param  array<int, string>  $dimensions  지워질 차원 이름 목록
+     * @param  string  $cutoff  기준일 (Y-m-d)
+     * @return int 고아가 될 행 수
+     */
+    public function countOrphansAfterDimensionPrune(string $type, array $dimensions, string $cutoff): int;
 }

@@ -28,7 +28,20 @@
             "reactions": "Reaction list",
             "privacyTargets": "Retention processing targets (author IP and guest)",
             "privacyManualRuns": "Privacy action manual run status",
-            "identityCheckpoints": "Identity checkpoints"
+            "identityCheckpoints": "Identity checkpoints",
+            "latest_posts": "Latest posts"
+        },
+        "palette": {
+            "group": "Board",
+            "latest_posts": {
+                "label": "Latest posts"
+            }
+        },
+        "props": {
+            "latest_posts": {
+                "posts": "Latest post list",
+                "groups": "Grouped by board"
+            }
         }
     },
     "common": {
@@ -89,5 +102,11 @@
     },
     "enums": {
         "$partial": "partial/en/enums.json"
+    },
+    "latest_posts": {
+        "empty": "No posts yet",
+        "badge_new": "N",
+        "secret": "Secret post",
+        "comments": "Comment count"
     }
 }

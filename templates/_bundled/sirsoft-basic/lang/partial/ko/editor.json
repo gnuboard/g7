@@ -16,6 +16,39 @@
     "insert": "삽입"
   },
   "control": {
+    "ps_period": {
+      "label": "기간 표시명"
+    },
+    "ps_show_count": {
+      "label": "검색 횟수 보이기"
+    },
+    "ps_link_to_search": {
+      "label": "검색 결과로 링크"
+    },
+    "ps_empty_text": {
+      "label": "0건일 때 문구"
+    },
+    "lp_show_comment_count": {
+      "label": "댓글 수"
+    },
+    "lp_show_date": {
+      "label": "날짜"
+    },
+    "lp_show_board_name": {
+      "label": "게시판 이름"
+    },
+    "lp_title_length": {
+      "label": "제목 길이 (0 = 자르지 않음)"
+    },
+    "lp_grouped": {
+      "label": "게시판별 묶기"
+    },
+    "lp_view": {
+      "label": "형태",
+      "list": "목록",
+      "thumbnail": "썸네일",
+      "card": "카드"
+    },
     "text_align": {
       "label": "텍스트 정렬",
       "left": "왼쪽",
@@ -745,6 +778,12 @@
     "pagination": "페이지네이션",
     "search_bar": "검색 바",
     "avatar": "아바타",
+    "latest_posts": {
+      "label": "최신글",
+      "posts": "글 목록",
+      "groups": "게시판별 묶음"
+    },
+    "popular_searches": "인기검색어",
     "visitor_counter": "방문자 카운터",
     "user_info": "사용자 정보",
     "html_content": "HTML 콘텐츠",
@@ -1164,7 +1203,10 @@
     "visitor_yesterday": "어제 방문",
     "visitor_max": "최대 방문",
     "visitor_total": "전체 방문",
-    "visitor_online": "현재 접속"
+    "visitor_online": "현재 접속",
+    "popular_search_terms": "검색어 목록",
+    "popular_search_keyword": "검색어",
+    "popular_search_count": "검색 횟수"
   },
   "state_label": {
     "current_user": "현재 사용자",
@@ -1243,6 +1285,7 @@
     "scrap": "스크랩",
     "visitor_summary": "방문자 요약",
     "visitor_online": "현재 접속자 수",
+    "popular_searches": "인기검색어",
     "claimable": "클레임 신청 가능 상품",
     "claims": "클레임 신청내역",
     "claim": "클레임 신청서",

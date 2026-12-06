@@ -71,6 +71,9 @@ readonly class AnalyticsConfig
      * @param  bool  $reportMonthlyEnabled  월간 리포트 발송 여부
      * @param  bool  $publicSummaryEnabled  공개 요약 API·위젯 사용 여부
      * @param  bool  $publicOnlineEnabled  사용자 화면 현재 접속자 수(공개 API·카운터 「현재」 칸) 사용 여부
+     * @param  bool  $publicPopularSearchEnabled  사용자 화면 인기검색어(공개 API·조각) 사용 여부
+     * @param  array<int, string>  $searchBlockedWords  인기검색어 노출 금지어 — 수집 차단과 노출 필터 양쪽에 쓴다
+     * @param  int  $searchRetentionDays  검색어 집계 보존일 (0 = 영구)
      * @param  int  $visitorCookieDays  방문자 쿠키 보관일
      * @param  bool  $archiveOnViewEnabled  화면을 열 때 오래된 집계를 다시 계산할지 여부
      * @param  int  $archiveOnViewMaxVisits  화면 열 때 집계를 건너뛸 오늘 방문 건수 상한
@@ -122,6 +125,9 @@ readonly class AnalyticsConfig
         public int $archiveOnViewMaxVisits = 50000,
         public array $durationBucketBounds = [10, 30, 60, 180, 600, 1800],
         public bool $publicOnlineEnabled = false,
+        public bool $publicPopularSearchEnabled = false,
+        public array $searchBlockedWords = [],
+        public int $searchRetentionDays = 0,
         public array $pagesBucketBounds = [1, 2, 3, 4, 5, 7, 10, 14, 20],
     ) {}
 
@@ -187,9 +193,46 @@ readonly class AnalyticsConfig
             archiveOnViewMaxVisits: max(1, (int) $get('archive_on_view_max_visits', 50000)),
             // 새 공개 노출이라 운영자가 켜야 보인다 — 업그레이드 사이트 화면이 갑자기 바뀌지 않게 기본 꺼짐
             publicOnlineEnabled: (bool) $get('public_online_enabled', false),
+            // 검색어는 방문자가 직접 쓴 문자열이라 방문자 수보다 노출 위험이 크다 — 기본 꺼짐
+            publicPopularSearchEnabled: (bool) $get('public_popular_search_enabled', false),
+            searchBlockedWords: self::parseWordList($get('search_blocked_words', [])),
+            // 0 = 영구(지금 동작 그대로). 업그레이드 사이트의 과거 통계를 설정 하나로 조용히 날리지 않는다.
+            searchRetentionDays: max(0, (int) $get('search_retention_days', 0)),
             durationBucketBounds: self::parseBounds($get('duration_bucket_bounds', self::DEFAULT_DURATION_BUCKET_BOUNDS), self::DEFAULT_DURATION_BUCKET_BOUNDS),
             pagesBucketBounds: self::parseBounds($get('pages_bucket_bounds', self::DEFAULT_PAGES_BUCKET_BOUNDS), self::DEFAULT_PAGES_BUCKET_BOUNDS),
         );
+    }
+
+    /**
+     * 저장된 단어 목록을 문자열 배열로 풉니다.
+     *
+     * 설정 파일을 손으로 고쳐 배열이 아닌 값이나 빈 문자열이 섞여 있어도 판정이 흔들리지 않게
+     * 문자열만 남기고 공백을 다듬는다 — 빈 문자열이 금지어로 남으면 모든 검색어가 걸린다.
+     *
+     * @param  mixed  $value  저장된 값
+     * @return array<int, string> 단어 목록
+     */
+    public static function parseWordList(mixed $value): array
+    {
+        if (! is_array($value)) {
+            return [];
+        }
+
+        $words = [];
+
+        foreach ($value as $word) {
+            if (! is_string($word)) {
+                continue;
+            }
+
+            $trimmed = trim($word);
+
+            if ($trimmed !== '') {
+                $words[] = $trimmed;
+            }
+        }
+
+        return array_values(array_unique($words));
     }
 
     /**

@@ -13,7 +13,7 @@
 | 스타일 시스템 | - |
 | 다크 모드 전략 | - |
 
-> 단일 파일 · 프리뷰 샘플 33 · 엔드포인트 샘플 4 · 페이지 상태 39
+> 단일 파일 · 팔레트 1 · 편집 역량 1 · 프리뷰 샘플 34 · 엔드포인트 샘플 4 · 페이지 상태 39
 <!-- @generated:editor-spec-summary END -->
 
 <!-- @intent START -->
@@ -30,7 +30,10 @@
 <!-- @generated:editor-spec-blocks START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 블록 | 역할 | 항목 수 | 출처 |
 |---|---|---|---|
-| `sampleData.byDataSourceId` | 레이아웃 `data_sources` ID 로 붙는 프리뷰 응답 | 33 | `editor-spec.json (인라인)` |
+| `componentPalette.entries` | 편집기 "요소 추가" 팔레트에 나타나는 항목 | 1 | `editor-spec.json (인라인)` |
+| `componentPalette.groups` | 팔레트 좌측 목록의 묶음 | 1 | `editor-spec.json (인라인)` |
+| `componentCapabilities` | 컴포넌트별 편집 역량(어떤 속성을 편집기가 다루는가) | 1 | `editor-spec.json (인라인)` |
+| `sampleData.byDataSourceId` | 레이아웃 `data_sources` ID 로 붙는 프리뷰 응답 | 34 | `editor-spec.json (인라인)` |
 | `sampleData.byEndpointPattern` | 엔드포인트 패턴으로 붙는 프리뷰 응답 | 4 | `editor-spec.json (인라인)` |
 | `sampleGlobal` | `_global.*` 프리뷰 baseline 시드 | 1 | `editor-spec.json (인라인)` |
 | `states.groups` | 상태 변종을 적용할 범위(라우트·베이스 레이아웃) | 39 | `editor-spec.json (인라인)` |
@@ -51,18 +54,47 @@
 ## 컴포넌트 팔레트
 
 <!-- @generated:editor-spec-palette START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-_이 확장은 `componentPalette` 를 선언하지 않습니다 — 편집기 팔레트에 추가되는 항목이 없습니다._
+| 그룹 | 종류 | 컴포넌트 수 |
+|---|---|---|
+| $t:sirsoft-board.editor.palette.group | `content` | 1 |
 <!-- @generated:editor-spec-palette END -->
 
 <!-- @intent START -->
-컴포넌트를 만드는 것은 템플릿의 일입니다. 모듈·플러그인은 레이아웃 JSON 에서 템플릿이
-제공하는 컴포넌트를 **쓰기만** 하므로, 편집기 팔레트에 새로 얹을 것이 없습니다. 그래서 이
-확장의 스펙은 `componentPalette`·`controls`·`componentCapabilities`·`nesting` 을 비우고
-**도메인 데이터**(`sampleData`·`states`)만 담습니다.
+이 모듈은 팔레트 컴포넌트 **하나**를 올립니다 — 최신글 위젯(`sirsoft-board.LatestPosts`).
+게시판 글은 이 모듈의 데이터이므로 그 데이터를 그리는 블록도 이 모듈이 소유합니다. 그래서
+운영자는 게시판 모듈을 쓰는 **어느 템플릿에서도** 편집기 「요소 추가」에서 최신글을 꺼내
+원하는 자리에 놓을 수 있습니다. 위젯이 받는 것은 게시판 지정·개수·묶음 여부(데이터소스)와
+형태·제목 길이·게시판 이름/날짜/댓글 수 표시(속성)입니다.
 
-팔레트에 무언가를 추가하고 싶다면 그것은 이 확장이 아니라 활성 템플릿
-(`sirsoft-admin_basic` / `sirsoft-basic`)의 스펙에 가야 합니다. 여기에 팔레트를 선언하면
-템플릿 선언과 같은 자리를 두고 다투게 되고, 어느 쪽이 이기는지가 합본 순서에 좌우됩니다.
+**받는 중 여부(`loading`)는 레이아웃이 넘깁니다.** 「아직 못 받았다」와 「받았는데 0건이다」는
+다른 상태인데, 위젯은 받은 목록만 보므로 스스로 가를 수 없습니다. 레이아웃이 데이터소스가
+`undefined` 인 동안을 넘기지 않으면 목록이 닿기 전까지 「아직 글이 없습니다」가 먼저 떠서,
+글이 있는 사이트의 첫 화면이 빈 게시판처럼 보입니다. 배선은 한 줄입니다 —
+`loading="{{소스이름 === undefined}}"`. 이미 받은 글이 있으면 다시 받는 중에도 그 글을
+계속 보이므로 화면이 깜빡이지 않습니다.
+
+> 2026-12-02 이전 이 절은 「모듈은 팔레트에 올릴 것이 없고, 올릴 것이 있으면 활성 템플릿
+> 스펙으로 가야 한다」고 적혀 있었습니다. 최신글 위젯이 그 전제를 깼습니다 — 그 서술을 믿고
+> 선언을 템플릿으로 옮기면 그 템플릿에서만 위젯이 보이고 다른 템플릿에서는 사라집니다.
+
+**모듈이 선언하는 것과 하지 않는 것이 갈립니다.**
+
+| 자리 | 소유 | 왜 |
+|---|---|---|
+| `componentPalette`(그룹·엔트리·기본 데이터소스) | **이 모듈** | 그리는 데이터가 이 모듈 것이고, 어느 템플릿에서도 꺼낼 수 있어야 한다 |
+| `componentCapabilities`(`dataProps`·`propControls`·`styleControls`) | **이 모듈** | 어떤 prop 이 데이터인지·어떤 컨트롤에 걸리는지는 컴포넌트가 안다. 컨트롤 **키 이름**은 템플릿 어휘를 참조한다 |
+| `controls`(컨트롤 정의) | 활성 템플릿 | 컨트롤의 생김새·위젯 종류는 템플릿 디자인이다. 모듈이 정의하면 감사 규칙이 막는다 |
+| `nesting`(끌어 놓을 자리) | 활성 템플릿 | 손으로 등재하지 않는다 — 엔진이 확장 팔레트 항목을 「블록 하나」로 보아 템플릿이 `Div` 를 받는 자리에 자동으로 더한다 |
+| 런타임 문구·팔레트 라벨 | **이 모듈** 언어팩 | 확장은 코어·템플릿 어휘를 침범하지 않는다. 템플릿이 소유한 컨트롤 라벨만 템플릿 `editor.json` 에 둔다 |
+
+팔레트 묶음의 `kind` 는 선례(`content`)에 맞춥니다. 겹치는 `kind` 가 여럿이어도 엔진이 탭 키를
+유일화하므로 묶음마다 자기 탭을 갖습니다(engine-v1.100.0 이전에는 뒤 묶음이 앞 묶음 탭에
+가려졌습니다).
+
+캔버스 표본은 `sampleData.byDataSourceId.latest_posts` 가 받칩니다. 표본을 빠뜨리면 **편집기에서만**
+빈 자리가 되고 오류·경고·로그가 하나도 남지 않습니다. 항목은 평탄 목록용 글 필드와 묶음용
+`board`·`posts` 를 함께 싣습니다 — 두 데이터 prop(`posts`·`groups`)이 같은 데이터소스 하나로
+해소되므로, 한 모양만 담으면 「게시판별 묶기」를 켠 캔버스가 빕니다.
 <!-- @intent END -->
 
 ## 샘플 데이터와 페이지 상태
@@ -70,7 +102,7 @@ _이 확장은 `componentPalette` 를 선언하지 않습니다 — 편집기 �
 <!-- @generated:editor-spec-samples START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 자리 | 역할 | 개수 | ID |
 |---|---|---|---|
-| `sampleData.byDataSourceId` | 레이아웃 `data_sources` ID 로 붙는 프리뷰 응답 | 33 | `identityCheckpoints` · `reactionTypes` · `scraps` · `posts` · `post` · `reports` · `report_detail` · `reporters_list` · `boards` · `boards_list` · `board_types` · `form_data` … 외 21개 |
+| `sampleData.byDataSourceId` | 레이아웃 `data_sources` ID 로 붙는 프리뷰 응답 | 34 | `latest_posts` · `identityCheckpoints` · `reactionTypes` · `scraps` · `posts` · `post` · `reports` · `report_detail` · `reporters_list` · `boards` · `boards_list` · `board_types` … 외 22개 |
 | `sampleData.byEndpointPattern` | 엔드포인트 패턴으로 붙는 프리뷰 응답 | 4 | `/api/modules/sirsoft-board/boards/*/posts*` · `/api/modules/sirsoft-board/boards/popular*` · `/api/modules/sirsoft-board/me/*` · `/api/modules/sirsoft-board/users/*/posts*` |
 | `states.groups` | 상태 변종을 적용할 범위(라우트·베이스 레이아웃) | 39 | `/board/:slug/:id` · `/board/:slug` · `/boards` · `/board/:slug/write` · `*/admin/boards/:slug/edit` · `*/admin/board/:slug/:id/edit` · `*/admin/boards/settings` · `*/admin/board/:slug/post/:id` · `admin_reaction_bulk_delete_modal` · `board_thumbnail_purge_modal` · `admin_reaction_delete_modal` · `blind_modal` … 외 27개 |
 

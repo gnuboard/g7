@@ -204,7 +204,7 @@ class CoreActivityLogListener implements HookListenerInterface
             // ─── Analytics ───
             // 운영자가 방문 데이터에 손대는 행위만 남긴다. 수집 자체(초당 여러 건)는
             // 활동 로그에 넣지 않는다 — 감사 기록이 통계 트래픽에 묻힌다.
-            // 동기(sync)여야 한다 — 아홉 훅이 한 메서드를 나눠 쓰며 어느 훅인지를 실행 중인
+            // 동기(sync)여야 한다 — 열 훅이 한 메서드를 나눠 쓰며 어느 훅인지를 실행 중인
             // 훅 이름으로 가린다(handleAnalyticsHook). 큐 워커는 그 이름을 되살리지 않아
             // 기본 큐(database)에서는 감사 기록이 한 줄도 남지 않는다.
             'core.analytics.settings_updated' => ['method' => 'handleAnalyticsHook', 'priority' => 20, 'sync' => true],
@@ -216,6 +216,7 @@ class CoreActivityLogListener implements HookListenerInterface
             'core.analytics.opt_out_changed' => ['method' => 'handleAnalyticsHook', 'priority' => 20, 'sync' => true],
             'core.analytics.archive_requested' => ['method' => 'handleAnalyticsHook', 'priority' => 20, 'sync' => true],
             'core.analytics.extension_purged' => ['method' => 'handleAnalyticsHook', 'priority' => 20, 'sync' => true],
+            'core.analytics.labels_deleted' => ['method' => 'handleAnalyticsHook', 'priority' => 20, 'sync' => true],
         ];
     }
 
@@ -1105,7 +1106,7 @@ class CoreActivityLogListener implements HookListenerInterface
     }
 
     /**
-     * 확장 신뢰 키(제작자 공개키) 등록 후 로그 기록 
+     * 확장 신뢰 키(제작자 공개키) 등록 후 로그 기록
      *
      * 이 키로 서명한 확장·언어팩이 「서명 확인됨」이 되는 보안 설정 변경이다. 누가 어떤 vendor 범위로 믿기 시작했는지 남긴다.
      *
@@ -1125,7 +1126,7 @@ class CoreActivityLogListener implements HookListenerInterface
     }
 
     /**
-     * 확장 신뢰 키(제작자 공개키) 삭제 후 로그 기록 
+     * 확장 신뢰 키(제작자 공개키) 삭제 후 로그 기록
      *
      * 지운 행이라 모델 참조는 싣지 않고 식별 값만 남긴다(역할·스케줄 삭제와 같다).
      *

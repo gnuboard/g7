@@ -4997,7 +4997,8 @@
       "purge_all_modal": "すべての統計データ削除確認",
       "reaggregate_modal": "期間再集計",
       "subject_delete_modal": "情報主体記録削除確認",
-      "row_trend_modal": "項目の推移"
+      "row_trend_modal": "項目の推移",
+      "label_delete_modal": "検索語削除の確認"
     },
     "lifecycle_warnings_modal": "拡張機能の操作警告ウィンドウ"
   },
@@ -5582,7 +5583,12 @@
         "public_summary": "ユーザー画面訪問者カウンター",
         "public_summary_hint": "ホーム下部のカウンターが読む公開サマリー API をオンにします。",
         "public_online": "ユーザー画面に現在の接続者数を表示",
-        "public_online_hint": "直近{{minutes}}分以内に画面を見た訪問者数のみを表示します。誰が接続しているかは表示されません。"
+        "public_online_hint": "直近{{minutes}}分以内に画面を見た訪問者数のみを表示します。誰が接続しているかは表示されません。",
+        "search_blocked_words": "人気検索語の表示禁止語",
+        "search_blocked_words_placeholder": "隠す単語",
+        "search_blocked_words_hint": "この単語を含む検索語は新たに記録されず、すでに蓄積された検索語は管理者の表とユーザー画面で非表示になります。検索自体は妨げません。",
+        "public_popular_search": "ユーザー画面に人気検索語を表示",
+        "public_popular_search_hint": "オフの間は人気検索語の公開アドレスが開かず、ユーザー画面のウィジェットは空になります。"
       },
       "opt_out": {
         "title": "自分の訪問をカウントしない",
@@ -5666,6 +5672,8 @@
         "retention_days": "台帳保持",
         "retention_days_hint": "過去の訪問·アクション台帳を削除する基準。日·月集計は永久保存されます。",
         "hourly_retention_days": "時間集計保持",
+        "search_retention_days": "検索語集計の保存期間",
+        "search_retention_days_hint": "0 なら永久保存です。1 以上にすると、その期間を過ぎた検索語集計を整理バッチが削除し、管理者「サイト内検索語」画面のその期間より前の数値も併せて消えます。",
         "bot_hits_retention_days": "ボット記録保持(日)",
         "failure_log_retention_days": "失敗ログ保持(日)",
         "ledger_warning_actions": "アクション警告行数",
@@ -5773,6 +5781,18 @@
       "unit_downgraded": "項目別の集計は日単位のため、時間単位ではなく日単位で表示します。",
       "empty": "この期間の記録はありません。",
       "error": "推移を読み込めませんでした。しばらく経ってからもう一度開いてください。"
+    },
+    "label_delete": {
+      "open": "この検索語を削除",
+      "title": "検索語の削除",
+      "body": "この検索語の集計と元の検索記録を削除します。元に戻せません。",
+      "scope_all": "全期間 — この検索語の集計と検索記録をすべて削除します",
+      "scope_period": "表示中の期間のみ ({{from}} ~ {{to}})",
+      "rows": "削除される集計行 {{rows}}件",
+      "also_block": "表示禁止語にも追加 — 再び記録されません",
+      "confirm_label": "元に戻せないことを確認しました",
+      "button": "削除",
+      "success": "集計 {{rows}}件を削除しました。"
     },
     "trend_table": {
       "title": "推移表",

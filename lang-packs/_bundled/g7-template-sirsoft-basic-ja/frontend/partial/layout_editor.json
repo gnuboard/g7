@@ -200,6 +200,9 @@
       "label": "ボトムシート",
       "default_title": "シートのタイトル",
       "default_body": "シートの内容をここに配置してください"
+    },
+    "popular_searches": {
+      "label": "人気検索語"
     }
   }
 }

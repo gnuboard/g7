@@ -68,7 +68,7 @@
         값을 싣는 차원(검색어의 결과 없음·전환 금액·확장)에만 둔다. 화면은 `_computed.reportName` 을 채운다.
         0건이면 표(빈 문구·쪽 번호 「1」)를 숨기고 아래 빈 화면 안내 하나만 남긴다 — 둘 다 그리면 「선택 기간에 기록이
         없습니다」가 두 번 보였다. 불러오는 동안은 표 뼈대를 그대로 둔다. -->
-      <data-grid pageHref="{{_local.periodPath}}?page={page}" :pageHrefMergeQuery="true" data-type="composite" data-ref="analytics_report_grid" data-if="{{analytics_report === undefined || (analytics_report?.data?.data ?? []).length &gt; 0}}" visibleColumns="{{(function(r) { const name = String(r ?? ''); const ext = name.startsWith('ext:'); const action = ext || ['site_search', 'download', 'outlink', 'goal', 'search_tab', 'event_name'].includes(name); const extra = ext || ['site_search', 'goal'].includes(name); return ['label_display', 'visits', 'hits'].concat(action ? [] : ['bounce_rate', 'avg_time', 'pages_per_visit'], extra ? ['extra'] : [], ['trend']); })(_computed.reportName)}}" data="{{analytics_report?.data?.data ?? []}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{+(query.page || 1)}}" :serverTotalPages="null" serverHasMorePages="{{analytics_report?.data?.pagination?.has_more ?? false}}" pageSize="{{+(query.per_page || 25)}}" :alwaysShowPagination="true" idField="label" :selectable="false" :sortable="false" emptyMessage="{{analytics_report === undefined ? '' : $t('admin.analytics.common.empty_title')}}">
+      <data-grid pageHref="{{_local.periodPath}}?page={page}" :pageHrefMergeQuery="true" data-type="composite" data-ref="analytics_report_grid" data-if="{{analytics_report === undefined || (analytics_report?.data?.data ?? []).length &gt; 0}}" visibleColumns="{{(function(r) { const name = String(r ?? ''); const ext = name.startsWith('ext:'); const action = ext || ['site_search', 'download', 'outlink', 'goal', 'search_tab', 'event_name'].includes(name); const extra = ext || ['site_search', 'goal'].includes(name); const deletable = ['site_search', 'search_tab'].includes(name) &amp;&amp; (current_user?.data?.permissions ?? []).some(p =&gt; (p?.identifier ?? p) === 'core.analytics.update'); return ['label_display', 'visits', 'hits'].concat(action ? [] : ['bounce_rate', 'avg_time', 'pages_per_visit'], extra ? ['extra'] : [], ['trend'], deletable ? ['row_actions'] : []); })(_computed.reportName)}}" data="{{analytics_report?.data?.data ?? []}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{+(query.page || 1)}}" :serverTotalPages="null" serverHasMorePages="{{analytics_report?.data?.pagination?.has_more ?? false}}" pageSize="{{+(query.per_page || 25)}}" :alwaysShowPagination="true" idField="label" :selectable="false" :sortable="false" emptyMessage="{{analytics_report === undefined ? '' : $t('admin.analytics.common.empty_title')}}">
         <on type="action" event="onPageChange">
           <!-- 쪽 이동 — 주소를 갈아 끼워 다시 받는다. 돌아온 목록이 곧 화면이다. -->
           <navigate path="{{_local.periodPath}}" :mergeQuery="true" :replace="true">
@@ -142,6 +142,35 @@
                 </sequence>
               </on>
               <icon name="chart-line" size="sm"/>
+            </button>
+          </cell>
+        </column>
+        <column field="row_actions" header="" width="56px" align="center">
+          <cell>
+            <!-- 검색어 행만 쓰는 삭제 버튼 — 열 자체가 `visibleColumns` 에서 검색어 두 차원 + `core.analytics.update`
+              권한일 때만 켜진다. 검색창에 들어온 전화번호·실명·비속어가 그대로 라벨이 되는 유일한 차원이라
+              여기만 지우기를 받는다. 누르면 그 행을 전역에 담고 확인 창을 연다 — 지우는 범위·건수는 창이 묻는다.
+              확인 체크(`analyticsLabelDeleteConfirm`)도 **여기서 끈다**. 창을 「취소」가 아니라 ESC·창 밖
+              클릭으로 닫으면 그 전역이 켜진 채 남아, 다음 검색어의 창이 삭제 단추가 이미 풀린 상태로 열렸다
+              (되돌릴 수 없는 파기의 안전장치가 한 번의 오클릭으로 무력해진다). 전역을 쓰는 창은 열 때마다
+              자기가 쓰는 전역 전부를 초기화해야 한다 — 닫는 경로가 여럿이라 닫을 때 끄는 것만으로는 모자란다. -->
+            <button data-ref="row_delete_button" type="button" class="btn-icon text-red-600 dark:text-red-400" aria-label="$t:admin.analytics.label_delete.open" title="$t:admin.analytics.label_delete.open">
+              <on type="click">
+                <sequence>
+                  <set-state target="global" analyticsLabelDeleteScope="all" :analyticsLabelDeleteBlock="false" :analyticsLabelDeleteConfirm="false" :analyticsLabelDeleting="false">
+                    <field name="analyticsLabelDelete">
+                      <field name="report" value="{{_computed.reportName}}"/>
+                      <field name="label" value="{{row.label ?? ''}}"/>
+                      <field name="label_display" value="{{row.label_display ?? row.label ?? ''}}"/>
+                      <field name="from" value="{{_computed.periodFrom ?? ''}}"/>
+                      <field name="to" value="{{_computed.periodTo ?? ''}}"/>
+                    </field>
+                  </set-state>
+                  <refetch-data-source dataSourceId="analytics_label_count"/>
+                  <open-modal target="analytics_label_delete_modal"/>
+                </sequence>
+              </on>
+              <icon name="trash" size="sm"/>
             </button>
           </cell>
         </column>

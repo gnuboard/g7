@@ -974,6 +974,10 @@
     }
   },
   "binding": {
+    "data_source_create": "データソースを作成",
+    "data_source_missing": "接続されたデータソースがありません",
+    "data_source_inherited": "上位レイアウトのデータソース",
+    "data_source_open": "設定を開く",
     "section_title": "データ連携",
     "search": "データ検索",
     "search_placeholder": "名称·パスで検索…",

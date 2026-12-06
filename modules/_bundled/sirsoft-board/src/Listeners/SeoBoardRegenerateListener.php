@@ -7,9 +7,12 @@ use App\Enums\SitemapChangeFreq;
 use App\Jobs\GenerateSitemapJob;
 use App\Seo\SeoCacheRegenerator;
 use App\Seo\SitemapIndexer;
+use App\Support\GuestRoleResolver;
 use Illuminate\Support\Facades\Log;
+use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Modules\Sirsoft\Board\Support\BoardScreenUrl;
+use Modules\Sirsoft\Board\Support\BoardSitemapVisibility;
 use Modules\Sirsoft\Board\Support\PostQueryExtensions;
 
 /**
@@ -58,6 +61,12 @@ class SeoBoardRegenerateListener implements HookListenerInterface
             ],
             'sirsoft-board.board.after_update' => [
                 'method' => 'onBoardUpdate',
+                'priority' => 20,
+            ],
+            // 비회원 읽기 권한이 바뀌면 그 게시판 글 수천 건의 색인이 통째로 달라진다.
+            // 게시판 행 하나는 SeoBoardCacheListener 가 요청 안에서 맞춘다.
+            'core.role.after_sync_permissions' => [
+                'method' => 'onRolePermissionsSynced',
                 'priority' => 20,
             ],
         ];
@@ -131,13 +140,8 @@ class SeoBoardRegenerateListener implements HookListenerInterface
             : null;
 
         try {
-            $indexer = app(SitemapIndexer::class);
-            $postRepository = app(PostRepositoryInterface::class);
-
             if (! $isActive) {
-                $postRepository->eachIdChunkByBoardId((int) $board->id, 1000, function (array $postIds) use ($indexer) {
-                    $indexer->deindexResources('board_post', $postIds);
-                });
+                $this->deindexBoardPosts((int) $board->id);
 
                 GenerateSitemapJob::dispatch();
 
@@ -149,27 +153,11 @@ class SeoBoardRegenerateListener implements HookListenerInterface
                 return;
             }
 
-            if ((bool) g7_module_settings('sirsoft-board', 'seo.seo_post_detail', true)) {
-                // 1,000건씩 묶어 색인한다 — 글마다 색인하면 수만 건 게시판에서 큐 작업 시간 제한(60초)을
-                // 넘겨 앞쪽 글만 색인된 채 실패한다(공개 글 27,000건 실측: 건별 255초 / 묶음 3초).
-                $batch = [];
-                // 사이트맵 생성과 같은 확장 조건(구분값 sitemap) — 사이트맵에 없는 글을 색인하지 않는다
-                $extensions = PostQueryExtensions::collect(['sitemap'], ['audience' => 'user', 'board' => $board]);
-                foreach ($postRepository->streamPublishedForSitemap((int) $board->id, 500, $extensions) as $post) {
-                    $batch[$post->id] = [[
-                        'url' => BoardScreenUrl::post((string) $board->slug, $post->id),
-                        'lastmod' => $post->updated_at?->toW3cString(),
-                        'changefreq' => SitemapChangeFreq::Monthly->value,
-                        'priority' => 0.5,
-                    ]];
-
-                    if (count($batch) >= self::REINDEX_BATCH_SIZE) {
-                        $indexer->indexResources('board_post', 'sirsoft-board', $batch);
-                        $batch = [];
-                    }
-                }
-
-                $indexer->indexResources('board_post', 'sirsoft-board', $batch);
+            // 비회원이 읽을 수 없는 게시판은 다시 켜도 글 주소를 싣지 않는다 — 게시판 주소와 글 단위
+            // 색인이 쓰는 것과 같은 판정이다({@see BoardSitemapVisibility}). 이 자리만 판정이 없으면
+            // 회원 전용 게시판을 껐다 켠 순간 그 글 주소가 사이트맵에 실린다.
+            if (BoardSitemapVisibility::readableByGuest((string) $board->slug)) {
+                $this->reindexBoardPosts($board);
             }
 
             GenerateSitemapJob::dispatch();
@@ -179,5 +167,119 @@ class SeoBoardRegenerateListener implements HookListenerInterface
                 'board_id' => $board->id,
             ]);
         }
+    }
+
+    /**
+     * 비회원 읽기 권한이 바뀐 게시판의 게시글 사이트맵 색인을 맞춥니다.
+     *
+     * 권한을 잃으면 그 게시판 글 색인을 모두 걷고, 얻으면 공개 게시글만 다시 색인한다.
+     * 판정은 비회원 고정이다({@see BoardSitemapVisibility}).
+     *
+     * @param  mixed  ...$args  훅 인자 (첫 번째: Role, 두 번째: 이전 권한 식별자, 세 번째: 이후 권한 식별자)
+     * @return void 반환값 없음
+     */
+    public function onRolePermissionsSynced(...$args): void
+    {
+        $role = $args[0] ?? null;
+        $previous = is_array($args[1] ?? null) ? $args[1] : [];
+        $current = is_array($args[2] ?? null) ? $args[2] : [];
+
+        if (! is_object($role) || ($role->identifier ?? null) !== 'guest') {
+            return;
+        }
+
+        $changed = array_merge(array_diff($previous, $current), array_diff($current, $previous));
+        $slugs = [];
+
+        foreach ($changed as $identifier) {
+            if (preg_match('/^sirsoft-board\.([^.]+)\.posts\.read$/', (string) $identifier, $matches) === 1) {
+                $slugs[$matches[1]] = true;
+            }
+        }
+
+        if ($slugs === []) {
+            return;
+        }
+
+        try {
+            // 큐 작업은 요청 밖에서 돌아 적재된 비회원 권한 컬렉션이 없거나 낡아 있을 수 있다.
+            GuestRoleResolver::flush();
+
+            $boardRepository = app(BoardRepositoryInterface::class);
+
+            foreach (array_keys($slugs) as $slug) {
+                $board = $boardRepository->findBySlug((string) $slug);
+
+                if ($board === null) {
+                    continue;
+                }
+
+                if (! (bool) ($board->is_active ?? false) || ! BoardSitemapVisibility::readableByGuest((string) $slug)) {
+                    $this->deindexBoardPosts((int) $board->id);
+
+                    continue;
+                }
+
+                $this->reindexBoardPosts($board);
+            }
+
+            GenerateSitemapJob::dispatch();
+        } catch (\Throwable $e) {
+            Log::warning('[SEO] Board posts sitemap resync on role permission change failed', [
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * 그 게시판 게시글의 사이트맵 색인을 모두 걷어냅니다.
+     *
+     * @param  int  $boardId  게시판 ID
+     * @return void 반환값 없음
+     */
+    private function deindexBoardPosts(int $boardId): void
+    {
+        $indexer = app(SitemapIndexer::class);
+
+        app(PostRepositoryInterface::class)->eachIdChunkByBoardId($boardId, 1000, function (array $postIds) use ($indexer) {
+            $indexer->deindexResources('board_post', $postIds);
+        });
+    }
+
+    /**
+     * 그 게시판의 공개 게시글만 사이트맵에 다시 색인합니다.
+     *
+     * @param  mixed  $board  Board 모델
+     * @return void 반환값 없음
+     */
+    private function reindexBoardPosts(mixed $board): void
+    {
+        if (! (bool) g7_module_settings('sirsoft-board', 'seo.seo_post_detail', true)) {
+            return;
+        }
+
+        $indexer = app(SitemapIndexer::class);
+        $postRepository = app(PostRepositoryInterface::class);
+
+        // 1,000건씩 묶어 색인한다 — 글마다 색인하면 수만 건 게시판에서 큐 작업 시간 제한(60초)을
+        // 넘겨 앞쪽 글만 색인된 채 실패한다(공개 글 27,000건 실측: 건별 255초 / 묶음 3초).
+        $batch = [];
+        // 사이트맵 생성과 같은 확장 조건(구분값 sitemap) — 사이트맵에 없는 글을 색인하지 않는다
+        $extensions = PostQueryExtensions::collect(['sitemap'], ['audience' => 'user', 'board' => $board]);
+        foreach ($postRepository->streamPublishedForSitemap((int) $board->id, 500, $extensions) as $post) {
+            $batch[$post->id] = [[
+                'url' => BoardScreenUrl::post((string) $board->slug, $post->id),
+                'lastmod' => $post->updated_at?->toW3cString(),
+                'changefreq' => SitemapChangeFreq::Monthly->value,
+                'priority' => 0.5,
+            ]];
+
+            if (count($batch) >= self::REINDEX_BATCH_SIZE) {
+                $indexer->indexResources('board_post', 'sirsoft-board', $batch);
+                $batch = [];
+            }
+        }
+
+        $indexer->indexResources('board_post', 'sirsoft-board', $batch);
     }
 }

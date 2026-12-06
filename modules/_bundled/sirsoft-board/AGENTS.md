@@ -146,7 +146,7 @@
 | 확장점 | 수 | 상세 |
 |---|---|---|
 | 발행 훅 | 174개 | [발행 훅](docs/extension-points.md#발행-훅) |
-| 구독 훅 | 110개 | [구독 훅](docs/extension-points.md#구독-훅) |
+| 구독 훅 | 112개 | [구독 훅](docs/extension-points.md#구독-훅) |
 | 훅 리스너 | 28개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
 | 레이아웃 확장 | 6개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
 | 미들웨어 | 1개 | [미들웨어](docs/extension-points.md#미들웨어) |
@@ -200,6 +200,7 @@ CRUD 흐름 자체를 **자기 도메인으로 대체**하는 가장 무거운 �
 <!-- @intent START -->
 | 금지 | 올바른 사용 | 이유 |
 |---|---|---|
+| 이 모듈이 올린 팔레트 엔트리(`editor-spec.json` 의 `componentPalette`)에 환경 게이트를 빼거나 실패용 기본값(`fallback`)을 남기기 | 모듈이 꺼지면 소스를 부르지 않도록 `if: "{{_global.activeModules?.includes('<모듈 id>') ?? true}}"` 를 **데이터소스와 `defaultNode` 양쪽**에 걸고, 실패용 기본값은 두지 않는다. `?? true` 는 표본 전역에 활성 목록이 없는 편집기 캔버스를 지킨다 | 운영자가 블록을 떨궈 놓는 경로는 레이아웃 선언과 별개다. 실패용 기본값이 남아 있으면 모듈이 꺼졌거나 API 가 404 를 낼 때 그 빈 목록이 「응답이 도착했는가」 판정을 통과해, 방문자 화면에 빈 문구만 든 상자가 그대로 서고 「아직 없다」와 「기능이 꺼졌다」가 같은 화면이 된다. 데이터소스만 가르면 목록만 비고 상자는 남으므로 노드에도 같은 조건이 필요하다. 템플릿 쪽 가드가 데이터소스 id 로 짝을 찾으므로, 레이아웃과 id 가 다른 선언은 그 짝 대조에 걸리지 않는다 |
 | 상대 서명 URL(`temporarySignedRoute(..., absolute: false)`)을 그대로 응답에 싣기 | `AssetUrl::sitePath(URL::temporarySignedRoute(..., absolute: false))` | 상대 URL 생성은 요청의 마운트 접두사를 벗기므로 하위 폴더 설치에서 사이트 밖을 가리킨다. 서명은 접두사를 뺀 경로에 걸리고 검증(`hasValidSignature(absolute: false)`)도 접두사를 뺀 `Request::path()` 로 하므로, 서명된 값 밖에서 붙인 접두사는 서명을 깨지 않는다 |
 | 비밀글 상세만 `SecretContentGate` 로 막고 댓글 목록·첨부 다운로드는 그대로 노출 | 댓글 목록은 부모 글 비밀 여부 확인 후 빈 배열, 첨부 서빙은 403 — 두 경로 모두 게이트 재적용 | 상세 API 하나만 막으면 같은 정보가 형제 엔드포인트로 새어나간다 (KVE-2026-1914) |
 | 첨부 접근 URL 을 저장소 직접 URL(CDN)로 발급 | 게이트를 통과하는 다운로드 서빙 URL(`download_url`)을 돌려준다 | 직접 URL 은 비밀글·삭제글 확인이 걸린 서빙 경로를 통째로 우회한다 — 응답에서 감춰도 그 주소를 아는 쪽은 계속 열 수 있어 회수되지 않는다 |
@@ -221,6 +222,9 @@ CRUD 흐름 자체를 **자기 도메인으로 대체**하는 가장 무거운 �
 | 블라인드·삭제 글의 열람 판정을 새 조회 경로에서 다시 구현(`is_blinded` 를 직접 보거나 관리 권한을 따로 판정) | `Support\PostContentGate`(`canViewBlinded`·`canViewDeleted`·`canViewBlindedAttachment`) 한 곳을 호출한다. 비밀글은 `SecretContentGate` | 사본이 늘면 한 곳을 고쳤을 때 나머지가 어긋난다 — 댓글 직렬화·첨부 서빙·마이페이지가 각자 사본을 들고 있어 숨긴 댓글이 원문째 노출됐다. 새 경로는 게이트만 쓴다 |
 | 새글 모음 집계 테이블(`board_new`)에 상태(`status`·`deleted_at`·`is_secret`)를 복제하고 그 값으로 거르기 | 원본을 `whereHasMorph` + `EXISTS` 로 판정한다 (`BoardNewRepository::buildListQuery`) | 복제본은 상태 전이를 놓쳐 지운 글이 목록에 남는다. 또 상태 판정이 열람자에 따라 갈리면 같은 주소의 총 건수와 페이지 경계가 사람마다 달라져 쪽 나눔이 깨진다 — 그래서 상태로 빠지는 행은 작성자 본인·관리자에게도 빠진다 |
 | RSS 피드 응답을 열람자 기준으로 만들기(로그인 사용자에게 더 많은 글을 싣기, 회원 전용 게시판 피드를 열어 주기) | `BoardService::guestReadableActiveBoards()` 로 **비회원 관점 고정**, 그 집합 밖은 404 | 피드는 인증 없이 열리는 주소이고 리더·프록시·CDN 이 캐시해 공유한다 — 열람자에 따라 본문이 달라지면 한 사람의 비밀글이 다른 방문자에게 배달된다. `<author>` 도 넣지 않는다(회원 메일 주소가 공개된다) |
+| 편집기 capability 에 스타일 컨트롤(`styleControls` 의 `width` 등)을 선언하고 컴포넌트가 `style` prop 을 받지 않기 | `style?: React.CSSProperties` 를 선언하고 시각적 루트에 `style={style}` 로 내려 준다(`LatestPosts.tsx`). 표본(`editor-spec.json` 의 `sampleData`)에는 그 컴포넌트가 그리는 **모든 모양의 값**을 넣는다 — 썸네일을 쓰는 컴포넌트면 비밀글 아닌 행에 이미지가 실제로 들어 있어야 한다(비밀글 행은 비워 둔다) | `styleProp` 으로 적용되는 컨트롤은 그 prop 으로만 내려온다. 받지 않으면 운영자가 「폭」을 50%·75% 로 바꿔도 아무 일이 일어나지 않고 이유도 화면에 나오지 않는다 — 선언은 있고 동작은 없는 죽은 컨트롤이다. 표본이 전 행 비어 있으면 「형태 = 썸네일·카드」를 골라도 캔버스에 이미지가 한 장도 뜨지 않아 저장 전에 그 모양을 확인할 수 없다. 가드: `resources/js/__tests__/spec/paletteDefaultDataSource.test.ts` |
+| 사이트맵 색인 경로를 새로 만들면서 비회원 읽기 판정을 빼기(게시판을 다시 켤 때 글을 통째로 다시 싣는 경로 포함) | `SupportBoardSitemapVisibility::readableByGuest()` 를 거친다 — 전수 재적재, 글 단위 색인, 게시판 단위 색인, 재활성 재색인이 모두 같은 판정을 쓴다 | 사이트맵은 비회원이 읽는다. 한 경로만 판정이 없어도 회원 전용 게시판의 글 주소(글 번호)가 사이트맵에 실린다 |
+| 최신글 블록에서 날짜를 원시 시각(`created_at`)으로 그리기 | `created_at_formatted` 를 먼저 그리고 `created_at` 은 풍선말로 둔다(값이 없을 때만 대신 쓴다) | 원시 시각은 초 단위 절대시각이라 게시판 날짜 표기 설정을 따르지 않는다 |
 <!-- @intent END -->
 
 ## 7. 테스트 실행
@@ -228,10 +232,10 @@ CRUD 흐름 자체를 **자기 도메인으로 대체**하는 가장 무거운 �
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 330개 | `modules/_bundled/sirsoft-board/tests` |
-| Vitest | 119개 | `vitest.config.ts` |
+| PHPUnit | 336개 | `modules/_bundled/sirsoft-board/tests` |
+| Vitest | 122개 | `vitest.config.ts` |
 | Playwright | 46개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 262개 | `tests/scenarios` |
+| 시나리오 매니페스트 | 263개 | `tests/scenarios` |
 
 기저 TestCase: `tests/ModuleTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

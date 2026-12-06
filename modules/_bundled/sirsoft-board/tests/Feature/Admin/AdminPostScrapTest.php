@@ -11,6 +11,7 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Module;
 use Modules\Sirsoft\Board\Services\PostScrapService;
 use Modules\Sirsoft\Board\Tests\BoardTestCase;
@@ -704,6 +705,55 @@ class AdminPostScrapTest extends BoardTestCase
         $response->assertStatus(200);
         $response->assertJsonPath('data.board_scraps.count', 2);
         $this->assertNotNull($response->json('data.board_scraps.latest_scrapped_at'));
+    }
+
+    /**
+     * 관리자 회원 상세의 스크랩 건수는 회원이 읽을 수 없게 된 게시판의 스크랩까지 센다.
+     *
+     * 이것은 결정이다(제품 결정 2026-12-02) — 관리자 감사 화면은 운영자가 전수를 보는 자리라
+     * 게시판 가시성으로 거르지 않는다 — 관리자 대시보드의 최신글과 같은 성질이다.
+     * 반대로 **회원 자신이 보는** 내 스크랩 목록은 앞선 전수조사가 같은 스크랩을 뺀다. 한 회원의
+     * 같은 데이터가 두 화면에서 다른 수를 내는 것이 의도이므로, 나중에 「숫자가 안 맞는다」로
+     * 관리자 쪽에 필터를 넣으면 이 시험이 red 가 되어 그 결정을 다시 보게 만든다.
+     *
+     * @effects admin_user_detail_scrap_count_intentionally_unfiltered
+     *
+     * @return void 반환값 없음
+     */
+    public function test_admin_user_detail_scrap_count_counts_unreadable_boards_by_design(): void
+    {
+        // 회원 역할에 읽기 권한을 주지 않은 게시판 — setUp 의 grantUserRolePermissions 는
+        // 이 테스트 게시판(getTestBoardSlug)에만 posts.read 를 붙인다.
+        $hiddenBoardId = $this->createOtherBoard('admin-scrap-hidden', '회원이 읽을 수 없는 게시판');
+        $hiddenPostId = (int) DB::table('board_posts')->insertGetId([
+            'board_id' => $hiddenBoardId,
+            'title' => '읽을수없는게시판글',
+            'content' => '내용',
+            'author_name' => '작성자',
+            'status' => PostStatus::Published->value,
+            'ip_address' => '127.0.0.1',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->scrap($this->memberA, $this->createTestPost(['title' => '읽을수있는게시판글']));
+        $this->scrap($this->memberA, $hiddenPostId, $hiddenBoardId);
+
+        // 관리자 회원 상세 — 전수를 센다.
+        $this->actingAs($this->admin)
+            ->getJson('/api/admin/users/'.$this->memberA->uuid)
+            ->assertStatus(200)
+            ->assertJsonPath('data.board_scraps.count', 2);
+
+        // 같은 회원이 자기 화면에서 보는 목록 — 읽을 수 없게 된 게시판의 스크랩은 빠진다(F-1).
+        $mine = $this->actingAs($this->memberA)
+            ->getJson('/api/modules/sirsoft-board/me/scraps');
+        $mine->assertStatus(200);
+
+        $titles = array_column($mine->json('data.data'), 'title');
+        $this->assertContains('읽을수있는게시판글', $titles);
+        $this->assertNotContains('읽을수없는게시판글', $titles);
+        $this->assertSame(1, $mine->json('data.pagination.total'));
     }
 
     /**
