@@ -1,0 +1,132 @@
+{
+    "meta": {
+        "is_partial": true,
+        "description": "Board Form - Post Template Delete Confirm Modal"
+    },
+    "comment": "삭제 확인 — 되돌릴 수 없는 조작이라 지울 양식 이름을 보여 주고 한 번 더 받는다",
+    "id": "post_template_delete_modal",
+    "type": "composite",
+    "name": "Modal",
+    "props": {
+        "title": "$t:sirsoft-board.admin.form.post_templates.delete_title",
+        "size": "sm",
+        "footer": [
+            {
+                "type": "basic",
+                "name": "Div",
+                "props": {
+                    "className": "board:flex board:justify-end board:gap-2"
+                },
+                "children": [
+                    {
+                        "id": "post_template_delete_cancel",
+                        "type": "basic",
+                        "name": "Button",
+                        "actions": [
+                            {
+                                "type": "click",
+                                "handler": "sequence",
+                                "actions": [
+                                    {
+                                        "handler": "closeModal"
+                                    },
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "postTemplateDelete": null
+                                        }
+                                    }
+                                ]
+                            }
+                        ],
+                        "props": {
+                            "type": "button",
+                            "className": "board-btn"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "text": "$t:sirsoft-board.common.cancel"
+                            }
+                        ]
+                    },
+                    {
+                        "id": "post_template_delete_confirm",
+                        "type": "basic",
+                        "name": "Button",
+                        "actions": [
+                            {
+                                "type": "click",
+                                "handler": "apiCall",
+                                "target": "/api/modules/sirsoft-board/admin/boards/{{route.slug}}/post-templates/{{_global.postTemplateDelete?.id}}",
+                                "auth_required": true,
+                                "params": {
+                                    "method": "DELETE"
+                                },
+                                "onSuccess": [
+                                    {
+                                        "handler": "closeModal"
+                                    },
+                                    {
+                                        "comment": "비우기는 다시 받기보다 앞 — refetch 는 응답을 기다려, 그 사이 창을 다시 열면 늦은 비우기가 새 창 값을 지운다",
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "postTemplateDelete": null
+                                        }
+                                    },
+                                    {
+                                        "handler": "refetchDataSource",
+                                        "params": {
+                                            "dataSourceId": "postTemplates",
+                                            "sync": true
+                                        }
+                                    },
+                                    {
+                                        "handler": "toast",
+                                        "params": {
+                                            "type": "success",
+                                            "message": "$t:sirsoft-board.admin.form.post_templates.delete_success"
+                                        }
+                                    }
+                                ],
+                                "onError": {
+                                    "handler": "toast",
+                                    "params": {
+                                        "type": "error",
+                                        "message": "{{error.message}}"
+                                    }
+                                }
+                            }
+                        ],
+                        "props": {
+                            "data-testid": "board-form-post-template-delete-confirm",
+                            "type": "button",
+                            "className": "board-btn board-btn-danger"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "text": "$t:sirsoft-board.common.delete"
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    "children": [
+        {
+            "id": "post_template_delete_message",
+            "type": "basic",
+            "name": "P",
+            "props": {
+                "className": "board-text-body"
+            },
+            "text": "$t:sirsoft-board.admin.form.post_templates.delete_confirm|name={{_global.postTemplateDelete?.name ?? ''}}"
+        }
+    ]
+}

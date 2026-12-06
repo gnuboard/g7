@@ -24,6 +24,7 @@
                 "category": "{{query.category}}",
                 "is_notice": "{{query.is_notice}}",
                 "user_id": "{{query.user_id}}",
+                "user_uuid": "{{query.user_uuid}}",
                 "created_at_from": "{{query.created_at_from}}",
                 "created_at_to": "{{query.created_at_to}}",
                 "sort_by": "{{query.sort_by || 'created_at'}}",
@@ -216,6 +217,70 @@
                                                 "text": "$t:sirsoft-board.admin.posts.actions.create"
                                             }
                                         ]
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "comment": "회원 필터 배너 — 작성자 메뉴의 「이 회원으로 검색」으로 걸러진 상태라는 것을 화면이 말해 주지\n        않으면, 운영자는 전체 목록을 보고 있다고 믿고 건수를 읽는다(반응·스크랩 목록과 같은 규칙)",
+                        "id": "member_filter_banner",
+                        "type": "basic",
+                        "name": "Div",
+                        "if": "{{!!(query.user_id || query.user_uuid)}}",
+                        "props": {
+                            "data-testid": "admin-post-member-banner",
+                            "className": "board-admin-card board-flex-center board:gap-2"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Icon",
+                                "props": {
+                                    "name": "circle-info",
+                                    "className": "board:text-base board:text-blue-600 board:dark:text-blue-400 board:flex-shrink-0"
+                                }
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "props": {
+                                    "className": "board-text-body board:flex-1"
+                                },
+                                "text": "$t:sirsoft-board.admin.posts.filters.member_filter_notice"
+                            },
+                            {
+                                "id": "member_filter_clear",
+                                "type": "basic",
+                                "name": "Button",
+                                "actions": [
+                                    {
+                                        "comment": "회원 필터만 떼고 검색어·기간은 유지한다 — 배너가 말하는 것이 회원 한정뿐이므로 그것만 되돌린다.\n                 쪽수를 건드리는 이동이라 목록을 다시 세우는 셈이다 — 표 본문만 대기 표시로 덮고 이력에는\n                 쌓지 않는다(쪽 이동·정렬과 같은 규칙이며, 반응·스크랩 목록의 해제 단추도 같다)",
+                                        "type": "click",
+                                        "handler": "navigate",
+                                        "params": {
+                                            "path": "/admin/board/{{route.slug}}",
+                                            "mergeQuery": true,
+                                            "replace": true,
+                                            "transition_overlay_target": "posts_data_grid__body",
+                                            "query": {
+                                                "user_id": "",
+                                                "user_uuid": "",
+                                                "page": ""
+                                            }
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "type": "button",
+                                    "data-testid": "admin-post-member-banner-clear",
+                                    "className": "board:px-3 board:py-1.5 board:bg-white board:dark:bg-gray-800 board-text-body board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:hover:bg-gray-50 board:dark:hover:bg-gray-700 board:transition-colors board:text-sm board:font-medium"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "text": "$t:sirsoft-board.admin.posts.filters.member_filter_clear"
                                     }
                                 ]
                             }
@@ -1153,72 +1218,94 @@
                                             "type": "basic",
                                             "name": "Div",
                                             "props": {
-                                                "className": "board-row-stack"
+                                                "className": "board-flex-center board:gap-2 board:min-w-0"
                                             },
                                             "children": [
                                                 {
-                                                    "type": "basic",
-                                                    "name": "Div",
+                                                    "comment": "작성자 칸은 **표시 이름 한 줄**이다(2026-12-05 결정) — 실명·이메일을 아래 줄로 깔면 행이\n                셋으로 불어나 목록을 훑기 어렵다. 이름을 누르면 반응·스크랩 목록과 같은 회원 메뉴가 열리고,\n                실명·이메일은 이름에 마우스를 올렸을 때 보인다(`title`). 「이 회원으로 검색」은 목록이 읽는\n                `user_uuid` 필터를 건다 — 표시 이름은 겹칠 수 있고 회원 번호는 응답에 싣지 않는다.",
+                                                    "type": "composite",
+                                                    "name": "ActionMenu",
+                                                    "if": "{{!row.author.is_guest && !!row.author.uuid}}",
+                                                    "actions": [
+                                                        {
+                                                            "comment": "「회원정보 보기」는 항목 자체가 새 탭 링크라 여기 갈래가 없다(새 탭이라 이 목록의 검색\n                       조건을 잃지 않는다). 「이 회원으로 검색」만 같은 창에서 회원 조건을 갈아끼운다.",
+                                                            "event": "onItemClick",
+                                                            "handler": "switch",
+                                                            "cases": {
+                                                                "search_member": {
+                                                                    "handler": "navigate",
+                                                                    "params": {
+                                                                        "path": "/admin/board/{{route.slug}}",
+                                                                        "mergeQuery": true,
+                                                                        "replace": true,
+                                                                        "transition_overlay_target": "posts_data_grid__body",
+                                                                        "query": {
+                                                                            "user_uuid": "{{row.author.uuid}}",
+                                                                            "page": 1
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    ],
                                                     "props": {
-                                                        "className": "board-flex-center board:gap-2"
+                                                        "position": "right",
+                                                        "items": [
+                                                            {
+                                                                "href": "/admin/users/{{row.author.uuid}}",
+                                                                "target": "_blank",
+                                                                "id": "view_member",
+                                                                "label": "$t:sirsoft-board.admin.posts.cell.view_member",
+                                                                "iconName": "user"
+                                                            },
+                                                            {
+                                                                "id": "search_member",
+                                                                "label": "$t:sirsoft-board.admin.posts.cell.search_member",
+                                                                "iconName": "magnifying-glass"
+                                                            }
+                                                        ]
                                                     },
                                                     "children": [
                                                         {
                                                             "type": "basic",
-                                                            "name": "A",
-                                                            "if": "{{!row.author.is_guest && row.author.uuid}}",
-                                                            "actions": [
-                                                                {
-                                                                    "type": "click",
-                                                                    "handler": "navigate"
-                                                                }
-                                                            ],
+                                                            "name": "Span",
                                                             "props": {
-                                                                "href": "/admin/users/{{row.author.uuid}}",
+                                                                "title": "{{row.author.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.author.real_name }) + ' · ' + (row.author.email ?? '') : (row.author.email ?? '')}}",
                                                                 "className": "board:font-medium board:text-blue-600 board:dark:text-blue-400 board:hover:underline board:cursor-pointer"
                                                             },
                                                             "text": "{{row.author.name}}"
-                                                        },
-                                                        {
-                                                            "type": "basic",
-                                                            "name": "Span",
-                                                            "if": "{{row.author.is_guest || !row.author.uuid}}",
-                                                            "props": {
-                                                                "className": "board:font-medium board:text-gray-900 board:dark:text-white"
-                                                            },
-                                                            "text": "{{row.author.name ?? '$t:sirsoft-board.admin.posts.unknown_author'}}"
-                                                        },
-                                                        {
-                                                            "type": "basic",
-                                                            "name": "Span",
-                                                            "if": "{{row.author.is_guest}}",
-                                                            "props": {
-                                                                "className": "board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded board:text-xs board:font-medium board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200"
-                                                            },
-                                                            "text": "$t:sirsoft-board.admin.posts.guest"
                                                         }
                                                     ]
                                                 },
                                                 {
-                                                    "comment": "실명 보조 줄 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다",
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{row.author.is_guest || !row.author.uuid}}",
+                                                    "props": {
+                                                        "className": "board:font-medium board:text-gray-900 board:dark:text-white"
+                                                    },
+                                                    "text": "{{row.author.name ?? '$t:sirsoft-board.admin.posts.unknown_author'}}"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{row.author.is_guest}}",
+                                                    "props": {
+                                                        "className": "board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded board:text-xs board:font-medium board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200"
+                                                    },
+                                                    "text": "$t:sirsoft-board.admin.posts.guest"
+                                                },
+                                                {
+                                                    "comment": "실명 보조 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다. 눈으로는\n                이름 곁 풍선(`title`)과 메뉴가 맡고, 이 줄은 화면 낭독기에만 「실명: 홍길동」으로 읽힌다.",
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "if": "{{!!row.author.real_name}}",
                                                     "props": {
                                                         "data-testid": "author-real-name",
-                                                        "className": "board-text-tertiary",
+                                                        "className": "board-text-tertiary board:sr-only",
                                                         "aria-label": "{{$t('sirsoft-board.common.real_name_label', { name: row.author.real_name })}}"
                                                     },
                                                     "text": "{{row.author.real_name}}"
-                                                },
-                                                {
-                                                    "type": "basic",
-                                                    "name": "Span",
-                                                    "if": "{{!row.author.is_guest && row.author.email}}",
-                                                    "props": {
-                                                        "className": "board-text-tertiary"
-                                                    },
-                                                    "text": "({{row.author.email}})"
                                                 }
                                             ]
                                         }

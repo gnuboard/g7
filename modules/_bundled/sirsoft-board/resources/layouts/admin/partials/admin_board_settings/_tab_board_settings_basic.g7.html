@@ -195,6 +195,148 @@
               <toggle ariaLabel="$t:sirsoft-board.admin.settings.fields.use_comment_reaction" data-type="composite" name="basic_defaults.use_comment_reaction" disabled="{{_computed.isReadOnly || _local.form?.basic_defaults?.use_reaction !== true}}"/>
             </div>
           </div>
+        <div data-ref="field_content_tail">
+          <label class="board-flex-start board:gap-2 board-text-heading board:cursor-pointer">
+              <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('content_tail')}}" disabled="{{!_computed.canBulkApply}}">
+                <on type="change">
+                  <!-- 「게시판 하단 내용」을 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                  <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('content_tail') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'content_tail') : [...(_local.bulkApplyFields ?? []), 'content_tail']}}"/>
+                </on>
+              </input>
+            <div>
+              <span>$t:sirsoft-board.admin.settings.fields.content_tail</span>
+              <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.content_tail</p>
+            </div>
+          </label>
+          <multilingual-input data-type="composite" ariaLabel="$t:sirsoft-board.admin.settings.fields.content_tail" data-testid="settings-content-tail" name="basic_defaults.content_tail" layout="tabs" inputType="textarea" :rows="3" disabled="{{_computed.isReadOnly}}" class="board:mt-2"/>
+        </div>
+        <div data-ref="field_use_signature">
+          <div class="board-flex-center board:gap-4">
+            <label class="board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer">
+              <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('use_signature')}}" disabled="{{!_computed.canBulkApply}}">
+                <on type="change">
+                  <!-- 「글쓴이 서명 보이기」를 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                  <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('use_signature') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'use_signature') : [...(_local.bulkApplyFields ?? []), 'use_signature']}}"/>
+                </on>
+              </input>
+              <div>
+                <span>$t:sirsoft-board.admin.settings.fields.use_signature</span>
+                <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.use_signature</p>
+              </div>
+            </label>
+            <div data-testid="settings-use-signature" class="board:flex-shrink-0">
+              <toggle ariaLabel="$t:sirsoft-board.admin.settings.fields.use_signature" data-type="composite" name="basic_defaults.use_signature" disabled="{{_computed.isReadOnly}}"/>
+            </div>
+          </div>
+        </div>
+        <div data-ref="field_use_ip_view">
+          <div class="board-flex-center board:gap-4">
+            <label class="board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer">
+              <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('use_ip_view')}}" disabled="{{!_computed.canBulkApply}}">
+                <on type="change">
+                  <!-- 「글쓴이 IP 보이기」를 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                  <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('use_ip_view') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'use_ip_view') : [...(_local.bulkApplyFields ?? []), 'use_ip_view']}}"/>
+                </on>
+              </input>
+              <div>
+                <span>$t:sirsoft-board.admin.settings.fields.use_ip_view</span>
+                <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.use_ip_view</p>
+              </div>
+            </label>
+            <div data-testid="settings-use-ip-view" class="board:flex-shrink-0">
+              <toggle ariaLabel="$t:sirsoft-board.admin.settings.fields.use_ip_view" data-type="composite" name="basic_defaults.use_ip_view" disabled="{{_computed.isReadOnly}}"/>
+            </div>
+          </div>
+        </div>
+        <div data-ref="field_ip_view_mask_octets">
+          <div class="board-flex-center board:gap-4">
+            <label class="board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer">
+              <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('ip_view_mask_octets')}}" disabled="{{!_computed.canBulkApply}}">
+                <on type="change">
+                  <!-- 「IP 가릴 자리 수」를 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                  <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('ip_view_mask_octets') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'ip_view_mask_octets') : [...(_local.bulkApplyFields ?? []), 'ip_view_mask_octets']}}"/>
+                </on>
+              </input>
+              <div>
+                <span>$t:sirsoft-board.admin.settings.fields.ip_view_mask_octets</span>
+                <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.ip_view_mask_octets</p>
+              </div>
+            </label>
+            <select data-testid="settings-ip-view-mask-octets" aria-label="$t:sirsoft-board.admin.settings.fields.ip_view_mask_octets" name="basic_defaults.ip_view_mask_octets" class="board:w-48 board:flex-shrink-0 board:text-sm" disabled="{{_computed.isReadOnly}}">
+              <options>
+                <option value="1">$t:sirsoft-board.admin.settings.options.ip_view_mask_octets.1</option>
+                <option value="2">$t:sirsoft-board.admin.settings.options.ip_view_mask_octets.2</option>
+                <option value="3">$t:sirsoft-board.admin.settings.options.ip_view_mask_octets.3</option>
+              </options>
+            </select>
+          </div>
+        </div>
+        <div data-ref="field_ip_view_targets">
+          <label class="board-flex-start board:gap-2 board-text-heading board:cursor-pointer">
+            <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('ip_view_targets')}}" disabled="{{!_computed.canBulkApply}}">
+              <on type="change">
+                <!-- 「IP 를 보여 줄 자리」를 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('ip_view_targets') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'ip_view_targets') : [...(_local.bulkApplyFields ?? []), 'ip_view_targets']}}"/>
+              </on>
+            </input>
+            <div>
+              <span>$t:sirsoft-board.admin.settings.fields.ip_view_targets</span>
+              <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.ip_view_targets</p>
+            </div>
+          </label>
+          <!-- 보여 줄 자리 — 코드 배열에 넣고 빼며 새 배열로 갈아 끼운다(제자리 수정은 변경 감지를 비껴간다).
+            선례는 같은 탭의 반응 유형 체크박스다. 게시판 폼(_tab_basic)과 같은 꼴이다. -->
+          <div class="board:mt-2 board:flex board:flex-wrap board:gap-x-4 board:gap-y-2">
+            <div data-each="ipTarget, ipTargetIdx in {{['post', 'reply', 'comment']}}">
+              <label class="board-flex-center board:gap-2 {{_computed.isReadOnly ? 'board:opacity-50 board:cursor-not-allowed' : 'board:cursor-pointer'}}">
+                <input type="checkbox" class="board-checkbox-aligned board:disabled:cursor-not-allowed" data-testid="settings-ip-view-target-{{ipTarget}}" disabled="{{_computed.isReadOnly}}" checked="{{(_local.form?.basic_defaults?.ip_view_targets ?? ['post', 'reply', 'comment']).includes(ipTarget)}}">
+                  <on type="change">
+                    <set-state target="local" form.basic_defaults.ip_view_targets="{{(_local.form?.basic_defaults?.ip_view_targets ?? ['post', 'reply', 'comment']).includes(ipTarget) ? (_local.form?.basic_defaults?.ip_view_targets ?? ['post', 'reply', 'comment']).filter(t => t !== ipTarget) : [...(_local.form?.basic_defaults?.ip_view_targets ?? ['post', 'reply', 'comment']), ipTarget]}}" :hasChanges="true"/>
+                  </on>
+                </input>
+                <span>$t:sirsoft-board.admin.form.ip_view_targets.{{ipTarget}}</span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div data-ref="field_use_search">
+          <div class="board-flex-center board:gap-4">
+            <label class="board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer">
+              <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('use_search')}}" disabled="{{!_computed.canBulkApply}}">
+                <on type="change">
+                  <!-- 「사이트 통합검색 포함」을 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                  <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('use_search') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'use_search') : [...(_local.bulkApplyFields ?? []), 'use_search']}}"/>
+                </on>
+              </input>
+              <div>
+                <span>$t:sirsoft-board.admin.settings.fields.use_search</span>
+                <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.use_search</p>
+              </div>
+            </label>
+            <div data-testid="settings-use-search" class="board:flex-shrink-0">
+              <toggle ariaLabel="$t:sirsoft-board.admin.settings.fields.use_search" data-type="composite" name="basic_defaults.use_search" disabled="{{_computed.isReadOnly}}"/>
+            </div>
+          </div>
+        </div>
+        <div data-ref="field_allow_post_template_choice">
+          <div class="board-flex-center board:gap-4">
+            <label class="board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer">
+              <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('allow_post_template_choice')}}" disabled="{{!_computed.canBulkApply}}">
+                <on type="change">
+                  <!-- 「회원 양식 고르기 허용」을 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                  <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('allow_post_template_choice') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'allow_post_template_choice') : [...(_local.bulkApplyFields ?? []), 'allow_post_template_choice']}}"/>
+                </on>
+              </input>
+              <div>
+                <span>$t:sirsoft-board.admin.settings.fields.allow_post_template_choice</span>
+                <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.allow_post_template_choice</p>
+              </div>
+            </label>
+            <div data-testid="settings-allow-post-template-choice" class="board:flex-shrink-0">
+              <toggle ariaLabel="$t:sirsoft-board.admin.settings.fields.allow_post_template_choice" data-type="composite" name="basic_defaults.allow_post_template_choice" disabled="{{_computed.isReadOnly}}"/>
+            </div>
+          </div>
+        </div>
         </div>
       </div>
     </section-layout>

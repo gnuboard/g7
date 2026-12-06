@@ -313,6 +313,40 @@
                                     ]
                                 }
                             ]
+                        },
+                        {
+                            "comment": "답변글 글쓴이 IP — 원글과 같이 **카드 끝 오른쪽**이다(2026-12-05 결정).\n          대상에 「답변글」이 들어갈 때만 서버가 값을 싣는다.",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{!!reply?.ip_address}}",
+                            "props": {
+                                "className": "flex justify-end"
+                            },
+                            "children": [
+                                {
+                                    "id": "reply_ip_address_{{reply.id}}",
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "flex items-center gap-1 text-xs text-muted"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "location-dot",
+                                                "size": "xs"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "{{reply.ip_address}}"
+                                        }
+                                    ]
+                                }
+                            ]
                         }
                     ]
                 }

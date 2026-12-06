@@ -70,6 +70,10 @@ trait ReadsBoardLimits
         'link_download_dedupe_minutes_min' => 1,
         'link_download_dedupe_minutes_max' => 1440,
 
+        'post_template_max' => 20,
+        'comment_lock_count_min' => 0,
+        'comment_lock_count_max' => 1000,
+
         'new_display_hours_min' => 0,
         'new_display_hours_max' => 720,
         'new_retention_days_min' => 0,

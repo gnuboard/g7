@@ -54,7 +54,7 @@
       </div>
       <div data-ref="category_section" data-if="{{form_meta?.data?.board?.categories &amp;&amp; form_meta.data.board.categories.length > 0}}" class="board:pb-6">
         <label class="board-form-label">$t:sirsoft-board.admin.posts.form.category</label>
-        <select name="category" aria-label="$t:sirsoft-board.admin.posts.form.category" value="{{_local.form?.category ?? ''}}" options="{{[{ value: '', label: $t('sirsoft-board.admin.posts.form.select_category') }].concat((form_meta?.data?.board?.categories ?? []).map(category => ({ value: category, label: category })))}}" disabled="{{_computed.isReadOnly || !!_local.form?.parent_id}}" class="board:block board:w-full board:rounded-lg board:border board:border-gray-300 board:dark:border-gray-600 board:bg-white board:dark:bg-gray-800 board:px-3 board:py-2 board:focus:border-blue-500 board:focus:outline-none board:focus:ring-1 board:focus:ring-blue-500 board:dark:focus:ring-blue-400 board:disabled:opacity-50 board:disabled:cursor-not-allowed">
+        <select name="category" aria-label="$t:sirsoft-board.admin.posts.form.category" value="{{_local.form?.category ?? ''}}" options="{{[{ value: '', label: $t('sirsoft-board.admin.posts.form.select_category') }].concat((form_meta?.data?.board?.categories ?? []).map(category => ({ value: category, label: category })))}}" disabled="{{_computed.isReadOnly || !!_local.form?.parent_id}}" class="board:w-full board:rounded-lg board:border board:border-gray-300 board:dark:border-gray-600 board:bg-white board:dark:bg-gray-800 board:px-3 board:py-2 board:focus:border-blue-500 board:focus:outline-none board:focus:ring-1 board:focus:ring-blue-500 board:dark:focus:ring-blue-400 board:disabled:opacity-50 board:disabled:cursor-not-allowed">
           <responsive on="640-" class-merge="board:w-64"/>
         </select>
       </div>
@@ -65,8 +65,50 @@
             <input type="text" name="title" value="{{_local.form?.title ?? ''}}" disabled="{{_computed.isReadOnly}}" placeholder="$t:sirsoft-board.admin.posts.form.title_placeholder" class="board:block board:focus:ring-1 board:dark:focus:ring-blue-400"/>
           </div>
         </div>
+        <!-- 글쓰기 양식 고르기 — 관리자에게는 게시판 설정과 무관하게 **늘** 보인다.
+          응답(`post_templates`)이 비어 있으면(양식이 없는 게시판) 묶음 자체를 그리지 않는다.
+          `value` 를 묶는 이유·갈래를 액션 자리 `if` 로 적는 이유·확인을 창이 아닌 줄로 두는 이유는
+          사용자 글쓰기 조각(TB `partials/board/form/_post_form.g7.html`)에 같은 내용으로 적었다. -->
+        <div data-ref="admin_post_template_picker" data-if="{{(form_data?.data?.post_templates ?? []).length > 0}}">
+          <label class="board-text-label-subtle board:block board:font-medium">$t:sirsoft-board.admin.posts.form.post_template.label</label>
+          <!-- 넓이는 분류 칸과 같은 규칙이되 한 치수 넓다 — 양식 이름은 분류명보다 길어 `w-64` 에서는 잘린다
+            (열린 목록도 단추 너비를 따라간다). `block` 은 주지 않는다: 모듈 CSS 가 템플릿 CSS 뒤에 실려
+            `board:block` 이 고르기 단추의 `flex` 를 이기고, 그러면 화살표가 글자 아랫줄로 내려간다(실측 2026-12-05). -->
+          <select data-ref="admin_post_template_select" aria-label="$t:sirsoft-board.admin.posts.form.post_template.label" value="{{_local.selectedTemplateId ?? ''}}" disabled="{{_computed.isReadOnly}}" options="{{[{value: '', label: $t('sirsoft-board.admin.posts.form.post_template.placeholder')}, ...(form_data?.data?.post_templates ?? []).map(t => ({value: String(t.id), label: t.localized_name ?? t.name}))]}}" class="board:w-full board:rounded-lg board:border board:border-gray-300 board:dark:border-gray-600 board:bg-white board:dark:bg-gray-800 board:px-3 board:py-2 board:focus:border-blue-500 board:focus:outline-none board:focus:ring-1 board:focus:ring-blue-500 board:dark:focus:ring-blue-400 board:disabled:opacity-50 board:disabled:cursor-not-allowed">
+            <responsive on="640-" class-merge="board:w-96"/>
+            <on type="change">
+              <sequence>
+                <set-state target="local" selectedTemplateId="{{$event.target.value}}"/>
+                <set-state if="{{($event.target.value ?? '') !== '' &amp;&amp; (_local.form?.content ?? '').trim() === ''}}" target="local" :hasChanges="true" form.content="{{(form_data?.data?.post_templates ?? []).find(t => String(t.id) === String($event.target.value))?.content ?? ''}}" form.content_mode="{{(form_data?.data?.post_templates ?? []).find(t => String(t.id) === String($event.target.value))?.content_mode ?? 'text'}}" contentMountSlot="{{(_local.contentMountSlot ?? 'a') === 'a' ? 'b' : 'a'}}" pendingTemplateId="{{''}}"/>
+                <set-state if="{{($event.target.value ?? '') !== '' &amp;&amp; (_local.form?.content ?? '').trim() !== ''}}" target="local" pendingTemplateId="{{$event.target.value}}"/>
+              </sequence>
+            </on>
+          </select>
+          <p class="board-form-hint">$t:sirsoft-board.admin.posts.form.post_template.hint</p>
+          <div data-ref="admin_post_template_replace_row" data-if="{{(_local.pendingTemplateId ?? '') !== ''}}" class="board:mt-2 board:flex board:flex-col board:gap-2 board:rounded-lg board:border board:border-amber-300 board:dark:border-amber-700 board:bg-amber-50 board:dark:bg-amber-900/20 board:p-3">
+            <responsive on="640-" class-merge="board:flex-row board:items-center board:justify-between"/>
+            <p data-ref="admin_post_template_replace_message" class="board-text-body">$t:sirsoft-board.admin.posts.form.post_template.replace_message</p>
+            <div class="board:flex board:items-center board:gap-2">
+              <button data-ref="admin_post_template_replace_cancel" type="button" class="board-btn board-btn-sm">
+                <on type="click">
+                  <set-state target="local" pendingTemplateId="{{''}}" selectedTemplateId="{{''}}"/>
+                </on>
+                <span>$t:sirsoft-board.common.cancel</span>
+              </button>
+              <button data-ref="admin_post_template_replace_confirm" type="button" class="board-btn board-btn-sm board-btn-primary">
+                <on type="click">
+                  <set-state target="local" :hasChanges="true" form.content="{{(form_data?.data?.post_templates ?? []).find(t => String(t.id) === String(_local.pendingTemplateId))?.content ?? ''}}" form.content_mode="{{(form_data?.data?.post_templates ?? []).find(t => String(t.id) === String(_local.pendingTemplateId))?.content_mode ?? 'text'}}" contentMountSlot="{{(_local.contentMountSlot ?? 'a') === 'a' ? 'b' : 'a'}}" pendingTemplateId="{{''}}"/>
+                </on>
+                <span>$t:sirsoft-board.admin.posts.form.post_template.replace_confirm</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <!-- 양식을 고르면 편집기를 다시 세운다 — 편집기는 마운트 때 본문을 한 번만 받으므로 상태만
+          바꿔도 본문이 그대로다. 자리를 둘 두고 `data-if` 로 한 번에 하나만 세운다(사용자 조각과 같은 꼴). -->
+        <div data-each="contentMount in {{['a', 'b']}}" data-if="{{(_local.contentMountSlot ?? 'a') === contentMount}}">
         <!-- 편집기는 처음 세워질 때의 업로드 계약만 쓴다 — 계약을 담은 소스(표준 계약 엔드포인트 content_media_target)와 form_meta 를 받기(실패 포함) 전에는 세우지 않는다(먼저 서면 업로드 단추가 끝내 생기지 않음) -->
-        <extension-point name="html_editor" data-if="{{form_meta !== undefined &amp;&amp; content_media_target !== undefined}}" data-ref="content_section" mediaUpload="{{content_media_target?.data ? Object.assign({}, content_media_target.data, { fields: Object.assign({}, content_media_target.data.fields ?? {}, { temp_key: _local.tempKey }) }) : null}}" placeholder="$t:sirsoft-board.admin.posts.form.content_placeholder" label="$t:sirsoft-board.admin.posts.form.content" :rows="15" :showHtmlModeToggle="true">
+        <extension-point name="html_editor" data-if="{{form_meta !== undefined &amp;&amp; form_data !== undefined &amp;&amp; content_media_target !== undefined}}" data-ref="content_section_{{contentMount}}" mediaUpload="{{content_media_target?.data ? Object.assign({}, content_media_target.data, { fields: Object.assign({}, content_media_target.data.fields ?? {}, { temp_key: _local.tempKey }) }) : null}}" placeholder="$t:sirsoft-board.admin.posts.form.content_placeholder" label="$t:sirsoft-board.admin.posts.form.content" :rows="15" :showHtmlModeToggle="true">
           <prop name="name">"content"</prop>
           <default>
             <html-editor data-type="composite" name="content" content="{{_local.form?.content ?? ''}}" isHtml="{{(_local.form?.content_mode ?? 'text') === 'html'}}" disabled="{{_computed.isReadOnly}}" readOnly="{{_computed.isReadOnly}}" :rows="15" placeholder="$t:sirsoft-board.admin.posts.form.content_placeholder" label="$t:sirsoft-board.admin.posts.form.content" :showHtmlModeToggle="true">
@@ -89,6 +131,7 @@
             </html-editor>
           </default>
         </extension-point>
+        </div>
         <!-- 링크 — 게시판 「링크 사용」이 켜졌을 때만. 칸 수는 게시판 개수와 이 글에 저장된 개수 중 큰 쪽(개수를 줄여도 기존 링크가 사라지지 않게).
              값은 form.links 배열 하나로 저장 본문에 실린다. 기존 링크는 id 를 실어 되돌려 보내 클릭 수를 지킨다(주소를 바꾸면 서버가 0 으로 돌린다).
              관리자 글쓰기는 링크 입력 권한(posts.write-link)을 따로 보지 않는다 -->

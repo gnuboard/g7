@@ -1,0 +1,29 @@
+feature: board_deleted_post_modify_guard
+
+description: |
+  지워진 글·블라인드 글의 사용자 경로 차단(전수조사에서 찾은 결함).
+
+  글 수정·삭제 판정은 작성자 신분만 보고 글의 상태를 보지 않았다. 그래서 글 번호를 아는 작성자가
+  이미 지워진 자기 글이나 운영자가 블라인드한 자기 글을 사용자 API 로 계속 고치고 지울 수 있었다 —
+  상세 조회로는 보이지 않는 글이다. 차단은 게이트가 아니라 컨트롤러 진입부에 둬 상세 조회와 같은
+  404 로 답한다(게이트에 넣으면 403 이 되어 어긋난다). 관리 권한자는 통과한다.
+
+axes:
+  case:
+    - guard_01  # 소프트_삭제된_글은_사용자_세_경로_모두_404_다
+    - guard_02  # 블라인드된_글은_사용자_세_경로_모두_404_다
+    - guard_03
+    - guard_04  # 정상_글의_수정_폼은_종전대로_열린다
+    - guard_05  # 관리_권한자는_블라인드_글을_관리자_경로로_고칠_수_있다
+    - guard_06  # 관리_권한자는_사용자_경로로도_블라인드_글을_다룰_수_있다
+
+effects:
+  - guard_01
+  - guard_02
+  - guard_03
+  - guard_04
+  - guard_05
+  - guard_06
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/DeletedPostModifyGuardTest.php

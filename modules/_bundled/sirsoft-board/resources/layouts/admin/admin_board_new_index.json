@@ -390,53 +390,81 @@
                                             },
                                             "children": [
                                                 {
-                                                    "comment": "작성자 이름 클릭 → 그 회원으로 검색(회원 uuid). 숫자 번호를 쓰지 않는 이유는 사용자 화면과 같다",
-                                                    "type": "basic",
-                                                    "name": "A",
-                                                    "if": "{{!row.author?.is_guest && (row.author?.uuid ?? '') !== ''}}",
+                                                    "comment": "작성자 이름을 누르면 회원 메뉴가 열린다(2026-12-05 결정) — 글 목록·반응·스크랩과 같은\n                꼴이다. 「이 회원으로 검색」은 종전 그대로 회원 uuid 로 건다(숫자 번호를 쓰지 않는 이유는\n                사용자 화면과 같다). 「회원정보 보기」는 새 탭이라 이 목록의 검색 조건을 잃지 않는다.",
+                                                    "type": "composite",
+                                                    "name": "ActionMenu",
+                                                    "if": "{{!row.author?.is_guest && !!row.author?.uuid}}",
                                                     "actions": [
                                                         {
-                                                            "type": "click",
-                                                            "handler": "sequence",
-                                                            "actions": [
-                                                                {
-                                                                    "handler": "setState",
-                                                                    "params": {
-                                                                        "target": "global",
-                                                                        "selectedIds": []
-                                                                    }
-                                                                },
-                                                                {
-                                                                    "handler": "setState",
-                                                                    "params": {
-                                                                        "target": "local",
-                                                                        "authorQuery": "{{row.author?.uuid}}"
-                                                                    }
-                                                                },
-                                                                {
-                                                                    "handler": "navigate",
-                                                                    "params": {
-                                                                        "path": "/admin/boards/new",
-                                                                        "mergeQuery": true,
-                                                                        "query": {
-                                                                            "user": "{{row.author?.uuid}}",
-                                                                            "page": ""
+                                                            "event": "onItemClick",
+                                                            "handler": "switch",
+                                                            "cases": {
+                                                                "search_member": {
+                                                                    "handler": "sequence",
+                                                                    "actions": [
+                                                                        {
+                                                                            "handler": "setState",
+                                                                            "params": {
+                                                                                "target": "global",
+                                                                                "selectedIds": []
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "handler": "setState",
+                                                                            "params": {
+                                                                                "target": "local",
+                                                                                "authorQuery": "{{row.author?.uuid}}"
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "handler": "navigate",
+                                                                            "params": {
+                                                                                "path": "/admin/boards/new",
+                                                                                "mergeQuery": true,
+                                                                                "query": {
+                                                                                    "user": "{{row.author?.uuid}}",
+                                                                                    "page": ""
+                                                                                }
+                                                                            }
                                                                         }
-                                                                    }
+                                                                    ]
                                                                 }
-                                                            ]
+                                                            }
                                                         }
                                                     ],
                                                     "props": {
-                                                        "href": "/admin/boards/new?user={{row.author?.uuid}}",
-                                                        "className": "board:text-sm board-text-heading board:min-w-0 board:wrap-anywhere board:hover:underline"
+                                                        "position": "right",
+                                                        "items": [
+                                                            {
+                                                                "href": "/admin/users/{{row.author?.uuid}}",
+                                                                "target": "_blank",
+                                                                "id": "view_member",
+                                                                "label": "$t:sirsoft-board.admin.new.cell.view_member",
+                                                                "iconName": "user"
+                                                            },
+                                                            {
+                                                                "id": "search_member",
+                                                                "label": "$t:sirsoft-board.admin.new.cell.search_member",
+                                                                "iconName": "magnifying-glass"
+                                                            }
+                                                        ]
                                                     },
-                                                    "text": "{{row.author?.name ?? ''}}"
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "title": "{{row.author?.email ?? ''}}",
+                                                                "className": "board:text-sm board-text-heading board:min-w-0 board:wrap-anywhere board:cursor-pointer board:hover:underline"
+                                                            },
+                                                            "text": "{{row.author?.name ?? ''}}"
+                                                        }
+                                                    ]
                                                 },
                                                 {
                                                     "type": "basic",
                                                     "name": "Span",
-                                                    "if": "{{row.author?.is_guest || (row.author?.uuid ?? '') === ''}}",
+                                                    "if": "{{row.author?.is_guest || !row.author?.uuid}}",
                                                     "props": {
                                                         "className": "board:text-sm board-text-body board:min-w-0 board:wrap-anywhere"
                                                     },

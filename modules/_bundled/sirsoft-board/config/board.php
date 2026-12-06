@@ -227,6 +227,13 @@ return [
         // 링크 클릭·다운로드 중복 방지 시간 (분)
         'link_download_dedupe_minutes_min' => 1,
         'link_download_dedupe_minutes_max' => 1440,
+
+        // 게시판 양식 개수 상한
+        'post_template_max' => 20,
+
+        // 댓글 수 기준 글 수정·삭제 잠금 임계값 (0 = 제한 없음)
+        'comment_lock_count_min' => 0,
+        'comment_lock_count_max' => 1000,
     ],
 
     /*

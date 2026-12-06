@@ -128,6 +128,18 @@ return [
         'show_download_count' => 'Show Download Count',
         'use_file_description' => 'Use File Descriptions',
 
+        // Board option sub-items — labels for the 9 fields registered in Board::$activityLogFields.
+        // Registering a field without a label shows the raw translation key in the activity log.
+        'comment_lock_modify_count' => 'Comment Count Edit Lock',
+        'comment_lock_delete_count' => 'Comment Count Delete Lock',
+        'reply_order' => 'Reply Order',
+        'use_list_view' => 'Show List Below Post',
+        'use_signature' => 'Show Author Signature',
+        'use_ip_view' => 'Show Author IP',
+        'ip_view_mask_octets' => 'IP Masked Octets',
+        'use_search' => 'Include in Site Search',
+        'allow_post_template_choice' => 'Allow Member Template Choice',
+
         // BoardType
         'slug' => 'Slug',
 

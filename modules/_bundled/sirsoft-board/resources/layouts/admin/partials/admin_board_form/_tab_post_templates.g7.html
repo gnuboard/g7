@@ -1,0 +1,101 @@
+<partial description="Board Form - Post Templates Tab Content">
+  <div data-ref="section_post_templates_card" class="board-admin-card">
+    <div class="board-row-stack">
+      <h2 class="board-card-title">$t:sirsoft-board.admin.form.post_templates.title</h2>
+      <p class="board-form-hint">$t:sirsoft-board.admin.form.post_templates.description</p>
+    </div>
+    <div class="board-row-stack">
+      <!-- 새 게시판 등록 중에는 표를 그리지 않는다 — 양식은 board_id 가 있어야 만들 수 있다.
+        빈 표를 보이면 운영자가 「추가」를 눌러 보고 나서야 알게 되므로, 자리에 안내를 둔다.
+        「저장했는가」의 출처는 **라우트 인자**다(`/admin/boards/{slug}/edit`) — 폼 값(`_local.form.slug`)을
+        쓰면 운영자가 「기본」 탭에서 주소를 **입력하는 순간** 표가 열리고, 아직 없는 게시판으로 양식 추가
+        요청이 가 404 가 된다. 같은 화면의 `postTemplates` 데이터소스도 `route?.slug` 를 쓴다. -->
+      <div data-ref="post_templates_requires_save" data-if="{{!route?.slug}}" class="board:rounded-lg board:border board:border-dashed board:border-gray-300 board:dark:border-gray-600 board:p-6 board:text-center">
+        <p data-ref="post_templates_requires_save_text" class="board-text-tertiary">$t:sirsoft-board.admin.form.post_templates.requires_save</p>
+      </div>
+
+      <div data-ref="post_templates_manage" data-if="{{!!route?.slug}}" class="board:space-y-4">
+        <div class="board:overflow-x-auto">
+          <table data-ref="post_templates_table" class="board:w-full board:text-sm">
+            <thead>
+              <tr class="board:border-b board:border-gray-200 board:dark:border-gray-700">
+                <th class="board:py-2 board:px-2 board:text-left board-text-heading">$t:sirsoft-board.admin.form.post_templates.columns.is_active</th>
+                <th class="board:py-2 board:px-2 board:text-left board-text-heading">$t:sirsoft-board.admin.form.post_templates.columns.is_default</th>
+                <th class="board:py-2 board:px-2 board:text-left board-text-heading">$t:sirsoft-board.admin.form.post_templates.columns.name</th>
+                <th class="board:py-2 board:px-2 board:text-left board-text-heading">$t:sirsoft-board.admin.form.post_templates.columns.content_mode</th>
+                <th class="board:py-2 board:px-2 board:text-left board-text-heading">$t:sirsoft-board.admin.form.post_templates.columns.sort_order</th>
+                <th class="board:py-2 board:px-2 board:text-right board-text-heading">$t:sirsoft-board.admin.form.post_templates.columns.actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-each="tpl, tplIdx in {{postTemplates?.data?.items ?? []}}" data-ref="post_template_row_{{tplIdx}}" class="board:border-b board:border-gray-200 board:dark:border-gray-700">
+                <td class="board:py-2 board:px-2">
+                  <icon name="{{tpl.is_active ? 'check' : 'xmark'}}" size="sm" class="{{tpl.is_active ? 'board:text-green-600 board:dark:text-green-400' : 'board:text-gray-400'}}"/>
+                </td>
+                <td class="board:py-2 board:px-2">
+                  <icon data-if="{{tpl.is_default}}" name="circle-check" size="sm" class="board:text-blue-600 board:dark:text-blue-400"/>
+                  <span data-if="{{!tpl.is_default}}" class="board-text-tertiary">-</span>
+                </td>
+                <td data-ref="post_template_row_name_{{tplIdx}}" class="board:py-2 board:px-2 board-text-heading">{{tpl.localized_name}}</td>
+                <td class="board:py-2 board:px-2 board-text-tertiary">{{tpl.content_mode === 'html' ? '$t:sirsoft-board.admin.form.post_templates.content_mode.html' : '$t:sirsoft-board.admin.form.post_templates.content_mode.text'}}</td>
+                <td class="board:py-2 board:px-2 board-text-tertiary">{{tpl.sort_order}}</td>
+                <td class="board:py-2 board:px-2 board:text-right">
+                  <div class="board:inline-flex board:gap-1">
+                    <button data-ref="post_template_edit_btn_{{tplIdx}}" data-testid="board-form-post-template-edit" type="button" disabled="{{_computed.isReadOnly}}" class="board-btn board-btn-sm">
+                      <on type="click">
+                        <!-- 수정 — 창을 그 양식의 값으로 채워 연다. 이름은 다국어 원본을 그대로 넘긴다 -->
+                        <sequence>
+                          <set-state target="global" postTemplateEdit.id="{{tpl.id}}" postTemplateEdit.name="{{tpl.name ?? {} }}" postTemplateEdit.content="{{tpl.content ?? ''}}" postTemplateEdit.content_mode="{{tpl.content_mode ?? 'text'}}" postTemplateEdit.is_default="{{tpl.is_default === true}}" postTemplateEdit.is_active="{{tpl.is_active !== false}}" postTemplateEdit.sort_order="{{tpl.sort_order ?? 0}}" postTemplateEdit.errors="{{null}}" postTemplateEdit.isSaving="{{false}}"/>
+                          <open-modal target="post_template_modal"/>
+                        </sequence>
+                      </on>
+                      <span>$t:sirsoft-board.common.edit</span>
+                    </button>
+                    <button data-ref="post_template_delete_btn_{{tplIdx}}" data-testid="board-form-post-template-delete" type="button" disabled="{{_computed.isReadOnly}}" class="board-btn board-btn-sm board-btn-danger">
+                      <on type="click">
+                        <!-- 삭제 — 되돌릴 수 없으므로 확인 창을 거친다. 지울 대상만 들고 창을 연다 -->
+                        <sequence>
+                          <set-state target="global" postTemplateDelete.id="{{tpl.id}}" postTemplateDelete.name="{{tpl.localized_name}}"/>
+                          <open-modal target="post_template_delete_modal"/>
+                        </sequence>
+                      </on>
+                      <span>$t:sirsoft-board.common.delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <!-- 빈 목록 — 표 머리만 남으면 「불러오지 못한 것」과 「아직 없는 것」이 구분되지 않는다 -->
+        <p data-ref="post_templates_empty" data-if="{{!!postTemplates?.data && (postTemplates.data.items ?? []).length === 0}}" class="board-text-tertiary board:py-4 board:text-center">$t:sirsoft-board.admin.form.post_templates.empty</p>
+
+        <div class="board-flex-between board:gap-2">
+          <p data-ref="post_templates_count" data-if="{{!!postTemplates?.data}}" class="board-form-hint">$t:sirsoft-board.admin.form.post_templates.count|current={{(postTemplates?.data?.items ?? []).length}}|max={{postTemplates?.data?.max ?? 20}}</p>
+          <button data-ref="post_template_add_btn" data-testid="board-form-post-template-add" type="button" disabled="{{_computed.isReadOnly || (postTemplates?.data?.items ?? []).length >= (postTemplates?.data?.max ?? 20)}}" class="board-btn board-btn-primary">
+            <on type="click">
+              <!-- 추가 — 빈 창을 연다. 첫 양식은 기본 양식으로 두는 쪽이 운영자 의도에 가깝다 -->
+              <sequence>
+                <set-state target="global" postTemplateEdit.id="{{null}}" postTemplateEdit.name="{{ {} }}" postTemplateEdit.content="{{''}}" postTemplateEdit.content_mode="{{'text'}}" postTemplateEdit.is_default="{{(postTemplates?.data?.items ?? []).length === 0}}" postTemplateEdit.is_active="{{true}}" postTemplateEdit.sort_order="{{(postTemplates?.data?.items ?? []).length}}" postTemplateEdit.errors="{{null}}" postTemplateEdit.isSaving="{{false}}"/>
+                <open-modal target="post_template_modal"/>
+              </sequence>
+            </on>
+            <icon name="plus" size="sm"/>
+            <span>$t:sirsoft-board.admin.form.post_templates.add</span>
+          </button>
+        </div>
+
+        <!-- 회원 양식 고르기 — 꺼도 기본 양식은 깔린다. 운영자는 이 값과 무관하게 늘 고를 수 있다. -->
+        <div data-ref="field_allow_post_template_choice" class="board-flex-start board:justify-between board:pt-4 board:border-t board:border-gray-200 board:dark:border-gray-700">
+          <div class="board:flex-1">
+            <label class="board-text-heading">$t:sirsoft-board.admin.form.fields.allow_post_template_choice</label>
+            <p class="board-form-hint">$t:sirsoft-board.admin.form.descriptions.allow_post_template_choice</p>
+          </div>
+          <div data-testid="board-form-allow-post-template-choice" class="board:flex-shrink-0 board:ml-4">
+            <toggle data-type="composite" name="allow_post_template_choice" disabled="{{_computed.isReadOnly}}"/>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</partial>

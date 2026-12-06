@@ -11,7 +11,8 @@
     "permissions": "権限設定",
     "list": "リスト設定",
     "post": "投稿設定",
-    "notification": "通知設定"
+    "notification": "通知設定",
+    "post_templates": "テンプレート"
   },
   "fields": {
     "name": "掲示板名",
@@ -208,13 +209,43 @@
     "rss_content_length": {
       "label": "本文の長さ",
       "hint": "フィードに含める本文の最大文字数です。超えると切り取って省略記号（…）を付けます。0 なら全文を含めます（0〜5000）。"
+    },
+    "content_tail": "掲示板フッター内容",
+    "use_signature": "投稿者の署名を表示",
+    "use_ip_view": "投稿者のIPを表示",
+    "ip_view_mask_octets": "隠す桁数",
+    "ip_view_targets": "表示する箇所",
+    "use_search": "サイト統合検索に含める",
+    "use_list_view": "投稿表示の下に一覧を表示",
+    "allow_post_template_choice": "会員が投稿時にテンプレートを選べるようにする",
+    "ip_view_mask_octets_options": {
+      "one": "末尾1桁",
+      "two": "末尾2桁",
+      "three": "末尾3桁"
+    },
+    "reply_order": {
+      "label": "返信の並び順",
+      "hint": "新しい順にすると、元の投稿のすぐ下に最新の返信が来ます。前後の投稿への移動は元の投稿の間だけを行き来するため、この設定の影響を受けません。",
+      "options": {
+        "oldest": "登録順（古い返信から）",
+        "newest": "新しい順（新しい返信から）"
+      }
+    },
+    "comment_lock_modify_count": {
+      "label": "コメントがこの数に達すると投稿者は編集できない",
+      "hint": "0 は制限なしです。管理権限者は制限を受けません。"
+    },
+    "comment_lock_delete_count": {
+      "label": "コメントがこの数に達すると投稿者は削除できない",
+      "hint": "0 は制限なしです。管理権限者は制限を受けません。"
     }
   },
   "placeholders": {
     "name": "例：お知らせ",
     "slug": "例：notice（英数字とハイフンのみ使用可能）",
     "description": "掲示板の用途について簡潔に説明してください",
-    "select_type": "掲示板の種類を選択してください"
+    "select_type": "掲示板の種類を選択してください",
+    "content_tail": "一覧の最下部に表示する案内を入力します"
   },
   "descriptions": {
     "slug": "URL およびテーブル名として使用されます (英数字とハイフンのみ可能)",
@@ -229,7 +260,14 @@
     "type": "掲示板の種類は環境設定 > 基本設定で管理できます。",
     "use_scrap": "会員が投稿を個人の保管庫に保存するスクラップ機能を有効化します",
     "use_reaction": "投稿に推薦/非推薦などのリアクションを残す機能を有効化します",
-    "use_comment_reaction": "コメントにもリアクションボタンを追加します。「リアクション使用」を有効にした掲示板でのみ動作します。"
+    "use_comment_reaction": "コメントにもリアクションボタンを追加します。「リアクション使用」を有効にした掲示板でのみ動作します。",
+    "content_tail": "一覧の最下部（ページ番号の下）に表示されます。改行のみ反映されます。",
+    "use_signature": "会員の投稿の本文の下にその会員の署名が表示されます。会員項目で署名を無効にしたサイトでは表示されません。",
+    "use_ip_view": "無効にすると、現在と同じく管理権限者にのみ表示されます。",
+    "ip_view_targets": "一般利用者には 203.0.*.* のように表示されます。管理権限者は現在と同じく全体を見ます。",
+    "use_search": "無効にすると統合検索の結果と検索画面の掲示板選択リストから外れます。掲示板内の検索はそのまま動作します。",
+    "use_list_view": "投稿の下に同じ掲示板の一覧を1ページ件数分表示します。",
+    "allow_post_template_choice": "無効でも既定テンプレートは適用されます。管理者は常に選べます。"
   },
   "options": {
     "secret_mode": {
@@ -380,5 +418,55 @@
   "sections": {
     "board_new": "新着まとめ",
     "board_rss": "RSS フィード"
+  },
+  "post_templates": {
+    "title": "投稿テンプレート",
+    "description": "投稿本文にあらかじめ入れるテンプレートを掲示板ごとに置きます。既定テンプレートは1つだけ指定できます。",
+    "requires_save": "先に掲示板を保存してください。保存後にテンプレートを追加できます。",
+    "empty": "まだテンプレートがありません。",
+    "add": "テンプレート追加",
+    "count": "テンプレート {{current}}件 / 最大 {{max}}件",
+    "save_success": "テンプレートを保存しました。",
+    "delete_title": "テンプレート削除",
+    "delete_confirm": "テンプレート「{{name}}」を削除します。元に戻せません。",
+    "delete_success": "テンプレートを削除しました。",
+    "columns": {
+      "is_active": "使用",
+      "is_default": "既定",
+      "name": "名前",
+      "content_mode": "形式",
+      "sort_order": "並び",
+      "actions": "操作"
+    },
+    "content_mode": {
+      "text": "プレーンテキスト",
+      "html": "HTML"
+    },
+    "modal": {
+      "add_title": "テンプレート追加",
+      "edit_title": "テンプレート編集"
+    },
+    "fields": {
+      "name": "名前",
+      "content_mode": "形式",
+      "content": "内容",
+      "is_active": "使用",
+      "is_default": "既定テンプレートにする",
+      "sort_order": "表示順"
+    },
+    "placeholders": {
+      "name": "例：商品のお問い合わせ",
+      "content": "投稿本文にあらかじめ入れる内容を入力します"
+    },
+    "hints": {
+      "content_mode": "HTML を選ぶと保存時に許可されたタグだけが残ります。通常の文字は入力したまま保存されます。下のエディターも選んだ形式で開き直します。",
+      "is_default": "既定テンプレートは掲示板ごとに1つです。他のテンプレートを既定にすると、このテンプレートの既定表示が外れます。",
+      "rich_editor": "エディターで整えた書式はそのまま HTML として保存されます。保存時に許可されたタグだけが残ります。"
+    }
+  },
+  "ip_view_targets": {
+    "post": "投稿",
+    "reply": "返信",
+    "comment": "コメント"
   }
 }

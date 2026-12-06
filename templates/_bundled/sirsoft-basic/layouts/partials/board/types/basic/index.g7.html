@@ -207,6 +207,9 @@
         </navigate>
       </on>
     </pagination>
+    <!-- 게시판 하단 내용 — 쪽 번호 아래, 목록 맨 끝에 그린다. 세 유형(일반·갤러리·카드)이
+      같은 자리에 같은 모양으로 둔다. 줄바꿈만 살리고 그 밖의 서식은 글자로 보인다. -->
+    <div data-ref="board_content_tail" data-if="{{!!posts?.data?.board?.content_tail}}" class="mt-6 whitespace-pre-line text-sm text-muted">{{posts.data.board.content_tail}}</div>
     <!-- 하단 글쓰기 버튼 -->
     <div class="flex justify-end mt-4">
       <include src="../../index/_write_button.g7.html"/>

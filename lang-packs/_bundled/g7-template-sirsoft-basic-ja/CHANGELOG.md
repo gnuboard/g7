@@ -8,6 +8,7 @@
 
 ### Added
 
+- 게시판 설정 소항목 화면 문구의 일본어 번역을 추가했습니다 — 글쓰기 양식 고르기와 바꾸기 확인 줄(`board.form.post_template.*`), 글 보기 아래 목록 머리글(`board.sibling_list.heading`), 댓글 수 잠금 안내(`board.post.comment_lock_notice`), 편집기 데이터소스 이름(`editor.data_source.siblingPosts`).
 - 방문자 카운터의 「현재」 칸 이름과 레이아웃 편집기의 칸 표시 설정 문구의 일본어 번역을 추가했습니다.
 - 광고성 메일 수신거부 화면(`auth.unsubscribe.*`) 문구의 일본어 번역을 추가했습니다.
 - 마이페이지 「내 프로필 공개」 토글과 재변경 안내, 프로필 이미지 용량 오류(`mypage.profile.*`), 공개 프로필의 비공개 안내(`user.profile.private_notice`) 일본어 번역을 추가했습니다.

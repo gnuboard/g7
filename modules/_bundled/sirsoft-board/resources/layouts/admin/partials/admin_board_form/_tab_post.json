@@ -517,6 +517,175 @@
                     ]
                 },
                 {
+                    "comment": "답변 순서 — 형제 답변의 정렬 방향만 바꾼다. 답변은 두 경우 모두 원글에 붙어 있고,\n        답변글을 쓰지 않는 게시판에는 보일 이유가 없어 같은 묶음의 다른 칸처럼 use_reply 로 가린다.",
+                    "id": "reply_order_field",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{_local.form.use_reply}}",
+                    "children": [
+                        {
+                            "id": "reply_order_label",
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "board-form-label"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-board.admin.form.fields.reply_order.label"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "reply_order_select",
+                            "type": "basic",
+                            "name": "Select",
+                            "props": {
+                                "data-testid": "board-form-reply-order",
+                                "name": "reply_order",
+                                "disabled": "{{_computed.isReadOnly}}",
+                                "options": [
+                                    {
+                                        "value": "oldest",
+                                        "label": "$t:sirsoft-board.admin.form.fields.reply_order.options.oldest"
+                                    },
+                                    {
+                                        "value": "newest",
+                                        "label": "$t:sirsoft-board.admin.form.fields.reply_order.options.newest"
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "id": "reply_order_hint",
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "board-form-hint"
+                            },
+                            "text": "$t:sirsoft-board.admin.form.fields.reply_order.hint"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.reply_order}}",
+                            "props": {
+                                "className": "board-form-error-xs board:mt-1"
+                            },
+                            "text": "{{_local.errors?.reply_order?.[0] ?? ''}}"
+                        }
+                    ]
+                },
+                {
+                    "comment": "댓글 수 잠금 — 0 은 제한 없음이다. 답변글과 무관하게 걸리므로 use_reply 로 가리지 않는다.\n        관리 권한자는 이 제한을 받지 않는다는 점을 힌트로 밝힌다.",
+                    "id": "comment_lock_modify_count_field",
+                    "type": "basic",
+                    "name": "Div",
+                    "children": [
+                        {
+                            "id": "comment_lock_modify_count_label",
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "board-form-label"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-board.admin.form.fields.comment_lock_modify_count.label"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "comment_lock_modify_count_input",
+                            "type": "basic",
+                            "name": "Input",
+                            "props": {
+                                "data-testid": "board-form-comment-lock-modify-count",
+                                "type": "number",
+                                "name": "comment_lock_modify_count",
+                                "min": "{{_local?.form?._meta?.limits?.comment_lock_count_min ?? 0}}",
+                                "max": "{{_local?.form?._meta?.limits?.comment_lock_count_max ?? 1000}}",
+                                "disabled": "{{_computed.isReadOnly}}"
+                            }
+                        },
+                        {
+                            "id": "comment_lock_modify_count_hint",
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "board-form-hint"
+                            },
+                            "text": "$t:sirsoft-board.admin.form.fields.comment_lock_modify_count.hint"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.comment_lock_modify_count}}",
+                            "props": {
+                                "className": "board-form-error-xs board:mt-1"
+                            },
+                            "text": "{{_local.errors?.comment_lock_modify_count?.[0] ?? ''}}"
+                        }
+                    ]
+                },
+                {
+                    "id": "comment_lock_delete_count_field",
+                    "type": "basic",
+                    "name": "Div",
+                    "children": [
+                        {
+                            "id": "comment_lock_delete_count_label",
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "board-form-label"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-board.admin.form.fields.comment_lock_delete_count.label"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "comment_lock_delete_count_input",
+                            "type": "basic",
+                            "name": "Input",
+                            "props": {
+                                "data-testid": "board-form-comment-lock-delete-count",
+                                "type": "number",
+                                "name": "comment_lock_delete_count",
+                                "min": "{{_local?.form?._meta?.limits?.comment_lock_count_min ?? 0}}",
+                                "max": "{{_local?.form?._meta?.limits?.comment_lock_count_max ?? 1000}}",
+                                "disabled": "{{_computed.isReadOnly}}"
+                            }
+                        },
+                        {
+                            "id": "comment_lock_delete_count_hint",
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "board-form-hint"
+                            },
+                            "text": "$t:sirsoft-board.admin.form.fields.comment_lock_delete_count.hint"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.comment_lock_delete_count}}",
+                            "props": {
+                                "className": "board-form-error-xs board:mt-1"
+                            },
+                            "text": "{{_local.errors?.comment_lock_delete_count?.[0] ?? ''}}"
+                        }
+                    ]
+                },
+                {
                     "id": "secret_reply_visibility_field",
                     "type": "basic",
                     "name": "Div",

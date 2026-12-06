@@ -209,7 +209,18 @@
       "rss_item_count": "Inherited by new boards (1-100).",
       "rss_content_length": "Default inherited by new boards. 0 carries the full text (0–5000).",
       "rss_cache_ttl": "Cache lifetime sent with the feed response. Readers and intermediate caches reuse the same response for this long. 0 revalidates every time.",
-      "rss_feed_limit_total": "Maximum items in the combined feed. The combined feed grows with the number of boards, so it has its own limit."
+      "rss_feed_limit_total": "Maximum items in the combined feed. The combined feed grows with the number of boards, so it has its own limit.",
+      "content_tail": "Shown at the bottom of the list, below the pagination. Only line breaks are kept.",
+      "use_signature": "Shows the member's signature below the post body. Hidden where the signature member field is disabled.",
+      "use_ip_view": "When off, the IP stays visible to board managers only, as it is today.",
+      "ip_view_mask_octets": "Regular visitors see something like 203.0.*.*.",
+      "ip_view_targets": "Choose per board whether posts, replies and comments show the IP.",
+      "use_search": "When off, the board drops out of site search results and the board picker. Search inside the board keeps working.",
+      "allow_post_template_choice": "The default template is still prefilled when off. Administrators can always pick one.",
+      "use_list_view": "Shows the board list below the post, as many rows as the per-page count.",
+      "reply_order": "With newest first, the most recent reply appears right under the original post.",
+      "comment_lock_modify_count": "0 means no limit. Board managers are not affected.",
+      "comment_lock_delete_count": "0 means no limit. Board managers are not affected."
     },
     "use_comment_reaction": "Enable Comment Reactions",
     "use_link": "Use Links",
@@ -225,7 +236,18 @@
     "rss_item_count": "RSS item count",
     "rss_content_length": "RSS content length",
     "rss_cache_ttl": "RSS cache TTL (seconds)",
-    "rss_feed_limit_total": "Combined RSS item limit"
+    "rss_feed_limit_total": "Combined RSS item limit",
+    "content_tail": "Board Footer Content",
+    "use_signature": "Show Author Signature",
+    "use_ip_view": "Show Author IP",
+    "ip_view_mask_octets": "Masked IP Octets",
+    "ip_view_targets": "IP Display Targets",
+    "use_search": "Include in Site Search",
+    "allow_post_template_choice": "Allow Members to Pick a Template",
+    "use_list_view": "Show Post List Below Post View",
+    "reply_order": "Reply Order",
+    "comment_lock_modify_count": "Comment Count Edit Lock",
+    "comment_lock_delete_count": "Comment Count Delete Lock"
   },
   "options": {
     "date_display_format": {
@@ -282,6 +304,15 @@
     "new_secret_visibility": {
       "title": "Show title",
       "hidden": "Hide from list"
+    },
+    "ip_view_mask_octets": {
+      "1": "Last 1 octet",
+      "2": "Last 2 octets",
+      "3": "Last 3 octets"
+    },
+    "reply_order": {
+      "oldest": "Oldest first",
+      "newest": "Newest first"
     }
   },
   "permissions_table": {
@@ -385,7 +416,18 @@
       "use_rss": "RSS feed",
       "rss_include_content": "Include content in RSS",
       "rss_item_count": "RSS item count",
-      "rss_content_length": "RSS content length"
+      "rss_content_length": "RSS content length",
+      "content_tail": "Board Footer Content",
+      "use_signature": "Show Author Signature",
+      "use_ip_view": "Show Author IP",
+      "ip_view_mask_octets": "Masked IP Octets",
+      "ip_view_targets": "IP Display Targets",
+      "use_search": "Include in Site Search",
+      "allow_post_template_choice": "Allow Members to Pick a Template",
+      "use_list_view": "Show Post List Below Post View",
+      "reply_order": "Reply Order",
+      "comment_lock_modify_count": "Comment Count Edit Lock",
+      "comment_lock_delete_count": "Comment Count Delete Lock"
     }
   },
   "bulk_apply_modal": {

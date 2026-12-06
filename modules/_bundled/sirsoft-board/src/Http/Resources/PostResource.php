@@ -4,6 +4,7 @@ namespace Modules\Sirsoft\Board\Http\Resources;
 
 use App\Enums\PermissionType;
 use App\Enums\UserStatus;
+use App\Fields\FieldRegistry;
 use App\Helpers\InlineMediaPolicy;
 use App\Http\Resources\BaseApiResource;
 use Carbon\Carbon;
@@ -20,6 +21,7 @@ use Modules\Sirsoft\Board\Repositories\Contracts\PostScrapRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReportRepositoryInterface;
 use Modules\Sirsoft\Board\Services\PostContentMediaService;
+use Modules\Sirsoft\Board\Support\BoardIpView;
 use Modules\Sirsoft\Board\Support\BoardPermissionCacheKeys;
 use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Support\PostThumbnailUrl;
@@ -91,7 +93,7 @@ class PostResource extends BaseApiResource
             'attachments' => $this->getAttachmentsForResponse($request, $slug),
             // 링크 — 게시판 링크 사용이 꺼졌거나 본문을 볼 수 없으면(삭제·블라인드·잠긴 비밀글) 빈 배열(본문과 같은 게이트)
             'links' => $this->getLinksForResponse($request, $slug),
-            'replies' => $this->relationLoaded('replies') ? static::collection($this->replies) : null,
+            'replies' => $this->relationLoaded('replies') ? static::collection($this->repliesWithBoard()) : null,
 
             // 상세 전용: 본문이 가려진 답변을 스레드 조상(비회원 글) 비밀번호로 열 수 있는지 (1비트만 노출)
             'thread_password_available' => $this->isThreadPasswordAvailable($request),
@@ -371,7 +373,70 @@ class PostResource extends BaseApiResource
             $author['is_guest'] = $isGuest;
         }
 
+        // 글쓴이 서명 — 조건이 하나라도 어긋나면 키를 아예 싣지 않는다(null 로 싣지 않는다).
+        // 키를 빼면 화면 조건이 `author?.signature` 하나로 모인다.
+        $signature = $this->authorSignatureForResponse($request);
+
+        if ($signature !== null) {
+            $author['signature'] = $signature;
+        }
+
         return $author;
+    }
+
+    /**
+     * 작성자 서명을 응답에 실을지 판정하고 글자를 반환합니다.
+     *
+     * 네 조건을 모두 만족해야 싣는다.
+     * 1. 게시판 설정 「글쓴이 서명 보이기」(`use_signature`)가 켜짐
+     * 2. 회원 항목 `signature` 가 사용 중 — 운영자가 회원 항목에서 서명을 끈 사이트에서는
+     *    게시판 설정이 켜져 있어도 보이지 않는다(회원 항목 설정이 상위다)
+     * 3. 회원 글(`user_id` 있음) — 비회원 글에는 서명이 없다
+     * 4. 본문을 볼 수 있는 상태 — 비밀글 미검증·삭제·블라인드면 본문과 함께 서명도 가린다
+     *
+     * 답변글 모음에는 붙지 않는다 — 이 메서드는 답변글에서도 조건을 보지만, 화면이
+     * 답변글 모음에 서명 블록을 그리지 않는다(제품 결정).
+     *
+     * @param  Request  $request  HTTP 요청
+     * @return string|null 서명 글자 (싣지 않을 조건이면 null)
+     */
+    private function authorSignatureForResponse(Request $request): ?string
+    {
+        if (! $this->user_id || ! $this->user) {
+            return null;
+        }
+
+        $board = $this->relationLoaded('board') ? $this->board : null;
+
+        if ($board === null || ! $board->use_signature) {
+            return null;
+        }
+
+        $signature = $this->user->signature;
+
+        if (! is_string($signature) || trim($signature) === '') {
+            return null;
+        }
+
+        // 회원 항목 활성 판정은 코어 항목 등록소를 거친다 — config 를 직접 읽으면 운영자가
+        // 관리자 화면에서 끈 설정(저장된 정의)이 반영되지 않는다.
+        $definition = app(FieldRegistry::class)->find('core.user', 'signature');
+
+        if ($definition === null || ! $definition->enabled) {
+            return null;
+        }
+
+        // 본문을 못 보는 상태면 서명도 보이지 않는다 — 본문과 같은 게이트를 쓴다.
+        // 목록 경로(PostCollection)는 리소스가 리소스를 다시 감싸므로 `$this->resource` 가 곧 Post 가
+        // 아니다 — 그대로 넘기면 타입 오류로 목록 응답 전체가 500 이 된다(실측 2026-12-03).
+        $post = $this->resolvePostModel();
+        $slug = $board->slug;
+
+        if ($post === null || ! app(PostContentGate::class)->canReadBody($post, $request, $slug)) {
+            return null;
+        }
+
+        return $signature;
     }
 
     /**
@@ -485,6 +550,13 @@ class PostResource extends BaseApiResource
             'link_count' => (int) ($this->board->link_count ?? 2),
             'show_download_count' => (bool) $this->board->show_download_count,
             'use_file_description' => (bool) $this->board->use_file_description,
+            // 댓글 수 잠금 임계값 — 화면이 수정·삭제 버튼을 감추고 안내를 그릴 조건(0 = 제한 없음)
+            'comment_lock_modify_count' => (int) ($this->board->comment_lock_modify_count ?? 0),
+            'comment_lock_delete_count' => (int) ($this->board->comment_lock_delete_count ?? 0),
+            // 글 보기 아래 목록 — 켠 게시판에서만 데이터소스를 받는다. 한 쪽 건수는 상세 묶음에 없던 값이라 함께 싣는다.
+            'use_list_view' => (bool) $this->board->use_list_view,
+            'per_page' => (int) ($this->board->per_page ?? 20),
+            'per_page_mobile' => (int) ($this->board->per_page_mobile ?? 15),
             'max_reply_depth' => $this->board->max_reply_depth ?? g7_module_settings('sirsoft-board', 'basic_defaults.max_reply_depth', 5),
             'max_comment_depth' => $this->board->max_comment_depth ?? g7_module_settings('sirsoft-board', 'basic_defaults.max_comment_depth', 10),
             'report_types' => ReportReasonType::toArray(),
@@ -757,18 +829,62 @@ class PostResource extends BaseApiResource
     // =========================================================================
 
     /**
-     * IP 주소를 권한에 따라 반환합니다. (admin.manage 권한 보유자만)
+     * 답변글 목록에 이 글의 게시판 관계를 심어 돌려줍니다.
+     *
+     * 답변글은 정의상 같은 게시판의 글이라, 부모가 이미 읽어 둔 게시판을 그대로 꽂으면
+     * 쿼리가 늘지 않습니다. 심지 않으면 답변글마다 게시판을 lazy-load 하거나(N+1),
+     * 게시판을 못 보아 작성자 줄의 IP 가 조용히 빠집니다.
+     *
+     * @return mixed 답변글 컬렉션
+     */
+    private function repliesWithBoard(): mixed
+    {
+        $replies = $this->replies;
+
+        if (! $this->relationLoaded('board') || ! is_iterable($replies)) {
+            return $replies;
+        }
+
+        $board = $this->board;
+
+        foreach ($replies as $reply) {
+            if ($reply instanceof Post && ! $reply->relationLoaded('board')) {
+                $reply->setRelation('board', $board);
+            }
+        }
+
+        return $replies;
+    }
+
+    /**
+     * IP 주소를 권한·게시판 설정에 따라 반환합니다.
+     *
+     * 관리 권한자(admin.manage)는 원본을, 게시판이 「글쓴이 IP 보이기」를 켜고 이 자리가
+     * 대상에 들어가면 가려진 값을, 아니면 null 을 봅니다. 판정은 댓글과 **같은 자리**
+     * ([BoardIpView](modules/_bundled/sirsoft-board/src/Support/BoardIpView.php))를 지납니다 —
+     * 종전에는 글과 댓글에 판정이 따로 있어 한쪽만 고치면 다른 쪽이 조용히 어긋났습니다.
+     *
+     * 대상 키는 원글이면 `post`, 답변글(depth > 0)이면 `reply` 입니다.
      *
      * @param  string|null  $slug  게시판 슬러그
-     * @return string|null IP 주소
+     * @return string|null 보일 IP 주소
      */
     private function getIpAddressForResponse(?string $slug): ?string
     {
-        if (! $slug || ! $this->checkBoardPermission($slug, 'admin.manage')) {
+        if (! $slug) {
             return null;
         }
 
-        return $this->ip_address;
+        $target = ((int) ($this->depth ?? 0)) > 0
+            ? BoardIpView::TARGET_REPLY
+            : BoardIpView::TARGET_POST;
+
+        return BoardIpView::visibleFor(
+            $this->relationLoaded('board') ? $this->board : null,
+            $this->ip_address,
+            $target,
+            $this->checkBoardPermission($slug, 'admin.manage')
+        );
     }
 
     /**

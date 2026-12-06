@@ -109,6 +109,23 @@
                 }
             },
             "comment": "반응 유형 전체 목록 — 「기본」 탭의 「사용 반응 유형」 체크박스 선택지. 게시판에 저장되는 값은 코드 배열(active_reaction_types)이다"
+        },
+        {
+            "id": "postTemplates",
+            "label_key": "$t:sirsoft-board.editor.data_source.postTemplates",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-board/admin/boards/{{route.slug}}/post-templates",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "if": "{{!!route?.slug}}",
+            "fallback": {
+                "data": {
+                    "items": [],
+                    "max": 20
+                }
+            },
+            "comment": "글쓰기 양식 목록 — 수정 모드에서만 받는다(새 게시판은 slug 가 없어 주소가 서지 않는다).\n    양식은 게시판 설정 저장과 분리된 전용 API 라, 설정 폼 본문에 양식 본문이 실리지 않는다.\n    slug 는 **라우트 인자**다(`/admin/boards/{slug}/edit`) — 질의(`$query.board_slug`)에서 읽으면\n    수정 화면에서도 비어 있어 받기 자체가 서지 않는다(실측 2026-12-03: 「양식」 탭이 늘 0행이었다).\n    같은 화면의 `boards` 가 쓰는 `route?.slug` 와 같은 출처를 쓴다."
         }
     ],
     "initLocal": {
@@ -364,6 +381,10 @@
                                     "label": "$t:sirsoft-board.admin.form.tabs.post"
                                 },
                                 {
+                                    "id": "section_post_templates_card",
+                                    "label": "$t:sirsoft-board.admin.form.tabs.post_templates"
+                                },
+                                {
                                     "id": "section_notification_card",
                                     "label": "$t:sirsoft-board.admin.form.tabs.notification"
                                 }
@@ -471,6 +492,9 @@
                                     },
                                     {
                                         "partial": "partials/admin_board_form/_tab_post.json"
+                                    },
+                                    {
+                                        "partial": "partials/admin_board_form/_tab_post_templates.json"
                                     },
                                     {
                                         "partial": "partials/admin_board_form/_tab_notification.json"
@@ -658,6 +682,12 @@
         {
             "comment": "비회원 작성자 항목 추가 창 — 「글 설정」 탭의 비회원 작성자 항목 표에서 연다",
             "partial": "partials/admin_board_form/_guest_author_field_add_modal.json"
+        },
+        {
+            "partial": "partials/admin_board_form/_post_template_modal.json"
+        },
+        {
+            "partial": "partials/admin_board_form/_post_template_delete_modal.json"
         },
         {
             "comment": "이 게시판 썸네일 삭제 확인 창 — 「글」 탭의 「이 게시판 썸네일 삭제」가 예상 개수를 채워 연다",

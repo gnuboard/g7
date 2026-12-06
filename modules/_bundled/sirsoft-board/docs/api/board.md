@@ -89,7 +89,7 @@
 
 | 키 | 모양 |
 | --- | --- |
-| `data.guest_field_values` | 비회원 글의 작성자가 낸 항목 값. `[{key, label, value, display_value}]`(값이 있는 항목만). 게시판 관리 권한(`sirsoft-board.{slug}.admin.manage`)이 없으면 `null`(IP 주소와 같은 기준). 회원 글은 빈 배열 |
+| `data.guest_field_values` | 비회원 글의 작성자가 낸 항목 값. `[{key, label, value, display_value}]`(값이 있는 항목만). 게시판 관리 권한(`sirsoft-board.{slug}.admin.manage`)이 없으면 `null`. 회원 글은 빈 배열 |
 | `data.comments[].guest_field_values` | 비회원 댓글의 같은 값. 같은 권한 기준 |
 
 사용자 화면의 글 상세(`GET boards/{slug}/posts/{id}`)에는 이 키가 `null` 입니다.
@@ -457,6 +457,8 @@ HTTP/1.1 200
 | page | query | integer | 아니오 | min 1 | 조회할 페이지 번호 (1부터 시작) |
 | per_page | query | integer | 아니오 | min 1, max 100 | 페이지당 항목 수 |
 | search | query | string | 아니오 | max 255 | 검색어 (지정한 검색 대상 필드에서 부분 일치) |
+| user_id | query | integer | 아니오 | min 1 | 작성자 회원 번호로 거르기 |
+| user_uuid | query | string | 아니오 | uuid | 작성자 회원 UUID 로 거르기. 화면의 「이 회원으로 검색」이 쓰는 값이다 — 표시 이름은 겹칠 수 있고 회원 번호는 목록 응답에 싣지 않는다. `user_id` 가 함께 오면 번호가 이긴다. 그런 회원이 없으면 **빈 목록**이다(필터를 무시하고 전체를 돌려주지 않는다). |
 
 **요청 예시**
 
@@ -1092,6 +1094,10 @@ HTTP/1.1 200
 <!-- @generated:end -->
 
 **설명** 게시글 작성/수정/답변글 폼에 미리 채울 입력 데이터를 반환합니다. `auth:sanctum` + admin + 게시판별 `posts.write` 권한이 필요하며, 쿼리 파라미터에 따라 분기합니다. `post_id`가 있으면 기존 게시글 데이터(수정 모드), `parent_id`가 있으면 제목에 `Re:`를 붙이고 원글 카테고리·비밀글 여부를 물려받은 답변글 기본값(답글 허용 게시판만, 아니면 404), 둘 다 없으면 빈 폼(게시판 `secret_mode`가 `always`면 비밀글 기본값)을 돌려줍니다.
+
+**게시판 양식** (1.3.2) 생성·답변 모드의 `content` 는 그 게시판의 기본 양식(`is_default` + `is_active`)이 있으면 그 본문이고, 없으면 빈 문자열입니다. `content_mode` 는 그 양식의 형태(`text` / `html`)를 따릅니다. 수정 모드에는 양식을 깔지 않습니다.
+
+응답에 `post_templates` 배열이 함께 실립니다 — 항목은 `id` · `name`(현재 언어) · `content` · `content_mode` 입니다. 관리자 폼 데이터는 게시판 설정 `allow_post_template_choice` 와 **무관하게** 생성·답변 모드에서 활성 양식 전량을 싣습니다(운영자는 회원 선택을 꺼 둔 게시판에서도 양식을 고를 수 있습니다). 수정 모드에서는 빈 배열입니다.
 
 
 ### GET /api/modules/sirsoft-board/admin/board/{slug}/posts/form-meta

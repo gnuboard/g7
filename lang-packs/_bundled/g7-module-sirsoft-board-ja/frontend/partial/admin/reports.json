@@ -242,5 +242,8 @@
     "column_reason": "失敗理由",
     "no_failed_items": "処理失敗した項目がありません。",
     "process_available_only": "変更可能な項目のみ処理されます"
+  },
+  "cell": {
+    "view_member": "会員情報を見る"
   }
 }

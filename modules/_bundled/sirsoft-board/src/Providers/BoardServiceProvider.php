@@ -38,6 +38,7 @@ use Modules\Sirsoft\Board\Repositories\Contracts\CommentRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostLinkRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostScrapRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\PostTemplateRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionTypeRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReportRepositoryInterface;
@@ -45,6 +46,7 @@ use Modules\Sirsoft\Board\Repositories\Contracts\UserNotificationSettingReposito
 use Modules\Sirsoft\Board\Repositories\PostLinkRepository;
 use Modules\Sirsoft\Board\Repositories\PostRepository;
 use Modules\Sirsoft\Board\Repositories\PostScrapRepository;
+use Modules\Sirsoft\Board\Repositories\PostTemplateRepository;
 use Modules\Sirsoft\Board\Repositories\ReactionRepository;
 use Modules\Sirsoft\Board\Repositories\ReactionTypeRepository;
 use Modules\Sirsoft\Board\Repositories\ReportRepository;
@@ -128,6 +130,7 @@ class BoardServiceProvider extends BaseModuleServiceProvider
         PostLinkRepositoryInterface::class => PostLinkRepository::class,
         PostRepositoryInterface::class => PostRepository::class,
         PostScrapRepositoryInterface::class => PostScrapRepository::class,
+        PostTemplateRepositoryInterface::class => PostTemplateRepository::class,
         ReactionRepositoryInterface::class => ReactionRepository::class,
         ReactionTypeRepositoryInterface::class => ReactionTypeRepository::class,
         ReportRepositoryInterface::class => ReportRepository::class,

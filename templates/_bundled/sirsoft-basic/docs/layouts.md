@@ -101,6 +101,7 @@
 | `_post_attachments` | `partials` | partial | - |
 | `_post_links` | `partials` | partial | - |
 | `_reply_section` | `partials` | partial | - |
+| `_sibling_list` | `partials` | partial | - |
 | `_type_renderer` | `partials` | partial | - |
 | `_modal_delete` | `partials` | partial | - |
 | `_modal_report` | `partials` | partial | - |
@@ -639,6 +640,7 @@ _user_base.g7.html (베이스 레이아웃)
 │   │       ├── _navigation.g7.html (이전글/다음글)
 │   │       ├── _post_attachments.g7.html (첨부파일)
 │   │       ├── _post_links.g7.html (글 링크 목록·클릭 수)
+│   │       ├── _sibling_list.g7.html (글 보기 아래 목록 — 게시판 설정으로 켠 경우만)
 │   │       └── modals/
 │   │           ├── _modal_delete.g7.html (삭제 확인)
 │   │           ├── _modal_report.g7.html (신고)

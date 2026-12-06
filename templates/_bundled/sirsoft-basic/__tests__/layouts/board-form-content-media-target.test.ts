@@ -69,7 +69,7 @@ function evaluate(expression: string, scope: Record<string, unknown>): unknown {
 
 const dataSources = (boardForm as Node).data_sources as Node[];
 const target = dataSources.find((d) => d.id === 'content_media_target');
-const editor = findNode(postForm, (n) => n.id === 'content_section' && n.type === 'extension_point');
+const editor = findNode(postForm, (n) => String(n.id ?? '').startsWith('content_section') && n.type === 'extension_point');
 
 describe('사용자 글쓰기 — 편집기 업로드 계약 데이터소스', () => {
     // @scenario surface=user

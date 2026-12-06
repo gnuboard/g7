@@ -1,0 +1,140 @@
+<partial description="Board Form - Post Template Add/Edit Modal">
+  <!-- 양식 추가·수정 창. 열기 쪽(「양식」 탭)이 `_global.postTemplateEdit` 에 값을 채워 두고 열며,
+    `id` 가 있으면 수정(PUT), 없으면 추가(POST)다 — 창이 두 벌로 갈리지 않게 한 창이 둘을 맡는다. -->
+  <modal data-type="composite" data-ref="post_template_modal" title="{{_global.postTemplateEdit?.id ? '$t:sirsoft-board.admin.form.post_templates.modal.edit_title' : '$t:sirsoft-board.admin.form.post_templates.modal.add_title'}}" width="640px" :closeOnBackdropClick="false">
+    <div class="board:space-y-4">
+      <div data-ref="post_template_name_field" class="board:space-y-2">
+        <label class="board:block board-text-heading board:mb-1">
+          <span>$t:sirsoft-board.admin.form.post_templates.fields.name</span>
+          <span class="board-text-required">*</span>
+        </label>
+        <multilingual-input data-type="composite" data-ref="post_template_name_input" data-testid="board-form-post-template-name" layout="tabs" value="{{_global.postTemplateEdit?.name ?? {} }}" placeholder="$t:sirsoft-board.admin.form.post_templates.placeholders.name" :maxLength="100" :required="true" error="{{_global.postTemplateEdit?.errors?.name?.[0] ?? ''}}">
+          <on event="onChange">
+            <!-- 다국어 상자는 바뀐 전체 값을 돌려준다 — 그대로 담고 그 칸의 오류만 지운다 -->
+            <set-state target="global" postTemplateEdit.name="{{$args[0]?.target?.value ?? _global.postTemplateEdit?.name}}" postTemplateEdit.errors="{{Object.fromEntries(Object.entries(_global.postTemplateEdit?.errors ?? {}).filter(([k]) => k !== 'name' &amp;&amp; !k.startsWith('name.')))}}"/>
+          </on>
+        </multilingual-input>
+      </div>
+
+      <!-- 서식 편집기가 서면 글은 늘 HTML 로 나오므로 고르게 하지 않는다 — 고르기를 남겨 두면 「일반 글자」인
+        채로 태그가 든 글이 저장돼, 그 양식을 부른 글에 태그가 글자로 드러난다. 편집기 확장은 서면서
+        지역 상태에 `form.{이름}_mode = 'html'` 을 적어 두는데(코어 글쓰기 폼이 본문 모드를 읽는 바로 그 자리다),
+        그 표식이 「지금 선 편집기가 서식 편집기」라는 신호다. 표식이 없으면(기본 편집기) 종전대로 고른다. -->
+      <div data-ref="post_template_content_mode_field" data-if="{{(_local.form?.post_template_content_mode ?? 'text') !== 'html'}}" class="board:space-y-2">
+        <label class="board:block board-text-heading board:mb-1">
+          <span>$t:sirsoft-board.admin.form.post_templates.fields.content_mode</span>
+        </label>
+        <select data-ref="post_template_content_mode_select" data-testid="board-form-post-template-content-mode" value="{{_global.postTemplateEdit?.content_mode ?? 'text'}}">
+          <on type="change">
+            <set-state target="global" postTemplateEdit.content_mode="{{$event.target.value}}"/>
+          </on>
+          <options>
+            <option value="text">$t:sirsoft-board.admin.form.post_templates.content_mode.text</option>
+            <option value="html">$t:sirsoft-board.admin.form.post_templates.content_mode.html</option>
+          </options>
+        </select>
+        <p class="board-form-hint">$t:sirsoft-board.admin.form.post_templates.hints.content_mode</p>
+      </div>
+      <!-- 서식 편집기가 선 자리에는 고르기 대신 한 줄 안내만 둔다 -->
+      <p data-ref="post_template_rich_editor_hint" data-if="{{(_local.form?.post_template_content_mode ?? 'text') === 'html'}}" class="board-form-hint">$t:sirsoft-board.admin.form.post_templates.hints.rich_editor</p>
+
+      <div data-ref="post_template_content_field" class="board:space-y-2">
+        <label class="board:block board-text-heading board:mb-1">
+          <span>$t:sirsoft-board.admin.form.post_templates.fields.content</span>
+          <span class="board-text-required">*</span>
+        </label>
+        <!-- 내용은 **편집기**로 받는다(2026-12-05 결정) — 양식은 글쓰기 본문에 그대로 깔리는 글이라,
+          관리자가 HTML 을 손으로 적게 두지 않는다. 위지윅 플러그인이 깔려 있으면 그것이 서고 없으면 기본
+          편집기가 선다. 편집기는 **마운트 때** 내용과 모드를 한 번만 읽으므로 「형태」를 바꾸면 자리를 갈아
+          다시 세운다(자리 둘, `data-if` 로 한 번에 하나 — 알림 문안 창이 언어마다 자리를 두는 것과 같은 꼴).
+          창 본문은 열고 닫을 때마다 서고 내려가므로 수정 대상이 바뀌어 묵은 글이 남는 문제는 없다.
+          확장점 쪽은 자식 이벤트를 host 로 넘기지 않아 `writeScope`·`writePath` 로 전역 자리에 직접 쓴다. -->
+        <div data-each="tmplMode in {{['text', 'html']}}" data-if="{{(_global.postTemplateEdit?.content_mode ?? 'text') === tmplMode}}">
+          <extension-point name="html_editor" data-ref="post_template_content_editor_{{tmplMode}}" content="{{_global.postTemplateEdit?.content ?? ''}}" placeholder="$t:sirsoft-board.admin.form.post_templates.placeholders.content" :rows="8" :multilingual="false" :trackChanges="false" :showHtmlModeToggle="false" writeScope="global" writePath="postTemplateEdit.content">
+            <prop name="name">"post_template_content"</prop>
+            <default>
+              <html-editor data-type="composite" data-testid="board-form-post-template-content" name="post_template_content" content="{{_global.postTemplateEdit?.content ?? ''}}" isHtml="{{tmplMode === 'html'}}" :rows="8" :showHtmlModeToggle="false" placeholder="$t:sirsoft-board.admin.form.post_templates.placeholders.content">
+                <on type="change">
+                  <!-- 적은 글자를 그대로 담고 그 칸의 오류만 지운다. 모드는 위 「형태」 고르기가 쥐고 있어
+                    편집기에 전환 단추를 주지 않는다 — 두 곳이 같은 값을 다투지 않게. -->
+                  <set-state target="global" postTemplateEdit.content="{{$event.target.value}}" postTemplateEdit.errors="{{Object.fromEntries(Object.entries(_global.postTemplateEdit?.errors ?? {}).filter(([k]) => k !== 'content'))}}"/>
+                </on>
+              </html-editor>
+            </default>
+          </extension-point>
+        </div>
+        <span data-if="{{_global.postTemplateEdit?.errors?.content}}" class="board-form-error-xs">{{_global.postTemplateEdit?.errors?.content?.[0] ?? ''}}</span>
+      </div>
+
+      <div class="board:flex board:flex-wrap board:gap-x-4 board:gap-y-2">
+        <label data-ref="post_template_is_active_field" class="board-flex-center board:gap-2 board:cursor-pointer">
+          <input type="checkbox" class="board-checkbox-aligned" data-testid="board-form-post-template-is-active" checked="{{_global.postTemplateEdit?.is_active !== false}}">
+            <on type="change">
+              <set-state target="global" postTemplateEdit.is_active="{{_global.postTemplateEdit?.is_active === false}}"/>
+            </on>
+          </input>
+          <span>$t:sirsoft-board.admin.form.post_templates.fields.is_active</span>
+        </label>
+        <label data-ref="post_template_is_default_field" class="board-flex-center board:gap-2 board:cursor-pointer">
+          <input type="checkbox" class="board-checkbox-aligned" data-testid="board-form-post-template-is-default" checked="{{_global.postTemplateEdit?.is_default === true}}">
+            <on type="change">
+              <set-state target="global" postTemplateEdit.is_default="{{_global.postTemplateEdit?.is_default !== true}}"/>
+            </on>
+          </input>
+          <span>$t:sirsoft-board.admin.form.post_templates.fields.is_default</span>
+        </label>
+      </div>
+      <p class="board-form-hint">$t:sirsoft-board.admin.form.post_templates.hints.is_default</p>
+
+      <div data-ref="post_template_sort_order_field" class="board:space-y-2">
+        <label class="board:block board-text-heading board:mb-1">
+          <span>$t:sirsoft-board.admin.form.post_templates.fields.sort_order</span>
+        </label>
+        <input data-ref="post_template_sort_order_input" data-testid="board-form-post-template-sort-order" type="number" min="0" max="65535" value="{{_global.postTemplateEdit?.sort_order ?? 0}}">
+          <on type="change">
+            <set-state target="global" postTemplateEdit.sort_order="{{$event.target.value}}"/>
+          </on>
+        </input>
+      </div>
+    </div>
+    <footer>
+      <div class="board:flex board:justify-end board:gap-2">
+        <button data-ref="post_template_cancel" data-testid="board-form-post-template-cancel" type="button" class="board-btn">
+          <on type="click">
+            <!-- 취소 — 창을 닫고 들고 있던 값을 버린다(다음에 열 때 앞 값이 남지 않게) -->
+            <sequence>
+              <close-modal/>
+              <set-state target="global" :postTemplateEdit="null"/>
+            </sequence>
+          </on>
+          <span>$t:sirsoft-board.common.cancel</span>
+        </button>
+        <button data-ref="post_template_save" data-testid="board-form-post-template-save" type="button" disabled="{{_global.postTemplateEdit?.isSaving === true}}" class="board-btn board-btn-primary board-flex-center board:gap-2">
+          <on type="click">
+            <!-- 저장 — id 가 있으면 수정(PUT), 없으면 추가(POST). 성공하면 창을 닫고 표를 다시 읽는다.
+              실패하면 창을 열어 둔 채 칸 아래 오류를 보인다(입력을 다시 받게). -->
+            <sequence>
+              <set-state target="global" postTemplateEdit.isSaving="{{true}}" postTemplateEdit.errors="{{null}}"/>
+              <api-call :auth_required="true" target="/api/modules/sirsoft-board/admin/boards/{{route.slug}}/post-templates{{_global.postTemplateEdit?.id ? ('/' + _global.postTemplateEdit.id) : ''}}" method="{{_global.postTemplateEdit?.id ? 'PUT' : 'POST'}}">
+                <body name="{{_global.postTemplateEdit?.name ?? {} }}" content="{{_global.postTemplateEdit?.content ?? ''}}" content_mode="{{(_local.form?.post_template_content_mode ?? 'text') === 'html' ? 'html' : (_global.postTemplateEdit?.content_mode ?? 'text')}}" is_default="{{_global.postTemplateEdit?.is_default === true}}" is_active="{{_global.postTemplateEdit?.is_active !== false}}" sort_order="{{Number(_global.postTemplateEdit?.sort_order ?? 0)}}"/>
+                <success>
+                  <close-modal/>
+                  <!-- 비우기는 다시 받기보다 앞 — refetch 는 응답을 기다려, 그 사이 창을 다시 열면 늦은 비우기가 새 창 값을 지운다 -->
+                  <set-state target="global" :postTemplateEdit="null"/>
+                  <refetch-data-source dataSourceId="postTemplates" :sync="true"/>
+                  <toast type="success" message="$t:sirsoft-board.admin.form.post_templates.save_success"/>
+                </success>
+                <fail>
+                  <set-state target="global" postTemplateEdit.isSaving="{{false}}" postTemplateEdit.errors="{{error.errors ?? null}}"/>
+                  <toast type="error" message="{{error.message}}"/>
+                </fail>
+              </api-call>
+            </sequence>
+          </on>
+          <icon data-if="{{_global.postTemplateEdit?.isSaving === true}}" name="spinner" class="board-spinner-sm"/>
+          <span>$t:sirsoft-board.common.save</span>
+        </button>
+      </div>
+    </footer>
+  </modal>
+</partial>

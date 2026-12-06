@@ -2,12 +2,14 @@
 
 namespace Modules\Sirsoft\Board\Http\Requests\Admin;
 
+use App\Rules\TranslatableField;
 use App\Support\ContentMedia\ContentMediaPolicyRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Modules\Sirsoft\Board\Enums\ReplyDeletePolicy;
 use Modules\Sirsoft\Board\Enums\NewSecretVisibility;
+use Modules\Sirsoft\Board\Enums\ReplyDeletePolicy;
 use Modules\Sirsoft\Board\Enums\SecretReplyVisibility;
+use Modules\Sirsoft\Board\Http\Requests\Concerns\DefinesBoardOptionRules;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\NamesContentMediaPolicyFields;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ProvidesFallbackRuleMessages;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ReadsBoardLimits;
@@ -21,6 +23,7 @@ use Modules\Sirsoft\Board\Models\Board;
  */
 class BulkApplySettingsRequest extends FormRequest
 {
+    use DefinesBoardOptionRules;
     use NamesContentMediaPolicyFields;
     use ProvidesFallbackRuleMessages;
     use ReadsBoardLimits;
@@ -71,6 +74,18 @@ class BulkApplySettingsRequest extends FormRequest
         'notify_admin_on_post',
         'notify_author',
         'new_display_hours',
+        // 게시판 설정 소항목
+        'comment_lock_modify_count',
+        'comment_lock_delete_count',
+        'reply_order',
+        'use_list_view',
+        'use_signature',
+        'content_tail',
+        'use_ip_view',
+        'ip_view_mask_octets',
+        'ip_view_targets',
+        'use_search',
+        'allow_post_template_choice',
     ];
 
     /**
@@ -164,6 +179,12 @@ class BulkApplySettingsRequest extends FormRequest
             'override_values.use_file_description' => ['nullable', 'boolean'],
             // 본문 미디어 정책 — 형식은 코어가 정한다
             ...ContentMediaPolicyRules::settingsRules('override_values.content_media_policy'),
+            // 게시판 설정 소항목 — 게시판 등록·수정과 같은 트레이트의 규칙을 쓴다
+            ...$this->boardOptionRules('override_values.', false),
+            // 하단 내용은 다국어 배열 그대로 덮어쓴다
+            // 게시판 폼(Store/UpdateBoardRequest)과 같은 로케일별 500자 제한 — 이 경로는 boards 컬럼에
+            // 직접 기록하므로 제한이 없으면 일괄 적용만 긴 글·중첩 배열을 통과시킨다(2026-12-04 결정)
+            'override_values.content_tail' => ['nullable', 'array', new TranslatableField(maxLength: 500)],
         ];
     }
 
@@ -186,7 +207,9 @@ class BulkApplySettingsRequest extends FormRequest
                 'override_values.rss_include_content' => __('sirsoft-board::validation.new_rss_attributes.rss_include_content'),
                 'override_values.rss_item_count' => __('sirsoft-board::validation.new_rss_attributes.rss_item_count'),
                 'override_values.rss_content_length' => __('sirsoft-board::validation.new_rss_attributes.rss_content_length'),
-            ];
+            ]
+            // 게시판 설정 소항목 — 같은 이유로 명시 참조
+            + $this->boardOptionAttributes('override_values.');
     }
 
     /**

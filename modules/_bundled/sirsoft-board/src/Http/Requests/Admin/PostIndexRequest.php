@@ -36,6 +36,9 @@ class PostIndexRequest extends FormRequest
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
             'search' => ['sometimes', 'nullable', 'string', 'max:255'],
+            // 회원 필터 — 화면의 「이 회원으로 검색」은 UUID 를 보내고, 번호로 직접 거는 호출도 받는다.
+            'user_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'user_uuid' => ['sometimes', 'nullable', 'string', 'uuid'],
         ];
     }
 }

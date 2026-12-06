@@ -8,6 +8,15 @@ return [
     */
 
     // 게시판 작업 메시지
+    // 게시판 글쓰기 양식
+    'post_templates' => [
+        'list_success' => '양식 목록을 조회했습니다.',
+        'create_success' => '양식을 추가했습니다.',
+        'update_success' => '양식을 저장했습니다.',
+        'delete_success' => '양식을 삭제했습니다.',
+        'not_found' => '양식을 찾을 수 없습니다.',
+    ],
+
     'boards' => [
         'reorder_success' => '게시판 순서를 저장했습니다.',
         'reorder_failed' => '게시판 순서를 저장하지 못했습니다.',
@@ -94,6 +103,9 @@ return [
         'guest_upload_not_allowed' => '이 게시판은 비회원 파일 업로드가 허용되지 않습니다.',
         'secret_post_not_allowed' => '이 게시판은 비밀글을 사용할 수 없습니다.',
         'modify_permission_denied' => '게시글 수정 권한이 없습니다.',
+        // 댓글 수 잠금 — 첨부·본문 이미지 추가도 수정 임계값을 쓰므로 같은 문구를 쓴다
+        'comment_lock_modify_denied' => '댓글이 :count개 달려 더 고칠 수 없습니다. (:threshold개부터 잠깁니다)',
+        'comment_lock_delete_denied' => '댓글이 :count개 달려 지울 수 없습니다. (:threshold개부터 잠깁니다)',
         'delete_permission_denied' => '게시글 삭제 권한이 없습니다.',
         'error_404' => '존재하지 않는 게시글입니다.',
         // 비밀번호 검증 메시지

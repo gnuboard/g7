@@ -1,0 +1,36 @@
+<partial description="Board Form - Post Template Delete Confirm Modal">
+  <!-- 삭제 확인 — 되돌릴 수 없는 조작이라 지울 양식 이름을 보여 주고 한 번 더 받는다 -->
+  <modal data-type="composite" data-ref="post_template_delete_modal" title="$t:sirsoft-board.admin.form.post_templates.delete_title" size="sm">
+    <p data-ref="post_template_delete_message" class="board-text-body">$t:sirsoft-board.admin.form.post_templates.delete_confirm|name={{_global.postTemplateDelete?.name ?? ''}}</p>
+    <footer>
+      <div class="board:flex board:justify-end board:gap-2">
+        <button data-ref="post_template_delete_cancel" type="button" class="board-btn">
+          <on type="click">
+            <sequence>
+              <close-modal/>
+              <set-state target="global" :postTemplateDelete="null"/>
+            </sequence>
+          </on>
+          <span>$t:sirsoft-board.common.cancel</span>
+        </button>
+        <button data-ref="post_template_delete_confirm" data-testid="board-form-post-template-delete-confirm" type="button" class="board-btn board-btn-danger">
+          <on type="click">
+            <api-call :auth_required="true" target="/api/modules/sirsoft-board/admin/boards/{{route.slug}}/post-templates/{{_global.postTemplateDelete?.id}}" method="DELETE">
+              <success>
+                <close-modal/>
+                <!-- 비우기는 다시 받기보다 앞 — refetch 는 응답을 기다려, 그 사이 창을 다시 열면 늦은 비우기가 새 창 값을 지운다 -->
+                <set-state target="global" :postTemplateDelete="null"/>
+                <refetch-data-source dataSourceId="postTemplates" :sync="true"/>
+                <toast type="success" message="$t:sirsoft-board.admin.form.post_templates.delete_success"/>
+              </success>
+              <fail>
+                <toast type="error" message="{{error.message}}"/>
+              </fail>
+            </api-call>
+          </on>
+          <span>$t:sirsoft-board.common.delete</span>
+        </button>
+      </div>
+    </footer>
+  </modal>
+</partial>

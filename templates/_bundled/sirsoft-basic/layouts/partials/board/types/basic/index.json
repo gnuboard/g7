@@ -918,6 +918,17 @@
             }
         },
         {
+            "comment": "게시판 하단 내용 — 쪽 번호 아래, 목록 맨 끝에 그린다. 세 유형(일반·갤러리·카드)이\n      같은 자리에 같은 모양으로 둔다. 줄바꿈만 살리고 그 밖의 서식은 글자로 보인다.",
+            "id": "board_content_tail",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{!!posts?.data?.board?.content_tail}}",
+            "props": {
+                "className": "mt-6 whitespace-pre-line text-sm text-muted"
+            },
+            "text": "{{posts.data.board.content_tail}}"
+        },
+        {
             "comment": "하단 글쓰기 버튼",
             "type": "basic",
             "name": "Div",

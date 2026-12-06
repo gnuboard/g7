@@ -268,6 +268,19 @@
             <html-content data-type="composite" :ugcLinks="true" content="{{post?.data?.content ?? ''}}" isHtml="{{(post?.data?.content_mode ?? 'text') === 'html'}}" class="prose dark:prose-invert max-w-none mb-6"/>
           </default>
         </extension-point>
+        <!-- 글쓴이 서명 — 본문 아래·버튼 줄 위. 실릴지 말지는 서버가 정한다(게시판 설정,
+          회원 항목 signature 활성, 회원 글, 본문을 볼 수 있는 상태 넷 모두). 화면은 키가 있을 때만 그린다.
+          줄바꿈만 살리고 그 밖의 서식은 글자로 보인다 — 서명에 HTML 을 허용하지 않는다. -->
+        <div data-ref="post_author_signature" data-if="{{!!post?.data?.author?.signature}}" class="whitespace-pre-line text-sm text-muted border-t border-gray-200 dark:border-gray-700 pt-4 mt-6">{{post.data.author.signature}}</div>
+        <!-- 글쓴이 IP — 본문(서명까지) 아래 **오른쪽 끝**이다. 국내 게시판이 글 머리 메타 줄이 아니라
+          본문 끝 오른쪽에 IP 를 두는 관례를 따른다(2026-12-05 결정). 값이 있을 때만 그리고, 보일지 말지와
+          어디까지 가릴지는 서버가 정한다(게시판 설정·대상·관리 권한) — 화면은 받은 글자를 그대로 보인다. -->
+        <div data-if="{{!!post?.data?.ip_address}}" class="flex justify-end mt-4">
+          <span data-ref="post_ip_address" class="flex items-center gap-1 text-xs text-muted">
+            <icon name="location-dot" size="xs"/>
+            <span>{{post.data.ip_address}}</span>
+          </span>
+        </div>
       </div>
       <!-- 링크 — 노출 조건(링크 사용·잠금)은 조각의 루트가 들고 있다 -->
       <include src="partials/board/show/_post_links.g7.html"/>
@@ -396,7 +409,7 @@
             <span>{{(_local.isScraped ?? post?.data?.is_scraped) ? '$t:board.post.scrapped' : '$t:board.post.scrap'}} {{_local.scrapCount ?? post?.data?.scrap_count ?? 0}}</span>
           </button>
           <!-- 수정 버튼 ((회원 권한 && 본인 글) || 비회원 글 || manager 권한) && 삭제되지 않은 글 -->
-          <a href="/board/{{route.slug}}/{{route.id}}/edit" :mergeQuery="true" data-if="{{!post?.data?.deleted_at &amp;&amp; ((post?.data?.is_author &amp;&amp; post?.data?.abilities?.can_write) || post?.data?.is_guest_post || post?.data?.abilities?.can_manage)}}" class="px-4 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-1 cursor-pointer">
+          <a href="/board/{{route.slug}}/{{route.id}}/edit" :mergeQuery="true" data-if="{{!post?.data?.deleted_at &amp;&amp; post?.data?.status !== 'blinded' &amp;&amp; (post?.data?.abilities?.can_manage || !((post?.data?.board?.comment_lock_modify_count ?? 0) > 0 &amp;&amp; (post?.data?.comment_count ?? 0) >= (post?.data?.board?.comment_lock_modify_count ?? 0))) &amp;&amp; ((post?.data?.is_author &amp;&amp; post?.data?.abilities?.can_write) || post?.data?.is_guest_post || post?.data?.abilities?.can_manage)}}" class="px-4 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-1 cursor-pointer">
             <on type="click">
               <!-- 비회원/회원 모두 form.json에서 비밀번호 검증 처리 -->
               <navigate :mergeQuery="true">
@@ -407,7 +420,7 @@
             <span>$t:common.edit</span>
           </a>
           <!-- 삭제 버튼 ((회원 권한 && 본인 글) || 비회원 글 || manager 권한) && 삭제되지 않은 글 -->
-          <button type="button" data-if="{{!post?.data?.deleted_at &amp;&amp; ((post?.data?.is_author &amp;&amp; post?.data?.abilities?.can_write) || post?.data?.is_guest_post || post?.data?.abilities?.can_manage)}}" class="px-4 py-2 text-sm border border-red-300 dark:border-red-600 text-red-700 dark:text-red-400 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors flex items-center gap-1 cursor-pointer">
+          <button type="button" data-if="{{!post?.data?.deleted_at &amp;&amp; post?.data?.status !== 'blinded' &amp;&amp; (post?.data?.abilities?.can_manage || !((post?.data?.board?.comment_lock_delete_count ?? 0) > 0 &amp;&amp; (post?.data?.comment_count ?? 0) >= (post?.data?.board?.comment_lock_delete_count ?? 0))) &amp;&amp; ((post?.data?.is_author &amp;&amp; post?.data?.abilities?.can_write) || post?.data?.is_guest_post || post?.data?.abilities?.can_manage)}}" class="px-4 py-2 text-sm border border-red-300 dark:border-red-600 text-red-700 dark:text-red-400 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors flex items-center gap-1 cursor-pointer">
             <on type="click">
               <!-- 공용 삭제 모달 설정 (비회원 본인 글은 isGuest=true, manager 권한이 있으면 비밀번호 불필요) -->
               <set-state target="global">
@@ -423,6 +436,9 @@
             <icon name="trash" class="text-sm"/>
             <span>$t:common.delete</span>
           </button>
+          <!-- 댓글 수 잠금 안내 — 수정·삭제 버튼이 사라진 자리에 사유를 적는다. 버튼만 없어지면
+            글쓴이는 「왜 못 고치는지」를 알 수 없다. 관리 권한자는 제한을 받지 않으므로 보이지 않는다. -->
+          <span data-ref="post_comment_lock_notice" data-if="{{!post?.data?.deleted_at &amp;&amp; post?.data?.status !== 'blinded' &amp;&amp; !post?.data?.abilities?.can_manage &amp;&amp; ((post?.data?.is_author &amp;&amp; post?.data?.abilities?.can_write) || post?.data?.is_guest_post) &amp;&amp; (((post?.data?.board?.comment_lock_modify_count ?? 0) > 0 &amp;&amp; (post?.data?.comment_count ?? 0) >= (post?.data?.board?.comment_lock_modify_count ?? 0)) || ((post?.data?.board?.comment_lock_delete_count ?? 0) > 0 &amp;&amp; (post?.data?.comment_count ?? 0) >= (post?.data?.board?.comment_lock_delete_count ?? 0)))}}" class="px-2 py-2 text-sm text-muted">$t:board.post.comment_lock_notice|count={{post?.data?.comment_count ?? 0}}</span>
         </div>
       </div>
     </div>
@@ -441,5 +457,7 @@
     <div data-if="{{(post?.data?.reply_count ?? 0) > 0 &amp;&amp; (!post?.data?.is_secret || post?.data?.content !== null)}}" class="mt-6">
       <include src="partials/board/show/_reply_section.g7.html"/>
     </div>
+    <!-- 글 보기 아래 목록 — 댓글·답변글보다 **아래**, 화면 맨 끝이다(제품 결정). -->
+    <include src="partials/board/show/_sibling_list.g7.html"/>
   </div>
 </partial>

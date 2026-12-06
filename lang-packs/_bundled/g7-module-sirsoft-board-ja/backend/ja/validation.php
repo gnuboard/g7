@@ -302,6 +302,36 @@ return [
         'rss_feed_limit_total' => '統合 RSS の件数上限',
     ],
 
+    // 掲示板設定の小項目 — 掲示板の登録・編集・既定値・一括適用の4リクエストが同じラベルを使う
+    'board_option_attributes' => [
+        'comment_lock_modify_count' => 'コメント数による編集ロック',
+        'comment_lock_delete_count' => 'コメント数による削除ロック',
+        'reply_order' => '返信の並び順',
+        'use_list_view' => '投稿表示の下の一覧',
+        'use_signature' => '投稿者の署名を表示',
+        'content_tail' => '掲示板フッター内容',
+        'use_ip_view' => '投稿者のIPを表示',
+        'ip_view_mask_octets' => 'IPを隠す桁数',
+        'ip_view_targets' => 'IPを表示する箇所',
+        'use_search' => 'サイト統合検索に含める',
+        'allow_post_template_choice' => '会員のテンプレート選択を許可',
+        'copy_from_board_id' => 'コピー元の掲示板',
+    ],
+
+    // 掲示板の投稿テンプレート
+    'post_template' => [
+        'max' => 'テンプレートは掲示板ごとに最大 :max件まで作成できます。',
+    ],
+
+    'post_template_attributes' => [
+        'name' => 'テンプレート名',
+        'content' => 'テンプレート内容',
+        'content_mode' => 'テンプレート形式',
+        'is_default' => '既定テンプレート',
+        'is_active' => '使用',
+        'sort_order' => '表示順',
+    ],
+
     'attributes' => [
         'board_new' => [
             'view' => '種別',
@@ -366,6 +396,18 @@ return [
             'basic_defaults.rss_content_length' => 'RSS 本文の長さ',
             'basic_defaults.rss_cache_ttl' => 'RSS キャッシュ寿命',
             'basic_defaults.rss_feed_limit_total' => '統合 RSS の件数上限',
+            // 掲示板設定の小項目
+            'basic_defaults.comment_lock_modify_count' => 'コメント数による編集ロック',
+            'basic_defaults.comment_lock_delete_count' => 'コメント数による削除ロック',
+            'basic_defaults.reply_order' => '返信の並び順',
+            'basic_defaults.use_list_view' => '投稿表示の下の一覧',
+            'basic_defaults.use_signature' => '投稿者の署名を表示',
+            'basic_defaults.content_tail' => '掲示板フッター内容',
+            'basic_defaults.use_ip_view' => '投稿者のIPを表示',
+            'basic_defaults.ip_view_mask_octets' => 'IPを隠す桁数',
+            'basic_defaults.ip_view_targets' => 'IPを表示する箇所',
+            'basic_defaults.use_search' => 'サイト統合検索に含める',
+            'basic_defaults.allow_post_template_choice' => '会員のテンプレート選択を許可',
             'basic_defaults.show_download_count' => 'ダウンロード回数を表示',
             'basic_defaults.use_file_description' => 'ファイル説明を使用',
             'basic_defaults.use_link' => 'リンクを使用',

@@ -11,11 +11,13 @@ use Illuminate\Support\Facades\Auth;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
 use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Enums\TriggerType;
+use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionTypeRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReportRepositoryInterface;
 use Modules\Sirsoft\Board\Services\ReactionService;
+use Modules\Sirsoft\Board\Support\BoardIpView;
 use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Support\SecretContentGate;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
@@ -94,10 +96,10 @@ class CommentResource extends BaseApiResource
             'is_cascade_deleted' => $this->deleted_at !== null
                 && $this->trigger_type === TriggerType::Cascade,
 
-            // IP 주소 (admin.manage 권한 보유자만)
-            'ip_address' => ($slug && $this->checkBoardPermission($slug, 'admin.manage'))
-                ? $this->ip_address
-                : null,
+            // IP 주소 — 관리 권한자는 원본, 게시판이 「글쓴이 IP 보이기」를 켜고 대상에 「댓글」이
+            // 들어가면 가려진 값. 판정은 글과 **같은 자리**(BoardIpView)를 지난다 — 종전에는 이 자리가
+            // 인라인 삼항이라 글 쪽만 고치면 댓글 IP 가 조용히 누락됐다.
+            'ip_address' => $this->ipAddressForResponse($slug, $parentPost?->board),
 
             // 비회원 작성자가 낸 항목 값(이메일 등) — 관리자 글 상세가 미리 읽어 둔 경우에만, admin.manage 권한 보유자만(IP 주소와 같은 기준)
             'guest_field_values' => (array_key_exists('guest_field_values_preloaded', $this->resource->getAttributes())
@@ -131,6 +133,39 @@ class CommentResource extends BaseApiResource
     // =========================================================================
     // 헬퍼 메서드 - 공통 데이터 추출
     // =========================================================================
+
+    /**
+     * 댓글 작성 IP 를 권한·게시판 설정에 따라 반환합니다.
+     *
+     * 관리 권한자(admin.manage)는 원본을, 게시판이 「글쓴이 IP 보이기」를 켜고 대상에 「댓글」이
+     * 들어가면 가려진 값을, 아니면 null 을 봅니다. 판정은 글과 같은 자리
+     * ([BoardIpView](modules/_bundled/sirsoft-board/src/Support/BoardIpView.php))를 지납니다.
+     *
+     * 게시판은 컨트롤러가 넘긴 부모 글에서 받습니다 — 댓글마다 `$this->board` 를 lazy-load 하면
+     * 목록에서 N+1 이 됩니다(같은 이유로 slug 도 그렇게 도출합니다). 부모 글이 없는 경로는
+     * 이미 로드된 관계만 보고, 그래도 없으면 보이지 않습니다.
+     *
+     * @param  string|null  $slug  게시판 슬러그
+     * @param  Board|null  $board  부모 글의 게시판
+     * @return string|null 보일 IP 주소
+     */
+    private function ipAddressForResponse(?string $slug, ?Board $board): ?string
+    {
+        if (! $slug) {
+            return null;
+        }
+
+        if ($board === null && $this->relationLoaded('board')) {
+            $board = $this->board;
+        }
+
+        return BoardIpView::visibleFor(
+            $board,
+            $this->ip_address,
+            BoardIpView::TARGET_COMMENT,
+            $this->checkBoardPermission($slug, 'admin.manage')
+        );
+    }
 
     /**
      * 처리 이력(action_logs)을 권한에 따라 반환합니다. (admin.manage 권한 보유자만)

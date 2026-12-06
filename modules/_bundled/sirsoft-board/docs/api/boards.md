@@ -50,6 +50,9 @@
 `id`·`name`·`slug`·`description`·`type`·`categories`·목록 설정(`per_page`·`per_page_mobile`·`order_by`·`order_direction`·`show_view_count`)·
 비밀글·답변·댓글·신고·스크랩·반응 설정·글자 수 한계·첨부 설정(`use_file_upload`·`max_file_size`·`max_file_count`·`allowed_extensions`·
 `show_download_count`·`use_file_description`)·`use_link`·`link_count`·`new_display_hours`·`posts_count`·`category_post_counts`·`user_abilities`(요청 시)·`abilities`.
+1.3.2 에서 게시판 설정 소항목 7개가 더해졌습니다 — `content_tail`(현 언어 글자)·`use_list_view`·`reply_order`·`comment_lock_modify_count`·
+`comment_lock_delete_count`·`use_signature`·`allow_post_template_choice`. IP 표시 설정(`use_ip_view`·`ip_view_mask_octets`·`ip_view_targets`)과
+`use_search` 는 **싣지 않습니다** — 서버가 응답의 `ip_address`·검색 대상 목록을 이미 판정해 내리므로 화면이 읽을 일이 없습니다.
 
 1.3.1 까지 실리던 관리용 키 `permissions`·`board_managers`·`board_steps`·`board_manager_ids`·`board_step_ids`·`blocked_keywords`·
 `notify_author`·`notify_admin_on_post`·`active_reaction_types`·`is_active`·`display_order`·`add_to_menu`·`content_media_policy`·
@@ -61,6 +64,21 @@
   성공하면 셉니다. 봇 요청은 세지 않습니다. 관리자 글 상세는 읽기 범위 검사를 지난 뒤에 셉니다.
 - 목록 검색에서 비밀글은 제목으로만 걸립니다. 본문으로도 걸리는 것은 내가 쓴 비밀글, 그리고 게시판 전체 범위의 비밀글 열람 권한이나
   게시판 관리 권한이 있을 때입니다.
+
+## 게시판 설정 소항목이 글 응답에 더한 키 (1.3.2)
+
+글 상세(`GET /boards/{slug}/posts/{id}`)에서 게시판 설정 소항목이 더한 키는 둘로 나뉩니다.
+
+- **작성자 묶음**: `author.signature` — 글쓴이가 회원 항목에 적어 둔 서명(줄바꿈만 있는 평문). 네 조건을 **모두** 만족할 때만 실리고,
+  하나라도 어긋나면 `null` 이 아니라 **키 자체를 싣지 않습니다** — ① 게시판 설정 「글쓴이 서명 보이기」가 켜짐 ② 회원 항목 `signature`
+  가 켜짐(사이트 전체 설정이 상위입니다) ③ 회원 글(비회원 글에는 서명이 없습니다) ④ 본문을 볼 수 있는 요청(잠긴 비밀글·블라인드·삭제
+  글이면 서명도 가립니다). 답변글 응답에도 같은 조건으로 실리지만 기본 템플릿은 답변글 모음에 서명을 그리지 않습니다.
+- **게시판 묶음**(상세 응답의 `board` 직속): `comment_lock_modify_count`·`comment_lock_delete_count`(0 = 제한 없음 — 화면이 수정·삭제
+  버튼을 감추고 안내를 그릴 조건)·`use_list_view`·`per_page`·`per_page_mobile`(아래 목록이 한 쪽 건수를 알아야 하므로 함께 싣습니다).
+  나머지 소항목은 이 묶음에 싣지 않습니다 — 서명·IP·답변 순서·통합검색 제외는 서버가 응답 값을 이미 판정해 내리고, 하단 내용·양식 고르기는
+  목록·글쓰기 응답이 각각 들고 있습니다.
+
+`ip_address` 의 노출 판정은 글·답변글·댓글 세 응답 모두 같습니다 — 아래 각 응답 필드 표의 `ip_address` 행을 보세요.
 
 ---
 
@@ -1787,6 +1805,134 @@ HTTP/1.1 200
 <!-- @generated:end -->
 
 **설명** 게시판 설정 › 게시글 탭의 「이 게시판 썸네일 비우기」 확인 창이 [비우기] 전에 부릅니다.
+
+
+### GET /api/modules/sirsoft-board/admin/boards/{slug}/post-templates
+- **라우트명**: `api.modules.sirsoft-board.admin.boards.post-templates.index`
+- **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\Admin\PostTemplateController@index`
+- **인증/권한**: `auth:sanctum` + `permission:sirsoft-board.boards.read`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| slug | path | string | 예 | `[A-Za-z0-9_-]+` | 게시판 슬러그 |
+
+**응답 필드** (`data` 내부)
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| items | array | `[{...}]` | 양식 목록. `sort_order` → `id` 오름차순(관리자 표와 글쓰기 드롭다운이 같은 순서를 본다) |
+| items[].id | integer | `3` | 양식 ID |
+| items[].board_id | integer | `7` | 게시판 ID |
+| items[].name | object | `{"ko":"상품 문의","en":"Product Inquiry"}` | 다국어 원본. 관리자 양식 창의 언어 탭이 그대로 읽는다 |
+| items[].localized_name | string | `상품 문의` | 요청 언어로 고른 이름(표의 「이름」 칸) |
+| items[].content | string | `- 상품명:\n- 주문번호:` | 양식 본문 |
+| items[].content_mode | string | `text` | `text` 또는 `html` |
+| items[].is_default | boolean | `true` | 기본 양식 여부(게시판당 최대 1개) |
+| items[].is_active | boolean | `true` | 사용 여부. 꺼진 양식은 사용자 응답에서 빠진다 |
+| items[].sort_order | integer | `1` | 표시 순서 |
+| items[].created_at | string | `2026-12-03 14:20` | 생성 시각(보는 사람의 표준시) |
+| items[].updated_at | string | `2026-12-03 14:33` | 수정 시각 |
+| max | integer | `20` | 게시판당 개수 상한(`config('sirsoft-board.limits.post_template_max')`) |
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-board.boards.read`)이 없거나 그 게시판이 읽기 범위 밖인 경우 |
+| 404 | Not Found | 게시판이 없는 경우 |
+
+**설명** 게시판 수정 화면 「양식」 탭의 표를 채웁니다. 꺼진 양식도 함께 싣습니다 — 운영자는 끈 양식을 보고 다시 켤 수 있어야 합니다(사용자 글쓰기 응답은 활성 양식만 받습니다). 양식은 게시판 설정의 일부라 새 권한 키를 만들지 않고 게시판 읽기 권한으로 엽니다(썸네일 비우기와 같은 선례).
+
+
+### POST /api/modules/sirsoft-board/admin/boards/{slug}/post-templates
+- **라우트명**: `api.modules.sirsoft-board.admin.boards.post-templates.store`
+- **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\Admin\PostTemplateController@store`
+- **인증/권한**: `auth:sanctum` + `permission:sirsoft-board.boards.update`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| slug | path | string | 예 | `[A-Za-z0-9_-]+` | 게시판 슬러그 |
+| name | body | object | 예 | 로케일별 문자열, 각 100자 이하. 사이트 기본 언어 값은 필수 | 양식 이름(다국어) |
+| content | body | string | 예 | 1~65535자 | 양식 본문 |
+| content_mode | body | string | 아니오 | `text` \| `html` (기본 `text`) | 본문 형태 |
+| is_default | body | boolean | 아니오 | 기본 `false` | 기본 양식으로 지정 |
+| is_active | body | boolean | 아니오 | 기본 `true` | 사용 여부 |
+| sort_order | body | integer | 아니오 | 0~65535 (기본 0) | 표시 순서 |
+
+**응답 필드** (`data` 내부) — `index` 의 `items[]` 항목과 같은 모양 (201 Created)
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-board.boards.update`)이 없거나 그 게시판이 수정 범위 밖인 경우 |
+| 404 | Not Found | 게시판이 없는 경우 |
+| 422 | Unprocessable Entity | 이름이 비었거나 100자 초과, 본문이 비었거나 65535자 초과, `content_mode` 가 화이트리스트 밖, **또는 게시판당 상한(기본 20개) 초과**(`errors.name` 에 상한 문구) |
+
+**설명** `is_default` 를 참으로 보내면 같은 게시판의 다른 기본 양식이 같은 트랜잭션에서 꺼집니다 — 기본 양식은 게시판당 1개이고, DB 유니크 제약이 아니라 서비스가 보장합니다. `content_mode` 가 `html` 이면 본문이 저장 전에 코어 「본문 콘텐츠」 저장 규칙으로 걸러집니다(스크립트·폼 류 태그는 내용째 제거, 이벤트·`javascript:` 속성 제거) — 양식 본문은 그 게시판에 글을 쓰는 모든 사람의 글쓰기 화면에 깔리기 때문입니다. `text` 양식은 적은 그대로 저장되고 화면이 글자로 그립니다.
+
+
+### PUT /api/modules/sirsoft-board/admin/boards/{slug}/post-templates/{postTemplate}
+- **라우트명**: `api.modules.sirsoft-board.admin.boards.post-templates.update`
+- **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\Admin\PostTemplateController@update`
+- **인증/권한**: `auth:sanctum` + `permission:sirsoft-board.boards.update`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| slug | path | string | 예 | `[A-Za-z0-9_-]+` | 게시판 슬러그 |
+| postTemplate | path | integer | 예 | 숫자 | 양식 ID |
+| name | body | object | 아니오 | 보내면 등록과 같은 규칙 | 양식 이름(다국어) |
+| content | body | string | 아니오 | 보내면 1~65535자 | 양식 본문 |
+| content_mode | body | string | 아니오 | `text` \| `html` | 본문 형태 |
+| is_default | body | boolean | 아니오 | — | 기본 양식으로 지정 |
+| is_active | body | boolean | 아니오 | — | 사용 여부 |
+| sort_order | body | integer | 아니오 | 0~65535 | 표시 순서 |
+
+**응답 필드** (`data` 내부) — `index` 의 `items[]` 항목과 같은 모양
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-board.boards.update`)이 없거나 그 게시판이 수정 범위 밖인 경우 |
+| 404 | Not Found | 게시판이 없거나, **그 양식이 이 게시판의 것이 아닌 경우** |
+| 422 | Unprocessable Entity | 보낸 칸이 등록과 같은 규칙을 어긴 경우 |
+
+**설명** 보내지 않은 칸은 바꾸지 않습니다(부분 수정). 규칙은 등록 요청과 대칭이라, 수정 경로로 등록이 막는 값이 들어오지 않습니다. 양식 번호만으로 다른 게시판의 양식을 고치지 못하도록 slug 와 양식의 `board_id` 를 함께 봅니다 — 다른 게시판 것이면 404 입니다(글 첨부 업로드에서 같은 구멍이 있었던 선례). 본문을 함께 보내면 「이번에 저장되는 모드」로 걸러집니다.
+
+
+### DELETE /api/modules/sirsoft-board/admin/boards/{slug}/post-templates/{postTemplate}
+- **라우트명**: `api.modules.sirsoft-board.admin.boards.post-templates.destroy`
+- **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\Admin\PostTemplateController@destroy`
+- **인증/권한**: `auth:sanctum` + `permission:sirsoft-board.boards.update`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| slug | path | string | 예 | `[A-Za-z0-9_-]+` | 게시판 슬러그 |
+| postTemplate | path | integer | 예 | 숫자 | 양식 ID |
+
+**응답 필드** — `data` 없음. 성공 메시지(`sirsoft-board::messages.post_templates.delete_success`)만 돌아갑니다.
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-board.boards.update`)이 없거나 그 게시판이 수정 범위 밖인 경우 |
+| 404 | Not Found | 게시판이 없거나, 그 양식이 이 게시판의 것이 아닌 경우 |
+
+**설명** 소프트 삭제가 없습니다 — 양식은 글·댓글과 달리 이력을 남길 대상이 아니라 설정의 일부입니다. 기본 양식을 지우면 그 게시판에 기본 양식이 없는 상태가 되고(허용), 그 뒤 글쓰기 본문은 종전처럼 빈 값입니다. 게시판을 지우면 그 게시판의 양식도 함께 지워집니다(`BoardService::deleteBoard` 가 명시로 지웁니다 — 마이그레이션의 FK CASCADE 는 안전망입니다).
 
 
 ### POST /api/modules/sirsoft-board/admin/boards/{board}/add-to-menu
@@ -3590,7 +3736,7 @@ _단건 응답: `data` 객체의 필드 (생성된 게시글 = `PostResource`, �
 | trigger_type | string \| null | `null` | 상태 변경/삭제를 유발한 주체 (user/admin/report/system/auto_hide/cascade — TriggerType Enum, 생성 직후 null) |
 | updated_at | string | `2026-07-08 10:41:34` | 최종 수정 일시 |
 | deleted_at | null | `null` | 소프트 삭제 일시 (미삭제 시 null) |
-| ip_address | string \| null | `null` | 작성 IP (admin.manage 권한 보유자에게만 노출, 그 외 null) |
+| ip_address | string \| null | `null` | 작성 IP (관리 권한자는 원본. 게시판 설정 「글쓴이 IP 보이기」가 켜지고 그 대상(글·답변글·댓글)에 들어가면 일반 사용자에게 `203.0.*.*` 처럼 뒤 자리를 가린 값, 둘 중 하나라도 아니면 null) |
 | action_logs | array \| null | `null` | 블라인드/복원/삭제 등 운영 처리 이력 (admin.manage 권한 보유자만) |
 | board | object | `{"id":1,"slug":"apidoc-sample-board","name":"API 문서 샘플 게시판","type":"basic", …}` | 게시글이 속한 게시판 정보 + 댓글/답변/신고/조회수 설정 및 신고 유형 목록 |
 | navigation | null | `null` | 이전/다음 글 정보 (별도 navigation 엔드포인트로 비동기 로딩) |
@@ -3775,6 +3921,10 @@ HTTP/1.1 200
 비회원 글의 본인 확인 값(`verification_token`)은 요청 헤더 `X-Board-Post-Verify-Token` 으로 보냅니다 — 자격증명을 쿼리 문자열에 실으면 웹서버 접근 기록과 `Referer` 에 그대로 남기 때문입니다. 호환을 위해 본문/쿼리의 `verification_token` 도 계속 받으며, 헤더가 있으면 헤더를 먼저 사용합니다. 이 값은 조회 단계에서 소비되지 않고 확인만 하며, 저장·삭제 요청에서 한 번 사용되면 폐기됩니다.
 
 **비밀글 원문** 수정 모드의 `content` 는 상세 조회와 같은 비밀 게이트를 거칩니다. 비밀글이면 작성자 본인 · 비밀번호(`password`)나 수정 확인 토큰을 맞힌 비회원 · 비밀글 읽기 권한자 · 게시판 관리 권한자(`admin.manage` / `manager`)만 원문을 받고, 그 밖에는 빈 문자열입니다. 답변 모드는 원글이 열람할 수 없는 비밀글이면 404 로 막습니다.
+
+**게시판 양식** (1.3.2) 생성·답변 모드의 `content` 는 그 게시판의 기본 양식(`is_default` + `is_active`)이 있으면 그 본문이고, 없으면 빈 문자열입니다. `content_mode` 는 그 양식의 형태(`text` / `html`)를 따릅니다. 수정 모드에는 양식을 깔지 않습니다.
+
+응답에 `post_templates` 배열이 함께 실립니다 — 항목은 `id` · `name`(현재 언어) · `content` · `content_mode` 입니다. 게시판 설정 `allow_post_template_choice` 가 **켜진 생성·답변 모드에서만** 활성 양식 전량이 실리고, 꺼져 있거나 수정 모드이면 **빈 배열**입니다(꺼 둔 게시판의 양식 글자가 사용자 응답으로 새지 않습니다 — 기본 양식은 `content` 에 이미 들어 있습니다). 관리자 폼 데이터는 이 설정과 무관하게 언제나 활성 양식 전량을 싣습니다.
 
 ### GET /api/modules/sirsoft-board/boards/{slug}/posts/form-meta
 <!-- @generated:start:api.modules.sirsoft-board.boards.posts.form-meta -->
@@ -4971,7 +5121,7 @@ _단건 응답: `data` 객체의 필드 (생성된 댓글 = `CommentResource`, �
 | updated_at | string | `2026-07-08 10:41:34` | 최종 수정 일시 |
 | deleted_at | null | `null` | 소프트 삭제 일시 (미삭제 시 null) |
 | is_cascade_deleted | boolean | `false` | 게시글 삭제로 함께 숨겨진(cascade) 댓글인지 여부 |
-| ip_address | string \| null | `null` | 작성 IP (admin.manage 권한 보유자에게만 노출) |
+| ip_address | string \| null | `null` | 작성 IP (관리 권한자는 원본. 게시판 설정 「글쓴이 IP 보이기」가 켜지고 그 대상(글·답변글·댓글)에 들어가면 일반 사용자에게 `203.0.*.*` 처럼 뒤 자리를 가린 값, 둘 중 하나라도 아니면 null) |
 | action_logs | array \| null | `null` | 블라인드/복원/삭제 등 운영 처리 이력 (admin.manage 권한 보유자만) |
 | is_author | boolean | `true` | 현재 사용자가 작성자인지 여부 |
 | is_guest_comment | boolean | `false` | 비회원 작성 댓글 여부 |
@@ -5150,7 +5300,7 @@ _단건 응답: `data` 객체의 필드 (수정된 댓글 = `CommentResource`, �
 | updated_at | string | `2026-07-08 11:02:10` | 최종 수정 일시 (수정 후 갱신됨) |
 | deleted_at | null | `null` | 소프트 삭제 일시 |
 | is_cascade_deleted | boolean | `false` | 게시글 삭제로 함께 숨겨진(cascade) 댓글인지 여부 |
-| ip_address | string \| null | `null` | 작성 IP (admin.manage 권한 보유자에게만 노출) |
+| ip_address | string \| null | `null` | 작성 IP (관리 권한자는 원본. 게시판 설정 「글쓴이 IP 보이기」가 켜지고 그 대상(글·답변글·댓글)에 들어가면 일반 사용자에게 `203.0.*.*` 처럼 뒤 자리를 가린 값, 둘 중 하나라도 아니면 null) |
 | action_logs | array \| null | `null` | 운영 처리 이력 (admin.manage 권한 보유자만) |
 | is_author | boolean | `true` | 현재 사용자가 작성자인지 여부 |
 | is_guest_comment | boolean | `false` | 비회원 작성 댓글 여부 |

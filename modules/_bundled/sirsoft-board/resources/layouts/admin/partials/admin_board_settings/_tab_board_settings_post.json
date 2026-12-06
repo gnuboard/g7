@@ -1947,6 +1947,182 @@
                                             ]
                                         }
                                     ]
+                                },
+                                {
+                                    "id": "field_comment_lock_modify_count",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "board-flex-center board:gap-4"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Label",
+                                                    "props": {
+                                                        "className": "board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Input",
+                                                            "actions": [
+                                                                {
+                                                                    "comment": "「댓글 수 수정 잠금」을 일괄 적용 대상에 넣었다 뺐다 한다",
+                                                                    "type": "change",
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "bulkApplyFields": "{{(_local.bulkApplyFields ?? []).includes('comment_lock_modify_count') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'comment_lock_modify_count') : [...(_local.bulkApplyFields ?? []), 'comment_lock_modify_count']}}"
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "type": "checkbox",
+                                                                "className": "board-checkbox-aligned",
+                                                                "checked": "{{(_local.bulkApplyFields ?? []).includes('comment_lock_modify_count')}}",
+                                                                "disabled": "{{!_computed.canBulkApply}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "text": "$t:sirsoft-board.admin.settings.fields.comment_lock_modify_count"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "P",
+                                                                    "props": {
+                                                                        "className": "board-text-field-hint"
+                                                                    },
+                                                                    "text": "$t:sirsoft-board.admin.settings.fields.descriptions.comment_lock_modify_count"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Input",
+                                                    "props": {
+                                                        "data-testid": "settings-comment-lock-modify-count",
+                                                        "type": "number",
+                                                        "name": "basic_defaults.comment_lock_modify_count",
+                                                        "aria-label": "$t:sirsoft-board.admin.settings.fields.comment_lock_modify_count",
+                                                        "min": "{{board_config?.data?.limits?.comment_lock_count_min ?? 0}}",
+                                                        "max": "{{board_config?.data?.limits?.comment_lock_count_max ?? 1000}}",
+                                                        "className": "board:w-28 board:flex-shrink-0 board:text-sm",
+                                                        "disabled": "{{_computed.isReadOnly}}"
+                                                    }
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{_local.errors?.['basic_defaults.comment_lock_modify_count']}}",
+                                            "props": {
+                                                "className": "board-form-error"
+                                            },
+                                            "text": "{{(Array.isArray(_local.errors?.['basic_defaults.comment_lock_modify_count']) ? _local.errors['basic_defaults.comment_lock_modify_count'][0] : _local.errors?.['basic_defaults.comment_lock_modify_count']) ?? ''}}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "field_comment_lock_delete_count",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "board-flex-center board:gap-4"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Label",
+                                                    "props": {
+                                                        "className": "board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Input",
+                                                            "actions": [
+                                                                {
+                                                                    "comment": "「댓글 수 삭제 잠금」을 일괄 적용 대상에 넣었다 뺐다 한다",
+                                                                    "type": "change",
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "bulkApplyFields": "{{(_local.bulkApplyFields ?? []).includes('comment_lock_delete_count') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'comment_lock_delete_count') : [...(_local.bulkApplyFields ?? []), 'comment_lock_delete_count']}}"
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "type": "checkbox",
+                                                                "className": "board-checkbox-aligned",
+                                                                "checked": "{{(_local.bulkApplyFields ?? []).includes('comment_lock_delete_count')}}",
+                                                                "disabled": "{{!_computed.canBulkApply}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "text": "$t:sirsoft-board.admin.settings.fields.comment_lock_delete_count"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "P",
+                                                                    "props": {
+                                                                        "className": "board-text-field-hint"
+                                                                    },
+                                                                    "text": "$t:sirsoft-board.admin.settings.fields.descriptions.comment_lock_delete_count"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Input",
+                                                    "props": {
+                                                        "data-testid": "settings-comment-lock-delete-count",
+                                                        "type": "number",
+                                                        "name": "basic_defaults.comment_lock_delete_count",
+                                                        "aria-label": "$t:sirsoft-board.admin.settings.fields.comment_lock_delete_count",
+                                                        "min": "{{board_config?.data?.limits?.comment_lock_count_min ?? 0}}",
+                                                        "max": "{{board_config?.data?.limits?.comment_lock_count_max ?? 1000}}",
+                                                        "className": "board:w-28 board:flex-shrink-0 board:text-sm",
+                                                        "disabled": "{{_computed.isReadOnly}}"
+                                                    }
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{_local.errors?.['basic_defaults.comment_lock_delete_count']}}",
+                                            "props": {
+                                                "className": "board-form-error"
+                                            },
+                                            "text": "{{(Array.isArray(_local.errors?.['basic_defaults.comment_lock_delete_count']) ? _local.errors['basic_defaults.comment_lock_delete_count'][0] : _local.errors?.['basic_defaults.comment_lock_delete_count']) ?? ''}}"
+                                        }
+                                    ]
                                 }
                             ]
                         }

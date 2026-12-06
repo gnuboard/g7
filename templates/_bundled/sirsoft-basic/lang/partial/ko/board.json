@@ -87,7 +87,8 @@
     "report_notice_content": "허위 신고 시 제재를 받을 수 있으며, 신고 내용은 관리자가 검토 후 처리됩니다.",
     "report_target_comment": "신고할 댓글",
     "notice": "공지",
-    "secret": "비밀글"
+    "secret": "비밀글",
+    "comment_lock_notice": "댓글이 {{count}}개 달려 이 글은 수정·삭제가 제한됩니다."
   },
   "comment": {
     "title": "댓글",
@@ -208,7 +209,15 @@
     "link_title_label": "링크 {{n}} 표시 이름",
     "link_url_placeholder": "https://",
     "link_title_placeholder": "표시 이름 (선택)",
-    "attachment_description_placeholder": "파일 설명 (선택)"
+    "attachment_description_placeholder": "파일 설명 (선택)",
+    "post_template": {
+      "label": "양식",
+      "placeholder": "양식을 고르세요",
+      "hint": "고르면 본문에 양식이 깔립니다. 쓴 내용이 있으면 먼저 물어봅니다.",
+      "replace_title": "양식 바꾸기",
+      "replace_message": "쓴 내용이 지워집니다. 괜찮으세요?",
+      "replace_confirm": "바꾸기"
+    }
   },
   "popular": {
     "title": "인기글",
@@ -309,5 +318,8 @@
     "label": "RSS",
     "link": "이 게시판의 RSS 피드 (새 탭)",
     "all_link": "전체 게시판 RSS 피드 (새 탭)"
+  },
+  "sibling_list": {
+    "heading": "이 게시판의 글"
   }
 }

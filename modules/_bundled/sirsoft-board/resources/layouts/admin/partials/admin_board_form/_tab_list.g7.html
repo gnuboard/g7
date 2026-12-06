@@ -47,6 +47,17 @@
           <span data-if="{{_local.errors?.per_page_mobile}}" class="board-form-error-xs board:mt-1">{{_local.errors?.per_page_mobile?.[0] ?? ''}}</span>
         </div>
       </div>
+      <!-- 글 보기 아래 목록 — 글 아래에 같은 게시판 목록을 **한 쪽 건수만큼** 보인다.
+        그 건수를 정하는 칸(per_page·per_page_mobile)이 바로 위에 있어 이 탭에 둔다. -->
+      <div data-ref="field_use_list_view" class="board-flex-start board:justify-between board:mt-4">
+        <div class="board:flex-1">
+          <label class="board-text-heading">$t:sirsoft-board.admin.form.fields.use_list_view</label>
+          <p class="board-form-hint">$t:sirsoft-board.admin.form.descriptions.use_list_view</p>
+        </div>
+        <div data-testid="board-form-use-list-view" class="board:flex-shrink-0 board:ml-4">
+          <toggle data-type="composite" name="use_list_view" disabled="{{_computed.isReadOnly}}"/>
+        </div>
+      </div>
     </div>
   </div>
 </partial>

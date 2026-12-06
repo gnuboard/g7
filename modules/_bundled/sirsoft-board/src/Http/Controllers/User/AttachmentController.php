@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Board\Exceptions\AttachmentLimitExceededException;
 use Modules\Sirsoft\Board\Exceptions\BoardNotFoundException;
+use Modules\Sirsoft\Board\Exceptions\PostCommentLockedException;
 use Modules\Sirsoft\Board\Http\Controllers\Concerns\RespondsToExpiredSession;
 use Modules\Sirsoft\Board\Http\Requests\ReorderAttachmentsRequest;
 use Modules\Sirsoft\Board\Http\Requests\UploadAttachmentRequest;
@@ -273,7 +274,8 @@ class AttachmentController extends PublicBaseController
             if ($postId !== null) {
                 $post = $this->postService->getPost($slug, $postId, 'user');
 
-                if (! $this->postModifyGate->allows($post, $request, consume: false)) {
+                // 기존 글에 파일을 더하는 것은 글 수정의 일부라 **수정 임계값**의 댓글 수 잠금을 받는다
+                if (! $this->postModifyGate->allows($post, $request, consume: false, action: PostModifyGate::ACTION_ATTACH)) {
                     // 만료 토큰 회원이면 세션 만료(401) — 비회원으로 통과해 본인 확인이 실패했을 뿐이다
                     return $this->ownershipDenied($request, 'sirsoft-board::messages.posts.modify_permission_denied');
                 }
@@ -316,6 +318,14 @@ class AttachmentController extends PublicBaseController
             );
 
             return $guestToken !== null ? $this->guestOwnerCookie->attach($response, $guestToken, $request) : $response;
+        } catch (PostCommentLockedException $e) {
+            // 댓글 수 잠금: 업로드 권한이 아니라 대상 글의 상태 때문이라 422 (글 수정 거부와 같은 사유 키)
+            return $this->error(
+                $e->getMessageKey(),
+                422,
+                ['code' => 'comment_locked'],
+                $e->getMessageParams()
+            );
         } catch (ModelNotFoundException $e) {
             // 이 게시판에 없는 글 번호 — 다른 게시판 글로 업로드하려던 요청
             return $this->notFound('sirsoft-board::messages.errors.post_not_found');
@@ -355,6 +365,10 @@ class AttachmentController extends PublicBaseController
 
             // FileUploader가 [{id, order}] 형태로 전송 → [ID => order] 매핑으로 변환
             $orders = collect($validated['order'])->pluck('order', 'id')->all();
+
+            // 이미 글에 붙은 첨부의 순서를 바꾸는 것도 글 수정의 일부라 **수정 임계값**의 댓글 수 잠금을 받는다
+            $this->assertAttachmentsNotCommentLocked($request, $slug, array_keys($orders));
+
             // 비회원은 업로드 때 받은 소유 쿠키로 자기 임시 첨부의 순서를 바꾼다
             $result = $this->attachmentService->reorder($slug, $orders, 'user', $this->guestOwnerCookie->resolveToken($request));
 
@@ -363,6 +377,14 @@ class AttachmentController extends PublicBaseController
             }
 
             return $this->success('sirsoft-board::messages.attachment.reorder_success');
+        } catch (PostCommentLockedException $e) {
+            // 댓글 수 잠금: 순서 변경 권한이 아니라 대상 글의 상태 때문이라 422 (글 수정 거부와 같은 사유 키)
+            return $this->error(
+                $e->getMessageKey(),
+                422,
+                ['code' => 'comment_locked'],
+                $e->getMessageParams()
+            );
         } catch (BoardNotFoundException $e) {
             return $this->notFound('sirsoft-board::messages.boards.not_found');
         } catch (AccessDeniedHttpException $e) {
@@ -403,6 +425,10 @@ class AttachmentController extends PublicBaseController
                 return $this->forbidden('sirsoft-board::messages.attachment.delete_forbidden');
             }
 
+            // 이미 글에 붙은 첨부를 떼는 것도 글 수정의 일부라 **수정 임계값**의 댓글 수 잠금을 받는다 —
+            // 막지 않으면 운영자가 잠금을 켠 글에서 글쓴이가 첨부만 지워 내용을 사실상 바꿀 수 있다(2026-12-04 결정).
+            $this->assertAttachmentsNotCommentLocked($request, $slug, [$attachment->id]);
+
             // 삭제 (Service에서 처리)
             $result = $this->attachmentService->delete($slug, $id, 'user', $guestToken);
 
@@ -411,6 +437,14 @@ class AttachmentController extends PublicBaseController
             }
 
             return $this->success('sirsoft-board::messages.attachment.delete_success');
+        } catch (PostCommentLockedException $e) {
+            // 댓글 수 잠금: 삭제 권한이 아니라 대상 글의 상태 때문이라 422 (글 수정 거부와 같은 사유 키)
+            return $this->error(
+                $e->getMessageKey(),
+                422,
+                ['code' => 'comment_locked'],
+                $e->getMessageParams()
+            );
         } catch (BoardNotFoundException $e) {
             return $this->notFound('sirsoft-board::messages.boards.not_found');
         } catch (AccessDeniedHttpException $e) {
@@ -420,6 +454,54 @@ class AttachmentController extends PublicBaseController
             Log::error('게시판 첨부 처리 실패', ['action' => 'delete', 'exception' => $e]);
 
             return $this->error('sirsoft-board::messages.attachment.delete_failed', 500);
+        }
+    }
+
+    /**
+     * 대상 첨부가 붙은 글이 댓글 수 잠금에 걸렸으면 예외를 던집니다.
+     *
+     * 글에 붙기 전의 임시 첨부(`post_id` 없음)는 고칠 글이 없어 판정 대상이 아닙니다.
+     * 소유 판정은 부르는 쪽(`canDelete`·서비스의 소유 쿠키 확인)이 이미 했으므로 여기서는
+     * 게이트의 **잠금 판정만** 취합니다 — `allows()` 가 돌려주는 소유 여부(false)는 보지 않습니다.
+     * 관리 권한자는 게이트가 선통과시켜 예외가 나지 않습니다(잠금 면제).
+     *
+     * @param  Request  $request  HTTP 요청 (비회원 검증 토큰)
+     * @param  string  $slug  게시판 슬러그
+     * @param  array<int, int|string>  $attachmentIds  대상 첨부 ID 목록
+     * @return void
+     *
+     * @throws PostCommentLockedException 대상 글이 수정 임계값의 댓글 수 잠금에 걸린 경우
+     */
+    private function assertAttachmentsNotCommentLocked(Request $request, string $slug, array $attachmentIds): void
+    {
+        $checkedPostIds = [];
+
+        foreach ($attachmentIds as $attachmentId) {
+            $attachment = $this->attachmentService->getById($slug, (int) $attachmentId);
+            $postId = $attachment?->post_id !== null ? (int) $attachment->post_id : null;
+
+            // 임시 첨부이거나 이미 같은 글을 본 경우는 건너뛴다(한 글에 여러 첨부가 붙는다)
+            if ($postId === null || isset($checkedPostIds[$postId])) {
+                continue;
+            }
+
+            $checkedPostIds[$postId] = true;
+
+            try {
+                $post = $this->postService->getPost($slug, $postId, 'user');
+            } catch (\Throwable $e) {
+                // 글을 집어올 수 없으면(지워진 글 등) 잠글 대상이 없다 — 소유 판정은 부르는 쪽이 이미 했으므로
+                // 여기서 404 로 바꾸지 않고 종전 동작을 그대로 둔다
+                continue;
+            }
+
+            // 비회원 글의 검증 토큰은 저장(PUT)에서 다시 쓰므로 소비하지 않는다
+            $this->postModifyGate->allows(
+                $post,
+                $request,
+                consume: false,
+                action: PostModifyGate::ACTION_ATTACH
+            );
         }
     }
 }

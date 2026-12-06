@@ -202,7 +202,18 @@
       "rss_item_count": "新しい掲示板が受け継ぐ値です（1〜100）。",
       "rss_content_length": "新しい掲示板が受け継ぐ値です。0 なら全文です（0〜5000）。",
       "rss_cache_ttl": "フィード応答に付くキャッシュ寿命です。リーダーと中間キャッシュがこの時間だけ同じ応答を使い回します。0 なら毎回確認します。",
-      "rss_feed_limit_total": "統合フィードが含める最大件数です。統合フィードは掲示板の数に比例して大きくなるため、掲示板ごとの件数とは別に持ちます。"
+      "rss_feed_limit_total": "統合フィードが含める最大件数です。統合フィードは掲示板の数に比例して大きくなるため、掲示板ごとの件数とは別に持ちます。",
+      "content_tail": "一覧の最下部（ページ番号の下）に表示されます。改行のみ反映されます。",
+      "use_signature": "会員の投稿の本文の下に署名が表示されます。会員項目で署名を無効にしたサイトでは表示されません。",
+      "use_ip_view": "無効にすると、現在と同じく管理権限者にのみ表示されます。",
+      "ip_view_mask_octets": "一般利用者には 203.0.*.* のように表示されます。",
+      "ip_view_targets": "投稿・返信・コメントのどこに表示するかを掲示板ごとに決めます。",
+      "use_search": "無効にすると統合検索の結果と掲示板選択リストから外れます。掲示板内の検索はそのまま動作します。",
+      "allow_post_template_choice": "無効でも既定テンプレートは適用されます。管理者は常に選べます。",
+      "use_list_view": "投稿の下に同じ掲示板の一覧を1ページ件数分表示します。",
+      "reply_order": "新しい順にすると、元の投稿のすぐ下に最新の返信が来ます。",
+      "comment_lock_modify_count": "0 は制限なしです。管理権限者は制限を受けません。",
+      "comment_lock_delete_count": "0 は制限なしです。管理権限者は制限を受けません。"
     },
     "attachment_purge_enabled": "削除済み添付ファイルの永久削除",
     "attachment_purge_enabled_hint": "デフォルトは無効です。運営者が有効にしたときにのみ毎日の自動整理が動作します。有効にすると、削除されてから保存期間が経過した添付ファイルとそのレコードが永久削除されます。サーバーで直接実行する整理コマンドはこの設定に左右されません。",
@@ -225,7 +236,18 @@
     "rss_item_count": "RSS の件数",
     "rss_content_length": "RSS 本文の長さ",
     "rss_cache_ttl": "RSS キャッシュ寿命（秒）",
-    "rss_feed_limit_total": "統合 RSS の件数上限"
+    "rss_feed_limit_total": "統合 RSS の件数上限",
+    "content_tail": "掲示板フッター内容",
+    "use_signature": "投稿者の署名を表示",
+    "use_ip_view": "投稿者のIPを表示",
+    "ip_view_mask_octets": "IPを隠す桁数",
+    "ip_view_targets": "IPを表示する箇所",
+    "use_search": "サイト統合検索に含める",
+    "allow_post_template_choice": "会員のテンプレート選択を許可",
+    "use_list_view": "投稿表示の下に一覧を表示",
+    "reply_order": "返信の並び順",
+    "comment_lock_modify_count": "コメント数による編集ロック",
+    "comment_lock_delete_count": "コメント数による削除ロック"
   },
   "options": {
     "date_display_format": {
@@ -282,6 +304,15 @@
     "new_secret_visibility": {
       "title": "タイトルを表示",
       "hidden": "一覧から除外"
+    },
+    "ip_view_mask_octets": {
+      "1": "末尾1桁",
+      "2": "末尾2桁",
+      "3": "末尾3桁"
+    },
+    "reply_order": {
+      "oldest": "登録順（古い返信から）",
+      "newest": "新しい順（新しい返信から）"
     }
   },
   "permissions_table": {
@@ -384,7 +415,18 @@
       "use_rss": "RSS フィードを使う",
       "rss_include_content": "RSS に本文を含める",
       "rss_item_count": "RSS の件数",
-      "rss_content_length": "RSS 本文の長さ"
+      "rss_content_length": "RSS 本文の長さ",
+      "content_tail": "掲示板フッター内容",
+      "use_signature": "投稿者の署名を表示",
+      "use_ip_view": "投稿者のIPを表示",
+      "ip_view_mask_octets": "IPを隠す桁数",
+      "ip_view_targets": "IPを表示する箇所",
+      "use_search": "サイト統合検索に含める",
+      "allow_post_template_choice": "会員のテンプレート選択を許可",
+      "use_list_view": "投稿表示の下に一覧を表示",
+      "reply_order": "返信の並び順",
+      "comment_lock_modify_count": "コメント数による編集ロック",
+      "comment_lock_delete_count": "コメント数による削除ロック"
     },
     "select_boards_hint": "下記から一括適用する掲示板を検索して選択してください。"
   },

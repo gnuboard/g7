@@ -67,6 +67,14 @@
             <span>{{_local?.expandedReplyId === reply?.id ? '$t:board.show_less' : '$t:board.show_more'}}</span>
           </button>
         </div>
+        <!-- 답변글 글쓴이 IP — 원글과 같이 **카드 끝 오른쪽**이다(2026-12-05 결정).
+          대상에 「답변글」이 들어갈 때만 서버가 값을 싣는다. -->
+        <div data-if="{{!!reply?.ip_address}}" class="flex justify-end">
+          <span data-ref="reply_ip_address_{{reply.id}}" class="flex items-center gap-1 text-xs text-muted">
+            <icon name="location-dot" size="xs"/>
+            <span>{{reply.ip_address}}</span>
+          </span>
+        </div>
       </div>
     </div>
   </div>

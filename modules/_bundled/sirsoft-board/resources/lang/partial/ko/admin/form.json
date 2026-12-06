@@ -11,7 +11,8 @@
     "permissions": "권한 설정",
     "list": "목록 설정",
     "post": "게시글 설정",
-    "notification": "알림 설정"
+    "notification": "알림 설정",
+    "post_templates": "양식"
   },
   "fields": {
     "name": "게시판명",
@@ -208,13 +209,43 @@
     "rss_content_length": {
       "label": "본문 길이",
       "hint": "피드에 실을 본문의 최대 글자 수입니다. 넘으면 자르고 말줄임표(…)를 붙입니다. 0 이면 전문을 싣습니다 (0~5000)."
+    },
+    "content_tail": "게시판 하단 내용",
+    "use_signature": "글쓴이 서명 보이기",
+    "use_ip_view": "글쓴이 IP 보이기",
+    "ip_view_mask_octets": "가릴 자리 수",
+    "ip_view_targets": "보여 줄 자리",
+    "use_search": "사이트 통합검색에 포함",
+    "use_list_view": "글 보기 아래에 목록 보이기",
+    "allow_post_template_choice": "회원이 글을 쓸 때 양식을 골라 부를 수 있음",
+    "ip_view_mask_octets_options": {
+      "one": "뒤 1자리",
+      "two": "뒤 2자리",
+      "three": "뒤 3자리"
+    },
+    "reply_order": {
+      "label": "답변 순서",
+      "hint": "최신순으로 하면 원글 바로 아래에 최근 답변이 옵니다. 이전·다음글 이동은 원글 사이만 오가므로 이 설정에 영향을 받지 않습니다.",
+      "options": {
+        "oldest": "등록순 (오래된 답변 먼저)",
+        "newest": "최신순 (최근 답변 먼저)"
+      }
+    },
+    "comment_lock_modify_count": {
+      "label": "댓글이 이만큼 달리면 글쓴이가 수정 못 함",
+      "hint": "0 은 제한 없음입니다. 관리 권한자는 제한을 받지 않습니다."
+    },
+    "comment_lock_delete_count": {
+      "label": "댓글이 이만큼 달리면 글쓴이가 삭제 못 함",
+      "hint": "0 은 제한 없음입니다. 관리 권한자는 제한을 받지 않습니다."
     }
   },
   "placeholders": {
     "name": "예: 공지사항",
     "slug": "예: notice (영문, 숫자, 하이픈만 가능)",
     "description": "게시판의 용도를 간략하게 설명하세요",
-    "select_type": "게시판 유형을 선택하세요"
+    "select_type": "게시판 유형을 선택하세요",
+    "content_tail": "목록 맨 아래에 보일 안내를 적습니다"
   },
   "descriptions": {
     "slug": "URL 및 테이블명으로 사용됩니다 (영문, 숫자, 하이픈만 가능)",
@@ -229,7 +260,14 @@
     "use_scrap": "회원이 게시글을 개인 보관함에 저장하는 스크랩 기능을 활성화합니다",
     "use_reaction": "게시글에 추천/비추천 등 반응을 남기는 기능을 활성화합니다",
     "type": "게시판 유형은 환경설정 > 기본설정에서 관리할 수 있습니다.",
-    "use_comment_reaction": "댓글에도 반응 버튼을 답니다. 「반응 사용」을 켠 게시판에서만 동작합니다."
+    "use_comment_reaction": "댓글에도 반응 버튼을 답니다. 「반응 사용」을 켠 게시판에서만 동작합니다.",
+    "content_tail": "목록 맨 아래(쪽 번호 밑)에 보입니다. 줄바꿈만 반영됩니다.",
+    "use_signature": "회원 글의 본문 아래에 그 회원의 서명이 보입니다. 회원 항목에서 서명을 끈 사이트에서는 보이지 않습니다.",
+    "use_ip_view": "끄면 지금처럼 관리 권한자에게만 보입니다.",
+    "ip_view_targets": "일반 사용자에게 203.0.*.* 처럼 보입니다. 관리 권한자는 지금처럼 전체를 봅니다.",
+    "use_search": "끄면 통합검색 결과와 검색 화면의 게시판 선택 목록에서 빠집니다. 게시판 안 검색은 그대로 동작합니다.",
+    "use_list_view": "글 아래에 같은 게시판 목록을 한 쪽 건수만큼 보입니다.",
+    "allow_post_template_choice": "꺼도 기본 양식은 깔립니다. 운영자는 항상 고를 수 있습니다."
   },
   "options": {
     "secret_mode": {
@@ -380,5 +418,55 @@
   "sections": {
     "board_new": "새글 모음",
     "board_rss": "RSS 피드"
+  },
+  "post_templates": {
+    "title": "글쓰기 양식",
+    "description": "글쓰기 본문에 미리 깔 양식을 게시판마다 둡니다. 기본 양식은 하나만 지정할 수 있습니다.",
+    "requires_save": "게시판을 먼저 저장하세요. 저장한 뒤에 양식을 추가할 수 있습니다.",
+    "empty": "아직 양식이 없습니다.",
+    "add": "양식 추가",
+    "count": "양식 {{current}}개 / 최대 {{max}}개",
+    "save_success": "양식을 저장했습니다.",
+    "delete_title": "양식 삭제",
+    "delete_confirm": "「{{name}}」 양식을 지웁니다. 되돌릴 수 없습니다.",
+    "delete_success": "양식을 삭제했습니다.",
+    "columns": {
+      "is_active": "사용",
+      "is_default": "기본",
+      "name": "이름",
+      "content_mode": "형태",
+      "sort_order": "정렬",
+      "actions": "동작"
+    },
+    "content_mode": {
+      "text": "일반 글자",
+      "html": "HTML"
+    },
+    "modal": {
+      "add_title": "양식 추가",
+      "edit_title": "양식 수정"
+    },
+    "fields": {
+      "name": "이름",
+      "content_mode": "형태",
+      "content": "내용",
+      "is_active": "사용",
+      "is_default": "기본 양식으로",
+      "sort_order": "표시 순서"
+    },
+    "placeholders": {
+      "name": "예: 상품 문의",
+      "content": "글쓰기 본문에 미리 깔 내용을 적습니다"
+    },
+    "hints": {
+      "content_mode": "HTML 을 고르면 저장할 때 허용된 태그만 남습니다. 일반 글자는 적은 그대로 들어갑니다. 아래 편집기도 고른 형태로 다시 섭니다.",
+      "is_default": "기본 양식은 게시판당 하나입니다. 다른 양식을 기본으로 지정하면 이 양식의 기본 표시가 꺼집니다.",
+      "rich_editor": "편집기가 적은 서식을 그대로 저장합니다(HTML). 저장할 때 허용된 태그만 남습니다."
+    }
+  },
+  "ip_view_targets": {
+    "post": "글",
+    "reply": "답변글",
+    "comment": "댓글"
   }
 }

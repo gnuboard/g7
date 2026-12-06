@@ -19,8 +19,10 @@ use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Enums\SecretMode;
 use Modules\Sirsoft\Board\Exceptions\AttachmentLimitExceededException;
 use Modules\Sirsoft\Board\Exceptions\BoardNotFoundException;
+use Modules\Sirsoft\Board\Exceptions\PostCommentLockedException;
 use Modules\Sirsoft\Board\Exceptions\PostHasRepliesException;
 use Modules\Sirsoft\Board\Exceptions\PostNotFoundException;
+use Modules\Sirsoft\Board\Http\Controllers\Concerns\GuardsUnavailablePosts;
 use Modules\Sirsoft\Board\Http\Controllers\Concerns\RespondsToExpiredSession;
 use Modules\Sirsoft\Board\Http\Requests\User\DestroyPostRequest;
 use Modules\Sirsoft\Board\Http\Requests\User\PostIndexRequest;
@@ -32,12 +34,14 @@ use Modules\Sirsoft\Board\Http\Requests\User\VerifyThreadPasswordRequest;
 use Modules\Sirsoft\Board\Http\Resources\BoardResource;
 use Modules\Sirsoft\Board\Http\Resources\PostCollection;
 use Modules\Sirsoft\Board\Http\Resources\PostResource;
+use Modules\Sirsoft\Board\Http\Resources\PostTemplateResource;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Services\CommentService;
 use Modules\Sirsoft\Board\Services\PostContentMediaService;
 use Modules\Sirsoft\Board\Services\PostService;
+use Modules\Sirsoft\Board\Services\PostTemplateService;
 use Modules\Sirsoft\Board\Services\ReactionService;
 use Modules\Sirsoft\Board\Services\ReportService;
 use Modules\Sirsoft\Board\Services\SecretViewTokenService;
@@ -59,6 +63,7 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 class PostController extends PublicBaseController
 {
     use ChecksBoardPermission;
+    use GuardsUnavailablePosts;
     use RespondsToExpiredSession;
 
     /**
@@ -411,8 +416,11 @@ class PostController extends PublicBaseController
             // 게시글 조회
             $post = $this->postService->getPost($slug, $id, context: 'user');
 
+            // 지워진 글·블라인드 글은 사용자 경로에서 「없는 글」이다 — 상세 조회와 같은 404
+            $this->assertPostAvailableForUser($post, $slug);
+
             // 수정 권한 확인
-            if (! $this->canModifyPost($post, $request)) {
+            if (! $this->canModifyPost($post, $request, PostModifyGate::ACTION_MODIFY)) {
                 // 만료 토큰 회원이면 세션 만료(401)
                 return $this->ownershipDenied($request, 'sirsoft-board::messages.posts.modify_permission_denied');
             }
@@ -471,6 +479,14 @@ class PostController extends PublicBaseController
                 'sirsoft-board::messages.posts.update_success',
                 new PostResource($post)
             );
+        } catch (PostCommentLockedException $e) {
+            // 댓글 수 잠금: 권한이 아니라 대상 글의 상태 때문이라 422
+            return $this->error(
+                $e->getMessageKey(),
+                422,
+                ['code' => 'comment_locked'],
+                $e->getMessageParams()
+            );
         } catch (ContentMediaLimitExceededException $e) {
             // 본문 미디어 문서당 최대 개수 초과 — 저장 전체가 되돌아갔다
             return $this->error(
@@ -523,8 +539,11 @@ class PostController extends PublicBaseController
             // 게시글 조회
             $post = $this->postService->getPost($slug, $id, context: 'user');
 
+            // 지워진 글·블라인드 글은 사용자 경로에서 「없는 글」이다 — 상세 조회와 같은 404
+            $this->assertPostAvailableForUser($post, $slug);
+
             // 삭제 권한 확인
-            if (! $this->canModifyPost($post, $request)) {
+            if (! $this->canModifyPost($post, $request, PostModifyGate::ACTION_DELETE)) {
                 return $this->ownershipDenied($request, 'sirsoft-board::messages.posts.delete_permission_denied');
             }
 
@@ -532,6 +551,9 @@ class PostController extends PublicBaseController
             $this->postService->deletePost($slug, $id, 'user');
 
             return $this->success('sirsoft-board::messages.posts.delete_success');
+        } catch (PostCommentLockedException $e) {
+            // 댓글 수 잠금: 권한이 아니라 대상 글의 상태 때문이라 422
+            return $this->error($e->getMessageKey(), 422, ['code' => 'comment_locked'], $e->getMessageParams());
         } catch (PostHasRepliesException $e) {
             // 답글 삭제 정책(block): 살아있는 답글이 있어 삭제 거부 — 입력(대상 선택) 문제이므로 422
             return $this->error($e->getMessageKey(), 422);
@@ -891,6 +913,10 @@ class PostController extends PublicBaseController
                 $postId = (int) $request->get('post_id');
                 $post = $this->postService->getPost($slug, $postId, context: 'user');
 
+                // 지워진 글·블라인드 글은 사용자 경로에서 「없는 글」이다 — 수정·삭제와 같은 404.
+                // 수정 폼을 열 수 있으면 화면이 저장을 시도하게 되므로 입구에서 같이 막는다.
+                $this->assertPostAvailableForUser($post, $slug);
+
                 // 회원 게시글이고 본인이 아니거나, 관리자도 아닌 경우 권한 에러
                 if ($post->user_id && Auth::id() !== $post->user_id) {
                     if (! $this->hasBoardManagePermission($slug)) {
@@ -948,10 +974,13 @@ class PostController extends PublicBaseController
                 // 블라인드/삭제된 부모글에는 답글 폼 진입 자체를 차단
                 $this->assertParentReplyable($parentPost, $parentId);
 
+                // 기본 양식을 본문에 미리 깐다 — 새 글과 답변글 모두 적용한다
+                $default = app(PostTemplateService::class)->defaultContentFor($board);
+
                 $formData = [
                     'title' => 'Re: '.$parentPost->title,
-                    'content' => '',
-                    'content_mode' => 'text',
+                    'content' => $default['content'],
+                    'content_mode' => $default['content_mode'],
                     'category' => $parentPost->category ?? null,
                     'is_notice' => false,
                     'is_secret' => $parentPost->is_secret ?? false,
@@ -960,16 +989,24 @@ class PostController extends PublicBaseController
             }
             // 생성 모드
             else {
+                $default = app(PostTemplateService::class)->defaultContentFor($board);
+
                 $formData = [
                     'title' => '',
-                    'content' => '',
-                    'content_mode' => 'text',
+                    'content' => $default['content'],
+                    'content_mode' => $default['content_mode'],
                     'category' => null,
                     'is_notice' => false,
                     'is_secret' => $board->secret_mode->value === 'always',
                     'parent_id' => null,
                 ];
             }
+
+            // 글쓰기 양식 드롭다운에 쓸 목록 — 「회원이 양식을 골라 부를 수 있음」을 켠 게시판에서만
+            // 활성 양식 전량을 싣고, 꺼진 게시판에는 빈 배열이다(기본 양식은 이미 content 에 들어 있다).
+            // 꺼 둔 게시판의 양식 글자가 사용자 응답으로 새지 않게 한다. 수정 모드에는 싣지 않는다 —
+            // 쓰던 글을 양식으로 덮지 않는다(화면도 드롭다운을 숨긴다).
+            $formData['post_templates'] = $this->userPostTemplates($board, isEditMode: isset($formData['id']));
 
             return $this->success('sirsoft-board::messages.posts.form_data_retrieved', $formData);
         } catch (ModelNotFoundException $e) {
@@ -979,6 +1016,26 @@ class PostController extends PublicBaseController
         } catch (\Exception $e) {
             return $this->error('sirsoft-board::messages.posts.form_data_failed', 500, $e->getMessage());
         }
+    }
+
+    /**
+     * 사용자 글쓰기 응답에 실을 양식 목록을 반환합니다.
+     *
+     * @param  Board  $board  게시판
+     * @param  bool  $isEditMode  수정 모드인지 (수정 모드는 빈 배열)
+     * @return array<int, array<string, mixed>> 양식 목록
+     */
+    private function userPostTemplates(Board $board, bool $isEditMode): array
+    {
+        if ($isEditMode || ! $board->allow_post_template_choice) {
+            return [];
+        }
+
+        return app(PostTemplateService::class)
+            ->listFor($board, onlyActive: true)
+            ->map(fn ($template) => (new PostTemplateResource($template))->toUserArray())
+            ->values()
+            ->all();
     }
 
     /**
@@ -1048,12 +1105,14 @@ class PostController extends PublicBaseController
      *
      * @param  Post  $post  게시글 모델
      * @param  Request  $request  HTTP 요청
+     * @param  string  $action  댓글 수 잠금 판정에 쓸 동작 (modify|delete|attach)
      * @return bool 수정/삭제 가능 여부
      */
-    private function canModifyPost($post, Request $request): bool
+    private function canModifyPost($post, Request $request, string $action = PostModifyGate::ACTION_MODIFY): bool
     {
-        // 판정은 첨부 업로드(`post_id`)와 같은 곳에 둔다 — 상태를 바꾸는 수정·삭제라 검증 토큰을 소비한다
-        return app(PostModifyGate::class)->allows($post, $request, consume: true);
+        // 판정은 첨부 업로드(`post_id`)와 같은 곳에 둔다 — 상태를 바꾸는 수정·삭제라 검증 토큰을 소비한다.
+        // 댓글 수 잠금에 걸리면 false 가 아니라 PostCommentLockedException 이 올라온다(422 와 403 구분).
+        return app(PostModifyGate::class)->allows($post, $request, consume: true, action: $action);
     }
 
     // =========================================================================

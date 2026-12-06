@@ -1,0 +1,114 @@
+feature: board_option_exposure
+
+description: |
+  게시판 설정 소항목 중 **응답 노출**을 바꾸는 셋 — 글쓴이 서명, 글쓴이 IP, 통합검색 제외.
+
+  서명은 네 조건을 모두 만족할 때만 작성자 묶음에 실린다(게시판 설정 · 회원 항목 signature 활성 ·
+  회원 글 · 본문을 볼 수 있는 상태). 조건이 어긋나면 키를 아예 싣지 않는다.
+  IP 는 관리 권한자에게 원본, 설정이 켜지고 그 자리(글·답변글·댓글)가 대상에 들어가면 가려진 값,
+  아니면 null 이다. 판정은 BoardIpView 한 자리를 글·댓글 두 리소스가 함께 쓴다.
+  통합검색 제외는 저장소가 아니라 서비스의 두 메서드에서 거른다 — 저장소 메서드는 공개 프로필의
+  작성글 목록과 공유되므로 건드리지 않는다.
+
+axes:
+  case:
+    - ipview_unit_01  # 관리_권한자는_설정이_꺼져_있어도_원본을_본다
+    - ipview_unit_02  # 설정이_꺼지면_일반_사용자에게는_보이지_않는다
+    - ipview_unit_03  # 가릴_자리_수가_2_면_뒤_두_옥텟이_별표다
+    - ipview_unit_04  # 가릴_자리_수가_1_이면_뒤_한_옥텟만_별표다
+    - ipview_unit_05  # 가릴_자리_수가_3_이면_뒤_세_옥텟이_별표다
+    - ipview_unit_06  # 범위를_벗어난_자리_수는_1에서_3으로_좁혀진다
+    - ipview_unit_07  # IPv6_는_뒤쪽_블록이_별표다
+    - ipview_unit_08  # 대상에_없는_자리는_보이지_않는다
+    - ipview_unit_09  # 대상_목록이_NULL_이면_셋_다_켠_것으로_본다
+    - ipview_unit_10  # 형식이_깨진_값과_빈_값은_보이지_않는다
+    - ipview_unit_11  # 게시판이_없으면_일반_사용자에게는_보이지_않는다
+    - ipview_unit_12  # 가린_값은_원본과_다르다
+    - signature_01  # 설정이_켜지고_회원_글이면_서명이_실린다
+    - signature_02  # 비로그인에게도_설정대로_서명이_보인다
+    - signature_03  # 설정이_꺼지면_키가_실리지_않는다
+    - signature_04  # 비회원_글에는_서명_키가_없다
+    - signature_05  # 서명이_비어_있으면_키가_실리지_않는다
+    - signature_06  # 회원_항목_서명을_끄면_키가_실리지_않는다
+    - signature_07  # 블라인드_글은_본문과_함께_서명도_가린다
+    - signature_08  # 검증하지_않은_비밀글은_서명도_가린다
+    - signature_09  # 작성자_본인은_블라인드된_자기_글에서도_서명을_본다
+    - signature_10  # 목록_응답도_서명_판정에서_깨지지_않는다
+    - ip_response_01  # 설정이_꺼지면_일반_사용자에게_IP_가_실리지_않는다
+    - ip_response_02  # 설정을_켜면_글_답변글_댓글_모두_가려진_값이_실린다
+    - ip_response_03  # 비로그인에게도_설정대로_가려진_값이_보인다
+    - ip_response_04  # 가릴_자리_수를_1_로_바꾸면_한_옥텟만_가려진다
+    - ip_response_05  # 대상에서_댓글만_끄면_댓글_IP_만_빠진다
+    - ip_response_06  # 대상에서_글만_끄면_글_IP_만_빠진다
+    - ip_response_07  # 관리_권한자는_관리자_상세에서_원본을_본다
+    - ip_response_08  # 설정이_꺼져_있어도_관리_권한자는_원본을_본다
+    - ip_response_09  # 처리_이력에는_IP_가_실리지_않는다
+    - search_01  # 기본값은_포함이다
+    - search_02
+    - search_03  # 끄면_검색_대상_집합에서_빠진다
+    - search_04  # 끈_게시판을_직접_지목해도_집합이_빈다
+    - search_05  # 끄면_게시판_선택_목록에서도_빠진다
+    - search_06  # 끈_게시판의_게시판_안_검색은_그대로_동작한다
+    - search_07  # 끈_게시판의_목록_조회는_그대로_동작한다
+    - search_08  # 저장소_메서드는_건드리지_않는다
+    # 브라우저 흐름(Playwright board-show-extras · board-search-exclusion)
+    - e2e_show_extras_signature_ip_sibling_list
+    - e2e_search_exclusion_toggle_removes_board_from_unified_search
+
+effects:
+  - ipview_unit_01
+  - ipview_unit_02
+  - ipview_unit_03
+  - ipview_unit_04
+  - ipview_unit_05
+  - ipview_unit_06
+  - ipview_unit_07
+  - ipview_unit_08
+  - ipview_unit_09
+  - ipview_unit_10
+  - ipview_unit_11
+  - ipview_unit_12
+  - signature_01
+  - signature_02
+  - signature_03
+  - signature_04
+  - signature_05
+  - signature_06
+  - signature_07
+  - signature_08
+  - signature_09
+  - signature_10
+  - ip_response_01
+  - ip_response_02
+  - ip_response_03
+  - ip_response_04
+  - ip_response_05
+  - ip_response_06
+  - ip_response_07
+  - ip_response_08
+  - ip_response_09
+  - search_01
+  - search_02
+  - search_03
+  - search_04
+  - search_05
+  - search_06
+  - search_07
+  - search_08
+  # 브라우저 흐름(Playwright board-show-extras · board-search-exclusion)
+  - e2e_ip_child_fields_locked_until_toggle_on  # IP 를 켜기 전에는 자리 수·대상 칸이 속성과 시각 모두 잠긴다
+  - e2e_show_renders_signature_masked_ip_sibling_list  # 켜면 글 보기에 서명·가려진 IP·아래 목록이 함께 선다
+  - e2e_show_extras_fit_mobile_width  # 폭 390 에서 아래 목록 칸이 넘치지 않고 작성자 칸이 접힌다
+  - e2e_show_extras_tampered_list_flag_renders  # 설정이 꺼진 게시판에서 응답의 아래 목록 값만 켜도 화면이 그린다
+  - e2e_show_extras_long_signature_fits  # 2000자 서명이 제 구획을 넘지 않는다
+  - e2e_search_toggle_off_removes_posts  # 통합검색 포함을 끄면 그 게시판 글이 결과에서 빠진다
+  - e2e_search_toggle_off_removes_board_filter  # 검색 화면의 게시판 선택 목록에서도 그 게시판만 빠진다
+  - e2e_board_scoped_search_unaffected  # 게시판 안 검색은 그대로 그 글을 찾는다
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Unit/Support/BoardIpViewTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/BoardSignatureExposureTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/BoardIpExposureTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/BoardSearchExclusionTest.php
+  - modules/_bundled/sirsoft-board/tests/Playwright/specs/user/board-show-extras.spec.ts
+  - modules/_bundled/sirsoft-board/tests/Playwright/specs/admin/board-search-exclusion.spec.ts

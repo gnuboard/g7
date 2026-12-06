@@ -245,6 +245,60 @@
                             ]
                         }
                     ]
+                },
+                {
+                    "comment": "글 보기 아래 목록 — 글 아래에 같은 게시판 목록을 **한 쪽 건수만큼** 보인다.\n        그 건수를 정하는 칸(per_page·per_page_mobile)이 바로 위에 있어 이 탭에 둔다.",
+                    "id": "field_use_list_view",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "board-flex-start board:justify-between board:mt-4"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "board:flex-1"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "board-text-heading"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.form.fields.use_list_view"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "board-form-hint"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.form.descriptions.use_list_view"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "data-testid": "board-form-use-list-view",
+                                "className": "board:flex-shrink-0 board:ml-4"
+                            },
+                            "children": [
+                                {
+                                    "type": "composite",
+                                    "name": "Toggle",
+                                    "props": {
+                                        "name": "use_list_view",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
                 }
             ]
         }

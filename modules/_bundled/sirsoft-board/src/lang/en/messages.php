@@ -7,6 +7,15 @@ return [
     |--------------------------------------------------------------------------
     */
 
+    // Board post template messages
+    'post_templates' => [
+        'list_success' => 'Templates retrieved.',
+        'create_success' => 'Template added.',
+        'update_success' => 'Template saved.',
+        'delete_success' => 'Template deleted.',
+        'not_found' => 'Template not found.',
+    ],
+
     // Board operation messages
     'boards' => [
         'reorder_success' => 'Board order saved.',
@@ -94,6 +103,9 @@ return [
         'guest_upload_not_allowed' => 'Guest file upload is not allowed on this board.',
         'secret_post_not_allowed' => 'Secret posts are not available on this board.',
         'modify_permission_denied' => 'You do not have permission to modify this post.',
+        // Comment count lock — attachment and inline image additions use the edit threshold too
+        'comment_lock_modify_denied' => 'This post has :count comment, so it can no longer be edited (locked at :threshold or more).|This post has :count comments, so it can no longer be edited (locked at :threshold or more).',
+        'comment_lock_delete_denied' => 'This post has :count comment, so it can no longer be deleted (locked at :threshold or more).|This post has :count comments, so it can no longer be deleted (locked at :threshold or more).',
         'delete_permission_denied' => 'You do not have permission to delete this post.',
         'error_404' => 'Post not found.',
         // Password verification messages

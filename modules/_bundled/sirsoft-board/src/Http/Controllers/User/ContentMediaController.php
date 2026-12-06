@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Modules\Sirsoft\Board\Exceptions\BoardNotFoundException;
+use Modules\Sirsoft\Board\Exceptions\PostCommentLockedException;
 use Modules\Sirsoft\Board\Http\Controllers\Concerns\RespondsToExpiredSession;
 use Modules\Sirsoft\Board\Http\Requests\UploadContentMediaRequest;
 use Modules\Sirsoft\Board\Services\BoardService;
@@ -91,7 +92,8 @@ class ContentMediaController extends PublicBaseController
             // 기존 글 편집 중 업로드는 그 글을 고칠 수 있는 사람만 (첨부 업로드와 같은 판정, 토큰은 저장에서 다시 쓰므로 소비하지 않음)
             if ($postId !== null) {
                 $post = $this->postService->getPost($slug, $postId, 'user');
-                if (! $this->postModifyGate->allows($post, $request, consume: false)) {
+                // 기존 글 본문에 이미지를 더하는 것도 글 수정의 일부라 **수정 임계값**의 댓글 수 잠금을 받는다
+                if (! $this->postModifyGate->allows($post, $request, consume: false, action: PostModifyGate::ACTION_ATTACH)) {
                     return $this->ownershipDenied($request, 'sirsoft-board::messages.posts.modify_permission_denied');
                 }
             }
@@ -114,6 +116,9 @@ class ContentMediaController extends PublicBaseController
             ], 201);
 
             return $guestToken !== null ? $this->guestOwnerCookie->attach($response, $guestToken, $request) : $response;
+        } catch (PostCommentLockedException $e) {
+            // 댓글 수 잠금: 업로드 권한이 아니라 대상 글의 상태 때문이라 422 (글 수정 거부와 같은 사유 키)
+            return $this->error($e->getMessageKey(), 422, ['code' => 'comment_locked'], $e->getMessageParams());
         } catch (ContentMediaLimitExceededException $e) {
             return $this->error($e->getMessageKey(), 422, ['code' => 'content_media_limit_exceeded'], $e->getMessageParams());
         } catch (ValidationException $e) {

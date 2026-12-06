@@ -240,7 +240,7 @@ board 의 라우트가 20개 안팎으로 한 파일에서 관리 가능한 규�
 | `sirsoft-ecommerce` | 모듈 | `*` |
 | `sirsoft-hero_section` | 플러그인 | `>=1.3.0` |
 | `sirsoft-message_bizppurio` | 플러그인 | `*` |
-| `sirsoft-basic` | 템플릿 | `>=1.2.1` |
+| `sirsoft-basic` | 템플릿 | `>=1.3.2` |
 <!-- @generated:dependencies END -->
 
 <!-- @intent START -->
@@ -259,3 +259,35 @@ board 를 자기 도메인으로 대체할 뿐 board API 계약에 실제로 묶
 모듈을 끄면 범위가 사라져 그 범위의 기록을 서버가 거부하고 엔진은 건너뜁니다. 고친 설정 값은 보존됩니다.
 이 범위를 쓰는 검색창 연결(검색 이동 앞 `<record-search-keyword scope="sirsoft-board.posts" …/>` 또는 `G7Core.useSearchHistory('sirsoft-board.posts')`)은 템플릿 몫입니다.
 형식 규칙: 코어 문서 「플러그인 개발 — 최근 검색어 범위(search_scopes)」.
+
+### 게시판 설정 소항목 (1.3.2)
+
+| 키 | 기본값 | 뜻 |
+| --- | --- | --- |
+| `comment_lock_modify_count` | `0` | 댓글이 이 수에 이르면 글쓴이가 글을 수정하지 못한다(0 = 제한 없음). 첨부 추가·본문 이미지 추가에도 같은 임계값이 걸린다 |
+| `comment_lock_delete_count` | `0` | 댓글이 이 수에 이르면 글쓴이가 글을 삭제하지 못한다(0 = 제한 없음) |
+| `reply_order` | `oldest` | 형제 답변의 정렬 방향. `newest` 면 원글 바로 아래에 최근 답변이 온다 |
+| `use_list_view` | `false` | 글 보기 맨 아래(댓글 뒤)에 같은 게시판 목록을 한 쪽 건수만큼 보인다 |
+| `use_signature` | `false` | 회원 글의 본문 아래에 작성자 서명을 보인다(회원 항목 `signature` 가 상위) |
+| `content_tail` | `null` | 목록 맨 아래(쪽 번호 밑)에 보일 안내 글자(다국어) |
+| `use_ip_view` | `false` | 일반 사용자에게도 작성 IP 일부를 보인다 |
+| `ip_view_mask_octets` | `2` | 가릴 자리 수(1~3 — 코어 `IpAddress::mask()` 의 상한) |
+| `ip_view_targets` | `["post","reply","comment"]` | IP 를 보일 자리 |
+| `use_search` | `true` | 사이트 통합검색에 이 게시판 글을 포함한다 |
+| `allow_post_template_choice` | `false` | 회원이 글을 쓸 때 양식을 골라 부를 수 있다(운영자는 늘 가능) |
+
+세 가지가 범위를 좁힙니다.
+
+- **댓글 수 잠금**은 관리 권한자(`admin.manage`·사용자 `manager`)에게 걸리지 않습니다. 세는 값은 비정규화 컬럼
+  `board_posts.comments_count` 라 추가 쿼리가 없고, 소프트 삭제된 댓글만 빠진 「살아 있는 댓글 전부」(대댓글·블라인드 댓글 포함)와 같습니다.
+  판정은 `PostModifyGate` 한 자리에 있어 수정·삭제·첨부 추가·본문 이미지 추가·첨부 삭제·첨부 순서 변경 여섯 경로가 함께 덮이고,
+  관리자 경로의 「본인 글」 분기도 같은 판정을 씁니다. **관리자 글 목록의 일괄 삭제는 이 잠금을 받지 않습니다** — 일괄 처리 세 라우트가
+  `admin.manage` 를 요구해 도달하는 운영자가 모두 면제 대상이고, 단건으로는 지워지는 글이 일괄에서만 건너뛰면 규칙이 어긋납니다.
+- **IP 표시**는 관리 권한자에게는 늘 원본입니다. 가리는 일은 코어 `IpAddress::mask()` 가 하고, 모듈은 그 결과의 `0` 자리를 `*` 로 바꿔
+  「가려졌다」가 눈에 보이게만 합니다(`203.0.113.45` 는 뒤 두 자리가 0 으로 가려진 뒤 `203.0.*.*` 로 보입니다). 판정은 `BoardIpView` 한 자리를 `PostResource`·`CommentResource` 가 함께
+  씁니다 — 종전에는 글과 댓글에 따로 있어 한쪽만 고치면 다른 쪽이 조용히 어긋났습니다. 처리 이력(`action_logs`)의 IP 는 종전처럼
+  응답에서 빠집니다(마스킹도 넣지 않습니다).
+- **통합검색 제외**는 `BoardService::getActiveBoardsForSearch()`(결과용)와 `getActiveBoardsListForFilter()`(검색 화면의 게시판 드롭다운)
+  **두 메서드**에서 거릅니다. 저장소 `BoardRepository::getActiveBoardsList()` 는 건드리지 않습니다 — 그 메서드는 공개 프로필의 작성글
+  목록과 공유되므로, 거기에 조건을 넣으면 통합검색과 무관한 화면이 조용히 바뀝니다. 게시판 안 검색·최근글·인기글 위젯·사이트맵은
+  이 값과 무관하게 동작합니다.
