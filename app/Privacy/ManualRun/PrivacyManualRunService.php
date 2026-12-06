@@ -154,13 +154,15 @@ class PrivacyManualRunService
         // 활동 로그에 「완료」가 「접수」보다 먼저 쌓여 일어난 순서와 거꾸로 읽힌다.
         // 구독자가 실패해도 작업은 발행한다 — 여기서 멈추면 기록이 「대기」로 남아 기준 시간이 지날 때까지
         // 같은 대상의 재접수가 충돌로 막힌다. 실패는 기록만 하고 넘어간다.
-        try {
-            HookManager::doAction(self::QUEUED_HOOK, $run, $this->safeLabel($runner));
-        } catch (Throwable $e) {
+        // 리스너 단위로 격리한다 — 구독자 하나가 던져도 다른 구독자(활동 로그 등)는 접수를 받는다(공개 #170).
+        $failures = [];
+        HookManager::doActionIsolated(self::QUEUED_HOOK, [$run, $this->safeLabel($runner)], $failures);
+
+        if ($failures !== []) {
             Log::warning('개인정보 조치 직권 실행 접수 훅 실패', [
                 'run_id' => $run->id,
                 'target' => $key,
-                'error' => $e->getMessage(),
+                'error' => implode(' / ', array_map(fn (array $f): string => $f['label'].': '.$f['message'], $failures)),
             ]);
         }
 

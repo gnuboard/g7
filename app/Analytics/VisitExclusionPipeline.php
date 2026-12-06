@@ -4,7 +4,6 @@ namespace App\Analytics;
 
 use App\Enums\Analytics\CountryFilterMode;
 use App\Enums\Analytics\ExclusionReason;
-use App\Extension\HookManager;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 
@@ -120,7 +119,8 @@ class VisitExclusionPipeline
      */
     public function evaluateExtensionRules(TrackingRequest $request): ?string
     {
-        $verdict = HookManager::applyFilters('core.analytics.exclusion_rules', null, $request->toArray());
+        // 리스너 단위 격리 — 한 확장이 던져도 다른 확장의 제외 판정은 남는다(공개 #170). 실패는 수집 경로가 원장으로 옮긴다.
+        $verdict = ExtensionFilter::apply('core.analytics.exclusion_rules', null, $request->toArray());
 
         if ($verdict === null || $verdict === false || $verdict === '') {
             return null;

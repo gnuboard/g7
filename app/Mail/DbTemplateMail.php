@@ -173,31 +173,13 @@ class DbTemplateMail extends Mailable
 
         try {
             $result = parent::send($mailer);
-
-            $to = collect($this->to)->first();
-
-            $from = collect($this->from)->first();
-
-            HookManager::doAction('core.mail.after_send', [
-                'recipientEmail' => $to['address'] ?? 'unknown',
-                'recipientName' => $to['name'] ?? null,
-                'senderEmail' => $from['address'] ?? config('mail.from.address'),
-                'senderName' => $from['name'] ?? config('mail.from.name'),
-                'subject' => $this->renderedSubject,
-                'body' => $this->renderedBody,
-                'templateType' => $this->templateType,
-                'extensionType' => $this->extensionType->value,
-                'extensionIdentifier' => $this->extensionIdentifier,
-                'source' => $this->source,
-            ]);
-
-            return $result;
         } catch (\Throwable $e) {
             $to = collect($this->to)->first();
 
             $from = collect($this->from)->first();
 
-            HookManager::doAction('core.mail.send_failed', [
+            // 실패 훅도 리스너 단위로 격리한다 — 리스너가 던져 진짜 발송 실패 원인이 그 예외로 덮이면 안 된다.
+            HookManager::doActionIsolated('core.mail.send_failed', [[
                 'recipientEmail' => $to['address'] ?? 'unknown',
                 'recipientName' => $to['name'] ?? null,
                 'senderEmail' => $from['address'] ?? config('mail.from.address'),
@@ -209,10 +191,31 @@ class DbTemplateMail extends Mailable
                 'extensionIdentifier' => $this->extensionIdentifier,
                 'source' => $this->source,
                 'errorMessage' => $e->getMessage(),
-            ]);
+            ]]);
 
             throw $e;
         }
+
+        // 발송 완료 훅은 try 밖에서 리스너 단위로 격리해 부른다 — 리스너가 던져도 보낸 메일이 발송 실패로
+        // 기록되지 않는다(공개 #170). 인자는 배열 하나 — 공개 계약 그대로.
+        $to = collect($this->to)->first();
+
+        $from = collect($this->from)->first();
+
+        HookManager::doActionIsolated('core.mail.after_send', [[
+            'recipientEmail' => $to['address'] ?? 'unknown',
+            'recipientName' => $to['name'] ?? null,
+            'senderEmail' => $from['address'] ?? config('mail.from.address'),
+            'senderName' => $from['name'] ?? config('mail.from.name'),
+            'subject' => $this->renderedSubject,
+            'body' => $this->renderedBody,
+            'templateType' => $this->templateType,
+            'extensionType' => $this->extensionType->value,
+            'extensionIdentifier' => $this->extensionIdentifier,
+            'source' => $this->source,
+        ]]);
+
+        return $result;
     }
 
     /**

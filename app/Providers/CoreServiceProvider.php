@@ -1107,12 +1107,12 @@ class CoreServiceProvider extends ServiceProvider
 
                 // 플러그인 드라이버: 사용 가능 여부 확인
                 if ($available) {
-                    // 플러그인이 Config을 직접 적용하도록 액션 훅 발행
-                    HookManager::doAction(
+                    // 플러그인이 Config을 직접 적용하도록 액션 훅 발행. 리스너 단위로 격리한다 — 플러그인 하나가 던져도
+                    // 그 분류의 다른 플러그인과 남은 분류의 적용은 이어진다(공개 #170). 실패는 HookManager 가 훅·확장
+                    // 식별자와 함께 경고로 남긴다. 바깥 try 는 남긴다: 레지스트리·설정 저장소 실패는 통째로 건너뛴다.
+                    HookManager::doActionIsolated(
                         'core.settings.apply_driver_config',
-                        $category,
-                        $selectedDriver,
-                        $settings
+                        [$category, $selectedDriver, $settings]
                     );
                 } else {
                     // 플러그인 드라이버가 사용 불가 → 기본 드라이버로 폴백

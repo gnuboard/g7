@@ -122,6 +122,7 @@ class NotificationHookListener implements HookListenerInterface
                     boundArgs: [$definition],
                     priority: 30,
                     queueOptions: self::QUEUE_OPTIONS,
+                    source: 'core',
                 );
             }
         }
@@ -485,6 +486,8 @@ class NotificationHookListener implements HookListenerInterface
             return $claim;
         }
 
+        $notifiableData = null;
+
         try {
             $notifiableData = $this->personalize($data, $notifiable, $definition, $context, $args, $channel, $memberKeys);
 
@@ -509,12 +512,8 @@ class NotificationHookListener implements HookListenerInterface
                 };
             }
 
-            // 실제로 나간 값(수신자별 치환 결과)을 넘긴다 — 원본 $data 를 넘기면
-            // 로그 연결 리스너가 수신자가 받은 것과 다른 값을 본다.
-            HookManager::doAction('core.notification.after_send', $notifiable, $definition, $notifiableData);
-
-            // 집계는 try 의 마지막에서 한다 — 앞에서 세면 그 뒤(선점 갱신·발송 후 훅)가 던질 때 아래
-            // catch 가 실패를 한 번 더 세어, 같은 수신자가 보낸 수와 실패 수 양쪽에 잡힌다.
+            // 집계는 try 의 마지막에서 한다 — 앞에서 세면 그 뒤(선점 갱신)가 던질 때 아래 catch 가 실패를 한 번 더
+            // 세어, 같은 수신자가 보낸 수와 실패 수 양쪽에 잡힌다.
             if ($report->statusFor($channel) === DeliveryReport::FAILED) {
                 $tally['failed']++;
             } else {
@@ -533,7 +532,16 @@ class NotificationHookListener implements HookListenerInterface
                 'notifiable' => $notifiable->id ?? null,
                 'error' => $e->getMessage(),
             ]);
+
+            return $claim;
         }
+
+        // 발송 후 훅은 발송·선점 확정·집계가 끝난 뒤 try 밖에서 리스너 단위로 격리해 부른다(공개 #170) — 리스너가
+        // 던져도 보낸 수신자가 실패로 집계되거나 「알림 발송 실패」 오류가 남지 않고, 같은 훅의 다른 리스너도 돈다.
+        // 선점은 이미 「보냄」으로 확정돼 있어 위 catch 의 해제(release — 「보내는 중」 행만 지운다)와도 무관하다.
+        // 실제로 나간 값(수신자별 치환 결과)을 넘긴다 — 원본 $data 를 넘기면 로그 연결 리스너가 수신자가 받은 것과
+        // 다른 값을 본다.
+        HookManager::doActionIsolated('core.notification.after_send', [$notifiable, $definition, $notifiableData]);
 
         return $claim;
     }

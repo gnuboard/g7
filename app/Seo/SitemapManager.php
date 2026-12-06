@@ -115,10 +115,6 @@ class SitemapManager
             ];
 
             $this->progress->complete($meta);
-
-            HookManager::doAction('core.seo.sitemap.after_regenerate', $result, $triggeredBy);
-
-            return $result;
         } catch (\Throwable $e) {
             Log::error('[SEO] Sitemap regeneration failed', [
                 'error' => $e->getMessage(),
@@ -132,10 +128,17 @@ class SitemapManager
                 'message' => __('seo.sitemap_generate_failed', ['error' => $e->getMessage()]),
             ];
 
-            HookManager::doAction('core.seo.sitemap.after_regenerate_failed', $result, $triggeredBy);
+            // 실패 훅도 리스너 단위로 격리한다 — 리스너가 던져 진짜 실패 원인이 그 예외로 덮이면 안 된다.
+            HookManager::doActionIsolated('core.seo.sitemap.after_regenerate_failed', [$result, $triggeredBy]);
 
             return $result;
         }
+
+        // 완료 훅은 성공/실패를 가르는 try 밖에서 리스너 단위로 격리해 부른다 — 리스너가 던져도 이미 만든 사이트맵의
+        // 성공 판정은 바뀌지 않는다(공개 #170).
+        HookManager::doActionIsolated('core.seo.sitemap.after_regenerate', [$result, $triggeredBy]);
+
+        return $result;
     }
 
     /**

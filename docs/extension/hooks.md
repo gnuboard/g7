@@ -21,6 +21,7 @@
 
 - [개요](#개요)
 - [훅 타입](#훅-타입)
+- [리스너 실패 계약 — 격리와 비격리](#리스너-실패-계약--격리와-비격리)
 - [훅 네이밍 규칙](#훅-네이밍-규칙)
 - [리스너 구현](#리스너-구현)
 - [코어 리스너 자동 발견](#코어-리스너-자동-발견)
@@ -101,10 +102,14 @@ HookManager::addFilter('core.privacy.retention_handlers', function (array $handl
 });
 ```
 
-계약을 구현하지 않았거나 생성·식별자 조회(`id()`)에 실패한 클래스는 **기록 후 건너뜁니다** — 확장 하나의
-잘못된 등록이 다른 도메인의 법정 파기를 함께 멈추면 안 되기 때문입니다. 반대로 조용히
+계약을 구현하지 않았거나 생성·식별자 조회(`id()`)에 실패한 클래스는 **기록 후 건너뜁니다** — 등록된 클래스 하나의
+결함이 다른 도메인의 법정 파기를 함께 멈추면 안 되기 때문입니다. 반대로 조용히
 버리지도 않습니다: 건너뛴 사실이 로그에 남지 않으면 운영자는 그 도메인이 처리되고 있다고
 믿게 됩니다. 같은 `id()` 가 둘이면 먼저 등록된 쪽만 남습니다.
+
+다만 **등록 필터의 리스너가 예외를 던지면 파기 배치 전체가 실패합니다** — 법정 기한이 걸린 작업이라 일부만 적용된 채
+완료로 보이지 않게 하기 위함입니다. 이 훅은 격리되지 않습니다. 리스너가 던지면 코어 작업도 **함께 실패**합니다 — 한쪽만
+적용된 채 완료로 보이는 것이 더 나쁘기 때문입니다([리스너 실패 계약](#리스너-실패-계약--격리와-비격리)).
 
 구현 시 지켜야 할 것:
 
@@ -658,8 +663,9 @@ public function addCard(array $sections): array
 
 - **매 요청 새로 계산한다** — 코어 정보는 1시간 캐시지만 이 훅은 캐시 밖에서 돈다. 무거운 조회는 확장이 스스로 캐시한다.
 - 형식이 틀린 섹션은 통째로 버리고 경고 로그를 남긴다. 알 수 없는 키는 지운다.
-- 리스너가 던지면 `report()` 로 남기고 **그 리스너의 섹션만** 뺀다 — 응답은 계속 200 이다. 이때 다른 리스너가 한 번 더 불릴 수 있으므로
-  리스너는 섹션을 만들기만 하고 상태를 바꾸지 않는다.
+- 리스너가 던지면 `report()` 로 남기고 **그 리스너의 섹션만** 뺀다 — 응답은 계속 200 이다(격리된 훅 — [리스너 실패 계약](#리스너-실패-계약--격리와-비격리)).
+  리스너는 요청마다 **정확히 한 번** 돈다. 시스템 정보 화면을 열 때마다 불리는 자리이므로 리스너는 정보를 읽어 섹션을 만들기만 하고
+  상태를 바꾸지 않는다.
 - 화면은 모든 값을 글자로 그린다(HTML 해석 없음). 응답 권한은 시스템 정보 API 그대로 `core.settings.read` 다 — 그 권한의 관리자에게
   보여도 되는 정보만 싣는다(비밀번호·토큰 금지).
 
@@ -695,6 +701,84 @@ HookManager::doAction('sirsoft-ecommerce.product.after_create', $product, $data)
 // Service에서 필터 적용
 $finalPrice = HookManager::applyFilters('sirsoft-ecommerce.product.calculate_price', $basePrice, $product);
 ```
+
+---
+
+## 리스너 실패 계약 — 격리와 비격리
+
+한 훅을 여러 확장이 구독할 때, 리스너 하나가 예외를 던지면 무엇이 남는지는 **훅마다 정해져 있습니다**. 이 절이 그 계약의
+기준이고, 다른 문서는 아래 표준 문구를 그대로 옮겨 쓰고 이 절로 링크합니다.
+
+### 표준 문구
+
+> **격리된 훅** — 이 훅은 **리스너 단위로 격리**됩니다. 리스너 하나가 던지면 그 리스너의 기여만 빠지고, 같은 훅을 구독한 다른 확장의 기여는 그대로 남습니다. 실패는 확장 식별자·훅 이름과 함께 기록되고 코어 작업은 이어집니다.
+
+> **격리되지 않는 훅** — 이 훅은 격리되지 않습니다. 리스너가 던지면 코어 작업도 **함께 실패**합니다 — 한쪽만 적용된 채 완료로 보이는 것이 더 나쁘기 때문입니다.
+
+> **`after_*` 훅** — `after_*` 훅의 실패는 이미 끝난 작업의 성공 판정을 **바꾸지 않습니다**. 보낸 메일이 발송 실패로 기록되거나, 만들어진 사이트맵이 실패로 보고되는 일은 없습니다.
+
+격리는 코어 호출부가 고릅니다. 코어는 격리할 자리에서 `HookManager::applyFiltersIsolated()`·`doActionIsolated()` 를
+부르고, 그 밖의 자리는 `applyFilters()`·`doAction()` 으로 종전대로 예외를 올립니다. 필터에서 리스너가 던지면 다음
+리스너는 **던진 리스너 직전까지의 값**을 받고, 모든 리스너가 던지면 원래 값이 그대로 돌아옵니다.
+
+### 격리된 훅
+
+| 훅 | 자리 | 던졌을 때 남는 값 | 실패 기록 위치 |
+| --- | --- | --- | --- |
+| `core.analytics.exclusion_rules` · `resolve_dimensions` · `after_track` | 방문 수집 | 다른 확장의 제외 판정·분류 값·알림 | 수집 진단 실패 목록 `listener_exception` |
+| `core.analytics.search_engines` · `campaign_params` · `stripped_query_params` · `ua_rules` · `registered_goals` · `registered_dimensions` · `registered_exclusion_reasons` | 방문 판정표·등록부 | 다른 확장이 보탠 항목과 코어 항목 | 수집 중이면 실패 목록 `listener_exception`, 그 밖은 애플리케이션 로그 |
+| `core.analytics.tracking_request_received` | 비콘 수집 API · 서버 폴백 수집 | 코어 적재와 다른 확장 (방문자 쿠키 발급 포함) | 확장 리스너는 `listener_exception`, 코어 적재 리스너는 `db_error` |
+| `core.analytics.storage_tables` | 수집 진단 저장소 현황 | 다른 확장의 표와 코어 표 | 애플리케이션 로그 |
+| `core.consent.registered_providers` | 동의 제공자 등록 | 다른 확장의 동의 제공자 | 애플리케이션 로그 + 에러 추적기(`report()`) |
+| `core.content.filter_embed_providers` · `filter_media_source_patterns` | 본문 외부 영상·미디어 출처 | 다른 확장의 서비스·패턴과 코어 패턴 | 애플리케이션 로그 |
+| `core.display_name.filter_resolved` | 표시 이름 | 다른 확장의 가공 | 애플리케이션 로그 (같은 리스너는 프로세스에 한 번) |
+| `core.settings.filter_system_info_sections` | 시스템 정보 카드 | 다른 확장의 섹션 | 애플리케이션 로그 + 에러 추적기 |
+| `seed.{식별자}.schedules.translations` | 업데이트 미리보기의 스케줄 정리 계산 | 다른 리스너의 번역 | 애플리케이션 로그 |
+| `core.thumbnail.after_purge` | 썸네일 삭제 후 퍼지 | 다른 확장의 퍼지 | 애플리케이션 로그 |
+| `core.privacy.manual_run_queued` | 개인정보 조치 직권 실행 접수 | 다른 구독자 | 애플리케이션 로그 |
+| `core.settings.apply_driver_config` | 부팅 때 플러그인 드라이버 설정 적용 | 다른 플러그인의 적용과 남은 분류의 적용 | 애플리케이션 로그 |
+| `core.analytics.anonymized` | 방문자 통계 소급 익명화 완료 뒤 | 익명화 실행 결과(성공 판정 그대로) | 애플리케이션 로그 |
+| `core.seo.sitemap.after_regenerate` · `after_regenerate_failed` | 사이트맵 재생성 뒤 | 재생성 결과(성공·실패 판정 그대로) | 애플리케이션 로그 |
+| `core.mail.after_send` · `send_failed` | 메일 발송 뒤 (알림 메일·시험 메일) | 발송 결과 | 애플리케이션 로그 |
+| `core.notification.after_channel_send` · `channel_send_failed` · `after_send` | 알림 채널·수신자 발송 뒤 | 채널 발송 상태·수신자 집계·중복 방지 선점 | 애플리케이션 로그 |
+
+애플리케이션 로그 경고와 에러 추적기 보고는 (훅·확장·리스너·예외 종류) 단위로 **프로세스에 한 번** 남습니다 — 고장 난
+필터가 요청마다 스택 트레이스를 쌓지 않게 하기 위함입니다. 매 발화의 기록은 수집 진단 실패 목록처럼 전용 원장이 있는
+자리에만 남습니다. 실패 문구는 `훅 · 확장 {식별자}({리스너 클래스}): 예외 문구` 형식입니다(코어 리스너는 `코어(…)`,
+출처를 알 수 없으면 `출처 미상(…)`).
+
+### 격리되지 않는 훅
+
+| 훅 | 자리 | 리스너가 던지면 |
+| --- | --- | --- |
+| `core.auth.registered_credential_verifiers` | 로그인 수단 등록 | 로그인 수단 목록 조회가 함께 실패한다 — 로그인 수단이 조용히 사라져 회원이 모르는 것보다 명확한 실패가 낫다 |
+| `core.identity.registered_providers` · `core.identity.purposes` | 본인인증 제공자·목적 등록 | 본인인증 제공자 조회가 함께 실패한다 — 같은 이유 |
+| `core.field.filter_definitions` · `core.fields.config` | 회원 항목 정의 | 회원 항목 조회가 함께 실패한다 — 입력 칸이 조용히 빠지면 그 항목 없이 가입이 끝나 회원 데이터가 빠진 채 남는다 |
+| `core.privacy.retention_handlers` | 개인정보 보유기간 핸들러 등록 | 파기 배치가 함께 실패한다 — 법정 기한이 걸린 작업이라 일부만 처리된 채 완료로 보이면 안 된다 |
+| `module.{식별자}.manifest.translations` · `core.modules.installed` · `core.modules.updated` (플러그인·템플릿도 같다) | 확장 설치·갱신 | 설치·갱신이 롤백된다 |
+| `core.schedule.*` · `core.user.*` 의 생성·수정 훅 · `core.settings.after_save` | 관리자 저장 | 저장이 검증 오류로 실패한다 |
+| `core.auth.registering` | 가입 트랜잭션 안 | 가입 전체가 롤백된다 |
+| `core.geoip.database.after_update` | GeoIP 갱신 | 갱신 작업이 실패로 끝난다 |
+
+위 표에 없는 훅도 **기본은 격리되지 않습니다**(`doAction`·`applyFilters` 의 종전 동작). 어떤 자리가 격리되는지는 코어
+시험(`ListenerIsolationCensusTest`)이 소스에서 잠급니다 — 「일관성」을 이유로 위 훅을 격리하면 시험이 실패합니다.
+
+### 확장 개발자가 지킬 것
+
+- **필터는 받은 값에 보태서 돌려줍니다**(가산·멱등). 리스너가 던지면 그 리스너가 값을 바꾸던 중이었더라도 변경은 체인에
+  들어가지 않고 직전 값이 다음 리스너로 갑니다. 받은 값을 통째로 갈아 끼우는 필터는 앞선 확장의 기여를 지웁니다.
+- **필터나 after 훅에서 예외를 던져 코어 작업을 막는 데 기대지 않습니다.** 격리된 훅에서는 더 이상 막히지 않습니다 — 그
+  리스너의 기여만 빠지고 코어 작업은 이어집니다. 작업을 막아야 하면 그 목적의 훅(검증 규칙 필터·`before_*` 훅)을 씁니다.
+- 격리는 던진 리스너의 **기여 손실**만 보장합니다. 그 리스너가 이미 만든 외부 부수효과(파일·외부 API 호출)는 되돌리지 않습니다.
+
+### 알려진 한계
+
+- `Event::listen('hook.{이름}')` 으로 직접 단 리스너(HookManager 를 거치지 않는 Laravel 이벤트 리스너)는 리스너 단위로
+  쪼갤 수 없습니다 — 그 리스너들은 **한 묶음**으로 격리되어, 하나가 던지면 뒤의 직접 등록 리스너는 그 발화에서 돌지 않습니다.
+  확장은 `getSubscribedHooks()` 로 구독합니다.
+- 격리하지 않는 자리에서는 `sync` 큐 드라이버가 큐 구독 리스너의 예외를 호출부로 올립니다(실큐 드라이버에서는 잡 단위로
+  분리됩니다). `sync` 드라이버 + 열린 DB 트랜잭션에서는 큐 구독 잡이 커밋 시점으로 밀려 격리 범위 밖에서 실행됩니다.
+- 새 코어 확장점을 들이면 위 두 표와 코어 시험의 목록에 함께 넣어야 계약이 덮입니다.
 
 ---
 
@@ -993,7 +1077,8 @@ $boards = $this->cache->remember('board_menu', function () {
 `stripped_query_params`·`ua_rules`·`registered_goals`·`registered_dimensions`)는 반환값이 그대로 쓰이므로 **받은 목록에
 보태서** 돌려준다 — 받은 항목을 빼면 코어 항목도 판정에서 빠진다. `exclusion_rules` 와 출력·개인정보 필터(`csv_columns`·
 `diagnostics_sections`·`realtime_fields`·`storage_tables`·`anonymize_attributes`)는 코어 값을 덮지 못한다. 형식이 틀린
-반환은 그 항목만 버린다.
+반환은 그 항목만 버린다(선언·반환 검증). 이와 별개로 판정표·등록부·제외 규칙·분류 값·`storage_tables` 필터는 **리스너 단위로
+격리**된다 — 리스너가 던지면 그 리스너의 기여만 빠지고 다른 확장의 기여는 남는다([리스너 실패 계약](#리스너-실패-계약--격리와-비격리)).
 
 | 훅 | 값 (첫 인자) | 나머지 인자 | 반환 |
 | --- | --- | --- | --- |

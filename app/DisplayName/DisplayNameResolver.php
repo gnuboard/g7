@@ -65,7 +65,9 @@ class DisplayNameResolver
             $resolved = $this->computeAs($user, $kind, ['area' => $area] + $context);
         }
 
-        $filtered = HookManager::applyFilters('core.display_name.filter_resolved', $resolved, $user, $area, ['kind' => $kind] + $context);
+        // 리스너 단위 격리 — 확장 하나가 던져도 다른 확장의 가공과 화면은 남는다(공개 #170). 목록 한 페이지에서 수십 번
+        // 불리므로 경고는 HookManager 가 (훅·확장·리스너·예외 종류) 단위로 프로세스에 한 번만 남긴다.
+        $filtered = HookManager::applyFiltersIsolated('core.display_name.filter_resolved', $resolved, [$user, $area, ['kind' => $kind] + $context]);
 
         // 필터가 글자가 아닌 값을 돌려주면 계산한 값을 그대로 쓴다.
         $name = is_string($filtered) && $filtered !== '' ? $filtered : $resolved;

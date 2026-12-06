@@ -185,6 +185,9 @@ protected function generateVerificationToken(string $purpose, string $targetHash
 `core.identity.registered_providers` 를 통과시킨다. 확장은 이 필터를 구독하는 리스너에서 `$providers[$id] = $provider` 로 더해 돌려준다
 (계약 미구현 값은 버려진다). 설정을 매 요청 읽으므로 설정을 바꾸면 다음 요청부터 반영된다.
 
+이 훅은 격리되지 않습니다. 리스너가 던지면 코어 작업도 **함께 실패**합니다 — 한쪽만 적용된 채 완료로 보이는 것이 더 나쁘기 때문입니다. 등록 리스너가 던지면 본인인증 제공자 조회가 함께 실패한다 —
+본인인증 수단이 조용히 사라져 회원이 모르는 것보다 명확한 실패가 낫다([리스너 실패 계약](../extension/hooks.md#리스너-실패-계약--격리와-비격리)).
+
 ```php
 // plugins/_bundled/vendor-identity_sms/src/Listeners/RegisterSmsProviderListener.php
 public static function getSubscribedHooks(): array

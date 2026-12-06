@@ -99,7 +99,8 @@ class StorageStatsService
      */
     private function tables(): array
     {
-        $extra = HookManager::applyFilters('core.analytics.storage_tables', []);
+        // 리스너 단위 격리 — 확장 하나가 던져도 다른 확장의 표와 진단 화면은 남는다(공개 #170). 실패는 HookManager 가 경고로 남긴다.
+        $extra = HookManager::applyFiltersIsolated('core.analytics.storage_tables', []);
 
         $valid = array_filter(
             is_array($extra) ? $extra : [],

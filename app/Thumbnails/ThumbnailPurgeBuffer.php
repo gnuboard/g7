@@ -79,11 +79,16 @@ class ThumbnailPurgeBuffer
         $items = array_values($this->items);
         $this->items = [];
 
-        try {
-            HookManager::doAction('core.thumbnail.after_purge', $items);
-        } catch (\Throwable $e) {
-            // 퍼지 리스너 실패가 삭제 요청을 실패로 만들지 않는다 — 재시도는 리스너(플러그인) 몫이다.
-            Log::warning('썸네일 퍼지 훅 처리 실패', ['count' => count($items), 'error' => $e->getMessage()]);
+        // 퍼지 리스너 실패가 삭제 요청을 실패로 만들지 않는다 — 재시도는 리스너(플러그인) 몫이다. 리스너 단위로
+        // 격리해 CDN 플러그인 하나가 던져도 다른 플러그인의 퍼지는 돈다(공개 #170).
+        $failures = [];
+        HookManager::doActionIsolated('core.thumbnail.after_purge', [$items], $failures);
+
+        if ($failures !== []) {
+            Log::warning('썸네일 퍼지 훅 처리 실패', [
+                'count' => count($items),
+                'error' => implode(' / ', array_map(fn (array $f): string => $f['label'].': '.$f['message'], $failures)),
+            ]);
         }
 
         return count($items);

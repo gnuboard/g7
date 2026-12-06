@@ -113,16 +113,18 @@ class NotificationSendCountLogTest extends TestCase
     }
 
     /**
-     * 발송 뒤 단계가 던져도 같은 수신자를 보낸 수와 실패 수에 함께 세지 않는다 (실행 경로).
+     * 발송 후 훅이 던져도 같은 수신자를 보낸 수와 실패 수에 함께 세지 않고, 보낸 수신자는 보냄으로 센다 (실행 경로).
      *
      * 종전에는 `notify()` 직후 보낸 수를 먼저 더했다. 그 뒤의 선점 갱신이나 발송 후 훅이 던지면
      * catch 가 실패 수를 또 더해, 한 수신자가 양쪽에 잡혀 완료 줄의 합이 대상 인원을 넘었다.
+     * 발송 후 훅(`core.notification.after_send`)은 이제 집계가 끝난 뒤 try 밖에서 리스너 단위로 격리해
+     * 불리므로(공개 #170), 리스너가 던져도 보낸 수신자는 「보냄」 1 로 남는다 — 실패로 뒤집히지 않는다.
      *
      * @effects notification_send_counters_are_incremented
      *
      * @return void 반환값 없음
      */
-    public function test_a_throw_after_notify_is_counted_once_as_failed(): void
+    public function test_a_throw_after_notify_is_counted_once_as_sent(): void
     {
         $listener = app(NotificationHookListener::class);
         $guard = new NotificationDeliveryGuard($this->createMock(NotificationDeliveryRepositoryInterface::class));
@@ -170,6 +172,6 @@ class NotificationSendCountLogTest extends TestCase
         }
 
         $this->assertCount(1, $notifiable->received, '발송 자체는 이뤄져야 한다');
-        $this->assertSame(['sent' => 0, 'failed' => 1], $tally, '같은 수신자가 보낸 수와 실패 수에 함께 잡혔다');
+        $this->assertSame(['sent' => 1, 'failed' => 0], $tally, '보낸 수신자가 발송 후 훅의 예외로 실패에 잡혔거나 양쪽에 함께 잡혔다');
     }
 }
