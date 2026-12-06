@@ -168,6 +168,8 @@ test_files:
   - tests/Unit/Upgrades/ClearSeoPageCacheAfterRendererParityFixTest.php
   # 7.2.1 — classMerge·구간 classMap 봇 렌더 도입 뒤 페이지 캐시 1회 무효화
   - tests/Unit/Upgrades/ClearSeoPageCacheAfterClassMergeRendererTest.php
+  # 7.2.2 — 번역 토큰($t:) 공용 번역 패스 도입 뒤 페이지 캐시 1회 무효화 (공개 #169)
+  - tests/Unit/Upgrades/ClearSeoPageCacheAfterTranslationPassTest.php
   - tests/Playwright/specs/seo-bot-rendering.spec.ts
 
   - tests/Unit/Seo/SeoSwitchValueParityTest.php

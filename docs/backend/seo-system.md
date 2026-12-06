@@ -1399,7 +1399,7 @@ SEO 렌더링은 `renderComponent()` 진입 시점에 이 값을 해석해 데�
 | `type: "extension_point"` 호스트 (반복 항목 안 포함) | ✅ | ✅ | `app/Seo/ComponentHtmlMapper.php::renderComponent` → `renderTag` (`div` 폴백) | 주입된 children 을 감싸는 래퍼. `iteration` 항목 안에서도 같은 경로로 그 항목의 컨텍스트로 그린다 — React 는 engine-v1.73.0 에서 `renderItemChildren` 분기를 더해 이 동작에 맞췄다. 호스트 속성은 양쪽 모두 허용 목록만 싣고, `layout`/`columns`/`gap` 을 컨테이너 클래스로 접는 것은 React 만 한다(봇 화면의 내용에는 영향 없음) |
 | `date` / `datetime` 파이프 | 브라우저 시간대 | 보는 사람 시간대(오프셋 입력만) | `app/Seo/PipeRegistry.php::toCarbon` | 숫자 타임스탬프·오프셋이 붙은 값(`Z`/`+hh:mm`)은 보는 사람 시간대(`user_timezone` → 사이트 기본)로 옮겨 찍고, 오프셋 없는 문자열은 이미 표시용 벽시계 값(`*_formatted`)으로 보고 그대로 찍는다. 봇 HTML 에는 서버가 만든 `*_formatted` 를 바인딩하는 것이 가장 안전하다(브라우저 화면의 파이프 시간대 처리는 후속 과제) |
 | `computed` / `extends` / 파셜 | ✅ | ✅ | `app/Seo/SeoRenderer.php::resolveComputed` / `app/Services/LayoutService.php::getLayout` | 레이아웃 병합·설치 시점에 처리 |
-| `$t:` / `$t:defer:` | ✅ | ✅ | `app/Seo/ExpressionEvaluator.php::resolveTranslation` | 봇 화면은 지연 개념이 없어 동일 키로 해석. 인자 값의 `{{…}}`(파이프·`\|\|` 포함)는 인자를 나눈 뒤 푼다(engine-v1.80.1). **빈 인자 값(`이름=`·`{{없는.경로}}`)은 빈 글자로 치환한다** — 일반 화면은 그 인자를 빼서 자리표시자(`{{name}}`)가 남지만(빈 인자 진단 단서), 봇 화면은 없는 키를 빈 글자로 내는 것과 같은 이유로 색인 HTML 에 자리표시자를 싣지 않는다(의도된 차이). 값이 빌 수 있는 줄은 레이아웃에서 `if` 로 숨기거나 대체 문구를 준다 |
+| `$t:` / `$t:defer:` | ✅ | ✅ | `app/Seo/ExpressionEvaluator.php::resolveTranslation` · 공용 번역 패스 `ExpressionEvaluator::resolveTranslationsDeep`(일반 화면 `DynamicRenderer.resolveTranslationsDeep` 의 짝 — `ComponentHtmlMapper` 가 값 생산 지점과 렌더 모드 진입점에서 호출) | 봇 화면은 지연 개념이 없어 동일 키로 해석. 면제는 `{{raw:…}}` 결과·JSON 모양 문자열·액션 정의 객체(일반 화면과 같음). 인자 값의 `{{…}}`(파이프·`\|\|` 포함)는 인자를 나눈 뒤 푼다(engine-v1.80.1). **빈 인자 값(`이름=`·`{{없는.경로}}`)은 빈 글자로 치환한다** — 일반 화면은 그 인자를 빼서 자리표시자(`{{name}}`)가 남지만(빈 인자 진단 단서), 봇 화면은 없는 키를 빈 글자로 내는 것과 같은 이유로 색인 HTML 에 자리표시자를 싣지 않는다(의도된 차이). 값이 빌 수 있는 줄은 레이아웃에서 `if` 로 숨기거나 대체 문구를 준다 |
 | `$t(키, 인자)` 식 안 인자 | ✅ | ✅ | `app/Seo/ExpressionEvaluator.php::evaluateTranslationFunction` / `translateKey` | engine-v1.80.1 — 객체 인자 치환, 값은 글자 그대로 |
 | `$t:키\|count=N` 복수형 변형(`키_one` 등) | ✅ | ✅ | `app/Seo/ExpressionEvaluator.php::pluralVariant` | engine-v1.78.7 — 현재 로케일 CLDR 범주로 `키_{범주}` 를 먼저, 없거나 other 면 기본 키. intl 이 없으면 ko·ja·zh 등 other, 나머지 1 → one 근사([다국어 처리](../frontend/data-binding-i18n.md#수에-따른-단수복수-engine-v1787)) |
 | `actions` | ✅ | 링크만 | `app/Seo/ComponentHtmlMapper.php::extractLinkAction` | 페이지 이동/새 창 열기 액션만 `<a href>` 로 승격 — sequence·parallel·conditions·switch·중첩 sequence 안까지, 최상위 `target` 경로 포함(7.1.3) |
@@ -1549,7 +1549,7 @@ data_source 정의에 `params` 필드가 있으면 해당 값을 해석하여 AP
 | `$props_source` | `component_map`의 `props_source` 키에 해당하는 단일 prop을 데이터로 사용 | ProductCard (`props_source: "product"`) |
 | `$all_props` | 모든 props 표현식을 해석하여 데이터 객체로 사용 | Header/Footer (siteName, boards 등 다수 props) |
 
-`$all_props`는 컴포넌트의 모든 `{{expression}}` props를 재귀적으로 해석하여 하나의 데이터 객체로 조합합니다. 컴포지트 컴포넌트가 여러 개의 독립적인 데이터를 props로 받는 경우에 적합합니다.
+`$all_props`는 컴포넌트의 모든 props를 재귀적으로 해석하여 하나의 데이터 객체로 조합합니다. `{{expression}}` prop 은 식을 평가하고, `{{ }}` 없이 적은 문자열 prop(예: `"$t:footer.about"`)도 그대로 싣습니다. 그 다음 일반 화면과 같이 **리프 값까지 번역 패스**(`$t:` 해석)를 통과시키므로, 어느 prop 에 적은 `$t:` 든 봇 화면에서도 번역된 문구로 나갑니다(아래 「`$t:` 번역 키 지원」). 컴포지트 컴포넌트가 여러 개의 독립적인 데이터를 props로 받는 경우에 적합합니다.
 
 ```json
 "product_card_view": {
@@ -1623,7 +1623,23 @@ data_source 정의에 `params` 필드가 있으면 해당 값을 해석하여 AP
 
 **`$t:` 번역 키 지원**:
 
-fields 렌더 모드의 `content`에서 `$t:key` 패턴을 사용하면 템플릿 번역 파일의 다국어 텍스트로 치환됩니다. 정적 네비게이션 링크 등 하드코딩 텍스트 대신 다국어 키를 사용할 때 유용합니다.
+봇 화면은 `$t:key` 를 **두 축**에서 번역합니다. 일반 화면이 props 를 ①바인딩 → ②번역 순으로 푸는 것과 같은 결과를 내기 위해서입니다.
+
+| 축 | 어디에 적은 `$t:` 인가 | 언제 번역되는가 |
+| --- | --- | --- |
+| 설정 축 | `seo-config.json` 패턴에 직접 적은 토큰 — `content`·`item_content`·`item_attrs`·`attrs`·`format`·`defaults` 등 렌더 모드 전부 | 렌더 모드에 들어갈 때 한 번 |
+| 데이터 축 | 레이아웃이 컴포넌트에 넘긴 값 — `$all_props` 의 prop(중첩 객체·`$switch` 분기 값 포함), `$props_source` 객체, `iterate` 항목 값(문자열 배열 포함), `format` 의 `{key}`·`{key.sub}` 치환 값, `meta.seo.vars` 값 | 바인딩을 해석한 직후, 마크업으로 내보내기 전 |
+
+- **`$t:defer:` 도 같은 키로 즉시 해석합니다.** 봇 화면에는 지연 개념이 없습니다.
+- **번역하지 않는 값(면제) 3종** — 일반 화면과 같은 규칙입니다.
+  - 번역 면제 바인딩(`{{raw:식}}`)의 결과
+  - 중괄호(`{…}`) 또는 대괄호(`[…]`)로 감싸인 JSON 모양 문자열 — 데이터의 일부로 봅니다
+  - 액션 정의 객체(`handler` + `params`·`actions` 등, 또는 `actionRef`) — 액션 안의 `$t:` 는 실행 시점에 번역됩니다
+- **없는 키는 빈 글자가 됩니다.** 일반 화면은 키 글자를 보이지만, 봇 화면은 색인 HTML 에 키 글자를 싣지 않습니다(의도된 차이). 그래서 필드 값이 비면 `if` 게이트처럼 **그 줄이 출력되지 않습니다.**
+- **설정 패턴의 번역 인자는 바깥 문맥으로 풀립니다.** `item_content` 에 적은 `$t:키|이름={{…}}` 의 인자가 반복 항목 값을 가리키면 빈 글자가 됩니다 — 항목 값을 번역 인자로 쓰려면 레이아웃에서 번역된 값을 데이터로 넘기세요.
+- **대체 필드 패턴(`{a|b}`) 안에 `$t:` 를 섞지 않습니다.** 그 문자열은 JSON 모양으로 보여 번역되지 않습니다. 대체 문구가 필요하면 필드 하나를 더 두고 `if` 로 가르세요.
+
+설정 축의 대표 용도는 정적 네비게이션 링크 등 하드코딩 텍스트 대신 다국어 키를 쓰는 것입니다.
 
 ```json
 "header_nav": {
