@@ -1295,6 +1295,7 @@
     "myActivity": "マイアクティビティ記録",
     "visitor_online": "現在の接続者数",
     "boardNewList": "新着まとめ一覧",
-    "popular_searches": "人気検索語"
+    "popular_searches": "人気検索語",
+    "siblingPosts": "この掲示板の投稿（投稿表示の下の一覧）"
   }
 }

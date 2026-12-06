@@ -350,6 +350,37 @@ return [
         'rss_feed_limit_total' => 'Combined RSS Item Limit',
     ],
 
+    // Board setting sub-options — shared labels across the four board requests
+    'board_option_attributes' => [
+        'comment_lock_modify_count' => 'Comment Count Edit Lock',
+        'comment_lock_delete_count' => 'Comment Count Delete Lock',
+        'reply_order' => 'Reply Order',
+        'use_list_view' => 'Post List Below Post View',
+        'use_signature' => 'Show Author Signature',
+        'content_tail' => 'Board Footer Content',
+        'use_ip_view' => 'Show Author IP',
+        'ip_view_mask_octets' => 'Masked IP Octets',
+        'ip_view_targets' => 'IP Display Targets',
+        'use_search' => 'Include in Site Search',
+        'allow_post_template_choice' => 'Allow Members to Pick a Template',
+        // Source board id echoed back by the copy form (used to clone templates)
+        'copy_from_board_id' => 'Source Board to Copy',
+    ],
+
+    // Board post templates
+    'post_template' => [
+        'max' => 'A board can have at most :max templates.',
+    ],
+
+    'post_template_attributes' => [
+        'name' => 'Template Name',
+        'content' => 'Template Content',
+        'content_mode' => 'Template Mode',
+        'is_default' => 'Default Template',
+        'is_active' => 'Active',
+        'sort_order' => 'Sort Order',
+    ],
+
     'attributes' => [
         // New posts list and bulk delete query fields
         'board_new' => [
@@ -454,6 +485,18 @@ return [
             'basic_defaults.rss_content_length' => 'RSS content length',
             'basic_defaults.rss_cache_ttl' => 'RSS Cache TTL',
             'basic_defaults.rss_feed_limit_total' => 'Combined RSS Item Limit',
+            // Board setting sub-options — same wording as the shared board_option_attributes group
+            'basic_defaults.comment_lock_modify_count' => 'Comment Count Edit Lock',
+            'basic_defaults.comment_lock_delete_count' => 'Comment Count Delete Lock',
+            'basic_defaults.reply_order' => 'Reply Order',
+            'basic_defaults.use_list_view' => 'Post List Below Post View',
+            'basic_defaults.use_signature' => 'Show Author Signature',
+            'basic_defaults.content_tail' => 'Board Footer Content',
+            'basic_defaults.use_ip_view' => 'Show Author IP',
+            'basic_defaults.ip_view_mask_octets' => 'Masked IP Octets',
+            'basic_defaults.ip_view_targets' => 'IP Display Targets',
+            'basic_defaults.use_search' => 'Include in Site Search',
+            'basic_defaults.allow_post_template_choice' => 'Allow Members to Pick a Template',
             'basic_defaults.show_download_count' => 'Show Download Count',
             'basic_defaults.use_file_description' => 'Use File Descriptions',
             'basic_defaults.use_link' => 'Use Links',

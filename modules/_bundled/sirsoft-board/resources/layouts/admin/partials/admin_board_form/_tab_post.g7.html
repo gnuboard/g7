@@ -83,6 +83,39 @@
         <p data-ref="reply_delete_policy_hint" class="board-form-hint">$t:sirsoft-board.admin.form.fields.reply_delete_policy.hint</p>
         <span data-if="{{_local.errors?.reply_delete_policy}}" class="board-form-error-xs board:mt-1">{{_local.errors?.reply_delete_policy?.[0] ?? ''}}</span>
       </div>
+      <!-- 답변 순서 — 형제 답변의 정렬 방향만 바꾼다. 답변은 두 경우 모두 원글에 붙어 있고,
+        답변글을 쓰지 않는 게시판에는 보일 이유가 없어 같은 묶음의 다른 칸처럼 use_reply 로 가린다. -->
+      <div data-ref="reply_order_field" data-if="{{_local.form.use_reply}}">
+        <label data-ref="reply_order_label" class="board-form-label">
+          <span>$t:sirsoft-board.admin.form.fields.reply_order.label</span>
+        </label>
+        <select data-ref="reply_order_select" data-testid="board-form-reply-order" name="reply_order" disabled="{{_computed.isReadOnly}}">
+          <options>
+            <option value="oldest">$t:sirsoft-board.admin.form.fields.reply_order.options.oldest</option>
+            <option value="newest">$t:sirsoft-board.admin.form.fields.reply_order.options.newest</option>
+          </options>
+        </select>
+        <p data-ref="reply_order_hint" class="board-form-hint">$t:sirsoft-board.admin.form.fields.reply_order.hint</p>
+        <span data-if="{{_local.errors?.reply_order}}" class="board-form-error-xs board:mt-1">{{_local.errors?.reply_order?.[0] ?? ''}}</span>
+      </div>
+      <!-- 댓글 수 잠금 — 0 은 제한 없음이다. 답변글과 무관하게 걸리므로 use_reply 로 가리지 않는다.
+        관리 권한자는 이 제한을 받지 않는다는 점을 힌트로 밝힌다. -->
+      <div data-ref="comment_lock_modify_count_field">
+        <label data-ref="comment_lock_modify_count_label" class="board-form-label">
+          <span>$t:sirsoft-board.admin.form.fields.comment_lock_modify_count.label</span>
+        </label>
+        <input data-ref="comment_lock_modify_count_input" data-testid="board-form-comment-lock-modify-count" type="number" name="comment_lock_modify_count" min="{{_local?.form?._meta?.limits?.comment_lock_count_min ?? 0}}" max="{{_local?.form?._meta?.limits?.comment_lock_count_max ?? 1000}}" disabled="{{_computed.isReadOnly}}"/>
+        <p data-ref="comment_lock_modify_count_hint" class="board-form-hint">$t:sirsoft-board.admin.form.fields.comment_lock_modify_count.hint</p>
+        <span data-if="{{_local.errors?.comment_lock_modify_count}}" class="board-form-error-xs board:mt-1">{{_local.errors?.comment_lock_modify_count?.[0] ?? ''}}</span>
+      </div>
+      <div data-ref="comment_lock_delete_count_field">
+        <label data-ref="comment_lock_delete_count_label" class="board-form-label">
+          <span>$t:sirsoft-board.admin.form.fields.comment_lock_delete_count.label</span>
+        </label>
+        <input data-ref="comment_lock_delete_count_input" data-testid="board-form-comment-lock-delete-count" type="number" name="comment_lock_delete_count" min="{{_local?.form?._meta?.limits?.comment_lock_count_min ?? 0}}" max="{{_local?.form?._meta?.limits?.comment_lock_count_max ?? 1000}}" disabled="{{_computed.isReadOnly}}"/>
+        <p data-ref="comment_lock_delete_count_hint" class="board-form-hint">$t:sirsoft-board.admin.form.fields.comment_lock_delete_count.hint</p>
+        <span data-if="{{_local.errors?.comment_lock_delete_count}}" class="board-form-error-xs board:mt-1">{{_local.errors?.comment_lock_delete_count?.[0] ?? ''}}</span>
+      </div>
       <div data-ref="secret_reply_visibility_field" data-if="{{_local.form.use_reply &amp;&amp; _local.form.secret_mode !== 'disabled'}}">
         <label data-ref="secret_reply_visibility_label" class="board-form-label">
           <span>$t:sirsoft-board.admin.form.fields.secret_reply_visibility.label</span>

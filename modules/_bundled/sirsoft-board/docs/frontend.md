@@ -5,11 +5,11 @@
 ## 레이아웃
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 66개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 69개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
-| `admin` | 66개 |
+| `admin` | 69개 |
 
 | 레이아웃 | 그룹 | 종류 | extends |
 |---|---|---|---|
@@ -29,11 +29,14 @@
 | `_content_media_policy` | `admin` | partial | - |
 | `_guest_author_field_add_modal` | `admin` | partial | - |
 | `_modal_board_thumbnail_purge` | `admin` | partial | - |
+| `_post_template_delete_modal` | `admin` | partial | - |
+| `_post_template_modal` | `admin` | partial | - |
 | `_tab_basic` | `admin` | partial | - |
 | `_tab_list` | `admin` | partial | - |
 | `_tab_notification` | `admin` | partial | - |
 | `_tab_permissions` | `admin` | partial | - |
 | `_tab_post` | `admin` | partial | - |
+| `_tab_post_templates` | `admin` | partial | - |
 | `_modal_bulk_delete` | `admin` | partial | - |
 | `_partial_filter` | `admin` | partial | - |
 | `_comment` | `admin` | partial | - |
@@ -245,3 +248,34 @@ JS 번들 `dist/js/module.iife.js` 는 액션 핸들러만 담은 경량 IIFE �
 화면에서 앱 초기화 때 싣습니다. `dependencies: []` 는 다른 확장의 전역·핸들러에 기대지 않는다는
 뜻이라 순서에 민감하지 않습니다.
 <!-- @intent END -->
+
+### 게시판 설정 소항목 조각 (1.3.2)
+
+관리자(모듈 소유 레이아웃)
+
+- `resources/layouts/admin/partials/admin_board_form/_tab_post_templates.g7.html` — 게시판 수정 「양식」 탭. 표·추가 버튼·회원 고르기 토글.
+  새 게시판 등록 중(`_local.form.slug` 없음)에는 표 대신 「게시판을 먼저 저장하세요」 안내를 그린다 — 양식은 `board_id` 가 있어야 만든다.
+- `resources/layouts/admin/partials/admin_board_form/_post_template_modal.g7.html` — 추가·수정 창 한 벌. `_global.postTemplateEdit.id` 가 있으면 수정(PUT),
+  없으면 추가(POST)다(창을 두 벌로 갈지 않는다).
+- `resources/layouts/admin/partials/admin_board_form/_post_template_delete_modal.g7.html` — 삭제 확인 창. 지울 양식 이름을 보여 준다.
+- 데이터소스 `postTemplates` 는 **수정 모드에서만** 받는다(`if="{{!!route?.slug}}"`) — 새 게시판은 slug 가 없어 주소가 서지 않는다. slug 는 라우트 인자이므로 질의(`$query.board_slug`)에서 읽으면 수정 화면에서도 비어 있다.
+  저장·삭제 뒤에는 `refetch-data-source` 로 표를 다시 읽는다.
+- 새 칸은 「기본」 탭(하단 내용·서명·IP 세 칸·검색), 「글」 탭(답변 순서·댓글 수 잠금 둘), 「목록」 탭(아래 목록)에 나뉘어 있다.
+  IP 표시 토글이 꺼지면 자리 수 셀렉트와 대상 체크박스는 함께 잠긴다 — 꺼진 기능의 세부 값을 고치게 두면 저장해도 화면이 바뀌지 않는다.
+
+사용자(템플릿 `sirsoft-basic`)
+
+- `templates/_bundled/sirsoft-basic/layouts/partials/board/show/_sibling_list.g7.html` — 글 보기 아래 목록. 목록 화면의 유형별 렌더러를 재사용하지 않는다(갤러리·카드 격자가
+  글 아래에 끼면 보기 흐름이 깨진다). 번호·제목·작성자·날짜 네 칸 고정이라 세 유형 모두에서 같은 모양이고, 현재 글은 굵게 +
+  `aria-current="page"` 다. 좁은 화면에서는 작성자를 접어 세 칸으로 줄인다.
+- `templates/_bundled/sirsoft-basic/layouts/partials/board/form/_post_form.g7.html` 안의 확인 줄(`post_template_replace_confirm_row`) — 본문에 쓴 글자가 있는데
+  양식을 바꿀 때만 뜬다. 고른 양식은 `_local.pendingTemplateId` 에 들고 있다가 「바꾸기」에서 쓴다. **별도 조각·창이 아니다** —
+  `<modal src>` 등록부에 올린 창은 화면의 `_local` 을 보지 못해 고른 값도 본문도 읽거나 바꿀 수 없다. 관리자 글쓰기
+  (`resources/layouts/admin/partials/admin_board_post_form/_form_fields.g7.html` 의 `admin_post_template_replace_row`)도 같은 꼴이다.
+- 데이터소스 `siblingPosts`(`templates/_bundled/sirsoft-basic/layouts/board/show.g7.html`)는 `use_list_view` 를 켠 게시판에서만 받고, 질의 인자를 목록 화면과 같게 URL 에서
+  받아 들어왔을 때의 쪽·검색어·분류를 이어받는다. 한 쪽 건수는 글 응답의 게시판 묶음에 실린 `per_page` 를 쓴다.
+  **스스로 부르지 않는다**(`:auto_fetch="false"`) — 데이터소스 `if` 는 마운트 때 한 번 `route`·`query`·`_global` 만 보고
+  평가되므로(`DataSourceManager::filterByCondition`) 다른 데이터소스 값으로는 참이 될 수 없다. 그래서 `post` 의 `<success>`
+  에서 `use_list_view` 를 보고 `refetch-data-source` 로 부른다(선례: 마이페이지 클레임 상세의 `order` 체인).
+- 서명·IP·하단 내용은 **서버가 보일지 말지를 정하고** 화면은 값의 유무만 본다(`data-if="{{!!…}}"`) — 화면이 조건을 다시 판정하면
+  서버와 어긋날 수 있다.

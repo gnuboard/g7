@@ -400,6 +400,42 @@
               </div>
             </div>
           </div>
+        <div data-ref="field_comment_lock_modify_count">
+          <div class="board-flex-center board:gap-4">
+            <label class="board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer">
+              <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('comment_lock_modify_count')}}" disabled="{{!_computed.canBulkApply}}">
+                <on type="change">
+                  <!-- 「댓글 수 수정 잠금」을 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                  <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('comment_lock_modify_count') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'comment_lock_modify_count') : [...(_local.bulkApplyFields ?? []), 'comment_lock_modify_count']}}"/>
+                </on>
+              </input>
+              <div>
+                <span>$t:sirsoft-board.admin.settings.fields.comment_lock_modify_count</span>
+                <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.comment_lock_modify_count</p>
+              </div>
+            </label>
+            <input data-testid="settings-comment-lock-modify-count" type="number" name="basic_defaults.comment_lock_modify_count" aria-label="$t:sirsoft-board.admin.settings.fields.comment_lock_modify_count" min="{{board_config?.data?.limits?.comment_lock_count_min ?? 0}}" max="{{board_config?.data?.limits?.comment_lock_count_max ?? 1000}}" class="board:w-28 board:flex-shrink-0 board:text-sm" disabled="{{_computed.isReadOnly}}"/>
+          </div>
+          <span data-if="{{_local.errors?.['basic_defaults.comment_lock_modify_count']}}" class="board-form-error">{{(Array.isArray(_local.errors?.['basic_defaults.comment_lock_modify_count']) ? _local.errors['basic_defaults.comment_lock_modify_count'][0] : _local.errors?.['basic_defaults.comment_lock_modify_count']) ?? ''}}</span>
+        </div>
+        <div data-ref="field_comment_lock_delete_count">
+          <div class="board-flex-center board:gap-4">
+            <label class="board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer">
+              <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('comment_lock_delete_count')}}" disabled="{{!_computed.canBulkApply}}">
+                <on type="change">
+                  <!-- 「댓글 수 삭제 잠금」을 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                  <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('comment_lock_delete_count') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'comment_lock_delete_count') : [...(_local.bulkApplyFields ?? []), 'comment_lock_delete_count']}}"/>
+                </on>
+              </input>
+              <div>
+                <span>$t:sirsoft-board.admin.settings.fields.comment_lock_delete_count</span>
+                <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.comment_lock_delete_count</p>
+              </div>
+            </label>
+            <input data-testid="settings-comment-lock-delete-count" type="number" name="basic_defaults.comment_lock_delete_count" aria-label="$t:sirsoft-board.admin.settings.fields.comment_lock_delete_count" min="{{board_config?.data?.limits?.comment_lock_count_min ?? 0}}" max="{{board_config?.data?.limits?.comment_lock_count_max ?? 1000}}" class="board:w-28 board:flex-shrink-0 board:text-sm" disabled="{{_computed.isReadOnly}}"/>
+          </div>
+          <span data-if="{{_local.errors?.['basic_defaults.comment_lock_delete_count']}}" class="board-form-error">{{(Array.isArray(_local.errors?.['basic_defaults.comment_lock_delete_count']) ? _local.errors['basic_defaults.comment_lock_delete_count'][0] : _local.errors?.['basic_defaults.comment_lock_delete_count']) ?? ''}}</span>
+        </div>
         </div>
       </section-layout>
     </div>

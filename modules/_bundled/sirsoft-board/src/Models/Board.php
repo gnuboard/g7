@@ -16,10 +16,11 @@ use Modules\Sirsoft\Board\Casts\AsAllowedExtensions;
 use Modules\Sirsoft\Board\Database\Factories\BoardFactory;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
 use Modules\Sirsoft\Board\Enums\BoardOrderBy;
+use Modules\Sirsoft\Board\Enums\NewSecretVisibility;
 use Modules\Sirsoft\Board\Enums\OrderDirection;
 use Modules\Sirsoft\Board\Enums\ReplyDeletePolicy;
+use Modules\Sirsoft\Board\Enums\ReplyOrder;
 use Modules\Sirsoft\Board\Enums\SecretMode;
-use Modules\Sirsoft\Board\Enums\NewSecretVisibility;
 use Modules\Sirsoft\Board\Enums\SecretReplyVisibility;
 
 class Board extends Model
@@ -56,6 +57,16 @@ class Board extends Model
         'link_count' => ['label_key' => 'sirsoft-board::activity_log.fields.link_count', 'type' => 'number'],
         'show_download_count' => ['label_key' => 'sirsoft-board::activity_log.fields.show_download_count', 'type' => 'boolean'],
         'use_file_description' => ['label_key' => 'sirsoft-board::activity_log.fields.use_file_description', 'type' => 'boolean'],
+        'comment_lock_modify_count' => ['label_key' => 'sirsoft-board::activity_log.fields.comment_lock_modify_count', 'type' => 'number'],
+        'comment_lock_delete_count' => ['label_key' => 'sirsoft-board::activity_log.fields.comment_lock_delete_count', 'type' => 'number'],
+        'reply_order' => ['label_key' => 'sirsoft-board::activity_log.fields.reply_order', 'type' => 'enum', 'enum' => ReplyOrder::class],
+        'use_list_view' => ['label_key' => 'sirsoft-board::activity_log.fields.use_list_view', 'type' => 'boolean'],
+        'use_signature' => ['label_key' => 'sirsoft-board::activity_log.fields.use_signature', 'type' => 'boolean'],
+        // IP 노출은 개인정보 노출 범위를 바꾸는 설정이다 — 누가 켰는지 이력에 남지 않으면 사후 추적이 불가능하다.
+        'use_ip_view' => ['label_key' => 'sirsoft-board::activity_log.fields.use_ip_view', 'type' => 'boolean'],
+        'ip_view_mask_octets' => ['label_key' => 'sirsoft-board::activity_log.fields.ip_view_mask_octets', 'type' => 'number'],
+        'use_search' => ['label_key' => 'sirsoft-board::activity_log.fields.use_search', 'type' => 'boolean'],
+        'allow_post_template_choice' => ['label_key' => 'sirsoft-board::activity_log.fields.allow_post_template_choice', 'type' => 'boolean'],
     ];
 
     /**
@@ -146,12 +157,21 @@ class Board extends Model
         'is_active',
         'display_order',
         'description',
+        // 목록 맨 아래(페이지 번호 밑)에 보이는 안내 글자 (다국어 JSON)
+        'content_tail',
 
         // 게시글 설정
         'per_page',
         'per_page_mobile',
         'order_by',
         'order_direction',
+        // 댓글 수 기준 글 수정·삭제 잠금 (0: 제한 없음). 관리 권한자는 통과한다.
+        'comment_lock_modify_count',
+        'comment_lock_delete_count',
+        // 글 보기 아래에 같은 게시판 목록을 보일지 여부
+        'use_list_view',
+        // 회원 글의 본문 아래에 작성자 서명을 보일지 여부 (회원 항목 signature 가 상위)
+        'use_signature',
 
         // 타입 설정
         'type',
@@ -164,6 +184,8 @@ class Board extends Model
         'use_reply',
         'max_reply_depth',
         'reply_delete_policy',
+        // 형제 답변 정렬 방향 (oldest: 등록순, newest: 최신순)
+        'reply_order',
         'secret_reply_visibility',
         'new_secret_visibility',
         'use_rss',
@@ -176,6 +198,17 @@ class Board extends Model
         'use_comment_reaction',
         'active_reaction_types',
         'new_display_hours',
+
+        // 글쓴이 IP 표시 설정 (꺼짐이 기본 — 켜면 일반 사용자에게 일부 자리가 보인다)
+        'use_ip_view',
+        'ip_view_mask_octets',
+        'ip_view_targets',
+
+        // 사이트 통합검색 포함 여부 (기본 true — 끄면 통합검색 결과와 게시판 선택 목록에서 빠진다)
+        'use_search',
+
+        // 회원 글쓰기에서 양식 고르기 허용 여부 (꺼도 기본 양식은 깔린다)
+        'allow_post_template_choice',
 
         // 입력 제한 설정
         'min_title_length',
@@ -236,6 +269,8 @@ class Board extends Model
         return [
             'name' => AsUnicodeJson::class,
             'description' => AsUnicodeJson::class,
+            // 하단 내용 — 상단 설명과 같은 다국어 JSON 구조 {"ko": "...", "en": "..."}
+            'content_tail' => AsUnicodeJson::class,
             'categories' => 'array',
             // 빈 배열을 NULL 로 정규화해 "확장자 미지정" 표현을 하나로 유지합니다.
             'allowed_extensions' => AsAllowedExtensions::class,
@@ -250,6 +285,7 @@ class Board extends Model
             'use_reply' => 'boolean',
             'max_reply_depth' => 'integer',
             'reply_delete_policy' => ReplyDeletePolicy::class,
+            'reply_order' => ReplyOrder::class,
             'secret_reply_visibility' => SecretReplyVisibility::class,
             'new_secret_visibility' => NewSecretVisibility::class,
             'use_rss' => 'boolean',
@@ -279,6 +315,17 @@ class Board extends Model
             'comment_order' => OrderDirection::class,
             'posts_count' => 'integer',
             'comments_count' => 'integer',
+            // 댓글 수 잠금 임계값 — 0 은 「제한 없음」이라 판정 자체를 건너뛴다.
+            'comment_lock_modify_count' => 'integer',
+            'comment_lock_delete_count' => 'integer',
+            'use_list_view' => 'boolean',
+            'use_signature' => 'boolean',
+            'use_ip_view' => 'boolean',
+            'ip_view_mask_octets' => 'integer',
+            // IP 를 보일 자리 목록 (문자열 배열, 예: ["post","reply","comment"])
+            'ip_view_targets' => 'array',
+            'use_search' => 'boolean',
+            'allow_post_template_choice' => 'boolean',
         ];
     }
 
@@ -343,6 +390,20 @@ class Board extends Model
     }
 
     /**
+     * 글쓰기 양식 목록과의 관계를 정의합니다.
+     *
+     * 관리자 표와 글쓰기 드롭다운이 같은 순서를 보도록 관계에서 정렬을 고정합니다.
+     *
+     * @return HasMany 양식 관계
+     */
+    public function postTemplates(): HasMany
+    {
+        return $this->hasMany(PostTemplate::class, 'board_id')
+            ->orderBy('sort_order')
+            ->orderBy('id');
+    }
+
+    /**
      * 지정된 로케일의 게시판명 반환
      *
      * @param  string|null  $locale  로케일 (null 이면 현재 로케일)
@@ -400,6 +461,60 @@ class Board extends Model
         return Attribute::make(
             get: fn () => $this->getLocalizedDescription()
         );
+    }
+
+    /**
+     * 지정된 로케일의 게시판 하단 내용 반환
+     *
+     * 목록 맨 아래(페이지 번호 밑)에 그리는 안내 글자입니다. 상단 설명과 같은 폴백을 씁니다.
+     *
+     * @param  string|null  $locale  로케일 (null이면 현재 로케일)
+     * @return string 지정된 로케일의 하단 내용
+     */
+    public function getLocalizedContentTail(?string $locale = null): string
+    {
+        $locale = $locale ?? app()->getLocale();
+
+        if (! is_array($this->content_tail)) {
+            return (string) $this->content_tail;
+        }
+
+        // 요청 언어 → 사이트 기본 언어 → 영어 → 첫 값 (공개 #148)
+        return LocalizedValue::pick($this->content_tail, $locale) ?? '';
+    }
+
+    /**
+     * 현재 로케일의 게시판 하단 내용 반환
+     *
+     * @return Attribute 로케일 폴백이 적용된 하단 내용 접근자
+     */
+    protected function localizedContentTail(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => $this->getLocalizedContentTail()
+        );
+    }
+
+    /**
+     * IP 를 보일 자리 목록을 반환합니다.
+     *
+     * 컬럼이 NULL(마이그레이션 직후·기본값 미주입)일 때 「셋 다 켬」으로 보아,
+     * 표시 토글만 켠 운영자가 아무것도 보이지 않는 상태에 빠지지 않게 합니다.
+     *
+     * @return array<int, string> post, reply, comment 중 켜진 자리
+     */
+    public function ipViewTargets(): array
+    {
+        $targets = $this->ip_view_targets;
+
+        if (! is_array($targets)) {
+            return ['post', 'reply', 'comment'];
+        }
+
+        return array_values(array_filter(
+            $targets,
+            fn ($target) => in_array($target, ['post', 'reply', 'comment'], true)
+        ));
     }
 
     /**

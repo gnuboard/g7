@@ -3,16 +3,17 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\AttachmentController as AdminAttachmentController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardController;
+use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardNewController as AdminBoardNewController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardSettingsController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardThumbnailController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardTypeController;
-use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardNewController as AdminBoardNewController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\CommentController as AdminCommentController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\ContentMediaController as AdminContentMediaController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\DashboardController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\IdentityPolicyController as AdminIdentityPolicyController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\PostController as AdminPostController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\PostScrapController as AdminPostScrapController;
+use Modules\Sirsoft\Board\Http\Controllers\Admin\PostTemplateController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\ReactionController as AdminReactionController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\ReactionTypeController as AdminReactionTypeController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\ReportController as AdminReportController;
@@ -315,6 +316,28 @@ Route::prefix('admin/boards')->middleware(['auth:sanctum', 'admin', 'throttle:60
         ->middleware('permission:admin,sirsoft-board.boards.read')
         ->where('slug', '[A-Za-z0-9_-]+')
         ->name('thumbnails.estimate');
+
+    // 게시판 글쓰기 양식 (게시판 수정 화면 「양식」 탭) — 게시판 설정의 일부라 새 권한 키를 만들지 않고
+    // 게시판 읽기·수정 권한으로 연다(썸네일 비우기와 같은 선례). 양식 번호만으로 다른 게시판의 양식을
+    // 고치지 못하게 컨트롤러가 slug 와 양식의 board_id 를 함께 본다.
+    Route::get('/{slug}/post-templates', [PostTemplateController::class, 'index'])
+        ->middleware('permission:admin,sirsoft-board.boards.read')
+        ->where('slug', '[A-Za-z0-9_-]+')
+        ->name('post-templates.index');
+    Route::post('/{slug}/post-templates', [PostTemplateController::class, 'store'])
+        ->middleware('permission:admin,sirsoft-board.boards.update')
+        ->where('slug', '[A-Za-z0-9_-]+')
+        ->name('post-templates.store');
+    Route::put('/{slug}/post-templates/{postTemplate}', [PostTemplateController::class, 'update'])
+        ->middleware('permission:admin,sirsoft-board.boards.update')
+        ->where('slug', '[A-Za-z0-9_-]+')
+        ->whereNumber('postTemplate')
+        ->name('post-templates.update');
+    Route::delete('/{slug}/post-templates/{postTemplate}', [PostTemplateController::class, 'destroy'])
+        ->middleware('permission:admin,sirsoft-board.boards.update')
+        ->where('slug', '[A-Za-z0-9_-]+')
+        ->whereNumber('postTemplate')
+        ->name('post-templates.destroy');
 
     // 게시판을 관리자 메뉴에 추가
     Route::post('/{board}/add-to-menu', [BoardController::class, 'addToAdminMenu'])

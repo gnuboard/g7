@@ -3,6 +3,7 @@
 namespace Modules\Sirsoft\Board\Services;
 
 use App\Contracts\Extension\CacheInterface;
+use App\Contracts\Repositories\UserRepositoryInterface;
 use App\Enums\TotalRelation;
 use App\Extension\HookManager;
 use App\Helpers\PermissionHelper;
@@ -95,6 +96,7 @@ class PostService
      * @param  PostLinkRepositoryInterface  $postLinkRepository  글 링크 저장소
      * @param  ReactionRepositoryInterface  $reactionRepository  반응 저장소 (영구 삭제 정리)
      * @param  PostScrapRepositoryInterface  $postScrapRepository  스크랩 저장소 (영구 삭제 정리)
+     * @param  UserRepositoryInterface  $userRepository  회원 조회 Repository (관리자 목록의 회원 필터)
      */
     public function __construct(
         private PostRepositoryInterface $postRepository,
@@ -107,8 +109,23 @@ class PostService
         private PostContentMediaService $contentMediaService,
         private PostLinkRepositoryInterface $postLinkRepository,
         private ReactionRepositoryInterface $reactionRepository,
-        private PostScrapRepositoryInterface $postScrapRepository
+        private PostScrapRepositoryInterface $postScrapRepository,
+        private UserRepositoryInterface $userRepository
     ) {}
+
+    /**
+     * 회원 UUID 를 관리자 목록 필터용 회원 ID 로 해석합니다.
+     *
+     * 없는 UUID 는 -1 을 돌린다 — 필터를 무시하고 null 을 돌리면 「이 회원의 글」 을 요청한
+     * 화면에 전 회원 글이 뜬다. 빈 결과가 올바른 답이다(반응·스크랩 목록과 같은 규칙).
+     *
+     * @param  string  $uuid  회원 UUID
+     * @return int 회원 ID (없으면 -1)
+     */
+    public function resolveMemberFilterId(string $uuid): int
+    {
+        return (int) ($this->userRepository->findByUuid($uuid)?->id ?? -1);
+    }
 
     /**
      * 글들의 링크 행을 지웁니다 (개인정보 보유기간 「삭제」 모드 — 작성자가 쓴 링크 주소·표시 이름 파기).
@@ -1006,6 +1023,11 @@ class PostService
                 return 'has_replies';
             }
 
+            // 댓글 수 삭제 잠금은 **일괄 삭제에 적용하지 않는다**(2026-12-04 결정).
+            // 잠금은 「글쓴이가 못 고치게」 하는 장치이고 관리 권한자는 단건에서 면제된다
+            // (PostModifyGate::allows() 의 관리 권한 선통과 · Admin\PostController 의 admin.manage 분기).
+            // 일괄 3종은 라우트가 admin.manage 를 요구하므로(src/routes/api.php) 여기에 도달하는 호출자는
+            // 전부 면제 대상이다 — 단건은 지워지는데 일괄에서만 건너뛰면 같은 운영자에게 규칙이 어긋난다.
             return null;
         }
 
@@ -1582,7 +1604,10 @@ class PostService
         if ($context === 'admin') {
             $filters['status'] = $requestParams['status'] ?? null;
             $filters['is_notice'] = $requestParams['is_notice'] ?? null;
-            $filters['user_id'] = $requestParams['user_id'] ?? null;
+            // 회원 필터는 번호(user_id)로도, UUID(user_uuid)로도 받는다. 화면이 거는 「이 회원으로 검색」은
+            // 목록 응답에 실린 UUID 를 쓴다 — 이름은 겹칠 수 있고 번호는 응답에 싣지 않기 때문이다
+            // (반응·스크랩 목록과 같은 규칙).
+            $filters['user_id'] = $this->resolveUserFilterId($requestParams);
             $filters['created_at_from'] = $requestParams['created_at_from'] ?? null;
             $filters['created_at_to'] = $requestParams['created_at_to'] ?? null;
             // 작성자 검색이 회원 이메일까지 찾는 것은 이메일을 보여 주는 관리자 목록에서만
@@ -1625,6 +1650,32 @@ class PostService
             'filters' => $filters,
             'perPage' => $perPage,
         ];
+    }
+
+    /**
+     * 관리자 목록 요청의 회원 필터를 회원 ID 로 해석합니다.
+     *
+     * 번호(user_id)가 오면 그대로 쓰고, 없으면 UUID(user_uuid)를 번호로 바꾼다.
+     * 둘 다 없으면 필터를 걸지 않는다(null).
+     *
+     * @param  array<string, mixed>  $requestParams  요청 파라미터 배열
+     * @return int|null 회원 ID (필터 없으면 null)
+     */
+    private function resolveUserFilterId(array $requestParams): ?int
+    {
+        $userId = $requestParams['user_id'] ?? null;
+
+        if (! empty($userId)) {
+            return (int) $userId;
+        }
+
+        $uuid = $requestParams['user_uuid'] ?? null;
+
+        if (empty($uuid)) {
+            return null;
+        }
+
+        return $this->resolveMemberFilterId((string) $uuid);
     }
 
     /**

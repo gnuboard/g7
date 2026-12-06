@@ -1,6 +1,16 @@
 <?php
 
 return [
+
+    // 掲示板の投稿テンプレート
+    'post_templates' => [
+        'list_success' => 'テンプレート一覧を取得しました。',
+        'create_success' => 'テンプレートを追加しました。',
+        'update_success' => 'テンプレートを保存しました。',
+        'delete_success' => 'テンプレートを削除しました。',
+        'not_found' => 'テンプレートが見つかりません。',
+    ],
+
     'boards' => [
         'reorder_success' => '掲示板の並び順を保存しました。',
         'reorder_failed' => '掲示板の並び順を保存できませんでした。',
@@ -80,6 +90,9 @@ return [
         'guest_upload_not_allowed' => 'この掲示板は非会員によるファイルアップロードが許可されていません。',
         'secret_post_not_allowed' => 'この掲示板では秘密投稿を使用できません。',
         'modify_permission_denied' => '投稿の編集権限がありません。',
+        // コメント数ロック — 添付・本文画像の追加も編集しきい値を使うため同じ文面を使う
+        'comment_lock_modify_denied' => 'コメントが :count件ついているため、これ以上編集できません。(:threshold件からロックされます)',
+        'comment_lock_delete_denied' => 'コメントが :count件ついているため、削除できません。(:threshold件からロックされます)',
         'delete_permission_denied' => '投稿の削除権限がありません。',
         'error_404' => '存在しない投稿です。',
         'password_verified' => 'パスワードが確認されました。',

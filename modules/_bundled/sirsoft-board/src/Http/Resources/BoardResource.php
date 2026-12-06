@@ -49,12 +49,27 @@ class BoardResource extends BaseApiResource
             'display_order' => (int) $this->display_order,
             'type' => $this->type,
             'description' => $isFormRequest ? $this->description : $this->getLocalizedDescription(),
+            // 하단 내용 — 설명과 같은 규칙. 폼 요청은 다국어 원본, 그 밖에는 현 언어 글자
+            'content_tail' => $isFormRequest ? $this->content_tail : $this->getLocalizedContentTail(),
 
             // 페이지네이션 설정
             'per_page' => $this->per_page,
             'per_page_mobile' => $this->per_page_mobile,
             'order_by' => $this->order_by,
             'order_direction' => $this->order_direction,
+            // 게시판 설정 소항목 — 관리자 폼이 네 탭(기본·글·목록·양식)에서 읽는 값
+            'use_list_view' => (bool) $this->use_list_view,
+            'reply_order' => $this->reply_order,
+            'comment_lock_modify_count' => (int) ($this->comment_lock_modify_count ?? 0),
+            'comment_lock_delete_count' => (int) ($this->comment_lock_delete_count ?? 0),
+            'use_signature' => (bool) $this->use_signature,
+            'use_ip_view' => (bool) $this->use_ip_view,
+            'ip_view_mask_octets' => (int) ($this->ip_view_mask_octets ?? 2),
+            'ip_view_targets' => $this->resource instanceof Board
+                ? $this->resource->ipViewTargets()
+                : ($this->ip_view_targets ?? ['post', 'reply', 'comment']),
+            'use_search' => (bool) $this->use_search,
+            'allow_post_template_choice' => (bool) $this->allow_post_template_choice,
 
             // 분류
             'categories' => $this->categories ?? [],
@@ -187,6 +202,8 @@ class BoardResource extends BaseApiResource
             'name' => $this->getLocalizedName(),
             'slug' => $this->slug,
             'description' => $this->getLocalizedDescription(),
+            // 하단 내용 — 공개 경로는 현 언어 글자만
+            'content_tail' => $this->getLocalizedContentTail(),
             'type' => $this->type,
             'categories' => $this->categories ?? [],
 
@@ -194,6 +211,14 @@ class BoardResource extends BaseApiResource
             'per_page_mobile' => $this->per_page_mobile,
             'order_by' => $this->order_by,
             'order_direction' => $this->order_direction,
+
+            // 게시판 설정 소항목 — 화면 조건에 쓰이는 값만 (설정 원본은 관리자 폼 응답에 있다)
+            'use_list_view' => (bool) $this->use_list_view,
+            'reply_order' => $this->reply_order,
+            'comment_lock_modify_count' => (int) ($this->comment_lock_modify_count ?? 0),
+            'comment_lock_delete_count' => (int) ($this->comment_lock_delete_count ?? 0),
+            'use_signature' => (bool) $this->use_signature,
+            'allow_post_template_choice' => (bool) $this->allow_post_template_choice,
 
             'show_view_count' => $this->show_view_count,
             'secret_mode' => $this->secret_mode,
@@ -318,6 +343,8 @@ class BoardResource extends BaseApiResource
             'slug' => $this->slug,
             'name' => $this->getLocalizedName(),
             'description' => $this->getLocalizedDescription(),
+            // 하단 내용 — 목록 맨 아래(쪽 번호 밑)에 그린다. 현 언어 글자
+            'content_tail' => $this->getLocalizedContentTail(),
             'type' => $this->type,
             'categories' => $this->categories ?? [],
             'show_category' => $this->hasCategories(),
@@ -342,6 +369,19 @@ class BoardResource extends BaseApiResource
                 'per_page' => $this->per_page,
                 'posts_per_page' => $this->per_page,
                 'posts_per_page_mobile' => $this->per_page_mobile ?? $this->per_page,
+                // 게시판 설정 소항목 — 목록·보기 화면이 조건으로 읽는다.
+                // 설정이 응답에 실리는 자리가 목록(settings 하위)과 상세(게시판 묶음 직속)로 갈려 있어,
+                // **화면이 그 자리에서 조건으로 읽는 키는 두 곳 모두에** 명시로 넣는다 — 한쪽만 넣으면
+                // 그 화면에서만 조용히 꺼진다. 상세 묶음(PostResource::getBoardInfo)에 함께 있는 것은
+                // 잠금 2개·use_list_view·한 쪽 건수뿐이다. 나머지(reply_order·use_signature·
+                // allow_post_template_choice·IP 설정 3개·use_search·content_tail)는 서버가 응답 값을
+                // 이미 결정해 내리거나 목록 화면만 쓰므로 상세에는 싣지 않는다.
+                'use_list_view' => (bool) $this->use_list_view,
+                'reply_order' => $this->reply_order,
+                'comment_lock_modify_count' => (int) ($this->comment_lock_modify_count ?? 0),
+                'comment_lock_delete_count' => (int) ($this->comment_lock_delete_count ?? 0),
+                'use_signature' => (bool) $this->use_signature,
+                'allow_post_template_choice' => (bool) $this->allow_post_template_choice,
                 'new_display_hours' => $this->new_display_hours,
                 'order_by' => $this->order_by instanceof \BackedEnum ? $this->order_by->value : ($this->order_by ?? 'created_at'),
                 'order_direction' => $this->order_direction instanceof \BackedEnum ? $this->order_direction->value : ($this->order_direction ?? 'desc'),
@@ -361,6 +401,8 @@ class BoardResource extends BaseApiResource
         return [
             'slug' => $this->slug,
             'name' => $this->getLocalizedName(),
+            // 하단 내용 — 사용자 목록 묶음과 같은 키
+            'content_tail' => $this->getLocalizedContentTail(),
             'type' => $this->type,
             'categories' => $this->categories ?? [],
             'show_category' => $this->hasCategories(),
@@ -382,6 +424,13 @@ class BoardResource extends BaseApiResource
                 'use_file_description' => (bool) $this->use_file_description,
                 'per_page' => $this->per_page,
                 'per_page_mobile' => $this->per_page_mobile ?? $this->per_page,
+                // 게시판 설정 소항목 — 사용자 목록 묶음과 같은 키를 둔다
+                'use_list_view' => (bool) $this->use_list_view,
+                'reply_order' => $this->reply_order,
+                'comment_lock_modify_count' => (int) ($this->comment_lock_modify_count ?? 0),
+                'comment_lock_delete_count' => (int) ($this->comment_lock_delete_count ?? 0),
+                'use_signature' => (bool) $this->use_signature,
+                'allow_post_template_choice' => (bool) $this->allow_post_template_choice,
                 'order_by' => $this->order_by instanceof \BackedEnum ? $this->order_by->value : ($this->order_by ?? 'created_at'),
                 'order_direction' => $this->order_direction instanceof \BackedEnum ? $this->order_direction->value : ($this->order_direction ?? 'desc'),
             ],

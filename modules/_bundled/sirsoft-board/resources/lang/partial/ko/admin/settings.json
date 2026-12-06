@@ -209,7 +209,18 @@
       "rss_item_count": "새 게시판이 물려받는 값입니다 (1~100).",
       "rss_content_length": "새 게시판이 물려받는 값입니다. 0 이면 전문 (0~5000).",
       "rss_cache_ttl": "피드 응답에 실리는 캐시 수명입니다. 리더와 중간 캐시가 이 시간만큼 같은 응답을 재사용합니다. 0 이면 매번 다시 확인합니다.",
-      "rss_feed_limit_total": "전체 통합 피드가 싣는 최대 항목 수입니다. 통합 피드는 게시판 수에 비례해 커지므로 게시판별 항목 수와 따로 둡니다."
+      "rss_feed_limit_total": "전체 통합 피드가 싣는 최대 항목 수입니다. 통합 피드는 게시판 수에 비례해 커지므로 게시판별 항목 수와 따로 둡니다.",
+      "content_tail": "목록 맨 아래(쪽 번호 밑)에 보입니다. 줄바꿈만 반영됩니다.",
+      "use_signature": "회원 글의 본문 아래에 서명이 보입니다. 회원 항목에서 서명을 끈 사이트에서는 보이지 않습니다.",
+      "use_ip_view": "끄면 지금처럼 관리 권한자에게만 보입니다.",
+      "ip_view_mask_octets": "일반 사용자에게 203.0.*.* 처럼 보입니다.",
+      "ip_view_targets": "글·답변글·댓글 중 어디에 보일지 게시판마다 정합니다.",
+      "use_search": "끄면 통합검색 결과와 게시판 선택 목록에서 빠집니다. 게시판 안 검색은 그대로 동작합니다.",
+      "allow_post_template_choice": "꺼도 기본 양식은 깔립니다. 운영자는 항상 고를 수 있습니다.",
+      "use_list_view": "글 아래에 같은 게시판 목록을 한 쪽 건수만큼 보입니다.",
+      "reply_order": "최신순으로 하면 원글 바로 아래에 최근 답변이 옵니다.",
+      "comment_lock_modify_count": "0 은 제한 없음입니다. 관리 권한자는 제한을 받지 않습니다.",
+      "comment_lock_delete_count": "0 은 제한 없음입니다. 관리 권한자는 제한을 받지 않습니다."
     },
     "use_comment_reaction": "댓글 반응 사용",
     "use_link": "링크 사용",
@@ -225,7 +236,18 @@
     "rss_item_count": "RSS 항목 수",
     "rss_content_length": "RSS 본문 길이",
     "rss_cache_ttl": "RSS 캐시 수명(초)",
-    "rss_feed_limit_total": "통합 RSS 항목 상한"
+    "rss_feed_limit_total": "통합 RSS 항목 상한",
+    "content_tail": "게시판 하단 내용",
+    "use_signature": "글쓴이 서명 보이기",
+    "use_ip_view": "글쓴이 IP 보이기",
+    "ip_view_mask_octets": "IP 가릴 자리 수",
+    "ip_view_targets": "IP 를 보여 줄 자리",
+    "use_search": "사이트 통합검색에 포함",
+    "allow_post_template_choice": "회원 양식 고르기 허용",
+    "use_list_view": "글 보기 아래에 목록 보이기",
+    "reply_order": "답변 순서",
+    "comment_lock_modify_count": "댓글 수 수정 잠금",
+    "comment_lock_delete_count": "댓글 수 삭제 잠금"
   },
   "options": {
     "date_display_format": {
@@ -282,6 +304,15 @@
     "new_secret_visibility": {
       "title": "제목 보이기",
       "hidden": "목록에서 제외"
+    },
+    "ip_view_mask_octets": {
+      "1": "뒤 1자리",
+      "2": "뒤 2자리",
+      "3": "뒤 3자리"
+    },
+    "reply_order": {
+      "oldest": "등록순 (오래된 답변 먼저)",
+      "newest": "최신순 (최근 답변 먼저)"
     }
   },
   "permissions_table": {
@@ -385,7 +416,18 @@
       "use_rss": "RSS 피드 사용",
       "rss_include_content": "RSS 본문 포함",
       "rss_item_count": "RSS 항목 수",
-      "rss_content_length": "RSS 본문 길이"
+      "rss_content_length": "RSS 본문 길이",
+      "content_tail": "게시판 하단 내용",
+      "use_signature": "글쓴이 서명 보이기",
+      "use_ip_view": "글쓴이 IP 보이기",
+      "ip_view_mask_octets": "IP 가릴 자리 수",
+      "ip_view_targets": "IP 를 보여 줄 자리",
+      "use_search": "사이트 통합검색에 포함",
+      "allow_post_template_choice": "회원 양식 고르기 허용",
+      "use_list_view": "글 보기 아래에 목록 보이기",
+      "reply_order": "답변 순서",
+      "comment_lock_modify_count": "댓글 수 수정 잠금",
+      "comment_lock_delete_count": "댓글 수 삭제 잠금"
     }
   },
   "bulk_apply_modal": {

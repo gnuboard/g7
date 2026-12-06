@@ -1,0 +1,110 @@
+feature: board_option_settings
+
+description: |
+  게시판 설정 소항목의 스키마·검증·저장·응답 계층 — 답변 순서, 글 보기 아래 목록,
+  게시판 하단 내용, 그리고 11개 설정의 기본값·일괄 적용·마이그레이션 왕복.
+
+  답변 순서는 형제 답변의 정렬 방향만 바꾼다(답변은 두 경우 모두 원글에 붙어 있다). 이전·다음글은
+  원글만 후보로 삼아 형제 답변을 정렬하는 자리가 없으므로 이 설정의 영향을 받지 않는다.
+  새 설정은 목록 응답(settings 하위)과 상세 응답(게시판 묶음 직속) **두 곳 모두**에 실린다.
+  기본값 11개는 basic_defaults 의 직속 키라 카테고리 1단계 array_merge 로 채워진다 —
+  저장 파일이 있는 기존 사이트도 백필 업그레이드 스텝 없이 새 키를 받는다.
+
+axes:
+  case:
+    - reply_order_01  # 기본값은_등록순이다
+    - reply_order_02  # 등록순은_오래된_답변이_먼저다
+    - reply_order_03
+    - reply_order_04  # 두_경우_모두_답변은_원글에_붙어_있다
+    - reply_order_05  # 깊이_2_답변_트리에서도_형제끼리만_방향이_바뀐다
+    - reply_order_06  # 원글_정렬이_오름차순이어도_답변_방향은_따로다
+    - reply_order_07  # 화이트리스트_밖_값은_저장_단계에서_막힌다
+    - option_response_01  # 하단_내용을_다국어로_저장한다
+    - option_response_02  # 목록_응답에는_현_언어_하단_내용이_실린다
+    - option_response_03  # 하단_내용이_비면_빈_글자다
+    - option_response_04  # 폼_응답에는_다국어_원본이_실린다
+    - option_response_05  # 상세_응답의_게시판_묶음에_아래_목록_설정과_한_쪽_건수가_실린다
+    - option_response_06  # 아래_목록이_꺼지면_상세_응답의_조건이_거짓이다
+    - option_response_07  # 새_설정은_목록_묶음과_상세_묶음_두_곳_모두에_실린다
+    - option_response_08  # 댓글_수_잠금은_0_이상_1000_이하다
+    - option_response_09  # IP_가릴_자리_수는_1_이상_3_이하다
+    - option_response_10  # IP_대상은_화이트리스트_안의_값만_받는다
+    - option_response_11  # IP_대상은_중복을_받지_않는다
+    - option_response_12
+    - option_response_13  # 토글은_불리언으로_저장된다
+    - option_response_14  # 기본값_파일에_11개_키가_모두_있다
+    - option_response_15  # 저장_파일이_새_키를_몰라도_병합으로_채워진다
+    - migration_01  # up_down_up_왕복에서_스키마가_같은_모양으로_돌아온다
+    - migration_02  # 왕복에서_기존_게시판_행이_보존된다
+    - migration_03  # DB_기본값은_검색만_켜짐이고_나머지_토글은_꺼짐이다
+    - migration_04  # 양식_표의_FK_는_게시판_삭제에_연쇄된다
+    - migration_05  # up_을_두_번_걸어도_같다
+    - bulk_apply_01  # 기본값으로_새_설정을_저장한다
+    - bulk_apply_02  # 기본값_저장도_범위_검증을_받는다
+    - bulk_apply_03  # 일괄_적용이_새_필드를_모든_게시판에_덮어쓴다
+    - bulk_apply_04  # 고르지_않은_필드는_그대로다
+    - bulk_apply_05  # 하단_내용도_일괄_적용된다
+    - bulk_apply_06  # 일괄_적용도_범위_검증을_받는다
+    - bulk_apply_07  # 화이트리스트_밖_필드는_일괄_적용에서_거부된다
+    - bulk_apply_08  # 기본값_화면이_보내는_토글_문자열도_받는다
+    - bulk_apply_09  # 새_게시판_등록_폼이_기본값의_하단_내용과_IP_대상을_실어_온다
+    - bulk_apply_10  # 하단_내용도_게시판_폼과_같은_글자_수_제한을_받는다
+    # 브라우저 흐름(Playwright board-option-defaults-screen)
+    - e2e_board_option_defaults_screen_saves_and_persists
+    - e2e_board_option_locale_and_readonly
+
+effects:
+  - reply_order_01
+  - reply_order_02
+  - reply_order_03
+  - reply_order_04
+  - reply_order_05
+  - reply_order_06
+  - reply_order_07
+  - option_response_01
+  - option_response_02
+  - option_response_03
+  - option_response_04
+  - option_response_05
+  - option_response_06
+  - option_response_07
+  - option_response_08
+  - option_response_09
+  - option_response_10
+  - option_response_11
+  - option_response_12
+  - option_response_13
+  - option_response_14
+  - option_response_15
+  - migration_01
+  - migration_02
+  - migration_03
+  - migration_04
+  - migration_05
+  - bulk_apply_01
+  - bulk_apply_02
+  - bulk_apply_03
+  - bulk_apply_04
+  - bulk_apply_05
+  - bulk_apply_06
+  - bulk_apply_07
+  - bulk_apply_08  # 환경설정 화면의 토글 문자열·선행 0 숫자가 기본값 저장에서 거부되지 않는다
+  - bulk_apply_09  # 새 게시판 등록 폼이 배열·다국어 기본값을 폴백이 아니라 저장값으로 받는다
+  - bulk_apply_10  # 기본값·일괄 적용의 하단 내용이 게시판 폼과 같은 로케일별 500자 제한을 받는다
+  # 브라우저 흐름(Playwright board-option-defaults-screen)
+  - e2e_defaults_screen_renders_new_fields  # 기본값 화면에 새 칸 전부가 선다(보여 줄 자리 포함)
+  - e2e_defaults_screen_locks_ip_children  # 기본값 화면은 연동 잠금을 쓰지 않는다 — IP 가 꺼져도 고칠 수 있다
+  - e2e_defaults_screen_saves_toggle_strings  # 화면이 보낸 값으로 저장이 2xx 다
+  - e2e_defaults_screen_persists_after_reload  # 새로고침해도 저장값이 남는다
+  - e2e_board_option_locale_en_no_key_leak  # 영어로 열어도 새 칸 11자리에 번역 키가 새지 않는다
+  - e2e_board_option_locale_ja_no_key_leak  # 일본어도 같다
+  - e2e_board_option_readonly_locks_fields  # 설정 읽기 전용 운영자에게 새 칸·양식 단추·저장이 모두 잠긴다
+  - e2e_board_option_readonly_rejects_template_post  # 그 운영자의 양식 등록 요청은 403 이다
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/ReplyOrderTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/BoardOptionSettingsTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Migrations/BoardOptionColumnsMigrationTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Admin/BoardOptionBulkApplyTest.php
+  - modules/_bundled/sirsoft-board/tests/Playwright/specs/admin/board-option-defaults-screen.spec.ts
+  - modules/_bundled/sirsoft-board/tests/Playwright/specs/admin/board-option-locale-and-readonly.spec.ts

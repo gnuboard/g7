@@ -1,0 +1,53 @@
+feature: board_comment_lock
+
+description: |
+  게시판 설정 「댓글이 이만큼 달리면 글쓴이가 수정/삭제 못 함」. 임계값 0 은 제한 없음이고,
+  살아 있는 댓글 수(board_posts.comments_count — 대댓글·블라인드 댓글 포함, 소프트 삭제 제외)가
+  임계값에 이르면 글쓴이의 수정·삭제·첨부 추가·본문 이미지 추가·첨부 삭제·첨부 순서 변경
+  여섯 경로가 모두 422 로 막힌다(첨부 삭제·순서 변경은 2026-12-04 결정으로 더했다).
+  판정은 PostModifyGate 한 자리에 있고, 관리자 경로의 「본인 글」 분기와 일괄 삭제도 같은 판정을 쓴다.
+  관리 권한자(admin.manage)는 잠금을 받지 않는다.
+
+  축은 `case` 하나다 — 값이 시험 메서드와 1:1 이다. 축을 넓게 선언하면 재지 않은 조합까지
+  약속하게 되므로, 실제로 잰 경우만 값으로 둔다.
+
+axes:
+  case:
+    - comment_lock_01  # 임계값_0_이면_댓글이_많아도_수정된다
+    - comment_lock_02  # 댓글_수가_임계값보다_적으면_수정된다
+    - comment_lock_03  # 댓글_수가_임계값과_같으면_422_이고_글이_바뀌지_않는다
+    - comment_lock_04  # 수정_임계값과_삭제_임계값은_서로_독립이다
+    - comment_lock_05  # 삭제_임계값에_걸리면_삭제가_422_이고_글이_남는다
+    - comment_lock_06  # 잠긴_글에_첨부를_더하면_422_다
+    - comment_lock_07  # 잠긴_글에_본문_이미지를_더하면_422_다
+    - comment_lock_08  # 비회원_글도_같은_사유로_막힌다
+    - comment_lock_09  # 관리_권한자는_잠금과_무관하게_수정된다
+    - comment_lock_10  # 관리자_경로의_본인_글_분기는_잠금을_받는다
+    - comment_lock_11  # 관리_권한자의_일괄_삭제는_잠긴_글도_지운다
+    - comment_lock_12  # 잠긴_글의_첨부를_지우면_422_다
+    - comment_lock_13  # 잠긴_글의_첨부_순서를_바꾸면_422_다
+    # 브라우저 흐름(Playwright board-comment-lock)
+    - e2e_comment_lock_hides_edit_and_rejects_update
+
+effects:
+  - comment_lock_01
+  - comment_lock_02
+  - comment_lock_03
+  - comment_lock_04
+  - comment_lock_05
+  - comment_lock_06
+  - comment_lock_07
+  - comment_lock_08
+  - comment_lock_09
+  - comment_lock_10
+  - comment_lock_11
+  - comment_lock_12
+  - comment_lock_13
+  # 브라우저 흐름(Playwright board-comment-lock)
+  - e2e_comment_lock_hides_edit_link  # 잠긴 글에서 글쓴이에게 수정 링크가 사라진다
+  - e2e_comment_lock_shows_notice  # 그 자리에 잠금 안내가 한 줄 뜼다
+  - e2e_comment_lock_rejects_update_422  # 같은 수정을 API 로 보내도 422 이고 제목이 불변이다
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/CommentLockTest.php
+  - modules/_bundled/sirsoft-board/tests/Playwright/specs/user/board-comment-lock.spec.ts

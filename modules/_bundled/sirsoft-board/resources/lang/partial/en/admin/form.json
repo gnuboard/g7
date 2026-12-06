@@ -11,7 +11,8 @@
     "permissions": "Permission Settings",
     "list": "List Settings",
     "post": "Post Settings",
-    "notification": "Notification Settings"
+    "notification": "Notification Settings",
+    "post_templates": "Templates"
   },
   "fields": {
     "name": "Board Name",
@@ -209,13 +210,43 @@
     "rss_content_length": {
       "label": "Content length",
       "hint": "Maximum characters of the body carried in the feed. Longer bodies are cut and get an ellipsis (…). 0 carries the full text (0–5000)."
+    },
+    "content_tail": "Board Footer Content",
+    "use_signature": "Show Author Signature",
+    "use_ip_view": "Show Author IP",
+    "ip_view_mask_octets": "Masked Octets",
+    "ip_view_targets": "Display Targets",
+    "use_search": "Include in Site Search",
+    "use_list_view": "Show Post List Below Post View",
+    "allow_post_template_choice": "Let members pick a template when writing",
+    "ip_view_mask_octets_options": {
+      "one": "Last 1 octet",
+      "two": "Last 2 octets",
+      "three": "Last 3 octets"
+    },
+    "reply_order": {
+      "label": "Reply Order",
+      "hint": "With newest first, the most recent reply appears right under the original post. Prev/next navigation moves only between original posts, so this setting does not affect it.",
+      "options": {
+        "oldest": "Oldest first",
+        "newest": "Newest first"
+      }
+    },
+    "comment_lock_modify_count": {
+      "label": "Lock editing when comments reach",
+      "hint": "0 means no limit. Board managers are not affected."
+    },
+    "comment_lock_delete_count": {
+      "label": "Lock deleting when comments reach",
+      "hint": "0 means no limit. Board managers are not affected."
     }
   },
   "placeholders": {
     "name": "e.g., Notice Board",
     "slug": "e.g., notice (letters, numbers, hyphens only)",
     "description": "Briefly describe the purpose of this board",
-    "select_type": "Select board type"
+    "select_type": "Select board type",
+    "content_tail": "Notice shown at the bottom of the list"
   },
   "descriptions": {
     "slug": "Used for URL and table name (letters, numbers, hyphens only)",
@@ -230,7 +261,14 @@
     "use_scrap": "Enable the scrap feature that lets members save posts to their personal collection",
     "use_reaction": "Enable reactions such as recommend/not recommend on posts",
     "type": "Board types can be managed in Settings > Basic Settings.",
-    "use_comment_reaction": "Show reaction buttons on comments too. Works only on boards where \"Enable Reactions\" is on."
+    "use_comment_reaction": "Show reaction buttons on comments too. Works only on boards where \"Enable Reactions\" is on.",
+    "content_tail": "Shown at the bottom of the list, below the pagination. Only line breaks are kept.",
+    "use_signature": "Shows the member's signature below the body of their posts. Hidden on sites where the signature member field is disabled.",
+    "use_ip_view": "When off, the IP stays visible to board managers only, as it is today.",
+    "ip_view_targets": "Regular visitors see something like 203.0.*.*. Board managers keep seeing the full address.",
+    "use_search": "When off, this board drops out of site search results and the board picker. Search inside the board keeps working.",
+    "use_list_view": "Shows the board list below the post, as many rows as the per-page count.",
+    "allow_post_template_choice": "The default template is still prefilled when off. Administrators can always pick one."
   },
   "options": {
     "secret_mode": {
@@ -386,5 +424,55 @@
   "sections": {
     "board_new": "New Posts List",
     "board_rss": "RSS Feed"
+  },
+  "post_templates": {
+    "title": "Post Templates",
+    "description": "Templates prefilled into the post body, per board. Only one template can be the default.",
+    "requires_save": "Save the board first. Templates can be added after saving.",
+    "empty": "No templates yet.",
+    "add": "Add Template",
+    "count": "Templates: {{current}} of {{max}}",
+    "save_success": "Template saved.",
+    "delete_title": "Delete Template",
+    "delete_confirm": "Delete the template \"{{name}}\". This cannot be undone.",
+    "delete_success": "Template deleted.",
+    "columns": {
+      "is_active": "Active",
+      "is_default": "Default",
+      "name": "Name",
+      "content_mode": "Mode",
+      "sort_order": "Order",
+      "actions": "Actions"
+    },
+    "content_mode": {
+      "text": "Plain text",
+      "html": "HTML"
+    },
+    "modal": {
+      "add_title": "Add Template",
+      "edit_title": "Edit Template"
+    },
+    "fields": {
+      "name": "Name",
+      "content_mode": "Mode",
+      "content": "Content",
+      "is_active": "Active",
+      "is_default": "Set as default",
+      "sort_order": "Sort order"
+    },
+    "placeholders": {
+      "name": "e.g. Product inquiry",
+      "content": "Content prefilled into the post body"
+    },
+    "hints": {
+      "content_mode": "With HTML, only allowed tags survive saving. Plain text is stored as typed. The editor below is rebuilt in the chosen mode.",
+      "is_default": "One default template per board. Setting another as default clears this one.",
+      "rich_editor": "The editor stores what you format, as HTML. Only allowed tags survive saving."
+    }
+  },
+  "ip_view_targets": {
+    "post": "Posts",
+    "reply": "Replies",
+    "comment": "Comments"
   }
 }

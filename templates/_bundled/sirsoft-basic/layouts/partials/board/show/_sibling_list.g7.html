@@ -1,0 +1,22 @@
+<!-- 글 보기 아래 목록 — 지금 보고 있는 글이 속한 게시판의 목록을 글 아래(댓글 뒤, 화면 맨 끝)에 보인다. 목록 화면의 유형별 렌더러를 재사용하지 않는 이유: 갤러리·카드 격자가 글 아래에 끼면 보기 흐름이 끊긴다. 번호·제목·작성자·날짜 네 칸으로 고정해 세 유형 모두에서 같은 모양이 되게 한다. -->
+<partial description="Board Show - Sibling Post List">
+  <div data-ref="sibling_list_section" data-if="{{post?.data?.board?.use_list_view === true &amp;&amp; (siblingPosts?.data?.data?.length ?? 0) > 0}}" class="mt-6 bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+    <h2 data-ref="sibling_list_heading" class="px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-200 border-b border-gray-200 dark:border-gray-700">$t:board.sibling_list.heading</h2>
+    <ul data-ref="sibling_list" class="divide-y divide-gray-100 dark:divide-gray-700">
+      <li data-each="sibling, siblingIdx in {{siblingPosts?.data?.data ?? []}}" data-ref="sibling_list_item_{{siblingIdx}}" class="px-4 py-2.5">
+        <!-- 지금 보는 글은 굵게 + aria-current 로 알린다 — 보조기기 사용자에게도 「여기」가 전해져야 한다.
+          이동은 목록 행과 같은 방식이다: 평범한 링크에 :mergeQuery 를 둬 들어왔을 때의 쪽·검색 조건을
+          그대로 이어 간다(목록으로 돌아갈 길을 지킨다). -->
+        <a data-ref="sibling_list_link_{{siblingIdx}}" href="/board/{{route?.slug}}/{{sibling?.id}}" :mergeQuery="true" aria-current="{{String(sibling?.id) === String(route?.id) ? 'page' : ''}}" class="flex items-center gap-3 text-sm hover:underline {{String(sibling?.id) === String(route?.id) ? 'font-bold text-gray-900 dark:text-white' : 'text-gray-700 dark:text-gray-300'}}">
+          <span data-ref="sibling_list_no_{{siblingIdx}}" class="w-10 shrink-0 text-right text-xs text-muted">{{sibling.number ?? sibling.id}}</span>
+          <span data-ref="sibling_list_title_{{siblingIdx}}" class="flex-1 truncate">{{sibling.title}}</span>
+          <!-- 좁은 화면에서는 작성자를 접어 줄인다. `<responsive>` 는 **자기 부모의** 폭별 클래스를 주는 혼자 노드라,
+            다른 칸을 거느린 자리에서 자식을 감싸면 그 칸들이 통째 사라진다(2026-12-03 실측: 번호·제목·날짜가 DOM 에서
+            모두 빠지고 작성자 한 칸만 남았다). 선례는 게시판 관리 링크 줄의 `class="hidden"` + `<responsive class="inline"/>` 다. -->
+          <span data-ref="sibling_list_author_{{siblingIdx}}" class="hidden"><responsive on="640-" class="block w-24 shrink-0 truncate text-xs text-muted"/>{{sibling.author?.name ?? ''}}</span>
+          <span data-ref="sibling_list_date_{{siblingIdx}}" class="w-20 shrink-0 text-right text-xs text-muted">{{sibling.created_at_formatted ?? sibling.created_at}}</span>
+        </a>
+      </li>
+    </ul>
+  </div>
+</partial>

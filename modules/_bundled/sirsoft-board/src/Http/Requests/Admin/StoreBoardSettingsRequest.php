@@ -5,12 +5,14 @@ namespace Modules\Sirsoft\Board\Http\Requests\Admin;
 use App\Models\Attachment;
 use App\Models\Role;
 use App\Rules\LocaleRequiredTranslatable;
+use App\Rules\TranslatableField;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
-use Modules\Sirsoft\Board\Enums\ReplyDeletePolicy;
 use Modules\Sirsoft\Board\Enums\NewSecretVisibility;
+use Modules\Sirsoft\Board\Enums\ReplyDeletePolicy;
 use Modules\Sirsoft\Board\Enums\SecretReplyVisibility;
+use Modules\Sirsoft\Board\Http\Requests\Concerns\DefinesBoardOptionRules;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ProvidesFallbackRuleMessages;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ReadsBoardLimits;
 use Modules\Sirsoft\Board\Models\ReactionType;
@@ -25,6 +27,7 @@ use Modules\Sirsoft\Board\Services\ReactionTypeService;
  */
 class StoreBoardSettingsRequest extends FormRequest
 {
+    use DefinesBoardOptionRules;
     use ProvidesFallbackRuleMessages;
     use ReadsBoardLimits;
 
@@ -76,6 +79,10 @@ class StoreBoardSettingsRequest extends FormRequest
             'attachment_settings.purge_retention_days',
             'privacy_retention.ip_retention_days',
             'privacy_retention.guest_retention_days',
+            // 게시판 설정 소항목 — 게시판 폼과 같은 정규화를 기본값 화면에도 둔다.
+            'basic_defaults.comment_lock_modify_count',
+            'basic_defaults.comment_lock_delete_count',
+            'basic_defaults.ip_view_mask_octets',
         ];
 
         $booleanFields = [
@@ -99,6 +106,12 @@ class StoreBoardSettingsRequest extends FormRequest
             'seo.seo_post_detail',
             'attachment_settings.purge_enabled',
             'privacy_retention.enabled',
+            // 게시판 설정 소항목 — 게시판 폼(StoreBoardRequest·UpdateBoardRequest)과 같은 목록을
+            // 기본값 화면에도 둔다. Toggle 컴포넌트가 "on"/"off" 문자열을 보내면 `boolean` 규칙이 거부한다.
+            ...array_map(
+                static fn (string $field): string => 'basic_defaults.'.$field,
+                $this->boardOptionBooleanFields()
+            ),
         ];
 
         $data = $this->all();
@@ -244,6 +257,12 @@ class StoreBoardSettingsRequest extends FormRequest
             // RSS 응답 캐시 수명(초)과 통합 피드 항목 상한 — 게시판별이 아니라 모듈 한 값이다
             'basic_defaults.rss_cache_ttl' => ['nullable', 'integer', 'min:0', 'max:86400'],
             'basic_defaults.rss_feed_limit_total' => ['nullable', 'integer', 'min:1', 'max:200'],
+            // 게시판 설정 소항목 — 게시판 등록·수정과 같은 트레이트의 규칙을 쓴다
+            ...$this->boardOptionRules('basic_defaults.', false),
+            // 하단 내용 기본값은 다국어 배열 그대로 받는다
+            // 게시판 폼(Store/UpdateBoardRequest)과 같은 로케일별 500자 제한을 쓴다 — 들어오는 문에 따라
+            // 제한이 달라지면 같은 칸인데 기본값 화면으로만 긴 글이 들어간다(2026-12-04 결정)
+            'basic_defaults.content_tail' => ['nullable', 'array', new TranslatableField(maxLength: 500)],
             'basic_defaults.max_comment_depth' => ['nullable', 'integer', "min:{$maxCommentDepthMin}", "max:{$maxCommentDepthMax}"],
             'basic_defaults.comment_order' => ['nullable', 'string', 'in:ASC,DESC'],
             'basic_defaults.show_view_count' => ['nullable', 'boolean'],
@@ -459,6 +478,12 @@ class StoreBoardSettingsRequest extends FormRequest
             'basic_defaults.rss_content_length' => __('sirsoft-board::validation.new_rss_attributes.rss_content_length'),
             'basic_defaults.rss_cache_ttl' => __('sirsoft-board::validation.new_rss_attributes.rss_cache_ttl'),
             'basic_defaults.rss_feed_limit_total' => __('sirsoft-board::validation.new_rss_attributes.rss_feed_limit_total'),
+            // 게시판 설정 소항목 기본값 — 같은 이유로 키별 명시
+            ...$this->boardOptionAttributes('basic_defaults.'),
+            // 삭제 첨부 영구 정리 — 라벨은 attributes.settings 묶음에 있지만 그 조회가 동적이라
+            // 정적 검사가 따라가지 못한다. 같은 라벨을 명시로 참조한다(새글·RSS 와 같은 이유)
+            'attachment_settings.purge_enabled' => __('sirsoft-board::validation.attributes.settings')['attachment_settings.purge_enabled'] ?? 'attachment_settings.purge_enabled',
+            'attachment_settings.purge_retention_days' => __('sirsoft-board::validation.attributes.settings')['attachment_settings.purge_retention_days'] ?? 'attachment_settings.purge_retention_days',
             // 개인정보 보유기간 — 키별로 명시해 오류 문구에 필드 키가 노출되지 않게 한다
             'privacy_retention.enabled' => __('sirsoft-board::validation.privacy_retention_attributes.enabled'),
             'privacy_retention.ip_retention_days' => __('sirsoft-board::validation.privacy_retention_attributes.ip_retention_days'),

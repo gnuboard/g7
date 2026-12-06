@@ -256,5 +256,8 @@
     "column_reason": "Failure Reason",
     "no_failed_items": "No failed items.",
     "process_available_only": "Process Available Items Only"
+  },
+  "cell": {
+    "view_member": "View member"
   }
 }

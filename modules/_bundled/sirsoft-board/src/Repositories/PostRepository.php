@@ -24,6 +24,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
 use Modules\Sirsoft\Board\Enums\PostStatus;
+use Modules\Sirsoft\Board\Enums\ReplyOrder;
 use Modules\Sirsoft\Board\Enums\TriggerType;
 use Modules\Sirsoft\Board\Models\Attachment;
 use Modules\Sirsoft\Board\Models\Board;
@@ -954,6 +955,34 @@ class PostRepository implements PostRepositoryInterface
     }
 
     /**
+     * 게시판의 「답변 순서」 설정을 SQL 정렬 방향으로 바꿉니다.
+     *
+     * 목록 조립부(답글 레벨 조회)와 병합 단계가 같은 값을 쓰도록 한 자리에 둡니다.
+     *
+     * **이전·다음글은 이 값을 쓰지 않습니다.** `getAdjacentPosts()` 의 후보 집합은
+     * `whereNull('parent_id')` 로 **원글만** 이라 형제 답변을 정렬하는 자리가 없습니다 —
+     * 답변 순서를 바꿔도 원글 사이의 이동 순서는 달라지지 않습니다(답변은 이전·다음글
+     * 이동 대상이 아니라는 종전 동작이 그대로입니다).
+     *
+     * @param  Board|int|null  $board  게시판 모델 (ID·null 이면 기본값 등록순)
+     * @return string 'asc'(등록순) 또는 'desc'(최신순)
+     */
+    private function replyOrderDirection($board): string
+    {
+        if (! $board instanceof Board) {
+            return ReplyOrder::Oldest->direction();
+        }
+
+        $order = $board->reply_order;
+
+        if ($order instanceof ReplyOrder) {
+            return $order->direction();
+        }
+
+        return (ReplyOrder::tryFrom((string) $order) ?? ReplyOrder::Oldest)->direction();
+    }
+
+    /**
      * 이전 또는 다음 게시글을 조회합니다. (인덱스 최적화)
      *
      * OR 조건은 MySQL 옵티마이저가 인덱스를 사용하지 못하므로,
@@ -1217,6 +1246,11 @@ class PostRepository implements PostRepositoryInterface
         $replyCap = PaginationLimits::resultCap('board.reply_tree');
         $allReplies = collect([]);
 
+        // 형제 답변 정렬 방향 — 게시판 설정 「답변 순서」(oldest: 등록순, newest: 최신순).
+        // 레벨 조회와 아래 병합 단계가 **같은 값**을 쓴다. 한쪽만 바꾸면 조회 순서와 트리 순서가
+        // 어긋나고, 상한(replyCap)에 걸릴 때 어느 답변이 잘리는지도 달라진다.
+        $replyDirection = $this->replyOrderDirection($board);
+
         if (! empty($parentIds)) {
             $currentLevelIds = $parentIds;
             $seenIds = array_flip($parentIds);
@@ -1225,7 +1259,7 @@ class PostRepository implements PostRepositoryInterface
                 $levelQuery = Post::query()
                     ->where('board_id', $boardId)
                     ->whereIn('parent_id', $currentLevelIds)
-                    ->orderBy('id', 'asc');
+                    ->orderBy('id', $replyDirection);
 
                 if ($withTrashed) {
                     $levelQuery->withTrashed();
@@ -1277,7 +1311,8 @@ class PostRepository implements PostRepositoryInterface
         //
         // 부모별로 한 번만 그룹지어 둔다. 노드마다 전체 컬렉션을 where 로 훑으면
         // 답글 수의 제곱에 비례해 비교가 늘어난다.
-        $repliesByParent = $replies->sortBy('id')->groupBy('parent_id');
+        $repliesByParent = ($replyDirection === 'desc' ? $replies->sortByDesc('id') : $replies->sortBy('id'))
+            ->groupBy('parent_id');
         $mergedItems = collect([]);
 
         $appendReplies = function (int $postId) use (&$appendReplies, &$mergedItems, $repliesByParent): void {

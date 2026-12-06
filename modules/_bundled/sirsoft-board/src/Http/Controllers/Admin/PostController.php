@@ -25,11 +25,15 @@ use Modules\Sirsoft\Board\Http\Requests\UpdatePostRequest;
 use Modules\Sirsoft\Board\Http\Resources\BoardResource;
 use Modules\Sirsoft\Board\Http\Resources\PostCollection;
 use Modules\Sirsoft\Board\Http\Resources\PostResource;
+use Modules\Sirsoft\Board\Http\Resources\PostTemplateResource;
+use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Services\PostContentMediaService;
 use Modules\Sirsoft\Board\Services\PostService;
+use Modules\Sirsoft\Board\Services\PostTemplateService;
 use Modules\Sirsoft\Board\Services\ReactionService;
 use Modules\Sirsoft\Board\Services\ReportService;
+use Modules\Sirsoft\Board\Support\PostModifyGate;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
@@ -300,7 +304,7 @@ class PostController extends AdminBaseController
             }
         } else {
             // 일반 게시글: admin.manage (타인 글) 또는 admin.write (본인 글)
-            if ($response = $this->authorizePostModification($slug, $post->user_id)) {
+            if ($response = $this->authorizePostModification($slug, $post->user_id, $post, PostModifyGate::ACTION_MODIFY)) {
                 return $response;
             }
         }
@@ -391,7 +395,7 @@ class PostController extends AdminBaseController
             }
         } else {
             // 일반 게시글: admin.manage (타인 글) 또는 admin.write (본인 글)
-            if ($response = $this->authorizePostModification($slug, $post->user_id)) {
+            if ($response = $this->authorizePostModification($slug, $post->user_id, $post, PostModifyGate::ACTION_DELETE)) {
                 return $response;
             }
         }
@@ -554,11 +558,13 @@ class PostController extends AdminBaseController
                 $parentId = (int) $request->get('parent_id');
                 $parentPost = $this->postService->getPost($slug, $parentId);
 
-                // 답변글 기본값 설정
+                // 답변글 기본값 설정 — 기본 양식을 본문에 미리 깐다
+                $default = app(PostTemplateService::class)->defaultContentFor($board);
+
                 $formData = [
                     'title' => 'Re: '.$parentPost->title,
-                    'content' => '',
-                    'content_mode' => 'text',
+                    'content' => $default['content'],
+                    'content_mode' => $default['content_mode'],
                     'category' => $parentPost->category ?? null,
                     'is_notice' => false,
                     'is_secret' => $parentPost->is_secret ?? false,
@@ -567,16 +573,28 @@ class PostController extends AdminBaseController
             }
             // 생성 모드: 빈 폼 데이터
             else {
+                $default = app(PostTemplateService::class)->defaultContentFor($board);
+
                 $formData = [
                     'title' => '',
-                    'content' => '',
-                    'content_mode' => 'text',
+                    'content' => $default['content'],
+                    'content_mode' => $default['content_mode'],
                     'category' => null,
                     'is_notice' => false,
                     'is_secret' => $board->secret_mode->value === 'always',
                     'parent_id' => null,
                 ];
             }
+
+            // 양식 고르기는 **관리자에게 항상 허용**이다 — 회원 선택을 꺼 둔 게시판에서도 운영자는
+            // 드롭다운을 본다(제품 결정). 수정 모드에만 싣지 않는다(쓰던 글을 양식으로 덮지 않는다).
+            $formData['post_templates'] = $request->filled('post_id')
+                ? []
+                : app(PostTemplateService::class)
+                    ->listFor($board, onlyActive: true)
+                    ->map(fn ($template) => (new PostTemplateResource($template))->toUserArray())
+                    ->values()
+                    ->all();
 
             return $this->success('sirsoft-board::messages.posts.form_data_retrieved', $formData);
         } catch (ModelNotFoundException $e) {
@@ -647,7 +665,9 @@ class PostController extends AdminBaseController
                 $metaData['author'] = $postData['author'] ?? null;
                 $metaData['created_at'] = $postData['created_at'] ?? null;
                 // 저장(PUT)과 같은 판정 — 남의 글(또는 비회원 글)을 관리 권한 없이 열면 폼을 읽기 전용으로 잠그는 근거
-                $metaData['can_modify'] = $this->authorizePostModification($slug, $post->user_id) === null;
+                // 화면이 수정 버튼을 그릴지 — 저장 거절과 같은 판정(댓글 수 잠금 포함)이라
+                // 버튼이 보이는데 저장이 422 로 끝나는 어긋남이 생기지 않는다
+                $metaData['can_modify'] = $this->authorizePostModification($slug, $post->user_id, $post, PostModifyGate::ACTION_MODIFY) === null;
                 $metaData['attachments'] = $postData['attachments'] ?? [];
 
                 // 수정 시 원글 정보가 있으면 포함
@@ -704,10 +724,16 @@ class PostController extends AdminBaseController
      *
      * @param  string  $slug  게시판 슬러그
      * @param  int|null  $postUserId  게시글 작성자 ID (비회원은 null)
+     * @param  Post|null  $post  대상 게시글 (댓글 수 잠금 판정용 — 넘기지 않으면 잠금을 보지 않는다)
+     * @param  string  $action  동작 (modify|delete)
      * @return JsonResponse|null 권한이 없으면 JsonResponse, 있으면 null
      */
-    private function authorizePostModification(string $slug, ?int $postUserId): ?JsonResponse
-    {
+    private function authorizePostModification(
+        string $slug,
+        ?int $postUserId,
+        ?Post $post = null,
+        string $action = PostModifyGate::ACTION_MODIFY
+    ): ?JsonResponse {
         // admin.manage 권한이 있으면 모든 글 수정/삭제 가능
         if ($this->checkBoardPermission($slug, 'admin.manage')) {
             return null;
@@ -720,10 +746,48 @@ class PostController extends AdminBaseController
 
         // admin.posts.write 권한이 있고 본인 글이면 수정/삭제 가능
         if ($this->checkBoardPermission($slug, 'admin.posts.write') && $this->isPostOwner($postUserId)) {
+            // 이 분기는 「관리 권한자」가 아니라 「본인 글을 다루는 작성자」다 — 사용자 경로와 같은
+            // 댓글 수 잠금을 받는다(admin.manage 분기는 위에서 이미 통과했다).
+            if ($post !== null && $this->commentLockDenies($slug, $post, $action)) {
+                return $this->error(
+                    $action === PostModifyGate::ACTION_DELETE
+                        ? 'sirsoft-board::messages.posts.comment_lock_delete_denied'
+                        : 'sirsoft-board::messages.posts.comment_lock_modify_denied',
+                    422,
+                    ['code' => 'comment_locked'],
+                    [
+                        'count' => (int) $post->comments_count,
+                        'threshold' => $action === PostModifyGate::ACTION_DELETE
+                            ? (int) $post->board?->comment_lock_delete_count
+                            : (int) $post->board?->comment_lock_modify_count,
+                    ]
+                );
+            }
+
             return null;
         }
 
         return $this->forbidden('sirsoft-board::messages.permission.denied');
+    }
+
+    /**
+     * 관리자 「본인 글」 분기에서 댓글 수 잠금에 걸리는지 판정합니다.
+     *
+     * 판정식 자체는 사용자 경로와 같은 자리(`PostModifyGate`)를 쓴다 — 두 경로에 베껴 두면
+     * 한쪽만 고쳐 다른 쪽이 조용히 느슨해진다.
+     *
+     * @param  string  $slug  게시판 슬러그
+     * @param  Post  $post  대상 게시글
+     * @param  string  $action  동작 (modify|delete)
+     * @return bool 잠금에 걸리면 true
+     */
+    private function commentLockDenies(string $slug, Post $post, string $action): bool
+    {
+        if (! $post->relationLoaded('board') && $post->board === null) {
+            return false;
+        }
+
+        return app(PostModifyGate::class)->commentLockDenies($post, $action);
     }
 
     /**

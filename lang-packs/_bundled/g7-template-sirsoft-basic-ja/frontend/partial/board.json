@@ -87,7 +87,8 @@
     "report_notice_content": "虚偽の通報の場合は制裁を受ける可能性があります。通報内容は管理者が検討した後に処理されます。",
     "report_target_comment": "通報するコメント",
     "notice": "お知らせ",
-    "secret": "秘密の投稿"
+    "secret": "秘密の投稿",
+    "comment_lock_notice": "コメントが {{count}}件ついているため、この投稿の編集・削除が制限されます。"
   },
   "comment": {
     "title": "コメント",
@@ -208,7 +209,15 @@
     "link_title_label": "リンク{{n}}の表示名",
     "link_url_placeholder": "https://",
     "link_title_placeholder": "表示名（任意）",
-    "attachment_description_placeholder": "ファイルの説明（任意）"
+    "attachment_description_placeholder": "ファイルの説明（任意）",
+    "post_template": {
+      "label": "テンプレート",
+      "placeholder": "テンプレートを選択",
+      "hint": "選ぶと本文にテンプレートが入ります。入力済みの内容がある場合は先に確認します。",
+      "replace_title": "テンプレートの差し替え",
+      "replace_message": "入力した内容が消えます。よろしいですか？",
+      "replace_confirm": "差し替える"
+    }
   },
   "popular": {
     "title": "人気投稿",
@@ -309,5 +318,8 @@
     "label": "RSS",
     "link": "この掲示板の RSS フィード (新しいタブ)",
     "all_link": "全掲示板の RSS フィード (新しいタブ)"
+  },
+  "sibling_list": {
+    "heading": "この掲示板の投稿"
   }
 }

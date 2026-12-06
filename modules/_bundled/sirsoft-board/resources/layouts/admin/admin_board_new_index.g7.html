@@ -90,18 +90,30 @@
         <column field="author" :sortable="false" header="$t:sirsoft-board.admin.new.columns.author">
           <cell>
             <div class="board-flex-center board:gap-2 board:min-w-0">
-              <!-- 작성자 이름 클릭 → 그 회원으로 검색(회원 uuid). 숫자 번호를 쓰지 않는 이유는 사용자 화면과 같다 -->
-              <a data-if="{{!row.author?.is_guest &amp;&amp; (row.author?.uuid ?? '') !== ''}}" href="/admin/boards/new?user={{row.author?.uuid}}" class="board:text-sm board-text-heading board:min-w-0 board:wrap-anywhere board:hover:underline">
-                <on type="click">
-                  <set-state target="global" :selectedIds="[]"/>
-                  <set-state target="local" authorQuery="{{row.author?.uuid}}"/>
-                  <navigate path="/admin/boards/new" :mergeQuery="true">
-                    <query user="{{row.author?.uuid}}" page=""/>
-                  </navigate>
+              <!-- 작성자 이름을 누르면 회원 메뉴가 열린다(2026-12-05 결정) — 글 목록·반응·스크랩과 같은
+                꼴이다. 「이 회원으로 검색」은 종전 그대로 회원 uuid 로 건다(숫자 번호를 쓰지 않는 이유는
+                사용자 화면과 같다). 「회원정보 보기」는 새 탭이라 이 목록의 검색 조건을 잃지 않는다. -->
+              <action-menu data-type="composite" data-if="{{!row.author?.is_guest &amp;&amp; !!row.author?.uuid}}" position="right">
+                <prop name="items">
+                  <item href="/admin/users/{{row.author?.uuid}}" target="_blank" id="view_member" label="$t:sirsoft-board.admin.new.cell.view_member" iconName="user"/>
+                  <item id="search_member" label="$t:sirsoft-board.admin.new.cell.search_member" iconName="magnifying-glass"/>
+                </prop>
+                <on event="onItemClick">
+                  <switch>
+                    <case when="search_member">
+                      <sequence>
+                        <set-state target="global" :selectedIds="[]"/>
+                        <set-state target="local" authorQuery="{{row.author?.uuid}}"/>
+                        <navigate path="/admin/boards/new" :mergeQuery="true">
+                          <query user="{{row.author?.uuid}}" page=""/>
+                        </navigate>
+                      </sequence>
+                    </case>
+                  </switch>
                 </on>
-                {{row.author?.name ?? ''}}
-              </a>
-              <span data-if="{{row.author?.is_guest || (row.author?.uuid ?? '') === ''}}" class="board:text-sm board-text-body board:min-w-0 board:wrap-anywhere">{{row.author?.name ?? ''}}</span>
+                <span title="{{row.author?.email ?? ''}}" class="board:text-sm board-text-heading board:min-w-0 board:wrap-anywhere board:cursor-pointer board:hover:underline">{{row.author?.name ?? ''}}</span>
+              </action-menu>
+              <span data-if="{{row.author?.is_guest || !row.author?.uuid}}" class="board:text-sm board-text-body board:min-w-0 board:wrap-anywhere">{{row.author?.name ?? ''}}</span>
               <badge data-type="composite" data-if="{{row.author?.is_guest}}" color="gray" size="sm">$t:sirsoft-board.admin.new.badges.guest</badge>
             </div>
           </cell>

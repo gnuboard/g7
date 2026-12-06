@@ -34,6 +34,7 @@ const EXCLUDED: Record<string, string> = {
     "resources/layouts/admin/admin_board_new_index.json#refresh_button": "W6 새로고침 — 이동 뒤 주소(경로+쿼리)가 지금과 같다(:mergeQuery + 빈 query)",
     "resources/layouts/admin/admin_board_posts_index.json#refresh_button": "W6 새로고침 — 이동 뒤 주소(경로+쿼리)가 지금과 같다(:mergeQuery + 빈 query)",
     "resources/layouts/admin/admin_board_posts_index.json#reset_button": "W6 필터 초기화",
+    "resources/layouts/admin/admin_board_posts_index.json#ActionMenu@search_member": "W6 필터 — 같은 목록에 회원 조건만 거는 replace 이동(「이 회원으로 검색」)",
     "resources/layouts/admin/admin_board_reactions_index.json#ActionMenu@search_member": "W6 필터 — 같은 목록에 회원 조건만 거는 replace 이동(「이 회원으로 검색」)",
     "resources/layouts/admin/admin_board_reactions_index.json#refresh_button": "W6 새로고침 — 이동 뒤 주소(경로+쿼리)가 지금과 같다(:mergeQuery + 빈 query)",
     "resources/layouts/admin/admin_board_reports_detail.json#refresh_button": "W6 새로고침 — 이동 뒤 주소(경로+쿼리)가 지금과 같다(:mergeQuery + 빈 query)",

@@ -89,7 +89,9 @@
     "report_notice_content": "False reports may result in sanctions, and reports will be reviewed by administrators.",
     "report_target_comment": "Comment to Report",
     "notice": "Notice",
-    "secret": "Secret"
+    "secret": "Secret",
+    "comment_lock_notice": "This post has {{count}} comments, so editing and deleting are restricted.",
+    "comment_lock_notice_one": "This post has {{count}} comment, so editing and deleting are restricted."
   },
   "comment": {
     "title": "Comments",
@@ -212,7 +214,15 @@
     "link_title_label": "Link {{n}} name",
     "link_url_placeholder": "https://",
     "link_title_placeholder": "Display name (optional)",
-    "attachment_description_placeholder": "File description (optional)"
+    "attachment_description_placeholder": "File description (optional)",
+    "post_template": {
+      "label": "Template",
+      "placeholder": "Choose a template",
+      "hint": "Choosing one prefills the body. If you already typed something, we ask first.",
+      "replace_title": "Replace Template",
+      "replace_message": "What you typed will be cleared. Continue?",
+      "replace_confirm": "Replace"
+    }
   },
   "popular": {
     "title": "Popular Posts",
@@ -314,5 +324,8 @@
     "label": "RSS",
     "link": "RSS feed for this board (new tab)",
     "all_link": "RSS feed for all boards (new tab)"
+  },
+  "sibling_list": {
+    "heading": "Posts in this board"
   }
 }

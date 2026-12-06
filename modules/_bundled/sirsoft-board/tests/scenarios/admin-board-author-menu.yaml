@@ -1,0 +1,38 @@
+feature: 게시판 관리자 목록 — 작성자(회원) 이름의 컨텍스트 메뉴와 회원 필터
+
+description: |
+  관리자 목록의 작성자·회원 칸은 **표시 이름 한 줄**이다. 실명과 이메일을 아래 줄로 깔면 한 행이 셋으로
+  불어나 목록을 훑기 어렵다(2026-12-05 결정). 이름을 누르면 회원 메뉴가 열려 「회원정보 보기」(새 탭)와,
+  그 목록이 회원 필터를 읽을 때만 「이 회원으로 검색」을 준다. 실명·이메일은 이름 풍선(title)과 메뉴가 맡고,
+  화면 낭독기용 실명 줄은 눈에 보이지 않는 자리로 남는다.
+
+  게시글 관리 목록은 이 회차에 회원 필터를 새로 받는다 — 화면이 보내는 값은 회원 UUID 다. 표시 이름은
+  겹칠 수 있고 회원 번호는 목록 응답에 싣지 않기 때문이다. 서버는 UUID 를 회원 번호로 바꾸고, 그런 회원이
+  없으면 빈 결과를 돌린다(필터를 무시하고 전체를 보이면 「이 회원의 글」을 요청한 화면이 남의 글을 보인다).
+
+  조용히 깨지는 지점:
+    - 메뉴만 달고 목록이 user_uuid 를 읽지 않으면 「이 회원으로 검색」이 아무 일도 하지 않는다.
+    - 필터가 걸린 것을 화면이 말해 주지 않으면 운영자가 전체 목록으로 믿고 건수를 읽는다.
+    - 실명 줄을 통째로 지우면 낭독기 사용자가 동명이인을 가릴 수 없다.
+  축 case 는 검증하는 화면과 상태다.
+
+axes:
+  case:
+    - posts_index_author_menu        # 게시글 관리 목록: 이름이 메뉴 트리거, 항목 둘
+    - other_lists_author_menu        # 새글·신고·반응·스크랩 목록: 같은 규칙(신고는 「보기」만)
+    - member_filter_wiring           # 목록이 user_uuid 를 보내고 배너·해제 단추가 선다
+    - member_filter_resolves_uuid    # 서버가 UUID 를 회원 번호로 바꾸고, 없는 UUID 는 빈 결과
+    - author_menu_i18n               # 메뉴·배너 문구 키가 ko·en·ja 에 있다
+
+effects:
+  - author_cell_is_single_line
+  - author_name_opens_member_menu
+  - view_member_opens_in_new_tab
+  - search_member_sets_user_uuid_query
+  - member_filter_banner_shown_and_clearable
+  - unknown_uuid_returns_empty_list
+
+test_files:
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-author-menu.test.tsx
+  - modules/_bundled/sirsoft-board/tests/Feature/Admin/PostMemberFilterTest.php
+  - modules/_bundled/sirsoft-board/tests/Playwright/specs/admin/board-author-member-menu.spec.ts

@@ -128,6 +128,18 @@ return [
         'show_download_count' => '다운로드 횟수 표시',
         'use_file_description' => '파일 설명 사용',
 
+        // 게시판 설정 소항목 — Board::$activityLogFields 에 등록한 9개 라벨.
+        // 등록만 하고 라벨을 비워 두면 활동 이력 화면에 번역 키가 그대로 보인다.
+        'comment_lock_modify_count' => '댓글 수 수정 잠금',
+        'comment_lock_delete_count' => '댓글 수 삭제 잠금',
+        'reply_order' => '답변 순서',
+        'use_list_view' => '글 보기 아래 목록 사용',
+        'use_signature' => '글쓴이 서명 표시',
+        'use_ip_view' => '글쓴이 IP 표시',
+        'ip_view_mask_octets' => 'IP 가릴 자리 수',
+        'use_search' => '통합검색 포함',
+        'allow_post_template_choice' => '회원 양식 선택 허용',
+
         // BoardType
         'slug' => '슬러그',
 

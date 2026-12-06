@@ -2535,6 +2535,45 @@
             "can_manage": true
           }
         }
+      },
+      "postTemplates": {
+        "data": {
+          "items": [
+            {
+              "id": 1,
+              "board_id": 1,
+              "name": {
+                "ko": "상품 문의",
+                "en": "Product Inquiry"
+              },
+              "localized_name": "상품 문의",
+              "content": "- 상품명:\n- 주문번호:",
+              "content_mode": "text",
+              "is_default": true,
+              "is_active": true,
+              "sort_order": 0,
+              "created_at": "2026-12-03 14:20",
+              "updated_at": "2026-12-03 14:20"
+            },
+            {
+              "id": 2,
+              "board_id": 1,
+              "name": {
+                "ko": "버그 신고",
+                "en": "Bug Report"
+              },
+              "localized_name": "버그 신고",
+              "content": "<p>재현 절차</p>",
+              "content_mode": "html",
+              "is_default": false,
+              "is_active": false,
+              "sort_order": 1,
+              "created_at": "2026-12-03 14:33",
+              "updated_at": "2026-12-03 14:33"
+            }
+          ],
+          "max": 20
+        }
       }
     },
     "byEndpointPattern": {
@@ -4328,6 +4367,82 @@
                   903
                 ],
                 "newBulkDeleteLoading": false
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "모달이 읽는 전역 상태(post_template_modal) — 「양식」 탭의 추가·수정 단추 클릭이 담는 값이라, 편집기에서는 이 상태로 담아야 창 제목(추가/수정)과 입력칸이 빈 채로 열리지 않는다.",
+        "scope": {
+          "kind": "modal",
+          "match": "post_template_modal"
+        },
+        "items": [
+          {
+            "id": "create_mode",
+            "label": "$t:editor.state.create_mode",
+            "default": true,
+            "initialState": {
+              "global": {
+                "postTemplateEdit": {
+                  "id": null,
+                  "name": {
+                    "ko": "",
+                    "en": ""
+                  },
+                  "content": "",
+                  "content_mode": "text",
+                  "is_default": true,
+                  "is_active": true,
+                  "sort_order": 0,
+                  "errors": null,
+                  "isSaving": false
+                }
+              }
+            }
+          },
+          {
+            "id": "edit_existing",
+            "label": "$t:editor.state.edit_existing",
+            "initialState": {
+              "global": {
+                "postTemplateEdit": {
+                  "id": 1,
+                  "name": {
+                    "ko": "상품 문의",
+                    "en": "Product Inquiry"
+                  },
+                  "content": "- 상품명:\n- 주문번호:",
+                  "content_mode": "text",
+                  "is_default": true,
+                  "is_active": true,
+                  "sort_order": 0,
+                  "errors": null,
+                  "isSaving": false
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "모달이 읽는 전역 상태(post_template_delete_modal) — 표 행의 삭제 단추 클릭이 담는 값이라, 편집기에서는 이 상태로 담아야 확인 문구의 양식 이름이 자리표시 원문으로 그려지지 않는다.",
+        "scope": {
+          "kind": "modal",
+          "match": "post_template_delete_modal"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "postTemplateDelete": {
+                  "id": 1,
+                  "name": "상품 문의"
+                }
               }
             }
           }

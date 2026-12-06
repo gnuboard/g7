@@ -111,8 +111,12 @@ describe('게시글 관리 목록 — 작성자 칸의 실명 보조 줄', () =>
 
     // @scenario case=posts_index_with_real_name
     // @effects real_name_line_drawn_when_key_present
-    it('응답에 real_name 이 있으면 표시 이름 아래에 실명 줄이 보이고 「실명: 홍길동」으로 읽힌다', async () => {
-        const container = await draw(cell, 'row', { author: { name: '길동이', real_name: '홍길동', uuid: 'u-1', is_guest: false, email: 'hong@example.com' } });
+    it('응답에 real_name 이 있으면 실명 줄이 서고 「실명: 홍길동」으로 읽힌다', async () => {
+        // 작성자 이름은 회원 메뉴(ActionMenu)의 트리거라 기본 컴포넌트만 있는 이 자리에서는 그려지지 않는다
+        // — 이름 식 자체는 아래 JSON 단언이 지킨다. 여기서는 실명 줄의 유무·글자·낭독 이름만 잰다.
+        const probe = { id: 'probe_marker', type: 'basic', name: 'Span', text: '그려짐' };
+        const node = realNameNodes(cell)[0];
+        const container = await draw([probe, node], 'row', { author: { name: '길동이', real_name: '홍길동', uuid: 'u-1', is_guest: false, email: 'hong@example.com' } });
 
         const found = await waitFor(() => {
             const el = line(container);
@@ -123,19 +127,19 @@ describe('게시글 관리 목록 — 작성자 칸의 실명 보조 줄', () =>
         expect(found.textContent).toBe('홍길동');
         expect(found.getAttribute('aria-label')).toBe('실명: 홍길동');
         expect(found.className).toContain('board-text-tertiary');
-        // 이름 자리는 표시 이름 그대로이고, 실명 줄은 이름 줄 다음에 온다
-        const nameLink = container.querySelector('a[href="/admin/users/u-1"]')!;
-        expect(nameLink.textContent?.trim()).toBe('길동이');
-        expect(nameLink.compareDocumentPosition(found) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        // 눈으로는 감추고 낭독기만 읽는다 — 칸은 표시 이름 한 줄이다
+        expect(found.className).toContain('board:sr-only');
     });
 
     // @scenario case=posts_index_without_real_name
     // @effects real_name_line_absent_when_key_missing
     it('real_name 키가 없으면(권한 없음, 실명과 같음, 비회원) 실명 줄을 그리지 않는다', async () => {
-        const container = await draw(cell, 'row', { author: { name: '길동이', uuid: 'u-1', is_guest: false, email: 'hong@example.com' } });
+        const probe = { id: 'probe_marker', type: 'basic', name: 'Span', text: '그려짐' };
+        const node = realNameNodes(cell)[0];
+        const container = await draw([probe, node], 'row', { author: { name: '길동이', uuid: 'u-1', is_guest: false, email: 'hong@example.com' } });
 
-        // 이름이 그려진 것을 먼저 확정한 뒤 부재를 단언한다
-        await waitFor(() => expect(container.querySelector('a[href="/admin/users/u-1"]')?.textContent?.trim()).toBe('길동이'));
+        // 그려졌다는 것을 먼저 확정한 뒤 부재를 단언한다
+        await waitFor(() => expect(container.textContent).toContain('그려짐'));
         expect(line(container)).toBeNull();
         utils!.cleanup();
         document.body.innerHTML = '';

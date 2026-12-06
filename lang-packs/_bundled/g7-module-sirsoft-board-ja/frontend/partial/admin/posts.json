@@ -170,6 +170,13 @@
     "title_placeholder": "投稿タイトルを入力してください",
     "content": "内容",
     "content_placeholder": "投稿内容を入力してください",
+    "post_template": {
+      "label": "投稿テンプレート",
+      "placeholder": "テンプレートを選んでください",
+      "hint": "選ぶと本文にテンプレートが入ります。書きかけの内容がある場合は先に確認します。",
+      "replace_message": "書いた内容が置き換わります。よろしいですか？",
+      "replace_confirm": "入れ替える"
+    },
     "html_mode": "HTMLモード",
     "show_preview": "プレビュー",
     "hide_preview": "プレビューを閉じる",
@@ -237,7 +244,9 @@
     "status_blinded": "ブラインド",
     "status_deleted": "削除",
     "status_notice": "お知らせ",
-    "status_secret": "非公開"
+    "status_secret": "非公開",
+    "member_filter_notice": "特定の会員の投稿のみ表示中",
+    "member_filter_clear": "会員フィルターを解除"
   },
   "status": {
     "published": "公開",
@@ -322,5 +331,9 @@
       "title": "スキップされた投稿",
       "description": "以下の{{count}}件の投稿は処理されませんでした。"
     }
+  },
+  "cell": {
+    "view_member": "会員情報を見る",
+    "search_member": "この会員で検索"
   }
 }

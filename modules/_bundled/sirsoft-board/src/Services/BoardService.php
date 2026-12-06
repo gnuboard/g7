@@ -822,16 +822,31 @@ class BoardService
         $boardManagerIds = $data['board_manager_ids'] ?? null;
         $boardStepIds = $data['board_step_ids'] ?? null;
         $addToMenu = (bool) ($data['add_to_menu'] ?? false);
-        unset($data['permissions'], $data['board_manager_ids'], $data['board_step_ids'], $data['add_to_menu']);
+        // 복사로 만드는 게시판이면 원본 번호 — 설정 컬럼은 폼이 그대로 실어 오지만 양식은 별도 표라
+        // 행을 새로 만들어 복제해야 한다
+        $copyFromBoardId = isset($data['copy_from_board_id']) ? (int) $data['copy_from_board_id'] : null;
+        unset($data['permissions'], $data['board_manager_ids'], $data['board_step_ids'], $data['add_to_menu'], $data['copy_from_board_id']);
 
         // 게시판·역할·권한·담당자 지정을 한 트랜잭션으로 묶는다 — 권한 설정이나 담당자 지정이 권한
         // 상한에 걸려 거부되면 그 앞에서 만든 게시판·역할·권한까지 함께 되돌려야 반쪽 게시판이
         // 남지 않는다.
-        $board = DB::transaction(function () use ($data, $permissions, $boardManagerIds, $boardStepIds) {
+        $board = DB::transaction(function () use ($data, $permissions, $boardManagerIds, $boardStepIds, $copyFromBoardId) {
             // 새 게시판(복사본 포함)은 표시 순서의 맨 끝에 붙는다
             $data['display_order'] = $this->boardRepository->nextDisplayOrder();
 
-            return $this->createBoardWithRolesAndPermissions($data, $permissions, $boardManagerIds, $boardStepIds);
+            $created = $this->createBoardWithRolesAndPermissions($data, $permissions, $boardManagerIds, $boardStepIds);
+
+            // 복사본이면 원본의 글쓰기 양식을 새 행으로 복제한다(원본과 독립). 같은 트랜잭션 안에
+            // 둬 양식 복제가 실패하면 게시판 생성도 함께 되돌아간다.
+            if ($copyFromBoardId !== null) {
+                $source = $this->boardRepository->find($copyFromBoardId);
+
+                if ($source) {
+                    app(PostTemplateService::class)->copyTo($source, $created);
+                }
+            }
+
+            return $created;
         });
 
         // After 훅 - 후처리, 알림, 캐시 등
@@ -1077,6 +1092,10 @@ class BoardService
             // 글 링크는 DB CASCADE 에 기대지 않고 글보다 먼저 링크 저장소로 지운다
             $this->postLinkRepository->deleteByBoardId($board->id);
 
+            // 글쓰기 양식도 마이그레이션의 FK CASCADE 에 기대지 않고 명시로 지운다 —
+            // CASCADE 는 안전망이고, 어느 지점이 자식 행을 지우는지는 코드에서 읽혀야 한다
+            app(PostTemplateService::class)->deleteByBoardId($board->id);
+
             $this->postRepository->forceDeleteByBoardId($board->id);
 
             // 3. 게시판 권한 삭제 (그누보드7 규정: detach 후 삭제)
@@ -1137,6 +1156,10 @@ class BoardService
 
         // slug는 copy 붙여서 (사용자가 변경 필요함)
         $copyData['slug'] = $copyData['slug'].'-copy';
+
+        // 원본 번호 — 저장할 때 글쓰기 양식을 복제하는 데 쓴다. 설정 컬럼은 이 배열에 그대로 실려
+        // 폼이 돌려보내지만, 양식은 별도 표라 번호 없이는 어느 게시판의 양식인지 알 수 없다
+        $copyData['copy_from_board_id'] = $originalBoard->id;
 
         // 이름에 (copy) 표시 (배열일 때만 처리)
         $nameValue = $originalBoard->name;
@@ -2053,12 +2076,19 @@ class BoardService
     /**
      * 활성화된 게시판 목록을 조회합니다 (통합 검색용).
      *
+     * 게시판 설정 「사이트 통합검색에 포함」(`use_search`)이 꺼진 게시판은 뺀다 — 거르는 자리는
+     * **저장소가 아니라 이 서비스**다. 저장소 메서드는 공개 프로필의 작성글 목록 같은
+     * 통합검색과 무관한 화면과 공유되므로, 거기에 넣으면 범위 밖 화면이 조용히 바뀐다.
+     * `board_slug` 로 그 게시판을 직접 지목한 요청도 여기서 함께 빠진다.
+     *
      * @param  string|null  $slug  특정 게시판 슬러그 (null이면 전체)
-     * @return Collection 활성 게시판 컬렉션
+     * @return Collection 활성 게시판 컬렉션 (통합검색 제외 게시판 제외)
      */
     public function getActiveBoardsForSearch(?string $slug = null): Collection
     {
-        return $this->boardRepository->getActiveBoards($slug);
+        return $this->boardRepository->getActiveBoards($slug)
+            ->filter(fn ($board) => (bool) ($board->use_search ?? true))
+            ->values();
     }
 
     /**
@@ -2068,12 +2098,17 @@ class BoardService
      * 통합 검색 필터 드롭다운(available_boards)이 열람 불가 게시판까지 노출하지 않도록,
      * 검색 결과 필터와 동일한 게이트를 목록 구성에도 적용한다.
      *
+     * 「사이트 통합검색에 포함」(`use_search`)이 꺼진 게시판도 함께 뺀다 — 결과에서만 빼고
+     * 드롭다운에 남기면 운영자가 고를 수는 있는데 결과가 늘 0건인 항목이 된다.
+     * 저장소 메서드(`getActiveBoardsList`)는 공개 프로필과 공유되므로 건드리지 않는다.
+     *
      * @param  User|null  $user  기준 사용자 (null 이면 현재 인증 사용자 또는 guest)
      * @return array<int, array{slug: string, name: string}> 활성 게시판 목록
      */
     public function getActiveBoardsListForFilter(?User $user = null): array
     {
         return $this->boardRepository->getActiveBoardsList()
+            ->filter(fn ($board) => (bool) ($board->use_search ?? true))
             ->filter(fn ($board) => PermissionHelper::check("sirsoft-board.{$board->slug}.posts.read", $user))
             ->map(fn ($board) => [
                 'slug' => $board->slug,

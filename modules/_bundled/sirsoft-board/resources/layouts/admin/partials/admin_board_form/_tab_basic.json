@@ -417,6 +417,62 @@
                     ]
                 },
                 {
+                    "comment": "게시판 하단 내용 — 상단 설명(description)과 같은 칸이다. 목록 맨 아래(쪽 번호 밑)에 그리고\n        줄바꿈만 반영한다. 설명 바로 아래에 둬 「위/아래 안내문」이 한눈에 짝으로 읽히게 한다.",
+                    "id": "field_content_tail",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "board:space-y-2"
+                    },
+                    "children": [
+                        {
+                            "id": "field_content_tail_label",
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "board:block board-text-heading board:mb-1"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-board.admin.form.fields.content_tail"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "field_content_tail_input",
+                            "type": "composite",
+                            "name": "MultilingualInput",
+                            "props": {
+                                "name": "content_tail",
+                                "layout": "tabs",
+                                "inputType": "textarea",
+                                "placeholder": "$t:sirsoft-board.admin.form.placeholders.content_tail",
+                                "rows": 3,
+                                "disabled": "{{_computed.isReadOnly}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.content_tail}}",
+                            "props": {
+                                "className": "board-form-error-xs board:mt-1"
+                            },
+                            "text": "{{_local.errors?.content_tail?.[0] ?? ''}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "board-form-hint"
+                            },
+                            "text": "$t:sirsoft-board.admin.form.descriptions.content_tail"
+                        }
+                    ]
+                },
+                {
                     "id": "field_type",
                     "type": "basic",
                     "name": "Div",
@@ -948,6 +1004,317 @@
                                             }
                                         }
                                     ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "comment": "글쓴이 정보 노출 · 통합검색\n        글쓴이 서명 — 회원 항목에서 서명을 끈 사이트에서는 이 토글이 켜져 있어도 보이지 않는다\n        (회원 항목 설정이 상위다). 그 사실을 힌트로 알려 운영자가 「켰는데 안 보인다」로 헤매지 않게 한다.",
+                    "id": "field_use_signature",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "board-flex-start board:justify-between"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "board:flex-1"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "board-text-heading"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.form.fields.use_signature"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "board-form-hint"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.form.descriptions.use_signature"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "data-testid": "board-form-use-signature",
+                                "className": "board:flex-shrink-0 board:ml-4"
+                            },
+                            "children": [
+                                {
+                                    "type": "composite",
+                                    "name": "Toggle",
+                                    "props": {
+                                        "name": "use_signature",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "comment": "글쓴이 IP — 기본 꺼짐. 켜면 일반 사용자에게 뒤 자리가 가려진 IP 가 보이고 관리 권한자는\n        종전처럼 전체를 본다. 표시를 끄면 아래 두 칸(자리 수·대상)은 함께 잠근다 — 꺼진 기능의\n        세부 값을 고치게 두면 저장해도 화면이 바뀌지 않아 설정이 duds 처럼 보인다.",
+                    "id": "field_use_ip_view",
+                    "type": "basic",
+                    "name": "Div",
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "board-flex-start board:justify-between"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "board:flex-1"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Label",
+                                            "props": {
+                                                "className": "board-text-heading"
+                                            },
+                                            "text": "$t:sirsoft-board.admin.form.fields.use_ip_view"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "P",
+                                            "props": {
+                                                "className": "board-form-hint"
+                                            },
+                                            "text": "$t:sirsoft-board.admin.form.descriptions.use_ip_view"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "data-testid": "board-form-use-ip-view",
+                                        "className": "board:flex-shrink-0 board:ml-4"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "composite",
+                                            "name": "Toggle",
+                                            "props": {
+                                                "name": "use_ip_view",
+                                                "disabled": "{{_computed.isReadOnly}}"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "board:ml-6 board:mt-2 board:p-3 board:bg-gray-50 board:dark:bg-gray-800/50 board:border board:border-gray-200 board:dark:border-gray-700 board:rounded-lg board:space-y-3"
+                            },
+                            "children": [
+                                {
+                                    "id": "field_ip_view_mask_octets",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "board-flex-start board:justify-between board:gap-4"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Label",
+                                            "props": {
+                                                "className": "board-text-heading board:flex-1"
+                                            },
+                                            "text": "$t:sirsoft-board.admin.form.fields.ip_view_mask_octets"
+                                        },
+                                        {
+                                            "id": "ip_view_mask_octets_select",
+                                            "type": "basic",
+                                            "name": "Select",
+                                            "props": {
+                                                "data-testid": "board-form-ip-view-mask-octets",
+                                                "name": "ip_view_mask_octets",
+                                                "disabled": "{{_computed.isReadOnly || _local.form?.use_ip_view !== true}}",
+                                                "className": "board:flex-shrink-0 board:w-40",
+                                                "options": [
+                                                    {
+                                                        "value": "1",
+                                                        "label": "$t:sirsoft-board.admin.form.fields.ip_view_mask_octets_options.one"
+                                                    },
+                                                    {
+                                                        "value": "2",
+                                                        "label": "$t:sirsoft-board.admin.form.fields.ip_view_mask_octets_options.two"
+                                                    },
+                                                    {
+                                                        "value": "3",
+                                                        "label": "$t:sirsoft-board.admin.form.fields.ip_view_mask_octets_options.three"
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "field_ip_view_targets",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "P",
+                                            "props": {
+                                                "className": "board-form-hint board:mb-2"
+                                            },
+                                            "text": "$t:sirsoft-board.admin.form.fields.ip_view_targets"
+                                        },
+                                        {
+                                            "comment": "보여 줄 자리 — 코드 배열에 넣고 빼며 새 배열로 갈아 끼운다(제자리 수정은 변경 감지를 비껴간다).\n              선례는 같은 탭의 반응 유형 체크박스다.",
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "board:flex board:flex-wrap board:gap-x-4 board:gap-y-2"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "iteration": {
+                                                        "source": "{{['post', 'reply', 'comment']}}",
+                                                        "item_var": "ipTarget",
+                                                        "index_var": "ipTargetIdx"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "comment": "IP 표시를 끄면 이 줄은 눌러도 반응하지 않는다 — 꺼진 것이 눈에 보이게 라벨까지 함께 흐리고 커서를 바꾼다\n                  (실측 2026-12-03: disabled 만 두면 opacity 1·cursor pointer 라 누를 수 있는 것처럼 보였다).",
+                                                            "type": "basic",
+                                                            "name": "Label",
+                                                            "props": {
+                                                                "className": "board-flex-center board:gap-2 {{(_computed.isReadOnly || _local.form?.use_ip_view !== true) ? 'board:opacity-50 board:cursor-not-allowed' : 'board:cursor-pointer'}}"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Input",
+                                                                    "actions": [
+                                                                        {
+                                                                            "comment": "보여 줄 자리 넣고 빼기 — 이미 있으면 뺀 새 배열, 없으면 더한 새 배열로 갈아 끼운다",
+                                                                            "type": "change",
+                                                                            "handler": "setState",
+                                                                            "params": {
+                                                                                "target": "local",
+                                                                                "form.ip_view_targets": "{{(_local.form?.ip_view_targets ?? ['post', 'reply', 'comment']).includes(ipTarget) ? (_local.form?.ip_view_targets ?? ['post', 'reply', 'comment']).filter(t => t !== ipTarget) : [...(_local.form?.ip_view_targets ?? ['post', 'reply', 'comment']), ipTarget]}}",
+                                                                                "hasChanges": true
+                                                                            }
+                                                                        }
+                                                                    ],
+                                                                    "props": {
+                                                                        "type": "checkbox",
+                                                                        "className": "board-checkbox-aligned board:disabled:cursor-not-allowed",
+                                                                        "data-testid": "board-form-ip-view-target-{{ipTarget}}",
+                                                                        "disabled": "{{_computed.isReadOnly || _local.form?.use_ip_view !== true}}",
+                                                                        "checked": "{{(_local.form?.ip_view_targets ?? ['post', 'reply', 'comment']).includes(ipTarget)}}"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "text": "$t:sirsoft-board.admin.form.ip_view_targets.{{ipTarget}}"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{_local.errors?.ip_view_targets}}",
+                                            "props": {
+                                                "className": "board-form-error-xs board:mt-1"
+                                            },
+                                            "text": "{{_local.errors?.ip_view_targets?.[0] ?? ''}}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "board-form-hint"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.form.descriptions.ip_view_targets"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "comment": "사이트 통합검색 포함 — 새 설정 중 **유일하게 기본 켜짐**이다. 지금은 모든 활성 게시판이\n        검색 대상이라 꺼짐 기본이면 업데이트 즉시 전 사이트 검색 결과가 비어 버린다.",
+                    "id": "field_use_search",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "board-flex-start board:justify-between"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "board:flex-1"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "board-text-heading"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.form.fields.use_search"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "board-form-hint"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.form.descriptions.use_search"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "data-testid": "board-form-use-search",
+                                "className": "board:flex-shrink-0 board:ml-4"
+                            },
+                            "children": [
+                                {
+                                    "type": "composite",
+                                    "name": "Toggle",
+                                    "props": {
+                                        "name": "use_search",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
                                 }
                             ]
                         }

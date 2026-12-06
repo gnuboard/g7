@@ -48,5 +48,9 @@
     "bulk_delete_confirm": "선택한 {count}건을 지웁니다. 계속할까요?",
     "bulk_delete_notice": "글을 지우면 그 글의 댓글·첨부·답글도 함께 지워집니다. 휴지통에서 복구할 수 있습니다.",
     "bulk_delete_skipped": "건너뜀 {count}건 — {reasons}"
+  },
+  "cell": {
+    "view_member": "회원정보 보기",
+    "search_member": "이 회원으로 검색"
   }
 }

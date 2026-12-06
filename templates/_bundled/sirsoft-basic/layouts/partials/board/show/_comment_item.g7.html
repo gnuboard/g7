@@ -16,6 +16,9 @@
         <div class="flex items-center gap-1">
           <!-- UserInfo 컴포넌트 (이름 + 작성일시 한 줄) -->
           <user-info data-type="composite" author="{{comment?.author}}" subText="{{comment?.created_at_formatted ?? ''}}" subTextTitle="{{comment?.created_at ?? ''}}" layout="horizontal"/>
+          <!-- 댓글 작성자 IP — 값이 있을 때만 그린다. 보일지와 어디까지 가릴지는 서버가 정한다
+            (게시판 설정·대상에 「댓글」 포함·관리 권한). 관리 권한자에게는 원본이 온다. -->
+          <span data-ref="comment_ip_address_{{comment.id}}" data-if="{{!!comment?.ip_address}}" class="text-xs text-muted">· IP {{comment.ip_address}}</span>
           <!-- 확장 자리 — 확장이 댓글마다 배지를 붙인다(공개 #149). 조각은 extensionPointProps.commentId·postId 로 이 댓글을 읽는다 -->
           <extension-point name="board_comment_row_badges" data-ref="ext_board_comment_row_badges_{{comment.id}}" class="contents" data-extension-point="board_comment_row_badges" commentData="{{comment}}" commentId="{{comment?.id}}" postId="{{post?.data?.id}}" boardSlug="{{route?.slug}}" context="board_show_comment"/>
         </div>

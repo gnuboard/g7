@@ -78,6 +78,21 @@
             "rss_content_length": 1000,
             "rss_cache_ttl": 600,
             "rss_feed_limit_total": 50,
+            "comment_lock_modify_count": 0,
+            "comment_lock_delete_count": 0,
+            "reply_order": "oldest",
+            "use_list_view": false,
+            "use_signature": false,
+            "content_tail": null,
+            "use_ip_view": false,
+            "ip_view_mask_octets": 2,
+            "ip_view_targets": [
+                "post",
+                "reply",
+                "comment"
+            ],
+            "use_search": true,
+            "allow_post_template_choice": false,
             "blocked_keywords": [
                 "시발",
                 "씨발",

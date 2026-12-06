@@ -5,6 +5,7 @@ namespace Modules\Sirsoft\Board\Support;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Modules\Sirsoft\Board\Exceptions\PostCommentLockedException;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Services\PostService;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
@@ -19,10 +20,30 @@ use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
  * - 게시판 관리 권한(admin.manage 또는 사용자 manager)
  * - 회원 글의 작성자 본인
  * - 비회원 글: 비밀번호 확인 뒤 받은 검증 토큰(헤더 `X-Board-Post-Verify-Token` 또는 본문 `verification_token`), 없으면 비밀번호
+ *
+ * 신분이 확인된 글쓴이라도 게시판의 **댓글 수 잠금**(`comment_lock_modify_count`·
+ * `comment_lock_delete_count`)에 걸리면 `PostCommentLockedException` 을 던진다 — 권한이 없는 것이
+ * 아니라 대상 글의 상태 때문이라, 호출자가 403(권한 없음)과 422(대상 상태)를 구분할 수 있게
+ * `false` 가 아니라 예외다. 관리 권한자는 잠금과 무관하게 통과한다.
  */
 class PostModifyGate
 {
     use ChecksBoardPermission;
+
+    /**
+     * 댓글 수 잠금 판정에서 삭제 임계값을 쓰는 동작
+     */
+    public const ACTION_DELETE = 'delete';
+
+    /**
+     * 댓글 수 잠금 판정에서 수정 임계값을 쓰는 동작 (글 수정)
+     */
+    public const ACTION_MODIFY = 'modify';
+
+    /**
+     * 댓글 수 잠금 판정에서 수정 임계값을 쓰는 동작 (기존 글에 첨부·본문 미디어 추가)
+     */
+    public const ACTION_ATTACH = 'attach';
 
     /**
      * @param  PostService  $postService  게시글 서비스 (검증 토큰 조회·소비)
@@ -38,19 +59,24 @@ class PostModifyGate
      * @param  Post  $post  대상 게시글
      * @param  Request  $request  HTTP 요청
      * @param  bool  $consume  검증 토큰을 소비할지 여부
+     * @param  string  $action  댓글 수 잠금 판정에 쓸 동작 (modify|delete|attach)
      * @return bool 수정·삭제 가능 여부
+     *
+     * @throws PostCommentLockedException 신분은 확인됐지만 댓글 수 잠금에 걸린 경우
      */
-    public function allows(Post $post, Request $request, bool $consume): bool
+    public function allows(Post $post, Request $request, bool $consume, string $action = self::ACTION_MODIFY): bool
     {
         $slug = $post->board->slug;
 
-        // 1. 게시판 관리 권한 확인 (admin.manage 또는 manager)
+        // 1. 게시판 관리 권한 확인 (admin.manage 또는 manager) — 댓글 수 잠금을 받지 않는다
         if ($this->hasBoardManagePermission($slug)) {
             return true;
         }
 
         // 2. 작성자 본인 확인 (회원 게시글)
         if (Auth::check() && $post->user_id && Auth::id() === $post->user_id) {
+            $this->assertNotCommentLocked($post, $action);
+
             return true;
         }
 
@@ -64,6 +90,8 @@ class PostModifyGate
                     : $this->postService->hasValidDeleteVerifyToken($slug, $post->id, $token);
 
                 if ($valid) {
+                    $this->assertNotCommentLocked($post, $action);
+
                     return true;
                 }
             }
@@ -71,11 +99,81 @@ class PostModifyGate
             // 3-2. 비밀번호 확인 (fallback)
             $password = $request->input('password');
             if (is_string($password) && $password !== '' && Hash::check($password, $post->password)) {
+                $this->assertNotCommentLocked($post, $action);
+
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * 댓글 수 잠금에 걸렸으면 예외를 던집니다.
+     *
+     * @param  Post  $post  대상 게시글
+     * @param  string  $action  동작 (modify|delete|attach)
+     * @return void
+     *
+     * @throws PostCommentLockedException 잠금에 걸린 경우
+     */
+    private function assertNotCommentLocked(Post $post, string $action): void
+    {
+        $threshold = $this->commentLockThreshold($post, $action);
+
+        if ($threshold <= 0) {
+            return;
+        }
+
+        $count = (int) $post->comments_count;
+
+        if ($count >= $threshold) {
+            throw new PostCommentLockedException($count, $threshold, $action);
+        }
+    }
+
+    /**
+     * 이 요청이 댓글 수 잠금에 걸리는지 판정합니다.
+     *
+     * 화면이 버튼을 감추고 안내를 그릴 수 있도록 응답에서도 같은 판정을 쓰려면
+     * 예외를 던지지 않는 이 메서드를 부른다.
+     *
+     * @param  Post  $post  대상 게시글
+     * @param  string  $action  동작 (modify|delete|attach)
+     * @return bool 잠금에 걸리면 true
+     */
+    public function commentLockDenies(Post $post, string $action = self::ACTION_MODIFY): bool
+    {
+        $threshold = $this->commentLockThreshold($post, $action);
+
+        return $threshold > 0 && (int) $post->comments_count >= $threshold;
+    }
+
+    /**
+     * 동작에 해당하는 게시판 임계값을 반환합니다.
+     *
+     * 첨부·본문 미디어 추가(attach)는 글 수정의 일부이므로 **수정 임계값**을 씁니다.
+     * 임계값 0 은 「제한 없음」이라 판정 자체를 건너뜁니다.
+     *
+     * 세는 값은 비정규화 컬럼 `board_posts.comments_count` 다 — 댓글 생성·삭제·복구 훅이 동기로
+     * 재계산하므로 추가 쿼리가 없고, 소프트 삭제된 댓글만 빠진 「살아 있는 댓글 전부」(대댓글·
+     * 블라인드 댓글 포함)와 같다.
+     *
+     * @param  Post  $post  대상 게시글
+     * @param  string  $action  동작 (modify|delete|attach)
+     * @return int 임계값 (0 이면 제한 없음)
+     */
+    private function commentLockThreshold(Post $post, string $action): int
+    {
+        $board = $post->board;
+
+        if (! $board) {
+            return 0;
+        }
+
+        return $action === self::ACTION_DELETE
+            ? (int) $board->comment_lock_delete_count
+            : (int) $board->comment_lock_modify_count;
     }
 
     /**

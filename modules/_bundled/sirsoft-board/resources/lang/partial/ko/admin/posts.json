@@ -170,6 +170,13 @@
     "title_placeholder": "게시글 제목을 입력하세요",
     "content": "내용",
     "content_placeholder": "게시글 내용을 입력하세요",
+    "post_template": {
+      "label": "글쓰기 양식",
+      "placeholder": "양식을 고르세요",
+      "hint": "고르면 본문에 양식이 깔립니다. 쓴 내용이 있으면 먼저 물어봅니다.",
+      "replace_message": "쓴 내용이 지워집니다. 괜찮으세요?",
+      "replace_confirm": "바꾸기"
+    },
     "html_mode": "HTML 모드",
     "show_preview": "미리보기",
     "hide_preview": "미리보기 닫기",
@@ -237,7 +244,9 @@
     "status_blinded": "블라인드",
     "status_deleted": "삭제",
     "status_notice": "공지",
-    "status_secret": "비밀글"
+    "status_secret": "비밀글",
+    "member_filter_notice": "특정 회원의 글만 표시 중",
+    "member_filter_clear": "회원 필터 해제"
   },
   "status": {
     "published": "공개",
@@ -322,5 +331,9 @@
       "title": "건너뛴 게시글",
       "description": "아래 {{count}}개 게시글은 처리하지 않았습니다."
     }
+  },
+  "cell": {
+    "view_member": "회원정보 보기",
+    "search_member": "이 회원으로 검색"
   }
 }

@@ -7,7 +7,7 @@
 회원·비회원 주문상세의 클레임 신청 버튼은 상품 목록 바로 아래에서 환불 빨강·반품 주황·교환 파랑으로 표시한다. 공통 클레임 목록의 탭·페이지는 로컬 상태와 `replaceUrl`을 갱신한 뒤 `claims` 데이터소스만 동기 재조회하여 스크롤을 유지한다. 탭 대기 중에는 스피너와 `aria-disabled`·액션 가드를 함께 사용해 포커스와 중복 클릭 방지를 유지한다. 다른 비동기 신청·저장 버튼은 기존 `Icon` 스피너와 `disabled` 패턴을 따른다.
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 223개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 224개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
@@ -17,7 +17,7 @@
 | `errors` | 7개 |
 | `mypage` | 19개 |
 | `page` | 1개 |
-| `partials` | 165개 |
+| `partials` | 166개 |
 | `search` | 1개 |
 | `shop` | 13개 |
 | `users` | 2개 |
@@ -101,6 +101,7 @@
 | `_post_attachments` | `partials` | partial | - |
 | `_post_links` | `partials` | partial | - |
 | `_reply_section` | `partials` | partial | - |
+| `_sibling_list` | `partials` | partial | - |
 | `_type_renderer` | `partials` | partial | - |
 | `_modal_delete` | `partials` | partial | - |
 | `_modal_report` | `partials` | partial | - |
@@ -639,6 +640,7 @@ _user_base.g7.html (베이스 레이아웃)
 │   │       ├── _navigation.g7.html (이전글/다음글)
 │   │       ├── _post_attachments.g7.html (첨부파일)
 │   │       ├── _post_links.g7.html (글 링크 목록·클릭 수)
+│   │       ├── _sibling_list.g7.html (글 보기 아래 목록 — 게시판 설정으로 켠 경우만)
 │   │       └── modals/
 │   │           ├── _modal_delete.g7.html (삭제 확인)
 │   │           ├── _modal_report.g7.html (신고)

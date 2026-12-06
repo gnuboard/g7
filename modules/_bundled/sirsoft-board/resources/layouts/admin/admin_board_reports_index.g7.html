@@ -573,24 +573,34 @@
         </column>
         <column field="snapshot_author_name" header="$t:sirsoft-board.admin.reports.columns.author_name" :sortable="false">
           <cell>
-            <div class="board:flex board:flex-col">
-              <div class="board-flex-center board:gap-2">
-                <span class="board-text-heading">{{row.author?.name ?? '$t:sirsoft-board.admin.posts.unknown_author'}}</span>
-                <badge data-type="composite" data-if="{{row.author?.is_guest}}" color="yellow" size="sm">$t:sirsoft-board.admin.reports.guest_badge</badge>
-              </div>
-              <!-- 실명 보조 줄 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다 -->
-              <span data-testid="author-real-name" data-if="{{!!row.author?.real_name}}" class="board-text-tertiary" aria-label="{{$t('sirsoft-board.common.real_name_label', { name: row.author?.real_name })}}">{{row.author?.real_name}}</span>
-              <span data-if="{{row.author?.email}}" class="board-text-tertiary">({{row.author?.email}})</span>
+            <div class="board-flex-center board:gap-2 board:min-w-0">
+              <!-- 작성자 칸은 표시 이름 한 줄이다(2026-12-05 결정) — 실명·이메일은 이름 풍선(`title`)과
+                회원 메뉴가 맡는다. 이 목록에는 회원 필터가 없어 메뉴에 「이 회원으로 검색」을 두지 않는다. -->
+              <action-menu data-type="composite" data-if="{{!row.author?.is_guest &amp;&amp; !!row.author?.uuid}}" position="right">
+                <prop name="items">
+                  <item href="/admin/users/{{row.author?.uuid}}" target="_blank" id="view_member" label="$t:sirsoft-board.admin.reports.cell.view_member" iconName="user"/>
+                </prop>
+                <span title="{{row.author?.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.author?.real_name }) + ' · ' + (row.author?.email ?? '') : (row.author?.email ?? '')}}" class="board-text-heading board:cursor-pointer board:hover:underline">{{row.author?.name ?? '$t:sirsoft-board.admin.posts.unknown_author'}}</span>
+              </action-menu>
+              <span data-if="{{row.author?.is_guest || !row.author?.uuid}}" class="board-text-heading">{{row.author?.name ?? '$t:sirsoft-board.admin.posts.unknown_author'}}</span>
+              <badge data-type="composite" data-if="{{row.author?.is_guest}}" color="yellow" size="sm">$t:sirsoft-board.admin.reports.guest_badge</badge>
+              <!-- 실명 보조 — 눈으로는 풍선이 맡고 이 줄은 화면 낭독기에만 「실명: 홍길동」으로 읽힌다 -->
+              <span data-testid="author-real-name" data-if="{{!!row.author?.real_name}}" class="board-text-tertiary board:sr-only" aria-label="{{$t('sirsoft-board.common.real_name_label', { name: row.author?.real_name })}}">{{row.author?.real_name}}</span>
             </div>
           </cell>
         </column>
         <column field="reporter_id" header="$t:sirsoft-board.admin.reports.columns.reporter_name" :sortable="false">
           <cell>
-            <div class="board:flex board:flex-col">
-              <span class="board-text-heading">{{row.reporter?.name}}</span>
-              <!-- 실명 보조 줄 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다 -->
-              <span data-testid="author-real-name" data-if="{{!!row.reporter?.real_name}}" class="board-text-tertiary" aria-label="{{$t('sirsoft-board.common.real_name_label', { name: row.reporter?.real_name })}}">{{row.reporter?.real_name}}</span>
-              <span data-if="{{row.reporter?.email}}" class="board-text-tertiary">({{row.reporter?.email}})</span>
+            <div class="board-flex-center board:gap-2 board:min-w-0">
+              <!-- 신고자 칸도 작성자 칸과 같은 규칙 — 표시 이름 한 줄 + 회원 메뉴 -->
+              <action-menu data-type="composite" data-if="{{!!row.reporter?.uuid}}" position="right">
+                <prop name="items">
+                  <item href="/admin/users/{{row.reporter?.uuid}}" target="_blank" id="view_member" label="$t:sirsoft-board.admin.reports.cell.view_member" iconName="user"/>
+                </prop>
+                <span title="{{row.reporter?.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.reporter?.real_name }) + ' · ' + (row.reporter?.email ?? '') : (row.reporter?.email ?? '')}}" class="board-text-heading board:cursor-pointer board:hover:underline">{{row.reporter?.name}}</span>
+              </action-menu>
+              <span data-if="{{!row.reporter?.uuid}}" class="board-text-heading">{{row.reporter?.name}}</span>
+              <span data-testid="author-real-name" data-if="{{!!row.reporter?.real_name}}" class="board-text-tertiary board:sr-only" aria-label="{{$t('sirsoft-board.common.real_name_label', { name: row.reporter?.real_name })}}">{{row.reporter?.real_name}}</span>
             </div>
           </cell>
         </column>

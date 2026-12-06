@@ -317,6 +317,18 @@ class BoardController extends AdminBaseController
                 // reject(is_array) 로 제거된 배열 필드 — 체크박스 초기 선택 상태 렌더에 필요
                 $data['active_reaction_types'] = array_values($basicDefaults['active_reaction_types'] ?? []);
 
+                // 게시판 설정 소항목 — 둘 다 배열/JSON 이라 reject(is_array) 에 걸려 사라진다.
+                // 운영자가 「게시판 기본값」에 둔 값이 새 게시판 등록 폼에 그대로 실려야 하므로 명시로 주입한다
+                // (주입하지 않으면 화면은 레이아웃 폴백을 그려, 보이는 값과 저장되는 값이 어긋난다).
+                $defaultContentTail = $basicDefaults['content_tail'] ?? null;
+                $data['content_tail'] = is_array($defaultContentTail) && $defaultContentTail !== []
+                    ? $defaultContentTail
+                    : [$fallbackLocale => ''];
+                $defaultIpViewTargets = $basicDefaults['ip_view_targets'] ?? null;
+                $data['ip_view_targets'] = is_array($defaultIpViewTargets)
+                    ? array_values($defaultIpViewTargets)
+                    : ['post', 'reply', 'comment'];
+
                 // depth 필드는 reject(is_array)로 걸러지지 않지만 basic_defaults가 비어있을 수 있으므로 명시적 기본값 보장
                 $limits = config('sirsoft-board.limits', []);
                 if (! isset($data['max_reply_depth'])) {

@@ -46,14 +46,18 @@ function collectNodes(node: unknown, predicate: (n: Node) => boolean): Node[] {
 /**
  * `{{ ... }}` 표시 조건을 화면 상태 표본으로 평가한다. 조건이 없으면 항상 그린다.
  */
-function shows(node: Node, local: Record<string, unknown>, ctx: { formMeta?: unknown } = { formMeta: { data: {} } }): boolean {
+function shows(node: Node, local: Record<string, unknown>, ctx: { formMeta?: unknown; formData?: unknown } = {}): boolean {
     if (typeof node.if !== 'string') {
         return true;
     }
     const expr = (node.if as string).trim().replace(/^\{\{/, '').replace(/\}\}$/, '');
-    // 편집기는 업로드 계약(form_meta.content_media)을 받은 뒤에만 선다 — 표본 기본값은 「받음」
+    // 편집기는 업로드 계약(form_meta.content_media)과 폼 값(form_data — 새 글 본문의 기본 양식이
+    // 여기서 온다)을 **둘 다** 받은 뒤에만 선다. 표본 기본값은 둘 다 「받음」이고,
+    // 「아직 안 받음」을 재는 시험은 ctx 로 undefined 를 넘긴다.
+    const formMeta = 'formMeta' in ctx ? ctx.formMeta : { data: {} };
+    const formData = 'formData' in ctx ? ctx.formData : { data: {} };
     // eslint-disable-next-line no-new-func
-    return Boolean(new Function('_local', 'form_meta', `return (${expr});`)(local, ctx.formMeta));
+    return Boolean(new Function('_local', 'form_meta', 'form_data', `return (${expr});`)(local, formMeta, formData));
 }
 
 const wrappers = collectNodes(
@@ -67,7 +71,7 @@ describe('비회원 비밀글 수정 — 편집기 마운트 시점 (_post_form.
     // @effects guest_secret_post_editor_waits_for_body
     it('편집기 래퍼가 정확히 하나 있고 그 안에 본문 편집기가 있다', () => {
         expect(wrappers).toHaveLength(1);
-        expect(collectNodes(wrapper, (n) => n.id === 'content_section')).toHaveLength(1);
+        expect(collectNodes(wrapper, (n) => String(n.id ?? '').startsWith('content_section'))).toHaveLength(1);
     });
 
     // @scenario viewer=guest_author
@@ -106,5 +110,17 @@ describe('비회원 비밀글 수정 — 편집기 마운트 시점 (_post_form.
         expect(shows(wrapper, { form: { is_secret: false, content: '' } }, { formMeta: undefined })).toBe(false);
         expect(shows(wrapper, { form: { is_secret: false, content: '' } }, { formMeta: null })).toBe(true);
         expect(shows(wrapper, { form: { is_secret: false, content: '' } }, { formMeta: { data: { content_media: {} } } })).toBe(true);
+    });
+
+    /**
+     * 새 글 본문의 기본 양식은 `form_data` 가 알려 준다. 그 응답을 기다리지 않고 편집기를 세우면
+     * 빈 본문으로 선 뒤 값이 와도 반영되지 않아, 같은 화면이 어떤 때는 양식이 깔리고 어떤 때는 비었다
+     * (2026-12-03 브라우저 실측). 두 데이터소스를 **둘 다** 기다리는지 잠근다.
+     */
+    // @scenario viewer=guest_author
+    // @effects guest_secret_post_editor_waits_for_body
+    it('폼 값(form_data)을 받기 전에도 편집기를 그리지 않는다', () => {
+        expect(shows(wrapper, { form: { is_secret: false, content: '' } }, { formData: undefined })).toBe(false);
+        expect(shows(wrapper, { form: { is_secret: false, content: '' } }, { formData: { data: { content: '- 상품명:' } } })).toBe(true);
     });
 });

@@ -24,6 +24,7 @@
             "settings": "게시판 설정",
             "scraps": "스크랩 목록",
             "adminNewList": "새글 모음 목록(관리자)",
+            "postTemplates": "글쓰기 양식 (게시판 설정 「양식」 탭)",
             "reactionTypes": "반응 유형",
             "reactions": "반응 목록",
             "privacyTargets": "보유기간 처리 대상 목록 (작성 IP·비회원)",

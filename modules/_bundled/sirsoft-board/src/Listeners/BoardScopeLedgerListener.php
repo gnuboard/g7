@@ -251,6 +251,8 @@ class BoardScopeLedgerListener implements HookListenerInterface
                     "{$r}admin.boards.show-by-slug",
                     "{$r}admin.reaction-types.index",
                     "{$r}admin.boards.thumbnails.estimate",
+                    // 글쓰기 양식 목록 — 게시판 설정의 일부라 게시판 읽기 범위로 판정한다
+                    "{$r}admin.boards.post-templates.index",
                 ],
                 'paths' => [
                     "{$repo}BoardRepository::paginate",
@@ -274,6 +276,12 @@ class BoardScopeLedgerListener implements HookListenerInterface
                     "{$r}admin.boards.order",
                     "{$r}admin.settings.bulk-apply",
                     "{$r}admin.boards.thumbnails.purge",
+                    // 글쓰기 양식 추가·수정·삭제 — 쓰기라 그 게시판의 수정 범위를 본다.
+                    // 컨트롤러가 getBoardForUpdateBySlug 로 범위를 판정하고, 양식의 board_id 도 함께 봐
+                    // 양식 번호만으로 다른 게시판의 양식을 다루지 못하게 한다.
+                    "{$r}admin.boards.post-templates.store",
+                    "{$r}admin.boards.post-templates.update",
+                    "{$r}admin.boards.post-templates.destroy",
                 ],
                 'paths' => [
                     "{$svc}BoardService::bulkUpdateBoardMembers",

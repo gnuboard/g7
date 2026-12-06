@@ -29,7 +29,8 @@
       "privacyTargets": "保有期間処理対象リスト (作成IP·非会員)",
       "privacyManualRuns": "個人情報措置職権実行状態",
       "identityCheckpoints": "本人認証の拡張ポイント",
-      "latest_posts": "最新の投稿"
+      "latest_posts": "最新の投稿",
+      "postTemplates": "投稿テンプレート（掲示板設定「テンプレート」タブ）"
     },
     "palette": {
       "group": "掲示板",

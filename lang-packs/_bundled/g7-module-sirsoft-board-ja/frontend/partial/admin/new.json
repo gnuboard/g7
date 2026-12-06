@@ -48,5 +48,9 @@
     "bulk_delete_confirm": "選択した{count}件を削除します。続けますか？",
     "bulk_delete_notice": "投稿を削除すると、その投稿のコメント・添付・返信も一緒に削除されます。ごみ箱から復元できます。",
     "bulk_delete_skipped": "スキップ{count}件 — {reasons}"
+  },
+  "cell": {
+    "view_member": "会員情報を見る",
+    "search_member": "この会員で検索"
   }
 }

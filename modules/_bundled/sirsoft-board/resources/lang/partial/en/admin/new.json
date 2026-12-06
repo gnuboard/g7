@@ -49,5 +49,9 @@
     "bulk_delete_confirm_one": "This deletes the {count} selected item. Continue?",
     "bulk_delete_notice": "Deleting a post also deletes its comments, attachments and replies. They can be restored from the trash.",
     "bulk_delete_skipped": "{count} skipped - {reasons}"
+  },
+  "cell": {
+    "view_member": "View member",
+    "search_member": "Search by this member"
   }
 }

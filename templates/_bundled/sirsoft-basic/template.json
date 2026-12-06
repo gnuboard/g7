@@ -29,7 +29,7 @@
     },
     "integrations": {
         "modules": {
-            "sirsoft-board": ">=1.2.1",
+            "sirsoft-board": ">=1.3.2",
             "sirsoft-ecommerce": ">=1.4.1",
             "sirsoft-page": ">=1.2.0"
         },

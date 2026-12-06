@@ -350,6 +350,37 @@ return [
         'rss_feed_limit_total' => '통합 RSS 항목 상한',
     ],
 
+    // 게시판 설정 소항목 — 게시판 등록·수정·기본값·일괄 적용 네 요청이 같은 라벨을 쓴다
+    'board_option_attributes' => [
+        'comment_lock_modify_count' => '댓글 수 수정 잠금',
+        'comment_lock_delete_count' => '댓글 수 삭제 잠금',
+        'reply_order' => '답변 순서',
+        'use_list_view' => '글 보기 아래 목록',
+        'use_signature' => '글쓴이 서명 보이기',
+        'content_tail' => '게시판 하단 내용',
+        'use_ip_view' => '글쓴이 IP 보이기',
+        'ip_view_mask_octets' => 'IP 가릴 자리 수',
+        'ip_view_targets' => 'IP 를 보여 줄 자리',
+        'use_search' => '사이트 통합검색 포함',
+        'allow_post_template_choice' => '회원 양식 고르기 허용',
+        // 복사 폼이 되돌려 보내는 원본 게시판 번호 (양식 복제용)
+        'copy_from_board_id' => '복사할 원본 게시판',
+    ],
+
+    // 게시판 양식
+    'post_template' => [
+        'max' => '양식은 게시판마다 최대 :max개까지 만들 수 있습니다.',
+    ],
+
+    'post_template_attributes' => [
+        'name' => '양식 이름',
+        'content' => '양식 내용',
+        'content_mode' => '양식 형태',
+        'is_default' => '기본 양식',
+        'is_active' => '사용 여부',
+        'sort_order' => '표시 순서',
+    ],
+
     'attributes' => [
         // 새글 모음 목록·골라 지우기 질의 칸
         'board_new' => [
@@ -454,6 +485,18 @@ return [
             'basic_defaults.rss_content_length' => 'RSS 본문 길이',
             'basic_defaults.rss_cache_ttl' => 'RSS 캐시 수명',
             'basic_defaults.rss_feed_limit_total' => '통합 RSS 항목 상한',
+            // 게시판 설정 소항목 — 공용 라벨 묶음(board_option_attributes)과 같은 글자
+            'basic_defaults.comment_lock_modify_count' => '댓글 수 수정 잠금',
+            'basic_defaults.comment_lock_delete_count' => '댓글 수 삭제 잠금',
+            'basic_defaults.reply_order' => '답변 순서',
+            'basic_defaults.use_list_view' => '글 보기 아래 목록',
+            'basic_defaults.use_signature' => '글쓴이 서명 보이기',
+            'basic_defaults.content_tail' => '게시판 하단 내용',
+            'basic_defaults.use_ip_view' => '글쓴이 IP 보이기',
+            'basic_defaults.ip_view_mask_octets' => 'IP 가릴 자리 수',
+            'basic_defaults.ip_view_targets' => 'IP 를 보여 줄 자리',
+            'basic_defaults.use_search' => '사이트 통합검색 포함',
+            'basic_defaults.allow_post_template_choice' => '회원 양식 고르기 허용',
             'basic_defaults.show_download_count' => '다운로드 횟수 표시',
             'basic_defaults.use_file_description' => '파일 설명 사용',
             'basic_defaults.use_link' => '링크 사용',
