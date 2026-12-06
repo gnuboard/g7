@@ -418,10 +418,15 @@ test.describe('@layout-editor 최신글 블록 — 편집기 실측 매트릭스
     await page.waitForTimeout(3_000);
 
     const canvasNodes = await page.locator('[data-editor-path]').count();
-    const palette = await page.getByTestId('g7le-toolbar-add-element').count();
+    // 편집기 틀(도구줄)은 문서를 받지 못해도 그려진다 — 그때 「요소 추가」는 비활성이다.
+    // 재는 것은 단추의 유무가 아니라 「팔레트를 열 수 있는가」다. 틀이 아직 안 그려진 순간(0개)과
+    // 비활성으로 그려진 순간을 같은 결과로 읽어야 측정 시점에 흔들리지 않는다.
+    const addButtons = page.getByTestId('g7le-toolbar-add-element');
+    const usable = await addButtons.evaluateAll((els) => els.filter((el) => !(el as HTMLButtonElement).disabled).length);
 
     expect(canvasNodes, `권한 없는 계정에 캔버스 노드 ${canvasNodes}개가 그려졌다`).toBe(0);
-    expect(palette, '권한 없는 계정에 팔레트 단추가 보였다').toBe(0);
+    expect(usable, '권한 없는 계정이 누를 수 있는 팔레트 단추가 있다').toBe(0);
+    expect(await page.getByTestId('g7le-palette').count(), '권한 없는 계정에 팔레트가 열려 있다').toBe(0);
   });
 
   /**

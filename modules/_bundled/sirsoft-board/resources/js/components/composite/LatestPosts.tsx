@@ -40,6 +40,9 @@ export interface LatestPostItem {
   /** 표시용 작성 일시 */
   created_at?: string;
 
+  /** 게시판 날짜 설정을 따른 작성 일시 표기 — 있으면 이것을 그리고 `created_at` 은 풍선말로 남긴다 */
+  created_at_formatted?: string | null;
+
   /** 댓글 수 */
   comment_count?: number;
 
@@ -277,9 +280,9 @@ function PostRow({
                 {item.board_name}
               </span>
             )}
-            {showDate && item.created_at && (
-              <span className={`${CLS}-date`} data-testid="lp-date">
-                {item.created_at}
+            {showDate && (item.created_at_formatted || item.created_at) && (
+              <span className={`${CLS}-date`} data-testid="lp-date" title={item.created_at_formatted ? item.created_at : undefined}>
+                {item.created_at_formatted || item.created_at}
               </span>
             )}
           </span>

@@ -31,6 +31,8 @@ effects:
   - deactivated_board_posts_are_deindexed
   - other_board_index_is_untouched
   - reactivated_board_reindexes_public_posts_only
+  # 비회원이 읽을 수 없는 게시판은 다시 켜도 글 주소를 색인하지 않는다(게시판 주소·글 단위 색인과 같은 판정)
+  - reactivated_guest_unreadable_board_keeps_posts_out_of_sitemap
   - board_info_update_does_not_mass_reindex_posts
   - deleted_board_and_posts_are_deindexed
   - post_hook_does_not_reindex_under_inactive_or_missing_board

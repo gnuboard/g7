@@ -48,7 +48,7 @@ class PopularSearchApiTest extends AnalyticsApiTestCase
     }
 
     /**
-     * 표시를 켭니다 — 기본은 꺼짐이라 테스트마다 명시한다.
+     * 표시를 켭니다 — 기본값이 켜짐이어도 시험은 전제를 명시한다(기본값에 기대는 것은 `test_open_by_default` 하나다).
      *
      * @return void 없음
      */
@@ -80,6 +80,28 @@ class PopularSearchApiTest extends AnalyticsApiTestCase
         $this->searchRow('그누보드', 10);
 
         $this->getJson('/api/analytics/popular-searches')->assertOk();
+    }
+
+    /**
+     * 운영자가 「사용자 화면 인기검색어 표시」를 끄면 수집이 켜져 있어도 404 다.
+     *
+     * 기본값이 켜짐이 된 뒤로 「끈 사이트에서 닫히는가」를 재는 시험이 없었다 — 이 게이트가 빠지면
+     * 표시를 끈 운영자의 사이트에서도 방문자가 찾은 말이 인증 없이 나간다.
+     *
+     * @return void 없음
+     *
+     * @scenario aspect=gate
+     *
+     * @effects popular_search_closes_when_display_toggle_is_off
+     */
+    public function test_closed_when_display_toggle_is_off(): void
+    {
+        $this->enablePublicWidget();
+        config(['g7_settings.core.analytics.public_popular_search_enabled' => false]);
+
+        $this->searchRow('그누보드', 10);
+
+        $this->getJson('/api/analytics/popular-searches')->assertStatus(404);
     }
 
     /**

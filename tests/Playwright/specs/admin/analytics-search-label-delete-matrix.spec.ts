@@ -131,14 +131,14 @@ test.describe('@admin 관리자 검색어 — 단어 삭제 실측 매트릭스'
       headers: bearer(readToken),
       data: { labels: [`${MARK}없는검색어`] },
     });
-    expect(forbidden.status, '조회 권한만으로 삭제가 통과했다').toBe(403);
+    expect(forbidden.status(), '조회 권한만으로 삭제가 통과했다').toBe(403);
 
     // ② 라벨 51개는 거부된다(상한 50).
     const tooMany = await request.delete(`/api/admin/analytics/reports/${REPORT}/labels`, {
       headers: bearer(updateToken),
       data: { labels: Array.from({ length: 51 }, (_, i) => `${MARK}과다-${i}`) },
     });
-    expect(tooMany.status, '라벨 51개가 통과했다').toBe(422);
+    expect(tooMany.status(), '라벨 51개가 통과했다').toBe(422);
 
     // ③ 라우트가 `reports/{report}` 에 가로채이지 않는다 — 가로채이면 「labels」를 리포트 이름으로
     // 읽어 다른 응답이 온다. 삭제 경로가 제 몫을 하는지 응답 모양으로 가린다.
@@ -149,7 +149,7 @@ test.describe('@admin 관리자 검색어 — 단어 삭제 실측 매트릭스'
       headers: bearer(updateToken),
       data: { labels: [periodTarget], from: farPast, to: farPast },
     });
-    expect(scoped.status, '기간 지정 삭제 응답').toBe(200);
+    expect(scoped.status(), '기간 지정 삭제 응답').toBe(200);
 
     // ④ 그 기간에 행이 없으므로 집계도 사전도 그대로여야 한다 — 기간 조건이 양 끝으로 걸린 증거다.
     const afterScoped = probeRows();
@@ -175,7 +175,7 @@ test.describe('@admin 관리자 검색어 — 단어 삭제 실측 매트릭스'
       headers: bearer(updateToken),
       data: { labels: [target] },
     });
-    expect(first.status, '첫 삭제 응답').toBe(200);
+    expect(first.status(), '첫 삭제 응답').toBe(200);
 
     const afterFirst = probeRows();
     expect(afterFirst.stats.some((s) => s.keyword === target), '지운 단어가 집계에 남았다').toBe(false);
@@ -186,7 +186,7 @@ test.describe('@admin 관리자 검색어 — 단어 삭제 실측 매트릭스'
       headers: bearer(updateToken),
       data: { labels: [target] },
     });
-    expect(second.status, '같은 단어를 두 번 지웠을 때의 응답').toBe(200);
+    expect(second.status(), '같은 단어를 두 번 지웠을 때의 응답').toBe(200);
     expect(probeRows().stats.length, '두 번째 삭제가 다른 행을 건드렸다').toBe(afterFirst.stats.length);
 
     // 512자 라벨 — 상한 안이라 받아들여야 한다(지울 것이 없으니 0건).
@@ -195,14 +195,14 @@ test.describe('@admin 관리자 검색어 — 단어 삭제 실측 매트릭스'
       headers: bearer(updateToken),
       data: { labels: [longLabel] },
     });
-    expect(long.status, `512자 라벨 응답 (길이 ${longLabel.length})`).toBe(200);
+    expect(long.status(), `512자 라벨 응답 (길이 ${longLabel.length})`).toBe(200);
 
     // 513자 라벨 — 상한을 넘으니 거부돼야 한다.
     const tooLong = await request.delete(`/api/admin/analytics/reports/${REPORT}/labels`, {
       headers: bearer(updateToken),
       data: { labels: [`${MARK}${'가'.repeat(513)}`] },
     });
-    expect(tooLong.status, '513자 라벨이 통과했다').toBe(422);
+    expect(tooLong.status(), '513자 라벨이 통과했다').toBe(422);
 
     // 보존일 정리 미리보기 — 실제 삭제는 라이브 집계를 지우므로 dry-run 까지만 잰다(계획 T10 지시).
     /**
@@ -295,7 +295,7 @@ test.describe('@admin 관리자 검색어 — 단어 삭제 실측 매트릭스'
 
     // 같은 기간을 다시 집계한다 — 원장이 남아 있으면 여기서 되살아난다.
     const today = new Date;
-    const date = `${today.getFullYear}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate).padStart(2, '0')}`;
+    const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     execFileSync('php', ['artisan', 'analytics:archive', '--period=day', `--from=${date}`, `--to=${date}`, '--force'], {
       cwd: process.env.G7_ROOT || process.cwd(),
       encoding: 'utf-8',
@@ -346,7 +346,7 @@ test.describe('@admin 관리자 검색어 — 단어 삭제 실측 매트릭스'
       headers: bearer(readToken),
       data: { labels: [`${MARK}그누보드7`] },
     });
-    expect(direct.status, '조회 권한의 직접 호출').toBe(403);
+    expect(direct.status(), '조회 권한의 직접 호출').toBe(403);
   });
 
   /**

@@ -35,6 +35,15 @@ const COMPONENT = 'PopularSearches';
 const SOURCE_ID = 'popular_searches';
 
 /**
+ * 이 화면에서 블록을 처음 놓을 때 붙는 id.
+ *
+ * 사용자 화면은 부모 레이아웃이 `popular_searches` 를 이미 선언한다(머리글 검색창의 인기검색어 탭이 쓴다).
+ * 놓은 블록은 그 소스를 덮어쓰지 않고 다음 빈 번호를 받으므로 첫 삽입이 `_2`, 둘째가 `_3` 이다.
+ */
+const FIRST_ID = `${SOURCE_ID}_2`;
+const SECOND_ID = `${SOURCE_ID}_3`;
+
+/**
  * 편집기를 열고 캔버스가 노드를 그릴 때까지 기다린다.
  *
  * @param page Playwright page
@@ -178,7 +187,7 @@ test.describe('@layout-editor 팔레트 기본 데이터소스 + 데이터소스
 
     // 2) 데이터소스가 생겼다 — 선언만 있고 만들지 않으면 운영자가 손으로 만들어야 한다.
     const after = await openDataSourceList(page);
-    expect(after, '선언한 데이터소스가 페이지 설정 목록에 보여야 한다').toContain(SOURCE_ID);
+    expect(after, '선언한 데이터소스가 페이지 설정 목록에 보여야 한다').toContain(FIRST_ID);
   });
 
   /** @effects insert_allocates_next_free_id */
@@ -191,9 +200,9 @@ test.describe('@layout-editor 팔레트 기본 데이터소스 + 데이터소스
     await insertFromPalette(page, COMPONENT);
 
     const ids = await openDataSourceList(page);
-    expect(ids, '첫 삽입의 id').toContain(SOURCE_ID);
+    expect(ids, '첫 삽입의 id').toContain(FIRST_ID);
     expect(ids, '둘째 삽입은 덮어쓰지 않고 다음 번호를 쓴다 — 둘이 같은 소스를 보면 한쪽을 고칠 수 없다').toContain(
-      `${SOURCE_ID}_2`,
+      SECOND_ID,
     );
   });
 
@@ -214,7 +223,7 @@ test.describe('@layout-editor 팔레트 기본 데이터소스 + 데이터소스
     await page.getByTestId('g7le-property-tab-props').click();
 
     await expect(page.getByTestId('g7le-ds-jump'), '데이터 연결 영역').toBeVisible({ timeout: 10_000 });
-    const open = page.getByTestId(`g7le-ds-jump-open-${SOURCE_ID}`);
+    const open = page.getByTestId(`g7le-ds-jump-open-${FIRST_ID}`);
     await expect(open, '바인딩된 데이터소스로 가는 버튼').toBeVisible({ timeout: 10_000 });
     await open.click();
 
@@ -229,6 +238,6 @@ test.describe('@layout-editor 팔레트 기본 데이터소스 + 데이터소스
     await expect(page.getByTestId('g7le-data-sources-form'), '그 데이터소스의 편집 폼').toBeVisible({
       timeout: 10_000,
     });
-    await expect(page.getByTestId('g7le-data-sources-field-id')).toHaveValue(SOURCE_ID);
+    await expect(page.getByTestId('g7le-data-sources-field-id')).toHaveValue(FIRST_ID);
   });
 });

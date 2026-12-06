@@ -153,7 +153,12 @@ class SeoBoardRegenerateListener implements HookListenerInterface
                 return;
             }
 
-            $this->reindexBoardPosts($board);
+            // 비회원이 읽을 수 없는 게시판은 다시 켜도 글 주소를 싣지 않는다 — 게시판 주소와 글 단위
+            // 색인이 쓰는 것과 같은 판정이다({@see BoardSitemapVisibility}). 이 자리만 판정이 없으면
+            // 회원 전용 게시판을 껐다 켠 순간 그 글 주소가 사이트맵에 실린다.
+            if (BoardSitemapVisibility::readableByGuest((string) $board->slug)) {
+                $this->reindexBoardPosts($board);
+            }
 
             GenerateSitemapJob::dispatch();
         } catch (\Throwable $e) {

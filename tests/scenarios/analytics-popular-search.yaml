@@ -44,6 +44,7 @@ effects:
   # 「설치 기본값에서 열려 있고, 수집·통계를 끄면 닫힌다」를 두 축으로 가른다.
   - popular_search_is_open_by_default
   - popular_search_closes_when_collection_or_analytics_is_off
+  - popular_search_closes_when_display_toggle_is_off
   # 공개 응답 모양 (D-1)
   - popular_search_exposes_only_keyword_and_count
   - popular_search_orders_by_search_count

@@ -5,7 +5,7 @@
 >
 > 형식: [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)
 
-## [engine-v1.100.0] - 2026-11-30
+## [engine-v1.100.0] - 2026-12-05
 
 ### Added
 

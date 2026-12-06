@@ -230,6 +230,20 @@ describe('LatestPosts — 비밀글·0건·토글', () => {
   });
 
   // @scenario aspect=widget_render
+  // @effects widget_date_follows_board_date_setting
+  it('날짜는 게시판 날짜 설정을 따른 값을 그리고, 그 값이 없을 때만 원시 시각을 쓴다', () => {
+    const formatted: LatestPostItem = { ...ITEMS[0], created_at: '2026-12-03 20:00:37', created_at_formatted: '12-03' };
+    const { container, rerender } = render(<LatestPosts posts={[formatted]} />);
+
+    const date = container.querySelector('[data-testid="lp-date"]');
+    expect(date?.textContent).toBe('12-03');
+    // 정확한 시각은 풍선말로 남긴다 — 목록에는 설정한 짧은 표기만 보인다
+    expect(date?.getAttribute('title')).toBe('2026-12-03 20:00:37');
+
+    rerender(<LatestPosts posts={[{ ...ITEMS[0], created_at: '1시간 전' }]} />);
+    expect(container.querySelector('[data-testid="lp-date"]')?.textContent).toBe('1시간 전');
+  });
+  // @scenario aspect=widget_render
   // @effects widget_display_toggles
   it('게시판 이름·날짜·댓글 수 토글이 각각 걸린다', () => {
     const { container, rerender } = render(<LatestPosts posts={[ITEMS[0]]} />);

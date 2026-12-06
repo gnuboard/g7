@@ -516,7 +516,8 @@ SEO 캐시 통계(`seo_cache_stats`)도 봇 요청을 세지만 목적이 다릅
 카드를 직접 옮겨 넣으십시오(이때는 카드가 자동으로 생기지 않습니다).
 
 **7.2.2 업데이트** — `analytics_visits` 에 `last_seen_at`(인덱스 포함)이 생기고 기존 방문은 마지막 활동 시각으로
-채워집니다. 새 설정 `public_online_enabled`·`public_popular_search_enabled` 는 꺼진 채로, `search_blocked_words` 는
+채워집니다. 새 설정 `public_online_enabled` 는 꺼진 채로, `public_popular_search_enabled` 는 **켜진 채로**(검색어를 수집하는 사이트는
+업데이트 뒤 홈 상자와 검색창 탭에 인기검색어가 보입니다 — 숨기려면 방문자 통계 설정의 수집 탭에서 끕니다), `search_blocked_words` 는
 빈 목록으로, `search_retention_days` 는 **0(영구)** 으로 들어오고 기존 설정(`public_summary_enabled` 등)은 그대로입니다.
 보존일 기본값이 0 인 까닭은 업그레이드한 사이트의 과거 검색어 통계를 설정 하나로 조용히 지우지 않기 위해서입니다 —
 켜는 것은 운영자의 결정입니다.

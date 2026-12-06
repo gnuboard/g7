@@ -439,6 +439,18 @@ test.describe('@user 인기검색어 위젯 — 실측 매트릭스', () => {
     try {
       await guard.apply({ public_popular_search_enabled: true });
 
+      // 앞의 에지 시험이 표식 검색어를 걷어 냈다 — 이 시험은 목록이 있어야 탭을 잴 수 있으므로
+      // 전제를 스스로 심는다(사이트에 오늘 검색 기록이 있는지에 기대지 않는다). 공개 응답은 60초
+      // 캐시라, 걷어 낸 직후의 빈 응답이 남아 있을 수 있어 채워질 때까지 기다린다.
+      probe('seed');
+      await expect
+        .poll(async () => (await fetchPublic(request, '?period=today')).terms.length, {
+          timeout: 90_000,
+          intervals: [3_000],
+          message: '표식 검색어를 심었는데 공개 응답에 실리지 않았다',
+        })
+        .toBeGreaterThan(0);
+
       const context = await browser.newContext();
       const page = await context.newPage();
 

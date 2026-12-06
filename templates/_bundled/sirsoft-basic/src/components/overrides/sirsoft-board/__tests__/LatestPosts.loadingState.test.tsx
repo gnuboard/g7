@@ -107,6 +107,21 @@ describe('LatestPosts — 받는 중·0건·행 있음 세 상태', () => {
   });
 
   /**
+   * @scenario aspect=widget_render
+   * @effects widget_date_follows_board_date_setting
+   */
+  it('날짜는 게시판 날짜 설정을 따른 값을 그리고, 그 값이 없을 때만 원시 시각을 쓴다', () => {
+    const { rerender } = render(
+      <LatestPosts posts={[{ ...POSTS[0], created_at: '2026-12-03 20:00:37', created_at_formatted: '12-03' }]} />,
+    );
+
+    expect(screen.getByTestId('lp-date').textContent).toBe('12-03');
+    expect(screen.getByTestId('lp-date').getAttribute('title')).toBe('2026-12-03 20:00:37');
+
+    rerender(<LatestPosts posts={[POSTS[0]]} />);
+    expect(screen.getByTestId('lp-date').textContent).toBe('2026-12-05');
+  });
+  /**
    * @scenario aspect=widget_wiring
    * @effects home_partial_passes_loading_to_widget
    */

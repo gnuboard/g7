@@ -39,7 +39,7 @@ const USER_PATH = '/e2e-sandbox';
  */
 async function gotoEditor(page: Page): Promise<void> {
   await authenticatePage(page, issueToken('core.templates.layouts.edit'));
-  await page.goto(`/admin/layout-editor/${TEMPLATE}?route=${sandboxRouteParam}`);
+  await page.goto(`/admin/layout-editor/${TEMPLATE}?route=${sandboxRouteParam()}`);
   // 대기 예산은 이 PC 의 편집기 진입 비용에 맞춰 둔다(제품 결정 2026-12-03, 16차) —
   // 캔버스는 템플릿 컴포넌트 번들(456KB)을 PHP 라우트로 받고 단일 요청이 1.8~5.8초여서,
   // 종전 30초로는 이 축이 값 불일치 없이 대기 초과로만 끊겼다(다섯 차례 전부, 콘솔 오류 0건).
@@ -310,11 +310,11 @@ async function measureUserPage(browser: Browser, path: string = USER_PATH): Prom
     }
     await Promise.all(imgs.map((img) =>
       img.complete && img.naturalWidth > 0
-      ? Promise.resolve
+      ? Promise.resolve()
       : new Promise<void>((done) => {
-        img.addEventListener('load', () => done, { once: true });
-        img.addEventListener('error', () => done, { once: true });
-        setTimeout(() => done, 30_000);
+        img.addEventListener('load', () => done(), { once: true });
+        img.addEventListener('error', () => done(), { once: true });
+        setTimeout(() => done(), 30_000);
     }),),);
     window.scrollTo(0, 0);
   });
@@ -737,7 +737,7 @@ test.describe('@layout-editor 최신글 블록 — 방문자 화면 실측 매�
       const res = await fetch('/api/modules/sirsoft-board/boards', { headers: { Accept: 'application/json' } });
       if (!res.ok) return [];
       const body = await res.json();
-      const list = body()?.data?.data ?? body?.data ?? [];
+      const list = body?.data?.data ?? body?.data ?? [];
 
       return Array.isArray(list) ? list.map((b: { slug?: string }) => b.slug).filter(Boolean) : [];
     });

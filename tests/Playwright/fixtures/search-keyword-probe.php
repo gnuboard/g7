@@ -230,9 +230,9 @@ function probe_cleanup(): array
 $mode = $argv[1] ?? null;
 
 $result = match ($mode) {
-    'seed' => ['mode' => 'seed', 'created' => probe_seed, 'rows' => probe_rows],
-    'rows' => ['mode' => 'rows'] + probe_rows,
-    'cleanup' => ['mode' => 'cleanup', 'deleted' => probe_cleanup],
+    'seed' => ['mode' => 'seed', 'created' => probe_seed(), 'rows' => probe_rows()],
+    'rows' => ['mode' => 'rows'] + probe_rows(),
+    'cleanup' => ['mode' => 'cleanup', 'deleted' => probe_cleanup()],
     default => null,
 };
 

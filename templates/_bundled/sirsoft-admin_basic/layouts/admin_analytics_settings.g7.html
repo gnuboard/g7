@@ -301,8 +301,8 @@
               <span data-if="{{_local.errors?.search_blocked_words}}" class="form-error">{{_local.errors?.search_blocked_words?.[0] ?? ''}}</span>
               <span data-if="{{!_local.errors?.search_blocked_words}}" class="form-hint">$t:admin.analytics.settings.collection.search_blocked_words_hint</span>
             </div>
-            <!-- 사용자 화면 인기검색어 위젯의 공개 API 를 여는 토글. 기본 꺼짐 — 운영자가 켜야 열린다
-                 (방문자 카운터의 「현재」 칸과 같은 규약). -->
+            <!-- 사용자 화면 인기검색어(홈 상자·검색창 탭)의 공개 API 를 여닫는 토글. 기본 켜짐 — 운영자가 끄면
+                 닫히고, 검색어 수집을 끈 사이트에서는 이 값과 무관하게 닫혀 있다. -->
             <div data-ref="field_public_popular_search_enabled" class="flex-between">
               <div>
                 <span class="form-label-block">$t:admin.analytics.settings.collection.public_popular_search</span>

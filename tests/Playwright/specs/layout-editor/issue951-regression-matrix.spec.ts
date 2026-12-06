@@ -178,7 +178,7 @@ test.describe('@layout-editor 회귀 축 실측 매트릭스', () => {
    * @effects sibling_activity_paths_stay_consistent
    */
   test('T7 내 활동과 공개 프로필 작성글이 두 번 받아도 같다', async ({ request }) => {
-    const token = issueScopedToken;
+    const token = issueScopedToken();
     const headers = { Authorization: `Bearer ${token}`, Accept: 'application/json' };
 
     /**

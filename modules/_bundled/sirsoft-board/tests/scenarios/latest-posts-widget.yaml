@@ -75,6 +75,8 @@ effects:
   - widget_hides_secret_thumbnail
   - widget_shows_empty_text
   - widget_display_toggles
+  # 날짜는 게시판 날짜 설정을 따른 표기를 그리고, 그 값이 없을 때만 원시 시각을 쓴다
+  - widget_date_follows_board_date_setting
   - widget_links_to_post_detail
   - widget_passes_editor_attrs
   # 등재 정합 (B-2)

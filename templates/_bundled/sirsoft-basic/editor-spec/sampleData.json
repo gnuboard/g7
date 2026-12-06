@@ -25,6 +25,54 @@
         }
       ]
     },
+    "popular_searches_2": {
+      "data": [
+        {
+          "keyword": "그누보드",
+          "count": 128
+        },
+        {
+          "keyword": "레이아웃 편집기",
+          "count": 96
+        },
+        {
+          "keyword": "게시판 스킨",
+          "count": 74
+        },
+        {
+          "keyword": "결제 연동",
+          "count": 51
+        },
+        {
+          "keyword": "회원가입",
+          "count": 33
+        }
+      ]
+    },
+    "popular_searches_3": {
+      "data": [
+        {
+          "keyword": "그누보드",
+          "count": 128
+        },
+        {
+          "keyword": "레이아웃 편집기",
+          "count": 96
+        },
+        {
+          "keyword": "게시판 스킨",
+          "count": 74
+        },
+        {
+          "keyword": "결제 연동",
+          "count": 51
+        },
+        {
+          "keyword": "회원가입",
+          "count": 33
+        }
+      ]
+    },
     "latest_posts_3": {
       "data": [
         {
