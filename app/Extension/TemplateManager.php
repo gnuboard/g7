@@ -982,6 +982,14 @@ class TemplateManager implements TemplateManagerInterface
         // 설치 롤백 try 밖이기도 해서, 리스너 예외가 방금 끝난 설치를 되돌리지 않는다.
         app(ExtensionIntegrityRecorder::class)->recordInstallSource('template', $templateName, $integritySource);
 
+        // 이 판의 설정 기본값을 3자 병합 기준으로 남긴다 — 다음 업데이트가 "새 판이 더한 항목" 과 "운영자가 지운 항목" 을 가른다.
+        // 실패해도 설치는 끝난 것이다(다음 업데이트가 백업에서 기준을 뜬다).
+        try {
+            app(TemplateSettingsService::class)->snapshotDefaults($templateName);
+        } catch (\Throwable $e) {
+            Log::warning('템플릿 설정 기준 스냅샷 생성 실패', ['template' => $templateName, 'error' => $e->getMessage()]);
+        }
+
         HookManager::doAction('core.templates.after_install', $templateName, $this->getTemplateInfo($templateName) ?? []);
 
         return true;
@@ -4105,6 +4113,7 @@ class TemplateManager implements TemplateManagerInterface
 
         $backupPath = null;
         $layoutSync = null;
+        $settingsSync = null;
         $layoutWarnings = [];
         $recordedColumns = [];
         $filesRestored = false;
@@ -4181,9 +4190,15 @@ class TemplateManager implements TemplateManagerInterface
             // SEO 설정 검증 (업데이트 후 seo-config.json 유효성 검사)
             $this->validateSeoConfig($identifier);
 
-            // 환경설정 선언 검증 — 새 판의 기본값·노출이 바로 보이게 설정 캐시·미러를 다시 읽는다
+            // 환경설정 선언 검증 — 새 판 기본값을 운영자가 저장한 설정에 3자 병합하고(기준은 스냅샷, 없으면 이 백업의 이전 판
+            // 기본값) 설정 캐시·미러를 다시 읽는다. 레이아웃 전략과 무관하게 돌고, 실패해도 업데이트는 계속한다.
             $this->validateSettingsDeclaration($identifier);
-            app(TemplateSettingsService::class)->refreshAfterPackageChange($identifier);
+            try {
+                $settingsSync = app(TemplateSettingsService::class)->refreshAfterPackageChange($identifier, $backupPath);
+            } catch (\Throwable $e) {
+                Log::error('템플릿 업데이트 뒤 설정 병합 실패', ['template' => $identifier, 'error' => $e->getMessage()]);
+                LifecycleWarnings::current()->add('settings_refresh', $identifier, $e->getMessage());
+            }
 
             // 5. 상태 복원 (refreshTemplateLayouts()가 active 상태를 요구하므로 먼저 복원)
             $onProgress?->__invoke('restore_status', __('extensions.progress.restore_status'));
@@ -4346,6 +4361,7 @@ class TemplateManager implements TemplateManagerInterface
                 // 이번 실행의 레이아웃 설치 소스 — 활동 로그 리스너가 큐로 돌아도 실행 당시 값을 기록하게 결과에 싣는다.
                 'layout_source' => self::normalizeLayoutInstallSource(config('template.layout_markup.install_source')),
                 'layout_sync' => $layoutSync,
+                'settings_sync' => $settingsSync,
                 'layout_warnings' => $layoutWarnings,
                 'warnings' => LifecycleWarnings::current()->all(),
                 'dependency_warnings' => $dependencyWarnings,

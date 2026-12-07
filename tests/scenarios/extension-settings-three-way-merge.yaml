@@ -1,0 +1,82 @@
+feature: 확장 업데이트의 설정 3자 병합 — 새 판 기본값을 운영자가 저장한 설정에 얹는다
+
+description: |
+  템플릿·모듈·플러그인을 업데이트하면 새 판이 더한 기본 설정(메뉴 항목·배열 원소·구조체 키)이 운영자가 이미
+  저장한 설정에도 들어온다. 기준(그 사이트에 설치돼 있던 판의 기본값) · 운영자 저장값 · 새 판 기본값 셋을 비교해
+  **운영자가 바꾸거나 지운 값은 그대로, 손대지 않은 곳은 새 판** 으로 합친다.
+
+  기준은 설치·직전 업데이트 때 남긴 스냅샷이 1차, 스냅샷이 없는 기존 설치는 그 업데이트의 백업에 든 이전 판
+  기본값이 2차다. 둘 다 없으면 운영자 값을 통째로 두고 「기준 없음」 으로 보고한다. 병합을 마치면 스냅샷을 새 판
+  기본값으로 갈아끼워 같은 업데이트를 다시 돌려도 아무것도 바뀌지 않는다.
+
+  값의 모양이 양쪽에서 다르게 바뀌었거나, 항목을 구별할 키가 없거나, 병합 결과가 검증을 통과하지 못하면 운영자
+  값을 두고 사유를 남긴다. 어느 단계가 실패해도 업데이트는 멈추지 않는다. 결과는 업데이트 응답(`settings_sync`)·
+  성공 문구 요약·활동 로그·CLI 표로 남는다.
+
+# 축 의미:
+#   source — 설정을 가진 확장 종류. 템플릿은 섹션 파일 + 선언 스키마(메뉴 칸), 모듈은 카테고리 파일, 플러그인은 단일 파일.
+#   path   — 기준을 얻는 경로와 실행 시점.
+#            install              = 설치 직후 그 판 기본값을 스냅샷으로 남긴다
+#            update_snapshot_base = 스냅샷이 기준
+#            update_backup_base   = 스냅샷 없음 + 업데이트 백업의 이전 판 기본값이 기준(그 자리에서 스냅샷도 채운다)
+#            update_no_base       = 스냅샷도 백업도 없음 → 통째 유지
+#            rerun                = 같은 업데이트를 다시 실행(멱등)
+# 병합기 판정표·보고 문구·실패 격리는 경로 축과 무관한 계약이라 @effects 로만 매핑한다.
+axes:
+  source: [template, module, plugin]
+  path: [install, update_snapshot_base, update_backup_base, update_no_base, rerun]
+
+effects:
+  # 병합기 — 판정표와 모양별 병합
+  - decision_table_follows_layout_merge_semantics
+  - unsaved_top_level_key_is_left_to_read_time_defaults
+  - map_merges_per_key_keeping_operator_order
+  - scalar_list_merges_by_element
+  - object_list_merges_by_item_key
+  - new_item_is_inserted_after_previous_neighbour
+  - shape_change_keeps_operator_value
+  - replace_mode_compares_whole_value
+  - item_limit_stops_insertion
+  - depth_limit_keeps_operator_value
+  - merge_is_idempotent
+  # 기준 보관
+  - snapshot_round_trips_and_is_replaced_by_new_version
+  - snapshot_does_not_interfere_with_settings_files
+  - backup_defaults_are_read_or_skipped_with_warning
+  - base_resolves_snapshot_first_then_backup
+  # 경로 연결
+  - install_writes_base_snapshot
+  - update_merges_new_defaults_into_stored_settings
+  - missing_base_keeps_operator_settings_untouched
+  - rerun_changes_nothing
+  # 수용 기준 (템플릿 메뉴)
+  - new_auto_item_enters_saved_menu_at_declared_place
+  - removed_item_never_returns
+  - operator_label_order_visibility_survive
+  - layout_strategy_does_not_change_settings_result
+  - template_ships_no_php
+  # 실패 격리·검증
+  - settings_merge_failure_does_not_stop_update
+  - one_category_failure_does_not_block_others
+  - invalid_merge_result_keeps_operator_value
+  - declared_merge_mode_is_validated
+  # 보고
+  - update_api_message_summarizes_settings_sync
+  - settings_sync_summary_pluralises_each_count
+  - activity_log_records_settings_sync
+  - cli_renders_settings_sync
+  # 검수 서버(stage) — 공유 설정 파일·기준 사본을 쓰지 않고 운영 서버의 검수 반영(파일 맞추기)이 병합한다
+  - stage_update_defers_settings_merge_to_live
+
+test_files:
+  - tests/Unit/Extension/Settings/SettingsThreeWayMergerTest.php
+  - tests/Unit/Extension/Settings/SettingsBaseSnapshotTest.php
+  - tests/Unit/Extension/Settings/BackupSettingsReaderTest.php
+  - tests/Feature/Extension/SettingsSyncPathMatrixTest.php
+  - tests/Feature/Extension/TemplateMenuSettingsMergeTest.php
+  - tests/Feature/Extension/SettingsSyncFailureIsolationTest.php
+  - tests/Feature/Extension/SettingsSyncReportingTest.php
+  - tests/Feature/Api/Admin/TemplateUpdateTest.php
+  - tests/Feature/Api/Admin/ModuleUpdateTest.php
+  - tests/Feature/Api/Admin/PluginUpdateTest.php
+  - tests/Unit/Lang/BackendPluralMessagesTest.php

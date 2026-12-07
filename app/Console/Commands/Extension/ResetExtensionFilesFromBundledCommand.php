@@ -4,6 +4,8 @@ namespace App\Console\Commands\Extension;
 
 use App\Console\Commands\Traits\LocalizesDescription;
 use App\Exceptions\ExtensionOperationLockException;
+use App\Extension\Settings\SettingsSyncSummary;
+use App\Extension\Support\LifecycleWarnings;
 use App\Services\Extension\ExtensionFileSyncService;
 use Illuminate\Console\Command;
 
@@ -72,11 +74,16 @@ class ResetExtensionFilesFromBundledCommand extends Command
             if ($row['status'] !== 'differs' || $dryRun) {
                 continue;
             }
+            // 이 확장을 맞추는 동안 쌓인 경고(설정 병합 실패 등) — 맞추기는 계속 성공이고, 행에 실어 결과에 보인다
+            $warningMark = LifecycleWarnings::current()->mark();
             try {
                 $result = $service->sync($row['type'], $row['identifier'], (bool) $this->option('migrate'));
                 $plan[$i]['status'] = 'synced';
                 $plan[$i]['migrated'] = $result['migrated'];
                 $plan[$i]['layout_bases_filled'] = $result['layout_bases_filled'];
+                if (array_key_exists('settings_sync', $result)) {
+                    $plan[$i]['settings_sync'] = $result['settings_sync'];
+                }
                 $synced++;
             } catch (ExtensionOperationLockException $e) {
                 $plan[$i]['status'] = 'locked';
@@ -86,6 +93,11 @@ class ResetExtensionFilesFromBundledCommand extends Command
                 $plan[$i]['status'] = 'failed';
                 $plan[$i]['error'] = $e->getMessage();
                 $failed++;
+            }
+
+            $warnings = LifecycleWarnings::current()->since($warningMark);
+            if ($warnings !== []) {
+                $plan[$i]['warnings'] = array_map(fn (array $w) => ['step' => $w['step'], 'target' => $w['target'], 'message' => $w['message']], $warnings);
             }
         }
 
@@ -137,6 +149,14 @@ class ResetExtensionFilesFromBundledCommand extends Command
             }
             if (isset($row['error'])) {
                 $this->error("  {$row['identifier']}: {$row['error']}");
+            }
+            // 설정 병합 요약 — 업데이트 명령과 같은 한 줄
+            $summary = SettingsSyncSummary::text($row['settings_sync'] ?? null);
+            if ($summary !== null) {
+                $this->line("  {$row['identifier']}: {$summary}");
+            }
+            foreach ($row['warnings'] ?? [] as $warning) {
+                $this->warn("  ⚠️ {$warning['target']} [{$warning['step']}]: {$warning['message']}");
             }
         }
 

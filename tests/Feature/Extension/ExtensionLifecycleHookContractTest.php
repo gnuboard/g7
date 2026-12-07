@@ -994,6 +994,11 @@ class ExtensionLifecycleHookContractTest extends TestCase
 
         $isProtected = function (string $path) use ($fixtures): bool {
             $normalized = str_replace('\\', '/', $path);
+            // 업데이트 백업(`extension_backups/{type}/{식별자}_{시각}`)은 활성 디렉토리가 아니다 — 보호하면 업데이트 끝의
+            // 백업 삭제가 막혀 실행마다 백업이 남는다.
+            if (str_contains($normalized, '/extension_backups/')) {
+                return false;
+            }
             if (! preg_match('#/(modules|plugins|templates)/((?![\._])[^/]+)$#', $normalized, $m)) {
                 return false;
             }

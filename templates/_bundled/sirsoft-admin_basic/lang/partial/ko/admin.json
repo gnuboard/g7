@@ -5857,6 +5857,7 @@
         "language_pack_seed": "언어팩 기본 데이터",
         "layout_register": "레이아웃 등록",
         "layout_refresh": "레이아웃 갱신",
+        "settings_refresh": "설정 병합",
         "layout_override_register": "레이아웃 덮어쓰기 등록",
         "layout_extension_register": "레이아웃 확장 조각 등록",
         "layout_extension_override_register": "레이아웃 확장 조각 덮어쓰기 등록",

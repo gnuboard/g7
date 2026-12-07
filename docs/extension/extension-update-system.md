@@ -675,10 +675,11 @@ php artisan extension:reset-files-from-bundled [identifier] [--type=module|plugi
 | 대상 | 설치된 확장(모듈·플러그인·템플릿·언어팩) 중 DB 판 = 번들 판이고 내용 해시가 다른 것. 해시는 상대경로 정렬 + 파일 sha256 합성이며 `vendor/`·`node_modules/`·`.git`·`custom/` 은 빼고 `dist/` 는 넣는다 |
 | 언어팩 | `lang-packs/_bundled/<id>` → `lang-packs/<id>`. 판 번호·DB 상태는 그대로이고, 교체 뒤 opcache·번역 레지스트리·번역기를 비우고 `ext.cache_version` 을 올려 화면 언어 파일을 새로 받게 한다. 판이 다르면 `language-pack:update` 를 안내한다 |
 | 레이아웃 병합 기준 | 모듈·플러그인·템플릿은 교체 직전 활성 폴더(이전 판)의 레이아웃·조각을 컴파일해, 병합 기준(`original_content`)이 비어 있고 원본 해시가 맞는 행에만 기준을 채운다 — 이어지는 keep 레이아웃 갱신이 운영자 수정본에 새 판을 병합할 수 있게(DB 를 함께 쓰는 서버에서는 다른 서버의 업데이트 백업이 이 서버 표의 기준을 채우지 않는다). 실패해도 파일 교체는 계속한다 |
+| 설정 병합 (코어 7.2.2~) | 모듈·플러그인·템플릿은 교체 뒤 새 판 기본값을 저장된 설정에 3자 병합한다(업데이트와 같은 규칙 — [module-settings.md](module-settings.md) §10.1). 기준은 기준 사본, 없으면 교체 직전 활성 폴더의 선언이다. 결과는 행마다 `settings_sync`(JSON)·요약 한 줄(표)로 남는다. 검수 서버에서 돌리면 병합하지 않고 `deferred_to_live` 를 남긴다. 실패해도 파일 교체는 끝난 그대로다 |
 | 판이 다름 | 대상이 아니다 — 업데이트 명령을 안내하고, 확장을 지정했으면 종료 코드 1 |
-| 순서 | 작업 잠금 → `ExtensionPendingHelper::copyToActive()` 원자 교체(`custom/` 보존) → 오토로드·훅·config 캐시 → 라우트 캐시 → opcache → `ext.cache_version` 증가 |
+| 순서 | 작업 잠금 → 교체 전 설정 선언 보관 → `ExtensionPendingHelper::copyToActive()` 원자 교체(`custom/` 보존) → 오토로드·훅·config 캐시 → 라우트 캐시 → opcache → `ext.cache_version` 증가 → 설정 병합 |
 | `--migrate` | 그 확장의 미실행 마이그레이션만 실행 |
-| 건드리지 않는 것 | 판 번호·업그레이드 스텝·레이아웃 본문(본문·원본 해시·잠금 판은 그대로 — 비어 있는 병합 기준만 위 규칙으로 채운다) |
+| 건드리지 않는 것 | 판 번호·업그레이드 스텝·레이아웃 본문(본문·원본 해시·잠금 판은 그대로 — 비어 있는 병합 기준만 위 규칙으로 채운다). 설정은 위 「설정 병합」 규칙으로만 바뀐다 |
 | 종료 코드 | 교체 실패·잠금 경합·지정 확장이 대상 아님이면 1, 알 수 없는 `--type` 이면 2 |
 
 DB·캐시를 함께 쓰는 검수 서버가 먼저 업데이트한 판을 운영 서버에서 마무리할 때는 이 명령을 단독으로 부르지 말고
@@ -1153,6 +1154,8 @@ class NotificationTemplate extends Model
 > 파일: `app/Extension/Helpers/SettingsMigrator.php`
 
 UpgradeStep 내에서 환경설정 파일을 안전하게 마이그레이션하는 유틸리티 클래스.
+
+> **새 기본 항목을 들이는 데는 쓰지 않는다 (코어 7.2.2~).** 새 버전이 기본값에 더한 목록 항목·구조체 키는 업데이트가 저장 파일에 3자 병합으로 넣는다([모듈 환경설정 §10.1](module-settings.md#101-업데이트-때-코어가-저장-파일에-병합한다-코어-722)). `transformField` 로 저장 파일에 항목을 손으로 끼우면 운영자가 지운 항목까지 되살린다. `SettingsMigrator` 는 **키 이름 바꾸기·구조 변환·값 이전**처럼 병합이 스스로 판단할 수 없는 변경에 쓴다. 설정 병합은 업그레이드 스텝이 끝난 뒤, 백업을 지우기 전에 돈다.
 
 ### 사용법
 

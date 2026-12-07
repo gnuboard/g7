@@ -636,6 +636,48 @@ return [
         'success' => '업데이트 미리보기를 만들었습니다.',
         'failed' => '업데이트 미리보기를 만들지 못했습니다: :error',
     ],
+    'settings_sync' => [
+        'message' => ':message :summary',
+        'summary' => '설정: 새 버전 변경 :applied건 반영, 자동으로 합치지 않은 :conflicts건은 운영자 값 유지.',
+        'summary_applied' => '설정: 새 버전 변경 :applied건 반영.',
+        'summary_conflicts' => '설정: 자동으로 합치지 않은 :conflicts건은 운영자 값 유지.',
+        'no_base' => '(비교 기준이 없는 :count개 설정 묶음은 통째로 유지)',
+        'invalid' => '(병합 결과가 검증을 통과하지 못한 :count개 설정 묶음은 통째로 유지)',
+        'deferred_to_live' => '설정: 검수 서버라 새 버전 기본 설정을 합치지 않았습니다 — 운영 서버의 검수 반영(php artisan stage:apply-to-live) 때 합칩니다.',
+        // 영어 요약이 수마다 단·복수를 고르려고 쓰는 「수+단위」 — 한국어 요약은 숫자 자리표시자를 그대로 쓴다.
+        'counted' => [
+            'items' => ':count건',
+            'places' => ':count건',
+        ],
+        'verdict' => [
+            'took_theirs' => '새 버전 반영(운영자가 고치지 않은 설정)',
+            'merged' => '새 버전 변경 일부 반영',
+            'conflict' => '겹쳐서 운영자 것 유지',
+            'kept' => '운영자 것 유지(새 버전 변경 없음)',
+            'kept_no_base' => '비교 기준 없음 — 통째 유지',
+            'kept_invalid' => '병합 결과 검증 실패 — 통째 유지',
+        ],
+        'reason' => [
+            'shape_changed' => '값의 구조가 바뀌어 자동 병합하지 않았습니다',
+            'no_item_key' => '항목을 구별할 기준이 없어 목록을 통째로 유지했습니다',
+            'both_changed' => '운영자와 새 버전이 같은 값을 서로 다르게 바꿨습니다',
+            'both_added' => '운영자와 새 버전이 같은 자리에 서로 다른 값을 더했습니다',
+            'removed_in_new_version' => '새 버전에서 빠졌지만 운영자가 고친 값이라 남겼습니다',
+            'removed_by_operator' => '운영자가 지운 항목이라 새 버전의 변경을 들이지 않았습니다',
+            'item_limit_exceeded' => '목록이 최대 개수에 닿아 새 항목을 넣지 않았습니다',
+            'too_deep' => '값이 너무 깊게 중첩되어 자동 병합하지 않았습니다',
+            'validation_failed' => '병합한 값이 형식에 맞지 않아 운영자 값을 유지했습니다',
+        ],
+        'errors' => [
+            'invalid_json' => '설정 파일을 읽지 못했습니다(JSON 형식 오류): :file',
+            'unknown_type' => '알 수 없는 확장 유형입니다: :type',
+            'invalid_category' => '설정 묶음 이름이 올바르지 않습니다: :category',
+        ],
+        'cli' => [
+            'header' => '설정 병합 결과',
+            'columns' => ['설정 묶음', '결과', '반영', '겹침'],
+        ],
+    ],
     'layout_sync' => [
         'message' => ':message :summary',
         'summary' => '레이아웃: 새 버전 변경 :applied곳 자동 반영, 운영자 수정과 겹친 :conflicts곳은 운영자 것 유지.',

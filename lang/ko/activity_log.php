@@ -426,6 +426,11 @@ return [
     'layout_sync' => [
         'operator_modified' => '운영자 수정본',
     ],
+    // 확장 업데이트 설정 병합 결과의 변경 내역 라벨
+    'settings_sync' => [
+        'operator_saved' => '운영자 저장값',
+        'applied' => '새 버전 항목 반영',
+    ],
     'deletion_reason' => [
         'uninstall' => '확장 제거',
         'refresh_overwrite_removed' => '덮어쓰기 갱신에서 새 판에 없음',

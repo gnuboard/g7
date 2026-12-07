@@ -426,7 +426,7 @@ return [
             'core_first' => '코어가 바뀌었으면 이 명령 전에 이 운영 서버에서 php artisan core:update 를 먼저 실행하세요.',
             'steps_header' => '단계 (실패한 단계에서 멈춤):',
             'step' => [
-                'files' => '파일 맞추기 (extension:reset-files-from-bundled — 모듈·플러그인·템플릿·언어팩)',
+                'files' => '파일 맞추기 (extension:reset-files-from-bundled — 모듈·플러그인·템플릿·언어팩, 새 판 기본 설정 병합 포함)',
                 'layouts' => '레이아웃 갱신 keep (template·module·plugin:refresh-layout — 템플릿 설정 화면도 다시 등록)',
                 'cleanup' => '미뤄 둔 정리 실행 (extension:apply-deferred-cleanup)',
             ],

@@ -4,6 +4,7 @@ namespace Tests\Unit\Lang;
 
 use App\Exceptions\Auth\AccountLockedException;
 use App\Extension\Layout\LayoutSyncSummary;
+use App\Extension\Settings\SettingsSyncSummary;
 use App\Extension\Traits\ValidatesLayoutFiles;
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Api\Base\BaseApiController;
@@ -43,6 +44,15 @@ class BackendPluralMessagesTest extends TestCase
                 '2 extensions could not be checked against GitHub — they were not judged up to date and their update info in the DB was not overwritten:'],
             'extensions.commands.apply_deferred_cleanup.dry_run_summary' => ['extensions.commands.apply_deferred_cleanup.dry_run_summary', [], 'count',
                 'Preview — 1 cleanup to run (nothing was deleted)', 'Preview — 2 cleanups to run (nothing was deleted)'],
+            'extensions.settings_sync.no_base' => ['extensions.settings_sync.no_base', [], 'count',
+                '(1 settings group without a comparison base was kept as is)',
+                '(2 settings groups without a comparison base were kept as is)'],
+            'extensions.settings_sync.invalid' => ['extensions.settings_sync.invalid', [], 'count',
+                '(1 settings group whose merge result failed validation was kept as is)',
+                '(2 settings groups whose merge result failed validation were kept as is)'],
+            'extensions.warnings.settings_css_unscoped' => ['extensions.warnings.settings_css_unscoped', ['scope' => '.x', 'samples' => 'a'], 'count',
+                '1 rule in the settings screen CSS falls outside the screen root .x and can override responsive rules across the whole admin screen — narrow the settings CSS to the screen root class: a',
+                '2 rules in the settings screen CSS fall outside the screen root .x and can override responsive rules across the whole admin screen — narrow the settings CSS to the screen root class: a'],
             'extensions.layout_sync.no_base' => ['extensions.layout_sync.no_base', [], 'count',
                 '(1 screen without a comparison base was kept as is)',
                 '(2 screens without a comparison base were kept as is)'],
@@ -419,5 +429,36 @@ class BackendPluralMessagesTest extends TestCase
         $this->assertSame('1 page', $method->invoke($service, '1', 'en'));
         $this->assertSame('3 pages', $method->invoke($service, '3', 'en'));
         $this->assertSame(__('analytics.bucket.pages_one', ['n' => 1], 'ko'), $method->invoke($service, '1', 'ko'));
+    }
+
+    /**
+     * 확장 업데이트의 설정 병합 요약은 두 수를 각각 단·복수로 읽는다. 한국어는 숫자를 그대로 쓴다.
+     *
+     * @scenario surface=settings_sync
+     *
+     * @effects settings_sync_summary_pluralises_each_count
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function settings_sync_summary_pluralises_each_count(): void
+    {
+        $report = static fn (int $a, int $b) => ['applied_count' => $a, 'conflict_count' => $b, 'kept_no_base_count' => 0, 'kept_invalid_count' => 0];
+
+        $this->app->setLocale('en');
+        $this->assertSame(
+            'Settings: applied 1 change from the new version; kept the operator value at 2 places that could not be merged automatically.',
+            SettingsSyncSummary::text($report(1, 2))
+        );
+        $this->assertSame(
+            'Settings: applied 2 changes from the new version; kept the operator value at 1 place that could not be merged automatically.',
+            SettingsSyncSummary::text($report(2, 1))
+        );
+
+        $this->app->setLocale('ko');
+        $this->assertSame(
+            '설정: 새 버전 변경 1건 반영, 자동으로 합치지 않은 2건은 운영자 값 유지.',
+            SettingsSyncSummary::text($report(1, 2))
+        );
     }
 }

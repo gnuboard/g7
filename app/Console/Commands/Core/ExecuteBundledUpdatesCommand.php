@@ -4,6 +4,7 @@ namespace App\Console\Commands\Core;
 
 use App\Console\Commands\Traits\LocalizesDescription;
 use App\Console\Commands\Traits\RendersLayoutSyncResult;
+use App\Console\Commands\Traits\RendersSettingsSyncResult;
 use App\Console\Commands\Traits\ReportsLifecycleWarnings;
 use App\CoreUpdate\BundledChildMarker;
 use App\Exceptions\ExtensionOperationLockUnavailableException;
@@ -71,6 +72,7 @@ class ExecuteBundledUpdatesCommand extends Command
 {
     use LocalizesDescription;
     use RendersLayoutSyncResult;
+    use RendersSettingsSyncResult;
     use ReportsLifecycleWarnings;
 
     public const RESULT_PREFIX = '[BUNDLED-RESULT] ';
@@ -352,6 +354,7 @@ class ExecuteBundledUpdatesCommand extends Command
 
         return ['status' => $status, 'message' => $report->summary()];
     }
+
     /**
      * 이 서버에서 새 PHP 프로세스를 띄울 수 있는지 답합니다.
      *
@@ -665,6 +668,7 @@ class ExecuteBundledUpdatesCommand extends Command
                     ? $moduleManager->updateModule($id, true, null, VendorMode::Auto, $strategy, null, 'bundled')
                     : $pluginManager->updatePlugin($id, true, null, VendorMode::Auto, $strategy, null, 'bundled');
                 $this->lineLayoutSyncSummary($result);
+                $this->lineSettingsSyncSummary($result);
                 $this->renderDependencyWarnings($result, '  ');
                 $success++;
             } catch (ExtensionOperationLockUnavailableException $e) {
@@ -690,6 +694,7 @@ class ExecuteBundledUpdatesCommand extends Command
             try {
                 $result = $templateManager->updateTemplate($id, true, null, $strategy, 'bundled');
                 $this->lineLayoutSyncSummary($result);
+                $this->lineSettingsSyncSummary($result);
                 $this->renderDependencyWarnings($result, '  ');
                 $success++;
             } catch (ExtensionOperationLockUnavailableException $e) {

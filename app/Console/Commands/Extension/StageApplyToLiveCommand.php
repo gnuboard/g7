@@ -8,6 +8,7 @@ use App\Console\Helpers\ArtisanCommandRunner;
 use App\Contracts\Repositories\ModuleRepositoryInterface;
 use App\Contracts\Repositories\PluginRepositoryInterface;
 use App\Contracts\Repositories\TemplateRepositoryInterface;
+use App\Extension\Settings\SettingsSyncSummary;
 use App\Support\RuntimeRole;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
@@ -111,11 +112,12 @@ class StageApplyToLiveCommand extends Command
         // 1. 파일 맞추기 — 전 종류(언어팩 포함). 결과는 이 저장소의 명령 JSON 이다
         $files = $runner->run('extension:reset-files-from-bundled', ['--json' => true] + $dryOption);
         $decoded = $this->decodeJson($files['output']);
+        // 설정 병합 요약·경고는 그대로 넘긴다 — 운영 서버가 새 판 기본값을 병합하는 자리가 이 단계뿐이다
         $fileItems = array_map(fn (array $row) => [
             'type' => $row['type'] ?? null,
             'identifier' => $row['identifier'] ?? null,
             'status' => $row['status'] ?? null,
-        ], array_values(array_filter((array) ($decoded['items'] ?? []), fn ($row) => is_array($row) && ($row['status'] ?? '') !== 'in_sync')));
+        ] + array_intersect_key($row, array_flip(['settings_sync', 'warnings'])), array_values(array_filter((array) ($decoded['items'] ?? []), fn ($row) => is_array($row) && ($row['status'] ?? '') !== 'in_sync')));
         if (! $this->record('files', $files['exit_code'], $fileItems, $files['output'])) {
             return $this->finish($dryRun, 'files');
         }
@@ -250,6 +252,14 @@ class StageApplyToLiveCommand extends Command
                 }
                 if (($item['status'] ?? '') === 'failed' && isset($item['output'])) {
                     $this->error("  {$item['type']}:{$item['identifier']} — {$item['output']}");
+                }
+                // 1단계 설정 병합 — 확장마다 요약 한 줄과 경고
+                $summary = SettingsSyncSummary::text(is_array($item['settings_sync'] ?? null) ? $item['settings_sync'] : null);
+                if ($summary !== null) {
+                    $this->line("  {$item['type']}:{$item['identifier']} — {$summary}");
+                }
+                foreach ((array) ($item['warnings'] ?? []) as $warning) {
+                    $this->warn("  ⚠️ {$item['type']}:{$item['identifier']} [".($warning['step'] ?? '').']: '.($warning['message'] ?? ''));
                 }
             }
             if ($row['status'] === 'failed' && isset($row['output'])) {
