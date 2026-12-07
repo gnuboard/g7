@@ -1,0 +1,27 @@
+feature: 등록된 자리의 출력 채우기 — 다른 확장이 더한 자리를 내장 조각과 같은 출력으로 채운다 (1.4.0)
+
+description: |
+  다른 확장이 자리 필터로 더한 자리는 조각 파일이 없다. 화면이 그 자리 키와 같은 이름의 확장점을 두면 레이아웃을 낼 때 내장 조각에서
+  자리 키와 데이터 소스 id 만 바꾼 조각을 붙인다. 등록되지 않은 이름, 이미 본문 틀이 든 자리, 편집기 모드, 데이터 소스 id 충돌은 채우지 않는다.
+
+test_files:
+  - modules/_bundled/sirsoft-page/tests/Feature/User/PlacementOutputListenerTest.php
+
+axes:
+  case:
+    - registered_third_party_slot_is_filled_like_the_builtin_fragment
+    - builtin_fragments_differ_only_by_position_key_and_data_source_id
+    - slot_is_left_alone_when_unregistered_already_filled_or_in_editor_mode
+    - data_source_is_added_once_and_conflicts_block_the_fill
+    - fill_is_declared_as_a_module_hook_listener_on_after_apply
+
+effects:
+  - third_party_slot_filled_like_builtin
+  - third_party_data_source_uses_position_key
+  - builtin_fragments_differ_only_by_key_and_source
+  - unregistered_slot_not_filled
+  - slot_not_filled_twice
+  - editor_mode_slot_not_filled
+  - data_source_added_once_per_position
+  - conflicting_data_source_blocks_fill
+  - fill_runs_only_as_module_listener

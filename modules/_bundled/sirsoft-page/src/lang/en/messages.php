@@ -33,6 +33,26 @@ return [
         'slug_check_success' => 'Slug availability check completed.',
     ],
 
+    // Screen placement messages
+    'placement' => [
+        'not_found' => 'Placement not found.',
+        'fetch_success' => 'Placements retrieved.',
+        'fetch_failed' => 'Failed to retrieve placements.',
+        'positions_success' => 'Placement slots retrieved.',
+        'availability_success' => 'Address availability retrieved.',
+        'create_success' => 'The page has been placed on screen.',
+        'create_failed' => 'Failed to place the page on screen.',
+        'update_success' => 'Placement settings saved.',
+        'update_failed' => 'Failed to save placement settings.',
+        'delete_success' => 'The page has been removed from screen.',
+        'delete_failed' => 'Failed to remove the page from screen.',
+        'reorder_success' => 'Placement order updated.',
+        'reorder_failed' => 'Failed to update placement order.',
+        'bulk_success' => ':count item(s) updated.',
+        'bulk_failed' => 'Failed to update the selected items.',
+        'sync_success' => 'Screen placement saved.',
+    ],
+
     // Attachment operation messages
     'attachment' => [
         'not_found' => 'Attachment not found.',

@@ -5,7 +5,7 @@
 
 <!-- @generated:badges START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.3.1-0066FF?style=flat-square" alt="version 1.3.1">
+  <img src="https://img.shields.io/badge/version-1.4.0-0066FF?style=flat-square" alt="version 1.4.0">
   <img src="https://img.shields.io/badge/type-%EB%AA%A8%EB%93%88-555555?style=flat-square" alt="type 모듈">
   <img src="https://img.shields.io/badge/%EA%B7%B8%EB%88%84%EB%B3%B4%EB%93%9C7-%3E%3D7.2.1-1F883D?style=flat-square" alt="그누보드7 &gt;=7.2.1">
   <img src="https://img.shields.io/badge/license-MIT-8250DF?style=flat-square" alt="license MIT">
@@ -48,6 +48,7 @@
 | SEO | 페이지별 메타 정보 설정, 내용이 바뀌면 검색엔진용 화면 캐시 자동 갱신 |
 | 본문 대표 이미지 | 본문에서 첫 이미지를 자동으로 뽑아 목록·공유 미리보기에 사용 |
 | 편집기 연동 | 편집기에서 이미지를 고를 때 페이지 첨부를 함께 제시 |
+| 화면 노출 | 고른 페이지를 사이트 홈 본문 위·아래에 내보냄. 자리마다 여러 개를 올려 끌어서 순서를 바꾸고, 항목마다 제목·더 보기 링크·접는 높이·번역이 없을 때 처리를 고름 |
 <!-- @intent END -->
 
 ## 동작 방식
@@ -126,6 +127,12 @@ _별도의 관리자 설정 항목이 없습니다._
 복원합니다. 복원해도 그 사이의 버전이 지워지지 않고 **새 버전이 하나 더 생기므로**, 되돌린
 것을 다시 되돌릴 수 있습니다.
 
+**홈에 페이지 내용 보이기**: `/admin/pages/placements`(「페이지 › 화면 노출」)에서 자리(홈 본문 위, 홈 본문 아래)를 고르고
+「페이지 올리기」로 발행된 페이지를 올립니다. 올린 순서대로 보이며 끌어서 순서를 바꿉니다. 처음에는 본문만 보이고,
+항목의 「설정」에서 제목과 「더 보기」 링크를 켜거나 긴 본문을 접는 높이를 정합니다. 페이지 수정 화면의 「화면 노출」
+카드에서 그 페이지를 바로 켜고 끌 수도 있습니다. 자리당 5개까지 올릴 수 있고, 미발행 페이지는 올려 두어도 사이트에
+보이지 않습니다. 줄 위치를 더 자유롭게 정하려면 레이아웃 편집기의 부품 목록에서 「페이지 본문」을 꺼내 원하는 줄에 놓습니다.
+
 **약관 개정 공지처럼 여러 페이지를 동시에 여는 경우**: 각 페이지를 미발행 상태로 준비해 두고
 목록에서 대상을 체크한 뒤 일괄 발행합니다.
 <!-- @intent END -->
@@ -146,7 +153,7 @@ _별도의 관리자 설정 항목이 없습니다._
 | 확장 | 유형 | 요구 버전 |
 |---|---|---|
 | `sirsoft-marketing` | 플러그인 | `>=1.0.0` |
-| `sirsoft-basic` | 템플릿 | `>=1.2.0` |
+| `sirsoft-basic` | 템플릿 | `>=1.4.0` |
 <!-- @generated:integrations END -->
 
 ## 문서

@@ -202,6 +202,7 @@ PG 플러그인의 닫힘 보고(close-report)가 이 토큰으로 주문 소유
 | 첨부 그림·다운로드 주소를 `isCrossOriginAssetUrl` 로만 판정 | `isDirectAssetUrl`(교차 출처 + `data:`·`blob:`) | `data:`·`blob:` 미리보기 주소를 인증 XHR 로 보내 `/api/data:…` 404 가 난다(7.1.3, sirsoft-admin_basic 판정 이식) |
 | `extends` 없는 독립 레이아웃에서 `toast`·`openModal` 사용 | `_user_base` 를 상속하거나, 독립 레이아웃이라면 `Toast`·모달 호스트 컴포넌트를 직접 마운트 | 호스트가 없으면 핸들러는 성공으로 기록되는데 화면에는 아무것도 나타나지 않는다 |
 | 공통 화면(상속원·홈·검색·인증·마이페이지 탭·회원 프로필)에 모듈 API 데이터소스·모듈 화면 링크를 가드 없이 두기 | `{{_global.activeModules?.includes('<id>') ?? true}}` 한 모양으로 `if` 를 달고, 데이터소스에는 404 삼킴도 단다 | 그 모듈이 꺼진 사이트에서 매 화면 404 요청·토스트와 갈 곳 없는 메뉴가 생긴다(게시판만 켠 사이트의 장바구니 수 요청 등) |
+| 문서 링크(소개, 자주 묻는 질문, 문의, 이용약관, 개인정보처리방침, 환불 정책)를 `/page/about` 같은 고정 주소로 적거나, 약관 본문을 고정 약어(`…/pages/terms`)로 조회 | 주소는 템플릿 설정 「문서」(`_global.templateSettings?.documents?.{키} ?? '/page/{키}'`)에서 읽고, 표시 조건에 `pageAvailability?.data?.items?.[주소] !== false` 를 잇는다. 본문 조회는 그 주소에서 약어를 뗀다([문서 링크와 가용 여부](docs/layouts.md#문서-링크와-가용-여부-150)) | 운영자가 그 약어의 페이지를 만들지 않았거나 다른 약어로 만들면 링크가 빈 「페이지를 찾을 수 없습니다」 화면으로 가고, 가입 화면의 약관 창은 문서가 있는데도 「내용이 없습니다」 를 띄운다(1.5.0). 가용 여부를 `=== true` 로 판정하지 않는다 — 가용 여부 API 가 없는 옛 페이지 모듈에서 링크가 전부 사라진다 |
 | 상점 경로를 `/shop/...` 로 하드코딩 | `routes.json` 의 표현식 유지 (`route_path` · `no_route` 반영) | 운영자가 경로를 바꾸거나 루트에 두면 하드코딩한 링크만 조용히 깨진다 |
 | 목록 → 상세 → 목록 이동에서 `mergeQuery` 누락 | 목록 클러스터 내 모든 이동에 `"mergeQuery": true` | 검색어·페이지·필터가 사라져 사용자가 처음부터 다시 찾아야 한다 |
 | 비회원 주문 토큰을 진입 시점에 정리하지 않음 | `clearGuestTokenOnEntry` 유지 | 토큰이 곧 신원이다 — 공용 PC 에서 다음 사용자가 남의 주문을 연다 |
@@ -234,9 +235,9 @@ PG 플러그인의 닫힘 보고(close-report)가 이 토큰으로 주문 소유
 | 종류 | 개수 | 위치 |
 |---|---|---|
 | PHPUnit | 0개 | — |
-| Vitest | 475개 | `vitest.config.ts` |
+| Vitest | 479개 | `vitest.config.ts` |
 | Playwright | 41개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 258개 | `tests/scenarios` |
+| 시나리오 매니페스트 | 259개 | `tests/scenarios` |
 
 ```bash
 # Vitest (확장 디렉토리에서) (PowerShell)

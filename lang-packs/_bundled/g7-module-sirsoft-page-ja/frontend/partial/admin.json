@@ -172,5 +172,117 @@
         }
       }
     }
+  },
+  "placement": {
+    "page_title": "画面表示",
+    "page_description": "ページをサイト画面の枠に載せ、順序と見た目を決めます",
+    "description": "ページをサイト画面の枠に載せ、順序と見た目を決めます",
+    "section_tabs": {
+      "label": "ページ画面",
+      "list": "一覧",
+      "placements": "画面表示"
+    },
+    "position": {
+      "tabs_label": "表示位置",
+      "home_content_top": "ホーム本文の上",
+      "home_content_bottom": "ホーム本文の下",
+      "unregistered": "登録されていない位置: {{key}}"
+    },
+    "add": "ページを載せる",
+    "add_blocked_unregistered": "登録されていない位置には新しく載せられません",
+    "limit_reached": "この位置には{{limit}}件まで載せられます。ほかの項目を外してから載せてください",
+    "limit_count": "{{limit}}件まで ({{count}}/{{limit}})",
+    "active_count": "現在表示中 {{count}}件",
+    "position_hint": "オンにした項目が上から順にサイトに表示されます。現在のサイトテンプレートにこの位置があります",
+    "not_in_template": "現在のサイトテンプレートにこの位置が見つかりませんでした。項目を載せてもサイトには表示されません",
+    "unregistered_notice": "この位置は現在登録されていないため、サイトに表示されません。位置を追加した拡張がオフになっています。載せた項目は消さずに残してあり、ここでは確認と取り外しだけができます",
+    "positions_empty": "登録された位置がありません",
+    "positions_failed": "位置の一覧を取得できませんでした",
+    "list_failed": "載せた項目を取得できませんでした",
+    "retry": "再取得",
+    "loading": "読み込み中です",
+    "empty": "この位置に載せたページはありません",
+    "read_only": "閲覧権限のみのため変更できません",
+    "save_failed": "保存できませんでした。しばらくしてからもう一度お試しください",
+    "editor_hint": "レイアウトエディターで直接置いたページブロックはこの一覧に出ません。本文の書体や間隔がここで載せた項目と少し異なることがあります",
+    "bulk": {
+      "selected": "{{count}}件選択",
+      "label": "一括変更",
+      "activate": "オンにする",
+      "deactivate": "オフにする",
+      "detach": "外す"
+    },
+    "row": {
+      "select": "{{name}}を選択",
+      "drag": "{{name}}をドラッグして移動",
+      "move_up": "{{name}}を上へ移動",
+      "move_down": "{{name}}を下へ移動",
+      "active_label": "{{name}}の表示",
+      "active": "オン",
+      "inactive": "オフ",
+      "settings": "設定",
+      "detach": "外す",
+      "unpublished": "未公開",
+      "page_missing": "存在しないページ"
+    },
+    "summary": {
+      "title_on": "タイトル表示",
+      "title_off": "タイトル非表示",
+      "more_on": "「もっと見る」オン",
+      "more_off": "「もっと見る」オフ",
+      "height_none": "高さ制限なし",
+      "height_px": "高さ {{px}}px",
+      "empty_hide": "翻訳がなければ非表示",
+      "empty_fallback": "既定の言語で代用"
+    },
+    "add_modal": {
+      "title": "ページを載せる",
+      "description": "「{{position}}」の末尾に載せるページを選んでください",
+      "search_label": "ページを探す",
+      "search_placeholder": "タイトルまたはスラッグで検索",
+      "search": "検索",
+      "search_failed": "ページ一覧を取得できませんでした",
+      "no_results": "ページが見つかりません",
+      "candidates_label": "載せるページ",
+      "already": "すでに載っています",
+      "unpublished_hint": "未公開のページも載せておけますが、公開するまではサイトに表示されません",
+      "submit": "載せる"
+    },
+    "settings": {
+      "title": "項目設定",
+      "page": "ページ",
+      "show_title": "タイトルを表示",
+      "show_more": "「もっと見る」リンクを表示",
+      "height": "高さ制限",
+      "height_none": "制限なし",
+      "height_limited": "高さを決めて折りたたむ",
+      "height_px_label": "折りたたむ高さ(px)",
+      "height_hint": "80から4000の間で入力します。本文がこれより長いと折りたたみ、展開ボタンを表示します",
+      "empty_locale": "現在の言語の本文が空のとき",
+      "empty_hide": "この項目を非表示",
+      "empty_fallback": "サイトの既定の言語で代用"
+    },
+    "detach": {
+      "title": "位置から外す",
+      "confirm_one": "「{{name}}」をこの位置から外しますか?",
+      "confirm_many": "選択した{{count}}件をこの位置から外しますか?",
+      "hint": "ページは削除されず、この位置からだけ外れます",
+      "submit": "外す"
+    },
+    "card": {
+      "title": "画面表示",
+      "create_hint": "ページを保存してから画面表示を設定できます",
+      "load_failed": "画面表示の情報を取得できませんでした。再読み込みして確認してください",
+      "switch_label": "{{name}}に表示",
+      "placed_off": "載っていてオフ",
+      "show_title": "タイトル",
+      "show_title_label": "{{name}}でタイトルを表示",
+      "show_more": "もっと見る",
+      "show_more_label": "{{name}}で「もっと見る」リンクを表示",
+      "height_label": "{{name}}の高さ制限",
+      "empty_locale_label": "{{name}}で現在の言語の本文が空のとき",
+      "hint": "オンにするとその位置の末尾に置かれ、すぐに保存されます。オフにするとサイトから外れ、順序と設定は残ります。順序変更と取り外しは「ページ › 画面表示」で行います",
+      "manage_link": "画面表示で順序を変更"
+    }
   }
 }

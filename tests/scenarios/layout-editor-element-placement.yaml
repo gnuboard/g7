@@ -13,7 +13,7 @@ axes:
   nesting_decision: [allowed, denied_no_draggable, denied_no_accepts, denied_into_data_bound, denied_into_base_locked, denied_into_extension_locked, denied_into_sortable]
   selected_node_state: [empty_selection, basic_selected, composite_selected, base_locked_selected, partial_locked_selected, extension_locked_selected, extension_point_selected, data_bound_selected, iteration_instance_selected]
   # 잠긴 노드 선택 시 "X 다음에 추가" 안전 anchor
-  locked_insert_anchor: [none_self, extension_self, base_self, partial_self, extension_point_self, iteration_definition_node]
+  locked_insert_anchor: [none_self, extension_self, base_self, partial_self, extension_point_self, iteration_definition_node, extension_point_host]
   click_target_action: [no_action, navigate_internal, navigate_dynamic, navigate_external, openModal, apiCall, a_href_internal, a_href_external]
   link_edit_destination: [route_in_tree, route_not_in_tree, external_url, dynamic_path_with_binding]
   history_action: [undo, redo, undo_after_save]
@@ -196,6 +196,18 @@ effects:
   - editor_path_strips_virtual_iteration_and_sortable_row_indexes     # iteration/sortable 뒤 데이터 행 인덱스는 소스 경로에서 뺀다
   - lock_kind_is_none_when_nothing_is_selected                        # 선택 노드가 없으면 잠금 종류는 none 이다
   - extension_point_and_slot_nodes_classify_as_extension_point_lock   # extension_point 와 슬롯 노드는 모드와 무관하게 extension_point 잠금이다
+  # 화면 편집에서 확장 자리 옮기기·앞뒤에 요소 넣기 (engine-v1.100.1)
+  - owned_extension_point_moves_as_whole_slot   # 편집 중인 레이아웃이 가진 확장점은 끌면 주입 내용과 함께 자리째 옮겨진다
+  - owned_extension_point_gets_drag_handle_over_injected_content   # 그 확장점에 주입 내용 외접 박스로 손잡이를 만든다(바깥 본문 컨테이너가 대신 끌리지 않게)
+  - extension_point_handle_click_selects_injected_node_for_extension_edit   # 손잡이를 누르면 아래 주입 노드가 선택된다(「확장 편집」 진입 그대로)
+  - extension_point_of_inherited_layout_stays_unmovable   # 상속·조각 출처 확장점, 확장 편집 모드의 호스트 확장점은 옮기지 못한다
+  - extension_point_inside_extension_or_iteration_stays_unmovable   # 확장 조각 안·다른 확장점 아래·반복 영역 안 확장점은 옮기지 못한다
+  - extension_content_itself_stays_unmovable   # 주입 노드 자체는 끌어도 이동하지 않는다(저장 때 버려지므로)
+  - extension_point_cannot_be_dropped_inside_extension_content   # 확장점은 잠긴 컨테이너 안으로 놓지 못한다
+  - extension_point_remains_locked_for_edit_duplicate_delete   # 이동만 연다 — 속성·복제·삭제·인라인 편집 잠금은 그대로
+  - extension_content_insertion_goes_outside_owned_extension_point   # 확장 내용의 + 는 확장점 형제(레이아웃 소유 부모)로 넣는다
+  - extension_point_default_content_insertion_goes_outside_extension_point   # 확장점 기본 내용(<default>)을 골라도 + 는 확장점 바깥으로(안은 팔레트 0건)
+  - extension_point_with_slotted_content_gets_no_handle   # 주입 자식이 slot 으로 다른 곳에 그려지는 확장점은 손잡이를 만들지 않는다
   - route_edit_locks_base_originated_nodes                            # route 편집에서 base 출처 노드는 base 잠금으로 분류된다
   - context_menu_allowed_only_for_unlocked_and_data_bound_nodes       # 속성 메뉴는 none 과 data_bound 만 허용하고 출처 잠금은 막는다
   - dom_path_slices_to_entry_depth_skipping_virtual_row_indexes       # DOM 경로를 진입점 깊이로 자르되 가상 행 인덱스 토큰은 깊이에서 뺀다
@@ -230,6 +242,9 @@ test_files:
   - tests/Playwright/specs/layout-editor/locked-area-insertion.spec.ts
   - resources/js/core/template-engine/layout-editor/__tests__/components/EditorCanvasOverlay.entryPointGuard.test.tsx
   - resources/js/core/template-engine/layout-editor/__tests__/components/EditorCanvasOverlay.sourceLockGuard.test.tsx
+  - resources/js/core/template-engine/layout-editor/__tests__/hooks/useCanvasDnd.extensionPoint.test.ts
+  - resources/js/core/template-engine/layout-editor/__tests__/components/DndCanvasLayer.extensionPoint.test.tsx
+  - resources/js/core/template-engine/layout-editor/__tests__/utils/layoutTreeUtils.extensionPoint.test.ts
   - tests/Feature/Api/Public/LayoutServingStaleClientVersionKeyTest.php
 notes: |
   - dropZoneResolver/useCanvasDnd/DndCanvasLayer/drag-drop-matrix 등 dnd 본격 동작은 S5b (PR #4b) 에서 추가.

@@ -60,6 +60,7 @@ effects:
   - modified_child_is_not_orphaned
   - instance_count_change_is_guarded
   - merge_result_carries_no_markers_and_bookkeeping_keys_are_not_counted
+  - moved_extension_point_never_duplicated_by_merge  # 운영자가 편집기로 옮긴 확장 자리와 새 판의 자리 이동이 겹쳐 같은 이름 자리가 늘면 결과를 버리고 운영자 판 유지
   # 비교 — 표기 차이는 수정이 아니다
   - representation_only_differences_are_not_modifications
   - editor_round_trip_is_not_a_modification  # 편집기로 열어 그대로 저장한 판(역변환→컴파일)은 원본과 같다 — 실제 번들 레이아웃 (W4)

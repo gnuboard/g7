@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Modules\Sirsoft\Page\Models\Page;
 use Modules\Sirsoft\Page\Models\PageVersion;
+use Modules\Sirsoft\Page\Repositories\Contracts\PagePlacementRepositoryInterface;
 use Modules\Sirsoft\Page\Repositories\Contracts\PageRepositoryInterface;
 use Modules\Sirsoft\Page\Repositories\Contracts\PageVersionRepositoryInterface;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -50,12 +51,14 @@ class PageService
      * @param  PageVersionRepositoryInterface  $pageVersionRepository  페이지 버전 리포지토리
      * @param  PageAttachmentService  $pageAttachmentService  첨부 서비스
      * @param  PageContentMediaService  $contentMediaService  본문 미디어 서비스
+     * @param  PagePlacementRepositoryInterface  $pagePlacementRepository  화면 노출 배치 리포지토리
      */
     public function __construct(
         private PageRepositoryInterface $pageRepository,
         private PageVersionRepositoryInterface $pageVersionRepository,
         private PageAttachmentService $pageAttachmentService,
         private PageContentMediaService $contentMediaService,
+        private PagePlacementRepositoryInterface $pagePlacementRepository,
     ) {}
 
     /**
@@ -225,6 +228,9 @@ class PageService
 
             // 버전 이력 삭제 — 본문 미디어 정리가 버전 본문을 더는 보지 않게 된 뒤, 페이지 행보다 먼저 (DB CASCADE 의존 금지)
             $this->pageVersionRepository->deleteByPageId($page->id);
+
+            // 화면 노출 배치 삭제 — 지운 페이지가 자리에 남지 않게 페이지 행보다 먼저 (DB CASCADE 의존 금지)
+            $this->pagePlacementRepository->deleteByPageId($page->id);
 
             $result = $this->pageRepository->delete($page);
 

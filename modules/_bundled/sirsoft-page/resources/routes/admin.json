@@ -18,6 +18,14 @@
             }
         },
         {
+            "path": "*/admin/pages/placements",
+            "layout": "admin_page_placements",
+            "auth_required": true,
+            "meta": {
+                "title": "$t:sirsoft-page.admin.placement.page_title"
+            }
+        },
+        {
             "path": "*/admin/pages/:id/edit",
             "layout": "admin_page_form",
             "auth_required": true,

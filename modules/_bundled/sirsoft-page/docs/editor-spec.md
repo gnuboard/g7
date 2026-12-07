@@ -13,13 +13,13 @@
 | 스타일 시스템 | - |
 | 다크 모드 전략 | - |
 
-> 단일 파일 · 프리뷰 샘플 9 · 엔드포인트 샘플 3 · 페이지 상태 10
+> 단일 파일 · 팔레트 1 · 편집 역량 1 · 프리뷰 샘플 14 · 엔드포인트 샘플 4 · 페이지 상태 15
 <!-- @generated:editor-spec-summary END -->
 
 <!-- @intent START -->
-페이지 모듈의 스펙은 세 블록뿐입니다. 화면이 "목록 · 편집 · 공개 보기" 로 단순하고,
-운영자가 편집기에서 손대는 대상이 페이지 **내용**이 아니라 그것을 감싸는 레이아웃이기
-때문입니다.
+페이지 모듈의 스펙은 도메인 데이터(`sampleData`, `states`)와, 1.4.0 에 더한 컴포넌트 하나의 팔레트 등재
+(`componentPalette`, `componentCapabilities`)입니다. 화면이 "목록 · 편집 · 공개 보기 · 화면 노출" 로 단순하고,
+운영자가 편집기에서 손대는 대상이 페이지 **내용**이 아니라 그것을 감싸는 레이아웃이기 때문입니다.
 
 `sampleGlobal` 을 두지 않은 것은 누락이 아닙니다 — 페이지 도메인은 `_global` 키를
 자기 것으로 쓰지 않습니다. 필요 없는 블록을 빈 값으로라도 선언해 두면 다음 사람이 그
@@ -31,9 +31,12 @@
 <!-- @generated:editor-spec-blocks START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 블록 | 역할 | 항목 수 | 출처 |
 |---|---|---|---|
-| `sampleData.byDataSourceId` | 레이아웃 `data_sources` ID 로 붙는 프리뷰 응답 | 9 | `editor-spec.json (인라인)` |
-| `sampleData.byEndpointPattern` | 엔드포인트 패턴으로 붙는 프리뷰 응답 | 3 | `editor-spec.json (인라인)` |
-| `states.groups` | 상태 변종을 적용할 범위(라우트·베이스 레이아웃) | 10 | `editor-spec.json (인라인)` |
+| `componentPalette.entries` | 편집기 "요소 추가" 팔레트에 나타나는 항목 | 1 | `editor-spec.json (인라인)` |
+| `componentPalette.groups` | 팔레트 좌측 목록의 묶음 | 1 | `editor-spec.json (인라인)` |
+| `componentCapabilities` | 컴포넌트별 편집 역량(어떤 속성을 편집기가 다루는가) | 1 | `editor-spec.json (인라인)` |
+| `sampleData.byDataSourceId` | 레이아웃 `data_sources` ID 로 붙는 프리뷰 응답 | 14 | `editor-spec.json (인라인)` |
+| `sampleData.byEndpointPattern` | 엔드포인트 패턴으로 붙는 프리뷰 응답 | 4 | `editor-spec.json (인라인)` |
+| `states.groups` | 상태 변종을 적용할 범위(라우트·베이스 레이아웃) | 15 | `editor-spec.json (인라인)` |
 <!-- @generated:editor-spec-blocks END -->
 
 <!-- @intent START -->
@@ -41,25 +44,50 @@
 약관·개인정보 페이지는 슬러그가 고정된 특수 페이지라 편집기에서 그 자리에 무엇이 들어갈지
 미리 보여 줘야 합니다. `byEndpointPattern` 3종도 같은 이유로 이 둘을 따로 덮습니다.
 
-`states.groups` 3종은 공개 페이지와 관리자 편집·상세를 하나씩 맡습니다. 페이지는 상태
+`states.groups` 는 공개 페이지와 관리자 화면, 확인 창을 하나씩 맡습니다. 페이지는 상태
 변종이 적은 도메인이라 이 수가 늘어난다면 화면이 복잡해지고 있다는 신호입니다.
+
+1.4.0 에 더한 것:
+
+- `byDataSourceId` — 홈 자리 조각의 `pagePlacementsTop`, `pagePlacementsBottom`(공개 응답 모양 그대로: 본문, 표시 설정,
+  주소), 관리 화면의 `placementPositions`, `placements`, 수정 화면 카드의 `pagePlacementItems`.
+- `byEndpointPattern` — `/api/modules/sirsoft-page/placements*`. 다른 확장이 더한 자리의 조각은 데이터 소스 id 가
+  `pagePlacements_{자리 키}` 로 정해지지 않으므로 주소 패턴으로 표본을 붙입니다.
+- `states.groups` — 홈(`/`)의 자리 조각 세 갈래 「항목 있음 / 올린 항목 0건 / 본문 빔」, 관리 화면(`*/admin/pages/placements`)의
+  네 갈래 「올린 항목 있음 / 없음 / 상한에 닿음 / 등록되지 않은 위치」, 그리고 창 셋(페이지 올리기, 항목 설정, 빼기 확인).
+  0건과 본문 빔은 캔버스에 **아무것도 보이지 않는 것이 맞는 결과**입니다.
 <!-- @intent END -->
 
 ## 컴포넌트 팔레트
 
 <!-- @generated:editor-spec-palette START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-_이 확장은 `componentPalette` 를 선언하지 않습니다 — 편집기 팔레트에 추가되는 항목이 없습니다._
+| 그룹 | 종류 | 컴포넌트 수 |
+|---|---|---|
+| $t:sirsoft-page.editor.palette.group | `content` | 1 |
 <!-- @generated:editor-spec-palette END -->
 
 <!-- @intent START -->
-컴포넌트를 만드는 것은 템플릿의 일입니다. 모듈·플러그인은 레이아웃 JSON 에서 템플릿이
-제공하는 컴포넌트를 **쓰기만** 하므로, 편집기 팔레트에 새로 얹을 것이 없습니다. 그래서 이
-확장의 스펙은 `componentPalette`·`controls`·`componentCapabilities`·`nesting` 을 비우고
-**도메인 데이터**(`sampleData`·`states`)만 담습니다.
+팔레트에 올린 것은 이 모듈이 제공하는 컴포넌트 하나, **페이지 본문 블록**(`sirsoft-page.PageSection`)입니다(1.4.0).
+운영자가 「페이지 › 화면 노출」의 스위치로 정해진 자리에 올리는 것으로 충분하지 않을 때 — 홈의 셋째 줄처럼 원하는 줄에
+직접 놓고 싶을 때 — 편집기에서 이 블록을 꺼내 놓고 속성에서 페이지 주소 이름(`slug`)을 적습니다.
 
-팔레트에 무언가를 추가하고 싶다면 그것은 이 확장이 아니라 활성 템플릿
-(`sirsoft-admin_basic` / `sirsoft-basic`)의 스펙에 가야 합니다. 여기에 팔레트를 선언하면
-템플릿 선언과 같은 자리를 두고 다투게 되고, 어느 쪽이 이기는지가 합본 순서에 좌우됩니다.
+- 기본 노드는 `slug` 를 비워 둡니다. 캔버스에는 「보여 줄 페이지를 고르세요」 자리 표시가 보이고, `slug` 를 적으면 블록이 공개
+  조회 API 로 그 페이지를 스스로 받아 그립니다. 데이터 소스를 함께 만들 필요가 없어 `defaultDataSources` 를 두지 않았습니다.
+- 속성 창 [속성] 탭의 칸(페이지 주소 이름, 제목 보이기, 더 보기 링크, 접는 높이)은 `componentCapabilities` 의
+  `propControls`(`pgSlug`·`pgShowTitle`·`pgShowMore`·`pgMaxHeight`)가 가리키는 **템플릿 `controls` 키**에서 생깁니다.
+  `controls` 는 템플릿 소유라 이 모듈은 키 이름만 적고, 키 선언은 템플릿 `templates/_bundled/sirsoft-basic/editor-spec/controls.json` 같은 템플릿 controls 가 합니다(sirsoft-basic 은
+  선언해 둠). 그 키를 선언하지 않은 템플릿에서는 속성 창에 `id` 칸만 떠 블록에 페이지를 고를 수 없으니, 그 템플릿도 같은 네
+  키를 `propValue` 로 선언해야 합니다. 기본 노드에 prop 을 더하면 이 목록과 템플릿 컨트롤을 함께 늘립니다
+  (`templates/_bundled/sirsoft-basic/__tests__/editor-spec/page-section-prop-controls.test.ts` 가 잠급니다).
+- `components.json` 의 props 선언은 빌드가 `PageSectionProps` 인터페이스에서 뽑습니다. prop 을 더하면 인터페이스에 주석과
+  함께 적고 다시 빌드합니다.
+- 편집기로 놓은 블록은 관리 화면의 목록에 나오지 않고(레이아웃에 들어 있습니다), 본문 서식이 자리 조각과 조금 다를 수
+  있습니다 — 자리 조각은 편집기 플러그인의 본문 서식을, 이 블록은 모듈 기본 서식을 씁니다([frontend.md](frontend.md) 「화면 노출」).
+- 확장 컴포넌트는 `Div` 를 받는 자리에만 놓입니다. 목록(`Ul`)이나 글자(`Span`) 안에는 놓이지 않습니다.
+
+확장 스펙이 팔레트에 담을 수 있는 이름은 **자기 식별자가 앞에 붙은 것뿐**입니다. 템플릿이 제공하는 컴포넌트의 팔레트 항목을
+여기에 선언하면 템플릿 선언과 같은 자리를 두고 다투게 되고, 어느 쪽이 이기는지가 합본 순서에 좌우됩니다.
+`controls`, `nesting` 은 선언하지 않습니다 — 쓰는 스타일 컨트롤(`marginAll`, `width`)과 속성 컨트롤(`pg*`)은 템플릿 스펙의 것을 참조합니다.
 <!-- @intent END -->
 
 ## 샘플 데이터와 페이지 상태
@@ -67,9 +95,9 @@ _이 확장은 `componentPalette` 를 선언하지 않습니다 — 편집기 �
 <!-- @generated:editor-spec-samples START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 자리 | 역할 | 개수 | ID |
 |---|---|---|---|
-| `sampleData.byDataSourceId` | 레이아웃 `data_sources` ID 로 붙는 프리뷰 응답 | 9 | `attachmentSettings` · `contentMediaTarget` · `createAbility` · `pages` · `page` · `pageData` · `versions` · `termsContent` · `privacyContent` |
-| `sampleData.byEndpointPattern` | 엔드포인트 패턴으로 붙는 프리뷰 응답 | 3 | `/api/modules/sirsoft-page/pages/terms` · `/api/modules/sirsoft-page/pages/privacy` · `/api/modules/sirsoft-page/pages/*` |
-| `states.groups` | 상태 변종을 적용할 범위(라우트·베이스 레이아웃) | 10 | `/page/:slug` · `*/admin/pages/:id/edit` · `*/admin/pages/:id` · `*/admin/pages` · `bulk_publish_modal` · `bulk_unpublish_modal` · `delete_confirm_modal` · `deletePageModal` · `restoreVersionModal` · `versionPreviewModal` |
+| `sampleData.byDataSourceId` | 레이아웃 `data_sources` ID 로 붙는 프리뷰 응답 | 14 | `attachmentSettings` · `contentMediaTarget` · `createAbility` · `pages` · `page` · `pageData` · `versions` · `termsContent` · `privacyContent` · `pagePlacementsTop` · `pagePlacementsBottom` · `placementPositions` … 외 2개 |
+| `sampleData.byEndpointPattern` | 엔드포인트 패턴으로 붙는 프리뷰 응답 | 4 | `/api/modules/sirsoft-page/pages/terms` · `/api/modules/sirsoft-page/pages/privacy` · `/api/modules/sirsoft-page/pages/*` · `/api/modules/sirsoft-page/placements*` |
+| `states.groups` | 상태 변종을 적용할 범위(라우트·베이스 레이아웃) | 15 | `/page/:slug` · `*/admin/pages/:id/edit` · `*/admin/pages/:id` · `*/admin/pages` · `bulk_publish_modal` · `bulk_unpublish_modal` · `delete_confirm_modal` · `deletePageModal` · `restoreVersionModal` · `versionPreviewModal` · `/` · `*/admin/pages/placements` … 외 3개 |
 
 _이 확장 레이아웃의 `data_source` 는 전부 프리뷰 샘플이 붙습니다 (이 확장 또는 번들 템플릿 스펙이 커버)._
 <!-- @generated:editor-spec-samples END -->

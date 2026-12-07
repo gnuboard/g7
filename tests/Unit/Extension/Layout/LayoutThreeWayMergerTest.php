@@ -758,4 +758,113 @@ class LayoutThreeWayMergerTest extends TestCase
         $this->assertStringContainsString('I-op', $this->flat($result->merged));
         $this->assertStringNotContainsString('NEW', $this->flat($result->merged));
     }
+
+    /**
+     * 확장점 노드를 만듭니다.
+     *
+     * @param  string  $name  확장점 이름
+     * @return array<string, mixed> 확장점 노드
+     */
+    private function extensionPoint(string $name): array
+    {
+        return ['type' => 'extension_point', 'name' => $name, 'id' => $name.'_slot'];
+    }
+
+    /**
+     * 병합 결과에서 이름이 같은 확장점 개수를 셉니다.
+     *
+     * @param  array<string, mixed>  $doc  문서
+     * @param  string  $name  확장점 이름
+     * @return int 개수
+     */
+    private function countExtensionPoints(array $doc, string $name): int
+    {
+        $count = 0;
+        $walk = function ($node) use (&$walk, &$count, $name) {
+            if (! is_array($node)) {
+                return;
+            }
+            if (($node['type'] ?? null) === 'extension_point' && ($node['name'] ?? null) === $name) {
+                $count++;
+            }
+            foreach ($node as $child) {
+                $walk($child);
+            }
+        };
+        $walk($doc);
+
+        return $count;
+    }
+
+    /**
+     * 운영자가 편집기로 확장 자리(확장점)를 옮겼는데 새 판은 그 자리를 손대지 않은 조각 안으로 옮겼다 — 그대로 조립하면
+     * 같은 이름의 자리가 둘 생겨 확장 내용이 두 번 주입된다(주입은 이름이 같은 확장점마다 한다). 그 결과는 쓰지 않고
+     * 운영자 판을 남긴 채 충돌(conflict)로 알린다 — 충돌은 원본 기준을 새 판으로 옮겨 다음 업데이트가 같은 복제를 되풀이하지 않는다.
+     *
+     * @effects moved_extension_point_never_duplicated_by_merge, conflicting_change_keeps_operator_version_and_is_reported
+     *
+     * @return void 반환값 없음
+     */
+    public function test_operator_moved_extension_point_is_not_duplicated_when_new_version_moves_it_into_a_partial(): void
+    {
+        $title = $this->node('title', '목록');
+        $partBase = $this->node('part_a', 'A');
+        $base = ['version' => '1.0.0', 'layout_name' => 'x', 'slots' => ['content' => [
+            $title,
+            $this->extensionPoint('home_hero'),
+            $this->part('partials/x/_a', $partBase),
+        ]]];
+        // 운영자: 확장 자리를 맨 앞으로 옮김
+        $ours = ['version' => '1.0.0', 'layout_name' => 'x', 'slots' => ['content' => [
+            $this->extensionPoint('home_hero'),
+            $title,
+            $partBase,
+        ]]];
+        // 새 판: 확장 자리를 조각 _a 안으로 옮김
+        $theirs = ['version' => '1.1.0', 'layout_name' => 'x', 'slots' => ['content' => [
+            $title,
+            $this->part('partials/x/_a', $partBase + ['children' => [$this->extensionPoint('home_hero')]]),
+        ]]];
+
+        $result = $this->merge($base, $ours, $theirs);
+
+        $this->assertSame(1, $this->countExtensionPoints($result->merged, 'home_hero'));
+        $this->assertSame('conflict', $result->verdict);
+        $this->assertSame($ours, $result->merged);
+        $this->assertContains('extension_point_duplicated', $this->reasons($result));
+    }
+
+    /**
+     * 운영자가 확장 자리만 옮기고 새 판이 다른 조각을 고쳤으면 둘 다 반영된다 — 자리 이동은 평범한 운영자 수정이다.
+     *
+     * @effects moved_extension_point_never_duplicated_by_merge, untouched_unit_takes_new_version, operator_modified_unit_is_kept
+     *
+     * @return void 반환값 없음
+     */
+    public function test_operator_moved_extension_point_survives_unrelated_new_version_change(): void
+    {
+        $title = $this->node('title', '목록');
+        $base = ['version' => '1.0.0', 'layout_name' => 'x', 'slots' => ['content' => [
+            $title,
+            $this->extensionPoint('home_hero'),
+            $this->part('partials/x/_a', $this->node('part_a', 'A')),
+        ]]];
+        $ours = ['version' => '1.0.0', 'layout_name' => 'x', 'slots' => ['content' => [
+            $this->extensionPoint('home_hero'),
+            $title,
+            $this->node('part_a', 'A'),
+        ]]];
+        $theirs = ['version' => '1.1.0', 'layout_name' => 'x', 'slots' => ['content' => [
+            $title,
+            $this->extensionPoint('home_hero'),
+            $this->part('partials/x/_a', $this->node('part_a', 'A2')),
+        ]]];
+
+        $result = $this->merge($base, $ours, $theirs);
+
+        $this->assertSame('merged', $result->verdict);
+        $this->assertSame(1, $this->countExtensionPoints($result->merged, 'home_hero'));
+        $this->assertSame('extension_point', $result->merged['slots']['content'][0]['type']);
+        $this->assertStringContainsString('A2', $this->flat($result->merged));
+    }
 }

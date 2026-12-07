@@ -70,3 +70,259 @@
     .page-tone-info { color: oklch(48.8% 0.243 264.376); } /* blue-700 */
     .page-tone-info:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) { color: oklch(80.9% 0.105 251.813); } /* blue-300 */
 }
+
+/*
+ * 페이지 섹션 — 컴포넌트 `sirsoft-page.PageSection` 이 사용자 화면(홈 본문 자리, 편집기로 놓은 자리)에 그리는 칸.
+ *
+ * - 사용자 템플릿의 클래스에 기대지 않는다. 색과 치수는 `--page-section-*` 변수로 두어 템플릿이 덮기 파일에서 변수만 바꿔도 된다.
+ * - 바탕, 테두리, 글자 색 같은 「모양」은 의미 칸(`@layer g7-extension`)에 두어 템플릿이 특이도와 무관하게 덮을 수 있고,
+ *   접기와 흐림, 누름 영역 같은 「동작에 필요한 배치」는 층 밖에 둔다.
+ * - 다크는 중립 표식(`data-g7-color-scheme`)만 본다. 좁은 화면은 컴포넌트가 붙이는 `page-section--compact` 로 가른다.
+ */
+@layer g7-extension {
+    .page-section-list,
+    .page-section,
+    .page-section__content {
+        --page-section-bg: #fff;
+        --page-section-border: oklch(96.7% 0.003 264.542); /* gray-100 */
+        --page-section-title: oklch(21% 0.034 264.665); /* gray-900 */
+        --page-section-text: oklch(37.3% 0.034 259.733); /* gray-700 */
+        --page-section-muted: oklch(55.1% 0.027 264.364); /* gray-500 */
+        --page-section-rule: oklch(92.8% 0.006 264.531); /* gray-200 */
+        --page-section-soft: oklch(98.5% 0.002 247.839); /* gray-50 */
+        --page-section-link: oklch(54.6% 0.245 262.881); /* blue-600 */
+    }
+    .page-section-list:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])),
+    .page-section:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])),
+    .page-section__content:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
+        --page-section-bg: oklch(27.8% 0.033 256.848); /* gray-800 */
+        --page-section-border: oklch(37.3% 0.034 259.733); /* gray-700 */
+        --page-section-title: #fff;
+        --page-section-text: oklch(87.2% 0.01 258.338); /* gray-300 */
+        --page-section-muted: oklch(70.7% 0.022 261.325); /* gray-400 */
+        --page-section-rule: oklch(37.3% 0.034 259.733); /* gray-700 */
+        --page-section-soft: oklch(21% 0.034 264.665); /* gray-900 */
+        --page-section-link: oklch(70.7% 0.165 254.624); /* blue-400 */
+    }
+
+    .page-section {
+        background-color: var(--page-section-bg);
+        border: 1px solid var(--page-section-border);
+        border-radius: 12px;
+        box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+        color: var(--page-section-text);
+    }
+    .page-section--placeholder {
+        border-style: dashed;
+        border-color: var(--page-section-rule);
+        box-shadow: none;
+    }
+    .page-section__placeholder {
+        color: var(--page-section-muted);
+        font-size: 14px;
+        line-height: 20px;
+        text-align: center;
+    }
+    .page-section__title {
+        color: var(--page-section-title);
+        font-size: 18px;
+        font-weight: 700;
+        line-height: 28px;
+    }
+    .page-section__fade {
+        background: linear-gradient(to bottom, transparent, var(--page-section-bg));
+    }
+    .page-section__toggle,
+    .page-section__more {
+        color: var(--page-section-link);
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 20px;
+        border-radius: 8px;
+    }
+    .page-section__toggle {
+        background: none;
+        border: 0;
+        font-family: inherit;
+    }
+    .page-section__toggle:hover,
+    .page-section__more:hover {
+        text-decoration: underline;
+    }
+    .page-section__toggle:focus-visible,
+    .page-section__more:focus-visible {
+        outline: 2px solid var(--page-section-link);
+        outline-offset: 2px;
+    }
+
+    /* 본문 기본 서식 — 편집기 플러그인이 본문 확장점을 맡지 않을 때와 편집기로 놓은 블록이 쓴다 */
+    .page-section__content {
+        color: var(--page-section-text);
+        font-size: 16px;
+        line-height: 1.75;
+    }
+    .page-section__content--html h1,
+    .page-section__content--html h2,
+    .page-section__content--html h3,
+    .page-section__content--html h4 {
+        color: var(--page-section-title);
+        font-weight: 700;
+        line-height: 1.35;
+        margin: 1.5em 0 0.6em;
+    }
+    .page-section__content--html h1 { font-size: 24px; }
+    .page-section__content--html h2 { font-size: 20px; }
+    .page-section__content--html h3 { font-size: 18px; }
+    .page-section__content--html h4 { font-size: 16px; }
+    .page-section__content--html p { margin: 0.5em 0; }
+    .page-section__content--html a { color: var(--page-section-link); }
+    .page-section__content--html a:hover { text-decoration: underline; }
+    .page-section__content--html ul,
+    .page-section__content--html ol { margin: 0.5em 0; padding-left: 1.5em; }
+    .page-section__content--html ul { list-style: disc; }
+    .page-section__content--html ol { list-style: decimal; }
+    .page-section__content--html blockquote {
+        border-left: 4px solid var(--page-section-rule);
+        color: var(--page-section-muted);
+        font-style: italic;
+        margin: 1em 0;
+        padding-left: 1em;
+    }
+    .page-section__content--html code {
+        background-color: var(--page-section-soft);
+        border-radius: 4px;
+        padding: 0.1em 0.3em;
+    }
+    .page-section__content--html pre {
+        background-color: var(--page-section-soft);
+        border-radius: 8px;
+        padding: 1em;
+    }
+    .page-section__content--html hr {
+        border: 0;
+        border-top: 1px solid var(--page-section-rule);
+        margin: 1.5em 0;
+    }
+    .page-section__content--html table { border: 1px solid var(--page-section-rule); }
+    .page-section__content--html th,
+    .page-section__content--html td {
+        border: 1px solid var(--page-section-rule);
+        padding: 8px 16px;
+        text-align: left;
+    }
+    .page-section__content--html th { background-color: var(--page-section-soft); }
+}
+
+/* 배치 — 항목 사이 16px(홈 카드 간격과 같다). 자리가 비면 조각이 이 래퍼를 아예 그리지 않아 여백도 남지 않는다 */
+.page-section-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+.page-section {
+    display: flow-root;
+    min-width: 0;
+    padding: 24px;
+}
+.page-section__title {
+    margin: 0 0 12px;
+    overflow-wrap: anywhere;
+}
+.page-section__placeholder {
+    margin: 0;
+    padding: 16px 0;
+}
+.page-section__body {
+    position: relative;
+    min-width: 0;
+}
+.page-section__host {
+    min-width: 0;
+}
+/* 접힘 — 정한 높이에서 자르고 아래 72px 를 바탕색으로 흐린다(높이는 컴포넌트가 인라인으로 준다) */
+.page-section__body--clamped {
+    overflow: hidden;
+}
+.page-section__fade {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 72px;
+    pointer-events: none;
+}
+.page-section__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 8px;
+}
+/* 누름 영역은 44px 이상 — 휴대폰에서 손가락으로 누른다 */
+.page-section__toggle,
+.page-section__more {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    cursor: pointer;
+    text-decoration: none;
+}
+.page-section__content {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.page-section__content--text {
+    white-space: pre-wrap;
+}
+.page-section__content--html::after {
+    content: "";
+    display: block;
+    clear: both;
+}
+.page-section__content--html img,
+.page-section__content--html video {
+    max-width: 100%;
+    height: auto;
+}
+.page-section__content--html pre {
+    overflow-x: auto;
+}
+.page-section__content--html table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+}
+.page-section__content--html > :first-child { margin-top: 0; }
+.page-section__content--html > :last-child { margin-bottom: 0; }
+
+/* 좁은 화면(768px 미만) — 안쪽 여백과 제목만 줄인다. 폭 판정은 CSS 미디어가 아니라 컴포넌트가 엔진 반응형 폭으로 붙이는
+   `page-section--compact` 로 한다(레이아웃 편집기의 기기 미리보기 폭을 그대로 따른다) */
+.page-section--compact {
+    padding: 16px;
+}
+.page-section--compact .page-section__title {
+    font-size: 16px;
+    line-height: 24px;
+}
+
+/* 관리자 「화면 노출」 — 비활성 단추는 속성만이 아니라 보이는 차이가 있어야 한다(흐림과 금지 커서) */
+.page-placement-disabled,
+.page-placement-disabled:hover {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+/* 끌기 손잡이 — 잡을 수 있음을 커서로 알린다 */
+.page-placement-handle {
+    cursor: grab;
+    touch-action: none;
+}
+.page-placement-handle:active {
+    cursor: grabbing;
+}

@@ -1,4 +1,39 @@
 {
+  "pgSlug": {
+    "label": "$t:editor.control.pg_slug.label",
+    "widget": "text",
+    "apply": {
+      "type": "propValue",
+      "propKey": "slug"
+    }
+  },
+  "pgShowTitle": {
+    "label": "$t:editor.control.pg_show_title.label",
+    "widget": "toggle",
+    "apply": {
+      "type": "propValue",
+      "propKey": "showTitle"
+    }
+  },
+  "pgShowMore": {
+    "label": "$t:editor.control.pg_show_more.label",
+    "widget": "toggle",
+    "apply": {
+      "type": "propValue",
+      "propKey": "showMore"
+    }
+  },
+  "pgMaxHeight": {
+    "label": "$t:editor.control.pg_max_height.label",
+    "widget": "number",
+    "min": 80,
+    "max": 4000,
+    "step": 10,
+    "apply": {
+      "type": "propValue",
+      "propKey": "maxHeight"
+    }
+  },
   "lpShowCommentCount": {
     "label": "$t:editor.control.lp_show_comment_count.label",
     "widget": "toggle",

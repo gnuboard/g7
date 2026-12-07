@@ -1,0 +1,61 @@
+feature: 관리자 화면 노출 API — 올리기, 설정, 순서, 일괄 변경, 빼기 (1.4.0)
+
+description: |
+  운영자가 페이지를 자리에 올리고 표시 설정과 순서를 바꾸고 뺀다. 상한은 자리 정의에서 읽고, 등록되지 않은 자리에는 새로 올릴 수 없으며
+  남은 항목은 조회와 빼기만 된다. 새 권한 없이 페이지 조회와 수정 권한을 쓴다.
+
+test_files:
+  - modules/_bundled/sirsoft-page/tests/Feature/Admin/PagePlacementAdminTest.php
+  - modules/_bundled/sirsoft-page/tests/Unit/Rules/PlacementLimitRuleTest.php
+
+axes:
+  case:
+    - permissions_gate_read_and_write
+    - positions_list_carries_counts_and_limits
+    - store_appends_page_to_the_end_of_the_position
+    - store_rejects_limit_duplicate_and_unregistered_position
+    - store_follows_the_limit_of_the_position_definition
+    - update_changes_display_options
+    - reorder_applies_the_given_order
+    - bulk_changes_only_the_selected_items
+    - unregistered_position_rows_can_only_be_viewed_and_detached
+    - positions_detect_slot_opened_by_layout_extension
+    - create_and_update_data_pass_filter_hooks
+    - deleting_a_page_removes_its_placements
+    - sync_for_page_adds_updates_and_removes
+    - limit_follows_the_position_definition
+    - duplicate_is_rejected_unless_existing_is_allowed
+    - unregistered_position_is_rejected
+
+effects:
+  - store_requires_update_permission
+  - index_requires_read_permission
+  - positions_list_registered_in_order
+  - positions_carry_counts_and_limit
+  - store_appends_to_end
+  - store_defaults_to_body_only
+  - store_rejects_over_limit
+  - store_rejects_duplicate
+  - store_rejects_unregistered_position
+  - store_follows_definition_limit
+  - update_changes_options
+  - update_rejects_invalid_options
+  - reorder_applies_given_order
+  - reorder_rejects_foreign_items
+  - bulk_changes_only_selected
+  - bulk_rejects_missing_id
+  - unregistered_rows_are_listed
+  - unregistered_rows_can_be_detached
+  - unregistered_position_cannot_be_reordered
+  - positions_in_template_counts_layout_extension_slots   # 확장이 자기 레이아웃 조각 안에 연 자리도 사이트에 있는 자리로 보고, 조각이 꺼지면 다시 없는 자리로 본다
+  - page_delete_removes_placements
+  - sync_adds_updates_and_removes
+  - sync_appends_new_position_to_end
+  - sync_keeps_unregistered_rows
+  - sync_limit_applies_to_new_only
+  - rule_follows_definition_limit
+  - rule_defaults_to_five
+  - rule_rejects_duplicate
+  - rule_allows_existing_when_asked
+  - rule_rejects_unregistered_position
+  - placement_data_filter_hooks_applied   # 배치 생성과 수정 값은 저장 직전 filter_create_data, filter_update_data 를 거친다

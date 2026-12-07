@@ -10,7 +10,27 @@
       "versions": "バージョン履歴",
       "attachmentSettings": "添付設定",
       "createAbility": "登録権限の確認",
-      "contentMediaTarget": "本文メディアのアップロード契約"
+      "contentMediaTarget": "本文メディアのアップロード契約",
+      "pagePlacementsTop": "ホーム本文の上の表示項目",
+      "pagePlacementsBottom": "ホーム本文の下の表示項目",
+      "pagePlacements": "画面表示項目",
+      "placementPositions": "表示位置の一覧",
+      "placements": "位置に載せた項目",
+      "pagePlacementItems": "このページの画面表示"
+    },
+    "palette": {
+      "group": "ページ",
+      "page_section": {
+        "label": "ページ本文ブロック"
+      }
     }
+  },
+  "section": {
+    "more": "もっと見る",
+    "expand": "開いて見る",
+    "collapse": "折りたたむ",
+    "loading": "ページを読み込み中です",
+    "placeholder": "表示するページを選んでください",
+    "placeholder_missing": "このページには現在表示する内容がありません"
   }
 }

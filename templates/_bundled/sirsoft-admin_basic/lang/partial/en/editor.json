@@ -1560,7 +1560,14 @@
     "uninstall_done": "Uninstall finished",
     "read_normal": "Normal post",
     "attachments_replies_open": "Attachments & replies expanded",
-    "screen_filled": "Screen state filled"
+    "screen_filled": "Screen state filled",
+    "page_placements_with_items": "With placed items",
+    "page_placements_empty": "No placed items",
+    "page_placements_limit_reached": "Limit reached",
+    "page_placements_unregistered": "Unregistered position",
+    "page_placement_add_open": "Add page dialog",
+    "page_placement_settings_open": "Item settings dialog",
+    "page_placement_detach_open": "Remove confirmation dialog"
   },
   "cell_border": {
     "side_all": "All",

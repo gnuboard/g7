@@ -33,6 +33,26 @@ return [
         'slug_check_success' => '슬러그 중복 확인이 완료되었습니다.',
     ],
 
+    // 화면 노출 작업 메시지
+    'placement' => [
+        'not_found' => '화면 노출 항목을 찾을 수 없습니다.',
+        'fetch_success' => '화면 노출 정보를 조회했습니다.',
+        'fetch_failed' => '화면 노출 정보 조회에 실패했습니다.',
+        'positions_success' => '노출 자리 목록을 조회했습니다.',
+        'availability_success' => '주소의 열람 가능 여부를 조회했습니다.',
+        'create_success' => '페이지를 화면에 올렸습니다.',
+        'create_failed' => '페이지를 화면에 올리지 못했습니다.',
+        'update_success' => '화면 노출 설정을 저장했습니다.',
+        'update_failed' => '화면 노출 설정을 저장하지 못했습니다.',
+        'delete_success' => '페이지를 화면에서 뺐습니다.',
+        'delete_failed' => '페이지를 화면에서 빼지 못했습니다.',
+        'reorder_success' => '화면 노출 순서를 바꿨습니다.',
+        'reorder_failed' => '화면 노출 순서를 바꾸지 못했습니다.',
+        'bulk_success' => ':count개 항목을 변경했습니다.',
+        'bulk_failed' => '고른 항목을 변경하지 못했습니다.',
+        'sync_success' => '화면 노출 지정을 저장했습니다.',
+    ],
+
     // 첨부파일 작업 메시지
     'attachment' => [
         'not_found' => '첨부파일을 찾을 수 없습니다.',

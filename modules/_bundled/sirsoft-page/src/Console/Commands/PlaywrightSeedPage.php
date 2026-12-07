@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Modules\Sirsoft\Page\Models\Page;
 use Modules\Sirsoft\Page\Models\PageAttachment;
+use Modules\Sirsoft\Page\Models\PagePlacement;
 
 /**
  * Playwright E2E 용 페이지 도메인 시드 커맨드.
@@ -80,6 +81,7 @@ class PlaywrightSeedPage extends Command
             Page::whereIn('slug', [self::UNPUBLISHED_SLUG, self::PUBLISHED_SLUG])->get()
                 ->each(function (Page $page) {
                     PageAttachment::where('page_id', $page->id)->delete();
+                    PagePlacement::where('page_id', $page->id)->delete();
                     $page->delete();
                 });
 

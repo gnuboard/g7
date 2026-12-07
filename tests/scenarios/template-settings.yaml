@@ -41,6 +41,7 @@ effects:
   - renamed_key_migrated
   - standard_attributes_rendered
   - settings_reset_to_defaults
+  - settings_reset_limited_to_current_section
   - settings_save_failure_reported
   - save_hooks_fired
   - settings_version_bumped
@@ -102,6 +103,7 @@ test_files:
   - templates/_bundled/sirsoft-basic/src/settings/parts/__tests__/Toggle.test.tsx
   - templates/_bundled/sirsoft-basic/src/components/composite/__tests__/TemplateSettingsProps.test.tsx
   - templates/_bundled/sirsoft-basic/__tests__/layouts/template-settings-bindings.test.ts
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/template-settings-reset-section.test.ts
   - templates/_bundled/sirsoft-admin_basic/__tests__/layouts/admin-branding-template-settings.test.ts
   - templates/_bundled/sirsoft-admin_basic/__tests__/accent-palette-css.test.ts
   - templates/_bundled/sirsoft-basic/__tests__/accent-palette-css.test.ts

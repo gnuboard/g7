@@ -1560,7 +1560,14 @@
     "uninstall_done": "제거 완료",
     "read_normal": "일반 게시글",
     "attachments_replies_open": "첨부·답글 펼침",
-    "screen_filled": "화면 상태 채움"
+    "screen_filled": "화면 상태 채움",
+    "page_placements_with_items": "올린 항목 있음",
+    "page_placements_empty": "올린 항목 없음",
+    "page_placements_limit_reached": "상한에 닿음",
+    "page_placements_unregistered": "등록되지 않은 위치",
+    "page_placement_add_open": "페이지 올리기 창",
+    "page_placement_settings_open": "항목 설정 창",
+    "page_placement_detach_open": "빼기 확인 창"
   },
   "cell_border": {
     "side_all": "전체",

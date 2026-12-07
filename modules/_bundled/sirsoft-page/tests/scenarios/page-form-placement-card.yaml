@@ -1,0 +1,49 @@
+feature: 관리자 페이지 수정 화면의 「화면 노출」 카드 — 자리 스위치와 표시 설정, 즉시 저장 (1.4.0)
+
+description: |
+  수정 화면에서 그 페이지를 어느 자리에 내보낼지 정하는 카드다. 등록된 자리를 모두 나열하고(등록되지 않은 위치는 뺀다),
+  바꿀 때마다 PUT admin/pages/{page}/placements 로 그 페이지의 자리 지정 전체를 보낸다 — 보내지 않은 등록된 자리에서는 빠지므로
+  올라가 있는 자리는 늘 함께 싣는다. 상한에 닿은 자리(이 페이지가 올라가 있지 않을 때)는 스위치가 잠기고 사유가 보인다.
+  새 페이지 작성 화면에서는 안내 문구만 보인다. 본문 폼의 저장 흐름과 이탈 확인(고친 것 있음)은 건드리지 않는다.
+
+test_files:
+  - modules/_bundled/sirsoft-page/resources/js/__tests__/layouts/admin-page-form-placements.test.tsx
+
+axes:
+  case:
+    - surface_data_sources
+    - card_sources_failure_silent
+    - surface_rows_from_registry
+    - mode_create
+    - mode_edit
+    - mode_edit_limit_reached
+    - mode_edit_read_only
+    - mode_edit_row_locked
+    - mode_edit_load_failed
+    - save_turn_on_new_position
+    - save_change_option
+    - save_control_patches
+    - save_height_options
+    - response_success
+    - boundary_form_state
+    - boundary_form_save
+    - boundary_translations
+
+effects:
+  - page_form_card_reads_positions_and_page_placements
+  - page_form_card_lists_registered_positions
+  - page_form_card_shows_hint_on_create
+  - page_form_card_renders_switches_and_options
+  - page_form_card_locks_full_position
+  - page_form_card_read_only_disables_controls
+  - page_form_card_locks_row_without_ability
+  - page_form_card_load_failure_is_inline
+  - page_form_card_save_keeps_existing_and_adds_position
+  - page_form_card_save_patches_one_position
+  - page_form_card_controls_build_patch
+  - page_form_card_height_options_include_current_value
+  - page_form_card_save_feedback
+  - page_form_card_does_not_touch_form_state
+  - page_form_save_flow_unchanged
+  - page_form_card_translation_keys_exist
+  - placement_card_failure_shown_once   # 카드 데이터 소스 실패는 카드 안 안내 하나만 보인다

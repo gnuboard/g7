@@ -38,8 +38,11 @@ export interface DropZone {
 }
 import {
   collectAncestors,
+  EXTENSION_POINT_DRAG_NAME,
   findNodeByPath,
+  isExtensionPointNode,
   isInsideIterationInstance,
+  isMovableExtensionPoint,
   moveNode,
   rebasePathAfterRemoval,
   serializeEditorPath,
@@ -274,8 +277,10 @@ export function useCanvasDnd(params: UseCanvasDndParams): UseCanvasDndReturn {
         const live = liveRef.current;
         // 루트('') 컨테이너 — 가상 루트는 항상 컨테이너이며, draggable 인 dragged 는
         // 루트 직속에 놓을 수 있다(nesting 에 'root' 컨테이너 규칙이 없으면 draggable 만 검사).
+        // 자리째 옮기는 확장점은 nesting 컴포넌트가 아니다 — 컴포넌트 수용 규칙 대신 「라우트 소유 컨테이너」 여부만 본다.
+        const draggingExtensionPoint = draggedName === EXTENSION_POINT_DRAG_NAME;
         if (containerPath === '') {
-          return isDraggableNode(draggedName, live.nesting);
+          return draggingExtensionPoint || isDraggableNode(draggedName, live.nesting);
         }
         const path = parseEditorPath(containerPath);
         const containerNode = findNodeByPath(rootOf(live.components), path);
@@ -321,6 +326,7 @@ export function useCanvasDnd(params: UseCanvasDndParams): UseCanvasDndReturn {
 
         // nesting accepts 검사 — 컨테이너성도 함께 판정
         if (!isContainerComponent(containerName, live.nesting)) return false;
+        if (draggingExtensionPoint) return true;
         return canDrop({
           draggedComponentName: draggedName,
           targetContainerName: containerName,
@@ -486,8 +492,11 @@ export function useCanvasDnd(params: UseCanvasDndParams): UseCanvasDndReturn {
       const path = resolveSelectionDragPath(rawPath, live.selectedPath);
       const indexes = parseEditorPath(path);
       const node = findNodeByPath(rootOf(live.components), indexes);
-      const name =
-        node && typeof node.name === 'string'
+      // 확장점은 nesting 컴포넌트 이름(확장점 이름)이 아니라 노드 타입으로 끈다 — 슬롯 술어가 이 이름으로 「확장 자리」를 알아본다.
+      const extensionPoint = !!node && isExtensionPointNode(node);
+      const name = extensionPoint
+        ? EXTENSION_POINT_DRAG_NAME
+        : node && typeof node.name === 'string'
           ? node.name
           : node && typeof node.type === 'string'
             ? node.type
@@ -502,7 +511,16 @@ export function useCanvasDnd(params: UseCanvasDndParams): UseCanvasDndReturn {
 
       // 드래그 가능 여부/잠금 판정 — 시작 시점 1회 devtools 적재(source='drag')
       let decision: EditorDndDecision = 'allowed';
-      if (!name || !isDraggableNode(name, live.nesting)) {
+      if (extensionPoint) {
+        // 확장점 — 편집 중인 레이아웃이 가진 자리만 자리째 옮긴다. 그 밖(상속·조각·확장 안)은 확장 잠금 사유로 거부.
+        const ancestors = collectAncestors(rootOf(live.components), indexes);
+        if (
+          !isMovableExtensionPoint(node, live.editMode, live.currentExtensionId, ancestors) ||
+          (live.editableRootSourcePath && !isInsideEditableRoot(path, live.editableRootSourcePath, live.editMode))
+        ) {
+          decision = 'denied_extension_locked';
+        }
+      } else if (!name || !isDraggableNode(name, live.nesting)) {
         decision = 'denied_no_draggable';
       } else if (node) {
         const ancestors = collectAncestors(rootOf(live.components), indexes);
@@ -571,6 +589,17 @@ export function useCanvasDnd(params: UseCanvasDndParams): UseCanvasDndReturn {
       const draggedPath = resolveSelectionDragPath(rawPath, live.selectedPath);
       const indexes = parseEditorPath(draggedPath);
       const node = findNodeByPath(rootOf(live.components), indexes);
+      if (node && isExtensionPointNode(node)) {
+        // 확장점 — 시작 판정과 같은 단일 판정으로만 드롭존을 계산한다.
+        const epAncestors = collectAncestors(rootOf(live.components), indexes);
+        setActiveDropZone(
+          isMovableExtensionPoint(node, live.editMode, live.currentExtensionId, epAncestors) &&
+            (!live.editableRootSourcePath || isInsideEditableRoot(draggedPath, live.editableRootSourcePath, live.editMode))
+            ? zoneFromOver(e.over?.id)
+            : null,
+        );
+        return;
+      }
       if (!node || !isDraggableNode(draggedName, live.nesting)) {
         setActiveDropZone(null);
         return;
@@ -692,16 +721,17 @@ export function useCanvasDnd(params: UseCanvasDndParams): UseCanvasDndReturn {
       // 종전에는 `zone === null` 에 기댄 간접 방어뿐이라, stale 슬롯이나 유효 zone 이 들어오면
       // 상속·주입 노드가 그대로 이동 commit 됐다(그리고 저장 시 통째로 폐기됐다).
       const draggedNodeAtEnd = findNodeByPath(rootOf(live.components), fromPath);
-      const endDenial = draggedNodeAtEnd
-        ? resolveDndDenial(
-            classifyLockKind(
-              draggedNodeAtEnd,
-              live.editMode,
-              live.currentExtensionId,
-              collectAncestors(rootOf(live.components), fromPath),
-            ),
-          )
-        : null;
+      const endAncestors = collectAncestors(rootOf(live.components), fromPath);
+      // 편집 중인 레이아웃이 가진 확장점은 자리째 옮기는 것만 허용 — 그 판정도 단일 함수로(시작·이동과 같은 기준).
+      const movableExtensionPoint =
+        !!draggedNodeAtEnd &&
+        isMovableExtensionPoint(draggedNodeAtEnd, live.editMode, live.currentExtensionId, endAncestors);
+      const endDenial =
+        draggedNodeAtEnd && !movableExtensionPoint
+          ? resolveDndDenial(
+              classifyLockKind(draggedNodeAtEnd, live.editMode, live.currentExtensionId, endAncestors),
+            )
+          : null;
       if (endDenial) {
         trackEditorDnd({
           source: 'drag',

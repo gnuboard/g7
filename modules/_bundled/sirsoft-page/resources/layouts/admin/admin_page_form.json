@@ -101,10 +101,58 @@
                 "data": null
             },
             "comment": "등록 모드 전용 — 등록 권한 확인만이 목적이라 1건만 받는다. 등록 전용 권한 조회 API 가 없어 목록 응답의 `abilities.can_create` 를 쓴다(역할 등록 화면과 같은 방식). 주소로 바로 들어온 읽기 전용 관리자에게 입력 가능한 폼을 열어 두지 않기 위함이다. 읽기 전용(isReadOnly)은 수정 모드면 그 페이지의 `can_update`, 등록 모드면 이 응답의 `can_create` 가 true 가 아닐 때다"
+        },
+        {
+            "id": "placementPositions",
+            "label_key": "$t:sirsoft-page.editor.data_source.placementPositions",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-page/admin/placements/positions",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "if": "{{route?.id}}",
+            "loading_strategy": "background",
+            "fallback": {
+                "data": null
+            },
+            "errorHandling": {
+                "comment": "실패는 카드 안 안내가 알리므로 시스템 토스트를 겹쳐 띄우지 않는다",
+                "default": {
+                    "handler": "suppress"
+                }
+            },
+            "comment": "화면 노출 카드용 자리 목록 — 수정 모드에서만 받는다. 등록된 자리(이름, 상한, 올린 수)와 저장 권한. 받지 못하면 카드가 안내 문구로 바뀐다"
+        },
+        {
+            "id": "pagePlacementItems",
+            "label_key": "$t:sirsoft-page.editor.data_source.pagePlacementItems",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-page/admin/placements",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "if": "{{route?.id}}",
+            "loading_strategy": "background",
+            "params": {
+                "page_id": "{{route?.id}}"
+            },
+            "fallback": {
+                "data": null
+            },
+            "errorHandling": {
+                "comment": "실패는 카드 안 안내가 알리므로 시스템 토스트를 겹쳐 띄우지 않는다",
+                "default": {
+                    "handler": "suppress"
+                }
+            },
+            "comment": "이 페이지가 올라가 있는 자리와 표시 설정 — 수정 모드에서만 받는다. 카드의 스위치와 설정은 이 응답을 그대로 그리고, 바꿀 때마다 저장한 뒤 다시 받는다"
         }
     ],
     "computed": {
-        "isReadOnly": "{{route?.id ? pageData?.data?.abilities?.can_update !== true : createAbility?.data?.abilities?.can_create !== true}}"
+        "isReadOnly": "{{route?.id ? pageData?.data?.abilities?.can_update !== true : createAbility?.data?.abilities?.can_create !== true}}",
+        "placementCanWrite": "{{!!route?.id && pageData?.data?.abilities?.can_update === true && placementPositions?.data?.abilities?.can_update === true}}",
+        "placementRows": "{{(Array.isArray(placementPositions?.data?.positions) ? placementPositions.data.positions : []).filter(p => p.registered !== false).map(p => ({key: p.key, name: p.label_key ? $t(p.label_key) : (p.label ?? p.key), limit: Number(p.limit ?? 0), count: Number(p.count ?? 0), item: (pagePlacementItems?.data?.items ?? []).find(i => i.position === p.key) ?? null})).map(r => ({...r, locked: !!r.item && r.item.abilities?.can_update !== true}))}}",
+        "placementPayload": "{{_computed.placementRows.filter(r => !!r.item).map(r => ({position: r.key, is_active: r.item.is_active === true, show_title: r.item.show_title === true, show_more_link: r.item.show_more_link === true, max_height: r.item.max_height ?? null, empty_locale: r.item.empty_locale === 'fallback' ? 'fallback' : 'hide'}))}}"
     },
     "permissions": [
         "sirsoft-page.pages.read"
@@ -114,6 +162,87 @@
             "pageData",
             "createAbility"
         ]
+    },
+    "named_actions": {
+        "savePagePlacements": {
+            "comment": "화면 노출 카드 저장 — 카드의 스위치나 설정을 바꿀 때마다 이 페이지의 자리 지정 전체를 보낸다(보내지 않은 등록된 자리에서는 빠지므로 올라가 있는 자리는 늘 함께 싣는다). 바꿀 자리와 값은 직전에 심은 작업본(placementDraft)에서 읽는다. 페이지 본문 저장과는 따로 돌아 본문의 「고친 것 있음」 표시를 건드리지 않는다. 성공하면 다시 받아 서버 값으로 그리고, 상한 초과 같은 검증 오류(422)는 그 자리 줄 아래에 남기며, 권한 없음과 통신 오류는 알림으로 띄운다",
+            "handler": "apiCall",
+            "target": "/api/modules/sirsoft-page/admin/pages/{{route?.id}}/placements",
+            "auth_required": true,
+            "params": {
+                "method": "PUT",
+                "body": {
+                    "placements": "{{[..._computed.placementPayload.filter(p => p.position !== _local.placementDraft?.position), Object.assign({position: _local.placementDraft?.position}, _computed.placementPayload.find(p => p.position === _local.placementDraft?.position) ?? {}, _local.placementDraft?.patch ?? {})]}}"
+                }
+            },
+            "onSuccess": [
+                {
+                    "handler": "refetchDataSource",
+                    "params": {
+                        "dataSourceId": "pagePlacementItems",
+                        "sync": true
+                    }
+                },
+                {
+                    "handler": "refetchDataSource",
+                    "params": {
+                        "dataSourceId": "placementPositions"
+                    }
+                },
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "local",
+                        "placementSaving": null,
+                        "placementDraft": null
+                    }
+                },
+                {
+                    "handler": "toast",
+                    "params": {
+                        "type": "success",
+                        "message": "{{response.message}}"
+                    }
+                }
+            ],
+            "onError": {
+                "handler": "conditions",
+                "conditions": [
+                    {
+                        "if": "{{error.status === 422}}",
+                        "then": {
+                            "handler": "setState",
+                            "params": {
+                                "target": "local",
+                                "placementSaving": null,
+                                "placementError": {
+                                    "position": "{{_local.placementDraft?.position}}",
+                                    "message": "{{Object.values(error.errors ?? {})[0]?.[0] ?? error.message}}"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "then": [
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "local",
+                                    "placementSaving": null
+                                }
+                            },
+                            {
+                                "handler": "toast",
+                                "params": {
+                                    "type": "error",
+                                    "message": "{{error.message ?? $t('sirsoft-page.admin.placement.save_failed')}}"
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
     },
     "init_actions": [
         {
@@ -1125,6 +1254,446 @@
                                                 }
                                             }
                                         ]
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "comment": "화면 노출 카드 — 이 페이지를 사이트 화면의 어느 자리에 내보낼지 정한다. 등록된 자리를 모두 나열하고(확장이 자리를 더하면 줄이 늘어난다) 바꾸는 즉시 저장한다. 순서 변경과 빼기는 「페이지 › 화면 노출」에서 한다. 새 페이지는 아직 저장 전이라 안내 문구만 보인다",
+                        "id": "section_placements",
+                        "type": "basic",
+                        "name": "Div",
+                        "props": {
+                            "className": "page-admin-card page:flex-col"
+                        },
+                        "children": [
+                            {
+                                "id": "placements_header",
+                                "type": "basic",
+                                "name": "Div",
+                                "props": {
+                                    "className": "page-flex-center page:gap-2 page:mb-4"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "props": {
+                                            "name": "table-columns",
+                                            "className": "page-text-secondary page:text-lg"
+                                        }
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "H3",
+                                        "props": {
+                                            "className": "page-section-heading"
+                                        },
+                                        "text": "$t:sirsoft-page.admin.placement.card.title"
+                                    }
+                                ]
+                            },
+                            {
+                                "id": "placements_create_hint",
+                                "type": "basic",
+                                "name": "P",
+                                "if": "{{!route?.id}}",
+                                "props": {
+                                    "className": "page-text-muted page:text-sm"
+                                },
+                                "text": "$t:sirsoft-page.admin.placement.card.create_hint"
+                            },
+                            {
+                                "id": "placements_loading",
+                                "type": "basic",
+                                "name": "P",
+                                "if": "{{!!route?.id && (placementPositions === undefined || pagePlacementItems === undefined)}}",
+                                "props": {
+                                    "role": "status",
+                                    "className": "page-text-muted page:text-sm"
+                                },
+                                "text": "$t:sirsoft-page.admin.placement.loading"
+                            },
+                            {
+                                "id": "placements_failed",
+                                "type": "basic",
+                                "name": "P",
+                                "if": "{{!!route?.id && placementPositions !== undefined && pagePlacementItems !== undefined && (!placementPositions?.data || !pagePlacementItems?.data)}}",
+                                "props": {
+                                    "role": "alert",
+                                    "className": "page:text-sm page-tone-warning"
+                                },
+                                "text": "$t:sirsoft-page.admin.placement.card.load_failed"
+                            },
+                            {
+                                "id": "placements_empty",
+                                "type": "basic",
+                                "name": "P",
+                                "if": "{{!!route?.id && !!placementPositions?.data && !!pagePlacementItems?.data && _computed.placementRows.length === 0}}",
+                                "props": {
+                                    "role": "status",
+                                    "className": "page-text-muted page:text-sm"
+                                },
+                                "text": "$t:sirsoft-page.admin.placement.positions_empty"
+                            },
+                            {
+                                "id": "placements_rows",
+                                "type": "basic",
+                                "name": "Div",
+                                "if": "{{!!route?.id && !!placementPositions?.data && !!pagePlacementItems?.data && _computed.placementRows.length > 0}}",
+                                "props": {
+                                    "className": "page:divide-y page:divide-gray-200 page:dark:divide-gray-700 page:border page:border-gray-200 page:dark:border-gray-700 page:rounded-lg"
+                                },
+                                "children": [
+                                    {
+                                        "id": "placement_row_{{pos.key}}",
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "iteration": {
+                                            "source": "{{_computed.placementRows}}",
+                                            "item_var": "pos"
+                                        },
+                                        "props": {
+                                            "data-testid": "page-form-placement-{{pos.key}}",
+                                            "className": "page:flex page:flex-col page:gap-2 page:px-3 page:py-3"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "page:flex page:flex-wrap page:items-center page:gap-x-4 page:gap-y-2"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "props": {
+                                                            "className": "page:flex page:items-center page:gap-3 page:min-w-[180px]"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "composite",
+                                                                "name": "Toggle",
+                                                                "actions": [
+                                                                    {
+                                                                        "comment": "자리 스위치 — 올라가 있지 않으면 그 자리 맨 뒤에 올리고, 올라가 있으면 켜짐과 꺼짐만 바꾼다(끄면 사이트에서 내려가고 순서와 설정은 남는다). 누른다고 스스로 바뀌지 않고 저장한 뒤 다시 받은 값으로 바뀐다",
+                                                                        "type": "change",
+                                                                        "handler": "sequence",
+                                                                        "if": "{{!_local.placementSaving}}",
+                                                                        "actions": [
+                                                                            {
+                                                                                "handler": "setState",
+                                                                                "params": {
+                                                                                    "target": "local",
+                                                                                    "placementSaving": "{{pos.key + ':active'}}",
+                                                                                    "placementError": null,
+                                                                                    "placementDraft": {
+                                                                                        "position": "{{pos.key}}",
+                                                                                        "patch": "{{{is_active: !(pos.item?.is_active === true)}}}"
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "actionRef": "savePagePlacements"
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                ],
+                                                                "props": {
+                                                                    "id": "{{'page_form_placement_' + pos.key}}",
+                                                                    "checked": "{{pos.item?.is_active === true}}",
+                                                                    "ariaLabel": "{{$t('sirsoft-page.admin.placement.card.switch_label', {name: pos.name})}}",
+                                                                    "size": "sm",
+                                                                    "awaitConfirmation": true,
+                                                                    "pending": "{{_local.placementSaving === pos.key + ':active'}}",
+                                                                    "disabled": "{{!_computed.placementCanWrite || pos.locked || !!_local.placementSaving || (!pos.item && pos.count >= pos.limit)}}",
+                                                                    "className": "{{(!pos.item && pos.count >= pos.limit) ? 'page-placement-disabled' : ''}}"
+                                                                }
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "props": {
+                                                                    "className": "page:text-sm page:font-medium page:text-gray-900 page:dark:text-white page:break-all"
+                                                                },
+                                                                "text": "{{pos.name}}"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "if": "{{!!pos.item && pos.item.is_active !== true}}",
+                                                                "props": {
+                                                                    "className": "page-badge page-badge-gray"
+                                                                },
+                                                                "text": "$t:sirsoft-page.admin.placement.card.placed_off"
+                                                            }
+                                                        ]
+                                                    },
+                                                    {
+                                                        "comment": "표시 설정 — 이 자리에 올라가 있을 때만 보인다",
+                                                        "id": "placement_options_{{pos.key}}",
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "if": "{{!!pos.item}}",
+                                                        "props": {
+                                                            "className": "page:flex page:flex-wrap page:items-center page:gap-x-4 page:gap-y-2"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Div",
+                                                                "props": {
+                                                                    "className": "page:flex page:items-center page:gap-2"
+                                                                },
+                                                                "children": [
+                                                                    {
+                                                                        "type": "basic",
+                                                                        "name": "Span",
+                                                                        "props": {
+                                                                            "className": "page:text-sm page-text-secondary"
+                                                                        },
+                                                                        "text": "$t:sirsoft-page.admin.placement.card.show_title"
+                                                                    },
+                                                                    {
+                                                                        "type": "composite",
+                                                                        "name": "Toggle",
+                                                                        "actions": [
+                                                                            {
+                                                                                "comment": "제목 보이기",
+                                                                                "type": "change",
+                                                                                "handler": "sequence",
+                                                                                "if": "{{!_local.placementSaving}}",
+                                                                                "actions": [
+                                                                                    {
+                                                                                        "handler": "setState",
+                                                                                        "params": {
+                                                                                            "target": "local",
+                                                                                            "placementSaving": "{{pos.key + ':title'}}",
+                                                                                            "placementError": null,
+                                                                                            "placementDraft": {
+                                                                                                "position": "{{pos.key}}",
+                                                                                                "patch": "{{{show_title: !(pos.item?.show_title === true)}}}"
+                                                                                            }
+                                                                                        }
+                                                                                    },
+                                                                                    {
+                                                                                        "actionRef": "savePagePlacements"
+                                                                                    }
+                                                                                ]
+                                                                            }
+                                                                        ],
+                                                                        "props": {
+                                                                            "id": "{{'page_form_placement_title_' + pos.key}}",
+                                                                            "checked": "{{pos.item?.show_title === true}}",
+                                                                            "ariaLabel": "{{$t('sirsoft-page.admin.placement.card.show_title_label', {name: pos.name})}}",
+                                                                            "size": "sm",
+                                                                            "awaitConfirmation": true,
+                                                                            "pending": "{{_local.placementSaving === pos.key + ':title'}}",
+                                                                            "disabled": "{{!_computed.placementCanWrite || pos.locked || !!_local.placementSaving}}"
+                                                                        }
+                                                                    }
+                                                                ]
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Div",
+                                                                "props": {
+                                                                    "className": "page:flex page:items-center page:gap-2"
+                                                                },
+                                                                "children": [
+                                                                    {
+                                                                        "type": "basic",
+                                                                        "name": "Span",
+                                                                        "props": {
+                                                                            "className": "page:text-sm page-text-secondary"
+                                                                        },
+                                                                        "text": "$t:sirsoft-page.admin.placement.card.show_more"
+                                                                    },
+                                                                    {
+                                                                        "type": "composite",
+                                                                        "name": "Toggle",
+                                                                        "actions": [
+                                                                            {
+                                                                                "comment": "더 보기 링크 보이기",
+                                                                                "type": "change",
+                                                                                "handler": "sequence",
+                                                                                "if": "{{!_local.placementSaving}}",
+                                                                                "actions": [
+                                                                                    {
+                                                                                        "handler": "setState",
+                                                                                        "params": {
+                                                                                            "target": "local",
+                                                                                            "placementSaving": "{{pos.key + ':more'}}",
+                                                                                            "placementError": null,
+                                                                                            "placementDraft": {
+                                                                                                "position": "{{pos.key}}",
+                                                                                                "patch": "{{{show_more_link: !(pos.item?.show_more_link === true)}}}"
+                                                                                            }
+                                                                                        }
+                                                                                    },
+                                                                                    {
+                                                                                        "actionRef": "savePagePlacements"
+                                                                                    }
+                                                                                ]
+                                                                            }
+                                                                        ],
+                                                                        "props": {
+                                                                            "id": "{{'page_form_placement_more_' + pos.key}}",
+                                                                            "checked": "{{pos.item?.show_more_link === true}}",
+                                                                            "ariaLabel": "{{$t('sirsoft-page.admin.placement.card.show_more_label', {name: pos.name})}}",
+                                                                            "size": "sm",
+                                                                            "awaitConfirmation": true,
+                                                                            "pending": "{{_local.placementSaving === pos.key + ':more'}}",
+                                                                            "disabled": "{{!_computed.placementCanWrite || pos.locked || !!_local.placementSaving}}"
+                                                                        }
+                                                                    }
+                                                                ]
+                                                            },
+                                                            {
+                                                                "id": "placement_height_{{pos.key}}",
+                                                                "type": "basic",
+                                                                "name": "Select",
+                                                                "actions": [
+                                                                    {
+                                                                        "comment": "접는 높이 — 「제한 없음」이면 null 로 보낸다. 다른 값은 「페이지 › 화면 노출」의 항목 설정에서 직접 적는다",
+                                                                        "type": "change",
+                                                                        "handler": "sequence",
+                                                                        "if": "{{!_local.placementSaving}}",
+                                                                        "actions": [
+                                                                            {
+                                                                                "handler": "setState",
+                                                                                "params": {
+                                                                                    "target": "local",
+                                                                                    "placementSaving": "{{pos.key + ':height'}}",
+                                                                                    "placementError": null,
+                                                                                    "placementDraft": {
+                                                                                        "position": "{{pos.key}}",
+                                                                                        "patch": "{{{max_height: $event.target.value === '' ? null : Number($event.target.value)}}}"
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "actionRef": "savePagePlacements"
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                ],
+                                                                "props": {
+                                                                    "autoBinding": false,
+                                                                    "aria-label": "{{$t('sirsoft-page.admin.placement.card.height_label', {name: pos.name})}}",
+                                                                    "value": "{{pos.item?.max_height == null ? '' : String(pos.item.max_height)}}",
+                                                                    "options": "{{[{value: '', label: $t('sirsoft-page.admin.placement.summary.height_none')}, ...[200, 320, 480, 640, 800, pos.item?.max_height].filter((v, i, a) => v != null && a.indexOf(v) === i).sort((a, b) => a - b).map(v => ({value: String(v), label: $t('sirsoft-page.admin.placement.summary.height_px', {px: v})}))]}}",
+                                                                    "disabled": "{{!_computed.placementCanWrite || pos.locked || !!_local.placementSaving}}",
+                                                                    "className": "page:w-36 page:px-3 page:py-2 page:bg-white page:dark:bg-gray-700 page:border page:border-gray-300 page:dark:border-gray-600 page:rounded-lg page:text-sm"
+                                                                }
+                                                            },
+                                                            {
+                                                                "id": "placement_empty_locale_{{pos.key}}",
+                                                                "type": "basic",
+                                                                "name": "Select",
+                                                                "actions": [
+                                                                    {
+                                                                        "comment": "현재 언어 본문이 비었을 때 — 숨기거나 사이트 기본 언어 본문으로 대신한다",
+                                                                        "type": "change",
+                                                                        "handler": "sequence",
+                                                                        "if": "{{!_local.placementSaving}}",
+                                                                        "actions": [
+                                                                            {
+                                                                                "handler": "setState",
+                                                                                "params": {
+                                                                                    "target": "local",
+                                                                                    "placementSaving": "{{pos.key + ':empty'}}",
+                                                                                    "placementError": null,
+                                                                                    "placementDraft": {
+                                                                                        "position": "{{pos.key}}",
+                                                                                        "patch": "{{{empty_locale: $event.target.value === 'fallback' ? 'fallback' : 'hide'}}}"
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "actionRef": "savePagePlacements"
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                ],
+                                                                "props": {
+                                                                    "autoBinding": false,
+                                                                    "aria-label": "{{$t('sirsoft-page.admin.placement.card.empty_locale_label', {name: pos.name})}}",
+                                                                    "value": "{{pos.item?.empty_locale === 'fallback' ? 'fallback' : 'hide'}}",
+                                                                    "disabled": "{{!_computed.placementCanWrite || pos.locked || !!_local.placementSaving}}",
+                                                                    "className": "page:w-44 page:px-3 page:py-2 page:bg-white page:dark:bg-gray-700 page:border page:border-gray-300 page:dark:border-gray-600 page:rounded-lg page:text-sm",
+                                                                    "options": [
+                                                                        {
+                                                                            "value": "hide",
+                                                                            "label": "$t:sirsoft-page.admin.placement.summary.empty_hide"
+                                                                        },
+                                                                        {
+                                                                            "value": "fallback",
+                                                                            "label": "$t:sirsoft-page.admin.placement.summary.empty_fallback"
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "if": "{{!pos.item && pos.count >= pos.limit}}",
+                                                "props": {
+                                                    "data-testid": "page-form-placement-limit-{{pos.key}}",
+                                                    "role": "status",
+                                                    "className": "page:text-xs page-tone-warning"
+                                                },
+                                                "text": "{{$t('sirsoft-page.admin.placement.limit_reached', {limit: pos.limit})}}"
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "if": "{{_local.placementError?.position === pos.key}}",
+                                                "props": {
+                                                    "role": "alert",
+                                                    "className": "page-form-error-xs page:block"
+                                                },
+                                                "text": "{{_local.placementError?.message}}"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "basic",
+                                "name": "P",
+                                "if": "{{!!route?.id}}",
+                                "props": {
+                                    "className": "page-form-hint page:mt-3"
+                                },
+                                "text": "$t:sirsoft-page.admin.placement.card.hint"
+                            },
+                            {
+                                "id": "placements_manage_link",
+                                "type": "basic",
+                                "name": "A",
+                                "if": "{{!!route?.id}}",
+                                "actions": [
+                                    {
+                                        "type": "click",
+                                        "handler": "navigate"
+                                    }
+                                ],
+                                "props": {
+                                    "href": "/admin/pages/placements",
+                                    "className": "page:text-sm page:text-blue-600 page:dark:text-blue-400 page:hover:underline page:mt-1"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "text": "$t:sirsoft-page.admin.placement.card.manage_link"
                                     }
                                 ]
                             }

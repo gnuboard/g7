@@ -1,5 +1,5 @@
 {
-    "comment": "공개 사용자 화면 전체의 상속원 — 홈·게시판·검색·쇼핑·마이페이지·인증·에러가 모두 이 레이아웃을 extends 하고 자기 본문을 content 슬롯에 넣는다. 여기서 세운 전역값(통화·배송국가·장바구니 키·비회원 주문 토큰)과 헤더/드로어/푸터는 자식이 다시 정의하지 않는다. 상속원이라 이 파일의 변경은 공개 사이트 전 화면에 동시에 닿는다.\n     계산값 siteMenu — 템플릿 설정 header.menu에서 꺼진 항목·꺼진 모듈의 자동 항목·보이지 않을 대상(회원만·비회원만·특정 역할)을 거른 메뉴.\n     헤더·모바일 드로어·봇 화면이 모두 이 값을 쓴다(따로 판정하면 셋이 어긋난다). 비회원은 역할 guest 로 본다. 보이기는 메뉴 안내일 뿐 접근 제어가 아니다.",
+    "comment": "공개 사용자 화면 전체의 상속원 — 홈·게시판·검색·쇼핑·마이페이지·인증·에러가 모두 이 레이아웃을 extends 하고 자기 본문을 content 슬롯에 넣는다. 여기서 세운 전역값(통화·배송국가·장바구니 키·비회원 주문 토큰)과 헤더/드로어/푸터는 자식이 다시 정의하지 않는다. 상속원이라 이 파일의 변경은 공개 사이트 전 화면에 동시에 닿는다.\n     계산값 siteMenu — 템플릿 설정 header.menu에서 꺼진 항목·꺼진 모듈의 자동 항목·보이지 않을 대상(회원만·비회원만·특정 역할)을 거른 메뉴.\n     헤더·모바일 드로어·봇 화면이 모두 이 값을 쓴다(따로 판정하면 셋이 어긋난다). 비회원은 역할 guest 로 본다. 보이기는 메뉴 안내일 뿐 접근 제어가 아니다.\n     계산값 documentLinks — 모바일 드로어의 문서 링크 두 묶음(info: 소개, 자주 묻는 질문, 문의 / policy: 이용약관, 개인정보처리방침, 환불 정책).\n     주소는 템플릿 설정 「문서」(없으면 종전 고정 주소)이고, 주소를 비웠거나 가용 여부 응답(pageAvailability)이 false 인 문서는 뺀다. 응답이 없으면 모두 남긴다.\n     푸터는 같은 주소와 가용 여부를 속성으로 받아 스스로 거른다(봇 화면은 계산값을 읽지 못하므로 푸터 속성은 단순 식으로 넘긴다).",
     "version": "1.0.0",
     "layout_name": "_user_base",
     "meta": {
@@ -39,6 +39,26 @@
                 }
             },
             "comment": "헤더 상단 메뉴와 모바일 드로어의 게시판 목록 — 게시판 모듈이 꺼져 있으면 부르지 않고(if), 응답이 실패하면 fallback 빈 배열이라 메뉴만 비고 화면은 선다.\n    활성 목록이 없는 옛 코어에서는 가드가 늘 참이라 꺼진 모듈에도 요청이 나가므로 404 는 삼킨다(토스트 없음).\n    메뉴는 보는 사람이 열람할 수 있는 게시판만 돌려주므로 로그인했으면 토큰을 함께 보낸다(auth_mode optional — 빠지면 회원에게도 비회원 메뉴가 나온다)."
+        },
+        {
+            "id": "pageAvailability",
+            "label_key": "$t:editor.data_source.pageAvailability",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-page/placements/availability?paths={{encodeURIComponent([_global.templateSettings?.documents?.about ?? '/page/about', _global.templateSettings?.documents?.faq ?? '/page/faq', _global.templateSettings?.documents?.contact ?? '/page/contact', _global.templateSettings?.documents?.terms ?? '/page/terms', _global.templateSettings?.documents?.privacy ?? '/page/privacy', _global.templateSettings?.documents?.refund ?? '/page/refund'].filter(p => String(p).indexOf('/page/') === 0).join(','))}}",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_mode": "optional",
+            "loading_strategy": "progressive",
+            "if": "{{(_global.activeModules?.includes('sirsoft-page') ?? true) && [_global.templateSettings?.documents?.about ?? '/page/about', _global.templateSettings?.documents?.faq ?? '/page/faq', _global.templateSettings?.documents?.contact ?? '/page/contact', _global.templateSettings?.documents?.terms ?? '/page/terms', _global.templateSettings?.documents?.privacy ?? '/page/privacy', _global.templateSettings?.documents?.refund ?? '/page/refund'].some(p => String(p).indexOf('/page/') === 0)}}",
+            "errorHandling": {
+                "404": {
+                    "handler": "suppress"
+                },
+                "default": {
+                    "handler": "suppress"
+                }
+            },
+            "comment": "문서 링크의 가용 여부 — 푸터·모바일 드로어·홈 환영 카드·가입 화면이 가리키는 문서 여섯(템플릿 설정 「문서」의 주소, 없으면 기본 주소)이\n       지금 언어로 열람할 수 있는지 페이지 모듈에 한 번에 묻는다. 응답은 주소 => 참거짓(items)이고, false 인 문서의 링크 줄만 그리지 않는다.\n       기본값(fallback)을 두지 않는다 — 응답이 없으면(받기 전, 받기 실패, 가용 여부 API 가 없는 옛 페이지 모듈) 종전처럼 링크를 모두 보여야 해서 「받지 못함」과 「없음」을 구분한다.\n       /page/ 로 시작하는 주소만 묻는다(바깥 주소와 다른 화면 주소는 페이지 모듈이 판정할 대상이 아니다). 물을 주소가 없거나 페이지 모듈이 꺼져 있으면 부르지 않고,\n       옛 코어에서 꺼진 모듈로 나간 요청의 404 와 그 밖의 실패는 모두 삼킨다(토스트 없음)."
         },
         {
             "id": "current_user",
@@ -236,7 +256,8 @@
         }
     ],
     "computed": {
-        "siteMenu": "{{(_global.templateSettings?.header?.menu ?? [{id: 'home', kind: 'home'}, {id: 'popular', kind: 'popular'}, {id: 'shop', kind: 'shop'}, {id: 'boards', kind: 'boards'}]).filter(i => i && i.is_active !== false && ((i.kind !== 'shop' && i.kind !== 'coupons') || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)) && ((i.kind !== 'boards' && i.kind !== 'popular' && i.kind !== 'new') || (_global.activeModules?.includes('sirsoft-board') ?? true)) && ((i.visibility ?? 'all') === 'all' || (i.visibility === 'members' && !!_global.currentUser?.uuid) || (i.visibility === 'guests' && !_global.currentUser?.uuid) || (i.visibility === 'roles' && (i.roles ?? []).some(r => (_global.currentUser?.uuid ? (_global.currentUser?.roles ?? []).some(o => o.identifier === r) : r === 'guest'))))).map(i => ({...i, children: (i.children ?? []).filter(c => c && c.is_active !== false && ((c.kind !== 'shop' && c.kind !== 'coupons') || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)) && ((c.kind !== 'boards' && c.kind !== 'popular' && c.kind !== 'new') || (_global.activeModules?.includes('sirsoft-board') ?? true)) && ((c.visibility ?? 'all') === 'all' || (c.visibility === 'members' && !!_global.currentUser?.uuid) || (c.visibility === 'guests' && !_global.currentUser?.uuid) || (c.visibility === 'roles' && (c.roles ?? []).some(r => (_global.currentUser?.uuid ? (_global.currentUser?.roles ?? []).some(o => o.identifier === r) : r === 'guest')))))})).filter(i => i.kind !== 'link' || !!i.url || i.children.length > 0)}}"
+        "siteMenu": "{{(_global.templateSettings?.header?.menu ?? [{id: 'home', kind: 'home'}, {id: 'popular', kind: 'popular'}, {id: 'shop', kind: 'shop'}, {id: 'boards', kind: 'boards'}]).filter(i => i && i.is_active !== false && ((i.kind !== 'shop' && i.kind !== 'coupons') || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)) && ((i.kind !== 'boards' && i.kind !== 'popular' && i.kind !== 'new') || (_global.activeModules?.includes('sirsoft-board') ?? true)) && ((i.visibility ?? 'all') === 'all' || (i.visibility === 'members' && !!_global.currentUser?.uuid) || (i.visibility === 'guests' && !_global.currentUser?.uuid) || (i.visibility === 'roles' && (i.roles ?? []).some(r => (_global.currentUser?.uuid ? (_global.currentUser?.roles ?? []).some(o => o.identifier === r) : r === 'guest'))))).map(i => ({...i, children: (i.children ?? []).filter(c => c && c.is_active !== false && ((c.kind !== 'shop' && c.kind !== 'coupons') || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)) && ((c.kind !== 'boards' && c.kind !== 'popular' && c.kind !== 'new') || (_global.activeModules?.includes('sirsoft-board') ?? true)) && ((c.visibility ?? 'all') === 'all' || (c.visibility === 'members' && !!_global.currentUser?.uuid) || (c.visibility === 'guests' && !_global.currentUser?.uuid) || (c.visibility === 'roles' && (c.roles ?? []).some(r => (_global.currentUser?.uuid ? (_global.currentUser?.roles ?? []).some(o => o.identifier === r) : r === 'guest')))))})).filter(i => i.kind !== 'link' || !!i.url || i.children.length > 0)}}",
+        "documentLinks": "{{({ info: [{ key: 'about', label: $t('user.footer.about'), href: String(_global.templateSettings?.documents?.about ?? '/page/about') }, { key: 'faq', label: $t('user.footer.faq'), href: String(_global.templateSettings?.documents?.faq ?? '/page/faq') }, { key: 'contact', label: $t('user.footer.contact'), href: String(_global.templateSettings?.documents?.contact ?? '/page/contact') }].filter(d => d.href !== '' && pageAvailability?.data?.items?.[d.href] !== false), policy: [{ key: 'terms', label: $t('user.footer.terms'), href: String(_global.templateSettings?.documents?.terms ?? '/page/terms') }, { key: 'privacy', label: $t('user.footer.privacy'), href: String(_global.templateSettings?.documents?.privacy ?? '/page/privacy') }, { key: 'refund', label: $t('user.footer.refund'), href: String(_global.templateSettings?.documents?.refund ?? '/page/refund') }].filter(d => d.href !== '' && pageAvailability?.data?.items?.[d.href] !== false) })}}"
     },
     "globalHeaders": [
         {
@@ -2707,11 +2728,11 @@
                             ]
                         },
                         {
-                            "comment": "메뉴 섹션 - 정보/정책. 여섯 링크 모두 페이지 모듈 문서라 페이지 모듈이 꺼져 있으면 묶음째 숨긴다.",
+                            "comment": "메뉴 섹션 - 정보/정책. 문서 링크 여섯은 계산값 documentLinks 가 준다 — 주소는 템플릿 설정 「문서」이고, 주소를 비웠거나 그 문서가 없으면(미발행 포함) 줄을 그리지 않는다.\n           줄이 하나도 없는 묶음은 제목째, 두 묶음이 모두 비면 섹션째 숨긴다. 페이지 모듈이 꺼져 있으면 종전처럼 섹션째 숨긴다.\n           바깥 주소(https://…)는 사이트 안 이동이 아니라 새 창 링크로 그린다.",
                             "id": "mobile_drawer_info_section",
                             "type": "basic",
                             "name": "Div",
-                            "if": "{{_global.activeModules?.includes('sirsoft-page') ?? true}}",
+                            "if": "{{(_global.activeModules?.includes('sirsoft-page') ?? true) && ((_computed.documentLinks?.info ?? []).length + (_computed.documentLinks?.policy ?? []).length) > 0}}",
                             "props": {
                                 "className": "px-4 py-4 border-b border-gray-200 dark:border-gray-700"
                             },
@@ -2724,8 +2745,10 @@
                                     },
                                     "children": [
                                         {
+                                            "id": "mobile_drawer_info_group",
                                             "type": "basic",
                                             "name": "Div",
+                                            "if": "{{(_computed.documentLinks?.info ?? []).length > 0}}",
                                             "children": [
                                                 {
                                                     "type": "basic",
@@ -2737,102 +2760,67 @@
                                                 },
                                                 {
                                                     "type": "basic",
-                                                    "name": "A",
-                                                    "actions": [
+                                                    "name": "Div",
+                                                    "iteration": {
+                                                        "source": "{{_computed.documentLinks?.info ?? []}}",
+                                                        "item_var": "doc"
+                                                    },
+                                                    "children": [
                                                         {
-                                                            "comment": "소개 문서로 — /page/* 는 페이지 모듈이 슬러그로 서빙하므로 관리자가 그 슬러그의 문서를 만들지 않았으면 빈 화면이 된다.",
-                                                            "type": "click",
-                                                            "handler": "sequence",
+                                                            "id": "mobile_drawer_document_link_{{doc.key}}",
+                                                            "type": "basic",
+                                                            "name": "A",
+                                                            "if": "{{doc.href.startsWith('/') && !doc.href.startsWith('//')}}",
                                                             "actions": [
                                                                 {
-                                                                    "handler": "setState",
-                                                                    "params": {
-                                                                        "target": "global",
-                                                                        "mobileMenuOpen": false
-                                                                    }
-                                                                },
-                                                                {
-                                                                    "handler": "navigate",
-                                                                    "params": {
-                                                                        "path": "/page/about"
-                                                                    }
+                                                                    "comment": "사이트 안 주소 — 서랍을 닫고 그 문서로 간다(주소는 템플릿 설정 「문서」).",
+                                                                    "type": "click",
+                                                                    "handler": "sequence",
+                                                                    "actions": [
+                                                                        {
+                                                                            "handler": "setState",
+                                                                            "params": {
+                                                                                "target": "global",
+                                                                                "mobileMenuOpen": false
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "handler": "navigate",
+                                                                            "params": {
+                                                                                "path": "{{doc.href}}"
+                                                                            }
+                                                                        }
+                                                                    ]
                                                                 }
-                                                            ]
-                                                        }
-                                                    ],
-                                                    "props": {
-                                                        "href": "/page/about",
-                                                        "className": "block w-full py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-left cursor-pointer"
-                                                    },
-                                                    "text": "$t:user.footer.about"
-                                                },
-                                                {
-                                                    "type": "basic",
-                                                    "name": "A",
-                                                    "actions": [
+                                                            ],
+                                                            "props": {
+                                                                "href": "{{doc.href}}",
+                                                                "className": "block w-full py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-left cursor-pointer"
+                                                            },
+                                                            "text": "{{doc.label}}"
+                                                        },
                                                         {
-                                                            "comment": "자주 묻는 질문 문서로.",
-                                                            "type": "click",
-                                                            "handler": "sequence",
-                                                            "actions": [
-                                                                {
-                                                                    "handler": "setState",
-                                                                    "params": {
-                                                                        "target": "global",
-                                                                        "mobileMenuOpen": false
-                                                                    }
-                                                                },
-                                                                {
-                                                                    "handler": "navigate",
-                                                                    "params": {
-                                                                        "path": "/page/faq"
-                                                                    }
-                                                                }
-                                                            ]
+                                                            "id": "mobile_drawer_document_external_link_{{doc.key}}",
+                                                            "type": "basic",
+                                                            "name": "A",
+                                                            "if": "{{!(doc.href.startsWith('/') && !doc.href.startsWith('//'))}}",
+                                                            "props": {
+                                                                "href": "{{doc.href}}",
+                                                                "target": "_blank",
+                                                                "rel": "noopener noreferrer",
+                                                                "className": "block w-full py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-left cursor-pointer"
+                                                            },
+                                                            "text": "{{doc.label}}"
                                                         }
-                                                    ],
-                                                    "props": {
-                                                        "href": "/page/faq",
-                                                        "className": "block w-full py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-left cursor-pointer"
-                                                    },
-                                                    "text": "$t:user.footer.faq"
-                                                },
-                                                {
-                                                    "type": "basic",
-                                                    "name": "A",
-                                                    "actions": [
-                                                        {
-                                                            "comment": "문의 안내 문서로 — 문의 폼이 아니라 페이지 모듈 문서다.",
-                                                            "type": "click",
-                                                            "handler": "sequence",
-                                                            "actions": [
-                                                                {
-                                                                    "handler": "setState",
-                                                                    "params": {
-                                                                        "target": "global",
-                                                                        "mobileMenuOpen": false
-                                                                    }
-                                                                },
-                                                                {
-                                                                    "handler": "navigate",
-                                                                    "params": {
-                                                                        "path": "/page/contact"
-                                                                    }
-                                                                }
-                                                            ]
-                                                        }
-                                                    ],
-                                                    "props": {
-                                                        "href": "/page/contact",
-                                                        "className": "block w-full py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-left cursor-pointer"
-                                                    },
-                                                    "text": "$t:user.footer.contact"
+                                                    ]
                                                 }
                                             ]
                                         },
                                         {
+                                            "id": "mobile_drawer_policy_group",
                                             "type": "basic",
                                             "name": "Div",
+                                            "if": "{{(_computed.documentLinks?.policy ?? []).length > 0}}",
                                             "children": [
                                                 {
                                                     "type": "basic",
@@ -2844,96 +2832,59 @@
                                                 },
                                                 {
                                                     "type": "basic",
-                                                    "name": "A",
-                                                    "actions": [
+                                                    "name": "Div",
+                                                    "iteration": {
+                                                        "source": "{{_computed.documentLinks?.policy ?? []}}",
+                                                        "item_var": "doc"
+                                                    },
+                                                    "children": [
                                                         {
-                                                            "comment": "이용약관 문서로 — 회원가입 폼의 약관 모달과 다른 경로다(그쪽은 가입 화면 안에서 띄우는 조각).",
-                                                            "type": "click",
-                                                            "handler": "sequence",
+                                                            "id": "mobile_drawer_document_link_{{doc.key}}",
+                                                            "type": "basic",
+                                                            "name": "A",
+                                                            "if": "{{doc.href.startsWith('/') && !doc.href.startsWith('//')}}",
                                                             "actions": [
                                                                 {
-                                                                    "handler": "setState",
-                                                                    "params": {
-                                                                        "target": "global",
-                                                                        "mobileMenuOpen": false
-                                                                    }
-                                                                },
-                                                                {
-                                                                    "handler": "navigate",
-                                                                    "params": {
-                                                                        "path": "/page/terms"
-                                                                    }
+                                                                    "comment": "사이트 안 주소 — 정보 묶음과 같은 흐름이다.",
+                                                                    "type": "click",
+                                                                    "handler": "sequence",
+                                                                    "actions": [
+                                                                        {
+                                                                            "handler": "setState",
+                                                                            "params": {
+                                                                                "target": "global",
+                                                                                "mobileMenuOpen": false
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "handler": "navigate",
+                                                                            "params": {
+                                                                                "path": "{{doc.href}}"
+                                                                            }
+                                                                        }
+                                                                    ]
                                                                 }
-                                                            ]
-                                                        }
-                                                    ],
-                                                    "props": {
-                                                        "href": "/page/terms",
-                                                        "className": "block w-full py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-left cursor-pointer"
-                                                    },
-                                                    "text": "$t:user.footer.terms"
-                                                },
-                                                {
-                                                    "type": "basic",
-                                                    "name": "A",
-                                                    "actions": [
+                                                            ],
+                                                            "props": {
+                                                                "href": "{{doc.href}}",
+                                                                "className": "block w-full py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-left cursor-pointer"
+                                                            },
+                                                            "text": "{{doc.label}}"
+                                                        },
                                                         {
-                                                            "comment": "개인정보처리방침 문서로.",
-                                                            "type": "click",
-                                                            "handler": "sequence",
-                                                            "actions": [
-                                                                {
-                                                                    "handler": "setState",
-                                                                    "params": {
-                                                                        "target": "global",
-                                                                        "mobileMenuOpen": false
-                                                                    }
-                                                                },
-                                                                {
-                                                                    "handler": "navigate",
-                                                                    "params": {
-                                                                        "path": "/page/privacy"
-                                                                    }
-                                                                }
-                                                            ]
+                                                            "id": "mobile_drawer_document_external_link_{{doc.key}}",
+                                                            "type": "basic",
+                                                            "name": "A",
+                                                            "if": "{{!(doc.href.startsWith('/') && !doc.href.startsWith('//'))}}",
+                                                            "props": {
+                                                                "href": "{{doc.href}}",
+                                                                "target": "_blank",
+                                                                "rel": "noopener noreferrer",
+                                                                "className": "block w-full py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-left cursor-pointer"
+                                                            },
+                                                            "text": "{{doc.label}}"
                                                         }
-                                                    ],
-                                                    "props": {
-                                                        "href": "/page/privacy",
-                                                        "className": "block w-full py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-left cursor-pointer"
-                                                    },
-                                                    "text": "$t:user.footer.privacy"
-                                                },
-                                                {
-                                                    "type": "basic",
-                                                    "name": "A",
-                                                    "actions": [
-                                                        {
-                                                            "comment": "환불·교환 정책 문서로 — 주문 화면의 실제 취소/환불 흐름과는 무관한 안내 문서다.",
-                                                            "type": "click",
-                                                            "handler": "sequence",
-                                                            "actions": [
-                                                                {
-                                                                    "handler": "setState",
-                                                                    "params": {
-                                                                        "target": "global",
-                                                                        "mobileMenuOpen": false
-                                                                    }
-                                                                },
-                                                                {
-                                                                    "handler": "navigate",
-                                                                    "params": {
-                                                                        "path": "/page/refund"
-                                                                    }
-                                                                }
-                                                            ]
-                                                        }
-                                                    ],
-                                                    "props": {
-                                                        "href": "/page/refund",
-                                                        "className": "block w-full py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-left cursor-pointer"
-                                                    },
-                                                    "text": "$t:user.footer.refund"
+                                                    ]
                                                 }
                                             ]
                                         }
@@ -3304,7 +3255,7 @@
                     ]
                 },
                 {
-                    "comment": "=== 푸터 (Footer 컴포넌트) — 쇼핑몰 사업자 정보는 넘기지 않는다: 쇼핑몰 모듈이 바로 아래 user_global_footer 자리에 직접 그린다(한 곳에서만 그려 두 번 나오지 않게) ===",
+                    "comment": "=== 푸터 (Footer 컴포넌트) — 쇼핑몰 사업자 정보는 넘기지 않는다: 쇼핑몰 모듈이 바로 아래 user_global_footer 자리에 직접 그린다(한 곳에서만 그려 두 번 나오지 않게).\n         정보·정책 묶음의 문서 주소 여섯(documentLinks)은 템플릿 설정 「문서」에서, 가용 여부(documentAvailability)는 pageAvailability 응답에서 넘긴다 — 주소를 비웠거나 없는 문서의 줄은 푸터가 그리지 않는다 ===",
                     "id": "footer",
                     "type": "composite",
                     "name": "Footer",
@@ -3316,6 +3267,15 @@
                         "copyrightText": "{{$localized(_global.templateSettings?.footer?.copyright ?? {}) ?? ''}}",
                         "defaultCopyrightText": "$t:footer.copyright|siteName={{_global.settings?.general?.site_name ?? $t('user.base_layout_title')}}",
                         "showPoweredBy": "{{_global.templateSettings?.footer?.show_powered_by ?? true}}",
+                        "documentAvailability": "{{pageAvailability?.data?.items ?? null}}",
+                        "documentLinks": {
+                            "about": "{{_global.templateSettings?.documents?.about ?? '/page/about'}}",
+                            "faq": "{{_global.templateSettings?.documents?.faq ?? '/page/faq'}}",
+                            "contact": "{{_global.templateSettings?.documents?.contact ?? '/page/contact'}}",
+                            "terms": "{{_global.templateSettings?.documents?.terms ?? '/page/terms'}}",
+                            "privacy": "{{_global.templateSettings?.documents?.privacy ?? '/page/privacy'}}",
+                            "refund": "{{_global.templateSettings?.documents?.refund ?? '/page/refund'}}"
+                        },
                         "socialLinks": {
                             "youtube": "{{_global.templateSettings?.footer?.social_youtube ?? ''}}",
                             "instagram": "{{_global.templateSettings?.footer?.social_instagram ?? ''}}",

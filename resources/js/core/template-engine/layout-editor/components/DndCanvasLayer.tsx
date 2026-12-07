@@ -32,12 +32,23 @@ import {
 } from '@dnd-kit/core';
 import {
   measureOverlay,
+  measureChildrenUnion,
+  directChildElements,
   subscribeOverlayTracking,
   boxIntersectsFrame,
   type OverlayBox,
 } from '../utils/overlayGeometry';
 import { isDraggableNode } from '../dnd/nestingRules';
-import { collectAncestors, findNodeByPath, isInsideIterationInstance, serializeEditorPath, type EditorNode, type ComponentPath } from '../utils/layoutTreeUtils';
+import {
+  collectAncestors,
+  collectMovableExtensionPointPaths,
+  EXTENSION_POINT_DRAG_NAME,
+  findNodeByPath,
+  isInsideIterationInstance,
+  serializeEditorPath,
+  type EditorNode,
+  type ComponentPath,
+} from '../utils/layoutTreeUtils';
 import {
   classifyLockKind,
   isEditableLockKind,
@@ -105,6 +116,11 @@ interface DraggableEntry {
    * 가상 핸들은 오버레이 레이어에만 있어 layoutDocument 에 직렬화되지 않는다(저장 제외).
    */
   isIterationGroup?: boolean;
+  /**
+   * 확장 자리 손잡이 — 편집 중인 레이아웃이 가진 확장점(자기 DOM 없음)을 자리째 옮기는 합성 손잡이. path 는 확장점 노드,
+   * box 는 주입 내용(직접 자식 DOM)의 외접 박스. 직렬화되지 않는다(오버레이 전용).
+   */
+  isExtensionPoint?: boolean;
 }
 
 /** path 에서 `.iteration.\d+` 이후를 잘라낸 **iteration 원본 노드 path**. 없으면 null. */
@@ -364,6 +380,18 @@ export function DndCanvasLayer(props: DndCanvasLayerProps): React.ReactElement |
       next.push({ path: ownerPath, name, box, isIterationGroup: true });
     }
 
+    // 확장 자리 손잡이 합성 — 편집 중인 레이아웃이 가진 확장점은 자기 DOM 이 없고 그 안 주입 내용은 잠겨 손잡이가 없다.
+    // 그대로 두면 그 영역 위를 잡을 때 손잡이를 가진 가장 가까운 조상(홈 본문 컨테이너 등)이 끌려 화면 본문이 통째 움직였다.
+    // 주입 내용의 외접 박스로 확장점 손잡이를 만들어 끌면 자리째 옮긴다. 누르면 핸들 클릭 위임이 그 아래 주입 노드를
+    // 선택하므로 「확장 편집」 진입은 그대로다. 깊이순 z-index 로 조상 손잡이보다 위에 놓인다.
+    for (const epPath of collectMovableExtensionPointPaths(components, editMode, currentExtensionId)) {
+      const domPath = serializeEditorPath(epPath);
+      if (editableRootSourcePath && !isInsideEditableRoot(domPath, editableRootSourcePath, editMode)) continue;
+      const box = measureChildrenUnion(frameEl, domPath);
+      if (!box) continue;
+      next.push({ path: domPath, name: EXTENSION_POINT_DRAG_NAME, box, isExtensionPoint: true });
+    }
+
     setEntries(next);
   }, [frameEl, components, nesting, editMode, currentExtensionId, editableRootSourcePath, dnd.activeDragPath]);
 
@@ -412,11 +440,14 @@ export function DndCanvasLayer(props: DndCanvasLayerProps): React.ReactElement |
     // 가상 묶음 — activePath 가 iteration 원본 노드면 단일 DOM 요소가
     // 없다. 펼침 인스턴스(`activePath.iteration.N`)들을 union 위치 그대로 한 래퍼에
     // 복제해 묶음 전체 모양의 고스트를 만든다(텍스트 배지 폴백 대신 실제 묶음 미리보기).
-    const instances = Array.from(
+    const iterationInstances = Array.from(
       frameEl.querySelectorAll<HTMLElement>(
         `[data-editor-path^="${cssEscapePath(activePath)}.iteration."]`
       )
     ).filter((inst) => /\.iteration\.\d+$/.test(inst.dataset.editorPath ?? ''));
+    // 확장 자리 — 확장점도 자기 DOM 이 없다. 주입 내용(직접 자식)을 같은 방식으로 묶어 자리 전체 모양의 고스트를 만든다.
+    const instances =
+      iterationInstances.length > 0 ? iterationInstances : directChildElements(frameEl, activePath);
     if (instances.length === 0) {
       setGhost(null);
       return;
@@ -511,6 +542,7 @@ export function DndCanvasLayer(props: DndCanvasLayerProps): React.ReactElement |
           box={entry.box}
           dimmed={isDragging && dnd.activeDragPath !== entry.path}
           isIterationGroup={entry.isIterationGroup}
+          isExtensionPoint={entry.isExtensionPoint}
           onSelect={onSelectPath}
           onRequestInlineEdit={onRequestInlineEdit}
         />
@@ -695,11 +727,13 @@ function DraggableHandle(props: {
   dimmed: boolean;
   /** 이터레이션 가상 묶음 핸들 — 묶음임을 점선 테두리로 시각 구분. */
   isIterationGroup?: boolean;
+  /** 확장 자리 합성 손잡이 표식 — 일반 손잡이(DOM 노드 매핑)와 구별한다. */
+  isExtensionPoint?: boolean;
   onSelect: (path: string) => void;
   /** 핸들 더블클릭 → 인라인 텍스트 편집 진입 forward */
   onRequestInlineEdit?: (path: string) => void;
 }): React.ReactElement {
-  const { path, box, dimmed, isIterationGroup, onSelect, onRequestInlineEdit } = props;
+  const { path, box, dimmed, isIterationGroup, isExtensionPoint, onSelect, onRequestInlineEdit } = props;
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: path });
 
   // z-index 는 **트리 깊이순** — 깊은(구체적) 핸들이 항상 위로 와서 (a) 클릭이 가장
@@ -719,6 +753,7 @@ function DraggableHandle(props: {
       data-testid={`g7le-dnd-handle-${path}`}
       data-dnd-handle-path={path}
       data-dnd-iteration-group={isIterationGroup ? 'true' : undefined}
+      data-dnd-extension-point={isExtensionPoint ? 'true' : undefined}
       {...listeners}
       {...attributes}
       onClick={(e) => {

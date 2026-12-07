@@ -16,6 +16,18 @@
     "insert": "Insert"
   },
   "control": {
+    "pg_slug": {
+      "label": "Page address name (e.g. about)"
+    },
+    "pg_show_title": {
+      "label": "Show title"
+    },
+    "pg_show_more": {
+      "label": "\"Read more\" link"
+    },
+    "pg_max_height": {
+      "label": "Collapse height (px, blank for no limit)"
+    },
     "ps_period": {
       "label": "Period label"
     },
@@ -778,6 +790,9 @@
     "pagination": "Pagination",
     "search_bar": "Search Bar",
     "avatar": "Avatar",
+    "page_section": {
+      "label": "Page Content Block"
+    },
     "latest_posts": {
       "label": "Latest posts",
       "posts": "Post list",
@@ -1118,7 +1133,10 @@
     "validation_failed": "Validation failed",
     "screen_filled": "Screen state filled",
     "two_factor_challenge": "Two-factor challenge",
-    "comment_editing": "Comment being edited"
+    "comment_editing": "Comment being edited",
+    "page_placements_home_with_items": "With items",
+    "page_placements_home_empty_items": "No items",
+    "page_placements_home_empty_content": "Empty content"
   },
   "cell_border": {
     "side_all": "All",
@@ -1255,6 +1273,7 @@
     "orderData": "Order Data",
     "orders": "Orders",
     "page": "Page",
+    "pageAvailability": "Document link availability",
     "paymentSettings": "Payment Settings",
     "popularPosts": "Popular Posts",
     "popularProducts": "Popular Products",

@@ -82,6 +82,37 @@ describe('TemplateSettingsScreen', () => {
   });
 
   // @scenario case=settings_layout
+  // @effects settings_reset_to_defaults
+  it('되돌리기 확인 창과 결과 안내는 지금 탭 이름을 말한다 — 이 탭만 되돌린다는 것을 누르기 전에 알린다', () => {
+    const calls: Array<[string, Record<string, unknown> | undefined]> = [];
+    (window as any).G7Core = {
+      t: (key: string, params?: Record<string, unknown>) => {
+        calls.push([key, params]);
+        if (key === 'settings.screen.reset_section_confirm') return `‘${params?.name}’ 탭만 기본값으로 되돌립니다.`;
+        if (key === 'settings.screen.reset_section_done') return `‘${params?.name}’ 탭을 기본값으로 되돌렸습니다.`;
+
+        return key;
+      },
+    };
+
+    try {
+      const { rerender } = render(<TemplateSettingsScreen data={data} activeSection="header" readOnly={false} />);
+
+      fireEvent.click(screen.getByTestId('template-settings-reset'));
+      const dialog = screen.getByRole('dialog');
+      expect(dialog.textContent).toContain('‘헤더’ 탭만 기본값으로 되돌립니다.');
+      expect(dialog.textContent).not.toContain('브랜딩');
+      expect(calls).toContainEqual(['settings.screen.reset_section_confirm', { name: '헤더' }]);
+
+      fireEvent.keyDown(document, { key: 'Escape' });
+      rerender(<TemplateSettingsScreen data={data} activeSection="header" readOnly={false} status={{ type: 'success', action: 'reset' }} />);
+      expect(screen.getByTestId('template-settings-status').textContent).toBe('‘헤더’ 탭을 기본값으로 되돌렸습니다.');
+    } finally {
+      delete (window as any).G7Core;
+    }
+  });
+
+  // @scenario case=settings_layout
   // @effects settings_layout_saves_template_settings
   it('저장 단추는 변경이 있을 때만 열리고, 결과와 오류 요약을 화면 안에 보인다 — 서버 문구가 있으면 그것', () => {
     const onSave = vi.fn();

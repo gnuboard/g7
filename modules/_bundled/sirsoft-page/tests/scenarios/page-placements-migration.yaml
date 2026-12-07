@@ -1,0 +1,16 @@
+feature: 화면 노출 배치 테이블 마이그레이션 왕복 (1.4.0)
+
+description: |
+  page_placements 테이블을 만드는 마이그레이션은 모듈 삭제(데이터 삭제 옵션)와 부분 적용 뒤 재실행에서 오류가 없어야 한다.
+  up → down → up 을 거친 뒤에도 같은 컬럼과 제약으로 만들어진다.
+
+test_files:
+  - modules/_bundled/sirsoft-page/tests/Feature/Migrations/PagePlacementsMigrationRoundTripTest.php
+
+axes:
+  case:
+    - table_round_trip
+
+effects:
+  - placements_migration_round_trip_safe
+  - placements_migration_rerun_is_idempotent

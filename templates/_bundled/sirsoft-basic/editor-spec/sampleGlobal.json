@@ -119,6 +119,14 @@
       "show_board_summaries": true,
       "show_shop_sections": true,
       "product_count": 8
+    },
+    "documents": {
+      "terms": "/page/terms",
+      "privacy": "/page/privacy",
+      "about": "/page/about",
+      "faq": "/page/faq",
+      "contact": "/page/contact",
+      "refund": "/page/refund"
     }
   },
   "site": {

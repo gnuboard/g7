@@ -4,12 +4,13 @@
 > 아래 표는 자동 생성됩니다. 각 문서를 열면 엔드포인트별 파라미터·응답·예시를 볼 수 있습니다.
 
 <!-- @generated:start:api-readme-index -->
-- **문서 수**: 2 · **엔드포인트 수**: 18
+- **문서 수**: 3 · **엔드포인트 수**: 28
 
 | 문서 | 도메인 | 엔드포인트 |
 | --- | --- | --- |
 | [attachments.md](attachments.md) | `attachments` | 4 |
-| [pages.md](pages.md) | `pages` | 14 |
+| [pages.md](pages.md) | `pages` | 15 |
+| [placements.md](placements.md) | `placements` | 9 |
 
 <!-- @generated:end -->
 

@@ -6,7 +6,8 @@
             "branding",
             "header",
             "footer",
-            "home"
+            "home",
+            "documents"
         ]
     },
     "sections": {
@@ -23,6 +24,10 @@
         "home": {
             "label": "$t:settings.sections.home.label",
             "hint": "$t:settings.sections.home.hint"
+        },
+        "documents": {
+            "label": "$t:settings.sections.documents.label",
+            "hint": "$t:settings.sections.documents.hint"
         }
     },
     "defaults": {
@@ -110,6 +115,14 @@
             "show_board_summaries": true,
             "show_shop_sections": true,
             "product_count": 8
+        },
+        "documents": {
+            "terms": "/page/terms",
+            "privacy": "/page/privacy",
+            "about": "/page/about",
+            "faq": "/page/faq",
+            "contact": "/page/contact",
+            "refund": "/page/refund"
         }
     },
     "schema": {
@@ -319,6 +332,44 @@
                 "label": "$t:settings.home.product_count.label",
                 "hint": "$t:settings.home.product_count.hint"
             }
+        },
+        "documents": {
+            "terms": {
+                "type": "link",
+                "label": "$t:settings.documents.terms.label",
+                "hint": "$t:settings.documents.terms.hint",
+                "placeholder": "/page/terms"
+            },
+            "privacy": {
+                "type": "link",
+                "label": "$t:settings.documents.privacy.label",
+                "hint": "$t:settings.documents.privacy.hint",
+                "placeholder": "/page/privacy"
+            },
+            "about": {
+                "type": "link",
+                "label": "$t:settings.documents.about.label",
+                "hint": "$t:settings.documents.about.hint",
+                "placeholder": "/page/about"
+            },
+            "faq": {
+                "type": "link",
+                "label": "$t:settings.documents.faq.label",
+                "hint": "$t:settings.documents.faq.hint",
+                "placeholder": "/page/faq"
+            },
+            "contact": {
+                "type": "link",
+                "label": "$t:settings.documents.contact.label",
+                "hint": "$t:settings.documents.contact.hint",
+                "placeholder": "/page/contact"
+            },
+            "refund": {
+                "type": "link",
+                "label": "$t:settings.documents.refund.label",
+                "hint": "$t:settings.documents.refund.hint",
+                "placeholder": "/page/refund"
+            }
         }
     },
     "frontend_schema": {
@@ -346,6 +397,9 @@
             "expose": true
         },
         "home": {
+            "expose": true
+        },
+        "documents": {
             "expose": true
         }
     }

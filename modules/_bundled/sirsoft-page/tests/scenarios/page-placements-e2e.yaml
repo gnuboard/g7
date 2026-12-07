@@ -1,0 +1,26 @@
+feature: 페이지 화면 노출 브라우저 흐름 — 올리기, 순서 변경, 끄기가 홈에 반영된다 (1.4.0)
+
+description: |
+  관리자가 「페이지 › 화면 노출」에서 자리에 페이지를 올리면 홈 본문 자리에 보이고, 순서를 바꾸면 홈 순서가 따라 바뀌며, 끄면 홈에서
+  사라진다. 데스크톱과 휴대폰 두 프로젝트에서 같은 흐름을 돌고 콘솔 오류가 0건인지 본다. 시험 페이지와 배치는 관리 API 로 만들고
+  끝나면 지운다. 끌기는 합성 포인터 이벤트로 불안정해 같은 저장 경로를 타는 화살표 단추로 순서를 바꾼다.
+  화면의 배선과 갈래는 page-placements-admin-screen.yaml, 조각은 page-placement-fragments.yaml 이 맡는다.
+
+test_files:
+  - modules/_bundled/sirsoft-page/tests/Playwright/specs/page-placements.spec.ts
+
+axes:
+  case:
+    - e2e_place_reorder_and_turn_off_reflect_on_home
+
+effects:
+  - placed_page_appears_on_home
+  - home_order_follows_admin_order
+  - turned_off_item_disappears_from_home
+  - placement_flow_has_no_console_errors
+
+validation:
+  note: |
+    활성 디렉터리에 1.4.0 이 반영된 뒤에 돌린다(module:update, 사용자 템플릿에 home_content_top 자리가 있어야 한다).
+    실행: 모듈 디렉터리에서 npm run test:e2e -- specs/page-placements.spec.ts (PLAYWRIGHT_BASE_URL 필요).
+    같은 개발 서버에서 브라우저 실측과 동시에 돌리지 않는다.

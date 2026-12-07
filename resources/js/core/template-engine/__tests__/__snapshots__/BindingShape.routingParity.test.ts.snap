@@ -101,14 +101,14 @@ exports[`BindingShape 라우팅 diff 하네스 > 단일 바인딩 판정: greedy
 ]
 `;
 
-exports[`BindingShape 라우팅 diff 하네스 > 단일 바인딩 판정: 구 정규식과 신 정본이 갈리는 총량 1`] = `1473`;
+exports[`BindingShape 라우팅 diff 하네스 > 단일 바인딩 판정: 구 정규식과 신 정본이 갈리는 총량 1`] = `1506`;
 
 exports[`BindingShape 라우팅 diff 하네스 > 판정이 갈리는 식의 분류별 건수 요약 1`] = `
 {
   "numericIndex": 44,
-  "other": 6,
+  "other": 7,
   "quotedBracket": 37,
-  "total": 87,
+  "total": 88,
 }
 `;
 
@@ -393,6 +393,19 @@ exports[`BindingShape 라우팅 diff 하네스 > 표현식/경로 판정: 구 �
   },
   {
     "canonical": true,
+    "expr": "[row.id]",
+    "files": [
+      "modules/_bundled/sirsoft-page/resources/layouts/admin/admin_page_placements.json",
+    ],
+    "old": {
+      "DataBindingEngine.isBaseExpression": false,
+      "DataBindingEngine.resolveBindings": false,
+      "DynamicRenderer/ConditionEvaluator": false,
+      "RenderHelpers": true,
+    },
+  },
+  {
+    "canonical": true,
     "expr": "{}",
     "files": [
       "modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_tab_post_templates.json",
@@ -462,6 +475,7 @@ exports[`BindingShape 라우팅 diff 하네스 > 표현식/경로 판정: 구 �
       "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_user_address_index/_partial_filter_section.json",
       "modules/_bundled/sirsoft-page/resources/layouts/admin/admin_page_form.json",
       "modules/_bundled/sirsoft-page/resources/layouts/admin/admin_page_list.json",
+      "modules/_bundled/sirsoft-page/resources/layouts/admin/admin_page_placements.json",
       "plugins/_bundled/sirsoft-ckeditor5/resources/layouts/admin/ckeditor5_uploads.json",
       "plugins/_bundled/sirsoft-gdpr/resources/layouts/admin/gdpr_consent_log.json",
       "plugins/_bundled/sirsoft-gdpr/resources/layouts/admin/gdpr_notice_log.json",
