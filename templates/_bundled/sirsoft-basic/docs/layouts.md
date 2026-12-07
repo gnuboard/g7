@@ -485,9 +485,9 @@ API 를 부르지도, 갈 곳 없는 링크를 그리지도 않는다. 판정은
 | 화면(`layouts/` 기준) | 가드한 자리 |
 | --- | --- |
 | `_user_base` | 데이터소스 `boards`(게시판)·`cart`(쇼핑몰) + 404 삼킴 · `current_user` 성공 뒤 통화·배송국가 재해석 액션과 첫 진입 `initCartKey`·통화·배송국가 init(쇼핑몰) · 모바일 장바구니 단추(`mobile_cart_btn`) · 서랍의 주문 내역·위시리스트·비회원 주문 조회·쇼핑 섹션(쇼핑몰), 인기글·게시판 섹션(게시판), 정보·정책 묶음(페이지), 검색칸(셋 중 하나라도) · `Header`·`Footer` 의 모듈 props |
-| `home` | 게시판 데이터소스 4개 + 404 삼킴 · 통계 카드 줄·최근 글·인기 게시판·커뮤니티 안내·게시판 요약(게시판) · 쇼핑 안내 카드와 「인기 상품」「신상품」 섹션(쇼핑몰, 데이터소스는 401·403·404 삼킴) · 환영 카드 「자세히」(페이지) |
+| `home` | 게시판 데이터소스 4개 + 404 삼킴 · 통계 카드 줄·최근 글·인기 게시판·커뮤니티 안내·게시판 요약(게시판) · 쇼핑 안내 카드와 「인기 상품」「신상품」 섹션(쇼핑몰, 데이터소스는 401·403·404 삼킴) · 환영 카드 「자세히」(페이지, 1.5.0 부터 템플릿 설정의 소개 문서 주소와 가용 여부를 함께 본다) |
 | `search/index` + `partials/search/*` | 글·상품·문서 탭과 전체 탭 섹션, 게시판 필터·상품 정렬. 검색 결과 데이터소스는 엔진이 읽는 `if="{{query?.q}}"` 로 검색어 유무를 가른다(종전 `condition` 키는 엔진이 읽지 않았다) |
-| `auth/register` + `partials/auth/_register_form` | 약관·방침 본문 데이터소스와 「보기」 단추(페이지) — 꺼지면 같은 글을 일반 글자로 보이고 동의 체크박스는 그대로 |
+| `auth/register` + `partials/auth/_register_form` | 약관·방침 본문 데이터소스와 「보기」 단추(페이지) — 꺼지면 같은 글을 일반 글자로 보이고 동의 체크박스는 그대로. 1.5.0 부터 가드에 템플릿 설정 「문서」 주소 조건이 이어진다(아래 「문서 링크와 가용 여부」) |
 | `auth/login` | 비회원 결제·비회원 주문 조회 안내(쇼핑몰) |
 | `partials/mypage/_tab_navigation` | 게시글·스크랩(게시판), 주문·클레임·위시리스트·배송지·적립금(쇼핑몰), 문의(둘 다) |
 | `users/show` | 글 통계·최근 글 데이터소스 + 404 삼킴과 그 블록(게시판) |
@@ -522,6 +522,39 @@ API 를 부르지도, 갈 곳 없는 링크를 그리지도 않는다. 판정은
 - 목록 행에 자리를 더 둘 때는 제목 `span`(`truncate`) **밖 뒤**에 둔다 — 안에 두면 배지가 잘린다.
 - props 계약·`context` 의미는 코어 `docs/extension/layout-extensions.md` 「게시판 확장 자리 5종의 props」 와
   `modules/_bundled/sirsoft-board/docs/extension-points.md` 「사용자 화면 자리」 가 원문이다.
+
+### 홈 본문 자리 (1.5.0)
+
+사이트 홈 본문 상자 **안**(카드들과 같은 폭)에서 다른 확장이 콘텐츠를 올리는 확장점이다. 페이지 모듈의 「화면 노출」이 운영자가 고른 페이지 본문을 여기에 붙인다. 붙인 확장이 없거나 올린 항목이 없으면 빈 자리라 화면이 지금과 같다(여백도 생기지 않는다). 이름은 바꾸지 않는다 — 붙는 확장이 이 이름으로 겨냥한다.
+
+| 확장점 | 레이아웃 | 놓인 곳 | 넘기는 속성 |
+| --- | --- | --- | --- |
+| `home_content_top` | `home` | 본문 상자의 맨 앞(환영 카드 줄 위) | 없음 |
+| `home_content_bottom` | `home` | 홈의 섹션들과 인기검색어 뒤, 방문자 카운터 바로 앞 | 없음 |
+
+- 본문 상자 안이라 히어로 자리처럼 본문 폭 클래스(`contentClass` 류)를 넘기지 않는다. 붙는 조각은 폭을 따로 잡지 않고 카드 한 칸으로 그리면 된다.
+- 이 템플릿을 복사해 만든 템플릿에는 자리가 없다 — 본문 상자 맨 앞과 맨 뒤에 `<extension-point name="home_content_top"><default/></extension-point>` 처럼 같은 이름의 빈 확장점을 넣으면 된다. 자리가 없으면 오류 없이 아무것도 보이지 않는다.
+- 회귀 테스트: `__tests__/layouts/home-page-placements.test.ts`.
+
+### 문서 링크와 가용 여부 (1.5.0)
+
+푸터, 모바일 드로어, 홈 환영 카드의 「더 알아보기」, 회원가입 화면의 약관·개인정보처리방침 보기가 가리키는 문서 주소는 템플릿 설정 「문서」(`documents.terms`·`privacy`·`about`·`faq`·`contact`·`refund`, 타입 `link`)가 정한다. 기본값은 종전 고정 주소(`/page/terms` 등)라 저장하지 않은 사이트의 화면은 그대로다.
+
+| 자리 | 읽는 값 | 없는 문서의 처리 |
+| --- | --- | --- |
+| `_user_base` 데이터소스 `pageAvailability` | 여섯 주소 중 `/page/` 로 시작하는 것만 `GET /api/modules/sirsoft-page/placements/availability?paths=…` 로 묻는다. 페이지 모듈 가드, 404 와 그 밖의 실패 삼킴, 기본값(fallback) 없음 | — |
+| 푸터(`Footer`) | `documentLinks`(주소 여섯) + `documentAvailability`(응답 `items`) | 그 줄을 그리지 않는다. 묶음이 비면 제목도 그리지 않는다 |
+| 모바일 드로어(`mobile_drawer_info_section`) | `_user_base` 계산값 `documentLinks`(`info`·`policy` 두 목록) | 목록에서 빠져 줄이 없다. 묶음이 비면 제목째, 둘 다 비면 섹션째 숨긴다 |
+| 홈 환영 카드(`welcome_learn_more`) | `documents.about` + `pageAvailability` | 단추를 그리지 않는다 |
+| 회원가입(`auth/register` 계산값 `documentRefs`) | `documents.terms`·`privacy` + `pageAvailability` | 창 단추 대신 일반 글자와 「등록된 …이 없습니다」 안내 |
+
+- **없다고 보는 조건은 둘뿐이다**: 운영자가 주소를 비웠다, 또는 가용 여부 응답이 그 주소에 `false` 를 돌려줬다(지금 언어로 발행된 페이지가 아니다). 응답을 받기 전, 받지 못했을 때, 가용 여부 API 가 없는 옛 페이지 모듈(1.3.x)에서는 종전처럼 링크를 보인다 — 그래서 `pageAvailability` 에 기본값을 두지 않고 조건을 `!== false` 로 쓴다. 미발행 문서의 링크는 응답이 오기 전 잠깐 보였다가 사라진다.
+- 바깥 주소(`https://…`)와 `/page/` 꼴이 아닌 주소는 페이지 모듈에 묻지 않고 늘 보인다. 드로어와 푸터는 바깥 주소를 새 탭 링크로 그린다.
+- 회원가입 화면의 세 갈래(`documentRefs.{terms,privacy}.mode`): `modal` 은 주소가 `/page/{약어}` 꼴 — 약어를 떼어 `GET /api/modules/sirsoft-page/pages/{약어}` 로 본문을 받아 창을 연다. `link` 는 바깥 주소이거나 `/page/` 꼴이 아닌 주소 — 창 대신 새 창 링크. `none` 은 주소가 비었거나 문서가 없다 — 일반 글자와 안내. 동의 체크박스는 어느 갈래에서도 그대로다.
+- 소셜 가입 창(`extensions/sirsoft-social_login/auth_register_social_modals`)의 약관 줄은 플러그인 원본과 같아야 해서 창 단추 하나뿐이다. 본문 조회는 같은 데이터소스를 쓰므로 `/page/{약어}` 주소는 따라가지만, 주소를 비웠거나 바깥 주소로 둔 사이트에서는 그 창이 「내용이 없습니다」 를 보인다.
+- 봇 화면(`seo-config.json` 의 `footer_nav`)은 `{documentLinks.about}` 처럼 넘겨받은 주소로 링크를 그리고 가용 여부는 보지 않는다. keep 으로 남은 옛 `_user_base` 에는 `documentLinks` 가 없어 봇 화면의 문서 링크 여섯이 빠진다(묶음 제목은 남는다).
+- 개인정보처리방침 주소는 GDPR 플러그인의 「개인정보 방침 주소」와 별개 설정이다. 그 플러그인을 쓰는 사이트는 두 곳을 같은 주소로 맞춘다.
+- 회귀 테스트: `__tests__/layouts/template-settings-bindings.test.ts`(문서 묶음), `__tests__/layouts/register-document-modals.test.tsx`, `src/components/composite/__tests__/NavigationLinks.test.tsx`.
 
 ### 히어로 배너 자리 (1.4.0)
 
@@ -872,6 +905,8 @@ _user_base.g7.html (베이스 레이아웃)
 ```
 
 관리자 화면의 이 템플릿 설정 화면은 레이아웃 트리 밖 `templates/_bundled/sirsoft-basic/settings/template_settings.g7.html` 이다 — 코어가 켜진 관리자 템플릿마다 `sirsoft-basic.template_settings` 로 교차 등록하고, 화면은 설정 묶음 부품 `sirsoft-basic.TemplateSettingsScreen` 이 그린다([components.md](components.md) 「템플릿 설정 화면 부품」).
+
+이 화면의 「기본값으로」는 **지금 보고 있는 탭(섹션)만** 되돌린다(1.5.0) — 초기화 호출 본문에 `{ section: 지금 섹션 }` 을 싣고, 확인 창과 결과 안내가 그 탭 이름을 말한다. 본문 없이 부르면 서버가 모든 섹션을 되돌리므로 본문을 빼지 않는다(회귀 테스트: `__tests__/layouts/template-settings-reset-section.test.ts`). 「문서」 탭의 주소 칸은 페이지 고르기 목록으로 그린다 — 후보는 이 화면의 데이터소스 `document_pages`(페이지 모듈 관리자 목록, 최근 100개)이고 「연결 안 함」, 페이지 후보(미발행 표시 포함), 「주소 직접 입력」 순이다. 페이지 모듈이 꺼져 있거나 페이지 조회 권한이 없으면 후보가 비어 종전의 주소 입력칸으로 그린다.
 
 ---
 
@@ -1342,8 +1377,9 @@ slots.page_top:
   └── extension-point home_hero (본문 상자 밖 전폭 자리 — 히어로 배너)
 slots.content:
   └── Container
+      ├── extension-point home_content_top (본문 상자 맨 앞 — 다른 확장이 콘텐츠를 올리는 자리, 1.5.0)
       ├── Grid home_top_row (게시판이 꺼지면 쇼핑몰 켜짐: 환영 2칸 + 쇼핑 홍보 1칸 / 둘 다 꺼짐: 1열)
-      │   ├── _welcome_card.g7.html (환영 배너 — 「자세히」는 페이지 가드)
+      │   ├── _welcome_card.g7.html (환영 배너 — 「자세히」는 페이지 가드 + 템플릿 설정의 소개 문서 주소, 없는 문서면 숨김)
       │   ├── home_top_shop_promo → _shop_promo.g7.html (게시판 꺼짐 + 쇼핑몰 켜짐일 때만)
       │   └── home_stat_cards (게시판 가드)
       │       ├── _stat_card_users.g7.html
@@ -1359,6 +1395,7 @@ slots.content:
       ├── home_shop_sections (쇼핑몰 가드, 1.3.0)
       │   ├── partials/shop/list/_popular_products.g7.html (인기 상품 8개)
       │   └── partials/shop/list/_new_products.g7.html (신상품 8개)
+      ├── extension-point home_content_bottom (방문자 카운터 앞 — 맨 위 자리와 같은 계약, 1.5.0)
       └── _visitor_counter.g7.html (방문자 수 — 설정으로 켬)
 ```
 

@@ -137,4 +137,12 @@ interface PageRepositoryInterface
      * @return BoundedCount 일치하는 페이지 수 (정확도 포함)
      */
     public function countByKeyword(string $keyword): BoundedCount;
+
+    /**
+     * 주어진 슬러그 가운데 발행된 페이지의 슬러그만 반환합니다.
+     *
+     * @param  array<int, string>  $slugs  슬러그 목록
+     * @return array<int, string> 발행된 슬러그
+     */
+    public function publishedSlugs(array $slugs): array;
 }

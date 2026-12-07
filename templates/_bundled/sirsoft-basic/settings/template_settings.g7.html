@@ -2,7 +2,7 @@
      교차 등록하고 `/admin/templates/sirsoft-basic/settings` 라우트를 만든다. 켜진 관리자 템플릿은 `layouts/overrides/sirsoft-basic/template_settings.g7.html`
      로 이 화면을, 부품 `overrides`(target `sirsoft-basic`)로 화면 부품을 덮어쓸 수 있다.
      화면은 이 템플릿 설정 묶음 부품(`sirsoft-basic.TemplateSettingsScreen`) 하나가 그린다 — 관리자 템플릿 부품(모달·토스트·탭 줄)에 기대지 않아
-     부품이 다섯 개뿐인 관리자 템플릿에서도 뜬다. 받기·저장·되돌리기·주소 바꾸기는 이 레이아웃이 하고, 저장은 지금 탭 섹션만 보낸다(서버는 보낸 섹션만 합친다).
+     부품이 다섯 개뿐인 관리자 템플릿에서도 뜬다. 받기·저장·되돌리기·주소 바꾸기는 이 레이아웃이 하고, 저장과 되돌리기는 지금 탭 섹션만 보낸다(서버는 보낸 섹션만 합치고 되돌린다).
      e2e:allow 템플릿 설정 화면 — tests/Playwright/specs/admin/template-settings-favicon.spec.ts + Playwright MCP 실측(이력 문서 매트릭스) -->
 <layout name="template_settings" version="1.0.0" extends="_admin_base">
   <meta leave_guard="{{_local.hasChanges === true}}" title="$t:core.template_settings.page_title_short"/>
@@ -31,6 +31,26 @@
       <field name="data" :value="[]"/>
     </fallback>
   </data-source>
+  <!-- 「문서」 탭의 페이지 고르기 후보 — 페이지 모듈의 관리자 목록(최근 100개). 페이지 모듈이 꺼져 있으면 부르지 않고, 페이지 조회 권한이 없거나(403)
+       실패하면 빈 목록이라 그 탭의 칸은 주소를 직접 적는 입력칸으로 그려진다. 관리자 화면에 활성 모듈 목록이 없으면 가드가 늘 참이라 요청이 나가므로 404 도 삼킨다. -->
+  <data-source id="document_pages" label_key="$t:core.template_settings.page_title_short" type="api" endpoint="/api/modules/sirsoft-page/admin/pages?per_page=100" method="GET" :auto_fetch="true" auth_mode="required" if="{{_global.activeModules?.includes('sirsoft-page') ?? true}}">
+    <fallback>
+      <field name="data">
+        <field name="data" :value="[]"/>
+      </field>
+    </fallback>
+    <error-handling>
+      <on-code code="403">
+        <suppress/>
+      </on-code>
+      <on-code code="404">
+        <suppress/>
+      </on-code>
+      <default>
+        <suppress/>
+      </default>
+    </error-handling>
+  </data-source>
   <computed name="isReadOnly">{{template_settings?.data?.abilities?.can_update !== true}}</computed>
   <computed name="activeSection">{{(template_settings?.data?.sections ?? []).some(s => s.key === _local.activeTab) ? _local.activeTab : (template_settings?.data?.sections?.[0]?.key ?? null)}}</computed>
   <permissions>
@@ -41,7 +61,7 @@
   </init>
   <slot name="content">
     <div data-ref="template_settings_content">
-      <sirsoft-basic.template-settings-screen data-type="composite" data-ref="template_settings_screen" data="{{template_settings?.data ?? null}}" value="{{_local.form ?? {}}}" errors="{{_local.errors ?? {}}}" activeSection="{{_computed.activeSection}}" readOnly="{{_computed.isReadOnly}}" dirty="{{_local.hasChanges === true}}" saving="{{_local.isSaving === true}}" resetting="{{_local.isResetting === true}}" status="{{_local.saveStatus ?? null}}" uploadTriggerEvent="upload:template_settings" roleOptions="{{roles?.data ?? []}}">
+      <sirsoft-basic.template-settings-screen data-type="composite" data-ref="template_settings_screen" data="{{template_settings?.data ?? null}}" value="{{_local.form ?? {}}}" errors="{{_local.errors ?? {}}}" activeSection="{{_computed.activeSection}}" readOnly="{{_computed.isReadOnly}}" dirty="{{_local.hasChanges === true}}" saving="{{_local.isSaving === true}}" resetting="{{_local.isResetting === true}}" status="{{_local.saveStatus ?? null}}" uploadTriggerEvent="upload:template_settings" roleOptions="{{roles?.data ?? []}}" pageOptions="{{document_pages?.data?.data ?? []}}">
         <on type="change" event="onChange">
           <!-- 칸 값이 바뀌었다 — 폼 값을 갈아 끼우고 변경 표시를 켜며, 지난 저장 결과 안내는 걷는다 -->
           <set-state target="local" :hasChanges="true" form="{{$args[0]}}" :saveStatus="null"/>
@@ -91,10 +111,12 @@
           </sequence>
         </on>
         <on type="custom" event="onReset">
-          <!-- 기본값으로 되돌리기(부품이 확인 창을 거쳤다) — 올린 파일도 지워진다. 되돌리면 설정을 다시 받아 폼을 기본값으로 맞춘다 -->
+          <!-- 기본값으로 되돌리기(부품이 확인 창을 거쳤다) — 지금 탭 섹션만 되돌린다(저장이 지금 탭만 보내는 것과 같은 범위). 본문 없이 부르면
+               서버가 모든 섹션을 되돌려, 「홈」 탭에서 눌러도 로고·메뉴·저작권 문구까지 사라진다. 그 탭에서 올린 파일도 지워진다.
+               되돌리면 설정을 다시 받아 폼을 기본값으로 맞춘다 -->
           <sequence>
             <set-state target="local" :isResetting="true" :saveStatus="null"/>
-            <api-call :auth_required="true" target="/api/admin/templates/{{route.identifier}}/settings/reset" method="POST">
+            <api-call :auth_required="true" target="/api/admin/templates/{{route.identifier}}/settings/reset" method="POST" body="{{({ section: _computed.activeSection })}}">
               <success>
                 <set-state target="local" :isResetting="false" :hasChanges="false" :errors="null" saveStatus="{{ { type: 'success', action: 'reset' } }}"/>
                 <refetch-data-source dataSourceId="template_settings"/>

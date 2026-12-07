@@ -25,6 +25,7 @@ import {
   isContextMenuAllowed,
   isEditableLockKind,
   classifyLockKind,
+  sliceDomPathToDepth,
 } from '../hooks/useElementSelection';
 import { useInsertionPoints, type InsertionPoint } from '../hooks/useInsertionPoints';
 import {
@@ -38,6 +39,7 @@ import {
 import { useUndoRedoShortcuts } from '../hooks/useUndoRedoShortcuts';
 import {
   measureOverlay,
+  measureChildrenUnion,
   subscribeOverlayTracking,
   boxIntersectsFrame,
   resolveAffordanceBounds,
@@ -85,7 +87,14 @@ import {
 import { deviceToBreakpoint, breakpointKeyLabel, resolveBranchSeparationMode, type StyleScope } from '../spec/styleScope';
 import { collectDefinedDeviceBranches } from '../spec/deviceList';
 import { useTranslation } from '../../TranslationContext';
-import { findNodeByPath, patchNode, resolveBaseEditTarget } from '../utils/layoutTreeUtils';
+import {
+  findNodeByPath,
+  isExtensionPointNode,
+  patchNode,
+  liftInsertionAnchorOutOfExtensionPoint,
+  resolveBaseEditTarget,
+  resolveExtensionInsertionAnchor,
+} from '../utils/layoutTreeUtils';
 import { trackEditorPropertyPatch, trackEditorDocument } from '../devtools/editorTrackers';
 import { saveInjectedPropsToExtension } from '../utils/injectedPropsCrossSave';
 import { getControl, getComponentCapability } from '../spec/editorSpecLoader';
@@ -704,13 +713,49 @@ export function EditorCanvasOverlay(props: EditorCanvasOverlayProps): React.Reac
   // anchor DOM path 는 selection 이 이미 제공하는 값으로 구한다(별도 트리 탐색 없음):
   //  - 이터레이션: selectedIterationSourcePath (`.iteration.` 직전까지 = 정의 노드 path)
   //  - 그 외: selection.selectedPath
+  //  - extension(확장 주입 노드): 잠긴 노드 자신이 anchor 면 그 부모가 확장점(컨테이너 아님)이라 팔레트가 0건이 되거나,
+  //    부모가 또 다른 확장 노드라 넣은 요소가 저장 때 버려졌다. 주입 묶음의 가장 바깥까지 올라가고, 그 묶음이 이
+  //    레이아웃이 가진 확장점 안이면 **확장점 자신**을 anchor 로 — 삽입은 확장점의 형제(레이아웃 소유 부모의 자식)로 간다.
+  //    반복 인스턴스가 확장 안에 있어도(올린 페이지 목록 등) 이 규칙이 먼저다.
+  //  - 확장점 기본 내용(<default>, 레이아웃 소유)처럼 기준점의 부모가 이 레이아웃이 가진 확장점이면 확장점으로 올린다
+  //    (확장점은 컨테이너가 아니라 그 안 형제로는 팔레트가 0건이다).
   const insertionAnchorDomPath = useMemo<string | null>(() => {
     if (!selection.selectedPath) return null;
-    if (selection.selectedIsIteration && selection.selectedIterationSourcePath) {
-      return selection.selectedIterationSourcePath;
+    const root: EditorNode = { children: components };
+    const lift = (domPath: string): string => {
+      const indexes = parseEditorPath(domPath);
+      const lifted = liftInsertionAnchorOutOfExtensionPoint(root, indexes, state.editMode, currentExtensionId);
+      return lifted.length < indexes.length ? sliceDomPathToDepth(domPath, lifted.length) : domPath;
+    };
+    if (selection.selectedLockKind === 'extension') {
+      const anchor = resolveExtensionInsertionAnchor(
+        root,
+        parseEditorPath(selection.selectedPath),
+        state.editMode,
+        currentExtensionId,
+      );
+      if (anchor) return lift(sliceDomPathToDepth(selection.selectedPath, anchor.length));
     }
-    return selection.selectedPath;
-  }, [selection.selectedPath, selection.selectedIsIteration, selection.selectedIterationSourcePath]);
+    if (selection.selectedIsIteration && selection.selectedIterationSourcePath) {
+      return lift(selection.selectedIterationSourcePath);
+    }
+    return lift(selection.selectedPath);
+  }, [
+    selection.selectedPath,
+    selection.selectedIsIteration,
+    selection.selectedIterationSourcePath,
+    selection.selectedLockKind,
+    components,
+    state.editMode,
+    currentExtensionId,
+  ]);
+
+  // anchor 가 확장점이면 자기 DOM 이 없다 — 주입 내용(직접 자식)의 외접 박스를 anchor 박스로 쓴다.
+  const insertionAnchorIsExtensionPoint = useMemo<boolean>(() => {
+    if (!insertionAnchorDomPath || insertionAnchorDomPath === selection.selectedPath) return false;
+    const node = findNodeByPath({ children: components }, parseEditorPath(insertionAnchorDomPath));
+    return !!node && isExtensionPointNode(node);
+  }, [insertionAnchorDomPath, selection.selectedPath, components]);
 
   const insertionAnchorPathIndexes = useMemo<ComponentPath | null>(
     () => (insertionAnchorDomPath ? parseEditorPath(insertionAnchorDomPath) : null),
@@ -778,9 +823,10 @@ export function EditorCanvasOverlay(props: EditorCanvasOverlayProps): React.Reac
   const insertionAnchorBox = useMemo<OverlayBox | null>(() => {
     if (!frameEl || !insertionAnchorDomPath) return selectedBox;
     if (insertionAnchorDomPath === selection.selectedPath) return selectedBox;
+    if (insertionAnchorIsExtensionPoint) return measureChildrenUnion(frameEl, insertionAnchorDomPath);
     return measurePathBox(frameEl, insertionAnchorDomPath);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [frameEl, insertionAnchorDomPath, selectedBox, selection.selectedPath, components]);
+  }, [frameEl, insertionAnchorDomPath, insertionAnchorIsExtensionPoint, selectedBox, selection.selectedPath, components]);
 
   // 팔레트 — 컨텍스트+버튼 경로 (: 화면 중앙 모달).
   // 본 ref 는 같은 모달이 두 번 열리지 않게 + 닫기 호출에 사용.
@@ -851,7 +897,8 @@ export function EditorCanvasOverlay(props: EditorCanvasOverlayProps): React.Reac
       // 선택 없음 → 루트 끝
       return { parentPath: [] as number[], index: components.length };
     }
-    const isLocked = selection.selectedLockKind !== 'none';
+    // 기준점이 확장점으로 올라갔으면(확장점 기본 내용 선택) 잠금이 아니어도 그 형제 다음으로 — 확장점 안에는 넣을 수 없다.
+    const isLocked = selection.selectedLockKind !== 'none' || insertionAnchorIsExtensionPoint;
     if (isLocked) {
       // 잠금 노드 → 안전 anchor 의 형제 다음(after). anchor 없으면 루트 끝.
       const anchor = insertionAnchorPathIndexes;
@@ -878,6 +925,7 @@ export function EditorCanvasOverlay(props: EditorCanvasOverlayProps): React.Reac
     state.isPaletteOpen,
     selectedPathIndexes,
     insertionAnchorPathIndexes,
+    insertionAnchorIsExtensionPoint,
     selection.selectedLockKind,
     selection.selectedNode,
     components.length,

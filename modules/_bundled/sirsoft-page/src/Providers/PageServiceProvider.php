@@ -9,15 +9,19 @@ use App\Support\ContentMedia\ContentMediaRegistrar;
 use Modules\Sirsoft\Page\Console\Commands\PlaywrightSeedPage;
 use Modules\Sirsoft\Page\Console\Commands\PruneTempAttachmentsCommand;
 use Modules\Sirsoft\Page\Repositories\Contracts\PageAttachmentRepositoryInterface;
+use Modules\Sirsoft\Page\Repositories\Contracts\PagePlacementRepositoryInterface;
 use Modules\Sirsoft\Page\Repositories\Contracts\PageRepositoryInterface;
 use Modules\Sirsoft\Page\Repositories\Contracts\PageVersionRepositoryInterface;
 use Modules\Sirsoft\Page\Repositories\PageAttachmentRepository;
+use Modules\Sirsoft\Page\Repositories\PagePlacementRepository;
 use Modules\Sirsoft\Page\Repositories\PageRepository;
 use Modules\Sirsoft\Page\Repositories\PageVersionRepository;
 use Modules\Sirsoft\Page\Seo\PageSitemapContributor;
 use Modules\Sirsoft\Page\Services\ContentMedia\PageContentMediaFlow;
 use Modules\Sirsoft\Page\Services\ContentMedia\PageContentMediaStore;
 use Modules\Sirsoft\Page\Services\PageAttachmentService;
+use Modules\Sirsoft\Page\Services\PagePlacementService;
+use Modules\Sirsoft\Page\Services\PlacementPositionRegistry;
 
 /**
  * Page 모듈 서비스 프로바이더
@@ -61,7 +65,30 @@ class PageServiceProvider extends BaseModuleServiceProvider
         PageRepositoryInterface::class => PageRepository::class,
         PageVersionRepositoryInterface::class => PageVersionRepository::class,
         PageAttachmentRepositoryInterface::class => PageAttachmentRepository::class,
+        PagePlacementRepositoryInterface::class => PagePlacementRepository::class,
     ];
+
+    /**
+     * 모듈 캐시 드라이버가 필요한 서비스 목록
+     *
+     * @var array<int, class-string>
+     */
+    protected array $cacheServices = [
+        PagePlacementService::class,
+    ];
+
+    /**
+     * 서비스 등록
+     *
+     * @return void 반환값 없음
+     */
+    public function register(): void
+    {
+        parent::register();
+
+        // 자리 레지스트리는 요청 단위로 공유한다 — 한 요청 안에서 자리 필터를 한 번만 모으고, 다음 요청은 다시 모은다
+        $this->app->scoped(PlacementPositionRegistry::class);
+    }
 
     /**
      * 서비스 부트스트랩

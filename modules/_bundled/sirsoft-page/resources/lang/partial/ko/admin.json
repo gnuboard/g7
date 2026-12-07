@@ -172,5 +172,117 @@
         }
       }
     }
+  },
+  "placement": {
+    "page_title": "화면 노출",
+    "page_description": "페이지를 사이트 화면의 자리에 올리고 순서와 모양을 정합니다",
+    "description": "페이지를 사이트 화면의 자리에 올리고 순서와 모양을 정합니다",
+    "section_tabs": {
+      "label": "페이지 화면",
+      "list": "목록",
+      "placements": "화면 노출"
+    },
+    "position": {
+      "tabs_label": "노출 자리",
+      "home_content_top": "홈 본문 위",
+      "home_content_bottom": "홈 본문 아래",
+      "unregistered": "등록되지 않은 위치: {{key}}"
+    },
+    "add": "페이지 올리기",
+    "add_blocked_unregistered": "등록되지 않은 자리에는 새로 올릴 수 없습니다",
+    "limit_reached": "이 자리에는 {{limit}}개까지 올릴 수 있습니다. 다른 항목을 뺀 뒤 올려 주세요",
+    "limit_count": "{{limit}}개까지 ({{count}}/{{limit}})",
+    "active_count": "지금 노출 중 {{count}}개",
+    "position_hint": "켜 둔 항목이 위에서부터 순서대로 사이트에 나갑니다. 지금 쓰는 사이트 템플릿에서 이 자리를 찾았습니다",
+    "not_in_template": "지금 쓰는 사이트 템플릿에서 이 자리를 찾지 못했습니다. 항목을 올려도 사이트에 보이지 않습니다",
+    "unregistered_notice": "이 자리는 지금 등록돼 있지 않아 사이트에 나가지 않습니다. 자리를 더한 확장이 꺼져 있습니다. 올린 항목은 지우지 않고 남겨 두었고 여기서는 확인하고 뺄 수만 있습니다",
+    "positions_empty": "등록된 자리가 없습니다",
+    "positions_failed": "자리 목록을 받지 못했습니다",
+    "list_failed": "올린 항목을 받지 못했습니다",
+    "retry": "다시 받기",
+    "loading": "받는 중입니다",
+    "empty": "이 자리에 올린 페이지가 없습니다",
+    "read_only": "조회 권한만 있어 바꿀 수 없습니다",
+    "save_failed": "저장하지 못했습니다. 잠시 뒤 다시 해 주세요",
+    "editor_hint": "레이아웃 편집기에서 직접 놓은 페이지 블록은 이 목록에 나오지 않으며, 본문 글꼴과 간격이 여기서 올린 항목과 조금 다를 수 있습니다",
+    "bulk": {
+      "selected": "{{count}}개 선택",
+      "label": "일괄 변경",
+      "activate": "켜기",
+      "deactivate": "끄기",
+      "detach": "빼기"
+    },
+    "row": {
+      "select": "{{name}} 고르기",
+      "drag": "{{name}} 끌어서 옮기기",
+      "move_up": "{{name}} 위로 옮기기",
+      "move_down": "{{name}} 아래로 옮기기",
+      "active_label": "{{name}} 노출",
+      "active": "켜짐",
+      "inactive": "꺼짐",
+      "settings": "설정",
+      "detach": "빼기",
+      "unpublished": "미발행",
+      "page_missing": "없는 페이지"
+    },
+    "summary": {
+      "title_on": "제목 보임",
+      "title_off": "제목 숨김",
+      "more_on": "더 보기 켬",
+      "more_off": "더 보기 끔",
+      "height_none": "높이 제한 없음",
+      "height_px": "높이 {{px}}px",
+      "empty_hide": "번역 없으면 숨김",
+      "empty_fallback": "기본 언어로 대신"
+    },
+    "add_modal": {
+      "title": "페이지 올리기",
+      "description": "「{{position}}」 자리의 맨 뒤에 올릴 페이지를 고르세요",
+      "search_label": "페이지 찾기",
+      "search_placeholder": "제목이나 주소 이름으로 찾기",
+      "search": "찾기",
+      "search_failed": "페이지 목록을 받지 못했습니다",
+      "no_results": "찾은 페이지가 없습니다",
+      "candidates_label": "올릴 페이지",
+      "already": "이미 올라가 있음",
+      "unpublished_hint": "미발행 페이지는 올려 둘 수 있지만 발행하기 전에는 사이트에 나가지 않습니다",
+      "submit": "올리기"
+    },
+    "settings": {
+      "title": "항목 설정",
+      "page": "페이지",
+      "show_title": "제목 보이기",
+      "show_more": "더 보기 링크 보이기",
+      "height": "높이 제한",
+      "height_none": "제한 없음",
+      "height_limited": "높이를 정해 접기",
+      "height_px_label": "접는 높이(px)",
+      "height_hint": "80에서 4000 사이로 적습니다. 본문이 이보다 길면 접고 펼쳐 보기 단추를 보입니다",
+      "empty_locale": "현재 언어 본문이 비면",
+      "empty_hide": "이 항목을 숨김",
+      "empty_fallback": "사이트 기본 언어로 대신"
+    },
+    "detach": {
+      "title": "자리에서 빼기",
+      "confirm_one": "「{{name}}」을(를) 이 자리에서 뺄까요?",
+      "confirm_many": "고른 {{count}}개를 이 자리에서 뺄까요?",
+      "hint": "페이지는 지워지지 않고 이 자리에서만 내려갑니다",
+      "submit": "빼기"
+    },
+    "card": {
+      "title": "화면 노출",
+      "create_hint": "페이지를 저장한 뒤 화면 노출을 정할 수 있습니다",
+      "load_failed": "화면 노출 정보를 받지 못했습니다. 새로고침한 뒤 다시 확인해 주세요",
+      "switch_label": "{{name}}에 노출",
+      "placed_off": "올라가 있고 꺼짐",
+      "show_title": "제목",
+      "show_title_label": "{{name}} 제목 보이기",
+      "show_more": "더 보기",
+      "show_more_label": "{{name}} 더 보기 링크 보이기",
+      "height_label": "{{name}} 높이 제한",
+      "empty_locale_label": "{{name}} 현재 언어 본문이 비면",
+      "hint": "켜면 그 자리의 맨 뒤에 놓이고 바로 저장됩니다. 끄면 사이트에서 내려가고 순서와 설정은 남습니다. 순서 변경과 빼기는 「페이지 › 화면 노출」에서 합니다",
+      "manage_link": "화면 노출에서 순서 바꾸기"
+    }
   }
 }

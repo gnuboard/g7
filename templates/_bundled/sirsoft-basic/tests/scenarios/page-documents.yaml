@@ -1,0 +1,27 @@
+feature: sirsoft-basic 홈 본문 확장 자리와 가입 화면 문서 보기
+
+description: |
+  홈 본문(`content` 슬롯)에는 다른 확장이 콘텐츠를 올릴 자리가 없었다. 본문 상자 맨 앞과 방문자 카운터 앞에 빈 확장점
+  (`home_content_top`·`home_content_bottom`)을 둔다 — 템플릿은 자리만 열고 내용은 붙는 확장(페이지 모듈의 화면 노출 등)이 채운다.
+  회원가입 화면의 약관·개인정보처리방침 보기는 고정 약어(terms·privacy)로 본문을 조회해, 운영자가 다른 약어로 문서를 만들면
+  문서가 있는데도 창이 「내용이 없습니다」 를 띄웠다. 템플릿 설정 「문서」의 주소를 따라가고, 주소를 비웠거나 그 문서가 없으면
+  창 대신 안내를, 바깥 주소면 새 창 링크를 그린다. 가용 여부를 받기 전·받지 못했을 때는 종전처럼 창 단추를 그린다.
+  푸터·모바일 드로어·환영 카드의 문서 링크와 템플릿 설정 화면의 문서 칸은 코어 `tests/scenarios/template-settings.yaml`
+  (case=settings_layout)과 `navigation-links.yaml`(component=footer)이 덮는다.
+
+  편집기 팔레트로 놓는 페이지 블록(`sirsoft-page.PageSection`)은 주소 이름이 빈 채로 놓이므로, 속성 창에 주소 이름·제목·
+  더 보기·접는 높이 칸이 있어야 운영자가 페이지를 고를 수 있다. 칸은 이 템플릿 `controls` 가 선언하고 모듈과 이 템플릿
+  capability 가 같은 키를 가리킨다.
+
+axes:
+  case: [home_content_slots, register_document_modals, palette_prop_controls]
+
+effects:
+  - home_content_slots_open             # 홈 본문 상자 맨 앞과 방문자 카운터 앞에 빈 확장점이 하나씩 있고, 붙는 확장이 없으면 화면이 그대로다
+  - register_document_follows_setting   # 가입 화면의 약관·방침 보기가 템플릿 설정 「문서」 주소를 따라가고 갈래(창·새 창 링크·안내)가 설정과 가용 여부로 갈린다
+  - page_section_props_editable_in_editor  # 팔레트로 놓은 페이지 블록의 속성 창에 기본 노드 prop 전량(주소 이름·제목·더 보기·접는 높이) 칸이 있다
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/home-page-placements.test.ts
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/register-document-modals.test.tsx
+  - templates/_bundled/sirsoft-basic/__tests__/editor-spec/page-section-prop-controls.test.ts

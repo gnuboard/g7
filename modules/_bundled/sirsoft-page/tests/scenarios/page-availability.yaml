@@ -1,0 +1,25 @@
+feature: 주소 열람 가능 여부 공개 API — 문서 링크가 없는 페이지를 가리키는지 판정한다 (1.4.0)
+
+description: |
+  템플릿의 푸터, 드로어, 환영 카드가 가리키는 문서 주소가 지금 열람 가능한지 한 번에 묻는다. 사이트 안 페이지 주소만 발행 여부로
+  판정하고 그 밖의 주소는 늘 열람 가능으로 답한다.
+
+test_files:
+  - modules/_bundled/sirsoft-page/tests/Feature/User/PageAvailabilityTest.php
+
+axes:
+  case:
+    - internal_page_paths_follow_publish_state
+    - external_and_non_page_paths_are_always_available
+    - more_than_twenty_paths_are_rejected
+    - availability_route_is_not_shadowed_by_slug_route
+
+effects:
+  - published_page_path_is_available
+  - unpublished_page_path_is_unavailable
+  - missing_slug_is_unavailable
+  - external_path_is_always_available
+  - non_page_path_is_always_available
+  - more_than_twenty_paths_are_rejected
+  - missing_paths_are_rejected
+  - availability_route_is_not_shadowed_by_slug_route

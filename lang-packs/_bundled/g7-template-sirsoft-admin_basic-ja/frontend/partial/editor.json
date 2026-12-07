@@ -1387,6 +1387,13 @@
     "param_field_b": "2番目の値パス"
   },
   "state": {
+    "page_placements_with_items": "掲載項目あり",
+    "page_placements_empty": "掲載項目なし",
+    "page_placements_limit_reached": "上限に到達",
+    "page_placements_unregistered": "登録されていない位置",
+    "page_placement_add_open": "ページ掲載ダイアログ",
+    "page_placement_settings_open": "項目設定ダイアログ",
+    "page_placement_detach_open": "取り外し確認ダイアログ",
     "with_data": "データあり",
     "empty_data": "データなし",
     "edit_existing": "既存編集",

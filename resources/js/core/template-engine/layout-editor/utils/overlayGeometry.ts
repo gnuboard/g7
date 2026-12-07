@@ -65,6 +65,50 @@ export function measureOverlay(targetEl: Element | null, frameEl: Element | null
 }
 
 /**
+ * 자기 DOM 이 없는 노드(확장점)의 **직접 자식** DOM 요소를 모은다 — `{path}.children.N` 과, 자식이 반복 정의 노드면 그
+ * 펼침 인스턴스 `{path}.children.N.iteration.M`. 자손의 자손은 빼서 외접 박스가 바깥 자식 기준으로 잡히게 한다.
+ *
+ * @param frameEl 편집 캔버스 frame
+ * @param path 노드의 DOM 경로(`data-editor-path` 형식)
+ * @returns 직접 자식 요소 목록 (문서 순서)
+ * @since engine-v1.100.1
+ */
+export function directChildElements(frameEl: Element | null, path: string): HTMLElement[] {
+  if (!frameEl || !path) return [];
+  const prefix = `${path}.children.`;
+  const out: HTMLElement[] = [];
+  frameEl.querySelectorAll<HTMLElement>('[data-editor-path]').forEach((el) => {
+    const p = el.getAttribute('data-editor-path') ?? '';
+    if (!p.startsWith(prefix)) return;
+    if (/^\d+(\.iteration\.\d+)?$/.test(p.slice(prefix.length))) out.push(el);
+  });
+  return out;
+}
+
+/**
+ * 직접 자식 DOM 의 외접 박스(frame 기준) — 자기 DOM 이 없는 확장점의 자리 박스. frame 밖으로 가려진 자식은 뺀다.
+ *
+ * @param frameEl 편집 캔버스 frame
+ * @param path 노드의 DOM 경로
+ * @returns 외접 박스, 보이는 자식이 없으면 null
+ * @since engine-v1.100.1
+ */
+export function measureChildrenUnion(frameEl: Element | null, path: string): OverlayBox | null {
+  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+  let found = false;
+  for (const el of directChildElements(frameEl, path)) {
+    const b = measureOverlay(el, frameEl);
+    if (!b || !boxIntersectsFrame(b, frameEl)) continue;
+    found = true;
+    left = Math.min(left, b.left);
+    top = Math.min(top, b.top);
+    right = Math.max(right, b.left + b.width);
+    bottom = Math.max(bottom, b.top + b.height);
+  }
+  return found ? { left, top, width: right - left, height: bottom - top, scale: 1 } : null;
+}
+
+/**
  * frame 기준 상대 박스(`measureOverlay` 결과)가 frame 의 가시 영역과 겹치는지 판정.
  *
  * frame 은 `overflow: hidden` 으로 frame 밖 자손을 시각적으로 클리핑하지만,

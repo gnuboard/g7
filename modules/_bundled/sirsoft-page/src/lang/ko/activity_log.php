@@ -7,6 +7,7 @@ return [
         'create' => '생성',
         'delete' => '삭제',
         'publish' => '발행',
+        'reorder' => '순서 변경',
         'restore' => '복원',
         'unpublish' => '발행 취소',
         'update' => '수정',
@@ -28,6 +29,12 @@ return [
         'page_attachment_upload' => '페이지 첨부파일 업로드 (페이지: :title)',
         'page_attachment_delete' => '페이지 첨부파일 삭제 (페이지: :title)',
         'page_attachment_reorder' => '페이지 첨부파일 순서 변경 (페이지: :title)',
+
+        // 화면 노출
+        'page_placement_create' => '페이지를 화면에 올림 (:title, 자리: :position)',
+        'page_placement_update' => '화면 노출 설정 수정 (:title, 자리: :position)',
+        'page_placement_delete' => '페이지를 화면에서 뺌 (:title, 자리: :position)',
+        'page_placement_reorder' => '화면 노출 순서 변경 (자리: :position)',
     ],
 
     // ChangeDetector 필드 라벨
@@ -38,5 +45,10 @@ return [
         'content_mode' => '콘텐츠 모드',
         'published' => '발행 여부',
         'published_at' => '발행일',
+        'placement_is_active' => '노출 여부',
+        'placement_show_title' => '제목 보이기',
+        'placement_show_more_link' => '더 보기 링크',
+        'placement_max_height' => '접는 높이',
+        'placement_empty_locale' => '빈 번역 처리',
     ],
 ];

@@ -728,6 +728,131 @@ HTTP/1.1 200
 **설명** 페이지를 수정합니다. `{page}` 는 페이지 ID 입니다. `title`(필수)·`slug`·`content`·`content_mode`·`published`·`seo_meta` 를 받아 `PageService::updatePage()` 로 반영하고, 수정 시 이전 상태가 버전 이력으로 적재됩니다(`current_version` 증가). `creator`/`updater`/`attachments` 를 eager load 한 `PageResource` 를 반환합니다. 미존재 404, 스코프 밖 403. 다국어 `title` 에서 사이트 기본 언어(환경설정 「기본 언어」) 값을 비우면 422 `errors.title` 이 칸 이름과 언어 이름을 함께 알린다(「페이지 제목의 한국어(ko) 값은 필수입니다.」).
 
 
+### PUT /api/modules/sirsoft-page/admin/pages/{page}/placements
+<!-- @generated:start:api.modules.sirsoft-page.admin.pages.placements.sync -->
+- **라우트명**: `api.modules.sirsoft-page.admin.pages.placements.sync`
+- **컨트롤러**: `Modules\Sirsoft\Page\Http\Controllers\Admin\PagePlacementController@syncForPage`
+- **인증/권한**: `auth:sanctum` + `permission:sirsoft-page.pages.update`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| page | path | integer | 예 | 숫자 | 페이지 ID |
+| placements | body | array | 예 | max 50 (빈 배열 가능) | 그 페이지를 올릴 자리 목록 |
+| placements.*.position | body | string | 예 | 등록된 자리 키, 목록 안 중복 없음 | 자리 키 |
+| placements.*.is_active | body | boolean | 아니오 | — | 노출 여부 |
+| placements.*.show_title | body | boolean | 아니오 | — | 제목 보이기 |
+| placements.*.show_more_link | body | boolean | 아니오 | — | 「더 보기」 링크 보이기 |
+| placements.*.max_height | body | integer\|null | 아니오 | min 80, max 4000 | 접는 높이(px) |
+| placements.*.empty_locale | body | string | 아니오 | `hide`, `fallback` | 현재 언어 본문이 빌 때 처리 |
+
+**요청 예시**
+
+```http
+PUT /api/modules/sirsoft-page/admin/pages/76/placements HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+Content-Type: application/json
+
+{
+    "placements": [
+        {
+            "position": "home_content_top"
+        },
+        {
+            "position": "home_content_bottom",
+            "show_title": true
+        }
+    ]
+}
+```
+
+**응답 필드** (`data` 내부)
+
+_단건 응답: `data` 객체의 필드. `items[]` 항목 필드는 `GET admin/placements` 와 같다._
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| page_id | integer | `76` | 페이지 ID |
+| items | array | `[{"id":1,"position":"home_content_top","page_id":76,"page…` | 저장한 뒤 그 페이지가 올라가 있는 항목 전부(등록되지 않은 자리의 남은 항목 포함) |
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "화면 노출 지정을 저장했습니다.",
+    "data": {
+        "page_id": 76,
+        "items": [
+            {
+                "id": 1,
+                "position": "home_content_top",
+                "page_id": 76,
+                "page": {
+                    "id": 76,
+                    "slug": "m985-short",
+                    "title": "실측 m985-short",
+                    "published": true,
+                    "url": "/page/m985-short"
+                },
+                "sort_order": 3,
+                "is_active": true,
+                "show_title": false,
+                "show_more_link": false,
+                "max_height": null,
+                "empty_locale": "hide",
+                "abilities": {
+                    "can_update": true
+                }
+            },
+            {
+                "id": 6,
+                "position": "home_content_bottom",
+                "page_id": 76,
+                "page": {
+                    "id": 76,
+                    "slug": "m985-short",
+                    "title": "실측 m985-short",
+                    "published": true,
+                    "url": "/page/m985-short"
+                },
+                "sort_order": 2,
+                "is_active": true,
+                "show_title": true,
+                "show_more_link": false,
+                "max_height": null,
+                "empty_locale": "hide",
+                "abilities": {
+                    "can_update": true
+                }
+            }
+        ]
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 요구 권한이 없거나 그 페이지가 소유 범위 밖인 경우 |
+| 404 | Not Found | 페이지가 없는 경우 |
+| 422 | Unprocessable Entity | `error.errors['placements.N.position']` — 새로 올리려는 자리가 상한에 닿았거나 등록되지 않은 자리인 경우. 이미 올라가 있는 자리는 상한과 무관하게 통과한다 |
+| 500 | Internal Server Error | 저장 중 예외 |
+
+<!-- @generated:end -->
+
+**설명** 페이지 수정 화면의 「화면 노출」 카드가 쓰는 일괄 저장입니다. 보낸 자리는 올리거나(없으면 그 자리의 맨 뒤) 표시 설정을 고치고, **보내지 않은 등록된 자리에서는 뺍니다.** 등록되지 않은 자리의 남은 항목은 이 화면에 나오지 않으므로 건드리지 않습니다. 순서는 「페이지 › 화면 노출」 탭에서 바꿉니다.
+
+
 ### PATCH /api/modules/sirsoft-page/admin/pages/{page}/publish
 <!-- @generated:start:api.modules.sirsoft-page.admin.pages.publish -->
 - **라우트명**: `api.modules.sirsoft-page.admin.pages.publish`

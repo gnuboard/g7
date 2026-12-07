@@ -122,19 +122,13 @@
                     ]
                 },
                 {
-                    "comment": "소개 문서(/page/about)는 페이지 모듈 문서라 페이지 모듈이 꺼져 있으면 단추를 숨긴다.",
+                    "comment": "소개 문서 단추 — 주소는 템플릿 설정 「문서」의 소개(없으면 /page/about)다. 페이지 모듈이 꺼져 있거나, 주소를 비웠거나, 그 문서가 없으면(미발행 포함, 상속원의 pageAvailability 가 false) 단추를 그리지 않는다.\n           가용 여부를 받기 전이나 받지 못했을 때는 종전처럼 그린다. 이동 액션을 달지 않는다 — 링크 부품이 사이트 안 주소의 보통 클릭은 화면 전환으로, 바깥 주소는 브라우저 이동으로 처리한다.",
                     "id": "welcome_learn_more",
                     "type": "basic",
                     "name": "A",
-                    "if": "{{_global.activeModules?.includes('sirsoft-page') ?? true}}",
-                    "actions": [
-                        {
-                            "type": "click",
-                            "handler": "navigate"
-                        }
-                    ],
+                    "if": "{{(_global.activeModules?.includes('sirsoft-page') ?? true) && (_global.templateSettings?.documents?.about ?? '/page/about') !== '' && pageAvailability?.data?.items?.[(_global.templateSettings?.documents?.about ?? '/page/about')] !== false}}",
                     "props": {
-                        "href": "/page/about",
+                        "href": "{{(_global.templateSettings?.documents?.about ?? '/page/about')}}",
                         "className": "inline-flex items-center justify-center px-4 py-2 bg-black/20 text-white rounded-lg font-medium text-sm hover:bg-black/30 transition-colors cursor-pointer"
                     },
                     "text": "$t:home.learn_more"

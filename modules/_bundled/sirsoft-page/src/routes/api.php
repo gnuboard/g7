@@ -4,9 +4,11 @@ use Illuminate\Support\Facades\Route;
 use Modules\Sirsoft\Page\Http\Controllers\Admin\PageAttachmentController;
 use Modules\Sirsoft\Page\Http\Controllers\Admin\PageContentMediaController;
 use Modules\Sirsoft\Page\Http\Controllers\Admin\PageController;
+use Modules\Sirsoft\Page\Http\Controllers\Admin\PagePlacementController;
 use Modules\Sirsoft\Page\Http\Controllers\User\PublicPageAttachmentController;
 use Modules\Sirsoft\Page\Http\Controllers\User\PublicPageContentMediaController;
 use Modules\Sirsoft\Page\Http\Controllers\User\PublicPageController;
+use Modules\Sirsoft\Page\Http\Controllers\User\PublicPagePlacementController;
 
 /*
 |--------------------------------------------------------------------------
@@ -76,6 +78,12 @@ Route::prefix('admin/pages')->middleware(['auth:sanctum', 'throttle:600,1'])->na
         ->middleware('permission:admin,sirsoft-page.pages.update')
         ->name('publish');
 
+    // 페이지 수정 화면의 자리 지정 일괄 저장 — 보낸 자리는 올리거나 설정을 고치고, 보내지 않은 등록된 자리에서는 뺀다
+    Route::put('/{page}/placements', [PagePlacementController::class, 'syncForPage'])
+        ->whereNumber('page')
+        ->middleware('permission:admin,sirsoft-page.pages.update')
+        ->name('placements.sync');
+
     // 페이지 상세 조회
     Route::get('/{page}', [PageController::class, 'show'])
         ->whereNumber('page')
@@ -92,6 +100,54 @@ Route::prefix('admin/pages')->middleware(['auth:sanctum', 'throttle:600,1'])->na
     Route::delete('/{page}', [PageController::class, 'destroy'])
         ->whereNumber('page')
         ->middleware('permission:admin,sirsoft-page.pages.delete')
+        ->name('destroy');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Admin Placement Routes (화면 노출 관리)
+|--------------------------------------------------------------------------
+|
+| 페이지를 사이트 화면의 자리(사용자 템플릿 확장점)에 올리고 순서와 표시 설정을 바꾼다.
+| 새 권한을 만들지 않고 페이지 조회·수정 권한을 그대로 쓴다.
+|
+*/
+Route::prefix('admin/placements')->middleware(['auth:sanctum', 'throttle:600,1'])->name('admin.placements.')->group(function () {
+    // 등록된 자리 목록 (/{placement} 보다 먼저 등록)
+    Route::get('/positions', [PagePlacementController::class, 'positions'])
+        ->middleware('permission:admin,sirsoft-page.pages.read')
+        ->name('positions');
+
+    // 자리 안 순서 일괄 변경 (/{placement} 보다 먼저 등록)
+    Route::patch('/reorder', [PagePlacementController::class, 'reorder'])
+        ->middleware('permission:admin,sirsoft-page.pages.update')
+        ->name('reorder');
+
+    // 자리별 항목 목록 (page_id 를 주면 그 페이지가 올라가 있는 항목)
+    Route::get('/', [PagePlacementController::class, 'index'])
+        ->middleware('permission:admin,sirsoft-page.pages.read')
+        ->name('index');
+
+    // 항목 추가
+    Route::post('/', [PagePlacementController::class, 'store'])
+        ->middleware('permission:admin,sirsoft-page.pages.update')
+        ->name('store');
+
+    // 고른 항목 일괄 변경 (켜기·끄기·빼기)
+    Route::patch('/', [PagePlacementController::class, 'bulk'])
+        ->middleware('permission:admin,sirsoft-page.pages.update')
+        ->name('bulk');
+
+    // 항목 표시 설정 수정
+    Route::put('/{placement}', [PagePlacementController::class, 'update'])
+        ->whereNumber('placement')
+        ->middleware('permission:admin,sirsoft-page.pages.update')
+        ->name('update');
+
+    // 항목 제거
+    Route::delete('/{placement}', [PagePlacementController::class, 'destroy'])
+        ->whereNumber('placement')
+        ->middleware('permission:admin,sirsoft-page.pages.update')
         ->name('destroy');
 });
 
@@ -174,4 +230,23 @@ Route::prefix('pages')->middleware(['optional.sanctum', 'throttle:600,1'])->name
     Route::get('/{slug}', [PublicPageController::class, 'show'])
         ->where('slug', '[a-z0-9\-]+')
         ->name('show');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Public Placement Routes (화면 노출 공개 조회)
+|--------------------------------------------------------------------------
+|
+| 운영자가 자리에 골라 올린 페이지만 돌려준다 — 페이지를 두루 훑는 목록이 아니다.
+|
+*/
+Route::prefix('placements')->middleware(['optional.sanctum', 'throttle:600,1'])->name('placements.')->group(function () {
+    // 그 자리에 올라온 항목 (본문 포함, 발행된 페이지만)
+    Route::get('/', [PublicPagePlacementController::class, 'index'])
+        ->name('index');
+
+    // 주소 목록의 열람 가능 여부 — 템플릿이 문서 링크를 숨길지 판정한다. 페이지 조회 묶음(pages/{slug}) 밖에 두어
+    // `availability` 라는 약어의 페이지를 가리지 않는다
+    Route::get('/availability', [PublicPagePlacementController::class, 'availability'])
+        ->name('availability');
 });

@@ -4164,6 +4164,18 @@
         }
       }
     },
+    "pageAvailability": {
+      "data": {
+        "items": {
+          "/page/about": true,
+          "/page/faq": true,
+          "/page/contact": true,
+          "/page/terms": true,
+          "/page/privacy": true,
+          "/page/refund": true
+        }
+      }
+    },
     "privacyContent": {
       "data": {
         "content": "<h3>1. 수집하는 개인정보 항목</h3><p>회사는 회원가입 시 이메일, 비밀번호, 닉네임을 수집합니다.</p><h3>2. 개인정보의 보유 및 이용 기간</h3><p>회원 탈퇴 시까지 보유하며, 관계 법령에 따라 일정 기간 보관 후 파기합니다.</p><h3>3. 개인정보의 제3자 제공</h3><p>회사는 이용자의 동의 없이 개인정보를 외부에 제공하지 않습니다.</p>",

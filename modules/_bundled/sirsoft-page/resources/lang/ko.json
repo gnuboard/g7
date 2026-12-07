@@ -7,10 +7,30 @@
       "versions": "버전 이력",
       "attachmentSettings": "첨부 설정",
       "createAbility": "등록 권한 확인",
-      "contentMediaTarget": "본문 미디어 업로드 계약"
+      "contentMediaTarget": "본문 미디어 업로드 계약",
+      "pagePlacementsTop": "홈 본문 위 노출 항목",
+      "pagePlacementsBottom": "홈 본문 아래 노출 항목",
+      "pagePlacements": "화면 노출 항목",
+      "placementPositions": "노출 자리 목록",
+      "placements": "자리에 올린 항목",
+      "pagePlacementItems": "이 페이지의 화면 노출"
+    },
+    "palette": {
+      "group": "페이지",
+      "page_section": {
+        "label": "페이지 본문 블록"
+      }
     }
   },
   "admin": {
     "$partial": "partial/ko/admin.json"
+  },
+  "section": {
+    "more": "더 보기",
+    "expand": "펼쳐 보기",
+    "collapse": "접기",
+    "loading": "페이지를 받는 중입니다",
+    "placeholder": "보여 줄 페이지를 고르세요",
+    "placeholder_missing": "이 페이지는 지금 보일 내용이 없습니다"
   }
 }

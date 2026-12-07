@@ -45,6 +45,20 @@ Layout Extension 시스템은 모듈/플러그인이 코어 또는 다른 확장
 호스트 레이아웃이 아니라 그 확장 행으로 교차 저장된다. 라우트/공통 레이아웃 편집 중 확장이 주입한
 영역은 잠금 표시되며 "확장 편집" 어포던스로 확장 편집 모드에 진입할 수 있다.
 
+확장점의 **내용**은 확장 소유지만 그 **자리**가 화면 어디에 놓이는가는 확장점을 품은 레이아웃의 구조다.
+그래서 편집 중인 레이아웃이 가진 확장점(그 레이아웃 파일에 적힌 `extension_point`)은 그 위를 끌어
+**자리째**(주입 내용과 함께) 옮길 수 있고, 저장하면 그 레이아웃에 새 위치가 남는다. 공통 레이아웃에서
+물려받거나 조각(partial)에서 온 확장점, 다른 확장 조각 안에 다시 열린 확장점(`html_content` 등), 반복
+영역 안의 확장점은 옮기지 않는다. 확장점의 속성·복제·삭제는 열지 않는다 — 같은 이름의 확장점이 둘이면
+그 확장 내용이 두 번 주입되고, 지우면 확장이 놓일 곳이 사라진다. 확장 내용이나 확장점 기본 내용(`<default>`)을
+고른 뒤 「요소 추가」(+)는 확장점 **바깥**(레이아웃 소유 부모의 자식)에 넣는다. 주입 내용이 그려지지 않은
+확장점(주입하는 확장이 없거나 조건이 거짓)은 화면에 영역이 없으므로 잡을 수 없다 — 코드 편집으로 옮긴다.
+
+편집기로 확장점을 옮긴 레이아웃은 템플릿 업데이트의 「수정 유지」(`--layout-strategy=keep`)에서 다른 운영자
+수정과 같은 규칙으로 병합된다. 새 판이 같은 확장점을 다른 조각으로 옮겨 병합 결과에 같은 이름의 확장점이 늘면
+그 결과를 쓰지 않고 운영자 판을 남긴 채 충돌(`extension_point_duplicated`)로 보고한다. 「모두 교체」는 새 판으로
+덮어쓰므로 옮긴 위치도 새 판 위치로 돌아간다.
+
 #### 주입 kind × 편집기 대응
 
 확장이 호스트에 주입하는 모든 kind 와 편집기의 대응 방식은 아래 표가 기준이다. 새 주입 방법을
@@ -52,7 +66,7 @@ Layout Extension 시스템은 모듈/플러그인이 코어 또는 다른 확장
 
 | 주입 kind | 주입 경로 | 편집기 대응 |
 | --- | --- | --- |
-| extension_point `components` (mode: replace/append/prepend) | 호스트 EP 노드 자리 (components·modals 트리 모두 순회) | 확장 편집 모드 시각 편집. 게이트(`if`) 뒤면 editor-spec `states` 로 상태 시뮬레이션, 미정의 시 디그레이드 안내 |
+| extension_point `components` (mode: replace/append/prepend) | 호스트 EP 노드 자리 (components·modals 트리 모두 순회) | 확장 편집 모드 시각 편집. 게이트(`if`) 뒤면 editor-spec `states` 로 상태 시뮬레이션, 미정의 시 디그레이드 안내. 호스트 레이아웃 편집 중에는 그 레이아웃이 가진 EP 를 자리째 이동, 「요소 추가」는 EP 바깥 |
 | overlay `injections[].components` (position: prepend/append/prepend_child/append_child/replace) | 호스트 `target_id` 노드 기준 | 동일 — 확장 편집 모드 시각 편집 |
 | overlay `injections[].position: inject_props` | 호스트 `target_id` 노드 props 병합 | 라우트/공통 편집 중 속성 모달 "확장이 주입한 속성" 섹션에서 편집 (확장 행으로 교차 저장) |
 | 호스트 **모달 내부** EP 주입 (예: 회원가입 약관 모달의 `html_content`) | 호스트 `modals[]` 안 EP 노드 | 확장 편집 모드가 그 모달 노드를 표시용 `isOpen=true` 로 캔버스에 함께 렌더해 시각 편집 (모달 편집 모드와 동형) |
@@ -538,6 +552,8 @@ v1.17.0 이전: modals 내부의 extension_point는 처리되지 않았음
 | `attachment_uploader` (7.2.0+) | 게시판 글쓰기 첨부, 마이페이지 클레임 신청 사진·리뷰 작성 사진(선택형). 속성 `uploader`(업로더 계약)와 기본 업로더 이벤트와 같은 콜백을 넘긴다 | 업로더 플러그인(번들 사용처 없음) | 업로더 플러그인을 켜도 그 칸은 기본 업로더 그대로다. 계약은 [attachment-uploader.md](attachment-uploader.md) |
 | `identity_provider_ui:provider` | 본인인증 요구 창(`_user_base` 모달) | 본인인증 플러그인 2종(KG이니시스·NHN KCP) | 본인인증 창에 제공자 인증 단추가 없다 |
 | `home_hero` (7.2.0+) | 사이트 홈 본문 맨 위(본문 상자 밖 전폭 슬롯 `page_top`). 본문 상자 클래스를 속성 `contentClass`·`contentClassTablet`·`contentClassDesktop` 으로 넘긴다 | 히어로섹션 | 사이트 홈 상단 배너 슬라이더가 보이지 않는다 |
+| `home_content_top` (7.2.2+) | 사이트 홈 본문 상자 **안** 맨 앞(환영 카드 위). 본문 상자 안이므로 본문 상자 클래스 속성은 넘기지 않는다 | 페이지(화면 노출) | 운영자가 「홈 본문 위」에 올린 페이지 본문이 보이지 않는다. 관리자 「페이지 › 화면 노출」에는 「지금 쓰는 사이트 템플릿에서 이 자리를 찾지 못했습니다」가 뜬다 |
+| `home_content_bottom` (7.2.2+) | 사이트 홈 본문 상자 안 맨 뒤(방문자 카운터 앞) | 페이지(화면 노출) | 「홈 본문 아래」에 올린 페이지 본문이 보이지 않는다 |
 | `shop_hero` (7.2.0+) | 쇼핑몰 메인 본문 맨 위(본문 상자 밖 전폭 슬롯 `page_top`). 속성은 `home_hero` 와 같다 | 히어로섹션 | 쇼핑몰 메인 상단 배너 슬라이더가 보이지 않는다 |
 | `user_global_overlay` | `_user_base` 끝 | GDPR · 팝업 | 쿠키 동의 배너·공지 팝업 레이어가 뜨지 않는다 |
 | `user_global_footer` | `_user_base` 푸터 바로 뒤 | 쇼핑몰(사업자 정보 — 상호·사업자번호·통신판매업 신고번호 등 법정 표시) | 쇼핑몰 사업자 정보 등 푸터 아래 정보 영역을 붙일 곳이 없다 |
@@ -554,6 +570,7 @@ v1.17.0 이전: modals 내부의 extension_point는 처리되지 않았음
 
 - `html_editor` 의 props(7.1.5): `name`·`content`/`value`·`isHtml`·`multilingual`·`placeholder`·`label`·`rows`·`disabled`/`readOnly`·`showHtmlModeToggle`, 그리고 **`mediaUpload`** — 본문 미디어 업로드 계약(`ContentMediaUploadTarget` 또는 `null`). 편집기 플러그인은 이 값을 읽기만 하고, 없으면 종전 동작이다. 형식·서버 도구는 [본문 미디어 업로드 계약](content-media.md).
 - `attachment_uploader` 의 props(7.2.0): **`uploader`** — 첨부 업로더 계약(버전 1: 업로드 주소·정책·컬렉션·초기 파일·업로드 신호 이름 등). 기본 업로더는 `default` 에 있고, 업로더 플러그인은 `mode="replace"` 로 바꾼다. 관리자 템플릿의 같은 자리(환경설정 일반·SEO)와 모듈·플러그인 화면 전체 목록, 플러그인 규약은 [첨부 업로더 확장점](attachment-uploader.md).
+- 페이지 노출 자리(`home_content_top`·`home_content_bottom`) 목록은 고정이 아니다 — 확장이 필터 `sirsoft-page.placement.registered_positions` 로 자리를 더하고, 화면 레이아웃에 그 자리 키와 같은 이름의 빈 확장점을 두면 페이지 모듈이 내장 자리와 같은 출력으로 채운다. 쇼핑몰 메인이나 게시판 목록 본문에 같은 자리가 필요하면 같은 모양으로 연다. 7.2.1 이전 기본 템플릿을 복사해 만든 템플릿에는 이 자리가 없어 올린 페이지가 오류 없이 보이지 않을 뿐이며, 홈 레이아웃 본문 맨 앞과 맨 뒤에 위 확장점을 넣으면 된다(호환 심은 없다). 계약은 페이지 모듈 문서 「다른 확장이 자리를 더할 때」.
 - 슬롯형 확장점은 `<extension-point name="…"><default/></extension-point>` 로 둔다. 주입이 없으면 아무것도 그리지 않는다.
 - 메뉴 겹침(`home_hero`·`shop_hero` 를 여는 템플릿 선택 계약, 7.2.0+): 맨 위 배너가 `<html data-header-overlay="dark|light">`(배너 바탕 밝기)를 달면 템플릿은 보이는 헤더 높이를 `--g7-header-height`(px)로 문서 뿌리에 알리고, 배너 자리를 그만큼 위로 당겨 헤더를 배너 위에 투명하게 겹친다(글자는 dark → 흰색, light → 검은색, 스크롤하면 원래 배경). 배너는 이 값만큼 문구를 아래에서 시작한다. 지원하지 않는 템플릿은 아무것도 하지 않으면 된다 — 변수가 없어 배너가 겹침 없이 그려진다. sirsoft-basic 구현: `templates/_bundled/sirsoft-basic/src/support/headerOverlay.ts`·`templates/_bundled/sirsoft-basic/src/styles/main.css`.
 - 모달 안의 목록(예: 탈퇴 경고)은 노드 id 를 겨냥하는 Overlay 가 닿지 않으므로 확장점으로 연다.

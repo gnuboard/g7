@@ -423,4 +423,19 @@ class PageRepository implements PageRepositoryInterface
 
         return empty($locales) ? [app()->getLocale()] : array_values($locales);
     }
+
+    /**
+     * 주어진 슬러그 가운데 발행된 페이지의 슬러그만 반환합니다.
+     *
+     * @param  array<int, string>  $slugs  슬러그 목록
+     * @return array<int, string> 발행된 슬러그
+     */
+    public function publishedSlugs(array $slugs): array
+    {
+        if ($slugs === []) {
+            return [];
+        }
+
+        return Page::query()->whereIn('slug', $slugs)->where('published', true)->pluck('slug')->all();
+    }
 }

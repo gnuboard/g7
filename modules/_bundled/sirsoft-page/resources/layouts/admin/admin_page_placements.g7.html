@@ -1,0 +1,659 @@
+<!-- 관리자 「페이지 › 화면 노출」 화면 — 사이트 화면의 자리마다 어떤 페이지를 어떤 순서와 모양으로 내보낼지 정한다. 자리는 박지 않고 서버가 준 자리 목록으로 탭을 그리며, 보는 자리는 주소(?position=)가 정본이라 새로고침해도 같은 자리가 열린다 -->
+<layout name="admin_page_placements" version="1.0.0" extends="_admin_base">
+  <meta title="$t:sirsoft-page.admin.placement.page_title" description="$t:sirsoft-page.admin.placement.page_description"/>
+  <!-- 자리 목록 — 등록된 자리(이름, 상한, 올린 수, 지금 템플릿에 그 자리가 있는지)와 항목이 남은 등록되지 않은 자리, 그리고 저장 권한. 탭 줄과 상한 판정이 이 응답으로 그려진다. 권한이 없으면(403) 본문을 오류 화면으로 바꾸고, 그 밖의 실패는 빈 값으로 받아 다시 받기 안내를 띄운다 -->
+  <data-source id="placementPositions" label_key="$t:sirsoft-page.editor.data_source.placementPositions" type="api" endpoint="/api/modules/sirsoft-page/admin/placements/positions" method="GET" :auto_fetch="true" :auth_required="true">
+    <error-handling>
+      <on-code code="403">
+        <show-error-page target="content"/>
+      </on-code>
+    </error-handling>
+    <fallback :data="null"/>
+  </data-source>
+  <!-- 지금 보는 자리에 올린 항목(순서대로). 자리는 주소의 position 을 그대로 보내고, 없으면 서버가 첫 자리를 고른다. 다시 받을 때마다 끌어 놓은 임시 순서를 지워 서버 값으로 돌아간다 -->
+  <data-source id="placements" label_key="$t:sirsoft-page.editor.data_source.placements" type="api" endpoint="/api/modules/sirsoft-page/admin/placements" method="GET" :auto_fetch="true" :auth_required="true">
+    <params position="{{query.position}}"/>
+    <fallback :data="null"/>
+    <!-- 실패는 화면 안 안내(목록 자리)가 알리므로 시스템 토스트를 겹쳐 띄우지 않는다 -->
+    <error-handling>
+      <default>
+        <suppress/>
+      </default>
+    </error-handling>
+    <success>
+      <set-state target="global" :pagePlacementOverride="null"/>
+    </success>
+  </data-source>
+  <computed name="positionDefs">{{Array.isArray(placementPositions?.data?.positions) ? placementPositions.data.positions : []}}</computed>
+  <computed name="currentPosition">{{query.position || (_computed.positionDefs[0]?.key ?? '')}}</computed>
+  <computed name="currentDef">{{_computed.positionDefs.find(p =&gt; p.key === _computed.currentPosition) ?? null}}</computed>
+  <computed name="positionsFailed">{{placementPositions !== undefined &amp;&amp; !Array.isArray(placementPositions?.data?.positions)}}</computed>
+  <computed name="canWrite">{{placementPositions?.data?.abilities?.can_update === true}}</computed>
+  <computed name="isUnregistered">{{_computed.currentDef?.registered === false}}</computed>
+  <computed name="items">{{(_global.pagePlacementOverride?.position === _computed.currentPosition ? _global.pagePlacementOverride.items : (placements?.data?.position === _computed.currentPosition ? placements.data.items : null)) ?? []}}</computed>
+  <computed name="limit">{{Number(_computed.currentDef?.limit ?? 0)}}</computed>
+  <computed name="limitReached">{{!!_computed.currentDef &amp;&amp; !_computed.isUnregistered &amp;&amp; _computed.items.length &gt;= _computed.limit}}</computed>
+  <computed name="canAdd">{{_computed.canWrite &amp;&amp; !!_computed.currentDef &amp;&amp; !_computed.isUnregistered &amp;&amp; !_computed.limitReached}}</computed>
+  <computed name="addBlockedReason">{{!_computed.currentDef ? '' : (_computed.isUnregistered ? $t('sirsoft-page.admin.placement.add_blocked_unregistered') : (_computed.limitReached ? $t('sirsoft-page.admin.placement.limit_reached', {limit: _computed.limit}) : ''))}}</computed>
+  <computed name="selected">{{(_global.pagePlacementSelected ?? []).filter(id =&gt; _computed.items.some(i =&gt; i.id === id))}}</computed>
+  <computed name="positionTabs">{{_computed.positionDefs.map(p =&gt; ({id: p.key, href: '/admin/pages/placements?position=' + p.key, label: (p.registered === false ? $t('sirsoft-page.admin.placement.position.unregistered', {key: p.key}) : (p.label_key ? $t(p.label_key) : (p.label ?? p.key))) + ' (' + (p.count ?? 0) + ')'}))}}</computed>
+  <permissions>
+    <permission>sirsoft-page.pages.read</permission>
+  </permissions>
+  <transition-overlay>
+    <wait-for>placementPositions</wait-for>
+  </transition-overlay>
+  <init>
+    <!-- 들어올 때마다 앞 화면에서 남은 선택, 임시 순서, 창 상태를 비운다 -->
+    <set-state target="global" :pagePlacementSelected="[]" :pagePlacementOverride="null" :pagePlacementBusy="null" :pagePlacementEdit="null" :pagePlacementEditSaving="false" :pagePlacementEditError="null" :pagePlacementAdd="null" :pagePlacementDetach="null" :pagePlacementDetaching="false"/>
+  </init>
+  <slot name="content">
+    <div data-ref="page_placements_content" class="page-admin-page-content-fluid">
+      <responsive on="portable" class="page-admin-page-content-fluid-compact"/>
+      <page-header data-type="composite" data-ref="page_header" title="$t:sirsoft-page.admin.page.title" description="$t:sirsoft-page.admin.placement.description">
+        <button type="button" data-if="{{_computed.canWrite}}" data-ref="placement_add_button" data-testid="page-placement-add" class="{{_computed.canAdd ? 'page-btn page-btn-primary' : 'page-btn page-btn-primary page-placement-disabled'}}" disabled="{{!_computed.canAdd}}" title="{{_computed.addBlockedReason}}">
+          <on type="click">
+            <!-- 페이지 올리기 창 — 열 때 후보 목록(관리자 페이지 목록 API, 20건)을 받아 두고 검색어와 선택을 비운다 -->
+            <sequence>
+              <set-state target="global">
+                <field name="pagePlacementAdd">
+                  <field name="keyword" value=""/>
+                  <field name="candidates" :value="[]"/>
+                  <field name="loading" :value="true"/>
+                  <field name="failed" :value="false"/>
+                  <field name="pageId" :value="null"/>
+                  <field name="error" :value="null"/>
+                  <field name="saving" :value="false"/>
+                </field>
+              </set-state>
+              <open-modal target="page_placement_add_modal"/>
+              <action-ref name="searchPlacementCandidates"/>
+            </sequence>
+          </on>
+          <icon name="plus" size="sm"/>
+          <span>$t:sirsoft-page.admin.placement.add</span>
+        </button>
+      </page-header>
+      <!-- 화면 묶음 탭 — 「페이지」 메뉴 아래의 목록과 화면 노출을 오간다(메뉴는 늘리지 않는다) -->
+      <tab-navigation data-type="composite" data-ref="page_section_tabs" aria-label="$t:sirsoft-page.admin.placement.section_tabs.label" activeTabId="placements" variant="default" class="page:mb-4">
+        <prop name="tabs">
+          <item id="list" href="/admin/pages" label="$t:sirsoft-page.admin.placement.section_tabs.list"/>
+          <item id="placements" href="/admin/pages/placements" label="$t:sirsoft-page.admin.placement.section_tabs.placements"/>
+        </prop>
+        <on type="change" event="onTabChange">
+          <!-- 두 화면을 오갈 때 목록의 검색·필터·쪽 번호를 주소에 실은 채 옮긴다 — 화면 노출을 보고 돌아와도 보던 목록 그대로다 -->
+          <switch on="{{$args[0]}}">
+            <case when="list">
+              <navigate path="/admin/pages" :mergeQuery="true">
+                <query/>
+              </navigate>
+            </case>
+            <default>
+              <navigate path="/admin/pages/placements" :mergeQuery="true">
+                <query/>
+              </navigate>
+            </default>
+          </switch>
+        </on>
+      </tab-navigation>
+      <!-- 자리 목록을 받지 못함 — 탭을 그릴 수 없으므로 다시 받기를 권한다. 아래 카드는 자리 목록을 받은 뒤에만 그린다 -->
+      <div data-ref="positions_failed" data-if="{{_computed.positionsFailed}}" role="alert" class="page-alert-warning page:mb-4">
+        <icon name="triangle-exclamation" class="page:text-amber-600 page:dark:text-amber-400 page:flex-shrink-0"/>
+        <p class="page:text-sm page-tone-warning page:flex-1">$t:sirsoft-page.admin.placement.positions_failed</p>
+        <button type="button" data-ref="positions_retry" class="page-btn page-btn-sm page-btn-secondary">
+          <on type="click">
+            <refetch-data-source dataSourceId="placementPositions"/>
+          </on>
+          <span>$t:sirsoft-page.admin.placement.retry</span>
+        </button>
+      </div>
+      <div data-ref="placement_card" data-if="{{Array.isArray(placementPositions?.data?.positions)}}" class="page-admin-card page:flex-col">
+        <!-- 자리 탭 — 자리 전환은 탭이다(목록 위 선택 상자를 두지 않는다). 서버가 준 순서대로 그리고 괄호 안은 그 자리에 올린 항목 수다. 자리가 늘면 줄을 바꾸지 않고 가로로 민다 -->
+        <div data-ref="placement_tabs_scroll" class="page:overflow-x-auto page:mb-4">
+          <tab-navigation data-type="composite" data-ref="placement_position_tabs" aria-label="$t:sirsoft-page.admin.placement.position.tabs_label" tabs="{{_computed.positionTabs}}" activeTabId="{{_computed.currentPosition}}" variant="default" class="page:whitespace-nowrap">
+            <on type="change" event="onTabChange">
+              <!-- 자리를 옮긴다 — 앞 자리에서 고른 항목이 새 자리의 일괄 변경에 섞이지 않게 선택과 임시 순서를 비우고 주소의 position 을 바꾼다 -->
+              <sequence>
+                <set-state target="global" :pagePlacementSelected="[]" :pagePlacementOverride="null"/>
+                <navigate path="/admin/pages/placements" :mergeQuery="true" :replace="true">
+                  <query position="{{$args[0]}}"/>
+                </navigate>
+              </sequence>
+            </on>
+          </tab-navigation>
+        </div>
+        <!-- 등록된 자리가 하나도 없음 -->
+        <p data-ref="positions_empty" data-if="{{placementPositions !== undefined &amp;&amp; _computed.positionDefs.length === 0}}" role="status" class="page-text-muted page:py-6 page:text-center">$t:sirsoft-page.admin.placement.positions_empty</p>
+        <!-- 등록되지 않은 자리 — 자리를 더한 확장이 꺼져 있다. 올린 항목은 남아 있지만 사이트에 나가지 않고, 여기서는 확인하고 뺄 수만 있다 -->
+        <div data-ref="unregistered_notice" data-if="{{_computed.isUnregistered}}" role="status" class="page-alert-warning page:mb-4">
+          <icon name="triangle-exclamation" class="page:text-amber-600 page:dark:text-amber-400 page:flex-shrink-0"/>
+          <p class="page:text-sm page-tone-warning">$t:sirsoft-page.admin.placement.unregistered_notice</p>
+        </div>
+        <!-- 지금 쓰는 사이트 템플릿에 이 자리(확장점)가 없음 — 올려도 사이트에 보이지 않는다 -->
+        <div data-ref="not_in_template_notice" data-if="{{!!_computed.currentDef &amp;&amp; !_computed.isUnregistered &amp;&amp; _computed.currentDef.in_template === false}}" role="status" class="page-alert-warning page:mb-4">
+          <icon name="triangle-exclamation" class="page:text-amber-600 page:dark:text-amber-400 page:flex-shrink-0"/>
+          <p class="page:text-sm page-tone-warning">$t:sirsoft-page.admin.placement.not_in_template</p>
+        </div>
+        <!-- 자리 안내 — 지금 템플릿에서 자리를 찾았을 때 -->
+        <div data-ref="position_hint" data-if="{{!!_computed.currentDef &amp;&amp; !_computed.isUnregistered &amp;&amp; _computed.currentDef.in_template !== false}}" class="page-alert-info page:mb-4">
+          <icon name="circle-info" class="page:text-blue-600 page:dark:text-blue-400 page:flex-shrink-0"/>
+          <p class="page:text-sm page-tone-info">$t:sirsoft-page.admin.placement.position_hint</p>
+        </div>
+        <!-- 목록 머리글 — 지금 사이트에 나가는 수와 상한. 항목을 받기 전에는 그리지 않는다(받기 전 「0개」가 먼저 보이지 않게) -->
+        <div data-ref="placement_list_header" data-if="{{!!_computed.currentDef &amp;&amp; placements !== undefined}}" class="page-flex-between page:flex-wrap page:gap-2 page:mb-3">
+          <span data-ref="placement_active_count" class="page-text-secondary page:text-sm">{{$t('sirsoft-page.admin.placement.active_count', {count: _computed.items.filter(i =&gt; i.is_active).length})}}</span>
+          <span data-ref="placement_limit_count" data-if="{{!_computed.isUnregistered}}" class="page-text-muted page:text-sm page:tabular-nums">{{$t('sirsoft-page.admin.placement.limit_count', {count: _computed.items.length, limit: _computed.limit})}}</span>
+        </div>
+        <!-- 일괄 변경 줄 — 고른 항목이 있을 때만 그린다. 페이지 목록의 일괄 발행 줄과 같은 자리, 같은 모양이다. 등록되지 않은 자리에서는 빼기만 된다 -->
+        <div data-ref="placement_bulk_bar" data-if="{{_computed.canWrite &amp;&amp; _computed.selected.length &gt; 0}}" data-testid="page-placement-bulk-bar" class="page-bulk-actions-bar">
+          <span data-ref="placement_selected_count" class="page-text-body page:font-medium">{{$t('sirsoft-page.admin.placement.bulk.selected', {count: _computed.selected.length})}}</span>
+          <span class="page-text-label-subtle">$t:sirsoft-page.admin.placement.bulk.label</span>
+          <div data-ref="placement_bulk_buttons" class="page:flex page:gap-2">
+            <button data-ref="placement_bulk_activate" data-if="{{!_computed.isUnregistered}}" type="button" :lockRepeatClick="true" class="page-btn page-btn-sm page-btn-success" disabled="{{!!_global.pagePlacementBusy}}">
+              <on type="click">
+                <!-- 고른 항목을 한 번에 켠다 — 성공하면 선택을 비우고 목록과 탭 숫자를 다시 받는다. 실패는 사유를 알린다 -->
+                <sequence if="{{!_global.pagePlacementBusy}}">
+                  <set-state target="global" pagePlacementBusy="bulk"/>
+                  <api-call :auth_required="true" target="/api/modules/sirsoft-page/admin/placements" method="PATCH">
+                    <body ids="{{_computed.selected}}" action="activate"/>
+                    <success>
+                      <!-- 목록을 다시 받은 뒤에 잠금을 푼다 — 먼저 풀면 받는 동안 행 스위치가 옛 값으로 눌린다 -->
+                      <refetch-data-source dataSourceId="placements" :sync="true"/>
+                      <set-state target="global" :pagePlacementBusy="null" :pagePlacementSelected="[]"/>
+                      <refetch-data-source dataSourceId="placementPositions"/>
+                      <toast type="success" message="{{response.message}}"/>
+                    </success>
+                    <fail>
+                      <set-state target="global" :pagePlacementBusy="null"/>
+                      <toast type="error" message="{{error.errors?.ids?.[0] ?? error.message ?? $t('sirsoft-page.admin.placement.save_failed')}}"/>
+                    </fail>
+                  </api-call>
+                </sequence>
+              </on>
+              <span>$t:sirsoft-page.admin.placement.bulk.activate</span>
+            </button>
+            <button data-ref="placement_bulk_deactivate" data-if="{{!_computed.isUnregistered}}" type="button" :lockRepeatClick="true" class="page-btn page-btn-sm page-btn-neutral" disabled="{{!!_global.pagePlacementBusy}}">
+              <on type="click">
+                <!-- 고른 항목을 한 번에 끈다 — 사이트에서 내려가고 순서와 설정은 남는다 -->
+                <sequence if="{{!_global.pagePlacementBusy}}">
+                  <set-state target="global" pagePlacementBusy="bulk"/>
+                  <api-call :auth_required="true" target="/api/modules/sirsoft-page/admin/placements" method="PATCH">
+                    <body ids="{{_computed.selected}}" action="deactivate"/>
+                    <success>
+                      <!-- 목록을 다시 받은 뒤에 잠금을 푼다 — 먼저 풀면 받는 동안 행 스위치가 옛 값으로 눌린다 -->
+                      <refetch-data-source dataSourceId="placements" :sync="true"/>
+                      <set-state target="global" :pagePlacementBusy="null" :pagePlacementSelected="[]"/>
+                      <refetch-data-source dataSourceId="placementPositions"/>
+                      <toast type="success" message="{{response.message}}"/>
+                    </success>
+                    <fail>
+                      <set-state target="global" :pagePlacementBusy="null"/>
+                      <toast type="error" message="{{error.errors?.ids?.[0] ?? error.message ?? $t('sirsoft-page.admin.placement.save_failed')}}"/>
+                    </fail>
+                  </api-call>
+                </sequence>
+              </on>
+              <span>$t:sirsoft-page.admin.placement.bulk.deactivate</span>
+            </button>
+            <button data-ref="placement_bulk_detach" type="button" class="page-btn page-btn-sm page-btn-danger" disabled="{{!!_global.pagePlacementBusy}}">
+              <on type="click">
+                <!-- 고른 항목 빼기 — 되돌릴 수 없으므로 확인 창을 거친다 -->
+                <sequence>
+                  <set-state target="global">
+                    <field name="pagePlacementDetach">
+                      <field name="ids" value="{{_computed.selected}}"/>
+                      <field name="title" value=""/>
+                    </field>
+                  </set-state>
+                  <open-modal target="page_placement_detach_modal"/>
+                </sequence>
+              </on>
+              <span>$t:sirsoft-page.admin.placement.bulk.detach</span>
+            </button>
+          </div>
+        </div>
+        <!-- 받는 중 -->
+        <p data-ref="placement_list_loading" data-if="{{!!_computed.currentDef &amp;&amp; placements === undefined}}" role="status" class="page-text-muted page:py-6 page:text-center">$t:sirsoft-page.admin.placement.loading</p>
+        <!-- 항목을 받지 못함 -->
+        <div data-ref="placement_list_failed" data-if="{{!!_computed.currentDef &amp;&amp; placements !== undefined &amp;&amp; !placements?.data}}" role="alert" class="page-alert-warning page:mb-4">
+          <icon name="triangle-exclamation" class="page:text-amber-600 page:dark:text-amber-400 page:flex-shrink-0"/>
+          <p class="page:text-sm page-tone-warning page:flex-1">$t:sirsoft-page.admin.placement.list_failed</p>
+          <button type="button" data-ref="placement_list_retry" class="page-btn page-btn-sm page-btn-secondary">
+            <on type="click">
+              <refetch-data-source dataSourceId="placements"/>
+            </on>
+            <span>$t:sirsoft-page.admin.placement.retry</span>
+          </button>
+        </div>
+        <!-- 올린 항목이 없음 -->
+        <p data-ref="placement_list_empty" data-if="{{!!_computed.currentDef &amp;&amp; !!placements?.data &amp;&amp; _computed.items.length === 0}}" role="status" class="page-text-muted page:py-8 page:text-center">$t:sirsoft-page.admin.placement.empty</p>
+        <!-- 항목 목록 — 손잡이를 끌거나 화살표 단추로 순서를 바꾸면 바로 저장한다. 수정 권한이 없거나 등록되지 않은 자리면 손잡이와 화살표를 그리지 않는다 -->
+        <div data-ref="placement_list" data-if="{{_computed.items.length &gt; 0}}" class="page:divide-y page:divide-gray-200 page:dark:divide-gray-700 page:border page:border-gray-200 page:dark:border-gray-700 page:rounded-lg">
+          <sortable source="{{_computed.items.map((r, i) =&gt; ({...r, _idx: i}))}}" item-var="row" item-key="id" index-var="rIdx" strategy="verticalList" handle="[data-drag-handle]"/>
+          <item-template>
+            <div data-testid="page-placement-row-{{row.id}}" data-placement-active="{{row.is_active ? 'true' : 'false'}}" class="page:flex page:flex-wrap page:items-center page:gap-3 page:px-3 page:py-3 page:bg-white page:dark:bg-gray-800">
+              <input data-if="{{_computed.canWrite &amp;&amp; row.abilities?.can_update === true}}" type="checkbox" :autoBinding="false" data-testid="page-placement-check-{{row.id}}" aria-label="{{$t('sirsoft-page.admin.placement.row.select', {name: row.page?.title ?? row.id})}}" class="page:h-4 page:w-4 page:rounded page:text-blue-600 page:flex-shrink-0" checked="{{(_global.pagePlacementSelected ?? []).includes(row.id)}}">
+                <on type="change">
+                  <!-- 행 고르기 — 고른 id 묶음은 일괄 변경 줄과 확인 창이 함께 읽어 전역에 둔다 -->
+                  <set-state target="global" pagePlacementSelected="{{$event.target.checked ? [...(_global.pagePlacementSelected ?? []).filter(id =&gt; id !== row.id), row.id] : (_global.pagePlacementSelected ?? []).filter(id =&gt; id !== row.id)}}"/>
+                </on>
+              </input>
+              <div data-if="{{_computed.canWrite &amp;&amp; !_computed.isUnregistered}}" :data-drag-handle="true" aria-hidden="true" title="{{$t('sirsoft-page.admin.placement.row.drag', {name: row.page?.title ?? row.id})}}" class="page-placement-handle page:flex page:items-center page:text-gray-400 page:dark:text-gray-500 page:flex-shrink-0">
+                <icon name="fa-solid fa-grip-vertical" class="page:text-sm"/>
+              </div>
+              <span class="page:w-6 page:text-right page:text-sm page:tabular-nums page-text-muted page:flex-shrink-0">{{row._idx + 1}}</span>
+              <div class="page:flex-1 page:min-w-[160px]">
+                <div class="page:flex page:flex-wrap page:items-center page:gap-2">
+                  <span data-testid="page-placement-title-{{row.id}}" class="page:font-medium page:text-gray-900 page:dark:text-white page:break-all">{{row.page?.title ?? $t('sirsoft-page.admin.placement.row.page_missing')}}</span>
+                  <a data-if="{{!!row.page?.url}}" href="{{row.page?.url}}" target="_blank" rel="noopener noreferrer" class="page:text-xs page-text-muted page:hover:text-blue-600 page:dark:hover:text-blue-400 page:hover:underline page:break-all">{{row.page?.url}}</a>
+                  <span data-if="{{row.page?.published === false}}" class="page-badge page-badge-gray">$t:sirsoft-page.admin.placement.row.unpublished</span>
+                </div>
+                <p class="page:text-xs page-text-muted page:mt-1">{{[row.show_title ? $t('sirsoft-page.admin.placement.summary.title_on') : $t('sirsoft-page.admin.placement.summary.title_off'), row.show_more_link ? $t('sirsoft-page.admin.placement.summary.more_on') : $t('sirsoft-page.admin.placement.summary.more_off'), row.max_height == null ? $t('sirsoft-page.admin.placement.summary.height_none') : $t('sirsoft-page.admin.placement.summary.height_px', {px: row.max_height}), row.empty_locale === 'fallback' ? $t('sirsoft-page.admin.placement.summary.empty_fallback') : $t('sirsoft-page.admin.placement.summary.empty_hide')].join(' · ')}}</p>
+              </div>
+              <div class="page:flex page:items-center page:gap-2 page:flex-shrink-0">
+                <!-- 조회 전용이거나 등록되지 않은 자리, 또는 그 페이지를 고칠 수 없는 항목(서버가 항목마다 준 abilities)이면 스위치 대신 상태만 보인다 -->
+                <span data-if="{{!_computed.canWrite || _computed.isUnregistered || row.abilities?.can_update !== true}}" class="{{row.is_active ? 'page-badge page-badge-green' : 'page-badge page-badge-gray'}}">{{row.is_active ? $t('sirsoft-page.admin.placement.row.active') : $t('sirsoft-page.admin.placement.row.inactive')}}</span>
+                <toggle data-if="{{_computed.canWrite &amp;&amp; !_computed.isUnregistered &amp;&amp; row.abilities?.can_update === true}}" data-type="composite" id="{{'page_placement_active_' + row.id}}" checked="{{row.is_active === true}}" ariaLabel="{{$t('sirsoft-page.admin.placement.row.active_label', {name: row.page?.title ?? row.id})}}" size="sm" :awaitConfirmation="true" pending="{{_global.pagePlacementBusy === 'active:' + row.id}}" disabled="{{!!_global.pagePlacementBusy}}">
+                  <on type="change">
+                    <!-- 켜짐 스위치 — 지금 값의 반대를 보내고, 성공하면 목록을 다시 받아 스위치가 서버 값으로 바뀐다(누른다고 스스로 바뀌지 않는다). 실패하면 그대로 두고 사유를 알린다 -->
+                    <sequence if="{{!_global.pagePlacementBusy}}">
+                      <set-state target="global" pagePlacementBusy="{{'active:' + row.id}}"/>
+                      <api-call :auth_required="true" target="/api/modules/sirsoft-page/admin/placements/{{row.id}}" method="PUT">
+                        <body is_active="{{!row.is_active}}"/>
+                        <success>
+                          <refetch-data-source dataSourceId="placements" :sync="true"/>
+                          <refetch-data-source dataSourceId="placementPositions"/>
+                          <set-state target="global" :pagePlacementBusy="null"/>
+                          <toast type="success" message="{{response.message}}"/>
+                        </success>
+                        <fail>
+                          <set-state target="global" :pagePlacementBusy="null"/>
+                          <toast type="error" message="{{error.errors?.is_active?.[0] ?? error.message ?? $t('sirsoft-page.admin.placement.save_failed')}}"/>
+                        </fail>
+                      </api-call>
+                    </sequence>
+                  </on>
+                </toggle>
+                <button data-if="{{_computed.canWrite &amp;&amp; !_computed.isUnregistered}}" data-testid="page-placement-up-{{row.id}}" type="button" aria-label="{{$t('sirsoft-page.admin.placement.row.move_up', {name: row.page?.title ?? row.id})}}" class="page-btn-icon page:disabled:opacity-40 page:disabled:cursor-not-allowed" disabled="{{!!_global.pagePlacementBusy || row._idx === 0}}">
+                  <on type="click">
+                    <!-- 한 칸 위로 — 이웃과 자리를 바꾼 임시 순서를 세우고 바로 저장한다(끌기를 못 쓰는 키보드와 휴대폰용) -->
+                    <sequence if="{{!_global.pagePlacementBusy}}">
+                      <set-state target="global" pagePlacementBusy="reorder">
+                        <field name="pagePlacementOverride">
+                          <field name="position" value="{{_computed.currentPosition}}"/>
+                          <field name="items" value="{{_computed.items.map((r, i, a) =&gt; i === row._idx - 1 ? a[row._idx] : (i === row._idx ? a[row._idx - 1] : r))}}"/>
+                        </field>
+                      </set-state>
+                      <action-ref name="submitPlacementOrder"/>
+                    </sequence>
+                  </on>
+                  <icon name="fa-solid fa-chevron-up" class="page:text-xs"/>
+                </button>
+                <button data-if="{{_computed.canWrite &amp;&amp; !_computed.isUnregistered}}" data-testid="page-placement-down-{{row.id}}" type="button" aria-label="{{$t('sirsoft-page.admin.placement.row.move_down', {name: row.page?.title ?? row.id})}}" class="page-btn-icon page:disabled:opacity-40 page:disabled:cursor-not-allowed" disabled="{{!!_global.pagePlacementBusy || row._idx === _computed.items.length - 1}}">
+                  <on type="click">
+                    <!-- 한 칸 아래로 — 위와 같은 저장 흐름이고 방향만 다르다 -->
+                    <sequence if="{{!_global.pagePlacementBusy}}">
+                      <set-state target="global" pagePlacementBusy="reorder">
+                        <field name="pagePlacementOverride">
+                          <field name="position" value="{{_computed.currentPosition}}"/>
+                          <field name="items" value="{{_computed.items.map((r, i, a) =&gt; i === row._idx ? a[row._idx + 1] : (i === row._idx + 1 ? a[row._idx] : r))}}"/>
+                        </field>
+                      </set-state>
+                      <action-ref name="submitPlacementOrder"/>
+                    </sequence>
+                  </on>
+                  <icon name="fa-solid fa-chevron-down" class="page:text-xs"/>
+                </button>
+                <button data-if="{{_computed.canWrite &amp;&amp; !_computed.isUnregistered &amp;&amp; row.abilities?.can_update === true}}" data-testid="page-placement-settings-{{row.id}}" type="button" class="page-btn page-btn-sm page-btn-secondary" disabled="{{!!_global.pagePlacementBusy}}">
+                  <on type="click">
+                    <!-- 항목 설정 창 — 이 항목의 지금 값을 작업본으로 옮겨 연다. 높이는 「제한 없음」과 숫자 입력 두 갈래로 나눠 담는다 -->
+                    <sequence>
+                      <set-state target="global" :pagePlacementEditSaving="false" :pagePlacementEditError="null">
+                        <field name="pagePlacementEdit">
+                          <field name="id" value="{{row.id}}"/>
+                          <field name="title" value="{{row.page?.title ?? ''}}"/>
+                          <field name="show_title" value="{{row.show_title === true}}"/>
+                          <field name="show_more_link" value="{{row.show_more_link === true}}"/>
+                          <field name="limited" value="{{row.max_height != null}}"/>
+                          <field name="max_height" value="{{row.max_height ?? 320}}"/>
+                          <field name="empty_locale" value="{{row.empty_locale === 'fallback' ? 'fallback' : 'hide'}}"/>
+                        </field>
+                      </set-state>
+                      <open-modal target="page_placement_settings_modal"/>
+                    </sequence>
+                  </on>
+                  <span>$t:sirsoft-page.admin.placement.row.settings</span>
+                </button>
+                <button data-if="{{_computed.canWrite &amp;&amp; row.abilities?.can_update === true}}" data-testid="page-placement-detach-{{row.id}}" type="button" class="page-btn page-btn-sm page-btn-danger" disabled="{{!!_global.pagePlacementBusy}}">
+                  <on type="click">
+                    <!-- 이 항목 빼기 — 확인 창을 거친다. 페이지 자체는 지워지지 않는다 -->
+                    <sequence>
+                      <set-state target="global">
+                        <field name="pagePlacementDetach">
+                          <field name="ids" value="{{[row.id]}}"/>
+                          <field name="title" value="{{row.page?.title ?? ''}}"/>
+                        </field>
+                      </set-state>
+                      <open-modal target="page_placement_detach_modal"/>
+                    </sequence>
+                  </on>
+                  <span>$t:sirsoft-page.admin.placement.row.detach</span>
+                </button>
+              </div>
+            </div>
+          </item-template>
+          <on event="onSortEnd">
+            <!-- 끌어 놓은 순서를 화면에 먼저 반영하고 바로 저장한다 — 성공하면 서버가 준 순서로 다시 받고, 실패하면 임시 순서를 지워 원래대로 되돌린다 -->
+            <sequence if="{{!_global.pagePlacementBusy}}">
+              <set-state target="global" pagePlacementBusy="reorder">
+                <field name="pagePlacementOverride">
+                  <field name="position" value="{{_computed.currentPosition}}"/>
+                  <field name="items" value="{{$sortedItems}}"/>
+                </field>
+              </set-state>
+              <action-ref name="submitPlacementOrder"/>
+            </sequence>
+          </on>
+        </div>
+        <!-- 목록 아래 — 올리기 단추와 상한. 상한에 닿았거나 등록되지 않은 자리면 단추를 잠그고 흐리게 하며 사유를 글로 보인다. 항목을 받기 전에는 그리지 않는다 -->
+        <div data-ref="placement_list_footer" data-if="{{!!_computed.currentDef &amp;&amp; placements !== undefined}}" class="page:flex page:flex-wrap page:items-center page:gap-3 page:mt-4">
+          <button type="button" data-if="{{_computed.canWrite}}" data-ref="placement_add_button_bottom" data-testid="page-placement-add-bottom" class="{{_computed.canAdd ? 'page-btn page-btn-secondary' : 'page-btn page-btn-secondary page-placement-disabled'}}" disabled="{{!_computed.canAdd}}">
+            <on type="click">
+              <!-- 머리글의 올리기 단추와 같은 창을 연다 -->
+              <sequence>
+                <set-state target="global">
+                  <field name="pagePlacementAdd">
+                    <field name="keyword" value=""/>
+                    <field name="candidates" :value="[]"/>
+                    <field name="loading" :value="true"/>
+                    <field name="failed" :value="false"/>
+                    <field name="pageId" :value="null"/>
+                    <field name="error" :value="null"/>
+                    <field name="saving" :value="false"/>
+                  </field>
+                </set-state>
+                <open-modal target="page_placement_add_modal"/>
+                <action-ref name="searchPlacementCandidates"/>
+              </sequence>
+            </on>
+            <icon name="plus" size="sm"/>
+            <span>$t:sirsoft-page.admin.placement.add</span>
+          </button>
+          <span data-ref="placement_add_blocked_reason" data-if="{{_computed.canWrite &amp;&amp; !!_computed.addBlockedReason}}" data-testid="page-placement-add-reason" role="status" class="page:text-sm page-tone-warning">{{_computed.addBlockedReason}}</span>
+          <span data-ref="placement_read_only_hint" data-if="{{!_computed.canWrite}}" class="page:text-sm page-text-muted">$t:sirsoft-page.admin.placement.read_only</span>
+        </div>
+        <p data-ref="placement_editor_hint" class="page-form-hint page:mt-4">$t:sirsoft-page.admin.placement.editor_hint</p>
+      </div>
+    </div>
+  </slot>
+  <!-- 임시 순서를 서버에 저장한다 — 그 자리 항목 id 전체를 새 순서로 보낸다. 성공하면 목록을 다시 받고(받으면 임시 순서가 지워진다), 실패하면 임시 순서를 지워 원래 순서로 돌아가며 사유를 알린다 -->
+  <action name="submitPlacementOrder">
+    <api-call :auth_required="true" target="/api/modules/sirsoft-page/admin/placements/reorder" method="PATCH">
+      <body position="{{_computed.currentPosition}}" ids="{{(_global.pagePlacementOverride?.items ?? []).map(i =&gt; i.id)}}"/>
+      <success>
+        <refetch-data-source dataSourceId="placements" :sync="true"/>
+        <set-state target="global" :pagePlacementBusy="null"/>
+        <toast type="success" message="{{response.message}}"/>
+      </success>
+      <fail>
+        <set-state target="global" :pagePlacementBusy="null" :pagePlacementOverride="null"/>
+        <toast type="error" message="{{error.errors?.ids?.[0] ?? error.errors?.position?.[0] ?? error.message ?? $t('sirsoft-page.admin.placement.save_failed')}}"/>
+      </fail>
+    </api-call>
+  </action>
+  <!-- 올릴 페이지 후보 찾기 — 관리자 페이지 목록 API 를 검색어로 부른다(제목과 주소 이름, 20건). 실패하면 후보를 비우고 창 안에 알린다 -->
+  <action name="searchPlacementCandidates">
+    <api-call :auth_required="true" target="/api/modules/sirsoft-page/admin/pages" method="GET">
+      <query filters[0][field]="all" filters[0][value]="{{String(_global.pagePlacementAdd?.keyword ?? '').trim().slice(0, 100)}}" filters[0][operator]="like" :per_page="20" :page="1"/>
+      <success>
+        <set-state target="global" pagePlacementAdd.candidates="{{response?.data?.data ?? []}}" :pagePlacementAdd.loading="false" :pagePlacementAdd.failed="false"/>
+      </success>
+      <fail>
+        <set-state target="global" :pagePlacementAdd.candidates="[]" :pagePlacementAdd.loading="false" :pagePlacementAdd.failed="true"/>
+      </fail>
+    </api-call>
+  </action>
+  <modal>
+    <!-- 페이지 올리기 창 — 후보를 찾아 하나 고른 뒤 올린다. 이미 이 자리에 있는 페이지는 고를 수 없다. 올리면 그 자리 맨 뒤에 놓인다 -->
+    <modal data-type="composite" data-ref="page_placement_add_modal" title="$t:sirsoft-page.admin.placement.add_modal.title" size="md">
+      <div data-ref="placement_add_content" class="page:flex page:flex-col page:gap-3">
+        <p class="page-text-label-subtle">{{$t('sirsoft-page.admin.placement.add_modal.description', {position: _computed.currentDef ? (_computed.currentDef.label_key ? $t(_computed.currentDef.label_key) : (_computed.currentDef.label ?? _computed.currentDef.key)) : ''})}}</p>
+        <div class="page:flex page:gap-2">
+          <input data-ref="placement_add_keyword" data-testid="page-placement-add-keyword" type="text" :autoBinding="false" aria-label="$t:sirsoft-page.admin.placement.add_modal.search_label" placeholder="$t:sirsoft-page.admin.placement.add_modal.search_placeholder" value="{{_global.pagePlacementAdd?.keyword ?? ''}}" class="page-input page:flex-1 page:min-w-[120px]">
+            <on type="change">
+              <set-state target="global" pagePlacementAdd.keyword="{{$event.target.value}}"/>
+            </on>
+            <on type="keypress" key="Enter">
+              <!-- Enter 로 찾기 — 입력값을 이벤트에서 직접 읽어 마지막 글자가 빠지지 않게 한다 -->
+              <sequence>
+                <set-state target="global" pagePlacementAdd.keyword="{{$event.target.value}}" :pagePlacementAdd.loading="true"/>
+                <action-ref name="searchPlacementCandidates"/>
+              </sequence>
+            </on>
+          </input>
+          <button type="button" data-ref="placement_add_search" class="page-btn page-btn-secondary" disabled="{{_global.pagePlacementAdd?.loading === true}}">
+            <on type="click">
+              <!-- 찾기 단추 — 상태에 쌓인 검색어로 후보를 다시 받는다 -->
+              <sequence>
+                <set-state target="global" :pagePlacementAdd.loading="true"/>
+                <action-ref name="searchPlacementCandidates"/>
+              </sequence>
+            </on>
+            <span>$t:sirsoft-page.admin.placement.add_modal.search</span>
+          </button>
+        </div>
+        <p data-if="{{_global.pagePlacementAdd?.loading === true}}" role="status" class="page-text-muted page:py-4 page:text-center">$t:sirsoft-page.admin.placement.loading</p>
+        <p data-if="{{_global.pagePlacementAdd?.failed === true}}" role="alert" class="page-form-error-xs page:block">$t:sirsoft-page.admin.placement.add_modal.search_failed</p>
+        <p data-if="{{_global.pagePlacementAdd?.loading !== true &amp;&amp; _global.pagePlacementAdd?.failed !== true &amp;&amp; (_global.pagePlacementAdd?.candidates ?? []).length === 0}}" role="status" class="page-text-muted page:py-4 page:text-center">$t:sirsoft-page.admin.placement.add_modal.no_results</p>
+        <div data-ref="placement_add_candidates" data-if="{{_global.pagePlacementAdd?.loading !== true &amp;&amp; (_global.pagePlacementAdd?.candidates ?? []).length &gt; 0}}" role="group" aria-label="$t:sirsoft-page.admin.placement.add_modal.candidates_label" class="page:max-h-[50vh] page:overflow-y-auto page:divide-y page:divide-gray-200 page:dark:divide-gray-700 page:border page:border-gray-200 page:dark:border-gray-700 page:rounded-lg">
+          <button data-each="cand in {{_global.pagePlacementAdd?.candidates ?? []}}" data-ref="placement_add_candidate_{{cand.id}}" data-testid="page-placement-candidate-{{cand.id}}" type="button" aria-pressed="{{_global.pagePlacementAdd?.pageId === cand.id ? 'true' : 'false'}}" disabled="{{_computed.items.some(i =&gt; i.page_id === cand.id)}}" class="{{'page:flex page:w-full page:flex-wrap page:items-center page:justify-start page:gap-2 page:px-3 page:py-3 page:text-left page:text-sm ' + (_computed.items.some(i =&gt; i.page_id === cand.id) ? 'page-placement-disabled page:bg-gray-50 page:dark:bg-gray-900' : (_global.pagePlacementAdd?.pageId === cand.id ? 'page:bg-blue-50 page:dark:bg-blue-900/30' : 'page:bg-white page:dark:bg-gray-800 page:hover:bg-gray-50 page:dark:hover:bg-gray-700'))}}">
+            <on type="click">
+              <!-- 후보 고르기 — 고르면 앞서 받은 오류 안내를 지운다 -->
+              <set-state target="global" pagePlacementAdd.pageId="{{cand.id}}" :pagePlacementAdd.error="null"/>
+            </on>
+            <span class="page:font-medium page:text-gray-900 page:dark:text-white page:break-all">{{cand.title ?? ''}}</span>
+            <span class="page:text-xs page-text-muted page:break-all">/page/{{cand.slug ?? ''}}</span>
+            <span data-if="{{cand.published !== true}}" class="page-badge page-badge-gray">$t:sirsoft-page.admin.placement.row.unpublished</span>
+            <span data-if="{{_computed.items.some(i =&gt; i.page_id === cand.id)}}" class="page-badge page-badge-gray">$t:sirsoft-page.admin.placement.add_modal.already</span>
+          </button>
+        </div>
+        <p class="page-form-hint">$t:sirsoft-page.admin.placement.add_modal.unpublished_hint</p>
+        <div data-ref="placement_add_error" data-if="{{!!_global.pagePlacementAdd?.error}}" role="alert" class="page-alert-danger">
+          <p class="page:text-sm page-tone-danger">{{_global.pagePlacementAdd?.error}}</p>
+        </div>
+      </div>
+      <footer>
+        <button type="button" class="page-btn page-btn-secondary" disabled="{{_global.pagePlacementAdd?.saving === true}}">
+          <on type="click">
+            <close-modal/>
+          </on>
+          <span>$t:common.cancel</span>
+        </button>
+        <button type="button" data-testid="page-placement-add-submit" :lockRepeatClick="true" class="{{(_global.pagePlacementAdd?.pageId == null) ? 'page-btn page-btn-primary page-placement-disabled' : 'page-btn page-btn-primary page-flex-center page:gap-1.5'}}" disabled="{{_global.pagePlacementAdd?.saving === true || _global.pagePlacementAdd?.pageId == null}}">
+          <on type="click">
+            <!-- 올리기 — 성공(201)하면 창을 닫고 목록과 탭 숫자를 다시 받는다. 상한 초과, 중복, 등록되지 않은 자리(422)는 창 안에 사유를 남기고, 권한 없음과 통신 오류는 알림으로 띄운다 -->
+            <sequence>
+              <set-state target="global" :pagePlacementAdd.saving="true" :pagePlacementAdd.error="null"/>
+              <api-call :auth_required="true" target="/api/modules/sirsoft-page/admin/placements" method="POST">
+                <body page_id="{{_global.pagePlacementAdd?.pageId}}" position="{{_computed.currentPosition}}"/>
+                <success>
+                  <!-- 목록을 다시 받은 뒤에 창을 닫는다 — 받는 동안 확정 단추는 저장 중으로 잠겨 있다 -->
+                  <refetch-data-source dataSourceId="placements" :sync="true"/>
+                  <close-modal/>
+                  <set-state target="global" :pagePlacementAdd="null"/>
+                  <refetch-data-source dataSourceId="placementPositions"/>
+                  <toast type="success" message="{{response.message}}"/>
+                </success>
+                <fail>
+                  <conditions>
+                    <when if="{{error.status === 422}}">
+                      <set-state target="global" :pagePlacementAdd.saving="false" pagePlacementAdd.error="{{error.errors?.position?.[0] ?? error.errors?.page_id?.[0] ?? error.message}}"/>
+                    </when>
+                    <else>
+                      <set-state target="global" :pagePlacementAdd.saving="false"/>
+                      <toast type="error" message="{{error.message ?? $t('sirsoft-page.admin.placement.save_failed')}}"/>
+                    </else>
+                  </conditions>
+                </fail>
+              </api-call>
+            </sequence>
+          </on>
+          <icon data-if="{{_global.pagePlacementAdd?.saving === true}}" name="spinner" class="page-spinner-sm"/>
+          <span>$t:sirsoft-page.admin.placement.add_modal.submit</span>
+        </button>
+      </footer>
+    </modal>
+  </modal>
+  <modal>
+    <!-- 항목 설정 창 — 제목 보이기, 더 보기 링크, 접는 높이, 현재 언어 본문이 비었을 때의 처리를 항목마다 고른다 -->
+    <modal data-type="composite" data-ref="page_placement_settings_modal" title="$t:sirsoft-page.admin.placement.settings.title" size="sm">
+      <div data-ref="placement_settings_content" class="page:flex page:flex-col page:gap-4">
+        <div class="page:flex page:flex-wrap page:items-center page:gap-2 page:pb-3 page:border-b page:border-gray-200 page:dark:border-gray-700">
+          <span class="page-text-label-subtle">$t:sirsoft-page.admin.placement.settings.page</span>
+          <span data-ref="placement_settings_page_title" class="page:font-medium page:text-gray-900 page:dark:text-white page:break-all">{{_global.pagePlacementEdit?.title ?? ''}}</span>
+        </div>
+        <div class="page-flex-between page:gap-3">
+          <span id="page_placement_show_title_label" class="page:text-sm page:font-medium page:text-gray-900 page:dark:text-white">$t:sirsoft-page.admin.placement.settings.show_title</span>
+          <toggle data-type="composite" id="page_placement_show_title" checked="{{_global.pagePlacementEdit?.show_title === true}}" ariaLabel="$t:sirsoft-page.admin.placement.settings.show_title" size="sm" :awaitConfirmation="true" disabled="{{_global.pagePlacementEditSaving === true}}">
+            <on type="change">
+              <set-state target="global" pagePlacementEdit.show_title="{{!_global.pagePlacementEdit?.show_title}}"/>
+            </on>
+          </toggle>
+        </div>
+        <div class="page-flex-between page:gap-3">
+          <span id="page_placement_show_more_label" class="page:text-sm page:font-medium page:text-gray-900 page:dark:text-white">$t:sirsoft-page.admin.placement.settings.show_more</span>
+          <toggle data-type="composite" id="page_placement_show_more" checked="{{_global.pagePlacementEdit?.show_more_link === true}}" ariaLabel="$t:sirsoft-page.admin.placement.settings.show_more" size="sm" :awaitConfirmation="true" disabled="{{_global.pagePlacementEditSaving === true}}">
+            <on type="change">
+              <set-state target="global" pagePlacementEdit.show_more_link="{{!_global.pagePlacementEdit?.show_more_link}}"/>
+            </on>
+          </toggle>
+        </div>
+        <div data-ref="placement_settings_height" role="radiogroup" aria-labelledby="page_placement_height_label" class="page:flex page:flex-col page:gap-2">
+          <span id="page_placement_height_label" class="page:text-sm page:font-medium page:text-gray-900 page:dark:text-white">$t:sirsoft-page.admin.placement.settings.height</span>
+          <label class="page:flex page:items-center page:gap-2 page:text-sm page:text-gray-700 page:dark:text-gray-300" htmlFor="page_placement_height_none">
+            <input id="page_placement_height_none" type="radio" :autoBinding="false" name="page_placement_height" class="page:h-4 page:w-4" checked="{{_global.pagePlacementEdit?.limited !== true}}" disabled="{{_global.pagePlacementEditSaving === true}}">
+              <on type="change">
+                <set-state target="global" :pagePlacementEdit.limited="false" :pagePlacementEditError="null"/>
+              </on>
+            </input>
+            <span>$t:sirsoft-page.admin.placement.settings.height_none</span>
+          </label>
+          <div class="page:flex page:flex-wrap page:items-center page:gap-2 page:text-sm page:text-gray-700 page:dark:text-gray-300">
+            <input id="page_placement_height_limited" type="radio" :autoBinding="false" name="page_placement_height" aria-label="$t:sirsoft-page.admin.placement.settings.height_limited" class="page:h-4 page:w-4" checked="{{_global.pagePlacementEdit?.limited === true}}" disabled="{{_global.pagePlacementEditSaving === true}}">
+              <on type="change">
+                <set-state target="global" :pagePlacementEdit.limited="true" :pagePlacementEditError="null"/>
+              </on>
+            </input>
+            <input id="page_placement_height_px" data-testid="page-placement-height-input" type="number" :autoBinding="false" :min="80" :max="4000" :step="10" aria-label="$t:sirsoft-page.admin.placement.settings.height_px_label" value="{{_global.pagePlacementEdit?.max_height ?? 320}}" class="{{_global.pagePlacementEdit?.limited === true ? 'page-input page:w-28' : 'page-input page:w-28 page-placement-disabled'}}" disabled="{{_global.pagePlacementEdit?.limited !== true || _global.pagePlacementEditSaving === true}}">
+              <on type="change">
+                <set-state target="global" pagePlacementEdit.max_height="{{$event.target.value}}" :pagePlacementEditError="null"/>
+              </on>
+            </input>
+            <span>px</span>
+          </div>
+          <span class="page-form-hint">$t:sirsoft-page.admin.placement.settings.height_hint</span>
+          <span data-ref="placement_settings_height_error" data-if="{{!!_global.pagePlacementEditError}}" role="alert" class="page-form-error-xs page:block">{{_global.pagePlacementEditError}}</span>
+        </div>
+        <div data-ref="placement_settings_empty_locale" role="radiogroup" aria-labelledby="page_placement_empty_locale_label" class="page:flex page:flex-col page:gap-2">
+          <span id="page_placement_empty_locale_label" class="page:text-sm page:font-medium page:text-gray-900 page:dark:text-white">$t:sirsoft-page.admin.placement.settings.empty_locale</span>
+          <label class="page:flex page:items-center page:gap-2 page:text-sm page:text-gray-700 page:dark:text-gray-300" htmlFor="page_placement_empty_hide">
+            <input id="page_placement_empty_hide" type="radio" :autoBinding="false" name="page_placement_empty_locale" class="page:h-4 page:w-4" checked="{{_global.pagePlacementEdit?.empty_locale !== 'fallback'}}" disabled="{{_global.pagePlacementEditSaving === true}}">
+              <on type="change">
+                <set-state target="global" pagePlacementEdit.empty_locale="hide"/>
+              </on>
+            </input>
+            <span>$t:sirsoft-page.admin.placement.settings.empty_hide</span>
+          </label>
+          <label class="page:flex page:items-center page:gap-2 page:text-sm page:text-gray-700 page:dark:text-gray-300" htmlFor="page_placement_empty_fallback">
+            <input id="page_placement_empty_fallback" type="radio" :autoBinding="false" name="page_placement_empty_locale" class="page:h-4 page:w-4" checked="{{_global.pagePlacementEdit?.empty_locale === 'fallback'}}" disabled="{{_global.pagePlacementEditSaving === true}}">
+              <on type="change">
+                <set-state target="global" pagePlacementEdit.empty_locale="fallback"/>
+              </on>
+            </input>
+            <span>$t:sirsoft-page.admin.placement.settings.empty_fallback</span>
+          </label>
+        </div>
+      </div>
+      <footer>
+        <button type="button" class="page-btn page-btn-secondary" disabled="{{_global.pagePlacementEditSaving === true}}">
+          <on type="click">
+            <close-modal/>
+          </on>
+          <span>$t:common.cancel</span>
+        </button>
+        <button type="button" data-testid="page-placement-settings-save" :lockRepeatClick="true" class="page-btn page-btn-primary page-flex-center page:gap-1.5" disabled="{{_global.pagePlacementEditSaving === true}}">
+          <on type="click">
+            <!-- 설정 저장 — 「제한 없음」이면 높이를 null 로 보낸다. 성공하면 창을 닫고 목록을 다시 받는다. 높이 범위 같은 검증 오류(422)는 창 안 높이 칸 아래에 남기고, 권한 없음과 통신 오류는 알림으로 띄운다 -->
+            <sequence>
+              <set-state target="global" :pagePlacementEditSaving="true" :pagePlacementEditError="null"/>
+              <api-call :auth_required="true" target="/api/modules/sirsoft-page/admin/placements/{{_global.pagePlacementEdit?.id}}" method="PUT">
+                <body show_title="{{_global.pagePlacementEdit?.show_title === true}}" show_more_link="{{_global.pagePlacementEdit?.show_more_link === true}}" max_height="{{_global.pagePlacementEdit?.limited === true ? (String(_global.pagePlacementEdit?.max_height ?? '').trim() === '' ? '' : Number(_global.pagePlacementEdit.max_height)) : null}}" empty_locale="{{_global.pagePlacementEdit?.empty_locale === 'fallback' ? 'fallback' : 'hide'}}"/>
+                <success>
+                  <!-- 목록을 다시 받은 뒤에 창을 닫는다 — 먼저 닫으면 받는 동안 옛 요약이 남고, 그 사이 다시 연 창이 옛 값으로 저장한다 -->
+                  <refetch-data-source dataSourceId="placements" :sync="true"/>
+                  <close-modal/>
+                  <set-state target="global" :pagePlacementEditSaving="false" :pagePlacementEdit="null"/>
+                  <toast type="success" message="{{response.message}}"/>
+                </success>
+                <fail>
+                  <conditions>
+                    <when if="{{error.status === 422}}">
+                      <set-state target="global" :pagePlacementEditSaving="false" pagePlacementEditError="{{error.errors?.max_height?.[0] ?? error.errors?.empty_locale?.[0] ?? error.message}}"/>
+                    </when>
+                    <else>
+                      <set-state target="global" :pagePlacementEditSaving="false"/>
+                      <toast type="error" message="{{error.message ?? $t('sirsoft-page.admin.placement.save_failed')}}"/>
+                    </else>
+                  </conditions>
+                </fail>
+              </api-call>
+            </sequence>
+          </on>
+          <icon data-if="{{_global.pagePlacementEditSaving === true}}" name="spinner" class="page-spinner-sm"/>
+          <span>$t:common.save</span>
+        </button>
+      </footer>
+    </modal>
+  </modal>
+  <modal>
+    <!-- 빼기 확인 창 — 행의 [빼기](한 건)와 일괄 변경 줄의 [빼기](여러 건)가 함께 쓴다. 대상 id 묶음은 전역에 심어 둔다 -->
+    <modal data-type="composite" data-ref="page_placement_detach_modal" title="$t:sirsoft-page.admin.placement.detach.title" size="sm">
+      <div class="page:py-2">
+        <p class="page:text-gray-700 page:dark:text-gray-300">{{(_global.pagePlacementDetach?.ids ?? []).length === 1 &amp;&amp; _global.pagePlacementDetach?.title ? $t('sirsoft-page.admin.placement.detach.confirm_one', {name: _global.pagePlacementDetach.title}) : $t('sirsoft-page.admin.placement.detach.confirm_many', {count: (_global.pagePlacementDetach?.ids ?? []).length})}}</p>
+        <p class="page-form-hint">$t:sirsoft-page.admin.placement.detach.hint</p>
+      </div>
+      <footer>
+        <button type="button" class="page-btn page-btn-secondary" disabled="{{_global.pagePlacementDetaching === true}}">
+          <on type="click">
+            <close-modal/>
+          </on>
+          <span>$t:common.cancel</span>
+        </button>
+        <button type="button" data-testid="page-placement-detach-confirm" :lockRepeatClick="true" class="page-btn page-btn-danger page-flex-center page:gap-1.5" disabled="{{_global.pagePlacementDetaching === true}}">
+          <on type="click">
+            <!-- 빼기 확정 — 한 건이면 그 항목을 지우고 여러 건이면 일괄 변경으로 뺀다. 어느 쪽이든 성공하면 선택을 비우고 목록과 탭 숫자를 다시 받는다 -->
+            <sequence>
+              <set-state target="global" :pagePlacementDetaching="true"/>
+              <api-call :auth_required="true" target="{{(_global.pagePlacementDetach?.ids ?? []).length === 1 ? '/api/modules/sirsoft-page/admin/placements/' + _global.pagePlacementDetach.ids[0] : '/api/modules/sirsoft-page/admin/placements'}}" method="{{(_global.pagePlacementDetach?.ids ?? []).length === 1 ? 'DELETE' : 'PATCH'}}" body="{{(_global.pagePlacementDetach?.ids ?? []).length === 1 ? undefined : {ids: _global.pagePlacementDetach?.ids ?? [], action: 'detach'}}}">
+                <success>
+                  <!-- 목록을 다시 받은 뒤에 창을 닫는다 — 먼저 닫으면 받는 동안 지운 행이 남아 다시 눌린다(확정 단추는 받는 동안 진행 중으로 잠겨 있다) -->
+                  <refetch-data-source dataSourceId="placements" :sync="true"/>
+                  <close-modal/>
+                  <set-state target="global" :pagePlacementDetaching="false" :pagePlacementDetach="null" :pagePlacementSelected="[]"/>
+                  <refetch-data-source dataSourceId="placementPositions"/>
+                  <toast type="success" message="{{response.message}}"/>
+                </success>
+                <fail>
+                  <set-state target="global" :pagePlacementDetaching="false"/>
+                  <toast type="error" message="{{error.errors?.ids?.[0] ?? error.message ?? $t('sirsoft-page.admin.placement.save_failed')}}"/>
+                </fail>
+              </api-call>
+            </sequence>
+          </on>
+          <icon data-if="{{_global.pagePlacementDetaching === true}}" name="spinner" class="page-spinner-sm"/>
+          <span>$t:sirsoft-page.admin.placement.detach.submit</span>
+        </button>
+      </footer>
+    </modal>
+  </modal>
+</layout>

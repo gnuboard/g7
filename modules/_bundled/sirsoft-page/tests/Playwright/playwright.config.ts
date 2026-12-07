@@ -101,5 +101,9 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     ignoreHTTPSErrors: true,
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    // 휴대폰 폭 — 사용자 화면에 본문을 내보내는 화면 노출 흐름만 이 폭에서 한 번 더 돈다(다른 spec 은 데스크톱 전제로 쓰였다)
+    { name: 'mobile-chromium', use: { ...devices['Pixel 7'] }, testMatch: /page-placements\.spec\.ts$/ },
+  ],
 });

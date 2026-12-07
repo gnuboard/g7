@@ -11,9 +11,11 @@
  * - 첨부 칸은 지연 업로드다 — 저장 버튼이 보내는 `uploadTriggerEvent`(기본 `upload:template_settings`) 하나로 모든
  *   업로더가 올린다(`emitEvent` 는 받는 쪽 전부를 기다린다). 파일만 고른 상태는 `onDirty()` 로 알린다.
  * - 서버 검증 오류는 `errors` 의 `{섹션}.{키}`(목록 행은 `{섹션}.{키}.{행}.{칸}`) 첫 문구를 칸 아래에 보인다.
+ * - 「문서」 섹션(`documents`)의 주소 칸(`link`)은 페이지 고르기 목록으로 그린다 — 후보(`pageOptions`, 페이지 모듈 관리자 목록)가
+ *   있을 때만. 페이지 모듈이 꺼져 있거나 페이지 조회 권한이 없으면 후보가 비어 종전처럼 주소 입력칸이다.
  */
 
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Div } from '../components/basic/Div';
 import { Span } from '../components/basic/Span';
 import { Button } from '../components/basic/Button';
@@ -46,6 +48,21 @@ const ADMIN_ATTACHMENT_ENDPOINTS = {
   delete: '/api/admin/attachments/:id',
   reorder: '/api/admin/attachments/reorder',
 };
+
+/** 페이지 고르기 목록으로 그리는 섹션 — 그 섹션의 `link` 칸이 대상이다 */
+const PAGE_PICKER_SECTIONS = ['documents'];
+
+/** 페이지 고르기 목록의 「주소 직접 입력」 선택지 값 — 주소가 될 수 없는 값이라 실제 주소와 겹치지 않는다 */
+const PAGE_PICKER_CUSTOM = '__custom__';
+
+/** 페이지 고르기 후보 — 페이지 모듈 관리자 목록의 행 */
+export interface TemplateSettingPageOption {
+  slug: string;
+  /** 현재 언어 제목 (문자열) — 언어별 객체가 오면 약어로 대신한다 */
+  title?: string | Record<string, string> | null;
+  /** 발행 여부 — false 면 사이트에서 그 링크가 보이지 않는다는 안내를 붙인다 */
+  published?: boolean;
+}
 
 /** 선택지 서술 */
 export interface TemplateSettingOption {
@@ -109,6 +126,8 @@ export interface TemplateSettingsFieldsProps {
   onUploadError?: (message: string) => void;
   /** 메뉴 칸의 「특정 역할만」 선택지 (`/api/admin/roles/active`) */
   roleOptions?: TemplateMenuRoleOption[];
+  /** 「문서」 섹션 주소 칸의 페이지 고르기 후보 — 비면 주소 입력칸으로 그린다 */
+  pageOptions?: TemplateSettingPageOption[];
   /** DOM id (레이아웃 편집기 코어 일괄 ID) */
   id?: string;
   /** 레이아웃 편집기 주입 속성 */
@@ -160,9 +179,14 @@ export const TemplateSettingsFields: React.FC<TemplateSettingsFieldsProps> = ({
   onDirty,
   onUploadError,
   roleOptions = [],
+  pageOptions = [],
   id,
   editorAttrs,
 }) => {
+  // 페이지 고르기에서 「주소 직접 입력」을 고른 칸 — 값이 후보 주소와 같아도(또는 아직 비어 있어도) 입력칸을 유지한다
+  const [customPaths, setCustomPaths] = useState<Record<string, boolean>>({});
+  const pages = (Array.isArray(pageOptions) ? pageOptions : []).filter((page) => page && typeof page.slug === 'string' && page.slug !== '');
+
   // 폭 분기는 엔진 폭으로 고른다 — Tailwind 반응형 접두는 창 폭으로 판정되어 편집기 미리보기·엔진 responsive 와 경계가 갈린다.
   const twoColumns = useViewportWidth() >= BREAKPOINTS.md;
 
@@ -307,6 +331,11 @@ export const TemplateSettingsFields: React.FC<TemplateSettingsFieldsProps> = ({
       case 'email':
       case 'string':
       default:
+        // 「문서」 섹션의 주소 칸은 페이지 고르기 목록 — 후보가 없으면(페이지 모듈 꺼짐·조회 권한 없음) 아래 주소 입력칸 그대로
+        if (field.type === 'link' && pages.length > 0 && path.split('.').length === 2 && PAGE_PICKER_SECTIONS.includes(path.split('.')[0])) {
+          return renderPagePicker(field, current, change, path);
+        }
+
         return (
           <Input
             type={field.type === 'email' ? 'email' : field.type === 'url' ? 'url' : 'text'}
@@ -320,6 +349,71 @@ export const TemplateSettingsFields: React.FC<TemplateSettingsFieldsProps> = ({
           />
         );
     }
+  };
+
+  /**
+   * 페이지 고르기 — 「연결 안 함」·페이지 후보·「주소 직접 입력」 목록. 값은 주소 문자열 그대로다(`/page/{약어}` 또는 직접 적은 주소).
+   * 지금 값이 후보에 없으면(바깥 주소·다른 화면 주소·100개 밖의 페이지) 「주소 직접 입력」으로 보이고 입력칸에 그 값을 둔다.
+   */
+  const renderPagePicker = (field: TemplateSettingField, current: any, change: (next: unknown) => void, path: string): React.ReactNode => {
+    const value = typeof current === 'string' ? current : '';
+    const pagePath = (page: TemplateSettingPageOption) => `/page/${page.slug}`;
+    const selectedPage = pages.find((page) => pagePath(page) === value);
+    const custom = customPaths[path] === true || (value !== '' && !selectedPage);
+    const error = errorAt(errors, path);
+    const draftMark = t('settings.screen.fields.page_picker.unpublished_mark', 'unpublished');
+    const options = [
+      { value: '', label: t('settings.screen.fields.page_picker.none', 'Not linked (hide this link)') },
+      ...pages.map((page) => {
+        const title = typeof page.title === 'string' && page.title !== '' ? page.title : page.slug;
+
+        return { value: pagePath(page), label: `${title} (${pagePath(page)})${page.published === false ? ` · ${draftMark}` : ''}` };
+      }),
+      { value: PAGE_PICKER_CUSTOM, label: t('settings.screen.fields.page_picker.custom', 'Enter an address') },
+    ];
+
+    return (
+      <Div className="space-y-2" data-ref="template_settings_page_picker" data-testid={`template-settings-page-picker-${field.key}`}>
+        <Select
+          options={options}
+          value={custom ? PAGE_PICKER_CUSTOM : value}
+          onChange={(e) => {
+            const next = String(e.target.value);
+
+            if (next === PAGE_PICKER_CUSTOM) {
+              setCustomPaths((previous) => ({ ...previous, [path]: true }));
+
+              return;
+            }
+
+            setCustomPaths((previous) => ({ ...previous, [path]: false }));
+            change(next);
+          }}
+          disabled={disabled}
+          aria-label={field.label}
+          aria-invalid={error ? true : undefined}
+        />
+        {custom && (
+          <Input
+            type="text"
+            className="input"
+            value={value}
+            placeholder={field.placeholder ?? t('settings.screen.fields.page_picker.custom_placeholder', '/page/about or https://')}
+            onChange={(e) => change(e.target.value)}
+            disabled={disabled}
+            aria-label={t('settings.screen.fields.page_picker.custom_label', `${field.label} address`, { label: field.label })}
+            aria-invalid={error ? true : undefined}
+            data-testid={`template-settings-page-picker-${field.key}-custom`}
+          />
+        )}
+        {!custom && value === '' && <P className="form-hint">{t('settings.screen.fields.page_picker.none_hint', 'This link is not shown on the site.')}</P>}
+        {!custom && selectedPage?.published === false && (
+          <P className="form-hint" data-testid={`template-settings-page-picker-${field.key}-unpublished`}>
+            {t('settings.screen.fields.page_picker.unpublished_hint', 'This page is not published yet, so the link stays hidden on the site until it is published.')}
+          </P>
+        )}
+      </Div>
+    );
   };
 
   /**

@@ -71,6 +71,11 @@
                         "required": false,
                         "description": "메뉴 칸 「특정 역할만」 선택지 (/api/admin/roles/active)"
                     },
+                    "pageOptions": {
+                        "type": "array",
+                        "required": false,
+                        "description": "「문서」 탭 주소 칸의 페이지 고르기 후보 (페이지 모듈 관리자 목록의 행: slug·title·published) — 비면 주소 입력칸"
+                    },
                     "onChange": {
                         "type": "function",
                         "required": false,

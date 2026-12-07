@@ -218,6 +218,89 @@ class LayoutRowSynchronizerTest extends TestCase
     }
 
     /**
+     * 확장 자리(확장점)를 가진 원본 — 루트에 자리 하나, 조각 A·B. `$epInA` 면 자리를 조각 A 안으로 옮긴 판.
+     *
+     * @param  string  $b  조각 B 문구
+     * @param  bool  $epInA  자리를 조각 A 안에 둘지
+     * @return array<string, mixed> 원본 (표식 포함)
+     */
+    private function originalWithSlot(string $b, bool $epInA = false): array
+    {
+        $ep = ['type' => 'extension_point', 'name' => 'home_hero', 'id' => 'home_hero_slot'];
+        $partA = ['id' => 'part_a', 'type' => 'basic', 'name' => 'Div', 'text' => 'A1', LayoutPartialOrigin::KEY => 'partials/x/_a'];
+        if ($epInA) {
+            $partA['children'] = [$ep];
+        }
+        $content = [['id' => 'title', 'type' => 'basic', 'name' => 'Div', 'text' => '목록']];
+        if (! $epInA) {
+            $content[] = $ep;
+        }
+        $content[] = $partA;
+        $content[] = ['id' => 'part_b', 'type' => 'basic', 'name' => 'Div', 'text' => $b, LayoutPartialOrigin::KEY => 'partials/x/_b'];
+
+        return ['version' => '1.0.0', 'layout_name' => 'sync_list', 'data_sources' => [['id' => 'items', 'endpoint' => '/a']], 'slots' => ['content' => $content]];
+    }
+
+    /**
+     * 확장점 노드 수를 이름별로 셉니다.
+     *
+     * @param  array<string, mixed>  $doc  본문
+     * @return int `home_hero` 자리 수
+     */
+    private function heroSlotCount(array $doc): int
+    {
+        return substr_count($this->flat($doc), '"name":"home_hero"');
+    }
+
+    /**
+     * 운영자가 편집기로 확장 자리를 옮긴 뒤 새 판이 같은 자리를 조각 안으로 옮기면, 첫 업데이트는 자리를 복제하지 않고 운영자 판을
+     * 둔 충돌로 끝나며 원본은 새 판으로 옮겨 간다. 그래서 그다음 업데이트는 새 기준으로 병합되어 다른 조각 변경이 정상 반영되고
+     * 자리는 여전히 하나다 — 「업데이트마다 같은 복제·폐기 되풀이」가 생기지 않는다.
+     *
+     * @effects moved_extension_point_never_duplicated_by_merge, conflicting_change_keeps_operator_version_and_is_reported
+     *
+     * @return void 반환값 없음
+     */
+    public function test_moved_extension_point_conflict_does_not_repeat_on_next_update(): void
+    {
+        $this->makeFixtureTemplate();
+        $v1 = $this->originalWithSlot('B1');
+        $this->sync()->syncLayout($this->identity(), LayoutPartialOrigin::strip($v1), $v1, LayoutSyncMode::Keep);
+        $row = TemplateLayout::where('template_id', $this->fixtureTemplateModel->id)->where('name', 'sync_list')->firstOrFail();
+
+        // 운영자: 편집기로 확장 자리를 맨 앞으로 옮김
+        $this->operatorEdits($row, function (array $c) {
+            $content = $c['slots']['content'];
+            $ep = $content[1];
+            array_splice($content, 1, 1);
+            array_unshift($content, $ep);
+            $c['slots']['content'] = $content;
+
+            return $c;
+        });
+
+        // v2: 새 판이 같은 자리를 조각 A 안으로 옮김
+        $v2 = $this->originalWithSlot('B1', true);
+        $first = $this->sync()->syncLayout($this->identity(), LayoutPartialOrigin::strip($v2), $v2, LayoutSyncMode::Keep);
+
+        $this->assertSame('conflict', $first->verdict);
+        $this->assertContains('extension_point_duplicated', array_column($first->conflicts, 'reason'));
+        $this->assertSame(1, $this->heroSlotCount($row->fresh()->content));
+        $this->assertSame('extension_point', $row->fresh()->content['slots']['content'][0]['type'], '운영자가 옮긴 위치 유지');
+        $this->assertSame($this->computeContentHash(LayoutPartialOrigin::strip($v2)), $row->fresh()->original_content_hash, '원본은 새 판으로 이동');
+
+        // v3: 조각 B 만 바뀜 — 새 기준(v2)으로 병합되어 반영되고 자리는 하나
+        $v3 = $this->originalWithSlot('B3', true);
+        $second = $this->sync()->syncLayout($this->identity(), LayoutPartialOrigin::strip($v3), $v3, LayoutSyncMode::Keep);
+
+        $fresh = $row->fresh();
+        $this->assertNotContains('extension_point_duplicated', array_column($second->conflicts, 'reason'));
+        $this->assertStringContainsString('B3', $this->flat($fresh->content));
+        $this->assertSame(1, $this->heroSlotCount($fresh->content));
+        $this->assertSame('extension_point', $fresh->content['slots']['content'][0]['type']);
+    }
+
+    /**
      * 병합 결과가 검증(data_sources id 중복)을 통과하지 못하면 통째 보존 + 원본·해시 불변(W9·W17).
      *
      * @effects invalid_merge_result_keeps_operator_version

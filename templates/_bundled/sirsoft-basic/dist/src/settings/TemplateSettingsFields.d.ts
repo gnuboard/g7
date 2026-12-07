@@ -1,6 +1,14 @@
 import { default as React } from 'react';
 import { TemplateMenuAutoItem, TemplateMenuRoleOption } from './TemplateMenuField';
 import { EditorAttrs } from '../types';
+/** 페이지 고르기 후보 — 페이지 모듈 관리자 목록의 행 */
+export interface TemplateSettingPageOption {
+    slug: string;
+    /** 현재 언어 제목 (문자열) — 언어별 객체가 오면 약어로 대신한다 */
+    title?: string | Record<string, string> | null;
+    /** 발행 여부 — false 면 사이트에서 그 링크가 보이지 않는다는 안내를 붙인다 */
+    published?: boolean;
+}
 /** 선택지 서술 */
 export interface TemplateSettingOption {
     value: string;
@@ -63,6 +71,8 @@ export interface TemplateSettingsFieldsProps {
     onUploadError?: (message: string) => void;
     /** 메뉴 칸의 「특정 역할만」 선택지 (`/api/admin/roles/active`) */
     roleOptions?: TemplateMenuRoleOption[];
+    /** 「문서」 섹션 주소 칸의 페이지 고르기 후보 — 비면 주소 입력칸으로 그린다 */
+    pageOptions?: TemplateSettingPageOption[];
     /** DOM id (레이아웃 편집기 코어 일괄 ID) */
     id?: string;
     /** 레이아웃 편집기 주입 속성 */

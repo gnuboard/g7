@@ -394,4 +394,95 @@ describe('TemplateSettingsFields — 칸 종류별 부품', () => {
       footer: { copyright: { ko: '저작권 한국어', en: 'Copyright 2026' } },
     });
   });
+
+  // ── 「문서」 섹션: 페이지 고르기 ─────────────────────────────────────────────────
+
+  const documentSections = [
+    {
+      key: 'documents',
+      label: '문서',
+      fields: [
+        { key: 'terms', type: 'link', label: '이용약관' },
+        { key: 'privacy', type: 'link', label: '개인정보처리방침' },
+      ],
+    },
+    { key: 'footer', label: '푸터', fields: [{ key: 'guide', type: 'link', label: '안내 주소' }] },
+  ];
+  const documentValue = { documents: { terms: '/page/terms', privacy: 'https://policy.example.com/privacy' }, footer: { guide: '/page/terms' } };
+  const pageOptions = [
+    { slug: 'terms', title: '이용약관', published: true },
+    { slug: 'service-terms', title: '서비스 약관', published: false },
+  ];
+
+  // @scenario case=settings_layout
+  // @effects settings_layout_saves_template_settings, field_type_controls_rendered
+  it('「문서」 섹션의 주소 칸은 페이지 후보가 있으면 고르기 목록이다 — 다른 섹션의 주소 칸과 후보가 없을 때는 입력칸 그대로', async () => {
+    const { container, rerender } = render(<TemplateSettingsFields sections={documentSections} value={documentValue} pageOptions={pageOptions} />);
+
+    const terms = container.querySelector('#template_settings_field_documents_terms') as HTMLElement;
+    expect(terms.querySelector('[aria-haspopup="listbox"]')?.textContent).toContain('이용약관 (/page/terms)');
+    expect(terms.querySelector('input[type="text"]')).toBeNull();
+    // 다른 섹션의 link 칸은 고르기 목록이 아니다
+    const guide = container.querySelector('#template_settings_field_footer_guide') as HTMLElement;
+    expect(guide.querySelector('[aria-haspopup="listbox"]')).toBeNull();
+    expect((guide.querySelector('input') as HTMLInputElement).value).toBe('/page/terms');
+
+    // 페이지 모듈이 꺼져 있거나 조회 권한이 없으면 후보가 비어 온다 — 종전 주소 입력칸
+    rerender(<TemplateSettingsFields sections={documentSections} value={documentValue} pageOptions={[]} />);
+    const plain = container.querySelector('#template_settings_field_documents_terms') as HTMLElement;
+    expect(plain.querySelector('[aria-haspopup="listbox"]')).toBeNull();
+    expect((plain.querySelector('input') as HTMLInputElement).value).toBe('/page/terms');
+  });
+
+  // @scenario case=settings_layout
+  // @effects settings_layout_saves_template_settings, field_type_controls_rendered
+  it('페이지를 고르면 그 페이지 주소를, 「연결 안 함」을 고르면 빈 값을 쓴다 — 미발행 페이지는 고른 뒤 안내를 붙인다', async () => {
+    const onChange = vi.fn();
+    const { container, rerender } = render(<TemplateSettingsFields sections={documentSections} value={documentValue} pageOptions={pageOptions} onChange={onChange} />);
+    const terms = () => container.querySelector('#template_settings_field_documents_terms') as HTMLElement;
+
+    fireEvent.click(terms().querySelector('[aria-haspopup="listbox"]') as HTMLButtonElement);
+    const listbox = await screen.findByRole('listbox');
+    // 연결 안 함 + 후보 2 + 주소 직접 입력
+    expect(within(listbox).getAllByRole('option')).toHaveLength(4);
+    fireEvent.click(within(listbox).getByRole('option', { name: /서비스 약관/ }));
+    expect(onChange).toHaveBeenLastCalledWith({ ...documentValue, documents: { ...documentValue.documents, terms: '/page/service-terms' } });
+
+    rerender(<TemplateSettingsFields sections={documentSections} value={{ ...documentValue, documents: { ...documentValue.documents, terms: '/page/service-terms' } }} pageOptions={pageOptions} onChange={onChange} />);
+    expect(screen.getByTestId('template-settings-page-picker-terms-unpublished')).toBeTruthy();
+
+    fireEvent.click(terms().querySelector('[aria-haspopup="listbox"]') as HTMLButtonElement);
+    fireEvent.click(within(await screen.findByRole('listbox')).getAllByRole('option')[0]);
+    expect(onChange.mock.lastCall![0].documents.terms).toBe('');
+  });
+
+  // @scenario case=settings_layout
+  // @effects settings_layout_saves_template_settings, field_type_controls_rendered
+  it('후보에 없는 값(바깥 주소)은 「주소 직접 입력」으로 보이고 입력칸에서 고친다 — 목록에서 직접 입력을 골라도 값은 그대로 둔다', async () => {
+    const onChange = vi.fn();
+    const { container } = render(<TemplateSettingsFields sections={documentSections} value={documentValue} pageOptions={pageOptions} onChange={onChange} />);
+
+    const custom = screen.getByTestId('template-settings-page-picker-privacy-custom') as HTMLInputElement;
+    expect(custom.value).toBe('https://policy.example.com/privacy');
+    fireEvent.change(custom, { target: { value: 'https://policy.example.com/v2' } });
+    expect(onChange.mock.lastCall![0].documents.privacy).toBe('https://policy.example.com/v2');
+
+    // 후보 주소가 들어 있던 칸에서 「주소 직접 입력」을 고르면 값은 바뀌지 않고 입력칸만 열린다
+    onChange.mockClear();
+    const terms = container.querySelector('#template_settings_field_documents_terms') as HTMLElement;
+    fireEvent.click(terms.querySelector('[aria-haspopup="listbox"]') as HTMLButtonElement);
+    const options = within(await screen.findByRole('listbox')).getAllByRole('option');
+    fireEvent.click(options[options.length - 1]);
+    expect(onChange).not.toHaveBeenCalled();
+    expect((screen.getByTestId('template-settings-page-picker-terms-custom') as HTMLInputElement).value).toBe('/page/terms');
+  });
+
+  // @scenario case=settings_layout
+  // @effects read_only_without_settings_permission, field_type_controls_rendered
+  it('읽기 전용이면 페이지 고르기와 직접 입력칸이 모두 잠긴다', () => {
+    const { container } = render(<TemplateSettingsFields sections={documentSections} value={documentValue} pageOptions={pageOptions} disabled />);
+
+    expect((container.querySelector('#template_settings_field_documents_terms [aria-haspopup="listbox"]') as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByTestId('template-settings-page-picker-privacy-custom') as HTMLInputElement).disabled).toBe(true);
+  });
 });

@@ -5,7 +5,7 @@
 
 <!-- @generated:badges START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.4.2-0066FF?style=flat-square" alt="version 1.4.2">
+  <img src="https://img.shields.io/badge/version-1.5.0-0066FF?style=flat-square" alt="version 1.5.0">
   <img src="https://img.shields.io/badge/type-%ED%85%9C%ED%94%8C%EB%A6%BF-555555?style=flat-square" alt="type 템플릿">
   <img src="https://img.shields.io/badge/%EA%B7%B8%EB%88%84%EB%B3%B4%EB%93%9C7-%3E%3D7.2.2-1F883D?style=flat-square" alt="그누보드7 &gt;=7.2.2">
   <img src="https://img.shields.io/badge/license-MIT-8250DF?style=flat-square" alt="license MIT">
@@ -193,7 +193,7 @@ php artisan template:update sirsoft-basic --force
 |---|---|---|---|
 | `sirsoft-board` | 모듈 | `>=1.3.2` | ✅ |
 | `sirsoft-ecommerce` | 모듈 | `>=1.4.1` | ✅ |
-| `sirsoft-page` | 모듈 | `>=1.2.0` | ✅ |
+| `sirsoft-page` | 모듈 | `>=1.4.0` | ✅ |
 | `sirsoft-daum_postcode` | 플러그인 | `>=1.2.0` | ✅ |
 | `sirsoft-marketing` | 플러그인 | `>=1.1.6` | ✅ |
 <!-- @generated:integrations END -->

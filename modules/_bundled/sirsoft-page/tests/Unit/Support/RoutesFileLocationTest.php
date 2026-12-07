@@ -44,7 +44,8 @@ class RoutesFileLocationTest extends PureTestCase
     }
 
     /**
-     * 옮긴 파일이 관리자 화면 4개 라우트를 그대로 담는다(경로·레이아웃 무변경).
+     * 옮긴 파일이 관리자 화면 라우트를 담는다 — 1.4.0 에 「화면 노출」 경로(admin/pages/placements)가 더해져 5개다.
+     * 그 경로는 `:id` 패턴보다 앞에 있어야 「placements」가 페이지 번호로 잡히지 않는다.
      *
      * @scenario case=routes_content_kept
      *
@@ -62,6 +63,7 @@ class RoutesFileLocationTest extends PureTestCase
             [
                 '*/admin/pages' => 'admin_page_list',
                 '*/admin/pages/create' => 'admin_page_form',
+            '*/admin/pages/placements' => 'admin_page_placements',
                 '*/admin/pages/:id/edit' => 'admin_page_form',
                 '*/admin/pages/:id' => 'admin_page_detail',
             ],

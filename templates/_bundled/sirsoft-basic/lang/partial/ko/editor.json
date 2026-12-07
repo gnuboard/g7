@@ -16,6 +16,18 @@
     "insert": "삽입"
   },
   "control": {
+    "pg_slug": {
+      "label": "페이지 주소 이름 (예: about)"
+    },
+    "pg_show_title": {
+      "label": "제목 보이기"
+    },
+    "pg_show_more": {
+      "label": "「더 보기」 링크"
+    },
+    "pg_max_height": {
+      "label": "접는 높이(px, 비우면 제한 없음)"
+    },
     "ps_period": {
       "label": "기간 표시명"
     },
@@ -778,6 +790,9 @@
     "pagination": "페이지네이션",
     "search_bar": "검색 바",
     "avatar": "아바타",
+    "page_section": {
+      "label": "페이지 본문 블록"
+    },
     "latest_posts": {
       "label": "최신글",
       "posts": "글 목록",
@@ -1118,7 +1133,10 @@
     "validation_failed": "검증 실패",
     "screen_filled": "화면 상태 채움",
     "two_factor_challenge": "2단계 인증 입력",
-    "comment_editing": "댓글 수정 중"
+    "comment_editing": "댓글 수정 중",
+    "page_placements_home_with_items": "항목 있음",
+    "page_placements_home_empty_items": "올린 항목 0건",
+    "page_placements_home_empty_content": "본문 빔"
   },
   "cell_border": {
     "side_all": "전체",
@@ -1255,6 +1273,7 @@
     "orderData": "주문 데이터",
     "orders": "주문 목록",
     "page": "페이지",
+    "pageAvailability": "문서 링크 가용 여부",
     "paymentSettings": "결제 설정",
     "popularPosts": "인기 게시글",
     "popularProducts": "인기 상품",

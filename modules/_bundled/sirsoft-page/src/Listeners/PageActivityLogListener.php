@@ -7,6 +7,7 @@ use App\ActivityLog\Traits\ResolvesActivityLogType;
 use App\Contracts\Extension\HookListenerInterface;
 use Modules\Sirsoft\Page\Models\Page;
 use Modules\Sirsoft\Page\Models\PageAttachment;
+use Modules\Sirsoft\Page\Models\PagePlacement;
 use Modules\Sirsoft\Page\Models\PageVersion;
 
 /**
@@ -40,6 +41,12 @@ class PageActivityLogListener implements HookListenerInterface
             // ─── PageAttachment ───
             'sirsoft-page.attachment.after_upload' => ['method' => 'handleAttachmentAfterUpload', 'priority' => 20],
             'sirsoft-page.attachment.after_delete' => ['method' => 'handleAttachmentAfterDelete', 'priority' => 20],
+
+            // ─── PagePlacement (화면 노출) ───
+            'sirsoft-page.placement.after_create' => ['method' => 'handlePlacementAfterCreate', 'priority' => 20],
+            'sirsoft-page.placement.after_update' => ['method' => 'handlePlacementAfterUpdate', 'priority' => 20],
+            'sirsoft-page.placement.after_delete' => ['method' => 'handlePlacementAfterDelete', 'priority' => 20],
+            'sirsoft-page.placement.after_reorder' => ['method' => 'handlePlacementAfterReorder', 'priority' => 20],
         ];
     }
 
@@ -202,4 +209,94 @@ class PageActivityLogListener implements HookListenerInterface
         ]);
     }
 
+    // ═══════════════════════════════════════════
+    // PagePlacement 핸들러 (화면 노출)
+    // ═══════════════════════════════════════════
+
+    /**
+     * 페이지를 자리에 올린 뒤 로그 기록
+     *
+     * @param PagePlacement $placement 만든 배치
+     * @param array $data 올리기 데이터
+     * @return void 반환값 없음
+     */
+    public function handlePlacementAfterCreate(PagePlacement $placement, array $data = []): void
+    {
+        $placement->loadMissing('page');
+
+        $this->logActivity('page_placement.create', [
+            'loggable' => $placement,
+            'description_key' => 'sirsoft-page::activity_log.description.page_placement_create',
+            'description_params' => ['title' => $placement->page?->title ?? '', 'position' => $placement->position],
+            'properties' => [
+                'position' => $placement->position,
+                'page_id' => $placement->page_id,
+                'title' => $placement->page?->title ?? '',
+            ],
+        ]);
+    }
+
+    /**
+     * 화면 노출 항목 설정을 고친 뒤 로그 기록
+     *
+     * @param PagePlacement $placement 고친 배치
+     * @param array $data 수정 데이터
+     * @param array|null $snapshot 수정 전 스냅샷 (Service에서 전달)
+     * @return void 반환값 없음
+     */
+    public function handlePlacementAfterUpdate(PagePlacement $placement, array $data = [], ?array $snapshot = null): void
+    {
+        $placement->loadMissing('page');
+
+        $this->logActivity('page_placement.update', [
+            'loggable' => $placement,
+            'description_key' => 'sirsoft-page::activity_log.description.page_placement_update',
+            'description_params' => ['title' => $placement->page?->title ?? '', 'position' => $placement->position],
+            'properties' => [
+                'position' => $placement->position,
+                'page_id' => $placement->page_id,
+                'title' => $placement->page?->title ?? '',
+            ],
+            'changes' => ChangeDetector::detect($placement, $snapshot),
+        ]);
+    }
+
+    /**
+     * 페이지를 자리에서 뺀 뒤 로그 기록
+     *
+     * @param PagePlacement $placement 뺀 배치
+     * @param array $snapshot 빼기 전 스냅샷
+     * @return void 반환값 없음
+     */
+    public function handlePlacementAfterDelete(PagePlacement $placement, array $snapshot = []): void
+    {
+        $placement->loadMissing('page');
+
+        $this->logActivity('page_placement.delete', [
+            'loggable' => $placement,
+            'description_key' => 'sirsoft-page::activity_log.description.page_placement_delete',
+            'description_params' => ['title' => $placement->page?->title ?? '', 'position' => $placement->position],
+            'properties' => [
+                'position' => $placement->position,
+                'page_id' => $placement->page_id,
+                'title' => $placement->page?->title ?? '',
+            ],
+        ]);
+    }
+
+    /**
+     * 자리 안 순서를 바꾼 뒤 로그 기록
+     *
+     * @param string $position 자리 키
+     * @param array $ids 새 순서의 배치 ID
+     * @return void 반환값 없음
+     */
+    public function handlePlacementAfterReorder(string $position, array $ids = []): void
+    {
+        $this->logActivity('page_placement.reorder', [
+            'description_key' => 'sirsoft-page::activity_log.description.page_placement_reorder',
+            'description_params' => ['position' => $position],
+            'properties' => ['position' => $position, 'ids' => array_values($ids)],
+        ]);
+    }
 }

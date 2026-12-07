@@ -1,4 +1,20 @@
 {
+  "sirsoft-page.PageSection": {
+    "label": "$t:editor.component.page_section.label",
+    "coreProps": [
+      "id"
+    ],
+    "propControls": [
+      "pgSlug",
+      "pgShowTitle",
+      "pgShowMore",
+      "pgMaxHeight"
+    ],
+    "styleControls": [
+      "marginAll",
+      "width"
+    ]
+  },
   "sirsoft-board.LatestPosts": {
     "label": "$t:editor.component.latest_posts.label",
     "coreProps": [

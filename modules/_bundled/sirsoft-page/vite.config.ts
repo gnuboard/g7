@@ -5,8 +5,11 @@ import path from 'path';
 /**
  * sirsoft-page 모듈 빌드 설정
  *
- * 액션 핸들러와 관리자 화면 전용 접두 클래스 CSS(dist/css/module.css)를 담은 경량 IIFE 번들이다(컴포넌트 없음).
- * 코어가 활성 모듈 번들을 페이지에 실으면 엔트리가 즉시 실행되어 핸들러를 ActionDispatcher 에 등록한다.
+ * 액션 핸들러, 컴포넌트 `sirsoft-page.PageSection`, 이 모듈 화면의 CSS(dist/css/module.css)를 담은 IIFE 번들이다.
+ * 코어가 활성 모듈 번들을 페이지에 실으면 엔트리가 즉시 실행되어 핸들러와 컴포넌트를 등록한다.
+ *
+ * React 는 external 이다 — 코어가 페이지에 실어 둔 인스턴스를 빌려 쓴다(번들이 자기 사본을 품으면 훅 호출이 다른
+ * 인스턴스에 걸린다). JSX 는 esbuild 자동 런타임으로 바꾸고 `react/jsx-runtime` 도 코어 전역을 쓴다.
  *
  * 화면 스타일은 이 모듈 자기 CSS(resources/css/main.css)다. Tailwind 는 이 모듈의 작성 도구로만 쓰며 `page:` 접두
  * 유틸리티만 만든다(preflight 없음). 엔트리가 CSS 를 import 하면 아래 assetFileNames 가 module.json
@@ -20,6 +23,11 @@ export default defineConfig({
     },
 
     plugins: [tailwindcss()],
+
+    // JSX 는 자동 런타임(react/jsx-runtime)으로 바꾼다 — 아래 external 로 코어 전역(ReactJSXRuntime)에 이어진다
+    esbuild: {
+        jsx: 'automatic',
+    },
 
     build: {
         lib: {
@@ -36,7 +44,13 @@ export default defineConfig({
         sourcemap: !['0', 'false'].includes(process.env.G7_BUILD_SOURCEMAP ?? ''),
 
         rollupOptions: {
+            external: ['react', 'react-dom', 'react/jsx-runtime'],
             output: {
+                globals: {
+                    react: 'React',
+                    'react-dom': 'ReactDOM',
+                    'react/jsx-runtime': 'ReactJSXRuntime',
+                },
                 entryFileNames: 'js/module.iife.js',
                 chunkFileNames: 'js/[name]-[hash].js',
                 // index.ts 가 불러오는 CSS 는 module.json assets.css.output 과 같은 경로로 낸다

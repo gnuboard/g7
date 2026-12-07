@@ -63,6 +63,28 @@
           <span>$t:sirsoft-page.admin.page.add_page</span>
         </a>
       </page-header>
+      <!-- 화면 묶음 탭 — 「페이지」 메뉴 아래의 목록과 화면 노출을 오간다(메뉴는 늘리지 않는다) -->
+      <tab-navigation data-type="composite" data-ref="page_section_tabs" aria-label="$t:sirsoft-page.admin.placement.section_tabs.label" activeTabId="list" variant="default" class="page:mb-4">
+        <prop name="tabs">
+          <item id="list" href="/admin/pages" label="$t:sirsoft-page.admin.placement.section_tabs.list"/>
+          <item id="placements" href="/admin/pages/placements" label="$t:sirsoft-page.admin.placement.section_tabs.placements"/>
+        </prop>
+        <on type="change" event="onTabChange">
+          <!-- 두 화면을 오갈 때 목록의 검색·필터·쪽 번호를 주소에 실은 채 옮긴다 — 화면 노출을 보고 돌아와도 보던 목록 그대로다 -->
+          <switch on="{{$args[0]}}">
+            <case when="list">
+              <navigate path="/admin/pages" :mergeQuery="true">
+                <query/>
+              </navigate>
+            </case>
+            <default>
+              <navigate path="/admin/pages/placements" :mergeQuery="true">
+                <query/>
+              </navigate>
+            </default>
+          </switch>
+        </on>
+      </tab-navigation>
       <div data-ref="search_filter_area" class="page-admin-card">
         <div data-ref="search_row" class="page-flex-center page:flex-row page:gap-3">
           <responsive on="portable" class="page-row-stack">

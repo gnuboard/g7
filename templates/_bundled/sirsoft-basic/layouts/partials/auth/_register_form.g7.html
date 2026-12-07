@@ -144,8 +144,10 @@
             </on>
           </checkbox>
           <div class="text-sm text-gray-700 dark:text-gray-300">
-            <!-- 약관 이름 단추 — 약관 문서는 페이지 모듈이 서빙하므로 그 모듈이 꺼져 있으면 단추 대신 같은 글을 일반 글자로 둔다(동의 체크박스는 그대로). -->
-            <button type="button" data-ref="register_terms_view_button" data-if="{{_global.activeModules?.includes('sirsoft-page') ?? true}}" class="text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">
+            <!-- 약관 이름 — 가리키는 문서와 방식은 화면의 계산값 documentRefs 가 정한다(템플릿 설정 「문서」). 셋 중 하나만 그린다:
+                 창 단추(주소가 /page/{약어} 꼴이고 페이지 모듈이 켜져 있다), 새 창 링크(바깥 주소이거나 /page/ 꼴이 아닌 주소), 일반 글자(주소를 비웠거나 그 문서가 없거나 페이지 모듈이 꺼져 있다). 동의 체크박스는 어느 경우에도 그대로다.
+                 계산값이 없는 화면(이 조각만 새로 받은 옛 가입 화면)에서는 종전처럼 창 단추로 본다. -->
+            <button type="button" data-ref="register_terms_view_button" data-if="{{(_global.activeModules?.includes('sirsoft-page') ?? true) &amp;&amp; (_computed.documentRefs?.terms?.mode ?? 'modal') === 'modal'}}" class="text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">
               <on type="click">
                 <!-- 약관 전문 보기 — 모달을 열기 전에 본문을 받아 온다(가입 화면 진입 때는 부르지 않는 데이터소스라 여기서 처음 채워진다). -->
                 <sequence>
@@ -155,10 +157,13 @@
               </on>
               $t:auth.terms
             </button>
-            <span data-ref="register_terms_label" data-if="{{!(_global.activeModules?.includes('sirsoft-page') ?? true)}}">$t:auth.terms</span>
+            <a data-ref="register_terms_view_link" data-if="{{_computed.documentRefs?.terms?.mode === 'link'}}" href="{{_computed.documentRefs?.terms?.href}}" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">$t:auth.terms</a>
+            <span data-ref="register_terms_label" data-if="{{!((_global.activeModules?.includes('sirsoft-page') ?? true) &amp;&amp; (_computed.documentRefs?.terms?.mode ?? 'modal') === 'modal') &amp;&amp; _computed.documentRefs?.terms?.mode !== 'link'}}">$t:auth.terms</span>
             <span> $t:auth.agree_required</span>
           </div>
         </div>
+        <!-- 문서 없음 안내 — 주소를 비웠거나 그 문서가 없을 때만(받기 전에는 그리지 않는다). 동의 체크박스는 그대로 둔다. -->
+        <span data-ref="register_terms_missing_notice" data-if="{{_computed.documentRefs?.terms?.mode === 'none'}}" class="block text-xs text-muted mt-1 ml-6">$t:auth.terms_not_registered</span>
         <span data-if="{{_local.errors?.agree_terms}}" class="text-red-600 dark:text-red-400 text-xs mt-1 ml-6">{{_local.errors?.agree_terms?.[0] ?? ''}}</span>
       </div>
       <div data-ref="register_privacy_agreement">
@@ -170,8 +175,8 @@
             </on>
           </checkbox>
           <div class="text-sm text-gray-700 dark:text-gray-300">
-            <!-- 방침 이름 단추 — 약관과 같이 페이지 모듈이 꺼져 있으면 일반 글자로 둔다. -->
-            <button type="button" data-ref="register_privacy_view_button" data-if="{{_global.activeModules?.includes('sirsoft-page') ?? true}}" class="text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">
+            <!-- 방침 이름 — 약관과 같은 세 갈래(창 단추, 새 창 링크, 일반 글자)이고 가리키는 문서만 다르다. -->
+            <button type="button" data-ref="register_privacy_view_button" data-if="{{(_global.activeModules?.includes('sirsoft-page') ?? true) &amp;&amp; (_computed.documentRefs?.privacy?.mode ?? 'modal') === 'modal'}}" class="text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">
               <on type="click">
                 <!-- 방침 전문 보기 — 약관 쪽과 같은 흐름이고 받아오는 문서만 다르다. -->
                 <sequence>
@@ -181,10 +186,13 @@
               </on>
               $t:auth.privacy
             </button>
-            <span data-ref="register_privacy_label" data-if="{{!(_global.activeModules?.includes('sirsoft-page') ?? true)}}">$t:auth.privacy</span>
+            <a data-ref="register_privacy_view_link" data-if="{{_computed.documentRefs?.privacy?.mode === 'link'}}" href="{{_computed.documentRefs?.privacy?.href}}" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">$t:auth.privacy</a>
+            <span data-ref="register_privacy_label" data-if="{{!((_global.activeModules?.includes('sirsoft-page') ?? true) &amp;&amp; (_computed.documentRefs?.privacy?.mode ?? 'modal') === 'modal') &amp;&amp; _computed.documentRefs?.privacy?.mode !== 'link'}}">$t:auth.privacy</span>
             <span> $t:auth.agree_required</span>
           </div>
         </div>
+        <!-- 문서 없음 안내 — 주소를 비웠거나 그 문서가 없을 때만(받기 전에는 그리지 않는다). 동의 체크박스는 그대로 둔다. -->
+        <span data-ref="register_privacy_missing_notice" data-if="{{_computed.documentRefs?.privacy?.mode === 'none'}}" class="block text-xs text-muted mt-1 ml-6">$t:auth.privacy_not_registered</span>
         <span data-if="{{_local.errors?.agree_privacy}}" class="text-red-600 dark:text-red-400 text-xs mt-1 ml-6">{{_local.errors?.agree_privacy?.[0] ?? ''}}</span>
       </div>
       <!-- 확장이 선언한 동의 항목(약관 묶음, ui.group = agreements — 마케팅 수신 동의 등). 약관, 개인정보 동의 바로 아래에 공용 항목 조각으로 그린다.

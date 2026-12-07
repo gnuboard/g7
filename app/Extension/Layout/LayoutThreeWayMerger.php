@@ -197,6 +197,16 @@ final class LayoutThreeWayMerger
             return new LayoutMergeResult($ours, 'kept_invalid', [], $this->conflicts);
         }
 
+        // 확장 자리(확장점)는 이름마다 확장 내용이 주입되므로 같은 이름이 늘면 내용이 두 번 보인다. 운영자가 편집기로 자리를
+        // 옮겼는데 새 판이 그 자리를 다른 조각으로 옮긴 경우처럼 조립이 자리를 복제했으면 그 결과는 쓰지 않고 운영자 판을 그대로
+        // 둔 충돌로 끝낸다. `kept_invalid` 가 아니라 `conflict` 인 이유: 충돌은 원본 기준을 새 판으로 옮기므로(행 동기화) 다음
+        // 업데이트가 새 기준으로 병합된다. `kept_invalid` 는 기준을 옛 판에 남겨 업데이트마다 같은 복제·폐기를 되풀이한다.
+        if ($this->duplicatesExtensionPoints($merged, $ours, $plainTheirs)) {
+            $this->conflicts[] = ['unit' => self::ROOT, 'reason' => 'extension_point_duplicated'];
+
+            return new LayoutMergeResult($ours, 'conflict', [], $this->conflicts);
+        }
+
         $verdict = $this->applied !== [] ? 'merged' : ($this->conflicts !== [] ? 'conflict' : 'kept');
 
         return new LayoutMergeResult($merged, $verdict, $this->applied, $this->conflicts);
@@ -862,6 +872,59 @@ final class LayoutThreeWayMerger
         }
 
         return false;
+    }
+
+    /**
+     * 병합 결과가 확장점을 복제했는지 판정합니다 — 어떤 이름이든 운영자 판·새 판 중 많은 쪽보다 결과에 더 많으면 복제다.
+     *
+     * @param  array<string, mixed>  $merged  병합 결과
+     * @param  array<string, mixed>  $ours  운영자 판
+     * @param  array<string, mixed>  $theirs  새 판 (표식 제거)
+     * @return bool 복제했으면 true
+     */
+    private function duplicatesExtensionPoints(array $merged, array $ours, array $theirs): bool
+    {
+        $mergedCounts = $this->extensionPointCounts($merged);
+        if ($mergedCounts === []) {
+            return false;
+        }
+
+        $oursCounts = $this->extensionPointCounts($ours);
+        $theirsCounts = $this->extensionPointCounts($theirs);
+
+        foreach ($mergedCounts as $name => $count) {
+            if ($count > max($oursCounts[$name] ?? 0, $theirsCounts[$name] ?? 0)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * 문서 안 확장점(`type: extension_point`)을 이름별로 셉니다.
+     *
+     * @param  mixed  $value  값
+     * @param  array<string, int>  $counts  누적 (재귀용)
+     * @return array<string, int> 이름 => 개수
+     */
+    private function extensionPointCounts(mixed $value, array $counts = []): array
+    {
+        if (! is_array($value)) {
+            return $counts;
+        }
+
+        if (($value['type'] ?? null) === 'extension_point' && is_string($value['name'] ?? null)) {
+            $counts[$value['name']] = ($counts[$value['name']] ?? 0) + 1;
+        }
+
+        foreach ($value as $child) {
+            if (is_array($child)) {
+                $counts = $this->extensionPointCounts($child, $counts);
+            }
+        }
+
+        return $counts;
     }
 
     /**

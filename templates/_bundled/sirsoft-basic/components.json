@@ -662,6 +662,16 @@
             "default": true,
             "description": "페이지 모듈 활성 여부 — false 면 기본 링크 그룹에서 정보·정책 묶음을 뺀다(linkGroups 를 직접 넘기면 무관)"
           },
+          "documentLinks": {
+            "type": "object",
+            "required": false,
+            "description": "정보·정책 묶음의 문서 주소 — 키 about·faq·contact·terms·privacy·refund. 템플릿 설정 documents 값을 넘긴다. 키가 없으면 기본 주소(/page/{키}), 빈 문자열이면 그 줄을 그리지 않는다(linkGroups 를 직접 넘기면 무관)"
+          },
+          "documentAvailability": {
+            "type": "object",
+            "required": false,
+            "description": "문서 가용 여부 — 페이지 모듈 가용 여부 응답의 items(주소 → 참거짓). false 인 주소의 줄만 그리지 않고, 값이 없으면 모두 그린다. 줄이 모두 빠진 묶음은 제목도 그리지 않는다"
+          },
           "className": {
             "type": "string",
             "required": false,

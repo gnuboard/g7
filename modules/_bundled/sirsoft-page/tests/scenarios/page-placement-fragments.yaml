@@ -1,0 +1,48 @@
+feature: 홈 본문 자리 조각(home_content_top, home_content_bottom) — 조각 계약과 그린 결과 (1.4.0)
+
+description: |
+  운영자가 「페이지 › 화면 노출」에서 올린 항목을 홈 본문 맨 위와 맨 아래 자리에 그리는 조각이다. 서버가 이 조각을 원본으로
+  자리 키와 데이터 소스 id 만 바꿔 다른 확장이 더한 자리의 조각을 만들므로, 노드 id 는 데이터 소스 id 로 시작하고 두 파일은 그 두
+  이름과 주석 말고는 같아야 한다. 0건이거나 받기에 실패하면 아무 노드도 그리지 않고, N건이면 서버가 준 순서대로 N개를 그리며,
+  본문은 본문 표시 확장점(html_content)을 거친다. 실제 PageSection 컴포넌트와 레이아웃 엔진으로 그려서 본다.
+
+test_files:
+  - modules/_bundled/sirsoft-page/resources/js/__tests__/layouts/placement_extensions.test.tsx
+
+axes:
+  case:
+    - contract_target
+    - contract_failure_suppressed
+    - contract_node_ids
+    - contract_twin_files
+    - contract_structure
+    - contract_no_foreign_state
+    - contract_labels
+    - items_zero
+    - items_fetch_failed
+    - items_many
+    - items_options
+    - items_empty_content
+    - body_default
+    - body_replaced
+    - position_bottom
+    - position_third_party
+    - position_third_party__placement_slot_empty_renders_no_node
+
+effects:
+  - placement_fragment_targets_its_position
+  - placement_fragment_ids_start_with_source_id
+  - placement_fragments_identical_except_key
+  - placement_fragment_uses_page_section_and_html_content
+  - placement_fragment_uses_no_global_state
+  - placement_fragment_data_source_labels_exist
+  - placement_slot_empty_renders_no_node
+  - placement_slot_failure_renders_no_node
+  - placement_slot_renders_items_in_order
+  - placement_item_options_reach_section
+  - placement_item_with_empty_content_is_skipped
+  - placement_body_goes_through_html_content_default
+  - placement_body_goes_through_html_content_extension
+  - placement_bottom_fragment_renders_same_tree
+  - placement_swapped_fragment_renders_same_tree
+  - placement_fragment_failure_is_silent   # 홈 자리 조각은 받기 실패를 모두 삼켜 비회원 홈에 오류 토스트가 뜨지 않는다

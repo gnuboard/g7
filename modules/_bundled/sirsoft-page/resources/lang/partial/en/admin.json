@@ -174,5 +174,117 @@
         }
       }
     }
+  },
+  "placement": {
+    "page_title": "Screen Placements",
+    "page_description": "Place pages on site screens and set their order and look",
+    "description": "Place pages on site screens and set their order and look",
+    "section_tabs": {
+      "label": "Page screens",
+      "list": "List",
+      "placements": "Screen Placements"
+    },
+    "position": {
+      "tabs_label": "Placement position",
+      "home_content_top": "Home content top",
+      "home_content_bottom": "Home content bottom",
+      "unregistered": "Unregistered position: {{key}}"
+    },
+    "add": "Add page",
+    "add_blocked_unregistered": "You cannot add pages to an unregistered position",
+    "limit_reached": "This position holds up to {{limit}} items. Remove one before adding another",
+    "limit_count": "Up to {{limit}} ({{count}}/{{limit}})",
+    "active_count": "{{count}} showing now",
+    "position_hint": "Items that are turned on appear on the site from top to bottom. This position exists in the active site template",
+    "not_in_template": "This position was not found in the active site template. Items placed here will not appear on the site",
+    "unregistered_notice": "This position is not registered now, so nothing here appears on the site. The extension that added it is turned off. Placed items are kept, and here you can only review and remove them",
+    "positions_empty": "There are no registered positions",
+    "positions_failed": "Could not load the positions",
+    "list_failed": "Could not load the placed items",
+    "retry": "Retry",
+    "loading": "Loading",
+    "empty": "No pages are placed in this position",
+    "read_only": "You have view access only and cannot make changes",
+    "save_failed": "Could not save. Please try again shortly",
+    "editor_hint": "Page blocks placed directly in the layout editor are not listed here, and their body typography may differ slightly from items placed here",
+    "bulk": {
+      "selected": "{{count}} selected",
+      "label": "Bulk change",
+      "activate": "Turn on",
+      "deactivate": "Turn off",
+      "detach": "Remove"
+    },
+    "row": {
+      "select": "Select {{name}}",
+      "drag": "Drag to move {{name}}",
+      "move_up": "Move {{name}} up",
+      "move_down": "Move {{name}} down",
+      "active_label": "Show {{name}}",
+      "active": "On",
+      "inactive": "Off",
+      "settings": "Settings",
+      "detach": "Remove",
+      "unpublished": "Unpublished",
+      "page_missing": "Missing page"
+    },
+    "summary": {
+      "title_on": "Title shown",
+      "title_off": "Title hidden",
+      "more_on": "More link on",
+      "more_off": "More link off",
+      "height_none": "No height limit",
+      "height_px": "Height {{px}}px",
+      "empty_hide": "Hide if untranslated",
+      "empty_fallback": "Use default language"
+    },
+    "add_modal": {
+      "title": "Add page",
+      "description": "Choose a page to add at the end of \"{{position}}\"",
+      "search_label": "Find a page",
+      "search_placeholder": "Search by title or slug",
+      "search": "Search",
+      "search_failed": "Could not load the page list",
+      "no_results": "No pages found",
+      "candidates_label": "Page to add",
+      "already": "Already placed",
+      "unpublished_hint": "You can place an unpublished page, but it will not appear on the site until it is published",
+      "submit": "Add"
+    },
+    "settings": {
+      "title": "Item settings",
+      "page": "Page",
+      "show_title": "Show title",
+      "show_more": "Show the more link",
+      "height": "Height limit",
+      "height_none": "No limit",
+      "height_limited": "Fold at a set height",
+      "height_px_label": "Fold height (px)",
+      "height_hint": "Enter a value from 80 to 4000. Longer content is folded with an expand button",
+      "empty_locale": "When the current language has no content",
+      "empty_hide": "Hide this item",
+      "empty_fallback": "Use the site default language"
+    },
+    "detach": {
+      "title": "Remove from position",
+      "confirm_one": "Remove \"{{name}}\" from this position?",
+      "confirm_many": "Remove the {{count}} selected items from this position?",
+      "hint": "The pages are not deleted. They are only taken off this position",
+      "submit": "Remove"
+    },
+    "card": {
+      "title": "Screen Placements",
+      "create_hint": "Save the page first, then you can set where it appears",
+      "load_failed": "Could not load placement information. Refresh and check again",
+      "switch_label": "Show in {{name}}",
+      "placed_off": "Placed, turned off",
+      "show_title": "Title",
+      "show_title_label": "Show title in {{name}}",
+      "show_more": "More link",
+      "show_more_label": "Show the more link in {{name}}",
+      "height_label": "Height limit in {{name}}",
+      "empty_locale_label": "When the current language has no content in {{name}}",
+      "hint": "Turning a position on adds this page at its end and saves right away. Turning it off takes the page off the site while keeping its order and settings. Reorder or remove under Pages › Screen Placements",
+      "manage_link": "Reorder in Screen Placements"
+    }
   }
 }

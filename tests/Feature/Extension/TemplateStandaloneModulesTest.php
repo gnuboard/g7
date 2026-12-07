@@ -118,9 +118,9 @@ class TemplateStandaloneModulesTest extends TestCase
             'sirsoft-board' => '>=1.2.1',
             // 쿠폰존·쿠폰함·내 리뷰 화면이 쇼핑몰 1.4.1 의 API 를 쓴다
             'sirsoft-ecommerce' => '>=1.4.1',
-            'sirsoft-page' => '>=1.2.0',
+            'sirsoft-page' => '>=1.4.0',
         ], $this->manifest['integrations']['modules'] ?? null);
-        $this->assertSame(['sirsoft-daum_postcode' => '>=1.2.0'], $this->manifest['integrations']['plugins'] ?? null);
+        $this->assertSame(['sirsoft-daum_postcode' => '>=1.2.0', 'sirsoft-marketing' => '>=1.1.6'], $this->manifest['integrations']['plugins'] ?? null);
 
         // sirsoft-basic 1.4.2 의 코어 요구 판 — 가입·내 정보 화면의 실시간 중복 확인이 코어 7.2.2 의
         // 가입 항목 확인 API 를 쓴다. 단독 사용 판정 키가 없는 코어에서 「모두 켜짐」으로 보는 규칙은 그대로다.

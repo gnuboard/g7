@@ -16,6 +16,18 @@
     "insert": "挿入"
   },
   "control": {
+    "pg_slug": {
+      "label": "ページのアドレス名 (例: about)"
+    },
+    "pg_show_title": {
+      "label": "タイトルを表示"
+    },
+    "pg_show_more": {
+      "label": "「もっと見る」リンク"
+    },
+    "pg_max_height": {
+      "label": "折りたたむ高さ(px、空欄なら制限なし)"
+    },
     "text_align": {
       "label": "テキスト配置",
       "left": "左",
@@ -752,6 +764,9 @@
     }
   },
   "component": {
+    "page_section": {
+      "label": "ページ本文ブロック"
+    },
     "h1": "大きいタイトル",
     "h2": "タイトル",
     "h3": "サブタイトル",
@@ -1031,6 +1046,9 @@
     "param_field_b": "2番目の値パス"
   },
   "state": {
+    "page_placements_home_with_items": "項目あり",
+    "page_placements_home_empty_items": "掲載項目0件",
+    "page_placements_home_empty_content": "本文が空",
     "login_default": "デフォルト",
     "login_failed": "ログイン失敗",
     "search_with_results": "検索結果あり",
@@ -1295,6 +1313,7 @@
     "myActivity": "マイアクティビティ記録",
     "visitor_online": "現在の接続者数",
     "boardNewList": "新着まとめ一覧",
+    "pageAvailability": "文書リンクの公開状態",
     "popular_searches": "人気検索語",
     "siblingPosts": "この掲示板の投稿（投稿表示の下の一覧）"
   }

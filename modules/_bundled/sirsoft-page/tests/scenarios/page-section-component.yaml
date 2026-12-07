@@ -1,0 +1,56 @@
+feature: 페이지 섹션 틀 컴포넌트(sirsoft-page.PageSection) — 본문을 받는 세 길과 표시 설정 (1.4.0)
+
+description: |
+  페이지 본문을 다른 화면의 한 칸으로 그리는 틀이다. 본문은 children(자리 조각의 본문 확장점), content(걸러서 그림),
+  slug 단독(공개 조회 API 로 스스로 받음) 세 길로 받는다. 제목과 더 보기 링크는 항목 설정을 따르고, 접는 높이보다 본문이 길 때만
+  접고 펼쳐 보기 단추를 보인다. 본문이 비면(태그와 빈칸만 있어도 — 서버 빈 본문 판정과 같은 규칙, 매체가 있으면 빈 것이 아님) 아무것도 그리지 않고, 편집기 캔버스에서는 고를 수 있게 자리 표시를 둔다.
+  HTML 본문은 코어 본문 규칙과 DOMPurify 로 걸러 스크립트와 이벤트 속성이 화면에 닿지 않는다.
+
+test_files:
+  - modules/_bundled/sirsoft-page/resources/js/__tests__/components/PageSection.test.tsx
+
+axes:
+  case:
+    - body_source_children
+    - body_source_content_html
+    - body_source_content_html__page_section_uses_core_content_policy
+    - body_source_content_text
+    - body_source_slug_only
+    - body_source_slug_only__page_section_hides_when_fetch_fails
+    - body_source_slug_only__page_section_does_not_fetch_when_content_given
+    - body_state_empty
+    - body_state_empty__page_section_renders_nothing_when_empty
+    - body_state_empty_in_editor
+    - body_state_markup_only
+    - body_state_media_only
+    - option_title
+    - option_more_link
+    - option_max_height_overflow
+    - option_max_height_short
+    - option_max_height_none
+    - option_max_height_overflow__page_section_clamps_children_body
+    - root_frame
+    - root_body_only
+    - root_body_only__page_section_body_only_has_no_frame
+    - root_compact
+
+effects:
+  - page_section_children_take_precedence
+  - page_section_sanitizes_html
+  - page_section_uses_core_content_policy
+  - page_section_text_mode_is_escaped
+  - page_section_fetches_by_slug
+  - page_section_hides_when_fetch_fails
+  - page_section_does_not_fetch_when_content_given
+  - page_section_renders_nothing_when_empty
+  - page_section_blank_markup_is_empty
+  - page_section_shows_placeholder_in_editor
+  - page_section_title_follows_option
+  - page_section_more_link_follows_option
+  - page_section_clamps_long_body
+  - page_section_does_not_clamp_short_body
+  - page_section_no_limit_when_null
+  - page_section_clamps_children_body
+  - page_section_spreads_editor_attrs_on_root
+  - page_section_body_only_has_no_frame
+  - page_section_compact_follows_engine_width
