@@ -209,7 +209,7 @@ return [
     'report' => [
         'fetch_success' => 'Loaded the report.',
         'inactive_dimension' => ':key (inactive extension)',
-        'labels_delete_success' => 'Deleted :count search term(s).',
+        'labels_delete_success' => 'Deleted :count search term.|Deleted :count search terms.',
     ],
     'series' => [
         'fetch_success' => 'Loaded the trend series.',
