@@ -69,6 +69,10 @@ class ComponentHtmlMapperTranslationLeakTest extends TestCase
                 'branch' => '분기 번역',
                 'fmt' => '포맷 번역',
                 'param' => '인자 번역 {{n}}',
+                // 편집기 인라인 편집이 만드는 사용자 번역 모양 — 자리표시가 단일 중괄호다.
+                'single' => '{p0}에 오신 것을 환영합니다',
+                'mixed' => '{a}·{{b}}·:c',
+                'pair' => '{p0}/{p1}',
             ],
         ];
     }
@@ -785,6 +789,61 @@ class ComponentHtmlMapperTranslationLeakTest extends TestCase
 
         $this->assertStringContainsString('<p>인자 번역 7</p>', $html);
         $this->assertStringNotContainsString('$t:', $html);
+    }
+
+    /**
+     * 편집기 사용자 번역의 단일 중괄호 자리표시(`{p0}`)가 봇 화면에서도 인자로 채워진다.
+     *
+     * 편집기는 바인딩 칩이 섞인 텍스트를 인라인 편집하면 `$t:custom.<레이아웃>.<n>|p0={{…}}` 로
+     * 키화하고, 번역 값의 자리표시를 `{p0}` 로 저장한다. React 번역기는 `{{key}}`·`{key}` 를 모두
+     * 채우는데 봇 쪽은 `{{key}}`·`:key` 만 채워, 봇 화면에만 `{p0}` 글자가 나갔다(편집기 저장 실측).
+     * 노드 `text` 는 라이브에서 재현된 모양(식 안의 `?? $t('…')` 포함) 그대로다.
+     *
+     * @scenario case=single_brace_param_in_node_text
+     *
+     * @effects bot_html_fills_single_brace_translation_params
+     *
+     * @return void 반환값 없음
+     */
+    public function test_single_brace_translation_param_in_node_text_is_filled(): void
+    {
+        $html = $this->render(
+            [['name' => 'Span', 'text' => "\$t:leak.single|p0={{site.name ?? \$t('leak.content')}}"]],
+            ['site' => ['name' => '그누보드7']],
+        );
+
+        $this->assertStringContainsString('<span>그누보드7에 오신 것을 환영합니다</span>', $html);
+        $this->assertStringNotContainsString('{p0}', $html);
+    }
+
+    /**
+     * 단일 중괄호 · 이중 중괄호 · 콜론 자리표시가 한 번역 값 안에서 모두 채워진다.
+     *
+     * @scenario case=single_brace_param_mixed_forms
+     *
+     * @effects bot_html_fills_single_brace_translation_params
+     *
+     * @return void 반환값 없음
+     */
+    public function test_single_brace_param_mixed_with_other_placeholder_forms(): void
+    {
+        $this->assertSame('1·2·3', $this->evaluator->evaluate('$t:leak.mixed|a=1|b=2|c=3', []));
+    }
+
+    /**
+     * 인자 값에 든 다른 인자의 자리표시는 다시 치환하지 않는다 — 값은 글자 그대로 들어간다
+     * (React `replaceParams` engine-v1.80.1 과 같은 결과). 인자를 주지 않은 자리표시는 그대로 남는다.
+     *
+     * @scenario case=param_value_not_reinterpreted
+     *
+     * @effects translated_surfaces_keep_previous_behavior
+     *
+     * @return void 반환값 없음
+     */
+    public function test_param_value_placeholder_is_not_reinterpreted(): void
+    {
+        $this->assertSame('{p1}/X', $this->evaluator->evaluate('$t:leak.pair|p0={p1}|p1=X', []));
+        $this->assertSame('{p0}/{p1}', $this->evaluator->evaluate('$t:leak.pair', []));
     }
 
     /**

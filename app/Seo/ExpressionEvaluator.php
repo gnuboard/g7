@@ -618,11 +618,16 @@ class ExpressionEvaluator
             $translated = Arr::get($this->translations, $key);
             if ($translated !== null && is_string($translated)) {
                 $translated = $this->pluralVariant($key, $translated, $params);
-                // 파라미터 치환: :param 또는 {{param}} → value
-                // 템플릿 번역은 {{param}} 형식, Laravel 번역은 :param 형식
+                // 파라미터 치환: {{param}} · {param} · :param → value
+                // 템플릿 번역은 {{param}}, 편집기가 만드는 사용자 번역은 {param}(예: `{p0}`), Laravel 번역은 :param 형식.
+                // React `TranslationEngine.replaceParams` 가 {{param}}·{param} 을 모두 채우므로 봇 화면도 같아야 한다 —
+                // {param} 을 빼면 봇 화면에만 `{p0}` 글자가 나간다(공개 #169 편집기 저장 실측).
+                // strtr 은 한 번에 긴 패턴부터 바꾸고 바꾼 값을 다시 훑지 않는다 — {{p}} 가 {p} 보다 먼저 잡히고,
+                // 값에 든 다른 인자의 자리표시는 글자 그대로 남는다(React engine-v1.80.1 과 같은 결과).
                 $replacements = [];
                 foreach ($params as $paramKey => $paramValue) {
                     $replacements['{{'.$paramKey.'}}'] = $paramValue;
+                    $replacements['{'.$paramKey.'}'] = $paramValue;
                     $replacements[':'.$paramKey] = $paramValue;
                 }
 

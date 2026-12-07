@@ -31,6 +31,11 @@ axes:
     - nullable_fields_evaluator_state
     # 「의심」 재현 판정에서 재현돼 함께 닫은 지점 (S1)
     - format_mode_seo_vars_fallback
+    # 편집기 저장 실측에서 발견 — 번역 인자의 단일 중괄호 자리표시(`{p0}`) 미치환 (수정 전 red)
+    - single_brace_param_in_node_text
+    - single_brace_param_mixed_forms
+    # 인자 값 안의 자리표시는 다시 치환하지 않는다 (React engine-v1.80.1 패리티 — 수정 전에는 {p0} 자체가 안 채워져 red)
+    - param_value_not_reinterpreted
     # 전수 소스 계약
     - text_emission_point_census
     - defer_prefix_in_every_regex_copy
@@ -59,6 +64,7 @@ effects:
   - bot_html_resolves_translation_tokens_in_switch_values
   - bot_html_resolves_translation_tokens_in_format_dot_notation
   - bot_html_resolves_translation_tokens_in_format_seo_vars
+  - bot_html_fills_single_brace_translation_params
   - bot_html_accepts_defer_prefix_in_every_regex_copy
   - bot_html_translation_never_depends_on_nullable_state
   - every_text_emission_point_resolves_translation_tokens
