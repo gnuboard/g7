@@ -5852,6 +5852,7 @@
         "language_pack_seed": "言語パックの初期データ",
         "layout_register": "レイアウト登録",
         "layout_refresh": "レイアウト更新",
+        "settings_refresh": "設定マージ",
         "layout_override_register": "レイアウト上書き登録",
         "layout_extension_register": "レイアウト拡張の登録",
         "layout_extension_override_register": "レイアウト拡張の上書き登録",

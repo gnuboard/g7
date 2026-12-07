@@ -3,6 +3,7 @@
 namespace Tests\Feature\Console\Commands\Extension;
 
 use App\Console\Helpers\ArtisanCommandRunner;
+use App\Extension\Settings\SettingsSyncSummary;
 use App\Models\Template;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Artisan;
@@ -26,21 +27,23 @@ class StageApplyToLiveCommandTest extends TestCase
      * 가짜 실행기를 끼웁니다.
      *
      * @param  array<string, int>  $exitCodes  명령 이름 → 종료 코드 (없으면 0)
+     * @param  array<string, string>  $outputs  명령 이름 → 출력 (없으면 빈 결과 JSON)
      * @return ArtisanCommandRunner 호출 기록(`calls`)을 가진 실행기
      */
-    private function fakeRunner(array $exitCodes = []): ArtisanCommandRunner
+    private function fakeRunner(array $exitCodes = [], array $outputs = []): ArtisanCommandRunner
     {
-        $runner = new class($exitCodes) extends ArtisanCommandRunner
+        $runner = new class($exitCodes, $outputs) extends ArtisanCommandRunner
         {
             /** @var array<int, array{0: string, 1: array<string, mixed>, 2?: bool}> 호출 기록 (세 번째 칸 true = 새 프로세스) */
             public array $calls = [];
 
             /**
-             * 명령별 종료 코드를 정해 둡니다.
+             * 명령별 종료 코드·출력을 정해 둡니다.
              *
              * @param  array<string, int>  $exitCodes  명령 이름 → 종료 코드
+             * @param  array<string, string>  $outputs  명령 이름 → 출력
              */
-            public function __construct(private array $exitCodes) {}
+            public function __construct(private array $exitCodes, private array $outputs = []) {}
 
             /**
              * 호출을 기록하고 정해 둔 종료 코드를 돌려줍니다.
@@ -53,7 +56,7 @@ class StageApplyToLiveCommandTest extends TestCase
             {
                 $this->calls[] = [$command, $parameters];
 
-                return ['exit_code' => $this->exitCodes[$command] ?? 0, 'output' => '{"items":[]}'];
+                return ['exit_code' => $this->exitCodes[$command] ?? 0, 'output' => $this->outputs[$command] ?? '{"items":[]}'];
             }
 
             /**
@@ -87,6 +90,41 @@ class StageApplyToLiveCommandTest extends TestCase
         $code = Artisan::call('stage:apply-to-live', $options, $buffer);
 
         return [$code, $buffer->fetch()];
+    }
+
+    /**
+     * 1단계(파일 맞추기)가 돌려준 확장별 설정 병합 요약과 경고를 결과에 그대로 남기고 사람이 읽는 출력에도 보인다.
+     * 운영 서버의 검수 반영이 설정을 병합하는 유일한 자리다 — 요약·경고가 떨어지면 무엇이 들어왔는지·무엇이 실패했는지 모른다.
+     *
+     * @scenario case=live_run
+     *
+     * @effects file_step_keeps_settings_sync_summary_and_warnings
+     *
+     * @return void 반환값 없음
+     */
+    public function test_file_step_keeps_settings_sync_summary_and_warnings(): void
+    {
+        config(['core.runtime_role' => 'live']);
+        $item = [
+            'type' => 'template', 'identifier' => 'acme-applyprobe_user', 'status' => 'synced',
+            'settings_sync' => ['applied_count' => 2, 'conflict_count' => 0, 'kept_no_base_count' => 0, 'kept_invalid_count' => 0, 'entries' => []],
+            'warnings' => [['step' => 'settings_refresh', 'target' => 'acme-applyprobe_user:main', 'message' => '설정 파일을 쓰지 못했습니다.']],
+        ];
+        $this->fakeRunner([], ['extension:reset-files-from-bundled' => (string) json_encode(['items' => [$item]], JSON_UNESCAPED_UNICODE)]);
+
+        [$code, $output] = $this->runApply(['--yes' => true]);
+
+        $this->assertSame(0, $code, $output);
+        $this->assertStringContainsString('acme-applyprobe_user', $output);
+        $this->assertStringContainsString((string) SettingsSyncSummary::text($item['settings_sync']), $output, '확장마다 설정 병합 요약 한 줄');
+        $this->assertStringContainsString('설정 파일을 쓰지 못했습니다.', $output, '병합 경고가 보인다');
+
+        [, $json] = $this->runApply(['--yes' => true, '--json' => true]);
+        $decoded = json_decode(substr($json, (int) strpos($json, '{"dry_run"')), true);
+        $first = $decoded['steps'][0]['items'][0] ?? [];
+
+        $this->assertSame(2, $first['settings_sync']['applied_count'] ?? null);
+        $this->assertSame('settings_refresh', $first['warnings'][0]['step'] ?? null);
     }
 
     /**

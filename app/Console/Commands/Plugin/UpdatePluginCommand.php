@@ -10,6 +10,7 @@ use App\Console\Commands\Traits\HasUnifiedConfirm;
 use App\Console\Commands\Traits\LocalizesDescription;
 use App\Console\Commands\Traits\RebuildsSearchIndex;
 use App\Console\Commands\Traits\RendersLayoutSyncResult;
+use App\Console\Commands\Traits\RendersSettingsSyncResult;
 use App\Console\Commands\Traits\ReportsIntegrationNotices;
 use App\Console\Commands\Traits\ReportsLifecycleWarnings;
 use App\Console\Commands\Traits\ReportsStuckUpdateRecovery;
@@ -32,6 +33,7 @@ class UpdatePluginCommand extends Command
     use PreviewsExtensionUpdate;
     use RebuildsSearchIndex;
     use RendersLayoutSyncResult;
+    use RendersSettingsSyncResult;
     use ReportsIntegrationNotices;
     use ReportsLifecycleWarnings;
     use ReportsStuckUpdateRecovery;
@@ -267,6 +269,7 @@ class UpdatePluginCommand extends Command
 
                 // 레이아웃 처리 결과 (D2) — 운영자가 고친 화면이 있을 때만 표 + 요약 한 줄
                 $this->renderLayoutSyncResult($updateResult['layout_sync'] ?? null);
+                $this->renderSettingsSyncResult($updateResult['settings_sync'] ?? null);
                 $this->renderLayoutIncludeWarnings($updateResult['layout_warnings'] ?? []);
                 $this->renderDependencyWarnings($updateResult);
                 $this->renderIntegrationNotices($updateResult['integration_notices'] ?? []);

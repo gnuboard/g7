@@ -56,6 +56,12 @@ final class TemplateSettingsSchema
     public const FILE_TYPES = ['attachments', 'image'];
 
     /**
+     * 칸의 `merge` 선언 값 — 업데이트 때 새 판 기본값을 저장값에 얹는 방식.
+     * `three_way`(기본)는 기준 대비 3자 병합, `replace` 는 값을 통째로 본다(운영자가 고쳤으면 운영자 값 그대로).
+     */
+    public const MERGE_MODES = ['three_way', 'replace'];
+
+    /**
      * 이미지 칸의 기본 허용 확장자
      *
      * @var array<int, string>
@@ -502,6 +508,11 @@ final class TemplateSettingsSchema
             $errors[] = "schema.{$path}.options";
         }
 
+        // 업데이트 때 새 판 기본값을 저장값에 얹는 방식 — 없으면 3자 병합
+        if (array_key_exists('merge', $field) && ! in_array($field['merge'], self::MERGE_MODES, true)) {
+            $errors[] = "schema.{$path}.merge: ".implode('|', self::MERGE_MODES);
+        }
+
         foreach (['min', 'max', 'step', 'max_length', 'max_items', 'max_files', 'max_size_kb'] as $numeric) {
             if (array_key_exists($numeric, $field) && ! is_int($field[$numeric])) {
                 $errors[] = "schema.{$path}.{$numeric}: integer";
@@ -682,13 +693,13 @@ final class TemplateSettingsSchema
     }
 
     /**
-     * 값이 칸 종류에 맞는지 판정합니다 — 기본값 선언 검사용(형태만 본다).
+     * 값이 칸 종류에 맞는지 판정합니다 — 기본값 선언 검사와 업데이트 설정 병합 결과 검사가 쓴다(형태만 본다).
      *
      * @param  array<string, mixed>  $field  칸 정의
      * @param  mixed  $value  값
      * @return bool 맞으면 true
      */
-    private static function valueMatchesType(array $field, mixed $value): bool
+    public static function valueMatchesType(array $field, mixed $value): bool
     {
         return match ($field['type'] ?? null) {
             'integer' => $value === null || is_int($value),

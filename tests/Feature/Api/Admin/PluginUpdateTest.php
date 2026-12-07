@@ -5,6 +5,7 @@ namespace Tests\Feature\Api\Admin;
 use App\Enums\ExtensionOwnerType;
 use App\Enums\LayoutSyncMode;
 use App\Enums\PermissionType;
+use App\Extension\Integrity\PackageIntegrityOptions;
 use App\Extension\Layout\DTO\LayoutSyncEntry;
 use App\Extension\Layout\LayoutSyncReport;
 use App\Models\Permission;
@@ -269,7 +270,7 @@ class PluginUpdateTest extends TestCase
     {
         $mockService = Mockery::mock(PluginService::class);
         $mockService->shouldReceive('updatePlugin')
-            ->with('test-plugin', Mockery::any(), 'overwrite', false, Mockery::type(\App\Extension\Integrity\PackageIntegrityOptions::class))
+            ->with('test-plugin', Mockery::any(), 'overwrite', false, Mockery::type(PackageIntegrityOptions::class))
             ->once()
             ->andReturn([
                 'success' => true,
@@ -332,7 +333,7 @@ class PluginUpdateTest extends TestCase
     {
         $mockService = Mockery::mock(PluginService::class);
         $mockService->shouldReceive('updatePlugin')
-            ->with('test-plugin', Mockery::any(), 'overwrite', false, Mockery::type(\App\Extension\Integrity\PackageIntegrityOptions::class))
+            ->with('test-plugin', Mockery::any(), 'overwrite', false, Mockery::type(PackageIntegrityOptions::class))
             ->once()
             ->andReturn([
                 'success' => true,
@@ -380,7 +381,7 @@ class PluginUpdateTest extends TestCase
     {
         $mockService = Mockery::mock(PluginService::class);
         $mockService->shouldReceive('updatePlugin')
-            ->with('nonexistent-plugin', Mockery::any(), 'overwrite', false, Mockery::type(\App\Extension\Integrity\PackageIntegrityOptions::class))
+            ->with('nonexistent-plugin', Mockery::any(), 'overwrite', false, Mockery::type(PackageIntegrityOptions::class))
             ->once()
             ->andThrow(
                 ValidationException::withMessages([
@@ -405,7 +406,7 @@ class PluginUpdateTest extends TestCase
     {
         $mockService = Mockery::mock(PluginService::class);
         $mockService->shouldReceive('updatePlugin')
-            ->with('test-plugin', Mockery::any(), 'overwrite', false, Mockery::type(\App\Extension\Integrity\PackageIntegrityOptions::class))
+            ->with('test-plugin', Mockery::any(), 'overwrite', false, Mockery::type(PackageIntegrityOptions::class))
             ->once()
             ->andThrow(new \RuntimeException('Unexpected error'));
         $this->app->instance(PluginService::class, $mockService);
@@ -484,7 +485,7 @@ class PluginUpdateTest extends TestCase
     {
         $mockService = Mockery::mock(PluginService::class);
         $mockService->shouldReceive('updatePlugin')
-            ->with('test-plugin', Mockery::any(), 'keep', false, Mockery::type(\App\Extension\Integrity\PackageIntegrityOptions::class))
+            ->with('test-plugin', Mockery::any(), 'keep', false, Mockery::type(PackageIntegrityOptions::class))
             ->once()
             ->andReturn([
                 'success' => true,
@@ -594,7 +595,7 @@ class PluginUpdateTest extends TestCase
     {
         $mockService = Mockery::mock(PluginService::class);
         $mockService->shouldReceive('updatePlugin')
-            ->with('test-plugin', Mockery::any(), 'keep', false, Mockery::type(\App\Extension\Integrity\PackageIntegrityOptions::class))
+            ->with('test-plugin', Mockery::any(), 'keep', false, Mockery::type(PackageIntegrityOptions::class))
             ->once()
             ->andReturn([
                 'success' => true,
@@ -661,7 +662,7 @@ class PluginUpdateTest extends TestCase
     {
         $mockService = Mockery::mock(PluginService::class);
         $mockService->shouldReceive('updatePlugin')
-            ->with('test-plugin', Mockery::any(), 'keep', false, Mockery::type(\App\Extension\Integrity\PackageIntegrityOptions::class))
+            ->with('test-plugin', Mockery::any(), 'keep', false, Mockery::type(PackageIntegrityOptions::class))
             ->once()
             ->andReturn([
                 'success' => true,
@@ -692,7 +693,7 @@ class PluginUpdateTest extends TestCase
 
         $mockService = Mockery::mock(PluginService::class);
         $mockService->shouldReceive('updatePlugin')
-            ->with('test-plugin', Mockery::any(), 'keep', false, Mockery::type(\App\Extension\Integrity\PackageIntegrityOptions::class))
+            ->with('test-plugin', Mockery::any(), 'keep', false, Mockery::type(PackageIntegrityOptions::class))
             ->once()
             ->andReturn(['success' => true, 'from_version' => '1.0.0', 'to_version' => '2.0.0', 'layout_strategy' => 'keep', 'layout_sync' => $report->toArray()]);
         $this->app->instance(PluginService::class, $mockService);
@@ -722,7 +723,7 @@ class PluginUpdateTest extends TestCase
 
         $mockService = Mockery::mock(PluginService::class);
         $mockService->shouldReceive('updatePlugin')
-            ->with('test-plugin', Mockery::any(), 'overwrite', false, Mockery::type(\App\Extension\Integrity\PackageIntegrityOptions::class))
+            ->with('test-plugin', Mockery::any(), 'overwrite', false, Mockery::type(PackageIntegrityOptions::class))
             ->once()
             ->andReturn(['success' => true, 'from_version' => '1.0.0', 'to_version' => '2.0.0', 'layout_strategy' => 'overwrite', 'layout_sync' => $report->toArray()]);
         $this->app->instance(PluginService::class, $mockService);
@@ -733,5 +734,113 @@ class PluginUpdateTest extends TestCase
             ->assertJsonPath('data.layout_sync.strategy', 'overwrite')
             ->assertJsonPath('data.layout_sync.modified_count', 0);
         $this->assertSame(__('plugins.update_success', ['plugin' => 'test-plugin', 'version' => '2.0.0']), $response->json('message'), '덮어쓰기는 성공 문구만 — 요약이 붙으면 안 된다');
+    }
+
+    /**
+     * 새 판 기본값이 저장된 설정에 반영됐으면 성공 문구 끝에 설정 병합 요약이 붙고 data.settings_sync 에 상세가 실린다.
+     * 반영한 것도 겹친 것도 없으면 붙지 않는다.
+     *
+     * @scenario source=plugin, path=update_snapshot_base
+     *
+     * @effects update_api_message_summarizes_settings_sync
+     *
+     * @return void 반환값 없음
+     */
+    public function test_perform_update_appends_settings_sync_summary(): void
+    {
+        $settingsSync = [
+            'applied_count' => 2,
+            'conflict_count' => 1,
+            'kept_no_base_count' => 0,
+            'kept_invalid_count' => 0,
+            'entries' => [[
+                'category' => 'header',
+                'verdict' => 'merged',
+                'applied' => [['path' => 'header.menu[kind=new]', 'kind' => 'item'], ['path' => 'header.menu[kind=coupons]', 'kind' => 'item']],
+                'conflicts' => [['path' => 'header.menu[kind=popular]', 'reason' => 'removed_by_operator']],
+            ]],
+        ];
+
+        $mockService = Mockery::mock(PluginService::class);
+        $mockService->shouldReceive('updatePlugin')
+            ->twice()
+            ->andReturn(
+                ['success' => true, 'from_version' => '1.0.0', 'to_version' => '2.0.0', 'layout_strategy' => 'keep', 'layout_sync' => null, 'settings_sync' => $settingsSync],
+                ['success' => true, 'from_version' => '2.0.0', 'to_version' => '2.0.1', 'layout_strategy' => 'keep', 'layout_sync' => null, 'settings_sync' => ['applied_count' => 0, 'conflict_count' => 0, 'kept_no_base_count' => 0, 'kept_invalid_count' => 0, 'entries' => []]],
+            );
+        $this->app->instance(PluginService::class, $mockService);
+
+        $response = $this->authRequest()->postJson('/api/admin/plugins/test-plugin/update', ['layout_strategy' => 'keep']);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.settings_sync.applied_count', 2)
+            ->assertJsonPath('data.settings_sync.conflict_count', 1)
+            ->assertJsonPath('data.settings_sync.entries.0.applied.0.path', 'header.menu[kind=new]')
+            ->assertJsonPath('data.settings_sync.entries.0.conflicts.0.reason', 'removed_by_operator');
+        $this->assertStringEndsWith(
+            __('extensions.settings_sync.summary', ['applied' => 2, 'conflicts' => 1]),
+            (string) $response->json('message')
+        );
+
+        $second = $this->authRequest()->postJson('/api/admin/plugins/test-plugin/update', ['layout_strategy' => 'keep']);
+
+        $second->assertStatus(200)->assertJsonPath('data.settings_sync.applied_count', 0);
+        $this->assertSame(__('plugins.update_success', ['plugin' => 'test-plugin', 'version' => '2.0.1']), $second->json('message'), '반영할 것이 없으면 성공 문구만');
+    }
+
+    /**
+     * 업데이트한 플러그인 정보가 있는 응답(관리자 화면이 받는 모양)에도 data.settings_sync 상세가 실린다.
+     *
+     * @scenario source=plugin, path=update_snapshot_base
+     *
+     * @effects update_api_message_summarizes_settings_sync
+     *
+     * @return void 반환값 없음
+     */
+    public function test_perform_update_with_plugin_info_carries_settings_sync(): void
+    {
+        $mockService = Mockery::mock(PluginService::class);
+        $mockService->shouldReceive('updatePlugin')
+            ->once()
+            ->andReturn([
+                'success' => true,
+                'from_version' => '1.0.0',
+                'to_version' => '2.0.0',
+                'layout_strategy' => 'keep',
+                'layout_sync' => null,
+                'settings_sync' => [
+                    'applied_count' => 1,
+                    'conflict_count' => 0,
+                    'kept_no_base_count' => 0,
+                    'kept_invalid_count' => 0,
+                    'entries' => [['category' => 'setting', 'verdict' => 'merged', 'applied' => [['path' => 'setting.blocked_domains[y]', 'kind' => 'element']], 'conflicts' => []]],
+                ],
+                'plugin_info' => [
+                    'identifier' => 'test-plugin',
+                    'vendor' => 'test',
+                    'name' => ['ko' => '테스트 플러그인', 'en' => 'Test Plugin'],
+                    'version' => '2.0.0',
+                    'description' => ['ko' => '테스트용', 'en' => 'For testing'],
+                    'dependencies' => [],
+                    'status' => 'active',
+                    'assets' => null,
+                    'update_available' => false,
+                    'update_source' => null,
+                    'latest_version' => null,
+                    'file_version' => null,
+                    'github_url' => null,
+                    'github_changelog_url' => null,
+                    'is_pending' => false,
+                    'is_bundled' => false,
+                ],
+            ]);
+        $this->app->instance(PluginService::class, $mockService);
+
+        $response = $this->authRequest()->postJson('/api/admin/plugins/test-plugin/update', ['layout_strategy' => 'keep']);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.identifier', 'test-plugin')
+            ->assertJsonPath('data.settings_sync.applied_count', 1)
+            ->assertJsonPath('data.settings_sync.entries.0.applied.0.path', 'setting.blocked_domains[y]');
     }
 }

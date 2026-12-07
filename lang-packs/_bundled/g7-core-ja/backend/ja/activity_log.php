@@ -342,6 +342,11 @@ return [
     'layout_sync' => [
         'operator_modified' => '運営者の修正版',
     ],
+    // 확장 업데이트 설정 병합 결과의 변경 내역 라벨
+    'settings_sync' => [
+        'operator_saved' => '運営者の保存値',
+        'applied' => '新バージョンの項目を反映',
+    ],
     'deletion_reason' => [
         'uninstall' => '拡張のアンインストール',
         'refresh_overwrite_removed' => '上書き更新で新バージョンに存在しない',

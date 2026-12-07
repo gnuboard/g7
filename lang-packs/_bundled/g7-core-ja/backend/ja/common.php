@@ -638,7 +638,7 @@ return [
             'core_first' => 'コアが変わった場合は、このコマンドの前にこの本番サーバーで php artisan core:update を先に実行してください。',
             'steps_header' => '手順 (失敗した手順で停止):',
             'step' => [
-                'files' => 'ファイルの整合 (extension:reset-files-from-bundled — モジュール・プラグイン・テンプレート・言語パック)',
+                'files' => 'ファイルの整合 (extension:reset-files-from-bundled — モジュール・プラグイン・テンプレート・言語パック、新バージョンの既定設定のマージを含む)',
                 'layouts' => 'レイアウト更新 keep (template・module・plugin:refresh-layout — テンプレート設定画面も再登録)',
                 'cleanup' => '保留中の整理を実行 (extension:apply-deferred-cleanup)',
             ],

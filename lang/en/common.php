@@ -425,7 +425,7 @@ return [
             'core_first' => 'If the core changed, run php artisan core:update on this production server before this command.',
             'steps_header' => 'Steps (stops at the first failed step):',
             'step' => [
-                'files' => 'Reset files (extension:reset-files-from-bundled — modules, plugins, templates, language packs)',
+                'files' => 'Reset files (extension:reset-files-from-bundled — modules, plugins, templates, language packs, including merging the new default settings)',
                 'layouts' => 'Refresh layouts, keep strategy (template·module·plugin:refresh-layout — also re-registers template settings screens)',
                 'cleanup' => 'Run the deferred cleanup (extension:apply-deferred-cleanup)',
             ],

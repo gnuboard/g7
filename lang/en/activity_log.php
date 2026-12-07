@@ -424,6 +424,11 @@ return [
     'layout_sync' => [
         'operator_modified' => 'Operator-modified',
     ],
+    // 확장 업데이트 설정 병합 결과의 변경 내역 라벨
+    'settings_sync' => [
+        'operator_saved' => 'Operator-saved value',
+        'applied' => 'New-version item applied',
+    ],
     'deletion_reason' => [
         'uninstall' => 'extension uninstalled',
         'refresh_overwrite_removed' => 'not in the new version (overwrite refresh)',

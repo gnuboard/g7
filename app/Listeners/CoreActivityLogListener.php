@@ -1582,8 +1582,8 @@ class CoreActivityLogListener implements HookListenerInterface
         $this->logActivity('module.update', [
             'description_key' => 'activity_log.description.module_update',
             'description_params' => ['module_name' => $moduleName],
-            'properties' => ['identifier' => $moduleName, 'result' => $result['success'] ?? false] + $this->layoutSyncProperties($result),
-        ] + $this->layoutSyncChanges($result));
+            'properties' => ['identifier' => $moduleName, 'result' => $result['success'] ?? false] + $this->layoutSyncProperties($result) + $this->settingsSyncProperties($result),
+        ] + $this->extensionSyncChanges($result));
     }
 
     /**
@@ -1680,8 +1680,8 @@ class CoreActivityLogListener implements HookListenerInterface
         $this->logActivity('plugin.update', [
             'description_key' => 'activity_log.description.plugin_update',
             'description_params' => ['plugin_name' => $pluginName],
-            'properties' => ['identifier' => $pluginName, 'result' => $result['success'] ?? false] + $this->layoutSyncProperties($result),
-        ] + $this->layoutSyncChanges($result));
+            'properties' => ['identifier' => $pluginName, 'result' => $result['success'] ?? false] + $this->layoutSyncProperties($result) + $this->settingsSyncProperties($result),
+        ] + $this->extensionSyncChanges($result));
     }
 
     // ═══════════════════════════════════════════
@@ -1762,8 +1762,8 @@ class CoreActivityLogListener implements HookListenerInterface
         $this->logActivity('template.version_update', [
             'description_key' => 'activity_log.description.template_version_update',
             'description_params' => ['template_name' => $templateName],
-            'properties' => ['identifier' => $templateName, 'result' => $result['success'] ?? false] + $this->layoutSyncProperties($result),
-        ] + $this->layoutSyncChanges($result));
+            'properties' => ['identifier' => $templateName, 'result' => $result['success'] ?? false] + $this->layoutSyncProperties($result) + $this->settingsSyncProperties($result),
+        ] + $this->extensionSyncChanges($result));
     }
 
     /**
@@ -2221,6 +2221,90 @@ class CoreActivityLogListener implements HookListenerInterface
                 'new_label_key' => 'extensions.layout_sync.verdict.'.$verdict,
             ];
         }
+
+        return $changes === [] ? [] : ['changes' => $changes];
+    }
+
+    /**
+     * 확장 업데이트 결과의 설정 병합 요약을 활동 로그 properties 로 만듭니다.
+     *
+     * 카운트만 싣고 자리별 내역은 `changes` 로 보낸다. 운영자 값을 남긴 자리와 사유는 `settings_sync_conflicts` 에 최대 50건.
+     *
+     * @param  array<string, mixed>  $result  업데이트 결과 (`settings_sync`)
+     * @return array<string, mixed> properties 에 더할 키 (보고가 없으면 빈 배열)
+     */
+    private function settingsSyncProperties(array $result): array
+    {
+        $sync = $result['settings_sync'] ?? null;
+
+        if (! is_array($sync)) {
+            return [];
+        }
+
+        $conflicts = [];
+        foreach ($sync['entries'] ?? [] as $entry) {
+            foreach ($entry['conflicts'] ?? [] as $conflict) {
+                $conflicts[] = ['path' => $conflict['path'] ?? '', 'reason' => $conflict['reason'] ?? ''];
+            }
+        }
+
+        return [
+            'settings_sync' => array_intersect_key($sync, array_flip([
+                'applied_count', 'conflict_count', 'kept_no_base_count', 'kept_invalid_count', 'deferred_to_live',
+            ])),
+            'settings_sync_conflicts' => array_slice($conflicts, 0, 50),
+        ];
+    }
+
+    /**
+     * 설정 병합이 손댄 자리마다 「변경 내역」 한 줄을 만듭니다 — 항목은 설정 경로(`header.menu[kind=new]`)다.
+     *
+     * 새 판 항목을 들인 자리는 「새 버전 항목 반영」, 운영자 값을 남긴 자리는 그 사유, 통째로 둔 설정 묶음은 그 판정을 적는다.
+     *
+     * @param  array<string, mixed>  $result  업데이트 결과
+     * @return list<array<string, mixed>> 변경 내역 줄 (최대 100줄)
+     */
+    private function settingsSyncChangeRows(array $result): array
+    {
+        $rows = [];
+        $row = fn (string $field, string $new, string $labelKey): array => [
+            'field' => $field,
+            'type' => 'enum',
+            'old' => 'operator_saved',
+            'new' => $new,
+            'old_label_key' => 'activity_log.settings_sync.operator_saved',
+            'new_label_key' => $labelKey,
+        ];
+
+        foreach ($result['settings_sync']['entries'] ?? [] as $entry) {
+            $verdict = (string) ($entry['verdict'] ?? '');
+
+            if (in_array($verdict, ['kept_no_base', 'kept_invalid'], true)) {
+                $rows[] = $row((string) ($entry['category'] ?? ''), $verdict, 'extensions.settings_sync.verdict.'.$verdict);
+            }
+
+            foreach ($entry['applied'] ?? [] as $applied) {
+                $rows[] = $row((string) ($applied['path'] ?? ''), 'applied', 'activity_log.settings_sync.applied');
+            }
+
+            foreach ($entry['conflicts'] ?? [] as $conflict) {
+                $reason = (string) ($conflict['reason'] ?? '');
+                $rows[] = $row((string) ($conflict['path'] ?? ''), $reason, 'extensions.settings_sync.reason.'.$reason);
+            }
+        }
+
+        return array_slice($rows, 0, 100);
+    }
+
+    /**
+     * 확장 업데이트의 「변경 내역」 — 레이아웃 처리 줄 뒤에 설정 병합 줄을 잇는다.
+     *
+     * @param  array<string, mixed>  $result  업데이트 결과
+     * @return array{changes?: list<array<string, mixed>>} 로그 문맥에 더할 `changes` (없으면 빈 배열)
+     */
+    private function extensionSyncChanges(array $result): array
+    {
+        $changes = [...($this->layoutSyncChanges($result)['changes'] ?? []), ...$this->settingsSyncChangeRows($result)];
 
         return $changes === [] ? [] : ['changes' => $changes];
     }

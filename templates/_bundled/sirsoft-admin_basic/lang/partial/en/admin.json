@@ -5932,6 +5932,7 @@
         "language_pack_seed": "Language pack seeding",
         "layout_register": "Layout registration",
         "layout_refresh": "Layout refresh",
+        "settings_refresh": "Settings merge",
         "layout_override_register": "Layout override registration",
         "layout_extension_register": "Layout extension registration",
         "layout_extension_override_register": "Layout extension override registration",

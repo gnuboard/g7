@@ -26,6 +26,7 @@
 | 수명주기 API | 확장 설치·활성화·비활성화·제거·업데이트(미리보기 포함)·호환성 복구(대시보드 [복구])·코어 업데이트·언어팩 설치/제거는 미들웨어 `deny.stage`(`DenyOnStageRole`)가 409 `errors.stage_role_locked`. CLI(`*:install`·`*:update`·`*:refresh-layout`·`extension:reset-files-from-bundled`·`core:execute-upgrade-steps`)는 허용. 운영 서버 마무리 `stage:apply-to-live` 는 종료 1(「운영 서버 배포 순서」) |
 | 수명주기 CLI | 모듈·플러그인·템플릿·언어팩의 `activate`·`deactivate`·`uninstall`(`module:activate`·`template:deactivate`·`language-pack:uninstall` 등 12개)은 안내(`common.console.runtime_role.lifecycle_stage`) 후 종료 1 — 공유 DB 의 확장 상태를 바꿔 운영 서버에 바로 보인다(같은 종류의 운영 활성 템플릿 끄기, `--delete-data` 로 운영 테이블 삭제). 새 확장은 `*:install` 로 설치해 시험하고, 켜기·끄기·제거는 운영 서버에서 한다 |
 | 언어팩 업데이트·재설치 | 이미 설치된 언어팩을 다시 까는 경로 — `language-pack:update`(와 그 안의 재설치), 같은 팩을 다시 설치하는 `language-pack:install`, `language-pack:provision` 의 어긋남 복구 재설치 — 는 공유 상태 칸을 쓰지 않는다 — `updating` 기록도, 재설치의 `installed` 기록 → 다시 켜기도 거치지 않아 운영 서버에서 그 로케일이 빠지지 않는다. 판·파일·매니페스트만 새로 한다. 켜기를 거치지 않으므로 활성화 훅의 엔티티 번역 재적용(게시판 유형·클레임 사유 등 다국어 DB 행)은 검수 서버에서 돌지 않는다 — 운영 서버의 업데이트가 한다 |
+| 확장 설정 병합 | 모듈·플러그인·템플릿 업데이트(관리자·CLI·번들 일괄)는 새 판 기본값을 저장된 설정에 병합하지 않고 기준 사본도 옛 판에 둔다 — 공유 설정 파일에 바로 쓰면 아직 옛 코드인 운영 서버 화면이 새 판 항목(메뉴 등)을 먼저 받는다. 결과는 `settings_sync.deferred_to_live: true` 와 「운영 서버의 검수 반영 때 합칩니다」 안내다. 병합은 운영 서버의 `stage:apply-to-live` 1단계(파일 맞추기)가 한다 |
 | 업데이트 확인 | 관리자 「업데이트 확인」(모듈·플러그인·템플릿·언어팩)과 `module\|plugin\|template:check-updates`(전체·단일 모두)는 확인 결과만 돌려주고 공유 DB 의 업데이트 표시(`update_available`·`latest_version`·`update_source`, 언어팩은 `latest_version`)를 쓰지 않는다 — 운영 서버 화면의 「업데이트 있음」을 검수 서버의 번들·코드 기준 판정으로 덮지 않게. 버튼은 켜 둔다(결과는 응답으로 본다) |
 
 ## 서버별 스케줄 스위치
@@ -125,7 +126,7 @@
 
 | 단계 | 실행하는 명령 | 하는 일 |
 | --- | --- | --- |
-| 1. 파일 맞추기 | `extension:reset-files-from-bundled` (전 종류) | 판이 공유 DB 와 같고 파일이 다른 모듈·플러그인·템플릿·언어팩의 활성 폴더를 번들 내용으로 바꾼다. 비어 있는 레이아웃 병합 기준을 교체 전 파일로 채운다 |
+| 1. 파일 맞추기 | `extension:reset-files-from-bundled` (전 종류) | 판이 공유 DB 와 같고 파일이 다른 모듈·플러그인·템플릿·언어팩의 활성 폴더를 번들 내용으로 바꾼다. 비어 있는 레이아웃 병합 기준을 교체 전 파일로 채운다. 모듈·플러그인·템플릿은 교체 뒤 새 판 기본값을 저장된 설정에 3자 병합한다 — 검수 서버의 업데이트가 미뤄 둔 병합이다(기준은 기준 사본, 없으면 교체 전 선언) |
 | 2. 레이아웃 갱신(keep) | 켜진 사용자 템플릿 → 켜진 관리자 템플릿의 `template:refresh-layout`, 레이아웃·조각을 가진 켜진 모듈·플러그인의 `module\|plugin:refresh-layout` | 이 서버의 레이아웃 표에 새 판을 반영한다(운영자 수정본은 병합·보존). 관리자 템플릿 갱신이 설치된 템플릿의 설정 화면을 다시 등록한다 — 검수 서버에서 돈 업그레이드 스텝은 검수 서버 표에만 등록하므로 |
 | 3. 정리 실행 | `extension:apply-deferred-cleanup` | 검수 서버가 미뤄 둔 선언형 정리를 실행한다. 종료 1(실패·기다림)이면 파일 맞추기를 먼저 끝냈는지 확인한다 |
 

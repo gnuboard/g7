@@ -10,6 +10,7 @@ use App\Exceptions\TemplateOperationException;
 use App\Extension\Helpers\IntegrationNotices;
 use App\Extension\Layout\LayoutInstallSourceScope;
 use App\Extension\Layout\LayoutSyncSummary;
+use App\Extension\Settings\SettingsSyncSummary;
 use App\Extension\Vendor\VendorMode;
 use App\Helpers\PermissionHelper;
 use App\Http\Controllers\Api\Base\AdminBaseController;
@@ -668,11 +669,16 @@ class TemplateController extends AdminBaseController
             // 레이아웃 처리 결과(D2) — 운영자가 고친 화면이 있으면 성공 문구 뒤에 요약 한 줄, data.layout_sync 에 상세.
             $layoutSync = $result['layout_sync'] ?? null;
             [$messageKey, $messageParams] = LayoutSyncSummary::messageFor($messageKey, $messageParams, $result);
+            // 설정 병합 결과 — 새 판 기본값이 저장된 설정에 반영됐거나 운영자 값과 겹쳤으면 요약 한 줄, data.settings_sync 에 상세.
+            [$messageKey, $messageParams] = SettingsSyncSummary::messageFor($messageKey, $messageParams, $result);
 
             if ($templateInfo) {
                 $data = (new TemplateResource($templateInfo))->resolve($request);
                 if ($layoutSync !== null) {
                     $data['layout_sync'] = $layoutSync;
+                }
+                if (is_array($result['settings_sync'] ?? null)) {
+                    $data['settings_sync'] = $result['settings_sync'];
                 }
                 // 7.0 JSON 레이아웃의 깨진 조각 참조를 빈 자리로 등록한 경고
                 $data['layout_warnings'] = $result['layout_warnings'] ?? [];

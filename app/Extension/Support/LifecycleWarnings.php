@@ -128,7 +128,8 @@ class LifecycleWarnings
      */
     public static function reason(string $key, array $replace, string $raw): string
     {
-        return Lang::has($key) ? (string) __($key, $replace) : $raw;
+        // 치환값에 수(`count`)가 있으면 단·복수 문구(`단수|복수`)를 그 수로 고른다
+        return Lang::has($key) ? trans_count($key, $replace) : $raw;
     }
 
     /**

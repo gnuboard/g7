@@ -60,6 +60,8 @@ use App\Extension\Layout\DTO\LayoutSyncEntry;
 use App\Extension\Layout\LayoutRowSynchronizer;
 use App\Extension\Layout\LayoutSyncOptions;
 use App\Extension\Layout\LayoutSyncReport;
+use App\Extension\Settings\ExtensionSettingsDeclaration;
+use App\Extension\Settings\ExtensionSettingsSynchronizer;
 use App\Extension\Support\ComputedSettingKeys;
 use App\Extension\Support\ExtensionRemoteStorageCleanup;
 use App\Extension\Support\LifecycleWarnings;
@@ -86,6 +88,7 @@ use App\Models\Template;
 use App\Providers\CoreServiceProvider;
 use App\Services\Layout\LayoutDeletionService;
 use App\Services\LayoutExtensionService;
+use App\Services\ModuleSettingsService;
 use App\Support\AssetUrl;
 use App\Support\ExtensionStoragePath;
 use App\Support\LocalizedValue;
@@ -752,6 +755,18 @@ class ModuleManager implements ModuleManagerInterface
             // Phase 4: 기본 설정 파일 생성
             $onProgress?->__invoke('settings', __('extensions.progress.environment_settings_init'));
             $this->initializeModuleSettings($module);
+
+            // 이 판의 설정 기본값을 3자 병합 기준으로 남긴다 — 다음 업데이트가 "새 판이 더한 항목" 과 "운영자가 지운 항목" 을
+            // 가른다. 실패해도 설치는 계속한다(다음 업데이트가 백업에서 기준을 뜬다). 설정 서비스를 거치지 않고 설치 중인 인스턴스로
+            // 선언을 바로 읽는다 — 서비스는 매니저 조회로 인스턴스를 다시 찾는데, 기본값 출처는 같은 선언 파일이다.
+            try {
+                $settingsDeclaration = ExtensionSettingsDeclaration::read($module);
+                if ($settingsDeclaration !== null) {
+                    app(ExtensionSettingsSynchronizer::class)->snapshotOnInstall('modules', $module->getIdentifier(), $settingsDeclaration['defaults']);
+                }
+            } catch (\Throwable $e) {
+                Log::warning('모듈 설정 기준 스냅샷 생성 실패', ['module' => $module->getIdentifier(), 'error' => $e->getMessage()]);
+            }
 
             // Phase 4.5: Composer 의존성 설치 (외부 패키지가 있는 경우에만)
             // 위에서 resolver 가 vendor/ 를 구성했으면 스킵 — 남는 것은 resolver 가 실패했거나
@@ -5332,6 +5347,7 @@ class ModuleManager implements ModuleManagerInterface
 
         $backupPath = null;
         $layoutSync = null;
+        $settingsSync = null;
         $layoutWarnings = [];
         $recordedColumns = [];
         $filesRestored = false;
@@ -5557,6 +5573,16 @@ class ModuleManager implements ModuleManagerInterface
                 $this->layoutSynchronizer()->stashBaseForInactiveUpdate($backupPath, 'modules', $identifier);
             }
 
+            // 9.5. 설정 병합 — 새 판 기본값을 운영자가 저장한 설정에 3자 병합한다(기준은 스냅샷, 없으면 이 백업의 이전 판
+            // 기본값). 업그레이드 스텝이 설정 파일을 옮긴 뒤, 백업을 지우기 전에 돈다. 레이아웃 전략·활성 여부와 무관하고
+            // 실패해도 업데이트는 계속한다.
+            try {
+                $settingsSync = app(ModuleSettingsService::class)->refreshAfterPackageChange($identifier, $backupPath);
+            } catch (\Throwable $e) {
+                Log::error('모듈 업데이트 뒤 설정 병합 실패', ['module' => $identifier, 'error' => $e->getMessage()]);
+                LifecycleWarnings::current()->add('settings_refresh', $identifier, $e->getMessage());
+            }
+
             // 10. 백업 삭제 + 캐시 삭제
             $onProgress?->__invoke('cleanup', __('extensions.progress.cleanup'));
             ExtensionBackupHelper::deleteBackup($backupPath);
@@ -5628,6 +5654,7 @@ class ModuleManager implements ModuleManagerInterface
                 // 이번 실행의 레이아웃 설치 소스 — 활동 로그 리스너가 큐로 돌아도 실행 당시 값을 기록하게 결과에 싣는다.
                 'layout_source' => self::normalizeLayoutInstallSource(config('template.layout_markup.install_source')),
                 'layout_sync' => $layoutSync,
+                'settings_sync' => $settingsSync,
                 'layout_warnings' => $layoutWarnings,
                 'warnings' => LifecycleWarnings::current()->all(),
                 'dependency_warnings' => $dependencyWarnings,
