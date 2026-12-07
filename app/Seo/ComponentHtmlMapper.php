@@ -145,16 +145,6 @@ class ComponentHtmlMapper
     private ?\Closure $globalResolver = null;
 
     /**
-     * fields 렌더 모드 실행 중 임시 참조 (renderFieldEntry에서 $t: 번역 해석용)
-     */
-    private ?ExpressionEvaluator $fieldsEvaluator = null;
-
-    /**
-     * fields 렌더 모드 실행 중 임시 데이터 컨텍스트
-     */
-    private array $fieldsContext = [];
-
-    /**
      * 사용자 작성 HTML 정화기 (raw 렌더 모드에서 지연 생성)
      */
     private ?HtmlSanitizer $htmlSanitizer = null;
@@ -873,6 +863,15 @@ class ComponentHtmlMapper
             return '';
         }
 
+        // 설정 축 번역 — `seo-config.json` 패턴에 **직접 적힌** `$t:`(`content`·`item_content`·
+        // `item_attrs`·`format`·`defaults` 등)를 모드 진입점에서 한 번에 푼다. 설정 패턴은 데이터와
+        // 무관하므로 모드마다·필드마다 돌 필요가 없고, 여기 두면 하류 5개 모드가 한 번에 덮인다.
+        // 종전에는 fields 모드 `content` 축만 사본 정규식으로 풀었고(`$t:defer:` 누락), 그것도
+        // fields 렌더가 잠시 채워 두는 평가기 상태가 있을 때만 동작했다(공개 #169).
+        // 패턴은 바깥 문맥으로 번역한다 — 항목 값을 번역 인자로 쓰려면 데이터 축으로 넘긴다.
+        $modeConfig = $evaluator->resolveTranslationsDeep($modeConfig, $context);
+        $configEntry = $evaluator->resolveTranslationsDeep($configEntry, $context);
+
         $props = $component['props'] ?? [];
         $attrs = $this->buildAttributes($props, $context, $evaluator, $tag);
 
@@ -983,6 +982,11 @@ class ComponentHtmlMapper
         if (! is_array($data) || empty($data)) {
             return '';
         }
+
+        // 항목 값 번역 — 루프 **밖**에서 한 번에 푼다. 항목 값은 평가기를 받지 않는
+        // `buildIterateItemAttributes()` 와 `e($item)` 직행 갈래로도 흘러가서, 같은 `<option>` 안에서
+        // 내용은 번역되고 속성(`value`)은 원문이 나가는 비대칭이 있었다(공개 #169).
+        $data = $evaluator->resolveTranslationsDeep($data, $context, ExpressionEvaluator::isRawBinding($dataExpr));
 
         $itemTag = $modeConfig['item_tag'] ?? 'div';
         $itemAttrs = $modeConfig['item_attrs'] ?? [];
@@ -1101,7 +1105,12 @@ class ComponentHtmlMapper
                 if (isset($props[$rootKey])) {
                     $resolved = $evaluator->evaluateRaw((string) $props[$rootKey], $context);
                     if (is_array($resolved)) {
-                        $value = data_get($resolved, $subPath, '');
+                        // 꺼낸 **그 한 값**만 번역한다 — 스칼라 갈래(`evaluate()`)와 대칭. 면제는 prop 원문으로 판정.
+                        $value = $evaluator->resolveTranslationsDeep(
+                            data_get($resolved, $subPath, ''),
+                            $context,
+                            ExpressionEvaluator::isRawBinding($props[$rootKey])
+                        );
 
                         return is_string($value) || is_numeric($value) ? e((string) $value) : '';
                     }
@@ -1119,8 +1128,10 @@ class ComponentHtmlMapper
             }
 
             // 2. SEO 변수 (meta.seo.vars에서 해석된 값)
+            // 설정 접두사(`$core_settings:` 등)로 온 값은 평가기를 거치지 않은 설정값 원문이다 — 번역 패스를
+            // 통과시킨다. 브라우저 화면은 같은 설정값을 바인딩 prop 으로 받아 번역 패스를 태운다(공개 #169).
             if (isset($seoVars[$key]) && $seoVars[$key] !== '') {
-                return e($seoVars[$key]);
+                return e((string) $evaluator->resolveTranslationsDeep($seoVars[$key], $context));
             }
 
             // 3. seo-config.json defaults (최종 폴백)
@@ -1217,41 +1228,35 @@ class ComponentHtmlMapper
         } else {
             $sourceKey = $this->resolveSourceKey($source, $configEntry);
             $dataExpr = $props[$sourceKey] ?? '';
-            $data = $this->resolveObjectFromExpression($dataExpr, $context);
+            // 경로 조회(`data_get`)로 꺼낸 컨텍스트 객체도 번역 패스를 통과시킨다 — `{field}` 로
+            // 꺼낸 값이 하류 헬퍼에서 그대로 글자로 나가기 때문이다(공개 #169). 이 경로는 raw 바인딩을
+            // 경로로 조회해 애초에 값이 나오지 않으므로 면제 판정이 필요 없다.
+            $data = $evaluator->resolveTranslationsDeep($this->resolveObjectFromExpression($dataExpr, $context), $context);
         }
 
         if (! is_array($data) || empty($data)) {
             return '';
         }
 
-        // fields 렌더링 중 evaluator/context 임시 저장 ($t: 번역 해석용)
-        $this->fieldsEvaluator = $evaluator;
-        $this->fieldsContext = $context;
+        $fields = $modeConfig['fields'] ?? [];
+        $html = '';
 
-        try {
-            $fields = $modeConfig['fields'] ?? [];
-            $html = '';
-
-            foreach ($fields as $field) {
-                $entry = $this->renderFieldEntry($field, $data);
-                if ($entry !== '') {
-                    $html .= $entry."\n";
-                }
+        foreach ($fields as $field) {
+            $entry = $this->renderFieldEntry($field, $data);
+            if ($entry !== '') {
+                $html .= $entry."\n";
             }
-
-            // link 래핑: 모든 필드를 <a> 태그로 감쌈
-            if ($html !== '' && isset($modeConfig['link']['href'])) {
-                $linkHref = $this->resolveFieldsLink($modeConfig['link'], $data, $props, $context, $evaluator);
-                if ($linkHref !== null) {
-                    $html = '<a href="'.e($this->siteHref($linkHref)).'">'."\n".$html.'</a>'."\n";
-                }
-            }
-
-            return $html;
-        } finally {
-            $this->fieldsEvaluator = null;
-            $this->fieldsContext = [];
         }
+
+        // link 래핑: 모든 필드를 <a> 태그로 감쌈
+        if ($html !== '' && isset($modeConfig['link']['href'])) {
+            $linkHref = $this->resolveFieldsLink($modeConfig['link'], $data, $props, $context, $evaluator);
+            if ($linkHref !== null) {
+                $html = '<a href="'.e($this->siteHref($linkHref)).'">'."\n".$html.'</a>'."\n";
+            }
+        }
+
+        return $html;
     }
 
     /**
@@ -1630,19 +1635,17 @@ class ComponentHtmlMapper
     /**
      * 필드 콘텐츠를 해석합니다 ({field} 패턴 + 리터럴 텍스트 혼합 지원).
      *
+     * 순수 패턴 치환 함수다 — `$t:` 번역은 하지 않는다. 패턴에 직접 적힌 `$t:` 는 모드 진입점
+     * (`renderByMode()`)이, 치환해 넣는 데이터 값의 `$t:` 는 데이터를 만드는 목(`resolveAllProps()`·
+     * `renderFieldsMode()`)이 이 함수에 도착하기 **전에** 이미 푼다. 종전에는 fields 렌더가 잠시
+     * 채워 두는 평가기 상태로 여기서 패턴만 번역했고, 그 상태가 비면 조용히 원문이 나갔다.
+     *
      * @param  string  $contentPattern  콘텐츠 패턴 (예: "{discount_rate}%", "{name}")
      * @param  array  $data  소스 객체 데이터
      * @return string 해석된 콘텐츠
      */
     private function resolveFieldContent(string $contentPattern, array $data): string
     {
-        // $t: 번역 키 해석 (evaluator가 있는 경우)
-        if (str_contains($contentPattern, '$t:') && $this->fieldsEvaluator) {
-            $contentPattern = preg_replace_callback('/\$t:([\w.\-]+(?:\|[\w.\-]+=[\w.\-{}]+)*)/', function ($matches) {
-                return $this->fieldsEvaluator->evaluate('$t:'.$matches[1], $this->fieldsContext);
-            }, $contentPattern);
-        }
-
         // {field|alt_field} 단독 패턴 → resolveFieldPattern 사용
         if (preg_match('/^\{(.+?)\}$/', $contentPattern)) {
             return $this->resolveFieldPattern($contentPattern, $data);
@@ -1718,7 +1721,13 @@ class ComponentHtmlMapper
      * 컴포넌트의 모든 props를 표현식 해석하여 데이터 객체로 반환합니다.
      *
      * source: "$all_props" 모드에서 사용되며, 각 prop 값의 {{expression}}을
-     * context에서 해석하여 flat 데이터 객체를 구성합니다.
+     * context에서 해석한 뒤 **번역 패스**(`$t:`)까지 통과시켜 flat 데이터 객체를 구성합니다.
+     * 브라우저 렌더러의 ①바인딩 → ②번역 2단계와 같다 — `{{` 가 없는 순수 `$t:` 문자열 prop 도
+     * 번역된다(종전에는 원문 그대로 데이터에 들어가 봇 화면에 `$t:키` 글자가 나갔다, 공개 #169).
+     *
+     * `$switch`·배열 갈래는 여기서 다시 훑지 않는다 — 각자 자기 목(`resolveSwitchValue()`·
+     * `resolveAllPropsRecursive()`)에서 리프별로 번역하므로, 여기서 다시 훑으면 리프별 번역 면제가
+     * 벗겨진다. 액션 정의 객체는 번역 패스에 넣지 않는다(바인딩 쪽 동작은 종전 그대로).
      *
      * @param  array  $props  컴포넌트 props (표현식 포함)
      * @param  array  $context  데이터 컨텍스트
@@ -1731,17 +1740,17 @@ class ComponentHtmlMapper
 
         foreach ($props as $key => $value) {
             if (is_string($value) && str_contains($value, '{{')) {
-                // 표현식 해석: 문자열/숫자는 evaluate, 배열/객체는 evaluateRaw
+                // 표현식 해석: 문자열/숫자는 evaluate, 배열/객체는 evaluateRaw — 그 결과를 번역 패스로
                 $resolved = $evaluator->evaluateRaw($value, $context);
-                $data[$key] = $resolved;
+                $data[$key] = $evaluator->resolveTranslationsDeep($resolved, $context, ExpressionEvaluator::isRawBinding($value));
             } elseif ($this->isSwitchDefinition($value)) {
                 // $switch 선언적 분기 (React resolveObject 와 동일 위치에서 해석)
                 $data[$key] = $this->resolveSwitchValue($value, $context, $evaluator);
             } elseif (is_array($value)) {
-                // 중첩 객체 (예: socialLinks): 재귀적으로 해석
-                $data[$key] = $this->resolveAllPropsRecursive($value, $context, $evaluator);
+                // 중첩 객체 (예: socialLinks): 재귀적으로 해석 (액션 정의는 번역하지 않는다)
+                $data[$key] = $this->resolveAllPropsRecursive($value, $context, $evaluator, ! ExpressionEvaluator::isActionDefinition($value));
             } else {
-                $data[$key] = $value;
+                $data[$key] = $evaluator->resolveTranslationsDeep($value, $context);
             }
         }
 
@@ -1751,23 +1760,30 @@ class ComponentHtmlMapper
     /**
      * 중첩 props 객체를 재귀적으로 해석합니다.
      *
+     * `resolveAllProps()` 와 **같은 모양**을 유지한다 — 한쪽만 고치면 중첩 props 에서만 새는
+     * 비대칭이 남는다.
+     *
      * @param  array  $values  중첩 객체/배열
      * @param  array  $context  데이터 컨텍스트
      * @param  ExpressionEvaluator  $evaluator  표현식 평가기
+     * @param  bool  $translate  번역 패스를 적용할지 — 액션 정의 객체 안에서는 false (브라우저도 액션 안은 번역하지 않는다)
      * @return array 해석된 데이터
      */
-    private function resolveAllPropsRecursive(array $values, array $context, ExpressionEvaluator $evaluator): array
+    private function resolveAllPropsRecursive(array $values, array $context, ExpressionEvaluator $evaluator, bool $translate = true): array
     {
         $result = [];
         foreach ($values as $k => $v) {
             if (is_string($v) && str_contains($v, '{{')) {
-                $result[$k] = $evaluator->evaluateRaw($v, $context);
+                $resolved = $evaluator->evaluateRaw($v, $context);
+                $result[$k] = $translate
+                    ? $evaluator->resolveTranslationsDeep($resolved, $context, ExpressionEvaluator::isRawBinding($v))
+                    : $resolved;
             } elseif ($this->isSwitchDefinition($v)) {
                 $result[$k] = $this->resolveSwitchValue($v, $context, $evaluator);
             } elseif (is_array($v)) {
-                $result[$k] = $this->resolveAllPropsRecursive($v, $context, $evaluator);
+                $result[$k] = $this->resolveAllPropsRecursive($v, $context, $evaluator, $translate && ! ExpressionEvaluator::isActionDefinition($v));
             } else {
-                $result[$k] = $v;
+                $result[$k] = $translate ? $evaluator->resolveTranslationsDeep($v, $context) : $v;
             }
         }
 
@@ -1825,7 +1841,11 @@ class ComponentHtmlMapper
         }
 
         if (is_string($result)) {
-            return str_contains($result, '{{') ? $evaluator->evaluate($result, $context) : $result;
+            // `{{` 가 없는 순수 `$t:` 분기 값도 번역한다 — 종전에는 `{{` 게이트에 걸려 데이터 자리
+            // (`$all_props`)로 원문이 나갔다. 속성 자리는 뒤에서 `evaluate()` 를 한 번 더 타서 살아남았다.
+            return str_contains($result, '{{')
+                ? $evaluator->evaluate($result, $context)
+                : $evaluator->resolveTranslationsDeep($result, $context);
         }
 
         if ($this->isSwitchDefinition($result)) {
