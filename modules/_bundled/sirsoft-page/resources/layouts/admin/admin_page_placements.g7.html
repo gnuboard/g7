@@ -421,6 +421,7 @@
         <div class="page:flex page:gap-2">
           <input data-ref="placement_add_keyword" data-testid="page-placement-add-keyword" type="text" :autoBinding="false" aria-label="$t:sirsoft-page.admin.placement.add_modal.search_label" placeholder="$t:sirsoft-page.admin.placement.add_modal.search_placeholder" value="{{_global.pagePlacementAdd?.keyword ?? ''}}" class="page-input page:flex-1 page:min-w-[120px]">
             <on type="change">
+              <!-- 검색어를 쌓아만 둔다 — 찾기는 Enter 나 찾기 단추가 한다 -->
               <set-state target="global" pagePlacementAdd.keyword="{{$event.target.value}}"/>
             </on>
             <on type="keypress" key="Enter">
@@ -516,6 +517,7 @@
           <span id="page_placement_show_title_label" class="page:text-sm page:font-medium page:text-gray-900 page:dark:text-white">$t:sirsoft-page.admin.placement.settings.show_title</span>
           <toggle data-type="composite" id="page_placement_show_title" checked="{{_global.pagePlacementEdit?.show_title === true}}" ariaLabel="$t:sirsoft-page.admin.placement.settings.show_title" size="sm" :awaitConfirmation="true" disabled="{{_global.pagePlacementEditSaving === true}}">
             <on type="change">
+              <!-- 제목 보이기 — 창 안 편집본만 뒤집고, 서버에는 저장 단추가 보낸다 -->
               <set-state target="global" pagePlacementEdit.show_title="{{!_global.pagePlacementEdit?.show_title}}"/>
             </on>
           </toggle>
@@ -524,6 +526,7 @@
           <span id="page_placement_show_more_label" class="page:text-sm page:font-medium page:text-gray-900 page:dark:text-white">$t:sirsoft-page.admin.placement.settings.show_more</span>
           <toggle data-type="composite" id="page_placement_show_more" checked="{{_global.pagePlacementEdit?.show_more_link === true}}" ariaLabel="$t:sirsoft-page.admin.placement.settings.show_more" size="sm" :awaitConfirmation="true" disabled="{{_global.pagePlacementEditSaving === true}}">
             <on type="change">
+              <!-- 더 보기 링크 — 제목 보이기와 같이 편집본만 뒤집는다 -->
               <set-state target="global" pagePlacementEdit.show_more_link="{{!_global.pagePlacementEdit?.show_more_link}}"/>
             </on>
           </toggle>
@@ -533,6 +536,7 @@
           <label class="page:flex page:items-center page:gap-2 page:text-sm page:text-gray-700 page:dark:text-gray-300" htmlFor="page_placement_height_none">
             <input id="page_placement_height_none" type="radio" :autoBinding="false" name="page_placement_height" class="page:h-4 page:w-4" checked="{{_global.pagePlacementEdit?.limited !== true}}" disabled="{{_global.pagePlacementEditSaving === true}}">
               <on type="change">
+                <!-- 접지 않음 — 높이 칸이 잠기므로 그 칸의 오류 안내도 함께 지운다 -->
                 <set-state target="global" :pagePlacementEdit.limited="false" :pagePlacementEditError="null"/>
               </on>
             </input>
@@ -541,11 +545,13 @@
           <div class="page:flex page:flex-wrap page:items-center page:gap-2 page:text-sm page:text-gray-700 page:dark:text-gray-300">
             <input id="page_placement_height_limited" type="radio" :autoBinding="false" name="page_placement_height" aria-label="$t:sirsoft-page.admin.placement.settings.height_limited" class="page:h-4 page:w-4" checked="{{_global.pagePlacementEdit?.limited === true}}" disabled="{{_global.pagePlacementEditSaving === true}}">
               <on type="change">
+                <!-- 높이로 접기 — 높이 칸을 연다. 값은 이전 입력(없으면 320)을 그대로 쓴다 -->
                 <set-state target="global" :pagePlacementEdit.limited="true" :pagePlacementEditError="null"/>
               </on>
             </input>
             <input id="page_placement_height_px" data-testid="page-placement-height-input" type="number" :autoBinding="false" :min="80" :max="4000" :step="10" aria-label="$t:sirsoft-page.admin.placement.settings.height_px_label" value="{{_global.pagePlacementEdit?.max_height ?? 320}}" class="{{_global.pagePlacementEdit?.limited === true ? 'page-input page:w-28' : 'page-input page:w-28 page-placement-disabled'}}" disabled="{{_global.pagePlacementEdit?.limited !== true || _global.pagePlacementEditSaving === true}}">
               <on type="change">
+                <!-- 접는 높이 — 범위 검사는 저장 때 서버가 하고, 고치는 동안에는 앞선 오류 안내를 지운다 -->
                 <set-state target="global" pagePlacementEdit.max_height="{{$event.target.value}}" :pagePlacementEditError="null"/>
               </on>
             </input>
@@ -559,6 +565,7 @@
           <label class="page:flex page:items-center page:gap-2 page:text-sm page:text-gray-700 page:dark:text-gray-300" htmlFor="page_placement_empty_hide">
             <input id="page_placement_empty_hide" type="radio" :autoBinding="false" name="page_placement_empty_locale" class="page:h-4 page:w-4" checked="{{_global.pagePlacementEdit?.empty_locale !== 'fallback'}}" disabled="{{_global.pagePlacementEditSaving === true}}">
               <on type="change">
+                <!-- 현재 언어 본문이 비면 그 항목을 사이트 화면에서 뺀다 -->
                 <set-state target="global" pagePlacementEdit.empty_locale="hide"/>
               </on>
             </input>
@@ -567,6 +574,7 @@
           <label class="page:flex page:items-center page:gap-2 page:text-sm page:text-gray-700 page:dark:text-gray-300" htmlFor="page_placement_empty_fallback">
             <input id="page_placement_empty_fallback" type="radio" :autoBinding="false" name="page_placement_empty_locale" class="page:h-4 page:w-4" checked="{{_global.pagePlacementEdit?.empty_locale === 'fallback'}}" disabled="{{_global.pagePlacementEditSaving === true}}">
               <on type="change">
+                <!-- 현재 언어 본문이 비면 기본 언어 본문으로 대신 보인다 -->
                 <set-state target="global" pagePlacementEdit.empty_locale="fallback"/>
               </on>
             </input>

@@ -115,7 +115,8 @@ class TemplateStandaloneModulesTest extends TestCase
         $this->assertSame([], $this->manifest['dependencies']['plugins'] ?? null);
 
         $this->assertSame([
-            'sirsoft-board' => '>=1.2.1',
+            // 글 보기 아래 목록, 글쓴이 서명과 IP, 글쓰기 양식 고르기가 게시판 1.3.2 의 설정 소항목과 양식 API 를 쓴다
+            'sirsoft-board' => '>=1.3.2',
             // 쿠폰존·쿠폰함·내 리뷰 화면이 쇼핑몰 1.4.1 의 API 를 쓴다
             'sirsoft-ecommerce' => '>=1.4.1',
             'sirsoft-page' => '>=1.4.0',

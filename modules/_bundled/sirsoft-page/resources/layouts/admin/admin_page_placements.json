@@ -1666,6 +1666,7 @@
                                     "name": "Input",
                                     "actions": [
                                         {
+                                            "comment": "검색어를 쌓아만 둔다 — 찾기는 Enter 나 찾기 단추가 한다",
                                             "type": "change",
                                             "handler": "setState",
                                             "params": {
@@ -2089,6 +2090,7 @@
                                     "name": "Toggle",
                                     "actions": [
                                         {
+                                            "comment": "제목 보이기 — 창 안 편집본만 뒤집고, 서버에는 저장 단추가 보낸다",
                                             "type": "change",
                                             "handler": "setState",
                                             "params": {
@@ -2129,6 +2131,7 @@
                                     "name": "Toggle",
                                     "actions": [
                                         {
+                                            "comment": "더 보기 링크 — 제목 보이기와 같이 편집본만 뒤집는다",
                                             "type": "change",
                                             "handler": "setState",
                                             "params": {
@@ -2180,6 +2183,7 @@
                                             "name": "Input",
                                             "actions": [
                                                 {
+                                                    "comment": "접지 않음 — 높이 칸이 잠기므로 그 칸의 오류 안내도 함께 지운다",
                                                     "type": "change",
                                                     "handler": "setState",
                                                     "params": {
@@ -2218,6 +2222,7 @@
                                             "name": "Input",
                                             "actions": [
                                                 {
+                                                    "comment": "높이로 접기 — 높이 칸을 연다. 값은 이전 입력(없으면 320)을 그대로 쓴다",
                                                     "type": "change",
                                                     "handler": "setState",
                                                     "params": {
@@ -2243,6 +2248,7 @@
                                             "name": "Input",
                                             "actions": [
                                                 {
+                                                    "comment": "접는 높이 — 범위 검사는 저장 때 서버가 하고, 고치는 동안에는 앞선 오류 안내를 지운다",
                                                     "type": "change",
                                                     "handler": "setState",
                                                     "params": {
@@ -2326,6 +2332,7 @@
                                             "name": "Input",
                                             "actions": [
                                                 {
+                                                    "comment": "현재 언어 본문이 비면 그 항목을 사이트 화면에서 뺀다",
                                                     "type": "change",
                                                     "handler": "setState",
                                                     "params": {
@@ -2364,6 +2371,7 @@
                                             "name": "Input",
                                             "actions": [
                                                 {
+                                                    "comment": "현재 언어 본문이 비면 기본 언어 본문으로 대신 보인다",
                                                     "type": "change",
                                                     "handler": "setState",
                                                     "params": {
