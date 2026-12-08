@@ -21,9 +21,11 @@ use Modules\Sirsoft\Ecommerce\Enums\ProductSalesStatus;
 use Modules\Sirsoft\Ecommerce\Enums\ProductTaxStatus;
 use Modules\Sirsoft\Ecommerce\Enums\RelatedProductOrder;
 use Modules\Sirsoft\Ecommerce\Enums\SequenceType;
+use Modules\Sirsoft\Ecommerce\Enums\StockChangeReason;
 use Modules\Sirsoft\Ecommerce\Exceptions\OptionHasOrderHistoryException;
 use Modules\Sirsoft\Ecommerce\Exceptions\ProductHasOrderHistoryException;
 use Modules\Sirsoft\Ecommerce\Exceptions\ProductPriceRelationException;
+use Modules\Sirsoft\Ecommerce\Exceptions\ProductStockRequiresOptionEditException;
 use Modules\Sirsoft\Ecommerce\Exceptions\StockMismatchException;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Models\ProductAdditionalOption;
@@ -31,9 +33,11 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderOptionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductAdditionalOptionValueRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductLabelRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductOptionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductWishlistRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\PurifiesHtml;
+use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeRecorder;
 use Modules\Sirsoft\Ecommerce\Support\VatCalculator;
 use Modules\Sirsoft\Ecommerce\Traits\ReappliesPermissionScope;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -628,8 +632,15 @@ class ProductService
             // 2-4. 리뷰 삭제 — 이미지 행·파일 포함, 파일은 커밋 뒤 (주문 이력이 있으면 위 가드가 막으므로 이관 후기만 대상)
             $this->reviews()->purgeForProduct($product->id);
 
-            // 3. 옵션 삭제
-            $product->options()->delete();
+            // 3. 옵션 삭제 — 삭제 전에 읽은 재고만큼 admin_delete 줄을 남긴다(공개 #174)
+            $recorder = app(StockChangeRecorder::class);
+            $recorder->capture(StockChangeReason::ADMIN_DELETE, null, function () use ($product, $recorder) {
+                $deletedOptions = app(ProductOptionRepositoryInterface::class)->getByProductId((int) $product->id);
+                $product->options()->delete();
+                foreach ($deletedOptions as $deleted) {
+                    $recorder->recordSet((int) $deleted->id, (int) $deleted->product_id, $deleted->sku, -1 * (int) $deleted->stock_quantity, 0, StockChangeReason::ADMIN_DELETE);
+                }
+            });
 
             // 4. 추가 옵션 삭제 (선택지 → 그룹 순서로 명시적 삭제)
             $this->additionalOptionValueRepository->deleteByAdditionalOptionIds(
@@ -747,14 +758,48 @@ class ProductService
      *
      * before/after_bulk_stock_update 훅을 발화합니다.
      *
+     * 상품 재고는 활성 옵션 재고의 합이다(1.4.2). 그래서 상품 재고 칸만 바꾸지 않는다:
+     *  - 활성 옵션이 1개인 상품 → 그 옵션 재고를 바꾸고 상품 합을 다시 센다(admin_bulk 재고 변동 줄)
+     *  - 옵션 행이 없는 상품 → 종전처럼 상품 재고 칸을 바꾼다(합계를 셀 옵션이 없다)
+     *  - 활성 옵션이 2개 이상이거나 옵션은 있는데 활성 옵션이 없는 상품 → 어느 옵션을 바꿀지 정할 수 없으므로
+     *    하나도 바꾸지 않고 그 상품들을 모아 `ProductStockRequiresOptionEditException`(422)으로 거부한다
+     *
      * @param  array<int, int>  $ids  대상 상품 ID 배열
      * @param  string  $method  변경 방식 ('set' | 'increase' | 'decrease')
      * @param  int  $value  변경 수량
      * @return array{updated_count: int, requested_count: int} 갱신/요청 건수
+     *
+     * @throws ProductStockRequiresOptionEditException 옵션 재고로 바꿔야 하는 상품이 있을 때
      */
     public function bulkUpdateStock(array $ids, string $method, int $value): array
     {
-        $this->assertAllWithinScope($this->repository->findByIdsKeyed($ids), 'sirsoft-ecommerce.products.update');
+        $products = $this->repository->findByIdsKeyed($ids);
+        $this->assertAllWithinScope($products, 'sirsoft-ecommerce.products.update');
+
+        // 상품별 처리 방식 판정 — 거부 대상이 하나라도 있으면 아무것도 바꾸지 않는다
+        $optionRepository = app(ProductOptionRepositoryInterface::class);
+        $singleOption = [];
+        $columnOnly = [];
+        $rejected = [];
+        foreach ($ids as $id) {
+            $product = $products->get($id);
+            if (! $product) {
+                continue;
+            }
+            $productOptions = $optionRepository->getByProductId((int) $id);
+            $active = $productOptions->where('is_active', true)->values();
+            if ($productOptions->isEmpty()) {
+                $columnOnly[] = (int) $id;
+            } elseif ($active->count() === 1) {
+                $singleOption[(int) $id] = $active->first();
+            } else {
+                $rejected[] = ['id' => (int) $id, 'name' => (string) $product->getLocalizedName()];
+            }
+        }
+
+        if ($rejected !== []) {
+            throw new ProductStockRequiresOptionEditException($rejected);
+        }
 
         // 스냅샷 캡처 (활동 로그 변경 감지용)
         $snapshots = $this->repository->getSnapshotsByIds($ids);
@@ -764,7 +809,32 @@ class ProductService
             'value' => $value,
         ]);
 
-        $updatedCount = $this->repository->bulkUpdateStock($ids, $method, $value);
+        $updatedCount = DB::transaction(function () use ($columnOnly, $singleOption, $method, $value, $optionRepository) {
+            $count = $columnOnly !== [] ? $this->repository->bulkUpdateStock($columnOnly, $method, $value) : 0;
+
+            $recorder = app(StockChangeRecorder::class);
+            $recorder->capture(StockChangeReason::ADMIN_BULK, null, function () use ($singleOption, $method, $value, $optionRepository, $recorder, &$count) {
+                foreach ($singleOption as $productId => $option) {
+                    $locked = $optionRepository->findWithLock((int) $option->id);
+                    if (! $locked) {
+                        continue;
+                    }
+                    $before = (int) $locked->stock_quantity;
+                    $after = match ($method) {
+                        'increase' => max(0, $before + $value),
+                        'decrease' => max(0, $before - $value),
+                        'set' => max(0, $value),
+                        default => $before,
+                    };
+                    $optionRepository->update((int) $locked->id, ['stock_quantity' => $after]);
+                    $this->repository->syncStockFromOptions((int) $productId);
+                    $count++;
+                    $recorder->recordSet((int) $locked->id, (int) $productId, $locked->sku, $after - $before, $after, StockChangeReason::ADMIN_BULK);
+                }
+            });
+
+            return $count;
+        });
 
         // 스냅샷 전달
         HookManager::doAction('sirsoft-ecommerce.product.after_bulk_stock_update', $ids, $updatedCount, $snapshots);
@@ -960,20 +1030,26 @@ class ProductService
      */
     protected function createOptions(Product $product, array $options): void
     {
-        $currencyCode = $this->getCurrencyCode();
+        $recorder = app(StockChangeRecorder::class);
 
-        foreach ($options as $index => $optionData) {
-            $optionData['product_id'] = $product->id;
-            $optionData['sort_order'] = $optionData['sort_order'] ?? $index;
-            $optionData['option_name'] = $optionData['option_name']
-                ?? $this->generateMultilingualOptionName($optionData['option_values'] ?? []);
-            $optionData['currency_code'] = $currencyCode;
+        // 등록한 옵션의 첫 재고를 admin_create 줄로 남긴다 — 상품 재고 동기화 뒤 stock.after_change 한 번(공개 #174)
+        $recorder->capture(StockChangeReason::ADMIN_CREATE, null, function () use ($product, $options, $recorder) {
+            $currencyCode = $this->getCurrencyCode();
 
-            $product->options()->create($optionData);
-        }
+            foreach ($options as $index => $optionData) {
+                $optionData['product_id'] = $product->id;
+                $optionData['sort_order'] = $optionData['sort_order'] ?? $index;
+                $optionData['option_name'] = $optionData['option_name']
+                    ?? $this->generateMultilingualOptionName($optionData['option_values'] ?? []);
+                $optionData['currency_code'] = $currencyCode;
 
-        // 옵션 재고 합계로 상품 재고 업데이트
-        $this->syncProductStock($product);
+                $option = $product->options()->create($optionData);
+                $recorder->recordSet((int) $option->id, (int) $product->id, $option->sku, (int) $option->stock_quantity, (int) $option->stock_quantity, StockChangeReason::ADMIN_CREATE);
+            }
+
+            // 옵션 재고 합계로 상품 재고 업데이트
+            $this->syncProductStock($product);
+        });
     }
 
     /**
@@ -985,6 +1061,21 @@ class ProductService
      */
     protected function syncOptions(Product $product, array $options): void
     {
+        // 편집에서 바뀐 옵션 재고를 줄로 남긴다 — 수정은 admin_edit(저장 전 값 대비), 새 옵션은 admin_create,
+        // 지운 옵션은 admin_delete(삭제 전에 읽은 재고만큼 감소). 상품 재고 동기화 뒤 stock.after_change 한 번(공개 #174)
+        app(StockChangeRecorder::class)->capture(StockChangeReason::ADMIN_EDIT, null, fn () => $this->syncOptionsWithStockLines($product, $options));
+    }
+
+    /**
+     * 옵션을 동기화하며 재고 변동 줄을 남깁니다.
+     *
+     * @param  Product  $product  상품 모델
+     * @param  array  $options  옵션 데이터 배열
+     * @return void 반환값 없음
+     */
+    protected function syncOptionsWithStockLines(Product $product, array $options): void
+    {
+        $recorder = app(StockChangeRecorder::class);
         $existingIds = $product->options()->pluck('id')->toArray();
         $newIds = [];
         $currencyCode = $this->getCurrencyCode();
@@ -996,9 +1087,12 @@ class ProductService
                 // 기존 옵션 수정
                 $option = $product->options()->find($optionData['id']);
                 if ($option) {
+                    // 변동량은 저장 **전에** 읽은 값 대비다
+                    $stockBefore = (int) $option->stock_quantity;
                     $option->update($optionData);
                     $newIds[] = $option->id;
                     $updatedCount++;
+                    $recorder->recordSet((int) $option->id, (int) $product->id, $option->sku, (int) $option->stock_quantity - $stockBefore, (int) $option->stock_quantity, StockChangeReason::ADMIN_EDIT);
                 }
             } else {
                 // 새 옵션 생성
@@ -1010,6 +1104,7 @@ class ProductService
                 $option = $product->options()->create($optionData);
                 $newIds[] = $option->id;
                 $createdCount++;
+                $recorder->recordSet((int) $option->id, (int) $product->id, $option->sku, (int) $option->stock_quantity, (int) $option->stock_quantity, StockChangeReason::ADMIN_CREATE);
             }
         }
 
@@ -1022,7 +1117,12 @@ class ProductService
             $deletedCount = count($deleteIds);
             // 사라질 옵션을 담은 장바구니 행을 먼저 명시적으로 지운다 (DB CASCADE 비의존, 장바구니 선택 삭제 훅 발화)
             $this->carts()->purgeForProductOptions(array_values($deleteIds));
+            // 삭제 전에 재고를 읽어 두어야 사라지는 재고를 줄로 남길 수 있다
+            $deletedOptions = app(ProductOptionRepositoryInterface::class)->findByIds(array_values($deleteIds));
             $product->options()->whereIn('id', $deleteIds)->delete();
+            foreach ($deletedOptions as $deleted) {
+                $recorder->recordSet((int) $deleted->id, (int) $deleted->product_id, $deleted->sku, -1 * (int) $deleted->stock_quantity, 0, StockChangeReason::ADMIN_DELETE);
+            }
         }
 
         // 옵션 재고 합계로 상품 재고 업데이트

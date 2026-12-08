@@ -1317,10 +1317,13 @@ class ModuleManager implements ModuleManagerInterface
             // 동적 데이터 정리 (마이그레이션 롤백 전에 실행해야 메타 테이블 조회 가능)
             $this->cleanupDynamicModuleData($module);
             $this->rollbackMigrations($module);
+            // 모듈 설정·저장소 폴더 삭제 전후 훅 — 「데이터도 삭제」 제거에서만 난다(설치 실패 롤백은 내지 않는다, 7.2.2)
+            HookManager::doAction('core.module_settings.before_delete_directory', $module->getIdentifier());
             // 원격 디스크의 모듈 폴더 삭제 — 실패는 수명주기 경고로 남기고 제거를 계속한다
             ExtensionRemoteStorageCleanup::purge($module, 'module', $remoteDisks);
             // 모듈 스토리지 디렉토리 전체 삭제
             $this->deleteModuleStorage($module);
+            HookManager::doAction('core.module_settings.after_delete_directory', $module->getIdentifier());
             // Composer vendor 디렉토리 및 composer.lock 삭제
             $this->deleteVendorDirectory('modules', $module->getIdentifier());
         }

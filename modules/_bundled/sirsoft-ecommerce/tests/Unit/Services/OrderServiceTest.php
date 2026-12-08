@@ -25,6 +25,7 @@ use Modules\Sirsoft\Ecommerce\Services\OrderProcessingService;
 use Modules\Sirsoft\Ecommerce\Services\OrderService;
 use Modules\Sirsoft\Ecommerce\Services\StockService;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * 주문 서비스 Unit 테스트
@@ -526,7 +527,7 @@ class OrderServiceTest extends ModuleTestCase
      *
      * @scenario area=bulk
      *
-     * @effects bulk_status_update_syncs_options_and_counts
+     * @effects bulk_status_update_syncs_options_and_counts, bulk_update_fires_status_and_shipping_hooks_separately
      *
      * @return void 반환값 없음
      */
@@ -569,11 +570,52 @@ class OrderServiceTest extends ModuleTestCase
             ->andReturn(new Collection);
 
         // When: bulkUpdate 호출
-        $result = $this->service->bulkUpdate($data);
+        $fired = $this->captureBulkHooks(fn () => $this->service->bulkUpdate($data), $result);
 
         // Then: 처리된 개수 반환
         $this->assertEquals(3, $result['updated_count']);
         $this->assertEquals(3, $result['requested_count']);
+
+        // 상태 일괄 훅만 난다 — before(ids, 상태)·after(ids, 상태 건수, 스냅샷) (1.4.2)
+        $this->assertSame([[$ids, 'payment_complete']], $fired['sirsoft-ecommerce.order.before_bulk_status_update']);
+        $this->assertSame([[$ids, 3, []]], $fired['sirsoft-ecommerce.order.after_bulk_status_update']);
+        $this->assertSame([], $fired['sirsoft-ecommerce.order.before_bulk_shipping_update']);
+        $this->assertSame([], $fired['sirsoft-ecommerce.order.after_bulk_shipping_update']);
+    }
+
+    /**
+     * 일괄 상태·송장 전용 훅을 잡아 실행합니다.
+     *
+     * @param  callable  $run  실행할 작업
+     * @param  mixed  $result  작업 결과 (참조로 받음)
+     * @return array<string, array<int, array<int, mixed>>> 훅 이름 => 발화 인자 목록
+     */
+    private function captureBulkHooks(callable $run, mixed &$result): array
+    {
+        $hooks = [
+            'sirsoft-ecommerce.order.before_bulk_status_update',
+            'sirsoft-ecommerce.order.after_bulk_status_update',
+            'sirsoft-ecommerce.order.before_bulk_shipping_update',
+            'sirsoft-ecommerce.order.after_bulk_shipping_update',
+        ];
+        $fired = array_fill_keys($hooks, []);
+        $callbacks = [];
+        foreach ($hooks as $hook) {
+            $callbacks[$hook] = function (...$args) use (&$fired, $hook) {
+                $fired[$hook][] = $args;
+            };
+            HookManager::addAction($hook, $callbacks[$hook]);
+        }
+
+        try {
+            $result = $run();
+        } finally {
+            foreach ($callbacks as $hook => $callback) {
+                HookManager::removeAction($hook, $callback);
+            }
+        }
+
+        return $fired;
     }
 
     /**
@@ -583,7 +625,7 @@ class OrderServiceTest extends ModuleTestCase
      *
      * @scenario area=bulk
      *
-     * @effects bulk_shipping_update_delegates_carrier_and_tracking
+     * @effects bulk_shipping_update_delegates_carrier_and_tracking, bulk_update_fires_status_and_shipping_hooks_separately
      *
      * @return void 반환값 없음
      */
@@ -639,10 +681,81 @@ class OrderServiceTest extends ModuleTestCase
             ->andReturn(new Collection);
 
         // When: bulkUpdate 호출
-        $result = $this->service->bulkUpdate($data);
+        $fired = $this->captureBulkHooks(fn () => $this->service->bulkUpdate($data), $result);
 
         // Then: 처리된 개수 반환
         $this->assertEquals(2, $result['updated_count']);
+
+        // 송장 일괄 훅만 난다 — before(ids, 택배사·송장)·after(ids, 송장 건수, 스냅샷) (1.4.2)
+        $this->assertSame([[$ids, ['carrier_id' => 1, 'tracking_number' => '123456789012']]], $fired['sirsoft-ecommerce.order.before_bulk_shipping_update']);
+        $this->assertSame([[$ids, 2, []]], $fired['sirsoft-ecommerce.order.after_bulk_shipping_update']);
+        $this->assertSame([], $fired['sirsoft-ecommerce.order.before_bulk_status_update']);
+        $this->assertSame([], $fired['sirsoft-ecommerce.order.after_bulk_status_update'], '상태 값이 없으면 상태 일괄 after 훅도 없다');
+    }
+
+    /**
+     * 상태 건수와 송장 건수의 크기 관계 두 가지 — 한쪽이 크면 합계(둘 중 큰 수)와 같아져 그쪽 건수를 따로 셌는지 가려지지 않는다.
+     *
+     * @return array<string, array{0: int, 1: int}> [상태 변경 건수, 기대 전체 건수]
+     */
+    public static function statusAndShippingCountProvider(): array
+    {
+        return [
+            '상태 3건 > 송장 2건' => [3, 3],
+            '상태 1건 < 송장 2건' => [1, 2],
+        ];
+    }
+
+    /**
+     * 상태와 송장을 한 요청에 함께 바꾸면 두 일괄 훅이 각자의 건수를 받는다 — 송장은 배송 행이 있는 주문 2건.
+     * 상태 건수가 송장보다 큰 경우와 작은 경우를 모두 돌려, 어느 훅이든 전체 건수(둘 중 큰 수)를 받으면 red 가 된다.
+     *
+     * @scenario area=bulk
+     *
+     * @effects bulk_update_fires_status_and_shipping_hooks_separately
+     *
+     * @param  int  $statusCount  상태를 바꾼 주문 수
+     * @param  int  $expectedTotal  응답의 전체 건수(상태·송장 중 큰 수)
+     * @return void 반환값 없음
+     */
+    #[DataProvider('statusAndShippingCountProvider')]
+    public function test_bulk_update_with_status_and_shipping_counts_each_separately(int $statusCount, int $expectedTotal): void
+    {
+        $ids = [1, 2, 3];
+        $data = [
+            'ids' => $ids,
+            'order_status' => 'payment_complete',
+            'carrier_id' => 1,
+            'tracking_number' => '123456789012',
+        ];
+
+        $this->mockRepository->shouldReceive('getSnapshotsByIds')->with($ids)->once()->andReturn([]);
+        $this->mockRepository->shouldReceive('bulkUpdateStatus')->with($ids, 'payment_complete')->once()->andReturn($statusCount);
+        $this->mockRepository->shouldReceive('bulkUpdateOptionStatus')->with($ids, 'payment_complete')->once()->andReturn(5);
+        $this->mockRepository->shouldReceive('findByIdsKeyed')->with($ids)->twice()->andReturn(new Collection);
+
+        // 송장은 찾은 주문 두 건에만 쓴다 — 세 번째 주문은 조회되지 않는다
+        $orders = new Collection(array_map(function (int $id) {
+            $order = (new Order)->forceFill(['id' => $id]);
+            $order->setRelation('shippings', new Collection([new OrderShipping]));
+            $order->setRelation('options', new Collection);
+
+            return $order;
+        }, [1, 2]));
+        $this->mockRepository->shouldReceive('getWithShippingsAndOptionsByIds')->with($ids)->once()->andReturn($orders);
+
+        $mockShippingRepository = Mockery::mock(OrderShippingRepositoryInterface::class);
+        $mockShippingRepository->shouldReceive('updateRow')->twice()->andReturn(true);
+        $mockShippingRepository->shouldNotReceive('create');
+        $this->app->instance(OrderShippingRepositoryInterface::class, $mockShippingRepository);
+
+        $fired = $this->captureBulkHooks(fn () => $this->service->bulkUpdate($data), $result);
+
+        $this->assertEquals($expectedTotal, $result['updated_count']);
+        $this->assertSame([[$ids, $statusCount, []]], $fired['sirsoft-ecommerce.order.after_bulk_status_update'], '상태 훅 = 상태 건수');
+        $this->assertSame([[$ids, 2, []]], $fired['sirsoft-ecommerce.order.after_bulk_shipping_update'], '송장 훅 = 송장 건수');
+        $this->assertCount(1, $fired['sirsoft-ecommerce.order.before_bulk_status_update']);
+        $this->assertCount(1, $fired['sirsoft-ecommerce.order.before_bulk_shipping_update']);
     }
 
     // ========================================

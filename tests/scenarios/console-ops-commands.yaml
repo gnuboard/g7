@@ -93,6 +93,7 @@ effects:
   - plugin_settings_cli_saves_only_changed_key
   - plugin_settings_cli_rejects_unknown_key
   - module_settings_cli_board_saves_through_form_request
+  - module_settings_cli_fires_before_save_and_filter   # settings:set 모듈 저장 — before_save 쓰기 전 1회, filter_save_data 값으로 저장 (7.2.2)
   - module_settings_cli_board_validation_rejects
   - module_settings_cli_ecommerce_validation_rejects
   - module_settings_cli_rejects_admin_screen_only_key

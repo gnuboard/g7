@@ -50,6 +50,10 @@ effects:
   - renderer_canonical_url_includes_locale_param_for_non_default
   - renderer_hreflang_tags_include_all_supported_locales
   - renderer_hreflang_tags_empty_when_single_locale
+  - renderer_og_locale_defaults_to_region_form_with_alternates   # og:locale 언어_지역 + alternate (공개 #172)
+  - renderer_og_locale_filter_og_data_reflected
+  - renderer_og_locale_filter_view_data_keeps_html_lang
+  - renderer_extra_meta_tags_rendered_with_shell_rules
   - renderer_vars_passed_to_meta_resolver
   - renderer_seo_vars_core_settings_passed_to_html_mapper
   - renderer_seo_vars_module_settings_passed_to_html_mapper

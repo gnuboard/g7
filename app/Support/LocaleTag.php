@@ -136,6 +136,63 @@ final class LocaleTag
     }
 
     /**
+     * Open Graph `og:locale` 형식(`언어_지역`)으로 바꿉니다.
+     *
+     * 지역이 있으면 그 지역(`fil-PH`→`fil_PH`), 없으면 `config('app.locale_country_fallback')` 의 언어별 기본 국가
+     * (`ko`→`ko_KR`, `zh-Hant`→`zh_CN`), 둘 다 없으면 언어 코드 그대로(`vi`→`vi`)다. 숫자 지역(`es-419`)은 나라가
+     * 아니므로 기본 국가로 간다. 형식에 맞지 않는 값은 받은 그대로 돌려준다(공개 #172).
+     *
+     * @param  string  $tag  언어 코드
+     * @param  array<string, string>|null  $countryFallback  언어 → 기본 국가 표 (null 이면 `config('app.locale_country_fallback')`)
+     * @return string og:locale 값
+     */
+    public static function ogLocale(string $tag, ?array $countryFallback = null): string
+    {
+        $canonical = self::canonicalize($tag);
+        if ($canonical === null) {
+            return $tag;
+        }
+
+        $language = explode('-', $canonical)[0];
+        $country = self::countryCode($canonical);
+
+        if ($country === null) {
+            $fallback = $countryFallback ?? config('app.locale_country_fallback', []);
+            $mapped = is_array($fallback) ? ($fallback[$language] ?? null) : null;
+            $country = is_string($mapped) && preg_match('/^[A-Za-z]{2}$/', $mapped) === 1 ? strtoupper($mapped) : null;
+        }
+
+        return $country === null ? $language : $language.'_'.$country;
+    }
+
+    /**
+     * 현재 언어를 뺀 지원 언어들의 `og:locale:alternate` 값 목록을 만듭니다.
+     *
+     * @param  string  $current  현재 og:locale 값 또는 언어 코드
+     * @param  array<int, mixed>  $supported  지원 언어 목록
+     * @param  array<string, string>|null  $countryFallback  언어 → 기본 국가 표 (null 이면 설정값)
+     * @return array<int, string> 대체 og:locale 값 (중복·현재 값 제외, 지원 목록 순서)
+     */
+    public static function ogLocaleAlternates(string $current, array $supported, ?array $countryFallback = null): array
+    {
+        $currentOg = str_contains($current, '_') ? $current : self::ogLocale($current, $countryFallback);
+        $out = [];
+
+        foreach ($supported as $locale) {
+            if (! is_string($locale) || $locale === '') {
+                continue;
+            }
+            $og = self::ogLocale($locale, $countryFallback);
+            if ($og === $currentOg || in_array($og, $out, true)) {
+                continue;
+            }
+            $out[] = $og;
+        }
+
+        return $out;
+    }
+
+    /**
      * 요청 언어를 지원 목록에서 고릅니다.
      *
      * ① 정규형 완전 일치 ② 주 언어 자체가 지원되면 그것 ③ 주 언어가 같은 첫 지원 항목.

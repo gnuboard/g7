@@ -69,6 +69,8 @@ return [
         'bulk_stock_updated' => ':count개 상품의 재고가 수정되었습니다.',
         'bulk_price_update_failed' => '상품 가격 일괄 변경에 실패했습니다.',
         'bulk_stock_update_failed' => '상품 재고 일괄 변경에 실패했습니다.',
+        'stock_requires_option_edit' => "':name' 상품은 활성 옵션이 여러 개라 상품 재고를 직접 바꿀 수 없습니다. 옵션 재고를 바꿔 주세요.",
+        'stock_requires_option_edit_summary' => '상품 :count개는 활성 옵션이 여러 개(또는 없음)라 상품 재고를 직접 바꿀 수 없습니다. 옵션 재고를 바꿔 주세요.',
         'stock_mismatch' => '상품 재고(:product_stock)와 옵션 재고 합계(:option_stock_sum)가 일치하지 않습니다.',
         'bulk_update_success' => '상품 :products_count개, 옵션 :options_count개가 수정되었습니다.',
         'bulk_update_failed' => '일괄 업데이트에 실패했습니다.',
@@ -415,6 +417,13 @@ return [
                 'purchase' => '구매 적립',
                 'admin' => '관리자 지급',
                 'signup' => '가입 적립',
+            ],
+            'restore_reason' => [
+                'cancel' => '주문 취소',
+                'refund' => '환불',
+                'refund_credit' => '환불 마일리지 지급',
+                'failed_payment' => '결제 실패',
+                'claim_payment' => '추가결제 환급',
             ],
         ],
         'balance_fetched' => '마일리지 잔액을 조회했습니다.',
@@ -1506,6 +1515,15 @@ return [
                 'coupon_names' => '쿠폰명 (쉼표로 이음)',
                 'coupons_url' => '쿠폰함 URL',
                 'coupons_path' => '쿠폰함 경로 (사이트 주소 없이)',
+            ],
+            'mileage_restored' => [
+                'amount' => '마일리지',
+                'reason_label' => '복원 사유 (주문 취소·환불·환불 마일리지 지급·결제 실패·추가결제 환급)',
+                'mileage_path' => '마일리지 내역 경로 (사이트 주소 없이)',
+            ],
+            'mileage_expired' => [
+                'amount' => '소멸 마일리지',
+                'mileage_path' => '마일리지 내역 경로 (사이트 주소 없이)',
             ],
             'mileage_earned' => [
                 'amount' => '마일리지',

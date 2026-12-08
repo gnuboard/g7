@@ -26,6 +26,7 @@
 | `HasDirectAssetUrl` | (규약) | - | - | - |
 | `MileageBalance` | `ecommerce_mileage_balances` | 9 | user→User | - |
 | `MileageTransaction` | `ecommerce_mileage_transactions` | 18 | user→User, order→Order, claimPayment→ClaimPayment, orderOption→OrderOption, grantedByUser→User, sourceTransaction→self | - |
+| `OptionStockAdjustment` | `ecommerce_option_stock_adjustments` | 5 | - | - |
 | `Order` | `ecommerce_orders` | 67 | user→User, options→OrderOption, firstOption→OrderOption, addresses→OrderAddress, shippingAddress→OrderAddress, billingAddress→OrderAddress, 외 11개 | SoftDeletes |
 | `OrderAddress` | `ecommerce_order_addresses` | 23 | order→Order | - |
 | `OrderCancel` | `ecommerce_order_cancels` | 12 | order→Order, cancelOptions→OrderCancelOption, refund→OrderRefund, cancelledByUser→User | - |
@@ -241,6 +242,7 @@
 | `ecommerce_mail_templates` | - |
 | `ecommerce_mileage_balances` | `MileageBalance` |
 | `ecommerce_mileage_transactions` | `MileageTransaction` |
+| `ecommerce_option_stock_adjustments` | `OptionStockAdjustment` |
 | `ecommerce_order_addresses` | `OrderAddress` |
 | `ecommerce_order_cancel_options` | `OrderCancelOption` |
 | `ecommerce_order_cancels` | `OrderCancel` |
@@ -331,7 +333,7 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 ## 마이그레이션
 
 <!-- @generated:migrations START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-마이그레이션 139개.
+마이그레이션 140개.
 
 | 파일 | 생성 테이블 | 변경 테이블 | down() |
 |---|---|---|---|
@@ -474,6 +476,7 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 | `2026_11_15_000001_add_disk_to_ecommerce_exports_table.php` | - | `ecommerce_exports` | ✅ |
 | `2026_11_21_000001_add_auto_issue_columns_to_ecommerce_promotion_coupons_table.php` | - | - | ✅ |
 | `2026_11_21_000002_add_auto_issue_columns_to_ecommerce_promotion_coupon_issues_table.php` | - | - | ✅ |
+| `2026_12_07_000001_create_ecommerce_option_stock_adjustments_table.php` | `ecommerce_option_stock_adjustments` | `ecommerce_option_stock_adjustments` | ✅ |
 <!-- @generated:migrations END -->
 
 <!-- @intent START -->
@@ -576,6 +579,8 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 | `ShippingCountryEnum` | `string` | 4 | `KR`, `US`, `CN`, `JP` |
 | `ShippingFeeTaxPolicy` | `string` | 3 | `proportional`, `taxable`, `follow_main_item` |
 | `ShippingStatusEnum` | `string` | 11 | `pending`, `preparing`, `ready`, `shipped`, `in_transit`, `out_for_delivery`, `delivered`, `failed`, `외 3개` |
+| `StockChangeDirection` | `string` | 3 | `deduct`, `restore`, `set` |
+| `StockChangeReason` | `string` | 16 | `order`, `payment`, `manual_paid`, `reactivate`, `cancel`, `partial_cancel`, `refund`, `return`, `외 8개` |
 | `TaxInvoiceStatusEnum` | `string` | 5 | `pending`, `processing`, `issued`, `failed`, `cancelled` |
 <!-- @generated:enums END -->
 
@@ -654,6 +659,8 @@ Enum 49종이 이 도메인의 **어휘 전체**입니다. 상태·분류를 문
 | `MileageBalanceRepositoryInterface` | 인터페이스 | 마일리지 잔액 캐시 Repository 인터페이스 (파생 캐시) |
 | `MileageTransactionRepository` | 구현 | 마일리지 거래(원장) Repository 구현체 |
 | `MileageTransactionRepositoryInterface` | 인터페이스 | 마일리지 거래(원장) Repository 인터페이스 |
+| `OptionStockAdjustmentRepository` | 구현 | 옵션 재고 외부 조정 멱등 기록 저장소 |
+| `OptionStockAdjustmentRepositoryInterface` | 인터페이스 | 옵션 재고 외부 조정 멱등 기록 저장소 |
 | `OrderCancelOptionRepository` | 구현 | 주문 취소 옵션 리포지토리 구현체 |
 | `OrderCancelOptionRepositoryInterface` | 인터페이스 | 주문 취소 옵션 리포지토리 인터페이스 |
 | `OrderCancelRepository` | 구현 | 주문 취소 리포지토리 구현체 |

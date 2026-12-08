@@ -498,6 +498,9 @@ class IdentityPolicyService
      *
      * @param  IdentityPolicy  $policy  임시 정책 인스턴스
      * @return void 반환값 없음
+     *
+     * @deprecated 7.2.2 호출처가 없고, 등록한 정책을 적용하는 경로도 없다 — `core.identity.runtime_policy_registered` 는 현재
+     *             발화하지 않는다. 런타임에 정책을 더하거나 바꾸려면 필터 `core.identity.resolve_policy` 를 쓴다.
      */
     public function registerRuntime(IdentityPolicy $policy): void
     {
@@ -575,7 +578,7 @@ class IdentityPolicyService
     {
         // 값이 같은 칸은 빼고 저장한다 — 편집 창은 8칸 전부를 늘 보내고(`conditions` 는 null 대신 `{}`·
         // `{signup_stage: null}`), 종전엔 보낸 키 전부를 수정으로 기록해 한 칸만 고쳐도 전 칸이 고정됐다
-        //. 수정 기록은 모델 updating 이벤트가 실제로 바뀐 칸만 한다(HasUserOverrides).
+        // . 수정 기록은 모델 updating 이벤트가 실제로 바뀐 칸만 한다(HasUserOverrides).
         $attributes = array_filter(
             $attributes,
             fn ($value, $field) => ! UserOverrideValueComparator::same($policy->getAttribute($field), $value),

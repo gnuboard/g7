@@ -527,7 +527,8 @@ $meta = HookManager::applyFilters('core.seo.filter_meta', $meta, [
 ]);
 ```
 
-- **필터 대상**: `$meta` — `title`, `titleSuffix`, `description`, `keywords`, `og` (배열), `twitter` (배열), `structured_data` (배열|null), `ogTags`/`twitterTags`/`jsonLd` (HTML/JSON 직렬화 결과), `googleAnalyticsId` 등
+- **필터 대상**: `$meta` — `title`, `titleSuffix`, `description`, `keywords`, `og` (배열), `twitter` (배열), `structured_data` (배열|null), `extraMetaTags` (배열), `ogTags`/`twitterTags`/`jsonLd` (HTML/JSON 직렬화 결과), `googleAnalyticsId` 등
+- **`extraMetaTags`**: 구조화 태그 목록 `[['tag' => 'meta', 'attrs' => ['name' => '…', 'content' => '…']], ['tag' => 'link', 'attrs' => ['rel' => '…', 'href' => '…']]]`. 셸 head 슬롯(`core.shell.filter_head_tags`)과 같은 허용 규칙(meta·link 만, link rel 허용 목록, `http-equiv`·script·style·`rel=stylesheet` 거부, 값 이스케이프)으로 걸러 `extraHeadTags` 앞에 출력한다 — 규칙은 [hooks.md 「셸 head 훅」](../extension/hooks.md#셸-head-훅-coreshellfilter_head_tags)
 - **유즈케이스**: SEO 플러그인이 title suffix 변경, 리뷰 플러그인이 JSON-LD에 review 배열 주입
 - **재렌더 규칙**: 청취자가 `og`/`twitter`/`structured_data` 배열을 수정하면 SeoRenderer 가 `ogTags`/`twitterTags`/`jsonLd` 를 자동 재렌더 (수정한 키만 보면 됨)
 
@@ -560,7 +561,8 @@ $meta['og'] = HookManager::applyFilters('core.seo.filter_og_data', $meta['og'], 
 | `image_type` | string | image/jpeg 등 MIME |
 | `image_alt` | string | og:image:alt |
 | `site_name` | string | og:site_name |
-| `locale` | string | og:locale |
+| `locale` | string | og:locale — 기본값은 현재 언어의 `언어_지역` 형식(`ko`→`ko_KR`, `en`→`en_US`, `ja`→`ja_JP`). 지역은 언어 코드의 지역(`fil-PH`→`fil_PH`) → `config('app.locale_country_fallback')` 순이고, 둘 다 없으면 언어 코드 그대로(`vi`). 레이아웃 `og.locale` 선언(편집기 「언어」 칸)이 있으면 그 값. 이 필터·`filter_meta` 로 바꾼 값이 그대로 출력된다(`<html lang>` 은 바뀌지 않는다) |
+| `locale_alternate` | string[] | og:locale:alternate (반복 출력) — 기본값은 `supported_locales` 중 현재 언어를 뺀 나머지의 같은 형식 목록. 비우면 출력하지 않는다 |
 | `extra` | array<{property,content}> | 자유 og:* 메타태그 (예: product:price:amount) |
 
 **`$twitter` 배열 스키마**:
@@ -628,13 +630,15 @@ $viewData = HookManager::applyFilters('core.seo.filter_view_data', $viewData, [
 ]);
 ```
 
-- **필터 대상**: View 변수 배열 전체 (`locale`, `title`, `bodyHtml`, `extraHeadTags`, `extraBodyEnd` 등)
+- **필터 대상**: View 변수 배열 전체 (`locale`, `title`, `bodyHtml`, `ogLocale`, `ogLocaleAlternates`, `faviconTags`, `generatorTag`, `colorScheme`, `stylesheets`, `extensionStylesheets`, `extraMetaTags`, `extraHeadTags`, `extraBodyEnd` 등)
+- **`locale` 과 `ogLocale`**: `locale` 은 `<html lang>` 이고, `og:locale` 은 `ogLocale`(문자열)·`og:locale:alternate` 는 `ogLocaleAlternates`(문자열 배열)로 출력한다. og:locale 만 바꾸려면 `ogLocale` 을 바꾼다 — `locale` 을 바꾸면 문서 언어까지 바뀐다. 두 값은 `og.locale`·`og.locale_alternate` 필터 결과에서 오므로, `filter_og_data` 로 바꿔도 된다
 - **유즈케이스**: Analytics 플러그인이 `extraHeadTags`에 추적 스크립트 삽입, PWA 플러그인이 manifest 링크 주입
 
 ### seo.blade.php 확장 슬롯
 
 | 변수명 | 위치 | 용도 |
 |--------|------|------|
+| `extraMetaTags` | `extraHeadTags` 앞 | `filter_meta` 의 `extraMetaTags` 를 허용 규칙으로 걸러 렌더한 HTML (meta·link 만) |
 | `extraHeadTags` | `</head>` 직전 | 커스텀 메타 태그, 스크립트, 스타일 |
 | `extraBodyEnd` | `</body>` 직전 | 추적 스크립트, 위젯 |
 

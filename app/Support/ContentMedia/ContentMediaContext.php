@@ -2,6 +2,7 @@
 
 namespace App\Support\ContentMedia;
 
+use App\Contracts\Extension\HookPayloadInterface;
 use App\Enums\ContentMediaKind;
 use InvalidArgumentException;
 
@@ -26,9 +27,12 @@ use InvalidArgumentException;
  *
  * 불변 값 객체다 — 값을 바꾸려면 `with*()` 로 사본을 만든다.
  *
+ * 훅 인자로 큐 리스너에 실린다(`HookPayloadInterface`, 7.2.2) — 비회원 소유 증명 해시는 싣지 않으므로 큐 리스너가 받는
+ * 사본의 `guestOwnerHash` 는 null 이다.
+ *
  * @since 7.1.5
  */
-final class ContentMediaContext
+final class ContentMediaContext implements HookPayloadInterface
 {
     /** 확장 종류: 모듈 */
     public const EXTENSION_MODULE = 'module';
@@ -222,6 +226,53 @@ final class ContentMediaContext
             'actor_id' => $this->actorId,
             'kind' => $this->kind?->value,
         ];
+    }
+
+    /**
+     * 큐로 실을 값을 돌려줍니다 (비회원 소유 증명 해시 제외).
+     *
+     * @return array<string, mixed> 필드 값
+     */
+    public function toHookPayload(): array
+    {
+        return [
+            'extensionType' => $this->extensionType,
+            'extension' => $this->extension,
+            'documentType' => $this->documentType,
+            'documentId' => $this->documentId,
+            'tempKey' => $this->tempKey,
+            'scope' => $this->scope,
+            'actorId' => $this->actorId,
+            'kind' => $this->kind,
+            'extra' => $this->extra,
+        ];
+    }
+
+    /**
+     * 실린 값으로 문맥을 되살립니다.
+     *
+     * @param  array<string, mixed>  $data  `toHookPayload()` 값 (직렬화기가 복원한 뒤)
+     * @return static 문맥
+     */
+    public static function fromHookPayload(array $data): static
+    {
+        $kind = $data['kind'] ?? null;
+        if (is_string($kind)) {
+            $kind = ContentMediaKind::tryFrom($kind);
+        }
+
+        return new self(
+            extensionType: (string) ($data['extensionType'] ?? ''),
+            extension: (string) ($data['extension'] ?? ''),
+            documentType: (string) ($data['documentType'] ?? ''),
+            documentId: isset($data['documentId']) ? (int) $data['documentId'] : null,
+            tempKey: isset($data['tempKey']) ? (string) $data['tempKey'] : null,
+            scope: isset($data['scope']) ? (string) $data['scope'] : null,
+            actorId: isset($data['actorId']) ? (int) $data['actorId'] : null,
+            guestOwnerHash: null,
+            kind: $kind instanceof ContentMediaKind ? $kind : null,
+            extra: is_array($data['extra'] ?? null) ? $data['extra'] : [],
+        );
     }
 
     /**

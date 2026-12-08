@@ -4,6 +4,7 @@ namespace Tests\Feature\Seo;
 
 use App\Seo\Contracts\SitemapContributorInterface;
 use App\Seo\SeoCacheManager;
+use App\Seo\SeoMetaResolver;
 use App\Seo\SitemapGenerator;
 use App\Support\AssetUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -234,6 +235,29 @@ class JaLocaleSeoIntegrationTest extends TestCase
         $this->assertNotSame($keyKo, $keyJa, 'ja 캐시 키는 ko 와 격리되어야 함');
         $this->assertNotSame($keyEn, $keyJa, 'ja 캐시 키는 en 과 격리되어야 함');
         $this->assertNotSame($keyKo, $keyEn, 'ko/en 캐시 키도 격리되어 있어야 함 (회귀 가드)');
+    }
+
+    /**
+     * ja 가 지원 로케일일 때 일본어 og 데이터의 og:locale 은 `ja_JP`, 대체 값은 ko_KR·en_US 다(공개 #172).
+     *
+     * @scenario surface=seo_og_locale, locale=dynamic_ja
+     *
+     * @effects seo_og_locale_ja_region_form
+     *
+     * @return void 반환값 없음
+     */
+    public function test_og_locale_is_ja_jp_for_ja(): void
+    {
+        app()->setLocale('ja');
+
+        try {
+            $og = app(SeoMetaResolver::class)->resolveOgData([], [], 'タイトル', '説明');
+        } finally {
+            app()->setLocale('ko');
+        }
+
+        $this->assertSame('ja_JP', $og['locale']);
+        $this->assertSame(['ko_KR', 'en_US'], $og['locale_alternate']);
     }
 
     /**

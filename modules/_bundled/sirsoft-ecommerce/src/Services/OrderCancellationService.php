@@ -16,6 +16,7 @@ use Modules\Sirsoft\Ecommerce\Enums\PaymentStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\RefundPriorityEnum;
 use Modules\Sirsoft\Ecommerce\Enums\RefundSourceTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\SequenceType;
+use Modules\Sirsoft\Ecommerce\Enums\StockChangeReason;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderCancellationException;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderClaimException;
 use Modules\Sirsoft\Ecommerce\Models\Order;
@@ -32,6 +33,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRefundRepositoryInterf
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderShippingRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\AppliesRefundBankAccount;
+use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeContext;
 use Modules\Sirsoft\Ecommerce\Support\DecimalComparator;
 use Modules\Sirsoft\Ecommerce\Support\ShippingPolicySnapshot;
 
@@ -744,7 +746,11 @@ class OrderCancellationService
 
         if ($restoreCouponsAndStock && $adjustment !== null) {
             $this->restoreCoupons($order, $adjustment);
-            $this->restoreStock($order, $cancelItems);
+            $this->restoreStock($order, $cancelItems, new StockChangeContext(
+                $cancelType === CancelTypeEnum::FULL ? StockChangeReason::CANCEL : StockChangeReason::PARTIAL_CANCEL,
+                'cancel',
+                (int) $cancel->id,
+            ));
 
             // 환불 없이 끝나는 취소(미결제·0원)도 선차감 마일리지를 돌려준다. 환불이 있는 취소는
             // 환불 실행(`RefundExecutionService::restoreMileage`)이 이미 돌려줬으므로 다시 하지 않는다.
@@ -780,6 +786,13 @@ class OrderCancellationService
             $orderSnapshot,
             $cancel->fresh() ?? $cancel,
         );
+
+        // 전체 취소는 주문을 취소로 옮긴다 — 상태 전이 훅도 낸다(1.4.2). 이미 취소였던 주문(재처리)은 내지 않는다.
+        $previousOrderStatus = $orderSnapshot['order_status'] ?? null;
+        $previousOrderStatus = $previousOrderStatus instanceof OrderStatusEnum ? $previousOrderStatus->value : $previousOrderStatus;
+        if ($cancelType === CancelTypeEnum::FULL && $previousOrderStatus !== OrderStatusEnum::CANCELLED->value) {
+            HookManager::doAction('sirsoft-ecommerce.order.after_status_change', $order->fresh(), $previousOrderStatus, OrderStatusEnum::CANCELLED->value);
+        }
 
         return $cancel->fresh();
     }
@@ -1493,11 +1506,12 @@ class OrderCancellationService
      *
      * @param  Order  $order  주문
      * @param  array  $cancelItems  취소 대상
+     * @param  StockChangeContext|null  $ctx  재고 변동 맥락 (전체 cancel · 부분 partial_cancel)
      * @return void 반환값 없음
      */
-    protected function restoreStock(Order $order, array $cancelItems): void
+    protected function restoreStock(Order $order, array $cancelItems, ?StockChangeContext $ctx = null): void
     {
-        $this->refundExecutionService->restoreStock($order, $cancelItems);
+        $this->refundExecutionService->restoreStock($order, $cancelItems, $ctx);
     }
 
     // ───────────────────────────────────────────────

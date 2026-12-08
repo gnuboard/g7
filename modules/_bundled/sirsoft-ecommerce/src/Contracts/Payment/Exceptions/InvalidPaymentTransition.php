@@ -19,7 +19,10 @@ class InvalidPaymentTransition extends RuntimeException
     /** 부분 취소 이력이 있음 */
     public const PARTIAL_CANCEL_HISTORY = 'partial_cancel_history';
 
-    /** @var string 사유 코드(PAID_HISTORY, PARTIAL_CANCEL_HISTORY) */
+    /** 결제 실패 때 돌려준 쿠폰을 다시 쓸 수 없음(만료·회수·다른 주문 사용) — 1.4.2 */
+    public const COUPON_UNAVAILABLE = 'coupon_unavailable';
+
+    /** @var string 사유 코드(PAID_HISTORY, PARTIAL_CANCEL_HISTORY, COUPON_UNAVAILABLE) */
     public string $reason = '';
 
     /**
@@ -31,7 +34,10 @@ class InvalidPaymentTransition extends RuntimeException
      */
     public static function because(string $orderNumber, string $reason): self
     {
-        $exception = new self(__('sirsoft-ecommerce::exceptions.payment_contract.transition_denied', ['order_number' => $orderNumber, 'reason' => $reason]));
+        // 사유 코드는 그대로 `reason` 에 두고, 문구에는 사람이 읽는 사유를 싣는다(번역이 없으면 코드 그대로)
+        $labelKey = 'sirsoft-ecommerce::exceptions.payment_contract.transition_reasons.'.$reason;
+        $label = __($labelKey);
+        $exception = new self(__('sirsoft-ecommerce::exceptions.payment_contract.transition_denied', ['order_number' => $orderNumber, 'reason' => $label !== $labelKey ? $label : $reason]));
         $exception->reason = $reason;
 
         return $exception;

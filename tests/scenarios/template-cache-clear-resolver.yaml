@@ -1,0 +1,16 @@
+feature: 템플릿 캐시 무효화가 레이아웃 해석 캐시까지 비운다 (7.2.2)
+
+description: |
+  `TemplateManager::clearTemplateCache()` 는 템플릿 설정·라우트·언어·레이아웃 캐시를 비우면서 레이아웃 해석 캐시(상속·확장 병합
+  결과)는 남겨 옛 병합 결과가 TTL 까지 나갈 수 있었다. 이제 템플릿 행을 찾은 뒤 `LayoutResolverService::clearAllResolutionCacheByTemplate()`
+  을 불러, 발화처가 없던 `core.layout_resolver.before/after_all_cache_clear` 가 난다. 템플릿 행이 없으면(제거 뒤) 건너뛴다.
+
+axes:
+  case: [template_cache_clear, template_missing]
+
+effects:
+  - template_cache_clear_also_clears_resolution_cache
+  - template_cache_clear_skips_resolution_without_record
+
+test_files:
+  - tests/Feature/Template/TemplateCacheClearResolverTest.php

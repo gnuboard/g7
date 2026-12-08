@@ -3,6 +3,7 @@
     $resourceHints = \App\Support\TemplateExternals::resourceHints($templateExternals);
     $headLinks = \App\Support\TemplateExternals::headLinks($templateExternals);
     $headScripts = \App\Support\TemplateExternals::scriptsForPosition($templateExternals, 'head');
+    $headMetas = \App\Support\TemplateExternals::headMetas($templateExternals);
 @endphp
 {{-- 셸 <head> 스크립트 (자산 실패 신호 + 자산 URL 자가 복구) — 아래 externals <link> 와
      템플릿 CSS <link> 보다 먼저 실행되어야 한다(그 태그들의 error 를 캡처 리스너로 받는다).
@@ -17,6 +18,9 @@
 @endforeach
 @foreach($headLinks as $external)
         <link{!! \App\Support\TemplateExternals::renderAttributes(\App\Support\TemplateExternals::linkAttributes($external)) !!}>
+@endforeach
+@foreach($headMetas as $external)
+        <meta{!! \App\Support\TemplateExternals::renderAttributes(\App\Support\TemplateExternals::metaAttributes($external)) !!}>
 @endforeach
 @foreach($headScripts as $external)
         <script{!! \App\Support\TemplateExternals::renderAttributes(\App\Support\TemplateExternals::scriptAttributes($external)) !!}></script>

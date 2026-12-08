@@ -189,6 +189,8 @@ class EcommerceNotificationDataListener implements HookListenerInterface
             'coupon_expiring_soon' => $this->extractCouponExpiringSoon($args),
             'mileage_earned' => $this->extractMileageChange($args, true),
             'mileage_deducted' => $this->extractMileageChange($args, false),
+            'mileage_restored' => $this->extractMileageRestored($args),
+            'mileage_expired' => $this->extractMileageExpired($args),
             'order_partially_cancelled' => $this->extractOrderPartiallyCancelled($args),
             'review_replied' => $this->extractReviewReplied($args),
             default => str_starts_with($type, Coupon::NOTIFICATION_TYPE_PREFIX) ? $this->extractCouponIssued($args) : $default,
@@ -911,6 +913,41 @@ class EcommerceNotificationDataListener implements HookListenerInterface
                 'trigger_user' => $user,
             ],
         ];
+    }
+
+    /**
+     * 마일리지 복원 알림 데이터를 추출합니다 (`mileage.after_restore` — user, amount, currency, balance, reason, transaction).
+     *
+     * @param  array<int, mixed>  $args  훅 인자
+     * @return array<string, mixed> 알림 데이터
+     */
+    private function extractMileageRestored(array $args): array
+    {
+        $result = $this->extractMileageChange([$args[0] ?? null, $args[1] ?? 0, $args[2] ?? 'KRW', $args[3] ?? 0, ''], false);
+        if (($result['context']['trigger_user'] ?? null) === null) {
+            return $result;
+        }
+
+        $locale = $this->recipientLocale($result['context']['trigger_user']);
+        $reason = (string) ($args[4] ?? '');
+        unset($result['data']['memo']);
+        $result['data']['reason_label'] = (string) __('sirsoft-ecommerce::messages.mileage.notification.restore_reason.'.($reason !== '' ? $reason : 'cancel'), [], $locale);
+
+        return $result;
+    }
+
+    /**
+     * 마일리지 소멸 알림 데이터를 추출합니다 (`mileage.after_expire` — user, amount, currency, balance, transaction).
+     *
+     * @param  array<int, mixed>  $args  훅 인자
+     * @return array<string, mixed> 알림 데이터
+     */
+    private function extractMileageExpired(array $args): array
+    {
+        $result = $this->extractMileageChange([$args[0] ?? null, $args[1] ?? 0, $args[2] ?? 'KRW', $args[3] ?? 0, ''], false);
+        unset($result['data']['memo']);
+
+        return $result;
     }
 
     /**

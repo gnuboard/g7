@@ -1520,6 +1520,9 @@ class LayoutService
      *
      * @param  int  $templateId  대상 템플릿 ID
      * @return Collection<int, TemplateLayout> 템플릿 소속 레이아웃 컬렉션
+     *
+     * @deprecated 7.2.2 호출처가 없다 — 목록은 `getLayoutListByTemplateId()` 를 쓴다. 여기서 나는 `core.layout.after_index` 의
+     *             모델 컬렉션 모양은 현재 발화하지 않는다(같은 이름의 훅은 목록 경로에서 행 배열로 난다).
      */
     public function getLayoutsByTemplateId(int $templateId)
     {

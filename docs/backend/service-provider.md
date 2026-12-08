@@ -518,8 +518,8 @@ public function boot(): void
 ## 인스톨러 테스트 시나리오
 
 ```bash
-# 1. .env 없이 composer install
-rm .env
+# 1. .env 없이 composer install (지우지 말고 옮겨 둔다)
+mv .env .env.bak
 composer install
 # 예상: 정상 완료 (오류 없음)
 

@@ -306,6 +306,9 @@ class PluginSettingsService
      *
      * @param  string  $identifier  플러그인 식별자
      * @return bool 초기화 성공 여부
+     *
+     * @deprecated 7.2.2 호출처가 없다(관리자 화면에 플러그인 설정 초기화 기능이 없다). `core.plugin_settings.before_reset`·`after_reset`
+     *             은 현재 발화하지 않는다. 동작은 그대로 둔다.
      */
     public function reset(string $identifier): bool
     {
@@ -351,6 +354,9 @@ class PluginSettingsService
      *
      * @param  string  $identifier  플러그인 식별자
      * @return bool 삭제 성공 여부
+     *
+     * @deprecated 7.2.2 호출처가 없다 — 「데이터도 삭제」 제거는 PluginManager 가 폴더를 지우고 같은 이름의
+     *             `before_delete_directory`·`after_delete_directory` 훅을 그 자리에서 낸다. 동작은 그대로 둔다.
      */
     public function deleteSettingsDirectory(string $identifier): bool
     {

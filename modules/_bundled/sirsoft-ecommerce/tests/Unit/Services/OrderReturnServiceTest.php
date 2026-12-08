@@ -31,6 +31,7 @@ use Modules\Sirsoft\Ecommerce\Models\ShippingCarrier;
 use Modules\Sirsoft\Ecommerce\Models\ShippingPolicy;
 use Modules\Sirsoft\Ecommerce\Models\ShippingPolicyClaimAddress;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderReturnRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Services\AdminClaimService;
 use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
 use Modules\Sirsoft\Ecommerce\Services\OrderRefundRequestService;
 use Modules\Sirsoft\Ecommerce\Services\OrderReturnService;
@@ -1903,6 +1904,125 @@ class OrderReturnServiceTest extends ModuleTestCase
     }
 
     /**
+     * 재고 미차감 상품 2개의 반품을 한 번에 반려·철회해도 복귀 재차감의 재고 훅은 지시 1회당 한 번이다.
+     *
+     * 운영자가 수동 결제에서 재고 차감을 끈 주문옵션은 반려·철회로 원 상태에 돌아갈 때 재차감된다(reactivate).
+     * 상품 칸 일괄 반려·신청서 반려·신청서 철회 세 경로 모두 줄은 상품마다, 훅은 한 묶음이다(공개 #174).
+     *
+     * @return void 반환값 없음
+     *
+     * @effects return_reject_reverts_each_item_to_its_own_original_status
+     *
+     * @scenario quantity=full, charge_method=none, refund_chain=none
+     */
+    public function test_multi_item_reject_or_withdraw_emits_stock_hooks_once_per_request(): void
+    {
+        foreach (['item' => ReturnStatusEnum::REJECTED, 'header' => ReturnStatusEnum::REJECTED, 'withdraw' => ReturnStatusEnum::WITHDRAWN] as $path => $target) {
+            $fired = ['after_change' => [], 'before_deduct' => 0, 'after_deduct' => 0];
+            $changeCb = function (array $lines) use (&$fired) {
+                $fired['after_change'][] = $lines;
+            };
+            $beforeCb = function () use (&$fired) {
+                $fired['before_deduct']++;
+            };
+            $afterCb = function () use (&$fired) {
+                $fired['after_deduct']++;
+            };
+
+            [$return, $itemA, $itemB] = $this->twoItemReturn();
+            // 운영자가 재고 차감을 끄고 결제 처리한 주문옵션
+            OrderOption::query()->where('order_id', $return->order_id)->update(['is_stock_deducted' => false]);
+
+            HookManager::addAction('sirsoft-ecommerce.stock.after_change', $changeCb);
+            HookManager::addAction('sirsoft-ecommerce.stock.before_deduct', $beforeCb);
+            HookManager::addAction('sirsoft-ecommerce.stock.after_deduct', $afterCb);
+
+            try {
+                if ($path === 'item') {
+                    $this->service->transitionOption($return, [$itemA, $itemB], $target);
+                } else {
+                    $this->service->transition($return, $target);
+                }
+            } finally {
+                HookManager::removeAction('sirsoft-ecommerce.stock.after_change', $changeCb);
+                HookManager::removeAction('sirsoft-ecommerce.stock.before_deduct', $beforeCb);
+                HookManager::removeAction('sirsoft-ecommerce.stock.after_deduct', $afterCb);
+            }
+
+            $this->assertCount(1, $fired['after_change'], "{$path}: 지시 1회 = after_change 1회");
+            $this->assertCount(2, $fired['after_change'][0], "{$path}: 상품 2개 = 줄 2개");
+            $this->assertSame(['reactivate', 'reactivate'], array_map(fn ($line) => $line->reason->value, $fired['after_change'][0]));
+            $this->assertSame([-1, -1], array_map(fn ($line) => $line->delta, $fired['after_change'][0]));
+            $this->assertSame(1, $fired['before_deduct'], "{$path}: before_deduct 1회");
+            $this->assertSame(1, $fired['after_deduct'], "{$path}: after_deduct 1회");
+        }
+    }
+
+    /**
+     * 상품 2개 반품을 한 번에 완료(재고 복구)하거나 완료 뒤 수동으로 재고를 복구해도 재고 훅은 요청 1회당 한 번이다.
+     *
+     * 줄은 상품마다, `stock.after_change`·`stock.before/after_restore` 는 한 묶음이다. 줄의 멱등 키는 신청 상품 행 id 로
+     * 만든다(`claim:return:{행 id}:restore`) — 주문옵션 id 가 아니다(공개 #174).
+     *
+     * @return void 반환값 없음
+     *
+     * @effects return_completion_stock_choice_can_differ_per_item
+     *
+     * @scenario quantity=full, charge_method=none, refund_chain=none
+     */
+    public function test_multi_item_complete_or_manual_restore_emits_stock_hooks_once_per_request(): void
+    {
+        foreach (['complete' => 'return', 'manual' => 'claim_manual_restore'] as $path => $reason) {
+            $fired = ['after_change' => [], 'before_restore' => 0, 'after_restore' => 0];
+            $changeCb = function (array $lines) use (&$fired) {
+                $fired['after_change'][] = $lines;
+            };
+            $beforeCb = function () use (&$fired) {
+                $fired['before_restore']++;
+            };
+            $afterCb = function () use (&$fired) {
+                $fired['after_restore']++;
+            };
+
+            [$return, $itemA, $itemB] = $this->twoItemReturn();
+            $return = $this->advanceTo($return, ReturnStatusEnum::COLLECTED);
+            if ($path === 'manual') {
+                // 재고를 복구하지 않고 완료한 뒤 운영자가 수동으로 복구한다
+                $return = $this->service->completeReturn($return, [], new ClaimCompletionOptions([$itemA => false, $itemB => false], false));
+            }
+
+            HookManager::addAction('sirsoft-ecommerce.stock.after_change', $changeCb);
+            HookManager::addAction('sirsoft-ecommerce.stock.before_restore', $beforeCb);
+            HookManager::addAction('sirsoft-ecommerce.stock.after_restore', $afterCb);
+
+            try {
+                if ($path === 'complete') {
+                    $this->service->completeReturn($return, [], new ClaimCompletionOptions([$itemA => true, $itemB => true], false));
+                } else {
+                    app(AdminClaimService::class)->restoreStock($return, [$itemA, $itemB]);
+                }
+            } finally {
+                HookManager::removeAction('sirsoft-ecommerce.stock.after_change', $changeCb);
+                HookManager::removeAction('sirsoft-ecommerce.stock.before_restore', $beforeCb);
+                HookManager::removeAction('sirsoft-ecommerce.stock.after_restore', $afterCb);
+            }
+
+            $this->assertCount(1, $fired['after_change'], "{$path}: 요청 1회 = after_change 1회");
+            $lines = $fired['after_change'][0];
+            $this->assertCount(2, $lines, "{$path}: 상품 2개 = 줄 2개");
+            $this->assertSame([$reason, $reason], array_map(fn ($line) => $line->reason->value, $lines));
+            $this->assertSame([1, 1], array_map(fn ($line) => $line->delta, $lines));
+            $this->assertEqualsCanonicalizing(
+                ["claim:return:{$itemA}:restore", "claim:return:{$itemB}:restore"],
+                array_map(fn ($line) => $line->eventKey, $lines),
+                "{$path}: 멱등 키는 신청 상품 행 id"
+            );
+            $this->assertSame(1, $fired['before_restore'], "{$path}: before_restore 1회");
+            $this->assertSame(1, $fired['after_restore'], "{$path}: after_restore 1회");
+        }
+    }
+
+    /**
      * 헤더 전이는 반려된 항목을 빼고 나머지로 판정한다.
      *
      * @return void 반환값 없음
@@ -2239,7 +2359,7 @@ class OrderReturnServiceTest extends ModuleTestCase
 
         // 운영 결정 2026-09-23 — 원장에 확정된 적립은 반품완료로도 되돌리지 않는다.
         // 회수하면 회원이 이미 쓰거나 소멸시킨 적립을 살아 있는 다른 적립에서 대신 빼 오게 된다
-        //.
+        // .
         $this->assertSame(
             0,
             MileageTransaction::where('order_option_id', $orderOptionId)

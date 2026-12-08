@@ -125,6 +125,16 @@ class ExtensionLifecycleHookContractTest extends TestCase
     ];
 
     /**
+     * 「데이터도 삭제」 제거의 설정·저장소 폴더 삭제 전후 훅 (7.2.2 — 종전에는 발화처가 없었다).
+     */
+    private const DELETE_DIRECTORY_HOOKS = [
+        'core.module_settings.before_delete_directory',
+        'core.module_settings.after_delete_directory',
+        'core.plugin_settings.before_delete_directory',
+        'core.plugin_settings.after_delete_directory',
+    ];
+
+    /**
      * 발화 기록 — 훅 이름 → 발화마다의 인자 배열 목록.
      *
      * @var array<string, array<int, array<int, mixed>>>
@@ -195,7 +205,7 @@ class ExtensionLifecycleHookContractTest extends TestCase
         // 실제 리스너(큐 재시작·활동 로그·언어팩)를 떼고 스파이만 단다 — 발화 자체만 관찰한다.
         HookManager::resetAll();
         $this->fired = [];
-        foreach ([...self::CANONICAL_HOOKS, ...self::LEGACY_HOOKS, ...array_values(self::BEFORE_OF), ...self::BEFORE_DEACTIVATE_HOOKS, ...self::AFTER_DEACTIVATE_HOOKS] as $hook) {
+        foreach ([...self::CANONICAL_HOOKS, ...self::LEGACY_HOOKS, ...array_values(self::BEFORE_OF), ...self::BEFORE_DEACTIVATE_HOOKS, ...self::AFTER_DEACTIVATE_HOOKS, ...self::DELETE_DIRECTORY_HOOKS] as $hook) {
             HookManager::addAction($hook, function (...$args) use ($hook) {
                 $this->fired[$hook][] = $args;
                 $this->sequence[] = $hook;
@@ -297,7 +307,7 @@ class ExtensionLifecycleHookContractTest extends TestCase
      *
      * @scenario extension_type=module, lifecycle_event=install, entry_point=cli_manager
      *
-     * @effects canonical_hook_fires_once_from_cli_manager_path, canonical_hook_fires_once_from_admin_service_path_without_duplicate, canonical_hook_arguments_match_listener_signature, update_noop_early_return_fires_canonical_hook_but_not_legacy, legacy_hook_still_fires_with_identifier_only, uninstall_info_captured_before_destructive_steps
+     * @effects canonical_hook_fires_once_from_cli_manager_path, canonical_hook_fires_once_from_admin_service_path_without_duplicate, canonical_hook_arguments_match_listener_signature, update_noop_early_return_fires_canonical_hook_but_not_legacy, legacy_hook_still_fires_with_identifier_only, uninstall_info_captured_before_destructive_steps, delete_directory_hooks_fire_on_delete_data_uninstall
      *
      * @return void 반환값 없음
      */
@@ -340,6 +350,9 @@ class ExtensionLifecycleHookContractTest extends TestCase
         $args = $this->assertFiredOnce('core.modules.after_uninstall', ['string', 'array', 'bool'], $id);
         $this->assertSame($id, $args[1]['identifier'] ?? null, '제거 전 캡처한 정보여야 한다');
         $this->assertTrue($args[2]);
+        // 「데이터도 삭제」 제거는 설정·저장소 폴더 삭제 전후 훅을 식별자로 한 번씩 낸다
+        $this->assertBeforeFiredOnce('core.module_settings.before_delete_directory', $id);
+        $this->assertBeforeFiredOnce('core.module_settings.after_delete_directory', $id);
 
         // ── 어드민 UI 진입점: Service 경유 — 중복 발화 없이 정확히 1회 ──
         $this->resetFired();
@@ -379,7 +392,7 @@ class ExtensionLifecycleHookContractTest extends TestCase
      *
      * @scenario extension_type=plugin, lifecycle_event=install, entry_point=cli_manager
      *
-     * @effects canonical_hook_fires_once_from_cli_manager_path, canonical_hook_fires_once_from_admin_service_path_without_duplicate, canonical_hook_arguments_match_listener_signature, update_noop_early_return_fires_canonical_hook_but_not_legacy, legacy_hook_still_fires_with_identifier_only, plugin_uninstall_arguments_keep_id_deletedata_result_order
+     * @effects canonical_hook_fires_once_from_cli_manager_path, canonical_hook_fires_once_from_admin_service_path_without_duplicate, canonical_hook_arguments_match_listener_signature, update_noop_early_return_fires_canonical_hook_but_not_legacy, legacy_hook_still_fires_with_identifier_only, plugin_uninstall_arguments_keep_id_deletedata_result_order, delete_directory_hooks_fire_on_delete_data_uninstall
      *
      * @return void 반환값 없음
      */
@@ -422,6 +435,9 @@ class ExtensionLifecycleHookContractTest extends TestCase
         $manager->deactivatePlugin($id);
         $this->assertBeforeFiredOnce('core.plugins.before_deactivate', $id);
         $this->assertTrue($manager->uninstallPlugin($id, true));
+        // 「데이터도 삭제」 제거는 설정·저장소 폴더 삭제 전후 훅을 식별자로 한 번씩 낸다
+        $this->assertBeforeFiredOnce('core.plugin_settings.before_delete_directory', $id);
+        $this->assertBeforeFiredOnce('core.plugin_settings.after_delete_directory', $id);
         $args = $this->assertFiredOnce('core.plugins.after_uninstall', ['string', 'bool', 'bool'], $id);
         $this->assertTrue($args[1], '2번째 인자는 deleteData');
         $this->assertTrue($args[2], '3번째 인자는 result');

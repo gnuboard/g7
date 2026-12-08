@@ -19,8 +19,8 @@ use Modules\Sirsoft\Ecommerce\Models\Order;
  * 순수 알림 훅이므로, 관리자 경로에서 발화시켜도 마일리지/재고 이중실행 위험이 없다.
  *
  * 결제완료(PAYMENT_COMPLETE)는 completePayment/finalizeZeroAmountPayment 가 이미
- * `order.after_confirm` 을 직접 발화하므로, 이 리스너는 관리자 상태변경 경로에서만 발화한다
- * (이중발화 회피 책임은 발화 측 — PG/0원 경로는 after_status_change 를 발화하지 않음).
+ * `order.after_confirm` 을 직접 발화한다. 그 경로도 상태 전이 훅을 내지만(1.4.2) 4번째 인자 `['notified' => true]` 를
+ * 실어 보내므로 이 리스너는 건너뛴다 — 결제완료 경로는 notified 표시로 이중 알림을 막는다.
  */
 class OrderStatusNotificationListener implements HookListenerInterface
 {
@@ -40,6 +40,7 @@ class OrderStatusNotificationListener implements HookListenerInterface
      * 기본 핸들러 (getSubscribedHooks 의 method 매핑 사용)
      *
      * @param  mixed  ...$args  훅 인수
+     * @return void 반환값 없음
      */
     public function handle(...$args): void
     {
@@ -59,9 +60,16 @@ class OrderStatusNotificationListener implements HookListenerInterface
      * @param  Order  $order  전이된 주문 (데이터 추출용 — 재로드될 수 있음)
      * @param  string|null  $previousStatus  전이 전 order_status 값 (미전이 판정용)
      * @param  string|null  $targetStatus  전이 시점에 캡처한 목표 order_status 값 (알림 매핑 기준)
+     * @param  array<string, mixed>  $context  발화 문맥 — `notified: true` 면 발화 측이 알림을 이미 냈다(1.4.2)
+     * @return void 반환값 없음
      */
-    public function handleStatusChange(Order $order, ?string $previousStatus = null, ?string $targetStatus = null): void
+    public function handleStatusChange(Order $order, ?string $previousStatus = null, ?string $targetStatus = null, array $context = []): void
     {
+        // 결제완료 경로(PG·무통장·0원)는 after_confirm 을 직접 냈다 — 다시 매핑하면 같은 알림이 두 번 간다
+        if (($context['notified'] ?? false) === true) {
+            return;
+        }
+
         // 알림 매핑 기준은 전이 시점 목표 상태(스칼라). 큐 재로드된 모델 상태가 아님 (N1).
         $current = $targetStatus ?? $order->order_status?->value;
 

@@ -16,6 +16,12 @@
 
 - 사용자 템플릿 확장점 `home_content_top`(사이트 홈 본문 맨 앞)과 `home_content_bottom`(본문 맨 뒤)을 「템플릿이 열어 두어야 하는 확장점」에 올렸습니다. 페이지 모듈 1.4.0 이 운영자가 고른 페이지 본문을 이 자리에 내보냅니다. 기본 사용자 템플릿 1.5.0 이 두 자리를 엽니다. 7.2.1 이전 기본 템플릿을 복사해 만든 템플릿에는 이 자리가 없어 올린 페이지가 보이지 않으며, 홈 레이아웃 본문 맨 앞과 맨 뒤에 빈 확장점을 넣으면 됩니다. (sir.kr 커뮤니티의 윤스테이 님께서 제보해주셨습니다.)
 - 페이지 노출 자리는 확장이 더할 수 있습니다. 필터 `sirsoft-page.placement.registered_positions` 로 자리를 선언하고 화면 레이아웃에 같은 이름의 확장점을 두면 됩니다(계약은 페이지 모듈 문서).
+#### 확장 head 슬롯·검색봇 화면 언어
+
+- 사람 화면과 관리자 화면 셸의 `<head>` 에 확장이 태그를 더할 자리를 만들었습니다 — 필터 훅 `core.shell.filter_head_tags` 에 `meta`·`link`(아이콘·웹 앱 매니페스트·RSS 자동 발견 등)를 구조화 목록으로 돌려주면 코어가 걸러 출력합니다. 두 셸이 같은 훅을 쓰고 문맥 `shell`(user·admin)·`path`·`locale`·`templateIdentifier` 로 구분합니다. 엄격한 콘텐츠 보안 정책과 부딪히지 않도록 스크립트·스타일·`http-equiv`·스타일시트 링크는 받지 않습니다. 확장이 없으면 출력이 없습니다. (#173 @hhkwoong 님께서 제보해주셨습니다.)
+- 템플릿 `externals` 에 `icon`·`manifest`·`meta` 종류를 더했습니다 — 지금까지 이 세 종류는 경고만 남기고 버려졌습니다. (#173 @hhkwoong 님께서 제보해주셨습니다.)
+- 검색봇 화면에 `og:locale:alternate` 를 냅니다 — 현재 언어를 뺀 지원 언어들입니다. (#172 @hhkwoong 님께서 제보해주셨습니다.)
+- 확장 개발자용: 훅 인자로 내보내는 공개 값 객체가 `App\Contracts\Extension\HookPayloadInterface` 를 구현하면 큐 리스너도 같은 객체를 받습니다(지금까지는 `null`). 본문 미디어 문맥(`ContentMediaContext`, `core.content_media.*`)이 이를 구현합니다. (#174 @hhkwoong 님께서 제보해주셨습니다.)
 
 #### 방문자 통계
 
@@ -113,6 +119,8 @@
 ### Changed
 
 - 기본 사용자 템플릿의 푸터, 모바일 메뉴, 홈 환영 카드에 있는 문서 링크(회사소개, 자주 묻는 질문, 문의하기, 이용약관, 개인정보처리방침, 취소/반품/교환 정책)가 템플릿 설정 「문서」의 주소로 갑니다. 그 문서가 없거나 발행되지 않았으면 링크를 보이지 않습니다. 회원가입 화면의 약관·방침 보기도 같은 주소를 따릅니다.
+- 검색봇 화면의 `og:locale` 을 `ko`·`en` 같은 언어 코드 대신 `ko_KR`·`en_US`·`ja_JP` 형식으로 냅니다. 지역이 없는 언어는 언어별 기본 국가를, 그것도 없으면 언어 코드를 그대로 씁니다. 레이아웃 편집기 「언어」 칸·`core.seo.filter_og_data`·`filter_meta` 로 바꾼 값이 그대로 나가고, `filter_view_data` 의 `ogLocale` 로도 바꿀 수 있습니다(`<html lang>` 은 바뀌지 않습니다). (#172 @hhkwoong 님께서 제보해주셨습니다.)
+- 설치 안내(Cafe24)의 웹 루트 교체 절차를 기존 `www` 를 지우지 않고 시각을 붙인 이름으로 보관한 뒤 링크를 만드는 순서로 바꿨습니다. 압축 해제 폴더 이름의 버전 고정을 없애고, 문서 루트에 있던 `index.html` 을 먼저 옮기라는 안내와 서버 이전 시 `public/storage` 가 디렉토리일 때의 처리 순서를 더했습니다. (#171 @KimTaeMoon 님께서 제보해주셨습니다.)
 - 방문자 통계의 조회 기간 상한을 단위별로 나눴습니다. 시간·일 단위는 지금처럼 366일, 주 단위 731일, 월 단위 3,660일, 연 단위 36,600일입니다. 단위를 「자동」으로 두면 지금처럼 기간 길이로 고르므로(730일을 넘으면 월) 1년이 넘는 기간도 한 번에 봅니다. 차원별 추이(보고서 행 추이)도 긴 기간은 월 단위로 묶습니다. 보고서·유입 주소·방문 목록·시간대 패턴 API 는 단위를 생략하면 지금처럼 일 단위 상한(366일)입니다.
 - 회원 통계와 회원 목록 조건의 「이번 주」·「이번 달」을 최근 7일·30일 대신 사이트 시간대의 달력 기준(이번 주 월요일 0시·이번 달 1일 0시부터)으로 셉니다. 회원 목록 화면의 「1주일」·「1개월」 빠른 버튼은 지금처럼 오늘부터 거슬러 센 기간입니다.
 - 실시간 방문자와 현재 접속자는 마지막 활동 시각 대신 마지막으로 살아 있음을 알린 시각(`analytics_visits.last_seen_at`)으로 셉니다. 페이지를 띄워 두고 읽는 방문자도 접속 중으로 셉니다. 기존 방문은 업데이트 때 마지막 활동 시각으로 채웁니다. 방문자 상세 응답(`GET /api/admin/analytics/visitors/{visitorKey}`)과 정보주체 열람 내보내기(JSON)의 방문마다 `last_seen_at` 이 실립니다.
@@ -141,6 +149,7 @@
 - 환경설정 › 시스템 정보의 확장 카드에서 한 확장이 오류를 내도 다른 확장의 카드 리스너가 두 번 불리지 않습니다 — 리스너는 요청마다 정확히 한 번 돕니다.
 ### Deprecated
 
+- 호출처가 없는 코어 메서드와 그 안에서만 나던 훅을 사용 중단으로 표시했습니다(동작은 그대로) — `MenuService::updateMenuOrder()`·`core.menu.after_update_order_flat`, `ModuleSettingsService::save()`·`reset()`·`deleteSettingsDirectory()`, `PluginSettingsService::reset()`·`deleteSettingsDirectory()`(`core.module_settings`·`core.plugin_settings` 의 `before/after_reset`), `TemplateService::getAllTemplates()`·`getTemplateById()`·`updateTemplate()`(`core.templates.before/after_show`·`before_update`·`filter_update_data`·`after_update`), `LayoutService::getLayoutsByTemplateId()`, `IdentityPolicyService::registerRuntime()`(`core.identity.runtime_policy_registered` — 대체는 `core.identity.resolve_policy`). 목록은 확장 개발 문서 「사용 중단 훅」 표에 있습니다.
 - 레이아웃 버전 저장소의 `LayoutVersionRepositoryInterface::restoreVersion()` 과 확장 조각 버전 저장소의 `LayoutExtensionVersionRepositoryInterface::restoreVersion()` 을 사용 중단 예정으로 표시했습니다. 지금은 종전대로 동작하고 7.3.0 에서 제거합니다.
   버전 복원은 `LayoutService::restoreVersion()`·`LayoutExtensionService::restoreExtensionVersion()` 을 쓰세요.
 
@@ -150,6 +159,10 @@
 - 운영자가 이용약관·개인정보처리방침 페이지를 `terms`·`privacy` 가 아닌 약어로 만들면 회원가입 화면의 보기 창이 문서가 있는데도 「내용이 없습니다」를 띄우던 문제를 고쳤습니다.
 - 레이아웃 편집기에서 확장이 들어간 자리(홈의 히어로섹션, 페이지 화면 노출 자리, 관리자 대시보드 위젯 자리 등)를 옮길 수 없고, 그 위를 끌면 바깥 본문 전체가 끌려 나오던 문제를 고쳤습니다. 이제 그 자리를 끌면 확장 내용과 함께 자리째 옮겨지고, 저장하면 그 화면 레이아웃에 새 위치가 남습니다. 내용 편집은 종전처럼 「확장 편집」에서 합니다. 공통 레이아웃에서 물려받은 자리와 다른 확장 안의 자리는 옮기지 않습니다. 자리를 옮긴 레이아웃은 템플릿 업데이트의 「수정 유지」에서 다른 운영자 수정과 같이 병합되고, 새 판이 같은 자리를 다른 곳으로 옮겨 자리가 둘이 될 때는 병합 결과를 쓰지 않고 운영자 판을 남긴 채 충돌로 알립니다.
 - 레이아웃 편집기에서 확장 내용이나 확장 자리의 기본 내용을 골랐을 때 「요소 추가」(+)가 「이 위치에 추가할 수 있는 요소가 없습니다」만 보이던 문제를 고쳤습니다. 이제 그 자리 바깥, 화면 레이아웃 쪽에 새 요소를 넣습니다.
+- 관리자 메뉴 관리 화면에서 순서를 바꿔 저장할 때 `core.menu.before_update_order` 가 나지 않아, 그 훅에 본인인증 정책을 걸어도 순서 저장이 그대로 통과하던 문제를 고쳤습니다.
+- 모듈 설정 저장(관리자 화면·`settings:set`)에서 저장 전 훅 `core.module_settings.before_save`·`filter_save_data` 가 나지 않던 문제를 고쳤습니다 — 이제 쓰기 전에 나고 필터가 돌려준 값으로 저장합니다. 「데이터도 삭제」 제거의 설정·저장소 폴더 삭제 전후 훅(`before/after_delete_directory`)도 이제 납니다.
+- 템플릿 캐시를 비워도 레이아웃 해석 캐시(상속·확장 병합 결과)가 남아 옛 화면 구성이 캐시 만료까지 나갈 수 있던 문제를 고쳤습니다(`core.layout_resolver.before/after_all_cache_clear` 가 이제 납니다).
+- 검색봇 화면에서 `core.seo.filter_meta` 의 `extraMetaTags` 가 출력되지 않던 문제를 고쳤습니다 — 셸 head 슬롯과 같은 규칙으로 걸러 냅니다. (#173 @hhkwoong 님께서 제보해주셨습니다.)
 - 관리자 대시보드의 「최신 게시글」이 게시판별 권한을 보지 않아, 게시판 관리 권한이 없는 위임 관리자에게도 그 게시판의 글 제목과 작성자가(비밀글까지) 보이던 문제를 고쳤습니다. 이제 관리자 화면에서 글을 읽을 수 있는 게시판의 글만 나옵니다.
 - 공개 사이트맵에 비회원이 읽을 수 없는 게시판의 목록·글 주소가 실려 글의 존재와 번호가 드러나던 문제를 고쳤습니다. 이제 비회원이 읽을 수 있는 게시판만 싣습니다(게시판 RSS 와 같은 기준입니다). **이미 만들어 둔 사이트맵에서 그 주소를 빼려면 한 번은 전체 재생성이 필요합니다** — 관리자 > 스케줄 관리의 「사이트맵 생성」을 [즉시 실행] 하거나 `php artisan seo:generate-sitemap --rebuild` 를 실행합니다(평소 주기 실행은 바뀐 것만 다시 만들기 때문에 기존 주소가 그대로 남습니다).
 - 마이페이지 「내가 쓴 댓글」이 댓글의 블라인드 상태를 보지 않아, 숨김 처리된 댓글이 일반 댓글과 구별되지 않은 채 원문째 목록에 나오던 문제를 고쳤습니다. 이제 글 상세 화면과 같은 판정을 거치고 행에 상태가 실립니다. 숨김 처리된 **원글의 제목**도 같은 판정을 거쳐, 다른 사람이 쓴 숨김 글의 제목이 그 글에 댓글을 단 사람에게 보이지 않습니다.

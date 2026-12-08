@@ -207,6 +207,11 @@ class OrderReactivationService
         $this->orderRepository->update($locked, $recalc->orderUpdates);
 
         $reclaimed = $this->reclaimCoupons($locked, $recalc->appliedCouponIssueIds);
+        // 재활성으로 쿠폰을 다시 「사용됨」으로 회수했음을 알린다(1.4.2) — 쿠폰 복원(coupon.restore)의 반대 방향. 활동 로그는
+        // 같은 회수가 order.after_manual_paid_effects 로그에 이미 실리므로 이 훅에 붙이지 않는다.
+        if ($reclaimed !== []) {
+            HookManager::doAction('sirsoft-ecommerce.coupon.after_reclaim', $locked, $reclaimed, ['reason' => 'reactivation']);
+        }
         $release = array_values(array_diff($plan->couponsToRelease, $recalc->appliedCouponIssueIds));
         if ($release !== []) {
             HookManager::doAction('sirsoft-ecommerce.coupon.restore', $locked, $release);

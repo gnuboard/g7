@@ -143,6 +143,9 @@ class Module extends AbstractModule
             ['name' => 'sirsoft-ecommerce.coupon.after_auto_issue_revoke', 'type' => 'action',
                 'description' => ['ko' => '첫구매 쿠폰 회수 후 (원천 주문 전체 취소·반품)', 'en' => 'After a first-purchase coupon is revoked (source order fully cancelled or returned)'],
                 'parameters' => ['issue' => $issue.'(발급 취소됨)', 'orderId' => 'int - 원천 주문 ID']],
+            ['name' => 'sirsoft-ecommerce.coupon.after_reclaim', 'type' => 'action',
+                'description' => ['ko' => '취소된 주문·상품을 되살리면서 쿠폰을 다시 그 주문의 「사용됨」으로 회수한 뒤 (쿠폰 복원 coupon.restore 의 반대 방향, 1.4.2)', 'en' => 'After coupons are reclaimed as used by an order being reactivated (the reverse of coupon.restore, 1.4.2)'],
+                'parameters' => ['order' => 'Order - 되살린 주문', 'issueIds' => 'int[] - 회수한 쿠폰 발급 ID', 'context' => "array - ['reason' => 'reactivation']"]],
             ['name' => 'sirsoft-ecommerce.coupon.after_direct_issue', 'type' => 'action',
                 'description' => ['ko' => '관리자 직접발급 1건 후 (회원별 트랜잭션 안)', 'en' => 'After one admin direct issue (inside the per-member transaction)'],
                 'parameters' => ['coupon' => 'Coupon - 쿠폰', 'issue' => $issue, 'userId' => 'int - 받은 회원 ID']],
@@ -155,6 +158,15 @@ class Module extends AbstractModule
             ['name' => 'sirsoft-ecommerce.mileage.after_earn', 'type' => 'action',
                 'description' => ['ko' => '마일리지 적립 확정 후 (구매·관리자 지급·가입, 탈퇴 소멸 경로 제외)', 'en' => 'After mileage is credited (purchase, admin grant, signup; not on withdrawal forfeit)'],
                 'parameters' => ['user' => 'App\Models\User - 회원', 'amount' => 'float - 이번 적립액(증액이면 증액분)', 'currency' => 'string - 통화', 'balance' => 'float - 적립 뒤 잔액', 'reason' => 'string - purchase|admin|signup', 'expiresDate' => 'string - 소멸 예정일(사이트 날짜, 없으면 빈 문자열)', 'transaction' => 'MileageTransaction - 적립 거래']],
+            ['name' => 'sirsoft-ecommerce.mileage.after_restore', 'type' => 'action',
+                'description' => ['ko' => '마일리지 복원 후 (취소·환불 복원, 환불의 마일리지 지급, 결제 실패 복원, 클레임 추가결제 환급) — 고객 알림 mileage_restored', 'en' => 'After mileage is restored (cancel/refund restore, refund paid as mileage, failed payment, claim payment refund) — customer notification mileage_restored'],
+                'parameters' => ['user' => 'App\Models\User - 회원', 'amount' => 'float - 복원액', 'currency' => 'string - 통화', 'balance' => 'float - 복원 뒤 잔액', 'reason' => 'string - cancel|refund|refund_credit|failed_payment|claim_payment', 'transaction' => 'MileageTransaction - 복원 거래']],
+            ['name' => 'sirsoft-ecommerce.mileage.after_expire', 'type' => 'action',
+                'description' => ['ko' => '마일리지 유효기간 소멸 후 (적립 묶음 1건마다, 탈퇴·회원 삭제 몰수 제외) — 고객 알림 mileage_expired', 'en' => 'After mileage expires (per earned lot; not on withdrawal/deletion forfeit) — customer notification mileage_expired'],
+                'parameters' => ['user' => 'App\Models\User - 회원', 'amount' => 'float - 소멸액', 'currency' => 'string - 통화', 'balance' => 'float - 소멸 뒤 잔액', 'transaction' => 'MileageTransaction - 소멸 거래']],
+            ['name' => 'sirsoft-ecommerce.mileage.after_balance_change', 'type' => 'action',
+                'description' => ['ko' => '마일리지 잔액이 바뀐 거래 1건마다 (적립·사용·복원·소멸·차감·관리자 조정 전부, 커밋 뒤) — 장부 연동용, 알림 없음', 'en' => 'After each mileage transaction that changes the balance (earn, use, restore, expire, deduct, admin; after commit) — for ledger integrations, no notification'],
+                'parameters' => ['change' => 'Contracts\Mileage\Data\MileageBalanceChange - 변동 1건 (거래 id·회원·유형·부호 있는 금액·통화·변동 후 잔액·주문·신청서 id)']],
             ['name' => 'sirsoft-ecommerce.mileage.after_admin_deduct', 'type' => 'action',
                 'description' => ['ko' => '관리자 마일리지 차감 후', 'en' => 'After an admin deducts mileage'],
                 'parameters' => ['user' => 'App\Models\User - 회원', 'amount' => 'float - 차감액', 'currency' => 'string - 통화', 'balance' => 'float - 차감 뒤 잔액', 'memo' => 'string - 관리자 메모', 'transaction' => 'MileageTransaction - 차감 거래']],
@@ -1762,6 +1774,8 @@ class Module extends AbstractModule
             $this->couponExpiringSoonDefinition(),
             $this->mileageEarnedDefinition(),
             $this->mileageDeductedDefinition(),
+            $this->mileageRestoredDefinition(),
+            $this->mileageExpiredDefinition(),
             $this->orderPartiallyCancelledDefinition(),
             $this->reviewRepliedDefinition(),
             $this->orderCustomEmailDefinition(),
@@ -2347,6 +2361,116 @@ class Module extends AbstractModule
                     'body' => [
                         'ko' => '마일리지 {amount}점이 차감되었습니다. 잔액 {balance}점',
                         'en' => '{amount} mileage points deducted. Balance: {balance}',
+                    ],
+                    'click_url' => '{mileage_path}',
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * 마일리지 복원 알림 정의 (취소·환불 복원, 환불의 마일리지 지급, 결제 실패 복원, 클레임 추가결제 환급, 1.4.2).
+     *
+     * 채널·기본 활성값은 적립 알림(mileage_earned)과 같다 — 메일은 꺼짐, 사이트 알림은 켜짐.
+     *
+     * @return array<string, mixed> 알림 정의
+     */
+    private function mileageRestoredDefinition(): array
+    {
+        return [
+            'type' => 'mileage_restored',
+            'hook_prefix' => 'sirsoft-ecommerce',
+            'audience' => 'customer',
+            'name' => ['ko' => '마일리지 복원', 'en' => 'Mileage Restored'],
+            'description' => ['ko' => '주문 취소·환불·결제 실패로 사용한 마일리지가 돌아오거나 환불을 마일리지로 받은 회원에게 발송', 'en' => 'Sent when used mileage comes back by a cancellation, refund or failed payment, or a refund is paid as mileage'],
+            'channels' => ['mail', 'database'],
+            'hooks' => ['sirsoft-ecommerce.mileage.after_restore'],
+            'variables' => $this->mileageNotificationVariables([
+                ['key' => 'reason_label', 'description' => '복원 사유 (주문 취소·환불·환불 마일리지 지급·결제 실패·추가결제 환급)'],
+            ]),
+            'templates' => [
+                [
+                    'channel' => 'mail',
+                    'is_active' => false,
+                    'recipients' => [['type' => 'trigger_user']],
+                    'subject' => [
+                        'ko' => '[{app_name}] 마일리지 {amount}점이 복원되었습니다',
+                        'en' => '[{app_name}] {amount} mileage points have been restored',
+                    ],
+                    'body' => [
+                        'ko' => $this->simpleMailBody('마일리지 복원 안내', '{name}님, 마일리지가 복원되었습니다.', [
+                            '복원 사유' => '{reason_label}',
+                            '복원 마일리지' => '{amount}점',
+                            '현재 잔액' => '{balance}점',
+                        ], '마일리지 내역 보기', '{mileage_url}', '본 메일은 {app_name}에서 발송되었습니다.'),
+                        'en' => $this->simpleMailBody('Mileage Restored', 'Dear {name}, mileage has been restored to your account.', [
+                            'Reason' => '{reason_label}',
+                            'Restored' => '{amount}',
+                            'Balance' => '{balance}',
+                        ], 'View Mileage', '{mileage_url}', 'This email was sent from {app_name}.'),
+                    ],
+                ],
+                [
+                    'channel' => 'database',
+                    'is_active' => true,
+                    'recipients' => [['type' => 'trigger_user']],
+                    'subject' => ['ko' => '마일리지 복원', 'en' => 'Mileage Restored'],
+                    'body' => [
+                        'ko' => '{reason_label}(으)로 마일리지 {amount}점이 복원되었습니다. 잔액 {balance}점',
+                        'en' => '{amount} mileage points restored ({reason_label}). Balance: {balance}',
+                    ],
+                    'click_url' => '{mileage_path}',
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * 마일리지 소멸 알림 정의 (유효기간 만료, 1.4.2).
+     *
+     * 채널·기본 활성값은 적립 알림(mileage_earned)과 같다. 탈퇴 몰수·회원 삭제에는 발송하지 않는다(받을 사람이 없다).
+     *
+     * @return array<string, mixed> 알림 정의
+     */
+    private function mileageExpiredDefinition(): array
+    {
+        return [
+            'type' => 'mileage_expired',
+            'hook_prefix' => 'sirsoft-ecommerce',
+            'audience' => 'customer',
+            'name' => ['ko' => '마일리지 소멸', 'en' => 'Mileage Expired'],
+            'description' => ['ko' => '유효기간이 지나 마일리지가 소멸된 회원에게 발송 (적립 묶음마다)', 'en' => 'Sent when mileage expires because its validity period has passed (per earned lot)'],
+            'channels' => ['mail', 'database'],
+            'hooks' => ['sirsoft-ecommerce.mileage.after_expire'],
+            'variables' => $this->mileageNotificationVariables([]),
+            'templates' => [
+                [
+                    'channel' => 'mail',
+                    'is_active' => false,
+                    'recipients' => [['type' => 'trigger_user']],
+                    'subject' => [
+                        'ko' => '[{app_name}] 마일리지 {amount}점이 소멸되었습니다',
+                        'en' => '[{app_name}] {amount} mileage points have expired',
+                    ],
+                    'body' => [
+                        'ko' => $this->simpleMailBody('마일리지 소멸 안내', '{name}님, 유효기간이 지나 마일리지가 소멸되었습니다.', [
+                            '소멸 마일리지' => '{amount}점',
+                            '현재 잔액' => '{balance}점',
+                        ], '마일리지 내역 보기', '{mileage_url}', '본 메일은 {app_name}에서 발송되었습니다.'),
+                        'en' => $this->simpleMailBody('Mileage Expired', 'Dear {name}, mileage has expired because its validity period has passed.', [
+                            'Expired' => '{amount}',
+                            'Balance' => '{balance}',
+                        ], 'View Mileage', '{mileage_url}', 'This email was sent from {app_name}.'),
+                    ],
+                ],
+                [
+                    'channel' => 'database',
+                    'is_active' => true,
+                    'recipients' => [['type' => 'trigger_user']],
+                    'subject' => ['ko' => '마일리지 소멸', 'en' => 'Mileage Expired'],
+                    'body' => [
+                        'ko' => '유효기간이 지나 마일리지 {amount}점이 소멸되었습니다. 잔액 {balance}점',
+                        'en' => '{amount} mileage points expired. Balance: {balance}',
                     ],
                     'click_url' => '{mileage_path}',
                 ],

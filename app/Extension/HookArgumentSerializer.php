@@ -2,6 +2,7 @@
 
 namespace App\Extension;
 
+use App\Contracts\Extension\HookPayloadInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
@@ -13,6 +14,9 @@ use Illuminate\Support\Facades\Log;
  *
  * Eloquent Model은 클래스명 + PK로 변환하고,
  * 큐 워커에서 실행 시 다시 DB에서 조회하여 복원합니다.
+ *
+ * 표식 5종: 모델(`__hook_model__`)·컬렉션(`__hook_collection__`)·enum(`__hook_enum__`)·날짜(`__hook_datetime__`)·
+ * 공개 DTO(`__hook_payload__` — `HookPayloadInterface` 구현 객체, 7.2.2). 그 밖의 객체는 null 로 바뀐다.
  */
 class HookArgumentSerializer
 {
@@ -35,6 +39,11 @@ class HookArgumentSerializer
      * 날짜 값 직렬화 마커 키 (Carbon·CarbonImmutable·DateTime·DateTimeImmutable).
      */
     private const DATETIME_MARKER = '__hook_datetime__';
+
+    /**
+     * 공개 DTO 직렬화 마커 키 (`HookPayloadInterface` 구현 객체).
+     */
+    private const PAYLOAD_MARKER = '__hook_payload__';
 
     /**
      * 인자 배열을 직렬화 안전한 형태로 변환합니다.
@@ -104,6 +113,15 @@ class HookArgumentSerializer
                 'class' => get_class($value),
                 'value' => $value->format('Y-m-d\TH:i:s.uP'),
                 'timezone' => $value->getTimezone()->getName(),
+            ];
+        }
+
+        // 공개 DTO → 클래스명 + toHookPayload() 값(안의 모델·enum·DTO 도 재귀 직렬화). 예전에는 일반 객체라 null 이 돼
+        // 큐 리스너가 재고 변동 줄·본문 미디어 문맥을 빈 값으로 받았다(공개 #174).
+        if ($value instanceof HookPayloadInterface) {
+            return [
+                self::PAYLOAD_MARKER => get_class($value),
+                'data' => self::serializeValue($value->toHookPayload()),
             ];
         }
 
@@ -180,6 +198,11 @@ class HookArgumentSerializer
             return null;
         }
 
+        // 공개 DTO 복원 — 클래스가 있고 HookPayloadInterface 를 구현할 때만 되살린다(임의 클래스는 만들지 않는다)
+        if (array_key_exists(self::PAYLOAD_MARKER, $value)) {
+            return self::restorePayload($value);
+        }
+
         // Collection 복원
         if (! empty($value[self::DATETIME_MARKER])) {
             return self::restoreDateTime($value);
@@ -216,6 +239,38 @@ class HookArgumentSerializer
 
         // 일반 배열 → 재귀 역직렬화
         return array_map([self::class, 'deserializeValue'], $value);
+    }
+
+    /**
+     * 공개 DTO 마커를 객체로 되살립니다.
+     *
+     * @param  array<string, mixed>  $value  DTO 마커 배열
+     * @return HookPayloadInterface|null 되살린 객체 (클래스가 없거나 계약 밖이거나 실패하면 null)
+     */
+    private static function restorePayload(array $value): ?HookPayloadInterface
+    {
+        $class = $value[self::PAYLOAD_MARKER];
+
+        if (! is_string($class) || $class === '' || ! class_exists($class) || ! is_subclass_of($class, HookPayloadInterface::class)) {
+            Log::warning('훅 인자 역직렬화 실패: 공개 DTO 클래스를 찾을 수 없거나 HookPayloadInterface 를 구현하지 않습니다.', [
+                'class' => is_scalar($class) ? $class : gettype($class),
+            ]);
+
+            return null;
+        }
+
+        $data = self::deserializeValue($value['data'] ?? []);
+
+        try {
+            return $class::fromHookPayload(is_array($data) ? $data : []);
+        } catch (\Throwable $e) {
+            Log::warning('훅 인자 역직렬화 실패: 공개 DTO 를 되살리지 못했습니다.', [
+                'class' => $class,
+                'error' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
     }
 
     /**

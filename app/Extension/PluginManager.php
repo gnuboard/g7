@@ -1450,9 +1450,12 @@ class PluginManager implements PluginManagerInterface
 
                 // 플러그인 설정 디렉토리 삭제 (deleteData 옵션이 true인 경우)
                 if ($deleteData) {
+                    // 플러그인 설정·저장소 폴더 삭제 전후 훅 — 「데이터도 삭제」 제거에서만 난다(설치 실패 롤백은 내지 않는다, 7.2.2)
+                    HookManager::doAction('core.plugin_settings.before_delete_directory', $plugin->getIdentifier());
                     // 원격 디스크의 플러그인 폴더 삭제 — 실패는 수명주기 경고로 남기고 제거를 계속한다
                     ExtensionRemoteStorageCleanup::purge($plugin, 'plugin', $remoteDisks);
                     $this->deletePluginSettingsDirectory($plugin);
+                    HookManager::doAction('core.plugin_settings.after_delete_directory', $plugin->getIdentifier());
                     // Composer vendor 디렉토리 및 composer.lock 삭제
                     $this->deleteVendorDirectory('plugins', $plugin->getIdentifier());
                 }

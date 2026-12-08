@@ -16,7 +16,7 @@ description: |
     역산해 저장하므로 결제 때 그 통화로 정확히 같은 금액이 된다. 기본 통화면 그대로, 통화 설정에 없는 통화는 거부한다.
 
 axes:
-  case: [category_directory_find, category_directory_search, product_directory_find, product_directory_search, exchange_rate_currency_settings, exchange_rate_apply, price_formatter_mirrors_helper, jpy_priced_test_product_in_krw_shop, default_currency_product, unknown_currency_rejected, product_directory_labels_batch, category_directory_path_labels_batch]
+  case: [category_directory_find, category_directory_search, product_directory_find, product_directory_search, exchange_rate_currency_settings, exchange_rate_apply, price_formatter_mirrors_helper, jpy_priced_test_product_in_krw_shop, default_currency_product, unknown_currency_rejected, product_directory_labels_batch, category_directory_path_labels_batch, option_stock_get, option_stock_adjust, option_stock_reject, option_stock_migration]
 
 effects:
   - category_directory_finds_with_path_label_and_url                     # slug·id·id 묶음 조회 요약에 경로 이름과 사이트 경로가 담긴다
@@ -31,6 +31,10 @@ effects:
   - provisioned_product_rejects_unconfigured_currency                    # 통화 설정에 없는 통화는 거부하고 상품을 만들지 않는다
   - product_directory_labels_read_in_one_query                              # 상품 이름 일괄 조회는 코드 수와 무관하게 한 번에 읽고 결과는 단건 조회와 같다
   - category_directory_path_labels_read_in_fixed_queries                    # 카테고리 경로 이름 일괄 조회는 slug 수와 무관하게 두 번만 읽고 결과는 단건 조회와 같다
+  - option_stock_get_returns_snapshot                      # 옵션 재고 계약 get — id·상품 id·SKU(null 가능)·재고·판매 여부, 없으면 null (1.4.2)
+  - option_stock_adjust_idempotent_and_emits_external_line   # adjust — 같은 키 1회 반영·replayed, 상품 재고 동기화, external_adjust 줄
+  - option_stock_adjust_rejects_sku_mismatch_and_negative    # 기대 SKU 불일치·음수 거부, 거부된 키는 기록 안 됨
+  - option_stock_adjustments_migration_round_trip            # 멱등 표 마이그레이션 왕복
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Contracts/CategoryDirectoryTest.php
@@ -38,3 +42,4 @@ test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Contracts/ExchangeRateGatewayTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Contracts/PriceFormatterTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Contracts/ProductProvisionerTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Contracts/OptionStockTest.php

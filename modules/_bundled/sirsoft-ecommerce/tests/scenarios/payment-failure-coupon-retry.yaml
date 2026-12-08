@@ -1,0 +1,19 @@
+feature: 결제 실패 쿠폰 복원과 재결제 복구 재사용 (1.4.2)
+
+description: |
+  결제 실패(`OrderProcessingService::failPayment`)는 정식 취소를 거치지 않아 주문에 쓴 쿠폰이 「사용됨」으로 고착됐다.
+  이제 실패 처리 트랜잭션에서 주문 스냅샷 `coupon_issue_ids` 로 `coupon.restore` 를 내 쿠폰을 「사용 가능」으로 돌려준다.
+  재결제 복구(`restoreForRetry`)는 같은 트랜잭션에서 `coupon.use` 로 다시 사용 처리하고, 다시 쓸 수 없으면(없음·만료·회수·다른
+  주문 사용) 복구 자체를 `coupon_unavailable` 로 막는다. 1.4.2 전에 실패해 쿠폰이 이 주문의 「사용됨」으로 남은 주문은 막지 않는다.
+  PG 승인 뒤에는 쿠폰을 처리하지 않는다(결제 성공 주문은 실패 처리 자체를 건너뛴다).
+
+axes:
+  case: [fail_then_retry, coupon_expired_blocks_retry, legacy_used_by_same_order]
+
+effects:
+  - failed_payment_returns_coupon_and_retry_reuses_it
+  - retry_blocked_when_coupon_unusable
+  - retry_allows_legacy_coupon_still_used_by_same_order
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Contracts/PaymentFailureCouponRetryTest.php

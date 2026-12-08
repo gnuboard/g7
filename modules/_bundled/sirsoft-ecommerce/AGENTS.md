@@ -336,14 +336,14 @@ null 아님으로 가정하지 마세요 — 작성자 표시는 `ProductReview:
 <!-- @generated:extension-points-summary START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 확장점 | 수 | 상세 |
 |---|---|---|
-| 발행 훅 | 663개 | [발행 훅](docs/extension-points.md#발행-훅) |
-| 구독 훅 | 250개 | [구독 훅](docs/extension-points.md#구독-훅) |
+| 발행 훅 | 670개 | [발행 훅](docs/extension-points.md#발행-훅) |
+| 구독 훅 | 248개 | [구독 훅](docs/extension-points.md#구독-훅) |
 | 훅 리스너 | 59개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
 | 레이아웃 확장 | 16개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
 | 미들웨어 | 3개 | [미들웨어](docs/extension-points.md#미들웨어) |
 | 브로드캐스트 채널 | 0개 | [브로드캐스트 채널](docs/extension-points.md#브로드캐스트-채널) |
 | 스케줄 | 16개 | [스케줄](docs/extension-points.md#스케줄) |
-| 알림 정의 | 62개 | [알림 정의](docs/extension-points.md#알림-정의) |
+| 알림 정의 | 64개 | [알림 정의](docs/extension-points.md#알림-정의) |
 <!-- @generated:extension-points-summary END -->
 
 <!-- @intent START -->
@@ -364,7 +364,12 @@ CRUD 를 바꾸고 싶으면 이 4종 중 하나를 잡으면 되고, 이 모듈
 | 결제 직전/취소/입금확인에 본인인증 강제 | `getIdentityPolicies()` 가 선언한 4개 정책의 target 훅 (`checkout.before_payment` · `payment.before_cancel` · `payment.before_approve` · `payment.before_confirm_deposit`) — 기본 `enabled: false` |
 | 주문서에 항목 더하기 | 자기 `getFields()` 에 `field_set: 'sirsoft-ecommerce.order_contact'` 로 선언 (요청 키 `extra_fields.{키}`, 운영자 표와 주문서 화면과 저장은 이 모듈이 맡는다. `modules/_bundled/sirsoft-ecommerce/docs/extension-points.md` "주문서 항목 집합") |
 | 상품 문의를 다른 저장소로 | `inquiry.store_validation_rules` · `inquiry.update_validation_rules` + 게시판 측 `sirsoft-board.post.after_*` (`ProductInquiryBoardListener` 가 선례) |
-| 재고 차감/복원 시점 개입 | `stock.*` 4종 |
+| 재고 차감/복원 시점 개입 | `stock.before/after_deduct`·`stock.before/after_restore` (주문당 1회, 1.4.2 부터 변동 줄·사유 인자) |
+| 재고가 바뀐 모든 경로를 한 곳에서 받기 (외부 재고·물류 연동) | `stock.after_change` — 작업당 1회, `StockChangeLine` 목록. 옵션 재고 읽기·멱등 증감은 공개 계약 `Contracts\Catalog\OptionStock` (`docs/extension-points.md` "재고 변동 이벤트") |
+| 마일리지 잔액 변동·복원·소멸 받기 (외부 포인트 장부·회계) | `mileage.after_balance_change`(커밋 뒤, `MileageBalanceChange`) · `mileage.after_restore` · `mileage.after_expire` |
+| 주문 일괄 상태·송장 변경에 개입 | `order.before/after_bulk_status_update` · `order.before/after_bulk_shipping_update` (건수를 나눠 발화) |
+| 주문 내보내기 조건 바꾸기 | `order.filter_export_params` — 건수 추정·작업 생성 때 각 1회, 멱등 필터로 작성 |
+| 결제완료·결제 실패·전체 취소 전이 받기 | `order.after_status_change` (결제완료 경로는 4번째 인자 `['notified' => true]`) |
 | 클레임 신청서의 접수·전이·완료·철회·금액 수정에 개입 | `claim.exchange.*` · `claim.return.*` · `claim.refund.*` · `claim.cancel.*` (전이는 `status_changed` 한 축 + 승인·반려·철회·완료의 구체 훅이 함께 발화. `claim.refund.status_changed` 는 4번째 인수로 컨텍스트를 받아 자동 전이의 중간 알림만 억제한다) |
 | 신청서의 상품 단위 전이에 개입 | `claim.{exchange,return,refund,cancel}.option_status_changed` — 헤더가 따라 움직이지 않는 조합이 있어 층이 다른 사실로 따로 낸다 |
 | 주문 상태 동기화가 끌고 간 상품 전이·운송장 정정에 개입 | `order_option.after_sync_status` · `order_shipping.tracking_updated` — 둘 다 전이 훅을 지나지 않는 경로다 |
@@ -476,10 +481,10 @@ CRUD 를 바꾸고 싶으면 이 4종 중 하나를 잡으면 되고, 이 모듈
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 841개 | `modules/_bundled/sirsoft-ecommerce/tests` |
+| PHPUnit | 851개 | `modules/_bundled/sirsoft-ecommerce/tests` |
 | Vitest | 328개 | `vitest.config.ts` |
 | Playwright | 87개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 553개 | `tests/scenarios` |
+| 시나리오 매니페스트 | 560개 | `tests/scenarios` |
 
 기저 TestCase: `tests/ModuleTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

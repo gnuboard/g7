@@ -12,9 +12,12 @@ use App\Services\LayoutService;
 use App\Services\PluginSettingsService;
 use App\Services\SettingsService;
 use App\Services\TemplateService;
+use App\Services\TemplateSettingsService;
 use App\Support\AssetUrl;
 use App\Support\LayoutEmptyObjects;
+use App\Support\LocaleTag;
 use App\Support\RequestPath;
+use App\Support\ShellHeadTags;
 use App\Support\Template\ExtensionCssOverrideResolver;
 use App\Support\Utf8;
 use Illuminate\Http\Request;
@@ -548,8 +551,22 @@ class SeoRenderer implements SeoRendererInterface
         // 모듈 번들 → 플러그인 번들 → 템플릿의 확장 CSS 덮기 파일 순서로 싣는다(사용자 화면과 같은 순서).
         $extensionStylesheets = $this->getExtensionCssUrls($templateIdentifier);
 
+        // og:locale — 필터(`filter_og_data`·`filter_meta`)를 거친 og.locale 을 낸다. og 가 비면 현재 언어의 지역 붙은 형식.
+        // `<html lang>` 은 `locale` 그대로라 확장이 og:locale 을 바꿔도 문서 언어가 틀어지지 않는다(공개 #172).
+        $ogData = is_array($meta['og'] ?? null) ? $meta['og'] : [];
+        $ogLocale = is_string($ogData['locale'] ?? null) && $ogData['locale'] !== ''
+            ? $ogData['locale']
+            : LocaleTag::ogLocale($locale);
+        $ogLocaleAlternates = array_key_exists('locale_alternate', $ogData)
+            ? array_values(array_filter((array) $ogData['locale_alternate'], fn ($v) => is_string($v) && $v !== '' && $v !== $ogLocale))
+            : LocaleTag::ogLocaleAlternates($ogLocale, (array) config('app.supported_locales', []));
+
         $viewData = [
             'locale' => $locale,
+            'ogLocale' => $ogLocale,
+            'ogLocaleAlternates' => $ogLocaleAlternates,
+            // filter_meta 의 extraMetaTags(구조화 meta·link 목록) — 셸 head 슬롯과 같은 허용 규칙으로 걸러 출력한다
+            'extraMetaTags' => ShellHeadTags::render(ShellHeadTags::normalize(is_array($meta['extraMetaTags'] ?? null) ? $meta['extraMetaTags'] : [])),
             'title' => $meta['title'],
             // filter 훅이 title 을 바꿨을 수 있으므로 최종 title 기준으로 접미사를 조립한다 — 사람 탭 제목(엔진
             // DocumentTitle)과 같은 규칙(SeoTitleRule): TrimStrings 로 지워진 선행 공백 복원, 빈 제목의 매달린 구분자 제거,
@@ -921,7 +938,7 @@ class SeoRenderer implements SeoRendererInterface
 
         // templateSettings: 활성 사용자 템플릿 공개 설정 — SPA 셸의 `_global.templateSettings` 와 같은 값
         try {
-            $global['templateSettings'] = app(\App\Services\TemplateSettingsService::class)->getActiveFrontendSettings('user');
+            $global['templateSettings'] = app(TemplateSettingsService::class)->getActiveFrontendSettings('user');
         } catch (\Throwable $e) {
             Log::warning('[SEO] Failed to load template settings', ['error' => $e->getMessage()]);
             $global['templateSettings'] = [];

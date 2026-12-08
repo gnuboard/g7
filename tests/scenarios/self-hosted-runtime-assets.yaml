@@ -47,6 +47,7 @@ effects:
   - template_external_hints_deduplicated
   # 공개#158 — 실패 신호는 인라인 onerror 가 아니라 표식 속성(셸 캡처 리스너가 받는다)
   - template_external_failure_marker_not_inline
+  - template_external_head_icon_manifest_meta   # icon·manifest·meta 3종 정규화·출력 (공개 #173)
   - bot_render_path_uses_same_origin_asset
   - layout_script_retries_before_failing
   - layout_script_url_converted_to_current_mode

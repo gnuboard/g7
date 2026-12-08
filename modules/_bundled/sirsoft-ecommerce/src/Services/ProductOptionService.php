@@ -4,8 +4,11 @@ namespace Modules\Sirsoft\Ecommerce\Services;
 
 use App\Extension\HookManager;
 use App\Helpers\PermissionHelper;
+use Illuminate\Support\Facades\DB;
+use Modules\Sirsoft\Ecommerce\Enums\StockChangeReason;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductOptionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeRecorder;
 use Modules\Sirsoft\Ecommerce\Traits\ReappliesPermissionScope;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
@@ -178,20 +181,31 @@ class ProductOptionService
 
         $this->assertOptionProductsWithinScope($productIds, $optionIds);
 
-        // 2. 수정 전 스냅샷 캡처 (after 훅에 전달)
-        $snapshots = $this->repository->getSnapshotsByIds($optionIds);
+        // 2~5 를 한 트랜잭션으로 — 이 경로는 컨트롤러가 바로 부르므로 바깥 트랜잭션이 없다. 재고 변동 줄
+        // (stock.after_change)은 상품 재고 동기화(after_bulk_stock_update 의 sync 리스너) 뒤, 커밋 전에 난다(공개 #174).
+        [$updatedCount] = DB::transaction(function () use ($optionIds, $method, $value) {
+            // 2. 수정 전 스냅샷 캡처 (after 훅에 전달)
+            $snapshots = $this->repository->getSnapshotsByIds($optionIds);
 
-        // 3. before 훅
-        HookManager::doAction('sirsoft-ecommerce.product_option.before_bulk_stock_update', $optionIds, [
-            'method' => $method,
-            'value' => $value,
-        ]);
+            // 3. before 훅
+            HookManager::doAction('sirsoft-ecommerce.product_option.before_bulk_stock_update', $optionIds, [
+                'method' => $method,
+                'value' => $value,
+            ]);
 
-        // 4. 옵션 재고 일괄 변경
-        $updatedCount = $this->repository->bulkUpdateStock($optionIds, $method, $value);
+            return app(StockChangeRecorder::class)->capture(StockChangeReason::ADMIN_BULK, null, function () use ($optionIds, $method, $value, $snapshots) {
+                // 4. 옵션 재고 일괄 변경
+                $updatedCount = $this->repository->bulkUpdateStock($optionIds, $method, $value);
 
-        // 5. after 훅 (리스너에서 변경 감지 + 로깅)
-        HookManager::doAction('sirsoft-ecommerce.product_option.after_bulk_stock_update', $optionIds, $updatedCount, $snapshots);
+                // 5. after 훅 (리스너에서 변경 감지 + 로깅)
+                HookManager::doAction('sirsoft-ecommerce.product_option.after_bulk_stock_update', $optionIds, $updatedCount, $snapshots);
+
+                // 0 에서 멈춘 감소도 반영하도록 저장 뒤 다시 읽은 실제 변동량을 줄로 남긴다
+                $this->recordStockLines($optionIds, $snapshots, StockChangeReason::ADMIN_BULK);
+
+                return [$updatedCount];
+            });
+        });
 
         return [
             'updated_count' => $updatedCount,
@@ -239,6 +253,23 @@ class ProductOptionService
      * @return array 업데이트 결과 (options_updated)
      */
     public function bulkUpdate(array $data): array
+    {
+        // 재고가 바뀌면 줄을 남긴다 — 일괄 변경은 admin_bulk, 개별 인라인 수정은 admin_edit. 상품 재고 동기화 뒤
+        // stock.after_change 한 번(공개 #174). 컨트롤러가 바로 부르는 경로라 트랜잭션으로 감싼다(상품 일괄 수정 안에서는 중첩).
+        return DB::transaction(fn () => app(StockChangeRecorder::class)->capture(
+            StockChangeReason::ADMIN_BULK,
+            null,
+            fn () => $this->bulkUpdateWithStockLines($data)
+        ));
+    }
+
+    /**
+     * 옵션 통합 일괄 업데이트 본체 (재고 변동 줄 포함)
+     *
+     * @param  array  $data  업데이트 데이터 (product_ids/ids, bulk_changes, items)
+     * @return array 업데이트 결과 (options_updated)
+     */
+    protected function bulkUpdateWithStockLines(array $data): array
     {
         // 1. before 훅 실행
         HookManager::doAction('sirsoft-ecommerce.option.before_bulk_update', $data);
@@ -295,8 +326,8 @@ class ProductOptionService
                     $optionsUpdated++;
                 }
 
-                // 재고 변경 후 상품 재고 동기화 훅 호출
-                HookManager::doAction('sirsoft-ecommerce.product_option.after_bulk_stock_update', $optionIds, count($optionIds));
+                // 재고 변경 후 상품 재고 동기화 훅 호출 — 단독 일괄 재고 경로와 같은 3인자(옵션 ID·건수·변경 전 스냅샷)
+                HookManager::doAction('sirsoft-ecommerce.product_option.after_bulk_stock_update', $optionIds, count($optionIds), $snapshots);
             }
         }
 
@@ -338,6 +369,20 @@ class ProductOptionService
             foreach ($affectedProductIds as $productId) {
                 $this->productRepository->syncStockFromOptions((int) $productId);
             }
+
+            // 재고 변동 줄 — 일괄 변경 대상은 admin_bulk, 그 밖에 개별 수정으로 바뀐 옵션은 admin_edit
+            if ($hasStockChange) {
+                $this->recordStockLines($optionIds, $snapshots, StockChangeReason::ADMIN_BULK);
+            } else {
+                $itemOptionIds = collect($items)
+                    ->filter(fn ($item) => isset($item['stock_quantity'], $item['option_id']))
+                    ->pluck('option_id')
+                    ->map(fn ($id) => (int) $id)
+                    ->filter(fn ($id) => in_array($id, $optionIds))
+                    ->values()
+                    ->all();
+                $this->recordStockLines($itemOptionIds, $snapshots, StockChangeReason::ADMIN_EDIT);
+            }
         }
 
         $result = ['options_updated' => $optionsUpdated];
@@ -346,6 +391,29 @@ class ProductOptionService
         HookManager::doAction('sirsoft-ecommerce.option.after_bulk_update', $result, $data, $snapshots);
 
         return $result;
+    }
+
+    /**
+     * 변경 전 스냅샷과 지금 값을 비교해 재고 변동 줄을 남깁니다 (변동 0 은 남기지 않음).
+     *
+     * @param  array<int, int>  $optionIds  대상 옵션 ID
+     * @param  array<int, array<string, mixed>>  $snapshots  변경 전 스냅샷 (id => 옵션 배열)
+     * @param  StockChangeReason  $reason  사유
+     * @return void 반환값 없음
+     */
+    protected function recordStockLines(array $optionIds, array $snapshots, StockChangeReason $reason): void
+    {
+        if ($optionIds === []) {
+            return;
+        }
+
+        $recorder = app(StockChangeRecorder::class);
+
+        foreach ($this->repository->findByIds($optionIds) as $option) {
+            $before = (int) ($snapshots[$option->id]['stock_quantity'] ?? $option->stock_quantity);
+            $after = (int) $option->stock_quantity;
+            $recorder->recordSet((int) $option->id, (int) $option->product_id, $option->sku, $after - $before, $after, $reason);
+        }
     }
 
     /**

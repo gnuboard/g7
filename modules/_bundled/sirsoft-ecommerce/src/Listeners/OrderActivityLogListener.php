@@ -50,8 +50,8 @@ class OrderActivityLogListener implements HookListenerInterface
             'sirsoft-ecommerce.order.after_update' => ['method' => 'handleOrderAfterUpdate', 'priority' => 20],
             'sirsoft-ecommerce.order.after_delete' => ['method' => 'handleOrderAfterDelete', 'priority' => 20],
             'sirsoft-ecommerce.order.after_bulk_update' => ['method' => 'handleOrderAfterBulkUpdate', 'priority' => 20],
-            'sirsoft-ecommerce.order.after_bulk_status_update' => ['method' => 'handleOrderAfterBulkStatusUpdate', 'priority' => 20],
-            'sirsoft-ecommerce.order.after_bulk_shipping_update' => ['method' => 'handleOrderAfterBulkShippingUpdate', 'priority' => 20],
+            // after_bulk_status_update·after_bulk_shipping_update 는 구독하지 않는다 — 같은 일괄 변경이 after_bulk_update 로
+            // 이미 주문당 한 줄을 남기므로, 둘을 함께 구독하면 주문당 2~3줄이 쌓인다(1.4.2 에서 두 훅이 운영 경로에서 나기 시작).
             'sirsoft-ecommerce.order.after_update_shipping_address' => ['method' => 'handleOrderAfterUpdateShippingAddress', 'priority' => 20],
             'sirsoft-ecommerce.order.after_send_email' => ['method' => 'handleOrderAfterSendEmail', 'priority' => 20],
             'sirsoft-ecommerce.order.after_reset_guest_password' => ['method' => 'handleOrderAfterResetGuestPassword', 'priority' => 20],
@@ -86,7 +86,7 @@ class OrderActivityLogListener implements HookListenerInterface
             'sirsoft-ecommerce.order.after_payment_complete' => ['method' => 'handleOrderAfterPaymentComplete', 'priority' => 20],
             'sirsoft-ecommerce.order.after_deposit_recorded' => ['method' => 'handleOrderAfterDepositRecorded', 'priority' => 20],
             'sirsoft-ecommerce.order.payment_failed' => ['method' => 'handleOrderAfterPaymentFailed', 'priority' => 20],
-            // 결제사 계약의 재결제 복구 — 결제 취소 주문을 결제 대기로 되돌린 전이 
+            // 결제사 계약의 재결제 복구 — 결제 취소 주문을 결제 대기로 되돌린 전이
             'sirsoft-ecommerce.order.payment_retry_restored' => ['method' => 'handleOrderPaymentRetryRestored', 'priority' => 20],
             'sirsoft-ecommerce.coupon.use' => ['method' => 'handleCouponUse', 'priority' => 20],
             'sirsoft-ecommerce.mileage.use' => ['method' => 'handleMileageUse', 'priority' => 20],
@@ -224,6 +224,8 @@ class OrderActivityLogListener implements HookListenerInterface
      * @param  int  $updatedCount  변경된 수
      * @param  array  $snapshots  변경 전 스냅샷 (Service에서 전달, id => snapshot)
      * @return void 반환값 없음
+     *
+     * @deprecated 1.4.2 구독하지 않는다 — 같은 일괄 변경은 `handleOrderAfterBulkUpdate()` 가 주문당 한 줄로 남긴다(중복 방지).
      */
     public function handleOrderAfterBulkStatusUpdate(array $ids, int $updatedCount, array $snapshots = []): void
     {
@@ -262,6 +264,8 @@ class OrderActivityLogListener implements HookListenerInterface
      * @param  int  $updatedCount  변경된 수
      * @param  array  $snapshots  변경 전 스냅샷 (Service에서 전달, id => snapshot)
      * @return void 반환값 없음
+     *
+     * @deprecated 1.4.2 구독하지 않는다 — 같은 일괄 변경은 `handleOrderAfterBulkUpdate()` 가 주문당 한 줄로 남긴다(중복 방지).
      */
     public function handleOrderAfterBulkShippingUpdate(array $ids, int $updatedCount, array $snapshots = []): void
     {
@@ -929,7 +933,7 @@ class OrderActivityLogListener implements HookListenerInterface
     }
 
     /**
-     * 재결제 복구 후 로그 기록 
+     * 재결제 복구 후 로그 기록
      *
      * @param  Order  $order  복구된 주문
      * @param  string  $provider  복구를 요청한 결제사 id

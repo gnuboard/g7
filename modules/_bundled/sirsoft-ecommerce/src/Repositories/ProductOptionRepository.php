@@ -338,18 +338,21 @@ class ProductOptionRepository implements ProductOptionRepositoryInterface
     }
 
     /**
-     * 특정 상품의 옵션 stock 합계를 반환합니다.
+     * 특정 상품의 **활성** 옵션 stock 합계를 반환합니다.
+     *
+     * 상품 재고 = 활성 옵션 재고 합 — `ProductRepository::syncStockFromOptions()` 와 같은 기준이다(1.4.2 에서 통일,
+     * 종전에는 비활성 옵션까지 더해 일괄 재고 변경 뒤 상품 재고가 주문 경로와 다르게 계산됐다).
      *
      * @param  int  $productId  상품 ID
      * @return int 합계 stock
      */
     public function sumStockByProduct(int $productId): int
     {
-        return (int) $this->model->where('product_id', $productId)->sum('stock_quantity');
+        return (int) $this->model->where('product_id', $productId)->where('is_active', true)->sum('stock_quantity');
     }
 
     /**
-     * 특정 상품의 옵션 stock 합계를 반환하되, 지정한 옵션 ID 들은 제외합니다.
+     * 특정 상품의 **활성** 옵션 stock 합계를 반환하되, 지정한 옵션 ID 들은 제외합니다.
      *
      * @param  int  $productId  상품 ID
      * @param  array<int, int>  $excludedOptionIds  제외할 옵션 ID 목록
@@ -357,7 +360,7 @@ class ProductOptionRepository implements ProductOptionRepositoryInterface
      */
     public function sumStockByProductExcluding(int $productId, array $excludedOptionIds): int
     {
-        $query = $this->model->where('product_id', $productId);
+        $query = $this->model->where('product_id', $productId)->where('is_active', true);
         if (! empty($excludedOptionIds)) {
             $query->whereNotIn('id', $excludedOptionIds);
         }

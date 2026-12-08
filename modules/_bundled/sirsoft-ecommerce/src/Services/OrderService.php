@@ -583,11 +583,36 @@ class OrderService
         $previousStatus = $snapshot['order_status'] ?? null;
         $currentStatus = $order->order_status?->value;
         if ($currentStatus !== null && $currentStatus !== $previousStatus) {
+            // 관리자가 결제완료로 옮기면 결제완료 훅도 낸다 — 현금영수증·첫구매 쿠폰 등 결제완료 구독자가 이 경로를 본다(1.4.2)
+            $this->firePaymentCompleteForAdminTransition($order->fresh(), $previousStatus, $currentStatus, $snapshot);
+
             // 목표 상태($currentStatus)를 스칼라로 명시 전달 — 큐 지연 재로드 오매핑 방지 (N1).
             HookManager::doAction('sirsoft-ecommerce.order.after_status_change', $order->fresh(), $previousStatus, $currentStatus);
         }
 
         return $order;
+    }
+
+    /**
+     * 관리자 상태 변경으로 결제완료가 된 주문에 결제완료 훅을 냅니다.
+     *
+     * PG·무통장 결제 완료 경로(`OrderProcessingService::completePayment`)만 `order.after_payment_complete` 를 내, 관리자가
+     * 결제 전 주문을 결제완료로 올리면 현금영수증 자동 발급 등 그 훅의 구독자가 동작하지 않았다(1.4.2). 결제완료가 아닌
+     * 전이·이미 결제완료였던 주문은 내지 않는다.
+     *
+     * @param  Order|null  $order  전이된 주문
+     * @param  string|null  $previousStatus  전이 전 상태
+     * @param  string|null  $newStatus  전이 후 상태
+     * @param  array<string, mixed>|null  $snapshot  전이 전 주문 스냅샷
+     * @return void 반환값 없음
+     */
+    protected function firePaymentCompleteForAdminTransition(?Order $order, ?string $previousStatus, ?string $newStatus, ?array $snapshot): void
+    {
+        if ($order === null || $newStatus !== OrderStatusEnum::PAYMENT_COMPLETE->value || $previousStatus === $newStatus) {
+            return;
+        }
+
+        HookManager::doAction('sirsoft-ecommerce.order.after_payment_complete', $order, $snapshot);
     }
 
     /**
@@ -778,6 +803,17 @@ class OrderService
         // before 훅
         HookManager::doAction('sirsoft-ecommerce.order.before_bulk_update', $ids, $data);
 
+        // 상태·송장 각각의 일괄 before 훅 — 값이 있을 때만(1.4.2, 종전에는 호출처 없는 메서드에서만 났다)
+        if ($orderStatus !== null) {
+            HookManager::doAction('sirsoft-ecommerce.order.before_bulk_status_update', $ids, $orderStatus instanceof OrderStatusEnum ? $orderStatus->value : (string) $orderStatus);
+        }
+        if ($carrierId !== null || $trackingNumber !== null) {
+            HookManager::doAction('sirsoft-ecommerce.order.before_bulk_shipping_update', $ids, [
+                'carrier_id' => $carrierId,
+                'tracking_number' => $trackingNumber,
+            ]);
+        }
+
         // 결제완료(payment_complete) 일괄 전이 시 본인인증(IDV) 정책 가드 — 배치당 1회 승인 검증 (A8 / 결정 4).
         // 일괄은 결제수단 혼재 가능하므로 approve 단일 훅으로 통일. enforce 1회 verify 후 token 우회 통과.
         $normalizedStatus = $orderStatus instanceof OrderStatusEnum ? $orderStatus->value : $orderStatus;
@@ -809,10 +845,12 @@ class OrderService
         }
 
         $updatedCount = 0;
+        $statusUpdatedCount = 0;
+        $shippingUpdatedCount = 0;
         $optionSyncChanges = [];
         $manualPaidReports = [];
 
-        DB::transaction(function () use ($ids, $orderStatus, $normalizedStatus, $manualPaid, $carrierId, $trackingNumber, $snapshots, &$updatedCount, &$optionSyncChanges, &$manualPaidReports) {
+        DB::transaction(function () use ($ids, $orderStatus, $normalizedStatus, $manualPaid, $carrierId, $trackingNumber, $snapshots, &$updatedCount, &$statusUpdatedCount, &$shippingUpdatedCount, &$optionSyncChanges, &$manualPaidReports) {
             // 주문 상태 일괄 변경
             if ($orderStatus !== null) {
                 // 결제 전 → 판매, 취소 → 판매(재활성)는 확인 창의 세 항목과 재활성 복원 (Q13·Q14·Q26).
@@ -823,6 +861,7 @@ class OrderService
                 $this->redeductReactivatedOrders($snapshots, $orderStatus);
 
                 $updatedCount = $this->repository->bulkUpdateStatus($ids, $orderStatus);
+                $statusUpdatedCount = $updatedCount;
 
                 // 주문상품옵션 상태도 동일하게 일괄 변경
                 $optionSyncChanges = $this->syncOptionStatus(
@@ -846,6 +885,14 @@ class OrderService
 
         // after 훅 (스냅샷 전달)
         HookManager::doAction('sirsoft-ecommerce.order.after_bulk_update', $ids, $updatedCount, $snapshots);
+
+        // 상태·송장 각각의 일괄 after 훅 — 건수를 따로 센다(1.4.2). 활동 로그는 after_bulk_update 한 곳이 남긴다.
+        if ($orderStatus !== null) {
+            HookManager::doAction('sirsoft-ecommerce.order.after_bulk_status_update', $ids, $statusUpdatedCount, $snapshots);
+        }
+        if ($carrierId !== null || $trackingNumber !== null) {
+            HookManager::doAction('sirsoft-ecommerce.order.after_bulk_shipping_update', $ids, $shippingUpdatedCount, $snapshots);
+        }
 
         $this->fireManualPaidEffectsForBulk($manualPaidReports);
 
@@ -887,6 +934,8 @@ class OrderService
 
         foreach ($this->repository->findByIdsKeyed($changedIds) as $order) {
             $previous = $snapshots[$order->id]['order_status'] ?? null;
+            // 관리자가 결제완료로 옮긴 주문마다 결제완료 훅 (1.4.2)
+            $this->firePaymentCompleteForAdminTransition($order, $previous, $newStatus, $snapshots[$order->id] ?? null);
             // 목표 상태($newStatus)를 스칼라로 명시 전달 — 큐 지연 재로드 오매핑 방지 (N1).
             HookManager::doAction('sirsoft-ecommerce.order.after_status_change', $order, $previous, $newStatus);
         }
@@ -899,6 +948,9 @@ class OrderService
      * @param  string  $status  변경할 상태
      * @param  ManualPaidOptions|null  $options  수동 결제 처리 세 항목 (null 이면 모두 켬 — Q13)
      * @return array 변경 결과
+     *
+     * @deprecated 1.4.2 호출처가 없다 — 관리자 일괄 변경은 `bulkUpdate()` 를 쓰고, `order.before/after_bulk_status_update` 는
+     *             그 경로에서 난다.
      */
     public function bulkUpdateStatus(array $ids, string $status, ?ManualPaidOptions $options = null): array
     {
@@ -1105,6 +1157,9 @@ class OrderService
      * @param  int|null  $carrierId  택배사 ID
      * @param  string|null  $trackingNumber  운송장 번호
      * @return array 변경 결과
+     *
+     * @deprecated 1.4.2 호출처가 없다 — 관리자 일괄 송장은 `bulkUpdate()` 를 쓰고, `order.before/after_bulk_shipping_update` 는
+     *             그 경로에서 난다.
      */
     public function bulkUpdateShipping(array $ids, ?int $carrierId, ?string $trackingNumber): array
     {
@@ -1224,6 +1279,9 @@ class OrderService
      * @param  array  $filters  필터 조건
      * @param  array  $ids  특정 주문 ID 배열 (선택된 항목만)
      * @return Collection 내보내기 대상 주문 컬렉션
+     *
+     * @deprecated 1.4.2 호출처가 없다 — 주문 내보내기는 내보내기 유형(`OrderExportType::query()`)이 조회하고,
+     *             `order.filter_export_params` 는 그 경로에서 난다.
      */
     public function getForExport(array $filters, array $ids = []): Collection
     {

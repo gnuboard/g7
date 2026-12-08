@@ -179,6 +179,8 @@
   생성자 주입(`app(ShopDirectory::class)`)으로 받습니다. 인터페이스 상수 `VERSION` 으로 판을 밝히고, 메서드 추가는 마이너 호환입니다(구현은 소유 모듈만).
 - 계약을 새 판에서 처음 내놓으면, 그 계약을 쓰는 확장은 `dependencies`(또는 버전 제약이 있는 `integrations`)에 그 판 이상을 적고,
   `integrations` 로만 연동할 때는 실행 중에 `app()->bound(계약::class)` 로 계약이 있는지 확인한 뒤 씁니다.
+- 번들 계약 예: 이커머스 상품·카테고리 조회(`ProductDirectory`·`CategoryDirectory`), 환율 반영(`ExchangeRateGateway`), 옵션 재고 읽기·멱등 증감(`OptionStock`, 1.4.2), 게시판 조회(`BoardDirectory`). 상세는 각 모듈의 확장 지점 문서([이커머스](../../modules/_bundled/sirsoft-ecommerce/docs/extension-points.md) · [게시판](../../modules/_bundled/sirsoft-board/docs/extension-points.md)).
+- 훅 인자로 내보내는 공개 DTO 는 `App\Contracts\Extension\HookPayloadInterface` 를 구현해야 큐 리스너도 객체로 받습니다(코어 7.2.2 — [hooks.md 「큐 리스너가 받는 인자」](hooks.md#큐-리스너가-받는-인자)).
 - 선언이 없으면 다른 확장에 공개한 PHP 표면이 없다는 뜻입니다 — 그때는 공개 훅·API 로만 협력합니다.
 
 ### search_scopes 필드 (선택)

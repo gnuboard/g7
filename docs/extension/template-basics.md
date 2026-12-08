@@ -360,7 +360,7 @@ CHANGELOG 에 적습니다.
 | 속성 | 타입 | 필수 | 적용 type | 허용값/형식 | 렌더링/동작 |
 |---|---:|---:|---|---|---|
 | `id` | string | 권장 | all | 영문/숫자/`-`/`_` | HTML `id` 속성 |
-| `type` | string | 필수 | all | `style`, `webfont`, `script`, `preconnect`, `dns-prefetch`, `preload`, `modulepreload` | 출력 태그와 위치 결정 |
+| `type` | string | 필수 | all | `style`, `webfont`, `script`, `preconnect`, `dns-prefetch`, `preload`, `modulepreload`, `icon`, `manifest`, `meta` | 출력 태그와 위치 결정 |
 | `asset` | string | `url`과 택일 | `preconnect`·`dns-prefetch` 제외 | `dist/` 이하 상대 경로 (`vendor/font-awesome/6.4.0/css/all.inlined.css`). `/`로 시작 금지, `..` 금지, `A-Za-z0-9._-/`만 허용 | 자산 URL 이중 모드와 정적 게시를 반영한 same-origin URL로 해석. `url`보다 우선하며, 둘 다 선언하면 `url`은 무시되고 경고가 남는다 |
 | `url` | string | `asset`과 택일 | all | `https://...` 또는 `/`로 시작하는 same-origin 경로 | link 계열은 `href`, script는 `src` |
 | `preconnect` | string | 선택 | `style`, `webfont`, `script`, `preload`, `modulepreload` | `https://cdn.example.com` | 리소스보다 먼저 `<link rel="preconnect">` 출력, 중복 제거. **same-origin 항목에서는 무시** |
@@ -372,7 +372,10 @@ CHANGELOG 에 적습니다.
 | `async` | boolean | 선택 | `script` | `true`, `false` | `async`; `defer`와 동시 사용 불가 |
 | `defer` | boolean | 선택 | `script` | `true`, `false` | `defer` |
 | `as` | string | `preload` 필수 | `preload` | `style`, `script`, `font`, `image`, `fetch` 등 | preload의 `as` |
-| `mimeType` | string | 선택 | `preload`, `modulepreload` | MIME type | HTML `type` |
+| `mimeType` | string | 선택 | `preload`, `modulepreload`, `icon` | MIME type | HTML `type` |
+| `sizes` | string | 선택 | `icon` | `any` 또는 `192x192`(공백으로 여러 개) | HTML `sizes` |
+| `name` / `property` | string | `meta` 필수(둘 중 하나) | `meta` | 메타 이름 / Open Graph 속성 | HTML `name` / `property`. `meta` 는 `asset`·`url` 을 쓰지 않는다 |
+| `content` | string | `meta` 필수 | `meta` | 문자열 | HTML `content` |
 | `fetchpriority` | string | 선택 | `preload`, `modulepreload` | `high`, `low`, `auto` | HTML `fetchpriority` |
 
 | `type` | 출력 위치 | HTML 결과 |
@@ -384,6 +387,11 @@ CHANGELOG 에 적습니다.
 | `dns-prefetch` | head 상단 | `<link rel="dns-prefetch" href="...">` |
 | `preload` | head | `<link rel="preload" href="..." as="...">` |
 | `modulepreload` | head | `<link rel="modulepreload" href="...">` |
+| `icon` | head | `<link rel="icon" href="..." sizes="..." type="...">` |
+| `manifest` | head | `<link rel="manifest" href="...">` — `asset` 또는 `/` 로 시작하는 같은 출처 경로만(외부 `https://` 는 거부) |
+| `meta` | head | `<meta name="..." content="...">` 또는 `<meta property="..." content="...">` — `http-equiv`·`charset` 은 거부 |
+
+`icon`·`manifest` 에는 자산 로드 실패 표식(`data-g7-external`)을 붙이지 않습니다 — 실패해도 화면이 깨지지 않아 운영자 안내 배너 대상이 아닙니다. 확장(모듈·플러그인)이 셸 head 에 같은 종류의 태그를 더하려면 [hooks.md 「셸 head 훅」](hooks.md#셸-head-훅-coreshellfilter_head_tags) 을 씁니다.
 
 `externals`는 페이지 최초 진입에 항상 필요한 리소스만 선언합니다. 라우트별 조건부 스크립트나 액션 실행 중 동적 로딩은 layout `scripts`와 `loadScript` 책임입니다.
 

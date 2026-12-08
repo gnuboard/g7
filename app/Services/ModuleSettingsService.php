@@ -232,6 +232,10 @@ class ModuleSettingsService
     /**
      * 모듈 환경설정을 저장합니다.
      *
+     * @deprecated 7.2.2 코어·번들 모듈의 운영 저장 경로는 각 모듈의 설정 서비스(`saveSettings()`)를 쓰고, 저장 전 훅
+     *             `core.module_settings.before_save`·`filter_save_data` 는 그 경로(관리자 저장 컨트롤러·`settings:set`)에서
+     *             발화한다. 이 메서드는 호출처가 없다 — 확장이 직접 부르는 경우를 위해 동작은 그대로 둔다.
+     *
      * @param  string  $identifier  모듈 식별자
      * @param  array  $settings  저장할 설정 배열
      * @return bool 저장 성공 여부
@@ -304,6 +308,9 @@ class ModuleSettingsService
      *
      * @param  string  $identifier  모듈 식별자
      * @return bool 초기화 성공 여부
+     *
+     * @deprecated 7.2.2 호출처가 없다(관리자 화면에 모듈 설정 초기화 기능이 없다). `core.module_settings.before_reset`·`after_reset`
+     *             은 현재 발화하지 않는다. 동작은 그대로 둔다.
      */
     public function reset(string $identifier): bool
     {
@@ -338,6 +345,9 @@ class ModuleSettingsService
      *
      * @param  string  $identifier  모듈 식별자
      * @return bool 삭제 성공 여부
+     *
+     * @deprecated 7.2.2 호출처가 없다 — 「데이터도 삭제」 제거는 ModuleManager 가 폴더를 지우고 같은 이름의
+     *             `before_delete_directory`·`after_delete_directory` 훅을 그 자리에서 낸다. 동작은 그대로 둔다.
      */
     public function deleteSettingsDirectory(string $identifier): bool
     {

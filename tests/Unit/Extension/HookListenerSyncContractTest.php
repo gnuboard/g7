@@ -78,6 +78,14 @@ class HookListenerSyncContractTest extends PureTestCase
             'board SeoBoardSettingsCacheListener' => ['Modules\\Sirsoft\\Board\\Listeners\\SeoBoardSettingsCacheListener', [
                 'core.module_settings.after_save', 'sirsoft-board.settings.after_bulk_apply',
             ]],
+            // 게시판 건수(글·댓글) — 목록 화면이 바로 다시 읽는 파생 숫자라 같은 트랜잭션에서 센다(게시글 삭제·복원 댓글 수 포함, 1.3.2)
+            'board BoardPostsCountSyncListener' => ['Modules\\Sirsoft\\Board\\Listeners\\BoardPostsCountSyncListener', [
+                'sirsoft-board.post.after_delete', 'sirsoft-board.post.after_restore',
+            ]],
+            'board BoardCommentsCountSyncListener' => ['Modules\\Sirsoft\\Board\\Listeners\\BoardCommentsCountSyncListener', [
+                'sirsoft-board.comment.after_create', 'sirsoft-board.comment.after_delete', 'sirsoft-board.comment.after_restore',
+                'sirsoft-board.comment.after_blind', 'sirsoft-board.post.after_delete', 'sirsoft-board.post.after_restore',
+            ]],
             'page SeoPageCacheListener' => ['Modules\\Sirsoft\\Page\\Listeners\\SeoPageCacheListener', [
                 'sirsoft-page.page.after_create', 'sirsoft-page.page.after_update', 'sirsoft-page.page.after_delete',
                 'sirsoft-page.page.after_restore', 'sirsoft-page.page.after_publish',

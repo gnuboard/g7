@@ -1,0 +1,16 @@
+feature: 코어 고유 ID 서비스 — NanoID·UUID 생성과 core.unique_id.* 훅 (7.2.2)
+
+description: |
+  코어 `UniqueIdServiceInterface` 는 UUID 와 NanoID(random_bytes + rejection sampling)를 만들고 생성 전후에
+  `core.unique_id.before_generate(kind)`·`after_generate(kind, id)` 를 낸다. 이커머스가 같은 NanoID 알고리즘을 따로 들고 있어
+  운영 경로에서 nanoid 훅이 나지 않던 것을, 이커머스 채번이 이 서비스에 위임하도록 바꿨다.
+
+axes:
+  case: [nanoid_shape, hooks]
+
+effects:
+  - nanoid_respects_length_and_alphabet
+  - unique_id_hooks_fire_around_generation
+
+test_files:
+  - tests/Unit/Services/UniqueIdServiceTest.php

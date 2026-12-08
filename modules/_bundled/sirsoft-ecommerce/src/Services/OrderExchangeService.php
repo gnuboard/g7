@@ -30,6 +30,7 @@ use Modules\Sirsoft\Ecommerce\Enums\RefundSourceTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\RefundStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\SequenceType;
 use Modules\Sirsoft\Ecommerce\Enums\ShippingStatusEnum;
+use Modules\Sirsoft\Ecommerce\Enums\StockChangeReason;
 use Modules\Sirsoft\Ecommerce\Exceptions\InsufficientStockException;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderClaimException;
 use Modules\Sirsoft\Ecommerce\Models\ClaimReason;
@@ -57,6 +58,8 @@ use Modules\Sirsoft\Ecommerce\Services\Concerns\GuardsClaimFilterResults;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\RecordsClaimTracking;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\ReportsClaimRequestUpdate;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\ResolvesAdditionalOptions;
+use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeContext;
+use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeRecorder;
 use Modules\Sirsoft\Ecommerce\Support\ClaimItemCollectionState;
 use Modules\Sirsoft\Ecommerce\Support\ClaimItemSpecs;
 use Modules\Sirsoft\Ecommerce\Support\ClaimPhysicalGate;
@@ -907,74 +910,96 @@ class OrderExchangeService
                     && $item->option_status->canTransitionTo($target, $mode),
             )));
 
-            foreach ($items as $item) {
-                // 끝난 상품(반려·철회·완료)은 전이 게이트가 막지 못한다 — 자기 전이는 언제나 참이라
-                // 이미 반려된 상품에 반려를 다시 지시하면 그 상품의 부수효과가 한 번 더 돈다.
-                // 부수효과는 모두 멱등이지만 처리자·상태가 다시 쓰이므로 여기서 건너뛰고 보고한다.
-                if ($item->option_status->isFinal()) {
-                    $skipped[] = [
-                        'id' => $item->id,
-                        'message' => __('sirsoft-ecommerce::exceptions.claim_transition_not_allowed', [
-                            'from' => $item->option_status->label(),
-                            'to' => $target->label(),
-                        ]),
+            // 재고를 건드리는 전이의 차감을 한 묶음으로 — 상품 N개를 한 번에 처리해도 stock.before/after_deduct·
+            // after_change 는 지시 1회당 한 번이다(공개 #174). 승인은 새 옵션 차감(exchange_reship), 반려·철회는 원 주문옵션
+            // 복귀의 재차감(reactivate — 재고 미차감 행일 때만 실제로 쓴다)이다.
+            $stockReason = $this->stockReasonForTransition($target);
+            $stockRecorder = $stockReason !== null ? app(StockChangeRecorder::class) : null;
+            $stockFrame = $stockRecorder?->open($stockReason, $locked->order);
+
+            try {
+                foreach ($items as $item) {
+                    // 끝난 상품(반려·철회·완료)은 전이 게이트가 막지 못한다 — 자기 전이는 언제나 참이라
+                    // 이미 반려된 상품에 반려를 다시 지시하면 그 상품의 부수효과가 한 번 더 돈다.
+                    // 부수효과는 모두 멱등이지만 처리자·상태가 다시 쓰이므로 여기서 건너뛰고 보고한다.
+                    if ($item->option_status->isFinal()) {
+                        $skipped[] = [
+                            'id' => $item->id,
+                            'message' => __('sirsoft-ecommerce::exceptions.claim_transition_not_allowed', [
+                                'from' => $item->option_status->label(),
+                                'to' => $target->label(),
+                            ]),
+                        ];
+
+                        continue;
+                    }
+
+                    if (! $item->option_status->canTransitionTo($target, $mode)) {
+                        $skipped[] = [
+                            'id' => $item->id,
+                            'message' => __('sirsoft-ecommerce::exceptions.claim_transition_not_allowed', [
+                                'from' => $item->option_status->label(),
+                                'to' => $target->label(),
+                            ]),
+                        ];
+
+                        continue;
+                    }
+
+                    $previousStatus = $item->option_status;
+                    $previousQuantity = (int) $item->exchange_quantity;
+
+                    try {
+                        // 상품마다 안쪽 묶음 — 실패한 상품의 차감 줄은 저장점과 함께 버린다
+                        $remainder = $stockRecorder !== null
+                            ? $stockRecorder->capture($stockReason, $locked->order, fn () => $this->transitionItem($locked, $item, $target, $processedBy, $quantities[$item->id] ?? null, $tracking))
+                            : $this->transitionItem($locked, $item, $target, $processedBy, $quantities[$item->id] ?? null, $tracking);
+                    } catch (OrderClaimException $e) {
+                        // 재고 부족 같은 상품 단위 실패는 그 상품만 건너뛴다 — 같은 TX 안의 다른
+                        // 상품은 전이 자체엔 문제가 없고, 저장점(savepoint)이 실패분만 되돌린다.
+                        $skipped[] = ['id' => $item->id, 'message' => $e->getMessage()];
+
+                        continue;
+                    }
+
+                    $change = [
+                        'option_id' => $item->id,
+                        'previous' => $previousStatus->value,
+                        'new' => $target->value,
                     ];
 
-                    continue;
+                    if ($remainder !== null) {
+                        // 분할 사실은 계보 컬럼이 아니라 활동로그가 나른다 — 전/후 상태만으로는
+                        // "3개 중 2개" 가 어디에도 남지 않아, 표가 한 줄 늘어난 것을 운영자가
+                        // 스스로 해석해야 한다.
+                        $change['quantity'] = (int) $item->fresh()->exchange_quantity;
+                        $change['remainder_option_id'] = $remainder->id;
+                        // 잔여 수량은 **발행 시점 값**으로 싣는다 — 활동 로그 리스너가 이 값을 먼저 읽고, 없을 때만
+                        // 잔여 행을 다시 읽는다(다시 읽으면 그 사이 바뀐 값이 섞인다).
+                        $change['remainder_quantity'] = $previousQuantity - $change['quantity'];
+
+                        $split[] = [
+                            'id' => $item->id,
+                            'quantity' => $change['quantity'],
+                            'remainder_id' => $remainder->id,
+                            'remainder_quantity' => $previousQuantity - $change['quantity'],
+                        ];
+                    }
+
+                    $changes[] = $change;
+
+                    $succeeded[] = $item->id;
+                }
+            } catch (\Throwable $e) {
+                if ($stockFrame !== null) {
+                    $stockRecorder->abandon($stockFrame);
                 }
 
-                if (! $item->option_status->canTransitionTo($target, $mode)) {
-                    $skipped[] = [
-                        'id' => $item->id,
-                        'message' => __('sirsoft-ecommerce::exceptions.claim_transition_not_allowed', [
-                            'from' => $item->option_status->label(),
-                            'to' => $target->label(),
-                        ]),
-                    ];
+                throw $e;
+            }
 
-                    continue;
-                }
-
-                $previousStatus = $item->option_status;
-                $previousQuantity = (int) $item->exchange_quantity;
-
-                try {
-                    $remainder = $this->transitionItem($locked, $item, $target, $processedBy, $quantities[$item->id] ?? null, $tracking);
-                } catch (OrderClaimException $e) {
-                    // 재고 부족 같은 상품 단위 실패는 그 상품만 건너뛴다 — 같은 TX 안의 다른
-                    // 상품은 전이 자체엔 문제가 없고, 저장점(savepoint)이 실패분만 되돌린다.
-                    $skipped[] = ['id' => $item->id, 'message' => $e->getMessage()];
-
-                    continue;
-                }
-
-                $change = [
-                    'option_id' => $item->id,
-                    'previous' => $previousStatus->value,
-                    'new' => $target->value,
-                ];
-
-                if ($remainder !== null) {
-                    // 분할 사실은 계보 컬럼이 아니라 활동로그가 나른다 — 전/후 상태만으로는
-                    // "3개 중 2개" 가 어디에도 남지 않아, 표가 한 줄 늘어난 것을 운영자가
-                    // 스스로 해석해야 한다.
-                    $change['quantity'] = (int) $item->fresh()->exchange_quantity;
-                    $change['remainder_option_id'] = $remainder->id;
-                    // 잔여 수량은 **발행 시점 값**으로 싣는다 — 활동 로그 리스너가 이 값을 먼저 읽고, 없을 때만
-                    // 잔여 행을 다시 읽는다(다시 읽으면 그 사이 바뀐 값이 섞인다).
-                    $change['remainder_quantity'] = $previousQuantity - $change['quantity'];
-
-                    $split[] = [
-                        'id' => $item->id,
-                        'quantity' => $change['quantity'],
-                        'remainder_id' => $remainder->id,
-                        'remainder_quantity' => $previousQuantity - $change['quantity'],
-                    ];
-                }
-
-                $changes[] = $change;
-
-                $succeeded[] = $item->id;
+            if ($stockFrame !== null) {
+                $stockRecorder->close($stockFrame);
             }
 
             // 상품 단위 반려 사유는 **그 상품 행**에 남긴다(S3). 헤더 사유는 신청서 전체가 반려로 모일 때만
@@ -1920,59 +1945,71 @@ class OrderExchangeService
 
             $restoredAny = false;
 
-            foreach ($targets as $item) {
-                $itemUpdates = [
-                    'option_status' => ExchangeStatusEnum::COMPLETED,
-                    'completed_at' => now(),
-                    'processed_by' => $processedBy ?? $item->processed_by,
-                ];
+            // 교환 완료의 회수 재고 복구를 한 묶음으로 — stock.before/after_restore·after_change 를 교환 완료 1회당 한 번 낸다(공개 #174)
+            $stockRecorder = app(StockChangeRecorder::class);
+            $stockFrame = $stockRecorder->open(StockChangeReason::EXCHANGE_COLLECT, $order);
 
-                // 발송중인 교환품의 완료는 발송도착을 건너뛴다 — 발송도착이 하던 일(후속 주문상품 배송완료)을
-                // 대신 하고, 행 도착 기록을 완료 시각으로 남긴다.
-                if ($item->option_status === ExchangeStatusEnum::REDELIVERING) {
-                    $this->markNewOrderOptionDelivered($item);
+            try {
+                foreach ($targets as $item) {
+                    $itemUpdates = [
+                        'option_status' => ExchangeStatusEnum::COMPLETED,
+                        'completed_at' => now(),
+                        'processed_by' => $processedBy ?? $item->processed_by,
+                    ];
 
-                    if ($item->redelivered_at === null) {
-                        $itemUpdates['redelivered_at'] = now();
-                    }
-                }
+                    // 발송중인 교환품의 완료는 발송도착을 건너뛴다 — 발송도착이 하던 일(후속 주문상품 배송완료)을
+                    // 대신 하고, 행 도착 기록을 완료 시각으로 남긴다.
+                    if ($item->option_status === ExchangeStatusEnum::REDELIVERING) {
+                        $this->markNewOrderOptionDelivered($item);
 
-                // 미회수 완료 — 헌 물건 재고는 늘리지 않는다(D3). 신청서·구매자 화면에 「미회수」 로 남는다.
-                $unreturned = $options->isUnreturned((int) $item->id);
-
-                if ($unreturned) {
-                    $itemUpdates['unreturned_at'] = now();
-                    $itemUpdates['unreturned_reason'] = $options->unreturnedReason((int) $item->id);
-                }
-
-                $completionChanges[] = [
-                    'option_id' => (int) $item->id,
-                    'previous' => $item->option_status->value,
-                    'new' => ExchangeStatusEnum::COMPLETED->value,
-                ] + ($unreturned ? ['unreturned' => true, 'unreturned_reason' => $itemUpdates['unreturned_reason']] : []);
-
-                $this->exchangeOptionRepository->update($item, $itemUpdates);
-
-                $orderOption = $order->options->firstWhere('id', $item->order_option_id);
-
-                if ($orderOption) {
-                    // 재고 플래그·적립 회수는 **실제로 교환완료가 된 행**에 적용한다. 부분 수량이면
-                    // 완료분이 새 행으로 갈라져 나가고 원 행은 코스에 남으므로, 원 행에 적으면 아직
-                    // 재고를 점유한 행이 "복구됨" 으로 보인다(validate P2 4).
-                    $exchangedOption = $this->markOrderOptionExchanged($orderOption, (int) $item->exchange_quantity);
-
-                    if (! $unreturned && $options->shouldRestoreStock($item->id)) {
-                        $this->restoreStockForItem($exchangedOption, (int) $item->exchange_quantity);
-                        // 무엇을 복구했는지는 상품 행이 말한다(S6) — 헤더는 「1개 이상 복구」 뜻으로만 남는다.
-                        $this->exchangeOptionRepository->update($item, ['is_stock_restored' => true]);
-                        $restoredAny = true;
+                        if ($item->redelivered_at === null) {
+                            $itemUpdates['redelivered_at'] = now();
+                        }
                     }
 
-                    // 원 옵션에 남은 적립 lot 을 회수한다(현재 정책은 회수하지 않는다 —
-                    // `cancelEarnForOption()`). 후속 옵션의 적립은 원 행이 이미 받은 적립을 공제하고 남은 차액만 생긴다(`UserMileageService::earnForOrderOption` — S1).
-                    $this->mileageService->cancelEarnForOption($order, $exchangedOption->fresh() ?? $exchangedOption);
+                    // 미회수 완료 — 헌 물건 재고는 늘리지 않는다(D3). 신청서·구매자 화면에 「미회수」 로 남는다.
+                    $unreturned = $options->isUnreturned((int) $item->id);
+
+                    if ($unreturned) {
+                        $itemUpdates['unreturned_at'] = now();
+                        $itemUpdates['unreturned_reason'] = $options->unreturnedReason((int) $item->id);
+                    }
+
+                    $completionChanges[] = [
+                        'option_id' => (int) $item->id,
+                        'previous' => $item->option_status->value,
+                        'new' => ExchangeStatusEnum::COMPLETED->value,
+                    ] + ($unreturned ? ['unreturned' => true, 'unreturned_reason' => $itemUpdates['unreturned_reason']] : []);
+
+                    $this->exchangeOptionRepository->update($item, $itemUpdates);
+
+                    $orderOption = $order->options->firstWhere('id', $item->order_option_id);
+
+                    if ($orderOption) {
+                        // 재고 플래그·적립 회수는 **실제로 교환완료가 된 행**에 적용한다. 부분 수량이면
+                        // 완료분이 새 행으로 갈라져 나가고 원 행은 코스에 남으므로, 원 행에 적으면 아직
+                        // 재고를 점유한 행이 "복구됨" 으로 보인다(validate P2 4).
+                        $exchangedOption = $this->markOrderOptionExchanged($orderOption, (int) $item->exchange_quantity);
+
+                        if (! $unreturned && $options->shouldRestoreStock($item->id)) {
+                            $this->restoreStockForItem($exchangedOption, (int) $item->exchange_quantity, StockChangeContext::claimItem(StockChangeReason::EXCHANGE_COLLECT, 'exchange', (int) $exchange->id, (int) $item->id));
+                            // 무엇을 복구했는지는 상품 행이 말한다(S6) — 헤더는 「1개 이상 복구」 뜻으로만 남는다.
+                            $this->exchangeOptionRepository->update($item, ['is_stock_restored' => true]);
+                            $restoredAny = true;
+                        }
+
+                        // 원 옵션에 남은 적립 lot 을 회수한다(현재 정책은 회수하지 않는다 —
+                        // `cancelEarnForOption()`). 후속 옵션의 적립은 원 행이 이미 받은 적립을 공제하고 남은 차액만 생긴다(`UserMileageService::earnForOrderOption` — S1).
+                        $this->mileageService->cancelEarnForOption($order, $exchangedOption->fresh() ?? $exchangedOption);
+                    }
                 }
+            } catch (\Throwable $stockError) {
+                $stockRecorder->abandon($stockFrame);
+
+                throw $stockError;
             }
+
+            $stockRecorder->close($stockFrame);
 
             $exchange->load('exchangeOptions');
 
@@ -2919,24 +2956,41 @@ class OrderExchangeService
 
         $changes = [];
 
-        foreach ($exchange->exchangeOptions as $item) {
-            if ($item->option_status === $target || $item->option_status->isFinal()) {
-                continue;
+        // 신청서 단위 승인·반려·철회도 상품 N개의 재고 차감을 한 묶음으로 — 지시 1회당 재고 훅 한 번(공개 #174)
+        $stockReason = $this->stockReasonForTransition($target);
+        $stockRecorder = $stockReason !== null ? app(StockChangeRecorder::class) : null;
+        $stockFrame = $stockRecorder?->open($stockReason, $exchange->order);
+
+        try {
+            foreach ($exchange->exchangeOptions as $item) {
+                if ($item->option_status === $target || $item->option_status->isFinal()) {
+                    continue;
+                }
+
+                if (! $item->option_status->canTransitionTo($target, $mode)) {
+                    continue;
+                }
+
+                $previous = $item->option_status->value;
+
+                $this->transitionItem($exchange, $item, $target, $processedBy, null, $tracking);
+
+                $changes[] = [
+                    'option_id' => (int) $item->id,
+                    'previous' => $previous,
+                    'new' => $target->value,
+                ];
+            }
+        } catch (\Throwable $e) {
+            if ($stockFrame !== null) {
+                $stockRecorder->abandon($stockFrame);
             }
 
-            if (! $item->option_status->canTransitionTo($target, $mode)) {
-                continue;
-            }
+            throw $e;
+        }
 
-            $previous = $item->option_status->value;
-
-            $this->transitionItem($exchange, $item, $target, $processedBy, null, $tracking);
-
-            $changes[] = [
-                'option_id' => (int) $item->id,
-                'previous' => $previous,
-                'new' => $target->value,
-            ];
+        if ($stockFrame !== null) {
+            $stockRecorder->close($stockFrame);
         }
 
         // 헤더 전이가 끌고 간 상품 전이도 상품 축 훅으로 남긴다(C1·C2). 예전에는
@@ -3204,6 +3258,24 @@ class OrderExchangeService
     }
 
     /**
+     * 그 전이가 재고를 쓸 수 있으면 재고 변동 묶음의 사유를 돌려줍니다.
+     *
+     * 승인은 새 옵션을 차감하고(exchange_reship), 반려·철회는 원 주문옵션을 되돌리며 재고 미차감 행을 다시
+     * 차감한다(reactivate). 나머지 전이는 재고를 쓰지 않는다.
+     *
+     * @param  ExchangeStatusEnum  $target  목표 상태
+     * @return StockChangeReason|null 묶음 사유 (재고를 쓰지 않는 전이면 null)
+     */
+    protected function stockReasonForTransition(ExchangeStatusEnum $target): ?StockChangeReason
+    {
+        if ($target === ExchangeStatusEnum::APPROVED) {
+            return StockChangeReason::EXCHANGE_RESHIP;
+        }
+
+        return $this->revertsOrderOptions($target) ? StockChangeReason::REACTIVATE : null;
+    }
+
+    /**
      * 신청 상품 한 건의 원 주문옵션을 신청 직전 상태로 되돌립니다.
      *
      * 복귀 대상인지의 판정은 `OrderStatusEnum::revertibleClaimCourseStatuses()` 단일 출처를
@@ -3297,7 +3369,12 @@ class OrderExchangeService
         }
 
         try {
-            $this->stockService->deductOptionStock($productOptionId, (int) $item->exchange_quantity);
+            $this->stockService->deductOptionStock(
+                $productOptionId,
+                (int) $item->exchange_quantity,
+                new StockChangeContext(StockChangeReason::EXCHANGE_RESHIP, 'exchange', (int) $item->order_exchange_id, 'exchange_reship:'.$item->id),
+                $item->orderOption,
+            );
         } catch (InsufficientStockException) {
             throw OrderClaimException::newOptionOutOfStock();
         }
@@ -3574,11 +3651,12 @@ class OrderExchangeService
      *
      * @param  OrderOption  $orderOption  원 주문옵션
      * @param  int  $quantity  복구 수량
+     * @param  StockChangeContext|null  $ctx  재고 변동 맥락 (클레임 품목 멱등 키)
      * @return void 반환값 없음
      */
-    protected function restoreStockForItem(OrderOption $orderOption, int $quantity): void
+    protected function restoreStockForItem(OrderOption $orderOption, int $quantity, ?StockChangeContext $ctx = null): void
     {
-        $this->stockService->restoreOptionStockForClaim($orderOption, $quantity);
+        $this->stockService->restoreOptionStockForClaim($orderOption, $quantity, $ctx ?? StockChangeContext::of(StockChangeReason::EXCHANGE_COLLECT));
         $this->orderOptionRepository->update($orderOption, ['is_stock_deducted' => false]);
     }
 

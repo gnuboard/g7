@@ -11,6 +11,7 @@ use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\PaymentStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\RefundMethodEnum;
 use Modules\Sirsoft\Ecommerce\Enums\RefundStatusEnum;
+use Modules\Sirsoft\Ecommerce\Enums\StockChangeReason;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderCancellationException;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderClaimException;
 use Modules\Sirsoft\Ecommerce\Exceptions\RefundLedgerOutsideTransactionException;
@@ -21,6 +22,8 @@ use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\MileageTransactionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderPaymentRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\AppliesRefundBankAccount;
+use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeContext;
+use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeRecorder;
 use Modules\Sirsoft\Ecommerce\Support\DecimalComparator;
 
 /**
@@ -902,13 +905,18 @@ class RefundExecutionService
      * 실패는 삼키지 않는다(F2·D2) — 삼키면 환불은 끝났는데 재고가 돌아오지 않는다. 설정 꺼짐·
      * 미차감 옵션은 실패가 아니라 건너뛸 대상이다.
      *
+     * 한 번의 복원은 재고 변동 수집기 하나로 묶는다 — 옵션이 여러 개여도 `stock.before_restore`·`stock.after_change`·
+     * `stock.after_restore` 는 주문당 한 번이다(공개 #174). 사유는 호출부가 맥락으로 넘긴다(전체 취소 cancel ·
+     * 부분 취소 partial_cancel · 환불 신청 실행 refund).
+     *
      * @param  Order  $order  주문
      * @param  array  $cancelItems  복원 대상 (order_option_id / cancel_quantity)
+     * @param  StockChangeContext|null  $ctx  변동 맥락 (기본 사유 cancel)
      * @return void
      *
      * @throws OrderCancellationException 복원 실패
      */
-    public function restoreStock(Order $order, array $cancelItems): void
+    public function restoreStock(Order $order, array $cancelItems, ?StockChangeContext $ctx = null): void
     {
         $shouldRestore = $this->settingsService->getSetting(
             'order_settings.stock_restore_on_cancel',
@@ -919,6 +927,23 @@ class RefundExecutionService
             return;
         }
 
+        $ctx ??= StockChangeContext::of(StockChangeReason::CANCEL);
+
+        app(StockChangeRecorder::class)->capture($ctx->reason, $order, fn () => $this->restoreStockItems($order, $cancelItems, $ctx));
+    }
+
+    /**
+     * 재고 복원 대상 줄을 하나씩 복원합니다.
+     *
+     * @param  Order  $order  주문
+     * @param  array  $cancelItems  복원 대상 (order_option_id / cancel_quantity)
+     * @param  StockChangeContext  $ctx  변동 맥락
+     * @return void
+     *
+     * @throws OrderCancellationException 복원 실패
+     */
+    protected function restoreStockItems(Order $order, array $cancelItems, StockChangeContext $ctx): void
+    {
         foreach ($cancelItems as $item) {
             $option = $order->options->find($item['order_option_id']);
             if (! $option || ! $option->is_stock_deducted) {
@@ -930,7 +955,8 @@ class RefundExecutionService
                 // (재고 리스너 제거로 플래그 리셋 주체가 Service 경로로 단일화됨)
                 $this->stockService->restoreOptionStockForOrderOption(
                     $option,
-                    $item['cancel_quantity']
+                    $item['cancel_quantity'],
+                    $ctx
                 );
             } catch (\Throwable $e) {
                 Log::error('재고 복원 실패 — 처리를 중단합니다', [
