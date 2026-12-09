@@ -44,6 +44,7 @@ _단건 응답: `data` 객체의 필드._
 | --- | --- | --- | --- |
 | items | object | `{"plugins":[],"modules":[],"templates":[]}` | 코어 비호환으로 자동 비활성화된 확장을 타입별(`plugins`/`modules`/`templates`)로 묶은 목록. 각 원소는 식별자(`identifier`), 비호환 요구 버전(`incompatible_required_version`), 비활성화 시각(`deactivated_at`)을 가지며, 사용자가 dismiss했거나 hidden(학습용 샘플) 확장은 제외됨 |
 | current_core_version | string | `7.1.0` | 현재 설치된 코어 버전 |
+| bootstrap_cache | object | `{"unavailable":[]}` | (7.2.2) 라우트·설정 캐시를 굽지 못하고 지운 채 둔 상태. `unavailable` 의 원소마다 `cache`(`routes`·`config`)·`at`(ISO 8601)·`reason`(`insufficient_memory` = 메모리 여유가 없어 굽지 않음 · `bake_failed` = 굽기를 시도했지만 실패 · `unknown` = 표식을 읽을 수 없음)·`limit`(그때의 `memory_limit`)·`command`(운영자가 한 번 실행할 명령). 모두 구워져 있으면 빈 배열. 다음 굽기가 성공하거나, 운영자가 `command` 를 실행해 캐시 파일이 표식보다 새로워지면 다음 조회부터 빠진다. 모듈·플러그인 목록 상단 경고가 읽는다. `GET /api/admin/settings/system/status` 의 같은 이름 필드와 같은 모양 |
 
 **응답 예시**
 
@@ -61,7 +62,10 @@ HTTP/1.1 200
             "modules": [],
             "templates": []
         },
-        "current_core_version": "7.1.0"
+        "current_core_version": "7.1.0",
+        "bootstrap_cache": {
+            "unavailable": []
+        }
     }
 }
 ```

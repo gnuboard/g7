@@ -16,7 +16,6 @@ use App\Rules\SafeCustomAssetPath;
 use App\Support\LayoutEmptyObjects;
 use App\Support\LayoutMarkup\PartialReferenceNotation;
 use App\Support\RuntimeRole;
-use Illuminate\Support\Collection;
 
 /**
  * 레이아웃 **파일 단위** 조작 서비스 — 생성·삭제·이름변경·검색.
@@ -456,8 +455,8 @@ class LayoutFileService
     {
         $references = [];
 
-        foreach ($this->layoutRepository->getChildrenByExtends($templateId, $name) as $child) {
-            $references[] = ['name' => (string) $child->name, 'kind' => 'extends', 'line' => 0];
+        foreach ($this->layoutRepository->getChildNamesByExtends($templateId, $name) as $childName) {
+            $references[] = ['name' => $childName, 'kind' => 'extends', 'line' => 0];
         }
 
         $partialToken = $name.PartialReferenceNotation::JSON_EXTENSION;
@@ -753,11 +752,12 @@ class LayoutFileService
      * 저장소가 **활성 조각만** 돌려준다 — 트리에 뜨지 않는 조각이 검색에만 걸리면 눌러도 갈 곳이 없다.
      *
      * @param  int  $templateId  대상 템플릿 ID
-     * @return Collection<int, LayoutExtension> 조각 목록
+     * @return iterable<int, LayoutExtension> 조각 스트림 (우선순위 → 출처 식별자 순)
      */
     private function extensionsFor(int $templateId)
     {
-        return $this->extensionRepository->getByTemplateId($templateId);
+        // 검색은 상한까지만 모으고 멈춘다 — 조각 본문을 청크로 흘려 읽어 상한 뒤 청크는 읽지 않는다. 순서는 종전과 같다.
+        return $this->extensionRepository->streamByTemplateId($templateId);
     }
 
     /**

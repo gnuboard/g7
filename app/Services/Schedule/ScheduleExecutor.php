@@ -16,6 +16,7 @@ use App\Exceptions\ScheduleRunLockUnavailableException;
 use App\Extension\HookManager;
 use App\Models\Schedule;
 use App\Models\ScheduleHistory;
+use App\Support\FatalSafeLockRegistry;
 use App\Support\OutboundRedirectGuard;
 use App\Support\OutboundUrlValidator;
 use App\Support\ScheduleCommandValidator;
@@ -99,10 +100,18 @@ class ScheduleExecutor
             return null;
         }
 
+        // 중복 방지 잠금은 운영자가 정한 분(分) 단위로 길다 — 치명 종료(메모리 고갈 등)에는 finally 가 돌지 않으므로
+        // 종료 함수에 맡겨 둔다. 그대로 남으면 그 시간 동안 같은 스케줄의 실행이 모두 「앞선 실행」으로 건너뛰어진다.
+        $lockKey = self::LOCK_PREFIX.$schedule->id;
+        if ($lock !== null) {
+            FatalSafeLockRegistry::trackLock($lock, $lockKey);
+        }
+
         try {
             return $this->run($schedule, $trigger, $userId);
         } finally {
             $lock?->release();
+            FatalSafeLockRegistry::untrack($lockKey);
         }
     }
 

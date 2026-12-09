@@ -269,6 +269,7 @@ return [
     'execution' => [
         'spawn_unavailable' => 'This server cannot launch external processes (:reason). Check the execution mode.',
         'spawn_failed' => 'Failed to start the command execution process: :command',
+        'child_failed' => 'The separate process for :command ended with a failure (exit code :code): :output',
     ],
 
     // 스케줄 이벤트에서 Artisan 커맨드 되뽑기 실패

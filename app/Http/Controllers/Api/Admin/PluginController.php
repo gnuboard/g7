@@ -223,14 +223,17 @@ class PluginController extends AdminBaseController
 
             // cascade 1단계: 사용자가 선택한 의존 확장 사전 설치 (실패 시 abort)
             // 관리자 창 '고급 설정'의 레이아웃 설치 소스 — 이 요청 동안만 설정을 덮고 끝나면 되돌린다(CLI --layout-source 와 같은 자리).
+            // 의존·연동·본체가 각자 작업 잠금을 잡았다 놓으며 캐시를 다시 구웠다 — 요청 전체에서 캐시마다 한 번만 굽는다.
             $pluginInfo = LayoutInstallSourceScope::run($request->validated('layout_source'), function () use ($validated, $pluginName, $vendorMode, &$installFailureReason, &$integrationFailures) {
-                $this->installSelectedDependencies($validated['dependencies'] ?? [], $vendorMode, 'plugin', $pluginName);
+                return $this->withCoalescedCacheRebuilds(function () use ($validated, $pluginName, $vendorMode, &$installFailureReason, &$integrationFailures) {
+                    $this->installSelectedDependencies($validated['dependencies'] ?? [], $vendorMode, 'plugin', $pluginName);
 
-                // cascade 1.5단계: 고른 선택 연동 확장을 의존 다음·본체 이전에 설치·활성화 (실패해도 본체는 계속, 7.1.4 D9)
-                $integrationFailures = $this->installSelectedIntegrations($validated['integrations'] ?? []);
+                    // cascade 1.5단계: 고른 선택 연동 확장을 의존 다음·본체 이전에 설치·활성화 (실패해도 본체는 계속, 7.1.4 D9)
+                    $integrationFailures = $this->installSelectedIntegrations($validated['integrations'] ?? []);
 
-                // 불완전 설치 복구 재설치(force) — 터미널 install --force 와 같다. 생략하면 false(지금 동작)
-                return $this->pluginService->installPlugin($pluginName, $vendorMode, (bool) ($validated['force'] ?? false), $installFailureReason);
+                    // 불완전 설치 복구 재설치(force) — 터미널 install --force 와 같다. 생략하면 false(지금 동작)
+                    return $this->pluginService->installPlugin($pluginName, $vendorMode, (bool) ($validated['force'] ?? false), $installFailureReason);
+                });
             });
 
             if ($pluginInfo) {

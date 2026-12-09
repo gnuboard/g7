@@ -45,6 +45,13 @@ trait CollectsFragmentSources
     protected ?array $fragmentReadFailures = null;
 
     /**
+     * 디렉토리별 소스 목록 기억 — {@see collectFragmentSources()} 가 디렉토리 변경 시각을 키에 넣어 쓴다.
+     *
+     * @var array<string, array<int, array{path: string, markup: bool}>>
+     */
+    private array $fragmentSourceMemo = [];
+
+    /**
      * 등록할 fragment 소스를 수집합니다 — `.g7.html`(있으면 우선) + 짝 `.g7.html` 이 없는 `.json`.
      *
      * 디렉토리의 `.g7.html` 소스 파일을 `.json` 목록 위에 얹어 같은 논리 fragment 는 마크업을 SSoT 로
@@ -58,6 +65,65 @@ trait CollectsFragmentSources
      * @return array<int, array{path: string, markup: bool}> 소스 디스크립터 목록
      */
     protected function collectFragmentSources(string $extensionsPath, array $jsonFiles): array
+    {
+        // 같은 디렉토리를 정의 읽기·소스 키·읽기 실패 보고(세 메서드)가 각자 다시 나열하고, 템플릿 활성화·갱신 루프는
+        // 템플릿마다 그것을 되풀이했다(매번 디렉토리 2회 나열). 결과를 기억하되 디렉토리 변경 시각을 키에 넣는다 —
+        // 업데이트·설치가 파일을 바꾸면 디렉토리 mtime 이 바뀌어 다시 나열한다(상주 프로세스에서 낡은 목록을 쓰지 않는다).
+        $memoKey = $this->fragmentSourceMemoKey($extensionsPath, $jsonFiles);
+        if ($memoKey !== null && isset($this->fragmentSourceMemo[$memoKey])) {
+            return $this->fragmentSourceMemo[$memoKey];
+        }
+
+        $sources = $this->scanFragmentSources($extensionsPath, $jsonFiles);
+
+        if ($memoKey !== null) {
+            // 기억은 최근 것 몇 개만 — 확장 수만큼 쌓이지 않게 한다.
+            if (count($this->fragmentSourceMemo) >= 32) {
+                array_shift($this->fragmentSourceMemo);
+            }
+            $this->fragmentSourceMemo[$memoKey] = $sources;
+        }
+
+        return $sources;
+    }
+
+    /**
+     * 소스 목록 기억 키 — 디렉토리·넘겨받은 `.json` 목록·설치 소스 설정·디렉토리 변경 시각.
+     *
+     * @param  string  $extensionsPath  확장 fragment 디렉토리 경로
+     * @param  array<int, string>  $jsonFiles  넘겨받은 `.json` 경로
+     * @return string|null 키 (디렉토리가 없거나 변경 시각을 못 읽으면 null — 기억하지 않는다)
+     */
+    private function fragmentSourceMemoKey(string $extensionsPath, array $jsonFiles): ?string
+    {
+        if (! is_dir($extensionsPath)) {
+            return null;
+        }
+
+        clearstatcache(true, $extensionsPath);
+        $mtime = @filemtime($extensionsPath);
+
+        // 변경 시각은 초 단위다 — 방금(같은 초 안에) 바뀐 디렉토리는 그 초 안에 또 바뀌어도 시각이 같으므로 기억하지 않는다.
+        if ($mtime === false || time() - $mtime < 2) {
+            return null;
+        }
+
+        return md5(implode("\0", [
+            $extensionsPath,
+            (string) $mtime,
+            implode("\n", $jsonFiles),
+            (string) config('template.layout_markup.install_source'),
+        ]));
+    }
+
+    /**
+     * 디렉토리를 나열해 소스 목록을 만듭니다 (기억 없이).
+     *
+     * @param  string  $extensionsPath  확장 fragment 디렉토리 경로
+     * @param  array<int, string>  $jsonFiles  이미 알고 있는 `.json` 경로
+     * @return array<int, array{path: string, markup: bool}> 소스 디스크립터 목록
+     */
+    private function scanFragmentSources(string $extensionsPath, array $jsonFiles): array
     {
         // 호출처가 `.json` 목록을 넘기지 않으면(템플릿 오버라이드) 디렉토리에서 직접 스캔한다.
         // 나열은 차단 함수 가드를 가진 공용 나열기로 한다 — `glob` 은 하드닝 호스팅이 흔히 막는 이름이고, 이 경로는

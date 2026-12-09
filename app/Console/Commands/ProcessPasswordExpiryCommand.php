@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Console\Commands\Traits\LocalizesDescription;
 use App\Privacy\ManualRun\PasswordExpiryStageRunner;
 use App\Services\PasswordExpiryService;
+use App\Support\FatalSafeLockRegistry;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -75,10 +76,16 @@ class ProcessPasswordExpiryCommand extends Command
             return Command::SUCCESS;
         }
 
+        // 치명 종료(메모리 고갈 등)에는 finally 가 돌지 않는다 — 1시간 잠금이 남지 않게 종료 함수에 맡겨 둔다.
+        if ($lock !== null) {
+            FatalSafeLockRegistry::trackLock($lock, PasswordExpiryStageRunner::LOCK_KEY);
+        }
+
         try {
             return $this->runStages($isDryRun, $prefix);
         } finally {
             $lock?->release();
+            FatalSafeLockRegistry::untrack(PasswordExpiryStageRunner::LOCK_KEY);
         }
     }
 

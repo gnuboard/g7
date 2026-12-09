@@ -77,6 +77,9 @@ class ExtensionRecoveryController extends AdminBaseController
         return ResponseHelper::success('extensions.alerts.auto_deactivated_listed', [
             'items' => $result,
             'current_core_version' => CoreVersionChecker::getCoreVersion(),
+            // 확장 토글이 메모리 여유 부족으로 부팅 캐시를 굽지 못한 상태 — 모듈·플러그인 목록 상단 배너가 같은 소스로 읽는다.
+            // 이 API 는 확장 활성화 권한자(배너를 보고 조치할 사람)만 부르고, 실행 상태 API 의 PHP 감지 비용을 목록마다 치르지 않는다.
+            'bootstrap_cache' => $this->alertService->bootstrapCacheStatus(),
         ]);
     }
 

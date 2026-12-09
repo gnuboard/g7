@@ -2405,6 +2405,7 @@ _단건 응답: `data` 객체의 필드._
 | --- | --- | --- | --- |
 | execution | object | `{"effective_mode":"subprocess","configured_mode":"auto","…` | 실행 방식 상태 — `effective_mode`/`configured_mode`/`detection` |
 | cron | object | `{"mode":"auto","min_interval_minutes":5,"visit_fallback_e…` | 예약 작업 상태 — 실행 방식·최소 간격·방문 폴백·번호 발급 여부·마지막 실행 요약·미실행 경고 판정 |
+| bootstrap_cache | object | `{"unavailable":[]}` | (7.2.2) 라우트·설정 캐시를 굽지 못하고 지운 채 둔 상태(메모리 여유 부족 `insufficient_memory` · 굽기 실패 `bake_failed`) — `unavailable` 원소마다 `cache`(`routes`·`config`)·`at`·`reason`·`limit`·`command`. 모두 구워져 있으면 빈 배열. 운영자가 `command` 를 실행해 캐시 파일이 표식보다 새로워지면 다음 조회부터 빠진다. `GET /api/admin/extensions/auto-deactivated` 의 같은 필드와 같은 모양 |
 
 **응답 예시**
 
@@ -2489,6 +2490,9 @@ HTTP/1.1 200
                 }
             ],
             "state_persist_failed": false
+        },
+        "bootstrap_cache": {
+            "unavailable": []
         }
     }
 }

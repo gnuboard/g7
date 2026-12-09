@@ -225,6 +225,7 @@ return [
         'components_or_slots_required' => '상속 레이아웃은 components 또는 slots 중 하나가 필요합니다.',
         'component_must_be_array' => 'components[:index]는 배열이어야 합니다.',
         'max_depth_exceeded' => '컴포넌트 중첩 깊이가 최대 허용 깊이(:max)를 초과했습니다.',
+        'max_traversal_depth_exceeded' => '레이아웃 데이터의 중첩이 너무 깊습니다. 최대 :max 단계까지 허용됩니다.',
         'component_required_field_missing' => "components[:index]에 필수 필드 ':field' 값이 누락되었습니다.",
         'component_field_must_be_string' => 'components[:index].component는 문자열이어야 합니다.',
         'component_name_must_be_string' => 'components[:index].name은 문자열이어야 합니다.',

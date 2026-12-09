@@ -46,12 +46,14 @@ trait InvalidatesLayoutCache
         }
 
         try {
-            // 확장 타입에 따라 올바른 소스 타입으로 레이아웃 조회
+            // 확장 타입에 따라 올바른 소스 타입으로 레이아웃 조회 — 캐시 키만 만드므로 본문을 읽지 않고,
+            // 템플릿 식별자는 미리 함께 싣는다(종전: 본문 전량 적재 + 행마다 템플릿 지연 로드 N+1).
+            // 형제 `invalidateTemplateLayoutCache()` 가 이미 같은 규율(컬럼 제한 조회)이다.
             $sourceType = $extensionType === 'plugin' ? LayoutSourceType::Plugin : LayoutSourceType::Module;
-            $extensionLayouts = $this->layoutRepository->getBySourceIdentifier($extensionIdentifier, $sourceType);
+            $extensionLayouts = $this->layoutRepository->getCacheKeyRowsBySource($extensionIdentifier, $sourceType);
 
             foreach ($extensionLayouts as $layout) {
-                // 레이아웃에 연결된 템플릿 식별자 조회
+                // 레이아웃에 연결된 템플릿 식별자 (eager load 됨)
                 $templateIdentifier = $layout->template?->identifier ?? '';
                 $this->forgetLayoutCacheKeys($layout, $templateIdentifier);
             }

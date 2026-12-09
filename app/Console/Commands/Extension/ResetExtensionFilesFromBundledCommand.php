@@ -6,6 +6,7 @@ use App\Console\Commands\Traits\LocalizesDescription;
 use App\Exceptions\ExtensionOperationLockException;
 use App\Extension\Settings\SettingsSyncSummary;
 use App\Extension\Support\LifecycleWarnings;
+use App\Services\Extension\CascadeInstallOrchestrator;
 use App\Services\Extension\ExtensionFileSyncService;
 use Illuminate\Console\Command;
 
@@ -70,36 +71,41 @@ class ResetExtensionFilesFromBundledCommand extends Command
 
         $synced = 0;
         $failed = 0;
-        foreach ($plan as $i => $row) {
-            if ($row['status'] !== 'differs' || $dryRun) {
-                continue;
-            }
-            // 이 확장을 맞추는 동안 쌓인 경고(설정 병합 실패 등) — 맞추기는 계속 성공이고, 행에 실어 결과에 보인다
-            $warningMark = LifecycleWarnings::current()->mark();
-            try {
-                $result = $service->sync($row['type'], $row['identifier'], (bool) $this->option('migrate'));
-                $plan[$i]['status'] = 'synced';
-                $plan[$i]['migrated'] = $result['migrated'];
-                $plan[$i]['layout_bases_filled'] = $result['layout_bases_filled'];
-                if (array_key_exists('settings_sync', $result)) {
-                    $plan[$i]['settings_sync'] = $result['settings_sync'];
+        // 확장마다 작업 잠금을 잡았다 놓으면 놓을 때마다 라우트·설정 캐시를 굽고, 굽기마다 일회용 앱이 회수되지 않고 쌓인다
+        // (회차마다 약 12MB) — 맞출 확장 수만큼 메모리가 는다. 반복 전체를 한 범위로 묶어 캐시마다 한 번만 굽는다
+        // (연쇄 설치 명령과 같은 장치). `stage:apply-to-live` 가 같은 프로세스에서 이 명령을 부르므로 그 경로도 함께 덮인다.
+        CascadeInstallOrchestrator::coalesceCacheRebuilds(function () use (&$plan, &$synced, &$failed, $service, $dryRun): void {
+            foreach ($plan as $i => $row) {
+                if ($row['status'] !== 'differs' || $dryRun) {
+                    continue;
                 }
-                $synced++;
-            } catch (ExtensionOperationLockException $e) {
-                $plan[$i]['status'] = 'locked';
-                $plan[$i]['error'] = $e->getMessage();
-                $failed++;
-            } catch (\Throwable $e) {
-                $plan[$i]['status'] = 'failed';
-                $plan[$i]['error'] = $e->getMessage();
-                $failed++;
-            }
+                // 이 확장을 맞추는 동안 쌓인 경고(설정 병합 실패 등) — 맞추기는 계속 성공이고, 행에 실어 결과에 보인다
+                $warningMark = LifecycleWarnings::current()->mark();
+                try {
+                    $result = $service->sync($row['type'], $row['identifier'], (bool) $this->option('migrate'));
+                    $plan[$i]['status'] = 'synced';
+                    $plan[$i]['migrated'] = $result['migrated'];
+                    $plan[$i]['layout_bases_filled'] = $result['layout_bases_filled'];
+                    if (array_key_exists('settings_sync', $result)) {
+                        $plan[$i]['settings_sync'] = $result['settings_sync'];
+                    }
+                    $synced++;
+                } catch (ExtensionOperationLockException $e) {
+                    $plan[$i]['status'] = 'locked';
+                    $plan[$i]['error'] = $e->getMessage();
+                    $failed++;
+                } catch (\Throwable $e) {
+                    $plan[$i]['status'] = 'failed';
+                    $plan[$i]['error'] = $e->getMessage();
+                    $failed++;
+                }
 
-            $warnings = LifecycleWarnings::current()->since($warningMark);
-            if ($warnings !== []) {
-                $plan[$i]['warnings'] = array_map(fn (array $w) => ['step' => $w['step'], 'target' => $w['target'], 'message' => $w['message']], $warnings);
+                $warnings = LifecycleWarnings::current()->since($warningMark);
+                if ($warnings !== []) {
+                    $plan[$i]['warnings'] = array_map(fn (array $w) => ['step' => $w['step'], 'target' => $w['target'], 'message' => $w['message']], $warnings);
+                }
             }
-        }
+        });
 
         // 확장 하나를 지정했는데 교체 대상이 아니면(판이 다름·번들 없음) 요청한 일을 하지 않은 것이다 — 성공으로 끝내지 않는다
         $notTarget = $identifier !== null && count($plan) === 1 && in_array($plan[0]['status'], ['version_differs', 'no_bundled'], true);

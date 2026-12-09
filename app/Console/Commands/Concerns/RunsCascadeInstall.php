@@ -96,6 +96,20 @@ trait RunsCascadeInstall
     }
 
     /**
+     * 연쇄 설치 한 건(의존 → 본체)을 감싸, 그 동안 요청된 라우트·config 캐시 재생성을 끝에 캐시마다 한 번만 굽게 합니다.
+     *
+     * 관리자 화면 설치(OrchestratesCascadeInstall::withCoalescedCacheRebuilds)와 같은 범위·같은 장치다 — 감싸지 않으면
+     * 의존 확장마다 작업 잠금을 놓을 때 구워, 일회용 앱이 확장 수만큼 쌓인다.
+     *
+     * @param  callable(): mixed  $work  감쌀 설치 작업
+     * @return mixed 작업의 반환값
+     */
+    protected function withCoalescedCacheRebuilds(callable $work): mixed
+    {
+        return CascadeInstallOrchestrator::coalesceCacheRebuilds($work);
+    }
+
+    /**
      * 본 확장 설치가 실패했을 때 — 앞서 설치·활성화해 남겨 둔 의존 확장을 알린다(되돌리지 않는 현행 — D14).
      *
      * @return void 반환값 없음

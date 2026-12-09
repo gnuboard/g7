@@ -22,9 +22,11 @@ class SubprocessCommandRunner implements CommandRunner
 {
     /**
      * @param  string|null  $phpBinary  스폰에 쓸 PHP 바이너리 경로 (null 이면 설정값 폴백)
+     * @param  array<string, string>  $iniSettings  자식에 `-d 키=값` 으로 넘길 ini 설정 (예: `['memory_limit' => '512M']`)
      */
     public function __construct(
         private readonly ?string $phpBinary = null,
+        private readonly array $iniSettings = [],
     ) {}
 
     /**
@@ -76,8 +78,16 @@ class SubprocessCommandRunner implements CommandRunner
         $phpBinary = $this->phpBinary();
         $artisan = base_path('artisan');
 
+        $iniArgs = [];
+        foreach ($this->iniSettings as $key => $value) {
+            $iniArgs[] = '-d';
+            $iniArgs[] = $key.'='.$value;
+        }
+
         $argv = array_merge(
-            [$phpBinary, $artisan, $command],
+            [$phpBinary],
+            $iniArgs,
+            [$artisan, $command],
             self::formatParameters($parameters),
             // 비대화형 강제 — 웹 요청 안에는 응답할 TTY 가 없다 (in-process 러너와 동일 규약)
             ['--no-interaction'],

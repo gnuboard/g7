@@ -2,6 +2,7 @@
 
 namespace App\Rules;
 
+use App\Rules\Concerns\GuardsLayoutTraversalDepth;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Facades\Route;
@@ -32,6 +33,8 @@ use Illuminate\Support\Facades\Route;
  */
 class WhitelistedEndpoint implements ValidationRule
 {
+    use GuardsLayoutTraversalDepth;
+
     /**
      * 확장 API 프리픽스 — 확장 식별자(vendor-name — 하이픈 포함 필수) 세그먼트가 뒤따를 때만 허용한다.
      *
@@ -53,11 +56,21 @@ class WhitelistedEndpoint implements ValidationRule
 
     /**
      * 검증 규칙 실행
+     *
+     * @param  string  $attribute  검증 대상 속성명
+     * @param  mixed  $value  레이아웃 JSON 또는 endpoint 문자열
+     * @param  Closure  $fail  실패 콜백
+     * @return void 반환값 없음
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         // 레이아웃 JSON 구조인 경우 재귀적으로 검사
         if (is_array($value)) {
+            // 재귀로 훑기 전에 깊이 상한을 본다 — 같은 요청의 구조 규칙과 한 상한을 공유한다.
+            if ($this->rejectsExcessiveDepth($value, $fail)) {
+                return;
+            }
+
             // data_sources나 components가 있는 레이아웃 JSON 구조
             $hasLayoutStructure = isset($value['data_sources']) || isset($value['components']);
 
@@ -87,6 +100,10 @@ class WhitelistedEndpoint implements ValidationRule
 
     /**
      * data_sources 배열 검증
+     *
+     * @param  array<int, mixed>  $dataSources  데이터 소스 목록
+     * @param  Closure  $fail  실패 콜백
+     * @return void 반환값 없음
      */
     private function validateDataSources(array $dataSources, Closure $fail): void
     {
@@ -104,6 +121,10 @@ class WhitelistedEndpoint implements ValidationRule
 
     /**
      * components 배열을 재귀적으로 검증
+     *
+     * @param  array<int, mixed>  $components  컴포넌트 목록
+     * @param  Closure  $fail  실패 콜백
+     * @return void 반환값 없음
      */
     private function validateComponents(array $components, Closure $fail): void
     {
@@ -130,6 +151,10 @@ class WhitelistedEndpoint implements ValidationRule
 
     /**
      * endpoint 문자열 검증
+     *
+     * @param  mixed  $value  endpoint 값
+     * @param  Closure  $fail  실패 콜백
+     * @return void 반환값 없음
      */
     private function validateEndpointString(mixed $value, Closure $fail): void
     {
@@ -227,6 +252,8 @@ class WhitelistedEndpoint implements ValidationRule
 
     /**
      * 네임스페이스 캐시를 비웁니다 (라우트를 동적으로 등록하는 테스트용).
+     *
+     * @return void 반환값 없음
      */
     public static function flushNamespaceCache(): void
     {

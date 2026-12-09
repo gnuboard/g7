@@ -140,7 +140,7 @@ class ClearModuleCacheCommand extends Command
         $this->layoutResolver->clearResolutionCacheByModule($identifier);
 
         return $this->layoutRepository
-            ->getBySourceIdentifier($identifier, LayoutSourceType::Module)
+            ->getCacheKeyRowsBySource($identifier, LayoutSourceType::Module)
             ->count();
     }
 }

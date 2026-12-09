@@ -5,6 +5,10 @@ namespace App\Extension\Helpers;
 use App\CoreUpdate\BundledChildMarker;
 use App\Exceptions\ExtensionOperationInProgressException;
 use App\Exceptions\ExtensionOperationLockUnavailableException;
+use App\Support\ConfigCacheHelper;
+use App\Support\ExecutionEnvironment;
+use App\Support\FatalSafeLockRegistry;
+use App\Support\RouteCacheHelper;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -52,6 +56,19 @@ final class ExtensionOperationLock
     public const HEARTBEAT_INTERVAL_SECONDS = 30;
 
     /**
+     * 하트비트 정지 시간의 기준(초) — 운영 코드는 회수에 이 값을 쓰지 않는다. 시험이 「이만큼 멈춰도 시간만으로는
+     * 회수하지 않는다」를 단언할 때 쓰는 기준값이다.
+     *
+     * 치명 오류는 종료 함수({@see FatalSafeLockRegistry})가 그 자리에서 풀지만, OS 가 프로세스를 신호로 죽이면(OOM kill·
+     * 요청 시간 제한) 종료 함수도 돌지 않는다. 그 잠금은 유지 시간(600초)까지 모든 재시도를 409 로 막았다.
+     *
+     * 회수 근거는 시간이 아니라 **쥔 프로세스의 생사**다({@see reclaimIfAbandoned()}) — 같은 호스트에서 쥔 PID 가 사라졌으면
+     * 바로 회수하고, 살아 있거나 확인할 수 없으면 회수하지 않는다(유지 시간 만료로 저절로 풀린다). 하트비트 정지 시간만으로
+     * 회수하면 하트비트를 남기지 않고 수 분이 걸리는 설치·활성화(실측 최장 1,298초)를 살아 있는 채로 빼앗는다.
+     */
+    public const ABANDONED_AFTER_SECONDS = 300;
+
+    /**
      * 이 프로세스가 잡은 잠금 — 같은 키를 다시 잡으면 합류한다.
      *
      * @var array<string, array{lock: Lock, depth: int}>
@@ -76,6 +93,11 @@ final class ExtensionOperationLock
     private bool $refreshUnsupportedLogged = false;
 
     /**
+     * 이 핸들이 캐시 재생성 묶기 구간을 열었는지 — 해제 때 한 번만 닫는다.
+     */
+    private bool $defersCacheRebuilds = false;
+
+    /**
      * 잡은 잠금을 들고 있는 핸들을 만듭니다 — 이 객체가 사라질 때 잠금이 풀립니다(합류 핸들은 깊이만 줄인다).
      *
      * @param  string|null  $key  잡은 잠금 키 (해제 뒤 null)
@@ -84,6 +106,16 @@ final class ExtensionOperationLock
     private function __construct(private ?string $key, private readonly int $seconds)
     {
         $this->lastKeepAliveAt = Carbon::now()->getTimestamp();
+
+        // 확장 생명주기는 한 요청 안에서 라우트·config 캐시 재생성을 여러 번 요청한다(작업 본체·이벤트 리스너·오토로드
+        // 갱신). 재생성마다 일회용 앱을 부팅하고 그 앱은 회수되지 않고 쌓이므로(회차마다 약 12MB, 실측) 128MB
+        // 호스팅에서 토글 한 번이 500 으로 끝났다. 잠금을 쥔 동안의 요청을 모아 **잠금을 풀기 직전**(작업 바깥·잠금 안쪽)에
+        // 한 번씩만 굽는다. 코어 업데이트는 단계마다 굽는 순서가 계약이라 묶지 않는다.
+        if ($this->key !== self::CORE_KEY) {
+            ConfigCacheHelper::beginDeferral();
+            RouteCacheHelper::beginDeferral();
+            $this->defersCacheRebuilds = true;
+        }
     }
 
     /**
@@ -164,11 +196,24 @@ final class ExtensionOperationLock
             throw new ExtensionOperationLockUnavailableException($type, $identifier, $operation);
         }
 
+        // 거절당했으면 쥔 프로세스가 아직 살아 있는지 하트비트로 본다 — 멈췄으면 그 소유자로만 풀고 한 번 더 잡는다.
+        if (! $acquired && self::reclaimIfAbandoned($key)) {
+            try {
+                $acquired = $lock->get();
+            } catch (Throwable) {
+                $acquired = false;
+            }
+        }
+
         if (! $acquired) {
             throw new ExtensionOperationInProgressException($type, $identifier, $operation);
         }
 
         self::$held[$key] = ['lock' => $lock, 'depth' => 1];
+
+        // 치명 종료(메모리 고갈 등)로 소멸자가 돌지 못해도 종료 함수가 소유자 일치 시 푼다.
+        FatalSafeLockRegistry::trackLock($lock, $key);
+        self::writeHeartbeat($key, (string) $lock->owner(), $seconds, $operation);
 
         // 코어 업데이트의 번들 항목 자식이면 소유자를 표식에 적는다 — 이 프로세스가 결과 없이 죽으면 부모가 그 소유자로만 푼다.
         try {
@@ -192,8 +237,10 @@ final class ExtensionOperationLock
     public static function isFree(string $type, string $identifier): ?bool
     {
         try {
-            $lock = Cache::lock(self::key($type, $identifier), 5);
-            if (! $lock->get()) {
+            $key = self::key($type, $identifier);
+            $lock = Cache::lock($key, 5);
+            // 하트비트가 멈춘 잠금은 먼저 회수한다 — 고착 판정(`StuckUpdateRecovery`)이 유지 시간 만료를 기다리지 않게 한다.
+            if (! $lock->get() && (! self::reclaimIfAbandoned($key) || ! $lock->get())) {
                 return false;
             }
             $lock->release();
@@ -252,6 +299,7 @@ final class ExtensionOperationLock
         $lock = $this->key !== null ? (self::$held[$this->key]['lock'] ?? null) : null;
         if ($lock !== null) {
             $this->refreshLock($lock);
+            self::writeHeartbeat((string) $this->key, (string) $lock->owner(), $this->seconds);
         }
 
         if ($touch !== null) {
@@ -331,6 +379,10 @@ final class ExtensionOperationLock
     {
         $key = $this->key;
         $this->key = null;
+
+        // 모아 둔 캐시 재생성은 잠금을 풀기 **전에** 굽는다 — 잠금 보호 안에서 끝나야 다음 작업이 반쯤 바뀐 상태를 굽지 않는다.
+        $this->flushDeferredCacheRebuilds();
+
         if ($key === null || ! isset(self::$held[$key])) {
             return;
         }
@@ -341,11 +393,240 @@ final class ExtensionOperationLock
 
         $lock = self::$held[$key]['lock'];
         unset(self::$held[$key]);
+        FatalSafeLockRegistry::untrack($key);
 
         try {
             $lock->release();
         } catch (Throwable $e) {
             Log::warning('확장 작업 잠금을 풀지 못했습니다 — 유지 시간이 지나면 풀립니다', ['key' => $key, 'error' => $e->getMessage()]);
+        }
+
+        self::forgetHeartbeat($key);
+    }
+
+    /**
+     * 잠금 하트비트 기록 키.
+     *
+     * @param  string  $key  잠금 키
+     * @return string 기록 키
+     */
+    public static function heartbeatKey(string $key): string
+    {
+        return $key.':heartbeat';
+    }
+
+    /**
+     * 잠금 하트비트 기록 파일 경로.
+     *
+     * 데이터 캐시가 아니라 파일에 둔다 — 잠금은 `cache:clear` 를 견디도록 설계돼 있는데(file 드라이버의 잠금 폴더 분리) 하트비트가
+     * 데이터 캐시에 있으면 `cache:clear` 한 번에 회수 근거만 사라져 잠금이 유지 시간까지 남는다. 여러 서버가 잠금 저장소를 공유하면
+     * 다른 서버는 이 파일을 보지 못해 회수하지 않는다(안전한 쪽 — 유지 시간 만료로 풀린다).
+     *
+     * @param  string  $key  잠금 키
+     * @return string 절대 경로
+     */
+    public static function heartbeatPath(string $key): string
+    {
+        return storage_path('app/operation-locks/'.sha1(self::heartbeatKey($key)).'.json');
+    }
+
+    /**
+     * 하트비트 기록을 읽습니다.
+     *
+     * @param  string  $key  잠금 키
+     * @return array{owner: string, at: int, pid: int, host: string|null, operation: string}|null 기록 (없거나 깨졌으면 null — PID 미기록은 0, 작업 미기록은 `update`)
+     */
+    public static function readHeartbeat(string $key): ?array
+    {
+        $path = self::heartbeatPath($key);
+
+        if (! is_file($path)) {
+            return null;
+        }
+
+        $beat = json_decode((string) @file_get_contents($path), true);
+
+        if (! is_array($beat) || ! is_string($beat['owner'] ?? null) || ! is_int($beat['at'] ?? null) || ($beat['key'] ?? null) !== $key) {
+            return null;
+        }
+
+        return [
+            'owner' => $beat['owner'],
+            'at' => $beat['at'],
+            'pid' => is_int($beat['pid'] ?? null) ? $beat['pid'] : 0,
+            'host' => is_string($beat['host'] ?? null) ? $beat['host'] : null,
+            'operation' => is_string($beat['operation'] ?? null) ? $beat['operation'] : 'update',
+        ];
+    }
+
+    /**
+     * 하트비트를 남긴 프로세스가 살아 있는지 — 같은 호스트에서 PID 로만 판정한다.
+     *
+     * @param  array{pid: int, host: string|null}  $beat  하트비트 기록
+     * @return bool|null 살아 있으면 true, 사라졌으면 false, 판정할 수 없으면 null (다른 호스트·PID 미기록·조회 불가)
+     */
+    private static function holderAlive(array $beat): ?bool
+    {
+        $host = self::hostName();
+
+        if ($beat['pid'] <= 0 || $host === null || $beat['host'] !== $host) {
+            return null;
+        }
+
+        return BundledChildMarker::pidAlive($beat['pid']);
+    }
+
+    /**
+     * 이 호스트의 이름 (함수가 막혔으면 null).
+     *
+     * @return string|null 호스트 이름
+     */
+    private static function hostName(): ?string
+    {
+        if (! ExecutionEnvironment::hasFunction('gethostname')) {
+            return null;
+        }
+
+        $name = @gethostname();
+
+        return is_string($name) && $name !== '' ? $name : null;
+    }
+
+    /**
+     * 쥔 프로세스가 사라진 잠금을 그 소유자로만 풉니다 — 같은 호스트에서 기록된 PID 가 없어졌다는 근거가 있을 때만.
+     *
+     * 근거는 하트비트 기록(소유자·PID·호스트)이다. 기록이 없거나(옛 판 프로세스·저장소 비움), 쥔 프로세스가 살아 있거나,
+     * 확인할 수 없으면 아무것도 하지 않는다(유지 시간 만료로 풀린다). 해제는 `restoreLock($key, $owner)` — 그새 다른
+     * 프로세스가 잡았으면 소유자가 달라 풀리지 않는다.
+     *
+     * @param  string  $key  잠금 키
+     * @return bool 회수했으면 true
+     */
+    public static function reclaimIfAbandoned(string $key): bool
+    {
+        $beat = self::readHeartbeat($key);
+
+        if ($beat === null) {
+            return false;
+        }
+
+        $silentFor = Carbon::now()->getTimestamp() - $beat['at'];
+
+        // 1순위 근거: 쥔 프로세스가 살아 있는지 OS 에 묻는다(같은 호스트일 때만). 살아 있으면 절대 회수하지 않는다 —
+        // PID 가 다른 프로세스에 재사용됐어도 「살아 있음」으로 보여 회수하지 않는 쪽(안전한 쪽)으로 기운다.
+        $alive = self::holderAlive($beat);
+        if ($alive === true) {
+            return false;
+        }
+
+        // 프로세스를 확인할 수 없으면(다른 호스트·PID 미기록·조회 불가) 시간만으로는 어떤 작업도 회수하지 않는다. 업데이트는
+        // 한 단계(composer 설치 등)가, 설치·활성화도 하트비트 없이 수 분을 넘긴다(실측: 알림 플러그인 활성화 별도 프로세스
+        // 203초, 같은 프로세스 경합 시 1,298초). 살아 있는 작업의 잠금을 빼앗아 같은 작업이 겹쳐 도는 쪽이 유지 시간
+        // 만료(자동)를 기다리는 쪽보다 위험하다.
+        if ($alive === null) {
+            return false;
+        }
+
+        if (! self::releaseAbandonedKey($key, $beat['owner'])) {
+            Log::warning('하트비트가 멈춘 작업 잠금을 회수하지 못했습니다 — 유지 시간이 지나면 풀립니다', [
+                'key' => $key,
+                'silent_seconds' => $silentFor,
+            ]);
+
+            return false;
+        }
+
+        self::forgetHeartbeat($key);
+        Log::warning('하트비트가 멈춘 작업 잠금을 회수했습니다 — 쥔 프로세스가 기록 없이 끝났습니다(강제 종료 추정)', [
+            'key' => $key,
+            'silent_seconds' => $silentFor,
+        ]);
+
+        return true;
+    }
+
+    /**
+     * 하트비트(소유자·시각)를 남깁니다. 실패해도 잠금 동작에는 영향이 없습니다.
+     *
+     * @param  string  $key  잠금 키
+     * @param  string  $owner  소유자 토큰
+     * @param  int  $seconds  잠금 유지 시간(초) — 기록도 그만큼만 산다
+     * @param  string|null  $operation  작업 (install|activate|deactivate|uninstall|update — null 이면 처음 적은 값)
+     * @return void 반환값 없음
+     */
+    private static function writeHeartbeat(string $key, string $owner, int $seconds, ?string $operation = null): void
+    {
+        // 갱신(keepAlive)은 작업 이름을 모른다 — 처음 잡을 때 적은 값을 이어 쓴다.
+        $operation ??= self::readHeartbeat($key)['operation'] ?? 'update';
+
+        if ($owner === '') {
+            return;
+        }
+
+        $path = self::heartbeatPath($key);
+        $dir = dirname($path);
+
+        if (! is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+
+        // 기록 실패는 무시한다 — 그 잠금은 회수 대상이 되지 않을 뿐이다(유지 시간 만료로 풀린다). 같은 폴더 임시 파일 → rename 으로
+        // 바꿔 끼워, 회수 판정이 반쯤 쓰인 기록을 읽지 않게 한다.
+        $pid = ExecutionEnvironment::hasFunction('getmypid') ? (int) getmypid() : 0;
+        $temp = $path.'.'.bin2hex(random_bytes(4)).'.tmp';
+        $payload = (string) json_encode([
+            'key' => $key,
+            'owner' => $owner,
+            'at' => Carbon::now()->getTimestamp(),
+            'ttl' => $seconds,
+            // 회수 판정의 1순위 근거 — 같은 호스트에서 이 PID 가 사라졌으면 쥔 프로세스는 죽었다.
+            'pid' => $pid,
+            'host' => self::hostName(),
+            'operation' => $operation,
+        ]);
+
+        if (@file_put_contents($temp, $payload) === false || ! @rename($temp, $path)) {
+            @unlink($temp);
+        }
+    }
+
+    /**
+     * 하트비트 기록을 지웁니다.
+     *
+     * @param  string  $key  잠금 키
+     * @return void 반환값 없음
+     */
+    private static function forgetHeartbeat(string $key): void
+    {
+        // 남아도 해롭지 않다 — 다음 잠금이 덮어쓰고, 회수는 소유자가 일치할 때만 푼다.
+        @unlink(self::heartbeatPath($key));
+    }
+
+    /**
+     * 이 핸들이 연 캐시 재생성 묶기 구간을 닫습니다(가장 바깥이면 그때 한 번 굽는다). 여러 번 불러도 한 번만 닫습니다.
+     *
+     * 굽기 실패는 잠금 해제를 막지 않는다 — 두 헬퍼가 실패를 기록하고 낡은 캐시를 지운다.
+     *
+     * @return void 반환값 없음
+     */
+    private function flushDeferredCacheRebuilds(): void
+    {
+        if (! $this->defersCacheRebuilds) {
+            return;
+        }
+        $this->defersCacheRebuilds = false;
+
+        // config 먼저 — 라우트 굽기의 일회용 앱이 새 config 로 부팅하게 한다(코어 업데이트 Step 11 과 같은 순서).
+        try {
+            ConfigCacheHelper::endDeferral();
+        } catch (Throwable $e) {
+            Log::warning('작업 잠금 해제 전 config 캐시 재생성 실패', ['error' => $e->getMessage()]);
+        }
+
+        try {
+            RouteCacheHelper::endDeferral();
+        } catch (Throwable $e) {
+            Log::warning('작업 잠금 해제 전 라우트 캐시 재생성 실패', ['error' => $e->getMessage()]);
         }
     }
 

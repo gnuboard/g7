@@ -49,6 +49,17 @@
     "command_label": "配置コマンド",
     "dismiss": "この案内を閉じる"
   },
+  "bootstrap_cache_banner": {
+    "title": "キャッシュが再生成されませんでした — ページの表示が遅くなります。",
+    "reason_insufficient_memory": "理由: サーバーのメモリ上限（{{limit}}）が不足していたため、キャッシュを作成できませんでした。サイトは正常に動作しますが、応答が遅くなります。",
+    "reason_other": "理由: キャッシュを作成できませんでした。サイトは正常に動作しますが、応答が遅くなります。",
+    "cache_routes": "ルートキャッシュ",
+    "cache_config": "設定キャッシュ",
+    "command_label": "サーバーのコマンドラインで下記のコマンドを一度実行してください",
+    "copy": "コピー",
+    "copied": "コマンドをコピーしました。",
+    "copy_failed": "コマンドをコピーできませんでした。選択して手動でコピーしてください。"
+  },
   "update_modal": {
     "compat_warning_title": "コアバージョン互換性警告",
     "compat_warning_message": "この{{type}}に必要なコアバージョン: {{required}}(現在: {{installed}})",

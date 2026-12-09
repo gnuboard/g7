@@ -5,14 +5,24 @@ namespace App\Repositories;
 use App\Contracts\Repositories\LayoutExtensionRepositoryInterface;
 use App\Enums\LayoutSourceType;
 use App\Models\LayoutExtension;
+use App\Repositories\Concerns\StreamsRowsInChunks;
 use App\Services\LayoutExtensionService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\LazyCollection;
 
 /**
  * 레이아웃 확장 리포지토리 구현
  */
 class LayoutExtensionRepository implements LayoutExtensionRepositoryInterface
 {
+    use StreamsRowsInChunks;
+
+    /**
+     * 흘려 읽기 한 청크의 행 수 — 조각 행도 본문·원본 본문을 통째로 싣는다(레이아웃 저장소와 같은 값).
+     */
+    private const STREAM_CHUNK_SIZE = 25;
+
     /**
      * 특정 확장점에 등록된 확장 목록 조회
      *
@@ -118,11 +128,7 @@ class LayoutExtensionRepository implements LayoutExtensionRepositoryInterface
      */
     public function getTrashedBySource(LayoutSourceType $sourceType, string $identifier, ?array $fragmentKeys = null): Collection
     {
-        return LayoutExtension::onlyTrashed()
-            ->bySource($sourceType, $identifier)
-            ->when($fragmentKeys !== null, fn ($query) => $query->whereIn('fragment_key', $fragmentKeys))
-            ->orderBy('id')
-            ->get();
+        return $this->trashedSourceQuery($sourceType, $identifier, $fragmentKeys)->orderBy('id')->get();
     }
 
     /**
@@ -144,7 +150,7 @@ class LayoutExtensionRepository implements LayoutExtensionRepositoryInterface
      */
     public function getWithTrashedBySource(LayoutSourceType $sourceType, string $identifier): Collection
     {
-        return LayoutExtension::query()->withTrashed()->bySource($sourceType, $identifier)->get();
+        return $this->sourceQuery($sourceType, $identifier, withTrashed: true)->get();
     }
 
     /**
@@ -153,6 +159,87 @@ class LayoutExtensionRepository implements LayoutExtensionRepositoryInterface
     public function getWithTrashedByTemplateId(int $templateId): Collection
     {
         return LayoutExtension::query()->withTrashed()->where('template_id', $templateId)->get();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function streamBySource(LayoutSourceType $sourceType, string $identifier): LazyCollection
+    {
+        return $this->streamRowsInChunks($this->sourceQuery($sourceType, $identifier), self::STREAM_CHUNK_SIZE);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function streamTrashedBySource(LayoutSourceType $sourceType, string $identifier, ?array $fragmentKeys = null): LazyCollection
+    {
+        // 기본키를 먼저 고정하므로 순회 중 앞 청크의 행을 되살려도 뒤 청크의 행이 빠지지 않는다(각 행은 자기 청크에서 한 번 읽힌다).
+        return $this->streamRowsInChunks($this->trashedSourceQuery($sourceType, $identifier, $fragmentKeys), self::STREAM_CHUNK_SIZE);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function streamByTemplateId(int $templateId): LazyCollection
+    {
+        // `ordered()` 와 같은 순서(우선순위 → 출처 식별자) — 편집기 검색이 이 순서로 상한까지 모은다.
+        return $this->streamRowsInChunks($this->activeTemplateQuery($templateId), self::STREAM_CHUNK_SIZE, ['priority', 'source_identifier']);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function streamWithTrashedBySource(LayoutSourceType $sourceType, string $identifier): LazyCollection
+    {
+        return $this->streamRowsInChunks($this->sourceQuery($sourceType, $identifier, withTrashed: true), self::STREAM_CHUNK_SIZE);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function streamWithTrashedByTemplateId(int $templateId): LazyCollection
+    {
+        return $this->streamRowsInChunks(LayoutExtension::query()->withTrashed()->where('template_id', $templateId), self::STREAM_CHUNK_SIZE);
+    }
+
+    /**
+     * 출처 조건 — 전량 조회와 흘려 읽기가 같은 조건을 쓴다(한쪽만 고쳐 두 경로가 갈라지지 않게).
+     *
+     * @param  LayoutSourceType  $sourceType  출처 타입
+     * @param  string  $identifier  출처 식별자
+     * @param  bool  $withTrashed  지운 행 포함 여부
+     * @return Builder 조건을 건 질의
+     */
+    private function sourceQuery(LayoutSourceType $sourceType, string $identifier, bool $withTrashed = false): Builder
+    {
+        return ($withTrashed ? LayoutExtension::query()->withTrashed() : LayoutExtension::query())->bySource($sourceType, $identifier);
+    }
+
+    /**
+     * 출처의 지운 행 조건 (재활성화 복원 후보).
+     *
+     * @param  LayoutSourceType  $sourceType  출처 타입
+     * @param  string  $identifier  출처 식별자
+     * @param  array<int, string>|null  $fragmentKeys  이 조각 키의 행만 (null 이면 전부)
+     * @return Builder 조건을 건 질의
+     */
+    private function trashedSourceQuery(LayoutSourceType $sourceType, string $identifier, ?array $fragmentKeys): Builder
+    {
+        return LayoutExtension::onlyTrashed()
+            ->bySource($sourceType, $identifier)
+            ->when($fragmentKeys !== null, fn ($query) => $query->whereIn('fragment_key', $fragmentKeys));
+    }
+
+    /**
+     * 템플릿의 활성 조각 조건.
+     *
+     * @param  int  $templateId  템플릿 ID
+     * @return Builder 조건을 건 질의
+     */
+    private function activeTemplateQuery(int $templateId): Builder
+    {
+        return LayoutExtension::query()->where('template_id', $templateId)->active();
     }
 
     /**
@@ -217,11 +304,7 @@ class LayoutExtensionRepository implements LayoutExtensionRepositoryInterface
      */
     public function getByTemplateId(int $templateId): Collection
     {
-        return LayoutExtension::query()
-            ->where('template_id', $templateId)
-            ->active()
-            ->ordered()
-            ->get();
+        return $this->activeTemplateQuery($templateId)->ordered()->get();
     }
 
     /**
@@ -244,9 +327,7 @@ class LayoutExtensionRepository implements LayoutExtensionRepositoryInterface
      */
     public function getBySource(LayoutSourceType $sourceType, string $identifier): Collection
     {
-        return LayoutExtension::query()
-            ->bySource($sourceType, $identifier)
-            ->get();
+        return $this->sourceQuery($sourceType, $identifier)->get();
     }
 
     /**
@@ -289,6 +370,26 @@ class LayoutExtensionRepository implements LayoutExtensionRepositoryInterface
     public function getAllByAttributesAcrossTemplates(array $attributes): \Illuminate\Database\Eloquent\Collection
     {
         return LayoutExtension::query()->where($attributes)->get();
+    }
+
+    /**
+     * 조회 조건에 일치하는 LIVE 확장이 등록된 템플릿 ID 를 템플릿 구분 없이 조회합니다.
+     *
+     * 다른 템플릿 적용 가능 판정은 형제 행의 템플릿 번호만 쓴다 — 전 컬럼 조회는 조각 본문과 원본 본문까지 올린다
+     * (「본문이 필요 없는 조회는 본문을 읽지 않는다」).
+     *
+     * @param  array  $attributes  조회 조건 (template_id 제외)
+     * @return array<int, int> 템플릿 ID 목록 (중복 제거, 조회 순서 유지)
+     */
+    public function getTemplateIdsByAttributesAcrossTemplates(array $attributes): array
+    {
+        return LayoutExtension::query()
+            ->where($attributes)
+            ->pluck('template_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
     }
 
     /**
@@ -396,10 +497,30 @@ class LayoutExtensionRepository implements LayoutExtensionRepositoryInterface
      */
     public function getWithoutOriginalContentBySource(LayoutSourceType $sourceType, string $identifier): Collection
     {
+        return $this->withoutOriginalContentQuery($sourceType, $identifier)->get();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function streamWithoutOriginalContentBySource(LayoutSourceType $sourceType, string $identifier): LazyCollection
+    {
+        // 기본키를 먼저 고정하므로 순회 중 앞 행의 원본 본문을 채워도 뒤 청크의 행이 빠지지 않는다.
+        return $this->streamRowsInChunks($this->withoutOriginalContentQuery($sourceType, $identifier), self::STREAM_CHUNK_SIZE);
+    }
+
+    /**
+     * 원본 본문이 비어 있는 출처 소유 행(지워진 행 포함) 질의를 만듭니다.
+     *
+     * @param  LayoutSourceType  $sourceType  출처 타입
+     * @param  string  $identifier  출처 식별자
+     * @return Builder 질의
+     */
+    private function withoutOriginalContentQuery(LayoutSourceType $sourceType, string $identifier): Builder
+    {
         return LayoutExtension::withTrashed()
             ->where('source_type', $sourceType)
             ->where('source_identifier', $identifier)
-            ->whereNull('original_content')
-            ->get();
+            ->whereNull('original_content');
     }
 }

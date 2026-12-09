@@ -401,6 +401,34 @@ public static function assertNotInProgress(ExtensionStatus $status, string $iden
 | 일괄 업데이트 | 번들 일괄 업데이트는 잠금 저장소 오류를 만나면 첫 항목에서 멈추고 「남은 N건 건너뜀」을 한 번 알린 뒤 실패로 끝난다. 진행 중(409) 항목은 실패 1건으로 세고 다음 항목으로 간다 |
 | `cache:clear` | file 캐시는 잠금을 `storage/framework/cache/locks` 에 따로 두어 캐시를 비워도 잡힌 잠금이 남는다. redis·memcached 는 `flush` 가 잠금까지 지우므로 다음 연장 때 다시 잡는다(그 사이 최대 30초는 배제가 약해진다) |
 | 다중 서버 | 서버 사이 배제는 공유 캐시 스토어(redis·memcached·database)에서만 성립한다. file 스토어는 서버마다 따로다 |
+| 치명 종료 (7.2.2+) | 메모리 고갈·실행 시간 초과는 소멸자도 `finally` 도 돌지 않는다. 잡은 잠금을 `FatalSafeLockRegistry` 에 등록해 두면 종료 함수가 **소유자가 일치할 때만** 푼다(그새 다른 요청이 잡은 잠금은 건드리지 않는다). 정상 종료·정상 해제에서는 아무것도 하지 않는다 |
+| 강제 종료 (7.2.2+) | OS 가 프로세스를 신호로 죽이면 종료 함수도 돌지 않는다. 잠글 때 하트비트 파일 `storage/app/operation-locks/{sha1}.json`(소유자·PID·호스트·작업)을 남기고, 거절당한 다음 요청이 **같은 호스트에서 그 PID 가 사라졌으면** 바로 회수한다. PID 가 살아 있거나 확인할 수 없으면(다른 호스트·`getmypid`/`gethostname` 차단·프로세스 조회 불가) 회수하지 않고 유지 시간 만료를 기다린다 — 설치·켜기도 하트비트 없이 수 분씩 걸려(실측 최장 1,298초) 시간만으로 빼앗으면 살아 있는 작업과 겹친다. 하트비트는 파일이라 `cache:clear` 뒤에도 남는다 |
+| 캐시 굽기 합치기 (7.2.2+) | 코어 업데이트가 아닌 잠금이 잡혀 있는 동안의 라우트·config 굽기 요청은 잠금을 풀기 직전 한 번으로 합친다([extension-assets.md](../rules/extension-assets.md)) |
+
+#### 유지 시간이 긴 잠금의 공용 규약 (7.2.2+)
+
+`Cache::lock()` 으로 유지 시간이 긴(300초 이상) 잠금을 잡는 코드는 잡은 직후 `FatalSafeLockRegistry::trackLock($lock, $key)` 로 등록하고, 정상 해제(`finally`) 뒤 `FatalSafeLockRegistry::untrack($key)` 로 지운다. 등록하지 않으면 메모리 고갈 한 번에 그 잠금이 유지 시간 내내 남아 같은 작업이 모두 거절된다. 짧은(60초 이하) 잠금은 저절로 곧 풀리므로 대상이 아니다.
+
+잠금 객체를 손에 쥘 수 없는 잠금(큐 작업의 `ShouldBeUnique` 잠금처럼 프레임워크가 잡아 소유 토큰을 내주지 않는 것)은 `FatalSafeLockRegistry::trackUnowned($key)` 로 등록한다. 치명 종료 때 소유자 확인 없이 그 키를 풀므로, **그 잠금을 지금 이 프로세스가 쥐고 있다는 것이 확실한 자리에서만** 쓴다 — 코어는 요청 안에서 바로 실행된(sync) 사이트맵 생성 작업에만 쓰고, 큐 워커가 실행한 작업에는 쓰지 않는다(워커 재시도와 겹친다). 같은 키가 이미 소유자와 함께 등록돼 있으면 덮어쓰지 않는다.
+
+```php
+$lock = Cache::lock($key, 3600);
+if (! $lock->get()) {
+    return;
+}
+FatalSafeLockRegistry::trackLock($lock, $key);
+
+try {
+    // 작업
+} finally {
+    $lock->release();
+    FatalSafeLockRegistry::untrack($key);
+}
+```
+
+코어 적용처: 확장 작업 잠금, 휴면 계정·비밀번호 만료·개인정보 보유기간·개인정보 직권 실행·방문자 통계 일 집계·사이트맵 생성·확장 정적 자산 발행, 스케줄 중복 방지 잠금. 번들 플러그인의 같은 모양 잠금(환율 갱신 등 900초)은 후속으로 옮긴다.
+
+알려진 한계: 종료 함수는 Laravel 오류 처리기보다 늦게 등록된다. 치명 오류를 화면에 그리는 단계에서 메모리가 다시 바닥나면 이 함수까지 가지 못하고, php-fpm 에서는 워커 PID 가 살아 있어 강제 종료 회수도 일어나지 않으므로 유지 시간 만료로 돌아간다.
 
 관리자 화면의 켜기/끄기·템플릿 활성화는 409 를 「의존 확장 있음(강제 창)」·「같은 자리에 다른 언어팩(칸 충돌 창)」으로 써 왔으므로, `errors.operation_in_progress` 가 있으면 창을 열지 않고 안내 토스트를 띄운다(관리자 템플릿 sirsoft-admin_basic 1.1.5).
 

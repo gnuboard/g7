@@ -202,18 +202,25 @@ class CommentRepository implements CommentRepositoryInterface
      * @param  array  &$result  결과 배열 (참조)
      * @param  Collection  $grouped  parent_id로 그룹화된 댓글 컬렉션
      * @param  int  $parentId  부모 댓글 ID
+     * @param  array<int, true>  $seen  이미 결과에 넣은 댓글 ID — `parent_id` 순환이 저장돼 있어도 끝나도록 (재귀 내부용)
      * @return void
      */
-    private function addRepliesRecursively(array &$result, Collection $grouped, int $parentId): void
+    private function addRepliesRecursively(array &$result, Collection $grouped, int $parentId, array &$seen = []): void
     {
         // 해당 parent_id를 가진 답글들 가져오기
         $replies = $grouped->get($parentId, collect());
 
         foreach ($replies as $reply) {
+            // 게시판 공개 조회 경로다 — DB 에 순환(서로를 부모로 가리킴)이 있으면 같은 댓글을 끝없이 다시 넣었다.
+            if (isset($seen[(int) $reply->id])) {
+                continue;
+            }
+            $seen[(int) $reply->id] = true;
+
             $result[] = $reply;
 
             // 답글의 답글도 재귀적으로 추가
-            $this->addRepliesRecursively($result, $grouped, $reply->id);
+            $this->addRepliesRecursively($result, $grouped, $reply->id, $seen);
         }
     }
 

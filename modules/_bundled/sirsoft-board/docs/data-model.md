@@ -310,6 +310,10 @@ MySQL 은 DDL 을 롤백하지 않으므로 한 파일이 컬럼 → 인덱스 �
 를 추가할 때는 반드시 인터페이스를 함께 만들고 `CoreServiceProvider`(또는 이 모듈의
 서비스 프로바이더)에서 바인딩합니다 — Service 가 구체 클래스를 직접 타입힌트하면 안 됩니다.
 
+댓글 트리를 `parent_id` 로 펼치는 `CommentRepository` 의 재귀(답글 이어 붙이기)는 **이미 넣은 댓글을 다시 따라가지 않습니다**(방문 기록).
+저장 경로가 순환을 막더라도 DB 를 직접 고치거나 옛 판 데이터가 남으면 서로를 부모로 가리키는 행이 생길 수 있고, 그때 방문 기록이
+없으면 글 보기 화면의 댓글 조회가 끝나지 않습니다(코어 7.2.2 의 권한·메뉴 트리와 같은 규칙). 새 트리 순회를 더할 때도 같은 기록을 둡니다.
+
 `board_stats.date`(대시보드 일 집계)의 「오늘」은 **사이트 표준시의 하루**입니다(`BoardDashboardService::siteToday()` —
 `general.timezone` → `app.default_user_timezone`). 일일 신고 한도의 「오늘」은 **신고하는 사람의 계정 시간대**의
 하루이고, 계정 시간대가 없으면 사이트 기본 시간대입니다(코어 `FiltersByDateRange::applyViewerTodayFilter`). 저장값과

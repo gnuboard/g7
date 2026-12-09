@@ -2636,11 +2636,8 @@ class TemplateManager implements TemplateManagerInterface
     protected function cleanupOrphanOverrideLayouts(int $templateId, string $templateName, array $registeredLayoutNames, LayoutSyncMode $mode = LayoutSyncMode::Overwrite, ?LayoutSyncReport $report = null): void
     {
         try {
-            $existingOverrides = $this->layoutRepository->getOverridesByTemplateId($templateId);
-
-            if ($existingOverrides->isEmpty()) {
-                return;
-            }
+            // 흘려 읽기(LazyCollection)라 빈지 먼저 물으면 첫 청크를 한 번 더 조회한다 — 빈 경우는 아래 반복이 그대로 끝난다.
+            $existingOverrides = $this->layoutRepository->streamOverridesByTemplateId($templateId);
 
             $deletedCount = 0;
 
@@ -2726,7 +2723,7 @@ class TemplateManager implements TemplateManagerInterface
 
         try {
             // 템플릿의 오버라이드 레이아웃 조회
-            $overrideLayouts = $this->layoutRepository->getOverridesByTemplateId($templateId);
+            $overrideLayouts = $this->layoutRepository->getOverrideCacheKeyRowsByTemplateId($templateId);
 
             if ($overrideLayouts->isEmpty()) {
                 return;
@@ -3130,7 +3127,7 @@ class TemplateManager implements TemplateManagerInterface
         $previousNames = $backupOriginals !== []
             ? array_values(array_filter(array_keys($backupOriginals), fn ($name) => ! str_contains((string) $name, '.')))
             : null;
-        $existingLayouts = $this->layoutRepository->getByTemplateIdWithFilter($template->id, 'template', null);
+        $existingLayouts = $this->layoutRepository->streamByTemplateIdWithFilter($template->id, 'template', null);
 
         foreach ($existingLayouts as $layout) {
             if (in_array($layout->name, $fileLayoutNames, true)) {
@@ -3940,12 +3937,13 @@ class TemplateManager implements TemplateManagerInterface
         // 등록된 모듈/플러그인 소유 레이아웃까지 반환해서, 남의 확장 수정본이 템플릿
         // 업데이트 모달에 자기 것으로 집계된다. 그래서 source_type='template' 만 남긴다.
         // 오버라이드 레이아웃(source_identifier = 템플릿)도 이 템플릿 소유라 함께 센다(W6) — keep 갱신이 병합하는 범위와 같다.
-        $ownLayouts = $this->layoutRepository->getByTemplateIdWithFilter($record->id, 'template', null)
-            ->concat($this->layoutRepository->getByTemplateIdWithFilter($record->id, 'template', $identifier));
+        // 본문을 비교해야 하므로 본문을 싣되, 청크로 흘려 읽는다(전량 두 번 + concat 을 들지 않는다).
+        $ownLayouts = $this->layoutRepository->streamByTemplateIdWithFilter($record->id, 'template', null)
+            ->concat($this->layoutRepository->streamByTemplateIdWithFilter($record->id, 'template', $identifier));
 
         return $this->buildModifiedLayoutsReport(
             $ownLayouts,
-            $this->layoutExtensionRepository->getBySource(LayoutSourceType::Template, $identifier)
+            $this->layoutExtensionRepository->streamBySource(LayoutSourceType::Template, $identifier)
         );
     }
 

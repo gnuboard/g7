@@ -367,11 +367,21 @@ class Plugin extends AbstractPlugin
      * 운영자가 메뉴 관리에서 privacy 역할을 붙이거나 뗀 메뉴(user_overrides 에 그 역할 식별자가
      * 기록됨)는 운영자의 결정이므로 다시 붙이지 않는다 — 켤 때마다 뺀 역할이 되살아나지 않게.
      *
+     * 운영자가 옮긴 메뉴의 부모는 동기화가 보존하므로 출발 메뉴가 저장된 `parent_id` 순환 안일 수 있다. 자식은
+     * 단계마다 DB 에서 다시 읽으므로 방문 기록 없이는 같은 메뉴를 끝없이 다시 훑는다 — 코어
+     * `ExtensionMenuSyncHelper::partitionMenuSubtree()` 와 같은 가드.
+     *
      * @param  Menu  $menu  대상 메뉴 (자식 포함)
+     * @param  array<int, true>  $seen  이미 처리한 메뉴 ID (재귀 내부용)
      * @return void 반환값 없음
      */
-    private function grantPrivacyRoleToMenuTree(Menu $menu): void
+    private function grantPrivacyRoleToMenuTree(Menu $menu, array &$seen = []): void
     {
+        if (isset($seen[(int) $menu->id])) {
+            return;
+        }
+        $seen[(int) $menu->id] = true;
+
         $role = app(RoleRepositoryInterface::class)->findByIdentifier('sirsoft-gdpr.privacy');
 
         if ($role === null) {
@@ -385,7 +395,7 @@ class Plugin extends AbstractPlugin
         }
 
         foreach ($menu->children as $child) {
-            $this->grantPrivacyRoleToMenuTree($child);
+            $this->grantPrivacyRoleToMenuTree($child, $seen);
         }
     }
 

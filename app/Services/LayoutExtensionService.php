@@ -115,6 +115,18 @@ class LayoutExtensionService
     private array $assetMergedExtensionIds = [];
 
     /**
+     * 지금 조각을 채우고 있는 확장점 이름 (주입한 children 안으로 내려가는 동안만 들어 있다).
+     *
+     * 확장점은 이름으로 조각을 DB 에서 다시 읽어 채우고 그 안으로 다시 내려간다. 조각이 자기 확장점(또는 서로의
+     * 확장점)을 품으면 매번 같은 행을 다시 읽어 끝없이 내려가 공개 화면이 메모리 고갈로 죽는다(형제
+     * `LayoutService::loadAndMergeLayoutInternal` 의 상속 방문 스택과 같은 가드). 같은 이름에 다시 들어오면 주입을
+     * 건너뛰고 그 자리의 기본 내용만 남긴다.
+     *
+     * @var array<string, true>
+     */
+    private array $injectingExtensionPoints = [];
+
+    /**
      * 미리보기 확장 content 오버라이드를 설정합니다.
      *
      * @param  int  $extensionId  확장 ID
@@ -652,9 +664,20 @@ class LayoutExtensionService
                 continue;
             }
 
-            // Extension Point 발견
-            if (($component['type'] ?? '') === 'extension_point' && isset($component['name'])) {
+            $injectedPoint = null;
+
+            // 이미 채우고 있는 확장점에 다시 들어왔다 — 조각이 자기(또는 서로의) 확장점을 품은 순환이다
+            if (($component['type'] ?? '') === 'extension_point' && isset($component['name'])
+                && isset($this->injectingExtensionPoints[(string) $component['name']])) {
+                Log::warning('조각이 자기 확장점을 다시 품어 주입을 건너뜀 — 따라가면 같은 조각을 끝없이 다시 읽는다', [
+                    'extension_point' => $component['name'],
+                    'template_id' => $templateId,
+                ]);
+                $component['children'] = is_array($component['default'] ?? null) ? $component['default'] : [];
+            } elseif (($component['type'] ?? '') === 'extension_point' && isset($component['name'])) {
+                // Extension Point 발견
                 $extensionPointName = $component['name'];
+                $injectedPoint = (string) $extensionPointName;
 
                 // 실제로 적용될 행만 — 활성 출처 · 호환 오버라이드 우선 · 비호환이면 원본으로 대체 (오버레이·편집기 트리와
                 // 같은 판정 한 벌, {@see resolveApplicableExtensions()}). 종전에는 원본을 먼저 지운 뒤 비호환 오버라이드를
@@ -749,16 +772,26 @@ class LayoutExtensionService
                 $component['children'] = $injectedComponents;
             }
 
-            // 자식 컴포넌트 재귀 처리
+            // 자식 컴포넌트 재귀 처리 — 방금 채운 확장점이면 그 안에 있는 동안 이름을 기록한다(위 순환 가드)
             if (isset($component['children']) && is_array($component['children'])) {
-                $component['children'] = $this->processExtensionPointsRecursive(
-                    $component['children'],
-                    $templateId,
-                    $dataSources,
-                    $scripts,
-                    $modals,
-                    $withSourceMeta
-                );
+                if ($injectedPoint !== null) {
+                    $this->injectingExtensionPoints[$injectedPoint] = true;
+                }
+
+                try {
+                    $component['children'] = $this->processExtensionPointsRecursive(
+                        $component['children'],
+                        $templateId,
+                        $dataSources,
+                        $scripts,
+                        $modals,
+                        $withSourceMeta
+                    );
+                } finally {
+                    if ($injectedPoint !== null) {
+                        unset($this->injectingExtensionPoints[$injectedPoint]);
+                    }
+                }
             }
 
             // 반복 렌더 템플릿(셀·확장 행·하위 행) 안의 확장점 처리
@@ -1852,7 +1885,8 @@ class LayoutExtensionService
         int $candidateTemplateId,
         ?string $fragmentKey = null
     ): bool {
-        $siblings = $this->repository->getAllByAttributesAcrossTemplates(array_filter([
+        // 형제 행의 템플릿 번호만 쓴다 — 전 컬럼 조회는 조각 본문·원본 본문까지 올린다.
+        $siblingTemplateIds = $this->repository->getTemplateIdsByAttributesAcrossTemplates(array_filter([
             'extension_type' => $extensionType,
             'target_name' => $targetName,
             'source_type' => $sourceType,
@@ -1860,12 +1894,12 @@ class LayoutExtensionService
             'fragment_key' => $fragmentKey,
         ], static fn ($value): bool => $value !== null));
 
-        foreach ($siblings as $sibling) {
-            if ($sibling->template_id === $candidateTemplateId) {
+        foreach ($siblingTemplateIds as $siblingTemplateId) {
+            if ($siblingTemplateId === $candidateTemplateId) {
                 continue;
             }
 
-            if ($this->isExtensionApplicableToTemplate($content, $sibling->template_id)) {
+            if ($this->isExtensionApplicableToTemplate($content, $siblingTemplateId)) {
                 return true;
             }
         }
@@ -2312,7 +2346,8 @@ class LayoutExtensionService
     {
         $modified = [];
 
-        foreach ($this->repository->getByTemplateId($templateId) as $extension) {
+        // 행을 한 번씩만 훑는다 — 본문을 청크로 흘려 읽는다(조각 수 × 본문을 한꺼번에 들지 않는다).
+        foreach ($this->repository->streamByTemplateId($templateId) as $extension) {
             if ($this->layoutSynchronizer->isOperatorModified($extension)) {
                 $modified[] = [
                     'id' => $extension->id,
@@ -2344,7 +2379,8 @@ class LayoutExtensionService
     {
         $modified = [];
 
-        $extensions = $this->repository->getBySource($sourceType, $identifier);
+        // 행을 한 번씩만 훑는다 — 본문을 청크로 흘려 읽는다.
+        $extensions = $this->repository->streamBySource($sourceType, $identifier);
 
         foreach ($extensions as $extension) {
             if ($this->layoutSynchronizer->isOperatorModified($extension)) {
@@ -2419,7 +2455,8 @@ class LayoutExtensionService
         $activeTemplates = [];
         $restored = 0;
 
-        foreach ($this->repository->getTrashedBySource($sourceType, $identifier, $liveKeys) as $extension) {
+        // 지운 행 본문을 청크로 흘려 읽는다 — 기본키를 먼저 고정하므로 앞 청크를 되살려도 뒤 청크가 빠지지 않는다.
+        foreach ($this->repository->streamTrashedBySource($sourceType, $identifier, $liveKeys) as $extension) {
             $templateId = (int) $extension->template_id;
             $activeTemplates[$templateId] ??= $this->templateRepository->findById($templateId)?->status === ExtensionStatus::Active->value;
 
@@ -2764,7 +2801,8 @@ class LayoutExtensionService
         $live = array_fill_keys($liveKeys, true);
         $deleted = 0;
 
-        foreach ($this->repository->getBySource($sourceType, $identifier) as $row) {
+        // 본문을 청크로 흘려 읽는다 — 순회 중 지우는 행은 이미 읽은 청크의 것이다.
+        foreach ($this->repository->streamBySource($sourceType, $identifier) as $row) {
             if ((int) $row->template_id !== $templateId) {
                 continue;
             }
@@ -2858,7 +2896,8 @@ class LayoutExtensionService
         $live = array_map(static fn (array $keys): array => array_fill_keys($keys, true), $liveKeysByTarget);
         $deleted = 0;
 
-        foreach ($this->repository->getBySource(LayoutSourceType::Template, $templateIdentifier) as $row) {
+        // 본문을 청크로 흘려 읽는다.
+        foreach ($this->repository->streamBySource(LayoutSourceType::Template, $templateIdentifier) as $row) {
             // 오버라이드가 아닌 템플릿 출처 행은 이 정리의 대상이 아니다.
             if ((int) $row->template_id !== $templateId || $row->override_target === null) {
                 continue;

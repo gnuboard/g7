@@ -226,6 +226,7 @@ return [
         'components_or_slots_required' => 'Inherited layouts require either components or slots.',
         'component_must_be_array' => 'components[:index] must be an array.',
         'max_depth_exceeded' => 'Component nesting depth exceeds maximum allowed depth (:max).',
+        'max_traversal_depth_exceeded' => 'The layout data is nested too deeply. Up to :max levels are allowed.',
         'component_required_field_missing' => "Required field ':field' is missing in components[:index].",
         'component_field_must_be_string' => 'components[:index].component must be a string.',
         'component_name_must_be_string' => 'components[:index].name must be a string.',

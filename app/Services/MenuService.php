@@ -893,13 +893,19 @@ class MenuService
      * 메뉴 트리 구조를 재귀적으로 생성합니다.
      *
      * @param  Menu  $menu  기준 메뉴 모델
+     * @param  array<int, true>  $seen  이 경로에서 이미 방문한 메뉴 ID (재귀 내부용)
      * @return array 메뉴 트리 구조 배열
      */
-    private function buildMenuTree(Menu $menu): array
+    private function buildMenuTree(Menu $menu, array $seen = []): array
     {
-        $children = $menu->activeChildren->map(function ($child) {
-            return $this->buildMenuTree($child);
-        })->toArray();
+        // DB `parent_id` 순환이 저장돼 있으면 끝나지 않는다 — 이 경로에서 이미 본 메뉴는 다시 내려가지 않는다.
+        $seen[(int) $menu->id] = true;
+
+        $children = $menu->activeChildren
+            ->reject(fn ($child) => isset($seen[(int) $child->id]))
+            ->map(function ($child) use ($seen) {
+                return $this->buildMenuTree($child, $seen);
+            })->values()->toArray();
 
         return [
             'id' => $menu->id,

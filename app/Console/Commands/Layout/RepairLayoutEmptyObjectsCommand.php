@@ -62,11 +62,12 @@ class RepairLayoutEmptyObjectsCommand extends Command
     private int $skipped = 0;
 
     /**
-     * 기준 원문을 객체 디코드한 결과 캐시 (`{kind}:{id}` → 디코드 값, 기준 없음은 null).
+     * 버전 행을 한 번에 읽는 개수 — 그 묶음이 가리키는 소속 행 원본만 함께 디코드해 쓰고 버린다.
      *
-     * @var array<string, mixed>
+     * 종전에는 모든 템플릿 레이아웃·조각의 원본 디코드 결과를 명령이 끝날 때까지 쥐어(개발 사이트 274행 기준 약 94MB)
+     * 명령줄 한도가 작은 호스팅에서 미리보기만으로 메모리가 바닥났다(행은 청크로 읽으면서 결과를 전량 보유).
      */
-    private array $references = [];
+    private const CHUNK = 25;
 
     /**
      * 커맨드를 생성합니다.
@@ -91,7 +92,6 @@ class RepairLayoutEmptyObjectsCommand extends Command
         // 같은 프로세스에서 명령 인스턴스가 재사용되면(Artisan::call 반복) 이전 실행의 집계가 남는다
         $this->found = [];
         $this->skipped = 0;
-        $this->references = [];
 
         $templateIds = $this->targetTemplateIds();
 
@@ -150,7 +150,6 @@ class RepairLayoutEmptyObjectsCommand extends Command
             TemplateLayout::query()->whereIn('template_id', $templateIds),
             function (TemplateLayout $row) use ($apply, $templates): void {
                 $reference = $this->decodeOrNull($row->getRawOriginal('original_content'));
-                $this->references['layout:'.$row->id] = $reference;
 
                 $fixed = $this->inspect($row, 'template_layouts', $templates[$row->template_id].'/'.$row->name, $reference);
 
@@ -177,7 +176,6 @@ class RepairLayoutEmptyObjectsCommand extends Command
             LayoutExtension::query()->whereIn('template_id', $templateIds),
             function (LayoutExtension $row) use ($apply, $templates): void {
                 $reference = $this->decodeOrNull($row->getRawOriginal('original_content'));
-                $this->references['extension:'.$row->id] = $reference;
 
                 $name = $templates[$row->template_id].'/'.$row->target_name.' ← '.$row->source_identifier;
                 $fixed = $this->inspect($row, 'template_layout_extensions', $name, $reference);
@@ -204,10 +202,11 @@ class RepairLayoutEmptyObjectsCommand extends Command
     {
         $owners = TemplateLayout::query()->whereIn('template_id', $templateIds);
 
-        $this->each(
-            TemplateLayoutVersion::query()->whereIn('layout_id', $owners->select('id')),
-            function (TemplateLayoutVersion $row) use ($apply): void {
-                $reference = $this->references['layout:'.$row->layout_id] ?? null;
+        $this->eachWithOwnerReference(
+            TemplateLayoutVersion::query()->whereIn('layout_id', (clone $owners)->select('id')),
+            $owners,
+            'layout_id',
+            function (TemplateLayoutVersion $row, mixed $reference) use ($apply): void {
                 $fixed = $this->inspect($row, 'template_layout_versions', 'layout#'.$row->layout_id.' v'.$row->version, $reference);
 
                 if ($fixed !== null && $apply) {
@@ -228,10 +227,11 @@ class RepairLayoutEmptyObjectsCommand extends Command
     {
         $owners = LayoutExtension::query()->whereIn('template_id', $templateIds);
 
-        $this->each(
-            TemplateLayoutExtensionVersion::query()->whereIn('extension_id', $owners->select('id')),
-            function (TemplateLayoutExtensionVersion $row) use ($apply): void {
-                $reference = $this->references['extension:'.$row->extension_id] ?? null;
+        $this->eachWithOwnerReference(
+            TemplateLayoutExtensionVersion::query()->whereIn('extension_id', (clone $owners)->select('id')),
+            $owners,
+            'extension_id',
+            function (TemplateLayoutExtensionVersion $row, mixed $reference) use ($apply): void {
                 $fixed = $this->inspect($row, 'template_layout_extension_versions', 'extension#'.$row->extension_id.' v'.$row->version, $reference);
 
                 if ($fixed !== null && $apply) {
@@ -269,9 +269,36 @@ class RepairLayoutEmptyObjectsCommand extends Command
      */
     private function each(Builder $query, callable $callback): void
     {
-        $query->chunkById(100, static function ($rows) use ($callback): void {
+        $query->chunkById(self::CHUNK, static function ($rows) use ($callback): void {
             foreach ($rows as $row) {
                 $callback($row);
+            }
+        });
+    }
+
+    /**
+     * 버전 행을 나눠 순회하며, 묶음마다 그 묶음이 가리키는 소속 행의 원본만 읽어 디코드해 넘깁니다.
+     *
+     * 기준 원본은 묶음이 끝나면 버린다 — 전 템플릿 원본을 한꺼번에 쥐지 않는다(속성 {@see CHUNK} 설명).
+     *
+     * @param  Builder<Model>  $versions  버전 행 질의
+     * @param  Builder<Model>  $owners  소속 행 질의 (대상 템플릿 · 삭제된 행 제외는 모델 전역 스코프)
+     * @param  string  $ownerKey  버전 행의 소속 행 열 이름
+     * @param  callable(Model, mixed): void  $callback  행 처리 (두 번째 인자는 기준 원본 디코드 값, 없으면 null)
+     * @return void 반환값 없음
+     */
+    private function eachWithOwnerReference(Builder $versions, Builder $owners, string $ownerKey, callable $callback): void
+    {
+        $versions->chunkById(self::CHUNK, function ($rows) use ($owners, $ownerKey, $callback): void {
+            $ownerIds = $rows->pluck($ownerKey)->unique()->values()->all();
+            $references = [];
+
+            foreach ((clone $owners)->toBase()->whereIn('id', $ownerIds)->pluck('original_content', 'id') as $id => $raw) {
+                $references[(int) $id] = $this->decodeOrNull($raw);
+            }
+
+            foreach ($rows as $row) {
+                $callback($row, $references[(int) $row->{$ownerKey}] ?? null);
             }
         });
     }

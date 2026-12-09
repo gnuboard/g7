@@ -54,10 +54,13 @@ class FilePermissionHelper
      *                                         `['sirsoft-gdpr']`). 경로와 정확히 같거나 그 하위면 건너뛴다 — `excludes` 의 단순 이름과
      *                                         달리 다른 깊이의 같은 이름은 매치하지 않는다. 재귀에 그대로 하향 전달한다. 코어 업데이트가
      *                                         설치되지 않았고 디스크에도 없는 공식 번들을 배치하지 않기 위함(공개 #146). 기본값 `[]` 은 기존 동작.
+     * @param  array<string, true>  $ancestors  지나온 폴더의 실제 경로 (재귀 내부용 — 호출자는 넘기지 않는다)
      * @return void 반환값 없음
      */
-    public static function copyDirectory(string $source, string $destination, ?\Closure $onProgress = null, array $excludes = [], string $relativePath = '', bool $removeOrphans = false, bool $preserveTopLevelOrphans = false, ?array $applyList = null, array $preserveLinkPaths = [], array $skipPaths = []): void
+    public static function copyDirectory(string $source, string $destination, ?\Closure $onProgress = null, array $excludes = [], string $relativePath = '', bool $removeOrphans = false, bool $preserveTopLevelOrphans = false, ?array $applyList = null, array $preserveLinkPaths = [], array $skipPaths = [], array $ancestors = []): void
     {
+        $ancestors = static::withAncestor($ancestors, $source);
+
         if (! File::isDirectory($destination)) {
             // 신규 디렉토리: 부모 디렉토리의 퍼미션/소유권 상속
             static::createDirectoryInheritingParent($destination);
@@ -101,11 +104,17 @@ class FilePermissionHelper
             }
 
             if ($item->isDir()) {
+                // 링크 재생성이 실패해 위에서 일반 복사로 넘어온 진짜 링크는 `isDir()` 이 그 대상을 따라간다 —
+                // `symlink` 가 막힌 호스팅에서 상위 폴더로 되돌아가는 링크를 만나면 같은 트리를 끝없이 복사한다.
+                if (static::leadsBackToAncestor($item->getPathname(), $ancestors)) {
+                    continue;
+                }
+
                 // preserveTopLevelOrphans 는 최상위 한 레벨 한정 — 자식 재귀에는 항상 false 전달.
                 // preserveLinkPaths 는 이 디렉토리 루트 기준 상대경로(예 `public/storage` → `storage`)라
                 // 재귀에 그대로 하향 전달 — removeOrphanItems 가 각 레벨에서 itemRelativePath 전체로
                 // 매칭하므로 중첩 보호 경로도 정확히 판정된다.
-                static::copyDirectory($item->getPathname(), $destPath, $onProgress, $excludes, $itemRelativePath, $removeOrphans, preserveTopLevelOrphans: false, applyList: $applyList, preserveLinkPaths: $preserveLinkPaths, skipPaths: $skipPaths);
+                static::copyDirectory($item->getPathname(), $destPath, $onProgress, $excludes, $itemRelativePath, $removeOrphans, preserveTopLevelOrphans: false, applyList: $applyList, preserveLinkPaths: $preserveLinkPaths, skipPaths: $skipPaths, ancestors: $ancestors);
             } else {
                 // 증분 모드(applyList 지정): 화이트리스트에 없는 파일은 스킵 —
                 // 코어가 변경하지 않은 파일의 현재 디스크 상태(사용자 수정 포함)를 보존.
@@ -120,6 +129,51 @@ class FilePermissionHelper
         if ($removeOrphans && File::isDirectory($destination)) {
             static::removeOrphanItems($source, $destination, $excludes, $relativePath, $preserveTopLevelOrphans, $preserveLinkPaths, $skipPaths);
         }
+    }
+
+    /**
+     * 지나온 폴더 집합에 이 폴더의 실제 경로를 더합니다.
+     *
+     * @param  array<string, true>  $ancestors  지나온 폴더의 실제 경로
+     * @param  string  $directory  지금 들어온 폴더
+     * @return array<string, true> 더한 집합
+     */
+    protected static function withAncestor(array $ancestors, string $directory): array
+    {
+        $real = realpath($directory);
+
+        if ($real !== false) {
+            $ancestors[$real] = true;
+        }
+
+        return $ancestors;
+    }
+
+    /**
+     * 이 폴더(링크면 그 대상)가 이미 지나온 폴더인지 — 그렇다면 경고를 남기고 참을 돌려줍니다.
+     *
+     * 보통 폴더와 다른 곳을 가리키는 링크는 거짓이라 종전처럼 내용을 복사한다. 상위 폴더로 되돌아가는
+     * 링크(예: `custom/loop -> ..`)만 참이다 — 따라가면 같은 트리를 경로 길이 한도까지 거듭 복사한다
+     * (형제 `ExtensionBackupHelper::copyDirectoryWithProgress` 와 같은 가드).
+     *
+     * @param  string  $path  검사할 폴더 경로
+     * @param  array<string, true>  $ancestors  지나온 폴더의 실제 경로
+     * @return bool 지나온 폴더로 되돌아가면 true
+     */
+    protected static function leadsBackToAncestor(string $path, array $ancestors): bool
+    {
+        $real = realpath($path);
+
+        if ($real === false || ! isset($ancestors[$real])) {
+            return false;
+        }
+
+        Log::warning('지나온 폴더로 되돌아가는 링크를 건너뜀 — 따라가면 같은 트리를 끝없이 복사한다', [
+            'link' => $path,
+            'target' => $real,
+        ]);
+
+        return true;
     }
 
     /**
@@ -162,10 +216,13 @@ class FilePermissionHelper
      * @param  list<string>|null  $resume  커서를 경로 조각으로 나눈 것 (이 단계에서 이어 갈 자리가 없으면 null)
      * @param  \Closure|null  $shouldPause  멈출 때인지 묻는 함수
      * @param  array{paused: bool, cursor: string|null, copied: int}  $state  진행 상태 (참조)
+     * @param  array<string, true>  $ancestors  지나온 폴더의 실제 경로 (재귀 내부용)
      * @return void 반환값 없음
      */
-    protected static function copyDirectoryChunkLevel(string $source, string $destination, array $excludes, string $relativePath, ?array $resume, ?\Closure $shouldPause, array &$state): void
+    protected static function copyDirectoryChunkLevel(string $source, string $destination, array $excludes, string $relativePath, ?array $resume, ?\Closure $shouldPause, array &$state, array $ancestors = []): void
     {
+        $ancestors = static::withAncestor($ancestors, $source);
+
         if (! File::isDirectory($destination)) {
             static::createDirectoryInheritingParent($destination);
         }
@@ -219,7 +276,12 @@ class FilePermissionHelper
 
             if (! $handled) {
                 if (is_dir($path)) {
-                    static::copyDirectoryChunkLevel($path, $destPath, $excludes, $itemRelativePath, $childResume, $shouldPause, $state);
+                    // 재생성에 실패한 진짜 링크는 `is_dir()` 이 대상을 따라간다 — 지나온 폴더로 되돌아가면 건너뛴다
+                    if (static::leadsBackToAncestor($path, $ancestors)) {
+                        continue;
+                    }
+
+                    static::copyDirectoryChunkLevel($path, $destPath, $excludes, $itemRelativePath, $childResume, $shouldPause, $state, $ancestors);
 
                     if ($state['paused']) {
                         return;

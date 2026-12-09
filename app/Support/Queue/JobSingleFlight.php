@@ -2,6 +2,7 @@
 
 namespace App\Support\Queue;
 
+use App\Support\FatalSafeLockRegistry;
 use Closure;
 use Illuminate\Support\Facades\Cache;
 
@@ -11,7 +12,8 @@ use Illuminate\Support\Facades\Cache;
  * 큐 잡이 연결의 retry_after 를 넘겨 돌면 다른 워커가 같은 잡을 다시 집는다. 디스패치 때 만든 ID(잡 클래스 +
  * dispatchId)로 캐시 잠금을 잡고, 두 번째 사본은 잠금을 얻지 못하면 아무 일도 하지 않고 빠진다.
  *
- * 잠금 TTL 은 잡 timeout 보다 넉넉하게 준다 — 워커가 강제 종료되면 TTL 이 지나야 풀린다.
+ * 잠금 TTL 은 잡 timeout 보다 넉넉하게 준다 — 워커가 신호로 강제 종료되면 TTL 이 지나야 풀린다. 치명 오류(메모리
+ * 고갈·실행 시간 초과)로 끝나면 종료 함수가 소유자 일치 시 바로 푼다({@see FatalSafeLockRegistry}, 7.2.2).
  */
 final class JobSingleFlight
 {
@@ -46,10 +48,15 @@ final class JobSingleFlight
             return false;
         }
 
+        // TTL 이 잡 timeout + 여유(통계 보관·익명화·직권 실행은 3,720초)라 길다 — 메모리 고갈 같은 치명 종료에는
+        // finally 가 돌지 않아 그 시간 내내 같은 잡이 모두 건너뛴다. 종료 함수가 소유자 일치 시 풀게 맡긴다.
+        FatalSafeLockRegistry::trackLock($lock, $key);
+
         try {
             $callback();
         } finally {
             $lock->release();
+            FatalSafeLockRegistry::untrack($key);
         }
 
         return true;

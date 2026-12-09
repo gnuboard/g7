@@ -1248,12 +1248,21 @@ class LayoutService
     /**
      * 특정 레이아웃을 extends하는 모든 자식 레이아웃의 캐시를 재귀적으로 무효화합니다.
      *
+     * `extends` 체인을 DB 에서 매번 다시 조회하므로, 저장된 체인에 순환(A→B→A)이 있으면 끝나지 않는다 — 저장 경로 중
+     * `ValidParentLayout` 이 붙은 요청만 순환을 막는다. 이 무효화에서 이미 지운 레이아웃은 다시 내려가지 않는다.
+     *
      * @param  int  $templateId  대상 템플릿 ID
      * @param  string  $layoutName  변경된 부모 레이아웃 이름
+     * @param  array<string, true>  $visited  이번 무효화에서 이미 지운 레이아웃 이름 (재귀 내부용)
      * @return void 반환값 없음
      */
-    public function clearDependentLayoutsCache(int $templateId, string $layoutName): void
+    public function clearDependentLayoutsCache(int $templateId, string $layoutName, array &$visited = []): void
     {
+        if (isset($visited[$layoutName])) {
+            return;
+        }
+        $visited[$layoutName] = true;
+
         // Before 훅 - 재귀적 캐시 무효화 전
         HookManager::doAction('core.layout.before_dependent_cache_clear', $templateId, $layoutName);
 
@@ -1261,23 +1270,24 @@ class LayoutService
         $this->clearLayoutCache($templateId, $layoutName);
 
         // 2. 이 레이아웃을 extends하는 자식 레이아웃 찾기
-        $children = $this->layoutRepository->getChildrenByExtends($templateId, $layoutName);
+        // 이름만 읽는다 — 자식 본문을 재귀 내내 들고 있지 않는다.
+        $children = $this->layoutRepository->getChildNamesByExtends($templateId, $layoutName);
 
         // 3. 자식 레이아웃들의 캐시 재귀적으로 삭제
-        foreach ($children as $child) {
-            $this->clearDependentLayoutsCache($templateId, $child->name);
+        foreach ($children as $childName) {
+            $this->clearDependentLayoutsCache($templateId, $childName, $visited);
         }
 
-        if ($children->isNotEmpty()) {
+        if ($children !== []) {
             Log::info('자식 레이아웃 캐시 재귀적 무효화', [
                 'template_id' => $templateId,
                 'parent_layout' => $layoutName,
-                'children_count' => $children->count(),
+                'children_count' => count($children),
             ]);
         }
 
         // After 훅 - 재귀적 캐시 무효화 후
-        HookManager::doAction('core.layout.after_dependent_cache_clear', $templateId, $layoutName, $children->count());
+        HookManager::doAction('core.layout.after_dependent_cache_clear', $templateId, $layoutName, count($children));
     }
 
     /**
