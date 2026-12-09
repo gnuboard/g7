@@ -184,6 +184,49 @@ class SeedDeployFragmentLedgerTest extends TestCase
     }
 
     /**
+     * 폴더 링크는 서비스·스텝 **양쪽**이 따라 내려가지 않는다 (링크 순환).
+     *
+     * 서비스 씨앗기의 `File::allFiles()` 는 링크 폴더로 내려가지 않는데, 스텝은 `is_dir()` 만 보고 재귀해 상위로
+     * 되돌아가는 링크(`deploy/loop -> ..`)를 따라 사이트 전체를 링크 해석 한도까지 거듭 해시했다 — 코어 업데이트가
+     * 시간 초과로 끝나고 원장에 `loop/deploy/…` 가짜 키가 쌓인다.
+     *
+     * 리눅스 호스팅 결함이다. Windows 는 권한 없이 심볼릭 링크를 만들 수 없어 이 PC 에서는 건너뛰고, 되돌림 red 는
+     * WSL 리눅스 실제 symlink 로 잰다.
+     *
+     * @scenario deploy_fragment_ledger=absent, deploy_fragment_state=unmodified
+     *
+     * @effects deploy_fragment_ledger_can_be_seeded_from_disk_without_touching_preserved_fragments
+     *
+     * @return void 반환값 없음
+     */
+    public function test_directory_links_are_not_followed_by_the_step(): void
+    {
+        $deployDir = $this->sandbox.DIRECTORY_SEPARATOR.'deploy';
+        File::put($deployDir.DIRECTORY_SEPARATOR.'nginx'.DIRECTORY_SEPARATOR.'g7-layout2.conf', "# nginx\n");
+        $link = $deployDir.DIRECTORY_SEPARATOR.'loop';
+
+        if (! @symlink($this->sandbox, $link)) {
+            $this->markTestSkipped('symlink 생성 실패 (Windows SeCreateSymbolicLink 권한 부족) — 되돌림 red 는 WSL 프로브');
+        }
+
+        try {
+            $ledgerPath = storage_path('app'.DIRECTORY_SEPARATOR.'core-update'.DIRECTORY_SEPARATOR.CoreUpdateService::DEPLOY_FRAGMENT_LEDGER);
+
+            $added = (new CoreUpdateService)->seedDeployFragmentLedger($this->sandbox);
+            $this->assertSame(['nginx/g7-layout2.conf'], $added, '서비스 씨앗기가 링크 폴더를 따라 내려갔다');
+
+            File::delete($ledgerPath);
+            (new SeedDeployFragmentLedger)->run(new UpgradeContext('7.1.3', '7.2.0', '7.2.0'));
+
+            $fromStep = json_decode((string) File::get($ledgerPath), true);
+            $this->assertSame(['nginx/g7-layout2.conf'], array_keys($fromStep), '스텝이 링크 폴더를 따라 내려가 가짜 키를 원장에 넣었다');
+        } finally {
+            // 샌드박스 정리가 링크를 따라가지 않게 링크부터 지운다(Windows 는 폴더 링크를 rmdir 로 지운다).
+            @unlink($link) || @rmdir($link);
+        }
+    }
+
+    /**
      * 스텝 파일은 원장 이름·사이드카 접미사를 서비스 상수와 **같은 값**으로 갖는다.
      *
      * 경로 C 규율로 리터럴을 둘 수밖에 없다 — 그 리터럴이 서비스 상수와 갈리면 위 대조는 빈 원장끼리

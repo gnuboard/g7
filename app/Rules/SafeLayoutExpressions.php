@@ -2,6 +2,7 @@
 
 namespace App\Rules;
 
+use App\Rules\Concerns\GuardsLayoutTraversalDepth;
 use App\Support\TrustedScriptHosts;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -29,6 +30,8 @@ use Illuminate\Contracts\Validation\ValidationRule;
  */
 class SafeLayoutExpressions implements ValidationRule
 {
+    use GuardsLayoutTraversalDepth;
+
     /**
      * 위험 표현식 토큰 패턴 (문자열 값 대상)
      *
@@ -108,6 +111,11 @@ class SafeLayoutExpressions implements ValidationRule
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if (! is_array($value)) {
+            return;
+        }
+
+        // 재귀로 훑기 전에 깊이 상한을 본다 — 같은 요청의 구조 규칙과 한 상한을 공유한다.
+        if ($this->rejectsExcessiveDepth($value, $fail)) {
             return;
         }
 

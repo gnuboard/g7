@@ -15,6 +15,7 @@ use App\Models\Template;
 use App\Rules\AllowedTemplateFileType;
 use App\Support\CustomAssets;
 use App\Support\ExecutionEnvironment;
+use App\Support\FatalSafeLockRegistry;
 use App\Support\LocaleTag;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
@@ -168,6 +169,9 @@ class ExtensionStaticCacheService
             return false;
         }
 
+        // 치명 종료(메모리 고갈 등)에는 finally 가 돌지 않는다 — 게시 잠금이 남지 않게 종료 함수에 맡겨 둔다.
+        FatalSafeLockRegistry::trackLock($lock, self::LOCK_PREFIX.$version);
+
         try {
             // 락 대기 중 다른 프로세스가 완료했을 수 있다 (멱등 재확인)
             unset($this->publishedMemo[$version]);
@@ -178,6 +182,7 @@ class ExtensionStaticCacheService
             return $this->publishVersion($version);
         } finally {
             $lock->release();
+            FatalSafeLockRegistry::untrack(self::LOCK_PREFIX.$version);
         }
     }
 

@@ -249,6 +249,8 @@ CRUD 동작을 바꾸고 싶으면 이 셋 중 하나를 잡습니다.
 2. **자리 열기** — 페이지가 붙을 화면 레이아웃(자기 확장의 화면이면 그 레이아웃, 템플릿 화면이면 템플릿)이나, 남의 화면에
    붙는 자기 레이아웃 조각(`resources/extensions/*.json` 의 `components` 안) 에 자리 키와 같은 이름의 확장점을 둡니다.
    관리 화면의 「찾지 못했습니다」 판정은 활성 사용자 템플릿 레이아웃과 그 템플릿에 붙은 켜진 조각을 함께 봅니다.
+   조각은 한 번에 다 싣지 않고 묶음으로 흘려 읽으며 등록된 자리마다 열렸는지만 남깁니다 — 조각이 많은 사이트에서도
+   관리 화면이 메모리 한도에 걸리지 않게 하기 위해서입니다.
 
    ```html
    <extension-point name="acme_event_content" data-ref="acme_event_content_slot"><default/></extension-point>

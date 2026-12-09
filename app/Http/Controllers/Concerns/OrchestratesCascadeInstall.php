@@ -84,6 +84,17 @@ trait OrchestratesCascadeInstall
     }
 
     /**
+     * 연쇄 설치 한 건(의존 → 연동 → 본체)을 감싸, 그 동안 요청된 캐시 재생성을 끝에 캐시마다 한 번만 굽게 합니다.
+     *
+     * @param  callable(): mixed  $work  감쌀 설치 작업
+     * @return mixed 작업의 반환값
+     */
+    protected function withCoalescedCacheRebuilds(callable $work): mixed
+    {
+        return CascadeInstallOrchestrator::coalesceCacheRebuilds($work);
+    }
+
+    /**
      * 사용자가 선택한 의존 확장을 사전 설치하고 활성화합니다.
      *
      * 본문은 관리자 화면·artisan 공통 서비스(CascadeInstallOrchestrator)가 소유한다 — 의존 확장이 먼저 오도록

@@ -29,6 +29,7 @@ use App\Models\Analytics\AnalyticsArchiveRun;
 use App\Models\Analytics\AnalyticsConversion;
 use App\Models\Analytics\AnalyticsVisit;
 use App\Services\Analytics\Concerns\BroadcastsRunProgress;
+use App\Support\FatalSafeLockRegistry;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -195,6 +196,10 @@ class ArchiveService
             return $this->recordSkipped($runType, $date, $options, ArchiveSkipReason::Locked->label());
         }
 
+        // 1시간 잠금이다 — 치명 종료(메모리 고갈 등)에는 finally 가 돌지 않으므로 종료 함수에 맡겨 둔다.
+        // 그대로 남으면 그날 집계가 1시간 동안 「잠김」으로 건너뛰어진다.
+        FatalSafeLockRegistry::trackLock($lock, self::lockKey($date));
+
         $run = isset($options['run_id']) ? $this->runs->findById((int) $options['run_id']) : null;
 
         if ($run === null) {
@@ -278,6 +283,7 @@ class ArchiveService
             }
         } finally {
             $lock->release();
+            FatalSafeLockRegistry::untrack(self::lockKey($date));
         }
 
         return $run->refresh();

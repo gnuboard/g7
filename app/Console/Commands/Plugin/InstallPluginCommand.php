@@ -101,18 +101,27 @@ class InstallPluginCommand extends Command
             // 플러그인 설치
             $vendorMode = VendorMode::fromStringOrAuto((string) $this->option('vendor-mode'));
 
-            // 의존 확장 확인 — --with-dependencies 면 같은 vendor 방식으로 함께 설치·활성화 (관리자 설치 창과 같은 서비스)
-            if (! $this->runCascadeDependencies('plugin', $identifier, $vendorMode)) {
-                return Command::FAILURE;
-            }
+            // 의존 → 본체를 굽기 합치기로 감싼다 (관리자 설치 창과 같은 범위 — 캐시마다 한 번만 굽는다)
+            $result = $this->withCoalescedCacheRebuilds(function () use ($identifier, $vendorMode, $force): ?bool {
+                // 의존 확장 확인 — --with-dependencies 면 같은 vendor 방식으로 함께 설치·활성화 (관리자 설치 창과 같은 서비스)
+                if (! $this->runCascadeDependencies('plugin', $identifier, $vendorMode)) {
+                    return null;
+                }
 
-            $onProgress = $this->createProgressCallback(PluginManager::INSTALL_STEPS);
-            try {
-                $result = $this->pluginManager->installPlugin($identifier, $onProgress, $vendorMode, $force);
-                $this->finishProgress();
-            } catch (\Exception $e) {
-                $this->finishProgress();
-                throw $e;
+                $onProgress = $this->createProgressCallback(PluginManager::INSTALL_STEPS);
+                try {
+                    $installed = $this->pluginManager->installPlugin($identifier, $onProgress, $vendorMode, $force);
+                    $this->finishProgress();
+                } catch (\Exception $e) {
+                    $this->finishProgress();
+                    throw $e;
+                }
+
+                return $installed;
+            });
+
+            if ($result === null) {
+                return Command::FAILURE;
             }
 
             if ($result) {

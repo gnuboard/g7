@@ -1587,6 +1587,20 @@ class SettingsService
      */
     public function setSetting(string $key, mixed $value): bool
     {
+        // 저장 뒤 훅이 다른 키를 이어 저장하면(비밀번호 만료 켜기 → 시작일 기록) 저장마다 config 캐시를 다시 구웠다 —
+        // 굽기마다 일회용 앱이 쌓이므로 한 번의 저장은 끝에 한 번만 굽는다.
+        return ConfigCacheHelper::deferRebuilds(fn (): bool => $this->storeSingleSetting($key, $value));
+    }
+
+    /**
+     * 단일 설정 값을 저장하고 그 키에 해당하는 부수효과를 수행합니다 ({@see setSetting()} 본체).
+     *
+     * @param  string  $key  설정 키 (원본 저장소 키)
+     * @param  mixed  $value  저장할 값
+     * @return bool 저장 성공 여부
+     */
+    private function storeSingleSetting(string $key, mixed $value): bool
+    {
         // Before 훅
         HookManager::doAction('core.settings.before_set', $key, $value);
 

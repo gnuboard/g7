@@ -203,6 +203,7 @@ return [
         'components_or_slots_required' => '継承レイアウトは components または slots のいずれかが必要です。',
         'component_must_be_array' => 'components[:index] は配列である必要があります。',
         'max_depth_exceeded' => 'コンポーネントネスト深度が最大許容深度(:max)を超えています。',
+        'max_traversal_depth_exceeded' => 'レイアウトデータの入れ子が深すぎます。最大 :max 段階まで許可されます。',
         'component_required_field_missing' => 'components[:index] に必須フィールド \':field\' がありません。',
         'component_field_must_be_string' => 'components[:index].componentは文字列である必要があります。',
         'component_name_must_be_string' => 'components[:index].nameは文字列である必要があります。',

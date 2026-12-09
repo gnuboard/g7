@@ -1099,6 +1099,11 @@ modals:
 - `openModal` — 확인 다이얼로그
 - `setState` — 선택된 확장 정보 저장
 
+**상단 안내 배너** (모듈·플러그인 목록):
+- 자동 비활성화된 확장(`auto_deactivated_banner` 데이터 소스의 `items`)
+- 미배치 공식 번들(`unplaced_bundled_notice`)
+- 캐시 미생성 경고(코어 7.2.2) — 같은 `auto_deactivated_banner` 응답의 `bootstrap_cache.unavailable` 이 비어 있지 않을 때만 그린다. 메모리가 모자라거나 굽기가 실패해 라우트·설정 캐시가 없는 상태이며, 항목마다 사유(`insufficient_memory` 면 한도를 넣은 `$t('…reason_insufficient_memory', {limit})`, 그 밖은 `reason_other`)와 서버에서 한 번 실행할 명령(`copyMarkupToClipboard` 로 복사)을 보인다. 닫기 단추는 없다 — 캐시가 다시 구워지거나 운영자가 안내된 명령을 실행하면 서버가 표식을 지워 사라진다. 좁은 화면(`portable`)에서는 명령 칸이 한 줄을 다 쓰고(`class-merge="flex-none w-full"`) 「복사」가 아래로 내려간다. 두 목록 화면이 같은 배선을 쓴다(쌍둥이)
+
 **특수사항**:
 - 템플릿 관리는 Admin/User 탭 분리 (`_tab_admin.g7.html`, `_tab_user.g7.html`)
 - 레이아웃 편집기 (`admin_template_layout_edit.g7.html`)는 CodeEditor + 실시간 미리보기

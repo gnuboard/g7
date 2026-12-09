@@ -88,19 +88,28 @@ class InstallTemplateCommand extends Command
                 $this->warn('⚠️  '.__('templates.commands.install.force_reinstall', ['template' => $identifier]));
             }
 
-            // 의존 확장 확인 — --with-dependencies 면 함께 설치·활성화 (템플릿은 vendor 없음 → auto)
-            if (! $this->runCascadeDependencies('template', $identifier, VendorMode::Auto)) {
-                return Command::FAILURE;
-            }
+            // 의존 → 본체를 굽기 합치기로 감싼다 (관리자 설치 창과 같은 범위 — 캐시마다 한 번만 굽는다)
+            $result = $this->withCoalescedCacheRebuilds(function () use ($identifier, $force): ?bool {
+                // 의존 확장 확인 — --with-dependencies 면 함께 설치·활성화 (템플릿은 vendor 없음 → auto)
+                if (! $this->runCascadeDependencies('template', $identifier, VendorMode::Auto)) {
+                    return null;
+                }
 
-            // 템플릿 설치
-            $onProgress = $this->createProgressCallback(TemplateManager::INSTALL_STEPS);
-            try {
-                $result = $this->templateManager->installTemplate($identifier, $onProgress, $force);
-                $this->finishProgress();
-            } catch (\Exception $e) {
-                $this->finishProgress();
-                throw $e;
+                // 템플릿 설치
+                $onProgress = $this->createProgressCallback(TemplateManager::INSTALL_STEPS);
+                try {
+                    $installed = $this->templateManager->installTemplate($identifier, $onProgress, $force);
+                    $this->finishProgress();
+                } catch (\Exception $e) {
+                    $this->finishProgress();
+                    throw $e;
+                }
+
+                return $installed;
+            });
+
+            if ($result === null) {
+                return Command::FAILURE;
             }
 
             if ($result) {

@@ -551,11 +551,19 @@ class ExtensionMenuSyncHelper
         $owned = [$menu];
         $lifted = [];
         $queue = [$menu];
+        // 방문 기록 — 저장된 parent_id 순환이 있으면 뿌리가 그 순환 안일 때 같은 메뉴를 끝없이 다시 큐에 넣는다
+        // (형제 NotCircularParent·PermissionRepository 와 같은 가드).
+        $seen = [(int) $menu->id => true];
 
         while ($queue !== []) {
             $node = array_shift($queue);
 
             foreach ($this->menuRepository->getChildrenByParent((int) $node->id) as $child) {
+                if (isset($seen[(int) $child->id])) {
+                    continue;
+                }
+                $seen[(int) $child->id] = true;
+
                 $childType = $child->extension_type instanceof ExtensionOwnerType ? $child->extension_type : ExtensionOwnerType::tryFrom((string) $child->extension_type);
                 $sameOwner = $childType === $extensionType && (string) $child->extension_identifier === $extensionIdentifier;
 

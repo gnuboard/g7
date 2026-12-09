@@ -75,7 +75,7 @@ class LayoutDeletionService
     {
         return DB::transaction(function () use ($identifier, $sourceType, $reason): int {
             $ids = [];
-            foreach ($this->layouts->getWithTrashedBySource($identifier, $sourceType) as $row) {
+            foreach ($this->layouts->streamWithTrashedBySource($identifier, $sourceType) as $row) {
                 $this->snapshotLayout($row, $reason);
                 $ids[] = (int) $row->id;
             }
@@ -97,7 +97,7 @@ class LayoutDeletionService
     {
         return DB::transaction(function () use ($templateId, $reason): int {
             $ids = [];
-            foreach ($this->layouts->getWithTrashedByTemplateId($templateId) as $row) {
+            foreach ($this->layouts->streamWithTrashedByTemplateId($templateId) as $row) {
                 $this->snapshotLayout($row, $reason);
                 $ids[] = (int) $row->id;
             }
@@ -138,7 +138,8 @@ class LayoutDeletionService
     {
         return DB::transaction(function () use ($sourceType, $identifier, $reason): int {
             $ids = [];
-            foreach ($this->extensions->getWithTrashedBySource($sourceType, $identifier) as $row) {
+            // 조각 본문도 청크로 흘려 읽는다 — 레이아웃 루프와 같은 규율.
+            foreach ($this->extensions->streamWithTrashedBySource($sourceType, $identifier) as $row) {
                 $this->snapshotExtension($row, $reason);
                 $ids[] = (int) $row->id;
             }
@@ -160,7 +161,8 @@ class LayoutDeletionService
     {
         return DB::transaction(function () use ($templateId, $reason): int {
             $ids = [];
-            foreach ($this->extensions->getWithTrashedByTemplateId($templateId) as $row) {
+            // 조각 본문도 청크로 흘려 읽는다 — 레이아웃 루프와 같은 규율.
+            foreach ($this->extensions->streamWithTrashedByTemplateId($templateId) as $row) {
                 $this->snapshotExtension($row, $reason);
                 $ids[] = (int) $row->id;
             }

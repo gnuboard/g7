@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Privacy\Contracts\PrivacyManualRunnerInterface;
 use App\Privacy\Contracts\PrivacyManualRunReadableInterface;
 use App\Privacy\Contracts\PrivacyManualRunRequiresEnabledInterface;
+use App\Support\FatalSafeLockRegistry;
 use App\Support\SafeExceptionMessage;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -206,6 +207,11 @@ class PrivacyManualRunService
             return 'busy';
         }
 
+        // 치명 종료(메모리 고갈 등)에는 finally 가 돌지 않는다 — 1시간 잠금이 남지 않게 종료 함수에 맡겨 둔다.
+        if ($lock !== null && $lockKey !== null) {
+            FatalSafeLockRegistry::trackLock($lock, $lockKey);
+        }
+
         try {
             if (! $this->runs->updateIfStatus($run->id, PrivacyManualRunStatus::Queued->value, [
                 'status' => PrivacyManualRunStatus::Running->value,
@@ -239,6 +245,9 @@ class PrivacyManualRunService
             }
         } finally {
             $lock?->release();
+            if ($lockKey !== null) {
+                FatalSafeLockRegistry::untrack($lockKey);
+            }
         }
 
         return 'done';

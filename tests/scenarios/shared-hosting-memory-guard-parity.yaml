@@ -1,0 +1,177 @@
+feature: 공유호스팅 메모리 고갈 — 가드 비대칭 결함군
+
+description: |
+  저장소가 이미 위험을 알고 한 곳에 가드를 두었는데 같은 일을 하는 형제 경로가 그 가드를 공유하지
+  않던 결함군이다. 업로드 축소의 픽셀 상한, 레이아웃 본문 전량 적재, 부팅 캐시 굽기 합치기·메모리
+  예산, 치명 종료 시 작업 잠금 해제와 쥔 프로세스가 사라진 잠금 회수(확인 불가면 유지 시간 만료), 레이아웃 저장 형제 규칙의 깊이 상한·DB parent_id
+  순환, 굽지 못한 캐시의 관리자 경고(신규 표면)를 함께 잠근다.
+
+# axis 의미: 케이스 하나가 한 가드(또는 한 표면)의 한 판정을 잠근다. 가드끼리 조합이 성립하지 않는
+# 배타 케이스라 축을 곱하지 않고 case 축 하나로 둔다.
+axes:
+  case:
+    # G1 — 업로드 축소 픽셀 상한
+    - pixel_guard_blocks_oversized_decode
+    - pixel_guard_follows_remaining_memory
+    - pixel_guard_keeps_ordinary_images
+    - pixel_guard_real_gd_shrink
+    - pixel_guard_ignores_thumbnail_policy_cap
+    # G2 — 레이아웃 본문 전량 적재
+    - cache_invalidation_reads_no_body
+    - cache_key_rows_identity_only
+    - streamed_rows_match_full_load
+    - streaming_loads_one_chunk_per_query
+    - fragment_modified_check_chunked
+    - fragment_orphan_cleanup_chunked
+    - fragment_restore_chunked
+    - fragment_force_delete_chunked
+    - fragment_stream_matches_full_load
+    - child_layout_names_carry_no_body
+    - dependent_cache_clear_and_references_hold_no_child_bodies
+    - fragment_base_stash_chunked
+    - cross_template_check_reads_template_ids_only
+    # G4 — 굽기·재스캔 합치기
+    - lock_scope_bakes_once_each
+    - nested_lock_bakes_at_outermost
+    - core_lock_keeps_ordered_bakes
+    - settings_clear_and_optimize_bake_once_each
+    - linter_walks_once_per_document
+    - cascade_install_bakes_once_each
+    - cascade_install_entrypoints_all_wrapped
+    - cascade_install_cli_entrypoints_all_wrapped
+    - single_setting_save_with_chained_save_bakes_once
+    - reset_files_command_bakes_once_each
+    - composer_install_all_bakes_config_once
+    - boot_auto_deactivation_bakes_once_each
+    # G5·H — 치명 종료 잠금
+    - fatal_shutdown_releases_tracked_lock
+    - foreign_owner_lock_left_alone
+    - normal_shutdown_keeps_lock
+    - untracked_lock_kept
+    - next_request_after_fatal_not_refused
+    - leaked_lock_survives_vendor_mode_and_cache_clear_until_ttl
+    - stuck_recovery_sees_free_lock_before_ttl
+    - live_holder_never_reclaimed
+    - unknown_holder_not_reclaimed_by_time
+    - dead_holder_reclaimed_immediately
+    - long_lock_population_tracked
+    - sync_sitemap_job_fatal_releases_unique_lock
+    - queued_sitemap_job_keeps_unique_lock_for_retries
+    - unowned_tracking_never_overrides_owned
+    # G6 — 일회용 앱 메모리 예산
+    - budget_raise_target_locked_512m
+    - budget_boot_cost_curve
+    - budget_reserve_quarter_of_limit
+    - budget_headroom_bakes_in_process
+    - budget_unlimited_in_process
+    - budget_insufficient_never_in_process
+    - budget_child_inherits_temp_output_path
+    - budget_child_gets_memory_limit_flag
+    - budget_subprocess_or_skip_by_resolver
+    - helpers_skip_clears_and_marks
+    # G3 — 재귀 가드
+    - sibling_layout_rules_share_depth_limit
+    - depth_limit_spares_bundled_layouts
+    - permission_tree_parent_cycle_terminates
+    - circular_parent_rule_cycle_terminates
+    - menu_tree_parent_cycle_terminates
+    - layout_inheritance_cycle_cache_clear_terminates
+    - extension_menu_cleanup_parent_cycle_terminates
+    - extension_permission_cleanup_parent_cycle_terminates
+    - board_reply_parent_cycle_terminates
+    - board_reply_tree_unchanged_without_cycle
+    - extension_copy_skips_link_back_to_ancestor
+    # 5회차 — 순회·보관 형제 경로
+    - repair_command_holds_no_decoded_originals
+    - extension_point_self_cycle_terminates
+    - leftover_scan_stops_at_link_cycles
+    - permission_helper_copy_stops_at_link_cycles
+    - owned_layout_rows_stream
+    # 6회차 — 잠금 시험이 없던 가드 · 운영자 안내 점검 명령
+    - check_installed_command_streams_rows
+    - pending_empty_dir_cleanup_skips_links
+    - fragment_source_listing_memoized
+    - language_pack_seed_memoized
+    # 7회차 — 계획이 명시했는데 잠금 시험이 없던 갈래
+    - helpers_subprocess_bakes_in_child_with_raised_limit
+    - lock_scope_bakes_before_releasing_the_lock
+    # 8회차 — 계획이 명시했는데 잠금 시험이 없던 갈래 · 같은 결함군 번들 플러그인
+    - layout_consumers_use_streamed_reads
+    - source_soft_delete_chunked
+    - source_restore_chunked
+    - template_owned_layout_rows_stream
+    - fatal_shutdown_reclaims_time_and_memory
+    - gdpr_menu_role_grant_parent_cycle_terminates
+    # 9회차 — 계획이 명시했는데 잠금 시험이 없던 갈래
+    - real_fatal_exit_releases_tracked_lock
+    - fragment_consumers_use_streamed_reads
+    - override_cache_key_rows_identity_only
+    - marker_records_limit_and_target
+    - banner_copy_button_copies_the_shown_command
+    # 10회차 — 「최초 1회만」 등록 장치
+    - shutdown_function_registered_once
+    # I — 캐시 미생성 경고 (신규 표면)
+    - status_empty_block_when_baked
+    - status_reports_unbaked_cache
+    - extension_banner_source_carries_block
+    - marker_cleared_after_bake
+    - marker_on_failed_bake
+    - marker_resolved_by_operator_bake
+    - banner_reason_translated_with_limit
+    - banner_copy_button_below_on_narrow_screens
+    - block_permission_gate
+    # MemoryLimit 공용 유틸
+    - memory_limit_notation_table
+    - memory_limit_never_lowers
+    - memory_limit_unlimited_untouched
+    - memory_limit_raise_rereads
+    - memory_limit_unreadable_target_skipped
+    - memory_limit_unlimited_headroom_null
+    - memory_limit_decodable_pixels_formula
+    - memory_limit_raise_blocked_when_ini_set_disabled
+    - memory_limit_raise_blocked_when_reread_falls_short
+    - memory_limit_unreadable_left_unchanged
+
+effects:
+  - upload_resize_never_decodes_beyond_memory_budget
+  - layout_queries_omit_body_when_unused
+  - layout_body_reads_are_chunked
+  - bootstrap_cache_bakes_coalesced_per_operation
+  - linter_shares_one_node_walk_per_document
+  - fatal_death_does_not_leave_operation_lock
+  - abandoned_lock_reclaimed_by_heartbeat
+  - fresh_app_boot_respects_memory_budget
+  - layout_rule_recursion_depth_shared
+  - stored_parent_cycles_terminate
+  - extension_copy_stops_at_link_cycles
+  - bootstrap_cache_unavailable_is_reported
+  - memory_limit_reads_and_raises_safely
+  - repair_command_streams_reference_originals
+  - extension_point_injection_stops_at_name_cycles
+  - leftover_scan_stops_at_link_cycles
+  - owned_layout_rows_stream_in_chunks
+  - check_installed_command_streams_rows
+  - pending_cleanup_never_follows_links
+  - repeated_scans_reuse_unchanged_sources
+
+test_files:
+  - tests/Feature/Upload/ImageResizePixelGuardTest.php
+  - tests/Feature/Layout/LayoutQueryContentOmissionTest.php
+  - tests/Feature/Support/CacheBakeCoalescingTest.php
+  - tests/Unit/Support/FatalSafeLockRegistryTest.php
+  - tests/Feature/Extension/ExtensionOperationLockFatalReleaseTest.php
+  - tests/Unit/Support/FreshAppBootBudgetTest.php
+  - tests/Feature/Layout/RecursionGuardParityTest.php
+  - tests/Feature/Api/Admin/SystemExecutionBootstrapCacheTest.php
+  - tests/Unit/Support/MemoryLimitTest.php
+  - tests/Feature/Layout/LayoutExtensionQueryChunkingTest.php
+  - tests/Unit/Support/LongLockFatalReleaseCoverageTest.php
+  - tests/Feature/Support/BootstrapCacheSkipPathTest.php
+  - tests/Feature/Support/GuardParityResidualPathsTest.php
+  - tests/Feature/Support/GuardParityRemainingEntrypointsTest.php
+  - tests/Feature/Support/GuardParityTraversalRetentionTest.php
+  - tests/Feature/Support/GuardParityUnlockedGuardsTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/ReplyParentCycleTest.php
+  - plugins/_bundled/sirsoft-gdpr/tests/Feature/PrivacyMenuCycleGuardTest.php
+  - tests/Feature/Support/GuardParityConsumerStreamingTest.php
+  - templates/_bundled/sirsoft-admin_basic/__tests__/layouts/admin-bootstrap-cache-banner.test.tsx

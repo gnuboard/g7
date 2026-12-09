@@ -84,11 +84,17 @@ class PermissionService
     /**
      * 단일 권한 노드를 포맷팅합니다 (재귀).
      *
+     * DB `parent_id` 를 따라 내려가므로 순환(자기 자신·서로를 부모로 가리킴)이 저장돼 있으면 끝나지 않는다 — 저장소에
+     * 권한 순환 검증이 없다. 형제 `PermissionRepository` 와 같이 방문 기록으로 이미 본 노드는 다시 내려가지 않는다.
+     *
      * @param  Permission  $permission  권한 모델
+     * @param  array<int, true>  $seen  이 경로에서 이미 방문한 권한 ID (재귀 내부용)
      * @return array 포맷된 권한 노드
      */
-    private function formatPermissionNode(Permission $permission): array
+    private function formatPermissionNode(Permission $permission, array $seen = []): array
     {
+        $seen[(int) $permission->id] = true;
+
         $node = [
             'id' => $permission->id,
             'identifier' => $permission->identifier,
@@ -106,12 +112,16 @@ class PermissionService
             // 트리는 역할과 무관하게 공유되므로 비회원 여부는 RoleResource.supports_permission_scope 가 따로 싣는다.
             'scope_supported' => ! empty($permission->resource_route_key) && ! empty($permission->owner_key),
             'children' => [],
-            'leaf_count' => $this->countLeafNodes($permission),
+            'leaf_count' => $this->countLeafNodes($permission, $seen),
         ];
 
         if ($permission->children->isNotEmpty()) {
             foreach ($permission->children as $child) {
-                $node['children'][] = $this->formatPermissionNode($child);
+                if (isset($seen[(int) $child->id])) {
+                    continue;
+                }
+
+                $node['children'][] = $this->formatPermissionNode($child, $seen);
             }
         }
 
@@ -122,17 +132,23 @@ class PermissionService
      * 하위 리프 노드 개수를 계산합니다.
      *
      * @param  Permission  $permission  권한 모델
+     * @param  array<int, true>  $seen  이 경로에서 이미 방문한 권한 ID — 순환 노드는 세지 않는다
      * @return int 리프 노드 개수
      */
-    private function countLeafNodes(Permission $permission): int
+    private function countLeafNodes(Permission $permission, array $seen = []): int
     {
         if ($permission->children->isEmpty()) {
             return 1;
         }
 
+        $seen[(int) $permission->id] = true;
         $count = 0;
         foreach ($permission->children as $child) {
-            $count += $this->countLeafNodes($child);
+            if (isset($seen[(int) $child->id])) {
+                continue;
+            }
+
+            $count += $this->countLeafNodes($child, $seen);
         }
 
         return $count;

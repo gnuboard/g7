@@ -233,6 +233,8 @@ class CoreServiceProvider extends ServiceProvider
 | 7.2.2 | `LayoutRepositoryInterface`·`LayoutExtensionRepositoryInterface` | 시그니처는 같고 동작이 바뀌었다 — 영구 삭제 계열(`forceDelete()`·`deleteByName()`·`forceDeleteBySource()`·`forceDeleteByModule()`·`deleteByTemplateId()`·`deleteBySourceIdentifier()`, 조각 쪽 `forceDeleteRow()`·`forceDeleteBySource()`·`deleteByTemplateId()`)이 버전 이력을 지우지 않고 본 행만 지운다. 이 메서드를 직접 부르는 확장은 위 버전 저장소 메서드를 먼저 부르거나, 코어 `LayoutDeletionService` 를 거친다 |
 | 7.2.2 | `LayoutVersionRepositoryInterface`·`LayoutExtensionVersionRepositoryInterface` | `restoreVersion()` 은 deprecated(7.3.0 제거) — 서비스 경로를 쓴다. 버전 저장소가 부모 행(레이아웃·조각)을 직접 고치는 자리라 계층 규정에 어긋난다. 버전 복원은 `LayoutService::restoreVersion()`·`LayoutExtensionService::restoreExtensionVersion()` 이 한 트랜잭션에서 버전 조회 → 부모 저장소로 본문 교체(lock_version 증가) → 버전 저장소로 새 버전 저장 순으로 한다 |
 | 7.2.2 | `ActivityLogRepositoryInterface` | `create(array $data): ActivityLog` 추가 — 활동 로그 채널 핸들러가 이 메서드로 저장한다 |
+| 7.2.2 | `LayoutRepositoryInterface` | 흘려 읽기 `streamByTemplateIdWithFilter()`·`streamBySourceIdentifier()`·`streamOverridesByTemplateId()`·`streamWithTrashedBySource()`·`streamWithTrashedByTemplateId()`(반환 `LazyCollection`), 본문 없이 읽는 `getChildNamesByExtends()`·`getCacheKeyRowsBySource()`·`getOverrideCacheKeyRowsByTemplateId()` 추가 — 본문을 싣는 다건 조회는 청크로 흘려 읽는다(아래 「본문이 큰 행의 다건 조회」) |
+| 7.2.2 | `LayoutExtensionRepositoryInterface` | 흘려 읽기 `streamBySource()`·`streamTrashedBySource()`·`streamByTemplateId()`·`streamWithTrashedBySource()`·`streamWithTrashedByTemplateId()`·`streamWithoutOriginalContentBySource()`(반환 `LazyCollection`)와 `getTemplateIdsByAttributesAcrossTemplates()` 추가 |
 | 7.1.6 | `IdentityVerificationLogRepositoryInterface` | `findLatestRequestedSince(string $providerId, string $targetHash, string $purpose, \DateTimeInterface $since)`(재요청 대기 판정 — 발송 실패로 끝난 challenge 는 제외), `findByIdForUpdate()`, 조건부 상태 전이 `incrementAttemptsIfAllowed()`·`markVerifiedIfPending()`·`markFailedIfPending()`·`markCancelledIfPending()`·`consumeIfUnconsumed()`·`releaseConsumption()` 추가. `findRecentVerified()` 에 선택 인자 `?string $providerId = null` 추가 |
 | 7.1.6 | `UserRepositoryInterface` | `extendTokenExpiration(int $tokenId, \DateTimeInterface $expiresAt): bool`, `deleteSessionsByUserIds(array $ids, ?string $exceptSessionId = null): int` 추가 |
 | 7.1.6 | `PasswordResetTokenRepositoryInterface` | `deleteMatching(PasswordResetToken $token): int` 추가 |
@@ -1004,6 +1006,14 @@ $version = $this->repository->findVersionByNumber($id, $version);
 // ✅ 관계 자체를 "가장 오래된 1건" 으로 정의해 부모별 1건 보장
 ->with('firstOption')   // hasOne(...)->oldestOfMany()
 ```
+
+### 본문이 큰 행의 다건 조회
+
+레이아웃·레이아웃 조각처럼 한 행이 큰 본문(JSON)을 싣는 표를 여러 건 읽을 때는 모델을 한꺼번에 모으지 않는다. 명령줄 메모리 한도가 작은 호스팅에서 한 요청이 본문 전량을 들고 메모리 고갈로 끝난다.
+
+- 본문이 필요 없으면 본문 컬럼을 고르지 않는다 — 이름·번호·캐시 키만 읽는 전용 메서드를 쓴다(`getChildNamesByExtends()`·`getCacheKeyRowsBySource()` 등).
+- 본문이 필요하면 `StreamsRowsInChunks` 트레이트로 흘려 읽는다 — 기본키를 먼저 고정한 뒤 청크(레이아웃·조각 25행)로 읽어 `LazyCollection` 을 돌려준다. 기본키를 먼저 고정하므로 순회 중에 행을 고치거나 지워도 뒤 청크가 빠지지 않는다.
+- 결과를 다시 배열·컬렉션에 모아 두지 않는다. 개수만 필요하면 `count` 조회를, 존재만 필요하면 `exists` 조회를 쓴다.
 
 ---
 

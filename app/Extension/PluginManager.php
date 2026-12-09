@@ -4423,7 +4423,7 @@ class PluginManager implements PluginManagerInterface
                 }
 
                 // DB에만 있고 파일에 없는 레이아웃 — 이전 판 파일 목록에 있던 이름만 삭제 후보, 운영자 수정본은 keep 에서 남긴다.
-                $existingLayouts = $this->layoutRepository->getByTemplateIdWithFilter($template->id, 'plugin', $identifier);
+                $existingLayouts = $this->layoutRepository->streamByTemplateIdWithFilter($template->id, 'plugin', $identifier);
 
                 foreach ($existingLayouts as $layout) {
                     if (in_array($layout->name, $typeLayoutNames, true)) {
@@ -5136,8 +5136,8 @@ class PluginManager implements PluginManagerInterface
     {
         // 레이아웃 + 이 플러그인의 확장 조각 수정본을 한 목록으로 (§5.9 — 종전 API 목록에는 조각이 없었다)
         return $this->buildModifiedLayoutsReport(
-            $this->layoutRepository->getBySourceIdentifier($identifier, LayoutSourceType::Plugin),
-            $this->layoutExtensionRepository->getBySource(LayoutSourceType::Plugin, $identifier)
+            $this->layoutRepository->streamBySourceIdentifier($identifier, LayoutSourceType::Plugin),
+            $this->layoutExtensionRepository->streamBySource(LayoutSourceType::Plugin, $identifier)
         );
     }
 

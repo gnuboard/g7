@@ -427,18 +427,18 @@ final class LayoutRowSynchronizer
 
         if ($type !== 'templates') {
             $sourceType = $type === 'modules' ? LayoutSourceType::Module : LayoutSourceType::Plugin;
-            $rows = $this->extensions->getWithoutOriginalContentBySource($sourceType, $identifier);
+            $fragmentsByTemplate = [];
 
-            foreach ($rows->groupBy('template_id') as $templateId => $group) {
+            // 레이아웃 루프와 같이 흘려 읽는다 — 조각 본문 전량을 한 번에 들지 않는다.
+            foreach ($this->extensions->streamWithoutOriginalContentBySource($sourceType, $identifier) as $row) {
+                $templateId = (int) $row->template_id;
                 // 템플릿이 사라진 행은 건너뛴다. 조각 컴파일은 템플릿과 무관해 업데이트 1회에 한 번만 한다.
-                $fragments = $this->templates->findById((int) $templateId) !== null ? $reader->fragments($backupPath, $identifier) : [];
+                $fragmentsByTemplate[$templateId] ??= $this->templates->findById($templateId) !== null ? $reader->fragments($backupPath, $identifier) : [];
 
-                foreach ($group as $row) {
-                    $original = $fragments[$row->fragment_key] ?? null;
-                    if ($original !== null && $this->computeContentHash($original) === $row->original_content_hash) {
-                        $this->extensions->saveModelAttributes($row, ['original_content' => $this->encode($original)]);
-                        $filled++;
-                    }
+                $original = $fragmentsByTemplate[$templateId][$row->fragment_key] ?? null;
+                if ($original !== null && $this->computeContentHash($original) === $row->original_content_hash) {
+                    $this->extensions->saveModelAttributes($row, ['original_content' => $this->encode($original)]);
+                    $filled++;
                 }
             }
         }
@@ -663,18 +663,24 @@ final class LayoutRowSynchronizer
      */
     private function rowsOwnedBy(string $type, string $identifier): iterable
     {
+        // 선언한 `iterable` 계약대로 흘려 읽는다 — 종전에는 같은 전량 조회를 두 번 불러 concat 한 컬렉션이라
+        // 레이아웃 수 × 2 만큼의 본문이 한꺼번에 메모리에 올라왔다.
         if ($type === 'templates') {
             $templateId = $this->templates->findByIdentifier($identifier)?->id;
 
+            if ($templateId === null) {
+                return;
+            }
+
             // 템플릿 자기 레이아웃 + 오버라이드 (둘 다 source_type = template). 본문을 싣는 조회를 쓴다 —
             // getByTemplateId() 는 목록용이라 content·original_content 를 고르지 않는다.
-            return $templateId === null
-                ? []
-                : $this->layouts->getByTemplateIdWithFilter((int) $templateId, 'template', null)
-                    ->concat($this->layouts->getByTemplateIdWithFilter((int) $templateId, 'template', $identifier));
+            yield from $this->layouts->streamByTemplateIdWithFilter((int) $templateId, 'template', null);
+            yield from $this->layouts->streamByTemplateIdWithFilter((int) $templateId, 'template', $identifier);
+
+            return;
         }
 
-        return $this->layouts->getBySourceIdentifier($identifier, $type === 'modules' ? LayoutSourceType::Module : LayoutSourceType::Plugin);
+        yield from $this->layouts->streamBySourceIdentifier($identifier, $type === 'modules' ? LayoutSourceType::Module : LayoutSourceType::Plugin);
     }
 
     /**

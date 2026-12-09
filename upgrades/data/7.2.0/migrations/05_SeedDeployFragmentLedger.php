@@ -180,6 +180,12 @@ class SeedDeployFragmentLedger implements DataMigration
             $path = $dir.DIRECTORY_SEPARATOR.$entry;
 
             if (is_dir($path)) {
+                // 폴더 링크로는 내려가지 않는다 — 서비스 씨앗기의 `File::allFiles()` 도 링크 폴더를 따라가지 않는다.
+                // 상위로 되돌아가는 링크(`deploy/x -> ..`)를 따라가면 사이트 전체를 링크 해석 한도까지 거듭 해시한다.
+                if (is_link($path)) {
+                    continue;
+                }
+
                 $this->collect($path, $relativePrefix.$entry.'/', $ledger, $added);
 
                 continue;

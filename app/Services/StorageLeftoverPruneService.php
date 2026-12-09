@@ -12,6 +12,7 @@ use App\Extension\Helpers\StorageLinkHelper;
 use App\Extension\Support\CarriedClassFileLedger;
 use App\Support\ExecutionEnvironment;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 
 /**
  * 스토리지 잔존물 정리 서비스 (`storage:prune-leftovers`)
@@ -609,10 +610,19 @@ class StorageLeftoverPruneService
         }
 
         $found = [];
-        $stack = [$root];
+        // 스택 항목마다 그 폴더까지 지나온 폴더의 실제 경로를 함께 싣는다. `is_dir()` 은 심볼릭 링크를 따라가므로,
+        // 상위 폴더로 되돌아가는 링크(예: `custom/loop -> ..`)를 그대로 쌓으면 같은 트리를 경로 길이 한도까지
+        // 거듭 훑고 같은 잔해를 경로마다 중복으로 모은다(형제 `ExtensionBackupHelper::copyDirectoryWithProgress`
+        // 와 같은 가드). 다른 곳을 가리키는 보통 링크는 종전처럼 따라간다.
+        $stack = [[$root, []]];
 
         while ($stack !== []) {
-            $current = array_pop($stack);
+            [$current, $ancestors] = array_pop($stack);
+
+            $real = realpath($current);
+            if ($real !== false) {
+                $ancestors[$real] = true;
+            }
 
             foreach ((array) @scandir($current) as $entry) {
                 if (! is_string($entry)) {
@@ -626,7 +636,18 @@ class StorageLeftoverPruneService
 
                 if (is_dir($path)) {
                     if (! in_array($entry, self::EXTENSION_SCAN_SKIP_DIRS, true)) {
-                        $stack[] = $path;
+                        $childReal = realpath($path);
+
+                        if ($childReal !== false && isset($ancestors[$childReal])) {
+                            Log::warning('지나온 폴더로 되돌아가는 링크를 건너뜀 — 따라가면 같은 트리를 끝없이 훑는다', [
+                                'link' => $path,
+                                'target' => $childReal,
+                            ]);
+
+                            continue;
+                        }
+
+                        $stack[] = [$path, $ancestors];
                     }
 
                     continue;

@@ -235,6 +235,35 @@
           </button>
         </div>
       </div>
+      <!-- 부팅 캐시 미생성 경고. 메모리 한도가 작은 호스팅에서 확장을 켜고 끌 때 라우트·설정 캐시를 굽지 못하면
+        서버가 표식을 남기고, 자동 비활성화 배너와 같은 응답(bootstrap_cache)으로 실어 보낸다. 사이트는 정상이지만 느리므로
+        운영자가 명령줄에서 한 번 굽도록 명령을 보여 준다. 다음 굽기가 성공하거나 운영자가 그 명령을 실행하면 표식이 지워져 배너가 사라진다(닫기 단추 없음). -->
+      <div data-ref="bootstrap_cache_banner_wrapper" data-if="{{(auto_deactivated_banner?.data?.bootstrap_cache?.unavailable?.length ?? 0) > 0}}" class="alert-warning mb-4" role="alert">
+        <div class="flex-start gap-3">
+          <icon name="exclamation-triangle" class="text-amber-600 dark:text-amber-400 mt-0.5 shrink-0"/>
+          <div class="flex-1 min-w-0">
+            <p data-ref="bootstrap_cache_banner_title" class="text-sm font-medium text-warning-soft mb-2 break-words">$t:extensions.bootstrap_cache_banner.title</p>
+            <div class="row-stack">
+              <div data-each="cache_entry in {{auto_deactivated_banner?.data?.bootstrap_cache?.unavailable ?? []}}" class="text-warning-soft break-words">
+                <p class="text-xs font-medium">{{cache_entry.cache === 'routes' ? '$t:extensions.bootstrap_cache_banner.cache_routes' : '$t:extensions.bootstrap_cache_banner.cache_config'}}</p>
+                <p class="text-xs mb-1">{{cache_entry.reason === 'insufficient_memory' ? $t('extensions.bootstrap_cache_banner.reason_insufficient_memory', {limit: cache_entry.limit ?? '-'}) : $t('extensions.bootstrap_cache_banner.reason_other')}}</p>
+                <p class="text-xs">$t:extensions.bootstrap_cache_banner.command_label</p>
+                <div class="flex flex-wrap items-center gap-2 mt-1">
+                  <code data-ref="bootstrap_cache_banner_command_{{cache_entry.cache}}" class="block flex-1 min-w-0 px-2 py-1 rounded font-mono text-xs overflow-x-auto whitespace-nowrap select-all bg-white text-gray-800 dark:bg-gray-900 dark:text-gray-200"><responsive on="portable" class-merge="flex-none w-full"/>{{cache_entry.command}}</code>
+                  <button type="button" data-ref="bootstrap_cache_banner_copy_{{cache_entry.cache}}" class="shrink-0 text-xs text-warning-soft hover:underline" aria-label="$t:extensions.bootstrap_cache_banner.copy">
+                    <on type="click">
+                      <!-- 안내된 명령을 클립보드에 넣는다. 브라우저가 클립보드를 막으면 거부로 돌아오므로 실패 안내를 띄워
+                           복사된 줄 알고 빈 값을 붙여넣지 않게 한다. -->
+                      <action handler="copyMarkupToClipboard" content="{{cache_entry.command}}" successMessage="$t:extensions.bootstrap_cache_banner.copied" failureMessage="$t:extensions.bootstrap_cache_banner.copy_failed"/>
+                    </on>
+                    <span>$t:extensions.bootstrap_cache_banner.copy</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
       <div data-ref="search_bar_wrapper" class="flex flex-wrap items-center gap-x-4 gap-y-3 mb-6">
         <!-- 갤러리/목록 보기 전환 — 4화면이 같은 저장 키를 공유한다.
              icon-button 은 aria-pressed·title 을 흘려보내지 않으므로(IconButton.tsx)

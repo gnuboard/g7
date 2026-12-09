@@ -5,6 +5,7 @@ namespace App\Rules;
 use App\Contracts\Extension\CacheInterface;
 use App\Extension\Cache\CacheDriverFactory;
 use App\Models\Template;
+use App\Rules\Concerns\GuardsLayoutTraversalDepth;
 use Closure;
 use Illuminate\Contracts\Validation\DataAwareRule;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -19,6 +20,8 @@ use Illuminate\Support\Facades\Log;
  */
 class ComponentExists implements DataAwareRule, ValidationRule
 {
+    use GuardsLayoutTraversalDepth;
+
     /**
      * 검증 데이터 전체
      */
@@ -40,6 +43,11 @@ class ComponentExists implements DataAwareRule, ValidationRule
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if (! is_array($value)) {
+            return;
+        }
+
+        // 재귀로 훑기 전에 깊이 상한을 본다 — 같은 요청의 구조 규칙과 한 상한을 공유한다.
+        if ($this->rejectsExcessiveDepth($value, $fail)) {
             return;
         }
 

@@ -122,6 +122,18 @@ final class LayoutLinter
     private readonly ActionHandlerManifest $handlers;
 
     /**
+     * 지금 lint 중인 문서의 컴포넌트 노드 목록 — lint() 한 번 동안만 산다.
+     *
+     * @var array<int, array<string, mixed>>|null
+     */
+    private ?array $documentNodes = null;
+
+    /**
+     * 전체 트리 노드 순회 횟수 (관측용 — 문서당 1회여야 한다).
+     */
+    private int $nodeWalks = 0;
+
+    /**
      * 레지스트리는 **필수**다 — 기본값을 두면 그것을 안 넘긴 호출부에서 축 ⑧ 이 조용히 꺼지고,
      * 그 침묵은 "위반 0" 과 구분되지 않는다. 컴파일러가 이미 레지스트리를 들고 있으므로 넘기면 된다.
      *
@@ -145,6 +157,10 @@ final class LayoutLinter
     {
         $warnings = [];
 
+        // 노드 목록은 이 문서에 대해 한 번만 만든다 — 규칙 9개가 각자 전체 트리를 다시 훑으면 번들 admin 레이아웃 228개에서
+        // 방문이 374,769 회(1회 순회는 41,641 회)였다(실측). 다음 문서 lint 가 이전 목록을 쓰지 않게 들어올 때 비운다.
+        $this->documentNodes = null;
+
         $this->lintUnregisteredHandlers($json, $context, $path, $warnings);
         $this->lintNesting($json, $context, $path, $warnings);
         $this->lintResponsiveMix($json, $path, $warnings);
@@ -161,6 +177,9 @@ final class LayoutLinter
         $this->lintMixedDebounce($json, $path, $warnings);
         $this->lintEntryOnlyKeys($json, $path, $warnings);
         $this->lintClassMergeBreakpointVariants($json, $path, $warnings);
+
+        // 다 쓴 노드 목록을 들고 있지 않는다 — 린터 인스턴스는 컴파일러가 여러 문서에 재사용한다.
+        $this->documentNodes = null;
 
         return $warnings;
     }
@@ -1159,10 +1178,16 @@ final class LayoutLinter
      */
     private function collectNodes(array $json): array
     {
+        // lint() 안에서는 모든 규칙이 같은 최상위 문서로 부르므로 한 번 만든 목록을 공유한다.
+        if ($this->documentNodes !== null) {
+            return $this->documentNodes;
+        }
+
         $nodes = [];
+        $this->nodeWalks++;
         $this->walkForNodes($json, $nodes);
 
-        return $nodes;
+        return $this->documentNodes = $nodes;
     }
 
     /**

@@ -740,6 +740,9 @@ class PostRepository implements PostRepositoryInterface
         // 모든 하위 답글을 한 번에 가져오기 (재귀 쿼리 대신 반복 방식)
         $allReplies = collect();
         $parentIds = [$postId];
+        // 방문 기록 — 저장된 parent_id 순환(A ↔ B, 이전·직접 수정으로만 생긴다)이 있으면 상세를 연 글이 그 순환 안일 때
+        // 같은 글을 끝없이 다시 읽어 메모리를 고갈시킨다(형제 CommentRepository::addRepliesRecursively 와 같은 가드).
+        $seen = [$postId => true];
 
         while (! empty($parentIds)) {
             $query = Post::query()
@@ -770,10 +773,14 @@ class PostRepository implements PostRepositoryInterface
 
             $extensions?->apply('thread', $query);
 
-            $batch = $query->get();
+            $batch = $query->get()->reject(fn (Post $row): bool => isset($seen[$row->id]))->values();
 
             if ($batch->isEmpty()) {
                 break;
+            }
+
+            foreach ($batch as $row) {
+                $seen[$row->id] = true;
             }
 
             $allReplies = $allReplies->merge($batch);

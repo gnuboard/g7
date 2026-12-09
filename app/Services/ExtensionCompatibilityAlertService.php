@@ -7,6 +7,7 @@ use App\Contracts\Repositories\ModuleRepositoryInterface;
 use App\Contracts\Repositories\PluginRepositoryInterface;
 use App\Contracts\Repositories\TemplateRepositoryInterface;
 use App\Extension\Cache\CacheDriverFactory;
+use App\Support\BootstrapCacheMarker;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
@@ -40,6 +41,18 @@ class ExtensionCompatibilityAlertService
     public function __construct(
         private readonly CacheInterface $cache,
     ) {}
+
+    /**
+     * 부팅 캐시(라우트·config) 미생성 상태 요약 — 확장 목록 상단 배너의 데이터.
+     *
+     * 확장 토글이 메모리 여유 부족·굽기 실패로 캐시를 만들지 못한 상태를 실행 상태 API 와 같은 원천에서 읽는다.
+     *
+     * @return array{unavailable: list<array{cache: string, at: string|null, reason: string, limit: string|null, command: string}>} 요약
+     */
+    public function bootstrapCacheStatus(): array
+    {
+        return BootstrapCacheMarker::summary();
+    }
 
     /**
      * 특정 사용자의 dismiss 된 알림 ID 목록을 조회합니다.

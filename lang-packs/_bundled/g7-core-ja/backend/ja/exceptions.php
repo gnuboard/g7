@@ -84,6 +84,7 @@ return [
     'execution' => [
         'spawn_unavailable' => 'このサーバーでは外部プロセスを実行できません (:reason)。実行モードを確認してください。',
         'spawn_failed' => 'コマンド実行プロセスを開始できませんでした: :command',
+        'child_failed' => ':command の別プロセスが失敗で終了しました (終了コード :code): :output',
     ],
     'layout_markup' => [
         'error_at' => ':file (:line行 :column列): :detail [:code]',

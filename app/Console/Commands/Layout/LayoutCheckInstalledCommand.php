@@ -15,6 +15,7 @@ use App\Extension\Traits\ValidatesLayoutFiles;
 use App\Models\LayoutExtension;
 use App\Models\Template;
 use App\Models\TemplateLayout;
+use App\Repositories\Concerns\StreamsRowsInChunks;
 use App\Services\LayoutExtensionService;
 use App\Services\LayoutMarkupService;
 use App\Services\TemplateService;
@@ -48,7 +49,17 @@ class LayoutCheckInstalledCommand extends Command
 {
     use CollectsFragmentSources;
     use LocalizesDescription;
+    use StreamsRowsInChunks;
     use ValidatesLayoutFiles;
+
+    /**
+     * 레이아웃·조각 행을 한 번에 읽는 개수.
+     *
+     * 행마다 본문과 원본 본문을 싣는다(sirsoft-admin_basic 102행의 본문만 17MB 이상, LayoutRepository 실측). 관리자
+     * 경고가 운영자에게 이 명령을 실행하라고 안내하므로, 명령줄 메모리 한도가 작은 호스팅에서도 끝나야 한다 —
+     * 저장소의 흘려 읽기({@see StreamsRowsInChunks})와 같은 묶음 크기로 읽고 점검한 행은 버린다.
+     */
+    private const ROW_CHUNK = 25;
 
     /**
      * @var string
@@ -201,7 +212,7 @@ class LayoutCheckInstalledCommand extends Command
      */
     private function checkLayouts(Template $template): void
     {
-        $rows = TemplateLayout::query()->where('template_id', $template->id)->orderBy('name')->get();
+        $rows = $this->streamRowsInChunks(TemplateLayout::query()->where('template_id', $template->id), self::ROW_CHUNK, 'name');
 
         foreach ($rows as $row) {
             // layout-assoc-decode-ok: 점검 전용(왕복 대조) — 행을 쓰지 않는다
@@ -227,7 +238,7 @@ class LayoutCheckInstalledCommand extends Command
      */
     private function checkExtensions(Template $template): void
     {
-        $rows = LayoutExtension::query()->where('template_id', $template->id)->orderBy('target_name')->orderBy('fragment_key')->get();
+        $rows = $this->streamRowsInChunks(LayoutExtension::query()->where('template_id', $template->id), self::ROW_CHUNK, ['target_name', 'fragment_key']);
 
         foreach ($rows as $row) {
             $content = is_array($row->content) ? $row->content : [];
