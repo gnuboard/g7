@@ -41,6 +41,9 @@ final class LayoutSourceConvention
         'mergeLayoutSourcesByPriority(',
         'collectLayoutSources(',
         'collectFragmentSources(',
+        // `collectFragmentSources()` 에 디렉토리별 기억 층이 생기면서 짝 접기(.g7.html 우선·짝 1건) 본문이
+        // 이 이름으로 옮겨 갔다 — 기억을 뺀 같은 선택이라, 부르는 코드는 규약을 따르는 것이다(위임 표기).
+        'scanFragmentSources(',
         'loadFragmentDefinitions(',
         'loadFragmentSource(',
         'resolveFragmentSource(',

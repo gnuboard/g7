@@ -112,6 +112,7 @@ class RecursionGuardParityTest extends TestCase
         // 번들 관리자 레이아웃 실측 최대 배열 깊이 27 — 상한이 정상 데이터를 자르지 않는다
         $this->assertFalse(LayoutTraversalDepth::exceeds(self::deepLayout(40)));
 
+        // 읽기만 한다 — 짝 `.json` 은 소스 `.g7.html` 을 굽는 런타임 산출물이고, 상한 판정은 그 컴파일 결과의 깊이를 본다
         $files = glob(base_path('templates/_bundled/sirsoft-admin_basic/layouts/*.json')) ?: [];
         $this->assertNotEmpty($files);
         foreach ($files as $file) {

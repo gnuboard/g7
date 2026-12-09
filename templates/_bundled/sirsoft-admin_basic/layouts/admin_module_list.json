@@ -903,6 +903,7 @@
                                                                         "name": "Button",
                                                                         "actions": [
                                                                             {
+                                                                                "comment": "안내된 명령을 클립보드에 넣는다. 브라우저가 클립보드를 막으면 거부로 돌아오므로 실패 안내를 띄워\n                           복사된 줄 알고 빈 값을 붙여넣지 않게 한다.",
                                                                                 "type": "click",
                                                                                 "handler": "copyMarkupToClipboard",
                                                                                 "params": {

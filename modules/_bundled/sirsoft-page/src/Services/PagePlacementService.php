@@ -80,8 +80,8 @@ class PagePlacementService
     {
         $counts = $this->placements->countsByPosition();
         $registry = $this->registry();
-        // 활성 템플릿과 그 켜진 조각은 자리마다 다시 읽지 않고 한 번만 읽는다
-        $template = $this->activeTemplateContext();
+        // 활성 템플릿과 그 켜진 조각은 자리마다 다시 읽지 않고 한 번만 (흘려) 읽는다
+        $template = $this->activeTemplateContext($registry->keys());
 
         $positions = array_values(array_map(fn (PlacementPositionDefinition $definition) => [
             'key' => $definition->key,
@@ -546,7 +546,7 @@ class PagePlacementService
      * 운영자가 멀쩡한 자리를 고장으로 안다.
      *
      * @param  string  $position  자리 키
-     * @param  array{id: int, extensions: \Illuminate\Support\Collection<int, mixed>}|null  $template  활성 템플릿 문맥(`activeTemplateContext()`), 없으면 null
+     * @param  array{id: int, fragment_positions: array<string, true>}|null  $template  활성 템플릿 문맥(`activeTemplateContext()`), 없으면 null
      * @return bool 있으면 true
      */
     private function inActiveTemplate(string $position, ?array $template): bool
@@ -560,9 +560,7 @@ class PagePlacementService
                 return true;
             }
 
-            // 확장점 조각은 `components` 에, overlay 조각은 `injections[].components` 에 노드를 둔다
-            return $template['extensions']->contains(fn ($extension) => self::opensExtensionPoint($extension->content['components'] ?? [], $position)
-                || self::opensExtensionPoint($extension->content['injections'] ?? [], $position));
+            return isset($template['fragment_positions'][$position]);
         } catch (Throwable $e) {
             Log::warning('페이지 노출 자리가 사이트 템플릿에 있는지 확인하지 못했습니다', ['position' => $position, 'error' => $e->getMessage()]);
 
@@ -571,11 +569,15 @@ class PagePlacementService
     }
 
     /**
-     * 활성 사용자 템플릿과 그 템플릿에 붙은 켜진 레이아웃 확장 조각을 한 번에 읽습니다.
+     * 활성 사용자 템플릿과, 그 템플릿에 붙은 켜진 레이아웃 확장 조각이 여는 자리를 한 번에 읽습니다.
      *
-     * @return array{id: int, extensions: \Illuminate\Support\Collection<int, mixed>}|null 템플릿 ID 와 켜진 조각, 판정할 수 없으면 null
+     * 조각 본문은 청크로 흘려 읽고 자리 판정만 남긴다 — 조각을 전량 적재하면 조각이 많은 사이트에서 메모리 한도가 작은
+     * 호스팅의 관리 화면이 죽는다(저장소의 흘려 읽기판이 있는 조회는 전량판을 쓰지 않는다).
+     *
+     * @param  array<int, string>  $positions  판정할 자리 키 목록
+     * @return array{id: int, fragment_positions: array<string, true>}|null 템플릿 ID 와 조각이 연 자리 집합, 판정할 수 없으면 null
      */
-    private function activeTemplateContext(): ?array
+    private function activeTemplateContext(array $positions): ?array
     {
         try {
             $template = $this->templates->findByIdentifier($this->templates->getActiveTemplateIdentifier('user'));
@@ -583,7 +585,22 @@ class PagePlacementService
                 return null;
             }
 
-            return ['id' => (int) $template->id, 'extensions' => $this->layoutExtensions->getByTemplateId((int) $template->id)];
+            $opened = [];
+            foreach ($this->layoutExtensions->streamByTemplateId((int) $template->id) as $extension) {
+                foreach ($positions as $position) {
+                    // 확장점 조각은 `components` 에, overlay 조각은 `injections[].components` 에 노드를 둔다
+                    if (! isset($opened[$position])
+                        && (self::opensExtensionPoint($extension->content['components'] ?? [], $position)
+                            || self::opensExtensionPoint($extension->content['injections'] ?? [], $position))) {
+                        $opened[$position] = true;
+                    }
+                }
+                if (count($opened) === count($positions)) {
+                    break;
+                }
+            }
+
+            return ['id' => (int) $template->id, 'fragment_positions' => $opened];
         } catch (TemplateNotFoundException) {
             return null;
         } catch (Throwable $e) {

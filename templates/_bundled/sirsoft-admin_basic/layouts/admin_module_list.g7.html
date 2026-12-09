@@ -252,6 +252,8 @@
                   <code data-ref="bootstrap_cache_banner_command_{{cache_entry.cache}}" class="block flex-1 min-w-0 px-2 py-1 rounded font-mono text-xs overflow-x-auto whitespace-nowrap select-all bg-white text-gray-800 dark:bg-gray-900 dark:text-gray-200"><responsive on="portable" class-merge="flex-none w-full"/>{{cache_entry.command}}</code>
                   <button type="button" data-ref="bootstrap_cache_banner_copy_{{cache_entry.cache}}" class="shrink-0 text-xs text-warning-soft hover:underline" aria-label="$t:extensions.bootstrap_cache_banner.copy">
                     <on type="click">
+                      <!-- 안내된 명령을 클립보드에 넣는다. 브라우저가 클립보드를 막으면 거부로 돌아오므로 실패 안내를 띄워
+                           복사된 줄 알고 빈 값을 붙여넣지 않게 한다. -->
                       <action handler="copyMarkupToClipboard" content="{{cache_entry.command}}" successMessage="$t:extensions.bootstrap_cache_banner.copied" failureMessage="$t:extensions.bootstrap_cache_banner.copy_failed"/>
                     </on>
                     <span>$t:extensions.bootstrap_cache_banner.copy</span>
