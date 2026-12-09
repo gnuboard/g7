@@ -44,6 +44,8 @@ axes:
   delete_trigger: [admin, user]
 
 effects:
+  # 게시판 댓글 수 — 게시글 삭제·복원에 따라 다시 센다 (1.3.2)
+  - board_comments_count_follows_post_delete_and_restore
   # 삭제 연쇄 (cascade soft delete)
   - live_comment_cascade_soft_deleted
   - live_attachment_cascade_soft_deleted

@@ -179,7 +179,7 @@ interface OrderRepositoryInterface
      * @param  string|null  $trackingNumber  운송장 번호
      * @return int 변경된 개수
      *
-     * @deprecated 1.4.2 — OrderService::bulkUpdateShipping()(before/after 훅 발행)을 쓴다. 1.5.0 에서 제거
+     * @deprecated 1.4.2 — OrderService::bulkUpdate()(송장 값이 있으면 order.before/after_bulk_shipping_update 발행)를 쓴다. 1.5.0 에서 제거
      */
     public function bulkUpdateShipping(array $ids, ?int $courierId, ?string $trackingNumber): int;
 

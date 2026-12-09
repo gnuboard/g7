@@ -2,6 +2,7 @@
 
 namespace Modules\Sirsoft\Ecommerce\Tests\Feature\Admin;
 
+use App\Extension\HookManager;
 use App\Models\ActivityLog;
 use App\Models\Role;
 use App\Models\User;
@@ -209,7 +210,21 @@ class ManualPaidReactivationRestorationTest extends ModuleTestCase
         $order = $this->cancelThroughAdmin($paid, 'full');
         $this->assertSame(CouponIssueRecordStatus::AVAILABLE, $coupon->fresh()->status);
 
-        $this->reviveBulk([$order->id])->assertOk();
+        // 회수 훅 — 주문·회수한 발급 ID·문맥(reason=reactivation)으로 한 번 (1.4.2)
+        $reclaims = [];
+        $capture = function (...$args) use (&$reclaims) {
+            $reclaims[] = $args;
+        };
+        HookManager::addAction('sirsoft-ecommerce.coupon.after_reclaim', $capture);
+        try {
+            $this->reviveBulk([$order->id])->assertOk();
+        } finally {
+            HookManager::removeAction('sirsoft-ecommerce.coupon.after_reclaim', $capture);
+        }
+        $this->assertCount(1, $reclaims);
+        $this->assertSame((int) $order->id, (int) $reclaims[0][0]->id);
+        $this->assertSame([(int) $coupon->id], $reclaims[0][1]);
+        $this->assertSame(['reason' => 'reactivation'], $reclaims[0][2]);
 
         $coupon->refresh();
         $this->assertSame(CouponIssueRecordStatus::USED, $coupon->status);

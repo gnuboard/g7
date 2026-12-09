@@ -1,0 +1,14 @@
+feature: 게시판 환경설정 저장 — 코어 저장 전 훅 연결 (코어 7.2.2)
+
+description: |
+  `PUT admin/settings` 가 검증 직후·권한 판정 전에 `core.module_settings.before_save(식별자, 값)` 을 내고
+  `core.module_settings.filter_save_data(값, 식별자)` 가 돌려준 값으로 저장한다. 종전에는 운영 저장 경로에서 나지 않았다.
+
+axes:
+  path: [store]
+
+effects:
+  - board_settings_save_fires_before_save_and_uses_filtered_value
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/Admin/BoardSettingsSaveCoreHookTest.php

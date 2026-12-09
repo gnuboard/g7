@@ -51,6 +51,7 @@ use App\Providers\CoreServiceProvider;
 use App\Services\Layout\LayoutDeletionService;
 use App\Services\Layout\TemplateChildrenDeleter;
 use App\Services\LayoutExtensionService;
+use App\Services\LayoutResolverService;
 use App\Services\LayoutService;
 use App\Services\TemplateService;
 use App\Services\TemplateSettingsService;
@@ -2832,6 +2833,14 @@ class TemplateManager implements TemplateManagerInterface
         // components_manifest 숫자 id 변종 (StoreLayoutRequest 가 integer 검증 — 실운영 키)
         $this->cache()->forget("template.{$templateRecord->id}.components_manifest");
         $clearedCount++;
+
+        // 레이아웃 해석 캐시(상속·확장 병합 결과)도 함께 무효화한다 — 종전에는 템플릿 캐시를 비워도 해석 캐시가 남아
+        // 옛 병합 결과가 TTL 까지 나갈 수 있었다. `core.layout_resolver.before/after_all_cache_clear` 가 여기서 난다(7.2.2).
+        try {
+            app(LayoutResolverService::class)->clearAllResolutionCacheByTemplate((int) $templateRecord->id);
+        } catch (\Throwable $e) {
+            Log::warning('레이아웃 해석 캐시 무효화 실패', ['template' => $templateIdentifier, 'error' => $e->getMessage()]);
+        }
 
         // 레이아웃 캐시 삭제 (버전 없는 내부 캐시)
         $clearedCount += $this->clearLayoutCaches($templateIdentifier);

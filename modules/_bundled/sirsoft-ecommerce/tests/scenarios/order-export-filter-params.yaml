@@ -1,0 +1,15 @@
+feature: 주문 내보내기 조건 필터 연결 — order.filter_export_params (1.4.2)
+
+description: |
+  주문 내보내기의 실제 조회(`OrderExportType::query()`)가 첫머리(결제 조건 확장 앞)에서 `sirsoft-ecommerce.order.filter_export_params`
+  를 낸다. 종전에는 이 필터를 내는 `OrderService::getForExport()` 에 호출처가 없어 확장이 내보내기 조건을 바꿀 수 없었다.
+  건수 추정과 작업 생성에서 각 1회씩 불리므로 리스너는 같은 입력에 같은 값을 돌려주게 쓴다.
+
+axes:
+  path: [export_query]
+
+effects:
+  - order_export_query_applies_filter_export_params
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Export/OrderExportFilterParamsTest.php

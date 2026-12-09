@@ -42,6 +42,7 @@ axes:
     - admin_shell_no_inline_style        # 관리자 셸 HTML
     - user_shell_no_inline_style         # 사용자 셸 HTML
     - shell_layer_order_static_file      # 확장 CSS 층 순서 선언이 템플릿 CSS 뒤의 정적 파일 링크(g7-layers*.css)
+    - shell_extension_head_slot_no_inline  # 확장 head 슬롯(core.shell.filter_head_tags) 출력이 meta·link 만, 인라인 0 (공개 #173)
     - standalone_pages_no_inline_style   # 오류 5종·묶음(4xx·5xx)과 402·419·429·IP 제한 403·점검·DB 계정 오류
     # 엔진 런타임 UI
     - error_screen_no_inline_style       # 오류 화면·레이아웃 오류 UI·시스템 배너

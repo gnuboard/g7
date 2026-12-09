@@ -9,7 +9,7 @@
 
 ## 목차
 
-- [코어](#코어) (756)
+- [코어](#코어) (757)
 - [기본 제공 확장](#기본-제공-확장) (19)
 - [사용 중단](#사용-중단)
 - [이름을 조립하는 발화처](#이름을-조립하는-발화처)
@@ -641,6 +641,7 @@
 | `core.settings.test_outbound_proxy_validation_rules` | filter | 2 |  |
 | `core.settings.test_trusted_proxy_validation_rules` | filter | 2 |  |
 | `core.settings.update_validation_rules` | filter | 2 |  |
+| `core.shell.filter_head_tags` | filter | 2 |  |
 | `core.storage.filter_url` | filter | 2 |  |
 | `core.template.activate_validation_rules` | filter | 2 |  |
 | `core.template.deactivate_validation_rules` | filter | 2 |  |

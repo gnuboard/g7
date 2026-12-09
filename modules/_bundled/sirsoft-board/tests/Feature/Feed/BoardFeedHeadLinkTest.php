@@ -160,7 +160,7 @@ class BoardFeedHeadLinkTest extends ModuleTestCase
     }
 
     /**
-     * 구독 선언이 코어 SEO 머리말 슬롯 하나다 — 코어 블레이드를 건드리지 않는다.
+     * 구독 선언이 코어 머리말 슬롯 두 개(봇 SEO·사람 셸)이고 둘 다 필터다 — 코어 블레이드를 건드리지 않는다.
      *
      * @scenario feed=board, use_rss=on
      *
@@ -168,14 +168,76 @@ class BoardFeedHeadLinkTest extends ModuleTestCase
      *
      * @return void 반환값 없음
      */
-    public function test_listener_subscribes_only_to_the_core_seo_slot(): void
+    public function test_listener_subscribes_only_to_the_core_head_slots(): void
     {
         $hooks = BoardFeedHeadLinkListener::getSubscribedHooks();
 
-        $this->assertSame(['core.seo.filter_view_data'], array_keys($hooks));
+        $this->assertSame(['core.seo.filter_view_data', 'core.shell.filter_head_tags'], array_keys($hooks));
         $this->assertSame('addFeedLink', $hooks['core.seo.filter_view_data']['method']);
+        $this->assertSame('addShellFeedLink', $hooks['core.shell.filter_head_tags']['method']);
         // `type` 을 빠뜨리면 기본값이 action 이라 **필터 체인에 등록되지 않는다** — 리스너가 멀쩡한데
         // 머리말에 아무것도 붙지 않는다(2026-12-01 라이브 실측으로 발견, 단위 시험은 초록이었다).
         $this->assertSame('filter', $hooks['core.seo.filter_view_data']['type'] ?? 'action');
+        $this->assertSame('filter', $hooks['core.shell.filter_head_tags']['type'] ?? 'action');
+    }
+
+    /**
+     * 사람 셸 리스너를 호출합니다.
+     *
+     * @param  string  $path  요청 경로
+     * @param  string  $shell  셸 종류
+     * @return array<int, array<string, mixed>> 셸 head 태그 목록
+     */
+    private function shellTags(string $path, string $shell = 'user'): array
+    {
+        return $this->listener->addShellFeedLink([], ['shell' => $shell, 'path' => $path, 'locale' => 'ko', 'templateIdentifier' => 'sirsoft-basic']);
+    }
+
+    /**
+     * 사람 셸: RSS 를 켠 공개 게시판의 목록·상세 경로에 피드 안내 link 가 구조화 태그로 더해진다(봇 화면과 같은 주소·제목).
+     *
+     * @scenario feed=board, use_rss=on
+     *
+     * @effects rss_head_link_announced_for_enabled_public_board
+     *
+     * @return void 반환값 없음
+     */
+    public function test_user_shell_gets_feed_link_for_enabled_public_board(): void
+    {
+        $board = $this->makeBoard(useRss: true, guestReadable: true);
+
+        foreach (['/board/'.$board->slug, '/board/'.$board->slug.'/12'] as $path) {
+            $tags = $this->shellTags($path);
+
+            $this->assertCount(1, $tags, $path);
+            $this->assertSame('link', $tags[0]['tag']);
+            $this->assertSame('alternate', $tags[0]['attrs']['rel']);
+            $this->assertSame('application/rss+xml', $tags[0]['attrs']['type']);
+            $this->assertStringEndsWith('/rss/'.$board->slug.'.xml', parse_url($tags[0]['attrs']['href'], PHP_URL_PATH) ?: '');
+            $this->assertSame($board->getLocalizedName(), $tags[0]['attrs']['title']);
+            $this->assertStringContainsString(e($tags[0]['attrs']['href']), $this->headTags('https://example.test/board/'.$board->slug), '봇 화면과 같은 주소');
+        }
+    }
+
+    /**
+     * 사람 셸: RSS 꺼짐·비회원 읽기 불가 게시판·게시판 밖 경로·관리자 셸에는 안내가 없다.
+     *
+     * @scenario feed=board, use_rss=off
+     *
+     * @effects rss_head_link_absent_when_feed_is_unavailable
+     *
+     * @return void 반환값 없음
+     */
+    public function test_user_shell_gets_no_feed_link_when_unavailable(): void
+    {
+        $off = $this->makeBoard(useRss: false, guestReadable: true);
+        $private = $this->makeBoard(useRss: true, guestReadable: false);
+        $public = $this->makeBoard(useRss: true, guestReadable: true);
+
+        $this->assertSame([], $this->shellTags('/board/'.$off->slug));
+        $this->assertSame([], $this->shellTags('/board/'.$private->slug));
+        $this->assertSame([], $this->shellTags('/shop/products'));
+        $this->assertSame([], $this->shellTags('/'));
+        $this->assertSame([], $this->shellTags('/board/'.$public->slug, 'admin'));
     }
 }

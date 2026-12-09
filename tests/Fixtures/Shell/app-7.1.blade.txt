@@ -41,6 +41,9 @@
              앞에 두면 템플릿 초기화(`*{margin:0}` 등)가 확장 의미 클래스를 이긴다.
              순서 선언은 코어 정적 파일(g7-layers.css)로 싣는다 — 인라인 `<style>` 은 엄격한 스타일 정책에서 막힌다(#163). --}}
         @include('partials.core-styles', ['sheet' => 'layers'])
+
+        {{-- 확장 head 슬롯 (core.shell.filter_head_tags — meta·link 만) --}}
+        @include('partials.shell-extension-head')
     </head>
     <body>
         <!-- React 렌더링 루트 -->

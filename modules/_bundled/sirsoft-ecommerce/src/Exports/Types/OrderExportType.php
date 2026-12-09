@@ -269,6 +269,10 @@ class OrderExportType extends AbstractExportType
      */
     public function query(array $filters, ?array $ids, User $requester, ?CarbonInterface $cutoff): Builder
     {
+        // 확장이 내보내기 조건을 바꾸는 필터 — 결제 조건 확장 앞(1.4.2, 종전에는 호출처 없는 메서드에서만 났다).
+        // 건수 추정(estimate)과 내보내기 작업 생성 때 각 1회씩 불리므로 리스너는 같은 입력에 같은 값을 돌려주게 쓴다.
+        $filters = HookManager::applyFilters('sirsoft-ecommerce.order.filter_export_params', $filters);
+
         // 결제수단 선택지를 목록과 같은 결제 행 조건으로 푼다 — PG 별칭(toss_kakaopay 등)은 코어 값으로 저장된다.
         $filters = $this->paymentMethods->expandOrderListPaymentFilter($filters);
 

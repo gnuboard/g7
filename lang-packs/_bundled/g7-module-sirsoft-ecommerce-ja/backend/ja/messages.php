@@ -56,6 +56,8 @@ return [
         'bulk_stock_updated' => ':count個の商品の在庫が編集されました。',
         'bulk_price_update_failed' => '商品価格の一括変更に失敗しました。',
         'bulk_stock_update_failed' => '商品在庫の一括変更に失敗しました。',
+        'stock_requires_option_edit' => "':name' はアクティブなオプションが複数あるため、商品在庫を直接変更できません。オプション在庫を変更してください。",
+        'stock_requires_option_edit_summary' => '商品 :count件はアクティブなオプションが複数（またはなし）のため、商品在庫を直接変更できません。オプション在庫を変更してください。',
         'stock_mismatch' => '商品在庫（:product_stock）とオプション在庫合計（:option_stock_sum）が一致しません。',
         'bulk_update_success' => '商品 :products_count個、オプション :options_count個が編集されました。',
         'bulk_update_failed' => '一括アップデートに失敗しました。',
@@ -376,6 +378,13 @@ return [
                 'purchase' => '購入ポイント',
                 'admin' => '管理者付与',
                 'signup' => '会員登録ポイント',
+            ],
+            'restore_reason' => [
+                'cancel' => '注文キャンセル',
+                'refund' => '返金',
+                'refund_credit' => '返金のマイレージ支給',
+                'failed_payment' => '決済失敗',
+                'claim_payment' => '追加決済の返金',
             ],
         ],
         'balance_fetched' => 'マイレージ残高を閲覧しました。',
@@ -1377,6 +1386,15 @@ return [
                 'coupon_names' => 'クーポン名(カンマ区切り)',
                 'coupons_url' => 'クーポンボックスURL',
                 'coupons_path' => 'クーポンボックスのパス(サイトアドレスなし)',
+            ],
+            'mileage_restored' => [
+                'amount' => 'マイレージ',
+                'reason_label' => '復元理由(注文キャンセル・返金・返金のマイレージ支給・決済失敗・追加決済の返金)',
+                'mileage_path' => 'マイレージ履歴のパス(サイトアドレスなし)',
+            ],
+            'mileage_expired' => [
+                'amount' => '失効マイレージ',
+                'mileage_path' => 'マイレージ履歴のパス(サイトアドレスなし)',
             ],
             'mileage_earned' => [
                 'amount' => 'マイレージ',

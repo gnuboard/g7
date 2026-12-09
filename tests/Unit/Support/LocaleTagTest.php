@@ -286,4 +286,57 @@ class LocaleTagTest extends TestCase
         $this->assertNull(LocaleTag::firstAcceptLanguageTag(null));
         $this->assertNull(LocaleTag::firstAcceptLanguageTag('  '));
     }
+
+    /**
+     * og:locale 형식(`언어_지역`)으로 바꾼다 — 지역 → 언어별 기본 국가 → 언어 코드 그대로 (공개 #172).
+     *
+     * @effects locale_tag_og_locale_region_form
+     *
+     * @param  string  $input  언어 코드
+     * @param  string  $expected  기대 og:locale
+     * @return void 반환값 없음
+     */
+    #[DataProvider('ogLocaleProvider')]
+    public function test_og_locale(string $input, string $expected): void
+    {
+        $fallback = ['ko' => 'KR', 'en' => 'US', 'ja' => 'JP', 'zh' => 'CN', 'es' => 'ES'];
+
+        $this->assertSame($expected, LocaleTag::ogLocale($input, $fallback));
+    }
+
+    /**
+     * og:locale 입력과 기대값 표.
+     *
+     * @return array<string, array{0: string, 1: string}> 케이스 이름 → [입력, 기대]
+     */
+    public static function ogLocaleProvider(): array
+    {
+        return [
+            'ko' => ['ko', 'ko_KR'],
+            'en' => ['en', 'en_US'],
+            'ja' => ['ja', 'ja_JP'],
+            'region tag' => ['fil-PH', 'fil_PH'],
+            'script tag falls back' => ['zh-Hant', 'zh_CN'],
+            'numeric region falls back' => ['es-419', 'es_ES'],
+            'no mapping' => ['vi', 'vi'],
+            'already og form' => ['en_GB', 'en_GB'],
+            'invalid kept' => ['x-klingon', 'x-klingon'],
+        ];
+    }
+
+    /**
+     * og:locale:alternate 목록은 현재 값을 빼고 지원 목록 순서·중복 없이 만든다.
+     *
+     * @effects locale_tag_og_locale_alternates_exclude_current
+     *
+     * @return void 반환값 없음
+     */
+    public function test_og_locale_alternates(): void
+    {
+        $fallback = ['ko' => 'KR', 'en' => 'US', 'ja' => 'JP'];
+
+        $this->assertSame(['en_US', 'ja_JP'], LocaleTag::ogLocaleAlternates('ko_KR', ['ko', 'en', 'ja'], $fallback));
+        $this->assertSame(['ko_KR', 'ja_JP'], LocaleTag::ogLocaleAlternates('en', ['ko', 'en', 'ja', 'en-US', null], $fallback));
+        $this->assertSame([], LocaleTag::ogLocaleAlternates('ko', ['ko'], $fallback));
+    }
 }

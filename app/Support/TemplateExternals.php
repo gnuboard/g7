@@ -32,7 +32,17 @@ class TemplateExternals
         'dns-prefetch',
         'preload',
         'modulepreload',
+        'icon',
+        'manifest',
+        'meta',
     ];
+
+    /**
+     * 같은 출처(템플릿 자산·`/` 경로)만 허용하는 타입.
+     *
+     * 웹 앱 매니페스트는 문서와 같은 출처여야 브라우저가 설치 대상으로 쓴다.
+     */
+    private const SAME_ORIGIN_ONLY_TYPES = ['manifest'];
 
     private const SCRIPT_POSITIONS = [
         'head',
@@ -81,7 +91,9 @@ class TemplateExternals
                 continue;
             }
 
-            $key = $item['type'].'|'.$item['url'];
+            $key = $item['type'] === 'meta'
+                ? 'meta|'.(isset($item['name']) ? 'name:'.$item['name'] : 'property:'.($item['property'] ?? '')).'|'.($item['media'] ?? '')
+                : $item['type'].'|'.$item['url'];
 
             if (isset($seen[$key])) {
                 continue;
@@ -123,7 +135,7 @@ class TemplateExternals
     }
 
     /**
-     * 외부 리소스 선언에서 `<head>` 에 `<link>` 로 싣는 항목(스타일시트·웹폰트·preload·modulepreload)을 고릅니다.
+     * 외부 리소스 선언에서 `<head>` 에 `<link>` 로 싣는 항목(스타일시트·웹폰트·preload·modulepreload·아이콘·매니페스트)을 고릅니다.
      *
      * @param  array<int, array<string, mixed>>  $externals  정규화된 externals 목록
      * @return array<int, array<string, mixed>> `<link>` 로 출력할 항목 목록
@@ -132,8 +144,39 @@ class TemplateExternals
     {
         return array_values(array_filter(
             $externals,
-            fn (array $external): bool => in_array($external['type'], ['style', 'webfont', 'preload', 'modulepreload'], true)
+            fn (array $external): bool => in_array($external['type'], ['style', 'webfont', 'preload', 'modulepreload', 'icon', 'manifest'], true)
         ));
+    }
+
+    /**
+     * 외부 리소스 선언에서 `<head>` 에 `<meta>` 로 싣는 항목을 고릅니다.
+     *
+     * @param  array<int, array<string, mixed>>  $externals  정규화된 externals 목록
+     * @return array<int, array<string, mixed>> `<meta>` 로 출력할 항목 목록
+     */
+    public static function headMetas(array $externals): array
+    {
+        return array_values(array_filter(
+            $externals,
+            fn (array $external): bool => ($external['type'] ?? null) === 'meta'
+        ));
+    }
+
+    /**
+     * meta 항목 하나를 `<meta>` 태그의 속성 배열로 바꿉니다.
+     *
+     * @param  array<string, mixed>  $external  정규화된 meta 항목
+     * @return array<string, string|bool> 속성 이름 → 값
+     */
+    public static function metaAttributes(array $external): array
+    {
+        $attributes = [];
+        self::appendIfString($attributes, 'name', $external['name'] ?? null);
+        self::appendIfString($attributes, 'property', $external['property'] ?? null);
+        $attributes['content'] = (string) ($external['content'] ?? '');
+        self::appendIfString($attributes, 'media', $external['media'] ?? null);
+
+        return $attributes;
     }
 
     /**
@@ -179,6 +222,12 @@ class TemplateExternals
         if (in_array($external['type'], ['preload', 'modulepreload'], true)) {
             self::appendIfString($attributes, 'type', $external['mimeType'] ?? null);
             self::appendIfString($attributes, 'fetchpriority', $external['fetchpriority'] ?? null);
+        }
+
+        // 아이콘·매니페스트는 실패 표식을 붙이지 않는다 — 실패해도 화면이 깨지지 않아 운영자 배너 대상이 아니다
+        if ($external['type'] === 'icon') {
+            self::appendIfString($attributes, 'sizes', $external['sizes'] ?? null);
+            self::appendIfString($attributes, 'type', $external['mimeType'] ?? null);
         }
 
         return $attributes;
@@ -305,6 +354,11 @@ class TemplateExternals
             return null;
         }
 
+        // meta 는 자산 주소가 없다 — name|property + content 만 받는다
+        if ($type === 'meta') {
+            return self::normalizeMeta($external);
+        }
+
         $resolved = self::resolveUrl($external, $type, $templateIdentifier, $version);
 
         if ($resolved === null) {
@@ -312,6 +366,15 @@ class TemplateExternals
         }
 
         [$url, $isSameOrigin] = $resolved;
+
+        if (in_array($type, self::SAME_ORIGIN_ONLY_TYPES, true) && ! $isSameOrigin) {
+            Log::warning('Template external skipped because this type requires a same-origin url.', [
+                'type' => $type,
+                'url' => $url,
+            ]);
+
+            return null;
+        }
 
         // same-origin 항목에서는 외부 전용 키를 떨어뜨린다 (선언에 남아 있어도 무시)
         if ($isSameOrigin) {
@@ -336,7 +399,13 @@ class TemplateExternals
         self::appendIfAllowed($item, 'integrity', $external['integrity'] ?? null, ['style', 'webfont', 'script', 'preload', 'modulepreload'], $type);
         self::appendIfAllowed($item, 'media', $external['media'] ?? null, ['style', 'webfont'], $type);
         self::appendIfAllowed($item, 'as', $external['as'] ?? null, ['preload'], $type);
-        self::appendIfAllowed($item, 'mimeType', $external['mimeType'] ?? null, ['preload', 'modulepreload'], $type);
+        self::appendIfAllowed($item, 'mimeType', $external['mimeType'] ?? null, ['preload', 'modulepreload', 'icon'], $type);
+
+        if ($type === 'icon' && isset($external['sizes']) && is_string($external['sizes'])
+            && preg_match('/^(?:any|\d{1,4}x\d{1,4})(?: \d{1,4}x\d{1,4})*$/', $external['sizes']) === 1
+        ) {
+            $item['sizes'] = $external['sizes'];
+        }
 
         if (isset($external['referrerpolicy'])
             && is_string($external['referrerpolicy'])
@@ -378,6 +447,49 @@ class TemplateExternals
             $item['position'] = $external['position'] ?? 'before-template';
             $item['async'] = ($external['async'] ?? false) === true;
             $item['defer'] = ($external['defer'] ?? false) === true;
+        }
+
+        return $item;
+    }
+
+    /**
+     * meta 항목을 정규화합니다.
+     *
+     * `name` 또는 `property` 중 하나와 `content` 가 있어야 한다. `http-equiv`·`charset` 은 받지 않는다(응답 헤더를
+     * 흉내 내는 태그라 셸 동작을 바꿀 수 있다).
+     *
+     * @param  array<string, mixed>  $external  원본 항목
+     * @return array<string, mixed>|null 정규화 결과, 유효하지 않으면 null
+     */
+    private static function normalizeMeta(array $external): ?array
+    {
+        if (isset($external['http-equiv']) || isset($external['httpEquiv']) || isset($external['charset'])) {
+            Log::warning('Template external meta skipped because http-equiv/charset is not allowed.');
+
+            return null;
+        }
+
+        $name = $external['name'] ?? null;
+        $property = $external['property'] ?? null;
+        $hasName = is_string($name) && $name !== '';
+        $hasProperty = is_string($property) && $property !== '';
+
+        if ($hasName === $hasProperty || ! is_string($external['content'] ?? null)) {
+            Log::warning('Template external meta skipped because it needs exactly one of name or property and a string content.');
+
+            return null;
+        }
+
+        $item = ['type' => 'meta'];
+        if ($hasName) {
+            $item['name'] = $name;
+        } else {
+            $item['property'] = $property;
+        }
+        $item['content'] = $external['content'];
+
+        if (is_string($external['media'] ?? null) && $external['media'] !== '') {
+            $item['media'] = $external['media'];
         }
 
         return $item;
@@ -547,6 +659,8 @@ class TemplateExternals
             'dns-prefetch' => 'dns-prefetch',
             'preload' => 'preload',
             'modulepreload' => 'modulepreload',
+            'icon' => 'icon',
+            'manifest' => 'manifest',
             default => 'stylesheet',
         };
     }

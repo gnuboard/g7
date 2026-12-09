@@ -2,11 +2,12 @@
 
 namespace Modules\Sirsoft\Ecommerce\Services;
 
+use App\Contracts\UniqueIdServiceInterface;
 use App\Extension\HookManager;
 use App\Helpers\TimezoneHelper;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Modules\Sirsoft\Ecommerce\Enums\SequenceAlgorithm;
 use Modules\Sirsoft\Ecommerce\Enums\SequenceType;
 use Modules\Sirsoft\Ecommerce\Exceptions\SequenceCodeDuplicateException;
@@ -36,8 +37,9 @@ class SequenceService
      * 코드 생성과 이력 삽입이 원자적으로 수행됩니다.
      * UNIQUE 제약조건으로 DB 레벨에서 중복을 방지합니다.
      *
-     * @param SequenceType $type 시퀀스 타입
+     * @param  SequenceType  $type  시퀀스 타입
      * @return string 생성된 코드 (항상 문자열 반환)
+     *
      * @throws SequenceNotFoundException 시퀀스가 없을 때
      * @throws SequenceOverflowException 최대값 도달 시
      * @throws SequenceCodeDuplicateException 코드 중복 시
@@ -124,8 +126,9 @@ class SequenceService
      *
      * 알고리즘에 따라 다른 방식으로 다음 값을 계산합니다.
      *
-     * @param SequenceType $type 시퀀스 타입
+     * @param  SequenceType  $type  시퀀스 타입
      * @return int 다음 시퀀스 값
+     *
      * @throws SequenceNotFoundException 시퀀스가 없을 때
      * @throws SequenceOverflowException 최대값 도달 시
      */
@@ -167,7 +170,7 @@ class SequenceService
      * - 개별 등록: 시간이 지났으면 새 타임스탬프 기준
      * - 일괄 등록: 빠르게 연속 생성 시 시퀀스 증가
      *
-     * @param Sequence $sequence 시퀀스 모델
+     * @param  Sequence  $sequence  시퀀스 모델
      * @return int 다음 시퀀스 값
      */
     protected function calculateHybrid(Sequence $sequence): int
@@ -183,7 +186,7 @@ class SequenceService
      *
      * - 단순히 현재 값에서 증가
      *
-     * @param Sequence $sequence 시퀀스 모델
+     * @param  Sequence  $sequence  시퀀스 모델
      * @return int 다음 시퀀스 값
      */
     protected function calculateSequential(Sequence $sequence): int
@@ -197,7 +200,7 @@ class SequenceService
      * - 날짜가 바뀌면 min_value로 리셋
      * - 같은 날이면 current_value + increment
      *
-     * @param Sequence $sequence 시퀀스 모델
+     * @param  Sequence  $sequence  시퀀스 모델
      * @return int 다음 시퀀스 값
      */
     protected function calculateDaily(Sequence $sequence): int
@@ -218,8 +221,8 @@ class SequenceService
     /**
      * 시퀀스 초기화
      *
-     * @param SequenceType $type 시퀀스 타입
-     * @param array $options 옵션 (algorithm, prefix, pad_length, max_value 등)
+     * @param  SequenceType  $type  시퀀스 타입
+     * @param  array  $options  옵션 (algorithm, prefix, pad_length, max_value 등)
      * @return Sequence
      */
     public function initializeSequence(SequenceType $type, array $options = []): Sequence
@@ -252,9 +255,10 @@ class SequenceService
      * - 중복 시 재시도 (최대 10회)
      * - 주문번호 등 시간 기반 고유 코드에 적합
      *
-     * @param Sequence $sequence 시퀀스 모델
-     * @param SequenceType $type 시퀀스 타입
+     * @param  Sequence  $sequence  시퀀스 모델
+     * @param  SequenceType  $type  시퀀스 타입
      * @return string 생성된 코드
+     *
      * @throws SequenceCodeDuplicateException 최대 재시도 초과 시
      */
     protected function generateTimestampCode(Sequence $sequence, SequenceType $type): string
@@ -268,12 +272,12 @@ class SequenceService
             // audit:allow datetime-display-user-timezone reason: 사람이 읽는 주문번호 날짜 — 사이트 시간대(D3)
             $dateTime = $now->format('Ymd-His');
             $milliseconds = (int) ($now->micro / 1000);
-            $suffix = str_pad((string) $milliseconds, 3, '0', STR_PAD_LEFT) . random_int(0, 9);
+            $suffix = str_pad((string) $milliseconds, 3, '0', STR_PAD_LEFT).random_int(0, 9);
             $code = "{$dateTime}{$suffix}";
 
             // 접두사가 있으면 적용
             if ($sequence->prefix) {
-                $code = $sequence->prefix . $code;
+                $code = $sequence->prefix.$code;
             }
 
             // 중복 확인
@@ -313,8 +317,8 @@ class SequenceService
      * max_history_count가 0보다 크면, 해당 타입의 이력을 최신 N개만 유지하고
      * 나머지를 삭제합니다. 0이면 무제한(삭제 안 함).
      *
-     * @param SequenceType $type 시퀀스 타입
-     * @param int $maxHistoryCount 최대 보관 건수 (0: 무제한)
+     * @param  SequenceType  $type  시퀀스 타입
+     * @param  int  $maxHistoryCount  최대 보관 건수 (0: 무제한)
      * @return void
      */
     protected function cleanupOldCodes(SequenceType $type, int $maxHistoryCount): void
@@ -337,8 +341,8 @@ class SequenceService
      * - 상품 (Hybrid): 1737561235 (타임스탬프 기반, 패딩 없음)
      * - 주문 (Sequential): ORD-00000001 (접두사 + 패딩)
      *
-     * @param Sequence $sequence 시퀀스 모델
-     * @param int $value 시퀀스 값
+     * @param  Sequence  $sequence  시퀀스 모델
+     * @param  int  $value  시퀀스 값
      * @return string 포맷된 코드
      */
     protected function formatCode(Sequence $sequence, int $value): string
@@ -346,7 +350,7 @@ class SequenceService
         // 접두사가 있으면 패딩 적용
         if ($sequence->prefix) {
             $code = str_pad((string) $value, $sequence->pad_length, '0', STR_PAD_LEFT);
-            $code = $sequence->prefix . $code;
+            $code = $sequence->prefix.$code;
         } else {
             // 접두사 없음: 값 그대로 사용 (상품코드 등)
             $code = (string) $value;
@@ -361,7 +365,7 @@ class SequenceService
      * DB 트랜잭션/락 없이 랜덤 문자열을 생성합니다.
      * 중복 방지는 대상 테이블의 UNIQUE 제약조건에 위임합니다.
      *
-     * @param Sequence $sequence 시퀀스 모델
+     * @param  Sequence  $sequence  시퀀스 모델
      * @return string 생성된 NanoID 코드
      */
     protected function generateNanoIdCode(Sequence $sequence): string
@@ -374,40 +378,25 @@ class SequenceService
 
         // 접두사가 있으면 적용
         if ($sequence->prefix) {
-            $code = $sequence->prefix . $code;
+            $code = $sequence->prefix.$code;
         }
 
         return $code;
     }
 
     /**
-     * NanoID 생성 (순수 PHP 구현)
+     * NanoID 생성 — 코어 고유 ID 서비스에 위임합니다.
      *
-     * random_bytes() 기반으로 암호학적으로 안전한 랜덤 문자열을 생성합니다.
-     * Rejection sampling으로 모듈로 편향을 방지합니다.
+     * 종전에는 같은 알고리즘(random_bytes + rejection sampling)을 이 모듈이 따로 들고 있어, 코어 훅
+     * `core.unique_id.before_generate`·`after_generate`(nanoid) 가 운영 경로 어디서도 나지 않았다. 이제 주문·상품 번호의
+     * NanoID 채번이 코어 `UniqueIdServiceInterface::generateNanoId()` 를 지나 그 훅이 난다(코어 7.2.2).
      *
-     * @param int $length 생성할 문자열 길이
-     * @param string $alphabet 사용할 문자 집합
+     * @param  int  $length  생성할 문자열 길이
+     * @param  string  $alphabet  사용할 문자 집합
      * @return string 생성된 NanoID
      */
     protected function generateNanoId(int $length, string $alphabet): string
     {
-        $alphabetSize = strlen($alphabet);
-        // 편향 없는 최대값 (rejection sampling 임계값)
-        $maxValid = 256 - (256 % $alphabetSize);
-
-        $id = '';
-        while (strlen($id) < $length) {
-            $bytes = random_bytes($length - strlen($id));
-            for ($i = 0, $len = strlen($bytes); $i < $len && strlen($id) < $length; $i++) {
-                $byte = ord($bytes[$i]);
-                // 편향 방지: maxValid 이상의 값은 버림
-                if ($byte < $maxValid) {
-                    $id .= $alphabet[$byte % $alphabetSize];
-                }
-            }
-        }
-
-        return $id;
+        return app(UniqueIdServiceInterface::class)->generateNanoId($length, $alphabet);
     }
 }

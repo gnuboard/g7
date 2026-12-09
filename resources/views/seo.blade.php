@@ -13,7 +13,10 @@
     @endif
     <link rel="canonical" href="{{ $canonicalUrl }}">
     {!! $hreflangTags !!}
-    <meta property="og:locale" content="{{ $locale }}">
+    <meta property="og:locale" content="{{ $ogLocale ?? $locale }}">
+    @foreach($ogLocaleAlternates ?? [] as $ogLocaleAlternate)
+    <meta property="og:locale:alternate" content="{{ $ogLocaleAlternate }}">
+    @endforeach
 
     {{-- 코어 설정: 사이트 소유권 확인 --}}
     @if($googleVerification)
@@ -56,6 +59,8 @@
     </script>
     @endif
 
+    {{-- 확장 슬롯: filter_meta 의 extraMetaTags (meta·link 만, 셸 head 슬롯과 같은 허용 규칙) --}}
+    {!! $extraMetaTags ?? '' !!}
     {{-- 확장 슬롯: 커스텀 메타 태그, 스크립트, 스타일 (core.seo.filter_view_data 훅으로 주입) --}}
     {!! $extraHeadTags ?? '' !!}
 </head>

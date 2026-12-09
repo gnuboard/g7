@@ -318,4 +318,45 @@ class TemplateExternalsTest extends TestCase
         $this->assertCount(1, $normalized);
         $this->assertSame('all.inlined.css', TemplateExternals::linkAttributes($normalized[0])['data-g7-external-label'] ?? null);
     }
+
+    /**
+     * icon(url·sizes·mimeType)·manifest(같은 출처만)·meta(name|property + content) 가 정규화되고,
+     * 외부 manifest·http-equiv meta·name/property 둘 다 있는 meta 는 거부된다(공개 #173).
+     *
+     * @scenario asset_class=vendored, outcome=loaded
+     *
+     * @effects template_external_head_icon_manifest_meta
+     *
+     * @return void 반환값 없음
+     */
+    public function test_icon_manifest_meta_types_are_normalized(): void
+    {
+        $externals = TemplateExternals::normalize([
+            ['type' => 'icon', 'url' => '/icons/app-192.png', 'sizes' => '192x192', 'mimeType' => 'image/png'],
+            ['type' => 'icon', 'url' => 'https://cdn.example.com/icon.svg', 'sizes' => 'bogus size'],
+            ['type' => 'manifest', 'url' => '/site.webmanifest'],
+            ['type' => 'manifest', 'url' => 'https://cdn.example.com/site.webmanifest'],
+            ['type' => 'meta', 'name' => 'theme-color', 'content' => '#112233'],
+            ['type' => 'meta', 'property' => 'fb:app_id', 'content' => '1'],
+            ['type' => 'meta', 'name' => 'theme-color', 'content' => 'dup'],
+            ['type' => 'meta', 'http-equiv' => 'refresh', 'content' => '0'],
+            ['type' => 'meta', 'name' => 'a', 'property' => 'b', 'content' => 'c'],
+        ], 'sirsoft-basic');
+
+        $this->assertSame(['type' => 'icon', 'url' => '/icons/app-192.png', 'mimeType' => 'image/png', 'sizes' => '192x192'], $externals[0]);
+        $this->assertSame(['type' => 'icon', 'url' => 'https://cdn.example.com/icon.svg'], $externals[1]);
+        $this->assertSame(['type' => 'manifest', 'url' => '/site.webmanifest'], $externals[2]);
+        $this->assertSame(['type' => 'meta', 'name' => 'theme-color', 'content' => '#112233'], $externals[3]);
+        $this->assertSame(['type' => 'meta', 'property' => 'fb:app_id', 'content' => '1'], $externals[4]);
+        $this->assertCount(5, $externals);
+
+        $links = TemplateExternals::headLinks($externals);
+        $this->assertSame(['icon', 'icon', 'manifest'], array_column($links, 'type'));
+        $this->assertSame(
+            ['rel' => 'icon', 'href' => '/icons/app-192.png', 'sizes' => '192x192', 'type' => 'image/png'],
+            TemplateExternals::linkAttributes($links[0])
+        );
+        $this->assertArrayNotHasKey('data-g7-external', TemplateExternals::linkAttributes($links[2]), '아이콘·매니페스트에는 실패 표식이 없다');
+        $this->assertSame(['name' => 'theme-color', 'content' => '#112233'], TemplateExternals::metaAttributes(TemplateExternals::headMetas($externals)[0]));
+    }
 }

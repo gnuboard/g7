@@ -33,7 +33,9 @@
             "Modules\\Sirsoft\\Ecommerce\\Support\\EcommerceScreenUrl",
             "Modules\\Sirsoft\\Ecommerce\\Helpers\\DeviceDetector",
             "Modules\\Sirsoft\\Ecommerce\\Exceptions\\PaymentAmountMismatchException",
-            "Modules\\Sirsoft\\Ecommerce\\Exceptions\\ExchangeRateSaveException"
+            "Modules\\Sirsoft\\Ecommerce\\Exceptions\\ExchangeRateSaveException",
+            "Modules\\Sirsoft\\Ecommerce\\Exceptions\\InsufficientStockException",
+            "Modules\\Sirsoft\\Ecommerce\\Exceptions\\OptionStockMismatchException"
         ],
         "readonly_models": [
             "Modules\\Sirsoft\\Ecommerce\\Models\\Order",

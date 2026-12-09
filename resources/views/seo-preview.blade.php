@@ -24,7 +24,10 @@
     @endif
     <link rel="canonical" href="{{ $canonicalUrl }}">
     {!! $hreflangTags !!}
-    <meta property="og:locale" content="{{ $locale }}">
+    <meta property="og:locale" content="{{ $ogLocale ?? $locale }}">
+    @foreach($ogLocaleAlternates ?? [] as $ogLocaleAlternate)
+    <meta property="og:locale:alternate" content="{{ $ogLocaleAlternate }}">
+    @endforeach
 
     {{-- 코어 설정: 사이트 소유권 확인 --}}
     @if($googleVerification)

@@ -1,0 +1,24 @@
+feature: 코드 편집기의 동봉본 Monaco 로더 적재
+
+description: |
+  관리자 코드 편집기는 동봉본 Monaco 의 AMD 로더(`loader.js`)를 먼저 심은 뒤 편집기를 띄운다.
+  정적 게시본이 없는 서버에서는 이 파일이 PHP 자산 경로를 거쳐 오며, 한가할 때도 1.0~1.5초가 걸린다
+  (2026-12-08 실측). 로더 스크립트 대기 제한이 3초였을 때 관리자 화면의 다른 요청과 겹쳐 3초를 넘기면
+  다 받기도 전에 「코드 편집기 불러오기에 실패했습니다」 알림과 평문 textarea 로 떨어졌다.
+
+  핵심 명제는 둘이다 — 느리게 오는 로더는 기다린다, 실제로 실패한(error) 로더는 바로 폴백으로 넘긴다.
+
+axes:
+  loader_outcome: [slow_success_pending, error]
+
+axis_notes:
+  loader_outcome: >-
+    slow_success_pending = 스크립트 이벤트가 3초를 넘겨도 아직 오지 않은 상태(느린 자산 서빙).
+    error = 스크립트 error 이벤트(자산 없음·차단). 정상 적재는 기존 `CodeEditor.test.tsx` 가 대역으로 잠근다.
+
+effects:
+  - code_editor_waits_for_slow_loader_script # 로더 스크립트가 3초를 넘겨 와도 폴백으로 떨어지지 않는다
+  - code_editor_falls_back_on_loader_error   # 로더 스크립트가 실패하면 바로 폴백으로 넘어간다
+
+test_files:
+  - templates/_bundled/sirsoft-admin_basic/src/components/composite/__tests__/CodeEditor.slowLoader.test.tsx

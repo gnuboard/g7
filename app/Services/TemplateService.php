@@ -112,6 +112,9 @@ class TemplateService
      *
      * @param  string|null  $type  템플릿 타입 (admin 또는 user)
      * @return array 모든 템플릿 목록
+     *
+     * @deprecated 7.2.2 호출처가 없다(관리자 목록은 페이지네이션 경로를 쓴다). 여기서만 나는 `core.templates.before_list($type)`·
+     *             `after_list($result, $type)`(유형 문자열 모양)는 현재 발화하지 않는다 — 같은 이름의 훅은 페이지네이션 경로에서 필터 배열로 난다.
      */
     public function getAllTemplates(?string $type = null): array
     {
@@ -407,6 +410,9 @@ class TemplateService
      *
      * @param  int  $id  템플릿 ID
      * @return object|null 템플릿 모델 또는 null
+     *
+     * @deprecated 7.2.2 호출처가 없다. `core.templates.before_show`·`after_show` 는 현재 발화하지 않는다(관리자 화면에 템플릿
+     *             상세 조회 경로가 없다).
      */
     public function getTemplateById(int $id): ?object
     {
@@ -789,6 +795,9 @@ class TemplateService
      * @return object 갱신된 템플릿 레코드
      *
      * @throws TemplateOperationException 템플릿을 찾을 수 없을 때
+     *
+     * @deprecated 7.2.2 호출처가 없다(템플릿 정보는 매니페스트가 정하고 화면에서 고치지 않는다). `core.templates.before_update`·
+     *             `filter_update_data`·`after_update` 는 현재 발화하지 않는다.
      */
     public function updateTemplate(int $id, array $data): object
     {

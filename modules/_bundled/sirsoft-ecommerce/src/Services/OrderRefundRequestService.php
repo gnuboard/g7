@@ -16,6 +16,7 @@ use Modules\Sirsoft\Ecommerce\Enums\RefundPriorityEnum;
 use Modules\Sirsoft\Ecommerce\Enums\RefundSourceTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\RefundStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\SequenceType;
+use Modules\Sirsoft\Ecommerce\Enums\StockChangeReason;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderCancellationException;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderClaimException;
 use Modules\Sirsoft\Ecommerce\Models\ClaimReason;
@@ -32,6 +33,7 @@ use Modules\Sirsoft\Ecommerce\Services\Concerns\AppliesRefundBankAccount;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\FiresClaimHooksAfterCommit;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\GuardsClaimFilterResults;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\ReportsClaimRequestUpdate;
+use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeContext;
 use Modules\Sirsoft\Ecommerce\Support\ClaimItemSpecs;
 use Modules\Sirsoft\Ecommerce\Support\SystemActor;
 
@@ -1492,7 +1494,7 @@ class OrderRefundRequestService
 
         // ③ 재고·쿠폰 복원 — D7 「취소·환불은 즉시 복구」 (`stock_restore_on_cancel` 설정 준수는 restoreStock 내부, 실패=중단)
         if ($ownsQuantities) {
-            $this->refundExecutionService->restoreStock($order, $items);
+            $this->refundExecutionService->restoreStock($order, $items, new StockChangeContext(StockChangeReason::REFUND, 'refund', (int) $refund->id));
             $this->refundExecutionService->restoreCoupons($order, $couponRestore);
         }
 

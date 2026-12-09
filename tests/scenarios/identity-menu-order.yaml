@@ -1,0 +1,16 @@
+feature: 메뉴 순서 저장 본인확인 정책 — core.menu.before_update_order 운영 경로 연결 (7.2.2)
+
+description: |
+  관리자 메뉴 관리 화면의 드래그 순서 저장은 `updateMenuOrderWithHierarchy()` 로 간다. 이 경로가 `core.menu.before_update_order`
+  를 내지 않아, 그 훅을 target 으로 본인확인 정책을 걸어도 순서 저장이 통과했다(정책 우회). 이제 스코프 검사 뒤·저장 전에
+  계층 배열(`parent_menus`·`child_menus`·`moved_items`)로 발화한다. ID 목록 경로 `updateMenuOrder()` 와 `after_update_order_flat` 은
+  호출처가 없어 deprecated 다.
+
+axes:
+  case: [menu_order_policy_enforced]
+
+effects:
+  - menu_order_save_fires_before_hook_and_enforces_policy
+
+test_files:
+  - tests/Feature/Identity/MenuOrderIdentityPolicyTest.php

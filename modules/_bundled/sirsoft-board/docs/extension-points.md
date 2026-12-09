@@ -5,11 +5,13 @@
 ## 발행 훅
 
 <!-- @generated:hooks-published START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-발행 훅 174종 / 호출 지점 183곳. 이 중 174종은 `getHooks()` 선언에 없어 소스에서 자동 감지한 것입니다 — 선언에 추가하면 유형과 설명이 함께 실립니다.
+발행 훅 176종 / 호출 지점 185곳. 이 중 176종은 `getHooks()` 선언에 없어 소스에서 자동 감지한 것입니다 — 선언에 추가하면 유형과 설명이 함께 실립니다.
 
 | 훅 이름 | 유형 | 설명 | 발행 위치 |
 |---|---|---|---|
-| `core.module_settings.after_save` | action | — | `src/Http/Controllers/Admin/BoardSettingsController.php:186` |
+| `core.module_settings.after_save` | action | — | `src/Http/Controllers/Admin/BoardSettingsController.php:190` |
+| `core.module_settings.before_save` | action | — | `src/Http/Controllers/Admin/BoardSettingsController.php:141` |
+| `core.module_settings.filter_save_data` | filter | — | `src/Http/Controllers/Admin/BoardSettingsController.php:142` |
 | `sirsoft-board.attachment.after_delete` | action | — | `src/Services/AttachmentService.php:794` |
 | `sirsoft-board.attachment.after_download` | action | — | `src/Services/AttachmentService.php:1226` |
 | `sirsoft-board.attachment.after_link` | action | — | `src/Services/AttachmentService.php:259` 외 1곳 |
@@ -399,6 +401,7 @@ class LanguageBoardListener implements HookListenerInterface
 | `core.search.index_validation_rules` | filter | `SearchPostsListener` | `addValidationRules` | 10 |
 | `core.search.results` | filter | `SearchPostsListener` | `searchPosts` | 10 |
 | `core.seo.filter_view_data` | filter | `BoardFeedHeadLinkListener` | `addFeedLink` | 10 |
+| `core.shell.filter_head_tags` | filter | `BoardFeedHeadLinkListener` | `addShellFeedLink` | 10 |
 | `core.thumbnail.filter_source_providers` | filter | `ThumbnailServingListener` | `addSourceProviders` | 10 |
 | `core.thumbnail.filter_url_patterns` | filter | `ThumbnailServingListener` | `addUrlPatterns` | 10 |
 | `core.user.before_delete` | action (미선언) | `UserDeleteCleanupListener` | `handleUserDelete` | 20 |
@@ -462,10 +465,12 @@ class LanguageBoardListener implements HookListenerInterface
 | `sirsoft-board.post.after_create` | action (미선언) | `SeoBoardCacheListener` | `onPostCreate` | 20 |
 | `sirsoft-board.post.after_create` | action (미선언) | `SeoBoardRegenerateListener` | `onPostChange` | 20 |
 | `sirsoft-board.post.after_delete` | action (미선언) | `BoardActivityLogListener` | `handlePostAfterDelete` | 20 |
+| `sirsoft-board.post.after_delete` | action (미선언) | `BoardCommentsCountSyncListener` | `syncCommentsCountForPost` | 10 |
 | `sirsoft-board.post.after_delete` | action (미선언) | `BoardPostsCountSyncListener` | `syncPostsCount` | 10 |
 | `sirsoft-board.post.after_delete` | action (미선언) | `PostReplySyncListener` | `syncRepliesCount` | 10 |
 | `sirsoft-board.post.after_delete` | action (미선언) | `SeoBoardCacheListener` | `onPostDelete` | 20 |
 | `sirsoft-board.post.after_restore` | action (미선언) | `BoardActivityLogListener` | `handlePostAfterRestore` | 20 |
+| `sirsoft-board.post.after_restore` | action (미선언) | `BoardCommentsCountSyncListener` | `syncCommentsCountForPost` | 10 |
 | `sirsoft-board.post.after_restore` | action (미선언) | `BoardPostsCountSyncListener` | `syncPostsCount` | 10 |
 | `sirsoft-board.post.after_restore` | action (미선언) | `PostReplySyncListener` | `syncRepliesCount` | 10 |
 | `sirsoft-board.post.after_restore` | action (미선언) | `SeoBoardCacheListener` | `onPostUpdate` | 20 |
@@ -598,8 +603,8 @@ Post CRUD 를 재사용하는 위임 지점입니다 — 이커머스가 훅을 
 |---|---|---|---|---|
 | `ActivityLogDescriptionResolver` | 1개 | 명시 등록 | ✅ | `src/Listeners/ActivityLogDescriptionResolver.php` |
 | `BoardActivityLogListener` | 34개 | 명시 등록 | ✅ | `src/Listeners/BoardActivityLogListener.php` |
-| `BoardCommentsCountSyncListener` | 4개 | 명시 등록 | ✅ | `src/Listeners/BoardCommentsCountSyncListener.php` |
-| `BoardFeedHeadLinkListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/BoardFeedHeadLinkListener.php` |
+| `BoardCommentsCountSyncListener` | 6개 | 명시 등록 | ✅ | `src/Listeners/BoardCommentsCountSyncListener.php` |
+| `BoardFeedHeadLinkListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/BoardFeedHeadLinkListener.php` |
 | `BoardNewSyncListener` | 3개 | 명시 등록 | ✅ | `src/Listeners/BoardNewSyncListener.php` |
 | `BoardNotificationChannelListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/BoardNotificationChannelListener.php` |
 | `BoardNotificationDataListener` | 3개 | 명시 등록 | ✅ | `src/Listeners/BoardNotificationDataListener.php` |

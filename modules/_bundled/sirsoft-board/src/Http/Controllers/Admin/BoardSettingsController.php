@@ -137,6 +137,10 @@ class BoardSettingsController extends AdminBaseController
         try {
             $settings = $request->validatedSettings();
 
+            // 저장 전 코어 훅 — 쓰기 **전에** 발화하고, 필터가 돌려준 값으로 저장한다(7.2.2 — 종전에는 이 경로에서 나지 않았다)
+            HookManager::doAction('core.module_settings.before_save', 'sirsoft-board', $settings);
+            $settings = HookManager::applyFilters('core.module_settings.filter_save_data', $settings, 'sirsoft-board');
+
             // 신고 관리 권한의 역할 변경이 상한 밖이면 설정 파일을 쓰기 전에 거부한다 — 설정을 먼저
             // 저장하고 권한 동기화에서 거부하면 요청의 절반만 반영된다.
             if ($request->has('report_permissions')) {

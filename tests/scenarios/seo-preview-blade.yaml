@@ -1,0 +1,28 @@
+feature: 봇 HTML 블레이드(seo·seo-preview) 출력 계약 — SEO 설정 산출물만 미리보기, og:locale·alternate 출력
+
+description: |
+  봇 미리보기 블레이드(`seo-preview.blade.php`)는 검색엔진 탭·레이아웃·모듈/코어 SEO 설정이 산출한 데이터만
+  보여 준다(title·description·keywords·canonical·hreflang·og·twitter·JSON-LD·소유권 확인 메타).
+  body 컴포넌트 마크업·CSS·시스템 기본 메타·Google Analytics 추적 스크립트는 넣지 않는다.
+  두 블레이드(운영 seo·미리보기 seo-preview) 모두 og:locale 은 `ogLocale`(언어_지역), og:locale:alternate 는
+  `ogLocaleAlternates` 목록만큼 내고, `<html lang>` 은 `locale` 그대로다(공개 #172).
+
+  (부채 정리 — 소유 매니페스트가 없던 tests/Feature/Seo/SeoPreviewBladeTest.php 의 원장)
+
+axes:
+  view: [seo, seo_preview]               # 렌더하는 블레이드
+  content: [seo_output, non_seo_output, empty_optional, og_locale]   # 확인하는 출력 묶음
+
+exclusions:
+  - { view: seo, content: seo_output, reason: "운영 seo 블레이드의 SEO 산출물 전체는 seo-renderer-pipeline(SeoRendererTest)이 렌더 경로로 소유한다" }
+  - { view: seo, content: non_seo_output, reason: "운영 seo 블레이드는 body·CSS·시스템 메타를 의도적으로 포함한다 — 미리보기 전용 계약이다" }
+  - { view: seo, content: empty_optional, reason: "선택 출력 생략 조건은 두 블레이드가 같은 @if 를 쓴다 — 미리보기 한쪽으로 고정한다" }
+
+effects:
+  - seo_preview_includes_seo_outputs          # title·description·keywords·canonical·hreflang·og·twitter·JSON-LD·소유권 확인 메타
+  - seo_preview_excludes_non_seo_outputs      # body·CSS·charset/viewport/generator·GA 스크립트 없음
+  - seo_preview_omits_empty_optional_tags     # keywords·JSON-LD 가 비면 태그 없음
+  - seo_blades_render_og_locale_and_alternates   # og:locale=ogLocale, alternate 목록만큼, html lang=locale (공개 #172)
+
+test_files:
+  - tests/Feature/Seo/SeoPreviewBladeTest.php

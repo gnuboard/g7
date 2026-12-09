@@ -6,7 +6,6 @@ use App\Exceptions\SettingsConsoleException;
 use App\Extension\HookManager;
 use App\Extension\PluginManager;
 use App\Extension\Support\ComputedSettingKeys;
-use App\Extension\Template\TemplateSettingsSchema;
 use App\Http\Requests\Admin\UpdatePluginSettingsRequest;
 use App\Http\Requests\Admin\UpdateTemplateSettingsRequest;
 use App\Http\Requests\Settings\SaveSettingsRequest;
@@ -345,6 +344,11 @@ class SettingsConsoleService
         }
 
         $settings = [$category => array_intersect_key((array) $validated[$category], $defaults[$category])];
+
+        // 화면 저장과 같은 저장 전 코어 훅 — 쓰기 전에 발화하고 필터가 돌려준 값으로 저장한다(7.2.2)
+        HookManager::doAction('core.module_settings.before_save', $identifier, $settings);
+        $settings = HookManager::applyFilters('core.module_settings.filter_save_data', $settings, $identifier);
+
         $result = $service->saveSettings($settings);
 
         // 화면 저장과 같은 코어 훅 — 활동 로그·SEO 캐시 무효화 등이 구독한다.

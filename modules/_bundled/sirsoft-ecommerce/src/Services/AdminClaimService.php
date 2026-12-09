@@ -17,6 +17,7 @@ use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\RefundMethodEnum;
 use Modules\Sirsoft\Ecommerce\Enums\RefundStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ReturnStatusEnum;
+use Modules\Sirsoft\Ecommerce\Enums\StockChangeReason;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderClaimException;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderCancel;
@@ -35,6 +36,8 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRefundRepositoryInterf
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderReturnOptionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderReturnRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\FiresClaimHooksAfterCommit;
+use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeContext;
+use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeRecorder;
 use Modules\Sirsoft\Ecommerce\Support\ClaimItemSpecs;
 use Modules\Sirsoft\Ecommerce\Support\ClaimNotificationHooks;
 use Modules\Sirsoft\Ecommerce\Support\ClaimProgressSteps;
@@ -1744,35 +1747,51 @@ class AdminClaimService
         $ids = array_map('intval', $itemIds);
         $restored = [];
 
-        $fresh = DB::transaction(function () use ($claim, $ids, $processedBy, &$restored) {
+        $fresh = DB::transaction(function () use ($claim, $ids, $processedBy, $type, &$restored) {
             $locked = $claim instanceof OrderExchange
                 ? ($this->exchangeRepository->findForUpdate((int) $claim->getKey()) ?? $claim)->load('exchangeOptions.orderOption')
                 : ($this->returnRepository->findForUpdate((int) $claim->getKey()) ?? $claim)->load('returnOptions.orderOption');
 
             $items = $locked instanceof OrderExchange ? $locked->exchangeOptions : $locked->returnOptions;
 
-            foreach ($items as $item) {
-                if ($ids !== [] && ! in_array((int) $item->id, $ids, true)) {
-                    continue;
+            // 수동 재고 복구를 한 묶음으로 — stock.before/after_restore·after_change 를 요청 1회당 한 번 낸다(공개 #174)
+            $stockRecorder = app(StockChangeRecorder::class);
+            $stockFrame = $stockRecorder->open(StockChangeReason::CLAIM_MANUAL_RESTORE, $locked->order);
+
+            try {
+                foreach ($items as $item) {
+                    if ($ids !== [] && ! in_array((int) $item->id, $ids, true)) {
+                        continue;
+                    }
+
+                    if (! $this->isStockRestorable($item)) {
+                        continue;
+                    }
+
+                    $quantity = (int) ($item instanceof OrderExchangeOption ? $item->exchange_quantity : $item->return_quantity);
+
+                    if ($item->orderOption !== null) {
+                        $this->stockService->restoreOptionStockForClaim(
+                            $item->orderOption,
+                            $quantity,
+                            StockChangeContext::claimItem(StockChangeReason::CLAIM_MANUAL_RESTORE, $type, (int) $locked->getKey(), (int) $item->id),
+                        );
+                    }
+
+                    $marks = ['is_stock_restored' => true, 'processed_by' => $processedBy ?? $item->processed_by];
+
+                    $item instanceof OrderExchangeOption
+                        ? $this->exchangeOptionRepository->update($item, $marks)
+                        : $this->returnOptionRepository->update($item, $marks);
+                    $restored[] = ['id' => (int) $item->id, 'quantity' => $quantity];
                 }
+            } catch (\Throwable $stockError) {
+                $stockRecorder->abandon($stockFrame);
 
-                if (! $this->isStockRestorable($item)) {
-                    continue;
-                }
-
-                $quantity = (int) ($item instanceof OrderExchangeOption ? $item->exchange_quantity : $item->return_quantity);
-
-                if ($item->orderOption !== null) {
-                    $this->stockService->restoreOptionStockForClaim($item->orderOption, $quantity);
-                }
-
-                $marks = ['is_stock_restored' => true, 'processed_by' => $processedBy ?? $item->processed_by];
-
-                $item instanceof OrderExchangeOption
-                    ? $this->exchangeOptionRepository->update($item, $marks)
-                    : $this->returnOptionRepository->update($item, $marks);
-                $restored[] = ['id' => (int) $item->id, 'quantity' => $quantity];
+                throw $stockError;
             }
+
+            $stockRecorder->close($stockFrame);
 
             if ($restored === []) {
                 throw OrderClaimException::stockRestoreNotEligible();

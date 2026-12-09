@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\View;
 
+use App\Extension\HookManager;
 use App\Models\Template;
 use App\Services\TemplateService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -273,5 +274,48 @@ class ShellNoInlineStyleTest extends TestCase
         $coreCss = preg_replace('#/\*.*?\*/#s', '', file_get_contents($core));
         $this->assertSame(0, preg_match('/(^|[},])\s*(\*|html|body)\s*[{,]/m', $coreCss), 'g7-core.css 에 전역 선택자가 있다');
         $this->assertStringNotContainsString('@layer', $coreCss);
+    }
+
+    /**
+     * 확장 head 슬롯(core.shell.filter_head_tags)이 meta·link 를 낸 사람·관리자 셸에도 인라인 스타일·인라인 스크립트가 없고,
+     * 필터가 넣은 script·style 은 출력되지 않는다(공개 #173). 확장이 없으면 슬롯 출력은 0 이다.
+     *
+     * @scenario case=shell_extension_head_slot_no_inline
+     *
+     * @effects shell_html_has_no_inline_style
+     *
+     * @return void 반환값 없음
+     */
+    public function test_확장_head_슬롯은_인라인_없이_meta_link_만_낸다(): void
+    {
+        $this->activate('sirsoft-basic');
+        $this->activate('sirsoft-admin_basic');
+
+        $plain = $this->get('/')->assertStatus(200)->getContent();
+        $this->assertStringNotContainsString('x-slot-probe', $plain);
+
+        HookManager::clearFilter('core.shell.filter_head_tags');
+        HookManager::addFilter('core.shell.filter_head_tags', function (array $tags, array $ctx) {
+            $tags[] = ['tag' => 'meta', 'attrs' => ['name' => 'x-slot-probe', 'content' => $ctx['shell']]];
+            $tags[] = ['tag' => 'link', 'attrs' => ['rel' => 'manifest', 'href' => '/probe.webmanifest']];
+            $tags[] = ['tag' => 'style', 'attrs' => ['media' => 'all']];
+            $tags[] = ['tag' => 'script', 'attrs' => ['src' => '/probe.js']];
+
+            return $tags;
+        });
+
+        try {
+            foreach (['user' => '/', 'admin' => '/admin/login'] as $shell => $path) {
+                $html = $this->get($path)->assertStatus(200)->getContent();
+                $head = substr($html, 0, (int) strpos($html, '</head>'));
+
+                $this->assertNoInlineStyle($html, $shell);
+                $this->assertStringContainsString('<meta name="x-slot-probe" content="'.$shell.'">', $head);
+                $this->assertStringContainsString('<link rel="manifest" href="/probe.webmanifest">', $head);
+                $this->assertStringNotContainsString('/probe.js', $html);
+            }
+        } finally {
+            HookManager::clearFilter('core.shell.filter_head_tags');
+        }
     }
 }

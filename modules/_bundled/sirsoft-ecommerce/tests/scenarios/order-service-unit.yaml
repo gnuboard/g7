@@ -40,6 +40,7 @@ effects:
   - order_delete_removes_all_relations
   - bulk_status_update_syncs_options_and_counts
   - bulk_shipping_update_delegates_carrier_and_tracking
+  - bulk_update_fires_status_and_shipping_hooks_separately   # bulkUpdate 가 상태·송장 일괄 훅을 값이 있을 때만, 건수를 따로 세어 낸다 (1.4.2)
   - order_lookup_by_order_number
   - admin_update_pg_fires_approve
   - admin_update_dbank_fires_confirm_deposit

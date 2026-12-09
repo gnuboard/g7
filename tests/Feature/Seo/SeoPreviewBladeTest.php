@@ -15,7 +15,12 @@ use Tests\TestCase;
  */
 class SeoPreviewBladeTest extends TestCase
 {
-    /** 운영 seo.blade.php / seo-preview.blade.php 가 공유하는 $viewData 형태(대표 값) */
+    /**
+     * 운영 seo.blade.php / seo-preview.blade.php 가 공유하는 $viewData 형태(대표 값)를 만듭니다.
+     *
+     * @param  array<string, mixed>  $overrides  덮어쓸 값
+     * @return array<string, mixed> 뷰 변수
+     */
     private function viewData(array $overrides = []): array
     {
         return array_merge([
@@ -40,11 +45,26 @@ class SeoPreviewBladeTest extends TestCase
         ], $overrides);
     }
 
+    /**
+     * 미리보기 블레이드를 렌더합니다.
+     *
+     * @param  array<string, mixed>  $overrides  덮어쓸 뷰 변수
+     * @return string 렌더 결과 HTML
+     */
     private function renderPreview(array $overrides = []): string
     {
         return View::make('seo-preview', $this->viewData($overrides))->render();
     }
 
+    /**
+     * SEO 설정 산출물(title·description·keywords·canonical·hreflang·og·twitter·JSON-LD·소유권 확인 메타)은 포함된다.
+     *
+     * @scenario view=seo_preview, content=seo_output
+     *
+     * @effects seo_preview_includes_seo_outputs
+     *
+     * @return void 반환값 없음
+     */
     public function test_seo_설정_산출물은_포함된다(): void
     {
         $out = $this->renderPreview();
@@ -63,6 +83,15 @@ class SeoPreviewBladeTest extends TestCase
         $this->assertStringContainsString('naver-site-verification', $out);
     }
 
+    /**
+     * SEO 설정 산출물이 아닌 것(body·CSS·시스템 메타·GA 스크립트)은 미리보기에서 빠진다.
+     *
+     * @scenario view=seo_preview, content=non_seo_output
+     *
+     * @effects seo_preview_excludes_non_seo_outputs
+     *
+     * @return void 반환값 없음
+     */
     public function test_seo_설정_산출물이_아닌_것은_제외된다(): void
     {
         $out = $this->renderPreview();
@@ -85,15 +114,92 @@ class SeoPreviewBladeTest extends TestCase
         $this->assertStringNotContainsString('<body', $out);
     }
 
+    /**
+     * keywords 가 비면 keywords 메타를 내지 않는다.
+     *
+     * @scenario view=seo_preview, content=empty_optional
+     *
+     * @effects seo_preview_omits_empty_optional_tags
+     *
+     * @return void 반환값 없음
+     */
     public function test_keywords_없으면_keywords_메타_미출력(): void
     {
         $out = $this->renderPreview(['keywords' => '']);
         $this->assertStringNotContainsString('name="keywords"', $out);
     }
 
+    /**
+     * JSON-LD 가 비면 구조화 데이터 스크립트를 내지 않는다.
+     *
+     * @scenario view=seo_preview, content=empty_optional
+     *
+     * @effects seo_preview_omits_empty_optional_tags
+     *
+     * @return void 반환값 없음
+     */
     public function test_json_ld_없으면_구조화_스크립트_미출력(): void
     {
         $out = $this->renderPreview(['jsonLd' => '']);
         $this->assertStringNotContainsString('application/ld+json', $out);
+    }
+
+    /**
+     * 운영 seo 블레이드: og:locale 은 ogLocale(언어_지역), og:locale:alternate 는 목록만큼, html lang 은 locale 그대로다(공개 #172).
+     *
+     * @scenario view=seo, content=og_locale
+     *
+     * @effects seo_blades_render_og_locale_and_alternates
+     *
+     * @return void 반환값 없음
+     */
+    public function test_운영_블레이드_og_locale_과_alternate_출력(): void
+    {
+        $out = View::make('seo', $this->viewData($this->ogLocaleViewData()))->render();
+
+        $this->assertOgLocaleTags($out);
+        $this->assertStringContainsString('<html lang="ko"', $out);
+        $this->assertStringContainsString('<meta name="theme-color" content="#000">', $out);
+    }
+
+    /**
+     * 미리보기 블레이드: og:locale·alternate 를 운영 블레이드와 같게 낸다(공개 #172).
+     *
+     * @scenario view=seo_preview, content=og_locale
+     *
+     * @effects seo_blades_render_og_locale_and_alternates
+     *
+     * @return void 반환값 없음
+     */
+    public function test_미리보기_블레이드_og_locale_과_alternate_출력(): void
+    {
+        $this->assertOgLocaleTags($this->renderPreview($this->ogLocaleViewData()));
+    }
+
+    /**
+     * og:locale 확인용 뷰 변수를 만듭니다.
+     *
+     * @return array<string, mixed> 덮어쓸 뷰 변수
+     */
+    private function ogLocaleViewData(): array
+    {
+        return [
+            'ogLocale' => 'ko_KR',
+            'ogLocaleAlternates' => ['en_US', 'ja_JP'],
+            'extraMetaTags' => '    <meta name="theme-color" content="#000">'."\n",
+        ];
+    }
+
+    /**
+     * og:locale 1개와 alternate 2개가 출력됐는지 확인합니다.
+     *
+     * @param  string  $out  렌더 결과 HTML
+     * @return void 반환값 없음
+     */
+    private function assertOgLocaleTags(string $out): void
+    {
+        $this->assertStringContainsString('<meta property="og:locale" content="ko_KR">', $out);
+        $this->assertSame(2, substr_count($out, 'property="og:locale:alternate"'));
+        $this->assertStringContainsString('<meta property="og:locale:alternate" content="ja_JP">', $out);
     }
 }

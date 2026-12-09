@@ -6,6 +6,7 @@ use App\Seo\Concerns\LocalizesSeoValues;
 use App\Seo\Concerns\SubstitutesSeoVariables;
 use App\Services\SettingsService;
 use App\Support\AssetUrl;
+use App\Support\LocaleTag;
 use App\Thumbnails\ThumbnailPresetRegistry;
 use App\Thumbnails\ThumbnailUrl;
 
@@ -570,7 +571,14 @@ class SeoMetaResolver
             'image_size_declared' => isset($og['image_width']) || isset($og['image_height']),
             'image_alt' => $this->stripHtml($this->safeEval($og['image_alt'] ?? $og['title'] ?? '', $context)),
             'site_name' => $explicitSiteName !== '' ? $explicitSiteName : $this->resolveLocalizedValue($siteNameFallback),
-            'locale' => $this->safeEval($og['locale'] ?? '', $context) ?: app()->getLocale(),
+            // og:locale 은 `언어_지역`(ko_KR) 형식이다 — 레이아웃 선언값(편집기 「언어」 칸)이 있으면 그대로, 없으면 현재 언어를
+            // 지역 붙은 형식으로 바꾼다(공개 #172). `core.seo.filter_og_data` 로 바꾼 값이 봇 HTML og:locale 에 나간다.
+            'locale' => $this->safeEval($og['locale'] ?? '', $context) ?: LocaleTag::ogLocale(app()->getLocale()),
+            // og:locale:alternate — 현재 언어를 뺀 지원 언어들(같은 형식). 필터로 바꾸거나 비울 수 있다.
+            'locale_alternate' => LocaleTag::ogLocaleAlternates(
+                LocaleTag::ogLocale(app()->getLocale()),
+                (array) config('app.supported_locales', [])
+            ),
             'extra' => is_array($og['extra'] ?? null) ? $og['extra'] : [],
         ];
     }

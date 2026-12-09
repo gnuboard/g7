@@ -45,7 +45,7 @@ DTO 는 계층 간 데이터 전달용 객체로, **Eloquent 모델이 아닌 �
 | `modules/_bundled/sirsoft-ecommerce/src/DTO/` | 21 | Data Carrier | 주문 9단계 계산 파이프라인 — 단계마다 변형/누적, 캐시·스냅샷 재구성 |
 | `app/Extension/Integrity/` | 4 | Value Object | 패키지 무결성 — 검증 결과(`PackageVerification`, 설치 응답·진행 기록에 실려 `toArray()` 있음)·검증 기대값(`PackageExpectation`)·검증 옵션(`PackageIntegrityOptions`)·받은 패키지(`AcquiredPackage`). 영역 전용 값이라 영역 폴더에 둔다 |
 | `app/CoreUpdate/` | 1 | Value Object | 코어 업데이트 실행 옵션(`CoreUpdateOptions`) — 단계 사이 진행 기록에 실려 `toArray()` 있음. 영역 전용 값이라 영역 폴더에 둔다 |
-| `modules/_bundled/sirsoft-ecommerce/src/Contracts/{Payment,Catalog,Currency}/Data/` | 26 | Value Object | 다른 확장(PG·히어로·환율 플러그인)에 공개하는 결제·카탈로그·환율 계약의 반환·요청 값. 응답·로그에 통째로 실리지 않아 `toArray()` 없음. 같은 폴더의 `MetaEncoding` 은 계약 전용 Enum |
+| `modules/_bundled/sirsoft-ecommerce/src/Contracts/{Payment,Catalog,Currency}/Data/` | 30 | Value Object | 다른 확장(PG·히어로·환율·외부 재고 플러그인)에 공개하는 결제·카탈로그·환율·옵션 재고 계약의 반환·요청 값. 응답·로그에 통째로 실리지 않아 `toArray()` 없음. 훅 인자로 나가는 재고 변동 줄(`StockChangeLine`)은 `HookPayloadInterface` 를 구현한다. 같은 폴더의 `MetaEncoding` 은 계약 전용 Enum |
 | `modules/_bundled/sirsoft-board/src/Contracts/Data/` | 1 | Value Object | 게시판 공개 계약 `BoardDirectory` 의 게시판 요약(`BoardSummary`) |
 
 ---
@@ -251,6 +251,7 @@ class OrderCalculationResult
 - 나중에 직렬화에 싣게 되면 그 변경에서 `toArray()` 를 더하고 테스트로 형태를 잠근다
 - `JsonSerializable` 인터페이스 구현은 **필요 시점에만** (DTO 가 직접 `json_encode()` 대상이 되어야 할 때)
 - `fromArray()` 는 캐시·스냅샷 재구성 필요 시에만 (패턴 B 한정 권장)
+- **훅 인자로 쓰는 공개 DTO 는 `App\Contracts\Extension\HookPayloadInterface` 를 구현한다**(7.2.2) — `toHookPayload()`·`fromHookPayload()` 로 큐 리스너까지 왕복한다. 구현하지 않으면 큐 리스너는 그 인자를 `null` 로 받는다. 비밀값은 `toHookPayload()` 에서 뺀다. 표식·받는 값: [hooks.md 「큐 리스너가 받는 인자」](../extension/hooks.md#큐-리스너가-받는-인자)
 
 ### 검증
 

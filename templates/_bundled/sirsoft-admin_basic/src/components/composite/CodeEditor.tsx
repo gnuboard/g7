@@ -1,3 +1,4 @@
+// e2e:allow 로더 스크립트 대기 제한(3초→30초)만 바꿈 — 느린 자산 서빙 시간은 E2E 에서 결정적으로 재현되지 않는다. 단위 회귀는 CodeEditor.slowLoader.test.tsx(느린 로더 대기·error 즉시 폴백), 라이브는 레이아웃 편집 화면 진입 실측.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Editor, { Monaco, loader } from '@monaco-editor/react';
 import type * as monaco from 'monaco-editor';
@@ -146,8 +147,14 @@ function monacoNeedsPriming(): boolean {
 /** 선심기가 넣은 AMD 로더 스크립트 표식 — 라이브러리·다른 확장이 넣은 로더와 가른다 */
 const PRIME_SCRIPT_ATTR = 'data-g7-monaco-loader';
 
-/** 선심기 제한 — 로더 스크립트를 받기 전(이벤트가 오지 않는 환경 대비) */
-const PRIME_SCRIPT_TIMEOUT_MS = 3_000;
+/**
+ * 선심기 제한 — 로더 스크립트를 받기 전(이벤트가 오지 않는 환경 대비).
+ *
+ * 스크립트의 load·error 이벤트가 붙어 있어 실제 실패는 error 로 바로 끝난다. 이 값은 이벤트가 끝내 오지
+ * 않는 환경의 안전망일 뿐이다. 3초였을 때 PHP 자산 경로로 오는 `loader.js`(한가할 때 1.0~1.5초)가
+ * 관리자 화면의 다른 요청과 겹쳐 3초를 넘기면 다 받기도 전에 실패 폴백으로 떨어졌다(2026-12-08 실측).
+ */
+const PRIME_SCRIPT_TIMEOUT_MS = 30_000;
 
 /** 선심기 제한 — 로더가 받아져 `editor.main` 을 적재하는 중(느린 자산 서빙 대비 안전망) */
 const PRIME_LOADING_TIMEOUT_MS = 60_000;

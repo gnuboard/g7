@@ -11,6 +11,7 @@ use App\Http\View\Composers\Traits\CollectsActiveExtensionMeta;
 use App\Http\View\Composers\Traits\CollectsCustomAssets;
 use App\Http\View\Composers\Traits\CollectsExtensionAssets;
 use App\Http\View\Composers\Traits\CollectsExtensionCssContract;
+use App\Http\View\Composers\Traits\CollectsShellHeadTags;
 use App\Http\View\Composers\Traits\CollectsTemplateExternals;
 use App\Http\View\Composers\Traits\CollectsTemplateStylesheets;
 use App\Seo\SeoTitleRuleExporter;
@@ -26,6 +27,7 @@ class TemplateComposer
     use CollectsCustomAssets;
     use CollectsExtensionAssets;
     use CollectsExtensionCssContract;
+    use CollectsShellHeadTags;
     use CollectsTemplateExternals;
     use CollectsTemplateStylesheets;
 
@@ -124,6 +126,8 @@ class TemplateComposer
         $view->with('appConfig', $appConfig);
         $view->with('seoTitle', $this->collectAdminTitle($appConfig['supportedLocales'] ?? null));
         $view->with('templateExternals', $templateExternals);
+        // 확장 head 슬롯 — core.shell.filter_head_tags (meta·link 만, 공개 #173)
+        $view->with('shellHeadTags', $this->collectShellHeadTags('admin', $activeTemplate));
         // 템플릿이 선언하고 산출물이 있는 CSS 만 링크한다 — CSS 없는 템플릿에 없는 파일 요청을 남기지 않는다
         $view->with('templateStylesheets', $this->collectTemplateStylesheets($activeTemplate));
         $view->with('customAssets', $this->collectCustomAssets($activeTemplate));

@@ -59,6 +59,11 @@
 관리자 게시판 수정 화면과 게시판 목록·상세 화면의 `<link rel="alternate">` 는 확장자 형태를
 안내합니다.
 
+게시판 목록·상세 화면의 `<link rel="alternate" type="application/rss+xml">` 자동 발견 안내는 검색봇 화면
+(`core.seo.filter_view_data`)과 사람 화면 셸(`core.shell.filter_head_tags`, 코어 7.2.2 이상) 두 곳에 같은 주소·제목으로
+실립니다(`BoardFeedHeadLinkListener`). RSS 를 켜고 비회원이 읽을 수 있는 게시판에만 넣습니다. 사람 화면 셸의 머리말은
+최초 문서 기준이라, 그 게시판 주소로 **직접 들어온** 문서에만 실리고 화면 안 이동으로는 바뀌지 않습니다.
+
 ---
 
 ## GET /modules/sirsoft-board/rss.xml

@@ -1,0 +1,21 @@
+feature: 상품 재고 = 활성 옵션 재고 합 — 합산 기준 통일과 상품 재고 칸 일괄 변경 규칙 (1.4.2)
+
+description: |
+  상품 재고는 활성 옵션 재고의 합이다. 종전에는 두 군데가 이 불변식을 깼다.
+    - 일괄 재고 변경 뒤 상품 재고를 맞추는 리스너가 비활성 옵션까지 더했다(주문 경로는 활성 합).
+    - 상품 재고 칸만 바꾸는 일괄 변경(`PATCH admin/products/bulk-stock`)이 옵션 재고를 건드리지 않았다.
+  이제 리스너는 활성 합으로 맞추고, 칸 일괄 변경은 활성 옵션 1개 상품이면 그 옵션 재고를 바꾸며(admin_bulk 재고
+  변동 줄), 활성 옵션이 여러 개인(또는 옵션은 있는데 활성 옵션이 없는) 상품이 섞이면 하나도 바꾸지 않고 422 로
+  상품별 안내를 돌려준다. 옵션 행이 없는 상품은 종전처럼 칸을 바꾼다.
+
+axes:
+  path: [bulk_listener, bulk_product_column]
+
+effects:
+  - product_stock_equals_active_option_sum
+  - single_option_product_stock_changes_option
+  - multi_option_product_stock_change_rejected_422
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Listeners/SyncProductFromOptionActiveSumTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Admin/ProductBulkStockOptionRuleTest.php

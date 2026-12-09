@@ -43,6 +43,9 @@
              관리자 템플릿 층 위·확장 의미 칸 아래라서 프리뷰에서도 「템플릿 층 < 확장 의미 칸」 관계가 사용자 화면과 같다.
              순서 선언은 코어 정적 파일(g7-layers-admin.css)로 싣는다 — 인라인 `<style>` 은 엄격한 스타일 정책에서 막힌다(#163). --}}
         @include('partials.core-styles', ['sheet' => 'layers-admin'])
+
+        {{-- 확장 head 슬롯 (core.shell.filter_head_tags — meta·link 만) --}}
+        @include('partials.shell-extension-head')
     </head>
     <body>
         <!-- React 렌더링 루트 -->

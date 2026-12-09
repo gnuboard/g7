@@ -5,6 +5,7 @@ namespace Modules\Sirsoft\Board\Tests\Feature\Admin;
 require_once __DIR__.'/../../ModuleTestCase.php';
 
 use Illuminate\Support\Facades\DB;
+use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Services\PostService;
 use Modules\Sirsoft\Board\Tests\BoardTestCase;
 use PHPUnit\Framework\Attributes\Group;
@@ -188,6 +189,32 @@ class PostDeleteCascadeTest extends BoardTestCase
         $userAttachment = DB::table('board_attachments')->where('id', $userDeletedAttachmentId)->first();
         $this->assertNotNull($userComment->deleted_at, '사용자가 먼저 지운 댓글은 복원되면 안 됩니다.');
         $this->assertNotNull($userAttachment->deleted_at, '사용자가 먼저 지운 첨부는 복원되면 안 됩니다.');
+    }
+
+    /**
+     * 게시글 삭제·복원 뒤 게시판 댓글 수가 따라 움직인다 — 삭제하면 그 글의 공개 댓글 수만큼 줄고, 복원하면 돌아온다(1.3.2).
+     *
+     * @scenario delete_trigger=admin
+     *
+     * @effects board_comments_count_follows_post_delete_and_restore
+     *
+     * @return void 반환값 없음
+     */
+    public function test_board_comments_count_follows_post_delete_and_restore(): void
+    {
+        $postId = $this->createTestPost(['status' => 'published']);
+        $this->createTestComment($postId);
+        $this->createTestComment($postId);
+        $otherPostId = $this->createTestPost(['status' => 'published']);
+        $this->createTestComment($otherPostId);
+        app(BoardRepositoryInterface::class)->recalculateCommentsCount((int) $this->board->id);
+        $this->assertSame(3, (int) $this->board->fresh()->comments_count);
+
+        $this->postService->deletePost($this->board->slug, $postId, 'admin');
+        $this->assertSame(1, (int) $this->board->fresh()->comments_count, '삭제한 글의 댓글 2개만큼 준다');
+
+        $this->postService->restorePost($this->board->slug, $postId, '복원', 'admin');
+        $this->assertSame(3, (int) $this->board->fresh()->comments_count, '복원하면 돌아온다');
     }
 
     /**

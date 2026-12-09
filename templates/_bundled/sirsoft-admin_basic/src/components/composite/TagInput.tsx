@@ -1,12 +1,15 @@
-// e2e:allow 스타일 정책 강제 시 react-select(emotion) 규칙을 생성형 시트로 — 브라우저 회귀는 tests/Playwright/specs/smoke/strict-csp.spec.ts (S) 태그 입력, 단위는 TagInput.styleCsp.test.tsx. 종전: 화면 읽기 알림의 항목 이름 추출만 고침(만들기 행 label 이 요소라 「[object Object] 선택됨」) — 보이는 화면 변화 없음, 실제 react-select 경로 회귀는 TagInput.a11yCreateAnnounce.test.tsx. 종전: 편집기 선택 결함 6 수정(react-select Fragment 루트에 id/editorAttrs 미도달 → 4개 렌더분기 Div 래핑). 라이브 검증은 Chrome MCP T1~T7(에디터 추가/선택/속성편집/저장200/reload/게스트 사용자화면)로 수행, 단위 회귀는 TagInput.test.tsx editorAttrs/id passthrough describe.
+// e2e:allow 서버 검색 칸(onInputChange)의 라벨 재필터 해제 — 단위 회귀 TagInput.serverSearch.test.tsx, 라이브는 게시판 수정 > 권한 설정 > 게시판 관리자 칸 닉네임 검색 실측. 종전: 스타일 정책 강제 시 react-select(emotion) 규칙을 생성형 시트로 — 브라우저 회귀는 tests/Playwright/specs/smoke/strict-csp.spec.ts (S) 태그 입력, 단위는 TagInput.styleCsp.test.tsx. 종전: 화면 읽기 알림의 항목 이름 추출만 고침(만들기 행 label 이 요소라 「[object Object] 선택됨」) — 보이는 화면 변화 없음, 실제 react-select 경로 회귀는 TagInput.a11yCreateAnnounce.test.tsx. 종전: 편집기 선택 결함 6 수정(react-select Fragment 루트에 id/editorAttrs 미도달 → 4개 렌더분기 Div 래핑). 라이브 검증은 Chrome MCP T1~T7(에디터 추가/선택/속성편집/저장200/reload/게스트 사용자화면)로 수행, 단위 회귀는 TagInput.test.tsx editorAttrs/id passthrough describe.
 import React, { useCallback, useMemo, useState, useEffect, useRef } from 'react';
 import { linkAdjacentLabel } from '../../hooks/useAdjacentLabel';
-import Select, { components, MultiValue, SingleValue, ActionMeta, InputActionMeta } from 'react-select';
+import Select, { components, createFilter, MultiValue, SingleValue, ActionMeta, InputActionMeta } from 'react-select';
 import CreatableSelect from 'react-select/creatable';
 import { CacheProvider } from '@emotion/react';
 import { Div } from '../basic/Div';
 import type { EditorAttrs } from '../../types';
 import { getTagInputEmotionCache } from '../../utils/adoptedEmotionCache';
+
+/** react-select 기본 라벨 필터 — 서버 검색 칸에서 이미 고른 항목만 이것으로 거른다(baseProps.filterOption) */
+const defaultFilterOption = createFilter<TagOption>();
 
 /**
  * react-select 의 emotion 규칙을 생성형 스타일시트로 싣는 범위.
@@ -378,6 +381,19 @@ export const TagInput: React.FC<TagInputProps> = ({
   // 입력값 상태 (구분자 감지를 위한 제어 컴포넌트)
   const [inputValue, setInputValue] = useState('');
 
+  // 서버 검색 칸(onInputChange) — 검색어를 바꾼 뒤 새 선택지가 오기 전까지는 «이전 검색의 결과»가 남아 있다.
+  // 응답이 2~3초 걸리는 서버에서 그 사이 이전 결과를 그대로 보이면 지금 검색어와 무관한 사람을 고를 수 있으므로,
+  // 새 선택지가 올 때까지만 종전처럼 라벨로 거른다(baseProps.filterOption). 같은 결과가 다시 와 선택지 참조가
+  // 안 바뀌어도 라벨 필터로 남을 뿐이라 종전 동작보다 나빠지지 않는다.
+  const [awaitingSearchResults, setAwaitingSearchResults] = useState(false);
+  const optionsSeenRef = useRef(options);
+  useEffect(() => {
+    if (optionsSeenRef.current !== options) {
+      optionsSeenRef.current = options;
+      setAwaitingSearchResults(false);
+    }
+  }, [options]);
+
   // 메뉴 열림 여부 — 이 부품이 쥔다(menuIsOpen 제어). react-select 가 열고 닫을 때 콜백으로 맞추고,
   // 새 태그를 만든 뒤에는 이 부품이 닫는다(handleCreate 주석). ref 는 Enter 를 react-select 에 맡길지
   // 정하는 키 처리기가 같은 틱에 읽는다.
@@ -542,6 +558,7 @@ export const TagInput: React.FC<TagInputProps> = ({
 
     // 외부 onInputChange 콜백 호출 (비동기 검색용)
     if (onInputChangeProp) {
+      setAwaitingSearchResults(true);
       onInputChangeProp(createFakeEvent(newValue));
     }
 
@@ -819,6 +836,15 @@ export const TagInput: React.FC<TagInputProps> = ({
     ...((creatable && isMulti) || onInputChangeProp ? {
       inputValue,
       onInputChange: handleInputChange,
+    } : {}),
+    // 서버가 검색하는 칸(onInputChange 로 API 를 부르는 칸)은 서버가 돌려준 후보를 라벨로 다시 거르지 않는다.
+    // 회원 검색은 닉네임·휴대폰·식별자로도 찾지만 라벨은 「이름 (이메일)」이라, 기본 필터가 응답에 있는 회원을
+    // 「검색 결과가 없습니다」로 가렸다(2026-12-08 실측 — 게시판 수정 > 권한 설정 > 게시판 관리자 칸).
+    // 이미 고른 항목은 검색 결과가 아니므로 종전처럼 라벨로 거른다 — 안 거르면 어떤 검색어에도 고른 사람이 늘 뜬다.
+    // 새 검색어의 결과를 기다리는 동안에는 이전 결과도 라벨로 거른다(awaitingSearchResults 주석).
+    ...(onInputChangeProp ? {
+      filterOption: (option: Parameters<typeof defaultFilterOption>[0], input: string) =>
+        awaitingSearchResults || value.includes(option.data.value) ? defaultFilterOption(option, input) : true,
     } : {}),
   };
 
