@@ -5718,7 +5718,7 @@
     "label_delete": {
       "open": "Delete this search term",
       "title": "Delete search term",
-      "body": "This deletes the aggregates and the raw search records for this search term. It cannot be undone.",
+      "body": "This deletes the aggregates and the raw search records for this search term, along with the page records of search pages whose address carries it. It cannot be undone.",
       "scope_all": "All periods — deletes every aggregate and raw search record for this search term",
       "scope_period": "Viewed period only ({{from}} ~ {{to}})",
       "rows": "{{rows}} aggregate rows will be deleted",

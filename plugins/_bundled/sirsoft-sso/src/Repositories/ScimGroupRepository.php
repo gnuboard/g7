@@ -170,4 +170,16 @@ class ScimGroupRepository implements ScimGroupRepositoryInterface
 
         return DB::table(SsoScimGroup::MEMBERS_TABLE)->whereIn('sso_account_id', $accountIds)->delete();
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function deleteForIdp(int $idpId): int
+    {
+        DB::table(SsoScimGroup::MEMBERS_TABLE)
+            ->whereIn('group_id', SsoScimGroup::query()->select('id')->where('idp_id', $idpId))
+            ->delete();
+
+        return SsoScimGroup::query()->where('idp_id', $idpId)->delete();
+    }
 }

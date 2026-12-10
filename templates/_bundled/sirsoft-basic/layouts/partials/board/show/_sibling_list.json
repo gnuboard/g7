@@ -70,7 +70,7 @@
                                     "props": {
                                         "className": "flex-1 truncate"
                                     },
-                                    "text": "{{sibling.title}}"
+                                    "text": "{{raw:sibling.title}}"
                                 },
                                 {
                                     "comment": "좁은 화면에서는 작성자를 접어 줄인다. `<responsive>` 는 **자기 부모의** 폭별 클래스를 주는 혼자 노드라,\n            다른 칸을 거느린 자리에서 자식을 감싸면 그 칸들이 통째 사라진다(2026-12-03 실측: 번호·제목·날짜가 DOM 에서\n            모두 빠지고 작성자 한 칸만 남았다). 선례는 게시판 관리 링크 줄의 `class=\"hidden\"` + `<responsive class=\"inline\"/>` 다.",

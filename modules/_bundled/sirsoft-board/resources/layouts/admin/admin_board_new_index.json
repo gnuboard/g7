@@ -281,7 +281,7 @@
                             "pageHrefMergeQuery": true,
                             "pageHref": "/admin/boards/new?page={page}",
                             "rowLabelField": "title",
-                            "data": "{{adminNewList?.data?.data}}",
+                            "data": "{{raw:adminNewList?.data?.data}}",
                             "sortable": false,
                             "pagination": true,
                             "alwaysShowPagination": true,
@@ -328,7 +328,7 @@
                                             "props": {
                                                 "className": "board:text-sm board:min-w-0 board:wrap-anywhere"
                                             },
-                                            "text": "{{row.board_name ?? ''}}"
+                                            "text": "{{raw:row.board_name ?? ''}}"
                                         }
                                     ]
                                 },
@@ -362,7 +362,7 @@
                                                         "target": "_blank",
                                                         "className": "board:text-sm board-text-heading board:min-w-0 board:wrap-anywhere board:hover:underline"
                                                     },
-                                                    "text": "{{row.title ?? ''}}"
+                                                    "text": "{{raw:row.title ?? ''}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -454,10 +454,10 @@
                                                             "type": "basic",
                                                             "name": "Span",
                                                             "props": {
-                                                                "title": "{{row.author?.email ?? ''}}",
+                                                                "title": "{{row.author?.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.author.real_name }) + ' · ' + (row.author?.email ?? '') : (row.author?.email ?? '')}}",
                                                                 "className": "board:text-sm board-text-heading board:min-w-0 board:wrap-anywhere board:cursor-pointer board:hover:underline"
                                                             },
-                                                            "text": "{{row.author?.name ?? ''}}"
+                                                            "text": "{{raw:row.author?.name ?? ''}}"
                                                         }
                                                     ]
                                                 },
@@ -468,7 +468,7 @@
                                                     "props": {
                                                         "className": "board:text-sm board-text-body board:min-w-0 board:wrap-anywhere"
                                                     },
-                                                    "text": "{{row.author?.name ?? ''}}"
+                                                    "text": "{{raw:row.author?.name ?? ''}}"
                                                 },
                                                 {
                                                     "type": "composite",
@@ -479,6 +479,18 @@
                                                         "size": "sm"
                                                     },
                                                     "text": "$t:sirsoft-board.admin.new.badges.guest"
+                                                },
+                                                {
+                                                    "comment": "실명 보조 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다. 눈으로는 이름 곁 풍선(title)이 맡고, 이 줄은 화면 낭독기에만 읽힌다(게시글 관리 목록과 같은 꼴).",
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{!!row.author?.real_name}}",
+                                                    "props": {
+                                                        "data-testid": "author-real-name",
+                                                        "className": "board-text-tertiary board:sr-only",
+                                                        "aria-label": "{{$t('sirsoft-board.common.real_name_label', { name: row.author.real_name })}}"
+                                                    },
+                                                    "text": "{{raw:row.author.real_name}}"
                                                 }
                                             ]
                                         }
@@ -504,9 +516,11 @@
                         }
                     },
                     {
+                        "comment": "범위 문구 — 응답 쪽나눔의 from·to(지금 쪽의 행 범위)로 그린다. 행이 없는 쪽(끝을 넘긴 쪽·조건에 맞는 글 없음)은 범위가 없으므로 문구를 그리지 않는다(위쪽 「총 N건」 이 건수를 이미 말한다).",
                         "id": "pagination_info",
                         "type": "basic",
                         "name": "Div",
+                        "if": "{{adminNewList?.data?.pagination?.from != null}}",
                         "props": {
                             "className": "board:mt-4 board-text-label board:text-center"
                         },

@@ -8,9 +8,10 @@ description: |
   축은 경우 하나로 둔다.
 
 axes:
-  case: [source_only, scope_only, unclassified, preset_combo, cursor_resume, disks, hooks, remote_disk, api_validation, api_scopes_estimate]
+  case: [source_only, scope_only, unclassified, preset_combo, cursor_resume, disks, hooks, remote_disk, api_validation, api_scopes_estimate, api_estimate_location_preset]
 
 effects:
+  - estimate_for_one_preset_of_a_location_carries_bytes # 위치 줄에서 규격 하나만 골라도 예상 값에 그 규격의 용량이 실린다
   - purge_source_deletes_only_that_source
   - purge_scope_keeps_other_scopes
   - purge_unclassified_only_orphans

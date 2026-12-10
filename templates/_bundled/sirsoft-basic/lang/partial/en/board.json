@@ -308,6 +308,7 @@
       "board": "Board",
       "all_boards": "All boards",
       "by_author": "New from '{name}'",
+      "by_author_unknown": "This member's new posts",
       "clear_author": "Clear author filter",
       "view": {
         "all": "All",
@@ -317,6 +318,8 @@
     },
     "empty": {
       "no_data": "No new posts yet.",
+      "past_end": "There are no posts on this page.",
+      "first_page": "Go to first page",
       "no_result": "No posts match the selected filters."
     }
   },

@@ -70,7 +70,7 @@ return [
         'bulk_price_update_failed' => 'Failed to update product prices.',
         'bulk_stock_update_failed' => 'Failed to update product stock.',
         'stock_requires_option_edit' => "The stock of ':name' cannot be changed directly because it has several active options. Change the option stock instead.",
-        'stock_requires_option_edit_summary' => ':count product(s) have several active options (or none), so their product stock cannot be changed directly. Change the option stock instead.',
+        'stock_requires_option_edit_summary' => ':count product has several active options (or none), so its product stock cannot be changed directly. Change the option stock instead.|:count products have several active options (or none), so their product stock cannot be changed directly. Change the option stock instead.',
         'stock_mismatch' => 'Product stock (:product_stock) does not match option stock sum (:option_stock_sum).',
         'bulk_update_success' => ':products_count products and :options_count options have been updated.',
         'bulk_update_failed' => 'Bulk update failed.',

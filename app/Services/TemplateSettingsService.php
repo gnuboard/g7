@@ -1146,6 +1146,7 @@ class TemplateSettingsService
 
     /**
      * 선언 안의 섹션·키만 남기고 값을 칸 종류로 정규화합니다(계산 키 제외).
+     * 비운 링크 칸(null)은 빈 문자열로 맞춘다.
      *
      * @param  TemplateSettingsSchema  $schema  선언
      * @param  array<string, mixed>  $settings  값
@@ -1162,7 +1163,16 @@ class TemplateSettingsService
 
             foreach ($schema->fields[$category] ?? [] as $key => $field) {
                 if (array_key_exists($key, $settings[$category])) {
-                    $pruned[$category][$key] = $this->normalizeValue($field, $settings[$category][$key]);
+                    $value = $this->normalizeValue($field, $settings[$category][$key]);
+
+                    // 비운 링크 칸은 빈 문자열로 둔다 — null 로 남기면 화면이 「값 없음」으로 읽어 기본 주소를 다시 채워,
+                    // 「저장한 적 없음(기본 주소)」과 「비워서 저장함(링크 숨김)」이 구분되지 않는다. 저장과 읽기가 모두 이
+                    // 함수를 지나므로 종전에 null 로 저장된 값도 같이 맞춰진다.
+                    if (($field['type'] ?? null) === 'link' && $value === null) {
+                        $value = '';
+                    }
+
+                    $pruned[$category][$key] = $value;
                 }
             }
         }

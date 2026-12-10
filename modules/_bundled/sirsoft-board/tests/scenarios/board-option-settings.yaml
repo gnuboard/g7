@@ -19,6 +19,7 @@ axes:
     - reply_order_05  # 깊이_2_답변_트리에서도_형제끼리만_방향이_바뀐다
     - reply_order_06  # 원글_정렬이_오름차순이어도_답변_방향은_따로다
     - reply_order_07  # 화이트리스트_밖_값은_저장_단계에서_막힌다
+    - reply_order_08  # 글_보기의_답변글_모음도_답변_순서를_따른다
     - option_response_01  # 하단_내용을_다국어로_저장한다
     - option_response_02  # 목록_응답에는_현_언어_하단_내용이_실린다
     - option_response_03  # 하단_내용이_비면_빈_글자다
@@ -61,6 +62,7 @@ effects:
   - reply_order_05
   - reply_order_06
   - reply_order_07
+  - reply_order_08
   - option_response_01
   - option_response_02
   - option_response_03

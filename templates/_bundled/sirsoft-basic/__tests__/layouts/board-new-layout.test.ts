@@ -201,4 +201,129 @@ describe('새글 모음 화면 레이아웃', () => {
 
     expect(serialized).toContain('$t:board.new.table.author');
   });
+  // @scenario surface=user_screen
+  // @effects board_new_screen_user_chip_name_comes_from_response
+  it('회원 필터 칩의 이름이 응답의 query.user_name 에서 오고, 이름이 없으면 이름 없는 문구를 쓴다', () => {
+    const chip = JSON.stringify(JSON.parse(filterRaw));
+
+    // 이 쪽의 행에서 이름을 찾으면 새글이 없는 회원·끝을 넘긴 쪽에서 자리표시({name})가 그대로 보인다
+    expect(chip).toContain('newList?.data?.query?.user_name');
+    expect(chip).not.toContain('find(r => r.author?.uuid === query.user)');
+    expect(chip).toContain("$t('board.new.filter.by_author_unknown')");
+
+    const langDir = resolve(layoutsDir, '../lang/partial');
+    for (const locale of ['ko', 'en']) {
+      const dict = JSON.parse(readFileSync(resolve(langDir, locale, 'board.json'), 'utf8'));
+      const unknown = dict?.new?.filter?.by_author_unknown;
+
+      expect(typeof unknown, `${locale} 사전에 이름 없는 문구가 있어야 한다`).toBe('string');
+      expect(unknown).not.toContain('{name}');
+      expect(dict?.new?.filter?.by_author).toContain('{name}');
+    }
+  });
+  // @scenario surface=user_screen
+  // @effects board_new_screen_long_text_does_not_stretch_table
+  it('PC 표가 고정 배치라 긴 제목·게시판 이름이 칸을 밀어내지 않고 말줄임된다', () => {
+    type Node = { name?: string; props?: Record<string, unknown>; children?: Node[] };
+    const all: Node[] = [];
+    const walk = (node: unknown): void => {
+      if (Array.isArray(node)) {
+        node.forEach(walk);
+      } else if (node && typeof node === 'object') {
+        all.push(node as Node);
+        Object.values(node as Record<string, unknown>).forEach(walk);
+      }
+    };
+    walk(JSON.parse(listRaw));
+
+    const classOf = (node?: Node): string => String(node?.props?.className ?? node?.props?.class ?? '');
+    const byTestId = (id: string): Node | undefined => all.find((n) => n.props?.['data-testid'] === id);
+
+    // 자동 배치 표에서는 nowrap 내용의 최소 너비가 칸을 밀어 올려 truncate 가 듣지 않는다 —
+    // 긴 제목 한 건이 표를 화면 밖까지 늘리고, 감싼 상자가 넘친 쪽을 잘라 작성자·작성일 칸이 사라진다.
+    const table = all.find((n) => /(^|\s)w-full(\s|$)/.test(classOf(n)) && /(^|\s)text-sm(\s|$)/.test(classOf(n)) && JSON.stringify(n).includes('new-row-'));
+    expect(classOf(table), '표는 고정 배치여야 한다').toMatch(/(^|\s)table-fixed(\s|$)/);
+
+    expect(classOf(byTestId('new-title-link'))).toMatch(/(^|\s)truncate(\s|$)/);
+    expect(classOf(byTestId('new-title-link'))).toMatch(/(^|\s)min-w-0(\s|$)/);
+    expect(classOf(byTestId('new-board-link'))).toMatch(/(^|\s)truncate(\s|$)/);
+    expect(classOf(byTestId('new-board-link'))).toMatch(/(^|\s)max-w-full(\s|$)/);
+  });
+  // @scenario surface=user_screen
+  // @effects board_new_screen_past_end_page_has_its_own_empty_text
+  it('끝을 넘긴 쪽(총 건수는 있는데 이 쪽에 행이 없음)은 「아직 글이 없습니다」 가 아니라 제 문구와 첫 쪽 링크를 보인다', () => {
+    type Node = { id?: string; if?: string; props?: Record<string, unknown>; children?: Node[] };
+    const all: Node[] = [];
+    const walk = (node: unknown): void => {
+      if (Array.isArray(node)) {
+        node.forEach(walk);
+      } else if (node && typeof node === 'object') {
+        all.push(node as Node);
+        Object.values(node as Record<string, unknown>).forEach(walk);
+      }
+    };
+    walk(JSON.parse(listRaw));
+    const byId = (id: string): Node | undefined => all.find((n) => n.id === id);
+
+    // 「아직 올라온 새 글이 없습니다」·「조건에 맞는 글이 없습니다」 는 총 건수가 0 일 때만
+    expect(String(byId('new_empty_no_data')?.if)).toContain('pagination?.total ?? 0) === 0');
+    expect(String(byId('new_empty_no_result')?.if)).toContain('pagination?.total ?? 0) === 0');
+
+    const pastEnd = byId('new_empty_past_end');
+    expect(pastEnd, '끝을 넘긴 쪽 안내 자리').toBeTruthy();
+    expect(String(pastEnd!.if)).toContain('pagination?.total ?? 0) > 0');
+    expect(JSON.stringify(pastEnd)).toContain('$t:board.new.empty.past_end');
+    expect(JSON.stringify(pastEnd)).toContain('$t:board.new.empty.first_page');
+
+    const langDir = resolve(layoutsDir, '../lang/partial');
+    for (const locale of ['ko', 'en']) {
+      const dict = JSON.parse(readFileSync(resolve(langDir, locale, 'board.json'), 'utf8'));
+      expect(typeof dict?.new?.empty?.past_end, `${locale} past_end`).toBe('string');
+      expect(typeof dict?.new?.empty?.first_page, `${locale} first_page`).toBe('string');
+    }
+  });
+
+  // @scenario surface=user_screen
+  // @effects board_new_screen_first_page_link_overrides_page
+  it('끝을 넘긴 쪽의 「첫 쪽으로」 링크는 주소에 page=1 을 실어, 현재 쿼리와 합쳐도 그 쪽(page=N)이 남지 않는다', async () => {
+    type Node = { props?: Record<string, unknown>; actions?: Array<Record<string, any>> };
+    const found: Node[] = [];
+    const walk = (node: unknown): void => {
+      if (Array.isArray(node)) {
+        node.forEach(walk);
+      } else if (node && typeof node === 'object') {
+        if ((node as Node).props?.['data-testid'] === 'new-empty-first-page') found.push(node as Node);
+        Object.values(node as Record<string, unknown>).forEach(walk);
+      }
+    };
+    walk(JSON.parse(listRaw));
+    const link = found[0];
+    expect(link.props?.href).toBe('/boards/new?page=1');
+    expect(link.props?.mergeQuery).toBe(true);
+    // 누름 동작도 같은 주소로 간다
+    expect(JSON.stringify(link.actions)).toContain('"page":"1"');
+
+    // 엔진이 href 에 현재 쿼리를 합치는 규칙 그대로 — 링크에 있는 키는 링크 값이 이긴다
+    const { mergeQueryIntoHref } = await import('@/core/template-engine/navigationLinks');
+    const before = window.location.href;
+    window.history.replaceState(null, '', '/boards/new?board=free&page=9&view=posts');
+    try {
+      expect(mergeQueryIntoHref(String(link.props?.href))).toBe('/boards/new?board=free&page=1&view=posts');
+    } finally {
+      window.history.replaceState(null, '', before);
+    }
+  });
+
+  // @scenario surface=user_screen
+  // @effects board_new_screen_long_text_does_not_stretch_table
+  it('게시판 이름 칸이 보통 길이 이름을 담을 만큼 넓고, 작성자 이름은 칸 안에서 말줄임된다', () => {
+    const parsed = JSON.stringify(JSON.parse(listRaw));
+
+    // 게시판 이름 칸 — 8rem 은 10자 남짓 이름도 잘랐다(실측: 20행 중 19행 말줄임)
+    expect(parsed).toMatch(/"className":"[^"]*\bw-48\b[^"]*"\},"text":"\$t:board\.new\.table\.board"/);
+    // 작성자 — 세로 배치(기본)에서는 이름 줄이 칸 너비를 따르지 않아 긴 비회원 이름이 칸을 넘는다. 가로 배치로 둔다.
+    const rowAuthor = parsed.slice(parsed.indexOf('new_author_{{item.type}}_{{item.target_id}}'), parsed.indexOf('new_author_m_'));
+    expect(rowAuthor).toContain('"name":"UserInfo"');
+    expect(rowAuthor).toContain('"layout":"horizontal"');
+  });
 });

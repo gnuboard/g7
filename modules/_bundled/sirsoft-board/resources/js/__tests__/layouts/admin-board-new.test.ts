@@ -112,4 +112,89 @@ describe('관리자 새글 모음 레이아웃', () => {
       expect(action.type, `${action.event} 는 type="change" 여야 한다`).toBe('change');
     }
   });
+  // @scenario surface=admin_screen
+  // @effects board_new_admin_screen_range_info_hides_without_rows
+  it('범위 문구가 응답의 from·to 로 그려지고 행이 없으면 DOM 에서 빠진다 (0–0 을 그리지 않는다)', () => {
+    const nodes: Array<Record<string, unknown>> = [];
+    const walk = (node: unknown): void => {
+      if (Array.isArray(node)) {
+        node.forEach(walk);
+      } else if (node && typeof node === 'object') {
+        nodes.push(node as Record<string, unknown>);
+        Object.values(node as Record<string, unknown>).forEach(walk);
+      }
+    };
+    walk(JSON.parse(pageRaw));
+
+    const info = nodes.find((n) => JSON.stringify(n.props ?? {}).includes('"pagination_info"') || n.id === 'pagination_info');
+    expect(info, '범위 문구 자리가 있어야 한다').toBeTruthy();
+
+    const serialized = JSON.stringify(info);
+    expect(serialized).toContain('pagination?.from');
+    expect(serialized).toContain('pagination?.to');
+    // 행이 없는 쪽(끝을 넘긴 쪽·조건에 맞는 글 없음)에는 범위가 없다 — 「총 0건 중 0–0」 을 그리지 않는다
+    expect(String(info?.if ?? ''), '범위 문구는 행 범위가 있을 때만 그린다').toContain('pagination?.from');
+  });
+  // @scenario surface=admin_screen
+  // @effects board_admin_user_text_bindings_are_raw
+  it('사용자가 쓴 글자(제목·게시판 이름·작성자 이름)를 번역 면제(raw:)로 묶는다', () => {
+    // 렌더러는 값을 끼운 뒤 문자열의 `$t:` 를 번역한다 — raw 가 없으면 제목에 적은 `$t:키` 가 번역 문구로 바뀐다
+    expect(pageRaw).toContain("{{raw:row.title ?? ''}}");
+    expect(pageRaw).toContain("{{raw:row.board_name ?? ''}}");
+    expect(pageRaw).toContain("{{raw:row.author?.name ?? ''}}");
+    expect(pageRaw).not.toMatch(/"text": "\{\{row\.(title|board_name|author\?\.name)\b/);
+
+    const others: Array<[string, string[]]> = [
+      ['admin_board_posts_index.json', ['{{raw:row.title}}']],
+      ['partials/admin_board_post_detail/_post_card_content.json', ['{{raw:post?.data?.title}}', "{{raw:post?.data?.parent?.title ?? ''}}", '{{raw:post?.data?.navigation?.prev?.title}}', '{{raw:post?.data?.navigation?.next?.title}}']],
+      ['partials/admin_board_post_detail/_reply_card_content.json', ['{{raw:item.title}}']],
+      ['partials/admin_board_post_form/_parent_post.json', ['{{raw:form_meta?.data?.parent_post?.title}}']],
+    ];
+
+    for (const [file, bindings] of others) {
+      const raw = read(file);
+      for (const binding of bindings) {
+        expect(raw, `${file} — ${binding}`).toContain(binding);
+      }
+    }
+  });
+  // @scenario surface=admin_screen
+  // @effects board_new_admin_bulk_delete_blocks_reentry
+  it('선택 삭제 확인 단추가 진행 중에는 다시 실행되지 않는다 (더블클릭에 삭제 요청이 두 번 나가지 않는다)', () => {
+    const nodes: Array<Record<string, any>> = [];
+    const walk = (node: unknown): void => {
+      if (Array.isArray(node)) {
+        node.forEach(walk);
+      } else if (node && typeof node === 'object') {
+        nodes.push(node as Record<string, any>);
+        Object.values(node as Record<string, unknown>).forEach(walk);
+      }
+    };
+    walk(JSON.parse(modalRaw));
+
+    const confirm = nodes.find((n) => n.props?.['data-testid'] === 'admin-new-bulk-delete-confirm');
+    expect(confirm, '확인 단추가 있어야 한다').toBeTruthy();
+    expect(String(confirm!.props.disabled)).toContain('_global.newDeleteLoading');
+
+    // 단추 비활성만으로는 다시 그려지기 전의 두 번째 클릭을 막지 못한다 — 실행 액션 자체가 진행 표식을 본다
+    const click = (confirm!.actions ?? []).find((a: any) => a.type === 'click');
+    expect(click, '클릭 액션이 있어야 한다').toBeTruthy();
+    expect(String(click.if ?? ''), '실행 액션이 진행 표식으로 재진입을 막아야 한다').toContain('!_global.newDeleteLoading');
+  });
+
+  // @scenario surface=admin_screen
+  // @effects board_new_admin_author_cell_matches_posts_list
+  it('작성자 칸이 게시글 관리 목록과 같이 실명·이메일 풍선과 화면 낭독기용 실명 줄을 그린다', () => {
+    expect(pageRaw).toContain('row.author?.real_name ? $t(\'sirsoft-board.common.real_name_label\'');
+    expect(pageRaw).toContain('"data-testid": "author-real-name"');
+    expect(pageRaw).toContain('board:sr-only');
+  });
+  // @scenario surface=admin_screen
+  // @effects board_admin_user_text_bindings_are_raw
+  it('표에 넘기는 줄 데이터(data)를 번역 면제(raw:)로 묶는다 — 셀의 raw 보다 앞에서 번역되지 않게', () => {
+    // 엔진은 컴포넌트 props 를 번역 단계에 통과시킨다. 표의 `data` 가 raw 가 아니면 셀이 그리기 전에 줄 데이터 안의
+    // `$t:키` 가 번역돼(없는 키는 `$t:` 만 떨어져) 셀의 `{{raw:row.title}}` 가 이미 바뀐 글자를 받는다.
+    expect(pageRaw).toContain('"data": "{{raw:adminNewList?.data?.data}}"');
+    expect(read('admin_board_posts_index.json')).toContain('"data": "{{raw:posts?.data?.data}}"');
+  });
 });

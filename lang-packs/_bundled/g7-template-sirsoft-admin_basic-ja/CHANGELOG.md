@@ -4,23 +4,25 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
-## [1.2.2] - 2026-11-28
+## [1.2.2] - 2026-12-10
 
 ### Added
 
 - 모듈·플러그인 관리 화면의 캐시 미생성 경고(`extensions.bootstrap_cache_banner.*`) 문구의 일본어 번역을 추가했습니다.
-- 방문자 통계의 「최근 12개월」·「전체」 프리셋(`presets.12m`·`all`), 「기간별 추이」 표(`trend_table.*`), 「사용자 화면에 현재 접속자 수 표시」 설정(`public_online`·`public_online_hint`), 방문자 상세 「마지막으로 화면을 본 시각」(`visitor_detail.visit_info.last_seen`) 문구의 일본어 번역을 추가했습니다.
-- 환경설정 › 업로드의 썸네일 비우기 확인 창(`purge_modal.*`)과 원천·범위별 저장소 표 문구(`storage.source_*`·`scope*`·`modal_label`)의 일본어 번역을 추가했습니다.
+- 방문자 통계의 「지난 12개월」·「전체 기간」 프리셋(`presets.12m`·`all`), 「추이 표」(`trend_table.*`), 「사용자 화면에 현재 접속자 수 표시」 설정(`public_online`·`public_online_hint`), 방문자 상세 「마지막으로 화면을 본 시각」(`visitor_detail.visit_info.last_seen`) 문구의 일본어 번역을 추가했습니다.
+- 환경설정 › 업로드의 썸네일 비우기 확인 창(`purge_modal.*`)과 원천·범위별 비우기 줄 문구(`storage.source_*`·`scope*`·`modal_label`)의 일본어 번역을 추가했습니다.
 - 대시보드 구역 바로가기 탭(`dashboard.tabs.*`)·「회원 현황」 구역(`dashboard.members.*`)·회원 현황 요약 칸(`users.summary.*`)과 편집기 데이터 소스 이름(`data_source.dashboard_user_graph`·`dashboard_recent_users`)의 일본어 번역을 추가했습니다.
 - 레이아웃 편집기에서 페이지 모듈 「화면 노출」 관리 화면을 열 때 상태 전환기에 보이는 상태 이름(올린 항목 있음·없음, 상한에 닿음, 등록되지 않은 위치, 창 세 개)의 일본어 번역을 추가했습니다.
 - 관리자 템플릿 1.2.2 의 새 문구 일본어 번역을 추가했습니다 — 회원가입 카드(가입 추가 역할·가입 금지 메일 도메인·중복 확인 요청 제한), 접근 제한 카드(접근 차단 IP·차단 우선 안내·입력 형식 안내), 회원 항목 편집 창의 휴대폰 중복 금지 안내.
 - 환경설정 > 회원 탭의 「프로필 공개」「프로필 이미지」 구획, 표시 이름 「최대 글자 수」 칸, 회원 항목 창의 「공개 프로필 노출」 도움말, 회원 상세의 「프로필 공개」 배지 문구의 일본어 번역을 추가했습니다.
 - 업로더 첨부 설명 칸(`attachment.description_placeholder`·`description_label`)과 레이아웃 편집기 컨트롤(본문 링크 rel 정리·파일 설명 칸) 문구의 일본어 번역을 추가했습니다.
-- 방문자 통계 검색어 삭제 확인 창(`analytics.label_delete.*`·`modal_label.analytics.label_delete_modal`), 환경설정 › 방문자 통계의 「인기검색어 노출 금지어」·「사용자 화면 인기검색어 표시」·「검색어 집계 보존」 문구, 편집기 데이터 소스 이름(`data_source.analytics_label_count`)의 일본어 번역을 추가했습니다. 범위 라디오와 본문 문구는 구현에 맞춰 「집계와 원본 검색 기록을 지웁니다」로 적었습니다 — 집계만 지우면 재집계가 원본에서 되살리므로 원본까지 함께 지웁니다.
+- 방문자 통계 검색어 삭제 확인 창(`analytics.label_delete.*`·`modal_label.analytics.label_delete_modal`), 환경설정 › 방문자 통계의 「인기검색어 노출 금지어」·「사용자 화면 인기검색어 표시」·「검색어 집계 보존」 문구, 편집기 데이터 소스 이름(`data_source.analytics_label_count`)의 일본어 번역을 추가했습니다. 범위 라디오와 본문은 집계·원본 검색 기록과 그 검색어가 주소에 실린 검색 화면의 페이지 기록까지 지운다고 적었습니다. — 집계만 지우면 재집계가 원본에서 되살리므로 원본까지 함께 지웁니다.
 - 확장 업데이트 결과 창의 경고 단계 이름 「설정 병합」(`settings_refresh`)의 일본어 번역을 추가했습니다.
 
 ### Changed
 
+- 접근 제한 카드의 일본어 문구를 와일드카드·차단 목록 지원에 맞게 고쳤습니다 — IP 입력 칸 안내(`settings.security.ip_restriction.ip_placeholder`)에 와일드카드 예시(`10.1.2.*`)를 더하고, 스위치 설명(`enabled_desc`)에 접근 차단 IP 도 이 스위치를 따른다는 문장을 더했습니다.
+- 회원가입 추가 역할을 쓸 수 없을 때의 안내(`settings.security.registration.extra_role_unusable`)가 「관리자 권한이 부여되지 않았는지」로 뜻이 반대로 번역돼 있던 것을 「부여되었는지」로 바로잡았습니다.
 - 썸네일 저장소 안내(`storage.desc`) 일본어 번역을 원천별 비우기에 맞게 고쳤습니다.
 
 ### Removed

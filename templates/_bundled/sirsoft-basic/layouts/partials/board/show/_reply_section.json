@@ -98,7 +98,7 @@
                                         "href": "/board/{{route.slug}}/{{reply.id}}",
                                         "className": "text-lg font-bold text-blue-600 dark:text-blue-400 hover:underline"
                                     },
-                                    "text": "{{reply?.title ?? ''}}"
+                                    "text": "{{raw:reply?.title ?? ''}}"
                                 },
                                 {
                                     "comment": "삭제됨 배지",

@@ -711,8 +711,9 @@ class TemplateManager implements TemplateManagerInterface
         ]);
 
         if ($reportWarnings) {
-            // 템플릿 빌드 산출물이 규약을 어긴 것이라 다시 실행해도 같다 — 템플릿 개발자가 고칠 선언으로 표시한다
-            LifecycleWarnings::current()->declaration('settings_css_scope', $identifier, $reason);
+            // 템플릿 빌드 산출물이 규약을 어긴 것이라 다시 실행해도 같다 — 템플릿 개발자가 고칠 선언으로 표시한다.
+            // 설치가 버리거나 건너뛴 것은 없으므로 실패가 아닌 안내로 싣는다(명령은 성공으로 끝난다).
+            LifecycleWarnings::current()->declarationNotice('settings_css_scope', $identifier, $reason);
         }
 
         return [$reason];
@@ -797,7 +798,8 @@ class TemplateManager implements TemplateManagerInterface
         ]);
 
         if ($reportWarnings) {
-            LifecycleWarnings::current()->declaration('preview_isolation', $identifier, $reason);
+            // 설치 결과는 온전하다 — 실패가 아닌 안내로 싣는다
+            LifecycleWarnings::current()->declarationNotice('preview_isolation', $identifier, $reason);
         }
 
         return [$reason];

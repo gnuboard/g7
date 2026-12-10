@@ -126,10 +126,11 @@
                                             },
                                             "children": [
                                                 {
+                                                    "comment": "띄어쓰기 없는 긴 영문·숫자 이름은 브라우저가 스스로 줄을 바꾸지 않는다 — 이름 줄마다 break-words 로 칸 안에서 꺾는다(없으면 좁은 화면에서 화면 전체가 가로로 밀린다).",
                                                     "type": "basic",
                                                     "name": "P",
                                                     "props": {
-                                                        "className": "text-sm font-medium text-gray-900 dark:text-white min-w-0"
+                                                        "className": "text-sm font-medium text-gray-900 dark:text-white min-w-0 break-words"
                                                     },
                                                     "text": "{{item.product_name ?? ''}}"
                                                 },
@@ -160,7 +161,7 @@
                                             "type": "basic",
                                             "name": "P",
                                             "props": {
-                                                "className": "text-xs text-muted mt-0.5"
+                                                "className": "text-xs text-muted mt-0.5 break-words"
                                             },
                                             "text": "{{item.product_option_name ?? ''}}"
                                         },
@@ -326,7 +327,7 @@
                                             "name": "P",
                                             "if": "{{!!item.reject_reason}}",
                                             "props": {
-                                                "className": "text-xs text-red-600 dark:text-red-400 mt-1 whitespace-pre-line"
+                                                "className": "text-xs text-red-600 dark:text-red-400 mt-1 whitespace-pre-line break-words"
                                             },
                                             "text": "$t:claim.detail.item_reject_reason|reason={{item.reject_reason ?? ''}}"
                                         }
@@ -363,7 +364,7 @@
                                     "name": "P",
                                     "if": "{{item.is_option_change === true}}",
                                     "props": {
-                                        "className": "text-sm text-gray-900 dark:text-white mt-0.5"
+                                        "className": "text-sm text-gray-900 dark:text-white mt-0.5 break-words"
                                     },
                                     "text": "{{item.new_option_label ?? ''}}"
                                 },
@@ -373,7 +374,7 @@
                                     "name": "P",
                                     "if": "{{(item.new_additional_options ?? []).length > 0}}",
                                     "props": {
-                                        "className": "text-xs text-gray-600 dark:text-gray-400 mt-0.5"
+                                        "className": "text-xs text-gray-600 dark:text-gray-400 mt-0.5 break-words"
                                     },
                                     "text": "+ {{(item.new_additional_options ?? []).map(o => o.custom_text ? (o.name + ' (' + o.custom_text + ')') : o.name).join(', ')}}"
                                 },

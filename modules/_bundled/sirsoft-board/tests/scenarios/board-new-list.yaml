@@ -36,6 +36,11 @@ effects:
   - board_new_list_comment_follows_parent_post_visibility
   - board_new_list_unresolved_filter_returns_empty
   - board_new_list_author_matches_post_list
+  - board_new_list_public_post_preview_is_visible       # 공개 글 미리보기는 작성자가 아닌 열람자에게도 실린다 (비밀글 가림은 유지)
+  - board_new_pagination_past_end_reports_real_total    # 끝을 넘긴 쪽은 빈 목록 + 실제 총 건수·마지막 쪽
+  - board_new_pagination_carries_row_range              # 쪽나눔에 지금 쪽의 행 범위(from·to), 행이 없으면 null
+  - board_new_list_date_filter_includes_end_day         # 날짜만 보낸 기간은 보는 사람 시간대의 하루, 종료일 끝까지 포함
+  - board_new_list_user_filter_carries_display_name     # 회원 필터 대상의 표시 이름을 응답에 싣는다 (그 쪽에 행이 없어도)
 
 test_files:
   - modules/_bundled/sirsoft-board/tests/Feature/Board/BoardNewListTest.php

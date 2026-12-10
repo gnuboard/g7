@@ -25,10 +25,11 @@
     <!-- 목록 표 (PC) — 모바일에서는 숨긴다 -->
     <div data-if="{{(newList?.data?.data ?? []).length > 0}}" class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
       <responsive on="portable" class="hidden"/>
-      <table class="w-full text-sm">
+      <!-- 고정 배치 표 — 자동 배치에서는 줄바꿈 없는 긴 제목의 최소 너비가 칸을 밀어 올려 말줄임이 듣지 않고, 표가 화면 밖까지 늘어나 감싼 상자가 작성자·작성일 칸을 잘라 버린다. 칸 너비를 머리 칸에서 정하고 남는 폭을 제목이 쓴다. -->
+      <table class="w-full table-fixed text-sm">
         <thead class="bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
           <tr>
-            <th data-if="{{newList?.data?.abilities?.can_manage === true}}" class="px-4 py-3 text-left font-medium text-muted w-10">
+            <th data-if="{{newList?.data?.abilities?.can_manage === true}}" class="px-4 py-3 text-left font-medium text-muted w-12">
               <!-- 전체 선택 — 「이 쪽의 행이 모두 선택돼 있는가」로 체크 상태를 정한다(every) -->
               <input data-testid="new-select-all" type="checkbox" aria-label="$t:common.select_all" class="w-4 h-4 text-blue-600 border-gray-300 dark:border-gray-600 rounded focus:ring-blue-500" checked="{{(newList?.data?.data ?? []).length > 0 &amp;&amp; (newList?.data?.data ?? []).every(r => (_local.newSelectedKeys ?? []).includes(r.type + ':' + r.target_id))}}">
                 <on type="change">
@@ -36,11 +37,11 @@
                 </on>
               </input>
             </th>
-            <th class="px-4 py-3 text-left font-medium text-muted w-20">$t:board.new.table.kind</th>
-            <th class="px-4 py-3 text-left font-medium text-muted w-32">$t:board.new.table.board</th>
+            <th class="px-4 py-3 text-left font-medium text-muted w-24">$t:board.new.table.kind</th>
+            <th class="px-4 py-3 text-left font-medium text-muted w-48">$t:board.new.table.board</th>
             <th class="px-4 py-3 text-left font-medium text-muted">$t:board.new.table.title</th>
-            <th class="px-4 py-3 text-left font-medium text-muted w-40">$t:board.new.table.author</th>
-            <th class="px-4 py-3 text-center font-medium text-muted w-24">$t:board.new.table.created_at</th>
+            <th class="px-4 py-3 text-left font-medium text-muted w-48">$t:board.new.table.author</th>
+            <th class="px-4 py-3 text-center font-medium text-muted w-40">$t:board.new.table.created_at</th>
           </tr>
         </thead>
         <tbody data-each="item in {{newList?.data?.data ?? []}}">
@@ -57,24 +58,24 @@
               <span data-testid="new-kind" class="{{item.type === 'comment' ? 'inline-flex items-center whitespace-nowrap px-2 py-0.5 text-xs rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300' : 'inline-flex items-center whitespace-nowrap px-2 py-0.5 text-xs rounded bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300'}}">{{item.type === 'comment' ? $t('board.new.kind.comment') : $t('board.new.kind.post')}}</span>
             </td>
             <td class="px-4 py-3 text-left whitespace-nowrap">
-              <a href="{{`/board/${item.board_slug}`}}" data-testid="new-board-link" class="inline-block max-w-full truncate px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 cursor-pointer">
+              <a href="{{`/board/${item.board_slug}`}}" data-testid="new-board-link" title="{{raw:item.board_name ?? ''}}" class="inline-block max-w-full truncate align-middle px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 cursor-pointer">
                 <on type="click">
                   <!-- audit:allow layout-list-context-navigate-merge-query 게시판명 → 그 게시판 목록 이동. 새글 모음과 게시판 목록은 서로 다른 목록 정체성이라 질의를 병합하지 않는다. -->
                   <navigate/>
                 </on>
-                {{item.board_name ?? ''}}
+                {{raw:item.board_name ?? ''}}
               </a>
             </td>
             <td class="px-4 py-3 font-medium text-gray-700 dark:text-gray-300">
               <div class="flex items-center gap-1.5 min-w-0">
                 <!-- 댓글 행은 부모 글 제목을 「↳ 제목」으로 보이고 링크도 그 글로 간다(댓글 본문을 제목 자리에 넣지 않는다) -->
                 <icon data-if="{{item.type === 'comment'}}" name="reply" size="sm" class="text-gray-400 dark:text-gray-500 flex-shrink-0"/>
-                <a data-testid="new-title-link" href="{{item.url ?? ''}}" class="text-gray-700 dark:text-gray-300 cursor-pointer hover:underline truncate">
+                <a data-testid="new-title-link" href="{{item.url ?? ''}}" title="{{raw:item.title ?? ''}}" class="min-w-0 text-gray-700 dark:text-gray-300 cursor-pointer hover:underline truncate">
                   <on type="click">
                     <!-- audit:allow layout-list-context-navigate-merge-query 글 상세로 나가는 이동이라 목록 질의를 가져가지 않는다. -->
                     <navigate/>
                   </on>
-                  {{item.title ?? ''}}
+                  {{raw:item.title ?? ''}}
                 </a>
                 <icon data-if="{{item.is_secret}}" data-testid="new-secret-icon" name="lock" size="sm" class="text-gray-400 dark:text-gray-500 flex-shrink-0"/>
                 <span data-if="{{item.is_new}}" data-testid="new-badge" class="flex-shrink-0 px-1.5 text-[10px] font-bold rounded bg-red-50 dark:bg-red-950 text-red-600 dark:text-red-400">$t:board.new.badge_new</span>
@@ -88,8 +89,8 @@
                    따로 그리면 다른 화면에서 가린 이름·메뉴가 여기서 풀린다.
                    값은 회원 uuid 다(숫자 id 는 남의 활동을 순서대로 뒤지는 단서가 된다). -->
               <div data-ref="new_author_{{item.type}}_{{item.target_id}}" class="flex items-center gap-2 min-w-0">
-                <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{item.author}}" size="xs"/>
-                <user-info data-type="composite" author="{{item.author}}" :showDropdown="true" :stopPropagation="true" appendMenuItems="{{[{ key: 'new_by_user', label: $t('board.new.menu.by_user'), icon: 'newspaper', path: '/boards/new?user=' + (item.author?.uuid ?? ''), show: item.author?.profile_public !== false }]}}" class="text-sm text-gray-600 dark:text-gray-400 min-w-0"/>
+                <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{raw:item.author}}" size="xs"/>
+                <user-info data-type="composite" author="{{raw:item.author}}" layout="horizontal" :showDropdown="true" :stopPropagation="true" appendMenuItems="{{[{ key: 'new_by_user', label: $t('board.new.menu.by_user'), icon: 'newspaper', path: '/boards/new?user=' + (item.author?.uuid ?? ''), show: item.author?.profile_public !== false }]}}" class="text-sm text-gray-600 dark:text-gray-400 min-w-0"/>
               </div>
             </td>
             <td class="px-4 py-3 text-center text-xs text-muted whitespace-nowrap">{{item.created_at_formatted ?? ''}}</td>
@@ -112,7 +113,7 @@
             <div class="flex items-center gap-1.5 text-xs text-muted min-w-0">
               <span data-testid="new-kind-m">{{item.type === 'comment' ? $t('board.new.kind.comment') : $t('board.new.kind.post')}}</span>
               <span>·</span>
-              <span data-testid="new-board-m" class="truncate">{{item.board_name ?? ''}}</span>
+              <span data-testid="new-board-m" class="truncate">{{raw:item.board_name ?? ''}}</span>
             </div>
             <a data-testid="new-title-link-m" href="{{item.url ?? ''}}" class="mt-0.5 flex items-center gap-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 min-w-0">
               <on type="click">
@@ -120,14 +121,14 @@
                 <navigate/>
               </on>
               <icon data-if="{{item.type === 'comment'}}" name="reply" size="sm" class="text-gray-400 dark:text-gray-500 flex-shrink-0"/>
-              <span class="truncate">{{item.title ?? ''}}</span>
+              <span class="truncate">{{raw:item.title ?? ''}}</span>
               <icon data-if="{{item.is_secret}}" data-testid="new-secret-icon-m" name="lock" size="sm" class="text-gray-400 dark:text-gray-500 flex-shrink-0"/>
               <span data-if="{{item.is_new}}" data-testid="new-badge-m" class="flex-shrink-0 px-1.5 text-[10px] font-bold rounded bg-red-50 dark:bg-red-950 text-red-600 dark:text-red-400">$t:board.new.badge_new</span>
             </a>
             <div class="mt-1 flex items-center gap-1.5 text-xs text-muted min-w-0">
               <div data-ref="new_author_m_{{item.type}}_{{item.target_id}}" class="flex items-center gap-1.5 min-w-0">
-                <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{item.author}}" size="xs"/>
-                <user-info data-type="composite" author="{{item.author}}" :showDropdown="true" :stopPropagation="true" appendMenuItems="{{[{ key: 'new_by_user', label: $t('board.new.menu.by_user'), icon: 'newspaper', path: '/boards/new?user=' + (item.author?.uuid ?? ''), show: item.author?.profile_public !== false }]}}" class="text-xs text-gray-600 dark:text-gray-400 min-w-0"/>
+                <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{raw:item.author}}" size="xs"/>
+                <user-info data-type="composite" author="{{raw:item.author}}" :showDropdown="true" :stopPropagation="true" appendMenuItems="{{[{ key: 'new_by_user', label: $t('board.new.menu.by_user'), icon: 'newspaper', path: '/boards/new?user=' + (item.author?.uuid ?? ''), show: item.author?.profile_public !== false }]}}" class="text-xs text-gray-600 dark:text-gray-400 min-w-0"/>
               </div>
               <span>·</span>
               <span data-testid="new-created-at-m">{{item.created_at_formatted ?? ''}}</span>
@@ -138,11 +139,11 @@
       </div>
     </div>
     <!-- 빈 상태 둘 — 「아직 글이 없다」와 「고른 조건에 맞는 글이 없다」는 사용자가 할 일이 다르다(기다리기 vs 조건 풀기) -->
-    <div data-ref="new_empty_no_data" data-testid="new-empty-no-data" data-if="{{!!newList?.data &amp;&amp; (newList?.data?.data ?? []).length === 0 &amp;&amp; (query.view ?? 'all') === 'all' &amp;&amp; (query.board ?? '') === '' &amp;&amp; (query.user ?? '') === ''}}" class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 py-16 text-center shadow-sm">
+    <div data-ref="new_empty_no_data" data-testid="new-empty-no-data" data-if="{{!!newList?.data &amp;&amp; (newList?.data?.data ?? []).length === 0 &amp;&amp; (newList?.data?.pagination?.total ?? 0) === 0 &amp;&amp; (query.view ?? 'all') === 'all' &amp;&amp; (query.board ?? '') === '' &amp;&amp; (query.user ?? '') === ''}}" class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 py-16 text-center shadow-sm">
       <icon name="newspaper" size="2xl" class="text-gray-300 dark:text-gray-600"/>
       <p class="mt-3 text-sm text-muted">$t:board.new.empty.no_data</p>
     </div>
-    <div data-ref="new_empty_no_result" data-testid="new-empty-no-result" data-if="{{!!newList?.data &amp;&amp; (newList?.data?.data ?? []).length === 0 &amp;&amp; ((query.view ?? 'all') !== 'all' || (query.board ?? '') !== '' || (query.user ?? '') !== '')}}" class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 py-16 text-center shadow-sm">
+    <div data-ref="new_empty_no_result" data-testid="new-empty-no-result" data-if="{{!!newList?.data &amp;&amp; (newList?.data?.data ?? []).length === 0 &amp;&amp; (newList?.data?.pagination?.total ?? 0) === 0 &amp;&amp; ((query.view ?? 'all') !== 'all' || (query.board ?? '') !== '' || (query.user ?? '') !== '')}}" class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 py-16 text-center shadow-sm">
       <icon name="magnifying-glass" size="2xl" class="text-gray-300 dark:text-gray-600"/>
       <p class="mt-3 text-sm text-muted">$t:board.new.empty.no_result</p>
       <!-- 조건 초기화 — 게시판·유형·회원 질의를 모두 떨구고 첫 쪽으로 돌아간다(병합하지 않는 이동이다). 선택도 함께 비운다 — 조건을 풀면 행 집합이 달라진다. -->
@@ -152,6 +153,20 @@
           <navigate/>
         </on>
         <span>$t:common.reset</span>
+      </a>
+    </div>
+    <!-- 끝을 넘긴 쪽 — 글은 있는데(총 건수 > 0) 이 쪽에는 행이 없다(낡은 주소·글이 지워져 쪽이 줄어든 뒤의 즐겨찾기). 「아직 글이 없습니다」 를 보이면 옆의 「총 N건」 과 어긋나므로 제 문구와 첫 쪽으로 가는 링크를 둔다(고른 조건은 그대로 두고 쪽 번호만 뺀다). -->
+    <div data-ref="new_empty_past_end" data-testid="new-empty-past-end" data-if="{{!!newList?.data &amp;&amp; (newList?.data?.data ?? []).length === 0 &amp;&amp; (newList?.data?.pagination?.total ?? 0) > 0}}" class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 py-16 text-center shadow-sm">
+      <icon name="newspaper" size="2xl" class="text-gray-300 dark:text-gray-600"/>
+      <p class="mt-3 text-sm text-muted">$t:board.new.empty.past_end</p>
+      <!-- 첫 쪽 링크 — 주소에 page=1 을 싣는다. 현재 쿼리와 합칠 때 링크에 있는 키는 링크 값이 이기므로, 가운데 클릭·새 탭·주소 복사로도 끝을 넘긴 쪽(page=N)이 아니라 첫 쪽으로 간다. 누름 동작도 같은 주소로 맞춘다 -->
+      <a :mergeQuery="true" data-testid="new-empty-first-page" href="/boards/new?page=1" class="mt-3 inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-md border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+        <on type="click">
+          <navigate path="/boards/new" :mergeQuery="true">
+            <query page="1"/>
+          </navigate>
+        </on>
+        <span>$t:board.new.empty.first_page</span>
       </a>
     </div>
     <!-- 쪽 나눔 — 주소에 page 를 남긴다(질의 병합). 총 건수가 상한에서 잘리면 last_page 가 null 이고, 그때는 「마지막으로」만 사라지고 「다음」은 열린다. -->

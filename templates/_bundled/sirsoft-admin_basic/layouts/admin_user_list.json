@@ -587,9 +587,21 @@
                                 "text": "$t:admin.users.summary.title"
                             },
                             {
+                                "comment": "칸마다 두 갈래다. 목록 응답의 수와 기간(`statistics.periods`)이 도착하기 전에는 수 자리를 「-」 로 두고 링크를 내지 않는다 — 0 을 그리면 「아무도 없다」로 읽히고, 그때 누르면 날짜가 빈 주소(조건 없는 목록)로 간다. 도착한 뒤의 진짜 0 은 0 으로 그린다.",
+                                "id": "user_summary_total_pending",
+                                "type": "basic",
+                                "name": "Span",
+                                "if": "{{!users?.data?.statistics?.periods}}",
+                                "props": {
+                                    "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+                                },
+                                "text": "$t:admin.users.summary.total|count=-"
+                            },
+                            {
                                 "id": "user_summary_total",
                                 "type": "basic",
                                 "name": "A",
+                                "if": "{{!!users?.data?.statistics?.periods}}",
                                 "actions": [
                                     {
                                         "type": "click",
@@ -603,9 +615,20 @@
                                 "text": "$t:admin.users.summary.total|count={{users?.data?.statistics?.total_users ?? 0}}"
                             },
                             {
+                                "id": "user_summary_today_pending",
+                                "type": "basic",
+                                "name": "Span",
+                                "if": "{{!users?.data?.statistics?.periods}}",
+                                "props": {
+                                    "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+                                },
+                                "text": "$t:admin.users.summary.today|count=-"
+                            },
+                            {
                                 "id": "user_summary_today",
                                 "type": "basic",
                                 "name": "A",
+                                "if": "{{!!users?.data?.statistics?.periods}}",
                                 "actions": [
                                     {
                                         "type": "click",
@@ -619,9 +642,20 @@
                                 "text": "$t:admin.users.summary.today|count={{users?.data?.statistics?.users_today ?? 0}}"
                             },
                             {
+                                "id": "user_summary_this_week_pending",
+                                "type": "basic",
+                                "name": "Span",
+                                "if": "{{!users?.data?.statistics?.periods}}",
+                                "props": {
+                                    "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+                                },
+                                "text": "$t:admin.users.summary.this_week|count=-"
+                            },
+                            {
                                 "id": "user_summary_this_week",
                                 "type": "basic",
                                 "name": "A",
+                                "if": "{{!!users?.data?.statistics?.periods}}",
                                 "actions": [
                                     {
                                         "type": "click",
@@ -635,9 +669,20 @@
                                 "text": "$t:admin.users.summary.this_week|count={{users?.data?.statistics?.users_this_week ?? 0}}"
                             },
                             {
+                                "id": "user_summary_this_month_pending",
+                                "type": "basic",
+                                "name": "Span",
+                                "if": "{{!users?.data?.statistics?.periods}}",
+                                "props": {
+                                    "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+                                },
+                                "text": "$t:admin.users.summary.this_month|count=-"
+                            },
+                            {
                                 "id": "user_summary_this_month",
                                 "type": "basic",
                                 "name": "A",
+                                "if": "{{!!users?.data?.statistics?.periods}}",
                                 "actions": [
                                     {
                                         "type": "click",
@@ -651,9 +696,20 @@
                                 "text": "$t:admin.users.summary.this_month|count={{users?.data?.statistics?.users_this_month ?? 0}}"
                             },
                             {
+                                "id": "user_summary_active_this_week_pending",
+                                "type": "basic",
+                                "name": "Span",
+                                "if": "{{!users?.data?.statistics?.periods}}",
+                                "props": {
+                                    "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+                                },
+                                "text": "$t:admin.users.summary.active_this_week|count=-"
+                            },
+                            {
                                 "id": "user_summary_active_this_week",
                                 "type": "basic",
                                 "name": "A",
+                                "if": "{{!!users?.data?.statistics?.periods}}",
                                 "actions": [
                                     {
                                         "type": "click",
@@ -1025,7 +1081,7 @@
                         },
                         "children": [
                             {
-                                "comment": "총 건수를 끝까지 센 경우 / 상한(result_cap)에 걸려 잘린 경우 — 세지 않은 값을 정확한 총계처럼 말하지 않는다",
+                                "comment": "총 건수를 끝까지 센 경우 / 상한(result_cap)에 걸려 잘린 경우 — 세지 않은 값을 정확한 총계처럼 말하지 않는다\n             audit:allow layout-if-blur-wrapper-in-flex-row reason: 건수 두 갈래(끝까지 셈 / 상한에 걸림) 중 끝까지 센 갈래만 흐린다. 두 갈래를 감싸는 노드로 흐림을 옮기면 상한 갈래도 다시 받는 동안(쪽 넘김·검색) 흐려져 화면 동작이 바뀐다",
                                 "id": "total_count",
                                 "type": "basic",
                                 "name": "Span",

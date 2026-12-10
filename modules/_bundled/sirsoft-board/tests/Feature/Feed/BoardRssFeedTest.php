@@ -5,6 +5,7 @@ namespace Modules\Sirsoft\Board\Tests\Feature\Feed;
 // ModuleTestCase를 수동으로 require (autoload 전에 로드 필요)
 require_once __DIR__.'/../../ModuleTestCase.php';
 
+use App\Http\Middleware\PermissionMiddleware;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Support\SiteUrl;
@@ -57,7 +58,7 @@ class BoardRssFeedTest extends ModuleTestCase
         $this->memberOnlyBoard = $this->makeBoard('rss-mem-', ['user'], ['use_rss' => true]);
         $this->feedOffBoard = $this->makeBoard('rss-off-', ['guest', 'user'], ['use_rss' => false]);
 
-        \App\Http\Middleware\PermissionMiddleware::clearGuestRoleCache();
+        PermissionMiddleware::clearGuestRoleCache();
     }
 
     /**
@@ -459,6 +460,7 @@ class BoardRssFeedTest extends ModuleTestCase
         // 시험 간 격리가 깨지지 않는다(같은 모듈의 다른 설정 시험과 같은 방식).
         config(["g7_settings.modules.sirsoft-board.basic_defaults.{$key}" => $value]);
     }
+
     /**
      * 본문 길이 상한이 본문을 자르고 말줄임표를 붙인다. 0 이면 전문을 싣는다.
      *
@@ -482,9 +484,9 @@ class BoardRssFeedTest extends ModuleTestCase
         $cut = (string) simplexml_load_string($this->get($this->boardFeedUrl($this->publicBoard->slug))->getContent())
             ->channel->item[0]->description;
 
-        $this->assertSame(31, mb_strlen($cut, 'UTF-8'), '상한 30자 + 말줄임표 1자여야 한다.');
+        $this->assertSame(30, mb_strlen($cut, 'UTF-8'), '말줄임표까지 합쳐 상한 30자를 넘지 않아야 한다(말줄임표는 상한 안쪽).');
         $this->assertStringEndsWith('…', $cut, '자른 뒤에는 말줄임표가 붙어야 한다.');
-        $this->assertSame(mb_substr($body, 0, 30, 'UTF-8'), mb_substr($cut, 0, 30, 'UTF-8'));
+        $this->assertSame(mb_substr($body, 0, 29, 'UTF-8'), mb_substr($cut, 0, 29, 'UTF-8'));
 
         // 0 = 제한 없음 — 전문이 그대로 실린다
         $this->publicBoard->forceFill(['rss_content_length' => 0])->save();
@@ -517,7 +519,98 @@ class BoardRssFeedTest extends ModuleTestCase
             ->channel->item[0]->description;
 
         $this->assertStringNotContainsString('<p>', $cut, '자른 본문에 열린 태그가 남으면 리더가 뒤 문단을 삼킨다.');
-        $this->assertSame(str_repeat('가', 20).'…', $cut);
+        $this->assertSame(str_repeat('가', 19).'…', $cut, '말줄임표까지 합쳐 상한 20자다.');
+    }
+
+    /**
+     * 평문 글 본문의 태그 모양 글자는 피드에서도 글자로만 나간다 (전문·자르기 둘 다).
+     *
+     * `<description>` 은 XML 을 푼 뒤의 문자열을 리더가 **HTML 로** 그린다. CDATA 는 XML 이스케이프를
+     * 대신할 뿐이라, 평문을 그대로 실으면 글쓴이가 적은 `<script>`·`onerror` 가 리더·수집기에서 살아난다.
+     * 사이트 글 보기와 같이 글자로만 보여야 한다.
+     *
+     * @scenario feed=board, use_rss=on
+     *
+     * @effects rss_plain_body_is_html_escaped
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function plain_text_body_markup_is_escaped_in_full_and_truncated_feeds(): void
+    {
+        $body = '평문 앞 <script>alert("X")</script> <img src=x onerror=alert(2)> <a href="javascript:alert(3)">링크</a> 끝 ]]> 뒤';
+        $this->makePost($this->publicBoard, '[피드] 평문 스크립트 글', ['content' => $body, 'content_mode' => 'text']);
+
+        foreach ([0, 1000, 20] as $length) {
+            $this->publicBoard->forceFill(['rss_include_content' => true, 'rss_content_length' => $length])->save();
+            $xml = $this->get($this->boardFeedUrl($this->publicBoard->slug))->getContent();
+            $parsed = simplexml_load_string($xml);
+
+            $this->assertNotFalse($parsed, "본문의 `]]>` 가 CDATA 를 닫으면 안 된다(상한 {$length}).");
+            $read = (string) $parsed->channel->item[0]->description;
+
+            foreach (['<script', '<img', '<a ', '<iframe'] as $needle) {
+                $this->assertStringNotContainsString($needle, $read, "평문 글의 태그가 살아서 나가면 안 된다(상한 {$length}): {$needle}");
+            }
+
+            // 리더가 HTML 로 그린 결과가 원문 글자와 같아야 한다
+            $rendered = html_entity_decode(strip_tags($read), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            if ($length === 20) {
+                $this->assertSame(mb_substr($body, 0, 19, 'UTF-8').'…', $rendered, '자른 본문은 보이는 글자 기준으로 상한 안쪽이다.');
+            } else {
+                $this->assertSame($body, $rendered, "리더에 보이는 글자가 원문과 같아야 한다(상한 {$length}).");
+            }
+        }
+    }
+
+    /**
+     * 평문 전문의 줄바꿈은 리더에서도 줄바꿈으로 보인다.
+     *
+     * @scenario feed=board, use_rss=on
+     *
+     * @effects rss_plain_body_is_html_escaped
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function plain_text_full_body_keeps_line_breaks(): void
+    {
+        $this->makePost($this->publicBoard, '[피드] 줄바꿈 평문', ['content' => "첫 줄\n둘째 <b>줄</b>", 'content_mode' => 'text']);
+        $this->publicBoard->forceFill(['rss_include_content' => true, 'rss_content_length' => 0])->save();
+
+        $read = (string) simplexml_load_string($this->get($this->boardFeedUrl($this->publicBoard->slug))->getContent())
+            ->channel->item[0]->description;
+
+        $this->assertMatchesRegularExpression('#첫 줄<br ?/?>\s*둘째 &lt;b&gt;줄&lt;/b&gt;#u', $read);
+    }
+
+    /**
+     * HTML 글을 자를 때 엔티티로 적힌 태그 모양 글자가 진짜 태그로 되살아나지 않는다.
+     *
+     * 자를 때는 태그를 걷고 엔티티를 풀어 글자 수를 세는데, 푼 글자를 그대로 실으면 `&lt;img …&gt;` 가
+     * `<img …>` 로 바뀌어 나간다.
+     *
+     * @scenario feed=board, use_rss=on
+     *
+     * @effects rss_plain_body_is_html_escaped
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function truncated_html_body_does_not_revive_entity_encoded_markup(): void
+    {
+        $this->makePost($this->publicBoard, '[피드] 엔티티 태그 글', [
+            'content' => '<p>앞 &lt;img src=x onerror=alert(1)&gt; 뒤 '.str_repeat('가', 100).'</p>',
+            'content_mode' => 'html',
+        ]);
+        $this->publicBoard->forceFill(['rss_include_content' => true, 'rss_content_length' => 50])->save();
+
+        $read = (string) simplexml_load_string($this->get($this->boardFeedUrl($this->publicBoard->slug))->getContent())
+            ->channel->item[0]->description;
+
+        $this->assertStringNotContainsString('<img', $read, '엔티티로 적힌 글자가 태그로 되살아나면 안 된다.');
+        $this->assertStringContainsString('&lt;img src=x onerror=alert(1)&gt;', $read);
+        $this->assertSame(50, mb_strlen(html_entity_decode($read, ENT_QUOTES | ENT_HTML5, 'UTF-8'), 'UTF-8'));
     }
 
     /**
@@ -552,41 +645,41 @@ class BoardRssFeedTest extends ModuleTestCase
     }
 
     /**
-     * CDATA 안 본문은 HTML 이스케이프하지 않는다 — 따옴표가 글자로 보이면 안 된다.
+     * 평문 본문은 CDATA 안에 HTML 이스케이프를 **한 번** 걸어 싣는다 — 리더에는 따옴표·`&` 가 원문대로 보인다.
      *
-     * CDATA 구역 안에서는 파서가 엔티티를 풀지 않는다. 그래서 `e()` 로 한 번 더 escape 하면
-     * 리더 화면에 `&quot;`·`&amp;` 가 **그대로 글자로** 나온다. 라이브 피드에서 발견했다
-     * (2026-12-01 실측: `오류 메시지: &quot;결제 처리…`).
+     * 리더는 `<description>` 을 XML 로 푼 뒤 HTML 로 그린다. 그래서 평문의 `"`·`&` 는 `&quot;`·`&amp;` 로
+     * 실려야 리더 화면에 원문 글자로 보이고, 이스케이프가 두 번 걸리면(`&amp;quot;`) 엔티티가 글자로 보인다.
      *
      * @scenario feed=board, use_rss=on
      *
-     * @effects rss_body_is_not_double_escaped_inside_cdata
+     * @effects rss_plain_body_is_html_escaped
      *
      * @return void 반환값 없음
      */
     #[Test]
-    public function body_is_not_double_escaped_inside_cdata(): void
+    public function plain_body_is_html_escaped_exactly_once_inside_cdata(): void
     {
-        // 평문 본문만 본다 — HTML 본문은 CDATA 안에서 리더가 HTML 로 읽으므로 엔티티가 정상이다.
         $body = '오류 메시지: "결제 처리" 중 & 기호도 있다';
         $this->makePost($this->publicBoard, '[피드] 따옴표 본문', ['content' => $body, 'content_mode' => 'text']);
-        $this->publicBoard->forceFill(['rss_include_content' => true, 'rss_content_length' => 0])->save();
 
-        $xml = $this->get($this->boardFeedUrl($this->publicBoard->slug))->getContent();
+        foreach ([0, 12] as $length) {
+            $this->publicBoard->forceFill(['rss_include_content' => true, 'rss_content_length' => $length])->save();
+            $xml = $this->get($this->boardFeedUrl($this->publicBoard->slug))->getContent();
 
-        $this->assertStringNotContainsString('&quot;', $xml, 'CDATA 안에서 따옴표를 또 escape 하면 리더에 &quot; 가 글자로 보인다.');
-        $this->assertStringNotContainsString('&amp;', $xml, 'CDATA 안에서 & 를 또 escape 하면 리더에 &amp; 가 글자로 보인다.');
+            $this->assertStringNotContainsString('&amp;quot;', $xml, "이스케이프가 두 번 걸리면 리더에 &quot; 가 글자로 보인다(상한 {$length}).");
+            $this->assertStringNotContainsString('&amp;amp;', $xml, "이스케이프가 두 번 걸리면 리더에 &amp; 가 글자로 보인다(상한 {$length}).");
 
-        $read = (string) simplexml_load_string($xml)->channel->item[0]->description;
-        $this->assertStringContainsString('"결제 처리"', $read, '리더가 읽는 본문에 따옴표가 원문대로 있어야 한다.');
-        $this->assertStringContainsString('& 기호', $read);
+            $read = (string) simplexml_load_string($xml)->channel->item[0]->description;
+            $rendered = html_entity_decode($read, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
-        // 다른 글(HTML 본문)이 섞여도 평문 글의 본문만 보도록 제목으로 찾는다.
-
-        // 잘린 본문도 같은 계약이다.
-        $this->publicBoard->forceFill(['rss_content_length' => 12])->save();
-        $cutXml = $this->get($this->boardFeedUrl($this->publicBoard->slug))->getContent();
-        $this->assertStringNotContainsString('&quot;', $cutXml, '자른 본문도 CDATA 안에서는 escape 하지 않는다.');
+            if ($length === 0) {
+                $this->assertSame($body, $rendered, '리더가 HTML 로 그린 본문이 원문과 같아야 한다.');
+                $this->assertStringContainsString('&quot;결제 처리&quot;', $read);
+                $this->assertStringContainsString('&amp; 기호', $read);
+            } else {
+                $this->assertSame(mb_substr($body, 0, 11, 'UTF-8').'…', $rendered, '자른 본문도 같은 계약이다.');
+            }
+        }
     }
 
     /**

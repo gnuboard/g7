@@ -1412,19 +1412,22 @@ class UserMileageService
             DB::transaction(function () use ($lot, $now, &$affected) {
                 $remaining = (float) $lot->remaining_amount;
 
+                // 묶음을 먼저 소멸 표시한 뒤 잔액을 읽는다 — 만료 시각이 지난 묶음은 이미 잔액 합계에서 빠져 있어
+                // 「합계 − 소멸액」으로 쓰면 소멸액이 두 번 빠진다. 표시 뒤 합계가 곧 소멸 뒤 잔액이다
+                $this->ledger->markExpired($lot, $now);
+
                 $tx = $this->createLedgerTransaction([
                     'user_id' => $lot->user_id,
                     'currency' => $lot->currency,
                     'type' => MileageTransactionTypeEnum::EXPIRED->value,
                     'amount' => -$remaining,
                     'remaining_amount' => 0,
-                    'balance_after' => $this->ledger->getBalanceByCurrency($lot->user_id, $lot->currency) - $remaining,
+                    'balance_after' => $this->ledger->getBalanceByCurrency($lot->user_id, $lot->currency),
                     'source_transaction_id' => $lot->id,
                     'expired_at' => $now,
                     'description' => __('sirsoft-ecommerce::activity_log.description.mileage_expire', ['amount' => ecommerce_format_price($remaining, $lot->currency)]),
                 ]);
 
-                $this->ledger->markExpired($lot, $now);
                 $this->cache->recalculateForUser($lot->user_id, $lot->currency);
 
                 $this->logActivity('mileage.expire', [

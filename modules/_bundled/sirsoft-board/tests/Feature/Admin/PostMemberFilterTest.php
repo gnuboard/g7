@@ -199,4 +199,52 @@ class PostMemberFilterTest extends BoardTestCase
 
         return array_map('intval', array_column($response->json('data.data') ?? [], 'id'));
     }
+
+    /**
+     * 회원 필터는 그 회원이 쓴 글만(원글·답변글 모두) 남기고, 남이 쓴 답변글은 싣지 않는다.
+     *
+     * 목록은 원글 아래에 답변글을 이어 그린다. 회원 조건을 원글에만 걸면 답변글만 쓴 회원은 빈 목록이 되고,
+     * 원글을 쓴 회원의 결과에는 남의 답변글이 따라온다 — 배너 「특정 회원의 글만 표시 중」 과 어긋난다.
+     * 총 건수도 보이는 행 수와 같아야 한다.
+     *
+     * @scenario case=member_filter_resolves_uuid
+     *
+     * @effects member_filter_lists_only_that_members_posts_and_replies
+     *
+     * @return void 반환값 없음
+     */
+    public function test_member_filter_lists_that_members_replies_and_excludes_others_replies(): void
+    {
+        $replier = $this->createUser();
+
+        // 대상 회원의 원글에 남(replier)이 단 답변글, 남의 원글에 replier 가 단 답변글
+        $replyOnMemberPost = $this->createTestPost([
+            'user_id' => $replier->id, 'author_name' => '답변만 쓴 회원', 'title' => '남이 단 답변글',
+            'parent_id' => $this->memberPostId, 'depth' => 1,
+        ]);
+        $replyOnOtherPost = $this->createTestPost([
+            'user_id' => $replier->id, 'author_name' => '답변만 쓴 회원', 'title' => '남의 글에 단 답변글',
+            'parent_id' => $this->otherPostId, 'depth' => 1,
+        ]);
+
+        // 답변글만 쓴 회원 — 그 회원의 답변글 둘만
+        $response = $this->actingAs($this->admin)
+            ->getJson("/api/modules/sirsoft-board/admin/board/{$this->board->slug}/posts?per_page=50&user_uuid={$replier->uuid}")
+            ->assertOk();
+        $this->assertEqualsCanonicalizing(
+            [$replyOnMemberPost, $replyOnOtherPost],
+            array_map('intval', array_column($response->json('data.data'), 'id')),
+            '답변글만 쓴 회원으로 걸면 그 회원의 답변글이 나와야 한다.'
+        );
+        $this->assertSame(2, $response->json('data.pagination.total'), '총 건수는 그 회원이 쓴 글 수다.');
+
+        // 원글을 쓴 회원 — 자기 원글만, 남이 단 답변글은 없다
+        $this->assertSame([$this->memberPostId], $this->listIds(['user_uuid' => $this->member->uuid]));
+
+        // 필터가 없으면 종전대로 원글 아래에 답변글이 이어진다(대조군)
+        $this->assertEqualsCanonicalizing(
+            [$this->memberPostId, $this->otherPostId, $this->guestPostId, $replyOnMemberPost, $replyOnOtherPost],
+            $this->listIds([])
+        );
+    }
 }

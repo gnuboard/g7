@@ -965,7 +965,7 @@
                                                 "type": "checkbox",
                                                 "autoBinding": false,
                                                 "data-testid": "page-placement-check-{{row.id}}",
-                                                "aria-label": "{{$t('sirsoft-page.admin.placement.row.select', {name: row.page?.title ?? row.id})}}",
+                                                "aria-label": "{{raw:$t('sirsoft-page.admin.placement.row.select', {name: row.page?.title ?? row.id})}}",
                                                 "className": "page:h-4 page:w-4 page:rounded page:text-blue-600 page:flex-shrink-0",
                                                 "checked": "{{(_global.pagePlacementSelected ?? []).includes(row.id)}}"
                                             }
@@ -977,7 +977,7 @@
                                             "props": {
                                                 "data-drag-handle": true,
                                                 "aria-hidden": "true",
-                                                "title": "{{$t('sirsoft-page.admin.placement.row.drag', {name: row.page?.title ?? row.id})}}",
+                                                "title": "{{raw:$t('sirsoft-page.admin.placement.row.drag', {name: row.page?.title ?? row.id})}}",
                                                 "className": "page-placement-handle page:flex page:items-center page:text-gray-400 page:dark:text-gray-500 page:flex-shrink-0"
                                             },
                                             "children": [
@@ -1020,7 +1020,7 @@
                                                                 "data-testid": "page-placement-title-{{row.id}}",
                                                                 "className": "page:font-medium page:text-gray-900 page:dark:text-white page:break-all"
                                                             },
-                                                            "text": "{{row.page?.title ?? $t('sirsoft-page.admin.placement.row.page_missing')}}"
+                                                            "text": "{{raw:row.page?.title ?? $t('sirsoft-page.admin.placement.row.page_missing')}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -1152,7 +1152,7 @@
                                                     "props": {
                                                         "id": "{{'page_placement_active_' + row.id}}",
                                                         "checked": "{{row.is_active === true}}",
-                                                        "ariaLabel": "{{$t('sirsoft-page.admin.placement.row.active_label', {name: row.page?.title ?? row.id})}}",
+                                                        "ariaLabel": "{{raw:$t('sirsoft-page.admin.placement.row.active_label', {name: row.page?.title ?? row.id})}}",
                                                         "size": "sm",
                                                         "awaitConfirmation": true,
                                                         "pending": "{{_global.pagePlacementBusy === 'active:' + row.id}}",
@@ -1190,7 +1190,7 @@
                                                     "props": {
                                                         "data-testid": "page-placement-up-{{row.id}}",
                                                         "type": "button",
-                                                        "aria-label": "{{$t('sirsoft-page.admin.placement.row.move_up', {name: row.page?.title ?? row.id})}}",
+                                                        "aria-label": "{{raw:$t('sirsoft-page.admin.placement.row.move_up', {name: row.page?.title ?? row.id})}}",
                                                         "className": "page-btn-icon page:disabled:opacity-40 page:disabled:cursor-not-allowed",
                                                         "disabled": "{{!!_global.pagePlacementBusy || row._idx === 0}}"
                                                     },
@@ -1236,7 +1236,7 @@
                                                     "props": {
                                                         "data-testid": "page-placement-down-{{row.id}}",
                                                         "type": "button",
-                                                        "aria-label": "{{$t('sirsoft-page.admin.placement.row.move_down', {name: row.page?.title ?? row.id})}}",
+                                                        "aria-label": "{{raw:$t('sirsoft-page.admin.placement.row.move_down', {name: row.page?.title ?? row.id})}}",
                                                         "className": "page-btn-icon page:disabled:opacity-40 page:disabled:cursor-not-allowed",
                                                         "disabled": "{{!!_global.pagePlacementBusy || row._idx === _computed.items.length - 1}}"
                                                     },
@@ -1817,7 +1817,7 @@
                                             "props": {
                                                 "className": "page:font-medium page:text-gray-900 page:dark:text-white page:break-all"
                                             },
-                                            "text": "{{cand.title ?? ''}}"
+                                            "text": "{{raw:cand.title ?? ''}}"
                                         },
                                         {
                                             "type": "basic",
@@ -2065,7 +2065,7 @@
                                     "props": {
                                         "className": "page:font-medium page:text-gray-900 page:dark:text-white page:break-all"
                                     },
-                                    "text": "{{_global.pagePlacementEdit?.title ?? ''}}"
+                                    "text": "{{raw:_global.pagePlacementEdit?.title ?? ''}}"
                                 }
                             ]
                         },
@@ -2553,7 +2553,7 @@
                             "props": {
                                 "className": "page:text-gray-700 page:dark:text-gray-300"
                             },
-                            "text": "{{(_global.pagePlacementDetach?.ids ?? []).length === 1 && _global.pagePlacementDetach?.title ? $t('sirsoft-page.admin.placement.detach.confirm_one', {name: _global.pagePlacementDetach.title}) : $t('sirsoft-page.admin.placement.detach.confirm_many', {count: (_global.pagePlacementDetach?.ids ?? []).length})}}"
+                            "text": "{{raw:(_global.pagePlacementDetach?.ids ?? []).length === 1 && _global.pagePlacementDetach?.title ? $t('sirsoft-page.admin.placement.detach.confirm_one', {name: _global.pagePlacementDetach.title}) : $t('sirsoft-page.admin.placement.detach.confirm_many', {count: (_global.pagePlacementDetach?.ids ?? []).length})}}"
                         },
                         {
                             "type": "basic",

@@ -41,6 +41,15 @@ final class FatalSafeLockRegistry
      */
     private static array $tracked = [];
 
+    /**
+     * 치명 종료 때 잠금을 푼 뒤 부를 마무리 — 키 => 콜백.
+     *
+     * 잠금만 풀면 끝나지 않는 작업이 있다(그 잠금 아래에서 돌던 일의 진행 상태가 「진행 중」으로 남는다).
+     *
+     * @var array<string, \Closure(): void>
+     */
+    private static array $onFatal = [];
+
     /** 종료 함수를 등록했는지 (프로세스당 1회) */
     private static bool $registered = false;
 
@@ -90,15 +99,19 @@ final class FatalSafeLockRegistry
      * 추적 중이면 그쪽이 더 엄격하므로 덮어쓰지 않는다.
      *
      * @param  string  $key  잠금 키
+     * @param  \Closure(): void|null  $onFatal  치명 종료로 이 잠금을 푼 뒤 부를 마무리 (그 작업의 진행 상태를 실패로 끝내는 등)
      * @return bool 이 호출이 추적을 시작했으면 true (끝날 때 {@see untrack()} 할 책임이 호출자에게 있다)
      */
-    public static function trackUnowned(string $key): bool
+    public static function trackUnowned(string $key, ?\Closure $onFatal = null): bool
     {
         if (isset(self::$tracked[$key])) {
             return false;
         }
 
         self::$tracked[$key] = self::UNOWNED;
+        if ($onFatal !== null) {
+            self::$onFatal[$key] = $onFatal;
+        }
         self::registerOnce();
 
         return true;
@@ -112,7 +125,7 @@ final class FatalSafeLockRegistry
      */
     public static function untrack(string $key): void
     {
-        unset(self::$tracked[$key]);
+        unset(self::$tracked[$key], self::$onFatal[$key]);
     }
 
     /**
@@ -161,9 +174,19 @@ final class FatalSafeLockRegistry
                 // 저장소에 닿지 못했다 — 유지 시간이 지나면 풀린다
                 self::warn('치명 종료 후 작업 잠금 해제 실패', ['key' => $key, 'error' => $e->getMessage()]);
             }
+
+            // 잠금을 풀었든 못 풀었든 마무리는 돌린다 — 그 작업은 어느 쪽이든 죽었다
+            if (isset(self::$onFatal[$key])) {
+                try {
+                    (self::$onFatal[$key])();
+                } catch (Throwable $e) {
+                    self::warn('치명 종료 후 작업 마무리 실패', ['key' => $key, 'error' => $e->getMessage()]);
+                }
+            }
         }
 
         self::$tracked = [];
+        self::$onFatal = [];
 
         if ($released > 0) {
             self::warn('치명 종료로 남을 뻔한 작업 잠금을 풀었습니다', [
@@ -183,6 +206,7 @@ final class FatalSafeLockRegistry
     public static function reset(): void
     {
         self::$tracked = [];
+        self::$onFatal = [];
     }
 
     /**

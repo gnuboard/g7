@@ -153,11 +153,11 @@ describe('게시글 관리 목록 — 작성자 칸의 실명 보조 줄', () =>
     // @effects name_expression_unchanged
     it('이름을 그리는 식은 그대로 row.author.name 이다', () => {
         const json = JSON.stringify(cell);
-        expect(json).toContain('"text":"{{row.author.name}}"');
-        expect(json).toContain("{{row.author.name ?? '$t:sirsoft-board.admin.posts.unknown_author'}}");
+        expect(json).toContain('"text":"{{raw:row.author.name}}"');
+        expect(json).toContain("{{raw:row.author.name ?? $t('sirsoft-board.admin.posts.unknown_author')}}");
         expect(realNameNodes(cell)).toHaveLength(1);
         // 표 칸 안이라 번역 인자가 행 값을 받도록 $t() 호출식을 쓴다($t:키|인자 는 칸 문맥 없이 먼저 번역된다)
-        expect(realNameNodes(cell)[0].props['aria-label']).toBe("{{$t('sirsoft-board.common.real_name_label', { name: row.author.real_name })}}");
+        expect(realNameNodes(cell)[0].props['aria-label']).toBe("{{raw:$t('sirsoft-board.common.real_name_label', { name: row.author.real_name })}}");
     });
 });
 
@@ -257,7 +257,7 @@ describe('관리자 화면 전반 — 실명 보조 줄', () => {
         // 표 칸 안의 실명 줄은 모두 $t() 호출식으로 이름을 넘긴다
         for (const layout of [postsIndex, scrapsIndex, reactionsIndex, reportsIndex]) {
             for (const node of realNameNodes(layout)) {
-                expect(node.props['aria-label']).toMatch(/^\{\{\$t\('sirsoft-board\.common\.real_name_label', \{ name: row\.[a-z_?.]+ \}\)\}\}$/);
+                expect(node.props['aria-label']).toMatch(/^\{\{(?:raw:)?\$t\('sirsoft-board\.common\.real_name_label', \{ name: row\.[a-z_?.]+ \}\)\}\}$/);
             }
         }
     });

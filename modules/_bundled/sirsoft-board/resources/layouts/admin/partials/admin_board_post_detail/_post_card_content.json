@@ -102,7 +102,7 @@
                                             "id": "title_text",
                                             "type": "basic",
                                             "name": "Span",
-                                            "text": "{{post?.data?.title}}"
+                                            "text": "{{raw:post?.data?.title}}"
                                         },
                                         {
                                             "comment": "신규 배지",
@@ -1037,7 +1037,7 @@
                                 {
                                     "type": "basic",
                                     "name": "Span",
-                                    "text": "{{post?.data?.parent?.title ?? ''}}"
+                                    "text": "{{raw:post?.data?.parent?.title ?? ''}}"
                                 },
                                 {
                                     "type": "basic",
@@ -1098,7 +1098,7 @@
                             "if": "{{!(post?.data?.parent?.is_secret && post?.data?.parent?.content === null)}}",
                             "props": {
                                 "ugcLinks": true,
-                                "content": "{{post?.data?.parent?.content ?? ''}}",
+                                "content": "{{raw:post?.data?.parent?.content ?? ''}}",
                                 "isHtml": "{{(post?.data?.parent?.content_mode ?? 'text') === 'html'}}",
                                 "className": "{{_local?.parentPostExpanded ? (post?.data?.parent?.content_mode === 'html' ? 'board:prose board:dark:prose-invert board:prose-p:my-2 board:prose-headings:font-bold board:prose-headings:mt-6 board:prose-headings:mb-4 board:prose-h1:text-2xl board:prose-h2:text-xl board:prose-h3:text-lg board:prose-a:text-blue-600 board:dark:prose-a:text-blue-400 board:prose-a:no-underline board:hover:prose-a:underline board:prose-blockquote:border-l-4 board:prose-blockquote:border-gray-300 board:dark:prose-blockquote:border-gray-600 board:prose-blockquote:pl-4 board:prose-blockquote:italic board:prose-code:bg-gray-100 board:dark:prose-code:bg-gray-800 board:prose-code:px-1 board:prose-code:py-0.5 board:prose-code:rounded board:prose-pre:bg-gray-100 board:dark:prose-pre:bg-gray-800 board:prose-pre:p-4 board:prose-pre:rounded-lg board:prose-pre:overflow-x-auto board:max-w-none' : 'board:prose board:dark:prose-invert board:max-w-none') : 'board-collapsed-content'}}"
                             },
@@ -1108,7 +1108,7 @@
                                     "name": "HtmlContent",
                                     "props": {
                                         "ugcLinks": true,
-                                        "content": "{{post?.data?.parent?.content ?? ''}}",
+                                        "content": "{{raw:post?.data?.parent?.content ?? ''}}",
                                         "isHtml": "{{(post?.data?.parent?.content_mode ?? 'text') === 'html'}}",
                                         "className": "{{_local?.parentPostExpanded ? (post?.data?.parent?.content_mode === 'html' ? 'board:prose board:dark:prose-invert board:prose-p:my-2 board:prose-headings:font-bold board:prose-headings:mt-6 board:prose-headings:mb-4 board:prose-h1:text-2xl board:prose-h2:text-xl board:prose-h3:text-lg board:prose-a:text-blue-600 board:dark:prose-a:text-blue-400 board:prose-a:no-underline board:hover:prose-a:underline board:prose-blockquote:border-l-4 board:prose-blockquote:border-gray-300 board:dark:prose-blockquote:border-gray-600 board:prose-blockquote:pl-4 board:prose-blockquote:italic board:prose-code:bg-gray-100 board:dark:prose-code:bg-gray-800 board:prose-code:px-1 board:prose-code:py-0.5 board:prose-code:rounded board:prose-pre:bg-gray-100 board:dark:prose-pre:bg-gray-800 board:prose-pre:p-4 board:prose-pre:rounded-lg board:prose-pre:overflow-x-auto board:max-w-none' : 'board:prose board:dark:prose-invert board:max-w-none') : 'board-collapsed-content'}}"
                                     }
@@ -1311,7 +1311,7 @@
                                     "name": "html_content",
                                     "props": {
                                         "ugcLinks": true,
-                                        "content": "{{post?.data?.content}}",
+                                        "content": "{{raw:post?.data?.content}}",
                                         "isHtml": "{{(post?.data?.content_mode ?? 'text') === 'html'}}",
                                         "className": "board-text-secondary board:prose board:dark:prose-invert {{post?.data?.content_mode === 'html' ? 'board:prose-p:my-2 board:prose-headings:font-bold board:prose-headings:mt-6 board:prose-headings:mb-4 board:prose-h1:text-2xl board:prose-h2:text-xl board:prose-h3:text-lg board:prose-a:text-blue-600 board:dark:prose-a:text-blue-400 board:prose-a:no-underline board:hover:prose-a:underline board:prose-blockquote:border-l-4 board:prose-blockquote:border-gray-300 board:dark:prose-blockquote:border-gray-600 board:prose-blockquote:pl-4 board:prose-blockquote:italic board:prose-code:bg-gray-100 board:dark:prose-code:bg-gray-800 board:prose-code:px-1 board:prose-code:py-0.5 board:prose-code:rounded board:prose-pre:bg-gray-100 board:dark:prose-pre:bg-gray-800 board:prose-pre:p-4 board:prose-pre:rounded-lg board:prose-pre:overflow-x-auto' : ''}} board:max-w-none"
                                     },
@@ -1321,7 +1321,7 @@
                                             "name": "HtmlContent",
                                             "props": {
                                                 "ugcLinks": true,
-                                                "content": "{{post?.data?.content}}",
+                                                "content": "{{raw:post?.data?.content}}",
                                                 "isHtml": "{{(post?.data?.content_mode ?? 'text') === 'html'}}",
                                                 "className": "board-text-secondary board:prose board:dark:prose-invert {{post?.data?.content_mode === 'html' ? 'board:prose-p:my-2 board:prose-headings:font-bold board:prose-headings:mt-6 board:prose-headings:mb-4 board:prose-h1:text-2xl board:prose-h2:text-xl board:prose-h3:text-lg board:prose-a:text-blue-600 board:dark:prose-a:text-blue-400 board:prose-a:no-underline board:hover:prose-a:underline board:prose-blockquote:border-l-4 board:prose-blockquote:border-gray-300 board:dark:prose-blockquote:border-gray-600 board:prose-blockquote:pl-4 board:prose-blockquote:italic board:prose-code:bg-gray-100 board:dark:prose-code:bg-gray-800 board:prose-code:px-1 board:prose-code:py-0.5 board:prose-code:rounded board:prose-pre:bg-gray-100 board:dark:prose-pre:bg-gray-800 board:prose-pre:p-4 board:prose-pre:rounded-lg board:prose-pre:overflow-x-auto' : ''}} board:max-w-none"
                                             }
@@ -1339,7 +1339,7 @@
                     "if": "{{post?.data?.status !== 'blinded'}}",
                     "props": {
                         "ugcLinks": true,
-                        "content": "{{post?.data?.content}}",
+                        "content": "{{raw:post?.data?.content}}",
                         "isHtml": "{{(post?.data?.content_mode ?? 'text') === 'html'}}",
                         "className": "board:prose board:dark:prose-invert {{post?.data?.content_mode === 'html' ? 'board:prose-p:my-2 board:prose-headings:font-bold board:prose-headings:mt-6 board:prose-headings:mb-4 board:prose-h1:text-2xl board:prose-h2:text-xl board:prose-h3:text-lg board:prose-a:text-blue-600 board:dark:prose-a:text-blue-400 board:prose-a:no-underline board:hover:prose-a:underline board:prose-blockquote:border-l-4 board:prose-blockquote:border-gray-300 board:dark:prose-blockquote:border-gray-600 board:prose-blockquote:pl-4 board:prose-blockquote:italic board:prose-code:bg-gray-100 board:dark:prose-code:bg-gray-800 board:prose-code:px-1 board:prose-code:py-0.5 board:prose-code:rounded board:prose-pre:bg-gray-100 board:dark:prose-pre:bg-gray-800 board:prose-pre:p-4 board:prose-pre:rounded-lg board:prose-pre:overflow-x-auto' : ''}} board:max-w-none board:text-gray-900 board:dark:text-gray-100"
                     },
@@ -1349,7 +1349,7 @@
                             "name": "HtmlContent",
                             "props": {
                                 "ugcLinks": true,
-                                "content": "{{post?.data?.content}}",
+                                "content": "{{raw:post?.data?.content}}",
                                 "isHtml": "{{(post?.data?.content_mode ?? 'text') === 'html'}}",
                                 "className": "board:prose board:dark:prose-invert {{post?.data?.content_mode === 'html' ? 'board:prose-p:my-2 board:prose-headings:font-bold board:prose-headings:mt-6 board:prose-headings:mb-4 board:prose-h1:text-2xl board:prose-h2:text-xl board:prose-h3:text-lg board:prose-a:text-blue-600 board:dark:prose-a:text-blue-400 board:prose-a:no-underline board:hover:prose-a:underline board:prose-blockquote:border-l-4 board:prose-blockquote:border-gray-300 board:dark:prose-blockquote:border-gray-600 board:prose-blockquote:pl-4 board:prose-blockquote:italic board:prose-code:bg-gray-100 board:dark:prose-code:bg-gray-800 board:prose-code:px-1 board:prose-code:py-0.5 board:prose-code:rounded board:prose-pre:bg-gray-100 board:dark:prose-pre:bg-gray-800 board:prose-pre:p-4 board:prose-pre:rounded-lg board:prose-pre:overflow-x-auto' : ''}} board:max-w-none board:text-gray-900 board:dark:text-gray-100"
                             }
@@ -1441,7 +1441,7 @@
                                             "props": {
                                                 "className": "board-text-primary board:text-sm board:truncate"
                                             },
-                                            "text": "{{post?.data?.navigation?.prev?.title}}"
+                                            "text": "{{raw:post?.data?.navigation?.prev?.title}}"
                                         }
                                     ]
                                 }
@@ -1491,7 +1491,7 @@
                                             "props": {
                                                 "className": "board-text-primary board:text-sm board:truncate"
                                             },
-                                            "text": "{{post?.data?.navigation?.next?.title}}"
+                                            "text": "{{raw:post?.data?.navigation?.next?.title}}"
                                         },
                                         {
                                             "type": "basic",

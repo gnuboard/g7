@@ -133,7 +133,11 @@ class CoreUpdateBundledChildWaitTest extends TestCase
         $this->assertFileDoesNotExist($marker);
         $this->assertFileDoesNotExist(BundledChildMarker::infoPath($marker));
         $this->assertFileDoesNotExist($this->manifestPath(), '끊긴 요청이 남긴 항목 매니페스트를 치우지 않았다');
-        $this->assertSame(['success' => 1, 'failed' => 0, 'unconfirmed' => 1, 'planned' => 2], $after->context('bundled_result'));
+        // 결과에는 건너뛴 수·실패 항목·검색 인덱스 결과도 실린다(7.2.1 — 웹 결과 안내를 터미널과 같게 맞춘 뒤의 모양)
+        $this->assertSame(
+            ['success' => 1, 'failed' => 0, 'unconfirmed' => 1, 'planned' => 2, 'skipped' => 0, 'failed_items' => [], 'search_index' => null],
+            $after->context('bundled_result'),
+        );
     }
 
     /**

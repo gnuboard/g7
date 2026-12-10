@@ -50,12 +50,12 @@
                         "index_var": "index"
                     },
                     "props": {
-                        "title": "{{item.title ?? ''}}",
+                        "title": "{{raw:item.title ?? ''}}",
                         "showTitle": "{{item.show_title === true}}",
                         "showMore": "{{item.show_more_link === true}}",
                         "moreUrl": "{{item.url ?? ''}}",
                         "maxHeight": "{{item.max_height ?? null}}",
-                        "content": "{{item.content ?? ''}}",
+                        "content": "{{raw:item.content ?? ''}}",
                         "contentMode": "{{item.content_mode ?? 'html'}}"
                     },
                     "children": [
@@ -65,7 +65,7 @@
                             "type": "extension_point",
                             "name": "html_content",
                             "props": {
-                                "content": "{{item.content ?? ''}}",
+                                "content": "{{raw:item.content ?? ''}}",
                                 "isHtml": "{{(item.content_mode ?? 'html') === 'html'}}",
                                 "className": "page-section__host"
                             },
@@ -76,7 +76,7 @@
                                     "name": "sirsoft-page.PageSection",
                                     "props": {
                                         "bodyOnly": true,
-                                        "content": "{{item.content ?? ''}}",
+                                        "content": "{{raw:item.content ?? ''}}",
                                         "contentMode": "{{item.content_mode ?? 'html'}}"
                                     }
                                 }

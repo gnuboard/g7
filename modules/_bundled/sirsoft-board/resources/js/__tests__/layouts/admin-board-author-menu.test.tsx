@@ -80,8 +80,8 @@ const triggerText = (menu: Node): string => (menu.children ?? [])[0]?.text ?? ''
 
 /** 검증 대상 — [이름, 칸, 기대 항목, 기대 이름 식] */
 const LISTS: Array<{ name: string; cell: () => Node[]; items: string[]; text: string }> = [
-    { name: '게시글 관리 목록의 작성자 칸', cell: () => cellOf(postsIndex, 'author'), items: ['view_member', 'search_member'], text: '{{row.author.name}}' },
-    { name: '새글 모음의 작성자 칸', cell: () => cellOf(newIndex, 'author'), items: ['view_member', 'search_member'], text: "{{row.author?.name ?? ''}}" },
+    { name: '게시글 관리 목록의 작성자 칸', cell: () => cellOf(postsIndex, 'author'), items: ['view_member', 'search_member'], text: '{{raw:row.author.name}}' },
+    { name: '새글 모음의 작성자 칸', cell: () => cellOf(newIndex, 'author'), items: ['view_member', 'search_member'], text: "{{raw:row.author?.name ?? ''}}" },
     { name: '신고 목록의 작성자 칸', cell: () => cellOf(reportsIndex, 'snapshot_author_name'), items: ['view_member'], text: "{{row.author?.name ?? '$t:sirsoft-board.admin.posts.unknown_author'}}" },
     { name: '신고 목록의 신고자 칸', cell: () => cellOf(reportsIndex, 'reporter_id'), items: ['view_member'], text: '{{row.reporter?.name}}' },
     { name: '반응 관리의 회원 칸', cell: () => cellOf(reactionsIndex, 'member'), items: ['view_member', 'search_member'], text: '{{row.member?.name}}' },

@@ -126,7 +126,12 @@ class GenerateSitemapJob implements ShouldBeUnique, ShouldQueue
         // 중복 방지 잠금만 유지 시간(약 2시간) 내내 남아 관리자 재생성이 409 로 막혔다 — 종료 함수에 맡겨 둔다.
         // 큐 워커에서 도는 잡은 묶지 않는다: 그 잠금은 재시도 기간 내내 중복 발행을 막는 것이 설계다.
         $lockKey = UniqueLock::getKey($this);
-        $tracksLock = $this->job instanceof SyncJob && FatalSafeLockRegistry::trackUnowned($lockKey);
+        // 잠금과 함께 진행 상태도 끝낸다 — 관리자 재생성은 발행 전에 「대기 중」을 적어 두는데, 그대로 남으면 화면이
+        // [지금 생성] 을 「생성 중…」으로 잠가 잠금이 풀린 뒤에도 진행 상태가 만료될 때까지 다시 시작할 수 없다.
+        $tracksLock = $this->job instanceof SyncJob && FatalSafeLockRegistry::trackUnowned(
+            $lockKey,
+            static fn () => app(SitemapProgress::class)->fail(__('seo.sitemap_regenerate_failed')),
+        );
 
         try {
             $this->generate($manager);

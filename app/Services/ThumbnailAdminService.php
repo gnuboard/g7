@@ -6,11 +6,11 @@ use App\Contracts\Extension\CacheInterface;
 use App\Extension\HookManager;
 use App\Support\ExecutionEnvironment;
 use App\Support\LocalizedValue;
+use App\Thumbnails\Contracts\ScopedThumbnailSourceProvider;
 use App\Thumbnails\DTO\ThumbnailSpec;
 use App\Thumbnails\ThumbnailPregenerator;
 use App\Thumbnails\ThumbnailPresetRegistry;
 use App\Thumbnails\ThumbnailPurgeBuffer;
-use App\Thumbnails\Contracts\ScopedThumbnailSourceProvider;
 use App\Thumbnails\ThumbnailSourceProviders;
 use App\Thumbnails\ThumbnailStore;
 use Illuminate\Support\Facades\Lang;
@@ -270,10 +270,12 @@ class ThumbnailAdminService
                 return ['count' => null, 'bytes' => null, 'remote' => true];
             }
 
-            // 규격 하나만 지우면 그 규격의 개수(용량은 규격별로 세지 않아 비례로 어림하지 않고 null)
+            // 규격 하나만 지우면 그 규격의 개수와 용량 — 사용량 훑기가 규격별로 함께 더해 둔 값이다
             if ($preset !== null) {
                 $count += (int) ($stats['by_preset'][$preset] ?? 0);
-                $bytes = null;
+                $bytes = $bytes === null || ! is_array($stats['bytes_by_preset'] ?? null)
+                    ? null
+                    : $bytes + (int) ($stats['bytes_by_preset'][$preset] ?? 0);
 
                 continue;
             }
@@ -333,8 +335,8 @@ class ThumbnailAdminService
      */
     private function statsCacheKey(): string
     {
-        // v2 — 값에 원천별 집계(by_source)가 더해졌다. 옛 모양의 캐시를 읽지 않게 키를 바꾼다.
-        return 'thumbnail.stats.v2.'.md5(implode('|', array_map($this->store->diskForKind(...), self::LOCATIONS)));
+        // v3 — 위치별 값에 규격별 용량(bytes_by_preset)이 더해졌다(v2: 원천별 집계). 옛 모양의 캐시를 읽지 않게 키를 바꾼다.
+        return 'thumbnail.stats.v3.'.md5(implode('|', array_map($this->store->diskForKind(...), self::LOCATIONS)));
     }
 
     /**

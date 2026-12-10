@@ -257,6 +257,7 @@ public function activate(): bool
 | 관리자 API (설치·활성화·업데이트·레이아웃 갱신 등) | 성공 응답의 `data.warnings` — `[{step, target, message}]`, 경고가 없으면 키 자체가 없다 |
 | 관리자 화면 | 작업 결과 창에 노란 경고 목록 |
 | artisan 생명주기 명령(설치·활성화·비활성화·제거·업데이트·레이아웃 갱신) | 경고 표 + `[g7-lifecycle-warnings] count=N` 표지 + 종료코드 1 (표지 없는 1 은 실패 — 명령 자체가 실패로 끝나면 경고 표만 보이고 표지는 찍지 않는다) |
+| 같은 명령 — 안내(`notice` 수준)만 있을 때 | 안내 표만 — 종료코드 0, 표지 없음, 머리말은 「완료했습니다 — 확인할 안내 N건」 (실패가 아니다) |
 | 코어 업데이트 명령(`core:update` 와 그 자식 명령) | 경고 표만 — 종료코드는 바꾸지 않는다(끝난 업데이트를 부모 명령·자동화 스크립트가 실패로 보지 않게) |
 
 ```php
@@ -281,6 +282,8 @@ public function activate(): bool
 
 - `add(string $step, string $target, string $message)` — `step` 은 실패한 단계, `target` 은 대상(확장 식별자·파일명 등), `message` 는 **이미 번역된** 사유.
 - `declaration(string $step, string $target, string $message)`(7.1.5+) — 확장이 선언한 값의 형식이 틀려 그 부분을 버린 실패. 항목에 `cause: "declaration"` 이 실려 관리자 결과 창이 「다시 실행」 대신 확장 개발자가 고칠 선언이라고 안내한다. 사유에는 무엇을 왜 버렸는지 적는다. 코어가 검사하는 `search_scopes`·`necessary_storage` 가 이 방식으로 알린다.
+- `notice(string $step, string $target, string $message)` — 실패가 아닌 안내(예: 압축 경로 정규화). 항목 수준이 `notice` 라 명령은 종료코드 0 으로 끝나고 관리자 결과 창은 안내 제목·파란 상자로 보인다.
+- `declarationNotice(string $step, string $target, string $message)`(7.2.2+) — 확장 개발자가 고칠 선언을 **안내**로 알린다. `declaration()` 과 달리 버리거나 건너뛴 것이 없어 작업 결과가 온전할 때 쓴다(수준 `notice` + `cause: "declaration"`). 코어가 검사하는 템플릿 설정 CSS 범위(`settings_css_scope`)·미리보기 격리(`preview_isolation`)가 이 방식으로 알린다. 7.2.2 미만 코어에는 이 메서드가 없으므로 `method_exists` 로 가드한다.
 - 확장의 `g7_version` 하한이 7.1.3 미만이면 `class_exists` 가드를 반드시 둔다(없으면 옛 코어에서 치명 오류).
 - 작업 자체를 거부해야 하면 경고가 아니라 `failWith()`(위 절)로 실패를 반환한다.
 

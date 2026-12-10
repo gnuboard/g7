@@ -302,6 +302,7 @@
       "board": "掲示板",
       "all_boards": "すべての掲示板",
       "by_author": "「{name}」の新着",
+      "by_author_unknown": "この会員の新着",
       "clear_author": "投稿者フィルタを外す",
       "view": {
         "all": "すべて",
@@ -311,6 +312,8 @@
     },
     "empty": {
       "no_data": "まだ新しい投稿がありません。",
+      "past_end": "このページには投稿がありません。",
+      "first_page": "最初のページへ",
       "no_result": "選んだ条件に合う投稿がありません。"
     }
   },

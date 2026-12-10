@@ -1,5 +1,5 @@
 {
-    "comment": "남의 프로필 — 글 목록 화면과 달리 프로필까지 비회원에게 열려 있다(공개 프로필). 요약 통계와 최근 글을 각각 따로 받아 한쪽이 늦어도 나머지가 먼저 보인다.\n     회원이 프로필을 비공개로 했으면(profile.data.is_private, 코어 7.2.2+) 이름과 안내 한 줄만 보이고 통계와 최근 글은 그리지 않는다 — 서버도 두 게시판 API 를 403(profile_private)으로 막는다.\n     공개면 자기소개 아래에 운영자가 「공개 프로필 노출」로 연 회원 항목(profile.data.fields)을 「라벨 : 값」 목록으로 보인다.",
+    "comment": "남의 프로필 — 글 목록 화면과 달리 프로필까지 비회원에게 열려 있다(공개 프로필). 요약 통계와 최근 글을 각각 따로 받아 한쪽이 늦어도 나머지가 먼저 보인다.\n     회원이 프로필을 비공개로 했으면(profile.data.is_private, 코어 7.2.2+) 이름과 안내 한 줄만 보이고 통계와 최근 글은 그리지 않는다 — 서버도 두 게시판 API 를 403(profile_private)으로 막는다.\n     공개면 자기소개 아래에 운영자가 「공개 프로필 노출」로 연 회원 항목(profile.data.fields)을 「라벨 : 값」 목록으로 보인다(이미지 항목은 이미지로).",
     "version": "1.0.0",
     "layout_name": "users/show",
     "extends": "_user_base",
@@ -411,12 +411,63 @@
                                                                                 "text": ":"
                                                                             },
                                                                             {
+                                                                                "comment": "이미지 항목 — 서버가 남이 열 수 있는 첨부를 files 로 준다. 파일 이름 글자 대신 이미지로 그리고(대체 글은 항목 이름), 원본 크기가 카드를 밀어내지 않게 너비·높이를 묶는다.\n                         이미지로 그릴 수 없는 첨부(is_image 가 아님)는 이름을 여는 링크로 둔다. files 가 없는 항목(글자·파일 항목, 옛 코어 응답)은 아래 글자 칸으로 간다.",
+                                                                                "id": "user_profile_field_files_{{profileField.key}}",
+                                                                                "type": "basic",
+                                                                                "name": "Div",
+                                                                                "if": "{{(profileField.files ?? []).length > 0}}",
+                                                                                "props": {
+                                                                                    "className": "min-w-0 flex flex-wrap items-start gap-2"
+                                                                                },
+                                                                                "children": [
+                                                                                    {
+                                                                                        "type": "basic",
+                                                                                        "name": "Div",
+                                                                                        "iteration": {
+                                                                                            "source": "{{profileField.files ?? []}}",
+                                                                                            "item_var": "profileFile"
+                                                                                        },
+                                                                                        "dataKey": "{{profileFile.url}}",
+                                                                                        "props": {
+                                                                                            "className": "min-w-0 max-w-full"
+                                                                                        },
+                                                                                        "children": [
+                                                                                            {
+                                                                                                "type": "basic",
+                                                                                                "name": "Img",
+                                                                                                "if": "{{profileFile.is_image === true}}",
+                                                                                                "props": {
+                                                                                                    "src": "{{profileFile.url}}",
+                                                                                                    "loading": "lazy",
+                                                                                                    "decoding": "async",
+                                                                                                    "alt": "{{profileField.label ?? ''}}",
+                                                                                                    "className": "max-w-full max-h-48 object-contain rounded-md"
+                                                                                                }
+                                                                                            },
+                                                                                            {
+                                                                                                "type": "basic",
+                                                                                                "name": "A",
+                                                                                                "if": "{{profileFile.is_image !== true}}",
+                                                                                                "props": {
+                                                                                                    "href": "{{profileFile.url}}",
+                                                                                                    "target": "_blank",
+                                                                                                    "rel": "noopener noreferrer",
+                                                                                                    "className": "wrap-anywhere text-blue-600 dark:text-blue-400 hover:underline"
+                                                                                                },
+                                                                                                "text": "{{raw:profileFile.name ?? ''}}"
+                                                                                            }
+                                                                                        ]
+                                                                                    }
+                                                                                ]
+                                                                            },
+                                                                            {
                                                                                 "type": "basic",
                                                                                 "name": "Span",
+                                                                                "if": "{{!((profileField.files ?? []).length > 0)}}",
                                                                                 "props": {
                                                                                     "className": "min-w-0 wrap-anywhere text-gray-700 dark:text-gray-300 whitespace-pre-wrap"
                                                                                 },
-                                                                                "text": "{{profileField.value_display ?? ''}}"
+                                                                                "text": "{{raw:profileField.value_display ?? ''}}"
                                                                             }
                                                                         ]
                                                                     }

@@ -2119,6 +2119,22 @@
                                                                 }
                                                             },
                                                             {
+                                                                "comment": "시스템 탭 — 「현재 … 동작 중」 줄은 `_local.systemDetection ?? system_status` 를 읽는다. 방금 저장한 실행 방식이 바로 보이게 실행 상태를 다시 받고, 「다시 감지」로 받아 둔 옛 결과는 비운다(남기면 다시 받은 값을 가린다).",
+                                                                "handler": "setState",
+                                                                "if": "{{(_global.activeSettingsTab || query.tab) === 'system'}}",
+                                                                "params": {
+                                                                    "target": "local",
+                                                                    "systemDetection": null
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "refetchDataSource",
+                                                                "if": "{{(_global.activeSettingsTab || query.tab) === 'system'}}",
+                                                                "params": {
+                                                                    "dataSourceId": "system_status"
+                                                                }
+                                                            },
+                                                            {
                                                                 "handler": "refetchDataSource",
                                                                 "if": "{{(_global.activeSettingsTab || query.tab) === 'upload'}}",
                                                                 "params": {

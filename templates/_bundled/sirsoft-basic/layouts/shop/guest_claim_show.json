@@ -87,6 +87,31 @@
                             }
                         }
                     ]
+                },
+                "default": {
+                    "comment": "받기 실패(로그인·없음 외 — 서버 오류 등) — 값이 빈 신청서 틀만 남지 않게 본문 오류 화면. 받아 둔 값을 다시 받다가 난 실패는 화면을 그대로 두고 알린다 — 처음 받기 실패만 본문 오류 화면",
+                    "handler": "conditions",
+                    "conditions": [
+                        {
+                            "if": "{{error.refetch}}",
+                            "then": {
+                                "handler": "toast",
+                                "params": {
+                                    "type": "error",
+                                    "message": "$t:core.errors.refresh_failed"
+                                }
+                            }
+                        },
+                        {
+                            "then": {
+                                "handler": "showErrorPage",
+                                "params": {
+                                    "errorCode": "{{error.status}}",
+                                    "target": "content"
+                                }
+                            }
+                        }
+                    ]
                 }
             },
             "comment": "이 데이터소스는 **blocking 이면 안 된다**. 코어는 blocking 데이터소스를 렌더 전에 먼저 발행하는데(TemplateApp), 조회 토큰을 `_global` 에 세우는 것은 부모 레이아웃의 init_actions(initGuestOrderToken)이고 그것은 그보다 **뒤에** 실행된다. blocking 으로 두면 토큰 헤더가 빈 채 요청이 나가 404 가 되고, 그 404 가 토큰을 폐기하며 조회 폼으로 튕긴다 — 유효한 토큰을 손에 쥔 사용자에게도 그렇게 된다(2026-09-01 브라우저 실측). 빈 화면 노출은 blur_until_loaded 가 막는다 (guest_order_show 와 같은 처방).\n토큰은 이 데이터소스에 명시 주입한다 — _user_base 의 globalHeaders 광역 패턴에 기대면 회원 라우트에도 토큰이 실릴 수 있다(guest_order_show 와 같은 규율).\n철회·수정 뒤 이 화면으로 돌아오므로 캐시된 응답을 쓰면 방금 바꾼 내용이 보이지 않는다. 상태는 운영자 쪽에서도 바뀌므로 진입할 때마다 다시 읽는다.\n토큰이 없거나 만료됐거나 다른 주문의 신청서면 404 다(존재 여부를 드러내지 않는다). 그때는 남은 토큰을 비우고 조회 폼으로 돌려보낸다 — 비우지 않으면 다음 진입이 만료된 토큰을 다시 들고 같은 404 를 반복한다(guest_order_show 와 같은 흐름)."

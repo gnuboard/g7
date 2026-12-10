@@ -8,7 +8,7 @@
  * - 비공개: 기본 사람 아이콘 + 이름 + 「이 회원은 프로필을 공개하지 않았습니다」. 통계·최근 글·글 목록은 그리지 않는다.
  * - 세 게시판 데이터소스는 403 을 삼킨다(suppress) — 예정된 거절이라 알림을 띄우지 않는다.
  * - 프로필 데이터소스는 로그인했으면 토큰을 싣는다(auth_mode optional) — 본인이 자기 비공개 프로필을 볼 수 있어야 한다.
- * - 공개: 자기소개 아래에 공개 회원 항목을 「라벨 : 값」 목록으로.
+ * - 공개: 자기소개 아래에 공개 회원 항목을 「라벨 : 값」 목록으로. 이미지 항목(`files` 가 실린 항목)은 파일 이름 글자 대신 이미지로.
  *
  * @vitest-environment jsdom
  * 시나리오 원장: tests/scenarios/users-show-private.yaml (축 case 하나로 각 시험을 가리킨다)
@@ -26,7 +26,7 @@ import postsLayout from '../../layouts/users/posts.json';
 import koUser from '../../lang/partial/ko/user.json';
 import koUserinfo from '../../lang/partial/ko/userinfo.json';
 
-const PASS_PROPS = ['id', 'className', 'role', 'href', 'title'];
+const PASS_PROPS = ['id', 'className', 'role', 'href', 'title', 'src', 'alt', 'target', 'rel', 'loading'];
 
 /**
  * 태그 하나를 그리는 시험용 컴포넌트를 만듭니다.
@@ -66,6 +66,7 @@ function setupRegistry(): ComponentRegistry {
     H2: basic('h2', 'H2'),
     H3: basic('h3', 'H3'),
     A: basic('a', 'A'),
+    Img: basic('img', 'Img'),
     Icon: none('Icon'),
     Container: { component: ({ children }: any) => <div>{children}</div>, metadata: { name: 'Container', type: 'layout' } },
     Avatar: { component: avatarStandIn, metadata: { name: 'Avatar', type: 'composite' } },
@@ -161,6 +162,55 @@ describe('공개 프로필 /users/:id — 비공개 회원', () => {
     // 긴 값이 줄을 넘치지 않게 값 칸은 줄어들 수 있고 아무 데서나 줄을 바꾼다
     expect((rows[0].lastElementChild as HTMLElement).className).toContain('wrap-anywhere');
     expect((rows[0].lastElementChild as HTMLElement).className).toContain('min-w-0');
+
+    t.cleanup();
+  });
+
+  // @scenario case=show_public_image_field
+  // @effects public_profile_image_field_rendered_as_image
+  it('이미지 항목은 파일 이름 글자가 아니라 이미지로 그리고(대체 글 = 항목 이름, 크기 제한), 이미지로 그릴 수 없는 첨부는 여는 링크로 둔다', async () => {
+    const t = await renderContent(showLayout, {
+      profile: {
+        data: {
+          ...PUBLIC_PROFILE,
+          fields: [
+            {
+              key: 'photo', label: '사진', type: 'image', value_display: 'me.png, raw.bin',
+              files: [
+                { name: 'me.png', url: '/api/attachment/aaa111', mime_type: 'image/png', size: 10, is_image: true },
+                { name: 'raw.bin', url: '/api/attachment/bbb222', mime_type: 'application/octet-stream', size: 10, is_image: false },
+              ],
+            },
+            // 파일 항목(첨부 정보 없음)과 글자 항목은 지금처럼 글자로
+            { key: 'doc', label: '서류', type: 'file', value_display: 'cv.pdf' },
+            { key: 'job', label: '직업', type: 'text', value_display: '개발자' },
+          ],
+        },
+      },
+    });
+
+    const photoRow = document.getElementById('user_profile_field_photo');
+    expect(photoRow).not.toBeNull();
+    const images = Array.from(photoRow!.querySelectorAll('img'));
+    expect(images).toHaveLength(1);
+    expect(images[0].getAttribute('src')).toBe('/api/attachment/aaa111');
+    expect(images[0].getAttribute('alt')).toBe('사진');
+    // 원본 크기 그대로 카드를 밀어내지 않게 너비·높이를 묶는다
+    expect(images[0].className).toContain('max-w-full');
+    expect(images[0].className).toContain('max-h-48');
+    // 이미지로 그린 파일의 이름 글자는 나오지 않는다
+    expect(photoRow!.textContent).not.toContain('me.png');
+    const links = Array.from(photoRow!.querySelectorAll('a'));
+    expect(links).toHaveLength(1);
+    expect(links[0].getAttribute('href')).toBe('/api/attachment/bbb222');
+    expect(links[0].textContent).toBe('raw.bin');
+    expect(links[0].getAttribute('rel')).toBe('noopener noreferrer');
+
+    const docRow = document.getElementById('user_profile_field_doc');
+    expect(docRow!.textContent).toBe('서류:cv.pdf');
+    expect(docRow!.querySelector('img')).toBeNull();
+    expect(docRow!.querySelector('a')).toBeNull();
+    expect(document.getElementById('user_profile_field_job')!.textContent).toBe('직업:개발자');
 
     t.cleanup();
   });

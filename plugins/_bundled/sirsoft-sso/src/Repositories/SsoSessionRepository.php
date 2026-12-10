@@ -140,4 +140,12 @@ class SsoSessionRepository implements SsoSessionRepositoryInterface
     {
         return SsoSession::query()->whereNotNull('ended_at')->where('ended_at', '<', $before)->delete();
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function deleteForIdp(int $idpId): int
+    {
+        return SsoSession::query()->where('idp_id', $idpId)->delete();
+    }
 }

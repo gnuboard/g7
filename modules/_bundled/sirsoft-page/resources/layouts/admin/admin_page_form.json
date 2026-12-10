@@ -799,7 +799,7 @@
                                                 ],
                                                 "props": {
                                                     "name": "title",
-                                                    "value": "{{_local.form?.title ?? {}}}",
+                                                    "value": "{{raw:_local.form?.title ?? {}}}",
                                                     "placeholder": "$t:sirsoft-page.admin.page.form.fields.title_placeholder",
                                                     "required": true,
                                                     "disabled": "{{_computed.isReadOnly}}",
@@ -880,7 +880,7 @@
                                                         "props": {
                                                             "name": "content",
                                                             "multilingual": true,
-                                                            "value": "{{_local.form?.content}}",
+                                                            "value": "{{raw:_local.form?.content}}",
                                                             "isHtml": "{{_local.form?.content_mode === 'html'}}",
                                                             "disabled": "{{_computed.isReadOnly}}",
                                                             "readOnly": "{{_computed.isReadOnly}}",
@@ -1165,7 +1165,7 @@
                                                 "props": {
                                                     "type": "text",
                                                     "placeholder": "$t:sirsoft-page.admin.page.form.seo.seo_title_placeholder",
-                                                    "value": "{{_local.form?.seo_meta?.title ?? ''}}",
+                                                    "value": "{{raw:_local.form?.seo_meta?.title ?? ''}}",
                                                     "disabled": "{{_computed.isReadOnly}}"
                                                 }
                                             }
@@ -1206,7 +1206,7 @@
                                                 ],
                                                 "props": {
                                                     "placeholder": "$t:sirsoft-page.admin.page.form.seo.seo_description_placeholder",
-                                                    "value": "{{_local.form?.seo_meta?.description ?? ''}}",
+                                                    "value": "{{raw:_local.form?.seo_meta?.description ?? ''}}",
                                                     "disabled": "{{_computed.isReadOnly}}",
                                                     "rows": 3
                                                 }
@@ -1249,7 +1249,7 @@
                                                 "props": {
                                                     "type": "text",
                                                     "placeholder": "$t:sirsoft-page.admin.page.form.seo.seo_keywords_placeholder",
-                                                    "value": "{{_local.form?.seo_meta?.keywords ?? ''}}",
+                                                    "value": "{{raw:_local.form?.seo_meta?.keywords ?? ''}}",
                                                     "disabled": "{{_computed.isReadOnly}}"
                                                 }
                                             }

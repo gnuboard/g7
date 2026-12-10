@@ -354,10 +354,13 @@ class ReportController extends AdminBaseController
     /**
      * 리포트의 라벨(검색어) 집계를 지웁니다.
      *
-     * 검색어 리포트만 받습니다 — 다른 차원은 라벨을 지울 대상이 아닙니다
+     * 검색어 리포트(`site_search`)만 받습니다 — 검색 탭을 비롯한 다른 차원은 라벨을 지울 대상이 아닙니다
      * ({@see ReportService::supportsLabelDeletion}).
      *
-     * 되돌릴 수 없는 삭제라 활동 로그에 남깁니다. 로그에는 지운 **건수**만 싣고 검색어
+     * 검색어를 질의 값으로 실은 주소(검색 결과 화면의 페이지 기록)도 같은 범위로 함께 지웁니다 —
+     * 남기면 지운 검색어가 「페이지」 리포트와 방문자 상세에 그대로 보입니다.
+     *
+     * 되돌릴 수 없는 삭제라 활동 로그에 남깁니다(지운 것이 하나도 없으면 남기지 않습니다). 로그에는 지운 **건수**만 싣고 검색어
      * 자체는 싣지 않습니다 — 개인정보가 섞여 들어오는 칸이라 지우려는 값을 감사 기록에
      * 다시 적으면 지운 뜻이 없어집니다.
      *
@@ -383,17 +386,29 @@ class ReportController extends AdminBaseController
 
         $blocked = $request->alsoBlock() ? $this->appendBlockedWords($labels) : 0;
 
-        HookManager::doAction('core.analytics.labels_deleted', [
-            'report' => $report,
-            'count' => $result['labels'],
-            'rows' => $result['rows'],
-            // 원장 행까지 함께 지운다 — 집계만 지우면 재집계가 되살린다(제품 결정 2026-12-01).
-            'actions' => $result['actions'],
-            'names' => $result['names'],
-            'blocked' => $blocked,
-            'from' => $from,
-            'to' => $to,
-        ]);
+        // 한 행도 지우지 못했고 금지어도 더하지 않았으면 남길 변경이 없다 — 확인 창의 삭제를 연달아
+        // 누른 두 번째 요청까지 적으면 한 번 지운 것이 감사 기록에는 두 번 지운 것으로 남는다
+        // (정보주체 삭제도 맞는 방문이 없으면 적지 않는다 — `DataSubjectService::delete`).
+        $removed = $result['rows'] + $result['actions'] + $result['names']
+            + $result['url_rows'] + $result['url_actions'] + $result['url_names'];
+
+        if ($removed > 0 || $blocked > 0) {
+            HookManager::doAction('core.analytics.labels_deleted', [
+                'report' => $report,
+                'count' => $result['labels'],
+                'rows' => $result['rows'],
+                // 원장 행까지 함께 지운다 — 집계만 지우면 재집계가 되살린다(제품 결정 2026-12-01).
+                'actions' => $result['actions'],
+                'names' => $result['names'],
+                // 그 검색어를 질의 값으로 실은 주소(검색 결과 화면의 페이지뷰)도 같은 범위로 지운다.
+                'url_rows' => $result['url_rows'],
+                'url_actions' => $result['url_actions'],
+                'url_names' => $result['url_names'],
+                'blocked' => $blocked,
+                'from' => $from,
+                'to' => $to,
+            ]);
+        }
 
         return $this->success('analytics.report.labels_delete_success', [
             'report' => $report,

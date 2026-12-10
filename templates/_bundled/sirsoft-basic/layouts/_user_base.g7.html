@@ -3,12 +3,16 @@
      헤더·모바일 드로어·봇 화면이 모두 이 값을 쓴다(따로 판정하면 셋이 어긋난다). 비회원은 역할 guest 로 본다. 보이기는 메뉴 안내일 뿐 접근 제어가 아니다.
      계산값 documentLinks — 모바일 드로어의 문서 링크 두 묶음(info: 소개, 자주 묻는 질문, 문의 / policy: 이용약관, 개인정보처리방침, 환불 정책).
      주소는 템플릿 설정 「문서」(없으면 종전 고정 주소)이고, 주소를 비웠거나 가용 여부 응답(pageAvailability)이 false 인 문서는 뺀다. 응답이 없으면 모두 남긴다.
-     푸터는 같은 주소와 가용 여부를 속성으로 받아 스스로 거른다(봇 화면은 계산값을 읽지 못하므로 푸터 속성은 단순 식으로 넘긴다). -->
+     푸터는 같은 주소와 가용 여부를 속성으로 받아 스스로 거른다(봇 화면은 계산값을 읽지 못하므로 푸터 속성은 단순 식으로 넘긴다).
+     봇 화면 꼬리말은 넘겨받은 주소만 보고 링크를 그리므로, 푸터에 넘기는 주소는 가용 여부가 false 인 문서를 빈 값으로 바꿔 넘기고, 봇 화면도 가용 여부(pageAvailability)를 받도록 봇 화면 데이터소스 목록에 둔다(자식 화면이 모두 물려받는다).
+     봇 화면이 가용 여부를 일시 장애(시간 초과·서버 오류)로 받지 못했으면(_global.seoDegradedSources 에 pageAvailability — 코어가 봇 렌더에만 싣는다) 사이트 안 페이지 주소(/page/…)의 줄을 내지 않는다 — 「받지 못함 → 모두 남김」이면 없는 문서의 링크를 봇이 수집하고, 그런 렌더는 캐시에 남지 않아 다음 렌더에서 돌아온다.
+     가용 여부 판정은 「false 인 주소 목록에 들어 있는가」로 쓴다 — 주소를 계산해 응답을 색인하는 꼴(items?.[식])은 봇 화면의 서버 평가기가 풀지 못해 거르지 않은 것으로 떨어진다. -->
 <layout name="_user_base" version="1.0.0">
   <meta title="$t:user.base_layout_title" description="$t:user.base_layout_description" :is_base="true">
     <seo :enabled="false">
       <data-sources>
         <item>boards</item>
+        <item>pageAvailability</item>
       </data-sources>
       <vars site_name="$core_settings:general.site_name"/>
       <og type="website"/>
@@ -900,12 +904,12 @@
          정보·정책 묶음의 문서 주소 여섯(documentLinks)은 템플릿 설정 「문서」에서, 가용 여부(documentAvailability)는 pageAvailability 응답에서 넘긴다 — 주소를 비웠거나 없는 문서의 줄은 푸터가 그리지 않는다 === -->
     <footer data-type="composite" data-ref="footer" boardEnabled="{{_global.activeModules?.includes('sirsoft-board') ?? true}}" pageEnabled="{{_global.activeModules?.includes('sirsoft-page') ?? true}}" siteName="{{_global.settings?.general?.site_name ?? $t('user.base_layout_title')}}" siteDescription="{{_global.settings?.general?.site_description ?? ''}}" copyrightText="{{$localized(_global.templateSettings?.footer?.copyright ?? {}) ?? ''}}" defaultCopyrightText="$t:footer.copyright|siteName={{_global.settings?.general?.site_name ?? $t('user.base_layout_title')}}" showPoweredBy="{{_global.templateSettings?.footer?.show_powered_by ?? true}}" documentAvailability="{{pageAvailability?.data?.items ?? null}}">
       <prop name="documentLinks">
-        <field name="about" value="{{_global.templateSettings?.documents?.about ?? '/page/about'}}"/>
-        <field name="faq" value="{{_global.templateSettings?.documents?.faq ?? '/page/faq'}}"/>
-        <field name="contact" value="{{_global.templateSettings?.documents?.contact ?? '/page/contact'}}"/>
-        <field name="terms" value="{{_global.templateSettings?.documents?.terms ?? '/page/terms'}}"/>
-        <field name="privacy" value="{{_global.templateSettings?.documents?.privacy ?? '/page/privacy'}}"/>
-        <field name="refund" value="{{_global.templateSettings?.documents?.refund ?? '/page/refund'}}"/>
+        <field name="about" value="{{(Object.keys(pageAvailability?.data?.items ?? {}).filter(k =&gt; pageAvailability?.data?.items?.[k] === false).includes(_global.templateSettings?.documents?.about ?? '/page/about') || ((_global.seoDegradedSources ?? []).includes('pageAvailability') &amp;&amp; String(_global.templateSettings?.documents?.about ?? '/page/about').indexOf('/page/') === 0)) ? '' : (_global.templateSettings?.documents?.about ?? '/page/about')}}"/>
+        <field name="faq" value="{{(Object.keys(pageAvailability?.data?.items ?? {}).filter(k =&gt; pageAvailability?.data?.items?.[k] === false).includes(_global.templateSettings?.documents?.faq ?? '/page/faq') || ((_global.seoDegradedSources ?? []).includes('pageAvailability') &amp;&amp; String(_global.templateSettings?.documents?.faq ?? '/page/faq').indexOf('/page/') === 0)) ? '' : (_global.templateSettings?.documents?.faq ?? '/page/faq')}}"/>
+        <field name="contact" value="{{(Object.keys(pageAvailability?.data?.items ?? {}).filter(k =&gt; pageAvailability?.data?.items?.[k] === false).includes(_global.templateSettings?.documents?.contact ?? '/page/contact') || ((_global.seoDegradedSources ?? []).includes('pageAvailability') &amp;&amp; String(_global.templateSettings?.documents?.contact ?? '/page/contact').indexOf('/page/') === 0)) ? '' : (_global.templateSettings?.documents?.contact ?? '/page/contact')}}"/>
+        <field name="terms" value="{{(Object.keys(pageAvailability?.data?.items ?? {}).filter(k =&gt; pageAvailability?.data?.items?.[k] === false).includes(_global.templateSettings?.documents?.terms ?? '/page/terms') || ((_global.seoDegradedSources ?? []).includes('pageAvailability') &amp;&amp; String(_global.templateSettings?.documents?.terms ?? '/page/terms').indexOf('/page/') === 0)) ? '' : (_global.templateSettings?.documents?.terms ?? '/page/terms')}}"/>
+        <field name="privacy" value="{{(Object.keys(pageAvailability?.data?.items ?? {}).filter(k =&gt; pageAvailability?.data?.items?.[k] === false).includes(_global.templateSettings?.documents?.privacy ?? '/page/privacy') || ((_global.seoDegradedSources ?? []).includes('pageAvailability') &amp;&amp; String(_global.templateSettings?.documents?.privacy ?? '/page/privacy').indexOf('/page/') === 0)) ? '' : (_global.templateSettings?.documents?.privacy ?? '/page/privacy')}}"/>
+        <field name="refund" value="{{(Object.keys(pageAvailability?.data?.items ?? {}).filter(k =&gt; pageAvailability?.data?.items?.[k] === false).includes(_global.templateSettings?.documents?.refund ?? '/page/refund') || ((_global.seoDegradedSources ?? []).includes('pageAvailability') &amp;&amp; String(_global.templateSettings?.documents?.refund ?? '/page/refund').indexOf('/page/') === 0)) ? '' : (_global.templateSettings?.documents?.refund ?? '/page/refund')}}"/>
       </prop>
       <prop name="socialLinks">
         <field name="youtube" value="{{_global.templateSettings?.footer?.social_youtube ?? ''}}"/>

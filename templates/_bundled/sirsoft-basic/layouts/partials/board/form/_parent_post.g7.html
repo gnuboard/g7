@@ -8,7 +8,7 @@
       <span data-if="{{form_meta?.data?.parent_post?.is_secret}}" class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300">$t:board.post.secret</span>
     </div>
     <div class="flex items-center gap-2 mb-2">
-      <h4 class="text-base font-semibold text-gray-900 dark:text-white">{{form_meta?.data?.parent_post?.title}}</h4>
+      <h4 class="text-base font-semibold text-gray-900 dark:text-white">{{raw:form_meta?.data?.parent_post?.title}}</h4>
       <a href="/board/{{route.slug}}/{{form_meta?.data?.parent_post?.id}}" title="$t:board.form.view_original" class="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors">
         <icon name="arrow-up-right-from-square" class="text-sm"/>
       </a>

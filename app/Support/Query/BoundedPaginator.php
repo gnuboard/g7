@@ -93,8 +93,12 @@ class BoundedPaginator
 
         // 상한 이하인데 이번 페이지가 상한 경계를 넘겨 조회된 경우를 방어한다.
         // (동시 삽입으로 카운트 시점과 조회 시점의 모수가 다를 수 있다)
+        //
+        // 이 페이지에 행이 **실제로 있을 때만** 보정한다. 「이 페이지 앞에 (page-1)×per_page 건이 있다」는
+        // 행이 하나라도 읽혔을 때만 참이다 — 끝을 넘긴 페이지(빈 결과)에 걸면 요청한 페이지 번호로 총 건수를
+        // 지어내 「정확」으로 내보내게 된다(낡은 주소로 99999쪽을 열면 총 건수가 백만 단위로 나온다).
         $seenSoFar = ($page - 1) * $perPage + $items->count();
-        if ($total < $seenSoFar) {
+        if ($items->isNotEmpty() && $total < $seenSoFar) {
             $total = $seenSoFar;
         }
 

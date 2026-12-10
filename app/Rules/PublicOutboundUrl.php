@@ -35,6 +35,7 @@ class PublicOutboundUrl implements ValidationRule
      * @param  string  $attribute  검증 대상 필드명
      * @param  mixed  $value  검증 대상 값
      * @param  Closure  $fail  실패 콜백
+     * @return void 반환값 없음
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
@@ -44,6 +45,15 @@ class PublicOutboundUrl implements ValidationRule
 
         if (! is_string($value)) {
             $fail(__('validation.outbound_url.invalid'));
+
+            return;
+        }
+
+        // 웹 주소(http·https)인데 이 지점이 받지 않는 스킴이면 원인을 스킴으로 알린다 — 아래 공개 주소 판정에 맡기면
+        // 공개 주소인데도 「내부 네트워크 주소」 문구가 나와, https 로 바꾸면 된다는 것을 알 수 없다.
+        $scheme = strtolower((string) parse_url($value, PHP_URL_SCHEME));
+        if (in_array($scheme, ['http', 'https'], true) && ! in_array($scheme, array_map('strtolower', $this->schemes), true)) {
+            $fail(__('validation.outbound_url.scheme_not_allowed', ['schemes' => implode(', ', $this->schemes)]));
 
             return;
         }

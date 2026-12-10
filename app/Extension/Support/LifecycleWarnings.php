@@ -117,6 +117,25 @@ class LifecycleWarnings
     }
 
     /**
+     * 확장 개발자가 고칠 선언을 **안내**로 추가합니다 — 버리거나 건너뛴 것이 없어 작업 결과는 온전하다.
+     *
+     * {@see self::declaration()} 은 틀린 선언을 버린 실패다. 이쪽은 선언이 규약에서 벗어났다는 사실만 알린다
+     * (예: 템플릿 설정 CSS 가 화면 뿌리 밖 규칙을 낸다). 수준은 {@see self::LEVEL_NOTICE} 라 명령은 성공으로
+     * 끝나고, `cause` 에 {@see self::CAUSE_DECLARATION} 를 실어 「다시 실행」 대신 확장 개발자에게 알리라는
+     * 안내가 붙는다.
+     *
+     * @param  string  $step  단계 (예: settings_css_scope)
+     * @param  string  $target  선언한 확장 식별자
+     * @param  string  $message  무엇이 규약에서 벗어났는지 사람이 읽는 사유
+     * @param  string|null  $targetName  대상의 사람이 읽는 이름 ({@see self::add()})
+     * @return void 반환값 없음
+     */
+    public function declarationNotice(string $step, string $target, string $message, ?string $targetName = null): void
+    {
+        $this->add($step, $target, $message, self::LEVEL_NOTICE, $targetName, self::CAUSE_DECLARATION);
+    }
+
+    /**
      * 경고 사유 문장을 번역합니다 — 번역이 없으면(그 문장이 없는 옛 언어팩·번역 반영 전) 키 대신 원문 항목을 돌려줍니다.
      *
      * 키 글자만 남으면 무엇을 버렸는지조차 사라지므로, 번역이 없을 때는 버린 항목 원문이라도 보이게 한다.

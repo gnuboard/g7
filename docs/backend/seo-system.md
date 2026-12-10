@@ -211,6 +211,7 @@ SEO 렌더링 시 `_global` 컨텍스트에 프론트엔드 설정 데이터를 
 | `_global.site_url` | `general.site_url` | 사이트 URL |
 | `_global.activeModules` | `ModuleManager::getActiveModules()` | 활성 모듈 식별자 배열 — 사용자 화면의 같은 키와 같은 출처 (코어 7.1.4+). 목록을 못 구하면 키를 싣지 않는다 |
 | `_global.activePlugins` | `PluginManager::getActivePlugins()` | 활성 플러그인 식별자 배열 (코어 7.1.4+) |
+| `_global.seoDegradedSources` | `SeoRenderer` (데이터소스 호출 결과) | 일시 장애로 받지 못한 데이터 소스 id 배열 (코어 7.2.2+, 모두 받았으면 빈 배열). 레이아웃이 「받지 못함」을 「없음」과 구분하는 데 쓴다 — 받은 응답으로 링크를 거르는 화면은 받지 못했을 때 그 링크를 내지 않는다. 봇 화면에만 있고 사람 화면에는 이 키가 없다 |
 
 레이아웃 가드 `{{_global.activeModules?.includes('id') ?? true}}`(부정 `{{!(… ?? true)}}`)는 봇 화면에서도 브라우저와 같은 값(켜짐 true · 꺼짐 false · 키 없음 true)이 나온다. 이 `_global` 은 데이터소스 `if` 평가에도 쓰여, 꺼진 모듈의 API 는 봇 렌더에서 부르지 않는다. 라우트 자체는 routes.json `requires` 로 거른 결과(공개 routes 응답과 같은 필터)를 쓴다 — [template-routing.md](../extension/template-routing.md#requires--모듈이-꺼지면-라우트-숨기기).
 

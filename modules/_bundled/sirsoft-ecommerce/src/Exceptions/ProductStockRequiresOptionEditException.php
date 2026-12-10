@@ -18,7 +18,7 @@ class ProductStockRequiresOptionEditException extends Exception
     public function __construct(
         public readonly array $products,
     ) {
-        parent::__construct(__('sirsoft-ecommerce::messages.products.stock_requires_option_edit_summary', ['count' => count($products)]));
+        parent::__construct(trans_count('sirsoft-ecommerce::messages.products.stock_requires_option_edit_summary', ['count' => count($products)]));
     }
 
     /**

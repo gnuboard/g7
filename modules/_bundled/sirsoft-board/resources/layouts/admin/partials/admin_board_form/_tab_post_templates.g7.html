@@ -68,12 +68,22 @@
             </tbody>
           </table>
         </div>
+        <!-- 목록을 받지 못했을 때 — 「아직 없음」 과 구분해 알리고 다시 받게 한다. 받지 못한 값을 0개로 보이면 양식이 가득 찬 게시판에서 추가를 눌러 본 뒤에야 알게 된다. -->
+        <div data-ref="post_templates_load_failed" data-testid="board-form-post-templates-load-failed" data-if="{{!!_dataSourceErrors?.postTemplates}}" role="alert" class="board-flex-between board:gap-2 board:rounded-lg board:border board:border-red-200 board:dark:border-red-800 board:bg-red-50 board:dark:bg-red-900/20 board:px-4 board:py-3">
+          <p class="board:text-sm board:text-red-700 board:dark:text-red-300">$t:sirsoft-board.admin.form.post_templates.load_failed</p>
+          <button data-ref="post_templates_reload_btn" data-testid="board-form-post-templates-reload" type="button" class="board-btn board-btn-sm">
+            <on type="click">
+              <refetch-data-source dataSourceId="postTemplates"/>
+            </on>
+            <span>$t:sirsoft-board.admin.form.post_templates.reload</span>
+          </button>
+        </div>
         <!-- 빈 목록 — 표 머리만 남으면 「불러오지 못한 것」과 「아직 없는 것」이 구분되지 않는다 -->
         <p data-ref="post_templates_empty" data-if="{{!!postTemplates?.data && (postTemplates.data.items ?? []).length === 0}}" class="board-text-tertiary board:py-4 board:text-center">$t:sirsoft-board.admin.form.post_templates.empty</p>
 
         <div class="board-flex-between board:gap-2">
           <p data-ref="post_templates_count" data-if="{{!!postTemplates?.data}}" class="board-form-hint">$t:sirsoft-board.admin.form.post_templates.count|current={{(postTemplates?.data?.items ?? []).length}}|max={{postTemplates?.data?.max ?? 20}}</p>
-          <button data-ref="post_template_add_btn" data-testid="board-form-post-template-add" type="button" disabled="{{_computed.isReadOnly || (postTemplates?.data?.items ?? []).length >= (postTemplates?.data?.max ?? 20)}}" class="board-btn board-btn-primary">
+          <button data-ref="post_template_add_btn" data-testid="board-form-post-template-add" type="button" disabled="{{_computed.isReadOnly || !postTemplates?.data || (postTemplates?.data?.items ?? []).length >= (postTemplates?.data?.max ?? 20)}}" class="board-btn board-btn-primary">
             <on type="click">
               <!-- 추가 — 빈 창을 연다. 첫 양식은 기본 양식으로 두는 쪽이 운영자 의도에 가깝다 -->
               <sequence>

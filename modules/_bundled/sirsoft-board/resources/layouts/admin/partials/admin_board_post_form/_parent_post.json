@@ -68,7 +68,7 @@
                     "props": {
                         "className": "board-section-heading-md"
                     },
-                    "text": "{{form_meta?.data?.parent_post?.title}}"
+                    "text": "{{raw:form_meta?.data?.parent_post?.title}}"
                 },
                 {
                     "type": "basic",
@@ -129,7 +129,7 @@
                     "name": "html_content",
                     "props": {
                         "ugcLinks": true,
-                        "content": "{{form_meta?.data?.parent_post?.content}}",
+                        "content": "{{raw:form_meta?.data?.parent_post?.content}}",
                         "isHtml": "{{(form_meta?.data?.parent_post?.content_mode ?? 'text') === 'html'}}",
                         "className": "{{_local.parentPostExpanded ? '' : 'board:line-clamp-3'}} board:text-sm board:text-gray-600 board:dark:text-gray-300 board:mb-2"
                     },
@@ -139,7 +139,7 @@
                             "name": "HtmlContent",
                             "props": {
                                 "ugcLinks": true,
-                                "content": "{{form_meta?.data?.parent_post?.content}}",
+                                "content": "{{raw:form_meta?.data?.parent_post?.content}}",
                                 "isHtml": "{{(form_meta?.data?.parent_post?.content_mode ?? 'text') === 'html'}}",
                                 "className": "{{_local.parentPostExpanded ? '' : 'board:line-clamp-3'}} board:text-sm board:text-gray-600 board:dark:text-gray-300 board:mb-2"
                             }

@@ -131,6 +131,13 @@ class SeoBoardCacheListener implements HookListenerInterface
                 'priority' => 20,
                 'sync' => true,
             ],
+            // 게시판 쪽(게시판 수정 화면·일괄 적용)에서 글 읽기 권한의 역할이 바뀌었을 때. 일괄 적용은 게시판 행을
+            // 저장하지 않아 `board.after_update` 가 나지 않는다 — 이 훅이 없으면 게시판 주소가 사이트맵에 남는다.
+            'sirsoft-board.permissions.read_roles_changed' => [
+                'method' => 'onBoardReadRolesChanged',
+                'priority' => 20,
+                'sync' => true,
+            ],
         ];
     }
 
@@ -508,6 +515,38 @@ class SeoBoardCacheListener implements HookListenerInterface
                 ]);
             }
         });
+    }
+
+    /**
+     * 게시판 쪽에서 글 읽기 권한의 역할이 바뀌었을 때 그 게시판 주소의 사이트맵 색인을 맞춥니다.
+     *
+     * 훅은 저장이 확정된 뒤에 난다(권한 서비스가 커밋 뒤에 낸다). 판정은 비회원 고정이다({@see BoardSitemapVisibility}).
+     *
+     * @param  mixed  ...$args  훅 인자 (첫 번째: 게시판)
+     * @return void 반환값 없음
+     */
+    public function onBoardReadRolesChanged(...$args): void
+    {
+        $board = $args[0] ?? null;
+
+        if (! is_object($board) || ! isset($board->slug)) {
+            return;
+        }
+
+        try {
+            // 비회원 역할 권한 컬렉션은 요청 단위로 적재돼 있어, 방금 바꾼 결과를 보려면 비운다.
+            GuestRoleResolver::flush();
+
+            $current = app(BoardRepositoryInterface::class)->findBySlug((string) $board->slug);
+
+            if ($current !== null) {
+                $this->syncBoardSitemapIndex($current);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('[SEO] Board sitemap resync on board permission change failed', [
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     /**

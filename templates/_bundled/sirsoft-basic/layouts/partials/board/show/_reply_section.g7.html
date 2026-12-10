@@ -18,7 +18,7 @@
           <!-- 블라인드 아이콘 -->
           <icon data-if="{{reply?.status === 'blinded'}}" name="eye-slash" size="sm" class="text-orange-600 dark:text-orange-400 flex-shrink-0"/>
           <!-- 제목 (클릭 시 해당 답글로 이동) -->
-          <a href="/board/{{route.slug}}/{{reply.id}}" class="text-lg font-bold text-blue-600 dark:text-blue-400 hover:underline">{{reply?.title ?? ''}}</a>
+          <a href="/board/{{route.slug}}/{{reply.id}}" class="text-lg font-bold text-blue-600 dark:text-blue-400 hover:underline">{{raw:reply?.title ?? ''}}</a>
           <!-- 삭제됨 배지 -->
           <span data-if="{{reply?.deleted_at}}" class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300 flex-shrink-0">$t:board.post.deleted_badge</span>
         </div>

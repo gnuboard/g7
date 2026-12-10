@@ -13,6 +13,7 @@ use App\Models\LayoutExtension;
 use App\Models\Template;
 use App\Models\TemplateLayout;
 use App\Seo\SitemapManager;
+use App\Seo\SitemapProgress;
 use App\Services\Extension\CascadeInstallOrchestrator;
 use App\Services\LayoutFileService;
 use App\Services\LayoutService;
@@ -379,6 +380,74 @@ class GuardParityResidualPathsTest extends TestCase
             '치명 종료 뒤에도 중복 방지 잠금이 남았다 — 관리자 재생성이 유지 시간(약 2시간) 내내 409 로 막힌다.'
         );
         $this->assertArrayNotHasKey($key, FatalSafeLockRegistry::tracked(), '정상 종료 뒤에도 추적이 남았다.');
+    }
+
+    /**
+     * 요청 안에서 돌던 사이트맵 생성이 치명 종료하면 진행 상태도 「실패」로 끝난다.
+     *
+     * 잠금만 풀고 진행 상태를 「대기 중」으로 남기면, 화면은 그 상태를 보고 [지금 생성] 을 「생성 중…」으로 잠가
+     * 둔다 — 잠금은 풀렸는데 운영자는 진행 상태가 만료될 때까지(1시간) 화면에서 다시 시작할 수 없다.
+     *
+     * @scenario case=sync_sitemap_job_fatal_marks_progress_failed
+     *
+     * @effects fatal_death_does_not_leave_sitemap_progress_in_flight
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function sitemap_job_running_inside_the_request_marks_its_progress_failed_on_fatal_death(): void
+    {
+        $job = new GenerateSitemapJob(SitemapGenerationMode::Full);
+        $progress = app(SitemapProgress::class);
+
+        $this->assertTrue((new UniqueLock(app(CacheRepository::class)))->acquire($job));
+        // 관리자 재생성이 발행 전에 남기는 상태
+        $progress->start(SitemapGenerationMode::Full->value);
+
+        $statusAfterFatal = null;
+        $this->mock(SitemapManager::class, function ($mock) use (&$statusAfterFatal, $progress): void {
+            $mock->shouldReceive('regenerate')->once()->andReturnUsing(function () use (&$statusAfterFatal, $progress): array {
+                FatalSafeLockRegistry::handleFatalShutdown(['type' => E_ERROR, 'message' => 'Allowed memory size exhausted']);
+                $statusAfterFatal = $progress->get();
+
+                return ['success' => true, 'data' => []];
+            });
+        });
+
+        app(Dispatcher::class)->dispatchSync($job);
+
+        $this->assertSame('failed', $statusAfterFatal['status'] ?? null,
+            '치명 종료 뒤 진행 상태가 진행 중으로 남았다 — 화면의 [지금 생성] 이 「생성 중…」으로 잠긴다.');
+        $this->assertNotNull($statusAfterFatal['finished_at'] ?? null);
+    }
+
+    /**
+     * 치명 종료가 아니면 진행 상태를 건드리지 않는다 — 정상 종료·예외는 잡 자신이 상태를 끝낸다.
+     *
+     * @scenario case=sync_sitemap_job_normal_end_keeps_progress
+     *
+     * @effects fatal_death_does_not_leave_sitemap_progress_in_flight
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function sitemap_job_that_ends_normally_leaves_its_progress_untouched(): void
+    {
+        $job = new GenerateSitemapJob(SitemapGenerationMode::Full);
+        $progress = app(SitemapProgress::class);
+
+        $this->assertTrue((new UniqueLock(app(CacheRepository::class)))->acquire($job));
+        $progress->start(SitemapGenerationMode::Full->value);
+
+        $this->mock(SitemapManager::class, function ($mock): void {
+            $mock->shouldReceive('regenerate')->once()->andReturn(['success' => true, 'data' => []]);
+        });
+
+        app(Dispatcher::class)->dispatchSync($job);
+        // 요청이 정상으로 끝난 뒤의 종료 함수 — 마지막 오류가 치명이 아니다
+        FatalSafeLockRegistry::handleFatalShutdown(['type' => E_WARNING, 'message' => 'x']);
+
+        $this->assertSame('queued', $progress->get()['status'] ?? null);
     }
 
     /**

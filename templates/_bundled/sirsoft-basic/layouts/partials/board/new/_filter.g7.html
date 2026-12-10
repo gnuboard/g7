@@ -48,7 +48,8 @@
     <!-- 회원 필터 칩 — 작성자 이름을 눌러 걸린 필터를 보이고, × 로 그 질의만 뺀다. 입력칸을 두지 않는 이유는 아무 회원의 활동이나 조회하는 입력 표면을 공개 화면에 열지 않기 위함이다(관리자 화면에는 입력칸이 있다). -->
     <div data-ref="new_user_chip" data-if="{{(query.user ?? '') !== ''}}" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300">
       <icon name="user" size="sm"/>
-      <span data-testid="new-user-chip-label">$t:board.new.filter.by_author|name={{(newList?.data?.data ?? []).find(r => r.author?.uuid === query.user)?.author?.name ?? ''}}</span>
+      <!-- 칩 문구 — 이름은 응답의 query.user_name(필터 대상 회원의 표시 이름)을 쓴다. 이 쪽의 행에서 이름을 찾으면 새글이 없는 회원·끝을 넘긴 쪽에서 이름이 비어 자리표시가 그대로 보인다. 이름을 못 구하면(불러오는 중·잘못된 주소) 이름 없는 문구로 바꾼다. -->
+      <span data-testid="new-user-chip-label">{{raw:(newList?.data?.query?.user_name ?? '') !== '' ? $t('board.new.filter.by_author', { name: newList?.data?.query?.user_name }) : $t('board.new.filter.by_author_unknown')}}</span>
       <!-- 칩의 × — 회원 질의만 뺀다. 칩 자체는 query.user 가 비면 사라지므로 따로 숨기지 않는다 -->
       <a :mergeQuery="true" data-testid="new-user-chip-clear" href="/boards/new" aria-label="$t:board.new.filter.clear_author" class="ml-0.5 hover:text-blue-900 dark:hover:text-blue-100">
         <on type="click">

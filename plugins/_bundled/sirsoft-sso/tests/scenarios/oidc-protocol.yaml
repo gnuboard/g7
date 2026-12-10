@@ -13,6 +13,7 @@ axes:
   claim: ["iss|aud|azp", iss, aud, azp, "exp|iat", exp, iat, "nonce|at_hash", nonce, at_hash]
   leeway: [120]
   jwks: ["rotated|unknown_kid", rotated, unknown_kid]
+  ec_signature: ["raw|zero_padded", raw, zero_padded]
 effects:
   - identity_or_error_code
   - refresh_rotates_token

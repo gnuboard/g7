@@ -2,6 +2,7 @@
 
 namespace Modules\Sirsoft\Board\Repositories;
 
+use App\Repositories\Concerns\FiltersByDateRange;
 use App\Support\Query\BoundedCount;
 use App\Support\Query\BoundedPage;
 use App\Support\Query\BoundedPaginator;
@@ -26,6 +27,7 @@ use Modules\Sirsoft\Board\Support\PostQueryExtensions;
 class BoardNewRepository implements BoardNewRepositoryInterface
 {
     use AppliesCrossBoardReadScope;
+    use FiltersByDateRange;
 
     /**
      * 쪽나눔 상한 컨텍스트 이름 (확장이 `core.pagination.filter_*` 로 조정할 때 쓰는 키)
@@ -243,13 +245,7 @@ class BoardNewRepository implements BoardNewRepositoryInterface
             $query->where('newable_type', $typeFilter);
         }
 
-        if (($filters['from'] ?? null) !== null) {
-            $query->where('created_at', '>=', $filters['from']);
-        }
-
-        if (($filters['to'] ?? null) !== null) {
-            $query->where('created_at', '<=', $filters['to']);
-        }
+        $this->applyPeriodFilter($query, $filters['from'] ?? null, $filters['to'] ?? null);
 
         // 게시판별 읽기 스코프(본인만·소유역할)를 통합검색과 **같은 의미**로 건다
         $this->applyCrossBoardReadScope($query, $readScope);
@@ -289,6 +285,36 @@ class BoardNewRepository implements BoardNewRepositoryInterface
         $extensions?->apply('board_new', $query);
 
         return $query;
+    }
+
+    /**
+     * 기간 필터(`from`·`to`)를 겁니다.
+     *
+     * 화면(날짜 칸·빠른 단추)은 **날짜만** 보낸다. 날짜만 온 값은 보는 사람 시간대의 하루로 풀어, 시작일은
+     * 그날 0시부터·종료일은 그날 끝까지 포함한다 — 날짜 문자열을 그대로 비교하면 `<= '2026-10-06'` 이
+     * 그날 0시까지만 잡아 종료일 하루가 통째로 빠지고, 저장값이 UTC 라 한국 시간 새벽 글은 전날로 걸린다.
+     * 시각까지 적은 값은 그 일시 그대로(저장값과 같은 UTC) 비교한다.
+     *
+     * @param  Builder<BoardNew>  $query  대상 쿼리
+     * @param  mixed  $from  시작 (날짜 또는 일시, 없으면 null)
+     * @param  mixed  $to  종료 (날짜 또는 일시, 없으면 null)
+     * @return void 반환값 없음
+     */
+    private function applyPeriodFilter(Builder $query, mixed $from, mixed $to): void
+    {
+        $isDateOnly = static fn (mixed $value): bool => is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim($value)) === 1;
+
+        if ($from !== null && $from !== '') {
+            $isDateOnly($from)
+                ? $this->applyViewerDateRangeFilter($query, 'created_at', trim($from), null)
+                : $query->where('created_at', '>=', $from);
+        }
+
+        if ($to !== null && $to !== '') {
+            $isDateOnly($to)
+                ? $this->applyViewerDateRangeFilter($query, 'created_at', null, trim($to))
+                : $query->where('created_at', '<=', $to);
+        }
     }
 
     /**

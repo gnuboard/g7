@@ -1,19 +1,19 @@
 {
     "schema_version": "1.0",
-    "generated_at": "2026-11-30T13:32:46+00:00",
+    "generated_at": "2026-12-10T00:43:29+00:00",
     "generator": "g7 vendor-bundle:build",
     "target": "plugin:sirsoft-sso",
     "composer_json_sha256": "b9221c7f5d47180be564f8ed3fea74e732542cfe243f0b87a051dd392e463e01",
-    "composer_lock_sha256": "e1c18deb222b931ed044972cdc606c835a3d5a5c54ddcb1b1f32bedadf7eb8c5",
-    "zip_sha256": "224236b64b342acf4718a6d19927eea7647316aca00873a431bcfe466930062d",
-    "zip_size": 848720,
+    "composer_lock_sha256": "3b148236ac0811e71735ed19d0ca0e2ba30af469cd205866239d35ce89503b88",
+    "zip_sha256": "7d9538c2346ec9e6bff6baf4bcc387208f49aac41634249ca5c32a2be85ec911",
+    "zip_size": 849092,
     "package_count": 6,
     "php_requirement": "^8.2",
     "g7_version": "7.2.2",
     "packages": [
         {
             "name": "firebase/php-jwt",
-            "version": "v7.2.2",
+            "version": "v7.3.0",
             "type": "library"
         },
         {

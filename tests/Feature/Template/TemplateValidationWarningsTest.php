@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Template;
 
+use App\Extension\Support\LifecycleWarnings;
 use App\Extension\TemplateManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -382,5 +383,49 @@ class TemplateValidationWarningsTest extends TestCase
 
         // 경고를 남긴 뒤에도 그 템플릿 행은 그대로 쓸 수 있다(설치 흐름을 중단시키지 않는다)
         $this->assertDatabaseHas('templates', ['identifier' => 'qa167-warn-install']);
+    }
+
+    /**
+     * 두 판정은 실패가 아니라 안내로 실린다 — 명령은 성공(종료코드 0)으로 끝나고 「실패」라고 말하지 않는다.
+     *
+     * 둘 다 템플릿 개발자가 고칠 선언을 알릴 뿐, 설치가 버리거나 건너뛴 것이 없다. 실패 수준으로 실으면 명령줄
+     * 설치·업데이트가 「일부 항목이 실패했습니다」와 종료코드 1 로 끝나 자동화가 끝난 설치를 실패로 본다.
+     * 고칠 주체가 템플릿 개발자라는 표지(`cause=declaration`)는 그대로 둔다.
+     *
+     * @scenario case=settings_bundle_load
+     *
+     * @effects template_css_advisories_are_notices_not_failures
+     *
+     * @return void 반환값 없음
+     */
+    public function test_css_advisories_are_reported_as_notices_not_failures(): void
+    {
+        $manifest = $this->makeTemplate(
+            'qa167-advisory',
+            '@layer utilities{.grid-cols-2{grid-template-columns:repeat(2,1fr)}}',
+            ['templateId' => 'qa167-advisory'],
+        );
+
+        $warnings = LifecycleWarnings::current();
+        $mark = $warnings->mark();
+
+        TemplateManager::settingsCssScopeWarnings('qa167-advisory', $manifest, reportWarnings: true);
+        TemplateManager::previewIsolationWarnings('qa167-advisory', $manifest, reportWarnings: true);
+
+        $added = $warnings->since($mark);
+
+        $this->assertSame(['settings_css_scope', 'preview_isolation'], array_column($added, 'step'));
+        $this->assertFalse(
+            LifecycleWarnings::hasFailures($added),
+            '안내 둘만으로 명령이 종료코드 1 과 「일부 항목이 실패했습니다」로 끝난다',
+        );
+        foreach ($added as $item) {
+            $this->assertSame(LifecycleWarnings::LEVEL_NOTICE, $item['level']);
+            $this->assertTrue(LifecycleWarnings::isDeclarationError($item), '템플릿 개발자가 고칠 일이라는 표지가 빠졌다');
+        }
+
+        // 정말 버린 선언(형식 오류)은 종전대로 실패로 센다
+        $warnings->declaration('search_scopes', 'qa167-advisory', 'x');
+        $this->assertTrue(LifecycleWarnings::hasFailures($warnings->since($mark)));
     }
 }

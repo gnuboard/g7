@@ -102,6 +102,19 @@ class PostRepository implements PostRepositoryInterface
     }
 
     /**
+     * 회원 필터가 걸린 목록인지 반환합니다.
+     *
+     * 걸려 있으면 목록과 총 건수는 원글 단위가 아니라 「그 회원이 쓴 글」(원글·답변글·공지) 단위다.
+     *
+     * @param  array<string, mixed>  $filters  필터 조건
+     * @return bool 회원 필터 목록 여부
+     */
+    private function isMemberOnlyList(array $filters): bool
+    {
+        return ! empty($filters['user_id']);
+    }
+
+    /**
      * 쿼리에 필터를 적용합니다.
      *
      * @param  Builder  $query  쿼리 빌더
@@ -743,11 +756,15 @@ class PostRepository implements PostRepositoryInterface
         // 방문 기록 — 저장된 parent_id 순환(A ↔ B, 이전·직접 수정으로만 생긴다)이 있으면 상세를 연 글이 그 순환 안일 때
         // 같은 글을 끝없이 다시 읽어 메모리를 고갈시킨다(형제 CommentRepository::addRepliesRecursively 와 같은 가드).
         $seen = [$postId => true];
+        // 형제 답변 순서 — 목록과 같은 게시판 설정 「답변 순서」를 따른다. 정렬을 걸지 않으면 글 보기의
+        // 답변글 모음만 늘 등록순이라, 최신순으로 둔 게시판에서 목록과 글 보기의 순서가 어긋난다.
+        $replyDirection = $this->replyOrderDirection($board);
 
         while (! empty($parentIds)) {
             $query = Post::query()
                 ->whereIn('parent_id', $parentIds)
                 ->when($board, fn ($q) => $q->where('board_id', $board->id))
+                ->orderBy('id', $replyDirection)
                 // 답글 카드도 첨부 목록을 그린다 — 관계가 없으면 PostResource 가 attachments 를 null 로
                 // 내려 「첨부파일 (n)」을 펼쳐도 빈 칸이 된다(ReplyAttachmentSerializationTest).
                 // 부모 글의 첨부 적재와 같은 규칙: 같은 게시판, 관리 권한자는 cascade 삭제분까지.
@@ -827,9 +844,13 @@ class PostRepository implements PostRepositoryInterface
         unset($filters['scope_permission']);
 
         $query = Post::query()
-            ->where('board_id', $board?->id)
-            ->where('is_notice', false)  // 공지글 제외
-            ->whereNull('parent_id');    // 원글만 (답글 제외)
+            ->where('board_id', $board?->id);
+
+        // 회원 필터가 걸리면 「그 회원이 쓴 글」 전부(원글·답변글·공지)를 센다 — 목록(buildSortedPostList)과 같은 집합
+        if (! $this->isMemberOnlyList($filters)) {
+            $query->where('is_notice', false)  // 공지글 제외
+                ->whereNull('parent_id');    // 원글만 (답글 제외)
+        }
 
         // 권한 스코프 필터링
         PermissionHelper::applyPermissionScope($query, $scopePermission);
@@ -964,7 +985,7 @@ class PostRepository implements PostRepositoryInterface
     /**
      * 게시판의 「답변 순서」 설정을 SQL 정렬 방향으로 바꿉니다.
      *
-     * 목록 조립부(답글 레벨 조회)와 병합 단계가 같은 값을 쓰도록 한 자리에 둡니다.
+     * 목록 조립부(답글 레벨 조회)와 병합 단계, 글 보기의 답변글 모음이 같은 값을 쓰도록 한 자리에 둡니다.
      *
      * **이전·다음글은 이 값을 쓰지 않습니다.** `getAdjacentPosts()` 의 후보 집합은
      * `whereNull('parent_id')` 로 **원글만** 이라 형제 답변을 정렬하는 자리가 없습니다 —
@@ -1108,8 +1129,13 @@ class PostRepository implements PostRepositoryInterface
         unset($filters['scope_permission']);
 
         // 1단계: 공지글 조회 (첫 페이지에만 표시, 필터 미적용)
+        // 회원 필터가 걸린 목록은 「그 회원이 쓴 글」만 평평하게 싣는다(원글·답변글·공지 구분 없이, 남의 글은 한 줄도 없다).
+        // 원글에만 회원 조건을 걸고 답변글을 조건 없이 붙이면, 답변글만 쓴 회원은 빈 목록이 되고 원글 쓴 회원의 결과에는
+        // 남의 답변글이 섞인다 — 화면의 「특정 회원의 글만 표시 중」 과 어긋난다.
+        $memberOnly = $this->isMemberOnlyList($filters);
+
         $notices = collect([]);
-        if ($currentPage == 1) {
+        if ($currentPage == 1 && ! $memberOnly) {
             $noticeQuery = Post::query()
                 ->where('board_id', $boardId)
                 ->where('is_notice', true)
@@ -1147,9 +1173,12 @@ class PostRepository implements PostRepositoryInterface
 
         // 2단계: 원글 조회 (공지 제외)
         $parentQuery = Post::query()
-            ->where('board_id', $boardId)
-            ->where('is_notice', false)
-            ->whereNull('parent_id');
+            ->where('board_id', $boardId);
+
+        if (! $memberOnly) {
+            $parentQuery->where('is_notice', false)
+                ->whereNull('parent_id');
+        }
 
         // 권한 스코프 필터링
         PermissionHelper::applyPermissionScope($parentQuery, $postPermission);
@@ -1249,7 +1278,8 @@ class PostRepository implements PostRepositoryInterface
         //
         // 깊이별로 한 번씩 조회하되 누적 건수에 상한을 둔다. 상한이 없으면 답글이 많은
         // 게시판에서 한 페이지를 여는 것만으로 그 게시판의 답글 전량을 메모리에 올린다.
-        $parentIds = $parents->pluck('id')->toArray();
+        // 회원 필터 목록은 답글을 따로 붙이지 않는다 — 그 회원의 답변글은 위 조회에 이미 들어 있다
+        $parentIds = $memberOnly ? [] : $parents->pluck('id')->toArray();
         $replyCap = PaginationLimits::resultCap('board.reply_tree');
         $allReplies = collect([]);
 

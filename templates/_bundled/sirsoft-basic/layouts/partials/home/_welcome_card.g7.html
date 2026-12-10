@@ -24,8 +24,8 @@
         <icon name="arrow-right" class="text-base"/>
       </a>
       <!-- 소개 문서 단추 — 주소는 템플릿 설정 「문서」의 소개(없으면 /page/about)다. 페이지 모듈이 꺼져 있거나, 주소를 비웠거나, 그 문서가 없으면(미발행 포함, 상속원의 pageAvailability 가 false) 단추를 그리지 않는다.
-           가용 여부를 받기 전이나 받지 못했을 때는 종전처럼 그린다. 이동 액션을 달지 않는다 — 링크 부품이 사이트 안 주소의 보통 클릭은 화면 전환으로, 바깥 주소는 브라우저 이동으로 처리한다. -->
-      <a href="{{(_global.templateSettings?.documents?.about ?? '/page/about')}}" data-ref="welcome_learn_more" data-if="{{(_global.activeModules?.includes('sirsoft-page') ?? true) &amp;&amp; (_global.templateSettings?.documents?.about ?? '/page/about') !== '' &amp;&amp; pageAvailability?.data?.items?.[(_global.templateSettings?.documents?.about ?? '/page/about')] !== false}}" class="inline-flex items-center justify-center px-4 py-2 bg-black/20 text-white rounded-lg font-medium text-sm hover:bg-black/30 transition-colors cursor-pointer">$t:home.learn_more</a>
+           가용 여부를 받기 전이나 받지 못했을 때는 종전처럼 그린다. 다만 봇 화면이 일시 장애로 받지 못했으면(_global.seoDegradedSources) 사이트 안 페이지 주소의 단추는 내지 않는다. 판정은 「false 인 주소 목록에 들어 있는가」로 쓴다(주소로 응답을 색인하는 꼴과 빈 문자열 비교는 봇 화면의 서버 평가기가 바르게 풀지 못해, 빈 주소는 !! 로 본다). 이동 액션을 달지 않는다 — 링크 부품이 사이트 안 주소의 보통 클릭은 화면 전환으로, 바깥 주소는 브라우저 이동으로 처리한다. -->
+      <a href="{{(_global.templateSettings?.documents?.about ?? '/page/about')}}" data-ref="welcome_learn_more" data-if="{{(_global.activeModules?.includes('sirsoft-page') ?? true) &amp;&amp; !!(_global.templateSettings?.documents?.about ?? '/page/about') &amp;&amp; !Object.keys(pageAvailability?.data?.items ?? {}).filter(k =&gt; pageAvailability?.data?.items?.[k] === false).includes(_global.templateSettings?.documents?.about ?? '/page/about') &amp;&amp; !((_global.seoDegradedSources ?? []).includes('pageAvailability') &amp;&amp; String(_global.templateSettings?.documents?.about ?? '/page/about').indexOf('/page/') === 0)}}" class="inline-flex items-center justify-center px-4 py-2 bg-black/20 text-white rounded-lg font-medium text-sm hover:bg-black/30 transition-colors cursor-pointer">$t:home.learn_more</a>
     </div>
   </div>
 </partial>

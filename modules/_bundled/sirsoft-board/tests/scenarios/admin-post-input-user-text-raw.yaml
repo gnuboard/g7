@@ -1,0 +1,23 @@
+feature: 관리자 게시글 화면의 입력 칸에서 사용자가 쓴 글자의 `$t:키` 가 번역 문구로 바뀌지 않는다 (댓글 수정·새 댓글·답글 칸, 글 폼의 기본 본문 편집기)
+
+description: |
+  렌더러는 컴포넌트 props 를 값으로 바꾼 뒤 그 문자열의 `$t:` 를 번역하고, 입력 칸의 `value` 도 같은 단계를 거친다. `raw:` 없이
+  묶으면 본문에 `$t:common.reset` 이 든 댓글의 수정 칸에 「초기화」 가 보이고, 운영자가 그 위에 한 글자만 고쳐도 번역된 글자가
+  저장된다(고치지 않고 저장하면 상태의 원문이 그대로 간다). 새 댓글·답글 칸은 치는 도중에 `$t:` 가 떨어져 나간다. 구운 조각에서
+  입력 노드를 떼어 레이아웃 엔진으로 실제로 그리고, 보이는 값과 그 위에 덧붙여 친 뒤의 상태(저장 요청에 실리는 값)를 잰다.
+
+axes:
+  case:
+    - comment_edit
+    - comment_edit_initial
+    - comment_new_and_reply
+    - post_form_content
+    - comment_body
+
+effects:
+  - admin_comment_inputs_keep_user_text   # 댓글 수정·새 댓글·답글 칸에 원문이 보이고, 덧붙여 친 값도 원문에 덧붙인 값이다
+  - admin_post_editor_keeps_user_text     # 글 폼의 기본 본문 편집기가 받는 본문이 원문이다
+  - admin_comment_body_is_shown_verbatim  # 댓글 본문 표시 세 자리가 원문 그대로다
+
+test_files:
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-post-input-user-text-raw.test.tsx

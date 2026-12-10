@@ -78,7 +78,7 @@
             "type": "composite",
             "name": "sirsoft-board.LatestPosts",
             "props": {
-                "posts": "{{recent_posts.data ?? []}}",
+                "posts": "{{raw:recent_posts.data ?? []}}",
                 "loading": "{{recent_posts === undefined}}",
                 "view": "thumbnail",
                 "grouped": false,

@@ -4,8 +4,13 @@ namespace Plugins\Sirsoft\Sso\Tests\Feature\Admin;
 
 use App\Models\ActivityLog;
 use App\Support\SensitiveSettingMask;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Plugins\Sirsoft\Sso\Models\IdentityProvider;
+use Plugins\Sirsoft\Sso\Models\SsoRoleGrant;
+use Plugins\Sirsoft\Sso\Models\SsoScimGroup;
+use Plugins\Sirsoft\Sso\Models\SsoSession;
+use Plugins\Sirsoft\Sso\Models\SsoUserAttribute;
 use Plugins\Sirsoft\Sso\Tests\PluginTestCase;
 use Plugins\Sirsoft\Sso\Tests\Support\PolicyFixtures;
 
@@ -109,6 +114,52 @@ class AdminIdpApiTest extends PluginTestCase
         $this->assertSame('idp_key_reserved', $this->postJson(self::BASE, ['key' => 'mock_x', 'protocol' => 'oidc', 'label' => ['ko' => 'x', 'en' => 'x']])->assertStatus(422)->json('errors.code'));
         $this->assertSame('idp_key_taken', $this->postJson(self::BASE, ['key' => 'corp', 'protocol' => 'oidc', 'label' => ['ko' => 'x', 'en' => 'x']])->assertStatus(422)->json('errors.code'));
         $this->assertSame('idp_has_accounts', $this->deleteJson(self::BASE.'/'.$idp->id)->assertStatus(409)->json('errors.code'));
+    }
+
+    /**
+     * 로그인 이력이 남은 IdP 는 연결을 모두 해제한 뒤 지울 수 있고, 그 IdP 를 가리키던 세션 기록, 추가 속성, 역할 기록, SCIM 그룹이
+     * 함께 정리된다. 다른 IdP 의 기록과 회원이 가진 역할은 그대로다.
+     *
+     * @scenario destroy=used_then_unlinked
+     *
+     * @effects used_idp_deleted, idp_dependents_cleared, other_idp_records_kept
+     *
+     * @return void 반환값 없음
+     */
+    public function test_delete_clears_records_left_by_past_logins(): void
+    {
+        Sanctum::actingAs($this->makeSuper());
+        $idp = $this->makeIdp('corp');
+        $other = $this->makeIdp('other', ['owned_domains' => ['other798.test']]);
+        $member = $this->makeMember();
+        $role = $this->makeRole('sso_mapped_798');
+        $member->roles()->syncWithoutDetaching([$role->id]);
+
+        $groupIds = [];
+        foreach ([$idp, $other] as $target) {
+            SsoSession::query()->create(['idp_id' => $target->id, 'user_id' => $member->id, 'name_id' => 'sub-1', 'ended_at' => now(), 'end_reason' => 'logout']);
+            SsoSession::query()->create(['idp_id' => $target->id, 'user_id' => $member->id, 'name_id' => 'sub-1']);
+            SsoUserAttribute::query()->create(['user_id' => $member->id, 'idp_id' => $target->id, 'key' => 'department', 'value' => '개발', 'synced_at' => now()]);
+            SsoRoleGrant::query()->create(['user_id' => $member->id, 'role_id' => $role->id, 'idp_id' => $target->id, 'granted_at' => now()]);
+            $groupIds[$target->id] = SsoScimGroup::query()->create(['idp_id' => $target->id, 'display_name' => 'engineering'])->id;
+        }
+        $otherAccount = $this->linkAccount($member, $other);
+        DB::table(SsoScimGroup::MEMBERS_TABLE)->insert(['group_id' => $groupIds[$other->id], 'sso_account_id' => $otherAccount->id]);
+
+        $this->deleteJson(self::BASE.'/'.$idp->id)->assertOk();
+
+        $this->assertNull(IdentityProvider::query()->find($idp->id));
+        $this->assertSame(0, SsoSession::query()->where('idp_id', $idp->id)->count());
+        $this->assertSame(0, SsoUserAttribute::query()->where('idp_id', $idp->id)->count());
+        $this->assertSame(0, SsoRoleGrant::query()->where('idp_id', $idp->id)->count());
+        $this->assertSame(0, SsoScimGroup::query()->where('idp_id', $idp->id)->count());
+
+        $this->assertSame(2, SsoSession::query()->where('idp_id', $other->id)->count());
+        $this->assertSame(1, SsoUserAttribute::query()->where('idp_id', $other->id)->count());
+        $this->assertSame(1, SsoRoleGrant::query()->where('idp_id', $other->id)->count());
+        $this->assertSame(1, DB::table(SsoScimGroup::MEMBERS_TABLE)->where('group_id', $groupIds[$other->id])->count());
+        $this->assertTrue($member->fresh()->roles()->whereKey($role->id)->exists());
+        $this->assertNotNull(ActivityLog::query()->where('action', 'sso.idp_deleted')->first());
     }
 
     /**

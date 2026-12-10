@@ -9,8 +9,9 @@ description: |
 # axis 의미:
 #   case — 실체가 있는 화면·상태 조합: 대시보드 레이아웃 정의(layout_contract) · 회원 탭 + 최근 가입 있음(members_tab) ·
 #          회원 탭 + 최근 가입 없음(members_tab_empty) · 첫 화면(overview_default) · 회원 목록 요약 줄(user_list)
+#          수를 받기 전의 요약 칸(members_tab_pending · user_list_pending) · 응답이 온 뒤 수가 0 인 요약 칸(members_tab_zero · user_list_zero)
 axes:
-  case: [layout_contract, members_tab, members_tab_empty, overview_default, user_list]
+  case: [layout_contract, members_tab, members_tab_empty, overview_default, user_list, members_tab_pending, user_list_pending, members_tab_zero, user_list_zero]
 
 effects:
   - member_section_gated_by_users_read            # 회원 구획은 core.users.read 권한으로 묶인다
@@ -22,6 +23,8 @@ effects:
   - tab_scrolls_to_section                        # 탭은 스크롤 추적형으로 dashboard_section_{id} 구역으로 가고 구역은 숨기지 않는다
   - extension_tab_anchor_and_legacy_points        # 구역 순서 개요→회원→방문자→확장 자리→운영 현황, 예전 확장점은 개요 구역에 남는다
   - all_sections_on_first_screen                  # 첫 화면에 모든 구역이 함께 그려진다
+  - summary_pending_shows_dash_without_link       # 수·기간이 도착하기 전의 요약 칸은 「-」 이고 링크가 아니다(0 과 날짜 빈 주소를 내지 않는다)
+  - summary_real_zero_is_shown_as_zero_with_link  # 응답이 온 뒤의 진짜 0 은 0 으로 그리고 그 기간 목록으로 간다
 
 test_files:
   - templates/_bundled/sirsoft-admin_basic/__tests__/layouts/admin-member-summary.test.tsx

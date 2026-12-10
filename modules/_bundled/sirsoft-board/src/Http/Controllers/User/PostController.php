@@ -1021,13 +1021,20 @@ class PostController extends PublicBaseController
     /**
      * 사용자 글쓰기 응답에 실을 양식 목록을 반환합니다.
      *
+     * 「회원 양식 고르기」 설정은 회원에게 거는 값이다. 운영자(그 게시판의 관리 권한자)는 관리자 글쓰기와 같이
+     * 설정과 무관하게 사용 중인 양식을 전량 받는다 — 화면은 이 목록이 있을 때만 고르기 칸을 그린다.
+     *
      * @param  Board  $board  게시판
-     * @param  bool  $isEditMode  수정 모드인지 (수정 모드는 빈 배열)
+     * @param  bool  $isEditMode  수정 모드인지 (수정 모드는 빈 배열 — 쓰던 글을 양식으로 덮지 않는다)
      * @return array<int, array<string, mixed>> 양식 목록
      */
     private function userPostTemplates(Board $board, bool $isEditMode): array
     {
-        if ($isEditMode || ! $board->allow_post_template_choice) {
+        if ($isEditMode) {
+            return [];
+        }
+
+        if (! $board->allow_post_template_choice && ! $this->hasBoardManagePermission($board->slug)) {
             return [];
         }
 

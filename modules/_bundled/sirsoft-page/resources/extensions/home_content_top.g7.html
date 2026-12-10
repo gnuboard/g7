@@ -7,11 +7,11 @@
   <!-- 항목이 1건 이상일 때만 그리는 목록 래퍼 — 받는 중에도 높이를 미리 잡지 않는다(0건일 수 있다) -->
   <div data-ref="pagePlacementsTop_list" data-if="{{(pagePlacementsTop?.data?.items ?? []).length > 0}}" class="page-section-list">
     <!-- 항목 하나 — 서버가 발행 여부와 빈 번역 처리를 끝낸 것만 내려 준다. 본문이 빈 항목은 틀이 스스로 그리지 않는다 -->
-    <sirsoft-page.page-section data-type="composite" data-ref="pagePlacementsTop_item_{{item.id}}" data-each="item, index in {{pagePlacementsTop?.data?.items ?? []}}" title="{{item.title ?? ''}}" showTitle="{{item.show_title === true}}" showMore="{{item.show_more_link === true}}" moreUrl="{{item.url ?? ''}}" maxHeight="{{item.max_height ?? null}}" content="{{item.content ?? ''}}" contentMode="{{item.content_mode ?? 'html'}}">
+    <sirsoft-page.page-section data-type="composite" data-ref="pagePlacementsTop_item_{{item.id}}" data-each="item, index in {{pagePlacementsTop?.data?.items ?? []}}" title="{{raw:item.title ?? ''}}" showTitle="{{item.show_title === true}}" showMore="{{item.show_more_link === true}}" moreUrl="{{item.url ?? ''}}" maxHeight="{{item.max_height ?? null}}" content="{{raw:item.content ?? ''}}" contentMode="{{item.content_mode ?? 'html'}}">
       <!-- 본문 표시 자리 — 편집기 플러그인이 이 확장점을 맡으면 그 서식으로, 아니면 아래 기본값(틀 없이 걸러 낸 본문)으로 그린다 -->
-      <extension-point name="html_content" data-ref="pagePlacementsTop_html_{{item.id}}" content="{{item.content ?? ''}}" isHtml="{{(item.content_mode ?? 'html') === 'html'}}" class="page-section__host">
+      <extension-point name="html_content" data-ref="pagePlacementsTop_html_{{item.id}}" content="{{raw:item.content ?? ''}}" isHtml="{{(item.content_mode ?? 'html') === 'html'}}" class="page-section__host">
         <default>
-          <sirsoft-page.page-section data-type="composite" data-ref="pagePlacementsTop_body_{{item.id}}" :bodyOnly="true" content="{{item.content ?? ''}}" contentMode="{{item.content_mode ?? 'html'}}"/>
+          <sirsoft-page.page-section data-type="composite" data-ref="pagePlacementsTop_body_{{item.id}}" :bodyOnly="true" content="{{raw:item.content ?? ''}}" contentMode="{{item.content_mode ?? 'html'}}"/>
         </default>
       </extension-point>
     </sirsoft-page.page-section>

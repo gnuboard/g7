@@ -243,6 +243,85 @@ describe('회원 목록 요약 줄', () => {
   });
 });
 
+describe('회원 현황 요약 칸 — 수를 받는 동안', () => {
+  const LABELS = ['전체', '오늘 가입', '이번 주 가입', '이번 달 가입', '이번 주 로그인'];
+
+  function render(layout: unknown) {
+    return createLayoutTest(layout as any, {
+      componentRegistry: createRegistry() as any,
+      translations: { admin: adminKo },
+      templateId: 'sirsoft-admin_basic',
+      locale: 'ko',
+    });
+  }
+
+  /** 받는 중 칸 — 수 자리가 「-」 이고 링크가 아니다. 0 은 어디에도 그려지지 않는다. */
+  function expectPending() {
+    for (const text of ['전체 -명', '오늘 가입 -', '이번 주 가입 -', '이번 달 가입 -', '이번 주 로그인 -']) {
+      const chip = screen.getByText(text);
+      expect(chip.closest('a'), `${text} 가 링크다 — 누르면 날짜 없는 목록으로 간다`).toBeNull();
+    }
+    for (const label of LABELS) {
+      expect(screen.queryByText(new RegExp(`^${label} 0`)), `${label} 칸이 받기 전에 0 을 그렸다`).toBeNull();
+    }
+    expect(document.querySelector('a[href*="start_date=&"], a[href*="last_login_start=&"]')).toBeNull();
+  }
+
+  // @scenario case=members_tab_pending
+  // @effects summary_pending_shows_dash_without_link
+  it('대시보드 — 통계 응답 전에는 다섯 칸이 「-」 이고 누를 수 없다', async () => {
+    const t = render(adminDashboardLayout);
+    await t.render();
+    expectPending();
+    t.cleanup();
+  });
+
+  // @scenario case=user_list_pending
+  // @effects summary_pending_shows_dash_without_link
+  it('회원 목록 — 목록 응답 전에는 다섯 칸이 「-」 이고 누를 수 없다', async () => {
+    const t = render(adminUserListLayout);
+    t.mockApi('roles', { response: { data: { data: [] } } });
+    await t.render();
+    expectPending();
+    t.cleanup();
+  });
+
+  // @scenario case=members_tab_zero
+  // @effects summary_real_zero_is_shown_as_zero_with_link
+  it('대시보드 — 응답이 온 뒤의 진짜 0 은 0 으로 보이고 그 기간 목록으로 간다', async () => {
+    const t = render(adminDashboardLayout);
+    t.mockApi('dashboard_stats', {
+      response: { data: { ...DASHBOARD_STATS.data, total_users: { ...DASHBOARD_STATS.data.total_users, count: 0, today: 0, this_week: 0, this_month: 0, active_this_week: 0 } } },
+    });
+    await t.render();
+    expect(hrefOf('전체 0명')).toBe('/admin/users');
+    expect(hrefOf('오늘 가입 0')).toBe('/admin/users?start_date=2026-11-28&end_date=2026-11-28');
+    expect(hrefOf('이번 주 로그인 0')).toBe('/admin/users?last_login_start=2026-11-23&last_login_end=2026-11-28');
+    t.cleanup();
+  });
+
+  // @scenario case=user_list_zero
+  // @effects summary_real_zero_is_shown_as_zero_with_link
+  it('회원 목록 — 응답이 온 뒤의 진짜 0 은 0 으로 보이고 그 기간 목록으로 간다', async () => {
+    const t = render(adminUserListLayout);
+    t.mockApi('users', {
+      response: {
+        data: {
+          data: [],
+          statistics: { total_users: 0, users_today: 0, users_this_week: 0, users_this_month: 0, active_users_this_week: 0, periods: PERIODS },
+          abilities: {},
+          pagination: { current_page: 1, last_page: 1, per_page: 10, total: 0 },
+        },
+      },
+    });
+    t.mockApi('roles', { response: { data: { data: [] } } });
+    await t.render();
+    expect(hrefOf('전체 0명')).toBe('/admin/users');
+    expect(hrefOf('이번 달 가입 0')).toBe('/admin/users?start_date=2026-11-01&end_date=2026-11-28');
+    t.cleanup();
+  });
+});
+
 describe('대시보드 구역 바로가기 탭', () => {
   function tabNav(): any {
     return findById(adminDashboardLayout, 'dashboard_tabs');

@@ -232,19 +232,19 @@
           <sortable source="{{_computed.items.map((r, i) =&gt; ({...r, _idx: i}))}}" item-var="row" item-key="id" index-var="rIdx" strategy="verticalList" handle="[data-drag-handle]"/>
           <item-template>
             <div data-testid="page-placement-row-{{row.id}}" data-placement-active="{{row.is_active ? 'true' : 'false'}}" class="page:flex page:flex-wrap page:items-center page:gap-3 page:px-3 page:py-3 page:bg-white page:dark:bg-gray-800">
-              <input data-if="{{_computed.canWrite &amp;&amp; row.abilities?.can_update === true}}" type="checkbox" :autoBinding="false" data-testid="page-placement-check-{{row.id}}" aria-label="{{$t('sirsoft-page.admin.placement.row.select', {name: row.page?.title ?? row.id})}}" class="page:h-4 page:w-4 page:rounded page:text-blue-600 page:flex-shrink-0" checked="{{(_global.pagePlacementSelected ?? []).includes(row.id)}}">
+              <input data-if="{{_computed.canWrite &amp;&amp; row.abilities?.can_update === true}}" type="checkbox" :autoBinding="false" data-testid="page-placement-check-{{row.id}}" aria-label="{{raw:$t('sirsoft-page.admin.placement.row.select', {name: row.page?.title ?? row.id})}}" class="page:h-4 page:w-4 page:rounded page:text-blue-600 page:flex-shrink-0" checked="{{(_global.pagePlacementSelected ?? []).includes(row.id)}}">
                 <on type="change">
                   <!-- 행 고르기 — 고른 id 묶음은 일괄 변경 줄과 확인 창이 함께 읽어 전역에 둔다 -->
                   <set-state target="global" pagePlacementSelected="{{$event.target.checked ? [...(_global.pagePlacementSelected ?? []).filter(id =&gt; id !== row.id), row.id] : (_global.pagePlacementSelected ?? []).filter(id =&gt; id !== row.id)}}"/>
                 </on>
               </input>
-              <div data-if="{{_computed.canWrite &amp;&amp; !_computed.isUnregistered}}" :data-drag-handle="true" aria-hidden="true" title="{{$t('sirsoft-page.admin.placement.row.drag', {name: row.page?.title ?? row.id})}}" class="page-placement-handle page:flex page:items-center page:text-gray-400 page:dark:text-gray-500 page:flex-shrink-0">
+              <div data-if="{{_computed.canWrite &amp;&amp; !_computed.isUnregistered}}" :data-drag-handle="true" aria-hidden="true" title="{{raw:$t('sirsoft-page.admin.placement.row.drag', {name: row.page?.title ?? row.id})}}" class="page-placement-handle page:flex page:items-center page:text-gray-400 page:dark:text-gray-500 page:flex-shrink-0">
                 <icon name="fa-solid fa-grip-vertical" class="page:text-sm"/>
               </div>
               <span class="page:w-6 page:text-right page:text-sm page:tabular-nums page-text-muted page:flex-shrink-0">{{row._idx + 1}}</span>
               <div class="page:flex-1 page:min-w-[160px]">
                 <div class="page:flex page:flex-wrap page:items-center page:gap-2">
-                  <span data-testid="page-placement-title-{{row.id}}" class="page:font-medium page:text-gray-900 page:dark:text-white page:break-all">{{row.page?.title ?? $t('sirsoft-page.admin.placement.row.page_missing')}}</span>
+                  <span data-testid="page-placement-title-{{row.id}}" class="page:font-medium page:text-gray-900 page:dark:text-white page:break-all">{{raw:row.page?.title ?? $t('sirsoft-page.admin.placement.row.page_missing')}}</span>
                   <a data-if="{{!!row.page?.url}}" href="{{row.page?.url}}" target="_blank" rel="noopener noreferrer" class="page:text-xs page-text-muted page:hover:text-blue-600 page:dark:hover:text-blue-400 page:hover:underline page:break-all">{{row.page?.url}}</a>
                   <span data-if="{{row.page?.published === false}}" class="page-badge page-badge-gray">$t:sirsoft-page.admin.placement.row.unpublished</span>
                 </div>
@@ -253,7 +253,7 @@
               <div class="page:flex page:items-center page:gap-2 page:flex-shrink-0">
                 <!-- 조회 전용이거나 등록되지 않은 자리, 또는 그 페이지를 고칠 수 없는 항목(서버가 항목마다 준 abilities)이면 스위치 대신 상태만 보인다 -->
                 <span data-if="{{!_computed.canWrite || _computed.isUnregistered || row.abilities?.can_update !== true}}" class="{{row.is_active ? 'page-badge page-badge-green' : 'page-badge page-badge-gray'}}">{{row.is_active ? $t('sirsoft-page.admin.placement.row.active') : $t('sirsoft-page.admin.placement.row.inactive')}}</span>
-                <toggle data-if="{{_computed.canWrite &amp;&amp; !_computed.isUnregistered &amp;&amp; row.abilities?.can_update === true}}" data-type="composite" id="{{'page_placement_active_' + row.id}}" checked="{{row.is_active === true}}" ariaLabel="{{$t('sirsoft-page.admin.placement.row.active_label', {name: row.page?.title ?? row.id})}}" size="sm" :awaitConfirmation="true" pending="{{_global.pagePlacementBusy === 'active:' + row.id}}" disabled="{{!!_global.pagePlacementBusy}}">
+                <toggle data-if="{{_computed.canWrite &amp;&amp; !_computed.isUnregistered &amp;&amp; row.abilities?.can_update === true}}" data-type="composite" id="{{'page_placement_active_' + row.id}}" checked="{{row.is_active === true}}" ariaLabel="{{raw:$t('sirsoft-page.admin.placement.row.active_label', {name: row.page?.title ?? row.id})}}" size="sm" :awaitConfirmation="true" pending="{{_global.pagePlacementBusy === 'active:' + row.id}}" disabled="{{!!_global.pagePlacementBusy}}">
                   <on type="change">
                     <!-- 켜짐 스위치 — 지금 값의 반대를 보내고, 성공하면 목록을 다시 받아 스위치가 서버 값으로 바뀐다(누른다고 스스로 바뀌지 않는다). 실패하면 그대로 두고 사유를 알린다 -->
                     <sequence if="{{!_global.pagePlacementBusy}}">
@@ -274,7 +274,7 @@
                     </sequence>
                   </on>
                 </toggle>
-                <button data-if="{{_computed.canWrite &amp;&amp; !_computed.isUnregistered}}" data-testid="page-placement-up-{{row.id}}" type="button" aria-label="{{$t('sirsoft-page.admin.placement.row.move_up', {name: row.page?.title ?? row.id})}}" class="page-btn-icon page:disabled:opacity-40 page:disabled:cursor-not-allowed" disabled="{{!!_global.pagePlacementBusy || row._idx === 0}}">
+                <button data-if="{{_computed.canWrite &amp;&amp; !_computed.isUnregistered}}" data-testid="page-placement-up-{{row.id}}" type="button" aria-label="{{raw:$t('sirsoft-page.admin.placement.row.move_up', {name: row.page?.title ?? row.id})}}" class="page-btn-icon page:disabled:opacity-40 page:disabled:cursor-not-allowed" disabled="{{!!_global.pagePlacementBusy || row._idx === 0}}">
                   <on type="click">
                     <!-- 한 칸 위로 — 이웃과 자리를 바꾼 임시 순서를 세우고 바로 저장한다(끌기를 못 쓰는 키보드와 휴대폰용) -->
                     <sequence if="{{!_global.pagePlacementBusy}}">
@@ -289,7 +289,7 @@
                   </on>
                   <icon name="fa-solid fa-chevron-up" class="page:text-xs"/>
                 </button>
-                <button data-if="{{_computed.canWrite &amp;&amp; !_computed.isUnregistered}}" data-testid="page-placement-down-{{row.id}}" type="button" aria-label="{{$t('sirsoft-page.admin.placement.row.move_down', {name: row.page?.title ?? row.id})}}" class="page-btn-icon page:disabled:opacity-40 page:disabled:cursor-not-allowed" disabled="{{!!_global.pagePlacementBusy || row._idx === _computed.items.length - 1}}">
+                <button data-if="{{_computed.canWrite &amp;&amp; !_computed.isUnregistered}}" data-testid="page-placement-down-{{row.id}}" type="button" aria-label="{{raw:$t('sirsoft-page.admin.placement.row.move_down', {name: row.page?.title ?? row.id})}}" class="page-btn-icon page:disabled:opacity-40 page:disabled:cursor-not-allowed" disabled="{{!!_global.pagePlacementBusy || row._idx === _computed.items.length - 1}}">
                   <on type="click">
                     <!-- 한 칸 아래로 — 위와 같은 저장 흐름이고 방향만 다르다 -->
                     <sequence if="{{!_global.pagePlacementBusy}}">
@@ -452,7 +452,7 @@
               <!-- 후보 고르기 — 고르면 앞서 받은 오류 안내를 지운다 -->
               <set-state target="global" pagePlacementAdd.pageId="{{cand.id}}" :pagePlacementAdd.error="null"/>
             </on>
-            <span class="page:font-medium page:text-gray-900 page:dark:text-white page:break-all">{{cand.title ?? ''}}</span>
+            <span class="page:font-medium page:text-gray-900 page:dark:text-white page:break-all">{{raw:cand.title ?? ''}}</span>
             <span class="page:text-xs page-text-muted page:break-all">/page/{{cand.slug ?? ''}}</span>
             <span data-if="{{cand.published !== true}}" class="page-badge page-badge-gray">$t:sirsoft-page.admin.placement.row.unpublished</span>
             <span data-if="{{_computed.items.some(i =&gt; i.page_id === cand.id)}}" class="page-badge page-badge-gray">$t:sirsoft-page.admin.placement.add_modal.already</span>
@@ -511,7 +511,7 @@
       <div data-ref="placement_settings_content" class="page:flex page:flex-col page:gap-4">
         <div class="page:flex page:flex-wrap page:items-center page:gap-2 page:pb-3 page:border-b page:border-gray-200 page:dark:border-gray-700">
           <span class="page-text-label-subtle">$t:sirsoft-page.admin.placement.settings.page</span>
-          <span data-ref="placement_settings_page_title" class="page:font-medium page:text-gray-900 page:dark:text-white page:break-all">{{_global.pagePlacementEdit?.title ?? ''}}</span>
+          <span data-ref="placement_settings_page_title" class="page:font-medium page:text-gray-900 page:dark:text-white page:break-all">{{raw:_global.pagePlacementEdit?.title ?? ''}}</span>
         </div>
         <div class="page-flex-between page:gap-3">
           <span id="page_placement_show_title_label" class="page:text-sm page:font-medium page:text-gray-900 page:dark:text-white">$t:sirsoft-page.admin.placement.settings.show_title</span>
@@ -627,7 +627,7 @@
     <!-- 빼기 확인 창 — 행의 [빼기](한 건)와 일괄 변경 줄의 [빼기](여러 건)가 함께 쓴다. 대상 id 묶음은 전역에 심어 둔다 -->
     <modal data-type="composite" data-ref="page_placement_detach_modal" title="$t:sirsoft-page.admin.placement.detach.title" size="sm">
       <div class="page:py-2">
-        <p class="page:text-gray-700 page:dark:text-gray-300">{{(_global.pagePlacementDetach?.ids ?? []).length === 1 &amp;&amp; _global.pagePlacementDetach?.title ? $t('sirsoft-page.admin.placement.detach.confirm_one', {name: _global.pagePlacementDetach.title}) : $t('sirsoft-page.admin.placement.detach.confirm_many', {count: (_global.pagePlacementDetach?.ids ?? []).length})}}</p>
+        <p class="page:text-gray-700 page:dark:text-gray-300">{{raw:(_global.pagePlacementDetach?.ids ?? []).length === 1 &amp;&amp; _global.pagePlacementDetach?.title ? $t('sirsoft-page.admin.placement.detach.confirm_one', {name: _global.pagePlacementDetach.title}) : $t('sirsoft-page.admin.placement.detach.confirm_many', {count: (_global.pagePlacementDetach?.ids ?? []).length})}}</p>
         <p class="page-form-hint">$t:sirsoft-page.admin.placement.detach.hint</p>
       </div>
       <footer>

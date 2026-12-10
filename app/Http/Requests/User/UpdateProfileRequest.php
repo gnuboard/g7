@@ -234,6 +234,15 @@ class UpdateProfileRequest extends FormRequest
             $this->getInputSource()->remove('current_password');
         }
 
+        // 대소문자·앞뒤 공백만 다른 같은 메일은 저장된 표기로 맞춘다 — 검증은 같은 메일로 받는데, 보낸 표기를 그대로
+        // 넘기면 바꿀 수 없는 메일의 저장값이 글자 크기만 바뀐 채 덮인다. 다른 메일은 손대지 않아 검증이 422 로 거른다.
+        $current = $this->user()?->email; // audit:allow resource-member-email-ungated 변경 비교값(응답 아님)
+        $email = $this->input('email');
+        if (is_string($current) && $current !== '' && is_string($email) && $email !== $current
+            && mb_strtolower(trim($email)) === mb_strtolower(trim($current))) {
+            $this->merge(['email' => $current]);
+        }
+
         // 빈 password 필드 제거 (null로 변환하여 validation에서 무시되도록)
         if ($this->password === '') {
             $this->merge([

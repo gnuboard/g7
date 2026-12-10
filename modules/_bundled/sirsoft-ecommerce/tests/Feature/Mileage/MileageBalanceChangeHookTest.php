@@ -13,6 +13,7 @@ use Modules\Sirsoft\Ecommerce\Enums\RefundMethodEnum;
 use Modules\Sirsoft\Ecommerce\Enums\RefundSourceTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\RefundStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\ClaimPayment;
+use Modules\Sirsoft\Ecommerce\Models\MileageBalance;
 use Modules\Sirsoft\Ecommerce\Models\MileageTransaction;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
@@ -280,6 +281,91 @@ class MileageBalanceChangeHookTest extends ModuleTestCase
 
         $this->assertCount(2, $this->changes(), '탈퇴 몰수도 장부 변동이다');
         $this->assertCount(1, $this->fired['sirsoft-ecommerce.mileage.after_expire'] ?? [], '탈퇴 몰수는 알림 훅이 없다');
+    }
+
+    /**
+     * 유효기간 소멸 거래의 변동 후 잔액은 소멸 뒤 실제로 쓸 수 있는 잔액이다 — 이미 만료 시각이 지난 묶음은 잔액 합계에서
+     * 빠져 있으므로 소멸액을 한 번 더 빼지 않는다. 묶음이 여럿이어도 행마다, 통화마다 맞고 장부 훅·소멸 알림 훅·잔액 캐시가
+     * 같은 값을 낸다.
+     *
+     * @scenario path=expire
+     *
+     * @effects mileage_expire_balance_after_equals_spendable_balance
+     *
+     * @return void 반환값 없음
+     */
+    public function test_expire_balance_after_equals_spendable_balance(): void
+    {
+        $user = User::factory()->create();
+        $only = User::factory()->create();
+        $this->seedLot($user->id, 5000, null);
+        $first = $this->seedLot($user->id, 300, now()->subDay());
+        $second = $this->seedLot($user->id, 200, now()->subDays(2));
+        $this->seedLot($user->id, 50, null)->update(['currency' => 'USD']);
+        $usd = $this->seedLot($user->id, 7, now()->subDay());
+        $usd->update(['currency' => 'USD']);
+        $sole = $this->seedLot($only->id, 1234, now()->subDay());
+        $service = app(UserMileageService::class);
+
+        $this->assertSame(4, $service->expireLots(now()));
+
+        $rows = MileageTransaction::query()
+            ->where('type', MileageTransactionTypeEnum::EXPIRED->value)
+            ->orderBy('id')
+            ->get()
+            ->keyBy('source_transaction_id');
+        $this->assertSame(5000.0, (float) $rows[$first->id]->balance_after, '첫 묶음 소멸 뒤 잔액');
+        $this->assertSame(5000.0, (float) $rows[$second->id]->balance_after, '둘째 묶음 소멸 뒤 잔액');
+        $this->assertSame(50.0, (float) $rows[$usd->id]->balance_after, '다른 통화는 그 통화 잔액');
+        $this->assertSame(0.0, (float) $rows[$sole->id]->balance_after, '소멸분뿐이던 회원은 0 — 음수가 아니다');
+
+        $hook = [];
+        foreach ($this->changes() as $change) {
+            $hook[$change->transactionId] = $change->balanceAfter;
+        }
+        $notified = [];
+        foreach ($this->fired['sirsoft-ecommerce.mileage.after_expire'] ?? [] as $args) {
+            $notified[$args[4]->id] = $args[3];
+        }
+        foreach ($rows as $row) {
+            $this->assertSame((float) $row->balance_after, $hook[$row->id], '장부 훅 잔액 = 원장 행 잔액');
+            $this->assertSame((float) $row->balance_after, $notified[$row->id], '소멸 알림 훅 잔액 = 원장 행 잔액');
+        }
+
+        $cached = fn (int $userId, string $currency) => (float) MileageBalance::query()
+            ->where('user_id', $userId)->where('currency', $currency)->value('available');
+        $this->assertSame(5000.0, $cached($user->id, 'KRW'));
+        $this->assertSame(50.0, $cached($user->id, 'USD'));
+        $this->assertSame(0.0, $cached($only->id, 'KRW'));
+    }
+
+    /**
+     * 기준 시각을 앞당겨 소멸시키면(묶음이 아직 잔액 합계에 들어 있는 상태) 행마다 그 묶음만큼 순서대로 줄어든 잔액이 남는다.
+     *
+     * @scenario path=expire
+     *
+     * @effects mileage_expire_balance_after_equals_spendable_balance
+     *
+     * @return void 반환값 없음
+     */
+    public function test_expire_balance_after_steps_down_per_lot_when_cutoff_is_ahead(): void
+    {
+        $user = User::factory()->create();
+        $this->seedLot($user->id, 5000, null);
+        $first = $this->seedLot($user->id, 300, now()->addDays(3));
+        $second = $this->seedLot($user->id, 200, now()->addDays(5));
+        $service = app(UserMileageService::class);
+
+        $this->assertSame(2, $service->expireLots(now()->addDays(10)));
+
+        $rows = MileageTransaction::query()
+            ->where('type', MileageTransactionTypeEnum::EXPIRED->value)
+            ->get()
+            ->keyBy('source_transaction_id');
+        $this->assertSame(5200.0, (float) $rows[$first->id]->balance_after);
+        $this->assertSame(5000.0, (float) $rows[$second->id]->balance_after);
+        $this->assertSame([5200.0, 5000.0], array_map(fn (MileageBalanceChange $c) => $c->balanceAfter, $this->changes()));
+        $this->assertSame(5000.0, (float) MileageBalance::query()->where('user_id', $user->id)->where('currency', 'KRW')->value('available'));
     }
 
     /**

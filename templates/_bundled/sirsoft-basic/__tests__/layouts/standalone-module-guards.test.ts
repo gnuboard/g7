@@ -316,8 +316,13 @@ describe('홈 — 게시판·쇼핑 섹션', () => {
         const about = "(_global.templateSettings?.documents?.about ?? '/page/about')";
         const links = byHref(card, `{{${about}}}`);
         expect(links).toHaveLength(1);
-        // 페이지 가드 + 주소가 비지 않음 + 가용 여부가 false 가 아님
-        expect(links[0].if).toBe(`{{(${PAGE}) && ${about} !== '' && pageAvailability?.data?.items?.[${about}] !== false}}`);
+        // 페이지 가드 + 주소가 비지 않음 + 가용 여부가 false 가 아님.
+        // 빈 주소는 !! 로, 가용 여부는 「false 인 주소 목록에 없음」으로 쓴다 — 봇 화면의 서버 평가기가 빈 문자열 비교와
+        // 주소로 응답을 색인하는 꼴을 바르게 풀지 못해 없는 문서의 단추가 봇 화면에만 남았다.
+        const unavailable = 'Object.keys(pageAvailability?.data?.items ?? {}).filter(k => pageAvailability?.data?.items?.[k] === false)';
+        // 봇 화면이 가용 여부를 일시 장애로 받지 못했으면(코어가 봇 렌더에만 싣는 목록) 사이트 안 페이지 주소의 단추는 내지 않는다
+        const degraded = "(_global.seoDegradedSources ?? []).includes('pageAvailability')";
+        expect(links[0].if).toBe(`{{(${PAGE}) && !!${about} && !${unavailable}.includes(${about.slice(1, -1)}) && !(${degraded} && String(${about.slice(1, -1)}).indexOf('/page/') === 0)}}`);
     });
 });
 

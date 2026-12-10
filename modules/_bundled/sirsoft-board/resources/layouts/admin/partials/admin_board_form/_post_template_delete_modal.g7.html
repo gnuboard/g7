@@ -14,11 +14,16 @@
           </on>
           <span>$t:sirsoft-board.common.cancel</span>
         </button>
-        <button data-ref="post_template_delete_confirm" data-testid="board-form-post-template-delete-confirm" type="button" class="board-btn board-btn-danger">
+        <button data-ref="post_template_delete_confirm" data-testid="board-form-post-template-delete-confirm" type="button" class="board-btn board-btn-danger" disabled="{{_global.postTemplateDeleting ?? false}}">
           <on type="click">
-            <!-- 삭제 확정 — 담아 둔 양식을 지우고, 성공하면 창을 닫은 뒤 표를 다시 받는다 -->
+            <!-- 삭제 확정 — 담아 둔 양식을 지우고, 성공하면 창을 닫은 뒤 표를 다시 받는다.
+                 응답이 늦는 사이 두 번 눌리면 같은 삭제가 겹쳐 두 번째가 「없는 양식」 오류를 띄운다 — 진행 표식을 먼저 세우고,
+                 단추 비활성은 다시 그려진 뒤에야 듣기 때문에 실행 자체도 그 표식으로 막는다. 진입 액션에 디바운스는 걸지 않는다 — 엔진이 디바운스 없는 액션([취소]) 앞에서 대기 중인 디바운스를 즉시 실행해, 지연 안에 취소를 누르면 삭제가 나간다. 알려진 한계: 단추 비활성과 이 `if` 는 그려질 때 값을 보므로 다시 그려지기 전의 더블클릭 둘째 누름은 막지 못한다(서버가 이미 지운 대상을 건너뛰어 손상은 없다). -->
+            <sequence if="{{!_global.postTemplateDeleting}}">
+            <set-state target="global" :postTemplateDeleting="true"/>
             <api-call :auth_required="true" target="/api/modules/sirsoft-board/admin/boards/{{route.slug}}/post-templates/{{_global.postTemplateDelete?.id}}" method="DELETE">
               <success>
+                <set-state target="global" :postTemplateDeleting="false"/>
                 <close-modal/>
                 <!-- 비우기는 다시 받기보다 앞 — refetch 는 응답을 기다려, 그 사이 창을 다시 열면 늦은 비우기가 새 창 값을 지운다 -->
                 <set-state target="global" :postTemplateDelete="null"/>
@@ -26,9 +31,11 @@
                 <toast type="success" message="$t:sirsoft-board.admin.form.post_templates.delete_success"/>
               </success>
               <fail>
+                <set-state target="global" :postTemplateDeleting="false"/>
                 <toast type="error" message="{{error.message}}"/>
               </fail>
             </api-call>
+            </sequence>
           </on>
           <span>$t:sirsoft-board.common.delete</span>
         </button>

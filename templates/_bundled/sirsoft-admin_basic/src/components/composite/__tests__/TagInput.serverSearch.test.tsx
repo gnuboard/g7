@@ -72,6 +72,89 @@ describe('TagInput — 서버 검색 칸', () => {
     expect(screen.queryByText(tester.label)).toBeNull();
   });
 
+  // 실제 화면에서는 요청이 시작될 때 부모가 다시 그려지면서 선택지 배열이 **내용은 같고 참조만 새로** 온다.
+  // 참조가 바뀐 것을 「새 결과 도착」으로 읽으면 그 순간 이전 결과가 다시 보인다(응답이 수 초 걸리는 서버에서 실측).
+  // 그래서 레이아웃이 「지금 선택지가 어느 검색어의 결과인지」(`searchResultsFor`)를 함께 준다.
+  const reader: TagOption = { value: 'uuid-reader', label: 'QA reader (reader@example.test)' };
+  const termProps = { value: [], onChange: vi.fn(), onInputChange: vi.fn(), isMulti: true, creatable: false, noOptionsMessage: '검색 결과가 없습니다' };
+
+  // @scenario area=server_search_pending_first
+  /** @effects tag_input_server_search_shows_loading_until_results */
+  it('첫 검색 — 응답 전에는 「없음」이 아니라 받는 중으로 보이고, 0건 응답이 온 뒤에야 「없음」이다', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<TagInput {...termProps} options={[]} searchResultsFor="" />);
+
+    const input = screen.getByRole('combobox');
+    await user.click(input);
+    await user.type(input, 'zznone');
+    rerender(<TagInput {...termProps} options={[]} searchResultsFor="" />); // 요청 시작 — 참조만 새 배열
+
+    expect(screen.queryByText('검색 결과가 없습니다')).toBeNull();
+    expect(document.querySelector('.tag-input__menu-notice--loading')).not.toBeNull();
+
+    rerender(<TagInput {...termProps} options={[]} searchResultsFor="zznone" />); // 응답: 0건
+    expect(await screen.findByText('검색 결과가 없습니다')).toBeTruthy();
+    expect(document.querySelector('.tag-input__menu-notice--loading')).toBeNull();
+  });
+
+  // @scenario area=server_search_pending_rerender
+  /** @effects tag_input_server_search_hides_stale_results */
+  it('새 검색어의 응답 전에 부모가 다시 그려져도 이전 검색 결과를 보이지 않는다', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<TagInput {...termProps} options={[]} searchResultsFor="" />);
+
+    const input = screen.getByRole('combobox');
+    await user.click(input);
+    await user.type(input, 'qard');
+    rerender(<TagInput {...termProps} options={[{ ...reader }]} searchResultsFor="qard" />); // 「qard」 응답
+    expect(await screen.findByText(reader.label)).toBeTruthy();
+
+    await user.clear(input);
+    expect(screen.queryByText(reader.label), '검색어를 지웠는데 앞 검색의 결과가 남았다').toBeNull();
+
+    await user.type(input, 'zznone');
+    rerender(<TagInput {...termProps} options={[{ ...reader }]} searchResultsFor="qard" />); // 요청 시작 — 내용 같은 새 배열
+    expect(screen.queryByText(reader.label), '응답 전에 이전 검색 결과가 보인다 — 누르면 검색어와 무관한 사람이 골라진다').toBeNull();
+    expect(screen.queryByText('검색 결과가 없습니다')).toBeNull();
+    expect(document.querySelector('.tag-input__menu-notice--loading')).not.toBeNull();
+
+    rerender(<TagInput {...termProps} options={[]} searchResultsFor="zznone" />); // 「zznone」 응답: 0건
+    expect(await screen.findByText('검색 결과가 없습니다')).toBeTruthy();
+  });
+
+  // @scenario area=server_search_late_response
+  /** @effects tag_input_server_search_ignores_late_older_response */
+  it('앞 검색어의 응답이 늦게 와도 지금 검색어의 결과를 덮지 않는다', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<TagInput {...termProps} options={[]} searchResultsFor="" />);
+
+    const input = screen.getByRole('combobox');
+    await user.click(input);
+    await user.type(input, 'qard');
+    rerender(<TagInput {...termProps} options={[{ ...reader }]} searchResultsFor="qard" />); // 지금 검색어의 응답
+    rerender(<TagInput {...termProps} options={[{ ...tester }, { ...admin }]} searchResultsFor="qa" />); // 앞 검색어(「qa」)의 늦은 응답
+
+    expect(await screen.findByText(reader.label)).toBeTruthy();
+    expect(screen.queryByText(tester.label)).toBeNull();
+    expect(screen.queryByText(admin.label)).toBeNull();
+  });
+
+  // @scenario area=server_search_selected
+  /** @effects tag_input_server_search_filters_selected_by_label */
+  it('검색어를 함께 받는 칸에서도 결과는 라벨과 무관하게 보이고 고른 항목은 라벨로 거른다', async () => {
+    const user = userEvent.setup();
+    const props = { ...termProps, value: ['uuid-admin'] };
+    const { rerender } = render(<TagInput {...props} options={[admin]} searchResultsFor="" />);
+
+    const input = screen.getByRole('combobox');
+    await user.click(input);
+    await user.type(input, 'u1r6member');
+    rerender(<TagInput {...props} options={[admin, member]} searchResultsFor="u1r6member" />);
+
+    expect(await screen.findByText(member.label)).toBeTruthy();
+    expect(screen.queryByRole('option', { name: /admin@example\.test/ })).toBeNull();
+  });
+
   // @scenario area=filter
   /** @effects tag_input_local_filter_without_server_search */
   it('onInputChange 가 없으면 지금처럼 라벨로 거른다', async () => {

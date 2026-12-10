@@ -302,6 +302,7 @@
       "board": "게시판",
       "all_boards": "전체 게시판",
       "by_author": "'{name}'의 새글",
+      "by_author_unknown": "이 회원의 새글",
       "clear_author": "작성자 필터 지우기",
       "view": {
         "all": "전체",
@@ -311,6 +312,8 @@
     },
     "empty": {
       "no_data": "아직 올라온 새 글이 없습니다.",
+      "past_end": "이 쪽에는 글이 없습니다.",
+      "first_page": "첫 쪽으로",
       "no_result": "고른 조건에 맞는 글이 없습니다."
     }
   },

@@ -57,6 +57,8 @@ axes:
     - long_lock_population_tracked
     - sync_sitemap_job_fatal_releases_unique_lock
     - queued_sitemap_job_keeps_unique_lock_for_retries
+    - sync_sitemap_job_fatal_marks_progress_failed
+    - sync_sitemap_job_normal_end_keeps_progress
     - unowned_tracking_never_overrides_owned
     # G6 — 일회용 앱 메모리 예산
     - budget_raise_target_locked_512m
@@ -133,6 +135,7 @@ axes:
     - memory_limit_unreadable_left_unchanged
 
 effects:
+  - fatal_death_does_not_leave_sitemap_progress_in_flight
   - upload_resize_never_decodes_beyond_memory_budget
   - layout_queries_omit_body_when_unused
   - layout_body_reads_are_chunked

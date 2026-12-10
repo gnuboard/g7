@@ -579,7 +579,7 @@ describe('리포트 표 — 차원별로 뜻 있는 열만', () => {
 
   // @scenario screen=actions, state=normal, viewport=1440, locale=ko
   // @effects report_columns_follow_the_dimension
-  it('검색어 삭제 열은 검색어 두 차원 + 설정 권한일 때만 보인다', () => {
+  it('검색어 삭제 열은 검색어 리포트 + 설정 권한일 때만 보인다', () => {
     // 공통 조각을 여섯 화면이 나눠 쓰므로 열을 그냥 더하면 인기 페이지·유입처 표에도 휴지통이 생긴다.
     // 권한도 함께 본다 — 조회 권한만 있는 운영자에게 보이면 눌러도 403 인 버튼이 된다.
     const dg = nodesNamed(grid, 'DataGrid')[0];
@@ -591,7 +591,8 @@ describe('리포트 표 — 차원별로 뜻 있는 열만', () => {
       });
 
     expect(withPerm('site_search', ['core.analytics.update'])).toContain('row_actions');
-    expect(withPerm('search_tab', ['core.analytics.update'])).toContain('row_actions');
+    // 검색 탭 표의 행은 검색어가 아니라 탭 이름이다 — 휴지통이 붙으면 「검색어 삭제」 창이 탭 사용 통계를 지운다.
+    expect(withPerm('search_tab', ['core.analytics.update']), '검색 탭 표에 삭제 열이 보인다').not.toContain('row_actions');
     expect(withPerm('site_search', ['core.analytics.read'])).not.toContain('row_actions');
     expect(withPerm('page_url', ['core.analytics.update'])).not.toContain('row_actions');
     expect(withPerm('goal', ['core.analytics.update'])).not.toContain('row_actions');

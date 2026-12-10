@@ -875,7 +875,7 @@
                                     ],
                                     "props": {
                                         "name": "content",
-                                        "content": "{{_local.form?.content ?? ''}}",
+                                        "content": "{{raw:_local.form?.content ?? ''}}",
                                         "isHtml": "{{(_local.form?.content_mode ?? 'text') === 'html'}}",
                                         "rows": 15,
                                         "placeholder": "$t:board.form.content_placeholder",
@@ -977,7 +977,7 @@
                                             "props": {
                                                 "type": "text",
                                                 "aria-label": "$t:board.form.link_url_label|n={{slot + 1}}",
-                                                "value": "{{(_local.form?.links ?? [])[slot]?.url ?? ''}}",
+                                                "value": "{{raw:(_local.form?.links ?? [])[slot]?.url ?? ''}}",
                                                 "maxLength": 2048,
                                                 "placeholder": "$t:board.form.link_url_placeholder",
                                                 "className": "w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 {{_local.errors?.['links.' + slot + '.url'] ? 'border-red-500 dark:border-red-500 focus:ring-red-500' : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500'}}"
@@ -1016,7 +1016,7 @@
                                             "props": {
                                                 "type": "text",
                                                 "aria-label": "$t:board.form.link_title_label|n={{slot + 1}}",
-                                                "value": "{{(_local.form?.links ?? [])[slot]?.title ?? ''}}",
+                                                "value": "{{raw:(_local.form?.links ?? [])[slot]?.title ?? ''}}",
                                                 "maxLength": 100,
                                                 "placeholder": "$t:board.form.link_title_placeholder",
                                                 "className": "w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 {{_local.errors?.['links.' + slot + '.title'] ? 'border-red-500 dark:border-red-500 focus:ring-red-500' : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500'}}"

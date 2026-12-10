@@ -121,6 +121,22 @@ final class AnalyticsTables
     }
 
     /**
+     * 검색어를 주소에 싣는 질의 파라미터 이름 목록을 반환합니다.
+     *
+     * 검색어 한 건 삭제가 「그 검색어를 실은 주소」를 가릴 때 쓴다. 설정 캐시가 이 키가 생기기 전에
+     * 구워졌으면 값이 없으므로 번들 검색 화면의 이름(`q`)으로 물러난다.
+     *
+     * @return array<int, string> 파라미터 이름 목록
+     */
+    public static function searchQueryParams(): array
+    {
+        return array_values(array_unique(array_filter(
+            (array) config('analytics.search_query_params', ['q']),
+            fn ($param) => is_string($param) && $param !== '',
+        )));
+    }
+
+    /**
      * 브라우저·OS 판정 패턴을 반환합니다.
      *
      * 필터 `core.analytics.ua_rules` — 인자: `['browsers' => [[찾을 문자열, 이름]…], 'os' => [[…]…],

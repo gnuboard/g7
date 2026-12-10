@@ -433,6 +433,8 @@ class CoreUpdateCommand extends Command
             $remainingSteps = self::TOTAL_STEPS - 1;
             $bar = $this->output->createProgressBar($remainingSteps);
             $bar->setFormat(' %current%/%max% [%bar%] %message%');
+            // 시작 전에 첫 단계 이름을 넣는다 — 문구 없이 시작하면 첫 줄에 자리표시(%message%)가 그대로 찍힌다
+            $bar->setMessage(__('settings.core_update.step_validate_pending'));
             $bar->start();
 
             $onProgress = function (?string $step, ?string $detail) use ($bar) {

@@ -117,7 +117,7 @@
                                                 "href": "/board/{{item.slug}}/{{post.id}}",
                                                 "className": "justify-start min-w-0 wrap-anywhere text-sm text-gray-900 dark:text-white text-left line-clamp-1 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer"
                                             },
-                                            "text": "{{post.title}}"
+                                            "text": "{{raw:post.title}}"
                                         },
                                         {
                                             "comment": "확장 자리 — 확장이 글마다 배지를 붙인다(공개 #149). 게시판 묶음 안의 글이라 게시판은 item.slug 에서 온다",

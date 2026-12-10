@@ -4155,6 +4155,11 @@
             "required": false,
             "description": "검색 입력 변경 콜백 (비동기 검색용, 매 키 입력 시 호출)"
           },
+          "searchResultsFor": {
+            "type": "string",
+            "required": false,
+            "description": "지금 options 의 후보가 어느 검색어의 결과인지 (서버 검색 칸). 주면 입력칸의 검색어와 같은 검색어의 결과만 보이고, 아직 없으면 받는 중으로 보인다. 검색 전·비운 뒤에는 빈 문자열"
+          },
           "className": {
             "type": "string",
             "required": false,

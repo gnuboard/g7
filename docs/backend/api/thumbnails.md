@@ -217,6 +217,7 @@ _단건 응답: `data` 객체의 필드._
 | locations[].count | integer \| null | `128` | 그 위치의 파생본 파일 수. 원격이면 null. |
 | locations[].bytes | integer \| null | `5242880` | 파생본 용량(바이트). 원격이면 null. |
 | locations[].by_preset | object \| null | `{"sm": 64, "md": 64}` | 규격 이름별 파일 수. 원격이면 null. |
+| locations[].bytes_by_preset | object \| null | `{"sm": 1048576, "md": 4194304}` | 규격 이름별 용량(바이트). 원격이면 null. |
 | presets | array | `["xs", "sm", "md", "lg", "xl", "og"]` | 정의된 규격 이름 전부(꺼 둔 규격 포함) — 비우기 규격 선택지. |
 | sources | array | `[{…}]` | 원본 종류 — 미리 만들기 선택지. |
 | sources[].key | string | `"core.attachment"` | 원본 제공자 키 (pregenerate 의 `sources[]` 값). |
@@ -245,6 +246,9 @@ HTTP/1.1 200
                 "by_preset": {
                     "sm": 1
                 },
+                "bytes_by_preset": {
+                    "sm": 10
+                },
                 "disk_label": "서버 비공개 저장소"
             },
             {
@@ -256,6 +260,10 @@ HTTP/1.1 200
                 "by_preset": {
                     "sm": 1,
                     "md": 1
+                },
+                "bytes_by_preset": {
+                    "sm": 10,
+                    "md": 10
                 },
                 "disk_label": "서버 비공개 저장소"
             }
@@ -339,7 +347,7 @@ HTTP/1.1 200
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
 | count | integer \| null | `42` | 지워질 파생본 수. 원격 디스크면 null. |
-| bytes | integer \| null | `1048576` | 지워질 용량(바이트). 원격 디스크거나, 원천 없이 규격 하나만 고르면(규격별 용량은 세지 않는다) null. |
+| bytes | integer \| null | `1048576` | 지워질 용량(바이트). 원격 디스크면 null. 규격 하나만 골라도 그 규격의 용량이 실린다. |
 | remote | boolean | `false` | 원격 디스크라 세지 않았으면 true — 화면은 개수 대신 「원격 저장소라 미리 셀 수 없음」을 보인다. |
 
 <!-- @generated:end -->

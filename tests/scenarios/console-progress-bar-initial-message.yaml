@@ -1,0 +1,17 @@
+feature: 명령줄 진행 막대의 첫 줄 문구
+
+description: |
+  진행 막대 형식에 문구 자리(%message%)를 쓰고 문구를 넣기 전에 시작하면 첫 줄에 자리표시 글자가 그대로 찍힌다
+  (코어 업데이트 명령의 첫 줄이 그랬다). 형식에 문구 자리를 쓰는 모든 콘솔 명령은 시작 전에 첫 문구를 넣는다.
+  명령 전체를 돌리지 않고 소스를 훑어 잠그고, 진행 막대의 실제 출력으로 전제를 함께 확인한다.
+
+axes:
+  case: [bar_output_premise, command_source_scan]
+
+effects:
+  - unset_message_placeholder_is_printed_verbatim
+  - message_set_before_start_hides_placeholder
+  - every_console_progress_bar_sets_message_before_start
+
+test_files:
+  - tests/Unit/Console/ProgressBarInitialMessageTest.php

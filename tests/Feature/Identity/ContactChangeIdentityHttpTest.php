@@ -142,6 +142,32 @@ class ContactChangeIdentityHttpTest extends TestCase
     }
 
     /**
+     * 글자 크기만 다른 같은 메일을 보내면 본인인증 없이 통과하고(다른 칸은 저장), 저장된 메일은 그대로다.
+     * 두 내 정보 수정 경로(`/api/me`·`/api/user/profile`)는 같은 요청 검증과 같은 저장 동작을 쓴다.
+     *
+     * @scenario entry_point=update_profile, changed=email_case_only, idv=none, actor=member
+     *
+     * @effects same_email_in_different_case_is_not_a_change, same_email_in_different_case_keeps_stored_value
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function same_email_in_different_case_passes_and_keeps_the_stored_email(): void
+    {
+        $user = $this->makeMember(['email' => 'case-member@example.com', 'mobile' => '010-1111-2222']);
+
+        $this->updateProfile($user, ['email' => 'CASE-MEMBER@EXAMPLE.COM', 'nickname' => '새닉네임'])
+            ->assertOk()
+            ->assertJsonPath('data.email', 'case-member@example.com');
+        $this->assertSame('case-member@example.com', $user->fresh()->getRawOriginal('email'), '글자 크기만 다른 메일이 저장값을 덮었다');
+        $this->assertSame('새닉네임', $user->fresh()->nickname);
+
+        $this->updateProfile($user, ['email' => 'Case-Member@Example.Com', 'nickname' => '또새닉네임'])->assertOk();
+        $this->assertSame('case-member@example.com', $user->fresh()->getRawOriginal('email'));
+        $this->assertSame('또새닉네임', $user->fresh()->nickname);
+    }
+
+    /**
      * 비밀번호만 바꿀 때는 연락처 정책이 걸리지 않는다(비밀번호 정책은 따로 끈 상태로 측정).
      *
      * @scenario entry_point=update_profile, changed=password, idv=none, actor=member

@@ -69,6 +69,11 @@ class SeoBoardRegenerateListener implements HookListenerInterface
                 'method' => 'onRolePermissionsSynced',
                 'priority' => 20,
             ],
+            // 게시판 수정 화면·일괄 적용이 글 읽기 권한의 역할을 바꿨을 때 — 코어 역할 관리 경로와 같은 처리를 한다.
+            'sirsoft-board.permissions.read_roles_changed' => [
+                'method' => 'onBoardReadRolesChanged',
+                'priority' => 20,
+            ],
         ];
     }
 
@@ -214,13 +219,7 @@ class SeoBoardRegenerateListener implements HookListenerInterface
                     continue;
                 }
 
-                if (! (bool) ($board->is_active ?? false) || ! BoardSitemapVisibility::readableByGuest((string) $slug)) {
-                    $this->deindexBoardPosts((int) $board->id);
-
-                    continue;
-                }
-
-                $this->reindexBoardPosts($board);
+                $this->syncBoardPostIndex($board);
             }
 
             GenerateSitemapJob::dispatch();
@@ -229,6 +228,64 @@ class SeoBoardRegenerateListener implements HookListenerInterface
                 'error' => $e->getMessage(),
             ]);
         }
+    }
+
+    /**
+     * 게시판 쪽에서 글 읽기 권한의 역할이 바뀌었을 때 그 게시판의 게시글 사이트맵 색인을 맞춥니다.
+     *
+     * 게시판 수정 화면과 일괄 적용은 역할-권한 행을 직접 맞추므로 코어 역할 관리의 훅이 나지 않는다.
+     * 처리는 그 경로({@see onRolePermissionsSynced()})와 같다.
+     *
+     * @param  mixed  ...$args  훅 인자 (첫 번째: 게시판)
+     * @return void 반환값 없음
+     */
+    public function onBoardReadRolesChanged(...$args): void
+    {
+        $board = $args[0] ?? null;
+
+        if (! is_object($board) || ! isset($board->id) || ! isset($board->slug)) {
+            return;
+        }
+
+        try {
+            // 큐 작업은 요청 밖에서 돌아 적재된 비회원 권한 컬렉션이 없거나 낡아 있을 수 있다.
+            GuestRoleResolver::flush();
+
+            // 넘겨받은 게시판은 권한을 바꾸기 전에 읽은 것일 수 있다 — 활성 여부는 지금 값으로 본다
+            $current = app(BoardRepositoryInterface::class)->findBySlug((string) $board->slug);
+
+            if ($current === null) {
+                return;
+            }
+
+            $this->syncBoardPostIndex($current);
+
+            GenerateSitemapJob::dispatch();
+        } catch (\Throwable $e) {
+            Log::warning('[SEO] Board posts sitemap resync on board permission change failed', [
+                'error' => $e->getMessage(),
+                'board_id' => $board->id,
+            ]);
+        }
+    }
+
+    /**
+     * 게시판 하나의 게시글 사이트맵 색인을 지금의 비회원 읽기 판정에 맞춥니다.
+     *
+     * 꺼진 게시판이거나 비회원이 읽을 수 없으면 글 색인을 모두 걷고, 읽을 수 있으면 공개 게시글만 다시 색인한다.
+     *
+     * @param  mixed  $board  게시판
+     * @return void 반환값 없음
+     */
+    private function syncBoardPostIndex(mixed $board): void
+    {
+        if (! (bool) ($board->is_active ?? false) || ! BoardSitemapVisibility::readableByGuest((string) $board->slug)) {
+            $this->deindexBoardPosts((int) $board->id);
+
+            return;
+        }
+
+        $this->reindexBoardPosts($board);
     }
 
     /**

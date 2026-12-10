@@ -1,0 +1,30 @@
+feature: 운영자가 쓴 페이지 제목·본문의 `$t:키` 를 번역하지 않고 원문 그대로 보인다 (화면 노출 관리 탭, 올리기 창, 홈 본문 자리 조각, 목록·상세·폼의 제목)
+
+description: |
+  렌더러는 바인딩을 값으로 바꾼 뒤 그 문자열의 `$t:` 를 번역한다(글자 노드와 컴포넌트 props 모두). 운영자가 쓴 글자를 묶는 바인딩에
+  `raw:` 접두사가 없으면 제목이나 본문에 `$t:common.reset` 이라고 적은 페이지가 「초기화」 로 보이고, 보는 사람 언어마다 다른
+  글자가 된다. 폼의 제목 입력에 넘기는 값(prop)도 같은 단계를 거친다. 구운 레이아웃을 레이아웃 엔진으로 실제로 그려 원문 그대로이고 빈 값이 아닌지 잰다. 같은 줄의
+  레이아웃 문구(표시 설정 요약, 단추 이름 틀)는 그대로 번역돼야 한다. 홈 조각은 실제 PageSection 으로 그린다.
+
+test_files:
+  - modules/_bundled/sirsoft-page/resources/js/__tests__/layouts/page-user-text-raw.test.tsx
+
+axes:
+  case:
+    - fragment_default_body
+    - fragment_plugin_body
+    - placements_row
+    - placements_settings_modal
+    - placements_detach_modal
+    - placements_candidates
+    - list_title
+    - detail_title
+    - form_title_value
+    - form_seo_values
+    - form_content_value
+
+effects:
+  - placement_fragment_keeps_operator_text
+  - placement_admin_keeps_operator_text
+  - page_admin_title_keeps_operator_text
+  - page_admin_form_values_keep_operator_text   # 폼 입력에 원문이 보여, 고쳐 쓴 값에 번역 문구가 섞여 저장되지 않는다

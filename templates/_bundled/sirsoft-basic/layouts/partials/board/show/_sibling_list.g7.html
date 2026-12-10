@@ -9,7 +9,7 @@
           그대로 이어 간다(목록으로 돌아갈 길을 지킨다). -->
         <a data-ref="sibling_list_link_{{siblingIdx}}" href="/board/{{route?.slug}}/{{sibling?.id}}" :mergeQuery="true" aria-current="{{String(sibling?.id) === String(route?.id) ? 'page' : ''}}" class="flex items-center gap-3 text-sm hover:underline {{String(sibling?.id) === String(route?.id) ? 'font-bold text-gray-900 dark:text-white' : 'text-gray-700 dark:text-gray-300'}}">
           <span data-ref="sibling_list_no_{{siblingIdx}}" class="w-10 shrink-0 text-right text-xs text-muted">{{sibling.number ?? sibling.id}}</span>
-          <span data-ref="sibling_list_title_{{siblingIdx}}" class="flex-1 truncate">{{sibling.title}}</span>
+          <span data-ref="sibling_list_title_{{siblingIdx}}" class="flex-1 truncate">{{raw:sibling.title}}</span>
           <!-- 좁은 화면에서는 작성자를 접어 줄인다. `<responsive>` 는 **자기 부모의** 폭별 클래스를 주는 혼자 노드라,
             다른 칸을 거느린 자리에서 자식을 감싸면 그 칸들이 통째 사라진다(2026-12-03 실측: 번호·제목·날짜가 DOM 에서
             모두 빠지고 작성자 한 칸만 남았다). 선례는 게시판 관리 링크 줄의 `class="hidden"` + `<responsive class="inline"/>` 다. -->

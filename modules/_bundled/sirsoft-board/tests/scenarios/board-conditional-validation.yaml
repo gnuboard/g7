@@ -58,6 +58,7 @@ effects:
   - new_display_hours_out_of_range_fails
   - zero_lower_bound_length_fields_pass
   - unchanged_form_data_round_trip_saves
+  - edit_form_fills_default_extensions_when_stored_value_is_empty
   - empty_extensions_upload_falls_back_to_defaults
   - specified_extensions_still_reject_other_types
   # ── board-save-rule-round-trip.yaml 에서 흡수 ──

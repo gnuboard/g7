@@ -1061,7 +1061,7 @@ core.analytics.diagnostics_sections      # (Filter) 진단 응답의 확장 섹�
 core.analytics.realtime_fields           # (Filter) 실시간 행의 확장 값
 core.analytics.storage_tables            # (Filter) 저장소 현황에 확장 표
 core.analytics.extension_purged          # (Action) 확장을 데이터까지 지우며 제거하거나 analytics:purge-extension 을 돌린 뒤 — {extension_type, extension_identifier, counts, failed}
-core.analytics.labels_deleted            # (Action) 검색어 한 건 삭제 뒤 — {report, count, rows, actions, names, blocked, from, to} (검색어 자체는 싣지 않는다)
+core.analytics.labels_deleted            # (Action) 검색어 한 건 삭제 뒤 — {report, count, rows, actions, names, url_rows, url_actions, url_names, blocked, from, to} (검색어 자체는 싣지 않는다, 지운 것이 없으면 발화하지 않는다)
 ```
 
 > `sitemap.index.collect_for_resource` 는 제3자 확장이 리소스 하나에 대한 sitemap 항목을 추가/보정할 때 씁니다(filter — `'type' => 'filter'` 명시 필수). `core.seo.sitemap.after_regenerate_failed` 는 재생성 잡이 실패했을 때 확장이 알림/복구를 걸 수 있는 action 훅입니다.

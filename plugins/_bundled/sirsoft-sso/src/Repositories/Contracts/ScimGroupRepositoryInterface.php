@@ -99,4 +99,12 @@ interface ScimGroupRepositoryInterface
      * @return int 지운 행 수
      */
     public function deleteMembershipsFor(array $accountIds): int;
+
+    /**
+     * IdP 의 그룹과 그 소속을 모두 지웁니다 (IdP 삭제 정리).
+     *
+     * @param  int  $idpId  IdP ID
+     * @return int 지운 행 수
+     */
+    public function deleteForIdp(int $idpId): int;
 }

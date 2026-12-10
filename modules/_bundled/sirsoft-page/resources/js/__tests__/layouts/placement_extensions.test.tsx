@@ -251,13 +251,14 @@ describe('조각 계약 — 서버가 이 파일을 원본으로 다른 자리 �
       expect(section.type).toBe('composite');
       expect(section.id).toBe(`${source}_item_{{item.id}}`);
       expect(section.iteration).toEqual({ source: `{{${source}?.data?.items ?? []}}`, item_var: 'item', index_var: 'index' });
+      // 제목과 본문은 운영자가 쓴 글자라 번역 단계를 건너뛰게 묶는다(`raw:`) — 적힌 `$t:키` 가 번역 문구로 바뀌지 않는다
       expect(section.props).toEqual({
-        title: "{{item.title ?? ''}}",
+        title: "{{raw:item.title ?? ''}}",
         showTitle: '{{item.show_title === true}}',
         showMore: '{{item.show_more_link === true}}',
         moreUrl: "{{item.url ?? ''}}",
         maxHeight: '{{item.max_height ?? null}}',
-        content: "{{item.content ?? ''}}",
+        content: "{{raw:item.content ?? ''}}",
         contentMode: "{{item.content_mode ?? 'html'}}",
       });
 
@@ -266,11 +267,11 @@ describe('조각 계약 — 서버가 이 파일을 원본으로 다른 자리 �
       expect(point.type).toBe('extension_point');
       expect(point.name).toBe('html_content');
       expect(point.id).toBe(`${source}_html_{{item.id}}`);
-      expect(point.props.content).toBe("{{item.content ?? ''}}");
+      expect(point.props.content).toBe("{{raw:item.content ?? ''}}");
       expect(point.props.isHtml).toBe("{{(item.content_mode ?? 'html') === 'html'}}");
       expect(point.default).toHaveLength(1);
       expect(point.default[0].name).toBe('sirsoft-page.PageSection');
-      expect(point.default[0].props).toEqual({ bodyOnly: true, content: "{{item.content ?? ''}}", contentMode: "{{item.content_mode ?? 'html'}}" });
+      expect(point.default[0].props).toEqual({ bodyOnly: true, content: "{{raw:item.content ?? ''}}", contentMode: "{{item.content_mode ?? 'html'}}" });
     }
   });
 

@@ -462,7 +462,7 @@
                             "props": {
                                 "className": "board:mt-2 board:p-3 board:bg-red-50 board:dark:bg-red-900/20 board:border board:border-red-200 board:dark:border-red-800 board:rounded board-text-label board:whitespace-pre-line board:leading-relaxed"
                             },
-                            "text": "{{comment.content}}"
+                            "text": "{{raw:comment.content}}"
                         }
                     ]
                 },
@@ -543,7 +543,7 @@
                             "props": {
                                 "className": "board:mt-2 board:p-3 board:bg-gray-50 board:dark:bg-gray-900 board:border board:border-gray-200 board:dark:border-gray-700 board:rounded board-text-label board:whitespace-pre-line board:leading-relaxed"
                             },
-                            "text": "{{comment.content}}"
+                            "text": "{{raw:comment.content}}"
                         }
                     ]
                 },
@@ -580,7 +580,7 @@
                     "props": {
                         "className": "board:mt-1.5 board:px-4 board-text-body board:whitespace-pre-line board:leading-relaxed"
                     },
-                    "text": "{{comment.content}}"
+                    "text": "{{raw:comment.content}}"
                 },
                 {
                     "comment": "댓글 반응 수 — 읽기 전용. 관리자는 집계를 보기만 하고 반응을 남기지 않는다(버튼·api-call 없음). 삭제된 댓글은 집계를 감춘다",
@@ -668,7 +668,7 @@
                         }
                     ],
                     "props": {
-                        "value": "{{_local.edit_comment_content ?? comment.content}}",
+                        "value": "{{raw:_local.edit_comment_content ?? comment.content}}",
                         "aria-label": "$t:sirsoft-board.attributes.comment.content",
                         "rows": 3,
                         "className": "board:w-full board:px-3 board:py-2 board:text-sm board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:bg-white board:dark:bg-gray-800 board:mb-2"

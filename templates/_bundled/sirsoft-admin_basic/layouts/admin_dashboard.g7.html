@@ -347,31 +347,37 @@
               <responsive on="desktop" class-merge="col-span-4"/>
               <blur-until-loaded sources="dashboard_stats"/>
               <span data-ref="dashboard_user_summary_title" class="text-sm font-semibold text-slate-500 dark:text-slate-400">$t:admin.users.summary.title</span>
-              <a data-ref="dashboard_user_summary_total" href="/admin/users" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
+              <!-- 칸마다 두 갈래다. 수와 기간(`periods`)이 도착하기 전(받는 중·실패 폴백)에는 수 자리를 「-」 로 두고 링크를 내지 않는다 — 0 을 그리면 「아무도 없다」로 읽히고, 그때 누르면 날짜가 빈 주소(조건 없는 목록)로 간다. 도착한 뒤의 진짜 0 은 0 으로 그린다. -->
+              <span data-ref="dashboard_user_summary_total_pending" data-if="{{!dashboard_stats?.data?.total_users?.periods}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">$t:admin.users.summary.total|count=-</span>
+              <a data-ref="dashboard_user_summary_total" data-if="{{!!dashboard_stats?.data?.total_users?.periods}}" href="/admin/users" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
                 <on type="click">
                   <navigate/>
                 </on>
                 $t:admin.users.summary.total|count={{dashboard_stats?.data?.total_users?.count ?? 0}}
               </a>
-              <a data-ref="dashboard_user_summary_today" href="/admin/users?start_date={{dashboard_stats?.data?.total_users?.periods?.today?.start_date ?? ''}}&amp;end_date={{dashboard_stats?.data?.total_users?.periods?.today?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
+              <span data-ref="dashboard_user_summary_today_pending" data-if="{{!dashboard_stats?.data?.total_users?.periods}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">$t:admin.users.summary.today|count=-</span>
+              <a data-ref="dashboard_user_summary_today" data-if="{{!!dashboard_stats?.data?.total_users?.periods}}" href="/admin/users?start_date={{dashboard_stats?.data?.total_users?.periods?.today?.start_date ?? ''}}&amp;end_date={{dashboard_stats?.data?.total_users?.periods?.today?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
                 <on type="click">
                   <navigate/>
                 </on>
                 $t:admin.users.summary.today|count={{dashboard_stats?.data?.total_users?.today ?? 0}}
               </a>
-              <a data-ref="dashboard_user_summary_this_week" href="/admin/users?start_date={{dashboard_stats?.data?.total_users?.periods?.week?.start_date ?? ''}}&amp;end_date={{dashboard_stats?.data?.total_users?.periods?.week?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
+              <span data-ref="dashboard_user_summary_this_week_pending" data-if="{{!dashboard_stats?.data?.total_users?.periods}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">$t:admin.users.summary.this_week|count=-</span>
+              <a data-ref="dashboard_user_summary_this_week" data-if="{{!!dashboard_stats?.data?.total_users?.periods}}" href="/admin/users?start_date={{dashboard_stats?.data?.total_users?.periods?.week?.start_date ?? ''}}&amp;end_date={{dashboard_stats?.data?.total_users?.periods?.week?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
                 <on type="click">
                   <navigate/>
                 </on>
                 $t:admin.users.summary.this_week|count={{dashboard_stats?.data?.total_users?.this_week ?? 0}}
               </a>
-              <a data-ref="dashboard_user_summary_this_month" href="/admin/users?start_date={{dashboard_stats?.data?.total_users?.periods?.month?.start_date ?? ''}}&amp;end_date={{dashboard_stats?.data?.total_users?.periods?.month?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
+              <span data-ref="dashboard_user_summary_this_month_pending" data-if="{{!dashboard_stats?.data?.total_users?.periods}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">$t:admin.users.summary.this_month|count=-</span>
+              <a data-ref="dashboard_user_summary_this_month" data-if="{{!!dashboard_stats?.data?.total_users?.periods}}" href="/admin/users?start_date={{dashboard_stats?.data?.total_users?.periods?.month?.start_date ?? ''}}&amp;end_date={{dashboard_stats?.data?.total_users?.periods?.month?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
                 <on type="click">
                   <navigate/>
                 </on>
                 $t:admin.users.summary.this_month|count={{dashboard_stats?.data?.total_users?.this_month ?? 0}}
               </a>
-              <a data-ref="dashboard_user_summary_active_this_week" href="/admin/users?last_login_start={{dashboard_stats?.data?.total_users?.periods?.week?.start_date ?? ''}}&amp;last_login_end={{dashboard_stats?.data?.total_users?.periods?.week?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
+              <span data-ref="dashboard_user_summary_active_this_week_pending" data-if="{{!dashboard_stats?.data?.total_users?.periods}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">$t:admin.users.summary.active_this_week|count=-</span>
+              <a data-ref="dashboard_user_summary_active_this_week" data-if="{{!!dashboard_stats?.data?.total_users?.periods}}" href="/admin/users?last_login_start={{dashboard_stats?.data?.total_users?.periods?.week?.start_date ?? ''}}&amp;last_login_end={{dashboard_stats?.data?.total_users?.periods?.week?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
                 <on type="click">
                   <navigate/>
                 </on>

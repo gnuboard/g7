@@ -30,10 +30,20 @@ effects:
   - board_new_screen_author_uses_shared_user_block
   - board_new_screen_author_menu_keeps_member_filter
   - board_new_screen_links_are_not_browser_default_blue
+  - board_new_screen_user_chip_name_comes_from_response   # 회원 필터 칩 이름은 응답 query.user_name, 없으면 이름 없는 문구
+  - board_new_screen_long_text_does_not_stretch_table     # PC 표 고정 배치 — 긴 제목·게시판 이름이 칸을 밀어내지 않는다
+  - board_new_screen_past_end_page_has_its_own_empty_text  # 끝을 넘긴 쪽 — 총 건수가 있으면 「이 쪽에는 글이 없습니다」 + 첫 쪽 링크
+  - board_new_screen_first_page_link_overrides_page  # 「첫 쪽으로」 링크 주소가 page=1 을 실어 새 탭·주소 복사로도 끝을 넘긴 쪽이 남지 않는다
+  - board_new_admin_screen_range_info_hides_without_rows  # 관리자 목록 범위 문구는 행이 있을 때만 (0–0 을 그리지 않는다)
+  - board_admin_user_text_bindings_are_raw                # 관리자 화면의 제목·게시판 이름·작성자 이름 바인딩은 raw: (적힌 $t:키 가 번역되지 않는다)
+  - board_new_admin_bulk_delete_blocks_reentry            # 관리자 선택 삭제 확인 단추 — 진행 중 재실행 차단(더블클릭 1회 요청)
+  - board_new_admin_author_cell_matches_posts_list        # 관리자 작성자 칸 — 실명·이메일 풍선 + 화면 낭독기용 실명 줄
 
 test_files:
   - templates/_bundled/sirsoft-basic/__tests__/layouts/board-new-layout.test.ts
   - templates/_bundled/sirsoft-basic/__tests__/layouts/home-recent-posts-more-link.test.ts
   - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-new.test.ts
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-delete-confirm-guard.test.ts
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-user-text-raw.test.ts
   - modules/_bundled/sirsoft-board/tests/Playwright/specs/user/board-new.spec.ts
   - modules/_bundled/sirsoft-board/tests/Playwright/specs/admin/board-new-index.spec.ts

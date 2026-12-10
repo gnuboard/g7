@@ -1,0 +1,19 @@
+feature: 글쓰기 폼의 기본 본문 편집기가 받는 본문에서 `$t:키` 가 번역 문구로 바뀌지 않는다
+
+description: |
+  렌더러는 컴포넌트 props 를 값으로 바꾼 뒤 그 문자열의 `$t:` 를 번역한다. 기본 본문 편집기는 받은 본문(prop)을 편집 상태로
+  삼아, 고친 뒤 그 값을 그대로 돌려준다 — `raw:` 없이 묶으면 본문에 `$t:common.reset` 이 든 글을 고칠 때 「초기화」 가 보이고
+  그대로 저장된다. 편집기 플러그인에 넘기는 확장점 본문은 묶지 않는다 — 그 길은 번역 단계가 없고, 묶으면 번역 면제 표식이
+  붙은 채 넘어가 플러그인이 받은 본문에 표식 글자가 섞인다. 구운 조각에서 편집기 노드를 떼어 레이아웃 엔진으로 실제로 그려
+  받는 값이 원문인지 잰다.
+
+axes:
+  case:
+    - default_editor_content
+    - extension_point_content
+
+effects:
+  - post_form_editor_keeps_user_text   # 기본 편집기가 받는 본문이 원문이고, 확장점 본문에는 표식이 붙지 않는다
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/board-form-user-text-raw.test.tsx

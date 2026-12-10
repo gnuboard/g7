@@ -489,6 +489,7 @@ return [
     'outbound_url' => [
         'invalid' => '正しい形式の URL ではありません。http または https で始まるアドレスを入力してください。',
         'internal_not_allowed' => '内部ネットワークアドレス（プライベート IP·localhost など）は使用できません。外部からアクセス可能なアドレスを入力してください。',
+        'scheme_not_allowed' => ':schemes のアドレスのみ使用できます。:schemes で始まるアドレスを入力してください。',
         'redirect_not_allowed' => '入力したアドレスが内部ネットワークアドレスへ転送(リダイレクト)しているため、リクエストを中断しました。転送しないアドレス、または外部からアクセス可能なアドレスへ転送するアドレスを使用してください。',
     ],
     'schedule_command' => [
@@ -1166,7 +1167,7 @@ return [
         'trusted_proxy_address_invalid' => '信頼できるプロキシアドレスの形式が正しくありません。IPアドレスまたはCIDRで入力してください（例：10.0.0.1、10.0.0.0/24）。',
         'trusted_proxy_address_max' => '信頼できるプロキシアドレスは :max 文字を超えることはできません。',
         'ip_restriction_enabled_boolean' => 'IP アクセス制限の使用は true または false 値である必要があります。',
-        'ip_or_cidr_invalid' => '":value" は IP アドレスまたは CIDR 形式(例: 203.0.113.0/24)ではありません。',
+        'ip_or_cidr_invalid' => '":value" は IP アドレス・CIDR(例: 203.0.113.0/24)・IPv4 ワイルドカード(例: 203.0.113.*)形式ではありません。ワイルドカードは末尾の区切りにのみ使え、IPv6 の範囲は CIDR で記入します。',
         'csp_source_host_invalid' => '":value" は許可されていない形式です。ホスト (例: cdn.example.com, *.example.com, https://cdn.example.com) のみ入力してください — 引用符・セミコロン・空白・unsafe-inline などのキーワード・data:・*・http:// は使用できません。',
         'csp_mode_in' => 'コンテンツセキュリティポリシーのモードは、オフ・検査のみ・強制のいずれかである必要があります。',
         'csp_extra_script_hosts_array' => '追加スクリプト許可ホストはリストである必要があります。',

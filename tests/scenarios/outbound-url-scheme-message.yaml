@@ -1,0 +1,19 @@
+feature: 서버가 대신 호출하는 주소 규칙의 스킴 거절 문구
+
+description: |
+  https 만 받는 지점(주소로 언어팩 설치)에 http 공개 주소를 넣으면 거절은 맞지만 원인은 스킴이다. 종전에는
+  「내부 네트워크 주소」 문구가 나와 운영자가 https 로 바꾸면 된다는 것을 알 수 없었다. 웹 주소(http·https)인데
+  그 지점이 받지 않는 스킴이면 받는 스킴을 알리는 문구로 거절한다. http·https 를 모두 받는 지점(스케줄 주소,
+  외부 API 주소)의 판정과 문구는 그대로다.
+
+axes:
+  case: [https_only_rule, both_schemes_rule, message_catalog]
+
+effects:
+  - disallowed_web_scheme_is_rejected_with_scheme_message
+  - internal_address_keeps_internal_message
+  - rules_accepting_both_schemes_are_unchanged
+  - scheme_message_exists_in_ko_en_ja
+
+test_files:
+  - tests/Unit/Rules/PublicOutboundUrlSchemeMessageTest.php

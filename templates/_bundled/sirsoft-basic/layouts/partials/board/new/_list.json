@@ -113,10 +113,11 @@
             },
             "children": [
                 {
+                    "comment": "고정 배치 표 — 자동 배치에서는 줄바꿈 없는 긴 제목의 최소 너비가 칸을 밀어 올려 말줄임이 듣지 않고, 표가 화면 밖까지 늘어나 감싼 상자가 작성자·작성일 칸을 잘라 버린다. 칸 너비를 머리 칸에서 정하고 남는 폭을 제목이 쓴다.",
                     "type": "basic",
                     "name": "Table",
                     "props": {
-                        "className": "w-full text-sm"
+                        "className": "w-full table-fixed text-sm"
                     },
                     "children": [
                         {
@@ -135,7 +136,7 @@
                                             "name": "Th",
                                             "if": "{{newList?.data?.abilities?.can_manage === true}}",
                                             "props": {
-                                                "className": "px-4 py-3 text-left font-medium text-muted w-10"
+                                                "className": "px-4 py-3 text-left font-medium text-muted w-12"
                                             },
                                             "children": [
                                                 {
@@ -166,7 +167,7 @@
                                             "type": "basic",
                                             "name": "Th",
                                             "props": {
-                                                "className": "px-4 py-3 text-left font-medium text-muted w-20"
+                                                "className": "px-4 py-3 text-left font-medium text-muted w-24"
                                             },
                                             "text": "$t:board.new.table.kind"
                                         },
@@ -174,7 +175,7 @@
                                             "type": "basic",
                                             "name": "Th",
                                             "props": {
-                                                "className": "px-4 py-3 text-left font-medium text-muted w-32"
+                                                "className": "px-4 py-3 text-left font-medium text-muted w-48"
                                             },
                                             "text": "$t:board.new.table.board"
                                         },
@@ -190,7 +191,7 @@
                                             "type": "basic",
                                             "name": "Th",
                                             "props": {
-                                                "className": "px-4 py-3 text-left font-medium text-muted w-40"
+                                                "className": "px-4 py-3 text-left font-medium text-muted w-48"
                                             },
                                             "text": "$t:board.new.table.author"
                                         },
@@ -198,7 +199,7 @@
                                             "type": "basic",
                                             "name": "Th",
                                             "props": {
-                                                "className": "px-4 py-3 text-center font-medium text-muted w-24"
+                                                "className": "px-4 py-3 text-center font-medium text-muted w-40"
                                             },
                                             "text": "$t:board.new.table.created_at"
                                         }
@@ -292,9 +293,10 @@
                                                     "props": {
                                                         "href": "{{`/board/${item.board_slug}`}}",
                                                         "data-testid": "new-board-link",
-                                                        "className": "inline-block max-w-full truncate px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 cursor-pointer"
+                                                        "title": "{{raw:item.board_name ?? ''}}",
+                                                        "className": "inline-block max-w-full truncate align-middle px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 cursor-pointer"
                                                     },
-                                                    "text": "{{item.board_name ?? ''}}"
+                                                    "text": "{{raw:item.board_name ?? ''}}"
                                                 }
                                             ]
                                         },
@@ -336,9 +338,10 @@
                                                             "props": {
                                                                 "data-testid": "new-title-link",
                                                                 "href": "{{item.url ?? ''}}",
-                                                                "className": "text-gray-700 dark:text-gray-300 cursor-pointer hover:underline truncate"
+                                                                "title": "{{raw:item.title ?? ''}}",
+                                                                "className": "min-w-0 text-gray-700 dark:text-gray-300 cursor-pointer hover:underline truncate"
                                                             },
-                                                            "text": "{{item.title ?? ''}}"
+                                                            "text": "{{raw:item.title ?? ''}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -395,7 +398,7 @@
                                                             "name": "Avatar",
                                                             "if": "{{_global.settings?.member?.avatar_icon_enabled !== false}}",
                                                             "props": {
-                                                                "author": "{{item.author}}",
+                                                                "author": "{{raw:item.author}}",
                                                                 "size": "xs"
                                                             }
                                                         },
@@ -403,7 +406,8 @@
                                                             "type": "composite",
                                                             "name": "UserInfo",
                                                             "props": {
-                                                                "author": "{{item.author}}",
+                                                                "author": "{{raw:item.author}}",
+                                                                "layout": "horizontal",
                                                                 "showDropdown": true,
                                                                 "stopPropagation": true,
                                                                 "appendMenuItems": "{{[{ key: 'new_by_user', label: $t('board.new.menu.by_user'), icon: 'newspaper', path: '/boards/new?user=' + (item.author?.uuid ?? ''), show: item.author?.profile_public !== false }]}}",
@@ -520,7 +524,7 @@
                                                         "data-testid": "new-board-m",
                                                         "className": "truncate"
                                                     },
-                                                    "text": "{{item.board_name ?? ''}}"
+                                                    "text": "{{raw:item.board_name ?? ''}}"
                                                 }
                                             ]
                                         },
@@ -556,7 +560,7 @@
                                                     "props": {
                                                         "className": "truncate"
                                                     },
-                                                    "text": "{{item.title ?? ''}}"
+                                                    "text": "{{raw:item.title ?? ''}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -601,7 +605,7 @@
                                                             "name": "Avatar",
                                                             "if": "{{_global.settings?.member?.avatar_icon_enabled !== false}}",
                                                             "props": {
-                                                                "author": "{{item.author}}",
+                                                                "author": "{{raw:item.author}}",
                                                                 "size": "xs"
                                                             }
                                                         },
@@ -609,7 +613,7 @@
                                                             "type": "composite",
                                                             "name": "UserInfo",
                                                             "props": {
-                                                                "author": "{{item.author}}",
+                                                                "author": "{{raw:item.author}}",
                                                                 "showDropdown": true,
                                                                 "stopPropagation": true,
                                                                 "appendMenuItems": "{{[{ key: 'new_by_user', label: $t('board.new.menu.by_user'), icon: 'newspaper', path: '/boards/new?user=' + (item.author?.uuid ?? ''), show: item.author?.profile_public !== false }]}}",
@@ -655,7 +659,7 @@
             "id": "new_empty_no_data",
             "type": "basic",
             "name": "Div",
-            "if": "{{!!newList?.data && (newList?.data?.data ?? []).length === 0 && (query.view ?? 'all') === 'all' && (query.board ?? '') === '' && (query.user ?? '') === ''}}",
+            "if": "{{!!newList?.data && (newList?.data?.data ?? []).length === 0 && (newList?.data?.pagination?.total ?? 0) === 0 && (query.view ?? 'all') === 'all' && (query.board ?? '') === '' && (query.user ?? '') === ''}}",
             "props": {
                 "data-testid": "new-empty-no-data",
                 "className": "bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 py-16 text-center shadow-sm"
@@ -684,7 +688,7 @@
             "id": "new_empty_no_result",
             "type": "basic",
             "name": "Div",
-            "if": "{{!!newList?.data && (newList?.data?.data ?? []).length === 0 && ((query.view ?? 'all') !== 'all' || (query.board ?? '') !== '' || (query.user ?? '') !== '')}}",
+            "if": "{{!!newList?.data && (newList?.data?.data ?? []).length === 0 && (newList?.data?.pagination?.total ?? 0) === 0 && ((query.view ?? 'all') !== 'all' || (query.board ?? '') !== '' || (query.user ?? '') !== '')}}",
             "props": {
                 "data-testid": "new-empty-no-result",
                 "className": "bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 py-16 text-center shadow-sm"
@@ -739,6 +743,67 @@
                             "type": "basic",
                             "name": "Span",
                             "text": "$t:common.reset"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "comment": "끝을 넘긴 쪽 — 글은 있는데(총 건수 > 0) 이 쪽에는 행이 없다(낡은 주소·글이 지워져 쪽이 줄어든 뒤의 즐겨찾기). 「아직 글이 없습니다」 를 보이면 옆의 「총 N건」 과 어긋나므로 제 문구와 첫 쪽으로 가는 링크를 둔다(고른 조건은 그대로 두고 쪽 번호만 뺀다).",
+            "id": "new_empty_past_end",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{!!newList?.data && (newList?.data?.data ?? []).length === 0 && (newList?.data?.pagination?.total ?? 0) > 0}}",
+            "props": {
+                "data-testid": "new-empty-past-end",
+                "className": "bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 py-16 text-center shadow-sm"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Icon",
+                    "props": {
+                        "name": "newspaper",
+                        "size": "2xl",
+                        "className": "text-gray-300 dark:text-gray-600"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "mt-3 text-sm text-muted"
+                    },
+                    "text": "$t:board.new.empty.past_end"
+                },
+                {
+                    "comment": "첫 쪽 링크 — 주소에 page=1 을 싣는다. 현재 쿼리와 합칠 때 링크에 있는 키는 링크 값이 이기므로, 가운데 클릭·새 탭·주소 복사로도 끝을 넘긴 쪽(page=N)이 아니라 첫 쪽으로 간다. 누름 동작도 같은 주소로 맞춘다",
+                    "type": "basic",
+                    "name": "A",
+                    "actions": [
+                        {
+                            "type": "click",
+                            "handler": "navigate",
+                            "params": {
+                                "path": "/boards/new",
+                                "mergeQuery": true,
+                                "query": {
+                                    "page": "1"
+                                }
+                            }
+                        }
+                    ],
+                    "props": {
+                        "mergeQuery": true,
+                        "data-testid": "new-empty-first-page",
+                        "href": "/boards/new?page=1",
+                        "className": "mt-3 inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-md border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:board.new.empty.first_page"
                         }
                     ]
                 }

@@ -255,6 +255,14 @@ class BoardController extends AdminBaseController
                 // 폼 토글 초기값: 관리자 메뉴 등록 여부를 모델 속성으로 전달
                 $board->is_in_admin_menu = $this->boardService->isInAdminMenu($board);
                 $data = (new BoardResource($board))->toArray($request);
+
+                // 저장된 허용 확장자가 비어 있으면(업로드를 끈 채 만든 게시판은 확장자를 저장하지 않는다) 등록 폼과
+                // 같이 「게시판 기본 설정」 값을 싣는다. 빈 채로 실으면 수정 화면에서 업로드를 켜는 순간 「확장자
+                // 1개 이상」 규칙에 막혀 같이 바꾼 설정까지 저장되지 않는다. 업로드를 켜지 않고 저장하면 이 값은
+                // 검증에서 빠져 저장되지 않으므로 무변경 저장의 결과는 그대로다.
+                if (($data['allowed_extensions'] ?? []) === []) {
+                    $data['allowed_extensions'] = array_values($basicDefaults['allowed_extensions'] ?? []);
+                }
             }
             // 복사 모드
             elseif ($request->filled('copy_id')) {

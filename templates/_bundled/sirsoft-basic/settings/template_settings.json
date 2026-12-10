@@ -362,7 +362,7 @@
                             "status": "{{_local.saveStatus ?? null}}",
                             "uploadTriggerEvent": "upload:template_settings",
                             "roleOptions": "{{roles?.data ?? []}}",
-                            "pageOptions": "{{document_pages?.data?.data ?? []}}"
+                            "pageOptions": "{{raw:document_pages?.data?.data ?? []}}"
                         }
                     }
                 ]

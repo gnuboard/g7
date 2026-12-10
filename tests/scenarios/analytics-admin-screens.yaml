@@ -116,6 +116,8 @@ effects:
   - label_delete_modal_shows_scope_and_rows
   - label_delete_modal_carries_also_block
   - label_delete_modal_locks_until_confirmed
+  # 되돌릴 수 없는 실행 창 다섯 — 응답 전에 한 번 더 눌러도 같은 요청이 다시 나가지 않는다.
+  - destructive_modal_ignores_a_second_press_while_running
   - long_labels_wrap_inside_their_cell
   - bots_have_no_exclude_toggles
   - realtime_broadcast_refetches_with_own_window
@@ -279,6 +281,7 @@ test_files:
   - templates/_bundled/sirsoft-admin_basic/src/__tests__/layouts/analyticsOverview.test.tsx
   - templates/_bundled/sirsoft-admin_basic/src/__tests__/layouts/analyticsOverviewTopToggle.test.tsx
   - templates/_bundled/sirsoft-admin_basic/src/__tests__/layouts/analyticsReports.test.tsx
+  - templates/_bundled/sirsoft-admin_basic/src/__tests__/layouts/analyticsDestructiveModalReentry.test.tsx
   - templates/_bundled/sirsoft-admin_basic/src/__tests__/layouts/analyticsRealtime.test.tsx
   - templates/_bundled/sirsoft-admin_basic/src/__tests__/layouts/analyticsVisitors.test.tsx
   - templates/_bundled/sirsoft-admin_basic/src/__tests__/layouts/analyticsDiagnostics.test.tsx

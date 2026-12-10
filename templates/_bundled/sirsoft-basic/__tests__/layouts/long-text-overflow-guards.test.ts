@@ -202,7 +202,7 @@ describe('U5 게시글 댓글', () => {
    * @effects flex_text_shrinks_and_wraps
    */
   it('댓글 본문 P 3곳 wrap-anywhere, 본문 칸 flex-1 min-w-0', () => {
-    const bodies = findAll(layout, (n) => n.name === 'P' && n.text === '{{comment?.content}}');
+    const bodies = findAll(layout, (n) => n.name === 'P' && n.text === '{{raw:comment?.content}}');
     expect(bodies.length).toBe(3);
     bodies.forEach((b, i) => expectTokens(b, ['wrap-anywhere'], `댓글 본문 ${i + 1}`));
     const root = Array.isArray(layout.components) ? layout.components[0] : layout;
@@ -412,7 +412,7 @@ describe('실측 발견 — 같은 결함군 추가 보호 (2026-10-13 Chrome MC
    */
   it('일반형 목록 모바일 글 제목 min-w-0 truncate — 753px 로 뻗어 N 배지·댓글 수를 화면 밖으로 밀었다', () => {
     const layout = loadLayout('partials/board/types/basic/index.json');
-    const titles = findAll(layout, (n) => n.name === 'Span' && n.text === '{{post?.title}}');
+    const titles = findAll(layout, (n) => n.name === 'Span' && n.text === '{{raw:post?.title}}');
     expect(titles.length).toBe(2);
     titles.forEach((t, i) => expectTokens(t, ['min-w-0', 'truncate'], `목록 글 제목 ${i + 1}`));
   });
@@ -581,7 +581,7 @@ describe('실측 발견 — 인기글·내 글·내 댓글 목록 (2026-10-13 Ch
    */
   it('인기글 배지·제목 묶음은 한 줄(min-w-0 flex-1 basis-40), 제목 min-w-12·배지 줄어듦, 줄은 flex-wrap, N·시각 묶음 shrink-0', () => {
     const layout = loadLayout('partials/board/popular/_popular_item.json');
-    const title = findOne(layout, (n) => n.text === '{{post.title}}', '인기글 제목');
+    const title = findOne(layout, (n) => n.text === '{{raw:post.title}}', '인기글 제목');
     expectTokens(title, ['min-w-12', 'truncate', 'flex-1'], '인기글 제목');
     const group = findOne(layout, (n) => (n.children ?? []).includes(title), '인기글 배지·제목 묶음');
     // 기준 폭 8rem(basis-32)이면 320px 에서도 시각이 같은 줄에 남아 제목이 79px(4~5자)였다 — 10rem 이면 320px 에서 시각이 내려가고 제목 122px (7.1.1 실측)

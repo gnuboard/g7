@@ -24,7 +24,7 @@
                   <icon name="turn-up" class="board:text-sm board:rotate-90 board:mt-1 board-text-muted"/>
                   <span class="board-text-label">$t:sirsoft-board.admin.posts.detail.replying_to|name={{comment.author.name || $t('sirsoft-board.admin.posts.unknown_author')}}</span>
                 </div>
-                <textarea value="{{_local.reply_comment_content ?? ''}}" aria-label="$t:sirsoft-board.admin.posts.detail.replying_to|name={{comment.author.name || $t('sirsoft-board.admin.posts.unknown_author')}}" placeholder="$t:sirsoft-board.admin.posts.detail.reply_placeholder" :rows="2" disabled="{{post?.data?.abilities?.can_write_comments !== true}}" class="board:w-full board:px-3 board:py-2 board:text-sm board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:bg-white board:dark:bg-gray-800 board:mb-2 board:disabled:opacity-50 board:disabled:cursor-not-allowed">
+                <textarea value="{{raw:_local.reply_comment_content ?? ''}}" aria-label="$t:sirsoft-board.admin.posts.detail.replying_to|name={{comment.author.name || $t('sirsoft-board.admin.posts.unknown_author')}}" placeholder="$t:sirsoft-board.admin.posts.detail.reply_placeholder" :rows="2" disabled="{{post?.data?.abilities?.can_write_comments !== true}}" class="board:w-full board:px-3 board:py-2 board:text-sm board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:bg-white board:dark:bg-gray-800 board:mb-2 board:disabled:opacity-50 board:disabled:cursor-not-allowed">
                   <on type="input">
                     <!-- 답글 입력을 담는다 — 답글 칸은 한 번에 하나만 열리므로 어느 댓글에 다는지는 이 값이 아니라 `replyingTo` 가 들고 있다 -->
                     <set-state target="local" reply_comment_content="{{$event.target.value}}"/>
@@ -77,7 +77,7 @@
         <div class="board-flex-start board:gap-3">
           <icon name="user-circle" class="board:text-[2rem] board:text-gray-500 board:dark:text-gray-500 board:flex-shrink-0 board:mt-1"/>
           <div class="board:flex-1">
-            <textarea value="{{_local.new_comment_content ?? ''}}" placeholder="$t:sirsoft-board.admin.posts.detail.comment_placeholder" :rows="3" disabled="{{post?.data?.abilities?.can_write_comments !== true}}" class="board:w-full board:px-3 board:py-2 board:text-sm board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:bg-white board:dark:bg-gray-800 board:focus:ring-2 board:focus:ring-blue-500 board:dark:focus:ring-blue-400 board:focus:border-blue-500 board:disabled:opacity-50 board:disabled:cursor-not-allowed">
+            <textarea value="{{raw:_local.new_comment_content ?? ''}}" placeholder="$t:sirsoft-board.admin.posts.detail.comment_placeholder" :rows="3" disabled="{{post?.data?.abilities?.can_write_comments !== true}}" class="board:w-full board:px-3 board:py-2 board:text-sm board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:bg-white board:dark:bg-gray-800 board:focus:ring-2 board:focus:ring-blue-500 board:dark:focus:ring-blue-400 board:focus:border-blue-500 board:disabled:opacity-50 board:disabled:cursor-not-allowed">
               <on type="input">
                 <!-- 맨 아래 새 댓글 칸 — 답글 칸과 다른 값을 써서 둘을 동시에 적어도 서로 섞이지 않는다 -->
                 <set-state target="local" new_comment_content="{{$event.target.value}}"/>

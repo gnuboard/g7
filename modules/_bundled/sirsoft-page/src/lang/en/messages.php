@@ -48,7 +48,7 @@ return [
         'delete_failed' => 'Failed to remove the page from screen.',
         'reorder_success' => 'Placement order updated.',
         'reorder_failed' => 'Failed to update placement order.',
-        'bulk_success' => ':count item(s) updated.',
+        'bulk_success' => ':count item updated.|:count items updated.',
         'bulk_failed' => 'Failed to update the selected items.',
         'sync_success' => 'Screen placement saved.',
     ],

@@ -533,7 +533,7 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다. 모든 Basic �
 |----------|------|-----------|
 | `FormField` | 폼 필드 래퍼 (라벨, 에러, 헬퍼 텍스트) | label, required, error, helperText, labelClassName, ... |
 | `Toggle` | 토글 스위치 (Flowbite 스타일). 라벨이 스위치 밖(표 열 머리글·옆 문구)에 있으면 `ariaLabel` 로 보이는 라벨 없이 이름만 붙인다 | checked, value, onChange, disabled, label, ariaLabel, ... |
-| `TagInput` | 태그 입력 (다중 선택, 생성 가능) | value, options, onChange, creatable, placeholder, ... |
+| `TagInput` | 태그 입력 (다중 선택, 생성 가능). 서버 검색 칸은 `onInputChange`(검색어가 바뀔 때마다 부르는 콜백)로 선택지를 받아 오고, 결과와 함께 그 결과를 부른 검색어를 상태에 담아 `searchResultsFor` 로 넘긴다 — 입력칸의 검색어와 같은 검색어의 결과만 보이고 아직 없으면 「받는 중」으로 보인다 | value, options, onChange, creatable, placeholder, onInputChange, searchResultsFor, ... |
 | `TagSelect` | 태그 기반 선택 표시 | options, value, onChange, placeholder, disabled |
 | `RadioGroup` | 라디오 버튼 그룹 | name, value, options, onChange, disabled, ... |
 | `SearchBar` | 검색 바 (자동완성 제안) | placeholder, value, onChange, onSearch, suggestions, ... |

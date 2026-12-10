@@ -601,7 +601,7 @@
                                             ],
                                             "props": {
                                                 "name": "content",
-                                                "content": "{{_local.form?.content ?? ''}}",
+                                                "content": "{{raw:_local.form?.content ?? ''}}",
                                                 "isHtml": "{{(_local.form?.content_mode ?? 'text') === 'html'}}",
                                                 "disabled": "{{_computed.isReadOnly}}",
                                                 "readOnly": "{{_computed.isReadOnly}}",
@@ -676,7 +676,7 @@
                                                             "props": {
                                                                 "type": "text",
                                                                 "aria-label": "$t:sirsoft-board.admin.posts.form.link_url_label|n={{slot + 1}}",
-                                                                "value": "{{(_local.form?.links ?? [])[slot]?.url ?? ''}}",
+                                                                "value": "{{raw:(_local.form?.links ?? [])[slot]?.url ?? ''}}",
                                                                 "maxLength": 2048,
                                                                 "disabled": "{{_computed.isReadOnly}}",
                                                                 "placeholder": "$t:sirsoft-board.admin.posts.form.link_url_placeholder",
@@ -716,7 +716,7 @@
                                                             "props": {
                                                                 "type": "text",
                                                                 "aria-label": "$t:sirsoft-board.admin.posts.form.link_title_label|n={{slot + 1}}",
-                                                                "value": "{{(_local.form?.links ?? [])[slot]?.title ?? ''}}",
+                                                                "value": "{{raw:(_local.form?.links ?? [])[slot]?.title ?? ''}}",
                                                                 "maxLength": 100,
                                                                 "disabled": "{{_computed.isReadOnly}}",
                                                                 "placeholder": "$t:sirsoft-board.admin.posts.form.link_title_placeholder",

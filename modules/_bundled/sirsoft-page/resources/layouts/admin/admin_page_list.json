@@ -830,7 +830,7 @@
                             "pageHrefMergeQuery": true,
                             "pageHref": "/admin/pages?page={page}",
                             "rowLabelField": "title",
-                            "data": "{{pages?.data?.data}}",
+                            "data": "{{raw:pages?.data?.data}}",
                             "emptyMessage": "{{pages === undefined ? '' : $t('common.no_data')}}",
                             "sortable": true,
                             "sortField": "{{query.sort_by}}",
@@ -893,7 +893,7 @@
                                                     "props": {
                                                         "className": "page:font-medium page:text-gray-900 page:dark:text-white"
                                                     },
-                                                    "text": "{{row.title ?? ''}}"
+                                                    "text": "{{raw:row.title ?? ''}}"
                                                 },
                                                 {
                                                     "type": "basic",

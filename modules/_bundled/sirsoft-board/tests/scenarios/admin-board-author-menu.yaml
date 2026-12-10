@@ -31,6 +31,7 @@ effects:
   - search_member_sets_user_uuid_query
   - member_filter_banner_shown_and_clearable
   - unknown_uuid_returns_empty_list
+  - member_filter_lists_only_that_members_posts_and_replies   # 회원 필터는 그 회원의 원글·답변글만 — 남의 답변글은 싣지 않고 총 건수도 같다
 
 test_files:
   - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-author-menu.test.tsx

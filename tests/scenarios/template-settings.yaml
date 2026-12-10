@@ -12,13 +12,20 @@ description: |
   축: case — 검증하는 표면 하나씩(표면마다 입력 모양이 달라 교차곱 대신 표면 열거).
 
 axes:
-  case: [schema, service, api, registration, routes, cli, upgrade, activity_log, uninstall, browser_global_template_settings, settings_layout, plugin_settings_permission, editor_bound_value, menu_api, menu_editor, header_menu, settings_bundle_load]
+  case: [schema, service, api, registration, routes, cli, upgrade, activity_log, uninstall, browser_global_template_settings, settings_layout, plugin_settings_permission, editor_bound_value, menu_api, menu_editor, header_menu, settings_bundle_load, seo_bot_render]
 
 effects:
+  - template_css_advisories_are_notices_not_failures   # 설정 CSS 범위·미리보기 격리 판정은 실패가 아닌 안내로 실린다(명령 종료코드 0, 고칠 주체 표지는 유지)
   - schema_declaration_parsed
   - invalid_schema_rejected
   - favicon_reserved_key_contract
   - settings_read_merges_defaults
+  - cleared_link_field_is_distinct_from_never_saved
+  - footer_document_link_props_drop_unavailable_documents
+  - bot_render_fetches_document_availability
+  - welcome_card_document_button_hidden_for_unavailable_document
+  - bot_render_hides_page_links_when_availability_fetch_degraded
+  - page_picker_options_keep_page_titles_untranslated
   - attachments_scoped_to_template_collection
   - removed_attachment_purged_after_commit
   - omitted_attachment_key_untouched
@@ -86,6 +93,7 @@ effects:
 test_files:
   - tests/Unit/Extension/Template/TemplateSettingsSchemaTest.php
   - tests/Feature/Services/TemplateSettingsServiceTest.php
+  - tests/Unit/Seo/BotRenderDocumentAvailabilityTest.php
   - tests/Feature/Api/Admin/TemplateSettingsControllerTest.php
   - tests/Feature/Template/TemplateSettingsLayoutRegistrationTest.php
   - tests/Feature/Attachment/TemplateSettingsUploadPolicyTest.php
@@ -104,6 +112,7 @@ test_files:
   - templates/_bundled/sirsoft-basic/src/components/composite/__tests__/TemplateSettingsProps.test.tsx
   - templates/_bundled/sirsoft-basic/__tests__/layouts/template-settings-bindings.test.ts
   - templates/_bundled/sirsoft-basic/__tests__/layouts/template-settings-reset-section.test.ts
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/template-settings-page-options-raw.test.tsx
   - templates/_bundled/sirsoft-admin_basic/__tests__/layouts/admin-branding-template-settings.test.ts
   - templates/_bundled/sirsoft-admin_basic/__tests__/accent-palette-css.test.ts
   - templates/_bundled/sirsoft-basic/__tests__/accent-palette-css.test.ts

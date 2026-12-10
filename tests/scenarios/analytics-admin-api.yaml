@@ -85,7 +85,16 @@ effects:
   # 집계만 지우면 재집계가 원장에서 되살린다 — 원본 검색 기록까지 같은 범위로 지운다.
   - label_delete_removes_the_raw_actions_so_rearchive_cannot_restore
   - period_scoped_label_delete_keeps_the_raw_actions_outside_the_range
-  - label_delete_covers_both_search_dimensions
+  # 검색 탭의 라벨은 탭 이름이다 — 검색어 삭제가 건드리지 않고, 그 리포트는 삭제를 받지 않는다.
+  - label_delete_leaves_the_search_tab_dimension
+  - label_delete_is_refused_for_the_search_tab_report
+  # 검색어를 질의 값으로 실은 주소(검색 결과 화면의 페이지 기록)도 같은 범위로 지운다 — 값이 통째로 같은 것만.
+  - label_delete_removes_the_search_result_addresses_carrying_the_term
+  - period_scoped_label_delete_keeps_the_addresses_outside_the_range
+  - label_delete_matches_the_address_whatever_its_encoding
+  - label_delete_leaves_addresses_that_only_partly_match
+  - label_delete_that_removed_nothing_is_not_logged
+  - label_delete_is_all_or_nothing
   - also_block_adds_the_word_to_the_blocked_list
   - label_delete_without_also_block_leaves_settings_untouched
   - label_delete_route_is_not_swallowed_by_the_report_route

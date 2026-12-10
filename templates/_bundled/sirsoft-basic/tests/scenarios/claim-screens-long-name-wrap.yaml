@@ -1,0 +1,22 @@
+feature: 신청(취소·반품·교환) 화면 — 긴 상품명·옵션명은 칸 안에서 줄바꿈되거나 잘린다
+
+description: |
+  상품명·옵션명은 255자까지 들어온다. 띄어쓰기·하이픈이 없는 영문·숫자는 브라우저가 스스로 줄을 바꾸지 않아, 줄바꿈·잘림 지정이
+  없는 줄은 좁은 화면에서 칸 밖으로 나가 화면 전체에 가로 스크롤을 만든다. 신청 상세(회원 layouts/mypage/claims/show ·
+  비회원 layouts/shop/guest_claim_show 가 같은 조각을 쓴다)의 신청 상품·사유·배송 조각은 이름·사유 줄을 줄바꿈(`break-words`)으로 가두고,
+  신청서 작성·신청 목록 조각은 잘림(`truncate`)으로 가둔다. 새 이름 줄을 더할 때 지정을 빠뜨리지 않게 조각 단위로 잠근다.
+
+# axis 의미:
+#   screen — 이름을 찍는 조각: 신청 상세 신청 상품 / 신청 상세 금액 비교 / 신청서 작성 금액 비교 / 신청 상세 사유 / 신청 상세 배송 / 신청서 작성 상품 선택 / 신청서 작성 요약 / 신청 목록
+axes:
+  screen: [detail_items, detail_claim_info, apply_comparison, detail_reason, detail_shipping, apply_items, apply_summary, list]
+
+effects:
+  - long_name_stays_inside_its_box   # 이름(상품명·옵션명·교환 대상 옵션·추가옵션)과 직접 적은 사유(신청·반려)를 찍는 줄마다 줄바꿈 또는 잘림 지정이 있다
+
+test_files:
+  - templates/_bundled/sirsoft-basic/src/__tests__/layouts/claim-screens-long-name-wrap.test.ts
+
+validation:
+  note: |
+    레이아웃 JSON 정합 판정. 실제 넘침은 응답의 이름 칸만 긴 값으로 바꾼 브라우저 실측(390·768·1280 폭, 문서 폭 = 화면 폭)으로 확인한다.

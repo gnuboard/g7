@@ -251,31 +251,37 @@
       <div data-ref="user_summary_strip" class="flex items-center flex-wrap gap-2 mb-4">
         <blur-until-loaded sources="users"/>
         <span data-ref="user_summary_title" class="text-sm font-semibold text-slate-500 dark:text-slate-400">$t:admin.users.summary.title</span>
-        <a data-ref="user_summary_total" href="/admin/users" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
+        <!-- 칸마다 두 갈래다. 목록 응답의 수와 기간(`statistics.periods`)이 도착하기 전에는 수 자리를 「-」 로 두고 링크를 내지 않는다 — 0 을 그리면 「아무도 없다」로 읽히고, 그때 누르면 날짜가 빈 주소(조건 없는 목록)로 간다. 도착한 뒤의 진짜 0 은 0 으로 그린다. -->
+        <span data-ref="user_summary_total_pending" data-if="{{!users?.data?.statistics?.periods}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">$t:admin.users.summary.total|count=-</span>
+        <a data-ref="user_summary_total" data-if="{{!!users?.data?.statistics?.periods}}" href="/admin/users" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
           <on type="click">
             <navigate/>
           </on>
           $t:admin.users.summary.total|count={{users?.data?.statistics?.total_users ?? 0}}
         </a>
-        <a data-ref="user_summary_today" href="/admin/users?start_date={{users?.data?.statistics?.periods?.today?.start_date ?? ''}}&amp;end_date={{users?.data?.statistics?.periods?.today?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
+        <span data-ref="user_summary_today_pending" data-if="{{!users?.data?.statistics?.periods}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">$t:admin.users.summary.today|count=-</span>
+        <a data-ref="user_summary_today" data-if="{{!!users?.data?.statistics?.periods}}" href="/admin/users?start_date={{users?.data?.statistics?.periods?.today?.start_date ?? ''}}&amp;end_date={{users?.data?.statistics?.periods?.today?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
           <on type="click">
             <navigate/>
           </on>
           $t:admin.users.summary.today|count={{users?.data?.statistics?.users_today ?? 0}}
         </a>
-        <a data-ref="user_summary_this_week" href="/admin/users?start_date={{users?.data?.statistics?.periods?.week?.start_date ?? ''}}&amp;end_date={{users?.data?.statistics?.periods?.week?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
+        <span data-ref="user_summary_this_week_pending" data-if="{{!users?.data?.statistics?.periods}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">$t:admin.users.summary.this_week|count=-</span>
+        <a data-ref="user_summary_this_week" data-if="{{!!users?.data?.statistics?.periods}}" href="/admin/users?start_date={{users?.data?.statistics?.periods?.week?.start_date ?? ''}}&amp;end_date={{users?.data?.statistics?.periods?.week?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
           <on type="click">
             <navigate/>
           </on>
           $t:admin.users.summary.this_week|count={{users?.data?.statistics?.users_this_week ?? 0}}
         </a>
-        <a data-ref="user_summary_this_month" href="/admin/users?start_date={{users?.data?.statistics?.periods?.month?.start_date ?? ''}}&amp;end_date={{users?.data?.statistics?.periods?.month?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
+        <span data-ref="user_summary_this_month_pending" data-if="{{!users?.data?.statistics?.periods}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">$t:admin.users.summary.this_month|count=-</span>
+        <a data-ref="user_summary_this_month" data-if="{{!!users?.data?.statistics?.periods}}" href="/admin/users?start_date={{users?.data?.statistics?.periods?.month?.start_date ?? ''}}&amp;end_date={{users?.data?.statistics?.periods?.month?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
           <on type="click">
             <navigate/>
           </on>
           $t:admin.users.summary.this_month|count={{users?.data?.statistics?.users_this_month ?? 0}}
         </a>
-        <a data-ref="user_summary_active_this_week" href="/admin/users?last_login_start={{users?.data?.statistics?.periods?.week?.start_date ?? ''}}&amp;last_login_end={{users?.data?.statistics?.periods?.week?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
+        <span data-ref="user_summary_active_this_week_pending" data-if="{{!users?.data?.statistics?.periods}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">$t:admin.users.summary.active_this_week|count=-</span>
+        <a data-ref="user_summary_active_this_week" data-if="{{!!users?.data?.statistics?.periods}}" href="/admin/users?last_login_start={{users?.data?.statistics?.periods?.week?.start_date ?? ''}}&amp;last_login_end={{users?.data?.statistics?.periods?.week?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
           <on type="click">
             <navigate/>
           </on>
@@ -375,7 +381,8 @@
         </div>
       </div>
       <div data-ref="list_toolbar" class="flex-between mb-4">
-        <!-- 총 건수를 끝까지 센 경우 / 상한(result_cap)에 걸려 잘린 경우 — 세지 않은 값을 정확한 총계처럼 말하지 않는다 -->
+        <!-- 총 건수를 끝까지 센 경우 / 상한(result_cap)에 걸려 잘린 경우 — 세지 않은 값을 정확한 총계처럼 말하지 않는다
+             audit:allow layout-if-blur-wrapper-in-flex-row reason: 건수 두 갈래(끝까지 셈 / 상한에 걸림) 중 끝까지 센 갈래만 흐린다. 두 갈래를 감싸는 노드로 흐림을 옮기면 상한 갈래도 다시 받는 동안(쪽 넘김·검색) 흐려져 화면 동작이 바뀐다 -->
         <span data-ref="total_count" data-if="{{users?.data?.pagination?.total_is_exact !== false}}" class="text-label"><blur-until-loaded sources="users"/>$t:admin.users.total_count|count={{users?.data?.pagination?.total ?? 0}}</span>
         <span data-ref="total_count_at_least" data-if="{{users?.data?.pagination?.total_is_exact === false}}" class="text-label">$t:admin.users.total_at_least|count={{users?.data?.pagination?.total ?? 0}}</span>
         <div data-ref="list_options" class="flex-center gap-3">

@@ -622,6 +622,30 @@ class VisitRepository implements VisitRepositoryInterface
     }
 
     /**
+     * 주어진 방문 중 진입 또는 이탈 주소가 그 이름들을 가리키는 방문을 찾습니다.
+     *
+     * 검색어 삭제가 주소의 페이지뷰를 지운 뒤, 그 주소를 진입·이탈로 들고 있는 방문을 고치는 데 쓴다 —
+     * 남기면 재집계가 진입·이탈 페이지 집계를 방문에서 다시 만든다.
+     *
+     * @param  array<int, int>  $visitIds  방문 ID 목록
+     * @param  array<int, int>  $actionNameIds  사전 행 ID 목록
+     * @return Collection<int, AnalyticsVisit> 방문 목록
+     */
+    public function findPointingToPageNames(array $visitIds, array $actionNameIds): Collection
+    {
+        if ($visitIds === [] || $actionNameIds === []) {
+            return new Collection;
+        }
+
+        return AnalyticsVisit::query()
+            ->whereIn('id', $visitIds)
+            ->where(fn ($any) => $any
+                ->whereIn('entry_action_name_id', $actionNameIds)
+                ->orWhereIn('exit_action_name_id', $actionNameIds))
+            ->get();
+    }
+
+    /**
      * 방문자 키별로 묶은 목록을 조회합니다.
      *
      * @param  string  $from  시작일 (Y-m-d)

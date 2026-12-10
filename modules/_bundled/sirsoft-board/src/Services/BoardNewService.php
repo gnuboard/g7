@@ -9,18 +9,20 @@ use App\Extension\HookManager;
 use App\Helpers\PermissionHelper;
 use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
 use Modules\Sirsoft\Board\Enums\NewSecretVisibility;
+use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\BoardNew;
 use Modules\Sirsoft\Board\Models\Comment;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardNewRepositoryInterface;
-use Modules\Sirsoft\Board\Support\BoardManageScope;
-use Modules\Sirsoft\Board\Support\BoardReadScope;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Support\BoardFeedUrl;
+use Modules\Sirsoft\Board\Support\BoardManageScope;
+use Modules\Sirsoft\Board\Support\BoardReadScope;
 use Modules\Sirsoft\Board\Support\BoardScreenUrl;
 use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Support\PostQueryExtensions;
@@ -89,7 +91,8 @@ class BoardNewService
         $requestedUser = trim((string) ($input['user'] ?? ''));
 
         $selectedBoard = $this->resolveBoardFilter($boards, $requestedBoard);
-        $userId = $this->resolveUserFilter($requestedUser);
+        $filterUser = $this->resolveUserFilter($requestedUser);
+        $userId = $filterUser !== null ? (int) $filterUser->id : null;
 
         // 필터를 **요청했는데 해석되지 않았다**면 결과는 빈 목록이다 — 전체 목록으로 되돌리면
         // 「그 게시판만」을 요청한 사람이 전체를 받고, 주소를 공유받은 사람은 자기가 무엇을 보고
@@ -160,6 +163,9 @@ class BoardNewService
                 // 상한에서 잘렸으면 마지막 페이지를 모른다 — null 이면 화면이 「마지막으로」를 감춘다
                 'last_page' => $pageResult->lastPage(),
                 'has_more_pages' => $pageResult->hasMorePages(),
+                // 지금 쪽의 행 범위 — 관리자 목록의 「총 N건 중 a–b」 가 쓴다. 행이 없으면 둘 다 null 이다
+                'from' => $pageResult->firstItem(),
+                'to' => $pageResult->lastItem(),
             ];
         }
 
@@ -171,6 +177,10 @@ class BoardNewService
                 'view' => $view,
                 'board' => $selectedBoard?->slug ?? '',
                 'user' => $userId !== null ? (string) ($input['user'] ?? '') : '',
+                // 필터 대상 회원의 표시 이름 — 화면의 필터 칩이 쓴다. 이 쪽에 그 회원의 행이 없어도(새글이 없는
+                // 회원, 끝을 넘긴 쪽) 이름이 나오게 목록 행과 별개로 싣는다. 목록 행과 같은 표시 이름 규칙을
+                // 거친 값이고(게시판을 골랐으면 그 게시판 설정, 아니면 기본 설정), 필터가 없으면 null 이다.
+                'user_name' => $this->filterUserName($filterUser, $selectedBoard),
                 'per_page' => $perPage,
                 'page' => $page,
             ],
@@ -375,11 +385,18 @@ class BoardNewService
             return false;
         }
 
-        return app(PostContentGate::class)->canViewBlinded(
-            $target->user_id !== null ? (int) $target->user_id : null,
-            $request,
-            $slug,
-        );
+        // 블라인드 열람 판정(작성자 본인·게시판 관리자)은 **블라인드 글에만** 건다. 공개 글에도 걸면
+        // 작성자와 관리자 말고는 미리보기가 항상 비게 된다. 목록 쿼리가 블라인드 글을 이미 빼지만,
+        // 조회와 직렬화 사이에 상태가 바뀐 글의 본문이 새지 않게 여기서도 본다.
+        if ($target->status === PostStatus::Blinded) {
+            return app(PostContentGate::class)->canViewBlinded(
+                $target->user_id !== null ? (int) $target->user_id : null,
+                $request,
+                $slug,
+            );
+        }
+
+        return true;
     }
 
     /**
@@ -429,7 +446,7 @@ class BoardNewService
 
         $isWithdrawn = UserStatus::tryFrom($user->status) === UserStatus::Withdrawn;
 
-        return [
+        $block = [
             'uuid' => $user->uuid,
             'name' => $name,
             'avatar' => $isWithdrawn ? null : $user->getAvatarUrl(),
@@ -437,6 +454,17 @@ class BoardNewService
             'profile_public' => ! $isWithdrawn && $user->profile_public !== false,
             'is_guest' => $isGuest,
         ];
+
+        // 관리자 화면 응답에만 이메일과 실명을 더한다(게시글 관리 목록과 같은 키) — 이름에 마우스를 올리면 보이는 값이다.
+        // 판정은 「요청이 관리자 컨트롤러에 도달했는가」 하나라 사용자용 주소로는 관리 권한자가 불러도 실리지 않는다
+        // (본인 예외도 두지 않는다 — 공개 목록에 이메일 키가 생기지 않게 한다). 실명은 회원 조회 권한이 있고 표시
+        // 이름과 다를 때만 실린다(판정은 코어 회원 이름 표현기).
+        if ($this->displayNames->isAdminRequest()) {
+            $block['email'] = $isWithdrawn ? null : $user->email;
+            $block = $this->displayNames->withRealName($block, $user, $name);
+        }
+
+        return $block;
     }
 
     /**
@@ -456,7 +484,7 @@ class BoardNewService
     /**
      * 비밀글을 목록에서 빼는 게시판 ID 집합을 구합니다.
      *
-     * @param  \Illuminate\Support\Collection<int, Board>|\Illuminate\Database\Eloquent\Collection<int, Board>  $boards  열람 가능한 게시판
+     * @param  Collection<int, Board>|\Illuminate\Database\Eloquent\Collection<int, Board>  $boards  열람 가능한 게시판
      * @return array<int, int> 게시판 ID 배열
      */
     private function secretHiddenBoardIds($boards): array
@@ -472,7 +500,7 @@ class BoardNewService
     /**
      * 게시판 필터 값을 열람 가능한 게시판으로 해석합니다.
      *
-     * @param  \Illuminate\Support\Collection<int, Board>|\Illuminate\Database\Eloquent\Collection<int, Board>  $boards  열람 가능한 게시판
+     * @param  Collection<int, Board>|\Illuminate\Database\Eloquent\Collection<int, Board>  $boards  열람 가능한 게시판
      * @param  string|null  $slug  요청한 게시판 슬러그
      * @return Board|null 해석된 게시판 (없거나 열람 불가면 null)
      */
@@ -486,22 +514,40 @@ class BoardNewService
     }
 
     /**
-     * 회원 필터 값(uuid)을 회원 ID 로 해석합니다.
+     * 회원 필터 값(uuid)을 회원으로 해석합니다.
      *
      * 숫자 id 가 아니라 uuid 를 받는다 — 숫자 id 는 남의 활동을 순서대로 뒤지는 단서가 된다.
      *
      * @param  string|null  $uuid  회원 uuid
-     * @return int|null 회원 ID (없으면 null)
+     * @return User|null 회원 (없으면 null)
      */
-    private function resolveUserFilter(?string $uuid): ?int
+    private function resolveUserFilter(?string $uuid): ?User
     {
         if ($uuid === null || $uuid === '') {
             return null;
         }
 
-        $user = $this->userRepository->findByUuid($uuid);
+        return $this->userRepository->findByUuid($uuid);
+    }
 
-        return $user !== null ? (int) $user->id : null;
+    /**
+     * 필터 대상 회원의 표시 이름을 구합니다 (목록 행의 작성자 이름과 같은 규칙).
+     *
+     * 회원 관계에서 닉네임을 바로 읽지 않는다 — 게시판이 가려 놓은 이름이 이 값으로 풀린다.
+     *
+     * @param  User|null  $user  필터 대상 회원 (필터가 없거나 해석되지 않으면 null)
+     * @param  Board|null  $board  함께 고른 게시판 (없으면 기본 표시 이름 설정)
+     * @return string|null 표시 이름 (구하지 못하면 null — 화면은 이름 없는 문구를 쓴다)
+     */
+    private function filterUserName(?User $user, ?Board $board): ?string
+    {
+        if ($user === null) {
+            return null;
+        }
+
+        $name = trim((string) ($this->displayNames->name($user, null, $this->displayNames->areaFor(), $board) ?? ''));
+
+        return $name !== '' ? $name : null;
     }
 
     /**
@@ -551,6 +597,8 @@ class BoardNewService
             'total_relation' => TotalRelation::Exact->value,
             'last_page' => 1,
             'has_more_pages' => false,
+            'from' => null,
+            'to' => null,
         ];
     }
 

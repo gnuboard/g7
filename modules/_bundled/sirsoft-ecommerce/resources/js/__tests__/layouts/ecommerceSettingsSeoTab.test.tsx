@@ -18,6 +18,8 @@ import { describe, it, expect } from 'vitest';
 
 // 레이아웃 JSON 임포트
 import tabSeo from '../../../layouts/admin/partials/admin_ecommerce_settings/_tab_seo.json';
+import settingsKo from '../../../lang/partial/ko/admin/settings.json';
+import settingsEn from '../../../lang/partial/en/admin/settings.json';
 
 /**
  * 재귀적으로 컴포넌트 트리에서 id로 검색
@@ -553,6 +555,36 @@ describe('이커머스 SEO 설정 탭 (_tab_seo.json)', () => {
       });
 
       expect(hints.length).toBeGreaterThanOrEqual(4);
+    });
+  });
+
+  describe('라벨 끝 콜론', () => {
+    /**
+     * 번역 키를 점 경로로 읽는다.
+     *
+     * @param dict 번역 사전
+     * @param path 점 경로
+     * @returns 번역 값 또는 undefined
+     */
+    const translate = (dict: any, path: string): unknown => path.split('.').reduce((node, key) => node?.[key], dict);
+
+    // @scenario case=seo_tab_44
+    // @effects seo_tab_label_colon_printed_once
+    it('번역 값이 콜론으로 끝나는 라벨 뒤에 레이아웃이 콜론을 또 붙이지 않는다', () => {
+      const used = [...JSON.stringify(tabSeo).matchAll(/\$t:sirsoft-ecommerce\.admin\.settings\.([\w.-]+?)\s*[:：](?=[\s"<{]|\\)/g)].map((m) => m[1]);
+      const doubled = used.filter((key) => [settingsKo, settingsEn].some((dict) => /[:：]\s*$/.test(String(translate(dict, key) ?? ''))));
+
+      expect(doubled).toEqual([]);
+    });
+
+    // @scenario case=seo_tab_45
+    // @effects seo_tab_label_colon_printed_once
+    it('「현재 캐시 용량」 라벨은 번역 값의 콜론 하나만 쓴다', () => {
+      const text = JSON.stringify(findById(tabSeo, 'cache_info_row'));
+
+      expect(text).toContain('$t:sirsoft-ecommerce.admin.settings.seo.seo_friendly.current_cache_size"');
+      expect(String(translate(settingsKo, 'seo.seo_friendly.current_cache_size'))).toMatch(/[^:：][:：]$/);
+      expect(String(translate(settingsEn, 'seo.seo_friendly.current_cache_size'))).toMatch(/[^:：][:：]$/);
     });
   });
 });

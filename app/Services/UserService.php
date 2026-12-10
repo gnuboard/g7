@@ -20,6 +20,7 @@ use App\Fields\FieldContext;
 use App\Fields\FieldRegistry;
 use App\Fields\FieldSet;
 use App\Fields\FieldValueService;
+use App\Helpers\InlineMediaPolicy;
 use App\Helpers\PermissionHelper;
 use App\Helpers\TimezoneHelper;
 use App\Models\ActivityLog;
@@ -1861,10 +1862,10 @@ class UserService
      * 공개 프로필에 보일 회원 항목 값을 반환합니다 (7.2.2).
      *
      * 켜져 있고 「공개 프로필 노출」이 켜진 항목 가운데 관리자 전용이 아닌 항목만, 항목 정렬 순서대로,
-     * 값이 빈 항목은 빼고 싣는다. 값 표시는 항목 유형의 보기용 문자열이다.
+     * 값이 빈 항목은 빼고 싣는다. 값 표시는 항목 유형의 보기용 문자열이고, 이미지 항목은 첨부 정보(`files`)를 더 싣는다.
      *
      * @param  User  $user  회원
-     * @return array<int, array{key: string, label: string|null, type: string, value_display: string}> 공개 항목 목록
+     * @return array<int, array{key: string, label: string|null, type: string, value_display: string, files?: array<int, array<string, mixed>>}> 공개 항목 목록
      */
     private function publicProfileFields(User $user): array
     {
@@ -1891,14 +1892,47 @@ class UserService
             if ($display === null || trim($display) === '') {
                 continue;
             }
-            $fields[] = [
+            $field = [
                 'key' => $definition->key,
                 'label' => LocalizedValue::pick($definition->name),
                 'type' => $definition->type,
                 'value_display' => $display,
             ];
+            // 이미지 항목은 남이 열 수 있는 첨부 주소를 함께 싣는다 — 첨부 열람 판정이 공개 노출 이미지 항목을 남에게
+            // 여는데 주소가 응답에 없으면 화면이 파일 이름 글자밖에 그릴 수 없다. 파일 항목은 남에게 열리지 않아 싣지 않는다.
+            if ($definition->type === 'image' && is_array($value)) {
+                $field['files'] = $this->publicProfileFiles($value);
+            }
+            $fields[] = $field;
         }
 
         return $fields;
+    }
+
+    /**
+     * 공개 프로필에 실을 첨부 정보를 만듭니다 (내 정보 응답의 첨부 요약에서 내부 식별자를 뺀 모양).
+     *
+     * @param  array<int, mixed>  $files  항목 값(첨부 요약 목록)
+     * @return array<int, array{name: string, url: string, mime_type: string|null, size: int, is_image: bool}> 첨부 정보 목록
+     */
+    private function publicProfileFiles(array $files): array
+    {
+        $result = [];
+        foreach ($files as $file) {
+            if (! is_array($file) || ! is_string($file['url'] ?? null) || $file['url'] === '') {
+                continue;
+            }
+            $mime = is_string($file['mime_type'] ?? null) ? $file['mime_type'] : null;
+            $result[] = [
+                'name' => (string) ($file['name'] ?? ''),
+                'url' => $file['url'],
+                'mime_type' => $mime,
+                'size' => (int) ($file['size'] ?? 0),
+                // 화면이 이미지로 그려도 되는지 — 스크립트를 품을 수 있는 형식은 이미지로 보지 않는다
+                'is_image' => InlineMediaPolicy::isInlineImage($mime),
+            ];
+        }
+
+        return $result;
     }
 }

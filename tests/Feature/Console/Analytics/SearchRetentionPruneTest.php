@@ -85,27 +85,27 @@ class SearchRetentionPruneTest extends TestCase
         $this->assertSame(
             ['site_search', 'search_tab'],
             StatsDimension::searchDimensions(),
-            '검색어 차원 목록이 바뀌면 금지어·삭제·보존일 셋이 함께 따라와야 한다.',
+            '검색어 차원 목록이 바뀌면 보존일 정리가 함께 따라와야 한다.',
         );
 
-        // 사본이 되살아나면 이 단언이 깨진다 — 두 서비스가 자기 목록을 들지 않아야 한다.
+        // 사본이 되살아나면 이 단언이 깨진다 — 서비스가 자기 목록을 들지 않아야 한다.
         foreach ([
             app_path('Services/Analytics/ReportService.php'),
             app_path('Services/Analytics/PruneService.php'),
         ] as $file) {
-            $source = (string) file_get_contents($file);
-
             $this->assertStringNotContainsString(
                 "'site_search', 'search_tab'",
-                $source,
+                (string) file_get_contents($file),
                 basename($file).' 가 검색어 차원 목록 사본을 들고 있다 — enum 의 searchDimensions() 를 쓸 것.',
             );
-            $this->assertStringContainsString(
-                'StatsDimension::searchDimensions()',
-                $source,
-                basename($file).' 가 공통 SSoT 를 읽지 않는다.',
-            );
         }
+
+        // 한 건 삭제는 검색어 한 차원만 지우므로 이 목록을 읽지 않는다(검색 탭의 라벨은 탭 이름이다).
+        $this->assertStringContainsString(
+            'StatsDimension::searchDimensions()',
+            (string) file_get_contents(app_path('Services/Analytics/PruneService.php')),
+            'PruneService.php 가 공통 SSoT 를 읽지 않는다.',
+        );
     }
 
     /**

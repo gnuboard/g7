@@ -1,7 +1,8 @@
-<!-- 검색어 삭제 확인 창. 행동 화면의 검색어 표(검색어·검색 탭)에서 행 끝 휴지통을 누르면 그 행을
+<!-- 검색어 삭제 확인 창. 행동 화면의 검색어 표에서 행 끝 휴지통을 누르면 그 행을
   `_global.analyticsLabelDelete` 에 담고 연다. 삭제는 되돌릴 수 없어, 지울 범위(검색어·기간)와 지워질
   집계 행 수를 먼저 보이고 체크 없이는 버튼이 잠긴다 — 행 수는 데이터소스 `analytics_label_count` 가
   고른 범위로 다시 받는다(아무것도 지우지 않는 읽기 요청).
+  지우는 것은 검색어의 집계·원본 검색 기록과, 그 검색어를 질의 값으로 실은 주소(검색 결과 화면)의 페이지 기록이다.
   기간은 두 갈래다. 「전 기간」이면 이름 사전까지 지워 검색어가 아예 사라지고, 「보던 기간」이면 그 기간의
   집계만 지워 사전은 남는다(남은 집계 행이 가리킨다) — 범위를 바꾸면 행 수도 따라 바뀐다.
   「노출 금지어에도 넣기」를 켜면 같은 요청에서 분석 설정의 금지어 목록에 그 단어를 더해, 지운 뒤 같은
@@ -82,8 +83,8 @@
         <on type="click">
           <!-- 삭제 실행 — 고른 범위대로 보낸다. 전 기간이면 `from`·`to` 를 아예 싣지 않아야 서버가 사전까지
                지운다(빈 문자열을 보내면 날짜 검증에 걸린다). 끝나면 표를 다시 받고, 금지어를 더했으면
-               설정 화면이 다음에 열릴 때 그 값을 읽는다. -->
-          <sequence>
+               설정 화면이 다음에 열릴 때 그 값을 읽는다. 진행 표식이 서 있으면 물러난다 — 단추의 잠금은 화면이 다시 그려진 뒤에야 걸려, 그 전에 들어온 두 번째 누름이 같은 요청을 한 번 더 보낸다. -->
+          <sequence if="{{!_global.analyticsLabelDeleting}}">
             <set-state target="global" :analyticsLabelDeleting="true"/>
             <api-call :auth_required="true" target="/api/admin/analytics/reports/{{_global.analyticsLabelDelete?.report ?? 'site_search'}}/labels" method="DELETE">
               <body labels="{{[_global.analyticsLabelDelete?.label ?? '']}}" also_block="{{_global.analyticsLabelDeleteBlock === true}}" from="{{_global.analyticsLabelDeleteScope === 'period' ? (_global.analyticsLabelDelete?.from || undefined) : undefined}}" to="{{_global.analyticsLabelDeleteScope === 'period' ? (_global.analyticsLabelDelete?.to || undefined) : undefined}}"/>

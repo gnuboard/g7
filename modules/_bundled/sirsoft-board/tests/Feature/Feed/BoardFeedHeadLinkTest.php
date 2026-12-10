@@ -111,6 +111,39 @@ class BoardFeedHeadLinkTest extends ModuleTestCase
     }
 
     /**
+     * 정식 주소에 질의·조각이 붙은 다국어 목록에서도 안내가 들어간다.
+     *
+     * 기본 언어가 아닌 목록의 정식 주소는 슬러그 바로 뒤가 `?locale=en` 이다 — 슬러그 뒤를 `/` 나 끝으로만
+     * 받으면 목록만 안내가 빠지고 상세(슬러그 뒤가 `/글번호`)는 남는다.
+     *
+     * @scenario feed=board, use_rss=on
+     *
+     * @effects rss_head_link_announced_for_enabled_public_board
+     *
+     * @return void 반환값 없음
+     */
+    public function test_localized_list_canonical_with_query_gets_a_feed_link(): void
+    {
+        $board = $this->makeBoard(useRss: true, guestReadable: true);
+
+        $urls = [
+            "https://example.test/board/{$board->slug}?locale=en",
+            "https://example.test/board/{$board->slug}?locale=ja&page=2",
+            "https://example.test/board/{$board->slug}#top",
+            "https://example.test/board/{$board->slug}/12?locale=en",
+        ];
+
+        foreach ($urls as $url) {
+            $tags = $this->headTags($url, 'board/index');
+
+            $this->assertStringContainsString("rss/{$board->slug}.xml", $tags, "질의·조각이 붙은 주소에도 안내가 있어야 한다: {$url}");
+        }
+
+        // 대조군 — 질의 안의 글자를 슬러그로 읽지 않는다
+        $this->assertSame('', $this->headTags("https://example.test/search?next=/board/{$board->slug}", 'board/index'));
+    }
+
+    /**
      * RSS 를 끈 게시판에는 안내가 없다 — 켜져 있지 않은 주소는 404 다.
      *
      * @scenario feed=board, use_rss=off

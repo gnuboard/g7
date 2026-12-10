@@ -5,7 +5,7 @@
 ## 발행 훅
 
 <!-- @generated:hooks-published START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-발행 훅 176종 / 호출 지점 185곳. 이 중 176종은 `getHooks()` 선언에 없어 소스에서 자동 감지한 것입니다 — 선언에 추가하면 유형과 설명이 함께 실립니다.
+발행 훅 177종 / 호출 지점 186곳. 이 중 177종은 `getHooks()` 선언에 없어 소스에서 자동 감지한 것입니다 — 선언에 추가하면 유형과 설명이 함께 실립니다.
 
 | 훅 이름 | 유형 | 설명 | 발행 위치 |
 |---|---|---|---|
@@ -93,18 +93,19 @@
 | `sirsoft-board.comment.filter_user_list_result` | filter | — | `src/Services/CommentService.php:682` |
 | `sirsoft-board.comment.store_validation_rules` | filter | — | `src/Http/Requests/StoreCommentRequest.php:104` |
 | `sirsoft-board.comment.update_validation_rules` | filter | — | `src/Http/Requests/UpdateCommentRequest.php:71` |
-| `sirsoft-board.feed.filter_rss_items` | filter | — | `src/Services/BoardFeedService.php:167` |
+| `sirsoft-board.feed.filter_rss_items` | filter | — | `src/Services/BoardFeedService.php:168` |
 | `sirsoft-board.guest_author.after_prune` | action | — | `src/Privacy/BoardGuestRetentionHandler.php:193` |
 | `sirsoft-board.guest_author.before_prune` | action | — | `src/Privacy/BoardGuestRetentionHandler.php:187` |
 | `sirsoft-board.permissions.after_create` | action | — | `src/Services/BoardService.php:913` |
 | `sirsoft-board.permissions.after_delete` | action | — | `src/Services/BoardService.php:1103` |
 | `sirsoft-board.permissions.after_update` | action | — | `src/Services/BoardService.php:993` |
+| `sirsoft-board.permissions.read_roles_changed` | action | — | `src/Services/BoardPermissionService.php:289` |
 | `sirsoft-board.post.after_adjacent` | action | — | `src/Services/PostService.php:1272` |
 | `sirsoft-board.post.after_blind` | action | — | `src/Services/PostService.php:800` |
 | `sirsoft-board.post.after_bulk_action` | action | — | `src/Services/PostService.php:970` |
 | `sirsoft-board.post.after_create` | action | — | `src/Services/PostService.php:478` |
 | `sirsoft-board.post.after_delete` | action | — | `src/Services/PostService.php:730` |
-| `sirsoft-board.post.after_new_list` | action | — | `src/Services/BoardNewService.php:192` |
+| `sirsoft-board.post.after_new_list` | action | — | `src/Services/BoardNewService.php:202` |
 | `sirsoft-board.post.after_popular_list` | action | — | `src/Services/BoardService.php:697` |
 | `sirsoft-board.post.after_public_list` | action | — | `src/Services/PostService.php:260` |
 | `sirsoft-board.post.after_public_show` | action | — | `src/Services/PostService.php:1160` |
@@ -121,7 +122,7 @@
 | `sirsoft-board.post.before_create` | action | — | `src/Services/PostService.php:431` |
 | `sirsoft-board.post.before_create_commit` | action | — | `src/Services/PostService.php:461` |
 | `sirsoft-board.post.before_delete` | action | — | `src/Services/PostService.php:651` |
-| `sirsoft-board.post.before_new_list` | action | — | `src/Services/BoardNewService.php:114` |
+| `sirsoft-board.post.before_new_list` | action | — | `src/Services/BoardNewService.php:117` |
 | `sirsoft-board.post.before_popular_list` | action | — | `src/Services/BoardService.php:680` |
 | `sirsoft-board.post.before_public_list` | action | — | `src/Services/PostService.php:232` |
 | `sirsoft-board.post.before_public_show` | action | — | `src/Services/PostService.php:1125` |
@@ -137,7 +138,7 @@
 | `sirsoft-board.post.filter_content_thumbnail` | filter | — | `src/Models/Post.php:149` |
 | `sirsoft-board.post.filter_create_data` | filter | — | `src/Services/PostService.php:434` |
 | `sirsoft-board.post.filter_list_cache_variant` | filter | — | `src/Support/PostQueryExtensions.php:143` |
-| `sirsoft-board.post.filter_new_list_result` | filter | — | `src/Services/BoardNewService.php:191` |
+| `sirsoft-board.post.filter_new_list_result` | filter | — | `src/Services/BoardNewService.php:201` |
 | `sirsoft-board.post.filter_popular_list_result` | filter | — | `src/Services/BoardService.php:695` |
 | `sirsoft-board.post.filter_public_list_result` | filter | — | `src/Services/PostService.php:258` |
 | `sirsoft-board.post.filter_public_show_result` | filter | — | `src/Services/PostService.php:1158` |
@@ -454,6 +455,8 @@ class LanguageBoardListener implements HookListenerInterface
 | `sirsoft-board.notification.channels` | filter | `BoardNotificationChannelListener` | `filterChannels` | 10 |
 | `sirsoft-board.notification.extract_data` | filter | `BoardNotificationDataListener` | `extractData` | 20 |
 | `sirsoft-board.notification.personalize_data` | filter | `BoardNotificationDataListener` | `personalizeBoardData` | 20 |
+| `sirsoft-board.permissions.read_roles_changed` | action (미선언) | `SeoBoardCacheListener` | `onBoardReadRolesChanged` | 20 |
+| `sirsoft-board.permissions.read_roles_changed` | action (미선언) | `SeoBoardRegenerateListener` | `onBoardReadRolesChanged` | 20 |
 | `sirsoft-board.post.after_blind` | action (미선언) | `BoardActivityLogListener` | `handlePostAfterBlind` | 20 |
 | `sirsoft-board.post.after_blind` | action (미선언) | `BoardPostsCountSyncListener` | `syncPostsCount` | 10 |
 | `sirsoft-board.post.after_blind` | action (미선언) | `SeoBoardCacheListener` | `onPostUpdate` | 20 |
@@ -621,8 +624,8 @@ Post CRUD 를 재사용하는 위임 지점입니다 — 이커머스가 훅을 
 | `PrivacyRetentionHandlerListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/PrivacyRetentionHandlerListener.php` |
 | `ProvideNecessaryStorageKeysListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/ProvideNecessaryStorageKeysListener.php` |
 | `SearchPostsListener` | 3개 | 명시 등록 | ✅ | `src/Listeners/SearchPostsListener.php` |
-| `SeoBoardCacheListener` | 16개 | 명시 등록 | ✅ | `src/Listeners/SeoBoardCacheListener.php` |
-| `SeoBoardRegenerateListener` | 6개 | 명시 등록 | ✅ | `src/Listeners/SeoBoardRegenerateListener.php` |
+| `SeoBoardCacheListener` | 17개 | 명시 등록 | ✅ | `src/Listeners/SeoBoardCacheListener.php` |
+| `SeoBoardRegenerateListener` | 7개 | 명시 등록 | ✅ | `src/Listeners/SeoBoardRegenerateListener.php` |
 | `SeoBoardSettingsCacheListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/SeoBoardSettingsCacheListener.php` |
 | `ThumbnailServingListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/ThumbnailServingListener.php` |
 | `UserDeleteCleanupListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/UserDeleteCleanupListener.php` |

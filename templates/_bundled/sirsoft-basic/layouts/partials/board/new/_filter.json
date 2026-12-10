@@ -213,12 +213,13 @@
                     }
                 },
                 {
+                    "comment": "칩 문구 — 이름은 응답의 query.user_name(필터 대상 회원의 표시 이름)을 쓴다. 이 쪽의 행에서 이름을 찾으면 새글이 없는 회원·끝을 넘긴 쪽에서 이름이 비어 자리표시가 그대로 보인다. 이름을 못 구하면(불러오는 중·잘못된 주소) 이름 없는 문구로 바꾼다.",
                     "type": "basic",
                     "name": "Span",
                     "props": {
                         "data-testid": "new-user-chip-label"
                     },
-                    "text": "$t:board.new.filter.by_author|name={{(newList?.data?.data ?? []).find(r => r.author?.uuid === query.user)?.author?.name ?? ''}}"
+                    "text": "{{raw:(newList?.data?.query?.user_name ?? '') !== '' ? $t('board.new.filter.by_author', { name: newList?.data?.query?.user_name }) : $t('board.new.filter.by_author_unknown')}}"
                 },
                 {
                     "comment": "칩의 × — 회원 질의만 뺀다. 칩 자체는 query.user 가 비면 사라지므로 따로 숨기지 않는다",

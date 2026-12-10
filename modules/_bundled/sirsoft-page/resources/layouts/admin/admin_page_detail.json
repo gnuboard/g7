@@ -484,7 +484,7 @@
                                                 "props": {
                                                     "className": "page-text-primary page:text-xl page:font-bold"
                                                 },
-                                                "text": "{{page?.data?.title?.[ _local.lang ?? $locale ?? 'ko'] ?? '-'}}"
+                                                "text": "{{raw:page?.data?.title?.[ _local.lang ?? $locale ?? 'ko'] ?? '-'}}"
                                             },
                                             {
                                                 "type": "basic",
@@ -1668,7 +1668,7 @@
                                     "props": {
                                         "className": "page-text-primary page:mt-1 page:text-sm page:font-medium"
                                     },
-                                    "text": "{{_global.previewVersion?.title?.[ _local.lang ?? $locale ?? 'ko'] ?? '-'}}"
+                                    "text": "{{raw:_global.previewVersion?.title?.[ _local.lang ?? $locale ?? 'ko'] ?? '-'}}"
                                 }
                             ]
                         },

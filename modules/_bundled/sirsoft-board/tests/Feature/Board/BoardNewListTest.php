@@ -5,9 +5,11 @@ namespace Modules\Sirsoft\Board\Tests\Feature\Board;
 // ModuleTestCase를 수동으로 require (autoload 전에 로드 필요)
 require_once __DIR__.'/../../ModuleTestCase.php';
 
+use App\Http\Middleware\PermissionMiddleware;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Modules\Sirsoft\Board\Enums\NewSecretVisibility;
 use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Models\Board;
@@ -73,7 +75,7 @@ class BoardNewListTest extends ModuleTestCase
 
         $this->author = $this->createUser();
 
-        \App\Http\Middleware\PermissionMiddleware::clearGuestRoleCache();
+        PermissionMiddleware::clearGuestRoleCache();
     }
 
     /**
@@ -565,6 +567,7 @@ class BoardNewListTest extends ModuleTestCase
         $this->assertSame(0, $missingUser['pagination']['total'], '없는 회원을 지정하면 빈 목록이어야 한다.');
         $this->assertSame([], $missingUser['data']);
     }
+
     /**
      * 통합 피드 주소는 RSS 를 켠 게시판이 있을 때만 응답에 실린다.
      *
@@ -644,5 +647,222 @@ class BoardNewListTest extends ModuleTestCase
             $newAuthor['name'],
             '게시판이 가린 이름이 새글 모음에서 풀려서는 안 된다.'
         );
+    }
+
+    /**
+     * 공개 글의 본문 미리보기는 작성자가 아닌 열람자에게도 실린다.
+     *
+     * 블라인드 열람 판정(작성자 본인·게시판 관리자만 참)을 블라인드가 아닌 글에도 걸면 공개 글의
+     * 미리보기가 남에게는 항상 빈 문자열이 된다. 비밀글 가림은 그대로다(대조군).
+     *
+     * @scenario viewer=guest, content_state=published
+     * @scenario viewer=member, content_state=published
+     *
+     * @effects board_new_list_public_post_preview_is_visible
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function public_post_preview_is_visible_to_non_authors(): void
+    {
+        $this->makePost($this->publicBoard, '[공개] 미리보기 글', ['content' => '공개 글 본문입니다.']);
+        $this->makePost($this->publicBoard, '[비밀] 미리보기 글', ['content' => '비밀 본문', 'is_secret' => true]);
+
+        foreach (['비회원' => null, '다른 회원' => $this->createUser()] as $label => $viewer) {
+            $rows = collect($this->fetch([], $viewer)['data']);
+
+            $this->assertSame(
+                '공개 글 본문입니다.',
+                $rows->firstWhere('title', '[공개] 미리보기 글')['content_preview'] ?? null,
+                "공개 글의 미리보기는 {$label}에게도 실려야 한다."
+            );
+            $this->assertSame(
+                '',
+                $rows->firstWhere('title', '[비밀] 미리보기 글')['content_preview'] ?? null,
+                "비밀글 미리보기는 {$label}에게 빈 문자열이어야 한다(대조군)."
+            );
+        }
+    }
+
+    /**
+     * 끝을 넘긴 쪽을 요청하면 빈 목록과 **실제** 총 건수·마지막 쪽이 돌아온다.
+     *
+     * 낡은 공유 주소나 글이 지워져 쪽이 줄어든 뒤의 즐겨찾기로 들어오는 경로다. 요청한 쪽 번호로
+     * 총 건수를 지어내면 화면이 0건 게시판에 건수가 있는 것처럼 말한다.
+     *
+     * @scenario viewer=guest, content_state=published
+     *
+     * @effects board_new_pagination_past_end_reports_real_total
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function page_past_the_end_reports_the_real_total(): void
+    {
+        foreach (range(1, 3) as $i) {
+            $this->makePost($this->publicBoard, "[쪽] 글 {$i}");
+        }
+
+        $past = $this->fetch(['board' => $this->publicBoard->slug, 'per_page' => 2, 'page' => 9]);
+
+        $this->assertSame([], $past['data']);
+        $this->assertSame(3, $past['pagination']['total'], '끝을 넘긴 쪽에서도 총 건수는 실제 값이어야 한다.');
+        $this->assertSame('exact', $past['pagination']['total_relation']);
+        $this->assertSame(2, $past['pagination']['last_page'], '마지막 쪽은 실제 건수로 계산해야 한다.');
+        $this->assertFalse($past['pagination']['has_more_pages']);
+
+        $empty = $this->fetch(['board' => $this->secretHiddenBoard->slug, 'page' => 4]);
+
+        $this->assertSame(0, $empty['pagination']['total'], '글이 없는 게시판은 어느 쪽을 열어도 0건이다.');
+        $this->assertSame(1, $empty['pagination']['last_page']);
+    }
+
+    /**
+     * 날짜만 보낸 기간 필터는 종료일 당일을 끝까지 포함하고, 날짜는 보는 사람 시간대의 하루다.
+     *
+     * 화면(빠른 단추·날짜 칸)은 날짜만 보낸다. `<= '2026-10-06'` 으로 비교하면 그날 0시 뒤의 행이 통째로
+     * 빠져 「오늘」 을 고르면 항상 빈 목록이 된다. 저장값은 UTC 이므로 한국 시간 새벽 글은 UTC 로는 전날이다.
+     *
+     * @scenario viewer=guest, content_state=published
+     *
+     * @effects board_new_list_date_filter_includes_end_day
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function date_only_range_includes_the_whole_end_day_in_viewer_timezone(): void
+    {
+        config(['app.default_user_timezone' => 'Asia/Seoul']);
+
+        // 서울 2026-10-06 01:00 (= UTC 10-05 16:00) / 서울 10-06 23:30 (= UTC 10-06 14:30) / 서울 10-07 00:30 (= UTC 10-06 15:30)
+        foreach (['[기간] 6일 새벽' => '2026-10-05 16:00:00', '[기간] 6일 밤' => '2026-10-06 14:30:00', '[기간] 7일 새벽' => '2026-10-06 15:30:00'] as $title => $utc) {
+            $this->travelTo(CarbonImmutable::parse($utc, 'UTC'));
+            $this->makePost($this->publicBoard, $title);
+        }
+        $this->travelTo(CarbonImmutable::parse('2026-10-08 00:00:00', 'UTC'));
+
+        $titles = fn (array $query): array => collect($this->fetch($query + ['board' => $this->publicBoard->slug])['data'])
+            ->pluck('title')->sort()->values()->all();
+
+        $this->assertSame(
+            ['[기간] 6일 밤', '[기간] 6일 새벽'],
+            $titles(['from' => '2026-10-06', 'to' => '2026-10-06']),
+            '시작·종료가 같은 날이면 그날(보는 사람 시간대) 글이 전부 나와야 한다.'
+        );
+        $this->assertSame(
+            ['[기간] 6일 밤', '[기간] 6일 새벽'],
+            $titles(['to' => '2026-10-06']),
+            '종료일만 보내도 그날 끝까지 포함한다.'
+        );
+        $this->assertSame(
+            ['[기간] 7일 새벽'],
+            $titles(['from' => '2026-10-07']),
+            '시작일은 그날 0시(보는 사람 시간대)부터다.'
+        );
+    }
+
+    /**
+     * 관리자 새글 모음도 같은 기간 계약을 쓴다 — 「오늘」 하루를 고르면 오늘 글이 나온다.
+     *
+     * @scenario viewer=admin_manage, content_state=published
+     *
+     * @effects board_new_list_date_filter_includes_end_day
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function admin_list_includes_the_end_day_of_a_date_only_range(): void
+    {
+        config(['app.default_user_timezone' => 'Asia/Seoul']);
+
+        // 서울 2026-10-06 12:00
+        $this->travelTo(CarbonImmutable::parse('2026-10-06 03:00:00', 'UTC'));
+        $this->makePost($this->publicBoard, '[관리자 기간] 오늘 글');
+
+        $admin = $this->createAdminUser(['sirsoft-board.new.view']);
+        $data = $this->actingAs($admin)
+            ->getJson('/api/modules/sirsoft-board/admin/new?'.http_build_query([
+                'board' => $this->publicBoard->slug,
+                'from' => '2026-10-06',
+                'to' => '2026-10-06',
+            ]))
+            ->assertOk()
+            ->json('data');
+
+        $this->assertSame(['[관리자 기간] 오늘 글'], array_column($data['data'], 'title'));
+        $this->assertSame(1, $data['pagination']['total']);
+    }
+
+    /**
+     * 회원 필터를 걸면 그 쪽에 행이 없어도 필터 대상 회원의 표시 이름이 응답에 실린다.
+     *
+     * 화면의 필터 칩은 이 값으로 이름을 그린다. 이름을 그 쪽의 행에서 찾으면 새글이 없는 회원·끝을 넘긴
+     * 쪽에서 자리표시가 그대로 보인다. 이름은 목록 행과 같은 표시 이름 규칙을 거친 값이다.
+     *
+     * @scenario viewer=guest, content_state=published
+     *
+     * @effects board_new_list_user_filter_carries_display_name
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function user_filter_carries_the_display_name_even_without_rows(): void
+    {
+        $writer = $this->createUser();
+        $this->makePost($this->publicBoard, '[칩] 글', ['user_id' => $writer->id]);
+
+        $withRows = $this->fetch(['user' => $writer->uuid]);
+        $rowName = $withRows['data'][0]['author']['name'];
+
+        $this->assertNotSame('', $rowName);
+        $this->assertSame($rowName, $withRows['query']['user_name'], '칩의 이름은 목록 행의 표시 이름과 같은 값이어야 한다.');
+
+        $pastEnd = $this->fetch(['user' => $writer->uuid, 'page' => 5]);
+        $this->assertSame([], $pastEnd['data']);
+        $this->assertSame($rowName, $pastEnd['query']['user_name'], '행이 없는 쪽에서도 이름이 실려야 한다.');
+
+        $noPosts = $this->createUser();
+        $none = $this->fetch(['user' => $noPosts->uuid]);
+        $this->assertSame([], $none['data']);
+        $this->assertIsString($none['query']['user_name']);
+        $this->assertNotSame('', $none['query']['user_name'], '새글이 없는 회원도 이름이 실려야 한다.');
+
+        // 필터가 없거나 해석되지 않으면 null — 화면은 이름 없는 문구를 쓴다
+        $this->assertNull($this->fetch()['query']['user_name']);
+        $this->assertNull($this->fetch(['user' => '00000000-0000-4000-8000-000000000000'])['query']['user_name']);
+    }
+
+    /**
+     * 쪽나눔에 지금 쪽의 행 범위(`from`·`to`)가 실린다 — 관리자 목록의 「총 N건 중 a–b」 가 이 값을 쓴다.
+     *
+     * 행이 없으면 둘 다 null 이다(끝을 넘긴 쪽·조건에 맞는 글 없음).
+     *
+     * @scenario viewer=admin_manage, content_state=published
+     *
+     * @effects board_new_pagination_carries_row_range
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function pagination_carries_the_row_range_of_the_page(): void
+    {
+        foreach (range(1, 5) as $i) {
+            $this->makePost($this->publicBoard, "[범위] 글 {$i}");
+        }
+
+        $admin = $this->createAdminUser(['sirsoft-board.new.view']);
+        $page = fn (array $query): array => $this->actingAs($admin)
+            ->getJson('/api/modules/sirsoft-board/admin/new?'.http_build_query($query + ['board' => $this->publicBoard->slug, 'per_page' => 2]))
+            ->assertOk()
+            ->json('data.pagination');
+
+        $this->assertSame([1, 2], [$page([])['from'], $page([])['to']]);
+        $this->assertSame([5, 5], [$page(['page' => 3])['from'], $page(['page' => 3])['to']]);
+        $this->assertSame([null, null], [$page(['page' => 9])['from'], $page(['page' => 9])['to']], '행이 없는 쪽은 범위가 없다.');
+
+        $unresolved = $this->fetch(['board' => 'no-such-board-950'])['pagination'];
+        $this->assertArrayHasKey('from', $unresolved);
+        $this->assertNull($unresolved['from']);
+        $this->assertNull($unresolved['to']);
     }
 }

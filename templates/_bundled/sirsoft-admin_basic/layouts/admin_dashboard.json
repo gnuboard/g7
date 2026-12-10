@@ -1034,9 +1034,21 @@
                                                         "text": "$t:admin.users.summary.title"
                                                     },
                                                     {
+                                                        "comment": "칸마다 두 갈래다. 수와 기간(`periods`)이 도착하기 전(받는 중·실패 폴백)에는 수 자리를 「-」 로 두고 링크를 내지 않는다 — 0 을 그리면 「아무도 없다」로 읽히고, 그때 누르면 날짜가 빈 주소(조건 없는 목록)로 간다. 도착한 뒤의 진짜 0 은 0 으로 그린다.",
+                                                        "id": "dashboard_user_summary_total_pending",
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "if": "{{!dashboard_stats?.data?.total_users?.periods}}",
+                                                        "props": {
+                                                            "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+                                                        },
+                                                        "text": "$t:admin.users.summary.total|count=-"
+                                                    },
+                                                    {
                                                         "id": "dashboard_user_summary_total",
                                                         "type": "basic",
                                                         "name": "A",
+                                                        "if": "{{!!dashboard_stats?.data?.total_users?.periods}}",
                                                         "actions": [
                                                             {
                                                                 "type": "click",
@@ -1050,9 +1062,20 @@
                                                         "text": "$t:admin.users.summary.total|count={{dashboard_stats?.data?.total_users?.count ?? 0}}"
                                                     },
                                                     {
+                                                        "id": "dashboard_user_summary_today_pending",
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "if": "{{!dashboard_stats?.data?.total_users?.periods}}",
+                                                        "props": {
+                                                            "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+                                                        },
+                                                        "text": "$t:admin.users.summary.today|count=-"
+                                                    },
+                                                    {
                                                         "id": "dashboard_user_summary_today",
                                                         "type": "basic",
                                                         "name": "A",
+                                                        "if": "{{!!dashboard_stats?.data?.total_users?.periods}}",
                                                         "actions": [
                                                             {
                                                                 "type": "click",
@@ -1066,9 +1089,20 @@
                                                         "text": "$t:admin.users.summary.today|count={{dashboard_stats?.data?.total_users?.today ?? 0}}"
                                                     },
                                                     {
+                                                        "id": "dashboard_user_summary_this_week_pending",
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "if": "{{!dashboard_stats?.data?.total_users?.periods}}",
+                                                        "props": {
+                                                            "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+                                                        },
+                                                        "text": "$t:admin.users.summary.this_week|count=-"
+                                                    },
+                                                    {
                                                         "id": "dashboard_user_summary_this_week",
                                                         "type": "basic",
                                                         "name": "A",
+                                                        "if": "{{!!dashboard_stats?.data?.total_users?.periods}}",
                                                         "actions": [
                                                             {
                                                                 "type": "click",
@@ -1082,9 +1116,20 @@
                                                         "text": "$t:admin.users.summary.this_week|count={{dashboard_stats?.data?.total_users?.this_week ?? 0}}"
                                                     },
                                                     {
+                                                        "id": "dashboard_user_summary_this_month_pending",
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "if": "{{!dashboard_stats?.data?.total_users?.periods}}",
+                                                        "props": {
+                                                            "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+                                                        },
+                                                        "text": "$t:admin.users.summary.this_month|count=-"
+                                                    },
+                                                    {
                                                         "id": "dashboard_user_summary_this_month",
                                                         "type": "basic",
                                                         "name": "A",
+                                                        "if": "{{!!dashboard_stats?.data?.total_users?.periods}}",
                                                         "actions": [
                                                             {
                                                                 "type": "click",
@@ -1098,9 +1143,20 @@
                                                         "text": "$t:admin.users.summary.this_month|count={{dashboard_stats?.data?.total_users?.this_month ?? 0}}"
                                                     },
                                                     {
+                                                        "id": "dashboard_user_summary_active_this_week_pending",
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "if": "{{!dashboard_stats?.data?.total_users?.periods}}",
+                                                        "props": {
+                                                            "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+                                                        },
+                                                        "text": "$t:admin.users.summary.active_this_week|count=-"
+                                                    },
+                                                    {
                                                         "id": "dashboard_user_summary_active_this_week",
                                                         "type": "basic",
                                                         "name": "A",
+                                                        "if": "{{!!dashboard_stats?.data?.total_users?.periods}}",
                                                         "actions": [
                                                             {
                                                                 "type": "click",

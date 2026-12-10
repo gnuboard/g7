@@ -162,4 +162,12 @@ class SsoRoleGrantRepository implements SsoRoleGrantRepositoryInterface
     {
         return SsoRoleGrant::query()->where('user_id', $userId)->delete();
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function deleteForIdp(int $idpId): int
+    {
+        return SsoRoleGrant::query()->where('idp_id', $idpId)->delete();
+    }
 }

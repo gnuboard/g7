@@ -363,7 +363,7 @@ pages_per_visit`) 뒤에 **그 리포트의 부가 열**이 붙습니다. 내부
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| report | path | string | 예 | `site_search`, `search_tab` | 검색어 두 차원만 받는다 — 다른 리포트는 **422** |
+| report | path | string | 예 | `site_search` | 검색어 리포트만 받는다 — 검색 탭(`search_tab`)을 비롯한 다른 리포트는 **422** |
 | labels[] | query | array | 예 | 1~50개, 각 최대 512자 | 삭제 범위에 들 **저장 라벨** 목록 |
 | from · to | query | string | 아니오 | `Y-m-d` | 생략하면 전 기간 |
 
@@ -392,7 +392,7 @@ pages_per_visit`) 뒤에 **그 리포트의 부가 열**이 붙습니다. 내부
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| report | path | string | 예 | `site_search`, `search_tab` | 검색어 두 차원만 받는다 — 다른 리포트는 **422** |
+| report | path | string | 예 | `site_search` | 검색어 리포트만 받는다 — 검색 탭(`search_tab`)을 비롯한 다른 리포트는 **422** |
 | labels[] | body | array | 예 | 1~50개, 각 최대 512자 | 지울 **저장 라벨** 목록 |
 | from · to | body | string | 아니오 | `Y-m-d` | 생략하면 전 기간 |
 | also_block | body | boolean | 아니오 | — | `true` 면 지운 단어를 `analytics.search_blocked_words` 에 더한다 |
@@ -406,6 +406,9 @@ pages_per_visit`) 뒤에 **그 리포트의 부가 열**이 붙습니다. 내부
 | deleted.rows | integer | 지운 집계 행 수 |
 | deleted.actions | integer | 지운 원본 검색 기록 수 — 같은 범위의 `analytics_actions` 검색 액션 |
 | deleted.names | integer | 지운 이름 사전 행 수 — 기간을 지정한 삭제에서는 언제나 0 |
+| deleted.url_rows | integer | 그 검색어를 질의 값으로 실은 주소의 집계 행 수 — `page_url`·`entry_page`·`exit_page` |
+| deleted.url_actions | integer | 그 주소를 가리키는 원장 행 수 — 같은 범위의 `analytics_actions` (페이지뷰 등) |
+| deleted.url_names | integer | 그 주소의 이름 사전 행 수(`type='url'`) — 기간을 지정한 삭제에서는 언제나 0 |
 | blocked | integer | 노출 금지어에 새로 더한 수 |
 
 **기간이 삭제 범위를 바꿉니다.** 날짜를 주지 않으면 전 기간이고, 그때만 이름
@@ -420,10 +423,27 @@ pages_per_visit`) 뒤에 **그 리포트의 부가 열**이 붙습니다. 내부
 지웁니다. 같은 방문의 페이지뷰·내려받기는 그 검색어와 무관하므로 남습니다. 기간을 지정하면
 원장도 그 기간만 지웁니다 — 사이트 표준시 하루 경계를 집계와 같게 씁니다.
 
+**그 검색어를 실은 주소도 함께 지웁니다.** 검색 결과 화면의 페이지뷰는 주소에 검색어를 질의 값으로
+싣고(`/search?q=…`) 주소 차원 집계와 원장에 따로 쌓입니다. 남기면 지운 검색어가 「페이지」 리포트와
+방문자 상세에 그대로 보이므로, 같은 범위에서 그 주소의 집계(`page_url`·`entry_page`·`exit_page`)와
+원장 행을 지우고, 전 기간이면 주소 사전(`type='url'`)까지 지웁니다. 그 주소를 진입·이탈로 들고 있던
+방문은 남은 페이지뷰의 처음·마지막 주소로 옮깁니다(재집계가 진입·이탈 집계를 되살리지 않게). 방문의
+페이지뷰 수와 일별 합계는 그대로입니다.
+
+- 대상은 **검색어를 싣는 질의 이름**(`config('analytics.search_query_params')`, 기본 `q`·`search`·`keyword`·`query`)의
+  값이 그 검색어와 **통째로 같은** 주소뿐입니다. 부분만 겹치는 다른 검색어의 주소와, 검색어가 아닌
+  질의(`page=2` 등)만 같은 주소는 남습니다.
+- **한계** — 검색 질의 이름은 코어 설정 `analytics.search_query_params`(`config/analytics.php`) 하나로 정합니다. 템플릿·확장이
+  자기 질의 이름을 선언하는 길(필터·manifest)은 아직 없어, 다른 이름으로 검색어를 싣는 템플릿을 쓰는 사이트는 운영자가 이
+  설정 파일에 이름을 더해야 하고, 그 값은 코어 업데이트가 설정 파일을 갈아 끼울 때 기본값으로 돌아갈 수 있습니다(업데이트 뒤 다시 확인).
+- 값은 인코딩을 풀고 앞뒤 빈칸을 뗀 뒤 비교하므로 주소에 적힌 모양(`+`·`%20`, 16진수 대소문자)과 무관합니다.
+- 봇 요청 기록(`bot_page`)과 페이지 제목(`page_title`)은 대상이 아닙니다.
+
 `also_block` 은 이미 든 단어를 건너뛰고 설정 규칙과 같은 상한(500개·각 50자)에서 멈춥니다 —
 삭제는 이미 끝났으므로 금지어가 꽉 찼다고 요청을 되돌리지 않습니다.
 
-되돌릴 수 없는 삭제라 활동 로그(`analytics.labels_deleted`)에 남습니다. 로그에는 지운
+되돌릴 수 없는 삭제라 활동 로그(`analytics.labels_deleted`)에 남습니다. 한 행도 지우지 못했고 금지어도
+더하지 않은 요청(이미 지워진 검색어를 다시 지운 경우)은 남기지 않습니다. 로그에는 지운
 **건수**만 싣고 검색어 자체는 싣지 않습니다 — 개인정보가 섞여 들어오는 칸이라 지우려는 값을
 감사 기록에 다시 적으면 지운 뜻이 없어집니다.
 
@@ -1186,7 +1206,7 @@ _없음._
 | `core.analytics.anonymized` | action | 소급 익명화 완료 |
 | `core.analytics.data_purged` | action | 전체 삭제 완료 |
 | `core.analytics.extension_purged` | action | 제거된 확장의 통계 데이터 정리 결과 — 실패해도 지운 행 수 0 으로 쏜다 |
-| `core.analytics.labels_deleted` | action | 검색어 한 건 삭제 완료. 인자 `{report, count, rows, actions, names, blocked, from, to}` — `rows` 는 지운 집계 행 수, `actions` 는 함께 지운 원장 행 수다(집계만 지우면 재집계가 되살리므로 원장도 함께 지운다). 지운 검색어 자체는 싣지 않는다(개인정보가 섞이는 칸이라 감사 기록에 다시 적지 않는다) |
+| `core.analytics.labels_deleted` | action | 검색어 한 건 삭제 완료(지운 것도 더한 금지어도 없으면 발화하지 않는다). 인자 `{report, count, rows, actions, names, url_rows, url_actions, url_names, blocked, from, to}` — `rows` 는 지운 집계 행 수, `actions` 는 함께 지운 원장 행 수다(집계만 지우면 재집계가 되살리므로 원장도 함께 지운다). `url_*` 은 그 검색어를 질의 값으로 실은 주소의 집계·원장·사전 행 수다. 지운 검색어 자체는 싣지 않는다(개인정보가 섞이는 칸이라 감사 기록에 다시 적지 않는다) |
 | `core.analytics.subject_exported` / `subject_deleted` | action | 정보주체 내보내기·삭제 |
 | `core.analytics.settings_updated` / `privacy_mode_changed` | action | 설정·모드 변경 |
 | `core.analytics.opt_out_changed` | action | 수집 제외 전환 |

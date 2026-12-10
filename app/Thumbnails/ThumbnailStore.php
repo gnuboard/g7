@@ -848,7 +848,7 @@ class ThumbnailStore
      * 저장 위치 하나의 사용량 (로컬 디스크만 집계, 원격은 null)
      *
      * @param  string  $kind  public·gated
-     * @return array{kind: string, disk: string, remote: bool, count: ?int, bytes: ?int, by_preset: ?array<string, int>} 사용량
+     * @return array{kind: string, disk: string, remote: bool, count: ?int, bytes: ?int, by_preset: ?array<string, int>, bytes_by_preset: ?array<string, int>} 사용량
      */
     public function stats(string $kind): array
     {
@@ -871,7 +871,7 @@ class ThumbnailStore
 
         foreach ($kinds as $kind) {
             $disk = $this->diskForKind($kind);
-            $results[$kind] = ['kind' => $kind, 'disk' => $disk, 'remote' => ! $this->isLocalDisk($disk), 'count' => null, 'bytes' => null, 'by_preset' => null];
+            $results[$kind] = ['kind' => $kind, 'disk' => $disk, 'remote' => ! $this->isLocalDisk($disk), 'count' => null, 'bytes' => null, 'by_preset' => null, 'bytes_by_preset' => null];
         }
 
         foreach ($kinds as $kind) {
@@ -887,16 +887,19 @@ class ThumbnailStore
 
             foreach ($filesystem->allFiles(self::ROOT) as $file) {
                 $owner = $this->classifyFile($file, $disk, $providers);
-                $tally[$owner] ??= ['count' => 0, 'bytes' => 0, 'by_preset' => []];
+                $tally[$owner] ??= ['count' => 0, 'bytes' => 0, 'by_preset' => [], 'bytes_by_preset' => []];
+                $size = (int) $filesystem->size($file);
                 $tally[$owner]['count']++;
-                $tally[$owner]['bytes'] += (int) $filesystem->size($file);
+                $tally[$owner]['bytes'] += $size;
                 $preset = self::presetOfFile($file);
                 $tally[$owner]['by_preset'][$preset] = ($tally[$owner]['by_preset'][$preset] ?? 0) + 1;
+                // 규격별 용량 — 크기는 위에서 이미 읽었다. 비우기 확인 창이 규격 하나를 고른 때의 용량을 보인다.
+                $tally[$owner]['bytes_by_preset'][$preset] = ($tally[$owner]['bytes_by_preset'][$preset] ?? 0) + $size;
             }
 
             foreach ($kinds as $owner) {
                 if ($this->diskForKind($owner) === $disk) {
-                    $results[$owner] = array_merge($results[$owner], $tally[$owner] ?? ['count' => 0, 'bytes' => 0, 'by_preset' => []]);
+                    $results[$owner] = array_merge($results[$owner], $tally[$owner] ?? ['count' => 0, 'bytes' => 0, 'by_preset' => [], 'bytes_by_preset' => []]);
                 }
             }
         }

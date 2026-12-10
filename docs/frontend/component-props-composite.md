@@ -296,6 +296,8 @@
 | `maxItems` | number | - | 최대 선택 개수 (멀티 모드) |
 | `delimiters` | string[] | `[',']` | 태그 구분자 (creatable 모드) |
 | `splitOnPaste` | boolean | `true` | 붙여넣기 시 자동 분리 |
+| `onInputChange` | action | - | 검색어가 바뀔 때마다(키 입력마다) 부르는 콜백. 주면 서버 검색 칸으로 동작한다 — 검색어로 서버에서 선택지를 받아 `options` 로 넘긴다 |
+| `searchResultsFor` | string | - | 지금 `options` 의 (고르지 않은) 후보가 어느 검색어의 결과인지. 주면 입력칸의 검색어와 같은 검색어의 결과만 보이고, 그 결과가 아직 없으면 「받는 중」으로 보인다. 아직 검색한 적이 없거나 결과를 비웠으면 빈 문자열. 주지 않으면 선택지가 바뀔 때까지 라벨로 거른다 |
 | `placeholder` | string | - | 입력창 placeholder |
 | `noOptionsMessage` | string | - | 검색 결과 없을 때 메시지 |
 | `formatCreateLabel` | string | - | 새 항목 추가 라벨 |
@@ -307,6 +309,8 @@
 | `className` | string | - | 추가 CSS 클래스 |
 | `aria-label` | string | - | 입력칸 접근 가능한 이름. 있으면 곁 라벨을 잇지 않는다. 보이는 제목이 없는 자리에서는 반드시 준다 |
 | `aria-labelledby` | string | - | 입력칸 이름이 될 요소 id |
+
+> 서버 검색 칸은 결과와 함께 그 결과를 부른 검색어를 상태에 담아 넘긴다(`options` 와 `searchResultsFor` 를 한 번에 갱신) — 검색어를 넘기지 않으면 새 결과가 오기 전까지 앞 검색의 결과가 지금 검색어의 결과처럼 보인다.
 
 > **MultilingualTagInput** 도 같은 `aria-label`·`aria-labelledby` 를 받는다. 이름 차례는 `aria-label` → `aria-labelledby` → 곁 라벨(`form-label` 등) → (마지막 수단) `placeholder` 다 — placeholder 는 입력하면 사라지므로 곁 라벨이 없는 자리에서는 `aria-label` 을 준다.
 

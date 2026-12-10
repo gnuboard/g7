@@ -119,13 +119,7 @@
             "auto_fetch": true,
             "auth_required": true,
             "if": "{{!!route?.slug}}",
-            "fallback": {
-                "data": {
-                    "items": [],
-                    "max": 20
-                }
-            },
-            "comment": "글쓰기 양식 목록 — 수정 모드에서만 받는다(새 게시판은 slug 가 없어 주소가 서지 않는다).\n    양식은 게시판 설정 저장과 분리된 전용 API 라, 설정 폼 본문에 양식 본문이 실리지 않는다.\n    slug 는 **라우트 인자**다(`/admin/boards/{slug}/edit`) — 질의(`$query.board_slug`)에서 읽으면\n    수정 화면에서도 비어 있어 받기 자체가 서지 않는다(실측 2026-12-03: 「양식」 탭이 늘 0행이었다).\n    같은 화면의 `boards` 가 쓰는 `route?.slug` 와 같은 출처를 쓴다."
+            "comment": "글쓰기 양식 목록 — 수정 모드에서만 받는다(새 게시판은 slug 가 없어 주소가 서지 않는다).\n    양식은 게시판 설정 저장과 분리된 전용 API 라, 설정 폼 본문에 양식 본문이 실리지 않는다.\n    slug 는 **라우트 인자**다(`/admin/boards/{slug}/edit`) — 질의(`$query.board_slug`)에서 읽으면\n    수정 화면에서도 비어 있어 받기 자체가 서지 않는다(실측 2026-12-03: 「양식」 탭이 늘 0행이었다).\n    같은 화면의 `boards` 가 쓰는 `route?.slug` 와 같은 출처를 쓴다.\n    대체 값(fallback)은 두지 않는다 — 두면 조회 실패가 「빈 목록을 받은 성공」 으로 들어와 실패 기록(`_dataSourceErrors`)이\n    남지 않고, 「양식」 탭이 받지 못한 목록을 「아직 양식이 없습니다 · 0개」 로 그린다."
         }
     ],
     "initLocal": {

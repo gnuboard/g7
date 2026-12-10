@@ -30,8 +30,8 @@
       </button>
       <button data-ref="retro_apply_button" type="button" class="btn btn-primary flex-center gap-2" disabled="{{_global.analyticsRetroConfirm !== true || _global.analyticsRetroRunning}}">
         <on type="click">
-          <!-- 저장한 설정의 마스킹 폭·해시 여부를 그대로 소급한다. 둘 중 하나는 반드시 실려야 서버가 받는다(422). -->
-          <sequence>
+          <!-- 저장한 설정의 마스킹 폭·해시 여부를 그대로 소급한다. 둘 중 하나는 반드시 실려야 서버가 받는다(422). 진행 표식이 서 있으면 물러난다 — 단추의 잠금은 화면이 다시 그려진 뒤에야 걸려, 그 전에 들어온 두 번째 누름이 같은 요청을 한 번 더 보낸다. -->
+          <sequence if="{{!_global.analyticsRetroRunning}}">
             <set-state target="global" :analyticsRetroRunning="true"/>
             <api-call :auth_required="true" target="/api/admin/analytics/privacy/anonymize" method="POST">
               <body :confirm="true" mask_octets="{{_global.analyticsRetro?.hash ? undefined : (_global.analyticsRetro?.maskOctets ?? 0)}}" hash="{{_global.analyticsRetro?.hash ? true : undefined}}"/>

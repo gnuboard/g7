@@ -1886,7 +1886,7 @@ _단건 응답: `data` 객체의 필드._
 | created_at | string | `2026-07-30` | 생성 일시 |
 | is_withdrawn | boolean | `false` | withdrawn 여부 |
 | is_private | boolean | `false` | 회원이 프로필을 비공개로 골랐고 보는 사람이 본인이 아니면 true(7.2.2). 이때 `avatar`, `bio`, `created_at` 은 null, `fields` 는 빈 배열이고 이름, uuid, 상태만 보인다. 관리자도 이 공개 경로에서는 남과 같이 본다. 탈퇴 회원은 false |
-| fields | array | `[{"key":"job","label":"직업","type":"text","value_display":"개발자"}]` | 공개 회원 항목(7.2.2). 운영자가 「공개 프로필 노출」을 켠 사용 중인 항목 가운데 관리자 전용이 아닌 항목만, 항목 순서대로, 값이 빈 항목은 빼고 싣는다. 원소는 `key`(항목 키), `label`(항목 이름, 요청 언어), `type`(항목 유형), `value_display`(유형의 보기용 문자열). 비공개, 탈퇴, 소개를 가리는 상태(inactive, blocked)이면 빈 배열 |
+| fields | array | `[{"key":"job","label":"직업","type":"text","value_display":"개발자"}]` | 공개 회원 항목(7.2.2). 운영자가 「공개 프로필 노출」을 켠 사용 중인 항목 가운데 관리자 전용이 아닌 항목만, 항목 순서대로, 값이 빈 항목은 빼고 싣는다. 원소는 `key`(항목 키), `label`(항목 이름, 요청 언어), `type`(항목 유형), `value_display`(유형의 보기용 문자열). 이미지 항목(`type` 이 `image`)은 `files` 를 더 싣는다 — 원소는 `name`(파일 이름), `url`(누구나 열 수 있는 첨부 주소), `mime_type`, `size`(바이트), `is_image`(화면에 이미지로 그려도 되는지). 파일 항목(`file`)은 남이 내려받을 수 없어 `files` 없이 파일 이름 글자만 싣는다. 비공개, 탈퇴, 소개를 가리는 상태(inactive, blocked)이면 빈 배열 |
 
 **응답 예시**
 
@@ -1937,7 +1937,7 @@ HTTP/1.1 200
 
 타인의 공개 프로필을 인증 없이 조회합니다(경로 파라미터는 UUID 로 바인딩, `users/show.g7.html` 이 소비). 사용자 상태에 따라 노출 필드가 달라진다 — active 는 name/avatar/bio/created_at 전체, inactive 는 bio 를 제외, blocked 는 avatar/bio/created_at 를 모두 제외한다. withdrawn 사용자는 이름을 익명 표기로 대체하고 `is_withdrawn=true` 로 반환하며, 미존재 사용자는 404(`user.not_found`)를 반환한다. 게시글 통계는 게시판 모듈 API 로 별도 조회한다.
 
-7.2.2 부터 회원이 내 정보 수정에서 프로필 공개를 끌 수 있다(`users.profile_public`). 비공개 회원을 본인이 아닌 사람이 조회하면 200 으로 이름, uuid, 상태만 주고 `avatar`, `bio`, `created_at` 은 null, `fields` 는 빈 배열, `is_private` 은 true 다. 라우트에 `optional.sanctum` 이 붙어 있어 본인이 토큰을 실어 보내면 비공개여도 전부 보인다(`User::isProfileVisibleTo()` 판정). 공개 회원이면 운영자가 「공개 프로필 노출」을 켠 회원 항목 값이 `fields` 로 실린다. 같은 판정이 게시판의 작성 글 모아보기(비공개면 403 `profile_private`), 공개 회원 항목 이미지 내려받기, 미리 그린 공개 프로필 화면(공개 여부가 바뀌면 캐시를 지운다)에도 걸린다.
+7.2.2 부터 회원이 내 정보 수정에서 프로필 공개를 끌 수 있다(`users.profile_public`). 비공개 회원을 본인이 아닌 사람이 조회하면 200 으로 이름, uuid, 상태만 주고 `avatar`, `bio`, `created_at` 은 null, `fields` 는 빈 배열, `is_private` 은 true 다. 라우트에 `optional.sanctum` 이 붙어 있어 본인이 토큰을 실어 보내면 비공개여도 전부 보인다(`User::isProfileVisibleTo()` 판정). 공개 회원이면 운영자가 「공개 프로필 노출」을 켠 회원 항목 값이 `fields` 로 실린다. 이미지 항목은 `fields[].files[].url` 로 이미지를 바로 그릴 수 있다(이 주소의 열람 판정이 공개 프로필과 같아, 회원이 비공개로 바꾸면 주소를 알아도 남에게 열리지 않는다). 같은 판정이 게시판의 작성 글 모아보기(비공개면 403 `profile_private`), 공개 회원 항목 이미지 내려받기, 미리 그린 공개 프로필 화면(공개 여부가 바뀌면 캐시를 지운다)에도 걸린다.
 
 
 ### POST /api/admin/users/{user}/fields/{key}/file

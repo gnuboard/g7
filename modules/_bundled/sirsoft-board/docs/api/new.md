@@ -58,8 +58,8 @@
 | view | query | string | 아니오 | max 20 — `all`(기본) · `posts` · `comments` | 구분 필터. 규칙에 `in` 을 두지 않고 모르는 값은 `all` 로 떨어뜨립니다(공개 화면의 주소를 손으로 고친 방문자에게 422 를 보이지 않습니다). `posts` 는 원글과 답글을 모두 뜻합니다 |
 | board | query | string | 아니오 | max 50 | 게시판 슬러그 필터. 존재·열람 가능 여부는 서비스가 판정하고, 열람 집합 밖이면 「결과 없음」으로 끝납니다(존재 여부를 응답으로 알려 주지 않습니다) |
 | user | query | string(uuid) | 아니오 | uuid 형식 | 작성자 필터. 숫자 id 를 받지 않습니다 — 남의 활동을 순서대로 뒤지는 단서가 됩니다 |
-| from | query | date | 아니오 | 날짜 형식 | 이 일시 이후(포함) |
-| to | query | date | 아니오 | 날짜 형식, `from` 이상 | 이 일시 이전(포함) |
+| from | query | date | 아니오 | 날짜 형식 | 이 일시 이후(포함). 날짜만(`YYYY-MM-DD`) 보내면 보는 사람 시간대의 그날 0시부터 |
+| to | query | date | 아니오 | 날짜 형식, `from` 이상 | 이 일시 이전(포함). 날짜만(`YYYY-MM-DD`) 보내면 보는 사람 시간대의 그날 끝까지 포함합니다 |
 | page | query | integer | 아니오 | min 1 | 페이지 번호 |
 | per_page | query | integer | 아니오 | min 1, max 100 | 페이지당 항목 수 (기본 20) |
 
@@ -92,6 +92,8 @@ Accept: application/json
 | data[].author.uuid | string\|null | `a35a70a2-8209-4941-8b8f-60c31977a7c1` | 작성자 회원 식별자. 비회원 작성이면 `null` |
 | data[].author.name | string | `sample_user` | 작성자 표시 이름 (닉네임 → 이름 → 비회원 이름 순) |
 | data[].author.is_guest | boolean | `false` | 비회원 작성 여부 |
+| data[].author.email | string 또는 null | — | **관리자 주소(`admin/new`) 응답에만** 실립니다. 사용자용 주소에는 키가 없습니다 |
+| data[].author.real_name | string | — | **관리자 주소 응답에만**, 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 실립니다 |
 | data[].content_preview | string | `샘플 댓글입니다` | 본문 미리보기 (태그 제거 후 120자). 비밀글·블라인드로 가려지면 **빈 문자열** |
 | data[].created_at | string | `2026-12-01 10:25:36` | 작성 일시 |
 | data[].created_at_formatted | string | `2시간 전` | 게시판 모듈의 일시 표시 설정을 적용한 표시 문자열 |
@@ -102,9 +104,12 @@ Accept: application/json
 | pagination.total_relation | string | `exact` | `exact` 면 정확한 수, `at_least` 면 상한에서 잘린 하한값 |
 | pagination.last_page | integer\|null | `206` | 마지막 페이지. 상한에서 잘렸으면 `null`(화면이 「마지막으로」를 감춥니다) |
 | pagination.has_more_pages | boolean | `true` | 다음 페이지 존재 여부 |
+| pagination.from | integer 또는 null | `1` | 지금 페이지 첫 행의 순번. 행이 없으면 `null` |
+| pagination.to | integer 또는 null | `20` | 지금 페이지 마지막 행의 순번. 행이 없으면 `null` |
 | query.view | string | `all` | **적용된** 구분 값 (모르는 값이 무엇으로 떨어졌는지 화면이 알 수 있게 되돌려 줍니다) |
 | query.board | string | `` | 적용된 게시판 슬러그 (없으면 빈 문자열) |
 | query.user | string | `` | 적용된 작성자 uuid (해석되지 않으면 빈 문자열) |
+| query.user_name | string 또는 null | `null` | 작성자 필터 대상 회원의 표시 이름(목록 행의 `author.name` 과 같은 규칙). 그 쪽에 행이 없어도 실립니다. 필터가 없거나 해석되지 않으면 `null` |
 | query.per_page | integer | `20` | 적용된 페이지당 항목 수 |
 | query.page | integer | `1` | 적용된 페이지 번호 |
 | available_boards[].slug | string | `sample-board` | 이 열람자가 읽을 수 있는 활성 게시판의 슬러그 (필터 선택칸용) |
@@ -159,6 +164,7 @@ HTTP/1.1 200
             "view": "all",
             "board": "",
             "user": "",
+            "user_name": null,
             "per_page": 20,
             "page": 1
         },
@@ -348,6 +354,7 @@ HTTP/1.1 200
             "view": "posts",
             "board": "",
             "user": "",
+            "user_name": null,
             "per_page": 20,
             "page": 1
         },

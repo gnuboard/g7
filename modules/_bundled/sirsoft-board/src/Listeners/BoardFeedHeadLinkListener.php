@@ -140,7 +140,11 @@ class BoardFeedHeadLinkListener implements HookListenerInterface
      */
     private function feedLink(string $urlOrPath): ?array
     {
-        if (! preg_match(self::SLUG_PATTERN, $urlOrPath, $matches)) {
+        // 경로만 본다 — 다국어 목록의 정식 주소는 슬러그 바로 뒤가 `?locale=en` 이라, 질의·조각을 떼지 않으면
+        // 목록만 안내가 빠진다(상세는 슬러그 뒤가 `/글번호` 라 걸린다). 질의 안의 글자를 슬러그로 읽지도 않는다.
+        $path = (string) (preg_split('/[?#]/', $urlOrPath, 2)[0] ?? '');
+
+        if (! preg_match(self::SLUG_PATTERN, $path, $matches)) {
             return null;
         }
 

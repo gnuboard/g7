@@ -54,6 +54,8 @@ effects:
   - last_page_closes_next_navigation
   - deep_page_offset_does_not_drift
   - page_number_upper_bound_is_enforced
+  - has_more_pages_is_probed_from_fetched_rows   # 다음 페이지 유무는 per_page + 1 실측으로 판정한다
+  - page_past_the_end_reports_real_total   # 끝을 넘긴 빈 페이지는 실제 총 건수·마지막 페이지 (페이지 번호로 건수를 만들지 않는다)
   # ── 커서 (P0) ──
   - cursor_request_switches_to_keyset
   - cursor_round_trip_covers_every_row_once
@@ -62,6 +64,11 @@ effects:
   # ── 응답 계약 (P0) ──
   - standard_paginate_envelope_is_unchanged
   - bounded_envelope_adds_accuracy_fields
+  - bounded_page_is_a_standard_paginator          # 상한 페이지 객체가 표준 페이지네이터 인터페이스를 그대로 만족한다
+  # ── 입력 범위 (P0) ──
+  - query_builder_and_relation_inputs_are_accepted # 표준 paginate 가 받는 입력(Eloquent·쿼리 빌더·관계)을 모두 받는다
+  - caller_builder_is_not_mutated                  # 호출자의 빌더가 페이지 조회로 오염되지 않는다
+  - ordered_query_is_countable                     # 정렬이 걸린 빌더도 상한 집계가 성립한다
   - simple_paginator_omits_total_and_last_page
   - cursor_paginator_exposes_cursors
   # ── 검색 커서 (P0) ──

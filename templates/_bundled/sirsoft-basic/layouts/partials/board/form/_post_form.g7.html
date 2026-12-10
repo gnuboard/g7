@@ -186,7 +186,7 @@
       <extension-point name="html_editor" data-if="{{content_media_target !== undefined}}" data-ref="content_section_{{contentMount}}" mediaUpload="{{content_media_target?.data ? Object.assign({}, content_media_target.data, { fields: Object.assign({}, content_media_target.data.fields ?? {}, { temp_key: _local.tempKey }) }) : null}}" content="{{_local.form?.content ?? ''}}" isHtml="{{(_local.form?.content_mode ?? 'text') === 'html'}}" :rows="15" placeholder="$t:board.form.content_placeholder" label="$t:board.form.content" :showHtmlModeToggle="true">
         <prop name="name">"content"</prop>
         <default>
-          <html-editor data-type="composite" name="content" content="{{_local.form?.content ?? ''}}" isHtml="{{(_local.form?.content_mode ?? 'text') === 'html'}}" :rows="15" placeholder="$t:board.form.content_placeholder" label="$t:board.form.content" :showHtmlModeToggle="true">
+          <html-editor data-type="composite" name="content" content="{{raw:_local.form?.content ?? ''}}" isHtml="{{(_local.form?.content_mode ?? 'text') === 'html'}}" :rows="15" placeholder="$t:board.form.content_placeholder" label="$t:board.form.content" :showHtmlModeToggle="true">
             <on type="change" event="onIsHtmlChange">
               <!-- 편집기의 HTML/일반텍스트 전환 — 본문 글자는 그대로 두고 «어떻게 읽을지»(content_mode)만 바꾼다. 이 값이 상세 화면에서 본문을 HTML 로 풀지 그대로 보일지를 가른다. -->
               <set-state target="local">
@@ -214,7 +214,7 @@
         <div data-ref="post_form_link_row_{{slot}}" data-each="slot in {{Array.from({length: Math.max(form_meta?.data?.board?.link_count ?? 2, (_local.form?.links ?? []).length)}, (_, idx) => idx)}}" class="grid grid-cols-1 gap-2">
           <responsive on="768-" class="grid grid-cols-[1fr_16rem] gap-2"/>
           <div>
-            <input type="text" aria-label="$t:board.form.link_url_label|n={{slot + 1}}" value="{{(_local.form?.links ?? [])[slot]?.url ?? ''}}" :maxLength="2048" placeholder="$t:board.form.link_url_placeholder" class="w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 {{_local.errors?.['links.' + slot + '.url'] ? 'border-red-500 dark:border-red-500 focus:ring-red-500' : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500'}}">
+            <input type="text" aria-label="$t:board.form.link_url_label|n={{slot + 1}}" value="{{raw:(_local.form?.links ?? [])[slot]?.url ?? ''}}" :maxLength="2048" placeholder="$t:board.form.link_url_placeholder" class="w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 {{_local.errors?.['links.' + slot + '.url'] ? 'border-red-500 dark:border-red-500 focus:ring-red-500' : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500'}}">
               <on type="change">
                 <!-- 이 칸의 주소만 바꾸고 나머지 칸·id·표시 이름은 그대로 둔다 -->
                 <set-state target="local" :hasChanges="true" form.links="{{Array.from({length: Math.max(form_meta?.data?.board?.link_count ?? 2, (_local.form?.links ?? []).length)}, (_, j) => j === slot ? Object.assign({ id: null, title: '' }, (_local.form?.links ?? [])[j] ?? {}, { url: $event.target.value }) : ((_local.form?.links ?? [])[j] ?? { id: null, url: '', title: '' }))}}"/>
@@ -223,7 +223,7 @@
             <p data-if="{{_local.errors?.['links.' + slot + '.url']}}" class="mt-1 text-sm text-red-600 dark:text-red-400">{{_local.errors?.['links.' + slot + '.url']?.[0] ?? ''}}</p>
           </div>
           <div>
-            <input type="text" aria-label="$t:board.form.link_title_label|n={{slot + 1}}" value="{{(_local.form?.links ?? [])[slot]?.title ?? ''}}" :maxLength="100" placeholder="$t:board.form.link_title_placeholder" class="w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 {{_local.errors?.['links.' + slot + '.title'] ? 'border-red-500 dark:border-red-500 focus:ring-red-500' : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500'}}">
+            <input type="text" aria-label="$t:board.form.link_title_label|n={{slot + 1}}" value="{{raw:(_local.form?.links ?? [])[slot]?.title ?? ''}}" :maxLength="100" placeholder="$t:board.form.link_title_placeholder" class="w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 {{_local.errors?.['links.' + slot + '.title'] ? 'border-red-500 dark:border-red-500 focus:ring-red-500' : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500'}}">
               <on type="change">
                 <!-- 이 칸의 표시 이름만 바꾼다 — 비우면 글 보기에 주소가 보인다 -->
                 <set-state target="local" :hasChanges="true" form.links="{{Array.from({length: Math.max(form_meta?.data?.board?.link_count ?? 2, (_local.form?.links ?? []).length)}, (_, j) => j === slot ? Object.assign({ id: null, url: '' }, (_local.form?.links ?? [])[j] ?? {}, { title: $event.target.value }) : ((_local.form?.links ?? [])[j] ?? { id: null, url: '', title: '' }))}}"/>

@@ -210,6 +210,7 @@ effects:
   - system_tab_inputs_disable_when_read_only               # 실행 방식 라디오가 읽기 전용 판정으로 비활성화된다
   - cron_url_field_is_excluded_from_form_binding           # 호출 주소 입력란은 name 이 없고 폼 자동 바인딩에서 빠진다
   - cron_url_copy_reports_clipboard_failure                # 클립보드에 넣지 못하면 성공이 아니라 실패 토스트를 띄운다
+  - system_tab_save_refreshes_the_current_execution_mode   # 저장 성공 뒤 실행 상태를 다시 받아 「현재 … 동작 중」 줄이 새 값을 보인다
   # 실행 이력 표 마이그레이션 재실행 가드 — 접두사가 있는 DB 에서도 이미 있는 인덱스·외래키를 본다
   - schedule_history_migration_guard_sees_prefixed_index
   - schedule_history_migration_guard_sees_schedule_foreign_key

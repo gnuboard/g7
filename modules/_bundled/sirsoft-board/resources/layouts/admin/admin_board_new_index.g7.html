@@ -66,7 +66,7 @@
         <span class="board-text-label"><blur-until-loaded sources="adminNewList"/>$t:sirsoft-board.admin.new.total_count|count={{adminNewList?.data?.pagination?.total ?? 0}}</span>
       </div>
       <!-- 선택 식별자는 집계 행 id 다 — 글과 댓글이 각자 쓰는 번호가 아니라 목록 전체에서 하나뿐인 값이라, 유형이 섞여도 값이 겹치지 않는다. 지울 때 이 id 로 행을 되찾아 유형·게시판·번호를 싣는다. -->
-      <data-grid :pageHrefMergeQuery="true" pageHref="/admin/boards/new?page={page}" data-type="composite" data-ref="board_new_data_grid" rowLabelField="title" :data-blur-until-loaded="true" data="{{adminNewList?.data?.data}}" :sortable="false" :pagination="true" :alwaysShowPagination="true" :pageSize="20" :serverSidePagination="true" serverCurrentPage="{{adminNewList?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{adminNewList?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{adminNewList?.data?.pagination?.has_more_pages ?? false}}" selectable="{{adminNewList?.data?.abilities?.can_manage === true}}" selectionScope="page" selectedIds="{{_global.selectedIds || []}}" idField="id" :showColumnSelector="false" :responsiveBreakpoint="768" :showFirstLast="true" emptyMessage="{{adminNewList === undefined ? '' : (adminNewList === null ? $t('sirsoft-board.common.list_load_failed') : $t('sirsoft-board.admin.new.table_empty'))}}" actionsColumnHeader="$t:common.actions" selectedCountText="">
+      <data-grid :pageHrefMergeQuery="true" pageHref="/admin/boards/new?page={page}" data-type="composite" data-ref="board_new_data_grid" rowLabelField="title" :data-blur-until-loaded="true" data="{{raw:adminNewList?.data?.data}}" :sortable="false" :pagination="true" :alwaysShowPagination="true" :pageSize="20" :serverSidePagination="true" serverCurrentPage="{{adminNewList?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{adminNewList?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{adminNewList?.data?.pagination?.has_more_pages ?? false}}" selectable="{{adminNewList?.data?.abilities?.can_manage === true}}" selectionScope="page" selectedIds="{{_global.selectedIds || []}}" idField="id" :showColumnSelector="false" :responsiveBreakpoint="768" :showFirstLast="true" emptyMessage="{{adminNewList === undefined ? '' : (adminNewList === null ? $t('sirsoft-board.common.list_load_failed') : $t('sirsoft-board.admin.new.table_empty'))}}" actionsColumnHeader="$t:common.actions" selectedCountText="">
         <column field="type" :sortable="false" header="$t:sirsoft-board.admin.new.columns.kind">
           <cell>
             <badge data-type="composite" color="{{row.type === 'comment' ? 'gray' : 'blue'}}" size="sm">{{row.type === 'comment' ? $t('sirsoft-board.admin.new.kind.comment') : $t('sirsoft-board.admin.new.kind.post')}}</badge>
@@ -74,7 +74,7 @@
         </column>
         <column field="board_name" :sortable="false" header="$t:sirsoft-board.admin.new.columns.board">
           <cell>
-            <span class="board:text-sm board:min-w-0 board:wrap-anywhere">{{row.board_name ?? ''}}</span>
+            <span class="board:text-sm board:min-w-0 board:wrap-anywhere">{{raw:row.board_name ?? ''}}</span>
           </cell>
         </column>
         <column field="title" :sortable="false" header="$t:sirsoft-board.admin.new.columns.title">
@@ -82,7 +82,7 @@
             <div class="board-flex-center board:gap-1.5 board:min-w-0">
               <!-- 댓글 행은 부모 글 제목을 보이고 링크도 그 글로 간다 — 운영자가 대상을 알아보는 단위는 「어느 글에 달린 댓글」이다 -->
               <icon data-if="{{row.type === 'comment'}}" name="reply" class="board:text-xs board:text-gray-400 board:dark:text-gray-500 board:shrink-0"/>
-              <a href="{{row.url ?? ''}}" target="_blank" class="board:text-sm board-text-heading board:min-w-0 board:wrap-anywhere board:hover:underline">{{row.title ?? ''}}</a>
+              <a href="{{row.url ?? ''}}" target="_blank" class="board:text-sm board-text-heading board:min-w-0 board:wrap-anywhere board:hover:underline">{{raw:row.title ?? ''}}</a>
               <icon data-if="{{row.is_secret}}" name="lock" class="board:text-xs board:text-gray-400 board:dark:text-gray-500 board:shrink-0"/>
             </div>
           </cell>
@@ -111,10 +111,12 @@
                     </case>
                   </switch>
                 </on>
-                <span title="{{row.author?.email ?? ''}}" class="board:text-sm board-text-heading board:min-w-0 board:wrap-anywhere board:cursor-pointer board:hover:underline">{{row.author?.name ?? ''}}</span>
+                <span title="{{row.author?.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.author.real_name }) + ' · ' + (row.author?.email ?? '') : (row.author?.email ?? '')}}" class="board:text-sm board-text-heading board:min-w-0 board:wrap-anywhere board:cursor-pointer board:hover:underline">{{raw:row.author?.name ?? ''}}</span>
               </action-menu>
-              <span data-if="{{row.author?.is_guest || !row.author?.uuid}}" class="board:text-sm board-text-body board:min-w-0 board:wrap-anywhere">{{row.author?.name ?? ''}}</span>
+              <span data-if="{{row.author?.is_guest || !row.author?.uuid}}" class="board:text-sm board-text-body board:min-w-0 board:wrap-anywhere">{{raw:row.author?.name ?? ''}}</span>
               <badge data-type="composite" data-if="{{row.author?.is_guest}}" color="gray" size="sm">$t:sirsoft-board.admin.new.badges.guest</badge>
+              <!-- 실명 보조 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다. 눈으로는 이름 곁 풍선(title)이 맡고, 이 줄은 화면 낭독기에만 읽힌다(게시글 관리 목록과 같은 꼴). -->
+              <span data-testid="author-real-name" data-if="{{!!row.author?.real_name}}" class="board-text-tertiary board:sr-only" aria-label="{{$t('sirsoft-board.common.real_name_label', { name: row.author.real_name })}}">{{raw:row.author.real_name}}</span>
             </div>
           </cell>
         </column>
@@ -140,7 +142,8 @@
           </sequence>
         </on>
       </data-grid>
-      <div data-ref="pagination_info" class="board:mt-4 board-text-label board:text-center">
+      <!-- 범위 문구 — 응답 쪽나눔의 from·to(지금 쪽의 행 범위)로 그린다. 행이 없는 쪽(끝을 넘긴 쪽·조건에 맞는 글 없음)은 범위가 없으므로 문구를 그리지 않는다(위쪽 「총 N건」 이 건수를 이미 말한다). -->
+      <div data-ref="pagination_info" data-if="{{adminNewList?.data?.pagination?.from != null}}" class="board:mt-4 board-text-label board:text-center">
         <span><blur-until-loaded sources="adminNewList"/>$t:sirsoft-board.admin.new.pagination_info|total={{adminNewList?.data?.pagination?.total ?? 0}}|from={{adminNewList?.data?.pagination?.from ?? 0}}|to={{adminNewList?.data?.pagination?.to ?? 0}}</span>
       </div>
     </div>

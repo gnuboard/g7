@@ -4,10 +4,11 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
-## [1.2.2] - 2026-11-28
+## [1.2.2] - 2026-12-10
 
 ### Added
 
+- 게시판 수정 「양식」 탭의 목록 조회 실패 안내와 다시 불러오기 단추(`post_templates.load_failed`·`reload`) 문구의 일본어 번역을 추가했습니다.
 - 최근글 조회의 새 요청 칸 이름(`validation.fallback_attributes.boards`·`group`)의 일본어 번역을 추가했습니다.
 - 레이아웃 편집기 「최신글」 블록의 문구 9키(`editor.palette.group`·`editor.palette.latest_posts.label`·`editor.data_source.latest_posts`·`editor.props.latest_posts.posts`·`groups`·`latest_posts.empty`·`badge_new`·`secret`·`comments`)의 일본어 번역을 추가했습니다.
 - 게시판 설정 소항목 문구의 일본어 번역을 추가했습니다 — 게시판 설정의 하단 내용·서명 표시·IP 표시(가릴 자리 수·보여 줄 자리)·통합검색 포함·아래 목록·답변 순서·댓글 수 잠금 두 칸(`form.fields.*`·`form.descriptions.*`), 「양식」 탭과 추가·수정·삭제 창(`form.post_templates.*`), 게시판 기본 설정·일괄 적용의 같은 항목과 확인 창 배지(`settings.fields.*`·`settings.bulk_apply.field_labels.*`), 열거형 두 개(`enums.reply_order`·`post_template_content_mode`), 검증 라벨(`validation.board_option_attributes.*`·`post_template*`), 댓글 수 잠금·양식 CRUD 응답 문구(`messages.posts.comment_lock_*`·`messages.post_templates.*`), 활동 이력 필드 이름 9개(`activity_log.fields.*` — 댓글 수 잠금 두 칸·답변 순서·아래 목록·서명·IP 표시·가릴 자리 수·통합검색 포함·양식 선택 허용).

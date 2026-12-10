@@ -522,4 +522,37 @@ class ThumbnailPurgeSourceTest extends TestCase
         $this->getJson('/api/admin/thumbnails/scopes?source=test.scoped', $none)->assertForbidden();
         $this->getJson('/api/admin/thumbnails/estimate?location=all', $none)->assertForbidden();
     }
+
+    /**
+     * 위치 줄에서 규격 하나만 골라도 예상 값에 용량이 실린다.
+     *
+     * 확인 창은 「지울 파일: N개 (용량)」을 보인다. 규격을 고르면 용량이 null 이라 「(-)」로 그려졌다 —
+     * 사용량을 세는 훑기가 이미 파일마다 크기를 읽으므로 규격별로도 함께 더해 둔다.
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario case=api_estimate_location_preset
+     *
+     * @effects estimate_for_one_preset_of_a_location_carries_bytes
+     */
+    public function test_estimate_for_one_preset_of_a_location_carries_bytes(): void
+    {
+        $this->plantAll();
+        // 규격마다 크기가 다르게 — 전체를 규격 수로 나눈 어림값이 아니라 그 규격의 합이어야 한다
+        Storage::disk('thumbnails')->put(self::CORE.'/md_0123abcd.png', str_repeat('x', 25));
+        $reader = $this->headers($this->admin(['core.settings.read']));
+
+        $all = $this->getJson('/api/admin/thumbnails/estimate?location=all', $reader)->assertOk();
+        $sm = $this->getJson('/api/admin/thumbnails/estimate?location=all&preset=sm', $reader)->assertOk();
+        $md = $this->getJson('/api/admin/thumbnails/estimate?location=all&preset=md', $reader)->assertOk();
+
+        $this->assertSame(5, $sm->json('data.count'));
+        $this->assertSame(50, $sm->json('data.bytes'), '규격 하나를 고르면 용량이 비어 확인 창이 「(-)」를 그린다');
+        $this->assertSame(5, $md->json('data.count'));
+        $this->assertSame(65, $md->json('data.bytes'));
+        $this->assertSame($all->json('data.bytes'), $sm->json('data.bytes') + $md->json('data.bytes'));
+
+        $this->getJson('/api/admin/thumbnails/estimate?location=all&preset=lg', $reader)
+            ->assertOk()->assertJsonPath('data.count', 0)->assertJsonPath('data.bytes', 0);
+    }
 }

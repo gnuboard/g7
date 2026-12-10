@@ -4,10 +4,11 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
-## [1.2.2] - 2026-11-28
+## [1.2.2] - 2026-12-10
 
 ### Added
 
+- https 주소만 받는 입력에 http 주소를 넣었을 때의 안내(`validation.outbound_url.scheme_not_allowed`) 일본어 번역을 추가했습니다.
 - 서버가 대신 보내는 요청의 리다이렉트 재검증 차단 문구(`validation.outbound_url.redirect_not_allowed`·`schedule.url_redirect_not_public`·`language_packs.errors.download_redirect_not_public`·`extension_integrity.errors.signature_redirect_not_public`)의 일본어 번역을 추가했습니다.
 - 레이아웃 편집기 속성 패널의 데이터 소스 진입 문구(`layout_editor.binding.data_source_*`)의 일본어 번역을 추가했습니다.
 - 방문자 통계의 현재 접속자 공개 설정(`analytics.online.*`·항목 이름 `analytics.attributes.public_online_enabled`) 문구의 일본어 번역을 추가했습니다.
@@ -26,6 +27,7 @@
 
 ### Changed
 
+- 접근 제한의 일본어 문구를 와일드카드·차단 목록 지원에 맞게 고쳤습니다 — IP 형식 오류(`validation.settings.ip_or_cidr_invalid`)가 IPv4 와일드카드 형식과 IPv6 는 CIDR 로 적는다는 안내를 담고, 명령줄 해제 안내(`common.console.security_ip_restriction.disabled_hint`)가 차단 목록도 함께 풀린다는 것을 알립니다.
 - 프로필 이미지 용량 오류 문구가 2MB 고정 대신 사이트 설정 상한(`:size`)을 알립니다(`user.validation.avatar_max`).
 - 웹 코어 업데이트 마무리의 확장 오토로드·훅 캐시 재생성 실패 안내(`settings.core_update.web.log_finalize_autoload_failed`) 일본어 번역에, SSH 없이 FTP 로 캐시 파일을 지우는 방법을 원문과 같이 덧붙였습니다.
 

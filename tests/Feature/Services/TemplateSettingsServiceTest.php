@@ -118,6 +118,53 @@ class TemplateSettingsServiceTest extends TestCase
     }
 
     /**
+     * 링크 칸은 「저장한 적 없음(기본 주소)」과 「비워서 저장함(링크 숨김)」이 저장값과 공개 설정에서 구분된다.
+     *
+     * 비운 값이 null 로 남으면 화면이 「값 없음」으로 읽어 기본 주소를 다시 채운다 — 운영자가 링크를 숨길 수 없다.
+     * 비운 링크는 빈 문자열로 저장하고, 종전에 null 로 저장된 파일도 빈 문자열로 읽는다. 다른 종류의 칸은 그대로다.
+     *
+     * @scenario case=service
+     *
+     * @effects cleared_link_field_is_distinct_from_never_saved
+     *
+     * @return void 반환값 없음
+     */
+    public function test_cleared_link_field_stays_empty_instead_of_falling_back_to_default(): void
+    {
+        $declaration = $this->defaultDeclaration();
+        $declaration['defaults']['display']['help_link'] = '/page/help';
+        $declaration['defaults']['display']['note'] = 'memo';
+        $declaration['schema']['display']['help_link'] = ['type' => 'link', 'label' => '도움말'];
+        $declaration['schema']['display']['note'] = ['type' => 'string', 'label' => '메모'];
+        $declaration['frontend_schema']['display'] = ['expose' => true];
+        $this->makeSettingsTemplate('qa434-svc', declaration: $declaration);
+
+        // 저장한 적 없음 — 기본 주소
+        $this->assertSame('/page/help', $this->service()->get('qa434-svc', 'display.help_link'));
+        $this->assertSame('/page/help', $this->service()->frontendSettings('qa434-svc')['display']['help_link']);
+
+        // 비워서 저장(화면의 「연결 안 함」은 null 또는 빈 문자열로 온다) — 빈 문자열로 남는다
+        foreach ([null, ''] as $cleared) {
+            $this->assertTrue($this->service()->save('qa434-svc', ['display' => ['help_link' => $cleared]]));
+            $this->assertSame('', $this->storedSection('qa434-svc', 'display')['help_link']);
+            $this->assertSame('', $this->service()->get('qa434-svc', 'display.help_link'));
+            $this->assertSame('', $this->service()->frontendSettings('qa434-svc')['display']['help_link']);
+        }
+
+        // 종전에 null 로 저장된 파일도 비운 링크로 읽는다
+        $path = ExtensionStoragePath::template('qa434-svc', 'settings').'/display.json';
+        File::put($path, json_encode(['help_link' => null, 'note' => null]));
+        $this->assertSame('', $this->service()->get('qa434-svc', 'display.help_link'));
+        $this->assertSame('', $this->service()->frontendSettings('qa434-svc')['display']['help_link']);
+        // 링크가 아닌 칸의 null 은 바뀌지 않는다
+        $this->assertNull($this->service()->get('qa434-svc', 'display.note'));
+
+        // 주소를 다시 넣으면 그 주소다
+        $this->service()->save('qa434-svc', ['display' => ['help_link' => '/page/other']]);
+        $this->assertSame('/page/other', $this->service()->frontendSettings('qa434-svc')['display']['help_link']);
+    }
+
+    /**
      * 첨부 칸은 그 칸 컬렉션에 실재하는 ID 만 받고, 계산 키는 파비콘 전용 경로·이미지 공개 경로다.
      *
      * @scenario case=service

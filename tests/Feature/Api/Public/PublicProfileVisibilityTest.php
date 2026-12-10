@@ -7,6 +7,8 @@ use App\Enums\UserStatus;
 use App\Fields\FieldContext;
 use App\Fields\FieldSet;
 use App\Fields\FieldValueService;
+use App\Fields\Storage\FieldFileStorage;
+use App\Models\Attachment;
 use App\Models\FieldDefinition;
 use App\Models\Role;
 use App\Models\User;
@@ -137,6 +139,71 @@ class PublicProfileVisibilityTest extends TestCase
             ->assertJsonPath('data.is_private', false)
             ->assertJsonPath('data.bio', '비밀 소개')
             ->assertJsonCount(2, 'data.fields');
+    }
+
+    /**
+     * 회원 항목에 첨부 한 건을 답니다.
+     *
+     * @param  User  $owner  회원
+     * @param  string  $key  항목 키
+     * @param  string  $name  파일 이름
+     * @param  string  $mime  MIME 유형
+     * @return Attachment 첨부
+     */
+    private function attach(User $owner, string $key, string $name, string $mime): Attachment
+    {
+        return Attachment::create([
+            'attachmentable_type' => User::class, 'attachmentable_id' => $owner->id, 'source_type' => 'core', 'source_identifier' => 'core',
+            'hash' => substr(md5(uniqid($key, true)), 0, 12), 'original_filename' => $name, 'stored_filename' => $name, 'disk' => 'local', 'path' => 'x/'.$name,
+            'mime_type' => $mime, 'size' => 10, 'collection' => FieldFileStorage::collectionFor($key), 'order' => 0, 'meta' => [],
+        ]);
+    }
+
+    /**
+     * 공개 노출 이미지 항목은 남이 열 수 있는 첨부 정보(`files`)를 함께 싣는다. 파일 항목은 남에게 내려받기가 열려 있지
+     * 않아 이름 글자만 싣고, 노출을 끈 이미지 항목은 응답에 없다. 비공개 회원이면 남에게는 항목이 통째로 비고 본인만 본다.
+     *
+     * @scenario case=public_image_field
+     *
+     * @effects public_profile_image_field_carries_openable_files, public_profile_file_field_stays_name_only, private_profile_hides_avatar_bio_fields
+     *
+     * @return void 반환값 없음
+     */
+    public function test_public_image_field_carries_files_and_file_field_stays_name_only(): void
+    {
+        $this->customField('i960_photo', ['type' => 'image', 'sort_order' => 901]);
+        $this->customField('i960_doc', ['type' => 'file', 'sort_order' => 902]);
+        $this->customField('i960_hidden_photo', ['type' => 'image', 'public_profile' => false, 'sort_order' => 903]);
+
+        $user = User::factory()->create(['status' => UserStatus::Active->value, 'bio' => '소개', 'profile_public' => true]);
+        $photo = $this->attach($user, 'i960_photo', 'me.png', 'image/png');
+        $this->attach($user, 'i960_doc', 'cv.pdf', 'application/pdf');
+        $hidden = $this->attach($user, 'i960_hidden_photo', 'hidden.png', 'image/png');
+
+        $response = $this->getJson("/api/users/{$user->uuid}/profile")->assertOk();
+        $fields = $response->json('data.fields');
+
+        $this->assertSame(['i960_photo', 'i960_doc'], array_column($fields, 'key'));
+        $this->assertSame('image', $fields[0]['type']);
+        $this->assertSame('me.png', $fields[0]['value_display']);
+        $this->assertSame([[
+            'name' => 'me.png',
+            'url' => $photo->download_url,
+            'mime_type' => 'image/png',
+            'size' => 10,
+            'is_image' => true,
+        ]], $fields[0]['files']);
+
+        $this->assertSame('cv.pdf', $fields[1]['value_display']);
+        $this->assertArrayNotHasKey('files', $fields[1], '남이 내려받을 수 없는 파일 항목에 주소를 실었다');
+        $this->assertStringNotContainsString($hidden->hash, $response->getContent(), '노출을 끈 항목의 첨부 주소가 응답에 실렸다');
+
+        // 비공개로 바꾸면 남에게는 이미지 항목도 통째로 빠진다
+        $user->forceFill(['profile_public' => false])->save();
+        $private = $this->getJson("/api/users/{$user->uuid}/profile")->assertOk()
+            ->assertJsonPath('data.is_private', true)
+            ->assertJsonPath('data.fields', []);
+        $this->assertStringNotContainsString($photo->hash, $private->getContent());
     }
 
     /**

@@ -23,7 +23,7 @@
          글이 0건이면 위젯이 자기 빈 문구를 그리고, 모듈이 꺼지면 위 가드가 카드째 숨긴다(「0건」과 「꺼짐」이 갈린다).
          받는 중(`recent_posts === undefined`)은 그 둘과 또 다르다 — 위젯에 넘겨 빈 문구를 늦춘다.
          넘기지 않으면 목록이 닿기 전까지 「아직 글이 없습니다」가 먼저 떠서 글이 있는 사이트가 빈 게시판처럼 보인다. -->
-    <sirsoft-board.latest-posts data-type="composite" data-ref="home_latest_posts" posts="{{recent_posts.data ?? []}}" loading="{{recent_posts === undefined}}" view="thumbnail" :grouped="false" :titleLength="0" :showBoardName="true" :showDate="true" :showCommentCount="true" emptyText="$t:sirsoft-board.latest_posts.empty" class="flex-grow">
+    <sirsoft-board.latest-posts data-type="composite" data-ref="home_latest_posts" posts="{{raw:recent_posts.data ?? []}}" loading="{{recent_posts === undefined}}" view="thumbnail" :grouped="false" :titleLength="0" :showBoardName="true" :showDate="true" :showCommentCount="true" emptyText="$t:sirsoft-board.latest_posts.empty" class="flex-grow">
       <prop name="labels">
         <field name="new" value="$t:sirsoft-board.latest_posts.badge_new"/>
         <field name="secret" value="$t:sirsoft-board.latest_posts.secret"/>

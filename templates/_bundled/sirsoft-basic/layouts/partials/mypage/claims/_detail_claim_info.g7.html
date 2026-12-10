@@ -254,7 +254,7 @@
         <div data-if="{{claim.data?.claim?.claim_type === 'exchange' &amp;&amp; (claim.data?.claim?.calculation_comparison?.substituted_items ?? []).length > 0}}" class="pt-1 mt-1 border-t border-dashed border-gray-200 dark:border-gray-700" data-row="substituted">
           <span class="text-sm text-muted break-keep block mb-0.5">$t:claim.detail.comparison.row_substituted</span>
           <div data-each="row in {{claim.data?.claim?.calculation_comparison?.substituted_items ?? []}}" class="flex flex-wrap items-baseline justify-between gap-x-2" data-substituted-item="{{row.order_option_id}}">
-            <span class="text-sm text-gray-900 dark:text-white min-w-0 break-keep">{{row.option_label ?? ''}} × {{row.quantity ?? 0}}</span>
+            <span class="text-sm text-gray-900 dark:text-white min-w-0 break-keep break-words">{{row.option_label ?? ''}} × {{row.quantity ?? 0}}</span>
             <span class="text-sm text-gray-900 dark:text-white whitespace-nowrap">{{row.unit_price_formatted ?? ''}} → {{row.new_unit_price_formatted ?? ''}}</span>
           </div>
         </div>

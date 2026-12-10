@@ -1019,10 +1019,11 @@
                                                 ]
                                             },
                                             {
-                                                "comment": "내보내기 — 방금 요청한 작업의 진행 표시와 [내보내기] 버튼. 버튼은 목록 응답의 `abilities.can_export`(내보내기 요청 권한 — 목록 API 가 이미 조회 권한을 요구한다)가 참인\n                 운영자에게만 보인다. 창은 상품·주문·마일리지 목록이 함께 쓰는 공용 창이다",
+                                                "comment": "내보내기 — 방금 요청한 작업의 진행 표시와 [내보내기] 버튼. 버튼은 목록 응답의 `abilities.can_export`(내보내기 요청 권한 — 목록 API 가 이미 조회 권한을 요구한다)가 참인\n                 운영자에게만 보인다. 묶음째 같은 조건이다 — 권한이 없을 때 빈 묶음이 도구 줄의 한 칸으로 남으면 칸 간격만큼 오른쪽 끝이 들여 보인다(진행 표시는\n                 이 화면에서 요청한 작업만 보이므로 같은 권한이 전제다). 창은 상품·주문·마일리지 목록이 함께 쓰는 공용 창이다",
                                                 "id": "ecommerce_export_product_actions",
                                                 "type": "basic",
                                                 "name": "Div",
+                                                "if": "{{products?.data?.abilities?.can_export === true}}",
                                                 "props": {
                                                     "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:justify-end ecommerce:gap-3"
                                                 },

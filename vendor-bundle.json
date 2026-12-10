@@ -1,15 +1,15 @@
 {
     "schema_version": "1.0",
-    "generated_at": "2026-11-27T00:00:02+00:00",
+    "generated_at": "2026-12-10T00:43:04+00:00",
     "generator": "g7 vendor-bundle:build",
     "target": "core",
     "composer_json_sha256": "dd923c873c069bf44a4a68a7da6b133914007ef46b48a089c8d6b2730e3f3606",
-    "composer_lock_sha256": "83b3498346722ad635d5d116058b023312d29fdf00f858ba26f9d1ae78e95c3c",
-    "zip_sha256": "d4ab6a3d7c5ffcb7bfc084ddbb520ce3fd96f4cd5386e7ae1f79e7f1f243cb80",
-    "zip_size": 17612081,
+    "composer_lock_sha256": "0bceb99c06431c4833db20d9079ea59bf909bc28942c2c309c117e64a4f42ed5",
+    "zip_sha256": "4338b578b8e32124ef9f73fa2d799f8b8a085b073e0492333035a5b41c75fae0",
+    "zip_size": 17876296,
     "package_count": 107,
     "php_requirement": "^8.2",
-    "g7_version": "7.2.1",
+    "g7_version": "7.2.2",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -18,7 +18,7 @@
         },
         {
             "name": "aws/aws-sdk-php",
-            "version": "3.408.0",
+            "version": "3.413.1",
             "type": "library"
         },
         {
@@ -43,7 +43,7 @@
         },
         {
             "name": "composer/ca-bundle",
-            "version": "1.6.1",
+            "version": "1.6.2",
             "type": "library"
         },
         {
@@ -98,7 +98,7 @@
         },
         {
             "name": "guzzlehttp/guzzle",
-            "version": "7.17.0",
+            "version": "7.17.5",
             "type": "library"
         },
         {
@@ -108,7 +108,7 @@
         },
         {
             "name": "guzzlehttp/psr7",
-            "version": "2.13.6",
+            "version": "2.13.7",
             "type": "library"
         },
         {
@@ -123,17 +123,17 @@
         },
         {
             "name": "laravel/framework",
-            "version": "v12.74.0",
+            "version": "v12.76.0",
             "type": "library"
         },
         {
             "name": "laravel/prompts",
-            "version": "v0.3.28",
+            "version": "v0.3.29",
             "type": "library"
         },
         {
             "name": "laravel/reverb",
-            "version": "v1.14.0",
+            "version": "v1.15.0",
             "type": "library"
         },
         {
@@ -158,7 +158,7 @@
         },
         {
             "name": "league/commonmark",
-            "version": "2.10.10",
+            "version": "2.10.11",
             "type": "library"
         },
         {
@@ -188,12 +188,12 @@
         },
         {
             "name": "league/uri",
-            "version": "7.10.0",
+            "version": "7.10.1",
             "type": "library"
         },
         {
             "name": "league/uri-interfaces",
-            "version": "7.10.0",
+            "version": "7.10.1",
             "type": "library"
         },
         {
@@ -213,12 +213,12 @@
         },
         {
             "name": "mtdowling/jmespath.php",
-            "version": "2.10.0",
+            "version": "2.11.0",
             "type": "library"
         },
         {
             "name": "nesbot/carbon",
-            "version": "3.15.1",
+            "version": "3.15.2",
             "type": "library"
         },
         {
@@ -233,7 +233,7 @@
         },
         {
             "name": "nikic/php-parser",
-            "version": "v5.9.0",
+            "version": "v5.10.0",
             "type": "library"
         },
         {
@@ -393,17 +393,17 @@
         },
         {
             "name": "symfony/filesystem",
-            "version": "v7.4.24",
+            "version": "v7.4.25",
             "type": "library"
         },
         {
             "name": "symfony/finder",
-            "version": "v7.4.24",
+            "version": "v7.4.25",
             "type": "library"
         },
         {
             "name": "symfony/http-client",
-            "version": "v7.4.24",
+            "version": "v7.4.25",
             "type": "library"
         },
         {
@@ -413,12 +413,12 @@
         },
         {
             "name": "symfony/http-foundation",
-            "version": "v7.4.24",
+            "version": "v7.4.25",
             "type": "library"
         },
         {
             "name": "symfony/http-kernel",
-            "version": "v7.4.24",
+            "version": "v7.4.25",
             "type": "library"
         },
         {
@@ -428,7 +428,7 @@
         },
         {
             "name": "symfony/mailgun-mailer",
-            "version": "v7.4.24",
+            "version": "v7.4.25",
             "type": "symfony-mailer-bridge"
         },
         {
@@ -443,7 +443,7 @@
         },
         {
             "name": "symfony/polyfill-intl-grapheme",
-            "version": "v1.43.3",
+            "version": "v1.44.1",
             "type": "library"
         },
         {
@@ -458,7 +458,7 @@
         },
         {
             "name": "symfony/polyfill-mbstring",
-            "version": "v1.43.3",
+            "version": "v1.44.1",
             "type": "library"
         },
         {
@@ -468,7 +468,7 @@
         },
         {
             "name": "symfony/polyfill-php83",
-            "version": "v1.43.0",
+            "version": "v1.44.1",
             "type": "library"
         },
         {
@@ -508,7 +508,7 @@
         },
         {
             "name": "symfony/string",
-            "version": "v7.4.24",
+            "version": "v7.4.25",
             "type": "library"
         },
         {

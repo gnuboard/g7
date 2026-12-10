@@ -430,6 +430,8 @@
     "description": "Templates prefilled into the post body, per board. Only one template can be the default.",
     "requires_save": "Save the board first. Templates can be added after saving.",
     "empty": "No templates yet.",
+    "load_failed": "Could not load the templates. Please reload.",
+    "reload": "Reload",
     "add": "Add Template",
     "count": "Templates: {{current}} of {{max}}",
     "save_success": "Template saved.",

@@ -377,4 +377,45 @@ class PostTemplateFormDataTest extends BoardTestCase
             ->assertOk()
             ->assertJsonPath('data.content', '관리자 글쓰기 양식');
     }
+
+    /**
+     * 사용자 글쓰기에서도 운영자는 고르기가 꺼져 있어도 전량을 받는다 — 를 단정합니다.
+     *
+     * 「회원 양식 고르기」 는 회원에게 거는 설정이다. 운영자(그 게시판의 관리 권한자)는 관리자 글쓰기와 같이
+     * 사용자 글쓰기 화면에서도 양식을 고를 수 있어야 한다. 일반 회원은 종전대로 빈 목록이고, 수정 모드는 누구에게나 비운다.
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario case=template_form_12
+     *
+     * @effects template_form_12
+     */
+    #[Test]
+    public function 사용자_글쓰기에서도_운영자는_고르기가_꺼져_있어도_전량을_받는다(): void
+    {
+        $this->updateBoardSettings(['allow_post_template_choice' => false]);
+        $this->template(['is_default' => true, 'sort_order' => 0]);
+        $this->template(['name' => json_encode(['ko' => '둘째'], JSON_UNESCAPED_UNICODE), 'sort_order' => 1]);
+        $this->template(['name' => json_encode(['ko' => '꺼진 양식'], JSON_UNESCAPED_UNICODE), 'sort_order' => 2, 'is_active' => false]);
+
+        // 운영자 — 그 게시판의 관리 권한자가 사용자 화면의 글쓰기 권한도 가진 경우(실제 게시판의 기본 구성)
+        $slug = $this->board->slug;
+        $manager = $this->createAdminUser(["sirsoft-board.{$slug}.posts.read", "sirsoft-board.{$slug}.posts.write"]);
+        $this->resetPermissionMiddlewareCache();
+
+        $operator = $this->actingAs($manager)->getJson($this->userFormUrl());
+        $operator->assertOk();
+        $this->assertCount(2, $operator->json('data.post_templates'), '운영자에게는 사용 중인 양식이 전량 실려야 한다(꺼진 양식 제외).');
+
+        // 대조군 — 일반 회원은 설정을 따른다
+        $this->actingAs($this->member)->getJson($this->userFormUrl())
+            ->assertOk()
+            ->assertJsonPath('data.post_templates', []);
+
+        // 수정 모드는 운영자에게도 비운다 (쓰던 글을 양식으로 덮지 않는다)
+        $postId = $this->createTestPost(['user_id' => $manager->id, 'author_name' => null]);
+        $this->actingAs($manager)->getJson($this->userFormUrl('?post_id='.$postId))
+            ->assertOk()
+            ->assertJsonPath('data.post_templates', []);
+    }
 }

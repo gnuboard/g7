@@ -264,6 +264,60 @@ class ReplyOrderTest extends BoardTestCase
     }
 
     /**
+     * 글 보기의 답변글 모음도 게시판의 답변 순서를 따른다 — 를 단정합니다.
+     *
+     * 목록은 최신순인데 같은 글을 열면 답변이 등록순으로 나오면 설정 설명(「최근 답변 먼저」)과 어긋난다.
+     * 깊이 2 형제도 같은 방향이다.
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario case=reply_order_08
+     *
+     * @effects reply_order_08
+     */
+    #[Test]
+    public function 글_보기의_답변글_모음도_답변_순서를_따른다(): void
+    {
+        $parent = $this->createTestPost([
+            'user_id' => $this->member->id, 'author_name' => null,
+            'title' => 'p1', 'created_at' => now()->subMinutes(60),
+        ]);
+        $r1 = $this->createTestPost([
+            'user_id' => $this->member->id, 'author_name' => null,
+            'title' => 'r1', 'parent_id' => $parent, 'depth' => 1, 'created_at' => now()->subMinutes(50),
+        ]);
+        $this->createTestPost([
+            'user_id' => $this->member->id, 'author_name' => null,
+            'title' => 'r1-1', 'parent_id' => $r1, 'depth' => 2, 'created_at' => now()->subMinutes(40),
+        ]);
+        $this->createTestPost([
+            'user_id' => $this->member->id, 'author_name' => null,
+            'title' => 'r1-2', 'parent_id' => $r1, 'depth' => 2, 'created_at' => now()->subMinutes(30),
+        ]);
+        $this->createTestPost([
+            'user_id' => $this->member->id, 'author_name' => null,
+            'title' => 'r2', 'parent_id' => $parent, 'depth' => 1, 'created_at' => now()->subMinutes(20),
+        ]);
+
+        $detail = function () use ($parent): array {
+            $replies = $this->actingAs($this->member)
+                ->getJson("/api/modules/sirsoft-board/boards/{$this->board->slug}/posts/{$parent}")
+                ->assertOk()
+                ->json('data.replies') ?? [];
+
+            $nested = collect($replies)->firstWhere('title', 'r1')['replies'] ?? [];
+
+            return [array_column($replies, 'title'), array_column($nested, 'title')];
+        };
+
+        $this->updateBoardSettings(['reply_order' => 'oldest']);
+        $this->assertSame([['r1', 'r2'], ['r1-1', 'r1-2']], $detail());
+
+        $this->updateBoardSettings(['reply_order' => 'newest']);
+        $this->assertSame([['r2', 'r1'], ['r1-2', 'r1-1']], $detail());
+    }
+
+    /**
      * 원글 정렬이 오름차순이어도 답변 방향은 따로다 — 를 단정합니다.
      *
      * @return void 반환값 없음

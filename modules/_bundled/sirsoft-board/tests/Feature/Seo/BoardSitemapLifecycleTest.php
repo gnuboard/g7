@@ -18,6 +18,7 @@ use Modules\Sirsoft\Board\Listeners\SeoBoardRegenerateListener;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Seo\BoardSitemapContributor;
+use Modules\Sirsoft\Board\Services\BoardPermissionService;
 use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Tests\BoardTestCase;
 
@@ -201,6 +202,67 @@ class BoardSitemapLifecycleTest extends BoardTestCase
             $this->indexedPostIds($this->board),
             '비회원이 읽을 수 없는 게시판의 글이 재활성화로 색인됐습니다.'
         );
+    }
+
+    /**
+     * 게시판 쪽에서 읽기 권한을 바꿔도 글 주소 색인이 따라간다 — 비회원을 빼면 걷어 내고, 다시 주면 되살린다.
+     *
+     * 글 색인 재정렬이 코어 역할 관리의 훅에만 걸려 있으면, 게시판 수정 화면(과 일괄 적용)에서 비회원 읽기를 빼도
+     * 게시판 주소만 빠지고 글 주소는 사이트맵에 남는다. 게시판 권한 저장 경로가 같은 처리를 부른다.
+     *
+     * @scenario lifecycle=board_permission_change
+     *
+     * @effects board_permission_change_resyncs_post_index
+     *
+     * @return void 반환값 없음
+     */
+    public function test_changing_read_roles_from_the_board_side_resyncs_post_index(): void
+    {
+        $service = app(BoardPermissionService::class);
+        $public = [$this->posts['public_a'], $this->posts['public_b']];
+        sort($public);
+        $this->assertSame($public, $this->indexedPostIds($this->board), '전제 — 공개 글 둘이 색인돼 있다.');
+
+        // 게시판 수정 화면이 보내는 모양으로 비회원을 뺀다
+        $service->updateBoardPermissions($this->board->fresh(), ['posts_read' => ['roles' => ['admin', 'user']]]);
+
+        $this->assertSame([], $this->indexedPostIds($this->board), '비회원 읽기를 빼면 그 게시판의 글 주소가 색인에서 빠져야 한다.');
+        Bus::assertDispatched(GenerateSitemapJob::class);
+        $this->assertNotSame([], $this->indexedPostIds($this->otherBoard), '다른 게시판의 색인은 건드리지 않는다(대조군).');
+
+        // 다시 주면 공개 글만 돌아온다
+        $service->updateBoardPermissions($this->board->fresh(), ['posts_read' => ['roles' => ['admin', 'user', 'guest']]]);
+
+        $this->assertSame($public, $this->indexedPostIds($this->board), '비회원 읽기를 다시 주면 공개 글 주소가 돌아와야 한다.');
+    }
+
+    /**
+     * 게시판 행을 건드리지 않는 권한 변경(일괄 적용)에서도 게시판 주소 색인이 따라간다.
+     *
+     * 게시판 수정 화면은 게시판 행을 함께 저장해 게시판 주소가 그때 다시 판정되지만, 「저장 및 적용」(일괄 적용)은
+     * 역할-권한 행만 맞춘다. 그 경로에서 게시판 주소가 남으면 비회원이 읽을 수 없는 게시판의 주소가 사이트맵에 실린다.
+     *
+     * @scenario lifecycle=board_permission_change
+     *
+     * @effects board_permission_change_resyncs_board_row
+     *
+     * @return void 반환값 없음
+     */
+    public function test_changing_read_roles_without_touching_the_board_row_resyncs_board_url(): void
+    {
+        $service = app(BoardPermissionService::class);
+        $boardId = (string) $this->board->id;
+        $this->assertSame(1, $this->rowCount('board', $boardId), '전제 — 게시판 주소가 색인돼 있다.');
+
+        // 일괄 적용이 부르는 모양(선택한 키만) — 게시판 수정 훅(board.after_update)은 나지 않는다
+        $service->updateBoardPermissions($this->board->fresh(), ['posts.read' => ['roles' => ['admin', 'user']]], ['posts.read']);
+
+        $this->assertSame(0, $this->rowCount('board', $boardId), '비회원 읽기를 빼면 게시판 주소도 색인에서 빠져야 한다.');
+        $this->assertSame([], $this->indexedPostIds($this->board));
+
+        $service->updateBoardPermissions($this->board->fresh(), ['posts.read' => ['roles' => ['admin', 'user', 'guest']]], ['posts.read']);
+
+        $this->assertSame(1, $this->rowCount('board', $boardId), '비회원 읽기를 다시 주면 게시판 주소가 돌아와야 한다.');
     }
 
     /**

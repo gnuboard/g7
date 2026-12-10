@@ -53,9 +53,10 @@
                 "name": "Button",
                 "actions": [
                     {
-                        "comment": "삭제 실행. 끝나면 저장소 현황을 다시 받아 표가 0 행으로 되맞춰진다.",
+                        "comment": "삭제 실행. 끝나면 저장소 현황을 다시 받아 표가 0 행으로 되맞춰진다. 진행 표식이 서 있으면 물러난다 — 단추의 잠금은 화면이 다시 그려진 뒤에야 걸려, 그 전에 들어온 두 번째 누름이 같은 요청을 한 번 더 보낸다.",
                         "type": "click",
                         "handler": "sequence",
+                        "if": "{{!_global.analyticsPurging}}",
                         "actions": [
                             {
                                 "handler": "setState",

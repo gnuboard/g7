@@ -8,10 +8,15 @@ use App\Support\SensitiveSettingMask;
 use App\Support\SiteUrl;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Plugins\Sirsoft\Sso\Contracts\ProtocolDriverInterface;
 use Plugins\Sirsoft\Sso\Exceptions\SsoException;
 use Plugins\Sirsoft\Sso\Models\IdentityProvider;
+use Plugins\Sirsoft\Sso\Repositories\Contracts\ScimGroupRepositoryInterface;
+use Plugins\Sirsoft\Sso\Repositories\Contracts\SsoRoleGrantRepositoryInterface;
+use Plugins\Sirsoft\Sso\Repositories\Contracts\SsoSessionRepositoryInterface;
+use Plugins\Sirsoft\Sso\Repositories\Contracts\SsoUserAttributeRepositoryInterface;
 use Plugins\Sirsoft\Sso\Repositories\Policy\Contracts\AdminIdpRepositoryInterface;
 use Plugins\Sirsoft\Sso\Repositories\Policy\Contracts\AdminLogRepositoryInterface;
 use Plugins\Sirsoft\Sso\Services\LoginFlowService;
@@ -49,6 +54,10 @@ class IdpAdminService
      * @param  ProtocolRegistry  $registry  프로토콜 레지스트리
      * @param  PolicyService  $policy  정책 (W34 토큰 회수)
      * @param  LoginFlowService  $flow  브라우저 테스트 시작 티켓
+     * @param  ScimGroupRepositoryInterface  $groups  SCIM 그룹 저장소 (IdP 삭제 정리)
+     * @param  SsoRoleGrantRepositoryInterface  $grants  역할 매핑 기록 저장소 (IdP 삭제 정리)
+     * @param  SsoUserAttributeRepositoryInterface  $attributes  추가 속성 저장소 (IdP 삭제 정리)
+     * @param  SsoSessionRepositoryInterface  $sessions  세션 저장소 (IdP 삭제 정리)
      */
     public function __construct(
         private readonly AdminIdpRepositoryInterface $idps,
@@ -56,6 +65,10 @@ class IdpAdminService
         private readonly ProtocolRegistry $registry,
         private readonly PolicyService $policy,
         private readonly LoginFlowService $flow,
+        private readonly ScimGroupRepositoryInterface $groups,
+        private readonly SsoRoleGrantRepositoryInterface $grants,
+        private readonly SsoUserAttributeRepositoryInterface $attributes,
+        private readonly SsoSessionRepositoryInterface $sessions,
     ) {}
 
     /**
@@ -250,6 +263,9 @@ class IdpAdminService
     /**
      * IdP 를 지웁니다 — 연결이 남아 있으면 거절한다(연결을 먼저 해제하거나 IdP 를 끈다).
      *
+     * IdP 를 가리키는 표에 연쇄 삭제가 없다 — 로그인 한 번이면 세션 기록이 남아 IdP 행을 붙잡으므로, 연결이 없으면 SCIM 그룹, 역할 기록,
+     * 추가 속성, 세션 기록을 같은 트랜잭션에서 먼저 지운다. 회원이 가진 역할과 로그인 시도 이력은 남는다.
+     *
      * @param  int  $id  IdP ID
      * @return void 반환값 없음
      *
@@ -265,7 +281,16 @@ class IdpAdminService
         }
 
         $this->audit('sso.idp_deleted', $idp, []);
-        $this->idps->delete($idp);
+
+        DB::transaction(function () use ($idp) {
+            $idpId = (int) $idp->id;
+
+            $this->groups->deleteForIdp($idpId);
+            $this->grants->deleteForIdp($idpId);
+            $this->attributes->deleteForIdp($idpId);
+            $this->sessions->deleteForIdp($idpId);
+            $this->idps->delete($idp);
+        });
     }
 
     /**

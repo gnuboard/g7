@@ -91,7 +91,7 @@
                             "name": "TagInput",
                             "actions": [
                                 {
-                                    "comment": "운영자 후보 찾기 — 타이핑마다 부르면 요청이 쏟아지므로 300ms 쉬었다 보낸다. 결과는 지역 상태에 따로 담아, 이미 고른 사람과 합쳐 선택지를 만든다(합치지 않으면 검색 결과가 바뀔 때 고른 사람의 이름표가 사라진다).\n              검색칸을 지우거나 공백만 적으면 부르지 않는다 — 회원 목록 API 는 빈 필터 값을 지우고 전체 회원을 돌려주므로, 다른 회원 검색 칸과 같이 검색어 없는 조회는 보내지 않는다",
+                                    "comment": "운영자 후보 찾기 — 타이핑마다 부르면 요청이 쏟아지므로 300ms 쉬었다 보낸다. 결과는 지역 상태에 따로 담아, 이미 고른 사람과 합쳐 선택지를 만든다(합치지 않으면 검색 결과가 바뀔 때 고른 사람의 이름표가 사라진다).\n              검색칸을 지우거나 공백만 적으면 부르지 않는다 — 회원 목록 API 는 빈 필터 값을 지우고 전체 회원을 돌려주므로, 다른 회원 검색 칸과 같이 검색어 없는 조회는 보내지 않는다.\n              결과와 함께 「그 결과를 부른 검색어」(`managerSearchTerm`)를 담아 칸에 넘긴다 — 칸은 입력칸의 검색어와 같은 검색어의 결과만 보이고, 아직 없으면 받는 중으로 보인다(응답 전에 이전 검색의 사람이 선택지에 남지 않게). 고르면 결과와 함께 비운다",
                                     "event": "onInputChange",
                                     "handler": "apiCall",
                                     "target": "/api/admin/users",
@@ -110,13 +110,15 @@
                                     "onSuccess": {
                                         "handler": "setState",
                                         "params": {
-                                            "managerSearchResults": "{{result.data?.data ?? []}}"
+                                            "managerSearchResults": "{{result.data?.data ?? []}}",
+                                            "managerSearchTerm": "{{String($event.target.value ?? '')}}"
                                         }
                                     },
                                     "onError": {
                                         "handler": "setState",
                                         "params": {
-                                            "managerSearchResults": []
+                                            "managerSearchResults": [],
+                                            "managerSearchTerm": "{{String($event.target.value ?? '')}}"
                                         }
                                     }
                                 },
@@ -128,6 +130,7 @@
                                         "target": "local",
                                         "hasChanges": true,
                                         "managerSearchResults": [],
+                                        "managerSearchTerm": "",
                                         "form": {
                                             "board_manager_ids": "{{$event.target.value ?? []}}",
                                             "board_managers": "{{ [...(_local.form?.board_managers ?? []), ...(_local.managerSearchResults ?? [])].filter(u => ($event.target.value ?? []).includes(u.uuid)).filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i) }}"
@@ -136,6 +139,7 @@
                                 }
                             ],
                             "props": {
+                                "searchResultsFor": "{{_local.managerSearchTerm ?? ''}}",
                                 "value": "{{_local.form?.board_manager_ids ?? []}}",
                                 "options": "{{ [...(_local.form?.board_managers ?? []), ...(_local.managerSearchResults ?? [])].filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i).map(u => ({ value: u.uuid, label: u.name + ' (' + u.email + ')' })) }}",
                                 "placeholder": "$t:sirsoft-board.admin.form.permissions.search_placeholder",
@@ -211,13 +215,15 @@
                                     "onSuccess": {
                                         "handler": "setState",
                                         "params": {
-                                            "stepSearchResults": "{{result.data?.data ?? []}}"
+                                            "stepSearchResults": "{{result.data?.data ?? []}}",
+                                            "stepSearchTerm": "{{String($event.target.value ?? '')}}"
                                         }
                                     },
                                     "onError": {
                                         "handler": "setState",
                                         "params": {
-                                            "stepSearchResults": []
+                                            "stepSearchResults": [],
+                                            "stepSearchTerm": "{{String($event.target.value ?? '')}}"
                                         }
                                     }
                                 },
@@ -229,6 +235,7 @@
                                         "target": "local",
                                         "hasChanges": true,
                                         "stepSearchResults": [],
+                                        "stepSearchTerm": "",
                                         "form": {
                                             "board_step_ids": "{{$event.target.value ?? []}}",
                                             "board_steps": "{{ [...(_local.form?.board_steps ?? []), ...(_local.stepSearchResults ?? [])].filter(u => ($event.target.value ?? []).includes(u.uuid)).filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i) }}"
@@ -237,6 +244,7 @@
                                 }
                             ],
                             "props": {
+                                "searchResultsFor": "{{_local.stepSearchTerm ?? ''}}",
                                 "value": "{{_local.form?.board_step_ids ?? []}}",
                                 "options": "{{ [...(_local.form?.board_steps ?? []), ...(_local.stepSearchResults ?? [])].filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i).map(u => ({ value: u.uuid, label: u.name + ' (' + u.email + ')' })) }}",
                                 "placeholder": "$t:sirsoft-board.admin.form.permissions.search_placeholder",

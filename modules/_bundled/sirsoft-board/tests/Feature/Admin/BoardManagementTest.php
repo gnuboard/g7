@@ -883,6 +883,60 @@ class BoardManagementTest extends ModuleTestCase
     }
 
     /**
+     * 업로드를 끈 채 만들어 확장자가 비어 있는 게시판도, 수정 화면에서 업로드를 켜면 그대로 저장된다.
+     *
+     * 업로드가 꺼져 있으면 확장자는 저장하지 않는다(NULL). 수정 폼이 그 빈 값을 그대로 실으면 업로드를
+     * 켜는 순간 「확장자 1개 이상」 규칙에 막혀, 같이 바꾼 다른 설정까지 저장되지 않는다. 폼 데이터는
+     * 새 게시판 등록 폼과 같이 「게시판 기본 설정」의 확장자를 채워 준다.
+     *
+     * @scenario case=upload_disabled_extensions_null
+     *
+     * @effects edit_form_fills_default_extensions_when_stored_value_is_empty
+     *
+     * @return void 반환값 없음
+     */
+    public function test_enabling_upload_on_a_board_with_empty_extensions_saves_with_defaults(): void
+    {
+        config(['g7_settings.modules.sirsoft-board.basic_defaults.allowed_extensions' => ['jpg', 'png', 'pdf']]);
+
+        $slug = 'test-upl-'.substr(md5(microtime()), 0, 8);
+
+        $this->actingAs($this->adminUser)
+            ->postJson('/api/modules/sirsoft-board/admin/boards', [
+                'name' => ['ko' => '업로드 나중에 켜기', 'en' => 'Enable Upload Later'],
+                'slug' => $slug,
+                'type' => 'basic',
+                'show_view_count' => true,
+                'use_report' => false,
+                'use_file_upload' => false,
+                'allowed_extensions' => ['jpg', 'png', 'pdf'],
+                'board_manager_ids' => [$this->adminUser->uuid],
+            ])->assertStatus(201);
+
+        $board = Board::where('slug', $slug)->firstOrFail();
+        $this->assertNull($board->getRawOriginal('allowed_extensions'), '전제 — 업로드를 끈 채 만들면 확장자는 저장되지 않는다.');
+
+        $payload = $this->actingAs($this->adminUser)
+            ->getJson('/api/modules/sirsoft-board/admin/boards/form-data?board_slug='.$slug)
+            ->assertStatus(200)
+            ->json('data');
+
+        $this->assertSame(['jpg', 'png', 'pdf'], $payload['allowed_extensions'], '저장값이 비어 있으면 폼에는 기본 확장자가 실려야 한다.');
+
+        // 운영자가 스위치만 켜고 저장한다
+        $payload['use_file_upload'] = true;
+
+        $response = $this->actingAs($this->adminUser)
+            ->putJson("/api/modules/sirsoft-board/admin/boards/{$slug}", $payload);
+
+        $response->assertStatus(200, '업로드 켜기 저장 실패: '.json_encode($response->json(), JSON_UNESCAPED_UNICODE));
+
+        $board->refresh();
+        $this->assertTrue((bool) $board->use_file_upload);
+        $this->assertSame(['jpg', 'png', 'pdf'], $board->allowed_extensions);
+    }
+
+    /**
      * 무변경 저장 회귀 대상 게시판 속성.
      *
      * @return array<string, array{array<string, mixed>}> 게시판 속성

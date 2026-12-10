@@ -118,7 +118,7 @@ chmod -R ug+rwX storage bootstrap/cache
 ls -ld public/storage
 #    d (디렉토리) 이면 storage:link 가 「already exists」만 내고 건너뛴다(--force 도 링크만 지운다).
 #    지우지 말고 시각을 붙인 이름으로 옮긴 뒤 링크를 만든다
-mv -T public/storage public/storage.broken-$(date +%Y%m%d%H%M%S)
+mv -T public/storage public/storage.broken.$(date +%Y%m%d%H%M%S)
 php artisan storage:link
 
 # 3) 확장 오토로드 다시 만들기 — 경로가 바뀌었으므로 반드시
@@ -201,4 +201,4 @@ php artisan queue:restart
 | 옮기자마자 500 — 로그에 옛 서버 경로가 보인다 | `bootstrap/cache/config.php`·`routes-v7.php` 를 복사해 왔다. `config:clear` → `config:cache` → `route:cache` |
 | 계속 HTTPS 로 되돌아가 접속이 안 된다 | `security.json` 의 `force_https`, 프록시 뒤라면 `TRUSTED_PROXIES` |
 | 관리자만 403 | `security.json` 의 관리자 IP 제한 |
-| 이미지가 깨진다 | `ls -ld public/storage` 가 `d` 로 시작하면 디렉토리라 `storage:link` 가 건너뛴다 — `mv -T public/storage public/storage.broken-<시각>` 뒤 `php artisan storage:link`. 그다음 `storage/app/public` 권한, `general.json` 의 `asset_url_mode` |
+| 이미지가 깨진다 | `ls -ld public/storage` 가 `d` 로 시작하면 디렉토리라 `storage:link` 가 건너뛴다 — `mv -T public/storage public/storage.broken.<시각>` 뒤 `php artisan storage:link`. 그다음 `storage/app/public` 권한, `general.json` 의 `asset_url_mode` |

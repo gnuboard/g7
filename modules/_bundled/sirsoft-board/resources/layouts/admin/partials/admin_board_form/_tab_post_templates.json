@@ -351,6 +351,54 @@
                             ]
                         },
                         {
+                            "comment": "목록을 받지 못했을 때 — 「아직 없음」 과 구분해 알리고 다시 받게 한다. 받지 못한 값을 0개로 보이면 양식이 가득 찬 게시판에서 추가를 눌러 본 뒤에야 알게 된다.",
+                            "id": "post_templates_load_failed",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{!!_dataSourceErrors?.postTemplates}}",
+                            "props": {
+                                "data-testid": "board-form-post-templates-load-failed",
+                                "role": "alert",
+                                "className": "board-flex-between board:gap-2 board:rounded-lg board:border board:border-red-200 board:dark:border-red-800 board:bg-red-50 board:dark:bg-red-900/20 board:px-4 board:py-3"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "board:text-sm board:text-red-700 board:dark:text-red-300"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.form.post_templates.load_failed"
+                                },
+                                {
+                                    "id": "post_templates_reload_btn",
+                                    "type": "basic",
+                                    "name": "Button",
+                                    "actions": [
+                                        {
+                                            "type": "click",
+                                            "handler": "refetchDataSource",
+                                            "params": {
+                                                "dataSourceId": "postTemplates"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "data-testid": "board-form-post-templates-reload",
+                                        "type": "button",
+                                        "className": "board-btn board-btn-sm"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:sirsoft-board.admin.form.post_templates.reload"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
                             "comment": "빈 목록 — 표 머리만 남으면 「불러오지 못한 것」과 「아직 없는 것」이 구분되지 않는다",
                             "id": "post_templates_empty",
                             "type": "basic",
@@ -413,7 +461,7 @@
                                     "props": {
                                         "data-testid": "board-form-post-template-add",
                                         "type": "button",
-                                        "disabled": "{{_computed.isReadOnly || (postTemplates?.data?.items ?? []).length >= (postTemplates?.data?.max ?? 20)}}",
+                                        "disabled": "{{_computed.isReadOnly || !postTemplates?.data || (postTemplates?.data?.items ?? []).length >= (postTemplates?.data?.max ?? 20)}}",
                                         "className": "board-btn board-btn-primary"
                                     },
                                     "children": [

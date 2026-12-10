@@ -4,11 +4,12 @@ namespace Modules\Sirsoft\Board\Services;
 
 use App\Extension\HookManager;
 use App\Seo\HtmlSanitizer;
+use App\Support\SiteUrl;
+use Illuminate\Database\Eloquent\Collection;
 use Modules\Sirsoft\Board\Feed\BoardRssXmlRenderer;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
-use App\Support\SiteUrl;
 use Modules\Sirsoft\Board\Support\BoardFeedUrl;
 use Modules\Sirsoft\Board\Support\BoardScreenUrl;
 
@@ -115,9 +116,9 @@ class BoardFeedService
      *
      * @param  array<int, int>  $boardIds  대상 게시판 ID
      * @param  int  $limit  항목 수 상한
-     * @return \Illuminate\Database\Eloquent\Collection<int, Post> 글 목록 (최신순)
+     * @return Collection<int, Post> 글 목록 (최신순)
      */
-    private function fetchPosts(array $boardIds, int $limit): \Illuminate\Database\Eloquent\Collection
+    private function fetchPosts(array $boardIds, int $limit): Collection
     {
         return $this->postRepository->getPublishedForFeed($boardIds, $limit);
     }
@@ -129,7 +130,7 @@ class BoardFeedService
      * @param  string  $link  채널 링크
      * @param  string  $description  채널 설명
      * @param  string|null  $selfUrl  이 피드의 정식 주소
-     * @param  \Illuminate\Database\Eloquent\Collection<int, Post>  $posts  글 목록
+     * @param  Collection<int, Post>  $posts  글 목록
      * @param  array<int, Board>  $boards  게시판 ID → 게시판 (본문 포함 설정·링크 조립에 쓴다)
      * @param  string  $fingerprint  설정 지문 (ETag 에 섞어 설정 변경을 반영한다)
      * @return array{xml: string, etag: string, last_modified: ?\DateTimeInterface, cache_ttl: int} 조립 결과
@@ -139,7 +140,7 @@ class BoardFeedService
         string $link,
         string $description,
         ?string $selfUrl,
-        \Illuminate\Database\Eloquent\Collection $posts,
+        Collection $posts,
         array $boards,
         string $fingerprint,
     ): array {
@@ -200,11 +201,13 @@ class BoardFeedService
     /**
      * 본문을 피드에 실을 모양으로 정화합니다.
      *
-     * 회원이 쓴 HTML 을 그대로 실으면 리더가 스크립트·프레임을 그린다 — 코어 정화기를 거친다.
+     * 돌려주는 값은 언제나 **HTML 조각**이다 — 리더는 `<description>` 을 XML 로 푼 뒤 HTML 로 그린다.
+     * 회원이 쓴 HTML 을 그대로 실으면 리더가 스크립트·프레임을 그리므로 코어 정화기를 거치고,
+     * 평문(과 자르면서 평문으로 바꾼 본문)은 HTML 이스케이프해 태그 모양 글자가 글자로만 보이게 한다.
      *
      * @param  Post  $post  대상 글
-     * @param  int  $maxLength  본문 길이 상한 (0 이면 제한 없음)
-     * @return string 정화된 본문
+     * @param  int  $maxLength  본문 길이 상한 (0 이면 제한 없음. 말줄임표 포함, 보이는 글자 기준)
+     * @return string 정화된 본문 (HTML 조각)
      */
     private function renderBody(Post $post, int $maxLength): string
     {
@@ -218,11 +221,12 @@ class BoardFeedService
 
         // 상한이 0 이면 전문을 싣는다(운영자가 「제한 없음」을 고른 경우).
         //
-        // 평문은 **escape 하지 않는다** — 본문은 `<description>` 의 CDATA 구역에 들어가고, CDATA 안에서는
-        // 파서가 엔티티를 풀지 않는다. 여기서 `e()` 를 걸면 리더 화면에 `&quot;`·`&amp;` 가 글자로 보인다
-        // (2026-12-01 라이브 실측: `오류 메시지: &quot;결제 처리…`). `]]>` 차단은 XML 조립기 몫이다.
+        // 평문도 **HTML 이스케이프한다**. CDATA 는 XML 이스케이프를 대신할 뿐이고, 리더는 그 안의 문자열을
+        // HTML 로 읽는다 — 이스케이프하지 않으면 평문 글에 적은 `<script>`·`<img onerror>` 가 리더·수집기에서
+        // 태그로 살아난다. 한 번만 걸면 리더 화면에는 따옴표·`&` 가 원문대로 보인다. 줄바꿈은 `<br>` 로 남긴다.
+        // `]]>` 차단은 XML 조립기 몫이다.
         if ($maxLength === 0) {
-            return $isHtml ? $this->absolutizeAssets(app(HtmlSanitizer::class)->sanitize($content)) : $content;
+            return $isHtml ? $this->absolutizeAssets(app(HtmlSanitizer::class)->sanitize($content)) : nl2br(e($content));
         }
 
         // 자를 때는 **태그를 걷어내고 평문으로** 센다. HTML 을 글자 수로 자르면 열린 태그가 끊겨
@@ -234,12 +238,14 @@ class BoardFeedService
         // 연속 공백·줄바꿈은 한 칸으로 — 요약에서 빈 줄이 글자 수를 먹지 않게 한다.
         $plain = (string) preg_replace('/\s+/u', ' ', $plain);
 
+        // 글자 수는 이스케이프 **전** 평문으로 세고(리더에 보이는 글자 수), 싣기 직전에 이스케이프한다.
+        // HTML 본문도 엔티티를 풀어 센 평문이라, 그대로 실으면 `&lt;img …&gt;` 로 적은 글자가 태그로 되살아난다.
         if (mb_strlen($plain, 'UTF-8') <= $maxLength) {
-            return $plain;
+            return e($plain);
         }
 
-        // 자른 뒤 말줄임표를 붙인다. 말줄임표는 상한 **안쪽**에 들어간다.
-        return rtrim(mb_substr($plain, 0, $maxLength, 'UTF-8')).'…';
+        // 말줄임표는 상한 **안쪽**에 들어간다 — 상한보다 한 글자 덜 자르고 붙인다.
+        return e(rtrim(mb_substr($plain, 0, max($maxLength - 1, 0), 'UTF-8')).'…');
     }
 
     /**

@@ -67,6 +67,33 @@ interface ActionNameRepositoryInterface
     public function deleteUnreferencedByNames(string $type, array $names): int;
 
     /**
+     * 주소 사전 행 중 주어진 조각이 들었고 호출측 판정을 통과한 것을 찾습니다.
+     *
+     * 검색어 삭제가 「그 검색어를 질의 값으로 실은 주소」를 고르는 데 쓴다. 주소는 경로와 다른 질의가 제각각이라
+     * 해시로는 찾을 수 없어 글자 그대로 찾는다 — `$fragments` 중 하나와 `$markers` 중 하나가 모두 든 주소를
+     * 나눠 읽으면서 `$accept` 가 참인 것만 남긴다. 짧은 검색어(「a」·「1」)는 조각이 거의 모든 주소에 들어 있으므로,
+     * 후보를 한꺼번에 모으지 않고 읽는 자리에서 걸러 메모리에는 맞는 주소만 남는다.
+     *
+     * @param  array<int, string>  $fragments  찾을 조각 목록 (저장 형태로 인코딩된 값) — 하나라도 들어야 한다
+     * @param  array<int, string>  $markers  함께 들어야 하는 조각 목록 (예: `q=`) — 비면 이 조건을 걸지 않는다
+     * @param  \Closure(string): bool  $accept  주소를 받아 남길지 판정
+     * @return array<int, string> 사전 행 ID => 이름
+     */
+    public function findUrlNamesContaining(array $fragments, array $markers, \Closure $accept): array;
+
+    /**
+     * 그 종류의 사전 행 중 아무도 가리키지 않는 것을 ID 로 지웁니다.
+     *
+     * 원장(`analytics_actions`)·집계(`analytics_dimension_stats`)·방문의 진입/이탈 주소가 아직 가리키는
+     * 행은 건너뜁니다 — 가리키는 행이 남은 사전을 지우면 그 행의 이름이 끊깁니다.
+     *
+     * @param  string  $type  이름 종류 (url, title, download, outlink, search)
+     * @param  array<int, int>  $ids  지울 사전 행 ID 목록
+     * @return int 지운 행 수
+     */
+    public function deleteUnreferencedByIds(string $type, array $ids): int;
+
+    /**
      * 그 종류의 사전 행 중 아무 집계·원장도 가리키지 않는 고아 행을 지웁니다.
      *
      * 보존일 정리가 집계를 지운 뒤, 그 집계만 가리키던 사전 행을 함께 걷어냅니다.

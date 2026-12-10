@@ -1,0 +1,18 @@
+feature: 마이페이지 「내가 쓴 댓글」 — 블라인드된 내 댓글 표시
+
+description: |
+  「내가 쓴 댓글」 응답 행에는 댓글의 상태(`status`·`is_blinded`)가 실린다. 본인 화면이라 원문도 함께 온다.
+  화면 행이 그 값을 쓰지 않아 숨김 처리된 댓글이 일반 댓글과 구별되지 않았다. 게시판 목록의 블라인드 글과 같은 꼴
+  (눈 가림 아이콘, 흐린 글자)에 「블라인드」 글자 배지를 더해 구별한다.
+
+axes:
+  comment_state: [published, blinded]
+
+exclusions:
+  - { comment_state: published, reason: "일반 댓글 행은 종전 그대로다 — 배지 조건(is_blinded)이 거짓이라 그려지지 않는 것을 같은 시험의 조건식 단언이 잰다" }
+
+effects:
+  - my_blinded_comment_row_is_marked
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/mypage-board-comments-blinded.test.ts

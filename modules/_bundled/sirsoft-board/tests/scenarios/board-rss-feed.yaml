@@ -33,7 +33,7 @@ effects:
   - rss_include_content_toggles_description
   - rss_escapes_special_characters
   - rss_content_length_truncates_with_ellipsis   # 본문 길이 상한이 평문 기준으로 자르고 말줄임표를 붙인다 (0 이면 전문)
-  - rss_body_is_not_double_escaped_inside_cdata   # CDATA 안 평문 본문을 또 escape 하지 않는다 (리더에 &quot; 가 글자로 보임)
+  - rss_plain_body_is_html_escaped               # 평문 본문은 HTML 이스케이프를 한 번 걸어 CDATA 에 싣는다 (태그 모양 글자가 리더에서 살아나지 않고, 따옴표는 원문대로 보인다)
   - rss_body_assets_are_absolutized             # 본문 안 뿌리 상대 주소를 절대 주소로 바꾼다 (리더에서 이미지가 깨지지 않게)
   - rss_channel_declares_generator               # 채널에 생성기 표기가 있다
   - rss_etag_304

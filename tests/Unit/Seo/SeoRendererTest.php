@@ -279,6 +279,61 @@ class SeoRendererTest extends TestCase
     }
 
     /**
+     * 일시 장애로 받지 못한 데이터 소스 id 는 렌더 문맥(`_global.seoDegradedSources`)에도 실린다 — 레이아웃이 「받지 못함」을
+     * 「없음」과 구분해, 받지 못한 판정에 기대는 링크를 봇 화면에 내지 않을 수 있다.
+     *
+     * @scenario entry=render_request
+     *
+     * @effects renderer_exposes_degraded_sources_to_layout_context
+     *
+     * @return void 반환값 없음
+     */
+    public function test_render_exposes_degraded_data_sources_to_the_layout_context(): void
+    {
+        foreach ([['product']] as $degraded) {
+            $request = Request::create('/products/17');
+
+            $this->setupRouteResolver('/products/17', [
+                'templateIdentifier' => 'sirsoft-user_basic',
+                'layoutName' => 'shop/show',
+                'storedLayoutName' => 'sirsoft-ecommerce.shop/show',
+                'routeParams' => ['id' => '17'],
+                'moduleIdentifier' => 'sirsoft-ecommerce',
+                'routeMeta' => [],
+            ]);
+
+            $this->layoutService
+                ->shouldReceive('getLayout')
+                ->once()
+                ->andReturn($this->buildMergedLayout(
+                    seoEnabled: true,
+                    seoDataSources: ['product'],
+                    components: [['component' => 'Div', 'props' => ['text' => '상품 상세']]],
+                    toggleSetting: '$module_settings:seo.seo_product_detail',
+                ));
+            config()->set('g7_settings.modules.sirsoft-ecommerce.seo.seo_product_detail', true);
+
+            $this->dataSourceResolver->shouldReceive('resolve')->once()->andReturn(['product' => []]);
+            $this->dataSourceResolver->shouldReceive('degradedDataSources')->andReturn($degraded);
+            $this->metaResolver->shouldReceive('resolve')->once()->andReturn($this->buildMetaResult(title: '상품 상세', description: ''));
+
+            $seen = null;
+            $this->htmlMapper->shouldReceive('render')->once()->andReturnUsing(function ($components, $context) use (&$seen) {
+                $seen = $context['_global']['seoDegradedSources'] ?? 'missing';
+
+                return '<div>상품 상세</div>';
+            });
+
+            $viewMock = Mockery::mock(\Illuminate\View\View::class);
+            $viewMock->shouldReceive('render')->once()->andReturn('<html><title>상품 상세</title></html>');
+            View::shouldReceive('make')->once()->andReturn($viewMock);
+
+            $this->assertNotNull($this->renderer->render($request));
+            $this->assertSame($degraded, $seen);
+        }
+    }
+
+    /**
      * meta.seo.enabled=false일 때 null을 반환합니다.
      *
      * @effects renderer_render_returns_null_when_seo_disabled

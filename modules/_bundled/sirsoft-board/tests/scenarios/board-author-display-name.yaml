@@ -53,6 +53,8 @@ effects:
   - board_recent_posts_member_author_filled
   - admin_list_uses_admin_area
   - admin_real_name_only_with_member_read_permission
+  - admin_new_list_carries_email_and_real_name
+  - user_new_list_never_carries_email_or_real_name
   - admin_real_name_omitted_when_same_as_display_name
   - admin_list_ignores_board_setting
   - post_list_display_name_query_count_stable

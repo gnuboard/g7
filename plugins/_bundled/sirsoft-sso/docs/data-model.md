@@ -46,7 +46,7 @@
 <!-- @intent START -->
 연결 키는 `sso_accounts` 의 (`idp_id`, `subject`) UNIQUE 이고, 한 회원은 IdP 마다 연결 하나(`idp_id`, `user_id` UNIQUE)입니다. `subject`, `scim_external_id`, `sso_scim_groups.external_id` 는 `utf8mb4_bin` 입니다 — 대소문자만 다른 두 신원이 한 회원에 묶이지 않게.
 
-회원 FK 와 연결 FK 에 CASCADE 를 두지 않습니다. 회원 탈퇴(`core.user.after_withdraw`, 익명화 뒤)와 삭제(`core.user.before_delete`) 때 `CleanProvisioningDataOnUserLeave`(우선순위 40)가 속성, 역할 기록, 세션, 그룹 소속을 먼저 지우고 `CleanSsoAccountsOnUserLeave`(50)가 연결을 지웁니다. `sso_login_attempts`, `sso_scim_events` 는 이력이라 회원 FK 가 없고, 보존일이 지나면 `sirsoft-sso:prune` 이 지웁니다. `sso_scim_events` 는 요청 본문을 저장하지 않습니다(메서드, 자원, 대상 id, 상태, 오류 코드만).
+회원 FK 와 연결 FK 에 CASCADE 를 두지 않습니다. 회원 탈퇴(`core.user.after_withdraw`, 익명화 뒤)와 삭제(`core.user.before_delete`) 때 `CleanProvisioningDataOnUserLeave`(우선순위 40)가 속성, 역할 기록, 세션, 그룹 소속을 먼저 지우고 `CleanSsoAccountsOnUserLeave`(50)가 연결을 지웁니다. IdP FK 도 CASCADE 가 없습니다 — 관리자가 IdP 를 지우면(연결이 남아 있으면 거절) `IdpAdminService::delete()` 가 표별 Repository 의 `deleteForIdp()` 로 그 IdP 의 SCIM 그룹과 소속, 역할 기록, 속성, 세션을 한 트랜잭션에서 먼저 지운 뒤 IdP 를 지웁니다. 회원이 이미 가진 역할은 그대로 둡니다. `sso_login_attempts`, `sso_scim_events` 는 이력이라 회원 FK 가 없고, 보존일이 지나면 `sirsoft-sso:prune` 이 지웁니다. `sso_scim_events` 는 요청 본문을 저장하지 않습니다(메서드, 자원, 대상 id, 상태, 오류 코드만).
 
 퇴사 처리는 행을 지우지 않고 `active=false`, `deprovisioned_at`, `deprovision_reason`(scim, periodic, login, admin), `blocked_user_at` 을 남깁니다. `blocked_user_at` 은 「이 연결 때문에 회원을 차단한 시각」이라 재활성 때 `users.blocked_at` 과 같을 때만 차단을 풉니다. 퇴사 전에 이미 다른 이유로 차단돼 있던 회원은 이 값을 남기지 않습니다.
 

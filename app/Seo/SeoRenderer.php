@@ -167,6 +167,7 @@ class SeoRenderer implements SeoRendererInterface
         $preContext['_global'] = array_merge($preContext['_global'], $globalFromActions);
 
         $context = [];
+        $degradedSources = [];
         $request->attributes->set('seo_render_degraded', []);
         if (! empty($seoDataSourceIds)) {
             $context = $this->dataSourceResolver->resolve(
@@ -178,13 +179,18 @@ class SeoRenderer implements SeoRendererInterface
                 $preContext
             );
             // 일시 장애로 대체값을 쓴 데이터 소스 — 저장 경로(SeoMiddleware·SeoCacheRegenerator)가 이 렌더를 캐시에 넣지 않는다
-            $request->attributes->set('seo_render_degraded', $this->dataSourceResolver->degradedDataSources());
+            $degradedSources = $this->dataSourceResolver->degradedDataSources();
+            $request->attributes->set('seo_render_degraded', $degradedSources);
         }
 
         // route/query/_global 을 데이터소스 결과와 합쳐 렌더 컨텍스트를 구성
         $context['route'] = $preContext['route'];
         $context['query'] = $preContext['query'];
         $context['_global'] = $preContext['_global'];
+        // 일시 장애로 받지 못한 데이터 소스 id — 레이아웃이 「받지 못함」을 「없음」과 구분할 수 있게 싣는다. 받은 응답으로 링크를
+        // 거르는 화면(없는 문서의 링크 숨김)은 받지 못했을 때 「모두 남김」으로 떨어지는데, 봇 화면은 그 링크를 수집한다.
+        // 사람 화면에는 이 키가 없다(받지 못한 응답은 다시 받는다).
+        $context['_global']['seoDegradedSources'] = array_values($degradedSources);
 
         // 레이아웃 최상위 initLocal (없으면 state — 하위 호환) → _local
         // _local 은 데이터소스 결과를 참조할 수 있어야 하므로 호출 이후에 평가한다.

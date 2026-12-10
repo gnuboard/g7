@@ -161,8 +161,35 @@ describe('문서 — 푸터·서랍·환영 카드·가입 화면이 같은 설�
         const footer = all.find((n) => n.name === 'Footer')!;
 
         expect(Object.keys(footer.props.documentLinks).sort()).toEqual([...KEYS].sort());
-        for (const key of KEYS) expect(footer.props.documentLinks[key], key).toBe(`{{${hrefOf(key)}}}`);
+        for (const key of KEYS) expect(footer.props.documentLinks[key], key).toContain(hrefOf(key));
         expect(footer.props.documentAvailability).toBe('{{pageAvailability?.data?.items ?? null}}');
+    });
+
+    // @scenario case=settings_layout
+    // @effects footer_document_link_props_drop_unavailable_documents
+    it('푸터에 넘기는 주소는 가용 여부가 false 인 문서를 빈 값으로 바꾼다 — 봇 화면 꼬리말은 넘겨받은 주소만 보고 링크를 그린다', () => {
+        const footer = all.find((n) => n.name === 'Footer')!;
+        const run = (key: string, documents?: Record<string, string>, items?: Record<string, boolean>) =>
+            new Function('_global', 'pageAvailability', `return (${String(footer.props.documentLinks[key]).replace(/^\{\{|\}\}$/g, '')});`)(
+                { templateSettings: documents ? { documents } : undefined },
+                items ? { data: { items } } : undefined,
+            );
+
+        // 없는(미발행) 문서 — 빈 값
+        expect(run('about', { about: '/page/draft' }, { '/page/draft': false })).toBe('');
+        expect(run('about', undefined, { '/page/about': false })).toBe('');
+        // 있는 문서·바깥 주소·응답 없음 — 주소 그대로
+        expect(run('about', { about: '/page/intro' }, { '/page/intro': true })).toBe('/page/intro');
+        expect(run('contact', { contact: 'https://example.com/c' }, { '/page/about': false })).toBe('https://example.com/c');
+        expect(run('terms')).toBe('/page/terms');
+        // 「연결 안 함」으로 비운 주소 — 빈 값 그대로(기본 주소로 되돌아가지 않는다)
+        expect(run('faq', { faq: '' }, { '/page/faq': true })).toBe('');
+    });
+
+    // @scenario case=settings_layout
+    // @effects bot_render_fetches_document_availability
+    it('봇 화면도 가용 여부를 받는다 — 상속원의 봇 화면 데이터소스 목록에 가용 여부가 있어 모든 화면이 물려받는다', () => {
+        expect(base.meta.seo.data_sources).toContain('pageAvailability');
     });
 
     // @scenario case=settings_layout
