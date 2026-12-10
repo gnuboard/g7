@@ -89,10 +89,10 @@ describe('PopularSearches', () => {
   // @scenario aspect=widget_render
   // @effects popular_search_widget_links_to_search_results
   it('기본으로 검색 결과로 가는 링크를 만들고 검색어를 인코딩한다', () => {
-    const { container } = render(<PopularSearches terms={[{ keyword: 'a&b #1', count: 3 }]} />);
+    const { container } = render(<PopularSearches terms={[{ keyword: 'a&b #c', count: 3 }]} />);
 
     const link = container.querySelector('[data-testid="ps-link"]');
-    expect(link?.getAttribute('href')).toBe('/search?q=a%26b%20%231');
+    expect(link?.getAttribute('href')).toBe('/search?q=a%26b%20%23c');
   });
 
   // @scenario aspect=widget_render

@@ -29,6 +29,8 @@ class AdminClaimListRequesterSearchTest extends ModuleTestCase
      * @scenario claim_type=return
      *
      * @effects requester_search_reads_orderer_name_from_shipping_address
+     *
+     * @return void 반환값 없음
      */
     public function test_requester_search_matches_orderer_name_on_shipping_address(): void
     {
@@ -67,6 +69,8 @@ class AdminClaimListRequesterSearchTest extends ModuleTestCase
      * @scenario claim_type=return
      *
      * @effects requester_search_reads_orderer_name_from_shipping_address
+     *
+     * @return void 반환값 없음
      */
     public function test_requester_search_with_no_match_returns_empty_not_error(): void
     {
@@ -99,6 +103,8 @@ class AdminClaimListRequesterSearchTest extends ModuleTestCase
      * @scenario claim_type=return
      *
      * @effects product_name_search_matches_korean_not_only_ascii
+     *
+     * @return void 반환값 없음
      */
     public function test_product_name_search_matches_korean_and_english_alike(): void
     {
@@ -107,7 +113,7 @@ class AdminClaimListRequesterSearchTest extends ModuleTestCase
         $order = OrderFactory::new()->create();
         $option = OrderOptionFactory::new()->create([
             'order_id' => $order->id,
-            'product_name' => ['ko' => '스테인리스 텀블러 #34', 'en' => 'Stainless Tumbler #34'],
+            'product_name' => ['ko' => '스테인리스 텀블러 34', 'en' => 'Stainless Tumbler 34'],
         ]);
         $return = OrderReturnFactory::new()->create(['order_id' => $order->id]);
         OrderReturnOptionFactory::new()->create([

@@ -78,8 +78,8 @@ class UserRoleChangeLogTest extends TestCase
         $response = $this->withToken($this->issueToken($admin))->postJson('/api/admin/users', [
             'name' => '역할 회원',
             'email' => 'role-d23@example.com',
-            'password' => 'Str0ng!Passw0rd#2026',
-            'password_confirmation' => 'Str0ng!Passw0rd#2026',
+            'password' => 'Str0ng!Passw0rd@2026',
+            'password_confirmation' => 'Str0ng!Passw0rd@2026',
             'role_ids' => [$role->id],
         ]);
         $response->assertCreated();

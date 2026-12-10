@@ -46,7 +46,7 @@ class UserPreferenceFieldSetTest extends ModuleTestCase
 
     private const TABLE = 'ecommerce_user_profiles';
 
-    private const PASSWORD = 'Str0ng!Passw0rd#490';
+    private const PASSWORD = 'Str0ng!Passw0rd@490';
 
     private const CURRENCY = UserPreferenceFieldHandler::CURRENCY_FIELD;
 

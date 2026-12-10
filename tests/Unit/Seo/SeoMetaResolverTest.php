@@ -1879,11 +1879,11 @@ class SeoMetaResolverTest extends TestCase
                 'commerce_name' => '$module_settings:basic_info.shop_name',
             ],
         ];
-        $context = ['product' => ['data' => ['name' => '무선 마우스 #99']]];
+        $context = ['product' => ['data' => ['name' => '무선 마우스 99']]];
 
         $result = $this->resolver->resolve($seoConfig, $context, 'sirsoft-ecommerce', null, []);
 
-        $this->assertSame('무선 마우스 #99', $result['title'], '선두 dash 가 제거되어야 합니다');
+        $this->assertSame('무선 마우스 99', $result['title'], '선두 dash 가 제거되어야 합니다');
         $this->assertStringNotContainsString('- 무선 마우스', $result['title']);
     }
 

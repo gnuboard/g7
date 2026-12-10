@@ -26,6 +26,8 @@ class RealWorldRenderingTest extends TestCase
 
     /**
      * sirsoft-basic 템플릿의 실제 seo-config.json을 로드하여 테스트합니다.
+     *
+     * @return void 반환값 없음
      */
     protected function setUp(): void
     {
@@ -81,6 +83,12 @@ class RealWorldRenderingTest extends TestCase
      *
      * 회귀: 단일 바인딩 판정이 `{{a}} - {{b}}` 를 단일로 오인하면 내부가
      * `a}} - {{b` 로 해석되어 값이 통째로 비워졌습니다.
+     *
+     * @scenario case=all_props_mode_interpolates_multi_binding_prop
+     *
+     * @effects all_props_mode_interpolates_multi_binding_prop
+     *
+     * @return void 반환값 없음
      */
     public function test_all_props_mode_interpolates_multi_binding_prop(): void
     {
@@ -99,6 +107,12 @@ class RealWorldRenderingTest extends TestCase
 
     /**
      * $all_props 모드에서 단일 바인딩 prop 은 원본 타입(배열)을 유지합니다.
+     *
+     * @scenario case=all_props_mode_preserves_single_binding_array
+     *
+     * @effects all_props_mode_preserves_single_binding_array
+     *
+     * @return void 반환값 없음
      */
     public function test_all_props_mode_preserves_single_binding_array(): void
     {
@@ -127,6 +141,12 @@ class RealWorldRenderingTest extends TestCase
 
     /**
      * Icon 컴포넌트가 <i> 태그로 렌더링됩니다 (재현 시 발생한 버그: <div>로 렌더링됨).
+     *
+     * @scenario case=icon_renders_as_i_tag
+     *
+     * @effects icon_renders_as_i_tag
+     *
+     * @return void 반환값 없음
      */
     public function test_icon_renders_as_i_tag(): void
     {
@@ -145,6 +165,12 @@ class RealWorldRenderingTest extends TestCase
 
     /**
      * Img 컴포넌트가 <img> 셀프 클로징 태그로 렌더링됩니다.
+     *
+     * @scenario case=img_renders_as_img_tag_self_closing
+     *
+     * @effects img_renders_as_img_tag_self_closing
+     *
+     * @return void 반환값 없음
      */
     public function test_img_renders_as_img_tag_self_closing(): void
     {
@@ -169,6 +195,12 @@ class RealWorldRenderingTest extends TestCase
 
     /**
      * Button 컴포넌트가 <button> 태그로 렌더링됩니다.
+     *
+     * @scenario case=button_renders_as_button_tag
+     *
+     * @effects button_renders_as_button_tag
+     *
+     * @return void 반환값 없음
      */
     public function test_button_renders_as_button_tag(): void
     {
@@ -188,6 +220,12 @@ class RealWorldRenderingTest extends TestCase
 
     /**
      * Nav 컴포넌트가 <nav> 태그로 렌더링됩니다.
+     *
+     * @scenario case=nav_renders_as_nav_tag
+     *
+     * @effects nav_renders_as_nav_tag
+     *
+     * @return void 반환값 없음
      */
     public function test_nav_renders_as_nav_tag(): void
     {
@@ -211,6 +249,12 @@ class RealWorldRenderingTest extends TestCase
 
     /**
      * H1~H6 컴포넌트가 올바른 헤딩 태그로 렌더링됩니다.
+     *
+     * @scenario case=headings_render_correct_tags
+     *
+     * @effects headings_render_correct_tags
+     *
+     * @return void 반환값 없음
      */
     public function test_headings_render_correct_tags(): void
     {
@@ -225,6 +269,12 @@ class RealWorldRenderingTest extends TestCase
 
     /**
      * Input 컴포넌트가 <input> 셀프 클로징 태그로 렌더링됩니다.
+     *
+     * @scenario case=input_renders_as_input_self_closing
+     *
+     * @effects input_renders_as_input_self_closing
+     *
+     * @return void 반환값 없음
      */
     public function test_input_renders_as_input_self_closing(): void
     {
@@ -247,6 +297,12 @@ class RealWorldRenderingTest extends TestCase
 
     /**
      * 상품명이 바인딩으로 올바르게 표시됩니다.
+     *
+     * @scenario case=product_name_binding
+     *
+     * @effects product_name_binding
+     *
+     * @return void 반환값 없음
      */
     public function test_product_name_binding(): void
     {
@@ -263,7 +319,7 @@ class RealWorldRenderingTest extends TestCase
         $context = [
             'product' => [
                 'data' => [
-                    'name_localized' => '무선 마우스 세트 #99',
+                    'name_localized' => '무선 마우스 세트 99',
                 ],
             ],
         ];
@@ -271,11 +327,17 @@ class RealWorldRenderingTest extends TestCase
         $html = $this->render($components, $context);
 
         $this->assertStringContainsString('<h1', $html);
-        $this->assertStringContainsString('무선 마우스 세트 #99', $html);
+        $this->assertStringContainsString('무선 마우스 세트 99', $html);
     }
 
     /**
      * 상품 가격이 바인딩으로 올바르게 표시됩니다.
+     *
+     * @scenario case=product_price_binding
+     *
+     * @effects product_price_binding
+     *
+     * @return void 반환값 없음
      */
     public function test_product_price_binding(): void
     {
@@ -304,6 +366,12 @@ class RealWorldRenderingTest extends TestCase
 
     /**
      * 상품 카테고리명이 바인딩으로 표시됩니다.
+     *
+     * @scenario case=product_category_binding
+     *
+     * @effects product_category_binding
+     *
+     * @return void 반환값 없음
      */
     public function test_product_category_binding(): void
     {
@@ -328,6 +396,12 @@ class RealWorldRenderingTest extends TestCase
 
     /**
      * 브랜드명이 바인딩으로 표시됩니다.
+     *
+     * @scenario case=brand_name_binding
+     *
+     * @effects brand_name_binding
+     *
+     * @return void 반환값 없음
      */
     public function test_brand_name_binding(): void
     {
@@ -363,6 +437,12 @@ class RealWorldRenderingTest extends TestCase
 
     /**
      * ProductImageViewer가 이미지 갤러리를 올바르게 렌더링합니다.
+     *
+     * @scenario case=product_image_viewer_renders_images
+     *
+     * @effects product_image_viewer_renders_images
+     *
+     * @return void 반환값 없음
      */
     public function test_product_image_viewer_renders_images(): void
     {
@@ -399,6 +479,12 @@ class RealWorldRenderingTest extends TestCase
 
     /**
      * ProductImageViewer에 이미지가 배열로 직접 전달될 때도 렌더링됩니다.
+     *
+     * @scenario case=product_image_viewer_with_direct_array
+     *
+     * @effects product_image_viewer_with_direct_array
+     *
+     * @return void 반환값 없음
      */
     public function test_product_image_viewer_with_direct_array(): void
     {
@@ -422,6 +508,12 @@ class RealWorldRenderingTest extends TestCase
 
     /**
      * 일반 Img 컴포넌트로 상품 이미지를 렌더링할 수 있습니다.
+     *
+     * @scenario case=img_with_bound_src
+     *
+     * @effects img_with_bound_src
+     *
+     * @return void 반환값 없음
      */
     public function test_img_with_bound_src(): void
     {
@@ -458,6 +550,12 @@ class RealWorldRenderingTest extends TestCase
 
     /**
      * $t: 번역 키가 해석됩니다 (재현 시 발생한 버그: $t:shop.product.reviews_count 그대로 노출).
+     *
+     * @scenario case=translation_key_resolved
+     *
+     * @effects translation_key_resolved
+     *
+     * @return void 반환값 없음
      */
     public function test_translation_key_resolved(): void
     {
@@ -484,6 +582,12 @@ class RealWorldRenderingTest extends TestCase
 
     /**
      * $t: 번역 키와 데이터 바인딩이 혼합된 텍스트가 올바르게 렌더링됩니다.
+     *
+     * @scenario case=translation_mixed_with_binding
+     *
+     * @effects translation_mixed_with_binding
+     *
+     * @return void 반환값 없음
      */
     public function test_translation_mixed_with_binding(): void
     {
@@ -524,6 +628,12 @@ class RealWorldRenderingTest extends TestCase
     /**
      * 상품 상세 페이지의 핵심 구조가 올바르게 렌더링됩니다.
      * Header + 이미지 + 상품 정보 + 설명 + 리뷰
+     *
+     * @scenario case=product_detail_page_core_structure
+     *
+     * @effects product_detail_page_core_structure
+     *
+     * @return void 반환값 없음
      */
     public function test_product_detail_page_core_structure(): void
     {
@@ -631,7 +741,7 @@ class RealWorldRenderingTest extends TestCase
         $context = [
             'product' => [
                 'data' => [
-                    'name_localized' => '무선 마우스 세트 #99',
+                    'name_localized' => '무선 마우스 세트 99',
                     'category_name' => '소파',
                     'selling_price_formatted' => '129,000원',
                     'brand_name' => 'LG Electronics',
@@ -655,7 +765,7 @@ class RealWorldRenderingTest extends TestCase
         $this->assertStringContainsString('<span', $html, 'Span이 <span> 태그여야 합니다');
 
         // 상품 데이터 검증
-        $this->assertStringContainsString('무선 마우스 세트 #99', $html, '상품명이 표시되어야 합니다');
+        $this->assertStringContainsString('무선 마우스 세트 99', $html, '상품명이 표시되어야 합니다');
         $this->assertStringContainsString('129,000원', $html, '가격이 표시되어야 합니다');
         $this->assertStringContainsString('소파', $html, '카테고리가 표시되어야 합니다');
         $this->assertStringContainsString('LG Electronics', $html, '브랜드가 표시되어야 합니다');
@@ -682,6 +792,12 @@ class RealWorldRenderingTest extends TestCase
 
     /**
      * 헤더 네비게이션이 올바른 태그 구조로 렌더링됩니다.
+     *
+     * @scenario case=header_navigation_structure
+     *
+     * @effects header_navigation_structure
+     *
+     * @return void 반환값 없음
      */
     public function test_header_navigation_structure(): void
     {
@@ -740,6 +856,12 @@ class RealWorldRenderingTest extends TestCase
 
     /**
      * StarRating이 format 모드로 올바르게 렌더링됩니다.
+     *
+     * @scenario case=star_rating_format_mode
+     *
+     * @effects star_rating_format_mode
+     *
+     * @return void 반환값 없음
      */
     public function test_star_rating_format_mode(): void
     {
@@ -758,6 +880,12 @@ class RealWorldRenderingTest extends TestCase
 
     /**
      * StarRating에 바인딩된 값이 올바르게 표시됩니다.
+     *
+     * @scenario case=star_rating_with_binding
+     *
+     * @effects star_rating_with_binding
+     *
+     * @return void 반환값 없음
      */
     public function test_star_rating_with_binding(): void
     {
@@ -784,6 +912,12 @@ class RealWorldRenderingTest extends TestCase
 
     /**
      * SeoRenderer가 template.json의 CSS 에셋을 자동으로 서빙 URL로 변환합니다.
+     *
+     * @scenario case=seo_renderer_auto_resolves_template_css
+     *
+     * @effects seo_renderer_auto_resolves_template_css
+     *
+     * @return void 반환값 없음
      */
     public function test_seo_renderer_auto_resolves_template_css(): void
     {
@@ -826,6 +960,12 @@ class RealWorldRenderingTest extends TestCase
 
     /**
      * 조건부 렌더링 (if)이 올바르게 동작합니다.
+     *
+     * @scenario case=conditional_rendering_with_data
+     *
+     * @effects conditional_rendering_with_data
+     *
+     * @return void 반환값 없음
      */
     public function test_conditional_rendering_with_data(): void
     {
@@ -851,6 +991,12 @@ class RealWorldRenderingTest extends TestCase
 
     /**
      * 배송 정보가 조건부로 표시됩니다.
+     *
+     * @scenario case=shipping_info_conditional
+     *
+     * @effects shipping_info_conditional
+     *
+     * @return void 반환값 없음
      */
     public function test_shipping_info_conditional(): void
     {
@@ -894,6 +1040,12 @@ class RealWorldRenderingTest extends TestCase
 
     /**
      * skip:true 컴포넌트는 렌더링되지 않습니다 (인터랙티브 UI 제외).
+     *
+     * @scenario case=skipped_components_not_rendered
+     *
+     * @effects skipped_components_not_rendered
+     *
+     * @return void 반환값 없음
      */
     public function test_skipped_components_not_rendered(): void
     {
@@ -912,6 +1064,12 @@ class RealWorldRenderingTest extends TestCase
 
     /**
      * Select 컴포넌트는 <select> 태그로 렌더링됩니다 (skip 아님).
+     *
+     * @scenario case=select_renders_as_select_tag
+     *
+     * @effects select_renders_as_select_tag
+     *
+     * @return void 반환값 없음
      */
     public function test_select_renders_as_select_tag(): void
     {

@@ -1,0 +1,67 @@
+feature: SEO 렌더러 실제 상품 상세 화면 렌더링
+
+description: |
+  검색엔진(봇) 화면 렌더러가 sirsoft-basic 의 실제 SEO 설정 파일로 상품 상세 화면을 그릴 때
+  태그 매핑(Icon→i, Img→img 셀프 클로징, 헤딩·버튼·내비·입력), 상품 데이터 바인딩(이름·가격·분류·브랜드·이미지),
+  `$t:` 번역 키 해석, 표현식 평가, 화면 핵심 구조가 사람 화면과 같은 뜻으로 나오는지 재현 사례로 잠근다.
+  사례마다 한 시험이라 축은 사례 하나다.
+
+axes:
+  case:
+    - all_props_mode_interpolates_multi_binding_prop
+    - all_props_mode_preserves_single_binding_array
+    - icon_renders_as_i_tag
+    - img_renders_as_img_tag_self_closing
+    - button_renders_as_button_tag
+    - nav_renders_as_nav_tag
+    - headings_render_correct_tags
+    - input_renders_as_input_self_closing
+    - product_name_binding
+    - product_price_binding
+    - product_category_binding
+    - brand_name_binding
+    - product_image_viewer_renders_images
+    - product_image_viewer_with_direct_array
+    - img_with_bound_src
+    - translation_key_resolved
+    - translation_mixed_with_binding
+    - product_detail_page_core_structure
+    - header_navigation_structure
+    - star_rating_format_mode
+    - star_rating_with_binding
+    - seo_renderer_auto_resolves_template_css
+    - conditional_rendering_with_data
+    - shipping_info_conditional
+    - skipped_components_not_rendered
+    - select_renders_as_select_tag
+
+effects:
+  - all_props_mode_interpolates_multi_binding_prop
+  - all_props_mode_preserves_single_binding_array
+  - icon_renders_as_i_tag
+  - img_renders_as_img_tag_self_closing
+  - button_renders_as_button_tag
+  - nav_renders_as_nav_tag
+  - headings_render_correct_tags
+  - input_renders_as_input_self_closing
+  - product_name_binding
+  - product_price_binding
+  - product_category_binding
+  - brand_name_binding
+  - product_image_viewer_renders_images
+  - product_image_viewer_with_direct_array
+  - img_with_bound_src
+  - translation_key_resolved
+  - translation_mixed_with_binding
+  - product_detail_page_core_structure
+  - header_navigation_structure
+  - star_rating_format_mode
+  - star_rating_with_binding
+  - seo_renderer_auto_resolves_template_css
+  - conditional_rendering_with_data
+  - shipping_info_conditional
+  - skipped_components_not_rendered
+  - select_renders_as_select_tag
+
+test_files:
+  - tests/Unit/Seo/RealWorldRenderingTest.php

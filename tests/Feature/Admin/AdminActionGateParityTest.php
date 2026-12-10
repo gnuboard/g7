@@ -316,8 +316,8 @@ class AdminActionGateParityTest extends TestCase
         $response = $this->authAs($operator)->postJson('/api/admin/users', [
             'name' => '새 회원',
             'email' => 'new-member-'.uniqid().'@example.com',
-            'password' => 'Str0ng!Passw0rd#2026',
-            'password_confirmation' => 'Str0ng!Passw0rd#2026',
+            'password' => 'Str0ng!Passw0rd@2026',
+            'password_confirmation' => 'Str0ng!Passw0rd@2026',
         ]);
 
         $response->assertCreated();

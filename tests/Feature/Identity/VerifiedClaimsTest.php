@@ -168,8 +168,8 @@ class VerifiedClaimsTest extends TestCase
     {
         return array_merge([
             'email' => 'signup@example.com',
-            'password' => 'Str0ng!Passw0rd#2026',
-            'password_confirmation' => 'Str0ng!Passw0rd#2026',
+            'password' => 'Str0ng!Passw0rd@2026',
+            'password_confirmation' => 'Str0ng!Passw0rd@2026',
             'name' => '입력한이름',
             'mobile' => '010-9999-8888',
             'agree_terms' => true,
