@@ -40,9 +40,10 @@
                 "name": "Button",
                 "actions": [
                     {
-                        "comment": "큐에 넘긴 뒤 이력 표를 다시 받는다 — 새 running 행이 보여야 진행률 폴링이 붙는다.\n               재집계는 늘 워커가 맡으므로(`ArchiveRunController::store`) 응답이 돌아온 순간엔 아직 행이\n               없을 수 있다. 그 공백 동안 진행률이 영영 안 붙는 것을 막으려고 유예 횟수를 세워 둔다 —\n               진단 화면이 이 값이 남아 있는 동안은 행이 없어도 2초 폴링을 건다.",
+                        "comment": "큐에 넘긴 뒤 이력 표를 다시 받는다 — 새 running 행이 보여야 진행률 폴링이 붙는다.\n               재집계는 늘 워커가 맡으므로(`ArchiveRunController::store`) 응답이 돌아온 순간엔 아직 행이\n               없을 수 있다. 그 공백 동안 진행률이 영영 안 붙는 것을 막으려고 유예 횟수를 세워 둔다 —\n               진단 화면이 이 값이 남아 있는 동안은 행이 없어도 2초 폴링을 건다. 진행 표식이 서 있으면 물러난다 — 단추의 잠금은 화면이 다시 그려진 뒤에야 걸려, 그 전에 들어온 두 번째 누름이 같은 요청을 한 번 더 보낸다.",
                         "type": "click",
                         "handler": "sequence",
+                        "if": "{{!_global.analyticsReaggRunning}}",
                         "actions": [
                             {
                                 "handler": "setState",

@@ -335,7 +335,18 @@ class PublicTemplateController extends PublicBaseController
         // 합본 결과는 분할 전 단일 파일과 동일 형태(프론트엔드 로더 무영향).
         // 미분할 파일은 원본 반환(하위 호환), 미존재 시 null.
         // 묶음 엔드포인트(serveEditorSpecBundle)와 같은 판정 메서드를 쓴다 — 두 경로의 내용이 갈라지지 않게.
-        $spec = $this->editorSpecBundleService->templateEditorSpec($identifier);
+        //
+        // 설치되어 있고 **켜진** 템플릿만 낸다 (공개 #167). 종전에는 상태를 아예 보지 않아 설치된 모든 템플릿의
+        // 편집기 명세가 무인증으로 공개됐고(모듈·플러그인은 활성만 내준다 — 같은 자리의 비대칭), 없는 식별자도
+        // 200 이라 「설치돼 있지만 명세 없음」과 「아예 없음」이 구별되지 않았다. 꺼진 템플릿 명세는 관리자 인증
+        // 경로(`api.admin.templates.editor-spec`)가 낸다.
+        $result = $this->editorSpecBundleService->publicTemplateEditorSpec($identifier);
+
+        if (! $result['success']) {
+            return $this->notFound(__('templates.errors.not_found', ['template' => $identifier]));
+        }
+
+        $spec = $result['spec'];
 
         $message = $spec === null
             ? __('templates.messages.editor_spec_empty')

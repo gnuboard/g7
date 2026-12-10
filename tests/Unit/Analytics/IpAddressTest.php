@@ -148,6 +148,11 @@ class IpAddressTest extends PureTestCase
     {
         $this->assertTrue(IpAddress::matchesAny('10.1.2.3', ['192.168.0.0/16', '10.0.0.0/8']));
         $this->assertFalse(IpAddress::matchesAny('8.8.8.8', ['192.168.0.0/16']));
+
+        // 이중 스택 서버의 IPv4-mapped 주소도 IPv4 항목에 맞는다(7.2.2 — 통계 제외 IP 가 집계되던 문제)
+        $this->assertTrue(IpAddress::matchesAny('::ffff:10.0.0.5', ['10.0.0.0/24']));
+        $this->assertTrue(IpAddress::matchesAny('::ffff:10.0.0.5', ['10.0.0.5']));
+        $this->assertFalse(IpAddress::matchesAny('::ffff:10.0.1.5', ['10.0.0.0/24']));
     }
 
     /**

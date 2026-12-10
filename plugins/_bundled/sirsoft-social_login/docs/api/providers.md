@@ -175,11 +175,11 @@ HTTP/1.1 200
 | signup_allowed | body | boolean | 아니오 | — | 이 제공자로 새 회원 가입을 받을지. 끄면 연결이 없는 제공자 계정의 로그인은 가입 대신 로그인 화면 오류(`signup_disabled`)로 돌아간다 |
 | email_missing_policy | body | string | 아니오 | — | 제공자가 이메일을 주지 않을 때의 가입 정책. `ask`(가입 화면에서 입력받는다), `deny`(가입을 막는다), `placeholder`(받을 수 없는 대체 주소로 가입시킨다) |
 | email_trust | body | string | 아니오 | — | 제공자가 준 이메일을 얼마나 믿는지. `flag`(제공자의 검증 표시를 따른다), `trust`(검증된 것으로 본다), `verify`(늘 메일 인증번호로 다시 확인한다) |
-| discovery_url | body | string | 아니오 | max 500 | 일반 OIDC 의 discovery 문서 주소(https). 있으면 인가, 토큰, 서명 키 주소와 발급자를 이 문서에서 읽는다. 내장 제공자에 보내면 저장하지 않는다 |
-| authorize_url | body | string | 아니오 | max 500 | 일반 OIDC 인가 주소(https). 추가 요청에서는 `discovery_url` 이 없을 때 필수. 내장 제공자에 보내면 저장하지 않는다 |
-| token_url | body | string | 아니오 | max 500 | 일반 OIDC 토큰 주소(https). 추가 요청에서는 `discovery_url` 이 없을 때 필수. 내장 제공자에 보내면 저장하지 않는다 |
-| userinfo_url | body | string | 아니오 | max 500 | 일반 OIDC 사용자 정보 주소(https, 선택). 내장 제공자에 보내면 저장하지 않는다 |
-| jwks_url | body | string | 아니오 | max 500 | 일반 OIDC ID 토큰 서명 키 목록(JWKS) 주소(https). 추가 요청에서는 `discovery_url` 이 없을 때 필수. 내장 제공자에 보내면 저장하지 않는다 |
+| discovery_url | body | string | 아니오 | max 500 | 일반 OIDC 의 discovery 문서 주소(https). 있으면 인가, 토큰, 서명 키 주소와 발급자를 이 문서에서 읽는다. 내장 제공자에 보내면 저장하지 않는다. 내부 전용 주소(사설 IP·localhost·클라우드 메타데이터 주소와 그 호스트명·점 없는 내부 이름·`.svc`)는 422 로 거절한다 — 서버가 그 주소를 대신 호출하기 때문이다. 사내 제공자를 쓰는 사이트는 코어 환경설정 > 보안의 「내부 네트워크 주소 호출 허용」을 켜면 저장할 수 있다. |
+| authorize_url | body | string | 아니오 | max 500 | 일반 OIDC 인가 주소(https). 추가 요청에서는 `discovery_url` 이 없을 때 필수. 내장 제공자에 보내면 저장하지 않는다. 내부 전용 주소(사설 IP·localhost·클라우드 메타데이터 주소와 그 호스트명·점 없는 내부 이름·`.svc`)는 422 로 거절한다 — 서버가 그 주소를 대신 호출하기 때문이다. 사내 제공자를 쓰는 사이트는 코어 환경설정 > 보안의 「내부 네트워크 주소 호출 허용」을 켜면 저장할 수 있다. |
+| token_url | body | string | 아니오 | max 500 | 일반 OIDC 토큰 주소(https). 추가 요청에서는 `discovery_url` 이 없을 때 필수. 내장 제공자에 보내면 저장하지 않는다. 내부 전용 주소(사설 IP·localhost·클라우드 메타데이터 주소와 그 호스트명·점 없는 내부 이름·`.svc`)는 422 로 거절한다 — 서버가 그 주소를 대신 호출하기 때문이다. 사내 제공자를 쓰는 사이트는 코어 환경설정 > 보안의 「내부 네트워크 주소 호출 허용」을 켜면 저장할 수 있다. |
+| userinfo_url | body | string | 아니오 | max 500 | 일반 OIDC 사용자 정보 주소(https, 선택). 내장 제공자에 보내면 저장하지 않는다. 내부 전용 주소(사설 IP·localhost·클라우드 메타데이터 주소와 그 호스트명·점 없는 내부 이름·`.svc`)는 422 로 거절한다 — 서버가 그 주소를 대신 호출하기 때문이다. 사내 제공자를 쓰는 사이트는 코어 환경설정 > 보안의 「내부 네트워크 주소 호출 허용」을 켜면 저장할 수 있다. |
+| jwks_url | body | string | 아니오 | max 500 | 일반 OIDC ID 토큰 서명 키 목록(JWKS) 주소(https). 추가 요청에서는 `discovery_url` 이 없을 때 필수. 내장 제공자에 보내면 저장하지 않는다. 내부 전용 주소(사설 IP·localhost·클라우드 메타데이터 주소와 그 호스트명·점 없는 내부 이름·`.svc`)는 422 로 거절한다 — 서버가 그 주소를 대신 호출하기 때문이다. 사내 제공자를 쓰는 사이트는 코어 환경설정 > 보안의 「내부 네트워크 주소 호출 허용」을 켜면 저장할 수 있다. |
 | issuer | body | string | 아니오 | max 255 | 일반 OIDC 발급자 값. ID 토큰 검증의 기대 발급자로 쓴다. 추가 요청에서는 `discovery_url` 이 없을 때 필수. 내장 제공자에 보내면 저장하지 않는다 |
 | graph_api_version | body | string | 아니오 | — | 페이스북 Graph API 버전(`v{주}.{부}` 형식, 예 `v26.0`). 페이스북이 아닌 제공자에 보내면 저장하지 않는다. 비우면 드라이버 기본 버전 |
 | button_style | body | array | 아니오 | — | 일반 OIDC 로그인 버튼 색 `{bg, fg, border}`. 내장 제공자에 보내면 저장하지 않는다(브랜드 모양 고정) |
@@ -338,7 +338,7 @@ HTTP/1.1 201
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| discovery_url | body | string | 예 | max 500 | 읽을 discovery 문서 주소(https 만). 저장하지 않고 주소 칸에 채울 값만 돌려준다 |
+| discovery_url | body | string | 예 | max 500 | 읽을 discovery 문서 주소(https 만). 저장하지 않고 주소 칸에 채울 값만 돌려준다. 내부 전용 주소(사설 IP·localhost·클라우드 메타데이터 주소와 그 호스트명·점 없는 내부 이름·`.svc`)는 422 로 거절한다 — 서버가 그 주소를 대신 호출하기 때문이다. 사내 제공자를 쓰는 사이트는 코어 환경설정 > 보안의 「내부 네트워크 주소 호출 허용」을 켜면 저장할 수 있다. 저장하지 않고 바로 호출하는 주소라 호출 직전에도 같은 검사를 한다. |
 
 **요청 예시**
 
@@ -557,11 +557,11 @@ HTTP/1.1 200
 | signup_allowed | body | boolean | 아니오 | — | 이 제공자로 새 회원 가입을 받을지. 끄면 연결이 없는 제공자 계정의 로그인은 가입 대신 로그인 화면 오류(`signup_disabled`)로 돌아간다 |
 | email_missing_policy | body | string | 아니오 | — | 제공자가 이메일을 주지 않을 때의 가입 정책. `ask`(가입 화면에서 입력받는다), `deny`(가입을 막는다), `placeholder`(받을 수 없는 대체 주소로 가입시킨다) |
 | email_trust | body | string | 아니오 | — | 제공자가 준 이메일을 얼마나 믿는지. `flag`(제공자의 검증 표시를 따른다), `trust`(검증된 것으로 본다), `verify`(늘 메일 인증번호로 다시 확인한다) |
-| discovery_url | body | string | 아니오 | max 500 | 일반 OIDC 의 discovery 문서 주소(https). 있으면 인가, 토큰, 서명 키 주소와 발급자를 이 문서에서 읽는다. 내장 제공자에 보내면 저장하지 않는다 |
-| authorize_url | body | string | 아니오 | max 500 | 일반 OIDC 인가 주소(https). 추가 요청에서는 `discovery_url` 이 없을 때 필수. 내장 제공자에 보내면 저장하지 않는다 |
-| token_url | body | string | 아니오 | max 500 | 일반 OIDC 토큰 주소(https). 추가 요청에서는 `discovery_url` 이 없을 때 필수. 내장 제공자에 보내면 저장하지 않는다 |
-| userinfo_url | body | string | 아니오 | max 500 | 일반 OIDC 사용자 정보 주소(https, 선택). 내장 제공자에 보내면 저장하지 않는다 |
-| jwks_url | body | string | 아니오 | max 500 | 일반 OIDC ID 토큰 서명 키 목록(JWKS) 주소(https). 추가 요청에서는 `discovery_url` 이 없을 때 필수. 내장 제공자에 보내면 저장하지 않는다 |
+| discovery_url | body | string | 아니오 | max 500 | 일반 OIDC 의 discovery 문서 주소(https). 있으면 인가, 토큰, 서명 키 주소와 발급자를 이 문서에서 읽는다. 내장 제공자에 보내면 저장하지 않는다. 내부 전용 주소(사설 IP·localhost·클라우드 메타데이터 주소와 그 호스트명·점 없는 내부 이름·`.svc`)는 422 로 거절한다 — 서버가 그 주소를 대신 호출하기 때문이다. 사내 제공자를 쓰는 사이트는 코어 환경설정 > 보안의 「내부 네트워크 주소 호출 허용」을 켜면 저장할 수 있다. |
+| authorize_url | body | string | 아니오 | max 500 | 일반 OIDC 인가 주소(https). 추가 요청에서는 `discovery_url` 이 없을 때 필수. 내장 제공자에 보내면 저장하지 않는다. 내부 전용 주소(사설 IP·localhost·클라우드 메타데이터 주소와 그 호스트명·점 없는 내부 이름·`.svc`)는 422 로 거절한다 — 서버가 그 주소를 대신 호출하기 때문이다. 사내 제공자를 쓰는 사이트는 코어 환경설정 > 보안의 「내부 네트워크 주소 호출 허용」을 켜면 저장할 수 있다. |
+| token_url | body | string | 아니오 | max 500 | 일반 OIDC 토큰 주소(https). 추가 요청에서는 `discovery_url` 이 없을 때 필수. 내장 제공자에 보내면 저장하지 않는다. 내부 전용 주소(사설 IP·localhost·클라우드 메타데이터 주소와 그 호스트명·점 없는 내부 이름·`.svc`)는 422 로 거절한다 — 서버가 그 주소를 대신 호출하기 때문이다. 사내 제공자를 쓰는 사이트는 코어 환경설정 > 보안의 「내부 네트워크 주소 호출 허용」을 켜면 저장할 수 있다. |
+| userinfo_url | body | string | 아니오 | max 500 | 일반 OIDC 사용자 정보 주소(https, 선택). 내장 제공자에 보내면 저장하지 않는다. 내부 전용 주소(사설 IP·localhost·클라우드 메타데이터 주소와 그 호스트명·점 없는 내부 이름·`.svc`)는 422 로 거절한다 — 서버가 그 주소를 대신 호출하기 때문이다. 사내 제공자를 쓰는 사이트는 코어 환경설정 > 보안의 「내부 네트워크 주소 호출 허용」을 켜면 저장할 수 있다. |
+| jwks_url | body | string | 아니오 | max 500 | 일반 OIDC ID 토큰 서명 키 목록(JWKS) 주소(https). 추가 요청에서는 `discovery_url` 이 없을 때 필수. 내장 제공자에 보내면 저장하지 않는다. 내부 전용 주소(사설 IP·localhost·클라우드 메타데이터 주소와 그 호스트명·점 없는 내부 이름·`.svc`)는 422 로 거절한다 — 서버가 그 주소를 대신 호출하기 때문이다. 사내 제공자를 쓰는 사이트는 코어 환경설정 > 보안의 「내부 네트워크 주소 호출 허용」을 켜면 저장할 수 있다. |
 | issuer | body | string | 아니오 | max 255 | 일반 OIDC 발급자 값. ID 토큰 검증의 기대 발급자로 쓴다. 추가 요청에서는 `discovery_url` 이 없을 때 필수. 내장 제공자에 보내면 저장하지 않는다 |
 | graph_api_version | body | string | 아니오 | — | 페이스북 Graph API 버전(`v{주}.{부}` 형식, 예 `v26.0`). 페이스북이 아닌 제공자에 보내면 저장하지 않는다. 비우면 드라이버 기본 버전 |
 | button_style | body | array | 아니오 | — | 일반 OIDC 로그인 버튼 색 `{bg, fg, border}`. 내장 제공자에 보내면 저장하지 않는다(브랜드 모양 고정) |

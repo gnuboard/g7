@@ -17,6 +17,11 @@ class TemplateExternalsRenderingTest extends TestCase
 
     private string $fixtureTemplatePath;
 
+    /**
+     * 엔진 빌드가 없으면 건너뛰고, 픽스처 템플릿 폴더를 비운 채 시작합니다.
+     *
+     * @return void 반환값 없음
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -29,6 +34,11 @@ class TemplateExternalsRenderingTest extends TestCase
         $this->deleteFixtureTemplate();
     }
 
+    /**
+     * 픽스처 템플릿 폴더를 지웁니다.
+     *
+     * @return void 반환값 없음
+     */
     protected function tearDown(): void
     {
         $this->deleteFixtureTemplate();
@@ -37,9 +47,13 @@ class TemplateExternalsRenderingTest extends TestCase
     }
 
     /**
+     * externals 파셜이 모든 타입·속성·스크립트 위치를 선언대로 출력한다.
+     *
      * @scenario asset_class=vendored, outcome=loaded
      *
      * @effects template_external_asset_field_resolves_to_asset_url
+     *
+     * @return void 반환값 없음
      */
     public function test_blade_partials_render_all_external_types_attributes_and_positions(): void
     {
@@ -84,7 +98,11 @@ class TemplateExternalsRenderingTest extends TestCase
     }
 
     /**
+     * 관리자 셸 응답이 sirsoft-admin_basic 의 자체 제공 externals 를 템플릿 CSS 앞에 싣는다.
+     *
      * @effects runtime_asset_served_same_origin, no_third_party_request_on_page_load
+     *
+     * @return void 반환값 없음
      */
     public function test_admin_response_renders_sirsoft_admin_basic_externals_before_template_css(): void
     {
@@ -121,7 +139,11 @@ class TemplateExternalsRenderingTest extends TestCase
     }
 
     /**
+     * 사람 셸 응답이 관리자 셸과 같은 manifest 문법으로 템플릿 externals 를 싣는다.
+     *
      * @effects runtime_asset_served_same_origin
+     *
+     * @return void 반환값 없음
      */
     public function test_user_response_renders_template_externals_with_same_manifest_syntax(): void
     {
@@ -172,6 +194,8 @@ class TemplateExternalsRenderingTest extends TestCase
      * @scenario asset_class=vendored, outcome=loaded
      *
      * @effects runtime_asset_served_same_origin
+     *
+     * @return void 반환값 없음
      */
     public function test_asset_field_stays_same_origin_across_url_mode_and_static_cache(): void
     {
@@ -223,7 +247,9 @@ class TemplateExternalsRenderingTest extends TestCase
     }
 
     /**
-     * @return array<int, array<string, mixed>>
+     * 모든 타입·속성을 담은 externals 선언 픽스처를 만듭니다.
+     *
+     * @return array<int, array<string, mixed>> externals 선언 목록
      */
     private function externalsFixture(): array
     {
@@ -271,6 +297,14 @@ class TemplateExternalsRenderingTest extends TestCase
         ];
     }
 
+    /**
+     * externals 를 선언한 최소 픽스처 템플릿을 디스크에 만듭니다.
+     *
+     * @param  string  $identifier  템플릿 식별자
+     * @param  string  $type  템플릿 유형 (admin|user)
+     * @param  array<int, array<string, mixed>>  $externals  externals 선언
+     * @return void 반환값 없음
+     */
     private function createFixtureTemplate(string $identifier, string $type, array $externals): void
     {
         File::makeDirectory($this->fixtureTemplatePath.'/dist/js', 0755, true);
@@ -332,6 +366,11 @@ class TemplateExternalsRenderingTest extends TestCase
         File::put($this->fixtureTemplatePath.'/layouts/errors/500.json', $errorLayout);
     }
 
+    /**
+     * 픽스처 템플릿 폴더가 있으면 지웁니다.
+     *
+     * @return void 반환값 없음
+     */
     private function deleteFixtureTemplate(): void
     {
         if (isset($this->fixtureTemplatePath) && File::exists($this->fixtureTemplatePath)) {
@@ -339,6 +378,14 @@ class TemplateExternalsRenderingTest extends TestCase
         }
     }
 
+    /**
+     * HTML 안에서 한 문자열이 다른 문자열보다 앞에 있는지 확인합니다.
+     *
+     * @param  string  $html  검사할 HTML
+     * @param  string  $before  앞에 있어야 하는 문자열
+     * @param  string  $after  뒤에 있어야 하는 문자열
+     * @return void 반환값 없음
+     */
     private function assertBefore(string $html, string $before, string $after): void
     {
         $beforePosition = strpos($html, $before);
@@ -347,5 +394,30 @@ class TemplateExternalsRenderingTest extends TestCase
         $this->assertNotFalse($beforePosition, "Expected to find [{$before}].");
         $this->assertNotFalse($afterPosition, "Expected to find [{$after}].");
         $this->assertLessThan($afterPosition, $beforePosition, "Expected [{$before}] before [{$after}].");
+    }
+
+    /**
+     * externals 의 icon·manifest·meta 가 셸 head 파셜에 link·meta 로 출력되고 실패 표식은 붙지 않는다(공개 #173).
+     *
+     * @scenario asset_class=vendored, outcome=loaded
+     *
+     * @effects template_external_head_icon_manifest_meta
+     *
+     * @return void 반환값 없음
+     */
+    public function test_head_partial_renders_icon_manifest_meta(): void
+    {
+        $externals = TemplateExternals::normalize([
+            ['type' => 'icon', 'url' => '/icons/app-192.png', 'sizes' => '192x192', 'mimeType' => 'image/png'],
+            ['type' => 'manifest', 'url' => '/site.webmanifest'],
+            ['type' => 'meta', 'name' => 'theme-color', 'content' => '#112233'],
+        ]);
+
+        $head = view('partials.template-externals-head', ['templateExternals' => $externals])->render();
+
+        $this->assertStringContainsString('<link rel="icon" href="/icons/app-192.png" sizes="192x192" type="image/png">', $head);
+        $this->assertStringContainsString('<link rel="manifest" href="/site.webmanifest">', $head);
+        $this->assertStringContainsString('<meta name="theme-color" content="#112233">', $head);
+        $this->assertStringNotContainsString('data-g7-external-label="site.webmanifest"', $head);
     }
 }

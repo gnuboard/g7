@@ -31,6 +31,7 @@ import { ActionDispatcher, ActionDefinition } from './ActionDispatcher';
 import { resolveIterationSource, evaluateRenderCondition, bindComponentActions, resolveClassMap, buildExtensionPointHostProps, resolveResponsiveClassMergeValue } from './helpers/RenderHelpers';
 import { hasPipes } from './PipeRegistry';
 import { evaluateComputedDefinitions, isInheritableDefinitions } from './helpers/ComputedEvaluator';
+import { inheritsThroughIterationScope, markIterationContext } from './helpers/ComputedIterationScope';
 import { splitExtensionClassPrefix, applyResponsiveClassMerge } from './helpers/StyleHelpers';
 import { makeLayoutListenerResult } from './helpers/componentEventResult';
 import { toExpressionData } from './helpers/expressionData';
@@ -266,7 +267,7 @@ import { ExtensionIdScopeContext, scopeExtensionNodeId } from './ExtensionIdScop
 import { IsolatedStateProvider, useIsolatedState } from './IsolatedStateContext';
 import { SortableContainer, SortableItemWrapper, useSortableContext, type SortableStrategy } from './sortable';
 import { useParentContext } from './ParentContextProvider';
-import { deepMergeState } from './helpers/StateMerge';
+import { deepMergeState, mergeChildRenderLocal, mergeForcedRenderLocal } from './helpers/StateMerge';
 import { isUrlOnlyPathAlias } from './helpers/urlOnlyPathChange';
 
 // deepMergeState 는 helpers/StateMerge 로 옮겼다 (engine-v1.81.2) — ActionDispatcher(withFlushedLocal)가 렌더러와 같은 병합을 쓰려면
@@ -2350,8 +2351,14 @@ const DynamicRenderer: React.FC<DynamicRendererProps> = memo(
           ? renderTimeLocal
           : dataContext._local;
       } else {
+        // @since engine-v1.99.4: 자식 렌더러는 mergeChildRenderLocal 로 합성한다 — 값은 deepMergeState 와 같고, dynamicState 가
+        // 부모 _local 의 얕은 사본이며 부모 _local 이 이미 일반 객체로만 된 병합 결과면 복사하지 않고 그대로 쓴다(helpers/StateMerge 참조).
+        // 렌더러마다 화면 상태 전체를 복사하던 비용(렌더러 수 × 상태 크기) 때문에 요소가 많은 화면에서 키마다 0.3~0.5초가 들었다.
+        // 루트 렌더러(부모 문맥 없음)의 합성은 종전과 같다.
         localState = dataContext._local
-          ? deepMergeState(dataContext._local, dynamicState)
+          ? (parentComponentContext
+            ? mergeChildRenderLocal(dataContext._local, dynamicState)
+            : deepMergeState(dataContext._local, dynamicState))
           : dynamicState;
         // engine-v1.81.2 (7.1.1): 루트급 렌더러는 늦은 B 사본에만 남은 키(A·정본 B 가 모두 버린 키)를 뺀다 — dropLaggingRenderBaseKeys 참조.
         // 자식 렌더러는 dataContext._local·dynamicState 가 모두 부모의 같은 화면 문맥이라 해당 없다.
@@ -2379,7 +2386,8 @@ const DynamicRenderer: React.FC<DynamicRendererProps> = memo(
       // __g7ForcedLocalFields가 있으면 해당 필드만 최우선으로 병합 (비동기 setLocal fallback 지원)
       const forcedLocalFields = (window as any).__g7ForcedLocalFields;
       if (forcedLocalFields) {
-        localState = deepMergeState(localState, forcedLocalFields);
+        // 값은 deepMergeState(localState, forcedLocalFields) 와 같다 — 일반 객체로만 된 표식을 이어 자식이 복사를 건너뛰게 한다 (engine-v1.99.4)
+        localState = mergeForcedRenderLocal(localState, forcedLocalFields);
       }
 
       const result: Record<string, any> = {
@@ -2403,9 +2411,12 @@ const DynamicRenderer: React.FC<DynamicRendererProps> = memo(
         const isolatedState = isolatedContext?.state;
         const parentScope = (dataContext as any)[COMPUTED_SCOPE] as ComputedScopeToken | undefined;
         const inheritedComputed = (dataContext as any)._computed;
+        // (a) 은 부모 문맥 그대로이거나, 부모 문맥에 반복 행 변수만 더했고 정의가 그 변수를 읽지 않는 행 문맥이다
+        // (engine-v1.99.3 — 행 문맥에서 거짓이던 탓에 정렬 목록·반복 행 아래 렌더러마다 computed 를 다시 계산했다).
         const canInherit = engineFlags.computedScopeInheritance
           && !!parentComponentContext
-          && parentComponentContext.parentDataContext === dataContext
+          && (parentComponentContext.parentDataContext === dataContext
+            || inheritsThroughIterationScope(dataContext, parentComponentContext.parentDataContext, computedDefinitions))
           && !!parentScope
           && parentScope.definitions === computedDefinitions
           && parentScope.isolatedState === isolatedState
@@ -3779,6 +3790,12 @@ const DynamicRenderer: React.FC<DynamicRendererProps> = memo(
           if (effectiveComponentDef.iteration!.index_var) {
             iterationContext[effectiveComponentDef.iteration!.index_var] = index;
           }
+          // 행 변수만 더한 부모 문맥임을 표시한다 — computed 스코프 물려받기가 읽는다(engine-v1.99.3)
+          markIterationContext(iterationContext, extendedDataContext, [
+            effectiveComponentDef.iteration!.item_var,
+            `${effectiveComponentDef.iteration!.item_var}_index`,
+            ...(effectiveComponentDef.iteration!.index_var ? [effectiveComponentDef.iteration!.index_var] : []),
+          ]);
 
           // DevTools: Nested Context 추적 (iteration) - 성능 최적화: 샘플링
           // 전체 컨텍스트 복사로 인한 성능 저하 방지를 위해 첫 번째/마지막 아이템만 추적
@@ -4017,6 +4034,9 @@ const DynamicRenderer: React.FC<DynamicRendererProps> = memo(
             [itemVar]: item,
             [indexVar]: index,
           };
+          // 행 변수만 더한 부모 문맥임을 표시한다 — computed 스코프 물려받기가 읽는다(engine-v1.99.3).
+          // wrapperElement 면 itemTemplate 의 자식들(Td 등)이 각각 이 문맥의 첫 렌더러라, 표시가 없으면 칸마다 계산했다.
+          markIterationContext(itemContext, extendedDataContext, [itemVar, indexVar]);
 
           // sortable 아이템 경로
           const sortablePath = componentPath
@@ -4663,6 +4683,10 @@ const DynamicRenderer: React.FC<DynamicRendererProps> = memo(
         const G7Core = (window as any).G7Core;
         const patch: Record<string, any> = { [fullPath]: newValue };
         if (parentFormContext.trackChanges) patch.hasChanges = true;
+        // 이 호출은 자동바인딩 경로 레지스트리에 걸려 render:true 로 승격된다(G7CoreGlobals setLocal). 그 루트 다시 그리기가
+        // 다른 루트에 새 B 를 싣고 override 키·forced 필드를 비운다 — selfManaged 로 승격을 빼면 다른 루트가 친 값을 못 보고,
+        // 다시 받기 뒤 칸이 앞 값으로 덮이며 다음 입력이 B 에 앞 값을 되쓴다(engine-v1.99.4 검토에서 시도 후 되돌림,
+        // TemplateApp.autoBindingRootRerender.test.tsx·state-setstate 사례 54 가 잠근다).
         G7Core?.state?.setLocal?.(patch, { render: false });
       };
 

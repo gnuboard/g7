@@ -32,6 +32,14 @@ export interface FileListProps {
     primaryFileId?: number | string | null;
     /** 대표 이미지 변경 핸들러 */
     onPrimaryChange?: (id: number | string | null) => void;
+    /** 항목마다 설명 칸을 둘지 */
+    enableDescription?: boolean;
+    /** 설명 글자 수 상한 */
+    descriptionMaxLength?: number;
+    /** 설명 칸 안내 문구 */
+    descriptionPlaceholder?: string;
+    /** 설명 변경 핸들러 */
+    onDescriptionChange?: (item: PendingFile | Attachment, value: string) => void;
 }
 export declare const FileList: React.FC<FileListProps>;
 export default FileList;

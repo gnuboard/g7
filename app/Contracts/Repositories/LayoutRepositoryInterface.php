@@ -7,6 +7,7 @@ use App\Models\TemplateLayout;
 use App\Models\TemplateLayoutVersion;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Collection as SupportCollection;
+use Illuminate\Support\LazyCollection;
 
 interface LayoutRepositoryInterface
 {
@@ -72,6 +73,9 @@ interface LayoutRepositoryInterface
     /**
      * 레이아웃 행을 영구 삭제합니다 (이미 읽어 둔 행 — 지워진 행이어도 된다).
      *
+     * 버전 이력(`template_layout_versions`)은 지우지 않는다 — 호출하는 Service 가 먼저
+     * `LayoutVersionRepositoryInterface::deleteByLayoutIds()` 로 지운다(DB CASCADE 는 안전망).
+     *
      * @param  TemplateLayout  $layout  지울 행
      * @return void 반환값 없음
      */
@@ -92,6 +96,9 @@ interface LayoutRepositoryInterface
      * soft delete 가 아닌 `forceDelete` 다. 이름으로 재등록될 수 있는 레이아웃
      * (파일 → DB 동기화 대상) 은 soft delete 잔여 행이 남으면 재등록이 충돌하므로
      * 파일 기준 동기화 경로와 동일하게 영구 삭제한다.
+     *
+     * 버전 이력(`template_layout_versions`)은 지우지 않는다 — 호출하는 Service 가 먼저
+     * `LayoutVersionRepositoryInterface::deleteByLayoutIds()` 로 지운다(DB CASCADE 는 안전망).
      *
      * @param  int  $templateId  템플릿 ID
      * @param  string  $name  레이아웃 이름
@@ -174,6 +181,17 @@ interface LayoutRepositoryInterface
      * @return Collection 자식 레이아웃 컬렉션
      */
     public function getChildrenByExtends(int $templateId, string $extendsName): Collection;
+
+    /**
+     * extends를 가진 자식 레이아웃의 **이름만** 조회합니다 — 본문을 결과에 들고 있지 않습니다.
+     *
+     * 판정은 {@see getChildrenByExtends()} 와 같다. 캐시 무효화·참조 검사처럼 이름만 필요한 호출처가 쓴다.
+     *
+     * @param  int  $templateId  템플릿 ID
+     * @param  string  $extendsName  extends 이름
+     * @return array<int, string> 자식 레이아웃 이름 목록 (기본키 순)
+     */
+    public function getChildNamesByExtends(int $templateId, string $extendsName): array;
 
     /**
      * 레이아웃 업데이트
@@ -359,6 +377,9 @@ interface LayoutRepositoryInterface
     /**
      * 특정 모듈의 레이아웃을 영구 삭제합니다 (soft delete 포함).
      *
+     * 버전 이력(`template_layout_versions`)은 지우지 않는다 — 호출하는 Service 가 먼저
+     * `LayoutVersionRepositoryInterface::deleteByLayoutIds()` 로 지운다(DB CASCADE 는 안전망).
+     *
      * @param  string  $moduleIdentifier  모듈 식별자
      * @return int 삭제된 레코드 수
      */
@@ -427,6 +448,9 @@ interface LayoutRepositoryInterface
     /**
      * 출처의 레이아웃을 영구 삭제합니다 (soft delete 포함, 확장 삭제).
      *
+     * 버전 이력(`template_layout_versions`)은 지우지 않는다 — 호출하는 Service 가 먼저
+     * `LayoutVersionRepositoryInterface::deleteByLayoutIds()` 로 지운다(DB CASCADE 는 안전망).
+     *
      * @param  string  $identifier  출처 식별자
      * @param  LayoutSourceType  $sourceType  출처 타입
      * @return int 삭제된 레코드 수
@@ -444,6 +468,9 @@ interface LayoutRepositoryInterface
 
     /**
      * 특정 템플릿의 모든 레이아웃을 삭제합니다.
+     *
+     * 버전 이력(`template_layout_versions`)은 지우지 않는다 — 호출하는 Service 가 먼저
+     * `LayoutVersionRepositoryInterface::deleteByLayoutIds()` 로 지운다(DB CASCADE 는 안전망).
      *
      * @param  int  $templateId  템플릿 ID
      * @return int 삭제된 레코드 수
@@ -480,6 +507,9 @@ interface LayoutRepositoryInterface
     /**
      * 특정 소스 식별자의 레이아웃을 모두 삭제합니다.
      *
+     * 버전 이력(`template_layout_versions`)은 지우지 않는다 — 호출하는 Service 가 먼저
+     * `LayoutVersionRepositoryInterface::deleteByLayoutIds()` 로 지운다(DB CASCADE 는 안전망).
+     *
      * @param  string  $sourceIdentifier  소스 식별자 (모듈/템플릿 식별자)
      * @return int 삭제된 레코드 수
      */
@@ -501,4 +531,69 @@ interface LayoutRepositoryInterface
      * @return Collection<int, TemplateLayout> 행 목록
      */
     public function getWithTrashedByTemplateId(int $templateId): Collection;
+
+    /**
+     * 확장(모듈·플러그인)의 레이아웃 행을 **캐시 키 조립용 식별 컬럼만** 조회합니다.
+     *
+     * 본문(`content`)을 읽지 않고, 키에 쓰는 템플릿 식별자(`template` 관계)를 함께 싣는다.
+     * 캐시 무효화처럼 본문이 필요 없는 경로는 {@see getBySourceIdentifier()} 대신 이것을 쓴다.
+     *
+     * @param  string  $sourceIdentifier  확장 식별자
+     * @param  LayoutSourceType  $sourceType  출처 타입 (Module 또는 Plugin)
+     * @return Collection<int, TemplateLayout> 식별 컬럼만 채운 행 목록
+     */
+    public function getCacheKeyRowsBySource(string $sourceIdentifier, LayoutSourceType $sourceType): Collection;
+
+    /**
+     * 템플릿의 오버라이드 레이아웃을 **캐시 키 조립용 식별 컬럼만** 조회합니다.
+     *
+     * @param  int  $templateId  템플릿 ID
+     * @return Collection<int, TemplateLayout> 식별 컬럼만 채운 행 목록
+     */
+    public function getOverrideCacheKeyRowsByTemplateId(int $templateId): Collection;
+
+    /**
+     * {@see getByTemplateIdWithFilter()} 와 같은 행을 이름순으로 **청크 단위로 흘려** 읽습니다 (본문 포함).
+     *
+     * @param  int  $templateId  템플릿 ID
+     * @param  string|null  $sourceType  소스 타입 필터
+     * @param  string|null  $sourceIdentifier  소스 식별자 필터
+     * @param  bool  $nullIdentifierOnly  source_identifier 가 null 인 행만 (sourceIdentifier 가 null 일 때)
+     * @return LazyCollection<int, TemplateLayout> 행 스트림
+     */
+    public function streamByTemplateIdWithFilter(int $templateId, ?string $sourceType = null, ?string $sourceIdentifier = null, bool $nullIdentifierOnly = true): LazyCollection;
+
+    /**
+     * {@see getBySourceIdentifier()} 와 같은 행을 **청크 단위로 흘려** 읽습니다 (본문 포함).
+     *
+     * @param  string  $sourceIdentifier  확장 식별자
+     * @param  LayoutSourceType  $sourceType  출처 타입
+     * @return LazyCollection<int, TemplateLayout> 행 스트림
+     */
+    public function streamBySourceIdentifier(string $sourceIdentifier, LayoutSourceType $sourceType): LazyCollection;
+
+    /**
+     * {@see getOverridesByTemplateId()} 와 같은 행을 **청크 단위로 흘려** 읽습니다 (본문 포함).
+     *
+     * @param  int  $templateId  템플릿 ID
+     * @return LazyCollection<int, TemplateLayout> 행 스트림
+     */
+    public function streamOverridesByTemplateId(int $templateId): LazyCollection;
+
+    /**
+     * {@see getWithTrashedBySource()} 와 같은 행을 **청크 단위로 흘려** 읽습니다 (본문 포함).
+     *
+     * @param  string  $identifier  출처 식별자
+     * @param  LayoutSourceType  $sourceType  출처 타입
+     * @return LazyCollection<int, TemplateLayout> 행 스트림
+     */
+    public function streamWithTrashedBySource(string $identifier, LayoutSourceType $sourceType): LazyCollection;
+
+    /**
+     * {@see getWithTrashedByTemplateId()} 와 같은 행을 **청크 단위로 흘려** 읽습니다 (본문 포함).
+     *
+     * @param  int  $templateId  템플릿 ID
+     * @return LazyCollection<int, TemplateLayout> 행 스트림
+     */
+    public function streamWithTrashedByTemplateId(int $templateId): LazyCollection;
 }

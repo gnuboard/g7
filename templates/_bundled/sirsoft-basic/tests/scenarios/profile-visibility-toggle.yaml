@@ -1,0 +1,17 @@
+feature: sirsoft-basic 마이페이지 「내 프로필 공개」 토글과 업로더 설정 전달
+
+description: |
+  회원 정보 공개 선택, 프로필 이미지 설정의 기본 템플릿 화면 시험. 축 case 는 시험 하나하나를 가리킨다.
+
+axes:
+  case: [public_renders_unlocked, toggle_off_saves_false, untouched_omits_key, toggle_back_omits_key, locked_until_future, unlocked_after_past, server_422_under_toggle, uploader_receives_limit_and_permission, view_line_on_off]
+
+effects:
+  - profile_public_toggle_flips_form_state
+  - profile_public_payload_only_when_changed
+  - profile_public_locked_during_interval
+  - avatar_client_size_limit_matches_server
+  - avatar_upload_hidden_without_permission
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/profile-visibility-toggle.test.tsx

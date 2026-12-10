@@ -7,10 +7,30 @@
       "versions": "Versions",
       "attachmentSettings": "Attachment Settings",
       "createAbility": "Create Permission Check",
-      "contentMediaTarget": "Content Media Upload Contract"
+      "contentMediaTarget": "Content Media Upload Contract",
+      "pagePlacementsTop": "Home Content Top Placements",
+      "pagePlacementsBottom": "Home Content Bottom Placements",
+      "pagePlacements": "Screen Placement Items",
+      "placementPositions": "Placement Positions",
+      "placements": "Placed Items",
+      "pagePlacementItems": "Placements of This Page"
+    },
+    "palette": {
+      "group": "Page",
+      "page_section": {
+        "label": "Page Content Block"
+      }
     }
   },
   "admin": {
     "$partial": "partial/en/admin.json"
+  },
+  "section": {
+    "more": "More",
+    "expand": "Expand",
+    "collapse": "Collapse",
+    "loading": "Loading the page",
+    "placeholder": "Choose a page to show",
+    "placeholder_missing": "This page has nothing to show right now"
   }
 }

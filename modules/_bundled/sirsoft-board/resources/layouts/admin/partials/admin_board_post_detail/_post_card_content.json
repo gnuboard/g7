@@ -102,7 +102,7 @@
                                             "id": "title_text",
                                             "type": "basic",
                                             "name": "Span",
-                                            "text": "{{post?.data?.title}}"
+                                            "text": "{{raw:post?.data?.title}}"
                                         },
                                         {
                                             "comment": "신규 배지",
@@ -754,12 +754,23 @@
                                                     "text": "{{attachment?.original_filename}}"
                                                 },
                                                 {
+                                                    "comment": "관리자 상세는 다운로드 횟수를 늘 보인다(게시판 표시 설정과 무관 — 관리 지표)",
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "props": {
                                                         "className": "board:block board:text-[10px] board:text-gray-600 board:dark:text-gray-400"
                                                     },
-                                                    "text": "{{attachment?.size_formatted}}"
+                                                    "text": "{{attachment?.size_formatted}} · $t:sirsoft-board.admin.posts.detail.download_count|count={{attachment?.download_count ?? 0}}"
+                                                },
+                                                {
+                                                    "id": "attachment_description_{{index}}",
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{!!attachment?.description}}",
+                                                    "props": {
+                                                        "className": "board:block board:text-[10px] board:text-gray-600 board:dark:text-gray-300 board:wrap-anywhere"
+                                                    },
+                                                    "text": "{{attachment?.description}}"
                                                 }
                                             ]
                                         },
@@ -784,6 +795,73 @@
                                     ]
                                 }
                             ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "comment": "글 링크 — 게시판 링크 사용이 켜졌고 저장된 링크가 있을 때. 링크마다 클릭 수를 보인다. 관리자 화면에서 연 링크는 세지 않는다(이 화면은 집계 API 를 부르지 않는다)",
+            "id": "post_links_section",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{post?.data?.board?.use_link && (post?.data?.links ?? []).length > 0}}",
+            "props": {
+                "className": "board-panel-header-row"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "board-flex-center board:gap-2 board-text-body board:font-medium"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "link",
+                                "className": "board:text-base"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:sirsoft-board.admin.posts.detail.links|count={{(post?.data?.links ?? []).length}}"
+                        }
+                    ]
+                },
+                {
+                    "id": "post_link_row_{{link.id}}",
+                    "type": "basic",
+                    "name": "Div",
+                    "iteration": {
+                        "source": "{{post?.data?.links ?? []}}",
+                        "item_var": "link"
+                    },
+                    "props": {
+                        "className": "board:mt-2 board:ml-4 board-flex-center board:gap-2 board:min-w-0"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "A",
+                            "props": {
+                                "href": "{{link.url}}",
+                                "target": "_blank",
+                                "rel": "noopener noreferrer nofollow ugc",
+                                "className": "board:min-w-0 board:flex-1 board:truncate board:text-sm board:text-blue-600 board:dark:text-blue-400 board:hover:underline"
+                            },
+                            "text": "{{link.display_text}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "board:flex-shrink-0 board:text-xs board-text-muted"
+                            },
+                            "text": "$t:sirsoft-board.admin.posts.detail.link_click_count|count={{link.click_count ?? 0}}"
                         }
                     ]
                 }
@@ -959,7 +1037,7 @@
                                 {
                                     "type": "basic",
                                     "name": "Span",
-                                    "text": "{{post?.data?.parent?.title ?? ''}}"
+                                    "text": "{{raw:post?.data?.parent?.title ?? ''}}"
                                 },
                                 {
                                     "type": "basic",
@@ -1019,7 +1097,8 @@
                             "name": "html_content",
                             "if": "{{!(post?.data?.parent?.is_secret && post?.data?.parent?.content === null)}}",
                             "props": {
-                                "content": "{{post?.data?.parent?.content ?? ''}}",
+                                "ugcLinks": true,
+                                "content": "{{raw:post?.data?.parent?.content ?? ''}}",
                                 "isHtml": "{{(post?.data?.parent?.content_mode ?? 'text') === 'html'}}",
                                 "className": "{{_local?.parentPostExpanded ? (post?.data?.parent?.content_mode === 'html' ? 'board:prose board:dark:prose-invert board:prose-p:my-2 board:prose-headings:font-bold board:prose-headings:mt-6 board:prose-headings:mb-4 board:prose-h1:text-2xl board:prose-h2:text-xl board:prose-h3:text-lg board:prose-a:text-blue-600 board:dark:prose-a:text-blue-400 board:prose-a:no-underline board:hover:prose-a:underline board:prose-blockquote:border-l-4 board:prose-blockquote:border-gray-300 board:dark:prose-blockquote:border-gray-600 board:prose-blockquote:pl-4 board:prose-blockquote:italic board:prose-code:bg-gray-100 board:dark:prose-code:bg-gray-800 board:prose-code:px-1 board:prose-code:py-0.5 board:prose-code:rounded board:prose-pre:bg-gray-100 board:dark:prose-pre:bg-gray-800 board:prose-pre:p-4 board:prose-pre:rounded-lg board:prose-pre:overflow-x-auto board:max-w-none' : 'board:prose board:dark:prose-invert board:max-w-none') : 'board-collapsed-content'}}"
                             },
@@ -1028,7 +1107,8 @@
                                     "type": "composite",
                                     "name": "HtmlContent",
                                     "props": {
-                                        "content": "{{post?.data?.parent?.content ?? ''}}",
+                                        "ugcLinks": true,
+                                        "content": "{{raw:post?.data?.parent?.content ?? ''}}",
                                         "isHtml": "{{(post?.data?.parent?.content_mode ?? 'text') === 'html'}}",
                                         "className": "{{_local?.parentPostExpanded ? (post?.data?.parent?.content_mode === 'html' ? 'board:prose board:dark:prose-invert board:prose-p:my-2 board:prose-headings:font-bold board:prose-headings:mt-6 board:prose-headings:mb-4 board:prose-h1:text-2xl board:prose-h2:text-xl board:prose-h3:text-lg board:prose-a:text-blue-600 board:dark:prose-a:text-blue-400 board:prose-a:no-underline board:hover:prose-a:underline board:prose-blockquote:border-l-4 board:prose-blockquote:border-gray-300 board:dark:prose-blockquote:border-gray-600 board:prose-blockquote:pl-4 board:prose-blockquote:italic board:prose-code:bg-gray-100 board:dark:prose-code:bg-gray-800 board:prose-code:px-1 board:prose-code:py-0.5 board:prose-code:rounded board:prose-pre:bg-gray-100 board:dark:prose-pre:bg-gray-800 board:prose-pre:p-4 board:prose-pre:rounded-lg board:prose-pre:overflow-x-auto board:max-w-none' : 'board:prose board:dark:prose-invert board:max-w-none') : 'board-collapsed-content'}}"
                                     }
@@ -1230,7 +1310,8 @@
                                     "type": "extension_point",
                                     "name": "html_content",
                                     "props": {
-                                        "content": "{{post?.data?.content}}",
+                                        "ugcLinks": true,
+                                        "content": "{{raw:post?.data?.content}}",
                                         "isHtml": "{{(post?.data?.content_mode ?? 'text') === 'html'}}",
                                         "className": "board-text-secondary board:prose board:dark:prose-invert {{post?.data?.content_mode === 'html' ? 'board:prose-p:my-2 board:prose-headings:font-bold board:prose-headings:mt-6 board:prose-headings:mb-4 board:prose-h1:text-2xl board:prose-h2:text-xl board:prose-h3:text-lg board:prose-a:text-blue-600 board:dark:prose-a:text-blue-400 board:prose-a:no-underline board:hover:prose-a:underline board:prose-blockquote:border-l-4 board:prose-blockquote:border-gray-300 board:dark:prose-blockquote:border-gray-600 board:prose-blockquote:pl-4 board:prose-blockquote:italic board:prose-code:bg-gray-100 board:dark:prose-code:bg-gray-800 board:prose-code:px-1 board:prose-code:py-0.5 board:prose-code:rounded board:prose-pre:bg-gray-100 board:dark:prose-pre:bg-gray-800 board:prose-pre:p-4 board:prose-pre:rounded-lg board:prose-pre:overflow-x-auto' : ''}} board:max-w-none"
                                     },
@@ -1239,7 +1320,8 @@
                                             "type": "composite",
                                             "name": "HtmlContent",
                                             "props": {
-                                                "content": "{{post?.data?.content}}",
+                                                "ugcLinks": true,
+                                                "content": "{{raw:post?.data?.content}}",
                                                 "isHtml": "{{(post?.data?.content_mode ?? 'text') === 'html'}}",
                                                 "className": "board-text-secondary board:prose board:dark:prose-invert {{post?.data?.content_mode === 'html' ? 'board:prose-p:my-2 board:prose-headings:font-bold board:prose-headings:mt-6 board:prose-headings:mb-4 board:prose-h1:text-2xl board:prose-h2:text-xl board:prose-h3:text-lg board:prose-a:text-blue-600 board:dark:prose-a:text-blue-400 board:prose-a:no-underline board:hover:prose-a:underline board:prose-blockquote:border-l-4 board:prose-blockquote:border-gray-300 board:dark:prose-blockquote:border-gray-600 board:prose-blockquote:pl-4 board:prose-blockquote:italic board:prose-code:bg-gray-100 board:dark:prose-code:bg-gray-800 board:prose-code:px-1 board:prose-code:py-0.5 board:prose-code:rounded board:prose-pre:bg-gray-100 board:dark:prose-pre:bg-gray-800 board:prose-pre:p-4 board:prose-pre:rounded-lg board:prose-pre:overflow-x-auto' : ''}} board:max-w-none"
                                             }
@@ -1256,7 +1338,8 @@
                     "name": "html_content",
                     "if": "{{post?.data?.status !== 'blinded'}}",
                     "props": {
-                        "content": "{{post?.data?.content}}",
+                        "ugcLinks": true,
+                        "content": "{{raw:post?.data?.content}}",
                         "isHtml": "{{(post?.data?.content_mode ?? 'text') === 'html'}}",
                         "className": "board:prose board:dark:prose-invert {{post?.data?.content_mode === 'html' ? 'board:prose-p:my-2 board:prose-headings:font-bold board:prose-headings:mt-6 board:prose-headings:mb-4 board:prose-h1:text-2xl board:prose-h2:text-xl board:prose-h3:text-lg board:prose-a:text-blue-600 board:dark:prose-a:text-blue-400 board:prose-a:no-underline board:hover:prose-a:underline board:prose-blockquote:border-l-4 board:prose-blockquote:border-gray-300 board:dark:prose-blockquote:border-gray-600 board:prose-blockquote:pl-4 board:prose-blockquote:italic board:prose-code:bg-gray-100 board:dark:prose-code:bg-gray-800 board:prose-code:px-1 board:prose-code:py-0.5 board:prose-code:rounded board:prose-pre:bg-gray-100 board:dark:prose-pre:bg-gray-800 board:prose-pre:p-4 board:prose-pre:rounded-lg board:prose-pre:overflow-x-auto' : ''}} board:max-w-none board:text-gray-900 board:dark:text-gray-100"
                     },
@@ -1265,7 +1348,8 @@
                             "type": "composite",
                             "name": "HtmlContent",
                             "props": {
-                                "content": "{{post?.data?.content}}",
+                                "ugcLinks": true,
+                                "content": "{{raw:post?.data?.content}}",
                                 "isHtml": "{{(post?.data?.content_mode ?? 'text') === 'html'}}",
                                 "className": "board:prose board:dark:prose-invert {{post?.data?.content_mode === 'html' ? 'board:prose-p:my-2 board:prose-headings:font-bold board:prose-headings:mt-6 board:prose-headings:mb-4 board:prose-h1:text-2xl board:prose-h2:text-xl board:prose-h3:text-lg board:prose-a:text-blue-600 board:dark:prose-a:text-blue-400 board:prose-a:no-underline board:hover:prose-a:underline board:prose-blockquote:border-l-4 board:prose-blockquote:border-gray-300 board:dark:prose-blockquote:border-gray-600 board:prose-blockquote:pl-4 board:prose-blockquote:italic board:prose-code:bg-gray-100 board:dark:prose-code:bg-gray-800 board:prose-code:px-1 board:prose-code:py-0.5 board:prose-code:rounded board:prose-pre:bg-gray-100 board:dark:prose-pre:bg-gray-800 board:prose-pre:p-4 board:prose-pre:rounded-lg board:prose-pre:overflow-x-auto' : ''}} board:max-w-none board:text-gray-900 board:dark:text-gray-100"
                             }
@@ -1357,7 +1441,7 @@
                                             "props": {
                                                 "className": "board-text-primary board:text-sm board:truncate"
                                             },
-                                            "text": "{{post?.data?.navigation?.prev?.title}}"
+                                            "text": "{{raw:post?.data?.navigation?.prev?.title}}"
                                         }
                                     ]
                                 }
@@ -1407,7 +1491,7 @@
                                             "props": {
                                                 "className": "board-text-primary board:text-sm board:truncate"
                                             },
-                                            "text": "{{post?.data?.navigation?.next?.title}}"
+                                            "text": "{{raw:post?.data?.navigation?.next?.title}}"
                                         },
                                         {
                                             "type": "basic",

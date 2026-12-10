@@ -13,7 +13,7 @@
       <icon name="circle-exclamation" class="text-base text-red-600 dark:text-red-400 flex-shrink-0"/>
       <div class="min-w-0">
         <p class="text-sm font-medium text-red-800 dark:text-red-200">$t:claim.detail.reject_reason</p>
-        <p class="text-sm text-red-700 dark:text-red-300 mt-0.5 whitespace-pre-line">{{claim.data?.claim?.reject_reason}}</p>
+        <p class="text-sm text-red-700 dark:text-red-300 mt-0.5 whitespace-pre-line break-words">{{claim.data?.claim?.reject_reason}}</p>
       </div>
     </div>
     <div class="space-y-2">
@@ -28,7 +28,7 @@
       </div>
       <div data-if="{{!!claim.data?.claim?.reason_detail}}" class="pt-2">
         <p class="text-sm text-muted">$t:claim.detail.reason_detail</p>
-        <p class="text-sm text-gray-900 dark:text-white mt-1 whitespace-pre-line">{{claim.data?.claim?.reason_detail}}</p>
+        <p class="text-sm text-gray-900 dark:text-white mt-1 whitespace-pre-line break-words">{{claim.data?.claim?.reason_detail}}</p>
       </div>
     </div>
     <!-- 첨부 사진 — 클릭하면 확대해서 본다. 취소 이력에는 첨부가 없다(서버가 빈 배열을 내려준다). -->

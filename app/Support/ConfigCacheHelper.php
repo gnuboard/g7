@@ -55,17 +55,40 @@ class ConfigCacheHelper
      */
     public static function deferRebuilds(callable $callback): mixed
     {
-        self::$deferDepth++;
+        self::beginDeferral();
 
         try {
             return $callback();
         } finally {
-            self::$deferDepth--;
+            self::endDeferral();
+        }
+    }
 
-            if (self::$deferDepth === 0 && self::$rebuildPending) {
-                self::$rebuildPending = false;
-                self::rebuild();
-            }
+    /**
+     * 재생성 묶기 구간을 엽니다 — {@see deferRebuilds()} 를 콜백으로 감쌀 수 없는 진입점(작업 잠금 등)이 쓴다.
+     *
+     * 반드시 {@see endDeferral()} 과 짝을 이룬다. 일회용 앱은 굽고 나도 회수되지 않고 쌓이므로(회차마다 약 12MB,
+     * 실측) 한 요청 안의 굽기 횟수가 곧 그 요청의 메모리 상한을 정한다.
+     *
+     * @return void 반환값 없음
+     */
+    public static function beginDeferral(): void
+    {
+        self::$deferDepth++;
+    }
+
+    /**
+     * 재생성 묶기 구간을 닫습니다 — 가장 바깥 구간이 닫힐 때 대기 중인 재생성을 한 번만 실행합니다.
+     *
+     * @return void 반환값 없음
+     */
+    public static function endDeferral(): void
+    {
+        self::$deferDepth = max(0, self::$deferDepth - 1);
+
+        if (self::$deferDepth === 0 && self::$rebuildPending) {
+            self::$rebuildPending = false;
+            self::rebuild();
         }
     }
 
@@ -106,19 +129,41 @@ class ConfigCacheHelper
             return;
         }
 
+        // 이 프로세스에서 일회용 앱을 하나 더 띄워도 되는지 먼저 본다 — 한도 상향 → 여유 판정 → 별도 프로세스 → 포기.
+        // 메모리 고갈은 치명 오류라 아래 catch 가 받지 못한다. 포기하면 낡은 캐시만 지우고 표식을 남긴다(관리자 경고).
+        $budget = FreshAppBootBudget::decide();
+        if ($budget['decision'] === FreshAppBootBudget::SKIP) {
+            Log::warning('config 캐시를 굽지 않았습니다 — 이 프로세스의 메모리 여유가 부족하고 별도 프로세스도 쓸 수 없습니다', $budget);
+            Artisan::call('config:clear');
+            BootstrapCacheMarker::mark(BootstrapCacheMarker::CONFIG, $budget['reason']);
+
+            return;
+        }
+
         try {
             // 먼저 지우지 않는다 — 지운 뒤 굽는 사이 다른 요청이 비캐시 부팅·반쯤 쓰인 파일을 만났다.
             // 임시 파일에 다 구운 뒤 실제 파일과 바꿔 끼우고, 굽기가 실패하면 그때 낡은 캐시를 지운다.
-            AtomicBootstrapCache::regenerate(
+            $inChild = $budget['decision'] === FreshAppBootBudget::SUBPROCESS;
+            $command = 'config:cache';
+            $promoted = AtomicBootstrapCache::regenerate(
                 'APP_CONFIG_CACHE',
                 app()->getCachedConfigPath(),
-                static fn () => self::withPreservedContainer(static fn () => Artisan::call('config:cache')),
+                $inChild
+                    ? static fn () => FreshAppBootBudget::runInChild($command)
+                    : static fn () => self::withPreservedContainer(static fn () => Artisan::call('config:cache')),
                 static fn () => Artisan::call('config:clear'),
             );
+
+            if (! $inChild) {
+                FreshAppBootBudget::recordInProcessBoot();
+            }
+            // 실패(false)면 낡은 캐시는 이미 지워졌다 — 비캐시로 느려진 상태라 포기와 같은 경고를 남긴다.
+            BootstrapCacheMarker::settle(BootstrapCacheMarker::CONFIG, $promoted);
         } catch (\Throwable $e) {
             Log::warning('config 캐시 재생성 실패 (config:clear 로 stale 은 제거됨 — 다음 요청은 비캐시 부팅)', [
                 'error' => $e->getMessage(),
             ]);
+            BootstrapCacheMarker::settle(BootstrapCacheMarker::CONFIG, false);
         }
     }
 

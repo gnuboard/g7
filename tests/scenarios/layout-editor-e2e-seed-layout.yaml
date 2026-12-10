@@ -41,6 +41,8 @@ effects:
   - delete_by_name_force_deletes_matching_layout
   - delete_by_name_returns_false_when_absent
   - delete_by_name_does_not_touch_same_name_in_other_template
+  - force_delete_by_name_removes_layout_and_versions   # 커맨드 제거가 타는 실제 경로(LayoutService) — 버전 이력까지, FK 를 꺼도 고아 0
+  - force_delete_by_name_returns_false_when_absent
   - editor_save_specs_target_sandbox_layout_not_product_layout
   - editor_save_persists_and_survives_reload_on_sandbox
   - admin_editor_save_specs_target_admin_sandbox_layout
@@ -48,6 +50,7 @@ effects:
 test_files:
   - tests/Feature/Console/PlaywrightSeedLayoutCommandTest.php
   - tests/Unit/Repositories/LayoutRepositoryDeleteByNameTest.php
+  - tests/Unit/Services/LayoutServiceForceDeleteByNameTest.php
   - tests/Playwright/specs/layout-editor/table-editor.spec.ts
   - tests/Playwright/specs/layout-editor/table-inplace-overlay.spec.ts
   - tests/Playwright/specs/layout-editor/children-list-editor.spec.ts

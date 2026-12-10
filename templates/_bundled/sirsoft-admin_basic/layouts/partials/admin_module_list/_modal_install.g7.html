@@ -180,6 +180,7 @@
         <label class="flex items-start gap-2 cursor-pointer select-none">
           <input type="checkbox" checked="{{_global.extInstallForce === true}}" class="w-4 h-4 mt-0.5 rounded border-gray-300 dark:border-gray-600 text-blue-600 dark:text-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400">
             <on type="change">
+              <!-- 강제 설치 켜고 끄기 — 체크 상태가 아니라 현재 값을 뒤집어 담는다 -->
               <set-state target="global" extInstallForce="{{_global.extInstallForce !== true}}"/>
             </on>
           </input>

@@ -298,6 +298,81 @@ class BoardManagementTest extends ModuleTestCase
     }
 
     /**
+     * 관리자 폼의 RSS 입력칸이 전부 상세 응답에 실린다 (레이아웃에서 파생).
+     *
+     * 응답 키 목록을 사람이 손으로 적으면 칸을 새로 넣을 때 또 빠진다 — 실제로 `use_scrap`
+     * 에서 한 번, `rss_content_length` 에서 또 한 번 빠졌다. 그래서 기대값을 **레이아웃
+     * 파일에서 뽑는다**. 폼에 칸을 추가하고 응답에 키를 안 넣으면 이 시험이 red 가 된다.
+     *
+     * @scenario case=rss_form_fields_in_detail
+     *
+     * @effects admin_rss_form_fields_are_all_exposed_in_detail
+     *
+     * @return void 반환값 없음
+     */
+    public function test_admin_rss_form_fields_are_all_exposed_in_detail(): void
+    {
+        $layout = dirname(__DIR__, 3).'/resources/layouts/admin/partials/admin_board_form/_board_new_rss.g7.html';
+        $this->assertFileExists($layout, 'RSS 설정 폼 레이아웃이 없으면 이 시험의 모집단이 사라진다');
+
+        // 저장되는 칸만 모집단이다 — 읽기 전용 표시칸(피드 주소)에는 `name` 이 없고,
+        // `<prop name="options">` 같은 컴포넌트 속성은 폼 칸이 아니다.
+        preg_match_all(
+            '/<(?:input|select|textarea|toggle|checkbox|radio|switch)\b[^>]*\bname="([a-z0-9_]+)"/',
+            (string) file_get_contents($layout),
+            $m
+        );
+        $fields = array_values(array_unique($m[1]));
+        $this->assertNotEmpty($fields, '폼에서 입력칸 이름을 하나도 못 뽑으면 모집단 추출이 깨진 것이다');
+
+        $board = Board::factory()->create(['use_rss' => true, 'rss_include_content' => true]);
+
+        $data = $this->actingAs($this->adminUser)
+            ->getJson("/api/modules/sirsoft-board/admin/boards/{$board->id}")
+            ->assertStatus(200)
+            ->json('data');
+
+        foreach ($fields as $field) {
+            $this->assertArrayHasKey(
+                $field,
+                $data,
+                "폼의 `{$field}` 칸이 상세 응답에 없다 — 화면은 빈 칸으로 열리고 저장해도 값이 안 바뀐다"
+            );
+        }
+    }
+
+    /**
+     * RSS 본문 길이 상한이 저장·조회 왕복을 통과한다.
+     *
+     * 응답 노출(읽기)과 검증 규칙(쓰기) 중 하나만 빠져도 칸은 조용히 죽는다. 두 경로를 한 번에 본다.
+     *
+     * @scenario case=update_rss_content_length
+     *
+     * @effects board_rss_content_length_update_persists_and_is_exposed
+     *
+     * @return void 반환값 없음
+     */
+    public function test_board_rss_content_length_can_be_updated_and_is_exposed(): void
+    {
+        $board = Board::factory()->create(['use_rss' => true, 'rss_include_content' => true]);
+
+        $response = $this->actingAs($this->adminUser)
+            ->putJson("/api/modules/sirsoft-board/admin/boards/{$board->id}", [
+                'rss_content_length' => 300,
+            ]);
+
+        $response->assertStatus(200);
+        $this->assertSame(300, $response->json('data.rss_content_length'), '저장 응답이 새 값을 돌려주지 않으면 화면이 옛 값을 계속 보여 준다');
+        $this->assertSame(300, $board->fresh()->rss_content_length);
+
+        // 0 은 「제한 없음」 이다 — 빈 값으로 취급돼 떨어지면 전문 발행이 불가능해진다.
+        $this->actingAs($this->adminUser)
+            ->putJson("/api/modules/sirsoft-board/admin/boards/{$board->id}", ['rss_content_length' => 0])
+            ->assertStatus(200);
+        $this->assertSame(0, $board->fresh()->rss_content_length);
+    }
+
+    /**
      * is_active 수정 테스트 (false → true)
      *
      * @scenario case=update_active_on
@@ -805,6 +880,60 @@ class BoardManagementTest extends ModuleTestCase
 
         // Then: 무변경 저장이 통과해야 함
         $response->assertStatus(200, '무변경 저장 실패: '.json_encode($response->json(), JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
+     * 업로드를 끈 채 만들어 확장자가 비어 있는 게시판도, 수정 화면에서 업로드를 켜면 그대로 저장된다.
+     *
+     * 업로드가 꺼져 있으면 확장자는 저장하지 않는다(NULL). 수정 폼이 그 빈 값을 그대로 실으면 업로드를
+     * 켜는 순간 「확장자 1개 이상」 규칙에 막혀, 같이 바꾼 다른 설정까지 저장되지 않는다. 폼 데이터는
+     * 새 게시판 등록 폼과 같이 「게시판 기본 설정」의 확장자를 채워 준다.
+     *
+     * @scenario case=upload_disabled_extensions_null
+     *
+     * @effects edit_form_fills_default_extensions_when_stored_value_is_empty
+     *
+     * @return void 반환값 없음
+     */
+    public function test_enabling_upload_on_a_board_with_empty_extensions_saves_with_defaults(): void
+    {
+        config(['g7_settings.modules.sirsoft-board.basic_defaults.allowed_extensions' => ['jpg', 'png', 'pdf']]);
+
+        $slug = 'test-upl-'.substr(md5(microtime()), 0, 8);
+
+        $this->actingAs($this->adminUser)
+            ->postJson('/api/modules/sirsoft-board/admin/boards', [
+                'name' => ['ko' => '업로드 나중에 켜기', 'en' => 'Enable Upload Later'],
+                'slug' => $slug,
+                'type' => 'basic',
+                'show_view_count' => true,
+                'use_report' => false,
+                'use_file_upload' => false,
+                'allowed_extensions' => ['jpg', 'png', 'pdf'],
+                'board_manager_ids' => [$this->adminUser->uuid],
+            ])->assertStatus(201);
+
+        $board = Board::where('slug', $slug)->firstOrFail();
+        $this->assertNull($board->getRawOriginal('allowed_extensions'), '전제 — 업로드를 끈 채 만들면 확장자는 저장되지 않는다.');
+
+        $payload = $this->actingAs($this->adminUser)
+            ->getJson('/api/modules/sirsoft-board/admin/boards/form-data?board_slug='.$slug)
+            ->assertStatus(200)
+            ->json('data');
+
+        $this->assertSame(['jpg', 'png', 'pdf'], $payload['allowed_extensions'], '저장값이 비어 있으면 폼에는 기본 확장자가 실려야 한다.');
+
+        // 운영자가 스위치만 켜고 저장한다
+        $payload['use_file_upload'] = true;
+
+        $response = $this->actingAs($this->adminUser)
+            ->putJson("/api/modules/sirsoft-board/admin/boards/{$slug}", $payload);
+
+        $response->assertStatus(200, '업로드 켜기 저장 실패: '.json_encode($response->json(), JSON_UNESCAPED_UNICODE));
+
+        $board->refresh();
+        $this->assertTrue((bool) $board->use_file_upload);
+        $this->assertSame(['jpg', 'png', 'pdf'], $board->allowed_extensions);
     }
 
     /**

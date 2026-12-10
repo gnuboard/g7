@@ -151,6 +151,9 @@
       "label": "Avatar",
       "default_alt": "User avatar"
     },
+    "popular_searches": {
+      "label": "Popular searches"
+    },
     "visitor_counter": {
       "label": "Visitor counter"
     },

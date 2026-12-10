@@ -3,6 +3,7 @@
 namespace Modules\Sirsoft\Ecommerce\Repositories;
 
 use Illuminate\Database\Eloquent\Collection;
+use Modules\Sirsoft\Ecommerce\Models\OrderExchange;
 use Modules\Sirsoft\Ecommerce\Models\OrderExchangeOption;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderExchangeOptionRepositoryInterface;
 
@@ -119,5 +120,30 @@ class OrderExchangeOptionRepository implements OrderExchangeOptionRepositoryInte
             'option_status' => $status,
             'updated_at' => now(),
         ]);
+    }
+
+    /**
+     * 주문에 딸린 교환 상품 행을 모두 삭제합니다. (개인정보 보유기간 삭제)
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function deleteByOrderId(int $orderId): int
+    {
+        return $this->model->newQuery()->where('order_id', $orderId)->delete();
+    }
+
+    /**
+     * 그 주문의 교환신청서에 딸린 교환 상품 행을 모두 삭제합니다. (신청서 헤더의 주문 ID 기준)
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function deleteByClaimsOfOrder(int $orderId): int
+    {
+        // 교환신청서 헤더는 읽기만 한다(서브쿼리) — 헤더 행 삭제는 그 전용 저장소가 맡는다.
+        $exchangeIds = OrderExchange::query()->where('order_id', $orderId)->select('id');
+
+        return $this->model->newQuery()->whereIn('order_exchange_id', $exchangeIds)->delete();
     }
 }

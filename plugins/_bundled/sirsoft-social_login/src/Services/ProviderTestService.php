@@ -2,6 +2,7 @@
 
 namespace Plugins\Sirsoft\SocialLogin\Services;
 
+use App\Support\OutboundRedirectGuard;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Plugins\Sirsoft\SocialLogin\Contracts\ProviderDriverInterface;
@@ -10,6 +11,7 @@ use Plugins\Sirsoft\SocialLogin\DTO\AuthorizationRequest;
 use Plugins\Sirsoft\SocialLogin\Enums\AttemptIntent;
 use Plugins\Sirsoft\SocialLogin\Exceptions\ProviderException;
 use Plugins\Sirsoft\SocialLogin\Exceptions\SocialFlowException;
+use Plugins\Sirsoft\SocialLogin\Support\OutboundUrl;
 
 /**
  * 제공자 연결 테스트 — 회원 동의 없이 자격증명·주소가 맞는지 두 단계로 봅니다.
@@ -137,8 +139,19 @@ class ProviderTestService
             throw new ProviderException('jwks_unreachable');
         }
 
+        // 이 시험은 「그 주소에 닿는가」를 운영자에게 그대로 알려 준다 — 검사 없이 두면 내부망 포트
+        // 스캔 오라클이 된다(관리자 DB 값이라도 저장 검증 이전 데이터가 있다).
+        if (! OutboundUrl::isAllowed($url, $driver->isMock())) {
+            throw new ProviderException('jwks_unreachable', 'url_not_allowed');
+        }
+
         try {
-            $client = Http::timeout(10)->acceptJson();
+            // 아래 Throwable catch 가 차단 예외도 받아 같은 「닿지 않음」으로 끝낸다 — 내부 자원의
+            // 응답 본문·상태는 운영자 화면에 실리지 않는다.
+            $client = Http::timeout(10)->acceptJson()
+                ->withOptions(OutboundRedirectGuard::options(
+                    static fn (string $hop): bool => OutboundUrl::isAllowed($hop, $driver->isMock()),
+                ));
             $response = ($driver->isMock() ? $client->withoutVerifying() : $client)->get($url);
         } catch (\Throwable) {
             throw new ProviderException('jwks_unreachable');

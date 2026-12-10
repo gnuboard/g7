@@ -8,7 +8,7 @@
 
 import { createLogger } from '../utils/Logger';
 import { loadScriptWithRetry, loadStylesheetWithRetry } from '../template-engine/networkResilience';
-import { convertToCurrentMode, staticToLegacy } from '../support/assetUrl';
+import { convertToCurrentMode, staticToLegacy, templateSettingsAssetUrls } from '../support/assetUrl';
 import { assetText, notifyAssetFailure } from '../assets/AssetFailureNotice';
 
 const logger = createLogger('ModuleAssetLoader');
@@ -99,6 +99,39 @@ export class ModuleAssetLoader {
      * @since engine-v1.62.0
      */
     private failedCssAssets: Set<string> = new Set();
+
+    /**
+     * 설정 화면 묶음을 이미 실은 템플릿 식별자 집합 (공개 #167)
+     *
+     * 설정 화면은 진입할 때마다 자기 묶음을 요청한다. 같은 화면을 다시 열거나 화면을 왕복할 때
+     * 두 번 받지 않도록 「이미 실었다」를 기록한다. `loadBundle` 의 DOM 중복 가드만으로는
+     * 같은 요청이 동시에 두 번 날아가는 경우를 막지 못한다.
+     *
+     * @since engine-v1.99.5
+     */
+    private loadedTemplateSettingsBundles: Set<string> = new Set();
+
+    /**
+     * 설정 화면 묶음 적재가 진행 중인 템플릿의 약속 (공개 #167)
+     *
+     * 같은 식별자로 들어온 동시 호출은 이 약속을 공유한다.
+     *
+     * @since engine-v1.99.5
+     */
+    private templateSettingsBundlePromises: Map<string, Promise<void>> = new Map();
+
+    /**
+     * 지금 적용 범위의 주인으로 지정된 템플릿 식별자 (공개 #167)
+     *
+     * 마지막 `applyTemplateSettingsCssScope(owner)` 가 받은 값이다. 늦게 끝난 적재가 적용 범위를
+     * 자기 주인으로 되돌리는 것을 막는 데 쓴다 — 화면 전환 세대(`routeChangeId`)만으로는 막지 못한다.
+     * 「경로 없음」·「인증 확인 불가」 화면은 세대를 올리지 않으므로(그 핸들러는 새 `handleRouteChange`
+     * 가 아니다), 뒤로 가기로 없는 주소에 닿는 사이 진행 중이던 설정 화면 적재가 끝나면 세대 비교가
+     * 그대로 통과해 오류 화면 위에 그 CSS 를 다시 켜 버린다.
+     *
+     * @since engine-v1.99.5
+     */
+    private templateSettingsCssOwner: string | null = null;
 
     /**
      * CSS 에셋 로드에 최종 실패한 식별자 목록을 반환합니다.
@@ -216,39 +249,154 @@ export class ModuleAssetLoader {
     }
 
     /**
-     * 템플릿이 공급한 설정 화면 부품 묶음을 싣습니다.
+     * 한 템플릿이 공급한 설정 화면 부품 묶음을 싣습니다 (공개 #167).
      *
-     * 템플릿 설정 화면은 그 템플릿 부품으로 그린다 — 어느 관리자 템플릿이 켜져 있든 뜨게, 플러그인 묶음처럼 관리자
-     * 화면을 열 때 싣는다. 묶음은 `registerExtensionComponent('{템플릿id}.이름')` 로 등록하므로 확장 묶음과 같이
-     * 켜진 관리자 템플릿 부품 뒤에 실려야 그 템플릿의 `overrides` 대체본이 지켜진다.
+     * 템플릿 설정 화면은 그 템플릿 부품으로 그린다 — 어느 관리자 템플릿이 켜져 있든 뜨게, 템플릿이 자기 화면과
+     * 부품 묶음(`dist/settings/*`)을 함께 공급한다. 묶음은 `registerExtensionComponent('{템플릿id}.이름')` 로
+     * 등록하므로, 부팅 때 먼저 등록된 활성 관리자 템플릿 부품 **뒤**에 와서 그 템플릿의 `overrides` 대체본이 지켜진다.
      *
-     * 템플릿끼리는 함께 받는다. 템플릿 하나가 실패해도 그 템플릿만 경고한다 — 설정 화면 하나 때문에 관리자 화면 전체가
-     * 멈추지 않게.
+     * **종전에는 설치된 전 템플릿의 묶음을 부팅 때 한꺼번에 실었다**(`loadTemplateSettingsBundles`). 그 결과
+     * 관리자 화면 어디서나 다른 템플릿의 `settings.css` 가 함께 실려, 그 안의 범위 제한 없는 Tailwind 유틸리티가
+     * 활성 관리자 템플릿의 반응형 변형 규칙을 이겼다(같은 `@layer utilities`·같은 특이도면 나중에 온 규칙이 이긴다).
+     * 이제는 그 설정 화면에 **들어갈 때 그 템플릿 것만** 싣는다.
      *
+     * 멱등이다 — 같은 식별자를 다시 부르면 요청을 더 내지 않는다. 같은 설정 화면을 다시 열거나 화면을 왕복하는
+     * 동작에서 묶음을 두 번 받지 않게 한다. 진행 중인 적재는 그 약속을 공유한다.
+     *
+     * 실패해도 throw 하지 않는다 — 설정 묶음은 핸들러를 등록하지 않으므로 실패 기록을 남기면
+     * 「확장 핸들러를 기다리지 않는다」 판정이 켜진다. 그 설정 화면만 비므로 기존 자산 실패 안내로 알린다.
+     *
+     * @param identifier 설정 화면을 공급하는 템플릿 식별자
      * @return Promise<void>
-     * @since engine-v1.94.0
+     * @since engine-v1.99.5 (전수 선적재 → 화면 진입 시 개별 적재)
      */
-    async loadTemplateSettingsBundles(): Promise<void> {
-        // 템플릿끼리는 순서가 없다 — 함께 받아 관리자 화면 첫 그리기를 템플릿 수만큼 늦추지 않는다
-        await Promise.all(
-            parseTemplateSettingsBundlesFromConfig().map(async (bundle) => {
-                const key = `template-settings-${cssEscapeId(bundle.identifier)}`;
+    async loadTemplateSettingsBundle(identifier: string): Promise<void> {
+        if (!identifier) {
+            return;
+        }
 
-                try {
-                    await this.loadBundle(key, bundle.js, bundle.css);
-                } catch (error) {
-                    // 설정 묶음은 핸들러를 등록하지 않는다 — 실패 기록을 남기면 「확장 핸들러를 기다리지 않는다」 판정이 켜진다.
-                    // 그 설정 화면만 비므로 자산 실패 안내로 알린다(항목명은 사용자 어휘, 식별자 원문을 내지 않는다).
-                    logger.warn(`Template settings bundle failed to load: ${bundle.identifier}`, error);
-                    this.failedJsAssets.delete(key);
-                    notifyAssetFailure({
-                        id: key,
-                        label: assetText('core.assets.template_settings_screen', '템플릿 설정 화면'),
-                        retry: () => this.loadBundle(key, bundle.js, bundle.css),
-                    });
-                }
+        if (this.loadedTemplateSettingsBundles.has(identifier)) {
+            logger.log(`Template settings bundle already loaded: ${identifier}`);
+            return;
+        }
+
+        const inFlight = this.templateSettingsBundlePromises.get(identifier);
+        if (inFlight) {
+            logger.log(`Template settings bundle already loading: ${identifier}`);
+            return inFlight;
+        }
+
+        const key = `template-settings-${cssEscapeId(identifier)}`;
+        const { js, css } = templateSettingsAssetUrls(identifier);
+
+        const attempt = this.loadBundle(key, js, css)
+            .then(() => {
+                this.loadedTemplateSettingsBundles.add(identifier);
             })
-        );
+            .catch((error) => {
+                // 항목명은 사용자 어휘다 — 식별자 원문을 배너에 내지 않는다.
+                logger.warn(`Template settings bundle failed to load: ${identifier}`, error);
+                this.failedJsAssets.delete(key);
+                notifyAssetFailure({
+                    id: key,
+                    label: assetText('core.assets.template_settings_screen', '템플릿 설정 화면'),
+                    retry: () => this.loadTemplateSettingsBundle(identifier),
+                });
+            })
+            .finally(() => {
+                this.templateSettingsBundlePromises.delete(identifier);
+
+                // **방금 만든 `<link>` 를 지금 적용 범위에 맞춘다** (공개 #167).
+                //
+                // `loadBundleCss()` 는 `<link>` 를 `disabled` 없이 만든다 — 만들어진 시점에는 켜져 있다.
+                // 적재는 비동기라 그 사이에 화면이 바뀔 수 있고(설정 화면이 열리는 동안 다른 메뉴를 누름,
+                // 오류 화면으로 떨어짐), 그때 끄는 쪽은 이미 돌아갔으므로 그 `<link>` 는 **아무도 끄지 않는
+                // 채** 다음 화면에 남는다. 적용 범위를 지금 주인으로 다시 선언해 그 자리를 닫는다.
+                //
+                // 지금 주인을 쓰는 것이 핵심이다 — `identifier` 로 켜면 밀린 적재가 새 화면의 CSS 를
+                // 밀어내므로, 그 판단은 `reapplyTemplateSettingsCssScope()` 가 주인 비교로 따로 한다.
+                // 실패 경로에도 걸어 둔다 — CSS 만 성공하고 JS 가 실패한 묶음의 `<link>` 도 문서에 남는다.
+                this.applyTemplateSettingsCssScope(this.templateSettingsCssOwner);
+            });
+
+        this.templateSettingsBundlePromises.set(identifier, attempt);
+
+        return attempt;
+    }
+
+    /**
+     * 설정 화면을 떠날 때 그 템플릿 설정 CSS 를 **끕니다** (공개 #167).
+     *
+     * 적재를 지연시켜도 한 번 실은 `<link>` 는 문서에 남는다. 번들 템플릿은 빌드 후처리로 화면 뿌리 안에
+     * 가둬져 있어 밖을 덮지 않지만, **가두기가 적용되지 않은 제3자·설치본 템플릿**은 그 설정 화면을 한 번
+     * 열면 그 문서가 살아 있는 동안 관리자 화면 전체의 반응형 변형 규칙을 다시 덮는다(실측 2026-12-01:
+     * 사이드바 링크로 회원 관리로 나간 뒤에도 `grid-cols-2 lg:grid-cols-4` 가 2칸으로 남았다).
+     *
+     * 그래서 지금 보는 설정 화면의 주인이 아닌 CSS 는 전부 `disabled` 로 끈다. 네트워크 재요청은 없다 —
+     * `<link>` 와 JS 는 그대로 두고 적용 여부만 바꾼다. JS 는 끄지 않는다(부품 등록은 되돌릴 수 없고,
+     * 등록돼 있어도 그 화면 밖에서는 쓰이지 않는다).
+     *
+     * @param owner 지금 보는 설정 화면의 소유 템플릿 식별자 (설정 화면이 아니면 null)
+     * @return 끈 장수와 켠 장수
+     * @since engine-v1.99.5
+     */
+    applyTemplateSettingsCssScope(owner: string | null): { enabled: number; disabled: number } {
+        this.templateSettingsCssOwner = owner;
+
+        if (typeof document === 'undefined') {
+            return { enabled: 0, disabled: 0 };
+        }
+
+        let enabled = 0;
+        let disabled = 0;
+
+        // 모집단은 **문서**에서 파생한다 — 「이미 실었다」 집합이 아니다. 그 집합은 `loadBundle` 이 CSS·JS
+        // 둘 다 성공해야 채워지므로, CSS 는 실렸고 JS 만 실패하면 `<link>` 는 문서에 있는데 식별자가
+        // 기록되지 않아 그 문서가 사는 동안 **끌 방법이 없어진다**(공개 #167 이 닫으려는 바로 그 기전이
+        // 부분 실패 경로에 남는다). id 접두는 `loadBundle` 이 붙이는 `ext-bundle-css-{키}` 규약이고
+        // 설정 묶음의 키는 `template-settings-{식별자}` 다.
+        const prefix = 'ext-bundle-css-template-settings-';
+        const ownerId = owner === null ? null : prefix + cssEscapeId(owner);
+
+        for (const link of document.querySelectorAll(`link[id^="${prefix}"]`)) {
+            if (!(link instanceof HTMLLinkElement)) {
+                continue;
+            }
+
+            const shouldApply = ownerId !== null && link.id === ownerId;
+
+            if (link.disabled !== !shouldApply) {
+                link.disabled = !shouldApply;
+            }
+
+            if (shouldApply) {
+                enabled += 1;
+            } else {
+                disabled += 1;
+            }
+        }
+
+        return { enabled, disabled };
+    }
+
+    /**
+     * 늦게 끝난 적재가 **아직 자기 화면일 때만** 적용 범위를 자기 주인으로 되돌립니다 (공개 #167).
+     *
+     * 적재가 끝난 뒤에야 `<link>` 가 생기므로 방금 실은 장은 한 번 더 켜 줘야 한다. 그러나 그 사이
+     * 화면이 바뀌었으면 건드려서는 안 된다 — 화면 전환 세대 비교만으로는 「경로 없음」·「인증 확인 불가」
+     * 화면으로 빠진 경우를 걸러내지 못한다(그 두 핸들러는 세대를 올리지 않는다). 그래서 마지막으로
+     * 지정된 주인이 그대로인지도 함께 본다.
+     *
+     * @param owner 적재를 시작한 화면의 소유 템플릿 식별자
+     * @return 끈 장수와 켠 장수 (주인이 바뀌었으면 둘 다 0)
+     * @since engine-v1.99.5
+     */
+    reapplyTemplateSettingsCssScope(owner: string | null): { enabled: number; disabled: number } {
+        if (this.templateSettingsCssOwner !== owner) {
+            return { enabled: 0, disabled: 0 };
+        }
+
+        return this.applyTemplateSettingsCssScope(owner);
     }
 
     /**
@@ -878,42 +1026,13 @@ export function parseBundleUrlsFromConfig(): ExtensionBundleUrls | null {
     } as ExtensionBundleUrls;
 }
 
-/**
- * 템플릿이 공급한 설정 화면 부품 묶음 서술자.
- */
-export interface TemplateSettingsBundle {
-    identifier: string;
-    js?: string | null;
-    css?: string | null;
-}
-
-/**
- * window.G7Config.templateSettingsAssets 에서 템플릿 설정 화면 부품 묶음 목록을 파싱합니다.
+/*
+ * `parseTemplateSettingsBundlesFromConfig()` 는 없앴다 (공개 #167).
  *
- * 관리자 화면에만 서버가 싣는다(사용자 화면은 빈 목록). 설치된 템플릿(꺼진 것 포함) 중 묶음을 빌드해 둔 것이다.
- *
- * @returns 템플릿별 묶음 URL 목록
- * @since engine-v1.94.0
+ * `G7Config.templateSettingsAssets` 는 이제 **항상 빈 배열**이다 — 서버가 목록을 만들지 않는다.
+ * 남겨 두면 부팅마다 빈 배열을 파싱하는 죽은 경로가 되고, 다음 사람이 「왜 둘이 있나」를 묻게 된다.
+ * 주소는 엔진이 `templateSettingsAssetUrls()`(support/assetUrl.ts)로 직접 조립한다.
  */
-export function parseTemplateSettingsBundlesFromConfig(): TemplateSettingsBundle[] {
-    if (typeof window === 'undefined') {
-        return [];
-    }
-
-    const list = (window as any).G7Config?.templateSettingsAssets;
-
-    if (!Array.isArray(list)) {
-        return [];
-    }
-
-    return list
-        .filter((item: any) => typeof item?.identifier === 'string' && item.identifier !== '')
-        .map((item: any) => ({
-            identifier: item.identifier,
-            js: typeof item.js === 'string' ? convertToCurrentMode(item.js) : null,
-            css: typeof item.css === 'string' ? convertToCurrentMode(item.css) : null,
-        }));
-}
 
 /**
  * 플러그인 에셋을 파싱합니다.

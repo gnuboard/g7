@@ -51,6 +51,9 @@ class ShippingTypeService
      *
      * @param  int  $id  배송유형 ID
      * @return ShippingType|null
+     *
+     * @deprecated 1.4.2 호출처가 없다(배송유형은 환경설정 화면에서 목록으로만 다룬다). `shipping_type.before_show`·
+     *             `filter_show_result`·`after_show` 는 현재 발화하지 않는다.
      */
     public function getType(int $id): ?ShippingType
     {
@@ -101,6 +104,9 @@ class ShippingTypeService
      *
      * @param  array  $data  배송유형 데이터
      * @return ShippingType
+     *
+     * @deprecated 1.4.2 호출처가 없다 — 배송유형 추가·수정·삭제는 환경설정 저장의 `syncShippingTypes()` 가 하고,
+     *             같은 이름의 생성·수정·삭제 훅은 그 경로에서 난다.
      */
     public function createType(array $data): ShippingType
     {
@@ -133,6 +139,9 @@ class ShippingTypeService
      * @return ShippingType
      *
      * @throws ShippingTypeOperationException 대상 배송유형이 없을 때
+     *
+     * @deprecated 1.4.2 호출처가 없다 — 배송유형 추가·수정·삭제는 환경설정 저장의 `syncShippingTypes()` 가 하고,
+     *             같은 이름의 생성·수정·삭제 훅은 그 경로에서 난다.
      */
     public function updateType(int $id, array $data): ShippingType
     {
@@ -409,6 +418,9 @@ class ShippingTypeService
      * @return array 삭제 결과 정보
      *
      * @throws ShippingTypeOperationException 대상이 없거나 주문에서 사용 중일 때
+     *
+     * @deprecated 1.4.2 호출처가 없다 — 배송유형 추가·수정·삭제는 환경설정 저장의 `syncShippingTypes()` 가 하고,
+     *             같은 이름의 생성·수정·삭제 훅은 그 경로에서 난다.
      */
     public function deleteType(int $id): array
     {

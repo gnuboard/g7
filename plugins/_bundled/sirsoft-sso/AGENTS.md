@@ -131,6 +131,7 @@
 - [ ] 행위자 없는 경로(SCIM, 스케줄, 로그인 중 동기화)에서 회원 수정, 차단, 탈퇴, 역할 변경을 부르면 `SystemOperation::run()` 안에서
 - [ ] 회원을 가리키는 새 표를 더하면 `core.user.after_withdraw`, `core.user.before_delete` 를 우선순위 50 보다 작은 수로 구독해 먼저 지우고 `Bootstrap\Tables` 에 자식 표부터 등록
 - [ ] 훅 인자와 API 응답에 비밀값, 토큰, 어설션 XML, id_token 원문이 실리지 않는지 확인(`secrets` 는 마스크만)
+- [ ] IdP 로 나가는 새 HTTP 호출을 더하면 주소를 `SsoOutboundUrl::isAllowed()` 로 **호출 직전** 검사하고, 클라이언트에 `OutboundRedirectGuard::options()` 를 붙여 리다이렉트 목적지도 매 홉 같은 검사를 받게 한다 — 최초 주소만 보면 302 로 내부 주소를 가리키는 IdP 에 뚫린다(KVE-2026-3422). 저장 시점 검사는 `SsoOutboundUrl::storeError()` 로 `validateConfig()` 에 넣고, **제공자 응답에서 온 주소**(`jwks_uri` 같은)는 저장 검사가 닿지 않으므로 호출 직전 검사가 유일한 방어선이다
 - [ ] 브라우저가 만드는 주소는 `resources/js/apiUrl.ts` 의 `apiUrl()`, `sitePath()`, `routePath()` 만 쓴다 — 이동, 링크, 요청 주소는 `sitePath()`/`apiUrl()` 로 접두사를 붙이고, `location.pathname` 을 화면 판정에 쓸 때는 `routePath()` 로 벗긴다. 이 파일은 번들 확장 전체가 바이트 동일한 사본으로 갖는다. 어기면 하위 폴더 설치(`https://host/g7/`)에서만 오류 없이 회사 계정 로그인과 계정 연결 시작이 사이트 밖으로 나간다. 서버가 주는 시작 주소는 앱 기준 경로이고, 같은 출처 절대 주소로 오면 `routePath()` 로 벗긴 뒤 허용 접두와 대조한다
 
 ## 6. 금지 패턴
@@ -151,6 +152,7 @@
 | 서명 없는 IdP 발 SAML 로그아웃 요청 받기 | 서명된 LogoutRequest 만 처리 | NameID 만 알면 남을 로그아웃시킨다 |
 | id_token 헤더의 `alg` 를 그대로 믿기 | 허용 목록 RS256, RS384, RS512, ES256, ES384 고정 | `none`, HS256 위조 |
 | JWKS 를 오래 캐시 | 1시간 캐시 + `kid` 불일치 때 1회 다시 받기 | IdP 키 회전 뒤 전원 로그인 실패 |
+| IdP 주소로 나가는 호출에 리다이렉트 재검증을 빼기 | `OutboundRedirectGuard::options()` + `SsoOutboundUrl::isAllowed()` | 공개 호스트가 302 로 내부 주소를 가리키면 그 응답이 되돌아온다(SSRF) |
 | LDAP 필터에 입력을 그대로 붙이기 | `ldap_escape(…, '', LDAP_ESCAPE_FILTER)` | `*)(uid=*` 로 아무 계정 검색 |
 | 빈 비밀번호로 LDAP 바인드 | 바인드 전에 거절 | 익명 바인드 성공을 인증으로 오인 |
 | LDAP 검색 결과가 2건 이상인데 첫 건으로 진행 | 정확히 1건일 때만(주기 점검 조회는 판정 보류) | 다른 사람 계정으로 로그인, 멀쩡한 직원 퇴사 처리 |
@@ -175,10 +177,10 @@
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 99개 | `plugins/_bundled/sirsoft-sso/tests` |
+| PHPUnit | 103개 | `plugins/_bundled/sirsoft-sso/tests` |
 | Vitest | 10개 | `vitest.config.ts` |
 | Playwright | 5개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 37개 | `tests/scenarios` |
+| 시나리오 매니페스트 | 38개 | `tests/scenarios` |
 
 기저 TestCase: `tests/PluginTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

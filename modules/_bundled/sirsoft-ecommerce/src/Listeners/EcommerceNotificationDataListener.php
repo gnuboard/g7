@@ -189,6 +189,8 @@ class EcommerceNotificationDataListener implements HookListenerInterface
             'coupon_expiring_soon' => $this->extractCouponExpiringSoon($args),
             'mileage_earned' => $this->extractMileageChange($args, true),
             'mileage_deducted' => $this->extractMileageChange($args, false),
+            'mileage_restored' => $this->extractMileageRestored($args),
+            'mileage_expired' => $this->extractMileageExpired($args),
             'order_partially_cancelled' => $this->extractOrderPartiallyCancelled($args),
             'review_replied' => $this->extractReviewReplied($args),
             default => str_starts_with($type, Coupon::NOTIFICATION_TYPE_PREFIX) ? $this->extractCouponIssued($args) : $default,
@@ -799,25 +801,33 @@ class EcommerceNotificationDataListener implements HookListenerInterface
             $context['channels'] = MarketingConsentGate::allowedChannels((int) $user->id, ['mail', 'database', 'sms', 'alimtalk']);
         }
 
+        $data = [
+            'name' => '{recipient_name}',
+            'app_name' => config('app.name'),
+            'ad_prefix' => $marketingOnly ? (string) __('sirsoft-ecommerce::messages.coupon.notification.ad_prefix', [], $locale) : '',
+            'coupon_name' => $coupon->getLocalizedName($locale),
+            'coupon_benefit' => $coupon->benefit_formatted,
+            'coupon_min_order_amount' => (float) ($coupon->min_order_amount ?? 0) > 0
+                ? ecommerce_format_price($coupon->min_order_amount)
+                : (string) __('sirsoft-ecommerce::messages.coupon.notification.no_min_order', [], $locale),
+            'coupon_expires_date' => $expires,
+            'coupon_code' => (string) $issue->coupon_code,
+            'issue_source_label' => $source?->label() ?? '',
+            'coupons_url' => ScreenUrl::toAbsoluteForLinks(EcommerceScreenUrl::mypageCoupons()),
+            'coupons_path' => EcommerceScreenUrl::mypageCoupons(),
+            'site_url' => ScreenUrl::userLinkBase(),
+        ];
+
+        // 광고성 쿠폰 메일 표시 — 코어가 이 키를 보고 마케팅 플러그인에게 수신거부 주소를 물어 메일 헤더
+        // (List-Unsubscribe, List-Unsubscribe-Post)와 본문 수신거부 안내를 붙인다. 정보성 발급 알림에는 싣지 않는다.
+        if ($marketingOnly) {
+            $data[GenericNotification::MARKETING_KEY] = true;
+        }
+
         return [
             'notifiable' => null,
             'notifiables' => null,
-            'data' => [
-                'name' => '{recipient_name}',
-                'app_name' => config('app.name'),
-                'ad_prefix' => $marketingOnly ? (string) __('sirsoft-ecommerce::messages.coupon.notification.ad_prefix', [], $locale) : '',
-                'coupon_name' => $coupon->getLocalizedName($locale),
-                'coupon_benefit' => $coupon->benefit_formatted,
-                'coupon_min_order_amount' => (float) ($coupon->min_order_amount ?? 0) > 0
-                    ? ecommerce_format_price($coupon->min_order_amount)
-                    : (string) __('sirsoft-ecommerce::messages.coupon.notification.no_min_order', [], $locale),
-                'coupon_expires_date' => $expires,
-                'coupon_code' => (string) $issue->coupon_code,
-                'issue_source_label' => $source?->label() ?? '',
-                'coupons_url' => ScreenUrl::toAbsoluteForLinks(EcommerceScreenUrl::mypageCoupons()),
-                'coupons_path' => EcommerceScreenUrl::mypageCoupons(),
-                'site_url' => ScreenUrl::userLinkBase(),
-            ],
+            'data' => $data,
             'context' => $context,
         ];
     }
@@ -903,6 +913,41 @@ class EcommerceNotificationDataListener implements HookListenerInterface
                 'trigger_user' => $user,
             ],
         ];
+    }
+
+    /**
+     * 마일리지 복원 알림 데이터를 추출합니다 (`mileage.after_restore` — user, amount, currency, balance, reason, transaction).
+     *
+     * @param  array<int, mixed>  $args  훅 인자
+     * @return array<string, mixed> 알림 데이터
+     */
+    private function extractMileageRestored(array $args): array
+    {
+        $result = $this->extractMileageChange([$args[0] ?? null, $args[1] ?? 0, $args[2] ?? 'KRW', $args[3] ?? 0, ''], false);
+        if (($result['context']['trigger_user'] ?? null) === null) {
+            return $result;
+        }
+
+        $locale = $this->recipientLocale($result['context']['trigger_user']);
+        $reason = (string) ($args[4] ?? '');
+        unset($result['data']['memo']);
+        $result['data']['reason_label'] = (string) __('sirsoft-ecommerce::messages.mileage.notification.restore_reason.'.($reason !== '' ? $reason : 'cancel'), [], $locale);
+
+        return $result;
+    }
+
+    /**
+     * 마일리지 소멸 알림 데이터를 추출합니다 (`mileage.after_expire` — user, amount, currency, balance, transaction).
+     *
+     * @param  array<int, mixed>  $args  훅 인자
+     * @return array<string, mixed> 알림 데이터
+     */
+    private function extractMileageExpired(array $args): array
+    {
+        $result = $this->extractMileageChange([$args[0] ?? null, $args[1] ?? 0, $args[2] ?? 'KRW', $args[3] ?? 0, ''], false);
+        unset($result['data']['memo']);
+
+        return $result;
     }
 
     /**

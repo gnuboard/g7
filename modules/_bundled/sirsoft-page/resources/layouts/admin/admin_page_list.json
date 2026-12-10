@@ -173,6 +173,59 @@
                         ]
                     },
                     {
+                        "comment": "화면 묶음 탭 — 「페이지」 메뉴 아래의 목록과 화면 노출을 오간다(메뉴는 늘리지 않는다)",
+                        "id": "page_section_tabs",
+                        "type": "composite",
+                        "name": "TabNavigation",
+                        "actions": [
+                            {
+                                "comment": "두 화면을 오갈 때 목록의 검색·필터·쪽 번호를 주소에 실은 채 옮긴다 — 화면 노출을 보고 돌아와도 보던 목록 그대로다",
+                                "type": "change",
+                                "event": "onTabChange",
+                                "handler": "switch",
+                                "params": {
+                                    "value": "{{$args[0]}}"
+                                },
+                                "cases": {
+                                    "list": {
+                                        "handler": "navigate",
+                                        "params": {
+                                            "path": "/admin/pages",
+                                            "mergeQuery": true,
+                                            "query": {}
+                                        }
+                                    },
+                                    "default": {
+                                        "handler": "navigate",
+                                        "params": {
+                                            "path": "/admin/pages/placements",
+                                            "mergeQuery": true,
+                                            "query": {}
+                                        }
+                                    }
+                                }
+                            }
+                        ],
+                        "props": {
+                            "aria-label": "$t:sirsoft-page.admin.placement.section_tabs.label",
+                            "activeTabId": "list",
+                            "variant": "default",
+                            "className": "page:mb-4",
+                            "tabs": [
+                                {
+                                    "id": "list",
+                                    "href": "/admin/pages",
+                                    "label": "$t:sirsoft-page.admin.placement.section_tabs.list"
+                                },
+                                {
+                                    "id": "placements",
+                                    "href": "/admin/pages/placements",
+                                    "label": "$t:sirsoft-page.admin.placement.section_tabs.placements"
+                                }
+                            ]
+                        }
+                    },
+                    {
                         "id": "search_filter_area",
                         "type": "basic",
                         "name": "Div",
@@ -777,7 +830,7 @@
                             "pageHrefMergeQuery": true,
                             "pageHref": "/admin/pages?page={page}",
                             "rowLabelField": "title",
-                            "data": "{{pages?.data?.data}}",
+                            "data": "{{raw:pages?.data?.data}}",
                             "emptyMessage": "{{pages === undefined ? '' : $t('common.no_data')}}",
                             "sortable": true,
                             "sortField": "{{query.sort_by}}",
@@ -840,7 +893,7 @@
                                                     "props": {
                                                         "className": "page:font-medium page:text-gray-900 page:dark:text-white"
                                                     },
-                                                    "text": "{{row.title ?? ''}}"
+                                                    "text": "{{raw:row.title ?? ''}}"
                                                 },
                                                 {
                                                     "type": "basic",

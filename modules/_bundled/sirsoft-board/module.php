@@ -22,6 +22,8 @@ use Modules\Sirsoft\Board\Listeners\BoardActivityLogListener;
 use Modules\Sirsoft\Board\Listeners\BoardCommentsCountSyncListener;
 use Modules\Sirsoft\Board\Listeners\BoardNotificationChannelListener;
 use Modules\Sirsoft\Board\Listeners\BoardNotificationDataListener;
+use Modules\Sirsoft\Board\Listeners\BoardNewSyncListener;
+use Modules\Sirsoft\Board\Listeners\BoardFeedHeadLinkListener;
 use Modules\Sirsoft\Board\Listeners\BoardPostsCountSyncListener;
 use Modules\Sirsoft\Board\Listeners\BoardScopeLedgerListener;
 use Modules\Sirsoft\Board\Listeners\Ckeditor5ReferenceSourcesListener;
@@ -109,6 +111,17 @@ class Module extends AbstractModule
                 'command' => 'sirsoft-board:prune-attachments --scheduled',
                 'frequency' => 'daily',
                 'expression' => '0 0 * * *',
+            ],
+            [
+                'name' => 'new-prune',
+                'type' => 'artisan',
+                'label' => ['ko' => '새글 모음 집계 정리', 'en' => 'Prune new posts rows'],
+                // 보존 기간은 모듈 환경설정 한 값(basic_defaults.new_retention_days, 기본 90일)이고
+                // 0 은 영구 보존이다 — 그때는 커맨드가 자동 경로를 조용히 건너뛴다.
+                'description' => ['ko' => '보존 기간이 지난 새글 모음 집계 행과 원본이 사라진 고아 행을 정리합니다(보존 기간 0 이면 건너뜁니다).', 'en' => 'Prunes new posts aggregate rows past retention and orphan rows (skipped when retention is 0).'],
+                'command' => 'sirsoft-board:new-prune --scheduled',
+                'frequency' => 'daily',
+                'expression' => '20 4 * * *',
             ],
         ];
     }
@@ -432,6 +445,50 @@ class Module extends AbstractModule
                         ],
                     ],
                 ],
+                // 새글 모음 관리 권한 (type: admin) — 스크랩과 동형
+                //
+                // `resource_route_key`·`owner_key` 를 두지 않는다 — 새글 모음은 전체 게시판을
+                // 가로지르는 교차 자원이라 「본인 것만」·「소유 역할만」 스코프가 성립하지 않는다
+                // (스크랩·반응은 회원 소유 데이터라 소유 키가 있지만, 새글 모음 행은 목록 그 자체다).
+                [
+                    'identifier' => 'new',
+                    'name' => [
+                        'ko' => '새글 모음 관리',
+                        'en' => 'New Posts Management',
+                    ],
+                    'description' => [
+                        'ko' => '전체 게시판 새 글·댓글 모아보기 조회·삭제 권한',
+                        'en' => 'View and delete new posts and comments across all boards',
+                    ],
+                    'permissions' => [
+                        [
+                            'action' => 'view',
+                            'name' => [
+                                'ko' => '새글 모음 조회',
+                                'en' => 'View New Posts',
+                            ],
+                            'description' => [
+                                'ko' => '관리자 화면에서 전체 게시판 새 글·댓글 목록 조회',
+                                'en' => 'View the new posts and comments list in the admin screen',
+                            ],
+                            'type' => 'admin',
+                            'roles' => ['admin', 'manager'],
+                        ],
+                        [
+                            'action' => 'manage',
+                            'name' => [
+                                'ko' => '새글 모음 삭제',
+                                'en' => 'Delete from New Posts',
+                            ],
+                            'description' => [
+                                'ko' => '새글 모음에서 고른 글·댓글 삭제 (사용자 화면의 삭제 버튼도 이 권한을 본다)',
+                                'en' => 'Delete selected posts and comments from the new posts list (the user screen button checks this too)',
+                            ],
+                            'type' => 'admin',
+                            'roles' => ['admin'],
+                        ],
+                    ],
+                ],
                 // 반응 관리 권한 (type: admin) — 스크랩과 동형
                 [
                     'identifier' => 'reactions',
@@ -744,6 +801,10 @@ class Module extends AbstractModule
             CommentReplySyncListener::class,
             BoardPostsCountSyncListener::class,
             BoardCommentsCountSyncListener::class,
+            // 새글 모음 집계 적재 — 카운트 동기화와 **같은 훅 집합**을 쓴다(누락 지점이 늘지 않게)
+            BoardNewSyncListener::class,
+            // 게시판 화면 머리말의 RSS 피드 안내 — 코어 SEO 머리말 확장 슬롯으로 넣는다
+            BoardFeedHeadLinkListener::class,
             Ckeditor5ReferenceSourcesListener::class,
             UserScrapInfoListener::class,
             UserReactionInfoListener::class,
@@ -1073,13 +1134,24 @@ class Module extends AbstractModule
                     ],
                     [
                         'name' => [
+                            'ko' => '새글 모음',
+                            'en' => 'New Posts',
+                        ],
+                        'slug' => 'sirsoft-board-new',
+                        'url' => '/admin/boards/new',
+                        'icon' => 'fas fa-newspaper',
+                        'order' => 4,
+                        'permission' => 'sirsoft-board.new.view',
+                    ],
+                    [
+                        'name' => [
                             'ko' => '스크랩 관리',
                             'en' => 'Scrap Management',
                         ],
                         'slug' => 'sirsoft-board-scraps',
                         'url' => '/admin/boards/scraps',
                         'icon' => 'fas fa-bookmark',
-                        'order' => 4,
+                        'order' => 5,
                         'permission' => 'sirsoft-board.scraps.view',
                     ],
                     [
@@ -1090,7 +1162,7 @@ class Module extends AbstractModule
                         'slug' => 'sirsoft-board-reactions',
                         'url' => '/admin/boards/reactions',
                         'icon' => 'fas fa-thumbs-up',
-                        'order' => 5,
+                        'order' => 6,
                         'permission' => 'sirsoft-board.reactions.view',
                     ],
                 ],

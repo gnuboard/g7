@@ -471,14 +471,25 @@ class ExtensionPendingHelper
      * @param  string  $dest  대상 디렉토리
      * @param  string  $basePath  상대 경로 계산 기준
      * @param  \Closure|null  $onProgress  진행 콜백
+     * @param  array<string, true>  $ancestors  지나온 폴더의 실제 경로 (재귀 내부용)
      * @return void 반환값 없음
      */
     private static function copyDirectoryWithProgress(
         string $source,
         string $dest,
         string $basePath,
-        ?\Closure $onProgress = null
+        ?\Closure $onProgress = null,
+        array $ancestors = []
     ): void {
+        // 지나온 폴더의 실제 경로를 기록한다 — 상위 폴더로 되돌아가는 심볼릭 링크(예: custom/loop -> ..)를 `isDir()` 로 따라
+        // 내려가면 같은 트리를 링크 해석 한도까지 거듭 통째로 복사해 요청이 시간·디스크를 다 쓴다(형제
+        // ExtensionPendingHelper::removeEmptyDirectories 의 링크 가드와 같은 결함군). 보통의 링크(vendor 의 링크 패키지 등)는
+        // 종전처럼 내용을 복사하고, 이미 지나온 폴더로 되돌아가는 링크만 건너뛴다. 형제 ExtensionBackupHelper::copyDirectoryWithProgress 와 같은 가드.
+        $real = realpath($source);
+        if ($real !== false) {
+            $ancestors[$real] = true;
+        }
+
         File::ensureDirectoryExists($dest, 0775);
         // 디렉토리도 부모 소유권을 상속시킨다 — 파일만 `copyFile` 로 상속시키면 sudo 로
         // 실행된 설치/업데이트가 만든 **디렉토리**가 root 소유로 남아, 이후 웹 프로세스의
@@ -497,7 +508,17 @@ class ExtensionPendingHelper
             $relativePath = ltrim(str_replace($basePath, '', $item->getPathname()), '/\\');
 
             if ($item->isDir()) {
-                self::copyDirectoryWithProgress($item->getPathname(), $target, $basePath, $onProgress);
+                $childReal = realpath($item->getPathname());
+                if ($childReal !== false && isset($ancestors[$childReal])) {
+                    Log::warning('지나온 폴더로 되돌아가는 링크를 건너뜀 — 따라가면 같은 트리를 끝없이 복사한다', [
+                        'link' => $item->getPathname(),
+                        'target' => $childReal,
+                    ]);
+
+                    continue;
+                }
+
+                self::copyDirectoryWithProgress($item->getPathname(), $target, $basePath, $onProgress, $ancestors);
             } else {
                 $onProgress?->__invoke(null, $relativePath);
                 FilePermissionHelper::copyFile($item->getPathname(), $target);
@@ -1094,7 +1115,9 @@ class ExtensionPendingHelper
      */
     private static function removeEmptyDirectories(string $path): bool
     {
-        if (! is_dir($path)) {
+        // 심볼릭 링크는 따라가지 않는다 — 자기 조상을 가리키는 링크면 끝없이 내려간다. 형제 디렉토리 재귀
+        // (FilePermissionHelper·CoreUpdateService·LanguagePackService)가 모두 같은 검사를 갖고 있었고 이 한 곳만 빠져 있었다.
+        if (is_link($path) || ! is_dir($path)) {
             return false;
         }
 
@@ -1110,7 +1133,8 @@ class ExtensionPendingHelper
             }
 
             $fullPath = $path.DIRECTORY_SEPARATOR.$item;
-            if (is_dir($fullPath)) {
+            // 링크(디렉토리를 가리켜도)는 내용물로 센다 — 따라 내려가지도, 지우지도 않는다.
+            if (is_dir($fullPath) && ! is_link($fullPath)) {
                 if (! self::removeEmptyDirectories($fullPath)) {
                     $isEmpty = false;
                 }

@@ -6,6 +6,7 @@ use App\Extension\AbstractPlugin;
 use Plugins\Sirsoft\Marketing\Fields\MarketingConsentFields;
 use Plugins\Sirsoft\Marketing\Listeners\ConsentQueryListener;
 use Plugins\Sirsoft\Marketing\Listeners\MarketingConsentListener;
+use Plugins\Sirsoft\Marketing\Listeners\UnsubscribeUrlListener;
 
 class Plugin extends AbstractPlugin
 {
@@ -240,6 +241,8 @@ class Plugin extends AbstractPlugin
         return [
             MarketingConsentListener::class,
             ConsentQueryListener::class,
+            // 코어 필터 `core.mail.filter_unsubscribe_url` — 광고 메일의 수신거부 주소(헤더, 본문 링크) 발급 (1.1.6)
+            UnsubscribeUrlListener::class,
         ];
     }
 }

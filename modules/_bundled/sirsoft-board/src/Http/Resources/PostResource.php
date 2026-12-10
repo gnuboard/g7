@@ -4,6 +4,7 @@ namespace Modules\Sirsoft\Board\Http\Resources;
 
 use App\Enums\PermissionType;
 use App\Enums\UserStatus;
+use App\Fields\FieldRegistry;
 use App\Helpers\InlineMediaPolicy;
 use App\Http\Resources\BaseApiResource;
 use Carbon\Carbon;
@@ -20,7 +21,10 @@ use Modules\Sirsoft\Board\Repositories\Contracts\PostScrapRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReportRepositoryInterface;
 use Modules\Sirsoft\Board\Services\PostContentMediaService;
+use Modules\Sirsoft\Board\Support\BoardIpView;
 use Modules\Sirsoft\Board\Support\BoardPermissionCacheKeys;
+use Modules\Sirsoft\Board\Support\PostContentGate;
+use Modules\Sirsoft\Board\Support\PostThumbnailUrl;
 use Modules\Sirsoft\Board\Support\SecretContentGate;
 use Modules\Sirsoft\Board\Support\SecretThreadAccess;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
@@ -87,7 +91,9 @@ class PostResource extends BaseApiResource
             // 댓글 페이지네이션을 요청한 경우에만 실린다 (미요청 시 null — 기존 응답 형태 유지)
             'comments_pagination' => $this->comments_pagination ?? null,
             'attachments' => $this->getAttachmentsForResponse($request, $slug),
-            'replies' => $this->relationLoaded('replies') ? static::collection($this->replies) : null,
+            // 링크 — 게시판 링크 사용이 꺼졌거나 본문을 볼 수 없으면(삭제·블라인드·잠긴 비밀글) 빈 배열(본문과 같은 게이트)
+            'links' => $this->getLinksForResponse($request, $slug),
+            'replies' => $this->relationLoaded('replies') ? static::collection($this->repliesWithBoard()) : null,
 
             // 상세 전용: 본문이 가려진 답변을 스레드 조상(비회원 글) 비밀번호로 열 수 있는지 (1비트만 노출)
             'thread_password_available' => $this->isThreadPasswordAvailable($request),
@@ -188,6 +194,13 @@ class PostResource extends BaseApiResource
             'attachments' => $this->relationLoaded('attachments')
                 ? ($canReceiveContent ? AttachmentResource::collection($this->attachments) : [])
                 : null,
+
+            // 링크 — 본문과 같은 판정(원문을 받는 사람만). 수정 폼이 id 를 실어 되돌려 보내 같은 링크의 클릭 수를 지킨다
+            'links' => $this->relationLoaded('links')
+                ? ($canReceiveContent
+                    ? $this->links->map(fn ($link) => ['id' => $link->id, 'url' => $link->url, 'title' => $link->title])->values()->all()
+                    : [])
+                : [],
 
             // 원글 정보 (답변글 수정 시)
             'parent' => $this->relationLoaded('parent') ? $this->getParentInfoForForm() : null,
@@ -339,15 +352,20 @@ class PostResource extends BaseApiResource
                 'avatar' => $isWithdrawn ? null : $this->user->getAvatarUrl(),
                 'status' => $this->user->status,
                 'status_label' => $userStatus?->label() ?? $this->user->status,
+                // 회원이 프로필을 공개했는지 — 거짓이면 이름 메뉴가 [프로필 보기]·[작성 글]을 숨긴다(코어 7.2.2)
+                'profile_public' => ! $isWithdrawn && $this->user->profile_public !== false,
             ], $this->user, $displayName, $request);
         } else {
+            // 비회원과 계정이 지워진 회원도 이름은 표시 이름 계산기를 거친다 — 최대 글자 수 자르기가 회원 이름과 같게 걸린다.
+            $displayNames = app(BoardDisplayNames::class);
             $author = [
                 'uuid' => null,
-                'name' => $this->author_name,
+                'name' => $displayNames->authorOf($this->resource, $displayNames->areaFor($request)),
                 'email' => null,
                 'avatar' => null,
                 'status' => null,
                 'status_label' => null,
+                'profile_public' => false,
             ];
         }
 
@@ -355,7 +373,70 @@ class PostResource extends BaseApiResource
             $author['is_guest'] = $isGuest;
         }
 
+        // 글쓴이 서명 — 조건이 하나라도 어긋나면 키를 아예 싣지 않는다(null 로 싣지 않는다).
+        // 키를 빼면 화면 조건이 `author?.signature` 하나로 모인다.
+        $signature = $this->authorSignatureForResponse($request);
+
+        if ($signature !== null) {
+            $author['signature'] = $signature;
+        }
+
         return $author;
+    }
+
+    /**
+     * 작성자 서명을 응답에 실을지 판정하고 글자를 반환합니다.
+     *
+     * 네 조건을 모두 만족해야 싣는다.
+     * 1. 게시판 설정 「글쓴이 서명 보이기」(`use_signature`)가 켜짐
+     * 2. 회원 항목 `signature` 가 사용 중 — 운영자가 회원 항목에서 서명을 끈 사이트에서는
+     *    게시판 설정이 켜져 있어도 보이지 않는다(회원 항목 설정이 상위다)
+     * 3. 회원 글(`user_id` 있음) — 비회원 글에는 서명이 없다
+     * 4. 본문을 볼 수 있는 상태 — 비밀글 미검증·삭제·블라인드면 본문과 함께 서명도 가린다
+     *
+     * 답변글 모음에는 붙지 않는다 — 이 메서드는 답변글에서도 조건을 보지만, 화면이
+     * 답변글 모음에 서명 블록을 그리지 않는다(제품 결정).
+     *
+     * @param  Request  $request  HTTP 요청
+     * @return string|null 서명 글자 (싣지 않을 조건이면 null)
+     */
+    private function authorSignatureForResponse(Request $request): ?string
+    {
+        if (! $this->user_id || ! $this->user) {
+            return null;
+        }
+
+        $board = $this->relationLoaded('board') ? $this->board : null;
+
+        if ($board === null || ! $board->use_signature) {
+            return null;
+        }
+
+        $signature = $this->user->signature;
+
+        if (! is_string($signature) || trim($signature) === '') {
+            return null;
+        }
+
+        // 회원 항목 활성 판정은 코어 항목 등록소를 거친다 — config 를 직접 읽으면 운영자가
+        // 관리자 화면에서 끈 설정(저장된 정의)이 반영되지 않는다.
+        $definition = app(FieldRegistry::class)->find('core.user', 'signature');
+
+        if ($definition === null || ! $definition->enabled) {
+            return null;
+        }
+
+        // 본문을 못 보는 상태면 서명도 보이지 않는다 — 본문과 같은 게이트를 쓴다.
+        // 목록 경로(PostCollection)는 리소스가 리소스를 다시 감싸므로 `$this->resource` 가 곧 Post 가
+        // 아니다 — 그대로 넘기면 타입 오류로 목록 응답 전체가 500 이 된다(실측 2026-12-03).
+        $post = $this->resolvePostModel();
+        $slug = $board->slug;
+
+        if ($post === null || ! app(PostContentGate::class)->canReadBody($post, $request, $slug)) {
+            return null;
+        }
+
+        return $signature;
     }
 
     /**
@@ -380,27 +461,6 @@ class PostResource extends BaseApiResource
     }
 
     /**
-     * 썸네일 이미지 URL을 반환합니다.
-     *
-     * @param  string|null  $slug  게시판 슬러그 (서명 주소 발급용)
-     * @param  bool  $signed  한시 서명 주소 발급 여부
-     * @return string|null 썸네일 URL
-     */
-    private function getThumbnailUrl(?string $slug = null, bool $signed = false): ?string
-    {
-        $attachments = is_array($this->attachments) ? collect($this->attachments) : $this->attachments;
-        $firstImage = $attachments
-            ?->filter(fn ($attachment) => InlineMediaPolicy::isInlineImage($attachment?->mime_type))
-            ?->first();
-
-        if ($firstImage && $signed && $slug && $firstImage->hash) {
-            return $firstImage->previewUrlForSlug($slug, signed: true);
-        }
-
-        return $firstImage?->preview_url ?? null;
-    }
-
-    /**
      * 썸네일 URL을 관계 로딩 상태에 따라 반환합니다.
      *
      * thumbnailAttachment(경량 hasOne) 우선, attachments(전체) fallback.
@@ -411,44 +471,56 @@ class PostResource extends BaseApiResource
      */
     private function getThumbnailUrlFromRelations(): ?string
     {
-        // 보안: 비밀글은 썸네일 URL 자체를 방출하지 않는다 — 서빙은 이미 차단되어 이미지가 보이지는
-        // 않지만, URL 에 실린 첨부 해시가 목록·상세 응답으로 나가 있었다.
-        // 판정은 첨부 목록과 같은 SecretContentGate(SSoT)를 쓴다. 필드는 남기고 값만 가린다.
-        // 본문 캐시 폴백도 반드시 이 게이트 뒤 — 에디터 이미지는 공개 hash 서빙이라
-        // 첨부와 달리 서빙측 차단이 없어, 이 게이트가 유일한 차단선이다.
-        if ($this->is_secret && ! $this->canViewSecretContent(request())) {
-            return null;
-        }
-
         $slug = request()->route('slug') ?? ($this->relationLoaded('board') ? $this->board?->slug : null);
 
-        // 블라인드 글: 첨부 서빙은 작성자·게시판 관리자만 받으므로 다른 사람 목록에는 썸네일 주소를 싣지 않는다.
-        // 실으면 카드형·갤러리형 목록 이미지가 깨지고(미리보기 403), 본문 이미지 폴백은 공개 서빙이라 그대로 새어 나간다.
-        if ($this->status === PostStatus::Blinded && ! $this->canViewBlindedContent(request(), $slug)) {
+        // 보호 글(비밀글·블라인드 글)의 노출 판정과 URL 조립은 공유 지점에 있다
+        // ({@see PostThumbnailUrl}) — 횡단 최근글 목록과 같은 규칙을 쓴다.
+        // 여기서는 게이트 판정(비밀글은 SecretContentGate, 블라인드 글은 작성자·게시판 관리자)과
+        // 관계 로딩 상태에 따른 대표 첨부 해석만 맡는다.
+        $isBlinded = $this->status === PostStatus::Blinded;
+        $protected = (bool) $this->is_secret || $isBlinded;
+
+        $viewerMayView = (! $this->is_secret || $this->canViewSecretContent(request()))
+            && (! $isBlinded || $this->canViewBlindedContent(request(), $slug));
+
+        return PostThumbnailUrl::resolve(
+            $slug,
+            $protected,
+            $viewerMayView,
+            $this->resolveThumbnailAttachmentHash(),
+            $this->content_thumbnail_url
+        );
+    }
+
+    /**
+     * 관계 로딩 상태에 따라 대표 이미지 첨부의 해시를 해석합니다.
+     *
+     * 목록용 경량 관계(thumbnailAttachment) 우선, 상세처럼 attachments 가 적재된 경우는 그 안의
+     * 첫 인라인 이미지로 폴백한다. 어느 쪽도 적재되지 않았으면 추가 조회 없이 null 이다 —
+     * 지연 로딩으로 N+1 을 만들지 않는다.
+     *
+     * @return string|null 대표 이미지 첨부 해시
+     */
+    private function resolveThumbnailAttachmentHash(): ?string
+    {
+        if ($this->relationLoaded('thumbnailAttachment') && $this->thumbnailAttachment) {
+            $hash = $this->thumbnailAttachment->hash;
+
+            return $hash !== null && $hash !== '' ? (string) $hash : null;
+        }
+
+        if (! $this->relationLoaded('attachments')) {
             return null;
         }
 
-        $url = null;
+        $attachments = is_array($this->attachments) ? collect($this->attachments) : $this->attachments;
+        $firstImage = $attachments
+            ?->filter(fn ($attachment) => InlineMediaPolicy::isInlineImage($attachment?->mime_type))
+            ?->first();
 
-        // 비밀글·블라인드 글 썸네일은 서빙이 열람 권한자 인증을 요구하는데 <img> 요청에는 토큰이 실리지 않는다 —
-        // 상세의 첨부처럼 서명 주소로 내보내야 작성자·관리자 목록에서도 이미지가 보인다. 여기까지 온 비밀글·블라인드 글은
-        // 위 게이트를 통과한 열람 권한자 응답이다.
-        $signed = $this->is_secret || $this->status === PostStatus::Blinded;
+        $hash = $firstImage?->hash;
 
-        // 목록용 경량 관계 우선 — slug를 직접 전달하여 Board::find() N+1 방지
-        if ($this->relationLoaded('thumbnailAttachment') && $this->thumbnailAttachment) {
-            $attachment = $this->thumbnailAttachment;
-
-            if ($slug && $attachment->hash) {
-                $url = $attachment->previewUrlForSlug($slug, signed: $signed);
-            }
-        } elseif ($this->relationLoaded('attachments')) {
-            // 상세 페이지 등에서 attachments가 로딩된 경우 fallback
-            $url = $this->getThumbnailUrl($slug, $signed);
-        }
-
-        // 이미지 첨부가 없을 때만 본문 첫 내부 이미지 캐시 폴백 (첨부 우선 정책)
-        return $url ?? ($this->content_thumbnail_url ?: null);
+        return $hash !== null && $hash !== '' ? (string) $hash : null;
     }
 
     /**
@@ -473,6 +545,18 @@ class PostResource extends BaseApiResource
                 ? BoardResource::buildReactionTypeOptions($this->board->active_reaction_types ?? [])
                 : [],
             'show_view_count' => $this->board->show_view_count,
+            // 글 보기의 링크 조각·첨부 다운로드 수·파일 설명 줄 표시 조건
+            'use_link' => (bool) $this->board->use_link,
+            'link_count' => (int) ($this->board->link_count ?? 2),
+            'show_download_count' => (bool) $this->board->show_download_count,
+            'use_file_description' => (bool) $this->board->use_file_description,
+            // 댓글 수 잠금 임계값 — 화면이 수정·삭제 버튼을 감추고 안내를 그릴 조건(0 = 제한 없음)
+            'comment_lock_modify_count' => (int) ($this->board->comment_lock_modify_count ?? 0),
+            'comment_lock_delete_count' => (int) ($this->board->comment_lock_delete_count ?? 0),
+            // 글 보기 아래 목록 — 켠 게시판에서만 데이터소스를 받는다. 한 쪽 건수는 상세 묶음에 없던 값이라 함께 싣는다.
+            'use_list_view' => (bool) $this->board->use_list_view,
+            'per_page' => (int) ($this->board->per_page ?? 20),
+            'per_page_mobile' => (int) ($this->board->per_page_mobile ?? 15),
             'max_reply_depth' => $this->board->max_reply_depth ?? g7_module_settings('sirsoft-board', 'basic_defaults.max_reply_depth', 5),
             'max_comment_depth' => $this->board->max_comment_depth ?? g7_module_settings('sirsoft-board', 'basic_defaults.max_comment_depth', 10),
             'report_types' => ReportReasonType::toArray(),
@@ -745,18 +829,62 @@ class PostResource extends BaseApiResource
     // =========================================================================
 
     /**
-     * IP 주소를 권한에 따라 반환합니다. (admin.manage 권한 보유자만)
+     * 답변글 목록에 이 글의 게시판 관계를 심어 돌려줍니다.
+     *
+     * 답변글은 정의상 같은 게시판의 글이라, 부모가 이미 읽어 둔 게시판을 그대로 꽂으면
+     * 쿼리가 늘지 않습니다. 심지 않으면 답변글마다 게시판을 lazy-load 하거나(N+1),
+     * 게시판을 못 보아 작성자 줄의 IP 가 조용히 빠집니다.
+     *
+     * @return mixed 답변글 컬렉션
+     */
+    private function repliesWithBoard(): mixed
+    {
+        $replies = $this->replies;
+
+        if (! $this->relationLoaded('board') || ! is_iterable($replies)) {
+            return $replies;
+        }
+
+        $board = $this->board;
+
+        foreach ($replies as $reply) {
+            if ($reply instanceof Post && ! $reply->relationLoaded('board')) {
+                $reply->setRelation('board', $board);
+            }
+        }
+
+        return $replies;
+    }
+
+    /**
+     * IP 주소를 권한·게시판 설정에 따라 반환합니다.
+     *
+     * 관리 권한자(admin.manage)는 원본을, 게시판이 「글쓴이 IP 보이기」를 켜고 이 자리가
+     * 대상에 들어가면 가려진 값을, 아니면 null 을 봅니다. 판정은 댓글과 **같은 자리**
+     * ([BoardIpView](modules/_bundled/sirsoft-board/src/Support/BoardIpView.php))를 지납니다 —
+     * 종전에는 글과 댓글에 판정이 따로 있어 한쪽만 고치면 다른 쪽이 조용히 어긋났습니다.
+     *
+     * 대상 키는 원글이면 `post`, 답변글(depth > 0)이면 `reply` 입니다.
      *
      * @param  string|null  $slug  게시판 슬러그
-     * @return string|null IP 주소
+     * @return string|null 보일 IP 주소
      */
     private function getIpAddressForResponse(?string $slug): ?string
     {
-        if (! $slug || ! $this->checkBoardPermission($slug, 'admin.manage')) {
+        if (! $slug) {
             return null;
         }
 
-        return $this->ip_address;
+        $target = ((int) ($this->depth ?? 0)) > 0
+            ? BoardIpView::TARGET_REPLY
+            : BoardIpView::TARGET_POST;
+
+        return BoardIpView::visibleFor(
+            $this->relationLoaded('board') ? $this->board : null,
+            $this->ip_address,
+            $target,
+            $this->checkBoardPermission($slug, 'admin.manage')
+        );
     }
 
     /**
@@ -854,6 +982,41 @@ class PostResource extends BaseApiResource
         }
 
         return AttachmentResource::collectionFor($this->attachments, $signedPreviewSlug);
+    }
+
+    /**
+     * 링크 목록을 권한에 따라 반환합니다.
+     *
+     * 게시판 링크 사용이 꺼졌거나(저장된 링크는 지우지 않고 보이지만 않는다, S14), 본문을 볼 수 없으면(삭제·블라인드·
+     * 잠긴 비밀글 — PostContentGate, 본문과 같은 판정) 빈 배열. 표시 이름이 비면 주소를 보인다(display_text).
+     *
+     * @param  Request  $request  HTTP 요청
+     * @param  string|null  $slug  게시판 슬러그
+     * @return array<int, array<string, mixed>> 링크 목록
+     */
+    private function getLinksForResponse(Request $request, ?string $slug): array
+    {
+        if (! $this->relationLoaded('links')) {
+            return [];
+        }
+
+        $board = $this->relationLoaded('board') ? $this->board : null;
+        if (! $board || ! $board->use_link) {
+            return [];
+        }
+
+        $post = $this->resolvePostModel();
+        if ($post === null || ! app(PostContentGate::class)->canReadBody($post, $request, $slug)) {
+            return [];
+        }
+
+        return $this->links->map(fn ($link) => [
+            'id' => $link->id,
+            'url' => $link->url,
+            'title' => $link->title,
+            'display_text' => $link->displayText(),
+            'click_count' => (int) $link->click_count,
+        ])->values()->all();
     }
 
     // =========================================================================
@@ -976,8 +1139,8 @@ class PostResource extends BaseApiResource
         }
 
         // 판정 규칙은 SecretContentGate(SSoT)에 있다 — 리스너·댓글 경로와 규칙을 공유해
-        // 드리프트를 방지한다.
-        return self::canViewSecretForPost($post, $request);
+        // 드리프트를 방지한다. PostContentGate 도 같은 판정에 위임한다.
+        return app(PostContentGate::class)->canViewSecret($post, $request);
     }
 
     /**
@@ -1148,22 +1311,8 @@ class PostResource extends BaseApiResource
      */
     private function canViewBlindedContent(Request $request, ?string $slug): bool
     {
-        // 1. 작성자 본인 (회원 게시글)
-        $user = Auth::user();
-        if ($user && $this->user_id && $this->user_id === $user->id) {
-            return true;
-        }
-
-        // 2. 게시판 관리자 권한
-        if (! $slug) {
-            return false;
-        }
-
-        if ($this->isAdminRequest($request)) {
-            return $this->checkBoardPermission($slug, 'admin.manage');
-        }
-
-        return $this->checkBoardPermission($slug, 'manager', PermissionType::User);
+        // 판정 규칙은 PostContentGate(SSoT)에 있다 — 링크 직렬화·링크 클릭 API·조회수가 같은 판정을 쓴다
+        return app(PostContentGate::class)->canViewBlinded($this->user_id ? (int) $this->user_id : null, $request, $slug);
     }
 
     /**
@@ -1180,15 +1329,7 @@ class PostResource extends BaseApiResource
      */
     private function canViewDeletedContent(Request $request, ?string $slug): bool
     {
-        if (! $slug) {
-            return false;
-        }
-
-        if ($this->isAdminRequest($request)) {
-            return $this->checkBoardPermission($slug, 'admin.manage');
-        }
-
-        return $this->checkBoardPermission($slug, 'manager', PermissionType::User)
-            || $this->checkBoardPermission($slug, 'admin.manage');
+        // 판정 규칙은 PostContentGate(SSoT)에 있다
+        return app(PostContentGate::class)->canViewDeleted($request, $slug);
     }
 }

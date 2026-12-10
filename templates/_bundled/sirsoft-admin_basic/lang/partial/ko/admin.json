@@ -210,7 +210,22 @@
     "asset_url_mode_drift_title": "에셋 파일 서빙 방식이 서버 환경과 다릅니다",
     "asset_url_mode_drift_description": "저장된 방식으로는 일부 주소가 서버에 가로채여 화면이 뜨지 않을 수 있습니다. 방문자 화면은 브라우저가 자동으로 보정하지만 검색엔진 봇에는 보정이 적용되지 않으므로, 환경설정에서 감지 결과를 저장해 주세요.",
     "asset_url_mode_drift_action": "환경설정 > 일반에서 확인하기",
-    "alert_action_no_permission": "이 경고를 처리할 권한이 없습니다. 권한이 있는 관리자에게 요청하세요."
+    "alert_action_no_permission": "이 경고를 처리할 권한이 없습니다. 권한이 있는 관리자에게 요청하세요.",
+    "members": {
+      "title": "회원 현황",
+      "joined": "가입",
+      "withdrawn": "탈퇴",
+      "total_joined": "최근 7일 가입",
+      "total_withdrawn": "최근 7일 탈퇴",
+      "recent_title": "최근 가입 회원",
+      "view_all": "전체 보기",
+      "empty": "아직 가입한 회원이 없습니다."
+    },
+    "tabs": {
+      "overview": "개요",
+      "members": "회원",
+      "analytics": "방문자 통계"
+    }
   },
   "users": {
     "member_fields": {
@@ -567,6 +582,11 @@
         "count": "{{count}}건",
         "empty": "저장된 검색어가 없습니다."
       },
+      "profile_public": {
+        "label": "프로필 공개",
+        "public": "공개",
+        "private": "비공개"
+      },
       "revoke_sessions": {
         "button": "모든 기기에서 로그아웃",
         "confirm_title": "모든 기기에서 로그아웃",
@@ -624,6 +644,15 @@
     "action": {
       "reset": "초기화",
       "edit_search": "검색편집"
+    },
+    "summary": {
+      "title": "회원 현황",
+      "total": "전체 {{count}}명",
+      "today": "오늘 가입 {{count}}",
+      "this_week": "이번 주 가입 {{count}}",
+      "this_month": "이번 달 가입 {{count}}",
+      "active_this_week": "이번 주 로그인 {{count}}",
+      "calendar_hint": "이번 주는 월요일부터, 이번 달은 1일부터 셉니다. 누르면 그 기간 회원 목록을 엽니다."
     }
   },
   "language_packs": {
@@ -2126,7 +2155,7 @@
         },
         "storage": {
           "title": "저장 위치 · 캐시",
-          "desc": "썸네일 파일을 원본의 공개 여부에 따라 두 곳에 나눠 저장합니다. 저장 위치는 「저장」을 눌러야 바뀌고, 비우기는 누르는 즉시 실행됩니다.",
+          "desc": "썸네일 파일을 원본의 공개 여부에 따라 두 곳에 나눠 저장합니다. 저장 위치는 「저장」을 눌러야 바뀌고, 비우기는 확인 창에서 범위와 지울 개수를 보인 뒤 실행됩니다.",
           "kinds": {
             "public": "공개 이미지 썸네일",
             "gated": "권한이 걸린 이미지 썸네일"
@@ -2148,17 +2177,32 @@
           "purge_success": "썸네일 {{count}}개를 지웠습니다.",
           "purge_failed": "썸네일을 비우지 못했습니다.",
           "purge_all": "두 곳 모두 비우기",
+          "source_purge": "원천별 비우기",
+          "source_purge_hint": "원본 종류 하나(게시판은 게시판 하나까지)의 썸네일만 지웁니다.",
+          "source": "원본 종류",
+          "source_placeholder": "원본 종류 선택",
+          "scope": "게시판",
+          "scope_all": "전체 게시판",
+          "scope_search": "게시판 검색",
           "pregenerate": "기존 이미지 썸네일 만들기",
           "cdn_purge_notice": "공개 썸네일을 공개 저장소(CDN)에 두면, 비우기와 원본 삭제 때 CDN 캐시 무효화는 CDN 플러그인이 처리합니다. 플러그인이 없으면 CDN 에 남은 사본이 만료될 때까지 보일 수 있습니다.",
           "same_bucket_warning": "드라이버 탭의 공개 자산 디스크도 Amazon S3 라서 권한이 걸린 이미지 썸네일과 같은 버킷을 씁니다. 버킷에 공개 읽기 정책이 있으면 이 썸네일도 버킷 주소로 직접 읽힐 수 있으니, 썸네일 경로(thumbnails/)에 공개 정책이 걸리지 않았는지 확인하세요."
         },
-        "purge_all_modal": {
-          "title": "썸네일 모두 비우기",
-          "body": "아래 두 저장 위치의 썸네일 파일을 모두 지웁니다.",
-          "disk": "디스크: {{disk}}",
-          "warning": "원본 이미지는 그대로입니다. 지운 썸네일은 다음 요청 때 다시 만들어집니다.",
-          "confirm": "모두 비우기",
-          "success": "썸네일을 지웠습니다. 공개 {{public}}개, 권한 {{gated}}개"
+        "purge_modal": {
+          "title": "썸네일 비우기",
+          "range": "범위",
+          "range_location": "저장 위치: {{location}}",
+          "range_source": "원본 종류: {{source}}",
+          "range_scope": "게시판: {{scope}}",
+          "range_preset": "규격: {{preset}}",
+          "both_locations": "두 저장 위치 모두",
+          "counting": "지울 파일을 세는 중입니다…",
+          "remote": "원격 저장소라 개수를 세지 않습니다.",
+          "count": "지울 파일: {{count}}개 ({{size}})",
+          "empty": "지울 파일이 없습니다.",
+          "count_failed": "지울 파일 수를 세지 못했습니다. 그래도 비울 수 있습니다.",
+          "warning": "원본은 지우지 않습니다. 다음에 볼 때 다시 만들어집니다.",
+          "confirm": "비우기"
         },
         "pregenerate_modal": {
           "title": "기존 이미지 썸네일 만들기",
@@ -2362,12 +2406,15 @@
         "desc": "허용한 IP 에서만 관리자 영역에 접근하게 합니다.",
         "proxy_warning": "신뢰 프록시가 설정되지 않은 상태에서 X-Forwarded-For 같은 전달 헤더가 수신되고 있습니다. 이대로면 모든 방문자가 프록시 주소 하나로 보여 IP 제한이 오작동합니다 — 먼저 신뢰 프록시를 설정하세요.",
         "enabled": "IP 접근 제한 사용",
-        "enabled_desc": "끄면 아래 목록과 규칙은 저장만 되고 적용되지 않습니다.",
+        "enabled_desc": "끄면 아래 목록과 규칙은 저장만 되고 적용되지 않습니다. 접근 차단 IP 도 이 스위치를 따릅니다.",
         "admin_allowed_ips": "관리자 영역 허용 IP",
         "current_ip": "현재 접속 IP {{ip}}",
         "add_current_ip": "현재 IP 추가",
-        "ip_placeholder": "IP 또는 CIDR 입력 후 Enter (예: 203.0.113.24, 10.0.0.0/8)",
+        "ip_placeholder": "IP·CIDR·와일드카드 입력 후 Enter (예: 203.0.113.24, 10.0.0.0/8, 10.1.2.*)",
         "admin_allowed_ips_hint": "관리자 화면·관리자 API(확장 관리 화면 포함)·관리자 로그인에 적용됩니다. 비우면 이 항목은 적용되지 않습니다. 지금 접속한 IP 가 빠진 목록은 저장되지 않습니다.",
+        "blocked_ips": "접근 차단 IP",
+        "blocked_ips_precedence": "차단 목록은 허용 목록보다 먼저 적용됩니다. 허용 IP 에 있어도 차단 목록에 있으면 막힙니다. 결제·웹훅 같은 외부 콜백 경로는 막지 않습니다. 지금 접속한 IP 가 들어간 목록은 저장되지 않습니다.",
+        "entry_format_hint": "형식: IP, CIDR(203.0.113.0/24), IPv4 와일드카드(203.0.113.*). 와일드카드는 뒤쪽 자리에만 쓸 수 있고, IPv6 대역은 CIDR 로 적습니다.",
         "rules": "라우트별 규칙",
         "add_rule": "규칙 추가",
         "rules_empty": "등록된 규칙이 없습니다.",
@@ -2490,7 +2537,16 @@
       "registration": {
         "title": "회원가입",
         "enabled": "일반 회원가입 받기",
-        "enabled_desc": "끄면 회원가입 화면, 공개 가입, 소셜 신규 가입이 닫힙니다. 이미 가입한 회원의 로그인과 소셜 연결, 관리자가 추가하거나 외부 인증 확장이 만드는 계정은 그대로입니다."
+        "enabled_desc": "끄면 회원가입 화면, 공개 가입, 소셜 신규 가입이 닫힙니다. 이미 가입한 회원의 로그인과 소셜 연결, 관리자가 추가하거나 외부 인증 확장이 만드는 계정은 그대로입니다.",
+        "extra_role": "가입 시 추가로 줄 역할",
+        "extra_role_none": "없음",
+        "extra_role_hint": "새 회원은 언제나 '일반 사용자(user)' 역할을 받고, 고른 역할을 함께 받습니다. 관리자 권한이 있는 역할은 고를 수 없습니다. 관리자가 역할을 고르지 않고 회원을 추가해도 같습니다.",
+        "extra_role_unusable": "고른 역할({{name}})을 지금 쓸 수 없어 새 회원은 user 역할만 받습니다. 역할이 꺼졌거나 지워졌거나 관리자 권한이 생겼는지 확인하세요.",
+        "blocked_email_domains": "가입 금지 메일 도메인",
+        "blocked_email_domains_placeholder": "도메인 입력 후 Enter (예: mailinator.com)",
+        "blocked_email_domains_hint": "하위 도메인까지 막습니다. 공개 가입·소셜·회사 계정 가입과 관리자 회원 추가·메일 변경에 적용됩니다. 이미 가입한 회원은 그대로입니다.",
+        "check_rate_limit": "중복 확인 요청 제한 (분당, IP 당)",
+        "check_rate_limit_hint": "가입·정보 수정 화면이 칸을 벗어날 때 이메일·닉네임·휴대폰 사용 가능 여부를 확인하는 요청의 허용 수입니다. 1~1000, 기본 30."
       },
       "csp": {
         "title": "콘텐츠 보안 정책 (CSP)",
@@ -2556,7 +2612,9 @@
     "member": {
       "sub_tabs": {
         "fields": "가입 항목",
-        "nickname": "닉네임 정책"
+        "nickname": "닉네임 정책",
+        "profile": "프로필 공개",
+        "avatar": "프로필 이미지"
       },
       "display_name": {
         "sub_tab": "표시 이름",
@@ -2599,6 +2657,11 @@
           "require_existing_hint": "켜면 닉네임이 비어 있는 기존 회원이 로그인했을 때 닉네임부터 입력하게 합니다.",
           "already_required": "기존 회원에게도 닉네임 입력을 이미 요구하고 있습니다."
         },
+        "max_length": "최대 글자 수",
+        "max_length_unit": "자",
+        "max_length_hint": "다른 사람에게 보이는 이름을 이 글자 수까지 보이고 뒤에 …을 붙입니다. 관리자 화면, 알림, 내 이름은 자르지 않습니다. 0 이면 자르지 않습니다.",
+        "max_length_preview": "미리보기:",
+        "max_length_sample": "가나다라마바사아자차",
         "lock_link": "표시 이름 설정 보기",
         "usage": {
           "title": "표시 이름에 쓰이고 있어 삭제할 수 없습니다.",
@@ -2786,9 +2849,11 @@
             "require_existing_members": "기존 회원에게도 입력 요구",
             "require_existing_locked": "「관리자만 수정」「관리자만 열람」 범위에서는 기존 회원에게 입력을 요구할 수 없습니다.",
             "public_profile": "공개 프로필 노출",
+            "public_profile_hint": "켜면 이 항목 값이 공개 프로필에 보입니다. 회원이 프로필을 비공개로 하면 보이지 않습니다.",
             "admin_list_column": "회원 목록 열",
             "admin_searchable": "회원 검색",
             "unique": "중복 금지",
+            "mobile_unique_hint": "켜면 숫자만 비교합니다(010-1234-5678 = 01012345678). 이미 같은 번호를 쓰는 회원이 있으면 켤 수 없습니다.",
             "display_name_usable": "표시 이름으로 사용 가능",
             "display_name_usable_hint": "한 줄 글 유형만 켤 수 있습니다.",
             "idv_claim": "본인인증 연결",
@@ -2827,6 +2892,26 @@
         "change_interval_unit": "일",
         "change_interval_hint": "닉네임을 바꾼 뒤 다시 바꿀 수 있을 때까지의 날 수입니다. 0 이면 제한이 없습니다.",
         "display_note": "표시 이름이 닉네임을 쓰는 동안 닉네임은 필수입니다."
+      },
+      "profile": {
+        "title": "프로필 공개",
+        "description": "회원은 마이페이지에서 자기 프로필을 공개할지 고릅니다. 아래 「저장」을 눌러야 적용됩니다.",
+        "change_interval": "공개 설정 재변경 기간",
+        "change_interval_unit": "일",
+        "change_interval_hint": "회원이 공개 설정을 바꾼 뒤 다시 바꾸기까지 기다릴 날 수. 0 이면 제한 없음"
+      },
+      "avatar": {
+        "title": "프로필 이미지",
+        "description": "회원 프로필 이미지의 표시와 올리기 제한을 정합니다. 아래 「저장」을 눌러야 적용됩니다.",
+        "icon_enabled": "이름 옆 프로필 이미지 표시",
+        "icon_enabled_desc": "끄면 다른 회원 이름 옆의 프로필 이미지를 숨깁니다. 내 계정의 이미지와 공개 프로필의 큰 이미지는 그대로 보입니다.",
+        "max_size": "최대 용량",
+        "max_size_hint": "회원이 올릴 수 있는 프로필 이미지 한 장의 최대 용량입니다. 64KB 부터 10240KB 까지 정할 수 있습니다.",
+        "max_width": "최대 가로",
+        "max_height": "최대 세로",
+        "max_dimensions_hint": "0 이면 업로드 설정의 이미지 상한을 따릅니다. 넘는 이미지는 비율을 지켜 자동으로 줄입니다.",
+        "permission_note": "올릴 수 있는 역할은 역할 관리에서 「프로필 이미지 올리기」 권한으로 정합니다.",
+        "roles_link": "역할 관리로 가기"
       }
     },
     "identity": {
@@ -4864,7 +4949,9 @@
         "90d": "90일",
         "this_month": "이번 달",
         "last_month": "지난달",
-        "this_year": "올해"
+        "this_year": "올해",
+        "12m": "지난 12개월",
+        "all": "전체 기간"
       },
       "from": "시작일",
       "to": "종료일",
@@ -5109,7 +5196,8 @@
         "bounce": "이탈",
         "bounce_yes": "한 페이지만 보고 떠남",
         "bounce_no": "여러 페이지 봄",
-        "last_action": "마지막 활동"
+        "last_action": "마지막 활동",
+        "last_seen": "마지막으로 화면을 본 시각"
       },
       "visits_title": "방문 이력",
       "referrer_label": "유입 주소",
@@ -5347,7 +5435,14 @@
         "track_outlinks": "외부 링크 클릭 기록",
         "download_extensions": "내려받기로 볼 확장자",
         "public_summary": "사용자 화면 방문자 카운터",
-        "public_summary_hint": "홈 하단 카운터가 읽는 공개 요약 API 를 켭니다."
+        "public_summary_hint": "홈 하단 카운터가 읽는 공개 요약 API 를 켭니다.",
+        "public_online": "사용자 화면에 현재 접속자 수 표시",
+        "public_online_hint": "최근 {{minutes}}분 안에 화면을 본 방문자 수만 보입니다. 누가 접속했는지는 보이지 않습니다.",
+        "search_blocked_words": "인기검색어 노출 금지어",
+        "search_blocked_words_placeholder": "가릴 단어",
+        "search_blocked_words_hint": "이 단어가 든 검색어는 새로 기록되지 않고, 이미 쌓인 검색어는 관리자 표와 사용자 화면에서 숨습니다. 검색 자체는 막지 않습니다.",
+        "public_popular_search": "사용자 화면 인기검색어 표시",
+        "public_popular_search_hint": "꺼 두면 인기검색어 공개 주소가 열리지 않아 사용자 화면 위젯이 비어 있습니다."
       },
       "opt_out": {
         "title": "내 방문은 세지 않기",
@@ -5431,6 +5526,8 @@
         "retention_days": "원장 보존",
         "retention_days_hint": "지난 방문·액션 원장을 지우는 기준. 일·월 집계는 영구 보존됩니다.",
         "hourly_retention_days": "시간 집계 보존",
+        "search_retention_days": "검색어 집계 보존",
+        "search_retention_days_hint": "0 이면 영구 보존입니다. 1 이상으로 두면 그 기간이 지난 검색어 집계를 정리 배치가 지우고, 관리자 「사이트 검색어」 화면의 그 기간 이전 숫자도 함께 사라집니다.",
         "bot_hits_retention_days": "봇 기록 보존(일)",
         "failure_log_retention_days": "실패 로그 보존(일)",
         "ledger_warning_actions": "액션 경고 행수",
@@ -5531,6 +5628,12 @@
       "plain_time": "마지막 집계 {{time}}",
       "plain_date": "마지막 집계 {{month}}월 {{day}}일 {{time}}"
     },
+    "trend_table": {
+      "title": "추이 표",
+      "period": "기간",
+      "total": "합계",
+      "partial_note": "* 조회 기간의 일부만 합한 칸입니다."
+    },
     "row_trend": {
       "open": "이 항목의 추이 보기",
       "title": "{{label}} 추이",
@@ -5538,6 +5641,18 @@
       "unit_downgraded": "항목별 집계는 하루 단위라 시간 단위 대신 일 단위로 보여 줍니다.",
       "empty": "이 기간에 기록이 없습니다.",
       "error": "추이를 불러오지 못했습니다. 잠시 후 다시 열어 보세요."
+    },
+    "label_delete": {
+      "open": "이 검색어 지우기",
+      "title": "검색어 삭제",
+      "body": "이 검색어의 집계와 원본 검색 기록, 그리고 이 검색어가 주소에 실린 검색 화면의 페이지 기록을 지웁니다. 되돌릴 수 없습니다.",
+      "scope_all": "전 기간 — 이 검색어의 집계와 검색 기록을 모두 지웁니다",
+      "scope_period": "보던 기간만 ({{from}} ~ {{to}})",
+      "rows": "지워질 집계 행 {{rows}}건",
+      "also_block": "노출 금지어에도 넣기 — 다시 쌓이지 않습니다",
+      "confirm_label": "되돌릴 수 없음을 확인했습니다",
+      "button": "삭제",
+      "success": "집계 {{rows}}건을 지웠습니다."
     }
   },
   "modal_label": {
@@ -5591,7 +5706,7 @@
       "core_update_guide_modal": "코어 업데이트 안내",
       "core_update_result_modal": "코어 업데이트 확인 결과",
       "cron_token_rotate_modal": "웹 크론 호출 번호 재발급 모달",
-      "settings_thumbnail_purge_all_modal": "썸네일 모두 비우기 확인",
+      "settings_thumbnail_purge_modal": "썸네일 비우기 확인",
       "settings_thumbnail_pregenerate_modal": "기존 이미지 썸네일 만들기",
       "member_field_form_modal": "회원 항목 추가와 수정",
       "member_field_delete_modal": "회원 항목 삭제 확인",
@@ -5681,7 +5796,8 @@
       "purge_all_modal": "모든 통계 데이터 삭제 확인",
       "reaggregate_modal": "구간 재집계",
       "subject_delete_modal": "정보주체 기록 삭제 확인",
-      "row_trend_modal": "항목 추이"
+      "row_trend_modal": "항목 추이",
+      "label_delete_modal": "검색어 삭제 확인"
     },
     "lifecycle_warnings_modal": "확장 작업 경고 결과 창"
   },
@@ -5741,6 +5857,7 @@
         "language_pack_seed": "언어팩 기본 데이터",
         "layout_register": "레이아웃 등록",
         "layout_refresh": "레이아웃 갱신",
+        "settings_refresh": "설정 병합",
         "layout_override_register": "레이아웃 덮어쓰기 등록",
         "layout_extension_register": "레이아웃 확장 조각 등록",
         "layout_extension_override_register": "레이아웃 확장 조각 덮어쓰기 등록",

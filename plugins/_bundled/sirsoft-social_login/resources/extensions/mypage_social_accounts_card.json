@@ -277,7 +277,7 @@
                                     "type": "basic",
                                     "name": "Li",
                                     "iteration": {
-                                        "source": "socialAccounts?.data?.accounts ?? []",
+                                        "source": "{{socialAccounts?.data?.accounts ?? []}}",
                                         "item_var": "account"
                                     },
                                     "dataKey": "{{account.provider_key}}",

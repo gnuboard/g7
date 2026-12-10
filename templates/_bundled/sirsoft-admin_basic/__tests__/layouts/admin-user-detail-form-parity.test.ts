@@ -110,6 +110,8 @@ const RECORD_ONLY = [
   // 비밀번호 설정 여부 — 회원이 비밀번호를 정했는지의 기록이다(값은 비밀번호 칸으로 정한다).
   'field_has_password',
   'field_email_verified',
+  // 프로필 공개 — 회원이 마이페이지에서 고르는 값이다. 관리자는 보기만 한다.
+  'field_profile_public',
   'field_created_at',
   'field_last_login_at',
   'field_lock_status',

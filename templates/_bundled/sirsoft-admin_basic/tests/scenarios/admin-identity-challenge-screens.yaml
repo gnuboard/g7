@@ -1,7 +1,7 @@
 feature: 관리자 본인인증 화면(모달·풀페이지) — provider 진입점·코어 메일 인증 UI 가드와 시도 횟수 정합
 
 description: |
-  관리자 본인인증 모달(`partials/_identity_challenge_modal.json`)과 풀페이지 화면이 외부 IDV 플러그인과
+  관리자 본인인증 모달(`partials/_identity_challenge_modal.g7.html`)과 풀페이지 화면이 외부 IDV 플러그인과
   코어 메일 인증을 어떻게 나눠 그리는지, 시도 횟수 상한(max_attempts)을 어떻게 다루는지를 잰다.
   모달 취소 흐름(cancel API → resolve → 닫기)은 코어 매니페스트 `tests/scenarios/idv-permission-guard.yaml`
   의 modal_cancel_sequence 가 잰다.

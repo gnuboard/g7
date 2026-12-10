@@ -1,0 +1,48 @@
+feature: engine_render_local_share
+
+description: |
+  렌더러 화면 문맥 `_local` 합성의 같은 값 복사 줄이기와 문자열 판정 캐시 (engine-v1.99.4).
+
+  자식 렌더러는 `deepMergeState(부모 _local, 부모 _local 의 얕은 사본)` 으로 화면 문맥을 만든다. 값은 부모와
+  같은데 렌더러마다 화면 상태의 일반 객체를 전부 새로 복사해, 렌더러가 많은 화면(관리자 환경설정 회원 탭
+  1,737개)에서 키 1개에 이 병합만 0.3~0.5초가 들었다.
+
+  핵심 동작:
+    - 부모 `_local` 이 이미 「일반 객체로만 된」 병합 결과이고 dynamicState 가 그 얕은 사본이면 복사하지 않고
+      부모 `_local` 을 그대로 쓴다. 루트 바로 아래 자식은 종전처럼 실제 병합한다(다시 그릴 때마다 새 객체)
+    - 표식은 얕은 사본과 실제로 병합한 결과, 표식 있는 값에 일반 객체로만 된 forced 필드를 병합한 결과에만 붙는다
+    - Date·클래스 인스턴스 등 일반 객체가 아닌 값은 종전처럼 실제 병합이 일반 객체로 바꾼다
+    - 클래스 토큰 그룹·변형, hasPipes, extractSingleBinding 은 문자열만으로 정해지므로 문자열별로 캐시한다
+      (확장 앞글자 목록 내용이 바뀌면 클래스 캐시를 비운다, 긴 문자열은 캐시하지 않는다)
+
+axes:
+  layer: [render_local, state_merge, string_cache, browser]
+
+effects:
+  - child_local_shared_below_first_level
+  - child_local_fresh_on_rerender
+  - child_local_iteration_rows_same_values
+  - child_local_mismatched_generation_merges
+  - child_local_forced_fields_applied
+  - child_local_errors_reference_kept
+  - child_local_non_plain_converted_as_before
+  - child_local_forced_non_plain_falls_back
+  - render_local_shape_chain_equivalence
+  - render_local_marked_parent_returned
+  - render_local_unmarked_merges
+  - render_local_non_copy_state_merges
+  - shallow_copy_predicate
+  - plain_only_predicate
+  - has_pipes_cache_same_result
+  - single_binding_cache_same_result
+  - class_cache_invalidates_on_prefix_change
+  - browser_typed_value_same_at_every_depth_and_sibling_root
+
+test_files:
+  - resources/js/core/template-engine/__tests__/DynamicRenderer.childLocalShare.test.tsx
+  - resources/js/core/template-engine/__tests__/StateMerge.renderLocal.test.ts
+  - resources/js/core/template-engine/__tests__/PureStringCaches.test.ts
+  - tests/Playwright/specs/engine-render-local-share.spec.ts
+
+notes: |
+  단위 테스트는 잠금이다. 성능 판정(키 1개 엔진 CPU·긴 작업)과 화면 값 동치는 브라우저 실측(구·신 번들 교대)으로 한다.

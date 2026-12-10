@@ -16,8 +16,11 @@
 
 ---
 
-> **조회 기간은 최대 366일입니다.** 관리자 조회 API 의 `from`~`to` 가 366일을 넘으면 **422**(`range_too_long`)입니다 —
-> 몇 년치를 한 번에 합산하면 집계 표를 통째로 훑게 되므로, 긴 추이는 월·년 단위로 나눠 봅니다.
+> **조회 기간 상한은 시계열 단위마다 다릅니다.** 시간·일 단위 366일, 주 731일, 월 3,660일, 연 36,600일이고, 넘으면
+> **422**(`range_too_long`, 문구에 그 단위의 상한 일수)입니다. 단위를 생략·`auto` 로 두면 구간 길이로 고른 단위(아래
+> `series.unit` 규칙)의 상한을 씁니다 — 그래서 `preset=12m`·`all` 처럼 1년이 넘는 기간도 주·월로 묶여 한 번에 열립니다.
+> 상위 목록(`reports/{report}`)·봇·유입 주소·방문 목록·시간대 패턴처럼 시계열이 아닌 조회는 단위를 생략하면 일 단위라
+> 지금처럼 366일까지입니다 — 몇 년치 차원 행을 한 번에 합산하면 집계 표를 통째로 훑게 되기 때문입니다.
 
 > **422 오류 문구는 필드 키 대신 항목명을 씁니다.** 예를 들어 `to` 가 `from` 보다 앞서면 「종료일 필드는 시작일 이후
 > 또는 같은 날짜여야 합니다.」로 나옵니다. 설정 저장(`PUT …/settings` · 환경설정의 방문자 통계 탭)도 관리자 화면의 항목
@@ -38,7 +41,8 @@
 | 정상 수집 | 204 | 방문·액션 원장 |
 | 요청 형식 오류 | 204 | 적재 실패 로그 (사유 `validation`) |
 | 방문당 액션 상한 초과 | 204 | 적재 실패 로그 (사유 `max_actions`) |
-| 적재 중 오류 | 204 | 적재 실패 로그 (사유 `db_error`) |
+| 적재 중 오류 (코어 적재 리스너 포함) | 204 | 적재 실패 로그 (사유 `db_error`) |
+| 확장 훅 리스너가 던짐 | 204 | 적재 실패 로그 (사유 `listener_exception`, 메시지 `훅 · 확장 {식별자}({리스너}): 예외 문구`) — 그 리스너의 기여만 빠지고 코어 적재·다른 확장·방문자 쿠키 발급은 이어진다 |
 | 수집 기능 꺼짐 | 204 | 남기지 않음 (운영자의 결정이지 결함이 아님) |
 | 제외 규칙에 걸림 | 204 | 제외 사유 카운터 (진단 화면) |
 
@@ -170,7 +174,7 @@ Set-Cookie: g7_vid=3f2a...; Path=/; Max-Age=34128000; HttpOnly; SameSite=Lax
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| preset | query | string | 아니오 | today, yesterday, 7d, 30d, 90d, this_month, last_month, this_year | 기간 프리셋. 기본 `7d` |
+| preset | query | string | 아니오 | today, yesterday, 7d, 30d, 90d, this_month, last_month, this_year, 12m, all | 기간 프리셋. 기본 `7d`. `12m` 은 11개월 전 1일 ~ 오늘, `all` 은 일 집계 첫날 ~ 오늘(집계가 없으면 오늘 하루) |
 | from | query | date | 아니오 | Y-m-d | 조회 시작일. 주면 `preset` 보다 우선한다 (주소를 공유했을 때 보던 화면이 그대로 열려야 하므로) |
 | to | query | date | 아니오 | Y-m-d, `from` 이후 | 조회 종료일. `from` 만 주면 그 하루 |
 | unit | query | string | 아니오 | auto, hour, day, week, month, year | 시계열 단위. 기본 `auto` (구간 길이로 고름) |
@@ -188,7 +192,7 @@ Set-Cookie: g7_vid=3f2a...; Path=/; Max-Age=34128000; HttpOnly; SameSite=Lax
 | kpi.change_pct | float\|null | 어제 대비 증감률. 어제가 0 이면 `null` (「무한 % 증가」로 적으면 오해를 부른다) |
 | series.unit | string | 실제로 쓰인 시계열 단위 |
 | series.unit_downgraded | boolean | 시간 단위를 요청했으나 그 집계의 보존기간 밖이라 일 단위로 낮춘 경우 `true` |
-| series.points[] | array | `{ts, visits, visitors, pageviews, bounces, bounce_rate, avg_time, pages_per_visit, new_visitors, returning_visitors}`. 신규·재방문은 쿠키를 쓰는 모드에서만 센다 — 칸의 행이 모두 익명 모드면 `null`(모름), 하나라도 값이 있으면 값이 있는 행만 더한다. 기록이 없는 칸도 0 으로 채워 한 칸씩 나간다 — 건너뛰면 차트가 앞뒤 칸을 곧장 이어 그려 추이가 거짓이 된다. 지금 시간·오늘 뒤의 칸은 만들지 않는다. 기간 전체에 기록이 하나도 없으면 빈 배열이다 (화면이 「선택 기간에 기록이 없습니다」를 띄운다) |
+| series.points[] | array | `{ts, visits, visitors, pageviews, bounces, bounce_rate, avg_time, pages_per_visit, new_visitors, returning_visitors}`. 신규·재방문은 쿠키를 쓰는 모드에서만 센다 — 칸의 행이 모두 익명 모드면 `null`(모름), 하나라도 값이 있으면 값이 있는 행만 더한다. 기록이 없는 칸도 0 으로 채워 한 칸씩 나간다 — 건너뛰면 차트가 앞뒤 칸을 곧장 이어 그려 추이가 거짓이 된다. 지금 시간·오늘 뒤의 칸은 만들지 않는다. 기간 전체에 기록이 하나도 없으면 빈 배열이다 (화면이 「선택 기간에 기록이 없습니다」를 띄운다). 주·월·연 단위의 점은 `partial`(boolean)을 더 싣는다 — 그 칸의 달력 구간이 조회 기간에 다 들어오지 않으면(이번 주·이번 달·올해처럼 아직 끝나지 않았거나 기간 경계에 걸림) `true` |
 | top.pages / top.referrers / top.countries | array | 상위 목록 (설정 `top_n_overview` 건) |
 | realtime.count / realtime.visitors[] | integer / array | 현재 접속자 수와 최근 목록. 이 경로에서는 주소를 담지 않는다 |
 | meta.mode | string | 개인정보 수집 모드 (full, consent, anonymous) |
@@ -214,7 +218,7 @@ Set-Cookie: g7_vid=3f2a...; Path=/; Max-Age=34128000; HttpOnly; SameSite=Lax
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| preset | query | string | 아니오 | today, yesterday, 7d, 30d, 90d, this_month, last_month, this_year | 기간 프리셋. 기본 `7d` |
+| preset | query | string | 아니오 | today, yesterday, 7d, 30d, 90d, this_month, last_month, this_year, 12m, all | 기간 프리셋. 기본 `7d`. `12m` 은 11개월 전 1일 ~ 오늘, `all` 은 일 집계 첫날 ~ 오늘(집계가 없으면 오늘 하루) |
 | from | query | date | 아니오 | Y-m-d | 조회 시작일. 주면 `preset` 보다 우선한다 (주소를 공유했을 때 보던 화면이 그대로 열려야 하므로) |
 | to | query | date | 아니오 | Y-m-d, `from` 이후 | 조회 종료일. `from` 만 주면 그 하루 |
 | unit | query | string | 아니오 | auto, hour, day, week, month, year | 시계열 단위. 기본 `auto` (구간 길이로 고름) |
@@ -228,12 +232,13 @@ Set-Cookie: g7_vid=3f2a...; Path=/; Max-Age=34128000; HttpOnly; SameSite=Lax
 | --- | --- | --- |
 | unit | string | 실제 단위 (auto 는 구간 ≤2일 hour, ≤92일 day, ≤730일 week, 그 밖 month) |
 | unit_downgraded | boolean | 시간 집계 보존기간 밖을 시간 단위로 요청해 일 단위로 낮춘 경우 `true` |
-| points[] | array | `{ts, visits, visitors, pageviews, bounces, bounce_rate, avg_time, pages_per_visit, new_visitors, returning_visitors}` (신규·재방문의 `null` 규칙은 개요와 같다). 기록이 없는 칸도 0 으로 채워 한 칸씩 나간다 — 건너뛰면 차트가 앞뒤 칸을 곧장 이어 그려 추이가 거짓이 된다. 지금 시간·오늘 뒤의 칸은 만들지 않는다. 기간 전체에 기록이 하나도 없으면 빈 배열이다 (화면이 「선택 기간에 기록이 없습니다」를 띄운다) |
+| points[] | array | `{ts, visits, visitors, pageviews, bounces, bounce_rate, avg_time, pages_per_visit, new_visitors, returning_visitors}` (신규·재방문의 `null` 규칙은 개요와 같다). 기록이 없는 칸도 0 으로 채워 한 칸씩 나간다 — 건너뛰면 차트가 앞뒤 칸을 곧장 이어 그려 추이가 거짓이 된다. 지금 시간·오늘 뒤의 칸은 만들지 않는다. 기간 전체에 기록이 하나도 없으면 빈 배열이다 (화면이 「선택 기간에 기록이 없습니다」를 띄운다). 주·월·연 단위의 점은 `partial`(boolean)을 더 싣는다 — 그 칸의 달력 구간이 조회 기간에 다 들어오지 않으면(이번 주·이번 달·올해처럼 아직 끝나지 않았거나 기간 경계에 걸림) `true` |
 | freshness | object | [집계 신선도](#집계-신선도--화면-열-때-집계와-datafreshness) |
 
 **CSV 내려받기** — `?format=csv` 는 `ts, visits, visitors, pageviews, bounce_rate,
-avg_time_seconds, pages_per_visit, new_visitors, returning_visitors` 아홉 열입니다(신규·재방문을 알 수 없는
-칸은 빈 칸). 화면의 그래프를 운영자가 스프레드시트에서
+avg_time_seconds, pages_per_visit, new_visitors, returning_visitors, partial` 열 개 열입니다(신규·재방문을 알 수 없는
+칸은 빈 칸). 행은 화면과 같은 단위로 묶이고 `ts` 는 그 칸의 시작일입니다. `partial` 은 기간 일부만 합한 주·월·연 칸이면
+`1`, 아니면 `0` 입니다(시간·일 칸은 늘 `0`). 화면의 그래프를 운영자가 스프레드시트에서
 자기 방식대로 다시 그릴 수 있어야 하기 때문입니다. BOM·CRLF 규약은 목록 내려받기와 같고
 파일명은 `analytics-series-{from}_{to}.csv` 입니다.
 <!-- @generated:end:api.admin.analytics.series -->
@@ -250,7 +255,7 @@ avg_time_seconds, pages_per_visit, new_visitors, returning_visitors` 아홉 열�
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| preset | query | string | 아니오 | today, yesterday, 7d, 30d, 90d, this_month, last_month, this_year | 기간 프리셋. 기본 `7d` |
+| preset | query | string | 아니오 | today, yesterday, 7d, 30d, 90d, this_month, last_month, this_year, 12m, all | 기간 프리셋. 기본 `7d`. `12m` 은 11개월 전 1일 ~ 오늘, `all` 은 일 집계 첫날 ~ 오늘(집계가 없으면 오늘 하루) |
 | from | query | date | 아니오 | Y-m-d | 조회 시작일. 주면 `preset` 보다 우선한다 (주소를 공유했을 때 보던 화면이 그대로 열려야 하므로) |
 | to | query | date | 아니오 | Y-m-d, `from` 이후 | 조회 종료일. `from` 만 주면 그 하루 |
 | unit | query | string | 아니오 | auto, hour, day, week, month, year | 시계열 단위. 기본 `auto` (구간 길이로 고름) |
@@ -328,7 +333,7 @@ pages_per_visit`) 뒤에 **그 리포트의 부가 열**이 붙습니다. 내부
 | report | path | string | 예 | 리포트 이름 또는 별칭 | [상위 목록](#get-apiadminanalyticsreportsreport)과 같은 이름 규약 |
 | label | query | string | 예 | 최대 512자 | 목록 행의 **저장 라벨**(`data[].label`) — 화면용 `label_display` 가 아니다 |
 | preset · from · to | query | — | 아니오 | 기간 규약 | 목록과 같다 |
-| unit | query | string | 아니오 | auto, hour, day, week, month, year | 기본 `auto` — 92일까지 `day`, 그 뒤 `week`(기간 상한이 366일이라 월은 생기지 않는다). `hour` 는 차원 집계가 일 단위뿐이라 `day` 로 낮춘다 |
+| unit | query | string | 아니오 | auto, hour, day, week, month, year | 기본 `auto` — 92일까지 `day`, 730일까지 `week`, 그 뒤 `month`. `hour` 는 차원 집계가 일 단위뿐이라 `day` 로 낮춘다 |
 | exclude[] | query | array | 아니오 | admin, member | 목록과 같다 — 봇 리포트는 목록처럼 제외 토글을 적용하지 않고 봇 유형 행만 읽는다(통계 화면에서 켠 토글이 봇 화면으로 따라와도 추이가 비지 않게) |
 
 **응답 필드** (`data` 내부)
@@ -340,11 +345,113 @@ pages_per_visit`) 뒤에 **그 리포트의 부가 열**이 붙습니다. 내부
 | from · to | string | 실제 조회 기간 |
 | unit | string | 실제 단위 |
 | unit_downgraded | boolean | `hour` 를 요청해 `day` 로 낮췄으면 `true` |
-| points[] | array | `{ts, visits, hits, bounces, total_time_seconds, bounce_rate, avg_time}` — 유형 행을 날짜로 묶어 더한 값. 기록이 없는 칸은 0 으로 채우고, 기간 전체에 기록이 없으면 빈 배열 |
+| points[] | array | `{ts, visits, hits, bounces, total_time_seconds, bounce_rate, avg_time}` — 유형 행을 날짜로 묶어 더한 값. 기록이 없는 칸은 0 으로 채우고, 기간 전체에 기록이 없으면 빈 배열. 주·월·연 단위면 `partial`(그 칸이 조회 기간에 다 들어오지 않음)을 더 싣는다 |
 | freshness | object | [집계 신선도](#집계-신선도--화면-열-때-집계와-datafreshness) |
 
 없는 리포트 이름은 **404**, `label` 이 없으면 **422** 입니다.
 <!-- @generated:end:api.admin.analytics.reports.series -->
+
+---
+
+### GET /api/admin/analytics/reports/{report}/labels/count
+<!-- @generated:start:api.admin.analytics.reports.labels.count -->
+- **라우트명**: `api.admin.analytics.reports.labels.count`
+- **컨트롤러**: `App\Http\Controllers\Api\Admin\Analytics\ReportController@countLabels`
+- **인증/권한**: `auth:sanctum` + `permission:admin,core.analytics.read`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| report | path | string | 예 | `site_search` | 검색어 리포트만 받는다 — 검색 탭(`search_tab`)을 비롯한 다른 리포트는 **422** |
+| labels[] | query | array | 예 | 1~50개, 각 최대 512자 | 삭제 범위에 들 **저장 라벨** 목록 |
+| from · to | query | string | 아니오 | `Y-m-d` | 생략하면 전 기간 |
+
+**응답 필드** (`data` 내부)
+
+| 필드 | 타입 | 용도/설명 |
+| --- | --- | --- |
+| report | string | 요청 그대로 |
+| labels | integer | 범위에 든 검색어 수(빈 문자열·중복을 걷은 뒤) |
+| rows | integer | 그 범위에서 지워질 집계 행 수 |
+
+삭제 확인 창이 「무엇을 얼마나 지우는가」를 보이는 데 쓰는 읽기 전용 경로입니다. 아무것도
+지우지 않으므로 조회 권한으로 엽니다 — 되돌릴 수 없는 삭제에서 운영자가 범위를 눈으로
+확인하지 못하면 확인 창이 형식이 됩니다.
+<!-- @generated:end:api.admin.analytics.reports.labels.count -->
+
+---
+
+### DELETE /api/admin/analytics/reports/{report}/labels
+<!-- @generated:start:api.admin.analytics.reports.labels.destroy -->
+- **라우트명**: `api.admin.analytics.reports.labels.destroy`
+- **컨트롤러**: `App\Http\Controllers\Api\Admin\Analytics\ReportController@destroyLabels`
+- **인증/권한**: `auth:sanctum` + `permission:admin,core.analytics.update`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| report | path | string | 예 | `site_search` | 검색어 리포트만 받는다 — 검색 탭(`search_tab`)을 비롯한 다른 리포트는 **422** |
+| labels[] | body | array | 예 | 1~50개, 각 최대 512자 | 지울 **저장 라벨** 목록 |
+| from · to | body | string | 아니오 | `Y-m-d` | 생략하면 전 기간 |
+| also_block | body | boolean | 아니오 | — | `true` 면 지운 단어를 `analytics.search_blocked_words` 에 더한다 |
+
+**응답 필드** (`data` 내부)
+
+| 필드 | 타입 | 용도/설명 |
+| --- | --- | --- |
+| report | string | 요청 그대로 |
+| deleted.labels | integer | 지운 검색어 수 |
+| deleted.rows | integer | 지운 집계 행 수 |
+| deleted.actions | integer | 지운 원본 검색 기록 수 — 같은 범위의 `analytics_actions` 검색 액션 |
+| deleted.names | integer | 지운 이름 사전 행 수 — 기간을 지정한 삭제에서는 언제나 0 |
+| deleted.url_rows | integer | 그 검색어를 질의 값으로 실은 주소의 집계 행 수 — `page_url`·`entry_page`·`exit_page` |
+| deleted.url_actions | integer | 그 주소를 가리키는 원장 행 수 — 같은 범위의 `analytics_actions` (페이지뷰 등) |
+| deleted.url_names | integer | 그 주소의 이름 사전 행 수(`type='url'`) — 기간을 지정한 삭제에서는 언제나 0 |
+| blocked | integer | 노출 금지어에 새로 더한 수 |
+
+**기간이 삭제 범위를 바꿉니다.** 날짜를 주지 않으면 전 기간이고, 그때만 이름
+사전(`analytics_action_names`, `type='search'`)도 함께 지워 검색어가 아예 사라집니다. 기간을
+지정하면 그 기간의 집계만 지우고 사전은 남깁니다 — 남은 집계 행이 그 사전을 가리키므로
+지우면 과거 리포트의 라벨이 끊깁니다.
+
+**집계와 함께 원본 검색 기록도 지웁니다.** 집계만 지우면 같은 기간을 다시 집계할 때
+(`analytics:archive`, 또는 관리자 화면 진입이 유발하는 보충 집계) 그 검색어가 원장에서
+그대로 되살아납니다. 운영자가 지우는 이유는 검색창에 들어온 전화번호·실명을 없애는
+것이므로, 같은 범위의 검색 액션(`analytics_actions`, `action_type='site_search'`)을 함께
+지웁니다. 같은 방문의 페이지뷰·내려받기는 그 검색어와 무관하므로 남습니다. 기간을 지정하면
+원장도 그 기간만 지웁니다 — 사이트 표준시 하루 경계를 집계와 같게 씁니다.
+
+**그 검색어를 실은 주소도 함께 지웁니다.** 검색 결과 화면의 페이지뷰는 주소에 검색어를 질의 값으로
+싣고(`/search?q=…`) 주소 차원 집계와 원장에 따로 쌓입니다. 남기면 지운 검색어가 「페이지」 리포트와
+방문자 상세에 그대로 보이므로, 같은 범위에서 그 주소의 집계(`page_url`·`entry_page`·`exit_page`)와
+원장 행을 지우고, 전 기간이면 주소 사전(`type='url'`)까지 지웁니다. 그 주소를 진입·이탈로 들고 있던
+방문은 남은 페이지뷰의 처음·마지막 주소로 옮깁니다(재집계가 진입·이탈 집계를 되살리지 않게). 방문의
+페이지뷰 수와 일별 합계는 그대로입니다.
+
+- 대상은 **검색어를 싣는 질의 이름**(`config('analytics.search_query_params')`, 기본 `q`·`search`·`keyword`·`query`)의
+  값이 그 검색어와 **통째로 같은** 주소뿐입니다. 부분만 겹치는 다른 검색어의 주소와, 검색어가 아닌
+  질의(`page=2` 등)만 같은 주소는 남습니다.
+- **한계** — 검색 질의 이름은 코어 설정 `analytics.search_query_params`(`config/analytics.php`) 하나로 정합니다. 템플릿·확장이
+  자기 질의 이름을 선언하는 길(필터·manifest)은 아직 없어, 다른 이름으로 검색어를 싣는 템플릿을 쓰는 사이트는 운영자가 이
+  설정 파일에 이름을 더해야 하고, 그 값은 코어 업데이트가 설정 파일을 갈아 끼울 때 기본값으로 돌아갈 수 있습니다(업데이트 뒤 다시 확인).
+- 값은 인코딩을 풀고 앞뒤 빈칸을 뗀 뒤 비교하므로 주소에 적힌 모양(`+`·`%20`, 16진수 대소문자)과 무관합니다.
+- 봇 요청 기록(`bot_page`)과 페이지 제목(`page_title`)은 대상이 아닙니다.
+
+`also_block` 은 이미 든 단어를 건너뛰고 설정 규칙과 같은 상한(500개·각 50자)에서 멈춥니다 —
+삭제는 이미 끝났으므로 금지어가 꽉 찼다고 요청을 되돌리지 않습니다.
+
+되돌릴 수 없는 삭제라 활동 로그(`analytics.labels_deleted`)에 남습니다. 한 행도 지우지 못했고 금지어도
+더하지 않은 요청(이미 지워진 검색어를 다시 지운 경우)은 남기지 않습니다. 로그에는 지운
+**건수**만 싣고 검색어 자체는 싣지 않습니다 — 개인정보가 섞여 들어오는 칸이라 지우려는 값을
+감사 기록에 다시 적으면 지운 뜻이 없어집니다.
+
+라우트는 `reports/{report}` 보다 **앞에** 등록합니다. 뒤에 두면 `{report}` 가 `labels` 를 먹어
+「알 수 없는 리포트」 404 가 됩니다.
+
+없는 리포트 이름은 **404**, 검색어가 아닌 리포트는 **422** 입니다.
+<!-- @generated:end:api.admin.analytics.reports.labels.destroy -->
 
 ---
 
@@ -429,7 +536,7 @@ CSV 는 제공하지 않습니다(내려받기는 사이트 목록 리포트가 
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| preset | query | string | 아니오 | today, yesterday, 7d, 30d, 90d, this_month, last_month, this_year | 기간 프리셋. 기본 `7d` |
+| preset | query | string | 아니오 | today, yesterday, 7d, 30d, 90d, this_month, last_month, this_year, 12m, all | 기간 프리셋. 기본 `7d`. `12m` 은 11개월 전 1일 ~ 오늘, `all` 은 일 집계 첫날 ~ 오늘(집계가 없으면 오늘 하루) |
 | from | query | date | 아니오 | Y-m-d | 조회 시작일. 주면 `preset` 보다 우선한다 (주소를 공유했을 때 보던 화면이 그대로 열려야 하므로) |
 | to | query | date | 아니오 | Y-m-d, `from` 이후 | 조회 종료일. `from` 만 주면 그 하루 |
 | unit | query | string | 아니오 | auto, hour, day, week, month, year | 시계열 단위. 기본 `auto` (구간 길이로 고름) |
@@ -464,7 +571,7 @@ CSV 는 제공하지 않습니다(내려받기는 사이트 목록 리포트가 
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| preset | query | string | 아니오 | today, yesterday, 7d, 30d, 90d, this_month, last_month, this_year | 기간 프리셋. 기본 `7d` |
+| preset | query | string | 아니오 | today, yesterday, 7d, 30d, 90d, this_month, last_month, this_year, 12m, all | 기간 프리셋. 기본 `7d`. `12m` 은 11개월 전 1일 ~ 오늘, `all` 은 일 집계 첫날 ~ 오늘(집계가 없으면 오늘 하루) |
 | from | query | date | 아니오 | Y-m-d | 조회 시작일. 주면 `preset` 보다 우선한다 (주소를 공유했을 때 보던 화면이 그대로 열려야 하므로) |
 | to | query | date | 아니오 | Y-m-d, `from` 이후 | 조회 종료일. `from` 만 주면 그 하루 |
 | unit | query | string | 아니오 | auto, hour, day, week, month, year | 시계열 단위. 기본 `auto` (구간 길이로 고름) |
@@ -510,7 +617,7 @@ CSV 는 제공하지 않습니다(내려받기는 사이트 목록 리포트가 
 
 | 필드 | 타입 | 용도/설명 |
 | --- | --- | --- |
-| count | integer | 그 구간에 움직인 서로 다른 방문자 수 |
+| count | integer | 그 구간에 화면을 띄워 둔 서로 다른 방문자 수 — 방문의 `last_seen_at`(마지막 액션, 또는 [살아 있음 신호](#post-apianalyticsping) 중 늦은 시각) 기준이라, 한 페이지를 띄워 두고 읽는 방문자도 센다 |
 | window_minutes | integer | 실제로 쓰인 구간 |
 | visitors[].visitor_key | string | 방문자 키 앞 8자 (전체는 내보내지 않는다) |
 | visitors[].page | string\|null | 마지막으로 본 페이지 — 리포트의 `label_display` 와 같은 화면용 모양(사이트 호스트 제거·인코딩 해제) |
@@ -902,6 +1009,7 @@ _없음._
 | --- | --- | --- |
 | visitor | object | 화면의 「방문자 카드」가 읽는 한 덩어리 — `visitor_key`·`visitor_type`·`country_code`·`region_code`·`city`·`device_type`·`device_type_label`(화면용 기기 이름)·`country_name`(화면용 국가 이름)·`browser_name`·`browser_version`·`os_name`·`os_version`·`screen_resolution`·`browser_language`·`browser_language_label`·`locale`·`locale_label`(화면용 언어 이름, 가장 최근 방문 기준)·`visits`·`first_action_at`·`last_action_at`·`user_id`·`user_hash`·`user`(`{uuid, name, email}` — 목록과 같은 모양)·`is_returning`. 기간 안에 방문이 0건이어도 키와 유형은 남아 카드가 비지 않는다 |
 | visits[] | array | 방문과 그 안의 액션 타임라인·전환 (시간순). 액션마다 저장 이름 `name` 과 **화면용** `name_display`(사이트 호스트 제거·퍼센트 인코딩 해제)가 함께 온다 — 내보내기 파일(CSV·정보주체 JSON)은 `name` 만 싣는다 |
+| visits[].last_seen_at | string\|null | 그 방문에서 마지막으로 화면을 띄워 둔 시각(마지막 액션 또는 [살아 있음 신호](#post-apianalyticsping) 중 늦은 시각, 사이트 표준시, 7.2.2+). 정보주체 JSON 내보내기에도 실린다(CSV 열은 그대로) |
 | visits[].referrer_url | string\|null | 그 방문의 유입 주소 |
 | visits[] 부수정보 | mixed | 원장이 아는 그 방문의 값 전부 — `source`(`beacon`·`server`)·`visitor_type`·`ip`·`country_code`·`region_code`·`city`·`browser_name`·`browser_version`·`os_name`·`os_version`·`device_type`·`screen_resolution`·`browser_language`·`locale`·`is_returning`·`is_bounce`·`referrer_type`·`referrer_name`·`referrer_keyword`·`campaign_name`·`campaign_source`·`campaign_medium`·`pageviews`·`total_time_seconds`. 정보주체 내보내기 파일도 같은 값을 싣는다. **화면용**으로 `device_type_label`·`referrer_type_label`·`country_name`·`browser_language_label`·`locale_label`(요청 로케일 이름 — 번역이 없으면 코드)이 붙는다. 내보내기 파일·CSV 는 코드만 싣는다 |
 | visits[].conversions[] | array | 그 방문의 전환 — `occurred_at`·`goal_key`·`label`(전환 속성: 주문번호 등)·`revenue`·`currency`·`custom_dimensions` 에 **화면용** `goal_label`(선언된 목표 이름, 요청 로케일 — 전환 탭과 같은 이름. 등록부에 없는 목표는 `goal_key` 그대로)이 붙는다. 내보내기 파일은 `goal_label` 을 싣지 않는다 |
@@ -969,6 +1077,97 @@ _없음._
 로그인 없이 누구나 부르므로 응답을 60초 캐시합니다.
 <!-- @generated:end:api.public.analytics.summary -->
 
+---
+
+### GET /api/analytics/online
+<!-- @generated:start:api.public.analytics.online -->
+- **라우트명**: `api.public.analytics.online`
+- **컨트롤러**: `App\Http\Controllers\Api\Public\AnalyticsOnlineController@index`
+- **인증/권한**: 공개 (인증 불필요) · `throttle:60,1,analytics_online`
+
+**요청 파라미터**
+
+_없음._
+
+**응답 필드** (`data` 내부)
+
+| 필드 | 타입 | 용도/설명 |
+| --- | --- | --- |
+| count | integer | 지금 접속 중인 방문자 수 — [실시간](#get-apiadminanalyticsrealtime)과 같은 판정(설정 `realtime_window_minutes` 안의 `last_seen_at`) |
+
+사용자 화면 방문자 카운터의 「현재」 칸이 읽는 값입니다 — 숫자 하나뿐입니다. 설정 `public_online_enabled`(기본
+`false`)가 꺼져 있으면 **404** 입니다(`public_summary_enabled` 와 같은 이유 — 꺼진 값을 0 으로 답하면 위젯이 「아무도
+없음」으로 그린다). 응답을 15초 캐시합니다.
+<!-- @generated:end:api.public.analytics.online -->
+
+---
+
+### GET /api/analytics/popular-searches
+<!-- @generated:start:api.public.analytics.popular-searches -->
+- **라우트명**: `api.public.analytics.popular-searches`
+- **컨트롤러**: `App\Http\Controllers\Api\Public\AnalyticsPopularSearchController@index`
+- **인증/권한**: 공개 (인증 불필요) · `throttle:60,1,analytics_popular_search`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| period | query | string | 아니오 | today, 7d, 30d | 기본 `today`. 관리자 기간 규약의 프리셋 **셋만** 받는다 — 로그인 없이 부르는 경로라 집계 표를 길게 훑지 않게 한다. 해석은 관리자 요청과 같은 함수(사이트 표준시 기준 오늘) |
+| limit | query | integer | 아니오 | 1~50 | 기본값은 설정 `top_n_dashboard` |
+
+**응답 필드** (`data` — 배열)
+
+| 필드 | 타입 | 용도/설명 |
+| --- | --- | --- |
+| keyword | string | 검색어 |
+| count | integer | 그 기간의 **검색 횟수**(많은 순). 방문 수로 세지 않는다 — 한 사람이 같은 말을 다섯 번 쳐도 1 이 되어 한 방문 안에서 일어난 검색들의 순위가 갈리지 않는다(7.2.2 실측) |
+
+사용자 화면 인기검색어 위젯이 읽는 값입니다 — **두 칸뿐**입니다. 라벨 해시·방문자 유형·결과 없음
+건수는 사이트 운영에 쓰는 값이라 내보내지 않습니다. 봇 유형 집계는 세지 않고 사람
+유형(`guest`·`member`·`admin`)만 셉니다.
+
+정렬과 `count` 는 모두 검색 횟수(집계의 `hits`)입니다. 노출 금지어(`search_blocked_words`)를 적용한
+**뒤** 상위 N 을 자릅니다. 금지어로 빠지는 만큼
+더 읽어(요청의 3배, 최대 150행) 보정하므로, 금지어가 1위일 때도 요청한 개수만큼 채워집니다.
+
+설정 `enabled`·`site_search_enabled`·`public_popular_search_enabled` 가 **모두** 켜져 있어야
+열리고, 하나라도 꺼져 있으면 **404** 입니다(빈 배열을 그리면 위젯이 「아무도 찾지 않았다」로
+읽히므로 공개 요약·현재 접속자와 같은 규약을 씁니다).
+
+응답을 60초 캐시합니다. 캐시 키에 종료일을 넣어 자정을 넘긴 뒤 「오늘」이 어제 목록을 들고 있지
+않게 합니다. 59초까지는 같은 목록이 그대로 나오고, 60초가 지난 첫 요청이 새 집계를 읽습니다 —
+그 사이에 쌓인 검색어는 다음 요청에 반영됩니다.
+<!-- @generated:end:api.public.analytics.popular-searches -->
+
+---
+
+### POST /api/analytics/ping
+<!-- @generated:start:api.public.analytics.ping -->
+- **라우트명**: `api.public.analytics.ping`
+- **컨트롤러**: `App\Http\Controllers\Api\Public\AnalyticsPingController@store`
+- **인증/권한**: 공개 (인증 불필요) · `optional.sanctum` · `allow.pending_required_fields` · `throttle:30,1,analytics_ping`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| url | body | string | 아니오 | max 2048 | 지금 보고 있는 주소 |
+| res | body | string | 아니오 | `가로x세로` (2~5자리) | 화면 해상도. `0x0` 은 모름으로 비운다 |
+| lang · locale | body | string | 아니오 | max 16 · max 10 | 브라우저 언어·사이트 로케일 |
+| ch | body | object | 아니오 | — | 클라이언트 힌트 |
+| wd | body | boolean | 아니오 | — | 자동화 브라우저 표식 |
+
+방문자를 [수집 비콘](#post-apianalyticscollect)과 같은 키로 알아보려고 비콘이 싣는 식별 재료만 받습니다.
+
+**응답**: 언제나 **204**(본문 없음) — 검증 실패·수집 꺼짐·검수 서버·동의 거부·열린 방문 없음도 204 입니다
+([응답 계약](#응답-계약--왜-언제나-204-인가)).
+
+사이트 스크립트가 탭이 보이는 동안 60초마다 보내고, 30분 동안 입력(마우스·키보드·스크롤·터치)이 없거나 탭이 숨으면
+멈춥니다. 서버는 그 방문자의 **열린 방문 하나**의 `last_seen_at` 만 지금으로 당깁니다 — 방문을 새로 열거나
+페이지뷰·액션·체류 시간·일 집계는 바꾸지 않으므로 통계 수치는 신호로 늘지 않습니다. 동의 모드에서 동의를 거부한
+방문자는 바꾸지 않습니다. 검증 규칙은 `core.analytics.ping_validation_rules` 필터로 확장합니다.
+<!-- @generated:end:api.public.analytics.ping -->
+
 
 ---
 ---
@@ -978,12 +1177,15 @@ _없음._
 | 훅 | 종류 | 용도 |
 | --- | --- | --- |
 | `core.analytics.collect_validation_rules` | filter | 비콘 검증 규칙에 확장 필드를 더한다 |
-| `core.analytics.tracking_request_received` | action | 적재를 넘겨받는다. 코어 리스너가 `'sync' => true` 로 구독해 **요청 안에서** 돈다 — 구독하는 확장도 같은 전제로 쓴다 |
+| `core.analytics.ping_validation_rules` | filter | 살아 있음 신호 검증 규칙에 확장 필드를 더한다 (인자 `($rules, FormRequest $request)`) |
+| `core.analytics.tracking_request_received` | action | 적재를 넘겨받는다. 코어 리스너가 `'sync' => true` 로 구독해 **요청 안에서** 돈다 — 구독하는 확장도 같은 전제로 쓴다. **리스너 단위로 격리된다** — 확장 리스너가 던지면 그 리스너만 빠지고 `listener_exception` 으로 남는다([리스너 실패 계약](../../extension/hooks.md#리스너-실패-계약--격리와-비격리)) |
 | `core.analytics.after_track` | action | 적재 결과를 관찰한다 (방문 ID·액션 ID·종류) |
 | `core.analytics.visit_limit_exceeded` | action | 한 방문의 액션 상한 초과를 알린다 |
 | `core.analytics.period_validation_rules` | filter | 기간 조회 파라미터에 확장 필드를 더한다 |
 | `core.analytics.report_validation_rules` | filter | 상위 목록 조회 파라미터를 확장한다 |
 | `core.analytics.row_series_validation_rules` | filter | 한 항목 추이 조회 파라미터를 확장한다 (인자 `($rules, FormRequest $request)`) |
+| `core.analytics.report_label_delete_validation_rules` | filter | 검색어 삭제 요청의 검증 규칙을 확장한다 (인자 `($rules, FormRequest $request)`) |
+| `core.analytics.popular_search_validation_rules` | filter | 공개 인기검색어 조회 파라미터를 확장한다 (인자 `($rules, FormRequest $request)`) |
 | `core.analytics.settings_validation_rules` | filter | 설정 저장 규칙을 확장한다 |
 | `core.analytics.subject_validation_rules` | filter | 정보주체 조회 조건을 확장한다 |
 | `core.analytics.{visitor_index·visitor_show·realtime·referrer_urls·diagnostics·collect_failures·archive_run·archive_runs·anonymize·purge·subject_delete·opt_out}_validation_rules` | filter | 같은 이름 관리자 요청의 검증 규칙을 확장한다 (인자 `($rules, FormRequest $request)`) |
@@ -991,6 +1193,7 @@ _없음._
 | `core.analytics.registered_goals` / `registered_dimensions` | filter | 모은 목표·분류 기준 선언에 한 번 더 건다 — 운영자가 끈 기능의 목표를 숨기는 등 |
 | `core.analytics.resolve_dimensions` | filter | 수집 요청의 분류 값을 서버가 보탠다. 인자 `($dims, $dto)` — 결과는 등록부로 다시 걸러진다 |
 | `core.analytics.search_engines` / `campaign_params` / `stripped_query_params` / `ua_rules` | filter | 검색엔진 표·캠페인 파라미터 이름·추적 파라미터·브라우저/OS 판정 패턴에 확장 항목을 보탠다 |
+| `core.analytics.filter_search_keyword` | filter | 검색어를 기록·노출해도 되는지에 확장 판정을 끼운다. 인자 `($allowed, string $keyword, array $blockedWords)` — 수집·관리자 표·공개 인기검색어 세 곳이 같은 판정을 쓴다. 결론이 최종이라 금지어에 걸린 검색어를 되살릴 수도 있다 |
 | `core.analytics.exclusion_rules` | filter | 코어 판정을 통과한 요청을 확장이 더 뺀다. 인자 `(null, $dto)`, 제외하려면 등록한 사유 이름을 돌려준다 |
 | `core.analytics.registered_exclusion_reasons` | filter | 확장 제외 사유를 `'{식별자}:{사유}' => 이름` 으로 등록한다 — 등록하지 않은 사유로는 제외할 수 없다 |
 | `core.analytics.subject_delete` / `subject_export` / `purge_all` | filter | 정보주체 삭제(같은 트랜잭션)·내보내기·전체 삭제(코어보다 먼저)에 확장 표를 참여시킨다 |
@@ -1003,6 +1206,7 @@ _없음._
 | `core.analytics.anonymized` | action | 소급 익명화 완료 |
 | `core.analytics.data_purged` | action | 전체 삭제 완료 |
 | `core.analytics.extension_purged` | action | 제거된 확장의 통계 데이터 정리 결과 — 실패해도 지운 행 수 0 으로 쏜다 |
+| `core.analytics.labels_deleted` | action | 검색어 한 건 삭제 완료(지운 것도 더한 금지어도 없으면 발화하지 않는다). 인자 `{report, count, rows, actions, names, url_rows, url_actions, url_names, blocked, from, to}` — `rows` 는 지운 집계 행 수, `actions` 는 함께 지운 원장 행 수다(집계만 지우면 재집계가 되살리므로 원장도 함께 지운다). `url_*` 은 그 검색어를 질의 값으로 실은 주소의 집계·원장·사전 행 수다. 지운 검색어 자체는 싣지 않는다(개인정보가 섞이는 칸이라 감사 기록에 다시 적지 않는다) |
 | `core.analytics.subject_exported` / `subject_deleted` | action | 정보주체 내보내기·삭제 |
 | `core.analytics.settings_updated` / `privacy_mode_changed` | action | 설정·모드 변경 |
 | `core.analytics.opt_out_changed` | action | 수집 제외 전환 |

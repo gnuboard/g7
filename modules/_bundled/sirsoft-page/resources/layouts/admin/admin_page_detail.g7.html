@@ -118,7 +118,7 @@
             </div>
           </div>
           <div class="page:flex page:flex-wrap page:items-baseline page:gap-2">
-            <h2 class="page-text-primary page:text-xl page:font-bold">{{page?.data?.title?.[ _local.lang ?? $locale ?? 'ko'] ?? '-'}}</h2>
+            <h2 class="page-text-primary page:text-xl page:font-bold">{{raw:page?.data?.title?.[ _local.lang ?? $locale ?? 'ko'] ?? '-'}}</h2>
             <span class="page:text-sm page-text-muted page:font-mono">{{page?.data?.slug ?? ''}}</span>
             <badge data-type="composite" text="v{{page?.data?.current_version ?? 1}}" color="blue" size="md"/>
             <a data-if="{{page?.data?.published}}" href="/page/{{page?.data?.slug ?? ''}}" target="_blank" class="page:inline-flex page:items-center page:gap-1 page:text-xs page:text-blue-600 page:dark:text-blue-400 page:hover:text-blue-700 page:dark:hover:text-blue-300 page:transition-colors">
@@ -364,7 +364,7 @@
       <div class="page:py-2 page:space-y-4">
         <div>
           <span class="page-text-table-header">$t:sirsoft-page.admin.page.form.fields.title</span>
-          <p class="page-text-primary page:mt-1 page:text-sm page:font-medium">{{_global.previewVersion?.title?.[ _local.lang ?? $locale ?? 'ko'] ?? '-'}}</p>
+          <p class="page-text-primary page:mt-1 page:text-sm page:font-medium">{{raw:_global.previewVersion?.title?.[ _local.lang ?? $locale ?? 'ko'] ?? '-'}}</p>
         </div>
         <div>
           <span class="page-text-table-header">$t:sirsoft-page.admin.page.form.fields.content</span>

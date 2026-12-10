@@ -8,12 +8,15 @@ return [
         'stats_loaded' => '썸네일 사용량을 불러왔습니다.',
         'purged' => '썸네일을 비웠습니다.',
         'pregenerate_progressed' => '기존 이미지 썸네일을 만들었습니다.',
+        'scopes_loaded' => '범위 목록을 불러왔습니다.',
+        'estimated' => '지울 썸네일 개수를 셌습니다.',
     ],
 
     // 원본 제공자 라벨 (ThumbnailSourceProvider::label)
     'sources' => [
         'core_attachment' => '첨부파일 이미지',
         'layout_attachment' => '레이아웃 편집기 이미지',
+        'unclassified' => '분류 안 됨 (꺼진 확장, 옛 저장소)',
     ],
 
     // 썸네일 전용 디스크 라벨 (공개 자산 디스크는 드라이버 카탈로그 라벨을 쓴다)
@@ -27,6 +30,9 @@ return [
         'cursor' => '이어하기 위치',
         'sources' => '원본 종류',
         'presets' => '썸네일 규격',
+        'source' => '원천',
+        'scope' => '범위',
+        'q' => '검색어',
     ],
 
     'console' => [

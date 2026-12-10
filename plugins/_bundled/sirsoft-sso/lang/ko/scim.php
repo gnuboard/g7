@@ -7,6 +7,7 @@ return [
         'not_found' => '자원을 찾을 수 없습니다.',
         'already_exists' => '같은 식별자의 자원이 이미 있습니다.',
         'email_in_use' => '이 이메일을 쓰는 회원이 이미 있어 연결할 수 없습니다.',
+        'email_domain_blocked' => '이 메일 도메인은 사이트의 가입 금지 도메인이라 쓸 수 없습니다.',
         'admin_target_manual_only' => '관리자 계정은 SCIM 으로 연결하지 않습니다. 최고관리자가 직접 연결합니다.',
         'match_key_required' => '대조 키 :key 가 필요합니다.',
         'display_name_required' => 'displayName 이 필요합니다.',

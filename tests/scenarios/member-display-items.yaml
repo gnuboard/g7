@@ -1,0 +1,77 @@
+feature: member_display_items
+
+description: |
+  회원 표시 소항목. 광고성 메일의 원클릭 수신거부 헤더와 본문 안내, 회원이 고르는 프로필 공개와 재변경 기간,
+  공개 프로필의 공개 회원 항목과 비공개 차단(첨부, SEO 캐시 포함), 표시 이름 최대 글자 수, 프로필 이미지 올리기 권한·용량·자동 축소.
+
+coverage_strategy: full
+
+axes:
+  case: [mail_contract, mail_header, marketing_with_provider, marketing_with_placeholder, marketing_without_provider, not_marketing, visibility_free_toggle, visibility_interval_block, visibility_same_value, visibility_admin_path, public_fields, public_image_field, private_profile, withdrawn_profile, seo_invalidation, private_attachment, public_attachment, truncate_basic, truncate_grapheme, truncate_scope, truncate_search, truncate_self, migration_round_trip, permission_sync, avatar_permission, avatar_size_setting, avatar_resize]
+
+effects:
+  - db_template_mail_contract
+  - marketing_mail_has_list_unsubscribe_headers
+  - non_marketing_mail_has_no_unsubscribe_headers
+  - footer_appended_when_body_has_no_placeholder
+  - placeholder_replaced_without_footer
+  - no_provider_no_headers
+  - invalid_urls_dropped_together
+  - filter_not_called_for_non_marketing_or_guest
+  - profile_public_saved_on_self_update
+  - profile_public_changed_at_recorded
+  - profile_visibility_action_fired_once_per_change
+  - first_change_not_limited
+  - change_within_interval_rejected_with_date
+  - next_changeable_at_in_self_response
+  - same_value_not_recorded
+  - other_field_update_not_recorded
+  - admin_path_cannot_change_visibility
+  - public_profile_fields_listed_in_order
+  - admin_only_and_empty_fields_excluded
+  - public_profile_image_field_carries_openable_files
+  - public_profile_file_field_stays_name_only
+  - private_profile_hides_avatar_bio_fields
+  - private_profile_same_for_admin
+  - owner_sees_own_private_profile
+  - withdrawn_profile_unchanged
+  - public_profile_seo_cache_invalidated
+  - private_owner_field_image_denied
+  - owner_and_admin_can_download
+  - public_owner_field_image_allowed
+  - zero_keeps_name
+  - long_name_cut_with_ellipsis
+  - exact_length_kept
+  - emoji_cluster_counted_as_one
+  - mb_fallback_without_intl
+  - admin_and_notification_not_cut
+  - truncate_false_not_cut
+  - guest_name_cut
+  - withdrawn_label_not_cut
+  - filtered_name_cut
+  - preview_not_cut
+  - search_uses_full_name
+  - own_display_name_not_cut
+  - profile_visibility_migration_round_trip
+  - existing_rows_default_public
+  - avatar_permission_added_to_default_roles_on_sync
+  - user_overrides_preserved_on_sync
+  - avatar_upload_forbidden_without_permission
+  - avatar_delete_allowed_without_permission
+  - can_upload_avatar_reflects_permission
+  - avatar_max_size_follows_setting
+  - avatar_error_message_shows_setting
+  - avatar_resized_within_bounds_keeping_ratio
+  - zero_bounds_use_global_limit
+
+test_files:
+  - tests/Unit/Mail/DbTemplateMailTest.php
+  - tests/Feature/Notifications/MarketingMailUnsubscribeTest.php
+  - tests/Feature/Api/Profile/ProfileVisibilityUpdateTest.php
+  - tests/Feature/Api/Public/PublicProfileVisibilityTest.php
+  - tests/Feature/Seo/ProfileVisibilitySeoInvalidationTest.php
+  - tests/Feature/Fields/FieldAttachmentAccessPrivateTest.php
+  - tests/Feature/DisplayName/DisplayNameTruncationTest.php
+  - tests/Feature/Migrations/ProfileVisibilityColumnsMigrationTest.php
+  - tests/Feature/CoreUpdate/AvatarPermissionSyncTest.php
+  - tests/Feature/Api/Profile/AvatarUploadSettingsTest.php

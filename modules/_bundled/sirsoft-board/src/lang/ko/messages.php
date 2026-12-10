@@ -8,6 +8,15 @@ return [
     */
 
     // 게시판 작업 메시지
+    // 게시판 글쓰기 양식
+    'post_templates' => [
+        'list_success' => '양식 목록을 조회했습니다.',
+        'create_success' => '양식을 추가했습니다.',
+        'update_success' => '양식을 저장했습니다.',
+        'delete_success' => '양식을 삭제했습니다.',
+        'not_found' => '양식을 찾을 수 없습니다.',
+    ],
+
     'boards' => [
         'reorder_success' => '게시판 순서를 저장했습니다.',
         'reorder_failed' => '게시판 순서를 저장하지 못했습니다.',
@@ -64,6 +73,9 @@ return [
     ],
 
     // 게시글 관리 메시지 (관리자)
+    'users' => [
+        'profile_private' => '이 회원은 프로필을 공개하지 않았습니다.',
+    ],
     'posts' => [
         'fetch_success' => '게시글 목록을 조회했습니다.',
         'fetch_failed' => '게시글 목록 조회에 실패했습니다.',
@@ -91,6 +103,9 @@ return [
         'guest_upload_not_allowed' => '이 게시판은 비회원 파일 업로드가 허용되지 않습니다.',
         'secret_post_not_allowed' => '이 게시판은 비밀글을 사용할 수 없습니다.',
         'modify_permission_denied' => '게시글 수정 권한이 없습니다.',
+        // 댓글 수 잠금 — 첨부·본문 이미지 추가도 수정 임계값을 쓰므로 같은 문구를 쓴다
+        'comment_lock_modify_denied' => '댓글이 :count개 달려 더 고칠 수 없습니다. (:threshold개부터 잠깁니다)',
+        'comment_lock_delete_denied' => '댓글이 :count개 달려 지울 수 없습니다. (:threshold개부터 잠깁니다)',
         'delete_permission_denied' => '게시글 삭제 권한이 없습니다.',
         'error_404' => '존재하지 않는 게시글입니다.',
         // 비밀번호 검증 메시지
@@ -196,6 +211,13 @@ return [
         'upload_success' => '본문 미디어를 올렸습니다.',
         'upload_failed' => '본문 미디어를 올리지 못했습니다.',
         'target_success' => '본문 미디어 업로드 조건을 조회했습니다.',
+    ],
+
+    // 글 링크 클릭 집계
+    'links' => [
+        'click_recorded' => '링크 클릭을 기록했습니다.',
+        'not_found' => '링크를 찾을 수 없습니다.',
+        'forbidden' => '이 링크를 볼 권한이 없습니다.',
     ],
 
     'attachment' => [
@@ -404,6 +426,19 @@ return [
     ],
 
     // 사용자 활동 메시지
+    // RSS 피드
+    'feed' => [
+        'combined_description' => '이 사이트의 게시판 새 글을 모은 피드입니다.',
+    ],
+
+    // 새글 모음 (사용자·관리자 공용 응답 문구)
+    'board_new' => [
+        'fetch_success' => '새글 모음을 조회했습니다.',
+        'fetch_failed' => '새글 모음 조회에 실패했습니다.',
+        'delete_success' => '선택한 글과 댓글을 지웠습니다.',
+        'delete_failed' => '선택한 글과 댓글 삭제에 실패했습니다.',
+    ],
+
     'user_activities' => [
         'fetch_success' => '내 활동 게시글을 조회했습니다.',
         'fetch_failed' => '내 활동 게시글 조회에 실패했습니다.',
@@ -556,6 +591,20 @@ return [
             'purge_retention_disabled' => '삭제 첨부 보존기간이 1일 미만이어서 영구 정리를 수행하지 않았습니다.',
             'purge_dry_run' => '보존기간(:days일) 경과 삭제 첨부: :count건',
             'purge_done' => '보존기간(:days일) 경과 삭제 첨부 :scanned건 중 :deleted건을 영구 삭제했습니다. (실패 :failed건)',
+        ],
+        'recount' => [
+            'headers' => [
+                'board' => '게시판',
+                'posts' => '글 수',
+                'comments' => '댓글 수',
+            ],
+            'dry_run_done' => '재집계 대상 게시판 :total개 중 값이 바뀔 게시판은 :changed개입니다(저장하지 않았습니다).',
+            'done' => '재집계 대상 게시판 :total개 중 :changed개의 값을 고쳤습니다.',
+        ],
+        'new_prune' => [
+            'retention_disabled' => '새글 모음 보존 기간이 영구 보존(0)으로 설정돼 있어 지울 대상이 없습니다.',
+            'dry_run' => '보존 기간(:days일) 밖 새글 모음 집계 행: :count건 (저장하지 않았습니다)',
+            'done' => '보존 기간(:days일) 밖 새글 모음 집계 행 :count건을 지웠습니다.',
         ],
     ],
     // 게시판 모듈 시더 콘솔 출력

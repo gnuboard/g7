@@ -268,6 +268,7 @@ return [
     'execution' => [
         'spawn_unavailable' => '이 서버에서는 외부 프로세스를 실행할 수 없습니다 (:reason). 실행 모드를 확인하세요.',
         'spawn_failed' => '커맨드 실행 프로세스를 시작하지 못했습니다: :command',
+        'child_failed' => ':command 별도 프로세스가 실패로 끝났습니다 (종료 코드 :code): :output',
     ],
 
     // 스케줄 이벤트에서 Artisan 커맨드 되뽑기 실패

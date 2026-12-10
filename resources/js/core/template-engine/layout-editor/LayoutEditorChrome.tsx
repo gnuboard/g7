@@ -92,6 +92,7 @@ import { registerCoreWidgets } from './spec/registerCoreWidgets';
 import { registerCoreEditors } from './spec/registerCoreEditors';
 import { exposeLayoutEditorGlobals } from './spec/exposeLayoutEditorGlobals';
 import { suffixed, withBasePrefix } from '../../support/assetUrl';
+import { fetchAdminEditorJson } from '../../support/adminEditorAsset';
 
 /**
  * 편집기 셸 최소 너비(px) — 이 아래로는 셸을 압착하지 않고 브라우저 가로 스크롤로 흡수한다.
@@ -174,6 +175,20 @@ export interface LayoutEditorChromeProps {
   templateIdentifier: string;
   /** 초기 콘텐츠 로케일 */
   initialLocale: string;
+}
+
+/**
+ * 그 편집 모드에서 페이지 설정 모달을 열 수 있는가.
+ *
+ * 확장 편집(`extension`)과 이터레이션 항목 편집(`iteration_item`)은 레이아웃 문서가 아니라 그 안의
+ * 조각을 다루므로 페이지 설정이 없다. **진입 버튼을 내보낼지와 모달을 열지가 같은 판정을 써야 한다** —
+ * 갈리면 버튼은 활성인데 눌러도 아무 창이 열리지 않고, 속성 창만 닫히는 상태가 된다.
+ *
+ * @param editMode 지금 편집 모드
+ * @return 열 수 있으면 true
+ */
+export function canOpenPageSettings(editMode: string | undefined | null): boolean {
+  return editMode !== 'extension' && editMode !== 'iteration_item';
 }
 
 /**
@@ -280,8 +295,16 @@ function LayoutEditorChromeBody({
           suffixed(`/api/templates/${encodeURIComponent(templateIdentifier)}/components`, 'json'),
           { credentials: 'same-origin', headers: { Accept: 'application/json' } }
         );
-        if (!response.ok) return;
-        const data = await response.json().catch(() => null);
+        // 꺼진 템플릿은 공개 부품 목록이 404 다(`getComponentsFilePath` 의 Active 게이트) — 편집기는
+        // 꺼진 템플릿도 열 수 있어야 하므로 편집 권한 가드된 관리자 경로로 다시 묻는다. 폴백이 없으면
+        // 팔레트가 부품 0개로 조용히 빈다(공개 #167 라운드 3 실측: 켜진 153개 ↔ 꺼진 0개).
+        // 같은 자원을 쓰는 `ComponentRegistry.loadComponents({ adminFallback: true })` 와 같은 계층이다.
+        let data: unknown = null;
+        if (response.ok) {
+          data = await response.json().catch(() => null);
+        } else if (response.status === 404) {
+          data = await fetchAdminEditorJson<ComponentManifest>(templateIdentifier, 'components');
+        }
         if (!cancelled && data && typeof data === 'object') {
           setManifest(data as ComponentManifest);
         }
@@ -767,9 +790,12 @@ function LayoutEditorChromeBody({
   // 무손실: DataSourceTab 이 DataSourcesPanel 을 그대로 임베드). 셸은 prop 주도이며, 자기
   // 로컬 state(editorSpec/permissionCandidates) 를 주입한다. 후보 풀·patch 결선은 셸 내부의
   // usePageSettings/binding hooks 가 담당(Provider 트리 안). 🖼이미지·🌐다국어와 동형 진입.
-  const handlePageSettings = useCallback(() => {
+  const openPageSettings = useCallback((
+    initialTab?: 'meta' | 'data',
+    initialDataSourceId?: string | null,
+  ) => {
     if (!state.selectedRoute) return;
-    if (state.editMode === 'extension' || state.editMode === 'iteration_item') return;
+    if (!canOpenPageSettings(state.editMode)) return;
     const id = modal.open({
       ariaLabel: t('layout_editor.page_settings.title', { name: state.selectedRoute.path ?? '' }),
       width: 1080,
@@ -789,9 +815,37 @@ function LayoutEditorChromeBody({
         resolveLabel: editorAwareT,
         permissionCandidates,
         onClose: () => modal.close(id),
+        initialTab,
+        initialDataSourceId,
       }),
     });
   }, [modal, state.selectedRoute, state.editMode, t, editorAwareT, templateIdentifier, editorSpec, permissionCandidates]);
+
+  /** 툴바 ⚙페이지 설정 — 기본 탭(meta)으로 연다. */
+  const handlePageSettings = useCallback(() => {
+    openPageSettings();
+  }, [openPageSettings]);
+
+  /**
+   * 속성 패널의 「설정 열기」 — 페이지 설정 모달을 [데이터] 탭으로, 그 소스를 펼친 상태로 연다.
+   *
+   * 종전에는 속성 패널에서 데이터소스로 가는 길이 없어, 게시판·개수 같은 조회 조건을 어디서
+   * 고치는지 알 수 없었다(engine-v1.100.0).
+   *
+   * @param sourceId 펼칠 데이터소스 id (null 이면 새로 만들기)
+   */
+  const handleOpenDataSource = useCallback((sourceId: string | null) => {
+    openPageSettings('data', sourceId);
+  }, [openPageSettings]);
+
+  /**
+   * 데이터소스 설정으로 갈 수 있는 모드인가.
+   *
+   * 확장·이터레이션 항목 편집은 페이지 설정 자체가 없다(`openPageSettings` 가 조기 반환한다).
+   * 그 모드에서 콜백을 내려 주면 「설정 열기」가 활성으로 보이고, 누르면 속성 창만 닫히고 아무
+   * 창도 열리지 않는다 — 콜백을 주지 않아 진입 행 자체를 내보내지 않는다.
+   */
+  const canOpenDataSource = canOpenPageSettings(state.editMode);
 
   // 툴바 👁 미리보기 — 현재 편집 중(미저장 포함) 문서를 실데이터로 새 창 미리보기.
   // storePreview 가 임시 미리보기 레코드(template_layout_previews, 30분 TTL)를 만들고
@@ -1122,6 +1176,7 @@ function LayoutEditorChromeBody({
             resolveRouteMatch={resolveRouteMatch}
             onNavigateToDestination={handleNavigateToDestination}
             onSessionAddedPathsChange={handleSessionAddedPathsChange}
+            onOpenDataSource={canOpenDataSource ? handleOpenDataSource : undefined}
           />
         </div>
         {/* EditorModalRoot — LayoutDocumentProvider 안에 마운트(single mount per editor tree).

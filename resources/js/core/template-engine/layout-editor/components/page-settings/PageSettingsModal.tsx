@@ -69,6 +69,7 @@ import {
 } from './scrollRestorationValue';
 import { deriveInheritedSeo, seoOwnForPersist } from './seoOwnValue';
 import { suffixed } from '../../../../support/assetUrl';
+import { fetchEditorTemplateConfig } from '../../../../support/adminEditorAsset';
 
 /** 9탭 키 — 헤더 와이어프레임 순서 (scroll 은 engine-v1.85.0) */
 export type PageSettingsTabKey =
@@ -115,6 +116,13 @@ export interface PageSettingsModalProps {
   onClose: () => void;
   /** 초기 활성 탭(보조 진입점에서 특정 탭 직접 열기). 기본 meta */
   initialTab?: PageSettingsTabKey;
+  /**
+   * 열 때 펼칠 데이터소스 — 속성 패널의 「설정 열기」가 `initialTab='data'` 와 함께 넘긴다.
+   * `null` 이면 새로 만들기 폼. 미지정이면 목록만 보인다.
+   *
+   * @since engine-v1.100.0
+   */
+  initialDataSourceId?: string | null;
   /** SEO extensions fetch 주입(테스트). 미전달 시 내부 Bearer fetch */
   extensionsFetcher?: (templateIdentifier: string) => Promise<SeoExtensionRef[]>;
   /** 템플릿 설정 errorHandling 코드 fetch 주입(테스트). 미전달 시 내부 fetch */
@@ -148,13 +156,10 @@ const TAB_LABEL_KEY: Record<PageSettingsTabKey, string> = {
 async function fetchTemplateErrorCodes(templateIdentifier: string): Promise<string[]> {
   if (typeof fetch !== 'function' || !templateIdentifier) return [];
   try {
-    const response = await fetch(
-      suffixed(`/api/templates/${encodeURIComponent(templateIdentifier)}/config`, 'json'),
-      { credentials: 'same-origin', headers: { Accept: 'application/json' } },
-    );
-    if (!response.ok) return [];
-    const body = await response.json().catch(() => null);
-    const map = body?.data?.errorHandling ?? body?.errorHandling;
+    // 꺼진 템플릿은 공개 config 경로가 404 라 관리자 경로로 폴백한다 — 폴백이 없으면 〔템플릿〕 출처
+    // 오류 코드가 하나도 뜨지 않아 이 화면에서 템플릿 수준 오류 처리를 덮어쓸 수 없다(공개 #167)
+    const body = await fetchEditorTemplateConfig(templateIdentifier);
+    const map = body?.errorHandling;
     return map && typeof map === 'object' && !Array.isArray(map) ? Object.keys(map) : [];
   } catch {
     return [];
@@ -201,13 +206,10 @@ async function fetchTemplateScrollRestoration(
 ): Promise<ScrollRestorationValue | undefined> {
   if (typeof fetch !== 'function' || !templateIdentifier) return undefined;
   try {
-    const response = await fetch(
-      suffixed(`/api/templates/${encodeURIComponent(templateIdentifier)}/config`, 'json'),
-      { credentials: 'same-origin', headers: { Accept: 'application/json' } },
-    );
-    if (!response.ok) return undefined;
-    const body = await response.json().catch(() => null);
-    const value = body?.data?.scroll_restoration ?? body?.scroll_restoration;
+    // 꺼진 템플릿은 공개 config 경로가 404 라 관리자 경로로 폴백한다 — 폴백이 없으면 제작자가
+    // 배포한 초깃값이 보이지 않아 운영자가 무엇을 바꾸는지 모른 채 고친다(공개 #167)
+    const body = await fetchEditorTemplateConfig(templateIdentifier);
+    const value = body?.scroll_restoration;
     return value && typeof value === 'object' && !Array.isArray(value) ? (value as ScrollRestorationValue) : undefined;
   } catch {
     return undefined;
@@ -305,6 +307,7 @@ export function PageSettingsModal({
   permissionCandidates,
   onClose,
   initialTab = 'meta',
+  initialDataSourceId,
   extensionsFetcher,
   templateErrorCodesFetcher,
   templateConfigFetcher,
@@ -740,6 +743,7 @@ export function PageSettingsModal({
             pageCandidates={pageCandidates}
             dataSourceCandidates={dataSourceCandidates}
             stateKeyCandidates={stateKeyCandidates}
+            initialDataSourceId={initialDataSourceId}
           />
         );
       default:

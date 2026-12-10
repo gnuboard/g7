@@ -360,4 +360,27 @@ class OrderRefundRepository implements OrderRefundRepositoryInterface
             $query->where('refund_source_type', '!=', RefundSourceTypeEnum::ADMIN->value);
         }
     }
+
+    /**
+     * 주문에 딸린 환불신청서 행의 칸을 모델 이벤트·수정 시각 갱신 없이 덮어씁니다. (개인정보 보유기간 처리)
+     *
+     * @param  int  $orderId  주문 ID
+     * @param  array<string, mixed>  $values  컬럼 => 값
+     * @return int 갱신된 행 수
+     */
+    public function updateColumnsQuietlyByOrderId(int $orderId, array $values): int
+    {
+        return $this->model->newQuery()->where('order_id', $orderId)->toBase()->update($values);
+    }
+
+    /**
+     * 주문에 딸린 환불신청서 행을 모두 삭제합니다. (개인정보 보유기간 삭제)
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function deleteByOrderId(int $orderId): int
+    {
+        return $this->model->newQuery()->where('order_id', $orderId)->delete();
+    }
 }

@@ -7,7 +7,9 @@ use App\Seo\AbstractSitemapContributor;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
+use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Support\BoardScreenUrl;
+use Modules\Sirsoft\Board\Support\BoardSitemapVisibility;
 use Modules\Sirsoft\Board\Support\PostQueryExtensions;
 
 /**
@@ -24,10 +26,12 @@ class BoardSitemapContributor extends AbstractSitemapContributor
      *
      * @param  BoardRepositoryInterface  $boardRepository  게시판 Repository
      * @param  PostRepositoryInterface  $postRepository  게시글 Repository
+     * @param  BoardService  $boardService  비회원 열람 가능 게시판 집합 판정
      */
     public function __construct(
         private readonly BoardRepositoryInterface $boardRepository,
         private readonly PostRepositoryInterface $postRepository,
+        private readonly BoardService $boardService,
     ) {}
 
     /**
@@ -97,8 +101,24 @@ class BoardSitemapContributor extends AbstractSitemapContributor
             return;
         }
 
+        // 비회원이 읽을 수 없는 게시판은 통째로 건너뛴다 — 사이트맵은 인증 없이 열리는 공개 산출물이고
+        // 요청이 없어 열람자도 없으므로 판정은 비회원 관점 고정이다. 종전에는 판정이 없어 회원 전용
+        // 게시판의 목록·글 URL 이 실려 글의 존재와 ID 가 드러났다(전수조사 ②). 집합을 한 번만
+        // 구해 게시판 스트림의 메모리 유계성을 깨지 않는다(게시판 수는 운영자가 만든 수만큼이다).
+        $guestReadableBoardIds = $this->boardService->guestReadableActiveBoardIds();
+
         // 게시판별 페이지
         foreach ($this->boardRepository->streamActiveForSitemap() as $board) {
+            // 사이트맵은 검색엔진(비로그인)이 읽는다 — 비회원이 읽을 수 없는 게시판은 게시판 URL 과
+            // 글 URL 을 모두 건너뛴다. 판정은 비회원 고정이라 생성 시점의 로그인 상태에
+            // 흔들리지 않는다.
+            // 같은 판정을 두 지점이 낸다 — RSS 피드와 같은 집합(`guestReadableActiveBoardIds()`)과 증분 색인이 쓰는
+            // 공유 지점(`BoardSitemapVisibility`). 둘 다 비회원 역할의 `posts.read` 보유를 본다.
+            if (! in_array((int) $board->id, $guestReadableBoardIds, true)
+                || ! BoardSitemapVisibility::readableByGuest((string) $board->slug)) {
+                continue;
+            }
+
             if ($seoBoard) {
                 yield [
                     'url' => BoardScreenUrl::list($board->slug),

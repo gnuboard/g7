@@ -4,11 +4,14 @@ namespace App\Http\Middleware\Analytics;
 
 use App\Analytics\AnalyticsConfig;
 use App\Analytics\TrackingRequestFactory;
+use App\Enums\Analytics\CollectFailureReason;
 use App\Enums\Analytics\VisitSource;
 use App\Extension\HookManager;
+use App\Services\Analytics\CollectFailureLogger;
 use App\Support\RuntimeRole;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -22,6 +25,13 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class TrackServerVisit
 {
+    /**
+     * 서버 폴백 미들웨어를 생성합니다.
+     *
+     * @param  CollectFailureLogger  $failures  수집 실패 기록기
+     */
+    public function __construct(private readonly CollectFailureLogger $failures) {}
+
     /**
      * 요청을 그대로 통과시킵니다.
      *
@@ -65,9 +75,24 @@ class TrackServerVisit
             // 구독 리스너가 `sync => true` 라 큐를 타지 않는다. 이 메서드는 응답이
             // 나간 뒤(`terminate`) 도므로 동기로 적재해도 방문자가 기다리지 않는다
             // (설계 결정 「큐는 꼭 필요한 부분에만」).
-            HookManager::doAction('core.analytics.tracking_request_received', $dto->toArray());
+            // 리스너 단위로 격리한다 — 확장 하나가 던져도 코어 적재 리스너와 다른 확장은 돈다(공개 #170).
+            $failures = [];
+            HookManager::doActionIsolated('core.analytics.tracking_request_received', [$dto->toArray()], $failures);
+
+            foreach ($failures as $failure) {
+                // 코어 적재 리스너의 실패는 적재 자체의 실패다 — 진단 화면이 데이터베이스 오류로 말해야 맞다.
+                $this->failures->log(
+                    $failure['source'] === 'core' ? CollectFailureReason::DbError : CollectFailureReason::ListenerException,
+                    $failure['source'] === 'core' ? $failure['message'] : $failure['label'].': '.$failure['message'],
+                    $dto,
+                    $config->ipMaskOctets,
+                );
+            }
         } catch (\Throwable $e) {
-            // 응답은 이미 나갔다. 통계 때문에 요청 종료가 실패하면 안 된다.
+            // 응답은 이미 나갔다. 통계 때문에 요청 종료가 실패하면 안 된다 — 다만 조용히 버리지 않는다.
+            // 진단 화면(실패 원장)과 로그 수집기(애플리케이션 로그) 양쪽에 남긴다.
+            Log::warning('서버 폴백 방문 수집 실패', ['path' => $request->path(), 'error' => $e->getMessage()]);
+            $this->failures->log(CollectFailureReason::DbError, $e->getMessage());
         }
     }
 

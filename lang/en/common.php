@@ -130,7 +130,7 @@ return [
             'conflicting_options' => '--status and --disable cannot be used together — pass only --status to view the status, or only --disable to turn it off.',
             'already_disabled' => 'IP access restriction is already off.',
             'disabled' => 'IP access restriction has been turned off.',
-            'disabled_hint' => 'The allow list and rules were not deleted — fix the list under Settings > Security > Access restriction, then turn it back on.',
+            'disabled_hint' => 'The allow/block lists and rules were not deleted — blocked IPs follow this switch too, so they are lifted for now. Fix the lists under Settings > Security > Access restriction, then turn it back on.',
             'save_failed' => 'Could not save the setting — :error',
             'manual_disable_hint' => 'Setting "ip_restriction_enabled" to false in storage/app/settings/security.json has the same effect.',
             'save_failed_permission' => 'Could not save the setting — check write permission on storage/app/settings/security.json.',
@@ -140,6 +140,7 @@ return [
             'off' => 'Off',
             'admin_ips_row' => 'Admin area allowed IPs : :value',
             'admin_ips_empty' => 'Empty (this check is not applied)',
+            'blocked_ips_row' => 'Blocked IPs            : :count (applied before the allow lists)',
             'rules_row' => 'Per-route rules     : :count (only the first matching enabled rule applies)',
             'headers' => [
                 'pattern' => 'URI pattern',
@@ -424,7 +425,7 @@ return [
             'core_first' => 'If the core changed, run php artisan core:update on this production server before this command.',
             'steps_header' => 'Steps (stops at the first failed step):',
             'step' => [
-                'files' => 'Reset files (extension:reset-files-from-bundled — modules, plugins, templates, language packs)',
+                'files' => 'Reset files (extension:reset-files-from-bundled — modules, plugins, templates, language packs, including merging the new default settings)',
                 'layouts' => 'Refresh layouts, keep strategy (template·module·plugin:refresh-layout — also re-registers template settings screens)',
                 'cleanup' => 'Run the deferred cleanup (extension:apply-deferred-cleanup)',
             ],

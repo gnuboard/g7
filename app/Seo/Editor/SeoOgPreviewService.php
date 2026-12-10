@@ -177,7 +177,8 @@ class SeoOgPreviewService
 
         $out = [];
         foreach ($filled as $key => $value) {
-            if ($key === 'extra') {
+            // extra·locale_alternate 는 목록 값이라 편집 칸이 없다 — 행으로 내지 않는다(og:locale 은 `locale` 행이 실제 출력값)
+            if ($key === 'extra' || $key === 'locale_alternate') {
                 continue;
             }
             $overriddenByLayout = array_key_exists($key, $layoutDeclared) && ! $this->isEmpty($layoutDeclared[$key]);

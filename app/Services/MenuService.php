@@ -334,6 +334,10 @@ class MenuService
     /**
      * 메뉴 순서를 업데이트합니다 (드래그 앤 드롭).
      *
+     * @deprecated 7.2.2 운영 경로(관리자 메뉴 관리 화면·`PUT admin/menus/order`)는 `updateMenuOrderWithHierarchy()` 를 쓴다.
+     *             이 메서드와 여기서만 나는 `core.menu.after_update_order_flat` 은 현재 코어에서 발화하지 않는다(호출처 없음).
+     *             확장이 직접 부르는 경우를 위해 동작은 그대로 둔다.
+     *
      * 형제 `updateMenuOrderWithHierarchy` 와 같은 리소스를 같은 방식으로 쓰므로 스코프
      * 가드도 대칭이어야 한다. 코어 내 호출부가 없다는 사실은 방어가 아니다 — 이 서비스는
      * 확장이 주입받을 수 있고, 가드가 형제 경로에만 있으면 여기가 우회로가 된다.
@@ -364,12 +368,19 @@ class MenuService
     /**
      * 계층 구조를 고려한 메뉴 순서를 업데이트합니다.
      *
+     * `core.menu.before_update_order` 는 스코프 검사 뒤·저장 전에 계층 배열(`parent_menus`·`child_menus`·`moved_items`)로
+     * 발화한다 — 본인확인 정책 가드 지점이다(정책이 걸리면 428). 종전에는 이 운영 경로가 before 훅을 내지 않아
+     * 정책을 걸어도 순서 저장이 그대로 통과했다(7.2.2).
+     *
      * @param  array  $orderData  계층 구조 순서 데이터
      * @return bool 업데이트 성공 여부
      */
     public function updateMenuOrderWithHierarchy(array $orderData): bool
     {
         $this->assertOrderTargetsWithinScope($orderData);
+
+        // 훅: 메뉴 순서 변경 전 (IDV 정책 가드 지점) — 계층 배열 모양
+        HookManager::doAction('core.menu.before_update_order', $orderData);
 
         $result = $this->menuRepository->updateOrderWithHierarchy($orderData);
 
@@ -882,13 +893,19 @@ class MenuService
      * 메뉴 트리 구조를 재귀적으로 생성합니다.
      *
      * @param  Menu  $menu  기준 메뉴 모델
+     * @param  array<int, true>  $seen  이 경로에서 이미 방문한 메뉴 ID (재귀 내부용)
      * @return array 메뉴 트리 구조 배열
      */
-    private function buildMenuTree(Menu $menu): array
+    private function buildMenuTree(Menu $menu, array $seen = []): array
     {
-        $children = $menu->activeChildren->map(function ($child) {
-            return $this->buildMenuTree($child);
-        })->toArray();
+        // DB `parent_id` 순환이 저장돼 있으면 끝나지 않는다 — 이 경로에서 이미 본 메뉴는 다시 내려가지 않는다.
+        $seen[(int) $menu->id] = true;
+
+        $children = $menu->activeChildren
+            ->reject(fn ($child) => isset($seen[(int) $child->id]))
+            ->map(function ($child) use ($seen) {
+                return $this->buildMenuTree($child, $seen);
+            })->values()->toArray();
 
         return [
             'id' => $menu->id,

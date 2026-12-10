@@ -61,6 +61,19 @@ return [
 
     // 검증 오류에 표시할 사용자 친화적 필드명
     'attributes' => [
+        'placement' => [
+            'position' => '노출 자리',
+            'page_id' => '페이지',
+            'is_active' => '노출 여부',
+            'show_title' => '제목 보이기',
+            'show_more_link' => '더 보기 링크',
+            'max_height' => '접는 높이',
+            'empty_locale' => '빈 번역 처리',
+            'ids' => '선택 항목',
+            'action' => '일괄 변경 동작',
+            'placements' => '자리 지정 목록',
+            'paths' => '주소 목록',
+        ],
         'content_media' => [
             'file' => '본문 미디어 파일',
             'temp_key' => '임시 키',
@@ -110,5 +123,28 @@ return [
             'required' => '순서 정보는 필수입니다.',
             'array' => '순서 정보 형식이 올바르지 않습니다.',
         ],
+    ],
+
+    // 화면 노출 검증 메시지
+    'placement' => [
+        'position_required' => '노출 자리를 골라 주세요.',
+        'position_unregistered' => '등록되지 않은 노출 자리입니다. 이 자리에는 새로 올리거나 순서를 바꿀 수 없습니다.',
+        'page_required' => '올릴 페이지를 골라 주세요.',
+        'page_exists' => '고른 페이지를 찾을 수 없습니다.',
+        'duplicate' => '이 페이지는 이미 그 자리에 올라가 있습니다.',
+        'limit_exceeded' => '이 자리에는 :limit개까지만 올릴 수 있습니다.',
+        'max_height_range' => '접는 높이는 :min~:max 사이의 숫자로 입력해 주세요.',
+        'empty_locale_in' => '빈 번역 처리 값이 올바르지 않습니다.',
+        'ids_required' => '변경할 항목을 골라 주세요.',
+        'ids_exists' => '고른 항목 중 찾을 수 없는 항목이 있습니다.',
+        'ids_max' => '한 번에 :max개까지만 변경할 수 있습니다.',
+        'action_in' => '일괄 변경 동작이 올바르지 않습니다.',
+        'placements_required' => '자리 지정 목록 형식이 올바르지 않습니다.',
+    ],
+
+    // 주소 열람 가능 여부 검증 메시지
+    'availability' => [
+        'paths_required' => '확인할 주소를 보내 주세요.',
+        'paths_max' => '주소는 한 번에 :max개까지만 확인할 수 있습니다.',
     ],
 ];

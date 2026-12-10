@@ -344,6 +344,54 @@ class BoardCloneTest extends ModuleTestCase
     }
 
     /**
+     * 복제는 링크·첨부 설정 4개(use_link·link_count·show_download_count·use_file_description)를 원본 값으로 옮긴다.
+     *
+     * copyBoard 반환(복제 폼 초기값)에 원본 값이 실리고, 그 폼을 그대로 저장한 새 게시판도 같은 값을 가진다.
+     * 기본값(전부 꺼짐·개수 2)과 다른 값으로 원본을 만들어, 기본값으로 채워져 우연히 같아지는 경우를 가른다.
+     *
+     * @scenario original_permissions=default
+     *
+     * @effects clone_copies_link_and_attachment_settings
+     *
+     * @return void 반환값 없음
+     */
+    public function test_copy_board_carries_link_and_attachment_settings(): void
+    {
+        $manager = User::factory()->create(['name' => 'Manager Link']);
+        $source = $this->createSourceBoardWithManager('clone-src-link', $manager);
+        $source->update([
+            'use_link' => true,
+            'link_count' => 4,
+            'show_download_count' => true,
+            'use_file_description' => true,
+        ]);
+
+        $copyData = $this->boardService->copyBoard($source->id);
+
+        $this->assertTrue($copyData['use_link']);
+        $this->assertSame(4, $copyData['link_count']);
+        $this->assertTrue($copyData['show_download_count']);
+        $this->assertTrue($copyData['use_file_description']);
+
+        // 복제 폼(form-data?copy_id) 응답을 새 slug 로만 바꿔 저장 — 새 게시판도 같은 값
+        $form = $this->actingAs($this->adminUser)
+            ->getJson('/api/modules/sirsoft-board/admin/boards/form-data?copy_id='.$source->id)
+            ->assertStatus(200)
+            ->json('data');
+        $form['slug'] = 'clone-dst-link';
+
+        $this->actingAs($this->adminUser)
+            ->postJson('/api/modules/sirsoft-board/admin/boards', $form)
+            ->assertStatus(201);
+
+        $copied = Board::where('slug', 'clone-dst-link')->firstOrFail();
+        $this->assertTrue($copied->use_link);
+        $this->assertSame(4, $copied->link_count);
+        $this->assertTrue($copied->show_download_count);
+        $this->assertTrue($copied->use_file_description);
+    }
+
+    /**
      * 추가버그(2): add_to_menu 검증 실패 메시지가 필드명(add_to_menu)이 아니라
      * 한글 라벨로 치환되어 노출된다.
      *

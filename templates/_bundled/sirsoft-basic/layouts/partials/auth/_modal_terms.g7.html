@@ -1,4 +1,5 @@
-<!-- 이용약관 모달 조각 — 회원가입 화면이 약관 동의 옆에서 띄운다. 본문은 관리자가 발행한 정책 문서(termsContent)를 그대로 싣고, 그 데이터소스는 이 조각이 아니라 조각을 품는 화면이 선언한다. -->
+<!-- 이용약관 모달 조각 — 회원가입 화면이 약관 동의 옆에서 띄운다. 본문은 관리자가 발행한 정책 문서(termsContent)를 그대로 싣고, 그 데이터소스는 이 조각이 아니라 조각을 품는 화면이 선언한다.
+     어느 문서를 싣는지는 화면이 템플릿 설정 「문서」의 이용약관 주소로 정한다. 주소를 비웠거나 그 문서가 없다고 확인되면 화면이 이 창을 열지 않고 안내를 보인다 — 아래 「내용 없음」은 가용 여부를 미리 알 수 없을 때(옛 페이지 모듈)와 받기 실패의 마지막 안내다. -->
 <partial description="이용약관 모달" editor_label="$t:user.modal_label.auth.termsModal">
   <modal data-type="composite" data-ref="termsModal" title="$t:policy.terms.title" size="lg" class="overflow-hidden">
     <!-- 내부 레이아웃 (flex column, Body 스크롤 비활성화) -->

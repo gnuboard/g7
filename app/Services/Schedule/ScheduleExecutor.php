@@ -10,11 +10,14 @@ use App\Enums\ScheduleRejectReason;
 use App\Enums\ScheduleResultStatus;
 use App\Enums\ScheduleTriggerType;
 use App\Enums\ScheduleType;
+use App\Exceptions\OutboundRedirectBlockedException;
 use App\Exceptions\ScheduleExecutionException;
 use App\Exceptions\ScheduleRunLockUnavailableException;
 use App\Extension\HookManager;
 use App\Models\Schedule;
 use App\Models\ScheduleHistory;
+use App\Support\FatalSafeLockRegistry;
+use App\Support\OutboundRedirectGuard;
 use App\Support\OutboundUrlValidator;
 use App\Support\ScheduleCommandValidator;
 use Illuminate\Console\Command;
@@ -97,10 +100,18 @@ class ScheduleExecutor
             return null;
         }
 
+        // 중복 방지 잠금은 운영자가 정한 분(分) 단위로 길다 — 치명 종료(메모리 고갈 등)에는 finally 가 돌지 않으므로
+        // 종료 함수에 맡겨 둔다. 그대로 남으면 그 시간 동안 같은 스케줄의 실행이 모두 「앞선 실행」으로 건너뛰어진다.
+        $lockKey = self::LOCK_PREFIX.$schedule->id;
+        if ($lock !== null) {
+            FatalSafeLockRegistry::trackLock($lock, $lockKey);
+        }
+
         try {
             return $this->run($schedule, $trigger, $userId);
         } finally {
             $lock?->release();
+            FatalSafeLockRegistry::untrack($lockKey);
         }
     }
 
@@ -498,7 +509,7 @@ class ScheduleExecutor
      * @param  Schedule  $schedule  스케줄
      * @return array{output: string|null, exit_code: int} 실행 결과
      *
-     * @throws ScheduleExecutionException 내부망 URL 이거나 호출이 실패했을 때
+     * @throws ScheduleExecutionException 내부망 URL 이거나, 리다이렉트 목적지가 허용되지 않거나, 호출이 실패했을 때
      */
     private function executeUrlCall(Schedule $schedule): array
     {
@@ -510,7 +521,24 @@ class ScheduleExecutor
 
         $timeout = $schedule->timeout ?? 30;
 
-        $response = Http::timeout($timeout)->get((string) $schedule->command);
+        try {
+            // 최초 주소만 검사하면 302 로 내부 주소를 가리키는 공개 호스트에 뚫린다 — 매 홉 같은 판정을
+            // 다시 받는다(「내부 주소 허용」 설정도 그대로 존중된다).
+            $response = Http::timeout($timeout)
+                ->withOptions(OutboundRedirectGuard::options(
+                    fn (string $url): bool => $this->isUrlCallAllowed($url),
+                ))
+                ->get((string) $schedule->command);
+        } catch (OutboundRedirectBlockedException $e) {
+            // ConnectionException 보다 **먼저** 잡는다 — 「연결할 수 없습니다」로 뭉개지면 운영자가
+            // 왜 막혔는지 알 수 없고, 응답 본문 대신 차단 사유가 실행 이력에 남아야 한다.
+            Log::warning('스케줄 URL 호출이 허용되지 않는 리다이렉트로 중단됐습니다', [
+                'schedule_id' => $schedule->id,
+                'blocked_url' => $e->url,
+            ]);
+
+            throw ScheduleExecutionException::redirectBlocked();
+        }
 
         if ($response->failed()) {
             throw ScheduleExecutionException::httpRequestFailed($response->status());

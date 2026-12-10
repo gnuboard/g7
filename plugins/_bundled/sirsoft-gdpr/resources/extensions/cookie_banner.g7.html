@@ -111,7 +111,7 @@
       <div data-ref="gdpr_preferences_panel" data-if="{{_global.gdprPreferencesOpen === true}}" class="gdpr:mt-4 gdpr:pt-4 gdpr:border-t gdpr:border-gray-200 gdpr:dark:border-gray-700 gdpr:space-y-3">
         <p class="gdpr:text-xs gdpr:text-gray-600 gdpr:dark:text-gray-400">$t:sirsoft-gdpr.banner.preferences_description</p>
         <!-- 카테고리 토글 목록 -->
-        <div data-each="category, categoryIdx in gdprPublicSettings?.data?.cookie_categories ?? []" class="gdpr:border gdpr:border-gray-200 gdpr:dark:border-gray-700 gdpr:rounded-lg gdpr:divide-y gdpr:divide-gray-100 gdpr:dark:divide-gray-700">
+        <div data-each="category, categoryIdx in {{gdprPublicSettings?.data?.cookie_categories ?? []}}" class="gdpr:border gdpr:border-gray-200 gdpr:dark:border-gray-700 gdpr:rounded-lg gdpr:divide-y gdpr:divide-gray-100 gdpr:dark:divide-gray-700">
           <div class="gdpr:flex gdpr:items-start gdpr:justify-between gdpr:gap-3 gdpr:px-4 gdpr:py-3">
             <div class="gdpr:flex-1 gdpr:min-w-0">
               <div class="gdpr:flex gdpr:items-center gdpr:gap-2">

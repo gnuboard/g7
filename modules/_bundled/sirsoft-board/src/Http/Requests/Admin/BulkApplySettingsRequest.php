@@ -2,11 +2,14 @@
 
 namespace Modules\Sirsoft\Board\Http\Requests\Admin;
 
+use App\Rules\TranslatableField;
 use App\Support\ContentMedia\ContentMediaPolicyRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Modules\Sirsoft\Board\Enums\NewSecretVisibility;
 use Modules\Sirsoft\Board\Enums\ReplyDeletePolicy;
 use Modules\Sirsoft\Board\Enums\SecretReplyVisibility;
+use Modules\Sirsoft\Board\Http\Requests\Concerns\DefinesBoardOptionRules;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\NamesContentMediaPolicyFields;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ProvidesFallbackRuleMessages;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ReadsBoardLimits;
@@ -20,6 +23,7 @@ use Modules\Sirsoft\Board\Models\Board;
  */
 class BulkApplySettingsRequest extends FormRequest
 {
+    use DefinesBoardOptionRules;
     use NamesContentMediaPolicyFields;
     use ProvidesFallbackRuleMessages;
     use ReadsBoardLimits;
@@ -39,6 +43,11 @@ class BulkApplySettingsRequest extends FormRequest
         'max_reply_depth',
         'reply_delete_policy',
         'secret_reply_visibility',
+        'new_secret_visibility',
+        'use_rss',
+        'rss_include_content',
+        'rss_item_count',
+        'rss_content_length',
         'max_comment_depth',
         'comment_order',
         'show_view_count',
@@ -57,10 +66,26 @@ class BulkApplySettingsRequest extends FormRequest
         'max_file_size',
         'max_file_count',
         'allowed_extensions',
+        'show_download_count',
+        'use_file_description',
+        'use_link',
+        'link_count',
         'content_media_policy',
         'notify_admin_on_post',
         'notify_author',
         'new_display_hours',
+        // 게시판 설정 소항목
+        'comment_lock_modify_count',
+        'comment_lock_delete_count',
+        'reply_order',
+        'use_list_view',
+        'use_signature',
+        'content_tail',
+        'use_ip_view',
+        'ip_view_mask_octets',
+        'ip_view_targets',
+        'use_search',
+        'allow_post_template_choice',
     ];
 
     /**
@@ -133,6 +158,11 @@ class BulkApplySettingsRequest extends FormRequest
             'override_values.max_reply_depth' => ['nullable', 'integer', "min:{$limits['max_reply_depth_min']}", "max:{$limits['max_reply_depth_max']}"],
             'override_values.reply_delete_policy' => ['nullable', 'string', Rule::in(ReplyDeletePolicy::values())],
             'override_values.secret_reply_visibility' => ['nullable', 'string', Rule::in(SecretReplyVisibility::values())],
+            'override_values.new_secret_visibility' => ['nullable', 'string', Rule::in(NewSecretVisibility::values())],
+            'override_values.use_rss' => ['nullable', 'boolean'],
+            'override_values.rss_include_content' => ['nullable', 'boolean'],
+            'override_values.rss_item_count' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'override_values.rss_content_length' => ['nullable', 'integer', 'min:0', 'max:5000'],
             'override_values.max_comment_depth' => ['nullable', 'integer', "min:{$limits['max_comment_depth_min']}", "max:{$limits['max_comment_depth_max']}"],
             'override_values.min_title_length' => ['nullable', 'integer', "min:{$limits['min_title_length_min']}", "max:{$limits['min_title_length_max']}"],
             'override_values.max_title_length' => ['nullable', 'integer', "min:{$limits['max_title_length_min']}", "max:{$limits['max_title_length_max']}"],
@@ -143,8 +173,18 @@ class BulkApplySettingsRequest extends FormRequest
             'override_values.max_file_size' => ['nullable', 'integer', "min:{$limits['max_file_size_min']}", "max:{$limits['max_file_size_max']}"],
             'override_values.max_file_count' => ['nullable', 'integer', "min:{$limits['max_file_count_min']}", "max:{$limits['max_file_count_max']}"],
             'override_values.new_display_hours' => ['nullable', 'integer', "min:{$limits['new_display_hours_min']}", "max:{$limits['new_display_hours_max']}"],
+            'override_values.link_count' => ['nullable', 'integer', "min:{$limits['link_count_min']}", "max:{$limits['link_count_max']}"],
+            'override_values.use_link' => ['nullable', 'boolean'],
+            'override_values.show_download_count' => ['nullable', 'boolean'],
+            'override_values.use_file_description' => ['nullable', 'boolean'],
             // 본문 미디어 정책 — 형식은 코어가 정한다
             ...ContentMediaPolicyRules::settingsRules('override_values.content_media_policy'),
+            // 게시판 설정 소항목 — 게시판 등록·수정과 같은 트레이트의 규칙을 쓴다
+            ...$this->boardOptionRules('override_values.', false),
+            // 하단 내용은 다국어 배열 그대로 덮어쓴다
+            // 게시판 폼(Store/UpdateBoardRequest)과 같은 로케일별 500자 제한 — 이 경로는 boards 컬럼에
+            // 직접 기록하므로 제한이 없으면 일괄 적용만 긴 글·중첩 배열을 통과시킨다(2026-12-04 결정)
+            'override_values.content_tail' => ['nullable', 'array', new TranslatableField(maxLength: 500)],
         ];
     }
 
@@ -159,7 +199,17 @@ class BulkApplySettingsRequest extends FormRequest
 
         // 본문 미디어 정책 하위 칸 — 게시판 생성·수정 요청과 같은 이름
         return (is_array($attributes) ? $attributes : [])
-            + $this->contentMediaPolicyAttributes('override_values.content_media_policy');
+            + $this->contentMediaPolicyAttributes('override_values.content_media_policy')
+            // 새글 모음·RSS 설정 — 일괄 적용 라벨 묶음은 동적 조회라 정적 검사가 따라가지 못한다
+            + [
+                'override_values.new_secret_visibility' => __('sirsoft-board::validation.new_rss_attributes.new_secret_visibility'),
+                'override_values.use_rss' => __('sirsoft-board::validation.new_rss_attributes.use_rss'),
+                'override_values.rss_include_content' => __('sirsoft-board::validation.new_rss_attributes.rss_include_content'),
+                'override_values.rss_item_count' => __('sirsoft-board::validation.new_rss_attributes.rss_item_count'),
+                'override_values.rss_content_length' => __('sirsoft-board::validation.new_rss_attributes.rss_content_length'),
+            ]
+            // 게시판 설정 소항목 — 같은 이유로 명시 참조
+            + $this->boardOptionAttributes('override_values.');
     }
 
     /**

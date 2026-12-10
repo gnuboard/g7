@@ -44,6 +44,9 @@ class ThumbnailStore
     /** 저장 위치 종류: 권한 */
     public const KIND_GATED = 'gated';
 
+    /** 원천별 비우기의 「분류 안 됨」 — 어느 원본 제공자도 맡지 않는 파생본(꺼진 확장·옛 저장소) */
+    public const UNCLASSIFIED_SOURCE = '__unclassified';
+
     /**
      * ThumbnailStore 생성자
      *
@@ -572,6 +575,213 @@ class ThumbnailStore
     }
 
     /**
+     * 썸네일 디스크 목록 — 공개·권한 위치가 같은 디스크를 쓰면 하나만(순서: 공개, 권한).
+     *
+     * @return list<string> 디스크 이름
+     */
+    public function thumbnailDisks(): array
+    {
+        return array_values(array_unique([$this->diskForKind(self::KIND_PUBLIC), $this->diskForKind(self::KIND_GATED)]));
+    }
+
+    /**
+     * 썸네일 디스크 하나에서 원천(·범위·규격)의 파생본을 한 걸음 지웁니다 (관리자 「원천별 비우기」 한 번분).
+     *
+     * 썸네일에는 DB 메타가 없고 파생본 키(`thumbnails/{원본 디스크}/{원본 경로}/{규격}_{지문}.{ext}`)가 곧 원천이라,
+     * 위치 비우기의 판정 경로와 같이 트리를 이름 순서로 걸으며 파일마다 원본 제공자를 판정한다(로컬 일괄 삭제 빠른 경로 없음).
+     * 시간 예산을 넘기면 마지막으로 본 키를 커서로 돌려준다 — 커서 규칙은 `purgeLocationStep()` 과 같다.
+     *
+     * 고르는 조건: `source` 가 제공자 키면 그 제공자가 원본을 맡고(`classify`), 범위가 있으면 그 제공자가
+     * {@see Contracts\ScopedThumbnailSourceProvider} 이고 `matchesScope()` 도 참. `UNCLASSIFIED_SOURCE` 면 어느 제공자도
+     * 맡지 않는 파일(꺼진 확장·옛 저장소). 규격을 주면 파일명의 규격도 같아야 한다.
+     *
+     * @param  string  $disk  썸네일 디스크
+     * @param  string  $source  제공자 키 또는 UNCLASSIFIED_SOURCE
+     * @param  string|null  $scope  범위 키 (null 이면 원천 전체)
+     * @param  string|null  $preset  규격 이름 (null 이면 전 규격)
+     * @param  string|null  $after  이전 걸음의 커서 (처음이면 null)
+     * @param  float|null  $timeBudget  이번 걸음의 시간 예산(초, null 이면 끝까지)
+     * @return array{deleted: int, next_cursor: ?string} 지운 파일 수와 다음 커서(끝이면 null)
+     */
+    public function purgeSourceStep(string $disk, string $source, ?string $scope = null, ?string $preset = null, ?string $after = null, ?float $timeBudget = null): array
+    {
+        $filesystem = $this->filesystem($disk);
+        $providers = $this->providers->all();
+        $deleted = 0;
+        $prefixes = [];
+        $last = null;
+        $startedAt = microtime(true);
+
+        if (! $filesystem->directoryExists(self::ROOT)) {
+            return ['deleted' => 0, 'next_cursor' => null];
+        }
+
+        $resume = $after !== null && str_starts_with($after, self::ROOT.'/')
+            ? explode('/', substr($after, strlen(self::ROOT) + 1))
+            : [];
+
+        $finished = $this->walkFiles($filesystem, self::ROOT, $resume, function (string $file) use ($source, $scope, $preset, $providers, $filesystem, $timeBudget, $startedAt, &$deleted, &$prefixes, &$last): bool {
+            $last = $file;
+
+            if ($this->fileMatchesSource($file, $source, $scope, $preset, $providers)) {
+                $filesystem->delete($file);
+                $deleted++;
+                $prefixes[dirname($file)] = true;
+            }
+
+            return $timeBudget === null || microtime(true) - $startedAt < $timeBudget;
+        });
+
+        foreach (array_keys($prefixes) as $directory) {
+            $this->purgeBuffer->add([
+                'source_disk' => explode('/', $directory, 3)[1] ?? '*',
+                'prefix' => explode('/', $directory, 3)[2] ?? '',
+                'thumbnail_disk' => $disk,
+                'public_url_prefix' => $this->publicUrlPrefix($disk, $directory),
+                'original_public_url' => null,
+                'original_is_directory' => false,
+            ]);
+        }
+
+        return ['deleted' => $deleted, 'next_cursor' => $finished ? null : $last];
+    }
+
+    /**
+     * 원천별 사용량 — 로컬 썸네일 디스크만 집계합니다(원격 디스크가 하나라도 있으면 그 디스크는 세지 않는다).
+     *
+     * @return array<string, array{count: int, bytes: int}> 제공자 키(+ UNCLASSIFIED_SOURCE) → 개수·용량
+     */
+    public function statsBySource(): array
+    {
+        $providers = $this->providers->all();
+        $tally = [];
+
+        foreach ($this->thumbnailDisks() as $disk) {
+            if (! $this->isLocalDisk($disk)) {
+                continue;
+            }
+
+            $filesystem = $this->filesystem($disk);
+
+            foreach ($filesystem->allFiles(self::ROOT) as $file) {
+                $provider = $this->providerOfFile($file, $providers);
+                $key = $provider?->key() ?? self::UNCLASSIFIED_SOURCE;
+                $tally[$key] ??= ['count' => 0, 'bytes' => 0];
+                $tally[$key]['count']++;
+                $tally[$key]['bytes'] += (int) $filesystem->size($file);
+            }
+        }
+
+        return $tally;
+    }
+
+    /**
+     * 원천(·범위·규격) 비우기의 예상 개수·용량 — 확인 모달이 씁니다. 원격 썸네일 디스크가 있으면 세지 않습니다(null).
+     *
+     * @param  string  $source  제공자 키 또는 UNCLASSIFIED_SOURCE
+     * @param  string|null  $scope  범위 키
+     * @param  string|null  $preset  규격 이름
+     * @return array{count: int, bytes: int}|null 예상 값 (원격이면 null)
+     */
+    public function statsForScope(string $source, ?string $scope = null, ?string $preset = null): ?array
+    {
+        $disks = $this->thumbnailDisks();
+
+        foreach ($disks as $disk) {
+            if (! $this->isLocalDisk($disk)) {
+                return null;
+            }
+        }
+
+        $providers = $this->providers->all();
+        $count = 0;
+        $bytes = 0;
+
+        foreach ($disks as $disk) {
+            $filesystem = $this->filesystem($disk);
+
+            foreach ($filesystem->allFiles(self::ROOT) as $file) {
+                if ($this->fileMatchesSource($file, $source, $scope, $preset, $providers)) {
+                    $count++;
+                    $bytes += (int) $filesystem->size($file);
+                }
+            }
+        }
+
+        return ['count' => $count, 'bytes' => $bytes];
+    }
+
+    /**
+     * 파생본 하나가 원천(·범위·규격) 조건에 맞는지 판정합니다.
+     *
+     * @param  string  $file  파생본 키
+     * @param  string  $source  제공자 키 또는 UNCLASSIFIED_SOURCE
+     * @param  string|null  $scope  범위 키
+     * @param  string|null  $preset  규격 이름
+     * @param  array<string, Contracts\ThumbnailSourceProvider>  $providers  미리 해석한 제공자 목록
+     * @return bool 지울 대상이면 true
+     */
+    private function fileMatchesSource(string $file, string $source, ?string $scope, ?string $preset, array $providers): bool
+    {
+        if ($preset !== null && self::presetOfFile($file) !== $preset) {
+            return false;
+        }
+
+        $provider = $this->providerOfFile($file, $providers);
+
+        if ($source === self::UNCLASSIFIED_SOURCE) {
+            return $provider === null;
+        }
+
+        if ($provider === null || $provider->key() !== $source) {
+            return false;
+        }
+
+        if ($scope === null) {
+            return true;
+        }
+
+        if (! $provider instanceof Contracts\ScopedThumbnailSourceProvider) {
+            return false;
+        }
+
+        [$sourceDisk, $sourcePath] = $this->originOfFile($file);
+
+        try {
+            return $provider->matchesScope($sourceDisk, $sourcePath, $scope);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * 파생본 키의 원본 제공자 — 맡는 제공자가 없으면 null.
+     *
+     * @param  string  $file  파생본 키
+     * @param  array<string, Contracts\ThumbnailSourceProvider>  $providers  미리 해석한 제공자 목록
+     * @return Contracts\ThumbnailSourceProvider|null 제공자
+     */
+    private function providerOfFile(string $file, array $providers): ?Contracts\ThumbnailSourceProvider
+    {
+        [$sourceDisk, $sourcePath] = $this->originOfFile($file);
+
+        return $sourceDisk !== '' ? $this->providers->classify($sourceDisk, $sourcePath, $providers) : null;
+    }
+
+    /**
+     * 파생본 키에서 원본 디스크와 원본 경로를 꺼냅니다 — `classifyFile()` 과 같은 규칙.
+     *
+     * @param  string  $file  파생본 키 (`thumbnails/{원본 디스크}/{원본 경로}/{규격}_{지문}.{ext}`)
+     * @return array{0: string, 1: string} [원본 디스크, 원본 경로]
+     */
+    private function originOfFile(string $file): array
+    {
+        $parts = explode('/', $file, 3);
+
+        return [$parts[1] ?? '', isset($parts[2]) ? dirname($parts[2]) : ''];
+    }
+
+    /**
      * 디렉터리 트리를 이름 순서(바이트 비교)로 깊이 우선 걷습니다 — 한 번에 디렉터리 하나의 바로 아래만 읽는다.
      *
      * `resume` 은 루트 아래 커서 경로의 조각이다. 조각보다 앞 이름은 건너뛰고, 같은 이름의 디렉터리는 남은 조각으로
@@ -638,7 +848,7 @@ class ThumbnailStore
      * 저장 위치 하나의 사용량 (로컬 디스크만 집계, 원격은 null)
      *
      * @param  string  $kind  public·gated
-     * @return array{kind: string, disk: string, remote: bool, count: ?int, bytes: ?int, by_preset: ?array<string, int>} 사용량
+     * @return array{kind: string, disk: string, remote: bool, count: ?int, bytes: ?int, by_preset: ?array<string, int>, bytes_by_preset: ?array<string, int>} 사용량
      */
     public function stats(string $kind): array
     {
@@ -661,7 +871,7 @@ class ThumbnailStore
 
         foreach ($kinds as $kind) {
             $disk = $this->diskForKind($kind);
-            $results[$kind] = ['kind' => $kind, 'disk' => $disk, 'remote' => ! $this->isLocalDisk($disk), 'count' => null, 'bytes' => null, 'by_preset' => null];
+            $results[$kind] = ['kind' => $kind, 'disk' => $disk, 'remote' => ! $this->isLocalDisk($disk), 'count' => null, 'bytes' => null, 'by_preset' => null, 'bytes_by_preset' => null];
         }
 
         foreach ($kinds as $kind) {
@@ -677,16 +887,19 @@ class ThumbnailStore
 
             foreach ($filesystem->allFiles(self::ROOT) as $file) {
                 $owner = $this->classifyFile($file, $disk, $providers);
-                $tally[$owner] ??= ['count' => 0, 'bytes' => 0, 'by_preset' => []];
+                $tally[$owner] ??= ['count' => 0, 'bytes' => 0, 'by_preset' => [], 'bytes_by_preset' => []];
+                $size = (int) $filesystem->size($file);
                 $tally[$owner]['count']++;
-                $tally[$owner]['bytes'] += (int) $filesystem->size($file);
+                $tally[$owner]['bytes'] += $size;
                 $preset = self::presetOfFile($file);
                 $tally[$owner]['by_preset'][$preset] = ($tally[$owner]['by_preset'][$preset] ?? 0) + 1;
+                // 규격별 용량 — 크기는 위에서 이미 읽었다. 비우기 확인 창이 규격 하나를 고른 때의 용량을 보인다.
+                $tally[$owner]['bytes_by_preset'][$preset] = ($tally[$owner]['bytes_by_preset'][$preset] ?? 0) + $size;
             }
 
             foreach ($kinds as $owner) {
                 if ($this->diskForKind($owner) === $disk) {
-                    $results[$owner] = array_merge($results[$owner], $tally[$owner] ?? ['count' => 0, 'bytes' => 0, 'by_preset' => []]);
+                    $results[$owner] = array_merge($results[$owner], $tally[$owner] ?? ['count' => 0, 'bytes' => 0, 'by_preset' => [], 'bytes_by_preset' => []]);
                 }
             }
         }

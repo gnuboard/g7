@@ -1,10 +1,93 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "identifier": "sirsoft-board",
-    "version": "1.3.1",
+    "version": "1.3.2",
     "components": {
         "basic": [],
-        "composite": [],
+        "composite": [
+            {
+                "name": "LatestPosts",
+                "type": "composite",
+                "path": "modules/_bundled/sirsoft-board/resources/js/components/composite/LatestPosts.tsx",
+                "props": {
+                    "posts": {
+                        "type": "array",
+                        "required": false,
+                        "description": "통합 목록 — 데이터소스 응답의 평탄 배열"
+                    },
+                    "groups": {
+                        "type": "array",
+                        "required": false,
+                        "description": "게시판별 묶음 — `group=true` 응답"
+                    },
+                    "view": {
+                        "type": "'list' | 'thumbnail' | 'card'",
+                        "required": false,
+                        "description": "형태 — 목록·썸네일·카드"
+                    },
+                    "grouped": {
+                        "type": "boolean",
+                        "required": false,
+                        "description": "게시판별로 묶어 보일지 (`groups` 를 쓴다)"
+                    },
+                    "titleLength": {
+                        "type": "number",
+                        "required": false,
+                        "description": "제목 최대 글자 수 — 0 은 자르지 않음"
+                    },
+                    "showBoardName": {
+                        "type": "boolean",
+                        "required": false,
+                        "description": "게시판 이름 표시"
+                    },
+                    "showDate": {
+                        "type": "boolean",
+                        "required": false,
+                        "description": "작성 일시 표시"
+                    },
+                    "showCommentCount": {
+                        "type": "boolean",
+                        "required": false,
+                        "description": "댓글 수 표시"
+                    },
+                    "loading": {
+                        "type": "boolean",
+                        "required": false,
+                        "description": "목록을 아직 받는 중인가 — 참이면 빈 문구를 보이지 않는다. 「아직 못 받았다」와 「받았는데 0건이다」는 다른 상태다. 가르지 않으면 목록이 도착하기 전까지 「아직 글이 없습니다」가 먼저 떠서, 글이 있는 사이트의 첫 화면이 빈 게시판처럼 보인다(공통 사례 components-datagrid-empty-message-while-loading). 레이아웃은 데이터소스가 `undefined` 인 동안을 넘긴다."
+                    },
+                    "emptyText": {
+                        "type": "string",
+                        "required": false,
+                        "description": "글이 없을 때 문구"
+                    },
+                    "labels": {
+                        "type": "LatestPostsLabels",
+                        "required": false,
+                        "description": "화면 문구 묶음"
+                    },
+                    "id": {
+                        "type": "string",
+                        "required": false,
+                        "description": "DOM id"
+                    },
+                    "className": {
+                        "type": "string",
+                        "required": false,
+                        "description": "바깥에서 더하는 클래스"
+                    },
+                    "style": {
+                        "type": "React.CSSProperties",
+                        "required": false,
+                        "description": "바깥에서 더하는 인라인 스타일 편집기의 「폭」 컨트롤이 이 자리로 내려온다(capability `styleControls` 의 `width` 는 `styleProp` 으로 적용된다). 받지 않으면 운영자가 폭을 50%·75% 로 바꿔도 아무 일이 일어나지 않고, 바뀌지 않는 이유도 화면에 나오지 않는다."
+                    },
+                    "editorAttrs": {
+                        "type": "object",
+                        "required": false,
+                        "description": "레이아웃 편집기 주입 속성 (편집 모드 전용, 시각적 루트에 spread)"
+                    }
+                }
+            }
+        ],
         "layout": []
     }
 }

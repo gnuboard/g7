@@ -60,6 +60,8 @@ use App\Extension\Layout\DTO\LayoutSyncEntry;
 use App\Extension\Layout\LayoutRowSynchronizer;
 use App\Extension\Layout\LayoutSyncOptions;
 use App\Extension\Layout\LayoutSyncReport;
+use App\Extension\Settings\ExtensionSettingsDeclaration;
+use App\Extension\Settings\ExtensionSettingsSynchronizer;
 use App\Extension\Support\ComputedSettingKeys;
 use App\Extension\Support\ExtensionRemoteStorageCleanup;
 use App\Extension\Support\LifecycleWarnings;
@@ -86,6 +88,7 @@ use App\Models\Template;
 use App\Providers\CoreServiceProvider;
 use App\Services\Layout\LayoutDeletionService;
 use App\Services\LayoutExtensionService;
+use App\Services\ModuleSettingsService;
 use App\Support\AssetUrl;
 use App\Support\ExtensionStoragePath;
 use App\Support\LocalizedValue;
@@ -428,7 +431,7 @@ class ModuleManager implements ModuleManagerInterface
     {
         $stale = [];
         foreach (array_keys($this->modules) as $identifier) {
-            $class = "Modules\\".$this->convertDirectoryToNamespace((string) $identifier)."\\Module";
+            $class = 'Modules\\'.$this->convertDirectoryToNamespace((string) $identifier).'\\Module';
             $path = $this->modulesPath.DIRECTORY_SEPARATOR.$identifier.DIRECTORY_SEPARATOR.'module.php';
             if (! $this->usedDeclarationIsCurrent($class, $path)) {
                 $stale[] = (string) $identifier;
@@ -752,6 +755,18 @@ class ModuleManager implements ModuleManagerInterface
             // Phase 4: 기본 설정 파일 생성
             $onProgress?->__invoke('settings', __('extensions.progress.environment_settings_init'));
             $this->initializeModuleSettings($module);
+
+            // 이 판의 설정 기본값을 3자 병합 기준으로 남긴다 — 다음 업데이트가 "새 판이 더한 항목" 과 "운영자가 지운 항목" 을
+            // 가른다. 실패해도 설치는 계속한다(다음 업데이트가 백업에서 기준을 뜬다). 설정 서비스를 거치지 않고 설치 중인 인스턴스로
+            // 선언을 바로 읽는다 — 서비스는 매니저 조회로 인스턴스를 다시 찾는데, 기본값 출처는 같은 선언 파일이다.
+            try {
+                $settingsDeclaration = ExtensionSettingsDeclaration::read($module);
+                if ($settingsDeclaration !== null) {
+                    app(ExtensionSettingsSynchronizer::class)->snapshotOnInstall('modules', $module->getIdentifier(), $settingsDeclaration['defaults']);
+                }
+            } catch (\Throwable $e) {
+                Log::warning('모듈 설정 기준 스냅샷 생성 실패', ['module' => $module->getIdentifier(), 'error' => $e->getMessage()]);
+            }
 
             // Phase 4.5: Composer 의존성 설치 (외부 패키지가 있는 경우에만)
             // 위에서 resolver 가 vendor/ 를 구성했으면 스킵 — 남는 것은 resolver 가 실패했거나
@@ -1302,10 +1317,13 @@ class ModuleManager implements ModuleManagerInterface
             // 동적 데이터 정리 (마이그레이션 롤백 전에 실행해야 메타 테이블 조회 가능)
             $this->cleanupDynamicModuleData($module);
             $this->rollbackMigrations($module);
+            // 모듈 설정·저장소 폴더 삭제 전후 훅 — 「데이터도 삭제」 제거에서만 난다(설치 실패 롤백은 내지 않는다, 7.2.2)
+            HookManager::doAction('core.module_settings.before_delete_directory', $module->getIdentifier());
             // 원격 디스크의 모듈 폴더 삭제 — 실패는 수명주기 경고로 남기고 제거를 계속한다
             ExtensionRemoteStorageCleanup::purge($module, 'module', $remoteDisks);
             // 모듈 스토리지 디렉토리 전체 삭제
             $this->deleteModuleStorage($module);
+            HookManager::doAction('core.module_settings.after_delete_directory', $module->getIdentifier());
             // Composer vendor 디렉토리 및 composer.lock 삭제
             $this->deleteVendorDirectory('modules', $module->getIdentifier());
         }
@@ -1535,7 +1553,7 @@ class ModuleManager implements ModuleManagerInterface
                     'description' => $this->getLocalizedValue($module->getDescription(), $locale),
                     'dependencies' => $this->enrichDependencies($module->getDependencies()),
                     'integrations' => $this->enrichIntegrations($module->getIntegrationConstraints()),
-                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
                     'public_api' => $module->getPublicApi(),
                     'requires_core' => $module->getRequiredCoreVersion(),
                     'status' => 'uninstalled',
@@ -1559,7 +1577,7 @@ class ModuleManager implements ModuleManagerInterface
                     'description' => $this->getLocalizedValue($metadata['description'] ?? '', $locale),
                     'dependencies' => $this->enrichDependencies($metadata['dependencies'] ?? []),
                     'integrations' => $this->enrichIntegrations($metadata['integrations'] ?? []),
-                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
                     'public_api' => PublicApiManifest::normalize($metadata['public_api'] ?? null, 'Modules\\'.ExtensionManager::directoryToNamespace($identifier)),
                     'requires_core' => $metadata['g7_version'] ?? null,
                     'status' => 'uninstalled',
@@ -1583,7 +1601,7 @@ class ModuleManager implements ModuleManagerInterface
                     'description' => $this->getLocalizedValue($metadata['description'] ?? '', $locale),
                     'dependencies' => $this->enrichDependencies($metadata['dependencies'] ?? []),
                     'integrations' => $this->enrichIntegrations($metadata['integrations'] ?? []),
-                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
                     'public_api' => PublicApiManifest::normalize($metadata['public_api'] ?? null, 'Modules\\'.ExtensionManager::directoryToNamespace($identifier)),
                     'requires_core' => $metadata['g7_version'] ?? null,
                     'status' => 'uninstalled',
@@ -1660,7 +1678,7 @@ class ModuleManager implements ModuleManagerInterface
                     'description' => $this->getLocalizedValue($descriptionJson, $locale),
                     'dependencies' => $this->enrichDependencies($module->getDependencies()),
                     'integrations' => $this->enrichIntegrations($module->getIntegrationConstraints()),
-                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
                     'public_api' => $module->getPublicApi(),
                     'requires_core' => $module->getRequiredCoreVersion(),
                     'status' => $record->status,
@@ -1830,7 +1848,7 @@ class ModuleManager implements ModuleManagerInterface
             'requires_core' => $module->getRequiredCoreVersion(),
             'dependencies' => $this->enrichDependencies($module->getDependencies()),
             'integrations' => $this->enrichIntegrations($module->getIntegrationConstraints()),
-            // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+            // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
             'public_api' => $module->getPublicApi(),
             'permissions' => $module->getPermissions()['categories'] ?? [],
             'roles' => method_exists($module, 'getRoles') ? $module->getRoles() : [],
@@ -1888,7 +1906,7 @@ class ModuleManager implements ModuleManagerInterface
                 'requires_core' => $module->getRequiredCoreVersion(),
                 'dependencies' => $this->enrichDependencies($module->getDependencies()),
                 'integrations' => $this->enrichIntegrations($module->getIntegrationConstraints()),
-                // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+                // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
                 'public_api' => $module->getPublicApi(),
                 'permissions' => $module->getPermissions()['categories'] ?? [],
                 'roles' => method_exists($module, 'getRoles') ? $module->getRoles() : [],
@@ -1960,7 +1978,7 @@ class ModuleManager implements ModuleManagerInterface
             'requires_core' => $metadata['g7_version'] ?? null,
             'dependencies' => $this->enrichDependencies($metadata['dependencies'] ?? []),
             'integrations' => $this->enrichIntegrations($metadata['integrations'] ?? []),
-            // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+            // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
             'public_api' => PublicApiManifest::normalize($metadata['public_api'] ?? null, 'Modules\\'.ExtensionManager::directoryToNamespace($metadata['identifier'] ?? $moduleName)),
             'permissions' => $metadata['permissions']['categories'] ?? $metadata['permissions'] ?? [],
             'roles' => $metadata['roles'] ?? [],
@@ -4261,7 +4279,7 @@ class ModuleManager implements ModuleManagerInterface
                 }
 
                 // DB에만 있고 파일에 없는 레이아웃 — 이전 판 파일 목록에 있던 이름만 삭제 후보, 운영자 수정본은 keep 에서 남긴다.
-                $existingLayouts = $this->layoutRepository->getByTemplateIdWithFilter($template->id, 'module', $identifier);
+                $existingLayouts = $this->layoutRepository->streamByTemplateIdWithFilter($template->id, 'module', $identifier);
 
                 foreach ($existingLayouts as $layout) {
                     if (in_array($layout->name, $typeLayoutNames, true)) {
@@ -5007,7 +5025,7 @@ class ModuleManager implements ModuleManagerInterface
             throw new \RuntimeException(__('modules.errors.github_url_invalid', ['module' => $module->getIdentifier()]));
         }
 
-        if (! preg_match('#github\.com[/:]([^/]+)/([^/\.]+)#', $githubUrl)) {
+        if (! GithubHelper::isGithubRepoUrl($githubUrl)) {
             throw new \RuntimeException(__('modules.errors.invalid_github_url', ['module' => $module->getIdentifier()]));
         }
 
@@ -5145,8 +5163,8 @@ class ModuleManager implements ModuleManagerInterface
     {
         // 레이아웃 + 이 모듈의 확장 조각 수정본을 한 목록으로 (§5.9 — 종전 API 목록에는 조각이 없었다)
         return $this->buildModifiedLayoutsReport(
-            $this->layoutRepository->getBySourceIdentifier($identifier, LayoutSourceType::Module),
-            $this->layoutExtensionRepository->getBySource(LayoutSourceType::Module, $identifier)
+            $this->layoutRepository->streamBySourceIdentifier($identifier, LayoutSourceType::Module),
+            $this->layoutExtensionRepository->streamBySource(LayoutSourceType::Module, $identifier)
         );
     }
 
@@ -5310,7 +5328,7 @@ class ModuleManager implements ModuleManagerInterface
         // 다운그레이드 차단 — fromVersion > toVersion 인 경우 force=false 면 차단.
         // force=true 는 의도적 다운그레이드 (장애 롤백 등) 허용. lang pack 정책과 일관.
         if ($fromVersion && version_compare($toVersion, $fromVersion, '<') && ! $force) {
-            // 받아 둔 ZIP 소스 임시 디렉토리 — 이 차단은 바깥 try 앞이라 그 catch 의 정리를 지나지 않는다 
+            // 받아 둔 ZIP 소스 임시 디렉토리 — 이 차단은 바깥 try 앞이라 그 catch 의 정리를 지나지 않는다
             if ($zipTempDir && File::isDirectory($zipTempDir)) {
                 File::deleteDirectory($zipTempDir);
             }
@@ -5332,6 +5350,7 @@ class ModuleManager implements ModuleManagerInterface
 
         $backupPath = null;
         $layoutSync = null;
+        $settingsSync = null;
         $layoutWarnings = [];
         $recordedColumns = [];
         $filesRestored = false;
@@ -5557,6 +5576,16 @@ class ModuleManager implements ModuleManagerInterface
                 $this->layoutSynchronizer()->stashBaseForInactiveUpdate($backupPath, 'modules', $identifier);
             }
 
+            // 9.5. 설정 병합 — 새 판 기본값을 운영자가 저장한 설정에 3자 병합한다(기준은 스냅샷, 없으면 이 백업의 이전 판
+            // 기본값). 업그레이드 스텝이 설정 파일을 옮긴 뒤, 백업을 지우기 전에 돈다. 레이아웃 전략·활성 여부와 무관하고
+            // 실패해도 업데이트는 계속한다.
+            try {
+                $settingsSync = app(ModuleSettingsService::class)->refreshAfterPackageChange($identifier, $backupPath);
+            } catch (\Throwable $e) {
+                Log::error('모듈 업데이트 뒤 설정 병합 실패', ['module' => $identifier, 'error' => $e->getMessage()]);
+                LifecycleWarnings::current()->add('settings_refresh', $identifier, $e->getMessage());
+            }
+
             // 10. 백업 삭제 + 캐시 삭제
             $onProgress?->__invoke('cleanup', __('extensions.progress.cleanup'));
             ExtensionBackupHelper::deleteBackup($backupPath);
@@ -5628,6 +5657,7 @@ class ModuleManager implements ModuleManagerInterface
                 // 이번 실행의 레이아웃 설치 소스 — 활동 로그 리스너가 큐로 돌아도 실행 당시 값을 기록하게 결과에 싣는다.
                 'layout_source' => self::normalizeLayoutInstallSource(config('template.layout_markup.install_source')),
                 'layout_sync' => $layoutSync,
+                'settings_sync' => $settingsSync,
                 'layout_warnings' => $layoutWarnings,
                 'warnings' => LifecycleWarnings::current()->all(),
                 'dependency_warnings' => $dependencyWarnings,

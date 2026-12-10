@@ -1,4 +1,90 @@
 {
+  "sirsoft-page.PageSection": {
+    "label": "$t:editor.component.page_section.label",
+    "coreProps": [
+      "id"
+    ],
+    "propControls": [
+      "pgSlug",
+      "pgShowTitle",
+      "pgShowMore",
+      "pgMaxHeight"
+    ],
+    "styleControls": [
+      "marginAll",
+      "width"
+    ]
+  },
+  "sirsoft-board.LatestPosts": {
+    "label": "$t:editor.component.latest_posts.label",
+    "coreProps": [
+      "id"
+    ],
+    "dataProps": [
+      {
+        "propKey": "posts",
+        "shape": "array",
+        "label": "$t:editor.component.latest_posts.posts",
+        "itemFields": [
+          "id",
+          "board_slug",
+          "board_name",
+          "title",
+          "author_name",
+          "created_at",
+          "comment_count",
+          "is_secret",
+          "is_new",
+          "thumbnail_url"
+        ]
+      },
+      {
+        "propKey": "groups",
+        "shape": "array",
+        "label": "$t:editor.component.latest_posts.groups",
+        "itemFields": [
+          "board",
+          "posts"
+        ]
+      }
+    ],
+    "propControls": [
+      "lpView",
+      "lpGrouped",
+      "lpTitleLength",
+      "lpShowBoardName",
+      "lpShowDate",
+      "lpShowCommentCount"
+    ],
+    "styleControls": [
+      "marginAll",
+      "width"
+    ]
+  },
+  "PopularSearches": {
+    "label": "$t:editor.component.popular_searches",
+    "propControls": [
+      "psPeriod",
+      "psShowCount",
+      "psLinkToSearch",
+      "psEmptyText"
+    ],
+    "dataProps": [
+      {
+        "propKey": "terms",
+        "shape": "array",
+        "label": "$t:editor.data_prop.popular_search_terms",
+        "itemFields": [
+          "keyword",
+          "count"
+        ]
+      }
+    ],
+    "styleControls": [
+      "marginAll",
+      "width"
+    ]
+  },
   "comment": "sirsoft-basic 45개 draggable 전수 capability. propControls(속성 탭, controls.json propValue 참조) + styleControls(스타일 탭) + events(동작) + nodeEditor(구조 에디터 슬롯, 단계 2/3 핸들러). no-editable 0. 부록2 1:1.",
   "Div": {
     "label": "$t:editor.component.div",
@@ -581,7 +667,8 @@
   "HtmlContent": {
     "label": "$t:editor.component.html_content",
     "propControls": [
-      "hcIsHtml"
+      "hcIsHtml",
+      "hcUgcLinks"
     ],
     "styleControls": [
       "marginAll",
@@ -814,7 +901,10 @@
       "fuAutoUpload",
       "inputDisabled",
       "fuConfirmRemove",
-      "fuPrimarySel"
+      "fuPrimarySel",
+      "fuEnableDesc",
+      "fuDescMaxLen",
+      "fuDescPlaceholder"
     ],
     "styleControls": [
       "marginAll",
@@ -833,6 +923,7 @@
       "vcYesterday",
       "vcMax",
       "vcTotal",
+      "vcOnline",
       "vcLayout"
     ],
     "dataProps": [
@@ -855,6 +946,11 @@
         "propKey": "total",
         "shape": "scalar",
         "label": "$t:editor.data_prop.visitor_total"
+      },
+      {
+        "propKey": "online",
+        "shape": "scalar",
+        "label": "$t:editor.data_prop.visitor_online"
       }
     ],
     "styleControls": [

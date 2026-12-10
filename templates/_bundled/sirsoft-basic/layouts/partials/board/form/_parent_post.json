@@ -68,7 +68,7 @@
                     "props": {
                         "className": "text-base font-semibold text-gray-900 dark:text-white"
                     },
-                    "text": "{{form_meta?.data?.parent_post?.title}}"
+                    "text": "{{raw:form_meta?.data?.parent_post?.title}}"
                 },
                 {
                     "type": "basic",
@@ -128,6 +128,7 @@
                     "type": "extension_point",
                     "name": "html_content",
                     "props": {
+                        "ugcLinks": true,
                         "content": "{{form_meta?.data?.parent_post?.content ?? ''}}",
                         "isHtml": "{{(form_meta?.data?.parent_post?.content_mode ?? 'text') === 'html'}}",
                         "className": "{{_local.parentPostExpanded ? '' : 'line-clamp-3'}} text-sm text-gray-600 dark:text-gray-300 mb-2"
@@ -137,6 +138,7 @@
                             "type": "composite",
                             "name": "HtmlContent",
                             "props": {
+                                "ugcLinks": true,
                                 "content": "{{form_meta?.data?.parent_post?.content ?? ''}}",
                                 "isHtml": "{{(form_meta?.data?.parent_post?.content_mode ?? 'text') === 'html'}}",
                                 "className": "{{_local.parentPostExpanded ? '' : 'line-clamp-3'}} text-sm text-gray-600 dark:text-gray-300 mb-2"

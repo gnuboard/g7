@@ -584,6 +584,15 @@
     "fu_primary_sel": {
       "label": "代表選択を許可"
     },
+    "fu_enable_desc": {
+      "label": "ファイル説明欄"
+    },
+    "fu_desc_max_length": {
+      "label": "説明の最大文字数"
+    },
+    "fu_desc_placeholder": {
+      "label": "説明のプレースホルダー"
+    },
     "dg_pagination": {
       "label": "ページネーション"
     },
@@ -737,6 +746,9 @@
     },
     "hc_is_html": {
       "label": "HTMLレンダリング"
+    },
+    "hc_ugc_links": {
+      "label": "会員作成リンクの rel 整理"
     },
     "he_multilingual": {
       "label": "多言語"
@@ -1375,6 +1387,13 @@
     "param_field_b": "2番目の値パス"
   },
   "state": {
+    "page_placements_with_items": "掲載項目あり",
+    "page_placements_empty": "掲載項目なし",
+    "page_placements_limit_reached": "上限に到達",
+    "page_placements_unregistered": "登録されていない位置",
+    "page_placement_add_open": "ページ掲載ダイアログ",
+    "page_placement_settings_open": "項目設定ダイアログ",
+    "page_placement_detach_open": "取り外し確認ダイアログ",
     "with_data": "データあり",
     "empty_data": "データなし",
     "edit_existing": "既存編集",
@@ -1700,6 +1719,7 @@
     "privacyTargets": "個人情報対策対象リスト",
     "privacyManualRuns": "個人情報措置職権実行ステータス",
     "analytics_row_trend": "訪問者統計の項目推移",
+    "analytics_label_count": "訪問者統計 検索語削除対象件数",
     "role_menus_tree": "アクセス可能なメニューツリー",
     "passwordExpiryPreview": "パスワード有効期限の対象件数",
     "passwordExpiryManualRuns": "パスワード有効期限の手動実行状態",
@@ -1716,7 +1736,9 @@
     "memberFields": "会員項目",
     "memberNicknameRecompute": "ニックネーム重複チェックの準備状態",
     "extensionTrustKeys": "拡張信頼鍵",
-    "identityCheckpoints": "本人認証の拡張ポイント"
+    "identityCheckpoints": "本人認証の拡張ポイント",
+    "dashboard_user_graph": "ダッシュボード会員登録・退会推移",
+    "dashboard_recent_users": "ダッシュボード最近登録した会員"
   },
   "array_group": {
     "chart_labels": "項目ラベル",

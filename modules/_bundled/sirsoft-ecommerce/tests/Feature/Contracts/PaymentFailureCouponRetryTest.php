@@ -1,0 +1,195 @@
+<?php
+
+namespace Modules\Sirsoft\Ecommerce\Tests\Feature\Contracts;
+
+use App\Models\User;
+use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\RetryRestoreRequest;
+use Modules\Sirsoft\Ecommerce\Contracts\Payment\Exceptions\InvalidPaymentTransition;
+use Modules\Sirsoft\Ecommerce\Contracts\Payment\PaymentLifecycle;
+use Modules\Sirsoft\Ecommerce\Database\Factories\OrderFactory;
+use Modules\Sirsoft\Ecommerce\Database\Factories\OrderOptionFactory;
+use Modules\Sirsoft\Ecommerce\Database\Factories\OrderPaymentFactory;
+use Modules\Sirsoft\Ecommerce\Enums\CouponDiscountType;
+use Modules\Sirsoft\Ecommerce\Enums\CouponIssueRecordStatus;
+use Modules\Sirsoft\Ecommerce\Enums\CouponTargetScope;
+use Modules\Sirsoft\Ecommerce\Enums\CouponTargetType;
+use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
+use Modules\Sirsoft\Ecommerce\Enums\PaymentStatusEnum;
+use Modules\Sirsoft\Ecommerce\Models\Coupon;
+use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
+use Modules\Sirsoft\Ecommerce\Models\Order;
+use Modules\Sirsoft\Ecommerce\Services\OrderProcessingService;
+use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
+
+/**
+ * 결제 실패 쿠폰 복원과 재결제 복구 재사용 테스트 (1.4.2)
+ *
+ * 결제 실패는 정식 취소를 거치지 않아 주문에 쓴 쿠폰이 「사용됨」으로 고착됐다. 이제 실패 처리에서 쿠폰을 「사용 가능」으로 돌려주고,
+ * 재결제 복구 때 같은 트랜잭션에서 다시 사용 처리한다. 다시 쓸 수 없으면(만료·회수·다른 주문 사용) 복구 자체를 막는다
+ * (`coupon_unavailable`).
+ *
+ * @scenario-manifest modules/_bundled/sirsoft-ecommerce/tests/scenarios/payment-failure-coupon-retry.yaml
+ */
+class PaymentFailureCouponRetryTest extends ModuleTestCase
+{
+    /**
+     * 쿠폰을 쓴 주문을 결제 대기로 만들고 결제 실패·창 닫힘까지 처리합니다(재결제 복구 대상 상태).
+     *
+     * @param  CouponIssue  $issue  주문에 쓴 쿠폰 발급
+     * @return Order 결제 실패로 취소된 주문
+     */
+    private function failedOrderWithCoupon(CouponIssue $issue): Order
+    {
+        $order = OrderFactory::new()->create([
+            'order_status' => OrderStatusEnum::PENDING_ORDER,
+            'paid_at' => null,
+            'promotions_applied_snapshot' => ['coupon_issue_ids' => [$issue->id]],
+        ]);
+        OrderOptionFactory::new()->forOrder($order)->create(['option_status' => OrderStatusEnum::PENDING_ORDER, 'cancelled_quantity' => 0]);
+        OrderPaymentFactory::new()->forOrder($order)->create([
+            'pg_provider' => 'nhnkcp',
+            'payment_status' => PaymentStatusEnum::READY,
+            'paid_at' => null,
+            'cancelled_at' => null,
+            'cancelled_amount' => 0,
+            'mc_cancelled_amount' => null,
+        ]);
+        $issue->update(['status' => CouponIssueRecordStatus::USED, 'used_at' => now(), 'order_id' => $order->id]);
+
+        $service = app(OrderProcessingService::class);
+        $order = $service->failPayment($order->fresh(['payment']), 'USER_CANCEL', '결제창 닫힘');
+
+        return $service->recordPaymentCancellation($order->fresh(['payment']), 'USER_CANCEL', '닫힘 사유');
+    }
+
+    /**
+     * 쿠폰 발급을 만듭니다(사용 가능).
+     *
+     * @return CouponIssue 쿠폰 발급
+     */
+    private function makeIssue(): CouponIssue
+    {
+        $coupon = Coupon::create([
+            'name' => ['ko' => '테스트 쿠폰', 'en' => 'Test coupon'],
+            'description' => ['ko' => '테스트', 'en' => 'Test'],
+            'target_type' => CouponTargetType::ORDER_AMOUNT,
+            'discount_type' => CouponDiscountType::FIXED,
+            'discount_value' => 1000,
+            'discount_max_amount' => null,
+            'min_order_amount' => 0,
+            'target_scope' => CouponTargetScope::ALL,
+            'is_combinable' => true,
+            'valid_from' => now()->subDay(),
+            'valid_to' => now()->addDays(30),
+        ]);
+
+        return CouponIssue::create([
+            'coupon_id' => $coupon->id,
+            'user_id' => User::factory()->create()->id,
+            'coupon_code' => 'PF'.uniqid(),
+            'status' => CouponIssueRecordStatus::AVAILABLE,
+            'issued_at' => now(),
+            'expired_at' => now()->addDays(30),
+        ]);
+    }
+
+    /**
+     * 결제 실패 → 쿠폰 사용 가능, 재결제 복구 → 다시 이 주문의 사용됨.
+     *
+     * @scenario case=fail_then_retry
+     *
+     * @effects failed_payment_returns_coupon_and_retry_reuses_it
+     *
+     * @return void 반환값 없음
+     */
+    public function test_failure_returns_coupon_and_retry_reuses_it(): void
+    {
+        $issue = $this->makeIssue();
+        $order = $this->failedOrderWithCoupon($issue);
+
+        $this->assertSame(CouponIssueRecordStatus::AVAILABLE, $issue->fresh()->status, '결제 실패는 쿠폰을 돌려준다');
+
+        $result = app(PaymentLifecycle::class)->restoreForRetry($order->order_number, 'nhnkcp', new RetryRestoreRequest('nhnkcp', null, true, true));
+
+        $this->assertTrue($result->restored);
+        $issue->refresh();
+        $this->assertSame(CouponIssueRecordStatus::USED, $issue->status, '재결제 복구는 쿠폰을 다시 사용 처리한다');
+        $this->assertSame((int) $order->id, (int) $issue->order_id);
+    }
+
+    /**
+     * 실패 뒤 쿠폰이 만료되면 재결제 복구를 막는다(coupon_unavailable) — 주문은 그대로 취소 상태다.
+     *
+     * @scenario case=coupon_expired_blocks_retry
+     *
+     * @effects retry_blocked_when_coupon_unusable
+     *
+     * @return void 반환값 없음
+     */
+    public function test_retry_blocked_when_coupon_expired(): void
+    {
+        $issue = $this->makeIssue();
+        $order = $this->failedOrderWithCoupon($issue);
+        $issue->update(['status' => CouponIssueRecordStatus::EXPIRED]);
+
+        try {
+            app(PaymentLifecycle::class)->restoreForRetry($order->order_number, 'nhnkcp', new RetryRestoreRequest('nhnkcp', null, true, true));
+            $this->fail('만료 쿠폰인데 복구가 통과했다');
+        } catch (InvalidPaymentTransition $e) {
+            $this->assertSame(InvalidPaymentTransition::COUPON_UNAVAILABLE, $e->reason);
+            $this->assertStringNotContainsString('coupon_unavailable', $e->getMessage(), '문구에는 사람이 읽는 사유');
+        }
+
+        $this->assertSame(OrderStatusEnum::CANCELLED, $order->fresh()->order_status);
+    }
+
+    /**
+     * 상태는 「사용 가능」이지만 유효기간이 지난 쿠폰도 재결제 복구를 막는다 — 만료는 날짜로 판정하고
+     * 상태를 EXPIRED 로 바꾸는 배치는 없어서, 실제 만료는 늘 이 모양이다. 쿠폰은 사용 처리되지 않는다.
+     *
+     * @scenario case=coupon_expired_blocks_retry
+     *
+     * @effects retry_blocked_when_coupon_unusable
+     *
+     * @return void 반환값 없음
+     */
+    public function test_retry_blocked_when_coupon_validity_date_passed(): void
+    {
+        $issue = $this->makeIssue();
+        $order = $this->failedOrderWithCoupon($issue);
+        $this->assertSame(CouponIssueRecordStatus::AVAILABLE, $issue->fresh()->status);
+        $issue->update(['expired_at' => now()->subMinute()]);
+
+        try {
+            app(PaymentLifecycle::class)->restoreForRetry($order->order_number, 'nhnkcp', new RetryRestoreRequest('nhnkcp', null, true, true));
+            $this->fail('유효기간이 지난 쿠폰인데 복구가 통과했다');
+        } catch (InvalidPaymentTransition $e) {
+            $this->assertSame(InvalidPaymentTransition::COUPON_UNAVAILABLE, $e->reason);
+        }
+
+        $this->assertSame(OrderStatusEnum::CANCELLED, $order->fresh()->order_status);
+        $this->assertSame(CouponIssueRecordStatus::AVAILABLE, $issue->fresh()->status, '막힌 복구는 쿠폰을 쓰지 않는다');
+    }
+
+    /**
+     * 1.4.2 전에 실패해 쿠폰이 이 주문의 「사용됨」으로 남은 주문은 그대로 복구된다(막지 않는다).
+     *
+     * @scenario case=legacy_used_by_same_order
+     *
+     * @effects retry_allows_legacy_coupon_still_used_by_same_order
+     *
+     * @return void 반환값 없음
+     */
+    public function test_legacy_failed_order_with_coupon_still_used_is_restorable(): void
+    {
+        $issue = $this->makeIssue();
+        $order = $this->failedOrderWithCoupon($issue);
+        // 옛 동작 재현 — 실패 처리가 쿠폰을 돌려주지 않았다
+        $issue->update(['status' => CouponIssueRecordStatus::USED, 'order_id' => $order->id]);
+
+        $result = app(PaymentLifecycle::class)->restoreForRetry($order->order_number, 'nhnkcp', new RetryRestoreRequest('nhnkcp', null, true, true));
+
+        $this->assertTrue($result->restored);
+        $this->assertSame(CouponIssueRecordStatus::USED, $issue->fresh()->status);
+    }
+}

@@ -1,0 +1,25 @@
+feature: 비로그인 게시판 목록·상세 접근
+
+description: |
+  비로그인 사용자가 게시판 목록(GET boards)과 공개 상세(GET boards/{slug})를 연다.
+  목록은 활성 게시판 중 열람 권한이 있는 것만 페이지 정보 없는 배열로 돌려준다.
+  상세는 활성 게시판만 열리고, 비활성·없는 게시판은 404 다. 공개 상세는 화면이 쓰는 키만 실으므로 활성 여부(is_active)는 없다.
+
+# axis 의미: 케이스 하나가 한 경로·한 판정을 잠근다.
+axes:
+  case:
+    - list_active_only
+    - list_unpaginated
+    - detail_active
+    - detail_inactive
+    - detail_missing
+
+effects:
+  - guest_board_list_excludes_inactive        # 목록에 비활성 게시판이 나오지 않는다
+  - guest_board_list_is_plain_array           # 목록 응답에 페이지 정보가 없다
+  - guest_board_detail_opens_active_board     # 활성 게시판 상세가 열리고 공개 모양에 is_active 가 없다
+  - guest_board_detail_hides_inactive_board   # 비활성 게시판 상세는 404
+  - guest_board_detail_missing_returns_404    # 없는 게시판 상세는 404
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/User/BoardAccessTest.php

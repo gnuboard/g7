@@ -1,6 +1,12 @@
-<!-- 관리자 대시보드의 이커머스 구역 — 오늘 주문 상태 배지 줄 · 판매 추세 그래프 · 최근 리뷰 ·
-  미답변 문의 넷을 한 덩어리로 얹는다. 관리자 템플릿이 연 확장 지점에 붙으므로 호스트는 이 내용을
-  모르고, `priority` 100 이 다른 모듈 구역과의 세로 순서를 정한다.
+<!-- 관리자 대시보드의 「커머스」 구역과 그 바로가기 탭 — 오늘 주문 상태 배지 줄 · 판매 추세 그래프 · 최근 리뷰 ·
+  미답변 문의 넷을 한 덩어리로 얹는다. 대시보드는 모든 구역을 한 화면에 두고, 위쪽 바로가기 탭을 누르면 그 구역으로
+  부드럽게 스크롤한다(코어 7.2.2). 주입은 **두 군데**로 갈린다 — 탭은 `inject_props` 로 탭 목록(`dashboard_tabs`) 배열에
+  항목을 덧붙이고(`append`), 구역은 별도 앵커(`dashboard_extension_tab_content`)에 자식으로 붙인다. 둘을 잇는 것은 탭 id
+  `commerce` 와 구역의 DOM id `dashboard_section_commerce` 뿐이라 한쪽만 고치면 탭을 눌러도 갈 곳이 없다. 코어 개요 구역에
+  남은 `admin_dashboard_commerce` 지점은 탭을 모르는 예전 확장을 위한 자리라 이 모듈은 더 이상 쓰지 않는다 — 두 곳에
+  붙이면 같은 구역이 두 번 그려진다.
+  탭과 구역은 대시보드 API 와 같은 권한(`sirsoft-ecommerce.dashboard.view`)으로 숨는다. 데이터소스는
+  레이아웃에 한 번 병합돼 진입 때 받으므로, 권한이 없는 관리자가 받는 403 은 토스트 없이 삼킨다.
   **네 데이터소스가 모두 독립**이라 하나가 느리거나 실패해도 나머지는 그린다 — 그래서 카드마다
   `blur-until-loaded` 를 따로 걸고 데이터소스마다 `fallback` 을 둔다(응답이 없어도 0/빈 배열로
   화면이 성립한다).
@@ -10,151 +16,168 @@
   `DashboardBadgeOrderCountTest` 가 이 링크를 읽어 서버 표와 같은지 잠근다).
   링크의 「오늘」은 배지가 센 하루와 같은 사이트 표준시의 날짜다(UTC 날짜를 실으면 한국 오전 9시 전에 어제 목록이 열렸다).
   `date_basis=site` 는 목록에 그 날짜를 사이트 표준시의 하루로 거르라고 알린다 — 목록은 원래 보는 사람의 하루로 거르므로,
-  빼면 계정 시간대가 사이트와 다른 관리자에게 배지 1건 → 목록 0건이 된다. -->
-<extension extension-point="admin_dashboard_commerce" mode="append" priority="100">
-  <div data-ref="commerce_section_wrapper" class="ecommerce:mb-4">
-    <responsive on="tablet" class="ecommerce:mb-6"/>
-    <responsive on="desktop" class="ecommerce:mb-8"/>
-    <div data-ref="commerce_section_grid" class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-3">
-      <responsive on="tablet" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"/>
-      <responsive on="desktop" class="ecommerce:grid ecommerce:grid-cols-4 ecommerce:gap-5"/>
-      <div data-ref="commerce_today_summary" class="ecommerce:flex ecommerce:items-center ecommerce:flex-wrap ecommerce:gap-2">
-        <responsive on="tablet" class-merge="ecommerce:col-span-2"/>
-        <responsive on="desktop" class-merge="ecommerce:col-span-4"/>
-        <blur-until-loaded sources="commerce_overview"/>
-        <span data-ref="commerce_today_label" class="ecommerce:text-sm ecommerce:font-semibold ecommerce:text-slate-500 ecommerce:dark:text-slate-400">$t:admin.dashboard.stats.today</span>
-        <a href="/admin/ecommerce/orders?order_status[]=pending_payment&amp;date_type=ordered_at&amp;date_basis=site&amp;start_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}&amp;end_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}" data-ref="today_pending_payment_badge" class="ecommerce:px-2 ecommerce:py-1 ecommerce:text-xs ecommerce:font-medium ecommerce:rounded-full ecommerce:bg-slate-200 ecommerce:text-slate-700 ecommerce:dark:bg-slate-700 ecommerce:dark:text-slate-200 ecommerce:cursor-pointer ecommerce:hover:bg-slate-300 ecommerce:dark:hover:bg-slate-600 ecommerce:transition-colors">
-          <on type="click">
-            <navigate/>
-          </on>
-          $t:sirsoft-ecommerce.admin.dashboard.today_badges.pending_payment|count={{commerce_overview?.data?.pending_payment ?? 0}}
-        </a>
-        <a href="/admin/ecommerce/orders?order_status[]=payment_complete&amp;date_type=ordered_at&amp;date_basis=site&amp;start_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}&amp;end_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}" data-ref="today_payment_complete_badge" class="ecommerce:px-2 ecommerce:py-1 ecommerce:text-xs ecommerce:font-medium ecommerce:rounded-full ecommerce:bg-slate-200 ecommerce:text-slate-700 ecommerce:dark:bg-slate-700 ecommerce:dark:text-slate-200 ecommerce:cursor-pointer ecommerce:hover:bg-slate-300 ecommerce:dark:hover:bg-slate-600 ecommerce:transition-colors">
-          <on type="click">
-            <navigate/>
-          </on>
-          $t:sirsoft-ecommerce.admin.dashboard.today_badges.payment_complete|count={{commerce_overview?.data?.payment_complete ?? 0}}
-        </a>
-        <a href="/admin/ecommerce/orders?order_status[]=preparing&amp;date_type=ordered_at&amp;date_basis=site&amp;start_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}&amp;end_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}" data-ref="today_preparing_badge" class="ecommerce:px-2 ecommerce:py-1 ecommerce:text-xs ecommerce:font-medium ecommerce:rounded-full ecommerce:bg-slate-200 ecommerce:text-slate-700 ecommerce:dark:bg-slate-700 ecommerce:dark:text-slate-200 ecommerce:cursor-pointer ecommerce:hover:bg-slate-300 ecommerce:dark:hover:bg-slate-600 ecommerce:transition-colors">
-          <on type="click">
-            <navigate/>
-          </on>
-          $t:sirsoft-ecommerce.admin.dashboard.today_badges.preparing|count={{commerce_overview?.data?.preparing ?? 0}}
-        </a>
-        <a href="/admin/ecommerce/orders?order_status[]=shipping_ready&amp;date_type=ordered_at&amp;date_basis=site&amp;start_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}&amp;end_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}" data-ref="today_shipping_ready_badge" class="ecommerce:px-2 ecommerce:py-1 ecommerce:text-xs ecommerce:font-medium ecommerce:rounded-full ecommerce:bg-slate-200 ecommerce:text-slate-700 ecommerce:dark:bg-slate-700 ecommerce:dark:text-slate-200 ecommerce:cursor-pointer ecommerce:hover:bg-slate-300 ecommerce:dark:hover:bg-slate-600 ecommerce:transition-colors">
-          <on type="click">
-            <navigate/>
-          </on>
-          $t:sirsoft-ecommerce.admin.dashboard.today_badges.shipping_ready|count={{commerce_overview?.data?.shipping_ready ?? 0}}
-        </a>
-        <a href="/admin/ecommerce/orders?order_status[]=shipping&amp;date_type=ordered_at&amp;date_basis=site&amp;start_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}&amp;end_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}" data-ref="today_shipping_badge" class="ecommerce:px-2 ecommerce:py-1 ecommerce:text-xs ecommerce:font-medium ecommerce:rounded-full ecommerce:bg-slate-200 ecommerce:text-slate-700 ecommerce:dark:bg-slate-700 ecommerce:dark:text-slate-200 ecommerce:cursor-pointer ecommerce:hover:bg-slate-300 ecommerce:dark:hover:bg-slate-600 ecommerce:transition-colors">
-          <on type="click">
-            <navigate/>
-          </on>
-          $t:sirsoft-ecommerce.admin.dashboard.today_badges.shipping|count={{commerce_overview?.data?.shipping ?? 0}}
-        </a>
-        <a href="/admin/ecommerce/orders?order_status[]=cancelled&amp;date_type=ordered_at&amp;date_basis=site&amp;start_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}&amp;end_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}" data-ref="today_cancellations_badge" class="ecommerce:px-2 ecommerce:py-1 ecommerce:text-xs ecommerce:font-medium ecommerce:rounded-full ecommerce:bg-slate-200 ecommerce:text-slate-700 ecommerce:dark:bg-slate-700 ecommerce:dark:text-slate-200 ecommerce:cursor-pointer ecommerce:hover:bg-slate-300 ecommerce:dark:hover:bg-slate-600 ecommerce:transition-colors">
-          <on type="click">
-            <navigate/>
-          </on>
-          $t:sirsoft-ecommerce.admin.dashboard.today_badges.cancellations|count={{commerce_overview?.data?.cancellations ?? 0}}
-        </a>
-        <a href="/admin/ecommerce/orders?claim_return_statuses[]=completed&amp;date_type=ordered_at&amp;date_basis=site&amp;start_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}&amp;end_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}" data-ref="today_returns_badge" class="ecommerce:px-2 ecommerce:py-1 ecommerce:text-xs ecommerce:font-medium ecommerce:rounded-full ecommerce:bg-slate-200 ecommerce:text-slate-700 ecommerce:dark:bg-slate-700 ecommerce:dark:text-slate-200 ecommerce:cursor-pointer ecommerce:hover:bg-slate-300 ecommerce:dark:hover:bg-slate-600 ecommerce:transition-colors">
-          <on type="click">
-            <navigate/>
-          </on>
-          $t:sirsoft-ecommerce.admin.dashboard.today_badges.returns|count={{commerce_overview?.data?.returns ?? 0}}
-        </a>
-        <extension-badge data-type="composite" data-ref="commerce_section_badge" class="ecommerce:ml-auto" type="module" identifier="sirsoft-ecommerce" installedModules="{{_global.installedModules}}"/>
-      </div>
-      <div data-ref="sales_graph_card" class="ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-4 ecommerce:rounded-xl ecommerce:h-full ecommerce:flex ecommerce:flex-col">
-        <responsive on="768-" class="ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-6 ecommerce:rounded-2xl ecommerce:col-span-2 ecommerce:h-full ecommerce:flex ecommerce:flex-col"/>
-        <blur-until-loaded>
-          <item>commerce_sales_graph</item>
-        </blur-until-loaded>
-        <div data-ref="sales_graph_header" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2 ecommerce:mb-4">
-          <responsive on="768-" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-row ecommerce:items-center ecommerce:justify-between ecommerce:mb-6"/>
-          <h3 data-ref="sales_graph_title" class="ecommerce:text-lg ecommerce:font-semibold ecommerce:text-slate-900 ecommerce:dark:text-white">$t:sirsoft-ecommerce.admin.dashboard.community.sales_graph</h3>
-          <div data-ref="sales_graph_legend" class="ecommerce:flex ecommerce:items-center ecommerce:gap-4">
-            <div data-ref="quantity_legend_item" class="ecommerce:flex ecommerce:items-center ecommerce:gap-2">
-              <span data-ref="quantity_legend_dot" class="ecommerce:w-3 ecommerce:h-3 ecommerce:rounded-full ecommerce:bg-violet-500"/>
-              <span data-ref="quantity_legend_label" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400">$t:sirsoft-ecommerce.admin.dashboard.community.quantity</span>
+  빼면 계정 시간대가 사이트와 다른 관리자에게 배지 1건 → 목록 0건이 된다.
+  탭 자리가 없는 옛 대시보드(7.2.1 이전 관리자 템플릿 복사본)에서는 코어 호환 심이 구역 자리를 채워 전처럼 한 화면에 그린다(탭만 없다). -->
+<extension target-layout="admin_dashboard" priority="100">
+  <inject target-id="dashboard_tabs" position="inject_props">
+    <props>
+      <prop name="tabs">
+        <append>
+          <item id="commerce" label="$t:sirsoft-ecommerce.admin.dashboard.tab_label" if="{{(current_user?.data?.permissions ?? []).some(p =&gt; (p?.identifier ?? p) === 'sirsoft-ecommerce.dashboard.view')}}"/>
+        </append>
+      </prop>
+    </props>
+  </inject>
+  <inject target-id="dashboard_extension_tab_content" position="append_child">
+    <div data-ref="ext_commerce_tab_content" id="dashboard_section_commerce" class="ecommerce:scroll-mt-32">
+      <permissions>
+        <permission>sirsoft-ecommerce.dashboard.view</permission>
+      </permissions>
+      <div data-ref="commerce_section_wrapper" class="ecommerce:mb-4">
+        <responsive on="tablet" class="ecommerce:mb-6"/>
+        <responsive on="desktop" class="ecommerce:mb-8"/>
+        <div data-ref="commerce_section_grid" class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-3">
+          <responsive on="tablet" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"/>
+          <responsive on="desktop" class="ecommerce:grid ecommerce:grid-cols-4 ecommerce:gap-5"/>
+          <div data-ref="commerce_today_summary" class="ecommerce:flex ecommerce:items-center ecommerce:flex-wrap ecommerce:gap-2">
+            <responsive on="tablet" class-merge="ecommerce:col-span-2"/>
+            <responsive on="desktop" class-merge="ecommerce:col-span-4"/>
+            <blur-until-loaded sources="commerce_overview"/>
+            <span data-ref="commerce_today_label" class="ecommerce:text-sm ecommerce:font-semibold ecommerce:text-slate-500 ecommerce:dark:text-slate-400">$t:admin.dashboard.stats.today</span>
+            <a href="/admin/ecommerce/orders?order_status[]=pending_payment&amp;date_type=ordered_at&amp;date_basis=site&amp;start_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}&amp;end_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}" data-ref="today_pending_payment_badge" class="ecommerce:px-2 ecommerce:py-1 ecommerce:text-xs ecommerce:font-medium ecommerce:rounded-full ecommerce:bg-slate-200 ecommerce:text-slate-700 ecommerce:dark:bg-slate-700 ecommerce:dark:text-slate-200 ecommerce:cursor-pointer ecommerce:hover:bg-slate-300 ecommerce:dark:hover:bg-slate-600 ecommerce:transition-colors">
+              <on type="click">
+                <navigate/>
+              </on>
+              $t:sirsoft-ecommerce.admin.dashboard.today_badges.pending_payment|count={{commerce_overview?.data?.pending_payment ?? 0}}
+            </a>
+            <a href="/admin/ecommerce/orders?order_status[]=payment_complete&amp;date_type=ordered_at&amp;date_basis=site&amp;start_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}&amp;end_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}" data-ref="today_payment_complete_badge" class="ecommerce:px-2 ecommerce:py-1 ecommerce:text-xs ecommerce:font-medium ecommerce:rounded-full ecommerce:bg-slate-200 ecommerce:text-slate-700 ecommerce:dark:bg-slate-700 ecommerce:dark:text-slate-200 ecommerce:cursor-pointer ecommerce:hover:bg-slate-300 ecommerce:dark:hover:bg-slate-600 ecommerce:transition-colors">
+              <on type="click">
+                <navigate/>
+              </on>
+              $t:sirsoft-ecommerce.admin.dashboard.today_badges.payment_complete|count={{commerce_overview?.data?.payment_complete ?? 0}}
+            </a>
+            <a href="/admin/ecommerce/orders?order_status[]=preparing&amp;date_type=ordered_at&amp;date_basis=site&amp;start_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}&amp;end_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}" data-ref="today_preparing_badge" class="ecommerce:px-2 ecommerce:py-1 ecommerce:text-xs ecommerce:font-medium ecommerce:rounded-full ecommerce:bg-slate-200 ecommerce:text-slate-700 ecommerce:dark:bg-slate-700 ecommerce:dark:text-slate-200 ecommerce:cursor-pointer ecommerce:hover:bg-slate-300 ecommerce:dark:hover:bg-slate-600 ecommerce:transition-colors">
+              <on type="click">
+                <navigate/>
+              </on>
+              $t:sirsoft-ecommerce.admin.dashboard.today_badges.preparing|count={{commerce_overview?.data?.preparing ?? 0}}
+            </a>
+            <a href="/admin/ecommerce/orders?order_status[]=shipping_ready&amp;date_type=ordered_at&amp;date_basis=site&amp;start_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}&amp;end_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}" data-ref="today_shipping_ready_badge" class="ecommerce:px-2 ecommerce:py-1 ecommerce:text-xs ecommerce:font-medium ecommerce:rounded-full ecommerce:bg-slate-200 ecommerce:text-slate-700 ecommerce:dark:bg-slate-700 ecommerce:dark:text-slate-200 ecommerce:cursor-pointer ecommerce:hover:bg-slate-300 ecommerce:dark:hover:bg-slate-600 ecommerce:transition-colors">
+              <on type="click">
+                <navigate/>
+              </on>
+              $t:sirsoft-ecommerce.admin.dashboard.today_badges.shipping_ready|count={{commerce_overview?.data?.shipping_ready ?? 0}}
+            </a>
+            <a href="/admin/ecommerce/orders?order_status[]=shipping&amp;date_type=ordered_at&amp;date_basis=site&amp;start_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}&amp;end_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}" data-ref="today_shipping_badge" class="ecommerce:px-2 ecommerce:py-1 ecommerce:text-xs ecommerce:font-medium ecommerce:rounded-full ecommerce:bg-slate-200 ecommerce:text-slate-700 ecommerce:dark:bg-slate-700 ecommerce:dark:text-slate-200 ecommerce:cursor-pointer ecommerce:hover:bg-slate-300 ecommerce:dark:hover:bg-slate-600 ecommerce:transition-colors">
+              <on type="click">
+                <navigate/>
+              </on>
+              $t:sirsoft-ecommerce.admin.dashboard.today_badges.shipping|count={{commerce_overview?.data?.shipping ?? 0}}
+            </a>
+            <a href="/admin/ecommerce/orders?order_status[]=cancelled&amp;date_type=ordered_at&amp;date_basis=site&amp;start_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}&amp;end_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}" data-ref="today_cancellations_badge" class="ecommerce:px-2 ecommerce:py-1 ecommerce:text-xs ecommerce:font-medium ecommerce:rounded-full ecommerce:bg-slate-200 ecommerce:text-slate-700 ecommerce:dark:bg-slate-700 ecommerce:dark:text-slate-200 ecommerce:cursor-pointer ecommerce:hover:bg-slate-300 ecommerce:dark:hover:bg-slate-600 ecommerce:transition-colors">
+              <on type="click">
+                <navigate/>
+              </on>
+              $t:sirsoft-ecommerce.admin.dashboard.today_badges.cancellations|count={{commerce_overview?.data?.cancellations ?? 0}}
+            </a>
+            <a href="/admin/ecommerce/orders?claim_return_statuses[]=completed&amp;date_type=ordered_at&amp;date_basis=site&amp;start_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}&amp;end_date={{new Date().toLocaleDateString('sv-SE', { timeZone: _global.settings?.general?.timezone || undefined })}}" data-ref="today_returns_badge" class="ecommerce:px-2 ecommerce:py-1 ecommerce:text-xs ecommerce:font-medium ecommerce:rounded-full ecommerce:bg-slate-200 ecommerce:text-slate-700 ecommerce:dark:bg-slate-700 ecommerce:dark:text-slate-200 ecommerce:cursor-pointer ecommerce:hover:bg-slate-300 ecommerce:dark:hover:bg-slate-600 ecommerce:transition-colors">
+              <on type="click">
+                <navigate/>
+              </on>
+              $t:sirsoft-ecommerce.admin.dashboard.today_badges.returns|count={{commerce_overview?.data?.returns ?? 0}}
+            </a>
+            <extension-badge data-type="composite" data-ref="commerce_section_badge" class="ecommerce:ml-auto" type="module" identifier="sirsoft-ecommerce" installedModules="{{_global.installedModules}}"/>
+          </div>
+          <div data-ref="sales_graph_card" class="ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-4 ecommerce:rounded-xl ecommerce:h-full ecommerce:flex ecommerce:flex-col">
+            <responsive on="768-" class="ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-6 ecommerce:rounded-2xl ecommerce:col-span-2 ecommerce:h-full ecommerce:flex ecommerce:flex-col"/>
+            <blur-until-loaded>
+              <item>commerce_sales_graph</item>
+            </blur-until-loaded>
+            <div data-ref="sales_graph_header" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2 ecommerce:mb-4">
+              <responsive on="768-" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-row ecommerce:items-center ecommerce:justify-between ecommerce:mb-6"/>
+              <h3 data-ref="sales_graph_title" class="ecommerce:text-lg ecommerce:font-semibold ecommerce:text-slate-900 ecommerce:dark:text-white">$t:sirsoft-ecommerce.admin.dashboard.community.sales_graph</h3>
+              <div data-ref="sales_graph_legend" class="ecommerce:flex ecommerce:items-center ecommerce:gap-4">
+                <div data-ref="quantity_legend_item" class="ecommerce:flex ecommerce:items-center ecommerce:gap-2">
+                  <span data-ref="quantity_legend_dot" class="ecommerce:w-3 ecommerce:h-3 ecommerce:rounded-full ecommerce:bg-violet-500"/>
+                  <span data-ref="quantity_legend_label" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400">$t:sirsoft-ecommerce.admin.dashboard.community.quantity</span>
+                </div>
+                <div data-ref="sales_legend_item" class="ecommerce:flex ecommerce:items-center ecommerce:gap-2">
+                  <span data-ref="sales_legend_dot" class="ecommerce:w-3 ecommerce:h-3 ecommerce:rounded-full ecommerce:bg-violet-200"/>
+                  <span data-ref="sales_legend_label" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400">$t:sirsoft-ecommerce.admin.dashboard.community.sales_amount</span>
+                </div>
+              </div>
             </div>
-            <div data-ref="sales_legend_item" class="ecommerce:flex ecommerce:items-center ecommerce:gap-2">
-              <span data-ref="sales_legend_dot" class="ecommerce:w-3 ecommerce:h-3 ecommerce:rounded-full ecommerce:bg-violet-200"/>
-              <span data-ref="sales_legend_label" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400">$t:sirsoft-ecommerce.admin.dashboard.community.sales_amount</span>
+            <div data-ref="sales_graph_stats" class="ecommerce:flex ecommerce:gap-4 ecommerce:mb-4">
+              <responsive on="768-" class="ecommerce:flex ecommerce:gap-8 ecommerce:mb-6"/>
+              <div data-ref="total_quantity_stat">
+                <p data-ref="total_quantity_label" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400 ecommerce:mb-1">$t:sirsoft-ecommerce.admin.dashboard.community.total_quantity</p>
+                <div data-ref="total_quantity_value_wrapper" class="ecommerce:flex ecommerce:items-baseline ecommerce:gap-2">
+                  <span data-ref="total_quantity_value" class="ecommerce:text-lg ecommerce:font-bold ecommerce:text-slate-900 ecommerce:dark:text-white"><responsive on="768-" class="ecommerce:text-2xl ecommerce:font-bold ecommerce:text-slate-900 ecommerce:dark:text-white"/>{{commerce_sales_graph?.data?.total_quantity ?? 0 | number}}</span>
+                  <span data-ref="total_quantity_change" class="{{(commerce_sales_graph?.data?.quantity_change ?? null) === null ? 'ecommerce:text-xs ecommerce:font-medium ecommerce:text-slate-600 ecommerce:dark:text-slate-400' : ((commerce_sales_graph?.data?.quantity_change ?? 0) >= 0 ? 'ecommerce:text-xs ecommerce:font-medium ecommerce:text-emerald-700 ecommerce:dark:text-emerald-300' : 'ecommerce:text-xs ecommerce:font-medium ecommerce:text-rose-700 ecommerce:dark:text-rose-300')}}">{{(commerce_sales_graph?.data?.quantity_change ?? null) === null ? '—' : ((commerce_sales_graph?.data?.quantity_change >= 0 ? '+' : '') + commerce_sales_graph?.data?.quantity_change + '%')}}</span>
+                </div>
+              </div>
+              <div data-ref="total_sales_stat">
+                <p data-ref="total_sales_label" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400 ecommerce:mb-1">$t:sirsoft-ecommerce.admin.dashboard.community.total_sales</p>
+                <div data-ref="total_sales_value_wrapper" class="ecommerce:flex ecommerce:items-baseline ecommerce:gap-2">
+                  <span data-ref="total_sales_value" class="ecommerce:text-lg ecommerce:font-bold ecommerce:text-slate-900 ecommerce:dark:text-white"><responsive on="768-" class="ecommerce:text-2xl ecommerce:font-bold ecommerce:text-slate-900 ecommerce:dark:text-white"/>₩ {{commerce_sales_graph?.data?.total_sales ?? 0 | number}}</span>
+                  <span data-ref="total_sales_change" class="{{(commerce_sales_graph?.data?.sales_change ?? null) === null ? 'ecommerce:text-xs ecommerce:font-medium ecommerce:text-slate-600 ecommerce:dark:text-slate-400' : ((commerce_sales_graph?.data?.sales_change ?? 0) >= 0 ? 'ecommerce:text-xs ecommerce:font-medium ecommerce:text-emerald-700 ecommerce:dark:text-emerald-300' : 'ecommerce:text-xs ecommerce:font-medium ecommerce:text-rose-700 ecommerce:dark:text-rose-300')}}">{{(commerce_sales_graph?.data?.sales_change ?? null) === null ? '—' : ((commerce_sales_graph?.data?.sales_change >= 0 ? '+' : '') + commerce_sales_graph?.data?.sales_change + '%')}}</span>
+                </div>
+              </div>
+            </div>
+            <bar-chart data-type="composite" data-ref="sales_graph_chart" labels="{{(commerce_sales_graph?.data?.days ?? []).map(d => (d.date ?? '').slice(5).replace('-', '/'))}}" datasets="{{[{label: $t('sirsoft-ecommerce.admin.dashboard.community.quantity'), data: (commerce_sales_graph?.data?.days ?? []).map(d => d.sales_quantity ?? 0), backgroundColor: '#7C3AED', yAxisID: 'y'}, {label: $t('sirsoft-ecommerce.admin.dashboard.community.sales_amount'), data: (commerce_sales_graph?.data?.days ?? []).map(d => d.sales_amount ?? 0), backgroundColor: '#DDD6FE', yAxisID: 'y1'}]}}" :height="180" :showYGrid="true" :showYAxis="true"/>
+            <p data-ref="sales_graph_updated_at_caption" data-if="{{!!commerce_sales_graph?.data?.updated_at_display}}" class="ecommerce:text-xs ecommerce:text-slate-600 ecommerce:dark:text-slate-400 ecommerce:mt-2 ecommerce:text-right">$t:sirsoft-ecommerce.admin.dashboard.community.updated_at|time={{commerce_sales_graph?.data?.updated_at_display ?? ''}}</p>
+          </div>
+          <div data-ref="latest_reviews_card" class="ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-4 ecommerce:rounded-xl ecommerce:h-full ecommerce:flex ecommerce:flex-col">
+            <responsive on="768-" class="ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-6 ecommerce:rounded-2xl ecommerce:h-full ecommerce:flex ecommerce:flex-col"/>
+            <blur-until-loaded sources="commerce_recent_reviews"/>
+            <div data-ref="latest_reviews_header" class="ecommerce-flex-between ecommerce:mb-4">
+              <h3 data-ref="latest_reviews_title" class="ecommerce:text-base ecommerce:font-semibold ecommerce:text-slate-900 ecommerce:dark:text-white">$t:sirsoft-ecommerce.admin.dashboard.community.latest_reviews</h3>
+              <a data-ref="latest_reviews_view_all" href="/admin/ecommerce/reviews" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:hover:text-slate-700 ecommerce:dark:text-slate-400 ecommerce:dark:hover:text-slate-300">$t:sirsoft-ecommerce.admin.dashboard.community.go_to_reviews</a>
+            </div>
+            <p data-ref="latest_reviews_empty" data-if="{{commerce_recent_reviews !== undefined &amp;&amp; ((commerce_recent_reviews?.data ?? []).length === 0)}}" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400 ecommerce:text-center ecommerce:py-6">$t:sirsoft-ecommerce.admin.dashboard.community.no_reviews</p>
+            <div data-ref="latest_reviews_list" data-if="{{(commerce_recent_reviews?.data ?? []).length > 0}}" class="ecommerce:divide-y ecommerce:divide-slate-200 ecommerce:dark:divide-slate-700">
+              <a href="/admin/ecommerce/reviews" data-ref="latest_review_item_{{i}}" data-each="review, i in commerce_recent_reviews?.data" class="ecommerce:py-3 ecommerce:min-h-12 ecommerce:flex ecommerce:flex-col ecommerce:justify-center ecommerce:cursor-pointer">
+                <on type="click">
+                  <navigate/>
+                </on>
+                <div data-ref="latest_review_header_{{i}}" class="ecommerce-flex-between ecommerce:gap-2">
+                  <p data-ref="latest_review_product_{{i}}" class="ecommerce:flex-1 ecommerce:min-w-0 ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:truncate">{{review?.product_name ?? ''}}</p>
+                  <span data-ref="latest_review_rating_{{i}}" class="ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:gap-1 ecommerce:text-rose-700 ecommerce:dark:text-rose-300 ecommerce:text-xs ecommerce:font-medium">
+                    <icon data-ref="latest_review_star_{{i}}" name="star" variant="solid"/>
+                    <span data-ref="latest_review_rating_text_{{i}}">{{review?.rating ?? 0}}</span>
+                  </span>
+                </div>
+                <p data-ref="latest_review_meta_{{i}}" class="ecommerce:text-xs ecommerce:text-slate-600 ecommerce:dark:text-slate-400">{{(review?.author_name ?? '') + ' · ' + (review?.created_at ?? '')}}</p>
+              </a>
             </div>
           </div>
-        </div>
-        <div data-ref="sales_graph_stats" class="ecommerce:flex ecommerce:gap-4 ecommerce:mb-4">
-          <responsive on="768-" class="ecommerce:flex ecommerce:gap-8 ecommerce:mb-6"/>
-          <div data-ref="total_quantity_stat">
-            <p data-ref="total_quantity_label" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400 ecommerce:mb-1">$t:sirsoft-ecommerce.admin.dashboard.community.total_quantity</p>
-            <div data-ref="total_quantity_value_wrapper" class="ecommerce:flex ecommerce:items-baseline ecommerce:gap-2">
-              <span data-ref="total_quantity_value" class="ecommerce:text-lg ecommerce:font-bold ecommerce:text-slate-900 ecommerce:dark:text-white"><responsive on="768-" class="ecommerce:text-2xl ecommerce:font-bold ecommerce:text-slate-900 ecommerce:dark:text-white"/>{{commerce_sales_graph?.data?.total_quantity ?? 0 | number}}</span>
-              <span data-ref="total_quantity_change" class="{{(commerce_sales_graph?.data?.quantity_change ?? null) === null ? 'ecommerce:text-xs ecommerce:font-medium ecommerce:text-slate-600 ecommerce:dark:text-slate-400' : ((commerce_sales_graph?.data?.quantity_change ?? 0) >= 0 ? 'ecommerce:text-xs ecommerce:font-medium ecommerce:text-emerald-700 ecommerce:dark:text-emerald-300' : 'ecommerce:text-xs ecommerce:font-medium ecommerce:text-rose-700 ecommerce:dark:text-rose-300')}}">{{(commerce_sales_graph?.data?.quantity_change ?? null) === null ? '—' : ((commerce_sales_graph?.data?.quantity_change >= 0 ? '+' : '') + commerce_sales_graph?.data?.quantity_change + '%')}}</span>
+          <!-- 미답변 문의 카드 — 상품 문의는 게시판 글이라 게시판 모듈(선택 연동)이 꺼지면 카드째 숨긴다. 활성 목록이 없는 옛 코어는
+            서버 응답의 board_active 로 가른다(꺼져 있으면 서버가 항목을 내지 않는다). -->
+          <div data-ref="pending_inquiries_card" data-if="{{(_global.activeModules?.includes('sirsoft-board') ?? true) &amp;&amp; commerce_pending_inquiries !== undefined &amp;&amp; commerce_pending_inquiries?.data?.board_active !== false}}" class="ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-4 ecommerce:rounded-xl ecommerce:h-full ecommerce:flex ecommerce:flex-col">
+            <responsive on="768-" class="ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-6 ecommerce:rounded-2xl ecommerce:h-full ecommerce:flex ecommerce:flex-col"/>
+            <blur-until-loaded sources="commerce_pending_inquiries"/>
+            <div data-ref="pending_inquiries_header" class="ecommerce-flex-between ecommerce:mb-4">
+              <h3 data-ref="pending_inquiries_title_wrapper" class="ecommerce:flex ecommerce:items-center ecommerce:text-base ecommerce:font-semibold ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:gap-1">
+                <span data-ref="pending_inquiries_title_text">$t:sirsoft-ecommerce.admin.dashboard.community.unanswered_inquiries</span>
+                <span data-ref="pending_inquiries_count" data-if="{{(commerce_pending_inquiries?.data?.total ?? 0) > 0}}" class="ecommerce:text-purple-600 ecommerce:dark:text-purple-400">({{commerce_pending_inquiries?.data?.total ?? 0}})</span>
+              </h3>
+              <a data-ref="pending_inquiries_view_all" data-if="{{!!commerce_pending_inquiries?.data?.board_slug}}" href="/admin/board/{{commerce_pending_inquiries?.data?.board_slug}}" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:hover:text-slate-700 ecommerce:dark:text-slate-400 ecommerce:dark:hover:text-slate-300">$t:sirsoft-ecommerce.admin.dashboard.community.go_to_inquiries</a>
+            </div>
+            <p data-ref="pending_inquiries_empty" data-if="{{commerce_pending_inquiries !== undefined &amp;&amp; ((commerce_pending_inquiries?.data?.items ?? []).length === 0)}}" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400 ecommerce:text-center ecommerce:py-6">$t:sirsoft-ecommerce.admin.dashboard.community.no_inquiries</p>
+            <div data-ref="pending_inquiries_list" data-if="{{(commerce_pending_inquiries?.data?.items ?? []).length > 0}}" class="ecommerce:divide-y ecommerce:divide-slate-200 ecommerce:dark:divide-slate-700">
+              <a href="/admin/board/{{commerce_pending_inquiries?.data?.board_slug}}/post/{{inquiry?.inquirable_id}}" data-ref="pending_inquiry_item_{{i}}" data-each="inquiry, i in commerce_pending_inquiries?.data?.items" class="ecommerce:py-3 ecommerce:min-h-12 ecommerce:flex ecommerce:flex-col ecommerce:justify-center ecommerce:cursor-pointer">
+                <on type="click">
+                  <navigate/>
+                </on>
+                <p data-ref="pending_inquiry_title_{{i}}" class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:truncate">{{inquiry?.product_name ?? ''}}</p>
+                <p data-ref="pending_inquiry_meta_{{i}}" class="ecommerce:text-xs ecommerce:text-slate-600 ecommerce:dark:text-slate-400">{{(inquiry?.author_name ?? $t('sirsoft-ecommerce.admin.dashboard.community.anonymous')) + ' · ' + (inquiry?.created_at ?? '')}}</p>
+              </a>
             </div>
           </div>
-          <div data-ref="total_sales_stat">
-            <p data-ref="total_sales_label" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400 ecommerce:mb-1">$t:sirsoft-ecommerce.admin.dashboard.community.total_sales</p>
-            <div data-ref="total_sales_value_wrapper" class="ecommerce:flex ecommerce:items-baseline ecommerce:gap-2">
-              <span data-ref="total_sales_value" class="ecommerce:text-lg ecommerce:font-bold ecommerce:text-slate-900 ecommerce:dark:text-white"><responsive on="768-" class="ecommerce:text-2xl ecommerce:font-bold ecommerce:text-slate-900 ecommerce:dark:text-white"/>₩ {{commerce_sales_graph?.data?.total_sales ?? 0 | number}}</span>
-              <span data-ref="total_sales_change" class="{{(commerce_sales_graph?.data?.sales_change ?? null) === null ? 'ecommerce:text-xs ecommerce:font-medium ecommerce:text-slate-600 ecommerce:dark:text-slate-400' : ((commerce_sales_graph?.data?.sales_change ?? 0) >= 0 ? 'ecommerce:text-xs ecommerce:font-medium ecommerce:text-emerald-700 ecommerce:dark:text-emerald-300' : 'ecommerce:text-xs ecommerce:font-medium ecommerce:text-rose-700 ecommerce:dark:text-rose-300')}}">{{(commerce_sales_graph?.data?.sales_change ?? null) === null ? '—' : ((commerce_sales_graph?.data?.sales_change >= 0 ? '+' : '') + commerce_sales_graph?.data?.sales_change + '%')}}</span>
-            </div>
-          </div>
-        </div>
-        <bar-chart data-type="composite" data-ref="sales_graph_chart" labels="{{(commerce_sales_graph?.data?.days ?? []).map(d => (d.date ?? '').slice(5).replace('-', '/'))}}" datasets="{{[{label: $t('sirsoft-ecommerce.admin.dashboard.community.quantity'), data: (commerce_sales_graph?.data?.days ?? []).map(d => d.sales_quantity ?? 0), backgroundColor: '#7C3AED', yAxisID: 'y'}, {label: $t('sirsoft-ecommerce.admin.dashboard.community.sales_amount'), data: (commerce_sales_graph?.data?.days ?? []).map(d => d.sales_amount ?? 0), backgroundColor: '#DDD6FE', yAxisID: 'y1'}]}}" :height="180" :showYGrid="true" :showYAxis="true"/>
-        <p data-ref="sales_graph_updated_at_caption" data-if="{{!!commerce_sales_graph?.data?.updated_at_display}}" class="ecommerce:text-xs ecommerce:text-slate-600 ecommerce:dark:text-slate-400 ecommerce:mt-2 ecommerce:text-right">$t:sirsoft-ecommerce.admin.dashboard.community.updated_at|time={{commerce_sales_graph?.data?.updated_at_display ?? ''}}</p>
-      </div>
-      <div data-ref="latest_reviews_card" class="ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-4 ecommerce:rounded-xl ecommerce:h-full ecommerce:flex ecommerce:flex-col">
-        <responsive on="768-" class="ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-6 ecommerce:rounded-2xl ecommerce:h-full ecommerce:flex ecommerce:flex-col"/>
-        <blur-until-loaded sources="commerce_recent_reviews"/>
-        <div data-ref="latest_reviews_header" class="ecommerce-flex-between ecommerce:mb-4">
-          <h3 data-ref="latest_reviews_title" class="ecommerce:text-base ecommerce:font-semibold ecommerce:text-slate-900 ecommerce:dark:text-white">$t:sirsoft-ecommerce.admin.dashboard.community.latest_reviews</h3>
-          <a data-ref="latest_reviews_view_all" href="/admin/ecommerce/reviews" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:hover:text-slate-700 ecommerce:dark:text-slate-400 ecommerce:dark:hover:text-slate-300">$t:sirsoft-ecommerce.admin.dashboard.community.go_to_reviews</a>
-        </div>
-        <p data-ref="latest_reviews_empty" data-if="{{commerce_recent_reviews !== undefined &amp;&amp; ((commerce_recent_reviews?.data ?? []).length === 0)}}" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400 ecommerce:text-center ecommerce:py-6">$t:sirsoft-ecommerce.admin.dashboard.community.no_reviews</p>
-        <div data-ref="latest_reviews_list" data-if="{{(commerce_recent_reviews?.data ?? []).length > 0}}" class="ecommerce:divide-y ecommerce:divide-slate-200 ecommerce:dark:divide-slate-700">
-          <a href="/admin/ecommerce/reviews" data-ref="latest_review_item_{{i}}" data-each="review, i in commerce_recent_reviews?.data" class="ecommerce:py-3 ecommerce:min-h-12 ecommerce:flex ecommerce:flex-col ecommerce:justify-center ecommerce:cursor-pointer">
-            <on type="click">
-              <navigate/>
-            </on>
-            <div data-ref="latest_review_header_{{i}}" class="ecommerce-flex-between ecommerce:gap-2">
-              <p data-ref="latest_review_product_{{i}}" class="ecommerce:flex-1 ecommerce:min-w-0 ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:truncate">{{review?.product_name ?? ''}}</p>
-              <span data-ref="latest_review_rating_{{i}}" class="ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:gap-1 ecommerce:text-rose-700 ecommerce:dark:text-rose-300 ecommerce:text-xs ecommerce:font-medium">
-                <icon data-ref="latest_review_star_{{i}}" name="star" variant="solid"/>
-                <span data-ref="latest_review_rating_text_{{i}}">{{review?.rating ?? 0}}</span>
-              </span>
-            </div>
-            <p data-ref="latest_review_meta_{{i}}" class="ecommerce:text-xs ecommerce:text-slate-600 ecommerce:dark:text-slate-400">{{(review?.author_name ?? '') + ' · ' + (review?.created_at ?? '')}}</p>
-          </a>
-        </div>
-      </div>
-      <!-- 미답변 문의 카드 — 상품 문의는 게시판 글이라 게시판 모듈(선택 연동)이 꺼지면 카드째 숨긴다. 활성 목록이 없는 옛 코어는
-        서버 응답의 board_active 로 가른다(꺼져 있으면 서버가 항목을 내지 않는다). -->
-      <div data-ref="pending_inquiries_card" data-if="{{(_global.activeModules?.includes('sirsoft-board') ?? true) &amp;&amp; commerce_pending_inquiries !== undefined &amp;&amp; commerce_pending_inquiries?.data?.board_active !== false}}" class="ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-4 ecommerce:rounded-xl ecommerce:h-full ecommerce:flex ecommerce:flex-col">
-        <responsive on="768-" class="ecommerce:bg-slate-100 ecommerce:dark:bg-slate-800 ecommerce:p-6 ecommerce:rounded-2xl ecommerce:h-full ecommerce:flex ecommerce:flex-col"/>
-        <blur-until-loaded sources="commerce_pending_inquiries"/>
-        <div data-ref="pending_inquiries_header" class="ecommerce-flex-between ecommerce:mb-4">
-          <h3 data-ref="pending_inquiries_title_wrapper" class="ecommerce:flex ecommerce:items-center ecommerce:text-base ecommerce:font-semibold ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:gap-1">
-            <span data-ref="pending_inquiries_title_text">$t:sirsoft-ecommerce.admin.dashboard.community.unanswered_inquiries</span>
-            <span data-ref="pending_inquiries_count" data-if="{{(commerce_pending_inquiries?.data?.total ?? 0) > 0}}" class="ecommerce:text-purple-600 ecommerce:dark:text-purple-400">({{commerce_pending_inquiries?.data?.total ?? 0}})</span>
-          </h3>
-          <a data-ref="pending_inquiries_view_all" data-if="{{!!commerce_pending_inquiries?.data?.board_slug}}" href="/admin/board/{{commerce_pending_inquiries?.data?.board_slug}}" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:hover:text-slate-700 ecommerce:dark:text-slate-400 ecommerce:dark:hover:text-slate-300">$t:sirsoft-ecommerce.admin.dashboard.community.go_to_inquiries</a>
-        </div>
-        <p data-ref="pending_inquiries_empty" data-if="{{commerce_pending_inquiries !== undefined &amp;&amp; ((commerce_pending_inquiries?.data?.items ?? []).length === 0)}}" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400 ecommerce:text-center ecommerce:py-6">$t:sirsoft-ecommerce.admin.dashboard.community.no_inquiries</p>
-        <div data-ref="pending_inquiries_list" data-if="{{(commerce_pending_inquiries?.data?.items ?? []).length > 0}}" class="ecommerce:divide-y ecommerce:divide-slate-200 ecommerce:dark:divide-slate-700">
-          <a href="/admin/board/{{commerce_pending_inquiries?.data?.board_slug}}/post/{{inquiry?.inquirable_id}}" data-ref="pending_inquiry_item_{{i}}" data-each="inquiry, i in commerce_pending_inquiries?.data?.items" class="ecommerce:py-3 ecommerce:min-h-12 ecommerce:flex ecommerce:flex-col ecommerce:justify-center ecommerce:cursor-pointer">
-            <on type="click">
-              <navigate/>
-            </on>
-            <p data-ref="pending_inquiry_title_{{i}}" class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:truncate">{{inquiry?.product_name ?? ''}}</p>
-            <p data-ref="pending_inquiry_meta_{{i}}" class="ecommerce:text-xs ecommerce:text-slate-600 ecommerce:dark:text-slate-400">{{(inquiry?.author_name ?? $t('sirsoft-ecommerce.admin.dashboard.community.anonymous')) + ' · ' + (inquiry?.created_at ?? '')}}</p>
-          </a>
         </div>
       </div>
     </div>
-  </div>
+  </inject>
   <!-- 오늘 주문 상태 7버킷. **주문 테이블을 직접 세지 않는다** — 스케쥴러가 시간마다 채우는 집계
     테이블(`ecommerce_stats`)의 오늘 행을 읽는다. 그래서 방금 들어온 주문은 다음 집계 전까지
     배지에 반영되지 않고, 배지를 눌러 들어간 목록의 건수와 어긋날 수 있다.
@@ -171,6 +194,11 @@
         <field name="returns" :value="0"/>
       </field>
     </fallback>
+    <error-handling>
+      <on-code code="403">
+        <suppress/>
+      </on-code>
+    </error-handling>
   </data-source>
   <!-- 7일 판매 추세. 서버가 직전 7일도 함께 집계해 변화율을 계산해 준다 — 화면은 그 값을 그대로
     표시할 뿐 빼기를 하지 않는다.
@@ -190,6 +218,11 @@
         <field name="updated_at_display" value=""/>
       </field>
     </fallback>
+    <error-handling>
+      <on-code code="403">
+        <suppress/>
+      </on-code>
+    </error-handling>
   </data-source>
   <!-- 전 상품을 가로지르는 최신 노출 리뷰. 카드의 각 줄은 개별 리뷰가 아니라 **리뷰 목록 화면**으로
     간다 — 리뷰 하나만 여는 관리자 라우트가 없기 때문이다.
@@ -201,6 +234,11 @@
         <field name="data" :value="[]"/>
       </field>
     </fallback>
+    <error-handling>
+      <on-code code="403">
+        <suppress/>
+      </on-code>
+    </error-handling>
   </data-source>
   <!-- 미답변 상품 문의. `items` 는 화면에 보일 몇 건이고 `total` 은 전체 미답변 수라 둘이 다르다 —
     제목 옆 괄호 숫자는 목록 길이가 아니라 `total` 이다.
@@ -216,5 +254,10 @@
         <field name="board_slug" :value="null"/>
       </field>
     </fallback>
+    <error-handling>
+      <on-code code="403">
+        <suppress/>
+      </on-code>
+    </error-handling>
   </data-source>
 </extension>

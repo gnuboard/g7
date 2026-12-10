@@ -87,7 +87,8 @@
     "report_notice_content": "허위 신고 시 제재를 받을 수 있으며, 신고 내용은 관리자가 검토 후 처리됩니다.",
     "report_target_comment": "신고할 댓글",
     "notice": "공지",
-    "secret": "비밀글"
+    "secret": "비밀글",
+    "comment_lock_notice": "댓글이 {{count}}개 달려 이 글은 수정·삭제가 제한됩니다."
   },
   "comment": {
     "title": "댓글",
@@ -161,7 +162,8 @@
     "title": "첨부파일",
     "download": "다운로드",
     "size": "파일 크기",
-    "download_no_permission": "다운로드 권한이 없습니다"
+    "download_no_permission": "다운로드 권한이 없습니다",
+    "download_count": "다운로드 {{count}}"
   },
   "prev": "이전글",
   "next": "다음글",
@@ -201,7 +203,21 @@
     "reply_to": "답글 대상",
     "view_original": "원문 보기",
     "show_full_content": "전체 내용 보기",
-    "hide_content": "접기"
+    "hide_content": "접기",
+    "links": "링크",
+    "link_url_label": "링크 {{n}} 주소",
+    "link_title_label": "링크 {{n}} 표시 이름",
+    "link_url_placeholder": "https://",
+    "link_title_placeholder": "표시 이름 (선택)",
+    "attachment_description_placeholder": "파일 설명 (선택)",
+    "post_template": {
+      "label": "양식",
+      "placeholder": "양식을 고르세요",
+      "hint": "고르면 본문에 양식이 깔립니다. 쓴 내용이 있으면 먼저 물어봅니다.",
+      "replace_title": "양식 바꾸기",
+      "replace_message": "쓴 내용이 지워집니다. 괜찮으세요?",
+      "replace_confirm": "바꾸기"
+    }
   },
   "popular": {
     "title": "인기글",
@@ -251,5 +267,62 @@
     "title": "제목",
     "content": "내용",
     "author": "작성자"
+  },
+  "links": {
+    "title": "링크",
+    "click_count": "클릭 {{count}}"
+  },
+  "new": {
+    "title": "새글 모음",
+    "description": "전체 게시판의 새 글과 댓글을 한 자리에서 봅니다",
+    "count": "총 {count}건",
+    "badge_new": "NEW",
+    "select_all": "전체 선택",
+    "selected_count": "{count}개 선택",
+    "bulk_delete": "선택 삭제",
+    "bulk_delete_title": "선택한 글·댓글 삭제",
+    "bulk_delete_confirm": "선택한 {count}건을 지웁니다. 계속할까요?",
+    "bulk_delete_notice": "글을 지우면 그 글의 댓글·첨부·답글도 함께 지워집니다. 휴지통에서 복구할 수 있습니다.",
+    "bulk_delete_confirm_button": "삭제",
+    "kind": {
+      "post": "글",
+      "comment": "댓글"
+    },
+    "table": {
+      "kind": "구분",
+      "board": "게시판",
+      "title": "제목",
+      "author": "작성자",
+      "created_at": "날짜"
+    },
+    "menu": {
+      "by_user": "이 회원의 새글만"
+    },
+    "filter": {
+      "board": "게시판",
+      "all_boards": "전체 게시판",
+      "by_author": "'{name}'의 새글",
+      "by_author_unknown": "이 회원의 새글",
+      "clear_author": "작성자 필터 지우기",
+      "view": {
+        "all": "전체",
+        "posts": "글",
+        "comments": "댓글"
+      }
+    },
+    "empty": {
+      "no_data": "아직 올라온 새 글이 없습니다.",
+      "past_end": "이 쪽에는 글이 없습니다.",
+      "first_page": "첫 쪽으로",
+      "no_result": "고른 조건에 맞는 글이 없습니다."
+    }
+  },
+  "rss": {
+    "label": "RSS",
+    "link": "이 게시판의 RSS 피드 (새 탭)",
+    "all_link": "전체 게시판 RSS 피드 (새 탭)"
+  },
+  "sibling_list": {
+    "heading": "이 게시판의 글"
   }
 }

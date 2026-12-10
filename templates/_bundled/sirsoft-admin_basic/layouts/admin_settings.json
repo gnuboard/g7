@@ -1160,8 +1160,40 @@
                 }
             ]
         },
+        "thumbnailPurgeOpen": {
+            "comment": "썸네일 비우기 확인 창 열기 — 여는 곳(위치 줄 [비우기]·「원천별 비우기」·「두 곳 모두 비우기」)이 `_global.thumbnailPurge` 에 범위를 깔고 부른다.\n       창을 먼저 열고 예상 개수를 받는다 — 받는 동안 창은 「세는 중」이고 [비우기]는 잠긴다. 실패하면 개수를 모른다고 알리되 비우기는 막지 않는다.",
+            "handler": "sequence",
+            "actions": [
+                {
+                    "handler": "openModal",
+                    "target": "settings_thumbnail_purge_modal"
+                },
+                {
+                    "handler": "apiCall",
+                    "target": "{{'/api/admin/thumbnails/estimate?location=' + encodeURIComponent(_global.thumbnailPurge?.location ?? 'all') + (_global.thumbnailPurge?.preset ? '&preset=' + encodeURIComponent(_global.thumbnailPurge.preset) : '') + (_global.thumbnailPurge?.source ? '&source=' + encodeURIComponent(_global.thumbnailPurge.source) : '') + (_global.thumbnailPurge?.scope ? '&scope=' + encodeURIComponent(_global.thumbnailPurge.scope) : '')}}",
+                    "auth_required": true,
+                    "params": {
+                        "method": "GET"
+                    },
+                    "onSuccess": {
+                        "handler": "setState",
+                        "params": {
+                            "target": "global",
+                            "thumbnailPurge.estimate": "{{response?.data ?? {count: null, bytes: null, remote: true}}}"
+                        }
+                    },
+                    "onError": {
+                        "handler": "setState",
+                        "params": {
+                            "target": "global",
+                            "thumbnailPurge.estimate": "{{({count: null, bytes: null, remote: null, failed: true})}}"
+                        }
+                    }
+                }
+            ]
+        },
         "thumbnailPurgeStep": {
-            "comment": "썸네일 비우기의 한 걸음 — 업로드 탭 저장 위치 줄의 「비우기」(origin row)와 「두 곳 모두 비우기」 확인 창(origin all)이\n       `_global.thumbnailPurgeRun` 을 깔고 부른다. 같은 디스크를 나눠 쓰는 위치나 규격 하나만 지우면 서버가 파일마다 판정해야 해서,\n       한 요청이 파일 전체를 훑지 않게 시간 예산만큼만 걷고 next_cursor 를 돌려준다. 다음 커서가 있으면 자기 자신을 다시 부르고,\n       위치별 삭제 수는 deleted 에 쌓는다(디스크를 통째로 비운 -1 은 개수를 세지 않았다는 뜻이라 -1 로 남긴다).\n       진행 상태가 전역 하나라 도는 동안 두 단추가 모두 잠겨 사슬이 겹치지 않는다. 끝나면 부른 곳에 맞게 알린다 — 개수를 세지 않은\n       위치가 있으면 「-1개」 대신 서버 문구를 보인다. 확인 창은 아직 맨 위에 열려 있을 때만 닫는다(그 사이 연 다른 창을 닫지 않게).",
+            "comment": "썸네일 비우기의 한 걸음 — 통합 확인 창(settings_thumbnail_purge_modal)의 [비우기]가 `_global.thumbnailPurgeRun` 을 깔고 부른다.\n       위치(location)·규격(preset)·원천(source)·범위(scope)를 그대로 싣는다. 같은 디스크를 나눠 쓰는 위치나 규격·원천 하나만 지우면 서버가 파일마다\n       판정해야 해서, 한 요청이 파일 전체를 훑지 않게 시간 예산만큼만 걷고 next_cursor 를 돌려준다. 다음 커서가 있으면 자기 자신을 다시 부르고,\n       응답의 키별 삭제 수(위치 키 또는 원천 키)는 deleted 에 쌓는다(디스크를 통째로 비운 -1 은 개수를 세지 않았다는 뜻이라 -1 로 남긴다).\n       진행 상태가 전역 하나라 도는 동안 모든 비우기 단추가 잠겨 사슬이 겹치지 않는다. 끝나면 지운 개수를 알리고(세지 않은 곳이 있으면 서버 문구),\n       사용량을 다시 센 뒤 확인 창이 아직 맨 위에 열려 있을 때만 닫는다(그 사이 연 다른 창을 닫지 않게).",
             "handler": "apiCall",
             "target": "/api/admin/thumbnails/purge",
             "auth_required": true,
@@ -1170,6 +1202,8 @@
                 "body": {
                     "location": "{{_global.thumbnailPurgeRun?.location}}",
                     "preset": "{{_global.thumbnailPurgeRun?.preset || undefined}}",
+                    "source": "{{_global.thumbnailPurgeRun?.source || undefined}}",
+                    "scope": "{{_global.thumbnailPurgeRun?.scope || undefined}}",
                     "cursor": "{{_global.thumbnailPurgeRun?.cursor ?? null}}"
                 }
             },
@@ -1181,51 +1215,26 @@
                         "params": {
                             "target": "global",
                             "thumbnailPurgeRun.cursor": "{{response?.data?.next_cursor ?? null}}",
-                            "thumbnailPurgeRun.deleted": "{{['public', 'gated'].filter(k => (_global.thumbnailPurgeRun?.deleted ?? {})[k] !== undefined || (response?.data?.deleted ?? {})[k] !== undefined).reduce((acc, k) => ({ ...acc, [k]: ((_global.thumbnailPurgeRun?.deleted ?? {})[k] === -1 || (response?.data?.deleted ?? {})[k] === -1) ? -1 : ((_global.thumbnailPurgeRun?.deleted ?? {})[k] ?? 0) + ((response?.data?.deleted ?? {})[k] ?? 0) }), {})}}"
+                            "thumbnailPurgeRun.deleted": "{{[...new Set([...Object.keys(_global.thumbnailPurgeRun?.deleted ?? {}), ...Object.keys(response?.data?.deleted ?? {})])].reduce((acc, k) => ({ ...acc, [k]: ((_global.thumbnailPurgeRun?.deleted ?? {})[k] === -1 || (response?.data?.deleted ?? {})[k] === -1) ? -1 : ((_global.thumbnailPurgeRun?.deleted ?? {})[k] ?? 0) + ((response?.data?.deleted ?? {})[k] ?? 0) }), {})}}"
                         }
                     },
                     {
                         "handler": "switch",
                         "params": {
-                            "value": "{{response?.data?.next_cursor ? 'next' : (_global.thumbnailPurgeRun?.origin === 'all' ? 'done_all' : 'done_row')}}"
+                            "value": "{{response?.data?.next_cursor ? 'next' : 'done'}}"
                         },
                         "cases": {
                             "next": {
                                 "actionRef": "thumbnailPurgeStep"
                             },
-                            "done_row": {
+                            "done": {
                                 "handler": "sequence",
                                 "actions": [
                                     {
                                         "handler": "toast",
                                         "params": {
                                             "type": "success",
-                                            "message": "{{(_global.thumbnailPurgeRun?.deleted?.[_global.thumbnailPurgeRun?.location] ?? 0) === -1 ? (response?.message ?? '') : $t('admin.settings.upload.thumbnail.storage.purge_success', {count: _global.thumbnailPurgeRun?.deleted?.[_global.thumbnailPurgeRun?.location] ?? 0})}}"
-                                        }
-                                    },
-                                    {
-                                        "handler": "setState",
-                                        "params": {
-                                            "target": "global",
-                                            "thumbnailPurgeRun": null
-                                        }
-                                    },
-                                    {
-                                        "handler": "refetchDataSource",
-                                        "params": {
-                                            "dataSourceId": "thumbnailStats"
-                                        }
-                                    }
-                                ]
-                            },
-                            "done_all": {
-                                "handler": "sequence",
-                                "actions": [
-                                    {
-                                        "handler": "toast",
-                                        "params": {
-                                            "type": "success",
-                                            "message": "{{Object.values(_global.thumbnailPurgeRun?.deleted ?? {}).includes(-1) ? (response?.message ?? '') : $t('admin.settings.upload.thumbnail.purge_all_modal.success', {public: _global.thumbnailPurgeRun?.deleted?.public ?? 0, gated: _global.thumbnailPurgeRun?.deleted?.gated ?? 0})}}"
+                                            "message": "{{Object.values(_global.thumbnailPurgeRun?.deleted ?? {}).includes(-1) ? (response?.message ?? '') : $t('admin.settings.upload.thumbnail.storage.purge_success', {count: Object.values(_global.thumbnailPurgeRun?.deleted ?? {}).reduce((s, n) => s + (n ?? 0), 0)})}}"
                                         }
                                     },
                                     {
@@ -1237,7 +1246,7 @@
                                     {
                                         "handler": "switch",
                                         "params": {
-                                            "value": "{{(_global.modalStack ?? []).slice(-1)[0] === 'settings_thumbnail_purge_all_modal' ? 'close' : 'keep'}}"
+                                            "value": "{{(_global.modalStack ?? []).slice(-1)[0] === 'settings_thumbnail_purge_modal' ? 'close' : 'keep'}}"
                                         },
                                         "cases": {
                                             "close": {
@@ -1250,7 +1259,7 @@
                                         "params": {
                                             "target": "global",
                                             "thumbnailPurgeRun": null,
-                                            "thumbnailPurgeAll": null
+                                            "thumbnailPurge": null
                                         }
                                     }
                                 ]
@@ -1272,7 +1281,7 @@
                     {
                         "handler": "switch",
                         "params": {
-                            "value": "{{_global.thumbnailPurgeRun?.origin === 'all' && (_global.modalStack ?? []).slice(-1)[0] === 'settings_thumbnail_purge_all_modal' ? 'close' : 'keep'}}"
+                            "value": "{{(_global.modalStack ?? []).slice(-1)[0] === 'settings_thumbnail_purge_modal' ? 'close' : 'keep'}}"
                         },
                         "cases": {
                             "close": {
@@ -1285,7 +1294,7 @@
                         "params": {
                             "target": "global",
                             "thumbnailPurgeRun": null,
-                            "thumbnailPurgeAll": null
+                            "thumbnailPurge": null
                         }
                     },
                     {
@@ -1763,6 +1772,14 @@
                                         {
                                             "id": "nickname",
                                             "label": "$t:admin.settings.member.sub_tabs.nickname"
+                                        },
+                                        {
+                                            "id": "profile",
+                                            "label": "$t:admin.settings.member.sub_tabs.profile"
+                                        },
+                                        {
+                                            "id": "avatar",
+                                            "label": "$t:admin.settings.member.sub_tabs.avatar"
                                         }
                                     ]
                                 }
@@ -2102,6 +2119,22 @@
                                                                 }
                                                             },
                                                             {
+                                                                "comment": "시스템 탭 — 「현재 … 동작 중」 줄은 `_local.systemDetection ?? system_status` 를 읽는다. 방금 저장한 실행 방식이 바로 보이게 실행 상태를 다시 받고, 「다시 감지」로 받아 둔 옛 결과는 비운다(남기면 다시 받은 값을 가린다).",
+                                                                "handler": "setState",
+                                                                "if": "{{(_global.activeSettingsTab || query.tab) === 'system'}}",
+                                                                "params": {
+                                                                    "target": "local",
+                                                                    "systemDetection": null
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "refetchDataSource",
+                                                                "if": "{{(_global.activeSettingsTab || query.tab) === 'system'}}",
+                                                                "params": {
+                                                                    "dataSourceId": "system_status"
+                                                                }
+                                                            },
+                                                            {
                                                                 "handler": "refetchDataSource",
                                                                 "if": "{{(_global.activeSettingsTab || query.tab) === 'upload'}}",
                                                                 "params": {
@@ -2330,7 +2363,7 @@
         },
         {
             "comment": "썸네일 두 곳 모두 비우기 확인 창(업로드 탭) — 공개·권한 두 저장 위치의 요약을 나눠 보이고 한 번 묻는다.",
-            "partial": "partials/admin_settings/_modal_thumbnail_purge_all.json"
+            "partial": "partials/admin_settings/_modal_thumbnail_purge.json"
         },
         {
             "comment": "기존 이미지 썸네일 만들기 창(업로드 탭) — 소스·규격을 고르고 명명 액션 thumbnailPregenerateStep 으로 끝까지 이어 만든다.",
@@ -2345,6 +2378,7 @@
             "partial": "partials/_modal_lifecycle_warnings.json"
         },
         {
+            "comment": "확장 업데이트 결과 창(7.2.1) — 업데이트 창의 성공 갈래가 응답을 _global.extUpdateResult 에 담아 연다. 이전 판 → 새 판과 터미널 명령이 찍는 것과 같은 정보를 보여 준다.",
             "partial": "partials/_shared/_modal_extension_update_result.json"
         }
     ]

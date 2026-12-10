@@ -584,6 +584,15 @@
     "fu_primary_sel": {
       "label": "대표 선택 허용"
     },
+    "fu_enable_desc": {
+      "label": "파일 설명 칸"
+    },
+    "fu_desc_max_length": {
+      "label": "설명 최대 글자 수"
+    },
+    "fu_desc_placeholder": {
+      "label": "설명 안내 문구"
+    },
     "dg_pagination": {
       "label": "페이지네이션"
     },
@@ -737,6 +746,9 @@
     },
     "hc_is_html": {
       "label": "HTML 렌더"
+    },
+    "hc_ugc_links": {
+      "label": "회원 작성 링크 rel 정리"
     },
     "he_multilingual": {
       "label": "다국어"
@@ -1548,7 +1560,14 @@
     "uninstall_done": "제거 완료",
     "read_normal": "일반 게시글",
     "attachments_replies_open": "첨부·답글 펼침",
-    "screen_filled": "화면 상태 채움"
+    "screen_filled": "화면 상태 채움",
+    "page_placements_with_items": "올린 항목 있음",
+    "page_placements_empty": "올린 항목 없음",
+    "page_placements_limit_reached": "상한에 닿음",
+    "page_placements_unregistered": "등록되지 않은 위치",
+    "page_placement_add_open": "페이지 올리기 창",
+    "page_placement_settings_open": "항목 설정 창",
+    "page_placement_detach_open": "빼기 확인 창"
   },
   "cell_border": {
     "side_all": "전체",
@@ -1779,6 +1798,7 @@
     "privacyManualRuns": "개인정보 조치 직권 실행 상태",
     "privacyTargets": "개인정보 조치 대상 목록",
     "analytics_row_trend": "방문자 통계 한 항목 추이",
+    "analytics_label_count": "방문자 통계 검색어 삭제 대상 건수",
     "passwordExpiryPreview": "비밀번호 만료 대상 건수",
     "passwordExpiryManualRuns": "비밀번호 만료 직권 실행 상태",
     "user_check": "회원 등록 권한 확인",
@@ -1794,6 +1814,8 @@
     "memberFields": "회원 항목",
     "memberNicknameRecompute": "닉네임 중복 검사 준비 상태",
     "extensionTrustKeys": "확장 신뢰 키",
-    "identityCheckpoints": "본인인증 확장 지점"
+    "identityCheckpoints": "본인인증 확장 지점",
+    "dashboard_user_graph": "대시보드 회원 가입·탈퇴 추이",
+    "dashboard_recent_users": "대시보드 최근 가입 회원"
   }
 }

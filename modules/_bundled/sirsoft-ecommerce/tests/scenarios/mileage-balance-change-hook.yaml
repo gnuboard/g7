@@ -1,0 +1,26 @@
+feature: 마일리지 장부 훅과 복원·소멸 고객 알림 (1.4.2)
+
+description: |
+  - `sirsoft-ecommerce.mileage.after_balance_change(MileageBalanceChange)` — 잔액을 바꾼 거래 1건마다(적립·사용·복원·소멸·차감·
+    관리자 조정·적립 증액) 커밋 뒤에 한 번. 멱등 재호출(기존 행 반환·null)과 롤백에는 없다. 알림 정의는 붙이지 않는다(장부 연동용).
+  - `mileage.after_restore(user, amount, currency, balance, reason, tx)` — 취소·환불 복원, 환불 마일리지 지급, 결제 실패 복원,
+    클레임 추가결제 환급. 알림 정의 `mileage_restored` 가 구독한다.
+  - `mileage.after_expire(user, amount, currency, balance, tx)` — 유효기간 소멸(예약 작업)만. 탈퇴 몰수·회원 삭제는 받을 사람이 없어
+    알리지 않는다. 알림 정의 `mileage_expired` 가 구독한다.
+  - 유효기간 소멸 거래의 변동 후 잔액(원장 행·장부 훅)은 소멸 뒤 실제로 쓸 수 있는 잔액이다 — 소멸 알림 훅·잔액 캐시와 같은 값.
+  - 두 알림의 채널·기본 활성값은 적립 알림(mileage_earned)과 같다(메일 꺼짐, 사이트 알림 켜짐).
+
+axes:
+  path: [use_and_restore, expire, rollback, notification_dispatch]
+
+effects:
+  - mileage_balance_change_fires_once_per_written_transaction
+  - mileage_restore_notification_hook_fires_with_reason
+  - mileage_expire_notification_hook_fires_only_for_expiry
+  - mileage_expire_balance_after_equals_spendable_balance
+  - mileage_balance_change_not_fired_on_rollback
+  - mileage_restored_and_expired_notifications_delivered
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Mileage/MileageBalanceChangeHookTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Notifications/MileageRestoredExpiredNotificationTest.php

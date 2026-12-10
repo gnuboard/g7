@@ -133,8 +133,8 @@ PG 플러그인의 닫힘 보고(close-report)가 이 토큰으로 주문 소유
 <!-- @generated:extension-points-summary START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 확장점 | 수 | 상세 |
 |---|---|---|
-| 제공 컴포넌트 | 84개 | [제공 컴포넌트](docs/components.md#제공-컴포넌트) |
-| 레이아웃 | 215개 | [레이아웃 목록](docs/layouts.md#레이아웃-목록) |
+| 제공 컴포넌트 | 86개 | [제공 컴포넌트](docs/components.md#제공-컴포넌트) |
+| 레이아웃 | 224개 | [레이아웃 목록](docs/layouts.md#레이아웃-목록) |
 | 전용 핸들러 | 44개 | [템플릿 전용 핸들러](docs/handlers.md#템플릿-전용-핸들러) |
 | 확장 오버라이드 | 3개 | [확장 오버라이드](docs/layouts.md#확장-오버라이드) |
 <!-- @generated:extension-points-summary END -->
@@ -170,6 +170,8 @@ PG 플러그인의 닫힘 보고(close-report)가 이 토큰으로 주문 소유
 ## 5. 수정 시 동반 의무
 
 - [ ] `_bundled` 에서만 수정하고 `php artisan template:update sirsoft-basic --force` 로 반영
+- [ ] 회원이 쓴 본문(게시판 글·답글·부모 글·검색 결과·카드 미리보기·리뷰)을 그리는 새 `HtmlContent`·본문 확장점(`html_content`) 자리를 만들면 `ugcLinks` 를 켠다 — 켠 자리만 외부 링크에 `nofollow ugc` 가 붙고 작성자 rel 이 무시된다. 운영자 본문(페이지 등)은 끈 채 둔다
+- [ ] 사용자 화면(봇이 그리는 화면)의 반복(`data-each`) source 식은 `{{ }}` 로 감싼다 — 봇 화면은 `{{ }}` 식과 단순 점 경로만 읽어, 중괄호 없는 식은 봇 화면에서 행이 비어 나온다
 - [ ] manifest version 상향 시 `package.json` · `package-lock.json` 동기화 + CHANGELOG 기재
 - [ ] 레이아웃은 `.g7.html` 을 고치고 `php artisan layout:decompile <경로> --sync` 로 짝 `.json` 을 다시 굽는다 (짝을 굽지 않으면 화면에 반영되지 않음) — 빌드 없이 update 만, 신규 Tailwind 클래스는 빌드된 CSS 에 존재하는지 확인
 - [ ] TSX/TS 변경 시 `--production` 재빌드 후 `dist/` 커밋 (sourceMappingURL 잔존 금지)
@@ -200,6 +202,7 @@ PG 플러그인의 닫힘 보고(close-report)가 이 토큰으로 주문 소유
 | 첨부 그림·다운로드 주소를 `isCrossOriginAssetUrl` 로만 판정 | `isDirectAssetUrl`(교차 출처 + `data:`·`blob:`) | `data:`·`blob:` 미리보기 주소를 인증 XHR 로 보내 `/api/data:…` 404 가 난다(7.1.3, sirsoft-admin_basic 판정 이식) |
 | `extends` 없는 독립 레이아웃에서 `toast`·`openModal` 사용 | `_user_base` 를 상속하거나, 독립 레이아웃이라면 `Toast`·모달 호스트 컴포넌트를 직접 마운트 | 호스트가 없으면 핸들러는 성공으로 기록되는데 화면에는 아무것도 나타나지 않는다 |
 | 공통 화면(상속원·홈·검색·인증·마이페이지 탭·회원 프로필)에 모듈 API 데이터소스·모듈 화면 링크를 가드 없이 두기 | `{{_global.activeModules?.includes('<id>') ?? true}}` 한 모양으로 `if` 를 달고, 데이터소스에는 404 삼킴도 단다 | 그 모듈이 꺼진 사이트에서 매 화면 404 요청·토스트와 갈 곳 없는 메뉴가 생긴다(게시판만 켠 사이트의 장바구니 수 요청 등) |
+| 문서 링크(소개, 자주 묻는 질문, 문의, 이용약관, 개인정보처리방침, 환불 정책)를 `/page/about` 같은 고정 주소로 적거나, 약관 본문을 고정 약어(`…/pages/terms`)로 조회 | 주소는 템플릿 설정 「문서」(`_global.templateSettings?.documents?.{키} ?? '/page/{키}'`)에서 읽고, 표시 조건에 `pageAvailability?.data?.items?.[주소] !== false` 를 잇는다. 본문 조회는 그 주소에서 약어를 뗀다([문서 링크와 가용 여부](docs/layouts.md#문서-링크와-가용-여부-150)) | 운영자가 그 약어의 페이지를 만들지 않았거나 다른 약어로 만들면 링크가 빈 「페이지를 찾을 수 없습니다」 화면으로 가고, 가입 화면의 약관 창은 문서가 있는데도 「내용이 없습니다」 를 띄운다(1.5.0). 가용 여부를 `=== true` 로 판정하지 않는다 — 가용 여부 API 가 없는 옛 페이지 모듈에서 링크가 전부 사라진다 |
 | 상점 경로를 `/shop/...` 로 하드코딩 | `routes.json` 의 표현식 유지 (`route_path` · `no_route` 반영) | 운영자가 경로를 바꾸거나 루트에 두면 하드코딩한 링크만 조용히 깨진다 |
 | 목록 → 상세 → 목록 이동에서 `mergeQuery` 누락 | 목록 클러스터 내 모든 이동에 `"mergeQuery": true` | 검색어·페이지·필터가 사라져 사용자가 처음부터 다시 찾아야 한다 |
 | 비회원 주문 토큰을 진입 시점에 정리하지 않음 | `clearGuestTokenOnEntry` 유지 | 토큰이 곧 신원이다 — 공용 PC 에서 다음 사용자가 남의 주문을 연다 |
@@ -220,6 +223,10 @@ PG 플러그인의 닫힘 보고(close-report)가 이 토큰으로 주문 소유
 | 메뉴·목록·제목 단추(`<button>`)에 `w-full`·`flex-1` 로 폭을 주면서 가로 정렬을 지정하지 않기 | 왼쪽에 둘 단추는 `justify-start` 를 함께 둔다(`text-left` 만으로는 부족) | 기본 `Button` 이 `inline-flex items-center justify-center` 를 병합해 넣어, 넓어진 단추의 글·아이콘이 가운데로 간다 — 모바일 헤더 이름·서랍 로그아웃·댓글 메뉴가 이렇게 가운데로 갔다 |
 | 창 안에서 고르는 카드·행(저장 배송지 등)을 클릭만 받는 `<div>` 로 그리기 | 카드를 `<button type="button" aria-pressed="{{고른 조건}}">` 로 그리고 안 블록은 `<span class="block">` 으로 — 카드 안에 다른 단추(수정·삭제)가 있으면 정보 영역만 자기 동작 없는 단추로 두어 클릭이 카드의 고르기 동작으로 올라가게 한다 | Tab 이 닿지 않아 키보드 사용자는 고를 수 없고, 고르지 않으면 잠기는 확인 단추 때문에 진행이 막힌다(배송지 변경·배송지 관리 창). 가드: `address-select-keyboard.test.tsx` |
 | 누르면 무언가 하는 자리(접기 머리·내려받기 카드·사진 썸네일)를 `<on type="click">` 만 단 `<div>`·`<span>`·`<img>` 로 그리기 | `<button type="button">` 으로 그린다 — 펼침은 `aria-expanded`, 사진·아이콘만 있으면 다국어 `aria-label`, 제목이면 `<h3><button>…</button></h3>`, 화면 이동이면 `<a href>`(비회원 조회 토큰처럼 새 탭에서 깨지는 이동은 단추). 마우스 전용 덮개(`fixed inset-0`)는 같은 상태를 닫는 단추·Esc 가 따로 있을 때만 둔다 | Tab 이 닿지 않아 키보드로 열거나 받을 수 없다(7.1.1 — 게시글 첨부·금액 줄 펼침·후기 사진·클레임 번호). 가드: `click-only-keyboard.test.tsx`(basic 레이아웃 전체) |
+| 인기검색어(`PopularSearches`)의 `count` 를 「방문 수」로 적거나 그렇게 읽기 | **검색 횟수**(집계의 `hits`)다. 라벨·주석·문서를 그 뜻으로 맞춘다 | 같은 집계 행에 방문 수와 조회 수가 함께 있고 공개 API 는 **조회 수로 정렬해 조회 수를 싣는다**. 방문 수로 읽으면 같은 방문에서 다섯 번 찾은 말이 「1」로 보여 순위가 뒤섞인 것으로 오인된다 — 정렬을 방문 수로 두었다가 횟수 5·4·3·2·1 이 전부 1 로 나온 전례가 있고, 주석 한 줄이 반대 뜻으로 남아 있던 것도 뒤늦게 드러났다 |
+| 팔레트 엔트리(`componentPalette.json`)의 기본 데이터소스·`defaultNode` 를 같은 소스의 레이아웃 선언과 다르게 두기 — 설정 게이트(`if`)를 빼거나 실패용 기본값(`fallback`)을 남기거나 문구 props 를 비우거나 **레이아웃이 서버 설정에 맡긴 파라미터를 `params` 에 박기** | 레이아웃 선언을 정본으로 삼아 넷을 맞춘다 — 설정으로 갈리는 소스면 **노드에도** 같은 조건을 걸고(데이터소스 게이트만으로는 목록만 비고 상자는 그대로 선다), 조건에 쓴 설정 키를 `sampleGlobal.json` 에 켠 값으로 선언하고, 빈 문구·라벨은 `$t:` 키로 묶는다 | 운영자가 블록을 떨궈 놓는 경로는 레이아웃과 별개 선언이다. 실패용 기본값이 남아 있으면 꺼진 사이트에서 404 를 삼킨 빈 목록이 「응답이 도착했는가」 판정을 통과해 제목만 든 빈 상자가 서고, 문구 키를 비우면 컴포넌트 안 영문 기본값으로 떨어져 한국어 사이트에서 그 블록만 영문으로 뜬다. 표본 전역에 설정 키가 없으면 반대로 캔버스에서 블록이 사라진다. 개수처럼 서버가 운영자 설정으로 정하는 값을 여기 박으면, 운영자가 그 설정을 고쳐도 팔레트로 놓은 블록만 바뀌지 않아 같은 위젯이 놓인 자리에 따라 다르게 보이고 운영자는 왜 안 듣는지 화면에서 알 수 없다 — 블록마다 다른 값을 원하는 운영자는 속성 패널의 데이터소스 > 파라미터 칸에서 직접 더한다. 가드: `__tests__/layouts/popular-searches-widget.test.ts` |
+| 팔레트 선언을 재는 가드의 모집단을 **이 템플릿의 팔레트 파일 하나**로 두기 | 선언 파일을 `{modules,plugins,templates}/_bundled/*` 에서 파생해 모듈·플러그인이 올린 팔레트도 담고, 레이아웃에 짝이 없는 엔트리도 자기 계약(환경으로 갈리는 소스는 노드에도 같은 조건 · 실패용 기본값 금지)을 지키는지 잰다 | 모듈·플러그인도 팔레트 엔트리와 기본 데이터소스를 올린다. 모집단을 이 템플릿으로 한정하면 그 선언은 파일 자체가 검사 밖이고, 레이아웃과 데이터소스 id 가 다르면(홈은 `recent_posts`, 모듈 팔레트는 `latest_posts`) 짝 대조에서도 탈락해 같은 결함이 그대로 남는다 |
+| 편집기 capability 에 스타일 컨트롤을 선언하고 컴포넌트가 `style` prop 을 받지 않기 | `style?: React.CSSProperties` 를 선언하고 루트에 `style={style}` 로 내려 준다(`PopularSearches.tsx`, `src/components/overrides/sirsoft-board/LatestPosts.tsx`) | `styleProp` 으로 적용되는 컨트롤은 그 prop 으로만 내려온다 — 받지 않으면 운영자가 「폭」을 바꿔도 화면이 바뀌지 않고 이유도 나오지 않는다. 여백은 클래스로 적용돼 영향이 없어 더 알기 어렵다 |
 <!-- @intent END -->
 
 ## 7. 테스트 실행
@@ -228,9 +235,9 @@ PG 플러그인의 닫힘 보고(close-report)가 이 토큰으로 주문 소유
 | 종류 | 개수 | 위치 |
 |---|---|---|
 | PHPUnit | 0개 | — |
-| Vitest | 454개 | `vitest.config.ts` |
-| Playwright | 39개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 246개 | `tests/scenarios` |
+| Vitest | 488개 | `vitest.config.ts` |
+| Playwright | 41개 | `tests/Playwright` |
+| 시나리오 매니페스트 | 266개 | `tests/scenarios` |
 
 ```bash
 # Vitest (확장 디렉토리에서) (PowerShell)

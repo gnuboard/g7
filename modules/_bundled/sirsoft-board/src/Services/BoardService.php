@@ -8,6 +8,7 @@ use App\Contracts\Repositories\MenuRepositoryInterface;
 use App\Contracts\Repositories\RoleRepositoryInterface;
 use App\Contracts\Repositories\UserRepositoryInterface;
 use App\Enums\ExtensionOwnerType;
+use App\Enums\UserStatus;
 use App\Exceptions\PermissionEscalationException;
 use App\Extension\HookManager;
 use App\Extension\Traits\ClearsTemplateCaches;
@@ -15,6 +16,7 @@ use App\Helpers\PermissionHelper;
 use App\Models\Menu;
 use App\Models\Role;
 use App\Models\User;
+use App\Providers\AuthServiceProvider;
 use App\Repositories\Concerns\ResolvesSortSpec;
 use App\Services\MenuService;
 use App\Services\RoleService;
@@ -37,11 +39,13 @@ use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Repositories\Contracts\AttachmentRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\CommentRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\PostLinkRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Modules\Sirsoft\Board\Services\Concerns\ResolvesRowStorage;
 use Modules\Sirsoft\Board\Services\ContentMedia\BoardContentMediaService;
 use Modules\Sirsoft\Board\Support\BoardReadScope;
 use Modules\Sirsoft\Board\Support\PostQueryExtensions;
+use Modules\Sirsoft\Board\Support\PostThumbnailUrl;
 use Modules\Sirsoft\Board\Support\ReadHookContext;
 use Modules\Sirsoft\Board\Traits\FormatsBoardDate;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -94,6 +98,7 @@ class BoardService
      * @param  StorageInterface  $storage  스토리지 드라이버
      * @param  RoleRepositoryInterface  $roleRepository  코어 역할 리포지토리 (게시판별 역할 동기화용)
      * @param  UserRepositoryInterface  $userRepository  코어 사용자 리포지토리 (통계·UUID 변환용)
+     * @param  PostLinkRepositoryInterface  $postLinkRepository  글 링크 리포지토리 (게시판 영구 삭제 때 링크를 글보다 먼저 지움)
      */
     public function __construct(
         private BoardRepositoryInterface $boardRepository,
@@ -107,7 +112,8 @@ class BoardService
         private MenuRepositoryInterface $menuRepository,
         private StorageInterface $storage,
         private RoleRepositoryInterface $roleRepository,
-        private UserRepositoryInterface $userRepository
+        private UserRepositoryInterface $userRepository,
+        private PostLinkRepositoryInterface $postLinkRepository
     ) {}
 
     /**
@@ -202,6 +208,27 @@ class BoardService
 
         // 권한 스코프 접근 체크 (본인만/역할/전체)
         if ($checkScope && $board && ! PermissionHelper::checkScopeAccess($board, 'sirsoft-board.boards.read')) {
+            throw new AccessDeniedHttpException(__('auth.scope_denied'));
+        }
+
+        return $board;
+    }
+
+    /**
+     * 슬러그로 게시판을 찾되 수정 범위(`sirsoft-board.boards.update` 스코프)까지 확인합니다.
+     *
+     * 게시판 하나에 쓰기 동작(썸네일 비우기 등)을 할 때 쓴다 — `getBoardBySlug()` 는 읽기 범위만 본다.
+     *
+     * @param  string  $slug  게시판 슬러그
+     * @return Board|null 게시판 모델 (없으면 null)
+     *
+     * @throws AccessDeniedHttpException 읽기 또는 수정 범위 밖의 게시판인 경우
+     */
+    public function getBoardForUpdateBySlug(string $slug): ?Board
+    {
+        $board = $this->getBoardBySlug($slug);
+
+        if ($board && ! PermissionHelper::checkScopeAccess($board, 'sirsoft-board.boards.update')) {
             throw new AccessDeniedHttpException(__('auth.scope_denied'));
         }
 
@@ -366,6 +393,65 @@ class BoardService
     }
 
     /**
+     * 비회원이 읽을 수 있는 활성 게시판만 반환합니다 (열람자와 무관하게 **비회원 관점 고정**).
+     *
+     * 인증 없이 열리고 외부가 캐시·공유하는 산출물의 단일 기준이다 — 게시판 RSS 피드(게시판별·통합),
+     * 공개 사이트맵, 새글 모음의 비회원 축이 모두 이 집합을 본다. 「로그인한 사람이 열어도 같은
+     * 결과」가 계약이므로 `Auth::user()` 를 보지 않고 guest 역할의 권한만 판정한다 —
+     * `PermissionHelper::check()` 는 인자를 비우면 **현재 로그인 사용자**로 떨어지므로 쓰지 않는다.
+     *
+     * @return Collection<int, Board> 비회원이 `posts.read` 를 가진 활성 게시판 (표시 순서)
+     */
+    public function guestReadableActiveBoards(): Collection
+    {
+        return $this->getActiveBoards('display_order', 'asc')
+            ->filter(fn (Board $board) => AuthServiceProvider::checkGuestPermission(
+                "sirsoft-board.{$board->slug}.posts.read"
+            ) === true)
+            ->values();
+    }
+
+    /**
+     * 비회원이 읽을 수 있는 활성 게시판의 ID 목록을 반환합니다 (비회원 관점 고정).
+     *
+     * 공개 사이트맵처럼 게시판을 스트림으로 순회하면서 「이 게시판을 실어도 되는가」만 묻는 쪽이 쓴다 —
+     * 모델 컬렉션(`guestReadableActiveBoards()`)과 **같은 판정**을 쓰고 모양만 다르다.
+     *
+     * @return array<int, int> 비회원이 읽을 수 있는 활성 게시판 ID 배열
+     */
+    public function guestReadableActiveBoardIds(): array
+    {
+        return $this->guestReadableActiveBoards()
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * 호출자가 **관리자 화면 기준**으로 글을 읽을 수 있는 활성 게시판 ID 목록을 반환합니다.
+     *
+     * 관리자 대시보드 최신글이 쓴다 — 종전에는 게시판별 권한을 전혀 보지 않아
+     * `dashboard.view` 만 가진 위임 관리자가 `admin.posts.read` 없는 게시판의 글 제목과 작성자를
+     * 비밀글까지 보았다(전수조사 ①). 사용자 축(`posts.read`)이 아니라 관리 축
+     * (`admin.posts.read`)을 보는 이유는 대시보드가 관리자 화면이라는 것이다 — 사용자 축으로
+     * 재면 관리 권한이 없는 게시판 글이 관리 화면에 그대로 남는다.
+     *
+     * @return array<int, int> 관리자 축으로 읽을 수 있는 활성 게시판 ID 배열 (없으면 빈 배열)
+     */
+    public function adminReadableActiveBoardIds(): array
+    {
+        $user = Auth::user();
+
+        return $this->boardRepository->getActiveBoardsList()
+            ->filter(fn ($board) => PermissionHelper::check("sirsoft-board.{$board->slug}.admin.posts.read", $user))
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
+    }
+
+    /**
      * 메뉴용 경량 게시판 목록을 조회합니다.
      *
      * id, name, slug만 조회하며 posts COUNT 쿼리를 실행하지 않습니다.
@@ -438,10 +524,16 @@ class BoardService
     /**
      * 최근 게시글을 캐시와 함께 조회합니다.
      *
-     * @param  int  $limit  조회 개수
-     * @return array<int, array<string, mixed>> 결과 배열
+     * `$boardSlugs` 로 게시판을 좁히고, `$group` 으로 게시판별 묶음 응답을 고른다.
+     * 없는 slug 는 거부하지 않고 무시한다 — 게시판이 지워진 뒤에도 위젯이 오류 화면이 되지 않게.
+     * 전부 무시돼 대상이 0개면 빈 목록이다.
+     *
+     * @param  int  $limit  조회 개수 (묶음일 때는 게시판마다 이 수)
+     * @param  array<int, string>|null  $boardSlugs  조회 대상 게시판 slug (null 이면 활성 게시판 전체)
+     * @param  bool  $group  true 면 게시판별 묶음 구조로 돌려준다
+     * @return array<int, array<string, mixed>> 통합은 글 목록, 묶음은 `[{board, posts}]`
      */
-    public function getCachedRecentPosts(int $limit): array
+    public function getCachedRecentPosts(int $limit, ?array $boardSlugs = null, bool $group = false): array
     {
         $ttl = (int) g7_core_settings('cache.default_ttl', 86400);
 
@@ -452,23 +544,55 @@ class BoardService
         // 게시판 이름은 언어별 값이라 캐시를 언어마다 나눈다 — 키에 언어가 없으면 먼저 채운 언어의 이름이
         // 다른 언어 화면에 그대로 나갔다(2026-10-07 실측: 한국어 화면에 영어 게시판 이름·「10 minutes ago」).
         $locale = app()->getLocale();
-        $context = ReadHookContext::make(['limit' => $limit]);
+
+        // 지정한 slug 중 지금 존재하는 활성 게시판만 남긴다 — 없는 slug 는 무시한다.
+        $boardIds = null;
+        if ($boardSlugs !== null) {
+            $boardIds = $this->boardRepository->query()
+                ->where('is_active', true)
+                ->whereIn('slug', $boardSlugs)
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+
+            if ($boardIds === []) {
+                return [];
+            }
+        }
+
+        $context = ReadHookContext::make([
+            'limit' => $limit,
+            'boards' => $boardSlugs,
+            'group' => $group,
+        ]);
 
         HookManager::doAction('sirsoft-board.post.before_recent_list', $context);
 
-        // 키의 v3 는 항목에 작성자 표식(`_author` — 표시 이름을 꺼낸 뒤 계산하기 위한 값)을 담기 전의 캐시를 다시 읽지 않기 위한 것이다.
-        // 확장이 최근 게시글을 사람·언어마다 좁히면 그 축(filter_list_cache_variant)이 키 끝에 붙는다 — 없으면 키는 그대로
-        $posts = $this->cache->remember(
-            "recent_posts_v3_{$limit}_{$locale}".PostQueryExtensions::cacheSuffix('recent'),
-            fn () => $this->rawRecentPosts($limit),
+        // 캐시 키 축: 게시판 묶음 해시 · 묶음 여부 · 개수 · 언어.
+        // v4 는 응답에 썸네일 재료가 붙어 모양이 바뀐 캐시다 — 모듈 업데이트는 이 캐시를 비우지 않으므로
+        // 키를 그대로 두면 TTL 동안 썸네일 없는 옛 값이 응답된다(v3 는 작성자 표식 도입 때의 축).
+        // 확장이 최근 게시글을 사람·언어마다 좁히면 그 축(filter_list_cache_variant)이 키 끝에 붙는다.
+        $boardsHash = $boardIds === null ? 'all' : substr(md5(implode(',', $this->sortedInts($boardIds))), 0, 12);
+        $groupKey = $group ? 'g1' : 'g0';
+
+        $cached = $this->cache->remember(
+            "recent_posts_v4_{$boardsHash}_{$groupKey}_{$limit}_{$locale}".PostQueryExtensions::cacheSuffix('recent'),
+            fn () => $this->rawRecentPosts($limit, $boardIds, $group),
             $ttl,
             tags: ['board-posts']
         );
 
-        // 작성자 이름은 캐시에 담지 않는다. 꺼낸 뒤 지금의 표시 이름 설정과 회원 값으로 계산한다.
-        $posts = $this->fillAuthorNames($this->refreshCachedPostTimes(
-            $this->filterItemsByBoardReadPermission($posts, 'board_slug', fn (array $item) => $item['_owner_id'] ?? null)
-        ));
+        // 묶음은 글을 거른 **뒤** 빈 묶음을 걷는다 — 캐시는 사람과 무관한 안전집합이라 열람 권한
+        // 없는 게시판의 묶음까지 들고 있다. 글만 거르고 묶음을 남기면 `posts: []` 와 함께 게시판
+        // 이름·slug 가 나가, 비회원에게 「이 사이트에 어떤 비회원 전용 게시판이 있는가」가 샌다
+        // (수정 후 실측 A-T4: 비회원 묶음 39개 중 읽을 수 없는 게시판 6개가 이름만 노출됐다).
+        // 글이 0건인 공개 게시판도 같은 규칙으로 걷는다 — 보일 것이 없는 묶음은 빈 상자다.
+        $posts = $group
+            ? array_values(array_filter(array_map(fn (array $bundle) => [
+                'board' => $bundle['board'],
+                'posts' => $this->presentRecentPosts($bundle['posts'] ?? [], $limit),
+            ], $cached), static fn (array $bundle): bool => $bundle['posts'] !== []))
+            : $this->presentRecentPosts($cached, $limit);
 
         // 결과 훅은 캐시 뒤·호출자 권한 필터 뒤에 발행한다 — 리스너는 이미 걸러진 목록을 받는다
         $posts = HookManager::applyFilters('sirsoft-board.post.filter_recent_list_result', $posts, $context);
@@ -476,6 +600,60 @@ class BoardService
         HookManager::doAction('sirsoft-board.post.after_recent_list', $posts, $context);
 
         return $posts;
+    }
+
+    /**
+     * 캐시에서 꺼낸 최근글 항목을 응답용으로 다듬습니다.
+     *
+     * 순서가 규칙이다 — 권한·스코프 필터 → 날짜·New 다시 계산 → 작성자 이름 채우기 →
+     * 썸네일 URL 조립 → 요청 개수로 자르기. 저장소가 권한 필터 몫까지 더 뽑아 두므로
+     * 자르기는 반드시 필터 **뒤**에 와야 요청 개수가 채워진다.
+     *
+     * @param  array<int, array<string, mixed>>  $items  캐시에서 꺼낸 항목 목록
+     * @param  int  $limit  요청 개수
+     * @return array<int, array<string, mixed>> 응답용 항목 목록
+     */
+    private function presentRecentPosts(array $items, int $limit): array
+    {
+        $items = $this->fillAuthorNames($this->refreshCachedPostTimes(
+            $this->filterItemsByBoardReadPermission($items, 'board_slug', fn (array $item) => $item['_owner_id'] ?? null)
+        ));
+
+        $items = array_map(function (array $item) {
+            $marker = $item['_thumbnail'] ?? [];
+            unset($item['_thumbnail']);
+
+            // 보호 글(비밀글·블라인드 글)은 이 목록에서 썸네일을 내보내지 않는다 — 열람 권한 판정은
+            // 글 하나하나의 비밀번호·스레드 경로까지 보는 요청 단위 판정이라 공용 목록에서는 재지 않는다.
+            // 제목은 공개 정책대로 그대로 보이고(2026-02-04), 값만 null 이다.
+            $item['thumbnail_url'] = PostThumbnailUrl::resolve(
+                $item['board_slug'] ?? null,
+                (bool) ($marker['protected'] ?? false),
+                viewerMayView: false,
+                attachmentHash: $marker['hash'] ?? null,
+                contentThumbnailUrl: $marker['content_url'] ?? null
+            );
+
+            return $item;
+        }, $items);
+
+        return array_slice($items, 0, $limit);
+    }
+
+    /**
+     * 정수 배열을 오름차순으로 정렬해 돌려줍니다.
+     *
+     * 캐시 키의 게시판 묶음 해시는 순서에 흔들리지 않아야 한다 — 같은 게시판 집합을 다른 순서로
+     * 보낸 요청이 키를 쪼개면 캐시 적중률이 떨어진다.
+     *
+     * @param  array<int, int>  $values  정수 배열
+     * @return array<int, int> 정렬된 배열
+     */
+    private function sortedInts(array $values): array
+    {
+        sort($values);
+
+        return array_values($values);
     }
 
     /**
@@ -644,16 +822,31 @@ class BoardService
         $boardManagerIds = $data['board_manager_ids'] ?? null;
         $boardStepIds = $data['board_step_ids'] ?? null;
         $addToMenu = (bool) ($data['add_to_menu'] ?? false);
-        unset($data['permissions'], $data['board_manager_ids'], $data['board_step_ids'], $data['add_to_menu']);
+        // 복사로 만드는 게시판이면 원본 번호 — 설정 컬럼은 폼이 그대로 실어 오지만 양식은 별도 표라
+        // 행을 새로 만들어 복제해야 한다
+        $copyFromBoardId = isset($data['copy_from_board_id']) ? (int) $data['copy_from_board_id'] : null;
+        unset($data['permissions'], $data['board_manager_ids'], $data['board_step_ids'], $data['add_to_menu'], $data['copy_from_board_id']);
 
         // 게시판·역할·권한·담당자 지정을 한 트랜잭션으로 묶는다 — 권한 설정이나 담당자 지정이 권한
         // 상한에 걸려 거부되면 그 앞에서 만든 게시판·역할·권한까지 함께 되돌려야 반쪽 게시판이
         // 남지 않는다.
-        $board = DB::transaction(function () use ($data, $permissions, $boardManagerIds, $boardStepIds) {
+        $board = DB::transaction(function () use ($data, $permissions, $boardManagerIds, $boardStepIds, $copyFromBoardId) {
             // 새 게시판(복사본 포함)은 표시 순서의 맨 끝에 붙는다
             $data['display_order'] = $this->boardRepository->nextDisplayOrder();
 
-            return $this->createBoardWithRolesAndPermissions($data, $permissions, $boardManagerIds, $boardStepIds);
+            $created = $this->createBoardWithRolesAndPermissions($data, $permissions, $boardManagerIds, $boardStepIds);
+
+            // 복사본이면 원본의 글쓰기 양식을 새 행으로 복제한다(원본과 독립). 같은 트랜잭션 안에
+            // 둬 양식 복제가 실패하면 게시판 생성도 함께 되돌아간다.
+            if ($copyFromBoardId !== null) {
+                $source = $this->boardRepository->find($copyFromBoardId);
+
+                if ($source) {
+                    app(PostTemplateService::class)->copyTo($source, $created);
+                }
+            }
+
+            return $created;
         });
 
         // After 훅 - 후처리, 알림, 캐시 등
@@ -896,6 +1089,13 @@ class BoardService
                 $guestFields->purgeMany(GuestAuthorFields::OWNER_POST, $postIds);
             });
 
+            // 글 링크는 DB CASCADE 에 기대지 않고 글보다 먼저 링크 저장소로 지운다
+            $this->postLinkRepository->deleteByBoardId($board->id);
+
+            // 글쓰기 양식도 마이그레이션의 FK CASCADE 에 기대지 않고 명시로 지운다 —
+            // CASCADE 는 안전망이고, 어느 지점이 자식 행을 지우는지는 코드에서 읽혀야 한다
+            app(PostTemplateService::class)->deleteByBoardId($board->id);
+
             $this->postRepository->forceDeleteByBoardId($board->id);
 
             // 3. 게시판 권한 삭제 (그누보드7 규정: detach 후 삭제)
@@ -956,6 +1156,10 @@ class BoardService
 
         // slug는 copy 붙여서 (사용자가 변경 필요함)
         $copyData['slug'] = $copyData['slug'].'-copy';
+
+        // 원본 번호 — 저장할 때 글쓰기 양식을 복제하는 데 쓴다. 설정 컬럼은 이 배열에 그대로 실려
+        // 폼이 돌려보내지만, 양식은 별도 표라 번호 없이는 어느 게시판의 양식인지 알 수 없다
+        $copyData['copy_from_board_id'] = $originalBoard->id;
 
         // 이름에 (copy) 표시 (배열일 때만 처리)
         $nameValue = $originalBoard->name;
@@ -1529,24 +1733,37 @@ class BoardService
     /**
      * 최근 게시글을 조회합니다. (UNION)
      *
+     * 캐시를 쓰지 않는 단건 조회 경로입니다. 저장소가 돌려주는 캐시 모양에는 응답에 실어선 안 되는
+     * 표식(첨부 해시·보호 여부·작성자 번호·원시 시각)이 들어 있으므로, 공개 경로와 **같은 마무리**
+     * (열람 권한 필터 → 날짜·New → 작성자 이름 → 썸네일 주소 조립 → 자르기)를 거쳐 돌려줍니다.
+     * 종전에는 작성자 이름만 채워 그 표식을 그대로 내보냈고, 저장소가 권한 필터 몫으로 요청의 3배
+     * (최대 150건)를 뽑기 때문에 `$limit` 보다 많은 건수가 나갔습니다(앞선 검증에서 고침).
+     *
+     * @deprecated 캐시와 게시판 지정·묶음을 함께 쓰는 {@see self::getCachedRecentPosts()} 를 쓰세요.
+     *             이 메서드는 이미 출시된 판의 공개 표면이라 마이너에서 지우지 않습니다.
+     *
      * @param  int  $limit  조회 개수
      * @return array<int, array<string, mixed>> 결과 배열
      */
     public function getRecentPosts(int $limit): array
     {
-        return $this->fillAuthorNames($this->rawRecentPosts($limit));
+        return $this->presentRecentPosts($this->rawRecentPosts($limit), $limit);
     }
 
     /**
      * 최근 게시글을 작성자 이름을 채우지 않은 채 조회합니다 (캐시에 담는 모양).
      *
-     * @param  int  $limit  조회 개수
+     * @param  int  $limit  조회 개수 (묶음일 때는 게시판마다 이 수)
+     * @param  array<int, int>|null  $boardIds  조회 대상 게시판 ID (null 이면 활성 게시판 전체)
+     * @param  bool  $group  true 면 게시판별 묶음 구조
      * @return array<int, array<string, mixed>> 결과 배열 (항목마다 작성자 표식 `_author`)
      */
-    private function rawRecentPosts(int $limit): array
+    private function rawRecentPosts(int $limit, ?array $boardIds = null, bool $group = false): array
     {
         return $this->boardRepository->getRecentPosts(
             $limit,
+            $boardIds,
+            $group,
             PostQueryExtensions::collect(['recent'], ['audience' => 'user'])
         );
     }
@@ -1573,7 +1790,8 @@ class BoardService
 
         $users = $userIds === []
             ? collect()
-            : $this->userRepository->queryByIds(array_keys($userIds))->get(User::DISPLAY_COLUMNS)->keyBy('id');
+            // 공개 여부(코어 7.2.2)도 함께 읽는다 — 이름 메뉴가 [프로필 보기]·[작성 글]을 숨길지 정한다.
+            : $this->userRepository->queryByIds(array_keys($userIds))->get([...User::DISPLAY_COLUMNS, 'profile_public'])->keyBy('id');
 
         $displayNames = app(BoardDisplayNames::class);
         $displayNames->preload($users, BoardDisplayNames::AREA_POSTS, $board);
@@ -1596,6 +1814,13 @@ class BoardService
 
             if (is_array($item['author'] ?? null)) {
                 $item['author']['name'] = $name;
+                // 회원 작성자의 uuid·공개 여부를 응답 시점에 채운다(캐시 배열에는 없다). uuid 가 없으면 화면이
+                // 「계정이 지워진 회원」으로 보고 모든 작성자를 「탈퇴한 사용자」로 그렸다.
+                $member = $userId !== null ? $users->get((int) $userId) : null;
+                $item['author']['uuid'] = $member?->uuid;
+                $item['author']['profile_public'] = $member !== null
+                    && ($item['author']['status'] ?? null) !== UserStatus::Withdrawn->value
+                    && $member->profile_public !== false;
             } else {
                 $item['author_name'] = $name;
             }
@@ -1851,12 +2076,19 @@ class BoardService
     /**
      * 활성화된 게시판 목록을 조회합니다 (통합 검색용).
      *
+     * 게시판 설정 「사이트 통합검색에 포함」(`use_search`)이 꺼진 게시판은 뺀다 — 거르는 자리는
+     * **저장소가 아니라 이 서비스**다. 저장소 메서드는 공개 프로필의 작성글 목록 같은
+     * 통합검색과 무관한 화면과 공유되므로, 거기에 넣으면 범위 밖 화면이 조용히 바뀐다.
+     * `board_slug` 로 그 게시판을 직접 지목한 요청도 여기서 함께 빠진다.
+     *
      * @param  string|null  $slug  특정 게시판 슬러그 (null이면 전체)
-     * @return Collection 활성 게시판 컬렉션
+     * @return Collection 활성 게시판 컬렉션 (통합검색 제외 게시판 제외)
      */
     public function getActiveBoardsForSearch(?string $slug = null): Collection
     {
-        return $this->boardRepository->getActiveBoards($slug);
+        return $this->boardRepository->getActiveBoards($slug)
+            ->filter(fn ($board) => (bool) ($board->use_search ?? true))
+            ->values();
     }
 
     /**
@@ -1866,12 +2098,17 @@ class BoardService
      * 통합 검색 필터 드롭다운(available_boards)이 열람 불가 게시판까지 노출하지 않도록,
      * 검색 결과 필터와 동일한 게이트를 목록 구성에도 적용한다.
      *
+     * 「사이트 통합검색에 포함」(`use_search`)이 꺼진 게시판도 함께 뺀다 — 결과에서만 빼고
+     * 드롭다운에 남기면 운영자가 고를 수는 있는데 결과가 늘 0건인 항목이 된다.
+     * 저장소 메서드(`getActiveBoardsList`)는 공개 프로필과 공유되므로 건드리지 않는다.
+     *
      * @param  User|null  $user  기준 사용자 (null 이면 현재 인증 사용자 또는 guest)
      * @return array<int, array{slug: string, name: string}> 활성 게시판 목록
      */
     public function getActiveBoardsListForFilter(?User $user = null): array
     {
         return $this->boardRepository->getActiveBoardsList()
+            ->filter(fn ($board) => (bool) ($board->use_search ?? true))
             ->filter(fn ($board) => PermissionHelper::check("sirsoft-board.{$board->slug}.posts.read", $user))
             ->map(fn ($board) => [
                 'slug' => $board->slug,

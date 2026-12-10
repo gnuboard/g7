@@ -122,9 +122,9 @@
                             "if": "{pageEnabled|defaultCopyrightText|copyrightText}",
                             "children": [
                                 { "tag": "h4", "content": "$t:footer.info" },
-                                { "tag": "a", "attrs": { "href": "/page/about" }, "content": "$t:footer.about" },
-                                { "tag": "a", "attrs": { "href": "/page/faq" }, "content": "$t:footer.faq" },
-                                { "tag": "a", "attrs": { "href": "/page/contact" }, "content": "$t:footer.contact" }
+                                { "tag": "a", "attrs": { "href": "{documentLinks.about}" }, "content": "$t:footer.about", "if": "{documentLinks.about}" },
+                                { "tag": "a", "attrs": { "href": "{documentLinks.faq}" }, "content": "$t:footer.faq", "if": "{documentLinks.faq}" },
+                                { "tag": "a", "attrs": { "href": "{documentLinks.contact}" }, "content": "$t:footer.contact", "if": "{documentLinks.contact}" }
                             ]
                         },
                         {
@@ -132,9 +132,9 @@
                             "if": "{pageEnabled|defaultCopyrightText|copyrightText}",
                             "children": [
                                 { "tag": "h4", "content": "$t:footer.policy" },
-                                { "tag": "a", "attrs": { "href": "/page/terms" }, "content": "$t:footer.terms" },
-                                { "tag": "a", "attrs": { "href": "/page/privacy" }, "content": "$t:footer.privacy" },
-                                { "tag": "a", "attrs": { "href": "/page/refund" }, "content": "$t:footer.refund" }
+                                { "tag": "a", "attrs": { "href": "{documentLinks.terms}" }, "content": "$t:footer.terms", "if": "{documentLinks.terms}" },
+                                { "tag": "a", "attrs": { "href": "{documentLinks.privacy}" }, "content": "$t:footer.privacy", "if": "{documentLinks.privacy}" },
+                                { "tag": "a", "attrs": { "href": "{documentLinks.refund}" }, "content": "$t:footer.refund", "if": "{documentLinks.refund}" }
                             ]
                         }
                     ]

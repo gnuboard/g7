@@ -999,9 +999,8 @@ describe('게시판 — 흐림 래퍼가 배치 행의 자식 모양을 갈래�
    * 분기 없는 값 노드 자체)에 둔다.
    */
   /** 배치 행 자식인 흐림 분기 노드로 남겨 둔 자리 — [`파일#노드`, 사유] (같은 표기가 여럿이면 그 수만큼) */
-  const BLUR_BRANCH_ALLOW: Array<[string, string]> = [
-    ['resources/layouts/admin/partials/admin_board_reports_detail/_card_report_info.json#Span', '짝 갈래가 없는 신고 수 배지 — 받은 뒤 나타나는 것이 의도이고, 흐림은 신고자 목록을 다시 받는 동안 수를 흐린다'],
-  ];
+  // 신고 상세 신고 수 배지는 조건(바깥 span)과 흐림(안쪽 배지)을 나눠 목록에서 뺐다
+  const BLUR_BRANCH_ALLOW: Array<[string, string]> = [];
 
   /**
    * @scenario load_state=loading

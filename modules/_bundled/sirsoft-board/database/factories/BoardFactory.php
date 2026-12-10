@@ -48,7 +48,25 @@ class BoardFactory extends Factory
             'use_comment_reaction' => true,
             'active_reaction_types' => ['like'],
             'reply_delete_policy' => 'cascade',
+            // 답변 순서·댓글 수 잠금·IP 표시·검색 포함 — 마이그레이션 DB 기본값과 같은 값.
+            // 빠뜨리면 팩토리로 만든 게시판이 NULL 을 들고 있어 기존 시험이 깨진다.
+            'reply_order' => 'oldest',
+            'comment_lock_modify_count' => 0,
+            'comment_lock_delete_count' => 0,
+            'use_list_view' => false,
+            'use_signature' => false,
+            'content_tail' => null,
+            'use_ip_view' => false,
+            'ip_view_mask_octets' => 2,
+            'ip_view_targets' => ['post', 'reply', 'comment'],
+            // 기본 true — 기존 모든 활성 게시판이 통합검색 대상이던 동작을 유지한다.
+            'use_search' => true,
+            'allow_post_template_choice' => false,
             'secret_reply_visibility' => 'thread_path',
+            'new_secret_visibility' => 'title',
+            'use_rss' => false,
+            'rss_include_content' => false,
+            'rss_item_count' => 30,
             'use_file_upload' => false,
             'max_file_size' => 10, // 10MB
             'max_file_count' => 5,

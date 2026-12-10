@@ -662,6 +662,16 @@
             "default": true,
             "description": "페이지 모듈 활성 여부 — false 면 기본 링크 그룹에서 정보·정책 묶음을 뺀다(linkGroups 를 직접 넘기면 무관)"
           },
+          "documentLinks": {
+            "type": "object",
+            "required": false,
+            "description": "정보·정책 묶음의 문서 주소 — 키 about·faq·contact·terms·privacy·refund. 템플릿 설정 documents 값을 넘긴다. 키가 없으면 기본 주소(/page/{키}), 빈 문자열이면 그 줄을 그리지 않는다(linkGroups 를 직접 넘기면 무관)"
+          },
+          "documentAvailability": {
+            "type": "object",
+            "required": false,
+            "description": "문서 가용 여부 — 페이지 모듈 가용 여부 응답의 items(주소 → 참거짓). false 인 주소의 줄만 그리지 않고, 값이 없으면 모두 그린다. 줄이 모두 빠진 묶음은 제목도 그리지 않는다"
+          },
           "className": {
             "type": "string",
             "required": false,
@@ -894,6 +904,23 @@
             "type": "string",
             "required": false,
             "description": "사용자 정의 클래스"
+          },
+          "enableDescription": {
+            "type": "boolean",
+            "required": false,
+            "default": false,
+            "description": "항목마다 한 줄 설명 칸. 켜면 onFilesChange·업로드 신호 결과(uploadedAttachments·existingFiles·allFiles)의 각 항목에 description(앞뒤 공백 제거, 비면 null)을 싣는다. 처음 값은 initialFiles[i].description, 업로드가 끝나면 대기 파일의 설명을 올라간 첨부로 옮긴다"
+          },
+          "descriptionMaxLength": {
+            "type": "number",
+            "required": false,
+            "default": 255,
+            "description": "설명 한 건의 글자 수 상한 (입력칸 maxLength)"
+          },
+          "descriptionPlaceholder": {
+            "type": "string",
+            "required": false,
+            "description": "설명 칸 안내 문구 (기본: 다국어 attachment.description_placeholder)"
           }
         }
       },
@@ -1383,6 +1410,52 @@
         }
       },
       {
+        "name": "PopularSearches",
+        "type": "composite",
+        "description": "인기검색어 목록 — 순수 표시 컴포넌트, 데이터는 레이아웃 데이터소스(공개 인기검색어 API)가 넘긴다",
+        "path": "src/components/composite/PopularSearches.tsx",
+        "autoBinding": false,
+        "props": {
+          "terms": {
+            "type": "array",
+            "required": false,
+            "description": "검색어 목록 [{keyword, count}] — 많이 찾은 순"
+          },
+          "period": {
+            "type": "string",
+            "required": false,
+            "description": "표시용 기간 이름 (레이아웃이 번역해 넘긴다)"
+          },
+          "showCount": {
+            "type": "boolean",
+            "required": false,
+            "default": true,
+            "description": "횟수를 함께 보일지"
+          },
+          "linkToSearch": {
+            "type": "boolean",
+            "required": false,
+            "default": true,
+            "description": "누르면 검색 결과(/search?q=)로 갈지"
+          },
+          "emptyText": {
+            "type": "string",
+            "required": false,
+            "description": "0건일 때 보일 문구"
+          },
+          "labels": {
+            "type": "object",
+            "required": false,
+            "description": "항목 라벨 { title, rank, count }"
+          },
+          "className": {
+            "type": "string",
+            "required": false,
+            "description": "사용자 정의 클래스"
+          }
+        }
+      },
+      {
         "name": "UserInfo",
         "type": "composite",
         "description": "사용자 정보 표시 및 드롭다운 메뉴 (이름, 서브텍스트, 프로필 링크, 비회원 배지)",
@@ -1436,7 +1509,7 @@
           "author": {
             "type": "object",
             "required": false,
-            "description": "작성자 객체 (name/id/is_guest/status 를 일괄 전달). 개별 props 가 우선"
+            "description": "작성자 객체 (name/id/is_guest/status/profile_public 을 일괄 전달). 개별 props 가 우선. profile_public 이 false 면 기본 메뉴의 프로필 보기·작성 글을 숨긴다"
           },
           "subTextTitle": {
             "type": "string",
@@ -1515,6 +1588,12 @@
             "type": "object",
             "required": false,
             "description": "DOMPurify 설정 객체"
+          },
+          "ugcLinks": {
+            "type": "boolean",
+            "required": false,
+            "default": false,
+            "description": "회원 작성 본문 링크 rel 재지정 (isHtml=true). 다른 호스트 http(s) → noopener noreferrer nofollow ugc(작성자 rel 덮어씀), 같은 호스트·상대 주소 → 작성자 rel 제거(target=_blank 면 noopener noreferrer). 같은 호스트 판정은 window.location.host. 운영자 본문(페이지·상품 상세·약관)에는 켜지 않는다"
           },
           "className": {
             "type": "string",
@@ -1599,7 +1678,9 @@
         "type": "composite",
         "description": "모달 다이얼로그 (ESC 키 닫기, 포커스 트랩, 오버레이 클릭 닫기)",
         "path": "src/components/composite/Modal.tsx",
-        "skipBindingKeys": ["footer"],
+        "skipBindingKeys": [
+          "footer"
+        ],
         "props": {
           "closeOnBackdropClick": {
             "type": "boolean",
@@ -1786,11 +1867,22 @@
             "default": "image/*",
             "description": "허용 파일 타입"
           },
+          "maxSizeKb": {
+            "type": "number",
+            "required": false,
+            "default": 2048,
+            "description": "최대 파일 크기 (KB). 사이트 설정 member.avatar_max_size_kb 를 넘긴다 — 넘으면 요청 전에 막고 문구는 KB·MB 로 보인다"
+          },
           "maxSize": {
             "type": "number",
             "required": false,
-            "default": 5,
-            "description": "최대 파일 크기 (MB)"
+            "description": "(옛 prop) 최대 파일 크기 (MB). maxSizeKb 가 없을 때만 쓴다"
+          },
+          "canUpload": {
+            "type": "boolean",
+            "required": false,
+            "default": true,
+            "description": "업로드 권한 여부 (본인 응답 can_upload_avatar). false 면 올리기·바꾸기 단추를 숨기고 지우기만 보인다"
           },
           "readOnly": {
             "type": "boolean",
@@ -2245,5 +2337,14 @@
         }
       }
     ]
-  }
+  },
+  "overrides": [
+    {
+      "target": "sirsoft-board",
+      "name": "LatestPosts",
+      "type": "composite",
+      "path": "templates/_bundled/sirsoft-basic/src/components/overrides/sirsoft-board/LatestPosts.tsx",
+      "description": "최신글 — 게시판 모듈 컴포넌트를 이 템플릿의 디자인 토큰으로 대체한 판본. props 계약은 모듈 판본과 같다."
+    }
+  ]
 }

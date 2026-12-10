@@ -36,7 +36,7 @@
 | lock_state | query | string | 아니오 | `all`, `locked`, `unlocked` | 계정 잠금 (locked = 영구 잠금 또는 해제 시각이 미래) |
 | start_date | query | date | 아니오 | — | 가입일 시작 (그날 0시부터) |
 | end_date | query | date | 아니오 | ≥ start_date | 가입일 종료 (그날 끝까지 포함) |
-| date_filter | query | string | 아니오 | `all`, `week`, `month`, `custom` | 가입 기간 프리셋 (all: 전체, week: 최근 1주, month: 최근 1개월, custom: start_date/end_date 로 직접 지정). week·month 의 기본 기간은 보는 사람 시간대의 오늘로 끝난다 |
+| date_filter | query | string | 아니오 | `all`, `week`, `month`, `custom` | 가입 기간 프리셋 (all: 전체, week: 이번 주, month: 이번 달, custom: start_date/end_date 로 직접 지정). week 는 보는 사람 시간대의 이번 주 월요일 ~ 오늘, month 는 이번 달 1일 ~ 오늘(달력 기준) |
 | last_login_start | query | date | 아니오 | — | 최근 로그인 시작 |
 | last_login_end | query | date | 아니오 | ≥ last_login_start | 최근 로그인 종료 |
 | never_logged_in | query | boolean | 아니오 | `true`, `false`, `1`, `0` | 로그인 이력이 없는 회원만 (참이면 최근 로그인 기간은 무시) |
@@ -196,7 +196,12 @@ HTTP/1.1 200
             "users_this_week": 82,
             "users_this_month": 82,
             "users_today": 70,
-            "active_users_this_week": 3
+            "active_users_this_week": 3,
+            "periods": {
+                "today": {"start_date": "2026-11-28", "end_date": "2026-11-28"},
+                "week": {"start_date": "2026-11-23", "end_date": "2026-11-28"},
+                "month": {"start_date": "2026-11-01", "end_date": "2026-11-28"}
+            }
         },
         "abilities": {
             "can_create": true,
@@ -1097,10 +1102,11 @@ _단건 응답: `data` 객체의 필드._
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
 | total_users | integer | `82` | 전체 사용자 수 (통계 객체는 count/추이 포함) |
-| users_this_week | integer | `82` | 이번 주 신규 가입자 수 |
-| users_this_month | integer | `82` | 이번 달 신규 가입자 수 |
+| users_this_week | integer | `82` | 이번 주 신규 가입자 수 — 사이트 표준시 이번 주 월요일 0시부터 |
+| users_this_month | integer | `82` | 이번 달 신규 가입자 수 — 사이트 표준시 이번 달 1일 0시부터 |
 | users_today | integer | `70` | 오늘 신규 가입자 수 (보는 사람의 시간대로 오늘) |
-| active_users_this_week | integer | `3` | 이번 주 활동(로그인) 사용자 수 |
+| active_users_this_week | integer | `3` | 이번 주 활동(로그인) 사용자 수 — 사이트 표준시 이번 주 월요일 0시부터 |
+| periods | object | `{"today":{"start_date":"2026-11-28","end_date":"2026-11-28"},…}` | 위 수가 가리키는 기간을 회원 목록 필터 값(Y-m-d)으로 — `today`(보는 사람의 오늘)·`week`(사이트 표준시 이번 주 월요일 ~ 오늘)·`month`(이번 달 1일 ~ 오늘). 화면 요약 칸을 누르면 이 값으로 `start_date`/`end_date`·`last_login_start`/`last_login_end` 를 건다 |
 | language_distribution | object | `{"ko":82}` | 언어별 사용자 분포 (언어 코드 => 사용자 수) |
 
 **응답 예시**
@@ -1119,6 +1125,11 @@ HTTP/1.1 200
         "users_this_month": 82,
         "users_today": 70,
         "active_users_this_week": 3,
+        "periods": {
+            "today": {"start_date": "2026-11-28", "end_date": "2026-11-28"},
+            "week": {"start_date": "2026-11-23", "end_date": "2026-11-28"},
+            "month": {"start_date": "2026-11-01", "end_date": "2026-11-28"}
+        },
         "language_distribution": {
             "ko": 82
         }
@@ -1238,6 +1249,9 @@ _단건 응답: `data` 객체의 필드._
 | display_name | string\|null | `길동이` | 다른 회원에게 보이는 이름(사이트 기본 영역). `name`, `nickname` 은 원본 그대로이고 이 값이 더해진다 |
 | display_name_kind | string\|null | `nickname` | 회원이 고른 표시 이름 종류. 고르지 않았으면 null (회원 기본 종류로 보인다) |
 | can_choose_display_name | boolean | `true` | 표시 이름 종류를 직접 고를 수 있는지 (권한 `core.profile.display_name.choose` 가 있고 운영자가 허용한 종류가 둘 이상) |
+| profile_public | boolean | `true` | 회원이 고른 프로필 공개 여부(7.2.2). false 면 다른 사람에게 공개 프로필과 작성 글 모아보기가 가려진다. 관리자 회원 상세에서는 읽기 전용이다 |
+| profile_public_next_changeable_at | string\|null | `null` | 공개 여부를 다시 바꿀 수 있는 시각(ISO 8601). 재변경 기간(환경설정 > 회원 > 프로필 공개) 안이면 그 시각, 지금 바꿀 수 있으면 null |
+| can_upload_avatar | boolean | `true` | 프로필 이미지를 올릴 수 있는지 (역할 권한 `core.profile.avatar.upload`, 7.2.2). false 여도 지우기는 된다 |
 | email | string | `admin@example.com` | 이메일 주소 |
 | avatar | null | `null` | 프로필 아바타 이미지 URL (미설정 시 null) |
 | language | string | `ko` | 사용자 언어 설정 (ko: 한국어, en: 영어) |
@@ -1841,7 +1855,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.public.users.profile -->
 - **라우트명**: `api.public.users.profile`
 - **컨트롤러**: `App\Http\Controllers\Api\Public\PublicProfileController@show`
-- **인증/권한**: 공개 (인증 불필요)
+- **인증/권한**: 공개 (인증 불필요, `optional.sanctum` — Bearer 토큰이 있으면 보는 사람을 판정한다)
 
 **요청 파라미터**
 
@@ -1871,6 +1885,8 @@ _단건 응답: `data` 객체의 필드._
 | bio | null | `null` | 자기소개 |
 | created_at | string | `2026-07-30` | 생성 일시 |
 | is_withdrawn | boolean | `false` | withdrawn 여부 |
+| is_private | boolean | `false` | 회원이 프로필을 비공개로 골랐고 보는 사람이 본인이 아니면 true(7.2.2). 이때 `avatar`, `bio`, `created_at` 은 null, `fields` 는 빈 배열이고 이름, uuid, 상태만 보인다. 관리자도 이 공개 경로에서는 남과 같이 본다. 탈퇴 회원은 false |
+| fields | array | `[{"key":"job","label":"직업","type":"text","value_display":"개발자"}]` | 공개 회원 항목(7.2.2). 운영자가 「공개 프로필 노출」을 켠 사용 중인 항목 가운데 관리자 전용이 아닌 항목만, 항목 순서대로, 값이 빈 항목은 빼고 싣는다. 원소는 `key`(항목 키), `label`(항목 이름, 요청 언어), `type`(항목 유형), `value_display`(유형의 보기용 문자열). 이미지 항목(`type` 이 `image`)은 `files` 를 더 싣는다 — 원소는 `name`(파일 이름), `url`(누구나 열 수 있는 첨부 주소), `mime_type`, `size`(바이트), `is_image`(화면에 이미지로 그려도 되는지). 파일 항목(`file`)은 남이 내려받을 수 없어 `files` 없이 파일 이름 글자만 싣는다. 비공개, 탈퇴, 소개를 가리는 상태(inactive, blocked)이면 빈 배열 |
 
 **응답 예시**
 
@@ -1890,7 +1906,16 @@ HTTP/1.1 200
         "avatar": null,
         "bio": null,
         "created_at": "2026-07-30",
-        "is_withdrawn": false
+        "is_withdrawn": false,
+        "is_private": false,
+        "fields": [
+            {
+                "key": "job",
+                "label": "직업",
+                "type": "text",
+                "value_display": "개발자"
+            }
+        ]
     }
 }
 ```
@@ -1911,6 +1936,8 @@ HTTP/1.1 200
 **설명**
 
 타인의 공개 프로필을 인증 없이 조회합니다(경로 파라미터는 UUID 로 바인딩, `users/show.g7.html` 이 소비). 사용자 상태에 따라 노출 필드가 달라진다 — active 는 name/avatar/bio/created_at 전체, inactive 는 bio 를 제외, blocked 는 avatar/bio/created_at 를 모두 제외한다. withdrawn 사용자는 이름을 익명 표기로 대체하고 `is_withdrawn=true` 로 반환하며, 미존재 사용자는 404(`user.not_found`)를 반환한다. 게시글 통계는 게시판 모듈 API 로 별도 조회한다.
+
+7.2.2 부터 회원이 내 정보 수정에서 프로필 공개를 끌 수 있다(`users.profile_public`). 비공개 회원을 본인이 아닌 사람이 조회하면 200 으로 이름, uuid, 상태만 주고 `avatar`, `bio`, `created_at` 은 null, `fields` 는 빈 배열, `is_private` 은 true 다. 라우트에 `optional.sanctum` 이 붙어 있어 본인이 토큰을 실어 보내면 비공개여도 전부 보인다(`User::isProfileVisibleTo()` 판정). 공개 회원이면 운영자가 「공개 프로필 노출」을 켠 회원 항목 값이 `fields` 로 실린다. 이미지 항목은 `fields[].files[].url` 로 이미지를 바로 그릴 수 있다(이 주소의 열람 판정이 공개 프로필과 같아, 회원이 비공개로 바꾸면 주소를 알아도 남에게 열리지 않는다). 같은 판정이 게시판의 작성 글 모아보기(비공개면 403 `profile_private`), 공개 회원 항목 이미지 내려받기, 미리 그린 공개 프로필 화면(공개 여부가 바뀌면 캐시를 지운다)에도 걸린다.
 
 
 ### POST /api/admin/users/{user}/fields/{key}/file

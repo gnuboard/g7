@@ -8,7 +8,8 @@ use Modules\Sirsoft\Ecommerce\Enums\ExchangeStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\ClaimImage;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderExchange;
-use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderPrivacyRetentionRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\OrderRepository;
 use Modules\Sirsoft\Ecommerce\Services\ClaimAttachmentService;
 use Modules\Sirsoft\Ecommerce\Services\OrderPrivacyRetentionService;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
@@ -77,10 +78,11 @@ class OrderPrivacyRetentionServiceTest extends ModuleTestCase
         $order = Order::factory()->confirmed()->create();
         $image = $this->exchangeImage($order);
 
-        $repository = Mockery::mock(OrderPrivacyRetentionRepositoryInterface::class);
-        $repository->shouldReceive('optionIds')->andReturn([]);
-        $repository->shouldReceive('purgeOrder')->andThrow(new RuntimeException('정리 중 실패'));
-        $this->app->instance(OrderPrivacyRetentionRepositoryInterface::class, $repository);
+        // 첨부 행 삭제(클레임 정리)가 끝난 뒤의 단계(세금계산서 삭제)에서 실패시킨다 — 앞서 지운 첨부 행도 롤백되어야 한다.
+        // 실제 주문 저장소를 감싸 세금계산서 삭제만 실패시킨다(나머지 호출은 실제 구현으로 흘린다).
+        $repository = Mockery::mock(OrderRepository::class, [new Order])->makePartial();
+        $repository->shouldReceive('deleteTaxInvoicesByOrderId')->andThrow(new RuntimeException('정리 중 실패'));
+        $this->app->instance(OrderRepositoryInterface::class, $repository);
 
         try {
             app(OrderPrivacyRetentionService::class)->purge($order);

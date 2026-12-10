@@ -73,6 +73,22 @@ class ScheduleExecutionException extends Exception
     }
 
     /**
+     * 리다이렉트 목적지가 허용되지 않아 URL 호출 중단
+     *
+     * 최초 주소는 허용됐지만 응답이 넘긴 주소가 내부망이라 매 홉 재검증에서 끊긴 경우다
+     * (`OutboundRedirectGuard`). 「내부 주소 허용」이 꺼져 있으면 사내 주소로 넘기는 호출도 여기 걸린다.
+     *
+     * @return self 생성된 예외 (reasonCode = redirect_not_public)
+     */
+    public static function redirectBlocked(): self
+    {
+        $exception = new self(__('schedule.url_redirect_not_public'));
+        $exception->reasonCode = 'redirect_not_public';
+
+        return $exception;
+    }
+
+    /**
      * HTTP 요청 실패
      *
      * @param  int  $status  응답 상태 코드

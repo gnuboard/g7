@@ -1,0 +1,2191 @@
+{
+  "layout_name": "admin_dashboard",
+  "components": [
+    {
+      "id": "dashboard_content",
+      "type": "basic",
+      "name": "Div",
+      "responsive": {
+        "640-1023": {
+          "props": {
+            "className": "p-6 bg-gray-50 dark:bg-gray-900"
+          }
+        },
+        "1024-": {
+          "props": {
+            "className": "p-8 bg-gray-50 dark:bg-gray-900"
+          }
+        }
+      },
+      "props": {
+        "className": "p-4 bg-gray-50 dark:bg-gray-900"
+      },
+      "children": [
+        {
+          "id": "page_header",
+          "type": "basic",
+          "name": "Div",
+          "props": {
+            "className": "flex-between mb-6"
+          },
+          "children": [
+            {
+              "id": "page_title",
+              "type": "basic",
+              "name": "H1",
+              "responsive": {
+                "640-": {
+                  "props": {
+                    "className": "text-primary text-2xl font-semibold"
+                  }
+                }
+              },
+              "props": {
+                "className": "text-primary text-xl font-semibold"
+              },
+              "text": "$t:admin.dashboard.title"
+            },
+            {
+              "id": "refresh_button",
+              "type": "basic",
+              "name": "Button",
+              "actions": [
+                {
+                  "comment": "새로고침 — 이 화면의 소스 7개를 모두 다시 부른다(웹소켓 소스는 받는 쪽이라 제외).\n                 하나라도 빠뜨리면 그 칸만 옛 값으로 남아, 화면 안에서 시점이 갈린다.",
+                  "type": "click",
+                  "handler": "sequence",
+                  "actions": [
+                    {
+                      "handler": "refetchDataSource",
+                      "params": {
+                        "dataSourceId": "dashboard_stats"
+                      }
+                    },
+                    {
+                      "handler": "refetchDataSource",
+                      "params": {
+                        "dataSourceId": "dashboard_activities"
+                      }
+                    },
+                    {
+                      "handler": "refetchDataSource",
+                      "params": {
+                        "dataSourceId": "dashboard_modules"
+                      }
+                    },
+                    {
+                      "handler": "refetchDataSource",
+                      "params": {
+                        "dataSourceId": "dashboard_plugins"
+                      }
+                    },
+                    {
+                      "handler": "refetchDataSource",
+                      "params": {
+                        "dataSourceId": "dashboard_templates"
+                      }
+                    },
+                    {
+                      "handler": "refetchDataSource",
+                      "params": {
+                        "dataSourceId": "dashboard_alerts"
+                      }
+                    },
+                    {
+                      "handler": "refetchDataSource",
+                      "params": {
+                        "dataSourceId": "dashboard_recent_notifications"
+                      }
+                    },
+                    {
+                      "handler": "toast",
+                      "params": {
+                        "type": "success",
+                        "message": "$t:admin.dashboard.refreshed"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "props": {
+                "type": "button",
+                "className": "btn-icon",
+                "aria-label": "$t:admin.dashboard.refresh"
+              },
+              "children": [
+                {
+                  "id": "refresh_icon",
+                  "type": "basic",
+                  "name": "Icon",
+                  "props": {
+                    "name": "refresh",
+                    "size": "md"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "asset_url_mode_drift_alert",
+          "type": "basic",
+          "name": "Div",
+          "if": "{{_global.assetUrlModeDrift}}",
+          "props": {
+            "className": "flex items-start gap-3 p-4 mb-6 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800"
+          },
+          "children": [
+            {
+              "id": "asset_url_mode_drift_icon",
+              "type": "basic",
+              "name": "Icon",
+              "props": {
+                "name": "triangle-exclamation",
+                "className": "text-base text-amber-600 dark:text-amber-400 mt-0.5"
+              }
+            },
+            {
+              "id": "asset_url_mode_drift_body",
+              "type": "basic",
+              "name": "Div",
+              "props": {
+                "className": "flex-1 min-w-0"
+              },
+              "children": [
+                {
+                  "id": "asset_url_mode_drift_title",
+                  "type": "basic",
+                  "name": "Div",
+                  "props": {
+                    "className": "text-sm font-semibold text-amber-900 dark:text-amber-200"
+                  },
+                  "text": "$t:admin.dashboard.asset_url_mode_drift_title"
+                },
+                {
+                  "id": "asset_url_mode_drift_desc",
+                  "type": "basic",
+                  "name": "P",
+                  "props": {
+                    "className": "mt-1 text-sm text-amber-800 dark:text-amber-300"
+                  },
+                  "text": "$t:admin.dashboard.asset_url_mode_drift_description"
+                },
+                {
+                  "comment": "자산 주소 방식이 어긋났다는 경고에서 설정 화면으로 바로 보낸다 — 대시보드에서 문제를 알리고 고칠 자리까지 데려가는 것이 이 링크의 몫이다",
+                  "id": "asset_url_mode_drift_link",
+                  "type": "basic",
+                  "name": "A",
+                  "actions": [
+                    {
+                      "type": "click",
+                      "handler": "navigate"
+                    }
+                  ],
+                  "props": {
+                    "href": "/admin/settings?tab=general",
+                    "className": "button mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-amber-900 dark:text-amber-200 underline hover:no-underline cursor-pointer"
+                  },
+                  "text": "$t:admin.dashboard.asset_url_mode_drift_action"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dashboard_alert_banners",
+          "type": "basic",
+          "name": "Div",
+          "if": "{{((dashboard_alerts?.data?.data ? dashboard_alerts.data.data : (dashboard_alerts?.data ?? [])).filter(a => a.type === 'warning').length) > 0}}",
+          "props": {
+            "className": "space-y-3 mb-6"
+          },
+          "children": [
+            {
+              "id": "top_alert_item_{{$idx}}",
+              "type": "basic",
+              "name": "Div",
+              "iteration": {
+                "source": "{{(dashboard_alerts?.data?.data ? dashboard_alerts.data.data : (dashboard_alerts?.data ?? [])).filter(a => a.type === 'warning')}}",
+                "item_var": "alert",
+                "index_var": "$idx"
+              },
+              "props": {
+                "className": "{{alert.type === 'warning' ? 'flex items-start gap-3 p-4 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800' : (alert.type === 'info' ? 'flex items-start gap-3 p-4 rounded-lg bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800' : 'flex items-start gap-3 p-4 rounded-lg bg-gray-50 dark:bg-gray-700')}}"
+              },
+              "children": [
+                {
+                  "id": "top_alert_icon_{{$idx}}",
+                  "type": "basic",
+                  "name": "Icon",
+                  "props": {
+                    "name": "{{alert.icon ?? 'info-circle'}}",
+                    "className": "{{alert.type === 'warning' ? 'text-amber-700 dark:text-amber-400 mt-0.5 shrink-0' : (alert.type === 'info' ? 'text-blue-600 dark:text-blue-400 mt-0.5 shrink-0' : 'text-muted mt-0.5 shrink-0')}}"
+                  }
+                },
+                {
+                  "id": "top_alert_content_{{$idx}}",
+                  "type": "basic",
+                  "name": "Div",
+                  "props": {
+                    "className": "flex-1 min-w-0"
+                  },
+                  "children": [
+                    {
+                      "id": "top_alert_title_{{$idx}}",
+                      "type": "basic",
+                      "name": "P",
+                      "props": {
+                        "className": "text-heading"
+                      },
+                      "text": "{{alert.title ?? ''}}"
+                    },
+                    {
+                      "id": "top_alert_message_{{$idx}}",
+                      "type": "basic",
+                      "name": "P",
+                      "if": "{{alert.message}}",
+                      "props": {
+                        "className": "text-secondary text-xs mt-0.5"
+                      },
+                      "text": "{{alert.message ?? ''}}"
+                    },
+                    {
+                      "id": "top_alert_time_{{$idx}}",
+                      "type": "basic",
+                      "name": "P",
+                      "if": "{{alert.time}}",
+                      "props": {
+                        "className": "form-hint"
+                      },
+                      "text": "{{alert.time ?? ''}}"
+                    },
+                    {
+                      "id": "top_alert_permission_hint_{{$idx}}",
+                      "type": "basic",
+                      "name": "P",
+                      "if": "{{(!!alert.recover_endpoint && alert.abilities?.can_recover !== true) || (!!alert.extension_type && !!alert.identifier && alert.abilities?.can_dismiss !== true)}}",
+                      "props": {
+                        "className": "form-hint"
+                      },
+                      "text": "$t:admin.dashboard.alert_action_no_permission"
+                    },
+                    {
+                      "id": "top_alert_actions_{{$idx}}",
+                      "type": "basic",
+                      "name": "Div",
+                      "props": {
+                        "className": "flex-center gap-2 mt-2"
+                      },
+                      "children": [
+                        {
+                          "comment": "조치 화면으로 가는 링크. 리스너가 action_path 를 실어 보내는데 이것을 읽는 노드가 없으면 경고 문구만 뜨고 운영자가 갈 곳을 스스로 찾아야 한다. 경고(warning) 알림은 이 상단 구역에 그려지므로(예약 작업 정지 알림이 그렇다) 아래 목록과 같은 링크를 여기에도 둔다.",
+                          "id": "top_alert_action_link_{{$idx}}",
+                          "type": "basic",
+                          "name": "A",
+                          "if": "{{alert.action_path && alert.action_label}}",
+                          "props": {
+                            "href": "{{alert.action_path ?? '#'}}",
+                            "className": "inline-flex items-center gap-1 px-3 py-1 text-xs bg-amber-600 dark:bg-amber-500 hover:bg-amber-700 dark:hover:bg-amber-600 text-white rounded hover:no-underline"
+                          },
+                          "text": "{{alert.action_label}}"
+                        },
+                        {
+                          "id": "top_alert_recover_button_{{$idx}}",
+                          "type": "basic",
+                          "name": "Button",
+                          "if": "{{!!alert.recover_endpoint}}",
+                          "actions": [
+                            {
+                              "comment": "복구 주소는 알림 자체가 싣고 온다(alert.recover_endpoint) — 확장 종류마다 복구 경로가 달라 화면이 주소를 조립하지 않는다. 끝나면 알림 목록을 다시 받아 처리된 알림이 사라지게 한다.\n                       버튼이 뜨는 조건도 알림 종류(subtype)가 아니라 **복구 주소를 실어 왔는가**다 — 종류를 열거하면 새 알림이 복구를 붙일 때마다 이 화면을 고쳐야 한다.\n                       버튼 글자와 성공 안내도 알림이 실어 오면 그것을 쓰고, 없으면 공통 문구로 떨어진다.\n                       복구는 확장을 다시 켜는 수명주기 동작이라 검수 서버(runtime_role stage)에서는 서버가 409 로 막는다 — 단추도 미리 잠그고 안내를 단다.",
+                              "type": "click",
+                              "handler": "apiCall",
+                              "target": "{{alert.recover_endpoint}}",
+                              "auth_required": true,
+                              "params": {
+                                "method": "POST"
+                              },
+                              "onSuccess": [
+                                {
+                                  "handler": "toast",
+                                  "params": {
+                                    "type": "success",
+                                    "message": "{{alert.recover_success_message ?? $t('extensions.alerts.recovered_success')}}"
+                                  }
+                                },
+                                {
+                                  "handler": "refetchDataSource",
+                                  "params": {
+                                    "dataSourceId": "dashboard_alerts"
+                                  }
+                                },
+                                {
+                                  "comment": "확장을 다시 켜다 일부 항목이 실패했으면(응답 data.warnings, 코어 7.1.3) 확장 목록 화면과 같은 노란 경고 결과 창을 연다.",
+                                  "handler": "setState",
+                                  "params": {
+                                    "target": "global",
+                                    "lifecycleWarnings": "{{response?.data?.warnings ?? []}}",
+                                    "lifecycleWarningsOpen": false
+                                  }
+                                },
+                                {
+                                  "handler": "openModal",
+                                  "target": "lifecycle_warnings_modal",
+                                  "if": "{{(response?.data?.warnings?.length ?? 0) > 0}}"
+                                }
+                              ],
+                              "onError": {
+                                "handler": "toast",
+                                "params": {
+                                  "type": "error",
+                                  "message": "{{error.message}}"
+                                }
+                              }
+                            }
+                          ],
+                          "props": {
+                            "type": "button",
+                            "className": "btn btn-primary gap-1 px-3 py-1 text-xs rounded",
+                            "disabled": "{{alert.abilities?.can_recover !== true || _global.appConfig?.runtime_role === 'stage'}}",
+                            "title": "{{_global.appConfig?.runtime_role === 'stage' ? '$t:admin.stage_role.locked_hint' : ''}}"
+                          },
+                          "children": [
+                            {
+                              "type": "basic",
+                              "name": "Icon",
+                              "props": {
+                                "name": "check-circle",
+                                "size": "xs"
+                              }
+                            },
+                            {
+                              "type": "basic",
+                              "name": "Span",
+                              "if": "{{!!alert.recover_label}}",
+                              "text": "{{alert.recover_label}}"
+                            },
+                            {
+                              "type": "basic",
+                              "name": "Span",
+                              "if": "{{!alert.recover_label}}",
+                              "text": "$t:extensions.alerts.recover_action"
+                            }
+                          ]
+                        },
+                        {
+                          "id": "top_alert_navigate_button_{{$idx}}",
+                          "type": "basic",
+                          "name": "A",
+                          "if": "{{!alert.recover_endpoint && !!alert.action_url}}",
+                          "actions": [
+                            {
+                              "comment": "복구 API 는 없지만 갈 곳은 있는 알림(보존일을 고치라는 경고 등). 주소도 글자도 알림이 실어 온 값을 쓴다 —\n                       버튼이 뜨는 조건은 종류가 아니라 **이동 주소를 실어 왔는가**라 새 알림이 이동을 붙일 때 화면을 고치지 않는다.\n                       절대 주소로 와도 같은 사이트 안이면 경로만 떼어 SPA 이동한다.",
+                              "type": "click",
+                              "handler": "navigate"
+                            }
+                          ],
+                          "props": {
+                            "href": "{{String(alert.action_url).startsWith('http') ? '/' + String(alert.action_url).split('/').slice(3).join('/') : String(alert.action_url)}}",
+                            "className": "button inline-flex items-center gap-1 px-3 py-1 text-xs bg-blue-600 dark:bg-blue-600 hover:bg-blue-700 dark:hover:bg-blue-700 text-white rounded"
+                          },
+                          "children": [
+                            {
+                              "type": "basic",
+                              "name": "Icon",
+                              "props": {
+                                "name": "arrow-right",
+                                "size": "xs"
+                              }
+                            },
+                            {
+                              "type": "basic",
+                              "name": "Span",
+                              "if": "{{!!alert.action_label}}",
+                              "text": "{{alert.action_label}}"
+                            },
+                            {
+                              "type": "basic",
+                              "name": "Span",
+                              "if": "{{!alert.action_label}}",
+                              "text": "$t:extensions.alerts.open_action"
+                            }
+                          ]
+                        },
+                        {
+                          "id": "top_alert_dismiss_button_{{$idx}}",
+                          "type": "basic",
+                          "name": "Button",
+                          "if": "{{alert.extension_type && alert.identifier}}",
+                          "actions": [
+                            {
+                              "comment": "닫기는 조치가 아니라 「이 확장의 이 알림을 더 보지 않겠다」는 기록이다 — 서버에 남겨야 새로고침마다 되살아나지 않는다. 그래서 토스트 없이 목록만 다시 받는다.",
+                              "type": "click",
+                              "handler": "apiCall",
+                              "target": "/api/admin/extensions/{{alert.extension_type}}/{{alert.identifier}}/dismiss",
+                              "auth_required": true,
+                              "params": {
+                                "method": "POST"
+                              },
+                              "onSuccess": {
+                                "handler": "refetchDataSource",
+                                "params": {
+                                  "dataSourceId": "dashboard_alerts"
+                                }
+                              },
+                              "onError": {
+                                "handler": "toast",
+                                "params": {
+                                  "type": "error",
+                                  "message": "{{error.message}}"
+                                }
+                              }
+                            }
+                          ],
+                          "props": {
+                            "type": "button",
+                            "className": "inline-flex items-center gap-1 px-3 py-1 text-xs text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 rounded disabled:opacity-50 disabled:cursor-not-allowed",
+                            "aria-label": "$t:extensions.alerts.dismiss_action",
+                            "disabled": "{{alert.abilities?.can_dismiss !== true}}"
+                          },
+                          "children": [
+                            {
+                              "type": "basic",
+                              "name": "Icon",
+                              "props": {
+                                "name": "times",
+                                "size": "xs"
+                              }
+                            },
+                            {
+                              "type": "basic",
+                              "name": "Span",
+                              "text": "$t:extensions.alerts.dismiss_action"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "permissions": [
+            "core.dashboard.alerts"
+          ]
+        },
+        {
+          "id": "quick_menu",
+          "type": "basic",
+          "name": "Div",
+          "responsive": {
+            "tablet": {
+              "props": {
+                "className": "flex flex-wrap gap-3 mb-6"
+              }
+            },
+            "desktop": {
+              "props": {
+                "className": "flex flex-wrap gap-3 mb-8"
+              }
+            }
+          },
+          "props": {
+            "className": "flex flex-wrap gap-2 mb-4"
+          },
+          "children": [
+            {
+              "id": "qm_users",
+              "type": "basic",
+              "name": "A",
+              "responsive": {
+                "768-": {
+                  "props": {
+                    "className": "flex-center flex-col justify-center gap-1 w-20 h-20 text-xs font-medium rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-700 hover:text-white dark:hover:bg-slate-200 dark:hover:text-slate-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-slate-400 dark:focus:ring-slate-500 transition-all duration-200"
+                  }
+                }
+              },
+              "props": {
+                "href": "/admin/users",
+                "className": "flex-center flex-col justify-center gap-1 w-16 h-16 text-[10px] font-medium rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-700 hover:text-white dark:hover:bg-slate-200 dark:hover:text-slate-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-slate-400 dark:focus:ring-slate-500 transition-all duration-200"
+              },
+              "children": [
+                {
+                  "type": "basic",
+                  "name": "Icon",
+                  "responsive": {
+                    "768-": {
+                      "props": {
+                        "className": "text-xl"
+                      }
+                    }
+                  },
+                  "props": {
+                    "name": "users",
+                    "className": "text-lg"
+                  }
+                },
+                {
+                  "type": "basic",
+                  "name": "Span",
+                  "props": {
+                    "className": "text-center leading-tight"
+                  },
+                  "text": "$t:admin.dashboard.quick_menu.users"
+                }
+              ]
+            },
+            {
+              "id": "qm_settings",
+              "type": "basic",
+              "name": "A",
+              "responsive": {
+                "768-": {
+                  "props": {
+                    "className": "flex-center flex-col justify-center gap-1 w-20 h-20 text-xs font-medium rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-700 hover:text-white dark:hover:bg-slate-200 dark:hover:text-slate-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-slate-400 dark:focus:ring-slate-500 transition-all duration-200"
+                  }
+                }
+              },
+              "props": {
+                "href": "/admin/settings",
+                "className": "flex-center flex-col justify-center gap-1 w-16 h-16 text-[10px] font-medium rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-700 hover:text-white dark:hover:bg-slate-200 dark:hover:text-slate-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-slate-400 dark:focus:ring-slate-500 transition-all duration-200"
+              },
+              "children": [
+                {
+                  "type": "basic",
+                  "name": "Icon",
+                  "responsive": {
+                    "768-": {
+                      "props": {
+                        "className": "text-xl"
+                      }
+                    }
+                  },
+                  "props": {
+                    "name": "cog",
+                    "className": "text-lg"
+                  }
+                },
+                {
+                  "type": "basic",
+                  "name": "Span",
+                  "props": {
+                    "className": "text-center leading-tight"
+                  },
+                  "text": "$t:admin.dashboard.quick_menu.settings"
+                }
+              ]
+            },
+            {
+              "id": "qm_modules",
+              "type": "basic",
+              "name": "A",
+              "responsive": {
+                "768-": {
+                  "props": {
+                    "className": "flex-center flex-col justify-center gap-1 w-20 h-20 text-xs font-medium rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-700 hover:text-white dark:hover:bg-slate-200 dark:hover:text-slate-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-slate-400 dark:focus:ring-slate-500 transition-all duration-200"
+                  }
+                }
+              },
+              "props": {
+                "href": "/admin/modules",
+                "className": "flex-center flex-col justify-center gap-1 w-16 h-16 text-[10px] font-medium rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-700 hover:text-white dark:hover:bg-slate-200 dark:hover:text-slate-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-slate-400 dark:focus:ring-slate-500 transition-all duration-200"
+              },
+              "children": [
+                {
+                  "type": "basic",
+                  "name": "Icon",
+                  "responsive": {
+                    "768-": {
+                      "props": {
+                        "className": "text-xl"
+                      }
+                    }
+                  },
+                  "props": {
+                    "name": "puzzle-piece",
+                    "className": "text-lg"
+                  }
+                },
+                {
+                  "type": "basic",
+                  "name": "Span",
+                  "props": {
+                    "className": "text-center leading-tight"
+                  },
+                  "text": "$t:admin.dashboard.quick_menu.modules"
+                }
+              ]
+            },
+            {
+              "id": "ext_admin_dashboard_quick_menu",
+              "type": "extension_point",
+              "name": "admin_dashboard_quick_menu",
+              "props": {
+                "className": "contents"
+              },
+              "default": []
+            }
+          ]
+        },
+        {
+          "id": "ext_admin_dashboard_commerce",
+          "type": "extension_point",
+          "name": "admin_dashboard_commerce",
+          "default": []
+        },
+        {
+          "id": "ext_admin_dashboard_community",
+          "type": "extension_point",
+          "name": "admin_dashboard_community",
+          "default": []
+        },
+        {
+          "comment": "방문자 통계 카드 — 확장이 카드 안팎에 자기 지표를 덧붙일 수 있게 확장 지점으로 감싼다.",
+          "id": "ext_admin_dashboard_analytics",
+          "type": "extension_point",
+          "name": "admin_dashboard_analytics",
+          "props": {
+            "className": "contents"
+          },
+          "default": [
+            {
+              "partial": "partials/admin_dashboard/_analytics_widget.json"
+            }
+          ]
+        },
+        {
+          "id": "middle_section_grid",
+          "type": "basic",
+          "name": "Div",
+          "responsive": {
+            "640-1023": {
+              "props": {
+                "className": "grid grid-cols-1 gap-6 mb-6"
+              }
+            },
+            "desktop": {
+              "props": {
+                "className": "grid grid-cols-2 gap-6 mb-6"
+              }
+            }
+          },
+          "props": {
+            "className": "grid grid-cols-1 gap-4 mb-6"
+          },
+          "children": [
+            {
+              "id": "recent_notifications_card",
+              "type": "basic",
+              "name": "Div",
+              "blur_until_loaded": {
+                "enabled": true,
+                "data_sources": "dashboard_recent_notifications"
+              },
+              "responsive": {
+                "768-": {
+                  "props": {
+                    "className": "bg-slate-100 dark:bg-slate-800 rounded-2xl p-6"
+                  }
+                }
+              },
+              "props": {
+                "className": "bg-slate-100 dark:bg-slate-800 rounded-xl p-4"
+              },
+              "children": [
+                {
+                  "id": "recent_notifications_header",
+                  "type": "basic",
+                  "name": "Div",
+                  "props": {
+                    "className": "flex-start justify-between mb-4"
+                  },
+                  "children": [
+                    {
+                      "type": "basic",
+                      "name": "Div",
+                      "children": [
+                        {
+                          "id": "recent_notifications_title",
+                          "type": "basic",
+                          "name": "H2",
+                          "props": {
+                            "className": "section-heading"
+                          },
+                          "text": "$t:admin.dashboard.recent_notifications.title"
+                        },
+                        {
+                          "id": "recent_notifications_subtitle",
+                          "type": "basic",
+                          "name": "P",
+                          "props": {
+                            "className": "text-label-subtle"
+                          },
+                          "text": "$t:admin.dashboard.recent_notifications.subtitle"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "recent_notifications_more_btn",
+                      "type": "basic",
+                      "name": "A",
+                      "actions": [
+                        {
+                          "type": "click",
+                          "handler": "navigate"
+                        }
+                      ],
+                      "props": {
+                        "href": "/admin/notification-logs",
+                        "className": "button text-tertiary hover:text-gray-700 dark:hover:text-gray-200 transition-colors cursor-pointer"
+                      },
+                      "text": "$t:admin.dashboard.extension_status.more"
+                    }
+                  ]
+                },
+                {
+                  "id": "recent_notifications_empty",
+                  "type": "basic",
+                  "name": "P",
+                  "if": "{{dashboard_recent_notifications !== undefined && (dashboard_recent_notifications?.data ?? []).length === 0}}",
+                  "props": {
+                    "className": "text-sm text-slate-600 dark:text-slate-400 text-center py-6"
+                  },
+                  "text": "$t:admin.dashboard.recent_notifications.empty"
+                },
+                {
+                  "id": "recent_notifications_list",
+                  "type": "basic",
+                  "name": "Div",
+                  "if": "{{(dashboard_recent_notifications?.data ?? []).length > 0}}",
+                  "props": {
+                    "className": "mb-4"
+                  },
+                  "children": [
+                    {
+                      "id": "recent_notification_item_{{$idx}}",
+                      "type": "basic",
+                      "name": "Div",
+                      "iteration": {
+                        "source": "dashboard_recent_notifications?.data",
+                        "item_var": "notification",
+                        "index_var": "$idx"
+                      },
+                      "props": {
+                        "className": "flex-start gap-3"
+                      },
+                      "children": [
+                        {
+                          "id": "recent_notification_dot_{{$idx}}",
+                          "type": "basic",
+                          "name": "Div",
+                          "props": {
+                            "className": "{{notification?.status === 'failed' ? 'w-2 h-2 mt-2 rounded-full bg-rose-500 dark:bg-rose-400 flex-shrink-0' : (notification?.status === 'skipped' ? 'w-2 h-2 mt-2 rounded-full bg-slate-400 dark:bg-slate-300 flex-shrink-0' : 'w-2 h-2 mt-2 rounded-full bg-emerald-500 dark:bg-emerald-400 flex-shrink-0')}}"
+                          }
+                        },
+                        {
+                          "id": "recent_notification_content_{{$idx}}",
+                          "type": "basic",
+                          "name": "Div",
+                          "props": {
+                            "className": "flex-1 min-w-0"
+                          },
+                          "children": [
+                            {
+                              "id": "recent_notification_subject_{{$idx}}",
+                              "type": "basic",
+                              "name": "P",
+                              "props": {
+                                "className": "text-heading truncate"
+                              },
+                              "text": "{{notification?.subject ?? ''}}"
+                            },
+                            {
+                              "id": "recent_notification_recipient_{{$idx}}",
+                              "type": "basic",
+                              "name": "P",
+                              "props": {
+                                "className": "text-label-subtle truncate"
+                              },
+                              "text": "{{notification?.recipient ?? ''}}"
+                            }
+                          ]
+                        },
+                        {
+                          "id": "recent_notification_time_{{$idx}}",
+                          "type": "basic",
+                          "name": "Span",
+                          "props": {
+                            "className": "text-hint whitespace-nowrap"
+                          },
+                          "text": "{{notification?.time ?? ''}}"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "permissions": [
+                "core.notification-logs.read"
+              ]
+            },
+            {
+              "id": "recent_activity_card",
+              "type": "basic",
+              "name": "Div",
+              "blur_until_loaded": {
+                "enabled": true,
+                "data_sources": "dashboard_activities"
+              },
+              "responsive": {
+                "768-": {
+                  "props": {
+                    "className": "bg-slate-100 dark:bg-slate-800 rounded-2xl p-6"
+                  }
+                }
+              },
+              "props": {
+                "className": "bg-slate-100 dark:bg-slate-800 rounded-xl p-4"
+              },
+              "children": [
+                {
+                  "id": "recent_activity_header",
+                  "type": "basic",
+                  "name": "Div",
+                  "props": {
+                    "className": "flex-start justify-between mb-4"
+                  },
+                  "children": [
+                    {
+                      "type": "basic",
+                      "name": "Div",
+                      "children": [
+                        {
+                          "id": "recent_activity_title",
+                          "type": "basic",
+                          "name": "H2",
+                          "props": {
+                            "className": "section-heading"
+                          },
+                          "text": "$t:admin.dashboard.recent_activity.title"
+                        },
+                        {
+                          "id": "recent_activity_subtitle",
+                          "type": "basic",
+                          "name": "P",
+                          "props": {
+                            "className": "text-label-subtle"
+                          },
+                          "text": "$t:admin.dashboard.recent_activity.subtitle"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "activity_more_btn",
+                      "type": "basic",
+                      "name": "A",
+                      "actions": [
+                        {
+                          "type": "click",
+                          "handler": "navigate"
+                        }
+                      ],
+                      "props": {
+                        "href": "/admin/activity-logs",
+                        "className": "button text-tertiary hover:text-gray-700 dark:hover:text-gray-200 transition-colors cursor-pointer"
+                      },
+                      "text": "$t:admin.dashboard.extension_status.more"
+                    }
+                  ]
+                },
+                {
+                  "id": "activity_list",
+                  "type": "basic",
+                  "name": "Div",
+                  "children": [
+                    {
+                      "id": "activity_item_{{$idx}}",
+                      "type": "basic",
+                      "name": "Div",
+                      "iteration": {
+                        "source": "dashboard_activities?.data",
+                        "item_var": "activity",
+                        "index_var": "$idx"
+                      },
+                      "props": {
+                        "className": "flex-start gap-3"
+                      },
+                      "children": [
+                        {
+                          "id": "activity_dot_{{$idx}}",
+                          "type": "basic",
+                          "name": "Div",
+                          "props": {
+                            "className": "w-2 h-2 mt-2 rounded-full bg-blue-500 dark:bg-blue-400 flex-shrink-0"
+                          }
+                        },
+                        {
+                          "id": "activity_content_{{$idx}}",
+                          "type": "basic",
+                          "name": "Div",
+                          "props": {
+                            "className": "flex-1 min-w-0"
+                          },
+                          "children": [
+                            {
+                              "id": "activity_title_{{$idx}}",
+                              "type": "basic",
+                              "name": "P",
+                              "props": {
+                                "className": "text-heading break-words"
+                              },
+                              "text": "{{activity.title}}"
+                            },
+                            {
+                              "id": "activity_desc_{{$idx}}",
+                              "type": "basic",
+                              "name": "P",
+                              "props": {
+                                "className": "text-label-subtle break-words"
+                              },
+                              "text": "{{activity.description}}"
+                            }
+                          ]
+                        },
+                        {
+                          "id": "activity_time_{{$idx}}",
+                          "type": "basic",
+                          "name": "Span",
+                          "props": {
+                            "className": "text-hint whitespace-nowrap"
+                          },
+                          "text": "{{activity.time}}"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "permissions": [
+                "core.dashboard.activities"
+              ]
+            }
+          ]
+        },
+        {
+          "comment": "설치 현황 칩 4개(모듈·플러그인·템플릿·언어팩)는 바로 아래 상태 카드 세 장이 세는 것과 같은 것을\n        센다 — 화면 맨 위에 떼어 두면 「3/3」이 무엇의 3인지 알 수 없다. 카드 바로 위에 붙여 둔다.\n        언어팩은 상태 카드가 없어 칩이 유일한 요약이다.",
+          "id": "secondary_stats_badges",
+          "type": "basic",
+          "name": "Div",
+          "blur_until_loaded": {
+            "enabled": true,
+            "data_sources": "dashboard_stats"
+          },
+          "responsive": {
+            "768-": {
+              "props": {
+                "className": "flex-center flex-wrap gap-3 mb-4"
+              }
+            }
+          },
+          "props": {
+            "className": "flex-center flex-wrap gap-2 mb-4"
+          },
+          "children": [
+            {
+              "id": "modules_badge",
+              "type": "basic",
+              "name": "A",
+              "actions": [
+                {
+                  "type": "click",
+                  "handler": "navigate"
+                }
+              ],
+              "props": {
+                "href": "/admin/modules",
+                "className": "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-slate-700 text-sm font-medium text-slate-700 dark:text-slate-300 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+              },
+              "children": [
+                {
+                  "id": "modules_badge_icon",
+                  "type": "basic",
+                  "name": "Icon",
+                  "props": {
+                    "name": "cube",
+                    "size": "sm"
+                  }
+                },
+                {
+                  "id": "modules_badge_label",
+                  "type": "basic",
+                  "name": "Span",
+                  "text": "$t:admin.dashboard.stats.installed_modules"
+                },
+                {
+                  "id": "modules_badge_value",
+                  "type": "basic",
+                  "name": "Span",
+                  "props": {
+                    "className": "font-bold"
+                  },
+                  "text": "{{dashboard_stats?.data?.installed_modules?.active ?? 0}}/{{dashboard_stats?.data?.installed_modules?.total ?? 0}}"
+                }
+              ],
+              "permissions": [
+                "core.modules.read"
+              ]
+            },
+            {
+              "id": "plugins_badge",
+              "type": "basic",
+              "name": "A",
+              "actions": [
+                {
+                  "type": "click",
+                  "handler": "navigate"
+                }
+              ],
+              "props": {
+                "href": "/admin/plugins",
+                "className": "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-slate-700 text-sm font-medium text-slate-700 dark:text-slate-300 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+              },
+              "children": [
+                {
+                  "id": "plugins_badge_icon",
+                  "type": "basic",
+                  "name": "Icon",
+                  "props": {
+                    "name": "puzzle-piece",
+                    "size": "sm"
+                  }
+                },
+                {
+                  "id": "plugins_badge_label",
+                  "type": "basic",
+                  "name": "Span",
+                  "text": "$t:admin.dashboard.stats.active_plugins"
+                },
+                {
+                  "id": "plugins_badge_value",
+                  "type": "basic",
+                  "name": "Span",
+                  "props": {
+                    "className": "font-bold"
+                  },
+                  "text": "{{dashboard_stats?.data?.active_plugins?.active ?? 0}}/{{dashboard_stats?.data?.active_plugins?.total ?? 0}}"
+                }
+              ],
+              "permissions": [
+                "core.plugins.read"
+              ]
+            },
+            {
+              "id": "templates_badge",
+              "type": "basic",
+              "name": "A",
+              "actions": [
+                {
+                  "type": "click",
+                  "handler": "navigate"
+                }
+              ],
+              "props": {
+                "href": "/admin/templates/admin",
+                "className": "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-slate-700 text-sm font-medium text-slate-700 dark:text-slate-300 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+              },
+              "children": [
+                {
+                  "id": "templates_badge_icon",
+                  "type": "basic",
+                  "name": "Icon",
+                  "props": {
+                    "name": "palette",
+                    "size": "sm"
+                  }
+                },
+                {
+                  "id": "templates_badge_label",
+                  "type": "basic",
+                  "name": "Span",
+                  "text": "$t:admin.dashboard.stats.active_templates"
+                },
+                {
+                  "id": "templates_badge_value",
+                  "type": "basic",
+                  "name": "Span",
+                  "props": {
+                    "className": "font-bold"
+                  },
+                  "text": "{{dashboard_stats?.data?.installed_templates?.active ?? 0}}/{{dashboard_stats?.data?.installed_templates?.total ?? 0}}"
+                }
+              ],
+              "permissions": [
+                "core.templates.read"
+              ]
+            },
+            {
+              "id": "language_packs_badge",
+              "type": "basic",
+              "name": "A",
+              "actions": [
+                {
+                  "type": "click",
+                  "handler": "navigate"
+                }
+              ],
+              "props": {
+                "href": "/admin/settings?tab=language_packs",
+                "className": "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-slate-700 text-sm font-medium text-slate-700 dark:text-slate-300 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+              },
+              "children": [
+                {
+                  "id": "language_packs_badge_icon",
+                  "type": "basic",
+                  "name": "Icon",
+                  "props": {
+                    "name": "language",
+                    "size": "sm"
+                  }
+                },
+                {
+                  "id": "language_packs_badge_label",
+                  "type": "basic",
+                  "name": "Span",
+                  "text": "$t:admin.dashboard.stats.active_language_packs"
+                },
+                {
+                  "id": "language_packs_badge_value",
+                  "type": "basic",
+                  "name": "Span",
+                  "props": {
+                    "className": "font-bold"
+                  },
+                  "text": "{{dashboard_stats?.data?.language_packs?.active ?? 0}}/{{dashboard_stats?.data?.language_packs?.total ?? 0}}"
+                }
+              ],
+              "permissions": [
+                "core.language_packs.read"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "extension_status_grid",
+          "type": "basic",
+          "name": "Div",
+          "responsive": {
+            "640-767": {
+              "props": {
+                "className": "grid grid-cols-1 gap-6"
+              }
+            },
+            "tablet": {
+              "props": {
+                "className": "grid grid-cols-2 gap-6"
+              }
+            },
+            "desktop": {
+              "props": {
+                "className": "grid grid-cols-3 gap-6"
+              }
+            }
+          },
+          "props": {
+            "className": "grid grid-cols-1 gap-4"
+          },
+          "children": [
+            {
+              "id": "module_status_card",
+              "type": "basic",
+              "name": "Div",
+              "blur_until_loaded": {
+                "enabled": true,
+                "data_sources": "dashboard_modules"
+              },
+              "responsive": {
+                "768-": {
+                  "props": {
+                    "className": "@container bg-slate-100 dark:bg-slate-800 rounded-2xl p-6"
+                  }
+                }
+              },
+              "props": {
+                "className": "@container bg-slate-100 dark:bg-slate-800 rounded-xl p-4"
+              },
+              "children": [
+                {
+                  "id": "module_status_header",
+                  "type": "basic",
+                  "name": "Div",
+                  "props": {
+                    "className": "flex-between mb-4"
+                  },
+                  "children": [
+                    {
+                      "id": "module_header_left",
+                      "type": "basic",
+                      "name": "Div",
+                      "props": {
+                        "className": "flex-center gap-2"
+                      },
+                      "children": [
+                        {
+                          "id": "module_header_text",
+                          "type": "basic",
+                          "name": "Div",
+                          "children": [
+                            {
+                              "id": "module_status_title",
+                              "type": "basic",
+                              "name": "H2",
+                              "props": {
+                                "className": "section-heading"
+                              },
+                              "text": "$t:admin.dashboard.module_status.title"
+                            },
+                            {
+                              "id": "module_status_subtitle",
+                              "type": "basic",
+                              "name": "P",
+                              "props": {
+                                "className": "text-label-subtle"
+                              },
+                              "text": "$t:admin.dashboard.module_status.subtitle"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "module_more_btn",
+                      "type": "basic",
+                      "name": "A",
+                      "actions": [
+                        {
+                          "type": "click",
+                          "handler": "navigate"
+                        }
+                      ],
+                      "props": {
+                        "href": "/admin/modules",
+                        "className": "button text-tertiary hover:text-gray-700 dark:hover:text-gray-200 transition-colors cursor-pointer"
+                      },
+                      "text": "$t:admin.dashboard.extension_status.more"
+                    }
+                  ]
+                },
+                {
+                  "comment": "갤러리 — 아이콘 왼쪽 작은 카드를 받은 순서 그대로 최대 6장 깐다(활성·비활성으로 다시 줄 세우지 않는다).\n               아이콘은 기본 글리프를 늘 깔고 이미지가 그 위를 덮는다 — 이미지가 없거나 깨지면 글리프가 드러난다.\n               깨짐은 칸 종류를 붙인 식별자 목록으로 든다(불리언 하나면 한 장이 깨질 때 전부 글리프로 바뀐다).\n               열 수는 화면 폭이 아니라 칸 폭(`@container`)으로 정한다 — 사이드바가 있는 1,100px 대 화면에서 바깥이 3칸이면\n               칸 하나가 245px 남짓이라, 화면 폭 기준 2열은 카드가 100px 로 줄어 이름이 「H..」가 되고 배지가 카드 밖으로 넘쳤다.",
+                  "id": "module_list",
+                  "type": "basic",
+                  "name": "Div",
+                  "props": {
+                    "className": "grid grid-cols-1 @xs:grid-cols-2 gap-2"
+                  },
+                  "children": [
+                    {
+                      "id": "module_item_{{$idx}}",
+                      "type": "basic",
+                      "name": "Div",
+                      "iteration": {
+                        "source": "{{(dashboard_modules?.data?.data ?? []).slice(0, 6)}}",
+                        "item_var": "module",
+                        "index_var": "$idx"
+                      },
+                      "props": {
+                        "className": "flex items-center gap-3 min-w-0 p-3 rounded-lg bg-white dark:bg-slate-700"
+                      },
+                      "children": [
+                        {
+                          "id": "module_icon_{{$idx}}",
+                          "type": "basic",
+                          "name": "Div",
+                          "props": {
+                            "className": "relative flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center bg-slate-100 dark:bg-slate-600"
+                          },
+                          "children": [
+                            {
+                              "type": "basic",
+                              "name": "Icon",
+                              "props": {
+                                "name": "cube",
+                                "className": "text-slate-500 dark:text-slate-300",
+                                "aria-hidden": "true"
+                              }
+                            },
+                            {
+                              "comment": "thumb-exempt: 확장 아이콘은 업로드 이미지가 아니다(확장 패키지에 든 파일이고 SVG 도 받는다). 모듈 아이콘. 불러오지 못하면 깨진 목록에 넣어 이미지를 걷고 뒤의 기본 아이콘을 보인다",
+                              "id": "module_icon_img_{{$idx}}",
+                              "type": "basic",
+                              "name": "Img",
+                              "if": "{{module.icon_url && !(_local.dashboardIconBroken ?? []).includes('module:' + module.identifier)}}",
+                              "actions": [
+                                {
+                                  "event": "onError",
+                                  "handler": "setState",
+                                  "params": {
+                                    "target": "local",
+                                    "dashboardIconBroken": "{{[...(_local.dashboardIconBroken ?? []), 'module:' + module.identifier]}}"
+                                  }
+                                }
+                              ],
+                              "props": {
+                                "src": "{{module.icon_url}}",
+                                "alt": "",
+                                "loading": "lazy",
+                                "decoding": "async",
+                                "className": "absolute inset-0 w-full h-full object-contain rounded-lg p-1 bg-slate-100 dark:bg-slate-600"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "module_info_{{$idx}}",
+                          "type": "basic",
+                          "name": "Div",
+                          "props": {
+                            "className": "min-w-0 flex-1"
+                          },
+                          "children": [
+                            {
+                              "id": "module_name_{{$idx}}",
+                              "type": "basic",
+                              "name": "P",
+                              "props": {
+                                "className": "text-heading truncate",
+                                "title": "{{module.name}}"
+                              },
+                              "text": "{{module.name}}"
+                            },
+                            {
+                              "id": "module_meta_{{$idx}}",
+                              "type": "basic",
+                              "name": "Div",
+                              "props": {
+                                "className": "flex flex-wrap items-center gap-x-2 gap-y-1 mt-1"
+                              },
+                              "children": [
+                                {
+                                  "id": "module_version_{{$idx}}",
+                                  "type": "basic",
+                                  "name": "Span",
+                                  "props": {
+                                    "className": "text-tertiary"
+                                  },
+                                  "text": "v{{module.version}}"
+                                },
+                                {
+                                  "id": "module_badge_{{$idx}}",
+                                  "type": "basic",
+                                  "name": "Span",
+                                  "props": {
+                                    "className": "{{module.status === 'active' ? 'badge badge-green whitespace-nowrap' : 'badge badge-gray whitespace-nowrap'}}"
+                                  },
+                                  "text": "{{module.status === 'active' ? '$t:admin.dashboard.module_status.active' : '$t:admin.dashboard.module_status.inactive'}}"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "module_more_count",
+                  "type": "basic",
+                  "name": "P",
+                  "if": "{{(dashboard_modules?.data?.data ?? []).length > 6}}",
+                  "props": {
+                    "className": "mt-3 text-center text-label-subtle"
+                  },
+                  "text": "$t:admin.dashboard.extension_status.more_count|count={{(dashboard_modules?.data?.data ?? []).length - 6}}"
+                }
+              ],
+              "permissions": [
+                "core.modules.read"
+              ]
+            },
+            {
+              "id": "plugin_status_card",
+              "type": "basic",
+              "name": "Div",
+              "blur_until_loaded": {
+                "enabled": true,
+                "data_sources": "dashboard_plugins"
+              },
+              "responsive": {
+                "768-": {
+                  "props": {
+                    "className": "@container bg-slate-100 dark:bg-slate-800 rounded-2xl p-6"
+                  }
+                }
+              },
+              "props": {
+                "className": "@container bg-slate-100 dark:bg-slate-800 rounded-xl p-4"
+              },
+              "children": [
+                {
+                  "id": "plugin_status_header",
+                  "type": "basic",
+                  "name": "Div",
+                  "props": {
+                    "className": "flex-between mb-4"
+                  },
+                  "children": [
+                    {
+                      "id": "plugin_header_left",
+                      "type": "basic",
+                      "name": "Div",
+                      "props": {
+                        "className": "flex-center gap-2"
+                      },
+                      "children": [
+                        {
+                          "id": "plugin_header_text",
+                          "type": "basic",
+                          "name": "Div",
+                          "children": [
+                            {
+                              "id": "plugin_status_title",
+                              "type": "basic",
+                              "name": "H2",
+                              "props": {
+                                "className": "section-heading"
+                              },
+                              "text": "$t:admin.dashboard.plugin_status.title"
+                            },
+                            {
+                              "id": "plugin_status_subtitle",
+                              "type": "basic",
+                              "name": "P",
+                              "props": {
+                                "className": "text-label-subtle"
+                              },
+                              "text": "$t:admin.dashboard.plugin_status.subtitle"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "plugin_more_btn",
+                      "type": "basic",
+                      "name": "A",
+                      "actions": [
+                        {
+                          "type": "click",
+                          "handler": "navigate"
+                        }
+                      ],
+                      "props": {
+                        "href": "/admin/plugins",
+                        "className": "button text-tertiary hover:text-gray-700 dark:hover:text-gray-200 transition-colors cursor-pointer"
+                      },
+                      "text": "$t:admin.dashboard.extension_status.more"
+                    }
+                  ]
+                },
+                {
+                  "comment": "갤러리 — 모듈 칸과 같은 모양·같은 6장 자르기다.",
+                  "id": "plugin_list",
+                  "type": "basic",
+                  "name": "Div",
+                  "props": {
+                    "className": "grid grid-cols-1 @xs:grid-cols-2 gap-2"
+                  },
+                  "children": [
+                    {
+                      "id": "plugin_item_{{$idx}}",
+                      "type": "basic",
+                      "name": "Div",
+                      "iteration": {
+                        "source": "{{(dashboard_plugins?.data?.data ?? []).slice(0, 6)}}",
+                        "item_var": "plugin",
+                        "index_var": "$idx"
+                      },
+                      "props": {
+                        "className": "flex items-center gap-3 min-w-0 p-3 rounded-lg bg-white dark:bg-slate-700"
+                      },
+                      "children": [
+                        {
+                          "id": "plugin_icon_{{$idx}}",
+                          "type": "basic",
+                          "name": "Div",
+                          "props": {
+                            "className": "relative flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center bg-slate-100 dark:bg-slate-600"
+                          },
+                          "children": [
+                            {
+                              "type": "basic",
+                              "name": "Icon",
+                              "props": {
+                                "name": "puzzle-piece",
+                                "className": "text-slate-500 dark:text-slate-300",
+                                "aria-hidden": "true"
+                              }
+                            },
+                            {
+                              "comment": "thumb-exempt: 확장 아이콘은 업로드 이미지가 아니다(확장 패키지에 든 파일이고 SVG 도 받는다). 플러그인 아이콘. 불러오지 못하면 깨진 목록에 넣어 이미지를 걷고 뒤의 기본 아이콘을 보인다",
+                              "id": "plugin_icon_img_{{$idx}}",
+                              "type": "basic",
+                              "name": "Img",
+                              "if": "{{plugin.icon_url && !(_local.dashboardIconBroken ?? []).includes('plugin:' + plugin.identifier)}}",
+                              "actions": [
+                                {
+                                  "event": "onError",
+                                  "handler": "setState",
+                                  "params": {
+                                    "target": "local",
+                                    "dashboardIconBroken": "{{[...(_local.dashboardIconBroken ?? []), 'plugin:' + plugin.identifier]}}"
+                                  }
+                                }
+                              ],
+                              "props": {
+                                "src": "{{plugin.icon_url}}",
+                                "alt": "",
+                                "loading": "lazy",
+                                "decoding": "async",
+                                "className": "absolute inset-0 w-full h-full object-contain rounded-lg p-1 bg-slate-100 dark:bg-slate-600"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "plugin_info_{{$idx}}",
+                          "type": "basic",
+                          "name": "Div",
+                          "props": {
+                            "className": "min-w-0 flex-1"
+                          },
+                          "children": [
+                            {
+                              "id": "plugin_name_{{$idx}}",
+                              "type": "basic",
+                              "name": "P",
+                              "props": {
+                                "className": "text-heading truncate",
+                                "title": "{{plugin.name}}"
+                              },
+                              "text": "{{plugin.name}}"
+                            },
+                            {
+                              "id": "plugin_meta_{{$idx}}",
+                              "type": "basic",
+                              "name": "Div",
+                              "props": {
+                                "className": "flex flex-wrap items-center gap-x-2 gap-y-1 mt-1"
+                              },
+                              "children": [
+                                {
+                                  "id": "plugin_version_{{$idx}}",
+                                  "type": "basic",
+                                  "name": "Span",
+                                  "props": {
+                                    "className": "text-tertiary"
+                                  },
+                                  "text": "v{{plugin.version}}"
+                                },
+                                {
+                                  "id": "plugin_badge_{{$idx}}",
+                                  "type": "basic",
+                                  "name": "Span",
+                                  "props": {
+                                    "className": "{{plugin.status === 'active' ? 'badge badge-green whitespace-nowrap' : 'badge badge-gray whitespace-nowrap'}}"
+                                  },
+                                  "text": "{{plugin.status === 'active' ? '$t:admin.dashboard.plugin_status.active' : '$t:admin.dashboard.plugin_status.inactive'}}"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "plugin_more_count",
+                  "type": "basic",
+                  "name": "P",
+                  "if": "{{(dashboard_plugins?.data?.data ?? []).length > 6}}",
+                  "props": {
+                    "className": "mt-3 text-center text-label-subtle"
+                  },
+                  "text": "$t:admin.dashboard.extension_status.more_count|count={{(dashboard_plugins?.data?.data ?? []).length - 6}}"
+                }
+              ],
+              "permissions": [
+                "core.plugins.read"
+              ]
+            },
+            {
+              "id": "template_status_card",
+              "type": "basic",
+              "name": "Div",
+              "blur_until_loaded": {
+                "enabled": true,
+                "data_sources": "dashboard_templates"
+              },
+              "responsive": {
+                "768-": {
+                  "props": {
+                    "className": "@container bg-slate-100 dark:bg-slate-800 rounded-2xl p-6"
+                  }
+                }
+              },
+              "props": {
+                "className": "@container bg-slate-100 dark:bg-slate-800 rounded-xl p-4"
+              },
+              "children": [
+                {
+                  "id": "template_status_header",
+                  "type": "basic",
+                  "name": "Div",
+                  "props": {
+                    "className": "flex-between mb-4"
+                  },
+                  "children": [
+                    {
+                      "id": "template_header_left",
+                      "type": "basic",
+                      "name": "Div",
+                      "props": {
+                        "className": "flex-center gap-2"
+                      },
+                      "children": [
+                        {
+                          "id": "template_header_text",
+                          "type": "basic",
+                          "name": "Div",
+                          "children": [
+                            {
+                              "id": "template_status_title",
+                              "type": "basic",
+                              "name": "H2",
+                              "props": {
+                                "className": "section-heading"
+                              },
+                              "text": "$t:admin.dashboard.template_status.title"
+                            },
+                            {
+                              "id": "template_status_subtitle",
+                              "type": "basic",
+                              "name": "P",
+                              "props": {
+                                "className": "text-label-subtle"
+                              },
+                              "text": "$t:admin.dashboard.template_status.subtitle"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "template_more_btn",
+                      "type": "basic",
+                      "name": "A",
+                      "actions": [
+                        {
+                          "type": "click",
+                          "handler": "navigate"
+                        }
+                      ],
+                      "props": {
+                        "href": "/admin/templates/admin",
+                        "className": "button text-tertiary hover:text-gray-700 dark:hover:text-gray-200 transition-colors cursor-pointer"
+                      },
+                      "text": "$t:admin.dashboard.extension_status.more"
+                    }
+                  ]
+                },
+                {
+                  "comment": "갤러리 — 모듈 칸과 같은 모양이다. 서버가 이미 6건으로 잘라 주지만 반복식도 6장으로 묶어 둔다\n               (API 기본 쪽수가 바뀌어도 칸이 늘지 않게). 넘친 개수는 받은 건수가 아니라 `pagination.total` 로 센다.",
+                  "id": "template_list",
+                  "type": "basic",
+                  "name": "Div",
+                  "props": {
+                    "className": "grid grid-cols-1 @xs:grid-cols-2 gap-2"
+                  },
+                  "children": [
+                    {
+                      "id": "template_item_{{$idx}}",
+                      "type": "basic",
+                      "name": "Div",
+                      "iteration": {
+                        "source": "{{(dashboard_templates?.data?.data ?? []).slice(0, 6)}}",
+                        "item_var": "template",
+                        "index_var": "$idx"
+                      },
+                      "props": {
+                        "className": "flex items-center gap-3 min-w-0 p-3 rounded-lg bg-white dark:bg-slate-700"
+                      },
+                      "children": [
+                        {
+                          "id": "template_icon_{{$idx}}",
+                          "type": "basic",
+                          "name": "Div",
+                          "props": {
+                            "className": "relative flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center bg-slate-100 dark:bg-slate-600"
+                          },
+                          "children": [
+                            {
+                              "type": "basic",
+                              "name": "Icon",
+                              "props": {
+                                "name": "palette",
+                                "className": "text-slate-500 dark:text-slate-300",
+                                "aria-hidden": "true"
+                              }
+                            },
+                            {
+                              "comment": "thumb-exempt: 확장 아이콘은 업로드 이미지가 아니다(확장 패키지에 든 파일이고 SVG 도 받는다). 템플릿 아이콘. 불러오지 못하면 깨진 목록에 넣어 이미지를 걷고 뒤의 기본 아이콘을 보인다",
+                              "id": "template_icon_img_{{$idx}}",
+                              "type": "basic",
+                              "name": "Img",
+                              "if": "{{template.icon_url && !(_local.dashboardIconBroken ?? []).includes('template:' + template.identifier)}}",
+                              "actions": [
+                                {
+                                  "event": "onError",
+                                  "handler": "setState",
+                                  "params": {
+                                    "target": "local",
+                                    "dashboardIconBroken": "{{[...(_local.dashboardIconBroken ?? []), 'template:' + template.identifier]}}"
+                                  }
+                                }
+                              ],
+                              "props": {
+                                "src": "{{template.icon_url}}",
+                                "alt": "",
+                                "loading": "lazy",
+                                "decoding": "async",
+                                "className": "absolute inset-0 w-full h-full object-contain rounded-lg p-1 bg-slate-100 dark:bg-slate-600"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "template_info_{{$idx}}",
+                          "type": "basic",
+                          "name": "Div",
+                          "props": {
+                            "className": "min-w-0 flex-1"
+                          },
+                          "children": [
+                            {
+                              "id": "template_name_{{$idx}}",
+                              "type": "basic",
+                              "name": "P",
+                              "props": {
+                                "className": "text-heading truncate",
+                                "title": "{{template.name}}"
+                              },
+                              "text": "{{template.name}}"
+                            },
+                            {
+                              "id": "template_meta_{{$idx}}",
+                              "type": "basic",
+                              "name": "Div",
+                              "props": {
+                                "className": "flex flex-wrap items-center gap-x-2 gap-y-1 mt-1"
+                              },
+                              "children": [
+                                {
+                                  "id": "template_version_{{$idx}}",
+                                  "type": "basic",
+                                  "name": "Span",
+                                  "props": {
+                                    "className": "text-tertiary"
+                                  },
+                                  "text": "v{{template.version}}"
+                                },
+                                {
+                                  "id": "template_badge_{{$idx}}",
+                                  "type": "basic",
+                                  "name": "Span",
+                                  "props": {
+                                    "className": "{{template.status === 'active' ? 'badge badge-green whitespace-nowrap' : 'badge badge-gray whitespace-nowrap'}}"
+                                  },
+                                  "text": "{{template.status === 'active' ? '$t:admin.dashboard.template_status.active' : '$t:admin.dashboard.template_status.inactive'}}"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "template_more_count",
+                  "type": "basic",
+                  "name": "P",
+                  "if": "{{(dashboard_templates?.data?.pagination?.total ?? 0) > 6}}",
+                  "props": {
+                    "className": "mt-3 text-center text-label-subtle"
+                  },
+                  "text": "$t:admin.dashboard.extension_status.more_count|count={{(dashboard_templates?.data?.pagination?.total ?? 0) - 6}}"
+                }
+              ],
+              "permissions": [
+                "core.templates.read"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bottom_section_grid",
+          "type": "basic",
+          "name": "Div",
+          "responsive": {
+            "640-": {
+              "props": {
+                "className": "mt-6"
+              }
+            }
+          },
+          "props": {
+            "className": "mt-4"
+          },
+          "children": [
+            {
+              "id": "system_alerts_card",
+              "type": "basic",
+              "name": "Div",
+              "if": "{{((dashboard_alerts?.data?.data ? dashboard_alerts.data.data : (dashboard_alerts?.data ?? [])).filter(a => a.type !== 'warning').length) > 0}}",
+              "blur_until_loaded": {
+                "enabled": true,
+                "data_sources": "dashboard_alerts"
+              },
+              "responsive": {
+                "768-": {
+                  "props": {
+                    "className": "bg-slate-100 dark:bg-slate-800 rounded-2xl p-6"
+                  }
+                }
+              },
+              "props": {
+                "className": "bg-slate-100 dark:bg-slate-800 rounded-xl p-4"
+              },
+              "children": [
+                {
+                  "id": "system_alerts_header",
+                  "type": "basic",
+                  "name": "Div",
+                  "props": {
+                    "className": "mb-4"
+                  },
+                  "children": [
+                    {
+                      "id": "system_alerts_title",
+                      "type": "basic",
+                      "name": "H2",
+                      "props": {
+                        "className": "section-heading"
+                      },
+                      "text": "$t:admin.dashboard.system_alerts.title"
+                    },
+                    {
+                      "id": "system_alerts_subtitle",
+                      "type": "basic",
+                      "name": "P",
+                      "props": {
+                        "className": "text-label-subtle"
+                      },
+                      "text": "$t:admin.dashboard.system_alerts.subtitle"
+                    }
+                  ]
+                },
+                {
+                  "id": "alerts_list",
+                  "type": "basic",
+                  "name": "Div",
+                  "props": {
+                    "className": "space-y-3"
+                  },
+                  "children": [
+                    {
+                      "id": "alert_item_{{$idx}}",
+                      "type": "basic",
+                      "name": "Div",
+                      "iteration": {
+                        "source": "{{(dashboard_alerts?.data?.data ? dashboard_alerts.data.data : (dashboard_alerts?.data ?? [])).filter(a => a.type !== 'warning')}}",
+                        "item_var": "alert",
+                        "index_var": "$idx"
+                      },
+                      "props": {
+                        "className": "{{alert.type === 'warning' ? 'flex items-start gap-3 p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800' : (alert.type === 'info' ? 'flex items-start gap-3 p-3 rounded-lg bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800' : 'flex items-start gap-3 p-3 rounded-lg bg-gray-50 dark:bg-gray-700')}}"
+                      },
+                      "children": [
+                        {
+                          "id": "alert_icon_{{$idx}}",
+                          "type": "basic",
+                          "name": "Icon",
+                          "props": {
+                            "name": "{{alert.icon ?? 'info-circle'}}",
+                            "className": "{{alert.type === 'warning' ? 'text-amber-700 dark:text-amber-400 mt-0.5 shrink-0' : (alert.type === 'info' ? 'text-blue-600 dark:text-blue-400 mt-0.5 shrink-0' : 'text-muted mt-0.5 shrink-0')}}"
+                          }
+                        },
+                        {
+                          "id": "alert_content_{{$idx}}",
+                          "type": "basic",
+                          "name": "Div",
+                          "props": {
+                            "className": "flex-1 min-w-0"
+                          },
+                          "children": [
+                            {
+                              "id": "alert_title_{{$idx}}",
+                              "type": "basic",
+                              "name": "P",
+                              "props": {
+                                "className": "text-heading"
+                              },
+                              "text": "{{alert.title ?? ''}}"
+                            },
+                            {
+                              "id": "alert_message_{{$idx}}",
+                              "type": "basic",
+                              "name": "P",
+                              "if": "{{alert.message}}",
+                              "props": {
+                                "className": "text-secondary text-xs mt-0.5"
+                              },
+                              "text": "{{alert.message ?? ''}}"
+                            },
+                            {
+                              "id": "alert_time_{{$idx}}",
+                              "type": "basic",
+                              "name": "P",
+                              "if": "{{alert.time}}",
+                              "props": {
+                                "className": "form-hint"
+                              },
+                              "text": "{{alert.time ?? ''}}"
+                            },
+                            {
+                              "id": "alert_permission_hint_{{$idx}}",
+                              "type": "basic",
+                              "name": "P",
+                              "if": "{{(!!alert.recover_endpoint && alert.abilities?.can_recover !== true) || (!!alert.extension_type && !!alert.identifier && alert.abilities?.can_dismiss !== true)}}",
+                              "props": {
+                                "className": "form-hint"
+                              },
+                              "text": "$t:admin.dashboard.alert_action_no_permission"
+                            },
+                            {
+                              "id": "alert_actions_{{$idx}}",
+                              "type": "basic",
+                              "name": "Div",
+                              "props": {
+                                "className": "flex-center gap-2 mt-2"
+                              },
+                              "children": [
+                                {
+                                  "comment": "조치 화면으로 가는 링크. 리스너가 action_path 를 실어 보내는데 이것을 읽는 노드가 없으면 경고 문구만 뜨고 운영자가 갈 곳을 스스로 찾아야 한다.",
+                                  "id": "alert_action_link_{{$idx}}",
+                                  "type": "basic",
+                                  "name": "A",
+                                  "if": "{{alert.action_path && alert.action_label}}",
+                                  "props": {
+                                    "href": "{{alert.action_path ?? '#'}}",
+                                    "className": "inline-flex items-center gap-1 px-3 py-1 text-xs bg-amber-600 dark:bg-amber-500 hover:bg-amber-700 dark:hover:bg-amber-600 text-white rounded hover:no-underline"
+                                  },
+                                  "text": "{{alert.action_label}}"
+                                },
+                                {
+                                  "id": "alert_recover_button_{{$idx}}",
+                                  "type": "basic",
+                                  "name": "Button",
+                                  "if": "{{!!alert.recover_endpoint}}",
+                                  "actions": [
+                                    {
+                                      "comment": "복구 실행. 호출 주소는 이 레이아웃이 조립하지 않고 **경고가 실어 온 값**을 쓴다 —\n                           복구 대상이 모듈/플러그인/템플릿 중 무엇인지 화면이 알 필요가 없게 한 설계다.\n                           같은 이유로 버튼이 뜨는 조건도 경고 종류가 아니라 복구 주소의 유무이고,\n                           버튼 글자·성공 안내도 경고가 실어 오면 그것을 쓴다(없으면 공통 문구).\n                           성공하면 경고 목록만 다시 받는다(그 경고가 사라졌는지가 결과다).",
+                                      "type": "click",
+                                      "handler": "apiCall",
+                                      "target": "{{alert.recover_endpoint}}",
+                                      "auth_required": true,
+                                      "params": {
+                                        "method": "POST"
+                                      },
+                                      "onSuccess": [
+                                        {
+                                          "handler": "toast",
+                                          "params": {
+                                            "type": "success",
+                                            "message": "{{alert.recover_success_message ?? $t('extensions.alerts.recovered_success')}}"
+                                          }
+                                        },
+                                        {
+                                          "handler": "refetchDataSource",
+                                          "params": {
+                                            "dataSourceId": "dashboard_alerts"
+                                          }
+                                        },
+                                        {
+                                          "comment": "복구 중 일부 항목 실패는 노란 경고 결과 창으로 보인다(위 상단 알림 버튼과 같음, 코어 7.1.3).",
+                                          "handler": "setState",
+                                          "params": {
+                                            "target": "global",
+                                            "lifecycleWarnings": "{{response?.data?.warnings ?? []}}",
+                                            "lifecycleWarningsOpen": false
+                                          }
+                                        },
+                                        {
+                                          "handler": "openModal",
+                                          "target": "lifecycle_warnings_modal",
+                                          "if": "{{(response?.data?.warnings?.length ?? 0) > 0}}"
+                                        }
+                                      ],
+                                      "onError": {
+                                        "handler": "toast",
+                                        "params": {
+                                          "type": "error",
+                                          "message": "{{error.message}}"
+                                        }
+                                      }
+                                    }
+                                  ],
+                                  "props": {
+                                    "type": "button",
+                                    "className": "btn btn-primary gap-1 px-3 py-1 text-xs rounded",
+                                    "disabled": "{{alert.abilities?.can_recover !== true || _global.appConfig?.runtime_role === 'stage'}}",
+                                    "title": "{{_global.appConfig?.runtime_role === 'stage' ? '$t:admin.stage_role.locked_hint' : ''}}"
+                                  },
+                                  "children": [
+                                    {
+                                      "type": "basic",
+                                      "name": "Icon",
+                                      "props": {
+                                        "name": "check-circle",
+                                        "size": "xs"
+                                      }
+                                    },
+                                    {
+                                      "type": "basic",
+                                      "name": "Span",
+                                      "if": "{{!!alert.recover_label}}",
+                                      "text": "{{alert.recover_label}}"
+                                    },
+                                    {
+                                      "type": "basic",
+                                      "name": "Span",
+                                      "if": "{{!alert.recover_label}}",
+                                      "text": "$t:extensions.alerts.recover_action"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "id": "alert_navigate_button_{{$idx}}",
+                                  "type": "basic",
+                                  "name": "A",
+                                  "if": "{{!alert.recover_endpoint && !!alert.action_url}}",
+                                  "actions": [
+                                    {
+                                      "comment": "복구 API 는 없지만 갈 곳은 있는 알림(보존일을 고치라는 경고 등). 주소도 글자도 알림이 실어 온 값을 쓴다 —\n                           버튼이 뜨는 조건은 종류가 아니라 **이동 주소를 실어 왔는가**라 새 알림이 이동을 붙일 때 화면을 고치지 않는다.\n                           절대 주소로 와도 같은 사이트 안이면 경로만 떼어 SPA 이동한다.",
+                                      "type": "click",
+                                      "handler": "navigate"
+                                    }
+                                  ],
+                                  "props": {
+                                    "href": "{{String(alert.action_url).startsWith('http') ? '/' + String(alert.action_url).split('/').slice(3).join('/') : String(alert.action_url)}}",
+                                    "className": "button inline-flex items-center gap-1 px-3 py-1 text-xs bg-blue-600 dark:bg-blue-600 hover:bg-blue-700 dark:hover:bg-blue-700 text-white rounded"
+                                  },
+                                  "children": [
+                                    {
+                                      "type": "basic",
+                                      "name": "Icon",
+                                      "props": {
+                                        "name": "arrow-right",
+                                        "size": "xs"
+                                      }
+                                    },
+                                    {
+                                      "type": "basic",
+                                      "name": "Span",
+                                      "if": "{{!!alert.action_label}}",
+                                      "text": "{{alert.action_label}}"
+                                    },
+                                    {
+                                      "type": "basic",
+                                      "name": "Span",
+                                      "if": "{{!alert.action_label}}",
+                                      "text": "$t:extensions.alerts.open_action"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "id": "alert_dismiss_button_{{$idx}}",
+                                  "type": "basic",
+                                  "name": "Button",
+                                  "if": "{{alert.extension_type && alert.identifier}}",
+                                  "actions": [
+                                    {
+                                      "comment": "경고 숨기기. 복구와 달리 확장 종류·식별자로 주소를 조립한다(경고가 그 둘을 실어\n                           오지 않으면 버튼 자체가 렌더되지 않는다). 실패 갈래를 두지 않는다 — 실패하면\n                           경고가 그대로 남는 것이 곧 결과라 따로 알릴 것이 없다.",
+                                      "type": "click",
+                                      "handler": "apiCall",
+                                      "target": "/api/admin/extensions/{{alert.extension_type}}/{{alert.identifier}}/dismiss",
+                                      "auth_required": true,
+                                      "params": {
+                                        "method": "POST"
+                                      },
+                                      "onSuccess": {
+                                        "handler": "refetchDataSource",
+                                        "params": {
+                                          "dataSourceId": "dashboard_alerts"
+                                        }
+                                      },
+                                      "onError": {
+                                        "handler": "toast",
+                                        "params": {
+                                          "type": "error",
+                                          "message": "{{error.message}}"
+                                        }
+                                      }
+                                    }
+                                  ],
+                                  "props": {
+                                    "type": "button",
+                                    "className": "inline-flex items-center gap-1 px-3 py-1 text-xs text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 rounded disabled:opacity-50 disabled:cursor-not-allowed",
+                                    "aria-label": "$t:extensions.alerts.dismiss_action",
+                                    "disabled": "{{alert.abilities?.can_dismiss !== true}}"
+                                  },
+                                  "children": [
+                                    {
+                                      "type": "basic",
+                                      "name": "Icon",
+                                      "props": {
+                                        "name": "times",
+                                        "size": "xs"
+                                      }
+                                    },
+                                    {
+                                      "type": "basic",
+                                      "name": "Span",
+                                      "text": "$t:extensions.alerts.dismiss_action"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "permissions": [
+                "core.dashboard.alerts"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "initActions": [
+    {
+      "handler": "checkAssetUrlModeDrift"
+    }
+  ]
+}

@@ -17,6 +17,26 @@
       "sirsoft-social_login.ProviderButtons": {
         "label": "$t:sirsoft-social_login.editor.palette.provider_buttons.label",
         "requiresDefaultNode": true,
+        "comment": "노드가 `socialProviders` 를 바인딩하므로 그 데이터소스를 함께 만들어야 한다 — 선언이 없으면 운영자가 블록을 떨궈 놓아도 목록이 빈 배열로 떨어져 컴포넌트가 스스로 null 을 돌려주고 **제공자를 켜 두었는데도 버튼이 하나도 보이지 않는다**. 노드 조건을 두지 않는 것은 정본과 같다(컴포넌트가 빈 목록에서 스스로 숨는다). 정본은 이 플러그인의 로그인 덧붙임 `resources/extensions/auth_login_buttons`.",
+        "defaultDataSources": [
+          {
+            "id": "socialProviders",
+            "label_key": "$t:sirsoft-social_login.editor.data_source.providers",
+            "type": "api",
+            "endpoint": "/api/plugins/sirsoft-social_login/providers",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_mode": "optional",
+            "fallback": {
+              "data": []
+            },
+            "errorHandling": {
+              "default": {
+                "handler": "suppress"
+              }
+            }
+          }
+        ],
         "defaultNode": {
           "type": "composite",
           "name": "sirsoft-social_login.ProviderButtons",

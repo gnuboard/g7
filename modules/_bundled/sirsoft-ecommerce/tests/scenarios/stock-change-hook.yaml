@@ -1,0 +1,30 @@
+feature: 재고 변동 공개 훅 — sirsoft-ecommerce.stock.after_change (공개 #174)
+
+description: |
+  재고를 바꾸는 모든 경로가 줄 단위 공개 DTO(StockChangeLine)를 한 작업당 한 번 낸다. 종전에는 부분취소·반품/교환
+  회수·교환 재발송·재활성·관리자 편집 경로가 재고를 바꾸고도 훅을 내지 않았고, stock.before/after_restore 를 내는
+  메서드는 운영 호출처가 없어 전체 취소에서도 나지 않았다.
+
+    - 줄: 옵션 id·상품 id·변경 시점 SKU(대조용, null 가능)·부호 있는 변동량·변경 후 재고·방향·사유(16종)·주문 번호·
+      주문 옵션 id·클레임 종류/id·멱등 키
+    - 발화: 가장 바깥 작업 끝, 상품 재고 동기화 뒤, 호출부 트랜잭션 안. 변동 0 이면 내지 않는다
+    - 복원 경로는 stock.before_restore(Order, [], reason)·after_restore(Order, lines, reason) 를 주문당 한 번
+    - 차감 경로는 stock.before/after_deduct 에 (lines, reason) 를 뒤에 더해 낸다
+    - 멱등 키: 클레임 claim:{type}:{itemId}:{direction}, 교환 재발송 exchange_reship:{itemId},
+      취소 신청서 cancel:{cancelId}:{orderOptionId}, 환불 신청서 refund:{refundId}:{orderOptionId},
+      신청서 없는 취소 option:{orderOptionId}:{uuid}, 그 밖 {reason}:{uuid}
+  external_adjust 는 OptionStockTest, 상품 재고 칸 일괄(D13)은 ProductBulkStockOptionRuleTest 가 덮는다.
+
+axes:
+  path: [order_deduct, cancel_restore, cancel_service_restore, line_status, claim, admin_edit, admin_bulk, no_change, parity]
+
+effects:
+  - stock_change_line_emitted_once_per_operation
+  - stock_deduct_lifecycle_hooks_carry_lines
+  - stock_restore_lifecycle_hooks_fire_once_per_order
+  - stock_change_event_key_follows_path_rule
+  - stock_change_zero_delta_emits_nothing
+  - stock_write_call_sites_match_covered_paths
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Stock/StockChangeHookTest.php

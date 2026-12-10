@@ -147,7 +147,10 @@
       "error": "신고 접수에 실패했습니다.",
       "report_target": "신고 대상: ",
       "comment_by_author": "{{author}}님의 댓글"
-    }
+    },
+    "download_count": "다운로드 {{count}}",
+    "links": "링크 ({{count}})",
+    "link_click_count": "클릭 {{count}}"
   },
   "form": {
     "description": "게시글을 작성하거나 수정합니다",
@@ -167,6 +170,13 @@
     "title_placeholder": "게시글 제목을 입력하세요",
     "content": "내용",
     "content_placeholder": "게시글 내용을 입력하세요",
+    "post_template": {
+      "label": "글쓰기 양식",
+      "placeholder": "양식을 고르세요",
+      "hint": "고르면 본문에 양식이 깔립니다. 쓴 내용이 있으면 먼저 물어봅니다.",
+      "replace_message": "쓴 내용이 지워집니다. 괜찮으세요?",
+      "replace_confirm": "바꾸기"
+    },
     "html_mode": "HTML 모드",
     "show_preview": "미리보기",
     "hide_preview": "미리보기 닫기",
@@ -193,7 +203,13 @@
     "post_content": "게시글 내용",
     "parent_post_info": "원글 정보",
     "edit_title": "글 수정",
-    "create_title": "글 작성"
+    "create_title": "글 작성",
+    "links": "링크",
+    "link_url_label": "링크 {{n}} 주소",
+    "link_title_label": "링크 {{n}} 표시 이름",
+    "link_url_placeholder": "https://",
+    "link_title_placeholder": "표시 이름 (선택)",
+    "attachment_description_placeholder": "파일 설명 (선택)"
   },
   "messages": {
     "create_success": "게시글이 성공적으로 작성되었습니다",
@@ -228,7 +244,9 @@
     "status_blinded": "블라인드",
     "status_deleted": "삭제",
     "status_notice": "공지",
-    "status_secret": "비밀글"
+    "status_secret": "비밀글",
+    "member_filter_notice": "특정 회원의 글만 표시 중",
+    "member_filter_clear": "회원 필터 해제"
   },
   "status": {
     "published": "공개",
@@ -313,5 +331,9 @@
       "title": "건너뛴 게시글",
       "description": "아래 {{count}}개 게시글은 처리하지 않았습니다."
     }
+  },
+  "cell": {
+    "view_member": "회원정보 보기",
+    "search_member": "이 회원으로 검색"
   }
 }

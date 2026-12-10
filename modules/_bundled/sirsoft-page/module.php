@@ -6,8 +6,11 @@ use App\Extension\AbstractModule;
 use Illuminate\Database\Seeder;
 use Modules\Sirsoft\Page\Database\Seeders\PageSeeder;
 use Modules\Sirsoft\Page\Listeners\ActivityLogDescriptionResolver;
+use Modules\Sirsoft\Page\Listeners\BuiltinPlacementPositionListener;
 use Modules\Sirsoft\Page\Listeners\Ckeditor5ReferenceSourcesListener;
 use Modules\Sirsoft\Page\Listeners\PageActivityLogListener;
+use Modules\Sirsoft\Page\Listeners\PlacementCacheListener;
+use Modules\Sirsoft\Page\Listeners\PlacementOutputListener;
 use Modules\Sirsoft\Page\Listeners\SearchPagesListener;
 use Modules\Sirsoft\Page\Listeners\SeoPageCacheListener;
 use Modules\Sirsoft\Page\Listeners\ThumbnailServingListener;
@@ -137,6 +140,10 @@ class Module extends AbstractModule
             Ckeditor5ReferenceSourcesListener::class,
             // 첨부 미리보기를 코어 이미지 썸네일의 서빙 경로·원본 제공자로 등록
             ThumbnailServingListener::class,
+            // 화면 노출 — 내장 자리 등록, 등록된 자리의 확장점 채우기, 공개 캐시 비우기
+            BuiltinPlacementPositionListener::class,
+            PlacementOutputListener::class,
+            PlacementCacheListener::class,
         ];
     }
 

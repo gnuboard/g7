@@ -3,7 +3,9 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\AttachmentController as AdminAttachmentController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardController;
+use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardNewController as AdminBoardNewController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardSettingsController;
+use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardThumbnailController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardTypeController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\CommentController as AdminCommentController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\ContentMediaController as AdminContentMediaController;
@@ -11,14 +13,17 @@ use Modules\Sirsoft\Board\Http\Controllers\Admin\DashboardController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\IdentityPolicyController as AdminIdentityPolicyController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\PostController as AdminPostController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\PostScrapController as AdminPostScrapController;
+use Modules\Sirsoft\Board\Http\Controllers\Admin\PostTemplateController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\ReactionController as AdminReactionController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\ReactionTypeController as AdminReactionTypeController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\ReportController as AdminReportController;
 use Modules\Sirsoft\Board\Http\Controllers\User\AttachmentController as UserAttachmentController;
 use Modules\Sirsoft\Board\Http\Controllers\User\BoardController as UserBoardController;
+use Modules\Sirsoft\Board\Http\Controllers\User\BoardNewController as UserBoardNewController;
 use Modules\Sirsoft\Board\Http\Controllers\User\CommentController as UserCommentController;
 use Modules\Sirsoft\Board\Http\Controllers\User\ContentMediaController as UserContentMediaController;
 use Modules\Sirsoft\Board\Http\Controllers\User\PostController as UserPostController;
+use Modules\Sirsoft\Board\Http\Controllers\User\PostLinkController as UserPostLinkController;
 use Modules\Sirsoft\Board\Http\Controllers\User\PostScrapController as UserPostScrapController;
 use Modules\Sirsoft\Board\Http\Controllers\User\ReactionController as UserReactionController;
 use Modules\Sirsoft\Board\Http\Controllers\User\ReportController as UserReportController;
@@ -55,6 +60,22 @@ Route::prefix('boards')->middleware(['optional.sanctum', 'throttle:600,1'])->nam
     // 네비게이션 메뉴용 경량 게시판 목록 (id, name, slug만 반환)
     Route::get('/board-menu', [UserBoardController::class, 'boardMenu'])
         ->name('board-menu');
+
+    // 새글 모음 — 전체 게시판의 새 글·댓글 통합 목록. `/{slug}` 보다 먼저 선언해야 'new' 가
+    // 게시판 슬러그로 잡히지 않는다.
+    Route::get('/new', [UserBoardNewController::class, 'index'])
+        ->name('new.index');
+
+    // 새글 모음 골라 지우기 (사용자 화면의 관리자 전용 버튼)
+    //
+    // `admin` 미들웨어(관리자 영역 진입 게이트)를 걸지 않는다 — 이 호출은 사용자 화면에서 나가므로
+    // 그 게이트를 걸면 관리자가 사용자 화면에서 누른 버튼이 막힌다. 권한 type 이 `admin` 인 것은
+    // 「관리 동작」이라는 뜻이고 호출 위치와는 다른 축이다.
+    //
+    // 교차 게시판 자원이라 게시판별 권한이 아니라 모듈 레벨 권한을 쓴다(스크랩 관리와 동형).
+    Route::delete('/new', [UserBoardNewController::class, 'destroy'])
+        ->middleware(['auth:sanctum', 'permission:admin,sirsoft-board.new.manage'])
+        ->name('new.destroy');
 
     // 게시판 통계 API (홈 페이지용)
     Route::get('/stats', [UserBoardController::class, 'stats'])
@@ -286,6 +307,38 @@ Route::prefix('admin/boards')->middleware(['auth:sanctum', 'admin', 'throttle:60
         ->middleware('permission:admin,sirsoft-board.boards.delete')
         ->name('destroy');
 
+    // 게시판 하나의 썸네일 비우기·예상 개수 (게시판 수정 화면) — 게시판 권한으로 연다(코어 API 는 환경설정 권한)
+    Route::post('/{slug}/thumbnails/purge', [BoardThumbnailController::class, 'purge'])
+        ->middleware('permission:admin,sirsoft-board.boards.update')
+        ->where('slug', '[A-Za-z0-9_-]+')
+        ->name('thumbnails.purge');
+    Route::get('/{slug}/thumbnails/estimate', [BoardThumbnailController::class, 'estimate'])
+        ->middleware('permission:admin,sirsoft-board.boards.read')
+        ->where('slug', '[A-Za-z0-9_-]+')
+        ->name('thumbnails.estimate');
+
+    // 게시판 글쓰기 양식 (게시판 수정 화면 「양식」 탭) — 게시판 설정의 일부라 새 권한 키를 만들지 않고
+    // 게시판 읽기·수정 권한으로 연다(썸네일 비우기와 같은 선례). 양식 번호만으로 다른 게시판의 양식을
+    // 고치지 못하게 컨트롤러가 slug 와 양식의 board_id 를 함께 본다.
+    Route::get('/{slug}/post-templates', [PostTemplateController::class, 'index'])
+        ->middleware('permission:admin,sirsoft-board.boards.read')
+        ->where('slug', '[A-Za-z0-9_-]+')
+        ->name('post-templates.index');
+    Route::post('/{slug}/post-templates', [PostTemplateController::class, 'store'])
+        ->middleware('permission:admin,sirsoft-board.boards.update')
+        ->where('slug', '[A-Za-z0-9_-]+')
+        ->name('post-templates.store');
+    Route::put('/{slug}/post-templates/{postTemplate}', [PostTemplateController::class, 'update'])
+        ->middleware('permission:admin,sirsoft-board.boards.update')
+        ->where('slug', '[A-Za-z0-9_-]+')
+        ->whereNumber('postTemplate')
+        ->name('post-templates.update');
+    Route::delete('/{slug}/post-templates/{postTemplate}', [PostTemplateController::class, 'destroy'])
+        ->middleware('permission:admin,sirsoft-board.boards.update')
+        ->where('slug', '[A-Za-z0-9_-]+')
+        ->whereNumber('postTemplate')
+        ->name('post-templates.destroy');
+
     // 게시판을 관리자 메뉴에 추가
     Route::post('/{board}/add-to-menu', [BoardController::class, 'addToAdminMenu'])
         ->middleware('permission:admin,sirsoft-board.boards.update')
@@ -370,6 +423,30 @@ Route::prefix('admin/scraps')->middleware(['auth:sanctum', 'admin', 'throttle:60
         ->whereNumber('id')
         ->middleware('permission:admin,sirsoft-board.scraps.manage')
         ->name('destroy');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Admin New Posts Routes (새글 모음 관리)
+|--------------------------------------------------------------------------
+|
+| 최종 URL 예시: /api/modules/sirsoft-board/admin/new
+| 최종 Name 예시: api.modules.sirsoft-board.admin.new.index
+|
+| 새글 모음은 전체 게시판을 가로질러 조회되므로 게시판별 권한이 아니라 모듈 레벨 권한
+| (sirsoft-board.new.*)을 쓴다 (스크랩 관리·신고 관리와 동형).
+|
+*/
+Route::prefix('admin/new')->middleware(['auth:sanctum', 'admin', 'throttle:600,1'])->name('admin.new.')->group(function () {
+    // 일괄 삭제 — /{id} 류보다 먼저 선언해야 'bulk' 가 id 로 잡히지 않는다
+    Route::delete('/bulk', [AdminBoardNewController::class, 'bulkDestroy'])
+        ->middleware('permission:admin,sirsoft-board.new.manage')
+        ->name('bulk-destroy');
+
+    // 전체 게시판 새 글·댓글 목록
+    Route::get('/', [AdminBoardNewController::class, 'index'])
+        ->middleware('permission:admin,sirsoft-board.new.view')
+        ->name('index');
 });
 
 /*
@@ -629,6 +706,13 @@ Route::prefix('boards/{slug}/posts')->middleware(['optional.sanctum', 'throttle:
     Route::post('/{id}/verify-password-for-modify', [UserPostController::class, 'verifyPasswordForModify'])
         ->middleware(['permission:user,sirsoft-board.{slug}.posts.write', 'throttle:sirsoft-board.secret-password-verify'])
         ->name('verify-password-for-modify');
+
+    // 글 링크 클릭 집계 (글 읽기 권한 + 본문 게이트, 같은 사람·같은 링크는 중복 방지 시간 안에 한 번).
+    // 이동은 화면의 <a href> 가 하고 이 요청은 세기만 한다 — 서버 리다이렉트 주소를 두지 않는다(열린 리다이렉트 표면 없음)
+    Route::post('/{id}/links/{linkId}/click', [UserPostLinkController::class, 'click'])
+        ->whereNumber(['id', 'linkId'])
+        ->middleware(['permission:user,sirsoft-board.{slug}.posts.read', 'throttle:120,1,sirsoft-board.link-click'])
+        ->name('links.click');
 });
 
 /*

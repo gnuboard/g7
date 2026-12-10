@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Console\Commands\Traits\LocalizesDescription;
 use App\Enums\SitemapGenerationMode;
 use App\Jobs\GenerateSitemapJob;
+use App\Support\FatalSafeLockRegistry;
 use App\Support\RuntimeRole;
 use Illuminate\Bus\UniqueLock;
 use Illuminate\Console\Command;
@@ -99,10 +100,16 @@ class SeoGenerateSitemapCommand extends Command
             return Command::SUCCESS;
         }
 
+        // 치명 종료(메모리 고갈 등)에는 finally 가 돌지 않는다 — 긴 고유 잠금이 남지 않게 종료 함수에 맡겨 둔다.
+        $lockKey = UniqueLock::getKey($job);
+        FatalSafeLockRegistry::trackLock($lock, $lockKey);
+
         try {
             app(Dispatcher::class)->dispatchSync($job);
         } finally {
             // 소유자 확인 해제 — 실행 끝에 큐 처리기가 이미 풀었거나 남이 잡은 잠금이면 건드리지 않는다
+            FatalSafeLockRegistry::untrack($lockKey);
+
             try {
                 $lock->release();
             } catch (\Throwable $e) {

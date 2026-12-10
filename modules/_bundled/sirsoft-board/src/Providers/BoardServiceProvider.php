@@ -16,29 +16,37 @@ use Modules\Sirsoft\Board\Console\Commands\PlaywrightSeedBoardReaction;
 use Modules\Sirsoft\Board\Console\Commands\PlaywrightSeedBoardRetention;
 use Modules\Sirsoft\Board\Console\Commands\PlaywrightSeedBoardScrap;
 use Modules\Sirsoft\Board\Console\Commands\PruneAttachmentsCommand;
+use Modules\Sirsoft\Board\Console\Commands\PruneBoardNewCommand;
+use Modules\Sirsoft\Board\Console\Commands\RecountBoardCountsCommand;
 use Modules\Sirsoft\Board\Contracts\BoardDirectory;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
 use Modules\Sirsoft\Board\Fields\GuestAuthorFields;
 use Modules\Sirsoft\Board\Repositories\AttachmentRepository;
+use Modules\Sirsoft\Board\Repositories\BoardNewRepository;
 use Modules\Sirsoft\Board\Repositories\BoardPermissionRepository;
 use Modules\Sirsoft\Board\Repositories\BoardRepository;
 use Modules\Sirsoft\Board\Repositories\BoardStatRepository;
 use Modules\Sirsoft\Board\Repositories\BoardTypeRepository;
 use Modules\Sirsoft\Board\Repositories\CommentRepository;
 use Modules\Sirsoft\Board\Repositories\Contracts\AttachmentRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\BoardNewRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardPermissionRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardStatRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardTypeRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\CommentRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\PostLinkRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostScrapRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\PostTemplateRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionTypeRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReportRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\UserNotificationSettingRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\PostLinkRepository;
 use Modules\Sirsoft\Board\Repositories\PostRepository;
 use Modules\Sirsoft\Board\Repositories\PostScrapRepository;
+use Modules\Sirsoft\Board\Repositories\PostTemplateRepository;
 use Modules\Sirsoft\Board\Repositories\ReactionRepository;
 use Modules\Sirsoft\Board\Repositories\ReactionTypeRepository;
 use Modules\Sirsoft\Board\Repositories\ReportRepository;
@@ -75,7 +83,7 @@ class BoardServiceProvider extends BaseModuleServiceProvider
     protected array $storageServices = [];
 
     /**
-     * 비공개 첨부 저장소를 따르는 서비스 
+     * 비공개 첨부 저장소를 따르는 서비스
      *
      * 첨부·본문 미디어는 권한 확인 뒤 서버가 내려주는 비공개 원본이라, 관리자가 환경설정 > 드라이버 「비공개 첨부 저장소」에서
      * 고른 디스크(「기본」이면 `modules`, `.env` `SIRSOFT_BOARD_ATTACHMENT_DISK` 고정이면 그 디스크)에 저장한다.
@@ -113,13 +121,16 @@ class BoardServiceProvider extends BaseModuleServiceProvider
      */
     protected array $repositories = [
         AttachmentRepositoryInterface::class => AttachmentRepository::class,
+        BoardNewRepositoryInterface::class => BoardNewRepository::class,
         BoardPermissionRepositoryInterface::class => BoardPermissionRepository::class,
         BoardRepositoryInterface::class => BoardRepository::class,
         BoardStatRepositoryInterface::class => BoardStatRepository::class,
         BoardTypeRepositoryInterface::class => BoardTypeRepository::class,
         CommentRepositoryInterface::class => CommentRepository::class,
+        PostLinkRepositoryInterface::class => PostLinkRepository::class,
         PostRepositoryInterface::class => PostRepository::class,
         PostScrapRepositoryInterface::class => PostScrapRepository::class,
+        PostTemplateRepositoryInterface::class => PostTemplateRepository::class,
         ReactionRepositoryInterface::class => ReactionRepository::class,
         ReactionTypeRepositoryInterface::class => ReactionTypeRepository::class,
         ReportRepositoryInterface::class => ReportRepository::class,
@@ -139,6 +150,8 @@ class BoardServiceProvider extends BaseModuleServiceProvider
         PlaywrightSeedBoardRetention::class,
         PlaywrightSeedBoardScrap::class,
         PruneAttachmentsCommand::class,
+        PruneBoardNewCommand::class,
+        RecountBoardCountsCommand::class,
     ];
 
     /**
@@ -154,7 +167,7 @@ class BoardServiceProvider extends BaseModuleServiceProvider
         $this->app->scoped(BoardDisplayNames::class);
         $this->app->scoped(GuestAuthorFields::class);
 
-        // 다른 확장에 공개하는 조회 계약(module.json public_api) — 구현은 내부 저장소에 위임한다 
+        // 다른 확장에 공개하는 조회 계약(module.json public_api) — 구현은 내부 저장소에 위임한다
         $this->app->bind(BoardDirectory::class, BoardDirectoryService::class);
     }
 

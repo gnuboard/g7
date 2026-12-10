@@ -39,7 +39,7 @@
           </div>
         </div>
         <!-- 댓글 내용 입력 -->
-        <textarea name="comment_content" value="{{_local.new_comment_content ?? ''}}" placeholder="$t:board.comment_placeholder" :rows="3" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none">
+        <textarea name="comment_content" value="{{raw:_local.new_comment_content ?? ''}}" placeholder="$t:board.comment_placeholder" :rows="3" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none">
           <on type="input">
             <set-state target="local" new_comment_content="{{$event.target.value}}"/>
           </on>

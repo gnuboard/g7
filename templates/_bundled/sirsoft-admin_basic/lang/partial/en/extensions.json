@@ -55,6 +55,17 @@
     "command_label": "Placement command",
     "dismiss": "Dismiss this notice"
   },
+  "bootstrap_cache_banner": {
+    "title": "The cache was not regenerated — pages will be slower.",
+    "reason_insufficient_memory": "Reason: the server memory limit ({{limit}}) was too low to build the cache. The site still works correctly, but responses are slower.",
+    "reason_other": "Reason: the cache could not be built. The site still works correctly, but responses are slower.",
+    "cache_routes": "Route cache",
+    "cache_config": "Config cache",
+    "command_label": "Run the command below once on the server command line",
+    "copy": "Copy",
+    "copied": "Command copied.",
+    "copy_failed": "Could not copy the command. Select it and copy it manually."
+  },
   "update_modal": {
     "compat_warning_title": "Core version compatibility warning",
     "compat_warning_message": "This update requires core version {{required}} (current: {{installed}})",

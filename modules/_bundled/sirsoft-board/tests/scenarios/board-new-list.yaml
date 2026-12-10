@@ -1,0 +1,46 @@
+feature: 새글 모음 목록 (전체 게시판의 새 글·댓글 통합 조회)
+
+description: |
+  전체 게시판의 새 글과 댓글을 한 화면에서 시간순으로 쪽 나눠 본다. 수용 기준은 「권한 없는
+  게시판·비밀글이 새글 모음 어디에도 노출되지 않는다」이므로, 이 매니페스트의 중심은
+  **보이지 않아야 하는 것이 안 보이는가**이고 권한 축마다 **보여야 하는 것은 보이는가**를
+  대조군으로 함께 잰다(거부만 재면 목록이 통째로 비어도 초록이 된다).
+
+  권한은 캐시 뒤 필터가 아니라 **쿼리**에 밀어넣는다 — 캐시 뒤에 걸면 `per_page` 20 요청에
+  0~20건이 돌아와 쪽 나눔을 만들 수 없다. 그래서 총 건수가 열람자의 권한 집합에 따라 달라지는
+  것이 정상이고, 그 사실 자체를 효과로 잰다.
+
+  상태(`status`·`deleted_at`·`is_secret`)는 집계 테이블에 복제하지 않고 원본을 `whereHasMorph`
+  로 본다. 그래서 상태별 노출 여부는 **열람자와 무관**하다 — 「목록에서 제외」로 설정한 비밀글은
+  작성자 본인에게도 빠지고, 블라인드·삭제 글도 그렇다. 행의 유무가 열람자마다 달라지면 같은
+  주소의 총 건수와 페이지 경계가 사람마다 갈리기 때문이다.
+
+  열람자에 따라 달라지는 것은 「제목 보이기」 비밀글의 **본문 미리보기**뿐이고, 그 판정은
+  `SecretContentGate` 하나를 쓴다(사본을 두지 않는다).
+
+axes:
+  viewer: [guest, member, author, admin_manage]
+  content_state: [published, secret_title, secret_hidden, blinded, deleted]
+
+effects:
+  - board_new_list_excludes_unreadable_board
+  - board_new_list_masks_secret_preview
+  - board_new_list_hidden_setting_removes_row
+  - board_new_pagination_total_follows_permission
+  - board_new_list_view_filter_splits_posts_and_comments
+  - board_new_list_board_and_user_filters
+  - board_new_list_total_ordering_is_stable
+  - board_new_list_exposes_manage_ability
+  - board_new_list_feed_url_follows_rss_boards
+  - board_new_list_visibility_matrix_is_viewer_independent
+  - board_new_list_comment_follows_parent_post_visibility
+  - board_new_list_unresolved_filter_returns_empty
+  - board_new_list_author_matches_post_list
+  - board_new_list_public_post_preview_is_visible       # 공개 글 미리보기는 작성자가 아닌 열람자에게도 실린다 (비밀글 가림은 유지)
+  - board_new_pagination_past_end_reports_real_total    # 끝을 넘긴 쪽은 빈 목록 + 실제 총 건수·마지막 쪽
+  - board_new_pagination_carries_row_range              # 쪽나눔에 지금 쪽의 행 범위(from·to), 행이 없으면 null
+  - board_new_list_date_filter_includes_end_day         # 날짜만 보낸 기간은 보는 사람 시간대의 하루, 종료일 끝까지 포함
+  - board_new_list_user_filter_carries_display_name     # 회원 필터 대상의 표시 이름을 응답에 싣는다 (그 쪽에 행이 없어도)
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/Board/BoardNewListTest.php

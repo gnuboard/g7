@@ -5,6 +5,7 @@ namespace Modules\Sirsoft\Ecommerce\Repositories;
 use Modules\Sirsoft\Ecommerce\Enums\CashReceiptIdentifierType;
 use Modules\Sirsoft\Ecommerce\Enums\CashReceiptType;
 use Modules\Sirsoft\Ecommerce\Enums\PaymentStatusEnum;
+use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderCashReceipt;
 use Modules\Sirsoft\Ecommerce\Models\OrderPayment;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderPaymentRepositoryInterface;
@@ -142,5 +143,98 @@ class OrderPaymentRepository implements OrderPaymentRepositoryInterface
             ->where('transaction_id', $transactionId)
             ->where('payment_status', PaymentStatusEnum::PAID->value)
             ->exists();
+    }
+
+    /**
+     * 결제 행을 질의 갱신(모델 이벤트 없음)으로 바꿉니다 — 관계 빌더 갱신과 같은 경로.
+     *
+     * @param  int  $paymentId  결제 행 id
+     * @param  array<string, mixed>  $attributes  컬럼 => 값
+     * @return void 반환값 없음
+     */
+    public function updatePaymentColumns(int $paymentId, array $attributes): void
+    {
+        OrderPayment::query()->whereKey($paymentId)->update($attributes);
+    }
+
+    /**
+     * 결제 meta 를 유니코드 비이스케이프 JSON 원문으로 씁니다. (모델 이벤트 없음)
+     *
+     * @param  int  $paymentId  결제 행 id
+     * @param  array<string, mixed>  $meta  meta
+     * @param  bool  $touch  수정 시각을 갱신할지
+     * @return void 반환값 없음
+     */
+    public function writeUnescapedPaymentMeta(int $paymentId, array $meta, bool $touch): void
+    {
+        $values = ['payment_meta' => json_encode($meta, JSON_UNESCAPED_UNICODE)];
+        if ($touch) {
+            $values['updated_at'] = now();
+        }
+
+        OrderPayment::query()->whereKey($paymentId)->toBase()->update($values);
+    }
+
+    /**
+     * 주문에 딸린 결제 행의 칸을 모델 이벤트·수정 시각 갱신 없이 덮어씁니다. (개인정보 보유기간 처리)
+     *
+     * @param  int  $orderId  주문 ID
+     * @param  array<string, mixed>  $values  컬럼 => 값
+     * @return int 갱신된 행 수
+     */
+    public function updateColumnsQuietlyByOrderId(int $orderId, array $values): int
+    {
+        return OrderPayment::query()->where('order_id', $orderId)->toBase()->update($values);
+    }
+
+    /**
+     * 주문에 딸린 결제 행을 모두 삭제합니다. (개인정보 보유기간 삭제)
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function deleteByOrderId(int $orderId): int
+    {
+        return OrderPayment::query()->where('order_id', $orderId)->delete();
+    }
+
+    /**
+     * 결제 행을 모델 저장(변경분만, 모델 이벤트 발생)으로 갱신합니다.
+     *
+     * @param  OrderPayment  $payment  결제 행
+     * @param  array<string, mixed>  $attributes  컬럼 => 값
+     * @return void 반환값 없음
+     */
+    public function updatePayment(OrderPayment $payment, array $attributes): void
+    {
+        $payment->update($attributes);
+    }
+
+    /**
+     * 결제 행 속성을 그대로 채워 저장합니다(null 도 기록).
+     *
+     * @param  OrderPayment  $payment  결제 행
+     * @param  array<string, mixed>  $attributes  컬럼 => 값
+     * @return void 반환값 없음
+     */
+    public function forceSavePayment(OrderPayment $payment, array $attributes): void
+    {
+        $payment->forceFill($attributes)->save();
+    }
+
+    /**
+     * 주문에 결제사 샘플 결제 행이 없으면 팩토리로 만듭니다(개발 환경 전용).
+     *
+     * @param  Order  $order  주문
+     * @param  string  $provider  결제사 id
+     * @param  array<string, mixed>  $attributes  결제 행 값
+     * @return void 반환값 없음
+     */
+    public function ensureSamplePayment(Order $order, string $provider, array $attributes): void
+    {
+        $exists = OrderPayment::query()->where('order_id', $order->id)->where('pg_provider', $provider)->exists();
+        if (! $exists) {
+            OrderPayment::factory()->forOrder($order)->create(['pg_provider' => $provider] + $attributes);
+        }
     }
 }

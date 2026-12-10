@@ -242,5 +242,8 @@
     "column_reason": "실패 사유",
     "no_failed_items": "처리 실패한 항목이 없습니다.",
     "process_available_only": "변경 가능한 항목만 처리"
+  },
+  "cell": {
+    "view_member": "회원정보 보기"
   }
 }

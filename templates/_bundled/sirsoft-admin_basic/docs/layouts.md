@@ -5,14 +5,14 @@
 ## 레이아웃 목록
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 226개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 229개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
 | `(root)` | 42개 |
 | `auth` | 1개 |
 | `errors` | 7개 |
-| `partials` | 176개 |
+| `partials` | 179개 |
 
 | 레이아웃 | 그룹 | 종류 | extends |
 |---|---|---|---|
@@ -77,6 +77,7 @@
 | `_modal_extension_update_result` | `partials` | partial | - |
 | `_partial_datagrid` | `partials` | partial | - |
 | `_partial_filter` | `partials` | partial | - |
+| `_modal_label_delete` | `partials` | partial | - |
 | `_modal_purge_all` | `partials` | partial | - |
 | `_modal_reaggregate` | `partials` | partial | - |
 | `_modal_retro_anonymize` | `partials` | partial | - |
@@ -184,7 +185,7 @@
 | `_modal_privacy_targets` | `partials` | partial | - |
 | `_modal_static_cache_republish` | `partials` | partial | - |
 | `_modal_thumbnail_pregenerate` | `partials` | partial | - |
-| `_modal_thumbnail_purge_all` | `partials` | partial | - |
+| `_modal_thumbnail_purge` | `partials` | partial | - |
 | `_modal_unsaved_tab_switch` | `partials` | partial | - |
 | `_tab_advanced` | `partials` | partial | - |
 | `_tab_content` | `partials` | partial | - |
@@ -199,10 +200,12 @@
 | `_tab_language_packs` | `partials` | partial | - |
 | `_tab_mail` | `partials` | partial | - |
 | `_tab_member` | `partials` | partial | - |
+| `_tab_member_avatar` | `partials` | partial | - |
 | `_tab_member_display_name` | `partials` | partial | - |
 | `_tab_member_fields` | `partials` | partial | - |
 | `_tab_member_fields_cards` | `partials` | partial | - |
 | `_tab_member_nickname` | `partials` | partial | - |
+| `_tab_member_profile` | `partials` | partial | - |
 | `_tab_notification_definitions` | `partials` | partial | - |
 | `_tab_privacy` | `partials` | partial | - |
 | `_tab_security` | `partials` | partial | - |
@@ -583,6 +586,25 @@ GDPR 배너)을 코어 대시보드 위젯 형태로만 받고, 이 템플릿이
 "템플릿 오버라이드").
 <!-- @intent END -->
 
+## 대시보드 구역과 바로가기 탭
+
+대시보드는 모든 구역을 한 화면에 그리고, 위쪽 바로가기 탭(`dashboard_tabs`, 스크롤 추적형 `TabNavigationScroll`)을 누르면
+그 구역(DOM id `dashboard_section_{탭 id}`)으로 부드럽게 스크롤합니다(코어 7.2.2). 스크롤하면 지금 보이는 구역의 탭이 켜집니다.
+
+| 순서 | 구역(탭 id) | 내용 | 보이는 조건 |
+| --- | --- | --- | --- |
+| 1 | `overview` 개요 | 바로가기(`admin_dashboard_quick_menu`) · 탭을 모르는 예전 확장의 자리(`admin_dashboard_commerce`·`admin_dashboard_community`) | 늘 |
+| 2 | `members` 회원 | 요약 다섯 칸(`dashboard_stats.total_users`) · 최근 7일 가입·탈퇴 그래프(`GET /api/admin/dashboard/user-graph`) · 최근 가입 회원 5명 | `core.users.read` |
+| 3 | `analytics` 방문자 통계 | 방문자 통계 카드(`admin_dashboard_analytics`) | `core.analytics.read` |
+| 4 | 확장 구역 자리 `dashboard_extension_tab_content` | 확장이 붙이는 구역(게시판 `community`, 이커머스 `commerce`) | 확장이 정함 |
+| 5 | (탭 없음) 운영 현황 | 최근 알림·활동 · 설치 현황 칩 · 확장 상태 · 시스템 상태 | 카드별 권한 |
+
+확장은 오버레이로 구역과 탭을 더합니다 — `dashboard_tabs` 의 `tabs` 에 `inject_props` append 로 항목(`id`·`label`·`if`)을 넣고,
+구역은 `dashboard_extension_tab_content` 에 `append_child` 로 붙여 DOM id 를 `dashboard_section_<탭 id>` 로 줍니다. 탭은 목록
+끝에 붙으므로 구역도 코어 구역 뒤(확장 구역 자리)에 둡니다 — 탭 순서와 구역 순서가 같아야 스크롤 추적이 맞습니다. 탭 id 와
+구역 id 가 짝이라 한쪽만 고치면 탭을 눌러도 갈 곳이 없습니다. 탭 자리가 없는 7.2.1 복사본에는 코어 호환 심이 구역 자리만
+채웁니다(구역은 그려지고 탭만 없다).
+
 ## 방문자 통계 화면의 확장 지점
 
 방문자 통계 화면 11면은 본문 맨 아래에 확장이 조각을 붙이는 `extension-point` 를 둡니다 —
@@ -650,6 +672,7 @@ _admin_base.g7.html (베이스 레이아웃)
 │       ├── _partial_notification_definitions.g7.html (설정>리포트 탭의 알림 정의 상태)
 │       ├── _modal_row_trend.g7.html (한 항목 추이 — 리포트 표 행 끝의 추이 아이콘이 연다)
 │       ├── _modal_reaggregate.g7.html (구간 재집계)
+│       ├── _modal_label_delete.g7.html (검색어 한 단어 삭제 — 리포트 표 행의 삭제 단추가 연다. 범위·지워질 건수를 보이고 「노출 금지어에도 넣기」를 함께 고른다)
 │       ├── _modal_purge_all.g7.html (전체 삭제)
 │       ├── _modal_retro_anonymize.g7.html (소급 익명화)
 │       └── _modal_subject_delete.g7.html (정보주체 삭제)
@@ -658,7 +681,7 @@ _admin_base.g7.html (베이스 레이아웃)
 ├── 사용자 관리
 │   ├── admin_user_list.g7.html (목록)
 │   ├── admin_user_form.g7.html (생성/수정)
-│   ├── admin_user_detail.g7.html (상세)
+│   ├── admin_user_detail.g7.html (상세 — 회원이 고른 프로필 공개 여부를 읽기 전용 배지로 보임, 관리자는 바꾸지 않음)
 │   ├── partials/admin_user_list/
 │   │   ├── _partial_filter_section.g7.html (필터 카드 — 기본/상세 슬롯·검색편집·빠른 기간·확장 필터 자리)
 │   │   └── _modal_bulk_roles.g7.html (선택 회원 역할 일괄 추가·제거 창)
@@ -703,7 +726,7 @@ _admin_base.g7.html (베이스 레이아웃)
 │           ├── _modal_privacy_run.g7.html (개인정보 — 직권 실행 확인 창, 건수 재조회 · 휴면 전환·탈퇴의 대기기간 생략)
 │           ├── _tab_upload.g7.html (업로드 — 썸네일 규격 표의 확장 행은 등록 이름 `label`(로케일 맵, `$localized`)을 위에, 식별자를 아래 작게. 본문·비우기 규격 select 도 같은 이름, 없으면 식별자. 썸네일 카드 끝 「고급 — 서버 보호 값」 숫자 칸 여섯(`upload.thumbnail_{generate_per_minute, lock_wait_seconds, max_source_pixels, pregenerate_batch, pregenerate_time_budget, purge_time_budget}`)은 비우면 `_meta.thumbnail_server_defaults` 를 placeholder 로 보이고, `.env` 가 정한 칸은 다른 탭과 같이 `_computed.envLocked` 로 배지·잠금)
 │           ├── _modal_thumbnail_pregenerate.g7.html (업로드 — 기존 이미지 썸네일 만들기 창, 걸음 액션 thumbnailPregenerateStep 이 다음 커서가 없을 때까지 이어 부르고 멈춤·다시 시작·닫으면 멈춤)
-│           ├── _modal_thumbnail_purge_all.g7.html (업로드 — 썸네일 두 저장 위치 모두 비우기 확인 창, 위치별 디스크·파일 수·용량, 공개 위치는 CDN 무효화까지)
+│           ├── _modal_thumbnail_purge.g7.html (업로드 — 썸네일 비우기 통합 확인 창. 위치 줄 [비우기]·원천별 비우기·두 곳 모두 비우기가 `_global.thumbnailPurge` 에 범위(위치·규격·원천·범위)를 깔고 연다. 열 때 `GET /api/admin/thumbnails/estimate` 로 예상 개수·용량을 받아 보이고(원격은 「셀 수 없음」, 0개면 [비우기] 잠금), [비우기]는 걸음 액션 thumbnailPurgeStep 이 다음 커서가 없을 때까지 이어 부른다)
 │           ├── _tab_drivers.g7.html (드라이버)
 │           ├── _tab_seo.g7.html (SEO)
 │           ├── _tab_content.g7.html (본문 콘텐츠 — 허용 기능(그림 설명·동영상/오디오 업로드 허용·외부 영상 삽입)·추가 태그·외부 영상 서비스(프리셋 3종 유튜브·비메오·틱톡 — 공식 퍼가기 플레이어 주소가 있는 서비스만·확장 제공 `_meta.embed_extension_providers`·직접 추가)·미디어 주소 유효 시간, 코어 7.1.5)
@@ -729,12 +752,14 @@ _admin_base.g7.html (베이스 레이아웃)
 │           ├── _tab_identity_policies.g7.html (인증 정책 — 정책 조회 권한이 없으면 목록 대신 권한 안내)
 │           ├── _tab_identity_providers.g7.html (인증 수단 — 프로바이더 설정 조회 권한이 없으면 목록 대신 권한 안내)
 │           ├── _tab_language_packs.g7.html (언어팩 — 언어팩 조회 권한이 없으면 탭 항목 숨김, 직접 진입은 권한 안내)
-│           ├── _tab_member.g7.html (회원 — 가입 항목, 표시 이름, 닉네임 정책 세 구획을 담는 껍데기. 하위 탭 막대는 부모 화면 고정 머리에 있고 `member_section_*` 구획으로 스크롤)
+│           ├── _tab_member.g7.html (회원 — 가입 항목, 표시 이름, 닉네임 정책, 프로필 공개, 프로필 이미지 다섯 구획을 담는 껍데기. 하위 탭 막대는 부모 화면 고정 머리에 있고 `member_section_*` 구획으로 스크롤)
 │           ├── _tab_member_fields.g7.html (회원 > 가입 항목 표 — 스위치와 순서는 즉시 저장, 설정 폼과 「변경 있음」은 건드리지 않음)
 │           ├── _tab_member_fields_cards.g7.html (회원 > 가입 항목의 768px 미만 카드 판 — 표와 같은 배선에 「위로」「아래로」 순서 단추)
-│           ├── _tab_member_display_name.g7.html (회원 > 표시 이름 — 고를 수 있는 종류, 회원 기본 종류(아래에 이 값을 쓰는 영역, computed `memberDefaultKindUsage`), 자리별 방식(따름, 고정, 회원 선택). 하단 「저장」으로 보냄)
+│           ├── _tab_member_display_name.g7.html (회원 > 표시 이름 — 고를 수 있는 종류, 회원 기본 종류(아래에 이 값을 쓰는 영역, computed `memberDefaultKindUsage`), 자리별 방식(따름, 고정, 회원 선택), 최대 글자 수(`member.display_name_max_length`, 0~50, 표본 이름을 잘라 보이는 미리보기). 하단 「저장」으로 보냄)
 │           ├── _tab_member_nickname.g7.html (회원 > 닉네임 정책 — 중복 금지, 금지어, 변경 주기. 하단 「저장」으로 보내고 중복 금지를 켤 때 겹치는 닉네임을 먼저 확인)
-│           ├── _modal_member_field_form.g7.html (회원 항목 추가, 수정, 보기 겸용 창 — 추가는 유형 고르기 다음 내용 적기의 두 단계)
+│           ├── _tab_member_profile.g7.html (회원 > 프로필 공개 — 공개 설정 재변경 기간(일, `member.profile_visibility_change_interval_days`, 0 이면 제한 없음). 구획 `member_section_profile`)
+│           ├── _tab_member_avatar.g7.html (회원 > 프로필 이미지 — 이름 옆 프로필 이미지 표시, 최대 용량(KB), 최대 가로, 세로(px, 0 이면 업로드 설정을 따름), 올릴 역할은 「프로필 이미지 올리기」 권한으로 정한다는 안내와 역할 관리 링크. 구획 `member_section_avatar`)
+│           ├── _modal_member_field_form.g7.html (회원 항목 추가, 수정, 보기 겸용 창 — 추가는 유형 고르기 다음 내용 적기의 두 단계. 「공개 프로필 노출」 도움말은 회원이 프로필을 비공개로 하면 보이지 않는다고 알림)
 │           ├── _modal_member_field_delete.g7.html (회원 항목 삭제 확인 — 값이 있는 회원 수를 보이고 확인 체크 뒤에 삭제, 표시 이름 종류로 쓰이면 서버가 409 로 막음)
 │           ├── _modal_member_field_required.g7.html (회원 항목을 필수로 바꿀 때 비어 있는 기존 회원에게 언제 입력을 요구할지 고르는 창)
 │           ├── _modal_notification_identity_definition_add.g7.html (알림 설정 > 본인인증 — 정책별 문구 추가)
@@ -855,6 +880,9 @@ _admin_base.g7.html (베이스 레이아웃)
 │   ├── partials/_package_integrity_notice.g7.html (패키지 서명 확인 결과·미서명 경고 패널 — 모듈·플러그인·템플릿 설치·업데이트 창과 언어팩 설치·업데이트 창이 공유, 닫히면 결과 전역값을 지움. 서버의 큰 문구가 사유 문장을 이미 품으면 사유 문단을 다시 그리지 않는다)
 │   ├── partials/_modal_lifecycle_warnings.g7.html (확장 설치·활성화·업데이트 부분 실패 경고 결과 창 — 대시보드·모듈·플러그인·언어팩·환경설정 공유)
 │   ├── partials/_shared/_layout_sync_preview.g7.html (화면별 처리 미리보기 — 모듈·플러그인·템플릿 목록의 레이아웃 갱신·업데이트 창 공용. 처리 방식(수정 유지·모두 교체)과 화면별 결정을 고르고, 판정은 서버 미리보기 API 결과를 그대로 그린다)
+│   ├── partials/_shared/_extension_update_advanced.g7.html (확장 업데이트 창의 「고급 설정」 접이식 안 카드 — 터미널 업데이트 명령과 같은 선택지: PHP 라이브러리 설치 방식(모듈·플러그인만), 소스, ZIP, 강제. 모듈·플러그인·템플릿·언어팩 업데이트 창 공용, 7.2.1)
+│   ├── partials/_shared/_extension_update_status.g7.html (확장 업데이트·설치 창 공용 진행·실패 안내 — 진행 중 시작 시각과 경과, 실패 응답의 outcome 별 지금 상태와 할 일. 필드 없는 옛 서버 응답이면 그리지 않는다, 7.2.1)
+│   ├── partials/_shared/_modal_extension_update_result.g7.html (확장 업데이트 결과 창 — 이전 판에서 새 판, 화면별 레이아웃 처리 결과, 깨진 조각과 의존 경고. 모듈·플러그인·템플릿·언어팩 목록과 환경설정이 연다, 7.2.1)
 │   └── partials/_modal_notification_delete_all_confirm.g7.html
 │
 ├── 에러 페이지
@@ -1070,6 +1098,11 @@ modals:
 - `apiCall` — 설치, 활성화, 비활성화, 삭제, 업데이트
 - `openModal` — 확인 다이얼로그
 - `setState` — 선택된 확장 정보 저장
+
+**상단 안내 배너** (모듈·플러그인 목록):
+- 자동 비활성화된 확장(`auto_deactivated_banner` 데이터 소스의 `items`)
+- 미배치 공식 번들(`unplaced_bundled_notice`)
+- 캐시 미생성 경고(코어 7.2.2) — 같은 `auto_deactivated_banner` 응답의 `bootstrap_cache.unavailable` 이 비어 있지 않을 때만 그린다. 메모리가 모자라거나 굽기가 실패해 라우트·설정 캐시가 없는 상태이며, 항목마다 사유(`insufficient_memory` 면 한도를 넣은 `$t('…reason_insufficient_memory', {limit})`, 그 밖은 `reason_other`)와 서버에서 한 번 실행할 명령(`copyMarkupToClipboard` 로 복사)을 보인다. 닫기 단추는 없다 — 캐시가 다시 구워지거나 운영자가 안내된 명령을 실행하면 서버가 표식을 지워 사라진다. 좁은 화면(`portable`)에서는 명령 칸이 한 줄을 다 쓰고(`class-merge="flex-none w-full"`) 「복사」가 아래로 내려간다. 두 목록 화면이 같은 배선을 쓴다(쌍둥이)
 
 **특수사항**:
 - 템플릿 관리는 Admin/User 탭 분리 (`_tab_admin.g7.html`, `_tab_user.g7.html`)

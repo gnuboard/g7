@@ -222,6 +222,8 @@ G7이 자동으로 주입하는 `_global` 속성입니다. 레이아웃에서 �
 ❌ 렌더 결과를 바꾸는 ref(다시 마운트 차례 등)를 렌더(useMemo) 안에서 올리기 — 끊겨 버려진 전환 렌더의 증가가 남는다. 렌더는 판정만 하고 커밋된 렌더의 판정을 useLayoutEffect 에서 반영한다 (engine-v1.81.2)
 ❌ `window.location.pathname` 문자열만으로 「다른 화면」 을 가르기 — `navigate replace:true`·`replaceUrl` 은 경로가 바뀌어도 같은 화면이다(`helpers/urlOnlyPathChange` 별칭) (engine-v1.81.2)
 ❌ 디바운스 표시 대기 값을 「상태가 대기 값과 같아질 때까지」 무기한 유지하기 — change 동작이 같은 칸을 다시 쓰면 영영 같아지지 않는다. 정본 B·대기 중 본 값으로 「다시 쓰임」 을 가른다 (engine-v1.81.2)
+❌ 자동바인딩 칸 자신의 저장소 B 쓰기(`performStateUpdate` 의 `setLocal(patch, { render: false })`)에 `selfManaged: true` 를 줘 승격을 빼기 — 승격된 루트 다시 그리기가 다른 루트 렌더러에 새 B 를 싣고 override 키·forced 필드를 비운다. 빼면 다른 루트가 친 값·hasChanges 를 못 보고, 같은 화면 다시 받기 뒤 칸이 앞서 친 값으로 덮이며(화면 ≠ 상태), 다음 칸 입력이 그 앞 값을 B 에 되쓴다 (engine-v1.99.4 검토에서 시도 후 되돌림)
+❌ 렌더러 화면 문맥 `_local` 의 중첩 객체를 제자리에서 바꾸기(`componentContext.state.form.x = …`, `__componentContext.state.list.push(…)`, `stateRef.current.form.x = …` 등) — 깊이 2 이상 렌더러는 같은 다시 그리기 안에서 그 객체를 함께 쓴다. 바꾸려면 setState·setLocal 로 새 객체를 쓴다 (engine-v1.99.4)
 ```
 
 ### 엔진 수정 시 필수 확인 사항

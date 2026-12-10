@@ -11,6 +11,7 @@ use App\Enums\ScopeType;
 use App\Enums\UserStatus;
 use App\Extension\Storage\CoreStorageDriver;
 use App\Helpers\TimezoneHelper;
+use App\Services\MobilePolicyService;
 use App\Support\NicknameNormalizer;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Translation\HasLocalePreference;
@@ -161,7 +162,12 @@ class User extends Authenticatable implements HasLocalePreference
         'nickname_normalized',
         'nickname_unique_key',
         'nickname_changed_at',
+        // 휴대폰 중복 금지(7.2.2) — saving 이벤트가 채운다
+        'mobile_unique_key',
         'required_fields_deferred_at',
+        // 프로필 공개 여부(7.2.2) — 본인 수정 경로에서 서비스 계층만 채운다(관리자 경로의 값은 서비스가 버린다)
+        'profile_public',
+        'profile_public_changed_at',
     ];
 
     /**
@@ -206,7 +212,27 @@ class User extends Authenticatable implements HasLocalePreference
             'password_expired_processed_at' => 'datetime',
             'password_change_postponed_until' => 'datetime',
             'search_history_auto_save' => 'boolean',
+            'profile_public' => 'boolean',
+            'profile_public_changed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * 이 회원의 공개 프로필(소개, 아바타, 공개 회원 항목, 작성 글 모아보기)을 보는 사람에게 보일지 판정합니다.
+     *
+     * 회원이 공개를 골랐거나 보는 사람이 본인이면 보인다. 관리자도 공개 화면에서는 남과 같이 본다
+     * (관리자 열람은 관리자 화면 몫이다).
+     *
+     * @param  User|null  $viewer  보는 사람 (비로그인은 null)
+     * @return bool 보이면 true
+     */
+    public function isProfileVisibleTo(?User $viewer): bool
+    {
+        if ($this->profile_public !== false) {
+            return true;
+        }
+
+        return $viewer !== null && $viewer->is($this);
     }
 
     /**
@@ -250,6 +276,34 @@ class User extends Authenticatable implements HasLocalePreference
                 $user->uuid = app(UniqueIdServiceInterface::class)->generateUuid();
             }
         });
+
+        // 휴대폰 중복 금지(7.2.2) — 휴대폰을 저장하는 모든 경로(가입·추가 정보·내 정보·관리자 추가·수정·외부 인증 동기화)가
+        // 같은 키를 남기게 모델 저장 시점에 채운다. 꺼져 있으면 비운다. unique 인덱스가 동시 저장 경합을 막는다.
+        static::saving(function (self $user) {
+            if ($user->exists && ! $user->isDirty('mobile')) {
+                return;
+            }
+
+            $user->mobile_unique_key = self::resolveMobileUniqueKey($user->mobile);
+        });
+    }
+
+    /**
+     * 저장할 휴대폰 중복 키를 계산합니다 (중복 금지가 꺼져 있거나 판정할 수 없으면 null).
+     *
+     * 설치 초기처럼 회원 항목 정의를 아직 읽을 수 없는 시점에는 키를 남기지 않는다 — 중복 금지는 기본 꺼짐이고,
+     * 켜는 순간 서비스가 전체 키를 다시 채운다.
+     *
+     * @param  mixed  $mobile  휴대폰 번호
+     * @return string|null 키
+     */
+    private static function resolveMobileUniqueKey(mixed $mobile): ?string
+    {
+        try {
+            return app(MobilePolicyService::class)->storedKey($mobile);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**

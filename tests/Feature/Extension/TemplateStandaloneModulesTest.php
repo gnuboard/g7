@@ -115,16 +115,17 @@ class TemplateStandaloneModulesTest extends TestCase
         $this->assertSame([], $this->manifest['dependencies']['plugins'] ?? null);
 
         $this->assertSame([
-            'sirsoft-board' => '>=1.2.1',
+            // 글 보기 아래 목록, 글쓴이 서명과 IP, 글쓰기 양식 고르기가 게시판 1.3.2 의 설정 소항목과 양식 API 를 쓴다
+            'sirsoft-board' => '>=1.3.2',
             // 쿠폰존·쿠폰함·내 리뷰 화면이 쇼핑몰 1.4.1 의 API 를 쓴다
             'sirsoft-ecommerce' => '>=1.4.1',
-            'sirsoft-page' => '>=1.2.0',
+            'sirsoft-page' => '>=1.4.0',
         ], $this->manifest['integrations']['modules'] ?? null);
-        $this->assertSame(['sirsoft-daum_postcode' => '>=1.2.0'], $this->manifest['integrations']['plugins'] ?? null);
+        $this->assertSame(['sirsoft-daum_postcode' => '>=1.2.0', 'sirsoft-marketing' => '>=1.1.6'], $this->manifest['integrations']['plugins'] ?? null);
 
-        // sirsoft-basic 1.4.1 의 코어 요구 판 — 마이페이지 활동 기록의 쪽 이동·기간 조회가 코어 7.2.1 API 를 쓴다.
-        // 단독 사용 판정 키가 없는 코어에서 「모두 켜짐」으로 보는 규칙은 그대로다.
-        $this->assertSame('>=7.2.1', $this->manifest['g7_version']);
+        // sirsoft-basic 1.4.2 의 코어 요구 판 — 가입·내 정보 화면의 실시간 중복 확인이 코어 7.2.2 의
+        // 가입 항목 확인 API 를 쓴다. 단독 사용 판정 키가 없는 코어에서 「모두 켜짐」으로 보는 규칙은 그대로다.
+        $this->assertSame('>=7.2.2', $this->manifest['g7_version']);
     }
 
     /**

@@ -1352,7 +1352,7 @@
                                             "type": "basic",
                                             "name": "Span",
                                             "props": {
-                                                "className": "text-sm text-gray-900 dark:text-white min-w-0 break-keep"
+                                                "className": "text-sm text-gray-900 dark:text-white min-w-0 break-keep break-words"
                                             },
                                             "text": "{{row.option_label ?? ''}} × {{row.quantity ?? 0}}"
                                         },

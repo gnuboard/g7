@@ -25,7 +25,7 @@
 5. [설정 화면](#5-설정-화면)
 6. [권한과 API](#6-권한과-api)
 7. [값 읽기](#7-값-읽기)
-8. [템플릿 설정으로 두지 않는 것](#8-템플릿-설정으로-두지-않는-것)
+8. [템플릿 설정으로 두지 않는 것](#8-템플릿-설정으로-두지-않는-것) — [그누보드5 여분필드는 어디로 가나](#8-1-그누보드5-여분필드는-어디로-가나)
 9. [저장·이전·삭제 시 데이터](#9-저장이전삭제-시-데이터)
 10. [알려진 한계](#10-알려진-한계)
 11. [관련 문서](#11-관련-문서)
@@ -206,11 +206,24 @@
 | 파일 | 역할 |
 | --- | --- |
 | `templates/{id}/settings/template_settings.g7.html` (+ 짝 `.json`) | 화면 레이아웃. **`layouts/` 밖**에 둔다(안이면 그 템플릿 자기 화면으로도 등록돼 사용자 템플릿에 관리자 화면이 섞인다). 코어가 켜진 관리자 템플릿마다 `{id}.template_settings` 로 교차 등록하고 `/admin/templates/{id}/settings` 라우트를 만든다. 운영자는 레이아웃 편집기로 고칠 수 있다 |
-| `templates/{id}/dist/settings/settings.iife.js`·`settings.css` | 화면 부품 묶음(규약 경로 고정). 관리자 화면을 열 때 코어가 설치된 템플릿(꺼진 것 포함) 묶음을 플러그인 묶음 뒤에 함께 싣는다. 꺼진 템플릿도 이 두 파일만은 내려 준다. 부품은 `G7Core.getComponentRegistry().registerExtensionComponent('{id}.이름', …)` 으로 등록한다 |
+| `templates/{id}/dist/settings/settings.iife.js`·`settings.css` | 화면 부품 묶음(규약 경로 고정). **그 설정 화면에 들어갈 때** 코어가 그 템플릿 묶음만 싣는다(7.2.2+ — 종전에는 관리자 화면을 열 때 설치된 전 템플릿 묶음을 미리 실었다). 꺼진 템플릿도 이 두 파일만은 내려 준다. 부품은 `G7Core.getComponentRegistry().registerExtensionComponent('{id}.이름', …)` 으로 등록한다 |
 | `components.settings.json` | 화면 부품 매니페스트(확장 매니페스트 형식 — `identifier: {id}`). 레이아웃 검사·편집기가 `{id}.이름` 부품을 알고, 관리자 템플릿이 `overrides` 로 덮어쓸 대상이 된다. `lang` 에 부품이 쓰는 프론트 언어 묶음(최상위 키, 기본 `["settings"]`)을 적는다 |
 
-- **CSS 는 다른 관리자 화면 위에 실린다** — 화면 초기화(preflight)·`body` 같은 전역 규칙을 싣지 말고 화면 뿌리 클래스 안으로 범위를 좁힌다(번들 예: sirsoft-basic `.sirsoft-basic-settings`, hello `.hello-settings`). 켜진 관리자 템플릿이 그 템플릿 자신이면 코어가 CSS 를 싣지 않는다(이미 같은 규칙이 있다).
-- **문구** — 관리자 화면 번역에 설치된 템플릿마다 `lang` 묶음이 `{id}.{묶음}` 으로 감싸여 실린다(언어팩 오버레이 포함). 부품은 `{id}.키` 를 먼저 찾고 없으면 그대로의 키로 찾는다(번들 예: `templates/_bundled/sirsoft-admin_basic/src/utils/translate.ts`·`templates/_bundled/sirsoft-basic/src/support/translate.ts` 의 `translate`, 묶음 진입에서 `setTranslationNamespace(id)`). 화면 공통 문구는 코어 `core.template_settings.*` 를 쓴다. 섹션·칸 라벨은 서버가 그 템플릿 언어 파일로 풀어 조회 응답에 싣는다.
+- **CSS 는 화면 뿌리 클래스 안으로 범위를 좁힌다(필수)** — 화면 초기화(preflight)·`body` 같은 전역 규칙을 싣지 않는 것만으로는 모자라다. **Tailwind 가 만드는 유틸리티(`@layer utilities`)와 부품 규칙(`@layer components`)의 셀렉터까지** 뿌리 안에 있어야 한다(번들 예: `.sirsoft-basic-settings`·`.sirsoft-admin_basic-settings`). hello 2종은 `@layer` 를 쓰지 않는 손글씨 CSS 라 아래 검증의 판정 모집단(`@layer utilities`·`components`) 밖이고, 그 `.hello-settings` 접두는 규약 기본값(`.{식별자}-settings`)이 아니므로 그런 이름을 쓰려면 아래 `settings_scope` 선언이 필요하다.
+
+  범위를 좁히지 않으면 그 유틸리티가 활성 관리자 템플릿의 **같은 `@layer utilities`·같은 특이도(0,1,0)** 자리에 들어가, 「나중에 왔다」는 이유만으로 관리자 화면의 반응형 변형 규칙(`lg:grid-cols-4` 등)을 이긴다. 빌드는 성공하고 경고도 없고 단위 테스트도 초록이라 **1024px 이상에서 브라우저를 열어야만** 드러난다(공개 #167).
+
+  Tailwind v4 의 `@import` 옵션에는 범위 지정이 없고, 접두(`prefix(ns)`)는 설정 묶음이 사용자 화면과 공유하는 부품을 쓸 때 한 파일에 두 어휘가 섞여 쓸 수 없다. 번들 템플릿은 **빌드 후처리**(`templates/_bundled/{id}/scripts/scope-settings-css.mjs` 를 `vite.settings.config.ts` 플러그인으로)로 산출 CSS 의 셀렉터만 가둔다 — 소스의 클래스 문자열은 건드리지 않는다. 가두지 않는 것: `:root`/`:host`/`html`(색·간격 변수는 전역이어야 동작), `@property`·`@keyframes`(전역 등록 대상), 다른 레이어(`theme`·`base`·`properties`), 레이어 밖 규칙.
+
+  뿌리 클래스 이름은 규약 기본값이 `.{식별자}-settings` 다. 다른 이름을 쓰려면 `template.json` 의 `assets` 에 `settings_scope` 를 **`css` 와 나란히** 둔다 — `assets.css` 는 CSS 파일 경로 **배열**로 소비되므로(`"css": ["dist/css/components.css"]`) 그 안에 키를 넣어 객체로 바꾸면 그 템플릿의 스타일시트 선언이 통째로 사라진다(모듈·플러그인의 `assets.css.namespace` 는 그쪽 `assets.css` 가 애초에 객체라서 성립하는 것이고 템플릿은 다르다).
+
+  ```json
+  { "assets": { "css": ["dist/css/components.css"], "js": ["dist/js/components.iife.js"], "settings_scope": ".my-own-scope" } }
+  ```
+
+  설치·업데이트 검증이 이 규약을 **경고로** 알린다(설치는 막지 않는다 — 기존 사이트가 템플릿을 못 쓰게 되는 쪽이 더 나쁘다).
+- **문구** — `GET /api/admin/templates/{id}/settings/lang/{locale}`(템플릿 조회 권한 `core.templates.read` 가드)가 그 템플릿 `lang` 묶음을 `{id}.{묶음}` 으로 감싸 내주고, 엔진이 묶음 적재와 **같은 시점에** 받아 사전에 합친다(7.2.2+ — 종전에는 무인증 공개 다국어 응답에 설치된 전 템플릿분이 함께 실려 꺼진 템플릿의 존재와 문구가 밖으로 나갔다). 부품은 `{id}.키` 를 먼저 찾고 없으면 그대로의 키로 찾는다(번들 예: `templates/_bundled/sirsoft-admin_basic/src/utils/translate.ts`·`templates/_bundled/sirsoft-basic/src/support/translate.ts` 의 `translate`, 묶음 진입에서 `setTranslationNamespace(id)`). 화면 공통 문구는 코어 `core.template_settings.*` 를 쓴다. 섹션·칸 라벨은 서버가 그 템플릿 언어 파일로 풀어 조회 응답에 싣는다.
+- **`G7Config.templateSettingsAssets` 는 항상 빈 배열이다**(7.2.2+). 공개 계약 호환으로 키는 남아 있으나 값은 비어 있고, 설정 화면이 진입 시 규약 경로로 주소를 조립해 스스로 싣는다. 그 키를 읽어 묶음 목록을 얻던 코드는 더 이상 쓸 수 없다.
 - **관리자 템플릿 부품에 기대지 않는다** — 레이아웃은 모든 관리자 템플릿에 있는 기본 부품(`Div`)과 자기 부품만 쓰고, 토스트·모달·탭 줄 대신 부품이 저장 결과·확인 창·탭을 직접 그린다. 레이아웃은 `_admin_base` 의 `content` 슬롯에 들어간다.
 
 빌드는 Vite 라이브러리 모드가 IIFE 진입을 하나만 받으므로 본 부품 묶음과 따로 한다 — 번들 4종은 `vite.settings.config.ts` 를 두고 `npm run build` 에서 잇는다(`{type}:build` 가 그대로 둘 다 굽는다).
@@ -270,6 +283,7 @@
 | 저장 | `core.templates.settings` (「템플릿 설정」) | `PUT /api/admin/templates/{id}/settings` |
 | 기본값으로 되돌리기 | `core.templates.settings` | `POST /api/admin/templates/{id}/settings/reset` — 본문 `section` 이 있으면 그 섹션만 |
 | 설정 화면 원본 | `core.templates.read` | `GET /api/admin/templates/{id}/settings/layout` (화면을 공급하지 않은 템플릿은 404) |
+| 설정 화면 문구 | `core.templates.read` | `GET /api/admin/templates/{id}/settings/lang/{locale}` — 그 템플릿 `lang` 묶음을 `{id}.{묶음}` 으로 감싸 내준다(7.2.2+, 꺼진 템플릿도 포함) |
 | 설정 화면 부품 묶음 | 공개 | `GET /api/templates/assets/{id}/settings/settings.iife.js`·`settings.css` — 설치된 템플릿이면 꺼져 있어도 이 두 파일만 내준다 |
 
 목록·상세 응답의 각 템플릿에 `has_settings`·`settings_route` 가 실리고, 목록 abilities 에 `can_update_settings` 가 있습니다.
@@ -315,6 +329,17 @@
 7. 비밀값은 `sensitive` 로만 두고 노출하지 않는다.
 8. 사용자 템플릿은 표준 확장점 `user_global_footer`·`user_global_overlay` 를 둔다(사업자 정보·쿠키 동의·팝업이 붙는 자리).
 
+### 8-1. 그누보드5 여분필드는 어디로 가나
+
+그누보드7 에는 그누보드5 의 사이트 여분필드(`cf_1~10`)처럼 이름 없는 빈 칸을 따로 두지 않습니다. 값의 쓰임에 따라 아래 자리에 둡니다.
+
+| 그누보드5 | 그누보드7 | 읽는 법 |
+| --- | --- | --- |
+| `cf_1~10`(스킨이 읽는 사이트 값) | 템플릿 설정 칸(템플릿 저자가 `config/settings/defaults.json` 에 선언, §2) | `{{_global.templateSettings?.섹션?.키}}` |
+| `cf_1~10`(개발자 코드가 읽는 값) | `config/custom.php`(업데이트가 덮지 않는 예약 자리, [개발자 직접 개발](../custom-development.md#1-예약-자리와-업데이트)) | `config('custom.키')` |
+| `mb_1~10`(회원 값) | 회원 항목(환경설정 > 회원 > 가입 항목) | 본인 응답 `custom_fields`, 「공개 프로필 노출」을 켠 항목은 공개 프로필 API 의 `fields` ([항목 집합](field-sets.md#공개-프로필-노출)) |
+| 사이트 이름, 로고 등 | 코어 환경설정 | `{{_global.settings?.general?.…}}` |
+
 ---
 
 ## 9. 저장·이전·삭제 시 데이터
@@ -324,6 +349,10 @@
 - 첨부 칸에서 빠진 첨부는 **저장이 성공한 뒤** 파일까지 파기합니다. 「기본값으로」도 그 범위의 첨부를 파기합니다.
 - **칸 이름 바꾸기** — 템플릿에는 업그레이드 스텝이 없으므로, 새 칸에 `renamed_from: ["옛섹션.옛키"]` 를 적습니다. 읽을 때 옛 자리 값을 가져오고 다음 저장 때 새 자리에 씁니다(옛 섹션 파일은 비면 지운다).
 - 비밀값(`sensitive`)은 파일에 암호화해 두고, 관리자 응답은 마스크로, 프론트·미러에는 싣지 않습니다(모듈·플러그인과 같음).
+- **업데이트 때 새 버전 기본값이 저장된 설정에 들어옵니다(코어 7.2.2~)** — 운영자가 저장한 섹션마다 기준(설치돼 있던 버전의 기본값)·저장값·새 버전 기본값을 3자 병합합니다. 새 버전이 더한 메뉴 항목·목록 행은 새 버전 목록의 앞 이웃 뒤에 들어오고, 운영자가 바꾼 이름·순서·보이는 대상과 일부러 지운 항목은 그대로입니다. 자동 메뉴 항목은 메뉴 전체에 한 번이라 운영자가 이미 넣어 둔 종류는 다시 넣지 않고, 메뉴가 최대 개수에 닿았으면 넣지 않습니다. 레이아웃 처리 방식(수정 유지·모두 교체)과는 무관하게 돕니다. 병합 판정과 결과 보고는 [모듈 환경설정 §10.1](module-settings.md#101-업데이트-때-코어가-저장-파일에-병합한다-코어-722)과 같습니다.
+- 기준은 설치·업데이트 때 설정 폴더의 `.base/{섹션}.json` 에 남기는 그 버전 기본값 사본입니다. 사본이 없는 기존 설치는 그 업데이트의 백업에 든 이전 버전 선언을 기준으로 쓰고, 그것도 없으면 그 섹션을 통째로 두고 결과에 「비교 기준 없음」을 남깁니다(다음 업데이트부터는 사본이 있습니다).
+- 검수 서버(`G7_RUNTIME_ROLE=stage`)의 업데이트는 공유 설정 파일을 쓰지 않습니다 — 아직 옛 코드인 운영 서버 화면이 새 메뉴 항목을 먼저 받지 않게. 병합은 운영 서버가 새 파일을 받는 `stage:apply-to-live` 1단계(파일 맞추기)에서 같은 규칙으로 합니다([runtime-role.md](../backend/runtime-role.md)).
+- 칸을 항목 단위로 합치면 안 될 때는 칸 선언에 `"merge": "replace"` 를 적습니다 — 운영자가 고쳤으면 운영자 값 그대로, 손대지 않았으면 새 버전 값입니다. 적지 않으면 3자 병합(`three_way`)입니다. 첨부 칸은 늘 통째로 봅니다.
 - 업로드 탭 「미참조 첨부 자동 정리」는 템플릿 설정 파일이 참조하는 첨부를 지우지 않습니다(템플릿을 지웠어도 설정 파일이 남아 있으면 보호).
 - 템플릿 삭제에서 「데이터도 삭제」를 고르면 설정 폴더와 `template_settings.{id}.*` 첨부를 지웁니다(삭제 창에 설정 폴더 크기와 첨부 수가 보인다). 고르지 않으면 남겨 재설치 때 복원됩니다.
 
@@ -333,6 +362,8 @@
 
 - 설정 화면 부품 묶음은 관리자 화면을 열 때마다 설치된 템플릿 수만큼 함께 실립니다(플러그인 묶음과 같음). 묶음이 큰 템플릿은 관리자 화면 첫 로드가 그만큼 늘어납니다 — 부품은 그 템플릿이 실제로 선언한 칸 종류만 담습니다.
 - 같은 칸 종류(예: 메뉴)를 쓰는 템플릿은 그 편집기를 각자 공급합니다(코어 공용 부품 없음).
+- 설정 병합은 업데이트가 만든 백업이나 기준 사본이 있어야 합니다. 파일을 손으로 덮어쓴 업데이트처럼 둘 다 없는 경우 그 업데이트에서는 새 기본 항목이 들어오지 않습니다(한 번만 — 그때 사본이 생깁니다).
+- 칸의 값 구조를 바꾼 새 버전(목록이던 칸을 구조체로 등)은 운영자가 그 칸을 고친 사이트에서 자동으로 합쳐지지 않습니다. 운영자 값을 두고 결과에 사유를 남깁니다 — 구조 이전은 새 칸 + `renamed_from` 으로 설계합니다.
 - 탭 아이콘·색·첫 모드는 저장 뒤 **다음 화면 로드부터** 바뀝니다(SPA 이동은 `<head>` 를 다시 읽지 않음).
 - 화면 모드 저장값(`g7_color_scheme`)은 관리자·사용자 화면이 같이 씁니다. 그래서 운영자 브라우저처럼 이미 모드를 고른 브라우저에는 「기본 화면 모드」가 적용되지 않습니다.
 

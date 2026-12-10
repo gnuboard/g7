@@ -5,7 +5,7 @@
 ## TL;DR (5초 요약)
 
 ```text
-1. 유형: 모듈 (sirsoft-page) — 고정 주소를 갖는 단일 문서(회사소개·약관 등). slug 가 주소이고 모든 수정이 버전으로 쌓인다. 관리자 CRUD + 공개 조회 API 만 소유
+1. 유형: 모듈 (sirsoft-page) — 고정 주소를 갖는 단일 문서(회사소개·약관 등). slug 가 주소이고 모든 수정이 버전으로 쌓인다. 관리자 CRUD + 공개 조회 API + 운영자가 고른 페이지를 사이트 화면의 자리에 내보내는 화면 노출(1.4.0)을 소유
 2. 확장 방식: 발행 훅 21개(`page` 14 · `attachment` 7 의 before/filter/after 3단). 본문 썸네일 추출은 `page.filter_content_thumbnail`, 색인 조건은 `search.page.index_should_update`
 3. 건드리면 안 되는 것: 버전 스냅샷을 남기지 않는 저장 경로, 현재 행 덮어쓰기식 버전 복원, 첨부 `preview`/`download` 중 한쪽만 거는 발행 게이트, 소프트 삭제 재도입
 4. 작업 위치: `modules/_bundled/sirsoft-page` — 활성 디렉토리 직접 수정 금지
@@ -20,8 +20,15 @@
 차이가 설계의 대부분을 설명합니다 — 목록·댓글·신고·카테고리가 없고 대신 **slug 와 버전 이력**이
 있습니다.
 
-**소유 범위는 관리자 CRUD + 공개 조회 API 까지입니다.** 레이아웃 3개가 전부 관리자 화면이며,
+**소유 범위는 관리자 CRUD, 공개 조회 API, 그리고 화면 노출(1.4.0)입니다.** 레이아웃 4개가 전부 관리자 화면이며,
 방문자가 보는 페이지 화면은 템플릿(`sirsoft-basic`)이 `GET /pages/{slug}` 를 호출해 그립니다.
+
+**화면 노출(1.4.0)은 방침 전환입니다.** 1.3.x 까지 이 모듈은 다른 화면에 무엇도 주입하지 않았고, 페이지 내용을
+다른 화면에 보이려면 그 화면을 가진 쪽이 공개 API 를 불러야 했습니다. 그러면 운영자가 홈에 회사 소개 한 칸을
+넣는 데에도 템플릿 소스를 고쳐야 합니다. 1.4.0 부터는 **운영자가 관리자 화면에서 지정한 자리에 한해** 이 모듈이
+조각을 주입합니다. 자리는 사용자 템플릿의 확장점이고, 자리 목록은 필터로 모으므로 다른 확장이 더할 수 있습니다.
+콘텐츠를 어디에 내보낼지와 그 설정 화면을 콘텐츠를 가진 모듈이 함께 제공한다는 방향입니다(템플릿 설정에 스위치를
+더하지 않습니다 — 그러면 모듈을 꺼도 그 칸이 남습니다).
 
 **설계 원칙 셋**:
 
@@ -36,7 +43,8 @@
    (`core.search.*` 훅 3종)에 페이지를 얹으며, 봇 화면 캐시도 코어 SEO 가 관리합니다.
 
 **의도적으로 하지 않는 것**: 관리자 설정 화면(첨부 제한은 파일 설정이며 UI 가 없습니다)·
-알림·브로드캐스트·미들웨어·레이아웃 확장. 이 모듈은 다른 확장 화면에 무엇도 주입하지 않습니다.
+알림·브로드캐스트·미들웨어, 운영자가 지정하지 않은 자리로의 주입, 페이지를 두루 훑는 공개 목록 API,
+약관·개인정보 같은 문서 자리의 공용 레지스트리(그 주소는 쓰는 쪽 — 템플릿 설정, 플러그인 설정 — 이 각자 보관합니다).
 <!-- @intent END -->
 
 ## 2. 디렉토리 지도
@@ -53,6 +61,7 @@
 | `src/Repositories/` | 데이터 접근 | 목록 쿼리는 컬럼 프루닝·정렬 화이트리스트 확인 |
 | `src/Models/` | Eloquent 모델 | 스키마 변경 시 마이그레이션 + 업그레이드 스텝 동반 |
 | `src/Listeners/` | 훅 리스너 | Repository 경유 (Model·DB 파사드 직접 접근 금지) |
+| `src/Enums/` | 상태·타입·분류 | 문자열 리터럴 대신 Enum 을 SSoT 로 둔다 |
 | `src/routes/` | 라우트 | 모든 라우트에 `name()` 필수 |
 | `src/lang/` | 백엔드 다국어 | ko·en 동시 반영 + 번들 ja 팩 동기화 |
 | `database/migrations/` | 마이그레이션 | 한국어 comment + `down()` 필수, 기설치본은 업그레이드 스텝으로 백필 |
@@ -61,6 +70,7 @@
 | `resources/layouts/` | 레이아웃 소스 `.g7.html` (짝 `.json` 은 굽기 산출. 컴포넌트 종류는 `data-type`, 컴파일은 템플릿과 무관) | `php artisan module:update sirsoft-page --force` (빌드 불필요) |
 | `resources/routes/` | 라우트 → 레이아웃 매핑 (분할) | `php artisan module:update sirsoft-page --force` |
 | `resources/js/` | 프론트 엔트리·핸들러 | `php artisan module:build` → `php artisan module:update sirsoft-page --force` |
+| `resources/extensions/` | 다른 확장 레이아웃에 주입하는 조각 | `php artisan module:update sirsoft-page --force` |
 | `editor-spec.json` | 레이아웃 편집기 스펙 | `php artisan module:update sirsoft-page --force` |
 | `dist/` | 커밋되는 빌드 산출물 | `--production` 으로 재빌드 (sourceMappingURL 잔존 금지) |
 | `config/` | 확장 config | 설정 기본값은 settings 스키마와 어긋나지 않게 |
@@ -100,10 +110,21 @@
 버전이 참조하면 페이지에 붙인 채 두고 페이지 삭제 때 정리합니다. 버전 복원도 복원 본문을 정규화·동기화한 뒤
 스냅샷을 남깁니다. 편집기 업로드 계약은 `GET admin/content-media/target`(표준 계약 엔드포인트)으로 냅니다.
 
+**화면 노출(1.4.0)**: 운영자가 「페이지 › 화면 노출」 탭이나 페이지 수정 화면의 「화면 노출」 카드에서 페이지를 자리에
+올립니다 → `Admin\PagePlacementController` → `Store`/`Update`/`Reorder`/`Bulk`/`SavePagePlacementsForPageRequest`
+(상한·중복·미등록 자리는 `PlacementLimitRule`) → `PagePlacementService`(`placement.before_*` → 저장 → `after_*`) →
+`page_placements`. 사이트 쪽은 자리 조각(`resources/extensions/home_content_top`·`home_content_bottom`)이 공개 API
+`GET /placements?position=` 를 불러 `sirsoft-page.PageSection` 으로 그립니다. 공개 응답은 자리와 언어마다 60초 캐시하고,
+`PlacementCacheListener` 가 배치·페이지 변경 훅에서 저장한 요청 안에(커밋 뒤) 비웁니다. 자리 목록은
+`PlacementPositionRegistry` 가 필터 `sirsoft-page.placement.registered_positions` 로 모으며, 내장 2자리도
+`BuiltinPlacementPositionListener` 가 같은 필터로 등록합니다. 다른 확장이 더한 자리는 `PlacementOutputListener` 가
+레이아웃을 낼 때 내장 조각과 같은 출력으로 채웁니다(상세 [docs/extension-points.md](docs/extension-points.md)).
+
 **공개 조회**: `PublicPageController::show(slug)` — `optional.sanctum` 이라 비로그인도
 접근하며, 미발행 페이지는 **읽기 권한을 가진 운영자에게만 미리보기로** 열리고 그 외에는
-404 입니다. 첨부 서빙 두 경로도 같은 판정을 각자 재적용합니다. 목록 API 는 없습니다(페이지는
-목록을 이루지 않습니다). 통합 검색 결과에 페이지가 섞이는 것은 `SearchPagesListener` 가 코어
+404 입니다. 첨부 서빙 두 경로도 같은 판정을 각자 재적용합니다. 페이지를 두루 보는 목록 API 는 없습니다(페이지는
+목록을 이루지 않습니다). 화면 노출 공개 API 는 운영자가 자리에 골라 올린 것만 돌려주므로 성격이 다릅니다 — 미발행
+페이지는 조회 권한자에게도 내보내지 않습니다(홈은 비회원 화면이고, 미리보기는 `/page/{slug}` 상세의 몫입니다). 통합 검색 결과에 페이지가 섞이는 것은 `SearchPagesListener` 가 코어
 검색 훅에 응답을 얹기 때문입니다.
 <!-- @intent END -->
 
@@ -112,10 +133,10 @@
 <!-- @generated:extension-points-summary START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 확장점 | 수 | 상세 |
 |---|---|---|
-| 발행 훅 | 21개 | [발행 훅](docs/extension-points.md#발행-훅) |
-| 구독 훅 | 19개 | [구독 훅](docs/extension-points.md#구독-훅) |
-| 훅 리스너 | 6개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
-| 레이아웃 확장 | 0개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
+| 발행 훅 | 38개 | [발행 훅](docs/extension-points.md#발행-훅) |
+| 구독 훅 | 32개 | [구독 훅](docs/extension-points.md#구독-훅) |
+| 훅 리스너 | 9개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
+| 레이아웃 확장 | 2개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
 | 미들웨어 | 0개 | [미들웨어](docs/extension-points.md#미들웨어) |
 | 브로드캐스트 채널 | 0개 | [브로드캐스트 채널](docs/extension-points.md#브로드캐스트-채널) |
 | 스케줄 | 1개 | [스케줄](docs/extension-points.md#스케줄) |
@@ -123,27 +144,29 @@
 <!-- @generated:extension-points-summary END -->
 
 <!-- @intent START -->
-발행 훅 21종은 두 도메인(`page` 14 · `attachment` 7)의 3단 패턴
-(`before_*` → `filter_*_data` → `after_*`)이 거의 전부입니다. 그 밖의 것 셋만 성격이 다릅니다:
+발행 훅은 `page`·`attachment` 두 도메인의 3단 패턴(`before_*` → `filter_*_data` → `after_*`)과, 1.4.0 에 더한
+`placement` 도메인(`before_*`·`after_*` 의 create·update·delete·reorder, 공개 항목 필터, 자리 등록 필터, 요청별
+검증 규칙 필터)이 거의 전부입니다. 그 밖의 것 넷만 성격이 다릅니다:
 
 | 훅 | 무엇을 열어 주는가 |
 |---|---|
 | `page.filter_content_thumbnail` | 본문에서 대표 이미지를 뽑는 규칙. 본문 형식이 특이한 사이트가 자기 방식으로 바꿀 수 있습니다 |
 | `search.page.index_should_update` | 어떤 변경에 검색 색인을 다시 태울지. 색인 비용이 큰 설치가 조건을 좁히는 자리입니다 |
 | `attachment.filter_upload_file` | 업로드 파일을 저장 전에 가공(리사이즈·변환) |
+| `placement.registered_positions` | **공개 확장 계약** — 페이지를 내보낼 자리 목록. 다른 확장이 자리를 더합니다(`key`·`label`·`order`·`limit`). 이름과 인자 모양은 마이너에서 바꾸지 않습니다 |
 
-**구독 방향이 이 모듈의 성격을 더 잘 보여줍니다.** 17개 구독 중 12개는 자기 훅이고, 나머지
-5개가 바깥을 향합니다 — 코어 검색 3종(`core.search.results` · `build_response` ·
+**구독 방향이 이 모듈의 성격을 더 잘 보여줍니다.** 대부분은 자기 훅이고, 바깥을 향하는 것은 여섯입니다 —
+코어 레이아웃 확장 적용 뒤(`core.layout_extension.after_apply`)에 등록된 자리를 채우고, 코어 검색 3종(`core.search.results` · `build_response` ·
 `index_validation_rules`)에 페이지 결과를 얹고, 코어 활동 로그 1종에 설명 변수를 제공하며,
 `sirsoft-ckeditor5.image.filter_reference_sources` 로 편집기가 고를 수 있는 이미지 출처에
 페이지 첨부를 더합니다.
 
-이 셋은 전부 **상대가 없으면 발화하지 않을 뿐**이라 manifest 의존에 없습니다. 대신 상대가 훅
+이들은 전부 **상대가 없으면 발화하지 않을 뿐**이라 manifest 의존에 없습니다. 대신 상대가 훅
 이름을 바꾸면 예외 없이 조용히 끊기므로, 코어 검색이나 ckeditor5 를 손댈 때는 이 구독이 함께
 확인 대상입니다.
 
-미들웨어·브로드캐스트 채널·알림·레이아웃 확장은 0개입니다. 이 모듈은 다른 화면에 개입하지
-않습니다.
+미들웨어·브로드캐스트 채널·알림은 0개입니다. 레이아웃 확장은 화면 노출 조각 2개이며, 운영자가 자리에 올린 항목이
+없으면 아무것도 그리지 않습니다.
 <!-- @intent END -->
 
 ## 5. 수정 시 동반 의무
@@ -161,6 +184,9 @@
 - [ ] 코어 검색·SEO·ckeditor5 의 훅 이름이 바뀌면 이 모듈의 구독 5종이 조용히 끊기므로 함께 확인
 - [ ] 첨부 제한(`attachment.*`)은 `config/settings/defaults.json` 이 SSoT — 서비스에서 리터럴로 재클램프하지 않는다
 - [ ] 활동 로그 항목을 추가하면 코어 `lang/{ko,en}/activity_log.php` 의 action 라벨·description 과 번들 ja 팩까지 동반
+- [ ] 화면 노출 자리 조각(`resources/extensions/home_content_top`·`home_content_bottom`)은 **두 문자열(자리 키, 데이터 소스 id `pagePlacementsTop`/`pagePlacementsBottom`)과 주석 말고는 같게** 유지 — `PlacementFragment` 가 `home_content_top` 을 원본으로 읽어 그 두 문자열만 바꿔 다른 확장의 자리 조각을 만든다. 조각 안 노드 id 는 데이터 소스 id 로 시작하고, 본문 틀 노드 이름은 `sirsoft-page.PageSection` 이어야 한다(출력 리스너가 이 이름으로 「이미 채운 자리」를 가린다)
+- [ ] 배치나 페이지를 바꾸는 저장 경로를 더하면 `placement.after_*`·`page.after_*` 훅이 발화하는지 확인 — 공개 캐시(60초)는 이 훅으로만 즉시 비워진다. 훅 없이 행을 바꾸면 사이트 화면이 최대 60초 늦는다
+- [ ] 페이지를 지우는 경로를 더하면 `page_placements` 도 명시적으로 지운다(DB CASCADE 는 안전망) + 캐스케이드 대장 갱신
 - [ ] 레이아웃·컴포넌트·`data_source` 를 건드렸다면 [`docs/editor-spec.md`](docs/editor-spec.md) 의 동반 의무 표를 따라 `editor-spec.json` 을 함께 갱신 — 샘플이 없는 `data_source` 는 편집기 캔버스에서만 빈 화면이 되고 실제 화면은 정상이라 오류도 경고도 남지 않는다. 반영은 `php artisan module:update sirsoft-page --force`
 
 ## 6. 금지 패턴
@@ -176,7 +202,12 @@
 | 본문 미디어 파일을 주입 저장소(지금 기본 디스크)로 직접 읽고·지우기 | 골격의 `storageFor($row)`(행에 기록된 `disk`, `RowDiskStorage`)를 거친다 | 운영자가 기본 디스크를 바꾸면 옛 행이 404·복제 실패·파일 잔존이 된다 |
 | 소프트 삭제를 다시 도입 | 삭제는 실삭제, 되돌리기는 버전 이력 | 지운 페이지가 남아 있으면 같은 slug 를 다시 쓸 수 없고, slug 는 이 도메인에서 주소 그 자체다 |
 | 첨부 개수·용량 상한을 서비스에 리터럴로 재클램프 | 설정(`attachment.*`) 을 읽고 검증은 FormRequest 에 둔다 | 이중 클램프가 생기면 설정을 올려도 반영되지 않는다 |
-| 페이지 목록을 만들기 위해 공개 목록 API 를 추가 | 목록이 필요하면 게시판 모듈을 쓴다 | 페이지는 "주소 하나 = 문서 하나" 도메인이다. 목록을 들이면 게시판과 역할이 겹치면서 둘 다 애매해진다 |
+| 페이지 목록을 만들기 위해 공개 목록 API 를 추가 | 목록이 필요하면 게시판 모듈을 쓴다 | 페이지는 "주소 하나 = 문서 하나" 도메인이다. 목록을 들이면 게시판과 역할이 겹치면서 둘 다 애매해진다. **화면 노출 공개 API(`GET /placements?position=`)는 이 금지에 걸리지 않는다** — 페이지를 두루 훑지 않고 운영자가 그 자리에 골라 올린 것만 돌려준다(1.4.0) |
+| 화면 노출 공개 API 에 검색·쪽나눔·「전체 자리」 조회를 더하거나, 미발행 페이지를 미리보기로 내보내기 | 자리 키 하나를 받아 그 자리의 켜진·발행된 항목만 낸다 | 조건을 넓히면 위의 공개 목록 API 가 된다. 홈은 비회원 화면이라 미리보기 분기가 캐시에 섞이면 미발행 본문이 새어 나간다 |
+| 내장 자리(홈 본문 위·아래)를 레지스트리 밖에서 특별 취급(상수 목록, 전용 분기) | 내장도 `BuiltinPlacementPositionListener` 가 같은 필터로 등록한다 | 내장에 특권을 주면 다른 확장의 자리 경로가 실제로는 돌지 않게 된다 |
+| 등록되지 않은 자리의 배치 행을 정리(삭제)하는 코드 | 지우지 않고 공개 응답에서만 뺀다(관리 탭 끝 「등록되지 않은 위치」에서 운영자가 확인하고 뺀다) | 자리를 더한 확장을 잠깐 껐다고 운영자가 올린 목록이 사라지면 안 된다 |
+| 상한(5)을 규칙이나 화면에 숫자로 박기 | `PlacementPositionRegistry::limitFor()`(자리 정의의 `limit`, 없으면 5) | 자리마다 상한이 다를 수 있다. 박아 두면 1개만 받는 자리를 더할 때 마이그레이션 없이 못 더한다 |
+| 화면 노출 설정이나 문서 주소를 템플릿 설정으로 옮기기 | 노출 설정은 이 모듈(`page_placements`)이, 문서 주소는 쓰는 쪽이 각자 보관 | 템플릿 설정은 활성 모듈을 보지 않아 모듈을 꺼도 칸이 남고 저장까지 된다 |
 | 요청의 `temp_key` 를 형식 검증 없이 `temp/{temp_key}` 경로에 넣거나, 임시 첨부가 없는데도 그 디렉토리를 `deleteDirectory` | `ValidatesTempKey`(UUID 만) + 조회된 임시 첨부가 있을 때만 이동·정리 | 페이지 첨부는 basePath 없이 저장해 게시판보다 얕다 — 순회 키 한 단계로 모듈 저장소 루트에 닿는다 (게시판 KVE-2026-2349 와 같은 패턴) |
 | 임시 첨부를 본경로로 옮긴 뒤 임시 디렉토리 정리(`deleteDirectory('attachments', 'temp/{temp_key}')`)의 예외를 그대로 던지게 두기 | `PageAttachmentService::linkTempAttachmentsWithMove()` 처럼 정리만 `try/catch` 로 감싸 경고 로그(`페이지 임시 첨부 디렉토리 정리 실패`)를 남기고 연결 결과는 그대로 반환 | 정리는 부수 작업이다. 막 옮긴 대용량 파일을 운영체제가 잠시 붙잡고 있으면 디렉토리 순회가 lstat 오류를 던져 페이지 저장 전체가 500 으로 되돌아가고 파일·DB 경로가 어긋난다(게시판과 같은 구조). 정리에 실패해 남는 것은 빈 임시 디렉토리뿐이다 |
 <!-- @intent END -->
@@ -186,10 +217,10 @@
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 72개 | `modules/_bundled/sirsoft-page/tests` |
-| Vitest | 22개 | `vitest.config.ts` |
-| Playwright | 8개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 69개 | `tests/scenarios` |
+| PHPUnit | 80개 | `modules/_bundled/sirsoft-page/tests` |
+| Vitest | 27개 | `vitest.config.ts` |
+| Playwright | 9개 | `tests/Playwright` |
+| 시나리오 매니페스트 | 82개 | `tests/scenarios` |
 
 기저 TestCase: `tests/ModuleTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

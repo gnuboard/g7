@@ -20,6 +20,7 @@ use App\Fields\FieldContext;
 use App\Fields\FieldRegistry;
 use App\Fields\FieldSet;
 use App\Fields\FieldValueService;
+use App\Helpers\InlineMediaPolicy;
 use App\Helpers\PermissionHelper;
 use App\Helpers\TimezoneHelper;
 use App\Models\ActivityLog;
@@ -27,6 +28,7 @@ use App\Models\Attachment;
 use App\Models\FieldDefinition;
 use App\Models\User;
 use App\Services\Auth\PasswordAuthPolicyService;
+use App\Support\LocalizedValue;
 use App\Support\PermissionEscalationGuard;
 use App\Support\UserGradeGuard;
 use Exception;
@@ -148,7 +150,7 @@ class UserService
             }
             unset($data['roles']);
 
-            // 역할 할당: 요청 역할이 없으면 기본 역할('user')을 자동 배정하고, 요청 역할이
+            // 역할 할당: 요청 역할이 없으면 기본 역할('user')과 가입 추가 역할을 자동 배정하고, 요청 역할이
             // 있으면 액터 상한(ceiling) 검사만 받는다.
             //
             // 역할 부여는 "사용자 관리"(core.users.create — 이 경로는 라우트에서 이미 강제됨)의
@@ -157,8 +159,9 @@ class UserService
             // 않았거나 자신의 범위보다 넓은 권한을 담은 역할은 부여할 수 없다(KVE-2026-1919).
             // 신규 사용자는 기존 역할이 없으므로 요청 역할 전부가 새로 부여되는 역할이다.
             if ($roleIds === null || count($roleIds) === 0) {
-                $defaultRoleId = $this->roleRepository->findByIdentifier('user')?->id;
-                $roleIds = $defaultRoleId ? [$defaultRoleId] : null;
+                // 역할을 고르지 않았으면 가입과 같게 기본 역할 'user' + 「가입 시 추가로 줄 역할」(7.2.2)
+                $defaultRoleIds = app(RegistrationRoleResolver::class)->roleIdsForNewMember();
+                $roleIds = $defaultRoleIds !== [] ? $defaultRoleIds : null;
             } else {
                 $this->escalationGuard->assertRoleAssignmentWithinActorCeiling($roleIds);
             }
@@ -219,8 +222,8 @@ class UserService
                 throw $e;
             }
 
-            // 판정과 저장 사이에 다른 회원이 같은 닉네임을 먼저 저장한 경우 — 닉네임 칸의 검증 오류로 알린다.
-            if (($duplicate = app(NicknamePolicyService::class)->duplicateFrom($e)) !== null) {
+            // 판정과 저장 사이에 다른 회원이 같은 닉네임·휴대폰을 먼저 저장한 경우 — 그 칸의 검증 오류로 알린다.
+            if (($duplicate = app(NicknamePolicyService::class)->duplicateFrom($e) ?? app(MobilePolicyService::class)->duplicateFrom($e)) !== null) {
                 throw $duplicate;
             }
 
@@ -393,6 +396,10 @@ class UserService
             // 표시 이름 종류 — 본인이 내 정보 수정에서만 바꾼다. 관리자 경로와 확장의 직접 호출이 실어 보낸 값은 버린다.
             $data = $this->applyDisplayNameChoice($user, $data, $fieldContext);
 
+            // 프로필 공개 여부 — 본인이 내 정보 수정에서만 바꾼다. 실제로 바뀔 때만 변경 시각을 남긴다(7.2.2).
+            $data = $this->applyProfileVisibility($user, $data, $fieldContext);
+            $profileVisibilityChanged = array_key_exists('profile_public', $data);
+
             // 닉네임 정책 — 통과하면 비교용 정규화 값과 중복 키를 함께 저장한다. 요청을 거치지 않은 호출(외부 인증의 속성 동기화 등)이
             // `nickname_policy => skip_field` 를 넘기면 걸린 닉네임만 빼고 나머지를 저장한다.
             [$data, $nicknameRejected] = app(NicknamePolicyService::class)->apply($user, $data, $fieldContext->surface, $fieldContext->actor, $options);
@@ -463,6 +470,11 @@ class UserService
             // 다른 회원에게 보이는 이름이 달라졌으면 알린다(이름, 닉네임, 고른 종류, 표시 이름으로 쓰는 추가 항목 값).
             $this->announceDisplayNameChange($user, $snapshot, $fieldChanges);
 
+            // 프로필 공개 여부가 바뀌었으면 알린다 — 미리 그린 공개 프로필 화면 캐시를 지우는 쪽이 구독한다(7.2.2).
+            if ($profileVisibilityChanged) {
+                HookManager::doAction('core.user.profile_visibility_changed', $user, (bool) $user->profile_public);
+            }
+
             // 컬럼이 아닌 회원 항목 값이 바뀌었으면 따로 알린다(회원 행 스냅샷에는 그 값이 없다).
             if ($fieldChanges !== []) {
                 HookManager::doAction('core.user.fields.after_update', $user, $fieldChanges, $fieldContext->surface);
@@ -509,8 +521,8 @@ class UserService
                 throw $e;
             }
 
-            // 판정과 저장 사이에 다른 회원이 같은 닉네임을 먼저 저장한 경우 — 닉네임 칸의 검증 오류로 알린다.
-            if (($duplicate = app(NicknamePolicyService::class)->duplicateFrom($e)) !== null) {
+            // 판정과 저장 사이에 다른 회원이 같은 닉네임·휴대폰을 먼저 저장한 경우 — 그 칸의 검증 오류로 알린다.
+            if (($duplicate = app(NicknamePolicyService::class)->duplicateFrom($e) ?? app(MobilePolicyService::class)->duplicateFrom($e)) !== null) {
                 throw $duplicate;
             }
 
@@ -601,6 +613,45 @@ class UserService
         } elseif (app(DisplayNameChoicePolicy::class)->rejection($user, $kind) !== null) {
             unset($data['display_name_kind']);
         }
+
+        return $data;
+    }
+
+    /**
+     * 프로필 공개 여부 입력을 저장할 값으로 맞춥니다 (7.2.2).
+     *
+     * - 본인 수정(내 정보 수정)이 아니면 값을 버린다 — 관리자는 회원의 공개 여부를 바꾸지 않는다.
+     * - 지금 값과 같으면 버린다 — 변경 시각을 남기지 않아 재변경 기간이 새로 시작되지 않는다.
+     * - 재변경 기간 중이면 버린다(요청 검증이 먼저 422 로 막는다 — 확장의 직접 호출 대비 방어).
+     * - 바뀌면 값과 변경 시각을 함께 싣는다.
+     *
+     * @param  User  $user  수정할 회원
+     * @param  array<string, mixed>  $data  저장 데이터
+     * @param  FieldContext  $context  회원 항목 문맥 (표면)
+     * @return array<string, mixed> 맞춘 저장 데이터
+     */
+    private function applyProfileVisibility(User $user, array $data, FieldContext $context): array
+    {
+        unset($data['profile_public_changed_at']);
+
+        if (! array_key_exists('profile_public', $data)) {
+            return $data;
+        }
+
+        $wanted = filter_var($data['profile_public'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+        $current = $user->profile_public !== false;
+
+        if ($context->surface !== FieldContext::SURFACE_SELF_UPDATE
+            || $wanted === null
+            || $wanted === $current
+            || ! app(ProfileVisibilityPolicyService::class)->canChange($user)) {
+            unset($data['profile_public']);
+
+            return $data;
+        }
+
+        $data['profile_public'] = $wanted;
+        $data['profile_public_changed_at'] = now();
 
         return $data;
     }
@@ -1739,10 +1790,15 @@ class UserService
      * - withdrawn: 익명화된 정보 ("탈퇴한 사용자", 기본 아바타)
      * - 미존재: null 반환
      *
+     * 회원이 프로필을 비공개로 골랐으면(7.2.2) 본인이 아닌 사람(관리자 포함)에게는 이름·uuid·상태만 보이고
+     * 아바타·소개·가입일은 null, 공개 회원 항목은 빈 목록, `is_private` 은 true 다.
+     * 공개면 운영자가 「공개 프로필 노출」을 켠 회원 항목 값을 `fields` 로 싣는다.
+     *
      * @param  int  $userId  사용자 ID
+     * @param  User|null  $viewer  보는 사람 (비로그인은 null)
      * @return array|null 프로필 데이터 또는 null (미존재)
      */
-    public function getPublicProfile(int $userId): ?array
+    public function getPublicProfile(int $userId, ?User $viewer = null): ?array
     {
         $user = $this->userRepository->findById($userId);
 
@@ -1764,6 +1820,8 @@ class UserService
                 'bio' => null,
                 'created_at' => null,
                 'is_withdrawn' => true,
+                'is_private' => false,
+                'fields' => [],
             ];
         }
 
@@ -1777,6 +1835,12 @@ class UserService
             default => [false, false, false], // blocked 등
         };
 
+        // 회원이 비공개를 골랐으면 본인 말고는 아무것도 보이지 않는다(7.2.2).
+        $isPrivate = ! $user->isProfileVisibleTo($viewer);
+        if ($isPrivate) {
+            [$showAvatar, $showBio, $showCreatedAt] = [false, false, false];
+        }
+
         return [
             'uuid' => $user->uuid,
             // 공개 프로필의 이름은 사이트 기본 영역의 표시 이름이다 — 닉네임으로 보이는 사이트에서 실명이 나가지 않는다.
@@ -1788,6 +1852,87 @@ class UserService
             'bio' => $showBio ? $user->bio : null,
             'created_at' => $showCreatedAt ? TimezoneHelper::toUserDateString($user->created_at) : null,
             'is_withdrawn' => false,
+            'is_private' => $isPrivate,
+            // 차단 회원처럼 소개까지 가리는 상태에서는 항목 값도 싣지 않는다.
+            'fields' => (! $isPrivate && $showBio) ? $this->publicProfileFields($user) : [],
         ];
+    }
+
+    /**
+     * 공개 프로필에 보일 회원 항목 값을 반환합니다 (7.2.2).
+     *
+     * 켜져 있고 「공개 프로필 노출」이 켜진 항목 가운데 관리자 전용이 아닌 항목만, 항목 정렬 순서대로,
+     * 값이 빈 항목은 빼고 싣는다. 값 표시는 항목 유형의 보기용 문자열이고, 이미지 항목은 첨부 정보(`files`)를 더 싣는다.
+     *
+     * @param  User  $user  회원
+     * @return array<int, array{key: string, label: string|null, type: string, value_display: string, files?: array<int, array<string, mixed>>}> 공개 항목 목록
+     */
+    private function publicProfileFields(User $user): array
+    {
+        $definitions = app(FieldRegistry::class)->active(FieldSet::CORE_USER)
+            ->filter(fn (FieldDefinition $definition) => $definition->public_profile
+                && $definition->edit_scope !== FieldDefinition::SCOPE_ADMIN_ONLY)
+            ->sortBy('sort_order')
+            ->values();
+
+        if ($definitions->isEmpty()) {
+            return [];
+        }
+
+        $values = app(FieldValueService::class);
+        $read = $values->read($user, FieldSet::CORE_USER, $definitions);
+
+        $fields = [];
+        foreach ($definitions as $definition) {
+            $value = $read[$definition->key] ?? null;
+            if ($values->isEmpty($definition, $value)) {
+                continue;
+            }
+            $display = $values->display($definition, $value);
+            if ($display === null || trim($display) === '') {
+                continue;
+            }
+            $field = [
+                'key' => $definition->key,
+                'label' => LocalizedValue::pick($definition->name),
+                'type' => $definition->type,
+                'value_display' => $display,
+            ];
+            // 이미지 항목은 남이 열 수 있는 첨부 주소를 함께 싣는다 — 첨부 열람 판정이 공개 노출 이미지 항목을 남에게
+            // 여는데 주소가 응답에 없으면 화면이 파일 이름 글자밖에 그릴 수 없다. 파일 항목은 남에게 열리지 않아 싣지 않는다.
+            if ($definition->type === 'image' && is_array($value)) {
+                $field['files'] = $this->publicProfileFiles($value);
+            }
+            $fields[] = $field;
+        }
+
+        return $fields;
+    }
+
+    /**
+     * 공개 프로필에 실을 첨부 정보를 만듭니다 (내 정보 응답의 첨부 요약에서 내부 식별자를 뺀 모양).
+     *
+     * @param  array<int, mixed>  $files  항목 값(첨부 요약 목록)
+     * @return array<int, array{name: string, url: string, mime_type: string|null, size: int, is_image: bool}> 첨부 정보 목록
+     */
+    private function publicProfileFiles(array $files): array
+    {
+        $result = [];
+        foreach ($files as $file) {
+            if (! is_array($file) || ! is_string($file['url'] ?? null) || $file['url'] === '') {
+                continue;
+            }
+            $mime = is_string($file['mime_type'] ?? null) ? $file['mime_type'] : null;
+            $result[] = [
+                'name' => (string) ($file['name'] ?? ''),
+                'url' => $file['url'],
+                'mime_type' => $mime,
+                'size' => (int) ($file['size'] ?? 0),
+                // 화면이 이미지로 그려도 되는지 — 스크립트를 품을 수 있는 형식은 이미지로 보지 않는다
+                'is_image' => InlineMediaPolicy::isInlineImage($mime),
+            ];
+        }
+
+        return $result;
     }
 }

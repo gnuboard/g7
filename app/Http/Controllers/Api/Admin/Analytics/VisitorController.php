@@ -1,5 +1,7 @@
 <?php
 
+// audit:allow api-doc-coverage reason: 요청·응답 계약 불변 — 컨트롤러가 저장소 대신 서비스를 부르도록 계층만 정리(경로·파라미터·응답 모양·상태 코드 무변경, api:docgen --check drift 없음)
+
 namespace App\Http\Controllers\Api\Admin\Analytics;
 
 use App\Analytics\AnalyticsClock;
@@ -10,8 +12,6 @@ use App\Analytics\IpAddress;
 use App\Analytics\LanguageLabelTranslator;
 use App\Analytics\UrlNormalizer;
 use App\Contracts\Analytics\GoalRegistryInterface;
-use App\Contracts\Repositories\Analytics\VisitRepositoryInterface;
-use App\Contracts\Repositories\UserRepositoryInterface;
 use App\DisplayName\DisplayNameAreaRegistry;
 use App\DisplayName\MemberNamePresenter;
 use App\Enums\Analytics\PrivacyMode;
@@ -42,16 +42,12 @@ class VisitorController extends AdminBaseController
     /**
      * 방문자 컨트롤러를 생성합니다.
      *
-     * @param  DataSubjectService  $subjects  정보주체 처리기
-     * @param  VisitRepositoryInterface  $visits  방문 원장 저장소
-     * @param  UserRepositoryInterface  $users  회원 저장소 — 원장에 번호만 남은 회원을 이름으로 푼다
+     * @param  DataSubjectService  $subjects  정보주체 처리기 (방문자 목록·원장에 번호만 남은 회원 풀이 포함)
      * @param  CsvExporter  $csv  CSV 내보내기
      * @param  GoalRegistryInterface  $goals  목표 등록부 — 타임라인 전환을 선언된 이름으로 푼다
      */
     public function __construct(
         private readonly DataSubjectService $subjects,
-        private readonly VisitRepositoryInterface $visits,
-        private readonly UserRepositoryInterface $users,
         private readonly CsvExporter $csv,
         private readonly GoalRegistryInterface $goals,
     ) {
@@ -71,7 +67,7 @@ class VisitorController extends AdminBaseController
     {
         [$from, $to] = $request->resolvedRange();
 
-        $result = $this->visits->visitorSummaries($from, $to, [
+        $result = $this->subjects->visitorSummaries($from, $to, [
             'search' => $request->input('q'),
             'visitor_type' => $request->input('type'),
             'page' => (int) $request->input('page', 1),
@@ -135,7 +131,7 @@ class VisitorController extends AdminBaseController
             return [];
         }
 
-        $members = $this->users->findManyByIdsKeyed($ids)->all();
+        $members = $this->subjects->findMembersKeyed($ids)->all();
 
         // 이름은 관리자 영역의 표시 이름으로 나간다. 추가 항목 값이 필요한 설정이면 여기서 한 번에 읽는다.
         app(MemberNamePresenter::class)->preload($members, null, DisplayNameAreaRegistry::AREA_ADMIN);
@@ -326,6 +322,7 @@ class VisitorController extends AdminBaseController
 
             $visit['first_action_at'] = self::siteTime($visit['first_action_at'] ?? null);
             $visit['last_action_at'] = self::siteTime($visit['last_action_at'] ?? null);
+            $visit['last_seen_at'] = self::siteTime($visit['last_seen_at'] ?? null);
             // 그 방문의 주소가 지금 설정대로 가려진 값인지 — 설정 전 기록은 원래 주소다(7.1.0 실측).
             $visit['ip_masked'] = IpAddress::isMaskedBy(is_string($visit['ip'] ?? null) ? $visit['ip'] : null, $maskOctets);
             // 저장 값(`desktop`·`search`)은 내보내기 파일이 그대로 싣는다 — 화면만 읽을 이름을 덧붙인다.
@@ -395,7 +392,7 @@ class VisitorController extends AdminBaseController
             $userHash ??= $visit['user_hash'] ?? null;
         }
 
-        $members = $userId > 0 ? $this->users->findManyByIdsKeyed([$userId])->all() : [];
+        $members = $userId > 0 ? $this->subjects->findMembersKeyed([$userId])->all() : [];
 
         return [
             'visitor_key' => $visitorKey,

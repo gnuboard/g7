@@ -166,11 +166,8 @@ final class EmbedProviderRegistry
      */
     public static function extensionProviders(): array
     {
-        try {
-            $raw = HookManager::applyFilters(self::FILTER_HOOK, []);
-        } catch (\Throwable) {
-            $raw = [];
-        }
+        // 리스너 단위 격리 — 확장 하나가 던져도 다른 확장의 서비스는 남는다(공개 #170). 실패는 HookManager 가 경고로 남긴다.
+        $raw = HookManager::applyFiltersIsolated(self::FILTER_HOOK, []);
         $result = [];
         foreach (is_array($raw) ? $raw : [] as $entry) {
             if (! is_array($entry) || ! isset($entry['extension'], $entry['id'])) {

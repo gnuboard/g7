@@ -16,6 +16,17 @@
   <!-- 글 본문과 댓글 — 한 응답에 함께 실려 온다(댓글용 별도 데이터소스가 없는 이유). 삭제된 댓글까지 볼지는 URL 질의(del_cmt)가 정한다. 없는 글·못 보는 글은 404/403 으로 본문 자리에 오류 화면을 세운다. -->
   <data-source id="post" label_key="$t:editor.data_source.post" type="api" endpoint="/api/modules/sirsoft-board/boards/{{route.slug}}/posts/{{route.id}}" method="GET" :auto_fetch="true" auth_mode="optional" :refetchOnMount="true">
     <params del_cmt="{{query.del_cmt ?? ''}}"/>
+    <success>
+      <!-- 아래 목록은 이 응답이 알려 주는 게시판 설정에 달려 있다 — 데이터소스 `if` 는 마운트 때 한 번
+        route·query·_global 만 보고 평가되므로 다른 데이터소스 값으로는 참이 될 수 없다(실측 2026-12-03:
+        켠 게시판에서도 요청이 0건이었다). 그래서 스스로 부르지 않게 두고(auto_fetch false) 여기서 부른다
+        — 선례는 마이페이지 클레임 상세의 `order` 체인이다. -->
+      <conditions>
+        <when if="{{response.data.data.board?.use_list_view === true}}">
+          <refetch-data-source dataSourceId="siblingPosts"/>
+        </when>
+      </conditions>
+    </success>
     <error-handling>
       <on-code code="401">
         <toast type="info" message="$t:board.login_required"/>
@@ -32,6 +43,13 @@
   <!-- 이전글·다음글 — 본문과 따로 받는다. 목록에서 삭제글을 보고 있었다면(del) 그 조건이 이어져야 앞뒤 순서가 목록과 어긋나지 않는다. -->
   <data-source id="navigation" label_key="$t:editor.data_source.navigation" type="api" endpoint="/api/modules/sirsoft-board/boards/{{route.slug}}/posts/{{route.id}}/navigation" method="GET" :auto_fetch="true" auth_mode="optional" :refetchOnMount="true">
     <params del="{{query.del ?? ''}}"/>
+  </data-source>
+  <!-- 글 보기 아래 목록 — 게시판 설정 「글 보기 아래에 목록 보이기」를 켠 게시판에서만 받는다.
+    목록 화면이 쓰는 목록 API 를 그대로 다시 부르므로 새 쿼리가 없고, 질의 인자도 목록 화면과 같게
+    URL 에서 받아 「목록에서 들어왔을 때의 쪽·검색어·분류」를 이어받는다. 한 쪽 건수는 글 응답에
+    실린 게시판 설정값을 쓴다(상세 묶음에 per_page 를 함께 싣는 이유). -->
+  <data-source id="siblingPosts" label_key="$t:editor.data_source.siblingPosts" type="api" endpoint="/api/modules/sirsoft-board/boards/{{route.slug}}/posts" method="GET" :auto_fetch="false" auth_mode="optional">
+    <params page="{{query.page ?? ''}}" search="{{query.search ?? ''}}" search_field="{{query.search_field ?? ''}}" category="{{query.category ?? ''}}" sort_by="{{query.sort_by ?? ''}}" sort_order="{{query.sort_order ?? ''}}" del="{{query.del ?? ''}}" per_page="{{post?.data?.board?.per_page ?? ''}}"/>
   </data-source>
   <init-local>
     <field name="commentGuestForm">

@@ -21,6 +21,7 @@ effects:
   - failed_step_stops_the_run
   - unanswerable_confirmation_refuses
   - steps_after_file_reset_run_in_fresh_process
+  - file_step_keeps_settings_sync_summary_and_warnings
 
 test_files:
   - tests/Feature/Console/Commands/Extension/StageApplyToLiveCommandTest.php

@@ -450,7 +450,7 @@ class EnforceIdentityPolicyListener implements HookListenerInterface
      *
      * 모델 컬럼에 있는 키만, 그리고 스칼라·null 값만 비교한다 — 회원 수정 요청에 함께 실리는 역할 배열
      * (`roles`·`role_ids`)처럼 배열 값은 컬럼 비교 대상이 아니고, 문자열로 바꾸면 경고가 나 요청이 500 이 된다.
-     * 비밀번호는 저장값이 해시라 비교할 수 없으므로 비어 있지 않으면 변경으로 본다.
+     * 비밀번호는 저장값이 해시라 비교할 수 없으므로 비어 있지 않으면 변경으로 본다. 메일은 글자 크기를 무시하고 비교한다.
      *
      * @param  Model  $model  저장 전 모델
      * @param  array<string|int, mixed>  $input  요청 입력
@@ -483,7 +483,7 @@ class EnforceIdentityPolicyListener implements HookListenerInterface
                 continue;
             }
 
-            if ($this->normalizeForDiff($value) !== $this->normalizeForDiff($before)) {
+            if ($this->normalizeForDiff($value, $key) !== $this->normalizeForDiff($before, $key)) {
                 $changed[] = $key;
             }
         }
@@ -508,10 +508,14 @@ class EnforceIdentityPolicyListener implements HookListenerInterface
      * 폼은 빈 칸을 빈 문자열로 보내고 DB 는 null 로 저장하며, 원시 속성은 정수·불리언을 드라이버 표현으로 준다 —
      * 같은 값을 "바뀜" 으로 세지 않게 한 표현으로 맞춘다.
      *
+     * 메일(`email`)은 글자 크기도 무시한다 — 요청 검증이 대소문자·앞뒤 공백만 다른 메일을 같은 메일로 받는데 여기서
+     * 원문으로 비교하면, 바뀌지 않은 메일에 연락처 변경 본인인증을 요구하게 된다.
+     *
      * @param  mixed  $value  스칼라 또는 null
+     * @param  string|null  $key  항목명 (항목별 비교 기준을 고른다)
      * @return string|null 정규화된 값
      */
-    private function normalizeForDiff(mixed $value): ?string
+    private function normalizeForDiff(mixed $value, ?string $key = null): ?string
     {
         if ($value === null) {
             return null;
@@ -522,6 +526,9 @@ class EnforceIdentityPolicyListener implements HookListenerInterface
         }
 
         $string = trim((string) $value);
+        if ($key === 'email') {
+            $string = mb_strtolower($string);
+        }
 
         return $string === '' ? null : $string;
     }

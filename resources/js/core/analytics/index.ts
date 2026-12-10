@@ -45,6 +45,9 @@ export function createTracker(options: TrackerOptions): TrackerHandle | null {
   // 조회가 끝나기 전의 비콘은 동의를 모르는 상태라 보내지 않는다.
   void tracker.start();
 
+  // 살아 있음 신호 — 탭이 보이는 동안 1분마다 「마지막으로 본 시각」을 당긴다(현재 접속자 판정).
+  tracker.startHeartbeat();
+
   const stopClicks = startClickTracking(tracker, settings.download_extensions ?? []);
 
   return {

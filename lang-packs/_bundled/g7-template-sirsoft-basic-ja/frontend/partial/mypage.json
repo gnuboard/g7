@@ -141,7 +141,13 @@
     },
     "verify_identity_title": "本人確認",
     "verify_identity_message": "自分の情報を修正するには本人確認が必要です。",
-    "locked_by_company": "会社アカウントで管理している項目です"
+    "locked_by_company": "会社アカウントで管理している項目です",
+    "avatar_too_large": "プロフィール画像は {{size}} 以下である必要があります。",
+    "profile_public_label": "プロフィールを公開",
+    "profile_public_description": "オフにすると、他の人は自分のプロフィールと投稿一覧を見られなくなります。自分が書いた投稿の名前はそのまま表示されます。",
+    "profile_public_locked_until": "{{date}} 以降に変更できます。",
+    "profile_public_on": "公開",
+    "profile_public_off": "非公開"
   },
   "orders": {
     "title": "注文履歴",

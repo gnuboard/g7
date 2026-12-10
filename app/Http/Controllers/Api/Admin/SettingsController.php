@@ -28,6 +28,7 @@ use App\Services\FaviconService;
 use App\Services\OutboundProxyTester;
 use App\Services\PasswordExpiryService;
 use App\Services\Queue\QueueWorkerRegistry;
+use App\Services\RegistrationRoleResolver;
 use App\Services\SearchHistoryService;
 use App\Services\SettingsService;
 use App\Services\TrustedProxyProbe;
@@ -108,14 +109,21 @@ class SettingsController extends AdminBaseController
      *   아니라 `.env` 잠금까지 반영한 config). 드라이버 탭이 웹서버 설정 안내를 실제 경로로 채운다
      * - `public_disk_hardening`: `/storage` 직접 주소 보호 헤더 점검 결과 `{ok, nosniff, disposition, status, checked_at, rules_written}` 또는 null (드라이버 탭 경고, 7.1.6 — `rules_written=false` 는 규칙 파일을 지금 설정으로 쓰지 못함)
      *
+     * - `registration_role_options`: 「가입 시 추가로 줄 역할」 후보 `[{identifier, name}]` (관리자 권한 없는 활성 역할, 7.2.2)
+     * - `registration_extra_role_status`: 고른 추가 역할의 상태 `{selected, usable, name}` — usable=false 면 화면이 「user 역할만 받는다」 경고
+     *
      * @return array<string, mixed> 응답 메타 배열
      */
     private function buildSettingsMeta(): array
     {
         $consent = app(ConsentManager::class);
+        $registrationRoles = app(RegistrationRoleResolver::class);
 
         return [
             'limits' => config('core.settings_limits', []),
+            // 역할 목록 API(roles/active)는 역할 권한이 없는 운영자에게 본인 역할만 주므로 후보를 여기서 싣는다
+            'registration_role_options' => $registrationRoles->options(),
+            'registration_extra_role_status' => $registrationRoles->status(),
             'env_priority_enabled' => EnvPriority::enabled(),
             // 키-값 맵이다 — 잠긴 키가 없으면 `[]` 가 아니라 `{}` 로 낸다(settings.md 의 약속)
             'env_locked' => (object) $this->settingsService->envLockedMeta(),

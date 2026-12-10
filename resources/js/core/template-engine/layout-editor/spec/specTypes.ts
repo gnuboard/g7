@@ -609,6 +609,22 @@ export interface ComponentPaletteEntrySpec {
    * 필드를 읽기만 하고, 미제공 시 `components.json` props.default 폴백.
    */
   defaultNode?: Record<string, unknown>;
+  /**
+   * 이 컴포넌트가 쓰는 기본 데이터소스 — 떨궈 놓을 때 레이아웃에 함께 만든다.
+   *
+   * 데이터형 컴포넌트(조회 결과를 그리는 블록)는 바인딩할 데이터소스가 없으면 빈 목록으로
+   * 뜬다. 이 선언이 있으면 삽입이 노드와 데이터소스를 **한 Undo 묶음**으로 함께 만들고
+   * `defaultNode.props` 의 바인딩을 그 소스에 연결한다.
+   *
+   * 항목은 `data_sources` 한 건과 같은 모양이고 `id` 는 필수다. 그 id 가 이미 쓰이고
+   * 있으면(상속받은 소스 포함) 덮어쓰지 않고 `{id}_2`·`{id}_3` … 으로 비어 있는 다음 id 를
+   * 할당하며, `defaultNode` 안의 바인딩도 그 id 로 다시 묶인다.
+   *
+   * 확장이 올린 팔레트 항목도 같게 동작한다.
+   *
+   * @since engine-v1.100.0
+   */
+  defaultDataSources?: Array<Record<string, unknown>>;
 }
 
 /**

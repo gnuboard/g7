@@ -36,6 +36,39 @@
       </field>
     </fallback>
   </data-source>
+  <!-- 회원 현황 그래프(최근 7일 가입·탈퇴). 회원 조회 권한이 없으면 403 이 오는데 구획이 권한으로 스스로 빠지므로
+       오류를 삼킨다 — 권한 없는 구획이 대시보드에 토스트를 띄우면 안 된다. -->
+  <data-source id="dashboard_user_graph" label_key="$t:editor.data_source.dashboard_user_graph" type="api" endpoint="/api/admin/dashboard/user-graph" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="background">
+    <fallback>
+      <field name="data">
+        <field name="days" :value="[]"/>
+        <field name="total_joined" :value="0"/>
+        <field name="total_withdrawn" :value="0"/>
+        <field name="joined_change" :value="null"/>
+        <field name="withdrawn_change" :value="null"/>
+      </field>
+    </fallback>
+    <error-handling>
+      <on-code code="403">
+        <suppress/>
+      </on-code>
+    </error-handling>
+  </data-source>
+  <!-- 최근 가입 회원 5명 — 회원 목록 API 를 가입일 내림차순으로 그대로 쓴다(이메일 노출 판정도 목록과 같다).
+       권한이 없으면 위 그래프와 같이 403 을 삼킨다. -->
+  <data-source id="dashboard_recent_users" label_key="$t:editor.data_source.dashboard_recent_users" type="api" endpoint="/api/admin/users" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="background">
+    <params sort_by="created_at" sort_order="desc" per_page="5"/>
+    <fallback>
+      <field name="data">
+        <field name="data" :value="[]"/>
+      </field>
+    </fallback>
+    <error-handling>
+      <on-code code="403">
+        <suppress/>
+      </on-code>
+    </error-handling>
+  </data-source>
   <!-- 최근 활동 로그. 활동 로그 화면과 달리 필터·페이지 없이 서버가 정한 최근분만 받는다. -->
   <data-source id="dashboard_activities" label_key="$t:editor.data_source.dashboard_activities" type="api" endpoint="/api/admin/dashboard/activities" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
     <fallback>
@@ -133,6 +166,7 @@
     <action handler="checkAssetUrlModeDrift"/>
   </init>
   <computed name="canReadAnalytics">{{(current_user?.data?.permissions ?? []).some(p =&gt; (p?.identifier ?? p) === 'core.analytics.read')}}</computed>
+  <computed name="canReadUsers">{{(current_user?.data?.permissions ?? []).some(p =&gt; (p?.identifier ?? p) === 'core.users.read')}}</computed>
   <slot name="content">
     <div data-ref="dashboard_content" class="p-4 bg-gray-50 dark:bg-gray-900">
       <responsive on="640-1023" class="p-6 bg-gray-50 dark:bg-gray-900"/>
@@ -238,46 +272,192 @@
           </div>
         </div>
       </div>
-      <div data-ref="quick_menu" class="flex flex-wrap gap-2 mb-4">
-        <responsive on="tablet" class="flex flex-wrap gap-3 mb-6"/>
-        <responsive on="desktop" class="flex flex-wrap gap-3 mb-8"/>
-        <a data-ref="qm_users" href="/admin/users" class="flex-center flex-col justify-center gap-1 w-16 h-16 text-[10px] font-medium rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-700 hover:text-white dark:hover:bg-slate-200 dark:hover:text-slate-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-slate-400 dark:focus:ring-slate-500 transition-all duration-200">
-          <responsive on="768-" class="flex-center flex-col justify-center gap-1 w-20 h-20 text-xs font-medium rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-700 hover:text-white dark:hover:bg-slate-200 dark:hover:text-slate-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-slate-400 dark:focus:ring-slate-500 transition-all duration-200"/>
-          <icon name="users" class="text-lg">
-            <responsive on="768-" class="text-xl"/>
-          </icon>
-          <span class="text-center leading-tight">$t:admin.dashboard.quick_menu.users</span>
-        </a>
-        <a data-ref="qm_settings" href="/admin/settings" class="flex-center flex-col justify-center gap-1 w-16 h-16 text-[10px] font-medium rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-700 hover:text-white dark:hover:bg-slate-200 dark:hover:text-slate-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-slate-400 dark:focus:ring-slate-500 transition-all duration-200">
-          <responsive on="768-" class="flex-center flex-col justify-center gap-1 w-20 h-20 text-xs font-medium rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-700 hover:text-white dark:hover:bg-slate-200 dark:hover:text-slate-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-slate-400 dark:focus:ring-slate-500 transition-all duration-200"/>
-          <icon name="cog" class="text-lg">
-            <responsive on="768-" class="text-xl"/>
-          </icon>
-          <span class="text-center leading-tight">$t:admin.dashboard.quick_menu.settings</span>
-        </a>
-        <a data-ref="qm_modules" href="/admin/modules" class="flex-center flex-col justify-center gap-1 w-16 h-16 text-[10px] font-medium rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-700 hover:text-white dark:hover:bg-slate-200 dark:hover:text-slate-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-slate-400 dark:focus:ring-slate-500 transition-all duration-200">
-          <responsive on="768-" class="flex-center flex-col justify-center gap-1 w-20 h-20 text-xs font-medium rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-700 hover:text-white dark:hover:bg-slate-200 dark:hover:text-slate-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-slate-400 dark:focus:ring-slate-500 transition-all duration-200"/>
-          <icon name="puzzle-piece" class="text-lg">
-            <responsive on="768-" class="text-xl"/>
-          </icon>
-          <span class="text-center leading-tight">$t:admin.dashboard.quick_menu.modules</span>
-        </a>
-        <extension-point name="admin_dashboard_quick_menu" data-ref="ext_admin_dashboard_quick_menu" class="contents">
+      <!-- 대시보드 구역 바로가기 — 모든 구역을 한 화면에 그대로 두고, 탭은 그 구역으로 부드럽게 스크롤한다(탭으로 숨기면
+           첫 화면에서 한눈에 볼 수 없다). 회원 상세와 같은 스크롤 추적형 탭이다 — 탭 id 앞에
+           `dashboard_section_` 을 붙인 DOM id 의 구역으로 간다. 코어 구역은 개요·회원·방문자 통계이고, 확장은 이 탭 목록에
+           `inject_props` append 로 항목을 덧붙이고 구역은 아래 `dashboard_extension_tab_content` 에 `id="dashboard_section_<탭 id>"`
+           로 붙인다. 탭은 배열 끝에 붙으므로 구역 순서도 코어 → 확장이다. 운영 현황(최근 알림·활동·확장 상태·시스템 상태)은
+           맨 아래에 두고 탭을 두지 않는다(통계를 먼저, 운영 현황을 맨 아래에). -->
+      <tab-navigation-scroll data-type="composite" data-ref="dashboard_tabs" class="sticky-tab-nav tab-nav-default overflow-x-auto mb-4 -mx-4 px-4" activeClassName="tab-btn-base tab-btn-default-active shrink-0 whitespace-nowrap" inactiveClassName="tab-btn-base tab-btn-default shrink-0 whitespace-nowrap" :enableScrollSpy="true" :scrollSpyOffset="56" :scrollOffset="56" scrollContainerId="right_content_area" sectionIdPrefix="dashboard_section_">
+        <responsive on="640-1023" class-merge="-mx-6 px-6"/>
+        <responsive on="1024-" class-merge="-mx-8 px-8"/>
+        <prop name="tabs">
+          <item id="overview" label="$t:admin.dashboard.tabs.overview"/>
+          <item id="members" label="$t:admin.dashboard.tabs.members" if="{{_computed.canReadUsers}}"/>
+          <item id="analytics" label="$t:admin.dashboard.tabs.analytics" if="{{_computed.canReadAnalytics}}"/>
+        </prop>
+      </tab-navigation-scroll>
+      <!-- 개요 구역 — 바로가기. 탭을 모르는 예전 확장이 붙이던 지점(admin_dashboard_commerce · admin_dashboard_community)도
+           여기 그대로 둔다 — 업데이트하지 않은 확장도 전처럼 보인다. 번들 확장은 이 지점 대신 자기 구역을 붙인다. -->
+      <div data-ref="dashboard_section_overview" id="dashboard_section_overview" class="scroll-mt-32">
+        <div data-ref="quick_menu" class="flex flex-wrap gap-2 mb-4">
+          <responsive on="tablet" class="flex flex-wrap gap-3 mb-6"/>
+          <responsive on="desktop" class="flex flex-wrap gap-3 mb-8"/>
+          <a data-ref="qm_users" href="/admin/users" class="flex-center flex-col justify-center gap-1 w-16 h-16 text-[10px] font-medium rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-700 hover:text-white dark:hover:bg-slate-200 dark:hover:text-slate-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-slate-400 dark:focus:ring-slate-500 transition-all duration-200">
+            <responsive on="768-" class="flex-center flex-col justify-center gap-1 w-20 h-20 text-xs font-medium rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-700 hover:text-white dark:hover:bg-slate-200 dark:hover:text-slate-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-slate-400 dark:focus:ring-slate-500 transition-all duration-200"/>
+            <icon name="users" class="text-lg">
+              <responsive on="768-" class="text-xl"/>
+            </icon>
+            <span class="text-center leading-tight">$t:admin.dashboard.quick_menu.users</span>
+          </a>
+          <a data-ref="qm_settings" href="/admin/settings" class="flex-center flex-col justify-center gap-1 w-16 h-16 text-[10px] font-medium rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-700 hover:text-white dark:hover:bg-slate-200 dark:hover:text-slate-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-slate-400 dark:focus:ring-slate-500 transition-all duration-200">
+            <responsive on="768-" class="flex-center flex-col justify-center gap-1 w-20 h-20 text-xs font-medium rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-700 hover:text-white dark:hover:bg-slate-200 dark:hover:text-slate-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-slate-400 dark:focus:ring-slate-500 transition-all duration-200"/>
+            <icon name="cog" class="text-lg">
+              <responsive on="768-" class="text-xl"/>
+            </icon>
+            <span class="text-center leading-tight">$t:admin.dashboard.quick_menu.settings</span>
+          </a>
+          <a data-ref="qm_modules" href="/admin/modules" class="flex-center flex-col justify-center gap-1 w-16 h-16 text-[10px] font-medium rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-700 hover:text-white dark:hover:bg-slate-200 dark:hover:text-slate-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-slate-400 dark:focus:ring-slate-500 transition-all duration-200">
+            <responsive on="768-" class="flex-center flex-col justify-center gap-1 w-20 h-20 text-xs font-medium rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-700 hover:text-white dark:hover:bg-slate-200 dark:hover:text-slate-800 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-slate-400 dark:focus:ring-slate-500 transition-all duration-200"/>
+            <icon name="puzzle-piece" class="text-lg">
+              <responsive on="768-" class="text-xl"/>
+            </icon>
+            <span class="text-center leading-tight">$t:admin.dashboard.quick_menu.modules</span>
+          </a>
+          <extension-point name="admin_dashboard_quick_menu" data-ref="ext_admin_dashboard_quick_menu" class="contents">
+            <default/>
+          </extension-point>
+        </div>
+        <extension-point name="admin_dashboard_commerce" data-ref="ext_admin_dashboard_commerce">
+          <default/>
+        </extension-point>
+        <extension-point name="admin_dashboard_community" data-ref="ext_admin_dashboard_community">
           <default/>
         </extension-point>
       </div>
-      <extension-point name="admin_dashboard_commerce" data-ref="ext_admin_dashboard_commerce">
-        <default/>
-      </extension-point>
-      <extension-point name="admin_dashboard_community" data-ref="ext_admin_dashboard_community">
-        <default/>
-      </extension-point>
-      <!-- 방문자 통계 카드 — 확장이 카드 안팎에 자기 지표를 덧붙일 수 있게 확장 지점으로 감싼다. -->
-      <extension-point name="admin_dashboard_analytics" data-ref="ext_admin_dashboard_analytics" class="contents">
-        <default>
-          <include src="partials/admin_dashboard/_analytics_widget.g7.html"/>
-        </default>
-      </extension-point>
+      <!-- 회원 구역 -->
+      <div data-ref="dashboard_section_members" id="dashboard_section_members" class="scroll-mt-32">
+        <!-- 회원 현황 구획 — 게시판 「게시물 현황」 구획과 같은 짜임(요약 줄 + 추이 그래프 카드 + 최근 목록 카드).
+             요약 줄은 `dashboard_stats.total_users` 의 다섯 수, 그래프는 최근 7일(사이트 표준시 달력) 날짜별 가입·탈퇴,
+             목록은 가입일 내림차순 최근 5명이다. 세 곳 모두 회원 조회 권한 범위 안의 수이고 목적지가 회원 목록이라
+             회원 조회 권한이 없는 관리자에게는 구획을 그리지 않는다. 요약 칸을 누르면 서버가 숫자와 함께 준 기간
+             (`periods`)으로 필터를 건 회원 목록으로 간다 — 숫자와 누른 뒤 목록이 같은 기간을 가리키게 하려고 화면에서
+             기간을 계산하지 않는다. 회원 목록 화면의 요약 줄과 같은 수·같은 문구다. -->
+        <div data-ref="member_section_wrapper" class="mb-4">
+          <responsive on="tablet" class="mb-6"/>
+          <responsive on="desktop" class="mb-8"/>
+          <permissions>
+            <permission>core.users.read</permission>
+          </permissions>
+          <div data-ref="member_section_grid" class="grid grid-cols-1 gap-3">
+            <responsive on="tablet" class="grid grid-cols-2 gap-4"/>
+            <responsive on="desktop" class="grid grid-cols-4 gap-5"/>
+            <div data-ref="dashboard_user_summary" class="flex items-center flex-wrap gap-2">
+              <responsive on="tablet" class-merge="col-span-2"/>
+              <responsive on="desktop" class-merge="col-span-4"/>
+              <blur-until-loaded sources="dashboard_stats"/>
+              <span data-ref="dashboard_user_summary_title" class="text-sm font-semibold text-slate-500 dark:text-slate-400">$t:admin.users.summary.title</span>
+              <!-- 칸마다 두 갈래다. 수와 기간(`periods`)이 도착하기 전(받는 중·실패 폴백)에는 수 자리를 「-」 로 두고 링크를 내지 않는다 — 0 을 그리면 「아무도 없다」로 읽히고, 그때 누르면 날짜가 빈 주소(조건 없는 목록)로 간다. 도착한 뒤의 진짜 0 은 0 으로 그린다. -->
+              <span data-ref="dashboard_user_summary_total_pending" data-if="{{!dashboard_stats?.data?.total_users?.periods}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">$t:admin.users.summary.total|count=-</span>
+              <a data-ref="dashboard_user_summary_total" data-if="{{!!dashboard_stats?.data?.total_users?.periods}}" href="/admin/users" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
+                <on type="click">
+                  <navigate/>
+                </on>
+                $t:admin.users.summary.total|count={{dashboard_stats?.data?.total_users?.count ?? 0}}
+              </a>
+              <span data-ref="dashboard_user_summary_today_pending" data-if="{{!dashboard_stats?.data?.total_users?.periods}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">$t:admin.users.summary.today|count=-</span>
+              <a data-ref="dashboard_user_summary_today" data-if="{{!!dashboard_stats?.data?.total_users?.periods}}" href="/admin/users?start_date={{dashboard_stats?.data?.total_users?.periods?.today?.start_date ?? ''}}&amp;end_date={{dashboard_stats?.data?.total_users?.periods?.today?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
+                <on type="click">
+                  <navigate/>
+                </on>
+                $t:admin.users.summary.today|count={{dashboard_stats?.data?.total_users?.today ?? 0}}
+              </a>
+              <span data-ref="dashboard_user_summary_this_week_pending" data-if="{{!dashboard_stats?.data?.total_users?.periods}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">$t:admin.users.summary.this_week|count=-</span>
+              <a data-ref="dashboard_user_summary_this_week" data-if="{{!!dashboard_stats?.data?.total_users?.periods}}" href="/admin/users?start_date={{dashboard_stats?.data?.total_users?.periods?.week?.start_date ?? ''}}&amp;end_date={{dashboard_stats?.data?.total_users?.periods?.week?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
+                <on type="click">
+                  <navigate/>
+                </on>
+                $t:admin.users.summary.this_week|count={{dashboard_stats?.data?.total_users?.this_week ?? 0}}
+              </a>
+              <span data-ref="dashboard_user_summary_this_month_pending" data-if="{{!dashboard_stats?.data?.total_users?.periods}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">$t:admin.users.summary.this_month|count=-</span>
+              <a data-ref="dashboard_user_summary_this_month" data-if="{{!!dashboard_stats?.data?.total_users?.periods}}" href="/admin/users?start_date={{dashboard_stats?.data?.total_users?.periods?.month?.start_date ?? ''}}&amp;end_date={{dashboard_stats?.data?.total_users?.periods?.month?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
+                <on type="click">
+                  <navigate/>
+                </on>
+                $t:admin.users.summary.this_month|count={{dashboard_stats?.data?.total_users?.this_month ?? 0}}
+              </a>
+              <span data-ref="dashboard_user_summary_active_this_week_pending" data-if="{{!dashboard_stats?.data?.total_users?.periods}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">$t:admin.users.summary.active_this_week|count=-</span>
+              <a data-ref="dashboard_user_summary_active_this_week" data-if="{{!!dashboard_stats?.data?.total_users?.periods}}" href="/admin/users?last_login_start={{dashboard_stats?.data?.total_users?.periods?.week?.start_date ?? ''}}&amp;last_login_end={{dashboard_stats?.data?.total_users?.periods?.week?.end_date ?? ''}}" class="px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
+                <on type="click">
+                  <navigate/>
+                </on>
+                $t:admin.users.summary.active_this_week|count={{dashboard_stats?.data?.total_users?.active_this_week ?? 0}}
+              </a>
+            </div>
+            <div data-ref="user_graph_card" class="bg-slate-100 dark:bg-slate-800 p-4 rounded-xl h-full flex flex-col">
+              <responsive on="768-" class="bg-slate-100 dark:bg-slate-800 p-6 rounded-2xl col-span-2 h-full flex flex-col"/>
+              <blur-until-loaded sources="dashboard_user_graph"/>
+              <div data-ref="user_graph_header" class="flex flex-col gap-2 mb-4">
+                <responsive on="768-" class="flex gap-2 flex-row items-center justify-between mb-6"/>
+                <h3 data-ref="user_graph_title" class="text-lg font-semibold text-slate-900 dark:text-white">$t:admin.dashboard.members.title</h3>
+                <div data-ref="user_graph_legend" class="flex items-center gap-4">
+                  <div data-ref="joined_legend_item" class="flex items-center gap-2">
+                    <span data-ref="joined_legend_dot" class="w-3 h-3 rounded-full bg-violet-500 dark:bg-violet-400"/>
+                    <span data-ref="joined_legend_label" class="text-sm text-slate-600 dark:text-slate-400">$t:admin.dashboard.members.joined</span>
+                  </div>
+                  <div data-ref="withdrawn_legend_item" class="flex items-center gap-2">
+                    <span data-ref="withdrawn_legend_dot" class="w-3 h-3 rounded-full bg-violet-200 dark:bg-violet-300"/>
+                    <span data-ref="withdrawn_legend_label" class="text-sm text-slate-600 dark:text-slate-400">$t:admin.dashboard.members.withdrawn</span>
+                  </div>
+                </div>
+              </div>
+              <div data-ref="user_graph_stats" class="flex gap-4 mb-4">
+                <responsive on="768-" class="flex gap-8 mb-6"/>
+                <div data-ref="total_joined_stat">
+                  <p data-ref="total_joined_label" class="text-sm text-slate-600 dark:text-slate-400 mb-1">$t:admin.dashboard.members.total_joined</p>
+                  <div data-ref="total_joined_value_wrapper" class="flex items-baseline gap-2">
+                    <span data-ref="total_joined_value" class="text-lg font-bold text-slate-900 dark:text-white"><responsive on="768-" class="text-2xl font-bold text-slate-900 dark:text-white"/>{{dashboard_user_graph?.data?.total_joined ?? 0 | number}}</span>
+                    <span data-ref="total_joined_change" class="{{(dashboard_user_graph?.data?.joined_change ?? null) === null ? 'text-xs font-medium text-slate-600 dark:text-slate-400' : ((dashboard_user_graph?.data?.joined_change ?? 0) &gt;= 0 ? 'text-xs font-medium text-emerald-700 dark:text-emerald-300' : 'text-xs font-medium text-rose-700 dark:text-rose-300')}}">{{(dashboard_user_graph?.data?.joined_change ?? null) === null ? '—' : ((dashboard_user_graph?.data?.joined_change &gt;= 0 ? '+' : '') + dashboard_user_graph?.data?.joined_change + '%')}}</span>
+                  </div>
+                </div>
+                <div data-ref="total_withdrawn_stat">
+                  <p data-ref="total_withdrawn_label" class="text-sm text-slate-600 dark:text-slate-400 mb-1">$t:admin.dashboard.members.total_withdrawn</p>
+                  <div data-ref="total_withdrawn_value_wrapper" class="flex items-baseline gap-2">
+                    <span data-ref="total_withdrawn_value" class="text-lg font-bold text-slate-900 dark:text-white"><responsive on="768-" class="text-2xl font-bold text-slate-900 dark:text-white"/>{{dashboard_user_graph?.data?.total_withdrawn ?? 0 | number}}</span>
+                    <span data-ref="total_withdrawn_change" class="text-xs font-medium text-slate-600 dark:text-slate-400">{{(dashboard_user_graph?.data?.withdrawn_change ?? null) === null ? '—' : ((dashboard_user_graph?.data?.withdrawn_change &gt;= 0 ? '+' : '') + dashboard_user_graph?.data?.withdrawn_change + '%')}}</span>
+                  </div>
+                </div>
+              </div>
+              <bar-chart data-type="composite" data-ref="user_graph_chart" labels="{{(dashboard_user_graph?.data?.days ?? []).map(d =&gt; (d.date ?? '').slice(5).replace('-', '/'))}}" datasets="{{[{label: $t('admin.dashboard.members.joined'), data: (dashboard_user_graph?.data?.days ?? []).map(d =&gt; d.joined ?? 0), backgroundColor: '#7C3AED'}, {label: $t('admin.dashboard.members.withdrawn'), data: (dashboard_user_graph?.data?.days ?? []).map(d =&gt; d.withdrawn ?? 0), backgroundColor: '#DDD6FE'}]}}" :height="180" :showYGrid="true" :showYAxis="true"/>
+            </div>
+            <div data-ref="recent_users_card" class="bg-slate-100 dark:bg-slate-800 p-4 rounded-xl h-full flex flex-col">
+              <responsive on="768-" class="bg-slate-100 dark:bg-slate-800 p-6 rounded-2xl col-span-2 h-full flex flex-col"/>
+              <blur-until-loaded sources="dashboard_recent_users"/>
+              <div data-ref="recent_users_header" class="flex items-center justify-between mb-4">
+                <h3 data-ref="recent_users_title" class="text-base font-semibold text-slate-900 dark:text-white">$t:admin.dashboard.members.recent_title</h3>
+                <a data-ref="recent_users_view_all" href="/admin/users?sort_by=created_at&amp;sort_order=desc" class="text-sm text-slate-600 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300">
+                  <on type="click">
+                    <navigate/>
+                  </on>
+                  $t:admin.dashboard.members.view_all
+                </a>
+              </div>
+              <p data-ref="recent_users_empty" data-if="{{dashboard_recent_users !== undefined &amp;&amp; ((dashboard_recent_users?.data?.data ?? []).length === 0)}}" class="text-sm text-slate-600 dark:text-slate-400 text-center py-6">$t:admin.dashboard.members.empty</p>
+              <div data-ref="recent_users_list" data-if="{{(dashboard_recent_users?.data?.data ?? []).length &gt; 0}}" class="divide-y divide-slate-200 dark:divide-slate-700">
+                <a href="/admin/users/{{member?.uuid}}" data-ref="recent_user_item_{{i}}" data-each="member, i in dashboard_recent_users?.data?.data" class="py-3 min-h-12 flex flex-col justify-center cursor-pointer">
+                  <on type="click">
+                    <navigate/>
+                  </on>
+                  <span data-ref="recent_user_name_{{i}}" class="block text-sm font-medium text-slate-900 dark:text-white truncate">{{member?.name ?? ''}}</span>
+                  <span data-ref="recent_user_meta_{{i}}" class="block text-xs text-slate-600 dark:text-slate-400 truncate">{{(member?.email ? member.email + ' · ' : '') + (member?.created_at ?? '')}}</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- 방문자 통계 구역 — 카드는 확장이 감쌀 수 있게 확장 지점 안에 둔다(기존과 같다). -->
+      <div data-ref="dashboard_section_analytics" id="dashboard_section_analytics" class="scroll-mt-32">
+        <!-- 방문자 통계 카드 — 확장이 카드 안팎에 자기 지표를 덧붙일 수 있게 확장 지점으로 감싼다. -->
+        <extension-point name="admin_dashboard_analytics" data-ref="ext_admin_dashboard_analytics" class="contents">
+          <default>
+            <include src="partials/admin_dashboard/_analytics_widget.g7.html"/>
+          </default>
+        </extension-point>
+      </div>
+      <!-- 확장 구역 자리 — 확장이 `append_child` 로 `id="dashboard_section_<탭 id>"` 구역을 붙인다. -->
+      <div data-ref="dashboard_extension_tab_content"/>
+      <!-- 운영 현황 — 최근 알림·활동 · 설치 현황 칩 · 확장 상태 · 시스템 상태. 탭 없이 맨 아래. -->
       <div data-ref="middle_section_grid" class="grid grid-cols-1 gap-4 mb-6">
         <responsive on="640-1023" class="grid grid-cols-1 gap-6 mb-6"/>
         <responsive on="desktop" class="grid grid-cols-2 gap-6 mb-6"/>

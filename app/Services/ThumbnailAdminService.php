@@ -6,6 +6,7 @@ use App\Contracts\Extension\CacheInterface;
 use App\Extension\HookManager;
 use App\Support\ExecutionEnvironment;
 use App\Support\LocalizedValue;
+use App\Thumbnails\Contracts\ScopedThumbnailSourceProvider;
 use App\Thumbnails\DTO\ThumbnailSpec;
 use App\Thumbnails\ThumbnailPregenerator;
 use App\Thumbnails\ThumbnailPresetRegistry;
@@ -30,6 +31,9 @@ class ThumbnailAdminService
 
     /** 사용량 캐시 유지 시간(초) — 업로드 탭을 열 때마다 디스크 전체를 훑지 않게 하되, 숫자가 오래 어긋나지는 않게 짧게 둔다 */
     private const STATS_CACHE_TTL = 60;
+
+    /** 범위 선택칸이 한 번에 받는 범위 수 */
+    private const SCOPES_LIMIT = 50;
 
     /**
      * ThumbnailAdminService 생성자
@@ -59,23 +63,39 @@ class ThumbnailAdminService
      * 파일 수가 원본 수 × 규격 수로 늘어 전체 순회가 비싸므로 집계는 짧게 캐시하고, 비우기·미리 만들기 뒤에 지운다.
      * 키에 디스크 이름을 넣어 저장 위치를 바꾸면 옛 집계를 보지 않는다. 명령으로 만들거나 지운 변화는 유지 시간이 지나면 보인다.
      *
-     * @return array{locations: list<array<string, mixed>>, presets: list<string>, sources: list<array{key: string, label: string}>} 사용량
+     * @return array{locations: list<array<string, mixed>>, presets: list<string>, sources: list<array{key: string, label: string, scoped: bool}>, by_source: object|null} 사용량
      */
     public function stats(): array
     {
         // 두 위치가 같은 디스크를 쓰면 그 디스크를 한 번만 훑는다(statsAll)
+        $cached = $this->cache->remember(
+            $this->statsCacheKey(),
+            fn () => ['locations' => $this->store->statsAll(), 'by_source' => $this->store->statsBySource()],
+            self::STATS_CACHE_TTL
+        );
         $locations = array_map(
             fn (array $stats) => $stats + ['disk_label' => $this->diskLabel($stats['disk'])],
-            $this->cache->remember($this->statsCacheKey(), fn () => $this->store->statsAll(), self::STATS_CACHE_TTL)
+            $cached['locations']
         );
+        $remote = in_array(true, array_column($locations, 'remote'), true);
+
+        // 원천 목록 끝에 「분류 안 됨」(꺼진 확장·옛 저장소의 파생본)을 붙인다. scoped 원천은 화면이 범위 선택칸을 연다.
+        $sources = array_values(array_map(
+            fn ($provider) => [
+                'key' => $provider->key(),
+                'label' => (string) __($provider->label()),
+                'scoped' => $provider instanceof ScopedThumbnailSourceProvider,
+            ],
+            $this->providers->all()
+        ));
+        $sources[] = ['key' => ThumbnailStore::UNCLASSIFIED_SOURCE, 'label' => (string) __('thumbnail.sources.unclassified'), 'scoped' => false];
 
         return [
             'locations' => $locations,
             'presets' => $this->presetNames(),
-            'sources' => array_values(array_map(
-                fn ($provider) => ['key' => $provider->key(), 'label' => (string) __($provider->label())],
-                $this->providers->all()
-            )),
+            'sources' => $sources,
+            // 로컬 디스크만 센다 — 원격 썸네일 디스크가 있으면 원천별 개수는 모른다(null)
+            'by_source' => $remote ? null : (object) $cached['by_source'],
         ];
     }
 
@@ -91,18 +111,29 @@ class ThumbnailAdminService
      * @param  string|null  $preset  규격 이름 (null 이면 전 규격)
      * @param  string|null  $cursor  이전 걸음의 next_cursor (처음이면 null)
      * @param  float|null  $timeBudget  이번 걸음의 시간 예산(초, null 이면 업로드 탭 「고급」 `core.thumbnail.purge_time_budget` — 시험이 좁혀 쓴다)
-     * @return array{deleted: array<string, int>, next_cursor: ?string} 이번 걸음에 위치별로 지운 파일 수(디스크를 통째로 비우면 -1)와 다음 커서
+     * @param  string|null  $source  원천(원본 제공자 키 또는 「분류 안 됨」) — 주면 위치 대신 원천으로 지운다(location 은 all)
+     * @param  string|null  $scope  원천 안의 범위(게시판 slug 등) — 범위 계약을 구현한 원천만
+     * @return array{deleted: array<string, int>, next_cursor: ?string} 이번 걸음에 위치별(원천이면 원천 키 하나)로 지운 파일 수(디스크를 통째로 비우면 -1)와 다음 커서
      */
-    public function purge(string $location, ?string $preset = null, ?string $cursor = null, ?float $timeBudget = null): array
+    public function purge(string $location, ?string $preset = null, ?string $cursor = null, ?float $timeBudget = null, ?string $source = null, ?string $scope = null): array
     {
-        $kinds = $location === self::LOCATION_ALL ? self::LOCATIONS : [$location];
-        [$index, $after] = $this->parsePurgeCursor($cursor, count($kinds));
         $budget = $timeBudget ?? $this->timeBudget((float) config('core.thumbnail.purge_time_budget', 10));
         $startedAt = microtime(true);
 
         if ($cursor === null) {
-            HookManager::doAction('core.thumbnail.before_purge', $location, $preset);
+            // 원천·범위 인자는 뒤에 덧붙인다 — 위치·규격만 받던 기존 리스너가 그대로 돈다
+            HookManager::doAction('core.thumbnail.before_purge', $location, $preset, $source, $scope);
         }
+
+        if ($source !== null) {
+            $result = $this->purgeSource($source, $scope, $preset, $cursor, $budget, $startedAt);
+            $this->cache->forget($this->statsCacheKey());
+
+            return $result;
+        }
+
+        $kinds = $location === self::LOCATION_ALL ? self::LOCATIONS : [$location];
+        [$index, $after] = $this->parsePurgeCursor($cursor, count($kinds));
 
         $result = $this->purgeBuffer->batch(function () use ($kinds, $preset, $index, $after, $budget, $startedAt) {
             $deleted = [];
@@ -132,6 +163,128 @@ class ThumbnailAdminService
         $this->cache->forget($this->statsCacheKey());
 
         return $result;
+    }
+
+    /**
+     * 원천(·범위·규격)의 썸네일을 한 걸음 지웁니다 — 썸네일 디스크(공개·권한, 같으면 하나)를 차례로 걷는다.
+     *
+     * 커서는 위치 비우기와 같은 `{디스크 순번}:{마지막으로 본 파생본 키의 base64url}` 이다. 응답의 `deleted` 는
+     * 원천 키 하나에 이번 걸음에 지운 개수를 싣는다.
+     *
+     * @param  string  $source  제공자 키 또는 ThumbnailStore::UNCLASSIFIED_SOURCE
+     * @param  string|null  $scope  범위 키
+     * @param  string|null  $preset  규격 이름
+     * @param  string|null  $cursor  이전 걸음의 next_cursor
+     * @param  float  $budget  시간 예산(초)
+     * @param  float  $startedAt  시작 시각(microtime)
+     * @return array{deleted: array<string, int>, next_cursor: ?string} 지운 수와 다음 커서
+     */
+    private function purgeSource(string $source, ?string $scope, ?string $preset, ?string $cursor, float $budget, float $startedAt): array
+    {
+        $disks = $this->store->thumbnailDisks();
+        [$index, $after] = $this->parsePurgeCursor($cursor, count($disks));
+
+        return $this->purgeBuffer->batch(function () use ($disks, $source, $scope, $preset, $index, $after, $budget, $startedAt) {
+            $deleted = 0;
+            $next = null;
+
+            for ($i = $index; $i < count($disks); $i++) {
+                $elapsed = microtime(true) - $startedAt;
+
+                if ($i > $index && $elapsed >= $budget) {
+                    $next = $i.':';
+                    break;
+                }
+
+                $step = $this->store->purgeSourceStep($disks[$i], $source, $scope, $preset, $i === $index ? $after : null, max(0.0, $budget - $elapsed));
+                $deleted += $step['deleted'];
+
+                if ($step['next_cursor'] !== null) {
+                    $next = $i.':'.rtrim(strtr(base64_encode($step['next_cursor']), '+/', '-_'), '=');
+                    break;
+                }
+            }
+
+            return ['deleted' => [$source => $deleted], 'next_cursor' => $next];
+        });
+    }
+
+    /**
+     * 원천이 범위를 나눠 지울 수 있는지(범위 계약 구현 여부) — 요청 검증이 씁니다.
+     *
+     * @param  string  $source  제공자 키
+     * @return bool 범위 계약을 구현했으면 true
+     */
+    public function isScopedSource(string $source): bool
+    {
+        return ($this->providers->all()[$source] ?? null) instanceof ScopedThumbnailSourceProvider;
+    }
+
+    /**
+     * 범위를 나눌 수 있는 원천의 범위 목록 — 원천이 범위 계약을 구현하지 않으면 빈 목록.
+     *
+     * @param  string  $source  제공자 키
+     * @param  string|null  $search  검색어
+     * @return list<array{key: string, label: string}> 범위 목록 (최대 50개)
+     */
+    public function scopes(string $source, ?string $search = null): array
+    {
+        $provider = $this->providers->all()[$source] ?? null;
+
+        if (! $provider instanceof ScopedThumbnailSourceProvider) {
+            return [];
+        }
+
+        return array_values(array_slice($provider->scopes($search !== '' ? $search : null, self::SCOPES_LIMIT), 0, self::SCOPES_LIMIT));
+    }
+
+    /**
+     * 비우기 확인 모달의 예상 개수·용량 — 위치만 고르면 사용량 캐시를, 원천을 고르면 파생본을 세어 낸다.
+     *
+     * 원격 썸네일 디스크는 세지 않는다(`remote: true`, 개수 null).
+     *
+     * @param  string  $location  public·gated·all
+     * @param  string|null  $preset  규격 이름
+     * @param  string|null  $source  제공자 키 또는 「분류 안 됨」
+     * @param  string|null  $scope  범위 키
+     * @return array{count: ?int, bytes: ?int, remote: bool} 예상 값
+     */
+    public function estimate(string $location, ?string $preset = null, ?string $source = null, ?string $scope = null): array
+    {
+        if ($source !== null) {
+            $stats = $this->store->statsForScope($source, $scope, $preset);
+
+            return ['count' => $stats['count'] ?? null, 'bytes' => $stats['bytes'] ?? null, 'remote' => $stats === null];
+        }
+
+        $kinds = $location === self::LOCATION_ALL ? self::LOCATIONS : [$location];
+        $count = 0;
+        $bytes = 0;
+
+        foreach ($this->stats()['locations'] as $stats) {
+            if (! in_array($stats['kind'], $kinds, true)) {
+                continue;
+            }
+
+            if ($stats['remote'] || $stats['count'] === null) {
+                return ['count' => null, 'bytes' => null, 'remote' => true];
+            }
+
+            // 규격 하나만 지우면 그 규격의 개수와 용량 — 사용량 훑기가 규격별로 함께 더해 둔 값이다
+            if ($preset !== null) {
+                $count += (int) ($stats['by_preset'][$preset] ?? 0);
+                $bytes = $bytes === null || ! is_array($stats['bytes_by_preset'] ?? null)
+                    ? null
+                    : $bytes + (int) ($stats['bytes_by_preset'][$preset] ?? 0);
+
+                continue;
+            }
+
+            $count += (int) $stats['count'];
+            $bytes = $bytes === null ? null : $bytes + (int) $stats['bytes'];
+        }
+
+        return ['count' => $count, 'bytes' => $bytes, 'remote' => false];
     }
 
     /**
@@ -182,7 +335,8 @@ class ThumbnailAdminService
      */
     private function statsCacheKey(): string
     {
-        return 'thumbnail.stats.'.md5(implode('|', array_map($this->store->diskForKind(...), self::LOCATIONS)));
+        // v3 — 위치별 값에 규격별 용량(bytes_by_preset)이 더해졌다(v2: 원천별 집계). 옛 모양의 캐시를 읽지 않게 키를 바꾼다.
+        return 'thumbnail.stats.v3.'.md5(implode('|', array_map($this->store->diskForKind(...), self::LOCATIONS)));
     }
 
     /**

@@ -128,9 +128,10 @@ class FrontendConfigApiTest extends TestCase
         // 7.2.0 — 템플릿 설정 중 template.json expose 선언 키(첫 화면 config API 왕복 제거)
         $this->assertSame(['scroll_restoration' => null], $config['templateConfig'] ?? null);
         unset($config['templateConfig']);
-        // 템플릿이 공급하는 설정 화면 번들 주소 — 관리자 셸만 싣는다.
+        // 템플릿이 공급하는 설정 화면 번들 주소 — 관리자 셸만 키를 싣고 값은 항상 빈 배열이다(공개 #167).
         if ($view === 'admin') {
             $this->assertArrayHasKey('templateSettingsAssets', $config);
+            $this->assertSame([], $config['templateSettingsAssets'], '셸은 묶음 주소를 싣지 않는다');
             unset($config['templateSettingsAssets']);
         }
         $this->assertMatchesRegularExpression('#<link rel="icon"#', $rest);

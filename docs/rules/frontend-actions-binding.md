@@ -67,6 +67,7 @@
 | `{{error.data}}` | `{{error.errors}}` (API 응답 구조) |
 | `{{error.data?.errors ?? {}}}` | `{{error.errors}}` (`{}}}` 파서 모호성 회피) |
 | `$value` (이벤트 값) | `$event.target.value` |
+| 기본 요소(Input·Select·Button 등)의 이벤트에서 `$args[0].target.value` | `$event.target.value` — `$args` 는 컴포넌트가 콜백 인자를 넘기는 이벤트·`<callback>` 에만 있다. 기본 요소 이벤트에서 읽으면 값이 비어 오류 없이 빠진다 |
 | `{{props.xxx}}` (Partial) | data_sources ID 직접 참조 |
 | `{{$response.xxx}}` (onSuccess) | `{{response.xxx}}` ($ 접두사 없음) |
 | `if: "{{x}} === 'y'"` (보간 + 비교) | `if: "{{x === 'y'}}"` (식 전체를 `{{}}` 로 감싸기) |
@@ -103,6 +104,7 @@
 |------|------------|
 | `"item"`, `"index"` | `"item_var"`, `"index_var"` |
 | iteration 내 if 순서 무시 | if가 iteration보다 먼저 평가됨 |
+| 사용자 화면에서 `data-each="item in list ?? []"` (연산자 든 식을 중괄호 없이) | `data-each="item in {{list ?? []}}"` — 검색엔진(봇) 화면은 `{{ }}` 식과 단순 점 경로만 읽어, 중괄호 없는 식은 봇 화면에서 행이 하나도 나오지 않는다 |
 
 ## 컴포넌트 Props
 

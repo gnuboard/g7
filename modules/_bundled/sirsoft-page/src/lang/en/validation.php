@@ -61,6 +61,19 @@ return [
 
     // user-friendly attribute names shown in validation errors
     'attributes' => [
+        'placement' => [
+            'position' => 'placement slot',
+            'page_id' => 'page',
+            'is_active' => 'shown',
+            'show_title' => 'show title',
+            'show_more_link' => 'read more link',
+            'max_height' => 'collapsed height',
+            'empty_locale' => 'empty translation handling',
+            'ids' => 'selected items',
+            'action' => 'bulk action',
+            'placements' => 'placement list',
+            'paths' => 'address list',
+        ],
         'content_media' => [
             'file' => 'content media file',
             'temp_key' => 'temporary key',
@@ -110,5 +123,28 @@ return [
             'required' => 'Order information is required.',
             'array' => 'The order format is invalid.',
         ],
+    ],
+
+    // Screen placement validation messages
+    'placement' => [
+        'position_required' => 'Please choose a placement slot.',
+        'position_unregistered' => 'This placement slot is not registered. You cannot add to or reorder it.',
+        'page_required' => 'Please choose a page to place.',
+        'page_exists' => 'The selected page could not be found.',
+        'duplicate' => 'This page is already placed in that slot.',
+        'limit_exceeded' => 'This slot can hold up to :limit items.',
+        'max_height_range' => 'Collapsed height must be a number between :min and :max.',
+        'empty_locale_in' => 'The empty translation handling value is invalid.',
+        'ids_required' => 'Please select items to change.',
+        'ids_exists' => 'Some of the selected items could not be found.',
+        'ids_max' => 'You can change up to :max items at a time.',
+        'action_in' => 'The bulk action is invalid.',
+        'placements_required' => 'The placement list format is invalid.',
+    ],
+
+    // Address availability validation messages
+    'availability' => [
+        'paths_required' => 'Please send the addresses to check.',
+        'paths_max' => 'You can check up to :max addresses at a time.',
     ],
 ];

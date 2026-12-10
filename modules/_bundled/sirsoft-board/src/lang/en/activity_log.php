@@ -112,12 +112,33 @@ return [
         'max_reply_depth' => 'Max Reply Depth',
         'reply_delete_policy' => 'Reply Delete Policy',
         'secret_reply_visibility' => 'Secret Reply Visibility',
+        'new_secret_visibility' => 'Secret Posts in New Posts List',
+        'use_rss' => 'RSS Feed',
+        'rss_include_content' => 'Include Content in RSS',
+        'rss_item_count' => 'RSS Item Count',
+        'rss_content_length' => 'RSS content length',
         'use_report' => 'Use Reports',
         'use_scrap' => 'Use Scrap',
         'use_comment_reaction' => 'Use Comment Reaction',
         'use_file_upload' => 'Use File Upload',
         'max_file_size' => 'Max File Size',
         'max_file_count' => 'Max File Count',
+        'use_link' => 'Use Links',
+        'link_count' => 'Number of Links',
+        'show_download_count' => 'Show Download Count',
+        'use_file_description' => 'Use File Descriptions',
+
+        // Board option sub-items — labels for the 9 fields registered in Board::$activityLogFields.
+        // Registering a field without a label shows the raw translation key in the activity log.
+        'comment_lock_modify_count' => 'Comment Count Edit Lock',
+        'comment_lock_delete_count' => 'Comment Count Delete Lock',
+        'reply_order' => 'Reply Order',
+        'use_list_view' => 'Show List Below Post',
+        'use_signature' => 'Show Author Signature',
+        'use_ip_view' => 'Show Author IP',
+        'ip_view_mask_octets' => 'IP Masked Octets',
+        'use_search' => 'Include in Site Search',
+        'allow_post_template_choice' => 'Allow Member Template Choice',
 
         // BoardType
         'slug' => 'Slug',

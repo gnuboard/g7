@@ -30,4 +30,14 @@ class ReferrerUrlsRequest extends PeriodRequest
         // 확장이 자기 필드를 이 요청에 얹을 수 있게 규칙을 훅으로 연다(리포트 요청과 같은 규약).
         return HookManager::applyFilters('core.analytics.referrer_urls_validation_rules', $rules, $this);
     }
+
+    /**
+     * 표를 내는 요청이라 단위를 주지 않으면 일 단위 상한(366일)으로 잽니다.
+     *
+     * @return string 기본 단위
+     */
+    protected function defaultUnit(): string
+    {
+        return 'day';
+    }
 }

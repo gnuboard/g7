@@ -135,7 +135,7 @@ class ClearPluginCacheCommand extends Command
         $this->invalidateExtensionLayoutCache($identifier, 'plugin');
 
         return $this->layoutRepository
-            ->getBySourceIdentifier($identifier, LayoutSourceType::Plugin)
+            ->getCacheKeyRowsBySource($identifier, LayoutSourceType::Plugin)
             ->count();
     }
 }

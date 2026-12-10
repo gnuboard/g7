@@ -1,0 +1,92 @@
+feature: board_post_template
+
+description: |
+  게시판 글쓰기 양식 관리. 게시판마다 양식을 상한(config post_template_max, 기본 20)까지 두고,
+  기본 양식 하나를 글쓰기 본문에 미리 깐다. 「회원이 양식을 골라 부를 수 있음」을 켜면 사용자 응답에
+  활성 양식 전량이 실리고, 꺼도 기본 양식은 본문에 들어간다. 관리자 응답은 그 설정과 무관하게 전량을 싣는다.
+  기본 양식은 게시판당 1개로 서비스가 한 트랜잭션에서 보장하고, HTML 양식 본문은 코어 저장 규칙으로 거른다.
+  게시판 삭제는 양식을 함께 지우고, 게시판 복사는 양식을 새 행으로 복제한다.
+
+axes:
+  case:
+    - template_list_load_failure  # 양식 목록 조회 실패(관리자 「양식」 탭)
+    - template_crud_01  # 양식을_등록하고_목록에서_볼_수_있다
+    - template_crud_02  # 양식을_고치고_지울_수_있다
+    - template_crud_03  # 상한을_넘겨_등록하면_422_이고_행이_늘지_않는다
+    - template_crud_04  # 기본_양식은_게시판당_하나다
+    - template_crud_05  # 다른_게시판의_양식은_이_게시판_권한으로_다룰_수_없다
+    - template_crud_06  # 게시판을_지우면_양식도_함께_지워진다
+    - template_crud_07  # 게시판_복사는_양식을_새_행으로_복제한다
+    - template_crud_08  # HTML_양식의_스크립트는_저장_단계에서_걸러진다
+    - template_crud_09  # 일반_글자_양식의_태그는_글자_그대로_저장된다
+    - template_crud_10  # 이름이_비면_422_다
+    - template_crud_11
+    - template_crud_12  # 본문이_상한을_넘으면_422_다
+    - template_crud_13  # 게시판_수정_권한이_없으면_등록이_403_이다
+    - template_form_01  # 새_글_본문에_기본_양식이_깔린다
+    - template_form_02  # 답변글_본문에도_기본_양식이_깔린다
+    - template_form_03  # HTML_기본_양식은_content_mode_도_html_로_온다
+    - template_form_04  # 기본_양식이_없으면_본문이_빈_값이다
+    - template_form_05  # 기본_양식이_꺼져_있으면_본문이_빈_값이다
+    - template_form_06  # 고르기가_꺼지면_사용자_목록은_비지만_기본_양식은_깔린다
+    - template_form_07  # 고르기가_켜지면_사용자_목록에_활성_양식이_전량_실린다
+    - template_form_08  # 수정_모드는_양식을_깔지_않고_목록도_비운다
+    - template_form_09  # 관리자_응답은_고르기가_꺼져_있어도_전량을_싣는다
+    - template_form_10  # 관리자_수정_모드는_목록을_비운다
+    - template_form_11  # 관리자_새_글_본문에도_기본_양식이_깔린다
+    - template_form_12  # 사용자_글쓰기에서도_운영자는_고르기가_꺼져_있어도_전량을_받는다
+    # 양식 창의 내용 입력(편집기) — 레이아웃 짜임
+    - template_modal_editor
+    # 관리자 글쓰기의 양식·분류 고르기 칸 짜임
+    - admin_write_select_inline
+    # 브라우저 흐름(Playwright board-post-template-flow)
+    - e2e_admin_adds_templates_member_picks_and_replaces
+
+effects:
+  - template_list_failure_is_not_shown_as_empty   # 조회 실패는 「불러오지 못했습니다」 + 다시 받기, 「아직 없음·0개」 로 그리지 않는다
+  - template_add_is_locked_until_list_is_loaded   # 목록을 받지 못한 동안 「양식 추가」 잠금
+  - template_crud_01
+  - template_crud_02
+  - template_crud_03
+  - template_crud_04
+  - template_crud_05
+  - template_crud_06
+  - template_crud_07
+  - template_crud_08
+  - template_crud_09
+  - template_crud_10
+  - template_crud_11
+  - template_crud_12
+  - template_crud_13
+  - template_form_01
+  - template_form_02
+  - template_form_03
+  - template_form_04
+  - template_form_05
+  - template_form_06
+  - template_form_07
+  - template_form_08
+  - template_form_09
+  - template_form_10
+  - template_form_11
+  - template_form_12
+  - template_delete_confirm_blocks_reentry        # 양식 삭제 확인 단추 — 진행 중 재실행 차단·비활성
+  # 양식 창의 내용 입력(편집기)
+  - template_content_uses_editor_extension_point
+  - template_content_mode_follows_rich_editor
+  # 관리자 글쓰기의 고르기 칸 — 글자와 화살표가 한 줄이고 폭 규칙은 그대로다
+  - admin_write_select_keeps_caret_inline
+  - admin_write_select_keeps_width_rule
+  # 브라우저 흐름(Playwright board-post-template-flow)
+  - e2e_admin_adds_two_templates  # 관리자 화면에서 양식 둘을 더하고 기본은 하나만 남는다
+  - e2e_member_write_prefills_default_template  # 회원 글쓰기 본문에 기본 양식이 깔린다
+  - e2e_template_replace_asks_then_replaces  # 쓴 글자가 있으면 먼저 묻고, 바꾸기에서만 본문이 바뀜다
+  - e2e_admin_write_always_shows_template_picker  # 회원 고르기를 꺼도 관리자 글쓰기에는 드롭다운이 보인다
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/PostTemplateCrudTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/PostTemplateFormDataTest.php
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-post-template-editor.test.tsx
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-post-templates-load-failure.test.ts
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-post-form-select-inline.test.ts
+  - modules/_bundled/sirsoft-board/tests/Playwright/specs/user/board-post-template-flow.spec.ts

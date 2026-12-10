@@ -10,7 +10,7 @@
 1. 관리자 IdP 설정 API(admin/idps 8개)와 로그인 화면 버튼용 공개 IdP 목록(GET idps)이다
 2. 조회는 settings.view, 추가, 수정, 삭제, 연결 테스트, SP 키, SCIM 토큰은 settings.update
 3. 비밀값은 응답에서 마스크(••••••••) 또는 null — 마스크나 빈 값을 보내면 유지, null 이면 삭제
-4. 켜려면(enabled: true) 드라이버를 쓸 수 있고 연결 정보가 검증을 통과해야 한다(422 driver_unavailable, config_invalid)
+4. 켜려면(enabled: true) 드라이버를 쓸 수 있고 연결 정보가 검증을 통과해야 한다(422 driver_unavailable, config_invalid). 서버가 대신 호출하는 주소(OIDC `discovery_url`, SAML `idp_metadata_url`)가 내부 전용 주소면 config_invalid 로 거절한다 — 사내 IdP 는 코어 환경설정 > 보안의 「내부 네트워크 주소 호출 허용」을 켜면 저장할 수 있고, 모의 IdP(`mock_` 접두)는 이 사이트 자신이라 예외다
 5. SCIM 토큰은 발급 응답에 한 번만 평문으로 실린다(저장은 sha256 해시만)
 6. 응답은 미실측 — 실측 예시값 열은 —, 응답 예시는 코드에서 옮긴 모양(… 는 실제 값 자리)
 ```
@@ -267,7 +267,7 @@ HTTP/1.1 200
 
 **설명**
 
-연결이 하나라도 남은 IdP 는 지울 수 없다. 연결을 먼저 해제하거나 IdP 를 사용 안 함으로 둔다. 활동 로그 `sso.idp_deleted` 가 남는다.
+연결이 하나라도 남은 IdP 는 지울 수 없다. 연결을 먼저 해제하거나 IdP 를 사용 안 함으로 둔다. 연결이 없으면 지난 로그인이 남긴 그 IdP 의 세션 기록, 추가 속성, 역할 매핑 기록, SCIM 그룹을 함께 지운다 — 회원이 이미 가진 역할은 그대로 두고, 로그인 시도 이력과 SCIM 이력도 남는다. 활동 로그 `sso.idp_deleted` 가 남는다.
 
 
 ### GET /api/plugins/sirsoft-sso/admin/idps/{id}

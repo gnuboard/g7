@@ -1,0 +1,2571 @@
+{
+    "comment": "관리자 「페이지 › 화면 노출」 화면 — 사이트 화면의 자리마다 어떤 페이지를 어떤 순서와 모양으로 내보낼지 정한다. 자리는 박지 않고 서버가 준 자리 목록으로 탭을 그리며, 보는 자리는 주소(?position=)가 정본이라 새로고침해도 같은 자리가 열린다",
+    "version": "1.0.0",
+    "layout_name": "admin_page_placements",
+    "extends": "_admin_base",
+    "meta": {
+        "title": "$t:sirsoft-page.admin.placement.page_title",
+        "description": "$t:sirsoft-page.admin.placement.page_description"
+    },
+    "data_sources": [
+        {
+            "id": "placementPositions",
+            "label_key": "$t:sirsoft-page.editor.data_source.placementPositions",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-page/admin/placements/positions",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "errorHandling": {
+                "403": {
+                    "handler": "showErrorPage",
+                    "params": {
+                        "target": "content"
+                    }
+                }
+            },
+            "fallback": {
+                "data": null
+            },
+            "comment": "자리 목록 — 등록된 자리(이름, 상한, 올린 수, 지금 템플릿에 그 자리가 있는지)와 항목이 남은 등록되지 않은 자리, 그리고 저장 권한. 탭 줄과 상한 판정이 이 응답으로 그려진다. 권한이 없으면(403) 본문을 오류 화면으로 바꾸고, 그 밖의 실패는 빈 값으로 받아 다시 받기 안내를 띄운다"
+        },
+        {
+            "id": "placements",
+            "label_key": "$t:sirsoft-page.editor.data_source.placements",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-page/admin/placements",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "params": {
+                "position": "{{query.position}}"
+            },
+            "fallback": {
+                "data": null
+            },
+            "errorHandling": {
+                "comment": "실패는 화면 안 안내(목록 자리)가 알리므로 시스템 토스트를 겹쳐 띄우지 않는다",
+                "default": {
+                    "handler": "suppress"
+                }
+            },
+            "onSuccess": [
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "pagePlacementOverride": null
+                    }
+                }
+            ],
+            "comment": "지금 보는 자리에 올린 항목(순서대로). 자리는 주소의 position 을 그대로 보내고, 없으면 서버가 첫 자리를 고른다. 다시 받을 때마다 끌어 놓은 임시 순서를 지워 서버 값으로 돌아간다"
+        }
+    ],
+    "computed": {
+        "positionDefs": "{{Array.isArray(placementPositions?.data?.positions) ? placementPositions.data.positions : []}}",
+        "currentPosition": "{{query.position || (_computed.positionDefs[0]?.key ?? '')}}",
+        "currentDef": "{{_computed.positionDefs.find(p => p.key === _computed.currentPosition) ?? null}}",
+        "positionsFailed": "{{placementPositions !== undefined && !Array.isArray(placementPositions?.data?.positions)}}",
+        "canWrite": "{{placementPositions?.data?.abilities?.can_update === true}}",
+        "isUnregistered": "{{_computed.currentDef?.registered === false}}",
+        "items": "{{(_global.pagePlacementOverride?.position === _computed.currentPosition ? _global.pagePlacementOverride.items : (placements?.data?.position === _computed.currentPosition ? placements.data.items : null)) ?? []}}",
+        "limit": "{{Number(_computed.currentDef?.limit ?? 0)}}",
+        "limitReached": "{{!!_computed.currentDef && !_computed.isUnregistered && _computed.items.length >= _computed.limit}}",
+        "canAdd": "{{_computed.canWrite && !!_computed.currentDef && !_computed.isUnregistered && !_computed.limitReached}}",
+        "addBlockedReason": "{{!_computed.currentDef ? '' : (_computed.isUnregistered ? $t('sirsoft-page.admin.placement.add_blocked_unregistered') : (_computed.limitReached ? $t('sirsoft-page.admin.placement.limit_reached', {limit: _computed.limit}) : ''))}}",
+        "selected": "{{(_global.pagePlacementSelected ?? []).filter(id => _computed.items.some(i => i.id === id))}}",
+        "positionTabs": "{{_computed.positionDefs.map(p => ({id: p.key, href: '/admin/pages/placements?position=' + p.key, label: (p.registered === false ? $t('sirsoft-page.admin.placement.position.unregistered', {key: p.key}) : (p.label_key ? $t(p.label_key) : (p.label ?? p.key))) + ' (' + (p.count ?? 0) + ')'}))}}"
+    },
+    "permissions": [
+        "sirsoft-page.pages.read"
+    ],
+    "transition_overlay": {
+        "wait_for": [
+            "placementPositions"
+        ]
+    },
+    "named_actions": {
+        "submitPlacementOrder": {
+            "comment": "임시 순서를 서버에 저장한다 — 그 자리 항목 id 전체를 새 순서로 보낸다. 성공하면 목록을 다시 받고(받으면 임시 순서가 지워진다), 실패하면 임시 순서를 지워 원래 순서로 돌아가며 사유를 알린다",
+            "handler": "apiCall",
+            "target": "/api/modules/sirsoft-page/admin/placements/reorder",
+            "auth_required": true,
+            "params": {
+                "method": "PATCH",
+                "body": {
+                    "position": "{{_computed.currentPosition}}",
+                    "ids": "{{(_global.pagePlacementOverride?.items ?? []).map(i => i.id)}}"
+                }
+            },
+            "onSuccess": [
+                {
+                    "handler": "refetchDataSource",
+                    "params": {
+                        "dataSourceId": "placements",
+                        "sync": true
+                    }
+                },
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "pagePlacementBusy": null
+                    }
+                },
+                {
+                    "handler": "toast",
+                    "params": {
+                        "type": "success",
+                        "message": "{{response.message}}"
+                    }
+                }
+            ],
+            "onError": [
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "pagePlacementBusy": null,
+                        "pagePlacementOverride": null
+                    }
+                },
+                {
+                    "handler": "toast",
+                    "params": {
+                        "type": "error",
+                        "message": "{{error.errors?.ids?.[0] ?? error.errors?.position?.[0] ?? error.message ?? $t('sirsoft-page.admin.placement.save_failed')}}"
+                    }
+                }
+            ]
+        },
+        "searchPlacementCandidates": {
+            "comment": "올릴 페이지 후보 찾기 — 관리자 페이지 목록 API 를 검색어로 부른다(제목과 주소 이름, 20건). 실패하면 후보를 비우고 창 안에 알린다",
+            "handler": "apiCall",
+            "target": "/api/modules/sirsoft-page/admin/pages",
+            "auth_required": true,
+            "params": {
+                "method": "GET",
+                "query": {
+                    "filters[0][field]": "all",
+                    "filters[0][value]": "{{String(_global.pagePlacementAdd?.keyword ?? '').trim().slice(0, 100)}}",
+                    "filters[0][operator]": "like",
+                    "per_page": 20,
+                    "page": 1
+                }
+            },
+            "onSuccess": {
+                "handler": "setState",
+                "params": {
+                    "target": "global",
+                    "pagePlacementAdd.candidates": "{{response?.data?.data ?? []}}",
+                    "pagePlacementAdd.loading": false,
+                    "pagePlacementAdd.failed": false
+                }
+            },
+            "onError": {
+                "handler": "setState",
+                "params": {
+                    "target": "global",
+                    "pagePlacementAdd.candidates": [],
+                    "pagePlacementAdd.loading": false,
+                    "pagePlacementAdd.failed": true
+                }
+            }
+        }
+    },
+    "init_actions": [
+        {
+            "comment": "들어올 때마다 앞 화면에서 남은 선택, 임시 순서, 창 상태를 비운다",
+            "handler": "setState",
+            "params": {
+                "target": "global",
+                "pagePlacementSelected": [],
+                "pagePlacementOverride": null,
+                "pagePlacementBusy": null,
+                "pagePlacementEdit": null,
+                "pagePlacementEditSaving": false,
+                "pagePlacementEditError": null,
+                "pagePlacementAdd": null,
+                "pagePlacementDetach": null,
+                "pagePlacementDetaching": false
+            }
+        }
+    ],
+    "slots": {
+        "content": [
+            {
+                "id": "page_placements_content",
+                "type": "basic",
+                "name": "Div",
+                "responsive": {
+                    "portable": {
+                        "props": {
+                            "className": "page-admin-page-content-fluid-compact"
+                        }
+                    }
+                },
+                "props": {
+                    "className": "page-admin-page-content-fluid"
+                },
+                "children": [
+                    {
+                        "id": "page_header",
+                        "type": "composite",
+                        "name": "PageHeader",
+                        "props": {
+                            "title": "$t:sirsoft-page.admin.page.title",
+                            "description": "$t:sirsoft-page.admin.placement.description"
+                        },
+                        "children": [
+                            {
+                                "id": "placement_add_button",
+                                "type": "basic",
+                                "name": "Button",
+                                "if": "{{_computed.canWrite}}",
+                                "actions": [
+                                    {
+                                        "comment": "페이지 올리기 창 — 열 때 후보 목록(관리자 페이지 목록 API, 20건)을 받아 두고 검색어와 선택을 비운다",
+                                        "type": "click",
+                                        "handler": "sequence",
+                                        "actions": [
+                                            {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "global",
+                                                    "pagePlacementAdd": {
+                                                        "keyword": "",
+                                                        "candidates": [],
+                                                        "loading": true,
+                                                        "failed": false,
+                                                        "pageId": null,
+                                                        "error": null,
+                                                        "saving": false
+                                                    }
+                                                }
+                                            },
+                                            {
+                                                "handler": "openModal",
+                                                "target": "page_placement_add_modal"
+                                            },
+                                            {
+                                                "actionRef": "searchPlacementCandidates"
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "props": {
+                                    "type": "button",
+                                    "data-testid": "page-placement-add",
+                                    "className": "{{_computed.canAdd ? 'page-btn page-btn-primary' : 'page-btn page-btn-primary page-placement-disabled'}}",
+                                    "disabled": "{{!_computed.canAdd}}",
+                                    "title": "{{_computed.addBlockedReason}}"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "props": {
+                                            "name": "plus",
+                                            "size": "sm"
+                                        }
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "text": "$t:sirsoft-page.admin.placement.add"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "comment": "화면 묶음 탭 — 「페이지」 메뉴 아래의 목록과 화면 노출을 오간다(메뉴는 늘리지 않는다)",
+                        "id": "page_section_tabs",
+                        "type": "composite",
+                        "name": "TabNavigation",
+                        "actions": [
+                            {
+                                "comment": "두 화면을 오갈 때 목록의 검색·필터·쪽 번호를 주소에 실은 채 옮긴다 — 화면 노출을 보고 돌아와도 보던 목록 그대로다",
+                                "type": "change",
+                                "event": "onTabChange",
+                                "handler": "switch",
+                                "params": {
+                                    "value": "{{$args[0]}}"
+                                },
+                                "cases": {
+                                    "list": {
+                                        "handler": "navigate",
+                                        "params": {
+                                            "path": "/admin/pages",
+                                            "mergeQuery": true,
+                                            "query": {}
+                                        }
+                                    },
+                                    "default": {
+                                        "handler": "navigate",
+                                        "params": {
+                                            "path": "/admin/pages/placements",
+                                            "mergeQuery": true,
+                                            "query": {}
+                                        }
+                                    }
+                                }
+                            }
+                        ],
+                        "props": {
+                            "aria-label": "$t:sirsoft-page.admin.placement.section_tabs.label",
+                            "activeTabId": "placements",
+                            "variant": "default",
+                            "className": "page:mb-4",
+                            "tabs": [
+                                {
+                                    "id": "list",
+                                    "href": "/admin/pages",
+                                    "label": "$t:sirsoft-page.admin.placement.section_tabs.list"
+                                },
+                                {
+                                    "id": "placements",
+                                    "href": "/admin/pages/placements",
+                                    "label": "$t:sirsoft-page.admin.placement.section_tabs.placements"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "comment": "자리 목록을 받지 못함 — 탭을 그릴 수 없으므로 다시 받기를 권한다. 아래 카드는 자리 목록을 받은 뒤에만 그린다",
+                        "id": "positions_failed",
+                        "type": "basic",
+                        "name": "Div",
+                        "if": "{{_computed.positionsFailed}}",
+                        "props": {
+                            "role": "alert",
+                            "className": "page-alert-warning page:mb-4"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Icon",
+                                "props": {
+                                    "name": "triangle-exclamation",
+                                    "className": "page:text-amber-600 page:dark:text-amber-400 page:flex-shrink-0"
+                                }
+                            },
+                            {
+                                "type": "basic",
+                                "name": "P",
+                                "props": {
+                                    "className": "page:text-sm page-tone-warning page:flex-1"
+                                },
+                                "text": "$t:sirsoft-page.admin.placement.positions_failed"
+                            },
+                            {
+                                "id": "positions_retry",
+                                "type": "basic",
+                                "name": "Button",
+                                "actions": [
+                                    {
+                                        "type": "click",
+                                        "handler": "refetchDataSource",
+                                        "params": {
+                                            "dataSourceId": "placementPositions"
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "type": "button",
+                                    "className": "page-btn page-btn-sm page-btn-secondary"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "text": "$t:sirsoft-page.admin.placement.retry"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "id": "placement_card",
+                        "type": "basic",
+                        "name": "Div",
+                        "if": "{{Array.isArray(placementPositions?.data?.positions)}}",
+                        "props": {
+                            "className": "page-admin-card page:flex-col"
+                        },
+                        "children": [
+                            {
+                                "comment": "자리 탭 — 자리 전환은 탭이다(목록 위 선택 상자를 두지 않는다). 서버가 준 순서대로 그리고 괄호 안은 그 자리에 올린 항목 수다. 자리가 늘면 줄을 바꾸지 않고 가로로 민다",
+                                "id": "placement_tabs_scroll",
+                                "type": "basic",
+                                "name": "Div",
+                                "props": {
+                                    "className": "page:overflow-x-auto page:mb-4"
+                                },
+                                "children": [
+                                    {
+                                        "id": "placement_position_tabs",
+                                        "type": "composite",
+                                        "name": "TabNavigation",
+                                        "actions": [
+                                            {
+                                                "comment": "자리를 옮긴다 — 앞 자리에서 고른 항목이 새 자리의 일괄 변경에 섞이지 않게 선택과 임시 순서를 비우고 주소의 position 을 바꾼다",
+                                                "type": "change",
+                                                "event": "onTabChange",
+                                                "handler": "sequence",
+                                                "actions": [
+                                                    {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "global",
+                                                            "pagePlacementSelected": [],
+                                                            "pagePlacementOverride": null
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "navigate",
+                                                        "params": {
+                                                            "path": "/admin/pages/placements",
+                                                            "mergeQuery": true,
+                                                            "replace": true,
+                                                            "query": {
+                                                                "position": "{{$args[0]}}"
+                                                            }
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "props": {
+                                            "aria-label": "$t:sirsoft-page.admin.placement.position.tabs_label",
+                                            "tabs": "{{_computed.positionTabs}}",
+                                            "activeTabId": "{{_computed.currentPosition}}",
+                                            "variant": "default",
+                                            "className": "page:whitespace-nowrap"
+                                        }
+                                    }
+                                ]
+                            },
+                            {
+                                "comment": "등록된 자리가 하나도 없음",
+                                "id": "positions_empty",
+                                "type": "basic",
+                                "name": "P",
+                                "if": "{{placementPositions !== undefined && _computed.positionDefs.length === 0}}",
+                                "props": {
+                                    "role": "status",
+                                    "className": "page-text-muted page:py-6 page:text-center"
+                                },
+                                "text": "$t:sirsoft-page.admin.placement.positions_empty"
+                            },
+                            {
+                                "comment": "등록되지 않은 자리 — 자리를 더한 확장이 꺼져 있다. 올린 항목은 남아 있지만 사이트에 나가지 않고, 여기서는 확인하고 뺄 수만 있다",
+                                "id": "unregistered_notice",
+                                "type": "basic",
+                                "name": "Div",
+                                "if": "{{_computed.isUnregistered}}",
+                                "props": {
+                                    "role": "status",
+                                    "className": "page-alert-warning page:mb-4"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "props": {
+                                            "name": "triangle-exclamation",
+                                            "className": "page:text-amber-600 page:dark:text-amber-400 page:flex-shrink-0"
+                                        }
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "P",
+                                        "props": {
+                                            "className": "page:text-sm page-tone-warning"
+                                        },
+                                        "text": "$t:sirsoft-page.admin.placement.unregistered_notice"
+                                    }
+                                ]
+                            },
+                            {
+                                "comment": "지금 쓰는 사이트 템플릿에 이 자리(확장점)가 없음 — 올려도 사이트에 보이지 않는다",
+                                "id": "not_in_template_notice",
+                                "type": "basic",
+                                "name": "Div",
+                                "if": "{{!!_computed.currentDef && !_computed.isUnregistered && _computed.currentDef.in_template === false}}",
+                                "props": {
+                                    "role": "status",
+                                    "className": "page-alert-warning page:mb-4"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "props": {
+                                            "name": "triangle-exclamation",
+                                            "className": "page:text-amber-600 page:dark:text-amber-400 page:flex-shrink-0"
+                                        }
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "P",
+                                        "props": {
+                                            "className": "page:text-sm page-tone-warning"
+                                        },
+                                        "text": "$t:sirsoft-page.admin.placement.not_in_template"
+                                    }
+                                ]
+                            },
+                            {
+                                "comment": "자리 안내 — 지금 템플릿에서 자리를 찾았을 때",
+                                "id": "position_hint",
+                                "type": "basic",
+                                "name": "Div",
+                                "if": "{{!!_computed.currentDef && !_computed.isUnregistered && _computed.currentDef.in_template !== false}}",
+                                "props": {
+                                    "className": "page-alert-info page:mb-4"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "props": {
+                                            "name": "circle-info",
+                                            "className": "page:text-blue-600 page:dark:text-blue-400 page:flex-shrink-0"
+                                        }
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "P",
+                                        "props": {
+                                            "className": "page:text-sm page-tone-info"
+                                        },
+                                        "text": "$t:sirsoft-page.admin.placement.position_hint"
+                                    }
+                                ]
+                            },
+                            {
+                                "comment": "목록 머리글 — 지금 사이트에 나가는 수와 상한. 항목을 받기 전에는 그리지 않는다(받기 전 「0개」가 먼저 보이지 않게)",
+                                "id": "placement_list_header",
+                                "type": "basic",
+                                "name": "Div",
+                                "if": "{{!!_computed.currentDef && placements !== undefined}}",
+                                "props": {
+                                    "className": "page-flex-between page:flex-wrap page:gap-2 page:mb-3"
+                                },
+                                "children": [
+                                    {
+                                        "id": "placement_active_count",
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "props": {
+                                            "className": "page-text-secondary page:text-sm"
+                                        },
+                                        "text": "{{$t('sirsoft-page.admin.placement.active_count', {count: _computed.items.filter(i => i.is_active).length})}}"
+                                    },
+                                    {
+                                        "id": "placement_limit_count",
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "if": "{{!_computed.isUnregistered}}",
+                                        "props": {
+                                            "className": "page-text-muted page:text-sm page:tabular-nums"
+                                        },
+                                        "text": "{{$t('sirsoft-page.admin.placement.limit_count', {count: _computed.items.length, limit: _computed.limit})}}"
+                                    }
+                                ]
+                            },
+                            {
+                                "comment": "일괄 변경 줄 — 고른 항목이 있을 때만 그린다. 페이지 목록의 일괄 발행 줄과 같은 자리, 같은 모양이다. 등록되지 않은 자리에서는 빼기만 된다",
+                                "id": "placement_bulk_bar",
+                                "type": "basic",
+                                "name": "Div",
+                                "if": "{{_computed.canWrite && _computed.selected.length > 0}}",
+                                "props": {
+                                    "data-testid": "page-placement-bulk-bar",
+                                    "className": "page-bulk-actions-bar"
+                                },
+                                "children": [
+                                    {
+                                        "id": "placement_selected_count",
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "props": {
+                                            "className": "page-text-body page:font-medium"
+                                        },
+                                        "text": "{{$t('sirsoft-page.admin.placement.bulk.selected', {count: _computed.selected.length})}}"
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "props": {
+                                            "className": "page-text-label-subtle"
+                                        },
+                                        "text": "$t:sirsoft-page.admin.placement.bulk.label"
+                                    },
+                                    {
+                                        "id": "placement_bulk_buttons",
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "props": {
+                                            "className": "page:flex page:gap-2"
+                                        },
+                                        "children": [
+                                            {
+                                                "id": "placement_bulk_activate",
+                                                "type": "basic",
+                                                "name": "Button",
+                                                "if": "{{!_computed.isUnregistered}}",
+                                                "actions": [
+                                                    {
+                                                        "comment": "고른 항목을 한 번에 켠다 — 성공하면 선택을 비우고 목록과 탭 숫자를 다시 받는다. 실패는 사유를 알린다",
+                                                        "type": "click",
+                                                        "handler": "sequence",
+                                                        "if": "{{!_global.pagePlacementBusy}}",
+                                                        "actions": [
+                                                            {
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "global",
+                                                                    "pagePlacementBusy": "bulk"
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "apiCall",
+                                                                "target": "/api/modules/sirsoft-page/admin/placements",
+                                                                "auth_required": true,
+                                                                "params": {
+                                                                    "method": "PATCH",
+                                                                    "body": {
+                                                                        "ids": "{{_computed.selected}}",
+                                                                        "action": "activate"
+                                                                    }
+                                                                },
+                                                                "onSuccess": [
+                                                                    {
+                                                                        "comment": "목록을 다시 받은 뒤에 잠금을 푼다 — 먼저 풀면 받는 동안 행 스위치가 옛 값으로 눌린다",
+                                                                        "handler": "refetchDataSource",
+                                                                        "params": {
+                                                                            "dataSourceId": "placements",
+                                                                            "sync": true
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "global",
+                                                                            "pagePlacementBusy": null,
+                                                                            "pagePlacementSelected": []
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "handler": "refetchDataSource",
+                                                                        "params": {
+                                                                            "dataSourceId": "placementPositions"
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "handler": "toast",
+                                                                        "params": {
+                                                                            "type": "success",
+                                                                            "message": "{{response.message}}"
+                                                                        }
+                                                                    }
+                                                                ],
+                                                                "onError": [
+                                                                    {
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "global",
+                                                                            "pagePlacementBusy": null
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "handler": "toast",
+                                                                        "params": {
+                                                                            "type": "error",
+                                                                            "message": "{{error.errors?.ids?.[0] ?? error.message ?? $t('sirsoft-page.admin.placement.save_failed')}}"
+                                                                        }
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "type": "button",
+                                                    "lockRepeatClick": true,
+                                                    "className": "page-btn page-btn-sm page-btn-success",
+                                                    "disabled": "{{!!_global.pagePlacementBusy}}"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "text": "$t:sirsoft-page.admin.placement.bulk.activate"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "placement_bulk_deactivate",
+                                                "type": "basic",
+                                                "name": "Button",
+                                                "if": "{{!_computed.isUnregistered}}",
+                                                "actions": [
+                                                    {
+                                                        "comment": "고른 항목을 한 번에 끈다 — 사이트에서 내려가고 순서와 설정은 남는다",
+                                                        "type": "click",
+                                                        "handler": "sequence",
+                                                        "if": "{{!_global.pagePlacementBusy}}",
+                                                        "actions": [
+                                                            {
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "global",
+                                                                    "pagePlacementBusy": "bulk"
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "apiCall",
+                                                                "target": "/api/modules/sirsoft-page/admin/placements",
+                                                                "auth_required": true,
+                                                                "params": {
+                                                                    "method": "PATCH",
+                                                                    "body": {
+                                                                        "ids": "{{_computed.selected}}",
+                                                                        "action": "deactivate"
+                                                                    }
+                                                                },
+                                                                "onSuccess": [
+                                                                    {
+                                                                        "comment": "목록을 다시 받은 뒤에 잠금을 푼다 — 먼저 풀면 받는 동안 행 스위치가 옛 값으로 눌린다",
+                                                                        "handler": "refetchDataSource",
+                                                                        "params": {
+                                                                            "dataSourceId": "placements",
+                                                                            "sync": true
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "global",
+                                                                            "pagePlacementBusy": null,
+                                                                            "pagePlacementSelected": []
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "handler": "refetchDataSource",
+                                                                        "params": {
+                                                                            "dataSourceId": "placementPositions"
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "handler": "toast",
+                                                                        "params": {
+                                                                            "type": "success",
+                                                                            "message": "{{response.message}}"
+                                                                        }
+                                                                    }
+                                                                ],
+                                                                "onError": [
+                                                                    {
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "global",
+                                                                            "pagePlacementBusy": null
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "handler": "toast",
+                                                                        "params": {
+                                                                            "type": "error",
+                                                                            "message": "{{error.errors?.ids?.[0] ?? error.message ?? $t('sirsoft-page.admin.placement.save_failed')}}"
+                                                                        }
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "type": "button",
+                                                    "lockRepeatClick": true,
+                                                    "className": "page-btn page-btn-sm page-btn-neutral",
+                                                    "disabled": "{{!!_global.pagePlacementBusy}}"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "text": "$t:sirsoft-page.admin.placement.bulk.deactivate"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "placement_bulk_detach",
+                                                "type": "basic",
+                                                "name": "Button",
+                                                "actions": [
+                                                    {
+                                                        "comment": "고른 항목 빼기 — 되돌릴 수 없으므로 확인 창을 거친다",
+                                                        "type": "click",
+                                                        "handler": "sequence",
+                                                        "actions": [
+                                                            {
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "global",
+                                                                    "pagePlacementDetach": {
+                                                                        "ids": "{{_computed.selected}}",
+                                                                        "title": ""
+                                                                    }
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "openModal",
+                                                                "target": "page_placement_detach_modal"
+                                                            }
+                                                        ]
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "type": "button",
+                                                    "className": "page-btn page-btn-sm page-btn-danger",
+                                                    "disabled": "{{!!_global.pagePlacementBusy}}"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "text": "$t:sirsoft-page.admin.placement.bulk.detach"
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "comment": "받는 중",
+                                "id": "placement_list_loading",
+                                "type": "basic",
+                                "name": "P",
+                                "if": "{{!!_computed.currentDef && placements === undefined}}",
+                                "props": {
+                                    "role": "status",
+                                    "className": "page-text-muted page:py-6 page:text-center"
+                                },
+                                "text": "$t:sirsoft-page.admin.placement.loading"
+                            },
+                            {
+                                "comment": "항목을 받지 못함",
+                                "id": "placement_list_failed",
+                                "type": "basic",
+                                "name": "Div",
+                                "if": "{{!!_computed.currentDef && placements !== undefined && !placements?.data}}",
+                                "props": {
+                                    "role": "alert",
+                                    "className": "page-alert-warning page:mb-4"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "props": {
+                                            "name": "triangle-exclamation",
+                                            "className": "page:text-amber-600 page:dark:text-amber-400 page:flex-shrink-0"
+                                        }
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "P",
+                                        "props": {
+                                            "className": "page:text-sm page-tone-warning page:flex-1"
+                                        },
+                                        "text": "$t:sirsoft-page.admin.placement.list_failed"
+                                    },
+                                    {
+                                        "id": "placement_list_retry",
+                                        "type": "basic",
+                                        "name": "Button",
+                                        "actions": [
+                                            {
+                                                "type": "click",
+                                                "handler": "refetchDataSource",
+                                                "params": {
+                                                    "dataSourceId": "placements"
+                                                }
+                                            }
+                                        ],
+                                        "props": {
+                                            "type": "button",
+                                            "className": "page-btn page-btn-sm page-btn-secondary"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "text": "$t:sirsoft-page.admin.placement.retry"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "comment": "올린 항목이 없음",
+                                "id": "placement_list_empty",
+                                "type": "basic",
+                                "name": "P",
+                                "if": "{{!!_computed.currentDef && !!placements?.data && _computed.items.length === 0}}",
+                                "props": {
+                                    "role": "status",
+                                    "className": "page-text-muted page:py-8 page:text-center"
+                                },
+                                "text": "$t:sirsoft-page.admin.placement.empty"
+                            },
+                            {
+                                "comment": "항목 목록 — 손잡이를 끌거나 화살표 단추로 순서를 바꾸면 바로 저장한다. 수정 권한이 없거나 등록되지 않은 자리면 손잡이와 화살표를 그리지 않는다",
+                                "id": "placement_list",
+                                "type": "basic",
+                                "name": "Div",
+                                "if": "{{_computed.items.length > 0}}",
+                                "sortable": {
+                                    "source": "{{_computed.items.map((r, i) => ({...r, _idx: i}))}}",
+                                    "itemVar": "row",
+                                    "itemKey": "id",
+                                    "indexVar": "rIdx",
+                                    "strategy": "verticalList",
+                                    "handle": "[data-drag-handle]"
+                                },
+                                "itemTemplate": {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "data-testid": "page-placement-row-{{row.id}}",
+                                        "data-placement-active": "{{row.is_active ? 'true' : 'false'}}",
+                                        "className": "page:flex page:flex-wrap page:items-center page:gap-3 page:px-3 page:py-3 page:bg-white page:dark:bg-gray-800"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "if": "{{_computed.canWrite && row.abilities?.can_update === true}}",
+                                            "actions": [
+                                                {
+                                                    "comment": "행 고르기 — 고른 id 묶음은 일괄 변경 줄과 확인 창이 함께 읽어 전역에 둔다",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "pagePlacementSelected": "{{$event.target.checked ? [...(_global.pagePlacementSelected ?? []).filter(id => id !== row.id), row.id] : (_global.pagePlacementSelected ?? []).filter(id => id !== row.id)}}"
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "checkbox",
+                                                "autoBinding": false,
+                                                "data-testid": "page-placement-check-{{row.id}}",
+                                                "aria-label": "{{raw:$t('sirsoft-page.admin.placement.row.select', {name: row.page?.title ?? row.id})}}",
+                                                "className": "page:h-4 page:w-4 page:rounded page:text-blue-600 page:flex-shrink-0",
+                                                "checked": "{{(_global.pagePlacementSelected ?? []).includes(row.id)}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "if": "{{_computed.canWrite && !_computed.isUnregistered}}",
+                                            "props": {
+                                                "data-drag-handle": true,
+                                                "aria-hidden": "true",
+                                                "title": "{{raw:$t('sirsoft-page.admin.placement.row.drag', {name: row.page?.title ?? row.id})}}",
+                                                "className": "page-placement-handle page:flex page:items-center page:text-gray-400 page:dark:text-gray-500 page:flex-shrink-0"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Icon",
+                                                    "props": {
+                                                        "name": "fa-solid fa-grip-vertical",
+                                                        "className": "page:text-sm"
+                                                    }
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "page:w-6 page:text-right page:text-sm page:tabular-nums page-text-muted page:flex-shrink-0"
+                                            },
+                                            "text": "{{row._idx + 1}}"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "page:flex-1 page:min-w-[160px]"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "props": {
+                                                        "className": "page:flex page:flex-wrap page:items-center page:gap-2"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "data-testid": "page-placement-title-{{row.id}}",
+                                                                "className": "page:font-medium page:text-gray-900 page:dark:text-white page:break-all"
+                                                            },
+                                                            "text": "{{raw:row.page?.title ?? $t('sirsoft-page.admin.placement.row.page_missing')}}"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "A",
+                                                            "if": "{{!!row.page?.url}}",
+                                                            "props": {
+                                                                "href": "{{row.page?.url}}",
+                                                                "target": "_blank",
+                                                                "rel": "noopener noreferrer",
+                                                                "className": "page:text-xs page-text-muted page:hover:text-blue-600 page:dark:hover:text-blue-400 page:hover:underline page:break-all"
+                                                            },
+                                                            "text": "{{row.page?.url}}"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "if": "{{row.page?.published === false}}",
+                                                            "props": {
+                                                                "className": "page-badge page-badge-gray"
+                                                            },
+                                                            "text": "$t:sirsoft-page.admin.placement.row.unpublished"
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "P",
+                                                    "props": {
+                                                        "className": "page:text-xs page-text-muted page:mt-1"
+                                                    },
+                                                    "text": "{{[row.show_title ? $t('sirsoft-page.admin.placement.summary.title_on') : $t('sirsoft-page.admin.placement.summary.title_off'), row.show_more_link ? $t('sirsoft-page.admin.placement.summary.more_on') : $t('sirsoft-page.admin.placement.summary.more_off'), row.max_height == null ? $t('sirsoft-page.admin.placement.summary.height_none') : $t('sirsoft-page.admin.placement.summary.height_px', {px: row.max_height}), row.empty_locale === 'fallback' ? $t('sirsoft-page.admin.placement.summary.empty_fallback') : $t('sirsoft-page.admin.placement.summary.empty_hide')].join(' · ')}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "page:flex page:items-center page:gap-2 page:flex-shrink-0"
+                                            },
+                                            "children": [
+                                                {
+                                                    "comment": "조회 전용이거나 등록되지 않은 자리, 또는 그 페이지를 고칠 수 없는 항목(서버가 항목마다 준 abilities)이면 스위치 대신 상태만 보인다",
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{!_computed.canWrite || _computed.isUnregistered || row.abilities?.can_update !== true}}",
+                                                    "props": {
+                                                        "className": "{{row.is_active ? 'page-badge page-badge-green' : 'page-badge page-badge-gray'}}"
+                                                    },
+                                                    "text": "{{row.is_active ? $t('sirsoft-page.admin.placement.row.active') : $t('sirsoft-page.admin.placement.row.inactive')}}"
+                                                },
+                                                {
+                                                    "type": "composite",
+                                                    "name": "Toggle",
+                                                    "if": "{{_computed.canWrite && !_computed.isUnregistered && row.abilities?.can_update === true}}",
+                                                    "actions": [
+                                                        {
+                                                            "comment": "켜짐 스위치 — 지금 값의 반대를 보내고, 성공하면 목록을 다시 받아 스위치가 서버 값으로 바뀐다(누른다고 스스로 바뀌지 않는다). 실패하면 그대로 두고 사유를 알린다",
+                                                            "type": "change",
+                                                            "handler": "sequence",
+                                                            "if": "{{!_global.pagePlacementBusy}}",
+                                                            "actions": [
+                                                                {
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "global",
+                                                                        "pagePlacementBusy": "{{'active:' + row.id}}"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "handler": "apiCall",
+                                                                    "target": "/api/modules/sirsoft-page/admin/placements/{{row.id}}",
+                                                                    "auth_required": true,
+                                                                    "params": {
+                                                                        "method": "PUT",
+                                                                        "body": {
+                                                                            "is_active": "{{!row.is_active}}"
+                                                                        }
+                                                                    },
+                                                                    "onSuccess": [
+                                                                        {
+                                                                            "handler": "refetchDataSource",
+                                                                            "params": {
+                                                                                "dataSourceId": "placements",
+                                                                                "sync": true
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "handler": "refetchDataSource",
+                                                                            "params": {
+                                                                                "dataSourceId": "placementPositions"
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "handler": "setState",
+                                                                            "params": {
+                                                                                "target": "global",
+                                                                                "pagePlacementBusy": null
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "handler": "toast",
+                                                                            "params": {
+                                                                                "type": "success",
+                                                                                "message": "{{response.message}}"
+                                                                            }
+                                                                        }
+                                                                    ],
+                                                                    "onError": [
+                                                                        {
+                                                                            "handler": "setState",
+                                                                            "params": {
+                                                                                "target": "global",
+                                                                                "pagePlacementBusy": null
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "handler": "toast",
+                                                                            "params": {
+                                                                                "type": "error",
+                                                                                "message": "{{error.errors?.is_active?.[0] ?? error.message ?? $t('sirsoft-page.admin.placement.save_failed')}}"
+                                                                            }
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "props": {
+                                                        "id": "{{'page_placement_active_' + row.id}}",
+                                                        "checked": "{{row.is_active === true}}",
+                                                        "ariaLabel": "{{raw:$t('sirsoft-page.admin.placement.row.active_label', {name: row.page?.title ?? row.id})}}",
+                                                        "size": "sm",
+                                                        "awaitConfirmation": true,
+                                                        "pending": "{{_global.pagePlacementBusy === 'active:' + row.id}}",
+                                                        "disabled": "{{!!_global.pagePlacementBusy}}"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Button",
+                                                    "if": "{{_computed.canWrite && !_computed.isUnregistered}}",
+                                                    "actions": [
+                                                        {
+                                                            "comment": "한 칸 위로 — 이웃과 자리를 바꾼 임시 순서를 세우고 바로 저장한다(끌기를 못 쓰는 키보드와 휴대폰용)",
+                                                            "type": "click",
+                                                            "handler": "sequence",
+                                                            "if": "{{!_global.pagePlacementBusy}}",
+                                                            "actions": [
+                                                                {
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "global",
+                                                                        "pagePlacementBusy": "reorder",
+                                                                        "pagePlacementOverride": {
+                                                                            "position": "{{_computed.currentPosition}}",
+                                                                            "items": "{{_computed.items.map((r, i, a) => i === row._idx - 1 ? a[row._idx] : (i === row._idx ? a[row._idx - 1] : r))}}"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "actionRef": "submitPlacementOrder"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "props": {
+                                                        "data-testid": "page-placement-up-{{row.id}}",
+                                                        "type": "button",
+                                                        "aria-label": "{{raw:$t('sirsoft-page.admin.placement.row.move_up', {name: row.page?.title ?? row.id})}}",
+                                                        "className": "page-btn-icon page:disabled:opacity-40 page:disabled:cursor-not-allowed",
+                                                        "disabled": "{{!!_global.pagePlacementBusy || row._idx === 0}}"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Icon",
+                                                            "props": {
+                                                                "name": "fa-solid fa-chevron-up",
+                                                                "className": "page:text-xs"
+                                                            }
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Button",
+                                                    "if": "{{_computed.canWrite && !_computed.isUnregistered}}",
+                                                    "actions": [
+                                                        {
+                                                            "comment": "한 칸 아래로 — 위와 같은 저장 흐름이고 방향만 다르다",
+                                                            "type": "click",
+                                                            "handler": "sequence",
+                                                            "if": "{{!_global.pagePlacementBusy}}",
+                                                            "actions": [
+                                                                {
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "global",
+                                                                        "pagePlacementBusy": "reorder",
+                                                                        "pagePlacementOverride": {
+                                                                            "position": "{{_computed.currentPosition}}",
+                                                                            "items": "{{_computed.items.map((r, i, a) => i === row._idx ? a[row._idx + 1] : (i === row._idx + 1 ? a[row._idx] : r))}}"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "actionRef": "submitPlacementOrder"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "props": {
+                                                        "data-testid": "page-placement-down-{{row.id}}",
+                                                        "type": "button",
+                                                        "aria-label": "{{raw:$t('sirsoft-page.admin.placement.row.move_down', {name: row.page?.title ?? row.id})}}",
+                                                        "className": "page-btn-icon page:disabled:opacity-40 page:disabled:cursor-not-allowed",
+                                                        "disabled": "{{!!_global.pagePlacementBusy || row._idx === _computed.items.length - 1}}"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Icon",
+                                                            "props": {
+                                                                "name": "fa-solid fa-chevron-down",
+                                                                "className": "page:text-xs"
+                                                            }
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Button",
+                                                    "if": "{{_computed.canWrite && !_computed.isUnregistered && row.abilities?.can_update === true}}",
+                                                    "actions": [
+                                                        {
+                                                            "comment": "항목 설정 창 — 이 항목의 지금 값을 작업본으로 옮겨 연다. 높이는 「제한 없음」과 숫자 입력 두 갈래로 나눠 담는다",
+                                                            "type": "click",
+                                                            "handler": "sequence",
+                                                            "actions": [
+                                                                {
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "global",
+                                                                        "pagePlacementEditSaving": false,
+                                                                        "pagePlacementEditError": null,
+                                                                        "pagePlacementEdit": {
+                                                                            "id": "{{row.id}}",
+                                                                            "title": "{{row.page?.title ?? ''}}",
+                                                                            "show_title": "{{row.show_title === true}}",
+                                                                            "show_more_link": "{{row.show_more_link === true}}",
+                                                                            "limited": "{{row.max_height != null}}",
+                                                                            "max_height": "{{row.max_height ?? 320}}",
+                                                                            "empty_locale": "{{row.empty_locale === 'fallback' ? 'fallback' : 'hide'}}"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "handler": "openModal",
+                                                                    "target": "page_placement_settings_modal"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "props": {
+                                                        "data-testid": "page-placement-settings-{{row.id}}",
+                                                        "type": "button",
+                                                        "className": "page-btn page-btn-sm page-btn-secondary",
+                                                        "disabled": "{{!!_global.pagePlacementBusy}}"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "text": "$t:sirsoft-page.admin.placement.row.settings"
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Button",
+                                                    "if": "{{_computed.canWrite && row.abilities?.can_update === true}}",
+                                                    "actions": [
+                                                        {
+                                                            "comment": "이 항목 빼기 — 확인 창을 거친다. 페이지 자체는 지워지지 않는다",
+                                                            "type": "click",
+                                                            "handler": "sequence",
+                                                            "actions": [
+                                                                {
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "global",
+                                                                        "pagePlacementDetach": {
+                                                                            "ids": "{{[row.id]}}",
+                                                                            "title": "{{row.page?.title ?? ''}}"
+                                                                        }
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "handler": "openModal",
+                                                                    "target": "page_placement_detach_modal"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "props": {
+                                                        "data-testid": "page-placement-detach-{{row.id}}",
+                                                        "type": "button",
+                                                        "className": "page-btn page-btn-sm page-btn-danger",
+                                                        "disabled": "{{!!_global.pagePlacementBusy}}"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "text": "$t:sirsoft-page.admin.placement.row.detach"
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                "actions": [
+                                    {
+                                        "comment": "끌어 놓은 순서를 화면에 먼저 반영하고 바로 저장한다 — 성공하면 서버가 준 순서로 다시 받고, 실패하면 임시 순서를 지워 원래대로 되돌린다",
+                                        "event": "onSortEnd",
+                                        "handler": "sequence",
+                                        "if": "{{!_global.pagePlacementBusy}}",
+                                        "actions": [
+                                            {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "global",
+                                                    "pagePlacementBusy": "reorder",
+                                                    "pagePlacementOverride": {
+                                                        "position": "{{_computed.currentPosition}}",
+                                                        "items": "{{$sortedItems}}"
+                                                    }
+                                                }
+                                            },
+                                            {
+                                                "actionRef": "submitPlacementOrder"
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "props": {
+                                    "className": "page:divide-y page:divide-gray-200 page:dark:divide-gray-700 page:border page:border-gray-200 page:dark:border-gray-700 page:rounded-lg"
+                                }
+                            },
+                            {
+                                "comment": "목록 아래 — 올리기 단추와 상한. 상한에 닿았거나 등록되지 않은 자리면 단추를 잠그고 흐리게 하며 사유를 글로 보인다. 항목을 받기 전에는 그리지 않는다",
+                                "id": "placement_list_footer",
+                                "type": "basic",
+                                "name": "Div",
+                                "if": "{{!!_computed.currentDef && placements !== undefined}}",
+                                "props": {
+                                    "className": "page:flex page:flex-wrap page:items-center page:gap-3 page:mt-4"
+                                },
+                                "children": [
+                                    {
+                                        "id": "placement_add_button_bottom",
+                                        "type": "basic",
+                                        "name": "Button",
+                                        "if": "{{_computed.canWrite}}",
+                                        "actions": [
+                                            {
+                                                "comment": "머리글의 올리기 단추와 같은 창을 연다",
+                                                "type": "click",
+                                                "handler": "sequence",
+                                                "actions": [
+                                                    {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "global",
+                                                            "pagePlacementAdd": {
+                                                                "keyword": "",
+                                                                "candidates": [],
+                                                                "loading": true,
+                                                                "failed": false,
+                                                                "pageId": null,
+                                                                "error": null,
+                                                                "saving": false
+                                                            }
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "openModal",
+                                                        "target": "page_placement_add_modal"
+                                                    },
+                                                    {
+                                                        "actionRef": "searchPlacementCandidates"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "props": {
+                                            "type": "button",
+                                            "data-testid": "page-placement-add-bottom",
+                                            "className": "{{_computed.canAdd ? 'page-btn page-btn-secondary' : 'page-btn page-btn-secondary page-placement-disabled'}}",
+                                            "disabled": "{{!_computed.canAdd}}"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Icon",
+                                                "props": {
+                                                    "name": "plus",
+                                                    "size": "sm"
+                                                }
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "text": "$t:sirsoft-page.admin.placement.add"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "id": "placement_add_blocked_reason",
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "if": "{{_computed.canWrite && !!_computed.addBlockedReason}}",
+                                        "props": {
+                                            "data-testid": "page-placement-add-reason",
+                                            "role": "status",
+                                            "className": "page:text-sm page-tone-warning"
+                                        },
+                                        "text": "{{_computed.addBlockedReason}}"
+                                    },
+                                    {
+                                        "id": "placement_read_only_hint",
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "if": "{{!_computed.canWrite}}",
+                                        "props": {
+                                            "className": "page:text-sm page-text-muted"
+                                        },
+                                        "text": "$t:sirsoft-page.admin.placement.read_only"
+                                    }
+                                ]
+                            },
+                            {
+                                "id": "placement_editor_hint",
+                                "type": "basic",
+                                "name": "P",
+                                "props": {
+                                    "className": "page-form-hint page:mt-4"
+                                },
+                                "text": "$t:sirsoft-page.admin.placement.editor_hint"
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    "modals": [
+        {
+            "comment": "페이지 올리기 창 — 후보를 찾아 하나 고른 뒤 올린다. 이미 이 자리에 있는 페이지는 고를 수 없다. 올리면 그 자리 맨 뒤에 놓인다",
+            "id": "page_placement_add_modal",
+            "type": "composite",
+            "name": "Modal",
+            "props": {
+                "title": "$t:sirsoft-page.admin.placement.add_modal.title",
+                "size": "md",
+                "footer": [
+                    {
+                        "type": "basic",
+                        "name": "Button",
+                        "actions": [
+                            {
+                                "type": "click",
+                                "handler": "closeModal"
+                            }
+                        ],
+                        "props": {
+                            "type": "button",
+                            "className": "page-btn page-btn-secondary",
+                            "disabled": "{{_global.pagePlacementAdd?.saving === true}}"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "text": "$t:common.cancel"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "basic",
+                        "name": "Button",
+                        "actions": [
+                            {
+                                "comment": "올리기 — 성공(201)하면 창을 닫고 목록과 탭 숫자를 다시 받는다. 상한 초과, 중복, 등록되지 않은 자리(422)는 창 안에 사유를 남기고, 권한 없음과 통신 오류는 알림으로 띄운다",
+                                "type": "click",
+                                "handler": "sequence",
+                                "actions": [
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "pagePlacementAdd.saving": true,
+                                            "pagePlacementAdd.error": null
+                                        }
+                                    },
+                                    {
+                                        "handler": "apiCall",
+                                        "target": "/api/modules/sirsoft-page/admin/placements",
+                                        "auth_required": true,
+                                        "params": {
+                                            "method": "POST",
+                                            "body": {
+                                                "page_id": "{{_global.pagePlacementAdd?.pageId}}",
+                                                "position": "{{_computed.currentPosition}}"
+                                            }
+                                        },
+                                        "onSuccess": [
+                                            {
+                                                "comment": "목록을 다시 받은 뒤에 창을 닫는다 — 받는 동안 확정 단추는 저장 중으로 잠겨 있다",
+                                                "handler": "refetchDataSource",
+                                                "params": {
+                                                    "dataSourceId": "placements",
+                                                    "sync": true
+                                                }
+                                            },
+                                            {
+                                                "handler": "closeModal"
+                                            },
+                                            {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "global",
+                                                    "pagePlacementAdd": null
+                                                }
+                                            },
+                                            {
+                                                "handler": "refetchDataSource",
+                                                "params": {
+                                                    "dataSourceId": "placementPositions"
+                                                }
+                                            },
+                                            {
+                                                "handler": "toast",
+                                                "params": {
+                                                    "type": "success",
+                                                    "message": "{{response.message}}"
+                                                }
+                                            }
+                                        ],
+                                        "onError": {
+                                            "handler": "conditions",
+                                            "conditions": [
+                                                {
+                                                    "if": "{{error.status === 422}}",
+                                                    "then": {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "global",
+                                                            "pagePlacementAdd.saving": false,
+                                                            "pagePlacementAdd.error": "{{error.errors?.position?.[0] ?? error.errors?.page_id?.[0] ?? error.message}}"
+                                                        }
+                                                    }
+                                                },
+                                                {
+                                                    "then": [
+                                                        {
+                                                            "handler": "setState",
+                                                            "params": {
+                                                                "target": "global",
+                                                                "pagePlacementAdd.saving": false
+                                                            }
+                                                        },
+                                                        {
+                                                            "handler": "toast",
+                                                            "params": {
+                                                                "type": "error",
+                                                                "message": "{{error.message ?? $t('sirsoft-page.admin.placement.save_failed')}}"
+                                                            }
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        ],
+                        "props": {
+                            "type": "button",
+                            "data-testid": "page-placement-add-submit",
+                            "lockRepeatClick": true,
+                            "className": "{{(_global.pagePlacementAdd?.pageId == null) ? 'page-btn page-btn-primary page-placement-disabled' : 'page-btn page-btn-primary page-flex-center page:gap-1.5'}}",
+                            "disabled": "{{_global.pagePlacementAdd?.saving === true || _global.pagePlacementAdd?.pageId == null}}"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Icon",
+                                "if": "{{_global.pagePlacementAdd?.saving === true}}",
+                                "props": {
+                                    "name": "spinner",
+                                    "className": "page-spinner-sm"
+                                }
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "text": "$t:sirsoft-page.admin.placement.add_modal.submit"
+                            }
+                        ]
+                    }
+                ]
+            },
+            "children": [
+                {
+                    "id": "placement_add_content",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "page:flex page:flex-col page:gap-3"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "page-text-label-subtle"
+                            },
+                            "text": "{{$t('sirsoft-page.admin.placement.add_modal.description', {position: _computed.currentDef ? (_computed.currentDef.label_key ? $t(_computed.currentDef.label_key) : (_computed.currentDef.label ?? _computed.currentDef.key)) : ''})}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "page:flex page:gap-2"
+                            },
+                            "children": [
+                                {
+                                    "id": "placement_add_keyword",
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "comment": "검색어를 쌓아만 둔다 — 찾기는 Enter 나 찾기 단추가 한다",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "pagePlacementAdd.keyword": "{{$event.target.value}}"
+                                            }
+                                        },
+                                        {
+                                            "comment": "Enter 로 찾기 — 입력값을 이벤트에서 직접 읽어 마지막 글자가 빠지지 않게 한다",
+                                            "type": "keypress",
+                                            "key": "Enter",
+                                            "handler": "sequence",
+                                            "actions": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "pagePlacementAdd.keyword": "{{$event.target.value}}",
+                                                        "pagePlacementAdd.loading": true
+                                                    }
+                                                },
+                                                {
+                                                    "actionRef": "searchPlacementCandidates"
+                                                }
+                                            ]
+                                        }
+                                    ],
+                                    "props": {
+                                        "data-testid": "page-placement-add-keyword",
+                                        "type": "text",
+                                        "autoBinding": false,
+                                        "aria-label": "$t:sirsoft-page.admin.placement.add_modal.search_label",
+                                        "placeholder": "$t:sirsoft-page.admin.placement.add_modal.search_placeholder",
+                                        "value": "{{_global.pagePlacementAdd?.keyword ?? ''}}",
+                                        "className": "page-input page:flex-1 page:min-w-[120px]"
+                                    }
+                                },
+                                {
+                                    "id": "placement_add_search",
+                                    "type": "basic",
+                                    "name": "Button",
+                                    "actions": [
+                                        {
+                                            "comment": "찾기 단추 — 상태에 쌓인 검색어로 후보를 다시 받는다",
+                                            "type": "click",
+                                            "handler": "sequence",
+                                            "actions": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "pagePlacementAdd.loading": true
+                                                    }
+                                                },
+                                                {
+                                                    "actionRef": "searchPlacementCandidates"
+                                                }
+                                            ]
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "button",
+                                        "className": "page-btn page-btn-secondary",
+                                        "disabled": "{{_global.pagePlacementAdd?.loading === true}}"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:sirsoft-page.admin.placement.add_modal.search"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{_global.pagePlacementAdd?.loading === true}}",
+                            "props": {
+                                "role": "status",
+                                "className": "page-text-muted page:py-4 page:text-center"
+                            },
+                            "text": "$t:sirsoft-page.admin.placement.loading"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{_global.pagePlacementAdd?.failed === true}}",
+                            "props": {
+                                "role": "alert",
+                                "className": "page-form-error-xs page:block"
+                            },
+                            "text": "$t:sirsoft-page.admin.placement.add_modal.search_failed"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{_global.pagePlacementAdd?.loading !== true && _global.pagePlacementAdd?.failed !== true && (_global.pagePlacementAdd?.candidates ?? []).length === 0}}",
+                            "props": {
+                                "role": "status",
+                                "className": "page-text-muted page:py-4 page:text-center"
+                            },
+                            "text": "$t:sirsoft-page.admin.placement.add_modal.no_results"
+                        },
+                        {
+                            "id": "placement_add_candidates",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{_global.pagePlacementAdd?.loading !== true && (_global.pagePlacementAdd?.candidates ?? []).length > 0}}",
+                            "props": {
+                                "role": "group",
+                                "aria-label": "$t:sirsoft-page.admin.placement.add_modal.candidates_label",
+                                "className": "page:max-h-[50vh] page:overflow-y-auto page:divide-y page:divide-gray-200 page:dark:divide-gray-700 page:border page:border-gray-200 page:dark:border-gray-700 page:rounded-lg"
+                            },
+                            "children": [
+                                {
+                                    "id": "placement_add_candidate_{{cand.id}}",
+                                    "type": "basic",
+                                    "name": "Button",
+                                    "iteration": {
+                                        "source": "{{_global.pagePlacementAdd?.candidates ?? []}}",
+                                        "item_var": "cand"
+                                    },
+                                    "actions": [
+                                        {
+                                            "comment": "후보 고르기 — 고르면 앞서 받은 오류 안내를 지운다",
+                                            "type": "click",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "pagePlacementAdd.pageId": "{{cand.id}}",
+                                                "pagePlacementAdd.error": null
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "data-testid": "page-placement-candidate-{{cand.id}}",
+                                        "type": "button",
+                                        "aria-pressed": "{{_global.pagePlacementAdd?.pageId === cand.id ? 'true' : 'false'}}",
+                                        "disabled": "{{_computed.items.some(i => i.page_id === cand.id)}}",
+                                        "className": "{{'page:flex page:w-full page:flex-wrap page:items-center page:justify-start page:gap-2 page:px-3 page:py-3 page:text-left page:text-sm ' + (_computed.items.some(i => i.page_id === cand.id) ? 'page-placement-disabled page:bg-gray-50 page:dark:bg-gray-900' : (_global.pagePlacementAdd?.pageId === cand.id ? 'page:bg-blue-50 page:dark:bg-blue-900/30' : 'page:bg-white page:dark:bg-gray-800 page:hover:bg-gray-50 page:dark:hover:bg-gray-700'))}}"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "page:font-medium page:text-gray-900 page:dark:text-white page:break-all"
+                                            },
+                                            "text": "{{raw:cand.title ?? ''}}"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "page:text-xs page-text-muted page:break-all"
+                                            },
+                                            "text": "/page/{{cand.slug ?? ''}}"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{cand.published !== true}}",
+                                            "props": {
+                                                "className": "page-badge page-badge-gray"
+                                            },
+                                            "text": "$t:sirsoft-page.admin.placement.row.unpublished"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{_computed.items.some(i => i.page_id === cand.id)}}",
+                                            "props": {
+                                                "className": "page-badge page-badge-gray"
+                                            },
+                                            "text": "$t:sirsoft-page.admin.placement.add_modal.already"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "page-form-hint"
+                            },
+                            "text": "$t:sirsoft-page.admin.placement.add_modal.unpublished_hint"
+                        },
+                        {
+                            "id": "placement_add_error",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{!!_global.pagePlacementAdd?.error}}",
+                            "props": {
+                                "role": "alert",
+                                "className": "page-alert-danger"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "page:text-sm page-tone-danger"
+                                    },
+                                    "text": "{{_global.pagePlacementAdd?.error}}"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "comment": "항목 설정 창 — 제목 보이기, 더 보기 링크, 접는 높이, 현재 언어 본문이 비었을 때의 처리를 항목마다 고른다",
+            "id": "page_placement_settings_modal",
+            "type": "composite",
+            "name": "Modal",
+            "props": {
+                "title": "$t:sirsoft-page.admin.placement.settings.title",
+                "size": "sm",
+                "footer": [
+                    {
+                        "type": "basic",
+                        "name": "Button",
+                        "actions": [
+                            {
+                                "type": "click",
+                                "handler": "closeModal"
+                            }
+                        ],
+                        "props": {
+                            "type": "button",
+                            "className": "page-btn page-btn-secondary",
+                            "disabled": "{{_global.pagePlacementEditSaving === true}}"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "text": "$t:common.cancel"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "basic",
+                        "name": "Button",
+                        "actions": [
+                            {
+                                "comment": "설정 저장 — 「제한 없음」이면 높이를 null 로 보낸다. 성공하면 창을 닫고 목록을 다시 받는다. 높이 범위 같은 검증 오류(422)는 창 안 높이 칸 아래에 남기고, 권한 없음과 통신 오류는 알림으로 띄운다",
+                                "type": "click",
+                                "handler": "sequence",
+                                "actions": [
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "pagePlacementEditSaving": true,
+                                            "pagePlacementEditError": null
+                                        }
+                                    },
+                                    {
+                                        "handler": "apiCall",
+                                        "target": "/api/modules/sirsoft-page/admin/placements/{{_global.pagePlacementEdit?.id}}",
+                                        "auth_required": true,
+                                        "params": {
+                                            "method": "PUT",
+                                            "body": {
+                                                "show_title": "{{_global.pagePlacementEdit?.show_title === true}}",
+                                                "show_more_link": "{{_global.pagePlacementEdit?.show_more_link === true}}",
+                                                "max_height": "{{_global.pagePlacementEdit?.limited === true ? (String(_global.pagePlacementEdit?.max_height ?? '').trim() === '' ? '' : Number(_global.pagePlacementEdit.max_height)) : null}}",
+                                                "empty_locale": "{{_global.pagePlacementEdit?.empty_locale === 'fallback' ? 'fallback' : 'hide'}}"
+                                            }
+                                        },
+                                        "onSuccess": [
+                                            {
+                                                "comment": "목록을 다시 받은 뒤에 창을 닫는다 — 먼저 닫으면 받는 동안 옛 요약이 남고, 그 사이 다시 연 창이 옛 값으로 저장한다",
+                                                "handler": "refetchDataSource",
+                                                "params": {
+                                                    "dataSourceId": "placements",
+                                                    "sync": true
+                                                }
+                                            },
+                                            {
+                                                "handler": "closeModal"
+                                            },
+                                            {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "global",
+                                                    "pagePlacementEditSaving": false,
+                                                    "pagePlacementEdit": null
+                                                }
+                                            },
+                                            {
+                                                "handler": "toast",
+                                                "params": {
+                                                    "type": "success",
+                                                    "message": "{{response.message}}"
+                                                }
+                                            }
+                                        ],
+                                        "onError": {
+                                            "handler": "conditions",
+                                            "conditions": [
+                                                {
+                                                    "if": "{{error.status === 422}}",
+                                                    "then": {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "global",
+                                                            "pagePlacementEditSaving": false,
+                                                            "pagePlacementEditError": "{{error.errors?.max_height?.[0] ?? error.errors?.empty_locale?.[0] ?? error.message}}"
+                                                        }
+                                                    }
+                                                },
+                                                {
+                                                    "then": [
+                                                        {
+                                                            "handler": "setState",
+                                                            "params": {
+                                                                "target": "global",
+                                                                "pagePlacementEditSaving": false
+                                                            }
+                                                        },
+                                                        {
+                                                            "handler": "toast",
+                                                            "params": {
+                                                                "type": "error",
+                                                                "message": "{{error.message ?? $t('sirsoft-page.admin.placement.save_failed')}}"
+                                                            }
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        ],
+                        "props": {
+                            "type": "button",
+                            "data-testid": "page-placement-settings-save",
+                            "lockRepeatClick": true,
+                            "className": "page-btn page-btn-primary page-flex-center page:gap-1.5",
+                            "disabled": "{{_global.pagePlacementEditSaving === true}}"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Icon",
+                                "if": "{{_global.pagePlacementEditSaving === true}}",
+                                "props": {
+                                    "name": "spinner",
+                                    "className": "page-spinner-sm"
+                                }
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "text": "$t:common.save"
+                            }
+                        ]
+                    }
+                ]
+            },
+            "children": [
+                {
+                    "id": "placement_settings_content",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "page:flex page:flex-col page:gap-4"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "page:flex page:flex-wrap page:items-center page:gap-2 page:pb-3 page:border-b page:border-gray-200 page:dark:border-gray-700"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "page-text-label-subtle"
+                                    },
+                                    "text": "$t:sirsoft-page.admin.placement.settings.page"
+                                },
+                                {
+                                    "id": "placement_settings_page_title",
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "page:font-medium page:text-gray-900 page:dark:text-white page:break-all"
+                                    },
+                                    "text": "{{raw:_global.pagePlacementEdit?.title ?? ''}}"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "page-flex-between page:gap-3"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "id": "page_placement_show_title_label",
+                                        "className": "page:text-sm page:font-medium page:text-gray-900 page:dark:text-white"
+                                    },
+                                    "text": "$t:sirsoft-page.admin.placement.settings.show_title"
+                                },
+                                {
+                                    "type": "composite",
+                                    "name": "Toggle",
+                                    "actions": [
+                                        {
+                                            "comment": "제목 보이기 — 창 안 편집본만 뒤집고, 서버에는 저장 단추가 보낸다",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "pagePlacementEdit.show_title": "{{!_global.pagePlacementEdit?.show_title}}"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "id": "page_placement_show_title",
+                                        "checked": "{{_global.pagePlacementEdit?.show_title === true}}",
+                                        "ariaLabel": "$t:sirsoft-page.admin.placement.settings.show_title",
+                                        "size": "sm",
+                                        "awaitConfirmation": true,
+                                        "disabled": "{{_global.pagePlacementEditSaving === true}}"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "page-flex-between page:gap-3"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "id": "page_placement_show_more_label",
+                                        "className": "page:text-sm page:font-medium page:text-gray-900 page:dark:text-white"
+                                    },
+                                    "text": "$t:sirsoft-page.admin.placement.settings.show_more"
+                                },
+                                {
+                                    "type": "composite",
+                                    "name": "Toggle",
+                                    "actions": [
+                                        {
+                                            "comment": "더 보기 링크 — 제목 보이기와 같이 편집본만 뒤집는다",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "pagePlacementEdit.show_more_link": "{{!_global.pagePlacementEdit?.show_more_link}}"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "id": "page_placement_show_more",
+                                        "checked": "{{_global.pagePlacementEdit?.show_more_link === true}}",
+                                        "ariaLabel": "$t:sirsoft-page.admin.placement.settings.show_more",
+                                        "size": "sm",
+                                        "awaitConfirmation": true,
+                                        "disabled": "{{_global.pagePlacementEditSaving === true}}"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": "placement_settings_height",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "role": "radiogroup",
+                                "aria-labelledby": "page_placement_height_label",
+                                "className": "page:flex page:flex-col page:gap-2"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "id": "page_placement_height_label",
+                                        "className": "page:text-sm page:font-medium page:text-gray-900 page:dark:text-white"
+                                    },
+                                    "text": "$t:sirsoft-page.admin.placement.settings.height"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "page:flex page:items-center page:gap-2 page:text-sm page:text-gray-700 page:dark:text-gray-300",
+                                        "htmlFor": "page_placement_height_none"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "접지 않음 — 높이 칸이 잠기므로 그 칸의 오류 안내도 함께 지운다",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "pagePlacementEdit.limited": false,
+                                                        "pagePlacementEditError": null
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "id": "page_placement_height_none",
+                                                "type": "radio",
+                                                "autoBinding": false,
+                                                "name": "page_placement_height",
+                                                "className": "page:h-4 page:w-4",
+                                                "checked": "{{_global.pagePlacementEdit?.limited !== true}}",
+                                                "disabled": "{{_global.pagePlacementEditSaving === true}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:sirsoft-page.admin.placement.settings.height_none"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "page:flex page:flex-wrap page:items-center page:gap-2 page:text-sm page:text-gray-700 page:dark:text-gray-300"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "높이로 접기 — 높이 칸을 연다. 값은 이전 입력(없으면 320)을 그대로 쓴다",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "pagePlacementEdit.limited": true,
+                                                        "pagePlacementEditError": null
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "id": "page_placement_height_limited",
+                                                "type": "radio",
+                                                "autoBinding": false,
+                                                "name": "page_placement_height",
+                                                "aria-label": "$t:sirsoft-page.admin.placement.settings.height_limited",
+                                                "className": "page:h-4 page:w-4",
+                                                "checked": "{{_global.pagePlacementEdit?.limited === true}}",
+                                                "disabled": "{{_global.pagePlacementEditSaving === true}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "접는 높이 — 범위 검사는 저장 때 서버가 하고, 고치는 동안에는 앞선 오류 안내를 지운다",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "pagePlacementEdit.max_height": "{{$event.target.value}}",
+                                                        "pagePlacementEditError": null
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "id": "page_placement_height_px",
+                                                "data-testid": "page-placement-height-input",
+                                                "type": "number",
+                                                "autoBinding": false,
+                                                "min": 80,
+                                                "max": 4000,
+                                                "step": 10,
+                                                "aria-label": "$t:sirsoft-page.admin.placement.settings.height_px_label",
+                                                "value": "{{_global.pagePlacementEdit?.max_height ?? 320}}",
+                                                "className": "{{_global.pagePlacementEdit?.limited === true ? 'page-input page:w-28' : 'page-input page:w-28 page-placement-disabled'}}",
+                                                "disabled": "{{_global.pagePlacementEdit?.limited !== true || _global.pagePlacementEditSaving === true}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "px"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "page-form-hint"
+                                    },
+                                    "text": "$t:sirsoft-page.admin.placement.settings.height_hint"
+                                },
+                                {
+                                    "id": "placement_settings_height_error",
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{!!_global.pagePlacementEditError}}",
+                                    "props": {
+                                        "role": "alert",
+                                        "className": "page-form-error-xs page:block"
+                                    },
+                                    "text": "{{_global.pagePlacementEditError}}"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "placement_settings_empty_locale",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "role": "radiogroup",
+                                "aria-labelledby": "page_placement_empty_locale_label",
+                                "className": "page:flex page:flex-col page:gap-2"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "id": "page_placement_empty_locale_label",
+                                        "className": "page:text-sm page:font-medium page:text-gray-900 page:dark:text-white"
+                                    },
+                                    "text": "$t:sirsoft-page.admin.placement.settings.empty_locale"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "page:flex page:items-center page:gap-2 page:text-sm page:text-gray-700 page:dark:text-gray-300",
+                                        "htmlFor": "page_placement_empty_hide"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "현재 언어 본문이 비면 그 항목을 사이트 화면에서 뺀다",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "pagePlacementEdit.empty_locale": "hide"
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "id": "page_placement_empty_hide",
+                                                "type": "radio",
+                                                "autoBinding": false,
+                                                "name": "page_placement_empty_locale",
+                                                "className": "page:h-4 page:w-4",
+                                                "checked": "{{_global.pagePlacementEdit?.empty_locale !== 'fallback'}}",
+                                                "disabled": "{{_global.pagePlacementEditSaving === true}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:sirsoft-page.admin.placement.settings.empty_hide"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "page:flex page:items-center page:gap-2 page:text-sm page:text-gray-700 page:dark:text-gray-300",
+                                        "htmlFor": "page_placement_empty_fallback"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "현재 언어 본문이 비면 기본 언어 본문으로 대신 보인다",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "pagePlacementEdit.empty_locale": "fallback"
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "id": "page_placement_empty_fallback",
+                                                "type": "radio",
+                                                "autoBinding": false,
+                                                "name": "page_placement_empty_locale",
+                                                "className": "page:h-4 page:w-4",
+                                                "checked": "{{_global.pagePlacementEdit?.empty_locale === 'fallback'}}",
+                                                "disabled": "{{_global.pagePlacementEditSaving === true}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:sirsoft-page.admin.placement.settings.empty_fallback"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "comment": "빼기 확인 창 — 행의 [빼기](한 건)와 일괄 변경 줄의 [빼기](여러 건)가 함께 쓴다. 대상 id 묶음은 전역에 심어 둔다",
+            "id": "page_placement_detach_modal",
+            "type": "composite",
+            "name": "Modal",
+            "props": {
+                "title": "$t:sirsoft-page.admin.placement.detach.title",
+                "size": "sm",
+                "footer": [
+                    {
+                        "type": "basic",
+                        "name": "Button",
+                        "actions": [
+                            {
+                                "type": "click",
+                                "handler": "closeModal"
+                            }
+                        ],
+                        "props": {
+                            "type": "button",
+                            "className": "page-btn page-btn-secondary",
+                            "disabled": "{{_global.pagePlacementDetaching === true}}"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "text": "$t:common.cancel"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "basic",
+                        "name": "Button",
+                        "actions": [
+                            {
+                                "comment": "빼기 확정 — 한 건이면 그 항목을 지우고 여러 건이면 일괄 변경으로 뺀다. 어느 쪽이든 성공하면 선택을 비우고 목록과 탭 숫자를 다시 받는다",
+                                "type": "click",
+                                "handler": "sequence",
+                                "actions": [
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "pagePlacementDetaching": true
+                                        }
+                                    },
+                                    {
+                                        "handler": "apiCall",
+                                        "target": "{{(_global.pagePlacementDetach?.ids ?? []).length === 1 ? '/api/modules/sirsoft-page/admin/placements/' + _global.pagePlacementDetach.ids[0] : '/api/modules/sirsoft-page/admin/placements'}}",
+                                        "auth_required": true,
+                                        "params": {
+                                            "method": "{{(_global.pagePlacementDetach?.ids ?? []).length === 1 ? 'DELETE' : 'PATCH'}}",
+                                            "body": "{{(_global.pagePlacementDetach?.ids ?? []).length === 1 ? undefined : {ids: _global.pagePlacementDetach?.ids ?? [], action: 'detach'}}}"
+                                        },
+                                        "onSuccess": [
+                                            {
+                                                "comment": "목록을 다시 받은 뒤에 창을 닫는다 — 먼저 닫으면 받는 동안 지운 행이 남아 다시 눌린다(확정 단추는 받는 동안 진행 중으로 잠겨 있다)",
+                                                "handler": "refetchDataSource",
+                                                "params": {
+                                                    "dataSourceId": "placements",
+                                                    "sync": true
+                                                }
+                                            },
+                                            {
+                                                "handler": "closeModal"
+                                            },
+                                            {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "global",
+                                                    "pagePlacementDetaching": false,
+                                                    "pagePlacementDetach": null,
+                                                    "pagePlacementSelected": []
+                                                }
+                                            },
+                                            {
+                                                "handler": "refetchDataSource",
+                                                "params": {
+                                                    "dataSourceId": "placementPositions"
+                                                }
+                                            },
+                                            {
+                                                "handler": "toast",
+                                                "params": {
+                                                    "type": "success",
+                                                    "message": "{{response.message}}"
+                                                }
+                                            }
+                                        ],
+                                        "onError": [
+                                            {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "global",
+                                                    "pagePlacementDetaching": false
+                                                }
+                                            },
+                                            {
+                                                "handler": "toast",
+                                                "params": {
+                                                    "type": "error",
+                                                    "message": "{{error.errors?.ids?.[0] ?? error.message ?? $t('sirsoft-page.admin.placement.save_failed')}}"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ],
+                        "props": {
+                            "type": "button",
+                            "data-testid": "page-placement-detach-confirm",
+                            "lockRepeatClick": true,
+                            "className": "page-btn page-btn-danger page-flex-center page:gap-1.5",
+                            "disabled": "{{_global.pagePlacementDetaching === true}}"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Icon",
+                                "if": "{{_global.pagePlacementDetaching === true}}",
+                                "props": {
+                                    "name": "spinner",
+                                    "className": "page-spinner-sm"
+                                }
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "text": "$t:sirsoft-page.admin.placement.detach.submit"
+                            }
+                        ]
+                    }
+                ]
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "page:py-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "page:text-gray-700 page:dark:text-gray-300"
+                            },
+                            "text": "{{raw:(_global.pagePlacementDetach?.ids ?? []).length === 1 && _global.pagePlacementDetach?.title ? $t('sirsoft-page.admin.placement.detach.confirm_one', {name: _global.pagePlacementDetach.title}) : $t('sirsoft-page.admin.placement.detach.confirm_many', {count: (_global.pagePlacementDetach?.ids ?? []).length})}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "page-form-hint"
+                            },
+                            "text": "$t:sirsoft-page.admin.placement.detach.hint"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

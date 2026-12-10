@@ -13,6 +13,8 @@
       <div class="flex items-center gap-2 shrink-0 whitespace-nowrap ml-auto">
         <!-- 관리자 진입 크로스링크 (권한 보유 시) -->
         <include src="../../index/_admin_links.g7.html"/>
+        <!-- RSS 피드 링크 (그 게시판이 RSS 를 켰을 때만) -->
+        <include src="../../index/_rss_link.g7.html"/>
         <!-- 상단 글쓰기 버튼 -->
         <include src="../../index/_write_button.g7.html"/>
       </div>
@@ -83,7 +85,7 @@
           <!-- 행 클릭 시 현재 목록 상태(category/search/page/del/filters)를 상세 URL 에 부착 (45-1 목록 복귀) -->
           <div class="relative {{post?.row_type === 'notice' ? 'bg-blue-50 dark:bg-blue-900/20' : ''}} block w-full text-left hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors cursor-pointer border-b border-gray-100 dark:border-gray-700">
             <!-- 카드 전체가 링크다 — 안쪽 조작(작성자 메뉴·삭제 등)을 링크 밖에 두려고 빈 링크가 카드를 덮고, 그 조작은 링크 위(z-20)에 둔다 -->
-            <a href="/board/{{route?.slug}}/{{post?.id}}" :mergeQuery="true" aria-label="{{post?.title ?? ''}}" class="absolute inset-0 z-10 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 dark:focus-visible:ring-blue-400">
+            <a href="/board/{{route?.slug}}/{{post?.id}}" :mergeQuery="true" aria-label="{{raw:post?.title ?? ''}}" class="absolute inset-0 z-10 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 dark:focus-visible:ring-blue-400">
               <on type="click">
                 <navigate :mergeQuery="true">
                   <query/>
@@ -117,7 +119,7 @@
                 <icon data-if="{{post?.is_secret}}" name="lock" size="sm" class="text-muted flex-shrink-0"/>
                 <!-- 블라인드 아이콘 -->
                 <icon data-if="{{post?.status === 'blinded'}}" name="eye-slash" size="sm" class="text-orange-600 dark:text-orange-400 flex-shrink-0"/>
-                <span class="text-sm font-medium min-w-0 truncate {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-600 dark:text-gray-400' : 'text-gray-700 dark:text-gray-300'}}">{{post?.title}}</span>
+                <span class="text-sm font-medium min-w-0 truncate {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-600 dark:text-gray-400' : 'text-gray-700 dark:text-gray-300'}}">{{raw:post?.title}}</span>
                 <!-- 확장 자리 — 확장이 글마다 배지를 붙인다(공개 #149). 데스크톱 행이라 모바일 카드에도 같은 자리가 있다. 조각은 extensionPointProps.postId 등으로 이 행의 글을 읽는다 -->
                 <extension-point name="board_post_row_badges" data-ref="ext_board_post_row_badges_desktop_{{post.id}}" class="contents" data-extension-point="board_post_row_badges" post="{{post}}" postId="{{post?.id}}" boardSlug="{{route?.slug}}" context="board_list"/>
                 <!-- 첨부파일 아이콘 -->
@@ -130,7 +132,7 @@
               </div>
               <!-- 작성자 -->
               <div class="flex items-center gap-2">
-                <avatar data-type="composite" author="{{post?.author}}" size="xs" class="{{(post?.status === 'blinded' || post?.deleted_at) ? 'opacity-40' : ''}}"/>
+                <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{post?.author}}" size="xs" class="{{(post?.status === 'blinded' || post?.deleted_at) ? 'opacity-40' : ''}}"/>
                 <user-info data-type="composite" author="{{post?.author}}" :showDropdown="true" :stopPropagation="true" class="relative z-20 text-sm {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-600 dark:text-gray-400' : 'text-gray-600 dark:text-gray-400'}}"/>
               </div>
               <!-- 작성일 -->
@@ -166,7 +168,7 @@
                     <!-- 블라인드 아이콘 -->
                     <icon data-if="{{post?.status === 'blinded'}}" name="eye-slash" size="sm" class="text-orange-600 dark:text-orange-400 flex-shrink-0"/>
                     <!-- 제목은 한 줄 … — 공백 없는 긴 제목이 N 배지·댓글 수를 화면 밖으로 밀었다(공개 #143) -->
-                    <span class="text-sm font-medium min-w-0 truncate {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-600 dark:text-gray-400' : 'text-gray-700 dark:text-gray-300'}}">{{post?.title}}</span>
+                    <span class="text-sm font-medium min-w-0 truncate {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-600 dark:text-gray-400' : 'text-gray-700 dark:text-gray-300'}}">{{raw:post?.title}}</span>
                     <!-- 확장 자리 — 모바일 카드의 글 배지 자리(공개 #149). 데스크톱 행과 같은 이름이라 조각이 두 번 렌더되고 화면 폭에 따라 한쪽만 보인다 -->
                     <extension-point name="board_post_row_badges" data-ref="ext_board_post_row_badges_mobile_{{post.id}}" class="contents" data-extension-point="board_post_row_badges" post="{{post}}" postId="{{post?.id}}" boardSlug="{{route?.slug}}" context="board_list"/>
                     <!-- 첨부파일 아이콘 -->
@@ -182,7 +184,7 @@
               <!-- 하단: 작성자, 작성일, 조회수 -->
               <div class="flex items-center justify-between text-xs {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-600 dark:text-gray-400' : 'text-gray-600 dark:text-gray-400'}}">
                 <div class="flex items-center gap-2">
-                  <avatar data-type="composite" author="{{post?.author}}" size="xs" class="{{(post?.status === 'blinded' || post?.deleted_at) ? 'opacity-40' : ''}}"/>
+                  <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{post?.author}}" size="xs" class="{{(post?.status === 'blinded' || post?.deleted_at) ? 'opacity-40' : ''}}"/>
                   <user-info data-type="composite" author="{{post?.author}}" :showDropdown="true" :stopPropagation="true" class="relative z-20 text-xs {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-600 dark:text-gray-400' : 'text-gray-600 dark:text-gray-400'}}"/>
                 </div>
                 <div class="flex items-center gap-3">
@@ -205,6 +207,9 @@
         </navigate>
       </on>
     </pagination>
+    <!-- 게시판 하단 내용 — 쪽 번호 아래, 목록 맨 끝에 그린다. 세 유형(일반·갤러리·카드)이
+      같은 자리에 같은 모양으로 둔다. 줄바꿈만 살리고 그 밖의 서식은 글자로 보인다. -->
+    <div data-ref="board_content_tail" data-if="{{!!posts?.data?.board?.content_tail}}" class="mt-6 whitespace-pre-line text-sm text-muted">{{posts.data.board.content_tail}}</div>
     <!-- 하단 글쓰기 버튼 -->
     <div class="flex justify-end mt-4">
       <include src="../../index/_write_button.g7.html"/>

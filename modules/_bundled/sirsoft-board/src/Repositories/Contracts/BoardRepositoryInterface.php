@@ -126,13 +126,23 @@ interface BoardRepositoryInterface
     public function query();
 
     /**
-     * 최근 게시글을 조회합니다. (여러 게시판 통합)
+     * 최근 게시글을 조회합니다. (여러 게시판 통합 또는 게시판별 묶음)
      *
-     * @param  int  $limit  조회 개수
+     * 게시판별 열람 권한 필터는 서비스가 응답 시점에 걸므로, 그 필터로 줄어들 몫을 메우려
+     * 요청 개수보다 많이 뽑는다. 썸네일은 URL 대신 첨부 해시만 담는다(서명 URL 은 한시).
+     *
+     * @param  int  $limit  조회 개수 (묶음일 때는 게시판마다 이 수)
+     * @param  array<int, int>|null  $boardIds  조회 대상 게시판 ID (null 이면 활성 게시판 전체)
+     * @param  bool  $group  true 면 게시판별 묶음 구조로 돌려준다
      * @param  PostQueryExtensions|null  $extensions  목록 쿼리 확장 조건 (구분값 recent — 게시판별 하위 쿼리마다)
-     * @return array<int, array<string, mixed>>
+     * @return array<int, array<string, mixed>> 통합은 글 목록, 묶음은 `[{board, posts}]`
      */
-    public function getRecentPosts(int $limit, ?PostQueryExtensions $extensions = null): array;
+    public function getRecentPosts(
+        int $limit,
+        ?array $boardIds = null,
+        bool $group = false,
+        ?PostQueryExtensions $extensions = null
+    ): array;
 
     /**
      * 특정 게시판의 최근 게시물을 조회합니다.
@@ -326,4 +336,13 @@ interface BoardRepositoryInterface
      * @return Collection<int, Board> 게시판 목록 (id, slug, name, display_name_setting 만 조회)
      */
     public function getBoardsWithDisplayNameSetting(): Collection;
+    /**
+     * RSS 피드를 켠 게시판이 하나라도 있는지 봅니다.
+     *
+     * 통합 피드는 켠 게시판만 합치므로 하나도 없으면 피드가 404 다. 화면이 죽은 링크를 그리지 않게
+     * 존재 여부만 묻는다 — 목록을 받아 세지 않는다.
+     *
+     * @return bool 하나라도 켜져 있으면 true
+     */
+    public function hasFeedEnabledBoard(): bool;
 }

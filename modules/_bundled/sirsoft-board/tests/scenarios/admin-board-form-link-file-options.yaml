@@ -1,0 +1,26 @@
+feature: 관리자 게시판 수정 게시글 탭 — 링크·첨부 표시 설정 칸
+
+description: |
+  관리자 게시판 수정(`admin_board_form`) › 게시글 탭에 「링크 사용」 토글과 「링크 개수」 숫자 칸,
+  파일 업로드 묶음 안에 「다운로드 횟수 표시」·「파일 설명 사용」 토글이 있다.
+  링크 개수 칸·힌트·오류는 링크 사용이 켜졌을 때만, 두 첨부 토글은 파일 업로드가 켜졌을 때만 보인다.
+  링크 개수 범위는 서버 한도(form._meta.limits.link_count_min/max)를 읽고 한도가 없으면 1~5 다.
+
+# axis 의미: 케이스 하나가 칸 하나의 표시 조건·범위를 잠근다.
+axes:
+  case:
+    - use_link_toggle_always_visible
+    - link_count_follows_use_link
+    - link_count_range_from_limits
+    - link_count_error_shown_with_error
+    - file_option_toggles_follow_file_upload
+
+effects:
+  - use_link_toggle_rendered
+  - link_count_hidden_when_link_off
+  - link_count_range_matches_server_limits
+  - link_count_error_rendered
+  - file_option_toggles_hidden_when_upload_off
+
+test_files:
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-form-link-file-options.test.ts

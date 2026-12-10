@@ -84,7 +84,7 @@ class ZipEntryIndexTest extends TestCase
     #[DataProvider('shapeProvider')]
     public function test_모양과_상관없이_접두사를_판정하고_원본_항목을_읽는다(array $shape, string $expectedMarkerPrefix, string $expectedWrapper): void
     {
-        $zipPath = $this->dir.'/release.zip';
+        $zipPath = $this->dir.'/package.zip';
         $this->makeZipFixture($zipPath, [
             'composer.json' => '{"name":"g7/core"}',
             'config/app.php' => "<?php return ['version' => '7.2.0'];",

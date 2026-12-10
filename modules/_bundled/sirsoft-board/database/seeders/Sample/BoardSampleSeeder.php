@@ -113,6 +113,11 @@ class BoardSampleSeeder extends Seeder implements TranslatableSeederInterface
         [
             'name' => ['ko' => '자유게시판', 'en' => 'Free Board'],
             'slug' => 'free',
+            // RSS 피드를 켠 표본 — 공개 게시판이라 비회원도 읽을 수 있어 피드가 실제로 열린다.
+            // 본문까지 실어 `rss_include_content` 켜짐 쪽 동작을 표본으로 남긴다.
+            'use_rss' => true,
+            'rss_include_content' => true,
+            'rss_item_count' => 20,
             'description' => ['ko' => '자유롭게 이야기를 나누세요', 'en' => 'Share your thoughts freely'],
             'type' => 'basic',
             'is_active' => true,
@@ -256,6 +261,8 @@ class BoardSampleSeeder extends Seeder implements TranslatableSeederInterface
             'reply_delete_policy' => 'block',
             // 비밀 답변 열람 범위 per_post — 답변마다 따로 (경로 규칙을 쓰지 않는 게시판 예시)
             'secret_reply_visibility' => 'per_post',
+            // 새글 모음에서 비밀글 행 자체를 빼는 표본 — 문의 성격 게시판은 제목도 남기지 않는다
+            'new_secret_visibility' => 'hidden',
             // 기본값: posts.read-secret = ['admin'] → user 추가
             // 비밀글을 작성자 외 로그인 회원도 읽을 수 있는 케이스 (고객센터 담당자 등)
             'permissions' => [

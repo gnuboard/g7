@@ -2,6 +2,7 @@
 
 namespace Plugins\Sirsoft\SocialLogin\Http\Requests\Admin;
 
+use App\Rules\PublicOutboundUrl;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -29,7 +30,7 @@ class DiscoverProviderRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'discovery_url' => ['required', 'url:https', 'max:500'],
+            'discovery_url' => ['required', 'url:https', 'max:500', new PublicOutboundUrl(['http', 'https'])],
         ];
     }
 

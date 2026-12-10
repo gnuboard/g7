@@ -53,9 +53,10 @@
                 "name": "Button",
                 "actions": [
                     {
-                        "comment": "삭제 실행 — 여는 쪽이 넣어 둔 기준(주소·회원·방문자 키 중 하나)과 기간을 보낸다. 빈 칸은 `|| undefined` 로 본문에서\n               빼 빈 문자열을 조건으로 보내지 않는다. 끝나면 여는 쪽이 정한 곳(`analyticsSubjectAfter`)으로 — 방문자 상세면 목록으로 가고,\n               정보주체 화면이면 결과를 다시 받는다.",
+                        "comment": "삭제 실행 — 여는 쪽이 넣어 둔 기준(주소·회원·방문자 키 중 하나)과 기간을 보낸다. 빈 칸은 `|| undefined` 로 본문에서\n               빼 빈 문자열을 조건으로 보내지 않는다. 끝나면 여는 쪽이 정한 곳(`analyticsSubjectAfter`)으로 — 방문자 상세면 목록으로 가고,\n               정보주체 화면이면 결과를 다시 받는다. 진행 표식이 서 있으면 물러난다 — 단추의 잠금은 화면이 다시 그려진 뒤에야 걸려, 그 전에 들어온 두 번째 누름이 같은 요청을 한 번 더 보낸다.",
                         "type": "click",
                         "handler": "sequence",
+                        "if": "{{!_global.analyticsSubjectDeleting}}",
                         "actions": [
                             {
                                 "handler": "setState",

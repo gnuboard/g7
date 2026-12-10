@@ -100,6 +100,25 @@ return [
         'min' => 'Maximum file count must be at least :min.',
         'max' => 'Maximum file count cannot exceed :max.',
     ],
+    'link_count' => [
+        'integer' => 'The number of links must be a number.',
+        'min' => 'The number of links must be at least :min.',
+        'max' => 'The number of links cannot exceed :max.',
+    ],
+    'links' => [
+        'array' => 'The links are not in a valid format.',
+        'max' => 'You can add up to :max links.',
+        'url_required' => 'Please enter a link address.',
+        'url_invalid' => 'Please enter a valid address starting with http or https.',
+        'url_max' => 'A link address cannot exceed :max characters.',
+        'title_max' => 'A link name cannot exceed :max characters.',
+        'title_invalid' => 'A link name must be text.',
+    ],
+    'attachment_descriptions' => [
+        'array' => 'The file descriptions are not in a valid format.',
+        'max' => 'A file description cannot exceed :max characters.',
+        'invalid' => 'A file description must be text.',
+    ],
     'allowed_extensions' => [
         'min' => 'At least one allowed file extension is required.',
     ],
@@ -318,7 +337,64 @@ return [
     ],
 
     // Field attributes
+    // New posts and RSS setting field names — referenced explicitly per request so validation
+    // messages never expose raw field keys (the shared setting label map is resolved dynamically)
+    'new_rss_attributes' => [
+        'new_secret_visibility' => 'Secret Posts in New Posts List',
+        'new_retention_days' => 'New Posts Retention Days',
+        'use_rss' => 'RSS Feed',
+        'rss_include_content' => 'Include Content in RSS',
+        'rss_item_count' => 'RSS Item Count',
+        'rss_content_length' => 'RSS content length',
+        'rss_cache_ttl' => 'RSS Cache TTL',
+        'rss_feed_limit_total' => 'Combined RSS Item Limit',
+    ],
+
+    // Board setting sub-options — shared labels across the four board requests
+    'board_option_attributes' => [
+        'comment_lock_modify_count' => 'Comment Count Edit Lock',
+        'comment_lock_delete_count' => 'Comment Count Delete Lock',
+        'reply_order' => 'Reply Order',
+        'use_list_view' => 'Post List Below Post View',
+        'use_signature' => 'Show Author Signature',
+        'content_tail' => 'Board Footer Content',
+        'use_ip_view' => 'Show Author IP',
+        'ip_view_mask_octets' => 'Masked IP Octets',
+        'ip_view_targets' => 'IP Display Targets',
+        'use_search' => 'Include in Site Search',
+        'allow_post_template_choice' => 'Allow Members to Pick a Template',
+        // Source board id echoed back by the copy form (used to clone templates)
+        'copy_from_board_id' => 'Source Board to Copy',
+    ],
+
+    // Board post templates
+    'post_template' => [
+        'max' => 'A board can have at most :max templates.',
+    ],
+
+    'post_template_attributes' => [
+        'name' => 'Template Name',
+        'content' => 'Template Content',
+        'content_mode' => 'Template Mode',
+        'is_default' => 'Default Template',
+        'is_active' => 'Active',
+        'sort_order' => 'Sort Order',
+    ],
+
     'attributes' => [
+        // New posts list and bulk delete query fields
+        'board_new' => [
+            'view' => 'Type',
+            'board' => 'Board',
+            'user' => 'Author',
+            'from' => 'Start date',
+            'to' => 'End date',
+            'page' => 'Page',
+            'per_page' => 'page size',
+            'items' => 'Selected items',
+            'item_type' => 'Item type',
+            'item_id' => 'Item ID',
+        ],
         'content_media' => [
             'file' => 'content media file',
             'temp_key' => 'temporary key',
@@ -401,6 +477,30 @@ return [
             'basic_defaults.notify_admin_on_post' => 'Notify Admin on Post',
             'basic_defaults.notify_author' => 'Notify Author',
             'basic_defaults.new_display_hours' => 'New Display Hours',
+            'basic_defaults.new_secret_visibility' => 'Secret Posts in New Posts List',
+            'basic_defaults.new_retention_days' => 'New Posts Retention Days',
+            'basic_defaults.use_rss' => 'RSS Feed',
+            'basic_defaults.rss_include_content' => 'Include Content in RSS',
+            'basic_defaults.rss_item_count' => 'RSS Item Count',
+            'basic_defaults.rss_content_length' => 'RSS content length',
+            'basic_defaults.rss_cache_ttl' => 'RSS Cache TTL',
+            'basic_defaults.rss_feed_limit_total' => 'Combined RSS Item Limit',
+            // Board setting sub-options — same wording as the shared board_option_attributes group
+            'basic_defaults.comment_lock_modify_count' => 'Comment Count Edit Lock',
+            'basic_defaults.comment_lock_delete_count' => 'Comment Count Delete Lock',
+            'basic_defaults.reply_order' => 'Reply Order',
+            'basic_defaults.use_list_view' => 'Post List Below Post View',
+            'basic_defaults.use_signature' => 'Show Author Signature',
+            'basic_defaults.content_tail' => 'Board Footer Content',
+            'basic_defaults.use_ip_view' => 'Show Author IP',
+            'basic_defaults.ip_view_mask_octets' => 'Masked IP Octets',
+            'basic_defaults.ip_view_targets' => 'IP Display Targets',
+            'basic_defaults.use_search' => 'Include in Site Search',
+            'basic_defaults.allow_post_template_choice' => 'Allow Members to Pick a Template',
+            'basic_defaults.show_download_count' => 'Show Download Count',
+            'basic_defaults.use_file_description' => 'Use File Descriptions',
+            'basic_defaults.use_link' => 'Use Links',
+            'basic_defaults.link_count' => 'Number of Links',
             'basic_defaults.default_board_permissions' => 'Default Board Permissions',
             // report_policy
             'report_policy.auto_hide_threshold' => 'Auto Hide Threshold',
@@ -417,6 +517,7 @@ return [
             'spam_security.comment_cooldown_seconds' => 'Comment Cooldown (Seconds)',
             'spam_security.report_cooldown_seconds' => 'Report Cooldown (Seconds)',
             'spam_security.view_count_cache_ttl' => 'View Count Cache TTL (Seconds)',
+            'spam_security.link_download_dedupe_minutes' => 'Link Click and Download Duplicate Window (Minutes)',
             // Groups and remaining fields — screen names so fallback messages never show field keys
             '_tab' => 'Settings Tab',
             'basic_defaults' => 'Board Settings',
@@ -463,6 +564,10 @@ return [
             'parent_id' => 'Parent Post',
             'files' => 'Attachments',
             'file' => 'Attachment',
+            'links' => 'Links',
+            'link_url' => 'Link Address',
+            'link_title' => 'Link Name',
+            'attachment_descriptions' => 'File Descriptions',
         ],
         'comment' => [
             'content' => 'Comment Content',
@@ -532,6 +637,10 @@ return [
             'override_values.max_file_size' => 'Max File Size',
             'override_values.max_file_count' => 'Max File Count',
             'override_values.new_display_hours' => 'New Display Hours',
+            'override_values.link_count' => 'Number of Links',
+            'override_values.use_link' => 'Use Links',
+            'override_values.show_download_count' => 'Show Download Count',
+            'override_values.use_file_description' => 'Use File Descriptions',
 
             // attachment_settings
             'attachment_settings.purge_enabled' => 'Permanent Cleanup Of Deleted Attachments',
@@ -694,6 +803,7 @@ return [
             'write' => 'Create Posts',
             'read-secret' => 'View Secret Posts',
             'write-notice' => 'Create Notice Posts',
+            'write-link' => 'Add Links',
         ],
         'comments' => [
             'read' => 'View Comments',
@@ -869,6 +979,8 @@ return [
         'filters.*.operator' => 'Search Operator',
         'board_id' => 'Board',
         'board_slug' => 'Board',
+        'boards' => 'Boards',
+        'group' => 'Group by board',
         'user_uuid' => 'Member',
         'post_id' => 'Post',
         'parent_id' => 'Parent Post',

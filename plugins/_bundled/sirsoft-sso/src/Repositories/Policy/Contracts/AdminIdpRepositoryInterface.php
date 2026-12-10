@@ -63,6 +63,8 @@ interface AdminIdpRepositoryInterface
     /**
      * IdP 를 지웁니다 (연결이 남아 있으면 호출하지 않는다).
      *
+     * IdP 를 가리키는 표에 연쇄 삭제가 없으므로 세션 기록, 추가 속성, 역할 기록, SCIM 그룹은 호출하는 쪽이 먼저 지운다.
+     *
      * @param  IdentityProvider  $idp  IdP
      * @return void 반환값 없음
      */

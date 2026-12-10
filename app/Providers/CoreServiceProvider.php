@@ -182,6 +182,7 @@ use App\Services\TemplateLayoutAttachmentService;
 use App\Services\TemplateService;
 use App\Services\UniqueIdService;
 use App\Support\CacheSelfHeal;
+use App\Support\ConfigCacheHelper;
 use App\Support\Content\MediaSourceRoutes;
 use App\Support\CoreUpdateContext;
 use App\Support\ExtensionSettingsMirror;
@@ -189,6 +190,7 @@ use App\Support\InstallerResidual;
 use App\Support\PrivateAttachmentDisk;
 use App\Support\PrivilegedDatabaseAccounts;
 use App\Support\RootOwnedEntryReclaimer;
+use App\Support\RouteCacheHelper;
 use App\Support\RuntimeRole;
 use App\Thumbnails\ImageProcessorResolver;
 use App\Thumbnails\ThumbnailPresetRegistry;
@@ -755,39 +757,49 @@ class CoreServiceProvider extends ServiceProvider
         $skipTemplateLoading = $this->app->runningInConsole() &&
                               ! in_array(request()->server('argv')[1] ?? '', ['serve', 'test']);
 
-        // 모듈 로드 및 버전 검증
-        $moduleManager = $this->app->make(ModuleManager::class);
-        $moduleManager->loadModules();
-        $this->validateAndDeactivateIncompatibleExtensions($moduleManager, 'modules');
-        // 코어 업그레이드 후 재호환된 모듈 감지 (자동 재활성화 없음, 알림만 저장)
-        $this->detectRecoveredExtensions('modules');
+        // 비호환 확장 자동 비활성화가 종류(모듈·플러그인·템플릿)와 재시도마다 따로 굽기를 합치면 한 요청에서 설정 캐시를
+        // 최대 4번, 라우트 캐시를 3번 굽는다 — 굽기마다 일회용 앱이 회수되지 않고 쌓인다. 부팅 구간 전체를 한 범위로
+        // 묶어 캐시마다 한 번만 굽는다(연쇄 설치와 같은 장치). 꺼질 확장이 없는 정상 요청은 굽기 요청이 없어 비용 0.
+        ConfigCacheHelper::beginDeferral();
+        RouteCacheHelper::beginDeferral();
+        try {
+            // 모듈 로드 및 버전 검증
+            $moduleManager = $this->app->make(ModuleManager::class);
+            $moduleManager->loadModules();
+            $this->validateAndDeactivateIncompatibleExtensions($moduleManager, 'modules');
+            // 코어 업그레이드 후 재호환된 모듈 감지 (자동 재활성화 없음, 알림만 저장)
+            $this->detectRecoveredExtensions('modules');
 
-        // 모듈 환경설정 로딩 (활성화된 모듈만)
-        $this->loadModuleSettingsToConfig($moduleManager);
+            // 모듈 환경설정 로딩 (활성화된 모듈만)
+            $this->loadModuleSettingsToConfig($moduleManager);
 
-        // 플러그인 로드 및 버전 검증
-        $pluginManager = $this->app->make(PluginManager::class);
-        $pluginManager->loadPlugins();
-        $this->validateAndDeactivateIncompatibleExtensions($pluginManager, 'plugins');
-        $this->detectRecoveredExtensions('plugins');
+            // 플러그인 로드 및 버전 검증
+            $pluginManager = $this->app->make(PluginManager::class);
+            $pluginManager->loadPlugins();
+            $this->validateAndDeactivateIncompatibleExtensions($pluginManager, 'plugins');
+            $this->detectRecoveredExtensions('plugins');
 
-        // 플러그인 환경설정 로딩 (활성화된 플러그인만)
-        $this->loadPluginSettingsToConfig($pluginManager);
+            // 플러그인 환경설정 로딩 (활성화된 플러그인만)
+            $this->loadPluginSettingsToConfig($pluginManager);
 
-        // 확장 드라이버 Config 적용: 유효성 검증 + 폴백 + 훅 발행
-        $this->applyExtensionDriverConfigs();
+            // 확장 드라이버 Config 적용: 유효성 검증 + 폴백 + 훅 발행
+            $this->applyExtensionDriverConfigs();
 
-        // 템플릿 로드 (콘솔 환경에서는 조건부 실행)
-        if (! $skipTemplateLoading) {
-            $templateManager = $this->app->make(TemplateManager::class);
-            $templateManager->loadTemplates();
-            $this->validateAndDeactivateIncompatibleTemplates($templateManager);
-            $this->detectRecoveredExtensions('templates');
+            // 템플릿 로드 (콘솔 환경에서는 조건부 실행)
+            if (! $skipTemplateLoading) {
+                $templateManager = $this->app->make(TemplateManager::class);
+                $templateManager->loadTemplates();
+                $this->validateAndDeactivateIncompatibleTemplates($templateManager);
+                $this->detectRecoveredExtensions('templates');
+            }
+
+            // 종류별 처리에서 의존 확장 때문에 막혔던 비호환 확장을 같은 부팅에서 다시 끈다(공개 #153 — 예: 이커머스와 결제 플러그인이
+            // 함께 비호환이면 이커머스는 플러그인을 끈 뒤에야 끌 수 있다). 부팅 순서는 그대로 둔다.
+            $this->retryBlockedIncompatibleExtensions();
+        } finally {
+            RouteCacheHelper::endDeferral();
+            ConfigCacheHelper::endDeferral();
         }
-
-        // 종류별 처리에서 의존 확장 때문에 막혔던 비호환 확장을 같은 부팅에서 다시 끈다(공개 #153 — 예: 이커머스와 결제 플러그인이
-        // 함께 비호환이면 이커머스는 플러그인을 끈 뒤에야 끌 수 있다). 부팅 순서는 그대로 둔다.
-        $this->retryBlockedIncompatibleExtensions();
 
         // 동적 훅 리스너 일괄 실행 (registerDynamicHooks 메서드를 가진 리스너)
         $this->registerDeferredDynamicHooks();
@@ -1107,12 +1119,12 @@ class CoreServiceProvider extends ServiceProvider
 
                 // 플러그인 드라이버: 사용 가능 여부 확인
                 if ($available) {
-                    // 플러그인이 Config을 직접 적용하도록 액션 훅 발행
-                    HookManager::doAction(
+                    // 플러그인이 Config을 직접 적용하도록 액션 훅 발행. 리스너 단위로 격리한다 — 플러그인 하나가 던져도
+                    // 그 분류의 다른 플러그인과 남은 분류의 적용은 이어진다(공개 #170). 실패는 HookManager 가 훅·확장
+                    // 식별자와 함께 경고로 남긴다. 바깥 try 는 남긴다: 레지스트리·설정 저장소 실패는 통째로 건너뛴다.
+                    HookManager::doActionIsolated(
                         'core.settings.apply_driver_config',
-                        $category,
-                        $selectedDriver,
-                        $settings
+                        [$category, $selectedDriver, $settings]
                     );
                 } else {
                     // 플러그인 드라이버가 사용 불가 → 기본 드라이버로 폴백

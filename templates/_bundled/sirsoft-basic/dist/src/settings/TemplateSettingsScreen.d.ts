@@ -1,5 +1,5 @@
 import { default as React } from 'react';
-import { TemplateSettingSection, TemplateSettingsValue } from './TemplateSettingsFields';
+import { TemplateSettingPageOption, TemplateSettingSection, TemplateSettingsValue } from './TemplateSettingsFields';
 import { TemplateMenuRoleOption } from './TemplateMenuField';
 /** 조회 응답 `data` 중 화면이 쓰는 부분 */
 export interface TemplateSettingsScreenData {
@@ -43,6 +43,8 @@ export interface TemplateSettingsScreenProps {
     uploadTriggerEvent?: string;
     /** 메뉴 칸 「특정 역할만」 선택지 (`/api/admin/roles/active`) */
     roleOptions?: TemplateMenuRoleOption[];
+    /** 「문서」 탭의 페이지 고르기 후보 (페이지 모듈 관리자 목록) — 비면 그 탭의 칸은 주소 입력칸으로 그린다 */
+    pageOptions?: TemplateSettingPageOption[];
     /** 칸 값이 바뀜 — 폼 전체 */
     onChange?: (next: TemplateSettingsValue) => void;
     /** 파일만 골라 둠 */
@@ -51,7 +53,7 @@ export interface TemplateSettingsScreenProps {
     onTabChange?: (section: string, discarded: boolean) => void;
     /** 저장 */
     onSave?: () => void;
-    /** 기본값으로 되돌리기 (확인 창을 거친 뒤) */
+    /** 기본값으로 되돌리기 (확인 창을 거친 뒤) — 레이아웃이 지금 탭 섹션만 되돌린다 */
     onReset?: () => void;
     /** 목록으로 */
     onBack?: () => void;

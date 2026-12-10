@@ -89,7 +89,9 @@
     "report_notice_content": "False reports may result in sanctions, and reports will be reviewed by administrators.",
     "report_target_comment": "Comment to Report",
     "notice": "Notice",
-    "secret": "Secret"
+    "secret": "Secret",
+    "comment_lock_notice": "This post has {{count}} comments, so editing and deleting are restricted.",
+    "comment_lock_notice_one": "This post has {{count}} comment, so editing and deleting are restricted."
   },
   "comment": {
     "title": "Comments",
@@ -164,7 +166,8 @@
     "title": "Attachments",
     "download": "Download",
     "size": "File size",
-    "download_no_permission": "You do not have permission to download"
+    "download_no_permission": "You do not have permission to download",
+    "download_count": "Downloads {{count}}"
   },
   "prev": "Previous",
   "next": "Next",
@@ -205,7 +208,21 @@
     "reply_to": "Reply to",
     "view_original": "View Original",
     "show_full_content": "Show Full Content",
-    "hide_content": "Hide"
+    "hide_content": "Hide",
+    "links": "Links",
+    "link_url_label": "Link {{n}} address",
+    "link_title_label": "Link {{n}} name",
+    "link_url_placeholder": "https://",
+    "link_title_placeholder": "Display name (optional)",
+    "attachment_description_placeholder": "File description (optional)",
+    "post_template": {
+      "label": "Template",
+      "placeholder": "Choose a template",
+      "hint": "Choosing one prefills the body. If you already typed something, we ask first.",
+      "replace_title": "Replace Template",
+      "replace_message": "What you typed will be cleared. Continue?",
+      "replace_confirm": "Replace"
+    }
   },
   "popular": {
     "title": "Popular Posts",
@@ -255,5 +272,63 @@
     "title": "Title",
     "content": "Content",
     "author": "Author"
+  },
+  "links": {
+    "title": "Links",
+    "click_count": "Clicks {{count}}"
+  },
+  "new": {
+    "title": "New Posts",
+    "description": "New posts and comments from every board in one place",
+    "count": "{count} total",
+    "badge_new": "NEW",
+    "select_all": "Select all",
+    "selected_count": "{count} selected",
+    "bulk_delete": "Delete selected",
+    "bulk_delete_title": "Delete selected posts and comments",
+    "bulk_delete_confirm": "This deletes the {count} selected items. Continue?",
+    "bulk_delete_confirm_one": "This deletes the {count} selected item. Continue?",
+    "bulk_delete_notice": "Deleting a post also deletes its comments, attachments and replies. They can be restored from the trash.",
+    "bulk_delete_confirm_button": "Delete",
+    "kind": {
+      "post": "Post",
+      "comment": "Comment"
+    },
+    "table": {
+      "kind": "Type",
+      "board": "Board",
+      "title": "Title",
+      "author": "Author",
+      "created_at": "Date"
+    },
+    "menu": {
+      "by_user": "Only this member’s new posts"
+    },
+    "filter": {
+      "board": "Board",
+      "all_boards": "All boards",
+      "by_author": "New from '{name}'",
+      "by_author_unknown": "This member's new posts",
+      "clear_author": "Clear author filter",
+      "view": {
+        "all": "All",
+        "posts": "Posts",
+        "comments": "Comments"
+      }
+    },
+    "empty": {
+      "no_data": "No new posts yet.",
+      "past_end": "There are no posts on this page.",
+      "first_page": "Go to first page",
+      "no_result": "No posts match the selected filters."
+    }
+  },
+  "rss": {
+    "label": "RSS",
+    "link": "RSS feed for this board (new tab)",
+    "all_link": "RSS feed for all boards (new tab)"
+  },
+  "sibling_list": {
+    "heading": "Posts in this board"
   }
 }

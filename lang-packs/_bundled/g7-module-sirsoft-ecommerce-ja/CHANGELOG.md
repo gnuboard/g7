@@ -4,6 +4,14 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.3.2] - 2026-12-10
+
+### Added
+
+- 관리자 대시보드 「커머스」 탭 이름(`admin.dashboard.tab_label`, 「コマース」)의 일본어 번역을 추가했습니다.
+- 쇼핑몰 1.4.2 의 회원 알림 「마일리지 복원」·「마일리지 소멸」(「マイレージ復元」·「マイレージ失効」)의 이름·설명·기본 문구와 복원 사유 5종·알림 변수 안내의 일본어 번역을 추가했습니다.
+- 상품 재고 일괄 변경 거부 안내(`products.stock_requires_option_edit`·`_summary`), 옵션 재고 SKU 불일치 오류(`option_stock_sku_mismatch`), 재결제 복구 거부 사유 3종(`payment_contract.transition_reasons.*`)의 일본어 번역을 추가했습니다.
+
 ## [1.3.1] - 2026-11-27
 
 ### Added

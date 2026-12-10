@@ -255,6 +255,14 @@ class BoardController extends AdminBaseController
                 // 폼 토글 초기값: 관리자 메뉴 등록 여부를 모델 속성으로 전달
                 $board->is_in_admin_menu = $this->boardService->isInAdminMenu($board);
                 $data = (new BoardResource($board))->toArray($request);
+
+                // 저장된 허용 확장자가 비어 있으면(업로드를 끈 채 만든 게시판은 확장자를 저장하지 않는다) 등록 폼과
+                // 같이 「게시판 기본 설정」 값을 싣는다. 빈 채로 실으면 수정 화면에서 업로드를 켜는 순간 「확장자
+                // 1개 이상」 규칙에 막혀 같이 바꾼 설정까지 저장되지 않는다. 업로드를 켜지 않고 저장하면 이 값은
+                // 검증에서 빠져 저장되지 않으므로 무변경 저장의 결과는 그대로다.
+                if (($data['allowed_extensions'] ?? []) === []) {
+                    $data['allowed_extensions'] = array_values($basicDefaults['allowed_extensions'] ?? []);
+                }
             }
             // 복사 모드
             elseif ($request->filled('copy_id')) {
@@ -316,6 +324,18 @@ class BoardController extends AdminBaseController
                 $data['allowed_extensions'] = array_values($basicDefaults['allowed_extensions'] ?? []);
                 // reject(is_array) 로 제거된 배열 필드 — 체크박스 초기 선택 상태 렌더에 필요
                 $data['active_reaction_types'] = array_values($basicDefaults['active_reaction_types'] ?? []);
+
+                // 게시판 설정 소항목 — 둘 다 배열/JSON 이라 reject(is_array) 에 걸려 사라진다.
+                // 운영자가 「게시판 기본값」에 둔 값이 새 게시판 등록 폼에 그대로 실려야 하므로 명시로 주입한다
+                // (주입하지 않으면 화면은 레이아웃 폴백을 그려, 보이는 값과 저장되는 값이 어긋난다).
+                $defaultContentTail = $basicDefaults['content_tail'] ?? null;
+                $data['content_tail'] = is_array($defaultContentTail) && $defaultContentTail !== []
+                    ? $defaultContentTail
+                    : [$fallbackLocale => ''];
+                $defaultIpViewTargets = $basicDefaults['ip_view_targets'] ?? null;
+                $data['ip_view_targets'] = is_array($defaultIpViewTargets)
+                    ? array_values($defaultIpViewTargets)
+                    : ['post', 'reply', 'comment'];
 
                 // depth 필드는 reject(is_array)로 걸러지지 않지만 basic_defaults가 비어있을 수 있으므로 명시적 기본값 보장
                 $limits = config('sirsoft-board.limits', []);

@@ -6,7 +6,7 @@
 엔터프라이즈급 기반을, 최소한의 토큰으로
 
 <p align="center">
-  <a href="#"><img src="https://img.shields.io/badge/version-7.2.1-blue" alt="Version"></a>
+  <a href="#"><img src="https://img.shields.io/badge/version-7.2.2-blue" alt="Version"></a>
   <a href="#"><img src="https://img.shields.io/badge/PHP-8.2%2B-777BB4?logo=php&logoColor=white" alt="PHP"></a>
   <a href="#"><img src="https://img.shields.io/badge/Laravel-12.x-FF2D20?logo=laravel&logoColor=white" alt="Laravel"></a>
   <a href="#"><img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black" alt="React"></a>
@@ -433,7 +433,8 @@ cd g7
 # 2. 환경 설정 파일 복사
 cp .env.example .env
 
-# 3. 브라우저에서 /install 접속 → 설치 마법사 진행
+# 3. 웹 서버의 문서 루트를 public/ 디렉토리로 지정한 뒤
+#    브라우저에서 /install 접속 → 설치 마법사 진행
 ```
 
 > Composer 의존성은 설치 마법사가 운영용 구성(`--no-dev`)으로 자동 설치합니다. 직접 설치하려면 `composer install --no-dev --optimize-autoloader` 를 사용하세요. 운영 사이트에서 옵션 없는 `composer install` 은 개발용 패키지까지 받으므로 쓰지 않습니다.
@@ -618,6 +619,7 @@ php g7-install --no-interaction ...  # 자동화 — INSTALL.md 「방법 5」
   <a href="https://github.com/jordy-bitree" title="jordy-bitree"><img src="https://github.com/jordy-bitree.png" width="48" alt="jordy-bitree"></a>
   <a href="https://github.com/laelbe" title="laelbe"><img src="https://github.com/laelbe.png" width="48" alt="laelbe"></a>
   <a href="https://github.com/bigmsg" title="bigmsg"><img src="https://github.com/bigmsg.png" width="48" alt="bigmsg"></a>
+  <a href="https://github.com/hhkwoong" title="hhkwoong"><img src="https://github.com/hhkwoong.png" width="48" alt="hhkwoong"></a>
   <a href="https://github.com/eondcom" title="eondcom"><img src="https://github.com/eondcom.png" width="48" alt="eondcom"></a>
   <a href="https://github.com/abc101" title="abc101"><img src="https://github.com/abc101.png" width="48" alt="abc101"></a>
   <a href="https://github.com/hwaryeon1234" title="hwaryeon1234"><img src="https://github.com/hwaryeon1234.png" width="48" alt="hwaryeon1234"></a>
@@ -630,9 +632,11 @@ php g7-install --no-interaction ...  # 자동화 — INSTALL.md 「방법 5」
   <a href="https://github.com/comtylove-netizen" title="comtylove-netizen"><img src="https://github.com/comtylove-netizen.png" width="48" alt="comtylove-netizen"></a>
   <a href="https://github.com/devrhee16" title="devrhee16"><img src="https://github.com/devrhee16.png" width="48" alt="devrhee16"></a>
   <a href="https://github.com/GyusoonKim" title="GyusoonKim"><img src="https://github.com/GyusoonKim.png" width="48" alt="GyusoonKim"></a>
+  <a href="https://github.com/KimTaeMoon" title="KimTaeMoon"><img src="https://github.com/KimTaeMoon.png" width="48" alt="KimTaeMoon"></a>
   <a href="https://github.com/Lastorder-DC" title="Lastorder-DC"><img src="https://github.com/Lastorder-DC.png" width="48" alt="Lastorder-DC"></a>
   <a href="https://github.com/miles44229" title="miles44229"><img src="https://github.com/miles44229.png" width="48" alt="miles44229"></a>
   <a href="https://github.com/minyho" title="minyho"><img src="https://github.com/minyho.png" width="48" alt="minyho"></a>
+  <a href="https://github.com/murisu" title="murisu"><img src="https://github.com/murisu.png" width="48" alt="murisu"></a>
 </p>
 <!-- community-contributors:end -->
 

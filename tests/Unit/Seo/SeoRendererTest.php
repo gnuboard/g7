@@ -279,6 +279,61 @@ class SeoRendererTest extends TestCase
     }
 
     /**
+     * 일시 장애로 받지 못한 데이터 소스 id 는 렌더 문맥(`_global.seoDegradedSources`)에도 실린다 — 레이아웃이 「받지 못함」을
+     * 「없음」과 구분해, 받지 못한 판정에 기대는 링크를 봇 화면에 내지 않을 수 있다.
+     *
+     * @scenario entry=render_request
+     *
+     * @effects renderer_exposes_degraded_sources_to_layout_context
+     *
+     * @return void 반환값 없음
+     */
+    public function test_render_exposes_degraded_data_sources_to_the_layout_context(): void
+    {
+        foreach ([['product']] as $degraded) {
+            $request = Request::create('/products/17');
+
+            $this->setupRouteResolver('/products/17', [
+                'templateIdentifier' => 'sirsoft-user_basic',
+                'layoutName' => 'shop/show',
+                'storedLayoutName' => 'sirsoft-ecommerce.shop/show',
+                'routeParams' => ['id' => '17'],
+                'moduleIdentifier' => 'sirsoft-ecommerce',
+                'routeMeta' => [],
+            ]);
+
+            $this->layoutService
+                ->shouldReceive('getLayout')
+                ->once()
+                ->andReturn($this->buildMergedLayout(
+                    seoEnabled: true,
+                    seoDataSources: ['product'],
+                    components: [['component' => 'Div', 'props' => ['text' => '상품 상세']]],
+                    toggleSetting: '$module_settings:seo.seo_product_detail',
+                ));
+            config()->set('g7_settings.modules.sirsoft-ecommerce.seo.seo_product_detail', true);
+
+            $this->dataSourceResolver->shouldReceive('resolve')->once()->andReturn(['product' => []]);
+            $this->dataSourceResolver->shouldReceive('degradedDataSources')->andReturn($degraded);
+            $this->metaResolver->shouldReceive('resolve')->once()->andReturn($this->buildMetaResult(title: '상품 상세', description: ''));
+
+            $seen = null;
+            $this->htmlMapper->shouldReceive('render')->once()->andReturnUsing(function ($components, $context) use (&$seen) {
+                $seen = $context['_global']['seoDegradedSources'] ?? 'missing';
+
+                return '<div>상품 상세</div>';
+            });
+
+            $viewMock = Mockery::mock(\Illuminate\View\View::class);
+            $viewMock->shouldReceive('render')->once()->andReturn('<html><title>상품 상세</title></html>');
+            View::shouldReceive('make')->once()->andReturn($viewMock);
+
+            $this->assertNotNull($this->renderer->render($request));
+            $this->assertSame($degraded, $seen);
+        }
+    }
+
+    /**
      * meta.seo.enabled=false일 때 null을 반환합니다.
      *
      * @effects renderer_render_returns_null_when_seo_disabled
@@ -4794,5 +4849,151 @@ class SeoRendererTest extends TestCase
         $viewMock = Mockery::mock(\Illuminate\View\View::class);
         $viewMock->shouldReceive('render')->once()->andReturn('<html><title>메모 목록</title></html>');
         View::shouldReceive('make')->with('seo', Mockery::type('array'))->once()->andReturn($viewMock);
+    }
+
+    // =========================================================================
+    // og:locale (공개 #172)
+    // =========================================================================
+
+    /**
+     * og 배열의 locale·locale_alternate 를 렌더하며 seo 뷰 변수를 잡아 둡니다.
+     *
+     * @param  array  $og  메타 해석기가 돌려줄 og 배열
+     * @return array<string, mixed> seo 뷰에 넘어간 변수
+     */
+    private function captureViewDataWithOg(array $og): array
+    {
+        config(['app.locale' => 'ko', 'app.supported_locales' => ['ko', 'en', 'ja']]);
+        app()->setLocale('ko');
+
+        $request = Request::create('/products/123');
+        $this->setupRouteResolver('/products/123', [
+            'templateIdentifier' => 'sirsoft-user_basic',
+            'layoutName' => 'shop/show',
+            'routeParams' => ['id' => '123'],
+            'moduleIdentifier' => null,
+            'routeMeta' => [],
+        ]);
+        $this->layoutService->shouldReceive('getLayout')->once()->andReturn($this->buildMergedLayout(seoEnabled: true, components: []));
+        $this->metaResolver->shouldReceive('resolve')->once()->andReturn($this->buildMetaResult(title: '상품', og: $og));
+        $this->metaResolver->shouldReceive('renderOgHtml')->andReturn('');
+        $this->htmlMapper->shouldReceive('render')->andReturn('');
+
+        $captured = [];
+        $viewMock = Mockery::mock(\Illuminate\View\View::class);
+        $viewMock->shouldReceive('render')->once()->andReturn('<html></html>');
+        View::shouldReceive('make')
+            ->with('seo', Mockery::on(function ($data) use (&$captured) {
+                $captured = $data;
+
+                return true;
+            }))
+            ->once()
+            ->andReturn($viewMock);
+
+        $this->assertNotNull($this->renderer->render($request));
+
+        return $captured;
+    }
+
+    /**
+     * og 가 비어도 og:locale 은 현재 언어의 `언어_지역` 형식이고, 대체 값은 나머지 지원 언어 2개다. html lang 은 그대로다.
+     *
+     * @effects renderer_og_locale_defaults_to_region_form_with_alternates
+     *
+     * @return void 반환값 없음
+     */
+    public function test_og_locale_defaults_to_region_form_with_alternates(): void
+    {
+        $data = $this->captureViewDataWithOg([]);
+
+        $this->assertSame('ko', $data['locale'], 'html lang 은 언어 코드 그대로');
+        $this->assertSame('ko_KR', $data['ogLocale']);
+        $this->assertSame(['en_US', 'ja_JP'], $data['ogLocaleAlternates']);
+    }
+
+    /**
+     * `core.seo.filter_og_data` 로 바꾼 locale·locale_alternate 가 og:locale 뷰 변수에 그대로 반영되고 html lang 은 불변이다.
+     *
+     * @effects renderer_og_locale_filter_og_data_reflected
+     *
+     * @return void 반환값 없음
+     */
+    public function test_og_locale_filter_og_data_reflected(): void
+    {
+        HookManager::clearFilter('core.seo.filter_og_data');
+        HookManager::addFilter('core.seo.filter_og_data', function (array $og) {
+            $og['locale'] = 'en_GB';
+            $og['locale_alternate'] = ['ko_KR', 'en_GB', ''];
+
+            return $og;
+        });
+
+        try {
+            $data = $this->captureViewDataWithOg(['type' => 'website', 'locale' => 'ko_KR', 'locale_alternate' => ['en_US', 'ja_JP']]);
+        } finally {
+            HookManager::clearFilter('core.seo.filter_og_data');
+        }
+
+        $this->assertSame('ko', $data['locale']);
+        $this->assertSame('en_GB', $data['ogLocale']);
+        $this->assertSame(['ko_KR'], $data['ogLocaleAlternates'], '현재 값·빈 값은 대체 목록에서 빠진다');
+    }
+
+    /**
+     * `core.seo.filter_view_data` 로 ogLocale 만 바꾸면 og:locale 만 바뀌고 html lang(locale)은 그대로다.
+     *
+     * @effects renderer_og_locale_filter_view_data_keeps_html_lang
+     *
+     * @return void 반환값 없음
+     */
+    public function test_og_locale_filter_view_data_keeps_html_lang(): void
+    {
+        HookManager::clearFilter('core.seo.filter_view_data');
+        HookManager::addFilter('core.seo.filter_view_data', function (array $viewData) {
+            $viewData['ogLocale'] = 'ko_KR';
+
+            return $viewData;
+        });
+
+        try {
+            $data = $this->captureViewDataWithOg(['type' => 'website', 'locale' => 'ko']);
+        } finally {
+            HookManager::clearFilter('core.seo.filter_view_data');
+        }
+
+        $this->assertSame('ko', $data['locale']);
+        $this->assertSame('ko_KR', $data['ogLocale']);
+    }
+
+    /**
+     * filter_meta 의 extraMetaTags 는 허용 규칙으로 걸러 HTML 로 넘어간다(script·http-equiv 는 버림).
+     *
+     * @effects renderer_extra_meta_tags_rendered_with_shell_rules
+     *
+     * @return void 반환값 없음
+     */
+    public function test_extra_meta_tags_rendered_with_shell_rules(): void
+    {
+        HookManager::clearFilter('core.seo.filter_meta');
+        HookManager::addFilter('core.seo.filter_meta', function (array $meta) {
+            $meta['extraMetaTags'] = [
+                ['tag' => 'meta', 'attrs' => ['name' => 'theme-color', 'content' => '#112233']],
+                ['tag' => 'meta', 'attrs' => ['http-equiv' => 'refresh', 'content' => '0;url=https://evil.test']],
+                ['tag' => 'script', 'attrs' => ['src' => 'https://evil.test/x.js']],
+            ];
+
+            return $meta;
+        });
+
+        try {
+            $data = $this->captureViewDataWithOg([]);
+        } finally {
+            HookManager::clearFilter('core.seo.filter_meta');
+        }
+
+        $this->assertStringContainsString('<meta name="theme-color" content="#112233">', $data['extraMetaTags']);
+        $this->assertStringNotContainsString('refresh', $data['extraMetaTags']);
+        $this->assertStringNotContainsString('evil.test', $data['extraMetaTags']);
     }
 }

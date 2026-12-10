@@ -139,7 +139,15 @@ const REF_PATTERN = /(^|[^\w$])(?:\$computed|_computed)\s*(?:(?:\?\.|\.)\s*([A-Z
 /** 대상을 특정할 수 없는 `_computed[식]` 접근 */
 const DYNAMIC_REF_PATTERN = /(^|[^\w$])(?:\$computed|_computed)\s*(?:\?\.)?\[\s*(?!['"])/;
 
-function collectStrings(value: unknown, out: string[], depth = 0): void {
+/**
+ * 정의 값 안의 문자열(객체 키 포함)을 깊이 20 까지 모은다.
+ *
+ * @param value 정의 값
+ * @param out 모을 배열(변형한다)
+ * @param depth 현재 깊이
+ * @return void
+ */
+export function collectStrings(value: unknown, out: string[], depth = 0): void {
   if (depth > 20) return;
   if (typeof value === 'string') {
     out.push(value);

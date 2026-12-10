@@ -7,6 +7,15 @@ return [
     |--------------------------------------------------------------------------
     */
 
+    // Board post template messages
+    'post_templates' => [
+        'list_success' => 'Templates retrieved.',
+        'create_success' => 'Template added.',
+        'update_success' => 'Template saved.',
+        'delete_success' => 'Template deleted.',
+        'not_found' => 'Template not found.',
+    ],
+
     // Board operation messages
     'boards' => [
         'reorder_success' => 'Board order saved.',
@@ -64,6 +73,9 @@ return [
     ],
 
     // Posts management messages (admin)
+    'users' => [
+        'profile_private' => 'This member has not made their profile public.',
+    ],
     'posts' => [
         'fetch_success' => 'Posts retrieved.',
         'fetch_failed' => 'Failed to retrieve posts.',
@@ -91,6 +103,9 @@ return [
         'guest_upload_not_allowed' => 'Guest file upload is not allowed on this board.',
         'secret_post_not_allowed' => 'Secret posts are not available on this board.',
         'modify_permission_denied' => 'You do not have permission to modify this post.',
+        // Comment count lock — attachment and inline image additions use the edit threshold too
+        'comment_lock_modify_denied' => 'This post has :count comment, so it can no longer be edited (locked at :threshold or more).|This post has :count comments, so it can no longer be edited (locked at :threshold or more).',
+        'comment_lock_delete_denied' => 'This post has :count comment, so it can no longer be deleted (locked at :threshold or more).|This post has :count comments, so it can no longer be deleted (locked at :threshold or more).',
         'delete_permission_denied' => 'You do not have permission to delete this post.',
         'error_404' => 'Post not found.',
         // Password verification messages
@@ -196,6 +211,13 @@ return [
         'upload_success' => 'Content media uploaded.',
         'upload_failed' => 'Failed to upload content media.',
         'target_success' => 'Content media upload settings retrieved.',
+    ],
+
+    // Post link click counting
+    'links' => [
+        'click_recorded' => 'The link click was recorded.',
+        'not_found' => 'The link could not be found.',
+        'forbidden' => 'You do not have permission to view this link.',
     ],
 
     'attachment' => [
@@ -404,6 +426,19 @@ return [
     ],
 
     // User activities messages
+    // RSS feed
+    'feed' => [
+        'combined_description' => 'New posts from the boards on this site.',
+    ],
+
+    // New posts list (shared response messages for user and admin screens)
+    'board_new' => [
+        'fetch_success' => 'Fetched the new posts list.',
+        'fetch_failed' => 'Failed to fetch the new posts list.',
+        'delete_success' => 'Deleted the selected posts and comments.',
+        'delete_failed' => 'Failed to delete the selected posts and comments.',
+    ],
+
     'user_activities' => [
         'fetch_success' => 'User activities fetched successfully.',
         'fetch_failed' => 'Failed to fetch user activities.',
@@ -556,6 +591,20 @@ return [
             'purge_retention_disabled' => 'Permanent cleanup was skipped because the deleted attachment retention period is less than 1 day.',
             'purge_dry_run' => 'Deleted attachments past retention (days: :days): :count',
             'purge_done' => 'Permanently deleted :deleted of :scanned deleted attachments past retention (days: :days). (Failed: :failed)',
+        ],
+        'recount' => [
+            'headers' => [
+                'board' => 'Board',
+                'posts' => 'Posts',
+                'comments' => 'Comments',
+            ],
+            'dry_run_done' => 'Boards checked: :total · would change: :changed (nothing was saved).',
+            'done' => 'Boards checked: :total · corrected: :changed.',
+        ],
+        'new_prune' => [
+            'retention_disabled' => 'New posts retention is set to keep forever (0), so there is nothing to delete.',
+            'dry_run' => 'New posts rows past retention (days: :days): :count (nothing was saved)',
+            'done' => 'Deleted new posts rows past retention (days: :days): :count',
         ],
     ],
     // Board module seeder console output

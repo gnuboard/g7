@@ -216,7 +216,7 @@
                                 "item_var": "row"
                             },
                             "props": {
-                                "className": "text-xs text-gray-600 dark:text-gray-400"
+                                "className": "text-xs text-gray-600 dark:text-gray-400 break-words"
                             },
                             "text": "{{row.product_name ?? ''}}{{row.option_name ? ' (' + row.option_name + ')' : ''}} × {{row.quantity ?? 0}}"
                         }
@@ -247,7 +247,7 @@
                                 "item_var": "row"
                             },
                             "props": {
-                                "className": "text-xs text-gray-600 dark:text-gray-400"
+                                "className": "text-xs text-gray-600 dark:text-gray-400 break-words"
                             },
                             "text": "{{row.product_name ?? ''}}{{row.product_option_name ? ' (' + row.product_option_name + ')' : ''}} × {{row.quantity ?? 0}}"
                         }
@@ -356,7 +356,7 @@
                                     "type": "basic",
                                     "name": "P",
                                     "props": {
-                                        "className": "text-xs text-muted text-right"
+                                        "className": "text-xs text-muted text-right break-words"
                                     },
                                     "text": "{{(claim.data?.claim?.items ?? []).filter(i => (address.claim_item_ids ?? []).includes(i.id)).map(i => i.product_name).join(', ')}}"
                                 }
@@ -528,7 +528,7 @@
                                 "item_var": "row"
                             },
                             "props": {
-                                "className": "text-xs text-gray-600 dark:text-gray-400"
+                                "className": "text-xs text-gray-600 dark:text-gray-400 break-words"
                             },
                             "text": "{{row.product_name ?? ''}}{{row.option_name ? ' (' + row.option_name + ')' : ''}} × {{row.quantity ?? 0}}"
                         }

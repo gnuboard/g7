@@ -21,6 +21,7 @@
 
 - [개요](#개요)
 - [훅 타입](#훅-타입)
+- [리스너 실패 계약 — 격리와 비격리](#리스너-실패-계약--격리와-비격리)
 - [훅 네이밍 규칙](#훅-네이밍-규칙)
 - [리스너 구현](#리스너-구현)
 - [코어 리스너 자동 발견](#코어-리스너-자동-발견)
@@ -101,10 +102,14 @@ HookManager::addFilter('core.privacy.retention_handlers', function (array $handl
 });
 ```
 
-계약을 구현하지 않았거나 생성·식별자 조회(`id()`)에 실패한 클래스는 **기록 후 건너뜁니다** — 확장 하나의
-잘못된 등록이 다른 도메인의 법정 파기를 함께 멈추면 안 되기 때문입니다. 반대로 조용히
+계약을 구현하지 않았거나 생성·식별자 조회(`id()`)에 실패한 클래스는 **기록 후 건너뜁니다** — 등록된 클래스 하나의
+결함이 다른 도메인의 법정 파기를 함께 멈추면 안 되기 때문입니다. 반대로 조용히
 버리지도 않습니다: 건너뛴 사실이 로그에 남지 않으면 운영자는 그 도메인이 처리되고 있다고
 믿게 됩니다. 같은 `id()` 가 둘이면 먼저 등록된 쪽만 남습니다.
+
+다만 **등록 필터의 리스너가 예외를 던지면 파기 배치 전체가 실패합니다** — 법정 기한이 걸린 작업이라 일부만 적용된 채
+완료로 보이지 않게 하기 위함입니다. 이 훅은 격리되지 않습니다. 리스너가 던지면 코어 작업도 **함께 실패**합니다 — 한쪽만
+적용된 채 완료로 보이는 것이 더 나쁘기 때문입니다([리스너 실패 계약](#리스너-실패-계약--격리와-비격리)).
 
 구현 시 지켜야 할 것:
 
@@ -390,6 +395,17 @@ if ($order->isGuestOrder() && $phone !== '') {
 본문을 만드는 채널 드라이버는 `getData()` 대신 `$notification->getDataFor($notifiable)` 로 같은 값을 받습니다.
 상세: [알림 시스템 — 언어별 변수 값](../backend/notification-system.md#언어별-변수-값-720).
 
+### 광고성 메일 수신거부 훅 (7.2.2)
+
+광고성 메일은 도메인이 `data` 에 예약 키 `GenericNotification::MARKETING_KEY`(`'_marketing'`)를 `true` 로 싣습니다.
+그러면 코어가 회원 수신자의 메일을 만들 때 아래 필터로 수신거부 주소를 묻습니다.
+
+| 훅 | 타입 | 인자 | 시점 |
+| --- | --- | --- | --- |
+| `core.mail.filter_unsubscribe_url` | filter | `(?array $urls, User $user, string $type, array $data)` — 첫 인자 기본값 `null` | 광고성 메일의 본문 치환 직전. `['header' => API 주소, 'page' => 화면 주소]` 를 돌려주면 `header` 는 `List-Unsubscribe` 헤더로, `page` 는 변수 `{unsubscribe_url}` 과 자동 안내 문단의 링크로 쓴다. 둘 중 하나라도 http(s) 주소가 아니면 둘 다 버린다 |
+
+상세: [알림 시스템 — 광고성 메일과 원클릭 수신거부](../backend/notification-system.md#광고성-메일과-원클릭-수신거부-722).
+
 ### 알림 정의 시딩 계약 (7.1.0)
 
 채널을 제공하는 확장이 **모든 도메인의 알림 정의에 자기 채널 템플릿을 더할 때** 답하는 코어 훅입니다.
@@ -496,7 +512,7 @@ public static function getSubscribedHooks(): array
 | `core.thumbnail.filter_url` | filter | `(string $url, string $originalUrl, string $preset)` | 봇 화면과 `og:image` 의 썸네일 주소를 이미지 변환 서비스 주소로 바꾸기. 사람 화면 주소는 바뀌지 않는다 |
 | `core.thumbnail.filter_processors` | filter | `(array $processors)` — `[엔진 id => ImageProcessorInterface]` | 이미지 처리 엔진 추가(드라이버 카탈로그 `core.settings.available_image_drivers` 와 짝). 배열이 아니면 코어 엔진만 쓰고, 엔진이 아닌 항목은 버리며, 비거나 빠진 코어 id(`gd`·`imagick`) 자리는 코어 엔진이다 |
 | `core.thumbnail.filter_animated_original` | filter | `(bool $serveOriginal, string $format, ThumbnailSource $source, ThumbnailSpec $spec)` — 형식 `gif`·`webp`·`png`, 기본값은 설정 `upload.thumbnail_animated_original` | 움직이는 이미지를 원본으로 낼지(`true`) 첫 프레임 썸네일로 만들지(`false`) 형식·원본·규격별로 바꾸기 |
-| `core.thumbnail.before_purge` | action | `(string $location, ?string $preset)` | 관리자 「비우기」 직전 |
+| `core.thumbnail.before_purge` | action | `(string $location, ?string $preset, ?string $source, ?string $scope)` — 원천(원본 제공자 키·`__unclassified`)과 범위는 원천별 비우기일 때만 값이 있고, 뒤에 붙인 인자라 두 인자만 받는 리스너도 그대로 돈다 | 관리자 「비우기」 직전 |
 | `core.thumbnail.before_pregenerate` / `after_pregenerate` | action | `(?string $cursor, array $sources, array $presets)` / `(array $result, array $sources, array $presets)` | 「기존 이미지 썸네일 만들기」 한 번분 앞뒤 |
 | `core.thumbnail.after_purge` | action | `(array $items)` — `[{source_disk, prefix, thumbnail_disk, public_url_prefix, original_public_url, original_is_directory}]` | 원본 삭제·덮어쓰기·「비우기」로 지운 접두. 요청 하나(큐 작업 하나) 동안 모아 한 번 발행 — CDN 무효화용 |
 
@@ -527,6 +543,7 @@ public static function getSubscribedHooks(): array
 | `core.field_definition.after_update` | action | `(FieldDefinition $definition, array $attributes)` — `$attributes` 는 실제로 저장한 속성(잠긴 속성은 빠져 있다) | 운영자가 항목 설정을 고친 뒤. 선언 항목의 사용, 필수 변경도 여기로 온다 |
 | `core.field_definition.after_delete` | action | `(FieldDefinition $snapshot)` — 삭제 직전의 사본 | 운영자가 추가 항목과 그 값을 지운 뒤 |
 | `core.user.fields.after_update` | action | `(User $user, array $changes, string $surface)` — `$changes` = `항목 키 => ['old' => 값, 'new' => 값]` | 회원 수정으로 컬럼이 아닌 항목 값(운영자 추가 항목, 확장 핸들러 항목)이 실제로 바뀐 뒤. `core.user.after_update` 뒤에 발화하고 바뀐 것이 없으면 발화하지 않는다. 회원 행의 스냅샷에는 이 값이 없으므로 항목 값 변경을 기록하려면 이 액션을 구독한다 |
+| `core.user.profile_visibility_changed` | action | `(User $user, bool $public)` | 회원이 내 정보 수정(`PUT /api/me`)에서 프로필 공개 여부를 실제로 바꾼 뒤(7.2.2). 같은 값으로 다시 저장하거나 관리자 경로로 보낸 값은 버려져 발화하지 않는다. 공개 프로필을 미리 그려 두거나 캐시하는 쪽이 구독한다(코어 SEO 캐시 무효화가 이 액션을 쓴다) |
 | `core.user.nickname_rejected` | action | `(User $user, string $nickname, string $reason, array $context)` — `$reason` = `duplicate`, `forbidden_word`, `change_interval`, `$context` = `surface`, `operation`(`register`, `update`) | 닉네임이 닉네임 정책에 걸렸는데 호출 쪽이 옵션 `nickname_policy => 'skip_field'` 로 닉네임만 버리고 저장하게 한 경우(화면 없는 외부 인증 가입과 동기화). 옵션이 없는 요청은 이 액션 없이 422 로 끝난다 |
 | `core.user.field_file.after_upload` | action | `(User $owner, FieldDefinition $definition, Attachment $attachment)` | 회원의 파일, 이미지 항목에 파일을 올린 뒤 |
 | `core.user.field_file.after_delete` | action | `(User $owner, FieldDefinition $definition, int $attachmentId)` | 회원의 파일, 이미지 항목에서 파일을 지운 뒤 |
@@ -646,10 +663,51 @@ public function addCard(array $sections): array
 
 - **매 요청 새로 계산한다** — 코어 정보는 1시간 캐시지만 이 훅은 캐시 밖에서 돈다. 무거운 조회는 확장이 스스로 캐시한다.
 - 형식이 틀린 섹션은 통째로 버리고 경고 로그를 남긴다. 알 수 없는 키는 지운다.
-- 리스너가 던지면 `report()` 로 남기고 **그 리스너의 섹션만** 뺀다 — 응답은 계속 200 이다. 이때 다른 리스너가 한 번 더 불릴 수 있으므로
-  리스너는 섹션을 만들기만 하고 상태를 바꾸지 않는다.
+- 리스너가 던지면 `report()` 로 남기고 **그 리스너의 섹션만** 뺀다 — 응답은 계속 200 이다(격리된 훅 — [리스너 실패 계약](#리스너-실패-계약--격리와-비격리)).
+  리스너는 요청마다 **정확히 한 번** 돈다. 시스템 정보 화면을 열 때마다 불리는 자리이므로 리스너는 정보를 읽어 섹션을 만들기만 하고
+  상태를 바꾸지 않는다.
 - 화면은 모든 값을 글자로 그린다(HTML 해석 없음). 응답 권한은 시스템 정보 API 그대로 `core.settings.read` 다 — 그 권한의 관리자에게
   보여도 되는 정보만 싣는다(비밀번호·토큰 금지).
+
+### 셸 head 훅 (`core.shell.filter_head_tags`)
+
+사람 화면 셸(`app.blade.php`)과 관리자 화면 셸(`admin.blade.php`)의 `<head>` 에 확장이 `meta`·`link` 태그를 더하는 필터 훅입니다(7.2.2). 아이콘·웹 앱 매니페스트·소유 확인 메타·RSS 자동 발견 링크처럼 **최초 문서에 있어야 하는** 태그를 위한 자리입니다. 두 셸이 같은 훅 하나를 쓰고, 문맥 `shell` 로 구분합니다.
+
+| 구분 | 내용 |
+|------|------|
+| 값 | 구조화 태그 목록 — 처음엔 빈 배열. `[['tag' => 'meta', 'attrs' => ['name' => 'theme-color', 'content' => '#112233']], ['tag' => 'link', 'attrs' => ['rel' => 'manifest', 'href' => '/site.webmanifest']]]` |
+| 문맥 | `shell`(`user`\|`admin`), `path`(쿼리 없는 요청 경로, `RequestPath::normalize` — 끝 슬래시·겹 슬래시 정리), `locale`(현재 언어), `templateIdentifier`(활성 템플릿, 없으면 null) |
+| 출력 위치 | `</head>` 직전(확장 CSS 층 선언 뒤) |
+| 발화 | 셸 View Composer(`TemplateComposer`·`UserTemplateComposer`). 점검·오류·DB 오류·메일·개발 대시보드 화면에서는 발화하지 않습니다 |
+
+**허용 규칙** — 코어가 `App\Support\ShellHeadTags` 로 걸러 이스케이프한 뒤 출력합니다. 어긋난 항목은 경고 로그를 남기고 버립니다.
+
+- `meta`: `name` 또는 `property` 중 **하나** + `content`(필수), 선택 `media`. `http-equiv`·`charset` 은 받지 않습니다.
+- `link`: `rel` + `href`(필수), 선택 `type`·`sizes`·`media`·`hreflang`·`title`·`color`·`crossorigin`(`anonymous`\|`use-credentials`).
+  - `rel` 허용 목록: `icon`, `apple-touch-icon`, `apple-touch-icon-precomposed`, `mask-icon`, `manifest`, `canonical`, `alternate`, `author`, `license`, `me`, `prev`, `next`. `stylesheet`·`preload` 등은 거부합니다.
+  - `href` 는 `https://`·`http://` 절대 주소 또는 `/` 로 시작하는 같은 출처 경로. `javascript:`·`data:`·`//외부` 는 거부합니다.
+- `script`·`style` 등 그 밖의 태그, 허용 목록 밖의 속성이 하나라도 있는 항목, 문자열이 아닌 값은 통째로 거부합니다.
+- 중복은 첫 항목만 남깁니다 — `meta` 는 `name`/`property`+`media`, `link` 는 `rel`+`href`+`hreflang` 기준입니다.
+- 필터가 예외를 던지거나 배열이 아닌 값을 돌려주면 빈 목록으로 봅니다(셸은 확장 오류로 깨지지 않습니다).
+
+**엄격 CSP** — 스크립트·스타일은 이 슬롯으로 넣을 수 없습니다. 인라인 코드는 엄격 정책(`script-src 'self'`·`style-src 'self'`)에서 실행되지 않기 때문입니다([content-security-policy.md](../backend/content-security-policy.md)). CSP 는 스크립트·스타일 출처만 제한하므로 아이콘·매니페스트 링크는 정책과 충돌하지 않습니다. 스타일·스크립트가 필요하면 템플릿 `externals` 나 확장 자산(`module-assets.md`)을 씁니다.
+
+**한계** — 셸 head 는 **최초 문서 응답 기준**입니다. 사람 화면은 SPA 라 링크를 눌러 다른 화면으로 옮겨도 head 가 다시 그려지지 않으므로, 경로별로 다른 태그(게시판별 RSS 링크 등)는 그 화면에 **직접 들어왔을 때**만 정확합니다. 라우트마다 바뀌는 head 는 이 훅의 범위 밖입니다. 검색봇 화면은 별도 경로(`core.seo.filter_meta` 의 `extraMetaTags` — 같은 허용 규칙)로 냅니다.
+
+코어는 이 슬롯에 기본 태그를 넣지 않습니다 — 구독하는 확장이 없으면 출력이 없습니다.
+
+```php
+HookManager::addFilter('core.shell.filter_head_tags', function (array $tags, array $ctx): array {
+    if ($ctx['shell'] === 'user') {
+        $tags[] = ['tag' => 'link', 'attrs' => ['rel' => 'manifest', 'href' => '/site.webmanifest']];
+        $tags[] = ['tag' => 'meta', 'attrs' => ['name' => 'theme-color', 'content' => '#112233']];
+    }
+
+    return $tags;
+});
+```
+
+리스너 클래스로 구독할 때는 `getSubscribedHooks()` 에 `'type' => 'filter'` 로 등록합니다(필터는 항상 동기).
 
 ### 1. Action Hooks (액션 훅)
 
@@ -683,6 +741,84 @@ HookManager::doAction('sirsoft-ecommerce.product.after_create', $product, $data)
 // Service에서 필터 적용
 $finalPrice = HookManager::applyFilters('sirsoft-ecommerce.product.calculate_price', $basePrice, $product);
 ```
+
+---
+
+## 리스너 실패 계약 — 격리와 비격리
+
+한 훅을 여러 확장이 구독할 때, 리스너 하나가 예외를 던지면 무엇이 남는지는 **훅마다 정해져 있습니다**. 이 절이 그 계약의
+기준이고, 다른 문서는 아래 표준 문구를 그대로 옮겨 쓰고 이 절로 링크합니다.
+
+### 표준 문구
+
+> **격리된 훅** — 이 훅은 **리스너 단위로 격리**됩니다. 리스너 하나가 던지면 그 리스너의 기여만 빠지고, 같은 훅을 구독한 다른 확장의 기여는 그대로 남습니다. 실패는 확장 식별자·훅 이름과 함께 기록되고 코어 작업은 이어집니다.
+
+> **격리되지 않는 훅** — 이 훅은 격리되지 않습니다. 리스너가 던지면 코어 작업도 **함께 실패**합니다 — 한쪽만 적용된 채 완료로 보이는 것이 더 나쁘기 때문입니다.
+
+> **`after_*` 훅** — `after_*` 훅의 실패는 이미 끝난 작업의 성공 판정을 **바꾸지 않습니다**. 보낸 메일이 발송 실패로 기록되거나, 만들어진 사이트맵이 실패로 보고되는 일은 없습니다.
+
+격리는 코어 호출부가 고릅니다. 코어는 격리할 자리에서 `HookManager::applyFiltersIsolated()`·`doActionIsolated()` 를
+부르고, 그 밖의 자리는 `applyFilters()`·`doAction()` 으로 종전대로 예외를 올립니다. 필터에서 리스너가 던지면 다음
+리스너는 **던진 리스너 직전까지의 값**을 받고, 모든 리스너가 던지면 원래 값이 그대로 돌아옵니다.
+
+### 격리된 훅
+
+| 훅 | 자리 | 던졌을 때 남는 값 | 실패 기록 위치 |
+| --- | --- | --- | --- |
+| `core.analytics.exclusion_rules` · `resolve_dimensions` · `after_track` | 방문 수집 | 다른 확장의 제외 판정·분류 값·알림 | 수집 진단 실패 목록 `listener_exception` |
+| `core.analytics.search_engines` · `campaign_params` · `stripped_query_params` · `ua_rules` · `registered_goals` · `registered_dimensions` · `registered_exclusion_reasons` | 방문 판정표·등록부 | 다른 확장이 보탠 항목과 코어 항목 | 수집 중이면 실패 목록 `listener_exception`, 그 밖은 애플리케이션 로그 |
+| `core.analytics.tracking_request_received` | 비콘 수집 API · 서버 폴백 수집 | 코어 적재와 다른 확장 (방문자 쿠키 발급 포함) | 확장 리스너는 `listener_exception`, 코어 적재 리스너는 `db_error` |
+| `core.analytics.storage_tables` | 수집 진단 저장소 현황 | 다른 확장의 표와 코어 표 | 애플리케이션 로그 |
+| `core.consent.registered_providers` | 동의 제공자 등록 | 다른 확장의 동의 제공자 | 애플리케이션 로그 + 에러 추적기(`report()`) |
+| `core.content.filter_embed_providers` · `filter_media_source_patterns` | 본문 외부 영상·미디어 출처 | 다른 확장의 서비스·패턴과 코어 패턴 | 애플리케이션 로그 |
+| `core.display_name.filter_resolved` | 표시 이름 | 다른 확장의 가공 | 애플리케이션 로그 (같은 리스너는 프로세스에 한 번) |
+| `core.settings.filter_system_info_sections` | 시스템 정보 카드 | 다른 확장의 섹션 | 애플리케이션 로그 + 에러 추적기 |
+| `seed.{식별자}.schedules.translations` | 업데이트 미리보기의 스케줄 정리 계산 | 다른 리스너의 번역 | 애플리케이션 로그 |
+| `core.thumbnail.after_purge` | 썸네일 삭제 후 퍼지 | 다른 확장의 퍼지 | 애플리케이션 로그 |
+| `core.privacy.manual_run_queued` | 개인정보 조치 직권 실행 접수 | 다른 구독자 | 애플리케이션 로그 |
+| `core.settings.apply_driver_config` | 부팅 때 플러그인 드라이버 설정 적용 | 다른 플러그인의 적용과 남은 분류의 적용 | 애플리케이션 로그 |
+| `core.analytics.anonymized` | 방문자 통계 소급 익명화 완료 뒤 | 익명화 실행 결과(성공 판정 그대로) | 애플리케이션 로그 |
+| `core.seo.sitemap.after_regenerate` · `after_regenerate_failed` | 사이트맵 재생성 뒤 | 재생성 결과(성공·실패 판정 그대로) | 애플리케이션 로그 |
+| `core.mail.after_send` · `send_failed` | 메일 발송 뒤 (알림 메일·시험 메일) | 발송 결과 | 애플리케이션 로그 |
+| `core.notification.after_channel_send` · `channel_send_failed` · `after_send` | 알림 채널·수신자 발송 뒤 | 채널 발송 상태·수신자 집계·중복 방지 선점 | 애플리케이션 로그 |
+
+애플리케이션 로그 경고와 에러 추적기 보고는 (훅·확장·리스너·예외 종류) 단위로 **프로세스에 한 번** 남습니다 — 고장 난
+필터가 요청마다 스택 트레이스를 쌓지 않게 하기 위함입니다. 매 발화의 기록은 수집 진단 실패 목록처럼 전용 원장이 있는
+자리에만 남습니다. 실패 문구는 `훅 · 확장 {식별자}({리스너 클래스}): 예외 문구` 형식입니다(코어 리스너는 `코어(…)`,
+출처를 알 수 없으면 `출처 미상(…)`).
+
+### 격리되지 않는 훅
+
+| 훅 | 자리 | 리스너가 던지면 |
+| --- | --- | --- |
+| `core.auth.registered_credential_verifiers` | 로그인 수단 등록 | 로그인 수단 목록 조회가 함께 실패한다 — 로그인 수단이 조용히 사라져 회원이 모르는 것보다 명확한 실패가 낫다 |
+| `core.identity.registered_providers` · `core.identity.purposes` | 본인인증 제공자·목적 등록 | 본인인증 제공자 조회가 함께 실패한다 — 같은 이유 |
+| `core.field.filter_definitions` · `core.fields.config` | 회원 항목 정의 | 회원 항목 조회가 함께 실패한다 — 입력 칸이 조용히 빠지면 그 항목 없이 가입이 끝나 회원 데이터가 빠진 채 남는다 |
+| `core.privacy.retention_handlers` | 개인정보 보유기간 핸들러 등록 | 파기 배치가 함께 실패한다 — 법정 기한이 걸린 작업이라 일부만 처리된 채 완료로 보이면 안 된다 |
+| `module.{식별자}.manifest.translations` · `core.modules.installed` · `core.modules.updated` (플러그인·템플릿도 같다) | 확장 설치·갱신 | 설치·갱신이 롤백된다 |
+| `core.schedule.*` · `core.user.*` 의 생성·수정 훅 · `core.settings.after_save` | 관리자 저장 | 저장이 검증 오류로 실패한다 |
+| `core.auth.registering` | 가입 트랜잭션 안 | 가입 전체가 롤백된다 |
+| `core.geoip.database.after_update` | GeoIP 갱신 | 갱신 작업이 실패로 끝난다 |
+
+위 표에 없는 훅도 **기본은 격리되지 않습니다**(`doAction`·`applyFilters` 의 종전 동작). 어떤 자리가 격리되는지는 코어
+시험(`ListenerIsolationCensusTest`)이 소스에서 잠급니다 — 「일관성」을 이유로 위 훅을 격리하면 시험이 실패합니다.
+
+### 확장 개발자가 지킬 것
+
+- **필터는 받은 값에 보태서 돌려줍니다**(가산·멱등). 리스너가 던지면 그 리스너가 값을 바꾸던 중이었더라도 변경은 체인에
+  들어가지 않고 직전 값이 다음 리스너로 갑니다. 받은 값을 통째로 갈아 끼우는 필터는 앞선 확장의 기여를 지웁니다.
+- **필터나 after 훅에서 예외를 던져 코어 작업을 막는 데 기대지 않습니다.** 격리된 훅에서는 더 이상 막히지 않습니다 — 그
+  리스너의 기여만 빠지고 코어 작업은 이어집니다. 작업을 막아야 하면 그 목적의 훅(검증 규칙 필터·`before_*` 훅)을 씁니다.
+- 격리는 던진 리스너의 **기여 손실**만 보장합니다. 그 리스너가 이미 만든 외부 부수효과(파일·외부 API 호출)는 되돌리지 않습니다.
+
+### 알려진 한계
+
+- `Event::listen('hook.{이름}')` 으로 직접 단 리스너(HookManager 를 거치지 않는 Laravel 이벤트 리스너)는 리스너 단위로
+  쪼갤 수 없습니다 — 그 리스너들은 **한 묶음**으로 격리되어, 하나가 던지면 뒤의 직접 등록 리스너는 그 발화에서 돌지 않습니다.
+  확장은 `getSubscribedHooks()` 로 구독합니다.
+- 격리하지 않는 자리에서는 `sync` 큐 드라이버가 큐 구독 리스너의 예외를 호출부로 올립니다(실큐 드라이버에서는 잡 단위로
+  분리됩니다). `sync` 드라이버 + 열린 DB 트랜잭션에서는 큐 구독 잡이 커밋 시점으로 밀려 격리 범위 밖에서 실행됩니다.
+- 새 코어 확장점을 들이면 위 두 표와 코어 시험의 목록에 함께 넣어야 계약이 덮입니다.
 
 ---
 
@@ -912,6 +1048,7 @@ core.analytics.search_engines            # (Filter) 검색엔진 표
 core.analytics.campaign_params           # (Filter) 캠페인 파라미터 이름
 core.analytics.stripped_query_params     # (Filter) URL 정규화 때 지울 추적 파라미터
 core.analytics.ua_rules                  # (Filter) 브라우저·OS 판정 패턴
+core.analytics.filter_search_keyword     # (Filter) 검색어를 기록·노출해도 되는지
 core.analytics.exclusion_rules           # (Filter) 코어 판정 통과 요청을 더 뺀다
 core.analytics.registered_exclusion_reasons # (Filter) 확장 제외 사유 등록
 core.analytics.archive.day               # (Action, sync 필수) 하루 집계에 확장 분류 기준 행을 얹는다
@@ -924,6 +1061,7 @@ core.analytics.diagnostics_sections      # (Filter) 진단 응답의 확장 섹�
 core.analytics.realtime_fields           # (Filter) 실시간 행의 확장 값
 core.analytics.storage_tables            # (Filter) 저장소 현황에 확장 표
 core.analytics.extension_purged          # (Action) 확장을 데이터까지 지우며 제거하거나 analytics:purge-extension 을 돌린 뒤 — {extension_type, extension_identifier, counts, failed}
+core.analytics.labels_deleted            # (Action) 검색어 한 건 삭제 뒤 — {report, count, rows, actions, names, url_rows, url_actions, url_names, blocked, from, to} (검색어 자체는 싣지 않는다, 지운 것이 없으면 발화하지 않는다)
 ```
 
 > `sitemap.index.collect_for_resource` 는 제3자 확장이 리소스 하나에 대한 sitemap 항목을 추가/보정할 때 씁니다(filter — `'type' => 'filter'` 명시 필수). `core.seo.sitemap.after_regenerate_failed` 는 재생성 잡이 실패했을 때 확장이 알림/복구를 걸 수 있는 action 훅입니다.
@@ -979,7 +1117,8 @@ $boards = $this->cache->remember('board_menu', function () {
 `stripped_query_params`·`ua_rules`·`registered_goals`·`registered_dimensions`)는 반환값이 그대로 쓰이므로 **받은 목록에
 보태서** 돌려준다 — 받은 항목을 빼면 코어 항목도 판정에서 빠진다. `exclusion_rules` 와 출력·개인정보 필터(`csv_columns`·
 `diagnostics_sections`·`realtime_fields`·`storage_tables`·`anonymize_attributes`)는 코어 값을 덮지 못한다. 형식이 틀린
-반환은 그 항목만 버린다.
+반환은 그 항목만 버린다(선언·반환 검증). 이와 별개로 판정표·등록부·제외 규칙·분류 값·`storage_tables` 필터는 **리스너 단위로
+격리**된다 — 리스너가 던지면 그 리스너의 기여만 빠지고 다른 확장의 기여는 남는다([리스너 실패 계약](#리스너-실패-계약--격리와-비격리)).
 
 | 훅 | 값 (첫 인자) | 나머지 인자 | 반환 |
 | --- | --- | --- | --- |
@@ -990,6 +1129,7 @@ $boards = $this->cache->remember('board_menu', function () {
 | `core.analytics.campaign_params` | `{name, source, medium}` | — | 이름을 바꾼 맵 |
 | `core.analytics.stripped_query_params` | `string[]` | — | 더한 목록 |
 | `core.analytics.ua_rules` | `{browsers: [[찾을값, 이름]], os: [[…]], hint_brands: {브랜드: 이름}}` | — | 판정은 앞에서부터 — 인앱 브라우저는 앞에 끼운다. 이름이 50자를 넘으면 잘려 저장된다 |
+| `core.analytics.filter_search_keyword` | `bool` (코어 금지어 판정 결과) | 검색어, 노출 금지어 목록 | `bool` — 결론이 최종이다. 금지어에 걸린 검색어를 `true` 로 되살릴 수도 있다(그 책임은 확장에 있다) |
 | `core.analytics.exclusion_rules` | `null` | 수집 요청 배열 | 제외할 때 `'{식별자}:{사유}'`, 아니면 그대로 |
 | `core.analytics.registered_exclusion_reasons` | `[]` | — | `'{식별자}:{사유}' => 이름` 을 더한 맵. 등록하지 않은 사유로는 제외되지 않는다 |
 | `core.analytics.subject_delete` | `[]` | 찾을 기준(마스킹·해시 반영), 방문 ID 목록, 시작일, 종료일(`Y-m-d`, 운영자가 기간을 고르지 않으면 `null` = 전 기간) | `{식별자: 지운 건수}` — 던지면 코어 삭제도 롤백. 방문 ID 로 묶이지 않는 표는 기간 안의 것만 지운다 |
@@ -1450,9 +1590,25 @@ HookManager::addAction('hook.context.restore', function (array $context) {
 });
 ```
 
+### 큐 리스너가 받는 인자
+
+큐 리스너는 별도 프로세스라 훅 인자를 `HookArgumentSerializer` 가 표식을 붙여 싣고, 워커가 되살립니다. 아래 다섯 가지와 스칼라·배열(안쪽도 재귀)만 그대로 받습니다.
+
+| 인자 | 표식 | 워커에서 받는 값 |
+|------|------|------------------|
+| Eloquent 모델 | `__hook_model__` | 클래스 + PK 로 DB 다시 조회(소프트 삭제 포함). 하드 삭제된 행은 디스패치 시점 속성 스냅샷으로 만든 메모리 모델(`exists=false`) |
+| 컬렉션 | `__hook_collection__` | 같은 요소의 컬렉션(요소도 재귀) |
+| enum | `__hook_enum__` | 같은 case (backed 는 값, unit 은 이름) |
+| 날짜(Carbon·DateTime 계열) | `__hook_datetime__` | 같은 클래스·마이크로초·시간대 (7.2.0) |
+| 공개 DTO(`App\Contracts\Extension\HookPayloadInterface` 구현) | `__hook_payload__` | `fromHookPayload(toHookPayload())` 로 되살린 같은 클래스 객체 — 안의 모델·enum·DTO 도 재귀 (7.2.2) |
+
+- 그 밖의 객체(Closure·일반 객체)는 `null` 로 바뀌고 경고가 남습니다.
+- `__hook_payload__` 는 클래스가 있고 `HookPayloadInterface` 를 구현할 때만 되살립니다. 없거나 계약 밖 클래스면 객체를 만들지 않고 `null` 입니다.
+- 훅 인자로 내보내는 공개 DTO 는 `HookPayloadInterface` 를 구현합니다 — 구현하지 않으면 동기 리스너는 객체를 받지만 큐 리스너는 `null` 을 받습니다. 코어의 본문 미디어 문맥(`ContentMediaContext`, `core.content_media.*` 훅)과 이커머스 재고 변동 줄(`StockChangeLine`)·마일리지 장부 변동(`MileageBalanceChange`)이 구현합니다. 소유 증명 해시처럼 큐 작업 표에 남으면 안 되는 값은 `toHookPayload()` 에서 뺍니다 — `ContentMediaContext` 의 `guestOwnerHash` 는 큐 리스너에서 `null` 입니다.
+
 ### 주의사항
 
-- 큐 디스패치 시 인자는 `HookArgumentSerializer`로 직렬화됩니다. Eloquent Model은 PK로 변환 후 워커에서 DB 재조회합니다.
+- 큐 디스패치 시 인자는 `HookArgumentSerializer`로 직렬화됩니다. Eloquent Model은 PK로 변환 후 워커에서 DB 재조회합니다. 받는 값 전체는 위 「큐 리스너가 받는 인자」 표를 봅니다.
 - Closure 등 직렬화 불가능한 인자는 null로 대체되므로, 훅 인자로 Closure를 전달하지 마세요.
 - 큐 드라이버가 `database`/`redis`일 때 큐 워커가 미실행이면 작업이 적체됩니다.
 - 요청 단위로 한 번 읽어 들고 있는 메모 서비스(설정·기본값 해석기 등)는 `singleton` 이 아니라 `scoped` 로 등록합니다. 큐 워커는 작업마다 scoped 인스턴스만 비우고 싱글톤은 프로세스가 끝날 때까지 살리므로, 싱글톤이면 워커가 다시 시작할 때까지 옛 값을 씁니다. scoped 로 만들 수 없는 static 캐시는 `Queue::before()` 에서 비웁니다(연결 이름이 `sync` 인 작업은 웹 요청 안에서 돌므로 건너뜁니다).
@@ -1837,7 +1993,7 @@ HookManager::doAction('...payment_completed', $claim, $payment);
 | 템플릿 버전 업데이트 | `core.templates.after_version_update` | `(string $identifier, array $result, array $info)` | 업데이트할 것이 없을 때도 발화 |
 | 템플릿 제거 | `core.templates.after_uninstall` | `(string $identifier, array $info, bool $deleteData)` | `$info` 는 제거 전 캡처 |
 
-- `core.templates.after_update` 는 템플릿 **레코드 수정**(`TemplateService::updateTemplate()`) 훅이다. 템플릿 버전 업데이트를 구독하려면 `after_version_update` 를 쓴다.
+- `core.templates.after_update` 는 템플릿 **레코드 수정**(`TemplateService::updateTemplate()`) 훅이다 — 그 메서드는 7.2.2 부터 사용 중단이라 지금 운영 경로에서는 나지 않는다(아래 「사용 중단 훅」 표). 템플릿 버전 업데이트를 구독하려면 `after_version_update` 를 쓴다.
 - `$info` 는 확장 정보 배열이며 정보를 구할 수 없으면 빈 배열이다(템플릿 활성화는 `['identifier' => ...]`). 리스너는 `$info['version'] ?? null` 처럼 키 부재를 전제로 읽는다.
 - 모듈·플러그인 `$info['permissions']` 는 권한 분류 목록(분류마다 `identifier`·`name`·`permissions[]`)이다. 플러그인은 7.1.0 부터 이 모양이며, 종전에는 권한 선언 전체(`{name, description, categories}`)였다 — 그때 `$info['permissions']['categories']` 를 읽던 리스너는 `$info['permissions']` 를 그대로 읽는다.
 - 직전 훅도 Manager 가 CLI·어드민 UI 공통으로 한 번 발화한다(7.1.0~). 인자는 종전 Service 발화와 같다 — 모듈 `before_install(id)`·`before_activate(id, force)`·`before_deactivate(id, force)`·`before_update(id)`·`before_uninstall(id, deleteData)`, 플러그인 `before_install|activate|deactivate|update(id)`·`before_uninstall(id, deleteData)`, 템플릿 `before_install|activate|deactivate|version_update(id)`·`before_uninstall(id, deleteData)`.
@@ -1853,6 +2009,10 @@ HookManager::doAction('...payment_completed', $claim, $payment);
 - 마이너 버전에서는 공개 훅의 이름을 바꾸거나 지우지 않고, 인자를 빼거나 순서를 바꾸지 않는다. 뒤에 선택 인자를 더하는 것만 허용된다.
 - 바꿔야 하면 **새 이름의 훅을 더하고 옛 훅은 지금 모양 그대로 계속 발화**한다. 옛 훅은 아래 「사용 중단 훅」 표(기본 제공 확장의 훅은 그 확장 문서)와 CHANGELOG 에 대체 이름과 함께 적는다. 제거는 메이저 버전에서만 한다.
 - 같은 훅이 발화처마다 다른 모양으로 나가고 있으면 기존 훅을 "정리" 하지 않는다 — 모양을 이름에 드러낸 새 훅(예: `core.templates.after_list_paginated`, `core.menu.after_update_order_flat`)을 나란히 발화한다.
+- 메뉴 순서 훅(7.2.2): 관리자 메뉴 관리 화면의 순서 저장(`PUT admin/menus/order`)은 `core.menu.before_update_order` 와 `core.menu.after_update_order` 를 **계층 배열**(`parent_menus`·`child_menus`·`moved_items`) 하나로 낸다. `before_update_order` 는 스코프 검사 뒤·저장 전이고 본인인증 정책의 가드 지점이다(정책이 걸리면 428, 순서는 바뀌지 않는다). 종전에는 이 경로에서 before 훅이 나지 않아 정책을 걸어도 통과했다.
+- 모듈·플러그인 설정 훅(7.2.2): `core.module_settings.before_save(식별자, 값)`·`filter_save_data(값, 식별자)` 는 관리자 설정 저장(번들 모듈 컨트롤러)과 `settings:set` 에서 **쓰기 전에** 나고, 필터가 돌려준 값으로 저장한다. `core.{module,plugin}_settings.before_delete_directory`·`after_delete_directory(식별자)` 는 「데이터도 삭제」 제거에서 설정·저장소 폴더를 지우기 전후에 난다(설치 실패 롤백에서는 나지 않는다).
+- 레이아웃 해석 캐시 훅(7.2.2): `core.layout_resolver.before_all_cache_clear(템플릿 id)`·`after_all_cache_clear(템플릿 id, 레이아웃 수)` 는 템플릿 캐시를 비울 때(템플릿 업데이트·활성화·레이아웃 동기화) 함께 난다.
+- 고유 ID 훅: `core.unique_id.before_generate(종류)`·`after_generate(종류, 값)` — 이커머스 주문·상품 번호의 NanoID 채번도 코어 서비스를 지나 이 훅을 낸다(7.2.2).
 - 문서·선언에는 있는데 발화처가 없는 훅은 문서에서 지우기보다 **발화를 만든다**(그 문서를 보고 구독한 확장이 있다). 발화가 불가능하면(예: 브라우저에서 일어나는 흐름) 선언·문서에서 빼고 CHANGELOG 에 확장 개발자 영향으로 적는다.
 - 이름을 옮길 때 액션은 `HookManager::doActionWithLegacyName($new, $old, ...$args)`, 필터는 `applyFiltersWithLegacyName()` 을 쓴다. 옛 이름은 구독자가 있을 때만 발화하고 개명 경고를 한 번 남긴다. **공개 배포본에서 한 번도 발화된 적 없는 옛 이름은 되살리지 않는다**(한 번도 돈 적 없는 코드가 갑자기 돈다).
 
@@ -1892,6 +2052,12 @@ HookManager::doAction('...payment_completed', $claim, $payment);
 | `core.identity.message.resolve_failed` | — | 있음 | 〃 — 정책·목적·기본 문구가 모두 없을 때만 발화하며 알림 쪽 대응 훅은 없다 |
 | `core.templates.before_delete` | `core.templates.before_uninstall` | 있음 | 7.2.0 폐지 예정 — `TemplateService::deleteTemplate()` 안에서만 발화하는데 그 메서드도 폐지 예정이다(코어 안 호출처 없음). 템플릿 제거는 `TemplateManager::uninstallTemplate()` 를 쓰고, 제거 전후는 `core.templates.before_uninstall`·`after_uninstall` 로 구독한다(인자 모양이 다르다: 식별자·데이터 삭제 여부). 메서드와 함께 다음 메이저에서 지운다 |
 | `core.templates.after_delete` | `core.templates.after_uninstall` | 있음 | 〃 |
+| `core.menu.after_update_order_flat` | `core.menu.after_update_order`(계층 배열) | 없음(호출처 없음) | 7.2.2 — ID 목록 경로 `MenuService::updateMenuOrder()` 에서만 나는데 그 메서드를 부르는 곳이 없다(관리자 화면은 계층 경로). 메서드와 함께 deprecated |
+| `core.module_settings.before_reset` · `after_reset` | — | 없음(호출처 없음) | 7.2.2 — 모듈 설정을 기본값으로 되돌리는 기능이 없다(`ModuleSettingsService::reset()` deprecated). 현재 발화하지 않는다 |
+| `core.plugin_settings.before_reset` · `after_reset` | — | 없음(호출처 없음) | 7.2.2 — 〃 (`PluginSettingsService::reset()` deprecated) |
+| `core.templates.before_show` · `after_show` | — | 없음(호출처 없음) | 7.2.2 — 템플릿 상세 조회 경로가 없다(`TemplateService::getTemplateById()` deprecated). 현재 발화하지 않는다 |
+| `core.templates.before_update` · `filter_update_data` · `after_update` | — | 없음(호출처 없음) | 7.2.2 — 템플릿 정보는 매니페스트가 정하고 화면에서 고치지 않는다(`TemplateService::updateTemplate()` deprecated). 현재 발화하지 않는다. 템플릿 **버전** 업데이트는 `core.templates.after_version_update` |
+| `core.identity.runtime_policy_registered` | `core.identity.resolve_policy`(필터) | 없음(호출처 없음) | 7.2.2 — `IdentityPolicyService::registerRuntime()` 을 부르는 곳도, 등록한 정책을 적용하는 경로도 없다. 런타임 정책 조정은 필터로 한다 |
 
 **7.1.0 사용 중단 — 본인인증 메시지 관리 훅 23종** — 본인인증 메시지 전용 관리 기능이 알림 정의(`category = identity`)로 합쳐졌다.
 옛 이름은 **본인인증 분류의 정의·템플릿을 다룰 때만** 새 알림 훅과 같은 시점·같은 인자 개수로 계속 발화한다(공개 배포 발화 이력 있음,

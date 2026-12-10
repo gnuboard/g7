@@ -62,6 +62,8 @@ interface LayoutVersionRepositoryInterface
      * @return TemplateLayoutVersion 복원 후 생성된 새 버전 모델
      *
      * @throws ModelNotFoundException 버전을 찾을 수 없는 경우
+     *
+     * @deprecated 7.2.2 — LayoutService::restoreVersion() 을 쓴다. 7.3.0 에서 제거
      */
     public function restoreVersion(int $layoutId, int $versionId): TemplateLayoutVersion;
 
@@ -87,4 +89,15 @@ interface LayoutVersionRepositoryInterface
      * @return int 갱신된 버전 수
      */
     public function recalculateAllChangeSummaries(): int;
+
+    /**
+     * 레이아웃 행들의 버전 이력을 지웁니다.
+     *
+     * 레이아웃 행을 영구 삭제하는 Service 가 본 행을 지우기 전에 부른다 — DB CASCADE 는 안전망일 뿐
+     * 삭제 경로가 기대지 않는다. 500개씩 나눠 지운다.
+     *
+     * @param  array<int, int>  $layoutIds  레이아웃 ID 목록 (빈 값·0 은 건너뛴다)
+     * @return int 지운 버전 행 수
+     */
+    public function deleteByLayoutIds(array $layoutIds): int;
 }

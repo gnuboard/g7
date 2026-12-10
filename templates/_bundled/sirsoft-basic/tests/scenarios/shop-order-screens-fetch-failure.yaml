@@ -1,0 +1,29 @@
+feature: 주문 완료·신청 상세·비회원 주문 상세·비회원 신청 상세 — 본문 데이터 받기 실패는 본문 오류 화면으로 연다
+
+description: |
+  주문 완료(layouts/shop/order_complete — 데이터소스 orderData), 신청 상세(layouts/mypage/claims/show — claim),
+  비회원 주문 상세(layouts/shop/guest_order_show — order), 비회원 신청 상세(layouts/shop/guest_claim_show — claim)의 본문 데이터소스에는 401·404 갈래만 있어, 서버 오류(5xx) 응답에서는
+  오류 안내 없이 제목만 있는 빈 뼈대가 남았다(비회원 주문 상세는 빈 값 위에 신청 버튼까지 보였다).
+  회원 주문 상세(layouts/mypage/orders/show)와 같은 `errorHandling.default` 를 둔다 — 처음 받기 실패는 본문 오류 화면
+  (showErrorPage, 실제 상태 코드), 받아 둔 값을 다시 받다가 난 실패(`error.refetch`)는 화면을 그대로 두고 알리기만 한다.
+  401·404 의 기존 처리(안내 후 이동, 없는 신청서 오류 화면)는 그대로다.
+
+# axis 의미:
+#   screen  — 주문 완료 / 신청 상세 / 비회원 주문 상세 / 비회원 신청 상세
+#   failure — 처음 받기의 서버 오류 / 다시 받기 실패 / 기존 갈래가 있는 상태(401·404)
+axes:
+  screen: [order_complete, claim_show, guest_order_show, guest_claim_show]
+  failure: [first_fetch_server_error, refetch, known_status]
+
+effects:
+  - first_fetch_server_error_shows_body_error_page   # 처음 받기 5xx → showErrorPage(errorCode=실제 상태, target=content) 1회
+  - refetch_failure_keeps_screen_and_notifies        # error.refetch 갈래는 토스트 — 받아 둔 화면을 지우지 않는다
+  - known_status_handling_unchanged                  # 401·404 는 default 로 넘어가지 않고 자기 갈래로 간다
+
+test_files:
+  - templates/_bundled/sirsoft-basic/src/__tests__/layouts/shop-order-screens-fetch-failure.test.tsx
+
+validation:
+  note: |
+    실제 엔진 데이터소스 오류 경로(DataSourceManager → 오류 처리기 → ActionDispatcher)로 판정한다. 서버 오류 응답은
+    브라우저 시나리오 시드로 세울 수 없어 요청 가로채기 실측(본문 요청만 500 으로 바꿔 오류 화면 제목·버튼 부재 확인)으로 확인한다.

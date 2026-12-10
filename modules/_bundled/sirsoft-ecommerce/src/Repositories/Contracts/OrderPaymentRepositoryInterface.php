@@ -4,6 +4,7 @@ namespace Modules\Sirsoft\Ecommerce\Repositories\Contracts;
 
 use Modules\Sirsoft\Ecommerce\Enums\CashReceiptIdentifierType;
 use Modules\Sirsoft\Ecommerce\Enums\CashReceiptType;
+use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderCashReceipt;
 use Modules\Sirsoft\Ecommerce\Models\OrderPayment;
 
@@ -127,4 +128,76 @@ interface OrderPaymentRepositoryInterface
      * @return bool 이미 PAID 로 저장된 거래이면 true
      */
     public function isTransactionPaid(?string $transactionId): bool;
+
+    /**
+     * 결제 행을 질의 갱신(모델 이벤트 없음, 배열은 모델 캐스트와 같은 JSON)으로 바꿉니다 — 관계 빌더 갱신과 같은 경로.
+     *
+     * 결제사 플러그인 공개 계약(가상계좌 발급 기록 등)이 부른다. 수정 시각은 Eloquent 질의 갱신 규칙대로 갱신된다.
+     *
+     * @param  int  $paymentId  결제 행 id
+     * @param  array<string, mixed>  $attributes  컬럼 => 값
+     * @return void 반환값 없음
+     */
+    public function updatePaymentColumns(int $paymentId, array $attributes): void;
+
+    /**
+     * 결제 meta 를 유니코드 비이스케이프 JSON 원문으로 씁니다. (모델 이벤트 없음)
+     *
+     * @param  int  $paymentId  결제 행 id
+     * @param  array<string, mixed>  $meta  meta
+     * @param  bool  $touch  수정 시각을 갱신할지
+     * @return void 반환값 없음
+     */
+    public function writeUnescapedPaymentMeta(int $paymentId, array $meta, bool $touch): void;
+
+    /**
+     * 주문에 딸린 결제 행의 칸을 모델 이벤트·수정 시각 갱신 없이 덮어씁니다. (개인정보 보유기간 처리)
+     *
+     * 파기는 행의 변경이 아니라서 수정 시각을 건드리지 않는다. 무엇을 지울지는 호출한 서비스가 정한다.
+     *
+     * @param  int  $orderId  주문 ID
+     * @param  array<string, mixed>  $values  컬럼 => 값
+     * @return int 갱신된 행 수
+     */
+    public function updateColumnsQuietlyByOrderId(int $orderId, array $values): int;
+
+    /**
+     * 주문에 딸린 결제 행을 모두 삭제합니다. (개인정보 보유기간 삭제 — DB CASCADE 에 기대지 않는 명시 삭제)
+     *
+     * 현금영수증 이력이 결제를 참조하므로 호출자는 현금영수증 이력을 먼저 지운다. 모델 이벤트는 발행하지 않는다(질의 삭제).
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function deleteByOrderId(int $orderId): int;
+
+    /**
+     * 결제 행을 모델 저장(변경분만, 모델 이벤트 발생)으로 갱신합니다.
+     *
+     * 결제사 플러그인 공개 계약(결제 완료·실패·meta 갱신 등)이 부른다.
+     *
+     * @param  OrderPayment  $payment  결제 행
+     * @param  array<string, mixed>  $attributes  컬럼 => 값
+     * @return void 반환값 없음
+     */
+    public function updatePayment(OrderPayment $payment, array $attributes): void;
+
+    /**
+     * 결제 행 속성을 그대로 채워 저장합니다(fillable 무시, null 도 기록, 모델 이벤트 발생).
+     *
+     * @param  OrderPayment  $payment  결제 행
+     * @param  array<string, mixed>  $attributes  컬럼 => 값
+     * @return void 반환값 없음
+     */
+    public function forceSavePayment(OrderPayment $payment, array $attributes): void;
+
+    /**
+     * 주문에 결제사 샘플 결제 행이 없으면 팩토리로 만듭니다(개발 환경 전용 — API 문서 실측 샘플).
+     *
+     * @param  Order  $order  주문
+     * @param  string  $provider  결제사 id
+     * @param  array<string, mixed>  $attributes  결제 행 값
+     * @return void 반환값 없음
+     */
+    public function ensureSamplePayment(Order $order, string $provider, array $attributes): void;
 }

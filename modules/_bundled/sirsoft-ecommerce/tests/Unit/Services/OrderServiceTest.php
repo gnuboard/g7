@@ -5,8 +5,6 @@ namespace Modules\Sirsoft\Ecommerce\Tests\Unit\Services;
 use App\Extension\HookManager;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Queue;
 use Mockery;
 use Mockery\MockInterface;
@@ -16,13 +14,18 @@ use Modules\Sirsoft\Ecommerce\DTO\ManualPaidTransition;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderPayment;
+use Modules\Sirsoft\Ecommerce\Models\OrderShipping;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderOptionRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderPaymentRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderShippingRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\UserAddressRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Services\ClaimAttachmentService;
 use Modules\Sirsoft\Ecommerce\Services\OrderProcessingService;
 use Modules\Sirsoft\Ecommerce\Services\OrderService;
 use Modules\Sirsoft\Ecommerce\Services\StockService;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * 주문 서비스 Unit 테스트
@@ -41,7 +44,9 @@ class OrderServiceTest extends ModuleTestCase
     protected $mockProcessing;
 
     /**
-     * 주문 리포지토리 목과 실제 재고·첨부 서비스를 주입해 주문 서비스를 준비하고, 옵션 상태 동기화 전후 조회와 신청 상품 행 정리 호출은 기본 허용으로 둔다.
+     * 주문 리포지토리 목과 실제 재고·첨부 서비스를 주입해 주문 서비스를 준비하고, 옵션 상태 동기화 전후 조회는 기본 허용으로 둔다.
+     *
+     * 주문 삭제의 신청 상품 행 정리는 주문 저장소가 아니라 각 상품 행 저장소(실제 구현)가 맡는다.
      *
      * @return void 반환값 없음
      */
@@ -53,10 +58,8 @@ class OrderServiceTest extends ModuleTestCase
         Queue::fake();
 
         $this->mockRepository = Mockery::mock(OrderRepositoryInterface::class);
-        // 상품 상태 동기화의 전/후 읽기와 주문 삭제의 신청 상품 행 정리는 각 테스트가 따로
-        // 단언하지 않는 한 허용만 한다(전/후 없음 → 동기화 훅 미발행).
+        // 상품 상태 동기화의 전/후 읽기는 각 테스트가 따로 단언하지 않는 한 허용만 한다(전/후 없음 → 동기화 훅 미발행).
         $this->mockRepository->shouldReceive('collectOptionStatusSyncChanges')->andReturn([])->byDefault();
-        $this->mockRepository->shouldReceive('deleteClaimItemRows')->andReturn(0)->byDefault();
         $mockUserAddressRepository = Mockery::mock(UserAddressRepositoryInterface::class);
 
         // 수동 결제 처리 세 항목(Q13)은 잠근 주문 행을 DB 에서 다시 읽는다 — 저장소를 목으로 둔 이 단위
@@ -467,7 +470,9 @@ class OrderServiceTest extends ModuleTestCase
     // ========================================
 
     /**
-     * 주문 삭제가 세금계산서·배송·주소·결제·주문옵션 관계를 각각 한 번씩 지운 뒤 리포지토리 삭제 결과(true)를 돌려주는지 확인한다.
+     * 주문 삭제가 세금계산서·배송·주소·결제·주문옵션 행을 각 리포지토리로 한 번씩 지운 뒤 리포지토리 삭제 결과(true)를 돌려주는지 확인한다.
+     *
+     * 세금계산서·배송지는 전용 리포지토리가 없어 주문 리포지토리가, 나머지는 각 전용 리포지토리가 지운다.
      *
      * @scenario area=delete
      *
@@ -477,31 +482,28 @@ class OrderServiceTest extends ModuleTestCase
      */
     public function test_delete_removes_order(): void
     {
-        // Given: 주문 존재 (관계 메서드 mock)
+        // Given: 주문 존재
         $order = Mockery::mock(Order::class)->makePartial();
         $order->shouldReceive('getAttribute')->with('id')->andReturn(1);
         $order->shouldReceive('getAttribute')->with('order_number')->andReturn('ORD-001');
 
-        // 관계 삭제 mock (반환 타입 일치 필수)
-        $mockTaxInvoices = Mockery::mock(HasMany::class);
-        $mockTaxInvoices->shouldReceive('delete')->once();
-        $order->shouldReceive('taxInvoices')->once()->andReturn($mockTaxInvoices);
+        // 전용 리포지토리가 없는 표는 주문 리포지토리가 지운다
+        $this->mockRepository->shouldReceive('deleteTaxInvoicesByOrderId')->with(1)->once()->andReturn(0);
+        $this->mockRepository->shouldReceive('deleteAddressesByOrderId')->with(1)->once()->andReturn(0);
 
-        $mockShippings = Mockery::mock(HasMany::class);
-        $mockShippings->shouldReceive('delete')->once();
-        $order->shouldReceive('shippings')->once()->andReturn($mockShippings);
+        // 전용 리포지토리 삭제 mock
+        $mockShippings = Mockery::mock(OrderShippingRepositoryInterface::class);
+        $mockShippings->shouldReceive('deleteByOrderId')->with(1)->once()->andReturn(0);
+        $this->app->instance(OrderShippingRepositoryInterface::class, $mockShippings);
 
-        $mockAddresses = Mockery::mock(HasMany::class);
-        $mockAddresses->shouldReceive('delete')->once();
-        $order->shouldReceive('addresses')->once()->andReturn($mockAddresses);
+        $mockPayments = Mockery::mock(OrderPaymentRepositoryInterface::class);
+        $mockPayments->shouldReceive('deleteByOrderId')->with(1)->once()->andReturn(0);
+        $this->app->instance(OrderPaymentRepositoryInterface::class, $mockPayments);
 
-        $mockPayment = Mockery::mock(HasOne::class);
-        $mockPayment->shouldReceive('delete')->once();
-        $order->shouldReceive('payment')->once()->andReturn($mockPayment);
-
-        $mockOptions = Mockery::mock(HasMany::class);
-        $mockOptions->shouldReceive('delete')->once();
-        $order->shouldReceive('options')->once()->andReturn($mockOptions);
+        $mockOptions = Mockery::mock(OrderOptionRepositoryInterface::class);
+        $mockOptions->shouldReceive('getIdsByOrderId')->with(1)->andReturn([]);
+        $mockOptions->shouldReceive('deleteByOrderId')->with(1)->once()->andReturn(0);
+        $this->app->instance(OrderOptionRepositoryInterface::class, $mockOptions);
 
         $this->mockRepository
             ->shouldReceive('delete')
@@ -525,7 +527,7 @@ class OrderServiceTest extends ModuleTestCase
      *
      * @scenario area=bulk
      *
-     * @effects bulk_status_update_syncs_options_and_counts
+     * @effects bulk_status_update_syncs_options_and_counts, bulk_update_fires_status_and_shipping_hooks_separately
      *
      * @return void 반환값 없음
      */
@@ -568,19 +570,62 @@ class OrderServiceTest extends ModuleTestCase
             ->andReturn(new Collection);
 
         // When: bulkUpdate 호출
-        $result = $this->service->bulkUpdate($data);
+        $fired = $this->captureBulkHooks(fn () => $this->service->bulkUpdate($data), $result);
 
         // Then: 처리된 개수 반환
         $this->assertEquals(3, $result['updated_count']);
         $this->assertEquals(3, $result['requested_count']);
+
+        // 상태 일괄 훅만 난다 — before(ids, 상태)·after(ids, 상태 건수, 스냅샷) (1.4.2)
+        $this->assertSame([[$ids, 'payment_complete']], $fired['sirsoft-ecommerce.order.before_bulk_status_update']);
+        $this->assertSame([[$ids, 3, []]], $fired['sirsoft-ecommerce.order.after_bulk_status_update']);
+        $this->assertSame([], $fired['sirsoft-ecommerce.order.before_bulk_shipping_update']);
+        $this->assertSame([], $fired['sirsoft-ecommerce.order.after_bulk_shipping_update']);
     }
 
     /**
-     * 일괄 배송정보 변경이 택배사·송장번호를 리포지토리에 넘기고 스코프 재적용 조회를 한 번만 한 뒤 처리 건수를 돌려주는지 확인한다.
+     * 일괄 상태·송장 전용 훅을 잡아 실행합니다.
+     *
+     * @param  callable  $run  실행할 작업
+     * @param  mixed  $result  작업 결과 (참조로 받음)
+     * @return array<string, array<int, array<int, mixed>>> 훅 이름 => 발화 인자 목록
+     */
+    private function captureBulkHooks(callable $run, mixed &$result): array
+    {
+        $hooks = [
+            'sirsoft-ecommerce.order.before_bulk_status_update',
+            'sirsoft-ecommerce.order.after_bulk_status_update',
+            'sirsoft-ecommerce.order.before_bulk_shipping_update',
+            'sirsoft-ecommerce.order.after_bulk_shipping_update',
+        ];
+        $fired = array_fill_keys($hooks, []);
+        $callbacks = [];
+        foreach ($hooks as $hook) {
+            $callbacks[$hook] = function (...$args) use (&$fired, $hook) {
+                $fired[$hook][] = $args;
+            };
+            HookManager::addAction($hook, $callbacks[$hook]);
+        }
+
+        try {
+            $result = $run();
+        } finally {
+            foreach ($callbacks as $hook => $callback) {
+                HookManager::removeAction($hook, $callback);
+            }
+        }
+
+        return $fired;
+    }
+
+    /**
+     * 일괄 배송정보 변경이 택배사·송장번호를 배송 리포지토리에 넘기고 스코프 재적용 조회를 한 번만 한 뒤 처리 건수를 돌려주는지 확인한다.
+     *
+     * 주문 조회는 주문 리포지토리, 배송 행 쓰기는 배송 리포지토리가 한다(리포지토리는 자기 모델만 쓴다).
      *
      * @scenario area=bulk
      *
-     * @effects bulk_shipping_update_delegates_carrier_and_tracking
+     * @effects bulk_shipping_update_delegates_carrier_and_tracking, bulk_update_fires_status_and_shipping_hooks_separately
      *
      * @return void 반환값 없음
      */
@@ -601,11 +646,32 @@ class OrderServiceTest extends ModuleTestCase
             ->once()
             ->andReturn([]);
 
+        // 배송 행이 하나씩 있는 주문 두 건 — 기존 배송 행을 갱신하는 갈래
+        $orders = new Collection(array_map(function (int $id) {
+            $order = (new Order)->forceFill(['id' => $id]);
+            $order->setRelation('shippings', new Collection([new OrderShipping]));
+            $order->setRelation('options', new Collection);
+
+            return $order;
+        }, $ids));
+
         $this->mockRepository
-            ->shouldReceive('bulkUpdateShipping')
-            ->with($ids, 1, '123456789012')
+            ->shouldReceive('getWithShippingsAndOptionsByIds')
+            ->with($ids)
             ->once()
-            ->andReturn(2);
+            ->andReturn($orders);
+
+        $mockShippingRepository = Mockery::mock(OrderShippingRepositoryInterface::class);
+        $mockShippingRepository
+            ->shouldReceive('updateRow')
+            ->with(Mockery::type(OrderShipping::class), Mockery::on(fn (array $updates) => $updates['carrier_id'] === 1
+                && $updates['tracking_number'] === '123456789012'
+                && $updates['shipping_status'] === 'shipped'
+                && isset($updates['shipped_at'])))
+            ->twice()
+            ->andReturn(true);
+        $mockShippingRepository->shouldNotReceive('create');
+        $this->app->instance(OrderShippingRepositoryInterface::class, $mockShippingRepository);
 
         // 서비스 진입부의 스코프 재적용 조회 — 일괄 라우트는 라우트 모델이 없어
         // PermissionMiddleware 의 스코프 검사가 스킵되므로 서비스가 재적용한다.
@@ -615,10 +681,81 @@ class OrderServiceTest extends ModuleTestCase
             ->andReturn(new Collection);
 
         // When: bulkUpdate 호출
-        $result = $this->service->bulkUpdate($data);
+        $fired = $this->captureBulkHooks(fn () => $this->service->bulkUpdate($data), $result);
 
         // Then: 처리된 개수 반환
         $this->assertEquals(2, $result['updated_count']);
+
+        // 송장 일괄 훅만 난다 — before(ids, 택배사·송장)·after(ids, 송장 건수, 스냅샷) (1.4.2)
+        $this->assertSame([[$ids, ['carrier_id' => 1, 'tracking_number' => '123456789012']]], $fired['sirsoft-ecommerce.order.before_bulk_shipping_update']);
+        $this->assertSame([[$ids, 2, []]], $fired['sirsoft-ecommerce.order.after_bulk_shipping_update']);
+        $this->assertSame([], $fired['sirsoft-ecommerce.order.before_bulk_status_update']);
+        $this->assertSame([], $fired['sirsoft-ecommerce.order.after_bulk_status_update'], '상태 값이 없으면 상태 일괄 after 훅도 없다');
+    }
+
+    /**
+     * 상태 건수와 송장 건수의 크기 관계 두 가지 — 한쪽이 크면 합계(둘 중 큰 수)와 같아져 그쪽 건수를 따로 셌는지 가려지지 않는다.
+     *
+     * @return array<string, array{0: int, 1: int}> [상태 변경 건수, 기대 전체 건수]
+     */
+    public static function statusAndShippingCountProvider(): array
+    {
+        return [
+            '상태 3건 > 송장 2건' => [3, 3],
+            '상태 1건 < 송장 2건' => [1, 2],
+        ];
+    }
+
+    /**
+     * 상태와 송장을 한 요청에 함께 바꾸면 두 일괄 훅이 각자의 건수를 받는다 — 송장은 배송 행이 있는 주문 2건.
+     * 상태 건수가 송장보다 큰 경우와 작은 경우를 모두 돌려, 어느 훅이든 전체 건수(둘 중 큰 수)를 받으면 red 가 된다.
+     *
+     * @scenario area=bulk
+     *
+     * @effects bulk_update_fires_status_and_shipping_hooks_separately
+     *
+     * @param  int  $statusCount  상태를 바꾼 주문 수
+     * @param  int  $expectedTotal  응답의 전체 건수(상태·송장 중 큰 수)
+     * @return void 반환값 없음
+     */
+    #[DataProvider('statusAndShippingCountProvider')]
+    public function test_bulk_update_with_status_and_shipping_counts_each_separately(int $statusCount, int $expectedTotal): void
+    {
+        $ids = [1, 2, 3];
+        $data = [
+            'ids' => $ids,
+            'order_status' => 'payment_complete',
+            'carrier_id' => 1,
+            'tracking_number' => '123456789012',
+        ];
+
+        $this->mockRepository->shouldReceive('getSnapshotsByIds')->with($ids)->once()->andReturn([]);
+        $this->mockRepository->shouldReceive('bulkUpdateStatus')->with($ids, 'payment_complete')->once()->andReturn($statusCount);
+        $this->mockRepository->shouldReceive('bulkUpdateOptionStatus')->with($ids, 'payment_complete')->once()->andReturn(5);
+        $this->mockRepository->shouldReceive('findByIdsKeyed')->with($ids)->twice()->andReturn(new Collection);
+
+        // 송장은 찾은 주문 두 건에만 쓴다 — 세 번째 주문은 조회되지 않는다
+        $orders = new Collection(array_map(function (int $id) {
+            $order = (new Order)->forceFill(['id' => $id]);
+            $order->setRelation('shippings', new Collection([new OrderShipping]));
+            $order->setRelation('options', new Collection);
+
+            return $order;
+        }, [1, 2]));
+        $this->mockRepository->shouldReceive('getWithShippingsAndOptionsByIds')->with($ids)->once()->andReturn($orders);
+
+        $mockShippingRepository = Mockery::mock(OrderShippingRepositoryInterface::class);
+        $mockShippingRepository->shouldReceive('updateRow')->twice()->andReturn(true);
+        $mockShippingRepository->shouldNotReceive('create');
+        $this->app->instance(OrderShippingRepositoryInterface::class, $mockShippingRepository);
+
+        $fired = $this->captureBulkHooks(fn () => $this->service->bulkUpdate($data), $result);
+
+        $this->assertEquals($expectedTotal, $result['updated_count']);
+        $this->assertSame([[$ids, $statusCount, []]], $fired['sirsoft-ecommerce.order.after_bulk_status_update'], '상태 훅 = 상태 건수');
+        $this->assertSame([[$ids, 2, []]], $fired['sirsoft-ecommerce.order.after_bulk_shipping_update'], '송장 훅 = 송장 건수');
+        $this->assertCount(1, $fired['sirsoft-ecommerce.order.before_bulk_status_update']);
+        $this->assertCount(1, $fired['sirsoft-ecommerce.order.before_bulk_shipping_update']);
     }
 
     // ========================================

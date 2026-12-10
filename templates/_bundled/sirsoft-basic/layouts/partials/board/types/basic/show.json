@@ -187,7 +187,7 @@
                                             "props": {
                                                 "className": "text-2xl font-bold text-gray-900 dark:text-white min-w-0 wrap-anywhere"
                                             },
-                                            "text": "{{post?.data?.title ?? ''}}"
+                                            "text": "{{raw:post?.data?.title ?? ''}}"
                                         },
                                         {
                                             "comment": "확장 자리 — 확장이 제목 옆에 배지를 붙인다(공개 #149). 이 파일은 게시판 유형 세 갈래에 include 되므로 data-ref 로 지목하면 basic 에만 닿는다 — 이 확장점은 세 갈래 모두에 들어간다",
@@ -246,6 +246,7 @@
                                         {
                                             "type": "composite",
                                             "name": "Avatar",
+                                            "if": "{{_global.settings?.member?.avatar_icon_enabled !== false}}",
                                             "props": {
                                                 "author": "{{post?.data?.author}}",
                                                 "size": "md"
@@ -444,7 +445,7 @@
                                         "href": "/board/{{route.slug}}/{{post?.data?.parent?.id ?? ''}}",
                                         "className": "min-w-0 wrap-anywhere font-bold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
                                     },
-                                    "text": "{{post?.data?.parent?.title ?? ''}}"
+                                    "text": "{{raw:post?.data?.parent?.title ?? ''}}"
                                 },
                                 {
                                     "comment": "삭제됨 배지",
@@ -493,6 +494,7 @@
                                     "name": "html_content",
                                     "if": "{{post?.data?.parent?.status !== 'blinded' && !(post?.data?.parent?.is_secret && post?.data?.parent?.content === null)}}",
                                     "props": {
+                                        "ugcLinks": true,
                                         "content": "{{post?.data?.parent?.content ?? ''}}",
                                         "isHtml": "{{(post?.data?.parent?.content_mode ?? 'text') === 'html'}}",
                                         "className": "{{_local?.parentContentExpanded ? 'prose dark:prose-invert max-w-none' : '[&_img]:!hidden [&_table]:!hidden'}}"
@@ -502,6 +504,7 @@
                                             "type": "composite",
                                             "name": "HtmlContent",
                                             "props": {
+                                                "ugcLinks": true,
                                                 "content": "{{post?.data?.parent?.content ?? ''}}",
                                                 "isHtml": "{{(post?.data?.parent?.content_mode ?? 'text') === 'html'}}",
                                                 "className": "{{_local?.parentContentExpanded ? 'prose dark:prose-invert max-w-none' : '[&_img]:!hidden [&_table]:!hidden'}}"
@@ -684,6 +687,7 @@
                                     "type": "extension_point",
                                     "name": "html_content",
                                     "props": {
+                                        "ugcLinks": true,
                                         "content": "{{post?.data?.content ?? ''}}",
                                         "isHtml": "{{(post?.data?.content_mode ?? 'text') === 'html'}}",
                                         "className": "prose dark:prose-invert max-w-none"
@@ -693,6 +697,7 @@
                                             "type": "composite",
                                             "name": "HtmlContent",
                                             "props": {
+                                                "ugcLinks": true,
                                                 "content": "{{post?.data?.content ?? ''}}",
                                                 "isHtml": "{{(post?.data?.content_mode ?? 'text') === 'html'}}",
                                                 "className": "prose dark:prose-invert max-w-none"
@@ -1119,6 +1124,7 @@
                             "name": "html_content",
                             "if": "{{post?.data?.status !== 'blinded' && post?.data?.content !== null}}",
                             "props": {
+                                "ugcLinks": true,
                                 "content": "{{post?.data?.content ?? ''}}",
                                 "isHtml": "{{(post?.data?.content_mode ?? 'text') === 'html'}}",
                                 "className": "prose dark:prose-invert max-w-none mb-6"
@@ -1128,14 +1134,64 @@
                                     "type": "composite",
                                     "name": "HtmlContent",
                                     "props": {
+                                        "ugcLinks": true,
                                         "content": "{{post?.data?.content ?? ''}}",
                                         "isHtml": "{{(post?.data?.content_mode ?? 'text') === 'html'}}",
                                         "className": "prose dark:prose-invert max-w-none mb-6"
                                     }
                                 }
                             ]
+                        },
+                        {
+                            "comment": "글쓴이 서명 — 본문 아래·버튼 줄 위. 실릴지 말지는 서버가 정한다(게시판 설정,\n          회원 항목 signature 활성, 회원 글, 본문을 볼 수 있는 상태 넷 모두). 화면은 키가 있을 때만 그린다.\n          줄바꿈만 살리고 그 밖의 서식은 글자로 보인다 — 서명에 HTML 을 허용하지 않는다.",
+                            "id": "post_author_signature",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{!!post?.data?.author?.signature}}",
+                            "props": {
+                                "className": "whitespace-pre-line text-sm text-muted border-t border-gray-200 dark:border-gray-700 pt-4 mt-6"
+                            },
+                            "text": "{{post.data.author.signature}}"
+                        },
+                        {
+                            "comment": "글쓴이 IP — 본문(서명까지) 아래 **오른쪽 끝**이다. 국내 게시판이 글 머리 메타 줄이 아니라\n          본문 끝 오른쪽에 IP 를 두는 관례를 따른다(2026-12-05 결정). 값이 있을 때만 그리고, 보일지 말지와\n          어디까지 가릴지는 서버가 정한다(게시판 설정·대상·관리 권한) — 화면은 받은 글자를 그대로 보인다.",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{!!post?.data?.ip_address}}",
+                            "props": {
+                                "className": "flex justify-end mt-4"
+                            },
+                            "children": [
+                                {
+                                    "id": "post_ip_address",
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "flex items-center gap-1 text-xs text-muted"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "location-dot",
+                                                "size": "xs"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "{{post.data.ip_address}}"
+                                        }
+                                    ]
+                                }
+                            ]
                         }
                     ]
+                },
+                {
+                    "comment": "링크 — 노출 조건(링크 사용·잠금)은 조각의 루트가 들고 있다",
+                    "partial": "partials/board/show/_post_links.json"
                 },
                 {
                     "comment": "게시글 하단 바 — 반응(추천/비추천) 영역과 액션 버튼(답변/신고/수정/삭제)을 한 줄에 좌우로 배치. 반응은 왼쪽, 액션은 오른쪽. 휴대폰 폭에서는 두 묶음을 풀어(contents) 단추가 한 흐름으로 이어 채우게 한다 — 묶음마다 줄을 따로 써 3줄이 되던 것을 2줄로. 둘 중 하나만 표시될 때도 justify-between 으로 정렬 유지. 둘 다 없으면 바 자체 미노출.",
@@ -1610,7 +1666,7 @@
                                     "comment": "수정 버튼 ((회원 권한 && 본인 글) || 비회원 글 || manager 권한) && 삭제되지 않은 글",
                                     "type": "basic",
                                     "name": "A",
-                                    "if": "{{!post?.data?.deleted_at && ((post?.data?.is_author && post?.data?.abilities?.can_write) || post?.data?.is_guest_post || post?.data?.abilities?.can_manage)}}",
+                                    "if": "{{!post?.data?.deleted_at && post?.data?.status !== 'blinded' && (post?.data?.abilities?.can_manage || !((post?.data?.board?.comment_lock_modify_count ?? 0) > 0 && (post?.data?.comment_count ?? 0) >= (post?.data?.board?.comment_lock_modify_count ?? 0))) && ((post?.data?.is_author && post?.data?.abilities?.can_write) || post?.data?.is_guest_post || post?.data?.abilities?.can_manage)}}",
                                     "actions": [
                                         {
                                             "comment": "비회원/회원 모두 form.json에서 비밀번호 검증 처리",
@@ -1647,7 +1703,7 @@
                                     "comment": "삭제 버튼 ((회원 권한 && 본인 글) || 비회원 글 || manager 권한) && 삭제되지 않은 글",
                                     "type": "basic",
                                     "name": "Button",
-                                    "if": "{{!post?.data?.deleted_at && ((post?.data?.is_author && post?.data?.abilities?.can_write) || post?.data?.is_guest_post || post?.data?.abilities?.can_manage)}}",
+                                    "if": "{{!post?.data?.deleted_at && post?.data?.status !== 'blinded' && (post?.data?.abilities?.can_manage || !((post?.data?.board?.comment_lock_delete_count ?? 0) > 0 && (post?.data?.comment_count ?? 0) >= (post?.data?.board?.comment_lock_delete_count ?? 0))) && ((post?.data?.is_author && post?.data?.abilities?.can_write) || post?.data?.is_guest_post || post?.data?.abilities?.can_manage)}}",
                                     "actions": [
                                         {
                                             "type": "click",
@@ -1692,6 +1748,17 @@
                                             "text": "$t:common.delete"
                                         }
                                     ]
+                                },
+                                {
+                                    "comment": "댓글 수 잠금 안내 — 수정·삭제 버튼이 사라진 자리에 사유를 적는다. 버튼만 없어지면\n            글쓴이는 「왜 못 고치는지」를 알 수 없다. 관리 권한자는 제한을 받지 않으므로 보이지 않는다.",
+                                    "id": "post_comment_lock_notice",
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{!post?.data?.deleted_at && post?.data?.status !== 'blinded' && !post?.data?.abilities?.can_manage && ((post?.data?.is_author && post?.data?.abilities?.can_write) || post?.data?.is_guest_post) && (((post?.data?.board?.comment_lock_modify_count ?? 0) > 0 && (post?.data?.comment_count ?? 0) >= (post?.data?.board?.comment_lock_modify_count ?? 0)) || ((post?.data?.board?.comment_lock_delete_count ?? 0) > 0 && (post?.data?.comment_count ?? 0) >= (post?.data?.board?.comment_lock_delete_count ?? 0)))}}",
+                                    "props": {
+                                        "className": "px-2 py-2 text-sm text-muted"
+                                    },
+                                    "text": "$t:board.post.comment_lock_notice|count={{post?.data?.comment_count ?? 0}}"
                                 }
                             ]
                         }
@@ -1763,6 +1830,10 @@
                     "partial": "partials/board/show/_reply_section.json"
                 }
             ]
+        },
+        {
+            "comment": "글 보기 아래 목록 — 댓글·답변글보다 **아래**, 화면 맨 끝이다(제품 결정).",
+            "partial": "partials/board/show/_sibling_list.json"
         }
     ]
 }

@@ -164,6 +164,13 @@
                 <p class="g7pp-form-hint">$t:sirsoft-popup.settings.fields.public_cache_minutes.hint</p>
                 <p data-if="{{_local.errors?.public_cache_minutes}}" class="g7pp-form-error">{{_local.errors?.public_cache_minutes?.[0] ?? ''}}</p>
               </div>
+              <!-- 클릭 중복 판정 시간 — 같은 사람이 이 시간 안에 같은 팝업 링크를 다시 눌러도 한 번으로 센다. 비우면 기본 30분 -->
+              <div data-ref="field_click_dedupe_minutes">
+                <label class="g7pp-form-label" htmlFor="popup_click_dedupe_minutes">$t:sirsoft-popup.settings.fields.click_dedupe_minutes.label</label>
+                <input type="number" id="popup_click_dedupe_minutes" name="click_dedupe_minutes" :min="1" :max="1440" class="g7pp-input gpp:w-32" disabled="{{_computed.isPluginReadOnly}}"/>
+                <p class="g7pp-form-hint">$t:sirsoft-popup.settings.fields.click_dedupe_minutes.hint</p>
+                <p data-if="{{_local.errors?.click_dedupe_minutes}}" class="g7pp-form-error">{{_local.errors?.click_dedupe_minutes?.[0] ?? ''}}</p>
+              </div>
             </div>
           </section>
           <!-- 저장소 — 팝업 이미지를 둘 공개 자산 디스크. 선택지는 설정 응답에 서버가 붙인 카탈로그다(코어 설정 API 를 교차 조회하지 않는다) -->

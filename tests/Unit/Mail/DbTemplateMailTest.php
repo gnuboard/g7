@@ -5,6 +5,7 @@ namespace Tests\Unit\Mail;
 use App\Enums\ExtensionOwnerType;
 use App\Extension\HookManager;
 use App\Mail\DbTemplateMail;
+use Illuminate\Contracts\Mail\Mailer;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -15,12 +16,22 @@ use Tests\TestCase;
  */
 class DbTemplateMailTest extends TestCase
 {
+    /**
+     * 테스트 준비
+     *
+     * @return void 반환값 없음
+     */
     protected function setUp(): void
     {
         parent::setUp();
         HookManager::resetAll();
     }
 
+    /**
+     * 테스트 정리
+     *
+     * @return void 반환값 없음
+     */
     protected function tearDown(): void
     {
         HookManager::resetAll();
@@ -32,6 +43,12 @@ class DbTemplateMailTest extends TestCase
 
     /**
      * 렌더링된 제목이 봉투에 설정됨
+     *
+     * @scenario case=mail_contract
+     *
+     * @effects db_template_mail_contract
+     *
+     * @return void 반환값 없음
      */
     public function test_envelope_contains_rendered_subject(): void
     {
@@ -52,6 +69,12 @@ class DbTemplateMailTest extends TestCase
 
     /**
      * 올바른 뷰와 body 변수를 사용함
+     *
+     * @scenario case=mail_contract
+     *
+     * @effects db_template_mail_contract
+     *
+     * @return void 반환값 없음
      */
     public function test_content_uses_db_template_view_with_body(): void
     {
@@ -74,6 +97,12 @@ class DbTemplateMailTest extends TestCase
 
     /**
      * X-G7-Template-Type 헤더가 설정됨
+     *
+     * @scenario case=mail_contract
+     *
+     * @effects db_template_mail_contract
+     *
+     * @return void 반환값 없음
      */
     public function test_headers_contain_template_type(): void
     {
@@ -92,6 +121,12 @@ class DbTemplateMailTest extends TestCase
 
     /**
      * X-G7-Extension-Type, X-G7-Extension-Id 헤더가 설정됨
+     *
+     * @scenario case=mail_contract
+     *
+     * @effects db_template_mail_contract
+     *
+     * @return void 반환값 없음
      */
     public function test_headers_contain_extension_type_and_id(): void
     {
@@ -113,6 +148,12 @@ class DbTemplateMailTest extends TestCase
 
     /**
      * X-G7-Source 헤더가 설정됨
+     *
+     * @scenario case=mail_contract
+     *
+     * @effects db_template_mail_contract
+     *
+     * @return void 반환값 없음
      */
     public function test_headers_contain_source(): void
     {
@@ -131,6 +172,12 @@ class DbTemplateMailTest extends TestCase
 
     /**
      * 모든 4개 헤더가 동시에 설정됨
+     *
+     * @scenario case=mail_contract
+     *
+     * @effects db_template_mail_contract
+     *
+     * @return void 반환값 없음
      */
     public function test_headers_contain_all_g7_headers(): void
     {
@@ -159,6 +206,12 @@ class DbTemplateMailTest extends TestCase
 
     /**
      * 기본값: templateType='', extensionType=Core, extensionIdentifier='core', source='notification'
+     *
+     * @scenario case=mail_contract
+     *
+     * @effects db_template_mail_contract
+     *
+     * @return void 반환값 없음
      */
     public function test_default_values(): void
     {
@@ -180,6 +233,12 @@ class DbTemplateMailTest extends TestCase
 
     /**
      * getTemplateType()이 올바른 값을 반환
+     *
+     * @scenario case=mail_contract
+     *
+     * @effects db_template_mail_contract
+     *
+     * @return void 반환값 없음
      */
     public function test_get_template_type_returns_correct_value(): void
     {
@@ -195,6 +254,12 @@ class DbTemplateMailTest extends TestCase
 
     /**
      * getExtensionType()과 getExtensionIdentifier()가 올바른 값을 반환
+     *
+     * @scenario case=mail_contract
+     *
+     * @effects db_template_mail_contract
+     *
+     * @return void 반환값 없음
      */
     public function test_get_extension_type_and_identifier_return_correct_values(): void
     {
@@ -212,6 +277,12 @@ class DbTemplateMailTest extends TestCase
 
     /**
      * getSource()가 올바른 값을 반환
+     *
+     * @scenario case=mail_contract
+     *
+     * @effects db_template_mail_contract
+     *
+     * @return void 반환값 없음
      */
     public function test_get_source_returns_correct_value(): void
     {
@@ -231,6 +302,12 @@ class DbTemplateMailTest extends TestCase
 
     /**
      * 생성자에서 수신자가 자동 설정됨
+     *
+     * @scenario case=mail_contract
+     *
+     * @effects db_template_mail_contract
+     *
+     * @return void 반환값 없음
      */
     public function test_constructor_sets_recipient(): void
     {
@@ -249,6 +326,12 @@ class DbTemplateMailTest extends TestCase
 
     /**
      * recipientName이 null이면 이름 없이 수신자 설정됨
+     *
+     * @scenario case=mail_contract
+     *
+     * @effects db_template_mail_contract
+     *
+     * @return void 반환값 없음
      */
     public function test_constructor_sets_recipient_without_name(): void
     {
@@ -269,6 +352,12 @@ class DbTemplateMailTest extends TestCase
 
     /**
      * 발송 성공 시 core.mail.after_send 훅이 호출됨
+     *
+     * @scenario case=mail_contract
+     *
+     * @effects db_template_mail_contract
+     *
+     * @return void 반환값 없음
      */
     public function test_send_calls_after_send_hook_on_success(): void
     {
@@ -310,6 +399,12 @@ class DbTemplateMailTest extends TestCase
 
     /**
      * 발송 실패 시 core.mail.send_failed 훅이 호출됨
+     *
+     * @scenario case=mail_contract
+     *
+     * @effects db_template_mail_contract
+     *
+     * @return void 반환값 없음
      */
     public function test_send_calls_send_failed_hook_on_failure(): void
     {
@@ -322,7 +417,7 @@ class DbTemplateMailTest extends TestCase
         });
 
         // parent::send() 내부에서 예외를 발생시키는 mock 메일러 사용
-        $mockMailer = \Mockery::mock(\Illuminate\Contracts\Mail\Mailer::class);
+        $mockMailer = \Mockery::mock(Mailer::class);
         $mockMailer->shouldReceive('send')->andThrow(new \RuntimeException('SMTP connection failed'));
 
         $mail = new DbTemplateMail(
@@ -352,11 +447,17 @@ class DbTemplateMailTest extends TestCase
 
     /**
      * 발송 실패 시 예외를 다시 던짐
+     *
+     * @scenario case=mail_contract
+     *
+     * @effects db_template_mail_contract
+     *
+     * @return void 반환값 없음
      */
     public function test_send_rethrows_exception_after_hook(): void
     {
         // parent::send() 내부에서 예외를 발생시키는 mock 메일러 사용
-        $mockMailer = \Mockery::mock(\Illuminate\Contracts\Mail\Mailer::class);
+        $mockMailer = \Mockery::mock(Mailer::class);
         $mockMailer->shouldReceive('send')->andThrow(new \RuntimeException('SMTP connection failed'));
 
         $mail = new DbTemplateMail(
@@ -375,6 +476,12 @@ class DbTemplateMailTest extends TestCase
 
     /**
      * skipped()로 생성된 인스턴스는 isSkipped()가 true
+     *
+     * @scenario case=mail_contract
+     *
+     * @effects db_template_mail_contract
+     *
+     * @return void 반환값 없음
      */
     public function test_skipped_factory_creates_skipped_instance(): void
     {
@@ -395,6 +502,12 @@ class DbTemplateMailTest extends TestCase
 
     /**
      * 일반 인스턴스는 isSkipped()가 false
+     *
+     * @scenario case=mail_contract
+     *
+     * @effects db_template_mail_contract
+     *
+     * @return void 반환값 없음
      */
     public function test_normal_instance_is_not_skipped(): void
     {
@@ -409,6 +522,12 @@ class DbTemplateMailTest extends TestCase
 
     /**
      * skipped 인스턴스는 send() 시 실제 발송 없이 null 반환
+     *
+     * @scenario case=mail_contract
+     *
+     * @effects db_template_mail_contract
+     *
+     * @return void 반환값 없음
      */
     public function test_skipped_instance_send_returns_null_without_sending(): void
     {
@@ -429,6 +548,12 @@ class DbTemplateMailTest extends TestCase
 
     /**
      * skipped 인스턴스는 send() 시 core.mail.send_skipped 훅 호출
+     *
+     * @scenario case=mail_contract
+     *
+     * @effects db_template_mail_contract
+     *
+     * @return void 반환값 없음
      */
     public function test_skipped_instance_send_fires_send_skipped_hook(): void
     {
@@ -456,5 +581,33 @@ class DbTemplateMailTest extends TestCase
         $this->assertEquals('welcome', $hookData['templateType']);
         $this->assertEquals('core', $hookData['extensionType']);
         $this->assertEquals('core', $hookData['extensionIdentifier']);
+    }
+
+    /**
+     * 수신거부 주소를 주면 RFC 8058 원클릭 헤더 두 개가 정확한 값으로 들어가고, 주지 않으면 들어가지 않는다 (7.2.2).
+     *
+     * @scenario case=mail_header
+     *
+     * @effects marketing_mail_has_list_unsubscribe_headers, non_marketing_mail_has_no_unsubscribe_headers
+     *
+     * @return void 반환값 없음
+     */
+    public function test_list_unsubscribe_headers_only_when_url_given(): void
+    {
+        $url = 'https://example.test/api/plugins/sirsoft-marketing/unsubscribe?u=a&c=email_subscription&sig=b';
+        $mail = new DbTemplateMail(
+            renderedSubject: '광고',
+            renderedBody: '<p>본문</p>',
+            recipientEmail: 'a@example.com',
+            unsubscribeUrl: $url,
+        );
+
+        $text = $mail->headers()->text;
+        $this->assertSame('<'.$url.'>', $text['List-Unsubscribe']);
+        $this->assertSame('List-Unsubscribe=One-Click', $text['List-Unsubscribe-Post']);
+
+        $plain = new DbTemplateMail(renderedSubject: '정보', renderedBody: '<p>본문</p>', recipientEmail: 'a@example.com');
+        $this->assertArrayNotHasKey('List-Unsubscribe', $plain->headers()->text);
+        $this->assertArrayNotHasKey('List-Unsubscribe-Post', $plain->headers()->text);
     }
 }

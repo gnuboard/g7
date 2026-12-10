@@ -202,7 +202,7 @@ describe('U5 게시글 댓글', () => {
    * @effects flex_text_shrinks_and_wraps
    */
   it('댓글 본문 P 3곳 wrap-anywhere, 본문 칸 flex-1 min-w-0', () => {
-    const bodies = findAll(layout, (n) => n.name === 'P' && n.text === '{{comment?.content}}');
+    const bodies = findAll(layout, (n) => n.name === 'P' && n.text === '{{raw:comment?.content}}');
     expect(bodies.length).toBe(3);
     bodies.forEach((b, i) => expectTokens(b, ['wrap-anywhere'], `댓글 본문 ${i + 1}`));
     const root = Array.isArray(layout.components) ? layout.components[0] : layout;
@@ -360,9 +360,16 @@ describe('U16·U17 홈 인기 게시판·최근 글', () => {
    * @scenario case=home_recent_posts_board_badge
    * @effects narrow_label_ellipsis_with_cap
    */
-  it('최근 글 게시판 배지 truncate max-w-32', () => {
-    const layout = loadLayout('partials/home/_recent_posts.json');
-    expectTokens(findOne(layout, (n) => n.text === '{{post.board_name}}', '최근 글 게시판 배지'), ['truncate', 'max-w-32'], '최근 글 게시판 배지');
+  // 홈 최근 글의 행은 이제 레이아웃이 아니라 위젯(`sirsoft-board.LatestPosts`)이 그린다(제품 결정 2026-12-04).
+  // 같은 보호를 그 위젯의 템플릿 판본 소스에서 잰다 — 레이아웃에서 찾으면 늘 빈손이다.
+  it('최근 글 게시판 배지 truncate max-w-32 (위젯 소스)', () => {
+    const source = fs.readFileSync(
+      path.resolve(__dirname, '../../src/components/overrides/sirsoft-board/LatestPosts.tsx'),
+      'utf8',
+    );
+    const badge = source.match(/<span className="([^"]*)" data-testid="lp-board">/);
+    expect(badge, '위젯에 게시판 이름 배지(lp-board)가 없다').toBeTruthy();
+    expect(badge![1].split(/\s+/)).toEqual(expect.arrayContaining(['truncate', 'max-w-32']));
   });
 });
 
@@ -405,7 +412,7 @@ describe('실측 발견 — 같은 결함군 추가 보호 (2026-10-13 Chrome MC
    */
   it('일반형 목록 모바일 글 제목 min-w-0 truncate — 753px 로 뻗어 N 배지·댓글 수를 화면 밖으로 밀었다', () => {
     const layout = loadLayout('partials/board/types/basic/index.json');
-    const titles = findAll(layout, (n) => n.name === 'Span' && n.text === '{{post?.title}}');
+    const titles = findAll(layout, (n) => n.name === 'Span' && n.text === '{{raw:post?.title}}');
     expect(titles.length).toBe(2);
     titles.forEach((t, i) => expectTokens(t, ['min-w-0', 'truncate'], `목록 글 제목 ${i + 1}`));
   });
@@ -418,8 +425,13 @@ describe('실측 발견 — 같은 결함군 추가 보호 (2026-10-13 Chrome MC
   it('홈 글 제목(line-clamp-1)은 min-w-0 wrap-anywhere — 공백 없는 제목이 … 없이 잘렸다', () => {
     const summary = loadLayout('partials/home/_board_summary.json');
     expectTokens(findOne(summary, classHas('line-clamp-1'), '요약 글 제목'), ['min-w-0', 'wrap-anywhere'], '요약 글 제목');
-    const recent = loadLayout('partials/home/_recent_posts.json');
-    expectTokens(findOne(recent, (n) => n.text === '{{post.title}}', '최근 글 제목'), ['min-w-0', 'wrap-anywhere'], '최근 글 제목');
+    // 최근 글 제목은 위젯이 그린다 — 거기서는 `line-clamp-1` 대신 `truncate` 를 쓴다.
+    // `truncate` 는 overflow-hidden + 말줄임을 한 벌로 주므로 공백 없는 제목도 … 로 끝난다(같은 보호, 다른 수단).
+    const widget = fs.readFileSync(
+      path.resolve(__dirname, '../../src/components/overrides/sirsoft-board/LatestPosts.tsx'),
+      'utf8',
+    );
+    expect(widget, '위젯 제목에 말줄임 보호가 없다').toMatch(/<span className="truncate">\{title\}<\/span>/);
   });
 
   /**
@@ -569,7 +581,7 @@ describe('실측 발견 — 인기글·내 글·내 댓글 목록 (2026-10-13 Ch
    */
   it('인기글 배지·제목 묶음은 한 줄(min-w-0 flex-1 basis-40), 제목 min-w-12·배지 줄어듦, 줄은 flex-wrap, N·시각 묶음 shrink-0', () => {
     const layout = loadLayout('partials/board/popular/_popular_item.json');
-    const title = findOne(layout, (n) => n.text === '{{post.title}}', '인기글 제목');
+    const title = findOne(layout, (n) => n.text === '{{raw:post.title}}', '인기글 제목');
     expectTokens(title, ['min-w-12', 'truncate', 'flex-1'], '인기글 제목');
     const group = findOne(layout, (n) => (n.children ?? []).includes(title), '인기글 배지·제목 묶음');
     // 기준 폭 8rem(basis-32)이면 320px 에서도 시각이 같은 줄에 남아 제목이 79px(4~5자)였다 — 10rem 이면 320px 에서 시각이 내려가고 제목 122px (7.1.1 실측)

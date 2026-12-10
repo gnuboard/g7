@@ -29,6 +29,7 @@ class NotCircularParent implements ValidationRule
      * @param  string  $attribute  검증 대상 속성명
      * @param  mixed  $value  검증 대상 값 (새 부모 ID)
      * @param  Closure  $fail  실패 콜백
+     * @return void 반환값 없음
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
@@ -57,16 +58,24 @@ class NotCircularParent implements ValidationRule
      * 특정 메뉴의 모든 자손 ID를 재귀적으로 수집합니다.
      *
      * @param  int  $menuId  대상 메뉴 ID
+     * @param  array<int, true>  $seen  이미 방문한 메뉴 ID (재귀 내부용)
      * @return array<int> 자손 메뉴 ID 목록
      */
-    private function collectDescendantIds(int $menuId): array
+    private function collectDescendantIds(int $menuId, array &$seen = []): array
     {
+        // 순환을 막으려는 이 규칙 자신이, 이미 순환이 저장된 DB 에서는 끝없이 내려갔다(매 호출마다 다시 조회하므로
+        // 진짜 무한 재귀) — 방문 기록으로 한 번 본 메뉴는 다시 내려가지 않는다.
+        $seen[$menuId] = true;
         $descendants = [];
         $childIds = Menu::where('parent_id', $menuId)->pluck('id')->toArray();
 
         foreach ($childIds as $childId) {
+            if (isset($seen[(int) $childId])) {
+                continue;
+            }
+
             $descendants[] = $childId;
-            $descendants = array_merge($descendants, $this->collectDescendantIds($childId));
+            $descendants = array_merge($descendants, $this->collectDescendantIds((int) $childId, $seen));
         }
 
         return $descendants;

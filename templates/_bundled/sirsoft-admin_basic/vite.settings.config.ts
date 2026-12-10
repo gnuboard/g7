@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+// @ts-expect-error — 빌드 스크립트는 JS 모듈이라 타입 선언이 없다
+import { scopeSettingsCssPlugin } from './scripts/scope-settings-css.mjs';
 
 /**
  * 템플릿 설정 화면 묶음 빌드
@@ -14,7 +16,10 @@ export default defineConfig({
     'process.env.NODE_ENV': JSON.stringify('production'),
   },
 
-  plugins: [react()],
+  // 가두기 후처리는 **맨 뒤**다 — 산출 CSS 의 `@layer utilities`·`components` 셀렉터를 화면 뿌리 안으로 좁힌다
+  // (공개 #167). `main.css` 빌드(vite.config.ts)는 건드리지 않는다 — 이 템플릿이 켜진 관리자 템플릿일 때
+  // 쓰는 전역 의미 클래스는 그대로여야 한다.
+  plugins: [react(), scopeSettingsCssPlugin({ root: '.sirsoft-admin_basic-settings' })],
 
   build: {
     lib: {

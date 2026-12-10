@@ -9,6 +9,22 @@
     },
     "data_sources": [
         {
+            "id": "popup_metrics",
+            "label_key": "$t:sirsoft-popup.editor.data_source.popup_metrics",
+            "type": "api",
+            "endpoint": "/api/plugins/sirsoft-popup/admin/popups/{{route.id}}/metrics",
+            "method": "GET",
+            "if": "{{!!route.id}}",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "background",
+            "params": {
+                "period": "{{_local.metricsPeriod || '30d'}}",
+                "unit": "{{(_local.metricsPeriod || '30d') === '12m' ? 'month' : 'day'}}"
+            },
+            "comment": "성과 카드 — 수정 화면에만. 기간 버튼이 _local.metricsPeriod 를 바꾸고 이 소스를 다시 부른다(12개월은 월 단위)"
+        },
+        {
             "id": "popup",
             "label_key": "$t:sirsoft-popup.editor.data_source.popup",
             "type": "api",
@@ -545,6 +561,164 @@
                                     "className": "gpp:flex gpp:flex-col gpp:gap-6"
                                 },
                                 "children": [
+                                    {
+                                        "comment": "성과 — 수정 화면에만. 노출·클릭·클릭률 합계와 노출·클릭 두 선 그래프. 노출이 없으면 그래프 대신 안내. 12개월은 월 단위이고 첫·마지막 달은 일부 기간",
+                                        "id": "metrics_card",
+                                        "type": "basic",
+                                        "name": "Section",
+                                        "if": "{{!!route.id}}",
+                                        "props": {
+                                            "className": "g7pp-admin-card",
+                                            "data-testid": "popup-metrics-card"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "gpp:flex gpp:flex-wrap gpp:items-center gpp:justify-between gpp:gap-2 gpp:mb-3"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "H2",
+                                                        "props": {
+                                                            "className": "g7pp-card-title"
+                                                        },
+                                                        "text": "$t:sirsoft-popup.admin.metrics.title"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "props": {
+                                                            "role": "group",
+                                                            "aria-label": "$t:sirsoft-popup.admin.metrics.period_label",
+                                                            "className": "gpp:flex gpp:gap-2"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Button",
+                                                                "iteration": {
+                                                                    "source": "{{['30d', '90d', '12m']}}",
+                                                                    "item_var": "p"
+                                                                },
+                                                                "actions": [
+                                                                    {
+                                                                        "comment": "기간 단추 — 고른 기간을 담고 성과 지표를 다시 불러온다",
+                                                                        "type": "click",
+                                                                        "handler": "sequence",
+                                                                        "actions": [
+                                                                            {
+                                                                                "handler": "setState",
+                                                                                "params": {
+                                                                                    "target": "local",
+                                                                                    "metricsPeriod": "{{p}}"
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                "handler": "refetchDataSource",
+                                                                                "params": {
+                                                                                    "dataSourceId": "popup_metrics"
+                                                                                }
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                ],
+                                                                "props": {
+                                                                    "type": "button",
+                                                                    "aria-pressed": "{{(_local.metricsPeriod || '30d') === p}}",
+                                                                    "className": "{{(_local.metricsPeriod || '30d') === p ? 'g7pp-btn g7pp-btn-primary gpp:text-xs gpp:px-3 gpp:py-1' : 'g7pp-btn g7pp-btn-secondary gpp:text-xs gpp:px-3 gpp:py-1'}}"
+                                                                },
+                                                                "text": "{{$t('sirsoft-popup.admin.metrics.periods.' + p)}}"
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "metrics_totals",
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "gpp:flex gpp:flex-wrap gpp:gap-x-6 gpp:gap-y-1 gpp:text-sm gpp:text-gray-700 gpp:dark:text-gray-300 gpp:mb-3"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "props": {
+                                                            "className": "gpp:tabular-nums",
+                                                            "data-testid": "popup-metrics-impressions"
+                                                        },
+                                                        "text": "$t:sirsoft-popup.admin.metrics.impressions|count={{Number(popup_metrics?.data?.totals?.impressions ?? 0).toLocaleString()}}"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "props": {
+                                                            "className": "gpp:tabular-nums",
+                                                            "data-testid": "popup-metrics-clicks"
+                                                        },
+                                                        "text": "$t:sirsoft-popup.admin.metrics.clicks|count={{Number(popup_metrics?.data?.totals?.clicks ?? 0).toLocaleString()}}"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "props": {
+                                                            "className": "gpp:tabular-nums",
+                                                            "data-testid": "popup-metrics-ctr"
+                                                        },
+                                                        "text": "$t:sirsoft-popup.admin.metrics.ctr|value={{popup_metrics?.data?.totals?.ctr == null ? '-' : popup_metrics.data.totals.ctr + '%'}}"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "metrics_chart_frame",
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "if": "{{(popup_metrics?.data?.totals?.impressions ?? 0) > 0}}",
+                                                "props": {
+                                                    "className": "gpp:h-[200px]"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "id": "metrics_chart",
+                                                        "type": "composite",
+                                                        "name": "LineChart",
+                                                        "props": {
+                                                            "labels": "{{(popup_metrics?.data?.points ?? []).map(p => (popup_metrics?.data?.unit === 'month' ? String(p.ts).slice(0, 7) : String(p.ts).slice(5, 10)) + (p.partial ? '*' : ''))}}",
+                                                            "datasets": "{{[{label: $t('sirsoft-popup.admin.list.column.impressions'), data: (popup_metrics?.data?.points ?? []).map(p => p.impressions ?? 0), color: '#0EA5E9', fill: true}, {label: $t('sirsoft-popup.admin.list.column.clicks'), data: (popup_metrics?.data?.points ?? []).map(p => p.clicks ?? 0), color: '#F59E0B'}]}}",
+                                                            "height": "100%",
+                                                            "showLegend": true,
+                                                            "showYGrid": true,
+                                                            "showYAxis": true
+                                                        }
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "metrics_empty",
+                                                "type": "basic",
+                                                "name": "P",
+                                                "if": "{{popup_metrics !== undefined && (popup_metrics?.data?.totals?.impressions ?? 0) === 0}}",
+                                                "props": {
+                                                    "className": "gpp:text-sm g7pp-text-muted"
+                                                },
+                                                "text": "$t:sirsoft-popup.admin.metrics.empty"
+                                            },
+                                            {
+                                                "id": "metrics_partial_note",
+                                                "type": "basic",
+                                                "name": "P",
+                                                "if": "{{popup_metrics?.data?.unit === 'month'}}",
+                                                "props": {
+                                                    "className": "gpp:text-xs g7pp-text-muted gpp:mt-2"
+                                                },
+                                                "text": "$t:sirsoft-popup.admin.metrics.partial_note"
+                                            }
+                                        ]
+                                    },
                                     {
                                         "comment": "기본 정보 — 관리용 제목은 관리자 목록에만 보인다(다국어 아님)",
                                         "id": "basic_card",

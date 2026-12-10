@@ -1,0 +1,19 @@
+feature: 화면 노출 공개 캐시 — 저장하면 곧바로 바뀐다 (1.4.0)
+
+description: |
+  공개 응답은 자리와 언어마다 60초 캐시한다. 배치를 올리거나 고치거나 빼고, 페이지의 발행 상태나 본문을 바꾸거나 지우면
+  그 자리의 캐시가 저장한 요청 안에서 비워진다.
+
+test_files:
+  - modules/_bundled/sirsoft-page/tests/Feature/Admin/PagePlacementCacheTest.php
+
+axes:
+  case:
+    - public_response_is_cached_until_a_save_invalidates_it
+    - placement_changes_show_up_immediately
+    - page_changes_show_up_immediately
+
+effects:
+  - public_response_is_cached
+  - placement_save_invalidates_public_cache
+  - page_change_invalidates_public_cache

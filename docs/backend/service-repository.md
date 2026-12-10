@@ -14,6 +14,8 @@
 5. 다중 검색은 HasMultipleSearchFilters Trait 사용
 6. Service 에서 Model 직접 인스턴스화 금지 — Repository 의 build/factory 메서드 위임 (가상 모델 합성 포함)
 7. 목록 조회는 컬럼 목록 명시 + 깊은 OFFSET 이 가능한 목록은 PaginatesWithDeferredJoin Trait 사용
+8. 한 모델은 한 Repository 가 쓴다 — 전용 Repository 가 있는 다른 모델에 쓰지 않고, 여러 표를 함께 바꾸는 순서는 Service 가 정한다
+9. Controller 는 Repository 를 주입받거나 app()/resolve() 로 꺼내지 않는다 — Service 를 주입받는다
 ```
 
 ---
@@ -49,6 +51,31 @@ Controller → Request → Service → RepositoryInterface → Repository → Mo
 | **Service** | 비즈니스 로직, 훅 실행, 트랜잭션 관리 |
 | **RepositoryInterface** | Repository 추상화 계약 정의 |
 | **Repository** | 데이터 액세스 구현, 쿼리 로직 캡슐화 |
+
+### 한 모델은 한 Repository 가 쓴다
+
+모델마다 그 모델을 맡은 Repository 가 하나다. 다른 Repository 는 그 모델에 쓰지 않는다(삭제·수정·생성·증감). 부모 행을 지울 때
+자식 행도 지워야 하면, Service 가 자식의 Repository 메서드를 먼저 부르고 부모의 Repository 를 부른다 — 순서와 트랜잭션 경계는
+Service(또는 리스너·개인정보 처리 핸들러 같은 조정자)가 정한다.
+
+```php
+// ❌ 글 Repository 가 반응·스크랩 표를 직접 지운다 — 반응 Repository 가 거는 규칙이 이 경로에서 빠진다
+Reaction::query()->whereIn('target_id', $postIds)->delete();
+
+// ✅ Service 가 각 Repository 를 순서대로 부른다
+DB::transaction(function () use ($boardId, $postIds) {
+    $this->reactionRepository->deleteByTargets('post', $postIds);
+    $this->postScrapRepository->deleteByPostIds($postIds);
+    return $this->postRepository->forceDeleteRowsByIds($boardId, $postIds);
+});
+```
+
+- **허용**: 전용 Repository 가 없는 딸린 자식·이력 행(예: 코어 7.2.0 계약의 `UserRepositoryInterface::deleteMenuPermissions()`)은 부모
+  Repository 가 쓴다. 다른 Repository 줄기와 이름이 겹쳐 검사가 잘못 짚는 설계상 예외는 사유 표식
+  `// audit:allow repository-foreign-model-write reason: …` 을 그 줄 위에 둔다.
+- **Controller**: Repository 를 생성자·메서드 인자로 받거나 `app(XRepositoryInterface::class)` 로 꺼내지 않는다
+  ([컨트롤러 계층 구조](controllers.md)). 조회 한 줄이라도 Service 메서드를 둔다 — Service 가 거는 훅·캐시·권한 범위가 그 경로에서만 빠진다.
+- 두 규칙은 정적 검사가 막는다(7.2.2).
 
 ---
 
@@ -171,7 +198,7 @@ class CoreServiceProvider extends ServiceProvider
 }
 ```
 
-### 코어 저장소 계약을 직접 구현한 확장 (7.1.0~7.2.0)
+### 코어 저장소 계약을 직접 구현한 확장 (7.1.0~7.2.2)
 
 코어 저장소 계약(`App\Contracts\Repositories\*`)은 확장이 주입받아 쓰는 공개 표면이다. 주입받아 쓰기만 하는 확장은 할 일이 없다. **코어 계약을 직접 구현한 클래스를 바인딩한 확장**은 7.2.0 에서 더해진 아래 메서드를 구현하고 시그니처를 맞춰야 한다(빠지면 클래스를 불러올 때 오류가 난다). 부모 행을 지우는 경로가 자식 행을 DB 연쇄 삭제에 맡기지 않고 명시적으로 지우도록 바뀌면서 더해진 것이 대부분이다.
 
@@ -196,10 +223,18 @@ class CoreServiceProvider extends ServiceProvider
 - `UserRepositoryInterface::findManyByIdsKeyed()` 는 표시 이름 계산에 필요한 칸(`User::DISPLAY_COLUMNS`)을 읽는다.
 - `UserRepositoryInterface::getNamesByIds()` 는 원본 이름을 돌려주고, 이름이 없는 회원은 빈 문자열이다. 화면에 보일 이름은 `findManyByIdsKeyed()` 로 회원을 읽어 표시 이름 계산기(`App\DisplayName\DisplayNameResolver::resolveMany()`)로 만든다.
 
-7.1.x 에서 더해진 메서드도 같은 의무다. 7.2.0 으로 한 번에 올리는 확장은 아래도 함께 확인한다.
+7.1.x 와 7.2.2 에서 더해진 메서드도 같은 의무다. 아래 표에서 **올리려는 판까지의 행**을 모두 구현한다 — 7.2.0 으로 올리면 7.1.x 행까지, 7.2.2 로 올리면 7.2.2 행까지.
 
 | 판 | 계약 | 변경 |
 | --- | --- | --- |
+| 7.2.2 | `ActivityLogRepositoryInterface` | `create(array $data): ActivityLog` 추가 — 활동 로그 기록기가 행을 직접 만들지 않고 이 메서드로 쓴다 |
+| 7.2.2 | `LayoutVersionRepositoryInterface` | `deleteByLayoutIds(array $layoutIds): int` 추가 — 레이아웃 행을 영구 삭제하는 Service 가 본 행보다 먼저 부른다 |
+| 7.2.2 | `LayoutExtensionVersionRepositoryInterface` | `deleteByExtensionIds(array $extensionIds): int` 추가 — 조각 행을 영구 삭제하는 Service 가 본 행보다 먼저 부른다 |
+| 7.2.2 | `LayoutRepositoryInterface`·`LayoutExtensionRepositoryInterface` | 시그니처는 같고 동작이 바뀌었다 — 영구 삭제 계열(`forceDelete()`·`deleteByName()`·`forceDeleteBySource()`·`forceDeleteByModule()`·`deleteByTemplateId()`·`deleteBySourceIdentifier()`, 조각 쪽 `forceDeleteRow()`·`forceDeleteBySource()`·`deleteByTemplateId()`)이 버전 이력을 지우지 않고 본 행만 지운다. 이 메서드를 직접 부르는 확장은 위 버전 저장소 메서드를 먼저 부르거나, 코어 `LayoutDeletionService` 를 거친다 |
+| 7.2.2 | `LayoutVersionRepositoryInterface`·`LayoutExtensionVersionRepositoryInterface` | `restoreVersion()` 은 deprecated(7.3.0 제거) — 서비스 경로를 쓴다. 버전 저장소가 부모 행(레이아웃·조각)을 직접 고치는 자리라 계층 규정에 어긋난다. 버전 복원은 `LayoutService::restoreVersion()`·`LayoutExtensionService::restoreExtensionVersion()` 이 한 트랜잭션에서 버전 조회 → 부모 저장소로 본문 교체(lock_version 증가) → 버전 저장소로 새 버전 저장 순으로 한다 |
+| 7.2.2 | `ActivityLogRepositoryInterface` | `create(array $data): ActivityLog` 추가 — 활동 로그 채널 핸들러가 이 메서드로 저장한다 |
+| 7.2.2 | `LayoutRepositoryInterface` | 흘려 읽기 `streamByTemplateIdWithFilter()`·`streamBySourceIdentifier()`·`streamOverridesByTemplateId()`·`streamWithTrashedBySource()`·`streamWithTrashedByTemplateId()`(반환 `LazyCollection`), 본문 없이 읽는 `getChildNamesByExtends()`·`getCacheKeyRowsBySource()`·`getOverrideCacheKeyRowsByTemplateId()` 추가 — 본문을 싣는 다건 조회는 청크로 흘려 읽는다(아래 「본문이 큰 행의 다건 조회」) |
+| 7.2.2 | `LayoutExtensionRepositoryInterface` | 흘려 읽기 `streamBySource()`·`streamTrashedBySource()`·`streamByTemplateId()`·`streamWithTrashedBySource()`·`streamWithTrashedByTemplateId()`·`streamWithoutOriginalContentBySource()`(반환 `LazyCollection`)와 `getTemplateIdsByAttributesAcrossTemplates()` 추가 |
 | 7.1.6 | `IdentityVerificationLogRepositoryInterface` | `findLatestRequestedSince(string $providerId, string $targetHash, string $purpose, \DateTimeInterface $since)`(재요청 대기 판정 — 발송 실패로 끝난 challenge 는 제외), `findByIdForUpdate()`, 조건부 상태 전이 `incrementAttemptsIfAllowed()`·`markVerifiedIfPending()`·`markFailedIfPending()`·`markCancelledIfPending()`·`consumeIfUnconsumed()`·`releaseConsumption()` 추가. `findRecentVerified()` 에 선택 인자 `?string $providerId = null` 추가 |
 | 7.1.6 | `UserRepositoryInterface` | `extendTokenExpiration(int $tokenId, \DateTimeInterface $expiresAt): bool`, `deleteSessionsByUserIds(array $ids, ?string $exceptSessionId = null): int` 추가 |
 | 7.1.6 | `PasswordResetTokenRepositoryInterface` | `deleteMatching(PasswordResetToken $token): int` 추가 |
@@ -971,6 +1006,14 @@ $version = $this->repository->findVersionByNumber($id, $version);
 // ✅ 관계 자체를 "가장 오래된 1건" 으로 정의해 부모별 1건 보장
 ->with('firstOption')   // hasOne(...)->oldestOfMany()
 ```
+
+### 본문이 큰 행의 다건 조회
+
+레이아웃·레이아웃 조각처럼 한 행이 큰 본문(JSON)을 싣는 표를 여러 건 읽을 때는 모델을 한꺼번에 모으지 않는다. 명령줄 메모리 한도가 작은 호스팅에서 한 요청이 본문 전량을 들고 메모리 고갈로 끝난다.
+
+- 본문이 필요 없으면 본문 컬럼을 고르지 않는다 — 이름·번호·캐시 키만 읽는 전용 메서드를 쓴다(`getChildNamesByExtends()`·`getCacheKeyRowsBySource()` 등).
+- 본문이 필요하면 `StreamsRowsInChunks` 트레이트로 흘려 읽는다 — 기본키를 먼저 고정한 뒤 청크(레이아웃·조각 25행)로 읽어 `LazyCollection` 을 돌려준다. 기본키를 먼저 고정하므로 순회 중에 행을 고치거나 지워도 뒤 청크가 빠지지 않는다.
+- 결과를 다시 배열·컬렉션에 모아 두지 않는다. 개수만 필요하면 `count` 조회를, 존재만 필요하면 `exists` 조회를 쓴다.
 
 ---
 

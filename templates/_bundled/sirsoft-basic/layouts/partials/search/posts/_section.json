@@ -164,6 +164,7 @@
                                     "type": "composite",
                                     "name": "HtmlContent",
                                     "props": {
+                                        "ugcLinks": true,
                                         "content": "{{post?.title_highlighted ?? post?.title}}",
                                         "className": "min-w-0 wrap-anywhere font-medium text-gray-900 dark:text-white [&_mark]:bg-yellow-200 [&_mark]:dark:bg-yellow-500/40 [&_mark]:px-0.5 [&_mark]:rounded"
                                     }
@@ -190,6 +191,7 @@
                             "name": "HtmlContent",
                             "if": "{{post?.content_preview}}",
                             "props": {
+                                "ugcLinks": true,
                                 "content": "{{post?.content_preview_highlighted ?? post?.content_preview}}",
                                 "className": "text-sm text-gray-600 dark:text-gray-400 mb-2 line-clamp-2 [&_mark]:bg-yellow-200 [&_mark]:dark:bg-yellow-500/40 [&_mark]:px-0.5 [&_mark]:rounded"
                             }

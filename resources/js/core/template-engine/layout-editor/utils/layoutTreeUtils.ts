@@ -297,11 +297,30 @@ export function isNodeLocked(
   editMode: 'route' | 'base' | 'modal' | 'extension' | 'iteration_item',
   currentExtensionId?: number,
 ): boolean {
-  // extension_point 노드 자체는 모든 편집 모드에서 잠금
+  // extension_point 노드 자체는 모든 편집 모드에서 잠금 — 속성·복제·삭제·인라인 편집 대상이 아니다.
+  // 자리째 옮기기만은 `isMovableExtensionPoint` 가 따로 연다(자리 위치는 그 레이아웃의 구조다).
   if (isExtensionPointNode(node)) {
     return true;
   }
 
+  return isNodeSourceLocked(node, editMode, currentExtensionId);
+}
+
+/**
+ * 출처(`__source.kind`)만으로 본 잠금 — `isNodeLocked` 에서 「확장점 자체는 늘 잠금」 규칙을 뺀 판정.
+ *
+ * 확장점 노드가 **지금 편집 중인 레이아웃의 소유**인지(= 저장 마스킹을 통과해 그 레이아웃에 남는지) 가르는 데 쓴다.
+ *
+ * @param node 대상 노드
+ * @param editMode 현재 편집 모드
+ * @param currentExtensionId 확장 편집 모드일 때 편집 중인 확장 PK
+ * @returns 출처 기준 잠금이면 true
+ */
+function isNodeSourceLocked(
+  node: EditorNode,
+  editMode: 'route' | 'base' | 'modal' | 'extension' | 'iteration_item',
+  currentExtensionId?: number,
+): boolean {
   switch (editMode) {
     case 'route':
       // base · partial · extension = 잠금 / route = 편집
@@ -337,6 +356,188 @@ export function isNodeLocked(
     default:
       return false;
   }
+}
+
+/**
+ * 자리째 옮기는 확장점을 끌 때 쓰는 드래그 이름 — nesting 규칙의 컴포넌트 이름과 겹치지 않는 노드 타입 그대로.
+ *
+ * @since engine-v1.100.1
+ */
+export const EXTENSION_POINT_DRAG_NAME = 'extension_point';
+
+type EditModeKind = 'route' | 'base' | 'modal' | 'extension' | 'iteration_item';
+
+/**
+ * 이 확장점을 화면 편집에서 **자리째** 옮길 수 있는가.
+ *
+ * 확장점의 내용은 확장이 소유하지만(편집은 「확장 편집」), 그 자리가 화면 어디에 놓이는가는 확장점을 품은 레이아웃의
+ * 구조다. 그래서 확장점 노드 자체가 지금 편집 중인 레이아웃의 소유이고(저장 마스킹이 그 노드를 남긴다) 그 위로 잠긴
+ * 조상·다른 확장점·반복 영역이 없을 때만 이동을 연다. 속성·복제·삭제·인라인 편집은 계속 `isNodeLocked` 가 막는다 —
+ * 같은 이름의 자리를 둘 만들면 확장 내용이 두 번 주입되고, 지우면 확장이 놓일 곳이 사라진다.
+ *
+ * @param node 대상 노드
+ * @param editMode 현재 편집 모드
+ * @param currentExtensionId 확장 편집 모드일 때 편집 중인 확장 PK
+ * @param ancestors 루트→부모 순 조상 노드
+ * @returns 옮길 수 있으면 true
+ * @since engine-v1.100.1
+ */
+export function isMovableExtensionPoint(
+  node: EditorNode | null | undefined,
+  editMode: EditModeKind,
+  currentExtensionId: number | undefined,
+  ancestors: EditorNode[] = [],
+): boolean {
+  if (!node || !isExtensionPointNode(node)) return false;
+  // 확장 편집 모드는 확장 조각을 편집하는 세션이다 — 조각 안 확장점의 자리 이동은 그 조각의 재조립 저장 경로를 거쳐야 해
+  // 열지 않는다(화면 편집에서 호스트 레이아웃의 자리를 옮기는 것이 이 기능의 범위).
+  if (editMode === 'extension') return false;
+  // 확장점 자신의 출처가 이 레이아웃이어야 한다 — 상속·조각에서 온 확장점은 그 파일이 소유한다.
+  if (isNodeSourceLocked(node, editMode, currentExtensionId)) return false;
+  if (isInsideIterationInstance(ancestors)) return false;
+  // 조상은 출처 잠금 전체가 아니라 「확장 내용·다른 확장점」만 본다. 화면 콘텐츠는 공통 레이아웃의 슬롯 래퍼(base 출처)
+  // 안에 놓이고, 저장 마스킹이 래퍼를 벗겨 자식을 끌어올리므로 base 조상 아래 화면 소유 확장점은 정상적으로 옮겨 저장된다.
+  for (const ancestor of ancestors) {
+    if (isExtensionPointNode(ancestor) || ancestor.__source?.kind === 'extension') {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * 확장 주입 노드를 골랐을 때 「요소 추가」(+)의 기준 노드 경로.
+ *
+ * 잠긴 확장 노드 **안**에 넣으면 저장 마스킹이 그 노드를 통째 버리고, 확장점 **안**(주입 묶음의 형제)에 넣으면 팔레트가
+ * 받을 수 있는 요소를 찾지 못한다(확장점은 컨테이너가 아니다). 그래서 주입 묶음의 가장 바깥 확장 노드까지 올라가고,
+ * 그 묶음이 이 레이아웃이 가진 확장점 안에 있으면 **확장점 자신**을 기준으로 삼아 그 형제(= 레이아웃 소유 부모의
+ * 자식)로 넣는다. 확장점 없이 노드 기준으로 주입된 묶음(`target_layout`)은 가장 바깥 확장 노드가 기준이다.
+ *
+ * @param root 가상 루트(`{ children: components }`)
+ * @param path 선택 노드의 소스 경로
+ * @param editMode 현재 편집 모드
+ * @param currentExtensionId 확장 편집 모드일 때 편집 중인 확장 PK
+ * @returns 기준 노드 경로, 선택 노드가 확장 주입 노드가 아니면 null
+ * @since engine-v1.100.1
+ */
+export function resolveExtensionInsertionAnchor(
+  root: EditorNode,
+  path: ComponentPath,
+  editMode: EditModeKind,
+  currentExtensionId?: number,
+): ComponentPath | null {
+  const node = findNodeByPath(root, path);
+  if (!node || node.__source?.kind !== 'extension') return null;
+
+  let anchorLength = path.length;
+  for (let length = path.length - 1; length >= 1; length--) {
+    const prefix = path.slice(0, length);
+    // 분기·prop 슬롯 세그먼트로 끝나는 접두는 노드 경로가 아니다.
+    if (typeof prefix[prefix.length - 1] !== 'number') continue;
+    const ancestor = findNodeByPath(root, prefix);
+    if (!ancestor) break;
+    if (ancestor.__source?.kind === 'extension') {
+      anchorLength = length;
+      continue;
+    }
+    if (isExtensionPointNode(ancestor)) {
+      if (isMovableExtensionPoint(ancestor, editMode, currentExtensionId, collectAncestors(root, prefix))) {
+        return prefix;
+      }
+      // 확장 조각 안에 다시 열린 확장점(본문 표시 자리 등)은 묶음의 일부 — 계속 올라간다.
+      continue;
+    }
+    break;
+  }
+
+  return path.slice(0, anchorLength);
+}
+
+/**
+ * 「요소 추가」 기준점의 부모가 이 레이아웃이 가진 확장점이면 기준점을 확장점으로 올린다.
+ *
+ * 주입하는 확장이 없을 때 그려지는 확장점 기본 내용(`<default>`, 레이아웃 소유)을 고르면 기준점이 그 노드라 삽입 부모가
+ * 확장점이 된다. 확장점은 컨테이너가 아니어서 팔레트가 0건이었다(관리자 대시보드 실측). 부모가 일반 컨테이너인 깊은
+ * 노드는 그대로 두어 그 컨테이너 안 형제로 넣는다.
+ *
+ * @param root 가상 루트(`{ children: components }`)
+ * @param anchor 기준 노드 소스 경로
+ * @param editMode 현재 편집 모드
+ * @param currentExtensionId 확장 편집 모드일 때 편집 중인 확장 PK
+ * @returns 올린 기준 경로(해당 없으면 입력 그대로)
+ * @since engine-v1.100.1
+ */
+export function liftInsertionAnchorOutOfExtensionPoint(
+  root: EditorNode,
+  anchor: ComponentPath,
+  editMode: EditModeKind,
+  currentExtensionId?: number,
+): ComponentPath {
+  if (anchor.length < 2) return anchor;
+  const parentPath = anchor.slice(0, -1);
+  if (typeof parentPath[parentPath.length - 1] !== 'number') return anchor;
+  const parent = findNodeByPath(root, parentPath);
+  if (parent && isMovableExtensionPoint(parent, editMode, currentExtensionId, collectAncestors(root, parentPath))) {
+    return parentPath;
+  }
+  return anchor;
+}
+
+/**
+ * 트리에서 자리째 옮길 수 있는 확장점의 소스 경로를 모두 모은다 (드래그 손잡이 합성용).
+ *
+ * 디바이스 분기 children 도 내려간다. 잠긴 노드·반복 정의 노드 아래는 `isMovableExtensionPoint` 가 걸러 내므로 따로
+ * 끊지 않는다.
+ *
+ * @param components 편집 트리
+ * @param editMode 현재 편집 모드
+ * @param currentExtensionId 확장 편집 모드일 때 편집 중인 확장 PK
+ * @returns 확장점 경로 목록
+ * @since engine-v1.100.1
+ */
+export function collectMovableExtensionPointPaths(
+  components: EditorNode[],
+  editMode: EditModeKind,
+  currentExtensionId?: number,
+): ComponentPath[] {
+  const out: ComponentPath[] = [];
+  const walk = (nodes: EditorNode[], prefix: ComponentPath, ancestors: EditorNode[]): void => {
+    nodes.forEach((node, index) => {
+      if (!node || typeof node !== 'object') return;
+      const nodePath: ComponentPath = [...prefix, index];
+      if (isMovableExtensionPoint(node, editMode, currentExtensionId, ancestors)) {
+        // 주입 자식이 `slot` 으로 다른 곳(SlotContainer)에 그려지면 손잡이 박스가 그 자리까지 늘어나 엉뚱한 영역을 덮는다 —
+        // 그런 확장점은 손잡이를 만들지 않는다(현재 번들 조각에는 없다. 생길 때를 막는 방어).
+        const slotted = Array.isArray(node.children)
+          && (node.children as EditorNode[]).some((child) => typeof (child as { slot?: unknown })?.slot === 'string');
+        if (!slotted) out.push(nodePath);
+        return; // 확장점 안은 확장 소유 — 더 내려가지 않는다
+      }
+      const nextAncestors = [...ancestors, node];
+      if (Array.isArray(node.children)) {
+        walk(node.children as EditorNode[], nodePath, nextAncestors);
+      }
+      if (node.responsive && typeof node.responsive === 'object') {
+        for (const key of Object.keys(node.responsive)) {
+          const branch = (node.responsive as Record<string, { children?: unknown }>)[key];
+          if (branch && Array.isArray(branch.children)) {
+            walk(branch.children as EditorNode[], [...nodePath, { responsive: key }], nextAncestors);
+          }
+        }
+      }
+      // 컴포넌트 배열 prop(footer 등) 안 노드도 같은 트리다 — 「+」 기준점 판정이 그 안 확장점을 알아보므로 손잡이도 같게.
+      if (node.props && typeof node.props === 'object') {
+        for (const key of EDITOR_PROP_SLOTS) {
+          const slotNodes = (node.props as Record<string, unknown>)[key];
+          if (Array.isArray(slotNodes)) {
+            walk(slotNodes as EditorNode[], [...nodePath, { propSlot: key }], nextAncestors);
+          }
+        }
+      }
+    });
+  };
+  walk(components, [], []);
+  return out;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

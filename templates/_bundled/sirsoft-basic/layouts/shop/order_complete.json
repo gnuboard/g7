@@ -60,6 +60,31 @@
                             }
                         }
                     ]
+                },
+                "default": {
+                    "comment": "받기 실패(로그인·없음 외 — 서버 오류 등) — 주문 내용 없이 제목만 있는 빈 화면으로 남지 않게 본문 오류 화면. 받아 둔 값을 다시 받다가 난 실패는 화면을 그대로 두고 알린다 — 처음 받기 실패만 본문 오류 화면",
+                    "handler": "conditions",
+                    "conditions": [
+                        {
+                            "if": "{{error.refetch}}",
+                            "then": {
+                                "handler": "toast",
+                                "params": {
+                                    "type": "error",
+                                    "message": "$t:core.errors.refresh_failed"
+                                }
+                            }
+                        },
+                        {
+                            "then": {
+                                "handler": "showErrorPage",
+                                "params": {
+                                    "errorCode": "{{error.status}}",
+                                    "target": "content"
+                                }
+                            }
+                        }
+                    ]
                 }
             },
             "comment": "주문 상세 정보 — 회원/비회원 공유. user/orders/{N} 통합 엔드포인트가 optional.sanctum 으로 회원/비회원 모두 받으며, 백엔드 컨트롤러가 Auth::check() 로 분기한다 (회원: 본인 주문이면 OrderResource, 비회원: X-Guest-Order-Token 매칭 시 GuestOrderResource). X-Guest-Order-Token 은 이 데이터소스에만 명시적으로 주입 — globalHeaders 의 user/orders/* 광역 패턴을 쓰면 회원 전용 라우트(목록/취소/구매확정 등) 에도 토큰이 첨부되어 보안 우려가 있어 데이터소스 개별 headers 로 한정. endpoint 표현식 분기를 제거해 _global.currentUser 도착 타이밍과 무관하게 안전."

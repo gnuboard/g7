@@ -20,7 +20,8 @@
     "post_title": "タイトル",
     "post_views": "閲覧",
     "post_date": "作成日",
-    "badge_blinded": "ブラインド"
+    "badge_blinded": "ブラインド",
+    "private_notice": "この会員はプロフィールを公開していません。"
   },
   "nav": {
     "home": "ホーム",
@@ -31,7 +32,8 @@
     "cart": "カート",
     "mypage": "マイページ",
     "reviews": "レビュー",
-    "coupons": "クーポン"
+    "coupons": "クーポン",
+    "new": "新着"
   },
   "footer": {
     "info": "情報",
@@ -127,7 +129,8 @@
     "list_title": "掲示板",
     "show_title": "投稿",
     "write_title": "投稿作成",
-    "edit_title": "投稿編集"
+    "edit_title": "投稿編集",
+    "new_title": "新着まとめ"
   },
   "shop": {
     "list_title": "商品一覧",
@@ -224,13 +227,24 @@
     },
     "mypage_reviews": {
       "reviewDeleteModal": "レビュー削除の確認"
+    },
+    "board_new": {
+      "newBulkDeleteModal": "選択削除の確認"
     }
+  },
+  "popular_searches": {
+    "title": "人気検索語",
+    "rank": "順位",
+    "count": "検索回数",
+    "period_today": "今日",
+    "empty": "まだ検索履歴がありません。"
   },
   "visitor_counter": {
     "title": "訪問者",
     "today": "今日",
     "yesterday": "昨日",
     "max": "最大",
-    "total": "全体"
+    "total": "全体",
+    "online": "現在"
   }
 }

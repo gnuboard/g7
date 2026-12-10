@@ -237,9 +237,9 @@ class HookIntegrationTest extends ModuleTestCase
             $hookCalled = true;
             $this->assertInstanceOf(Board::class, $board);
 
-            // 권한이 실제로 생성되었는지 확인 (board_permission_definitions 키 수 = 17개)
+            // 권한이 실제로 생성되었는지 확인 (board_permission_definitions 키 수 = 18개 — 링크 입력 posts.write-link 포함)
             $permissions = Permission::where('identifier', 'like', "sirsoft-board.{$board->slug}.%")->get();
-            $this->assertCount(17, $permissions);
+            $this->assertCount(18, $permissions);
         });
 
         $board = $this->boardService->createBoard([

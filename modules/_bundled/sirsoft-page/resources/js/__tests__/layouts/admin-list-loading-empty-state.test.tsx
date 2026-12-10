@@ -262,7 +262,7 @@ describe('관리자 페이지 목록 — 전수', () => {
       const json = JSON.parse(fs.readFileSync(file, 'utf8'));
       for (const grid of findAll(json, (n) => n.name === 'DataGrid')) {
         gridCount += 1;
-        const source = String(grid.props?.data ?? '').match(/^\{\{\s*([A-Za-z_]\w*)/)?.[1] ?? '?';
+        const source = String(grid.props?.data ?? '').match(/^\{\{\s*(?:raw:)?([A-Za-z_]\w*)/)?.[1] ?? '?'; // 줄 데이터를 번역 면제(raw:)로 넘기는 표도 같은 소스다
         // 「받는 중」은 데이터소스 값이 아직 없는 것이다 — 엔진의 흐림 판정(blur_until_loaded)과 같은 기준
         const gated = String(grid.props?.emptyMessage ?? '').startsWith(`{{${source} === undefined ? '' : $t(`);
         if (!covered.has(source) || !gated || !grid.blur_until_loaded) {

@@ -21,6 +21,8 @@ export interface Attachment {
   order: number;
   is_image: boolean;
   meta?: Record<string, unknown>;
+  /** 첨부 설명 (`enableDescription` 일 때 항목마다 받는 한 줄 설명, 없으면 null) */
+  description?: string | null;
 }
 
 export interface PendingFile {
@@ -35,6 +37,8 @@ export interface PendingFile {
   status: 'pending' | 'compressing' | 'uploading' | 'done' | 'error';
   progress: number;
   error?: string;
+  /** 첨부 설명 (`enableDescription` 일 때 입력값 — 업로드가 끝나면 올라간 첨부의 `description` 으로 옮긴다) */
+  description?: string;
 }
 
 export interface FileUploaderProps {
@@ -162,6 +166,19 @@ export interface FileUploaderProps {
     /** 순서 변경 API. 없거나 `null`·빈 문자열이면 정렬 요청을 보내지 않는다 */
     reorder?: string | null;
   };
+  /**
+   * 항목마다 한 줄 설명 칸을 둔다 (기본 false — 꺼져 있으면 칸이 없고 콜백·업로드 결과 모양도 종전 그대로).
+   *
+   * 켜지면 대기 파일은 `PendingFile.description`, 기존 첨부는 `Attachment.description` 에 입력값을 둔다.
+   * 처음 값은 `initialFiles[i].description` 이고, 업로드가 끝나 대기 파일이 첨부로 바뀌면 입력한 설명을 그 첨부로 옮긴다.
+   * `onFilesChange` 와 업로드 신호 결과(`uploadedAttachments`·`existingFiles`·`allFiles`)의 각 항목에
+   * `description`(앞뒤 공백을 지운 문자열, 비었으면 null)을 싣는다. 기존 첨부의 설명만 고쳐도 `onFilesChange` 를 부른다.
+   */
+  enableDescription?: boolean;
+  /** 설명 한 건의 글자 수 상한 (기본 255) */
+  descriptionMaxLength?: number;
+  /** 설명 칸 안내 문구 (기본: 다국어 `attachment.description_placeholder`) */
+  descriptionPlaceholder?: string;
   /** DOM id 속성 (레이아웃 편집기 코어 일괄 ID) */
   id?: string;
   /** 레이아웃 편집기 주입 속성 (편집 모드 전용, 루트에 spread) */

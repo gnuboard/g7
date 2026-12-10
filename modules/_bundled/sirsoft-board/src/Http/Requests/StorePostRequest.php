@@ -10,6 +10,7 @@ use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ProvidesFallbackRuleMessages;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ResolvesAllowedExtensions;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesAttachmentCount;
+use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesPostLinks;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesTempKey;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
@@ -25,6 +26,7 @@ class StorePostRequest extends FormRequest
     use ProvidesFallbackRuleMessages;
     use ResolvesAllowedExtensions;
     use ValidatesAttachmentCount;
+    use ValidatesPostLinks;
     use ValidatesTempKey;
 
     /**
@@ -35,6 +37,16 @@ class StorePostRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    /**
+     * 검증 전 링크 입력값을 정규화합니다 (빈 칸 제거·공백 정리·스킴 없는 주소에 https://).
+     *
+     * @return void 반환값 없음
+     */
+    protected function prepareForValidation(): void
+    {
+        $this->normalizePostLinksInput();
     }
 
     /**
@@ -119,6 +131,9 @@ class StorePostRequest extends FormRequest
             $rules['files.*'] = ['file', 'max:'.$maxSizeKB, ...$this->attachmentFileTypeRules($allowedExtensions)];
         }
 
+        // 링크·첨부 설명 (게시판 링크 사용이 켜졌을 때만 링크 내용을 검증한다)
+        $rules += $this->postLinkRules($board);
+
         // 훅: 모듈/플러그인이 validation rules를 동적으로 추가할 수 있도록 필터 제공
         return HookManager::applyFilters('sirsoft-board.post.store_validation_rules', $rules, $this);
     }
@@ -143,7 +158,7 @@ class StorePostRequest extends FormRequest
      */
     public function messages(): array
     {
-        return [
+        return $this->postLinkMessages() + [
             'title.required' => __('sirsoft-board::validation.post.title.required'),
             'title.min' => __('sirsoft-board::validation.post.title.min'),
             'title.max' => __('sirsoft-board::validation.post.title.max'),
@@ -171,7 +186,7 @@ class StorePostRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return [
+        return $this->postLinkAttributes() + [
             'title' => __('sirsoft-board::validation.attributes.post.title'),
             'content' => __('sirsoft-board::validation.attributes.post.content'),
             'content_mode' => __('sirsoft-board::validation.attributes.post.content_mode'),

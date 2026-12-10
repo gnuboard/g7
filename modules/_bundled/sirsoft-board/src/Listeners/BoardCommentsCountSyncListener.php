@@ -4,10 +4,18 @@ namespace Modules\Sirsoft\Board\Listeners;
 
 use App\Contracts\Extension\HookListenerInterface;
 use Modules\Sirsoft\Board\Models\Comment;
+use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 
 /**
- * 댓글 생성/삭제/복원 시 게시판의 comments_count를 재카운팅합니다.
+ * 댓글 생성/삭제/복원/블라인드 시 게시판의 comments_count를 재카운팅합니다.
+ *
+ * 블라인드 전환도 구독한다 — `comments_count` 가 「살아 있는 행」이 아니라 **공개 댓글 수**를 세게
+ * 바뀌었으므로(전수조사 ⑥) 블라인드가 걸리면 그 댓글은 숫자에서 빠져야 한다. 복원은 기존
+ * `after_restore` 가 받는다.
+ *
+ * 게시글 삭제·복원도 구독한다(1.3.2) — 글을 지우면 그 글의 댓글도 함께 지워지고(복원하면 함께 돌아오고), 그때 댓글마다
+ * comment 훅을 내면 활동 로그·SEO 캐시가 댓글 수만큼 돈다. 그래서 글 훅 한 번에 게시판 댓글 수를 다시 센다(글 수 리스너와 같은 패턴).
  */
 class BoardCommentsCountSyncListener implements HookListenerInterface
 {
@@ -29,11 +37,15 @@ class BoardCommentsCountSyncListener implements HookListenerInterface
             'sirsoft-board.comment.after_create' => ['method' => 'syncCommentsCount', 'priority' => 10, 'sync' => true],
             'sirsoft-board.comment.after_delete' => ['method' => 'syncCommentsCount', 'priority' => 10, 'sync' => true],
             'sirsoft-board.comment.after_restore' => ['method' => 'syncCommentsCount', 'priority' => 10, 'sync' => true],
+            'sirsoft-board.comment.after_blind' => ['method' => 'syncCommentsCount', 'priority' => 10, 'sync' => true],
+            // 게시글 삭제·복원 — 딸린 댓글이 함께 사라지고 돌아온다
+            'sirsoft-board.post.after_delete' => ['method' => 'syncCommentsCountForPost', 'priority' => 10, 'sync' => true],
+            'sirsoft-board.post.after_restore' => ['method' => 'syncCommentsCountForPost', 'priority' => 10, 'sync' => true],
         ];
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function handle(...$args): void {}
 
@@ -47,5 +59,18 @@ class BoardCommentsCountSyncListener implements HookListenerInterface
     public function syncCommentsCount(Comment $comment, string $slug): void
     {
         $this->boardRepository->recalculateCommentsCount((int) $comment->board_id);
+    }
+
+    /**
+     * 게시글 삭제·복원 뒤 그 게시판의 comments_count 를 다시 셉니다.
+     *
+     * @param  Post  $post  게시글 모델
+     * @param  string  $slug  게시판 slug
+     * @param  array  $options  옵션 (after_delete 만 전달)
+     * @return void 반환값 없음
+     */
+    public function syncCommentsCountForPost(Post $post, string $slug, array $options = []): void
+    {
+        $this->boardRepository->recalculateCommentsCount((int) $post->board_id);
     }
 }

@@ -1,0 +1,7 @@
+<partial description="게시판 RSS 피드 링크. 그 게시판이 RSS 를 켰을 때만 보이고(주소가 없으면 통째로 숨는다), 새 탭으로 피드 XML 을 연다.">
+  <!-- RSS 피드 링크 — `rss_url` 이 곧 노출 조건이다. 게시판 설정에서 RSS 를 끄면 주소가 `null` 로 와 아이콘이 사라진다.
+       아이콘만 둔다 — 글자를 함께 두면 단추처럼 커져 관리자 링크·글쓰기와 무게가 같아진다. 이름은 `aria-label`·`title` 로만 준다. -->
+  <a data-if="{{posts?.data?.board?.rss_url}}" data-testid="board-rss-link" href="{{posts?.data?.board?.rss_url ?? ''}}" target="_blank" rel="noopener noreferrer" title="$t:board.rss.link" aria-label="$t:board.rss.link" class="inline-flex items-center justify-center w-9 h-9 text-muted hover:text-orange-500 dark:hover:text-orange-400 transition-colors no-underline">
+    <icon name="rss" size="sm"/>
+  </a>
+</partial>

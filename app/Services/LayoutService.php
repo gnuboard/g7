@@ -15,10 +15,13 @@ use App\Extension\HookManager;
 use App\Extension\Traits\ClearsTemplateCaches;
 use App\Helpers\PermissionHelper;
 use App\Models\TemplateLayout;
+use App\Models\TemplateLayoutVersion;
 use App\Models\User;
 use App\Support\LayoutEmptyObjects;
+use App\Support\LayoutErrorHandlingPrune;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class LayoutService
@@ -1245,12 +1248,21 @@ class LayoutService
     /**
      * 특정 레이아웃을 extends하는 모든 자식 레이아웃의 캐시를 재귀적으로 무효화합니다.
      *
+     * `extends` 체인을 DB 에서 매번 다시 조회하므로, 저장된 체인에 순환(A→B→A)이 있으면 끝나지 않는다 — 저장 경로 중
+     * `ValidParentLayout` 이 붙은 요청만 순환을 막는다. 이 무효화에서 이미 지운 레이아웃은 다시 내려가지 않는다.
+     *
      * @param  int  $templateId  대상 템플릿 ID
      * @param  string  $layoutName  변경된 부모 레이아웃 이름
+     * @param  array<string, true>  $visited  이번 무효화에서 이미 지운 레이아웃 이름 (재귀 내부용)
      * @return void 반환값 없음
      */
-    public function clearDependentLayoutsCache(int $templateId, string $layoutName): void
+    public function clearDependentLayoutsCache(int $templateId, string $layoutName, array &$visited = []): void
     {
+        if (isset($visited[$layoutName])) {
+            return;
+        }
+        $visited[$layoutName] = true;
+
         // Before 훅 - 재귀적 캐시 무효화 전
         HookManager::doAction('core.layout.before_dependent_cache_clear', $templateId, $layoutName);
 
@@ -1258,23 +1270,24 @@ class LayoutService
         $this->clearLayoutCache($templateId, $layoutName);
 
         // 2. 이 레이아웃을 extends하는 자식 레이아웃 찾기
-        $children = $this->layoutRepository->getChildrenByExtends($templateId, $layoutName);
+        // 이름만 읽는다 — 자식 본문을 재귀 내내 들고 있지 않는다.
+        $children = $this->layoutRepository->getChildNamesByExtends($templateId, $layoutName);
 
         // 3. 자식 레이아웃들의 캐시 재귀적으로 삭제
-        foreach ($children as $child) {
-            $this->clearDependentLayoutsCache($templateId, $child->name);
+        foreach ($children as $childName) {
+            $this->clearDependentLayoutsCache($templateId, $childName, $visited);
         }
 
-        if ($children->isNotEmpty()) {
+        if ($children !== []) {
             Log::info('자식 레이아웃 캐시 재귀적 무효화', [
                 'template_id' => $templateId,
                 'parent_layout' => $layoutName,
-                'children_count' => $children->count(),
+                'children_count' => count($children),
             ]);
         }
 
         // After 훅 - 재귀적 캐시 무효화 후
-        HookManager::doAction('core.layout.after_dependent_cache_clear', $templateId, $layoutName, $children->count());
+        HookManager::doAction('core.layout.after_dependent_cache_clear', $templateId, $layoutName, count($children));
     }
 
     /**
@@ -1347,6 +1360,66 @@ class LayoutService
             );
         }
 
+        return $this->mergeLayoutForTemplate($template, $templateIdentifier, $layoutName, $withSourceMeta);
+    }
+
+    /**
+     * 편집기용 레이아웃 조회 — 꺼진 템플릿도 허용한다.
+     *
+     * {@see self::getLayout()} 과 **같은 본문**을 쓰고 활성 게이트만 없다. 공개 경로
+     * (`GET /api/layouts/{템플릿}/{이름}`)는 종전대로 활성만 내주고, 꺼 둔 템플릿은 편집 권한 가드가
+     * 걸린 관리자 경로(`GET /api/admin/templates/{식별자}/editor/layout/{이름}`)가 이 메서드로 내준다.
+     * 그러지 않으면 부품·문구·명세·설정값이 모두 관리자 경로로 복구돼도 캔버스가
+     * 「레이아웃을 찾을 수 없습니다」로 끝나 꺼진 템플릿 편집이 성립하지 않는다(공개 #167 묶음 D 잔여).
+     *
+     * 출처 메타는 항상 붙인다 — 편집기 전용 경로이고, 메타가 없으면 주입 조각·공통 레이아웃 노드가
+     * 「잠금 없음」으로 판정돼 드래그 핸들과 속성 편집이 열린다.
+     *
+     * @param  string  $templateIdentifier  템플릿 식별자
+     * @param  string  $layoutName  레이아웃 이름
+     * @return array 병합된 레이아웃 (출처 메타 포함)
+     *
+     * @throws ModelNotFoundException 템플릿 미설치 또는 레이아웃 부재
+     *
+     * @since 7.2.2
+     */
+    public function getLayoutForEditor(string $templateIdentifier, string $layoutName): array
+    {
+        // Before 훅 — `getLayout()` 과 같은 자리에서 같은 인자로 발행한다.
+        //
+        // `core.layout.before_get`·`core.layout.after_get` 는 공개 훅 카탈로그의 **짝**이다. after 만 내면
+        // 「전에서 켜고 후에서 거두는」 구독자가 이 경로에서 켜기만 하고 거두지 못한다(확장 seam 비대칭).
+        HookManager::doAction('core.layout.before_get', $templateIdentifier, $layoutName);
+
+        $template = $this->templateRepository->findByIdentifier($templateIdentifier);
+
+        if (! $template) {
+            throw new ModelNotFoundException(
+                __('exceptions.template_not_found', ['identifier' => $templateIdentifier])
+            );
+        }
+
+        return $this->mergeLayoutForTemplate($template, $templateIdentifier, $layoutName, true);
+    }
+
+    /**
+     * 템플릿이 정해진 뒤의 병합·확장 적용·메타 부여 본문.
+     *
+     * `getLayout()`(활성만)과 `getLayoutForEditor()`(상태 무관)가 **같은 산출**을 내도록 한 자리에 둔다 —
+     * 둘로 복사하면 한쪽만 고쳐져 편집기와 사이트가 다른 문서를 보게 된다.
+     *
+     * @param  mixed  $template  템플릿 모델
+     * @param  string  $templateIdentifier  템플릿 식별자 (훅 인자)
+     * @param  string  $layoutName  레이아웃 이름
+     * @param  bool  $withSourceMeta  출처 메타 부여 여부
+     * @return array 병합된 레이아웃
+     */
+    private function mergeLayoutForTemplate(
+        mixed $template,
+        string $templateIdentifier,
+        string $layoutName,
+        bool $withSourceMeta
+    ): array {
         // 레이아웃 로드 및 병합 (캐싱 포함)
         $layout = $this->loadAndMergeLayout($template->id, $layoutName, $withSourceMeta);
 
@@ -1457,6 +1530,9 @@ class LayoutService
      *
      * @param  int  $templateId  대상 템플릿 ID
      * @return Collection<int, TemplateLayout> 템플릿 소속 레이아웃 컬렉션
+     *
+     * @deprecated 7.2.2 호출처가 없다 — 목록은 `getLayoutListByTemplateId()` 를 쓴다. 여기서 나는 `core.layout.after_index` 의
+     *             모델 컬렉션 모양은 현재 발화하지 않는다(같은 이름의 훅은 목록 경로에서 행 배열로 난다).
      */
     public function getLayoutsByTemplateId(int $templateId)
     {
@@ -1511,6 +1587,34 @@ class LayoutService
         HookManager::doAction('core.layout.after_show', $layout, $templateId, $name);
 
         return $layout;
+    }
+
+    /**
+     * 템플릿 안의 레이아웃 1건을 이름으로 찾아 버전 이력과 함께 영구 삭제합니다.
+     *
+     * 이름으로 재등록되는 픽스처 레이아웃(E2E 샌드박스)을 걷어 내는 경로다 — soft delete 잔여 행이 남으면
+     * 같은 이름 재등록이 충돌하므로 영구 삭제한다. 버전 이력은 버전 저장소가 먼저 지우고(DB CASCADE 는 안전망)
+     * 본 행은 레이아웃 저장소가 지운다 — 한 트랜잭션이라 본 행 삭제가 실패하면 버전 이력도 남는다
+     * (LayoutDeletionService 의 삭제 경로와 같은 경계). 훅은 발화하지 않는다.
+     *
+     * @param  int  $templateId  템플릿 ID
+     * @param  string  $name  레이아웃 이름
+     * @return bool 삭제 여부 (대상 부재 시 false)
+     */
+    public function forceDeleteLayoutByName(int $templateId, string $name): bool
+    {
+        $layout = $this->layoutRepository->findByName($templateId, $name);
+
+        if (! $layout) {
+            return false;
+        }
+
+        DB::transaction(function () use ($layout): void {
+            $this->versionRepository->deleteByLayoutIds([(int) $layout->id]);
+            $this->layoutRepository->forceDelete($layout);
+        });
+
+        return true;
     }
 
     /**
@@ -1699,7 +1803,7 @@ class LayoutService
         }
 
         // 버전 복원 (트랜잭션으로 처리됨)
-        $newVersion = $this->versionRepository->restoreVersion($layout->id, $versionId);
+        $newVersion = $this->restoreLayoutVersionRows((int) $layout->id, $versionId);
 
         // 캐시 무효화
         $this->clearDependentLayoutsCache($templateId, $name);
@@ -1711,6 +1815,52 @@ class LayoutService
         HookManager::doAction('core.layout.after_version_restore', $newVersion, $templateId, $name, $versionId);
 
         return $newVersion;
+    }
+
+    /**
+     * 레이아웃을 버전 하나로 되돌리고 그 결과를 새 버전으로 남깁니다 (한 트랜잭션).
+     *
+     * 순서: ① 복원할 버전 ② 레이아웃 현재 본문(변경 요약 기준) ③ 레이아웃 본문 교체 + lock_version 증가
+     * ④ 복원 결과를 새 버전으로 저장. 레이아웃 행은 레이아웃 저장소가, 버전 행은 버전 저장소가 쓴다.
+     *
+     * @param  int  $layoutId  레이아웃 ID
+     * @param  int  $versionId  복원할 버전 ID
+     * @return TemplateLayoutVersion 복원 후 생성된 새 버전
+     *
+     * @throws ModelNotFoundException 그 레이아웃의 버전이 아니거나 레이아웃이 없을 때
+     */
+    private function restoreLayoutVersionRows(int $layoutId, int $versionId): TemplateLayoutVersion
+    {
+        return DB::transaction(function () use ($layoutId, $versionId): TemplateLayoutVersion {
+            // 1. 복원할 버전 조회 — 다른 레이아웃의 버전 ID 면 없는 것으로 본다
+            $versionToRestore = $this->versionRepository->getVersion($versionId);
+            if ($versionToRestore === null || (int) $versionToRestore->layout_id !== $layoutId) {
+                throw (new ModelNotFoundException)->setModel(TemplateLayoutVersion::class);
+            }
+
+            // 2. 레이아웃 모델 조회 및 복원 직전 content 보관 (변경 요약 기준)
+            $layout = $this->layoutRepository->findById($layoutId);
+            if ($layout === null) {
+                throw (new ModelNotFoundException)->setModel(TemplateLayout::class, [$layoutId]);
+            }
+            // 버전 행·현재 행 모두 원문 그대로 읽는다 — 캐스트는 `{}` 를 `[]` 로 만들어 복원 한 번으로
+            // 본 행의 빈 객체가 사라진다
+            $currentContent = LayoutEmptyObjects::rawPreserving($layout);
+            // 빈 동작 오류 코드는 편집기 저장 직렬화와 같은 규칙으로 지운다 — 그 규칙 이전에 저장된 버전을
+            // 복원해도 빈 항목이 되살아나 default 와 onError 처리를 가리지 않게 한다
+            $restoredContent = LayoutErrorHandlingPrune::prune(LayoutEmptyObjects::rawPreserving($versionToRestore));
+
+            // 3. 레이아웃을 복원할 content로 업데이트 — lock_version 도 올린다. 복원 직전 화면을 열어 둔
+            //    다른 편집기가 옛 lock 으로 저장하면 409 가 나야 복원 결과가 조용히 덮이지 않는다.
+            $this->layoutRepository->saveAttributes($layoutId, [
+                'content' => $restoredContent,
+                'lock_version' => ((int) ($layout->lock_version ?? 0)) + 1,
+            ]);
+
+            // 4. 복원 결과를 새 버전으로 저장 — content 는 복원된 내용, changes_summary 는 복원
+            //    직전(currentContent) 대비 변경이다(복원으로 줄면 「삭제」, 늘면 「추가」).
+            return $this->versionRepository->saveVersion($layoutId, $restoredContent, $currentContent);
+        });
     }
 
     /**

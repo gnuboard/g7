@@ -8,11 +8,13 @@ description: |
   같은 규칙으로 대상이다 — 검수 서버가 먼저 새 판을 올려 공유 DB 판이 새 판이면 운영 서버는 이 명령으로만 새 언어팩 파일을 받는다.
   모듈·플러그인·템플릿은 교체 직전 활성 폴더(이전 판)로 비어 있는 레이아웃 병합 기준(`original_content`)을 원본 해시가 맞는 행에만
   채운다(본문·해시는 그대로) — 이어지는 keep 레이아웃 갱신이 운영자 수정본에 새 판을 병합할 수 있게.
+  교체 뒤에는 새 판 기본값을 저장된 설정에 3자 병합한다(기준은 기준 사본, 없으면 교체 직전 활성 폴더의 선언) — 검수 서버의
+  업데이트는 공유 설정 파일을 쓰지 않으므로 운영 서버가 새 파일을 받는 이 자리가 병합 자리다. 검수 서버에서 돌리면 병합을 미룬다.
 
 # 축 의미:
 #   case — 판·내용·옵션·잠금 상황.
 axes:
-  case: [same_version_differs, same_version_same_content, version_differs, dry_run, lock_contended, direction_notice, legacy_name, language_pack, layout_base_fill]
+  case: [same_version_differs, same_version_same_content, version_differs, dry_run, lock_contended, direction_notice, legacy_name, language_pack, layout_base_fill, settings_merge]
 
 effects:
   - reset_files_announces_direction_and_targets_before_replacing
@@ -23,7 +25,11 @@ effects:
   - sync_respects_extension_operation_lock
   - language_pack_active_files_are_reset_from_bundled
   - reset_files_fills_empty_layout_base_from_previous_files
+  - reset_files_merges_settings_with_previous_defaults_as_base
+  - stage_update_defers_settings_merge_to_live
+  - reset_files_reports_settings_merge_warnings
 
 test_files:
   - tests/Feature/Console/Commands/Extension/SyncExtensionFilesCommandTest.php
   - tests/Feature/Console/Commands/Extension/ResetFilesLayoutBaseTest.php
+  - tests/Feature/Console/Commands/Extension/ResetFilesSettingsSyncTest.php

@@ -140,6 +140,33 @@ class BoardScopeLedgerListener implements HookListenerInterface
                     "{$repo}PostRepository::getAdjacentPosts",
                 ],
             ],
+            // 새글 모음 — 교차 게시판 자원이라 게시판별 권한이 아닌 모듈 레벨 권한을 쓴다. 범위 자체는
+            // 게시판별 `posts.read` 의 스코프로 걸리므로(AppliesCrossBoardReadScope), 이 두 키는 보유
+            // 판정만 받는다. 공개 라우트는 원장이 훑는 `permission:` 미들웨어 집합 밖이라, 새 라우트의
+            // 안전판은 전용 Feature 시험(BoardNewListTest·BoardNewDeleteTest·AdminBoardNewTest)이다.
+            'sirsoft-board.new.view' => [
+                'mode' => ScopedPermissionEnforcement::MODE_SERVICE,
+                'routes' => [
+                    "{$r}admin.new.index",
+                ],
+                'paths' => [
+                    "{$svc}BoardNewService::list",
+                    "{$repo}BoardNewRepository::getNewList",
+                    "{$sup}BoardReadScope::resolve",
+                ],
+            ],
+            'sirsoft-board.new.manage' => [
+                'mode' => ScopedPermissionEnforcement::MODE_SERVICE,
+                'routes' => [
+                    "{$r}boards.new.destroy",
+                    "{$r}admin.new.bulk-destroy",
+                ],
+                'paths' => [
+                    // 글은 bulkAction 안의 가드, 댓글은 deleteMany 안의 가드가 같은 판정을 한다
+                    "{$svc}BoardNewService::deleteMany",
+                    "{$svc}PostService::bulkAction",
+                ],
+            ],
             'sirsoft-board.{slug}.posts.read' => [
                 'mode' => ScopedPermissionEnforcement::MODE_SERVICE,
                 'routes' => [
@@ -148,6 +175,8 @@ class BoardScopeLedgerListener implements HookListenerInterface
                     "{$r}boards.posts.navigation",
                     "{$r}boards.posts.verify-password",
                     "{$r}boards.posts.verify-thread-password",
+                    // 글 링크 클릭 집계 — PostLinkService::recordClick 이 PostService::getPost(user) 로 읽기 범위를 판정한다
+                    "{$r}boards.posts.links.click",
                     "{$r}boards.posts.reports.store",
                     "{$r}boards.comments.reports.store",
                     "{$r}boards.posts.scrap.toggle",
@@ -157,6 +186,7 @@ class BoardScopeLedgerListener implements HookListenerInterface
                 'paths' => [
                     "{$repo}PostRepository::buildSortedPostList",
                     "{$svc}PostService::getPostWithCounts",
+                    "{$svc}PostService::getPost",
                     "{$repo}PostRepository::getAdjacentPosts",
                     "{$sup}BoardReadScope::assertTargetReadable",
                     "{$sup}BoardReadScope::allowsItem",
@@ -220,6 +250,9 @@ class BoardScopeLedgerListener implements HookListenerInterface
                     "{$r}admin.boards.form-data",
                     "{$r}admin.boards.show-by-slug",
                     "{$r}admin.reaction-types.index",
+                    "{$r}admin.boards.thumbnails.estimate",
+                    // 글쓰기 양식 목록 — 게시판 설정의 일부라 게시판 읽기 범위로 판정한다
+                    "{$r}admin.boards.post-templates.index",
                 ],
                 'paths' => [
                     "{$repo}BoardRepository::paginate",
@@ -242,10 +275,18 @@ class BoardScopeLedgerListener implements HookListenerInterface
                     "{$r}admin.boards.bulk-members",
                     "{$r}admin.boards.order",
                     "{$r}admin.settings.bulk-apply",
+                    "{$r}admin.boards.thumbnails.purge",
+                    // 글쓰기 양식 추가·수정·삭제 — 쓰기라 그 게시판의 수정 범위를 본다.
+                    // 컨트롤러가 getBoardForUpdateBySlug 로 범위를 판정하고, 양식의 board_id 도 함께 봐
+                    // 양식 번호만으로 다른 게시판의 양식을 다루지 못하게 한다.
+                    "{$r}admin.boards.post-templates.store",
+                    "{$r}admin.boards.post-templates.update",
+                    "{$r}admin.boards.post-templates.destroy",
                 ],
                 'paths' => [
                     "{$svc}BoardService::bulkUpdateBoardMembers",
                     "{$svc}BoardService::reorderBoards",
+                    "{$svc}BoardService::getBoardForUpdateBySlug",
                 ],
             ],
 

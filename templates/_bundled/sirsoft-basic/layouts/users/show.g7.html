@@ -1,4 +1,6 @@
-<!-- 남의 프로필 — 글 목록 화면과 달리 프로필까지 비회원에게 열려 있다(공개 프로필). 요약 통계와 최근 글을 각각 따로 받아 한쪽이 늦어도 나머지가 먼저 보인다. -->
+<!-- 남의 프로필 — 글 목록 화면과 달리 프로필까지 비회원에게 열려 있다(공개 프로필). 요약 통계와 최근 글을 각각 따로 받아 한쪽이 늦어도 나머지가 먼저 보인다.
+     회원이 프로필을 비공개로 했으면(profile.data.is_private, 코어 7.2.2+) 이름과 안내 한 줄만 보이고 통계와 최근 글은 그리지 않는다 — 서버도 두 게시판 API 를 403(profile_private)으로 막는다.
+     공개면 자기소개 아래에 운영자가 「공개 프로필 노출」로 연 회원 항목(profile.data.fields)을 「라벨 : 값」 목록으로 보인다(이미지 항목은 이미지로). -->
 <layout name="users/show" version="1.0.0" extends="_user_base">
   <meta>
     <seo :enabled="true" :priority="0.4" changefreq="monthly">
@@ -11,8 +13,9 @@
       <structured-data @type="ProfilePage"/>
     </seo>
   </meta>
-  <!-- 프로필 본문 — 화면에 다시 들어올 때마다 새로 받는다(자기 프로필을 고치고 돌아오는 경우가 있다). -->
-  <data-source id="profile" label_key="$t:editor.data_source.profile" type="api" endpoint="/api/users/{{route.userId}}/profile" method="GET" :auto_fetch="true" :auth_required="false" :refetchOnMount="true" loading_strategy="progressive">
+  <!-- 프로필 본문 — 화면에 다시 들어올 때마다 새로 받는다(자기 프로필을 고치고 돌아오는 경우가 있다).
+       로그인했으면 토큰을 싣는다(auth_mode optional) — 비공개 프로필도 본인에게는 전부 보이는데, 토큰이 없으면 서버가 본인을 알아보지 못해 본인에게도 비공개 안내가 뜬다. -->
+  <data-source id="profile" label_key="$t:editor.data_source.profile" type="api" endpoint="/api/users/{{route.userId}}/profile" method="GET" :auto_fetch="true" auth_mode="optional" :refetchOnMount="true" loading_strategy="progressive">
     <error-handling>
       <on-code code="404">
         <show-error-page target="content"/>
@@ -25,6 +28,10 @@
       <on-code code="404">
         <suppress/>
       </on-code>
+      <on-code code="403">
+        <!-- 비공개 회원(profile_private) — 예정된 거절이다. 화면은 프로필의 is_private 로 안내를 그리므로 알림을 띄우지 않는다 -->
+        <suppress/>
+      </on-code>
     </error-handling>
   </data-source>
   <!-- 최근 글 미리보기 — 프로필 아래에 몇 건만 보이고 전체는 작성글 화면으로 넘긴다. 위 숫자와 같은 기준이 되도록 로그인했으면 토큰을 싣는다. -->
@@ -32,6 +39,10 @@
     <params :per_page="5"/>
     <error-handling>
       <on-code code="404">
+        <suppress/>
+      </on-code>
+      <on-code code="403">
+        <!-- 비공개 회원(profile_private) — 예정된 거절이다. 화면은 프로필의 is_private 로 안내를 그리므로 알림을 띄우지 않는다 -->
         <suppress/>
       </on-code>
     </error-handling>
@@ -57,12 +68,29 @@
             <responsive on="portable" class-merge="p-4"/>
             <div class="flex gap-6 items-start">
               <responsive on="portable" class="flex flex-col items-center gap-4"/>
-              <!-- 아바타 (author 객체로 탈퇴 사용자 자동 처리) -->
-              <avatar data-type="composite" author="{{profile.data}}" size="xl">
+              <!-- 아바타 (author 객체로 탈퇴 사용자 자동 처리). 이 화면의 큰 이미지는 「이름 옆 프로필 이미지 표시」 설정과 무관하게 그린다 -->
+              <avatar data-if="{{profile.data?.is_private !== true}}" data-type="composite" author="{{profile.data}}" size="xl">
                 <responsive on="portable" size="lg"/>
               </avatar>
+              <!-- 비공개 회원 — 사진 대신 기본 사람 아이콘 -->
+              <avatar data-if="{{profile.data?.is_private === true}}" data-ref="user_profile_private_avatar" data-type="composite" name="{{profile.data?.name ?? ''}}" :isGuest="true" size="xl">
+                <responsive on="portable" size="lg"/>
+              </avatar>
+              <!-- 기본 정보 (비공개 회원) — 이름과 안내 한 줄만 -->
+              <div data-if="{{profile.data?.is_private === true &amp;&amp; profile.data?.status !== 'withdrawn'}}" data-ref="user_profile_private_notice" class="flex-1 min-w-0 space-y-3">
+                <responsive on="portable" class="w-full min-w-0 space-y-3 text-center"/>
+                <h2 class="text-2xl font-bold text-gray-900 dark:text-white break-words">
+                  <responsive on="portable" class-merge="text-xl"/>
+                  {{profile.data?.name ?? '-'}}
+                </h2>
+                <p class="flex items-center gap-2 text-sm text-muted break-words">
+                  <responsive on="portable" class-merge="justify-center"/>
+                  <icon name="lock" size="sm" class="shrink-0"/>
+                  <span>$t:user.profile.private_notice</span>
+                </p>
+              </div>
               <!-- 기본 정보 (일반 사용자) -->
-              <div data-if="{{profile.data?.status !== 'withdrawn'}}" class="flex-1 min-w-0 space-y-3">
+              <div data-if="{{profile.data?.status !== 'withdrawn' &amp;&amp; profile.data?.is_private !== true}}" class="flex-1 min-w-0 space-y-3">
                 <responsive on="portable" class="w-full min-w-0 space-y-3 text-center"/>
                 <!-- 이름 (배지 제거). 칸이 줄어들 수 있고(min-w-0) 이름·소개는 줄을 바꿔 모두 보인다 — 공백 없는 긴 이름이 카드를 넘쳤다(공개 #143). -->
                 <h2 class="text-2xl font-bold text-gray-900 dark:text-white break-words">
@@ -78,6 +106,23 @@
                 </div>
                 <!-- 자기소개 -->
                 <p data-if="{{profile.data?.bio}}" class="text-gray-600 dark:text-gray-300 whitespace-pre-wrap break-words mt-4">{{profile.data?.bio}}</p>
+                <!-- 공개 회원 항목 — 운영자가 「공개 프로필 노출」을 켠 항목 중 값이 있는 것만 서버가 항목 순서대로 준다(value_display 는 표시용 글자) -->
+                <div data-if="{{(profile.data?.fields ?? []).length > 0}}" data-ref="user_profile_fields" class="space-y-1 mt-4 pt-4 border-t border-gray-200 dark:border-gray-700 text-sm">
+                  <responsive on="portable" class-merge="text-left"/>
+                  <div data-each="profileField in {{profile.data?.fields ?? []}}" data-key="{{profileField.key}}" data-ref="user_profile_field_{{profileField.key}}" class="flex gap-2 min-w-0">
+                    <span class="shrink-0 text-muted max-w-32 truncate" title="{{profileField.label ?? ''}}">{{profileField.label ?? ''}}</span>
+                    <span class="shrink-0 text-muted">:</span>
+                    <!-- 이미지 항목 — 서버가 남이 열 수 있는 첨부를 files 로 준다. 파일 이름 글자 대신 이미지로 그리고(대체 글은 항목 이름), 원본 크기가 카드를 밀어내지 않게 너비·높이를 묶는다.
+                         이미지로 그릴 수 없는 첨부(is_image 가 아님)는 이름을 여는 링크로 둔다. files 가 없는 항목(글자·파일 항목, 옛 코어 응답)은 아래 글자 칸으로 간다. -->
+                    <div data-if="{{(profileField.files ?? []).length > 0}}" data-ref="user_profile_field_files_{{profileField.key}}" class="min-w-0 flex flex-wrap items-start gap-2">
+                      <div data-each="profileFile in {{profileField.files ?? []}}" data-key="{{profileFile.url}}" class="min-w-0 max-w-full">
+                        <img data-if="{{profileFile.is_image === true}}" src="{{profileFile.url}}" loading="lazy" decoding="async" alt="{{profileField.label ?? ''}}" class="max-w-full max-h-48 object-contain rounded-md"/>
+                        <a data-if="{{profileFile.is_image !== true}}" href="{{profileFile.url}}" target="_blank" rel="noopener noreferrer" class="wrap-anywhere text-blue-600 dark:text-blue-400 hover:underline">{{raw:profileFile.name ?? ''}}</a>
+                      </div>
+                    </div>
+                    <span data-if="{{!((profileField.files ?? []).length > 0)}}" class="min-w-0 wrap-anywhere text-gray-700 dark:text-gray-300 whitespace-pre-wrap">{{raw:profileField.value_display ?? ''}}</span>
+                  </div>
+                </div>
               </div>
               <!-- 기본 정보 (탈퇴한 사용자) -->
               <div data-if="{{profile.data?.status === 'withdrawn'}}" class="flex-1 space-y-3">
@@ -91,7 +136,7 @@
             </div>
           </div>
           <!-- 활동 통계 카드 — 게시글·댓글 수는 게시판 모듈 통계라 게시판이 꺼져 있으면 숨긴다(회원 프로필 자체는 코어 화면이라 남는다) -->
-          <div data-ref="user_profile_post_stats" data-if="{{_global.activeModules?.includes('sirsoft-board') ?? true}}" class="grid grid-cols-2 gap-4">
+          <div data-ref="user_profile_post_stats" data-if="{{(_global.activeModules?.includes('sirsoft-board') ?? true) &amp;&amp; profile.data?.is_private !== true}}" class="grid grid-cols-2 gap-4">
             <responsive on="portable" class="grid grid-cols-2 gap-3"/>
             <!-- 게시글 수 -->
             <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4 text-center">
@@ -105,7 +150,7 @@
             </div>
           </div>
           <!-- 최근 게시글 섹션 (게시판 모듈이 꺼져 있으면 숨김) -->
-          <div data-ref="user_profile_recent_posts" data-if="{{recentPosts.data?.data?.length > 0 &amp;&amp; (_global.activeModules?.includes('sirsoft-board') ?? true)}}" class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
+          <div data-ref="user_profile_recent_posts" data-if="{{recentPosts.data?.data?.length > 0 &amp;&amp; (_global.activeModules?.includes('sirsoft-board') ?? true) &amp;&amp; profile.data?.is_private !== true}}" class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
             <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
               <h3 class="text-lg font-semibold text-gray-900 dark:text-white">$t:user.profile.recent_posts</h3>
               <a href="/users/{{route.userId}}/posts" class="inline-flex items-center justify-center text-sm text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">
@@ -147,7 +192,7 @@
             </div>
           </div>
           <!-- 최근 게시글 없음 상태 (게시판 모듈이 꺼져 있으면 숨김 — 「글이 없다」가 아니라 기능이 없는 것이다) -->
-          <div data-ref="user_profile_recent_posts_empty" data-if="{{recentPosts !== undefined &amp;&amp; !recentPosts.data?.data?.length &amp;&amp; (_global.activeModules?.includes('sirsoft-board') ?? true)}}" class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
+          <div data-ref="user_profile_recent_posts_empty" data-if="{{recentPosts !== undefined &amp;&amp; !recentPosts.data?.data?.length &amp;&amp; (_global.activeModules?.includes('sirsoft-board') ?? true) &amp;&amp; profile.data?.is_private !== true}}" class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
             <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
               <h3 class="text-lg font-semibold text-gray-900 dark:text-white">$t:user.profile.recent_posts</h3>
               <a href="/users/{{route.userId}}/posts" class="inline-flex items-center justify-center text-sm text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">

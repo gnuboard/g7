@@ -18,6 +18,13 @@ use Illuminate\Support\Facades\Log;
 class LanguagePackSeedInjector
 {
     /**
+     * seed 파일 디코드 결과 기억 — 키는 `경로|변경 시각|크기`.
+     *
+     * @var array<string, array<string, mixed>|null>
+     */
+    private array $seedMemo = [];
+
+    /**
      * @param  LanguagePackRegistry  $registry  활성 언어팩 레지스트리
      */
     public function __construct(
@@ -588,6 +595,32 @@ class LanguagePackSeedInjector
             return null;
         }
 
+        // 같은 seed 를 로케일 × 엔티티 주입마다(확장 하나 설치에 여러 번) 다시 읽고 디코드했다 — 파일 판(변경 시각·크기)이
+        // 같으면 디코드 결과를 다시 쓴다. 판이 바뀌면(언어팩 갱신) 키가 달라져 새로 읽는다.
+        clearstatcache(true, $seedFile);
+        $memoKey = $seedFile.'|'.(int) @filemtime($seedFile).'|'.(int) @filesize($seedFile);
+        if (array_key_exists($memoKey, $this->seedMemo)) {
+            return $this->seedMemo[$memoKey];
+        }
+
+        $decoded = $this->decodeSeedFile($pack, $seedFile);
+
+        if (count($this->seedMemo) >= 64) {
+            array_shift($this->seedMemo);
+        }
+
+        return $this->seedMemo[$memoKey] = $decoded;
+    }
+
+    /**
+     * seed 파일 하나를 읽어 디코드합니다 (기억 없이).
+     *
+     * @param  LanguagePack  $pack  대상 언어팩 (로그용)
+     * @param  string  $seedFile  seed 파일 경로
+     * @return array<string, mixed>|null 파일 내용 또는 null
+     */
+    private function decodeSeedFile(LanguagePack $pack, string $seedFile): ?array
+    {
         $decoded = json_decode(File::get($seedFile), true);
         if (! is_array($decoded)) {
             Log::warning('language-pack seed JSON invalid', [

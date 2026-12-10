@@ -12,7 +12,9 @@ use App\Services\LanguagePackService;
 use App\Services\ModuleService;
 use App\Services\PluginService;
 use App\Services\TemplateService;
+use App\Support\ConfigCacheHelper;
 use App\Support\ExtensionDependencies;
+use App\Support\RouteCacheHelper;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
@@ -132,6 +134,21 @@ class CascadeInstallOrchestrator
         }
 
         return ['steps' => $steps, 'errors' => $errors];
+    }
+
+    /**
+     * 연쇄 설치 한 건(의존 → 연동 → 본체) 동안 요청된 라우트·config 캐시 재생성을 모아 끝에 캐시마다 한 번만 굽습니다.
+     *
+     * 확장마다 작업 잠금을 잡았다 놓으면 놓을 때마다 굽고, 굽기마다 일회용 앱이 회수되지 않고 쌓인다(회차마다 약 12MB,
+     * 실측) — 의존 확장 수만큼 메모리가 늘었다. 잠금 밖 다건 경로라 기존 일괄 경로와 같은 장치로 감싼다.
+     *
+     * @param  callable(): mixed  $work  감쌀 작업
+     * @return mixed 작업의 반환값
+     */
+    public static function coalesceCacheRebuilds(callable $work): mixed
+    {
+        // 기존 일괄 경로(부팅 중 비호환 확장 비활성화·일괄 업데이트)와 같은 중첩이다.
+        return ConfigCacheHelper::deferRebuilds(fn () => RouteCacheHelper::deferRebuilds($work));
     }
 
     /**

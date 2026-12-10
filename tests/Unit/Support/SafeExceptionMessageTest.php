@@ -34,7 +34,7 @@ class SafeExceptionMessageTest extends TestCase
         $this->assertSame($generic, SafeExceptionMessage::for($query));
         $this->assertSame($generic, SafeExceptionMessage::for(new \PDOException('SQLSTATE[HY000]: boom')));
         $this->assertSame($generic, SafeExceptionMessage::for(new \ErrorException('file_put_contents(C:\\srv\\app\\x): Failed to open stream')));
-        $this->assertSame($generic, SafeExceptionMessage::for(new \TypeError('Argument #1 must be of type string, called in /srv/app/x.php on line 3')));
+        $this->assertSame($generic, SafeExceptionMessage::for(new \TypeError('Unsupported operand types: string + int, called in /srv/app/x.php on line 3')));
         // DB 예외 원문을 문구에 이어 붙여 다시 던진 경우
         $this->assertSame($generic, SafeExceptionMessage::for(new \RuntimeException('설치 실패: SQLSTATE[42S01]: Base table or view already exists')));
 
@@ -82,7 +82,7 @@ class SafeExceptionMessageTest extends TestCase
         $db = new \PDOException('SQLSTATE[42S22]: Column not found: 1054 Unknown column \'x\' (Host: db.internal)');
         $this->assertSame($expected, SafeExceptionMessage::for(new ExtensionSeederFailedException($seeder, $db->getMessage(), $db)));
 
-        $php = new \TypeError('Argument #1 must be of type string, called in /srv/app/modules/acme-shop/x.php on line 3');
+        $php = new \TypeError('Unsupported operand types: string + int, called in /srv/app/modules/acme-shop/x.php on line 3');
         $this->assertSame($expected, SafeExceptionMessage::for(new ExtensionSeederFailedException($seeder, $php->getMessage(), $php)));
 
         // 시더가 일부러 던진 사용자용 사유는 그대로

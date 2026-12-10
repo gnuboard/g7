@@ -1,0 +1,31 @@
+feature: TagInput 서버 검색 칸의 선택지 표시
+
+description: |
+  `onInputChange` 로 API 를 불러 후보를 받는 칸(게시판 관리자·스텝, 게시판 일괄 회원 칸)은 서버가 이미 검색어로
+  거른 결과를 선택지로 받는다. 회원 검색 API 는 이름·닉네임·이메일·휴대폰·전화·식별자로 찾지만 라벨은
+  「이름 (이메일)」뿐이라, react-select 기본 필터가 라벨로 한 번 더 거르면 닉네임·휴대폰으로 찾은 회원이
+  응답에는 있는데 화면에는 「검색 결과가 없습니다」로 나왔다(2026-12-08 실측).
+
+  선택지 배열의 참조가 바뀐 것만으로는 새 결과가 왔는지 알 수 없다(요청이 시작될 때 부모가 다시 그려지면 내용이 같은
+  새 배열이 온다). 그래서 칸을 쓰는 레이아웃이 결과와 함께 「그 결과를 부른 검색어」(`searchResultsFor`)를 넘기고,
+  칸은 입력칸의 검색어와 같은 검색어의 결과만 보인다 — 아직 없으면 받는 중이다.
+
+  핵심 명제 — 서버 검색 칸은 라벨로 다시 거르지 않는다, 서버 검색이 없는 칸은 지금처럼 라벨로 거른다.
+
+axes:
+  area: [server_search, server_search_selected, server_search_pending, server_search_pending_first, server_search_pending_rerender, server_search_late_response, filter]
+
+axis_notes:
+  area: >-
+    server_search = onInputChange 가 있는 칸(서버가 거른 후보). server_search_selected = 같은 칸에서 이미 고른 항목(라벨로 거름). server_search_pending = 검색어를 바꾼 뒤 응답 전(이전 결과는 라벨로 거름). server_search_pending_first = 결과의 검색어(searchResultsFor)를 함께 받는 칸의 첫 검색 응답 전. server_search_pending_rerender = 같은 칸에서 응답 전에 부모가 다시 그려져 내용이 같은 새 선택지 배열이 온 때. server_search_late_response = 앞 검색어의 응답이 지금 검색어의 응답보다 늦게 온 때. filter = onInputChange 가 없는 칸(정적 선택지의 라벨 필터, 종전 동작 회귀).
+
+effects:
+  - tag_input_server_search_shows_all_results # 라벨에 검색어가 없는 서버 결과도 선택지로 보인다
+  - tag_input_server_search_filters_selected_by_label # 이미 고른 항목은 라벨로 거른다
+  - tag_input_server_search_hides_stale_results # 새 검색어의 응답 전에는 이전 결과를 그대로 보이지 않는다
+  - tag_input_server_search_shows_loading_until_results # 응답 전에는 「없음」이 아니라 받는 중으로 보인다
+  - tag_input_server_search_ignores_late_older_response # 앞 검색어의 늦은 응답이 지금 검색어의 결과를 덮지 않는다
+  - tag_input_local_filter_without_server_search # 서버 검색이 없는 칸은 라벨로 거른다
+
+test_files:
+  - templates/_bundled/sirsoft-admin_basic/src/components/composite/__tests__/TagInput.serverSearch.test.tsx

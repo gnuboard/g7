@@ -282,6 +282,70 @@
                                 "className": "{{(query.from ? '' : (query.preset || '7d')) === 'this_year' ? 'btn-date active' : 'btn-date cursor-pointer'}}"
                             },
                             "text": "$t:admin.analytics.period.presets.this_year"
+                        },
+                        {
+                            "id": "preset_12m",
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "comment": "지난 12개월 — 11개월 전 1일부터 오늘까지. 월 단위로 보면 열두 칸이다.",
+                                    "type": "click",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "navigate",
+                                            "params": {
+                                                "path": "{{_local.periodPath}}",
+                                                "mergeQuery": true,
+                                                "query": {
+                                                    "preset": "12m",
+                                                    "from": "{{undefined}}",
+                                                    "to": "{{undefined}}",
+                                                    "page": 1
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "className": "{{(query.from ? '' : (query.preset || '7d')) === '12m' ? 'btn-date active' : 'btn-date cursor-pointer'}}"
+                            },
+                            "text": "$t:admin.analytics.period.presets.12m"
+                        },
+                        {
+                            "id": "preset_all",
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "comment": "전체 기간 — 일 집계 첫날부터 오늘까지. 시작일은 서버가 정해 응답 meta 로 돌려준다.",
+                                    "type": "click",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "navigate",
+                                            "params": {
+                                                "path": "{{_local.periodPath}}",
+                                                "mergeQuery": true,
+                                                "query": {
+                                                    "preset": "all",
+                                                    "from": "{{undefined}}",
+                                                    "to": "{{undefined}}",
+                                                    "page": 1
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "className": "{{(query.from ? '' : (query.preset || '7d')) === 'all' ? 'btn-date active' : 'btn-date cursor-pointer'}}"
+                            },
+                            "text": "$t:admin.analytics.period.presets.all"
                         }
                     ]
                 },
@@ -694,15 +758,15 @@
             ]
         },
         {
-            "comment": "주소로 들어온 기간이 서버 한도(366일, `PeriodRequest::MAX_RANGE_DAYS`)를 넘으면 그 자리에서 알린다.\n      요청은 422 로 거절되는데 다시 시도해도 풀리지 않으므로, 실패 카드가 아니라 기간 바가 원인을 말해야 한다.\n      프리셋은 한도를 넘지 않으므로 직접 지정 기간(`from`)만 본다.",
+            "comment": "주소로 들어온 기간이 서버 한도(`PeriodRequest::maxRangeDays()`)를 넘으면 그 자리에서 알린다.\n      요청은 422 로 거절되는데 다시 시도해도 풀리지 않으므로, 실패 카드가 아니라 기간 바가 원인을 말해야 한다.\n      한도는 실제로 그릴 단위를 따른다 — 시간·일 366일, 주 731일, 월 3660일, 연 36600일. 단위 칸이 없는 화면(리포트 표)은 366일,\n      단위 칸이 있는 화면(개요)에서 자동이면 서버처럼 기간 길이로 단위를 먼저 정한다(2일↓ 시간, 92일↓ 일, 730일↓ 주, 그 위 월).\n      프리셋은 한도를 넘지 않으므로 직접 지정 기간(`from`)만 본다. 개요의 실패 카드 숨김 조건도 같은 식을 쓴다.",
             "id": "period_range_error",
             "type": "basic",
             "name": "P",
-            "if": "{{!!query.from && Math.round((Date.parse(query.to || query.from) - Date.parse(query.from)) / 86400000) + 1 > 366}}",
+            "if": "{{!!query.from && Math.round((Date.parse(query.to || query.from) - Date.parse(query.from)) / 86400000) + 1 > (function(days, unit, showUnit) { const caps = {hour: 366, day: 366, week: 731, month: 3660, year: 36600}; if (showUnit !== true) { return 366; } const u = !unit || unit === 'auto' ? (days <= 2 ? 'hour' : (days <= 92 ? 'day' : (days <= 730 ? 'week' : 'month'))) : unit; return caps[u] ?? 366; })(Math.round((Date.parse(query.to || query.from) - Date.parse(query.from)) / 86400000) + 1, query.unit, _local.showUnit)}}",
             "props": {
                 "className": "mt-2 text-sm text-red-600 dark:text-red-400"
             },
-            "text": "$t:admin.analytics.period.range_too_long|days=366"
+            "text": "$t:admin.analytics.period.range_too_long|days={{(function(days, unit, showUnit) { const caps = {hour: 366, day: 366, week: 731, month: 3660, year: 36600}; if (showUnit !== true) { return 366; } const u = !unit || unit === 'auto' ? (days <= 2 ? 'hour' : (days <= 92 ? 'day' : (days <= 730 ? 'week' : 'month'))) : unit; return caps[u] ?? 366; })(Math.round((Date.parse(query.to || query.from) - Date.parse(query.from)) / 86400000) + 1, query.unit, _local.showUnit)}}"
         }
     ]
 }

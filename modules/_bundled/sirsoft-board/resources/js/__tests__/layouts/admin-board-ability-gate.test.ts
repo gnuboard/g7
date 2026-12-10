@@ -157,7 +157,11 @@ describe('게시판 환경설정 일괄 적용 (제품 결정: 환경설정 수�
   it('일괄 적용 체크박스 전부가 canBulkApply=false 면 disabled', () => {
     const boxes = subTabs.flatMap((tab) => collect(tab, (n) => n.props?.type === 'checkbox' && String(n.props?.checked ?? '').includes('bulkApplyFields')));
     // 36 = 기존 35 + 답변 탭의 「비밀 답변 열람 범위」(secret_reply_visibility)
-    expect(boxes.length).toBe(36);
+    // 40 = 36 + 글 링크·첨부 표시 4개(use_link·link_count·show_download_count·use_file_description)
+    // 45 = 40 + 새글 모음·RSS 5개(new_secret_visibility·use_rss·rss_include_content·rss_item_count·rss_content_length)
+    // 56 = 45 + 게시판 설정 소항목 11개(기본 7: content_tail·use_signature·use_ip_view·ip_view_mask_octets·ip_view_targets·use_search·allow_post_template_choice,
+    //      글 3: reply_order·comment_lock_modify_count·comment_lock_delete_count, 목록 1: use_list_view)
+    expect(boxes.length).toBe(56);
     for (const box of boxes) {
       expect(evaluate(box.props.disabled, { _computed: { canBulkApply: false } })).toBe(true);
       expect(evaluate(box.props.disabled, { _computed: { canBulkApply: true } })).toBe(false);

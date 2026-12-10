@@ -5,9 +5,9 @@
 
 <!-- @generated:badges START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.4.1-0066FF?style=flat-square" alt="version 1.4.1">
+  <img src="https://img.shields.io/badge/version-1.5.0-0066FF?style=flat-square" alt="version 1.5.0">
   <img src="https://img.shields.io/badge/type-%ED%85%9C%ED%94%8C%EB%A6%BF-555555?style=flat-square" alt="type 템플릿">
-  <img src="https://img.shields.io/badge/%EA%B7%B8%EB%88%84%EB%B3%B4%EB%93%9C7-%3E%3D7.2.1-1F883D?style=flat-square" alt="그누보드7 &gt;=7.2.1">
+  <img src="https://img.shields.io/badge/%EA%B7%B8%EB%88%84%EB%B3%B4%EB%93%9C7-%3E%3D7.2.2-1F883D?style=flat-square" alt="그누보드7 &gt;=7.2.2">
   <img src="https://img.shields.io/badge/license-MIT-8250DF?style=flat-square" alt="license MIT">
 </p>
 <!-- @generated:badges END -->
@@ -44,7 +44,7 @@
 |---|---|
 | 홈·공통 | 헤더·푸터·모바일 네비게이션, 통합 검색, 알림 센터, 다크/라이트 전환 |
 | 인증 | 로그인·회원가입·비밀번호 찾기/재설정·본인인증 화면, 소셜 로그인 버튼 |
-| 게시판 | 게시판 목록·글 목록·글 보기·글쓰기, 인기글, 게시판 유형별 표시 |
+| 게시판 | 게시판 목록·글 목록·글 보기·글쓰기, 인기글, 새글 모음(전체 게시판의 새 글·댓글 통합 조회), 게시판 유형별 표시 |
 | 상점 | 상품 목록·카테고리·상품 상세·장바구니·주문서·주문 완료, 비회원 주문 조회와 재주문, 비회원 취소·반품·교환 신청과 신청 내역 조회 |
 | 마이페이지 | 프로필·비밀번호 변경·주문 내역·취소/반품/교환/환불 신청과 내역·마일리지·찜·배송지·알림·내 게시글·문의 |
 | 단일 문서 | 회사소개·약관 같은 페이지 표시 |
@@ -93,7 +93,7 @@ flowchart LR
 <!-- @generated:requirements START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 항목 | 값 |
 |---|---|
-| 그누보드7 코어 | `>=7.2.1` |
+| 그누보드7 코어 | `>=7.2.2` |
 | PHP | `^8.2` |
 <!-- @generated:requirements END -->
 
@@ -117,13 +117,14 @@ php artisan template:update sirsoft-basic --force
 ## 제공 컴포넌트
 
 <!-- @generated:settings-summary START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-컴포넌트 84개 (루트: `src/components`).
+컴포넌트 86개 (루트: `src/components`).
 
 | 분류 | 개수 |
 |---|---|
 | `basic` | 38개 |
-| `composite` | 41개 |
+| `composite` | 42개 |
 | `layout` | 5개 |
+| `overrides` | 1개 |
 <!-- @generated:settings-summary END -->
 
 <!-- @intent START -->
@@ -190,10 +191,11 @@ php artisan template:update sirsoft-basic --force
 
 | 확장 | 유형 | 버전 제약 | 번들 |
 |---|---|---|---|
-| `sirsoft-board` | 모듈 | `>=1.2.1` | ✅ |
+| `sirsoft-board` | 모듈 | `>=1.3.2` | ✅ |
 | `sirsoft-ecommerce` | 모듈 | `>=1.4.1` | ✅ |
-| `sirsoft-page` | 모듈 | `>=1.2.0` | ✅ |
+| `sirsoft-page` | 모듈 | `>=1.4.0` | ✅ |
 | `sirsoft-daum_postcode` | 플러그인 | `>=1.2.0` | ✅ |
+| `sirsoft-marketing` | 플러그인 | `>=1.1.6` | ✅ |
 <!-- @generated:integrations END -->
 
 ## 문서

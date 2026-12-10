@@ -22,7 +22,7 @@
       <!-- 연결된 계정 -->
       <p data-if="{{(socialAccounts?.data?.accounts ?? []).length === 0}}" class="sl:py-4 sl:text-sm sl-text-muted">$t:sirsoft-social_login.mypage.empty</p>
       <ul data-if="{{(socialAccounts?.data?.accounts ?? []).length > 0}}" data-ref="social_accounts_list" class="sl:divide-y sl:divide-gray-200 sl:dark:divide-gray-700">
-        <li data-each="account in socialAccounts?.data?.accounts ?? []" data-key="{{account.provider_key}}" class="sl:py-3 sl:flex sl:items-center sl:gap-3">
+        <li data-each="account in {{socialAccounts?.data?.accounts ?? []}}" data-key="{{account.provider_key}}" class="sl:py-3 sl:flex sl:items-center sl:gap-3">
           <!-- 제공자 심볼 — 로그인 버튼과 같은 공식 심볼을 버튼 색 원 안에 그린다 -->
           <sirsoft-social_login.provider-mark brand="{{account.brand}}" label="{{account.label}}"/>
           <div class="sl:flex-1 sl:min-w-0">

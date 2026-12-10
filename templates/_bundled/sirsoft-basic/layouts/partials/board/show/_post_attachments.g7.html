@@ -35,7 +35,9 @@
         <!-- 파일 정보 -->
         <span class="flex-1 min-w-0">
           <span class="block text-sm font-medium text-gray-900 dark:text-white truncate mb-1">{{attachment?.original_filename}}</span>
-          <span class="block text-xs text-muted">{{attachment?.size_formatted}}</span>
+          <!-- 크기 옆 다운로드 횟수는 게시판 「다운로드 횟수 표시」가 켜졌을 때, 설명 줄은 「파일 설명 사용」이 켜졌고 설명이 있을 때 -->
+          <span class="block text-xs text-muted"><span>{{attachment?.size_formatted}}</span><span data-if="{{post?.data?.board?.show_download_count === true}}" data-testid="attachment-download-count"> · $t:board.attachments.download_count|count={{attachment?.download_count ?? 0}}</span></span>
+          <span data-if="{{post?.data?.board?.use_file_description === true &amp;&amp; !!attachment?.description}}" data-testid="attachment-description" class="block text-xs text-gray-600 dark:text-gray-300 mt-1 break-words">{{attachment?.description}}</span>
         </span>
         <!-- 다운로드 아이콘 -->
         <span class="flex-shrink-0">
@@ -63,7 +65,9 @@
         <!-- 파일 정보 -->
         <span class="flex-1 min-w-0">
           <span class="block text-sm font-medium text-gray-900 dark:text-white truncate mb-1">{{attachment?.original_filename}}</span>
-          <span class="block text-xs text-muted">{{attachment?.size_formatted}}</span>
+          <!-- 크기 옆 다운로드 횟수는 게시판 「다운로드 횟수 표시」가 켜졌을 때, 설명 줄은 「파일 설명 사용」이 켜졌고 설명이 있을 때 -->
+          <span class="block text-xs text-muted"><span>{{attachment?.size_formatted}}</span><span data-if="{{post?.data?.board?.show_download_count === true}}" data-testid="attachment-download-count"> · $t:board.attachments.download_count|count={{attachment?.download_count ?? 0}}</span></span>
+          <span data-if="{{post?.data?.board?.use_file_description === true &amp;&amp; !!attachment?.description}}" data-testid="attachment-description" class="block text-xs text-gray-600 dark:text-gray-300 mt-1 break-words">{{attachment?.description}}</span>
         </span>
         <!-- 다운로드 아이콘 (비활성화 스타일) -->
         <span class="flex-shrink-0">

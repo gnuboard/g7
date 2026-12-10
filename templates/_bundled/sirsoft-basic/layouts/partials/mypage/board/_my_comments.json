@@ -394,7 +394,7 @@
                                                     "props": {
                                                         "className": "inline-block px-2 py-0.5 text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded flex-shrink-0 truncate max-w-32"
                                                     },
-                                                    "text": "{{comment.board_name}}"
+                                                    "text": "{{raw:comment.board_name}}"
                                                 },
                                                 {
                                                     "comment": "원글 제목",
@@ -403,7 +403,32 @@
                                                     "props": {
                                                         "className": "text-base font-medium text-gray-900 dark:text-white truncate"
                                                     },
-                                                    "text": "{{comment.post_title}}"
+                                                    "text": "{{raw:comment.post_title}}"
+                                                },
+                                                {
+                                                    "comment": "블라인드 배지 — 숨김 처리된 내 댓글을 일반 댓글과 구별한다. 본인 화면이라 원문은 그대로 보이지만 남에게는 가려져 있다는 것을 알린다(게시판 목록의 블라인드 글과 같은 눈 가림 아이콘 + 글자).",
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{comment.is_blinded === true}}",
+                                                    "props": {
+                                                        "data-testid": "my-comment-blinded-badge",
+                                                        "className": "inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded flex-shrink-0 whitespace-nowrap bg-gray-100 dark:bg-gray-700 text-orange-600 dark:text-orange-400"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Icon",
+                                                            "props": {
+                                                                "name": "eye-slash",
+                                                                "size": "sm"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "text": "$t:board.blinded"
+                                                        }
+                                                    ]
                                                 },
                                                 {
                                                     "comment": "확장 자리 — 확장이 댓글마다 배지를 붙인다(공개 #149). 이 목록의 원글 id 는 comment.post_id_val 이다",
@@ -440,9 +465,10 @@
                                     "name": "Div",
                                     "if": "{{comment.content}}",
                                     "props": {
-                                        "className": "mt-2 text-sm text-gray-600 dark:text-gray-300 line-clamp-2 break-words"
+                                        "data-testid": "my-comment-content",
+                                        "className": "mt-2 text-sm line-clamp-2 break-words {{comment.is_blinded === true ? 'text-gray-500 dark:text-gray-500' : 'text-gray-600 dark:text-gray-300'}}"
                                     },
-                                    "text": "{{comment.content}}"
+                                    "text": "{{raw:comment.content}}"
                                 }
                             ]
                         }

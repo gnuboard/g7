@@ -9,7 +9,7 @@
       <div class="flex items-center gap-2">
         <!-- 작성자 표시 이름 — 회원 후기는 회원 이름, 회원 없이 등록된 후기(다른 쇼핑몰에서 이관)는 저장된 이름 그대로.
              author_name 이 없는 옛 응답(이커머스 1.4.0 미만)은 회원 이름으로 -->
-        <avatar data-type="composite" name="{{review.author_name ?? review.user?.name ?? '?'}}" avatar="{{review.user?.avatar ?? null}}" size="sm"/>
+        <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" name="{{review.author_name ?? review.user?.name ?? '?'}}" avatar="{{review.user?.avatar ?? null}}" size="sm"/>
         <div class="flex flex-col">
           <span class="font-medium text-sm text-gray-900 dark:text-white">{{review.author_name ?? review.user?.name}}</span>
           <span class="text-xs text-muted">{{review.created_at}}</span>
@@ -30,7 +30,7 @@
     </div>
     <p data-if="{{review.content_mode !== 'html'}}" class="text-gray-700 dark:text-gray-300 mb-3 text-sm">{{review.content}}</p>
     <!-- HTML 본문(다른 쇼핑몰에서 이관한 후기) — 서버가 저장 때 정화했고 컴포넌트가 한 번 더 정화한다 -->
-    <html-content data-if="{{review.content_mode === 'html'}}" data-type="composite" content="{{review.content ?? ''}}" :isHtml="true" class="text-gray-700 dark:text-gray-300 mb-3 text-sm prose prose-sm dark:prose-invert max-w-none"/>
+    <html-content data-if="{{review.content_mode === 'html'}}" data-type="composite" :ugcLinks="true" content="{{review.content ?? ''}}" :isHtml="true" class="text-gray-700 dark:text-gray-300 mb-3 text-sm prose prose-sm dark:prose-invert max-w-none"/>
     <!-- 리뷰 이미지 (최대 4개, 초과 시 +N 오버레이) — 사진마다 단추라 Tab 으로 닿고 Enter·Space 로 큰 사진 창을 그 사진부터 연다(7.1.1 — 종전 클릭만 받는 img). 사진은 장식(alt 빈 값)이고 이름은 단추의 aria-label(몇 번째 사진인지)이 맡는다 -->
     <div data-if="{{review.image_count > 0}}" class="flex gap-2 mt-3">
       <!-- 이미지 1 -->

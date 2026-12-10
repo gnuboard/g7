@@ -5,13 +5,14 @@
 ## 제공 컴포넌트
 
 <!-- @generated:components START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-컴포넌트 84개 (루트: `src/components`).
+컴포넌트 86개 (루트: `src/components`).
 
 | 분류 | 개수 |
 |---|---|
 | `basic` | 38개 |
-| `composite` | 41개 |
+| `composite` | 42개 |
 | `layout` | 5개 |
+| `overrides` | 1개 |
 <!-- @generated:components END -->
 
 ## 상태 의미 토큰 (`status-*`)
@@ -181,12 +182,22 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다.
 | 컴포넌트 | 설명 | 주요 Props |
 |----------|------|-----------|
 | `Header` | 사이트 헤더 (로고, 네비게이션, 검색, 사용자 메뉴). 탭 줄은 `menu`(템플릿 설정 `header.menu` 를 `_user_base` 계산값 `siteMenu` 로 거른 값) 순서대로 그리고, 하위 메뉴가 있는 링크는 펼침 메뉴(Esc·바깥 누르기로 닫힘), 자동 항목 `home`·`popular`·`shop`·`coupons`(쿠폰존 — 쇼핑 주소 아래 `/coupons`, 쇼핑몰 모듈이 꺼지면 숨김, 1.4.1)·`boards` 는 그 자리에서 편다. `coupons` 는 헤더 메뉴 편집기의 자동 항목에만 있고 기본 메뉴에는 들어 있지 않다 | siteName, menu, boards, maxVisibleBoards, boardEnabled, shopEnabled, searchEnabled, seoMenuLinks(봇 화면 전용) |
-| `Footer` | 사이트 푸터 (저작권, 링크, 소셜, 사업자 정보) — `businessInfo` 의 값 있는 항목만 「라벨: 값」 줄로, 모두 비거나 `null` 이면 블록째 숨김 | siteName, boardEnabled, pageEnabled, businessInfo |
+| `Footer` | 사이트 푸터 (저작권, 링크, 소셜, 사업자 정보) — `businessInfo` 의 값 있는 항목만 「라벨: 값」 줄로, 모두 비거나 `null` 이면 블록째 숨김 | siteName, boardEnabled, pageEnabled, documentLinks, documentAvailability, businessInfo |
 | `MobileNav` | 모바일 네비게이션 드로어 — 번들 레이아웃은 쓰지 않는다(모바일 서랍은 `_user_base` 레이아웃 노드). 상점 링크가 `/shop` 고정이고 모듈 활성 props 가 없다 | - |
 
 - **모듈 활성 props(1.3.0)**: `Header` 의 `boardEnabled`(인기글·게시판 탭)·`shopEnabled`(쇼핑 탭·장바구니·회원 메뉴의 주문내역·위시리스트·비회원 주문조회)·`searchEnabled`(검색칸), `Footer` 의 `boardEnabled`(커뮤니티 묶음)·`pageEnabled`(정보·정책 묶음)는 `false` 일 때 그 항목을 그리지 않는다. 기본값은 모두 `true` 다 — `_user_base` 는 `{{_global.activeModules?.includes('sirsoft-board') ?? true}}` 식으로 넘기고(검색칸은 게시판·쇼핑몰·페이지 중 하나라도), 새 바인딩이 없는 옛 레이아웃(keep 업데이트)에서는 지금처럼 보인다. `Footer` 에 `linkGroups` 를 직접 넘기면 플래그와 무관하게 그대로 그린다. 측정용 표식: 장바구니 `data-testid="header-cart"`, 검색칸 `data-testid="header-search"`, 탭 `nav-home`·`nav-popular`·`nav-shop`·`nav-coupons`. 회귀 테스트: `__tests__/components/HeaderFooterModuleFlags.test.tsx`.
 
+- **`Footer` 문서 링크 props(1.5.0)**: 기본 링크 그룹의 「정보」(소개, 자주 묻는 질문, 문의)와 「정책」(이용약관, 개인정보처리방침, 환불 정책) 여섯 줄의 주소와 표시 여부를 레이아웃이 넘긴다.
+
+  | prop | 타입 | 기본값 | 뜻 |
+  | --- | --- | --- | --- |
+  | `documentLinks` | `{ about?, faq?, contact?, terms?, privacy?, refund? }` (값은 주소 문자열) | 없음 | 문서별 주소. 키가 없으면 기본 주소(`/page/{키}`), 빈 문자열이나 `null` 이면 그 줄을 그리지 않는다. 바깥 주소(`https://…`)는 새 탭으로 연다 |
+  | `documentAvailability` | `{ [주소]: boolean }` 또는 `null` | 없음 | 페이지 모듈 가용 여부 응답의 `items`. 값이 `false` 인 주소의 줄만 그리지 않는다. 값이 없거나 그 주소가 응답에 없으면 그린다 |
+
+  `_user_base` 는 `documentLinks` 를 템플릿 설정 「문서」(`_global.templateSettings?.documents?.{키} ?? '/page/{키}'`)에서, `documentAvailability` 를 `{{pageAvailability?.data?.items ?? null}}` 로 넘긴다. 묶음의 줄이 모두 빠지면 묶음 제목도 그리지 않는다. 두 prop 이 없는 옛 레이아웃(keep 업데이트)에서는 종전처럼 기본 주소 여섯 줄을 그리고, `linkGroups` 를 직접 넘기면 두 prop 과 무관하게 그대로 그린다. `pageEnabled=false` 가 먼저다(묶음째 뺀다). 회귀 테스트: `src/components/composite/__tests__/NavigationLinks.test.tsx`.
+
 - **`Header` 언어 메뉴와 장바구니 단추**: 언어 단추는 `aria-haspopup="listbox"` 와 펼쳤을 때 `aria-controls` 로 목록을 가리키고, 목록은 `role="listbox"`(이름 = 언어), 항목은 `role="option"` + `aria-selected` 다. 단추에서 ↓/↑·Enter·Space 로 열면 현재 언어 항목에 초점이 가고, 목록 안에서 ↓/↑·Home·End 로 옮기며 Enter 로 고른다. Esc 는 닫고 단추로 초점을 돌리고, 고른 뒤에도 초점은 단추로 돌아온다. 아이콘만 있는 장바구니 단추의 이름은 `nav.cart_with_count`(담긴 수 포함), 좁은 폭에서 그리는 메뉴 단추의 이름은 `user.menu` 다. 회귀 테스트: `src/components/composite/__tests__/HeaderLanguageListbox.test.tsx`.
+- **`MemberFieldInput` 의 `onBlur`(1.4.2)**: 한 줄 입력(글·전화·이메일·URL·숫자)은 칸을 벗어날 때 `onBlur` 를 그대로 전달한다(날짜 칸·선택류에는 붙이지 않는다). 레이아웃은 `<member-field-input …><on event="onBlur">…</on></member-field-input>` 로 배선하고, 공용 조각 `partials/member/_member_fields` 가 이것으로 닉네임·휴대폰의 실시간 중복 확인(코어 `POST /api/auth/availability`)을 부른다. 회귀 테스트: `src/components/composite/__tests__/MemberFieldInput.test.tsx`.
 - **모바일 머리글(`_user_base` 레이아웃)**: 아이콘만 있는 단추는 다국어 `aria-label` 을 갖는다 — 장바구니 `nav.cart_with_count`(담긴 수), 사용자 `common.mypage`/`common.login`(로그인 여부는 `_global.currentUser?.uuid` 로 가린다 — 비회원의 `currentUser` 는 빈 값이어도 참으로 읽힌다), 메뉴 `user.menu` + `aria-expanded`(드로어 열림), 드로어 닫기 `nav.close_menu`. 드로어 언어 칩(`role="option"`)을 감싼 목록은 `role="listbox"`(이름 `common.language`)다. 회귀 테스트: `__tests__/layouts/user-base-mobile-header-a11y.test.ts`.
 
 #### 쇼핑몰
@@ -217,27 +228,29 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다.
 | 컴포넌트 | 설명 | 주요 Props |
 |----------|------|-----------|
 | `Avatar` | 사용자 아바타 (이미지 또는 이름 첫 글자) | name, avatar, size, text |
-| `VisitorCounter` | 방문자 카운터 (오늘·어제·최대·전체, 순수 표시) | today, yesterday, max, total, layout(`row`·`column`), labels{title,today,yesterday,max,total}, className, id, editorAttrs |
-| `AvatarUploader` | 아바타 이미지 업로드 (원형 UI, 즉시 업로드. 업로드·삭제 주소가 동일 출처일 때만 토큰을 싣는다. 성공 후 액션(`uploadSuccessActions`·`deleteSuccessActions`)이 없으면 코어 `G7Core.dataSource.refetch('user')` 로 회원 정보를 다시 읽는다) | src, fallbackText, size, uploadEndpoint, deleteEndpoint, showDeleteButton, ... |
-| `UserInfo` | 사용자 정보 표시 및 드롭다운 | name, userId, subText, subTextTitle, isGuest, isWithdrawn, showDropdown, clickable, profilePath, text, author, layout, stopPropagation, menuItems, hideMenuItems, appendMenuItems, className |
+| `VisitorCounter` | 방문자 카운터 (오늘·어제·최대·전체·현재 접속자, 순수 표시). 값이 `null`·`undefined` 인 칸은 그리지 않고(운영자가 끈 항목), 보일 칸이 없으면 아무것도 그리지 않는다 | today, yesterday, max, total, online, layout(`row`·`column`), labels{title,today,yesterday,max,total,online}, className, id, editorAttrs |
+| `AvatarUploader` | 아바타 이미지 업로드 (원형 UI, 즉시 업로드. 업로드·삭제 주소가 동일 출처일 때만 토큰을 싣는다. 성공 후 액션(`uploadSuccessActions`·`deleteSuccessActions`)이 없으면 코어 `G7Core.dataSource.refetch('user')` 로 회원 정보를 다시 읽는다. 1.4.2 부터 용량 상한은 `maxSizeKb`(KB, 기본 2048 — 사이트 설정 `member.avatar_max_size_kb` 를 넘긴다)로 받고 옛 `maxSize`(MB)도 읽는다. 넘으면 「:size 이하」 문구(512KB, 2MB 단위). `canUpload` 가 false 면(본인 응답 `can_upload_avatar`) 올리기 단추를 숨기고 지우기만 보인다) | src, fallbackText, size, uploadEndpoint, deleteEndpoint, showDeleteButton, maxSizeKb, canUpload, ... |
+| `UserInfo` | 사용자 정보 표시 및 드롭다운. 1.4.2 부터 `author.profile_public === false`(작성자가 프로필 비공개)면 기본 메뉴의 [프로필 보기](`view_profile`), [작성 글](`view_posts`)을 숨기고, 남은 항목이 없으면 이름을 누를 수 없는 글로 그린다. 값이 없는 옛 응답은 공개로 본다 | name, userId, subText, subTextTitle, isGuest, isWithdrawn, showDropdown, clickable, profilePath, text, author, layout, stopPropagation, menuItems, hideMenuItems, appendMenuItems, className |
 
 #### 에디터/콘텐츠
 
 | 컴포넌트 | 설명 | 주요 Props |
 |----------|------|-----------|
-| `HtmlContent` | HTML 안전 렌더링 (DOMPurify XSS 방지). 코어 7.1.5+ 는 「본문 콘텐츠」 규칙(`G7Core.contentPolicy.sanitize`)으로 정화하고 외부 영상(`oembed`)을 플레이어로 바꾼다 — `purifyConfig.FORBID_TAGS` 는 규칙이 풀지 않는다. 검색엔진 정화기(`HtmlSanitizer`)와 같은 규칙을 쓴다 | content, text, isHtml, purifyConfig, imageSizes |
+| `HtmlContent` | HTML 안전 렌더링 (DOMPurify XSS 방지). 코어 7.1.5+ 는 「본문 콘텐츠」 규칙(`G7Core.contentPolicy.sanitize`)으로 정화하고 외부 영상(`oembed`)을 플레이어로 바꾼다 — `purifyConfig.FORBID_TAGS` 는 규칙이 풀지 않는다. 검색엔진 정화기(`HtmlSanitizer`)와 같은 규칙을 쓴다 | content, text, isHtml, purifyConfig, imageSizes, ugcLinks |
 | `HtmlEditor` | HTML/텍스트 에디터 (WYSIWYG, 미리보기) | name, value, placeholder, isHtml, showPreview, minHeight |
 | `RichTextEditor` | 리치 텍스트 에디터 | value, placeholder |
 | `ImageGallery` | 이미지 갤러리 (썸네일 + 메인 이미지) — 확대 창의 창 이름·단추 이름·「몇 장 중 몇 번째」 등 화면 읽기 이름은 `common.lightbox.*` 로 화면 언어를 따른다 | images |
 
+- **회원 작성 본문 링크(`ugcLinks`)**: 켜면 모든 `a[href]` 의 rel 을 다시 정한다 — 다른 호스트의 http(s) 링크는 작성자 rel 을 덮어 `noopener noreferrer nofollow ugc`, 같은 사이트·상대 주소·`#`·`?`·`mailto:` 는 작성자 rel 을 지우고 `target="_blank"` 면 `noopener noreferrer` 만 단다(`new URL(href, location.href)` 의 host 로 판정). 게시판 글·답글·리뷰처럼 회원이 쓴 본문 자리에서만 켜고, 운영자 본문(페이지 등)은 끈 채 둔다. 본문 확장점(`html_content`)을 대체하는 조각도 이 prop 을 넘겨야 한다. 봇 화면 짝은 `HtmlSanitizer::sanitizeContent(..., ugcLinks: true)`. 회귀 테스트: `src/components/composite/__tests__/HtmlContent.ugcLinks.test.tsx`.
 - **본문 이미지 srcset**: `HtmlContent` 는 서빙 경로 이미지의 `src` 를 본문 규격으로 바꾸고, img `width`(정수)를 알 때만 그 가로 **이하**의 숫자 규격 후보로 `srcset` 을 덮어쓴다. 후보 거르기는 코어 `G7Core.thumbnail.contentSrcsetWithin(src, width)` 한 곳이 하며(`src/support/contentImages.ts` → `src/support/thumbnail.ts` 어댑터), 봇 화면 `HtmlSanitizer` 와 같은 규칙이다. 그 함수가 없는 코어에서는 `srcset` 을 붙이지 않는다(원본보다 큰 후보를 싣지 않는다). 회귀 테스트: `src/components/composite/__tests__/ThumbnailComponents.test.tsx`.
 
 #### 파일/미디어
 
 | 컴포넌트 | 설명 | 주요 Props |
 |----------|------|-----------|
-| `FileUploader` | 파일 업로드 | accept, maxSize, multiple |
+| `FileUploader` | 파일 업로드 | accept, maxSize, multiple, enableDescription, descriptionMaxLength, descriptionPlaceholder |
 
+- **파일 설명 칸(`enableDescription`)**: 켜면 항목마다 한 줄 설명 칸을 둔다(`descriptionMaxLength` 기본 255, `descriptionPlaceholder` 기본 `$t:attachment.description_placeholder`). 처음 값은 `initialFiles[i].description`, 결과(`uploadedAttachments`·`existingFiles`·`allFiles`)와 변경 콜백 항목에 `.description`(앞뒤 공백 제거, 비면 `null`)이 실린다. 대기 파일 설명은 업로드 뒤 그 첨부로 옮기고 업로드 요청에는 싣지 않는다. 꺼져 있으면 칸이 없고 결과 모양도 종전 그대로다. 계약 선택 키 `ui.description` 과 같다 — 코어 문서 `docs/extension/attachment-uploader.md`. 회귀 테스트: `src/components/composite/__tests__/FileUploaderDescription.test.tsx`.
 - **키보드 초점 자리**: 항목의 「삭제」로 항목이 사라지면 초점은 다음 항목(없으면 이전 항목, 둘 다 없으면 「추가」 타일, 목록이 비면 드롭존)의 같은 단추로 간다. 빈 드롭존이나 「추가」 타일로 파일을 고른 뒤 그 요소가 사라지면 「추가」 타일(한도가 차서 없으면 새로 추가된 첫 항목)로 간다. 삭제 확인 창을 거친 삭제도 같다. 초점이 업로더 밖으로 나간 뒤에는 끌어오지 않는다. 자리 판정은 항목 루트의 `data-uploader-item` 과 단추의 `data-uploader-action`(`pick`·`add`·`primary`·`drag`·`download`·`retry`·`remove`)으로 하므로 이 표식을 지우지 않는다. 회귀 테스트: `src/components/composite/__tests__/FileUploaderFocusRecovery.test.tsx`.
 - **언어 전환 인계**: 화면 언어를 바꾸면 엔진이 같은 화면을 새로 마운트한다. 업로더는 언어 전환 중에 내려갈 때만 아직 올리지 않은 대기 파일과 끌어 놓은 순서를 `G7Core.locale.handoff` 에 맡기고(키: 경로 + collection + 업로드 시점), 새 인스턴스가 마운트 때 한 번 꺼내 이어 쓴다. 올리던 항목은 대기 상태로 되돌린다. 일반 화면 이동에서는 맡기지 않는다(engine-v1.79.0). 회귀 테스트: `src/components/composite/__tests__/FileUploaderLocaleHandoff.test.tsx`.
 - **생략한 배열 속성의 기본값**: `initialFiles`·`roleIds` 를 생략하면 모듈 상수인 얼린 빈 배열을 쓴다(렌더마다 새 배열을 기본값으로 만들면 `initialFiles` 동기화 effect 가 끝없이 돈다). 훅은 같은 ID 목록이 새 배열로 들어와도 이전 참조를 쓴다. 회귀 테스트: `src/components/composite/__tests__/FileUploaderDefaultInitialFiles.test.tsx`.
@@ -314,7 +327,7 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다.
 | `Header` 회원 이름 | 640px 미만 `hidden`, 이상 `line-clamp-1` |
 | `Pagination` 맨 앞·맨 끝 단추 | 640px 미만 `hidden`, 이상 `inline-block` |
 | `FileUploader` 썸네일 격자 | 2열, 640px 이상 3열, 768px 이상 4열, 1024px 이상 5열 |
-| `VisitorCounter` `row` 배치 | 768px 미만 2열, 이상 4열 |
+| `VisitorCounter` `row` 배치 | 768px 미만 2열(보일 칸이 1개면 1열), 이상 보이는 칸 수만큼 한 줄(최대 5열) |
 | `PageSkeleton` 헤더 뼈대의 메뉴 자리 | 1024px 미만 `hidden`, 이상 `flex` |
 
 회귀 테스트: `src/components/composite/__tests__/ResponsiveWidthClasses.test.tsx`(폭별 클래스, 접두 없음, 창 크기 변경, 편집기 미리보기 폭), `src/components/layout/__tests__/viewportWidth.test.ts`.

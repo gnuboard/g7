@@ -7,13 +7,15 @@ description: |
   클래스·마이크로초·시간대를 담아 왕복한다. 클로저 같은 직렬화 불가 값만 null + 경고다.
 
 axes:
-  value: [scalar, array, model, collection, enum, datetime, closure]
+  value: [scalar, array, model, collection, enum, datetime, closure, hook_payload]   # hook_payload: HookPayloadInterface 공개 DTO (7.2.2)
 
 effects:
   - hook_argument_round_trips_through_queue
   - unserializable_argument_becomes_null_with_warning
   - hard_deleted_model_restored_from_attributes
   - date_argument_round_trips_with_class_and_timezone
+  - hook_payload_dto_round_trips_through_queue      # __hook_payload__ 표식 — 중첩·배열 안 DTO 포함, 비밀값 제외 (공개 #174)
+  - forged_hook_payload_class_restores_null         # 계약 밖·없는·위조 클래스는 만들지 않고 null
 
 test_files:
   - tests/Unit/Extension/HookArgumentSerializerTest.php

@@ -1,0 +1,31 @@
+feature: 비공개 회원의 작성 글 모아보기와 통계
+
+description: |
+  코어 7.2.2 프로필 공개 선택. 회원이 프로필을 비공개로 고르면 게시판 공개 활동 API(작성 글 모아보기
+  `/users/{uuid}/posts`, 통계 `/users/{uuid}/posts/stats`)는 본인이 아닌 모든 사람(비로그인, 다른 회원, 관리자)에게
+  403 과 코드 `profile_private` 를 돌려준다. 404 는 「회원 없음」과 섞이므로 쓰지 않는다. 본인은 200,
+  공개 회원(기본값)은 지금과 같다.
+
+axes:
+  case:
+    - private_posts_denied_to_others
+    - private_stats_denied_to_others
+    - private_owner_sees_own
+    - public_profile_unchanged
+
+effects:
+  - private_posts_denied_to_guest
+  - private_posts_denied_to_other_member
+  - private_posts_denied_to_admin
+  - private_stats_denied_to_guest
+  - private_stats_denied_to_other_member
+  - private_stats_denied_to_admin
+  - private_denial_uses_profile_private_code
+  - private_owner_gets_posts
+  - private_owner_gets_stats
+  - public_posts_open_to_guest
+  - public_posts_open_to_other_member
+  - public_stats_open_to_guest
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/User/UserPostsPrivateProfileTest.php

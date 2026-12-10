@@ -1,17 +1,22 @@
-<!-- 회원가입 화면 — 폼 본체와 약관·방침 모달은 조각으로 갈라 두고 여기서는 그것들을 모아 세운다. 약관 문서 둘을 이 화면이 선언하는 것은 모달 조각이 자기 데이터소스를 가질 수 없기 때문이다. -->
+<!-- 회원가입 화면 — 폼 본체와 약관·방침 모달은 조각으로 갈라 두고 여기서는 그것들을 모아 세운다. 약관 문서 둘을 이 화면이 선언하는 것은 모달 조각이 자기 데이터소스를 가질 수 없기 때문이다.
+     계산값 documentRefs — 동의 줄의 이용약관, 개인정보처리방침이 가리키는 문서(템플릿 설정 「문서」의 주소, 없으면 /page/terms, /page/privacy)와 보여 줄 방식이다.
+     mode 는 셋 중 하나다: modal(주소가 /page/{약어} 꼴 — 본문을 받아 창으로 연다), link(바깥 주소이거나 /page/ 꼴이 아닌 주소 — 새 창 링크), none(주소를 비웠거나 그 문서가 없다 — 창을 열지 않고 안내를 보인다).
+     문서가 없는지는 상속원의 pageAvailability 응답이 false 일 때만 그렇게 본다. 응답을 받기 전이나 받지 못했을 때(가용 여부 API 가 없는 옛 페이지 모듈)는 종전처럼 창 단추를 그린다. -->
 <layout name="auth/register" version="1.0.0" extends="_user_base">
   <meta title="$t:auth.register.title" :guest_only="true"/>
   <!-- 이용약관 본문 — 약관 모달을 열 때만 부른다(auto_fetch 꺼짐). 가입 전이라 비로그인으로도 읽혀야 한다.
-       페이지 모듈 문서라 그 모듈이 꺼져 있으면 데이터소스를 두지 않는다(보기 단추도 폼 조각에서 숨긴다). 옛 코어에서 꺼진 모듈로 나간 요청의 404 는 삼킨다. -->
-  <data-source id="termsContent" label_key="$t:editor.data_source.termsContent" type="api" endpoint="/api/modules/sirsoft-page/pages/terms" method="GET" :auto_fetch="false" auth_mode="optional" if="{{_global.activeModules?.includes('sirsoft-page') ?? true}}">
+       어느 문서인지는 템플릿 설정 「문서」의 이용약관 주소가 정한다 — /page/{약어} 꼴 주소에서 약어를 떼어 조회한다(설정이 없으면 종전 약어 terms).
+       주소를 비웠거나 /page/ 꼴이 아니면(바깥 주소 등) 받을 본문이 없으므로 데이터소스를 두지 않는다 — 그때 폼 조각은 창 단추 대신 안내나 새 창 링크를 그린다(계산값 documentRefs).
+       페이지 모듈 문서라 그 모듈이 꺼져 있어도 두지 않는다. 옛 코어에서 꺼진 모듈로 나간 요청과 없는 문서의 404 는 삼킨다. -->
+  <data-source id="termsContent" label_key="$t:editor.data_source.termsContent" type="api" endpoint="/api/modules/sirsoft-page/pages/{{(parts =&gt; parts.length === 1 ? parts[0] : '')((path =&gt; path.indexOf('/page/') === 0 ? path.slice(6).split('/').filter(Boolean) : [])(String(_global.templateSettings?.documents?.terms ?? '/page/terms').split('?')[0].split('#')[0]))}}" method="GET" :auto_fetch="false" auth_mode="optional" if="{{(_global.activeModules?.includes('sirsoft-page') ?? true) &amp;&amp; (parts =&gt; parts.length === 1 ? parts[0] : '')((path =&gt; path.indexOf('/page/') === 0 ? path.slice(6).split('/').filter(Boolean) : [])(String(_global.templateSettings?.documents?.terms ?? '/page/terms').split('?')[0].split('#')[0])) !== ''}}">
     <error-handling>
       <on-code code="404">
         <suppress/>
       </on-code>
     </error-handling>
   </data-source>
-  <!-- 개인정보처리방침 본문 — 방침 모달을 열 때만 부른다. 약관과 같은 페이지 모듈 가드·404 삼킴. -->
-  <data-source id="privacyContent" label_key="$t:editor.data_source.privacyContent" type="api" endpoint="/api/modules/sirsoft-page/pages/privacy" method="GET" :auto_fetch="false" auth_mode="optional" if="{{_global.activeModules?.includes('sirsoft-page') ?? true}}">
+  <!-- 개인정보처리방침 본문 — 방침 모달을 열 때만 부른다. 약관과 같이 템플릿 설정 「문서」의 개인정보처리방침 주소에서 약어를 떼어 조회하고(없으면 privacy), 같은 페이지 모듈 가드와 404 삼킴을 단다. -->
+  <data-source id="privacyContent" label_key="$t:editor.data_source.privacyContent" type="api" endpoint="/api/modules/sirsoft-page/pages/{{(parts =&gt; parts.length === 1 ? parts[0] : '')((path =&gt; path.indexOf('/page/') === 0 ? path.slice(6).split('/').filter(Boolean) : [])(String(_global.templateSettings?.documents?.privacy ?? '/page/privacy').split('?')[0].split('#')[0]))}}" method="GET" :auto_fetch="false" auth_mode="optional" if="{{(_global.activeModules?.includes('sirsoft-page') ?? true) &amp;&amp; (parts =&gt; parts.length === 1 ? parts[0] : '')((path =&gt; path.indexOf('/page/') === 0 ? path.slice(6).split('/').filter(Boolean) : [])(String(_global.templateSettings?.documents?.privacy ?? '/page/privacy').split('?')[0].split('#')[0])) !== ''}}">
     <error-handling>
       <on-code code="404">
         <suppress/>
@@ -34,7 +39,8 @@
       <set-state if="{{(response.data?.data?.verified_claims ?? response.data?.verified_claims)?.status === 'invalid'}}" target="local" registerError="$t:member.required_info.identity.invalid"/>
     </success>
   </data-source>
-  <computed name="memberFieldCtx">{{({ fields: registerFields?.data?.fields ?? [], formKey: 'registerForm', errors: _local.errors ?? {}, disabled: !!_local.isRegistering })}}</computed>
+  <computed name="documentRefs">{{({ terms: (href =&gt; { const path = href.split('?')[0].split('#')[0]; const parts = path.indexOf('/page/') === 0 ? path.slice(6).split('/').filter(Boolean) : []; const slug = parts.length === 1 ? parts[0] : ''; return { href: href, slug: slug, mode: href === '' || (slug !== '' &amp;&amp; pageAvailability?.data?.items?.[href] === false) ? 'none' : (slug !== '' ? 'modal' : 'link') }; })(String(_global.templateSettings?.documents?.terms ?? '/page/terms')), privacy: (href =&gt; { const path = href.split('?')[0].split('#')[0]; const parts = path.indexOf('/page/') === 0 ? path.slice(6).split('/').filter(Boolean) : []; const slug = parts.length === 1 ? parts[0] : ''; return { href: href, slug: slug, mode: href === '' || (slug !== '' &amp;&amp; pageAvailability?.data?.items?.[href] === false) ? 'none' : (slug !== '' ? 'modal' : 'link') }; })(String(_global.templateSettings?.documents?.privacy ?? '/page/privacy')) })}}</computed>
+  <computed name="memberFieldCtx">{{({ fields: registerFields?.data?.fields ?? [], formKey: 'registerForm', errors: _local.errors ?? {}, disabled: !!_local.isRegistering, values: _local.registerForm ?? {}, availability: _local.memberFieldAvailability ?? {} })}}</computed>
   <computed name="registerOrphanErrors">{{Object.entries(_local.errors ?? {}).filter(function(entry) { return ['email','password','password_confirmation','agree_terms','agree_privacy','display_name_kind'].indexOf(entry[0]) === -1 &amp;&amp; !(registerFields?.data?.fields ?? []).some(function(f) { return entry[0] === f.name || entry[0].indexOf(f.name + '.') === 0 || Object.values(f.parts ?? {}).indexOf(entry[0]) !== -1; }); }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })}}</computed>
   <computed name="displayNameSelected">{{(function(dn, chosen) { return (dn?.options ?? []).find(function(o) { return o.value === (chosen || dn?.default_kind); }) ?? null; })(registerFields?.data?.display_name, _local.registerForm?.display_name_kind)}}</computed>
   <init>

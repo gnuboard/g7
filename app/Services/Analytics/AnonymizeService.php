@@ -66,6 +66,19 @@ class AnonymizeService
     ) {}
 
     /**
+     * 소급 적용 대상 원장의 행 수를 셉니다 (설정 화면의 소급 적용 모달이 「몇 건에 적용되는가」를 보인다).
+     *
+     * @return array{visits: int, actions: int} 방문 원장·액션 원장 행 수
+     */
+    public function ledgerRowCounts(): array
+    {
+        return [
+            'visits' => $this->visits->countAll(),
+            'actions' => $this->actions->countAll(),
+        ];
+    }
+
+    /**
      * 기간 안의 방문에 마스킹·해시를 소급 적용합니다.
      *
      * @param  array<string, mixed>  $options  적용 옵션 (mask_octets, hash, from, to, triggered_by, trigger)
@@ -151,14 +164,6 @@ class AnonymizeService
             ]);
 
             $this->broadcastRunProgress($run->refresh());
-
-            HookManager::doAction('core.analytics.anonymized', [
-                'mask_octets' => $maskOctets,
-                'hash' => $hash,
-                'from' => $from,
-                'to' => $to,
-                'processed' => $processed,
-            ]);
         } catch (Throwable $e) {
             $this->runs->update($run, [
                 'status' => ArchiveRunStatus::Failed->value,
@@ -169,7 +174,19 @@ class AnonymizeService
             $this->broadcastRunProgress($run->refresh());
 
             Log::error('방문자 통계 소급 익명화 실패', ['error' => $e->getMessage()]);
+
+            return $run->refresh();
         }
+
+        // 완료 알림은 성공/실패를 가르는 try 밖에서 리스너 단위로 격리해 부른다 — 리스너가 던져도 끝난 익명화가
+        // 실패로 기록되지 않고, 같은 훅의 다른 리스너도 알림을 받는다(공개 #170). 인자는 배열 하나 — 공개 계약 그대로.
+        HookManager::doActionIsolated('core.analytics.anonymized', [[
+            'mask_octets' => $maskOctets,
+            'hash' => $hash,
+            'from' => $from,
+            'to' => $to,
+            'processed' => $processed,
+        ]]);
 
         return $run->refresh();
     }

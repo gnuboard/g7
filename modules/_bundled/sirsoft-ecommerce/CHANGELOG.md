@@ -4,6 +4,55 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.4.2] - 2026-12-10
+
+### Added
+
+#### 재고 변동 훅·옵션 재고 계약
+
+- 재고를 바꾸는 모든 경로(주문·결제·수동 결제·재활성 차감, 전체·부분 취소·환불·반품·교환 회수·수동 재고 복구 복원, 교환 재발송, 관리자 상품 등록·편집·삭제·일괄 재고, 다른 확장의 조정)가 `sirsoft-ecommerce.stock.after_change` 를 한 작업당 한 번 냅니다. 인자는 줄 단위 값 객체 `StockChangeLine` 목록(옵션 id·상품 id·변경 시점 SKU·부호 있는 변동량·변경 후 재고·방향·사유 16종·주문 번호·클레임·멱등 키)이고, 상품 재고 동기화 뒤·호출부 트랜잭션 안에서 납니다. 큐 리스너도 같은 객체를 받습니다. (#174 @hhkwoong 님께서 제보해주셨습니다.)
+- 다른 확장이 옵션 재고를 읽고 증감하는 공개 계약 `Contracts\Catalog\OptionStock`(`get`·`adjust`)을 추가했습니다. 같은 멱등 키로 다시 불러도 한 번만 반영하고, 기대 SKU 가 다르면 거부합니다(`OptionStockMismatchException`). 결과 재고가 음수면 `InsufficientStockException` 입니다 — 두 예외를 공개 클래스로 내놓았습니다. (#174 @hhkwoong 님께서 제보해주셨습니다.)
+
+#### 마일리지·쿠폰 훅과 알림
+
+- 마일리지 잔액을 바꾼 거래 1건마다 `sirsoft-ecommerce.mileage.after_balance_change`(값 객체 `MileageBalanceChange`)가 커밋 뒤에 납니다 — 외부 포인트 장부·회계 연동용입니다. 소멸 거래의 `balanceAfter` 도 소멸 뒤 실제 잔액입니다.
+- 회원 알림 「마일리지 복원」(주문 취소·환불·결제 실패로 사용 마일리지가 돌아오거나 환불을 마일리지로 받을 때)과 「마일리지 소멸」(유효기간 만료)을 추가했습니다. 적립 알림과 같이 사이트 알림은 켜짐, 메일은 꺼짐으로 시작합니다. 훅은 `mileage.after_restore`·`mileage.after_expire` 입니다.
+- 취소된 주문을 되살리면서 쿠폰을 다시 그 주문의 「사용됨」으로 회수하면 `sirsoft-ecommerce.coupon.after_reclaim` 이 납니다.
+
+### Changed
+
+- 일괄 재고 변경 뒤 상품 재고를 맞출 때 비활성 옵션까지 더하던 것을 활성 옵션 재고 합으로 바꿨습니다 — 주문 경로의 계산과 같아져 상품 목록의 재고 숫자가 어긋나지 않습니다.
+- 상품 재고 칸만 바꾸는 일괄 변경(`PATCH admin/products/bulk-stock`)은 활성 옵션이 1개인 상품이면 그 옵션 재고를 바꾸고, 활성 옵션이 여러 개인 상품이 섞이면 아무것도 바꾸지 않고 상품별 안내와 함께 거부합니다(422).
+- 결제 완료(카드·무통장 입금 확인·0원)·결제 실패·전체 취소도 `order.after_status_change` 를 냅니다. 결제 완료 경로는 4번째 인자 `['notified' => true]` 를 실어 결제완료 알림이 두 번 가지 않습니다. (#174 @hhkwoong 님께서 제보해주셨습니다.)
+- 관리자 주문 일괄 변경이 상태·송장 값에 따라 `order.before/after_bulk_status_update`·`before/after_bulk_shipping_update` 를 건수를 나눠 냅니다. 이 두 훅에는 활동 로그를 붙이지 않아 일괄 변경 기록은 지금처럼 주문당 한 줄이고, 결제완료로 옮긴 주문에만 결제완료 기록이 한 줄 더 남습니다.
+- 주문 내보내기 조건 필터 `order.filter_export_params` 가 실제 내보내기 조회에서 납니다.
+- 옵션 통합 일괄 수정의 `product_option.after_bulk_stock_update` 를 단독 일괄 재고 경로와 같은 세 인자(옵션 ID·건수·변경 전 스냅샷)로 냅니다.
+- 재고 차감·복원 생애 훅 `stock.before/after_deduct`·`stock.before/after_restore` 에 두 번째·세 번째 인자(변동 줄·사유)를 더했습니다(첫 인자만 받는 리스너는 그대로 동작).
+- 주문·상품 번호의 NanoID 채번이 코어 고유 ID 서비스를 지나 `core.unique_id.*` 훅을 냅니다.
+- 재결제 복구 거부 안내에 사유 코드 대신 읽을 수 있는 사유를 싣습니다.
+- 코어 최소 버전을 7.2.2 로 올렸습니다 — 관리자 대시보드 구역이 코어 7.2.2 의 확장 구역 자리와 바로가기 탭을 씁니다.
+- 관리자 대시보드의 커머스 구획(오늘 주문 상태 배지·판매 추세 그래프·최근 리뷰·미답변 문의)을 대시보드의 확장 구역 자리로 옮기고, 위쪽 구역 바로가기에 「커머스」 탭을 붙였습니다. 탭을 누르면 그 구역으로 부드럽게 스크롤합니다. 탭과 구역은 쇼핑몰 대시보드 조회 권한(`sirsoft-ecommerce.dashboard.view`)이 있을 때만 보이고, 권한이 없는 관리자는 대시보드에 들어와도 이 구획의 권한 오류 알림을 받지 않습니다.
+- 「광고성 안내」를 켠 쿠폰의 발급 메일을 광고성 메일로 표시합니다. 마케팅 플러그인이 켜져 있으면 수신거부 헤더와 본문 수신거부 안내가 자동으로 붙습니다. 쿠폰 발급 알림 템플릿에 변수 `{unsubscribe_url}`(수신거부 화면 주소)을 더했고, 본문에 넣지 않아도 메일 끝에 안내가 붙습니다.
+- 코어 「표시 이름 최대 글자 수」가 상품 후기와 문의의 작성자 이름에도 걸립니다. 공개 후기는 작성자 이름 가림을 먼저 하고 자르므로 실명이 일부라도 드러나지 않고, 회원이 지워진 문의의 이름도 가린 뒤 자릅니다. 탈퇴 문구는 자르지 않습니다.
+- 공개 후기 응답의 `user` 에 회원의 프로필 공개 여부(`profile_public`)가 실립니다.
+
+### Deprecated
+
+- 운영 경로에서 부르는 곳이 없는 메서드를 사용 중단으로 표시했습니다(동작은 그대로) — `StockService::restoreStock(Order)`·`restoreOptionStock()`, `OrderService::bulkUpdateStatus()`·`bulkUpdateShipping()`·`getForExport()`, `ShippingTypeService::getType()`·`createType()`·`updateType()`·`deleteType()`(`shipping_type.before/after_show`·`filter_show_result` 는 지금 나지 않습니다), 활동 로그 리스너의 일괄 상태·송장 전용 처리기 두 개.
+- 결제사 계약 저장소(`PaymentGatewayRepositoryInterface`)의 쓰기 메서드 8개와 보유기간 저장소의 `anonymizeOrder()`·`purgeOrder()`, 주문 저장소의 `bulkUpdateShipping()`·`deleteClaimItemRows()` 를 사용 중단 예정으로 표시했습니다. 지금은 종전대로 동작하고 1.5.0 에서 제거합니다.
+  직접 부르는 확장은 다음으로 옮기세요 — 결제사 계약 쓰기 메서드는 결제 저장소(`OrderPaymentRepositoryInterface`)의 같은 이름 메서드, `anonymizeOrder()`·`purgeOrder()` 는 `OrderPrivacyRetentionService` 의 `anonymize()`·`purge()`, `bulkUpdateShipping()` 은 `OrderService::bulkUpdate()`(같은 1.4.2 에서 `OrderService::bulkUpdateShipping()` 도 사용 중단), `deleteClaimItemRows()` 는 교환·반품·취소·환불 상품 행 저장소의 `deleteByClaimsOfOrder()`.
+  번들 코드는 1.4.2 부터 이 메서드들을 부르지 않습니다 — 저장소 바인딩을 바꿔 끼워 이 쓰기를 가로채던 확장은 위 대체 경로의 저장소를 대상으로 옮겨야 합니다.
+
+### Fixed
+
+- 환경설정 SEO 탭의 「현재 캐시 용량」 라벨에 콜론이 두 번 찍히던 문제를 고쳤습니다.
+- 마일리지 유효기간 소멸 거래의 「변동 후 잔액」이 소멸액만큼 한 번 더 빠진 값(잔액이 소멸분뿐이면 음수)으로 기록되던 문제를 고쳤습니다. 소멸 뒤 실제 사용 가능 잔액과 같습니다. 회원에게 보이는 잔액과 알림은 원래 맞았고, 이미 기록된 과거 소멸 행은 바꾸지 않습니다.
+- 내보내기 권한이 없는 운영자의 상품·주문·마일리지 목록 도구 줄에 빈 칸이 남아 오른쪽 끝이 들여 보이던 문제를 고쳤습니다.
+- 부분취소·반품/교환 회수·교환 재발송·재활성으로 재고가 바뀌어도 훅이 하나도 나지 않았고, `stock.before/after_restore` 는 운영 경로 어디서도 나지 않던(전체 취소 포함) 문제를 고쳤습니다. 이제 복원 경로마다 주문당 한 번 납니다. (#174 @hhkwoong 님께서 제보해주셨습니다.)
+- 결제가 실패한 주문에 쓴 쿠폰이 「사용됨」으로 남아 다시 쓸 수 없던 문제를 고쳤습니다. 이제 결제 실패 때 돌려주고, 재결제 복구 때 다시 사용 처리합니다. 그 사이 쿠폰을 쓸 수 없게 되면(만료·회수·다른 주문 사용) 복구를 막습니다 — 쿠폰 할인이 든 금액으로 결제된 뒤에 쿠폰 문제로 처리가 꼬이지 않게 하기 위해서입니다.
+- 관리자가 결제 전 주문을 결제완료로 바꿨을 때 결제완료 훅(`order.after_payment_complete`)이 나지 않아 현금영수증 자동 발급 등이 동작하지 않던 문제를 고쳤습니다.
+- 마일리지 복원·소멸은 고객에게 알림이 가지 않았고 장부 변동을 한 곳에서 받을 방법이 없던 문제를 고쳤습니다(위 Added).
+
 ## [1.4.1] - 2026-11-27
 
 ### Added

@@ -32,6 +32,7 @@ import {
   parseBindingExpression,
   searchCandidates,
 } from '../../spec/bindingCandidates';
+import { DataSourceJumpLink } from './DataSourceJumpLink';
 
 export interface DataBindingSectionProps {
   /** 편집 대상 노드 */
@@ -44,6 +45,20 @@ export interface DataBindingSectionProps {
   t: (key: string, params?: Record<string, string | number>) => string;
   /** 노드 패치 */
   onPatchNode: (patched: EditorNode) => void;
+  /**
+   * 현재 레이아웃 문서 raw — 바인딩한 데이터소스가 자체인지 상속인지 판정한다.
+   * 미전달 시 데이터소스 진입 행을 그리지 않는다(종전 화면과 같다).
+   *
+   * @since engine-v1.100.0
+   */
+  documentRaw?: Record<string, unknown> | null;
+  /**
+   * 데이터소스 설정 열기 — 그 소스를 펼친 상태로 페이지 설정 > 데이터소스 탭으로 이동한다.
+   * `null` 이면 새로 만들기(목록을 빈 편집 상태로 연다).
+   *
+   * @since engine-v1.100.0
+   */
+  onOpenDataSource?: (sourceId: string | null) => void;
 }
 
 /** `$t:` 키 또는 평문 라벨을 해석. 미해석(키 원문 반환) 시 fallback 으로. */
@@ -222,11 +237,23 @@ export function DataBindingSection({
   candidates,
   t,
   onPatchNode,
+  documentRaw,
+  onOpenDataSource,
 }: DataBindingSectionProps): React.ReactElement | null {
   if (!Array.isArray(dataProps) || dataProps.length === 0) return null;
   return (
     <div data-testid="g7le-data-binding-section" style={sectionStyle}>
       <div style={sectionHead}>🔗 {t('layout_editor.binding.section_title')}</div>
+      {/* 데이터소스 진입 — 조회 조건(주소·파라미터)을 고치는 자리로 가는 길. 전 컴포넌트 공통. */}
+      {onOpenDataSource && (
+        <DataSourceJumpLink
+          node={node}
+          dataProps={dataProps}
+          raw={documentRaw}
+          t={t}
+          onOpenDataSource={onOpenDataSource}
+        />
+      )}
       {dataProps.map((dp) => (
         <DataPropRow
           key={dp.propKey}

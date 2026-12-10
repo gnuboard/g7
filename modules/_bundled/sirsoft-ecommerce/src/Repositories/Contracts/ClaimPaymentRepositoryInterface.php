@@ -150,4 +150,14 @@ interface ClaimPaymentRepositoryInterface
      * @return bool 기록 존재 여부
      */
     public function hasRecordedPaymentMethod(string $method): bool;
+
+    /**
+     * 주문에 딸린 클레임 추가결제 행을 모두 삭제합니다. (개인정보 보유기간 삭제 — DB CASCADE 에 기대지 않는 명시 삭제)
+     *
+     * 행 자신의 주문 ID(order_id) 로 고른다. 모델 이벤트는 발행하지 않는다(질의 삭제).
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function deleteByOrderId(int $orderId): int;
 }

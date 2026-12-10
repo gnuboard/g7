@@ -19,6 +19,25 @@
       "sirsoft-hero_section.HeroSlider": {
         "label": "$t:sirsoft-hero_section.editor.palette.hero_slider.label",
         "requiresDefaultNode": true,
+        "comment": "노드가 `heroSectionHome` 을 바인딩하므로 그 데이터소스를 함께 만들어야 한다 — 선언이 없으면 운영자가 블록을 떨궈 놓아도 레이아웃에 그 소스가 없어 `?? []` 로 떨어지고, 노드 조건 `length > 0` 이 늘 거짓이 되어 **배너가 등록돼 있어도 블록이 영구히 보이지 않는다**. 정본은 이 플러그인의 홈 덧붙임 `resources/extensions/home_hero`.",
+        "defaultDataSources": [
+          {
+            "id": "heroSectionHome",
+            "label_key": "$t:sirsoft-hero_section.editor.data_source.heroSectionHome",
+            "type": "api",
+            "endpoint": "/api/plugins/sirsoft-hero_section/hero",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_mode": "optional",
+            "loading_strategy": "background",
+            "params": {
+              "position": "home_hero"
+            },
+            "fallback": {
+              "data": null
+            }
+          }
+        ],
         "defaultNode": {
           "type": "composite",
           "name": "sirsoft-hero_section.HeroSlider",

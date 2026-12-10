@@ -1,0 +1,20 @@
+feature: 게시판 화면에서 사용자가 쓴 글자에 적힌 번역 키가 번역되지 않는다
+
+description: |
+  렌더러는 바인딩(`{{…}}`)을 값으로 바꾼 뒤 문자열의 `$t:` 를 번역한다. 그래서 사용자 입력을 묶는 바인딩에
+  번역 면제 접두사(`raw:`)가 없으면 제목에 `$t:common.reset` 이라고 적은 글이 「초기화」 로 보이고, 보는 사람의
+  언어마다 다른 글자가 된다. 글 제목·게시판 이름·작성자 이름을 그리는 바인딩을 `raw:` 로 묶는다.
+
+  번역 문구의 매개변수 자리(`$t:키|name={{값}}`)는 엔진이 값 구간을 따로 보호하므로 접두사 없이도 원문이 들어간다 —
+  그 자리는 그대로 두고 렌더로 확인만 한다.
+
+axes:
+  surface: [user_new_list, user_new_filter, user_board_screens]
+
+effects:
+  - user_text_with_translation_token_is_shown_verbatim   # 새글 모음을 실제로 그려 제목·게시판 이름·작성자 이름·칩이 원문 그대로(빈 값 아님)
+  - post_title_bindings_are_raw                          # 게시판 목록(기본·카드·갤러리)·글 보기·답변글·이전/다음 글·인기글·홈 최근글의 제목 바인딩
+  - widget_post_list_prop_is_raw                        # 홈 최근 게시글 카드 — 최신글 위젯에 넘기는 글 목록(prop)을 raw 로
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/board-user-text-raw.test.tsx

@@ -4,6 +4,7 @@ namespace Tests\Feature\Settings;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Seo\Contracts\SeoCacheManagerInterface;
 use App\Services\SettingsService;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -139,7 +140,8 @@ class MemberSettingsCategoryTest extends TestCase
 
         $frontend = app(SettingsService::class)->getFrontendSettings();
         $this->assertSame(
-            ['display_name_selectable_kinds', 'display_name_member_default_kind', 'nickname_change_interval_days'],
+            // 7.2.2: 업로드 화면 사전 검사용 프로필 이미지 용량과 이름 옆 프로필 이미지 표시 여부가 더해졌다
+            ['display_name_selectable_kinds', 'display_name_member_default_kind', 'nickname_change_interval_days', 'avatar_max_size_kb', 'avatar_icon_enabled'],
             array_keys($frontend['member']),
         );
         $this->assertSame(7, $frontend['member']['nickname_change_interval_days']);
@@ -150,5 +152,81 @@ class MemberSettingsCategoryTest extends TestCase
         $this->assertStringNotContainsString('비밀금지어', $body, '닉네임 금지어가 공개 설정 응답에 실렸다');
         $this->assertStringNotContainsString('nickname_banned_words', $body);
         $this->assertStringNotContainsString('display_name_areas', $body, '영역별 표시 이름 설정이 공개 설정 응답에 실렸다');
+        // 재변경 기간·글자 수·가로세로 상한은 서버 판정이라 공개 설정에 나가지 않는다
+        $this->assertStringNotContainsString('profile_visibility_change_interval_days', $body);
+        $this->assertStringNotContainsString('avatar_max_width', $body);
+    }
+
+    /**
+     * 7.2.2 의 새 회원 키 다섯 개는 기본값이 지금 동작과 같고(자르지 않음, 제한 없음, 2MB, 전역 상한, 아이콘 보임),
+     * 범위를 벗어나면 422 이며, 범위 안의 값은 저장 뒤 다시 읽힌다.
+     *
+     * @scenario setting=display_items_960
+     *
+     * @effects member_display_items_defaults, member_display_items_range_validation, member_display_items_roundtrip
+     *
+     * @return void 반환값 없음
+     */
+    public function test_display_item_keys_defaults_validation_and_roundtrip(): void
+    {
+        $member = app(SettingsService::class)->getSettings('member');
+        $this->assertSame(0, $member['display_name_max_length']);
+        $this->assertSame(0, $member['profile_visibility_change_interval_days']);
+        $this->assertSame(2048, $member['avatar_max_size_kb']);
+        $this->assertSame(0, $member['avatar_max_width']);
+        $this->assertSame(0, $member['avatar_max_height']);
+        $this->assertTrue($member['avatar_icon_enabled']);
+
+        $save = fn (array $values) => $this->postJson('/api/admin/settings', ['_tab' => 'member', 'member' => $values], $this->auth());
+
+        foreach ([
+            'display_name_max_length' => [-1, 51],
+            'profile_visibility_change_interval_days' => [-1, 3651],
+            'avatar_max_size_kb' => [63, 10241],
+            'avatar_max_width' => [-1, 4001],
+            'avatar_max_height' => [-1, 4001],
+        ] as $key => $bad) {
+            foreach ($bad as $value) {
+                $save([$key => $value])->assertStatus(422)->assertJsonValidationErrors(['member.'.$key]);
+            }
+        }
+        $save(['avatar_icon_enabled' => 'maybe'])->assertStatus(422)->assertJsonValidationErrors(['member.avatar_icon_enabled']);
+
+        $save([
+            'display_name_max_length' => 50,
+            'profile_visibility_change_interval_days' => 7,
+            'avatar_max_size_kb' => 512,
+            'avatar_max_width' => 200,
+            'avatar_max_height' => 200,
+            'avatar_icon_enabled' => false,
+        ])->assertOk();
+
+        $saved = $this->getJson('/api/admin/settings', $this->auth())->assertOk()->json('data.member');
+        $this->assertSame(50, $saved['display_name_max_length']);
+        $this->assertSame(7, $saved['profile_visibility_change_interval_days']);
+        $this->assertSame(512, $saved['avatar_max_size_kb']);
+        $this->assertSame(200, $saved['avatar_max_width']);
+        $this->assertFalse($saved['avatar_icon_enabled']);
+    }
+
+    /**
+     * 회원 탭을 저장하면 이름과 프로필 이미지가 구워진 SEO 캐시를 모두 비운다(글자 수, 아이콘 설정 포함).
+     *
+     * @scenario setting=seo_clear
+     *
+     * @effects member_save_clears_seo_cache
+     *
+     * @return void 반환값 없음
+     */
+    public function test_member_save_clears_seo_cache(): void
+    {
+        $manager = \Mockery::mock(SeoCacheManagerInterface::class)->shouldIgnoreMissing();
+        $manager->shouldReceive('clearAll')->atLeast()->once();
+        $this->app->instance(SeoCacheManagerInterface::class, $manager);
+
+        $this->postJson('/api/admin/settings', [
+            '_tab' => 'member',
+            'member' => ['display_name_max_length' => 8, 'avatar_icon_enabled' => false],
+        ], $this->auth())->assertOk();
     }
 }

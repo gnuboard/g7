@@ -8,6 +8,7 @@ use App\Fields\FieldRegistry;
 use App\Fields\FieldTypeRegistry;
 use App\Http\Resources\BaseApiResource;
 use App\Models\FieldDefinition;
+use App\Services\MobilePolicyService;
 use Illuminate\Http\Request;
 
 /**
@@ -73,7 +74,9 @@ class FieldDefinitionResource extends BaseApiResource
             'sort_order' => (int) $this->sort_order,
             'supports' => [
                 'signup' => (bool) $type?->supports(FieldTypeInterface::FEATURE_SIGNUP),
-                'unique' => (bool) $type?->supports(FieldTypeInterface::FEATURE_UNIQUE) && $this->storage === FieldDefinition::STORAGE_VALUE,
+                // 값 테이블 저장 항목, 또는 회원 휴대폰(회원 행 저장이지만 7.2.2 부터 전용 중복 판정이 있다)
+                'unique' => (bool) $type?->supports(FieldTypeInterface::FEATURE_UNIQUE)
+                    && ($this->storage === FieldDefinition::STORAGE_VALUE || MobilePolicyService::isMobileDefinition($this->resource)),
                 'search' => (bool) $type?->supports(FieldTypeInterface::FEATURE_SEARCH),
                 'list_column' => (bool) $type?->supports(FieldTypeInterface::FEATURE_LIST_COLUMN),
                 'display_name' => (bool) $type?->supports(FieldTypeInterface::FEATURE_DISPLAY_NAME),

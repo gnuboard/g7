@@ -1,0 +1,15 @@
+feature: 이커머스 설정 저장 — 코어 저장 전 훅 연결 (코어 7.2.2)
+
+description: |
+  관리자 설정 저장(`PUT admin/settings`, `PUT admin/settings/banks`)이 쓰기 전에 `core.module_settings.before_save(식별자, 값)` 을 내고
+  `core.module_settings.filter_save_data(값, 식별자)` 가 돌려준 값으로 저장한다. 종전에는 이 훅을 내는 코어 메서드에 호출처가
+  없어 운영 저장 경로에서 나지 않았다.
+
+axes:
+  path: [banks]
+
+effects:
+  - ecommerce_settings_save_fires_before_save_and_uses_filtered_value
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Admin/SettingsSaveCoreHookTest.php

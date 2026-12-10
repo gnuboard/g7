@@ -15,6 +15,18 @@ return [
     ],
 
     // 답글 삭제 정책
+    // 답변글 정렬 방향 — 형제 답변의 순서만 바꾼다(답변은 두 경우 모두 원글에 붙어 있다)
+    'reply_order' => [
+        'oldest' => '등록순 (오래된 답변 먼저)',
+        'newest' => '최신순 (최근 답변 먼저)',
+    ],
+
+    // 게시판 양식의 본문 형태
+    'post_template_content_mode' => [
+        'text' => '일반 글자',
+        'html' => 'HTML',
+    ],
+
     'reply_delete_policy' => [
         'block' => '삭제 차단 (답글이 있으면 원글 삭제 불가)',
         'cascade' => '함께 삭제 (원글 삭제 시 답글도 함께 삭제)',
@@ -25,6 +37,12 @@ return [
         'thread_path' => '경로 규칙 (기본)',
         'descendants_only' => '하위만',
         'per_post' => '답변마다 따로',
+    ],
+
+    // 새글 모음의 비밀글 표시
+    'new_secret_visibility' => [
+        'title' => '제목 보이기',
+        'hidden' => '목록에서 제외',
     ],
 
     // 정렬 방향

@@ -1,0 +1,19 @@
+feature: 공개 프로필의 회원 항목과 마이페이지 「내가 쓴 댓글」에서 사용자가 쓴 글자의 `$t:키` 가 번역되지 않는다
+
+description: |
+  렌더러는 바인딩을 값으로 바꾼 뒤 그 문자열의 `$t:` 를 번역한다. `raw:` 없이 묶으면 첨부 파일 이름·항목 값·게시판 이름·글 제목·
+  댓글 본문에 `$t:common.reset` 이 든 줄이 「초기화」 로 보이고, 보는 사람 언어마다 다른 글자가 된다. 구운 레이아웃에서 노드를
+  떼어 레이아웃 엔진으로 실제로 그려 원문 그대로이고 빈 값이 아닌지 잰다.
+
+axes:
+  case:
+    - profile_file_name
+    - profile_value
+    - my_comment_row
+
+effects:
+  - public_profile_fields_show_user_text_verbatim   # 공개 프로필 회원 항목의 첨부 이름과 값
+  - my_comment_rows_show_user_text_verbatim         # 내가 쓴 댓글 줄의 게시판 이름·원글 제목·댓글 본문
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/profile-mypage-user-text-raw.test.tsx

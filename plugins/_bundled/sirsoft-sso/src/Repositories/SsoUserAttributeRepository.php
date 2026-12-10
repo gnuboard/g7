@@ -85,4 +85,12 @@ class SsoUserAttributeRepository implements SsoUserAttributeRepositoryInterface
     {
         return SsoUserAttribute::query()->where('user_id', $userId)->delete();
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function deleteForIdp(int $idpId): int
+    {
+        return SsoUserAttribute::query()->where('idp_id', $idpId)->delete();
+    }
 }

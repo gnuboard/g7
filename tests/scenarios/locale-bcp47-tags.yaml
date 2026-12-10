@@ -17,6 +17,8 @@ effects:
   - locale_tag_canonicalizes_case_and_separator      # en-us→en-US, zh_hant_tw→zh-Hant-TW
   - locale_tag_match_prefers_exact_then_primary      # 정확일치 → 주언어 → 같은 주언어 첫 지원항목
   - locale_tag_extracts_primary_region_country       # fil-PH→fil/PH, es-419→419/국가 없음
+  - locale_tag_og_locale_region_form                 # og:locale ko→ko_KR, fil-PH→fil_PH, zh-Hant→zh_CN, vi→vi (공개 #172)
+  - locale_tag_og_locale_alternates_exclude_current  # og:locale:alternate 현재 값 제외·중복 제거
   # 서빙·게시
   - template_lang_route_serves_bcp47_pack_locale     # /api/templates/{id}/lang/fil.json·fil-PH·zh-Hant·es-419 200
   - invalid_locale_maps_to_404                        # 형식 위반은 500 이 아니라 404

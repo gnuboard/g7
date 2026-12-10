@@ -65,7 +65,7 @@ describe('[case:state-global-retired-local-init-reapplied-by-stale-tree] _localI
   const def = (id: string): ComponentDefinition =>
     ({ id, type: 'basic', name: 'Div', props: { 'data-testid': id }, children: [] }) as unknown as ComponentDefinition;
 
-  const productSlot = () => ({ form: { id: 80, name: { ko: '스테인리스 텀블러 #80' }, selling_price: 29000 }, _forceLocalInit: 1762400000000 });
+  const productSlot = () => ({ form: { id: 80, name: { ko: '스테인리스 텀블러 80' }, selling_price: 29000 }, _forceLocalInit: 1762400000000 });
 
   const renderer = (
     store: ReturnType<typeof createStore>,

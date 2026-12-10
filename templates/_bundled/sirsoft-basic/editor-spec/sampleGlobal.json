@@ -1,5 +1,5 @@
 {
-  "comment": "_user_base.json 헤더/푸터/Welcome 이 의존하는 _global.* baseline. 코어 임시 시드(coreSampleGlobalSeed) 를 본 템플릿 스펙으로 이관(S6-2 (C)). `$`-prefixed 키($locale/$locales)는 PreviewCanvas 가 렌더 컨텍스트 최상위로 끌어올리는 엔진 전역 샘플 — 로케일 선택 드롭다운(`{{$locales}}`) 미리보기용. `settings.analytics.public_summary_enabled` 는 홈 방문자 카운터 조각이 보는 공개 설정이다 — 없으면 편집 캔버스에서 카운터가 늘 숨는다(숫자는 `sampleData.visitor_summary` 가 채운다).",
+  "comment": "_user_base.json 헤더/푸터/Welcome 이 의존하는 _global.* baseline. 코어 임시 시드(coreSampleGlobalSeed) 를 본 템플릿 스펙으로 이관(S6-2 (C)). `$`-prefixed 키($locale/$locales)는 PreviewCanvas 가 렌더 컨텍스트 최상위로 끌어올리는 엔진 전역 샘플 — 로케일 선택 드롭다운(`{{$locales}}`) 미리보기용. `settings.analytics.public_summary_enabled` 는 홈 방문자 카운터 조각이 보는 공개 설정이다 — 없으면 편집 캔버스에서 카운터가 늘 숨는다(숫자는 `sampleData.visitor_summary` 가 채운다). `settings.member` 의 `avatar_icon_enabled`(남의 이름 옆 아바타 표시)·`avatar_max_size_kb`(아바타 업로드 상한 KB)는 게시판·후기 아바타와 마이페이지 업로더가 보는 공개 회원 설정이다 — 없어도 기본값(표시, 2048)으로 그려진다.",
   "$locale": "ko",
   "$locales": [
     "ko",
@@ -25,7 +25,13 @@
     "site_name": "샘플 사이트",
     "site_description": "편집 모드 미리보기 — 실제 사이트 설정은 운영 환경에서 적용됩니다.",
     "analytics": {
-      "public_summary_enabled": true
+      "public_summary_enabled": true,
+      "public_online_enabled": true,
+      "public_popular_search_enabled": true
+    },
+    "member": {
+      "avatar_icon_enabled": true,
+      "avatar_max_size_kb": 2048
     }
   },
   "templateSettings": {
@@ -49,6 +55,15 @@
           "children": []
         },
         {
+          "id": "new",
+          "kind": "new",
+          "label": {},
+          "is_active": true,
+          "visibility": "all",
+          "roles": [],
+          "children": []
+        },
+        {
           "id": "popular",
           "kind": "popular",
           "label": {},
@@ -60,6 +75,15 @@
         {
           "id": "shop",
           "kind": "shop",
+          "label": {},
+          "is_active": true,
+          "visibility": "all",
+          "roles": [],
+          "children": []
+        },
+        {
+          "id": "coupons",
+          "kind": "coupons",
           "label": {},
           "is_active": true,
           "visibility": "all",
@@ -95,6 +119,14 @@
       "show_board_summaries": true,
       "show_shop_sections": true,
       "product_count": 8
+    },
+    "documents": {
+      "terms": "/page/terms",
+      "privacy": "/page/privacy",
+      "about": "/page/about",
+      "faq": "/page/faq",
+      "contact": "/page/contact",
+      "refund": "/page/refund"
     }
   },
   "site": {

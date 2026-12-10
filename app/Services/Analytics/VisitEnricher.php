@@ -76,6 +76,8 @@ class VisitEnricher
             'visit_date' => AnalyticsClock::dateOf($now),
             'first_action_at' => $now,
             'last_action_at' => $now,
+            // 현재 접속자 판정 전용 — 액션과 살아 있음 신호가 갱신한다
+            'last_seen_at' => $now,
             'actions_count' => 0,
             'pageviews_count' => 0,
             'total_time_seconds' => 0,

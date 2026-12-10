@@ -2,7 +2,6 @@
 
 namespace Modules\Sirsoft\Board\Http\Resources;
 
-use App\Enums\PermissionType;
 use App\Enums\UserStatus;
 use App\Http\Resources\BaseApiResource;
 use Carbon\Carbon;
@@ -12,11 +11,14 @@ use Illuminate\Support\Facades\Auth;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
 use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Enums\TriggerType;
+use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionTypeRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReportRepositoryInterface;
 use Modules\Sirsoft\Board\Services\ReactionService;
+use Modules\Sirsoft\Board\Support\BoardIpView;
+use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Support\SecretContentGate;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
 use Modules\Sirsoft\Board\Traits\FormatsBoardDate;
@@ -94,10 +96,10 @@ class CommentResource extends BaseApiResource
             'is_cascade_deleted' => $this->deleted_at !== null
                 && $this->trigger_type === TriggerType::Cascade,
 
-            // IP 주소 (admin.manage 권한 보유자만)
-            'ip_address' => ($slug && $this->checkBoardPermission($slug, 'admin.manage'))
-                ? $this->ip_address
-                : null,
+            // IP 주소 — 관리 권한자는 원본, 게시판이 「글쓴이 IP 보이기」를 켜고 대상에 「댓글」이
+            // 들어가면 가려진 값. 판정은 글과 **같은 자리**(BoardIpView)를 지난다 — 종전에는 이 자리가
+            // 인라인 삼항이라 글 쪽만 고치면 댓글 IP 가 조용히 누락됐다.
+            'ip_address' => $this->ipAddressForResponse($slug, $parentPost?->board),
 
             // 비회원 작성자가 낸 항목 값(이메일 등) — 관리자 글 상세가 미리 읽어 둔 경우에만, admin.manage 권한 보유자만(IP 주소와 같은 기준)
             'guest_field_values' => (array_key_exists('guest_field_values_preloaded', $this->resource->getAttributes())
@@ -131,6 +133,39 @@ class CommentResource extends BaseApiResource
     // =========================================================================
     // 헬퍼 메서드 - 공통 데이터 추출
     // =========================================================================
+
+    /**
+     * 댓글 작성 IP 를 권한·게시판 설정에 따라 반환합니다.
+     *
+     * 관리 권한자(admin.manage)는 원본을, 게시판이 「글쓴이 IP 보이기」를 켜고 대상에 「댓글」이
+     * 들어가면 가려진 값을, 아니면 null 을 봅니다. 판정은 글과 같은 자리
+     * ([BoardIpView](modules/_bundled/sirsoft-board/src/Support/BoardIpView.php))를 지납니다.
+     *
+     * 게시판은 컨트롤러가 넘긴 부모 글에서 받습니다 — 댓글마다 `$this->board` 를 lazy-load 하면
+     * 목록에서 N+1 이 됩니다(같은 이유로 slug 도 그렇게 도출합니다). 부모 글이 없는 경로는
+     * 이미 로드된 관계만 보고, 그래도 없으면 보이지 않습니다.
+     *
+     * @param  string|null  $slug  게시판 슬러그
+     * @param  Board|null  $board  부모 글의 게시판
+     * @return string|null 보일 IP 주소
+     */
+    private function ipAddressForResponse(?string $slug, ?Board $board): ?string
+    {
+        if (! $slug) {
+            return null;
+        }
+
+        if ($board === null && $this->relationLoaded('board')) {
+            $board = $this->board;
+        }
+
+        return BoardIpView::visibleFor(
+            $board,
+            $this->ip_address,
+            BoardIpView::TARGET_COMMENT,
+            $this->checkBoardPermission($slug, 'admin.manage')
+        );
+    }
 
     /**
      * 처리 이력(action_logs)을 권한에 따라 반환합니다. (admin.manage 권한 보유자만)
@@ -195,19 +230,25 @@ class CommentResource extends BaseApiResource
                 'status' => $this->user->status,
                 'status_label' => $userStatus?->label() ?? $this->user->status,
                 'is_guest' => false,
+                // 회원이 프로필을 공개했는지 — 거짓이면 이름 메뉴가 [프로필 보기]·[작성 글]을 숨긴다(코어 7.2.2)
+                'profile_public' => ! $isWithdrawn && $this->user->profile_public !== false,
             ], $this->user, $displayName, $request);
         }
 
         // 회원 번호가 남았는데 계정이 없으면(하드 삭제) 비회원이 아니다 — 비회원 배지 없이 이름(없으면
         // 화면이 「알 수 없음」)만 보인다. 게시글 작성자(PostResource)와 같은 판정이다.
+        // 이름은 표시 이름 계산기를 거친다 — 최대 글자 수 자르기가 회원 이름과 같게 걸린다.
+        $displayNames = app(BoardDisplayNames::class);
+
         return [
             'uuid' => null,
-            'name' => $this->author_name,
+            'name' => $displayNames->authorOf($this->resource, $displayNames->areaFor($request)),
             'email' => null,
             'avatar' => null,
             'status' => null,
             'status_label' => null,
             'is_guest' => $this->user_id === null,
+            'profile_public' => false,
         ];
     }
 
@@ -462,22 +503,13 @@ class CommentResource extends BaseApiResource
      */
     private function canViewBlindedContent(Request $request, ?string $slug): bool
     {
-        // 1. 작성자 본인 (회원 댓글)
-        $user = Auth::user();
-        if ($user && $this->user_id && $this->user_id === $user->id) {
-            return true;
-        }
-
-        // 2. 게시판 관리자 권한
-        if (! $slug) {
-            return false;
-        }
-
-        if ($this->isAdminRequest($request)) {
-            return $this->checkBoardPermission($slug, 'admin.manage');
-        }
-
-        return $this->checkBoardPermission($slug, 'manager', PermissionType::User);
+        // 판정 규칙은 PostContentGate(SSoT)에 있다 — 글 본문·첨부·링크와 같은 판정을 쓴다.
+        // 종전에는 같은 규칙을 이 클래스가 사본으로 들고 있어, 한쪽을 고치면 다른 쪽이 어긋났다(전수조사 ④).
+        return app(PostContentGate::class)->canViewBlinded(
+            $this->user_id ? (int) $this->user_id : null,
+            $request,
+            $slug
+        );
     }
 
     /**
@@ -492,15 +524,7 @@ class CommentResource extends BaseApiResource
      */
     private function canViewDeletedContent(Request $request, ?string $slug): bool
     {
-        if (! $slug) {
-            return false;
-        }
-
-        if ($this->isAdminRequest($request)) {
-            return $this->checkBoardPermission($slug, 'admin.manage');
-        }
-
-        return $this->checkBoardPermission($slug, 'manager', PermissionType::User)
-            || $this->checkBoardPermission($slug, 'admin.manage');
+        // 판정 규칙은 PostContentGate(SSoT)에 있다 (전수조사 ④ — 사본 제거)
+        return app(PostContentGate::class)->canViewDeleted($request, $slug);
     }
 }

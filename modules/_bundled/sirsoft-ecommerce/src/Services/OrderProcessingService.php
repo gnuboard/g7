@@ -19,6 +19,7 @@ use Modules\Sirsoft\Ecommerce\DTO\OrderCalculationResult;
 use Modules\Sirsoft\Ecommerce\DTO\ReactivationRestorationPlan;
 use Modules\Sirsoft\Ecommerce\DTO\ShippingAddress;
 use Modules\Sirsoft\Ecommerce\Enums\CashReceiptIdentifierType;
+use Modules\Sirsoft\Ecommerce\Enums\CouponIssueRecordStatus;
 use Modules\Sirsoft\Ecommerce\Enums\DeliveryMemoPresetEnum;
 use Modules\Sirsoft\Ecommerce\Enums\DeviceTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
@@ -28,6 +29,7 @@ use Modules\Sirsoft\Ecommerce\Enums\ProductTaxStatus;
 use Modules\Sirsoft\Ecommerce\Enums\RefundSourceTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\SequenceType;
 use Modules\Sirsoft\Ecommerce\Enums\ShippingStatusEnum;
+use Modules\Sirsoft\Ecommerce\Enums\StockChangeReason;
 use Modules\Sirsoft\Ecommerce\Exceptions\CartUnavailableException;
 use Modules\Sirsoft\Ecommerce\Exceptions\InsufficientStockException;
 use Modules\Sirsoft\Ecommerce\Exceptions\MileageValidationException;
@@ -45,12 +47,14 @@ use Modules\Sirsoft\Ecommerce\Models\OrderPayment;
 use Modules\Sirsoft\Ecommerce\Models\ProductOption;
 use Modules\Sirsoft\Ecommerce\Models\TempOrder;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CartRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponIssueRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\EcommerceUserProfileRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRefundRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductOptionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ShippingTypeRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeContext;
 use Modules\Sirsoft\Ecommerce\Support\ConcurrencyErrors;
 use Modules\Sirsoft\Ecommerce\Support\LocalizedText;
 use Modules\Sirsoft\Ecommerce\Support\ShippingPolicySnapshot;
@@ -291,7 +295,7 @@ class OrderProcessingService
             // 재고 차감 + 장바구니 처리 (order_placed 타이밍: 트랜잭션 내부에서 실행)
             $timing = $this->settingsService->getStockDeductionTiming($paymentMethod);
             if ($timing === 'order_placed') {
-                $this->stockService->deductStock($order->load('options'));
+                $this->stockService->deductStock($order->load('options'), StockChangeContext::of(StockChangeReason::ORDER));
                 $this->clearOrderedCartItems($order);
             }
 
@@ -425,6 +429,10 @@ class OrderProcessingService
 
         // 0원 주문은 생성 시점에 발송하지 않으므로 결제완료(즉시 확정) 시점에 관리자 알림 발화
         HookManager::doAction('sirsoft-ecommerce.order.after_admin_notify', $order);
+
+        // 결제완료 상태 전이 훅 — 상태 전이를 한 훅으로 받는 구독자가 이 경로도 보게 한다(1.4.2). 알림은 위
+        // after_confirm 이 이미 냈으므로 4번째 인자 `notified` 로 알림 매핑 리스너만 건너뛴다(이중 알림 없음).
+        HookManager::doAction('sirsoft-ecommerce.order.after_status_change', $order, $snapshot['order_status'] ?? null, OrderStatusEnum::PAYMENT_COMPLETE->value, ['notified' => true]);
     }
 
     /**
@@ -1999,7 +2007,7 @@ class OrderProcessingService
             $paymentMethodId = $order->payment->paymentMethodId();
             $timing = $this->settingsService->getStockDeductionTiming($paymentMethodId);
             if ($timing === 'payment_complete') {
-                $this->stockService->deductStock($order->load('options'));
+                $this->stockService->deductStock($order->load('options'), StockChangeContext::of(StockChangeReason::PAYMENT));
                 $this->clearOrderedCartItems($order);
             }
         });
@@ -2023,6 +2031,10 @@ class OrderProcessingService
         if ($this->paymentWentThroughPg($order)) {
             HookManager::doAction('sirsoft-ecommerce.order.after_admin_notify', $order);
         }
+
+        // 결제완료 상태 전이 훅 — PG·무통장 입금 확인 경로도 상태 전이 구독자에게 보인다(1.4.2). 알림은 위 after_confirm 이
+        // 이미 냈으므로 4번째 인자 `notified` 로 알림 매핑 리스너만 건너뛴다(이중 알림 없음).
+        HookManager::doAction('sirsoft-ecommerce.order.after_status_change', $order, $beforeSnapshot['order_status'] ?? null, OrderStatusEnum::PAYMENT_COMPLETE->value, ['notified' => true]);
 
         // 임시주문 정리 (PG 결제 완료 시점에 삭제, 이미 삭제된 경우 no-op)
         if ($order->user_id) {
@@ -2377,12 +2389,23 @@ class OrderProcessingService
             // 주문 옵션 상태도 취소로 동기화 (이미 취소/부분취소된 옵션은 syncExcludedValues 로 보존).
             // 이 동기화가 없으면 order_status=CANCELLED ↔ option_status=PENDING_ORDER 불일치가 잔존한다 (U19①).
             $this->syncOptionStatuses($order, OrderStatusEnum::CANCELLED);
+
+            // 주문 때 사용 처리한 쿠폰을 돌려준다(1.4.2) — 결제 실패는 정식 취소(OrderCancellationService)를 거치지 않아
+            // 쿠폰이 「사용됨」으로 고착됐다. 복원 리스너는 이 주문이 쓴 USED 건만 되돌리는 멱등 구현이다(sync).
+            // 재결제 복구 때 다시 사용 처리한다(restorePaymentForRetry). PG 승인 뒤에는 이 경로를 타지 않는다(위 isPaid 가드).
+            $couponIssueIds = $this->snapshotCouponIssueIds($order);
+            if ($couponIssueIds !== []) {
+                HookManager::doAction('sirsoft-ecommerce.coupon.restore', $order, $couponIssueIds);
+            }
         });
 
         // 변경 전 스냅샷 — 활동 로그 화면은 `changes` 에 실린 항목만 "변경 전 → 변경 후" 표로
         // 그린다(§7-1 D). 줄은 남는데 표가 서지 않으면 운영자는 이 사건으로 **무엇이 바뀌었는지**
         // 를 로그에서 읽을 수 없다. 인수 추가는 하위호환이다 — 기존 3인수 구독자는 초과 인수를
         // 그대로 무시한다(PHP 는 유저 함수에 인수가 더 넘어와도 오류를 내지 않는다).
+        // 결제 실패는 주문을 취소로 옮긴다 — 상태 전이 훅도 낸다(1.4.2, 종전에는 이 경로에서 나지 않았다)
+        HookManager::doAction('sirsoft-ecommerce.order.after_status_change', $order->fresh(), $beforeSnapshot['order_status'] ?? null, OrderStatusEnum::CANCELLED->value);
+
         HookManager::doAction('sirsoft-ecommerce.order.payment_failed', $order->fresh(), $errorCode, $errorMessage, $beforeSnapshot);
 
         return $order->fresh();
@@ -3027,6 +3050,7 @@ class OrderProcessingService
                         ->whereIn('id', $plan->stock['option_ids'])
                         ->where('is_stock_deducted', false)
                         ->reject(fn (OrderOption $row) => in_array($row->option_status?->value, OrderStatusEnum::syncExcludedValues(), true)),
+                    StockChangeContext::of(StockChangeReason::MANUAL_PAID),
                 );
             }
         } catch (InsufficientStockException $e) {
@@ -3278,7 +3302,9 @@ class OrderProcessingService
      *
      * @param  Order  $order  잠긴 주문
      * @param  OrderPayment  $payment  잠긴 결제 행
-     * @return string|null 막는 사유(paid_history, partial_cancel_history), 없으면 null
+     *                                 결제 실패 때 돌려준 쿠폰을 다시 쓸 수 없으면(만료·회수·다른 주문이 사용) 복구를 막는다(`coupon_unavailable`, 1.4.2) —
+     *                                 쿠폰 할인이 든 금액 그대로 재결제가 승인된 뒤에 쿠폰 예외로 돈만 빠지는 상태를 막는다.
+     * @return string|null 막는 사유(paid_history, partial_cancel_history, coupon_unavailable), 없으면 null
      */
     public function retryRestoreBlocker(Order $order, OrderPayment $payment): ?string
     {
@@ -3294,7 +3320,68 @@ class OrderProcessingService
             return 'partial_cancel_history';
         }
 
+        if ($this->couponsBlockingRetry($order) !== []) {
+            return 'coupon_unavailable';
+        }
+
         return null;
+    }
+
+    /**
+     * 주문 스냅샷의 쿠폰 발급 ID 를 돌려줍니다 (`promotions_applied_snapshot.coupon_issue_ids` — 쿠폰 복원 리스너와 같은 규칙).
+     *
+     * @param  Order  $order  주문
+     * @return array<int, int> 쿠폰 발급 ID
+     */
+    protected function snapshotCouponIssueIds(Order $order): array
+    {
+        $snapshot = $order->promotions_applied_snapshot;
+        if (! is_array($snapshot)) {
+            return [];
+        }
+
+        $ids = [];
+        foreach ($snapshot['coupon_issue_ids'] ?? [] as $issueId) {
+            if ((int) $issueId > 0) {
+                $ids[] = (int) $issueId;
+            }
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * 재결제 복구 때 다시 쓸 수 없는 쿠폰 발급 ID 를 돌려줍니다.
+     *
+     * 사용 가능(AVAILABLE)이면 다시 쓴다. 이 주문이 이미 사용 중(USED·같은 주문)이면 그대로 둔다 — 1.4.2 전에 실패한 주문은
+     * 쿠폰을 돌려받지 않았다. 그 밖(없음·만료·회수·다른 주문 사용)은 막는다.
+     *
+     * @param  Order  $order  주문
+     * @return array<int, int> 막는 쿠폰 발급 ID
+     */
+    protected function couponsBlockingRetry(Order $order): array
+    {
+        $ids = $this->snapshotCouponIssueIds($order);
+        if ($ids === []) {
+            return [];
+        }
+
+        $issues = app(CouponIssueRepositoryInterface::class)->findByIds($ids)->keyBy('id');
+        $blocking = [];
+        foreach ($ids as $id) {
+            $issue = $issues->get($id);
+            // 사용 가능은 상태만이 아니라 유효기간까지 본다 — 만료는 날짜로 판정하고(`isUsable`) 상태를 EXPIRED 로
+            // 바꾸는 배치는 없어서, 결제 실패 뒤 유효기간이 지난 쿠폰은 상태가 AVAILABLE 인 채로 남는다.
+            $usable = $issue !== null && (
+                $issue->isUsable()
+                || ($issue->status === CouponIssueRecordStatus::USED && (int) $issue->order_id === (int) $order->id)
+            );
+            if (! $usable) {
+                $blocking[] = $id;
+            }
+        }
+
+        return $blocking;
     }
 
     /**
@@ -3400,6 +3487,13 @@ class OrderProcessingService
                 'option_status' => OrderStatusEnum::PENDING_ORDER->value,
                 'updated_at' => Carbon::now(),
             ]);
+        }
+
+        // 결제 실패 때 돌려준 쿠폰을 다시 사용 처리한다(1.4.2) — 같은 트랜잭션. 쓸 수 없는 쿠폰은 retryRestoreBlocker 가 먼저
+        // 막는다. 사용 리스너(sync)는 AVAILABLE→USED 를 원자적으로 바꾸고, 같은 주문의 재발화는 멱등하게 건너뛴다.
+        $couponIssueIds = $this->snapshotCouponIssueIds($order);
+        if ($couponIssueIds !== []) {
+            HookManager::doAction('sirsoft-ecommerce.coupon.use', $couponIssueIds, $order);
         }
 
         return [

@@ -160,7 +160,7 @@ interface ProductOptionRepositoryInterface
     /**
      * 특정 상품의 활성 옵션 stock 합계를 반환합니다.
      *
-     * SyncProductFromOptionListener 가 상품 재고 동기화에 사용.
+     * SyncProductFromOptionListener 가 상품 재고 동기화에 사용. 활성 옵션만 더한다(상품 재고 = 활성 옵션 재고 합, 1.4.2).
      *
      * @param  int  $productId  상품 ID
      * @return int 합계 stock

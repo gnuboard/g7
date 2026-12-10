@@ -2,6 +2,7 @@
 
 namespace Plugins\Sirsoft\Sso\Repositories;
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Plugins\Sirsoft\Sso\Models\IdentityProvider;
 use Plugins\Sirsoft\Sso\Repositories\Contracts\IdentityProviderRepositoryInterface;
@@ -89,5 +90,17 @@ class IdentityProviderRepository implements IdentityProviderRepositoryInterface
             : ['last_error_at' => now(), 'last_error_code' => mb_substr($errorCode, 0, 50)];
 
         IdentityProvider::query()->whereKey($idp->getKey())->update($values);
+    }
+
+    /**
+     * IdP 의 마지막 주기 점검 시각을 남깁니다 (진단 화면 「마지막 점검 시각」).
+     *
+     * @param  int  $idpId  IdP ID
+     * @param  Carbon  $at  시각
+     * @return void 반환값 없음
+     */
+    public function markPeriodicChecked(int $idpId, Carbon $at): void
+    {
+        IdentityProvider::query()->whereKey($idpId)->update(['periodic_checked_at' => $at]);
     }
 }

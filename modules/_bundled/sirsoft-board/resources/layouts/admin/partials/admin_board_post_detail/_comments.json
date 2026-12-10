@@ -140,7 +140,7 @@
                                                                 }
                                                             ],
                                                             "props": {
-                                                                "value": "{{_local.reply_comment_content ?? ''}}",
+                                                                "value": "{{raw:_local.reply_comment_content ?? ''}}",
                                                                 "aria-label": "$t:sirsoft-board.admin.posts.detail.replying_to|name={{comment.author.name || $t('sirsoft-board.admin.posts.unknown_author')}}",
                                                                 "placeholder": "$t:sirsoft-board.admin.posts.detail.reply_placeholder",
                                                                 "rows": 2,
@@ -381,7 +381,7 @@
                                                 }
                                             ],
                                             "props": {
-                                                "value": "{{_local.new_comment_content ?? ''}}",
+                                                "value": "{{raw:_local.new_comment_content ?? ''}}",
                                                 "placeholder": "$t:sirsoft-board.admin.posts.detail.comment_placeholder",
                                                 "rows": 3,
                                                 "disabled": "{{post?.data?.abilities?.can_write_comments !== true}}",

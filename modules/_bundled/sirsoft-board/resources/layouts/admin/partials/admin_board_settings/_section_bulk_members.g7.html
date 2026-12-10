@@ -60,23 +60,24 @@
         </div>
         <div data-ref="bulk_members_users">
           <label class="board-form-label">$t:sirsoft-board.admin.settings.bulk_members.users_label</label>
-          <tag-input data-type="composite" data-ref="bulk_members_users_input" value="{{_global.boardBulkMembers?.userUuids ?? []}}" options="{{ [...(_global.boardBulkMembers?.users ?? []), ...(_global.boardBulkMembers?.searchResults ?? [])].filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i).map(u => ({ value: u.uuid, label: u.name + ' (' + u.email + ')' })) }}" placeholder="$t:sirsoft-board.admin.form.permissions.search_placeholder" noOptionsMessage="$t:sirsoft-board.admin.form.permissions.no_search_results" class="board:w-full" defaultVariant="blue" :isSearchable="true" disabled="{{_computed.bulkMembersLocked}}">
+          <tag-input data-type="composite" data-ref="bulk_members_users_input" searchResultsFor="{{_global.boardBulkMembers?.searchTerm ?? ''}}" value="{{_global.boardBulkMembers?.userUuids ?? []}}" options="{{ [...(_global.boardBulkMembers?.users ?? []), ...(_global.boardBulkMembers?.searchResults ?? [])].filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i).map(u => ({ value: u.uuid, label: u.name + ' (' + u.email + ')' })) }}" placeholder="$t:sirsoft-board.admin.form.permissions.search_placeholder" noOptionsMessage="$t:sirsoft-board.admin.form.permissions.no_search_results" class="board:w-full" defaultVariant="blue" :isSearchable="true" disabled="{{_computed.bulkMembersLocked}}">
             <on event="onInputChange">
               <!-- 회원 찾기 — 게시판 폼의 관리자 칸과 같이 300ms 쉬었다 보내고, 결과는 이미 고른 사람과 합쳐 선택지를 만든다.
-                   검색칸을 지우거나 공백만 적으면 부르지 않는다 — 회원 목록 API 는 빈 필터 값을 지우고 전체 회원을 돌려주므로(게시판 폼 권한 칸·알림 템플릿 특정 회원 칸과 같은 기준) -->
+                   검색칸을 지우거나 공백만 적으면 부르지 않는다 — 회원 목록 API 는 빈 필터 값을 지우고 전체 회원을 돌려주므로(게시판 폼 권한 칸·알림 템플릿 특정 회원 칸과 같은 기준).
+                   결과와 함께 「그 결과를 부른 검색어」(`searchTerm`)를 담아 칸에 넘긴다 — 응답 전에 이전 검색의 사람이 선택지에 남지 않고 받는 중으로 보인다 -->
               <api-call :debounce="300" :auth_required="true" if="{{String($event.target.value ?? '').trim() !== ''}}" target="/api/admin/users" method="GET">
                 <success>
-                  <set-state target="global" boardBulkMembers.searchResults="{{result.data?.data ?? []}}"/>
+                  <set-state target="global" boardBulkMembers.searchResults="{{result.data?.data ?? []}}" boardBulkMembers.searchTerm="{{String($event.target.value ?? '')}}"/>
                 </success>
                 <fail>
-                  <set-state target="global" :boardBulkMembers.searchResults="[]"/>
+                  <set-state target="global" :boardBulkMembers.searchResults="[]" boardBulkMembers.searchTerm="{{String($event.target.value ?? '')}}"/>
                 </fail>
                 <body filters[0][field]="all" filters[0][value]="{{$event.target.value}}" filters[0][operator]="like" :per_page="20"/>
               </api-call>
             </on>
             <on type="change">
               <!-- 회원 확정 — uuid 목록과 「사람 정보」 목록을 함께 갱신해 다음 검색에도 고른 사람의 이름표가 남게 한다 -->
-              <set-state target="global" boardBulkMembers.userUuids="{{$event.target.value ?? []}}" boardBulkMembers.users="{{ [...(_global.boardBulkMembers?.users ?? []), ...(_global.boardBulkMembers?.searchResults ?? [])].filter(u => ($event.target.value ?? []).includes(u.uuid)).filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i) }}" :boardBulkMembers.searchResults="[]"/>
+              <set-state target="global" boardBulkMembers.userUuids="{{$event.target.value ?? []}}" boardBulkMembers.users="{{ [...(_global.boardBulkMembers?.users ?? []), ...(_global.boardBulkMembers?.searchResults ?? [])].filter(u => ($event.target.value ?? []).includes(u.uuid)).filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i) }}" :boardBulkMembers.searchResults="[]" :boardBulkMembers.searchTerm='""'/>
             </on>
           </tag-input>
         </div>

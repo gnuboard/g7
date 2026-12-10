@@ -117,8 +117,8 @@ class LegacyMemberFieldScreenTest extends TestCase
         return $this->postJson('/api/auth/register', array_merge([
             'name' => '옛화면회원',
             'email' => 'issue916+'.uniqid().'@example.com',
-            'password' => 'Str0ng!Passw0rd#916',
-            'password_confirmation' => 'Str0ng!Passw0rd#916',
+            'password' => 'Str0ng!Passw0rd@916',
+            'password_confirmation' => 'Str0ng!Passw0rd@916',
             'agree_terms' => true,
             'agree_privacy' => true,
         ], $overrides));
@@ -377,7 +377,7 @@ class LegacyMemberFieldScreenTest extends TestCase
         $this->field('lg916_grade', ['required' => true, 'edit_scope' => FieldDefinition::SCOPE_SELF]);
         $body = [
             'name' => '관리자추가', 'email' => 'issue916+admincreate@example.com',
-            'password' => 'Str0ng!Passw0rd#916', 'password_confirmation' => 'Str0ng!Passw0rd#916',
+            'password' => 'Str0ng!Passw0rd@916', 'password_confirmation' => 'Str0ng!Passw0rd@916',
         ];
 
         $this->postJson('/api/admin/users', $body + ['fields_version' => $this->version()], $this->adminAuth())

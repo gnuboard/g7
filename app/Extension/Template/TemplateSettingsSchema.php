@@ -56,6 +56,12 @@ final class TemplateSettingsSchema
     public const FILE_TYPES = ['attachments', 'image'];
 
     /**
+     * 칸의 `merge` 선언 값 — 업데이트 때 새 판 기본값을 저장값에 얹는 방식.
+     * `three_way`(기본)는 기준 대비 3자 병합, `replace` 는 값을 통째로 본다(운영자가 고쳤으면 운영자 값 그대로).
+     */
+    public const MERGE_MODES = ['three_way', 'replace'];
+
+    /**
      * 이미지 칸의 기본 허용 확장자
      *
      * @var array<int, string>
@@ -165,8 +171,14 @@ final class TemplateSettingsSchema
     /**
      * 템플릿이 공급한 설정 화면 부품 묶음 중 실제로 빌드된 파일의 `dist/` 상대 경로를 돌려줍니다.
      *
-     * 규약 경로는 고정이다(`templates/{id}/dist/settings/settings.iife.js`·`templates/{id}/dist/settings/settings.css`). 관리자 화면이 설치된 템플릿
-     * (꺼진 것 포함) 묶음을 플러그인 묶음처럼 싣는다.
+     * 규약 경로는 고정이다(`templates/{id}/dist/settings/settings.iife.js`·`templates/{id}/dist/settings/settings.css`).
+     *
+     * **7.2.2+ — 관리자 셸은 이 목록을 더 이상 싣지 않는다**(공개 #167). 종전에는 설치된 템플릿(꺼진 것 포함)
+     * 묶음을 플러그인 묶음처럼 관리자 화면 전체에 미리 실어, 그 CSS 가 관리자 템플릿의 반응형 유틸리티를
+     * 덮었다. 이제 설정 화면이 **진입할 때** 위 규약 경로를 스스로 조립해 그 템플릿 것만 싣고
+     * (`resources/js/core/support/assetUrl.ts` 의 `templateSettingsAssetUrls()`),
+     * `G7Config.templateSettingsAssets` 는 공개 계약 호환으로 빈 배열로 남는다.
+     * 꺼진 템플릿에 이 두 파일만 내주는 서빙 게이트는 {@see self::isSettingsAssetPath()} 가 그대로 쓴다.
      *
      * @param  string  $identifier  템플릿 식별자
      * @param  string|null  $templateRoot  템플릿 디렉토리
@@ -496,6 +508,11 @@ final class TemplateSettingsSchema
             $errors[] = "schema.{$path}.options";
         }
 
+        // 업데이트 때 새 판 기본값을 저장값에 얹는 방식 — 없으면 3자 병합
+        if (array_key_exists('merge', $field) && ! in_array($field['merge'], self::MERGE_MODES, true)) {
+            $errors[] = "schema.{$path}.merge: ".implode('|', self::MERGE_MODES);
+        }
+
         foreach (['min', 'max', 'step', 'max_length', 'max_items', 'max_files', 'max_size_kb'] as $numeric) {
             if (array_key_exists($numeric, $field) && ! is_int($field[$numeric])) {
                 $errors[] = "schema.{$path}.{$numeric}: integer";
@@ -676,13 +693,13 @@ final class TemplateSettingsSchema
     }
 
     /**
-     * 값이 칸 종류에 맞는지 판정합니다 — 기본값 선언 검사용(형태만 본다).
+     * 값이 칸 종류에 맞는지 판정합니다 — 기본값 선언 검사와 업데이트 설정 병합 결과 검사가 쓴다(형태만 본다).
      *
      * @param  array<string, mixed>  $field  칸 정의
      * @param  mixed  $value  값
      * @return bool 맞으면 true
      */
-    private static function valueMatchesType(array $field, mixed $value): bool
+    public static function valueMatchesType(array $field, mixed $value): bool
     {
         return match ($field['type'] ?? null) {
             'integer' => $value === null || is_int($value),

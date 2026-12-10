@@ -24,13 +24,16 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
 use Modules\Sirsoft\Board\Enums\PostStatus;
+use Modules\Sirsoft\Board\Enums\ReplyOrder;
 use Modules\Sirsoft\Board\Enums\TriggerType;
 use Modules\Sirsoft\Board\Models\Attachment;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\Comment;
 use Modules\Sirsoft\Board\Models\Post;
+use Modules\Sirsoft\Board\Models\PostLink;
 use Modules\Sirsoft\Board\Models\PostScrap;
 use Modules\Sirsoft\Board\Models\Reaction;
+use Modules\Sirsoft\Board\Repositories\Concerns\AppliesCrossBoardReadScope;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Modules\Sirsoft\Board\Support\PostQueryExtensions;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
@@ -43,6 +46,7 @@ use Modules\Sirsoft\Board\Traits\FormatsBoardDate;
  */
 class PostRepository implements PostRepositoryInterface
 {
+    use AppliesCrossBoardReadScope;
     use ChecksBoardPermission;
     use FiltersByDateRange;
     use FormatsBoardDate;
@@ -98,6 +102,19 @@ class PostRepository implements PostRepositoryInterface
     }
 
     /**
+     * 회원 필터가 걸린 목록인지 반환합니다.
+     *
+     * 걸려 있으면 목록과 총 건수는 원글 단위가 아니라 「그 회원이 쓴 글」(원글·답변글·공지) 단위다.
+     *
+     * @param  array<string, mixed>  $filters  필터 조건
+     * @return bool 회원 필터 목록 여부
+     */
+    private function isMemberOnlyList(array $filters): bool
+    {
+        return ! empty($filters['user_id']);
+    }
+
+    /**
      * 쿼리에 필터를 적용합니다.
      *
      * @param  Builder  $query  쿼리 빌더
@@ -119,9 +136,11 @@ class PostRepository implements PostRepositoryInterface
 
             $replyRootIds = $filters['reply_match_root_ids'] ?? [];
             $authorBoard = $filters['author_board'] ?? null;
+            // 사용자 목록만 서비스가 싣는다 — 비밀글 본문 매칭을 볼 수 있는 사람으로 좁힌다. 관리자 목록은 null
+            $secretViewer = is_array($filters['secret_content_viewer'] ?? null) ? $filters['secret_content_viewer'] : null;
 
-            $query->where(function ($q) use ($rawKeyword, $likeKeyword, $searchField, $searchAuthorEmail, $replyRootIds, $authorBoard) {
-                $this->applyKeywordCondition($q, $rawKeyword, $likeKeyword, $searchField, $searchAuthorEmail, $authorBoard);
+            $query->where(function ($q) use ($rawKeyword, $likeKeyword, $searchField, $searchAuthorEmail, $replyRootIds, $authorBoard, $secretViewer) {
+                $this->applyKeywordCondition($q, $rawKeyword, $likeKeyword, $searchField, $searchAuthorEmail, $authorBoard, $secretViewer);
 
                 // 관리자 목록 — 답글이 걸린 원글도 결과로 센다(목록은 원글 아래 답글 줄을 이어 그린다)
                 if ($replyRootIds !== []) {
@@ -186,14 +205,43 @@ class PostRepository implements PostRepositoryInterface
      * @param  string  $searchField  검색 대상 (all|title_content|title|content|author|author_name)
      * @param  bool  $searchAuthorEmail  작성자 검색이 회원 이메일까지 찾는지 (관리자 목록만)
      * @param  Board|int|null  $board  게시판 (사용자 화면의 작성자 검색이 이 게시판의 표시 이름 설정을 따른다)
+     * @param  array{user_id: int|null, board_wide: bool}|null  $secretViewer  비밀글 본문 매칭을 볼 수 있는 사람
+     *                                                                         (null = 좁히지 않음 — 관리자 목록·답글 매칭)
      * @return void 반환값 없음
      */
-    private function applyKeywordCondition($q, string $rawKeyword, string $likeKeyword, string $searchField, bool $searchAuthorEmail, Board|int|null $board = null): void
+    private function applyKeywordCondition($q, string $rawKeyword, string $likeKeyword, string $searchField, bool $searchAuthorEmail, Board|int|null $board = null, ?array $secretViewer = null): void
     {
+        // 비밀글 본문으로 걸리는 것은 볼 수 있는 사람만 — 게시판 전체 범위 열람·관리 권한자가 아니면 「내 비밀글」만 본문으로 걸리고
+        // 남의 비밀글은 제목으로만 걸린다(비회원이 본문 검색으로 비밀글 존재와 본문 낱말을 맞혀 볼 수 있었다)
+        $restrictSecret = $secretViewer !== null && empty($secretViewer['board_wide']);
+        $viewerId = $restrictSecret ? ($secretViewer['user_id'] ?? null) : null;
+
         // 제목+내용 검색: FULLTEXT 활용 (all, title_content)
         // 코어 헬퍼를 거쳐야 BOOLEAN MODE 연산자(+ - * " 등) 입력이 500 이 되지 않는다.
         if ($searchField === 'all' || $searchField === 'title_content') {
-            KeywordSearch::apply($q, ['title', 'content'], $rawKeyword, 'or');
+            if (! $restrictSecret) {
+                KeywordSearch::apply($q, ['title', 'content'], $rawKeyword, 'or');
+            } else {
+                $q->orWhere(function ($w) use ($rawKeyword, $likeKeyword, $viewerId) {
+                    // 비밀글이 아닌 글 — 제목·본문 FULLTEXT 그대로
+                    $w->where(function ($open) use ($rawKeyword) {
+                        $open->where('is_secret', false);
+                        KeywordSearch::apply($open, ['title', 'content'], $rawKeyword, 'and');
+                    });
+                    // 비밀글 — 제목으로는 걸리고(제목 공개 정책), 본문까지는 내 글만
+                    $w->orWhere(function ($secret) use ($rawKeyword, $likeKeyword, $viewerId) {
+                        $secret->where('is_secret', true)->where(function ($s) use ($rawKeyword, $likeKeyword, $viewerId) {
+                            $s->where('title', 'like', "%{$likeKeyword}%");
+                            if ($viewerId !== null) {
+                                $s->orWhere(function ($mine) use ($rawKeyword, $viewerId) {
+                                    $mine->where('user_id', $viewerId);
+                                    KeywordSearch::apply($mine, ['title', 'content'], $rawKeyword, 'and');
+                                });
+                            }
+                        });
+                    });
+                });
+            }
         }
 
         // 단일 컬럼 검색 (title / content)
@@ -204,7 +252,19 @@ class PostRepository implements PostRepositoryInterface
         }
 
         if ($searchField === 'content') {
-            $q->orWhere('content', 'like', "%{$likeKeyword}%");
+            if (! $restrictSecret) {
+                $q->orWhere('content', 'like', "%{$likeKeyword}%");
+            } else {
+                $q->orWhere(function ($w) use ($likeKeyword, $viewerId) {
+                    $w->where('content', 'like', "%{$likeKeyword}%")
+                        ->where(function ($s) use ($viewerId) {
+                            $s->where('is_secret', false);
+                            if ($viewerId !== null) {
+                                $s->orWhere('user_id', $viewerId);
+                            }
+                        });
+                });
+            }
         }
 
         // 작성자 검색 — 화면에 보이는 이름으로 찾는다
@@ -638,6 +698,8 @@ class PostRepository implements PostRepositoryInterface
             ->where('board_id', $boardId)
             ->with([
                 ...$relations,
+                // 글 링크 — 응답에 실을지는 PostResource 가 게시판 링크 사용·본문 게이트로 판정한다
+                'links',
                 'parent' => function ($query) {
                     $query->withTrashed()
                         ->with('user');
@@ -691,11 +753,18 @@ class PostRepository implements PostRepositoryInterface
         // 모든 하위 답글을 한 번에 가져오기 (재귀 쿼리 대신 반복 방식)
         $allReplies = collect();
         $parentIds = [$postId];
+        // 방문 기록 — 저장된 parent_id 순환(A ↔ B, 이전·직접 수정으로만 생긴다)이 있으면 상세를 연 글이 그 순환 안일 때
+        // 같은 글을 끝없이 다시 읽어 메모리를 고갈시킨다(형제 CommentRepository::addRepliesRecursively 와 같은 가드).
+        $seen = [$postId => true];
+        // 형제 답변 순서 — 목록과 같은 게시판 설정 「답변 순서」를 따른다. 정렬을 걸지 않으면 글 보기의
+        // 답변글 모음만 늘 등록순이라, 최신순으로 둔 게시판에서 목록과 글 보기의 순서가 어긋난다.
+        $replyDirection = $this->replyOrderDirection($board);
 
         while (! empty($parentIds)) {
             $query = Post::query()
                 ->whereIn('parent_id', $parentIds)
                 ->when($board, fn ($q) => $q->where('board_id', $board->id))
+                ->orderBy('id', $replyDirection)
                 // 답글 카드도 첨부 목록을 그린다 — 관계가 없으면 PostResource 가 attachments 를 null 로
                 // 내려 「첨부파일 (n)」을 펼쳐도 빈 칸이 된다(ReplyAttachmentSerializationTest).
                 // 부모 글의 첨부 적재와 같은 규칙: 같은 게시판, 관리 권한자는 cascade 삭제분까지.
@@ -721,10 +790,14 @@ class PostRepository implements PostRepositoryInterface
 
             $extensions?->apply('thread', $query);
 
-            $batch = $query->get();
+            $batch = $query->get()->reject(fn (Post $row): bool => isset($seen[$row->id]))->values();
 
             if ($batch->isEmpty()) {
                 break;
+            }
+
+            foreach ($batch as $row) {
+                $seen[$row->id] = true;
             }
 
             $allReplies = $allReplies->merge($batch);
@@ -771,9 +844,13 @@ class PostRepository implements PostRepositoryInterface
         unset($filters['scope_permission']);
 
         $query = Post::query()
-            ->where('board_id', $board?->id)
-            ->where('is_notice', false)  // 공지글 제외
-            ->whereNull('parent_id');    // 원글만 (답글 제외)
+            ->where('board_id', $board?->id);
+
+        // 회원 필터가 걸리면 「그 회원이 쓴 글」 전부(원글·답변글·공지)를 센다 — 목록(buildSortedPostList)과 같은 집합
+        if (! $this->isMemberOnlyList($filters)) {
+            $query->where('is_notice', false)  // 공지글 제외
+                ->whereNull('parent_id');    // 원글만 (답글 제외)
+        }
 
         // 권한 스코프 필터링
         PermissionHelper::applyPermissionScope($query, $scopePermission);
@@ -906,6 +983,34 @@ class PostRepository implements PostRepositoryInterface
     }
 
     /**
+     * 게시판의 「답변 순서」 설정을 SQL 정렬 방향으로 바꿉니다.
+     *
+     * 목록 조립부(답글 레벨 조회)와 병합 단계, 글 보기의 답변글 모음이 같은 값을 쓰도록 한 자리에 둡니다.
+     *
+     * **이전·다음글은 이 값을 쓰지 않습니다.** `getAdjacentPosts()` 의 후보 집합은
+     * `whereNull('parent_id')` 로 **원글만** 이라 형제 답변을 정렬하는 자리가 없습니다 —
+     * 답변 순서를 바꿔도 원글 사이의 이동 순서는 달라지지 않습니다(답변은 이전·다음글
+     * 이동 대상이 아니라는 종전 동작이 그대로입니다).
+     *
+     * @param  Board|int|null  $board  게시판 모델 (ID·null 이면 기본값 등록순)
+     * @return string 'asc'(등록순) 또는 'desc'(최신순)
+     */
+    private function replyOrderDirection($board): string
+    {
+        if (! $board instanceof Board) {
+            return ReplyOrder::Oldest->direction();
+        }
+
+        $order = $board->reply_order;
+
+        if ($order instanceof ReplyOrder) {
+            return $order->direction();
+        }
+
+        return (ReplyOrder::tryFrom((string) $order) ?? ReplyOrder::Oldest)->direction();
+    }
+
+    /**
      * 이전 또는 다음 게시글을 조회합니다. (인덱스 최적화)
      *
      * OR 조건은 MySQL 옵티마이저가 인덱스를 사용하지 못하므로,
@@ -1024,8 +1129,13 @@ class PostRepository implements PostRepositoryInterface
         unset($filters['scope_permission']);
 
         // 1단계: 공지글 조회 (첫 페이지에만 표시, 필터 미적용)
+        // 회원 필터가 걸린 목록은 「그 회원이 쓴 글」만 평평하게 싣는다(원글·답변글·공지 구분 없이, 남의 글은 한 줄도 없다).
+        // 원글에만 회원 조건을 걸고 답변글을 조건 없이 붙이면, 답변글만 쓴 회원은 빈 목록이 되고 원글 쓴 회원의 결과에는
+        // 남의 답변글이 섞인다 — 화면의 「특정 회원의 글만 표시 중」 과 어긋난다.
+        $memberOnly = $this->isMemberOnlyList($filters);
+
         $notices = collect([]);
-        if ($currentPage == 1) {
+        if ($currentPage == 1 && ! $memberOnly) {
             $noticeQuery = Post::query()
                 ->where('board_id', $boardId)
                 ->where('is_notice', true)
@@ -1063,9 +1173,12 @@ class PostRepository implements PostRepositoryInterface
 
         // 2단계: 원글 조회 (공지 제외)
         $parentQuery = Post::query()
-            ->where('board_id', $boardId)
-            ->where('is_notice', false)
-            ->whereNull('parent_id');
+            ->where('board_id', $boardId);
+
+        if (! $memberOnly) {
+            $parentQuery->where('is_notice', false)
+                ->whereNull('parent_id');
+        }
 
         // 권한 스코프 필터링
         PermissionHelper::applyPermissionScope($parentQuery, $postPermission);
@@ -1165,9 +1278,15 @@ class PostRepository implements PostRepositoryInterface
         //
         // 깊이별로 한 번씩 조회하되 누적 건수에 상한을 둔다. 상한이 없으면 답글이 많은
         // 게시판에서 한 페이지를 여는 것만으로 그 게시판의 답글 전량을 메모리에 올린다.
-        $parentIds = $parents->pluck('id')->toArray();
+        // 회원 필터 목록은 답글을 따로 붙이지 않는다 — 그 회원의 답변글은 위 조회에 이미 들어 있다
+        $parentIds = $memberOnly ? [] : $parents->pluck('id')->toArray();
         $replyCap = PaginationLimits::resultCap('board.reply_tree');
         $allReplies = collect([]);
+
+        // 형제 답변 정렬 방향 — 게시판 설정 「답변 순서」(oldest: 등록순, newest: 최신순).
+        // 레벨 조회와 아래 병합 단계가 **같은 값**을 쓴다. 한쪽만 바꾸면 조회 순서와 트리 순서가
+        // 어긋나고, 상한(replyCap)에 걸릴 때 어느 답변이 잘리는지도 달라진다.
+        $replyDirection = $this->replyOrderDirection($board);
 
         if (! empty($parentIds)) {
             $currentLevelIds = $parentIds;
@@ -1177,7 +1296,7 @@ class PostRepository implements PostRepositoryInterface
                 $levelQuery = Post::query()
                     ->where('board_id', $boardId)
                     ->whereIn('parent_id', $currentLevelIds)
-                    ->orderBy('id', 'asc');
+                    ->orderBy('id', $replyDirection);
 
                 if ($withTrashed) {
                     $levelQuery->withTrashed();
@@ -1229,7 +1348,8 @@ class PostRepository implements PostRepositoryInterface
         //
         // 부모별로 한 번만 그룹지어 둔다. 노드마다 전체 컬렉션을 where 로 훑으면
         // 답글 수의 제곱에 비례해 비교가 늘어난다.
-        $repliesByParent = $replies->sortBy('id')->groupBy('parent_id');
+        $repliesByParent = ($replyDirection === 'desc' ? $replies->sortByDesc('id') : $replies->sortBy('id'))
+            ->groupBy('parent_id');
         $mergedItems = collect([]);
 
         $appendReplies = function (int $postId) use (&$appendReplies, &$mergedItems, $repliesByParent): void {
@@ -1671,6 +1791,31 @@ class PostRepository implements PostRepositoryInterface
     }
 
     /**
+     * {@inheritDoc}
+     */
+    public function getPublishedForFeed(array $boardIds, int $limit): \Illuminate\Database\Eloquent\Collection
+    {
+        if ($boardIds === []) {
+            return new \Illuminate\Database\Eloquent\Collection;
+        }
+
+        // audit:allow query-unbounded-get reason: limit 이 상한(게시판별 100·통합 200)으로 묶여 있다
+        return Post::query()
+            // 컬럼 프루닝 — 피드가 실제로 읽는 것만(본문은 설정이 켜진 게시판에서만 쓰지만 쿼리는 하나다)
+            ->select(['id', 'board_id', 'title', 'content', 'content_mode', 'created_at', 'updated_at'])
+            ->whereIn('board_id', $boardIds)
+            ->whereNull('deleted_at')
+            ->where('status', PostStatus::Published->value)
+            // 비회원 관점 고정 — 비밀글은 어느 피드에도 들어가지 않는다
+            ->where('is_secret', false)
+            // 정렬 마지막이 id 라 같은 시각의 글에서도 순서가 흔들리지 않는다(ETag 안정)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
      * 게시판에서 키워드로 게시글을 검색합니다.
      *
      * 공개 게시글(published, 비밀글 제외)만 대상으로 제목/본문 LIKE 검색을 수행합니다.
@@ -1853,52 +1998,6 @@ class PostRepository implements PostRepositoryInterface
     }
 
     /**
-     * 여러 게시판을 가로지르는 쿼리에 게시판별 읽기 스코프(본인만·소유역할)를 겁니다.
-     *
-     * `posts.read` 의 스코프는 게시판마다 다르다 — 전체인 게시판은 그대로, 본인만인 게시판은 내 글만,
-     * 소유역할인 게시판은 나와 역할을 공유하는 회원의 글만 남긴다(비회원 글은 닫힌다). 코어
-     * `PermissionHelper::applyPermissionScope` 와 같은 의미를 게시판별로 OR 로 묶은 것이다.
-     * 명세의 self·role 이 모두 비면 아무것도 덧붙이지 않는다(전 게시판이 전체 범위).
-     *
-     * @param  Builder  $query  게시글 쿼리
-     * @param  array  $readScope  읽기 스코프 명세 (BoardReadScope::resolve())
-     * @return void 반환값 없음
-     */
-    private function applyCrossBoardReadScope(Builder $query, array $readScope): void
-    {
-        $self = $readScope['self'] ?? [];
-        $role = $readScope['role'] ?? [];
-
-        if ($self === [] && $role === []) {
-            return;
-        }
-
-        $full = $readScope['full'] ?? [];
-        $userId = $readScope['user_id'] ?? null;
-        $roleIds = $readScope['role_ids'] ?? [];
-
-        $query->where(function (Builder $w) use ($full, $self, $role, $userId, $roleIds) {
-            // 조건이 하나도 붙지 않으면 행이 없어야 한다(fail-closed)
-            $w->whereRaw('1 = 0');
-
-            if ($full !== []) {
-                $w->orWhereIn('board_id', $full);
-            }
-
-            if ($self !== [] && $userId !== null) {
-                $w->orWhere(fn (Builder $q) => $q->whereIn('board_id', $self)->where('user_id', $userId));
-            }
-
-            if ($role !== [] && $roleIds !== []) {
-                // 코어 PermissionHelper::applyPermissionScope 의 소유역할 판정과 같은 서브쿼리
-                $w->orWhere(fn (Builder $q) => $q->whereIn('board_id', $role)->whereIn('user_id', function ($sub) use ($roleIds) {
-                    $sub->select('user_id')->from('user_roles')->whereIn('role_id', $roleIds);
-                }));
-            }
-        });
-    }
-
-    /**
      * 키워드 검색 조건을 쿼리에 적용합니다.
      *
      * 어떤 조건이 붙는지는 활성 검색 엔진이 정합니다. 저장소는 "이 컬럼들로 이 키워드를
@@ -2021,13 +2120,31 @@ class PostRepository implements PostRepositoryInterface
     }
 
     /**
+     * 지정한 게시글 행을 소프트 삭제분까지 영구 삭제합니다 (이 게시판 것만, 글 행만).
+     *
+     * 하위 데이터(댓글·첨부 행·반응·스크랩·링크)는 각 리포지토리가 지운다 — 순서는 PostService::purgePostsWithReplies 가
+     * 정한다(글 리포지토리가 다른 모델에 쓰지 않는다, 계층 규정). 답변까지 지우려면 collectWithRepliesIds 로 모은 ID 를 넘긴다.
+     *
+     * @param  int  $boardId  게시판 ID (다른 게시판의 같은 ID 는 지우지 않는다)
+     * @param  array<int, int>  $ids  삭제할 게시글 ID 목록
+     * @return int 삭제된 게시글 수
+     */
+    public function forceDeleteRowsByIds(int $boardId, array $ids): int
+    {
+        if ($ids === []) {
+            return 0;
+        }
+
+        return (int) Post::withTrashed()->where('board_id', $boardId)->whereIn('id', $ids)->forceDelete();
+    }
+
+    /**
      * 지정한 게시글과 그 답변 글(자손 전체)을 하위 데이터와 함께 영구 삭제합니다 (소프트 삭제된 글 포함).
      *
-     * 게시판 전체 답변을 비우던 정리(SB-1)는 운영자가 실제 문의에 단 답변까지 지웠다. 이제는
-     * 넘겨받은 원글에서 parent_id 로 이어진 자손만 모은다. 댓글·첨부 행·반응(글·댓글)·스크랩도 함께
-     * 지워 고아 행을 남기지 않는다. 첨부 파일 본문은 저장소가 다루지 않는다 — 호출하는 쪽이 먼저
-     * AttachmentService::purgeByPostIds 로 파일과 행을 정리한다(남은 행은 여기서 지운다). 본문 미디어 행은 그 뒤
-     * AttachmentService::purgeContentMediaByPostIds 로 먼저 지워 core.content_media.before_delete 를 거치게 한다.
+     * 1.3.1 까지의 공개 계약을 외부 확장용으로 남긴 호환 경로다 — 번들 코드는 PostService::purgePostsWithReplies 를 쓴다.
+     * 1.3.2 에서 생긴 링크 행(`board_post_links`)도 함께 지워 DB CASCADE 에 기대지 않는다.
+     *
+     * @deprecated 1.3.2 — PostService::purgePostsWithReplies() 를 쓴다. 1.4.0 에서 제거
      *
      * @param  int  $boardId  게시판 ID (다른 게시판의 같은 ID 는 지우지 않는다)
      * @param  array<int, int>  $ids  삭제할 원글 ID 목록
@@ -2048,12 +2165,19 @@ class PostRepository implements PostRepositoryInterface
                 ->pluck('id')
                 ->all();
 
+            // audit:allow repository-foreign-model-write reason: 1.3.2 deprecated 호환 경로(외부 확장용) — 1.4.0 제거, 번들 코드는 PostService::purgePostsWithReplies 를 쓴다
             Reaction::query()->where('target_type', 'post')->whereIn('target_id', $allIds)->delete();
             if ($commentIds !== []) {
+                // audit:allow repository-foreign-model-write reason: 1.3.2 deprecated 호환 경로(외부 확장용) — 1.4.0 제거
                 Reaction::query()->where('target_type', 'comment')->whereIn('target_id', $commentIds)->delete();
             }
+            // audit:allow repository-foreign-model-write reason: 1.3.2 deprecated 호환 경로(외부 확장용) — 1.4.0 제거
             PostScrap::query()->whereIn('post_id', $allIds)->delete();
+            // audit:allow repository-foreign-model-write reason: 1.3.2 deprecated 호환 경로(외부 확장용) — 1.4.0 제거
+            PostLink::query()->where('board_id', $boardId)->whereIn('post_id', $allIds)->delete();
+            // audit:allow repository-foreign-model-write reason: 1.3.2 deprecated 호환 경로(외부 확장용) — 1.4.0 제거
             Attachment::withTrashed()->where('board_id', $boardId)->whereIn('post_id', $allIds)->forceDelete();
+            // audit:allow repository-foreign-model-write reason: 1.3.2 deprecated 호환 경로(외부 확장용) — 1.4.0 제거
             Comment::withTrashed()->where('board_id', $boardId)->whereIn('post_id', $allIds)->forceDelete();
 
             return Post::withTrashed()->where('board_id', $boardId)->whereIn('id', $allIds)->forceDelete();
@@ -2553,9 +2677,10 @@ class PostRepository implements PostRepositoryInterface
      *
      * @param  int  $limit  조회 건수
      * @param  PostQueryExtensions|null  $extensions  목록 쿼리 확장 조건 (구분값 admin_dashboard)
+     * @param  array<int, int>|null  $boardIds  열람 가능한 게시판 ID 집합 (호출부가 권한으로 만든다. null 이면 제한 없음)
      * @return \Illuminate\Database\Eloquent\Collection<int, Post> 최신 게시글 컬렉션
      */
-    public function getRecentAcrossBoards(int $limit, ?PostQueryExtensions $extensions = null): \Illuminate\Database\Eloquent\Collection
+    public function getRecentAcrossBoards(int $limit, ?PostQueryExtensions $extensions = null, ?array $boardIds = null): \Illuminate\Database\Eloquent\Collection
     {
         return Post::query()
             ->whereNull('deleted_at')
@@ -2564,6 +2689,9 @@ class PostRepository implements PostRepositoryInterface
             // 비밀글은 제목 공개 정책(2026-02-04)에 따라 관리자에게 제목을 노출한다(제외하지 않음).
             ->where('status', PostStatus::Published->value)
             ->whereHas('board', fn ($q) => $q->where('is_active', true))
+            // 열람 가능한 게시판 집합을 쿼리에 밀어넣는다 — 호출부가 관리 읽기 권한으로 집합을 만든다
+            // (전수조사 ①). null 은 「호출부가 권한을 판정하지 않음」이라 제한하지 않는다.
+            ->when($boardIds !== null, fn ($q) => $q->whereIn('board_id', $boardIds))
             ->tap(fn ($q) => $extensions?->apply('admin_dashboard', $q))
             ->with(['board', 'user'])
             ->orderByDesc('created_at')

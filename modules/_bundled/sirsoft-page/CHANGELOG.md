@@ -4,6 +4,31 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.4.0] - 2026-12-10
+
+### Added
+
+- 페이지를 사이트 화면에 내보내는 「화면 노출」을 추가했습니다. 관리자 「페이지 › 화면 노출」 탭에서 자리(홈 본문 위, 홈 본문 아래)를 고르고 발행된 페이지를 올리면 사이트 홈에 그 본문이 보입니다. 자리마다 5개까지 올릴 수 있고 끌어서 순서를 바꾸며, 고른 항목을 한 번에 켜고 끄고 뺄 수 있습니다. (sir.kr 커뮤니티의 윤스테이 님께서 제보해주셨습니다.)
+- 올린 항목마다 표시 모양을 고를 수 있습니다 — 제목 보이기, 「더 보기」 링크, 긴 본문을 접는 높이(제한 없음 포함), 지금 언어의 본문이 비었을 때 숨길지 사이트 기본 언어로 대신할지. 처음에는 본문만 보입니다.
+- 페이지 수정 화면에 「화면 노출」 카드를 추가했습니다. 그 페이지를 어느 자리에 보일지 바로 켜고 끌 수 있고, 켜면 그 자리의 맨 뒤에 놓입니다.
+- 레이아웃 편집기 부품 목록에 「페이지 본문」(`sirsoft-page.PageSection`)을 추가했습니다. 페이지를 골라 화면의 원하는 줄에 놓을 수 있습니다. 이 방식으로 놓은 본문은 편집기 플러그인 서식 대신 모듈 기본 서식으로 보입니다.
+- 공개 API `GET /api/modules/sirsoft-page/placements?position={자리}` 를 추가했습니다. 운영자가 그 자리에 올린, 켜져 있고 발행된 페이지의 본문을 순서대로 돌려줍니다. 응답은 자리와 언어마다 60초 캐시하고, 올리기·설정·순서·페이지 수정·발행 전환 뒤에는 곧바로 비웁니다.
+- 공개 API `GET /api/modules/sirsoft-page/placements/availability?paths=…` 를 추가했습니다. 주소 목록(최대 20개)이 지금 열람 가능한지 답합니다. 사이트 안 페이지 주소만 발행 여부로 판정하고 그 밖의 주소는 열람 가능으로 답합니다.
+- 관리자 API 를 추가했습니다 — 자리 목록 `GET admin/placements/positions`, 항목 목록 `GET admin/placements`, 올리기 `POST admin/placements`, 설정 수정 `PUT admin/placements/{id}`, 빼기 `DELETE admin/placements/{id}`, 순서 변경 `PATCH admin/placements/reorder`, 일괄 변경 `PATCH admin/placements`, 페이지별 일괄 저장 `PUT admin/pages/{page}/placements`. 새 권한 없이 페이지 조회·수정 권한을 씁니다.
+- 다른 확장이 노출 자리를 더할 수 있습니다. 필터 `sirsoft-page.placement.registered_positions` 로 자리(`key`, `label`, `order`, `limit`)를 선언하고 화면 레이아웃에 같은 이름의 확장점을 두면, 관리 탭에 그 자리가 생기고 사이트에는 내장 자리와 같은 모양으로 보입니다. 그 확장을 끄면 올린 항목은 남고 사이트에만 나가지 않으며, 관리 탭 끝의 「등록되지 않은 위치」에서 확인하고 뺄 수 있습니다.
+- 확장 훅을 추가했습니다 — 액션 `sirsoft-page.placement.{before,after}_{create,update,delete,reorder}`, 필터 `sirsoft-page.placement.filter_public_items`(인자 `array $items, string $position, string $locale`), 저장 직전 값 필터 `sirsoft-page.placement.filter_create_data`(인자 `array $data, Page $page`)와 `filter_update_data`(인자 `array $data, PagePlacement $placement`), 요청별 검증 규칙 필터 `sirsoft-page.placement.{store,update,reorder,bulk,sync}_validation_rules`.
+- 화면 노출 올리기·설정 수정·빼기·순서 변경이 관리자 활동 로그에 남습니다.
+
+### Changed
+
+- 이 모듈이 다른 화면에 조각을 주입하지 않던 방침을 바꿨습니다. 운영자가 관리자 화면에서 지정한 자리에 한해 페이지 본문 조각을 주입합니다. 페이지를 두루 보는 공개 목록 API 를 두지 않는 방침은 그대로이고, 화면 노출 API 는 운영자가 골라 올린 것만 돌려줍니다.
+- 페이지를 지우면 그 페이지의 화면 노출 항목도 함께 지워집니다.
+
+### Fixed
+
+- 페이지 수정 폼의 SEO 제목·설명·키워드에 `$t:` 로 시작하는 글자가 있으면 입력 칸에 번역 문구로 보이고, 고쳐 저장하면 그 문구로 저장되던 문제를 고쳤습니다.
+- 페이지 제목에 `$t:` 로 시작하는 글자를 적으면 관리자 페이지 목록·상세(버전 미리보기 포함)에서 번역 문구로 바뀌어 보이던 문제를 고쳤습니다. 운영자가 쓴 글자 그대로 보입니다.
+
 ## [1.3.1] - 2026-11-27
 
 ### Changed

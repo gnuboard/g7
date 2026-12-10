@@ -15,6 +15,18 @@ return [
     ],
 
     // 답글 삭제 정책
+    // Reply order — flips sibling replies only; replies stay attached to the original post
+    'reply_order' => [
+        'oldest' => 'Oldest first',
+        'newest' => 'Newest first',
+    ],
+
+    // Post template content mode
+    'post_template_content_mode' => [
+        'text' => 'Plain text',
+        'html' => 'HTML',
+    ],
+
     'reply_delete_policy' => [
         'block' => 'Block deletion (cannot delete posts with replies)',
         'cascade' => 'Delete together (replies are deleted with the post)',
@@ -25,6 +37,12 @@ return [
         'thread_path' => 'Thread path (default)',
         'descendants_only' => 'Descendants only',
         'per_post' => 'Per post',
+    ],
+
+    // Secret post visibility in the new posts list
+    'new_secret_visibility' => [
+        'title' => 'Show title',
+        'hidden' => 'Hide from list',
     ],
 
     // Order Direction

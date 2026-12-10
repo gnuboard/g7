@@ -1,0 +1,38 @@
+feature: 현재 접속자 수 공개 위젯 + 살아 있음 신호
+
+description: |
+  - 살아 있음 신호 `POST /api/analytics/ping`: 열린 방문 하나의 last_seen_at 만 당긴다. 방문 이어짐(last_action_at)·액션·
+    페이지뷰·체류 시간·일 집계는 건드리지 않는다. 열린 방문이 없으면 아무것도 만들지 않는다. 언제나 204.
+  - 관리자 실시간 현황(수·목록)과 공개 현재 접속자 수는 last_seen_at 으로 센다. 새 방문은 last_seen_at = last_action_at.
+  - 공개 `GET /api/analytics/online`: 설정 public_online_enabled(기본 꺼짐)가 켜져야 열린다. 숫자 하나만, 15초 캐시,
+    사람 방문자 세 유형, 창은 realtime_window_minutes.
+  브라우저 신호 주기·숨김·무입력 멈춤은 analytics-collection.yaml 의 Tracker 테스트가, 카운터 「현재」 칸은
+  analytics-admin-screens.yaml 의 카운터 테스트가 맡는다. 축은 경우 하나로 둔다.
+
+axes:
+  case: [touch_only_last_seen, no_open_visit, continuation_unchanged, long_stay, invalid_payload, collection_off, throttle, disabled, enabled_count, window_setting, cache, viewer_roles, realtime_basis, creating_fallback, stage_runtime, migration_backfill]
+
+effects:
+  - ping_updates_only_last_seen_at
+  - ping_without_open_visit_creates_nothing
+  - ping_does_not_extend_visit_continuation
+  - long_stay_visitor_stays_in_realtime_count
+  - invalid_ping_is_silent_204
+  - ping_ignored_when_collection_disabled
+  - ping_throttle_has_own_prefix
+  - online_disabled_by_default_returns_404
+  - online_counts_human_types_within_window_only_count_field
+  - online_window_follows_setting
+  - online_cached_fifteen_seconds
+  - online_same_for_every_viewer
+  - online_throttle_has_own_prefix
+  - realtime_count_and_list_use_last_seen_at
+  - visit_created_without_last_seen_falls_back_to_last_action
+  - ping_ignored_on_stage
+  - ping_keeps_daily_and_hourly_stats
+  - migration_backfills_last_seen_at
+
+test_files:
+  - tests/Feature/Analytics/Api/AnalyticsPingTest.php
+  - tests/Feature/Analytics/Api/AnalyticsOnlineTest.php
+  - tests/Feature/Analytics/Api/RealtimeLastSeenTest.php

@@ -13,6 +13,8 @@
       <div class="flex items-center gap-2 shrink-0 whitespace-nowrap ml-auto">
         <!-- 관리자 진입 크로스링크 (권한 보유 시) -->
         <include src="../../index/_admin_links.g7.html"/>
+        <!-- RSS 피드 링크 (그 게시판이 RSS 를 켰을 때만) -->
+        <include src="../../index/_rss_link.g7.html"/>
         <!-- 상단 글쓰기 버튼 -->
         <include src="../../index/_write_button.g7.html"/>
       </div>
@@ -73,7 +75,7 @@
       <!-- 갤러리 클릭 시 현재 목록 상태(category/search/page/del/filters)를 상세 URL 에 부착 (45-1 목록 복귀) -->
       <div data-each="post in {{posts?.data?.data ?? []}}" class="relative block w-full text-left rounded-xl shadow-sm relative aspect-[4/3] group cursor-pointer border border-gray-200 dark:border-gray-700 hover:shadow-lg hover:border-blue-300 dark:hover:border-blue-700 transition-all duration-200">
         <!-- 카드 전체가 링크다 — 안쪽 조작(작성자 메뉴·삭제 등)을 링크 밖에 두려고 빈 링크가 카드를 덮고, 그 조작은 링크 위(z-20)에 둔다 -->
-        <a href="/board/{{route.slug}}/{{post.id}}" :mergeQuery="true" aria-label="{{post?.title ?? ''}}" class="absolute inset-0 z-10 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 dark:focus-visible:ring-blue-400">
+        <a href="/board/{{route.slug}}/{{post.id}}" :mergeQuery="true" aria-label="{{raw:post?.title ?? ''}}" class="absolute inset-0 z-10 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 dark:focus-visible:ring-blue-400">
           <on type="click">
             <navigate :mergeQuery="true">
               <query/>
@@ -83,7 +85,7 @@
         <!-- 배경 이미지 또는 플레이스홀더 — 카드 전체 채움 -->
         <div class="absolute inset-0 rounded-xl overflow-hidden">
           <!-- 썸네일 이미지 (블라인드/삭제 여부와 관계없이 있으면 표시) -->
-          <img data-if="{{post?.thumbnail}}" src="{{post?.thumbnail}}" thumbPreset="md" loading="lazy" decoding="async" alt="{{post?.title}}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"/>
+          <img data-if="{{post?.thumbnail}}" src="{{post?.thumbnail}}" thumbPreset="md" loading="lazy" decoding="async" alt="{{raw:post?.title}}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"/>
           <!-- 이미지가 없는 경우 — 어두운 배경 플레이스홀더 (텍스트 가독성) -->
           <div data-if="{{!post?.thumbnail}}" class="w-full h-full bg-gray-700 dark:bg-gray-800 flex items-center justify-center">
             <icon name="image" size="2x" class="text-gray-400 dark:text-gray-500"/>
@@ -120,7 +122,7 @@
             <span data-if="{{post?.is_reply}}" class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-purple-700/80 dark:bg-purple-600/80 text-white flex-shrink-0">RE</span>
             <!-- 비밀글 아이콘 -->
             <icon data-if="{{post?.is_secret}}" name="lock" size="sm" class="text-gray-300 dark:text-gray-300 flex-shrink-0"/>
-            <span class="text-base font-semibold truncate transition-colors {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-400 dark:text-gray-400' : 'text-white'}}">{{post?.title}}</span>
+            <span class="text-base font-semibold truncate transition-colors {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-400 dark:text-gray-400' : 'text-white'}}">{{raw:post?.title}}</span>
             <!-- 확장 자리 — 확장이 글마다 배지를 붙인다(공개 #149). 카드 전체 링크(z-10)가 위에 덮이므로 누르는 조각은 relative z-20 으로 올린다 -->
             <extension-point name="board_post_row_badges" data-ref="ext_board_post_row_badges_{{post.id}}" class="contents" data-extension-point="board_post_row_badges" post="{{post}}" postId="{{post?.id}}" boardSlug="{{route?.slug}}" context="board_list"/>
             <!-- 첨부파일 아이콘 -->
@@ -131,7 +133,7 @@
           <!-- 메타 행 (작성자 + 날짜 | 조회수 + 댓글수) -->
           <div class="flex items-center justify-between text-xs">
             <div class="flex items-center gap-1.5 min-w-0">
-              <avatar data-type="composite" author="{{post?.author}}" size="xs" class="{{(post?.status === 'blinded' || post?.deleted_at) ? 'opacity-40' : ''}}"/>
+              <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{post?.author}}" size="xs" class="{{(post?.status === 'blinded' || post?.deleted_at) ? 'opacity-40' : ''}}"/>
               <user-info data-type="composite" author="{{post?.author}}" :showDropdown="true" :stopPropagation="true" class="relative z-20 text-xs font-medium {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-400 dark:text-gray-400' : 'text-gray-200 dark:text-gray-200'}}"/>
               <span class="text-gray-400 dark:text-gray-400 flex-shrink-0">·</span>
               <span class="flex-shrink-0 {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-400 dark:text-gray-400' : 'text-gray-300 dark:text-gray-300'}}" title="{{post?.created_at ?? ''}}">{{post?.created_at_formatted ?? ''}}</span>
@@ -160,6 +162,9 @@
         </navigate>
       </on>
     </pagination>
+    <!-- 게시판 하단 내용 — 쪽 번호 아래, 목록 맨 끝에 그린다. 세 유형(일반·갤러리·카드)이
+      같은 자리에 같은 모양으로 둔다. 줄바꿈만 살리고 그 밖의 서식은 글자로 보인다. -->
+    <div data-ref="board_content_tail" data-if="{{!!posts?.data?.board?.content_tail}}" class="mt-6 whitespace-pre-line text-sm text-muted">{{posts.data.board.content_tail}}</div>
     <!-- 하단 글쓰기 버튼 -->
     <div class="flex justify-end mt-4">
       <include src="../../index/_write_button.g7.html"/>

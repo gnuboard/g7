@@ -37,6 +37,8 @@
 
 - 응답의 작성자 이름 키(`author.name`, `author_name`, 관리자 화면의 `member.name`, `reporter.name`, `processor.name`)에는 그 화면의 표시 이름이 실립니다. 사용자 화면은 게시판의 「작성자 표시 이름」 설정을, 관리자 화면은 관리자 화면 영역의 설정을 따릅니다. 설정을 바꾸지 않은 사이트는 회원 이름이 그대로 실립니다.
 - 비회원 글과 댓글은 입력한 이름이, 탈퇴한 회원은 「탈퇴한 사용자」 문구가 실립니다. 계정이 남지 않은 회원의 글은 이름이 `null` 일 수 있습니다.
+- 사용자 화면의 이름은 코어 환경설정 > 회원 > 표시 이름의 「최대 글자 수」(코어 7.2.2)를 넘으면 잘리고 뒤에 `…` 가 붙습니다. 1.3.2 부터 비회원과 계정이 지워진 회원의 이름도 표시 이름 계산기의 비회원 경로를 거쳐 회원 이름과 같게 잘립니다. 탈퇴 문구와 관리자 화면 이름은 자르지 않습니다.
+- 사용자 화면의 글, 댓글 작성자 블록(`author`)에는 1.3.2 부터 `profile_public`(boolean)이 실립니다. 회원이 프로필을 공개했으면 `true`, 비공개로 골랐거나 비회원, 탈퇴, 계정이 지워진 회원이면 `false` 입니다. 화면은 이 값이 `false` 면 이름 메뉴의 [프로필 보기], [작성 글]을 숨깁니다. 이름 자체는 공개 여부와 상관없이 그대로 보입니다.
 - 관리자 화면 응답에는 실명 보조 값이 더해집니다. 요청한 관리자에게 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 `real_name`(평평한 `author_name` 옆에는 `author_real_name`) 키가 실리고, 그 밖에는 키 자체가 없습니다. 사용자 화면 응답에는 실리지 않습니다.
 - 글 목록의 `sort_by=author` 는 화면에 보이는 이름 순서입니다. `search_field=author` 는 사용자 화면에서는 그 게시판에서 보이는 종류의 값만, 관리자 화면에서는 이름과 닉네임(과 이메일)을 찾습니다.
 
@@ -87,7 +89,7 @@
 
 | 키 | 모양 |
 | --- | --- |
-| `data.guest_field_values` | 비회원 글의 작성자가 낸 항목 값. `[{key, label, value, display_value}]`(값이 있는 항목만). 게시판 관리 권한(`sirsoft-board.{slug}.admin.manage`)이 없으면 `null`(IP 주소와 같은 기준). 회원 글은 빈 배열 |
+| `data.guest_field_values` | 비회원 글의 작성자가 낸 항목 값. `[{key, label, value, display_value}]`(값이 있는 항목만). 게시판 관리 권한(`sirsoft-board.{slug}.admin.manage`)이 없으면 `null`. 회원 글은 빈 배열 |
 | `data.comments[].guest_field_values` | 비회원 댓글의 같은 값. 같은 권한 기준 |
 
 사용자 화면의 글 상세(`GET boards/{slug}/posts/{id}`)에는 이 키가 `null` 입니다.
@@ -107,6 +109,15 @@ FULLTEXT 연산자를 제거한 뒤 검색하며, 연산자만 입력한 경우�
 
 게시글 상세 응답의 답변 트리와 댓글 목록에도 같은 상한이 적용됩니다. 한 글에 답변·댓글이
 극단적으로 많은 경우 그 지점에서 끊기며, 총 건수는 목록 응답의 집계로 확인할 수 있습니다.
+
+---
+
+## 글 링크·첨부 설명·다운로드 수 (1.3.2)
+
+관리자 글 작성·수정(`POST …/admin/board/{slug}/posts`, `PUT …/posts/{id}`)도 사용자 경로와 같은 `links`·`attachment_descriptions` 를 받습니다
+(형식은 [boards.md](boards.md) 「글 링크·첨부 설명·다운로드 수」). 관리자 경로는 「링크 입력」 권한을 보지 않고 게시판 「링크 사용」만 봅니다.
+관리자 글 상세·수정 폼에는 `links` 가 실리고, 첨부의 `download_count` 는 게시판 표시 설정과 무관하게 늘 숫자이고, 첨부의 `description` 도 게시판 「파일 설명 사용」과 무관하게 저장값을 그대로 싣습니다 — 설정을 끈 뒤에도 운영자가 예전에 적힌 설명을 확인할 수 있게 하기 위해서입니다(사용자 경로는 꺼지면 `null`).
+관리자 첨부 내려받기(`GET …/admin/board/{slug}/attachments/download/{hash}`)는 다운로드 수를 올리지 않습니다.
 
 ---
 
@@ -446,6 +457,8 @@ HTTP/1.1 200
 | page | query | integer | 아니오 | min 1 | 조회할 페이지 번호 (1부터 시작) |
 | per_page | query | integer | 아니오 | min 1, max 100 | 페이지당 항목 수 |
 | search | query | string | 아니오 | max 255 | 검색어 (지정한 검색 대상 필드에서 부분 일치) |
+| user_id | query | integer | 아니오 | min 1 | 작성자 회원 번호로 거르기 |
+| user_uuid | query | string | 아니오 | uuid | 작성자 회원 UUID 로 거르기. 화면의 「이 회원으로 검색」이 쓰는 값이다 — 표시 이름은 겹칠 수 있고 회원 번호는 목록 응답에 싣지 않는다. `user_id` 가 함께 오면 번호가 이긴다. 그런 회원이 없으면 **빈 목록**이다(필터를 무시하고 전체를 돌려주지 않는다). |
 
 **요청 예시**
 
@@ -492,6 +505,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | row_type | string | `normal` | 목록 행 유형. `notice`(공지) / `reply`(답변글) / `normal`(일반) 중 하나로, 목록 렌더링 시 행 스타일과 순번 표시를 분기합니다. |
 | number | integer | `1` | 목록에서의 순번 (페이지네이션 반영 행 번호 — HasRowNumber 파생) |
 | show_category | boolean | `false` | 목록에 카테고리 열을 노출할지 여부. 게시판 설정(`show_category`)에서 파생되어 각 행에 부여됩니다. |
+| board.rss_url | string 또는 null | `null` | 그 게시판의 RSS 피드 주소. RSS 를 끄면 `null` 이고, 화면은 이 값이 있을 때만 RSS 아이콘을 그립니다. |
 
 **응답 예시**
 
@@ -562,6 +576,7 @@ HTTP/1.1 200
             "type": "basic",
             "categories": [],
             "show_category": false,
+            "rss_url": null,
             "settings": {
                 "use_file_upload": true,
                 "use_comment": true,
@@ -1079,6 +1094,10 @@ HTTP/1.1 200
 <!-- @generated:end -->
 
 **설명** 게시글 작성/수정/답변글 폼에 미리 채울 입력 데이터를 반환합니다. `auth:sanctum` + admin + 게시판별 `posts.write` 권한이 필요하며, 쿼리 파라미터에 따라 분기합니다. `post_id`가 있으면 기존 게시글 데이터(수정 모드), `parent_id`가 있으면 제목에 `Re:`를 붙이고 원글 카테고리·비밀글 여부를 물려받은 답변글 기본값(답글 허용 게시판만, 아니면 404), 둘 다 없으면 빈 폼(게시판 `secret_mode`가 `always`면 비밀글 기본값)을 돌려줍니다.
+
+**게시판 양식** (1.3.2) 생성·답변 모드의 `content` 는 그 게시판의 기본 양식(`is_default` + `is_active`)이 있으면 그 본문이고, 없으면 빈 문자열입니다. `content_mode` 는 그 양식의 형태(`text` / `html`)를 따릅니다. 수정 모드에는 양식을 깔지 않습니다.
+
+응답에 `post_templates` 배열이 함께 실립니다 — 항목은 `id` · `name`(현재 언어) · `content` · `content_mode` 입니다. 관리자 폼 데이터는 게시판 설정 `allow_post_template_choice` 와 **무관하게** 생성·답변 모드에서 활성 양식 전량을 싣습니다(운영자는 회원 선택을 꺼 둔 게시판에서도 양식을 고를 수 있습니다). 수정 모드에서는 빈 배열입니다.
 
 
 ### GET /api/modules/sirsoft-board/admin/board/{slug}/posts/form-meta

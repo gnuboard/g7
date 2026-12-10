@@ -4,6 +4,8 @@ namespace App\Http\Requests\Admin\Thumbnail;
 
 use App\Extension\HookManager;
 use App\Services\ThumbnailAdminService;
+use App\Thumbnails\ThumbnailStore;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -53,9 +55,47 @@ class ThumbnailPurgeRequest extends FormRequest
                 'max:2048',
                 'regex:/^[01]:[A-Za-z0-9_-]*$/',
             ],
+            // 원천별 비우기 — 원본 제공자 키 또는 「분류 안 됨」. 원천을 고르면 두 저장 위치를 모두 걷는다(location=all 만)
+            'source' => [
+                'nullable',
+                'string',
+                'max:191',
+                Rule::in([...app(ThumbnailAdminService::class)->sourceKeys(), ThumbnailStore::UNCLASSIFIED_SOURCE]),
+            ],
+            // 범위 — 원천이 범위 계약(ScopedThumbnailSourceProvider)을 구현할 때만 받는다
+            'scope' => ['nullable', 'string', 'max:191'],
         ];
 
         return HookManager::applyFilters('core.thumbnail.purge_validation_rules', $rules, $this);
+    }
+
+    /**
+     * 원천·범위·위치의 짝을 검사합니다 — 범위는 범위를 나누는 원천일 때만, 원천은 두 위치 모두일 때만.
+     *
+     * @param  Validator  $validator  검증기
+     * @return void 없음
+     */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $source = $this->input('source');
+
+            if (! is_string($source) || $source === '' || $validator->errors()->has('source')) {
+                if ($this->filled('scope')) {
+                    $validator->errors()->add('scope', __('validation.settings.thumbnail_scope_unsupported'));
+                }
+
+                return;
+            }
+
+            if ($this->input('location') !== ThumbnailAdminService::LOCATION_ALL) {
+                $validator->errors()->add('location', __('validation.settings.thumbnail_source_location_all'));
+            }
+
+            if ($this->filled('scope') && ! app(ThumbnailAdminService::class)->isScopedSource($source)) {
+                $validator->errors()->add('scope', __('validation.settings.thumbnail_scope_unsupported'));
+            }
+        });
     }
 
     /**
@@ -69,6 +109,8 @@ class ThumbnailPurgeRequest extends FormRequest
             'location' => __('thumbnail.attributes.location'),
             'preset' => __('thumbnail.attributes.preset'),
             'cursor' => __('thumbnail.attributes.cursor'),
+            'source' => __('thumbnail.attributes.source'),
+            'scope' => __('thumbnail.attributes.scope'),
         ];
     }
 }

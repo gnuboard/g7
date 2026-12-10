@@ -32,6 +32,17 @@
           <navigate path="{{error.errors?.redirect_to ?? ((_global.shopBase ?? '') + '/guest/orders')}}" fallbackPath="{{(_global.shopBase ?? '') + '/guest/orders'}}"/>
         </sequence>
       </on-code>
+      <default>
+        <!-- 받기 실패(로그인·없음 외 — 서버 오류 등) — 값이 빈 신청서 틀만 남지 않게 본문 오류 화면. 받아 둔 값을 다시 받다가 난 실패는 화면을 그대로 두고 알린다 — 처음 받기 실패만 본문 오류 화면 -->
+        <conditions>
+          <when if="{{error.refetch}}">
+            <toast type="error" message="$t:core.errors.refresh_failed"/>
+          </when>
+          <else>
+            <show-error-page errorCode="{{error.status}}" target="content"/>
+          </else>
+        </conditions>
+      </default>
     </error-handling>
   </data-source>
   <!-- 원 주문 — 주문자/배송지/결제 정보 정본 partial 이 읽는 데이터소스다. 주문번호는 신청서가 알려 주므로 **스스로 부르지 않는다**(auto_fetch: false). auto_fetch 를 켜 두면 주문번호를 모르는 첫 호출이 나가고, 그 404 가 체인의 200 **뒤에** 해소되면서 이미 받아 둔 주문을 덮어 쓴다(2026-09-01 회원 상세 실측 결함 ⓐ — 대비표의 '원 주문' 열과 결제 정보 금액이 통째로 비었다). refetchDataSource 는 auto_fetch 를 무시하고 부르므로 체인은 그대로 동작한다. -->

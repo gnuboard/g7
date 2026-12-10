@@ -7,6 +7,7 @@ use App\Extension\HookManager;
 use App\Services\PluginSettingsService;
 use App\Support\LocalizedValue;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Plugins\Sirsoft\Marketing\Models\MarketingConsent;
 use Plugins\Sirsoft\Marketing\Models\MarketingConsentHistory;
 use Plugins\Sirsoft\Marketing\Repositories\Contracts\MarketingConsentRepositoryInterface;
@@ -299,13 +300,33 @@ class MarketingConsentService
      * 채널 동의 시 marketing_consent를 자동 활성화합니다.
      * 상태가 그대로면(기록 없음 = 동의 안 함) 행·이력·훅 없이 건너뜁니다.
      *
+     * 상태 갱신과 이력 적재(연동 항목 포함)는 한 트랜잭션이다 — 이력 적재가 실패하면 상태도 되돌아가
+     * 기록 없는 동의·철회가 남지 않는다. 동의·철회 훅은 커밋 뒤에 발행한다(바깥 트랜잭션 안에서 불리면
+     * 그 트랜잭션의 커밋 뒤). 되돌려진 변경을 다른 확장이 외부 도구에 동기화하지 않게 하려는 것이다.
+     *
      * @param  int  $userId  사용자 ID
      * @param  string  $consentKey  동의 항목 키
      * @param  bool  $value  동의 여부
-     * @param  string  $source  변경 경로 (register/profile/admin)
+     * @param  string  $source  변경 경로 (register/profile/admin/unsubscribe_link)
      * @return void 반환값 없음
      */
     public function updateConsent(int $userId, string $consentKey, bool $value, string $source): void
+    {
+        DB::transaction(function () use ($userId, $consentKey, $value, $source): void {
+            $this->applyConsent($userId, $consentKey, $value, $source);
+        });
+    }
+
+    /**
+     * 트랜잭션 안에서 동의 상태 한 건을 바꾸고 이력을 남깁니다 (연동 항목은 재귀로 함께).
+     *
+     * @param  int  $userId  사용자 ID
+     * @param  string  $consentKey  동의 항목 키
+     * @param  bool  $value  동의 여부
+     * @param  string  $source  변경 경로
+     * @return void 반환값 없음
+     */
+    private function applyConsent(int $userId, string $consentKey, bool $value, string $source): void
     {
         $existing = $this->repository->findByUserAndKey($userId, $consentKey);
 
@@ -342,7 +363,7 @@ class MarketingConsentService
                 if ($userConsent->consent_key !== MarketingConsent::MASTER_KEY
                     && ! in_array($userConsent->consent_key, MarketingConsent::LEGAL_KEYS, true)
                     && $userConsent->is_consented) {
-                    $this->updateConsent($userId, $userConsent->consent_key, false, $source);
+                    $this->applyConsent($userId, $userConsent->consent_key, false, $source);
                 }
             }
         }
@@ -352,20 +373,23 @@ class MarketingConsentService
         if (in_array($consentKey, $activeChannelKeys, true) && $value) {
             $master = $this->repository->findByUserAndKey($userId, MarketingConsent::MASTER_KEY);
             if (! $master?->is_consented) {
-                $this->updateConsent($userId, MarketingConsent::MASTER_KEY, true, $source);
+                $this->applyConsent($userId, MarketingConsent::MASTER_KEY, true, $source);
             }
         }
 
-        // 훅 발행: 동의/철회 알림
-        $hookName = $value ? 'sirsoft-marketing.user.subscribed' : 'sirsoft-marketing.user.unsubscribed';
-        HookManager::doAction($hookName, $consent, $consentKey);
+        // 훅 발행은 커밋 뒤 — 등록 순서가 곧 발행 순서라 연동 항목의 훅이 먼저 나가는 종전 순서를 지킨다.
+        DB::afterCommit(function () use ($consent, $consentKey, $value, $source): void {
+            // 동의/철회 알림
+            $hookName = $value ? 'sirsoft-marketing.user.subscribed' : 'sirsoft-marketing.user.unsubscribed';
+            HookManager::doAction($hookName, $consent, $consentKey);
 
-        // 훅 발행: 동의 상태 변경 알림
-        HookManager::doAction('sirsoft-marketing.user.consent_changed', $consent, [
-            'source' => $source,
-            'key' => $consentKey,
-            'value' => $value,
-        ]);
+            // 동의 상태 변경 알림
+            HookManager::doAction('sirsoft-marketing.user.consent_changed', $consent, [
+                'source' => $source,
+                'key' => $consentKey,
+                'value' => $value,
+            ]);
+        });
     }
 
     /**

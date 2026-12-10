@@ -64,8 +64,8 @@ class RegisterFieldSetTest extends TestCase
         $body = array_merge([
             'name' => '홍길동',
             'email' => 'issue490+'.uniqid().'@example.com',
-            'password' => 'Str0ng!Passw0rd#490',
-            'password_confirmation' => 'Str0ng!Passw0rd#490',
+            'password' => 'Str0ng!Passw0rd@490',
+            'password_confirmation' => 'Str0ng!Passw0rd@490',
             'agree_terms' => true,
             'agree_privacy' => true,
         ], $overrides);

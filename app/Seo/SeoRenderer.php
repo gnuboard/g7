@@ -12,9 +12,12 @@ use App\Services\LayoutService;
 use App\Services\PluginSettingsService;
 use App\Services\SettingsService;
 use App\Services\TemplateService;
+use App\Services\TemplateSettingsService;
 use App\Support\AssetUrl;
 use App\Support\LayoutEmptyObjects;
+use App\Support\LocaleTag;
 use App\Support\RequestPath;
+use App\Support\ShellHeadTags;
 use App\Support\Template\ExtensionCssOverrideResolver;
 use App\Support\Utf8;
 use Illuminate\Http\Request;
@@ -164,6 +167,7 @@ class SeoRenderer implements SeoRendererInterface
         $preContext['_global'] = array_merge($preContext['_global'], $globalFromActions);
 
         $context = [];
+        $degradedSources = [];
         $request->attributes->set('seo_render_degraded', []);
         if (! empty($seoDataSourceIds)) {
             $context = $this->dataSourceResolver->resolve(
@@ -175,13 +179,18 @@ class SeoRenderer implements SeoRendererInterface
                 $preContext
             );
             // 일시 장애로 대체값을 쓴 데이터 소스 — 저장 경로(SeoMiddleware·SeoCacheRegenerator)가 이 렌더를 캐시에 넣지 않는다
-            $request->attributes->set('seo_render_degraded', $this->dataSourceResolver->degradedDataSources());
+            $degradedSources = $this->dataSourceResolver->degradedDataSources();
+            $request->attributes->set('seo_render_degraded', $degradedSources);
         }
 
         // route/query/_global 을 데이터소스 결과와 합쳐 렌더 컨텍스트를 구성
         $context['route'] = $preContext['route'];
         $context['query'] = $preContext['query'];
         $context['_global'] = $preContext['_global'];
+        // 일시 장애로 받지 못한 데이터 소스 id — 레이아웃이 「받지 못함」을 「없음」과 구분할 수 있게 싣는다. 받은 응답으로 링크를
+        // 거르는 화면(없는 문서의 링크 숨김)은 받지 못했을 때 「모두 남김」으로 떨어지는데, 봇 화면은 그 링크를 수집한다.
+        // 사람 화면에는 이 키가 없다(받지 못한 응답은 다시 받는다).
+        $context['_global']['seoDegradedSources'] = array_values($degradedSources);
 
         // 레이아웃 최상위 initLocal (없으면 state — 하위 호환) → _local
         // _local 은 데이터소스 결과를 참조할 수 있어야 하므로 호출 이후에 평가한다.
@@ -548,8 +557,22 @@ class SeoRenderer implements SeoRendererInterface
         // 모듈 번들 → 플러그인 번들 → 템플릿의 확장 CSS 덮기 파일 순서로 싣는다(사용자 화면과 같은 순서).
         $extensionStylesheets = $this->getExtensionCssUrls($templateIdentifier);
 
+        // og:locale — 필터(`filter_og_data`·`filter_meta`)를 거친 og.locale 을 낸다. og 가 비면 현재 언어의 지역 붙은 형식.
+        // `<html lang>` 은 `locale` 그대로라 확장이 og:locale 을 바꿔도 문서 언어가 틀어지지 않는다(공개 #172).
+        $ogData = is_array($meta['og'] ?? null) ? $meta['og'] : [];
+        $ogLocale = is_string($ogData['locale'] ?? null) && $ogData['locale'] !== ''
+            ? $ogData['locale']
+            : LocaleTag::ogLocale($locale);
+        $ogLocaleAlternates = array_key_exists('locale_alternate', $ogData)
+            ? array_values(array_filter((array) $ogData['locale_alternate'], fn ($v) => is_string($v) && $v !== '' && $v !== $ogLocale))
+            : LocaleTag::ogLocaleAlternates($ogLocale, (array) config('app.supported_locales', []));
+
         $viewData = [
             'locale' => $locale,
+            'ogLocale' => $ogLocale,
+            'ogLocaleAlternates' => $ogLocaleAlternates,
+            // filter_meta 의 extraMetaTags(구조화 meta·link 목록) — 셸 head 슬롯과 같은 허용 규칙으로 걸러 출력한다
+            'extraMetaTags' => ShellHeadTags::render(ShellHeadTags::normalize(is_array($meta['extraMetaTags'] ?? null) ? $meta['extraMetaTags'] : [])),
             'title' => $meta['title'],
             // filter 훅이 title 을 바꿨을 수 있으므로 최종 title 기준으로 접미사를 조립한다 — 사람 탭 제목(엔진
             // DocumentTitle)과 같은 규칙(SeoTitleRule): TrimStrings 로 지워진 선행 공백 복원, 빈 제목의 매달린 구분자 제거,
@@ -921,7 +944,7 @@ class SeoRenderer implements SeoRendererInterface
 
         // templateSettings: 활성 사용자 템플릿 공개 설정 — SPA 셸의 `_global.templateSettings` 와 같은 값
         try {
-            $global['templateSettings'] = app(\App\Services\TemplateSettingsService::class)->getActiveFrontendSettings('user');
+            $global['templateSettings'] = app(TemplateSettingsService::class)->getActiveFrontendSettings('user');
         } catch (\Throwable $e) {
             Log::warning('[SEO] Failed to load template settings', ['error' => $e->getMessage()]);
             $global['templateSettings'] = [];

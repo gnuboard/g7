@@ -100,6 +100,8 @@ return [
         'necessary_storage_invalid_key' => 'Dropped storage keys with an invalid format (letters, digits, _ . : @ + - up to 128 characters; a single trailing * for prefix match): :items',
         'expose_not_array' => 'The expose declaration is not an array, so no template settings are embedded in the first page (list key names)',
         'expose_missing_engine_keys' => ':keys exist in template.json but are not in the expose declaration, so the first page still makes one API round trip',
+        'settings_css_unscoped' => ':count rule in the settings screen CSS falls outside the screen root :scope and can override responsive rules across the whole admin screen — narrow the settings CSS to the screen root class: :samples|:count rules in the settings screen CSS fall outside the screen root :scope and can override responsive rules across the whole admin screen — narrow the settings CSS to the screen root class: :samples',
+        'preview_isolation_missing' => 'This template CSS (its screen CSS or settings CSS) uses @layer but editor-spec.json declares no previewIsolation.flattenLayers, so this template CSS is injected into the admin screen unprocessed in the layout editor preview',
         'declaration_hint' => 'This is a mistake in the extension\'s own declaration, so running the task again will not change it — let the extension developer know',
     ],
 
@@ -188,7 +190,7 @@ return [
     ],
 
     'commands' => [
-        // extension:trust-key, extension:keygen, extension:sign 명령 출력 
+        // extension:trust-key, extension:keygen, extension:sign 명령 출력
         'trust_key' => [
             'invalid_action' => 'The action must be add, remove or list.',
             'public_key_missing' => 'add requires a public key (base64) argument.',
@@ -633,6 +635,48 @@ return [
     'update_preview' => [
         'success' => 'Update preview created.',
         'failed' => 'Could not create the update preview: :error',
+    ],
+    'settings_sync' => [
+        'message' => ':message :summary',
+        'summary' => 'Settings: applied :applied_items from the new version; kept the operator value at :conflict_places that could not be merged automatically.',
+        'summary_applied' => 'Settings: applied :applied_items from the new version.',
+        'summary_conflicts' => 'Settings: kept the operator value at :conflict_places that could not be merged automatically.',
+        'no_base' => '(:count settings group without a comparison base was kept as is)|(:count settings groups without a comparison base were kept as is)',
+        'invalid' => '(:count settings group whose merge result failed validation was kept as is)|(:count settings groups whose merge result failed validation were kept as is)',
+        'deferred_to_live' => 'Settings: the new default settings were not merged on the review server — the production server merges them when it applies the review (php artisan stage:apply-to-live).',
+        // 두 수가 한 문장에 들어가는 요약의 수+명사 — 수마다 단·복수를 따로 고른다.
+        'counted' => [
+            'items' => ':count change|:count changes',
+            'places' => ':count place|:count places',
+        ],
+        'verdict' => [
+            'took_theirs' => 'New version applied (settings the operator had not changed)',
+            'merged' => 'Some new-version changes applied',
+            'conflict' => 'Overlapped — operator value kept',
+            'kept' => 'Operator value kept (no new-version change)',
+            'kept_no_base' => 'No comparison base — kept as is',
+            'kept_invalid' => 'Merge result failed validation — kept as is',
+        ],
+        'reason' => [
+            'shape_changed' => 'The structure of the value changed, so it was not merged automatically',
+            'no_item_key' => 'The list was kept as is because its items have no identifying key',
+            'both_changed' => 'The operator and the new version changed the same value differently',
+            'both_added' => 'The operator and the new version added different values at the same place',
+            'removed_in_new_version' => 'Removed in the new version, but kept because the operator had changed it',
+            'removed_by_operator' => 'The operator removed this item, so the new-version change was not applied',
+            'item_limit_exceeded' => 'The list reached its maximum size, so new items were not added',
+            'too_deep' => 'The value is nested too deeply to merge automatically',
+            'validation_failed' => 'The merged value did not match the expected format, so the operator value was kept',
+        ],
+        'errors' => [
+            'invalid_json' => 'Could not read the settings file (invalid JSON): :file',
+            'unknown_type' => 'Unknown extension type: :type',
+            'invalid_category' => 'Invalid settings group name: :category',
+        ],
+        'cli' => [
+            'header' => 'Settings merge result',
+            'columns' => ['Settings group', 'Result', 'Applied', 'Overlapped'],
+        ],
     ],
     'layout_sync' => [
         'message' => ':message :summary',

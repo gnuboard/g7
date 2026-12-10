@@ -6,6 +6,7 @@ return [
         'mail_failed' => 'We could not send the verification code. Please contact the site administrator.',
         'email_locked' => 'The email cannot be changed for this signup.',
         'email_taken' => 'This email is already registered. Please enter another email.',
+        'email_domain_blocked' => 'This email domain cannot be used to sign up. Please enter another email.',
         'email_not_verified' => 'Only the email confirmed with a verification code can be used.',
         'challenge_mismatch' => 'The verification request does not match. Please request a new code.',
         'invalid_code' => 'The verification code is wrong or has expired.',

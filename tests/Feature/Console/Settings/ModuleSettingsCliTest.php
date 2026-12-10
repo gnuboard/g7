@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Console\Settings;
 
+use App\Extension\HookManager;
 use App\Extension\ModuleManager;
 use App\Services\ModuleSettingsService;
 use App\Services\SettingsConsoleService;
@@ -109,6 +110,42 @@ class ModuleSettingsCliTest extends TestCase
         $row = DB::table('activity_logs')->where('action', 'module_settings.save')->latest('id')->first();
         $this->assertNotNull($row);
         $this->assertNull($row->user_id);
+    }
+
+    /**
+     * 저장 전 코어 훅 — `core.module_settings.before_save`(식별자, 값)가 쓰기 전에 나고, `filter_save_data` 가 돌려준 값으로
+     * 저장한다(7.2.2 — 종전에는 이 경로에서 나지 않았다).
+     *
+     * @effects module_settings_cli_fires_before_save_and_filter
+     *
+     * @return void 반환값 없음
+     */
+    public function test_cli_save_fires_before_save_and_uses_filtered_value(): void
+    {
+        $before = [];
+        $onBefore = function (string $identifier, array $settings) use (&$before) {
+            $before[] = [$identifier, $settings['basic_defaults']['per_page'] ?? null];
+        };
+        $filter = function (array $settings, string $identifier) {
+            if ($identifier === 'sirsoft-board') {
+                $settings['basic_defaults']['per_page'] = 40;
+            }
+
+            return $settings;
+        };
+        HookManager::addAction('core.module_settings.before_save', $onBefore);
+        HookManager::addFilter('core.module_settings.filter_save_data', $filter);
+
+        try {
+            $this->artisan('settings:set', ['key' => 'basic_defaults.per_page', 'value' => '30', '--module' => 'sirsoft-board'])
+                ->assertExitCode(0);
+        } finally {
+            HookManager::removeAction('core.module_settings.before_save', $onBefore);
+            HookManager::removeFilter('core.module_settings.filter_save_data', $filter);
+        }
+
+        $this->assertSame([['sirsoft-board', 30]], $before, 'before_save 는 쓰기 전 값으로 한 번');
+        $this->assertSame(40, (int) app(ModuleSettingsService::class)->resolveModuleService('sirsoft-board')->getSetting('basic_defaults.per_page'), '필터가 돌려준 값으로 저장');
     }
 
     /**

@@ -42,18 +42,21 @@ class ImageResizer
      * 상한 이내이거나 지원하지 않는 형식이면 파일을 건드리지 않습니다 — 상한 이내인데도
      * 다시 인코딩하면 아무 이득 없이 화질만 떨어집니다.
      *
+     * 상한을 따로 넘기면(프로필 이미지 전용 상한 등, 7.2.2) 그 값을 쓴다. 0 이하 값은 그 축의 전역 상한을 따른다.
+     *
      * @param  string  $path  이미지 파일 절대 경로 (제자리 수정)
      * @param  string|null  $mimeType  파일 MIME 타입
+     * @param  array{width?: int, height?: int}|null  $bounds  전역 상한 대신 쓸 가로·세로 상한 (null 이면 전역 상한)
      * @return bool 실제로 축소했으면 true
      */
-    public function resizeInPlace(string $path, ?string $mimeType): bool
+    public function resizeInPlace(string $path, ?string $mimeType, ?array $bounds = null): bool
     {
         if (! is_file($path)) {
             return false;
         }
 
-        $maxWidth = $this->limit('image_max_width');
-        $maxHeight = $this->limit('image_max_height');
+        $maxWidth = $this->boundOrLimit($bounds['width'] ?? null, 'image_max_width');
+        $maxHeight = $this->boundOrLimit($bounds['height'] ?? null, 'image_max_height');
 
         if ($maxWidth === null && $maxHeight === null) {
             return false;
@@ -62,6 +65,16 @@ class ImageResizer
         $engine = $this->processors->resolve();
 
         if ($engine === null) {
+            return false;
+        }
+
+        // 디코드 전에 픽셀 수를 본다 — 엔진에 넘기기 **전**이어야 한다. GD 는 원본 전 픽셀을 픽셀당
+        // 4~5바이트로 올리고(1만×1만 = 약 400MB) 축소 캔버스까지 동시에 쥔다. 픽셀 수는 업로드 바이트와
+        // 무관하다(단색 PNG 는 그 크기가 수백 KB). 썸네일 생성기와 같은 메모리 식을 쓴다.
+        //
+        // 아래 catch(\Throwable) 는 이 상황을 받아 주지 못한다 — 메모리 고갈은 PHP 치명 오류라
+        // 예외로 올라오지 않고 프로세스가 그 자리에서 죽는다. 이 가드가 빠지면 폴백도 없다.
+        if ($this->exceedsDecodableBudget($path)) {
             return false;
         }
 
@@ -81,10 +94,55 @@ class ImageResizer
     }
 
     /**
-     * 설정된 픽셀 한계값을 반환합니다.
+     * 원본 픽셀 수가 남은 메모리로 디코드할 수 있는 상한을 넘는지 — 헤더만 읽어 판정한다.
      *
-     * @param  string  $key  설정 키 (image_max_width / image_max_height)
-     * @return int|null 한계값 (미설정이면 null)
+     * 치수를 읽을 수 없으면 판정하지 않는다(false) — 엔진이 형식을 걸러 내고 실패를 돌려준다.
+     *
+     * @param  string  $path  이미지 파일 경로
+     * @return bool 상한을 넘으면 true (축소를 건너뛰고 원본을 그대로 저장한다)
+     */
+    private function exceedsDecodableBudget(string $path): bool
+    {
+        $size = @getimagesize($path);
+
+        if ($size === false) {
+            return false;
+        }
+
+        $pixels = max(0, (int) $size[0]) * max(0, (int) $size[1]);
+
+        // 썸네일과 같은 메모리 식을 쓰되 썸네일 정책 상한(`core.thumbnail.max_source_pixels`)은 섞지 않는다 —
+        // 그 값을 따르면 메모리가 넉넉한 서버에서도 큰 사진이 줄지 않고 원본으로 남는다.
+        if ($pixels <= MemoryLimit::maxDecodablePixels(PHP_INT_MAX)) {
+            return false;
+        }
+
+        Log::warning('업로드 이미지 픽셀 상한 초과 — 축소하지 않고 원본을 저장합니다', [
+            'path' => $path,
+            'width' => (int) $size[0],
+            'height' => (int) $size[1],
+        ]);
+
+        return true;
+    }
+
+    /**
+     * 따로 넘긴 상한이 있으면 그 값을, 없으면 업로드 설정의 상한을 반환합니다.
+     *
+     * @param  mixed  $bound  따로 넘긴 상한 (0 이하·없음이면 전역 상한)
+     * @param  string  $key  전역 상한 설정 키
+     * @return int|null 상한 (없으면 null)
+     */
+    private function boundOrLimit(mixed $bound, string $key): ?int
+    {
+        return is_numeric($bound) && (int) $bound > 0 ? (int) $bound : $this->limit($key);
+    }
+
+    /**
+     * 업로드 설정의 이미지 상한을 읽습니다.
+     *
+     * @param  string  $key  설정 키 (`image_max_width` 등)
+     * @return int|null 상한 (없거나 0 이면 null)
      */
     private function limit(string $key): ?int
     {

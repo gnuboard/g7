@@ -3,6 +3,7 @@
 namespace Plugins\Sirsoft\SocialLogin\Http\Requests\Admin;
 
 use App\Rules\LocaleRequiredTranslatable;
+use App\Rules\PublicOutboundUrl;
 use Plugins\Sirsoft\SocialLogin\Services\ProviderAdminService;
 
 /**
@@ -27,10 +28,10 @@ class CreateProviderRequest extends UpdateProviderRequest
             'label' => ['required', 'array', new LocaleRequiredTranslatable(maxLength: 100)],
             'client_id' => ['required', 'string', 'max:255'],
             'client_secret' => ['required', 'string', 'max:2000'],
-            'discovery_url' => ['nullable', 'url:https', 'max:'.self::URL_MAX, 'required_without_all:authorize_url,token_url,jwks_url,issuer'],
-            'authorize_url' => ['nullable', 'url:https', 'max:'.self::URL_MAX, 'required_without:discovery_url'],
-            'token_url' => ['nullable', 'url:https', 'max:'.self::URL_MAX, 'required_without:discovery_url'],
-            'jwks_url' => ['nullable', 'url:https', 'max:'.self::URL_MAX, 'required_without:discovery_url'],
+            'discovery_url' => ['nullable', 'url:https', 'max:'.self::URL_MAX, 'required_without_all:authorize_url,token_url,jwks_url,issuer', new PublicOutboundUrl(['http', 'https'])],
+            'authorize_url' => ['nullable', 'url:https', 'max:'.self::URL_MAX, 'required_without:discovery_url', new PublicOutboundUrl(['http', 'https'])],
+            'token_url' => ['nullable', 'url:https', 'max:'.self::URL_MAX, 'required_without:discovery_url', new PublicOutboundUrl(['http', 'https'])],
+            'jwks_url' => ['nullable', 'url:https', 'max:'.self::URL_MAX, 'required_without:discovery_url', new PublicOutboundUrl(['http', 'https'])],
             'issuer' => ['nullable', 'string', 'max:255', 'required_without:discovery_url'],
         ]);
     }

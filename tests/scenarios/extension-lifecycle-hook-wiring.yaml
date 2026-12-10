@@ -24,6 +24,7 @@ axes:
   entry_point: [cli_manager, admin_service]
 
 effects:
+  - delete_directory_hooks_fire_on_delete_data_uninstall   # 「데이터도 삭제」 제거에서 module/plugin_settings.before/after_delete_directory(식별자) 1회씩 (7.2.2)
   # 발화 계약
   - canonical_hook_fires_once_from_cli_manager_path
   - canonical_hook_fires_once_from_admin_service_path_without_duplicate

@@ -49,6 +49,17 @@
     "command_label": "배치 명령",
     "dismiss": "이 안내 닫기"
   },
+  "bootstrap_cache_banner": {
+    "title": "캐시가 재생성되지 않았습니다 — 페이지가 느려집니다.",
+    "reason_insufficient_memory": "사유: 서버 메모리 한도({{limit}})가 부족해 캐시를 만들지 못했습니다. 사이트는 정상 동작하지만 응답이 느립니다.",
+    "reason_other": "사유: 캐시를 만들지 못했습니다. 사이트는 정상 동작하지만 응답이 느립니다.",
+    "cache_routes": "라우트 캐시",
+    "cache_config": "설정 캐시",
+    "command_label": "서버 명령줄에서 아래 명령을 한 번 실행하세요",
+    "copy": "복사",
+    "copied": "명령을 복사했습니다.",
+    "copy_failed": "명령을 복사하지 못했습니다. 직접 선택해 복사하세요."
+  },
   "update_modal": {
     "compat_warning_title": "코어 버전 호환성 경고",
     "compat_warning_message": "이 {{type}}에 필요한 코어 버전: {{required}} (현재: {{installed}})",

@@ -1,0 +1,60 @@
+<!-- 썸네일 비우기 확인 창(통합) — 업로드 탭 「저장 위치 · 캐시」의 모든 비우기(위치 줄의 [비우기], 「원천별 비우기」, 「두 곳 모두 비우기」)가
+  이 창 하나를 연다. 예전에는 위치 줄 [비우기]가 확인 없이 바로 지웠다.
+  여는 버튼이 `_global.thumbnailPurge` 에 범위(위치·규격·원천·범위와 그 표시 이름)를 담고, 창을 연 뒤 예상 개수(`GET /api/admin/thumbnails/estimate`)를
+  받아 `_global.thumbnailPurge.estimate` 에 채운다 — 창은 부모 화면의 계산값을 읽지 못하기 때문이다. 원격 저장소는 개수를 세지 않는다고 알리고,
+  지울 파일이 0 개면 [비우기]를 잠근다. 지운 파생본은 다음 요청 때 다시 만들어지므로 원본에는 영향이 없다. 비우기는 부모 화면의 걸음 액션
+  thumbnailPurgeStep 이 끝까지 이어 부르고, 성공·실패 어느 쪽이든 진행 표시를 풀고 창을 닫는다. -->
+<partial editor_label="$t:admin.modal_label.admin_settings.settings_thumbnail_purge_modal" description="썸네일 비우기 확인 모달 (위치·원천·게시판·규격 범위 + 예상 개수)">
+  <modal data-type="composite" data-ref="settings_thumbnail_purge_modal" title="$t:admin.settings.upload.thumbnail.purge_modal.title" size="md">
+    <div class="space-y-3 py-2">
+      <div data-ref="thumbnail_purge_modal_range" class="p-3 bg-gray-100 dark:bg-gray-700 rounded-lg space-y-1 text-sm text-gray-700 dark:text-gray-300" data-testid="thumbnail-purge-modal-range">
+        <div class="font-medium text-gray-800 dark:text-gray-200">$t:admin.settings.upload.thumbnail.purge_modal.range</div>
+        <div data-if="{{!_global.thumbnailPurge?.source}}">$t:admin.settings.upload.thumbnail.purge_modal.range_location|location={{_global.thumbnailPurge?.locationLabel ?? ''}}</div>
+        <div data-if="{{!!_global.thumbnailPurge?.source}}">$t:admin.settings.upload.thumbnail.purge_modal.range_source|source={{_global.thumbnailPurge?.sourceLabel ?? ''}}</div>
+        <div data-if="{{!!_global.thumbnailPurge?.scope}}">$t:admin.settings.upload.thumbnail.purge_modal.range_scope|scope={{_global.thumbnailPurge?.scopeLabel ?? _global.thumbnailPurge?.scope ?? ''}}</div>
+        <div>$t:admin.settings.upload.thumbnail.purge_modal.range_preset|preset={{_global.thumbnailPurge?.presetLabel ?? ''}}</div>
+      </div>
+      <p data-ref="thumbnail_purge_modal_estimate_loading" data-if="{{_global.thumbnailPurge?.estimate === null}}" class="text-label-subtle" data-testid="thumbnail-purge-modal-loading">$t:admin.settings.upload.thumbnail.purge_modal.counting</p>
+      <p data-ref="thumbnail_purge_modal_estimate_remote" data-if="{{_global.thumbnailPurge?.estimate?.remote === true}}" class="text-label-subtle" data-testid="thumbnail-purge-modal-remote">$t:admin.settings.upload.thumbnail.purge_modal.remote</p>
+      <p data-ref="thumbnail_purge_modal_estimate_count" data-if="{{_global.thumbnailPurge?.estimate?.remote === false &amp;&amp; (_global.thumbnailPurge?.estimate?.count ?? 0) > 0}}" class="text-sm font-medium text-gray-800 dark:text-gray-200 tabular-nums" data-testid="thumbnail-purge-modal-count">$t:admin.settings.upload.thumbnail.purge_modal.count|count={{_global.thumbnailPurge?.estimate?.count ?? 0}}|size={{(function(b) { return (b === null || b === undefined) ? '-' : (b &gt;= 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : (b &gt;= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : (b &gt;= 1024 ? (b / 1024).toFixed(1) + ' KB' : b + ' B'))); })(_global.thumbnailPurge?.estimate?.bytes)}}</p>
+      <p data-ref="thumbnail_purge_modal_estimate_empty" data-if="{{_global.thumbnailPurge?.estimate?.remote === false &amp;&amp; (_global.thumbnailPurge?.estimate?.count ?? 0) === 0}}" class="text-sm text-gray-700 dark:text-gray-300" data-testid="thumbnail-purge-modal-empty">$t:admin.settings.upload.thumbnail.purge_modal.empty</p>
+      <p data-ref="thumbnail_purge_modal_estimate_failed" data-if="{{_global.thumbnailPurge?.estimate?.failed === true}}" class="text-error-soft" data-testid="thumbnail-purge-modal-failed">$t:admin.settings.upload.thumbnail.purge_modal.count_failed</p>
+      <p class="text-label-subtle">$t:admin.settings.upload.thumbnail.purge_modal.warning</p>
+    </div>
+    <footer>
+      <button type="button" class="btn btn-secondary" disabled="{{_global.thumbnailPurge?.purging}}">
+        <on type="click">
+          <!-- 취소 — 창을 닫고 넘겨받은 범위를 비운다(다음 열기가 새로 담는다). 지우는 요청은 하나도 나가지 않는다. -->
+          <sequence>
+            <close-modal/>
+            <set-state target="global" :thumbnailPurge="null"/>
+          </sequence>
+        </on>
+        <span>$t:common.cancel</span>
+      </button>
+      <button data-ref="thumbnail_purge_confirm_button" type="button" class="btn btn-danger" disabled="{{_global.thumbnailPurge?.purging || _global.thumbnailPurge?.estimate === null || (_global.thumbnailPurge?.estimate?.remote === false &amp;&amp; (_global.thumbnailPurge?.estimate?.count ?? 0) === 0)}}" data-testid="thumbnail-purge-confirm">
+        <on type="click">
+          <!-- 범위를 부모 화면의 걸음 액션 thumbnailPurgeStep 으로 비운다 — 서버가 시간 예산만큼만 걷고 커서를 돌려주므로 한 번의 비우기가
+               여러 요청일 수 있다. 요청보다 먼저 진행 표시를 켜 연타를 막는다. -->
+          <sequence>
+            <set-state target="global" :thumbnailPurge.purging="true"/>
+            <set-state target="global">
+              <field name="thumbnailPurgeRun">
+                <field name="origin" value="modal"/>
+                <field name="location" value="{{_global.thumbnailPurge?.location ?? 'all'}}"/>
+                <field name="preset" value="{{_global.thumbnailPurge?.preset ?? null}}"/>
+                <field name="source" value="{{_global.thumbnailPurge?.source ?? null}}"/>
+                <field name="scope" value="{{_global.thumbnailPurge?.scope ?? null}}"/>
+                <field name="cursor" :value="null"/>
+                <field name="deleted" :value="{}"/>
+              </field>
+            </set-state>
+            <action-ref name="thumbnailPurgeStep"/>
+          </sequence>
+        </on>
+        <icon data-if="{{_global.thumbnailPurge?.purging}}" name="spinner" class="spinner-sm"/>
+        <span>{{_global.thumbnailPurge?.purging ? '$t:common.deleting' : '$t:admin.settings.upload.thumbnail.purge_modal.confirm'}}</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

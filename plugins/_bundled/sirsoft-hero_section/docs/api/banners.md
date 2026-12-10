@@ -63,6 +63,7 @@ _목록 응답: `data` 객체 안에 행 배열(`data`)·`abilities`·`statistic
 | data[].has_mobile_image | boolean | `false` | 모바일 이미지가 있는지 — 없으면 사이트가 PC 이미지를 세로 비율로 잘라 쓴다 |
 | data[].button_without_link | boolean | `false` | 버튼 문구가 어느 언어에든 있는데 이동 주소가 없는지 — 그러면 사이트에 버튼이 보이지 않는다 |
 | data[].abilities | object | `{"can_update":true,"can_delete":true}` | 이 배너에 대한 `can_update`·`can_delete` |
+| data[].metrics | object | `{"impressions":120,"clicks":6,"ctr":5.0}` | 목록 기간(쿼리 `metrics_period`·`metrics_from`·`metrics_to`, 기본 최근 30일)의 노출·클릭 합과 클릭률(%, 소수 첫째 자리, 노출 0 이면 null) |
 | data[].thumbnail.device | string | `pc` | 기기(썸네일은 늘 `pc`) |
 | data[].thumbnail.url | string | `/api/plugins/sirsoft-hero_section/ima…` | 공개 이미지 주소(인증 불필요) |
 | data[].thumbnail.width | integer | `1920` | 올릴 때 잰 가로(px) — 권장 크기 안내·화면 밀림 방지에 쓴다 |
@@ -810,7 +811,46 @@ _본문 없음: `data` 는 `null` 이다. 배너와 PC·모바일 이미지 파�
 
 **설명**
 
-배너를 **영구 삭제**한다 — PC·모바일 이미지를 떼어 낸 뒤 배너를 지우고, 이어서 이미지 파일·행을 지운다(파일 삭제가 실패한 이미지는 임시 이미지로 남아 매일 정리 명령이 다시 지운다). 활동 로그는 남는다. 훅 before/after_delete 발행.
+배너를 **영구 삭제**한다 — PC·모바일 이미지를 떼어 낸 뒤 배너를 지우고, 이어서 이미지 파일·행을 지운다(파일 삭제가 실패한 이미지는 임시 이미지로 남아 매일 정리 명령이 다시 지운다). 그 배너의 노출·클릭 기록(일별 성과 행)도 함께 지운다(일괄 삭제도 같다). 활동 로그는 남는다. 훅 before/after_delete 발행.
+
+
+### GET /api/plugins/sirsoft-hero_section/admin/banners/{banner}/metrics
+<!-- @generated:start:api.plugins.sirsoft-hero_section.admin.banners.metrics -->
+- **라우트명**: `api.plugins.sirsoft-hero_section.admin.banners.metrics`
+- **컨트롤러**: `Plugins\Sirsoft\HeroSection\Http\Controllers\Admin\BannerMetricsController@show`
+- **인증/권한**: `auth:sanctum` + `permission:sirsoft-hero_section.banners.read`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| banner | path | integer | 예 | — | 배너 식별자 |
+| period | query | string | 아니오 | `7d`, `30d`, `90d`, `12m`, `all` | 기간 프리셋(사이트 날짜 기준, 오늘까지). 기본 `30d`. `12m` 은 365일, `all` 은 최대 3,660일 |
+| from · to | query | date | 아니오 | Y-m-d, `to` 는 `from` 이후 | 직접 지정 기간 — 주면 `period` 보다 우선(최대 3,660일) |
+| unit | query | string | 아니오 | `day`, `month` | 추이 단위. 기본 `day` |
+
+**응답 필드** (`data` 내부)
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| totals | object | `{"impressions":120,"clicks":6,"ctr":5.0}` | 기간 합계와 클릭률(%, 노출 0 이면 null) |
+| unit · from · to | string | `day` · `2026-10-30` · `2026-11-28` | 실제 단위와 기간 |
+| points[] | array | `[{"ts":"2026-11-28","impressions":4,"clicks":1,"partial":false}]` | 기간의 모든 칸(기록 없는 날·달은 0). 월 단위에서 달 전체가 기간에 들지 않으면 `partial: true` |
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-hero_section.banners.read`)이 없는 경우 |
+| 404 | Not Found | 배너가 없는 경우 |
+| 422 | Unprocessable Entity | 모르는 프리셋·단위, `to` 가 `from` 보다 앞섬, 직접 지정 기간이 3,660일 초과 (`errors` 에 필드별 메시지) |
+
+<!-- @generated:end -->
+
+**설명**
+
+배너 편집 화면의 성과 카드가 읽는다. 노출·클릭은 사용자 화면 슬라이더가 [track.md](track.md) 로 보고한 값을 배너 × 사이트 날짜로 더한 것이다. 목록 쿼리(`GET …/admin/banners`)도 같은 기간 규칙으로 `metrics_period`·`metrics_from`·`metrics_to` 를 받아 행마다 `metrics` 를 싣는다.
 
 
 ### GET /api/plugins/sirsoft-hero_section/admin/banners/{banner}

@@ -35,6 +35,7 @@ use Modules\Sirsoft\Ecommerce\Console\Commands\PruneTempCategoryImagesCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\PruneTempProductImagesCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\ReconcileMileageBalanceCommand;
 use Modules\Sirsoft\Ecommerce\Contracts\Catalog\CategoryDirectory;
+use Modules\Sirsoft\Ecommerce\Contracts\Catalog\OptionStock;
 use Modules\Sirsoft\Ecommerce\Contracts\Catalog\ProductDirectory;
 use Modules\Sirsoft\Ecommerce\Contracts\Catalog\ProductProvisioner;
 use Modules\Sirsoft\Ecommerce\Contracts\Currency\ExchangeRateGateway;
@@ -82,6 +83,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExportRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExtraFeeTemplateRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\MileageBalanceRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\MileageTransactionRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OptionStockAdjustmentRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderCancelOptionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderCancelRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderCashReceiptRepositoryInterface;
@@ -125,6 +127,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\ExportRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ExtraFeeTemplateRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\MileageBalanceRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\MileageTransactionRepository;
+use Modules\Sirsoft\Ecommerce\Repositories\OptionStockAdjustmentRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\OrderCancelOptionRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\OrderCancelRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\OrderCashReceiptRepository;
@@ -162,6 +165,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\UserAddressRepository;
 use Modules\Sirsoft\Ecommerce\Seo\EcommerceSitemapContributor;
 use Modules\Sirsoft\Ecommerce\Services\Bridge\EcommerceCategoryDirectory;
 use Modules\Sirsoft\Ecommerce\Services\Bridge\EcommerceExchangeRateGateway;
+use Modules\Sirsoft\Ecommerce\Services\Bridge\EcommerceOptionStock;
 use Modules\Sirsoft\Ecommerce\Services\Bridge\EcommercePaymentGatewayBridge;
 use Modules\Sirsoft\Ecommerce\Services\Bridge\EcommercePaymentSampleProvisioner;
 use Modules\Sirsoft\Ecommerce\Services\Bridge\EcommercePriceFormatter;
@@ -179,6 +183,7 @@ use Modules\Sirsoft\Ecommerce\Services\ProductImageService;
 use Modules\Sirsoft\Ecommerce\Services\ProductReviewImageService;
 use Modules\Sirsoft\Ecommerce\Services\ProductReviewService;
 use Modules\Sirsoft\Ecommerce\Services\ShippingPolicyResolver;
+use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeRecorder;
 use Modules\Sirsoft\Ecommerce\Support\CurrencySettingsCache;
 
 /**
@@ -271,7 +276,7 @@ class EcommerceServiceProvider extends BaseModuleServiceProvider
         OrderReturnRepositoryInterface::class => OrderReturnRepository::class,
         OrderReturnOptionRepositoryInterface::class => OrderReturnOptionRepository::class,
         OrderShippingRepositoryInterface::class => OrderShippingRepository::class,
-        // 결제사 플러그인 계약(PaymentGatewayBridge) 구현 전용 — 조회·잠금·갱신 
+        // 결제사 플러그인 계약(PaymentGatewayBridge) 구현 전용 — 조회·잠금·갱신
         PaymentGatewayRepositoryInterface::class => PaymentGatewayRepository::class,
         ProductInquiryRepositoryInterface::class => ProductInquiryRepository::class,
         ProductRepositoryInterface::class => ProductRepository::class,
@@ -299,6 +304,7 @@ class EcommerceServiceProvider extends BaseModuleServiceProvider
         MileageBalanceRepositoryInterface::class => MileageBalanceRepository::class,
         ExportRepositoryInterface::class => ExportRepository::class,
         ExportDownloadRepositoryInterface::class => ExportDownloadRepository::class,
+        OptionStockAdjustmentRepositoryInterface::class => OptionStockAdjustmentRepository::class,
     ];
 
     /**
@@ -362,12 +368,17 @@ class EcommerceServiceProvider extends BaseModuleServiceProvider
         $this->app->scoped(ExportTypeRegistry::class);
         $this->app->scoped(ExportFormatRegistry::class);
 
-        // 다른 확장에 공개하는 계약(module.json public_api) — 구현은 내부 서비스·저장소에 위임만 한다 
+        // 재고 변동 수집기 — 한 요청(작업) 안의 재고 쓰기를 묶어 stock.after_change 를 가장 바깥 작업 끝에 한 번 낸다.
+        // 열린 작업 묶음을 들고 있으므로 요청·작업 사이에서 공유하면 안 된다(scoped).
+        $this->app->scoped(StockChangeRecorder::class);
+
+        // 다른 확장에 공개하는 계약(module.json public_api) — 구현은 내부 서비스·저장소에 위임만 한다
         $this->app->bind(ProductDirectory::class, EcommerceProductDirectory::class);
         $this->app->bind(CategoryDirectory::class, EcommerceCategoryDirectory::class);
         $this->app->bind(ExchangeRateGateway::class, EcommerceExchangeRateGateway::class);
         $this->app->bind(PriceFormatter::class, EcommercePriceFormatter::class);
         $this->app->bind(ProductProvisioner::class, EcommerceProductProvisioner::class);
+        $this->app->bind(OptionStock::class, EcommerceOptionStock::class);
         $this->app->bind(PaymentSampleProvisioner::class, EcommercePaymentSampleProvisioner::class);
 
         // 결제사 플러그인 계약 — 전용 저장소(조회·잠금·갱신, $repositories 에 바인딩)를 거친다.

@@ -33,7 +33,17 @@ class IpAccessMatcherTest extends PureTestCase
             '전체 IPv4' => ['0.0.0.0/0', true],
             '호스트명' => ['admin.example.com', false],
             '범위 표기' => ['10.0.0.1-10.0.0.9', false],
-            '와일드카드' => ['192.168.*', false],
+            '와일드카드 짧게' => ['192.168.*', true],
+            '와일드카드 한 옥텟' => ['192.168.1.*', true],
+            '와일드카드 두 옥텟' => ['192.168.*.*', true],
+            '와일드카드 세 옥텟' => ['10.*.*.*', true],
+            '와일드카드 가운데' => ['10.*.2.3', false],
+            '와일드카드 전부' => ['*.*.*.*', false],
+            '와일드카드 별표 하나' => ['*', false],
+            '와일드카드 IPv6' => ['2001:db8::*', false],
+            '와일드카드 + CIDR' => ['10.1.*/16', false],
+            '와일드카드 옥텟 초과' => ['256.1.*', false],
+            '와일드카드 다섯 칸' => ['10.1.2.3.*', false],
             'IPv4 접두 초과' => ['10.0.0.0/33', false],
             'IPv6 접두 초과' => ['2001:db8::/129', false],
             '음수 접두' => ['10.0.0.0/-1', false],
@@ -46,9 +56,9 @@ class IpAccessMatcherTest extends PureTestCase
     }
 
     /**
-     * IP·CIDR 만 유효 항목으로 받습니다.
+     * IP·CIDR·IPv4 뒤쪽 옥텟 와일드카드만 유효 항목으로 받습니다.
      *
-     * 호스트명·범위·와일드카드는 매칭 규칙이 없어, 저장만 되고 아무도 통과시키지 못한다.
+     * 호스트명·범위·가운데 별표는 매칭 규칙이 없어, 저장만 되고 아무도 맞추지 못한다.
      *
      * @param  mixed  $entry  검사할 항목
      * @param  bool  $expected  기대 유효 여부
@@ -333,6 +343,81 @@ class IpAccessMatcherTest extends PureTestCase
             ...$security,
             'ip_restriction_rules' => [['pattern' => 'plugins/*', 'ips' => ['198.51.100.7']]],
         ]), '결제 콜백은 규칙에 걸려도 제외되어야 합니다.');
+    }
+
+    /**
+     * IPv4 와일드카드를 CIDR 로 바꿔 판정하고, 맞은 항목은 적힌 그대로 돌려줍니다.
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario entry_format=wildcard
+     *
+     * @effects wildcard_entries_become_cidr
+     */
+    public function test_wildcard_entries_become_cidr_and_matched_entry_keeps_original(): void
+    {
+        $this->assertSame('10.1.2.0/24', IpAccessMatcher::canonicalEntry('10.1.2.*'));
+        $this->assertSame('10.1.0.0/16', IpAccessMatcher::canonicalEntry('10.1.*.*'));
+        $this->assertSame('10.1.0.0/16', IpAccessMatcher::canonicalEntry('10.1.*'));
+        $this->assertSame('10.0.0.0/8', IpAccessMatcher::canonicalEntry('10.*.*.*'));
+        $this->assertSame('10.0.0.0/8', IpAccessMatcher::canonicalEntry(' 010.* '));
+
+        $this->assertTrue(IpAccessMatcher::ipMatches('10.1.2.77', ['10.1.2.*']));
+        $this->assertFalse(IpAccessMatcher::ipMatches('10.1.3.77', ['10.1.2.*']));
+        $this->assertTrue(IpAccessMatcher::ipMatches('::ffff:10.1.9.9', ['10.1.*']), 'mapped 주소도 와일드카드에 맞아야 합니다.');
+
+        $this->assertSame('10.20.*.*', IpAccessMatcher::matchedEntry('10.20.3.4', ['bad', '192.0.2.1', ' 10.20.*.* ']));
+        $this->assertNull(IpAccessMatcher::matchedEntry('10.21.3.4', ['10.20.*.*']));
+        $this->assertNull(IpAccessMatcher::matchedEntry(null, ['10.20.*.*']));
+        $this->assertNull(IpAccessMatcher::matchedEntry('not-ip', ['10.20.*.*']));
+        $this->assertNull(IpAccessMatcher::matchedEntry('10.20.3.4', 'not-array'));
+    }
+
+    /**
+     * 차단 목록은 허용 목록보다 먼저 적용되고, 외부 콜백 경로에는 적용하지 않습니다.
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario master_toggle=on|off, surface=core_admin_api|public_web|exempt_callback, blocked_list=contains_client
+     *
+     * @effects blocked_list_precedes_allow_lists
+     */
+    public function test_blocked_list_precedes_allow_lists_and_skips_callbacks(): void
+    {
+        $security = [
+            'ip_restriction_enabled' => true,
+            'admin_allowed_ips' => ['127.0.0.1'],
+            'blocked_ips' => ['127.0.0.0/8', '198.51.100.*'],
+            'ip_restriction_rules' => [['pattern' => '/shop/*', 'ips' => ['198.51.100.7']]],
+        ];
+
+        $this->assertSame(['axis' => 'blocked', 'pattern' => '127.0.0.0/8'], IpAccessMatcher::decide('127.0.0.1', 'api/admin/settings', $security), '관리자 허용 IP 에 있어도 차단이 먼저입니다.');
+        $this->assertSame(['axis' => 'blocked', 'pattern' => '198.51.100.*'], IpAccessMatcher::decide('198.51.100.7', 'shop/items', $security), '규칙 허용 IP 에 있어도 차단이 먼저입니다.');
+        $this->assertSame('blocked', IpAccessMatcher::decide('198.51.100.9', '', $security)['axis'] ?? null, '규칙이 없는 사용자 경로도 막습니다.');
+        $this->assertNull(IpAccessMatcher::decide('198.51.100.9', 'plugins/sirsoft-pay_kginicis/payment/close', $security), '외부 콜백은 차단 목록에서도 빠집니다.');
+        $this->assertNull(IpAccessMatcher::decide('198.51.100.9', 'api/plugins/sirsoft-message_bizppurio/webhook', $security));
+        $this->assertSame('blocked', IpAccessMatcher::decide('198.51.100.9', 'api/plugins/sirsoft-pay_kginicis/admin/orders', $security, ['api/plugins/*'])['axis'] ?? null, '관리자 영역은 제외 경로로 빠져나갈 수 없습니다.');
+        $this->assertNull(IpAccessMatcher::decide('192.0.2.1', '', $security), '차단 목록 밖·규칙 밖은 통과합니다.');
+
+        $security['ip_restriction_enabled'] = false;
+        $this->assertNull(IpAccessMatcher::decide('127.0.0.1', 'api/admin/settings', $security), '마스터 토글이 꺼지면 차단도 꺼집니다.');
+    }
+
+    /**
+     * 차단 목록 자리에 배열이 아닌 값이 있어도 예외로 알립니다.
+     *
+     * @return void 반환값 없음
+     *
+     * @effects malformed_lists_raise_for_caller_to_fail_open
+     */
+    public function test_malformed_blocked_list_raises_for_the_caller(): void
+    {
+        $this->expectException(\UnexpectedValueException::class);
+
+        IpAccessMatcher::decide('198.51.100.7', '', [
+            'ip_restriction_enabled' => true,
+            'blocked_ips' => '198.51.100.7',
+        ]);
     }
 
     /**

@@ -107,7 +107,7 @@ describe('통합검색의 품절 제외', () => {
   it('검색 API 주소에 실리고, 상품 탭에 체크가 있어 검색 조건을 지키며 첫 쪽으로 이동한다', () => {
     const search = loadJson('search/index.json');
     const source = search.data_sources.find((d: any) => d.id === 'searchResults');
-    expect(source.endpoint).toContain("&exclude_sold_out={{query?.exclude_sold_out ?? ''}}");
+    expect(source.params.exclude_sold_out).toBe("{{query?.exclude_sold_out ?? ''}}");
 
     const filters = loadJson('partials/search/_search_filters.json');
     const check = collect(filters, (n) => n.name === 'Checkbox' && n.props?.name === 'exclude_sold_out')[0];

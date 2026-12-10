@@ -1,0 +1,276 @@
+<?php
+
+namespace Tests\Feature\Extension;
+
+use App\Extension\TemplateManager;
+use App\Services\TemplateSettingsService;
+use App\Support\ExtensionStoragePath;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\File;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\Concerns\BuildsLayoutMergeFixtures;
+use Tests\TestCase;
+
+/**
+ * 템플릿 업데이트가 저장된 헤더 메뉴에 새 판의 기본 항목을 들인다 — 수용 기준 6개.
+ *
+ * 결함(수정 전): 설정 조회가 섹션 1단 키만 합쳐(`array_merge(기본값, 저장값)`) 메뉴처럼 배열 하나가 한 키인 값은
+ * 저장값이 기본값을 통째로 이겼다. 메뉴를 한 번이라도 저장한 사이트는 업데이트해도 새 판이 더한 메뉴 항목이 들어오지
+ * 않았다. 업데이트는 설정 캐시만 비우고 저장 파일을 건드리지 않았다.
+ *
+ * 실제 업데이트(`updateTemplate`)를 돌려 잰다 — 이전 판 기본 메뉴 `home, popular, shop, boards`, 운영자가 `boards` 를
+ * 앞으로 옮기고 `shop` 이름을 바꾸고 `popular` 를 지우고 링크를 더한 상태에서 새 판 `home, new, popular, shop,
+ * coupons, boards` 로 올린다. 스냅샷 도입 전에 설치된 사이트라 기준은 업데이트 백업에서 뜬다.
+ *
+ * @scenario-manifest tests/scenarios/extension-settings-three-way-merge.yaml
+ */
+class TemplateMenuSettingsMergeTest extends TestCase
+{
+    use BuildsLayoutMergeFixtures;
+    use DatabaseTransactions;
+
+    private const OLD = ['home', 'popular', 'shop', 'boards'];
+
+    private const NEW = ['home', 'new', 'popular', 'shop', 'coupons', 'boards'];
+
+    /**
+     * 픽스처 디스크 산출물을 정리합니다.
+     *
+     * @return void 반환값 없음
+     */
+    protected function tearDown(): void
+    {
+        $this->cleanupLayoutMergeFixtures();
+
+        parent::tearDown();
+    }
+
+    /**
+     * 메뉴 칸 하나를 가진 설정 선언.
+     *
+     * @param  list<string>  $kinds  기본 메뉴의 자동 항목 순서
+     * @param  list<string>  $autoKinds  선언된 자동 항목 종류
+     * @return array<string, mixed> 선언
+     */
+    private function declaration(array $kinds, array $autoKinds = self::NEW): array
+    {
+        return [
+            '_meta' => ['version' => '2.0.0', 'categories' => ['header']],
+            'sections' => ['header' => ['label' => '헤더']],
+            'defaults' => ['header' => [
+                'max_boards' => 5,
+                'menu' => array_map(fn (string $kind) => ['id' => $kind, 'kind' => $kind, 'label' => [], 'is_active' => true, 'visibility' => 'all', 'roles' => [], 'children' => []], $kinds),
+            ]],
+            'schema' => ['header' => [
+                'max_boards' => ['type' => 'integer', 'label' => '게시판 수'],
+                'menu' => ['type' => 'menu', 'label' => '메뉴', 'auto_items' => array_fill_keys($autoKinds, ['label' => '자동'])],
+            ]],
+            'frontend_schema' => ['header' => ['expose' => true]],
+        ];
+    }
+
+    /**
+     * 이전 판 템플릿을 설치된 상태로 만들고 운영자가 메뉴를 고쳐 저장한 상태까지 준비합니다.
+     *
+     * @return void 반환값 없음
+     */
+    private function installOldVersionWithOperatorMenu(): void
+    {
+        $this->makeFixtureTemplate(['home.json' => ['version' => '1.0.0', 'layout_name' => 'home', 'components' => []]]);
+        $this->writeFixtureTemplateManifest();
+        $this->fixturePaths[] = ExtensionStoragePath::template($this->fixtureTemplate);
+
+        $root = base_path("templates/{$this->fixtureTemplate}");
+        File::ensureDirectoryExists($root.'/config/settings');
+        File::put($root.'/config/settings/defaults.json', json_encode($this->declaration(self::OLD, self::OLD), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+
+        $service = app()->make(TemplateSettingsService::class);
+        $this->assertTrue($service->save($this->fixtureTemplate, ['header' => ['max_boards' => 7, 'menu' => [
+            ['id' => 'boards', 'kind' => 'boards'],
+            ['id' => 'shop', 'kind' => 'shop', 'label' => ['ko' => '장터'], 'visibility' => 'roles', 'roles' => ['vip']],
+            ['id' => 'ext1', 'kind' => 'link', 'label' => ['ko' => '외부'], 'url' => 'https://example.com', 'new_tab' => true],
+            ['id' => 'home', 'kind' => 'home'],
+        ]]]));
+    }
+
+    /**
+     * 새 판을 번들 디렉토리에 둡니다 — 매니페스트 버전과 설정 기본값만 다르다.
+     *
+     * @param  string  $version  새 판 번호
+     * @param  list<string>  $kinds  새 판 기본 메뉴
+     * @return void 반환값 없음
+     */
+    private function stageBundledVersion(string $version, array $kinds = self::NEW): void
+    {
+        $bundled = base_path("templates/_bundled/{$this->fixtureTemplate}");
+        $this->fixturePaths[] = $bundled;
+        File::deleteDirectory($bundled);
+        File::copyDirectory(base_path("templates/{$this->fixtureTemplate}"), $bundled);
+
+        $manifest = json_decode(File::get("{$bundled}/template.json"), true);
+        $manifest['version'] = $version;
+        File::put("{$bundled}/template.json", json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+        File::put("{$bundled}/config/settings/defaults.json", json_encode($this->declaration($kinds), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
+     * 실제 업데이트를 실행합니다.
+     *
+     * @param  string  $strategy  레이아웃 처리 방식 (`keep`|`overwrite`)
+     * @return array<string, mixed> 업데이트 결과
+     */
+    private function runUpdate(string $strategy = 'keep'): array
+    {
+        $manager = app(TemplateManager::class);
+        $manager->loadTemplates();
+
+        return $manager->updateTemplate($this->fixtureTemplate, true, null, $strategy, 'bundled');
+    }
+
+    /**
+     * 저장된 메뉴를 읽습니다.
+     *
+     * @return list<array<string, mixed>> 메뉴 항목
+     */
+    private function storedMenu(): array
+    {
+        $path = ExtensionStoragePath::template($this->fixtureTemplate, 'settings').'/header.json';
+
+        return json_decode(File::get($path), true)['menu'];
+    }
+
+    /**
+     * 레이아웃 처리 방식.
+     *
+     * @return array<string, array{0: string}> 방식 이름 => [방식]
+     */
+    public static function strategies(): array
+    {
+        return ['수정 유지' => ['keep'], '모두 교체' => ['overwrite']];
+    }
+
+    /**
+     * 수용 기준 ①③④ — 저장된 메뉴의 선언된 자리에 새 자동 항목이 한 건씩 들어오고, 운영자가 바꾼 이름·순서·보이는
+     * 대상은 그대로이며, 레이아웃 처리 방식이 달라도 결과가 같다.
+     *
+     * @scenario source=template, path=update_backup_base
+     *
+     * @effects new_auto_item_enters_saved_menu_at_declared_place, operator_label_order_visibility_survive, layout_strategy_does_not_change_settings_result
+     *
+     * @param  string  $strategy  레이아웃 처리 방식
+     * @return void 반환값 없음
+     */
+    #[DataProvider('strategies')]
+    public function test_new_items_enter_saved_menu_and_operator_edits_survive(string $strategy): void
+    {
+        $this->installOldVersionWithOperatorMenu();
+        $this->stageBundledVersion('1.1.0');
+
+        $result = $this->runUpdate($strategy);
+
+        $this->assertTrue($result['success']);
+        $menu = $this->storedMenu();
+
+        // coupons 는 앞 이웃 shop 뒤, new 는 앞 이웃 home 뒤 — 운영자 순서(boards 먼저)는 그대로다
+        $this->assertSame(['boards', 'shop', 'coupons', 'ext1', 'home', 'new'], array_column($menu, 'id'));
+        $this->assertSame(1, count(array_filter($menu, fn (array $item) => $item['kind'] === 'new')));
+        $this->assertSame(1, count(array_filter($menu, fn (array $item) => $item['kind'] === 'coupons')));
+
+        $shop = $menu[1];
+        $this->assertSame(['ko' => '장터'], $shop['label']);
+        $this->assertSame('roles', $shop['visibility']);
+        $this->assertSame(['vip'], $shop['roles']);
+        $this->assertSame('https://example.com', $menu[3]['url']);
+        $this->assertTrue($menu[3]['new_tab']);
+
+        $stored = json_decode(File::get(ExtensionStoragePath::template($this->fixtureTemplate, 'settings').'/header.json'), true);
+        $this->assertSame(7, $stored['max_boards'], '운영자가 바꾼 다른 칸도 그대로다');
+
+        $this->assertSame(2, $result['settings_sync']['applied_count']);
+        $this->assertSame(0, $result['settings_sync']['kept_no_base_count']);
+        $this->assertSame(
+            ['header.menu[kind=new]', 'header.menu[kind=coupons]'],
+            array_column($result['settings_sync']['entries'][0]['applied'], 'path')
+        );
+    }
+
+    /**
+     * 수용 기준 ②⑥ — 운영자가 지운 항목은 업데이트를 세 번 거듭해도 돌아오지 않고, 다시 돌려도 항목이 겹치지 않는다.
+     *
+     * @scenario source=template, path=rerun
+     *
+     * @effects removed_item_never_returns, rerun_changes_nothing
+     *
+     * @return void 반환값 없음
+     */
+    public function test_removed_item_never_returns_across_repeated_updates(): void
+    {
+        $this->installOldVersionWithOperatorMenu();
+
+        $counts = [];
+        foreach (['1.1.0', '1.2.0', '1.3.0'] as $version) {
+            $this->stageBundledVersion($version);
+            $result = $this->runUpdate();
+            $counts[] = $result['settings_sync']['applied_count'];
+
+            $kinds = array_column($this->storedMenu(), 'kind');
+            $this->assertNotContains('popular', $kinds, "{$version}: 지운 항목이 돌아오지 않는다");
+            $this->assertSame(1, array_count_values($kinds)['new'], "{$version}: new 는 하나다");
+            $this->assertSame(1, array_count_values($kinds)['coupons'], "{$version}: coupons 는 하나다");
+            $this->assertCount(6, $kinds);
+        }
+
+        $this->assertSame([2, 0, 0], $counts, '첫 업데이트만 반영하고 그 뒤는 반영할 것이 없다');
+    }
+
+    /**
+     * 운영자가 새 자동 항목을 이미 하위 메뉴에 넣어 뒀으면 다시 끼우지 않는다 — 자동 항목은 메뉴 전체에 한 번이다.
+     *
+     * @scenario source=template, path=update_backup_base
+     *
+     * @effects new_auto_item_enters_saved_menu_at_declared_place
+     *
+     * @return void 반환값 없음
+     */
+    public function test_auto_item_already_placed_by_operator_is_not_inserted_again(): void
+    {
+        $this->installOldVersionWithOperatorMenu();
+
+        // 이전 판 선언이 new 를 자동 항목으로 이미 허용하던 사이트 — 운영자가 링크 아래에 넣어 뒀다
+        $path = ExtensionStoragePath::template($this->fixtureTemplate, 'settings').'/header.json';
+        $stored = json_decode(File::get($path), true);
+        $stored['menu'][2]['children'] = [['id' => 'mynew', 'kind' => 'new', 'label' => [], 'is_active' => true, 'visibility' => 'all', 'roles' => [], 'children' => []]];
+        File::put($path, json_encode($stored));
+        File::put(
+            base_path("templates/{$this->fixtureTemplate}/config/settings/defaults.json"),
+            json_encode($this->declaration(self::OLD, self::NEW))
+        );
+
+        $this->stageBundledVersion('1.1.0');
+        $result = $this->runUpdate();
+
+        $menu = $this->storedMenu();
+        $this->assertSame(['boards', 'shop', 'coupons', 'ext1', 'home'], array_column($menu, 'id'));
+        $this->assertSame('new', $menu[3]['children'][0]['kind']);
+        $this->assertSame(1, $result['settings_sync']['applied_count']);
+    }
+
+    /**
+     * 수용 기준 ⑤ — 기본 사용자 템플릿에는 PHP 파일이 없다(병합은 코어가 선언만 보고 한다).
+     *
+     * @scenario source=template, path=update_snapshot_base
+     *
+     * @effects template_ships_no_php
+     *
+     * @return void 반환값 없음
+     */
+    public function test_bundled_user_template_ships_no_php(): void
+    {
+        $php = array_filter(
+            File::allFiles(base_path('templates/_bundled/sirsoft-basic')),
+            fn (\SplFileInfo $file) => $file->getExtension() === 'php' && ! str_contains($file->getPathname(), 'node_modules')
+        );
+
+        $this->assertSame([], array_values(array_map(fn (\SplFileInfo $file) => $file->getFilename(), $php)));
+    }
+}

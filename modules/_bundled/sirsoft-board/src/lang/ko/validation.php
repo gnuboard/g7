@@ -133,6 +133,25 @@ return [
         'min' => '최대 파일 개수는 최소 :min개 이상이어야 합니다.',
         'max' => '최대 파일 개수는 :max개를 초과할 수 없습니다.',
     ],
+    'link_count' => [
+        'integer' => '링크 개수는 숫자로 입력해 주세요.',
+        'min' => '링크 개수는 최소 :min개 이상이어야 합니다.',
+        'max' => '링크 개수는 :max개를 넘을 수 없습니다.',
+    ],
+    'links' => [
+        'array' => '링크 형식이 올바르지 않습니다.',
+        'max' => '링크는 :max개까지 넣을 수 있습니다.',
+        'url_required' => '링크 주소를 입력해 주세요.',
+        'url_invalid' => 'http 나 https 로 시작하는 올바른 주소를 입력해 주세요.',
+        'url_max' => '링크 주소는 :max자를 넘을 수 없습니다.',
+        'title_max' => '링크 표시 이름은 :max자를 넘을 수 없습니다.',
+        'title_invalid' => '링크 표시 이름은 글자로 입력해 주세요.',
+    ],
+    'attachment_descriptions' => [
+        'array' => '파일 설명 형식이 올바르지 않습니다.',
+        'max' => '파일 설명은 :max자를 넘을 수 없습니다.',
+        'invalid' => '파일 설명은 글자로 입력해 주세요.',
+    ],
     'allowed_extensions' => [
         'min' => '허용 파일 확장자를 최소 1개 이상 입력해야 합니다.',
     ],
@@ -318,7 +337,64 @@ return [
     ],
 
     // 필드 속성명 (attributes)
+    // 새글 모음·RSS 설정 칸 이름 — 검증 문구에 필드 키가 노출되지 않게 요청마다 명시 참조한다
+    // (게시판 설정 라벨 묶음은 동적 조회라 정적 검사가 따라가지 못한다)
+    'new_rss_attributes' => [
+        'new_secret_visibility' => '새글 모음 비밀글 표시',
+        'new_retention_days' => '새글 모음 보존 기간',
+        'use_rss' => 'RSS 피드 사용',
+        'rss_include_content' => 'RSS 본문 포함',
+        'rss_item_count' => 'RSS 항목 수',
+        'rss_content_length' => 'RSS 본문 길이',
+        'rss_cache_ttl' => 'RSS 캐시 수명',
+        'rss_feed_limit_total' => '통합 RSS 항목 상한',
+    ],
+
+    // 게시판 설정 소항목 — 게시판 등록·수정·기본값·일괄 적용 네 요청이 같은 라벨을 쓴다
+    'board_option_attributes' => [
+        'comment_lock_modify_count' => '댓글 수 수정 잠금',
+        'comment_lock_delete_count' => '댓글 수 삭제 잠금',
+        'reply_order' => '답변 순서',
+        'use_list_view' => '글 보기 아래 목록',
+        'use_signature' => '글쓴이 서명 보이기',
+        'content_tail' => '게시판 하단 내용',
+        'use_ip_view' => '글쓴이 IP 보이기',
+        'ip_view_mask_octets' => 'IP 가릴 자리 수',
+        'ip_view_targets' => 'IP 를 보여 줄 자리',
+        'use_search' => '사이트 통합검색 포함',
+        'allow_post_template_choice' => '회원 양식 고르기 허용',
+        // 복사 폼이 되돌려 보내는 원본 게시판 번호 (양식 복제용)
+        'copy_from_board_id' => '복사할 원본 게시판',
+    ],
+
+    // 게시판 양식
+    'post_template' => [
+        'max' => '양식은 게시판마다 최대 :max개까지 만들 수 있습니다.',
+    ],
+
+    'post_template_attributes' => [
+        'name' => '양식 이름',
+        'content' => '양식 내용',
+        'content_mode' => '양식 형태',
+        'is_default' => '기본 양식',
+        'is_active' => '사용 여부',
+        'sort_order' => '표시 순서',
+    ],
+
     'attributes' => [
+        // 새글 모음 목록·골라 지우기 질의 칸
+        'board_new' => [
+            'view' => '구분',
+            'board' => '게시판',
+            'user' => '작성자',
+            'from' => '시작일',
+            'to' => '종료일',
+            'page' => '페이지',
+            'per_page' => '페이지 크기',
+            'items' => '선택 항목',
+            'item_type' => '항목 구분',
+            'item_id' => '항목 번호',
+        ],
         'content_media' => [
             'file' => '본문 미디어 파일',
             'temp_key' => '임시 키',
@@ -401,6 +477,30 @@ return [
             'basic_defaults.notify_admin_on_post' => '게시글 작성 시 관리자 알림',
             'basic_defaults.notify_author' => '작성자 알림',
             'basic_defaults.new_display_hours' => '신규 표시 시간',
+            'basic_defaults.new_secret_visibility' => '새글 모음 비밀글 표시',
+            'basic_defaults.new_retention_days' => '새글 모음 보존 기간',
+            'basic_defaults.use_rss' => 'RSS 피드 사용',
+            'basic_defaults.rss_include_content' => 'RSS 본문 포함',
+            'basic_defaults.rss_item_count' => 'RSS 항목 수',
+            'basic_defaults.rss_content_length' => 'RSS 본문 길이',
+            'basic_defaults.rss_cache_ttl' => 'RSS 캐시 수명',
+            'basic_defaults.rss_feed_limit_total' => '통합 RSS 항목 상한',
+            // 게시판 설정 소항목 — 공용 라벨 묶음(board_option_attributes)과 같은 글자
+            'basic_defaults.comment_lock_modify_count' => '댓글 수 수정 잠금',
+            'basic_defaults.comment_lock_delete_count' => '댓글 수 삭제 잠금',
+            'basic_defaults.reply_order' => '답변 순서',
+            'basic_defaults.use_list_view' => '글 보기 아래 목록',
+            'basic_defaults.use_signature' => '글쓴이 서명 보이기',
+            'basic_defaults.content_tail' => '게시판 하단 내용',
+            'basic_defaults.use_ip_view' => '글쓴이 IP 보이기',
+            'basic_defaults.ip_view_mask_octets' => 'IP 가릴 자리 수',
+            'basic_defaults.ip_view_targets' => 'IP 를 보여 줄 자리',
+            'basic_defaults.use_search' => '사이트 통합검색 포함',
+            'basic_defaults.allow_post_template_choice' => '회원 양식 고르기 허용',
+            'basic_defaults.show_download_count' => '다운로드 횟수 표시',
+            'basic_defaults.use_file_description' => '파일 설명 사용',
+            'basic_defaults.use_link' => '링크 사용',
+            'basic_defaults.link_count' => '링크 개수',
             'basic_defaults.default_board_permissions' => '기본 게시판 권한',
             // report_policy
             'report_policy.auto_hide_threshold' => '자동 숨김 신고 수',
@@ -417,6 +517,7 @@ return [
             'spam_security.comment_cooldown_seconds' => '댓글 작성 쿨다운(초)',
             'spam_security.report_cooldown_seconds' => '신고 쿨다운(초)',
             'spam_security.view_count_cache_ttl' => '조회수 캐시 유효시간(초)',
+            'spam_security.link_download_dedupe_minutes' => '링크 클릭·다운로드 중복 방지 시간(분)',
             // 묶음·나머지 칸 — 대체 문구에 필드 키가 보이지 않게 화면 이름을 쓴다
             '_tab' => '설정 탭',
             'basic_defaults' => '게시판 설정',
@@ -463,6 +564,10 @@ return [
             'parent_id' => '원글',
             'files' => '첨부파일',
             'file' => '첨부파일',
+            'links' => '링크',
+            'link_url' => '링크 주소',
+            'link_title' => '링크 표시 이름',
+            'attachment_descriptions' => '파일 설명',
         ],
         'comment' => [
             'content' => '댓글 내용',
@@ -532,6 +637,10 @@ return [
             'override_values.max_file_size' => '최대 파일 크기',
             'override_values.max_file_count' => '최대 파일 개수',
             'override_values.new_display_hours' => '신규 표시 시간',
+            'override_values.link_count' => '링크 개수',
+            'override_values.use_link' => '링크 사용',
+            'override_values.show_download_count' => '다운로드 횟수 표시',
+            'override_values.use_file_description' => '파일 설명 사용',
 
             // attachment_settings
             'attachment_settings.purge_enabled' => '삭제 첨부 영구 정리',
@@ -694,6 +803,7 @@ return [
             'write' => '게시글 작성',
             'read-secret' => '비밀글 조회',
             'write-notice' => '공지 등록',
+            'write-link' => '링크 입력',
         ],
         'comments' => [
             'read' => '댓글 조회',
@@ -869,6 +979,8 @@ return [
         'filters.*.operator' => '검색 방식',
         'board_id' => '게시판',
         'board_slug' => '게시판',
+        'boards' => '게시판',
+        'group' => '게시판별 묶기',
         'user_uuid' => '회원',
         'post_id' => '게시글',
         'parent_id' => '원글',

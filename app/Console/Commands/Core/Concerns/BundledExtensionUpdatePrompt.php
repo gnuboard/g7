@@ -4,6 +4,7 @@ namespace App\Console\Commands\Core\Concerns;
 
 use App\Console\Commands\Core\ExecuteBundledUpdatesCommand;
 use App\Console\Commands\Traits\RendersLayoutSyncResult;
+use App\Console\Commands\Traits\RendersSettingsSyncResult;
 use App\Exceptions\ExtensionOperationLockUnavailableException;
 use App\Extension\ModuleManager;
 use App\Extension\PluginManager;
@@ -44,6 +45,7 @@ use Illuminate\Support\Str;
 trait BundledExtensionUpdatePrompt
 {
     use RendersLayoutSyncResult;
+    use RendersSettingsSyncResult;
 
     /**
      * 자식 프로세스에 넘길 번들 업데이트 매니페스트의 위치 (`storage/` 기준 상대 경로).
@@ -617,6 +619,7 @@ trait BundledExtensionUpdatePrompt
                     ? $moduleManager->updateModule($id, true, null, VendorMode::Auto, $strategy, null, 'bundled')
                     : $pluginManager->updatePlugin($id, true, null, VendorMode::Auto, $strategy, null, 'bundled');
                 $this->lineLayoutSyncSummary($result);
+                $this->lineSettingsSyncSummary($result);
                 $this->renderDependencyWarnings($result, '  ');
                 $success++;
             } catch (ExtensionOperationLockUnavailableException $e) {
@@ -641,6 +644,7 @@ trait BundledExtensionUpdatePrompt
             try {
                 $result = $templateManager->updateTemplate($id, true, null, $strategy, 'bundled');
                 $this->lineLayoutSyncSummary($result);
+                $this->lineSettingsSyncSummary($result);
                 $this->renderDependencyWarnings($result, '  ');
                 $success++;
             } catch (ExtensionOperationLockUnavailableException $e) {

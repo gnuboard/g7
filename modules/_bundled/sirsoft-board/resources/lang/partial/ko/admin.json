@@ -206,6 +206,22 @@
         "channels_label": "알림 채널",
         "channel_mail": "이메일",
         "channel_database": "사이트 알림"
+      },
+      "use_link": {
+        "label": "링크 사용",
+        "description": "글쓰기에 링크 칸을 둡니다. 입력 권한은 권한 탭 「링크 입력」에서 정합니다."
+      },
+      "link_count": {
+        "label": "링크 개수",
+        "hint": "{{min}}~{{max}}개"
+      },
+      "show_download_count": {
+        "label": "다운로드 횟수 표시",
+        "description": "글 보기의 첨부 파일 옆에 받은 횟수를 보입니다."
+      },
+      "use_file_description": {
+        "label": "파일 설명 사용",
+        "description": "첨부 파일마다 짧은 설명을 쓸 수 있습니다."
       }
     },
     "placeholders": {
@@ -688,7 +704,10 @@
         "error": "신고 접수에 실패했습니다.",
         "report_target": "신고 대상: ",
         "comment_by_author": "{{author}}님의 댓글"
-      }
+      },
+      "download_count": "다운로드 {{count}}",
+      "links": "링크 ({{count}})",
+      "link_click_count": "클릭 {{count}}"
     },
     "form": {
       "description": "게시글을 작성하거나 수정합니다",
@@ -733,7 +752,13 @@
       "post_content": "게시글 내용",
       "parent_post_info": "원글 정보",
       "edit_title": "글 수정",
-      "create_title": "글 작성"
+      "create_title": "글 작성",
+      "links": "링크",
+      "link_url_label": "링크 {{n}} 주소",
+      "link_title_label": "링크 {{n}} 표시 이름",
+      "link_url_placeholder": "https://",
+      "link_title_placeholder": "표시 이름 (선택)",
+      "attachment_description_placeholder": "파일 설명 (선택)"
     },
     "messages": {
       "create_success": "게시글이 성공적으로 작성되었습니다",
@@ -983,8 +1008,18 @@
         "use_file_upload": "ON으로 설정해야 새 게시판에 파일 첨부 기능이 적용됩니다.",
         "max_file_size": "업로드 가능한 최대 파일 크기입니다 (MB 단위)",
         "max_file_count": "게시글당 첨부 가능한 최대 파일 수입니다",
-        "allowed_extensions": "빈 값일 경우 모든 확장자가 허용됩니다"
-      }
+        "allowed_extensions": "빈 값일 경우 모든 확장자가 허용됩니다",
+        "use_link": "ON 으로 설정하면 새 게시판의 글쓰기에 링크 칸이 생깁니다.",
+        "link_count": "새 게시판의 글 하나에 넣을 수 있는 링크 수 ({{min}}~{{max}}개)",
+        "show_download_count": "ON 으로 설정하면 새 게시판의 글 보기에 첨부 다운로드 횟수가 보입니다.",
+        "use_file_description": "ON 으로 설정하면 새 게시판에서 첨부 파일마다 설명을 쓸 수 있습니다."
+      },
+      "use_link": "링크 사용",
+      "link_count": "링크 개수",
+      "show_download_count": "다운로드 횟수 표시",
+      "use_file_description": "파일 설명 사용",
+      "link_download_dedupe_minutes": "링크 클릭·다운로드 중복 방지 시간(분)",
+      "link_download_dedupe_minutes_hint": "같은 사람이 같은 링크나 첨부를 이 시간 안에 다시 눌러도 한 번만 셉니다. {{min}}~{{max}}분, 기본 30분입니다. 조회수 기준과는 따로입니다."
     },
     "options": {
       "date_display_format": {
@@ -1057,7 +1092,8 @@
         "comments.write": "댓글 작성/수정/삭제",
         "attachments.upload": "파일 업로드/삭제",
         "attachments.download": "파일 다운로드",
-        "manager": "게시판 관리"
+        "manager": "게시판 관리",
+        "posts.write-link": "링크 입력"
       }
     },
     "notification_channels": {
@@ -1135,7 +1171,11 @@
         "notify_author": "작성자 알림",
         "new_display_hours": "새글 표시 시간",
         "default_board_permissions": "기본 권한",
-        "manager": "게시판 관리"
+        "manager": "게시판 관리",
+        "use_link": "링크 사용",
+        "link_count": "링크 개수",
+        "show_download_count": "다운로드 횟수 표시",
+        "use_file_description": "파일 설명 사용"
       }
     },
     "notification_definitions": {

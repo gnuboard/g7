@@ -52,6 +52,16 @@ export interface HtmlContentProps {
   text?: string;
 
   /**
+   * 회원이 쓴 본문(게시판 글·답글·리뷰 등)의 링크 rel 을 다시 정한다 (isHtml=true일 때만 사용)
+   * - 다른 호스트의 http(s) 링크: 작성자가 적은 rel 을 덮어 `noopener noreferrer nofollow ugc`
+   * - 같은 호스트·상대 주소(그 밖의 스킴 포함): 작성자 rel 을 지운다. 단 `target="_blank"` 면 `noopener noreferrer`
+   * 같은 호스트 판정은 `window.location.host`. 운영자가 쓴 본문(페이지·상품 상세·약관)에는 켜지 않는다 — 사이트 자체 링크까지
+   * nofollow 가 붙는다. 봇 화면 짝은 HtmlSanitizer::sanitizeContent 의 ugcLinks 다.
+   * @default false (종전 동작: 외부 http(s) 링크에 rel 이 없을 때만 `noopener noreferrer`)
+   */
+  ugcLinks?: boolean;
+
+  /**
    * DOM id 속성 (레이아웃 편집기 코어 일괄 ID)
    */
   id?: string;
@@ -92,6 +102,42 @@ const DEFAULT_PURIFY_CONFIG: any = {
   ADD_ATTR: ['target'],
 };
 
+/** 회원 작성 본문의 외부 링크 rel — 작성자가 적은 값(`opener` 등)은 따르지 않는다 */
+const UGC_EXTERNAL_REL = 'noopener noreferrer nofollow ugc';
+
+/**
+ * 회원 작성 본문 링크의 rel 을 다시 정합니다 (`ugcLinks`).
+ *
+ * 주소는 지금 화면 주소를 기준으로 풀어 판정한다 — 상대 주소는 같은 호스트, `//다른호스트`·`/\다른호스트` 처럼 브라우저가
+ * 다른 호스트로 여는 주소는 다른 호스트다. 풀 수 없는 주소와 http(s) 가 아닌 스킴(mailto 등)은 같은 호스트 쪽 규칙을 따른다.
+ *
+ * @param holder 정화가 끝난 본문 그릇
+ * @param currentHost 같은 호스트로 볼 호스트(포트 포함) — 기본 `window.location.host`
+ * @return 반환값 없음
+ */
+function applyUgcLinkRel(holder: ParentNode, currentHost: string = window.location.host): void {
+  holder.querySelectorAll('a[href]').forEach((anchor) => {
+    const href = (anchor.getAttribute('href') ?? '').trim();
+    let external = false;
+    try {
+      const url = new URL(href, window.location.href);
+      external = (url.protocol === 'http:' || url.protocol === 'https:') && url.host !== currentHost;
+    } catch {
+      external = false;
+    }
+
+    if (external) {
+      anchor.setAttribute('rel', UGC_EXTERNAL_REL);
+      return;
+    }
+    if ((anchor.getAttribute('target') ?? '').toLowerCase() === '_blank') {
+      anchor.setAttribute('rel', 'noopener noreferrer');
+      return;
+    }
+    anchor.removeAttribute('rel');
+  });
+}
+
 /**
  * HtmlContent 콘텐츠 렌더링 컴포넌트
  *
@@ -128,6 +174,7 @@ export const HtmlContent: React.FC<HtmlContentProps> = ({
   className = '',
   purifyConfig,
   imageSizes,
+  ugcLinks = false,
   id,
   editorAttrs,
 }) => {
@@ -204,13 +251,18 @@ export const HtmlContent: React.FC<HtmlContentProps> = ({
       holder.appendChild(fragment);
     }
 
-    // target="_blank" 링크에 rel 속성 추가 (보안) — 외부(http·https) 링크에 rel 이 없을 때만
-    holder.querySelectorAll('a[href]').forEach((anchor) => {
-      const href = anchor.getAttribute('href') ?? '';
-      if ((href.startsWith('http://') || href.startsWith('https://')) && !anchor.hasAttribute('rel')) {
-        anchor.setAttribute('rel', 'noopener noreferrer');
-      }
-    });
+    if (ugcLinks) {
+      // 회원 작성 본문 — 모든 링크의 rel 을 다시 정한다(작성자 rel 무시, 외부는 nofollow ugc)
+      applyUgcLinkRel(holder);
+    } else {
+      // target="_blank" 링크에 rel 속성 추가 (보안) — 외부(http·https) 링크에 rel 이 없을 때만
+      holder.querySelectorAll('a[href]').forEach((anchor) => {
+        const href = anchor.getAttribute('href') ?? '';
+        if ((href.startsWith('http://') || href.startsWith('https://')) && !anchor.hasAttribute('rel')) {
+          anchor.setAttribute('rel', 'noopener noreferrer');
+        }
+      });
+    }
 
     // 정화 뒤 이미지 표시 처리 — 썸네일·srcset·지연 로딩, 링크 밖 이미지의 확대 보기 표식(저장 본문은 그대로).
     // 봇 화면 짝은 HtmlSanitizer::sanitizeContent 다.
@@ -222,7 +274,7 @@ export const HtmlContent: React.FC<HtmlContentProps> = ({
 
     // 직렬화는 그 그릇에서 한 번만 한다
     return holder.innerHTML;
-  }, [actualContent, isEmpty, isHtml, purifyConfig, imageSizes, zoomable]);
+  }, [actualContent, isEmpty, isHtml, purifyConfig, imageSizes, zoomable, ugcLinks]);
 
   // innerHTML 객체를 본문이 바뀔 때만 새로 만든다. React 19 는 dangerouslySetInnerHTML 을 객체 동일성으로 비교해, 렌더마다
   // 새 객체를 주면 같은 문자열이어도 innerHTML 을 다시 쓴다 — 확대 보기를 열고 닫는 상태 변화만으로 본문 이미지 요소가

@@ -8,11 +8,13 @@ use App\Enums\SitemapChangeFreq;
 use App\Jobs\GenerateSitemapJob;
 use App\Seo\Contracts\SeoCacheManagerInterface;
 use App\Seo\SitemapIndexer;
+use App\Support\GuestRoleResolver;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Support\BoardScreenUrl;
+use Modules\Sirsoft\Board\Support\BoardSitemapVisibility;
 
 /**
  * 게시글 변경 시 SEO 캐시 무효화 리스너
@@ -119,6 +121,20 @@ class SeoBoardCacheListener implements HookListenerInterface
             // 회원의 이름, 닉네임, 표시 이름 종류, 표시용 항목 값이 바뀌면 그 회원의 글과 댓글이 실린 화면의 작성자가 달라진다
             'core.user.display_name_changed' => [
                 'method' => 'onUserDisplayNameChanged',
+                'priority' => 20,
+                'sync' => true,
+            ],
+            // 게시판 읽기 권한은 게시판 수정 화면이 아니라 코어 역할 화면에서 바뀐다 — 이 훅을
+            // 구독하지 않으면 비공개로 바꾼 게시판의 URL 이 사이트맵에 그대로 굳는다.
+            'core.role.after_sync_permissions' => [
+                'method' => 'onRolePermissionsSynced',
+                'priority' => 20,
+                'sync' => true,
+            ],
+            // 게시판 쪽(게시판 수정 화면·일괄 적용)에서 글 읽기 권한의 역할이 바뀌었을 때. 일괄 적용은 게시판 행을
+            // 저장하지 않아 `board.after_update` 가 나지 않는다 — 이 훅이 없으면 게시판 주소가 사이트맵에 남는다.
+            'sirsoft-board.permissions.read_roles_changed' => [
+                'method' => 'onBoardReadRolesChanged',
                 'priority' => 20,
                 'sync' => true,
             ],
@@ -417,7 +433,10 @@ class SeoBoardCacheListener implements HookListenerInterface
                 && ($post->status ?? null) === PostStatus::Published
                 && ! (bool) ($post->is_secret ?? false)
                 && (bool) g7_module_settings('sirsoft-board', 'seo.seo_post_detail', true)
-                && $this->isBoardActive((string) $slug);
+                && $this->isBoardActive((string) $slug)
+                // 비회원이 읽을 수 없는 게시판의 글은 사이트맵에 싣지 않는다.
+                // 이 리스너는 관리자가 로그인한 요청 안에서 도므로 비회원 고정 판정을 써야 한다.
+                && BoardSitemapVisibility::readableByGuest((string) $slug);
 
             if ($visible) {
                 $indexer->indexResource('board_post', $post->id, 'sirsoft-board', [[
@@ -435,6 +454,97 @@ class SeoBoardCacheListener implements HookListenerInterface
             Log::warning('[SEO] Board post sitemap index sync failed', [
                 'error' => $e->getMessage(),
                 'post_id' => is_object($post) ? ($post->id ?? null) : null,
+            ]);
+        }
+    }
+
+    /**
+     * 역할 권한이 바뀌면 게시판 읽기 권한이 달라진 게시판의 사이트맵 색인을 다시 평가합니다.
+     *
+     * 사이트맵 판정은 비회원 기준이므로(S13) 비회원 역할의 `sirsoft-board.*.posts.read` 가
+     * 붙거나 떨어진 게시판만 다시 본다 — 역할 이름 변경 같은 무관한 수정에 전수 재평가를 걸지 않는다.
+     * 여기서는 게시판 행 하나만 맞추고(저비용·동기), 그 게시판 글의 대량 재색인은
+     * {@see SeoBoardRegenerateListener::onRolePermissionsSynced()}(큐)가 맡는다 — 게시판
+     * 활성·비활성 전환과 같은 분담이다.
+     *
+     * @param  mixed  ...$args  훅 인자 (첫 번째: Role, 두 번째: 이전 권한 식별자, 세 번째: 이후 권한 식별자)
+     * @return void 반환값 없음
+     */
+    public function onRolePermissionsSynced(...$args): void
+    {
+        $role = $args[0] ?? null;
+        $previous = is_array($args[1] ?? null) ? $args[1] : [];
+        $current = is_array($args[2] ?? null) ? $args[2] : [];
+
+        if (! is_object($role) || ($role->identifier ?? null) !== 'guest') {
+            return;
+        }
+
+        $changed = array_merge(array_diff($previous, $current), array_diff($current, $previous));
+        $slugs = [];
+
+        foreach ($changed as $identifier) {
+            if (preg_match('/^sirsoft-board\.([^.]+)\.posts\.read$/', (string) $identifier, $matches) === 1) {
+                $slugs[$matches[1]] = true;
+            }
+        }
+
+        if ($slugs === []) {
+            return;
+        }
+
+        DB::afterCommit(function () use ($slugs) {
+            try {
+                // 비회원 역할 권한 컬렉션은 요청 단위로 적재돼 있어, 방금 바꾼 결과를 보려면 비운다.
+                GuestRoleResolver::flush();
+
+                $boardRepository = app(BoardRepositoryInterface::class);
+
+                foreach (array_keys($slugs) as $slug) {
+                    $board = $boardRepository->findBySlug((string) $slug);
+
+                    if ($board === null) {
+                        continue;
+                    }
+
+                    $this->syncBoardSitemapIndex($board);
+                }
+            } catch (\Throwable $e) {
+                Log::warning('[SEO] Board sitemap resync on role permission change failed', [
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        });
+    }
+
+    /**
+     * 게시판 쪽에서 글 읽기 권한의 역할이 바뀌었을 때 그 게시판 주소의 사이트맵 색인을 맞춥니다.
+     *
+     * 훅은 저장이 확정된 뒤에 난다(권한 서비스가 커밋 뒤에 낸다). 판정은 비회원 고정이다({@see BoardSitemapVisibility}).
+     *
+     * @param  mixed  ...$args  훅 인자 (첫 번째: 게시판)
+     * @return void 반환값 없음
+     */
+    public function onBoardReadRolesChanged(...$args): void
+    {
+        $board = $args[0] ?? null;
+
+        if (! is_object($board) || ! isset($board->slug)) {
+            return;
+        }
+
+        try {
+            // 비회원 역할 권한 컬렉션은 요청 단위로 적재돼 있어, 방금 바꾼 결과를 보려면 비운다.
+            GuestRoleResolver::flush();
+
+            $current = app(BoardRepositoryInterface::class)->findBySlug((string) $board->slug);
+
+            if ($current !== null) {
+                $this->syncBoardSitemapIndex($current);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('[SEO] Board sitemap resync on board permission change failed', [
+                'error' => $e->getMessage(),
             ]);
         }
     }
@@ -459,7 +569,9 @@ class SeoBoardCacheListener implements HookListenerInterface
             $indexer = app(SitemapIndexer::class);
 
             $visible = (bool) ($board->is_active ?? false)
-                && (bool) g7_module_settings('sirsoft-board', 'seo.seo_board', true);
+                && (bool) g7_module_settings('sirsoft-board', 'seo.seo_board', true)
+                // 비회원이 읽을 수 없는 게시판은 사이트맵에 싣지 않는다.
+                && BoardSitemapVisibility::readableByGuest((string) $board->slug);
 
             if ($visible) {
                 $indexer->indexResource('board', $board->id, 'sirsoft-board', [[

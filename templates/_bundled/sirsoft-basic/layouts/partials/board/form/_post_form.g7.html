@@ -7,7 +7,7 @@
         <icon name="triangle-exclamation" class="text-red-600 dark:text-red-400 mt-0.5" size="lg"/>
         <div class="flex-1">
           <h3 class="text-sm font-semibold text-red-800 dark:text-red-200 mb-2">$t:common.validation_errors</h3>
-          <ul data-each="message in typeof _local.errors === 'string' ? [_local.errors] : Object.entries(_local.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])" class="list-disc list-inside space-y-1 text-sm text-red-700 dark:text-red-300">
+          <ul data-each="message in {{typeof _local.errors === 'string' ? [_local.errors] : Object.entries(_local.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])}}" class="list-disc list-inside space-y-1 text-sm text-red-700 dark:text-red-300">
             <li class="text-sm text-red-700 dark:text-red-300">{{message}}</li>
           </ul>
         </div>
@@ -121,13 +121,72 @@
       <input aria-label="$t:board.form.title" type="text" name="title" placeholder="$t:board.form.title_placeholder" class="w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 {{_local.errors?.title ? 'border-red-500 dark:border-red-500 focus:ring-red-500' : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500'}}"/>
       <p data-if="{{_local.errors?.title}}" class="mt-1 text-sm text-red-600 dark:text-red-400">{{_local.errors?.title?.[0] ?? _local.errors?.title}}</p>
     </div>
-    <!-- 내용 에디터 래퍼 (에러 테두리용) — 비회원 비밀글은 비밀번호를 맞힌 뒤 다시 받은 폼 값(검증 토큰이 실려 옴)이 올 때까지 편집기를 띄우지 않는다. 편집기는 처음 세워질 때의 값만 들고 있어, 먼저 뜨면 빈 본문으로 세워지고 입력·저장 시 원문이 지워진다. form_meta 를 받기(실패 포함) 전에도 세우지 않는다. -->
-    <div data-if="{{form_meta !== undefined &amp;&amp; !(_local.form?.is_secret &amp;&amp; _local.passwordVerified &amp;&amp; !_local.form?.verification_token)}}" class="{{_local.errors?.content ? '[&amp;_textarea]:!border-red-500 [&amp;_textarea]:dark:!border-red-500 [&amp;_textarea]:focus:!ring-red-500' : ''}}">
+    <!-- 글쓰기 양식 고르기 — 폼 응답에 양식이 실렸을 때만 보인다. 「누가 고를 수 있는지」는
+      서버가 정해 목록을 비우거나 채우므로(회원 선택을 꺼 둔 게시판은 빈 배열, 운영자는 늘 전량),
+      화면은 목록의 길이만 본다. 수정 모드에는 목록이 실리지 않아 자연히 숨는다.
+      본문에 글자가 있는데 양식을 바꾸면 쓴 내용이 지워지므로 확인 창을 먼저 띄운다. -->
+    <div data-ref="post_template_picker" data-if="{{(form_data?.data?.post_templates ?? []).length > 0}}" class="mb-4">
+      <label class="block text-sm font-medium mb-1">
+        <span>$t:board.form.post_template.label</span>
+      </label>
+      <!-- `value` 를 반드시 묶는다 — 고른 값을 담지 않으면 선택이 컴포넌트에 반영되지 않아
+        `change` 가 서지 않고 고르기 자체가 먹지 않는다(2026-12-03 실측: 빈 본문에서 골라도 아무 일도
+        없었다). 같은 화면의 분류 필터 셀렉트도 `value` 를 묶고 있다. -->
+      <select data-ref="post_template_select" aria-label="$t:board.form.post_template.label" value="{{_local.selectedTemplateId ?? ''}}" options="{{[{value: '', label: $t('board.form.post_template.placeholder')}, ...(form_data?.data?.post_templates ?? []).map(t => ({value: String(t.id), label: t.name}))]}}" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+        <on type="change">
+          <!-- 고른 양식을 본문에 깐다. 본문이 비어 있으면 바로, 글자가 있으면 아래 확인 줄을 거친다.
+            갈래는 `<conditions>` 가 아니라 **각 액션의 `if`** 로 가른다. 두 가지를 실측으로 배웠다
+            (2026-12-03): ⓐ `<when if>` 식에서는 `$event` 가 비어 있다 ⓑ 바로 앞 `set-state` 가 담은 값은
+            같은 묶음의 뒤 조건에 아직 보이지 않는다(앞 값이 읽힌다). 그래서 조건은 `$event` 를 보고
+            액션 자리의 `if` 로 적는다 — 선택을 비운 경우(값 '')는 둘 다 거짓이라 아무 일도 없다.
+            `contentMountKey` 를 함께 바꾸는 이유는 편집기 래퍼 주석에 적었다. -->
+          <sequence>
+            <set-state target="local" selectedTemplateId="{{$event.target.value}}"/>
+            <set-state if="{{($event.target.value ?? '') !== '' &amp;&amp; (_local.form?.content ?? '').trim() === ''}}" target="local" form.content="{{(form_data?.data?.post_templates ?? []).find(t => String(t.id) === String($event.target.value))?.content ?? ''}}" form.content_mode="{{(form_data?.data?.post_templates ?? []).find(t => String(t.id) === String($event.target.value))?.content_mode ?? 'text'}}" contentMountSlot="{{(_local.contentMountSlot ?? 'a') === 'a' ? 'b' : 'a'}}" pendingTemplateId="{{''}}"/>
+            <set-state if="{{($event.target.value ?? '') !== '' &amp;&amp; (_local.form?.content ?? '').trim() !== ''}}" target="local" pendingTemplateId="{{$event.target.value}}"/>
+          </sequence>
+        </on>
+      </select>
+      <p class="mt-1 text-sm text-muted">$t:board.form.post_template.hint</p>
+      <!-- 양식 바꾸기 확인 — 본문에 쓴 글자가 있을 때만 이 줄이 뜬다. **창이 아니라 이 자리**에 두는
+        이유: `<modal src>` 등록부에 올라간 창은 화면의 `_local` 을 보지 못해(신고 창 주석의 선례)
+        본문을 바꿀 수도, 고른 값을 읽을 수도 없다. 같은 조각 안에 두면 두 값이 모두 제 자리에 있다. -->
+      <div data-ref="post_template_replace_confirm_row" data-if="{{(_local.pendingTemplateId ?? '') !== ''}}" class="mt-2 flex flex-col gap-2 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-3">
+        <responsive on="640-" class-merge="flex-row items-center justify-between"/>
+        <p data-ref="post_template_replace_message" class="text-sm text-gray-700 dark:text-gray-200">$t:board.form.post_template.replace_message</p>
+        <div class="flex items-center gap-2">
+          <button data-ref="post_template_replace_cancel" type="button" class="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer">
+            <on type="click">
+              <!-- 취소 — 본문은 건드리지 않고 고르기만 비운다(바뀌지 않은 본문 위에 양식 이름이 남으면 깔린 것처럼 보인다) -->
+              <set-state target="local" pendingTemplateId="{{''}}" selectedTemplateId="{{''}}"/>
+            </on>
+            <span>$t:common.cancel</span>
+          </button>
+          <button data-ref="post_template_replace_confirm" type="button" class="px-3 py-1.5 text-sm bg-blue-600 dark:bg-blue-500 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 transition-colors cursor-pointer">
+            <on type="click">
+              <!-- 바꾸기 — 들고 있던 양식의 본문·모드로 갈아 끼우고 편집기를 다시 세운다 -->
+              <set-state target="local" form.content="{{(form_data?.data?.post_templates ?? []).find(t => String(t.id) === String(_local.pendingTemplateId))?.content ?? ''}}" form.content_mode="{{(form_data?.data?.post_templates ?? []).find(t => String(t.id) === String(_local.pendingTemplateId))?.content_mode ?? 'text'}}" contentMountSlot="{{(_local.contentMountSlot ?? 'a') === 'a' ? 'b' : 'a'}}" pendingTemplateId="{{''}}"/>
+            </on>
+            <span>$t:board.form.post_template.replace_confirm</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- 내용 에디터 래퍼 (에러 테두리용) — 비회원 비밀글은 비밀번호를 맞힌 뒤 다시 받은 폼 값(검증 토큰이 실려 옴)이 올 때까지 편집기를 띄우지 않는다. 편집기는 처음 세워질 때의 값만 들고 있어, 먼저 뜨면 빈 본문으로 세워지고 입력·저장 시 원문이 지워진다. form_meta 를 받기(실패 포함) 전에도 세우지 않는다.
+      `form_data` 도 함께 기다린다 — 새 글의 본문 초기값(게시판 기본 양식)은 `form_data` 가 알려 주므로, `form_meta` 만 기다리면 둘의 도착 순서에 따라 빈 본문으로 세워져 기본 양식이 보이지 않는다(2026-12-03 실측: 같은 화면이 어떤 때는 양식이 깔리고 어떤 때는 비었다). -->
+    <div data-if="{{form_meta !== undefined &amp;&amp; form_data !== undefined &amp;&amp; !(_local.form?.is_secret &amp;&amp; _local.passwordVerified &amp;&amp; !_local.form?.verification_token)}}" class="{{_local.errors?.content ? '[&amp;_textarea]:!border-red-500 [&amp;_textarea]:dark:!border-red-500 [&amp;_textarea]:focus:!ring-red-500' : ''}}">
+      <!-- 양식을 고르면 편집기를 **다시 세운다** — 편집기는 마운트 때 본문을 한 번만 받으므로,
+        상태의 `form.content` 만 바꿔도 이미 선 편집기의 본문은 그대로다(2026-12-03 실측: 「바꾸기」를
+        눌러도 본문이 바뀌지 않았다). 노드 id 에 값을 넣거나 반복 목록의 값만 바꾸는 것으로는 다시
+        서지 않는다 — 엔진은 자식 key 를 바인딩 전 원문 id·순번으로 잡는다. 그래서 자리를 둘 두고
+        한쪽을 내리고 다른 쪽을 세운다(`data-if` 로 한 번에 하나만). 선례는 관리자 알림 템플릿 창이
+        언어마다 편집기를 따로 세우는 자리다. -->
+      <div data-each="contentMount in {{['a', 'b']}}" data-if="{{(_local.contentMountSlot ?? 'a') === contentMount}}">
       <!-- 내용 에디터 — 편집기는 처음 세워질 때의 업로드 계약만 쓴다. 계약을 담은 표준 계약 엔드포인트(content_media_target)를 받기(실패 포함) 전에는 세우지 않는다 -->
-      <extension-point name="html_editor" data-if="{{content_media_target !== undefined}}" data-ref="content_section" mediaUpload="{{content_media_target?.data ? Object.assign({}, content_media_target.data, { fields: Object.assign({}, content_media_target.data.fields ?? {}, { temp_key: _local.tempKey }) }) : null}}" content="{{_local.form?.content ?? ''}}" isHtml="{{(_local.form?.content_mode ?? 'text') === 'html'}}" :rows="15" placeholder="$t:board.form.content_placeholder" label="$t:board.form.content" :showHtmlModeToggle="true">
+      <extension-point name="html_editor" data-if="{{content_media_target !== undefined}}" data-ref="content_section_{{contentMount}}" mediaUpload="{{content_media_target?.data ? Object.assign({}, content_media_target.data, { fields: Object.assign({}, content_media_target.data.fields ?? {}, { temp_key: _local.tempKey }) }) : null}}" content="{{_local.form?.content ?? ''}}" isHtml="{{(_local.form?.content_mode ?? 'text') === 'html'}}" :rows="15" placeholder="$t:board.form.content_placeholder" label="$t:board.form.content" :showHtmlModeToggle="true">
         <prop name="name">"content"</prop>
         <default>
-          <html-editor data-type="composite" name="content" content="{{_local.form?.content ?? ''}}" isHtml="{{(_local.form?.content_mode ?? 'text') === 'html'}}" :rows="15" placeholder="$t:board.form.content_placeholder" label="$t:board.form.content" :showHtmlModeToggle="true">
+          <html-editor data-type="composite" name="content" content="{{raw:_local.form?.content ?? ''}}" isHtml="{{(_local.form?.content_mode ?? 'text') === 'html'}}" :rows="15" placeholder="$t:board.form.content_placeholder" label="$t:board.form.content" :showHtmlModeToggle="true">
             <on type="change" event="onIsHtmlChange">
               <!-- 편집기의 HTML/일반텍스트 전환 — 본문 글자는 그대로 두고 «어떻게 읽을지»(content_mode)만 바꾼다. 이 값이 상세 화면에서 본문을 HTML 로 풀지 그대로 보일지를 가른다. -->
               <set-state target="local">
@@ -139,9 +198,43 @@
           </html-editor>
         </default>
       </extension-point>
+      </div>
     </div>
     <!-- 내용 필드 에러 메시지 -->
     <p data-if="{{_local.errors?.content}}" class="mt-1 text-sm text-red-600 dark:text-red-400">{{_local.errors?.content?.[0] ?? _local.errors?.content}}</p>
+    <!-- 링크 (게시판 「링크 사용」 + 링크 입력 권한). 칸 수는 게시판 개수와 이 글에 저장된 개수 중 큰 쪽 — 개수를 줄여도 기존 링크가 사라지지 않는다.
+         값은 form.links 배열 하나로 저장 본문에 실린다. 기존 링크는 id 를 실어 되돌려 보내 클릭 수를 지킨다(주소를 바꾸면 서버가 0 으로 돌린다).
+         넓은 화면은 주소·표시 이름을 한 줄에, 좁은 화면은 세로로 -->
+    <div data-ref="post_form_links" data-if="{{form_meta?.data?.board?.use_link === true &amp;&amp; form_meta?.data?.board?.user_abilities?.can_write_link === true}}">
+      <label class="form-label">
+        <icon name="link" size="sm" class="inline mr-1"/>
+        <span>$t:board.form.links</span>
+      </label>
+      <div class="space-y-3">
+        <div data-ref="post_form_link_row_{{slot}}" data-each="slot in {{Array.from({length: Math.max(form_meta?.data?.board?.link_count ?? 2, (_local.form?.links ?? []).length)}, (_, idx) => idx)}}" class="grid grid-cols-1 gap-2">
+          <responsive on="768-" class="grid grid-cols-[1fr_16rem] gap-2"/>
+          <div>
+            <input type="text" aria-label="$t:board.form.link_url_label|n={{slot + 1}}" value="{{raw:(_local.form?.links ?? [])[slot]?.url ?? ''}}" :maxLength="2048" placeholder="$t:board.form.link_url_placeholder" class="w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 {{_local.errors?.['links.' + slot + '.url'] ? 'border-red-500 dark:border-red-500 focus:ring-red-500' : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500'}}">
+              <on type="change">
+                <!-- 이 칸의 주소만 바꾸고 나머지 칸·id·표시 이름은 그대로 둔다 -->
+                <set-state target="local" :hasChanges="true" form.links="{{Array.from({length: Math.max(form_meta?.data?.board?.link_count ?? 2, (_local.form?.links ?? []).length)}, (_, j) => j === slot ? Object.assign({ id: null, title: '' }, (_local.form?.links ?? [])[j] ?? {}, { url: $event.target.value }) : ((_local.form?.links ?? [])[j] ?? { id: null, url: '', title: '' }))}}"/>
+              </on>
+            </input>
+            <p data-if="{{_local.errors?.['links.' + slot + '.url']}}" class="mt-1 text-sm text-red-600 dark:text-red-400">{{_local.errors?.['links.' + slot + '.url']?.[0] ?? ''}}</p>
+          </div>
+          <div>
+            <input type="text" aria-label="$t:board.form.link_title_label|n={{slot + 1}}" value="{{raw:(_local.form?.links ?? [])[slot]?.title ?? ''}}" :maxLength="100" placeholder="$t:board.form.link_title_placeholder" class="w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 {{_local.errors?.['links.' + slot + '.title'] ? 'border-red-500 dark:border-red-500 focus:ring-red-500' : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500'}}">
+              <on type="change">
+                <!-- 이 칸의 표시 이름만 바꾼다 — 비우면 글 보기에 주소가 보인다 -->
+                <set-state target="local" :hasChanges="true" form.links="{{Array.from({length: Math.max(form_meta?.data?.board?.link_count ?? 2, (_local.form?.links ?? []).length)}, (_, j) => j === slot ? Object.assign({ id: null, url: '' }, (_local.form?.links ?? [])[j] ?? {}, { title: $event.target.value }) : ((_local.form?.links ?? [])[j] ?? { id: null, url: '', title: '' }))}}"/>
+              </on>
+            </input>
+            <p data-if="{{_local.errors?.['links.' + slot + '.title']}}" class="mt-1 text-sm text-red-600 dark:text-red-400">{{_local.errors?.['links.' + slot + '.title']?.[0] ?? ''}}</p>
+          </div>
+        </div>
+      </div>
+      <p data-if="{{_local.errors?.links}}" class="mt-1 text-sm text-red-600 dark:text-red-400">{{_local.errors?.links?.[0] ?? ''}}</p>
+    </div>
     <!-- 파일 첨부 (게시판 설정 + 권한 체크) -->
     <div data-if="{{form_meta?.data?.board?.use_file_upload === true &amp;&amp; form_meta?.data?.board?.user_abilities?.can_upload}}">
       <label class="form-label">
@@ -151,7 +244,9 @@
       <p class="text-xs text-muted mb-2">$t:board.form.attachments_desc|count={{form_meta?.data?.board?.max_file_count ?? 5}}|maxFiles={{form_meta?.data?.board?.max_file_count ?? 5}}|maxSize={{form_meta?.data?.board?.max_file_size ?? 10}}</p>
       <!-- 첨부 업로더 확장점 — 업로더 플러그인이 mode="replace" 로 이 자리를 바꾼다. 표시 조건(파일 첨부 사용 + 업로드 권한)은 위 감싸는 칸에 있어
            대체 업로더도 권한 없는 회원에게는 그려지지 않는다. 계약(uploader)은 기본 업로더에 넘기는 값과 같고, 새 글은 정렬 주소가 없다.
-           저장 버튼의 upload:board_attachments 신호와 결과(_eventResult) 모양은 그대로다. -->
+           저장 버튼의 upload:board_attachments 신호와 결과(_eventResult) 모양은 그대로다.
+           ui.description 은 파일 설명 칸(게시판 「파일 설명 사용」이 켜졌을 때만) — 모르는 대체 업로더는 설명 칸 없이 동작한다(선택 키). -->
+
       <extension-point name="attachment_uploader" data-ref="post_attachments_uploader_slot" class="contents">
         <prop name="uploader">
           <field name="version" :value="1"/>
@@ -182,6 +277,10 @@
           <field name="autoUpload" :value="false"/>
           <field name="ui">
             <field name="confirmBeforeRemove" :value="true"/>
+            <field name="description">
+              <field name="enabled" value="{{form_meta?.data?.board?.use_file_description === true}}"/>
+              <field name="maxLength" :value="255"/>
+            </field>
           </field>
           <field name="context">
             <field name="owner" value="sirsoft-board"/>
@@ -200,7 +299,7 @@
           </sequence>
         </callback>
         <default>
-          <file-uploader data-type="composite" collection="post_attachments" maxFiles="{{form_meta?.data?.board?.max_file_count ?? 5}}" maxSize="{{form_meta?.data?.board?.max_file_size ?? 10}}" accept="{{form_meta?.data?.board?.allowed_extensions?.length ? '.' + form_meta?.data?.board?.allowed_extensions?.join(',.') : '.jpg,.jpeg,.png,.gif,.pdf,.zip'}}" initialFiles="{{form_meta?.data?.attachments ?? []}}" :autoUpload="false" uploadTriggerEvent="upload:board_attachments" :confirmBeforeRemove="true" confirmRemoveTitle="$t:board.posts.form.confirm_remove_attachment_title" confirmRemoveMessage="$t:board.posts.form.confirm_remove_attachment_message">
+          <file-uploader data-type="composite" collection="post_attachments" maxFiles="{{form_meta?.data?.board?.max_file_count ?? 5}}" maxSize="{{form_meta?.data?.board?.max_file_size ?? 10}}" accept="{{form_meta?.data?.board?.allowed_extensions?.length ? '.' + form_meta?.data?.board?.allowed_extensions?.join(',.') : '.jpg,.jpeg,.png,.gif,.pdf,.zip'}}" initialFiles="{{form_meta?.data?.attachments ?? []}}" :autoUpload="false" uploadTriggerEvent="upload:board_attachments" enableDescription="{{form_meta?.data?.board?.use_file_description === true}}" :descriptionMaxLength="255" descriptionPlaceholder="$t:board.form.attachment_description_placeholder" :confirmBeforeRemove="true" confirmRemoveTitle="$t:board.posts.form.confirm_remove_attachment_title" confirmRemoveMessage="$t:board.posts.form.confirm_remove_attachment_message">
             <prop name="uploadParams">
               <field name="temp_key" value="{{_local.tempKey}}"/>
             </prop>
@@ -247,7 +346,7 @@
             <!-- 업로드가 하나라도 실패하면 저장하지 않는다 — 실패한 파일 없이 저장된 줄 알게 된다. 실패 문구는 업로더가 파일마다 이미 알린다. -->
             <set-state if="{{(_local.uploadFailedCount ?? 0) > 0}}" target="local" :isSaving="false"/>
             <toast if="{{(_local.uploadFailedCount ?? 0) > 0}}" type="error" message="$t:attachment.upload_failed_save_stopped"/>
-            <api-call if="{{(_local.uploadFailedCount ?? 0) === 0}}" target="{{route.id ? '/api/modules/sirsoft-board/boards/' + route.slug + '/posts/' + route.id : '/api/modules/sirsoft-board/boards/' + route.slug + '/posts'}}" :auth_required="true" method="{{route.id ? 'PUT' : 'POST'}}" body="{{Object.assign({}, _local.form, { temp_key: _local?.tempKey }, (!_global.currentUser?.uuid &amp;&amp; !route.id &amp;&amp; (form_meta?.data?.board?.guest_fields?.post ?? []).length > 0) ? { guest_fields: Object.fromEntries(form_meta.data.board.guest_fields.post.map(function(f) { return [f.key, (_local.form?.guest_fields ?? {})[f.key] ?? f.default ?? null]; }).filter(function(entry) { return entry[1] !== null &amp;&amp; entry[1] !== ''; })) } : {})}}">
+            <api-call if="{{(_local.uploadFailedCount ?? 0) === 0}}" target="{{route.id ? '/api/modules/sirsoft-board/boards/' + route.slug + '/posts/' + route.id : '/api/modules/sirsoft-board/boards/' + route.slug + '/posts'}}" :auth_required="true" method="{{route.id ? 'PUT' : 'POST'}}" body="{{Object.assign({}, _local.form, { temp_key: _local?.tempKey }, form_meta?.data?.board?.use_file_description === true ? { attachment_descriptions: Object.fromEntries([].concat(_local._eventResult?.data ?? []).reduce((all, r) => all.concat(r?.allFiles ?? []), []).filter(f => f &amp;&amp; f.id &amp;&amp; f.description !== undefined).map(f => [String(f.id), f.description ?? null])) } : {}, (!_global.currentUser?.uuid &amp;&amp; !route.id &amp;&amp; (form_meta?.data?.board?.guest_fields?.post ?? []).length > 0) ? { guest_fields: Object.fromEntries(form_meta.data.board.guest_fields.post.map(function(f) { return [f.key, (_local.form?.guest_fields ?? {})[f.key] ?? f.default ?? null]; }).filter(function(entry) { return entry[1] !== null &amp;&amp; entry[1] !== ''; })) } : {})}}">
               <success>
                 <set-state target="local" :isSaving="false" :hasChanges="false" :errors="null"/>
                 <toast type="success" message="{{route?.id ? '$t:board.post_updated' : '$t:board.post_created'}}"/>

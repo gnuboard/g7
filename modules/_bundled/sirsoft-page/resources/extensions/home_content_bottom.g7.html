@@ -1,0 +1,30 @@
+<!-- 사이트 홈 본문 맨 아래 자리(방문자 카운터 앞)에 운영자가 「페이지 › 화면 노출」에서 올린 페이지를 순서대로 그리는 조각 — 항목(현재 언어 본문과 표시 설정)을
+  공개 API 로 받는다. 항목마다 페이지 섹션 틀(제목, 접는 높이, 더 보기 링크)을 그리고 본문은 본문 표시 확장점으로 넘겨 편집기 플러그인의
+  본문 서식을 그대로 쓴다(플러그인이 없으면 틀이 스스로 걸러 그린다). 올린 항목이 0건이거나 받기에 실패하면 아무 노드도 그리지 않는다
+  (빈 상자와 여백 없음, 화면 오류로 만들지 않는다). 모듈을 끄면 이 조각과 공개 API 가 함께 빠져 자리도 비어 있다.
+  맨 위 자리 조각과 자리 키, 데이터 소스 id 말고는 같다. -->
+<extension extension-point="home_content_bottom" mode="append" priority="50">
+  <!-- 항목이 1건 이상일 때만 그리는 목록 래퍼 — 받는 중에도 높이를 미리 잡지 않는다(0건일 수 있다) -->
+  <div data-ref="pagePlacementsBottom_list" data-if="{{(pagePlacementsBottom?.data?.items ?? []).length > 0}}" class="page-section-list">
+    <!-- 항목 하나 — 서버가 발행 여부와 빈 번역 처리를 끝낸 것만 내려 준다. 본문이 빈 항목은 틀이 스스로 그리지 않는다 -->
+    <sirsoft-page.page-section data-type="composite" data-ref="pagePlacementsBottom_item_{{item.id}}" data-each="item, index in {{pagePlacementsBottom?.data?.items ?? []}}" title="{{raw:item.title ?? ''}}" showTitle="{{item.show_title === true}}" showMore="{{item.show_more_link === true}}" moreUrl="{{item.url ?? ''}}" maxHeight="{{item.max_height ?? null}}" content="{{raw:item.content ?? ''}}" contentMode="{{item.content_mode ?? 'html'}}">
+      <!-- 본문 표시 자리 — 편집기 플러그인이 이 확장점을 맡으면 그 서식으로, 아니면 아래 기본값(틀 없이 걸러 낸 본문)으로 그린다 -->
+      <extension-point name="html_content" data-ref="pagePlacementsBottom_html_{{item.id}}" content="{{raw:item.content ?? ''}}" isHtml="{{(item.content_mode ?? 'html') === 'html'}}" class="page-section__host">
+        <default>
+          <sirsoft-page.page-section data-type="composite" data-ref="pagePlacementsBottom_body_{{item.id}}" :bodyOnly="true" content="{{raw:item.content ?? ''}}" contentMode="{{item.content_mode ?? 'html'}}"/>
+        </default>
+      </extension-point>
+    </sirsoft-page.page-section>
+  </div>
+  <!-- 이 자리에 올린 항목 — 로그인하지 않아도 받는다. 서버가 60초 묶어 두고 배치나 페이지가 바뀌면 바로 비운다. 실패하면 빈 값으로 떨어져 아무것도 그리지 않는다 -->
+  <data-source id="pagePlacementsBottom" label_key="$t:sirsoft-page.editor.data_source.pagePlacementsBottom" type="api" endpoint="/api/modules/sirsoft-page/placements" method="GET" :auto_fetch="true" auth_mode="optional" loading_strategy="progressive">
+    <params position="home_content_bottom"/>
+    <fallback :data="null"/>
+    <!-- 실패는 모두 삼킨다 — 비회원 홈에 오류 토스트를 띄우지 않고 자리를 비운다 -->
+    <error-handling>
+      <default>
+        <suppress/>
+      </default>
+    </error-handling>
+  </data-source>
+</extension>

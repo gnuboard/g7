@@ -301,7 +301,7 @@ _단건 응답: `data` 객체의 필드 (`UserResource::toArray()` 산물 — `s
 
 **설명**
 
-`PUT /api/me` 와 동일하게 `ProfileController@update` 를 호출해 프로필을 수정하되, `permission:core.profile.update` 권한 미들웨어가 추가된 경로다. 요청 파라미터와 검증 규칙(`UpdateProfileRequest`), 확장 소유 파라미터 병합(`core.user.update_profile_validation_rules`)은 `PUT /api/me` 와 동일하다. `name` 을 비롯한 회원 항목의 필수 여부는 운영자의 항목 설정을 따르고(이름은 기본 설정이 필수), `email` 만 고정 필수다. `custom_fields.{키}`, `display_name_kind`, 잠긴 칸의 422 도 `PUT /api/me` 와 같다. 성공 시 갱신된 프로필이 `UserResource` 형태로 반환된다.
+`PUT /api/me` 와 동일하게 `ProfileController@update` 를 호출해 프로필을 수정하되, `permission:core.profile.update` 권한 미들웨어가 추가된 경로다. 요청 파라미터와 검증 규칙(`UpdateProfileRequest`), 확장 소유 파라미터 병합(`core.user.update_profile_validation_rules`)은 `PUT /api/me` 와 동일하다. `name` 을 비롯한 회원 항목의 필수 여부는 운영자의 항목 설정을 따르고(이름은 기본 설정이 필수), `email` 만 고정 필수다. `custom_fields.{키}`, `display_name_kind`, 잠긴 칸의 422, 메일 변경 거부(7.2.2 — 현재 메일과 다르면 422 `email`)도 `PUT /api/me` 와 같다. 성공 시 갱신된 프로필이 `UserResource` 형태로 반환된다.
 
 
 ### GET /api/user/profile/activity-log

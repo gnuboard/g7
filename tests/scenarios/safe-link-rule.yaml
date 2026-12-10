@@ -1,0 +1,18 @@
+feature: 운영자 링크 주소 규칙 — 역슬래시 우회 차단
+
+description: |
+  브라우저는 주소의 역슬래시를 슬래시로 읽어 /\evil.com 을 //evil.com(외부)으로 연다. SafeLinkRule 은 역슬래시가 든 값을 모두 거부하고,
+  사이트 안 경로(/ 로 시작, // 제외)와 http(s) 주소만 받는다.
+
+# axis 의미: 케이스 하나가 한 경로·한 판정을 잠근다(축을 곱하면 의미 없는 조합이 대부분이라 케이스 축 하나로 둔다).
+axes:
+  case:
+    - rejects_unsafe_values
+    - accepts_safe_values
+
+effects:
+  - backslash_and_offsite_values_rejected
+  - site_path_and_http_urls_accepted
+
+test_files:
+  - tests/Unit/Rules/SafeLinkRuleTest.php

@@ -98,7 +98,7 @@
                                         "href": "/board/{{route.slug}}/{{reply.id}}",
                                         "className": "text-lg font-bold text-blue-600 dark:text-blue-400 hover:underline"
                                     },
-                                    "text": "{{reply?.title ?? ''}}"
+                                    "text": "{{raw:reply?.title ?? ''}}"
                                 },
                                 {
                                     "comment": "삭제됨 배지",
@@ -131,6 +131,7 @@
                                         {
                                             "type": "composite",
                                             "name": "Avatar",
+                                            "if": "{{_global.settings?.member?.avatar_icon_enabled !== false}}",
                                             "props": {
                                                 "author": "{{reply?.author}}",
                                                 "size": "sm"
@@ -248,6 +249,7 @@
                                     "name": "html_content",
                                     "if": "{{reply?.status !== 'blinded' && !(reply?.is_secret && reply?.content == null)}}",
                                     "props": {
+                                        "ugcLinks": true,
                                         "content": "{{reply?.content ?? ''}}",
                                         "isHtml": "{{(reply?.content_mode ?? 'text') === 'html'}}",
                                         "className": "prose-sm dark:prose-invert max-w-none {{_local?.expandedReplyId === reply?.id ? '' : '[&_img]:!hidden [&_table]:!hidden'}}"
@@ -257,6 +259,7 @@
                                             "type": "composite",
                                             "name": "HtmlContent",
                                             "props": {
+                                                "ugcLinks": true,
                                                 "content": "{{reply?.content ?? ''}}",
                                                 "isHtml": "{{(reply?.content_mode ?? 'text') === 'html'}}",
                                                 "className": "prose-sm dark:prose-invert max-w-none {{_local?.expandedReplyId === reply?.id ? '' : '[&_img]:!hidden [&_table]:!hidden'}}"
@@ -306,6 +309,40 @@
                                             "type": "basic",
                                             "name": "Span",
                                             "text": "{{_local?.expandedReplyId === reply?.id ? '$t:board.show_less' : '$t:board.show_more'}}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "comment": "답변글 글쓴이 IP — 원글과 같이 **카드 끝 오른쪽**이다(2026-12-05 결정).\n          대상에 「답변글」이 들어갈 때만 서버가 값을 싣는다.",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{!!reply?.ip_address}}",
+                            "props": {
+                                "className": "flex justify-end"
+                            },
+                            "children": [
+                                {
+                                    "id": "reply_ip_address_{{reply.id}}",
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "flex items-center gap-1 text-xs text-muted"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "location-dot",
+                                                "size": "xs"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "{{reply.ip_address}}"
                                         }
                                     ]
                                 }

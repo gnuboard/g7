@@ -12,6 +12,7 @@ use Illuminate\Validation\ValidationException;
 use Modules\Sirsoft\Ecommerce\Exceptions\ProductHasOrderHistoryException;
 use Modules\Sirsoft\Ecommerce\Exceptions\ProductImageUploadLimitException;
 use Modules\Sirsoft\Ecommerce\Exceptions\ProductPriceRelationException;
+use Modules\Sirsoft\Ecommerce\Exceptions\ProductStockRequiresOptionEditException;
 use Modules\Sirsoft\Ecommerce\Exceptions\ResourceScopeMismatchException;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\BulkUpdatePriceRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\BulkUpdateProductsRequest;
@@ -445,6 +446,16 @@ class ProductController extends AdminBaseController
                 $result,
                 200,
                 ['count' => $result['updated_count'] ?? 0]
+            );
+        } catch (ProductStockRequiresOptionEditException $e) {
+            // 상품 재고 = 활성 옵션 재고 합 — 옵션이 여러 개인 상품은 옵션 재고로 바꿔야 한다(상품별 안내)
+            return ResponseHelper::error(
+                'messages.products.stock_requires_option_edit_summary',
+                422,
+                ['ids' => $e->messages()],
+                ['count' => count($e->products)],
+                'sirsoft-ecommerce',
+                ['products' => $e->products],
             );
         } catch (ValidationException $e) {
             return ResponseHelper::moduleError(

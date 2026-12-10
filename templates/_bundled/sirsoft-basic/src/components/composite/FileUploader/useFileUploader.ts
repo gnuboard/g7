@@ -73,6 +73,40 @@ export function directZoomSource(file: Attachment): string | undefined {
   return typeof file.preview_url === 'string' && file.preview_url !== '' ? file.preview_url : undefined;
 }
 
+/**
+ * 첨부 설명 입력값을 내보낼 값으로 고칩니다 — 앞뒤 공백을 지우고, 비었으면 null.
+ *
+ * @param value 입력값
+ * @returns 내보낼 설명 (없으면 null)
+ */
+export function normalizeDescription(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed === '' ? null : trimmed;
+}
+
+/**
+ * 목록의 각 항목에 내보낼 설명(`description`)을 싣습니다 — 설명 칸이 켜진 업로더만 부른다.
+ *
+ * @param items 대기 파일 또는 첨부 목록
+ * @returns 각 항목에 정리한 `description` 을 실은 새 목록
+ */
+export function withNormalizedDescriptions<T extends { description?: string | null }>(items: T[]): T[] {
+  return items.map((item) => ({ ...item, description: normalizeDescription(item.description) }));
+}
+
+/**
+ * 이 화면에서 고친 기존 첨부 설명을 목록에 덧입힙니다.
+ *
+ * @param files 첨부 목록
+ * @param edited 첨부 ID → 고친 설명
+ * @returns 고친 설명을 입힌 목록 (고친 것이 없으면 같은 참조, 값이 같은 항목은 같은 객체)
+ */
+function withEditedDescriptions(files: Attachment[], edited: Map<number, string>): Attachment[] {
+  if (edited.size === 0) return files;
+  return files.map((f) => (edited.has(f.id) && f.description !== edited.get(f.id) ? { ...f, description: edited.get(f.id) } : f));
+}
+
 export interface UseFileUploaderOptions {
   attachmentableType?: string;
   attachmentableId?: number;
@@ -94,6 +128,10 @@ export interface UseFileUploaderOptions {
   uploadTriggerEvent?: string;
   confirmBeforeRemove: boolean;
   uploadParams?: Record<string, string>;
+  /** 항목마다 설명을 받는지 (꺼져 있으면 콜백·결과 모양이 종전 그대로) */
+  enableDescription?: boolean;
+  /** 설명 글자 수 상한 */
+  descriptionMaxLength?: number;
 }
 
 export interface UseFileUploaderReturn {
@@ -143,6 +181,9 @@ export interface UseFileUploaderReturn {
   // 초기화
   clear: () => void;
   getPendingFiles: () => PendingFile[];
+
+  /** 항목 설명을 바꾼다 (대기 파일은 PendingFile.description, 기존 첨부는 Attachment.description) */
+  setItemDescription: (item: PendingFile | Attachment, value: string) => void;
 }
 
 export function useFileUploader(options: UseFileUploaderOptions): UseFileUploaderReturn {
@@ -167,6 +208,8 @@ export function useFileUploader(options: UseFileUploaderOptions): UseFileUploade
     uploadTriggerEvent,
     confirmBeforeRemove,
     uploadParams,
+    enableDescription = false,
+    descriptionMaxLength = 255,
   } = options;
 
   // 상태
@@ -197,6 +240,9 @@ export function useFileUploader(options: UseFileUploaderOptions): UseFileUploade
   const deletedIdsRef = useRef<Set<number | string>>(new Set());
   // 세션 중 업로드된 파일을 추적하여 initialFiles 동기화 시 유지
   const uploadedFilesRef = useRef<Map<number, Attachment>>(new Map());
+  // 이 화면에서 고친 기존 첨부 설명(첨부 ID → 입력값). 부모가 initialFiles 를 다시 넘겨도(업로드 완료로 목록을 갈아 끼움)
+  // 고친 설명이 처음 값으로 되돌아가지 않게 동기화 때 덧입힌다.
+  const editedDescriptionsRef = useRef<Map<number, string>>(new Map());
 
   // 삭제 확인 모달 상태
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
@@ -240,8 +286,8 @@ export function useFileUploader(options: UseFileUploaderOptions): UseFileUploade
   useEffect(() => {
     if (reportedPendingFilesRef.current === pendingFiles) return;
     reportedPendingFilesRef.current = pendingFiles;
-    onFilesChange?.(pendingFiles);
-  }, [pendingFiles, onFilesChange]);
+    onFilesChange?.(enableDescription ? withNormalizedDescriptions(pendingFiles) : pendingFiles);
+  }, [pendingFiles, onFilesChange, enableDescription]);
 
   // initialFiles 참조 안정화 — 매 렌더마다 새 배열이 전달되어도 내용이 같으면 무시
   const stableInitialFiles = useMemo(() => {
@@ -280,7 +326,7 @@ export function useFileUploader(options: UseFileUploaderOptions): UseFileUploade
       (f) => !initialIds.has(f.id) && !deletedIdsRef.current.has(f.id)
     );
 
-    setExistingFiles([...filteredFiles, ...sessionUploaded]);
+    setExistingFiles(withEditedDescriptions([...filteredFiles, ...sessionUploaded], editedDescriptionsRef.current));
   }, [stableInitialFiles]);
 
   // 이미지 압축
@@ -512,7 +558,20 @@ export function useFileUploader(options: UseFileUploaderOptions): UseFileUploade
         );
 
         try {
-          const attachment = await uploadSingleFile(pendingFile);
+          const uploaded = await uploadSingleFile(pendingFile);
+          // 설명 칸이 켜져 있으면 대기 파일에 입력한 설명을 올라간 첨부로 옮긴다 — 업로드 요청에는 싣지 않으므로(글 저장 본문이
+          // 나른다) 서버 응답에는 없다. 올리는 사이에 고친 값까지 받도록 지금 상태에서 읽는다.
+          const attachment = uploaded && enableDescription
+            ? {
+                ...uploaded,
+                description: normalizeDescription(
+                  pendingFilesForLocaleHandoffRef.current.find((f) => f.id === pendingFile.id)?.description ?? pendingFile.description
+                ),
+              }
+            : uploaded;
+          if (attachment && enableDescription && attachment.description) {
+            editedDescriptionsRef.current.set(attachment.id, attachment.description);
+          }
           if (attachment) {
             const position = selectionPosition.get(String(pendingFile.id)) ?? uploadedByPosition.length;
             uploadedByPosition[position] = attachment;
@@ -621,7 +680,7 @@ export function useFileUploader(options: UseFileUploaderOptions): UseFileUploade
     }
 
     return uploadedAttachments;
-  }, [pendingFiles, maxConcurrentUploads, uploadSingleFile, onUploadComplete, onUploadError, customOrder, existingFiles, onReorder, endpoints.reorder]);
+  }, [pendingFiles, maxConcurrentUploads, uploadSingleFile, onUploadComplete, onUploadError, customOrder, existingFiles, onReorder, endpoints.reorder, enableDescription]);
 
   // 업로드 트리거 이벤트 구독 (uploadTriggerEvent가 있는 경우)
   useEffect(() => {
@@ -630,10 +689,12 @@ export function useFileUploader(options: UseFileUploaderOptions): UseFileUploade
     const unsubscribe = G7Core.componentEvent.on(uploadTriggerEvent, async () => {
       // 업로드할 파일이 있으면 업로드, 없으면 기존 파일 ID 반환
       const uploadedAttachments = await handleUploadAll();
+      // 설명 칸이 켜져 있으면 각 항목에 정리한 설명을 싣는다(꺼져 있으면 종전 모양 그대로)
+      const shape = enableDescription ? withNormalizedDescriptions : (items: Attachment[]) => items;
       return {
-        uploadedAttachments,
-        existingFiles,
-        allFiles: [...existingFiles, ...uploadedAttachments],
+        uploadedAttachments: shape(uploadedAttachments),
+        existingFiles: shape(existingFiles),
+        allFiles: shape([...existingFiles, ...uploadedAttachments]),
         failedCount: lastUploadFailedRef.current,
       };
     });
@@ -641,7 +702,7 @@ export function useFileUploader(options: UseFileUploaderOptions): UseFileUploade
     return () => {
       unsubscribe();
     };
-  }, [uploadTriggerEvent, handleUploadAll, existingFiles]);
+  }, [uploadTriggerEvent, handleUploadAll, existingFiles, enableDescription]);
 
   // autoUpload가 true이고 pendingFiles가 추가되면 자동 업로드
   useEffect(() => {
@@ -951,6 +1012,28 @@ export function useFileUploader(options: UseFileUploaderOptions): UseFileUploade
   const hasFiles = totalCount > 0;
   const canAddMore = totalCount < maxFiles;
 
+  // 항목 설명 바꾸기 — 대기 파일은 PendingFile.description, 기존 첨부는 Attachment.description 에 둔다.
+  // 기존 첨부 설명만 고쳐도 「변경 있음」을 알리도록 onFilesChange 를 부른다(대기 목록은 그대로 실어 보낸다).
+  const setItemDescription = useCallback(
+    (item: PendingFile | Attachment, value: string) => {
+      if (!enableDescription) return;
+      const next = value.slice(0, Math.max(0, descriptionMaxLength));
+      if ('hash' in item) {
+        editedDescriptionsRef.current.set(item.id, next);
+        const uploaded = uploadedFilesRef.current.get(item.id);
+        if (uploaded) {
+          uploadedFilesRef.current.set(item.id, { ...uploaded, description: next });
+        }
+        const itemKey = item.hash || item.id;
+        setExistingFiles((prev) => prev.map((f) => ((f.hash || f.id) === itemKey ? { ...f, description: next } : f)));
+        onFilesChange?.(withNormalizedDescriptions(pendingFilesForLocaleHandoffRef.current));
+        return;
+      }
+      setPendingFiles((prev) => prev.map((f) => (f.id === item.id ? { ...f, description: next } : f)));
+    },
+    [enableDescription, descriptionMaxLength, onFilesChange]
+  );
+
   // 초기화 함수들
   const clear = useCallback(() => setPendingFiles([]), []);
   const getPendingFiles = useCallback(() => pendingFiles, [pendingFiles]);
@@ -1001,6 +1084,8 @@ export function useFileUploader(options: UseFileUploaderOptions): UseFileUploade
     // 초기화
     clear,
     getPendingFiles,
+
+    setItemDescription,
   };
 }
 

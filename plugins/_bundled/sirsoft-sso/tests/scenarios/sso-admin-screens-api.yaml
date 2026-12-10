@@ -17,7 +17,7 @@ axes:
   enabled: ["true"]
   config: [invalid]
   key: ["mock_prefix|duplicate", enforce_site]
-  destroy: [with_accounts]
+  destroy: [with_accounts, used_then_unlinked]
   times: ["2"]
   log: [attempts, scim]
   filter: ["idp_id|outcome", ext.sirsoft-sso.idp, ext.sirsoft-sso.unlinked]
@@ -62,6 +62,9 @@ effects:
   - key_reserved_422
   - key_taken_422
   - has_accounts_409
+  - used_idp_deleted
+  - idp_dependents_cleared
+  - other_idp_records_kept
   - token_shown_once
   - hash_stored
   - previous_invalidated

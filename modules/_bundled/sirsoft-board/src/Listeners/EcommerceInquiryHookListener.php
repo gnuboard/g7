@@ -669,7 +669,8 @@ class EcommerceInquiryHookListener implements HookListenerInterface
         // 아래 일괄 영구 삭제는 남은 일반 첨부 행만 지운다
         $this->attachmentService->purgeContentMediaByPostIds($postIds);
 
-        $deleted = $this->postRepository->forceDeleteWithRepliesByIds($board->id, $ids);
+        // 반응·스크랩·링크·첨부 행·댓글·글을 각 리포지토리로 한 트랜잭션에 지운다 — 순서는 서비스가 정한다
+        $deleted = $this->postService->purgePostsWithReplies($board->id, $postIds);
 
         // 원시 삭제라 모델 이벤트의 건수 동기화를 거치지 않는다 — 게시판 캐시 컬럼을 다시 센다
         $this->boardRepository->recalculatePostsCount($board->id);

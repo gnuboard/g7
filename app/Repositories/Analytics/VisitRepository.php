@@ -199,7 +199,7 @@ class VisitRepository implements VisitRepositoryInterface
     }
 
     /**
-     * 최근 N 분 안에 활동이 있는 방문을 조회합니다.
+     * 최근 N 분 안에 화면을 본 방문을 조회합니다(last_seen_at 기준).
      *
      * @param  int  $minutes  현재 접속자로 볼 시간 창 (분)
      * @param  array<int, string>  $visitorTypes  포함할 방문자 유형
@@ -210,12 +210,13 @@ class VisitRepository implements VisitRepositoryInterface
     {
         return AnalyticsVisit::query()
             ->select([
-                'id', 'visitor_key', 'visitor_type', 'user_id', 'last_action_at',
+                'id', 'visitor_key', 'visitor_type', 'user_id', 'last_action_at', 'last_seen_at',
                 'exit_action_name_id', 'ip', 'country_code', 'device_type', 'browser_name',
             ])
-            ->where('last_action_at', '>=', now()->subMinutes($minutes))
+            // 현재 접속자는 「최근에 화면을 본」 방문이다 — 액션이 없어도 살아 있음 신호가 last_seen_at 을 당긴다
+            ->where('last_seen_at', '>=', now()->subMinutes($minutes))
             ->when($visitorTypes !== [], fn (Builder $q) => $q->whereIn('visitor_type', $visitorTypes))
-            ->orderByDesc('last_action_at')
+            ->orderByDesc('last_seen_at')
             ->limit($limit)
             ->get();
     }
@@ -551,7 +552,7 @@ class VisitRepository implements VisitRepositoryInterface
     }
 
     /**
-     * 최근 활동이 있었던 서로 다른 방문자 수를 셉니다.
+     * 최근 N 분 안에 화면을 본 서로 다른 방문자 수를 셉니다(last_seen_at 기준).
      *
      * @param  int  $minutes  최근 몇 분 안을 볼지
      * @param  array<int, string>  $visitorTypes  포함할 방문자 유형
@@ -560,10 +561,37 @@ class VisitRepository implements VisitRepositoryInterface
     public function realtimeCount(int $minutes, array $visitorTypes = []): int
     {
         return AnalyticsVisit::query()
-            ->where('last_action_at', '>=', now()->subMinutes(max(1, $minutes)))
+            ->where('last_seen_at', '>=', now()->subMinutes(max(1, $minutes)))
             ->when($visitorTypes !== [], fn (Builder $q) => $q->whereIn('visitor_type', $visitorTypes))
             ->distinct()
             ->count('visitor_key');
+    }
+
+    /**
+     * 열린 방문 하나의 「마지막으로 화면을 본 시각」만 당깁니다 — 살아 있음 신호.
+     *
+     * 방문 이어짐 판정과 같은 창(마지막 액션이 $since 이후)의 가장 최근 방문만 고른다. 방문을 새로 만들지
+     * 않고 액션·페이지뷰·체류 시간·last_action_at 은 건드리지 않는다 — 탭을 열어 둔 것만으로 방문이 이어지면
+     * 방문 수·이탈률이 바뀐다.
+     *
+     * @param  string  $visitorKey  방문자 키
+     * @param  Carbon  $since  열린 방문으로 볼 마지막 액션 하한
+     * @param  Carbon  $seenAt  기록할 시각
+     * @return bool 갱신한 방문이 있으면 true
+     */
+    public function touchOpenVisit(string $visitorKey, Carbon $since, Carbon $seenAt): bool
+    {
+        $id = AnalyticsVisit::query()
+            ->where('visitor_key', $visitorKey)
+            ->where('last_action_at', '>=', $since)
+            ->orderByDesc('last_action_at')
+            ->value('id');
+
+        if ($id === null) {
+            return false;
+        }
+
+        return AnalyticsVisit::query()->whereKey($id)->update(['last_seen_at' => $seenAt]) > 0;
     }
 
     /**
@@ -591,6 +619,30 @@ class VisitRepository implements VisitRepositoryInterface
         }
 
         return AnalyticsVisit::query()->whereIn('id', $ids)->delete();
+    }
+
+    /**
+     * 주어진 방문 중 진입 또는 이탈 주소가 그 이름들을 가리키는 방문을 찾습니다.
+     *
+     * 검색어 삭제가 주소의 페이지뷰를 지운 뒤, 그 주소를 진입·이탈로 들고 있는 방문을 고치는 데 쓴다 —
+     * 남기면 재집계가 진입·이탈 페이지 집계를 방문에서 다시 만든다.
+     *
+     * @param  array<int, int>  $visitIds  방문 ID 목록
+     * @param  array<int, int>  $actionNameIds  사전 행 ID 목록
+     * @return Collection<int, AnalyticsVisit> 방문 목록
+     */
+    public function findPointingToPageNames(array $visitIds, array $actionNameIds): Collection
+    {
+        if ($visitIds === [] || $actionNameIds === []) {
+            return new Collection;
+        }
+
+        return AnalyticsVisit::query()
+            ->whereIn('id', $visitIds)
+            ->where(fn ($any) => $any
+                ->whereIn('entry_action_name_id', $actionNameIds)
+                ->orWhereIn('exit_action_name_id', $actionNameIds))
+            ->get();
     }
 
     /**

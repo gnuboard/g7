@@ -247,3 +247,131 @@ export const deepMergeState = (
 
   return result;
 };
+
+// ─── 렌더러 화면 문맥 `_local` 합성의 같은 값 복사 줄이기 (@since engine-v1.99.4) ──────────────────────────────
+//
+// 자식 렌더러는 `deepMergeState(부모 _local, 부모 _local 의 얕은 사본)` 으로 화면 문맥을 만든다. 같은 값끼리의 병합이라
+// 결과는 부모 `_local` 과 값이 같은데, 렌더러마다 화면 상태의 일반 객체를 전부 새로 복사해 비용이 「렌더러 수 × 상태 크기」
+// 였다(관리자 환경설정 회원 탭 렌더러 1,737개 — 키 1개에 이 병합만 0.3~0.5초).
+//
+// 얕은 사본과의 병합은 일반 객체 경로(배열 안과 `errors` 키 아래는 들어가지 않는다)의 객체를 모두 펼침으로 다시 만들고,
+// 배열·`errors`·원시값·함수는 같은 참조로 둔다. 그래서 값이 이미 「일반 객체로만 된」 상태면 결과는 입력과 구조·값이 같고
+// 중첩 객체의 참조만 다르다. 아래 표식은 그 성질이 구성으로 보장되는 값에만 붙는다:
+//   (i) 자식 분기에서 얕은 사본과 실제로 병합한 결과 — 펼침이 모든 객체를 일반 객체로 만든다
+//   (ii) 표식 있는 값에 일반 객체로만 된 forced 필드를 병합한 결과
+// 루트 렌더러의 합성 결과에는 붙이지 않는다. 그래서 루트 바로 아래 자식은 종전처럼 실제 병합을 하고, 다시 그릴 때마다
+// 새 객체가 생긴다(다시 그릴 때마다 참조가 바뀌는 성질은 그대로). 표식 있는 값을 제자리에서 바꾸는 엔진 코드는 없다 —
+// 바꾸는 경로를 추가하면 이 표식의 전제가 깨진다.
+
+/** 「일반 객체로만 된」 화면 문맥 `_local` 표식 */
+const plainOnlyLocals = new WeakSet<object>();
+
+/** 일반 객체 경로 검사 깊이 상한 — 순환 참조·비정상 깊이는 「아니다」로 본다 */
+const PLAIN_ONLY_MAX_DEPTH = 64;
+
+/**
+ * 값이 「일반 객체로만 된」 상태인지 검사합니다 (deepMergeState 가 들어가는 경로만).
+ *
+ * 일반 객체 경로(자기 열거 문자열 키, 배열 안과 `errors` 키 아래는 제외) 아래 모든 객체의 원형이 `Object.prototype` 이면 참이다.
+ * `Date`·`File`·`Map`·클래스 인스턴스·원형 없는 객체가 하나라도 있으면 거짓이다 — 얕은 사본과의 병합이 그 객체를
+ * 일반 객체로 바꾸므로(종전 동작) 그런 값은 실제 병합을 거쳐야 한다.
+ *
+ * @param value 검사할 값
+ * @param depth 현재 깊이 (재귀용)
+ * @return 일반 객체로만 되어 있으면 true
+ * @since engine-v1.99.4
+ */
+export function isPlainOnlyState(value: unknown, depth = 0): boolean {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return true;
+  }
+  if (depth > PLAIN_ONLY_MAX_DEPTH || Object.getPrototypeOf(value) !== Object.prototype) {
+    return false;
+  }
+  for (const key of Object.keys(value)) {
+    if (key === 'errors') continue;
+    const child = (value as Record<string, unknown>)[key];
+    if (child !== null && typeof child === 'object' && !Array.isArray(child) && !isPlainOnlyState(child, depth + 1)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * copy 가 base 의 얕은 사본인지 — 자기 열거 문자열 키 집합이 같고 키마다 같은 참조인지 검사합니다.
+ *
+ * @param copy 사본 후보 (자식 렌더러의 dynamicState = 부모 componentContext.state)
+ * @param base 원본 후보 (자식 렌더러의 dataContext._local)
+ * @return 얕은 사본이면 true
+ * @since engine-v1.99.4
+ */
+export function isShallowCopyOf(copy: unknown, base: unknown): boolean {
+  if (copy === null || base === null || typeof copy !== 'object' || typeof base !== 'object'
+    || Array.isArray(copy) || Array.isArray(base)) {
+    return false;
+  }
+  if (copy === base) {
+    return true;
+  }
+  const copyKeys = Object.keys(copy);
+  if (copyKeys.length !== Object.keys(base).length) {
+    return false;
+  }
+  for (const key of copyKeys) {
+    if (!Object.prototype.propertyIsEnumerable.call(base, key)
+      || (copy as Record<string, unknown>)[key] !== (base as Record<string, unknown>)[key]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * 자식 렌더러의 화면 문맥 `_local` 을 합성합니다 — `deepMergeState(base, state)` 와 같은 값을 돌려줍니다.
+ *
+ * state 가 base 의 얕은 사본이고 base 에 「일반 객체로만 된」 표식이 있으면 병합하지 않고 base 를 그대로 돌려준다
+ * (얕은 사본과의 병합 결과와 구조·값이 같다). 그 밖에는 종전대로 병합하고, 얕은 사본과의 병합이었으면 결과에 표식을 단다.
+ *
+ * @param base 자식 렌더러의 dataContext._local (부모 화면 문맥 `_local`)
+ * @param state 자식 렌더러의 dynamicState (부모 componentContext.state)
+ * @return 합성한 `_local`
+ * @since engine-v1.99.4
+ */
+export function mergeChildRenderLocal(
+  base: Record<string, any>,
+  state: Record<string, any>
+): Record<string, any> {
+  const shallowCopy = isShallowCopyOf(state, base);
+  if (shallowCopy && plainOnlyLocals.has(base)) {
+    return base;
+  }
+  const merged = deepMergeState(base, state);
+  if (shallowCopy) {
+    plainOnlyLocals.add(merged);
+  }
+  return merged;
+}
+
+/**
+ * 화면 문맥 `_local` 에 `__g7ForcedLocalFields` 를 병합합니다 — `deepMergeState(local, forced)` 와 같은 값입니다.
+ *
+ * local 에 표식이 있고 forced 가 일반 객체로만 되어 있으면 결과도 일반 객체로만 되므로 표식을 잇는다. 키를 칠 때
+ * forced 필드는 두 번의 다시 그리기 동안 내내 있어서(루트 커밋 뒤 microtask 에서 비워짐), 표식을 잇지 않으면 그 아래
+ * 자식이 모두 실제 병합으로 돌아간다.
+ *
+ * @param local 합성 중인 화면 문맥 `_local`
+ * @param forced 화면 최우선 필드 (`window.__g7ForcedLocalFields`)
+ * @return 병합한 `_local`
+ * @since engine-v1.99.4
+ */
+export function mergeForcedRenderLocal(
+  local: Record<string, any>,
+  forced: Record<string, any>
+): Record<string, any> {
+  const merged = deepMergeState(local, forced);
+  if (plainOnlyLocals.has(local) && isPlainOnlyState(forced)) {
+    plainOnlyLocals.add(merged);
+  }
+  return merged;
+}

@@ -23,6 +23,7 @@ axes:
     - cache_invalidated_same_request
     - inactive_channel_not_sent
     - mileage_earned_purchase
+    - marketing_unsubscribe_flag
 
 effects:
   - coupon_notification_definition_created
@@ -38,6 +39,7 @@ effects:
   - order_partially_cancelled_recipient
   - review_replied_first_only
   - hooks_declared
+  - coupon_notification_marketing_flag_only_for_ad  # 광고성 쿠폰 알림에만 코어 광고성 표시 _marketing
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Notification/CouponIssuedNotificationTest.php

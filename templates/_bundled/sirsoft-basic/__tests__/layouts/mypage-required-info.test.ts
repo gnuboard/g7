@@ -168,7 +168,7 @@ describe('추가 정보 입력 화면', () => {
 
       const values = engineComputed({ profileFields: { data: { fields: sampleFields } }, _local: {}, query: {} });
       expect(values.requiredInfoGroups).toEqual([{ key: 'required', includeAgreements: true, fields: sampleFields }]);
-      expect(values.memberFieldCtx).toEqual({ formKey: 'requiredInfoForm', errors: {}, disabled: false });
+      expect(values.memberFieldCtx).toEqual({ formKey: 'requiredInfoForm', errors: {}, disabled: false, values: values.memberFieldCtx.values, availability: {} });
       expect(form.dataKey ?? form.props?.dataKey ?? form.props?.['data-key']).toBe('requiredInfoForm');
 
       const empty = engineComputed({ profileFields: undefined, _local: {}, query: {} });

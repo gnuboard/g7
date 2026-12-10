@@ -69,6 +69,8 @@ return [
         'bulk_stock_updated' => 'Stock of :count product has been updated.|Stock of :count products has been updated.',
         'bulk_price_update_failed' => 'Failed to update product prices.',
         'bulk_stock_update_failed' => 'Failed to update product stock.',
+        'stock_requires_option_edit' => "The stock of ':name' cannot be changed directly because it has several active options. Change the option stock instead.",
+        'stock_requires_option_edit_summary' => ':count product has several active options (or none), so its product stock cannot be changed directly. Change the option stock instead.|:count products have several active options (or none), so their product stock cannot be changed directly. Change the option stock instead.',
         'stock_mismatch' => 'Product stock (:product_stock) does not match option stock sum (:option_stock_sum).',
         'bulk_update_success' => ':products_count products and :options_count options have been updated.',
         'bulk_update_failed' => 'Bulk update failed.',
@@ -411,6 +413,13 @@ return [
                 'purchase' => 'Purchase reward',
                 'admin' => 'Granted by administrator',
                 'signup' => 'Signup reward',
+            ],
+            'restore_reason' => [
+                'cancel' => 'Order cancellation',
+                'refund' => 'Refund',
+                'refund_credit' => 'Refund paid as mileage',
+                'failed_payment' => 'Failed payment',
+                'claim_payment' => 'Additional payment refund',
             ],
         ],
         'balance_fetched' => 'Mileage balance retrieved successfully.',
@@ -1517,6 +1526,15 @@ return [
                 'coupon_names' => 'Coupon names (comma-separated)',
                 'coupons_url' => 'Coupon box URL',
                 'coupons_path' => 'Coupon box path (without the site address)',
+            ],
+            'mileage_restored' => [
+                'amount' => 'Mileage',
+                'reason_label' => 'Restore reason (cancellation, refund, refund paid as mileage, failed payment, additional payment refund)',
+                'mileage_path' => 'Mileage history path (without the site address)',
+            ],
+            'mileage_expired' => [
+                'amount' => 'Expired mileage',
+                'mileage_path' => 'Mileage history path (without the site address)',
             ],
             'mileage_earned' => [
                 'amount' => 'Mileage',

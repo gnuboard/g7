@@ -1,0 +1,30 @@
+feature: 관리자 회원 현황 — 대시보드 탭(회원 탭 요약·가입/탈퇴 그래프·최근 가입)과 회원 목록 요약 줄 
+
+description: |
+  대시보드는 모든 구역을 한 화면에 두고 위쪽 바로가기 탭(`dashboard_tabs`, 스크롤 추적형)이 각 구역으로 스크롤한다. 확장은 탭 항목과 구역(`dashboard_extension_tab_content`)을 더할 수 있다.
+  회원 탭과 회원 목록 위 요약 줄은 같은 다섯 수(전체·오늘·이번 주·이번 달 가입, 이번 주 로그인)를 그리고, 칸을 누르면
+  서버가 수와 함께 준 기간(`periods`)으로 거른 회원 목록이 열린다 — 칸의 수와 목록의 수가 같은 기간을 가리키게 한다.
+  소스 admin_dashboard.g7.html · admin_user_list.g7.html 을 구운 레이아웃을 렌더해 확인한다.
+
+# axis 의미:
+#   case — 실체가 있는 화면·상태 조합: 대시보드 레이아웃 정의(layout_contract) · 회원 탭 + 최근 가입 있음(members_tab) ·
+#          회원 탭 + 최근 가입 없음(members_tab_empty) · 첫 화면(overview_default) · 회원 목록 요약 줄(user_list)
+#          수를 받기 전의 요약 칸(members_tab_pending · user_list_pending) · 응답이 온 뒤 수가 0 인 요약 칸(members_tab_zero · user_list_zero)
+axes:
+  case: [layout_contract, members_tab, members_tab_empty, overview_default, user_list, members_tab_pending, user_list_pending, members_tab_zero, user_list_zero]
+
+effects:
+  - member_section_gated_by_users_read            # 회원 구획은 core.users.read 권한으로 묶인다
+  - member_sources_suppress_403                   # 그래프·최근 가입 데이터소스는 권한 없는 403 을 삼킨다
+  - summary_links_carry_server_periods            # 요약 칸 링크는 서버 periods 를 목록 필터 값으로 그대로 싣는다
+  - graph_renders_join_withdraw_series            # 그래프는 날짜별 가입·탈퇴 두 계열과 합계·증감(직전 0 이면 「—」)을 그린다
+  - recent_users_empty_notice                     # 최근 가입이 없으면 빈 안내
+  - core_tabs_with_permission_gates               # 코어 바로가기 탭 세 개, 회원·방문자는 각자 조회 권한이 있을 때만
+  - tab_scrolls_to_section                        # 탭은 스크롤 추적형으로 dashboard_section_{id} 구역으로 가고 구역은 숨기지 않는다
+  - extension_tab_anchor_and_legacy_points        # 구역 순서 개요→회원→방문자→확장 자리→운영 현황, 예전 확장점은 개요 구역에 남는다
+  - all_sections_on_first_screen                  # 첫 화면에 모든 구역이 함께 그려진다
+  - summary_pending_shows_dash_without_link       # 수·기간이 도착하기 전의 요약 칸은 「-」 이고 링크가 아니다(0 과 날짜 빈 주소를 내지 않는다)
+  - summary_real_zero_is_shown_as_zero_with_link  # 응답이 온 뒤의 진짜 0 은 0 으로 그리고 그 기간 목록으로 간다
+
+test_files:
+  - templates/_bundled/sirsoft-admin_basic/__tests__/layouts/admin-member-summary.test.tsx

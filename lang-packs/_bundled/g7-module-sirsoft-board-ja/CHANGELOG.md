@@ -4,6 +4,26 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.2.2] - 2026-12-10
+
+### Added
+
+- 게시판 수정 「양식」 탭의 목록 조회 실패 안내와 다시 불러오기 단추(`post_templates.load_failed`·`reload`) 문구의 일본어 번역을 추가했습니다.
+- 최근글 조회의 새 요청 칸 이름(`validation.fallback_attributes.boards`·`group`)의 일본어 번역을 추가했습니다.
+- 레이아웃 편집기 「최신글」 블록의 문구 9키(`editor.palette.group`·`editor.palette.latest_posts.label`·`editor.data_source.latest_posts`·`editor.props.latest_posts.posts`·`groups`·`latest_posts.empty`·`badge_new`·`secret`·`comments`)의 일본어 번역을 추가했습니다.
+- 게시판 설정 소항목 문구의 일본어 번역을 추가했습니다 — 게시판 설정의 하단 내용·서명 표시·IP 표시(가릴 자리 수·보여 줄 자리)·통합검색 포함·아래 목록·답변 순서·댓글 수 잠금 두 칸(`form.fields.*`·`form.descriptions.*`), 「양식」 탭과 추가·수정·삭제 창(`form.post_templates.*`), 게시판 기본 설정·일괄 적용의 같은 항목과 확인 창 배지(`settings.fields.*`·`settings.bulk_apply.field_labels.*`), 열거형 두 개(`enums.reply_order`·`post_template_content_mode`), 검증 라벨(`validation.board_option_attributes.*`·`post_template*`), 댓글 수 잠금·양식 CRUD 응답 문구(`messages.posts.comment_lock_*`·`messages.post_templates.*`), 활동 이력 필드 이름 9개(`activity_log.fields.*` — 댓글 수 잠금 두 칸·답변 순서·아래 목록·서명·IP 표시·가릴 자리 수·통합검색 포함·양식 선택 허용).
+- 게시판 설정 › 게시글 탭의 「이 게시판 썸네일 비우기」 버튼·확인 창 문구(`thumbnail_purge.*`)의 일본어 번역을 추가했습니다.
+- 관리자 대시보드 「커뮤니티」 탭 이름(`dashboard.tab_label`, 「コミュニティ」)의 일본어 번역을 추가했습니다.
+- 프로필을 비공개로 한 회원의 작성 글 모아보기가 막힐 때의 안내(`messages.users.profile_private`) 일본어 번역을 추가했습니다.
+- 게시판 글 링크·첨부 다운로드 수·첨부 설명 문구의 일본어 번역을 추가했습니다 — 게시판 설정(`fields.use_link`·`link_count`·`show_download_count`·`use_file_description`), 게시판 기본 설정·일괄 적용·중복 방지 시간(`link_download_dedupe_minutes`), 권한 「링크 입력」(`posts.write-link`), 관리자 글쓰기·글 상세(`form.links`·`detail.links` 등), 검증·활동 로그·링크 클릭 응답 문구.
+- 새글 모음·게시판 RSS 문구의 일본어 번역을 추가했습니다 — 관리자 「새글 모음」 화면(`admin.new.*`, 목록·필터·선택 삭제 확인 창), 게시판 설정 글 탭의 RSS 사용·본문 포함·항목 수·피드 주소와 새글 모음 비밀글 표시(`form.fields.use_rss`·`rss_include_content`·`rss_item_count`·`rss_url`·`new_secret_visibility`), 게시판 기본 설정·일괄 적용의 같은 항목과 보존 기간·RSS 캐시 수명·통합 항목 상한(`settings.*`), 비밀글 표시 열거형(`enums.new_secret_visibility`), 권한 두 개(`새글 모음 조회`·`새글 모음 삭제`), 관리자 메뉴 「새글 모음」, 집계 정리 스케줄, 검증·활동 로그·삭제 응답 문구.
+- RSS 피드 본문 길이 상한 문구의 일본어 번역을 추가했습니다 — 게시판 설정 글 탭의 「본문 길이」 라벨·안내(`form.fields.rss_content_length`), 게시판 기본 설정·일괄 적용의 같은 항목(`settings.fields.rss_content_length`·`bulk_apply.field_labels`), 검증 칸 이름과 활동 로그 필드명.
+- 피드 주소 복사 실패 안내(`form.fields.rss_url.copy_failed`)의 일본어 번역을 추가하고, 복사 단추가 생긴 데 맞춰 같은 칸의 안내 문구(`form.fields.rss_url.hint`)를 고쳤습니다.
+- 관리자 목록의 작성자(회원) 이름 메뉴와 회원 필터 문구의 일본어 번역을 추가했습니다 — 「회원정보 보기」·「이 회원으로 검색」(`admin.posts.cell.*`·`admin.new.cell.*`·`admin.reports.cell.view_member`), 게시글 목록의 회원 필터 배너와 해제 단추(`admin.posts.filters.member_filter_notice`·`member_filter_clear`).
+- 양식 창의 「형태」 안내(`admin.form.post_templates.hints.content_mode`)를 고쳤습니다 — 내용 입력이 편집기로 바뀌어 고른 형태로 편집기가 다시 선다는 문장을 덧붙였습니다.
+
+빌드 스크립트의 번역 API 를 쓸 수 없어 이번 문구는 세션이 같은 팩의 기존 표현에 맞춰 직접 번역했습니다.
+
 ## [1.2.1] - 2026-11-27
 
 ### Added

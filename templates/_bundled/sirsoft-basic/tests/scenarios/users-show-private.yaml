@@ -1,0 +1,16 @@
+feature: sirsoft-basic 공개 프로필·작성 글 화면의 비공개 표시와 공개 회원 항목
+
+description: |
+  회원 정보 공개 선택, 프로필 이미지 설정의 기본 템플릿 화면 시험. 축 case 는 시험 하나하나를 가리킨다.
+
+axes:
+  case: [show_private_notice_only, show_public_fields_list, show_public_image_field, show_no_fields_no_list, posts_private_notice, posts_public_list, board_sources_suppress_403, profile_sources_optional_token, g7html_declares_same]
+
+effects:
+  - private_profile_shows_name_and_notice_only
+  - public_profile_lists_public_fields
+  - public_profile_image_field_rendered_as_image
+  - private_profile_board_403_suppressed
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/users-show-private.test.tsx

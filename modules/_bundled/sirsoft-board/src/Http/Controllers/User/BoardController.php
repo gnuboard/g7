@@ -86,9 +86,10 @@ class BoardController extends PublicBaseController
             return $this->notFound();
         }
 
+        // 인증 없이 열리는 응답이다 — 공개 모양만 싣는다(관리자 설정 키 제외)
         return $this->success(
             'common.success',
-            BoardResource::make($board)
+            (new BoardResource($board))->toPublicArray(request())
         );
     }
 
@@ -131,14 +132,19 @@ class BoardController extends PublicBaseController
      * 최근 게시글 조회
      *
      * 모든 게시판의 최근 게시글을 통합하여 반환합니다.
-     * - 기본 5개, 최대 20개까지 조회 가능
+     * - 기본 5개, 최대 50개까지 조회 가능 (초과는 클램프)
+     * - `boards` 로 게시판을 지정하면 그 게시판만, `group=true` 면 게시판별 묶음으로 반환
      *
      * @param  RecentPostsRequest  $request
      * @return JsonResponse
      */
     public function recentPosts(RecentPostsRequest $request): JsonResponse
     {
-        return $this->success('common.success', $this->boardService->getCachedRecentPosts($request->limit()));
+        return $this->success('common.success', $this->boardService->getCachedRecentPosts(
+            $request->limit(),
+            $request->boardSlugs(),
+            $request->grouped()
+        ));
     }
 
     /**

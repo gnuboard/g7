@@ -13,6 +13,11 @@ use Illuminate\Http\JsonResponse;
  */
 class DashboardController extends AdminBaseController
 {
+    /**
+     * 대시보드 서비스를 주입받습니다.
+     *
+     * @param  DashboardService  $dashboardService  대시보드 서비스
+     */
     public function __construct(
         private DashboardService $dashboardService
     ) {
@@ -34,6 +39,20 @@ class DashboardController extends AdminBaseController
             return $this->success('dashboard.stats_loaded', $stats);
         } catch (\Exception $e) {
             return $this->error('dashboard.stats_failed', 500, $e->getMessage());
+        }
+    }
+
+    /**
+     * 대시보드 「회원 현황」 그래프 — 최근 7일 날짜별 가입·탈퇴 수와 직전 7일 대비 증감률을 조회합니다.
+     *
+     * @return JsonResponse 그래프 데이터를 포함한 JSON 응답
+     */
+    public function userGraph(): JsonResponse
+    {
+        try {
+            return $this->success('dashboard.user_graph_loaded', $this->dashboardService->getUserGraph(7));
+        } catch (\Exception $e) {
+            return $this->error('dashboard.user_graph_failed', 500, $e->getMessage());
         }
     }
 

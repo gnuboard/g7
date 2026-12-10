@@ -18,7 +18,7 @@ import { P } from '../components/basic/P';
 import { H2 } from '../components/basic/H2';
 import { A } from '../components/basic/A';
 import { TemplateSettingsFields } from './TemplateSettingsFields';
-import type { TemplateSettingSection, TemplateSettingsValue } from './TemplateSettingsFields';
+import type { TemplateSettingPageOption, TemplateSettingSection, TemplateSettingsValue } from './TemplateSettingsFields';
 import type { TemplateMenuRoleOption } from './TemplateMenuField';
 import { translate } from '../support/translate';
 import { BREAKPOINTS, pickByWidth, useViewportWidth } from '../components/layout/viewportWidth';
@@ -59,15 +59,22 @@ export interface TemplateSettingsScreenStatus {
  * 결과 안내 문구 — 서버 문구가 있으면 그것, 없으면 결과 종류에 맞는 기본 문구.
  *
  * @param status 결과
+ * @param sectionLabel 지금 탭 이름 — 되돌리기는 그 탭만 하므로 성공 안내에 탭 이름을 넣는다
  * @returns 문구
  */
-const statusMessage = (status: TemplateSettingsScreenStatus): string => {
+const statusMessage = (status: TemplateSettingsScreenStatus, sectionLabel?: string): string => {
   if (status.message) {
     return status.message;
   }
 
   if (status.action === 'reset') {
-    return status.type === 'error' ? t('core.template_settings.reset_failed', 'Reset failed') : t('core.template_settings.reset_done', 'Reset done');
+    if (status.type === 'error') {
+      return t('core.template_settings.reset_failed', 'Reset failed');
+    }
+
+    return sectionLabel
+      ? t('settings.screen.reset_section_done', t('core.template_settings.reset_done', 'Reset done'), { name: sectionLabel })
+      : t('core.template_settings.reset_done', 'Reset done');
   }
 
   return status.type === 'error' ? t('core.template_settings.save_failed', 'Save failed') : t('core.template_settings.saved', 'Saved');
@@ -96,6 +103,8 @@ export interface TemplateSettingsScreenProps {
   uploadTriggerEvent?: string;
   /** 메뉴 칸 「특정 역할만」 선택지 (`/api/admin/roles/active`) */
   roleOptions?: TemplateMenuRoleOption[];
+  /** 「문서」 탭의 페이지 고르기 후보 (페이지 모듈 관리자 목록) — 비면 그 탭의 칸은 주소 입력칸으로 그린다 */
+  pageOptions?: TemplateSettingPageOption[];
   /** 칸 값이 바뀜 — 폼 전체 */
   onChange?: (next: TemplateSettingsValue) => void;
   /** 파일만 골라 둠 */
@@ -104,7 +113,7 @@ export interface TemplateSettingsScreenProps {
   onTabChange?: (section: string, discarded: boolean) => void;
   /** 저장 */
   onSave?: () => void;
-  /** 기본값으로 되돌리기 (확인 창을 거친 뒤) */
+  /** 기본값으로 되돌리기 (확인 창을 거친 뒤) — 레이아웃이 지금 탭 섹션만 되돌린다 */
   onReset?: () => void;
   /** 목록으로 */
   onBack?: () => void;
@@ -183,6 +192,7 @@ export const TemplateSettingsScreen: React.FC<TemplateSettingsScreenProps> = ({
   status,
   uploadTriggerEvent = 'upload:template_settings',
   roleOptions = [],
+  pageOptions = [],
   onChange,
   onDirty,
   onTabChange,
@@ -289,7 +299,7 @@ export const TemplateSettingsScreen: React.FC<TemplateSettingsScreenProps> = ({
 
       {status && (
         <Div role={status.type === 'error' ? 'alert' : 'status'} data-testid="template-settings-status" data-status={status.type} className={`mb-3 ${status.type === 'error' ? 'alert-danger' : 'alert-success'}`}>
-          <P>{statusMessage(status)}</P>
+          <P>{statusMessage(status, current?.label)}</P>
         </Div>
       )}
 
@@ -317,6 +327,7 @@ export const TemplateSettingsScreen: React.FC<TemplateSettingsScreenProps> = ({
           disabled={readOnly}
           uploadTriggerEvent={uploadTriggerEvent}
           roleOptions={Array.isArray(roleOptions) ? roleOptions : []}
+          pageOptions={Array.isArray(pageOptions) ? pageOptions : []}
           onChange={(next) => onChange?.(next)}
           onDirty={() => onDirty?.()}
           onUploadError={(message) => onUploadError?.(message)}
@@ -359,7 +370,12 @@ export const TemplateSettingsScreen: React.FC<TemplateSettingsScreenProps> = ({
         <ConfirmDialog
           testId="template_settings_reset"
           title={t('core.template_settings.reset_title', 'Reset to defaults')}
-          message={t('core.template_settings.reset_confirm', '')}
+          // 되돌리기는 지금 탭만 한다 — 누르기 전에 어느 탭이 되돌아가는지 탭 이름으로 알린다(전체 안내 문구는 탭 이름을 모를 때만)
+          message={
+            current?.label
+              ? t('settings.screen.reset_section_confirm', t('core.template_settings.reset_confirm', ''), { name: current.label })
+              : t('core.template_settings.reset_confirm', '')
+          }
           cancelLabel={t('core.template_settings.cancel', 'Cancel')}
           confirmLabel={t('core.template_settings.reset', 'Reset')}
           danger

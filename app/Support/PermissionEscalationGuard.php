@@ -6,6 +6,7 @@ use App\Contracts\Repositories\PermissionRepositoryInterface;
 use App\Contracts\Repositories\RoleRepositoryInterface;
 use App\Exceptions\PermissionEscalationException;
 use App\Models\User;
+use App\Services\RegistrationRoleResolver;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -36,6 +37,7 @@ class PermissionEscalationGuard
      * 범위로만 부여할 수 있습니다(권한 상승 차단).
      *
      * @param  array<int, array{id?: int, scope_type?: string|null}>  $permissions  부여 권한 배열
+     * @return void 상한 안이면 그대로 돌아온다
      *
      * @throws PermissionEscalationException 상한 위반 시
      */
@@ -100,6 +102,7 @@ class PermissionEscalationGuard
      * 역할을 박탈하는 하향 조작 역시 액터가 권한을 갖지 못한 역할 구성에 대한 조작이기 때문입니다.
      *
      * @param  array<int, int>  $roleIds  이번 조작으로 변경되는(추가·제거) 역할 ID 목록
+     * @return void 상한 안이면 그대로 돌아온다
      *
      * @throws PermissionEscalationException 상한 위반 시
      */
@@ -121,7 +124,10 @@ class PermissionEscalationGuard
             return;
         }
 
-        // 시스템 baseline 역할('user')은 상한에서 면제한다.
+        // 시스템 baseline 역할('user')과 「가입 시 추가로 줄 역할」(7.2.2)은 상한에서 면제한다.
+        //
+        // 추가 역할은 관리자 권한이 하나도 없는 활성 역할만 고를 수 있고(RegistrationRoleResolver 단일 판정),
+        // 회원 생성 경로가 상한 검사 없이 자동 배정하는 역할이라 'user' 와 같은 이유로 상승 벡터가 아니다.
         //
         // 'user' 는 모든 회원이 갖는 기본 역할로, core.permissions.update 가 없는 액터의
         // 생성 경로가 상한 검사 없이 자동 배정하는 바로 그 역할이다(UserService::createUser).
@@ -130,12 +136,12 @@ class PermissionEscalationGuard
         // core.permissions.update 를 가진(=더 권한 있는) 액터가 baseline 을 명시 지정했을 때만
         // 403 이 되어, 권한 낮은 액터의 auto-assign 경로와 비대칭으로 정상 회원 생성/수정이
         // 깨진다. 비-baseline 역할은 여전히 전량 상한 검사를 받는다.
-        $baselineRoleId = $this->roleRepository->findByIdentifier('user')?->id;
+        $baselineRoleIds = app(RegistrationRoleResolver::class)->escalationExemptRoleIds();
 
         // 부여 역할들의 권한을 [{id, scope_type}] 로 펼친다
         $permissions = [];
         foreach ($roleIds as $roleId) {
-            if ($baselineRoleId !== null && (int) $roleId === (int) $baselineRoleId) {
+            if (in_array((int) $roleId, $baselineRoleIds, true)) {
                 continue;
             }
 

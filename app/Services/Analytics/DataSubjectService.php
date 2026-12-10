@@ -11,8 +11,10 @@ use App\Contracts\Repositories\Analytics\ActionRepositoryInterface;
 use App\Contracts\Repositories\Analytics\ConversionRepositoryInterface;
 use App\Contracts\Repositories\Analytics\SaltRepositoryInterface;
 use App\Contracts\Repositories\Analytics\VisitRepositoryInterface;
+use App\Contracts\Repositories\UserRepositoryInterface;
 use App\Extension\HookManager;
 use App\Models\Analytics\AnalyticsVisit;
+use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -48,6 +50,7 @@ class DataSubjectService
      * @param  ConversionRepositoryInterface  $conversions  전환 저장소
      * @param  ActionNameRepositoryInterface  $names  이름 사전 저장소
      * @param  SaltRepositoryInterface  $salts  솔트 저장소
+     * @param  UserRepositoryInterface  $users  회원 저장소 — 원장에 번호만 남은 회원을 이름으로 푼다
      */
     public function __construct(
         private readonly VisitRepositoryInterface $visits,
@@ -55,7 +58,34 @@ class DataSubjectService
         private readonly ConversionRepositoryInterface $conversions,
         private readonly ActionNameRepositoryInterface $names,
         private readonly SaltRepositoryInterface $salts,
+        private readonly UserRepositoryInterface $users,
     ) {}
+
+    /**
+     * 방문자 키별로 묶은 목록을 조회합니다 (방문자 화면의 첫 장 — 「사람」 단위).
+     *
+     * @param  string  $from  시작일 (Y-m-d)
+     * @param  string  $to  종료일 (Y-m-d)
+     * @param  array<string, mixed>  $options  조회 옵션 (search, visitor_type, page, per_page)
+     * @return array{rows: array<int, object>, has_more: bool} 방문자 목록
+     */
+    public function visitorSummaries(string $from, string $to, array $options = []): array
+    {
+        return $this->visits->visitorSummaries($from, $to, $options);
+    }
+
+    /**
+     * 원장 행에 번호만 남은 회원들을 한 번에 읽어 번호 키 맵으로 돌려줍니다.
+     *
+     * 읽는 칸은 표시 이름 계산에 필요한 `User::DISPLAY_COLUMNS` 다 — 행마다 읽으면 한 쪽에 쪽 크기만큼 질의가 난다.
+     *
+     * @param  array<int, int>  $ids  회원 번호 목록
+     * @return Collection<int, User> 회원 번호 => 회원
+     */
+    public function findMembersKeyed(array $ids): Collection
+    {
+        return $this->users->findManyByIdsKeyed($ids);
+    }
 
     /**
      * 정보주체의 방문을 찾습니다.
@@ -146,6 +176,8 @@ class DataSubjectService
                 'user_hash' => $visit->user_hash,
                 'first_action_at' => $visit->first_action_at?->toIso8601String(),
                 'last_action_at' => $visit->last_action_at?->toIso8601String(),
+                // 마지막으로 화면을 띄워 둔 시각(살아 있음 신호) — 언제 사이트에 머물렀는지도 방문자에 대한 기록이다.
+                'last_seen_at' => $visit->last_seen_at?->toIso8601String(),
                 'ip' => $visit->ip !== null ? (string) $visit->ip : null,
                 // 이 방문에 대해 원장이 아는 환경·지역·언어 값 전부. 정보주체 열람 파일이 「나에 대해
                 // 무엇을 아는가」를 빠짐없이 답해야 하고, 방문자 상세 화면도 이 값을 그린다(

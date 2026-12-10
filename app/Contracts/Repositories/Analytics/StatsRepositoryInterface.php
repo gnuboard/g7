@@ -124,6 +124,13 @@ interface StatsRepositoryInterface
     public function maxDailyVisitors(array $visitorTypes = []): ?object;
 
     /**
+     * 일 집계가 있는 가장 이른 일자를 돌려줍니다 — 기간 프리셋 「전체」의 시작일입니다.
+     *
+     * @return string|null 가장 이른 일자 (Y-m-d), 집계가 없으면 null
+     */
+    public function earliestDailyDate(): ?string;
+
+    /**
      * 일 집계의 방문자 수를 모두 더합니다.
      *
      * 방문자 키는 날마다 회전할 수 있으므로 이 값은 「일별 순방문자의 합」입니다.
@@ -190,4 +197,53 @@ interface StatsRepositoryInterface
      * @return int 삭제한 행 수
      */
     public function deleteAllStats(): int;
+
+    /**
+     * 그 차원들에서 주어진 라벨 해시의 집계 행을 지웁니다.
+     *
+     * 기간을 주면 그 기간만, 안 주면 전 기간을 지웁니다 — 관리자가 검색어 한 건을 표에서
+     * 지울 때 쓰며, 기간이 걸린 삭제는 사전(`analytics_action_names`)을 건드리지 않습니다.
+     *
+     * @param  array<int, string>  $dimensions  차원 이름 목록
+     * @param  array<int, string>  $labelHashes  라벨 해시 목록
+     * @param  string|null  $from  시작일 (Y-m-d)
+     * @param  string|null  $to  종료일 (Y-m-d)
+     * @return int 삭제한 행 수
+     */
+    public function deleteDimensionLabels(array $dimensions, array $labelHashes, ?string $from = null, ?string $to = null): int;
+
+    /**
+     * 지우려는 라벨 해시가 걸린 집계 행 수를 셉니다.
+     *
+     * 삭제 전 미리보기와 삭제 결과 보고에 쓰는 수치입니다.
+     *
+     * @param  array<int, string>  $dimensions  차원 이름 목록
+     * @param  array<int, string>  $labelHashes  라벨 해시 목록
+     * @param  string|null  $from  시작일 (Y-m-d)
+     * @param  string|null  $to  종료일 (Y-m-d)
+     * @return int 행 수
+     */
+    public function countDimensionLabelRows(array $dimensions, array $labelHashes, ?string $from = null, ?string $to = null): int;
+
+    /**
+     * 그 차원들에서 기준일보다 오래된 집계 행을 지웁니다.
+     *
+     * 검색어 집계 보존일 정리가 씁니다 — 다른 차원은 코어 보존일을 따릅니다.
+     *
+     * @param  array<int, string>  $dimensions  차원 이름 목록
+     * @param  string  $cutoff  기준일 (Y-m-d, 이 날짜 이전을 지운다)
+     * @return int 삭제한 행 수
+     */
+    public function deleteDimensionsOlderThan(array $dimensions, string $cutoff): int;
+
+    /**
+     * 그 차원들에서 기준일보다 오래된 집계 행 수를 셉니다.
+     *
+     * `--dry-run` 과 정리 대상 보고에 쓰는 수치입니다.
+     *
+     * @param  array<int, string>  $dimensions  차원 이름 목록
+     * @param  string  $cutoff  기준일 (Y-m-d)
+     * @return int 행 수
+     */
+    public function countDimensionsOlderThan(array $dimensions, string $cutoff): int;
 }

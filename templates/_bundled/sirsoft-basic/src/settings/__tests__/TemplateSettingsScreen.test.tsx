@@ -29,6 +29,16 @@ const data = {
 };
 
 describe('TemplateSettingsScreen', () => {
+  // @scenario case=settings_bundle_load
+  // @effects settings_bundles_loaded_on_admin
+  it('화면 뿌리에 가두기 뿌리 클래스를 붙인다 — 빌드 후처리가 설정 CSS 를 이 클래스 안으로 좁힌다', () => {
+    // 공개 #167 — `scripts/scope-settings-css.mjs` 가 `dist/settings/settings.css` 의 유틸리티·부품 규칙을
+    // `.sirsoft-basic-settings` 안으로 가둔다. 이 클래스가 빠지면 그 CSS 가 화면에 하나도 걸리지 않는다.
+    render(<TemplateSettingsScreen data={data} activeSection="branding" readOnly={false} />);
+
+    expect(screen.getByTestId('template-settings-screen').className).toContain('sirsoft-basic-settings');
+  });
+
   // @scenario case=settings_layout
   // @effects settings_tabs_per_section
   it('변경이 없으면 바로 옮기고, 변경이 있으면 확인 창 뒤 「버렸다」로 알린다 — 머무르기는 옮기지 않는다', () => {
@@ -69,6 +79,37 @@ describe('TemplateSettingsScreen', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
     rerender(<TemplateSettingsScreen data={data} activeSection="branding" readOnly={false} onReset={onReset} />);
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  // @scenario case=settings_layout
+  // @effects settings_reset_to_defaults
+  it('되돌리기 확인 창과 결과 안내는 지금 탭 이름을 말한다 — 이 탭만 되돌린다는 것을 누르기 전에 알린다', () => {
+    const calls: Array<[string, Record<string, unknown> | undefined]> = [];
+    (window as any).G7Core = {
+      t: (key: string, params?: Record<string, unknown>) => {
+        calls.push([key, params]);
+        if (key === 'settings.screen.reset_section_confirm') return `‘${params?.name}’ 탭만 기본값으로 되돌립니다.`;
+        if (key === 'settings.screen.reset_section_done') return `‘${params?.name}’ 탭을 기본값으로 되돌렸습니다.`;
+
+        return key;
+      },
+    };
+
+    try {
+      const { rerender } = render(<TemplateSettingsScreen data={data} activeSection="header" readOnly={false} />);
+
+      fireEvent.click(screen.getByTestId('template-settings-reset'));
+      const dialog = screen.getByRole('dialog');
+      expect(dialog.textContent).toContain('‘헤더’ 탭만 기본값으로 되돌립니다.');
+      expect(dialog.textContent).not.toContain('브랜딩');
+      expect(calls).toContainEqual(['settings.screen.reset_section_confirm', { name: '헤더' }]);
+
+      fireEvent.keyDown(document, { key: 'Escape' });
+      rerender(<TemplateSettingsScreen data={data} activeSection="header" readOnly={false} status={{ type: 'success', action: 'reset' }} />);
+      expect(screen.getByTestId('template-settings-status').textContent).toBe('‘헤더’ 탭을 기본값으로 되돌렸습니다.');
+    } finally {
+      delete (window as any).G7Core;
+    }
   });
 
   // @scenario case=settings_layout

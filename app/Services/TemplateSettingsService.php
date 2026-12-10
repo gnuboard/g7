@@ -5,9 +5,13 @@ namespace App\Services;
 use App\Contracts\Extension\StorageInterface;
 use App\Contracts\Repositories\AttachmentRepositoryInterface;
 use App\Contracts\Repositories\TemplateRepositoryInterface;
-use App\Enums\ExtensionStatus;
 use App\Extension\HookManager;
+use App\Extension\Settings\DTO\SettingsMergeResult;
+use App\Extension\Settings\SettingsBaseSnapshot;
+use App\Extension\Settings\SettingsSyncReport;
+use App\Extension\Settings\SettingsThreeWayMerger;
 use App\Extension\Storage\CoreStorageDriver;
+use App\Extension\Support\LifecycleWarnings;
 use App\Extension\Template\TemplateMenu;
 use App\Extension\Template\TemplateSettingsSchema;
 use App\Helpers\InlineMediaPolicy;
@@ -22,6 +26,7 @@ use App\Support\LayoutMarkup\EmptyMap;
 use App\Support\LayoutMarkup\LayoutMarkupCompiler;
 use App\Support\LayoutMarkup\MarkupCompileContextResolver;
 use App\Support\LocalizedValue;
+use App\Support\RuntimeRole;
 use App\Support\SensitiveSettingMask;
 use App\Support\SettingsVersion;
 use App\Support\Template\TemplateSettingCollections;
@@ -166,46 +171,20 @@ class TemplateSettingsService
         return $this->screenLayoutName($identifier) === null ? null : '/admin/templates/'.$identifier.'/settings';
     }
 
-    /**
-     * 관리자 화면이 실을 설정 화면 부품 묶음 주소 — 설치된 템플릿(꺼진 것 포함) 중 묶음을 빌드해 둔 것.
+    /*
+     * 설정 화면 부품 묶음 주소는 **서버가 만들지 않는다** (공개 #167).
      *
-     * 플러그인 묶음처럼 관리자 화면을 열 때 함께 싣는다. 꺼진 템플릿 파일은 이 두 규약 경로만 내준다
-     * ({@see TemplateService::getAssetFilePath()}).
+     * 종전에는 `settingsAssetUrls()` 가 설치된 전 템플릿(꺼진 것 포함)의 주소를 모아
+     * `TemplateComposer` 가 관리자 화면 전체에 미리 실었다. 그 결과 다른 템플릿의 `settings.css`
+     * 가 활성 관리자 템플릿의 반응형 변형 규칙을 이겼다(같은 `@layer utilities`·같은 특이도면
+     * 나중에 온 규칙이 이긴다).
      *
-     * @param  int|string|null  $version  캐시 무효화 버전
-     * @return array<int, array{identifier: string, js?: string, css?: string}> 템플릿별 묶음 주소
+     * 이제는 엔진이 설정 화면에 들어갈 때 **그 템플릿 주소만** 규약 경로
+     * ({@see TemplateSettingsSchema::SETTINGS_ASSETS})로 직접 조립해 싣는다
+     * (`resources/js/core/support/assetUrl.ts` 의 `templateSettingsAssetUrls()`).
+     * 서빙 게이트가 쓰는 {@see TemplateSettingsSchema::settingsAssets()}·`isSettingsAssetPath()`
+     * 는 그대로다 — 꺼진 템플릿도 설정 화면은 열려야 하므로 그 두 파일 예외는 유지한다.
      */
-    public function settingsAssetUrls(int|string|null $version): array
-    {
-        $bundles = [];
-
-        foreach ($this->templateRepository->getAllKeyedByIdentifier() as $identifier => $template) {
-            if (! in_array($template->status, [ExtensionStatus::Active->value, ExtensionStatus::Inactive->value], true)) {
-                continue;
-            }
-
-            $assets = TemplateSettingsSchema::settingsAssets((string) $identifier);
-
-            // 켜진 관리자 템플릿은 자기 화면 CSS 가 이미 실려 있다 — 같은 규칙을 두 번 싣지 않는다
-            if ($template->type === 'admin' && $template->status === ExtensionStatus::Active->value) {
-                unset($assets['css']);
-            }
-
-            if ($assets === []) {
-                continue;
-            }
-
-            $bundle = ['identifier' => (string) $identifier];
-
-            foreach ($assets as $kind => $relative) {
-                $bundle[$kind] = AssetUrl::templateAsset((string) $identifier, $relative, $version);
-            }
-
-            $bundles[] = $bundle;
-        }
-
-        return $bundles;
-    }
 
     /**
      * 템플릿 설정을 조회합니다 — 섹션별 기본값 위에 저장값을 병합하고 계산 키를 더한다.
@@ -430,15 +409,264 @@ class TemplateSettingsService
     }
 
     /**
-     * 템플릿 패키지가 바뀐 뒤(업데이트) 선언·설정 캐시를 새로 읽게 합니다 — 기본값·노출이 바뀌었을 수 있다.
+     * 템플릿 패키지가 바뀐 뒤(업데이트) 새 판 기본값을 저장된 설정에 병합하고 선언·설정 캐시를 새로 읽게 합니다.
+     *
+     * 운영자가 저장한 섹션마다 기준(이전 판 기본값)·저장값·새 판 기본값을 3자 병합한다 — 새 판이 더한 항목은 들이고
+     * 운영자가 바꾸거나 지운 값은 둔다. 기준은 스냅샷이 1차, 없으면 이 업데이트의 백업이 2차다. 병합을 마치면 스냅샷을
+     * 새 판 기본값으로 갈아끼워 같은 업데이트를 다시 돌려도 아무것도 바뀌지 않는다.
+     *
+     * 어느 단계가 실패해도 예외를 던지지 않는다 — 그 섹션의 운영자 값을 그대로 두고 경고로 남긴다(업데이트는 계속된다).
+     * 검수 서버(stage)에서는 병합하지 않고 `deferred_to_live` 보고만 돌려준다 — 운영 서버의 검수 반영(파일 맞추기)이 병합한다.
+     *
+     * @param  string  $identifier  템플릿 식별자
+     * @param  string|null  $backupPath  이 업데이트의 백업 디렉토리 (없으면 스냅샷만 기준으로 쓴다)
+     * @return array{applied_count: int, conflict_count: int, kept_no_base_count: int, kept_invalid_count: int, entries: list<array<string, mixed>>, deferred_to_live?: true} 병합 요약
+     */
+    public function refreshAfterPackageChange(string $identifier, ?string $backupPath = null): array
+    {
+        unset($this->schemaCache[$identifier]);
+
+        // 검수 서버는 공유 설정 파일·기준 사본을 쓰지 않는다 — 운영 서버의 검수 반영(파일 맞추기)이 병합한다
+        if (RuntimeRole::isStage()) {
+            $this->afterChange($identifier);
+
+            return SettingsSyncReport::deferredToLive();
+        }
+
+        $report = new SettingsSyncReport;
+
+        try {
+            $this->mergeNewDefaultsIntoStored($identifier, $backupPath, $report);
+        } catch (\Throwable $e) {
+            Log::error('템플릿 설정 병합 실패 — 운영자 값을 그대로 둡니다', ['template' => $identifier, 'error' => $e->getMessage()]);
+            LifecycleWarnings::current()->add('settings_refresh', $identifier, $e->getMessage());
+        }
+
+        $this->afterChange($identifier);
+
+        return $report->toArray();
+    }
+
+    /**
+     * 설치 직후 그 판의 기본값을 3자 병합 기준 스냅샷으로 남깁니다 — 저장 파일은 첫 저장 때 생기지만 기준은 설치 시점 것이어야 한다.
      *
      * @param  string  $identifier  템플릿 식별자
      * @return void 반환값 없음
      */
-    public function refreshAfterPackageChange(string $identifier): void
+    public function snapshotDefaults(string $identifier): void
     {
         unset($this->schemaCache[$identifier]);
-        $this->afterChange($identifier);
+        $schema = $this->schema($identifier);
+
+        if ($schema === null) {
+            return;
+        }
+
+        $snapshot = app(SettingsBaseSnapshot::class);
+
+        // 이미 기준이 있는 섹션은 둔다 — 설정을 남기고 지웠다가 다시 설치한 사이트는 옛 기준이 있어야 다음 업데이트가 병합한다
+        $snapshot->writeAll('templates', $identifier, array_filter(
+            $this->defaultsByCategory($schema),
+            fn (string $category) => $snapshot->read('templates', $identifier, $category) === null,
+            ARRAY_FILTER_USE_KEY
+        ));
+    }
+
+    /**
+     * 새 판 기본값을 저장된 섹션에 3자 병합합니다.
+     *
+     * @param  string  $identifier  템플릿 식별자
+     * @param  string|null  $backupPath  업데이트 백업 디렉토리
+     * @param  SettingsSyncReport  $report  결과를 모을 보고
+     * @return void 반환값 없음
+     */
+    private function mergeNewDefaultsIntoStored(string $identifier, ?string $backupPath, SettingsSyncReport $report): void
+    {
+        $schema = $this->schema($identifier);
+
+        if ($schema === null) {
+            return;
+        }
+
+        $snapshot = app(SettingsBaseSnapshot::class);
+        $rawDefaults = $this->defaultsByCategory($schema);
+        $theirs = $this->pruneToDeclared($schema, $rawDefaults);
+        $stored = array_filter($this->loadStoredSettings($schema), fn ($values) => is_array($values) && $values !== []);
+        $bases = $stored === [] ? [] : $snapshot->resolve('templates', $identifier, array_keys($stored), $backupPath);
+
+        $merger = new SettingsThreeWayMerger;
+        $toWrite = [];
+        $results = [];
+        // 스냅샷을 새 판으로 올리지 않을 섹션 — 실패한 섹션은 다음 업데이트가 같은 기준으로 다시 시도한다
+        $holdBase = [];
+
+        foreach ($stored as $category => $values) {
+            try {
+                if (! isset($bases[$category])) {
+                    $results[$category] = SettingsMergeResult::keptNoBase($values);
+
+                    continue;
+                }
+
+                $base = $this->pruneToDeclared($schema, [$category => $bases[$category]])[$category] ?? [];
+                $result = $merger->merge($base, $values, $theirs[$category] ?? [], $this->mergeFields($schema, $category));
+
+                if ($result->changed()) {
+                    $invalid = $this->invalidMergedKeys($schema, $category, $result->merged, $values);
+
+                    if ($invalid !== []) {
+                        Log::warning('템플릿 설정 병합 결과가 검증을 통과하지 못했습니다 — 운영자 값을 그대로 둡니다', [
+                            'template' => $identifier, 'section' => $category, 'keys' => $invalid,
+                        ]);
+                        $result = $result->withVerdict('kept_invalid', $values, array_map(
+                            fn (string $key) => ['path' => $key, 'reason' => 'validation_failed'],
+                            $invalid
+                        ));
+                        $holdBase[] = $category;
+                    } else {
+                        $toWrite[$category] = $result->merged;
+                    }
+                }
+
+                $results[$category] = $result;
+            } catch (\Throwable $e) {
+                Log::error('템플릿 설정 섹션 병합 실패 — 그 섹션은 운영자 값을 그대로 둡니다', [
+                    'template' => $identifier, 'section' => $category, 'error' => $e->getMessage(),
+                ]);
+                LifecycleWarnings::current()->add('settings_refresh', $identifier.':'.$category, $e->getMessage());
+                $holdBase[] = $category;
+            }
+        }
+
+        if ($toWrite !== [] && ! $this->writeStoredSettings($identifier, $schema, $toWrite)) {
+            LifecycleWarnings::current()->add('settings_refresh', $identifier, __('templates.settings.errors.save_failed'));
+
+            foreach (array_keys($toWrite) as $category) {
+                $results[$category] = new SettingsMergeResult($stored[$category], 'kept');
+                $holdBase[] = $category;
+            }
+        }
+
+        foreach ($results as $category => $result) {
+            $report->add((string) $category, $result);
+        }
+
+        try {
+            $snapshot->writeAll('templates', $identifier, Arr::except($rawDefaults, $holdBase));
+        } catch (\Throwable $e) {
+            Log::warning('템플릿 설정 기준 스냅샷 갱신 실패', ['template' => $identifier, 'error' => $e->getMessage()]);
+            LifecycleWarnings::current()->add('settings_refresh', $identifier, $e->getMessage());
+        }
+    }
+
+    /**
+     * 선언의 섹션별 기본값(원문) — 섹션에 기본값이 없으면 빈 배열.
+     *
+     * @param  TemplateSettingsSchema  $schema  선언
+     * @return array<string, array<string, mixed>> 섹션 => 기본값
+     */
+    private function defaultsByCategory(TemplateSettingsSchema $schema): array
+    {
+        $defaults = [];
+
+        foreach ($schema->categories as $category) {
+            $defaults[$category] = is_array($schema->defaults[$category] ?? null) ? $schema->defaults[$category] : [];
+        }
+
+        return $defaults;
+    }
+
+    /**
+     * 한 섹션의 병합 칸 선언 — 병합 방식·목록 최대 개수·끼우기 금지 조건.
+     *
+     * 첨부 칸은 운영자가 올린 파일 ID 라 통째로 본다. 메뉴 칸은 하위 메뉴까지 센 개수로 상한을 보고,
+     * 같은 자동 항목이 트리 어디에든 이미 있으면 다시 끼우지 않는다(자동 항목은 메뉴 전체에 한 번).
+     *
+     * @param  TemplateSettingsSchema  $schema  선언
+     * @param  string  $category  섹션
+     * @return array<string, array<string, mixed>> 칸 키 => 병합 선언
+     */
+    private function mergeFields(TemplateSettingsSchema $schema, string $category): array
+    {
+        $fields = [];
+
+        foreach ($schema->fields[$category] ?? [] as $key => $field) {
+            $type = $field['type'] ?? null;
+            $spec = ['merge' => in_array($type, TemplateSettingsSchema::FILE_TYPES, true) ? 'replace' : ($field['merge'] ?? 'three_way')];
+
+            if ($type === 'list' && is_int($field['max_items'] ?? null)) {
+                $spec['max_items'] = $field['max_items'];
+            }
+
+            if ($type === 'menu') {
+                $walk = function (array $items, \Closure $visit) use (&$walk): void {
+                    foreach ($items as $item) {
+                        if (is_array($item)) {
+                            $visit($item);
+                            $walk(is_array($item['children'] ?? null) ? $item['children'] : [], $visit);
+                        }
+                    }
+                };
+
+                $spec['max_items'] = TemplateMenu::maxItems($field);
+                $spec['count'] = function (array $items) use ($walk): int {
+                    $count = 0;
+                    $walk($items, function () use (&$count): void {
+                        $count++;
+                    });
+
+                    return $count;
+                };
+                $spec['insert_guard'] = function (array $item, array $items) use ($walk): bool {
+                    $kind = $item['kind'] ?? null;
+
+                    if ($kind === TemplateMenu::KIND_LINK) {
+                        return true;
+                    }
+
+                    $exists = false;
+                    $walk($items, function (array $existing) use (&$exists, $kind): void {
+                        $exists = $exists || ($existing['kind'] ?? null) === $kind;
+                    });
+
+                    return ! $exists;
+                };
+            }
+
+            $fields[(string) $key] = $spec;
+        }
+
+        return $fields;
+    }
+
+    /**
+     * 병합으로 바뀐 칸 가운데 칸 종류에 맞지 않는 것을 모읍니다 — 운영자가 원래 갖고 있던 값은 다시 따지지 않는다.
+     *
+     * @param  TemplateSettingsSchema  $schema  선언
+     * @param  string  $category  섹션
+     * @param  array<string, mixed>  $merged  병합 값
+     * @param  array<string, mixed>  $stored  병합 전 저장값
+     * @return list<string> 맞지 않는 칸 키
+     */
+    private function invalidMergedKeys(TemplateSettingsSchema $schema, string $category, array $merged, array $stored): array
+    {
+        $invalid = [];
+
+        foreach ($schema->fields[$category] ?? [] as $key => $field) {
+            if (! array_key_exists($key, $merged)) {
+                continue;
+            }
+
+            if (array_key_exists($key, $stored) && SettingsThreeWayMerger::same($merged[$key], $stored[$key])) {
+                continue;
+            }
+
+            if (! TemplateSettingsSchema::valueMatchesType($field, $merged[$key])) {
+                $invalid[] = (string) $key;
+            }
+        }
+
+        return $invalid;
     }
 
     /**
@@ -918,6 +1146,7 @@ class TemplateSettingsService
 
     /**
      * 선언 안의 섹션·키만 남기고 값을 칸 종류로 정규화합니다(계산 키 제외).
+     * 비운 링크 칸(null)은 빈 문자열로 맞춘다.
      *
      * @param  TemplateSettingsSchema  $schema  선언
      * @param  array<string, mixed>  $settings  값
@@ -934,7 +1163,16 @@ class TemplateSettingsService
 
             foreach ($schema->fields[$category] ?? [] as $key => $field) {
                 if (array_key_exists($key, $settings[$category])) {
-                    $pruned[$category][$key] = $this->normalizeValue($field, $settings[$category][$key]);
+                    $value = $this->normalizeValue($field, $settings[$category][$key]);
+
+                    // 비운 링크 칸은 빈 문자열로 둔다 — null 로 남기면 화면이 「값 없음」으로 읽어 기본 주소를 다시 채워,
+                    // 「저장한 적 없음(기본 주소)」과 「비워서 저장함(링크 숨김)」이 구분되지 않는다. 저장과 읽기가 모두 이
+                    // 함수를 지나므로 종전에 null 로 저장된 값도 같이 맞춰진다.
+                    if (($field['type'] ?? null) === 'link' && $value === null) {
+                        $value = '';
+                    }
+
+                    $pruned[$category][$key] = $value;
                 }
             }
         }

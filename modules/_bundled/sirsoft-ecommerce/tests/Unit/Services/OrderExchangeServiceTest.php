@@ -2433,6 +2433,119 @@ class OrderExchangeServiceTest extends ModuleTestCase
     }
 
     /**
+     * 상품 2개를 한 번에 승인해도 재고 훅은 승인 1회당 한 번이다 — 상품 칸 일괄 승인·신청서 승인 두 경로.
+     *
+     * 줄은 상품마다 하나씩(재발송 차감) 한 묶음으로 나가고, 주문 재고 생애 훅(before/after_deduct)도 한 쌍이다(공개 #174).
+     *
+     * @return void 반환값 없음
+     *
+     * @effects exchange_approval_deducts_the_new_option_stock
+     *
+     * @scenario price_delta=equal, charge_method=none, additional_options=unchanged
+     */
+    public function test_multi_item_approval_emits_stock_hooks_once_per_approval(): void
+    {
+        foreach (['item', 'header'] as $path) {
+            $fired = ['after_change' => [], 'before_deduct' => 0, 'after_deduct' => 0];
+            $changeCb = function (array $lines) use (&$fired) {
+                $fired['after_change'][] = $lines;
+            };
+            $beforeCb = function () use (&$fired) {
+                $fired['before_deduct']++;
+            };
+            $afterCb = function () use (&$fired) {
+                $fired['after_deduct']++;
+            };
+
+            [$exchange, $itemA, $itemB] = $this->twoItemExchange();
+
+            HookManager::addAction('sirsoft-ecommerce.stock.after_change', $changeCb);
+            HookManager::addAction('sirsoft-ecommerce.stock.before_deduct', $beforeCb);
+            HookManager::addAction('sirsoft-ecommerce.stock.after_deduct', $afterCb);
+
+            try {
+                if ($path === 'item') {
+                    $this->service->transitionOption($exchange, [$itemA, $itemB], ExchangeStatusEnum::APPROVED);
+                } else {
+                    $this->service->transition($exchange, ExchangeStatusEnum::APPROVED);
+                }
+            } finally {
+                HookManager::removeAction('sirsoft-ecommerce.stock.after_change', $changeCb);
+                HookManager::removeAction('sirsoft-ecommerce.stock.before_deduct', $beforeCb);
+                HookManager::removeAction('sirsoft-ecommerce.stock.after_deduct', $afterCb);
+            }
+
+            $this->assertCount(1, $fired['after_change'], "{$path}: 승인 1회 = after_change 1회");
+            $this->assertCount(2, $fired['after_change'][0], "{$path}: 상품 2개 = 줄 2개");
+            $this->assertSame(['exchange_reship', 'exchange_reship'], array_map(fn ($line) => $line->reason->value, $fired['after_change'][0]));
+            $this->assertSame([-1, -1], array_map(fn ($line) => $line->delta, $fired['after_change'][0]));
+            // 멱등 키는 서비스가 만든다 — `exchange_reship:{교환 품목 id}`(계획 W5 eventKey 규칙)
+            $keys = array_map(fn ($line) => $line->eventKey, $fired['after_change'][0]);
+            sort($keys);
+            $expectedKeys = ['exchange_reship:'.$itemA, 'exchange_reship:'.$itemB];
+            sort($expectedKeys);
+            $this->assertSame($expectedKeys, $keys, "{$path}: 재발송 줄 eventKey 는 교환 품목 id");
+            $this->assertSame(1, $fired['before_deduct'], "{$path}: before_deduct 1회");
+            $this->assertSame(1, $fired['after_deduct'], "{$path}: after_deduct 1회");
+        }
+    }
+
+    /**
+     * 재고 미차감 상품 2개의 교환을 한 번에 반려·철회해도 복귀 재차감의 재고 훅은 지시 1회당 한 번이다.
+     *
+     * 운영자가 수동 결제에서 재고 차감을 끈 주문옵션은 반려·철회로 원 상태에 돌아갈 때 재차감된다(reactivate).
+     * 상품 칸 일괄 반려·신청서 반려·신청서 철회 세 경로 모두 줄은 상품마다, 훅은 한 묶음이다(공개 #174).
+     *
+     * @return void 반환값 없음
+     *
+     * @effects exchange_reject_reverts_each_item_to_its_own_original_status
+     *
+     * @scenario price_delta=equal, charge_method=none, additional_options=unchanged
+     */
+    public function test_multi_item_reject_or_withdraw_emits_stock_hooks_once_per_request(): void
+    {
+        foreach (['item' => ExchangeStatusEnum::REJECTED, 'header' => ExchangeStatusEnum::REJECTED, 'withdraw' => ExchangeStatusEnum::WITHDRAWN] as $path => $target) {
+            $fired = ['after_change' => [], 'before_deduct' => 0, 'after_deduct' => 0];
+            $changeCb = function (array $lines) use (&$fired) {
+                $fired['after_change'][] = $lines;
+            };
+            $beforeCb = function () use (&$fired) {
+                $fired['before_deduct']++;
+            };
+            $afterCb = function () use (&$fired) {
+                $fired['after_deduct']++;
+            };
+
+            [$exchange, $itemA, $itemB, $order] = $this->twoItemExchange();
+            // 운영자가 재고 차감을 끄고 결제 처리한 주문옵션
+            OrderOption::query()->where('order_id', $order->id)->update(['is_stock_deducted' => false]);
+
+            HookManager::addAction('sirsoft-ecommerce.stock.after_change', $changeCb);
+            HookManager::addAction('sirsoft-ecommerce.stock.before_deduct', $beforeCb);
+            HookManager::addAction('sirsoft-ecommerce.stock.after_deduct', $afterCb);
+
+            try {
+                if ($path === 'item') {
+                    $this->service->transitionOption($exchange, [$itemA, $itemB], $target);
+                } else {
+                    $this->service->transition($exchange, $target);
+                }
+            } finally {
+                HookManager::removeAction('sirsoft-ecommerce.stock.after_change', $changeCb);
+                HookManager::removeAction('sirsoft-ecommerce.stock.before_deduct', $beforeCb);
+                HookManager::removeAction('sirsoft-ecommerce.stock.after_deduct', $afterCb);
+            }
+
+            $this->assertCount(1, $fired['after_change'], "{$path}: 지시 1회 = after_change 1회");
+            $this->assertCount(2, $fired['after_change'][0], "{$path}: 상품 2개 = 줄 2개");
+            $this->assertSame(['reactivate', 'reactivate'], array_map(fn ($line) => $line->reason->value, $fired['after_change'][0]));
+            $this->assertSame([-1, -1], array_map(fn ($line) => $line->delta, $fired['after_change'][0]));
+            $this->assertSame(1, $fired['before_deduct'], "{$path}: before_deduct 1회");
+            $this->assertSame(1, $fired['after_deduct'], "{$path}: after_deduct 1회");
+        }
+    }
+
+    /**
      * 접수 뒤 새 옵션이 품절되면 승인이 실패한다.
      *
      *
@@ -3795,6 +3908,60 @@ class OrderExchangeServiceTest extends ModuleTestCase
         $this->assertSame($beforeB, (int) ProductOption::find($productOptionB)->stock_quantity, '체크하지 않은 상품은 그대로다.');
         $this->assertTrue((bool) $completed->is_stock_restored, '한 건이라도 복구됐으면 헤더 플래그가 선다.');
         $this->assertSame(ExchangeStatusEnum::COMPLETED, $completed->exchange_status);
+    }
+
+    /**
+     * 상품 2개 교환을 한 번에 완료하며 원 상품 재고를 복구해도 재고 훅은 완료 1회당 한 번이다.
+     *
+     * 줄은 상품마다, `stock.after_change`·`stock.before/after_restore` 는 한 묶음이다. 줄의 멱등 키는 신청 상품 행 id 로
+     * 만든다(`claim:exchange:{행 id}:restore`) — 주문옵션 id 가 아니다(공개 #174).
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario price_delta=equal, charge_method=none, additional_options=unchanged
+     *
+     * @effects exchange_completion_restores_original_stock_only_for_checked_items
+     */
+    public function test_multi_item_complete_emits_stock_restore_hooks_once_per_completion(): void
+    {
+        $fired = ['after_change' => [], 'before_restore' => 0, 'after_restore' => 0];
+        $changeCb = function (array $lines) use (&$fired) {
+            $fired['after_change'][] = $lines;
+        };
+        $beforeCb = function () use (&$fired) {
+            $fired['before_restore']++;
+        };
+        $afterCb = function () use (&$fired) {
+            $fired['after_restore']++;
+        };
+
+        [$exchange, $itemA, $itemB] = $this->twoItemExchange();
+        $exchange = $this->advanceTo($exchange, ExchangeStatusEnum::REDELIVERED);
+
+        HookManager::addAction('sirsoft-ecommerce.stock.after_change', $changeCb);
+        HookManager::addAction('sirsoft-ecommerce.stock.before_restore', $beforeCb);
+        HookManager::addAction('sirsoft-ecommerce.stock.after_restore', $afterCb);
+
+        try {
+            $this->service->completeExchange($exchange, [], new ClaimCompletionOptions([$itemA => true, $itemB => true], false));
+        } finally {
+            HookManager::removeAction('sirsoft-ecommerce.stock.after_change', $changeCb);
+            HookManager::removeAction('sirsoft-ecommerce.stock.before_restore', $beforeCb);
+            HookManager::removeAction('sirsoft-ecommerce.stock.after_restore', $afterCb);
+        }
+
+        $this->assertCount(1, $fired['after_change'], '완료 1회 = after_change 1회');
+        $lines = $fired['after_change'][0];
+        $this->assertCount(2, $lines, '상품 2개 = 줄 2개');
+        $this->assertSame(['exchange_collect', 'exchange_collect'], array_map(fn ($line) => $line->reason->value, $lines));
+        $this->assertSame([1, 1], array_map(fn ($line) => $line->delta, $lines));
+        $this->assertEqualsCanonicalizing(
+            ["claim:exchange:{$itemA}:restore", "claim:exchange:{$itemB}:restore"],
+            array_map(fn ($line) => $line->eventKey, $lines),
+            '멱등 키는 신청 상품 행 id'
+        );
+        $this->assertSame(1, $fired['before_restore'], 'before_restore 1회');
+        $this->assertSame(1, $fired['after_restore'], 'after_restore 1회');
     }
 
     /**

@@ -374,6 +374,8 @@ class OrderRepository implements OrderRepositoryInterface
 
     /**
      * {@inheritDoc}
+     *
+     * @deprecated 1.4.2 — OrderService::bulkUpdate()(송장 값이 있으면 order.before/after_bulk_shipping_update 발행)를 쓴다. 1.5.0 에서 제거
      */
     public function bulkUpdateShipping(array $ids, ?int $courierId, ?string $trackingNumber): int
     {
@@ -406,6 +408,7 @@ class OrderRepository implements OrderRepositoryInterface
                 } else {
                     // shipping 레코드 미존재 시 옵션별로 생성
                     foreach ($order->options as $option) {
+                        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
                         OrderShipping::create(array_merge([
                             'order_id' => $order->id,
                             'order_option_id' => $option->id,
@@ -476,20 +479,26 @@ class OrderRepository implements OrderRepositoryInterface
 
     /**
      * {@inheritDoc}
+     *
+     * @deprecated 1.4.2 — 각 상품 행 저장소의 deleteByClaimsOfOrder() 를 쓴다. 1.5.0 에서 제거
      */
     public function deleteClaimItemRows(int $orderId): int
     {
         $deleted = 0;
 
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         $deleted += OrderExchangeOption::query()
             ->whereIn('order_exchange_id', OrderExchange::query()->where('order_id', $orderId)->select('id'))
             ->delete();
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         $deleted += OrderReturnOption::query()
             ->whereIn('order_return_id', OrderReturn::query()->where('order_id', $orderId)->select('id'))
             ->delete();
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         $deleted += OrderCancelOption::query()
             ->whereIn('order_cancel_id', OrderCancel::query()->where('order_id', $orderId)->select('id'))
             ->delete();
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         $deleted += OrderRefundOption::query()
             ->whereIn('order_refund_id', OrderRefund::query()->where('order_id', $orderId)->select('id'))
             ->delete();
@@ -1380,5 +1389,125 @@ class OrderRepository implements OrderRepositoryInterface
             ->orderBy('ordered_at')
             ->orderBy('id')
             ->first();
+    }
+
+    /**
+     * 주문들을 배송 행·주문 옵션과 함께 조회합니다. (주문 목록 일괄 운송장 입력)
+     *
+     * @param  array<int, int>  $ids  주문 ID 배열
+     * @return Collection<int, Order> 배송 행(shippings)·옵션(options)을 적재한 주문 목록
+     */
+    public function getWithShippingsAndOptionsByIds(array $ids): Collection
+    {
+        return $this->model->with(['shippings', 'options'])->whereIn('id', $ids)->get();
+    }
+
+    /**
+     * 주문 한 건(휴지통 포함)의 칸을 모델 이벤트·수정 시각 갱신 없이 덮어씁니다. (개인정보 보유기간 익명화)
+     *
+     * @param  int  $orderId  주문 ID
+     * @param  array<string, mixed>  $values  컬럼 => 값
+     * @return int 갱신된 행 수
+     */
+    public function updateColumnsQuietlyIncludingTrashed(int $orderId, array $values): int
+    {
+        return Order::withTrashed()->whereKey($orderId)->toBase()->update($values);
+    }
+
+    /**
+     * 주문 한 건(휴지통 포함)을 영구 삭제합니다. (개인정보 보유기간 삭제)
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function forceDeleteIncludingTrashed(int $orderId): int
+    {
+        return (int) Order::withTrashed()->whereKey($orderId)->forceDelete();
+    }
+
+    /**
+     * 주문 meta 를 저장하고 수정 시각을 갱신합니다. (모델 저장)
+     *
+     * @param  Order  $order  주문
+     * @param  array<string, mixed>  $meta  주문 meta 전체
+     * @return void 반환값 없음
+     */
+    public function saveOrderMeta(Order $order, array $meta): void
+    {
+        $order->forceFill(['order_meta' => $meta, 'updated_at' => now()])->save();
+    }
+
+    /**
+     * 샘플 주문을 주문번호로 찾고 없으면 팩토리로 만듭니다(개발 환경 전용).
+     *
+     * @param  string  $orderNumber  주문번호
+     * @param  User  $owner  소유 회원
+     * @return Order 주문
+     */
+    public function firstOrCreateSampleOrder(string $orderNumber, User $owner): Order
+    {
+        return Order::query()->where('order_number', $orderNumber)->first()
+            ?? Order::factory()->forUser($owner)->create(['order_number' => $orderNumber]);
+    }
+
+    /**
+     * 주문에 배송지 행이 없으면 팩토리로 만듭니다(개발 환경 전용).
+     *
+     * @param  Order  $order  주문
+     * @param  array<string, mixed>  $attributes  배송지 값
+     * @return void 반환값 없음
+     */
+    public function ensureSampleShippingAddress(Order $order, array $attributes): void
+    {
+        $exists = OrderAddress::query()->where('order_id', $order->id)->where('address_type', 'shipping')->exists();
+        if (! $exists) {
+            OrderAddress::factory()->forOrder($order)->shipping()->create($attributes);
+        }
+    }
+
+    /**
+     * 주문의 세금계산서 행을 삭제합니다. (관리자 주문 삭제)
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function deleteTaxInvoicesByOrderId(int $orderId): int
+    {
+        return OrderTaxInvoice::query()->where('order_id', $orderId)->delete();
+    }
+
+    /**
+     * 주문의 배송지 행을 삭제합니다. (관리자 주문 삭제)
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function deleteAddressesByOrderId(int $orderId): int
+    {
+        return OrderAddress::query()->where('order_id', $orderId)->delete();
+    }
+
+    /**
+     * 주문의 배송지 행 칸을 모델 이벤트·수정 시각 갱신 없이 바꿉니다. (보유기간 익명화)
+     *
+     * @param  int  $orderId  주문 ID
+     * @param  array<string, mixed>  $values  칸 => 값
+     * @return int 바뀐 행 수
+     */
+    public function anonymizeAddressesByOrderId(int $orderId, array $values): int
+    {
+        return OrderAddress::query()->where('order_id', $orderId)->toBase()->update($values);
+    }
+
+    /**
+     * 주문의 세금계산서 행 칸을 모델 이벤트·수정 시각 갱신 없이 바꿉니다. (보유기간 익명화)
+     *
+     * @param  int  $orderId  주문 ID
+     * @param  array<string, mixed>  $values  칸 => 값
+     * @return int 바뀐 행 수
+     */
+    public function anonymizeTaxInvoicesByOrderId(int $orderId, array $values): int
+    {
+        return OrderTaxInvoice::query()->where('order_id', $orderId)->toBase()->update($values);
     }
 }

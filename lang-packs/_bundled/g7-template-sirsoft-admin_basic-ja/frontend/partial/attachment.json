@@ -19,5 +19,7 @@
   "upload_failed_save_stopped": "添付ファイルをアップロードできなかったため保存していません。失敗したファイルを再度アップロードするか外してから保存してください。",
   "file_too_large": "[{{name}}] ファイルサイズ（{{size}}）が最大許容サイズ（{{max}}MB）を超えています。",
   "type_not_allowed": "[{{name}}] 許可されていないファイル形式です。(許可: {{accept}})",
-  "upload_response_invalid": "アップロード応答を解釈できませんでした。"
+  "upload_response_invalid": "アップロード応答を解釈できませんでした。",
+  "description_placeholder": "ファイルの説明（任意）",
+  "description_label": "{{name}} の説明"
 }

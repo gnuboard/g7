@@ -82,7 +82,7 @@ Location: https://example.com/login?social_error=state_invalid
 제공자 인가 화면이 브라우저를 돌려보내는 콜백 주소다(GET, 쿼리 문자열). 제공자 콘솔에 등록하는 콜백 주소는 이 주소와 글자 하나까지 같아야 한다. 제공자는 CSRF 토큰을 보내지 않으므로 CSRF 검사에서 빠지고, 위조 방어는 1회용 state 가 맡는다.
 
 - state 가 없거나 이미 썼으면 `/login?social_error=state_invalid`. 다른 제공자의 콜백 주소로 돌아온 state 도 같은 실패로 처리한다(연결과 재확인은 시작한 화면으로).
-- 성공하면 의도에 따라 갈린다. 로그인은 연결된 회원이면 코어 로그인 인계 주소(`/login?login_handoff=…`), 연결이 없으면 가입 모달(`/register?social_pending=…&social_step=complete|existing`) 또는 정책에 따른 `/login?social_error=…`(`signup_disabled`, `registration_closed`, `email_required`, `admin_blocked` 등). 마이페이지 연결은 `/mypage/profile?social=linked&provider={키}`, 재확인은 돌아갈 주소에 `social_reauth={수령 코드}`, 관리자 연결 테스트는 일회용 결과 화면(`/plugins/sirsoft-social_login/test-result/{코드}`).
+- 성공하면 의도에 따라 갈린다. 로그인은 연결된 회원이면 코어 로그인 인계 주소(`/login?login_handoff=…`), 연결이 없으면 가입 모달(`/register?social_pending=…&social_step=complete|existing`) 또는 정책에 따른 `/login?social_error=…`(`signup_disabled`, `registration_closed`, `email_required`, `email_domain_blocked`(제공자 메일이 코어의 가입 금지 도메인, 1.0.2), `admin_blocked` 등). 마이페이지 연결은 `/mypage/profile?social=linked&provider={키}`, 재확인은 돌아갈 주소에 `social_reauth={수령 코드}`, 관리자 연결 테스트는 일회용 결과 화면(`/plugins/sirsoft-social_login/test-result/{코드}`).
 - 실패하면 제공자 오류 코드(`access_denied` 등)나 플러그인 코드(`code_missing`, `token_exchange_failed`, `profile_fetch_failed`, `profile_missing_id`, `unexpected_error` 등)를 `social_error` 로 싣고, 의도에 맞는 화면(로그인은 로그인 화면, 연결과 재확인은 시작한 화면)으로 보낸다. 시도는 모두 시도 기록에 남는다.
 
 
@@ -158,7 +158,7 @@ Location: https://example.com/login?social_error=state_invalid
 제공자 인가 화면이 브라우저를 돌려보내는 콜백 주소다(POST, `form_post` 응답 방식 제공자 대비. 받는 값과 처리는 GET 과 같다). 제공자 콘솔에 등록하는 콜백 주소는 이 주소와 글자 하나까지 같아야 한다. 제공자는 CSRF 토큰을 보내지 않으므로 CSRF 검사에서 빠지고, 위조 방어는 1회용 state 가 맡는다.
 
 - state 가 없거나 이미 썼으면 `/login?social_error=state_invalid`. 다른 제공자의 콜백 주소로 돌아온 state 도 같은 실패로 처리한다(연결과 재확인은 시작한 화면으로).
-- 성공하면 의도에 따라 갈린다. 로그인은 연결된 회원이면 코어 로그인 인계 주소(`/login?login_handoff=…`), 연결이 없으면 가입 모달(`/register?social_pending=…&social_step=complete|existing`) 또는 정책에 따른 `/login?social_error=…`(`signup_disabled`, `registration_closed`, `email_required`, `admin_blocked` 등). 마이페이지 연결은 `/mypage/profile?social=linked&provider={키}`, 재확인은 돌아갈 주소에 `social_reauth={수령 코드}`, 관리자 연결 테스트는 일회용 결과 화면(`/plugins/sirsoft-social_login/test-result/{코드}`).
+- 성공하면 의도에 따라 갈린다. 로그인은 연결된 회원이면 코어 로그인 인계 주소(`/login?login_handoff=…`), 연결이 없으면 가입 모달(`/register?social_pending=…&social_step=complete|existing`) 또는 정책에 따른 `/login?social_error=…`(`signup_disabled`, `registration_closed`, `email_required`, `email_domain_blocked`(제공자 메일이 코어의 가입 금지 도메인, 1.0.2), `admin_blocked` 등). 마이페이지 연결은 `/mypage/profile?social=linked&provider={키}`, 재확인은 돌아갈 주소에 `social_reauth={수령 코드}`, 관리자 연결 테스트는 일회용 결과 화면(`/plugins/sirsoft-social_login/test-result/{코드}`).
 - 실패하면 제공자 오류 코드(`access_denied` 등)나 플러그인 코드(`code_missing`, `token_exchange_failed`, `profile_fetch_failed`, `profile_missing_id`, `unexpected_error` 등)를 `social_error` 로 싣고, 의도에 맞는 화면(로그인은 로그인 화면, 연결과 재확인은 시작한 화면)으로 보낸다. 시도는 모두 시도 기록에 남는다.
 
 

@@ -87,7 +87,8 @@
     "report_notice_content": "虚偽の通報の場合は制裁を受ける可能性があります。通報内容は管理者が検討した後に処理されます。",
     "report_target_comment": "通報するコメント",
     "notice": "お知らせ",
-    "secret": "秘密の投稿"
+    "secret": "秘密の投稿",
+    "comment_lock_notice": "コメントが {{count}}件ついているため、この投稿の編集・削除が制限されます。"
   },
   "comment": {
     "title": "コメント",
@@ -161,7 +162,8 @@
     "title": "添付ファイル",
     "download": "ダウンロード",
     "size": "ファイルサイズ",
-    "download_no_permission": "ダウンロード権限がありません"
+    "download_no_permission": "ダウンロード権限がありません",
+    "download_count": "ダウンロード {{count}}"
   },
   "prev": "前の投稿",
   "next": "次の投稿",
@@ -201,7 +203,21 @@
     "reply_to": "返信対象",
     "view_original": "原文を表示",
     "show_full_content": "全文を表示",
-    "hide_content": "折りたたむ"
+    "hide_content": "折りたたむ",
+    "links": "リンク",
+    "link_url_label": "リンク{{n}}のアドレス",
+    "link_title_label": "リンク{{n}}の表示名",
+    "link_url_placeholder": "https://",
+    "link_title_placeholder": "表示名（任意）",
+    "attachment_description_placeholder": "ファイルの説明（任意）",
+    "post_template": {
+      "label": "テンプレート",
+      "placeholder": "テンプレートを選択",
+      "hint": "選ぶと本文にテンプレートが入ります。入力済みの内容がある場合は先に確認します。",
+      "replace_title": "テンプレートの差し替え",
+      "replace_message": "入力した内容が消えます。よろしいですか？",
+      "replace_confirm": "差し替える"
+    }
   },
   "popular": {
     "title": "人気投稿",
@@ -251,5 +267,62 @@
     "title": "タイトル",
     "content": "内容",
     "author": "作成者"
+  },
+  "links": {
+    "title": "リンク",
+    "click_count": "クリック {{count}}"
+  },
+  "new": {
+    "title": "新着まとめ",
+    "description": "全掲示板の新しい投稿とコメントを一か所で見ます",
+    "count": "全{count}件",
+    "badge_new": "NEW",
+    "select_all": "すべて選択",
+    "selected_count": "{count}件選択",
+    "bulk_delete": "選択削除",
+    "bulk_delete_title": "選択した投稿・コメントの削除",
+    "bulk_delete_confirm": "選択した{count}件を削除します。続けますか？",
+    "bulk_delete_notice": "投稿を削除すると、その投稿のコメント・添付・返信も一緒に削除されます。ごみ箱から復元できます。",
+    "bulk_delete_confirm_button": "削除",
+    "kind": {
+      "post": "投稿",
+      "comment": "コメント"
+    },
+    "table": {
+      "kind": "種別",
+      "board": "掲示板",
+      "title": "タイトル",
+      "author": "投稿者",
+      "created_at": "日付"
+    },
+    "menu": {
+      "by_user": "この会員の新着のみ"
+    },
+    "filter": {
+      "board": "掲示板",
+      "all_boards": "すべての掲示板",
+      "by_author": "「{name}」の新着",
+      "by_author_unknown": "この会員の新着",
+      "clear_author": "投稿者フィルタを外す",
+      "view": {
+        "all": "すべて",
+        "posts": "投稿",
+        "comments": "コメント"
+      }
+    },
+    "empty": {
+      "no_data": "まだ新しい投稿がありません。",
+      "past_end": "このページには投稿がありません。",
+      "first_page": "最初のページへ",
+      "no_result": "選んだ条件に合う投稿がありません。"
+    }
+  },
+  "rss": {
+    "label": "RSS",
+    "link": "この掲示板の RSS フィード (新しいタブ)",
+    "all_link": "全掲示板の RSS フィード (新しいタブ)"
+  },
+  "sibling_list": {
+    "heading": "この掲示板の投稿"
   }
 }

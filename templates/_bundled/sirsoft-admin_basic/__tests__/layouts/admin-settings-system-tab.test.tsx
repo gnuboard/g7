@@ -16,9 +16,7 @@
  *    "왜 이 모드인가" 를 설명하는 유일한 통로다.
  * 4. **탭 조건이 성립한다.** 다른 탭에서 이 트리가 렌더되면 화면이 겹친다.
  *
- * @scenario vector=browser_reveal, actor_permission=settings_read, actor_permission=settings_update
- * @axes vector=browser_reveal, actor_permission=settings_read, actor_permission=settings_update
- * @effects cron_url_is_masked_until_revealed, execution_reason_is_shown_on_screen
+ * 시나리오 조합과 효과는 시험마다 바로 위 주석에 적는다(소유 매니페스트: tests/scenarios/web-cron-runner.yaml).
  */
 
 import React from 'react';
@@ -508,6 +506,36 @@ describe('대시보드 예약 미실행 경고 (D19 · D30)', () => {
 });
 
 describe('레이아웃 구조 계약', () => {
+    // @scenario setting_save_path=bulk
+    // @effects system_tab_save_refreshes_the_current_execution_mode
+    it('저장에 성공하면 시스템 탭의 실행 상태를 다시 받고, 「다시 감지」로 받아 둔 옛 결과를 비운다', () => {
+        // 「현재 … 동작 중」 줄은 `_local.systemDetection ?? system_status` 를 읽는다. 저장 뒤 다시 받지 않으면
+        // 방금 바꾼 실행 방식이 새로고침 전까지 옛 값으로 보이고, 감지 결과를 비우지 않으면 다시 받은 값이 가려진다.
+        const collect = (node: any, out: any[] = []): any[] => {
+            if (Array.isArray(node)) node.forEach((v) => collect(v, out));
+            else if (node && typeof node === 'object') {
+                out.push(node);
+                Object.values(node).forEach((v) => collect(v, out));
+            }
+
+            return out;
+        };
+        const save = collect(loadPartial(SETTINGS_LAYOUT_PATH)).find(
+            (n) => n.handler === 'apiCall' && n.target === '/api/admin/settings' && n.params?.method === 'POST' && n.onSuccess,
+        );
+        expect(save, '설정 저장 호출').toBeTruthy();
+
+        const onSuccess = collect(save.onSuccess);
+        const refetch = onSuccess.find((n) => n.handler === 'refetchDataSource' && n.params?.dataSourceId === 'system_status');
+        expect(refetch, '저장 성공 뒤 system_status 를 다시 받지 않는다').toBeTruthy();
+        expect(String(refetch.if), '시스템 탭에서만 다시 받는다 — 그 소스는 시스템 탭에서만 선언된다').toContain("'system'");
+
+        const reset = onSuccess.find((n) => n.handler === 'setState' && n.params && 'systemDetection' in n.params);
+        expect(reset, '옛 감지 결과를 비우지 않는다').toBeTruthy();
+        expect(reset.params.systemDetection).toBeNull();
+        expect(String(reset.if)).toContain("'system'");
+    });
+
     // @scenario setting_save_path=bulk
     // @effects system_tab_save_persists_to_the_catalog
     it('입력 필드가 시스템 카테고리 이름으로 폼에 묶인다', () => {

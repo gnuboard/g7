@@ -248,7 +248,7 @@
                     },
                     "children": [
                         {
-                            "comment": "프로필 아바타 - AvatarUploader 컴포넌트 (xl = 96px)",
+                            "comment": "프로필 아바타 - AvatarUploader 컴포넌트 (xl = 96px). 수정 화면과 같은 용량 상한·업로드 권한을 넘긴다",
                             "type": "composite",
                             "name": "AvatarUploader",
                             "responsive": {
@@ -264,6 +264,8 @@
                                 "size": "xl",
                                 "showDeleteButton": true,
                                 "confirmDelete": true,
+                                "maxSizeKb": "{{_global.settings?.member?.avatar_max_size_kb ?? 2048}}",
+                                "canUpload": "{{user.data?.can_upload_avatar !== false}}",
                                 "uploadSuccessActions": [
                                     {
                                         "handler": "refetchDataSource",
@@ -438,6 +440,30 @@
                                                         "title": "{{user.data?.last_login_at ?? ''}}"
                                                     },
                                                     "text": "{{user.data?.last_login_human ?? '-'}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "comment": "프로필 공개 여부 — 수정 화면에서 바꾼다. 받은 값이 없으면(옛 서버) 공개로 본다",
+                                            "id": "profile_view_public",
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "text-muted"
+                                                    },
+                                                    "text": "$t:mypage.profile.profile_public_label"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ml-2 text-purple-600 dark:text-purple-400"
+                                                    },
+                                                    "text": "{{user.data?.profile_public === false ? $t('mypage.profile.profile_public_off') : $t('mypage.profile.profile_public_on')}}"
                                                 }
                                             ]
                                         },

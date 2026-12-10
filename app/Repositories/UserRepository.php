@@ -7,6 +7,7 @@ use App\DisplayName\DisplayNameQuery;
 use App\Enums\PermissionType;
 use App\Enums\UserStatus;
 use App\Helpers\PermissionHelper;
+use App\Helpers\TimezoneHelper;
 use App\Models\FieldValue;
 use App\Models\MenuPermission;
 use App\Models\Permission;
@@ -17,6 +18,7 @@ use App\Repositories\Concerns\PaginatesWithDeferredJoin;
 use App\Repositories\Concerns\ResolvesSortSpec;
 use App\Search\KeywordSearch;
 use App\Support\Query\PaginationLimits;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -133,6 +135,7 @@ class UserRepository implements UserRepositoryInterface
      */
     public function deleteMenuPermissions(User $user): int
     {
+        // audit:allow repository-foreign-model-write reason: menu_permissions 는 전용 저장소가 없는 자식 행 — 부모 저장소가 지우는 7.2.0 계약(deleteMenuPermissions)
         return MenuPermission::query()->where('user_id', $user->id)->delete();
     }
 
@@ -708,14 +711,16 @@ class UserRepository implements UserRepositoryInterface
             $filters['end_date'] ?? null
         );
 
-        // 기본 날짜 필터 (전체가 아닌 경우)
+        // 기본 날짜 필터 (전체가 아닌 경우) — 요청이 날짜를 채우지 않고 들어온 경로(서비스 직접 호출)도
+        // 목록 필터와 같은 「보는 사람 시간대의 이번 주 월요일·이번 달 1일」 달력 기준으로 센다.
         if (empty($filters['start_date']) && empty($filters['end_date']) &&
             ($filters['date_filter'] ?? 'all') !== 'all') {
             $dateFilter = $filters['date_filter'] ?? 'all';
+            [$weekStart, $monthStart] = self::calendarPeriodStarts(TimezoneHelper::getUserTimezone());
 
             match ($dateFilter) {
-                'week' => $query->where('created_at', '>=', now()->subWeek()),
-                'month' => $query->where('created_at', '>=', now()->subMonth()),
+                'week' => $query->where('created_at', '>=', $weekStart),
+                'month' => $query->where('created_at', '>=', $monthStart),
                 default => null,
             };
         }
@@ -741,12 +746,111 @@ class UserRepository implements UserRepositoryInterface
         $today = $base();
         $this->applyViewerTodayFilter($today, 'created_at');
 
+        // 「이번 주」·「이번 달」은 사이트 표준시 달력이다(대시보드 공용 수치) — 지금부터 7일·한 달 전으로
+        // 세면 11월 27일의 「이번 달」이 10월 27일부터 잡힌다.
+        $siteTimezone = TimezoneHelper::getSiteTimezone();
+        [$weekStart, $monthStart] = self::calendarPeriodStarts($siteTimezone);
+
         return [
             'total_users' => $base()->count(),
-            'users_this_week' => $base()->where('created_at', '>=', now()->subWeek())->count(),
-            'users_this_month' => $base()->where('created_at', '>=', now()->subMonth())->count(),
+            'users_this_week' => $base()->where('created_at', '>=', $weekStart)->count(),
+            'users_this_month' => $base()->where('created_at', '>=', $monthStart)->count(),
             'users_today' => $today->count(),
-            'active_users_this_week' => $base()->where('last_login_at', '>=', now()->subWeek())->count(),
+            'active_users_this_week' => $base()->where('last_login_at', '>=', $weekStart)->count(),
+            'periods' => self::statisticsPeriods($siteTimezone, TimezoneHelper::getUserTimezone()),
+        ];
+    }
+
+    /**
+     * 주어진 기간의 날짜별 가입·탈퇴 회원 수를 셉니다(현재 사용자의 조회 스코프 안).
+     *
+     * 날짜는 $timezone 달력으로 가른다 — DB 시간대 함수(CONVERT_TZ)는 시간대 표가 없는 MySQL 에서 NULL 을
+     * 돌려주므로, 기간 안의 시각만 읽어 PHP 에서 나눈다. 대시보드 그래프의 14일 정도가 대상이다.
+     *
+     * @param  string  $startDate  시작일(Y-m-d, $timezone 달력)
+     * @param  string  $endDate  종료일(Y-m-d, $timezone 달력, 포함)
+     * @param  string  $timezone  날짜를 가를 시간대
+     * @return array<string, array{joined: int, withdrawn: int}> 날짜(Y-m-d) => 가입·탈퇴 수, 기간의 모든 날짜를 0 으로 채운다
+     */
+    public function getDailyJoinWithdrawCounts(string $startDate, string $endDate, string $timezone): array
+    {
+        // audit:allow datetime-display-user-timezone reason: 시간대를 지정해 만든 경계 — 비교용으로 UTC 로 바꾼다
+        $from = CarbonImmutable::parse($startDate, $timezone)->startOfDay();
+        // audit:allow datetime-display-user-timezone reason: 시간대를 지정해 만든 경계 — 비교용으로 UTC 로 바꾼다
+        $to = CarbonImmutable::parse($endDate, $timezone)->addDay()->startOfDay();
+
+        $days = [];
+        for ($d = $from; $d->lt($to); $d = $d->addDay()) {
+            // audit:allow datetime-display-user-timezone reason: 시간대 달력의 날짜 키 — 기계값
+            $days[$d->toDateString()] = ['joined' => 0, 'withdrawn' => 0];
+        }
+
+        $bucket = function (string $column, string $key) use (&$days, $from, $to, $timezone): void {
+            $this->scopedUserQuery()
+                ->where($column, '>=', $from->utc())
+                ->where($column, '<', $to->utc())
+                ->pluck($column)
+                ->each(function ($at) use (&$days, $key, $timezone): void {
+                    // audit:allow datetime-display-user-timezone reason: 시간대 달력의 날짜 키 — 기계값
+                    $date = CarbonImmutable::parse($at, 'UTC')->setTimezone($timezone)->toDateString();
+                    if (isset($days[$date])) {
+                        $days[$date][$key]++;
+                    }
+                });
+        };
+        $bucket('created_at', 'joined');
+        $bucket('withdrawn_at', 'withdrawn');
+
+        return $days;
+    }
+
+    /**
+     * 회원 통계 칸이 가리키는 날짜 범위를 회원 목록 필터 값(Y-m-d)으로 돌려줍니다.
+     *
+     * 화면의 요약 칸을 누르면 이 값으로 목록 필터(`start_date`·`last_login_start` …)를 건다 — 칸의 숫자와
+     * 누른 뒤 목록이 같은 기간을 가리키게 하려고 숫자를 센 쪽이 기간도 함께 낸다. 「오늘」은 숫자처럼
+     * 보는 사람의 오늘, 「이번 주」·「이번 달」은 숫자처럼 사이트 표준시 달력이다.
+     *
+     * @param  string  $siteTimezone  사이트 표준시 (이번 주·이번 달 기준)
+     * @param  string  $viewerTimezone  보는 사람의 시간대 (오늘 기준)
+     * @return array{today: array{start_date: string, end_date: string}, week: array{start_date: string, end_date: string}, month: array{start_date: string, end_date: string}}
+     */
+    public static function statisticsPeriods(string $siteTimezone, string $viewerTimezone): array
+    {
+        // 모든 날짜는 시간대를 지정해 만든 Carbon 에서 뽑는다 — 화면 표시가 아니라 목록 필터 입력값(Y-m-d)이다.
+        $siteNow = CarbonImmutable::now($siteTimezone);
+        // audit:allow datetime-display-user-timezone reason: 보는 사람 시간대로 만든 오늘 — 목록 필터 입력값
+        $viewerToday = CarbonImmutable::now($viewerTimezone)->toDateString();
+        // audit:allow datetime-display-user-timezone reason: 사이트 시간대로 만든 오늘 — 목록 필터 입력값
+        $siteToday = $siteNow->toDateString();
+        // audit:allow datetime-display-user-timezone reason: 사이트 시간대 이번 주 월요일 — 목록 필터 입력값
+        $weekStart = $siteNow->startOfWeek(CarbonImmutable::MONDAY)->toDateString();
+        // audit:allow datetime-display-user-timezone reason: 사이트 시간대 이번 달 1일 — 목록 필터 입력값
+        $monthStart = $siteNow->startOfMonth()->toDateString();
+
+        return [
+            'today' => ['start_date' => $viewerToday, 'end_date' => $viewerToday],
+            'week' => ['start_date' => $weekStart, 'end_date' => $siteToday],
+            'month' => ['start_date' => $monthStart, 'end_date' => $siteToday],
+        ];
+    }
+
+    /**
+     * 주어진 시간대 달력의 이번 주 월요일 0시와 이번 달 1일 0시를 UTC 로 돌려줍니다.
+     *
+     * 주 시작은 월요일로 고정한다 — 방문자 통계의 주 단위 칸(`bucketOf('week')`)과 같은 기준이다.
+     *
+     * @param  string  $timezone  달력을 해석할 시간대 (예: Asia/Seoul)
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable} [이번 주 시작(UTC), 이번 달 시작(UTC)]
+     */
+    public static function calendarPeriodStarts(string $timezone): array
+    {
+        // audit:allow datetime-display-user-timezone reason: 시간대를 지정해 만든 Carbon — 비교 경계로만 쓰고 UTC 로 바꾼다
+        $now = CarbonImmutable::now($timezone);
+
+        return [
+            $now->startOfWeek(CarbonImmutable::MONDAY)->utc(),
+            $now->startOfMonth()->utc(),
         ];
     }
 
@@ -1430,5 +1534,61 @@ class UserRepository implements UserRepositoryInterface
     public function clearNicknameUniqueKeys(): int
     {
         return User::query()->toBase()->whereNotNull('nickname_unique_key')->update(['nickname_unique_key' => null]);
+    }
+
+    /**
+     * 휴대폰 중복 키가 같은 다른 회원이 있는지 판정합니다.
+     *
+     * @param  string  $key  휴대폰 중복 키(숫자만)
+     * @param  int|null  $exceptUserId  제외할 회원 ID
+     * @return bool 있으면 true
+     */
+    public function mobileUniqueKeyTaken(string $key, ?int $exceptUserId = null): bool
+    {
+        return User::query()
+            ->where('mobile_unique_key', $key)
+            ->when($exceptUserId !== null, fn (Builder $query) => $query->where('id', '!=', $exceptUserId))
+            ->exists();
+    }
+
+    /**
+     * 휴대폰이 있는 회원을 ID 순으로 한 묶음 읽습니다.
+     *
+     * @param  int  $afterId  이 ID 다음부터
+     * @param  int  $limit  묶음 크기
+     * @return Collection<int, User> 회원 묶음
+     */
+    public function mobileRowsAfter(int $afterId, int $limit): Collection
+    {
+        return User::query()
+            ->select(['id', 'mobile'])
+            ->whereNotNull('mobile')
+            ->where('mobile', '!=', '')
+            ->where('id', '>', $afterId)
+            ->orderBy('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
+     * 회원 한 명의 휴대폰 중복 키를 고칩니다.
+     *
+     * @param  int  $userId  회원 ID
+     * @param  string|null  $key  키
+     * @return void
+     */
+    public function updateMobileUniqueKey(int $userId, ?string $key): void
+    {
+        User::query()->toBase()->where('id', $userId)->update(['mobile_unique_key' => $key]);
+    }
+
+    /**
+     * 모든 회원의 휴대폰 중복 키를 비웁니다.
+     *
+     * @return int 비운 행 수
+     */
+    public function clearMobileUniqueKeys(): int
+    {
+        return User::query()->toBase()->whereNotNull('mobile_unique_key')->update(['mobile_unique_key' => null]);
     }
 }

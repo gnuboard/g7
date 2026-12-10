@@ -474,6 +474,18 @@ class ReactionRepository implements ReactionRepositoryInterface
     /**
      * {@inheritDoc}
      */
+    public function deleteByTargets(string $targetType, array $targetIds): int
+    {
+        if ($targetIds === []) {
+            return 0;
+        }
+
+        return Reaction::query()->where('target_type', $targetType)->whereIn('target_id', $targetIds)->delete();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public function deleteByUser(int $userId): EloquentCollection
     {
         $reactions = Reaction::query()

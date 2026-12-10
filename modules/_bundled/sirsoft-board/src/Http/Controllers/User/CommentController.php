@@ -3,7 +3,6 @@
 namespace Modules\Sirsoft\Board\Http\Controllers\User;
 
 use App\Enums\PermissionType;
-use Modules\Sirsoft\Board\Http\Controllers\Concerns\RespondsToExpiredSession;
 use App\Http\Controllers\Api\Base\PublicBaseController;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
@@ -12,16 +11,16 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Modules\Sirsoft\Board\Exceptions\CommentDepthExceededException;
 use Modules\Sirsoft\Board\Exceptions\PostNotCommentableException;
+use Modules\Sirsoft\Board\Http\Controllers\Concerns\RespondsToExpiredSession;
 use Modules\Sirsoft\Board\Http\Requests\DestroyCommentRequest;
 use Modules\Sirsoft\Board\Http\Requests\StoreCommentRequest;
 use Modules\Sirsoft\Board\Http\Requests\UpdateCommentRequest;
 use Modules\Sirsoft\Board\Http\Requests\VerifyCommentPasswordRequest;
 use Modules\Sirsoft\Board\Http\Resources\CommentResource;
 use Modules\Sirsoft\Board\Http\Resources\PostResource;
-use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
-use Modules\Sirsoft\Board\Repositories\Contracts\ReactionRepositoryInterface;
 use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Services\CommentService;
+use Modules\Sirsoft\Board\Services\PostService;
 use Modules\Sirsoft\Board\Services\ReactionService;
 use Modules\Sirsoft\Board\Support\SecretContentGate;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
@@ -33,21 +32,22 @@ use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
  */
 class CommentController extends PublicBaseController
 {
-    use RespondsToExpiredSession;
-
     use ChecksBoardPermission;
+    use RespondsToExpiredSession;
 
     /**
      * CommentController 생성자
      *
      * @param  CommentService  $commentService  댓글 서비스
      * @param  BoardService  $boardService  게시판 서비스
-     * @param  mixed  $postRepository
+     * @param  PostService  $postService  게시글 서비스 (부모 글 조회)
+     * @param  ReactionService  $reactionService  반응 서비스 (내 댓글 반응 일괄 조회)
      */
     public function __construct(
         private CommentService $commentService,
         private BoardService $boardService,
-        private PostRepositoryInterface $postRepository
+        private PostService $postService,
+        private ReactionService $reactionService,
     ) {
         parent::__construct();
     }
@@ -74,7 +74,7 @@ class CommentController extends PublicBaseController
 
             // 비밀글 댓글 게이팅(KVE-2026-1914): 부모 게시글이 비밀글이면 열람 권한이 없는
             // 요청에는 댓글 목록을 노출하지 않는다(게시글 상세와 동일 정책, SecretContentGate SSoT).
-            $post = $this->postRepository->find($slug, $postId);
+            $post = $this->postService->findPostForGate($slug, $postId);
 
             // 부모 글을 못 읽으면 막는다(fail-closed). `find` 는 슬러그로 게시판을 먼저 찾는데
             // 그 게시판이 없으면 null 을 돌려주므로, 통과시키면 비밀 게이트가 있어야 할 자리에서
@@ -115,7 +115,7 @@ class CommentController extends PublicBaseController
             // 개별 조회로 퇴화한다(정당한 null 과 미프리로드를 키 존재로 구분한다).
             $user = request()->user();
             $myCommentReactions = $user
-                ? app(ReactionRepositoryInterface::class)->getUserReactionTypeIdsByTargets(
+                ? $this->reactionService->getUserReactionTypeIdsByTargets(
                     $user->id,
                     ReactionService::TARGET_COMMENT,
                     $comments->pluck('id')->all(),

@@ -4,6 +4,28 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.4.0] - 2026-12-10
+
+### Added
+
+- 게시판 설정 소항목 화면 문구의 일본어 번역을 추가했습니다 — 글쓰기 양식 고르기와 바꾸기 확인 줄(`board.form.post_template.*`), 글 보기 아래 목록 머리글(`board.sibling_list.heading`), 댓글 수 잠금 안내(`board.post.comment_lock_notice`), 편집기 데이터소스 이름(`editor.data_source.siblingPosts`).
+- 방문자 카운터의 「현재」 칸 이름과 레이아웃 편집기의 칸 표시 설정 문구의 일본어 번역을 추가했습니다.
+- 광고성 메일 수신거부 화면(`auth.unsubscribe.*`) 문구의 일본어 번역을 추가했습니다.
+- 마이페이지 「내 프로필 공개」 토글과 재변경 안내, 프로필 이미지 용량 오류(`mypage.profile.*`), 공개 프로필의 비공개 안내(`user.profile.private_notice`) 일본어 번역을 추가했습니다.
+- 게시판 글쓰기 링크 칸·글 보기 링크 목록과 클릭 수·첨부 다운로드 수(`board.form.links`·`board.links.*`·`board.attachments.download_count`), 업로더 첨부 설명 칸(`attachment.description_placeholder`·`description_label`), 레이아웃 편집기 컨트롤(본문 링크 rel 정리·파일 설명 칸) 문구의 일본어 번역을 추가했습니다.
+- 인기검색어 위젯(`user.popular_searches.*`)과 편집기의 인기검색어·최신글 컴포넌트 문구(`editor.control.ps_*`·`lp_*`, `editor.component.popular_searches`·`latest_posts.*`, `editor.data_prop.popular_search_*`, `editor.data_source.popular_searches`, `layout_editor.palette.popular_searches.label`)의 일본어 번역을 추가했습니다.
+- 새글 모음 화면 문구의 일본어 번역을 추가했습니다 — 머리 메뉴 자동 항목 「새글」(`settings.header.menu.auto.new`), 새글 모음 목록·필터·빈 목록·선택 삭제 확인 창(`board.new.*`), 레이아웃 편집기의 새글 모음 목록 데이터 소스 이름.
+- 새글 모음 작성자 이름 메뉴의 「이 회원의 새글만」(`board.new.menu.by_user`) 일본어 번역을 추가했습니다.
+- 새글 모음 회원 필터 칩에서 이름을 알 수 없을 때 쓰는 문구(`board.new.filter.by_author_unknown`)와 끝을 넘긴 쪽의 안내·첫 쪽 링크(`board.new.empty.past_end`·`first_page`)의 일본어 번역을 추가했습니다.
+- 템플릿 1.5.0 의 새 문구 일본어 번역을 추가했습니다 — 템플릿 설정 「문서」 탭(문서 여섯 개의 이름과 설명, 페이지 고르기의 「연결 안 함」·직접 입력·미발행 표시), 「기본값으로」 확인 창과 결과 안내, 회원가입 화면의 「등록된 이용약관이 없습니다」 안내.
+- 레이아웃 편집기의 페이지 본문 블록 이름과 속성 칸(페이지 주소 이름, 제목 보이기, 「더 보기」 링크, 접는 높이), 홈 화면 상태 이름, 문서 링크 가용 여부 데이터 소스 이름의 일본어 번역을 추가했습니다.
+
+### Changed
+
+- 편집기의 프로필 이미지 업로더 「최대 파일 크기」 단위를 MB 에서 KB 로 고쳤습니다(`editor.control.au_max_size.label`).
+
+빌드 스크립트의 번역 API 를 쓸 수 없어 이번 문구는 세션이 같은 팩의 기존 표현에 맞춰 직접 번역했습니다.
+
 ## [1.3.1] - 2026-11-27
 
 ### Added

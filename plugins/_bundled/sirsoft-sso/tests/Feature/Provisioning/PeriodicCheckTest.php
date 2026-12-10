@@ -6,6 +6,7 @@ use App\Enums\UserStatus;
 use App\Models\User;
 use Plugins\Sirsoft\Sso\DTO\DirectoryEntry;
 use Plugins\Sirsoft\Sso\Models\SsoAccount;
+use Plugins\Sirsoft\Sso\Repositories\Contracts\ProvisioningAccountRepositoryInterface;
 use Plugins\Sirsoft\Sso\Services\Provisioning\PeriodicCheckService;
 use Plugins\Sirsoft\Sso\Tests\PluginTestCase;
 use Plugins\Sirsoft\Sso\Tests\Support\ProvisioningTestHelpers;
@@ -183,5 +184,27 @@ class PeriodicCheckTest extends PluginTestCase
 
         $this->assertSame(0, $summary['idps']);
         $this->assertNull(SsoAccount::query()->where('subject', 'saml-1')->value('periodic_checked_at'));
+    }
+
+    /**
+     * 1.0.1 공개 계약 호환 경로 — deprecated `ProvisioningAccountRepositoryInterface::markIdpChecked()` 가 그 IdP 의
+     * 마지막 점검 시각만 남기고 다른 IdP 는 건드리지 않는다(1.1.0 제거 전까지 외부 확장이 부르던 대로).
+     *
+     * @scenario contract=deprecated_mark_idp_checked
+     *
+     * @effects deprecated_idp_checked_at
+     *
+     * @return void 반환값 없음
+     */
+    public function test_deprecated_mark_idp_checked_still_records_idp_time(): void
+    {
+        $idp = $this->makeIdp(['protocol' => 'ldap']);
+        $other = $this->makeIdp(['protocol' => 'ldap']);
+        $at = now()->startOfSecond()->subMinutes(5);
+
+        app(ProvisioningAccountRepositoryInterface::class)->markIdpChecked($idp->id, $at);
+
+        $this->assertSame($at->toDateTimeString(), $idp->fresh()->periodic_checked_at?->toDateTimeString());
+        $this->assertNull($other->fresh()->periodic_checked_at, '다른 IdP 의 점검 시각은 그대로');
     }
 }

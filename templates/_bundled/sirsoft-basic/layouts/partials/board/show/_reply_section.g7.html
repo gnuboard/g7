@@ -18,7 +18,7 @@
           <!-- 블라인드 아이콘 -->
           <icon data-if="{{reply?.status === 'blinded'}}" name="eye-slash" size="sm" class="text-orange-600 dark:text-orange-400 flex-shrink-0"/>
           <!-- 제목 (클릭 시 해당 답글로 이동) -->
-          <a href="/board/{{route.slug}}/{{reply.id}}" class="text-lg font-bold text-blue-600 dark:text-blue-400 hover:underline">{{reply?.title ?? ''}}</a>
+          <a href="/board/{{route.slug}}/{{reply.id}}" class="text-lg font-bold text-blue-600 dark:text-blue-400 hover:underline">{{raw:reply?.title ?? ''}}</a>
           <!-- 삭제됨 배지 -->
           <span data-if="{{reply?.deleted_at}}" class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300 flex-shrink-0">$t:board.post.deleted_badge</span>
         </div>
@@ -26,7 +26,7 @@
         <div class="flex items-center justify-between pb-2 mb-2 border-b border-gray-100 dark:border-gray-700">
           <!-- 왼쪽: 아바타 + 작성자 정보 -->
           <div class="flex items-center gap-2">
-            <avatar data-type="composite" author="{{reply?.author}}" size="sm"/>
+            <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{reply?.author}}" size="sm"/>
             <user-info data-type="composite" author="{{reply?.author}}" layout="horizontal"/>
           </div>
           <!-- 오른쪽: 작성일/조회수/댓글수 -->
@@ -50,9 +50,9 @@
           <!-- 비밀글 안내 — 서버가 원문을 가린 경우(content null)만. 작성자·관리자처럼 열람 권한이 있으면 본문이 온다 -->
           <span data-if="{{reply?.status !== 'blinded' &amp;&amp; reply?.is_secret &amp;&amp; reply?.content == null}}" class="italic text-muted">$t:board.posts.detail.reply_secret_content</span>
           <!-- 일반 글 내용 — 접힘 상태의 이미지·표 숨김은 !hidden: CKEditor 플러그인의 레이어 밖 `.ck-content img{display:inline}` 이 레이어 안 유틸리티를 이겨 숨긴 이미지가 보이고 내려받혔다 -->
-          <extension-point name="html_content" data-ref="reply_html_content_{{replyIndex}}" data-if="{{reply?.status !== 'blinded' &amp;&amp; !(reply?.is_secret &amp;&amp; reply?.content == null)}}" content="{{reply?.content ?? ''}}" isHtml="{{(reply?.content_mode ?? 'text') === 'html'}}" class="prose-sm dark:prose-invert max-w-none {{_local?.expandedReplyId === reply?.id ? '' : '[&amp;_img]:!hidden [&amp;_table]:!hidden'}}">
+          <extension-point name="html_content" :ugcLinks="true" data-ref="reply_html_content_{{replyIndex}}" data-if="{{reply?.status !== 'blinded' &amp;&amp; !(reply?.is_secret &amp;&amp; reply?.content == null)}}" content="{{reply?.content ?? ''}}" isHtml="{{(reply?.content_mode ?? 'text') === 'html'}}" class="prose-sm dark:prose-invert max-w-none {{_local?.expandedReplyId === reply?.id ? '' : '[&amp;_img]:!hidden [&amp;_table]:!hidden'}}">
             <default>
-              <html-content data-type="composite" content="{{reply?.content ?? ''}}" isHtml="{{(reply?.content_mode ?? 'text') === 'html'}}" class="prose-sm dark:prose-invert max-w-none {{_local?.expandedReplyId === reply?.id ? '' : '[&amp;_img]:!hidden [&amp;_table]:!hidden'}}"/>
+              <html-content data-type="composite" :ugcLinks="true" content="{{reply?.content ?? ''}}" isHtml="{{(reply?.content_mode ?? 'text') === 'html'}}" class="prose-sm dark:prose-invert max-w-none {{_local?.expandedReplyId === reply?.id ? '' : '[&amp;_img]:!hidden [&amp;_table]:!hidden'}}"/>
             </default>
           </extension-point>
         </div>
@@ -66,6 +66,14 @@
             <icon name="{{_local?.expandedReplyId === reply?.id ? 'chevron-up' : 'chevron-down'}}" size="sm"/>
             <span>{{_local?.expandedReplyId === reply?.id ? '$t:board.show_less' : '$t:board.show_more'}}</span>
           </button>
+        </div>
+        <!-- 답변글 글쓴이 IP — 원글과 같이 **카드 끝 오른쪽**이다(2026-12-05 결정).
+          대상에 「답변글」이 들어갈 때만 서버가 값을 싣는다. -->
+        <div data-if="{{!!reply?.ip_address}}" class="flex justify-end">
+          <span data-ref="reply_ip_address_{{reply.id}}" class="flex items-center gap-1 text-xs text-muted">
+            <icon name="location-dot" size="xs"/>
+            <span>{{reply.ip_address}}</span>
+          </span>
         </div>
       </div>
     </div>

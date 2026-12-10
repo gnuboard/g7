@@ -21,10 +21,13 @@ import formFields from '../../../layouts/admin/partials/admin_board_post_form/_f
 type Node = Record<string, unknown>;
 
 /**
- * 트리에서 id 로 노드를 찾는다.
+ * 트리에서 id 접두사로 확장점 노드를 찾는다.
+ *
+ * 편집기는 양식 교체 때 다시 서도록 자리 둘 중 하나로 선다 — id 가 `content_section_{{contentMount}}` 라
+ * 정확히 일치하지 않는다. 접두사로 본다.
  *
  * @param node 순회 시작 노드
- * @param id 찾을 노드 id
+ * @param id 찾을 노드 id 접두사
  * @returns 찾은 노드 (없으면 null)
  */
 function findById(node: unknown, id: string): Node | null {
@@ -39,7 +42,7 @@ function findById(node: unknown, id: string): Node | null {
     }
     if (node && typeof node === 'object') {
         const obj = node as Node;
-        if (obj.id === id && obj.type === 'extension_point') {
+        if (String(obj.id ?? '').startsWith(id) && obj.type === 'extension_point') {
             return obj;
         }
         for (const value of Object.values(obj)) {
@@ -86,7 +89,8 @@ describe('관리자 글쓰기 — 편집기 업로드 계약 데이터소스', (
     // @effects editor_waits_for_target_source
     it('계약 소스를 받기 전에는 편집기를 세우지 않고, 받으면(실패 포함) 세운다', () => {
         expect(editor).not.toBeNull();
-        const shows = (scope: { content_media_target: unknown; form_meta: unknown }) => Boolean(evaluate(editor?.if as string, scope));
+        const shows = (scope: { content_media_target: unknown; form_meta: unknown; form_data?: unknown }) =>
+            Boolean(evaluate(editor?.if as string, { form_data: { data: {} }, ...scope }));
         const formMeta = { data: {} };
 
         expect(shows({ content_media_target: undefined, form_meta: formMeta })).toBe(false);

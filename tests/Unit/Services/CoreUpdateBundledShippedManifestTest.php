@@ -110,7 +110,7 @@ class CoreUpdateBundledShippedManifestTest extends TestCase
      */
     public function test_collect_chunks_and_restore_previous(): void
     {
-        $tree = $this->root.'/release';
+        $tree = $this->root.'/shipped';
         foreach (['modules/_bundled/acme-shop/a.json', 'modules/_bundled/acme-shop/node_modules/x.js', 'plugins/_bundled/acme-skip/b.json', 'templates/_bundled/acme-tpl/c.json', 'app/NotBundled.php'] as $i => $path) {
             File::ensureDirectoryExists(dirname($tree.'/'.$path));
             File::put($tree.'/'.$path, 'body'.$i);

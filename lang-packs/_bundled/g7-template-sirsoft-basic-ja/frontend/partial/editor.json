@@ -16,6 +16,18 @@
     "insert": "挿入"
   },
   "control": {
+    "pg_slug": {
+      "label": "ページのアドレス名 (例: about)"
+    },
+    "pg_show_title": {
+      "label": "タイトルを表示"
+    },
+    "pg_show_more": {
+      "label": "「もっと見る」リンク"
+    },
+    "pg_max_height": {
+      "label": "折りたたむ高さ(px、空欄なら制限なし)"
+    },
     "text_align": {
       "label": "テキスト配置",
       "left": "左",
@@ -350,6 +362,9 @@
     "hc_is_html": {
       "label": "HTMLレンダリング"
     },
+    "hc_ugc_links": {
+      "label": "会員作成リンクの rel 整理"
+    },
     "rte_name": {
       "label": "フィールド名"
     },
@@ -419,7 +434,7 @@
       "label": "許可ファイル形式"
     },
     "au_max_size": {
-      "label": "最大ファイルサイズ(MB)"
+      "label": "最大ファイルサイズ(KB)"
     },
     "au_upload_btn": {
       "label": "アップロードボタンテキスト"
@@ -593,6 +608,15 @@
     "fu_primary_sel": {
       "label": "代表選択"
     },
+    "fu_enable_desc": {
+      "label": "ファイル説明欄"
+    },
+    "fu_desc_max_length": {
+      "label": "説明の最大文字数"
+    },
+    "fu_desc_placeholder": {
+      "label": "説明のプレースホルダー"
+    },
     "hdr_site_name": {
       "label": "サイト名"
     },
@@ -701,9 +725,48 @@
     },
     "pc_show_actions": {
       "label": "カート・お気に入りボタン"
+    },
+    "vc_online": {
+      "label": "現在"
+    },
+    "lp_view": {
+      "label": "表示形式",
+      "list": "リスト",
+      "thumbnail": "サムネイル",
+      "card": "カード"
+    },
+    "lp_grouped": {
+      "label": "掲示板ごとに分ける"
+    },
+    "lp_title_length": {
+      "label": "タイトルの最大文字数 (0 は制限なし)"
+    },
+    "lp_show_board_name": {
+      "label": "掲示板名を表示"
+    },
+    "lp_show_date": {
+      "label": "日付を表示"
+    },
+    "lp_show_comment_count": {
+      "label": "コメント数を表示"
+    },
+    "ps_period": {
+      "label": "期間の表示名"
+    },
+    "ps_show_count": {
+      "label": "検索回数を表示"
+    },
+    "ps_link_to_search": {
+      "label": "検索結果へリンク"
+    },
+    "ps_empty_text": {
+      "label": "0件のときの文言"
     }
   },
   "component": {
+    "page_section": {
+      "label": "ページ本文ブロック"
+    },
     "h1": "大きいタイトル",
     "h2": "タイトル",
     "h3": "サブタイトル",
@@ -761,7 +824,13 @@
     "product_rail": "横並び商品リスト",
     "chip_rows": "カテゴリチップ列",
     "mobile_buy_bar": "下部購入バー",
-    "bottom_sheet": "ボトムシート"
+    "bottom_sheet": "ボトムシート",
+    "latest_posts": {
+      "label": "最新の投稿",
+      "posts": "投稿一覧",
+      "groups": "掲示板ごとのまとまり"
+    },
+    "popular_searches": "人気検索語"
   },
   "action": {
     "go_to_page": {
@@ -977,6 +1046,9 @@
     "param_field_b": "2番目の値パス"
   },
   "state": {
+    "page_placements_home_with_items": "項目あり",
+    "page_placements_home_empty_items": "掲載項目0件",
+    "page_placements_home_empty_content": "本文が空",
     "login_default": "デフォルト",
     "login_failed": "ログイン失敗",
     "search_with_results": "検索結果あり",
@@ -1148,7 +1220,11 @@
     "visitor_today": "本日の訪問",
     "visitor_yesterday": "昨日の訪問",
     "visitor_max": "最大訪問",
-    "visitor_total": "全訪問"
+    "visitor_total": "全訪問",
+    "visitor_online": "現在の接続",
+    "popular_search_terms": "検索語一覧",
+    "popular_search_keyword": "検索語",
+    "popular_search_count": "検索回数"
   },
   "state_label": {
     "current_user": "現在のユーザー",
@@ -1234,6 +1310,11 @@
     "user_coupons": "クーポンボックス一覧",
     "couponZone": "クーポンゾーン一覧",
     "myReviews": "マイレビュー一覧",
-    "myActivity": "マイアクティビティ記録"
+    "myActivity": "マイアクティビティ記録",
+    "visitor_online": "現在の接続者数",
+    "boardNewList": "新着まとめ一覧",
+    "pageAvailability": "文書リンクの公開状態",
+    "popular_searches": "人気検索語",
+    "siblingPosts": "この掲示板の投稿（投稿表示の下の一覧）"
   }
 }

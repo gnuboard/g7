@@ -101,6 +101,50 @@ interface ActionRepositoryInterface
     public function deleteForVisits(array $visitIds): int;
 
     /**
+     * 그 검색어들의 원장 행을 지웁니다.
+     *
+     * 검색어 집계만 지우면 **같은 기간을 다시 집계할 때 원장에서 되살아난다**(2026-12-01 실측:
+     * 지운 뒤 집계 4건 → 재집계 뒤 5건). 운영자가 지우는 이유는 검색창에 들어온 전화번호·실명을
+     * 없애는 것이므로, 되살아날 원본까지 함께 걷어 낸다(제품 결정 2026-12-01).
+     *
+     * 지우는 것은 **검색 액션**(`action_type='site_search'`)뿐이다 — 같은 방문의 페이지뷰·다운로드는
+     * 그 검색어와 무관하므로 남긴다.
+     *
+     * @param  array<int, int>  $actionNameIds  지울 검색어의 사전 행 ID 목록
+     * @param  string|null  $from  시작일 (Y-m-d, 사이트 표준시. 생략 시 전 기간)
+     * @param  string|null  $to  종료일 (Y-m-d, 사이트 표준시. 생략 시 전 기간)
+     * @return int 삭제한 행 수
+     */
+    public function deleteSearchActionsByNameIds(array $actionNameIds, ?string $from = null, ?string $to = null): int;
+
+    /**
+     * 그 이름들을 가리키는 원장 행이 속한 방문 ID 를 찾습니다.
+     *
+     * 주소를 원장에서 지우기 **전에** 부른다 — 지운 뒤에는 어느 방문의 진입·이탈 주소를 고쳐야 하는지
+     * 알 길이 없다.
+     *
+     * @param  array<int, int>  $actionNameIds  사전 행 ID 목록
+     * @param  string|null  $from  시작일 (Y-m-d, 사이트 표준시. 생략 시 전 기간)
+     * @param  string|null  $to  종료일 (Y-m-d, 사이트 표준시. 생략 시 전 기간)
+     * @return array<int, int> 방문 ID 목록
+     */
+    public function findVisitIdsByNameIds(array $actionNameIds, ?string $from = null, ?string $to = null): array;
+
+    /**
+     * 그 이름들을 가리키는 원장 행을 종류와 무관하게 삭제합니다.
+     *
+     * 검색어를 지울 때 그 검색어를 실은 주소의 페이지뷰를 걷어 내는 데 쓴다. 같은 주소를 가리키는
+     * 다른 종류(이름 없는 이벤트·목표가 일어난 주소)도 함께 지운다 — 남기면 방문자 상세에 그 주소가
+     * 그대로 보이고 사전 행도 지울 수 없다.
+     *
+     * @param  array<int, int>  $actionNameIds  사전 행 ID 목록
+     * @param  string|null  $from  시작일 (Y-m-d, 사이트 표준시. 생략 시 전 기간)
+     * @param  string|null  $to  종료일 (Y-m-d, 사이트 표준시. 생략 시 전 기간)
+     * @return int 삭제한 행 수
+     */
+    public function deleteByNameIds(array $actionNameIds, ?string $from = null, ?string $to = null): int;
+
+    /**
      * 방문들의 차원 칸에서 지정한 이름을 지웁니다.
      *
      * 개인정보로 선언된 확장 차원을 소급 익명화 때 걷어 낼 때 씁니다. 데이터베이스마다 JSON

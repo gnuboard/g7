@@ -91,7 +91,9 @@ class ContactChangeIdentityHttpTest extends TestCase
     }
 
     /**
-     * 휴대폰·전화·이메일을 바꾸면 본인인증을 요구하고(428) 값은 저장되지 않는다.
+     * 휴대폰·전화를 바꾸면 본인인증을 요구하고(428) 값은 저장되지 않는다.
+     *
+     * 이메일은 7.2.2부터 본인 API 로 바꿀 수 없어 본인인증 정책까지 가지 않고 422 로 거부된다(값은 그대로).
      *
      * @scenario entry_point=update_profile, changed=mobile|phone|email, idv=none, actor=member
      *
@@ -112,7 +114,9 @@ class ContactChangeIdentityHttpTest extends TestCase
         $this->updateProfile($user, ['phone' => '02-999-8888'])->assertStatus(428);
         $this->assertSame('02-111-2222', $user->fresh()->phone);
 
-        $this->updateProfile($user, ['email' => 'changed-'.$user->email])->assertStatus(428);
+        $this->updateProfile($user, ['email' => 'changed-'.$user->email])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['email']);
         $this->assertNotSame('changed-'.$user->email, $user->fresh()->email);
     }
 
@@ -135,6 +139,32 @@ class ContactChangeIdentityHttpTest extends TestCase
         $this->assertSame('새닉네임', $user->fresh()->nickname);
 
         $this->updateProfile($user, ['mobile' => ' 010-1111-2222 ', 'phone' => ''])->assertOk();
+    }
+
+    /**
+     * 글자 크기만 다른 같은 메일을 보내면 본인인증 없이 통과하고(다른 칸은 저장), 저장된 메일은 그대로다.
+     * 두 내 정보 수정 경로(`/api/me`·`/api/user/profile`)는 같은 요청 검증과 같은 저장 동작을 쓴다.
+     *
+     * @scenario entry_point=update_profile, changed=email_case_only, idv=none, actor=member
+     *
+     * @effects same_email_in_different_case_is_not_a_change, same_email_in_different_case_keeps_stored_value
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function same_email_in_different_case_passes_and_keeps_the_stored_email(): void
+    {
+        $user = $this->makeMember(['email' => 'case-member@example.com', 'mobile' => '010-1111-2222']);
+
+        $this->updateProfile($user, ['email' => 'CASE-MEMBER@EXAMPLE.COM', 'nickname' => '새닉네임'])
+            ->assertOk()
+            ->assertJsonPath('data.email', 'case-member@example.com');
+        $this->assertSame('case-member@example.com', $user->fresh()->getRawOriginal('email'), '글자 크기만 다른 메일이 저장값을 덮었다');
+        $this->assertSame('새닉네임', $user->fresh()->nickname);
+
+        $this->updateProfile($user, ['email' => 'Case-Member@Example.Com', 'nickname' => '또새닉네임'])->assertOk();
+        $this->assertSame('case-member@example.com', $user->fresh()->getRawOriginal('email'));
+        $this->assertSame('또새닉네임', $user->fresh()->nickname);
     }
 
     /**

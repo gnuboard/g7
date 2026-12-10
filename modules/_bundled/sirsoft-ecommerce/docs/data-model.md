@@ -26,6 +26,7 @@
 | `HasDirectAssetUrl` | (규약) | - | - | - |
 | `MileageBalance` | `ecommerce_mileage_balances` | 9 | user→User | - |
 | `MileageTransaction` | `ecommerce_mileage_transactions` | 18 | user→User, order→Order, claimPayment→ClaimPayment, orderOption→OrderOption, grantedByUser→User, sourceTransaction→self | - |
+| `OptionStockAdjustment` | `ecommerce_option_stock_adjustments` | 5 | - | - |
 | `Order` | `ecommerce_orders` | 67 | user→User, options→OrderOption, firstOption→OrderOption, addresses→OrderAddress, shippingAddress→OrderAddress, billingAddress→OrderAddress, 외 11개 | SoftDeletes |
 | `OrderAddress` | `ecommerce_order_addresses` | 23 | order→Order | - |
 | `OrderCancel` | `ecommerce_order_cancels` | 12 | order→Order, cancelOptions→OrderCancelOption, refund→OrderRefund, cancelledByUser→User | - |
@@ -214,7 +215,7 @@
 | 테이블 · 컬럼 | 뜻 |
 |---|---|
 | `ecommerce_promotion_coupons.first_purchase_trigger_status` | 첫구매 쿠폰의 발급 시점 주문 상태(`CouponFirstPurchaseTrigger`). null 이면 구매확정으로 본다 |
-| `ecommerce_promotion_coupons.notify_enabled` · `notify_marketing_only` | 발급 알림 사용 · 광고성 안내. 알림을 켠 쿠폰마다 알림 종류 `coupon_issued.{id}` 가 따로 있다(채널·문구는 알림 템플릿에 저장) |
+| `ecommerce_promotion_coupons.notify_enabled` · `notify_marketing_only` | 발급 알림 사용 · 광고성 안내. 알림을 켠 쿠폰마다 알림 종류 `coupon_issued.{id}` 가 따로 있다(채널·문구는 알림 템플릿에 저장). 1.4.2 부터 광고성 안내를 켠 쿠폰의 발급 알림 data 에는 코어 예약 키 `GenericNotification::MARKETING_KEY`(`_marketing` = true)가 실려, 마케팅 플러그인이 켜져 있으면 메일에 원클릭 수신거부 헤더와 본문 수신거부 안내가 붙는다. 템플릿 변수 `{unsubscribe_url}`(수신거부 화면 주소)을 본문에 넣으면 그 자리에 들어가고, 넣지 않으면 메일 끝에 안내가 자동으로 붙는다. 정보성 발급 알림에는 싣지 않는다 |
 | `ecommerce_promotion_coupon_issues.issue_source` | 발급 경로(`CouponIssueSource`). 1.4.1 이전 행은 null 이고 화면은 코드 접두(DL/DR)로 추정한다. 자동발급 코드는 `AU-` |
 | `ecommerce_promotion_coupon_issues.auto_issue_key` | `signup` · `first_purchase` · `birthday:{연도}`. 첫구매 쿠폰을 회수(원천 주문 전체 취소·반품)하면 null 로 바꿔 다음 주문이 다시 받을 수 있게 한다 |
 | `ecommerce_promotion_coupon_issues.source_order_id` | 첫구매 쿠폰을 발급하게 한 주문(FK, 주문 삭제 시 null). 쿠폰을 쓴 주문 `order_id` 와 다르다 |
@@ -241,6 +242,7 @@
 | `ecommerce_mail_templates` | - |
 | `ecommerce_mileage_balances` | `MileageBalance` |
 | `ecommerce_mileage_transactions` | `MileageTransaction` |
+| `ecommerce_option_stock_adjustments` | `OptionStockAdjustment` |
 | `ecommerce_order_addresses` | `OrderAddress` |
 | `ecommerce_order_cancel_options` | `OrderCancelOption` |
 | `ecommerce_order_cancels` | `OrderCancel` |
@@ -331,7 +333,7 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 ## 마이그레이션
 
 <!-- @generated:migrations START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-마이그레이션 139개.
+마이그레이션 140개.
 
 | 파일 | 생성 테이블 | 변경 테이블 | down() |
 |---|---|---|---|
@@ -474,6 +476,7 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 | `2026_11_15_000001_add_disk_to_ecommerce_exports_table.php` | - | `ecommerce_exports` | ✅ |
 | `2026_11_21_000001_add_auto_issue_columns_to_ecommerce_promotion_coupons_table.php` | - | - | ✅ |
 | `2026_11_21_000002_add_auto_issue_columns_to_ecommerce_promotion_coupon_issues_table.php` | - | - | ✅ |
+| `2026_12_07_000001_create_ecommerce_option_stock_adjustments_table.php` | `ecommerce_option_stock_adjustments` | `ecommerce_option_stock_adjustments` | ✅ |
 <!-- @generated:migrations END -->
 
 <!-- @intent START -->
@@ -576,6 +579,8 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 | `ShippingCountryEnum` | `string` | 4 | `KR`, `US`, `CN`, `JP` |
 | `ShippingFeeTaxPolicy` | `string` | 3 | `proportional`, `taxable`, `follow_main_item` |
 | `ShippingStatusEnum` | `string` | 11 | `pending`, `preparing`, `ready`, `shipped`, `in_transit`, `out_for_delivery`, `delivered`, `failed`, `외 3개` |
+| `StockChangeDirection` | `string` | 3 | `deduct`, `restore`, `set` |
+| `StockChangeReason` | `string` | 16 | `order`, `payment`, `manual_paid`, `reactivate`, `cancel`, `partial_cancel`, `refund`, `return`, `외 8개` |
 | `TaxInvoiceStatusEnum` | `string` | 5 | `pending`, `processing`, `issued`, `failed`, `cancelled` |
 <!-- @generated:enums END -->
 
@@ -654,6 +659,8 @@ Enum 49종이 이 도메인의 **어휘 전체**입니다. 상태·분류를 문
 | `MileageBalanceRepositoryInterface` | 인터페이스 | 마일리지 잔액 캐시 Repository 인터페이스 (파생 캐시) |
 | `MileageTransactionRepository` | 구현 | 마일리지 거래(원장) Repository 구현체 |
 | `MileageTransactionRepositoryInterface` | 인터페이스 | 마일리지 거래(원장) Repository 인터페이스 |
+| `OptionStockAdjustmentRepository` | 구현 | 옵션 재고 외부 조정 멱등 기록 저장소 |
+| `OptionStockAdjustmentRepositoryInterface` | 인터페이스 | 옵션 재고 외부 조정 멱등 기록 저장소 |
 | `OrderCancelOptionRepository` | 구현 | 주문 취소 옵션 리포지토리 구현체 |
 | `OrderCancelOptionRepositoryInterface` | 인터페이스 | 주문 취소 옵션 리포지토리 인터페이스 |
 | `OrderCancelRepository` | 구현 | 주문 취소 리포지토리 구현체 |

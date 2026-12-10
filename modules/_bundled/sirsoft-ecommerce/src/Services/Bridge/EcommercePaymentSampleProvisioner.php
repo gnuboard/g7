@@ -6,7 +6,8 @@ use App\Contracts\Repositories\UserRepositoryInterface;
 use InvalidArgumentException;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\SamplePaymentSpec;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\PaymentSampleProvisioner;
-use Modules\Sirsoft\Ecommerce\Repositories\Contracts\PaymentGatewayRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderPaymentRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRepositoryInterface;
 
 /**
  * API 문서 실측용 샘플 결제 생성 공개 계약 구현 — 이커머스 팩토리로 주문, 결제 행, 배송지를 멱등 생성한다.
@@ -21,11 +22,13 @@ class EcommercePaymentSampleProvisioner implements PaymentSampleProvisioner
      * EcommercePaymentSampleProvisioner 생성자
      *
      * @param  UserRepositoryInterface  $users  회원 저장소
-     * @param  PaymentGatewayRepositoryInterface  $gateway  결제사 계약 전용 저장소
+     * @param  OrderRepositoryInterface  $orders  주문 저장소 (샘플 주문·배송지)
+     * @param  OrderPaymentRepositoryInterface  $payments  주문 결제 저장소 (샘플 결제 행)
      */
     public function __construct(
         private UserRepositoryInterface $users,
-        private PaymentGatewayRepositoryInterface $gateway,
+        private OrderRepositoryInterface $orders,
+        private OrderPaymentRepositoryInterface $payments,
     ) {}
 
     /**
@@ -47,12 +50,12 @@ class EcommercePaymentSampleProvisioner implements PaymentSampleProvisioner
             return null;
         }
 
-        $order = $this->gateway->firstOrCreateSampleOrder($spec->orderNumber, $owner);
-        $this->gateway->ensureSamplePayment($order, $spec->pgProvider, $spec->paymentAttributes + ['payment_meta' => $spec->paymentMeta]);
+        $order = $this->orders->firstOrCreateSampleOrder($spec->orderNumber, $owner);
+        $this->payments->ensureSamplePayment($order, $spec->pgProvider, $spec->paymentAttributes + ['payment_meta' => $spec->paymentMeta]);
 
         $address = $spec->shippingAddress;
         // 명세가 비운 칸은 팩토리 기본값을 쓴다(필수 칸이 null 로 들어가지 않게).
-        $this->gateway->ensureSampleShippingAddress($order, array_filter([
+        $this->orders->ensureSampleShippingAddress($order, array_filter([
             'orderer_name' => $address->ordererName,
             'orderer_phone' => $address->ordererPhone,
             'orderer_email' => $address->ordererEmail,

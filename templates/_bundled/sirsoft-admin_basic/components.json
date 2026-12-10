@@ -4155,6 +4155,11 @@
             "required": false,
             "description": "검색 입력 변경 콜백 (비동기 검색용, 매 키 입력 시 호출)"
           },
+          "searchResultsFor": {
+            "type": "string",
+            "required": false,
+            "description": "지금 options 의 후보가 어느 검색어의 결과인지 (서버 검색 칸). 주면 입력칸의 검색어와 같은 검색어의 결과만 보이고, 아직 없으면 받는 중으로 보인다. 검색 전·비운 뒤에는 빈 문자열"
+          },
           "className": {
             "type": "string",
             "required": false,
@@ -4623,6 +4628,12 @@
             "required": false,
             "description": "DOMPurify 설정 객체 (DOMPurify.Config) - 허용 태그, 속성 커스터마이징"
           },
+          "ugcLinks": {
+            "type": "boolean",
+            "required": false,
+            "default": false,
+            "description": "회원 작성 본문 링크 rel 재지정 (isHtml=true). 다른 호스트 http(s) → noopener noreferrer nofollow ugc(작성자 rel 덮어씀), 같은 호스트·상대 주소 → 작성자 rel 제거(target=_blank 면 noopener noreferrer). 같은 호스트 판정은 window.location.host. 운영자 본문(페이지·상품 상세·약관)에는 켜지 않는다"
+          },
           "text": {
             "type": "string",
             "required": false,
@@ -4810,6 +4821,23 @@
             "required": false,
             "default": "",
             "description": "추가 CSS 클래스"
+          },
+          "enableDescription": {
+            "type": "boolean",
+            "required": false,
+            "default": false,
+            "description": "항목마다 한 줄 설명 칸. 켜면 onFilesChange·업로드 신호 결과(uploadedAttachments·existingFiles·allFiles)의 각 항목에 description(앞뒤 공백 제거, 비면 null)을 싣는다. 처음 값은 initialFiles[i].description, 업로드가 끝나면 대기 파일의 설명을 올라간 첨부로 옮긴다"
+          },
+          "descriptionMaxLength": {
+            "type": "number",
+            "required": false,
+            "default": 255,
+            "description": "설명 한 건의 글자 수 상한 (입력칸 maxLength)"
+          },
+          "descriptionPlaceholder": {
+            "type": "string",
+            "required": false,
+            "description": "설명 칸 안내 문구 (기본: 다국어 attachment.description_placeholder)"
           }
         }
       },

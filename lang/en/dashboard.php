@@ -13,6 +13,8 @@ return [
     // API response messages
     'stats_loaded' => 'Dashboard statistics loaded successfully.',
     'stats_failed' => 'Failed to load dashboard statistics.',
+    'user_graph_loaded' => 'Member join and withdrawal trend loaded.',
+    'user_graph_failed' => 'Failed to load the member join and withdrawal trend.',
     'resources_loaded' => 'System resources loaded successfully.',
     'resources_failed' => 'Failed to load system resources.',
     'activities_loaded' => 'Recent activities loaded successfully.',

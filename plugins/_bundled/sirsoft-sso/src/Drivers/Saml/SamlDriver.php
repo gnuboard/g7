@@ -31,6 +31,7 @@ use Plugins\Sirsoft\Sso\Repositories\Contracts\SsoAccountRepositoryInterface;
 use Plugins\Sirsoft\Sso\Services\SafeRedirect;
 use Plugins\Sirsoft\Sso\Services\StateStore;
 use Plugins\Sirsoft\Sso\Support\BridgeScript;
+use Plugins\Sirsoft\Sso\Support\SsoOutboundUrl;
 use RobRichards\XMLSecLibs\XMLSecurityKey;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -202,6 +203,9 @@ class SamlDriver implements ProtocolDriverInterface
         }
         if ($url !== '' && (filter_var($url, FILTER_VALIDATE_URL) === false || ! preg_match('#^https?://#i', $url))) {
             $errors['idp_metadata_url'] = 'sirsoft-sso::validation.url';
+        } elseif ($url !== '' && ($outboundError = SsoOutboundUrl::storeError($url)) !== null) {
+            // 저장된 주소가 그대로 서버의 outbound 목적지가 된다 — 입력 시점에 내부망을 막는다.
+            $errors['idp_metadata_url'] = $outboundError;
         }
         // 붙여 넣은 XML 은 주소보다 먼저 쓰인다 — 로그인 때와 같은 파서로 읽어 보고 깨졌으면 저장 때 거절한다(주소는 저장 때 받지 않는다)
         if ($xml !== '' && strlen($xml) > SamlMetadata::MAX_BYTES) {

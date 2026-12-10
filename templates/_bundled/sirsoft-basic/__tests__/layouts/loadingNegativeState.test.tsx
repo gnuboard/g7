@@ -62,6 +62,10 @@ describe('sirsoft-basic — 받는 중 노출 전수', () => {
   /** 받는 중에 보여도 되는 노드 — `파일#노드` → 사유 */
   const EXPOSE_ALLOW = new Map<string, string>([
     ['layouts/partials/board/index/_loading_error.json#Container', '의도된 받는 중 표시 — 게시판 유형을 응답 전에는 모르므로 유형 렌더러 밖에서 스켈레톤·스피너를 그린다'],
+    ['layouts/partials/home/_welcome_card.json#welcome_learn_more', '의도된 받는 중 표시 — 문서 링크는 가용 여부 응답이 false 일 때만 숨긴다. 가용 여부 API 가 없는 옛 페이지 모듈(1.3.x)과 조합되면 응답이 오지 않으므로, 받기 전에 숨기면 그 사이트에서 링크가 영영 사라진다'],
+    ['layouts/_user_base.json#mobile_drawer_info_section', '의도된 받는 중 표시 — 문서 링크는 가용 여부 응답이 false 일 때만 숨긴다. 가용 여부 API 가 없는 옛 페이지 모듈(1.3.x)과 조합되면 응답이 오지 않으므로, 받기 전에 숨기면 그 사이트에서 링크가 영영 사라진다'],
+    ['layouts/_user_base.json#mobile_drawer_info_group', '의도된 받는 중 표시 — 문서 링크는 가용 여부 응답이 false 일 때만 숨긴다. 가용 여부 API 가 없는 옛 페이지 모듈(1.3.x)과 조합되면 응답이 오지 않으므로, 받기 전에 숨기면 그 사이트에서 링크가 영영 사라진다'],
+    ['layouts/_user_base.json#mobile_drawer_policy_group', '의도된 받는 중 표시 — 문서 링크는 가용 여부 응답이 false 일 때만 숨긴다. 가용 여부 API 가 없는 옛 페이지 모듈(1.3.x)과 조합되면 응답이 오지 않으므로, 받기 전에 숨기면 그 사이트에서 링크가 영영 사라진다'],
     ['layouts/partials/board/show/_type_renderer.json#Div', 'basic·gallery·card 세 갈래가 같은 basic/show 조각을 그리고 그 조각 뿌리가 post 를 기다리며 흐린다 — 받는 중에 보이는 것은 흐린 같은 화면이다'],
   ]);
   /** 이 패키지 밖(호스트 화면)에서 받는 데이터소스 id — 확장 주입 파일·외부 베이스를 잇는 레이아웃이 읽는다 */

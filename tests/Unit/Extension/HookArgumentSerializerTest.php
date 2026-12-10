@@ -2,8 +2,12 @@
 
 namespace Tests\Unit\Extension;
 
+use App\Contracts\Extension\HookPayloadInterface;
+use App\Enums\ContentMediaKind;
 use App\Extension\HookArgumentSerializer;
+use App\Jobs\DispatchHookListenerJob;
 use App\Models\User;
+use App\Support\ContentMedia\ContentMediaContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -305,6 +309,169 @@ class HookArgumentSerializerTest extends TestCase
         $this->assertTrue($immutable->equalTo($restored[1]['at']));
         $this->assertInstanceOf(\DateTimeImmutable::class, $restored[2]);
         $this->assertSame($native->format(DATE_ATOM), $restored[2]->format(DATE_ATOM));
+    }
+
+    /**
+     * HookPayloadInterface 를 구현한 공개 DTO 는 `__hook_payload__` 표식으로 JSON 왕복 뒤 같은 값의 객체로 되살아난다.
+     * 배열 안 DTO 목록·DTO 안 enum·중첩 DTO 도 왕복하고, 비회원 소유 증명 해시는 싣지 않는다(공개 #174).
+     *
+     * @scenario value=hook_payload
+     *
+     * @effects hook_payload_dto_round_trips_through_queue
+     *
+     * @return void 반환값 없음
+     */
+    public function test_hook_payload_dto_round_trips(): void
+    {
+        $context = new ContentMediaContext('module', 'sirsoft-board', 'post', 15, 'tk_abc', 'notice', 3, 'secret-hash', ContentMediaKind::Image, ['trigger' => 'admin']);
+        $nested = new HookPayloadNestedFixture('outer', new HookPayloadNestedFixture('inner', null));
+
+        $serialized = HookArgumentSerializer::serialize([$context, ['lines' => [$nested, $nested]]]);
+        $this->assertSame(ContentMediaContext::class, $serialized[0]['__hook_payload__']);
+        $this->assertStringNotContainsString('secret-hash', json_encode($serialized));
+
+        $restored = HookArgumentSerializer::deserialize(json_decode(json_encode($serialized), true));
+
+        $this->assertInstanceOf(ContentMediaContext::class, $restored[0]);
+        $this->assertSame('sirsoft-board', $restored[0]->extension);
+        $this->assertSame(15, $restored[0]->documentId);
+        $this->assertSame('tk_abc', $restored[0]->tempKey);
+        $this->assertSame(ContentMediaKind::Image, $restored[0]->kind);
+        $this->assertSame(['trigger' => 'admin'], $restored[0]->extra);
+        $this->assertNull($restored[0]->guestOwnerHash, '소유 증명 해시는 큐로 싣지 않는다');
+        $this->assertCount(2, $restored[1]['lines']);
+        $this->assertInstanceOf(HookPayloadNestedFixture::class, $restored[1]['lines'][1]);
+        $this->assertSame('inner', $restored[1]['lines'][1]->child?->name);
+    }
+
+    /**
+     * 위조된 클래스 이름·계약 밖 클래스·없는 클래스의 표식은 객체를 만들지 않고 null + 경고다.
+     *
+     * @scenario value=hook_payload
+     *
+     * @effects forged_hook_payload_class_restores_null
+     *
+     * @return void 반환값 없음
+     */
+    public function test_forged_or_non_contract_payload_class_restores_null(): void
+    {
+        NonContractPayloadFixture::$calls = 0;
+
+        $restored = HookArgumentSerializer::deserialize([
+            ['__hook_payload__' => \ArrayObject::class, 'data' => ['x' => 1]],
+            ['__hook_payload__' => 'App\\Nope\\Missing', 'data' => []],
+            ['__hook_payload__' => ['not-a-string'], 'data' => []],
+            // 복원 메서드는 있지만 HookPayloadInterface 를 구현하지 않은 클래스 — 계약 확인이 없으면 그대로 만들어진다
+            ['__hook_payload__' => NonContractPayloadFixture::class, 'data' => ['x' => 1]],
+        ]);
+
+        $this->assertSame([null, null, null, null], $restored);
+        $this->assertSame(0, NonContractPayloadFixture::$calls, '계약 밖 클래스의 복원 메서드는 부르지 않는다');
+    }
+
+    /**
+     * 큐 잡(DispatchHookListenerJob)이 공개 DTO 인자를 워커에서 되살려 리스너에 넘긴다 — 잡 직렬화(serialize)까지 왕복한다.
+     *
+     * @scenario value=hook_payload
+     *
+     * @effects hook_payload_dto_round_trips_through_queue
+     *
+     * @return void 반환값 없음
+     */
+    public function test_dispatch_job_delivers_restored_hook_payload(): void
+    {
+        HookPayloadListenerFixture::$received = null;
+        $context = ContentMediaContext::module('sirsoft-board', 'post', 7)->withKind(ContentMediaKind::Image);
+
+        $job = new DispatchHookListenerJob(
+            HookPayloadListenerFixture::class,
+            'handle',
+            HookArgumentSerializer::serialize([$context])
+        );
+        $job = unserialize(serialize($job));
+        $job->handle();
+
+        $this->assertInstanceOf(ContentMediaContext::class, HookPayloadListenerFixture::$received);
+        $this->assertSame(7, HookPayloadListenerFixture::$received->documentId);
+        $this->assertSame(ContentMediaKind::Image, HookPayloadListenerFixture::$received->kind);
+    }
+}
+
+/**
+ * 공개 DTO 인자를 받는 큐 리스너 픽스처.
+ */
+class HookPayloadListenerFixture
+{
+    public static mixed $received = null;
+
+    /**
+     * 받은 인자를 기록합니다.
+     *
+     * @param  mixed  $context  본문 미디어 문맥
+     * @return void 반환값 없음
+     */
+    public function handle(mixed $context): void
+    {
+        self::$received = $context;
+    }
+}
+
+/**
+ * 계약 밖 클래스 픽스처 — fromHookPayload 를 갖지만 HookPayloadInterface 를 구현하지 않는다.
+ */
+final class NonContractPayloadFixture
+{
+    /**
+     * 복원 메서드 호출 수
+     */
+    public static int $calls = 0;
+
+    /**
+     * 표식 값으로 객체를 만듭니다(불리면 안 된다).
+     *
+     * @param  array<string, mixed>  $data  표식 값
+     * @return static 픽스처
+     */
+    public static function fromHookPayload(array $data): static
+    {
+        self::$calls++;
+
+        return new self;
+    }
+}
+
+/**
+ * 중첩 공개 DTO 왕복 확인용 픽스처.
+ */
+final class HookPayloadNestedFixture implements HookPayloadInterface
+{
+    /**
+     * 이름과 안쪽 DTO 로 픽스처를 만듭니다.
+     *
+     * @param  string  $name  이름
+     * @param  HookPayloadNestedFixture|null  $child  안쪽 DTO
+     */
+    public function __construct(public readonly string $name, public readonly ?HookPayloadNestedFixture $child) {}
+
+    /**
+     * 큐로 실을 값을 돌려줍니다.
+     *
+     * @return array<string, mixed> 값
+     */
+    public function toHookPayload(): array
+    {
+        return ['name' => $this->name, 'child' => $this->child];
+    }
+
+    /**
+     * 실린 값으로 되살립니다.
+     *
+     * @param  array<string, mixed>  $data  값
+     * @return static 객체
+     */
+    public static function fromHookPayload(array $data): static
+    {
+        return new self((string) $data['name'], $data['child'] ?? null);
     }
 }
 

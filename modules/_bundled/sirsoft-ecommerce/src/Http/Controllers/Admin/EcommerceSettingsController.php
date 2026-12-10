@@ -133,7 +133,12 @@ class EcommerceSettingsController extends AdminBaseController
     public function store(StoreEcommerceSettingsRequest $request): JsonResponse
     {
         try {
-            $outcome = $this->adminSettingsService->saveSettings($request->validatedSettings());
+            $settings = $request->validatedSettings();
+            // 저장 전 코어 훅 — 쓰기 **전에** 발화하고, 필터가 돌려준 값으로 저장한다(7.2.2 — 종전에는 이 경로에서 나지 않았다)
+            HookManager::doAction('core.module_settings.before_save', 'sirsoft-ecommerce', $settings);
+            $settings = HookManager::applyFilters('core.module_settings.filter_save_data', $settings, 'sirsoft-ecommerce');
+
+            $outcome = $this->adminSettingsService->saveSettings($settings);
 
             if (! $outcome['result']) {
                 return ResponseHelper::moduleError(
@@ -225,6 +230,12 @@ class EcommerceSettingsController extends AdminBaseController
     {
         try {
             $banks = $request->validated('banks') ?? [];
+
+            // 저장 전 코어 훅 — 쓰기 **전에** 발화하고, 필터가 돌려준 값으로 저장한다(7.2.2 — 종전에는 이 경로에서 나지 않았다)
+            $payload = ['order_settings' => ['banks' => $banks]];
+            HookManager::doAction('core.module_settings.before_save', 'sirsoft-ecommerce', $payload);
+            $payload = HookManager::applyFilters('core.module_settings.filter_save_data', $payload, 'sirsoft-ecommerce');
+            $banks = is_array($payload['order_settings']['banks'] ?? null) ? $payload['order_settings']['banks'] : $banks;
 
             $result = $this->settingsService->saveBanks($banks);
 

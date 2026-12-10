@@ -1,11 +1,18 @@
 <!-- 공개 사용자 화면 전체의 상속원 — 홈·게시판·검색·쇼핑·마이페이지·인증·에러가 모두 이 레이아웃을 extends 하고 자기 본문을 content 슬롯에 넣는다. 여기서 세운 전역값(통화·배송국가·장바구니 키·비회원 주문 토큰)과 헤더/드로어/푸터는 자식이 다시 정의하지 않는다. 상속원이라 이 파일의 변경은 공개 사이트 전 화면에 동시에 닿는다.
      계산값 siteMenu — 템플릿 설정 header.menu에서 꺼진 항목·꺼진 모듈의 자동 항목·보이지 않을 대상(회원만·비회원만·특정 역할)을 거른 메뉴.
-     헤더·모바일 드로어·봇 화면이 모두 이 값을 쓴다(따로 판정하면 셋이 어긋난다). 비회원은 역할 guest 로 본다. 보이기는 메뉴 안내일 뿐 접근 제어가 아니다. -->
+     헤더·모바일 드로어·봇 화면이 모두 이 값을 쓴다(따로 판정하면 셋이 어긋난다). 비회원은 역할 guest 로 본다. 보이기는 메뉴 안내일 뿐 접근 제어가 아니다.
+     계산값 documentLinks — 모바일 드로어의 문서 링크 두 묶음(info: 소개, 자주 묻는 질문, 문의 / policy: 이용약관, 개인정보처리방침, 환불 정책).
+     주소는 템플릿 설정 「문서」(없으면 종전 고정 주소)이고, 주소를 비웠거나 가용 여부 응답(pageAvailability)이 false 인 문서는 뺀다. 응답이 없으면 모두 남긴다.
+     푸터는 같은 주소와 가용 여부를 속성으로 받아 스스로 거른다(봇 화면은 계산값을 읽지 못하므로 푸터 속성은 단순 식으로 넘긴다).
+     봇 화면 꼬리말은 넘겨받은 주소만 보고 링크를 그리므로, 푸터에 넘기는 주소는 가용 여부가 false 인 문서를 빈 값으로 바꿔 넘기고, 봇 화면도 가용 여부(pageAvailability)를 받도록 봇 화면 데이터소스 목록에 둔다(자식 화면이 모두 물려받는다).
+     봇 화면이 가용 여부를 일시 장애(시간 초과·서버 오류)로 받지 못했으면(_global.seoDegradedSources 에 pageAvailability — 코어가 봇 렌더에만 싣는다) 사이트 안 페이지 주소(/page/…)의 줄을 내지 않는다 — 「받지 못함 → 모두 남김」이면 없는 문서의 링크를 봇이 수집하고, 그런 렌더는 캐시에 남지 않아 다음 렌더에서 돌아온다.
+     가용 여부 판정은 「false 인 주소 목록에 들어 있는가」로 쓴다 — 주소를 계산해 응답을 색인하는 꼴(items?.[식])은 봇 화면의 서버 평가기가 풀지 못해 거르지 않은 것으로 떨어진다. -->
 <layout name="_user_base" version="1.0.0">
   <meta title="$t:user.base_layout_title" description="$t:user.base_layout_description" :is_base="true">
     <seo :enabled="false">
       <data-sources>
         <item>boards</item>
+        <item>pageAvailability</item>
       </data-sources>
       <vars site_name="$core_settings:general.site_name"/>
       <og type="website"/>
@@ -22,6 +29,21 @@
       <on-code code="404">
         <suppress/>
       </on-code>
+    </error-handling>
+  </data-source>
+  <!-- 문서 링크의 가용 여부 — 푸터·모바일 드로어·홈 환영 카드·가입 화면이 가리키는 문서 여섯(템플릿 설정 「문서」의 주소, 없으면 기본 주소)이
+       지금 언어로 열람할 수 있는지 페이지 모듈에 한 번에 묻는다. 응답은 주소 => 참거짓(items)이고, false 인 문서의 링크 줄만 그리지 않는다.
+       기본값(fallback)을 두지 않는다 — 응답이 없으면(받기 전, 받기 실패, 가용 여부 API 가 없는 옛 페이지 모듈) 종전처럼 링크를 모두 보여야 해서 「받지 못함」과 「없음」을 구분한다.
+       /page/ 로 시작하는 주소만 묻는다(바깥 주소와 다른 화면 주소는 페이지 모듈이 판정할 대상이 아니다). 물을 주소가 없거나 페이지 모듈이 꺼져 있으면 부르지 않고,
+       옛 코어에서 꺼진 모듈로 나간 요청의 404 와 그 밖의 실패는 모두 삼킨다(토스트 없음). -->
+  <data-source id="pageAvailability" label_key="$t:editor.data_source.pageAvailability" type="api" endpoint="/api/modules/sirsoft-page/placements/availability?paths={{encodeURIComponent([_global.templateSettings?.documents?.about ?? '/page/about', _global.templateSettings?.documents?.faq ?? '/page/faq', _global.templateSettings?.documents?.contact ?? '/page/contact', _global.templateSettings?.documents?.terms ?? '/page/terms', _global.templateSettings?.documents?.privacy ?? '/page/privacy', _global.templateSettings?.documents?.refund ?? '/page/refund'].filter(p =&gt; String(p).indexOf('/page/') === 0).join(','))}}" method="GET" :auto_fetch="true" auth_mode="optional" loading_strategy="progressive" if="{{(_global.activeModules?.includes('sirsoft-page') ?? true) &amp;&amp; [_global.templateSettings?.documents?.about ?? '/page/about', _global.templateSettings?.documents?.faq ?? '/page/faq', _global.templateSettings?.documents?.contact ?? '/page/contact', _global.templateSettings?.documents?.terms ?? '/page/terms', _global.templateSettings?.documents?.privacy ?? '/page/privacy', _global.templateSettings?.documents?.refund ?? '/page/refund'].some(p =&gt; String(p).indexOf('/page/') === 0)}}">
+    <error-handling>
+      <on-code code="404">
+        <suppress/>
+      </on-code>
+      <default>
+        <suppress/>
+      </default>
     </error-handling>
   </data-source>
   <!-- 로그인 사용자 — initGlobal 로 _global.currentUser 에 올라가 헤더·드로어·본문의 로그인 분기가 전부 이 값을 본다. 비회원도 매 페이지 호출하며 401 은 아래에서 정상 흐름으로 삼킨다. -->
@@ -47,6 +69,19 @@
     <error-handling>
       <on-code code="401">
         <!-- 비회원의 /api/auth/user 401은 정상 — fallback 사용, 레이아웃 에러 핸들링으로 전파 방지 -->
+        <suppress/>
+      </on-code>
+    </error-handling>
+  </data-source>
+  <!-- 인기검색어 — 방문자가 사이트 안에서 많이 찾은 말. 머리글·모바일 서랍·통합검색 화면의 검색창이 펼침 목록의
+       「인기검색어」 탭으로 함께 쓰고, 홈은 하단 상자로도 쓴다(상속 병합이라 선언은 여기 한 벌뿐이다 — id 는 중복할 수 없다).
+       운영자가 수집과 표시를 모두 켠 사이트에서만 부르고, 그 사이 꺼져 404 가 와도 조용히 넘긴다.
+       개수는 서버가 설정 「대시보드 TOP N」으로 정한다 — 여기서 limit 을 박으면 운영자가 설정을 고쳐도 바뀌지 않는다.
+       실패에 대비한 기본값을 두지 않는다 — 빈 목록을 기본값으로 두면 꺼진 사이트에 빈 탭·빈 상자가 선다. -->
+  <data-source id="popular_searches" label_key="$t:editor.data_source.popular_searches" type="api" endpoint="/api/analytics/popular-searches" method="GET" :auto_fetch="true" loading_strategy="background" if="{{_global.settings?.analytics?.public_popular_search_enabled === true}}">
+    <params period="today"/>
+    <error-handling>
+      <on-code code="404">
         <suppress/>
       </on-code>
     </error-handling>
@@ -115,7 +150,8 @@
       <toast type="info" message="{{$args[0].subject ?? '$t:mypage.notifications.new_notification_received'}}" :duration="5000"/>
     </on-receive>
   </data-source>
-  <computed name="siteMenu">{{(_global.templateSettings?.header?.menu ?? [{id: 'home', kind: 'home'}, {id: 'popular', kind: 'popular'}, {id: 'shop', kind: 'shop'}, {id: 'boards', kind: 'boards'}]).filter(i => i &amp;&amp; i.is_active !== false &amp;&amp; ((i.kind !== 'shop' &amp;&amp; i.kind !== 'coupons') || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)) &amp;&amp; ((i.kind !== 'boards' &amp;&amp; i.kind !== 'popular') || (_global.activeModules?.includes('sirsoft-board') ?? true)) &amp;&amp; ((i.visibility ?? 'all') === 'all' || (i.visibility === 'members' &amp;&amp; !!_global.currentUser?.uuid) || (i.visibility === 'guests' &amp;&amp; !_global.currentUser?.uuid) || (i.visibility === 'roles' &amp;&amp; (i.roles ?? []).some(r => (_global.currentUser?.uuid ? (_global.currentUser?.roles ?? []).some(o => o.identifier === r) : r === 'guest'))))).map(i => ({...i, children: (i.children ?? []).filter(c => c &amp;&amp; c.is_active !== false &amp;&amp; ((c.kind !== 'shop' &amp;&amp; c.kind !== 'coupons') || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)) &amp;&amp; ((c.kind !== 'boards' &amp;&amp; c.kind !== 'popular') || (_global.activeModules?.includes('sirsoft-board') ?? true)) &amp;&amp; ((c.visibility ?? 'all') === 'all' || (c.visibility === 'members' &amp;&amp; !!_global.currentUser?.uuid) || (c.visibility === 'guests' &amp;&amp; !_global.currentUser?.uuid) || (c.visibility === 'roles' &amp;&amp; (c.roles ?? []).some(r => (_global.currentUser?.uuid ? (_global.currentUser?.roles ?? []).some(o => o.identifier === r) : r === 'guest')))))})).filter(i => i.kind !== 'link' || !!i.url || i.children.length > 0)}}</computed>
+  <computed name="siteMenu">{{(_global.templateSettings?.header?.menu ?? [{id: 'home', kind: 'home'}, {id: 'popular', kind: 'popular'}, {id: 'shop', kind: 'shop'}, {id: 'boards', kind: 'boards'}]).filter(i => i &amp;&amp; i.is_active !== false &amp;&amp; ((i.kind !== 'shop' &amp;&amp; i.kind !== 'coupons') || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)) &amp;&amp; ((i.kind !== 'boards' &amp;&amp; i.kind !== 'popular' &amp;&amp; i.kind !== 'new') || (_global.activeModules?.includes('sirsoft-board') ?? true)) &amp;&amp; ((i.visibility ?? 'all') === 'all' || (i.visibility === 'members' &amp;&amp; !!_global.currentUser?.uuid) || (i.visibility === 'guests' &amp;&amp; !_global.currentUser?.uuid) || (i.visibility === 'roles' &amp;&amp; (i.roles ?? []).some(r => (_global.currentUser?.uuid ? (_global.currentUser?.roles ?? []).some(o => o.identifier === r) : r === 'guest'))))).map(i => ({...i, children: (i.children ?? []).filter(c => c &amp;&amp; c.is_active !== false &amp;&amp; ((c.kind !== 'shop' &amp;&amp; c.kind !== 'coupons') || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)) &amp;&amp; ((c.kind !== 'boards' &amp;&amp; c.kind !== 'popular' &amp;&amp; c.kind !== 'new') || (_global.activeModules?.includes('sirsoft-board') ?? true)) &amp;&amp; ((c.visibility ?? 'all') === 'all' || (c.visibility === 'members' &amp;&amp; !!_global.currentUser?.uuid) || (c.visibility === 'guests' &amp;&amp; !_global.currentUser?.uuid) || (c.visibility === 'roles' &amp;&amp; (c.roles ?? []).some(r => (_global.currentUser?.uuid ? (_global.currentUser?.roles ?? []).some(o => o.identifier === r) : r === 'guest')))))})).filter(i => i.kind !== 'link' || !!i.url || i.children.length > 0)}}</computed>
+  <computed name="documentLinks">{{({ info: [{ key: 'about', label: $t('user.footer.about'), href: String(_global.templateSettings?.documents?.about ?? '/page/about') }, { key: 'faq', label: $t('user.footer.faq'), href: String(_global.templateSettings?.documents?.faq ?? '/page/faq') }, { key: 'contact', label: $t('user.footer.contact'), href: String(_global.templateSettings?.documents?.contact ?? '/page/contact') }].filter(d =&gt; d.href !== '' &amp;&amp; pageAvailability?.data?.items?.[d.href] !== false), policy: [{ key: 'terms', label: $t('user.footer.terms'), href: String(_global.templateSettings?.documents?.terms ?? '/page/terms') }, { key: 'privacy', label: $t('user.footer.privacy'), href: String(_global.templateSettings?.documents?.privacy ?? '/page/privacy') }, { key: 'refund', label: $t('user.footer.refund'), href: String(_global.templateSettings?.documents?.refund ?? '/page/refund') }].filter(d =&gt; d.href !== '' &amp;&amp; pageAvailability?.data?.items?.[d.href] !== false) })}}</computed>
   <global-headers>
     <match pattern="/api/modules/sirsoft-ecommerce/*" X-Cart-Key="{{_global.cartKey}}" X-Currency="{{_global.preferredCurrency ?? _global.defaultCurrency}}" X-Shipping-Country="{{_global.preferredShippingCountry ?? _global.modules?.['sirsoft-ecommerce']?.shipping?.default_country ?? 'KR'}}"/>
     <match pattern="/api/auth/*" X-Cart-Key="{{_global.cartKey}}"/>
@@ -332,7 +368,7 @@
       <!-- 검색바 — 검색 공급자(게시판·쇼핑몰·페이지)가 모두 꺼졌을 때만 숨긴다(데스크톱 머리글 검색칸과 같은 기준). -->
       <div data-ref="mobile_drawer_search" data-if="{{(_global.activeModules?.includes('sirsoft-board') ?? true) || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true) || (_global.activeModules?.includes('sirsoft-page') ?? true)}}" class="p-4">
         <!-- 최근 검색어 검색창 — 머리글 검색칸·통합검색 화면과 같은 범위(core.site)라 목록을 함께 쓴다. 빈 칸에 초점을 두면 최근 검색어가 펼쳐지고, 제출할 때 검색창이 기록한다(기다리지 않음). -->
-        <recent-search-combobox data-type="composite" data-ref="mobile_drawer_search_box" scope="core.site" name="q" resultPath="/search" placeholder="$t:user.search_placeholder" inputClassName="w-full min-h-[44px] pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500">
+        <recent-search-combobox data-type="composite" data-ref="mobile_drawer_search_box" scope="core.site" popularTerms="{{_global.settings?.analytics?.public_popular_search_enabled === true ? (popular_searches?.data ?? null) : null}}" name="q" resultPath="/search" placeholder="$t:user.search_placeholder" inputClassName="w-full min-h-[44px] pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500">
           <on event="onSearch">
             <!-- 드로어 검색 — 제출에서만 나간다(입력 중에는 아무 요청도 없다). 검색 결과로 이동하기 전에 드로어를 닫아 두어야 돌아왔을 때 열린 채로 남지 않는다. -->
             <sequence>
@@ -501,9 +537,20 @@
             <icon name="home" size="md"/>
             <span>{{$localized(item.label) || $t('user.nav.home')}}</span>
           </a>
-          <a data-if="{{item.kind === 'popular' &amp;&amp; (_global.activeModules?.includes('sirsoft-board') ?? true)}}" href="/boards/popular" data-ref="mobile_drawer_popular_link_{{itemIndex}}" class="w-full flex items-center justify-start gap-3 px-3 py-2.5 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg cursor-pointer">
+          <a data-if="{{item.kind === 'new' &amp;&amp; (_global.activeModules?.includes('sirsoft-board') ?? true)}}" href="/boards/new" data-ref="mobile_drawer_new_link_{{itemIndex}}" class="w-full flex items-center justify-start gap-3 px-3 py-2.5 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg cursor-pointer">
             <on type="click">
-              <!-- 인기글 모아보기로 — 특정 게시판이 아니라 전 게시판 통합 목록이다. -->
+              <!-- 새글 모음으로 — 전체 게시판의 새 글·댓글을 시간순으로 모아 보는 화면이다(인기글과 다른 정렬). -->
+              <sequence>
+                <set-state target="global" :mobileMenuOpen="false"/>
+                <navigate path="/boards/new"/>
+              </sequence>
+            </on>
+            <icon name="newspaper" size="md" class="text-blue-600 dark:text-blue-400"/>
+            <span>{{$localized(item.label) || $t('user.nav.popular')}}</span>
+          </a>
+        <a data-if="{{item.kind === 'popular' &amp;&amp; (_global.activeModules?.includes('sirsoft-board') ?? true)}}" href="/boards/popular" data-ref="mobile_drawer_popular_link_{{itemIndex}}" class="w-full flex items-center justify-start gap-3 px-3 py-2.5 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg cursor-pointer">
+            <on type="click">
+              <!-- 새글 모음으로 — 전체 게시판의 새 글·댓글을 시간순으로 모아 보는 화면이다(인기글과 다른 정렬). -->
               <sequence>
                 <set-state target="global" :mobileMenuOpen="false"/>
                 <navigate path="/boards/popular"/>
@@ -604,6 +651,17 @@
                   <icon name="home" size="md"/>
                   <span>{{$localized(child.label) || $t('user.nav.home')}}</span>
                 </a>
+                <a data-if="{{child.kind === 'new' &amp;&amp; (_global.activeModules?.includes('sirsoft-board') ?? true)}}" href="/boards/new" data-ref="mobile_drawer_new_link_{{itemIndex}}_{{childIndex}}" class="w-full flex items-center justify-between gap-2 pl-9 pr-3 py-2 text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg cursor-pointer">
+                  <on type="click">
+                    <!-- 인기글 모아보기로 — 특정 게시판이 아니라 전 게시판 통합 목록이다. -->
+                    <sequence>
+                      <set-state target="global" :mobileMenuOpen="false"/>
+                      <navigate path="/boards/new"/>
+                    </sequence>
+                  </on>
+                  <icon name="newspaper" size="md" class="text-blue-600 dark:text-blue-400"/>
+                  <span>{{$localized(child.label) || $t('user.nav.popular')}}</span>
+                </a>
                 <a data-if="{{child.kind === 'popular' &amp;&amp; (_global.activeModules?.includes('sirsoft-board') ?? true)}}" href="/boards/popular" data-ref="mobile_drawer_popular_link_{{itemIndex}}_{{childIndex}}" class="w-full flex items-center justify-between gap-2 pl-9 pr-3 py-2 text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg cursor-pointer">
                   <on type="click">
                     <!-- 인기글 모아보기로 — 특정 게시판이 아니라 전 게시판 통합 목록이다. -->
@@ -701,74 +759,42 @@
           <span data-if="{{_global.cartCount > 0}}" class="px-2 py-0.5 bg-red-600 dark:bg-red-600 text-white text-xs font-bold rounded-full">{{_global.cartCount}}</span>
         </a>
       </div>
-      <!-- 메뉴 섹션 - 정보/정책. 여섯 링크 모두 페이지 모듈 문서라 페이지 모듈이 꺼져 있으면 묶음째 숨긴다. -->
-      <div data-ref="mobile_drawer_info_section" data-if="{{_global.activeModules?.includes('sirsoft-page') ?? true}}" class="px-4 py-4 border-b border-gray-200 dark:border-gray-700">
+      <!-- 메뉴 섹션 - 정보/정책. 문서 링크 여섯은 계산값 documentLinks 가 준다 — 주소는 템플릿 설정 「문서」이고, 주소를 비웠거나 그 문서가 없으면(미발행 포함) 줄을 그리지 않는다.
+           줄이 하나도 없는 묶음은 제목째, 두 묶음이 모두 비면 섹션째 숨긴다. 페이지 모듈이 꺼져 있으면 종전처럼 섹션째 숨긴다.
+           바깥 주소(https://…)는 사이트 안 이동이 아니라 새 창 링크로 그린다. -->
+      <div data-ref="mobile_drawer_info_section" data-if="{{(_global.activeModules?.includes('sirsoft-page') ?? true) &amp;&amp; ((_computed.documentLinks?.info ?? []).length + (_computed.documentLinks?.policy ?? []).length) &gt; 0}}" class="px-4 py-4 border-b border-gray-200 dark:border-gray-700">
         <div class="grid grid-cols-2 gap-x-4">
-          <div>
+          <div data-ref="mobile_drawer_info_group" data-if="{{(_computed.documentLinks?.info ?? []).length &gt; 0}}">
             <div class="text-xs font-semibold text-muted uppercase tracking-wider mb-2">$t:user.footer.info</div>
-            <a href="/page/about" class="block w-full py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-left cursor-pointer">
-              <on type="click">
-                <!-- 소개 문서로 — /page/* 는 페이지 모듈이 슬러그로 서빙하므로 관리자가 그 슬러그의 문서를 만들지 않았으면 빈 화면이 된다. -->
-                <sequence>
-                  <set-state target="global" :mobileMenuOpen="false"/>
-                  <navigate path="/page/about"/>
-                </sequence>
-              </on>
-              $t:user.footer.about
-            </a>
-            <a href="/page/faq" class="block w-full py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-left cursor-pointer">
-              <on type="click">
-                <!-- 자주 묻는 질문 문서로. -->
-                <sequence>
-                  <set-state target="global" :mobileMenuOpen="false"/>
-                  <navigate path="/page/faq"/>
-                </sequence>
-              </on>
-              $t:user.footer.faq
-            </a>
-            <a href="/page/contact" class="block w-full py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-left cursor-pointer">
-              <on type="click">
-                <!-- 문의 안내 문서로 — 문의 폼이 아니라 페이지 모듈 문서다. -->
-                <sequence>
-                  <set-state target="global" :mobileMenuOpen="false"/>
-                  <navigate path="/page/contact"/>
-                </sequence>
-              </on>
-              $t:user.footer.contact
-            </a>
+            <div data-each="doc in {{_computed.documentLinks?.info ?? []}}">
+              <a data-if="{{doc.href.startsWith('/') &amp;&amp; !doc.href.startsWith('//')}}" href="{{doc.href}}" data-ref="mobile_drawer_document_link_{{doc.key}}" class="block w-full py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-left cursor-pointer">
+                <on type="click">
+                  <!-- 사이트 안 주소 — 서랍을 닫고 그 문서로 간다(주소는 템플릿 설정 「문서」). -->
+                  <sequence>
+                    <set-state target="global" :mobileMenuOpen="false"/>
+                    <navigate path="{{doc.href}}"/>
+                  </sequence>
+                </on>
+                {{doc.label}}
+              </a>
+              <a data-if="{{!(doc.href.startsWith('/') &amp;&amp; !doc.href.startsWith('//'))}}" href="{{doc.href}}" target="_blank" rel="noopener noreferrer" data-ref="mobile_drawer_document_external_link_{{doc.key}}" class="block w-full py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-left cursor-pointer">{{doc.label}}</a>
+            </div>
           </div>
-          <div>
+          <div data-ref="mobile_drawer_policy_group" data-if="{{(_computed.documentLinks?.policy ?? []).length &gt; 0}}">
             <div class="text-xs font-semibold text-muted uppercase tracking-wider mb-2">$t:user.footer.policy</div>
-            <a href="/page/terms" class="block w-full py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-left cursor-pointer">
-              <on type="click">
-                <!-- 이용약관 문서로 — 회원가입 폼의 약관 모달과 다른 경로다(그쪽은 가입 화면 안에서 띄우는 조각). -->
-                <sequence>
-                  <set-state target="global" :mobileMenuOpen="false"/>
-                  <navigate path="/page/terms"/>
-                </sequence>
-              </on>
-              $t:user.footer.terms
-            </a>
-            <a href="/page/privacy" class="block w-full py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-left cursor-pointer">
-              <on type="click">
-                <!-- 개인정보처리방침 문서로. -->
-                <sequence>
-                  <set-state target="global" :mobileMenuOpen="false"/>
-                  <navigate path="/page/privacy"/>
-                </sequence>
-              </on>
-              $t:user.footer.privacy
-            </a>
-            <a href="/page/refund" class="block w-full py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-left cursor-pointer">
-              <on type="click">
-                <!-- 환불·교환 정책 문서로 — 주문 화면의 실제 취소/환불 흐름과는 무관한 안내 문서다. -->
-                <sequence>
-                  <set-state target="global" :mobileMenuOpen="false"/>
-                  <navigate path="/page/refund"/>
-                </sequence>
-              </on>
-              $t:user.footer.refund
-            </a>
+            <div data-each="doc in {{_computed.documentLinks?.policy ?? []}}">
+              <a data-if="{{doc.href.startsWith('/') &amp;&amp; !doc.href.startsWith('//')}}" href="{{doc.href}}" data-ref="mobile_drawer_document_link_{{doc.key}}" class="block w-full py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-left cursor-pointer">
+                <on type="click">
+                  <!-- 사이트 안 주소 — 정보 묶음과 같은 흐름이다. -->
+                  <sequence>
+                    <set-state target="global" :mobileMenuOpen="false"/>
+                    <navigate path="{{doc.href}}"/>
+                  </sequence>
+                </on>
+                {{doc.label}}
+              </a>
+              <a data-if="{{!(doc.href.startsWith('/') &amp;&amp; !doc.href.startsWith('//'))}}" href="{{doc.href}}" target="_blank" rel="noopener noreferrer" data-ref="mobile_drawer_document_external_link_{{doc.key}}" class="block w-full py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-left cursor-pointer">{{doc.label}}</a>
+            </div>
           </div>
         </div>
       </div>
@@ -776,7 +802,7 @@
     <!-- === 데스크톱 헤더 (Header 컴포넌트) - 모바일에서 숨김 ===
          shopProductsHref 는 봇 화면(seo-config header_nav)의 「쇼핑」 링크 전용이다 — 값과 글자가 섞인 attrs 패턴({shopBase}/products)을
          옛 코어(7.1.3 이하)의 봇 렌더가 치환하지 못해 완성된 주소 하나를 prop 으로 넘긴다. 컴포넌트는 이 prop 을 읽지 않는다. -->
-    <header data-type="composite" data-ref="desktop_header" registrationEnabled="{{(_global.appConfig?.auth?.registration_open ?? _global.settings?.security?.registration_enabled) !== false}}" logo="{{_global.settings?.general?.site_logo_url | thumb('md')}}" logoDark="{{_global.templateSettings?.branding?.logo_dark_url ?? ''}}" showThemeToggle="{{_global.templateSettings?.header?.show_theme_toggle ?? true}}" menu="{{_computed.siteMenu}}" seoLegacyNav="false" seoMenuLinks="{{(_computed.siteMenu ?? []).flatMap(i => [i].concat(i.children ?? [])).flatMap(i => i.kind === 'link' ? (i.url ? [{href: i.url, label: $localized(i.label)}] : []) : i.kind === 'home' ? [{href: '/', label: $t('user.nav.home')}] : i.kind === 'popular' ? [{href: '/boards/popular', label: $t('user.nav.popular')}] : i.kind === 'shop' ? [{href: (_global.shopBase ?? '/shop') + '/products', label: $t('user.nav.shop')}, {href: (_global.shopBase ?? '/shop') + '/reviews', label: $t('user.nav.reviews')}] : i.kind === 'coupons' ? [{href: (_global.shopBase ?? '/shop') + '/coupons', label: $localized(i.label) || $t('user.nav.coupons')}] : i.kind === 'boards' ? (boards?.data ?? []).map(b => ({href: '/board/' + b.slug, label: b.name})) : [])}}" siteName="{{_global.settings?.general?.site_name ?? $t('user.base_layout_title')}}" user="{{_global.currentUser}}" userLoading="{{_global.currentUser === undefined}}" cartCount="{{_global.cartCount ?? 0}}" notificationCount="{{_global.notificationCount ?? 0}}" shopBase="{{_global.shopBase ?? '/shop'}}" shopProductsHref="{{_global.shopBase ?? '/shop'}}/products" shopReviewsHref="{{_global.shopBase ?? '/shop'}}/reviews" boards="{{boards.data ?? []}}" maxVisibleBoards="{{_global.templateSettings?.header?.max_boards ?? 5}}" boardEnabled="{{_global.activeModules?.includes('sirsoft-board') ?? true}}" shopEnabled="{{_global.activeModules?.includes('sirsoft-ecommerce') ?? true}}" searchEnabled="{{(_global.activeModules?.includes('sirsoft-board') ?? true) || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true) || (_global.activeModules?.includes('sirsoft-page') ?? true)}}" searchHistoryScope="core.site" availableLocales="{{$locales}}" currentLocale="{{$locale}}" availableCurrencies="{{_global.availableCurrencies ?? []}}" preferredCurrency="{{_global.preferredCurrency ?? _global.defaultCurrency}}" class="hidden" notifications="{{(notifications?.data?.data ?? []).map(n => ({ id: n.id, title: n.subject ?? '', message: n.body ?? '', time: n.created_at ?? '', read: !!n.read_at, url: n.url ?? '', data: n.data ?? {} }))}}" notificationHasMore="{{_global.notificationsHasMore ?? notifications?.data?.pagination?.has_more_pages ?? false}}" notificationLoading="{{_global.notificationsLoadingMore ?? (notifications === undefined)}}" notificationUnreadOnly="{{_global.notificationsUnreadOnly ?? true}}" notificationCanUpdate="{{notifications?.data?.abilities?.can_update === true}}" notificationCanDelete="{{notifications?.data?.abilities?.can_delete === true}}">
+    <header data-type="composite" data-ref="desktop_header" registrationEnabled="{{(_global.appConfig?.auth?.registration_open ?? _global.settings?.security?.registration_enabled) !== false}}" logo="{{_global.settings?.general?.site_logo_url | thumb('md')}}" logoDark="{{_global.templateSettings?.branding?.logo_dark_url ?? ''}}" showThemeToggle="{{_global.templateSettings?.header?.show_theme_toggle ?? true}}" menu="{{_computed.siteMenu}}" seoLegacyNav="false" seoMenuLinks="{{(_computed.siteMenu ?? []).flatMap(i => [i].concat(i.children ?? [])).flatMap(i => i.kind === 'link' ? (i.url ? [{href: i.url, label: $localized(i.label)}] : []) : i.kind === 'home' ? [{href: '/', label: $t('user.nav.home')}] : i.kind === 'new' ? [{href: '/boards/new', label: $t('user.nav.new')}] : i.kind === 'popular' ? [{href: '/boards/popular', label: $t('user.nav.popular')}] : i.kind === 'shop' ? [{href: (_global.shopBase ?? '/shop') + '/products', label: $t('user.nav.shop')}, {href: (_global.shopBase ?? '/shop') + '/reviews', label: $t('user.nav.reviews')}] : i.kind === 'coupons' ? [{href: (_global.shopBase ?? '/shop') + '/coupons', label: $localized(i.label) || $t('user.nav.coupons')}] : i.kind === 'boards' ? (boards?.data ?? []).map(b => ({href: '/board/' + b.slug, label: b.name})) : [])}}" siteName="{{_global.settings?.general?.site_name ?? $t('user.base_layout_title')}}" user="{{_global.currentUser}}" userLoading="{{_global.currentUser === undefined}}" cartCount="{{_global.cartCount ?? 0}}" notificationCount="{{_global.notificationCount ?? 0}}" shopBase="{{_global.shopBase ?? '/shop'}}" shopProductsHref="{{_global.shopBase ?? '/shop'}}/products" shopReviewsHref="{{_global.shopBase ?? '/shop'}}/reviews" boards="{{boards.data ?? []}}" maxVisibleBoards="{{_global.templateSettings?.header?.max_boards ?? 5}}" boardEnabled="{{_global.activeModules?.includes('sirsoft-board') ?? true}}" shopEnabled="{{_global.activeModules?.includes('sirsoft-ecommerce') ?? true}}" searchEnabled="{{(_global.activeModules?.includes('sirsoft-board') ?? true) || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true) || (_global.activeModules?.includes('sirsoft-page') ?? true)}}" searchHistoryScope="core.site" popularSearches="{{_global.settings?.analytics?.public_popular_search_enabled === true ? (popular_searches?.data ?? null) : null}}" availableLocales="{{$locales}}" currentLocale="{{$locale}}" availableCurrencies="{{_global.availableCurrencies ?? []}}" preferredCurrency="{{_global.preferredCurrency ?? _global.defaultCurrency}}" class="hidden" notifications="{{(notifications?.data?.data ?? []).map(n => ({ id: n.id, title: n.subject ?? '', message: n.body ?? '', time: n.created_at ?? '', read: !!n.read_at, url: n.url ?? '', data: n.data ?? {} }))}}" notificationHasMore="{{_global.notificationsHasMore ?? notifications?.data?.pagination?.has_more_pages ?? false}}" notificationLoading="{{_global.notificationsLoadingMore ?? (notifications === undefined)}}" notificationUnreadOnly="{{_global.notificationsUnreadOnly ?? true}}" notificationCanUpdate="{{notifications?.data?.abilities?.can_update === true}}" notificationCanDelete="{{notifications?.data?.abilities?.can_delete === true}}">
       <responsive on="desktop" class="block"/>
       <on event="onNotificationClose">
         <!-- 데스크톱 드롭다운을 닫을 때 노출된 알림 일괄 읽음 — 드롭다운이 닫혀도 목록 데이터는 남아 다음에 열 때 그대로 쓰이므로, 배지뿐 아니라 목록도 처음부터 다시 받아 읽음 상태를 맞춘다. -->
@@ -874,8 +900,17 @@
         <responsive on="desktop" class="min-h-fit max-w-7xl mx-auto px-8"/>
       </container>
     </div>
-    <!-- === 푸터 (Footer 컴포넌트) — 쇼핑몰 사업자 정보는 넘기지 않는다: 쇼핑몰 모듈이 바로 아래 user_global_footer 자리에 직접 그린다(한 곳에서만 그려 두 번 나오지 않게) === -->
-    <footer data-type="composite" data-ref="footer" boardEnabled="{{_global.activeModules?.includes('sirsoft-board') ?? true}}" pageEnabled="{{_global.activeModules?.includes('sirsoft-page') ?? true}}" siteName="{{_global.settings?.general?.site_name ?? $t('user.base_layout_title')}}" siteDescription="{{_global.settings?.general?.site_description ?? ''}}" copyrightText="{{$localized(_global.templateSettings?.footer?.copyright ?? {}) ?? ''}}" defaultCopyrightText="$t:footer.copyright|siteName={{_global.settings?.general?.site_name ?? $t('user.base_layout_title')}}" showPoweredBy="{{_global.templateSettings?.footer?.show_powered_by ?? true}}">
+    <!-- === 푸터 (Footer 컴포넌트) — 쇼핑몰 사업자 정보는 넘기지 않는다: 쇼핑몰 모듈이 바로 아래 user_global_footer 자리에 직접 그린다(한 곳에서만 그려 두 번 나오지 않게).
+         정보·정책 묶음의 문서 주소 여섯(documentLinks)은 템플릿 설정 「문서」에서, 가용 여부(documentAvailability)는 pageAvailability 응답에서 넘긴다 — 주소를 비웠거나 없는 문서의 줄은 푸터가 그리지 않는다 === -->
+    <footer data-type="composite" data-ref="footer" boardEnabled="{{_global.activeModules?.includes('sirsoft-board') ?? true}}" pageEnabled="{{_global.activeModules?.includes('sirsoft-page') ?? true}}" siteName="{{_global.settings?.general?.site_name ?? $t('user.base_layout_title')}}" siteDescription="{{_global.settings?.general?.site_description ?? ''}}" copyrightText="{{$localized(_global.templateSettings?.footer?.copyright ?? {}) ?? ''}}" defaultCopyrightText="$t:footer.copyright|siteName={{_global.settings?.general?.site_name ?? $t('user.base_layout_title')}}" showPoweredBy="{{_global.templateSettings?.footer?.show_powered_by ?? true}}" documentAvailability="{{pageAvailability?.data?.items ?? null}}">
+      <prop name="documentLinks">
+        <field name="about" value="{{(Object.keys(pageAvailability?.data?.items ?? {}).filter(k =&gt; pageAvailability?.data?.items?.[k] === false).includes(_global.templateSettings?.documents?.about ?? '/page/about') || ((_global.seoDegradedSources ?? []).includes('pageAvailability') &amp;&amp; String(_global.templateSettings?.documents?.about ?? '/page/about').indexOf('/page/') === 0)) ? '' : (_global.templateSettings?.documents?.about ?? '/page/about')}}"/>
+        <field name="faq" value="{{(Object.keys(pageAvailability?.data?.items ?? {}).filter(k =&gt; pageAvailability?.data?.items?.[k] === false).includes(_global.templateSettings?.documents?.faq ?? '/page/faq') || ((_global.seoDegradedSources ?? []).includes('pageAvailability') &amp;&amp; String(_global.templateSettings?.documents?.faq ?? '/page/faq').indexOf('/page/') === 0)) ? '' : (_global.templateSettings?.documents?.faq ?? '/page/faq')}}"/>
+        <field name="contact" value="{{(Object.keys(pageAvailability?.data?.items ?? {}).filter(k =&gt; pageAvailability?.data?.items?.[k] === false).includes(_global.templateSettings?.documents?.contact ?? '/page/contact') || ((_global.seoDegradedSources ?? []).includes('pageAvailability') &amp;&amp; String(_global.templateSettings?.documents?.contact ?? '/page/contact').indexOf('/page/') === 0)) ? '' : (_global.templateSettings?.documents?.contact ?? '/page/contact')}}"/>
+        <field name="terms" value="{{(Object.keys(pageAvailability?.data?.items ?? {}).filter(k =&gt; pageAvailability?.data?.items?.[k] === false).includes(_global.templateSettings?.documents?.terms ?? '/page/terms') || ((_global.seoDegradedSources ?? []).includes('pageAvailability') &amp;&amp; String(_global.templateSettings?.documents?.terms ?? '/page/terms').indexOf('/page/') === 0)) ? '' : (_global.templateSettings?.documents?.terms ?? '/page/terms')}}"/>
+        <field name="privacy" value="{{(Object.keys(pageAvailability?.data?.items ?? {}).filter(k =&gt; pageAvailability?.data?.items?.[k] === false).includes(_global.templateSettings?.documents?.privacy ?? '/page/privacy') || ((_global.seoDegradedSources ?? []).includes('pageAvailability') &amp;&amp; String(_global.templateSettings?.documents?.privacy ?? '/page/privacy').indexOf('/page/') === 0)) ? '' : (_global.templateSettings?.documents?.privacy ?? '/page/privacy')}}"/>
+        <field name="refund" value="{{(Object.keys(pageAvailability?.data?.items ?? {}).filter(k =&gt; pageAvailability?.data?.items?.[k] === false).includes(_global.templateSettings?.documents?.refund ?? '/page/refund') || ((_global.seoDegradedSources ?? []).includes('pageAvailability') &amp;&amp; String(_global.templateSettings?.documents?.refund ?? '/page/refund').indexOf('/page/') === 0)) ? '' : (_global.templateSettings?.documents?.refund ?? '/page/refund')}}"/>
+      </prop>
       <prop name="socialLinks">
         <field name="youtube" value="{{_global.templateSettings?.footer?.social_youtube ?? ''}}"/>
         <field name="instagram" value="{{_global.templateSettings?.footer?.social_instagram ?? ''}}"/>

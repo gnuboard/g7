@@ -21,6 +21,7 @@ use App\Models\User;
 use App\Services\Auth\PasswordAuthPolicyService;
 use App\Services\MemberNotificationService;
 use App\Services\PasswordExpiryService;
+use App\Services\ProfileVisibilityPolicyService;
 use App\Services\RequiredFieldsChecker;
 use App\Services\SearchHistoryService;
 use App\Services\UserLockedFieldsService;
@@ -33,6 +34,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class UserResource extends BaseApiResource
 {
+    /** 프로필 이미지 올리기 권한 키 (7.2.2) */
+    public const AVATAR_UPLOAD_PERMISSION = 'core.profile.avatar.upload';
+
     use HasCountryAttributes;
 
     /**
@@ -222,7 +226,7 @@ class UserResource extends BaseApiResource
         $data['can_edit_layouts'] = $this->canEditLayouts();
         // 비어 있는 필수 항목 키 — 값이 있으면 화면이 추가 정보 입력 화면으로 보낸다(7.2.0)
         $data['pending_required_fields'] = $this->pendingRequiredFields();
-        $data = [...$data, ...$this->displayNameChoiceFields()];
+        $data = [...$data, ...$this->displayNameChoiceFields(), ...$this->profileSelfFields()];
 
         // Filter 훅: 모듈이 자신의 데이터를 응답에 병합 (toProfileArray 와 동일)
         return HookManager::applyFilters('core.user.filter_resource_data', $data, $this->resource);
@@ -251,6 +255,7 @@ class UserResource extends BaseApiResource
             // 관리자 화면의 머리글에 보이는 본인 이름은 관리자 영역의 표시 이름이다(7.2.0)
             'display_name' => $this->displayName(DisplayNameAreaRegistry::AREA_ADMIN),
             ...$this->displayNameChoiceFields(),
+            ...$this->profileSelfFields(),
         ]);
     }
 
@@ -258,6 +263,7 @@ class UserResource extends BaseApiResource
      * 이 회원의 표시 이름을 반환합니다 (7.2.0).
      *
      * 목록처럼 회원 여럿을 그리는 응답은 호출 전에 `DisplayNameResolver::preload()` 로 추가 항목 값을 한 번에 읽어 둔다.
+     * 이 리소스는 본인과 관리자에게만 나가므로 「최대 글자 수」로 자르지 않는다(7.2.2) — 남에게 보이는 이름만 자른다.
      *
      * @param  string  $area  표시 이름 영역 키 (기본: 사이트 기본)
      * @return string|null 표시 이름 (회원 모델이 아니거나 보일 값이 없으면 null)
@@ -266,7 +272,7 @@ class UserResource extends BaseApiResource
     {
         $user = $this->displayNameSubject();
 
-        return $user !== null ? app(DisplayNameResolver::class)->resolve($user, $area) : null;
+        return $user !== null ? app(DisplayNameResolver::class)->resolve($user, $area, ['truncate' => false]) : null;
     }
 
     /**
@@ -284,6 +290,25 @@ class UserResource extends BaseApiResource
         }
 
         return $target instanceof User ? $target : null;
+    }
+
+    /**
+     * 프로필 공개 여부, 공개 여부를 다시 바꿀 수 있는 시각, 프로필 이미지를 올릴 수 있는지를 반환합니다 (7.2.2).
+     *
+     * 이 리소스는 본인과 관리자에게만 나간다. 관리자 회원 상세는 공개 여부를 읽기 전용으로 보인다.
+     *
+     * @return array{profile_public: bool, profile_public_next_changeable_at: string|null, can_upload_avatar: bool} 본인 화면용 값
+     */
+    private function profileSelfFields(): array
+    {
+        $user = $this->displayNameSubject();
+        $next = $user !== null ? app(ProfileVisibilityPolicyService::class)->nextChangeableAt($user) : null;
+
+        return [
+            'profile_public' => $user === null || $user->profile_public !== false,
+            'profile_public_next_changeable_at' => $next?->toIso8601String(),
+            'can_upload_avatar' => $user !== null && $user->hasPermission(self::AVATAR_UPLOAD_PERMISSION, PermissionType::User),
+        ];
     }
 
     /**
@@ -450,6 +475,9 @@ class UserResource extends BaseApiResource
             'password_expiry_policy' => $this->passwordExpiryPolicyValue(),
             // 회원이 고른 표시 이름 종류(읽기 전용 — 관리자는 바꾸지 못한다)와 선택 가능 여부(7.2.0)
             ...$this->displayNameChoiceFields(),
+            // 회원이 고른 프로필 공개 여부(읽기 전용 배지, 7.2.2) — 이 배열은 목록(UserCollection)이 행마다 만들므로
+            // 권한·재변경 기간 조회가 드는 본인용 필드(profileSelfFields)는 싣지 않는다.
+            'profile_public' => $this->resource->profile_public !== false,
         ]);
 
         // Filter 훅: 모듈이 자신의 데이터를 응답에 병합
@@ -604,6 +632,7 @@ class UserResource extends BaseApiResource
             'custom_fields' => (object) $this->customFieldsArray(includeAdminOnly: false),
             // 회원이 고른 표시 이름 종류와 선택 가능 여부(7.2.0)
             ...$this->displayNameChoiceFields(),
+            ...$this->profileSelfFields(),
         ];
 
         // Filter 훅: 모듈이 자신의 데이터를 프로필 응답에 병합

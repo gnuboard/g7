@@ -145,6 +145,7 @@ effects:
   - export_manage_lists_requested_job
   - export_button_shown_on_every_list
   - export_button_hidden_without_permission
+  - export_actions_group_absent_without_permission   # 권한이 없으면 묶음째 그리지 않는다(도구 줄에 빈 칸이 남지 않는다)
   - request_progress_shown_on_list
   - requester_menu_opens_member_and_filters_list
   - requester_member_item_is_new_window_link
@@ -192,5 +193,6 @@ test_files:
   - modules/_bundled/sirsoft-ecommerce/resources/js/handlers/__tests__/downloadExportFile.test.ts
   - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/exportRequestSourcesIdentical.test.ts
   - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminExportRequesterFilter.test.ts
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/exportActionsGroupPermissionGate.test.ts
   - modules/_bundled/sirsoft-ecommerce/tests/Playwright/specs/admin/admin-export-request-and-manage.spec.ts
   - modules/_bundled/sirsoft-ecommerce/tests/Playwright/specs/admin/admin-export-modal-usability.spec.ts

@@ -565,6 +565,175 @@
                         ]
                     },
                     {
+                        "comment": "회원 현황 줄 — 목록 응답 `statistics`(권한 범위 안의 수)를 다섯 칸으로 보인다. 칸을 누르면 서버가 숫자와\n           함께 준 기간(`statistics.periods`)으로 가입일·최근 로그인 필터를 건 목록으로 간다 — 숫자와 누른 뒤 목록이\n           같은 기간을 가리키게 하려고 기간을 화면에서 계산하지 않는다. 대시보드 「회원 현황」 줄과 같은 수·같은 문구다.",
+                        "id": "user_summary_strip",
+                        "type": "basic",
+                        "name": "Div",
+                        "blur_until_loaded": {
+                            "enabled": true,
+                            "data_sources": "users"
+                        },
+                        "props": {
+                            "className": "flex items-center flex-wrap gap-2 mb-4"
+                        },
+                        "children": [
+                            {
+                                "id": "user_summary_title",
+                                "type": "basic",
+                                "name": "Span",
+                                "props": {
+                                    "className": "text-sm font-semibold text-slate-500 dark:text-slate-400"
+                                },
+                                "text": "$t:admin.users.summary.title"
+                            },
+                            {
+                                "comment": "칸마다 두 갈래다. 목록 응답의 수와 기간(`statistics.periods`)이 도착하기 전에는 수 자리를 「-」 로 두고 링크를 내지 않는다 — 0 을 그리면 「아무도 없다」로 읽히고, 그때 누르면 날짜가 빈 주소(조건 없는 목록)로 간다. 도착한 뒤의 진짜 0 은 0 으로 그린다.",
+                                "id": "user_summary_total_pending",
+                                "type": "basic",
+                                "name": "Span",
+                                "if": "{{!users?.data?.statistics?.periods}}",
+                                "props": {
+                                    "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+                                },
+                                "text": "$t:admin.users.summary.total|count=-"
+                            },
+                            {
+                                "id": "user_summary_total",
+                                "type": "basic",
+                                "name": "A",
+                                "if": "{{!!users?.data?.statistics?.periods}}",
+                                "actions": [
+                                    {
+                                        "type": "click",
+                                        "handler": "navigate"
+                                    }
+                                ],
+                                "props": {
+                                    "href": "/admin/users",
+                                    "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
+                                },
+                                "text": "$t:admin.users.summary.total|count={{users?.data?.statistics?.total_users ?? 0}}"
+                            },
+                            {
+                                "id": "user_summary_today_pending",
+                                "type": "basic",
+                                "name": "Span",
+                                "if": "{{!users?.data?.statistics?.periods}}",
+                                "props": {
+                                    "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+                                },
+                                "text": "$t:admin.users.summary.today|count=-"
+                            },
+                            {
+                                "id": "user_summary_today",
+                                "type": "basic",
+                                "name": "A",
+                                "if": "{{!!users?.data?.statistics?.periods}}",
+                                "actions": [
+                                    {
+                                        "type": "click",
+                                        "handler": "navigate"
+                                    }
+                                ],
+                                "props": {
+                                    "href": "/admin/users?start_date={{users?.data?.statistics?.periods?.today?.start_date ?? ''}}&end_date={{users?.data?.statistics?.periods?.today?.end_date ?? ''}}",
+                                    "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
+                                },
+                                "text": "$t:admin.users.summary.today|count={{users?.data?.statistics?.users_today ?? 0}}"
+                            },
+                            {
+                                "id": "user_summary_this_week_pending",
+                                "type": "basic",
+                                "name": "Span",
+                                "if": "{{!users?.data?.statistics?.periods}}",
+                                "props": {
+                                    "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+                                },
+                                "text": "$t:admin.users.summary.this_week|count=-"
+                            },
+                            {
+                                "id": "user_summary_this_week",
+                                "type": "basic",
+                                "name": "A",
+                                "if": "{{!!users?.data?.statistics?.periods}}",
+                                "actions": [
+                                    {
+                                        "type": "click",
+                                        "handler": "navigate"
+                                    }
+                                ],
+                                "props": {
+                                    "href": "/admin/users?start_date={{users?.data?.statistics?.periods?.week?.start_date ?? ''}}&end_date={{users?.data?.statistics?.periods?.week?.end_date ?? ''}}",
+                                    "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
+                                },
+                                "text": "$t:admin.users.summary.this_week|count={{users?.data?.statistics?.users_this_week ?? 0}}"
+                            },
+                            {
+                                "id": "user_summary_this_month_pending",
+                                "type": "basic",
+                                "name": "Span",
+                                "if": "{{!users?.data?.statistics?.periods}}",
+                                "props": {
+                                    "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+                                },
+                                "text": "$t:admin.users.summary.this_month|count=-"
+                            },
+                            {
+                                "id": "user_summary_this_month",
+                                "type": "basic",
+                                "name": "A",
+                                "if": "{{!!users?.data?.statistics?.periods}}",
+                                "actions": [
+                                    {
+                                        "type": "click",
+                                        "handler": "navigate"
+                                    }
+                                ],
+                                "props": {
+                                    "href": "/admin/users?start_date={{users?.data?.statistics?.periods?.month?.start_date ?? ''}}&end_date={{users?.data?.statistics?.periods?.month?.end_date ?? ''}}",
+                                    "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
+                                },
+                                "text": "$t:admin.users.summary.this_month|count={{users?.data?.statistics?.users_this_month ?? 0}}"
+                            },
+                            {
+                                "id": "user_summary_active_this_week_pending",
+                                "type": "basic",
+                                "name": "Span",
+                                "if": "{{!users?.data?.statistics?.periods}}",
+                                "props": {
+                                    "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+                                },
+                                "text": "$t:admin.users.summary.active_this_week|count=-"
+                            },
+                            {
+                                "id": "user_summary_active_this_week",
+                                "type": "basic",
+                                "name": "A",
+                                "if": "{{!!users?.data?.statistics?.periods}}",
+                                "actions": [
+                                    {
+                                        "type": "click",
+                                        "handler": "navigate"
+                                    }
+                                ],
+                                "props": {
+                                    "href": "/admin/users?last_login_start={{users?.data?.statistics?.periods?.week?.start_date ?? ''}}&last_login_end={{users?.data?.statistics?.periods?.week?.end_date ?? ''}}",
+                                    "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
+                                },
+                                "text": "$t:admin.users.summary.active_this_week|count={{users?.data?.statistics?.active_users_this_week ?? 0}}"
+                            },
+                            {
+                                "id": "user_summary_hint",
+                                "type": "basic",
+                                "name": "Span",
+                                "props": {
+                                    "className": "text-xs text-slate-500 dark:text-slate-400"
+                                },
+                                "text": "$t:admin.users.summary.calendar_hint"
+                            }
+                        ]
+                    },
+                    {
                         "partial": "partials/admin_user_list/_partial_filter_section.json"
                     },
                     {
@@ -912,7 +1081,7 @@
                         },
                         "children": [
                             {
-                                "comment": "총 건수를 끝까지 센 경우 / 상한(result_cap)에 걸려 잘린 경우 — 세지 않은 값을 정확한 총계처럼 말하지 않는다",
+                                "comment": "총 건수를 끝까지 센 경우 / 상한(result_cap)에 걸려 잘린 경우 — 세지 않은 값을 정확한 총계처럼 말하지 않는다\n             audit:allow layout-if-blur-wrapper-in-flex-row reason: 건수 두 갈래(끝까지 셈 / 상한에 걸림) 중 끝까지 센 갈래만 흐린다. 두 갈래를 감싸는 노드로 흐림을 옮기면 상한 갈래도 다시 받는 동안(쪽 넘김·검색) 흐려져 화면 동작이 바뀐다",
                                 "id": "total_count",
                                 "type": "basic",
                                 "name": "Span",

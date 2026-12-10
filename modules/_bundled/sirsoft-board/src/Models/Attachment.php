@@ -88,6 +88,8 @@ class Attachment extends Model
         'temp_key',
         'hash',
         'original_filename',
+        // 첨부 파일 설명 (게시판의 파일 설명 사용이 켜졌을 때 글 저장 본문으로 받는다). download_count 는 원자적 증가로만 바꾼다.
+        'description',
         'stored_filename',
         'disk',
         'path',
@@ -123,6 +125,7 @@ class Attachment extends Model
             'board_id' => 'integer',
             'size' => 'integer',
             'order' => 'integer',
+            'download_count' => 'integer',
             'meta' => 'array',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
@@ -246,6 +249,23 @@ class Attachment extends Model
      */
     public function previewUrlForSlug(string $slug, bool $signed = false): string
     {
+        return self::previewUrlFor($slug, (string) $this->hash, $signed);
+    }
+
+    /**
+     * 슬러그와 첨부 해시만으로 미리보기 URL 을 조립합니다.
+     *
+     * 모델 인스턴스가 없는 호출측(캐시에서 해시만 꺼내 응답 시점에 URL 을 만드는 최근글 목록 —
+     * 서명 URL 은 30분 한시라 24시간 공용 캐시에 담을 수 없다)을 위한 자리입니다.
+     * 조립 규칙은 {@see previewUrlForSlug()} 와 같은 한 지점입니다.
+     *
+     * @param  string  $slug  게시판 슬러그
+     * @param  string  $hash  첨부 해시
+     * @param  bool  $signed  한시 서명 URL 발급 여부
+     * @return string 미리보기 URL
+     */
+    public static function previewUrlFor(string $slug, string $hash, bool $signed = false): string
+    {
         if ($signed) {
             // 상대 서명 URL 은 요청의 base URL(마운트 접두사)을 벗긴 경로에 서명된다
             // (`RouteUrlGenerator::to()`). 검증도 base 를 뺀 `'/'.$request->path()` 로 다시
@@ -254,7 +274,7 @@ class Attachment extends Model
             return AssetUrl::sitePath(URL::temporarySignedRoute(
                 'api.modules.sirsoft-board.boards.attachment.preview',
                 now()->addMinutes(self::SIGNED_PREVIEW_TTL_MINUTES),
-                ['slug' => $slug, 'hash' => $this->hash],
+                ['slug' => $slug, 'hash' => $hash],
                 absolute: false
             ));
         }
@@ -263,7 +283,7 @@ class Attachment extends Model
         // — 빈 슬러그 허용은 AttachmentPreviewUrlTest 가 고정한 기존 계약이다.
         //
         // 접두사 사유는 위 `getDownloadUrlAttribute` 와 같다.
-        return AssetUrl::basePrefix().'/api/modules/sirsoft-board/boards/'.$slug.'/attachment/'.$this->hash.'/preview';
+        return AssetUrl::basePrefix().'/api/modules/sirsoft-board/boards/'.$slug.'/attachment/'.$hash.'/preview';
     }
 
     /**

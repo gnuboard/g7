@@ -63,6 +63,28 @@
           <span>$t:sirsoft-page.admin.page.add_page</span>
         </a>
       </page-header>
+      <!-- 화면 묶음 탭 — 「페이지」 메뉴 아래의 목록과 화면 노출을 오간다(메뉴는 늘리지 않는다) -->
+      <tab-navigation data-type="composite" data-ref="page_section_tabs" aria-label="$t:sirsoft-page.admin.placement.section_tabs.label" activeTabId="list" variant="default" class="page:mb-4">
+        <prop name="tabs">
+          <item id="list" href="/admin/pages" label="$t:sirsoft-page.admin.placement.section_tabs.list"/>
+          <item id="placements" href="/admin/pages/placements" label="$t:sirsoft-page.admin.placement.section_tabs.placements"/>
+        </prop>
+        <on type="change" event="onTabChange">
+          <!-- 두 화면을 오갈 때 목록의 검색·필터·쪽 번호를 주소에 실은 채 옮긴다 — 화면 노출을 보고 돌아와도 보던 목록 그대로다 -->
+          <switch on="{{$args[0]}}">
+            <case when="list">
+              <navigate path="/admin/pages" :mergeQuery="true">
+                <query/>
+              </navigate>
+            </case>
+            <default>
+              <navigate path="/admin/pages/placements" :mergeQuery="true">
+                <query/>
+              </navigate>
+            </default>
+          </switch>
+        </on>
+      </tab-navigation>
       <div data-ref="search_filter_area" class="page-admin-card">
         <div data-ref="search_row" class="page-flex-center page:flex-row page:gap-3">
           <responsive on="portable" class="page-row-stack">
@@ -197,11 +219,11 @@
           </button>
         </div>
       </div>
-      <data-grid :pageHrefMergeQuery="true" pageHref="/admin/pages?page={page}" data-type="composite" data-ref="pages_data_grid" rowLabelField="title" :data-blur-until-loaded="true" data="{{pages?.data?.data}}" emptyMessage="{{pages === undefined ? '' : $t('common.no_data')}}" :sortable="true" sortField="{{query.sort_by}}" sortDirection="{{query.sort_order || 'desc'}}" :pagination="true" :alwaysShowPagination="true" :pageSize="20" :serverSidePagination="true" serverCurrentPage="{{pages?.data?.meta?.current_page ?? 1}}" serverTotalPages="{{pages?.data?.meta?.last_page ?? null}}" serverHasMorePages="{{pages?.data?.meta?.has_more_pages ?? false}}" selectable="{{pages?.data?.abilities?.can_update === true}}" selectionScope="page" selectedCountText="" selectedIds="{{_global.selectedIds_admin_pages || []}}" idField="id" :responsiveBreakpoint="768" actionsColumnHeader="$t:common.actions">
+      <data-grid :pageHrefMergeQuery="true" pageHref="/admin/pages?page={page}" data-type="composite" data-ref="pages_data_grid" rowLabelField="title" :data-blur-until-loaded="true" data="{{raw:pages?.data?.data}}" emptyMessage="{{pages === undefined ? '' : $t('common.no_data')}}" :sortable="true" sortField="{{query.sort_by}}" sortDirection="{{query.sort_order || 'desc'}}" :pagination="true" :alwaysShowPagination="true" :pageSize="20" :serverSidePagination="true" serverCurrentPage="{{pages?.data?.meta?.current_page ?? 1}}" serverTotalPages="{{pages?.data?.meta?.last_page ?? null}}" serverHasMorePages="{{pages?.data?.meta?.has_more_pages ?? false}}" selectable="{{pages?.data?.abilities?.can_update === true}}" selectionScope="page" selectedCountText="" selectedIds="{{_global.selectedIds_admin_pages || []}}" idField="id" :responsiveBreakpoint="768" actionsColumnHeader="$t:common.actions">
         <column field="title" header="$t:sirsoft-page.admin.page.columns.title" :sortable="false" :required="true">
           <cell>
             <div class="page-stack-flush page:gap-0.5">
-              <span class="page:font-medium page:text-gray-900 page:dark:text-white">{{row.title ?? ''}}</span>
+              <span class="page:font-medium page:text-gray-900 page:dark:text-white">{{raw:row.title ?? ''}}</span>
               <a href="/page/{{row.slug ?? ''}}" target="_blank" class="page:text-xs page-text-muted page:hover:text-blue-600 page:dark:hover:text-blue-400 page:hover:underline">/page/{{row.slug ?? ''}}</a>
             </div>
           </cell>

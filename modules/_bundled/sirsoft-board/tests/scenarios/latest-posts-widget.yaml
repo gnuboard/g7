@@ -1,0 +1,137 @@
+feature: 최신글 위젯과 횡단 최근글 조회
+
+description: |
+  운영자가 레이아웃 편집기로 어느 화면에나 놓는 「최신글」 블록과, 그 블록이 쓰는 횡단 최근글
+  조회 API(`GET /api/modules/sirsoft-board/boards/posts/recent`)를 함께 다룬다.
+
+  종전 최근글 API 는 개수만 받았다 — 게시판을 고를 수 없고, 응답에 썸네일 필드가 없고, 상한이
+  20 이라 게시판별 묶음에 모자랐다. 그리고 게시판별 열람 권한을 캐시 밖(응답 시점)에서 거르면서
+  자르기를 필터보다 **앞**에 두어, 권한 없는 게시판 글이 최근에 쏟아지면 요청 개수가 채워지지
+  않았다(「10건 요청했는데 4건」).
+
+  판정 원칙 셋:
+    - 캐시는 사용자와 무관한 안전집합이다. 열람 권한은 캐시 밖에서 걸고, 그 필터로 줄어들 몫은
+      저장소가 요청 개수의 3배(최대 150건)를 뽑아 메운다. 자르기는 필터 뒤에 온다.
+    - 썸네일 URL 은 캐시에 담지 않는다. 보호 글 썸네일은 30분 한시 서명 주소라 24시간 공용 캐시에
+      앉으면 만료되고 비열람자에게도 샌다 — 캐시에는 첨부 해시와 보호 여부만 담는다.
+    - 없는 게시판 slug 는 거부하지 않고 무시한다. 게시판이 지워진 뒤에도 위젯이 오류 화면이 되지
+      않아야 한다. 다만 전부 무시돼 대상이 0개면 빈 목록이다.
+
+  엔드포인트:
+    - GET /api/modules/sirsoft-board/boards/posts/recent  (limit·boards·group)
+
+axes:
+  # 축을 하나로 둔다 — 이 기능이 받는 입력 공간은 「무엇을 조회하는가」 한 갈래이고,
+  # 열람자·응답 모양은 그 갈래마다 테스트가 안에서 함께 재는 값이다. 곱할 둘째 축을 만들면
+  # 없는 조합(예 「SVG 첨부 × 묶음 응답」)이 생겨 면제 표식이 필요해진다.
+  aspect:
+    - boards_param     # 게시판 지정(배열·쉼표·없는 slug·개수 상한)
+    - grouped          # 게시판별 묶음 응답
+    - limit_cap        # 개수 상한 클램프
+    - cache_axis       # 캐시 키 축 분리·캐시 밖 조립
+    - permission_fill  # 열람 권한 필터와 개수 채우기
+    - thumbnail_source # 대표 이미지 선택(첨부 우선·본문 폴백·SVG 제외·없음)
+    - thumbnail_gate   # 보호 글 썸네일 노출 판정
+    - widget_render    # 위젯이 받은 목록을 형태·묶음·토글에 맞춰 그리는 결과
+    - widget_wiring    # 팔레트·capability·표본·오버라이드 등재 정합
+
+effects:
+  # 게시판 지정·묶음·상한 (A-1·A-2·A-4)
+  - recent_limits_to_requested_boards
+  - recent_ignores_unknown_board_slug
+  - recent_returns_empty_when_all_slugs_unknown
+  - recent_rejects_too_many_boards
+  - recent_group_response_shape
+  - recent_group_orders_by_display_order
+  - recent_group_applies_limit_per_board
+  - recent_clamps_limit_to_cap
+  - recent_rejects_a_zero_limit
+  - recent_treats_a_blank_limit_as_the_default
+  - recent_cache_splits_per_axis
+  # 열람 권한 필터와 개수 채우기 (S7)
+  - recent_excludes_unreadable_boards
+  - recent_fills_limit_after_permission_filter
+  - recent_grouped_excludes_unreadable_boards
+  - recent_cache_not_poisoned_by_high_permission_viewer
+  # 응답의 썸네일 필드 (A-2·S16)
+  - recent_includes_thumbnail_url_field
+  - recent_thumbnail_prefers_attachment
+  - recent_thumbnail_falls_back_to_content_image
+  - recent_thumbnail_null_for_secret_post
+  # 블라인드 글은 비밀글과 성질이 다르다 — 목록 쿼리가 `published` 로 좁히므로 행 자체가
+  # 실리지 않는다. 목록 조건을 넓히면 제목과 첨부 해시가 공개 응답으로 함께 나간다.
+  - recent_excludes_blinded_post
+  - recent_thumbnail_excludes_svg
+  - recent_thumbnail_not_stored_in_cache
+  # 캐시에 담는 모양(첨부 해시·작성자 번호·원시 시각 표식)이 공개 메서드로 그대로 나가지 않는지.
+  # 표식을 지우는 자리는 `presentRecentPosts()` 하나이므로, 캐시 모양을 꺼내는 자리를 소스에서
+  # 파생해 전량이 그 자리를 거치는지 잠근다 — 거치지 않는 공개 메서드가 하나라도 생기면 비밀글
+  # 첨부 해시가 응답에 실린다.
+  - recent_raw_shape_never_leaves_the_service
+  # 위젯 렌더 (B-1·B-2)
+  - widget_renders_three_views
+  - widget_renders_board_groups
+  - widget_truncates_title
+  - widget_hides_secret_thumbnail
+  - widget_shows_empty_text
+  - widget_display_toggles
+  # 날짜는 게시판 날짜 설정을 따른 표기를 그리고, 그 값이 없을 때만 원시 시각을 쓴다
+  - widget_date_follows_board_date_setting
+  - widget_links_to_post_detail
+  - widget_passes_editor_attrs
+  # 등재 정합 (B-2)
+  - override_registered_in_three_places
+  - override_uses_template_tokens
+  - override_keeps_module_prop_contract
+  - card_columns_resolved_by_engine_width
+  # 썸네일 노출 판정 공유 지점 (A-3)
+  - thumbnail_hidden_for_protected_post_without_permission
+  - thumbnail_signed_for_protected_post_with_permission
+  - thumbnail_prefers_attachment_over_content_image
+  - thumbnail_falls_back_to_content_image
+  - thumbnail_null_without_any_image
+  - thumbnail_null_without_slug
+  # 공유 지점과 글 직렬화가 같은 판정을 쓰는지 — 두 곳이 같은 결과를 내는지만 재면 한쪽이
+  # 자기 판정으로 되돌아가도 한동안 초록이라, 「거쳐 가는가」와 「조립 지점이 늘지 않았는가」를 잠근다.
+  - thumbnail_judgement_is_not_duplicated
+  # 방문자 화면 실측 (9-2 B — 운영자가 바꿔 저장한 뒤 방문자가 보는 결과)
+  - view_mode_changes_user_dom
+  - grouped_toggle_renders_board_headings
+  - thumbnail_loads_real_image
+  - title_length_truncates_on_the_client
+  - malicious_title_is_escaped_as_text
+  - row_click_opens_that_post
+  - new_post_appears_after_cache_tag_flush
+  - refresh_keeps_rows_and_hits_cache
+  - spa_reentry_refetches_same_rows
+  - latest_posts_module_fallback_render
+  # 받는 중·0건·행 있음 세 상태 (제품 결정 2026-12-04 — 홈 최근 글 카드를 이 위젯으로 갈아끼우며)
+  # 레이아웃 조각이 하던 판정이 위젯으로 넘어왔다. 가르지 않으면 목록이 닿기 전까지 「아직 글이
+  # 없습니다」가 먼저 떠서, 글이 있는 사이트의 첫 화면이 빈 게시판처럼 보인다
+  # (공통 사례 components-datagrid-empty-message-while-loading · 실측 2026-12-05 재현).
+  - loading_hides_empty_notice
+  - loaded_empty_shows_notice
+  - loaded_rows_hide_notice
+  # 이미 받은 행이 있는데 다시 받는 중이면 그 행을 계속 보인다 — 화면이 깜빡이지 않게.
+  - loading_with_rows_keeps_showing_rows
+  - grouped_loading_hides_empty_notice
+  # 한쪽만 맞으면 무용하다 — 홈 조각이 그 값을 실제로 넘기는지도 함께 잰다.
+  - home_partial_passes_loading_to_widget
+  # 썸네일 칸 접기 (2026-12-05 결정 — 화면을 보고 잡았다)
+  # 자리를 지키는 빈 네모는 이미지가 섞여 있을 때 줄을 맞춰 주지만, 하나도 없으면 회색 네모만
+  # 줄줄이 선다. 텍스트 게시판만 쓰는 사이트의 홈이 그 모양이므로 그때는 칸 자체를 걷어낸다.
+  - empty_thumbnail_column_collapses
+  - mixed_thumbnails_keep_the_column
+
+test_files:
+  - modules/_bundled/sirsoft-board/resources/js/components/composite/__tests__/LatestPosts.test.tsx
+  - templates/_bundled/sirsoft-basic/src/components/overrides/sirsoft-board/__tests__/LatestPosts.loadingState.test.tsx
+  - templates/_bundled/sirsoft-basic/src/components/overrides/__tests__/LatestPosts.override.test.tsx
+  - modules/_bundled/sirsoft-board/tests/Feature/User/RecentPostsBoardsParamTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/User/RecentPostsPermissionFillTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/User/RecentPostsThumbnailTest.php
+  - modules/_bundled/sirsoft-board/tests/Unit/Support/PostThumbnailUrlTest.php
+  - tests/Playwright/specs/layout-editor/latest-posts-user-matrix.spec.ts
+
+validation:
+  audit_rule: test-scenario-coverage

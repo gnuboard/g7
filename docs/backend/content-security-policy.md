@@ -315,6 +315,8 @@ Header always set Content-Security-Policy "script-src 'self' js.tosspayments.com
   스크립트를 내주는 경로(JSONP 등)를 가지면 그 경로로 우회될 수 있으므로 허용 호스트는 최소로 둔다.
 - **붙이지 않는 응답** — HTML 이 아닌 응답, 개발 대시보드(`/dev`, 디버그 + 최고관리자 전용), 검색봇에게
   주는 화면(사람 브라우저에 가지 않는다), 이미 CSP 헤더가 있는 응답.
+- **셸 head 확장 슬롯**(`core.shell.filter_head_tags`)은 `meta`·`link`(아이콘·매니페스트 등)만 받는다 — 스크립트·스타일은 넣을
+  수 없다. 이 정책은 스크립트·스타일 출처만 제한하므로 그 태그들과 충돌하지 않는다([hooks.md](../extension/hooks.md#셸-head-훅-coreshellfilter_head_tags)).
 - **번들 밖 확장·템플릿** — 인라인 코드·인라인 스타일을 쓰면 강제 모드에서 그 기능이 멈추거나 화면이
   깨진다. 점검만으로 먼저 확인한다.
 

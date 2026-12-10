@@ -83,7 +83,7 @@ class UpdateReservedPathsZipTest extends TestCase
     #[DataProvider('shapeProvider')]
     public function test_예약_자리_판정은_공유된_감싼_폴더만_벗긴다(array $files, array $shape, array $expected): void
     {
-        $zipPath = $this->dir.'/release.zip';
+        $zipPath = $this->dir.'/package.zip';
         $this->makeZipFixture($zipPath, $files, $shape);
 
         $this->assertSame($expected, UpdateReservedPaths::findInZip($zipPath));

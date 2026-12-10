@@ -179,6 +179,8 @@
   생성자 주입(`app(ShopDirectory::class)`)으로 받습니다. 인터페이스 상수 `VERSION` 으로 판을 밝히고, 메서드 추가는 마이너 호환입니다(구현은 소유 모듈만).
 - 계약을 새 판에서 처음 내놓으면, 그 계약을 쓰는 확장은 `dependencies`(또는 버전 제약이 있는 `integrations`)에 그 판 이상을 적고,
   `integrations` 로만 연동할 때는 실행 중에 `app()->bound(계약::class)` 로 계약이 있는지 확인한 뒤 씁니다.
+- 번들 계약 예: 이커머스 상품·카테고리 조회(`ProductDirectory`·`CategoryDirectory`), 환율 반영(`ExchangeRateGateway`), 옵션 재고 읽기·멱등 증감(`OptionStock`, 1.4.2), 게시판 조회(`BoardDirectory`). 상세는 각 모듈의 확장 지점 문서([이커머스](../../modules/_bundled/sirsoft-ecommerce/docs/extension-points.md) · [게시판](../../modules/_bundled/sirsoft-board/docs/extension-points.md)).
+- 훅 인자로 내보내는 공개 DTO 는 `App\Contracts\Extension\HookPayloadInterface` 를 구현해야 큐 리스너도 객체로 받습니다(코어 7.2.2 — [hooks.md 「큐 리스너가 받는 인자」](hooks.md#큐-리스너가-받는-인자)).
 - 선언이 없으면 다른 확장에 공개한 PHP 표면이 없다는 뜻입니다 — 그때는 공개 훅·API 로만 협력합니다.
 
 ### search_scopes 필드 (선택)
@@ -255,6 +257,7 @@ public function activate(): bool
 | 관리자 API (설치·활성화·업데이트·레이아웃 갱신 등) | 성공 응답의 `data.warnings` — `[{step, target, message}]`, 경고가 없으면 키 자체가 없다 |
 | 관리자 화면 | 작업 결과 창에 노란 경고 목록 |
 | artisan 생명주기 명령(설치·활성화·비활성화·제거·업데이트·레이아웃 갱신) | 경고 표 + `[g7-lifecycle-warnings] count=N` 표지 + 종료코드 1 (표지 없는 1 은 실패 — 명령 자체가 실패로 끝나면 경고 표만 보이고 표지는 찍지 않는다) |
+| 같은 명령 — 안내(`notice` 수준)만 있을 때 | 안내 표만 — 종료코드 0, 표지 없음, 머리말은 「완료했습니다 — 확인할 안내 N건」 (실패가 아니다) |
 | 코어 업데이트 명령(`core:update` 와 그 자식 명령) | 경고 표만 — 종료코드는 바꾸지 않는다(끝난 업데이트를 부모 명령·자동화 스크립트가 실패로 보지 않게) |
 
 ```php
@@ -279,6 +282,8 @@ public function activate(): bool
 
 - `add(string $step, string $target, string $message)` — `step` 은 실패한 단계, `target` 은 대상(확장 식별자·파일명 등), `message` 는 **이미 번역된** 사유.
 - `declaration(string $step, string $target, string $message)`(7.1.5+) — 확장이 선언한 값의 형식이 틀려 그 부분을 버린 실패. 항목에 `cause: "declaration"` 이 실려 관리자 결과 창이 「다시 실행」 대신 확장 개발자가 고칠 선언이라고 안내한다. 사유에는 무엇을 왜 버렸는지 적는다. 코어가 검사하는 `search_scopes`·`necessary_storage` 가 이 방식으로 알린다.
+- `notice(string $step, string $target, string $message)` — 실패가 아닌 안내(예: 압축 경로 정규화). 항목 수준이 `notice` 라 명령은 종료코드 0 으로 끝나고 관리자 결과 창은 안내 제목·파란 상자로 보인다.
+- `declarationNotice(string $step, string $target, string $message)`(7.2.2+) — 확장 개발자가 고칠 선언을 **안내**로 알린다. `declaration()` 과 달리 버리거나 건너뛴 것이 없어 작업 결과가 온전할 때 쓴다(수준 `notice` + `cause: "declaration"`). 코어가 검사하는 템플릿 설정 CSS 범위(`settings_css_scope`)·미리보기 격리(`preview_isolation`)가 이 방식으로 알린다. 7.2.2 미만 코어에는 이 메서드가 없으므로 `method_exists` 로 가드한다.
 - 확장의 `g7_version` 하한이 7.1.3 미만이면 `class_exists` 가드를 반드시 둔다(없으면 옛 코어에서 치명 오류).
 - 작업 자체를 거부해야 하면 경고가 아니라 `failWith()`(위 절)로 실패를 반환한다.
 

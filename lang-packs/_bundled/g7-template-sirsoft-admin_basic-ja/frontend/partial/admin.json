@@ -210,7 +210,22 @@
     "asset_url_mode_drift_title": "アセットファイル配信方式がサーバー環境と異なります",
     "asset_url_mode_drift_description": "保存された方式では一部のアドレスがサーバーに遮断され、画面が表示されない可能性があります。訪問者画面はブラウザが自動的に補正しますが、検索エンジンボットには補正が適用されないため、環境設定で検出結果を保存してください。",
     "asset_url_mode_drift_action": "環境設定 > 一般で確認する",
-    "alert_action_no_permission": "この警告を処理する権限がありません。権限のある管理者に依頼してください。"
+    "alert_action_no_permission": "この警告を処理する権限がありません。権限のある管理者に依頼してください。",
+    "members": {
+      "title": "会員状況",
+      "joined": "登録",
+      "withdrawn": "退会",
+      "total_joined": "直近7日の登録",
+      "total_withdrawn": "直近7日の退会",
+      "recent_title": "最近登録した会員",
+      "view_all": "すべて表示",
+      "empty": "まだ登録した会員がいません。"
+    },
+    "tabs": {
+      "overview": "概要",
+      "members": "会員",
+      "analytics": "訪問者統計"
+    }
   },
   "users": {
     "member_fields": {
@@ -549,6 +564,11 @@
         "confirm_message": "この会員がログインしているすべてのデバイスからログアウトさせます。会員は再度ログインする必要があります。続行しますか?",
         "confirm": "ログアウト",
         "success": "すべてのデバイスからログアウトさせました"
+      },
+      "profile_public": {
+        "label": "プロフィール公開",
+        "public": "公開",
+        "private": "非公開"
       }
     },
     "bulk_status_change": "ステータス変更",
@@ -624,6 +644,15 @@
       "result_unchanged": "{{unchanged}}名は反映済みのため変更なし",
       "reason_already_assigned": "既に持っているロール",
       "reason_not_assigned": "持っていないロール"
+    },
+    "summary": {
+      "title": "会員状況",
+      "total": "全体 {{count}}名",
+      "today": "本日登録 {{count}}",
+      "this_week": "今週登録 {{count}}",
+      "this_month": "今月登録 {{count}}",
+      "active_this_week": "今週ログイン {{count}}",
+      "calendar_hint": "今週は月曜日から、今月は1日から数えます。クリックするとその期間の会員一覧を開きます。"
     }
   },
   "language_packs": {
@@ -2126,7 +2155,7 @@
         },
         "storage": {
           "title": "保存先とキャッシュ",
-          "desc": "サムネイルファイルは、元画像が公開かどうかによって 2 か所に分けて保存します。保存先は「保存」を押すと変わり、削除は押した時点ですぐに実行されます。",
+          "desc": "サムネイルファイルは、元画像が公開かどうかによって 2 か所に分けて保存します。保存先は「保存」を押すと変わり、削除は確認画面で範囲と削除件数を示してから実行されます。",
           "kinds": {
             "public": "公開画像のサムネイル",
             "gated": "権限が必要な画像のサムネイル"
@@ -2150,15 +2179,14 @@
           "purge_all": "両方とも削除",
           "pregenerate": "既存画像のサムネイルを作成",
           "cdn_purge_notice": "公開サムネイルを公開ストレージ（CDN）に置く場合、削除や元画像の削除時の CDN キャッシュ無効化は CDN プラグインが処理します。プラグインがない場合、CDN に残ったコピーが期限切れになるまで表示されることがあります。",
-          "same_bucket_warning": "ドライバータブの公開アセットディスクも Amazon S3 のため、権限が必要な画像のサムネイルと同じバケットを使います。バケットに公開読み取りポリシーがあると、これらのサムネイルもバケットの URL から直接読み取られる可能性があります。サムネイルのパス（thumbnails/）に公開ポリシーが適用されていないか確認してください。"
-        },
-        "purge_all_modal": {
-          "title": "サムネイルをすべて削除",
-          "body": "下の 2 つの保存先にあるサムネイルファイルをすべて削除します。",
-          "disk": "ディスク: {{disk}}",
-          "warning": "元画像はそのまま残ります。削除したサムネイルは次のリクエスト時に再作成されます。",
-          "confirm": "すべて削除",
-          "success": "サムネイルを削除しました。公開 {{public}} 件、権限 {{gated}} 件"
+          "same_bucket_warning": "ドライバータブの公開アセットディスクも Amazon S3 のため、権限が必要な画像のサムネイルと同じバケットを使います。バケットに公開読み取りポリシーがあると、これらのサムネイルもバケットの URL から直接読み取られる可能性があります。サムネイルのパス（thumbnails/）に公開ポリシーが適用されていないか確認してください。",
+          "source_purge": "元の種類ごとに削除",
+          "source_purge_hint": "1つの元の種類（掲示板は1つの掲示板まで）のサムネイルのみを削除します。",
+          "source": "元の種類",
+          "source_placeholder": "元の種類を選択",
+          "scope": "掲示板",
+          "scope_all": "すべての掲示板",
+          "scope_search": "掲示板を検索"
         },
         "pregenerate_modal": {
           "title": "既存画像のサムネイルを作成",
@@ -2226,6 +2254,22 @@
             "name": "例: banner_wide",
             "height": "自動"
           }
+        },
+        "purge_modal": {
+          "title": "サムネイルを削除",
+          "range": "範囲",
+          "range_location": "保存場所: {{location}}",
+          "range_source": "元の種類: {{source}}",
+          "range_scope": "掲示板: {{scope}}",
+          "range_preset": "規格: {{preset}}",
+          "both_locations": "両方の保存場所",
+          "counting": "削除するファイルを数えています…",
+          "remote": "リモートストレージのため件数を数えません。",
+          "count": "削除するファイル: {{count}}件（{{size}}）",
+          "empty": "削除するファイルはありません。",
+          "count_failed": "削除するファイル数を数えられませんでした。それでも削除できます。",
+          "warning": "元の画像は削除しません。次に表示するときに再作成されます。",
+          "confirm": "削除"
         }
       },
       "orphan_cleanup": "孤立した添付ファイルのクリーンアップ",
@@ -2361,11 +2405,11 @@
         "desc": "許可されたIPアドレスからのみ管理者領域へのアクセスを許可します。",
         "proxy_warning": "信頼できるプロキシが設定されていない状態でX-Forwarded-Forなどの転送ヘッダーが受信されています。このままではすべての訪問者がプロキシアドレス1つに見え、IP制限が誤動作します — 先に信頼できるプロキシを設定してください。",
         "enabled": "IP アクセス制限を使用",
-        "enabled_desc": "無効にすると、下のリストとルールは保存されますが適用されません。",
+        "enabled_desc": "無効にすると、下のリストとルールは保存されますが適用されません。アクセスブロック IP もこのスイッチに従います。",
         "admin_allowed_ips": "管理者領域許可IP",
         "current_ip": "現在のアクセスIP {{ip}}",
         "add_current_ip": "現在のIPを追加",
-        "ip_placeholder": "IPまたはCIDRを入力してEnterキーを押してください（例：203.0.113.24、10.0.0.0/8）",
+        "ip_placeholder": "IP・CIDR・ワイルドカードを入力してEnterキーを押してください（例：203.0.113.24、10.0.0.0/8、10.1.2.*）",
         "admin_allowed_ips_hint": "管理画面・管理者API（拡張管理画面を含む）・管理者ログインに適用されます。空白の場合、この項目は適用されません。現在のアクセスIPが含まれていないリストは保存されません。",
         "rules": "ルート別ルール",
         "add_rule": "ルールを追加",
@@ -2391,7 +2435,10 @@
           "ips_required": "許可IPを1つ以上入力してください。",
           "apply": "適用",
           "apply_hint": "適用したルールは、画面下の「保存」をクリックして初めて実際に保存されます。"
-        }
+        },
+        "blocked_ips": "アクセスブロック IP",
+        "blocked_ips_precedence": "ブロックリストは許可リストより先に適用されます。許可 IP に含まれていても、ブロックリストにあればブロックされます。決済・Webhook などの外部コールバック経路はブロックしません。現在アクセスしている IP を含むリストは保存できません。",
+        "entry_format_hint": "形式: IP、CIDR(203.0.113.0/24)、IPv4 ワイルドカード(203.0.113.*)。ワイルドカードは末尾の位置にのみ使用でき、IPv6 の範囲は CIDR で入力します。"
       },
       "password_policy": {
         "title": "パスワードポリシー",
@@ -2489,7 +2536,16 @@
       "registration": {
         "title": "会員登録",
         "enabled": "一般会員登録を受け付ける",
-        "enabled_desc": "オフにすると、会員登録画面、公開登録、ソーシャルの新規登録が閉じられます。登録済み会員のログインとソーシャル連携、管理者が追加したり外部認証拡張が作成するアカウントはそのままです。"
+        "enabled_desc": "オフにすると、会員登録画面、公開登録、ソーシャルの新規登録が閉じられます。登録済み会員のログインとソーシャル連携、管理者が追加したり外部認証拡張が作成するアカウントはそのままです。",
+        "extra_role": "会員登録時に追加で付与するロール",
+        "extra_role_none": "なし",
+        "extra_role_hint": "新しい会員は常に「一般ユーザー(user)」ロールを受け取り、選択したロールも合わせて受け取ります。管理者権限のあるロールは選択できません。管理者がロールを選択せずに会員を追加した場合も同じです。",
+        "extra_role_unusable": "選択したロール({{name}})は現在使用できないため、新しい会員は user ロールのみ受け取ります。ロールが無効化・削除されたか、管理者権限が付与されたか確認してください。",
+        "blocked_email_domains": "登録禁止メールドメイン",
+        "blocked_email_domains_placeholder": "ドメインを入力して Enter(例: mailinator.com)",
+        "blocked_email_domains_hint": "サブドメインまでブロックします。公開登録・ソーシャル・社内アカウントでの登録と、管理者による会員追加・メール変更に適用されます。すでに登録済みの会員はそのままです。",
+        "check_rate_limit": "重複確認リクエストの制限(1分あたり、IP ごと)",
+        "check_rate_limit_hint": "会員登録・情報編集画面で項目からフォーカスが外れたときに、メール・ニックネーム・携帯電話が使用可能か確認するリクエストの許可数です。1~1000、既定値 30。"
       },
       "csp": {
         "title": "コンテンツセキュリティポリシー (CSP)",
@@ -2556,7 +2612,9 @@
     "member": {
       "sub_tabs": {
         "fields": "会員登録項目",
-        "nickname": "ニックネームポリシー"
+        "nickname": "ニックネームポリシー",
+        "profile": "プロフィール公開",
+        "avatar": "プロフィール画像"
       },
       "display_name": {
         "sub_tab": "表示名",
@@ -2608,7 +2666,12 @@
         "data_source": {
           "options": "表示名の種類と領域",
           "nickname_empty_count": "ニックネームが空の会員数"
-        }
+        },
+        "max_length": "最大文字数",
+        "max_length_unit": "文字",
+        "max_length_hint": "他の人に見える名前をこの文字数まで表示し、後ろに…を付けます。管理者画面、通知、自分の名前は切り詰めません。0 の場合は切り詰めません。",
+        "max_length_preview": "プレビュー:",
+        "max_length_sample": "あいうえおかきくけこ"
       },
       "fields": {
         "title": "会員登録項目",
@@ -2797,7 +2860,9 @@
             "idv_claim_mobile": "携帯電話",
             "idv_claim_birth_date": "生年月日",
             "idv_claim_gender": "性別",
-            "idv_lock": "認証値で入力してロック"
+            "idv_lock": "認証値で入力してロック",
+            "mobile_unique_hint": "オンにすると数字のみで比較します(010-1234-5678 = 01012345678)。すでに同じ番号を使用している会員がいる場合は有効にできません。",
+            "public_profile_hint": "オンにすると、この項目の値が公開プロフィールに表示されます。会員がプロフィールを非公開にすると表示されません。"
           },
           "close_confirm": {
             "message": "入力中の内容があります。閉じると失われます。",
@@ -2827,6 +2892,26 @@
         "change_interval_unit": "日",
         "change_interval_hint": "ニックネームを変更してから再び変更できるようになるまでの日数です。0 の場合は制限がありません。",
         "display_note": "表示名がニックネームを使用している間、ニックネームは必須です。"
+      },
+      "profile": {
+        "title": "プロフィール公開",
+        "description": "会員はマイページで自分のプロフィールを公開するかを選びます。下の「保存」を押すと反映されます。",
+        "change_interval": "公開設定の再変更期間",
+        "change_interval_unit": "日",
+        "change_interval_hint": "会員が公開設定を変更してから再び変更できるまでの日数。0 の場合は制限なし"
+      },
+      "avatar": {
+        "title": "プロフィール画像",
+        "description": "会員プロフィール画像の表示とアップロード制限を設定します。下の「保存」を押すと反映されます。",
+        "icon_enabled": "名前の横にプロフィール画像を表示",
+        "icon_enabled_desc": "オフにすると、他の会員の名前の横のプロフィール画像を非表示にします。自分のアカウントの画像と公開プロフィールの大きな画像はそのまま表示されます。",
+        "max_size": "最大容量",
+        "max_size_hint": "会員がアップロードできるプロフィール画像1枚の最大容量です。64KB から 10240KB まで設定できます。",
+        "max_width": "最大幅",
+        "max_height": "最大高さ",
+        "max_dimensions_hint": "0 の場合はアップロード設定の画像上限に従います。超える画像は比率を保ったまま自動で縮小します。",
+        "permission_note": "アップロードできるロールは、ロール管理の「プロフィール画像のアップロード」権限で設定します。",
+        "roles_link": "ロール管理へ"
       }
     },
     "identity": {
@@ -4822,13 +4907,13 @@
       "settings_static_cache_republish_modal": "初期画面静的ファイルの再作成確認",
       "cron_token_rotate_modal": "ウェブ cron 呼び出し番号の再発行モーダル",
       "ip_restriction_rule_form_modal": "IP アクセス制限ルール編集",
-      "settings_thumbnail_purge_all_modal": "サムネイルをすべて削除の確認",
       "settings_thumbnail_pregenerate_modal": "既存画像のサムネイルを作成",
       "member_field_form_modal": "会員項目の追加と編集",
       "member_field_delete_modal": "会員項目の削除確認",
       "member_field_required_modal": "会員項目の必須切り替え確認",
       "extension_trust_key_add_modal": "拡張信頼鍵の追加",
-      "extension_trust_key_delete_modal": "拡張信頼鍵の削除"
+      "extension_trust_key_delete_modal": "拡張信頼鍵の削除",
+      "settings_thumbnail_purge_modal": "サムネイル削除の確認"
     },
     "admin_template_list": {
       "template_activate_modal": "テンプレート有効化確認",
@@ -4912,7 +4997,8 @@
       "purge_all_modal": "すべての統計データ削除確認",
       "reaggregate_modal": "期間再集計",
       "subject_delete_modal": "情報主体記録削除確認",
-      "row_trend_modal": "項目の推移"
+      "row_trend_modal": "項目の推移",
+      "label_delete_modal": "検索語削除の確認"
     },
     "lifecycle_warnings_modal": "拡張機能の操作警告ウィンドウ"
   },
@@ -5009,7 +5095,9 @@
         "90d": "90日",
         "this_month": "今月",
         "last_month": "先月",
-        "this_year": "今年"
+        "this_year": "今年",
+        "12m": "過去12か月",
+        "all": "全期間"
       },
       "from": "開始日",
       "to": "終了日",
@@ -5254,7 +5342,8 @@
         "bounce": "直帰",
         "bounce_yes": "1ページだけ見て離脱",
         "bounce_no": "複数ページを閲覧",
-        "last_action": "最終アクティビティ"
+        "last_action": "最終アクティビティ",
+        "last_seen": "最後に画面を表示した時刻"
       },
       "visits_title": "訪問履歴",
       "visit_summary": "{{pages}}ページ · {{minutes}}分{{seconds}}秒",
@@ -5492,7 +5581,14 @@
         "track_outlinks": "外部リンククリック記録",
         "download_extensions": "ダウンロードとして見なす拡張子",
         "public_summary": "ユーザー画面訪問者カウンター",
-        "public_summary_hint": "ホーム下部のカウンターが読む公開サマリー API をオンにします。"
+        "public_summary_hint": "ホーム下部のカウンターが読む公開サマリー API をオンにします。",
+        "public_online": "ユーザー画面に現在の接続者数を表示",
+        "public_online_hint": "直近{{minutes}}分以内に画面を見た訪問者数のみを表示します。誰が接続しているかは表示されません。",
+        "search_blocked_words": "人気検索語の表示禁止語",
+        "search_blocked_words_placeholder": "隠す単語",
+        "search_blocked_words_hint": "この単語を含む検索語は新たに記録されず、すでに蓄積された検索語は管理者の表とユーザー画面で非表示になります。検索自体は妨げません。",
+        "public_popular_search": "ユーザー画面に人気検索語を表示",
+        "public_popular_search_hint": "オフの間は人気検索語の公開アドレスが開かず、ユーザー画面のウィジェットは空になります。"
       },
       "opt_out": {
         "title": "自分の訪問をカウントしない",
@@ -5576,6 +5672,8 @@
         "retention_days": "台帳保持",
         "retention_days_hint": "過去の訪問·アクション台帳を削除する基準。日·月集計は永久保存されます。",
         "hourly_retention_days": "時間集計保持",
+        "search_retention_days": "検索語集計の保存期間",
+        "search_retention_days_hint": "0 なら永久保存です。1 以上にすると、その期間を過ぎた検索語集計を整理バッチが削除し、管理者「サイト内検索語」画面のその期間より前の数値も併せて消えます。",
         "bot_hits_retention_days": "ボット記録保持(日)",
         "failure_log_retention_days": "失敗ログ保持(日)",
         "ledger_warning_actions": "アクション警告行数",
@@ -5683,6 +5781,24 @@
       "unit_downgraded": "項目別の集計は日単位のため、時間単位ではなく日単位で表示します。",
       "empty": "この期間の記録はありません。",
       "error": "推移を読み込めませんでした。しばらく経ってからもう一度開いてください。"
+    },
+    "label_delete": {
+      "open": "この検索語を削除",
+      "title": "検索語の削除",
+      "body": "この検索語の集計と元の検索記録、およびこの検索語がアドレスに含まれる検索画面のページ記録を削除します。元に戻せません。",
+      "scope_all": "全期間 — この検索語の集計と検索記録をすべて削除します",
+      "scope_period": "表示中の期間のみ ({{from}} ~ {{to}})",
+      "rows": "削除される集計行 {{rows}}件",
+      "also_block": "表示禁止語にも追加 — 再び記録されません",
+      "confirm_label": "元に戻せないことを確認しました",
+      "button": "削除",
+      "success": "集計 {{rows}}件を削除しました。"
+    },
+    "trend_table": {
+      "title": "推移表",
+      "period": "期間",
+      "total": "合計",
+      "partial_note": "* 照会期間の一部のみを合計したセルです。"
     }
   },
   "brand_name": "グヌボード7",
@@ -5736,6 +5852,7 @@
         "language_pack_seed": "言語パックの初期データ",
         "layout_register": "レイアウト登録",
         "layout_refresh": "レイアウト更新",
+        "settings_refresh": "設定マージ",
         "layout_override_register": "レイアウト上書き登録",
         "layout_extension_register": "レイアウト拡張の登録",
         "layout_extension_override_register": "レイアウト拡張の上書き登録",

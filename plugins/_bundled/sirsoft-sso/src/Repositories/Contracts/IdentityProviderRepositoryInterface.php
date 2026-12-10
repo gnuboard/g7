@@ -2,6 +2,7 @@
 
 namespace Plugins\Sirsoft\Sso\Repositories\Contracts;
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Plugins\Sirsoft\Sso\Models\IdentityProvider;
 
@@ -58,4 +59,13 @@ interface IdentityProviderRepositoryInterface
      * @return void 반환값 없음
      */
     public function recordOutcome(IdentityProvider $idp, ?string $errorCode): void;
+
+    /**
+     * IdP 의 마지막 주기 점검 시각을 남깁니다 (진단 화면 「마지막 점검 시각」).
+     *
+     * @param  int  $idpId  IdP ID
+     * @param  Carbon  $at  시각
+     * @return void 반환값 없음
+     */
+    public function markPeriodicChecked(int $idpId, Carbon $at): void;
 }

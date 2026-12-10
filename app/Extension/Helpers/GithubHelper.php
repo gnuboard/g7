@@ -2,7 +2,10 @@
 
 namespace App\Extension\Helpers;
 
+use App\Exceptions\OutboundRedirectBlockedException;
 use App\Extension\Integrity\PackageSignatureFormat;
+use App\Support\OutboundRedirectGuard;
+use App\Support\OutboundUrlValidator;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\File;
@@ -34,11 +37,61 @@ class GithubHelper
             throw new \RuntimeException(__('common.errors.github_url_empty'));
         }
 
-        if (! preg_match('#github\.com[/:]([^/]+)/([^/\.]+)(?:\.git)?/?$#', $githubUrl, $matches)) {
+        // 앵커(`^`)가 없으면 `github.com` 이 주소 어디에 있어도 통과했다 —
+        // `https://evil.example/?x=github.com/o/r` 가 owner=`o`·repo=`r` 로 읽혔다.
+        // owner 라벨에서 `.` 을 배제해 `..` 경로 상위 이동도 함께 막는다.
+        if (! preg_match('#^(?:https?://)?(?:www\.)?github\.com/([^/.]+)/([^/.]+)(?:\.git)?/?$#i', $githubUrl, $matches)
+            && ! preg_match('#^git@github\.com:([^/.]+)/([^/.]+)(?:\.git)?/?$#i', $githubUrl, $matches)) {
             throw new \RuntimeException(__('common.errors.github_url_invalid'));
         }
 
         return [$matches[1], $matches[2]];
+    }
+
+    /**
+     * 주소가 GitHub 저장소 주소인지 판정합니다 (호스트 완전 일치).
+     *
+     * DB `github_url` 은 등록 폼의 정규식을 거치지 않고 들어올 수 있어, 호출부마다 쓰던
+     * 앵커 없는 정규식(`#github\.com[/:]…#`)은 `https://evil.example/?x=github.com/o/r` 를
+     * 통과시켰다. 호스트 대조는 코어 검증기의 완전 일치 판정 하나로 통일한다.
+     *
+     * @param  string  $githubUrl  검사할 주소 (DB·관리자 입력)
+     * @return bool GitHub 저장소 주소이면 true
+     *
+     * @since 7.2.2
+     */
+    public static function isGithubRepoUrl(string $githubUrl): bool
+    {
+        $githubUrl = trim($githubUrl);
+
+        if ($githubUrl === '') {
+            return false;
+        }
+
+        // SSH 표기는 scheme 이 없어 URL 파서를 거치지 못한다 — 호스트를 리터럴로 못박아 본다.
+        if (str_starts_with(strtolower($githubUrl), 'git@github.com:')) {
+            return preg_match('#^git@github\.com:[^/.]+/[^/.]+(?:\.git)?/?$#i', $githubUrl) === 1;
+        }
+
+        return OutboundUrlValidator::isHostAllowed($githubUrl, ['github.com', 'www.github.com']);
+    }
+
+    /**
+     * 서버가 대신 내려받을 주소가 공개 인터넷 주소인지 확인합니다 (리다이렉트 포함).
+     *
+     * GitHub API 응답의 `zipball_url`·자산 `url` 은 **원격이 준 값**이고, 아카이브 내려받기는
+     * 호출자가 주소 전체를 넘긴다 — 둘 다 입력 시점 검증을 거치지 않는다. 호스트 허용목록으로는
+     * 막을 수 없다: 릴리스 자산은 S3·codeload 로 리다이렉트되므로 허용목록이 정상 설치를 깬다.
+     * 그래서 「공개 주소인가」 로만 판정하고, 그 판정을 매 홉 다시 받는다.
+     *
+     * @param  string  $url  내려받을 주소
+     * @return bool 공개 http·https 주소이면 true
+     *
+     * @since 7.2.2
+     */
+    public static function isDownloadableUrl(string $url): bool
+    {
+        return OutboundUrlValidator::isPublicHttpUrl($url, ['schemes' => ['http', 'https']]);
     }
 
     /**
@@ -180,6 +233,11 @@ class GithubHelper
             throw new \RuntimeException(__('common.errors.github_archive_download_failed', ['url' => (string) ($asset['name'] ?? '')]));
         }
 
+        // 주소는 **원격 GitHub API 응답**에서 온다 — 입력 시점 검증을 거치지 않으므로 여기서 본다.
+        if (! static::isDownloadableUrl($url)) {
+            throw new \RuntimeException(__('validation.outbound_url.internal_not_allowed'));
+        }
+
         try {
             $response = static::request($token, 120)
                 // withHeaders 는 request() 의 Accept(vnd.github.v3+json) 에 값을 덧붙여(array_merge_recursive) 두 값이
@@ -195,6 +253,14 @@ class GithubHelper
             Log::warning('GitHub 릴리스 자산 다운로드 연결 실패', ['url' => $url, 'error' => $e->getMessage()]);
 
             throw new \RuntimeException(__('common.errors.github_archive_download_failed', ['url' => $url]));
+        } catch (OutboundRedirectBlockedException $e) {
+            if (File::exists($savePath)) {
+                File::delete($savePath);
+            }
+
+            Log::warning('GitHub 릴리스 자산 다운로드가 허용되지 않는 리다이렉트로 중단됐습니다', ['blocked_url' => $e->url]);
+
+            throw new \RuntimeException(__('validation.outbound_url.redirect_not_allowed'));
         }
 
         if (! $response->successful()) {
@@ -309,6 +375,11 @@ class GithubHelper
      */
     public static function downloadArchive(string $url, string $savePath, string $token = ''): void
     {
+        // 호출자가 주소 전체를 넘긴다(릴리스 응답의 `zipball_url` 등) — 함수 안에 가드가 없었다.
+        if (! static::isDownloadableUrl($url)) {
+            throw new \RuntimeException(__('validation.outbound_url.internal_not_allowed'));
+        }
+
         try {
             $response = static::request($token, 120)
                 ->sink($savePath)
@@ -322,6 +393,14 @@ class GithubHelper
             Log::warning('GitHub 아카이브 다운로드 연결 실패', ['url' => $url, 'error' => $e->getMessage()]);
 
             throw new \RuntimeException(__('common.errors.github_archive_download_failed', ['url' => $url]));
+        } catch (OutboundRedirectBlockedException $e) {
+            if (File::exists($savePath)) {
+                File::delete($savePath);
+            }
+
+            Log::warning('GitHub 아카이브 다운로드가 허용되지 않는 리다이렉트로 중단됐습니다', ['blocked_url' => $e->url]);
+
+            throw new \RuntimeException(__('validation.outbound_url.redirect_not_allowed'));
         }
 
         if (! $response->successful()) {
@@ -348,12 +427,21 @@ class GithubHelper
      */
     public static function downloadArchiveContent(string $url, string $token = ''): string
     {
+        // 응답 본문을 문자열로 그대로 돌려주므로, 막지 못하면 내부 자원의 내용이 호출부로 흘러간다.
+        if (! static::isDownloadableUrl($url)) {
+            throw new \RuntimeException(__('validation.outbound_url.internal_not_allowed'));
+        }
+
         try {
             $response = static::request($token, 120)->get($url);
         } catch (ConnectionException $e) {
             Log::warning('GitHub 아카이브 다운로드 연결 실패', ['url' => $url, 'error' => $e->getMessage()]);
 
             throw new \RuntimeException(__('settings.core_update.download_failed', ['version' => basename($url)]));
+        } catch (OutboundRedirectBlockedException $e) {
+            Log::warning('GitHub 아카이브 내용 받기가 허용되지 않는 리다이렉트로 중단됐습니다', ['blocked_url' => $e->url]);
+
+            throw new \RuntimeException(__('validation.outbound_url.redirect_not_allowed'));
         }
 
         if (! $response->successful()) {
@@ -480,7 +568,13 @@ class GithubHelper
             'Accept' => 'application/vnd.github.v3+json',
         ])
             ->timeout($timeout)
-            ->connectTimeout(5);
+            ->connectTimeout(5)
+            // 모든 GitHub 호출이 한 곳을 지나므로 매 홉 재검증도 여기서 건다 — 싱크마다 손으로 붙이면
+            // 새 호출이 추가될 때 빠진다(선행 신고가 그렇게 재발했다). 릴리스 자산의 S3·codeload
+            // 리다이렉트는 공개 주소라 그대로 통과한다.
+            ->withOptions(OutboundRedirectGuard::options(
+                static fn (string $hop): bool => static::isDownloadableUrl($hop),
+            ));
 
         if ($token !== '') {
             $request = $request->withToken($token);

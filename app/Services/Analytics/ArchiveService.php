@@ -29,6 +29,8 @@ use App\Models\Analytics\AnalyticsArchiveRun;
 use App\Models\Analytics\AnalyticsConversion;
 use App\Models\Analytics\AnalyticsVisit;
 use App\Services\Analytics\Concerns\BroadcastsRunProgress;
+use App\Support\FatalSafeLockRegistry;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -125,6 +127,29 @@ class ArchiveService
     ) {}
 
     /**
+     * 집계 실행 이력을 페이지네이션하여 조회합니다 (화면의 「실행 이력」 표).
+     *
+     * @param  array<string, mixed>  $filters  필터 조건 (run_type, status)
+     * @param  int  $perPage  페이지당 건수
+     * @return LengthAwarePaginator 페이지네이션된 실행 이력
+     */
+    public function getRunsPaginated(array $filters = [], int $perPage = 20): LengthAwarePaginator
+    {
+        return $this->runs->getPaginated($filters, $perPage);
+    }
+
+    /**
+     * 집계 실행 이력 하나를 조회합니다 (진행률 폴링).
+     *
+     * @param  int  $id  실행 이력 ID
+     * @return AnalyticsArchiveRun|null 실행 이력 (없으면 null)
+     */
+    public function findRun(int $id): ?AnalyticsArchiveRun
+    {
+        return $this->runs->findById($id);
+    }
+
+    /**
      * 한 날짜의 집계 잠금 키를 돌려줍니다.
      *
      * 실행 종류(시간 집계·일 집계·구간 재집계·화면 열 때 집계)를 키에 넣지 않는다 — 모두 같은 날의 일 집계
@@ -170,6 +195,10 @@ class ArchiveService
 
             return $this->recordSkipped($runType, $date, $options, ArchiveSkipReason::Locked->label());
         }
+
+        // 1시간 잠금이다 — 치명 종료(메모리 고갈 등)에는 finally 가 돌지 않으므로 종료 함수에 맡겨 둔다.
+        // 그대로 남으면 그날 집계가 1시간 동안 「잠김」으로 건너뛰어진다.
+        FatalSafeLockRegistry::trackLock($lock, self::lockKey($date));
 
         $run = isset($options['run_id']) ? $this->runs->findById((int) $options['run_id']) : null;
 
@@ -254,6 +283,7 @@ class ArchiveService
             }
         } finally {
             $lock->release();
+            FatalSafeLockRegistry::untrack(self::lockKey($date));
         }
 
         return $run->refresh();
@@ -306,7 +336,7 @@ class ArchiveService
 
         // 건너뜀도 종료 상태다 — 방송하지 않으면 소켓을 켠 사이트에서 화면의 `skipped` 분기가
         // 도달하지 못해, 전부 건너뛴 재집계는 시작 토스트만 남기고 이력 표가 그대로 선다
-        //.
+        // .
         $this->broadcastRunProgress($run);
 
         return $run;

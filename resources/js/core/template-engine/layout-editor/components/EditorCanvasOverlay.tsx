@@ -25,12 +25,21 @@ import {
   isContextMenuAllowed,
   isEditableLockKind,
   classifyLockKind,
+  sliceDomPathToDepth,
 } from '../hooks/useElementSelection';
 import { useInsertionPoints, type InsertionPoint } from '../hooks/useInsertionPoints';
-import { useEditorHistory } from '../hooks/useEditorHistory';
+import {
+  useEditorHistory,
+  type HistoryDataSourcesSnapshot,
+} from '../hooks/useEditorHistory';
+import {
+  planDefaultDataSources,
+  snapshotDataSources,
+} from '../spec/paletteDefaultDataSources';
 import { useUndoRedoShortcuts } from '../hooks/useUndoRedoShortcuts';
 import {
   measureOverlay,
+  measureChildrenUnion,
   subscribeOverlayTracking,
   boxIntersectsFrame,
   resolveAffordanceBounds,
@@ -78,7 +87,14 @@ import {
 import { deviceToBreakpoint, breakpointKeyLabel, resolveBranchSeparationMode, type StyleScope } from '../spec/styleScope';
 import { collectDefinedDeviceBranches } from '../spec/deviceList';
 import { useTranslation } from '../../TranslationContext';
-import { findNodeByPath, patchNode, resolveBaseEditTarget } from '../utils/layoutTreeUtils';
+import {
+  findNodeByPath,
+  isExtensionPointNode,
+  patchNode,
+  liftInsertionAnchorOutOfExtensionPoint,
+  resolveBaseEditTarget,
+  resolveExtensionInsertionAnchor,
+} from '../utils/layoutTreeUtils';
 import { trackEditorPropertyPatch, trackEditorDocument } from '../devtools/editorTrackers';
 import { saveInjectedPropsToExtension } from '../utils/injectedPropsCrossSave';
 import { getControl, getComponentCapability } from '../spec/editorSpecLoader';
@@ -129,6 +145,13 @@ export interface EditorCanvasOverlayProps {
    * 차단(blocked_inactive_extension) 가드에 여전히 본 trace 가 필요하다.
    */
   onSessionAddedPathsChange?: (paths: string[]) => void;
+  /**
+   * 속성 패널 「데이터 연결」의 「설정 열기」 — 페이지 설정 모달을 [데이터] 탭으로, 그 소스를
+   * 펼친 상태로 연다. 그 모달은 셸(LayoutEditorChrome)이 소유하므로 콜백으로 내려받는다.
+   *
+   * @since engine-v1.100.0
+   */
+  onOpenDataSource?: (sourceId: string | null) => void;
   /** Context Menu "속성 설정" — Phase 4 위임 (현재는 stub) */
   onEditProps?: (componentPath: string) => void;
 }
@@ -144,6 +167,7 @@ export function EditorCanvasOverlay(props: EditorCanvasOverlayProps): React.Reac
     resolveRouteMatch,
     onNavigateToDestination,
     onSessionAddedPathsChange,
+    onOpenDataSource,
     onEditProps,
   } = props;
 
@@ -171,9 +195,43 @@ export function EditorCanvasOverlay(props: EditorCanvasOverlayProps): React.Reac
     [chromeT],
   );
   const docCtx = useLayoutDocumentContext();
-  const history = useEditorHistory<EditorNode[]>(50);
+  const historyStack = useEditorHistory<EditorNode[]>(50);
   const modal = useEditorModal();
   const sessionAddedPathsRef = useRef<string[]>([]);
+
+  // 문서 raw 를 ref 로 들고 있는다 — push 래퍼가 그 시점의 데이터소스를 담을 때,
+  // 그리고 삽입이 기본 데이터소스 계획을 세울 때 최신 값을 읽어야 한다(의존성 배열에
+  // raw 를 넣으면 콜백이 문서 변경마다 새로 만들어진다).
+  const documentRawRef = useRef<Record<string, unknown> | null>(null);
+  documentRawRef.current = (docCtx?.document?.raw as Record<string, unknown> | undefined) ?? null;
+
+  /**
+   * 이력 push — 그 시점의 데이터소스 스냅샷을 함께 담는다.
+   *
+   * 데이터소스는 components 밖의 최상위 키라 `snapshot` 에 담기지 않는다. 팔레트 삽입이
+   * 노드와 데이터소스를 함께 만들기 때문에(engine-v1.100.0), 모든 항목이 자기 시점의
+   * 데이터소스를 들고 있어야 Undo 가 어느 항목으로 가도 그 시점으로 복원된다.
+   *
+   * 삽입처럼 데이터소스를 **같은 트랜잭션에서** 바꾸는 경로는 `override` 로 바뀐 뒤의 값을
+   * 넘긴다 — `patchDocumentRaw` 의 상태 갱신은 비동기라 직후에 ref 를 읽으면 이전 값이다.
+   */
+  const pushHistory = useCallback(
+    (
+      entry: Parameters<typeof historyStack.push>[0],
+      override?: HistoryDataSourcesSnapshot
+    ): void => {
+      historyStack.push({
+        ...entry,
+        dataSources: override ?? snapshotDataSources(documentRawRef.current),
+      });
+    },
+    [historyStack]
+  );
+
+  const history = useMemo(
+    () => ({ ...historyStack, push: pushHistory }),
+    [historyStack, pushHistory]
+  );
 
   // 루트 노드 — 가상 컨테이너로 components 배열을 children 으로 wrapping
   const components = useMemo<EditorNode[]>(() => {
@@ -655,13 +713,49 @@ export function EditorCanvasOverlay(props: EditorCanvasOverlayProps): React.Reac
   // anchor DOM path 는 selection 이 이미 제공하는 값으로 구한다(별도 트리 탐색 없음):
   //  - 이터레이션: selectedIterationSourcePath (`.iteration.` 직전까지 = 정의 노드 path)
   //  - 그 외: selection.selectedPath
+  //  - extension(확장 주입 노드): 잠긴 노드 자신이 anchor 면 그 부모가 확장점(컨테이너 아님)이라 팔레트가 0건이 되거나,
+  //    부모가 또 다른 확장 노드라 넣은 요소가 저장 때 버려졌다. 주입 묶음의 가장 바깥까지 올라가고, 그 묶음이 이
+  //    레이아웃이 가진 확장점 안이면 **확장점 자신**을 anchor 로 — 삽입은 확장점의 형제(레이아웃 소유 부모의 자식)로 간다.
+  //    반복 인스턴스가 확장 안에 있어도(올린 페이지 목록 등) 이 규칙이 먼저다.
+  //  - 확장점 기본 내용(<default>, 레이아웃 소유)처럼 기준점의 부모가 이 레이아웃이 가진 확장점이면 확장점으로 올린다
+  //    (확장점은 컨테이너가 아니라 그 안 형제로는 팔레트가 0건이다).
   const insertionAnchorDomPath = useMemo<string | null>(() => {
     if (!selection.selectedPath) return null;
-    if (selection.selectedIsIteration && selection.selectedIterationSourcePath) {
-      return selection.selectedIterationSourcePath;
+    const root: EditorNode = { children: components };
+    const lift = (domPath: string): string => {
+      const indexes = parseEditorPath(domPath);
+      const lifted = liftInsertionAnchorOutOfExtensionPoint(root, indexes, state.editMode, currentExtensionId);
+      return lifted.length < indexes.length ? sliceDomPathToDepth(domPath, lifted.length) : domPath;
+    };
+    if (selection.selectedLockKind === 'extension') {
+      const anchor = resolveExtensionInsertionAnchor(
+        root,
+        parseEditorPath(selection.selectedPath),
+        state.editMode,
+        currentExtensionId,
+      );
+      if (anchor) return lift(sliceDomPathToDepth(selection.selectedPath, anchor.length));
     }
-    return selection.selectedPath;
-  }, [selection.selectedPath, selection.selectedIsIteration, selection.selectedIterationSourcePath]);
+    if (selection.selectedIsIteration && selection.selectedIterationSourcePath) {
+      return lift(selection.selectedIterationSourcePath);
+    }
+    return lift(selection.selectedPath);
+  }, [
+    selection.selectedPath,
+    selection.selectedIsIteration,
+    selection.selectedIterationSourcePath,
+    selection.selectedLockKind,
+    components,
+    state.editMode,
+    currentExtensionId,
+  ]);
+
+  // anchor 가 확장점이면 자기 DOM 이 없다 — 주입 내용(직접 자식)의 외접 박스를 anchor 박스로 쓴다.
+  const insertionAnchorIsExtensionPoint = useMemo<boolean>(() => {
+    if (!insertionAnchorDomPath || insertionAnchorDomPath === selection.selectedPath) return false;
+    const node = findNodeByPath({ children: components }, parseEditorPath(insertionAnchorDomPath));
+    return !!node && isExtensionPointNode(node);
+  }, [insertionAnchorDomPath, selection.selectedPath, components]);
 
   const insertionAnchorPathIndexes = useMemo<ComponentPath | null>(
     () => (insertionAnchorDomPath ? parseEditorPath(insertionAnchorDomPath) : null),
@@ -729,9 +823,10 @@ export function EditorCanvasOverlay(props: EditorCanvasOverlayProps): React.Reac
   const insertionAnchorBox = useMemo<OverlayBox | null>(() => {
     if (!frameEl || !insertionAnchorDomPath) return selectedBox;
     if (insertionAnchorDomPath === selection.selectedPath) return selectedBox;
+    if (insertionAnchorIsExtensionPoint) return measureChildrenUnion(frameEl, insertionAnchorDomPath);
     return measurePathBox(frameEl, insertionAnchorDomPath);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [frameEl, insertionAnchorDomPath, selectedBox, selection.selectedPath, components]);
+  }, [frameEl, insertionAnchorDomPath, insertionAnchorIsExtensionPoint, selectedBox, selection.selectedPath, components]);
 
   // 팔레트 — 컨텍스트+버튼 경로 (: 화면 중앙 모달).
   // 본 ref 는 같은 모달이 두 번 열리지 않게 + 닫기 호출에 사용.
@@ -802,7 +897,8 @@ export function EditorCanvasOverlay(props: EditorCanvasOverlayProps): React.Reac
       // 선택 없음 → 루트 끝
       return { parentPath: [] as number[], index: components.length };
     }
-    const isLocked = selection.selectedLockKind !== 'none';
+    // 기준점이 확장점으로 올라갔으면(확장점 기본 내용 선택) 잠금이 아니어도 그 형제 다음으로 — 확장점 안에는 넣을 수 없다.
+    const isLocked = selection.selectedLockKind !== 'none' || insertionAnchorIsExtensionPoint;
     if (isLocked) {
       // 잠금 노드 → 안전 anchor 의 형제 다음(after). anchor 없으면 루트 끝.
       const anchor = insertionAnchorPathIndexes;
@@ -829,6 +925,7 @@ export function EditorCanvasOverlay(props: EditorCanvasOverlayProps): React.Reac
     state.isPaletteOpen,
     selectedPathIndexes,
     insertionAnchorPathIndexes,
+    insertionAnchorIsExtensionPoint,
     selection.selectedLockKind,
     selection.selectedNode,
     components.length,
@@ -966,6 +1063,20 @@ export function EditorCanvasOverlay(props: EditorCanvasOverlayProps): React.Reac
   const handleInsert = useCallback(
     (newNode: EditorNode, parentPath: ComponentPath, index: number): void => {
       if (!docCtx) return;
+
+      // 팔레트 항목이 기본 데이터소스를 선언했으면 노드와 **한 묶음**으로 함께 만든다.
+      // 선언은 컴포넌트 이름으로 찾는다 — 팔레트 클릭·드래그·인플레이스 추가가 모두 이 경로로
+      // 모이므로, 삽입 경로마다 선언을 따로 전달하지 않아도 같게 동작한다.
+      const paletteEntry = liveDataRef.current.componentPalette?.entries?.[
+        String(newNode.name ?? '')
+      ];
+      const plan = planDefaultDataSources(
+        paletteEntry?.defaultDataSources,
+        documentRawRef.current,
+        newNode
+      );
+      const insertedNode = plan?.node ?? newNode;
+
       let nextComponentsCaptured: EditorNode[] = [];
       docCtx.patchLayout((current) => {
         const root: EditorNode = { children: current };
@@ -973,17 +1084,27 @@ export function EditorCanvasOverlay(props: EditorCanvasOverlayProps): React.Reac
         const parent = traverse(root, parentPath);
         const safeIndex =
           index < 0 ? (Array.isArray(parent?.children) ? parent.children.length : 0) : index;
-        const next = insertNode(root, parentPath, safeIndex, newNode);
+        const next = insertNode(root, parentPath, safeIndex, insertedNode);
         const nextComponents = (next.children as EditorNode[]) ?? [];
         nextComponentsCaptured = nextComponents;
         return nextComponents;
       });
-      // history push — 변경 *후* 스냅샷
-      history.push({
-        actionKind: 'insert',
-        label: `insert ${newNode.name ?? newNode.type ?? ''}`,
-        snapshot: nextComponentsCaptured,
-      });
+
+      // 데이터소스는 components 밖의 최상위 키라 patchLayout 으로 바뀌지 않는다.
+      if (plan && docCtx.patchDocumentRaw) {
+        docCtx.patchDocumentRaw('data_sources', plan.merged, plan.own);
+      }
+
+      // history push — 변경 *후* 스냅샷. 데이터소스를 같은 트랜잭션에서 바꿨으면 바뀐 뒤의
+      // 값을 명시로 넘긴다(patchDocumentRaw 의 상태 갱신은 비동기라 ref 는 아직 이전 값이다).
+      history.push(
+        {
+          actionKind: 'insert',
+          label: `insert ${insertedNode.name ?? insertedNode.type ?? ''}`,
+          snapshot: nextComponentsCaptured,
+        },
+        plan ? { merged: plan.merged, own: plan.own } : undefined
+      );
       // 비활성 확장 자식 신규 추가 차단 가드 입력 — sessionAddedPaths trace 유지.
       // (placeholder 시각화는 에서 회수되었으나 save 가드 입력은 유지.)
       const parent = traverse({ children: nextComponentsCaptured } as EditorNode, parentPath);
@@ -1416,6 +1537,20 @@ export function EditorCanvasOverlay(props: EditorCanvasOverlayProps): React.Reac
           templateIdentifier: state.templateIdentifier,
           initialTab: tabForOpen,
           branchLabel: modalBranchLabel,
+          // 데이터소스 진입 — 「데이터 연결」 영역이 바인딩한 소스의 설정으로 건너간다.
+          // 자체/상속 판정에 문서 raw 가 필요하다.
+          documentRaw: documentRawRef.current,
+          // 속성 모달을 **먼저 닫고** 페이지 설정으로 옮긴다. 쌓아 두면 창 위의 창이 되어
+          // Esc 한 번에 둘이 함께 닫히고 제목 id 가 겹친다(트러블슈팅
+          // `components-misc-nested-modal-escape-closes-all`·`stacked-modal-duplicate-title-id`).
+          // 「설정 열기」는 쌓기가 아니라 이동이다.
+          onOpenDataSource: onOpenDataSource
+            ? (sourceId: string | null): void => {
+                const openId = propertyModalIdRef.current;
+                if (openId) modal.close(openId);
+                onOpenDataSource(sourceId);
+              }
+            : undefined,
           // 격리 영역 그룹 — IsolatedScopeControl scopeId 검색 후보·중복 안내.
           isolatedScopeIdCandidates,
           usedScopeIds,
@@ -1730,17 +1865,33 @@ export function EditorCanvasOverlay(props: EditorCanvasOverlayProps): React.Reac
     [resize],
   );
 
+  /**
+   * 이력 항목이 들고 있는 데이터소스로 문서를 되돌린다.
+   *
+   * 팔레트 삽입이 노드와 데이터소스를 함께 만들므로(engine-v1.100.0) 되돌리기도 둘을 함께
+   * 해야 한다. 항목에 스냅샷이 없으면(옛 항목) 데이터소스를 건드리지 않는다 — 노드만 되돌린다.
+   */
+  const restoreDataSources = useCallback(
+    (snapshot: HistoryDataSourcesSnapshot | null | undefined): void => {
+      if (!snapshot || !docCtx?.patchDocumentRaw) return;
+      docCtx.patchDocumentRaw('data_sources', snapshot.merged, snapshot.own);
+    },
+    [docCtx]
+  );
+
   // 단축키 — Ctrl+Z / Ctrl+Shift+Z
   const handleUndo = useCallback(() => {
     const prev = history.undo();
     if (!prev || !docCtx) return;
     docCtx.setLayoutComponents(prev.snapshot);
-  }, [history, docCtx]);
+    restoreDataSources(prev.dataSources);
+  }, [history, docCtx, restoreDataSources]);
   const handleRedo = useCallback(() => {
     const next = history.redo();
     if (!next || !docCtx) return;
     docCtx.setLayoutComponents(next.snapshot);
-  }, [history, docCtx]);
+    restoreDataSources(next.dataSources);
+  }, [history, docCtx, restoreDataSources]);
   useUndoRedoShortcuts({ onUndo: handleUndo, onRedo: handleRedo });
 
   // 요소/클립보드/선택 단축키(editorShortcuts SSoT) — 캔버스가 소유하는 액션만 결선.

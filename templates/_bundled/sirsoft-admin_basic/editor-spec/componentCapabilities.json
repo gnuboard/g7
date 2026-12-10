@@ -938,7 +938,10 @@
       "fuAutoUpload",
       "inputDisabled",
       "fuConfirmRemove",
-      "fuPrimarySel"
+      "fuPrimarySel",
+      "fuEnableDesc",
+      "fuDescMaxLen",
+      "fuDescPlaceholder"
     ],
     "styleControls": [
       "marginAll",
@@ -1440,7 +1443,8 @@
   "HtmlContent": {
     "label": "$t:editor.component.html_content",
     "propControls": [
-      "hcIsHtml"
+      "hcIsHtml",
+      "hcUgcLinks"
     ],
     "styleControls": [
       "marginAll",

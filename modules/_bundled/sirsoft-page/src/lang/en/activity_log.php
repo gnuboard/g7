@@ -7,6 +7,7 @@ return [
         'create' => 'Created',
         'delete' => 'Deleted',
         'publish' => 'Published',
+        'reorder' => 'Reorder',
         'restore' => 'Restored',
         'unpublish' => 'Unpublished',
         'update' => 'Updated',
@@ -28,6 +29,12 @@ return [
         'page_attachment_upload' => 'Page attachment uploaded (Page: :title)',
         'page_attachment_delete' => 'Page attachment deleted (Page: :title)',
         'page_attachment_reorder' => 'Page attachment order changed (Page: :title)',
+
+        // Screen placement
+        'page_placement_create' => 'Placed page on screen (:title, slot: :position)',
+        'page_placement_update' => 'Updated placement settings (:title, slot: :position)',
+        'page_placement_delete' => 'Removed page from screen (:title, slot: :position)',
+        'page_placement_reorder' => 'Reordered placements (slot: :position)',
     ],
 
     // ChangeDetector field labels
@@ -38,5 +45,10 @@ return [
         'content_mode' => 'Content Mode',
         'published' => 'Published',
         'published_at' => 'Published At',
+        'placement_is_active' => 'Shown',
+        'placement_show_title' => 'Show title',
+        'placement_show_more_link' => 'Read more link',
+        'placement_max_height' => 'Collapsed height',
+        'placement_empty_locale' => 'Empty translation handling',
     ],
 ];

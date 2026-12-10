@@ -266,7 +266,7 @@ class TemplateMenuFieldTest extends TestCase
     }
 
     /**
-     * 번들 사용자 템플릿 선언 — 헤더 메뉴 기본값이 지금 헤더 순서(홈·인기글·쇼핑·게시판 전체)이고 규약을 지킨다.
+     * 번들 사용자 템플릿 선언 — 헤더 메뉴 기본값이 지금 헤더 순서(홈·새글·인기글·쇼핑·쿠폰존·게시판 전체)이고 규약을 지킨다.
      *
      * @scenario case=menu_api
      *
@@ -279,7 +279,12 @@ class TemplateMenuFieldTest extends TestCase
         $declaration = json_decode((string) file_get_contents(base_path('templates/_bundled/sirsoft-basic/config/settings/defaults.json')), true);
 
         $this->assertSame([], TemplateSettingsSchema::validate($declaration));
-        $this->assertSame(['home', 'popular', 'shop', 'boards'], array_column($declaration['defaults']['header']['menu'], 'kind'));
+        // 새글 모음과 쿠폰존은 자동 항목에만 있다가 기본 메뉴로 올라왔다 — 새로 설치하는 사이트가
+        // 그 화면을 메뉴에서 바로 찾을 수 있어야 한다. 순서도 헤더가 그리는 순서 그대로다.
+        $this->assertSame(
+            ['home', 'new', 'popular', 'shop', 'coupons', 'boards'],
+            array_column($declaration['defaults']['header']['menu'], 'kind')
+        );
         $this->assertSame('menu', $declaration['schema']['header']['menu']['type']);
         $this->assertArrayNotHasKey('links', $declaration['schema']['header']);
     }

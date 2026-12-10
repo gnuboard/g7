@@ -157,6 +157,23 @@ trait ChecksBoardPermission
     }
 
     /**
+     * 링크 입력 권한 보유 여부를 확인합니다.
+     *
+     * 공지 지정(canSetNotice)과 같은 모양의 필드 설정 권한이다 — 게시판 관리 권한(admin.manage / manager)
+     * 또는 링크 입력 권한(posts.write-link). 사용자 글 저장·수정 경로와 글쓰기 화면의 링크 칸 노출
+     * (user_abilities.can_write_link)이 이 판정 하나를 쓴다. 비회원은 운영자가 guest 역할에 이 권한을
+     * 명시적으로 줬을 때만 통과한다(기본값은 admin·user).
+     *
+     * @param  string  $slug  게시판 슬러그
+     * @return bool 링크 입력 가능 여부
+     */
+    protected function canWriteLink(string $slug): bool
+    {
+        return $this->hasBoardManagePermission($slug)
+            || $this->checkBoardPermission($slug, 'posts.write-link', PermissionType::User);
+    }
+
+    /**
      * 모듈 레벨 권한을 확인합니다.
      *
      * @param  string  $resource  리소스명 (예: 'boards')

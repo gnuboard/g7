@@ -13,6 +13,10 @@
     "home": {
       "label": "Home",
       "hint": "Areas and counts on the home screen. An area stays hidden while its module is turned off."
+    },
+    "documents": {
+      "label": "Documents",
+      "hint": "Addresses of the documents that the footer, mobile menu, home welcome card and sign-up screen point to. Pick a page or enter an address. If an address is empty or the chosen page is not published, that link is not shown on the site. This is separate from the \"Privacy policy URL\" setting of the GDPR plugin, so if you use that plugin, set both to the same address."
     }
   },
   "favicon": {
@@ -73,6 +77,10 @@
         "coupons": {
           "label": "Coupon Zone",
           "hint": "Coupons members can get (shown only when the shop module is on)"
+        },
+        "new": {
+          "label": "New Posts",
+          "hint": "Links to the screen that gathers new posts and comments from every board. Hidden when the board module is off."
         }
       }
     }
@@ -106,6 +114,32 @@
       "hint": "Products shown in each popular/new group."
     }
   },
+  "documents": {
+    "terms": {
+      "label": "Terms of Service",
+      "hint": "Opened by the \"Terms of Service\" link in the footer and mobile menu, and by the terms viewer on the sign-up screen."
+    },
+    "privacy": {
+      "label": "Privacy Policy",
+      "hint": "Opened by the \"Privacy Policy\" link in the footer and mobile menu, and by the policy viewer on the sign-up screen. The \"Privacy policy URL\" of the GDPR plugin is set separately in that plugin."
+    },
+    "about": {
+      "label": "About Us",
+      "hint": "Target of the \"About Us\" link in the footer and mobile menu, and of the \"Learn More\" button on the home welcome card."
+    },
+    "faq": {
+      "label": "FAQ",
+      "hint": "Target of the \"FAQ\" link in the footer and mobile menu."
+    },
+    "contact": {
+      "label": "Contact Us",
+      "hint": "Target of the \"Contact Us\" link in the footer and mobile menu."
+    },
+    "refund": {
+      "label": "Refund Policy",
+      "hint": "Target of the \"Refund Policy\" link in the footer and mobile menu."
+    }
+  },
   "screen": {
     "fields": {
       "row_title": "Item {{number}}",
@@ -113,7 +147,16 @@
       "move_down": "Move down",
       "remove_item": "Remove",
       "add_item": "Add ({{current}}/{{max}})",
-      "max_items_reached": "Up to {{max}} items."
+      "max_items_reached": "Up to {{max}} items.",
+      "page_picker": {
+        "none": "Not linked (hide this link)",
+        "none_hint": "The address is empty, so this link is not shown on the site.",
+        "custom": "Enter an address",
+        "custom_placeholder": "/page/about or https://",
+        "custom_label": "{{label}} address",
+        "unpublished_mark": "unpublished",
+        "unpublished_hint": "This page is not published yet. The link stays hidden on the site until it is published."
+      }
     },
     "menu": {
       "add_link": "Add link",
@@ -149,6 +192,8 @@
       "delete_confirm_children": "Its {{count}} sub-menu items will be deleted too. Delete?",
       "delete_confirm_children_one": "Its {{count}} sub-menu item will be deleted too. Delete?",
       "cancel": "Cancel"
-    }
+    },
+    "reset_section_confirm": "Only the settings on the \"{{name}}\" tab will be reset to defaults. Settings on other tabs are kept. Files uploaded on this tab will also be deleted. Continue?",
+    "reset_section_done": "The settings on the \"{{name}}\" tab have been reset to defaults."
   }
 }

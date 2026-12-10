@@ -30,6 +30,12 @@ trait MapsBoardSettingAttributes
         'use_file_upload', 'max_file_size', 'max_file_count',
         'allowed_extensions', 'notify_admin_on_post', 'notify_author',
         'new_display_hours',
+        'show_download_count', 'use_file_description', 'use_link', 'link_count',
+        'new_secret_visibility', 'use_rss', 'rss_include_content', 'rss_item_count', 'rss_content_length',
+        'comment_lock_modify_count', 'comment_lock_delete_count', 'reply_order',
+        'use_list_view', 'use_signature', 'content_tail',
+        'use_ip_view', 'ip_view_mask_octets', 'ip_view_targets',
+        'use_search', 'allow_post_template_choice',
     ];
 
     /**

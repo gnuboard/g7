@@ -2,6 +2,8 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import path from 'path';
+// @ts-expect-error — 빌드 스크립트는 JS 모듈이라 타입 선언이 없다
+import { scopeSettingsCssPlugin } from './scripts/scope-settings-css.mjs';
 
 /**
  * 템플릿 설정 화면 묶음 빌드
@@ -15,7 +17,9 @@ export default defineConfig({
     'process.env.NODE_ENV': JSON.stringify('production'),
   },
 
-  plugins: [react(), tailwindcss()],
+  // 가두기 후처리는 **맨 뒤**다 — Tailwind 가 유틸리티를 만든 뒤 산출 CSS 의 셀렉터를 화면 뿌리 안으로 좁힌다
+  // (공개 #167). 소스의 클래스 문자열은 건드리지 않으므로 사용자 화면과 공유하는 부품은 그대로다.
+  plugins: [react(), tailwindcss(), scopeSettingsCssPlugin({ root: '.sirsoft-basic-settings' })],
 
   build: {
     lib: {

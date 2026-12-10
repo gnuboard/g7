@@ -18,6 +18,7 @@ use Modules\Sirsoft\Board\Http\Resources\PostCollection;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Models\ReactionType;
+use Modules\Sirsoft\Board\Repositories\Contracts\BoardNewRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Services\PostService;
@@ -685,6 +686,59 @@ class AuthorDisplayNameTest extends BoardTestCase
         $this->assertArrayNotHasKey('real_name', $author, '회원 조회 권한이 없는 관리자에게 실명이 실렸다');
     }
 
+    /**
+     * 관리자 새글 모음의 작성자 블록은 게시글 관리 목록과 같이 이메일과 실명을 싣고, 사용자용 새글 모음은 절대 싣지 않는다.
+     *
+     * 관리자 화면은 이름에 마우스를 올리면 실명·이메일을 보인다. 응답에 두 값이 없으면 풍선이 늘 비어, 가려진 이름만으로는
+     * 누가 쓴 글인지 알 수 없다. 사용자용 주소는 같은 사람이(관리 권한이 있어도) 불러도 두 값이 없다.
+     *
+     * @scenario case=admin_real_name_gate
+     *
+     * @effects admin_new_list_carries_email_and_real_name, user_new_list_never_carries_email_or_real_name
+     *
+     * @return void 반환값 없음
+     */
+    public function test_admin_new_list_carries_email_and_real_name_but_user_new_list_never_does(): void
+    {
+        $member = $this->member('홍길동', '길동이');
+        $postId = $this->createTestPost(['user_id' => $member->id, 'author_name' => null]);
+        app(BoardNewRepositoryInterface::class)
+            ->record(Post::class, $postId, $this->board->id, $member->id, now());
+
+        $this->memberSettings(['display_name_areas' => [
+            'core:site' => ['mode' => 'fixed', 'kind' => 'name'],
+            'core:admin' => ['mode' => 'fixed', 'kind' => 'nickname'],
+        ]]);
+
+        $admin = $this->createAdminUser([
+            'sirsoft-board.new.view',
+            'core.users.read',
+            "sirsoft-board.{$this->board->slug}.posts.read",
+        ]);
+        $this->resetPermissionMiddlewareCache();
+
+        $author = function (string $url) use ($admin, $postId): ?array {
+            foreach ($this->actingAs($admin)->getJson($url)->assertOk()->json('data.data') as $row) {
+                if ($row['type'] === 'post' && (int) $row['target_id'] === $postId) {
+                    return $row['author'];
+                }
+            }
+
+            return null;
+        };
+
+        $adminAuthor = $author('/api/modules/sirsoft-board/admin/new?board='.$this->board->slug);
+        $this->assertNotNull($adminAuthor, '관리자 새글 모음에 그 글이 있어야 한다');
+        $this->assertSame('길동이', $adminAuthor['name']);
+        $this->assertSame($member->email, $adminAuthor['email'] ?? null, '관리자 응답에는 이메일이 실려야 한다');
+        $this->assertSame('홍길동', $adminAuthor['real_name'] ?? null, '회원 조회 권한이 있는 관리자에게는 실명이 실려야 한다');
+
+        // 사용자용 주소 — 같은 관리자가 불러도 두 값은 없다
+        $userAuthor = $author('/api/modules/sirsoft-board/boards/new?board='.$this->board->slug);
+        $this->assertNotNull($userAuthor, '사용자 새글 모음에 그 글이 있어야 한다(대조군)');
+        $this->assertArrayNotHasKey('email', $userAuthor, '사용자용 새글 모음에 이메일이 실렸다');
+        $this->assertArrayNotHasKey('real_name', $userAuthor, '사용자용 새글 모음에 실명이 실렸다');
+    }
     // ==========================================
     // 쿼리 수
     // ==========================================

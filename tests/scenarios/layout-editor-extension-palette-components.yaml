@@ -7,7 +7,7 @@ description: |
   매니페스트에 더하고, 스펙 로더가 병합 뒤 확장 컴포넌트에 템플릿이 Div 를 받는 자리를 함께 준다.
 
 axes:
-  case: [collect, root_placement, block_container, other_container, template_declared, no_nesting, manifest_entry, template_override, fetch_kind, fetch_failure, loader_merge, palette_render, bundled_hello]
+  case: [collect, root_placement, block_container, other_container, template_declared, no_nesting, manifest_entry, template_override, fetch_kind, fetch_failure, loader_merge, palette_render, bundled_hello, duplicate_group_kind, bundled_board_user_template]
 
 effects:
   - extension_palette_names_collected_per_extension
@@ -16,9 +16,30 @@ effects:
   - extension_palette_components_listed_from_extension_manifest
   - template_override_metadata_used
   - bundled_hello_memocard_reaches_palette
+  # 묶음 탭 키 — 확장 스펙은 템플릿 뒤에 concat 되고 번들 확장 넷이 모두 `kind:"content"` 라,
+  # 키를 유일하게 만들지 않으면 뒤 묶음 탭이 앞 묶음 목록을 그려 그 확장 컴포넌트가 자기 탭에서 사라진다.
+  - palette_group_tabs_stay_unique_across_extensions
+  # 확장이 올린 블록도 자기 기본 데이터소스를 함께 만든다 — 코어 팔레트 항목과 같은 경로를 탄다.
+  - extension_block_insert_creates_its_default_data_source
+  # 기구는 코어 시험이 합성 스펙으로 잠그지만, 자리 부여는 **그 템플릿의 nesting 선언**에 달려 있다.
+  # 모듈·엔진이 그대로인 채 사용자 템플릿 한 곳만 바뀌어 위젯이 팔레트에서 사라지는 회귀는
+  # 번들 짝으로 재야 드러난다.
+  - bundled_board_widget_placed_in_user_template
 
 test_files:
   - resources/js/core/template-engine/layout-editor/__tests__/spec/extensionPaletteComponents.test.tsx
+  - resources/js/core/template-engine/layout-editor/__tests__/components/ComponentPalette.duplicateGroupKind.test.tsx
+  - templates/_bundled/sirsoft-basic/__tests__/editor-spec/extension-widget-placement.test.ts
+  - tests/Playwright/specs/layout-editor/latest-posts-palette.spec.ts
+
+e2e:
+  - spec: tests/Playwright/specs/layout-editor/latest-posts-palette.spec.ts
+    axes: [palette_render, duplicate_group_kind]
+    reason: |
+      단위 시험은 팔레트에 넘기는 스펙을 손으로 만든다 — 번들 템플릿·모듈의 **실제 병합 결과**
+      (묶음 셋·항목 108개)에서 그 탭을 눌러 확장 블록이 나오는지, 놓은 블록이 표본 데이터로
+      그려지는지는 브라우저에서만 드러난다. 묶음 탭이 가려지는 회귀는 단위 시험이 전부 초록인
+      채로 운영자 화면에서만 보였다.
 
 notes: |
   브라우저 실측: 관리자 기본 템플릿 편집기 */admin/memos 에서 「요소 추가」 → 「Hello 모듈」 묶음에 MemoCard(전체 88, 루트),

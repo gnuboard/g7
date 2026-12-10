@@ -18,7 +18,7 @@ description: |
   행 구성이 바뀌면 엉뚱한 칸에 붙는다. 사용량 집계(thumbnailStats)는 background 로 받아 탭 전환 덮개가 기다리지 않는다.
 
 axes:
-  surface: [storage_rows, presets_table, save_body, pregenerate_chain, purge_chain, purge_all_modal, driver_card, i18n, animated_original_toggle, server_limits]
+  surface: [storage_rows, presets_table, save_body, pregenerate_chain, purge_chain, purge_modal, driver_card, i18n, animated_original_toggle, server_limits]
 
 effects:
   - storage_rows_show_usage_and_unlocked_purge        # 저장값과 같으면 사용량·비우기가 보이고 풀려 있다
@@ -45,11 +45,14 @@ effects:
   - image_driver_card_bound_to_catalog                # 이미지 처리 카드는 available_drivers.image·drivers.image_driver·사용 불가 안내
   - thumbnail_keys_exist_in_three_locales             # ko·en·ja 키 노출 0
   - preset_row_aria_fallback_translated               # 이름이 빈 규격 행의 칸 이름은 번역된 행 번호, 고정 기호 없음
-  - purge_all_confirm_shows_progress_text             # 모두 비우기 단추는 진행 중 문구·스피너·잠금을 함께 바꾼다
-  - purge_chain_continues_until_cursor_null           # 비우기 걸음 액션이 next_cursor 가 있으면 다시 부르고, 없으면 부른 곳(줄·두 곳 모두)에 맞게 끝낸다
+  - purge_confirm_shows_progress_text                 # 통합 확인 창의 [비우기] 단추는 진행 중 문구·스피너·잠금을 함께 바꾼다
+  - purge_modal_shows_range_and_estimate_states       # 통합 확인 창이 범위(위치 또는 원천·게시판·규격)와 예상 개수를 보이고, 세는 중·0개면 [비우기]를 잠근다(원격은 셀 수 없음 안내)
+  - purge_openers_pass_range_and_estimate_url         # 줄·원천·두 곳 모두 단추가 범위를 깔고 여는 액션이 그 범위로 estimate 를 묻는다(실패는 failed)
+  - source_purge_row_lists_sources_and_opens_scope_for_scoped  # 원천별 비우기 줄 — 원천 목록(개수·분류 안 됨), 범위를 나누는 원천만 게시판 선택칸, 원천을 고르기 전엔 잠김
+  - purge_chain_continues_until_cursor_null           # 비우기 걸음 액션이 next_cursor 가 있으면 다시 부르고 없으면 끝낸다 — 걸음은 확인 창의 [비우기]만 건다
   - purge_chain_accumulates_counts                    # 걸음마다 위치별 삭제 수를 쌓고 디스크째 비운 -1 은 -1 로 남긴다
   - purge_uncounted_shows_server_message              # 개수를 세지 않은 위치(-1)는 「-1개」 대신 서버 문구로 알린다
-  - purge_chain_locks_buttons                         # 비우기가 도는 동안 줄 비우기·규격 select·두 곳 모두 비우기가 잠기고 부른 줄에만 진행 표시
+  - purge_chain_locks_buttons                         # 비우기가 도는 동안 줄 비우기·규격 select·원천별 비우기·두 곳 모두 비우기가 잠기고 부른 줄에만 진행 표시
   - animated_original_toggle_rendered_with_hint       # 「움직이는 이미지는 원본 사용」 토글이 라벨·안내와 함께 있고 저장 키에 묶인다
   - animated_original_toggle_locked_when_read_only    # 설정 수정 권한이 없으면 토글이 잠기고 눌러도 바뀌지 않는다
   - animated_original_toggle_saved_and_persisted      # 토글을 바꿔 저장하면 본문에 실리고 서버 값·새로고침 뒤 화면이 바뀐 값이다

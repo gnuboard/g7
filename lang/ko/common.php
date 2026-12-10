@@ -131,7 +131,7 @@ return [
             'conflicting_options' => '--status 와 --disable 은 함께 쓸 수 없습니다 — 상태만 보려면 --status, 끄려면 --disable 만 주세요.',
             'already_disabled' => 'IP 접근 제한은 이미 꺼져 있습니다.',
             'disabled' => 'IP 접근 제한을 껐습니다.',
-            'disabled_hint' => '허용 목록과 규칙은 지우지 않았습니다 — 환경설정 > 보안 > 접근 제한 에서 목록을 고친 뒤 다시 켜세요.',
+            'disabled_hint' => '허용·차단 목록과 규칙은 지우지 않았습니다 — 접근 차단 IP 도 이 스위치를 따르므로 지금은 풀려 있습니다. 환경설정 > 보안 > 접근 제한 에서 목록을 고친 뒤 다시 켜세요.',
             'save_failed' => '설정을 저장하지 못했습니다 — :error',
             'manual_disable_hint' => 'storage/app/settings/security.json 의 "ip_restriction_enabled" 를 false 로 고치면 같은 효과입니다.',
             'save_failed_permission' => '설정을 저장하지 못했습니다 — storage/app/settings/security.json 의 쓰기 권한을 확인하세요.',
@@ -141,6 +141,7 @@ return [
             'off' => '꺼짐',
             'admin_ips_row' => '관리자 영역 허용 IP : :value',
             'admin_ips_empty' => '비어 있음 (이 축은 적용되지 않음)',
+            'blocked_ips_row' => '접근 차단 IP       : :count건 (허용 목록보다 먼저 적용)',
             'rules_row' => '라우트별 규칙      : :count건 (사용 중인 첫 매칭 규칙만 적용)',
             'headers' => [
                 'pattern' => 'URI 패턴',
@@ -425,7 +426,7 @@ return [
             'core_first' => '코어가 바뀌었으면 이 명령 전에 이 운영 서버에서 php artisan core:update 를 먼저 실행하세요.',
             'steps_header' => '단계 (실패한 단계에서 멈춤):',
             'step' => [
-                'files' => '파일 맞추기 (extension:reset-files-from-bundled — 모듈·플러그인·템플릿·언어팩)',
+                'files' => '파일 맞추기 (extension:reset-files-from-bundled — 모듈·플러그인·템플릿·언어팩, 새 판 기본 설정 병합 포함)',
                 'layouts' => '레이아웃 갱신 keep (template·module·plugin:refresh-layout — 템플릿 설정 화면도 다시 등록)',
                 'cleanup' => '미뤄 둔 정리 실행 (extension:apply-deferred-cleanup)',
             ],

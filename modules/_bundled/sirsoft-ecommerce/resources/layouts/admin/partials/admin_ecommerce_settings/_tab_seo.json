@@ -719,7 +719,7 @@
                                                             "props": {
                                                                 "className": "ecommerce:text-sm ecommerce-text-secondary"
                                                             },
-                                                            "text": "$t:sirsoft-ecommerce.admin.settings.seo.seo_friendly.current_cache_size:"
+                                                            "text": "$t:sirsoft-ecommerce.admin.settings.seo.seo_friendly.current_cache_size"
                                                         },
                                                         {
                                                             "type": "basic",

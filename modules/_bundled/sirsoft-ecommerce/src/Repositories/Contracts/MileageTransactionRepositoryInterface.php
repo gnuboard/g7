@@ -397,4 +397,35 @@ interface MileageTransactionRepositoryInterface
      * @return MileageTransaction|null 사용 거래 (없으면 null)
      */
     public function findUsageForClaimPayment(int $claimPaymentId): ?MileageTransaction;
+
+    /**
+     * 주문에 딸린 마일리지 거래 행의 칸을 모델 이벤트·수정 시각 갱신 없이 덮어씁니다. (개인정보 보유기간 삭제)
+     *
+     * 거래 행은 회원 잔액의 원장이라 지우지 않고 주문 연결만 끊는 데 쓴다(['order_id' => null]).
+     *
+     * @param  int  $orderId  주문 ID
+     * @param  array<string, mixed>  $values  컬럼 => 값
+     * @return int 갱신된 행 수
+     */
+    public function updateColumnsQuietlyByOrderId(int $orderId, array $values): int;
+
+    /**
+     * 그 주문의 클레임 추가결제를 가리키는 거래 행에서 추가결제 연결만 끊습니다. (개인정보 보유기간 삭제 — 수정 시각 보존)
+     *
+     * 추가결제 행을 지우기 전에 부른다. 대상은 추가결제의 주문 ID 로 고른다(서브쿼리).
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 연결을 끊은 행 수
+     */
+    public function detachClaimPaymentsByOrderId(int $orderId): int;
+
+    /**
+     * 그 주문의 환불신청서를 가리키는 거래 행에서 환불 연결만 끊습니다. (개인정보 보유기간 삭제 — 수정 시각 보존)
+     *
+     * 환불신청서 행을 지우기 전에 부른다. 대상은 환불신청서의 주문 ID 로 고른다(서브쿼리).
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 연결을 끊은 행 수
+     */
+    public function detachOrderRefundsByOrderId(int $orderId): int;
 }

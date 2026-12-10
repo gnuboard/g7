@@ -122,6 +122,43 @@
               </div>
             </div>
           </div>
+          <div data-ref="field_use_link">
+            <div class="board-flex-center board:gap-4">
+              <label class="board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer">
+                <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('use_link')}}" disabled="{{!_computed.canBulkApply}}">
+                  <on type="change">
+                    <!-- 「링크 사용」을 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                    <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('use_link') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'use_link') : [...(_local.bulkApplyFields ?? []), 'use_link']}}"/>
+                  </on>
+                </input>
+                <div>
+                  <span>$t:sirsoft-board.admin.settings.fields.use_link</span>
+                  <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.use_link</p>
+                </div>
+              </label>
+              <toggle ariaLabel="$t:sirsoft-board.admin.settings.fields.use_link" data-type="composite" name="basic_defaults.use_link" class="board:flex-shrink-0" disabled="{{_computed.isReadOnly}}"/>
+            </div>
+          </div>
+          <div data-ref="field_link_count">
+            <div class="board-flex-center board:gap-4">
+              <label class="board-flex-start board:gap-2 board-text-body board:font-medium board:flex-1 board:cursor-pointer">
+                <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('link_count')}}" disabled="{{!_computed.canBulkApply}}">
+                  <on type="change">
+                    <!-- 「링크 개수」를 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                    <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('link_count') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'link_count') : [...(_local.bulkApplyFields ?? []), 'link_count']}}"/>
+                  </on>
+                </input>
+                <div>
+                  <span>$t:sirsoft-board.admin.settings.fields.link_count</span>
+                  <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.link_count|min={{_local?.form?._meta?.limits?.link_count_min ?? 1}}|max={{_local?.form?._meta?.limits?.link_count_max ?? 5}}</p>
+                </div>
+              </label>
+              <div class="board:flex-shrink-0">
+                <input aria-label="$t:sirsoft-board.admin.settings.fields.link_count" type="number" name="basic_defaults.link_count" min="{{_local?.form?._meta?.limits?.link_count_min ?? 1}}" max="{{_local?.form?._meta?.limits?.link_count_max ?? 5}}" class="{{(_local.errors?.['basic_defaults.link_count']) ? 'board:w-32 board-input-error' : 'board:w-32'}}" disabled="{{_computed.isReadOnly}}"/>
+                <span data-if="{{_local.errors?.['basic_defaults.link_count']}}" class="board-form-error">{{(Array.isArray(_local.errors?.['basic_defaults.link_count']) ? _local.errors['basic_defaults.link_count'][0] : _local.errors?.['basic_defaults.link_count']) ?? ''}}</span>
+              </div>
+            </div>
+          </div>
         </div>
       </section-layout>
       <!-- 비회원 작성자 항목 기본값 카드 — 새 게시판을 만들 때 그 게시판의 비회원 작성자 항목 설정으로 복사된다(이미 만든 게시판은 그대로) -->
@@ -214,6 +251,191 @@
             </table>
           </div>
           <span data-ref="default_guest_author_fields_error" data-if="{{_local.errors?.['basic_defaults.guest_author_fields']}}" class="board-form-error-xs board:mt-1">{{_local.errors?.['basic_defaults.guest_author_fields']?.[0] ?? ''}}</span>
+        </div>
+      </section-layout>
+
+      <!-- 새글 모음·RSS 기본값 — 체크 칸이 붙은 값은 게시판 설정이라 일괄 적용 대상이 되고,
+           체크 칸이 없는 값(보존 기간·캐시 수명·통합 피드 상한)은 모듈 전체에 걸리는 단일 값이다.
+           보존 기간을 게시판별로 나누지 않는 이유 — 새글 모음은 여러 게시판이 한 화면에 섞여 보이는
+           목록이라, 게시판마다 기간이 다르면 운영자가 「어제 글이 왜 없나」를 설명할 수 없다. -->
+      <section-layout data-type="layout" data-ref="section_board_new_rss" class="board-admin-card">
+        <h3 class="board-card-title">$t:sirsoft-board.admin.settings.sections.board_new_rss</h3>
+        <div class="board-row-stack">
+          <div data-ref="field_new_secret_visibility">
+            <div class="board-flex-center board:gap-4">
+              <label class="board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer">
+                <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('new_secret_visibility')}}" disabled="{{!_computed.canBulkApply}}">
+                  <on type="change">
+                    <!-- 「새글 모음의 비밀글 표시」를 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                    <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('new_secret_visibility') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'new_secret_visibility') : [...(_local.bulkApplyFields ?? []), 'new_secret_visibility']}}"/>
+                  </on>
+                </input>
+                <div>
+                  <span>$t:sirsoft-board.admin.settings.fields.new_secret_visibility</span>
+                  <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.new_secret_visibility</p>
+                </div>
+              </label>
+              <div class="board:flex-shrink-0">
+                <select aria-label="$t:sirsoft-board.admin.settings.fields.new_secret_visibility" name="basic_defaults.new_secret_visibility" disabled="{{_computed.isReadOnly}}" class="board:w-48">
+                  <options>
+                    <option value="title">$t:sirsoft-board.admin.settings.options.new_secret_visibility.title</option>
+                    <option value="hidden">$t:sirsoft-board.admin.settings.options.new_secret_visibility.hidden</option>
+                  </options>
+                </select>
+                <span data-if="{{_local.errors?.['basic_defaults.new_secret_visibility']}}" class="board-form-error">{{(Array.isArray(_local.errors?.['basic_defaults.new_secret_visibility']) ? _local.errors['basic_defaults.new_secret_visibility'][0] : _local.errors?.['basic_defaults.new_secret_visibility']) ?? ''}}</span>
+              </div>
+            </div>
+          </div>
+          <div data-ref="field_new_retention_days">
+            <div class="board-flex-center board:gap-4">
+              <div class="board:flex-1">
+                <span class="board-text-heading">$t:sirsoft-board.admin.settings.fields.new_retention_days</span>
+                <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.new_retention_days</p>
+              </div>
+              <div class="board:flex-shrink-0">
+                <input aria-label="$t:sirsoft-board.admin.settings.fields.new_retention_days" type="number" name="basic_defaults.new_retention_days" min="{{_local?.form?._meta?.limits?.new_retention_days_min ?? 0}}" max="{{_local?.form?._meta?.limits?.new_retention_days_max ?? 3650}}" class="{{(_local.errors?.['basic_defaults.new_retention_days']) ? 'board:w-32 board-input-error' : 'board:w-32'}}" disabled="{{_computed.isReadOnly}}"/>
+                <span data-if="{{_local.errors?.['basic_defaults.new_retention_days']}}" class="board-form-error">{{(Array.isArray(_local.errors?.['basic_defaults.new_retention_days']) ? _local.errors['basic_defaults.new_retention_days'][0] : _local.errors?.['basic_defaults.new_retention_days']) ?? ''}}</span>
+              </div>
+            </div>
+          </div>
+          <div data-ref="field_use_rss">
+            <div class="board-flex-center board:gap-4">
+              <label class="board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer">
+                <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('use_rss')}}" disabled="{{!_computed.canBulkApply}}">
+                  <on type="change">
+                    <!-- 「RSS 피드 사용」을 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                    <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('use_rss') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'use_rss') : [...(_local.bulkApplyFields ?? []), 'use_rss']}}"/>
+                  </on>
+                </input>
+                <div>
+                  <span>$t:sirsoft-board.admin.settings.fields.use_rss</span>
+                  <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.use_rss</p>
+                </div>
+              </label>
+              <div class="board:flex-shrink-0">
+                <toggle ariaLabel="$t:sirsoft-board.admin.settings.fields.use_rss" data-type="composite" name="basic_defaults.use_rss" class="board:flex-shrink-0" disabled="{{_computed.isReadOnly}}"/>
+              </div>
+            </div>
+          </div>
+          <div data-ref="field_rss_include_content">
+            <div class="board-flex-center board:gap-4">
+              <label class="board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer">
+                <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('rss_include_content')}}" disabled="{{!_computed.canBulkApply}}">
+                  <on type="change">
+                    <!-- 「RSS 본문 포함」을 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                    <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('rss_include_content') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'rss_include_content') : [...(_local.bulkApplyFields ?? []), 'rss_include_content']}}"/>
+                  </on>
+                </input>
+                <div>
+                  <span>$t:sirsoft-board.admin.settings.fields.rss_include_content</span>
+                  <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.rss_include_content</p>
+                </div>
+              </label>
+              <div class="board:flex-shrink-0">
+                <toggle ariaLabel="$t:sirsoft-board.admin.settings.fields.rss_include_content" data-type="composite" name="basic_defaults.rss_include_content" class="board:flex-shrink-0" disabled="{{_computed.isReadOnly}}"/>
+              </div>
+            </div>
+          </div>
+          <div data-ref="field_rss_item_count">
+            <div class="board-flex-center board:gap-4">
+              <label class="board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer">
+                <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('rss_item_count')}}" disabled="{{!_computed.canBulkApply}}">
+                  <on type="change">
+                    <!-- 「RSS 항목 수」를 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                    <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('rss_item_count') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'rss_item_count') : [...(_local.bulkApplyFields ?? []), 'rss_item_count']}}"/>
+                  </on>
+                </input>
+                <div>
+                  <span>$t:sirsoft-board.admin.settings.fields.rss_item_count</span>
+                  <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.rss_item_count</p>
+                </div>
+              </label>
+              <div class="board:flex-shrink-0">
+                <input aria-label="$t:sirsoft-board.admin.settings.fields.rss_item_count" type="number" name="basic_defaults.rss_item_count" min="{{_local?.form?._meta?.limits?.rss_item_count_min ?? 1}}" max="{{_local?.form?._meta?.limits?.rss_item_count_max ?? 100}}" class="{{(_local.errors?.['basic_defaults.rss_item_count']) ? 'board:w-32 board-input-error' : 'board:w-32'}}" disabled="{{_computed.isReadOnly}}"/>
+                <span data-if="{{_local.errors?.['basic_defaults.rss_item_count']}}" class="board-form-error">{{(Array.isArray(_local.errors?.['basic_defaults.rss_item_count']) ? _local.errors['basic_defaults.rss_item_count'][0] : _local.errors?.['basic_defaults.rss_item_count']) ?? ''}}</span>
+              </div>
+            </div>
+          </div>
+          <div data-ref="field_rss_content_length">
+            <div class="board-flex-center board:gap-4">
+              <label class="board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer">
+                <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('rss_content_length')}}" disabled="{{!_computed.canBulkApply}}">
+                  <on type="change">
+                    <!-- 「RSS 본문 길이」를 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                    <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('rss_content_length') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'rss_content_length') : [...(_local.bulkApplyFields ?? []), 'rss_content_length']}}"/>
+                  </on>
+                </input>
+                <div>
+                  <span>$t:sirsoft-board.admin.settings.fields.rss_content_length</span>
+                  <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.rss_content_length</p>
+                </div>
+              </label>
+              <div class="board:flex-shrink-0">
+                <input aria-label="$t:sirsoft-board.admin.settings.fields.rss_content_length" type="number" name="basic_defaults.rss_content_length" min="{{_local?.form?._meta?.limits?.rss_content_length_min ?? 0}}" max="{{_local?.form?._meta?.limits?.rss_content_length_max ?? 5000}}" class="{{(_local.errors?.['basic_defaults.rss_content_length']) ? 'board:w-32 board-input-error' : 'board:w-32'}}" disabled="{{_computed.isReadOnly}}"/>
+                <span data-if="{{_local.errors?.['basic_defaults.rss_content_length']}}" class="board-form-error">{{(Array.isArray(_local.errors?.['basic_defaults.rss_content_length']) ? _local.errors['basic_defaults.rss_content_length'][0] : _local.errors?.['basic_defaults.rss_content_length']) ?? ''}}</span>
+              </div>
+            </div>
+          </div>
+          <div data-ref="field_rss_cache_ttl">
+            <div class="board-flex-center board:gap-4">
+              <div class="board:flex-1">
+                <span class="board-text-heading">$t:sirsoft-board.admin.settings.fields.rss_cache_ttl</span>
+                <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.rss_cache_ttl</p>
+              </div>
+              <div class="board:flex-shrink-0">
+                <input aria-label="$t:sirsoft-board.admin.settings.fields.rss_cache_ttl" type="number" name="basic_defaults.rss_cache_ttl" min="{{_local?.form?._meta?.limits?.rss_cache_ttl_min ?? 0}}" max="{{_local?.form?._meta?.limits?.rss_cache_ttl_max ?? 86400}}" class="{{(_local.errors?.['basic_defaults.rss_cache_ttl']) ? 'board:w-32 board-input-error' : 'board:w-32'}}" disabled="{{_computed.isReadOnly}}"/>
+                <span data-if="{{_local.errors?.['basic_defaults.rss_cache_ttl']}}" class="board-form-error">{{(Array.isArray(_local.errors?.['basic_defaults.rss_cache_ttl']) ? _local.errors['basic_defaults.rss_cache_ttl'][0] : _local.errors?.['basic_defaults.rss_cache_ttl']) ?? ''}}</span>
+              </div>
+            </div>
+          </div>
+          <div data-ref="field_rss_feed_limit_total">
+            <div class="board-flex-center board:gap-4">
+              <div class="board:flex-1">
+                <span class="board-text-heading">$t:sirsoft-board.admin.settings.fields.rss_feed_limit_total</span>
+                <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.rss_feed_limit_total</p>
+              </div>
+              <div class="board:flex-shrink-0">
+                <input aria-label="$t:sirsoft-board.admin.settings.fields.rss_feed_limit_total" type="number" name="basic_defaults.rss_feed_limit_total" min="{{_local?.form?._meta?.limits?.rss_feed_limit_total_min ?? 1}}" max="{{_local?.form?._meta?.limits?.rss_feed_limit_total_max ?? 200}}" class="{{(_local.errors?.['basic_defaults.rss_feed_limit_total']) ? 'board:w-32 board-input-error' : 'board:w-32'}}" disabled="{{_computed.isReadOnly}}"/>
+                <span data-if="{{_local.errors?.['basic_defaults.rss_feed_limit_total']}}" class="board-form-error">{{(Array.isArray(_local.errors?.['basic_defaults.rss_feed_limit_total']) ? _local.errors['basic_defaults.rss_feed_limit_total'][0] : _local.errors?.['basic_defaults.rss_feed_limit_total']) ?? ''}}</span>
+              </div>
+            </div>
+          </div>
+        <div data-ref="field_comment_lock_modify_count">
+          <div class="board-flex-center board:gap-4">
+            <label class="board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer">
+              <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('comment_lock_modify_count')}}" disabled="{{!_computed.canBulkApply}}">
+                <on type="change">
+                  <!-- 「댓글 수 수정 잠금」을 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                  <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('comment_lock_modify_count') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'comment_lock_modify_count') : [...(_local.bulkApplyFields ?? []), 'comment_lock_modify_count']}}"/>
+                </on>
+              </input>
+              <div>
+                <span>$t:sirsoft-board.admin.settings.fields.comment_lock_modify_count</span>
+                <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.comment_lock_modify_count</p>
+              </div>
+            </label>
+            <input data-testid="settings-comment-lock-modify-count" type="number" name="basic_defaults.comment_lock_modify_count" aria-label="$t:sirsoft-board.admin.settings.fields.comment_lock_modify_count" min="{{board_config?.data?.limits?.comment_lock_count_min ?? 0}}" max="{{board_config?.data?.limits?.comment_lock_count_max ?? 1000}}" class="board:w-28 board:flex-shrink-0 board:text-sm" disabled="{{_computed.isReadOnly}}"/>
+          </div>
+          <span data-if="{{_local.errors?.['basic_defaults.comment_lock_modify_count']}}" class="board-form-error">{{(Array.isArray(_local.errors?.['basic_defaults.comment_lock_modify_count']) ? _local.errors['basic_defaults.comment_lock_modify_count'][0] : _local.errors?.['basic_defaults.comment_lock_modify_count']) ?? ''}}</span>
+        </div>
+        <div data-ref="field_comment_lock_delete_count">
+          <div class="board-flex-center board:gap-4">
+            <label class="board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer">
+              <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('comment_lock_delete_count')}}" disabled="{{!_computed.canBulkApply}}">
+                <on type="change">
+                  <!-- 「댓글 수 삭제 잠금」을 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                  <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('comment_lock_delete_count') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'comment_lock_delete_count') : [...(_local.bulkApplyFields ?? []), 'comment_lock_delete_count']}}"/>
+                </on>
+              </input>
+              <div>
+                <span>$t:sirsoft-board.admin.settings.fields.comment_lock_delete_count</span>
+                <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.comment_lock_delete_count</p>
+              </div>
+            </label>
+            <input data-testid="settings-comment-lock-delete-count" type="number" name="basic_defaults.comment_lock_delete_count" aria-label="$t:sirsoft-board.admin.settings.fields.comment_lock_delete_count" min="{{board_config?.data?.limits?.comment_lock_count_min ?? 0}}" max="{{board_config?.data?.limits?.comment_lock_count_max ?? 1000}}" class="board:w-28 board:flex-shrink-0 board:text-sm" disabled="{{_computed.isReadOnly}}"/>
+          </div>
+          <span data-if="{{_local.errors?.['basic_defaults.comment_lock_delete_count']}}" class="board-form-error">{{(Array.isArray(_local.errors?.['basic_defaults.comment_lock_delete_count']) ? _local.errors['basic_defaults.comment_lock_delete_count'][0] : _local.errors?.['basic_defaults.comment_lock_delete_count']) ?? ''}}</span>
+        </div>
         </div>
       </section-layout>
     </div>

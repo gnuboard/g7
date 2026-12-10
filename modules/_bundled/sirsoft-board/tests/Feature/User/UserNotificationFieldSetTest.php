@@ -44,7 +44,7 @@ class UserNotificationFieldSetTest extends ModuleTestCase
 
     private const TABLE = 'board_user_notification_settings';
 
-    private const PASSWORD = 'Str0ng!Passw0rd#490';
+    private const PASSWORD = 'Str0ng!Passw0rd@490';
 
     /**
      * 모듈의 항목 선언을 동기화한다.

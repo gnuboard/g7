@@ -15,11 +15,13 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Enums\TriggerType;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\Comment;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Repositories\Contracts\CommentRepositoryInterface;
+use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Traits\FormatsBoardDate;
 
 /**
@@ -200,18 +202,25 @@ class CommentRepository implements CommentRepositoryInterface
      * @param  array  &$result  결과 배열 (참조)
      * @param  Collection  $grouped  parent_id로 그룹화된 댓글 컬렉션
      * @param  int  $parentId  부모 댓글 ID
+     * @param  array<int, true>  $seen  이미 결과에 넣은 댓글 ID — `parent_id` 순환이 저장돼 있어도 끝나도록 (재귀 내부용)
      * @return void
      */
-    private function addRepliesRecursively(array &$result, Collection $grouped, int $parentId): void
+    private function addRepliesRecursively(array &$result, Collection $grouped, int $parentId, array &$seen = []): void
     {
         // 해당 parent_id를 가진 답글들 가져오기
         $replies = $grouped->get($parentId, collect());
 
         foreach ($replies as $reply) {
+            // 게시판 공개 조회 경로다 — DB 에 순환(서로를 부모로 가리킴)이 있으면 같은 댓글을 끝없이 다시 넣었다.
+            if (isset($seen[(int) $reply->id])) {
+                continue;
+            }
+            $seen[(int) $reply->id] = true;
+
             $result[] = $reply;
 
             // 답글의 답글도 재귀적으로 추가
-            $this->addRepliesRecursively($result, $grouped, $reply->id);
+            $this->addRepliesRecursively($result, $grouped, $reply->id, $seen);
         }
     }
 
@@ -650,6 +659,35 @@ class CommentRepository implements CommentRepositoryInterface
     /**
      * {@inheritDoc}
      */
+    public function getIdsWithTrashedByPostIds(int $boardId, array $postIds): array
+    {
+        if ($postIds === []) {
+            return [];
+        }
+
+        return Comment::withTrashed()
+            ->where('board_id', $boardId)
+            ->whereIn('post_id', $postIds)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function forceDeleteByPostIds(int $boardId, array $postIds): int
+    {
+        if ($postIds === []) {
+            return 0;
+        }
+
+        return (int) Comment::withTrashed()->where('board_id', $boardId)->whereIn('post_id', $postIds)->forceDelete();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public function eachGuestIdChunkByBoardId(int $boardId, int $size, callable $callback): void
     {
         Comment::withTrashed()
@@ -839,6 +877,11 @@ class CommentRepository implements CommentRepositoryInterface
                 'board_comments.post_id',
                 'board_comments.content',
                 'board_comments.created_at',
+                // 상태·작성자는 블라인드 열람 판정(PostContentGate)에 필요하다 — 종전에는 두 컬럼이
+                // 없어 목록이 블라인드 여부를 알지 못했고, 응답에도 상태가 실리지 않아 화면이 블라인드
+                // 댓글을 일반 댓글처럼 그렸다(전수조사 ③).
+                'board_comments.status',
+                'board_comments.user_id',
             ],
             sort: [['column' => 'board_comments.created_at', 'direction' => $orderDirection]],
             perPage: $perPage,
@@ -851,13 +894,37 @@ class CommentRepository implements CommentRepositoryInterface
             $post = $comment->post;
             $board = $post?->board;
 
+            // 블라인드 댓글의 원문은 상세 화면과 **같은 판정**을 받는다 — 판정의 단일 출처는
+            // `Support\PostContentGate` 이고(작성자 본인 또는 게시판 관리자), 종전에는 이 목록이
+            // 게이트를 거치지 않아 원문을 그대로 실었다(전수조사 ③). 상태도 함께 실어
+            // 화면이 「숨김 처리된 댓글」로 표시할 수 있게 한다.
+            $isBlinded = $comment->status === PostStatus::Blinded;
+            $gate = app(PostContentGate::class);
+            $canViewBlinded = ! $isBlinded || $gate->canViewBlinded(
+                $comment->user_id !== null ? (int) $comment->user_id : null,
+                request(),
+                $board?->slug
+            );
+
+            // **원글 제목도 같은 판정을 받는다.** 댓글 본문만 막으면 블라인드 처리된 남의 글 제목이
+            // 그 글에 댓글을 단 사람 모두에게 그대로 간다 — 관리자 대시보드 최신글의 결함과 같은
+            // 종류다(한 경로만 막으면 형제 경로로 샌다. 2026-12-01 라이브 실측으로 발견).
+            $parentBlinded = $post !== null && $post->status === PostStatus::Blinded;
+            $canViewParentTitle = ! $parentBlinded || $gate->canViewBlinded(
+                $post?->user_id !== null ? (int) $post->user_id : null,
+                request(),
+                $board?->slug
+            );
+
             return [
                 'id' => $comment->id,
                 'board_slug' => $board?->slug ?? '',
                 'board_name' => $board?->getLocalizedName() ?? '',
-                'post_title' => $post?->title ?? '',
+                'post_title' => $canViewParentTitle ? ($post?->title ?? '') : '',
                 'post_id_val' => $post?->id,
-                'content' => $comment->content,
+                'status' => $comment->status instanceof PostStatus ? $comment->status->value : (string) $comment->status,
+                'is_blinded' => $isBlinded,
+                'content' => $canViewBlinded ? $comment->content : '',
                 'created_at' => $this->formatCreatedAt($comment->created_at),
                 'created_at_formatted' => $this->formatCreatedAtFormat($comment->created_at, g7_module_settings('sirsoft-board', 'display.date_display_format', 'standard')),
             ];

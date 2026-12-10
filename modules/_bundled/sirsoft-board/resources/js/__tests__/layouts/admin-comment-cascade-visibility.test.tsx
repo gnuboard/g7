@@ -16,10 +16,7 @@
  *   - normal_comment_content (원문):   status!=='blinded' && (!deleted_at || is_cascade_deleted)
  *       → cascade 댓글은 일반 댓글처럼 원문 노출
  *
- * @scenario comment_trigger=cascade
- * @scenario comment_trigger=user
- * @effects cascade_comment_content_visible,
- *   cascade_comment_flag_exposed
+ * 재는 조합과 효과는 각 시험 앞의 표식에 적는다(댓글이 숨겨진 계기: 글 삭제에 딸림 / 사용자가 직접 삭제).
  */
 
 import { describe, it, expect } from 'vitest';
@@ -86,6 +83,6 @@ describe('관리자 댓글 - cascade 노출 분기 (69-②)', () => {
     // @scenario comment_trigger=cascade
     // @effects cascade_comment_content_visible
     it('일반 분기는 cascade 댓글 본문을 comment.content 로 직접 렌더한다 (마스킹 없음)', () => {
-        expect(normalNode.text).toBe('{{comment.content}}');
+        expect(normalNode.text).toBe('{{raw:comment.content}}'); // 사용자가 쓴 글자라 번역 단계를 건너뛰게 묶는다
     });
 });

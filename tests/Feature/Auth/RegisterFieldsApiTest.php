@@ -237,7 +237,7 @@ class RegisterFieldsApiTest extends TestCase
     {
         $version = $this->getJson('/api/auth/register/fields')->assertOk()->json('data.fields_version');
         $body = [
-            'name' => '홍길동', 'password' => 'Str0ng!Passw0rd#490', 'password_confirmation' => 'Str0ng!Passw0rd#490',
+            'name' => '홍길동', 'password' => 'Str0ng!Passw0rd@490', 'password_confirmation' => 'Str0ng!Passw0rd@490',
             'agree_terms' => true, 'agree_privacy' => true, 'fields_version' => $version,
         ];
 

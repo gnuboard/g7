@@ -13,7 +13,7 @@
 2. APP_KEY 는 그대로 가져간다 — 바꾸면 암호화해 저장한 설정과 로그인 세션을 읽지 못한다
 3. 바꿀 것은 두 곳이다: .env (DB·APP_URL·Redis·프록시) 와 설정 JSON (storage/app/settings/*.json)
 4. 드라이버·메일·사이트 주소는 설정 JSON 이 .env 를 이긴다 — .env 만 고치면 반영되지 않는다 (G7_ENV_PRIORITY=true 로 뒤집을 수 있다)
-5. 옮긴 뒤: 권한 → storage:link → extension:update-autoload → config:clear → config:cache → route:cache → hooks:cache → 큐 재시작 → cron
+5. 옮긴 뒤: 권한 → public/storage 가 디렉토리면 다른 이름으로 옮기기 → storage:link → extension:update-autoload → config:clear → config:cache → route:cache → hooks:cache → 큐 재시작 → cron
 6. storage/installer/runtime.php 가 남아 있으면 7.1.6 업데이트가 .env 로 옮기고 지운다 (그 전 판에서는 이 파일이 .env 를 이긴다)
 ```
 
@@ -114,6 +114,11 @@ chown -R www-data:www-data storage bootstrap/cache modules plugins templates lan
 chmod -R ug+rwX storage bootstrap/cache
 
 # 2) 공개 저장소 링크 (public/storage → storage/app/public)
+#    먼저 상태를 본다 — 출력 첫 글자가 l 이면 링크, d 이면 디렉토리다
+ls -ld public/storage
+#    d (디렉토리) 이면 storage:link 가 「already exists」만 내고 건너뛴다(--force 도 링크만 지운다).
+#    지우지 말고 시각을 붙인 이름으로 옮긴 뒤 링크를 만든다
+mv -T public/storage public/storage.broken.$(date +%Y%m%d%H%M%S)
 php artisan storage:link
 
 # 3) 확장 오토로드 다시 만들기 — 경로가 바뀌었으므로 반드시
@@ -196,4 +201,4 @@ php artisan queue:restart
 | 옮기자마자 500 — 로그에 옛 서버 경로가 보인다 | `bootstrap/cache/config.php`·`routes-v7.php` 를 복사해 왔다. `config:clear` → `config:cache` → `route:cache` |
 | 계속 HTTPS 로 되돌아가 접속이 안 된다 | `security.json` 의 `force_https`, 프록시 뒤라면 `TRUSTED_PROXIES` |
 | 관리자만 403 | `security.json` 의 관리자 IP 제한 |
-| 이미지가 깨진다 | `php artisan storage:link`, `storage/app/public` 권한, `general.json` 의 `asset_url_mode` |
+| 이미지가 깨진다 | `ls -ld public/storage` 가 `d` 로 시작하면 디렉토리라 `storage:link` 가 건너뛴다 — `mv -T public/storage public/storage.broken.<시각>` 뒤 `php artisan storage:link`. 그다음 `storage/app/public` 권한, `general.json` 의 `asset_url_mode` |

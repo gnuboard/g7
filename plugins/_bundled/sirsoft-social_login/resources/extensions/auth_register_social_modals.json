@@ -330,6 +330,46 @@
                                                                 "socialLoginForm.email": "{{$event.target.value}}",
                                                                 "socialLoginEmailVerified": false
                                                             }
+                                                        },
+                                                        {
+                                                            "comment": "실시간 중복 확인(코어 7.2.2) — 인증번호를 받기 전에 사용 중·가입 금지 도메인을 알린다. 제출·인증번호 요청은 막지 않는다.",
+                                                            "event": "onBlur",
+                                                            "handler": "sequence",
+                                                            "if": "{{(String($event.target.value ?? '').trim().indexOf('@') > 0 && String($event.target.value ?? '').trim().indexOf(' ') === -1 && String($event.target.value ?? '').trim().lastIndexOf('.') > String($event.target.value ?? '').trim().indexOf('@') + 1 && String($event.target.value ?? '').trim().lastIndexOf('.') < String($event.target.value ?? '').trim().length - 1) && String($event.target.value) !== String(_global.socialLoginEmailAvailability?.value ?? '')}}",
+                                                            "actions": [
+                                                                {
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "global",
+                                                                        "socialLoginEmailAvailability": "{{({ value: String($event.target.value), available: false, message: '' })}}"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "handler": "apiCall",
+                                                                    "target": "/api/auth/availability",
+                                                                    "params": {
+                                                                        "method": "POST",
+                                                                        "body": {
+                                                                            "field": "email",
+                                                                            "value": "{{$event.target.value}}"
+                                                                        }
+                                                                    },
+                                                                    "onSuccess": {
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "global",
+                                                                            "socialLoginEmailAvailability": "{{({ value: String($event.target.value), available: response.data?.available === true, message: response.data?.message ?? '' })}}"
+                                                                        }
+                                                                    },
+                                                                    "onError": {
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "global",
+                                                                            "socialLoginEmailAvailability": "{{({ value: String($event.target.value), available: false, message: error.status === 429 ? (error.message ?? '') : '' })}}"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ]
                                                         }
                                                     ],
                                                     "props": {
@@ -429,6 +469,19 @@
                                                     ]
                                                 }
                                             ]
+                                        },
+                                        {
+                                            "comment": "이메일 실시간 확인 결과(코어 7.2.2) — 지금 값이 확인한 값과 같고 제출 실패 문구가 없을 때만 보인다(실패 문구가 우선)",
+                                            "id": "social_signup_email_availability",
+                                            "type": "basic",
+                                            "name": "P",
+                                            "if": "{{!!_global.socialLoginEmailAvailability?.message && String(_global.socialLoginForm?.email ?? '') === String(_global.socialLoginEmailAvailability?.value ?? '') && !_global.socialLoginSignupError}}",
+                                            "props": {
+                                                "role": "status",
+                                                "aria-live": "polite",
+                                                "className": "{{_global.socialLoginEmailAvailability?.available ? 'sl:text-xs sl:text-green-700 sl:dark:text-green-400 sl:break-words' : 'sl:text-xs sl:text-red-600 sl:dark:text-red-400 sl:break-words'}}"
+                                            },
+                                            "text": "{{_global.socialLoginEmailAvailability?.message ?? ''}}"
                                         },
                                         {
                                             "type": "basic",

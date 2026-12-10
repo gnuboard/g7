@@ -1,12 +1,15 @@
-// e2e:allow 스타일 정책 강제 시 react-select(emotion) 규칙을 생성형 시트로 — 브라우저 회귀는 tests/Playwright/specs/smoke/strict-csp.spec.ts (S) 태그 입력, 단위는 TagInput.styleCsp.test.tsx. 종전: 화면 읽기 알림의 항목 이름 추출만 고침(만들기 행 label 이 요소라 「[object Object] 선택됨」) — 보이는 화면 변화 없음, 실제 react-select 경로 회귀는 TagInput.a11yCreateAnnounce.test.tsx. 종전: 편집기 선택 결함 6 수정(react-select Fragment 루트에 id/editorAttrs 미도달 → 4개 렌더분기 Div 래핑). 라이브 검증은 Chrome MCP T1~T7(에디터 추가/선택/속성편집/저장200/reload/게스트 사용자화면)로 수행, 단위 회귀는 TagInput.test.tsx editorAttrs/id passthrough describe.
+// e2e:allow 서버 검색 칸(onInputChange)의 라벨 재필터 해제 — 단위 회귀 TagInput.serverSearch.test.tsx, 라이브는 게시판 수정 > 권한 설정 > 게시판 관리자 칸 닉네임 검색 실측. 종전: 스타일 정책 강제 시 react-select(emotion) 규칙을 생성형 시트로 — 브라우저 회귀는 tests/Playwright/specs/smoke/strict-csp.spec.ts (S) 태그 입력, 단위는 TagInput.styleCsp.test.tsx. 종전: 화면 읽기 알림의 항목 이름 추출만 고침(만들기 행 label 이 요소라 「[object Object] 선택됨」) — 보이는 화면 변화 없음, 실제 react-select 경로 회귀는 TagInput.a11yCreateAnnounce.test.tsx. 종전: 편집기 선택 결함 6 수정(react-select Fragment 루트에 id/editorAttrs 미도달 → 4개 렌더분기 Div 래핑). 라이브 검증은 Chrome MCP T1~T7(에디터 추가/선택/속성편집/저장200/reload/게스트 사용자화면)로 수행, 단위 회귀는 TagInput.test.tsx editorAttrs/id passthrough describe.
 import React, { useCallback, useMemo, useState, useEffect, useRef } from 'react';
 import { linkAdjacentLabel } from '../../hooks/useAdjacentLabel';
-import Select, { components, MultiValue, SingleValue, ActionMeta, InputActionMeta } from 'react-select';
+import Select, { components, createFilter, MultiValue, SingleValue, ActionMeta, InputActionMeta } from 'react-select';
 import CreatableSelect from 'react-select/creatable';
 import { CacheProvider } from '@emotion/react';
 import { Div } from '../basic/Div';
 import type { EditorAttrs } from '../../types';
 import { getTagInputEmotionCache } from '../../utils/adoptedEmotionCache';
+
+/** react-select 기본 라벨 필터 — 서버 검색 칸에서 이미 고른 항목만 이것으로 거른다(baseProps.filterOption) */
+const defaultFilterOption = createFilter<TagOption>();
 
 /**
  * react-select 의 emotion 규칙을 생성형 스타일시트로 싣는 범위.
@@ -210,6 +213,12 @@ export interface TagInputProps {
   splitOnPaste?: boolean;
   /** 검색 입력 변경 콜백 (비동기 검색용, 매 키 입력 시 호출) */
   onInputChange?: (event: any) => void;
+  /**
+   * 지금 `options` 의 (고르지 않은) 후보가 어느 검색어의 결과인지 — 서버 검색 칸(`onInputChange`)이 함께 준다.
+   * 주면 입력칸의 검색어와 같은 검색어의 결과만 보이고, 그 결과가 아직 없으면 「받는 중」으로 보인다.
+   * 아직 검색한 적이 없거나 결과를 비웠으면 빈 문자열을 준다. 주지 않으면 종전처럼 선택지가 바뀔 때까지 라벨로 거른다.
+   */
+  searchResultsFor?: string;
   /** 요소 ID (레이아웃 편집기 elemId / DOM id) */
   id?: string;
   /** 레이아웃 편집기 주입 속성 (data-editor-* 등 — 편집 모드 선택용) */
@@ -348,6 +357,7 @@ export const TagInput: React.FC<TagInputProps> = ({
   delimiters = [','],
   splitOnPaste = true,
   onInputChange: onInputChangeProp,
+  searchResultsFor,
   id,
   editorAttrs,
   'aria-label': ariaLabel,
@@ -361,6 +371,7 @@ export const TagInput: React.FC<TagInputProps> = ({
   // 번역이 없거나 엔진 밖(단위 테스트)이면 영어 대체 문구를 쓴다(컴포넌트 기본값은 영어 — data-binding-i18n.md)
   const placeholder = placeholderProp ?? tOr('common.tag_input.placeholder', 'Search or type...');
   const noOptionsMessage = noOptionsMessageProp ?? tOr('common.tag_input.no_options', 'No results found');
+  const loadingMessage = tOr('common.loading', 'Loading...');
 
   // valueProp을 내부 배열 형태로 정규화
   // 빈 문자열·공백만 있는 항목은 태그가 아니다 — 폼 자동 바인딩은 상태 값이 null·undefined 인 칸에 '' 를 넘기므로
@@ -377,6 +388,19 @@ export const TagInput: React.FC<TagInputProps> = ({
 
   // 입력값 상태 (구분자 감지를 위한 제어 컴포넌트)
   const [inputValue, setInputValue] = useState('');
+
+  // 서버 검색 칸(onInputChange) — 검색어를 바꾼 뒤 새 선택지가 오기 전까지는 «이전 검색의 결과»가 남아 있다.
+  // 응답이 2~3초 걸리는 서버에서 그 사이 이전 결과를 그대로 보이면 지금 검색어와 무관한 사람을 고를 수 있으므로,
+  // 새 선택지가 올 때까지만 종전처럼 라벨로 거른다(baseProps.filterOption). 같은 결과가 다시 와 선택지 참조가
+  // 안 바뀌어도 라벨 필터로 남을 뿐이라 종전 동작보다 나빠지지 않는다.
+  const [awaitingSearchResults, setAwaitingSearchResults] = useState(false);
+  const optionsSeenRef = useRef(options);
+  useEffect(() => {
+    if (optionsSeenRef.current !== options) {
+      optionsSeenRef.current = options;
+      setAwaitingSearchResults(false);
+    }
+  }, [options]);
 
   // 메뉴 열림 여부 — 이 부품이 쥔다(menuIsOpen 제어). react-select 가 열고 닫을 때 콜백으로 맞추고,
   // 새 태그를 만든 뒤에는 이 부품이 닫는다(handleCreate 주석). ref 는 Enter 를 react-select 에 맡길지
@@ -443,6 +467,30 @@ export const TagInput: React.FC<TagInputProps> = ({
     );
   }, [formatCreateLabel, createLabelSuffixProp]);
 
+  // 서버 검색 칸이 결과의 검색어(searchResultsFor)를 함께 주면 검색어별로 결과를 기억해 두고, 입력칸의 검색어와
+  // 같은 검색어의 결과만 선택지로 쓴다. 선택지 배열의 참조가 바뀐 것만으로는 「새 결과 도착」을 알 수 없다 —
+  // 요청이 시작될 때 부모가 다시 그려지면 내용이 같은 새 배열이 오고(그 순간 이전 결과가 다시 보였다), 같은 결과가
+  // 다시 오면 내용이 그대로다. 검색어별로 기억하므로 앞 검색어의 응답이 늦게 와도 지금 검색어의 결과를 덮지 않는다.
+  const termSearch = !!onInputChangeProp && typeof searchResultsFor === 'string';
+  const searchResultsRef = useRef<Map<string, TagOption[]>>(new Map());
+  if (termSearch && searchResultsFor !== '') {
+    const cache = searchResultsRef.current;
+    cache.delete(searchResultsFor);
+    cache.set(searchResultsFor, options.filter((opt) => !value.includes(opt.value)));
+    // 한 칸에서 친 검색어 수만큼만 쌓인다 — 오래된 것부터 버린다
+    if (cache.size > 30) cache.delete(cache.keys().next().value as string);
+  }
+  const currentSearchResults = termSearch ? searchResultsRef.current.get(inputValue) : undefined;
+  // 받는 중 — 검색어를 쳤고(공백만이면 요청하지 않는다) 그 검색어의 결과가 아직 없다
+  const searchPending = termSearch && inputValue.trim() !== '' && currentSearchResults === undefined;
+  const menuOptions = useMemo(() => {
+    if (!termSearch) return options;
+    const chosen = options.filter((opt) => value.includes(opt.value));
+    const chosenValues = new Set(chosen.map((opt) => opt.value));
+
+    return [...chosen, ...(currentSearchResults ?? []).filter((opt) => !chosenValues.has(opt.value))];
+  }, [termSearch, options, value, currentSearchResults]);
+
   // 선택된 값들을 TagOption 배열로 변환
   const selectedOptions = useMemo(() => {
     if (!value || !Array.isArray(value)) return [];
@@ -461,14 +509,14 @@ export const TagInput: React.FC<TagInputProps> = ({
   // 아래 칸을 덮었고, 아래 칸을 누르려던 클릭이 행에 닿아 기존 태그가 지워졌다(IP 규칙 편집 창). 레이아웃이 준
   // 제안 옵션은 체크 표시와 함께 그대로 둔다(체크된 제안 행을 다시 골라도 태그는 남는다 — handleMultiChange).
   const allOptions = useMemo(() => {
-    const existingValues = new Set(options.map(opt => opt.value));
+    const existingValues = new Set(menuOptions.map(opt => opt.value));
     const additionalOptions: TagOption[] = value && !(creatable && isMulti)
       ? value
           .filter(v => !existingValues.has(v))
           .map(v => ({ value: v, label: String(v) }))
       : [];
 
-    const mergedOptions: TagOption[] = [...options, ...additionalOptions];
+    const mergedOptions: TagOption[] = [...menuOptions, ...additionalOptions];
 
     // 그룹이 있는 옵션이 하나라도 있으면 그룹화
     const hasGroups = mergedOptions.some(opt => opt.group);
@@ -508,7 +556,7 @@ export const TagInput: React.FC<TagInputProps> = ({
     }
 
     return groupedOptions;
-  }, [options, value, creatable, isMulti]);
+  }, [menuOptions, value, creatable, isMulti]);
 
   // 여러 개를 새로 만드는 칸에 제안 옵션도, 레이아웃이 준 안내 문구도 없으면 빈 입력일 때 메뉴에 보일 것이 없다.
   // 그대로 열면 「검색 결과가 없습니다」 한 줄이 아래 칸을 덮고, 화면에 메뉴가 없는데 칸은 「펼쳐짐」 으로 읽혀
@@ -542,6 +590,7 @@ export const TagInput: React.FC<TagInputProps> = ({
 
     // 외부 onInputChange 콜백 호출 (비동기 검색용)
     if (onInputChangeProp) {
+      setAwaitingSearchResults(true);
       onInputChangeProp(createFakeEvent(newValue));
     }
 
@@ -779,6 +828,8 @@ export const TagInput: React.FC<TagInputProps> = ({
             : STYLES.option.default
       }`,
     noOptionsMessage: () => STYLES.noOptionsMessage,
+    loadingMessage: () => STYLES.noOptionsMessage,
+    loadingIndicator: () => 'hidden',
     clearIndicator: () => 'text-muted hover:text-gray-600 dark:hover:text-gray-300 cursor-pointer px-1',
     dropdownIndicator: () => 'text-muted px-1',
   };
@@ -819,6 +870,21 @@ export const TagInput: React.FC<TagInputProps> = ({
     ...((creatable && isMulti) || onInputChangeProp ? {
       inputValue,
       onInputChange: handleInputChange,
+    } : {}),
+    // 서버가 검색하는 칸(onInputChange 로 API 를 부르는 칸)은 서버가 돌려준 후보를 라벨로 다시 거르지 않는다.
+    // 회원 검색은 닉네임·휴대폰·식별자로도 찾지만 라벨은 「이름 (이메일)」이라, 기본 필터가 응답에 있는 회원을
+    // 「검색 결과가 없습니다」로 가렸다(2026-12-08 실측 — 게시판 수정 > 권한 설정 > 게시판 관리자 칸).
+    // 이미 고른 항목은 검색 결과가 아니므로 종전처럼 라벨로 거른다 — 안 거르면 어떤 검색어에도 고른 사람이 늘 뜬다.
+    // 새 검색어의 결과를 기다리는 동안에는 이전 결과도 라벨로 거른다(awaitingSearchResults 주석).
+    // 결과의 검색어를 함께 받는 칸(searchResultsFor)은 선택지가 이미 지금 검색어의 결과뿐이라 기다림을 보지 않는다.
+    ...(onInputChangeProp ? {
+      filterOption: (option: Parameters<typeof defaultFilterOption>[0], input: string) =>
+        (!termSearch && awaitingSearchResults) || value.includes(option.data.value) ? defaultFilterOption(option, input) : true,
+    } : {}),
+    // 받는 중에는 「검색 결과가 없습니다」 대신 받는 중 문구를 보인다 — 둘이 같게 보이면 결과가 오기 전에 없다고 읽힌다.
+    ...(termSearch ? {
+      isLoading: searchPending,
+      loadingMessage: () => loadingMessage,
     } : {}),
   };
 

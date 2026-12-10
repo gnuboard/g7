@@ -8,7 +8,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Board\Http\Requests\Admin\UploadReactionTypeIconRequest;
 use Modules\Sirsoft\Board\Http\Resources\ReactionTypeResource;
-use Modules\Sirsoft\Board\Repositories\Contracts\ReactionTypeRepositoryInterface;
 use Modules\Sirsoft\Board\Services\ReactionTypeService;
 
 /**
@@ -26,11 +25,9 @@ class ReactionTypeController extends AdminBaseController
     /**
      * ReactionTypeController 생성자
      *
-     * @param  ReactionTypeRepositoryInterface  $reactionTypeRepository  반응 유형 Repository
      * @param  ReactionTypeService  $reactionTypeService  반응 유형 서비스
      */
     public function __construct(
-        private ReactionTypeRepositoryInterface $reactionTypeRepository,
         private ReactionTypeService $reactionTypeService,
     ) {
         parent::__construct();
@@ -44,7 +41,7 @@ class ReactionTypeController extends AdminBaseController
     public function index(): JsonResponse
     {
         try {
-            $types = $this->reactionTypeRepository->getActive();
+            $types = $this->reactionTypeService->getActiveTypes();
 
             return $this->success(
                 'sirsoft-board::messages.reaction.list_success',

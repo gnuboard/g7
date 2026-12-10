@@ -399,6 +399,90 @@
                                             ]
                                         }
                                     ]
+                                },
+                                {
+                                    "id": "field_use_list_view",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "board-flex-center board:gap-4"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Label",
+                                                    "props": {
+                                                        "className": "board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Input",
+                                                            "actions": [
+                                                                {
+                                                                    "comment": "「글 보기 아래 목록」을 일괄 적용 대상에 넣었다 뺐다 한다",
+                                                                    "type": "change",
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "bulkApplyFields": "{{(_local.bulkApplyFields ?? []).includes('use_list_view') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'use_list_view') : [...(_local.bulkApplyFields ?? []), 'use_list_view']}}"
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "type": "checkbox",
+                                                                "className": "board-checkbox-aligned",
+                                                                "checked": "{{(_local.bulkApplyFields ?? []).includes('use_list_view')}}",
+                                                                "disabled": "{{!_computed.canBulkApply}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "text": "$t:sirsoft-board.admin.settings.fields.use_list_view"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "P",
+                                                                    "props": {
+                                                                        "className": "board-text-field-hint"
+                                                                    },
+                                                                    "text": "$t:sirsoft-board.admin.settings.fields.descriptions.use_list_view"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "props": {
+                                                        "data-testid": "settings-use-list-view",
+                                                        "className": "board:flex-shrink-0"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "composite",
+                                                            "name": "Toggle",
+                                                            "props": {
+                                                                "ariaLabel": "$t:sirsoft-board.admin.settings.fields.use_list_view",
+                                                                "name": "basic_defaults.use_list_view",
+                                                                "disabled": "{{_computed.isReadOnly}}"
+                                                            }
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
                                 }
                             ]
                         }

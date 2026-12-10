@@ -23,7 +23,7 @@
               <on type="click">
                 <navigate/>
               </on>
-              {{post.title}}
+              {{raw:post.title}}
             </a>
             <!-- 확장 자리 — 확장이 글마다 배지를 붙인다(공개 #149). 게시판 묶음 안의 글이라 게시판은 item.slug 에서 온다 -->
             <extension-point name="board_post_row_badges" data-ref="ext_board_post_row_badges_home_board_summary_{{post.id}}" class="contents" data-extension-point="board_post_row_badges" post="{{post}}" postId="{{post.id}}" boardSlug="{{item.slug}}" context="home_board_summary"/>

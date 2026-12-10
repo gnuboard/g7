@@ -1,0 +1,56 @@
+feature: 게시판 수정 — 피드 주소 칸의 읽기 전용과 복사
+
+description: |
+  게시판 수정 화면 「RSS 피드」 의 피드 주소는 슬러그에서 만들어지는 값이다
+  (`BoardResource::rss_url` ← `BoardFeedUrl::board($slug)`). 받는 칸도 컬럼도 없으므로 사람이 고쳐
+  쓸 값이 아니고, 이 칸이 하는 일은 하나뿐이다 — RSS 리더에 붙여 넣는 것.
+
+  결함 A(2026-12-02 브라우저 실측): 칸을 소문자 `readonly` 로 적었다. 구운 계약에는 `"readonly": true`
+  가 실렸지만 React 가 모르는 DOM 속성이라 버려져 화면에서는 **입력이 됐다**(`el.readOnly === false`).
+  저장되지는 않지만 고쳐 쓴 주소를 복사해 리더에 등록하면 404 를 받는다.
+
+  결함 B: 복사 단추가 없어 긴 주소를 끝까지 끌어 선택해야 했다.
+
+  계약: 칸은 React 철자 `readOnly` 로 읽기 전용이되 `disabled` 는 아니다(끌어 선택해 복사하는 길도
+  남긴다). 그 옆 복사 단추는 모듈이 소유한 `sirsoft-board.copyToClipboard` 를 부른다 — 관리자
+  레이아웃은 어느 관리자 템플릿으로 그려지든 같게 동작해야 하므로 특정 템플릿이 등록한 핸들러에
+  기대지 않는다(admin-attachment-download-handler.yaml 과 같은 이유).
+
+  핸들러는 보안 컨텍스트(HTTPS·localhost)에서 `navigator.clipboard` 를 쓰고, 사내망 http 로 여는
+  관리자에서는 화면 밖 textarea + `execCommand('copy')` 로 내려간다. 둘 다 막히면 **false 를
+  돌려주고** 레이아웃이 실패 안내를 띄운다 — 늘 성공 안내를 띄우면 운영자가 빈 클립보드를
+  붙여넣고 리더에는 아무 피드도 등록되지 않는다.
+
+# axis 의미:
+#   context — 복사가 일어나는 환경. secure(클립보드 API) / insecure(폴백) / blocked(폴백까지 막힘).
+#
+# 「복사할 값의 유무」는 축으로 두지 않는다 — 값이 비면 환경을 보기도 전에 단락되므로 context 와
+# 교차하지 않는다. 종속 축을 교차곱에 넣으면 성립하지 않는 조합이 미커버로 남는다.
+axes:
+  context: [secure, insecure, blocked]
+
+effects:
+  - rss_url_field_is_read_only_with_react_casing          # 칸은 readOnly=true, 소문자 readonly 잔존 없음, disabled 아님, name 없음
+  - rss_url_copy_button_is_wired_to_module_handler        # 복사 단추가 sirsoft-board.copyToClipboard 에 배선되고 주소 값을 넘긴다
+  - rss_url_copy_reports_failure_separately               # 성공·실패 안내를 서로 다른 토스트로 가른다
+  - handler_copies_through_clipboard_api                  # 보안 컨텍스트에서 클립보드 API 로 복사
+  - handler_falls_back_to_exec_command_outside_secure_context
+  - handler_falls_back_when_clipboard_api_rejects
+  - handler_reports_failure_so_layout_can_warn            # 폴백 차단·예외·빈 값 모두 false
+  - handler_is_registered_under_module_prefix             # 모듈 핸들러 맵에 있어 레이아웃이 부르는 이름이 실재한다
+  - rss_url_field_hidden_until_slug_exists                # 등록 화면처럼 주소가 아직 없으면 칸도 단추도 그리지 않는다
+  # 철자가 **실제 DOM 속성으로 내려가는지**와 단추가 값을 클립보드로 보내는지는 구운 계약만 봐서는
+  # 드러나지 않는다 — 정확히 그 자리에서 결함이 났다. spec 이 브라우저에서 잰다.
+  - rss_url_copy_puts_feed_address_on_clipboard_in_browser
+
+test_files:
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/handlers/copyToClipboard.test.ts
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-rss-url-copy.test.ts
+  - modules/_bundled/sirsoft-board/tests/Playwright/specs/admin/board-rss-url-copy.spec.ts
+
+validation:
+  browser_check: Chrome MCP
+  note: |
+    복사가 실제로 일어났는지는 단위 시험으로 끝나지 않는다 — 클립보드 권한은 브라우저가 쥐고 있다.
+    spec 은 `readText()` 를 쓰지 않는다(권한 대화상자가 떠 실행이 멈춘다). `writeText` 를 가로채
+    실려 가는 값을 보고, 성공 안내가 뜨는지로 Promise 가 resolve 됐음을 함께 본다.

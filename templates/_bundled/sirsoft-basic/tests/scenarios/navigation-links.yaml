@@ -26,6 +26,7 @@ effects:
   - new_window_link_has_noopener
   - unsafe_href_uses_fallback
   - href_has_site_mount_prefix
+  - document_link_follows_setting_and_availability  # 꼬리말 문서 링크는 넘겨받은 주소(템플릿 설정 「문서」)로 그리고, 주소가 비었거나 가용 여부가 false 인 문서의 줄은 그리지 않는다
 
 test_files:
   - templates/_bundled/sirsoft-basic/src/components/composite/__tests__/NavigationLinks.test.tsx

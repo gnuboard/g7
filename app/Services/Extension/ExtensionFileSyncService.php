@@ -13,6 +13,9 @@ use App\Extension\Helpers\ExtensionPendingHelper;
 use App\Extension\Layout\LayoutRowSynchronizer;
 use App\Extension\Traits\ClearsTemplateCaches;
 use App\Services\LanguagePackService;
+use App\Services\ModuleSettingsService;
+use App\Services\PluginSettingsService;
+use App\Services\TemplateSettingsService;
 use App\Support\RouteCacheHelper;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
@@ -34,6 +37,9 @@ use Illuminate\Support\Str;
  * 모듈·플러그인·템플릿은 교체 직전 활성 폴더(이전 판)의 레이아웃을 컴파일해, 병합 기준(`original_content`)이 비어 있고 원본 해시가
  * 맞는 레이아웃 행에만 기준을 채운다 — 이어지는 keep 레이아웃 갱신이 운영자 수정본에 새 판을 병합할 수 있게. 레이아웃 본문·해시·
  * 잠금 판은 바꾸지 않는다.
+ *
+ * 모듈·플러그인·템플릿은 교체 뒤 새 판 기본값을 저장된 설정에 3자 병합한다(코어 7.2.2~) — 검수 서버의 업데이트는 공유 설정 파일을
+ * 쓰지 않으므로 운영 서버가 새 파일을 받는 이 자리가 병합 자리다. 기준은 기준 사본, 없으면 교체 직전 활성 폴더의 선언이다.
  *
  * @since 7.2.0
  */
@@ -92,14 +98,15 @@ class ExtensionFileSyncService
     /**
      * 한 확장의 활성 폴더를 번들 내용으로 교체합니다.
      *
-     * 순서: 작업 잠금 → 레이아웃 병합 기준 채우기(교체 전 파일 기준) → 원자 교체(`ExtensionPendingHelper::copyToActive()`,
-     * `custom/` 보존) → 오토로드·훅·config 캐시 → 라우트 캐시 → opcache → 확장 캐시 버전. `$migrate` 면 그 확장의 미실행
-     * 마이그레이션만 실행한다. 언어팩은 작업 잠금 → 원자 교체 → opcache → 언어 캐시 무효화({@see syncLanguagePack()})다.
+     * 순서: 작업 잠금 → 레이아웃 병합 기준 채우기(교체 전 파일 기준) → 설정 선언 보관(교체 전 파일) → 원자 교체
+     * (`ExtensionPendingHelper::copyToActive()`, `custom/` 보존) → 오토로드·훅·config 캐시 → 라우트 캐시 → opcache → 확장 캐시 버전.
+     * `$migrate` 면 그 확장의 미실행 마이그레이션만 실행한다. 끝으로 설정 병합({@see syncSettings()}). 언어팩은 작업 잠금 → 원자 교체 →
+     * opcache → 언어 캐시 무효화({@see syncLanguagePack()})다.
      *
      * @param  string  $type  종류 (module|plugin|template|language-pack)
      * @param  string  $identifier  식별자
      * @param  bool  $migrate  그 확장의 마이그레이션도 실행할지 (언어팩은 무시)
-     * @return array{migrated: bool, layout_bases_filled: int} 결과
+     * @return array{migrated: bool, layout_bases_filled: int, settings_sync?: array<string, mixed>|null} 결과 (언어팩은 `settings_sync` 없음)
      *
      * @throws ExtensionOperationLockException 같은 확장의 작업이 진행 중일 때
      */
@@ -110,9 +117,11 @@ class ExtensionFileSyncService
         }
 
         $lock = ExtensionOperationLock::acquire($type, $identifier, 'update');
+        $settingsStash = null;
 
         try {
             $basesFilled = $this->stashLayoutBases($type, $identifier);
+            $settingsStash = $this->stashSettingsDefaults($type, $identifier);
 
             // 같은 판 번호로 번들 내용이 바뀌어 리스너 클래스가 지워졌어도, 교체~훅 캐시 재생성 사이 요청이 옛 클래스를 찾을 수 있게 남겨 둔다
             $carried = ExtensionPendingHelper::copyToActive($this->bundledPath($type, $identifier), $this->activePath($type, $identifier), null, retainRemovedClassFiles: true);
@@ -134,11 +143,73 @@ class ExtensionFileSyncService
                 }
             }
 
+            // 새 판 기본값을 저장된 설정에 병합 — 검수 서버가 미뤄 둔 병합을 운영 서버가 새 파일을 받는 이 자리에서 한다
+            $settingsSync = $this->syncSettings($type, $identifier, $settingsStash);
+            $settingsStash = null;
+
             Log::info('확장 활성 폴더 파일 동기화', ['type' => $type, 'identifier' => $identifier, 'migrated' => $migrated, 'layout_bases_filled' => $basesFilled]);
 
-            return ['migrated' => $migrated, 'layout_bases_filled' => $basesFilled];
+            return ['migrated' => $migrated, 'layout_bases_filled' => $basesFilled, 'settings_sync' => $settingsSync];
         } finally {
+            if ($settingsStash !== null) {
+                File::deleteDirectory($settingsStash);
+            }
             $lock->release();
+        }
+    }
+
+    /**
+     * 교체 직전 활성 폴더(이전 판)의 설정 선언을 임시 폴더로 보관합니다 — 기준 사본이 없는 사이트의 병합 기준(2차)이다.
+     *
+     * 업데이트 백업과 같은 모양(`{폴더}/config/settings/defaults.json`)으로 둬서 설정 서비스가 백업 경로처럼 읽는다.
+     *
+     * @param  string  $type  종류 (module|plugin|template)
+     * @param  string  $identifier  식별자
+     * @return string|null 임시 폴더 (선언 파일이 없으면 null)
+     */
+    public function stashSettingsDefaults(string $type, string $identifier): ?string
+    {
+        $source = $this->activePath($type, $identifier).'/config/settings/defaults.json';
+
+        if (! File::exists($source)) {
+            return null;
+        }
+
+        $stash = storage_path('app/extension_backups/'.$type.'s/'.$identifier.'_settings_base_'.Str::lower(Str::random(8)));
+        File::ensureDirectoryExists($stash.'/config/settings');
+        File::copy($source, $stash.'/config/settings/defaults.json');
+
+        return $stash;
+    }
+
+    /**
+     * 파일을 바꾼 뒤 새 판 기본값을 저장된 설정에 3자 병합합니다 — 업데이트가 하던 설정 병합과 같은 서비스를 부른다.
+     *
+     * 기준은 기준 사본이 1차, 없으면 `$stash`(교체 전 선언)다. 실패해도 예외를 던지지 않고 경고로 남긴다(파일 교체는 이미 끝났다).
+     * 검수 서버에서는 설정 서비스가 병합하지 않고 `deferred_to_live` 보고를 돌려준다. 끝나면 `$stash` 를 지운다.
+     *
+     * @param  string  $type  종류 (module|plugin|template)
+     * @param  string  $identifier  식별자
+     * @param  string|null  $stash  교체 전 선언 임시 폴더
+     * @return array<string, mixed>|null 병합 요약 (실패하면 null)
+     */
+    public function syncSettings(string $type, string $identifier, ?string $stash): ?array
+    {
+        try {
+            return match ($type) {
+                'template' => app(TemplateSettingsService::class)->refreshAfterPackageChange($identifier, $stash),
+                'module' => app(ModuleSettingsService::class)->refreshAfterPackageChange($identifier, $stash),
+                'plugin' => app(PluginSettingsService::class)->refreshAfterPackageChange($identifier, $stash),
+                default => null,
+            };
+        } catch (\Throwable $e) {
+            Log::error('파일 동기화 뒤 설정 병합 실패 — 운영자 값을 그대로 둡니다', ['type' => $type, 'identifier' => $identifier, 'error' => $e->getMessage()]);
+
+            return null;
+        } finally {
+            if ($stash !== null) {
+                File::deleteDirectory($stash);
+            }
         }
     }
 

@@ -136,6 +136,17 @@ if (typeof window !== 'undefined' && isPageTemplate(TEMPLATE_IDENTIFIER)) {
   prefetchCartKey();
 }
 
+// 확장 컴포넌트 대체본 — `components.json` 의 `overrides` 선언이 가리키는 구현이다.
+// 코어 레지스트리가 번들 전역에서 `exportName ?? name`(= `LatestPosts`)으로 찾으므로
+// 여기서 내보내지 않으면 선언만 남고 원본(모듈 판본)으로 폴백한다.
+export { LatestPosts } from './components/overrides/sirsoft-board/LatestPosts';
+export type {
+  LatestPostsProps,
+  LatestPostsItem,
+  LatestPostsBoardGroup,
+  LatestPostsLabels,
+} from './components/overrides/sirsoft-board/LatestPosts';
+
 /**
  * 템플릿 메타데이터 export
  *

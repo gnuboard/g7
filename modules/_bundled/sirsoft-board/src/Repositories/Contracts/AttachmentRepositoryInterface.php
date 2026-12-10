@@ -93,6 +93,25 @@ interface AttachmentRepositoryInterface
     public function update(string $slug, int $id, array $data): Attachment;
 
     /**
+     * 다운로드 횟수를 1 올리고 올린 뒤의 값을 돌려줍니다 (updated_at 은 바꾸지 않는다).
+     *
+     * @param  int  $id  첨부파일 ID
+     * @return int 올린 뒤 다운로드 횟수
+     */
+    public function incrementDownload(int $id): int;
+
+    /**
+     * 글에 묶인 일반 첨부의 설명을 바꿉니다.
+     *
+     * 그 글에 묶인 첨부(본문 미디어 제외)만 바꾸고, 다른 글·임시 첨부 ID 는 건너뛴다.
+     *
+     * @param  int  $postId  게시글 ID
+     * @param  array<int|string, string|null>  $descriptions  첨부 ID → 설명 (빈 문자열·null 은 설명 지움)
+     * @return int 바꾼 행 수
+     */
+    public function updateDescriptionsForPost(int $postId, array $descriptions): int;
+
+    /**
      * 첨부파일 삭제
      *
      * @param  string  $slug  게시판 슬러그
@@ -261,6 +280,15 @@ interface AttachmentRepositoryInterface
      * @return int 삭제된 첨부파일 수
      */
     public function forceDeleteByBoardId(int $boardId): int;
+
+    /**
+     * 글들에 남은 첨부 행을 소프트 삭제분까지 영구 삭제합니다 (이 게시판 것만, 행만 — 파일은 호출자가 먼저 정리).
+     *
+     * @param  int  $boardId  게시판 ID
+     * @param  array<int, int>  $postIds  게시글 ID 목록
+     * @return int 지운 행 수
+     */
+    public function forceDeleteRowsByPostIds(int $boardId, array $postIds): int;
 
     /**
      * 게시판 첨부 파일이 놓인 디스크 목록을 조회합니다 (게시판 영구 삭제의 물리 파일 정리용).

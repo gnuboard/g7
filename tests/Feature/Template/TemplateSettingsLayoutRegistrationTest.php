@@ -3,15 +3,20 @@
 namespace Tests\Feature\Template;
 
 use App\Enums\LayoutSourceType;
+use App\Extension\Layout\LayoutRowSynchronizer;
 use App\Extension\TemplateManager;
+use App\Http\View\Composers\TemplateComposer;
+use App\Models\Attachment;
 use App\Models\Template;
 use App\Models\TemplateLayout;
 use App\Services\LayoutService;
 use App\Services\TemplateService;
 use App\Services\TemplateSettingsService;
+use App\Support\ExtensionStoragePath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
+use Illuminate\View\View;
 use Tests\Helpers\CreatesTemplateSettingsFixtures;
 use Tests\TestCase;
 
@@ -234,8 +239,8 @@ class TemplateSettingsLayoutRegistrationTest extends TestCase
         $this->assertTrue($manager->uninstallTemplate('qa434-user', deleteData: true));
 
         $this->assertFalse(TemplateLayout::where('template_id', $host->id)->where('name', 'qa434-user.template_settings')->exists());
-        $this->assertNull(\App\Models\Attachment::withTrashed()->find($favicon->id));
-        $this->assertDirectoryDoesNotExist(\App\Support\ExtensionStoragePath::template('qa434-user', 'settings'));
+        $this->assertNull(Attachment::withTrashed()->find($favicon->id));
+        $this->assertDirectoryDoesNotExist(ExtensionStoragePath::template('qa434-user', 'settings'));
     }
 
     /**
@@ -280,7 +285,11 @@ class TemplateSettingsLayoutRegistrationTest extends TestCase
     }
 
     /**
-     * 설정 화면 부품 묶음은 꺼진 템플릿도 규약 경로 두 파일만 내주고, 관리자 화면 설정에 설치 템플릿 묶음 주소가 실린다.
+     * 설정 화면 부품 묶음은 꺼진 템플릿도 규약 경로 두 파일만 내주고, 관리자 셸은 묶음 목록을 **싣지 않는다**(공개 #167).
+     *
+     * 종전에는 셸이 설치된 전 템플릿의 묶음 주소를 실어 다른 템플릿 `settings.css` 가 관리자 화면 전체를 덮었다.
+     * 이제 목록은 항상 빈 배열이고(키는 공개 계약 호환으로 유지), 설정 화면이 진입 시 자기 묶음만 조립해 싣는다.
+     * 서빙 게이트는 그대로다 — 꺼진 템플릿도 설정 화면은 열려야 하므로 규약 2파일 예외는 유지한다.
      *
      * @scenario case=settings_bundle_load
      *
@@ -306,28 +315,25 @@ class TemplateSettingsLayoutRegistrationTest extends TestCase
         $this->assertSame('template_not_found', $service->getAssetFilePath('qa434-user', 'js/components.iife.js')['error'], '규약 밖 파일은 켜진 템플릿만');
         $this->assertSame('template_not_found', $service->getAssetFilePath('qa434-user', 'settings/../js/components.iife.js')['error'], '경로를 돌려 써도 규약 경로가 아니면 막는다');
 
-        $bundles = collect(app(TemplateSettingsService::class)->settingsAssetUrls(7));
-        $user = $bundles->firstWhere('identifier', 'qa434-user');
-        $this->assertNotNull($user);
-        $this->assertStringContainsString('qa434-user', $user['js']);
-        $this->assertStringContainsString('settings/settings.iife.js', $user['js']);
-        $this->assertStringContainsString('settings/settings.css', $user['css']);
-        $this->assertNull($bundles->firstWhere('identifier', 'qa434-host'), '묶음을 빌드하지 않은 템플릿은 싣지 않는다');
-
-        // 관리자 화면 뷰 컴포저가 같은 목록을 싣는다
+        // 관리자 화면 뷰 컴포저는 묶음 목록을 **싣지 않는다** — 키는 남기고 값은 빈 배열(공개 #167).
         $captured = [];
-        $view = \Mockery::mock(\Illuminate\View\View::class);
+        $view = \Mockery::mock(View::class);
         $view->shouldReceive('with')->andReturnUsing(function (string $key, $value) use (&$captured, $view) {
             $captured[$key] = $value;
 
             return $view;
         });
-        app(\App\Http\View\Composers\TemplateComposer::class)->compose($view);
-        $this->assertSame('qa434-user', collect($captured['templateSettingsAssets'] ?? [])->firstWhere('identifier', 'qa434-user')['identifier'] ?? null);
+        app(TemplateComposer::class)->compose($view);
+        $this->assertArrayHasKey('templateSettingsAssets', $captured, '공개 계약 키는 지우지 않는다');
+        $this->assertSame([], $captured['templateSettingsAssets'], '설치 템플릿이 묶음을 빌드해 두어도 셸은 싣지 않는다');
     }
 
     /**
-     * 관리자 템플릿 번역 응답에 설치 템플릿의 설정 화면 문구가 `{템플릿id}.{묶음}` 으로 감싸여 실린다 — 부품 매니페스트 `lang` 의 묶음만.
+     * 설정 화면 문구는 **공개 번역 응답에서 빠지고** 관리자 인증 경로가 `{템플릿id}.{묶음}` 으로 감싸 내준다 (공개 #167).
+     *
+     * 종전에는 관리자 템플릿의 **무인증 공개** 응답에 설치된 전 템플릿(꺼진 것 포함)의 설정 문구가 함께 실려,
+     * 꺼진 템플릿의 존재와 문구가 그대로 밖으로 나갔다. 꺼진 템플릿만 빼는 방식은 쓸 수 없다 — 설정 화면은 꺼진
+     * 템플릿도 열 수 있어야 하므로 그러면 그 화면 문구가 비어 버린다. 그래서 통로를 관리자 인증 경로로 옮겼다.
      *
      * @scenario case=settings_bundle_load
      *
@@ -352,11 +358,17 @@ class TemplateSettingsLayoutRegistrationTest extends TestCase
             'components' => ['basic' => [], 'composite' => [], 'layout' => []],
         ]));
 
+        // 공개 응답(관리자 템플릿)에는 **없다** — 무인증 경로로 꺼진 템플릿 문구가 나가지 않는다
         $data = app(TemplateService::class)->getLanguageDataWithModules('qa434-host', 'ko')['data'];
+        $this->assertArrayNotHasKey('qa434-user', $data, '공개 번역 응답에 설치 템플릿 설정 문구가 남아 있다');
 
-        $this->assertSame('파일 고르기 434', $data['qa434-user']['settings']['screen']['choose_file'] ?? null);
-        $this->assertSame('확인 434', $data['qa434-user']['common']['ok'] ?? null);
-        $this->assertArrayNotHasKey('user', $data['qa434-user'], '매니페스트가 밝히지 않은 묶음은 싣지 않는다');
+        // 관리자 인증 경로에는 **있다** — 그 템플릿 것만, 매니페스트가 밝힌 묶음만
+        $wrapped = app(TemplateService::class)->settingsLanguageData('qa434-user', 'ko');
+        $this->assertTrue($wrapped['success']);
+        $this->assertSame('파일 고르기 434', $wrapped['data']['qa434-user']['settings']['screen']['choose_file'] ?? null);
+        $this->assertSame('확인 434', $wrapped['data']['qa434-user']['common']['ok'] ?? null);
+        $this->assertArrayNotHasKey('user', $wrapped['data']['qa434-user'], '매니페스트가 밝히지 않은 묶음은 싣지 않는다');
+        $this->assertSame(['qa434-user'], array_keys($wrapped['data']), '다른 템플릿 문구는 섞이지 않는다');
 
         $userData = app(TemplateService::class)->getLanguageDataWithModules('qa434-user', 'ko', includeInactive: true)['data'];
         $this->assertArrayNotHasKey('qa434-user', $userData, '사용자 템플릿 응답·꺼진 템플릿 조회에는 감싸 싣지 않는다');
@@ -578,14 +590,14 @@ class TemplateSettingsLayoutRegistrationTest extends TestCase
         $manager->registerSettingsLayoutsForAllInstalled('qa434-host');
         $favicon = $this->makeFaviconAttachment('template_settings.qa434-user.branding.favicon');
         app(TemplateSettingsService::class)->save('qa434-user', ['branding' => ['favicon' => [$favicon->id]]]);
-        $settingsFile = \App\Support\ExtensionStoragePath::template('qa434-user', 'settings').'/branding.json';
+        $settingsFile = ExtensionStoragePath::template('qa434-user', 'settings').'/branding.json';
         $this->assertFileExists($settingsFile);
 
         $this->assertTrue($manager->uninstallTemplate('qa434-user', deleteData: false));
 
         $this->assertFalse(TemplateLayout::where('template_id', $host->id)->where('name', 'qa434-user.template_settings')->exists());
         $this->assertFileExists($settingsFile, '설정 파일은 남는다');
-        $this->assertNotNull(\App\Models\Attachment::find($favicon->id), '설정 첨부는 남는다');
+        $this->assertNotNull(Attachment::find($favicon->id), '설정 첨부는 남는다');
     }
 
     /**
@@ -662,7 +674,7 @@ class TemplateSettingsLayoutRegistrationTest extends TestCase
         $content['meta']['title'] = '운영자 제목';
         $row->content = $content;
         $row->save();
-        $this->assertTrue(app(\App\Extension\Layout\LayoutRowSynchronizer::class)->isOperatorModified($row->fresh()), '전제 — 운영자 수정본으로 판정된다');
+        $this->assertTrue(app(LayoutRowSynchronizer::class)->isOperatorModified($row->fresh()), '전제 — 운영자 수정본으로 판정된다');
 
         // 새 판은 운영자가 건드리지 않은 칸(클래스)을 바꾼다
         $this->stageBundledVersion('qa434-user', function (string $bundled) {

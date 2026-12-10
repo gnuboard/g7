@@ -1,0 +1,46 @@
+<partial description="새글 모음 일괄 삭제 확인 모달" editor_label="$t:sirsoft-board.admin.new.modals.bulk_delete_editor_label">
+  <!-- 선택 삭제 확인 — 고른 집계 행 id 를 목록에서 되찾아 `{type, board, id}` 로 바꿔 보낸다. 집계 행 id 는 목록 전체에서 하나뿐이지만, 서버는 무엇을(글/댓글) 어느 게시판에서 지울지 알아야 한다. -->
+  <modal data-type="composite" data-ref="admin_new_bulk_delete_modal" data-testid="admin-new-bulk-delete-modal" title="$t:sirsoft-board.admin.new.modals.bulk_delete_title" size="sm">
+    <div class="board:py-2">
+      <p class="board-text-body">$t:sirsoft-board.admin.new.modals.bulk_delete_confirm|count={{(_global.selectedIds || []).length}}</p>
+      <!-- 글을 지우면 그 글의 댓글·첨부·답글까지 함께 지워진다는 안내 — 기존 단건·일괄 삭제와 같은 연쇄다 -->
+      <p class="board-text-tertiary board:mt-2">$t:sirsoft-board.admin.new.modals.bulk_delete_notice</p>
+    </div>
+    <footer>
+      <button type="button" class="board-btn board-btn-secondary">
+        <on type="click">
+          <close-modal/>
+        </on>
+        <span>$t:common.cancel</span>
+      </button>
+      <button type="button" data-ref="admin_new_bulk_delete_confirm" data-testid="admin-new-bulk-delete-confirm" class="board:px-4 board:py-2 board:bg-red-600 board:dark:bg-red-700 board:text-white board:rounded-lg board:hover:bg-red-700 board:dark:hover:bg-red-800 board:disabled:opacity-50 board:disabled:cursor-not-allowed" disabled="{{_global.newDeleteLoading}}">
+        <on type="click">
+          <!-- 확인 버튼을 먼저 잠근다 — 응답이 늦는 사이 두 번 눌리면 같은 삭제가 겹친다. 단추 비활성은 다시 그려진 뒤에야 듣기 때문에(더블클릭의 두 번째 클릭이 먼저 닿는다) 실행 자체도 진행 표식으로 막는다. 진입 액션에 디바운스는 걸지 않는다 — 엔진이 디바운스 없는 액션([취소]) 앞에서 대기 중인 디바운스를 즉시 실행해, 지연 안에 취소를 누르면 삭제가 나간다. 알려진 한계: 단추 비활성과 이 `if` 는 그려질 때 값을 보므로 다시 그려지기 전의 더블클릭 둘째 누름은 막지 못한다(서버가 이미 지운 대상을 건너뛰어 손상은 없다). -->
+          <sequence if="{{!_global.newDeleteLoading}}">
+            <set-state target="global" :newDeleteLoading="true"/>
+            <!-- 본문의 선택 id 를 목록 행과 맞춰 `{type, board, id}` 로 푼다. 누산기에 멤버 대입을 쓰지 않고
+                 map 으로만 구성한다 — 표현식 평가기가 멤버 대입을 거부하면 식 전체가 평가되지 않아 본문이
+                 원문 문자열로 전송되고, 오류도 경고도 남지 않는다. -->
+            <api-call :auth_required="true" target="/api/modules/sirsoft-board/admin/new/bulk" method="DELETE">
+              <success>
+                <set-state target="global" :newDeleteLoading="false" :selectedIds="[]"/>
+                <close-modal/>
+                <toast type="success" message="{{response.message}}"/>
+                <!-- 건너뜀이 있으면 사유별 건수를 함께 알린다 — 「2건을 지웠습니다. 건너뜀 1건」처럼 운영자가 결과를 읽을 수 있어야 한다 -->
+                <toast if="{{(response.data?.skipped ?? []).length > 0}}" type="warning" message="{{$t('sirsoft-board.admin.new.modals.bulk_delete_skipped', { count: (response.data?.skipped ?? []).length, reasons: (response.data?.skipped ?? []).map(s => s.reason_label).filter((v, i, a) => a.indexOf(v) === i).join(', ') })}}"/>
+                <refetch-data-source dataSourceId="adminNewList"/>
+              </success>
+              <fail>
+                <!-- 실패하면 선택을 그대로 둔다 — 다시 누르면 되는 상태가 자연스럽다 -->
+                <set-state target="global" :newDeleteLoading="false"/>
+                <toast type="error" message="{{error.message}}"/>
+              </fail>
+              <body items="{{(_global.selectedIds || []).map(id => (adminNewList?.data?.data ?? []).find(r => r.id === id)).filter(r => r).map(r => ({type: r.type, board: r.board_slug, id: r.target_id}))}}"/>
+            </api-call>
+          </sequence>
+        </on>
+        <span>$t:sirsoft-board.admin.new.actions.bulk_delete_confirm</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

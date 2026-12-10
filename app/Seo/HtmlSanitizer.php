@@ -103,22 +103,34 @@ class HtmlSanitizer
      * srcset 은 그대로). `sizes` 는 srcset 을 넣을 때, `loading="lazy"`·`decoding="async"` 는 작성자가 적지 않았을 때만 넣는다.
      * 외부·정적(`/storage/…`)·`data:` 이미지는 그대로다. 저장된 HTML 은 바꾸지 않는다(렌더 시점 변환).
      *
+     * `$ugcLinks` 가 참이면(회원이 쓴 본문 — 게시판 글·리뷰) 모든 `<a href>` 의 rel 을 다시 정한다(일반 화면 HtmlContent 의
+     * `ugcLinks` 와 같은 규칙): 다른 호스트의 http(s) 링크는 작성자 rel 을 덮어 `noopener noreferrer nofollow ugc`, 같은 사이트·상대
+     * 주소는 작성자 rel 을 지우되 `target="_blank"` 면 `noopener noreferrer`. 운영자가 쓴 본문(페이지·상품 상세)은 끈 채로 둔다.
+     *
      * @param  string  $html  정화할 HTML
      * @param  string|null  $imageSizes  본문 이미지 `sizes` (비면 기본값)
+     * @param  bool  $ugcLinks  회원 작성 본문 링크 rel 규칙 적용 여부
      * @return string 정화된 HTML
      */
-    public function sanitizeContent(string $html, ?string $imageSizes = null): string
+    public function sanitizeContent(string $html, ?string $imageSizes = null, bool $ugcLinks = false): string
     {
         $this->contentImageSizes = is_string($imageSizes) && trim($imageSizes) !== ''
             ? trim($imageSizes)
             : self::DEFAULT_IMAGE_SIZES;
+        $this->ugcLinks = $ugcLinks;
 
         try {
             return $this->sanitize($html);
         } finally {
             $this->contentImageSizes = null;
+            $this->ugcLinks = false;
         }
     }
+
+    /**
+     * 이번 정화가 회원 작성 본문 링크 rel 규칙을 적용하는지 (sanitizeContent 의 ugcLinks)
+     */
+    private bool $ugcLinks = false;
 
     /**
      * 이번 정화에서 코어 「본문 콘텐츠」 규칙이 켠 후보 태그(그림 캡션·업로드 동영상·오디오·외부 영상) — 제거·언랩 목록에서 뺀다.
@@ -308,6 +320,12 @@ class HtmlSanitizer
             $this->applyContentImage($element, $this->contentImageSizes);
         }
 
+        if (strtolower($element->tagName) === 'a' && $this->ugcLinks && $element->hasAttribute('href')) {
+            $this->applyUgcLinkRel($element);
+
+            return;
+        }
+
         // 외부 링크에 rel 보강 (일반 화면의 HtmlContent 후처리와 동일)
         if (strtolower($element->tagName) === 'a' && ! $element->hasAttribute('rel')) {
             $href = $element->getAttribute('href');
@@ -315,6 +333,84 @@ class HtmlSanitizer
                 $element->setAttribute('rel', 'noopener noreferrer');
             }
         }
+    }
+
+    /**
+     * 회원 작성 본문 링크의 rel 을 다시 정합니다 (작성자가 적은 rel 은 따르지 않는다 — `rel="opener"` 우회 차단).
+     *
+     * @param  \DOMElement  $element  `<a href>` 요소
+     * @return void 반환값 없음
+     */
+    private function applyUgcLinkRel(\DOMElement $element): void
+    {
+        if ($this->isExternalHttpLink($element->getAttribute('href'))) {
+            $element->setAttribute('rel', 'noopener noreferrer nofollow ugc');
+
+            return;
+        }
+
+        if (strtolower($element->getAttribute('target')) === '_blank') {
+            $element->setAttribute('rel', 'noopener noreferrer');
+
+            return;
+        }
+
+        $element->removeAttribute('rel');
+    }
+
+    /**
+     * 링크가 이 사이트가 아닌 호스트의 http(s) 주소인지 — 브라우저가 실제로 여는 주소 기준으로 판정합니다.
+     *
+     * 일반 화면 HtmlContent 는 `new URL(href, location.href)` 로 풀어 `host`(포트 포함)를 비교한다. 같은 결과를 내려고
+     * 브라우저처럼(WHATWG URL) 앞뒤의 C0 제어문자·공백(U+0000~U+0020)을 지우고 안쪽 탭·줄바꿈을 빼며, http(s) 계열 주소의
+     * 역슬래시를 슬래시로 읽고(`/\evil.example`), 스킴 없는 `//host` 는 사이트 스킴으로 연다. 호스트는 포트까지 비교한다
+     * (기본 포트는 생략한 것과 같다).
+     *
+     * 「같은 사이트」의 기준은 `config('app.url')` 의 호스트다 — 일반 화면은 접속한 주소의 host 를 쓰므로, 사이트가
+     * app.url 과 다른 host(www 유무 등)로도 열리면 그 host 의 절대 링크에는 봇 화면에서만 `nofollow ugc` 가 붙는다
+     * (검색엔진에는 정식 주소 기준이 맞고, 안전한 쪽으로만 틀린다).
+     *
+     * @param  string  $href  `href` 속성 값
+     * @return bool 다른 호스트의 http(s) 주소면 true
+     */
+    private function isExternalHttpLink(string $href): bool
+    {
+        $href = str_replace(["\t", "\n", "\r"], '', trim($href, "\x00..\x20"));
+        $site = parse_url((string) config('app.url')) ?: [];
+        $siteScheme = strtolower((string) ($site['scheme'] ?? 'https'));
+
+        $scheme = preg_match('/^([a-z][a-z0-9+.\-]*):/i', $href, $m) ? strtolower($m[1]) : null;
+        if ($scheme !== null && ! in_array($scheme, ['http', 'https'], true)) {
+            return false; // mailto:·tel:·javascript: 등 — 다른 호스트로 여는 주소가 아니다
+        }
+
+        $rest = $scheme !== null ? substr($href, strlen($scheme) + 1) : $href;
+        $rest = str_replace('\\', '/', $rest);
+
+        // 사이트와 다른 스킴이면 브라우저는 슬래시 개수와 무관하게 뒤를 호스트로 읽는다(`https:evil.example` → evil.example).
+        if ($scheme !== null && $scheme !== $siteScheme) {
+            $rest = '//'.ltrim($rest, '/');
+        }
+
+        // 그 밖에는 `//host` 만 권한부를 가진다. 같은 스킴의 `https:evil.example` 처럼 슬래시가 없으면 같은 사이트 상대 주소다.
+        if (! str_starts_with($rest, '//')) {
+            return false;
+        }
+
+        $url = parse_url(($scheme ?? $siteScheme).':'.$rest);
+        if ($url === false || ! isset($url['host']) || $url['host'] === '') {
+            return true; // 권한부는 있는데 호스트를 못 읽으면 안전한 쪽(외부)으로 본다
+        }
+
+        $authority = static function (array $u, string $fallbackScheme): string {
+            $sch = strtolower((string) ($u['scheme'] ?? $fallbackScheme));
+            $port = $u['port'] ?? null;
+            $default = $sch === 'http' ? 80 : 443;
+
+            return strtolower(rtrim((string) $u['host'], '.')).($port !== null && (int) $port !== $default ? ':'.$port : '');
+        };
+
+        return ! isset($site['host']) || $authority($url, $siteScheme) !== $authority($site, $siteScheme);
     }
 
     /**

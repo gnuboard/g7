@@ -1,5 +1,5 @@
 {
-    "comment": "최근 글 카드 — 게시판을 가리지 않고 새로 올라온 순서 다섯 건이다. 게시판 모듈이 꺼져 있으면 카드째 숨긴다.",
+    "comment": "최근 글 카드 — 게시판을 가리지 않고 새로 올라온 순서 다섯 건이다. 게시판 모듈이 꺼져 있으면 카드째 숨긴다.\n     목록 자체는 게시판 모듈의 최신글 위젯(`sirsoft-board.LatestPosts`)이 그린다 — 홈이 손으로 짠 행을 쓰던 자리를\n     그 위젯으로 갈아끼웠다(제품 결정 2026-12-04). 같은 블록을 운영자가 편집기 팔레트에서 다른 화면에도 놓을 수 있고,\n     썸네일·게시판별 묶기 같은 형태 전환이 속성 패널에서 되므로 홈만 따로 고칠 일이 없어진다.\n     카드 제목과 「더보기」는 템플릿 몫이라 여기 남는다 — 위젯은 목록만 그린다.",
     "meta": {
         "is_partial": true,
         "description": "최근 게시글 카드"
@@ -41,6 +41,7 @@
                     ]
                 },
                 {
+                    "comment": "[더보기] 는 새글 모음으로 간다 — 이 카드는 「새로 올라온 순서」를 보이는데 종전 링크는 인기글(조회·반응 순)로 가, 더 보려고 누른 사람이 다른 정렬의 목록을 받았다.",
                     "type": "basic",
                     "name": "A",
                     "actions": [
@@ -50,7 +51,7 @@
                         }
                     ],
                     "props": {
-                        "href": "/boards/popular",
+                        "href": "/boards/new",
                         "className": "text-sm text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
                     },
                     "children": [
@@ -72,167 +73,27 @@
             ]
         },
         {
-            "type": "basic",
-            "name": "Div",
-            "if": "{{recent_posts.data && recent_posts.data.length > 0}}",
-            "iteration": {
-                "source": "{{recent_posts.data ?? []}}",
-                "item_var": "post"
-            },
+            "comment": "홈이 이미 받아 둔 `recent_posts` 를 그대로 쓴다 — 위젯이 만드는 `latest_posts` 소스를 따로 두면 같은 주소를 두 번 부른다.\n         글이 0건이면 위젯이 자기 빈 문구를 그리고, 모듈이 꺼지면 위 가드가 카드째 숨긴다(「0건」과 「꺼짐」이 갈린다).\n         받는 중(`recent_posts === undefined`)은 그 둘과 또 다르다 — 위젯에 넘겨 빈 문구를 늦춘다.\n         넘기지 않으면 목록이 닿기 전까지 「아직 글이 없습니다」가 먼저 떠서 글이 있는 사이트가 빈 게시판처럼 보인다.",
+            "id": "home_latest_posts",
+            "type": "composite",
+            "name": "sirsoft-board.LatestPosts",
             "props": {
-                "className": "space-y-2 mb-1"
-            },
-            "children": [
-                {
-                    "type": "basic",
-                    "name": "A",
-                    "actions": [
-                        {
-                            "type": "click",
-                            "handler": "navigate"
-                        }
-                    ],
-                    "props": {
-                        "href": "/board/{{post.board_slug}}/{{post.id}}",
-                        "className": "block w-full text-left hover:bg-gray-50 dark:hover:bg-gray-700/50 rounded-lg py-2 transition-colors cursor-pointer"
-                    },
-                    "children": [
-                        {
-                            "type": "basic",
-                            "name": "Div",
-                            "props": {
-                                "className": "flex items-center justify-between gap-2 text-xs"
-                            },
-                            "children": [
-                                {
-                                    "type": "basic",
-                                    "name": "Div",
-                                    "props": {
-                                        "className": "flex items-center gap-2 flex-1 min-w-0"
-                                    },
-                                    "children": [
-                                        {
-                                            "type": "basic",
-                                            "name": "Span",
-                                            "props": {
-                                                "className": "text-blue-600 dark:text-blue-400 shrink-0 truncate max-w-32"
-                                            },
-                                            "text": "{{post.board_name}}"
-                                        },
-                                        {
-                                            "type": "basic",
-                                            "name": "Icon",
-                                            "if": "{{post.is_secret}}",
-                                            "props": {
-                                                "name": "lock",
-                                                "className": "text-sm text-muted shrink-0"
-                                            }
-                                        },
-                                        {
-                                            "type": "basic",
-                                            "name": "Span",
-                                            "props": {
-                                                "className": "min-w-0 wrap-anywhere text-sm font-medium text-gray-900 dark:text-white text-left line-clamp-1"
-                                            },
-                                            "text": "{{post.title}}"
-                                        },
-                                        {
-                                            "comment": "확장 자리 — 확장이 글마다 배지를 붙인다(공개 #149). 조각은 extensionPointProps.postId 등으로 이 행의 글을 읽는다",
-                                            "id": "ext_board_post_row_badges_home_recent_{{post.id}}",
-                                            "type": "extension_point",
-                                            "name": "board_post_row_badges",
-                                            "props": {
-                                                "className": "contents",
-                                                "data-extension-point": "board_post_row_badges",
-                                                "post": "{{post}}",
-                                                "postId": "{{post.id}}",
-                                                "boardSlug": "{{post.board_slug}}",
-                                                "context": "home_recent"
-                                            }
-                                        },
-                                        {
-                                            "type": "basic",
-                                            "name": "Span",
-                                            "if": "{{post.is_new}}",
-                                            "props": {
-                                                "className": "px-1.5 py-0.5 text-xs bg-red-600 dark:bg-red-600 text-white rounded shrink-0"
-                                            },
-                                            "text": "N"
-                                        },
-                                        {
-                                            "type": "basic",
-                                            "name": "Span",
-                                            "if": "{{post.comment_count > 0}}",
-                                            "props": {
-                                                "className": "text-xs font-medium text-blue-600 dark:text-blue-400 shrink-0"
-                                            },
-                                            "text": "[{{post.comment_count}}]"
-                                        },
-                                        {
-                                            "type": "basic",
-                                            "name": "Span",
-                                            "if": "{{(post.reaction_total ?? 0) > 0}}",
-                                            "props": {
-                                                "className": "text-rose-700 dark:text-rose-300 text-xs font-medium shrink-0 inline-flex items-center gap-0.5"
-                                            },
-                                            "children": [
-                                                {
-                                                    "type": "basic",
-                                                    "name": "Icon",
-                                                    "props": {
-                                                        "name": "fa-solid fa-thumbs-up",
-                                                        "className": "text-xs"
-                                                    }
-                                                },
-                                                {
-                                                    "type": "basic",
-                                                    "name": "Span",
-                                                    "text": "{{post.reaction_total}}"
-                                                }
-                                            ]
-                                        }
-                                    ]
-                                },
-                                {
-                                    "type": "basic",
-                                    "name": "Span",
-                                    "props": {
-                                        "className": "text-xs text-muted shrink-0",
-                                        "title": "{{post.created_at ?? ''}}"
-                                    },
-                                    "text": "{{post.created_at_formatted ?? ''}}"
-                                }
-                            ]
-                        }
-                    ]
+                "posts": "{{raw:recent_posts.data ?? []}}",
+                "loading": "{{recent_posts === undefined}}",
+                "view": "thumbnail",
+                "grouped": false,
+                "titleLength": 0,
+                "showBoardName": true,
+                "showDate": true,
+                "showCommentCount": true,
+                "emptyText": "$t:sirsoft-board.latest_posts.empty",
+                "className": "flex-grow",
+                "labels": {
+                    "new": "$t:sirsoft-board.latest_posts.badge_new",
+                    "secret": "$t:sirsoft-board.latest_posts.secret",
+                    "comments": "$t:sirsoft-board.latest_posts.comments"
                 }
-            ]
-        },
-        {
-            "type": "basic",
-            "name": "Div",
-            "if": "{{recent_posts !== undefined && (!recent_posts.data || recent_posts.data.length === 0)}}",
-            "props": {
-                "className": "text-center py-8 text-gray-800 dark:text-gray-300 flex-grow flex flex-col items-center justify-center"
-            },
-            "children": [
-                {
-                    "type": "basic",
-                    "name": "Icon",
-                    "props": {
-                        "name": "inbox",
-                        "className": "text-[2rem] mx-auto mb-2 opacity-50"
-                    }
-                },
-                {
-                    "type": "basic",
-                    "name": "P",
-                    "props": {
-                        "className": "text-sm"
-                    },
-                    "text": "$t:home.no_posts"
-                }
-            ]
+            }
         }
     ]
 }

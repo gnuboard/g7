@@ -103,6 +103,10 @@ return [
             'name' => ['ko' => '공지 등록', 'en' => 'Create Notice Posts'],
             'description' => ['ko' => '게시글을 공지로 등록/해제', 'en' => 'Set and unset posts as notice'],
         ],
+        'posts.write-link' => [
+            'name' => ['ko' => '링크 입력', 'en' => 'Add Links'],
+            'description' => ['ko' => '게시글에 링크 입력 (게시판의 링크 사용이 켜졌을 때)', 'en' => 'Add links to posts (when the board uses links)'],
+        ],
         'comments.read' => [
             'name' => ['ko' => '댓글 조회', 'en' => 'View Comments'],
             'description' => ['ko' => '댓글 목록 조회', 'en' => 'View comment list'],
@@ -167,6 +171,14 @@ return [
         // 신규 게시글 NEW 배지 표시 기간 (시간 단위, 0 = 표시 안 함)
         'new_display_hours_min' => 0,
         'new_display_hours_max' => 720,
+        'new_retention_days_min' => 0,
+        'new_retention_days_max' => 3650,
+        'rss_item_count_min' => 1,
+        'rss_item_count_max' => 100,
+        'rss_cache_ttl_min' => 0,
+        'rss_cache_ttl_max' => 86400,
+        'rss_feed_limit_total_min' => 1,
+        'rss_feed_limit_total_max' => 200,
 
         // 답글 깊이 제한
         'max_reply_depth_min' => 1,
@@ -207,6 +219,21 @@ return [
         'report_cooldown_seconds_max' => 3600,
         'view_count_cache_ttl_min' => 60,
         'view_count_cache_ttl_max' => 604800,
+
+        // 글 링크 개수
+        'link_count_min' => 1,
+        'link_count_max' => 5,
+
+        // 링크 클릭·다운로드 중복 방지 시간 (분)
+        'link_download_dedupe_minutes_min' => 1,
+        'link_download_dedupe_minutes_max' => 1440,
+
+        // 게시판 양식 개수 상한
+        'post_template_max' => 20,
+
+        // 댓글 수 기준 글 수정·삭제 잠금 임계값 (0 = 제한 없음)
+        'comment_lock_count_min' => 0,
+        'comment_lock_count_max' => 1000,
     ],
 
     /*

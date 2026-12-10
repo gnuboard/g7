@@ -1,0 +1,347 @@
+{
+    "comment": "광고 메일 수신거부 확인 화면 — 메일 본문의 링크(/unsubscribe?u=…&c=…&sig=…)를 열면 이 화면이 뜬다. 여는 것만으로는 아무것도 바꾸지 않는다(메일 보안 스캐너가 링크를 미리 열어도 철회되지 않게).\n     [수신거부] 버튼을 눌러야 마케팅 플러그인 API 로 이메일 수신 동의를 철회한다. 상태는 넷이다: confirm(기본) / done(철회함) / already(이미 거부한 상태) / invalid(잘못된 링크 403·422 또는 쿼리 누락).\n     429(요청이 잦음)는 토스트만 띄우고 confirm 을 유지한다. 라우트는 마케팅 플러그인이 켜져 있을 때만 열린다(routes.json requires). 검색봇 대상이 아니다.",
+    "version": "1.0.0",
+    "layout_name": "auth/unsubscribe",
+    "extends": "_user_base",
+    "meta": {
+        "title": "$t:auth.unsubscribe.page_title",
+        "seo": {
+            "enabled": false
+        }
+    },
+    "initLocal": {
+        "state": "confirm",
+        "isSubmitting": false
+    },
+    "init_actions": [
+        {
+            "comment": "회원 식별값, 채널, 서명 중 하나라도 빠진 주소는 처리할 수 없다 — 요청 없이 바로 invalid 로 둔다.",
+            "handler": "setState",
+            "params": {
+                "target": "local",
+                "state": "{{query.u && query.c && query.sig ? 'confirm' : 'invalid'}}"
+            }
+        }
+    ],
+    "slots": {
+        "content": [
+            {
+                "type": "basic",
+                "name": "Div",
+                "props": {
+                    "className": "min-h-[60vh] flex items-center justify-center py-12 px-4"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Div",
+                        "responsive": {
+                            "portable": {
+                                "classMerge": "p-6"
+                            }
+                        },
+                        "props": {
+                            "data-testid": "unsubscribe-card",
+                            "className": "w-full max-w-md bg-white dark:bg-gray-800 rounded-lg shadow-md p-8 text-center",
+                            "role": "status",
+                            "aria-live": "polite"
+                        },
+                        "children": [
+                            {
+                                "comment": "confirm — 사이트 이름과 [수신거부] 버튼. 요청 중에는 버튼을 잠가 두 번 보내지 않는다.",
+                                "type": "basic",
+                                "name": "Div",
+                                "if": "{{_local.state === 'confirm'}}",
+                                "props": {
+                                    "data-testid": "unsubscribe-state-confirm"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "props": {
+                                            "className": "inline-flex items-center justify-center w-16 h-16 bg-primary-100 dark:bg-primary-900/40 rounded-full mb-4"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Icon",
+                                                "props": {
+                                                    "name": "fas fa-envelope",
+                                                    "className": "text-3xl text-primary-600 dark:text-primary-400"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "H1",
+                                        "props": {
+                                            "className": "text-2xl font-bold text-gray-900 dark:text-white mb-2"
+                                        },
+                                        "text": "$t:auth.unsubscribe.title"
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "P",
+                                        "props": {
+                                            "className": "text-sm text-gray-600 dark:text-gray-400 mb-6 break-words"
+                                        },
+                                        "text": "{{$t('auth.unsubscribe.confirm_body', { site: _global.settings?.general?.site_name ?? $t('user.base_layout_title') })}}"
+                                    },
+                                    {
+                                        "comment": "철회 요청 — 본문의 u, c, sig 는 주소의 쿼리를 그대로 싣는다. 응답 already 로 done / already 를 가른다.",
+                                        "type": "basic",
+                                        "name": "Button",
+                                        "actions": [
+                                            {
+                                                "type": "click",
+                                                "handler": "sequence",
+                                                "actions": [
+                                                    {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "local",
+                                                            "isSubmitting": true
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "apiCall",
+                                                        "target": "/api/plugins/sirsoft-marketing/unsubscribe",
+                                                        "params": {
+                                                            "method": "POST",
+                                                            "body": {
+                                                                "u": "{{query.u ?? ''}}",
+                                                                "c": "{{query.c ?? ''}}",
+                                                                "sig": "{{query.sig ?? ''}}"
+                                                            }
+                                                        },
+                                                        "onSuccess": {
+                                                            "handler": "setState",
+                                                            "params": {
+                                                                "target": "local",
+                                                                "isSubmitting": false,
+                                                                "state": "{{response.data?.already === true ? 'already' : 'done'}}"
+                                                            }
+                                                        },
+                                                        "onError": [
+                                                            {
+                                                                "comment": "429 는 다시 시도할 수 있으므로 confirm 을 유지하고 토스트만, 그 밖(403 잘못된 링크, 422)은 invalid",
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "local",
+                                                                    "isSubmitting": false,
+                                                                    "state": "{{error.status === 429 ? 'confirm' : 'invalid'}}"
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "toast",
+                                                                "if": "{{error.status === 429}}",
+                                                                "params": {
+                                                                    "type": "warning",
+                                                                    "message": "$t:auth.unsubscribe.too_many_requests"
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "suppress"
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "props": {
+                                            "type": "button",
+                                            "data-testid": "unsubscribe-submit",
+                                            "className": "w-full py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2",
+                                            "disabled": "{{_local.isSubmitting ?? false}}"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "if": "{{_local.isSubmitting}}",
+                                                "props": {
+                                                    "className": "w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"
+                                                }
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "text": "$t:auth.unsubscribe.submit"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "comment": "done — 이번에 철회했다. 다시 받는 길(로그인 뒤 내 정보 수정)을 안내한다.",
+                                "type": "basic",
+                                "name": "Div",
+                                "if": "{{_local.state === 'done'}}",
+                                "props": {
+                                    "data-testid": "unsubscribe-state-done"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "props": {
+                                            "className": "inline-flex items-center justify-center w-16 h-16 bg-green-100 dark:bg-green-900/40 rounded-full mb-4"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Icon",
+                                                "props": {
+                                                    "name": "fas fa-check",
+                                                    "className": "text-3xl text-green-700 dark:text-green-400"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "H1",
+                                        "props": {
+                                            "className": "text-2xl font-bold text-gray-900 dark:text-white mb-2"
+                                        },
+                                        "text": "$t:auth.unsubscribe.done_title"
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "P",
+                                        "props": {
+                                            "className": "text-sm text-gray-600 dark:text-gray-400 mb-6 break-words"
+                                        },
+                                        "text": "$t:auth.unsubscribe.done_body"
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "A",
+                                        "actions": [
+                                            {
+                                                "type": "click",
+                                                "handler": "navigate"
+                                            }
+                                        ],
+                                        "props": {
+                                            "href": "/mypage/profile/edit",
+                                            "data-testid": "unsubscribe-mypage-link",
+                                            "className": "inline-flex w-full items-center justify-center py-3 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors font-medium cursor-pointer"
+                                        },
+                                        "text": "$t:auth.unsubscribe.to_mypage"
+                                    }
+                                ]
+                            },
+                            {
+                                "comment": "already — 이미 거부한 상태다. 같은 안내 링크.",
+                                "type": "basic",
+                                "name": "Div",
+                                "if": "{{_local.state === 'already'}}",
+                                "props": {
+                                    "data-testid": "unsubscribe-state-already"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "props": {
+                                            "className": "inline-flex items-center justify-center w-16 h-16 bg-blue-100 dark:bg-blue-900/40 rounded-full mb-4"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Icon",
+                                                "props": {
+                                                    "name": "fas fa-circle-info",
+                                                    "className": "text-3xl text-blue-600 dark:text-blue-400"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "H1",
+                                        "props": {
+                                            "className": "text-2xl font-bold text-gray-900 dark:text-white mb-6"
+                                        },
+                                        "text": "$t:auth.unsubscribe.already_title"
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "A",
+                                        "actions": [
+                                            {
+                                                "type": "click",
+                                                "handler": "navigate"
+                                            }
+                                        ],
+                                        "props": {
+                                            "href": "/mypage/profile/edit",
+                                            "data-testid": "unsubscribe-mypage-link",
+                                            "className": "inline-flex w-full items-center justify-center py-3 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors font-medium cursor-pointer"
+                                        },
+                                        "text": "$t:auth.unsubscribe.to_mypage"
+                                    }
+                                ]
+                            },
+                            {
+                                "comment": "invalid — 서명 불일치, 없는 회원, 탈퇴 회원, 형식 오류, 쿼리 누락이 모두 같은 문구다(회원 존재를 드러내지 않는다).",
+                                "type": "basic",
+                                "name": "Div",
+                                "if": "{{_local.state === 'invalid'}}",
+                                "props": {
+                                    "data-testid": "unsubscribe-state-invalid"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "props": {
+                                            "className": "inline-flex items-center justify-center w-16 h-16 bg-red-100 dark:bg-red-900/40 rounded-full mb-4"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Icon",
+                                                "props": {
+                                                    "name": "fas fa-circle-exclamation",
+                                                    "className": "text-3xl text-red-600 dark:text-red-400"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "H1",
+                                        "props": {
+                                            "className": "text-2xl font-bold text-gray-900 dark:text-white mb-6"
+                                        },
+                                        "text": "$t:auth.unsubscribe.invalid_title"
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "A",
+                                        "actions": [
+                                            {
+                                                "type": "click",
+                                                "handler": "navigate"
+                                            }
+                                        ],
+                                        "props": {
+                                            "href": "/",
+                                            "data-testid": "unsubscribe-home-link",
+                                            "className": "inline-flex w-full items-center justify-center py-3 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors font-medium cursor-pointer"
+                                        },
+                                        "text": "$t:auth.unsubscribe.to_home"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+}

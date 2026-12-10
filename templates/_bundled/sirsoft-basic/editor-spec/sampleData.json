@@ -1,6 +1,396 @@
 {
   "comment": "sirsoft-basic 템플릿 직속 데이터소스(실제 layout data_sources ID 기준 — user/userNotifications/searchResults/profile/userProfile). 게시판/이커머스/페이지 도메인 데이터는 각 모듈 editor-spec 이 SSoT, 본 블록은 모듈 미설치 시 폴백.",
   "byDataSourceId": {
+    "popular_searches": {
+      "data": [
+        {
+          "keyword": "그누보드",
+          "count": 128
+        },
+        {
+          "keyword": "레이아웃 편집기",
+          "count": 96
+        },
+        {
+          "keyword": "게시판 스킨",
+          "count": 74
+        },
+        {
+          "keyword": "결제 연동",
+          "count": 51
+        },
+        {
+          "keyword": "회원가입",
+          "count": 33
+        }
+      ]
+    },
+    "popular_searches_2": {
+      "data": [
+        {
+          "keyword": "그누보드",
+          "count": 128
+        },
+        {
+          "keyword": "레이아웃 편집기",
+          "count": 96
+        },
+        {
+          "keyword": "게시판 스킨",
+          "count": 74
+        },
+        {
+          "keyword": "결제 연동",
+          "count": 51
+        },
+        {
+          "keyword": "회원가입",
+          "count": 33
+        }
+      ]
+    },
+    "popular_searches_3": {
+      "data": [
+        {
+          "keyword": "그누보드",
+          "count": 128
+        },
+        {
+          "keyword": "레이아웃 편집기",
+          "count": 96
+        },
+        {
+          "keyword": "게시판 스킨",
+          "count": 74
+        },
+        {
+          "keyword": "결제 연동",
+          "count": 51
+        },
+        {
+          "keyword": "회원가입",
+          "count": 33
+        }
+      ]
+    },
+    "latest_posts_3": {
+      "data": [
+        {
+          "id": 101,
+          "board_slug": "free",
+          "board_name": "자유게시판",
+          "title": "표본 제목 1 — 최신글 위젯 미리보기",
+          "author_name": "홍길동",
+          "created_at": "1시간 전",
+          "comment_count": 2,
+          "is_secret": false,
+          "is_new": true,
+          "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+          "board": {
+            "slug": "free",
+            "name": "자유게시판"
+          },
+          "posts": [
+            {
+              "id": 101,
+              "board_slug": "free",
+              "board_name": "자유게시판",
+              "title": "표본 제목 1 — 최신글 위젯 미리보기",
+              "author_name": "홍길동",
+              "created_at": "1시간 전",
+              "comment_count": 2,
+              "is_secret": false,
+              "is_new": true,
+              "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E"
+            },
+            {
+              "id": 104,
+              "board_slug": "free",
+              "board_name": "자유게시판",
+              "title": "표본 제목 4",
+              "author_name": "이영희",
+              "created_at": "2시간 전",
+              "comment_count": 1,
+              "is_secret": false,
+              "is_new": false,
+              "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E"
+            }
+          ]
+        },
+        {
+          "id": 102,
+          "board_slug": "notice",
+          "board_name": "공지사항",
+          "title": "표본 제목 2",
+          "author_name": "관리자",
+          "created_at": "3시간 전",
+          "comment_count": 0,
+          "is_secret": false,
+          "is_new": false,
+          "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+          "board": {
+            "slug": "notice",
+            "name": "공지사항"
+          },
+          "posts": [
+            {
+              "id": 102,
+              "board_slug": "notice",
+              "board_name": "공지사항",
+              "title": "표본 제목 2",
+              "author_name": "관리자",
+              "created_at": "3시간 전",
+              "comment_count": 0,
+              "is_secret": false,
+              "is_new": false,
+              "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E"
+            }
+          ]
+        },
+        {
+          "id": 103,
+          "board_slug": "qna",
+          "board_name": "Q&A",
+          "title": "표본 제목 3 — 비밀글",
+          "author_name": "김철수",
+          "created_at": "어제",
+          "comment_count": 3,
+          "is_secret": true,
+          "is_new": false,
+          "thumbnail_url": null,
+          "board": {
+            "slug": "qna",
+            "name": "Q&A"
+          },
+          "posts": [
+            {
+              "id": 103,
+              "board_slug": "qna",
+              "board_name": "Q&A",
+              "title": "표본 제목 3 — 비밀글",
+              "author_name": "김철수",
+              "created_at": "어제",
+              "comment_count": 3,
+              "is_secret": true,
+              "is_new": false,
+              "thumbnail_url": null
+            }
+          ]
+        }
+      ]
+    },
+    "latest_posts_2": {
+      "data": [
+        {
+          "id": 101,
+          "board_slug": "free",
+          "board_name": "자유게시판",
+          "title": "표본 제목 1 — 최신글 위젯 미리보기",
+          "author_name": "홍길동",
+          "created_at": "1시간 전",
+          "comment_count": 2,
+          "is_secret": false,
+          "is_new": true,
+          "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+          "board": {
+            "slug": "free",
+            "name": "자유게시판"
+          },
+          "posts": [
+            {
+              "id": 101,
+              "board_slug": "free",
+              "board_name": "자유게시판",
+              "title": "표본 제목 1 — 최신글 위젯 미리보기",
+              "author_name": "홍길동",
+              "created_at": "1시간 전",
+              "comment_count": 2,
+              "is_secret": false,
+              "is_new": true,
+              "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E"
+            },
+            {
+              "id": 104,
+              "board_slug": "free",
+              "board_name": "자유게시판",
+              "title": "표본 제목 4",
+              "author_name": "이영희",
+              "created_at": "2시간 전",
+              "comment_count": 1,
+              "is_secret": false,
+              "is_new": false,
+              "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E"
+            }
+          ]
+        },
+        {
+          "id": 102,
+          "board_slug": "notice",
+          "board_name": "공지사항",
+          "title": "표본 제목 2",
+          "author_name": "관리자",
+          "created_at": "3시간 전",
+          "comment_count": 0,
+          "is_secret": false,
+          "is_new": false,
+          "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+          "board": {
+            "slug": "notice",
+            "name": "공지사항"
+          },
+          "posts": [
+            {
+              "id": 102,
+              "board_slug": "notice",
+              "board_name": "공지사항",
+              "title": "표본 제목 2",
+              "author_name": "관리자",
+              "created_at": "3시간 전",
+              "comment_count": 0,
+              "is_secret": false,
+              "is_new": false,
+              "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E"
+            }
+          ]
+        },
+        {
+          "id": 103,
+          "board_slug": "qna",
+          "board_name": "Q&A",
+          "title": "표본 제목 3 — 비밀글",
+          "author_name": "김철수",
+          "created_at": "어제",
+          "comment_count": 3,
+          "is_secret": true,
+          "is_new": false,
+          "thumbnail_url": null,
+          "board": {
+            "slug": "qna",
+            "name": "Q&A"
+          },
+          "posts": [
+            {
+              "id": 103,
+              "board_slug": "qna",
+              "board_name": "Q&A",
+              "title": "표본 제목 3 — 비밀글",
+              "author_name": "김철수",
+              "created_at": "어제",
+              "comment_count": 3,
+              "is_secret": true,
+              "is_new": false,
+              "thumbnail_url": null
+            }
+          ]
+        }
+      ]
+    },
+    "latest_posts": {
+      "data": [
+        {
+          "id": 101,
+          "board_slug": "free",
+          "board_name": "자유게시판",
+          "title": "표본 제목 1 — 최신글 위젯 미리보기",
+          "author_name": "홍길동",
+          "created_at": "1시간 전",
+          "comment_count": 2,
+          "is_secret": false,
+          "is_new": true,
+          "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+          "board": {
+            "slug": "free",
+            "name": "자유게시판"
+          },
+          "posts": [
+            {
+              "id": 101,
+              "board_slug": "free",
+              "board_name": "자유게시판",
+              "title": "표본 제목 1 — 최신글 위젯 미리보기",
+              "author_name": "홍길동",
+              "created_at": "1시간 전",
+              "comment_count": 2,
+              "is_secret": false,
+              "is_new": true,
+              "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E"
+            },
+            {
+              "id": 104,
+              "board_slug": "free",
+              "board_name": "자유게시판",
+              "title": "표본 제목 4",
+              "author_name": "이영희",
+              "created_at": "2시간 전",
+              "comment_count": 1,
+              "is_secret": false,
+              "is_new": false,
+              "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E"
+            }
+          ]
+        },
+        {
+          "id": 102,
+          "board_slug": "notice",
+          "board_name": "공지사항",
+          "title": "표본 제목 2",
+          "author_name": "관리자",
+          "created_at": "3시간 전",
+          "comment_count": 0,
+          "is_secret": false,
+          "is_new": false,
+          "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+          "board": {
+            "slug": "notice",
+            "name": "공지사항"
+          },
+          "posts": [
+            {
+              "id": 102,
+              "board_slug": "notice",
+              "board_name": "공지사항",
+              "title": "표본 제목 2",
+              "author_name": "관리자",
+              "created_at": "3시간 전",
+              "comment_count": 0,
+              "is_secret": false,
+              "is_new": false,
+              "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E"
+            }
+          ]
+        },
+        {
+          "id": 103,
+          "board_slug": "qna",
+          "board_name": "Q&A",
+          "title": "표본 제목 3 — 비밀글",
+          "author_name": "김철수",
+          "created_at": "어제",
+          "comment_count": 3,
+          "is_secret": true,
+          "is_new": false,
+          "thumbnail_url": null,
+          "board": {
+            "slug": "qna",
+            "name": "Q&A"
+          },
+          "posts": [
+            {
+              "id": 103,
+              "board_slug": "qna",
+              "board_name": "Q&A",
+              "title": "표본 제목 3 — 비밀글",
+              "author_name": "김철수",
+              "created_at": "어제",
+              "comment_count": 3,
+              "is_secret": true,
+              "is_new": false,
+              "thumbnail_url": null
+            }
+          ]
+        }
+      ]
+    },
     "couponZone": {
       "data": {
         "data": [
@@ -3774,6 +4164,18 @@
         }
       }
     },
+    "pageAvailability": {
+      "data": {
+        "items": {
+          "/page/about": true,
+          "/page/faq": true,
+          "/page/contact": true,
+          "/page/terms": true,
+          "/page/privacy": true,
+          "/page/refund": true
+        }
+      }
+    },
     "privacyContent": {
       "data": {
         "content": "<h3>1. 수집하는 개인정보 항목</h3><p>회사는 회원가입 시 이메일, 비밀번호, 닉네임을 수집합니다.</p><h3>2. 개인정보의 보유 및 이용 기간</h3><p>회원 탈퇴 시까지 보유하며, 관계 법령에 따라 일정 기간 보관 후 파기합니다.</p><h3>3. 개인정보의 제3자 제공</h3><p>회사는 이용자의 동의 없이 개인정보를 외부에 제공하지 않습니다.</p>",
@@ -3784,48 +4186,475 @@
     "registerFields": {
       "data": {
         "fields": [
-          { "key": "name", "name": "name", "type": "text", "renderer": "builtin", "owner": "core", "label": "이름", "placeholder": null, "help": null, "required": true, "readonly": false, "locked_reason": null, "deferred": false, "options": [], "constraints": {}, "default": null, "ui": {}, "parts": null, "display_value": null },
-          { "key": "nickname", "name": "nickname", "type": "text", "renderer": "builtin", "owner": "core", "label": "닉네임", "placeholder": null, "help": null, "required": false, "readonly": false, "locked_reason": null, "deferred": false, "options": [], "constraints": {}, "default": null, "ui": {}, "parts": null, "display_value": null },
-          { "key": "mobile", "name": "mobile", "type": "phone", "renderer": "builtin", "owner": "core", "label": "휴대폰", "placeholder": null, "help": null, "required": false, "readonly": false, "locked_reason": null, "deferred": false, "options": [], "constraints": {}, "default": null, "ui": {}, "parts": null, "display_value": null },
-          { "key": "phone", "name": "phone", "type": "phone", "renderer": "builtin", "owner": "core", "label": "전화번호", "placeholder": null, "help": null, "required": false, "readonly": false, "locked_reason": null, "deferred": false, "options": [], "constraints": {}, "default": null, "ui": {}, "parts": null, "display_value": null },
-          { "key": "language", "name": "language", "type": "choice", "renderer": "builtin", "owner": "core", "label": "언어", "placeholder": null, "help": null, "required": false, "readonly": false, "locked_reason": null, "deferred": false, "options": [{ "value": "ko", "label": "한국어" }, { "value": "en", "label": "English" }], "constraints": {}, "default": "ko", "ui": {}, "parts": null, "display_value": null }
+          {
+            "key": "name",
+            "name": "name",
+            "type": "text",
+            "renderer": "builtin",
+            "owner": "core",
+            "label": "이름",
+            "placeholder": null,
+            "help": null,
+            "required": true,
+            "readonly": false,
+            "locked_reason": null,
+            "deferred": false,
+            "options": [],
+            "constraints": {},
+            "default": null,
+            "ui": {},
+            "parts": null,
+            "display_value": null
+          },
+          {
+            "key": "nickname",
+            "name": "nickname",
+            "type": "text",
+            "renderer": "builtin",
+            "owner": "core",
+            "label": "닉네임",
+            "placeholder": null,
+            "help": null,
+            "required": false,
+            "readonly": false,
+            "locked_reason": null,
+            "deferred": false,
+            "options": [],
+            "constraints": {},
+            "default": null,
+            "ui": {},
+            "parts": null,
+            "display_value": null
+          },
+          {
+            "key": "mobile",
+            "name": "mobile",
+            "type": "phone",
+            "renderer": "builtin",
+            "owner": "core",
+            "label": "휴대폰",
+            "placeholder": null,
+            "help": null,
+            "required": false,
+            "readonly": false,
+            "locked_reason": null,
+            "deferred": false,
+            "options": [],
+            "constraints": {},
+            "default": null,
+            "ui": {},
+            "parts": null,
+            "display_value": null
+          },
+          {
+            "key": "phone",
+            "name": "phone",
+            "type": "phone",
+            "renderer": "builtin",
+            "owner": "core",
+            "label": "전화번호",
+            "placeholder": null,
+            "help": null,
+            "required": false,
+            "readonly": false,
+            "locked_reason": null,
+            "deferred": false,
+            "options": [],
+            "constraints": {},
+            "default": null,
+            "ui": {},
+            "parts": null,
+            "display_value": null
+          },
+          {
+            "key": "language",
+            "name": "language",
+            "type": "choice",
+            "renderer": "builtin",
+            "owner": "core",
+            "label": "언어",
+            "placeholder": null,
+            "help": null,
+            "required": false,
+            "readonly": false,
+            "locked_reason": null,
+            "deferred": false,
+            "options": [
+              {
+                "value": "ko",
+                "label": "한국어"
+              },
+              {
+                "value": "en",
+                "label": "English"
+              }
+            ],
+            "constraints": {},
+            "default": "ko",
+            "ui": {},
+            "parts": null,
+            "display_value": null
+          }
         ],
         "fields_version": "sample",
         "display_name": {
-          "can_choose": true, "value": null, "value_unavailable": false, "unavailable_kind": null,
-          "default_kind": "name", "default_kind_label": "이름", "effective_kind": "name", "current": null,
+          "can_choose": true,
+          "value": null,
+          "value_unavailable": false,
+          "unavailable_kind": null,
+          "default_kind": "name",
+          "default_kind_label": "이름",
+          "effective_kind": "name",
+          "current": null,
           "options": [
-            { "value": "name", "label": "이름", "preview": "홍길동", "requires_nickname": false, "is_default": true },
-            { "value": "nickname", "label": "닉네임", "preview": "길동이", "requires_nickname": true, "is_default": false }
+            {
+              "value": "name",
+              "label": "이름",
+              "preview": "홍길동",
+              "requires_nickname": false,
+              "is_default": true
+            },
+            {
+              "value": "nickname",
+              "label": "닉네임",
+              "preview": "길동이",
+              "requires_nickname": true,
+              "is_default": false
+            }
           ],
-          "preview_is_sample": true, "nickname_requirement": "chosen"
+          "preview_is_sample": true,
+          "nickname_requirement": "chosen"
         }
       }
     },
     "profileFields": {
       "data": {
         "fields": [
-          {"key": "name", "name": "name", "type": "text", "renderer": "builtin", "owner": "core", "label": "이름", "placeholder": null, "help": null, "required": true, "readonly": false, "locked_reason": null, "locked_until": null, "deferred": false, "options": [], "constraints": {}, "default": null, "ui": {"group": "basic"}, "parts": null, "display_value": "김민준", "files": null, "file_rules": null},
-          {"key": "nickname", "name": "nickname", "type": "text", "renderer": "builtin", "owner": "core", "label": "닉네임", "placeholder": null, "help": null, "required": false, "readonly": false, "locked_reason": null, "locked_until": null, "deferred": false, "options": [], "constraints": {}, "default": null, "ui": {"group": "basic"}, "parts": null, "display_value": "민준이", "files": null, "file_rules": null},
-          {"key": "mobile", "name": "mobile", "type": "phone", "renderer": "builtin", "owner": "core", "label": "휴대폰", "placeholder": null, "help": null, "required": false, "readonly": false, "locked_reason": null, "locked_until": null, "deferred": false, "options": [], "constraints": {}, "default": null, "ui": {"group": "contact"}, "parts": null, "display_value": "010-2345-6789", "files": null, "file_rules": null},
-          {"key": "phone", "name": "phone", "type": "phone", "renderer": "builtin", "owner": "core", "label": "전화번호", "placeholder": null, "help": null, "required": false, "readonly": false, "locked_reason": null, "locked_until": null, "deferred": false, "options": [], "constraints": {}, "default": null, "ui": {"group": "contact"}, "parts": null, "display_value": "02-555-1234", "files": null, "file_rules": null},
-          {"key": "homepage", "name": "homepage", "type": "url", "renderer": "builtin", "owner": "core", "label": "홈페이지", "placeholder": null, "help": null, "required": false, "readonly": false, "locked_reason": null, "locked_until": null, "deferred": false, "options": [], "constraints": {}, "default": null, "ui": {"group": "contact"}, "parts": null, "display_value": "https://minjun.blog.example.com", "files": null, "file_rules": null},
-          {"key": "language", "name": "language", "type": "choice", "renderer": "builtin", "owner": "core", "label": "언어", "placeholder": null, "help": null, "required": false, "readonly": false, "locked_reason": null, "locked_until": null, "deferred": false, "options": [{"value": "ko", "label": "한국어"}, {"value": "en", "label": "English"}], "constraints": {}, "default": "ko", "ui": {"group": "location"}, "parts": null, "display_value": "한국어", "files": null, "file_rules": null},
-          {"key": "country", "name": "country", "type": "text", "renderer": "builtin", "owner": "core", "label": "국가", "placeholder": null, "help": null, "required": false, "readonly": false, "locked_reason": null, "locked_until": null, "deferred": false, "options": [], "constraints": {"widget": "country"}, "default": null, "ui": {"group": "location"}, "parts": null, "display_value": "대한민국", "files": null, "file_rules": null},
-          {"key": "timezone", "name": "timezone", "type": "text", "renderer": "builtin", "owner": "core", "label": "시간대", "placeholder": null, "help": null, "required": false, "readonly": false, "locked_reason": null, "locked_until": null, "deferred": false, "options": [], "constraints": {"widget": "timezone"}, "default": null, "ui": {"group": "location"}, "parts": null, "display_value": "Asia/Seoul", "files": null, "file_rules": null},
-          {"key": "address", "name": "address", "type": "address", "renderer": "address", "owner": "core", "label": "주소", "placeholder": null, "help": null, "required": false, "readonly": false, "locked_reason": null, "locked_until": null, "deferred": false, "options": [], "constraints": {}, "default": null, "ui": {"group": "location"}, "parts": {"zipcode": "zipcode", "address": "address", "address_detail": "address_detail"}, "display_value": "(06236) 서울특별시 강남구 테헤란로 152 강남파이낸스센터 10층", "files": null, "file_rules": null},
-          {"key": "signature", "name": "signature", "type": "textarea", "renderer": "builtin", "owner": "core", "label": "서명", "placeholder": null, "help": null, "required": false, "readonly": false, "locked_reason": null, "locked_until": null, "deferred": false, "options": [], "constraints": {"rows": 3}, "default": null, "ui": {"group": "profile"}, "parts": null, "display_value": "오늘도 좋은 하루 되세요 :)", "files": null, "file_rules": null},
-          {"key": "bio", "name": "bio", "type": "textarea", "renderer": "builtin", "owner": "core", "label": "자기소개", "placeholder": null, "help": null, "required": false, "readonly": false, "locked_reason": null, "locked_until": null, "deferred": false, "options": [], "constraints": {"rows": 5}, "default": null, "ui": {"group": "profile"}, "parts": null, "display_value": "프론트엔드 개발과 사진을 좋아하는 평범한 회원입니다.", "files": null, "file_rules": null}
+          {
+            "key": "name",
+            "name": "name",
+            "type": "text",
+            "renderer": "builtin",
+            "owner": "core",
+            "label": "이름",
+            "placeholder": null,
+            "help": null,
+            "required": true,
+            "readonly": false,
+            "locked_reason": null,
+            "locked_until": null,
+            "deferred": false,
+            "options": [],
+            "constraints": {},
+            "default": null,
+            "ui": {
+              "group": "basic"
+            },
+            "parts": null,
+            "display_value": "김민준",
+            "files": null,
+            "file_rules": null
+          },
+          {
+            "key": "nickname",
+            "name": "nickname",
+            "type": "text",
+            "renderer": "builtin",
+            "owner": "core",
+            "label": "닉네임",
+            "placeholder": null,
+            "help": null,
+            "required": false,
+            "readonly": false,
+            "locked_reason": null,
+            "locked_until": null,
+            "deferred": false,
+            "options": [],
+            "constraints": {},
+            "default": null,
+            "ui": {
+              "group": "basic"
+            },
+            "parts": null,
+            "display_value": "민준이",
+            "files": null,
+            "file_rules": null
+          },
+          {
+            "key": "mobile",
+            "name": "mobile",
+            "type": "phone",
+            "renderer": "builtin",
+            "owner": "core",
+            "label": "휴대폰",
+            "placeholder": null,
+            "help": null,
+            "required": false,
+            "readonly": false,
+            "locked_reason": null,
+            "locked_until": null,
+            "deferred": false,
+            "options": [],
+            "constraints": {},
+            "default": null,
+            "ui": {
+              "group": "contact"
+            },
+            "parts": null,
+            "display_value": "010-2345-6789",
+            "files": null,
+            "file_rules": null
+          },
+          {
+            "key": "phone",
+            "name": "phone",
+            "type": "phone",
+            "renderer": "builtin",
+            "owner": "core",
+            "label": "전화번호",
+            "placeholder": null,
+            "help": null,
+            "required": false,
+            "readonly": false,
+            "locked_reason": null,
+            "locked_until": null,
+            "deferred": false,
+            "options": [],
+            "constraints": {},
+            "default": null,
+            "ui": {
+              "group": "contact"
+            },
+            "parts": null,
+            "display_value": "02-555-1234",
+            "files": null,
+            "file_rules": null
+          },
+          {
+            "key": "homepage",
+            "name": "homepage",
+            "type": "url",
+            "renderer": "builtin",
+            "owner": "core",
+            "label": "홈페이지",
+            "placeholder": null,
+            "help": null,
+            "required": false,
+            "readonly": false,
+            "locked_reason": null,
+            "locked_until": null,
+            "deferred": false,
+            "options": [],
+            "constraints": {},
+            "default": null,
+            "ui": {
+              "group": "contact"
+            },
+            "parts": null,
+            "display_value": "https://minjun.blog.example.com",
+            "files": null,
+            "file_rules": null
+          },
+          {
+            "key": "language",
+            "name": "language",
+            "type": "choice",
+            "renderer": "builtin",
+            "owner": "core",
+            "label": "언어",
+            "placeholder": null,
+            "help": null,
+            "required": false,
+            "readonly": false,
+            "locked_reason": null,
+            "locked_until": null,
+            "deferred": false,
+            "options": [
+              {
+                "value": "ko",
+                "label": "한국어"
+              },
+              {
+                "value": "en",
+                "label": "English"
+              }
+            ],
+            "constraints": {},
+            "default": "ko",
+            "ui": {
+              "group": "location"
+            },
+            "parts": null,
+            "display_value": "한국어",
+            "files": null,
+            "file_rules": null
+          },
+          {
+            "key": "country",
+            "name": "country",
+            "type": "text",
+            "renderer": "builtin",
+            "owner": "core",
+            "label": "국가",
+            "placeholder": null,
+            "help": null,
+            "required": false,
+            "readonly": false,
+            "locked_reason": null,
+            "locked_until": null,
+            "deferred": false,
+            "options": [],
+            "constraints": {
+              "widget": "country"
+            },
+            "default": null,
+            "ui": {
+              "group": "location"
+            },
+            "parts": null,
+            "display_value": "대한민국",
+            "files": null,
+            "file_rules": null
+          },
+          {
+            "key": "timezone",
+            "name": "timezone",
+            "type": "text",
+            "renderer": "builtin",
+            "owner": "core",
+            "label": "시간대",
+            "placeholder": null,
+            "help": null,
+            "required": false,
+            "readonly": false,
+            "locked_reason": null,
+            "locked_until": null,
+            "deferred": false,
+            "options": [],
+            "constraints": {
+              "widget": "timezone"
+            },
+            "default": null,
+            "ui": {
+              "group": "location"
+            },
+            "parts": null,
+            "display_value": "Asia/Seoul",
+            "files": null,
+            "file_rules": null
+          },
+          {
+            "key": "address",
+            "name": "address",
+            "type": "address",
+            "renderer": "address",
+            "owner": "core",
+            "label": "주소",
+            "placeholder": null,
+            "help": null,
+            "required": false,
+            "readonly": false,
+            "locked_reason": null,
+            "locked_until": null,
+            "deferred": false,
+            "options": [],
+            "constraints": {},
+            "default": null,
+            "ui": {
+              "group": "location"
+            },
+            "parts": {
+              "zipcode": "zipcode",
+              "address": "address",
+              "address_detail": "address_detail"
+            },
+            "display_value": "(06236) 서울특별시 강남구 테헤란로 152 강남파이낸스센터 10층",
+            "files": null,
+            "file_rules": null
+          },
+          {
+            "key": "signature",
+            "name": "signature",
+            "type": "textarea",
+            "renderer": "builtin",
+            "owner": "core",
+            "label": "서명",
+            "placeholder": null,
+            "help": null,
+            "required": false,
+            "readonly": false,
+            "locked_reason": null,
+            "locked_until": null,
+            "deferred": false,
+            "options": [],
+            "constraints": {
+              "rows": 3
+            },
+            "default": null,
+            "ui": {
+              "group": "profile"
+            },
+            "parts": null,
+            "display_value": "오늘도 좋은 하루 되세요 :)",
+            "files": null,
+            "file_rules": null
+          },
+          {
+            "key": "bio",
+            "name": "bio",
+            "type": "textarea",
+            "renderer": "builtin",
+            "owner": "core",
+            "label": "자기소개",
+            "placeholder": null,
+            "help": null,
+            "required": false,
+            "readonly": false,
+            "locked_reason": null,
+            "locked_until": null,
+            "deferred": false,
+            "options": [],
+            "constraints": {
+              "rows": 5
+            },
+            "default": null,
+            "ui": {
+              "group": "profile"
+            },
+            "parts": null,
+            "display_value": "프론트엔드 개발과 사진을 좋아하는 평범한 회원입니다.",
+            "files": null,
+            "file_rules": null
+          }
         ],
         "fields_version": "sample",
         "display_name": {
-          "can_choose": true, "value": "nickname", "value_unavailable": false, "unavailable_kind": null,
-          "default_kind": "name", "default_kind_label": "이름", "effective_kind": "nickname", "current": "민준이",
+          "can_choose": true,
+          "value": "nickname",
+          "value_unavailable": false,
+          "unavailable_kind": null,
+          "default_kind": "name",
+          "default_kind_label": "이름",
+          "effective_kind": "nickname",
+          "current": "민준이",
           "options": [
-            { "value": "name", "label": "이름", "preview": "김민준", "requires_nickname": false, "is_default": true },
-            { "value": "nickname", "label": "닉네임", "preview": "민준이", "requires_nickname": true, "is_default": false }
+            {
+              "value": "name",
+              "label": "이름",
+              "preview": "김민준",
+              "requires_nickname": false,
+              "is_default": true
+            },
+            {
+              "value": "nickname",
+              "label": "닉네임",
+              "preview": "민준이",
+              "requires_nickname": true,
+              "is_default": false
+            }
           ],
-          "preview_is_sample": false, "nickname_requirement": "chosen"
+          "preview_is_sample": false,
+          "nickname_requirement": "chosen"
         }
       }
     },
@@ -4639,6 +5468,290 @@
       }
     },
     "posts": {
+      "data": {
+        "board": {
+          "slug": "free",
+          "name": "자유게시판",
+          "description": "회원들이 자유롭게 소통하는 공간입니다.",
+          "type": "normal",
+          "categories": [
+            "일상",
+            "질문",
+            "정보공유",
+            "후기"
+          ],
+          "show_category": true,
+          "settings": {
+            "use_file_upload": true,
+            "use_comment": true,
+            "use_reply": true,
+            "use_report": true,
+            "secret_mode": "enabled",
+            "show_view_count": true,
+            "per_page": 20,
+            "posts_per_page": 20,
+            "posts_per_page_mobile": 10,
+            "new_display_hours": 24,
+            "order_by": "created_at",
+            "order_direction": "desc"
+          }
+        },
+        "data": [
+          {
+            "id": 101,
+            "number": "공지",
+            "row_type": "notice",
+            "slug": "free",
+            "title": "[필독] 게시판 이용 규칙 안내",
+            "category": null,
+            "author": {
+              "uuid": "00000000-0000-0000-0000-000000000010",
+              "name": "운영자",
+              "email": "운영자@example.com",
+              "avatar": null,
+              "status": "active",
+              "status_label": "활성",
+              "is_guest": false
+            },
+            "is_notice": true,
+            "is_secret": false,
+            "content_mode": "html",
+            "is_new": false,
+            "status": "published",
+            "status_label": "게시됨",
+            "view_count": 5821,
+            "comment_count": 12,
+            "reply_count": 0,
+            "attachment_count": 1,
+            "has_attachment": true,
+            "thumbnail": null,
+            "parent_id": null,
+            "depth": 0,
+            "is_reply": false,
+            "created_at": "2026-05-01 09:00:00",
+            "created_at_formatted": "2026-05-01",
+            "is_author": false,
+            "is_guest_post": false,
+            "deleted_at": null,
+            "content_preview": "게시판을 이용하시기 전 아래 규칙을 반드시 확인해 주세요. 욕설·비방·광고성 게시글은..."
+          },
+          {
+            "id": 142,
+            "number": 142,
+            "row_type": "normal",
+            "slug": "free",
+            "title": "봄맞이 등산 다녀왔습니다 🏔️",
+            "category": "일상",
+            "author": {
+              "uuid": "00000000-0000-0000-0000-000000000001",
+              "name": "김민준",
+              "email": "김민준@example.com",
+              "avatar": null,
+              "status": "active",
+              "status_label": "활성",
+              "is_guest": false
+            },
+            "is_notice": false,
+            "is_secret": false,
+            "content_mode": "html",
+            "is_new": true,
+            "status": "published",
+            "status_label": "게시됨",
+            "view_count": 348,
+            "comment_count": 7,
+            "reply_count": 0,
+            "attachment_count": 3,
+            "has_attachment": true,
+            "thumbnail": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+            "parent_id": null,
+            "depth": 0,
+            "is_reply": false,
+            "created_at": "2026-06-03 14:22:10",
+            "created_at_formatted": "6시간 전",
+            "is_author": true,
+            "is_guest_post": false,
+            "deleted_at": null,
+            "content_preview": "날씨가 좋아서 북한산에 다녀왔어요. 정상에서 본 풍경이 정말 멋졌습니다..."
+          },
+          {
+            "id": 141,
+            "number": 141,
+            "row_type": "normal",
+            "slug": "free",
+            "title": "노트북 추천 부탁드립니다 (예산 150만원)",
+            "category": "질문",
+            "author": {
+              "uuid": "00000000-0000-0000-0000-000000000002",
+              "name": "이서연",
+              "email": "이서연@example.com",
+              "avatar": null,
+              "status": "active",
+              "status_label": "활성",
+              "is_guest": false
+            },
+            "is_notice": false,
+            "is_secret": false,
+            "content_mode": "text",
+            "is_new": true,
+            "status": "published",
+            "status_label": "게시됨",
+            "view_count": 213,
+            "comment_count": 15,
+            "reply_count": 1,
+            "attachment_count": 0,
+            "has_attachment": false,
+            "thumbnail": null,
+            "parent_id": null,
+            "depth": 0,
+            "is_reply": false,
+            "created_at": "2026-06-03 11:05:42",
+            "created_at_formatted": "9시간 전",
+            "is_author": false,
+            "is_guest_post": false,
+            "deleted_at": null,
+            "content_preview": "주로 문서 작업과 가벼운 영상 편집을 합니다. 가성비 좋은 모델 추천 부탁드려요."
+          },
+          {
+            "id": 143,
+            "number": "답글",
+            "row_type": "reply",
+            "slug": "free",
+            "title": "RE: 노트북 추천 부탁드립니다",
+            "category": "질문",
+            "author": {
+              "uuid": "00000000-0000-0000-0000-000000000003",
+              "name": "박도윤",
+              "email": "박도윤@example.com",
+              "avatar": null,
+              "status": "active",
+              "status_label": "활성",
+              "is_guest": false
+            },
+            "is_notice": false,
+            "is_secret": false,
+            "content_mode": "text",
+            "is_new": true,
+            "status": "published",
+            "status_label": "게시됨",
+            "view_count": 56,
+            "comment_count": 0,
+            "reply_count": 0,
+            "attachment_count": 0,
+            "has_attachment": false,
+            "thumbnail": null,
+            "parent_id": 141,
+            "depth": 1,
+            "is_reply": true,
+            "created_at": "2026-06-03 12:30:00",
+            "created_at_formatted": "8시간 전",
+            "is_author": false,
+            "is_guest_post": false,
+            "deleted_at": null,
+            "content_preview": "저는 그 예산이면 OO모델 추천드려요. 무게도 가볍고 배터리도 오래갑니다."
+          },
+          {
+            "id": 140,
+            "number": 140,
+            "row_type": "normal",
+            "slug": "free",
+            "title": "비밀글입니다",
+            "category": "일상",
+            "author": {
+              "uuid": "00000000-0000-0000-0000-000000000004",
+              "name": "최예나",
+              "email": "최예나@example.com",
+              "avatar": null,
+              "status": "active",
+              "status_label": "활성",
+              "is_guest": false
+            },
+            "is_notice": false,
+            "is_secret": true,
+            "content_mode": "text",
+            "is_new": false,
+            "status": "published",
+            "status_label": "게시됨",
+            "view_count": 8,
+            "comment_count": 2,
+            "reply_count": 0,
+            "attachment_count": 0,
+            "has_attachment": false,
+            "thumbnail": null,
+            "parent_id": null,
+            "depth": 0,
+            "is_reply": false,
+            "created_at": "2026-06-02 18:40:00",
+            "created_at_formatted": "1일 전",
+            "is_author": false,
+            "is_guest_post": false,
+            "deleted_at": null,
+            "content_preview": ""
+          },
+          {
+            "id": 139,
+            "number": 139,
+            "row_type": "normal",
+            "slug": "free",
+            "title": "삭제된 게시글입니다",
+            "category": null,
+            "author": {
+              "uuid": null,
+              "name": "비회원",
+              "email": null,
+              "avatar": null,
+              "status": null,
+              "status_label": null,
+              "is_guest": true
+            },
+            "is_notice": false,
+            "is_secret": false,
+            "content_mode": "text",
+            "is_new": false,
+            "status": "published",
+            "status_label": "게시됨",
+            "view_count": 31,
+            "comment_count": 0,
+            "reply_count": 0,
+            "attachment_count": 0,
+            "has_attachment": false,
+            "thumbnail": null,
+            "parent_id": null,
+            "depth": 0,
+            "is_reply": false,
+            "created_at": "2026-06-01 10:15:00",
+            "created_at_formatted": "3일 전",
+            "is_author": false,
+            "is_guest_post": true,
+            "deleted_at": "2026-06-02 09:00:00",
+            "content_preview": ""
+          }
+        ],
+        "pagination": {
+          "total": 137,
+          "all_total": 138,
+          "count": 6,
+          "per_page": 20,
+          "current_page": 1,
+          "last_page": 7,
+          "from": 1,
+          "to": 6,
+          "has_more_pages": true
+        },
+        "abilities": {
+          "can_read": true,
+          "can_write": true,
+          "can_read_secret": false,
+          "can_read_comments": true,
+          "can_write_comments": true,
+          "can_upload": true,
+          "can_download": true,
+          "can_manage": false,
+          "can_view_deleted": false,
+          "can_access_admin": false
+        }
+      }
+    },
+    "siblingPosts": {
       "data": {
         "board": {
           "slug": "free",
@@ -7154,6 +8267,11 @@
         "total": 21455
       }
     },
+    "visitor_online": {
+      "data": {
+        "count": 7
+      }
+    },
     "myReactions": {
       "data": {
         "data": [
@@ -8032,6 +9150,132 @@
             "total": 1,
             "has_more_pages": false
           }
+        }
+      }
+    },
+    "newList": {
+      "data": {
+        "data": [
+          {
+            "id": 901,
+            "type": "post",
+            "target_id": 482,
+            "board_slug": "free",
+            "board_name": "자유게시판",
+            "post_id": 482,
+            "title": "리액트 18 동시성 기능 정리",
+            "url": "/board/free/482",
+            "is_secret": false,
+            "is_reply": false,
+            "comment_count": 17,
+            "author": {
+              "uuid": "00000000-0000-4000-8000-000000000001",
+              "name": "김개발",
+              "is_guest": false
+            },
+            "content_preview": "useTransition, useDeferredValue 등 동시성 렌더링 API 를 실제 프로젝트에 적용하며 정리했습니다.",
+            "created_at": "2026-06-02 21:14:08",
+            "created_at_formatted": "3시간 전",
+            "is_new": true
+          },
+          {
+            "id": 902,
+            "type": "comment",
+            "target_id": 611,
+            "board_slug": "qna",
+            "board_name": "Q&A",
+            "post_id": 511,
+            "title": "여름 휴가지 추천 받습니다",
+            "url": "/board/qna/511",
+            "is_secret": false,
+            "is_reply": false,
+            "comment_count": null,
+            "author": {
+              "uuid": "00000000-0000-4000-8000-000000000002",
+              "name": "이댓글",
+              "is_guest": false
+            },
+            "content_preview": "저는 통영 쪽을 추천합니다. 숙소는 미리 잡는 게 좋아요.",
+            "created_at": "2026-06-02 21:14:08",
+            "created_at_formatted": "3시간 전",
+            "is_new": true
+          },
+          {
+            "id": 903,
+            "type": "post",
+            "target_id": 480,
+            "board_slug": "free",
+            "board_name": "자유게시판",
+            "post_id": 480,
+            "title": "비밀글 제목만 보입니다",
+            "url": "/board/free/480",
+            "is_secret": true,
+            "is_reply": false,
+            "comment_count": 2,
+            "author": {
+              "uuid": "00000000-0000-4000-8000-000000000003",
+              "name": "박비밀",
+              "is_guest": false
+            },
+            "content_preview": "",
+            "created_at": "2026-06-02 21:14:08",
+            "created_at_formatted": "3시간 전",
+            "is_new": true
+          },
+          {
+            "id": 904,
+            "type": "comment",
+            "target_id": 609,
+            "board_slug": "qna",
+            "board_name": "Q&A",
+            "post_id": 509,
+            "title": "배포 자동화 질문",
+            "url": "/board/qna/509",
+            "is_secret": false,
+            "is_reply": false,
+            "comment_count": null,
+            "author": {
+              "uuid": "00000000-0000-4000-8000-000000000004",
+              "name": "최운영",
+              "is_guest": false
+            },
+            "content_preview": "깃 액션에서 캐시 키를 잠금 파일 해시로 두면 빨라집니다.",
+            "created_at": "2026-06-02 21:14:08",
+            "created_at_formatted": "3시간 전",
+            "is_new": true
+          }
+        ],
+        "pagination": {
+          "current_page": 1,
+          "per_page": 20,
+          "total": 86,
+          "total_relation": "exact",
+          "last_page": 5,
+          "has_more_pages": true
+        },
+        "query": {
+          "view": "all",
+          "board": "",
+          "user": "",
+          "per_page": 20,
+          "page": 1
+        },
+        "available_boards": [
+          {
+            "slug": "free",
+            "name": "자유게시판"
+          },
+          {
+            "slug": "qna",
+            "name": "Q&A"
+          },
+          {
+            "slug": "notice",
+            "name": "공지사항"
+          }
+        ],
+        "abilities": {
+          "can_manage": false
         }
       }
     }

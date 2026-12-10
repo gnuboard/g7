@@ -195,6 +195,7 @@ HTTP/1.1 201
 | 403 | Forbidden | 요구 권한(`sirsoft-sso.accounts.provision`)이 없는 경우, 또는 `errors.code` = `admin_target_manual_only` — 관리자 계정에 붙이려는데 행위자가 최고관리자가 아님 |
 | 404 | Not Found | `errors.code` = `user_not_found`(`user_id` 회원 없음) 또는 `idp_not_found` |
 | 409 | Conflict | `errors.code` = `already_linked`(같은 IdP 와 subject 의 연결이 있거나 그 회원이 이 IdP 에 이미 연결됨) 또는 `email_in_use`(사전 등록 이메일을 다른 회원이 씀) |
+| 422 | Unprocessable Entity | `errors.code` = `email_domain_blocked`(사전 등록 이메일이 코어의 가입 금지 메일 도메인, 1.0.2) |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지), 또는 `errors.code` = `email_required` |
 
 <!-- @generated:end -->

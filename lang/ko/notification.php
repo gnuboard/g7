@@ -34,6 +34,9 @@ return [
     'template_reset' => '알림 템플릿이 기본값으로 복원되었습니다.',
     'template_reset_failed' => '알림 템플릿 기본값 복원에 실패했습니다.',
     'template_inactive' => '해당 채널의 알림 템플릿이 비활성 상태입니다.',
+    // 광고성 메일 끝에 붙는 수신거부 안내 (7.2.2)
+    'unsubscribe_footer' => '이 메일은 광고성 정보 수신에 동의하신 분께 보냅니다. 더 받지 않으려면 :link 를 눌러 주세요.',
+    'unsubscribe_link_text' => '수신거부',
     'template_not_found' => '해당 채널의 알림 템플릿을 찾을 수 없습니다.',
     'default_data_not_found' => '기본 템플릿 데이터를 찾을 수 없습니다.',
 

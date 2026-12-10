@@ -224,7 +224,10 @@ export const TemplateSettingsScreen: React.FC<TemplateSettingsScreenProps> = ({
   };
 
   return (
-    <Div className={`${pagePadding} min-h-screen bg-gray-50 dark:bg-gray-900`} data-testid="template-settings-screen">
+    // `sirsoft-admin_basic-settings` 는 **설정 묶음 CSS 를 가두는 뿌리**다(공개 #167) — 빌드 후처리
+    // (`scripts/scope-settings-css.mjs`)가 `dist/settings/settings.css` 의 유틸리티·부품 규칙을 이 클래스
+    // 안으로 좁힌다. 지우면 그 CSS 가 화면에 하나도 걸리지 않아 설정 화면이 통째로 민짜가 된다.
+    <Div className={`sirsoft-admin_basic-settings ${pagePadding} min-h-screen bg-gray-50 dark:bg-gray-900`} data-testid="template-settings-screen">
       <Div className={`mb-4 flex gap-2 ${headerRow}`}>
         <Div>
           <Button type="button" className="mb-1 inline-flex items-center gap-1 border-0 bg-transparent p-0 text-sm text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white" onClick={() => onBack?.()}>

@@ -171,6 +171,22 @@ enum StatsDimension: string
     }
 
     /**
+     * 방문자가 직접 쳐 넣은 글이 라벨이 되는 차원 목록을 반환합니다.
+     *
+     * 다른 차원의 라벨은 서버가 만든 값(주소·브라우저·국가)이지만 이 둘은 검색창에 들어온 글이다 —
+     * 전화번호·실명·비속어가 그대로 쌓인다. 그래서 집계 보존일 정리가 이 차원들만 대상으로 돈다.
+     * 노출 금지어와 한 건 삭제는 이 중 검색어(`site_search`)만 본다 — 검색 탭의 라벨은 탭 이름이다.
+     *
+     * @return array<int, string> 차원 이름 목록
+     *
+     * @since 7.2.2
+     */
+    public static function searchDimensions(): array
+    {
+        return [self::SiteSearch->value, self::SearchTab->value];
+    }
+
+    /**
      * 유효한 값인지 확인합니다.
      *
      * @param  string  $value  검증할 값

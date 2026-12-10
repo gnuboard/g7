@@ -52,6 +52,7 @@ import {
   friendlyDataSourceName,
   dataSourceExtensionBadge,
 } from '../../spec/candidatePools';
+import { splitDataSources } from '../../spec/paletteDefaultDataSources';
 
 /** data_source 한 건(편집기 표시용 — 임의 추가 필드 보존). */
 export type DataSourceEntry = Record<string, unknown> & { id?: unknown };
@@ -101,43 +102,30 @@ export interface DataSourcesPanelProps {
   dataSourceCandidates?: Array<{ value: string; label: string }>;
   /** 상태 키 후보(동작 state-key-picker). */
   stateKeyCandidates?: Array<{ value: string; label: string }>;
+  /**
+   * 열 때 펼칠 데이터소스 — 속성 패널의 「설정 열기」가 그 소스를 바로 편집 상태로 연다.
+   *
+   * 자체 소스의 id 면 그 판의 편집 폼을 펼친다. `null` 이면 새로 만들기 폼을 펼친다.
+   * 미지정(undefined)이거나 자체 목록에 없는 id 면 목록만 보인다(상속 소스는 편집 대상이 아니다).
+   *
+   * @since engine-v1.100.0
+   */
+  initialDataSourceId?: string | null;
 }
 
 // 친화 명칭(friendlyDataSourceName)·확장 출처 배지(dataSourceExtensionBadge)는 멀티선택 칩
 // ([로딩 화면] wait_for / [검색엔진] SEO 연동 데이터)과 같은 도출을 쓰도록 candidatePools 로
 // 추출해 공유한다(SSoT — 패널과 칩의 친화명·출처 표기 불일치 0).
 
-/** raw 에서 자체/상속 소스를 분리한다. */
-function splitSources(raw: Record<string, unknown> | null | undefined): {
-  own: DataSourceEntry[];
-  inherited: DataSourceEntry[];
-} {
-  if (!raw || typeof raw !== 'object') return { own: [], inherited: [] };
-  const editorMeta = raw.__editor;
-  const original =
-    editorMeta && typeof editorMeta === 'object' && !Array.isArray(editorMeta)
-      ? (editorMeta as Record<string, unknown>).original
-      : undefined;
-  const ownRaw =
-    original && typeof original === 'object' && !Array.isArray(original)
-      ? (original as Record<string, unknown>).data_sources
-      : raw.data_sources;
-  const own: DataSourceEntry[] = Array.isArray(ownRaw)
-    ? (ownRaw as DataSourceEntry[]).filter((d) => d && typeof d === 'object')
-    : [];
-  const ownIds = new Set(
-    own.map((d) => (typeof d.id === 'string' ? d.id : '')).filter(Boolean),
-  );
-  const mergedRaw = raw.data_sources;
-  const merged: DataSourceEntry[] = Array.isArray(mergedRaw)
-    ? (mergedRaw as DataSourceEntry[]).filter((d) => d && typeof d === 'object')
-    : [];
-  // 상속 = merged 중 자체 id 에 없는 항목.
-  const inherited = merged.filter(
-    (d) => typeof d.id === 'string' && !ownIds.has(d.id),
-  );
-  return { own, inherited };
-}
+/**
+ * raw 에서 자체/상속 소스를 분리한다.
+ *
+ * 판정은 `spec/paletteDefaultDataSources` 의 `splitDataSources()` 한 지점에 있다 — 팔레트
+ * 삽입이 기본 데이터소스를 만들 때 같은 분리 규칙(자체 = `__editor.original`, 상속 = 병합분에서
+ * 자체 id 를 뺀 나머지)을 써야 하고, 두 곳에 복제하면 한쪽만 고쳐져 상속 소스를 자체로
+ * 오인하는 회귀가 난다.
+ */
+const splitSources = splitDataSources;
 
 /** 편집 폼 초안 — 문자열 필드는 string, params 는 JSON 텍스트로 관리. */
 interface DraftState {
@@ -589,6 +577,7 @@ export function DataSourcesPanel({
   pageCandidates,
   dataSourceCandidates,
   stateKeyCandidates,
+  initialDataSourceId,
 }: DataSourcesPanelProps): React.ReactElement {
   // label_key 해석기 — 전달되면 편집 대상 템플릿 사전 우선, 미전달 시 chrome t 폴백.
   const resolve = resolveLabel ?? t;
@@ -598,7 +587,17 @@ export function DataSourcesPanel({
   const initial = useMemo(() => splitSources(raw), [raw]);
   const inherited = initial.inherited;
   const [own, setOwn] = useState<DataSourceEntry[]>(initial.own);
-  const [draft, setDraft] = useState<DraftState | null>(null);
+  // 속성 패널의 「설정 열기」로 들어오면 그 소스의 편집 폼을 펼친 상태로 시작한다 —
+  // 운영자가 목록에서 같은 id 를 다시 찾는 단계를 없앤다(engine-v1.100.0).
+  // 마운트 시 1회만 계산한다(그 뒤의 편집은 사용자가 운전한다).
+  const [draft, setDraft] = useState<DraftState | null>(() => {
+    if (initialDataSourceId === undefined) return null;
+    if (initialDataSourceId === null) return emptyDraft();
+
+    const index = initial.own.findIndex((d) => d.id === initialDataSourceId);
+
+    return index === -1 ? null : entryToDraft(initial.own[index], index);
+  });
   const [formError, setFormError] = useState<string | null>(null);
   // 요청 파라미터·기본값 JSON 미리보기 펼침 상태 — [미리보기 ▾/▴] 토글(표현식
   // 편집기 [원본 식 보기] 토글과 일관). 기본 접힘(상시 표시로 폼이 길어지던 것 → 필요 시 펼침).

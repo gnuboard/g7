@@ -2,15 +2,21 @@
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Enums\ExtensionStatus;
 use App\Extension\Cache\CacheDriverFactory;
 use App\Extension\Cache\CoreCacheDriver;
 use App\Extension\Helpers\EditorSpecAssembler;
 use App\Http\Controllers\Api\Base\AdminBaseController;
+use App\Http\Controllers\Api\Public\PublicLayoutController;
 use App\Services\ExtensionStaticCacheService;
+use App\Services\LayoutService;
 use App\Services\PermissionService;
 use App\Services\TemplateService;
 use App\Support\AssetUrl;
 use App\Support\CssLayerFlattener;
+use App\Support\LayoutEmptyObjects;
+use App\Support\LayoutMarkup\EmptyMap;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -21,15 +27,24 @@ use Symfony\Component\HttpFoundation\Response;
  * `PublicTemplateController` 의 모든 서빙 메서드는 비활성 템플릿을 차단하므로,
  * 편집기 부팅용 admin 경로를 별도 제공한다.
  *
- * 5개 엔드포인트 — 모두 admin 권한 가드 (`core.templates.layouts.edit`):
- *  - getEditorAssets: 자산 매니페스트 (IIFE/CSS URL) — bootstrap.ts 가 조건부 로드
- *  - serveComponents: components.json (정상)
+ * 엔드포인트 — 모두 admin 권한 가드 (`core.templates.layouts.edit`):
+ *  - getEditorAssets: 자산 매니페스트 (IIFE/CSS URL) — 편집기(`useEditorTemplateAssets`)가 받아 주입
+ *  - serveComponents: components.json (활성 상태 무관)
+ *  - serveConfig: template.json + cache_version (활성 상태 무관)
+ *  - serveLayout: 병합된 레이아웃 문서 + 출처 메타 (활성 상태 무관) — 캔버스용
  *  - serveRoutes: routes.json (활성 상태 무관)
- *  - serveEditorSpec: editor-spec.json
+ *  - serveEditorSpec: editor-spec.json (활성 상태 무관)
  *  - serveLanguage: 다국어 데이터 (활성 상태 무관)
+ *  - servePermissionCandidates·serveEditorCss: 편집기 보조 (활성 상태 무관)
  *
- * 모두 활성/비활성 무관 200 응답. public 경로(`PublicTemplateController`) 는
- * 종전대로 활성만 허용 (일반 사이트 보안 유지).
+ * **정의 파일은 활성/비활성 무관 200 이다. 다만 `getEditorAssets` 가 내주는 부품 번들(JS) 주소는
+ * 꺼진 템플릿에서 빈 목록이다** (공개 #167 묶음 D3). 그 주소가 가리키는 공개 자산 라우트는 꺼진 템플릿에
+ * 규약 2파일만 내주고 `templates/{식별자}/dist/js/components.iife.js` 는 반드시 404 이기 때문이다
+ * ({@see TemplateService::getAssetFilePath()}). 종전에는 그 404 날 주소를 내주어, 편집기가
+ * `<script src>` 로 주입하고 실패해 캔버스에 원인과 무관한 네트워크 오류가 떴다. `<script src>` 는
+ * Authorization 헤더를 실을 수 없어 JS 를 관리자 인증 경로로 옮길 수는 없다.
+ *
+ * public 경로(`PublicTemplateController`) 는 종전대로 활성만 허용한다(일반 사이트 보안 유지).
  */
 class AdminTemplateAssetController extends AdminBaseController
 {
@@ -41,10 +56,12 @@ class AdminTemplateAssetController extends AdminBaseController
      *
      * @param  TemplateService  $templateService  템플릿 라우트 병합 서비스
      * @param  PermissionService  $permissionService  표시 권한 후보 조회 서비스
+     * @param  LayoutService  $layoutService  레이아웃 병합·출처 메타 서비스 (공개 경로와 같은 산출)
      */
     public function __construct(
         private TemplateService $templateService,
         private PermissionService $permissionService,
+        private LayoutService $layoutService,
     ) {
         parent::__construct();
     }
@@ -52,9 +69,10 @@ class AdminTemplateAssetController extends AdminBaseController
     /**
      * 편집 자산 매니페스트 — IIFE / CSS URL 목록 반환.
      *
-     * bootstrap.ts 가 비활성 템플릿 부팅 시 본 응답의 js/css 를 동적으로 주입.
-     * 활성 템플릿은 코어 일반 부팅이 이미 자산을 로드하므로 본 엔드포인트는
-     * 비활성 템플릿 케이스에서 주로 사용된다.
+     * 편집기(`useEditorTemplateAssets`)가 받아 CSS 는 런타임 시트로 주입하고, **JS 는 꺼진 템플릿에서
+     * 빈 목록**이라 주입할 것이 없다(아래 공개 #167 묶음 D3 설명). 활성 템플릿은 코어 일반 부팅이
+     * 이미 자산을 로드하므로 본 엔드포인트는 비활성 템플릿 케이스에서 주로 쓰인다.
+     * `bootstrap.ts` 는 이 응답을 쓰지 않는다 — 소비자는 편집기 훅 하나다.
      *
      * 빌드 산출물은 설치본(`templates/{id}/dist/`)에서만 찾는다. 설치본에 IIFE 가 없으면
      * 배포 원본(`_bundled`)을 대신 읽지 않고 `manifest_present=false` 와 재업데이트 안내
@@ -69,10 +87,30 @@ class AdminTemplateAssetController extends AdminBaseController
         // 실제 IIFE/CSS 는 `php artisan template:build` 가 `dist/js/components.iife.js` /
         // `dist/css/components.css` 에 산출하며, JS 는 `/api/templates/assets/{id}/...`
         // 라우트(설치본 `dist/` 만 서빙)로, CSS 는 편집기 전용 엔드포인트로 내려간다.
-        $jsAvailable = file_exists($this->installedTemplatePath($identifier, 'dist/js/components.iife.js'));
-        $cssAvailable = file_exists($this->installedTemplatePath($identifier, 'dist/css/components.css'));
+        //
+        // **꺼진 템플릿의 JS 주소는 내지 않는다** (공개 #167 묶음 D3).
+        //
+        // 그 공개 자산 라우트는 꺼진 템플릿에 규약 2파일(`settings/settings.{css,iife.js}`)만 내주고
+        // `templates/{식별자}/dist/js/components.iife.js` 는 **반드시 404** 다({@see \App\Services\TemplateService::getAssetFilePath()}).
+        // 그런데 여기서 그 주소를 만들어 주어, 편집기가 받아 `<script src>` 로 주입하고 404 로 실패했다.
+        // 실패는 편집기 캔버스에 **원인과 무관한 영문 네트워크 오류**로 떴다(실측 2026-12-01:
+        // 「Failed to load the page / Your network connection may be unstable」).
+        //
+        // 주소를 내지 않아도 편집기는 멈추지 않는다 — 아래 성공 응답 주석대로 정의 파일(관리자 인증 경로의
+        // `components.json`·`lang`·`editor-spec`·`config`)로 화면을 그린다. 빌드가 **있는** 꺼진 템플릿은
+        // `manifest_present` 가 그대로 `true` 이고 `js` 만 빈 목록이다(`manifest_present=false` 는 빌드 자체가
+        // 없을 때의 「편집기 자산 없음」 분기다 — 아래 `! $jsBuilt` 참조).
+        // `<script src>` 는 Authorization 헤더를 실을 수 없어 JS 는 관리자 인증 경로로 옮길 수 없다 — 그래서
+        // 「내주지 않는다」가 이 통로의 결론이다(2026-12-01 프로젝트 결정). 정의 파일(components.json·lang·editor-spec)은
+        // 관리자 인증 경로가 내주고 편집기가 그쪽으로 폴백한다.
+        $template = $this->templateService->findByIdentifier($identifier);
+        $scriptServable = $template !== null && $template->status === ExtensionStatus::Active->value;
 
-        if (! $jsAvailable) {
+        $jsBuilt = file_exists($this->installedTemplatePath($identifier, 'dist/js/components.iife.js'));
+        $cssAvailable = file_exists($this->installedTemplatePath($identifier, 'dist/css/components.css'));
+        $jsAvailable = $jsBuilt && $scriptServable;
+
+        if (! $jsBuilt) {
             return $this->success(
                 __('templates.messages.editor_assets_missing'),
                 ['identifier' => $identifier, 'js' => [], 'css' => [], 'manifest_present' => false],
@@ -88,7 +126,12 @@ class AdminTemplateAssetController extends AdminBaseController
             __('templates.messages.editor_assets_retrieved'),
             [
                 'identifier' => $identifier,
-                'js' => [AssetUrl::templateAsset($identifier, 'js/components.iife.js', $version)],
+                // 꺼진 템플릿에는 빈 목록 — 그 주소는 반드시 404 라 편집기가 받아도 쓸 수 없다(공개 #167 묶음 D3).
+                // 편집기는 부품 번들 없이도 정의 파일(관리자 인증 경로의 components.json·lang·editor-spec)로
+                // 화면을 그린다. CSS 는 관리자 전용 엔드포인트라 꺼진 템플릿도 그대로 내준다.
+                'js' => $jsAvailable
+                    ? [AssetUrl::templateAsset($identifier, 'js/components.iife.js', $version)]
+                    : [],
                 // CSS 는 편집기 전용 엔드포인트로 — 다크 셀렉터를 프리뷰 마커로 치환해 서빙
                 // 일반 자산 서빙은 원본.
                 // URI 가 `components` 가 아니라 `component-styles` 인 이유: 확장자를 떼면
@@ -124,6 +167,97 @@ class AdminTemplateAssetController extends AdminBaseController
         return $this->error(
             __('templates.messages.installed_file_missing', ['file' => 'components.json']),
             404
+        );
+    }
+
+    /**
+     * template.json 서빙 (활성/비활성 무관) — 편집기의 템플릿 메타 조회용.
+     *
+     * 공개 `GET /api/templates/{id}/config.json` 은 꺼진 템플릿에 404 다
+     * (`TemplateService::getTemplateConfigData()` 의 Active 게이트). 편집기는 꺼진 템플릿도
+     * 열 수 있어야 하는데(관리자가 켜기 전에 화면을 다듬는다) 그 404 가 조용히 삼켜져
+     * **원인 표시 없이 기능만 비었다** — 페이지 설정 창의 템플릿 출처 오류 코드 목록이 빈 배열로,
+     * 제작자가 선언한 `scroll_restoration` 초깃값이 미정의로, 인라인 편집 뒤 문구 재적재가
+     * 옛 `cache_version` 에 갇혀 방금 만든 키를 못 받는 모양으로 나타났다(공개 #167 묶음 D2 잔여).
+     *
+     * 응답 모양은 공개 경로와 같다 — `template.json` 전문 + `cache_version`. 호출부가 두 경로를
+     * 같은 코드로 읽는다. 상태 가드는 없고 편집 권한(`core.templates.layouts.edit`)이 게이트다
+     * (`serveComponents`·`serveEditorSpec` 와 같은 규칙). 설치본만 읽고 배포 원본으로 대신하지 않는다.
+     *
+     * @param  string  $identifier  템플릿 식별자
+     * @return JsonResponse 템플릿 설정 응답 (설치본 template.json 부재 시 404)
+     */
+    public function serveConfig(string $identifier): JsonResponse
+    {
+        $path = $this->installedTemplatePath($identifier, 'template.json');
+
+        if (! file_exists($path)) {
+            return $this->error(
+                __('templates.messages.installed_file_missing', ['file' => 'template.json']),
+                404
+            );
+        }
+
+        // 빈 객체 보존 — `errorHandling: {}` 같은 빈 맵이 배열로 바뀌면 호출부의 객체 판정이 깨진다.
+        $data = EmptyMap::decodePreserving((string) file_get_contents($path));
+
+        if (json_last_error() !== JSON_ERROR_NONE || ! is_array($data)) {
+            return $this->error(__('templates.errors.invalid_json'), 422);
+        }
+
+        // `getEditorAssets` 와 같은 게터 — 원시 키 읽기는 `cache:clear` 직후 0 을 돌려줘 버전 없는 값이 된다.
+        $data['cache_version'] = ExtensionStaticCacheService::getExtensionCacheVersion();
+
+        return $this->success(__('templates.messages.config_retrieved'), $data);
+    }
+
+    /**
+     * 병합된 레이아웃 문서 서빙 (활성/비활성 무관) — 편집기 캔버스용.
+     *
+     * 공개 경로 `GET /api/layouts/{템플릿}/{이름}` 은 꺼진 템플릿에 404 다
+     * ({@see PublicLayoutController::show()}). 그래서 꺼 둔 템플릿을
+     * 편집기로 열면 다른 자원(부품·문구·명세·설정값)이 모두 관리자 경로로 복구되어도 캔버스가
+     * 「레이아웃을 찾을 수 없습니다」로 끝나 편집 자체가 성립하지 않았다.
+     *
+     * **응답 모양을 공개 경로와 같게 유지한다** — `getLayout($id, $name, withSourceMeta: true)` 로
+     * 병합·확장 적용·출처 메타를 한 번에 만들고 빈 맵 섹션을 `{}` 로 되살린다. 출처 메타가 빠지면
+     * 주입 조각·공통 레이아웃 노드가 「잠금 없음」으로 판정돼 편집기가 드래그 핸들과 속성 편집을
+     * 열어 버린다. 관리자 `LayoutController::show()` 는 `LayoutResource` 를 내 메타가 없으므로
+     * 그 라우트로 대신할 수 없다.
+     *
+     * 라우트 가드는 공개 경로가 출처 메타에 요구하는 것과 같은 `core.templates.layouts.edit` 다.
+     *
+     * @param  string  $identifier  템플릿 식별자
+     * @param  string  $name  레이아웃 이름 (`auth/login` 처럼 슬래시를 포함할 수 있다)
+     * @return JsonResponse 병합된 레이아웃 (미설치·레이아웃 부재 시 404)
+     *
+     * @since 7.2.2
+     */
+    public function serveLayout(string $identifier, string $name): JsonResponse
+    {
+        if ($this->templateService->findByIdentifier($identifier) === null) {
+            return $this->notFound('common.not_found');
+        }
+
+        try {
+            $merged = $this->layoutService->getLayoutForEditor($identifier, $name);
+        } catch (ModelNotFoundException $e) {
+            // 예외 문장은 로그로만 보낸다 — 응답에는 번역 **키**를 준다. 공개 경로 선례
+            // (`PublicLayoutController::serve()`)는 `$e->getMessage()` 를 그대로 싣는데, 그러면
+            // `notFound($messageKey)` 의 키 자리에 이미 번역된 문장이 들어가 `trans()` 가 키를 못 찾고
+            // 원문을 통과시킨다 — 운영자에게는 내부 문장이, 번역에는 빈칸이 남는다.
+            logger()->warning('Editor layout serve failed', [
+                'identifier' => $identifier,
+                'layout' => $name,
+                'reason' => $e->getMessage(),
+            ]);
+
+            return $this->notFound('exceptions.layout.not_found', ['name' => $name]);
+        }
+
+        return $this->success(
+            __('templates.messages.layout_served'),
+            LayoutEmptyObjects::restoreRootMapSections($merged)
         );
     }
 

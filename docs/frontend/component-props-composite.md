@@ -64,7 +64,12 @@
 | `confirmRemoveTitle` | string | - | 삭제 확인 모달 제목 |
 | `confirmRemoveMessage` | string | - | 삭제 확인 모달 메시지 |
 | `apiEndpoints` | object | - | API 엔드포인트 커스터마이징 |
+| `enableDescription` | boolean | `false` | 첨부마다 한 줄 설명 칸 (7.2.2). 결과 항목에 `description`(앞뒤 공백 제거, 비면 `null`)이 실린다. 꺼져 있으면 칸도 키도 없다(종전 모양) |
+| `descriptionMaxLength` | number | `255` | 설명 칸 최대 글자 수 |
+| `descriptionPlaceholder` | string | `$t:attachment.description_placeholder` | 설명 칸 안내 문구 |
 | `className` | string | - | 추가 CSS 클래스 |
+
+설명을 저장하는 화면은 `description` 키가 **있는** 항목만 저장 본문에 싣는다 — 이 키를 모르는 대체 업로더의 항목까지 `null` 로 실으면 저장된 설명이 지워진다. 계약: [attachment-uploader.md](../extension/attachment-uploader.md) 「첨부 설명」.
 
 ### apiEndpoints 구조
 
@@ -291,6 +296,8 @@
 | `maxItems` | number | - | 최대 선택 개수 (멀티 모드) |
 | `delimiters` | string[] | `[',']` | 태그 구분자 (creatable 모드) |
 | `splitOnPaste` | boolean | `true` | 붙여넣기 시 자동 분리 |
+| `onInputChange` | action | - | 검색어가 바뀔 때마다(키 입력마다) 부르는 콜백. 주면 서버 검색 칸으로 동작한다 — 검색어로 서버에서 선택지를 받아 `options` 로 넘긴다 |
+| `searchResultsFor` | string | - | 지금 `options` 의 (고르지 않은) 후보가 어느 검색어의 결과인지. 주면 입력칸의 검색어와 같은 검색어의 결과만 보이고, 그 결과가 아직 없으면 「받는 중」으로 보인다. 아직 검색한 적이 없거나 결과를 비웠으면 빈 문자열. 주지 않으면 선택지가 바뀔 때까지 라벨로 거른다 |
 | `placeholder` | string | - | 입력창 placeholder |
 | `noOptionsMessage` | string | - | 검색 결과 없을 때 메시지 |
 | `formatCreateLabel` | string | - | 새 항목 추가 라벨 |
@@ -302,6 +309,8 @@
 | `className` | string | - | 추가 CSS 클래스 |
 | `aria-label` | string | - | 입력칸 접근 가능한 이름. 있으면 곁 라벨을 잇지 않는다. 보이는 제목이 없는 자리에서는 반드시 준다 |
 | `aria-labelledby` | string | - | 입력칸 이름이 될 요소 id |
+
+> 서버 검색 칸은 결과와 함께 그 결과를 부른 검색어를 상태에 담아 넘긴다(`options` 와 `searchResultsFor` 를 한 번에 갱신) — 검색어를 넘기지 않으면 새 결과가 오기 전까지 앞 검색의 결과가 지금 검색어의 결과처럼 보인다.
 
 > **MultilingualTagInput** 도 같은 `aria-label`·`aria-labelledby` 를 받는다. 이름 차례는 `aria-label` → `aria-labelledby` → 곁 라벨(`form-label` 등) → (마지막 수단) `placeholder` 다 — placeholder 는 입력하면 사라지므로 곁 라벨이 없는 자리에서는 `aria-label` 을 준다.
 
@@ -714,6 +723,7 @@ HTML 콘텐츠와 일반 텍스트를 안전하게 렌더링하는 컴포넌트�
 | `className` | `string` | ❌ | `''` | 컨테이너 CSS 클래스 |
 | `purifyConfig` | `object` | ❌ | - | DOMPurify 커스텀 설정 (isHtml=true 시만) |
 | `imageSizes` | `string` | ❌ | `"(min-width: 1024px) 768px, 100vw"` | 본문 이미지 srcset 의 `sizes` 값 (isHtml=true 시만) |
+| `ugcLinks` | `boolean` | ❌ | `false` | 회원 작성 본문의 링크 rel 정리 (7.2.2, isHtml=true 시만). 다른 호스트 http(s) 링크 → `noopener noreferrer nofollow ugc`, 같은 사이트·상대 주소는 작성자 rel 을 지우고 `target="_blank"` 면 `noopener noreferrer` 만. 게시판 글·답글·리뷰처럼 회원이 쓴 본문에서만 켠다. 봇 화면 짝: `HtmlSanitizer::sanitizeContent(..., ugcLinks: true)` |
 
 ### 본문 이미지 표시
 

@@ -1,34 +1,31 @@
 <?php
 
-/**
- * 이미지 썸네일 — 관리 API 응답·명령 출력·원본 제공자 라벨
- */
 return [
     'messages' => [
         'stats_loaded' => 'サムネイルの使用量を読み込みました。',
         'purged' => 'サムネイルを削除しました。',
         'pregenerate_progressed' => '既存画像のサムネイルを作成しました。',
+        'scopes_loaded' => '範囲一覧を読み込みました。',
+        'estimated' => '削除するサムネイル数を数えました。',
     ],
-
-    // 원본 제공자 라벨 (ThumbnailSourceProvider::label)
     'sources' => [
         'core_attachment' => '添付ファイルの画像',
         'layout_attachment' => 'レイアウトエディターの画像',
+        'unclassified' => '未分類（無効な拡張機能、旧ストレージ）',
     ],
-
-    // 썸네일 전용 디스크 라벨 (공개 자산 디스크는 드라이버 카탈로그 라벨을 쓴다)
     'disks' => [
         'thumbnails' => 'サーバー非公開ストレージ',
     ],
-
     'attributes' => [
         'location' => '保存先',
         'preset' => 'サムネイル規格',
         'cursor' => '再開位置',
         'sources' => '元画像の種類',
         'presets' => 'サムネイル規格',
+        'source' => '元の種類',
+        'scope' => '範囲',
+        'q' => '検索語',
     ],
-
     'console' => [
         'prune' => [
             'disabled' => 'サムネイルの自動整理がオフのため実行しませんでした。(upload.thumbnail_prune_enabled = false)',

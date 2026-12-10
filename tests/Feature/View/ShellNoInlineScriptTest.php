@@ -61,7 +61,7 @@ class ShellNoInlineScriptTest extends TestCase
         'basePath',
         // 활성 템플릿 공개 설정 — 엔진 `_global.templateSettings`
         'templateSettings',
-        // 템플릿이 공급하는 설정 화면 번들 주소 — 관리자 셸만 싣는다
+        // 템플릿이 공급하는 설정 화면 번들 주소 — 관리자 셸만 키를 싣고, 값은 **항상 빈 배열**이다(공개 #167)
         'templateSettingsAssets',
         // 템플릿 설정 중 template.json `expose` 선언 키
         'templateConfig',
@@ -158,6 +158,11 @@ class ShellNoInlineScriptTest extends TestCase
         $this->assertNotNull($config, '#g7-config 블록이 없다');
         $keys = array_values(array_diff(array_keys($config), ['staticBase']));
         $this->assertEqualsCanonicalizing(self::ADMIN_CONFIG_KEYS, $keys, 'G7Config 키 집합이 종전과 다르다');
+
+        // 공개 #167 — 비로그인 셸에 설치 템플릿 식별자·묶음 주소가 박히지 않는다.
+        // 종전에는 설치된 전 템플릿(꺼진 것 포함)의 js/css 주소가 여기 실려, 로그인도 하지 않은
+        // 방문자가 설치 템플릿 목록과 수백 KB 를 받았다. 키는 공개 계약 호환으로 남기고 값만 비운다.
+        $this->assertSame([], $config['templateSettingsAssets'], '비로그인 셸에 묶음 주소가 실렸다');
 
         $this->assertIsArray($this->dataBlock($html, 'g7-shell-head-data'));
         $boot = $this->dataBlock($html, 'g7-boot-data');

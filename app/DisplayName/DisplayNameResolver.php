@@ -19,6 +19,9 @@ use Illuminate\Support\Collection;
  *    방식이 「회원이 고른 값」이면 회원이 고른 종류(허용 목록 안일 때), 아니면 회원 기본 종류.
  * 4. 그 종류로 계산하고, 값이 없으면 종류의 대체 순서를 따라간다.
  * 5. 필터 `core.display_name.filter_resolved` 를 태운다.
+ * 6. 남에게 보이는 영역(audience user)이면 「최대 글자 수」로 자른다(7.2.2). 탈퇴 문구, 관리자·알림 영역,
+ *    문맥 `truncate => false`(본인 이름, 뒤에서 가림 처리를 하는 호출처)는 자르지 않는다.
+ *    선택지 미리보기(`computeAs`)와 검색·정렬(`DisplayNameQuery`)은 자르기 전 이름을 쓴다.
  *
  * 응답에 이름을 실을 때는 `users.name` 을 직접 읽지 말고 이 계산기를 쓴다. 회원 관계를 컬럼 제한으로 읽을 때는
  * `User::displayColumns()` 를 쓰고, 여러 회원을 그릴 때는 `preload()` 또는 `resolveMany()` 로 추가 항목 값을 한 번에 읽는다.
@@ -45,7 +48,7 @@ class DisplayNameResolver
      *
      * @param  User|null  $user  회원 (비회원이면 null)
      * @param  string  $area  영역 키 (기본: 사이트 기본)
-     * @param  array<string, mixed>  $context  호출 문맥 — `guest_name`(비회원 이름), 영역이 정한 인스턴스 키(예: `board`), `field_values`(미리보기용)
+     * @param  array<string, mixed>  $context  호출 문맥 — `guest_name`(비회원 이름), 영역이 정한 인스턴스 키(예: `board`), `field_values`(미리보기용), `truncate`(false 면 최대 글자 수로 자르지 않음)
      * @return string|null 표시 이름 (보일 값이 없으면 null)
      */
     public function resolve(?User $user, string $area = DisplayNameAreaRegistry::AREA_SITE, array $context = []): ?string
@@ -62,10 +65,50 @@ class DisplayNameResolver
             $resolved = $this->computeAs($user, $kind, ['area' => $area] + $context);
         }
 
-        $filtered = HookManager::applyFilters('core.display_name.filter_resolved', $resolved, $user, $area, ['kind' => $kind] + $context);
+        // 리스너 단위 격리 — 확장 하나가 던져도 다른 확장의 가공과 화면은 남는다(공개 #170). 목록 한 페이지에서 수십 번
+        // 불리므로 경고는 HookManager 가 (훅·확장·리스너·예외 종류) 단위로 프로세스에 한 번만 남긴다.
+        $filtered = HookManager::applyFiltersIsolated('core.display_name.filter_resolved', $resolved, [$user, $area, ['kind' => $kind] + $context]);
 
         // 필터가 글자가 아닌 값을 돌려주면 계산한 값을 그대로 쓴다.
-        return is_string($filtered) && $filtered !== '' ? $filtered : $resolved;
+        $name = is_string($filtered) && $filtered !== '' ? $filtered : $resolved;
+
+        $withdrawn = $user !== null && $this->isWithdrawn($user);
+
+        if ($withdrawn || ($context['truncate'] ?? true) === false) {
+            return $name;
+        }
+
+        return $this->truncateForArea($name, $area);
+    }
+
+    /**
+     * 남에게 보이는 영역이면 이름을 최대 글자 수로 자릅니다 (7.2.2).
+     *
+     * `resolve()` 가 마지막에 부른다. 계산한 이름을 더 가공(실명 가림 등)한 뒤 잘라야 하는 호출처는
+     * `resolve(..., ['truncate' => false])` 로 받아 가공하고 이 메서드로 자른다. 탈퇴 문구는 호출처가 넘기지 않는다.
+     *
+     * @param  string|null  $name  이름
+     * @param  string  $area  영역 키 (관리자·알림 영역이면 자르지 않음)
+     * @return string|null 자른 이름
+     */
+    public function truncateForArea(?string $name, string $area): ?string
+    {
+        if ($name === null) {
+            return null;
+        }
+
+        $max = $this->settings->maxLength();
+        if ($max <= 0) {
+            return $name;
+        }
+
+        // 등록되지 않은 영역 키는 사이트 기본(남에게 보이는 화면)으로 본다.
+        $audience = $this->areas->get($area)?->audience ?? DisplayNameArea::AUDIENCE_USER;
+        if ($audience !== DisplayNameArea::AUDIENCE_USER) {
+            return $name;
+        }
+
+        return DisplayNameTruncator::apply($name, $max);
     }
 
     /**

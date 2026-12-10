@@ -188,6 +188,33 @@ abstract class BoardTestCase extends ModuleTestCase
     }
 
     /**
+     * 지정한 게시판에 비회원 읽기 권한을 더합니다.
+     *
+     * `setGuestPermissions()` 는 `$this->board` 한 곳만 다루므로, 한 시험이 게시판 여러 개를
+     * 「공개 게시판」으로 두어야 할 때 이 메서드로 각 게시판에 권한을 붙인다. 사이트맵은 비회원이
+     * 읽을 수 있는 게시판만 싣기 때문에 공개 전제를 픽스처에 명시해야 한다.
+     *
+     * @param  string  $slug  게시판 slug
+     * @return void 반환값 없음
+     */
+    protected function grantGuestReadOn(string $slug): void
+    {
+        $guestRole = Role::where('identifier', 'guest')->first();
+        if (! $guestRole) {
+            return;
+        }
+
+        $permission = Permission::firstOrCreate(
+            ['identifier' => "sirsoft-board.{$slug}.posts.read"],
+            ['name' => ['ko' => 'posts.read', 'en' => 'posts.read'], 'type' => 'user']
+        );
+
+        $guestRole->permissions()->syncWithoutDetaching([$permission->id]);
+
+        $this->resetPermissionMiddlewareCache();
+    }
+
+    /**
      * PermissionMiddleware의 static guest role 캐시를 초기화합니다.
      *
      * DELETE로 roles 테이블을 비우면 AUTO_INCREMENT가 변경되어

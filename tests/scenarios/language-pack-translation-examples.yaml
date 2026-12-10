@@ -1,0 +1,14 @@
+feature: 번들 언어팩 번역이 원문의 입력 예시를 그대로 든다
+
+description: |
+  키가 있으면 키 대조는 통과하므로, 원문(ko)에 입력 예시가 더해져도 번역이 옛 문구로 남는 것은 드러나지 않는다.
+  관리자 템플릿 일본어팩의 접근 제한 IP 입력 안내가 원문과 같은 주소 예시(단일 IP, CIDR, 와일드카드)를 드는지 잰다.
+
+axes:
+  case: [admin_ja_ip_input_hint]
+
+effects:
+  - japanese_ip_input_hint_carries_source_address_examples
+
+test_files:
+  - tests/Unit/LanguagePack/AdminBasicJaIpInputHintExamplesTest.php

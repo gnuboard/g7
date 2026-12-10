@@ -80,7 +80,7 @@
                             "type": "basic",
                             "name": "P",
                             "props": {
-                                "className": "text-sm text-red-700 dark:text-red-300 mt-0.5 whitespace-pre-line"
+                                "className": "text-sm text-red-700 dark:text-red-300 mt-0.5 whitespace-pre-line break-words"
                             },
                             "text": "{{claim.data?.claim?.reject_reason}}"
                         }
@@ -167,7 +167,7 @@
                             "type": "basic",
                             "name": "P",
                             "props": {
-                                "className": "text-sm text-gray-900 dark:text-white mt-1 whitespace-pre-line"
+                                "className": "text-sm text-gray-900 dark:text-white mt-1 whitespace-pre-line break-words"
                             },
                             "text": "{{claim.data?.claim?.reason_detail}}"
                         }

@@ -41,6 +41,7 @@ return [
         'package_signature_invalid' => 'Installation stopped because the package signature does not match. :reason',
         'package_signer_untrusted' => 'Installation stopped because the package is signed with an untrusted key. :reason',
         'signature_url_not_public' => 'The signature file URL must be a public http or https address.',
+        'signature_redirect_not_public' => 'The download was stopped because the signature file URL redirects to an address that is not public.',
         'signature_download_failed' => 'Could not download the signature file. (HTTP :status)',
         'signature_too_large' => 'The signature file is too large (max 64KB).',
         'signature_file_not_found' => 'Signature file not found: :path',

@@ -65,6 +65,9 @@ export const FileUploader = forwardRef<FileUploaderRef, FileUploaderProps>(
       enablePrimarySelection = false,
       primaryFileId,
       onPrimaryChange,
+      enableDescription = false,
+      descriptionMaxLength = 255,
+      descriptionPlaceholder,
       id,
       editorAttrs,
     },
@@ -95,6 +98,8 @@ export const FileUploader = forwardRef<FileUploaderRef, FileUploaderProps>(
       uploadTriggerEvent,
       confirmBeforeRemove,
       uploadParams,
+      enableDescription,
+      descriptionMaxLength,
     });
 
     // 항목을 지우거나 파일을 고른 뒤 초점을 쥔 요소가 사라지면 가까운 자리로 초점을 돌린다(7.1.0 P-6)
@@ -232,6 +237,10 @@ export const FileUploader = forwardRef<FileUploaderRef, FileUploaderProps>(
                 enablePrimarySelection={enablePrimarySelection}
                 primaryFileId={primaryFileId}
                 onPrimaryChange={onPrimaryChange}
+                enableDescription={enableDescription}
+                descriptionMaxLength={descriptionMaxLength}
+                descriptionPlaceholder={descriptionPlaceholder ?? t('attachment.description_placeholder')}
+                onDescriptionChange={uploader.setItemDescription}
                 disabled={disabled}
                 size={size}
               />

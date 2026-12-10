@@ -10,6 +10,7 @@ use App\Fields\FieldFormSchema;
 use App\Fields\FieldSet;
 use App\Models\User;
 use App\Services\AuthService;
+use App\Services\EmailDomainPolicyService;
 use App\Services\IdentityVerificationService;
 use App\Support\SiteUrl;
 use Illuminate\Support\Arr;
@@ -161,6 +162,14 @@ class SignupFlowService
             return OAuthFlowService::loginErrorUrl('email_required', $state->redirect, $key);
         }
 
+        // 제공자가 준 메일을 그대로 쓰는 가입(잠금 모드)인데 그 도메인이 가입 금지 목록(코어 7.2.2)에 있으면 가입 대기를
+        // 만들지 않는다 — 회원이 바꿀 수 없는 메일이라 가입 창까지 가 봐야 마지막 단계에서 막힌다.
+        if ($email['email_mode'] === self::EMAIL_LOCKED && app(EmailDomainPolicyService::class)->blockedEntryFor((string) $email['locked_email']) !== null) {
+            $this->attempts->record($key, AttemptIntent::Login->value, AttemptOutcome::Denied, null, 'email_domain_blocked');
+
+            return OAuthFlowService::loginErrorUrl('email_domain_blocked', $state->redirect, $key);
+        }
+
         $token = $this->pending->create($this->pendingPayload($state, $profile, $tokens) + [
             'step' => self::STEP_COMPLETE,
             'existing_user_id' => null,
@@ -236,7 +245,7 @@ class SignupFlowService
      * @param  string  $email  입력 이메일
      * @return array{challenge_id: string, expires_at: string} 인증 요청
      *
-     * @throws SocialFlowException 만료(`expired`), 입력할 수 없는 단계(`email_locked`), 이미 쓰는 이메일(`email_taken`),
+     * @throws SocialFlowException 만료(`expired`), 입력할 수 없는 단계(`email_locked`), 가입 금지 도메인(`email_domain_blocked`), 이미 쓰는 이메일(`email_taken`),
      *                             메일 발송 실패(`mail_failed`, 503)
      */
     public function requestEmailCode(string $token, string $email): array
@@ -245,6 +254,11 @@ class SignupFlowService
 
         if ($data['email_mode'] !== self::EMAIL_INPUT) {
             throw new SocialFlowException('email_locked');
+        }
+
+        // 가입 금지 메일 도메인(코어 7.2.2)이면 인증번호를 보내지 않는다
+        if (app(EmailDomainPolicyService::class)->blockedEntryFor($email) !== null) {
+            throw new SocialFlowException('email_domain_blocked');
         }
 
         if ($this->findAnyByEmail($email)) {
@@ -349,6 +363,11 @@ class SignupFlowService
                 throw new SocialFlowException('name_required');
             }
             $nickname = trim((string) ($input['nickname'] ?? '')) ?: $profile->nickname;
+        }
+
+        // 가입 대기를 만든 뒤 운영자가 그 도메인을 금지했을 수 있다 — 코어 가입의 검증 오류 대신 소셜 문구로 알린다
+        if (app(EmailDomainPolicyService::class)->blockedEntryFor($email) !== null) {
+            throw new SocialFlowException('email_domain_blocked');
         }
 
         if ($this->findAnyByEmail($email)) {

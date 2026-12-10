@@ -16,6 +16,51 @@
     "insert": "삽입"
   },
   "control": {
+    "pg_slug": {
+      "label": "페이지 주소 이름 (예: about)"
+    },
+    "pg_show_title": {
+      "label": "제목 보이기"
+    },
+    "pg_show_more": {
+      "label": "「더 보기」 링크"
+    },
+    "pg_max_height": {
+      "label": "접는 높이(px, 비우면 제한 없음)"
+    },
+    "ps_period": {
+      "label": "기간 표시명"
+    },
+    "ps_show_count": {
+      "label": "검색 횟수 보이기"
+    },
+    "ps_link_to_search": {
+      "label": "검색 결과로 링크"
+    },
+    "ps_empty_text": {
+      "label": "0건일 때 문구"
+    },
+    "lp_show_comment_count": {
+      "label": "댓글 수"
+    },
+    "lp_show_date": {
+      "label": "날짜"
+    },
+    "lp_show_board_name": {
+      "label": "게시판 이름"
+    },
+    "lp_title_length": {
+      "label": "제목 길이 (0 = 자르지 않음)"
+    },
+    "lp_grouped": {
+      "label": "게시판별 묶기"
+    },
+    "lp_view": {
+      "label": "형태",
+      "list": "목록",
+      "thumbnail": "썸네일",
+      "card": "카드"
+    },
     "text_align": {
       "label": "텍스트 정렬",
       "left": "왼쪽",
@@ -350,6 +395,9 @@
     "hc_is_html": {
       "label": "HTML 렌더링"
     },
+    "hc_ugc_links": {
+      "label": "회원 작성 링크 rel 정리"
+    },
     "rte_name": {
       "label": "필드 이름"
     },
@@ -419,7 +467,7 @@
       "label": "허용 파일 형식"
     },
     "au_max_size": {
-      "label": "최대 파일 크기(MB)"
+      "label": "최대 파일 크기(KB)"
     },
     "au_upload_btn": {
       "label": "업로드 버튼 텍스트"
@@ -593,6 +641,15 @@
     "fu_primary_sel": {
       "label": "대표 선택"
     },
+    "fu_enable_desc": {
+      "label": "파일 설명 칸"
+    },
+    "fu_desc_max_length": {
+      "label": "설명 최대 글자 수"
+    },
+    "fu_desc_placeholder": {
+      "label": "설명 안내 문구"
+    },
     "hdr_site_name": {
       "label": "사이트 이름"
     },
@@ -676,6 +733,9 @@
     "vc_total": {
       "label": "전체"
     },
+    "vc_online": {
+      "label": "현재"
+    },
     "vc_layout": {
       "label": "배치",
       "row": "가로",
@@ -730,6 +790,15 @@
     "pagination": "페이지네이션",
     "search_bar": "검색 바",
     "avatar": "아바타",
+    "page_section": {
+      "label": "페이지 본문 블록"
+    },
+    "latest_posts": {
+      "label": "최신글",
+      "posts": "글 목록",
+      "groups": "게시판별 묶음"
+    },
+    "popular_searches": "인기검색어",
     "visitor_counter": "방문자 카운터",
     "user_info": "사용자 정보",
     "html_content": "HTML 콘텐츠",
@@ -1064,7 +1133,10 @@
     "validation_failed": "검증 실패",
     "screen_filled": "화면 상태 채움",
     "two_factor_challenge": "2단계 인증 입력",
-    "comment_editing": "댓글 수정 중"
+    "comment_editing": "댓글 수정 중",
+    "page_placements_home_with_items": "항목 있음",
+    "page_placements_home_empty_items": "올린 항목 0건",
+    "page_placements_home_empty_content": "본문 빔"
   },
   "cell_border": {
     "side_all": "전체",
@@ -1148,7 +1220,11 @@
     "visitor_today": "오늘 방문",
     "visitor_yesterday": "어제 방문",
     "visitor_max": "최대 방문",
-    "visitor_total": "전체 방문"
+    "visitor_total": "전체 방문",
+    "visitor_online": "현재 접속",
+    "popular_search_terms": "검색어 목록",
+    "popular_search_keyword": "검색어",
+    "popular_search_count": "검색 횟수"
   },
   "state_label": {
     "current_user": "현재 사용자",
@@ -1162,6 +1238,7 @@
   "data_source": {
     "addresses": "배송지 목록",
     "boardList": "게시판 목록",
+    "boardNewList": "새글 모음 목록",
     "boards": "게시판",
     "cart": "장바구니",
     "cartItems": "장바구니 상품",
@@ -1169,19 +1246,25 @@
     "category": "카테고리",
     "challenge": "본인인증 요청",
     "checkoutData": "주문서 데이터",
+    "claim": "클레임 신청서",
+    "claimable": "클레임 신청 가능 상품",
+    "claims": "클레임 신청내역",
+    "content_media_target": "본문 미디어 업로드 계약",
+    "couponZone": "쿠폰존 목록",
     "current_user": "현재 사용자",
     "form_data": "폼 데이터",
     "form_meta": "폼 메타",
-    "content_media_target": "본문 미디어 업로드 계약",
     "home_boards": "홈 게시판",
     "mileage_balance": "마일리지 잔액",
     "mileage_history": "마일리지 내역",
+    "myActivity": "내 활동 기록",
     "myActivityStats": "내 활동 통계",
     "myComments": "내 댓글",
     "myInquiries": "내 문의",
     "myPosts": "내 게시글",
     "myReactions": "내 반응",
     "myReports": "내 신고",
+    "myReviews": "내 리뷰 목록",
     "navigation": "이전/다음 글",
     "newProducts": "신상품",
     "notification_unread_count": "읽지 않은 알림 수",
@@ -1190,30 +1273,36 @@
     "orderData": "주문 데이터",
     "orders": "주문 목록",
     "page": "페이지",
+    "pageAvailability": "문서 링크 가용 여부",
     "paymentSettings": "결제 설정",
     "popularPosts": "인기 게시글",
     "popularProducts": "인기 상품",
     "popular_boards": "인기 게시판",
+    "popular_searches": "인기검색어",
     "post": "게시글",
     "postStats": "게시글 통계",
     "posts": "게시글 목록",
     "privacyContent": "개인정보처리방침 내용",
-    "registerFields": "가입 항목",
-    "profileFields": "내 정보 항목",
     "product": "상품",
     "productDownloadableCoupons": "다운로드 가능 쿠폰",
     "products": "상품 목록",
     "profile": "프로필",
+    "profileFields": "내 정보 항목",
     "qna": "상품 문의",
     "recentPosts": "최근 게시글",
     "recentProducts": "최근 본 상품",
     "recent_posts": "최근 게시글",
     "refundReasons": "환불 사유",
+    "registerFields": "가입 항목",
+    "relatedProducts": "이 상품은 어떠세요?",
+    "reviewFeed": "전체 후기",
     "reviewSettings": "리뷰 정책 설정",
     "reviews": "상품 후기",
     "saveShippingAddress": "배송지 저장",
+    "scrap": "스크랩",
     "searchResults": "검색 결과",
     "shippingSettings": "배송 설정",
+    "siblingPosts": "이 게시판의 글 (글 보기 아래 목록)",
     "stats": "통계",
     "termsContent": "이용약관 내용",
     "tokenValidation": "토큰 검증",
@@ -1222,18 +1311,10 @@
     "userNotifications": "사용자 알림",
     "userPosts": "사용자 게시글",
     "userProfile": "사용자 프로필",
-    "user_notification_ws": "알림 (실시간)",
-    "wishlist": "위시리스트",
-    "scrap": "스크랩",
-    "visitor_summary": "방문자 요약",
-    "claimable": "클레임 신청 가능 상품",
-    "claims": "클레임 신청내역",
-    "claim": "클레임 신청서",
-    "relatedProducts": "이 상품은 어떠세요?",
-    "reviewFeed": "전체 후기",
     "user_coupons": "쿠폰함 목록",
-    "couponZone": "쿠폰존 목록",
-    "myReviews": "내 리뷰 목록",
-    "myActivity": "내 활동 기록"
+    "user_notification_ws": "알림 (실시간)",
+    "visitor_online": "현재 접속자 수",
+    "visitor_summary": "방문자 요약",
+    "wishlist": "위시리스트"
   }
 }

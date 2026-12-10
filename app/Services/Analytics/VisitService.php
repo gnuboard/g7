@@ -128,6 +128,34 @@ class VisitService
     }
 
     /**
+     * 살아 있음 신호 — 이 방문자의 열린 방문 하나의 「마지막으로 화면을 본 시각」만 당깁니다.
+     *
+     * 수집 비콘과 같은 식별(쿠키·익명 지문)로 방문자 키를 구하고, 방문 이어짐 판정과 같은 창 안에 열린 방문이
+     * 있을 때만 `last_seen_at` 을 지금으로 바꾼다. 방문을 새로 만들지 않고 액션·페이지뷰·체류 시간·
+     * `last_action_at`·일 집계를 건드리지 않는다 — 그래서 30분 뒤에는 탭이 열려 있어도 방문이 끝난다.
+     * 동의가 필요한 모드에서 동의가 없으면 아무것도 하지 않는다(그 방문자는 애초에 수집되지 않았다).
+     *
+     * @param  TrackingRequest  $request  신호 요청
+     * @param  AnalyticsConfig  $config  설정
+     * @return bool 갱신한 방문이 있으면 true
+     */
+    public function touch(TrackingRequest $request, AnalyticsConfig $config): bool
+    {
+        // null 은 「동의 게이트가 없는 모드」다 — 거절은 false 일 때만이다(수집 파이프라인의 판정과 같다).
+        if ($this->privacy->hasAnalyticsConsent($request, $config) === false) {
+            return false;
+        }
+
+        $identity = $this->identify($request, $config);
+
+        return $this->visits->touchOpenVisit(
+            $identity['key'],
+            AnalyticsClock::visitWindowStart($config->visitTimeoutMinutes),
+            AnalyticsClock::now(),
+        );
+    }
+
+    /**
      * 수집 요청을 적재합니다.
      *
      * @param  TrackingRequest  $request  수집 요청
@@ -210,14 +238,17 @@ class VisitService
             $result['action_id'] = $stored['action_id'];
 
             if ($stored['visit_id'] !== null) {
-                // 확장이 적재 결과를 관찰할 수 있게 알린다. 실패해도 적재는 이미 끝났다.
-                $this->isolateExtension('core.analytics.after_track', $request, $config, function () use ($stored, $request): void {
-                    HookManager::doAction('core.analytics.after_track', [
+                // 확장이 적재 결과를 관찰할 수 있게 알린다. 실패해도 적재는 이미 끝났다. 리스너 단위로 격리해
+                // 한 확장이 던져도 같은 훅의 다른 확장은 알림을 받는다(공개 #170). 인자는 배열 하나 — 공개 계약 그대로.
+                $this->isolateExtension('core.analytics.after_track', $request, $config, function () use ($stored, $request, $config): void {
+                    $failures = [];
+                    HookManager::doActionIsolated('core.analytics.after_track', [[
                         'visit_id' => $stored['visit_id'],
                         'action_id' => $stored['action_id'],
                         'action_type' => $request->type,
                         'dto' => $request->toArray(),
-                    ]);
+                    ]], $failures);
+                    $this->logListenerFailures($failures, $request, $config);
                 }, null);
             }
         } catch (\Throwable $e) {
@@ -238,12 +269,12 @@ class VisitService
                 $config?->ipMaskOctets ?? 0,
             );
         } finally {
-            // 판정표·등록부 필터는 판정 코드 깊은 곳에서 불려 여기서 감쌀 수 없다 — 그 자리에서
-            // 코어 기본값으로 이어 간 실패를 이 요청의 실패 목록으로 옮긴다.
+            // 판정표·등록부·제외 규칙·분류 값 필터는 판정 코드 깊은 곳에서 불려 여기서 감쌀 수 없다 — 그 자리에서
+            // 던진 리스너만 빼고 이어 간 실패를 이 요청의 실패 목록으로 옮긴다. 메시지는 이미 「훅 · 누구: 문구」 한 줄이다.
             foreach (ExtensionFilter::takeFailures() as $failure) {
                 $this->failures->log(
                     CollectFailureReason::ListenerException,
-                    $failure['hook'].': '.$failure['message'],
+                    $failure['message'],
                     $request,
                     $config?->ipMaskOctets ?? 0,
                 );
@@ -254,11 +285,13 @@ class VisitService
     }
 
     /**
-     * 수집 경로 안에서 확장 훅을 부르고, 확장이 던지면 그 기여만 빼고 이어 갑니다.
+     * 수집 경로 안에서 확장 훅 자리를 부르고, 그 자리가 던지면 대체값으로 이어 갑니다 — 격리의 바깥 층.
      *
-     * 확장 훅은 수집 요청 안에서 동기로 돕니다. 여기서 난 예외를 밖의 catch 에 맡기면
-     * 데이터베이스 오류로 분류되고 방문까지 버려집니다 — 확장 하나의 결함이 사이트 통계
-     * 전체를 멈추고, 진단 화면은 엉뚱한 원인을 가리킵니다. 실패는 `listener_exception` 으로
+     * 확장 훅은 수집 요청 안에서 동기로 돕니다. 훅 호출 자체는 안쪽에서 **리스너 단위로** 격리합니다 —
+     * 리스너 하나가 던지면 **그 리스너의 기여만** 빼고, 같은 훅을 구독한 다른 확장의 기여는 남깁니다
+     * ({@see ExtensionFilter::apply()}·{@see HookManager::doActionIsolated()}). 이 메서드는 그 안쪽 층이 덮지 못하는
+     * 예외 — 훅 뒤에 도는 코어 코드(제외 사유 검증·등록부 판정)의 예외 — 를 받는 바깥 층입니다. 여기서 난 예외를
+     * 밖의 catch 에 맡기면 데이터베이스 오류로 분류되고 방문까지 버려집니다. 실패는 `listener_exception` 으로
      * 훅 이름과 함께 남깁니다.
      *
      * @template T
@@ -266,9 +299,9 @@ class VisitService
      * @param  string  $hook  훅 이름 (실패 로그에 남김)
      * @param  TrackingRequest  $request  수집 요청
      * @param  AnalyticsConfig  $config  설정
-     * @param  callable(): T  $call  훅을 부르는 함수
-     * @param  T  $fallback  확장이 실패했을 때 쓸 값 (확장이 없었던 것과 같은 값)
-     * @return T 훅 결과 또는 대체값
+     * @param  callable(): T  $call  훅 자리를 부르는 함수
+     * @param  T  $fallback  바깥 층 대체값 — 훅 밖 코어 코드가 던졌을 때 쓴다(리스너 실패에는 안쪽 층의 체인 직전값이 쓰인다)
+     * @return T 결과 또는 대체값
      */
     private function isolateExtension(string $hook, TrackingRequest $request, AnalyticsConfig $config, callable $call, mixed $fallback): mixed
     {
@@ -285,6 +318,26 @@ class VisitService
             );
 
             return $fallback;
+        }
+    }
+
+    /**
+     * 격리 실행에서 던진 리스너들의 실패를 이 요청의 실패 목록에 남깁니다.
+     *
+     * @param  array<int, array{hook: string, source: string|null, listener: string|null, label: string, message: string}>  $failures  실패 레코드
+     * @param  TrackingRequest  $request  수집 요청
+     * @param  AnalyticsConfig  $config  설정
+     * @return void 없음
+     */
+    private function logListenerFailures(array $failures, TrackingRequest $request, AnalyticsConfig $config): void
+    {
+        foreach ($failures as $failure) {
+            $this->failures->log(
+                CollectFailureReason::ListenerException,
+                $failure['label'].': '.$failure['message'],
+                $request,
+                $config->ipMaskOctets,
+            );
         }
     }
 
@@ -700,7 +753,7 @@ class VisitService
             'core.analytics.resolve_dimensions',
             $request,
             $config,
-            fn (): mixed => HookManager::applyFilters('core.analytics.resolve_dimensions', $request->dimensions, $request->toArray()),
+            fn (): mixed => ExtensionFilter::apply('core.analytics.resolve_dimensions', $request->dimensions, $request->toArray()),
             $request->dimensions,
         );
         $visitDimensions = [];
@@ -892,6 +945,8 @@ class VisitService
             'actions_count' => $visit->actions_count + ($merged ? 0 : 1),
             'pageviews_count' => $pageviews,
             'last_action_at' => AnalyticsClock::now(),
+            // 액션도 「화면을 보고 있다」는 신호다 — 현재 접속자 판정(last_seen_at)을 함께 당긴다
+            'last_seen_at' => AnalyticsClock::now(),
             // 페이지를 하나만 보고 떠나면 이탈이다. 두 번째 페이지가 오는 순간 풀린다.
             'is_bounce' => $pageviews <= 1,
         ];

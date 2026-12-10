@@ -16,6 +16,51 @@
     "insert": "Insert"
   },
   "control": {
+    "pg_slug": {
+      "label": "Page address name (e.g. about)"
+    },
+    "pg_show_title": {
+      "label": "Show title"
+    },
+    "pg_show_more": {
+      "label": "\"Read more\" link"
+    },
+    "pg_max_height": {
+      "label": "Collapse height (px, blank for no limit)"
+    },
+    "ps_period": {
+      "label": "Period label"
+    },
+    "ps_show_count": {
+      "label": "Show search count"
+    },
+    "ps_link_to_search": {
+      "label": "Link to search results"
+    },
+    "ps_empty_text": {
+      "label": "Empty state text"
+    },
+    "lp_show_comment_count": {
+      "label": "Comment count"
+    },
+    "lp_show_date": {
+      "label": "Date"
+    },
+    "lp_show_board_name": {
+      "label": "Board name"
+    },
+    "lp_title_length": {
+      "label": "Title length (0 = no truncation)"
+    },
+    "lp_grouped": {
+      "label": "Group by board"
+    },
+    "lp_view": {
+      "label": "View",
+      "list": "List",
+      "thumbnail": "Thumbnail",
+      "card": "Card"
+    },
     "text_align": {
       "label": "Text align",
       "left": "Left",
@@ -350,6 +395,9 @@
     "hc_is_html": {
       "label": "Render HTML"
     },
+    "hc_ugc_links": {
+      "label": "User-generated link rel"
+    },
     "rte_name": {
       "label": "Field Name"
     },
@@ -419,7 +467,7 @@
       "label": "Accept"
     },
     "au_max_size": {
-      "label": "Max Size (MB)"
+      "label": "Max Size (KB)"
     },
     "au_upload_btn": {
       "label": "Upload Button Text"
@@ -593,6 +641,15 @@
     "fu_primary_sel": {
       "label": "Primary Selection"
     },
+    "fu_enable_desc": {
+      "label": "File description field"
+    },
+    "fu_desc_max_length": {
+      "label": "Description max length"
+    },
+    "fu_desc_placeholder": {
+      "label": "Description placeholder"
+    },
     "hdr_site_name": {
       "label": "Site Name"
     },
@@ -676,6 +733,9 @@
     "vc_total": {
       "label": "Total"
     },
+    "vc_online": {
+      "label": "Online"
+    },
     "vc_layout": {
       "label": "Layout",
       "row": "Row",
@@ -730,6 +790,15 @@
     "pagination": "Pagination",
     "search_bar": "Search Bar",
     "avatar": "Avatar",
+    "page_section": {
+      "label": "Page Content Block"
+    },
+    "latest_posts": {
+      "label": "Latest posts",
+      "posts": "Post list",
+      "groups": "Groups by board"
+    },
+    "popular_searches": "Popular searches",
     "visitor_counter": "Visitor counter",
     "user_info": "User Info",
     "html_content": "HTML Content",
@@ -1064,7 +1133,10 @@
     "validation_failed": "Validation failed",
     "screen_filled": "Screen state filled",
     "two_factor_challenge": "Two-factor challenge",
-    "comment_editing": "Comment being edited"
+    "comment_editing": "Comment being edited",
+    "page_placements_home_with_items": "With items",
+    "page_placements_home_empty_items": "No items",
+    "page_placements_home_empty_content": "Empty content"
   },
   "cell_border": {
     "side_all": "All",
@@ -1148,7 +1220,11 @@
     "visitor_today": "Visits today",
     "visitor_yesterday": "Visits yesterday",
     "visitor_max": "Peak visits",
-    "visitor_total": "Total visits"
+    "visitor_total": "Total visits",
+    "visitor_online": "Online now",
+    "popular_search_terms": "Search term list",
+    "popular_search_keyword": "Search term",
+    "popular_search_count": "Search count"
   },
   "state_label": {
     "current_user": "Current user",
@@ -1162,6 +1238,7 @@
   "data_source": {
     "addresses": "Addresses",
     "boardList": "Board List",
+    "boardNewList": "New posts list",
     "boards": "Boards",
     "cart": "Cart",
     "cartItems": "Cart Items",
@@ -1169,19 +1246,25 @@
     "category": "Category",
     "challenge": "Identity Challenge",
     "checkoutData": "Checkout Data",
+    "claim": "Claim request",
+    "claimable": "Claimable items",
+    "claims": "Claim requests",
+    "content_media_target": "Content Media Upload Contract",
+    "couponZone": "Coupon zone list",
     "current_user": "Current User",
     "form_data": "Form Data",
     "form_meta": "Form Meta",
-    "content_media_target": "Content Media Upload Contract",
     "home_boards": "Home Boards",
     "mileage_balance": "Mileage Balance",
     "mileage_history": "Mileage History",
+    "myActivity": "My activity log",
     "myActivityStats": "My Activity Stats",
     "myComments": "My Comments",
     "myInquiries": "My Inquiries",
     "myPosts": "My Posts",
     "myReactions": "My Reactions",
     "myReports": "My Reports",
+    "myReviews": "My reviews",
     "navigation": "Navigation",
     "newProducts": "New Products",
     "notification_unread_count": "Unread Notification Count",
@@ -1190,30 +1273,36 @@
     "orderData": "Order Data",
     "orders": "Orders",
     "page": "Page",
+    "pageAvailability": "Document link availability",
     "paymentSettings": "Payment Settings",
     "popularPosts": "Popular Posts",
     "popularProducts": "Popular Products",
     "popular_boards": "Popular Boards",
+    "popular_searches": "Popular searches",
     "post": "Post",
     "postStats": "Post Stats",
     "posts": "Posts",
     "privacyContent": "Privacy Policy Content",
-    "registerFields": "Sign-up fields",
-    "profileFields": "Profile fields",
     "product": "Product",
     "productDownloadableCoupons": "Downloadable Coupons",
     "products": "Products",
     "profile": "Profile",
+    "profileFields": "Profile fields",
     "qna": "Product Q&A",
     "recentPosts": "Recent Posts",
     "recentProducts": "Recently Viewed Products",
     "recent_posts": "Recent Posts",
     "refundReasons": "Refund Reasons",
+    "registerFields": "Sign-up fields",
+    "relatedProducts": "How about these?",
+    "reviewFeed": "All reviews",
     "reviewSettings": "Review Policy Settings",
     "reviews": "Reviews",
     "saveShippingAddress": "Save Shipping Address",
+    "scrap": "Scrap",
     "searchResults": "Search Results",
     "shippingSettings": "Shipping Settings",
+    "siblingPosts": "Posts in this board (list below post view)",
     "stats": "Stats",
     "termsContent": "Terms Content",
     "tokenValidation": "Token Validation",
@@ -1222,18 +1311,10 @@
     "userNotifications": "User Notifications",
     "userPosts": "User Posts",
     "userProfile": "User Profile",
-    "user_notification_ws": "Notifications (Live)",
-    "wishlist": "Wishlist",
-    "scrap": "Scrap",
-    "visitor_summary": "Visitor summary",
-    "claimable": "Claimable items",
-    "claims": "Claim requests",
-    "claim": "Claim request",
-    "relatedProducts": "How about these?",
-    "reviewFeed": "All reviews",
     "user_coupons": "My coupon list",
-    "couponZone": "Coupon zone list",
-    "myReviews": "My reviews",
-    "myActivity": "My activity log"
+    "user_notification_ws": "Notifications (Live)",
+    "visitor_online": "Online visitor count",
+    "visitor_summary": "Visitor summary",
+    "wishlist": "Wishlist"
   }
 }

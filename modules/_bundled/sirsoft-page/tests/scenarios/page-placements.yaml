@@ -1,0 +1,36 @@
+feature: 화면 노출 공개 API — 운영자가 자리에 골라 올린 페이지만 돌려준다 (1.4.0)
+
+description: |
+  홈 본문 같은 사이트 화면의 자리에 운영자가 올린 페이지를 공개 API 가 돌려준다. 발행된 페이지의 켜진 항목만, 운영자가 정한 순서로,
+  현재 언어 본문이 비면 항목 설정대로 숨기거나 사이트 기본 언어로 대신한다. 등록되지 않은 자리의 행은 지우지 않고 응답에서만 뺀다.
+
+test_files:
+  - modules/_bundled/sirsoft-page/tests/Feature/User/PublicPagePlacementTest.php
+
+axes:
+  case:
+    - guest_receives_published_pages_in_sort_order
+    - public_item_carries_no_admin_fields
+    - unpublished_pages_and_inactive_items_are_excluded
+    - empty_translation_is_hidden_or_replaced_by_site_default
+    - image_only_content_is_exposed
+    - unknown_position_is_empty_and_missing_position_is_rejected
+    - third_party_position_is_served_until_its_extension_is_turned_off
+    - filter_hook_can_change_public_items
+
+effects:
+  - public_returns_published_only
+  - public_follows_sort_order
+  - public_guest_ok
+  - public_payload_has_no_admin_fields
+  - public_excludes_unpublished
+  - public_excludes_inactive
+  - empty_locale_hide_excludes_item
+  - empty_locale_fallback_uses_site_locale
+  - empty_everywhere_excludes_item
+  - image_only_content_is_not_blank
+  - unknown_position_returns_empty_list
+  - missing_position_is_rejected
+  - third_party_position_is_served
+  - unregistered_position_rows_are_kept_but_not_served
+  - filter_public_items_is_applied

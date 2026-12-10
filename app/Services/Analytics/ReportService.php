@@ -2,17 +2,26 @@
 
 namespace App\Services\Analytics;
 
+use App\Analytics\ActionNameHasher;
 use App\Analytics\AnalyticsClock;
+use App\Analytics\AnalyticsConfig;
+use App\Analytics\AnalyticsTables;
 use App\Analytics\BucketLabeler;
 use App\Analytics\GeoLabelTranslator;
+use App\Analytics\SearchKeywordGate;
 use App\Analytics\UrlNormalizer;
 use App\Contracts\Analytics\DimensionRegistryInterface;
 use App\Contracts\Analytics\GoalRegistryInterface;
+use App\Contracts\Repositories\Analytics\ActionNameRepositoryInterface;
+use App\Contracts\Repositories\Analytics\ActionRepositoryInterface;
 use App\Contracts\Repositories\Analytics\BotHitRepositoryInterface;
 use App\Contracts\Repositories\Analytics\StatsRepositoryInterface;
 use App\Contracts\Repositories\Analytics\VisitRepositoryInterface;
+use App\Enums\Analytics\ActionType;
 use App\Enums\Analytics\StatsDimension;
 use App\Enums\Analytics\VisitorType;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * 상위 목록 리포트
@@ -25,6 +34,71 @@ use App\Enums\Analytics\VisitorType;
  */
 class ReportService
 {
+    /**
+     * 검색어 사전의 이름 종류 — 수집(`VisitService::nameTypeFor`)이 쓰는 값과 같아야 합니다.
+     */
+    /**
+     * 노출 금지어로 빠지는 만큼 더 읽는 배수
+     *
+     * 걸러낸 뒤 자르지 않으면 금지어가 섞인 쪽이 모자란 쪽이 되어, 운영자에게는 「2쪽이 비었다」로
+     * 보인다. 한 쪽 분량의 세 배를 읽어 그중에서 채운다.
+     */
+    private const BLOCKED_WORD_FETCH_FACTOR = 3;
+
+    /**
+     * 공개 인기검색어의 금지어 보정 상한 (행)
+     *
+     * 로그인 없이 부를 수 있는 경로라 보정에도 천장을 둔다 — 50개 요청의 3배가 상한이다.
+     */
+    private const PUBLIC_SEARCH_FETCH_CAP = 150;
+
+    /**
+     * 금지어를 거르며 읽을 때 한 번에 읽는 양 (행)
+     *
+     * 금지어가 있으면 쪽 번호를 거른 뒤 순서로 세야 하므로 집계 순서를 앞에서부터 읽어야 한다.
+     * 종전에는 그 읽기에 천장(3000행)을 두었는데, 천장에 걸린 쪽에서는 거른 행이 쪽을 채울
+     * 만큼 모이지 않아 **화면의 깊은 쪽이 빈 쪽이 되고 내려받은 파일이 아무 경고 없이
+     * 끝났다**. 그래서 두 경로 모두 이 크기로 창을 끊어 이어 읽는다 —
+     * 질의 하나하나는 이 크기로 묶이고, 읽는 양은 천장이 아니라 실제로 필요한 만큼에 비례한다.
+     * 정렬이 `label_hash` 로 완전히 결정되므로(`StatsRepository::dimension`) 창을 이어 읽어도
+     * 어떤 라벨이 두 번 실리거나 빠지지 않는다.
+     */
+    private const UNPAGED_CHUNK = 1000;
+
+    private const SEARCH_NAME_TYPE = 'search';
+
+    /**
+     * 라벨 한 건 삭제를 받는 차원 — 방문자가 적은 글이 그대로 라벨이 되는 검색어뿐이다.
+     *
+     * 보존일 정리(`StatsDimension::searchDimensions()`)와 달리 검색 탭은 넣지 않는다 — 탭 이름은
+     * 지워도 개인정보가 사라지지 않고 탭별 검색 이력만 되돌릴 수 없이 없어진다.
+     */
+    private const LABEL_DELETE_DIMENSIONS = [StatsDimension::SiteSearch->value];
+
+    /**
+     * 주소 사전의 이름 종류 — 수집(`VisitService::nameTypeFor`)이 쓰는 값과 같아야 합니다.
+     */
+    private const URL_NAME_TYPE = 'url';
+
+    /**
+     * 검색어 삭제가 함께 걷어 내는 주소 차원 — 검색 결과 화면의 페이지뷰가 쌓이는 세 갈래.
+     */
+    private const SEARCH_ADDRESS_DIMENSIONS = [
+        StatsDimension::PageUrl->value,
+        StatsDimension::EntryPage->value,
+        StatsDimension::ExitPage->value,
+    ];
+
+    /**
+     * 검색어로 저장되는 최대 길이 — 수집(`TrackingRequestFactory`)이 자르는 길이와 같아야 합니다.
+     */
+    private const SEARCH_TERM_MAX_LENGTH = 255;
+
+    /**
+     * 진입·이탈 주소를 고칠 방문을 한 번에 읽는 수
+     */
+    private const VISIT_REPOINT_CHUNK = 500;
+
     /**
      * 화면에 낼 수 있는 리포트 이름 목록
      *
@@ -77,6 +151,8 @@ class ReportService
      * @param  VisitRepositoryInterface  $visits  방문 원장 저장소 — 집계에 없는 전체 유입 주소를 읽는다
      * @param  GoalRegistryInterface  $goals  전환(목표) 등록부 — 목표 키를 이름으로 푼다
      * @param  DimensionRegistryInterface  $extensionDimensions  확장 차원 등록부
+     * @param  ActionNameRepositoryInterface  $actionNames  이름 사전 저장소 — 검색어 삭제가 고아 사전을 걷는다
+     * @param  ActionRepositoryInterface  $actions  액션 원장 저장소 — 검색어 삭제가 되살아날 원본을 걷는다
      */
     public function __construct(
         private readonly StatsRepositoryInterface $stats,
@@ -84,7 +160,265 @@ class ReportService
         private readonly VisitRepositoryInterface $visits,
         private readonly GoalRegistryInterface $goals,
         private readonly DimensionRegistryInterface $extensionDimensions,
+        private readonly ActionNameRepositoryInterface $actionNames,
+        private readonly ActionRepositoryInterface $actions,
     ) {}
+
+    /**
+     * 내부 검색어 집계에서 라벨 몇 건을 영구 삭제합니다.
+     *
+     * **되돌릴 수 없다.** 검색창에 들어온 전화번호·실명을 지우는 자리이므로, 호출측(컨트롤러)이
+     * 확인 절차와 활동 로그를 맡고 이 메서드는 지울 범위만 판정한다.
+     *
+     * 지우는 차원은 검색어(`site_search`) 하나다. 검색 탭(`search_tab`)의 라벨은 방문자가 적은 글이
+     * 아니라 탭 이름이라, 라벨 해시로 함께 지우면 탭 이름과 같은 글자를 검색어로 지울 때 그 탭의
+     * 사용 통계가 사라진다 — 확정된 과거 일자는 다시 만들어지지 않는다.
+     *
+     * 원장(`analytics_actions`)도 함께 지운다 — 남겨 두면 다음 아카이브가 그 원장에서 집계를
+     * 다시 만들어 운영자가 지운 단어가 돌아온다(제품 결정 2026-12-01). 순서는 집계 → 원장 → 사전이다.
+     *
+     * 사전 행(`analytics_action_names`)은 **전 기간 삭제일 때만** 지운다. 기간을 지정해 지우면
+     * 남은 집계 행이 그 사전을 가리키므로, 지우면 남은 행의 이름이 끊긴다. 지울 때도 원장이
+     * 아직 가리키는 이름은 건너뛴다 — 그 원장은 기간 밖이라 이번 삭제 범위에 들지 않은 행이다.
+     *
+     * 검색어는 한 길로만 쌓이지 않는다. 검색 결과 화면의 페이지뷰는 주소에 검색어를 질의 값으로 싣고
+     * (`/search?q=…`) 주소 차원 집계와 원장에 따로 남는다. 그쪽을 남기면 지운 전화번호·실명이 「페이지」
+     * 리포트와 방문자 상세에 그대로 보이므로, 같은 범위에서 그 주소도 함께 지운다
+     * ({@see self::deleteSearchAddresses()}).
+     *
+     * @param  array<int, string>  $labels  지울 검색어 목록
+     * @param  string|null  $from  시작일 (Y-m-d, 생략 시 전 기간)
+     * @param  string|null  $to  종료일 (Y-m-d, 생략 시 전 기간)
+     * @return array{labels: int, rows: int, actions: int, names: int, url_rows: int, url_actions: int, url_names: int}
+     *                                                                                                                  지운 검색어 수·집계 행 수·원장 행 수·사전 행 수와, 그 검색어를 실은 주소의 집계 행 수·원장 행 수·사전 행 수
+     */
+    public function deleteLabels(array $labels, ?string $from = null, ?string $to = null): array
+    {
+        $labels = array_values(array_filter(array_unique($labels),
+            static fn ($label): bool => is_string($label) && $label !== '', ));
+
+        if ($labels === []) {
+            return ['labels' => 0, 'rows' => 0, 'actions' => 0, 'names' => 0, 'url_rows' => 0, 'url_actions' => 0, 'url_names' => 0];
+        }
+
+        // 집계 → 원장 → 방문의 진입·이탈 주소 → 사전을 한 덩어리로 지운다. 원장까지 지운 뒤 실패하면 다시 실행해도
+        // 복구되지 않는다 — 옮길 방문을 찾을 단서(원장)가 없어 진입·이탈 주소가 남고 재집계가 그 주소를 되살린다.
+        // 활동 로그 훅은 호출측(컨트롤러)이 이 묶음 밖에서 낸다.
+        return DB::transaction(fn (): array => $this->deleteLabelsInScope($labels, $from, $to));
+    }
+
+    /**
+     * {@see deleteLabels()} 의 본체 — 호출측이 트랜잭션으로 감싼다.
+     *
+     * @param  array<int, string>  $labels  지울 검색어 목록 (빈 값·중복을 걸러 낸 것)
+     * @param  string|null  $from  시작일 (Y-m-d, 생략 시 전 기간)
+     * @param  string|null  $to  종료일 (Y-m-d, 생략 시 전 기간)
+     * @return array{labels: int, rows: int, actions: int, names: int, url_rows: int, url_actions: int, url_names: int} 지운 수
+     */
+    private function deleteLabelsInScope(array $labels, ?string $from, ?string $to): array
+    {
+        $dimensions = self::LABEL_DELETE_DIMENSIONS;
+        $hashes = array_map(static fn (string $label): string => ActionNameHasher::labelHash($label), $labels);
+
+        $rows = $this->stats->deleteDimensionLabels($dimensions, $hashes, $from, $to);
+
+        // 집계만 지우면 같은 기간을 다시 집계할 때 원장에서 되살아난다 — 운영자가 지우는 이유는
+        // 검색창에 들어온 전화번호·실명을 없애는 것이므로 원본까지 함께 걷어 낸다(제품 결정 2026-12-01).
+        // 지우는 범위는 집계와 같다: 기간을 지정하면 그 기간의 검색 액션만 지운다.
+        $actionNameIds = $this->actionNames->findIdsByNames(self::SEARCH_NAME_TYPE, $labels);
+        $actions = $this->actions->deleteSearchActionsByNameIds($actionNameIds, $from, $to);
+
+        // 기간을 지정한 삭제는 사전을 건드리지 않는다(남은 집계 행이 가리킨다).
+        $names = 0;
+        if ($from === null && $to === null) {
+            $names = $this->actionNames->deleteUnreferencedByNames(self::SEARCH_NAME_TYPE, $labels);
+        }
+
+        return array_merge(
+            ['labels' => count($labels), 'rows' => $rows, 'actions' => $actions, 'names' => $names],
+            $this->deleteSearchAddresses($labels, $from, $to),
+        );
+    }
+
+    /**
+     * 그 검색어들을 질의 값으로 실은 주소의 집계·원장·사전을 지웁니다.
+     *
+     * 짜임은 검색어 쪽과 같다 — 집계 → 원장 → (전 기간일 때만) 사전. 주소는 한 가지가 더 있다:
+     * 방문이 진입·이탈 주소를 사전 ID 로 들고 있고 재집계가 진입·이탈 페이지 집계를 거기서 다시
+     * 만들므로, 지운 주소를 가리키던 방문은 남은 페이지뷰의 처음·마지막 주소로 옮긴다.
+     *
+     * 방문의 페이지뷰 수·액션 수와 일별 합계는 건드리지 않는다 — 그 방문이 화면을 몇 번 보았는지는
+     * 검색어가 아니고, 고치면 이미 확정된 일별 합계와 어긋난다.
+     *
+     * @param  array<int, string>  $labels  지울 검색어 목록 (빈 값·중복을 걸러 낸 것)
+     * @param  string|null  $from  시작일 (Y-m-d, 생략 시 전 기간)
+     * @param  string|null  $to  종료일 (Y-m-d, 생략 시 전 기간)
+     * @return array{url_rows: int, url_actions: int, url_names: int} 지운 주소 집계 행 수·원장 행 수·사전 행 수
+     */
+    private function deleteSearchAddresses(array $labels, ?string $from, ?string $to): array
+    {
+        $addresses = $this->searchAddressNames($labels);
+
+        if ($addresses === []) {
+            return ['url_rows' => 0, 'url_actions' => 0, 'url_names' => 0];
+        }
+
+        $nameIds = array_keys($addresses);
+
+        // 집계 라벨은 512자에서 잘려 들어간다(`DailyAccumulator::addDimension`) — 같은 길이로 맞춰 해시한다.
+        $hashes = array_values(array_unique(array_map(
+            static fn (string $name): string => ActionNameHasher::labelHash(mb_substr($name, 0, 512)),
+            $addresses,
+        )));
+
+        $rows = $this->stats->deleteDimensionLabels(self::SEARCH_ADDRESS_DIMENSIONS, $hashes, $from, $to);
+
+        // 어느 방문을 고칠지는 원장을 지우기 전에만 알 수 있다.
+        $visitIds = $this->actions->findVisitIdsByNameIds($nameIds, $from, $to);
+        $actions = $this->actions->deleteByNameIds($nameIds, $from, $to);
+
+        $this->repointVisitPages($visitIds, $nameIds);
+
+        // 기간을 지정한 삭제는 사전을 건드리지 않는다(남은 집계·원장 행이 가리킨다).
+        $names = 0;
+        if ($from === null && $to === null) {
+            $names = $this->actionNames->deleteUnreferencedByIds(self::URL_NAME_TYPE, $nameIds);
+        }
+
+        return ['url_rows' => $rows, 'url_actions' => $actions, 'url_names' => $names];
+    }
+
+    /**
+     * 그 검색어들을 검색 질의 값으로 실은 주소 사전 행을 찾습니다.
+     *
+     * 사전의 주소는 정규화된 한 가지 모양으로 저장된다(`UrlNormalizer` — 빈칸은 `+`, 16진수는 대문자).
+     * 그 모양으로 인코딩한 검색어가 든 주소를 나눠 읽으면서, 질의를 풀어 **값이 통째로 같은** 것만 남긴다.
+     * 부분이 겹치는 다른 검색어(「길동」 ↔ 「홍길동」)와, 검색어가 아닌 질의(`page=2`)는 남는다 —
+     * 검색어를 싣는 질의 이름만 본다({@see AnalyticsTables::searchQueryParams()}).
+     *
+     * @param  array<int, string>  $labels  검색어 목록
+     * @return array<int, string> 사전 행 ID => 저장된 주소
+     */
+    private function searchAddressNames(array $labels): array
+    {
+        $params = AnalyticsTables::searchQueryParams();
+
+        if ($params === []) {
+            return [];
+        }
+
+        // 질의 이름(`q=`)이 든 주소만 읽고, 읽는 자리에서 값을 견줘 맞는 주소만 남긴다 — 짧은 검색어는
+        // 인코딩한 조각이 거의 모든 주소에 들어 있어 후보를 다 모으면 주소 사전 전체가 메모리에 오른다.
+        return $this->actionNames->findUrlNamesContaining(
+            array_map('urlencode', $labels),
+            array_map(static fn (string $param): string => $param.'=', $params),
+            function (string $name) use ($params, $labels): bool {
+                $queryAt = strpos($name, '?');
+
+                if ($queryAt === false) {
+                    return false;
+                }
+
+                parse_str(substr($name, $queryAt + 1), $query);
+
+                foreach ($params as $param) {
+                    $value = $query[$param] ?? null;
+
+                    if (is_string($value) && in_array($this->asSearchTerm($value), $labels, true)) {
+                        return true;
+                    }
+                }
+
+                return false;
+            },
+        );
+    }
+
+    /**
+     * 주소의 질의 값을 검색어가 저장되는 모양으로 다듬습니다.
+     *
+     * 검색어는 앞뒤 빈칸을 떼고 길이를 잘라 저장된다(요청 다듬기 → `TrackingRequestFactory`). 주소의
+     * 값은 방문자가 친 그대로라, 같은 규칙을 거쳐야 같은 검색어로 맞는다.
+     *
+     * @param  string  $value  주소에서 푼 질의 값
+     * @return string 검색어 모양으로 다듬은 값
+     */
+    private function asSearchTerm(string $value): string
+    {
+        return mb_substr(trim(Str::trim($value)), 0, self::SEARCH_TERM_MAX_LENGTH);
+    }
+
+    /**
+     * 지운 주소를 진입·이탈로 들고 있는 방문을 남은 페이지뷰의 주소로 옮깁니다.
+     *
+     * 남은 페이지뷰가 없으면 비운다 — 진입·이탈은 페이지이고, 그 방문에는 이제 남은 페이지가 없다.
+     * 기간 밖의 페이지뷰가 같은 주소로 남아 있으면(자정을 넘긴 방문) 그 주소가 그대로 다시 잡힌다.
+     *
+     * @param  array<int, int>  $visitIds  주소의 원장 행이 지워진 방문 ID 목록
+     * @param  array<int, int>  $nameIds  지운 주소의 사전 행 ID 목록
+     * @return void
+     */
+    private function repointVisitPages(array $visitIds, array $nameIds): void
+    {
+        foreach (array_chunk($visitIds, self::VISIT_REPOINT_CHUNK) as $chunk) {
+            $visits = $this->visits->findPointingToPageNames($chunk, $nameIds);
+
+            if ($visits->isEmpty()) {
+                continue;
+            }
+
+            // 방문별 남은 페이지뷰의 처음·마지막 주소 (원장은 방문·시각 순으로 온다)
+            $bounds = [];
+            foreach ($this->actions->findForVisits($visits->pluck('id')->all()) as $action) {
+                $type = $action->action_type instanceof ActionType ? $action->action_type->value : (string) $action->action_type;
+
+                if ($type !== ActionType::Pageview->value) {
+                    continue;
+                }
+
+                $bounds[$action->visit_id]['entry'] ??= (int) $action->action_name_id;
+                $bounds[$action->visit_id]['exit'] = (int) $action->action_name_id;
+            }
+
+            foreach ($visits as $visit) {
+                $attributes = [];
+
+                if (in_array((int) $visit->entry_action_name_id, $nameIds, true)) {
+                    $attributes['entry_action_name_id'] = $bounds[$visit->id]['entry'] ?? null;
+                }
+
+                if (in_array((int) $visit->exit_action_name_id, $nameIds, true)) {
+                    $attributes['exit_action_name_id'] = $bounds[$visit->id]['exit'] ?? null;
+                }
+
+                $this->visits->update($visit, $attributes);
+            }
+        }
+    }
+
+    /**
+     * 그 검색어들이 지금 차지하고 있는 집계 행 수를 셉니다.
+     *
+     * 삭제 확인 창이 「지워질 행 수」를 먼저 보이는 데 쓴다 — 되돌릴 수 없는 삭제라 범위를
+     * 숫자로 확인시킨다.
+     *
+     * @param  array<int, string>  $labels  검색어 목록
+     * @param  string|null  $from  시작일 (Y-m-d, 생략 시 전 기간)
+     * @param  string|null  $to  종료일 (Y-m-d, 생략 시 전 기간)
+     * @return int 집계 행 수
+     */
+    public function countLabelRows(array $labels, ?string $from = null, ?string $to = null): int
+    {
+        $hashes = [];
+
+        foreach (array_unique($labels) as $label) {
+            if (is_string($label) && $label !== '') {
+                $hashes[] = ActionNameHasher::labelHash($label);
+            }
+        }
+
+        return $this->stats->countDimensionLabelRows(self::LABEL_DELETE_DIMENSIONS, $hashes, $from, $to);
+    }
 
     /**
      * 한 유입처의 전체 유입 주소를 조회합니다.
@@ -208,6 +542,72 @@ class ReportService
     }
 
     /**
+     * 사용자 화면 인기검색어 목록을 만듭니다.
+     *
+     * 공개 API 가 읽는 값이라 검색어와 횟수 두 칸만 돌려줍니다 — 라벨 해시·방문자 유형·결과 없음
+     * 건수는 사이트 운영에 쓰는 값이고 바깥에 보낼 이유가 없습니다.
+     *
+     * 횟수는 **검색 횟수**(`hits`)입니다. 방문 수로 세면 한 사람이 같은 말을 다섯 번 쳐도 1 이라
+     * 한 방문 안에서 일어난 검색들의 순위가 갈리지 않습니다.
+     *
+     * 노출 금지어를 적용한 **뒤** 상위 N 을 자릅니다. 금지어로 빠지는 만큼 더 읽어 보정하지 않으면
+     * 금지어가 1위일 때 위젯이 요청한 개수보다 적게 보입니다 — 관리자 표와 같은 보정식입니다.
+     *
+     * @param  AnalyticsConfig  $config  설정 (금지어 목록)
+     * @param  string  $from  시작일 (Y-m-d)
+     * @param  string  $to  종료일 (Y-m-d)
+     * @param  int  $limit  돌려줄 개수
+     * @return array<int, array{keyword: string, count: int}> 검색어 목록 (많이 찾은 순)
+     *
+     * @since 7.2.2
+     */
+    public function popularSearches(AnalyticsConfig $config, string $from, string $to, int $limit): array
+    {
+        $rows = $this->stats->dimension(StatsDimension::SiteSearch->value,
+            $from,
+            $to,
+            [
+                // 봇은 검색창을 쓰지 않는다 — 사람 유형만 센다(관리자 리포트와 같은 규약).
+                'visitor_types' => [VisitorType::Guest->value, VisitorType::Member->value, VisitorType::Admin->value],
+                'sort' => 'hits',
+                'limit' => min(self::PUBLIC_SEARCH_FETCH_CAP, max(1, $limit) * self::BLOCKED_WORD_FETCH_FACTOR),
+            ], );
+
+        $terms = [];
+
+        foreach ($rows as $row) {
+            $keyword = (string) ($row->label ?? '');
+
+            if ($keyword === '' || ! SearchKeywordGate::allows($keyword, $config->searchBlockedWords)) {
+                continue;
+            }
+
+            $terms[] = ['keyword' => $keyword, 'count' => (int) ($row->hits ?? 0)];
+
+            if (count($terms) >= $limit) {
+                break;
+            }
+        }
+
+        return $terms;
+    }
+
+    /**
+     * 그 리포트에서 라벨 단위 삭제를 받는지 판정합니다.
+     *
+     * 검색어 리포트만 받습니다 — 다른 차원(인기 페이지·유입처·브라우저·검색 탭)의 라벨은 운영자가
+     * 지울 대상이 아니고, 지우면 방문·이탈 합계가 집계와 어긋난다. 검색어만 예외인 이유는
+     * 방문자가 적어 넣은 글이 그대로 라벨이 되어 개인정보·비속어가 남기 때문이다.
+     *
+     * @param  string  $report  리포트 이름(별칭 포함)
+     * @return bool 삭제를 받으면 true
+     */
+    public function supportsLabelDeletion(string $report): bool
+    {
+        return in_array($this->dimensionFor($report), self::LABEL_DELETE_DIMENSIONS, true);
+    }
+
+    /**
      * 리포트의 기간 합계(요청 수·라벨 수)를 만듭니다.
      *
      * 목록은 쪽으로 잘려 오므로, 화면이 그 행을 더해 KPI 를 그리면 라벨이 한 쪽보다 많은
@@ -237,7 +637,7 @@ class ReportService
      * @param  string  $report  리포트 이름
      * @param  string  $from  시작일 (Y-m-d)
      * @param  string  $to  종료일 (Y-m-d)
-     * @param  array<string, mixed>  $options  조회 옵션 (visitor_types, page, per_page, sort, search, locale)
+     * @param  array<string, mixed>  $options  조회 옵션 (visitor_types, page, per_page, sort, search, locale, unpaged)
      * @return array{rows: array<int, array<string, mixed>>, page: int, per_page: int, has_more: bool} 상위 목록
      */
     public function report(string $report, string $from, string $to, array $options = []): array
@@ -252,18 +652,104 @@ class ReportService
         $page = max(1, (int) ($options['page'] ?? 1));
         $perPage = max(1, min(100, (int) ($options['per_page'] ?? 25)));
 
-        // 다음 쪽이 있는지 알려면 한 건 더 읽어 보는 수밖에 없다 — 합산 질의에
-        // COUNT 를 한 번 더 거는 것보다 싸다.
-        $rows = $this->stats->dimension($dimension, $from, $to, [
-            'visitor_types' => $types,
-            'limit' => $perPage + 1,
-            'offset' => ($page - 1) * $perPage,
-            'sort' => $this->sortColumn($options['sort'] ?? null),
-            'search' => $this->searchTerms($options['search'] ?? null, $dimension, $options['locale'] ?? null),
-        ]);
+        // 내부 검색어는 노출 금지어에 걸린 라벨을 응답에서 뺀다.
+        // 노출 필터도 삭제(deleteLabels)도 `site_search` **한 차원**만 본다. `search_tab` 의 라벨은
+        // 방문자가 쓴 말이 아니라 탭 이름(게시글·상품 …)이라 금지어 판정 대상도 지울 대상도 아니다.
+        $blockedWords = $dimension === StatsDimension::SiteSearch->value
+        ? AnalyticsConfig::fromSettings()->searchBlockedWords
+        : [];
 
-        $hasMore = $rows->count() > $perPage;
-        $rows = $rows->take($perPage);
+        $sort = $this->sortColumn($options['sort'] ?? null);
+        $search = $this->searchTerms($options['search'] ?? null, $dimension, $options['locale'] ?? null);
+
+        if ($options['unpaged'] ?? false) {
+            // 내려받기는 쪽을 나누지 않는다 — 금지어가 있든 없든 집계 순서를 **한 번만** 훑으며
+            // 끊어 읽고 거른다. 운영자가 받으려는 것은 화면의 한 쪽이 아니라 기간 전체다.
+            //
+            // 종전에는 금지어가 없는 사이트의 내려받기가 아래 쪽 갈래로 떨어져, 같은 파일을
+            // 만들려고 한 쪽(100행)씩 끝까지 다시 읽었다 — 왕복 수가 쪽 수만큼 늘고 뒤쪽은
+            // 깊은 `OFFSET` 이라 읽는 양이 쪽 수의 제곱으로 커진다. 검색어 3만 건에서 금지어를
+            // **쓰지 않는** 사이트가 57.0초, 쓰는 사이트가 10.2초로 거꾸로였다(12차 검증
+            // 실측 — 질의 300여 회 대 30여 회). 정렬이 `label_hash` 로 완전히 결정되므로
+            // 창을 이어 읽어도 어떤 라벨이 두 번 실리거나 빠지지 않는다.
+            // 거를 것이 없으면 판정을 아예 부르지 않는다 — 이 갈래는 내부 검색어뿐 아니라
+            // 내려받기를 쓰는 리포트 6종 전부가 탄다. 금지어가 빈 차원에서도 행마다 판정을
+            // 부르면 그 안의 필터 훅(`core.analytics.filter_search_keyword`)이 함께 발화해,
+            // 검색어용으로 그 훅을 구독한 확장이 다운로드·외부링크·전환 리포트의 내려받기
+            // 행까지 조용히 걷어낸다. 공개 문서도 이 훅을 「수집·관리자 표·공개 인기검색어」
+            // 세 곳으로 적는다. 아래 쪽 갈래와 같은 기준이다.
+            $filtered = $blockedWords !== [];
+
+            $rows = collect();
+            $offset = 0;
+
+            do {
+                $window = $this->stats->dimension($dimension, $from, $to, [
+                    'visitor_types' => $types,
+                    'limit' => self::UNPAGED_CHUNK,
+                    'offset' => $offset,
+                    'sort' => $sort,
+                    'search' => $search,
+                ]);
+
+                $rows = $rows->concat($filtered ? $window->reject(fn ($row): bool => ! SearchKeywordGate::allows((string) $row->label, $blockedWords)) : $window);
+
+                $offset += self::UNPAGED_CHUNK;
+            } while ($window->count() === self::UNPAGED_CHUNK);
+
+            $rows = $rows->values();
+            $hasMore = false;
+        } elseif ($blockedWords === []) {
+            // 화면 목록에서 거를 것이 없으면 쪽 번호가 집계 순서 그대로다 — 그 쪽만 바로 읽는다.
+            // 다음 쪽이 있는지 알려면 한 건 더 읽어 보는 수밖에 없다(합산 질의에 COUNT 를
+            // 한 번 더 거는 것보다 싸다).
+            $rows = $this->stats->dimension($dimension, $from, $to, [
+                'visitor_types' => $types,
+                'limit' => $perPage + 1,
+                'offset' => ($page - 1) * $perPage,
+                'sort' => $sort,
+                'search' => $search,
+            ]);
+
+            $hasMore = $rows->count() > $perPage;
+            $rows = $rows->take($perPage)->values();
+        } else {
+            // 금지어가 있으면 **거른 뒤** 순서로 쪽을 센다. `offset` 을 집계 순서로 주면
+            // 앞 쪽들에서 걸러진 수만큼 어긋나, 1쪽에 보인 검색어가 2쪽에 다시 나오고 일부는
+            // 어느 쪽에도 나오지 않는다. 그래서 첫 쪽부터 읽어 거르고,
+            // 그 결과에서 이 쪽의 몫을 잘라 낸다 — 쪽 번호가 운영자가 보는 목록과 같아진다.
+            // 읽기는 위 내려받기 갈래와 같은 **창 이어 읽기**다. 종전에는 한 질의에
+            // `min(천장 3000, 필요분 × 3 + 1)` 을 실었는데, 그 천장에 걸린 쪽에서는 거른 행이
+            // 쪽을 채울 만큼 모이지 않아 **깊은 쪽이 빈 쪽이 되고** `has_more` 마저 false 로
+            // 뒤집혀, 집계에 더 있는데도 운영자에게는 「여기서 끝」으로 보였다(// 금지어를 쓰는 사이트에서 기본 25행 기준 약 120쪽부터, 금지어가 많이 걸리면 그보다
+            // 얕은 쪽부터). 창으로 끊어 읽으면 질의 하나하나는 한 창 크기로 묶이면서도 이 쪽을
+            // 채울 만큼만 더 읽는다 — 얕은 쪽은 한 창에서 끝나고 깊은 쪽만 그만큼 더 읽는다.
+            // 정렬이 `label_hash` 로 완전히 결정되므로 창을 이어 읽어도 어떤 라벨이 두 번
+            // 실리거나 빠지지 않는다(`StatsRepository::dimension`).
+            $need = $page * $perPage;
+
+            $rows = collect();
+            $offset = 0;
+
+            do {
+                $window = $this->stats->dimension($dimension, $from, $to, [
+                    'visitor_types' => $types,
+                    'limit' => self::UNPAGED_CHUNK,
+                    'offset' => $offset,
+                    'sort' => $sort,
+                    'search' => $search,
+                ]);
+
+                $rows = $rows->concat($window->reject(fn ($row): bool => ! SearchKeywordGate::allows((string) $row->label, $blockedWords)));
+
+                $offset += self::UNPAGED_CHUNK;
+            } while ($window->count() === self::UNPAGED_CHUNK && $rows->count() <= $need);
+
+            $rows = $rows->values();
+
+            $hasMore = $rows->count() > $need;
+            $rows = $rows->slice(($page - 1) * $perPage, $perPage)->values();
+        }
 
         // 차원에 따라 라벨마다 부가 값이 붙는다(내부 검색어의 「결과 없음」 건수 등).
         // 집계 행에 있는 값을 응답에서 버리면 화면이 그 열을 채울 길이 없다.

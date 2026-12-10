@@ -1033,7 +1033,7 @@
                                                     "name": "Button",
                                                     "actions": [
                                                         {
-                                                            "comment": "이 저장 위치만 비운다(규격을 골랐으면 그 규격만). 저장 버튼과 무관한 즉시 실행이다. 진행 상태를 전역에 깔고 걸음 액션을\n                       부른다 — 서버가 다음 커서를 주는 동안 이어 부르고, 끝나면 알리고 사용량을 다시 센다. 진행 상태는 성공·실패 모두에서 걷힌다.",
+                                                            "comment": "이 저장 위치만 비운다(규격을 골랐으면 그 규격만). 예전에는 누르는 즉시 지웠다 — 이제 통합 확인 창을 열어 범위와 예상 개수를\n                       보인 뒤 지운다. 범위를 전역에 깔고(먼저 null 로 비워 앞 창의 값이 섞이지 않게) 여는 액션을 부른다.",
                                                             "type": "click",
                                                             "handler": "sequence",
                                                             "actions": [
@@ -1041,17 +1041,27 @@
                                                                     "handler": "setState",
                                                                     "params": {
                                                                         "target": "global",
-                                                                        "thumbnailPurgeRun": {
-                                                                            "origin": "row",
+                                                                        "thumbnailPurge": null
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "global",
+                                                                        "thumbnailPurge": {
                                                                             "location": "{{loc.kind}}",
+                                                                            "locationLabel": "{{$t('admin.settings.upload.thumbnail.storage.kinds.' + loc.kind)}}",
                                                                             "preset": "{{(_local.thumbnailPurgePreset ?? {})[loc.kind] || null}}",
-                                                                            "cursor": null,
-                                                                            "deleted": {}
+                                                                            "presetLabel": "{{(_local.thumbnailPurgePreset ?? {})[loc.kind] || $t('admin.settings.upload.thumbnail.storage.all_presets')}}",
+                                                                            "source": null,
+                                                                            "scope": null,
+                                                                            "estimate": null,
+                                                                            "purging": false
                                                                         }
                                                                     }
                                                                 },
                                                                 {
-                                                                    "actionRef": "thumbnailPurgeStep"
+                                                                    "actionRef": "thumbnailPurgeOpen"
                                                                 }
                                                             ]
                                                         }
@@ -1066,7 +1076,7 @@
                                                         {
                                                             "type": "basic",
                                                             "name": "Icon",
-                                                            "if": "{{_global.thumbnailPurgeRun?.origin === 'row' && _global.thumbnailPurgeRun?.location === loc.kind}}",
+                                                            "if": "{{_global.thumbnailPurgeRun?.location === loc.kind && !_global.thumbnailPurgeRun?.source}}",
                                                             "props": {
                                                                 "name": "spinner",
                                                                 "className": "spinner-sm"
@@ -1093,6 +1103,325 @@
                                         "data-testid": "thumbnail-storage-locked-hint"
                                     },
                                     "text": "$t:admin.settings.upload.thumbnail.storage.locked_hint"
+                                },
+                                {
+                                    "comment": "원천별 비우기 — 원본 종류(게시판 첨부·상품 이미지 등 + 「분류 안 됨」) 하나의 썸네일만 지운다. 원천이 범위를 나눌 수 있으면\n               (게시판 첨부) 범위 선택칸이 열려 게시판 하나만 고를 수 있다 — 범위 목록은 원천을 고를 때 받고, 검색어를 바꾸면 다시 받는다.\n               [비우기]는 위치 줄과 같은 통합 확인 창을 연다. 모바일은 선택칸이 세로로 쌓인다(위치 줄과 같은 반응형).",
+                                    "id": "thumbnail_source_purge_row",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "responsive": {
+                                        "desktop": {
+                                            "classMerge": "flex-row items-center"
+                                        }
+                                    },
+                                    "props": {
+                                        "className": "flex flex-col gap-3 py-3 border-b border-gray-100 dark:border-gray-700",
+                                        "data-testid": "thumbnail-source-purge-row"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "responsive": {
+                                                "desktop": {
+                                                    "classMerge": "w-1/4"
+                                                }
+                                            },
+                                            "props": {
+                                                "className": "shrink-0 min-w-0"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "props": {
+                                                        "className": "text-sm font-medium text-gray-800 dark:text-gray-200"
+                                                    },
+                                                    "text": "$t:admin.settings.upload.thumbnail.storage.source_purge"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "P",
+                                                    "props": {
+                                                        "className": "text-hint break-words"
+                                                    },
+                                                    "text": "$t:admin.settings.upload.thumbnail.storage.source_purge_hint"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "responsive": {
+                                                "desktop": {
+                                                    "classMerge": "flex-row items-center"
+                                                }
+                                            },
+                                            "props": {
+                                                "className": "flex flex-col gap-2 flex-1 min-w-0"
+                                            },
+                                            "children": [
+                                                {
+                                                    "id": "thumbnail_source_select",
+                                                    "type": "basic",
+                                                    "name": "Select",
+                                                    "responsive": {
+                                                        "desktop": {
+                                                            "props": {
+                                                                "className": "w-56"
+                                                            }
+                                                        }
+                                                    },
+                                                    "actions": [
+                                                        {
+                                                            "comment": "원천을 바꾸면 범위를 비우고, 범위를 나눌 수 있는 원천이면 범위 목록을 받는다.",
+                                                            "type": "change",
+                                                            "handler": "sequence",
+                                                            "actions": [
+                                                                {
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "thumbnailSourcePurge": "{{({source: $event.target.value || null, scope: null, q: ''})}}",
+                                                                        "thumbnailScopeOptions": []
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "handler": "switch",
+                                                                    "params": {
+                                                                        "value": "{{(thumbnailStats?.data?.sources ?? []).find(s => s.key === $event.target.value)?.scoped === true ? 'load' : 'skip'}}"
+                                                                    },
+                                                                    "cases": {
+                                                                        "load": {
+                                                                            "handler": "apiCall",
+                                                                            "target": "{{'/api/admin/thumbnails/scopes?source=' + encodeURIComponent($event.target.value)}}",
+                                                                            "auth_required": true,
+                                                                            "params": {
+                                                                                "method": "GET"
+                                                                            },
+                                                                            "onSuccess": {
+                                                                                "handler": "setState",
+                                                                                "params": {
+                                                                                    "target": "local",
+                                                                                    "thumbnailScopeOptions": "{{response?.data?.scopes ?? []}}"
+                                                                                }
+                                                                            },
+                                                                            "onError": {
+                                                                                "handler": "toast",
+                                                                                "params": {
+                                                                                    "type": "error",
+                                                                                    "message": "{{error.message}}"
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "props": {
+                                                        "aria-label": "$t:admin.settings.upload.thumbnail.storage.source",
+                                                        "value": "{{_local.thumbnailSourcePurge?.source ?? ''}}",
+                                                        "disabled": "{{_computed.isReadOnly || !!_global.thumbnailPurgeRun}}",
+                                                        "className": "w-full",
+                                                        "data-testid": "thumbnail-source-select",
+                                                        "options": "{{[{value: '', label: $t('admin.settings.upload.thumbnail.storage.source_placeholder')}].concat((thumbnailStats?.data?.sources ?? []).map(s => ({value: s.key, label: s.label + ((thumbnailStats?.data?.by_source ?? null) !== null ? ' (' + ((thumbnailStats?.data?.by_source ?? {})[s.key]?.count ?? 0) + ')' : '')})))}}"
+                                                    }
+                                                },
+                                                {
+                                                    "id": "thumbnail_scope_search",
+                                                    "type": "basic",
+                                                    "name": "Input",
+                                                    "if": "{{(thumbnailStats?.data?.sources ?? []).find(s => s.key === _local.thumbnailSourcePurge?.source)?.scoped === true}}",
+                                                    "responsive": {
+                                                        "desktop": {
+                                                            "props": {
+                                                                "className": "input w-40"
+                                                            }
+                                                        }
+                                                    },
+                                                    "actions": [
+                                                        {
+                                                            "comment": "검색어가 멎으면 범위 목록을 다시 받는다(최대 50개). 고른 범위는 비운다 — 새 목록에 없을 수 있다.",
+                                                            "type": "change",
+                                                            "handler": "sequence",
+                                                            "actions": [
+                                                                {
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "thumbnailSourcePurge.q": "{{$event.target.value}}",
+                                                                        "thumbnailSourcePurge.scope": null
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "handler": "apiCall",
+                                                                    "target": "{{'/api/admin/thumbnails/scopes?source=' + encodeURIComponent(_local.thumbnailSourcePurge?.source ?? '') + '&q=' + encodeURIComponent($event.target.value)}}",
+                                                                    "auth_required": true,
+                                                                    "params": {
+                                                                        "method": "GET"
+                                                                    },
+                                                                    "onSuccess": {
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "local",
+                                                                            "thumbnailScopeOptions": "{{response?.data?.scopes ?? []}}"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "debounce": 400
+                                                        }
+                                                    ],
+                                                    "props": {
+                                                        "type": "search",
+                                                        "className": "input w-full",
+                                                        "placeholder": "$t:admin.settings.upload.thumbnail.storage.scope_search",
+                                                        "aria-label": "$t:admin.settings.upload.thumbnail.storage.scope_search",
+                                                        "value": "{{_local.thumbnailSourcePurge?.q ?? ''}}",
+                                                        "disabled": "{{_computed.isReadOnly || !!_global.thumbnailPurgeRun}}",
+                                                        "data-testid": "thumbnail-scope-search"
+                                                    }
+                                                },
+                                                {
+                                                    "id": "thumbnail_scope_select",
+                                                    "type": "basic",
+                                                    "name": "Select",
+                                                    "if": "{{(thumbnailStats?.data?.sources ?? []).find(s => s.key === _local.thumbnailSourcePurge?.source)?.scoped === true}}",
+                                                    "responsive": {
+                                                        "desktop": {
+                                                            "props": {
+                                                                "className": "w-48"
+                                                            }
+                                                        }
+                                                    },
+                                                    "actions": [
+                                                        {
+                                                            "comment": "비울 범위를 고른다(빈 값이면 원천 전체)",
+                                                            "type": "change",
+                                                            "handler": "setState",
+                                                            "params": {
+                                                                "target": "local",
+                                                                "thumbnailSourcePurge.scope": "{{$event.target.value || null}}"
+                                                            }
+                                                        }
+                                                    ],
+                                                    "props": {
+                                                        "aria-label": "$t:admin.settings.upload.thumbnail.storage.scope",
+                                                        "value": "{{_local.thumbnailSourcePurge?.scope ?? ''}}",
+                                                        "disabled": "{{_computed.isReadOnly || !!_global.thumbnailPurgeRun}}",
+                                                        "className": "w-full",
+                                                        "data-testid": "thumbnail-scope-select",
+                                                        "options": "{{[{value: '', label: $t('admin.settings.upload.thumbnail.storage.scope_all')}].concat((_local.thumbnailScopeOptions ?? []).map(o => ({value: o.key, label: o.label})))}}"
+                                                    }
+                                                },
+                                                {
+                                                    "id": "thumbnail_source_preset_select",
+                                                    "type": "basic",
+                                                    "name": "Select",
+                                                    "responsive": {
+                                                        "desktop": {
+                                                            "props": {
+                                                                "className": "w-36"
+                                                            }
+                                                        }
+                                                    },
+                                                    "actions": [
+                                                        {
+                                                            "comment": "비울 규격을 고른다(빈 값이면 모든 규격)",
+                                                            "type": "change",
+                                                            "handler": "setState",
+                                                            "params": {
+                                                                "target": "local",
+                                                                "thumbnailSourcePurge.preset": "{{$event.target.value || null}}"
+                                                            }
+                                                        }
+                                                    ],
+                                                    "props": {
+                                                        "aria-label": "$t:admin.settings.upload.thumbnail.storage.purge_preset",
+                                                        "value": "{{_local.thumbnailSourcePurge?.preset ?? ''}}",
+                                                        "disabled": "{{_computed.isReadOnly || !!_global.thumbnailPurgeRun}}",
+                                                        "className": "w-full",
+                                                        "data-testid": "thumbnail-source-preset",
+                                                        "options": "{{[{value: '', label: $t('admin.settings.upload.thumbnail.storage.all_presets')}].concat((thumbnailStats?.data?.presets ?? []).map(p => ({value: p, label: $localized((_local.form?.upload?.thumbnail_presets_rows ?? []).find(r => r.name === p)?.label) || p})))}}"
+                                                    }
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "flex-center flex-wrap gap-2 shrink-0"
+                                            },
+                                            "children": [
+                                                {
+                                                    "id": "thumbnail_source_purge_button",
+                                                    "type": "basic",
+                                                    "name": "Button",
+                                                    "actions": [
+                                                        {
+                                                            "comment": "고른 원천(·범위·규격)을 통합 확인 창으로 넘긴다. 원천별 비우기는 두 저장 위치를 모두 걷는다(location=all).",
+                                                            "type": "click",
+                                                            "handler": "sequence",
+                                                            "actions": [
+                                                                {
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "global",
+                                                                        "thumbnailPurge": null
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "global",
+                                                                        "thumbnailPurge": {
+                                                                            "location": "all",
+                                                                            "locationLabel": "$t:admin.settings.upload.thumbnail.purge_modal.both_locations",
+                                                                            "preset": "{{_local.thumbnailSourcePurge?.preset || null}}",
+                                                                            "presetLabel": "{{_local.thumbnailSourcePurge?.preset || $t('admin.settings.upload.thumbnail.storage.all_presets')}}",
+                                                                            "source": "{{_local.thumbnailSourcePurge?.source}}",
+                                                                            "sourceLabel": "{{(thumbnailStats?.data?.sources ?? []).find(s => s.key === _local.thumbnailSourcePurge?.source)?.label ?? _local.thumbnailSourcePurge?.source}}",
+                                                                            "scope": "{{_local.thumbnailSourcePurge?.scope || null}}",
+                                                                            "scopeLabel": "{{(_local.thumbnailScopeOptions ?? []).find(o => o.key === _local.thumbnailSourcePurge?.scope)?.label ?? null}}",
+                                                                            "estimate": null,
+                                                                            "purging": false
+                                                                        }
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "actionRef": "thumbnailPurgeOpen"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "props": {
+                                                        "type": "button",
+                                                        "className": "btn btn-secondary btn-sm",
+                                                        "disabled": "{{_computed.isReadOnly || !_local.thumbnailSourcePurge?.source || (_computed.thumbnailLocations ?? []).some(l => l.locked) || !!_global.thumbnailPurgeRun}}",
+                                                        "data-testid": "thumbnail-source-purge"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Icon",
+                                                            "if": "{{!!_global.thumbnailPurgeRun?.source}}",
+                                                            "props": {
+                                                                "name": "spinner",
+                                                                "className": "spinner-sm"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "text": "$t:admin.settings.upload.thumbnail.storage.purge"
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
                                 },
                                 {
                                     "comment": "CDN 퍼지 안내 — 공개 위치를 공개 자산 디스크(public·s3·CDN)로 골랐을 때만 보인다. 비공개 thumbnails 디스크는 CDN 을 타지 않는다.",
@@ -1135,7 +1464,7 @@
                                             "name": "Button",
                                             "actions": [
                                                 {
-                                                    "comment": "두 곳 모두 비우기 — 바로 지우지 않고 확인 창을 연다. 창은 이 화면의 계산값을 못 읽으므로 두 위치의 요약을 전역에 담아 넘긴다\n                     (먼저 null 로 비워 앞 창의 값이 섞이지 않게 한다).",
+                                                    "comment": "두 곳 모두 비우기 — 위치 줄·원천별 비우기와 같은 통합 확인 창을 연다. 범위는 두 위치 모두, 전 규격.",
                                                     "type": "click",
                                                     "handler": "sequence",
                                                     "actions": [
@@ -1143,22 +1472,27 @@
                                                             "handler": "setState",
                                                             "params": {
                                                                 "target": "global",
-                                                                "thumbnailPurgeAll": null
+                                                                "thumbnailPurge": null
                                                             }
                                                         },
                                                         {
                                                             "handler": "setState",
                                                             "params": {
                                                                 "target": "global",
-                                                                "thumbnailPurgeAll": {
-                                                                    "locations": "{{_computed.thumbnailLocations ?? []}}",
+                                                                "thumbnailPurge": {
+                                                                    "location": "all",
+                                                                    "locationLabel": "$t:admin.settings.upload.thumbnail.purge_modal.both_locations",
+                                                                    "preset": null,
+                                                                    "presetLabel": "$t:admin.settings.upload.thumbnail.storage.all_presets",
+                                                                    "source": null,
+                                                                    "scope": null,
+                                                                    "estimate": null,
                                                                     "purging": false
                                                                 }
                                                             }
                                                         },
                                                         {
-                                                            "handler": "openModal",
-                                                            "target": "settings_thumbnail_purge_all_modal"
+                                                            "actionRef": "thumbnailPurgeOpen"
                                                         }
                                                     ]
                                                 }
@@ -1206,10 +1540,10 @@
                                                             "params": {
                                                                 "target": "global",
                                                                 "thumbnailPregen": {
-                                                                    "sourceOptions": "{{thumbnailStats?.data?.sources ?? []}}",
+                                                                    "sourceOptions": "{{(thumbnailStats?.data?.sources ?? []).filter(s => s.key !== '__unclassified')}}",
                                                                     "presetOptions": "{{thumbnailStats?.data?.presets ?? []}}",
                                                                     "presetLabels": "{{Object.fromEntries((_local.form?.upload?.thumbnail_presets_rows ?? []).filter(r => !!r.name).map(r => [r.name, r.label ?? null]))}}",
-                                                                    "sources": "{{(thumbnailStats?.data?.sources ?? []).map(s => s.key)}}",
+                                                                    "sources": "{{(thumbnailStats?.data?.sources ?? []).filter(s => s.key !== '__unclassified').map(s => s.key)}}",
                                                                     "presets": "{{(function() { const all = thumbnailStats?.data?.presets ?? []; const picked = (_local.form?.upload?.thumbnail_presets_rows ?? []).filter(r => r.pregenerate === true).map(r => r.name).filter(n => all.includes(n)); return picked.length > 0 ? picked : all; })()}}",
                                                                     "running": false,
                                                                     "paused": false,

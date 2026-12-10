@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * 관리자 영역·라우트별 IP 접근 제한 (전역 미들웨어).
+ * 관리자 영역·라우트별 IP 접근 제한과 접근 차단 IP (전역 미들웨어).
  *
  * **전역**으로 두는 이유: 코어 admin 라우트 그룹에만 얹으면 확장이 등록한 관리자 라우트가
  * 사각으로 남고, 라우트 미들웨어는 `withoutMiddleware()` 로 빠져나갈 수 있다. 전역 스택은 라우트
@@ -88,7 +88,7 @@ class RestrictIpAccess
 
         $this->recordBlocked($request, $decision);
 
-        return $this->deny($request);
+        return $this->deny($request, $decision['axis']);
     }
 
     /**
@@ -157,20 +157,26 @@ class RestrictIpAccess
      * 차단 응답을 만듭니다 — API 는 403 JSON, 웹은 403 페이지.
      *
      * SetLocale 이 아직 돌지 않은 시점이라 로케일을 직접 감지한다(MaintenanceModePage 와 같은 결).
+     * 차단 목록에 걸린 요청(axis=blocked)은 「허용 밖」과 다른 문구를 쓴다 — 운영자가 일부러 막은
+     * IP 라는 사실이 다르고, 관리자에게 문의해도 허용 목록에 넣어 풀리지 않는다.
      *
      * @param  Request  $request  차단된 요청
+     * @param  string  $axis  거부 축 (IpAccessMatcher::AXIS_*)
      * @return Response 403 응답
      */
-    private function deny(Request $request): Response
+    private function deny(Request $request, string $axis): Response
     {
         app()->setLocale($this->detectLocale($request));
 
+        $blocked = $axis === IpAccessMatcher::AXIS_BLOCKED;
+
         if ($request->expectsJson() || $request->is('api/*')) {
-            return ResponseHelper::forbidden('errors.ip_restricted.message');
+            return ResponseHelper::forbidden($blocked ? 'errors.ip_blocked.message' : 'errors.ip_restricted.message');
         }
 
         return response()->view('errors.403', [
             'ipRestricted' => true,
+            'ipBlocked' => $blocked,
             'clientIp' => $request->ip(),
         ], 403);
     }

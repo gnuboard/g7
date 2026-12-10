@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Modules\Sirsoft\Ecommerce\Contracts\Mileage\Data\MileageBalanceChange;
 use Modules\Sirsoft\Ecommerce\DTO\MileageAdminDeductDto;
 use Modules\Sirsoft\Ecommerce\DTO\MileageAdminEarnDto;
 use Modules\Sirsoft\Ecommerce\Enums\MileageTransactionTypeEnum;
@@ -463,7 +464,7 @@ class UserMileageService
         $expiresAt = $this->resolveEarnExpiry();
 
         try {
-            $tx = $this->ledger->createTransaction([
+            $tx = $this->createLedgerTransaction([
                 'user_id' => $order->user_id,
                 'currency' => $currency,
                 'type' => $type->value,
@@ -604,7 +605,7 @@ class UserMileageService
         // 복원 lot 은 원본 expires_at 승계가 아닌 신규 lot (복원 시점 + expiry_days)
         $expiresAt = $this->resolveEarnExpiry();
 
-        $tx = $this->ledger->createTransaction([
+        $tx = $this->createLedgerTransaction([
             'user_id' => $userId,
             'currency' => $currency,
             'type' => MileageTransactionTypeEnum::ORDER_CANCEL_RESTORE->value,
@@ -630,6 +631,8 @@ class UserMileageService
         ]);
 
         $this->forfeitIfWithdrawn($tx);
+
+        $this->notifyRestored($userId, (float) $tx->amount, $currency, 'cancel', $tx);
 
         return $tx;
     }
@@ -661,7 +664,7 @@ class UserMileageService
 
         $expiresAt = $this->resolveEarnExpiry();
 
-        $tx = $this->ledger->createTransaction([
+        $tx = $this->createLedgerTransaction([
             'user_id' => $userId,
             'currency' => $currency,
             // 환불 발 환급이므로 '환불 복원' 이다 — 취소 발과 같은 타입을 쓰면 원장 라벨이
@@ -690,6 +693,8 @@ class UserMileageService
         ]);
 
         $this->forfeitIfWithdrawn($tx);
+
+        $this->notifyRestored($userId, (float) $tx->amount, $currency, 'refund', $tx);
 
         return $tx;
     }
@@ -723,7 +728,7 @@ class UserMileageService
             return null;
         }
 
-        $tx = $this->ledger->createTransaction([
+        $tx = $this->createLedgerTransaction([
             'user_id' => $userId,
             'currency' => $currency,
             'type' => MileageTransactionTypeEnum::REFUND_CREDIT->value,
@@ -746,6 +751,8 @@ class UserMileageService
         ]);
 
         $this->forfeitIfWithdrawn($tx);
+
+        $this->notifyRestored($userId, (float) $tx->amount, $currency, 'refund_credit', $tx);
 
         return $tx;
     }
@@ -773,7 +780,7 @@ class UserMileageService
 
         $expiresAt = $this->resolveEarnExpiry();
 
-        $tx = $this->ledger->createTransaction([
+        $tx = $this->createLedgerTransaction([
             'user_id' => $userId,
             'currency' => $currency,
             'type' => MileageTransactionTypeEnum::ORDER_CANCEL_RESTORE->value,
@@ -793,6 +800,8 @@ class UserMileageService
             'description_params' => ['amount' => ecommerce_format_price((int) $amount, $currency)],
             'properties' => ['order_id' => $orderId, 'currency' => $currency, 'reason' => 'payment_failed'],
         ]);
+
+        $this->notifyRestored($userId, (float) $tx->amount, $currency, 'failed_payment', $tx);
 
         return $tx;
     }
@@ -995,7 +1004,7 @@ class UserMileageService
         ?Carbon $expiresAt,
         string $description,
     ): MileageTransaction {
-        $tx = $this->ledger->createTransaction([
+        $tx = $this->createLedgerTransaction([
             'user_id' => $userId,
             'currency' => $currency,
             'type' => $type->value,
@@ -1099,6 +1108,140 @@ class UserMileageService
             );
         } catch (\Throwable $e) {
             Log::warning('마일리지 적립 알림 훅 실패', ['user_id' => $userId, 'message' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * 장부에 거래를 쓰고 장부 변동 훅을 예약합니다 — 모든 거래 기록이 이 한 곳을 지난다.
+     *
+     * @param  array<string, mixed>  $data  거래 값
+     * @return MileageTransaction 만든 거래
+     */
+    private function createLedgerTransaction(array $data): MileageTransaction
+    {
+        $tx = $this->ledger->createTransaction($data);
+
+        $this->announceBalanceChange($tx, (float) $tx->amount);
+
+        return $tx;
+    }
+
+    /**
+     * `sirsoft-ecommerce.mileage.after_balance_change` 를 커밋 뒤에 냅니다 (트랜잭션 밖이면 바로).
+     *
+     * 실제로 쓴 거래에만 부른다 — 멱등 재호출(기존 행 반환)·0원(null 반환) 경로는 이 함수를 지나지 않는다. 알림 정의는 이
+     * 훅에 붙이지 않는다(장부 연동용). 롤백되면 나지 않는다.
+     *
+     * @param  MileageTransaction  $tx  거래 (적립 증액이면 증액된 적립 거래)
+     * @param  float  $signedAmount  부호 있는 변동액
+     * @param  float|null  $balanceAfter  변동 직후 잔액 (null 이면 거래의 balance_after)
+     * @return void 반환값 없음
+     */
+    private function announceBalanceChange(MileageTransaction $tx, float $signedAmount, ?float $balanceAfter = null): void
+    {
+        if ($signedAmount == 0.0) {
+            return;
+        }
+
+        $metadata = is_array($tx->metadata ?? null) ? $tx->metadata : [];
+        $type = $tx->type instanceof MileageTransactionTypeEnum ? $tx->type : MileageTransactionTypeEnum::from((string) $tx->type);
+
+        $change = new MileageBalanceChange(
+            transactionId: (int) $tx->id,
+            userId: (int) $tx->user_id,
+            type: $type,
+            signedAmount: $signedAmount,
+            currency: (string) $tx->currency,
+            balanceAfter: $balanceAfter ?? (float) $tx->balance_after,
+            reason: isset($metadata['reason']) && is_string($metadata['reason']) ? $metadata['reason'] : null,
+            orderId: $tx->order_id !== null ? (int) $tx->order_id : null,
+            orderCancelId: $tx->order_cancel_id !== null ? (int) $tx->order_cancel_id : null,
+            orderRefundId: $tx->order_refund_id !== null ? (int) $tx->order_refund_id : null,
+            claimPaymentId: $tx->claim_payment_id !== null ? (int) $tx->claim_payment_id : null,
+        );
+
+        DB::afterCommit(fn () => HookManager::doAction('sirsoft-ecommerce.mileage.after_balance_change', $change));
+    }
+
+    /**
+     * 마일리지 복원 고객 알림 훅을 냅니다 (`mileage.after_restore` → 알림 `mileage_restored`).
+     *
+     * 취소·환불 복원, 환불의 마일리지 지급, 결제 실패 복원, 클레임 추가결제 환급에서 부른다. 탈퇴한 회원·없는 회원은 받지 않는다.
+     *
+     * @param  int  $userId  회원 ID
+     * @param  float  $amount  복원액
+     * @param  string  $currency  통화
+     * @param  string  $reason  복원 사유 (cancel·refund·refund_credit·failed_payment·claim_payment)
+     * @param  MileageTransaction  $tx  복원 거래
+     * @return void 반환값 없음
+     */
+    private function notifyRestored(int $userId, float $amount, string $currency, string $reason, MileageTransaction $tx): void
+    {
+        if ($amount <= 0) {
+            return;
+        }
+
+        try {
+            if ($this->isWithdrawnUser($userId)) {
+                return;
+            }
+
+            $user = $this->userRepository->findById($userId);
+            if ($user === null) {
+                return;
+            }
+
+            HookManager::doAction(
+                'sirsoft-ecommerce.mileage.after_restore',
+                $user,
+                $amount,
+                $currency,
+                (float) $this->ledger->getBalanceByCurrency($userId, $currency),
+                $reason,
+                $tx,
+            );
+        } catch (\Throwable $e) {
+            Log::warning('마일리지 복원 알림 훅 실패', ['user_id' => $userId, 'message' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * 마일리지 소멸 고객 알림 훅을 냅니다 (`mileage.after_expire` → 알림 `mileage_expired`).
+     *
+     * 유효기간 만료(예약 작업)에서만 부른다 — 탈퇴 몰수·회원 삭제는 받을 사람이 없어 알리지 않는다.
+     *
+     * @param  int  $userId  회원 ID
+     * @param  float  $amount  소멸액
+     * @param  string  $currency  통화
+     * @param  MileageTransaction  $tx  소멸 거래
+     * @return void 반환값 없음
+     */
+    private function notifyExpired(int $userId, float $amount, string $currency, MileageTransaction $tx): void
+    {
+        if ($amount <= 0) {
+            return;
+        }
+
+        try {
+            if ($this->isWithdrawnUser($userId)) {
+                return;
+            }
+
+            $user = $this->userRepository->findById($userId);
+            if ($user === null) {
+                return;
+            }
+
+            HookManager::doAction(
+                'sirsoft-ecommerce.mileage.after_expire',
+                $user,
+                $amount,
+                $currency,
+                (float) $this->ledger->getBalanceByCurrency($userId, $currency),
+                $tx,
+            );
+        } catch (\Throwable $e) {
+            Log::warning('마일리지 소멸 알림 훅 실패', ['user_id' => $userId, 'message' => $e->getMessage()]);
         }
     }
 
@@ -1269,19 +1412,22 @@ class UserMileageService
             DB::transaction(function () use ($lot, $now, &$affected) {
                 $remaining = (float) $lot->remaining_amount;
 
-                $tx = $this->ledger->createTransaction([
+                // 묶음을 먼저 소멸 표시한 뒤 잔액을 읽는다 — 만료 시각이 지난 묶음은 이미 잔액 합계에서 빠져 있어
+                // 「합계 − 소멸액」으로 쓰면 소멸액이 두 번 빠진다. 표시 뒤 합계가 곧 소멸 뒤 잔액이다
+                $this->ledger->markExpired($lot, $now);
+
+                $tx = $this->createLedgerTransaction([
                     'user_id' => $lot->user_id,
                     'currency' => $lot->currency,
                     'type' => MileageTransactionTypeEnum::EXPIRED->value,
                     'amount' => -$remaining,
                     'remaining_amount' => 0,
-                    'balance_after' => $this->ledger->getBalanceByCurrency($lot->user_id, $lot->currency) - $remaining,
+                    'balance_after' => $this->ledger->getBalanceByCurrency($lot->user_id, $lot->currency),
                     'source_transaction_id' => $lot->id,
                     'expired_at' => $now,
                     'description' => __('sirsoft-ecommerce::activity_log.description.mileage_expire', ['amount' => ecommerce_format_price($remaining, $lot->currency)]),
                 ]);
 
-                $this->ledger->markExpired($lot, $now);
                 $this->cache->recalculateForUser($lot->user_id, $lot->currency);
 
                 $this->logActivity('mileage.expire', [
@@ -1290,6 +1436,8 @@ class UserMileageService
                     'description_params' => ['amount' => ecommerce_format_price((int) $remaining, $lot->currency)],
                     'properties' => ['user_id' => $lot->user_id, 'currency' => $lot->currency],
                 ]);
+
+                $this->notifyExpired((int) $lot->user_id, $remaining, (string) $lot->currency, $tx);
 
                 $affected[] = $lot->id;
             });
@@ -1406,7 +1554,7 @@ class UserMileageService
                 ? 'sirsoft-ecommerce::activity_log.description.mileage_admin_deduct'
                 : 'sirsoft-ecommerce::activity_log.description.mileage_use';
 
-            $tx = $this->ledger->createTransaction(array_merge([
+            $tx = $this->createLedgerTransaction(array_merge([
                 'user_id' => $userId,
                 'currency' => $currency,
                 'type' => $type->value,
@@ -1466,6 +1614,9 @@ class UserMileageService
 
             $this->cache->recalculateForUser($order->user_id, $currency);
             $this->cache->recalculatePending($order->user_id, $currency);
+
+            // 장부 훅 — 적립 증액도 잔액 변동이다(증액분만큼)
+            $this->announceBalanceChange($existingLot, $delta, (float) $this->ledger->getBalanceByCurrency((int) $order->user_id, $currency));
 
             $this->logActivity('mileage.earn', [
                 'loggable' => $existingLot,
@@ -1762,7 +1913,7 @@ class UserMileageService
 
         $expiresAt = $this->resolveEarnExpiry();
 
-        $tx = $this->ledger->createTransaction([
+        $tx = $this->createLedgerTransaction([
             'user_id' => $userId,
             'currency' => $currency,
             'type' => MileageTransactionTypeEnum::REFUND_RESTORE->value,
@@ -1785,6 +1936,8 @@ class UserMileageService
         ]);
 
         $this->forfeitIfWithdrawn($tx);
+
+        $this->notifyRestored($userId, (float) $tx->amount, $currency, 'claim_payment', $tx);
 
         return $tx;
     }
@@ -1883,7 +2036,7 @@ class UserMileageService
             ? 'sirsoft-ecommerce::activity_log.description.mileage_deletion_expire'
             : 'sirsoft-ecommerce::activity_log.description.mileage_withdrawal_expire';
 
-        $tx = $this->ledger->createTransaction([
+        $tx = $this->createLedgerTransaction([
             'user_id' => $userId,
             'currency' => $lot->currency,
             'type' => MileageTransactionTypeEnum::EXPIRED->value,

@@ -11,8 +11,10 @@ use App\Support\ContentMedia\ContentMediaPolicyRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
+use Modules\Sirsoft\Board\Enums\NewSecretVisibility;
 use Modules\Sirsoft\Board\Enums\ReplyDeletePolicy;
 use Modules\Sirsoft\Board\Enums\SecretReplyVisibility;
+use Modules\Sirsoft\Board\Http\Requests\Concerns\DefinesBoardOptionRules;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\MapsBoardSettingAttributes;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\NamesContentMediaPolicyFields;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ProvidesFallbackRuleMessages;
@@ -24,6 +26,7 @@ use Modules\Sirsoft\Board\Rules\PermissionRolesRequiredRule;
 
 class UpdateBoardRequest extends FormRequest
 {
+    use DefinesBoardOptionRules;
     use MapsBoardSettingAttributes;
     use NamesContentMediaPolicyFields;
     use ProvidesFallbackRuleMessages;
@@ -100,6 +103,9 @@ class UpdateBoardRequest extends FormRequest
             'is_active', 'use_comment', 'use_reply', 'use_file_upload',
             'use_report', 'use_scrap', 'use_reaction', 'use_comment_reaction', 'show_view_count', 'is_notice',
             'notify_admin_on_post', 'notify_author',
+            'show_download_count', 'use_file_description', 'use_link',
+            // 게시판 설정 소항목 — 등록 요청과 같은 목록
+            ...$this->boardOptionBooleanFields(),
         ];
 
         foreach ($booleanFields as $field) {
@@ -170,6 +176,8 @@ class UpdateBoardRequest extends FormRequest
             // 기본 정보 (slug 제외, name/description은 다국어 필드)
             'name' => ['sometimes', 'required', 'array', new LocaleRequiredTranslatable(maxLength: 100)],
             'description' => ['sometimes', 'nullable', 'array', new TranslatableField(maxLength: 500)],
+            // 하단 내용 — 상단 설명과 같은 다국어 선택 칸. 목록 맨 아래에 그린다
+            'content_tail' => ['sometimes', 'nullable', 'array', new TranslatableField(maxLength: 500)],
             'is_active' => ['sometimes', 'boolean'],
             'type' => ['sometimes', 'required', 'string', 'max:50', new BoardTypeValidationRule],
 
@@ -224,6 +232,12 @@ class UpdateBoardRequest extends FormRequest
             // exclude_if 는 배열 첫 번째여야 한다. 앞선 규칙이 먼저 실패하면 배제되어도 메시지가 남는다.
             'allowed_extensions' => ['exclude_if:use_file_upload,false', 'sometimes', 'required', 'array', 'min:1'],
             'allowed_extensions.*' => ['string', 'max:10'],
+            'show_download_count' => ['sometimes', 'boolean'],
+            'use_file_description' => ['sometimes', 'boolean'],
+
+            // 링크 설정 — 링크를 꺼도 개수 값은 받는다(다시 켤 때 그대로 쓰도록, StoreBoardRequest 와 같은 규칙)
+            'use_link' => ['sometimes', 'boolean'],
+            'link_count' => ['sometimes', 'integer', "min:{$limits['link_count_min']}", "max:{$limits['link_count_max']}"],
 
             // 관리자 설정 (관리자는 최소 1명 필수, 스텝은 선택적)
             // audit:allow formrequest-sometimes-array-min-inert reason: 관리자 0명은 유효한 상태가 아니다.
@@ -244,6 +258,13 @@ class UpdateBoardRequest extends FormRequest
             'max_reply_depth' => ['sometimes', 'nullable', 'integer', "min:{$maxReplyDepthMin}", "max:{$maxReplyDepthMax}"],
             'reply_delete_policy' => ['sometimes', 'nullable', 'string', Rule::in(ReplyDeletePolicy::values())],
             'secret_reply_visibility' => ['sometimes', 'nullable', 'string', Rule::in(SecretReplyVisibility::values())],
+
+            // 새글 모음·RSS 피드 설정 (등록 요청과 같은 규칙 — 한쪽만 두면 수정에서 값이 막히거나 새어 들어간다)
+            'new_secret_visibility' => ['sometimes', 'nullable', 'string', Rule::in(NewSecretVisibility::values())],
+            'use_rss' => ['sometimes', 'boolean'],
+            'rss_include_content' => ['sometimes', 'boolean'],
+            'rss_item_count' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'rss_content_length' => ['sometimes', 'integer', 'min:0', 'max:5000'],
             'max_comment_depth' => ['sometimes', 'nullable', 'integer', "min:{$maxCommentDepthMin}", "max:{$maxCommentDepthMax}"],
 
             // 알림 설정
@@ -259,6 +280,9 @@ class UpdateBoardRequest extends FormRequest
 
             // 작성자 표시 이름(방식과 종류)과 비회원 작성자 항목의 게시판별 사용, 필수
             ...$this->memberFieldSettingRules(),
+
+            // 게시판 설정 소항목 — 등록 요청과 같은 트레이트의 규칙을 쓴다
+            ...$this->boardOptionRules(),
         ];
 
         // 카테고리 삭제는 차단하지 않는다. 삭제된 분류의 게시글은 category 문자열이 그대로
@@ -296,7 +320,17 @@ class UpdateBoardRequest extends FormRequest
             'name' => __('sirsoft-board::validation.attributes.board.name'),
             'description' => __('sirsoft-board::validation.attributes.board.description'),
             'blocked_keywords' => __('sirsoft-board::validation.attributes.board.blocked_keywords'),
+            // 와일드카드 한 줄로 전 인덱스를 덮는다 — 없으면 오류 문구가 「blocked_keywords.0」 이 된다
+            'blocked_keywords.*' => __('sirsoft-board::validation.attributes.board.blocked_keywords'),
             'add_to_menu' => __('sirsoft-board::validation.attributes.board.add_to_menu'),
+            // 새글 모음·RSS 설정 — 등록 요청과 같은 라벨(명시 참조 이유도 같다)
+            'new_secret_visibility' => __('sirsoft-board::validation.new_rss_attributes.new_secret_visibility'),
+            'use_rss' => __('sirsoft-board::validation.new_rss_attributes.use_rss'),
+            'rss_include_content' => __('sirsoft-board::validation.new_rss_attributes.rss_include_content'),
+            'rss_item_count' => __('sirsoft-board::validation.new_rss_attributes.rss_item_count'),
+            'rss_content_length' => __('sirsoft-board::validation.new_rss_attributes.rss_content_length'),
+            // 게시판 설정 소항목 — 등록 요청과 같은 라벨
+            ...$this->boardOptionAttributes(),
         ];
 
         // 정수/설정 필드의 표시명 매핑 (.integer 등 기본 메시지 폴백 시 :attribute 가
@@ -409,6 +443,11 @@ class UpdateBoardRequest extends FormRequest
             'max_file_count.max' => __('sirsoft-board::validation.max_file_count.max'),
             'allowed_extensions.required' => __('sirsoft-board::validation.allowed_extensions.min'),
             'allowed_extensions.min' => __('sirsoft-board::validation.allowed_extensions.min'),
+
+            // 링크 개수 검증 메시지
+            'link_count.integer' => __('sirsoft-board::validation.link_count.integer'),
+            'link_count.min' => __('sirsoft-board::validation.link_count.min'),
+            'link_count.max' => __('sirsoft-board::validation.link_count.max'),
 
             // 관리자 설정 검증 메시지
             'board_manager_ids.required' => __('sirsoft-board::validation.board_manager_ids.required'),

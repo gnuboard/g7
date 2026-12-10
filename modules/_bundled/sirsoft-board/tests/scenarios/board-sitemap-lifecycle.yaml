@@ -17,7 +17,7 @@ description: |
   - 증분 저장소 집합은 전체 재생성 기여자(BoardSitemapContributor) 결과와 같아야 한다.
 
 axes:
-  lifecycle: [post_hook, deactivate, reactivate, update_same_state, delete]
+  lifecycle: [post_hook, deactivate, reactivate, update_same_state, delete, board_permission_change]
 
 effects:
   - public_post_is_indexed
@@ -29,8 +29,13 @@ effects:
   - board_row_follows_active_state
   - post_detail_toggle_off_deindexes
   - deactivated_board_posts_are_deindexed
+  # 게시판 수정 화면·일괄 적용에서 읽기 권한을 바꿔도 글 색인이 따라간다 (코어 역할 관리 경로와 같은 처리)
+  - board_permission_change_resyncs_post_index
+  - board_permission_change_resyncs_board_row
   - other_board_index_is_untouched
   - reactivated_board_reindexes_public_posts_only
+  # 비회원이 읽을 수 없는 게시판은 다시 켜도 글 주소를 색인하지 않는다(게시판 주소·글 단위 색인과 같은 판정)
+  - reactivated_guest_unreadable_board_keeps_posts_out_of_sitemap
   - board_info_update_does_not_mass_reindex_posts
   - deleted_board_and_posts_are_deindexed
   - post_hook_does_not_reindex_under_inactive_or_missing_board

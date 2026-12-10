@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | `shared_data` | 운영 데이터. DB 행과 짝이 맞아야 하므로 서버가 여러 대면 함께 쓰고, 백업에 넣는다 | `app/settings` · `app/modules` · `app/plugins` · `app/templates` · `app/attachments` · `app/public` |
 | `server_local` | 서버마다 따로 두는 파일. 다시 만들 수 있거나 그 서버의 실행 상태다 | `app/private`(사이트맵 파일 포함) · `app/g7_installed` · 스케줄 보안 덮어쓰기 파일(`storage/app/schedule_security.json`) · `app/schedule/*` · `app/geoip` · `app/ext-bundles` · `app/thumbnails` · `framework` · `logs` |
-| `update_state` | 코어·확장 업데이트가 쓰는 백업·대기 파일·진행 기록. 업데이트를 실행한 서버의 것이다 | `app/extension_backups` · `app/extension_update_journal` · `app/core_pending` · `app/core_backups` · `app/core-update` · `app/core-update.lock` |
+| `update_state` | 코어·확장 업데이트가 쓰는 백업·대기 파일·진행 기록. 업데이트를 실행한 서버의 것이다 | `app/extension_backups` · `app/extension_update_journal` · `app/extension_pending` · `app/core_pending` · `app/core_backups` · `app/core-update` · `app/core-update.lock` |
 | `temporary` | 작업 중에만 쓰는 파일. 언제 지워도 된다 | `app/temp` · `app/tmp` · `app/vendor-bundle-staging` · `app/benchmarks` |
 
 전체 목록은 `config/g7-storage.php` 가 단일 출처다. 값은 `storage/` 기준 상대 경로이고, 디렉터리는 그 아래 전부를, `-`·`_` 로 끝나는 값은

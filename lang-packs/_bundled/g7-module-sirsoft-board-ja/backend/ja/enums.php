@@ -6,6 +6,18 @@ return [
         'enabled' => '選択使用',
         'always' => '必須使用',
     ],
+    // 返信の並び順
+    'reply_order' => [
+        'oldest' => '登録順（古い返信から）',
+        'newest' => '新しい順（新しい返信から）',
+    ],
+
+    // 投稿テンプレートの本文形式
+    'post_template_content_mode' => [
+        'text' => 'プレーンテキスト',
+        'html' => 'HTML',
+    ],
+
     'reply_delete_policy' => [
         'block' => '削除をブロック（返信がある間は元の投稿を削除できません）',
         'cascade' => '一緒に削除（元の投稿の削除時に返信も削除されます）',
@@ -14,6 +26,12 @@ return [
         'thread_path' => 'パスルール（既定）',
         'descendants_only' => '下位のみ',
         'per_post' => '返信ごとに個別',
+    ],
+
+    // 新着まとめの秘密投稿表示
+    'new_secret_visibility' => [
+        'title' => 'タイトルを表示',
+        'hidden' => '一覧から除外',
     ],
     'order_direction' => [
         'asc' => '昇順',

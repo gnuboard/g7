@@ -78,6 +78,74 @@ effects:
   - bucket_reports_are_ordered_by_bound_and_humanized
   - search_tab_labels_are_translated
   - bucket_bounds_must_be_ascending
+  # 검색어 한 건 삭제 (E-1) — 되돌릴 수 없는 삭제라 권한·범위·감사 기록이 전부 계약이다
+  - label_delete_requires_the_update_permission
+  - all_period_label_delete_removes_stats_and_dictionary
+  - period_scoped_label_delete_keeps_the_dictionary
+  # 집계만 지우면 재집계가 원장에서 되살린다 — 원본 검색 기록까지 같은 범위로 지운다.
+  - label_delete_removes_the_raw_actions_so_rearchive_cannot_restore
+  - period_scoped_label_delete_keeps_the_raw_actions_outside_the_range
+  # 검색 탭의 라벨은 탭 이름이다 — 검색어 삭제가 건드리지 않고, 그 리포트는 삭제를 받지 않는다.
+  - label_delete_leaves_the_search_tab_dimension
+  - label_delete_is_refused_for_the_search_tab_report
+  # 검색어를 질의 값으로 실은 주소(검색 결과 화면의 페이지 기록)도 같은 범위로 지운다 — 값이 통째로 같은 것만.
+  - label_delete_removes_the_search_result_addresses_carrying_the_term
+  - period_scoped_label_delete_keeps_the_addresses_outside_the_range
+  - label_delete_matches_the_address_whatever_its_encoding
+  - label_delete_leaves_addresses_that_only_partly_match
+  - label_delete_that_removed_nothing_is_not_logged
+  - label_delete_is_all_or_nothing
+  - also_block_adds_the_word_to_the_blocked_list
+  - label_delete_without_also_block_leaves_settings_untouched
+  - label_delete_route_is_not_swallowed_by_the_report_route
+  - label_delete_is_refused_for_non_search_reports
+  - label_delete_rejects_an_unknown_report
+  - label_delete_caps_the_batch_size
+  - label_delete_requires_at_least_one_label
+  - label_delete_is_recorded_in_the_activity_log_without_the_term
+  - label_delete_preview_counts_rows_without_deleting
+  - label_delete_preview_respects_the_period
+  # 관리자 화면·응답 실측 (9-2 D)
+  - label_delete_requires_update_permission
+  - label_delete_rejects_oversized_batch
+  - period_scoped_delete_keeps_dictionary
+  - labels_route_is_not_swallowed_by_report_route
+  - deleted_label_stays_gone_after_refresh
+  - read_only_admin_sees_no_delete_affordance
+  - repeat_delete_is_a_no_op
+  - retention_dry_run_counts_targets
+  - analytics_label_delete_screen
+  # 확인 체크는 전역이라 창을 「취소」가 아닌 경로(X·Escape·창 밖)로 닫으면 켜진 채 남는다 —
+  # 다음 검색어의 창이 삭제 단추가 이미 풀린 상태로 열리면 되돌릴 수 없는 파기의 마지막
+  # 안전장치가 한 번의 오클릭으로 무력해진다. 여는 쪽이 자기 전역 전부를 끄는지 브라우저로 잰다.
+  - analytics_label_delete_confirm_resets_per_row
+  # 검색어 노출 금지어 (E-2) — 수집 차단과 노출 필터 두 자리
+  - blocked_terms_are_filtered_out_of_listings
+  - blocked_term_filtering_keeps_the_page_full
+  # 화면 표는 쪽마다 첫 쪽부터 다시 읽어 쪽 번호를 거른 뒤 순서로 센다. 그 갈래를 내려받기에
+  # 쓰면 보정 천장에서 `has_more` 가 false 가 되어 파일이 아무 경고 없이 끝난다 — 내려받기는
+  # 집계 순서를 한 번만 훑어 거른다. 읽는 횟수로 잰다(쪽 갈래로 되돌리면 두 번이 된다).
+  - blocked_term_filtering_keeps_the_download_whole
+  # 내려받기가 쪽을 나누지 않으므로 부가 값 합산에 거른 라벨 **전량**이 넘어간다. 그 전량을 한
+  # `IN` 에 실으면 MySQL 이 범위 최적화 메모리 상한을 넘기는 순간 인덱스를 포기해 전체 스캔으로
+  # 떨어진다 — 한 쪽 크기로 끊어 읽는지를 질의 하나에 실린 묶음 키 수로 잰다.
+  - blocked_term_download_reads_extra_values_in_pages
+  # 화면 표의 읽기에도 천장이 있었다 — 천장보다 깊은 쪽은 거른 행이 쪽을 채울 만큼 모이지
+  # 않아 빈 쪽이 되고 `has_more` 마저 false 로 뒤집혀, 집계에 더 있는데도 운영자에게는
+  # 「여기서 끝」으로 보였다. 옛 천장(3000행) 뒤의 쪽이 실제로 그 쪽의 행을 보이는지 잰다.
+  - blocked_term_listing_reaches_pages_past_the_old_cap
+  # 창 이어 읽기가 한 창(1000행)으로 끝나는 픽스처는 offset 더하기와 종료 조건을 재지 않는다 —
+  # 창 경계에서 행이 빠지거나 두 번 실리는 결함이 초록으로 지나간다. 여러 창을 돌게 해 전량이
+  # 중복 없이 한 번씩 실리는지 본다.
+  - blocked_term_download_crosses_multiple_read_windows
+  # 내려받기는 금지어 유무와 무관하게 기간 전체를 담는다. 종전에는 금지어가 없는 사이트만 쪽
+  # 갈래로 떨어져 한 쪽씩 끝까지 다시 읽어, 왕복 수가 쪽 수만큼 늘고 뒤쪽은 깊은 OFFSET 이라
+  # 읽는 양이 쪽 수의 제곱으로 커졌다. 질의 수가 쪽 수가 아니라 창 수에 맞는지로 잰다.
+  - download_reads_once_even_without_blocked_terms
+  # 쪽 없는 읽기 갈래는 내려받기를 쓰는 리포트 6종 전부가 탄다. 거를 것이 없는데도 행마다
+  # 검색어 판정을 부르면 그 안의 필터 훅이 함께 발화해, 검색어용으로 그 훅을 구독한 확장이
+  # 다운로드·외부링크·전환 리포트의 내려받기 행까지 조용히 걷어낸다.
+  - search_keyword_hook_fires_only_where_blocked_words_apply
   - every_analytics_route_has_an_api_doc_section
   - stored_codes_are_shown_as_human_labels
   - public_analytics_routes_are_throttled
@@ -266,6 +334,8 @@ test_files:
   - tests/Feature/Analytics/Api/CloudRangeControllerTest.php
   - tests/Feature/Analytics/Api/PublicSummaryControllerTest.php
   - tests/Feature/Analytics/Api/PermissionMatrixTest.php
+  - tests/Feature/Analytics/Api/ReportLabelDeleteTest.php
+  - tests/Feature/Analytics/Api/SearchBlockedWordsReportTest.php
   - tests/Feature/Analytics/NotificationDefinitionsTest.php
   - tests/Feature/Analytics/NotificationCooldownTest.php
   - tests/Feature/Analytics/Api/LedgerAlertActionPermissionTest.php
@@ -273,5 +343,16 @@ test_files:
   - tests/Feature/Console/Analytics/ReportCommandTest.php
   - tests/Unit/Analytics/CsvExporterTest.php
   - tests/Unit/Analytics/LanguageLabelTranslatorTest.php
+  - tests/Playwright/specs/admin/analytics-search-label-delete-matrix.spec.ts
+
+e2e:
+  - spec: tests/Playwright/specs/admin/analytics-search-label-delete-matrix.spec.ts
+    axes: [report_label_delete]
+    reason: |
+      Feature 시험은 권한·범위·상한을 각각 잠근다. 그 사이의 배선 — 지운 단어가 화면에서
+      사라지고 새로고침·재집계 뒤에도 돌아오지 않는지, 조회 권한만 가진 관리자에게 삭제
+      어포던스가 아예 없는지, 좁은 폭·다크·영문에서 표와 단추가 쓸 수 있는 상태인지 — 는
+      브라우저에서만 드러난다. 특히 「재집계가 되살리는가」는 집계·원장·배치가 함께 도는
+      경로라 단위 시험으로 가릴 수 없다.
 
 # 관리자 화면(14면)의 E2E 는 S3 이 소유한다 — 이 단계에는 화면이 없고 API 만 있다.

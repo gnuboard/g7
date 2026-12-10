@@ -5,6 +5,9 @@ namespace App\Services;
 use App\Extension\Consent\ConsentManager;
 use App\Extension\HookManager;
 use App\Extension\PluginManager;
+use App\Extension\Settings\ExtensionSettingsDeclaration;
+use App\Extension\Settings\ExtensionSettingsSynchronizer;
+use App\Extension\Settings\SettingsSyncReport;
 use App\Extension\Support\ComputedSettingKeys;
 use App\Extension\TemplateManager;
 use App\Support\ExtensionSettingsMirror;
@@ -303,6 +306,9 @@ class PluginSettingsService
      *
      * @param  string  $identifier  플러그인 식별자
      * @return bool 초기화 성공 여부
+     *
+     * @deprecated 7.2.2 호출처가 없다(관리자 화면에 플러그인 설정 초기화 기능이 없다). `core.plugin_settings.before_reset`·`after_reset`
+     *             은 현재 발화하지 않는다. 동작은 그대로 둔다.
      */
     public function reset(string $identifier): bool
     {
@@ -348,6 +354,9 @@ class PluginSettingsService
      *
      * @param  string  $identifier  플러그인 식별자
      * @return bool 삭제 성공 여부
+     *
+     * @deprecated 7.2.2 호출처가 없다 — 「데이터도 삭제」 제거는 PluginManager 가 폴더를 지우고 같은 이름의
+     *             `before_delete_directory`·`after_delete_directory` 훅을 그 자리에서 낸다. 동작은 그대로 둔다.
      */
     public function deleteSettingsDirectory(string $identifier): bool
     {
@@ -370,6 +379,48 @@ class PluginSettingsService
         HookManager::doAction('core.plugin_settings.after_delete_directory', $identifier);
 
         return true;
+    }
+
+    /**
+     * 플러그인 패키지가 바뀐 뒤(업데이트) 새 판 기본값을 저장된 설정 파일에 3자 병합합니다.
+     *
+     * 새 판이 더한 항목(배열 원소·구조체 키·목록 항목)은 들이고 운영자가 바꾸거나 지운 값은 둔다. 기준은 설치·직전
+     * 업데이트 때 남긴 스냅샷이 1차, 없으면 이 업데이트의 백업이 2차다. 실패해도 예외를 던지지 않는다.
+     *
+     * 끝나면 설정 화면 저장과 같은 후처리(요청 캐시·설정 미러·설정 버전)를 한다 — 새 판 기본값이 바뀌면 저장 파일을 고쳐 쓰지
+     * 않았어도 실제로 읽히는 값(기본값 위에 저장값)이 바뀌므로, 템플릿 경로처럼 매번 한다. 빠지면 상주 프로세스(큐 워커)가
+     * 재시작 전까지 옛 설정을 읽는다(공개이슈 #109 와 같은 결).
+     *
+     * @param  string  $identifier  플러그인 식별자
+     * @param  string|null  $backupPath  이 업데이트의 백업 디렉토리
+     * @return array{applied_count: int, conflict_count: int, kept_no_base_count: int, kept_invalid_count: int, entries: list<array<string, mixed>>, deferred_to_live?: true} 병합 요약 (검수 서버면 `deferred_to_live`)
+     */
+    public function refreshAfterPackageChange(string $identifier, ?string $backupPath = null): array
+    {
+        $pluginInstance = $this->pluginManager->getPlugin($identifier);
+        $declaration = $pluginInstance ? ExtensionSettingsDeclaration::read($pluginInstance) : null;
+
+        $report = $declaration === null
+            ? (new SettingsSyncReport)->toArray()
+            : app(ExtensionSettingsSynchronizer::class)->sync(
+                'plugins',
+                $identifier,
+                $declaration['defaults'],
+                $declaration['merge'],
+                $backupPath,
+                fn (array $defaults): array => ComputedSettingKeys::strip($defaults, ComputedSettingKeys::of($pluginInstance)),
+            );
+
+        unset($this->settingsCache[$identifier], $this->rawSettingsCache[$identifier]);
+
+        try {
+            app(ExtensionSettingsMirror::class)->refreshPlugin($identifier);
+            SettingsVersion::bump();
+        } catch (\Throwable $e) {
+            Log::warning('플러그인 업데이트 뒤 설정 미러 갱신 실패 — 다음 저장·재시작 때 따라온다', ['plugin' => $identifier, 'error' => $e->getMessage()]);
+        }
+
+        return $report;
     }
 
     /**

@@ -23,11 +23,26 @@
             "roles": "역할 목록",
             "settings": "게시판 설정",
             "scraps": "스크랩 목록",
+            "adminNewList": "새글 모음 목록(관리자)",
+            "postTemplates": "글쓰기 양식 (게시판 설정 「양식」 탭)",
             "reactionTypes": "반응 유형",
             "reactions": "반응 목록",
             "privacyTargets": "보유기간 처리 대상 목록 (작성 IP·비회원)",
             "privacyManualRuns": "개인정보 조치 직권 실행 상태",
-            "identityCheckpoints": "본인인증 확장 지점"
+            "identityCheckpoints": "본인인증 확장 지점",
+            "latest_posts": "최신글"
+        },
+        "palette": {
+            "group": "게시판",
+            "latest_posts": {
+                "label": "최신글"
+            }
+        },
+        "props": {
+            "latest_posts": {
+                "posts": "최신글 목록",
+                "groups": "게시판별 묶음"
+            }
         }
     },
     "common": {
@@ -45,6 +60,9 @@
         },
         "reports": {
             "$partial": "partial/ko/admin/reports.json"
+        },
+        "new": {
+            "$partial": "partial/ko/admin/new.json"
         },
         "scraps": {
             "$partial": "partial/ko/admin/scraps.json"
@@ -85,5 +103,11 @@
     },
     "enums": {
         "$partial": "partial/ko/enums.json"
+    },
+    "latest_posts": {
+        "empty": "아직 글이 없습니다",
+        "badge_new": "N",
+        "secret": "비밀글",
+        "comments": "댓글 수"
     }
 }

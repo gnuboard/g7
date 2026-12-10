@@ -35,6 +35,10 @@ vi.mock('../components/layout', () => ({}));
 vi.mock('../config/monaco.config', () => ({}));
 vi.mock('../styles/main.css', () => ({}));
 
+// 각 시험이 번들 진입점을 처음부터 다시 읽는다(resetModules). 전체 묶음을 병렬로 돌리면 이 적재가 기본 5초를 넘겨,
+// 시간 초과된 시험의 늦은 적재가 다음 시험의 등록 횟수를 오염시켰다 — 적재 시간만큼 넉넉히 둔다.
+const BUNDLE_IMPORT_TIMEOUT_MS = 30_000;
+
 declare const window: Window &
   typeof globalThis & { G7Core?: Record<string, unknown>; G7TemplateHandlers?: Record<string, unknown> };
 
@@ -98,7 +102,7 @@ describe('sirsoft-admin_basic 번들 부트스트랩 — 페이지 템플릿 판
     expect(g7Warnings).toEqual([]);
     // 편집기 위젯 등록은 편집기를 위한 것이라 그대로 한다
     expect(registerWidgets).toHaveBeenCalledTimes(1);
-  });
+  }, BUNDLE_IMPORT_TIMEOUT_MS);
 
   // @scenario page=own_template
   // @effects page_globals_registered
@@ -113,7 +117,7 @@ describe('sirsoft-admin_basic 번들 부트스트랩 — 페이지 템플릿 판
     expect(registerLauncher).toHaveBeenCalledTimes(1);
     expect(initSidebar).toHaveBeenCalledTimes(1);
     expect(registerWidgets).toHaveBeenCalledTimes(1);
-  });
+  }, BUNDLE_IMPORT_TIMEOUT_MS);
 
   // @scenario page=no_marker
   // @effects page_globals_registered
@@ -125,5 +129,5 @@ describe('sirsoft-admin_basic 번들 부트스트랩 — 페이지 템플릿 판
     expect(dispatcher.getHandlerSource('setTheme')).toBe('sirsoft-admin_basic');
     expect(window.G7TemplateHandlers).toHaveProperty('toggleSidebar');
     expect(registerLauncher).toHaveBeenCalledTimes(1);
-  });
+  }, BUNDLE_IMPORT_TIMEOUT_MS);
 });

@@ -1012,6 +1012,10 @@
     }
   },
   "binding": {
+    "data_source_create": "Create a data source",
+    "data_source_missing": "No data source is connected",
+    "data_source_inherited": "Data source from the parent layout",
+    "data_source_open": "Open settings",
     "section_title": "Data Binding",
     "search": "Search data",
     "search_placeholder": "Search by name or path…",

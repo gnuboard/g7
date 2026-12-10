@@ -11,7 +11,8 @@
     "permissions": "Permission Settings",
     "list": "List Settings",
     "post": "Post Settings",
-    "notification": "Notification Settings"
+    "notification": "Notification Settings",
+    "post_templates": "Templates"
   },
   "fields": {
     "name": "Board Name",
@@ -158,13 +159,94 @@
     },
     "use_comment_reaction": "Enable Comment Reactions",
     "manage_reaction_types": "Manage Types",
-    "manage_reaction_types_no_permission": "You need the board settings update permission to manage reaction types."
+    "manage_reaction_types_no_permission": "You need the board settings update permission to manage reaction types.",
+    "use_link": {
+      "label": "Use Links",
+      "description": "Adds link fields to the post form. Who can add links is set by \"Add Links\" on the Permissions tab."
+    },
+    "link_count": {
+      "label": "Number of Links",
+      "hint": "{{min}} to {{max}}"
+    },
+    "show_download_count": {
+      "label": "Show Download Count",
+      "description": "Shows how many times each attachment was downloaded on the post page."
+    },
+    "use_file_description": {
+      "label": "Use File Descriptions",
+      "description": "Lets writers add a short description to each attachment."
+    },
+    "new_secret_visibility": {
+      "label": "Secret posts",
+      "secret_disabled": "This board does not use secret posts, so there is nothing to set.",
+      "options": {
+        "title": "Show title",
+        "hidden": "Hide from list"
+      },
+      "descriptions": {
+        "title": "The new posts list shows a lock icon and the title only; the content preview is hidden.",
+        "hidden": "The row is removed from the new posts list entirely, including for its own author — so the list count is the same for everyone. The post still appears in the board list and in My Page."
+      }
+    },
+    "use_rss": {
+      "label": "RSS feed",
+      "hint": "When on, public posts from this board can be read in an RSS reader. Secret, blinded and deleted posts are never included. Boards that guests cannot read do not serve a feed even when this is on."
+    },
+    "rss_url": {
+      "label": "Feed address",
+      "hint": "Register this address in an RSS reader. Press Copy, or select the text in the field.",
+      "copy": "Copy",
+      "copied": "Copied the feed address.",
+      "copy_failed": "Could not copy. Select the text in the field instead."
+    },
+    "rss_include_content": {
+      "label": "Include content",
+      "hint": "When off, only the title and link are included. When on, the sanitized content is included too."
+    },
+    "rss_item_count": {
+      "label": "Item count",
+      "hint": "How many recent posts the feed carries (1-100)."
+    },
+    "rss_content_length": {
+      "label": "Content length",
+      "hint": "Maximum characters of the body carried in the feed. Longer bodies are cut and get an ellipsis (…). 0 carries the full text (0–5000)."
+    },
+    "content_tail": "Board Footer Content",
+    "use_signature": "Show Author Signature",
+    "use_ip_view": "Show Author IP",
+    "ip_view_mask_octets": "Masked Octets",
+    "ip_view_targets": "Display Targets",
+    "use_search": "Include in Site Search",
+    "use_list_view": "Show Post List Below Post View",
+    "allow_post_template_choice": "Let members pick a template when writing",
+    "ip_view_mask_octets_options": {
+      "one": "Last 1 octet",
+      "two": "Last 2 octets",
+      "three": "Last 3 octets"
+    },
+    "reply_order": {
+      "label": "Reply Order",
+      "hint": "With newest first, the most recent reply appears right under the original post. Prev/next navigation moves only between original posts, so this setting does not affect it.",
+      "options": {
+        "oldest": "Oldest first",
+        "newest": "Newest first"
+      }
+    },
+    "comment_lock_modify_count": {
+      "label": "Lock editing when comments reach",
+      "hint": "0 means no limit. Board managers are not affected."
+    },
+    "comment_lock_delete_count": {
+      "label": "Lock deleting when comments reach",
+      "hint": "0 means no limit. Board managers are not affected."
+    }
   },
   "placeholders": {
     "name": "e.g., Notice Board",
     "slug": "e.g., notice (letters, numbers, hyphens only)",
     "description": "Briefly describe the purpose of this board",
-    "select_type": "Select board type"
+    "select_type": "Select board type",
+    "content_tail": "Notice shown at the bottom of the list"
   },
   "descriptions": {
     "slug": "Used for URL and table name (letters, numbers, hyphens only)",
@@ -179,7 +261,14 @@
     "use_scrap": "Enable the scrap feature that lets members save posts to their personal collection",
     "use_reaction": "Enable reactions such as recommend/not recommend on posts",
     "type": "Board types can be managed in Settings > Basic Settings.",
-    "use_comment_reaction": "Show reaction buttons on comments too. Works only on boards where \"Enable Reactions\" is on."
+    "use_comment_reaction": "Show reaction buttons on comments too. Works only on boards where \"Enable Reactions\" is on.",
+    "content_tail": "Shown at the bottom of the list, below the pagination. Only line breaks are kept.",
+    "use_signature": "Shows the member's signature below the body of their posts. Hidden on sites where the signature member field is disabled.",
+    "use_ip_view": "When off, the IP stays visible to board managers only, as it is today.",
+    "ip_view_targets": "Regular visitors see something like 203.0.*.*. Board managers keep seeing the full address.",
+    "use_search": "When off, this board drops out of site search results and the board picker. Search inside the board keeps working.",
+    "use_list_view": "Shows the board list below the post, as many rows as the per-page count.",
+    "allow_post_template_choice": "The default template is still prefilled when off. Administrators can always pick one."
   },
   "options": {
     "secret_mode": {
@@ -314,5 +403,78 @@
     "delete": "Delete {{label}} field",
     "delete_confirm": "Deleting the \"{{label}}\" field removes it from every board and also deletes the values guests entered for it. Delete it?",
     "delete_success": "Field deleted."
+  },
+  "thumbnail_purge": {
+    "label": "Delete this board's thumbnails",
+    "description": "Deletes only the thumbnails of this board's attached images. Originals stay and thumbnails are rebuilt the next time they are viewed.",
+    "button": "Delete thumbnails",
+    "modal_title": "Delete board thumbnails",
+    "target": "Deletes the thumbnails of the {{board}} board.",
+    "counting": "Counting the files to delete…",
+    "remote": "Remote storage is not counted.",
+    "count": "Files to delete: {{count}} ({{size}})",
+    "empty": "There are no thumbnails to delete.",
+    "count_failed": "Could not count the files. You can still delete them.",
+    "warning": "Original attachments are not deleted.",
+    "confirm": "Delete",
+    "success": "Deleted {{count}} thumbnails.",
+    "success_one": "Deleted {{count}} thumbnail.",
+    "failed": "Could not delete the thumbnails."
+  },
+  "sections": {
+    "board_new": "New Posts List",
+    "board_rss": "RSS Feed"
+  },
+  "post_templates": {
+    "title": "Post Templates",
+    "description": "Templates prefilled into the post body, per board. Only one template can be the default.",
+    "requires_save": "Save the board first. Templates can be added after saving.",
+    "empty": "No templates yet.",
+    "load_failed": "Could not load the templates. Please reload.",
+    "reload": "Reload",
+    "add": "Add Template",
+    "count": "Templates: {{current}} of {{max}}",
+    "save_success": "Template saved.",
+    "delete_title": "Delete Template",
+    "delete_confirm": "Delete the template \"{{name}}\". This cannot be undone.",
+    "delete_success": "Template deleted.",
+    "columns": {
+      "is_active": "Active",
+      "is_default": "Default",
+      "name": "Name",
+      "content_mode": "Mode",
+      "sort_order": "Order",
+      "actions": "Actions"
+    },
+    "content_mode": {
+      "text": "Plain text",
+      "html": "HTML"
+    },
+    "modal": {
+      "add_title": "Add Template",
+      "edit_title": "Edit Template"
+    },
+    "fields": {
+      "name": "Name",
+      "content_mode": "Mode",
+      "content": "Content",
+      "is_active": "Active",
+      "is_default": "Set as default",
+      "sort_order": "Sort order"
+    },
+    "placeholders": {
+      "name": "e.g. Product inquiry",
+      "content": "Content prefilled into the post body"
+    },
+    "hints": {
+      "content_mode": "With HTML, only allowed tags survive saving. Plain text is stored as typed. The editor below is rebuilt in the chosen mode.",
+      "is_default": "One default template per board. Setting another as default clears this one.",
+      "rich_editor": "The editor stores what you format, as HTML. Only allowed tags survive saving."
+    }
+  },
+  "ip_view_targets": {
+    "post": "Posts",
+    "reply": "Replies",
+    "comment": "Comments"
   }
 }

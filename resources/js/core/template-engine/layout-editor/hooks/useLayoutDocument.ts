@@ -38,6 +38,7 @@ import { getCacheBustNonce, bumpCacheBustNonce } from '../utils/editorCacheBust'
 import { hasPending, flushPending } from './pendingCustomTranslations';
 import { hasInflightCustomTextCommits, waitForInflightCustomTextCommits } from './inflightCustomTextCommits';
 import { suffixed } from '../../../support/assetUrl';
+import { fetchAdminEditorJson } from '../../../support/adminEditorAsset';
 import { withBasePrefix } from '../../../support/assetUrl';
 
 /**
@@ -467,14 +468,26 @@ export function useLayoutDocument(options: { enabled?: boolean } = {}): UseLayou
       const response = await fetch(withBasePrefix(url), { headers, credentials: 'same-origin' });
       const body = await response.json().catch(() => null);
 
-      if (!response.ok) {
+      // 꺼 둔 템플릿은 공개 레이아웃 경로가 404 다 — 그러면 관리자 편집기 경로로 한 번 더 받는다.
+      // 그 경로는 같은 `getLayout(…, withSourceMeta: true)` 산출을 내므로 아래 출처 메타 처리가
+      // 그대로 성립한다(공개 #167 묶음 D 잔여 — 종전에는 캔버스가 「레이아웃을 찾을 수 없습니다」로 끝났다).
+      let adminFallbackBody: unknown = null;
+
+      if (!response.ok && response.status === 404) {
+        adminFallbackBody = await fetchAdminEditorJson<Record<string, unknown>>(
+          templateIdentifier,
+          `layout/${layoutName}`,
+        );
+      }
+
+      if (!response.ok && adminFallbackBody === null) {
         setError(buildEditorAccessError(response.status, body, 'layout'));
         setDocument(null);
         setIsDirty(false);
         return;
       }
 
-      const rawBody = (body && (body.data || body)) ?? {};
+      const rawBody = adminFallbackBody ?? ((body && (body.data || body)) ?? {});
       // 공통 레이아웃·partial·확장 노드의 분기 children·footer 안 노드에도 출처 메타를 잇는다 — 서버는 children 에만
       // 단다. 없으면 그 노드가 「잠금 없음」으로 판정돼 드래그 핸들·속성 편집이 열린다.
       const raw = Array.isArray((rawBody as any).components)

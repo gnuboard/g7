@@ -10,6 +10,7 @@ use Mockery;
 use Modules\Sirsoft\Page\Listeners\PageActivityLogListener;
 use Modules\Sirsoft\Page\Models\Page;
 use Modules\Sirsoft\Page\Models\PageAttachment;
+use Modules\Sirsoft\Page\Models\PagePlacement;
 use Modules\Sirsoft\Page\Models\PageVersion;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -19,9 +20,10 @@ use Modules\Sirsoft\Page\Tests\ModuleTestCase;
  * 페이지 활동 로그 리스너 단위 테스트
  *
  * PageActivityLogListener의 모든 훅 핸들러를 검증합니다.
- * - 훅 구독 등록 (7개 훅: logging only)
+ * - 훅 구독 등록 (11개 훅: logging only)
  * - Page CRUD + publish/restore 로그
  * - PageAttachment upload/delete 로그
+ * - PagePlacement(화면 노출) create/update/delete/reorder 로그
  * - 예외 발생 시 graceful 처리
  */
 class PageActivityLogListenerTest extends ModuleTestCase
@@ -55,7 +57,7 @@ class PageActivityLogListenerTest extends ModuleTestCase
     // ═══════════════════════════════════════════
 
     /**
-     * 구독 훅이 7개(페이지 5 + 첨부 2)다.
+     * 구독 훅이 11개(페이지 5 + 첨부 2 + 화면 노출 4)다.
      *
      * @scenario case=hook_subscription
      *
@@ -64,11 +66,11 @@ class PageActivityLogListenerTest extends ModuleTestCase
      * @return void 반환값 없음
      */
     #[Test]
-    public function getSubscribedHooks는_7개_훅을_반환한다(): void
+    public function getSubscribedHooks는_11개_훅을_반환한다(): void
     {
         $hooks = PageActivityLogListener::getSubscribedHooks();
 
-        $this->assertCount(7, $hooks);
+        $this->assertCount(11, $hooks);
     }
 
     /**
@@ -96,6 +98,12 @@ class PageActivityLogListenerTest extends ModuleTestCase
         $this->assertEquals('handleAttachmentAfterUpload', $hooks['sirsoft-page.attachment.after_upload']['method']);
         $this->assertEquals('handleAttachmentAfterDelete', $hooks['sirsoft-page.attachment.after_delete']['method']);
 
+        // PagePlacement(화면 노출) 훅
+        $this->assertEquals('handlePlacementAfterCreate', $hooks['sirsoft-page.placement.after_create']['method']);
+        $this->assertEquals('handlePlacementAfterUpdate', $hooks['sirsoft-page.placement.after_update']['method']);
+        $this->assertEquals('handlePlacementAfterDelete', $hooks['sirsoft-page.placement.after_delete']['method']);
+        $this->assertEquals('handlePlacementAfterReorder', $hooks['sirsoft-page.placement.after_reorder']['method']);
+
         // before_update 훅은 더 이상 존재하지 않음
         $this->assertArrayNotHasKey('sirsoft-page.page.before_update', $hooks);
     }
@@ -121,6 +129,79 @@ class PageActivityLogListenerTest extends ModuleTestCase
         $this->assertEquals(20, $hooks['sirsoft-page.page.after_restore']['priority']);
         $this->assertEquals(20, $hooks['sirsoft-page.attachment.after_upload']['priority']);
         $this->assertEquals(20, $hooks['sirsoft-page.attachment.after_delete']['priority']);
+        foreach (['create', 'update', 'delete', 'reorder'] as $action) {
+            $this->assertEquals(20, $hooks['sirsoft-page.placement.after_'.$action]['priority']);
+        }
+    }
+
+    // ═══════════════════════════════════════════
+    // PagePlacement(화면 노출) 핸들러 검증
+    // ═══════════════════════════════════════════
+
+    /**
+     * 페이지를 자리에 올리고, 설정을 고치고, 빼면 page_placement.* 로그가 페이지 제목과 자리 키와 함께 남는다.
+     *
+     * @scenario case=placement_log
+     *
+     * @effects placement_action_logged_with_position
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function 화면_노출_올리기_수정_빼기는_page_placement_로그를_기록한다(): void
+    {
+        $page = Page::factory()->published()->create(['title' => ['ko' => '회사 소개', 'en' => 'About']]);
+        $placement = PagePlacement::factory()->create(['position' => 'home_content_top', 'page_id' => $page->id, 'show_title' => false]);
+
+        foreach (['create' => 'handlePlacementAfterCreate', 'delete' => 'handlePlacementAfterDelete'] as $action => $method) {
+            $this->logChannel->shouldReceive('info')
+                ->once()
+                ->with('page_placement.'.$action, Mockery::on(function (array $context) use ($action, $page) {
+                    return $context['log_type'] === ActivityLogType::Admin
+                        && $context['description_key'] === 'sirsoft-page::activity_log.description.page_placement_'.$action
+                        && $context['description_params']['position'] === 'home_content_top'
+                        && $context['description_params']['title'] === ['ko' => '회사 소개', 'en' => 'About']
+                        && $context['properties']['page_id'] === $page->id
+                        && $context['properties']['position'] === 'home_content_top';
+                }));
+            $this->listener->{$method}($placement, []);
+        }
+
+        $snapshot = $placement->toArray();
+        $placement->update(['show_title' => true]);
+        $this->logChannel->shouldReceive('info')
+            ->once()
+            ->with('page_placement.update', Mockery::on(function (array $context) {
+                $changed = array_column($context['changes'] ?? [], 'field');
+
+                return $context['description_key'] === 'sirsoft-page::activity_log.description.page_placement_update'
+                    && $context['description_params']['position'] === 'home_content_top'
+                    && in_array('show_title', $changed, true);
+            }));
+        $this->listener->handlePlacementAfterUpdate($placement, ['show_title' => true], $snapshot);
+    }
+
+    /**
+     * 자리 안 순서를 바꾸면 page_placement.reorder 로그가 자리 키와 새 순서와 함께 남는다.
+     *
+     * @scenario case=placement_log
+     *
+     * @effects placement_reorder_logged_with_order
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function 화면_노출_순서_변경은_page_placement_reorder_로그를_기록한다(): void
+    {
+        $this->logChannel->shouldReceive('info')
+            ->once()
+            ->with('page_placement.reorder', Mockery::on(function (array $context) {
+                return $context['description_key'] === 'sirsoft-page::activity_log.description.page_placement_reorder'
+                    && $context['description_params'] === ['position' => 'home_content_bottom']
+                    && $context['properties']['ids'] === [3, 1, 2];
+            }));
+
+        $this->listener->handlePlacementAfterReorder('home_content_bottom', [3, 1, 2]);
     }
 
     // ═══════════════════════════════════════════

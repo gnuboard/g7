@@ -149,4 +149,14 @@ interface OrderCancelRepositoryInterface
      * @return int 스코프 안의 건수
      */
     public function countWithinAdminScope(array $ids, ?string $permission): int;
+
+    /**
+     * 주문에 딸린 취소신청서 행을 모두 삭제합니다. (개인정보 보유기간 삭제 — DB CASCADE 에 기대지 않는 명시 삭제)
+     *
+     * 행 자신의 주문 ID(order_id) 로 고른다. 모델 이벤트는 발행하지 않는다(질의 삭제).
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function deleteByOrderId(int $orderId): int;
 }

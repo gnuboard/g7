@@ -23,10 +23,17 @@ use Modules\Sirsoft\Ecommerce\Models\OrderReturn;
 use Modules\Sirsoft\Ecommerce\Models\OrderReturnOption;
 use Modules\Sirsoft\Ecommerce\Models\OrderShipping;
 use Modules\Sirsoft\Ecommerce\Models\OrderTaxInvoice;
+use Modules\Sirsoft\Ecommerce\Privacy\OrderPrivacyColumns;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderPrivacyRetentionRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Services\OrderPrivacyRetentionService;
 
 /**
  * 종결 주문 개인정보 보유기간 처리 Repository
+ *
+ * 번들 코드는 주문 옵션 ID 조회(`optionIds()`)만 이 저장소로 한다. 무엇을·어떤 순서로 지우는지는
+ * 서비스({@see OrderPrivacyRetentionService})가 정하고, 각 표의 쓰기는 그 표의 전용 저장소가 한다 — 전용 저장소가 없는
+ * 주문 배송지·세금계산서는 부모인 주문 저장소(`OrderRepositoryInterface`)가 쓴다. `anonymizeOrder()`·`purgeOrder()` 는 1.4.x 에
+ * 출시된 계약이라 외부 확장 호환을 위해 1.5.0 까지 deprecated 로 남긴다(지우는 칸 목록은 서비스와 같은 {@see OrderPrivacyColumns}).
  *
  * 모든 갱신은 `toBase()` 로 모델 이벤트·수정 시각 갱신 없이 한다 — 파기는 주문 변경이 아니고,
  * 주문의 `updated_at` 은 레거시 주문의 종결 시각 대용으로도 쓰인다.
@@ -34,99 +41,44 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderPrivacyRetentionReposi
 class OrderPrivacyRetentionRepository implements OrderPrivacyRetentionRepositoryInterface
 {
     /**
-     * NOT NULL 이라 치환값을 넣는 주소 칸
-     *
-     * @var array<int, string>
-     */
-    private const ADDRESS_MASKED_COLUMNS = [
-        'orderer_name', 'orderer_phone', 'recipient_name', 'recipient_phone', 'zipcode', 'address',
-    ];
-
-    /**
-     * NULL 로 지우는 주소 칸
-     *
-     * @var array<int, string>
-     */
-    private const ADDRESS_NULL_COLUMNS = [
-        'orderer_email', 'recipient_email', 'recipient_city', 'address_detail', 'address_line_1',
-        'address_line_2', 'intl_city', 'intl_state', 'intl_postal_code', 'delivery_memo', 'delivery_memo_label',
-    ];
-
-    /**
-     * NULL 로 지우는 결제 칸 — 구매자 연락처, 입금·환불 계좌 명의, 현금영수증 식별번호, 카드번호
-     * 앞뒤 자리(마스킹본도 카드를 가리키는 파생 식별자다), 접속 환경.
-     *
-     * 카드 승인번호·카드사명·할부개월은 남긴다 — 결제 대행사와 대사·취소 조회에 쓰는 거래 기록
-     * (전자상거래법 §6 대금결제 기록)이고 그것만으로는 사람을 가리키지 않는다.
-     *
-     * @var array<int, string>
-     */
-    private const PAYMENT_NULL_COLUMNS = [
-        'buyer_name', 'buyer_email', 'buyer_phone', 'depositor_name', 'vbank_number', 'vbank_holder',
-        'dbank_account', 'dbank_holder', 'refund_bank_account', 'refund_bank_holder',
-        'cash_receipt_identifier', 'cash_receipt_identifier_encrypted', 'card_number_masked', 'user_agent',
-    ];
-
-    /**
-     * 교환·반품 신청서에서 NULL 로 지우는 칸 — 환불 계좌 명의·번호(주문 환불과 같은 기준)와 자유 기재 칸.
-     *
-     * 상세 사유·관리자 메모는 주문의 배송 메모·관리자 메모처럼 상담 중 받아 적은 연락처·주소가 섞이는 칸이다.
-     * 은행 코드·사유 코드·금액·상태·시각은 청약철회 거래 기록이라 남긴다.
-     *
-     * @var array<int, string>
-     */
-    private const CLAIM_NULL_COLUMNS = ['refund_bank_holder', 'refund_bank_account', 'reason_detail', 'admin_memo'];
-
-    /**
-     * 교환 재배송지 스냅샷에서 치환값을 넣는 키 — 주문 배송지의 NOT NULL 칸(`ADDRESS_MASKED_COLUMNS`)에 대응
-     *
-     * @var array<int, string>
-     */
-    private const REDELIVERY_MASKED_KEYS = ['recipient_name', 'phone', 'zipcode', 'address1'];
-
-    /**
-     * 교환 재배송지 스냅샷에서 NULL 로 지우는 키 — 주문 배송지의 상세 주소(`address_detail`)와
-     * 해외 주소의 도시·주(`intl_city`·`intl_state`)에 대응
-     *
-     * @var array<int, string>
-     */
-    private const REDELIVERY_NULL_KEYS = ['address2', 'city', 'state'];
-
-    /**
      * {@inheritDoc}
+     *
+     * @deprecated 1.4.2 — OrderPrivacyRetentionService::anonymize() 를 쓴다. 1.5.0 에서 제거
      */
     public function anonymizeOrder(int $orderId, array $orderMeta, string $maskedValue): void
     {
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 주문 저장소를 쓴다
         OrderAddress::query()->where('order_id', $orderId)->toBase()->update(
-            array_fill_keys(self::ADDRESS_MASKED_COLUMNS, $maskedValue) + array_fill_keys(self::ADDRESS_NULL_COLUMNS, null)
+            array_fill_keys(OrderPrivacyColumns::ADDRESS_MASKED_COLUMNS, $maskedValue) + array_fill_keys(OrderPrivacyColumns::ADDRESS_NULL_COLUMNS, null)
         );
 
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         OrderPayment::query()->where('order_id', $orderId)->toBase()
-            ->update(array_fill_keys(self::PAYMENT_NULL_COLUMNS, null));
+            ->update(array_fill_keys(OrderPrivacyColumns::PAYMENT_NULL_COLUMNS, null));
 
         // 환불신청서의 상세 사유도 교환·반품과 같은 자유 기재 칸이다.
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         OrderRefund::query()->where('order_id', $orderId)->toBase()
             ->update(['refund_bank_holder' => null, 'refund_bank_account' => null, 'reason_detail' => null]);
 
         // 교환·반품 신청서 — 두 신청서는 주문 상태를 바꾸지 않고 주문 곁에 남는다.
         foreach ([OrderExchange::class, OrderReturn::class] as $claim) {
+            // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
             $claim::query()->where('order_id', $orderId)->toBase()
-                ->update(array_fill_keys(self::CLAIM_NULL_COLUMNS, null));
+                ->update(array_fill_keys(OrderPrivacyColumns::CLAIM_NULL_COLUMNS, null));
         }
 
         $this->maskRedeliveryAddresses($orderId, $maskedValue);
 
         // 세금계산서의 사업자 정보(상호·등록번호·주소)는 세법상 거래 기록이라 두고, 대표자명과 담당자 개인 연락처를 지운다
         // (담당자 이메일은 NOT NULL 이라 치환값).
-        OrderTaxInvoice::query()->where('order_id', $orderId)->toBase()->update([
-            'ceo_name' => null,
-            'manager_name' => null,
-            'manager_phone' => null,
-            'manager_email' => $maskedValue,
-        ]);
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 주문 저장소를 쓴다
+        OrderTaxInvoice::query()->where('order_id', $orderId)->toBase()->update(OrderPrivacyColumns::taxInvoiceValues($maskedValue));
 
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         OrderCashReceipt::query()->where('order_id', $orderId)->toBase()->update(['identifier_masked' => null]);
 
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         Order::withTrashed()->whereKey($orderId)->toBase()->update([
             'ip_address' => null,
             'guest_lookup_password_hash' => null,
@@ -158,18 +110,19 @@ class OrderPrivacyRetentionRepository implements OrderPrivacyRetentionRepository
                     $snapshot = json_decode((string) $row->redelivery_address_snapshot, true);
 
                     if (is_array($snapshot)) {
-                        foreach (self::REDELIVERY_MASKED_KEYS as $key) {
+                        foreach (OrderPrivacyColumns::REDELIVERY_MASKED_KEYS as $key) {
                             if (array_key_exists($key, $snapshot)) {
                                 $snapshot[$key] = $maskedValue;
                             }
                         }
-                        foreach (self::REDELIVERY_NULL_KEYS as $key) {
+                        foreach (OrderPrivacyColumns::REDELIVERY_NULL_KEYS as $key) {
                             if (array_key_exists($key, $snapshot)) {
                                 $snapshot[$key] = null;
                             }
                         }
                     }
 
+                    // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
                     OrderExchange::query()->whereKey($row->id)->toBase()->update([
                         'redelivery_address_snapshot' => is_array($snapshot) ? json_encode($snapshot, JSON_UNESCAPED_UNICODE) : null,
                     ]);
@@ -187,31 +140,47 @@ class OrderPrivacyRetentionRepository implements OrderPrivacyRetentionRepository
 
     /**
      * {@inheritDoc}
+     *
+     * @deprecated 1.4.2 — OrderPrivacyRetentionService::purge() 를 쓴다. 1.5.0 에서 제거
      */
     public function purgeOrder(int $orderId): void
     {
         // 행은 남기고 주문 연결만 끊는다 — 쿠폰 발급·마일리지 거래는 회원 잔액·발급 이력의 원장이다.
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         CouponIssue::query()->where('order_id', $orderId)->toBase()->update(['order_id' => null]);
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         MileageTransaction::query()->where('order_id', $orderId)->toBase()->update(['order_id' => null]);
 
         $this->purgeClaims($orderId);
 
         // 참조하는 쪽 → 참조되는 쪽 순서. DB CASCADE 에 기대지 않는다.
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         OrderShipping::query()->where('order_id', $orderId)->delete();
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         OrderRefundOption::query()->where('order_id', $orderId)->delete();
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         OrderRefund::query()->where('order_id', $orderId)->delete();
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         OrderCancelOption::query()->where('order_id', $orderId)->delete();
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         OrderCancel::query()->where('order_id', $orderId)->delete();
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 주문 저장소를 쓴다
         OrderTaxInvoice::query()->where('order_id', $orderId)->delete();
         // 현금영수증 이력은 결제를 참조하므로 결제보다 먼저 지운다.
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         OrderCashReceipt::query()->where('order_id', $orderId)->delete();
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         OrderPayment::query()->where('order_id', $orderId)->delete();
         // 옵션끼리의 자기 참조(부모·원본 옵션)를 먼저 끊어 삭제 순서에 기대지 않는다.
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         OrderOption::query()->where('order_id', $orderId)->toBase()
             ->update(['parent_option_id' => null, 'source_option_id' => null]);
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         OrderOption::query()->where('order_id', $orderId)->delete();
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 주문 저장소를 쓴다
         OrderAddress::query()->where('order_id', $orderId)->delete();
 
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         Order::withTrashed()->whereKey($orderId)->forceDelete();
     }
 
@@ -232,6 +201,7 @@ class OrderPrivacyRetentionRepository implements OrderPrivacyRetentionRepository
         $refundIds = OrderRefund::query()->select('id')->where('order_id', $orderId);
         $claimPaymentIds = ClaimPayment::query()->select('id')->where('order_id', $orderId);
 
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         ClaimImage::query()->where(function (Builder $query) use ($orderId, $refundIds) {
             foreach ([
                 ClaimTypeEnum::EXCHANGE->value => OrderExchange::query()->select('id')->where('order_id', $orderId),
@@ -245,13 +215,20 @@ class OrderPrivacyRetentionRepository implements OrderPrivacyRetentionRepository
             $query->orWhere(fn (Builder $q) => $q->where('claimable_type', ClaimImage::PENDING_CLAIMABLE_TYPE)->where('claimable_id', $orderId));
         })->delete();
 
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         MileageTransaction::query()->whereIn('claim_payment_id', $claimPaymentIds)->toBase()->update(['claim_payment_id' => null]);
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         MileageTransaction::query()->whereIn('order_refund_id', $refundIds)->toBase()->update(['order_refund_id' => null]);
 
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         ClaimPayment::query()->where('order_id', $orderId)->delete();
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         OrderExchangeOption::query()->where('order_id', $orderId)->delete();
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         OrderExchange::query()->where('order_id', $orderId)->delete();
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         OrderReturnOption::query()->where('order_id', $orderId)->delete();
+        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
         OrderReturn::query()->where('order_id', $orderId)->delete();
     }
 }

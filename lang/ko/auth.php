@@ -74,6 +74,25 @@ return [
     'two_factor_means_required' => '이 계정은 2단계 인증을 거쳐야 하지만 사용할 수 있는 인증 수단이 없습니다. 관리자에게 문의하세요.',
     'session_cap_reached' => '로그인 유지 시간이 끝났습니다. 다시 로그인해 주세요.',
     'registration_disabled' => '이 사이트는 회원가입을 받지 않습니다.',
+    // 가입·정보 수정 화면의 실시간 중복 확인 (7.2.2)
+    'availability' => [
+        'checked' => '확인했습니다.',
+        'available' => '사용할 수 있는 :attribute입니다.',
+        'taken' => '이미 사용 중인 :attribute입니다.',
+        'blocked_domain' => '가입에 쓸 수 없는 메일 도메인입니다.',
+        'forbidden_word' => ':attribute에 쓸 수 없는 단어가 들어 있습니다.',
+        'invalid' => ':attribute 형식이 올바르지 않습니다.',
+        'field_invalid' => '확인할 수 없는 칸입니다.',
+        'value_required' => '확인할 값을 입력해 주세요.',
+        'value_max' => '확인할 값은 :max자 이하여야 합니다.',
+        'attributes' => [
+            'email' => '이메일',
+            'nickname' => '닉네임',
+            'mobile' => '휴대폰 번호',
+            'field' => '확인할 칸',
+            'value' => '확인할 값',
+        ],
+    ],
     // `auth:handoff-issue` 명령 출력
     'handoff_issue_command' => [
         'production_refused' => '운영 환경(APP_ENV=production)에서는 브라우저에 묶지 않은 로그인 인계 코드를 만들 수 없습니다.',

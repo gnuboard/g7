@@ -7,6 +7,7 @@ return [
         'not_found' => 'Resource not found.',
         'already_exists' => 'A resource with the same identifier already exists.',
         'email_in_use' => 'A member already uses this email, so it cannot be linked.',
+        'email_domain_blocked' => 'This email domain is blocked for sign-up on this site and cannot be used.',
         'admin_target_manual_only' => 'Administrator accounts are not linked through SCIM. A super administrator links them manually.',
         'match_key_required' => 'The matching key :key is required.',
         'display_name_required' => 'displayName is required.',

@@ -134,6 +134,7 @@ return [
 
     // 유효성 검사 메시지
     'validation' => [
+        'email_change_not_allowed' => '이메일은 내 정보 수정에서 바꿀 수 없습니다.',
         'page_integer' => '페이지 번호는 숫자여야 합니다.',
         'page_min' => '페이지 번호는 1 이상이어야 합니다.',
         'per_page_integer' => '페이지당 항목 수는 숫자여야 합니다.',
@@ -156,6 +157,7 @@ return [
         'nickname_forbidden_word' => '닉네임에 쓸 수 없는 말이 들어 있습니다: :word',
         'nickname_duplicate' => '이미 사용 중인 닉네임입니다.',
         'nickname_change_interval' => '닉네임은 :days일에 한 번만 바꿀 수 있습니다. :date 이후에 다시 바꿀 수 있습니다.',
+        'profile_visibility_change_interval' => '공개 설정은 :date 이후에 바꿀 수 있습니다.',
         'email_required' => '이메일은 필수입니다.',
         'email_invalid' => '올바른 이메일 형식이 아닙니다.',
         'email_unique' => '이미 사용 중인 이메일입니다.',
@@ -185,7 +187,7 @@ return [
         'avatar_required' => '프로필 이미지를 선택해주세요.',
         'avatar_image' => '프로필 이미지는 이미지 파일이어야 합니다.',
         'avatar_mimes' => '프로필 이미지는 JPG, PNG, GIF, WEBP 형식만 가능합니다.',
-        'avatar_max' => '프로필 이미지는 2MB 이하여야 합니다.',
+        'avatar_max' => '프로필 이미지는 :size 이하여야 합니다.',
         'zipcode_max' => '우편번호는 10자 이하여야 합니다.',
         'address_max' => '기본 주소는 255자 이하여야 합니다.',
         'address_detail_max' => '상세 주소는 255자 이하여야 합니다.',

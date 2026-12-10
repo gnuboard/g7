@@ -94,6 +94,144 @@
                                     }
                                 }
                             ]
+                        },
+                        {
+                            "comment": "가입 시 추가로 줄 역할(7.2.2) — 후보는 서버가 _meta 로 준다(관리자 권한 없는 활성 역할). 역할 목록 API 는 역할 권한이 없는 운영자에게 본인 역할만 준다.",
+                            "id": "field_registration_extra_role",
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "form-label"
+                                    },
+                                    "text": "$t:admin.settings.security.registration.extra_role"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Select",
+                                    "props": {
+                                        "name": "security.registration_extra_role",
+                                        "disabled": "{{_computed.isReadOnly}}",
+                                        "className": "w-full",
+                                        "error": "{{_local.errors?.['security.registration_extra_role']?.[0] ?? ''}}",
+                                        "options": "{{[{ value: '', label: $t('admin.settings.security.registration.extra_role_none') }, ...((_local?.form?._meta?.registration_role_options ?? []).map(function(o) { return { value: o.identifier, label: o.name }; }))]}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "text-hint mt-1"
+                                    },
+                                    "text": "$t:admin.settings.security.registration.extra_role_hint"
+                                },
+                                {
+                                    "id": "registration_extra_role_unusable",
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{_local?.form?._meta?.registration_extra_role_status?.usable === false}}",
+                                    "props": {
+                                        "role": "status",
+                                        "className": "text-warning-soft mt-1 break-words"
+                                    },
+                                    "text": "$t:admin.settings.security.registration.extra_role_unusable|name={{_local?.form?._meta?.registration_extra_role_status?.name ?? ''}}"
+                                }
+                            ]
+                        },
+                        {
+                            "comment": "가입 금지 메일 도메인(7.2.2) — 항목은 하위 도메인까지 막는다. 저장 때 서버가 @·*.·대소문자를 정리한다.",
+                            "id": "field_registration_blocked_email_domains",
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "form-label"
+                                    },
+                                    "text": "$t:admin.settings.security.registration.blocked_email_domains"
+                                },
+                                {
+                                    "id": "registration_blocked_email_domains_input",
+                                    "type": "composite",
+                                    "name": "TagInput",
+                                    "props": {
+                                        "name": "security.registration_blocked_email_domains",
+                                        "creatable": true,
+                                        "placeholder": "$t:admin.settings.security.registration.blocked_email_domains_placeholder",
+                                        "className": "w-full",
+                                        "defaultVariant": "red",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "form-hint"
+                                    },
+                                    "text": "$t:admin.settings.security.registration.blocked_email_domains_hint"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{Object.keys(_local.errors ?? {}).some(k => k.startsWith('security.registration_blocked_email_domains'))}}",
+                                    "props": {
+                                        "className": "form-error"
+                                    },
+                                    "text": "{{(Object.entries(_local.errors ?? {}).find(([k]) => k.startsWith('security.registration_blocked_email_domains')) ?? [])[1]?.[0] ?? ''}}"
+                                }
+                            ]
+                        },
+                        {
+                            "comment": "실시간 중복 확인 요청 제한(7.2.2) — 가입·정보 수정 화면이 칸을 벗어날 때 부르는 확인 API 의 같은 IP 분당 허용 수",
+                            "id": "field_register_check_rate_limit_per_minute",
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "form-label"
+                                    },
+                                    "text": "$t:admin.settings.security.registration.check_rate_limit"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "props": {
+                                        "type": "number",
+                                        "name": "security.register_check_rate_limit_per_minute",
+                                        "placeholder": "30",
+                                        "min": "{{_local?.form?._meta?.limits?.security_register_check_rate_limit_per_minute_min ?? 1}}",
+                                        "max": "{{_local?.form?._meta?.limits?.security_register_check_rate_limit_per_minute_max ?? 1000}}",
+                                        "disabled": "{{_computed.isReadOnly}}",
+                                        "className": "input input-w-md {{_local.errors?.['security.register_check_rate_limit_per_minute'] ? 'input-error' : ''}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{_local.errors?.['security.register_check_rate_limit_per_minute']}}",
+                                    "props": {
+                                        "className": "form-error"
+                                    },
+                                    "text": "{{_local.errors?.['security.register_check_rate_limit_per_minute']?.[0] ?? ''}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "text-hint mt-1"
+                                    },
+                                    "text": "$t:admin.settings.security.registration.check_rate_limit_hint"
+                                }
+                            ]
                         }
                     ]
                 }

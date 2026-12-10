@@ -74,8 +74,42 @@ final class LegacyContractShim
             'auth/register' => $this->applyRegister($layout, $templateId),
             'mypage/profile-edit' => $this->applyProfileReauth($layout, $templateId),
             'mypage/change-password' => $this->applyChangePassword($layout, $templateId),
+            'admin_dashboard' => $this->applyDashboardTabs($layout),
             default => $layout,
         };
+    }
+
+    /**
+     * 관리자 대시보드 — 탭이 없는 옛 대시보드(7.2.1 이전 관리자 템플릿 복사본)에 확장 탭 본문 자리를 채운다(7.2.2).
+     *
+     * 7.2.2 의 번들 확장(게시판·이커머스)은 대시보드 구역을 확장점 대신 바로가기 탭(`dashboard_tabs` 항목) +
+     * 구역 앵커(`dashboard_extension_tab_content`)로 붙인다. 앵커가 없는 복사본에서는 그 구역이 사라지므로, 옛
+     * 확장점(`admin_dashboard_commerce`·`admin_dashboard_community`)이 있던 자리 앞에 앵커를 끼워 전처럼 한 화면에
+     * 그린다. 탭 항목은 붙을 곳이 없어 붙지 않는다. 옛 확장점이 없는 대시보드(예: 학습용 템플릿)는 건드리지 않는다.
+     *
+     * @param  array<string, mixed>  $layout  레이아웃
+     * @return array<string, mixed> 보완한 레이아웃
+     */
+    private function applyDashboardTabs(array $layout): array
+    {
+        $hasAnchor = $this->findPath($layout['components'], fn (array $node) => ($node['id'] ?? null) === 'dashboard_extension_tab_content') !== null;
+        if ($hasAnchor) {
+            return $layout;
+        }
+
+        $legacyPath = $this->findPath($layout['components'], fn (array $node) => ($node['type'] ?? null) === 'extension_point'
+            && in_array($node['name'] ?? null, ['admin_dashboard_commerce', 'admin_dashboard_community'], true));
+        if ($legacyPath === null) {
+            return $layout;
+        }
+
+        $layout['components'] = $this->insertAt($layout['components'], $legacyPath, 0, [
+            'id' => 'dashboard_extension_tab_content',
+            'type' => 'basic',
+            'name' => 'Div',
+        ]);
+
+        return $layout;
     }
 
     /**

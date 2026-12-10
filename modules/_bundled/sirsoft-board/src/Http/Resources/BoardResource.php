@@ -15,6 +15,7 @@ use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionTypeRepositoryInterface;
 use Modules\Sirsoft\Board\Services\PostContentMediaService;
+use Modules\Sirsoft\Board\Support\BoardFeedUrl;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
 
 /**
@@ -48,12 +49,27 @@ class BoardResource extends BaseApiResource
             'display_order' => (int) $this->display_order,
             'type' => $this->type,
             'description' => $isFormRequest ? $this->description : $this->getLocalizedDescription(),
+            // 하단 내용 — 설명과 같은 규칙. 폼 요청은 다국어 원본, 그 밖에는 현 언어 글자
+            'content_tail' => $isFormRequest ? $this->content_tail : $this->getLocalizedContentTail(),
 
             // 페이지네이션 설정
             'per_page' => $this->per_page,
             'per_page_mobile' => $this->per_page_mobile,
             'order_by' => $this->order_by,
             'order_direction' => $this->order_direction,
+            // 게시판 설정 소항목 — 관리자 폼이 네 탭(기본·글·목록·양식)에서 읽는 값
+            'use_list_view' => (bool) $this->use_list_view,
+            'reply_order' => $this->reply_order,
+            'comment_lock_modify_count' => (int) ($this->comment_lock_modify_count ?? 0),
+            'comment_lock_delete_count' => (int) ($this->comment_lock_delete_count ?? 0),
+            'use_signature' => (bool) $this->use_signature,
+            'use_ip_view' => (bool) $this->use_ip_view,
+            'ip_view_mask_octets' => (int) ($this->ip_view_mask_octets ?? 2),
+            'ip_view_targets' => $this->resource instanceof Board
+                ? $this->resource->ipViewTargets()
+                : ($this->ip_view_targets ?? ['post', 'reply', 'comment']),
+            'use_search' => (bool) $this->use_search,
+            'allow_post_template_choice' => (bool) $this->allow_post_template_choice,
 
             // 분류
             'categories' => $this->categories ?? [],
@@ -66,6 +82,14 @@ class BoardResource extends BaseApiResource
             'max_reply_depth' => $this->max_reply_depth,
             'reply_delete_policy' => $this->reply_delete_policy,
             'secret_reply_visibility' => $this->secret_reply_visibility,
+            'new_secret_visibility' => $this->new_secret_visibility,
+            'use_rss' => $this->use_rss,
+            'rss_include_content' => $this->rss_include_content,
+            'rss_item_count' => $this->rss_item_count,
+            'rss_content_length' => $this->rss_content_length,
+            // 피드 주소는 **켜진 게시판에서만** 싣는다 — 화면은 이 값의 유무만 보고 안내를 그린다.
+            // 꺼진 게시판에 주소를 실으면 화면이 「설정은 꺼졌지만 주소는 있다」를 판정해야 한다.
+            'rss_url' => $this->use_rss ? BoardFeedUrl::board($this->slug) : null,
             'use_report' => $this->use_report,
             'use_scrap' => $this->use_scrap,
             'use_reaction' => $this->use_reaction,
@@ -97,6 +121,12 @@ class BoardResource extends BaseApiResource
             'max_file_size' => $this->max_file_size,
             'max_file_count' => $this->max_file_count,
             'allowed_extensions' => $this->formatAllowedExtensions(),
+            'show_download_count' => (bool) $this->show_download_count,
+            'use_file_description' => (bool) $this->use_file_description,
+
+            // 링크 설정
+            'use_link' => (bool) $this->use_link,
+            'link_count' => (int) ($this->link_count ?? 2),
 
             // 본문 미디어 정책 — 폼 요청에만. 값이 있으면 「직접 정하기」 켬(use_custom), 없으면 null(첨부 정책을 따름).
             // fallback 은 지금 첨부 설정으로 만든 대체 정책(화면이 「따르는 값」으로 보여 준다)
@@ -149,6 +179,100 @@ class BoardResource extends BaseApiResource
                 : null,
 
             // 표준 권한 메타 (is_owner + permissions)
+            ...$this->resourceMeta($request),
+        ];
+    }
+
+    /**
+     * 공개(사용자) 응답용 게시판 정보를 배열로 변환합니다.
+     *
+     * 인증 없이 열리는 공개 게시판 상세(`GET boards/{slug}`)와 사용자 글쓰기 메타(`posts/form-meta` 의 board)가
+     * 쓴다. 관리자 설정 키(권한 역할 표·게시판 관리자·스텝 명단·금지어·알림 설정·활성 반응 유형 원본·
+     * 사용 여부·정렬 순서·메뉴 등록·본문 미디어 정책 원본·생성·수정 시각)는 싣지 않는다 — 전체 모양(toArray)을
+     * 그대로 내보내면 운영진 명단과 역할 구성이 비로그인 응답으로 수집됐다.
+     * 관리자 경로(form-data·관리자 상세·복사)는 toArray 그대로다.
+     *
+     * @param  Request  $request  HTTP 요청
+     * @return array<string, mixed> 공개용 배열
+     */
+    public function toPublicArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->getLocalizedName(),
+            'slug' => $this->slug,
+            'description' => $this->getLocalizedDescription(),
+            // 하단 내용 — 공개 경로는 현 언어 글자만
+            'content_tail' => $this->getLocalizedContentTail(),
+            'type' => $this->type,
+            'categories' => $this->categories ?? [],
+
+            'per_page' => $this->per_page,
+            'per_page_mobile' => $this->per_page_mobile,
+            'order_by' => $this->order_by,
+            'order_direction' => $this->order_direction,
+
+            // 게시판 설정 소항목 — 화면 조건에 쓰이는 값만 (설정 원본은 관리자 폼 응답에 있다)
+            'use_list_view' => (bool) $this->use_list_view,
+            'reply_order' => $this->reply_order,
+            'comment_lock_modify_count' => (int) ($this->comment_lock_modify_count ?? 0),
+            'comment_lock_delete_count' => (int) ($this->comment_lock_delete_count ?? 0),
+            'use_signature' => (bool) $this->use_signature,
+            'allow_post_template_choice' => (bool) $this->allow_post_template_choice,
+
+            'show_view_count' => $this->show_view_count,
+            'secret_mode' => $this->secret_mode,
+            'use_comment' => $this->use_comment,
+            'use_reply' => $this->use_reply,
+            'max_reply_depth' => $this->max_reply_depth,
+            'reply_delete_policy' => $this->reply_delete_policy,
+            'secret_reply_visibility' => $this->secret_reply_visibility,
+            'new_secret_visibility' => $this->new_secret_visibility,
+            'use_rss' => $this->use_rss,
+            'rss_include_content' => $this->rss_include_content,
+            'rss_item_count' => $this->rss_item_count,
+            'rss_content_length' => $this->rss_content_length,
+            // 피드 주소는 **켜진 게시판에서만** 싣는다 — 화면은 이 값의 유무만 보고 안내를 그린다.
+            // 꺼진 게시판에 주소를 실으면 화면이 「설정은 꺼졌지만 주소는 있다」를 판정해야 한다.
+            'rss_url' => $this->use_rss ? BoardFeedUrl::board($this->slug) : null,
+            'use_report' => $this->use_report,
+            'use_scrap' => $this->use_scrap,
+            'use_reaction' => $this->use_reaction,
+            'use_comment_reaction' => $this->use_comment_reaction,
+            'reaction_type_options' => self::reactionsEnabled($this->resource)
+                ? self::buildReactionTypeOptions($this->active_reaction_types ?? [])
+                : [],
+            'comment_order' => $this->comment_order,
+            'max_comment_depth' => $this->max_comment_depth,
+
+            'min_title_length' => $this->min_title_length,
+            'max_title_length' => $this->max_title_length,
+            'min_content_length' => $this->min_content_length,
+            'max_content_length' => $this->max_content_length,
+            'min_comment_length' => $this->min_comment_length,
+            'max_comment_length' => $this->max_comment_length,
+
+            'use_file_upload' => $this->use_file_upload,
+            'max_file_size' => $this->max_file_size,
+            'max_file_count' => $this->max_file_count,
+            'allowed_extensions' => $this->formatAllowedExtensions(),
+            'show_download_count' => (bool) $this->show_download_count,
+            'use_file_description' => (bool) $this->use_file_description,
+            'use_link' => (bool) $this->use_link,
+            'link_count' => (int) ($this->link_count ?? 2),
+
+            'new_display_hours' => $this->new_display_hours ?? 24,
+
+            'category_post_counts' => isset($this->category_post_counts)
+                ? $this->category_post_counts
+                : null,
+            'posts_count' => isset($this->posts_count)
+                ? $this->posts_count
+                : null,
+            'user_abilities' => $request->has('include_user_abilities')
+                ? $this->getUserBoardAbilities($request)
+                : null,
+
             ...$this->resourceMeta($request),
         ];
     }
@@ -219,9 +343,14 @@ class BoardResource extends BaseApiResource
             'slug' => $this->slug,
             'name' => $this->getLocalizedName(),
             'description' => $this->getLocalizedDescription(),
+            // 하단 내용 — 목록 맨 아래(쪽 번호 밑)에 그린다. 현 언어 글자
+            'content_tail' => $this->getLocalizedContentTail(),
             'type' => $this->type,
             'categories' => $this->categories ?? [],
             'show_category' => $this->hasCategories(),
+            // 피드 주소 — 화면의 RSS 아이콘이 이 값으로만 그려진다(없으면 아이콘을 그리지 않는다).
+            // `use_rss` 를 따로 싣지 않는 이유: 꺼져 있으면 주소가 `null` 이라 화면 조건이 하나로 모인다.
+            'rss_url' => $this->use_rss ? BoardFeedUrl::board($this->slug) : null,
             'settings' => [
                 'use_file_upload' => $this->use_file_upload,
                 'use_comment' => $this->use_comment,
@@ -233,9 +362,26 @@ class BoardResource extends BaseApiResource
                 'use_comment_reaction' => $this->use_comment_reaction,
                 'secret_mode' => $this->secret_mode,
                 'show_view_count' => $this->show_view_count,
+                'use_link' => (bool) $this->use_link,
+                'link_count' => (int) ($this->link_count ?? 2),
+                'show_download_count' => (bool) $this->show_download_count,
+                'use_file_description' => (bool) $this->use_file_description,
                 'per_page' => $this->per_page,
                 'posts_per_page' => $this->per_page,
                 'posts_per_page_mobile' => $this->per_page_mobile ?? $this->per_page,
+                // 게시판 설정 소항목 — 목록·보기 화면이 조건으로 읽는다.
+                // 설정이 응답에 실리는 자리가 목록(settings 하위)과 상세(게시판 묶음 직속)로 갈려 있어,
+                // **화면이 그 자리에서 조건으로 읽는 키는 두 곳 모두에** 명시로 넣는다 — 한쪽만 넣으면
+                // 그 화면에서만 조용히 꺼진다. 상세 묶음(PostResource::getBoardInfo)에 함께 있는 것은
+                // 잠금 2개·use_list_view·한 쪽 건수뿐이다. 나머지(reply_order·use_signature·
+                // allow_post_template_choice·IP 설정 3개·use_search·content_tail)는 서버가 응답 값을
+                // 이미 결정해 내리거나 목록 화면만 쓰므로 상세에는 싣지 않는다.
+                'use_list_view' => (bool) $this->use_list_view,
+                'reply_order' => $this->reply_order,
+                'comment_lock_modify_count' => (int) ($this->comment_lock_modify_count ?? 0),
+                'comment_lock_delete_count' => (int) ($this->comment_lock_delete_count ?? 0),
+                'use_signature' => (bool) $this->use_signature,
+                'allow_post_template_choice' => (bool) $this->allow_post_template_choice,
                 'new_display_hours' => $this->new_display_hours,
                 'order_by' => $this->order_by instanceof \BackedEnum ? $this->order_by->value : ($this->order_by ?? 'created_at'),
                 'order_direction' => $this->order_direction instanceof \BackedEnum ? $this->order_direction->value : ($this->order_direction ?? 'desc'),
@@ -255,6 +401,8 @@ class BoardResource extends BaseApiResource
         return [
             'slug' => $this->slug,
             'name' => $this->getLocalizedName(),
+            // 하단 내용 — 사용자 목록 묶음과 같은 키
+            'content_tail' => $this->getLocalizedContentTail(),
             'type' => $this->type,
             'categories' => $this->categories ?? [],
             'show_category' => $this->hasCategories(),
@@ -270,8 +418,19 @@ class BoardResource extends BaseApiResource
                 'secret_mode' => $this->secret_mode,
                 // 관리자 목록 「조회수」 열이 이 값으로 열을 감춘다(사용자 목록과 같은 자리)
                 'show_view_count' => $this->show_view_count,
+                'use_link' => (bool) $this->use_link,
+                'link_count' => (int) ($this->link_count ?? 2),
+                'show_download_count' => (bool) $this->show_download_count,
+                'use_file_description' => (bool) $this->use_file_description,
                 'per_page' => $this->per_page,
                 'per_page_mobile' => $this->per_page_mobile ?? $this->per_page,
+                // 게시판 설정 소항목 — 사용자 목록 묶음과 같은 키를 둔다
+                'use_list_view' => (bool) $this->use_list_view,
+                'reply_order' => $this->reply_order,
+                'comment_lock_modify_count' => (int) ($this->comment_lock_modify_count ?? 0),
+                'comment_lock_delete_count' => (int) ($this->comment_lock_delete_count ?? 0),
+                'use_signature' => (bool) $this->use_signature,
+                'allow_post_template_choice' => (bool) $this->allow_post_template_choice,
                 'order_by' => $this->order_by instanceof \BackedEnum ? $this->order_by->value : ($this->order_by ?? 'created_at'),
                 'order_direction' => $this->order_direction instanceof \BackedEnum ? $this->order_direction->value : ($this->order_direction ?? 'desc'),
             ],
@@ -537,6 +696,8 @@ class BoardResource extends BaseApiResource
                 // 글쓰기 화면의 공지 옵션 노출 게이트 — 관리 권한(can_manage) 없이 공지 등록 권한만
                 // 받은 역할(게시판 스텝 등)도 옵션을 볼 수 있어야 서버 판정(canSetNotice)과 맞는다
                 'can_write_notice' => "sirsoft-board.{$slug}.posts.write-notice",
+                // 글쓰기 화면의 링크 칸 노출 게이트 — 아래에서 서버 판정(canWriteLink)으로 다시 맞춘다
+                'can_write_link' => "sirsoft-board.{$slug}.posts.write-link",
                 // 유저 화면에서 관리자 게시판 화면 진입 게이트 (Admin 타입 admin.manage 보유자만 true)
                 'can_access_admin' => "sirsoft-board.{$slug}.admin.manage",
             ];
@@ -597,6 +758,12 @@ class BoardResource extends BaseApiResource
         // 화면이 잠겼다
         if ($isAdminRoute) {
             $result['can_write_notice'] = $user !== null && $this->canSetNotice((string) $slug);
+            // 관리자 글쓰기는 게시판 링크 사용이 켜져 있으면 늘 링크를 넣을 수 있다(관리자 글 저장 경로와 같은 판정)
+            $result['can_write_link'] = $user !== null;
+        } else {
+            // 링크 칸 노출은 서버 저장 판정(canWriteLink: 관리 권한 또는 링크 입력 권한)과 같은 값이어야 한다 —
+            // 관리 권한만 가진 게시판 관리자도 링크를 넣을 수 있다
+            $result['can_write_link'] = $this->canWriteLink((string) $slug);
         }
 
         return $result;

@@ -126,7 +126,7 @@ class UserFieldValuesTest extends TestCase
 
         $body = [
             'name' => '새 회원', 'email' => 'issue490+admincreate@example.com',
-            'password' => 'Str0ng!Passw0rd#490', 'password_confirmation' => 'Str0ng!Passw0rd#490',
+            'password' => 'Str0ng!Passw0rd@490', 'password_confirmation' => 'Str0ng!Passw0rd@490',
         ];
 
         // 회원 항목을 그리는 화면은 정의 버전을 싣는다 — 싣지 않은 옛 관리자 화면의 호환은 LegacyMemberFieldScreenTest 가 잰다.

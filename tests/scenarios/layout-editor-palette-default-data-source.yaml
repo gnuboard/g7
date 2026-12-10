@@ -1,0 +1,133 @@
+feature: 팔레트 기본 데이터소스 자동 생성과 속성 패널의 데이터소스 진입
+
+description: |
+  레이아웃 편집기의 두 가지 — 팔레트 항목이 선언한 기본 데이터소스를 떨궈 놓을 때 함께 만드는 것
+  (engine-v1.100.0)과, 속성 패널의 「데이터 연결」에서 그 노드가 쓰는 데이터소스 설정으로 바로
+  가는 것이다.
+
+  종전에는 팔레트가 **노드만** 넣어서, 조회 결과를 그리는 블록을 놓으면 바인딩할 데이터소스가
+  없어 빈 목록으로 떴다. 그리고 속성 패널에서 데이터소스로 가는 길이 없어 조회 조건(게시판·개수)을
+  어디서 고치는지 알 수 없었다.
+
+  판정 원칙:
+  - 데이터소스 id 는 상속(부모 레이아웃) 소스까지 합친 공간에서 유일하다
+    (`ValidDataSourceMerge`). 이미 쓰이는 id 는 덮어쓰지 않고 `{id}_2`·`{id}_3` … 으로 비어 있는
+    다음 id 를 할당하고, 노드 바인딩도 그 id 로 다시 묶는다.
+  - 이력 항목이 그 시점의 데이터소스를 함께 들어야 Undo·Redo 가 노드와 소스를 같이 되돌린다 —
+    안 들면 Undo 뒤에 쓰이지 않는 소스가 남는다.
+  - 「설정 열기」는 창을 쌓지 않고 **옮긴다**. 쌓으면 Esc 한 번에 두 창이 함께 닫히고 제목 id 가
+    겹친다(트러블슈팅 `components-misc-nested-modal-escape-closes-all`·
+    `components-misc-stacked-modal-duplicate-title-id`).
+
+axes:
+  # 축 하나 — 이 기능이 받는 입력 공간은 「무엇을 삽입·연결하는가」 한 갈래다.
+  aspect:
+    - palette_default_data_source # 삽입이 선언된 소스를 만들고 바인딩을 묶는다
+    - data_source_jump # 속성 패널에서 그 소스 설정으로 간다
+
+effects:
+  # 삽입 (C-1)
+  - split_own_and_inherited_data_sources
+  - snapshot_carries_merged_and_own
+  - plan_returns_null_without_declaration
+  - plan_creates_declared_id_when_free
+  - plan_allocates_next_free_id
+  - plan_avoids_inherited_id_collision
+  - plan_rebinds_only_source_head_tokens
+  - plan_rebinds_nested_and_child_bindings
+  - plan_keeps_inputs_unchanged
+  - insert_creates_declared_data_source
+  - insert_allocates_next_free_id
+  - insert_rebinds_node_props_to_assigned_id
+  - insert_avoids_inherited_id_collision
+  - insert_without_declaration_keeps_node_only
+  - undo_reverts_node_and_data_source_together
+  - redo_reapplies_node_and_data_source_together
+  # 진입 (C-2)
+  - data_source_jump_follows_the_page_settings_gate
+  - jump_resolves_bound_data_source_id
+  - jump_ignores_state_scope_bindings
+  - jump_groups_props_sharing_one_source
+  - jump_marks_inherited_source
+  - jump_detects_missing_source
+  - jump_opens_own_source
+  - jump_disables_inherited_source
+  - jump_offers_create_when_unbound
+  - jump_row_absent_without_data_props
+  - jump_wired_into_data_binding_section
+  # 어느 항목의 연결인지 — 데이터 prop 이 둘 이상인 컴포넌트에서 id 만 보이면 무엇을 고치러
+  # 가는지 알 수 없다. 번역이 없는 확장 사전 키는 prop 키로 떨어진다.
+  - jump_shows_which_prop_is_bound
+  # 한 소스를 두 항목이 함께 가리키면 행은 하나이고 이름 칸에 두 이름이 이어진다. 이음을 재지
+  # 않으면 이름이 붙어 버려 읽을 수 없게 되는 변화가 초록으로 지나간다.
+  - jump_joins_prop_names_sharing_one_source
+  # 이름 칸이 id 뒤로 가면 id 의 꼬리표처럼 읽힌다 — 문자열 포함 단언은 순서가 뒤집혀도 통과한다.
+  - jump_shows_prop_name_before_source_id
+  - open_data_source_closes_property_modal_first
+  # 편집기 실측 (9-2 A — 운영자의 한 작업 흐름을 브라우저에서 잰다)
+  - repeated_insert_assigns_next_free_id
+  - save_persists_node_and_data_source_to_db
+  - save_resets_dirty_and_history_baseline
+  - canvas_renders_across_theme_device_locale
+  - editor_entry_requires_layout_edit_permission
+  - user_page_has_no_editor_markers
+  # 선언 어휘 — 삽입이 선언을 그대로 복사하므로 런타임이 읽는 이름만 쓸 수 있다
+  - palette_declaration_uses_runtime_vocabulary
+  - palette_declaration_suppresses_gated_api_404
+  # 캔버스 표본이 데이터 prop 전량을 덮는가 — 표본은 데이터소스 id 하나로 해소되는데(우선순위 1)
+  # 최신글 위젯은 `posts`·`groups` 두 prop 이 그 한 소스를 함께 본다. 한쪽 모양만 만족하면 다른
+  # 쪽을 켠 캔버스가 오류·경고 없이 빈 자리가 되고(「게시판별 묶기」가 그랬다) 선언 유무만 보는
+  # 시험은 그 간극을 잡지 못한다. 모듈 표본과 템플릿 표본을 각자 잰다.
+  - palette_sample_covers_every_data_prop
+  # 위 효과는 그 필드가 항목에 있는가까지만 잰다 — 전 행이 비어 있어도 통과한다. 그러면
+  # 운영자가 「형태 = 썸네일·카드」를 골라도 캔버스에 이미지가 한 장도 뜨지 않아 저장 전에
+  # 그 모양을 확인할 수 없다. 비밀글 행은 반대로 비어 있어야 한다(S4).
+  - palette_sample_covers_the_thumbnail_axis
+  # 선언이 조회 조건을 심는가 — 표본 축(위)이 닫혀 있어도 **런타임 응답 모양**은 조회 조건이
+  # 정한다. 묶음 모양 prop 의 선언이 그 조건을 심지 않으면, 운영자가 속성 패널에서 「게시판별
+  # 묶기」를 켜도 응답은 평탄 배열이라 사용자 화면이 빈 문구가 되는데 표본은 두 모양을 다
+  # 만족하므로 **편집기 캔버스만 정상으로 보인다**.
+  - palette_declaration_seeds_bundle_query_condition
+  # 회귀 축 (9-2 F) — 엔진을 건드렸으니 안 바꾼 것이 그대로인지도 잰다
+  - existing_layouts_still_render_in_the_editor
+  - unchanged_save_keeps_the_content_bytes
+  - sibling_activity_paths_stay_consistent
+  - user_template_screens_render_across_variants
+  - module_css_stays_inside_its_own_prefix
+
+test_files:
+  - resources/js/core/template-engine/layout-editor/__tests__/spec/paletteDefaultDataSources.test.ts
+  - resources/js/core/template-engine/layout-editor/__tests__/components/EditorCanvasOverlay.defaultDataSource.test.tsx
+  - resources/js/core/template-engine/layout-editor/__tests__/components/EditorCanvasOverlay.dataSourceJump.test.tsx
+  - resources/js/core/template-engine/layout-editor/__tests__/components/DataSourceJumpLink.test.tsx
+  - resources/js/core/template-engine/layout-editor/__tests__/components/LayoutEditorChrome.dataSourceGate.test.ts
+  - tests/Playwright/specs/layout-editor/palette-default-datasource.spec.ts
+  - tests/Playwright/specs/layout-editor/latest-posts-editor-matrix.spec.ts
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/spec/paletteDefaultDataSource.test.ts
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/spec/moduleCssScope.test.ts
+  - tests/Playwright/specs/layout-editor/issue951-regression-matrix.spec.ts
+
+e2e:
+  - spec: tests/Playwright/specs/layout-editor/palette-default-datasource.spec.ts
+    axes: [palette_default_data_source, data_source_jump]
+    reason: |
+      단위 시험은 id 할당·재바인딩·Undo·비활성 판정을 각각 잠근다. 그 사이의 배선 — 팔레트
+      클릭 한 번이 노드와 데이터소스를 함께 만들고 캔버스에 표본이 뜨는지, 「설정 열기」가
+      속성 창을 닫고 페이지 설정의 그 항목을 펼친 채 여는지 — 는 브라우저에서만 드러나고
+      깨져도 단위 시험은 전부 초록이다(편집기 모달 스택·격리 store 를 지나는 경로다).
+  - spec: tests/Playwright/specs/layout-editor/latest-posts-editor-matrix.spec.ts
+    axes: [palette_default_data_source]
+    reason: |
+      저장이 DB 까지 닿는지·새로고침 뒤에도 남는지·저장이 이력 기준선을 재설정하는지는
+      초안 상태가 아니라 영속 상태의 문제라 브라우저와 DB 를 함께 봐야 드러난다. 편집 권한이
+      없는 계정에 캔버스·팔레트가 열리지 않는 것과, 방문자 페이지에 편집 마커가 새지 않는 것도
+      실제 렌더 경로에서만 확인된다.
+  - spec: tests/Playwright/specs/layout-editor/issue951-regression-matrix.spec.ts
+    axes: [palette_default_data_source, data_source_jump]
+    reason: |
+      엔진은 모든 편집기 화면이 공유한다 — 바꾼 화면만 재면 다른 레이아웃이 열리지 않게 된 것을
+      놓친다. 종류가 다른 기존 레이아웃 여섯 개의 캔버스, 변경 없이 저장했을 때의 바이트 동일성,
+      형제 활동 경로, 사용자 템플릿 주요 화면의 여섯 조합은 브라우저와 DB 를 함께 봐야 드러난다.
+
+validation:
+  audit_rule: test-scenario-coverage

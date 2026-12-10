@@ -1,14 +1,15 @@
 <?php
 
+// audit:allow api-doc-coverage reason: 요청·응답 계약 불변 — 컨트롤러가 저장소 대신 서비스를 부르도록 계층만 정리(경로·파라미터·응답 모양·상태 코드 무변경, api:docgen --check drift 없음)
+
 namespace App\Http\Controllers\Api\Admin\Analytics;
 
 use App\Analytics\AnalyticsClock;
 use App\Analytics\AnalyticsConfig;
-use App\Contracts\Repositories\Analytics\ActionRepositoryInterface;
-use App\Contracts\Repositories\Analytics\VisitRepositoryInterface;
 use App\Extension\HookManager;
 use App\Http\Controllers\Api\Base\AdminBaseController;
 use App\Http\Requests\Admin\Analytics\UpdateAnalyticsSettingsRequest;
+use App\Services\Analytics\AnonymizeService;
 use App\Services\Analytics\PrivacyService;
 use App\Services\SettingsService;
 use Illuminate\Http\JsonResponse;
@@ -28,13 +29,11 @@ class SettingsController extends AdminBaseController
      * 설정 컨트롤러를 생성합니다.
      *
      * @param  SettingsService  $settings  설정 서비스
-     * @param  VisitRepositoryInterface  $visits  방문 원장 저장소
-     * @param  ActionRepositoryInterface  $actions  액션 원장 저장소
+     * @param  AnonymizeService  $anonymize  소급 익명화 서비스 (적용 대상 원장 행 수)
      */
     public function __construct(
         private readonly SettingsService $settings,
-        private readonly VisitRepositoryInterface $visits,
-        private readonly ActionRepositoryInterface $actions,
+        private readonly AnonymizeService $anonymize,
     ) {
         parent::__construct();
     }
@@ -119,9 +118,6 @@ class SettingsController extends AdminBaseController
      */
     private function ledgerRows(): array
     {
-        return [
-            'visits' => $this->visits->countAll(),
-            'actions' => $this->actions->countAll(),
-        ];
+        return $this->anonymize->ledgerRowCounts();
     }
 }

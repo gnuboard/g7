@@ -82,7 +82,7 @@
                             "type": "basic",
                             "name": "Button",
                             "iteration": {
-                                "source": "ssoPublicIdps?.data ?? []",
+                                "source": "{{ssoPublicIdps?.data ?? []}}",
                                 "item_var": "idp"
                             },
                             "dataKey": "{{idp.key}}",

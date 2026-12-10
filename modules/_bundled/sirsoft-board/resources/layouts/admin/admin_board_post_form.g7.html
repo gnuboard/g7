@@ -106,7 +106,7 @@
               <!-- 업로드가 하나라도 실패하면 저장하지 않는다 — 실패한 파일 없이 저장된 줄 알게 된다. 실패 문구는 업로더가 파일마다 이미 알린다. -->
               <set-state if="{{(_local.uploadFailedCount ?? 0) > 0}}" target="local" :isSaving="false"/>
               <toast if="{{(_local.uploadFailedCount ?? 0) > 0}}" type="error" message="$t:attachment.upload_failed_save_stopped"/>
-              <api-call if="{{(_local.uploadFailedCount ?? 0) === 0}}" :auth_required="true" target="{{route?.id ? '/api/modules/sirsoft-board/admin/board/' + route.slug + '/posts/' + route.id : '/api/modules/sirsoft-board/admin/board/' + route.slug + '/posts'}}" method="{{route?.id ? 'PUT' : 'POST'}}" body="{{Object.assign({}, _local.form, { temp_key: _local.tempKey })}}">
+              <api-call if="{{(_local.uploadFailedCount ?? 0) === 0}}" :auth_required="true" target="{{route?.id ? '/api/modules/sirsoft-board/admin/board/' + route.slug + '/posts/' + route.id : '/api/modules/sirsoft-board/admin/board/' + route.slug + '/posts'}}" method="{{route?.id ? 'PUT' : 'POST'}}" body="{{Object.assign({}, _local.form, { temp_key: _local.tempKey, attachment_descriptions: form_meta?.data?.board?.use_file_description ? Object.fromEntries([].concat(_local._eventResult?.data ?? []).reduce((all, r) => all.concat(r?.allFiles ?? []), []).filter(f => f &amp;&amp; f.id &amp;&amp; f.description !== undefined).map(f => [String(f.id), f.description ?? null])) : undefined })}}">
                 <success>
                   <set-state target="local" :isSaving="false" :hasChanges="false" :errors="null"/>
                   <toast type="success" message="{{route?.id ? '$t:sirsoft-board.admin.posts.messages.update_success' : '$t:sirsoft-board.admin.posts.messages.create_success'}}"/>
@@ -173,7 +173,7 @@
                 <!-- 업로드가 하나라도 실패하면 저장하지 않는다 — 실패한 파일 없이 저장된 줄 알게 된다. 실패 문구는 업로더가 파일마다 이미 알린다. -->
                 <set-state if="{{(_local.uploadFailedCount ?? 0) > 0}}" target="local" :isSaving="false"/>
                 <toast if="{{(_local.uploadFailedCount ?? 0) > 0}}" type="error" message="$t:attachment.upload_failed_save_stopped"/>
-                <api-call if="{{(_local.uploadFailedCount ?? 0) === 0}}" :auth_required="true" target="{{route?.id ? '/api/modules/sirsoft-board/admin/board/' + route.slug + '/posts/' + route.id : '/api/modules/sirsoft-board/admin/board/' + route.slug + '/posts'}}" method="{{route?.id ? 'PUT' : 'POST'}}" body="{{Object.assign({}, _local.form, { temp_key: _local.tempKey })}}">
+                <api-call if="{{(_local.uploadFailedCount ?? 0) === 0}}" :auth_required="true" target="{{route?.id ? '/api/modules/sirsoft-board/admin/board/' + route.slug + '/posts/' + route.id : '/api/modules/sirsoft-board/admin/board/' + route.slug + '/posts'}}" method="{{route?.id ? 'PUT' : 'POST'}}" body="{{Object.assign({}, _local.form, { temp_key: _local.tempKey, attachment_descriptions: form_meta?.data?.board?.use_file_description ? Object.fromEntries([].concat(_local._eventResult?.data ?? []).reduce((all, r) => all.concat(r?.allFiles ?? []), []).filter(f => f &amp;&amp; f.id &amp;&amp; f.description !== undefined).map(f => [String(f.id), f.description ?? null])) : undefined })}}">
                   <success>
                     <set-state target="local" :isSaving="false" :hasChanges="false" :errors="null"/>
                     <toast type="success" message="{{route?.id ? '$t:sirsoft-board.admin.posts.messages.update_success' : '$t:sirsoft-board.admin.posts.messages.create_success'}}"/>

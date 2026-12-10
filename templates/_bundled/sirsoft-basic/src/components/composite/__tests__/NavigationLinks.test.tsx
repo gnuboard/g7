@@ -336,6 +336,72 @@ describe('Footer — 링크 그룹 항목이 링크', () => {
     expect(click(terms)).toBe(true);
     expect(dispatch).toHaveBeenCalledWith({ handler: 'navigate', params: { path: '/page/terms' } });
   });
+
+  // @scenario component=footer
+  // @effects document_link_follows_setting_and_availability
+  it('문서 링크는 넘겨받은 주소로 그리고, 주소가 비었거나 가용하지 않은(false) 문서의 줄은 렌더하지 않는다', () => {
+    render(
+      <Footer
+        siteName="우리 사이트"
+        documentLinks={{
+          about: '/page/company',
+          faq: '',
+          contact: '/page/contact',
+          terms: '/page/terms',
+          privacy: 'https://policy.example.com/privacy',
+          refund: '/page/refund',
+        }}
+        documentAvailability={{ '/page/company': true, '/page/contact': false, '/page/terms': true }}
+      />,
+    );
+
+    // 설정한 주소를 따라간다(고정 /page/about 이 아니다)
+    expect(screen.getByRole('link', { name: 'footer.about' })).toHaveAttribute('href', '/page/company');
+    // 주소를 비운 문서·가용하지 않은 문서는 줄째 없다(빈 화면으로 가는 링크를 남기지 않는다)
+    expect(screen.queryByText('footer.faq')).toBeNull();
+    expect(screen.queryByText('footer.contact')).toBeNull();
+    // 응답에 없는 주소(판정 대상이 아닌 주소·바깥 주소)는 그대로 그린다 — 바깥 주소는 새 탭
+    expect(screen.getByRole('link', { name: 'footer.terms' })).toHaveAttribute('href', '/page/terms');
+    expect(screen.getByRole('link', { name: 'footer.refund' })).toHaveAttribute('href', '/page/refund');
+    const privacy = screen.getByRole('link', { name: 'footer.privacy' });
+    expect(privacy).toHaveAttribute('href', 'https://policy.example.com/privacy');
+    expect(privacy).toHaveAttribute('target', '_blank');
+  });
+
+  // @scenario component=footer
+  // @effects document_link_follows_setting_and_availability
+  it('묶음의 문서가 모두 빠지면 묶음 제목도 그리지 않는다 · 가용 여부를 받기 전(값 없음)에는 모두 그린다', () => {
+    const { container, rerender } = render(
+      <Footer
+        siteName="우리 사이트"
+        documentAvailability={{ '/page/about': false, '/page/faq': false, '/page/contact': false }}
+      />,
+    );
+
+    expect(screen.queryByText('footer.info')).toBeNull();
+    expect(screen.getByText('footer.policy')).toBeInTheDocument();
+    expect(container.querySelectorAll('a[href^="/page/"]')).toHaveLength(3);
+
+    // 받기 전·실패·가용 여부 API 가 없는 옛 페이지 모듈 — 종전처럼 여섯 줄 모두
+    rerender(<Footer siteName="우리 사이트" documentAvailability={null} />);
+    expect(container.querySelectorAll('a[href^="/page/"]')).toHaveLength(6);
+    expect(screen.getByText('footer.info')).toBeInTheDocument();
+  });
+
+  // @scenario component=footer
+  // @effects document_link_follows_setting_and_availability
+  it('linkGroups 를 직접 넘기면 문서 설정·가용 여부와 무관하게 그대로 그린다', () => {
+    render(
+      <Footer
+        siteName="우리 사이트"
+        linkGroups={[{ title: '안내', links: [{ label: '이용약관', href: '/page/terms' }] }]}
+        documentLinks={{ terms: '' }}
+        documentAvailability={{ '/page/terms': false }}
+      />,
+    );
+
+    expect(screen.getByRole('link', { name: '이용약관' })).toHaveAttribute('href', '/page/terms');
+  });
 });
 
 describe('UserInfo — 프로필로 가는 이름과 주소 메뉴가 링크', () => {

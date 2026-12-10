@@ -1,0 +1,83 @@
+feature: 관리자 「페이지 › 화면 노출」 화면 — 자리 탭, 항목 목록, 일괄 변경, 올리기와 설정 (1.4.0)
+
+description: |
+  자리 전환은 탭이고 탭은 서버가 준 자리 목록으로 그린다(확장이 자리를 더하면 늘고, 꺼진 확장의 자리는 등록되지 않은 위치로 남는다).
+  항목은 끌거나 화살표 단추로 순서를 바꾸면 바로 저장한다. 일괄 변경 줄은 고른 행이 있을 때만 나온다. 상한에 닿았거나 등록되지 않은
+  자리면 올리기 단추가 잠기고 흐려지며 사유가 보인다. 저장 권한이 없으면 저장 계열 단추를 그리지 않고, 항목마다 서버가 준
+  abilities 로 그 행의 단추를 가른다. 저장 응답은 성공, 검증 오류(창 안), 권한 없음과 통신 오류(알림)로 갈린다.
+  브라우저 흐름은 page-placements-e2e.yaml 이 맡는다.
+
+test_files:
+  - modules/_bundled/sirsoft-page/resources/js/__tests__/layouts/admin-page-placements.test.tsx
+
+axes:
+  case:
+    - surface_position_tabs
+    - surface_list_failure_silent
+    - surface_candidates_aria
+    - surface_candidates_left_aligned
+    - surface_position_tabs_extended
+    - surface_no_select_above_list
+    - surface_position_tab_change
+    - surface_section_tabs
+    - surface_route
+    - surface_rows
+    - surface_rows_empty
+    - surface_stale_response
+    - surface_reorder
+    - surface_reorder_buttons
+    - surface_active_switch
+    - surface_bulk_bar_hidden
+    - surface_bulk_actions
+    - surface_bulk_lock_until_refetched
+    - surface_detach_closes_after_refetch
+    - surface_detach
+    - surface_limit_reached
+    - surface_limit_from_definition
+    - surface_not_in_template
+    - surface_unregistered_tab
+    - surface_add_modal
+    - response_success
+    - response_validation_error
+    - response_forbidden
+    - surface_settings_modal
+    - permission_read_only
+    - permission_row_ability
+    - permission_layout_gate
+    - surface_positions_failed
+    - surface_translations
+
+effects:
+  - placement_tabs_follow_registry
+  - placement_position_switch_is_tabs_not_select
+  - placement_tab_change_clears_selection_and_updates_query
+  - page_screens_share_section_tabs
+  - placements_route_registered_before_id_pattern
+  - placement_rows_render_in_server_order
+  - placement_empty_list_shows_guidance
+  - placement_rows_ignore_other_position_response
+  - placement_reorder_saves_immediately
+  - placement_reorder_buttons_swap_neighbours
+  - placement_switch_saves_opposite_value
+  - placement_bulk_bar_only_when_selected
+  - placement_bulk_sends_selected_ids_and_action
+  - placement_bulk_keeps_lock_until_list_refetched
+  - placement_detach_closes_after_list_refetched
+  - placement_detach_one_or_many
+  - placement_add_disabled_with_visible_difference_and_reason
+  - placement_limit_follows_position_definition
+  - placement_not_in_template_notice
+  - placement_unregistered_tab_allows_only_review_and_detach
+  - placement_add_posts_page_and_position
+  - placement_save_success_refetches_and_toasts
+  - placement_validation_error_stays_inline
+  - placement_other_failures_toast
+  - placement_settings_put_options
+  - placement_read_only_hides_write_controls
+  - placement_row_controls_follow_row_ability
+  - placement_screen_requires_read_permission
+  - placement_positions_failure_offers_retry
+  - placement_screen_translation_keys_exist
+  - placement_list_failure_shown_once   # 항목 목록 받기 실패는 화면 안 안내 하나만 보인다
+  - placement_candidates_are_toggle_buttons   # 올리기 창 후보는 눌림 상태로 고른 것을 알리는 단추다
+  - placement_candidates_left_aligned   # 올리기 창 후보 행은 제목과 주소를 왼쪽부터 놓는다(단추 기본 가운데 정렬을 덮는다)

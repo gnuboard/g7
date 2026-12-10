@@ -1,5 +1,6 @@
 <!-- 회원 탭의 **표시 이름** 구획. 회원을 화면에 어떤 이름으로 보일지 정한다.
   세 가지를 다룬다. 회원이 고를 수 있는 종류(체크 목록), 회원이 고르지 않았을 때 쓰는 회원 기본 종류, 이름이 보이는 자리(영역)마다의 방식.
+  회원 기본 종류 아래에는 다른 사람에게 보이는 이름의 최대 글자 수(`display_name_max_length`, 0 = 자르지 않음)와 그 미리보기를 둔다.
   방식은 「상위 자리를 따름」「한 종류로 고정」「회원이 고른 값」 셋이고 고정일 때만 종류를 고른다. 사이트 기본 자리는 따를 상위가 없어 「따름」이 없다.
   종류와 자리 목록, 종류별 미리보기 글자(표본 회원을 그 종류로 계산한 값. 가림 규칙이 서버와 같게 보이도록 서버가 만든다)는 데이터소스
   `memberDisplayNameOptions` 가 준다. 자리는 서버가 나무 순서로 펴서 주고 `depth` 만큼 들여 쓴다. 확장이 선언한 종류와 자리는 그 확장의 식별자를 꼬리표로 붙인다.
@@ -55,6 +56,24 @@
         <!-- 쓰는 곳이 하나도 없으면 이 값을 바꿔도 화면에 아무 변화가 없다는 것을 알린다. 두 줄 모두 종류·자리 목록과 설정 폼을 받은 뒤에만 그린다(받는 중에 「없음」·개수가 먼저 보이지 않게). -->
         <p data-ref="member_display_name_default_kind_unused" data-if="{{memberDisplayNameOptions !== undefined &amp;&amp; _local.form !== undefined &amp;&amp; !!memberDisplayNameOptions?.data &amp;&amp; (_computed.memberDefaultKindUsage ?? []).length === 0}}" data-testid="member-display-name-default-kind-unused" class="form-hint break-words text-warning-soft">$t:admin.settings.member.display_name.member_default_kind_unused</p>
         <span data-if="{{_local.errors?.['member.display_name_member_default_kind']}}" class="form-error">{{_local.errors?.['member.display_name_member_default_kind']?.[0] ?? ''}}</span>
+      </div>
+      <div data-ref="field_display_name_max_length">
+        <label class="form-label">$t:admin.settings.member.display_name.max_length</label>
+        <div class="flex-center gap-2">
+          <!-- audit:allow layout-input-boundary-hardcoded 이 칸의 한계값은 서버가 내려주지 않는다(`_meta.limits` 에 회원 탭 키가 없다). 저장 규칙이 `min:0`, `max:50` 고정이라 같은 값을 적는다. 규칙을 바꾸면 여기도 함께 바꾼다. -->
+          <input type="number" data-testid="display-name-max-length" name="member.display_name_max_length" aria-label="$t:admin.settings.member.display_name.max_length" placeholder="0" :min="0" :max="50" disabled="{{_computed.isReadOnly}}" class="input input-w-md {{_local.errors?.['member.display_name_max_length'] ? 'input-error' : ''}}"/>
+          <span class="text-label-subtle">$t:admin.settings.member.display_name.max_length_unit</span>
+        </div>
+        <p class="form-hint break-words">$t:admin.settings.member.display_name.max_length_hint</p>
+        <!-- 미리보기. 표본 이름(번역 키 `max_length_sample`)을 지금 칸의 글자 수로 잘라 보인다. 0 이면 자르지 않는다.
+             서버는 글자 묶음(grapheme) 단위로 자르므로 여기서도 이모지 묶음, 결합 부호, 국기 쌍을 반쪽 내지 않게 코드 포인트를 묶어 센다.
+             엔진 식 평가기는 `Intl` 을 허용 전역으로 두지 않아 `Intl.Segmenter` 를 부를 수 없다. 그래서 `Array.from` 코드 포인트에
+             결합 규칙(ZWJ 잇기, 이형 선택자, 피부색 수식, 결합 부호, 한글 중성과 종성 자모, 태그 문자, 국기 두 글자)을 얹어 묶는다. -->
+        <p data-ref="member_display_name_max_length_preview" data-if="{{_local.form !== undefined}}" class="form-hint break-words">
+          <span>$t:admin.settings.member.display_name.max_length_preview</span>
+          <span data-testid="display-name-max-length-preview" class="ml-1 text-heading">{{(function(sample, max) { const ext = function(p) { return (p &gt;= 768 &amp;&amp; p &lt;= 879) || (p &gt;= 4448 &amp;&amp; p &lt;= 4607) || (p &gt;= 6832 &amp;&amp; p &lt;= 6911) || (p &gt;= 7616 &amp;&amp; p &lt;= 7679) || (p &gt;= 8400 &amp;&amp; p &lt;= 8447) || (p &gt;= 65024 &amp;&amp; p &lt;= 65039) || (p &gt;= 65056 &amp;&amp; p &lt;= 65071) || (p &gt;= 127995 &amp;&amp; p &lt;= 127999) || (p &gt;= 917536 &amp;&amp; p &lt;= 917631) || p === 8205; }; const flag = function(p) { return p &gt;= 127462 &amp;&amp; p &lt;= 127487; }; const units = Array.from(sample).reduce(function(acc, ch) { const p = ch.codePointAt(0); const last = acc.length &gt; 0 ? acc[acc.length - 1] : null; const prev = last === null ? -1 : Array.from(last).slice(-1)[0].codePointAt(0); const join = last !== null &amp;&amp; (ext(p) || prev === 8205 || (flag(p) &amp;&amp; flag(prev) &amp;&amp; Array.from(last).length === 1)); return join ? acc.slice(0, -1).concat([last + ch]) : acc.concat([ch]); }, []); return sample + ' → ' + (max &gt; 0 &amp;&amp; units.length &gt; max ? units.slice(0, max).join('') + '…' : sample); })(String($t('admin.settings.member.display_name.max_length_sample')), Math.max(0, Math.floor(Number(_local.form?.member?.display_name_max_length ?? 0) || 0)))}}</span>
+        </p>
+        <span data-if="{{_local.errors?.['member.display_name_max_length']}}" class="form-error">{{_local.errors?.['member.display_name_max_length']?.[0] ?? ''}}</span>
       </div>
       <div data-ref="field_display_name_areas">
         <label class="form-label">$t:admin.settings.member.display_name.areas_title</label>

@@ -1,5 +1,5 @@
 {
-    "comment": "sirsoft-basic 템플릿 설정 화면 — 헤더 메뉴 칸은 이 템플릿 부품의 끌어서 놓는 편집기가 그린다. 이 템플릿이 공급한다 — 코어가 켜진 관리자 템플릿마다 `sirsoft-basic.template_settings` 로\n     교차 등록하고 `/admin/templates/sirsoft-basic/settings` 라우트를 만든다. 켜진 관리자 템플릿은 `layouts/overrides/sirsoft-basic/template_settings.g7.html`\n     로 이 화면을, 부품 `overrides`(target `sirsoft-basic`)로 화면 부품을 덮어쓸 수 있다.\n     화면은 이 템플릿 설정 묶음 부품(`sirsoft-basic.TemplateSettingsScreen`) 하나가 그린다 — 관리자 템플릿 부품(모달·토스트·탭 줄)에 기대지 않아\n     부품이 다섯 개뿐인 관리자 템플릿에서도 뜬다. 받기·저장·되돌리기·주소 바꾸기는 이 레이아웃이 하고, 저장은 지금 탭 섹션만 보낸다(서버는 보낸 섹션만 합친다).\n     e2e:allow 템플릿 설정 화면 — tests/Playwright/specs/admin/template-settings-favicon.spec.ts + Playwright MCP 실측(이력 문서 매트릭스)",
+    "comment": "sirsoft-basic 템플릿 설정 화면 — 헤더 메뉴 칸은 이 템플릿 부품의 끌어서 놓는 편집기가 그린다. 이 템플릿이 공급한다 — 코어가 켜진 관리자 템플릿마다 `sirsoft-basic.template_settings` 로\n     교차 등록하고 `/admin/templates/sirsoft-basic/settings` 라우트를 만든다. 켜진 관리자 템플릿은 `layouts/overrides/sirsoft-basic/template_settings.g7.html`\n     로 이 화면을, 부품 `overrides`(target `sirsoft-basic`)로 화면 부품을 덮어쓸 수 있다.\n     화면은 이 템플릿 설정 묶음 부품(`sirsoft-basic.TemplateSettingsScreen`) 하나가 그린다 — 관리자 템플릿 부품(모달·토스트·탭 줄)에 기대지 않아\n     부품이 다섯 개뿐인 관리자 템플릿에서도 뜬다. 받기·저장·되돌리기·주소 바꾸기는 이 레이아웃이 하고, 저장과 되돌리기는 지금 탭 섹션만 보낸다(서버는 보낸 섹션만 합치고 되돌린다).\n     e2e:allow 템플릿 설정 화면 — tests/Playwright/specs/admin/template-settings-favicon.spec.ts + Playwright MCP 실측(이력 문서 매트릭스)",
     "version": "1.0.0",
     "layout_name": "template_settings",
     "extends": "_admin_base",
@@ -61,6 +61,33 @@
                 "data": []
             },
             "comment": "헤더 메뉴 칸의 「특정 역할만」 선택지. 역할 조회 권한이 없으면 서버가 본인 역할만 돌려준다 — 그래도 화면은 그린다"
+        },
+        {
+            "id": "document_pages",
+            "label_key": "$t:core.template_settings.page_title_short",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-page/admin/pages?per_page=100",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_mode": "required",
+            "if": "{{_global.activeModules?.includes('sirsoft-page') ?? true}}",
+            "fallback": {
+                "data": {
+                    "data": []
+                }
+            },
+            "errorHandling": {
+                "403": {
+                    "handler": "suppress"
+                },
+                "404": {
+                    "handler": "suppress"
+                },
+                "default": {
+                    "handler": "suppress"
+                }
+            },
+            "comment": "「문서」 탭의 페이지 고르기 후보 — 페이지 모듈의 관리자 목록(최근 100개). 페이지 모듈이 꺼져 있으면 부르지 않고, 페이지 조회 권한이 없거나(403)\n       실패하면 빈 목록이라 그 탭의 칸은 주소를 직접 적는 입력칸으로 그려진다. 관리자 화면에 활성 모듈 목록이 없으면 가드가 늘 참이라 요청이 나가므로 404 도 삼킨다."
         }
     ],
     "computed": {
@@ -254,7 +281,7 @@
                                 ]
                             },
                             {
-                                "comment": "기본값으로 되돌리기(부품이 확인 창을 거쳤다) — 올린 파일도 지워진다. 되돌리면 설정을 다시 받아 폼을 기본값으로 맞춘다",
+                                "comment": "기본값으로 되돌리기(부품이 확인 창을 거쳤다) — 지금 탭 섹션만 되돌린다(저장이 지금 탭만 보내는 것과 같은 범위). 본문 없이 부르면\n               서버가 모든 섹션을 되돌려, 「홈」 탭에서 눌러도 로고·메뉴·저작권 문구까지 사라진다. 그 탭에서 올린 파일도 지워진다.\n               되돌리면 설정을 다시 받아 폼을 기본값으로 맞춘다",
                                 "type": "custom",
                                 "event": "onReset",
                                 "handler": "sequence",
@@ -272,7 +299,8 @@
                                         "target": "/api/admin/templates/{{route.identifier}}/settings/reset",
                                         "auth_required": true,
                                         "params": {
-                                            "method": "POST"
+                                            "method": "POST",
+                                            "body": "{{({ section: _computed.activeSection })}}"
                                         },
                                         "onSuccess": [
                                             {
@@ -333,7 +361,8 @@
                             "resetting": "{{_local.isResetting === true}}",
                             "status": "{{_local.saveStatus ?? null}}",
                             "uploadTriggerEvent": "upload:template_settings",
-                            "roleOptions": "{{roles?.data ?? []}}"
+                            "roleOptions": "{{roles?.data ?? []}}",
+                            "pageOptions": "{{raw:document_pages?.data?.data ?? []}}"
                         }
                     }
                 ]

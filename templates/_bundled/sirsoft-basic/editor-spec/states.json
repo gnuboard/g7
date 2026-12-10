@@ -1813,6 +1813,28 @@
           }
         }
       ]
+    },
+    {
+      "comment": "창 본문이 읽는 지역 상태(newSelectedKeys) — 목록에서 고른 `유형:번호` 키라, 편집기에서는 이 상태로 담아야 본문이 「0건」으로 열리지 않는다.",
+      "scope": {
+        "kind": "modal",
+        "match": "new_bulk_delete_modal"
+      },
+      "items": [
+        {
+          "id": "modal_filled",
+          "label": "$t:editor.state.modal_filled",
+          "default": true,
+          "initialState": {
+            "local": {
+              "newSelectedKeys": [
+                "post:482",
+                "comment:611"
+              ]
+            }
+          }
+        }
+      ]
     }
   ]
 }

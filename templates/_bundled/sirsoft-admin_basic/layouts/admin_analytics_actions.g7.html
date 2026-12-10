@@ -81,6 +81,28 @@
       </on-code>
     </error-handling>
   </data-source>
+  <!-- 검색어 삭제 확인 창이 보일 「지워질 집계 행 수」 — 자동으로 받지 않는다. 행 끝 휴지통이
+       `_global.analyticsLabelDelete` 를 정한 뒤 이 소스를 다시 받게 하고 창을 연다. 창에서 범위를
+       바꿀 때도 다시 받는다. 아무것도 지우지 않는 읽기 요청이다(권한도 조회 권한). -->
+  <data-source id="analytics_label_count" label_key="$t:editor.data_source.analytics_label_count" type="api" endpoint="/api/admin/analytics/reports/{{_global.analyticsLabelDelete?.report ?? ''}}/labels/count" method="GET" :auto_fetch="false" :auth_required="true">
+    <params labels[]="{{[_global.analyticsLabelDelete?.label ?? '']}}" from="{{_global.analyticsLabelDeleteScope === 'period' ? (_global.analyticsLabelDelete?.from || undefined) : undefined}}" to="{{_global.analyticsLabelDeleteScope === 'period' ? (_global.analyticsLabelDelete?.to || undefined) : undefined}}"/>
+    <fallback>
+      <field name="data">
+        <field name="rows" :value="0"/>
+      </field>
+    </fallback>
+    <error-handling>
+      <on-code code="403">
+        <suppress/>
+      </on-code>
+      <on-code code="404">
+        <suppress/>
+      </on-code>
+      <on-code code="422">
+        <suppress/>
+      </on-code>
+    </error-handling>
+  </data-source>
   <init-local>
     <field name="periodPath" value="/admin/analytics/actions"/>
     <field name="periodSource" value="analytics_report"/>
@@ -167,4 +189,6 @@
   </slot>
   <!-- 한 항목 추이 창. -->
   <modal src="partials/admin_analytics/_modal_row_trend.g7.html"/>
+  <!-- 검색어 삭제 확인 창 — 검색어 탭의 행 끝 휴지통이 연다. -->
+  <modal src="partials/admin_analytics/_modal_label_delete.g7.html"/>
 </layout>

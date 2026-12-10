@@ -120,7 +120,7 @@
             {{_local.showDeletedCommentId === comment?.id ? '$t:sirsoft-board.admin.posts.detail.hide_original_content' : '$t:sirsoft-board.admin.posts.detail.view_original_content'}}
           </button>
         </div>
-        <div data-if="{{_local.showDeletedCommentId === comment?.id}}" class="board:mt-2 board:p-3 board:bg-red-50 board:dark:bg-red-900/20 board:border board:border-red-200 board:dark:border-red-800 board:rounded board-text-label board:whitespace-pre-line board:leading-relaxed">{{comment.content}}</div>
+        <div data-if="{{_local.showDeletedCommentId === comment?.id}}" class="board:mt-2 board:p-3 board:bg-red-50 board:dark:bg-red-900/20 board:border board:border-red-200 board:dark:border-red-800 board:rounded board-text-label board:whitespace-pre-line board:leading-relaxed">{{raw:comment.content}}</div>
       </div>
       <div data-ref="blinded_comment_content_{{comment.id}}" data-if="{{comment?.status === 'blinded' &amp;&amp; !comment?.deleted_at}}" class="board:mt-1.5 board:px-4">
         <div class="board-flex-center board:flex-wrap board:gap-x-4 board:gap-y-2 board-text-label-subtle">
@@ -137,14 +137,14 @@
             {{_local.showBlindedCommentId === comment?.id ? '$t:sirsoft-board.admin.posts.detail.hide_original_content' : '$t:sirsoft-board.admin.posts.detail.view_original_content'}}
           </button>
         </div>
-        <div data-if="{{_local.showBlindedCommentId === comment?.id}}" class="board:mt-2 board:p-3 board:bg-gray-50 board:dark:bg-gray-900 board:border board:border-gray-200 board:dark:border-gray-700 board:rounded board-text-label board:whitespace-pre-line board:leading-relaxed">{{comment.content}}</div>
+        <div data-if="{{_local.showBlindedCommentId === comment?.id}}" class="board:mt-2 board:p-3 board:bg-gray-50 board:dark:bg-gray-900 board:border board:border-gray-200 board:dark:border-gray-700 board:rounded board-text-label board:whitespace-pre-line board:leading-relaxed">{{raw:comment.content}}</div>
       </div>
       <!-- 비밀 댓글 (열람 권한 없음) — 서버가 원문을 null 로 가려 보낸다. 비밀글 조회·게시판 관리 권한이 없는 관리자 역할에게만 해당하며, 안내가 없으면 빈 칸으로 보인다 -->
       <div data-ref="secret_comment_content_{{comment.id}}" data-if="{{comment?.status !== 'blinded' &amp;&amp; (!comment?.deleted_at || comment?.is_cascade_deleted) &amp;&amp; comment?.is_secret &amp;&amp; comment?.content === null}}" class="board:mt-1.5 board:px-4 board-flex-center board:gap-2 board-text-label-subtle">
         <icon name="lock" class="board:text-sm board-text-muted"/>
         <span>$t:sirsoft-board.admin.posts.detail.secret_comment_notice</span>
       </div>
-      <div data-ref="normal_comment_content_{{comment.id}}" data-if="{{comment?.status !== 'blinded' &amp;&amp; (!comment?.deleted_at || comment?.is_cascade_deleted) &amp;&amp; !(comment?.is_secret &amp;&amp; comment?.content === null)}}" class="board:mt-1.5 board:px-4 board-text-body board:whitespace-pre-line board:leading-relaxed">{{comment.content}}</div>
+      <div data-ref="normal_comment_content_{{comment.id}}" data-if="{{comment?.status !== 'blinded' &amp;&amp; (!comment?.deleted_at || comment?.is_cascade_deleted) &amp;&amp; !(comment?.is_secret &amp;&amp; comment?.content === null)}}" class="board:mt-1.5 board:px-4 board-text-body board:whitespace-pre-line board:leading-relaxed">{{raw:comment.content}}</div>
       <!-- 댓글 반응 수 — 읽기 전용. 관리자는 집계를 보기만 하고 반응을 남기지 않는다(버튼·api-call 없음). 삭제된 댓글은 집계를 감춘다 -->
       <div data-testid="comment_reaction_counts" data-if="{{post?.data?.board?.use_comment_reaction &amp;&amp; (post?.data?.board?.reaction_type_options ?? []).length > 0 &amp;&amp; !comment?.deleted_at}}" class="board:mt-2 board:px-4 board:flex board:flex-wrap board:items-center board:gap-3">
         <span data-each="rt in {{post?.data?.board?.reaction_type_options ?? []}}" class="board-text-tertiary board:inline-flex board:items-center board:gap-1 board:text-xs">
@@ -157,7 +157,7 @@
       </div>
     </div>
     <div data-ref="comment_edit_form_{{comment.id}}" data-if="{{_local.editingComment === comment.id}}" class="board:mt-3 board:pl-10">
-      <textarea value="{{_local.edit_comment_content ?? comment.content}}" aria-label="$t:sirsoft-board.attributes.comment.content" :rows="3" class="board:w-full board:px-3 board:py-2 board:text-sm board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:bg-white board:dark:bg-gray-800 board:mb-2">
+      <textarea value="{{raw:_local.edit_comment_content ?? comment.content}}" aria-label="$t:sirsoft-board.attributes.comment.content" :rows="3" class="board:w-full board:px-3 board:py-2 board:text-sm board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:bg-white board:dark:bg-gray-800 board:mb-2">
         <on type="input">
           <!-- 편집 중인 본문을 담는다 — 칸의 초기값은 원문이고, 이 상태가 비어 있으면 원문이 그대로 보인다 -->
           <set-state target="local" edit_comment_content="{{$event.target.value}}"/>

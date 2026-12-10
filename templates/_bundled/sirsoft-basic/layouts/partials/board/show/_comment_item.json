@@ -28,6 +28,7 @@
             "comment": "댓글 작성자 아바타",
             "type": "composite",
             "name": "Avatar",
+            "if": "{{_global.settings?.member?.avatar_icon_enabled !== false}}",
             "props": {
                 "author": "{{comment?.author}}",
                 "size": "sm"
@@ -67,6 +68,17 @@
                                         "subTextTitle": "{{comment?.created_at ?? ''}}",
                                         "layout": "horizontal"
                                     }
+                                },
+                                {
+                                    "comment": "댓글 작성자 IP — 값이 있을 때만 그린다. 보일지와 어디까지 가릴지는 서버가 정한다\n            (게시판 설정·대상에 「댓글」 포함·관리 권한). 관리 권한자에게는 원본이 온다.",
+                                    "id": "comment_ip_address_{{comment.id}}",
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{!!comment?.ip_address}}",
+                                    "props": {
+                                        "className": "text-xs text-muted"
+                                    },
+                                    "text": "· IP {{comment.ip_address}}"
                                 },
                                 {
                                     "comment": "확장 자리 — 확장이 댓글마다 배지를 붙인다(공개 #149). 조각은 extensionPointProps.commentId·postId 로 이 댓글을 읽는다",
@@ -492,7 +504,7 @@
                                     "props": {
                                         "className": "text-sm text-gray-700 dark:text-gray-300 wrap-anywhere"
                                     },
-                                    "text": "{{comment?.content}}"
+                                    "text": "{{raw:comment?.content}}"
                                 }
                             ]
                         }
@@ -568,7 +580,7 @@
                                     "props": {
                                         "className": "text-sm text-gray-700 dark:text-gray-300 wrap-anywhere"
                                     },
-                                    "text": "{{comment?.content}}"
+                                    "text": "{{raw:comment?.content}}"
                                 }
                             ]
                         }
@@ -609,7 +621,7 @@
                     "props": {
                         "className": "text-gray-700 dark:text-gray-300 wrap-anywhere"
                     },
-                    "text": "{{comment?.content}}"
+                    "text": "{{raw:comment?.content}}"
                 },
                 {
                     "comment": "댓글 반응 — 게시판이 「반응 사용」과 「댓글 반응 사용」을 모두 켰을 때만 나온다. 삭제·블라인드\n        댓글에는 새 반응을 달 수 없으므로 그 갈래에서는 이 줄 자체를 내지 않는다(이미 남긴 반응의 해제는\n        마이페이지 「내 반응」이 맡는다).\n\n        글 반응과 달리 한 화면에 댓글이 여럿이라, 네 가지 화면 상태(처리 중 유형·낙관 적용 여부·내 반응\n        유형·개수)를 **댓글 번호로 키를 잡은 맵**으로 들고 있다. 그래야 A 댓글에 누른 것이 B 댓글의\n        하이라이트를 건드리지 않는다.\n\n        비회원 댓글(user_id 없음)에는 본인 판정이 불가능해 서버가 허용한다 — 화면도 막지 않는다.",
@@ -831,7 +843,7 @@
                             "props": {
                                 "name": "editing_comment_content",
                                 "aria-label": "$t:board.modals.edit_comment_title",
-                                "value": "{{_global?.commentEdit?.editingCommentContent ?? comment?.content}}",
+                                "value": "{{raw:_global?.commentEdit?.editingCommentContent ?? comment?.content}}",
                                 "rows": 3,
                                 "className": "w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
                             }
@@ -1235,7 +1247,7 @@
                                             ],
                                             "props": {
                                                 "name": "reply_content",
-                                                "value": "{{_local.reply_content ?? ''}}",
+                                                "value": "{{raw:_local.reply_content ?? ''}}",
                                                 "placeholder": "$t:board.reply_placeholder",
                                                 "rows": 3,
                                                 "className": "w-full px-4 py-2 border border-blue-300 dark:border-blue-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none mb-2"

@@ -1,0 +1,105 @@
+{
+    "comment": "회원 탭의 **프로필 공개** 구획. 회원이 마이페이지에서 고르는 「프로필 공개」를 한 번 바꾼 뒤 다시 바꾸기까지 기다릴 날 수를 정한다.\n  공개 여부는 회원이 고르는 값이라 이 화면에는 칸이 없다. 이 구획은 재변경 기간 하나만 다룬다. 0 이면 제한이 없다.\n  닉네임 정책 구획과 같이 **즉시 저장이 아니다.** 값은 설정 폼(`_local.form.member.profile_visibility_change_interval_days`)에 담고\n  화면 하단 「저장」이 회원 탭 몫(`member`)을 한 번에 보낸다.",
+    "meta": {
+        "is_partial": true,
+        "description": "환경설정 > 회원 탭 프로필 공개 — 공개 설정 재변경 기간(일). 하단 저장 단추로 저장"
+    },
+    "id": "member_profile_card",
+    "type": "basic",
+    "name": "Div",
+    "props": {
+        "className": "admin-card"
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "H3",
+            "props": {
+                "className": "section-title"
+            },
+            "text": "$t:admin.settings.member.profile.title"
+        },
+        {
+            "type": "basic",
+            "name": "P",
+            "props": {
+                "className": "text-label-subtle mb-4"
+            },
+            "text": "$t:admin.settings.member.profile.description"
+        },
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "row-stack"
+            },
+            "children": [
+                {
+                    "id": "field_profile_visibility_change_interval",
+                    "type": "basic",
+                    "name": "Div",
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "form-label"
+                            },
+                            "text": "$t:admin.settings.member.profile.change_interval"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "flex-center gap-2"
+                            },
+                            "children": [
+                                {
+                                    "comment": "audit:allow layout-input-boundary-hardcoded 이 칸의 한계값은 서버가 내려주지 않는다(`_meta.limits` 에 회원 탭 키가 없다). 저장 규칙이 `min:0`, `max:3650` 고정이라 같은 값을 적는다. 규칙을 바꾸면 여기도 함께 바꾼다.",
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "props": {
+                                        "type": "number",
+                                        "data-testid": "member-profile-visibility-change-interval",
+                                        "name": "member.profile_visibility_change_interval_days",
+                                        "aria-label": "$t:admin.settings.member.profile.change_interval",
+                                        "placeholder": "0",
+                                        "min": 0,
+                                        "max": 3650,
+                                        "disabled": "{{_computed.isReadOnly}}",
+                                        "className": "input input-w-md {{_local.errors?.['member.profile_visibility_change_interval_days'] ? 'input-error' : ''}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "text-label-subtle"
+                                    },
+                                    "text": "$t:admin.settings.member.profile.change_interval_unit"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "form-hint"
+                            },
+                            "text": "$t:admin.settings.member.profile.change_interval_hint"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.['member.profile_visibility_change_interval_days']}}",
+                            "props": {
+                                "className": "form-error"
+                            },
+                            "text": "{{_local.errors?.['member.profile_visibility_change_interval_days']?.[0] ?? ''}}"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

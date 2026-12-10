@@ -2,6 +2,7 @@
 
 namespace App\Rules;
 
+use App\Rules\Concerns\GuardsLayoutTraversalDepth;
 use App\Support\SiteAssetHosts;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -44,6 +45,8 @@ use Illuminate\Contracts\Validation\ValidationRule;
  */
 class NoExternalUrls implements ValidationRule
 {
+    use GuardsLayoutTraversalDepth;
+
     /**
      * 사이트 자산 host 목록 (검증 1회당 1회 해석 후 캐시)
      *
@@ -151,6 +154,11 @@ class NoExternalUrls implements ValidationRule
         }
 
         if (! is_array($value)) {
+            return;
+        }
+
+        // 재귀로 훑기 전에 깊이 상한을 본다 — 같은 요청의 구조 규칙과 한 상한을 공유한다.
+        if ($this->rejectsExcessiveDepth($value, $fail)) {
             return;
         }
 

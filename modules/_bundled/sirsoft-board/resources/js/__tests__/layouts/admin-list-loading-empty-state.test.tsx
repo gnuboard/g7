@@ -43,6 +43,7 @@ import reportsIndex from '../../../layouts/admin/admin_board_reports_index.json'
 import scrapsIndex from '../../../layouts/admin/admin_board_scraps_index.json';
 import boardIndex from '../../../layouts/admin/admin_board_index.json';
 import settingsSchedulesTab from '../../../layouts/admin/partials/admin_board_settings/_tab_schedules.json';
+import newIndex from '../../../layouts/admin/admin_board_new_index.json';
 
 type Node = Record<string, any>;
 
@@ -64,6 +65,8 @@ const CASES: GridCase[] = [
   { screen: '스크랩 목록', layout: scrapsIndex, source: 'scraps', emptyKey: 'sirsoft-board.admin.scraps.table_empty' },
   // 환경설정 「스케줄」 탭(7.2.0) — develop-7.2.0 병합(2026-10-21)에서 전수 시험이 처음 만난 표
   { screen: '환경설정 스케줄 탭', layout: settingsSchedulesTab, source: 'boardSchedules', emptyKey: 'sirsoft-board.admin.settings.schedules.empty' },
+  // 새글 모음(7.2.2) — 전체 게시판의 새 글·댓글을 한 표로 본다
+  { screen: '새글 모음', layout: newIndex, source: 'adminNewList', emptyKey: 'sirsoft-board.admin.new.table_empty' },
 ];
 
 /** 처음 받기에 실패했을 때 빈 문구 자리에 보일 문구 */
@@ -358,7 +361,7 @@ describe('관리자 게시판 목록 — 전수', () => {
       const json = JSON.parse(fs.readFileSync(file, 'utf8'));
       for (const grid of findAll(json, (n) => n.name === 'DataGrid')) {
         gridCount += 1;
-        const source = String(grid.props?.data ?? '').match(/^\{\{\s*([A-Za-z_]\w*)/)?.[1] ?? '?';
+        const source = String(grid.props?.data ?? '').match(/^\{\{\s*(?:raw:)?([A-Za-z_]\w*)/)?.[1] ?? '?'; // 줄 데이터를 번역 면제(raw:)로 넘기는 표도 같은 소스다
         // 「받는 중」은 데이터소스 값이 아직 없는 것이다 — 엔진의 흐림 판정(blur_until_loaded)과 같은 기준
         // 받는 중에는 빈 칸, 처음 받기 실패(null)에는 실패 문구, 받은 뒤 0건에만 「없음」
         const gated = String(grid.props?.emptyMessage ?? '').startsWith(`{{${source} === undefined ? '' : (${source} === null ? $t('${FAIL_KEY}') : $t(`);

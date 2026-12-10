@@ -63,6 +63,9 @@ export { Avatar } from './Avatar';
 // 방문자 카운터 — 홈 하단 오늘·어제·최대·전체
 export { VisitorCounter } from './VisitorCounter';
 export type { VisitorCounterProps, VisitorCounterLabels } from './VisitorCounter';
+// 인기검색어 — 사이트 어디에나 놓는 목록
+export { PopularSearches } from './PopularSearches';
+export type { PopularSearchesProps, PopularSearchesLabels, PopularSearchTerm } from './PopularSearches';
 export { AvatarUploader } from './AvatarUploader';
 export { UserInfo } from './UserInfo';
 export { Modal } from './Modal';
@@ -134,10 +137,15 @@ export const compositeComponents = {
   Avatar: () => import('./Avatar'),
   // 방문자 카운터 — 등록맵에 없으면 편집기 캔버스 번들에서 빠진다
   VisitorCounter: () => import('./VisitorCounter'),
+  // 인기검색어 — 등록맵에 없으면 편집기 캔버스 번들에서 빠진다
+  PopularSearches: () => import('./PopularSearches'),
   AvatarUploader: () => import('./AvatarUploader'),
   UserInfo: () => import('./UserInfo'),
   Modal: () => import('./Modal'),
   TabNavigation: () => import('./TabNavigation'),
+  // 최신글 위젯(게시판 모듈 컴포넌트의 템플릿 대체본) — 등록맵에 없으면 편집기 캔버스 번들에서 빠진다.
+  // 좌표는 레지스트리 키와 같은 `sirsoft-board.LatestPosts` 다.
+  'sirsoft-board.LatestPosts': () => import('../overrides/sirsoft-board/LatestPosts'),
   // AddressSearch는 sirsoft-daum_postcode 플러그인의 extension_point 방식 사용
 };
 

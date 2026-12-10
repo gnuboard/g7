@@ -1,0 +1,67 @@
+<partial description="새글 모음 필터">
+  <!-- 필터 — 게시판 선택·유형 세그먼트·회원 필터 칩. 셋 다 URL 질의를 바꾸는 이동이라 고른 조건이 주소에 남는다(상태에 두면 새로고침에서 초기값으로 돌아가고 결과를 공유할 수 없다). 필터를 바꾸면 쪽 번호를 되돌린다 — 2쪽을 보던 중에 조건을 좁히면 결과가 1쪽뿐일 수 있다. -->
+  <div class="flex flex-wrap items-center gap-2 mb-4">
+    <!-- 게시판 선택 — 응답의 available_boards(열람 가능한 게시판만)로 채운다. 열람할 수 없는 게시판은 목록에 아예 없다. -->
+    <select data-ref="new_board_filter" data-testid="new-board-filter" aria-label="$t:board.new.filter.board" value="{{query.board ?? ''}}" options="{{[{ value: '', label: '$t:board.new.filter.all_boards' }].concat((newList?.data?.available_boards ?? []).map(board => ({ value: String(board?.slug ?? ''), label: board?.name })))}}" class="w-40 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
+      <on type="change">
+        <!-- 고른 게시판을 주소에 싣는다. 선택은 비운다 — 다른 행 집합으로 바뀌므로 화면에 없는 행이 선택된 채로 삭제에 실리면 안 된다. -->
+        <set-state target="local" :newSelectedKeys="[]"/>
+        <navigate path="/boards/new" :mergeQuery="true">
+          <query board="{{$event.target.value}}" page=""/>
+        </navigate>
+      </on>
+    </select>
+    <!-- 유형 세그먼트 — 전체/글/댓글. 각 단추는 `<a href>` + navigate 라 가운데 클릭·새 탭도 동작한다. -->
+    <div data-ref="new_view_segment" class="inline-flex rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden">
+      <!-- 「전체」 — 글·댓글을 함께 본다. 기본값이라 질의에 view 가 없을 때도 이 칸이 켜져 보인다 -->
+      <a :mergeQuery="true" data-testid="new-view-all" href="/boards/new?view=all" class="{{(query.view ?? 'all') === 'all' ? 'px-3 py-2 text-sm bg-gray-900 dark:bg-white text-white dark:text-gray-900 font-medium' : 'px-3 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}}">
+        <on type="click">
+          <!-- 유형을 바꾸면 선택을 비운다 — 글 id 와 댓글 id 가 겹쳐 남을 수 있다 -->
+          <set-state target="local" :newSelectedKeys="[]"/>
+          <navigate path="/boards/new" :mergeQuery="true">
+            <query view="all" page=""/>
+          </navigate>
+        </on>
+        <span>$t:board.new.filter.view.all</span>
+      </a>
+      <!-- 「글」 — 원글만 남긴다. 댓글 행이 빠지므로 총 건수도 함께 줄어든다 -->
+      <a :mergeQuery="true" data-testid="new-view-posts" href="/boards/new?view=posts" class="{{query.view === 'posts' ? 'px-3 py-2 text-sm bg-gray-900 dark:bg-white text-white dark:text-gray-900 font-medium border-l border-gray-300 dark:border-gray-600' : 'px-3 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 border-l border-gray-300 dark:border-gray-600'}}">
+        <on type="click">
+          <set-state target="local" :newSelectedKeys="[]"/>
+          <navigate path="/boards/new" :mergeQuery="true">
+            <query view="posts" page=""/>
+          </navigate>
+        </on>
+        <span>$t:board.new.filter.view.posts</span>
+      </a>
+      <!-- 「댓글」 — 댓글만 남긴다. 제목 칸에는 댓글 본문이 아니라 부모 글 제목이 「↳ 제목」으로 보인다 -->
+      <a :mergeQuery="true" data-testid="new-view-comments" href="/boards/new?view=comments" class="{{query.view === 'comments' ? 'px-3 py-2 text-sm bg-gray-900 dark:bg-white text-white dark:text-gray-900 font-medium border-l border-gray-300 dark:border-gray-600' : 'px-3 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 border-l border-gray-300 dark:border-gray-600'}}">
+        <on type="click">
+          <set-state target="local" :newSelectedKeys="[]"/>
+          <navigate path="/boards/new" :mergeQuery="true">
+            <query view="comments" page=""/>
+          </navigate>
+        </on>
+        <span>$t:board.new.filter.view.comments</span>
+      </a>
+    </div>
+    <!-- 회원 필터 칩 — 작성자 이름을 눌러 걸린 필터를 보이고, × 로 그 질의만 뺀다. 입력칸을 두지 않는 이유는 아무 회원의 활동이나 조회하는 입력 표면을 공개 화면에 열지 않기 위함이다(관리자 화면에는 입력칸이 있다). -->
+    <div data-ref="new_user_chip" data-if="{{(query.user ?? '') !== ''}}" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300">
+      <icon name="user" size="sm"/>
+      <!-- 칩 문구 — 이름은 응답의 query.user_name(필터 대상 회원의 표시 이름)을 쓴다. 이 쪽의 행에서 이름을 찾으면 새글이 없는 회원·끝을 넘긴 쪽에서 이름이 비어 자리표시가 그대로 보인다. 이름을 못 구하면(불러오는 중·잘못된 주소) 이름 없는 문구로 바꾼다. -->
+      <span data-testid="new-user-chip-label">{{raw:(newList?.data?.query?.user_name ?? '') !== '' ? $t('board.new.filter.by_author', { name: newList?.data?.query?.user_name }) : $t('board.new.filter.by_author_unknown')}}</span>
+      <!-- 칩의 × — 회원 질의만 뺀다. 칩 자체는 query.user 가 비면 사라지므로 따로 숨기지 않는다 -->
+      <a :mergeQuery="true" data-testid="new-user-chip-clear" href="/boards/new" aria-label="$t:board.new.filter.clear_author" class="ml-0.5 hover:text-blue-900 dark:hover:text-blue-100">
+        <on type="click">
+          <!-- 회원 질의만 뺀다 — 게시판·유형 필터는 그대로 둔다(병합 이동) -->
+          <set-state target="local" :newSelectedKeys="[]"/>
+          <navigate path="/boards/new" :mergeQuery="true">
+            <query user="" page=""/>
+          </navigate>
+        </on>
+        <icon name="xmark" size="sm"/>
+      </a>
+    </div>
+    <span data-ref="new_total_count" class="ml-auto text-sm text-muted"><blur-until-loaded sources="newList"/>$t:board.new.count|count={{newList?.data?.pagination?.total ?? 0}}</span>
+  </div>
+</partial>

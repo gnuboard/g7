@@ -70,7 +70,8 @@ Request → web.php catch-all → SeoMiddleware (봇 감지)
 | SeoCacheManager | 캐시 관리 (file/redis) |
 | BotDetector | User-Agent 기반 봇 감지 |
 | ExpressionEvaluator | `{{}}` 바인딩 표현식 평가 |
-| ComponentHtmlMapper | 컴포넌트→HTML 태그 매핑 |
+| ComponentHtmlMapper | 컴포넌트→HTML 태그 매핑 (반복 source 는 `{{ }}` 식이거나 단순 점 경로만 읽는다 — 연산자가 든 식을 중괄호 없이 적으면 행이 나오지 않는다) |
+| HtmlSanitizer | 본문 HTML 정화. `sanitizeContent(..., ugcLinks: true)` 면 회원 작성 본문의 링크 rel 을 다시 정한다 — 일반 화면 HtmlContent `ugcLinks` 의 짝(다른 호스트 http(s) → `nofollow ugc`). 같은 사이트 기준은 `app.url` 의 호스트(포트 포함)다 |
 | DataSourceResolver | 내부 HTTP API 호출 (주소는 APP_URL 고정, 서명한 렌더 표식 헤더 동봉) |
 | SeoRenderRequest | 내부 호출 표식 헤더(`X-G7-Seo-Render`, 앱 키 서명) 생성·판정 — 받는 쪽이 열람 집계에서 뺀다 |
 | SeoUrl | 봇 화면 절대 URL·캐시 키 origin 의 단일 출처 (요청 Host 비의존). 계산은 코어 `App\Support\SiteUrl` 에 위임 — [routing.md](routing.md#절대-url-은-사이트-주소로-만든다) |
@@ -210,6 +211,7 @@ SEO 렌더링 시 `_global` 컨텍스트에 프론트엔드 설정 데이터를 
 | `_global.site_url` | `general.site_url` | 사이트 URL |
 | `_global.activeModules` | `ModuleManager::getActiveModules()` | 활성 모듈 식별자 배열 — 사용자 화면의 같은 키와 같은 출처 (코어 7.1.4+). 목록을 못 구하면 키를 싣지 않는다 |
 | `_global.activePlugins` | `PluginManager::getActivePlugins()` | 활성 플러그인 식별자 배열 (코어 7.1.4+) |
+| `_global.seoDegradedSources` | `SeoRenderer` (데이터소스 호출 결과) | 일시 장애로 받지 못한 데이터 소스 id 배열 (코어 7.2.2+, 모두 받았으면 빈 배열). 레이아웃이 「받지 못함」을 「없음」과 구분하는 데 쓴다 — 받은 응답으로 링크를 거르는 화면은 받지 못했을 때 그 링크를 내지 않는다. 봇 화면에만 있고 사람 화면에는 이 키가 없다 |
 
 레이아웃 가드 `{{_global.activeModules?.includes('id') ?? true}}`(부정 `{{!(… ?? true)}}`)는 봇 화면에서도 브라우저와 같은 값(켜짐 true · 꺼짐 false · 키 없음 true)이 나온다. 이 `_global` 은 데이터소스 `if` 평가에도 쓰여, 꺼진 모듈의 API 는 봇 렌더에서 부르지 않는다. 라우트 자체는 routes.json `requires` 로 거른 결과(공개 routes 응답과 같은 필터)를 쓴다 — [template-routing.md](../extension/template-routing.md#requires--모듈이-꺼지면-라우트-숨기기).
 
@@ -526,7 +528,8 @@ $meta = HookManager::applyFilters('core.seo.filter_meta', $meta, [
 ]);
 ```
 
-- **필터 대상**: `$meta` — `title`, `titleSuffix`, `description`, `keywords`, `og` (배열), `twitter` (배열), `structured_data` (배열|null), `ogTags`/`twitterTags`/`jsonLd` (HTML/JSON 직렬화 결과), `googleAnalyticsId` 등
+- **필터 대상**: `$meta` — `title`, `titleSuffix`, `description`, `keywords`, `og` (배열), `twitter` (배열), `structured_data` (배열|null), `extraMetaTags` (배열), `ogTags`/`twitterTags`/`jsonLd` (HTML/JSON 직렬화 결과), `googleAnalyticsId` 등
+- **`extraMetaTags`**: 구조화 태그 목록 `[['tag' => 'meta', 'attrs' => ['name' => '…', 'content' => '…']], ['tag' => 'link', 'attrs' => ['rel' => '…', 'href' => '…']]]`. 셸 head 슬롯(`core.shell.filter_head_tags`)과 같은 허용 규칙(meta·link 만, link rel 허용 목록, `http-equiv`·script·style·`rel=stylesheet` 거부, 값 이스케이프)으로 걸러 `extraHeadTags` 앞에 출력한다 — 규칙은 [hooks.md 「셸 head 훅」](../extension/hooks.md#셸-head-훅-coreshellfilter_head_tags)
 - **유즈케이스**: SEO 플러그인이 title suffix 변경, 리뷰 플러그인이 JSON-LD에 review 배열 주입
 - **재렌더 규칙**: 청취자가 `og`/`twitter`/`structured_data` 배열을 수정하면 SeoRenderer 가 `ogTags`/`twitterTags`/`jsonLd` 를 자동 재렌더 (수정한 키만 보면 됨)
 
@@ -559,7 +562,8 @@ $meta['og'] = HookManager::applyFilters('core.seo.filter_og_data', $meta['og'], 
 | `image_type` | string | image/jpeg 등 MIME |
 | `image_alt` | string | og:image:alt |
 | `site_name` | string | og:site_name |
-| `locale` | string | og:locale |
+| `locale` | string | og:locale — 기본값은 현재 언어의 `언어_지역` 형식(`ko`→`ko_KR`, `en`→`en_US`, `ja`→`ja_JP`). 지역은 언어 코드의 지역(`fil-PH`→`fil_PH`) → `config('app.locale_country_fallback')` 순이고, 둘 다 없으면 언어 코드 그대로(`vi`). 레이아웃 `og.locale` 선언(편집기 「언어」 칸)이 있으면 그 값. 이 필터·`filter_meta` 로 바꾼 값이 그대로 출력된다(`<html lang>` 은 바뀌지 않는다) |
+| `locale_alternate` | string[] | og:locale:alternate (반복 출력) — 기본값은 `supported_locales` 중 현재 언어를 뺀 나머지의 같은 형식 목록. 비우면 출력하지 않는다 |
 | `extra` | array<{property,content}> | 자유 og:* 메타태그 (예: product:price:amount) |
 
 **`$twitter` 배열 스키마**:
@@ -627,13 +631,15 @@ $viewData = HookManager::applyFilters('core.seo.filter_view_data', $viewData, [
 ]);
 ```
 
-- **필터 대상**: View 변수 배열 전체 (`locale`, `title`, `bodyHtml`, `extraHeadTags`, `extraBodyEnd` 등)
+- **필터 대상**: View 변수 배열 전체 (`locale`, `title`, `bodyHtml`, `ogLocale`, `ogLocaleAlternates`, `faviconTags`, `generatorTag`, `colorScheme`, `stylesheets`, `extensionStylesheets`, `extraMetaTags`, `extraHeadTags`, `extraBodyEnd` 등)
+- **`locale` 과 `ogLocale`**: `locale` 은 `<html lang>` 이고, `og:locale` 은 `ogLocale`(문자열)·`og:locale:alternate` 는 `ogLocaleAlternates`(문자열 배열)로 출력한다. og:locale 만 바꾸려면 `ogLocale` 을 바꾼다 — `locale` 을 바꾸면 문서 언어까지 바뀐다. 두 값은 `og.locale`·`og.locale_alternate` 필터 결과에서 오므로, `filter_og_data` 로 바꿔도 된다
 - **유즈케이스**: Analytics 플러그인이 `extraHeadTags`에 추적 스크립트 삽입, PWA 플러그인이 manifest 링크 주입
 
 ### seo.blade.php 확장 슬롯
 
 | 변수명 | 위치 | 용도 |
 |--------|------|------|
+| `extraMetaTags` | `extraHeadTags` 앞 | `filter_meta` 의 `extraMetaTags` 를 허용 규칙으로 걸러 렌더한 HTML (meta·link 만) |
 | `extraHeadTags` | `</head>` 직전 | 커스텀 메타 태그, 스크립트, 스타일 |
 | `extraBodyEnd` | `</body>` 직전 | 추적 스크립트, 위젯 |
 
@@ -1223,6 +1229,7 @@ config에 없는 컴포넌트는 `<div>` fallback으로 렌더링됩니다.
 
 - `$t()`: 기존 `$t:key` prefix 방식의 함수 호출 구문. 삼항 내부에서 사용 가능. 두 번째 인수가 객체면 값(산술·`||`·삼항 식 포함)을 글자로 풀어 치환하고, 객체가 아니면 인자 없는 호출과 같다. 비어 있는 값은 빈 글자
 - 인자 치환은 `$t:키|…`·`$t()` 모두 한 번에(`strtr`) 한다 — 앞 인자 값에 든 뒤 인자 자리표시자(`{{column}}`)를 다시 치환하지 않는다
+- 자리표시자는 `{{이름}}`·`{이름}`·`:이름` 세 형식을 모두 채운다(7.2.2). 일반 화면 `TranslationEngine.replaceParams` 가 `{{이름}}`·`{이름}` 을 채우고, 레이아웃 편집기가 인라인 편집으로 만드는 사용자 번역(`custom.<레이아웃>.<n>`)은 `{p0}` 처럼 단일 중괄호로 저장한다. 7.2.1 까지 봇 화면은 단일 중괄호를 채우지 않아 그 자리에 `{p0}` 글자가 나갔다
 - `$localized()`: `{ko: "상품", en: "Product"}` → 현재 로케일(`ko`) → `"상품"`. fallback: 사이트 기본 언어(`app.site_locale`) → en → 첫 번째 값, 빈 문자열은 건너뜀(`App\Support\LocalizedValue::pick()` — 화면 `$localized` 와 같은 규칙)
 
 ### ExpressionEvaluator — 빈 바인딩 뒤 남은 부호 정리
@@ -1398,7 +1405,7 @@ SEO 렌더링은 `renderComponent()` 진입 시점에 이 값을 해석해 데�
 | `type: "extension_point"` 호스트 (반복 항목 안 포함) | ✅ | ✅ | `app/Seo/ComponentHtmlMapper.php::renderComponent` → `renderTag` (`div` 폴백) | 주입된 children 을 감싸는 래퍼. `iteration` 항목 안에서도 같은 경로로 그 항목의 컨텍스트로 그린다 — React 는 engine-v1.73.0 에서 `renderItemChildren` 분기를 더해 이 동작에 맞췄다. 호스트 속성은 양쪽 모두 허용 목록만 싣고, `layout`/`columns`/`gap` 을 컨테이너 클래스로 접는 것은 React 만 한다(봇 화면의 내용에는 영향 없음) |
 | `date` / `datetime` 파이프 | 브라우저 시간대 | 보는 사람 시간대(오프셋 입력만) | `app/Seo/PipeRegistry.php::toCarbon` | 숫자 타임스탬프·오프셋이 붙은 값(`Z`/`+hh:mm`)은 보는 사람 시간대(`user_timezone` → 사이트 기본)로 옮겨 찍고, 오프셋 없는 문자열은 이미 표시용 벽시계 값(`*_formatted`)으로 보고 그대로 찍는다. 봇 HTML 에는 서버가 만든 `*_formatted` 를 바인딩하는 것이 가장 안전하다(브라우저 화면의 파이프 시간대 처리는 후속 과제) |
 | `computed` / `extends` / 파셜 | ✅ | ✅ | `app/Seo/SeoRenderer.php::resolveComputed` / `app/Services/LayoutService.php::getLayout` | 레이아웃 병합·설치 시점에 처리 |
-| `$t:` / `$t:defer:` | ✅ | ✅ | `app/Seo/ExpressionEvaluator.php::resolveTranslation` | 봇 화면은 지연 개념이 없어 동일 키로 해석. 인자 값의 `{{…}}`(파이프·`\|\|` 포함)는 인자를 나눈 뒤 푼다(engine-v1.80.1). **빈 인자 값(`이름=`·`{{없는.경로}}`)은 빈 글자로 치환한다** — 일반 화면은 그 인자를 빼서 자리표시자(`{{name}}`)가 남지만(빈 인자 진단 단서), 봇 화면은 없는 키를 빈 글자로 내는 것과 같은 이유로 색인 HTML 에 자리표시자를 싣지 않는다(의도된 차이). 값이 빌 수 있는 줄은 레이아웃에서 `if` 로 숨기거나 대체 문구를 준다 |
+| `$t:` / `$t:defer:` | ✅ | ✅ | `app/Seo/ExpressionEvaluator.php::resolveTranslation` · 공용 번역 패스 `ExpressionEvaluator::resolveTranslationsDeep`(일반 화면 `DynamicRenderer.resolveTranslationsDeep` 의 짝 — `ComponentHtmlMapper` 가 값 생산 지점과 렌더 모드 진입점에서 호출) | 봇 화면은 지연 개념이 없어 동일 키로 해석. 면제는 `{{raw:…}}` 결과·JSON 모양 문자열·액션 정의 객체(일반 화면과 같음). 인자 값의 `{{…}}`(파이프·`\|\|` 포함)는 인자를 나눈 뒤 푼다(engine-v1.80.1). **빈 인자 값(`이름=`·`{{없는.경로}}`)은 빈 글자로 치환한다** — 일반 화면은 그 인자를 빼서 자리표시자(`{{name}}`)가 남지만(빈 인자 진단 단서), 봇 화면은 없는 키를 빈 글자로 내는 것과 같은 이유로 색인 HTML 에 자리표시자를 싣지 않는다(의도된 차이). 값이 빌 수 있는 줄은 레이아웃에서 `if` 로 숨기거나 대체 문구를 준다 |
 | `$t(키, 인자)` 식 안 인자 | ✅ | ✅ | `app/Seo/ExpressionEvaluator.php::evaluateTranslationFunction` / `translateKey` | engine-v1.80.1 — 객체 인자 치환, 값은 글자 그대로 |
 | `$t:키\|count=N` 복수형 변형(`키_one` 등) | ✅ | ✅ | `app/Seo/ExpressionEvaluator.php::pluralVariant` | engine-v1.78.7 — 현재 로케일 CLDR 범주로 `키_{범주}` 를 먼저, 없거나 other 면 기본 키. intl 이 없으면 ko·ja·zh 등 other, 나머지 1 → one 근사([다국어 처리](../frontend/data-binding-i18n.md#수에-따른-단수복수-engine-v1787)) |
 | `actions` | ✅ | 링크만 | `app/Seo/ComponentHtmlMapper.php::extractLinkAction` | 페이지 이동/새 창 열기 액션만 `<a href>` 로 승격 — sequence·parallel·conditions·switch·중첩 sequence 안까지, 최상위 `target` 경로 포함(7.1.3) |
@@ -1548,7 +1555,7 @@ data_source 정의에 `params` 필드가 있으면 해당 값을 해석하여 AP
 | `$props_source` | `component_map`의 `props_source` 키에 해당하는 단일 prop을 데이터로 사용 | ProductCard (`props_source: "product"`) |
 | `$all_props` | 모든 props 표현식을 해석하여 데이터 객체로 사용 | Header/Footer (siteName, boards 등 다수 props) |
 
-`$all_props`는 컴포넌트의 모든 `{{expression}}` props를 재귀적으로 해석하여 하나의 데이터 객체로 조합합니다. 컴포지트 컴포넌트가 여러 개의 독립적인 데이터를 props로 받는 경우에 적합합니다.
+`$all_props`는 컴포넌트의 모든 props를 재귀적으로 해석하여 하나의 데이터 객체로 조합합니다. `{{expression}}` prop 은 식을 평가하고, `{{ }}` 없이 적은 문자열 prop(예: `"$t:footer.about"`)도 그대로 싣습니다. 그 다음 일반 화면과 같이 **리프 값까지 번역 패스**(`$t:` 해석)를 통과시키므로, 어느 prop 에 적은 `$t:` 든 봇 화면에서도 번역된 문구로 나갑니다(아래 「`$t:` 번역 키 지원」). 컴포지트 컴포넌트가 여러 개의 독립적인 데이터를 props로 받는 경우에 적합합니다.
 
 ```json
 "product_card_view": {
@@ -1622,7 +1629,23 @@ data_source 정의에 `params` 필드가 있으면 해당 값을 해석하여 AP
 
 **`$t:` 번역 키 지원**:
 
-fields 렌더 모드의 `content`에서 `$t:key` 패턴을 사용하면 템플릿 번역 파일의 다국어 텍스트로 치환됩니다. 정적 네비게이션 링크 등 하드코딩 텍스트 대신 다국어 키를 사용할 때 유용합니다.
+봇 화면은 `$t:key` 를 **두 축**에서 번역합니다. 일반 화면이 props 를 ①바인딩 → ②번역 순으로 푸는 것과 같은 결과를 내기 위해서입니다.
+
+| 축 | 어디에 적은 `$t:` 인가 | 언제 번역되는가 |
+| --- | --- | --- |
+| 설정 축 | `seo-config.json` 패턴에 직접 적은 토큰 — `content`·`item_content`·`item_attrs`·`attrs`·`format`·`defaults` 등 렌더 모드 전부 | 렌더 모드에 들어갈 때 한 번 |
+| 데이터 축 | 레이아웃이 컴포넌트에 넘긴 값 — `$all_props` 의 prop(중첩 객체·`$switch` 분기 값 포함), `$props_source` 객체, `iterate` 항목 값(문자열 배열 포함), `format` 의 `{key}`·`{key.sub}` 치환 값, `meta.seo.vars` 값 | 바인딩을 해석한 직후, 마크업으로 내보내기 전 |
+
+- **`$t:defer:` 도 같은 키로 즉시 해석합니다.** 봇 화면에는 지연 개념이 없습니다.
+- **번역하지 않는 값(면제) 3종** — 일반 화면과 같은 규칙입니다.
+  - 번역 면제 바인딩(`{{raw:식}}`)의 결과
+  - 중괄호(`{…}`) 또는 대괄호(`[…]`)로 감싸인 JSON 모양 문자열 — 데이터의 일부로 봅니다
+  - 액션 정의 객체(`handler` + `params`·`actions` 등, 또는 `actionRef`) — 액션 안의 `$t:` 는 실행 시점에 번역됩니다
+- **없는 키는 빈 글자가 됩니다.** 일반 화면은 키 글자를 보이지만, 봇 화면은 색인 HTML 에 키 글자를 싣지 않습니다(의도된 차이). 그래서 필드 값이 비면 `if` 게이트처럼 **그 줄이 출력되지 않습니다.**
+- **설정 패턴의 번역 인자는 바깥 문맥으로 풀립니다.** `item_content` 에 적은 `$t:키|이름={{…}}` 의 인자가 반복 항목 값을 가리키면 빈 글자가 됩니다 — 항목 값을 번역 인자로 쓰려면 레이아웃에서 번역된 값을 데이터로 넘기세요.
+- **대체 필드 패턴(`{a|b}`) 안에 `$t:` 를 섞지 않습니다.** 그 문자열은 JSON 모양으로 보여 번역되지 않습니다. 대체 문구가 필요하면 필드 하나를 더 두고 `if` 로 가르세요.
+
+설정 축의 대표 용도는 정적 네비게이션 링크 등 하드코딩 텍스트 대신 다국어 키를 쓰는 것입니다.
 
 ```json
 "header_nav": {

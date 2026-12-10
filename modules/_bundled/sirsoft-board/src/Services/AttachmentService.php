@@ -12,6 +12,7 @@ use App\Support\UploadedFileName;
 use App\Thumbnails\DTO\ThumbnailSource;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -25,7 +26,9 @@ use Modules\Sirsoft\Board\Repositories\Contracts\AttachmentRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Services\Concerns\ResolvesRowStorage;
 use Modules\Sirsoft\Board\Services\ContentMedia\BoardContentMediaService;
+use Modules\Sirsoft\Board\Support\BoardCounterDedupe;
 use Modules\Sirsoft\Board\Support\GuestUploadOwnerCookie;
+use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Support\SecretContentGate;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -652,10 +655,14 @@ class AttachmentService
     /**
      * 블라인드된 게시글의 첨부파일 접근 권한을 검증합니다.
      *
-     * 블라인드는 운영 제재라 본문은 작성자 본인과 게시판 관리자에게만 보인다(PostResource 의
-     * canViewBlindedContent). 첨부 서빙은 상세와 분리된 요청이라 같은 기준을 여기서 다시 건다 —
-     * 종전에는 화면만 첨부 영역을 숨기고 해시만으로 파일을 받을 수 있었다(2026-10-07 실측).
-     * 서명된 preview(게이트를 통과한 직렬화가 발급)는 getFileInfo 가 이 검사를 건너뛴다.
+     * 블라인드는 운영 제재라 본문은 작성자 본인과 게시판 관리자에게만 보인다. 첨부 서빙은 상세와
+     * 분리된 요청이라 같은 기준을 여기서 다시 건다 — 종전에는 화면만 첨부 영역을 숨기고 해시만으로
+     * 파일을 받을 수 있었다(2026-10-07 실측). 서명된 preview(게이트를 통과한 직렬화가 발급)는
+     * getFileInfo 가 이 검사를 건너뛴다.
+     *
+     * 판정 규칙은 `Support\PostContentGate::canViewBlindedAttachment()` 한 곳에 있다 — 종전에는
+     * 이 메서드가 같은 규칙의 사본을 들고 있어, 글 본문 쪽 게이트를 고쳐도 첨부 서빙은 그대로
+     * 남았다(전수조사 ④).
      *
      * @param  string  $slug  게시판 슬러그
      * @param  Post|null  $post  gatePost() 로 읽은 글
@@ -669,16 +676,9 @@ class AttachmentService
             return;
         }
 
-        $userId = Auth::id();
-        if ($userId !== null && $post->user_id !== null && (int) $post->user_id === (int) $userId) {
-            return;
-        }
+        $authorId = $post->user_id !== null ? (int) $post->user_id : null;
 
-        // 게시판 관리 권한은 게시판 스코프까지 본다 — 보유만 보면 「본인이 만든 게시판만」 위임 관리자가
-        // 남의 게시판 삭제·블라인드 글 첨부를 받는다.
-        $canManage = $this->hasBoardManagePermission($slug);
-
-        if (! $canManage) {
+        if (! app(PostContentGate::class)->canViewBlindedAttachment($authorId, $slug)) {
             throw new AccessDeniedHttpException(__('auth.scope_denied'));
         }
     }
@@ -904,7 +904,7 @@ class AttachmentService
      * 영구 삭제할 게시글들에 아직 남은 본문 미디어 행을 코어 본문 미디어 골격으로 지웁니다.
      *
      * `purgeByPostIds` 는 파일 삭제에 실패한 행을 다음 실행을 위해 남긴다. 글 자체를 영구 삭제하는 경로
-     * (`PostRepository::forceDeleteWithRepliesByIds`)는 그 행을 일괄 삭제하므로, 그 전에 본문 미디어 행만 골격으로 지워
+     * (`PostService::purgePostsWithReplies`)는 그 행을 일괄 삭제하므로, 그 전에 본문 미디어 행만 골격으로 지워
      * `core.content_media.before_delete` 를 거치게 한다. 일반 첨부는 건드리지 않는다.
      *
      * 골격 서비스를 생성자로 받지 않고 컨테이너에서 꺼내는 것은 의존 순환 때문이다 — 골격의 어댑터
@@ -1261,6 +1261,30 @@ class AttachmentService
             // 미리보기(`getFileInfo()`)는 글 상태 판정(비밀글·삭제글·블라인드 글만 private)을 유지한다.
             'private' => true,
         ];
+    }
+
+    /**
+     * 사용자 화면 내려받기 한 번을 다운로드 횟수로 셉니다.
+     *
+     * 게이트(getDownloadInfo)를 지나 200·304 로 끝난 응답에만 컨트롤러가 부른다. 관리자 화면 내려받기·본문 이미지
+     * 미리보기는 부르지 않는다. 봇·SEO 렌더러·검수 런타임은 빼고(S8), 같은 사람·같은 첨부는 중복 방지
+     * 시간 안에 한 번만 센다(BoardCounterDedupe). 증가는 updated_at 을 바꾸지 않는다.
+     *
+     * @param  Attachment  $attachment  내려받은 첨부
+     * @param  Request  $request  HTTP 요청
+     * @return bool 이번 요청이 횟수를 올렸으면 true
+     */
+    public function recordDownload(Attachment $attachment, Request $request): bool
+    {
+        $dedupe = app(BoardCounterDedupe::class);
+
+        if ($dedupe->isExcluded($request) || ! $dedupe->claim('download', (int) $attachment->id, $request)) {
+            return false;
+        }
+
+        $this->repository->incrementDownload((int) $attachment->id);
+
+        return true;
     }
 
     /**

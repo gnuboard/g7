@@ -63,4 +63,25 @@ interface OrderCancelOptionRepositoryInterface
      * @return void 반환값 없음
      */
     public function addReactivatedQuantity(OrderCancelOption $row, int $quantity): void;
+
+    /**
+     * 주문에 딸린 취소 상품 행을 모두 삭제합니다. (개인정보 보유기간 삭제 — DB CASCADE 에 기대지 않는 명시 삭제)
+     *
+     * 행 자신의 주문 ID(order_id) 로 고른다. 모델 이벤트는 발행하지 않는다(질의 삭제).
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function deleteByOrderId(int $orderId): int;
+
+    /**
+     * 그 주문의 취소신청서에 딸린 취소 상품 행을 모두 삭제합니다. (관리자 주문 삭제 — 신청서 헤더를 지우기 전에 부른다)
+     *
+     * 상품 행의 주문 ID 가 아니라 취소신청서 헤더의 주문 ID 로 고른다. 헤더 외래키의 연쇄 삭제에 기대지 않는다
+     * (외래키가 꺼진 환경에서는 헤더 없는 상품 행이 남는다).
+     *
+     * @param  int  $orderId  주문 ID
+     * @return int 삭제된 행 수
+     */
+    public function deleteByClaimsOfOrder(int $orderId): int;
 }

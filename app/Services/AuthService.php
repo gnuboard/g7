@@ -1469,6 +1469,24 @@ class AuthService
     }
 
     /**
+     * 저장 중 예외가 메일 unique 위반이면 이메일 칸의 검증 예외로 바꿉니다 (7.2.2).
+     *
+     * 같은 메일로 동시에 가입하면 요청 규칙(unique)을 둘 다 통과한 뒤 저장에서 한쪽이 위반한다 — 500 대신 가입 화면의
+     * 「이미 사용 중인 이메일」 오류로 알린다. 테이블 접두사가 붙어도 맞도록 인덱스 이름의 부분 일치로 판정한다.
+     *
+     * @param  \Throwable  $e  저장 중 예외
+     * @return ValidationException|null 메일 중복이면 검증 예외, 아니면 null
+     */
+    private static function emailDuplicateFrom(\Throwable $e): ?ValidationException
+    {
+        if ($e instanceof UniqueConstraintViolationException && str_contains($e->getMessage(), 'users_email_unique')) {
+            return ValidationException::withMessages(['email' => [__('validation.auth.email.unique')]]);
+        }
+
+        return null;
+    }
+
+    /**
      * 새로운 사용자를 등록하고 인증 토큰을 발급합니다.
      *
      * 가입 단계 정책 매칭:
@@ -1557,6 +1575,13 @@ class AuthService
             $userData = array_merge($filteredData, $fixedData);
         }
 
+        // 가입 금지 메일 도메인 — 요청 규칙을 거친 가입은 이미 통과했다. 요청을 거치지 않는 경로(소셜·SSO 자동 생성,
+        // 관리자 사전 등록, SCIM)의 최종 방어선이다. 확장은 이 앞에서 자기 거절 사유로 먼저 판정한다.
+        $emailDomainPolicy = app(EmailDomainPolicyService::class);
+        if ($emailDomainPolicy->blockedEntryFor($data['email'] ?? null) !== null) {
+            throw $emailDomainPolicy->exception((string) $data['email']);
+        }
+
         // 닉네임 정책 — 요청 규칙을 거친 가입은 이미 통과했고, 요청을 거치지 않는 경로(외부 인증 가입 등)는 여기서 판정한다.
         // 통과하면 비교용 정규화 값과 중복 키를 함께 저장한다.
         $nicknamePolicy = app(NicknamePolicyService::class);
@@ -1579,10 +1604,10 @@ class AuthService
                     $this->recordConsents($user, $data, $now);
                 }
 
-                // 'user' 역할 자동 할당 (UserService 패턴과 동일)
-                $userRole = $this->roleRepository->findByIdentifier('user');
-                if ($userRole) {
-                    $user->roles()->sync([$userRole->id]);
+                // 기본 역할 'user' + 운영자가 고른 「가입 시 추가로 줄 역할」(7.2.2) — 관리자 회원 추가와 같은 판정
+                $roleIds = app(RegistrationRoleResolver::class)->roleIdsForNewMember();
+                if ($roleIds !== []) {
+                    $user->roles()->sync($roleIds);
                 }
 
                 // 가입 트랜잭션 안 훅 — 동일인 선점처럼 「가입과 함께 성공하거나 함께 취소」되어야 하는 기록을 확장이 남긴다
@@ -1601,8 +1626,11 @@ class AuthService
                 return [$user, $newToken];
             });
         } catch (UniqueConstraintViolationException $e) {
-            // 판정과 저장 사이에 다른 회원이 같은 닉네임을 먼저 저장한 경우 — 닉네임 칸의 검증 오류로 알린다.
-            throw $nicknamePolicy->duplicateFrom($e) ?? $e;
+            // 판정과 저장 사이에 다른 회원이 같은 닉네임·휴대폰·메일을 먼저 저장한 경우 — 그 칸의 검증 오류로 알린다.
+            throw $nicknamePolicy->duplicateFrom($e)
+                ?? app(MobilePolicyService::class)->duplicateFrom($e)
+                ?? self::emailDuplicateFrom($e)
+                ?? $e;
         }
         $token = $newToken?->plainTextToken;
 

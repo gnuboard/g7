@@ -12,6 +12,7 @@ use Modules\Sirsoft\Ecommerce\Enums\OrderOptionSourceTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\PaymentMethodEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ShippingStatusEnum;
+use Modules\Sirsoft\Ecommerce\Enums\StockChangeReason;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderClaimException;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderMileageDeductionException;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderProcessingException;
@@ -24,6 +25,8 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderOptionRepositoryInterf
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderShippingRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductReviewRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeContext;
+use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeRecorder;
 use Modules\Sirsoft\Ecommerce\Support\MileageRounding;
 
 /**
@@ -236,7 +239,7 @@ class OrderOptionService
                 // 복원 + is_stock_deducted 플래그 정리를 원자적으로 처리.
                 // 차감하지 않은 행(확인 창에서 「재고 차감」을 끈 행)은 복원하지 않는다 — 없는 재고가 생긴다.
                 if ($shouldRestoreOnCancel && $option->is_stock_deducted) {
-                    $this->stockService->restoreOptionStockForOrderOption($option, $quantity);
+                    $this->stockService->restoreOptionStockForOrderOption($option, $quantity, StockChangeContext::of(StockChangeReason::CANCEL));
                 }
 
                 // 병합 가능한 형제 레코드 검색 → 있으면 병합 (클레임 코스 전이는 호출부가 끈다)
@@ -329,7 +332,7 @@ class OrderOptionService
                 // 잔여 원본($option)은 판매 상태를 유지하므로 복원 대상 아님(차감 유지).
                 // 차감하지 않은 행은 복원하지 않는다(위 전량 분기와 같은 이유).
                 if ($shouldRestoreOnCancel && $splitOption->is_stock_deducted) {
-                    $this->stockService->restoreOptionStockForOrderOption($splitOption, $quantity);
+                    $this->stockService->restoreOptionStockForOrderOption($splitOption, $quantity, StockChangeContext::of(StockChangeReason::PARTIAL_CANCEL));
                 }
 
                 // 병합 가능한 형제 레코드 검색 → 있으면 병합 (클레임 코스 전이는 호출부가 끈다)
@@ -697,37 +700,43 @@ class OrderOptionService
         $prefetchedOptions = $this->orderOptionRepository->findByIdsKeyed($optionIds);
 
         DB::transaction(function () use ($items, $newStatus, $metadata, $prefetchedOptions, $orderId, $parentOrder, $transition, $options, &$report, &$results, &$changedCount, &$splitCount) {
-            $consumed = [];
+            // 여러 줄을 한 번에 바꿔도 주문 재고 생애 훅·stock.after_change 는 이 요청당 1회다 — 줄마다의
+            // 복원(취소)·재차감(되살림)이 이 바깥 묶음에 모인다. 재고를 건드리지 않는 전이면 아무 훅도 나지 않는다.
+            // 아래 수동 결제 처리(manual_paid 차감)는 자기 묶음을 따로 연다 — 사유가 다르므로 이 묶음 밖에 둔다.
+            $stockReason = $newStatus === OrderStatusEnum::CANCELLED ? StockChangeReason::CANCEL : StockChangeReason::REACTIVATE;
+            app(StockChangeRecorder::class)->capture($stockReason, $parentOrder, function () use ($items, $newStatus, $metadata, $prefetchedOptions, $options, &$results, &$changedCount, &$splitCount) {
+                $consumed = [];
 
-            foreach ($items as $item) {
-                $optionId = $item['option_id'];
-                $option = isset($consumed[$optionId])
-                    ? $this->orderOptionRepository->findOrFail($optionId)
-                    : ($prefetchedOptions->get($optionId) ?? $this->orderOptionRepository->findOrFail($optionId));
-                $consumed[$optionId] = true;
+                foreach ($items as $item) {
+                    $optionId = $item['option_id'];
+                    $option = isset($consumed[$optionId])
+                        ? $this->orderOptionRepository->findOrFail($optionId)
+                        : ($prefetchedOptions->get($optionId) ?? $this->orderOptionRepository->findOrFail($optionId));
+                    $consumed[$optionId] = true;
 
-                $result = $this->changeStatusWithQuantity(
-                    $option,
-                    $newStatus,
-                    $item['quantity'],
-                    $metadata,
-                    mergeSiblings: true,
-                    redeductStockOnReactivation: $options->applyStockDeduction,
-                );
+                    $result = $this->changeStatusWithQuantity(
+                        $option,
+                        $newStatus,
+                        $item['quantity'],
+                        $metadata,
+                        mergeSiblings: true,
+                        redeductStockOnReactivation: $options->applyStockDeduction,
+                    );
 
-                $changedCount++;
-                if ($result['split'] !== null) {
-                    $splitCount++;
+                    $changedCount++;
+                    if ($result['split'] !== null) {
+                        $splitCount++;
+                    }
+
+                    $results[] = [
+                        'order_option_id' => $option->id,
+                        'split_order_option_id' => $result['split']?->id,
+                        'merged_into_order_option_id' => $result['merged_into']?->id ?? null,
+                        'quantity_changed' => $item['quantity'],
+                        'is_full_quantity' => $item['quantity'] === $option->quantity,
+                    ];
                 }
-
-                $results[] = [
-                    'order_option_id' => $option->id,
-                    'split_order_option_id' => $result['split']?->id,
-                    'merged_into_order_option_id' => $result['merged_into']?->id ?? null,
-                    'quantity_changed' => $item['quantity'],
-                    'is_full_quantity' => $item['quantity'] === $option->quantity,
-                ];
-            }
+            });
 
             // 부모 주문 상태 동기화 — 대상 옵션은 위에서 모두 $orderId 소속임을 확인했다.
             // 변경 뒤에 옵션 id 로 주문을 다시 찾으면, 병합으로 지워진 행만 실린 요청(남은 1개를

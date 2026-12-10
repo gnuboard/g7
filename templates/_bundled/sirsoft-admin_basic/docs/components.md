@@ -521,7 +521,9 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다. 모든 Basic �
 > (마지막 페이지 번호를 그리지 않는다), 「다음」 은 `serverHasMorePages` 로 연다. 마지막 페이지를 알면 그 값이 먼저다. 페이저는
 > `alwaysShowPagination`, 2페이지 이상, 다음 페이지 있음, 현재 2페이지 이상 중 하나면 보인다 — `DataGrid` 와 같은 규칙이다.
 > 회귀 테스트: `src/components/composite/__tests__/CardGrid.unboundedPagination.test.tsx`.
-| `HtmlContent` | HTML 안전 렌더링 (DOMPurify XSS 방지). 코어 7.1.5+ 는 「본문 콘텐츠」 규칙(`G7Core.contentPolicy.sanitize`)으로 정화하고 외부 영상(`oembed`)을 플레이어로 바꾼다 — `purifyConfig.FORBID_TAGS` 는 규칙이 풀지 않는다 | content, isHtml, purifyConfig, text, imageSizes |
+| `HtmlContent` | HTML 안전 렌더링 (DOMPurify XSS 방지). 코어 7.1.5+ 는 「본문 콘텐츠」 규칙(`G7Core.contentPolicy.sanitize`)으로 정화하고 외부 영상(`oembed`)을 플레이어로 바꾼다 — `purifyConfig.FORBID_TAGS` 는 규칙이 풀지 않는다 | content, isHtml, purifyConfig, text, imageSizes, ugcLinks |
+
+- **회원 작성 본문 링크(`ugcLinks`)**: 켜면 모든 `a[href]` 의 rel 을 다시 정한다 — 다른 호스트의 http(s) 링크는 작성자 rel 을 덮어 `noopener noreferrer nofollow ugc`, 같은 사이트·상대 주소·`#`·`?`·`mailto:` 는 작성자 rel 을 지우고 `target="_blank"` 면 `noopener noreferrer` 만 단다(`new URL(href, location.href)` 의 host 로 판정). 게시판 글·답글·리뷰처럼 회원이 쓴 본문 자리에서만 켜고, 운영자 본문(페이지 등)은 끈 채 둔다. 본문 확장점(`html_content`)을 대체하는 조각도 이 prop 을 넘겨야 한다. 봇 화면 짝은 `HtmlSanitizer::sanitizeContent(..., ugcLinks: true)`. 회귀 테스트: `src/components/composite/__tests__/HtmlContent.ugcLinks.test.tsx`.
 
 - **본문 이미지 srcset**: `HtmlContent` 는 서빙 경로 이미지의 `src` 를 본문 규격으로 바꾸고, img `width`(정수)를 알 때만 그 가로 **이하**의 숫자 규격 후보로 `srcset` 을 덮어쓴다. 후보 거르기는 코어 `G7Core.thumbnail.contentSrcsetWithin(src, width)` 한 곳이 하며(`src/support/contentImages.ts` → `src/support/thumbnail.ts` 어댑터), 봇 화면 `HtmlSanitizer` 와 같은 규칙이다. 그 함수가 없는 코어에서는 `srcset` 을 붙이지 않는다(원본보다 큰 후보를 싣지 않는다). 회귀 테스트: `src/components/composite/__tests__/ThumbnailComponents.test.tsx`.
 
@@ -531,7 +533,7 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다. 모든 Basic �
 |----------|------|-----------|
 | `FormField` | 폼 필드 래퍼 (라벨, 에러, 헬퍼 텍스트) | label, required, error, helperText, labelClassName, ... |
 | `Toggle` | 토글 스위치 (Flowbite 스타일). 라벨이 스위치 밖(표 열 머리글·옆 문구)에 있으면 `ariaLabel` 로 보이는 라벨 없이 이름만 붙인다 | checked, value, onChange, disabled, label, ariaLabel, ... |
-| `TagInput` | 태그 입력 (다중 선택, 생성 가능) | value, options, onChange, creatable, placeholder, ... |
+| `TagInput` | 태그 입력 (다중 선택, 생성 가능). 서버 검색 칸은 `onInputChange`(검색어가 바뀔 때마다 부르는 콜백)로 선택지를 받아 오고, 결과와 함께 그 결과를 부른 검색어를 상태에 담아 `searchResultsFor` 로 넘긴다 — 입력칸의 검색어와 같은 검색어의 결과만 보이고 아직 없으면 「받는 중」으로 보인다 | value, options, onChange, creatable, placeholder, onInputChange, searchResultsFor, ... |
 | `TagSelect` | 태그 기반 선택 표시 | options, value, onChange, placeholder, disabled |
 | `RadioGroup` | 라디오 버튼 그룹 | name, value, options, onChange, disabled, ... |
 | `SearchBar` | 검색 바 (자동완성 제안) | placeholder, value, onChange, onSearch, suggestions, ... |
@@ -541,10 +543,12 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다. 모든 Basic �
 | `MultilingualTagInput` | 다국어 태그 입력 (모달 편집) | value, onChange, placeholder, disabled, creatable, ... |
 | `MultilingualTabPanel` | 다국어 탭 패널 (로케일 제어) | style, variant, defaultLocale, onLocaleChange |
 | `DynamicFieldList` | 동적 필드 목록 (드래그 정렬, 추가/삭제) | items, columns, onChange, onAddItem, onRemoveItem, ... |
-| `FileUploader` | 파일 업로드 (드래그앤드롭, 이미지 압축) | attachmentableType, attachmentableId, collection, maxFiles, maxSize, **size**, ... |
+| `FileUploader` | 파일 업로드 (드래그앤드롭, 이미지 압축) | attachmentableType, attachmentableId, collection, maxFiles, maxSize, **size**, ..., enableDescription, descriptionMaxLength, descriptionPlaceholder |
 | `IconSelect` | 아이콘 선택 드롭다운 | value, onChange, options, placeholder, searchPlaceholder, ... |
 | `MenuIcon` | 관리자 메뉴 아이콘 렌더러 — FA 클래스·이미지·인라인 SVG(정제) | spec, icon, fallbackIcon, className |
 | `MenuIconField` | 관리자 메뉴 아이콘 입력 — 미리보기(32px) + 선택·직접 입력·업로드·SVG 코드 탭, 값은 `icon_spec`. 바깥에서 값이 바뀌거나(다른 메뉴 편집) 선택·업로드·지우기로 바꾸면 직접 입력·SVG 칸과 오류 문구를 새 값으로 다시 맞추고(한 칸에서 친 값은 다른 칸을 맞춤), 업로드 중에 값이 바뀌면 늦게 온 업로드 결과는 버린다. 업로드 동안 `_global.menuIconUploading` 을 켜므로 폼 저장 단추의 `disabled` 에 함께 묶는다. 직접 입력한 이미지 경로의 미리보기는 입력이 멈춘 뒤 불러온다 | value, onChange, name, options, uploadEndpoint, error, ... |
+
+- **파일 설명 칸(`enableDescription`)**: 켜면 항목마다 한 줄 설명 칸을 둔다(`descriptionMaxLength` 기본 255, `descriptionPlaceholder` 기본 `$t:attachment.description_placeholder`). 처음 값은 `initialFiles[i].description`, 결과(`uploadedAttachments`·`existingFiles`·`allFiles`)와 변경 콜백 항목에 `.description`(앞뒤 공백 제거, 비면 `null`)이 실린다. 대기 파일 설명은 업로드 뒤 그 첨부로 옮기고 업로드 요청에는 싣지 않는다. 꺼져 있으면 칸이 없고 결과 모양도 종전 그대로다. 계약 선택 키 `ui.description` 과 같다 — 코어 문서 `docs/extension/attachment-uploader.md`. 회귀 테스트: `src/components/composite/__tests__/FileUploaderDescription.test.tsx`.
 
 ##### MultilingualInput 기본 언어 칸과 탭 구조
 

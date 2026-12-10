@@ -3,6 +3,8 @@
 namespace Modules\Sirsoft\Ecommerce\Tests\Feature\Coupon\AutoIssue;
 
 use App\Extension\HookManager;
+use Modules\Sirsoft\Ecommerce\Database\Factories\OrderOptionFactory;
+use Modules\Sirsoft\Ecommerce\Database\Factories\OrderPaymentFactory;
 use Modules\Sirsoft\Ecommerce\Enums\CouponFirstPurchaseTrigger;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueCondition;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueRecordStatus;
@@ -10,6 +12,7 @@ use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Services\CouponAutoIssueService;
+use Modules\Sirsoft\Ecommerce\Services\OrderProcessingService;
 use Modules\Sirsoft\Ecommerce\Tests\Feature\Coupon\AutoIssue\Concerns\CreatesAutoIssueCoupons;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -177,6 +180,46 @@ class FirstPurchaseCouponIssueTest extends ModuleTestCase
         $stale = Order::factory()->forUser($other)->create(['order_status' => OrderStatusEnum::CANCELLED]);
         HookManager::doAction('sirsoft-ecommerce.order.after_payment_complete', $stale, []);
         $this->assertSame(0, CouponIssue::query()->where('coupon_id', $coupon->id)->where('user_id', $other->id)->count());
+    }
+
+    /**
+     * 실제 결제 완료 처리는 결제완료 훅과 상태 전이 훅(→결제완료)을 둘 다 낸다(1.4.2) — 두 훅이 모두 첫구매 판정을
+     * 돌려도 쿠폰은 한 장만 남는다.
+     *
+     * @scenario case=hook_chain
+     *
+     * @effects first_purchase_issued_at_trigger
+     *
+     * @return void 반환값 없음
+     */
+    public function test_payment_completion_firing_both_hooks_keeps_one_coupon(): void
+    {
+        $coupon = $this->makeAutoCoupon(CouponIssueCondition::FIRST_PURCHASE, ['first_purchase_trigger_status' => 'payment_complete']);
+        $user = $this->createUser();
+        $order = Order::factory()->forUser($user)->create(['order_status' => OrderStatusEnum::PENDING_PAYMENT, 'total_paid_amount' => 0, 'total_due_amount' => 10000]);
+        OrderPaymentFactory::new()->forOrder($order)->create();
+        OrderOptionFactory::new()->forOrder($order)->create(['quantity' => 1, 'option_status' => OrderStatusEnum::PENDING_PAYMENT]);
+
+        $fired = [];
+        $spies = [];
+        foreach (['sirsoft-ecommerce.order.after_payment_complete', 'sirsoft-ecommerce.order.after_status_change'] as $hook) {
+            $spies[$hook] = function () use (&$fired, $hook) {
+                $fired[] = $hook;
+            };
+            HookManager::addAction($hook, $spies[$hook], 1);
+        }
+
+        try {
+            app(OrderProcessingService::class)->completePayment($order->fresh(['options', 'payment']), ['transaction_id' => 'T-FP']);
+        } finally {
+            foreach ($spies as $hook => $spy) {
+                HookManager::removeAction($hook, $spy);
+            }
+        }
+
+        $this->assertContains('sirsoft-ecommerce.order.after_payment_complete', $fired, '전제: 결제완료 훅이 났다');
+        $this->assertContains('sirsoft-ecommerce.order.after_status_change', $fired, '전제: 상태 전이 훅도 났다');
+        $this->assertSame(1, CouponIssue::query()->where('coupon_id', $coupon->id)->where('user_id', $user->id)->count(), '첫구매 쿠폰은 한 장');
     }
 
     /**

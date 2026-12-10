@@ -7,13 +7,25 @@ use App\Enums\LayoutSourceType;
 use App\Models\TemplateLayout;
 use App\Models\TemplateLayoutVersion;
 use App\Models\User;
+use App\Repositories\Concerns\StreamsRowsInChunks;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Collection as SupportCollection;
+use Illuminate\Support\LazyCollection;
 
 class LayoutRepository implements LayoutRepositoryInterface
 {
+    use StreamsRowsInChunks;
+
     /** @var int 목록 조회 시 본문을 흘려 읽는 청크 크기 */
     private const LIST_CHUNK_SIZE = 25;
+
+    /**
+     * 캐시 키 조립에 필요한 식별 컬럼 — 본문(`content`·`original_content`)은 고르지 않는다.
+     *
+     * @var array<int, string>
+     */
+    private const CACHE_KEY_COLUMNS = ['id', 'template_id', 'name', 'source_type', 'source_identifier'];
 
     /**
      * 특정 템플릿의 모든 레이아웃 조회
@@ -203,8 +215,6 @@ class LayoutRepository implements LayoutRepositoryInterface
      */
     public function forceDelete(TemplateLayout $layout): void
     {
-        // 버전 이력을 먼저 지운다 — DB CASCADE 는 안전망일 뿐 삭제 경로가 기대지 않는다.
-        $this->deleteVersionsOf([(int) $layout->id]);
         $layout->forceDelete();
     }
 
@@ -398,6 +408,42 @@ class LayoutRepository implements LayoutRepositoryInterface
      */
     public function getChildrenByExtends(int $templateId, string $extendsName): Collection
     {
+        $children = new Collection;
+
+        $this->eachChildByExtends($templateId, $extendsName, ['*'], function (TemplateLayout $layout) use ($children): void {
+            $children->push($layout);
+        });
+
+        return $children;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function getChildNamesByExtends(int $templateId, string $extendsName): array
+    {
+        $names = [];
+
+        // 판정에는 본문이 필요하지만(본문 최상위 `extends`) 결과에는 이름만 남긴다 — 공통 바탕 레이아웃은 그 템플릿의
+        // 레이아웃 대부분이 자식이라, 모델째 모으면 본문·원본 본문 전량이 한 요청에 올라간다.
+        $this->eachChildByExtends($templateId, $extendsName, ['id', 'name', 'extends', 'content'], function (TemplateLayout $layout) use (&$names): void {
+            $names[] = (string) $layout->name;
+        });
+
+        return $names;
+    }
+
+    /**
+     * 부모 이름을 상속하는 자식 레이아웃을 청크 단위로 찾아 하나씩 넘깁니다.
+     *
+     * @param  int  $templateId  템플릿 ID
+     * @param  string  $extendsName  부모 레이아웃 이름
+     * @param  array<int, string>  $columns  읽을 컬럼 (판정에 `extends`·`content` 가 필요하다)
+     * @param  callable(TemplateLayout): void  $callback  자식마다 호출
+     * @return void 반환값 없음
+     */
+    private function eachChildByExtends(int $templateId, string $extendsName, array $columns, callable $callback): void
+    {
         $segments = explode('/', $extendsName);
         $lastSegment = (string) end($segments);
         // `_`·`%` 는 LIKE 와일드카드라 이스케이프한다 (레이아웃 이름에 `_` 가 흔하다).
@@ -405,26 +451,23 @@ class LayoutRepository implements LayoutRepositoryInterface
             .str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $lastSegment)
             .'"';
 
-        $children = new Collection;
-
         TemplateLayout::query()
+            ->select($columns)
             ->where('template_id', $templateId)
             ->where(function ($query) use ($extendsName, $escaped): void {
                 $query->where('extends', $extendsName)
                     ->orWhere('content', 'like', '%'.$escaped.'%');
             })
-            ->chunkById(self::LIST_CHUNK_SIZE, function (Collection $chunk) use ($children, $extendsName): void {
+            ->chunkById(self::LIST_CHUNK_SIZE, function (Collection $chunk) use ($callback, $extendsName): void {
                 foreach ($chunk as $layout) {
                     $content = $layout->content;
 
                     if ($layout->extends === $extendsName
                         || (is_array($content) && ($content['extends'] ?? null) === $extendsName)) {
-                        $children->push($layout);
+                        $callback($layout);
                     }
                 }
             });
-
-        return $children;
     }
 
     /**
@@ -668,6 +711,23 @@ class LayoutRepository implements LayoutRepositoryInterface
         ?string $sourceIdentifier = null,
         bool $nullIdentifierOnly = true
     ): Collection {
+        return $this->templateFilterQuery($templateId, $sourceType, $sourceIdentifier, $nullIdentifierOnly)
+            ->orderBy('name')
+            ->get();
+    }
+
+    /**
+     * 템플릿 레이아웃 필터 조건 — 전량 조회({@see getByTemplateIdWithFilter()})와 흘려 읽기({@see streamByTemplateIdWithFilter()})가
+     * 같은 조건을 쓴다(한쪽만 고쳐 두 경로가 갈라지지 않게).
+     *
+     * @param  int  $templateId  템플릿 ID
+     * @param  string|null  $sourceType  소스 타입 필터
+     * @param  string|null  $sourceIdentifier  소스 식별자 필터
+     * @param  bool  $nullIdentifierOnly  식별자 필터가 없을 때 source_identifier 가 null 인 행만 볼지
+     * @return Builder 조건을 건 쿼리
+     */
+    private function templateFilterQuery(int $templateId, ?string $sourceType, ?string $sourceIdentifier, bool $nullIdentifierOnly): Builder
+    {
         $query = TemplateLayout::where('template_id', $templateId);
 
         if ($sourceType !== null) {
@@ -682,7 +742,35 @@ class LayoutRepository implements LayoutRepositoryInterface
             $query->whereNull('source_identifier');
         }
 
-        return $query->orderBy('name')->get();
+        return $query;
+    }
+
+    /**
+     * 확장 소유 레이아웃 조건 (source_type + source_identifier).
+     *
+     * @param  string  $sourceIdentifier  확장 식별자
+     * @param  LayoutSourceType  $sourceType  소스 타입
+     * @param  bool  $withTrashed  soft delete 행 포함 여부
+     * @return Builder 조건을 건 쿼리
+     */
+    private function sourceQuery(string $sourceIdentifier, LayoutSourceType $sourceType, bool $withTrashed = false): Builder
+    {
+        return ($withTrashed ? TemplateLayout::withTrashed() : TemplateLayout::query())
+            ->where('source_type', $sourceType)
+            ->where('source_identifier', $sourceIdentifier);
+    }
+
+    /**
+     * 템플릿 오버라이드 레이아웃 조건 (템플릿 소유이면서 원본 식별자가 있는 행).
+     *
+     * @param  int  $templateId  템플릿 ID
+     * @return Builder 조건을 건 쿼리
+     */
+    private function overridesQuery(int $templateId): Builder
+    {
+        return TemplateLayout::where('template_id', $templateId)
+            ->where('source_type', LayoutSourceType::Template)
+            ->whereNotNull('source_identifier');
     }
 
     /**
@@ -830,9 +918,8 @@ class LayoutRepository implements LayoutRepositoryInterface
      */
     public function softDeleteBySource(string $identifier, LayoutSourceType $sourceType): int
     {
-        $layouts = TemplateLayout::where('source_type', $sourceType)
-            ->where('source_identifier', $identifier)
-            ->get();
+        // 행마다 본문을 싣는 모델이라 청크로 흘려 읽는다 — 확장 하나의 레이아웃 전량을 한 번에 들지 않는다.
+        $layouts = $this->streamBySourceIdentifier($identifier, $sourceType);
 
         $deletedCount = 0;
         foreach ($layouts as $layout) {
@@ -853,7 +940,12 @@ class LayoutRepository implements LayoutRepositoryInterface
     public function restoreBySource(string $identifier, LayoutSourceType $sourceType): int
     {
         $restoredCount = 0;
-        foreach ($this->getTrashedBySource($identifier, $sourceType) as $layout) {
+        $trashed = TemplateLayout::onlyTrashed()
+            ->where('source_type', $sourceType)
+            ->where('source_identifier', $identifier);
+
+        // 청크로 흘려 읽는다 — 형제 조회 `getTrashedBySource()` 는 공개 API 라 그대로 두고, 행마다 복원만 하는 이 경로는 전량을 들 이유가 없다.
+        foreach ($this->streamRowsInChunks($trashed, self::LIST_CHUNK_SIZE) as $layout) {
             $layout->restore();
             $restoredCount++;
         }
@@ -873,7 +965,6 @@ class LayoutRepository implements LayoutRepositoryInterface
         $query = TemplateLayout::withTrashed()
             ->where('source_type', $sourceType)
             ->where('source_identifier', $identifier);
-        $this->deleteVersionsOf((clone $query)->pluck('id')->all());
 
         return $query->forceDelete();
     }
@@ -915,9 +1006,7 @@ class LayoutRepository implements LayoutRepositoryInterface
      */
     public function getBySourceIdentifier(string $sourceIdentifier, LayoutSourceType $sourceType): Collection
     {
-        return TemplateLayout::where('source_type', $sourceType)
-            ->where('source_identifier', $sourceIdentifier)
-            ->get();
+        return $this->sourceQuery($sourceIdentifier, $sourceType)->get();
     }
 
     /**
@@ -930,7 +1019,6 @@ class LayoutRepository implements LayoutRepositoryInterface
     public function deleteByTemplateId(int $templateId): int
     {
         $query = TemplateLayout::withTrashed()->where('template_id', $templateId);
-        $this->deleteVersionsOf((clone $query)->pluck('id')->all());
 
         return $query->forceDelete();
     }
@@ -954,10 +1042,7 @@ class LayoutRepository implements LayoutRepositoryInterface
      */
     public function getOverridesByTemplateId(int $templateId): Collection
     {
-        return TemplateLayout::where('template_id', $templateId)
-            ->where('source_type', LayoutSourceType::Template)
-            ->whereNotNull('source_identifier')
-            ->get();
+        return $this->overridesQuery($templateId)->get();
     }
 
     /**
@@ -990,7 +1075,6 @@ class LayoutRepository implements LayoutRepositoryInterface
     public function deleteBySourceIdentifier(string $sourceIdentifier): int
     {
         $query = TemplateLayout::withTrashed()->where('source_identifier', $sourceIdentifier);
-        $this->deleteVersionsOf((clone $query)->pluck('id')->all());
 
         return $query->forceDelete();
     }
@@ -1000,10 +1084,7 @@ class LayoutRepository implements LayoutRepositoryInterface
      */
     public function getWithTrashedBySource(string $identifier, LayoutSourceType $sourceType): Collection
     {
-        return TemplateLayout::withTrashed()
-            ->where('source_type', $sourceType)
-            ->where('source_identifier', $identifier)
-            ->get();
+        return $this->sourceQuery($identifier, $sourceType, withTrashed: true)->get();
     }
 
     /**
@@ -1015,15 +1096,72 @@ class LayoutRepository implements LayoutRepositoryInterface
     }
 
     /**
-     * 레이아웃 행들의 버전 이력을 지웁니다.
-     *
-     * @param  array<int, int>  $layoutIds  레이아웃 ID 목록
-     * @return void 반환값 없음
+     * {@inheritDoc}
      */
-    private function deleteVersionsOf(array $layoutIds): void
+    public function getCacheKeyRowsBySource(string $sourceIdentifier, LayoutSourceType $sourceType): Collection
     {
-        foreach (array_chunk(array_values(array_filter($layoutIds)), 500) as $chunk) {
-            TemplateLayoutVersion::whereIn('layout_id', $chunk)->delete();
-        }
+        // 캐시 키만 만든다 — 본문을 읽지 않고, 키에 쓰는 템플릿 식별자는 미리 함께 싣는다(행마다 지연 로드 N+1 방지).
+        return $this->sourceQuery($sourceIdentifier, $sourceType)
+            ->select(self::CACHE_KEY_COLUMNS)
+            ->with('template:id,identifier')
+            ->get();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function getOverrideCacheKeyRowsByTemplateId(int $templateId): Collection
+    {
+        return $this->overridesQuery($templateId)
+            ->select(self::CACHE_KEY_COLUMNS)
+            ->get();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function streamByTemplateIdWithFilter(
+        int $templateId,
+        ?string $sourceType = null,
+        ?string $sourceIdentifier = null,
+        bool $nullIdentifierOnly = true
+    ): LazyCollection {
+        return $this->streamRowsInChunks(
+            $this->templateFilterQuery($templateId, $sourceType, $sourceIdentifier, $nullIdentifierOnly),
+            self::LIST_CHUNK_SIZE,
+            'name',
+        );
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function streamBySourceIdentifier(string $sourceIdentifier, LayoutSourceType $sourceType): LazyCollection
+    {
+        return $this->streamRowsInChunks($this->sourceQuery($sourceIdentifier, $sourceType), self::LIST_CHUNK_SIZE);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function streamOverridesByTemplateId(int $templateId): LazyCollection
+    {
+        return $this->streamRowsInChunks($this->overridesQuery($templateId), self::LIST_CHUNK_SIZE);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function streamWithTrashedBySource(string $identifier, LayoutSourceType $sourceType): LazyCollection
+    {
+        return $this->streamRowsInChunks($this->sourceQuery($identifier, $sourceType, withTrashed: true), self::LIST_CHUNK_SIZE);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function streamWithTrashedByTemplateId(int $templateId): LazyCollection
+    {
+        return $this->streamRowsInChunks(TemplateLayout::withTrashed()->where('template_id', $templateId), self::LIST_CHUNK_SIZE);
     }
 }

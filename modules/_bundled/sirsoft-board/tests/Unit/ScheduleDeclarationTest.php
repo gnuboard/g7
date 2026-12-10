@@ -46,6 +46,8 @@ class ScheduleDeclarationTest extends ModuleTestCase
         $this->assertSame([
             'aggregate-stats' => ['sirsoft-board:aggregate-stats', '0 * * * *', null, []],
             'prune-attachments' => ['sirsoft-board:prune-attachments --scheduled', '0 0 * * *', null, []],
+            // 새글 모음 집계 표 정리 — 보존 기간이 지난 행과 원본이 사라진 행을 나눠 지운다
+            'new-prune' => ['sirsoft-board:new-prune --scheduled', '20 4 * * *', null, []],
         ], $this->scheduleDeclarationTable((new Module)->getSchedules()));
     }
 

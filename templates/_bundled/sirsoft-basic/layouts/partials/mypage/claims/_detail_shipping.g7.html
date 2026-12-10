@@ -35,12 +35,12 @@
           <span data-if="{{group.all_arrived === true}}" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap flex-shrink-0 bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">$t:claim.detail.tracking_arrived</span>
           <span data-if="{{group.all_arrived !== true}}" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap flex-shrink-0 bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400">$t:claim.detail.tracking_in_transit</span>
         </div>
-        <p data-each="row in {{group.items ?? []}}" class="text-xs text-gray-600 dark:text-gray-400">{{row.product_name ?? ''}}{{row.option_name ? ' (' + row.option_name + ')' : ''}} × {{row.quantity ?? 0}}</p>
+        <p data-each="row in {{group.items ?? []}}" class="text-xs text-gray-600 dark:text-gray-400 break-words">{{row.product_name ?? ''}}{{row.option_name ? ' (' + row.option_name + ')' : ''}} × {{row.quantity ?? 0}}</p>
       </div>
       <!-- 미회수로 완료된 상품 — 선교환에서 헌 상품이 오지 않은 채 운영자가 완료한 행(unreturned). 돈 청구는 쇼핑몰 밖에서 한다(D2). -->
       <div data-if="{{(claim.data?.claim?.items ?? []).some(i => i.is_unreturned === true)}}" class="rounded-lg border border-red-200 dark:border-red-800 p-3 space-y-1.5">
         <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400">$t:claim.detail.unreturned_badge</span>
-        <p data-each="row in {{(claim.data?.claim?.items ?? []).filter(i => i.is_unreturned === true)}}" class="text-xs text-gray-600 dark:text-gray-400">{{row.product_name ?? ''}}{{row.product_option_name ? ' (' + row.product_option_name + ')' : ''}} × {{row.quantity ?? 0}}</p>
+        <p data-each="row in {{(claim.data?.claim?.items ?? []).filter(i => i.is_unreturned === true)}}" class="text-xs text-gray-600 dark:text-gray-400 break-words">{{row.product_name ?? ''}}{{row.product_option_name ? ' (' + row.product_option_name + ')' : ''}} × {{row.quantity ?? 0}}</p>
       </div>
       <!-- 전체 회수 완료 — 헤더 시각은 **모든** 상품이 회수됐을 때만 찍힌다(S2). 상품별 도착은 위 묶음이 보여 준다. -->
       <div data-if="{{!!claim.data?.claim?.collection_completed_at_formatted}}" class="flex items-baseline justify-between gap-3">
@@ -58,7 +58,7 @@
             <span class="text-sm text-muted flex-shrink-0">$t:claim.detail.collection_address_n|n={{addressIdx + 1}}</span>
             <span class="text-sm text-gray-900 dark:text-white text-right">({{address.address_snapshot?.zipcode ?? ''}}) {{address.address_snapshot?.address1 ?? ''}} {{address.address_snapshot?.address2 ?? ''}}</span>
           </div>
-          <p class="text-xs text-muted text-right">{{(claim.data?.claim?.items ?? []).filter(i => (address.claim_item_ids ?? []).includes(i.id)).map(i => i.product_name).join(', ')}}</p>
+          <p class="text-xs text-muted text-right break-words">{{(claim.data?.claim?.items ?? []).filter(i => (address.claim_item_ids ?? []).includes(i.id)).map(i => i.product_name).join(', ')}}</p>
         </div>
       </div>
     </div>
@@ -86,7 +86,7 @@
           <span data-if="{{group.all_arrived === true}}" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap flex-shrink-0 bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">$t:claim.detail.tracking_arrived</span>
           <span data-if="{{group.all_arrived !== true}}" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap flex-shrink-0 bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400">$t:claim.detail.tracking_in_transit</span>
         </div>
-        <p data-each="row in {{group.items ?? []}}" class="text-xs text-gray-600 dark:text-gray-400">{{row.product_name ?? ''}}{{row.option_name ? ' (' + row.option_name + ')' : ''}} × {{row.quantity ?? 0}}</p>
+        <p data-each="row in {{group.items ?? []}}" class="text-xs text-gray-600 dark:text-gray-400 break-words">{{row.product_name ?? ''}}{{row.option_name ? ' (' + row.option_name + ')' : ''}} × {{row.quantity ?? 0}}</p>
       </div>
       <!-- 전체 재발송 완료 — 모든 상품이 도착했을 때만 찍힌다(S2). -->
       <div data-if="{{!!claim.data?.claim?.redelivered_at_formatted}}" class="flex items-baseline justify-between gap-3">

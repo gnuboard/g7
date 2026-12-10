@@ -1,5 +1,5 @@
 {
-    "comment": "사이트 첫 화면 — 통계·최근글·인기게시판·게시판 소개(게시판 모듈)와 인기 상품·신상품(쇼핑몰 모듈)을 각각 따로 받아 카드로 늘어놓는다.\n     두 모듈은 선택 연동이라 꺼진 모듈의 데이터소스는 부르지 않고(if) 그 카드·섹션도 숨긴다 — 둘 다 꺼지면 환영 카드(+방문자 수)만 남는다.\n     활성 목록이 없는 옛 코어에서는 가드가 늘 참이라 지금처럼 모두 그린다. 검색봇에게도 서버가 직접 그려 준다.\n     e2e:allow 게시판이 꺼진 첫 화면에서 쇼핑 홍보 카드를 환영 카드 옆 칸으로 옮긴 배치(그리드 클래스·표시 가드)만 바꿨다. 대체 검증: Vitest 구조·식 평가(standalone-module-guards 활성 모듈 4조합) + 브라우저 실측. 모듈을 끄고 켜는 전역 배타 상태가 필요해 공용 Playwright E2E 로 두지 않는다.",
+    "comment": "사이트 첫 화면 — 통계·최근글·인기게시판·게시판 소개(게시판 모듈)와 인기 상품·신상품(쇼핑몰 모듈)을 각각 따로 받아 카드로 늘어놓는다.\n     두 모듈은 선택 연동이라 꺼진 모듈의 데이터소스는 부르지 않고(if) 그 카드·섹션도 숨긴다 — 둘 다 꺼지면 환영 카드(+방문자 수)만 남는다.\n     활성 목록이 없는 옛 코어에서는 가드가 늘 참이라 지금처럼 모두 그린다. 검색봇에게도 서버가 직접 그려 준다.\n     본문 상자의 맨 앞과 방문자 카운터 앞에는 다른 확장이 콘텐츠를 올리는 빈 자리(home_content_top, home_content_bottom)를 열어 둔다.\n     e2e:allow 게시판이 꺼진 첫 화면에서 쇼핑 홍보 카드를 환영 카드 옆 칸으로 옮긴 배치(그리드 클래스·표시 가드)만 바꿨다. 대체 검증: Vitest 구조·식 평가(standalone-module-guards 활성 모듈 4조합) + 브라우저 실측. 모듈을 끄고 켜는 전역 배타 상태가 필요해 공용 Playwright E2E 로 두지 않는다.",
     "version": "1.0.0",
     "layout_name": "home",
     "extends": "_user_base",
@@ -67,6 +67,22 @@
                 }
             },
             "comment": "방문자 카운터용 공개 요약 — 네 숫자뿐이고 로그인이 필요 없다. 운영자가 카운터를 끄면 404 라 소스 자체를 설정으로 가른다.\n       실패하면 카운터를 그리지 않는다(0 을 그리면 아무도 오지 않은 것처럼 읽힌다)."
+        },
+        {
+            "id": "visitor_online",
+            "label_key": "$t:editor.data_source.visitor_online",
+            "type": "api",
+            "endpoint": "/api/analytics/online",
+            "method": "GET",
+            "auto_fetch": true,
+            "loading_strategy": "background",
+            "if": "{{_global.settings?.analytics?.public_online_enabled === true}}",
+            "errorHandling": {
+                "404": {
+                    "handler": "suppress"
+                }
+            },
+            "comment": "방문자 카운터 「현재」 칸 — 최근 N분 안에 화면을 본 방문자 수 하나뿐. 운영자가 켠 사이트에서만 부르고, 그 사이 꺼져 404 가 와도 조용히 넘긴다."
         },
         {
             "id": "recent_posts",
@@ -217,6 +233,13 @@
                     "className": "py-6 px-4"
                 },
                 "children": [
+                    {
+                        "comment": "홈 본문 맨 위 자리 — 본문 상자 안(카드들과 같은 폭)에서 다른 확장이 콘텐츠를 올리는 자리다. 페이지 모듈의 「화면 노출」이 운영자가 고른 페이지 본문을 여기에 붙인다.\n           붙인 확장이 없거나 올린 항목이 없으면 아무것도 그리지 않는다(여백도 없다). 본문 상자 안이라 히어로 자리처럼 본문 폭 클래스를 넘기지 않는다.\n           자리 이름은 다른 템플릿도 따르는 공개 계약이라 바꾸지 않는다",
+                        "id": "home_content_top_slot",
+                        "type": "extension_point",
+                        "name": "home_content_top",
+                        "default": []
+                    },
                     {
                         "comment": "=== 1행: Welcome + 통계 카드 4개 (PC: 3컬럼, 모바일: 1컬럼). 게시판 모듈이 꺼져 있으면 통계 카드가 없으므로\n           쇼핑몰이 켜져 있으면 환영 카드 두 칸 + 쇼핑 홍보 카드 한 칸으로, 둘 다 꺼져 있으면 환영 카드가 한 줄을 다 쓴다 ===",
                         "id": "home_top_row",
@@ -399,6 +422,17 @@
                                 "partial": "partials/shop/list/_new_products.json"
                             }
                         ]
+                    },
+                    {
+                        "comment": "=== 맨 아래: 인기검색어 (설정으로 켜고 끈다) ===",
+                        "partial": "partials/_popular_searches.json"
+                    },
+                    {
+                        "comment": "홈 본문 맨 아래 자리 — 홈의 섹션들 뒤, 방문자 카운터 앞. 맨 위 자리(home_content_top)와 같은 계약이고 놓이는 곳만 다르다",
+                        "id": "home_content_bottom_slot",
+                        "type": "extension_point",
+                        "name": "home_content_bottom",
+                        "default": []
                     },
                     {
                         "comment": "=== 맨 아래: 방문자 카운터 (설정으로 켜고 끈다) ===",

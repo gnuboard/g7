@@ -2,10 +2,13 @@
 
 namespace Plugins\Sirsoft\HeroSection\Http\Requests\Admin;
 
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Plugins\Sirsoft\HeroSection\Enums\BannerStatus;
 use Plugins\Sirsoft\HeroSection\Http\Requests\Concerns\PlacementRules;
+use Plugins\Sirsoft\HeroSection\Services\BannerMetricsService;
 use Plugins\Sirsoft\HeroSection\Services\PositionRegistry;
 use Plugins\Sirsoft\HeroSection\Support\Positions\Placement;
 
@@ -56,7 +59,32 @@ class BannerListRequest extends FormRequest
             'sort_order' => ['nullable', Rule::in(['asc', 'desc'])],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+            // 목록 성과 열의 기간 — 프리셋(기본 30d) 또는 시작·종료일(사이트 표준시)
+            'metrics_period' => ['nullable', Rule::in(array_keys(BannerMetricsService::PERIODS))],
+            'metrics_from' => ['nullable', 'date_format:Y-m-d'],
+            'metrics_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:metrics_from'],
         ];
+    }
+
+    /**
+     * 성과 기간을 직접 지정하면 상한(3,660일)을 넘지 않는지 봅니다 — 수정 화면 성과 API(BannerMetricsRequest)와 같은 규칙.
+     *
+     * @param  Validator  $validator  검증기
+     * @return void 반환값 없음
+     */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            if ($validator->errors()->isNotEmpty() || ! $this->filled('metrics_from')) {
+                return;
+            }
+
+            $to = $this->input('metrics_to') ?: $this->input('metrics_from');
+
+            if (Carbon::parse($this->input('metrics_from'))->diffInDays(Carbon::parse($to)) + 1 > BannerMetricsService::MAX_RANGE_DAYS) {
+                $validator->errors()->add('metrics_from', __('sirsoft-hero_section::validation.metrics.range_too_long', ['days' => BannerMetricsService::MAX_RANGE_DAYS]));
+            }
+        });
     }
 
     /**
@@ -108,6 +136,9 @@ class BannerListRequest extends FormRequest
             'search' => __('sirsoft-hero_section::validation.attributes.search'),
             'sort_by' => __('sirsoft-hero_section::validation.attributes.sort_by'),
             'sort_order' => __('sirsoft-hero_section::validation.attributes.sort_order'),
+            'metrics_period' => __('sirsoft-hero_section::validation.attributes.metrics_period'),
+            'metrics_from' => __('sirsoft-hero_section::validation.attributes.metrics_from'),
+            'metrics_to' => __('sirsoft-hero_section::validation.attributes.metrics_to'),
             'page' => __('sirsoft-hero_section::validation.attributes.page'),
             'per_page' => __('sirsoft-hero_section::validation.attributes.per_page'),
         ];

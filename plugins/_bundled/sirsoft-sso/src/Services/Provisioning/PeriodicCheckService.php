@@ -166,7 +166,7 @@ class PeriodicCheckService
         }
 
         $this->idps->recordOutcome($idp, $result['failed'] > 0 ? 'periodic_check_failed' : null);
-        $this->accounts->markIdpChecked((int) $idp->getKey(), $now);
+        $this->idps->markPeriodicChecked((int) $idp->getKey(), $now);
 
         return $result;
     }

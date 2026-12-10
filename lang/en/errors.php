@@ -28,6 +28,11 @@ return [
         'client_ip' => 'Your IP · :ip',
     ],
 
+    'ip_blocked' => [
+        'title' => 'Access blocked',
+        'message' => 'Access from this IP address has been blocked by the site operator.',
+    ],
+
     '404' => [
         'title' => 'Page Not Found',
         'message' => 'The page you requested does not exist or has been moved.',

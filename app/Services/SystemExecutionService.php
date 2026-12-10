@@ -13,6 +13,7 @@ use App\Scheduling\ScheduleRunState;
 use App\Scheduling\WebCronPolicy;
 use App\Scheduling\WebCronTokenStore;
 use App\Services\Schedule\ScheduleRegistrar;
+use App\Support\BootstrapCacheMarker;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -87,6 +88,9 @@ class SystemExecutionService
                 // 부하로만 나타나므로 화면이 그 사유를 알려야 한다.
                 'state_persist_failed' => $this->state->persistFailed(),
             ],
+            // 메모리 여유가 없어 부팅 캐시(라우트·config)를 굽지 못하고 지운 채 둔 상태 — 사이트는 정확하게
+            // 돌지만 느리다. 운영자가 명령줄에서 한 번 구우면 사라진다.
+            'bootstrap_cache' => BootstrapCacheMarker::summary(),
         ];
     }
 

@@ -39,6 +39,7 @@ import { SlotContainer } from './SlotContainer';
 
 // RecentSearchCombobox — 최근 검색어 펼침 목록을 가진 검색창
 import { RecentSearchCombobox } from './RecentSearchCombobox';
+import type { PopularSearchTerm } from './PopularSearches';
 
 // NotificationCenter 컴포넌트 import
 import { NotificationCenter, type NotificationItem } from './NotificationCenter';
@@ -185,6 +186,12 @@ interface HeaderProps {
    */
   searchHistoryScope?: string;
   /**
+   * 머리글 검색칸의 인기검색어 목록 — 배열을 주면 펼침 목록에 「인기검색어」 탭이 생긴다.
+   * 조회는 레이아웃 데이터소스(`popular_searches`)가 하고 머리글은 받은 목록을 넘기기만 한다.
+   * 운영자가 끄면 레이아웃이 넘기지 않으므로(null) 탭도 생기지 않는다
+   */
+  popularSearches?: PopularSearchTerm[] | null;
+  /**
    * 봇 화면(seo-config header_nav)의 「쇼핑」 링크 주소(예: "/shop/products") — 이 컴포넌트는 읽지 않는다(화면은 shopBase 로 만든다).
    * 옛 코어(7.1.3 이하)의 봇 렌더가 `{shopBase}/products` 같은 섞인 attrs 패턴을 치환하지 못해 레이아웃이 완성된 주소를 넘긴다.
    */
@@ -283,6 +290,7 @@ const Header: React.FC<HeaderProps> = ({
   shopEnabled = true,
   searchEnabled = true,
   searchHistoryScope = 'core.site',
+  popularSearches,
   className = '',
   editorAttrs,
   // 알림센터
@@ -475,7 +483,7 @@ const Header: React.FC<HeaderProps> = ({
   };
 
   /**
-   * 자동 항목 하나 — 홈·인기글·쇼핑·쿠폰존·게시판 전체. 해당 모듈이 꺼져 있으면 그리지 않는다.
+   * 자동 항목 하나 — 홈·새글 모음·인기글·쇼핑·쿠폰존·게시판 전체. 해당 모듈이 꺼져 있으면 그리지 않는다.
    * 게시판 전체는 상위에서는 「게시판 메뉴 개수」만큼 탭으로 펴고 나머지를 더보기로, 펼침 메뉴 안에서는 전부 나열한다.
    */
   const renderAuto = (item: HeaderMenuItem, key: string, inDropdown: boolean): React.ReactNode => {
@@ -488,6 +496,13 @@ const Header: React.FC<HeaderProps> = ({
             {autoLabel(item, 'nav.home')}
           </LinkButton>
         );
+      case 'new':
+        // 새글 모음 — 전체 게시판의 새 글·댓글을 모아 보는 화면. 게시판 모듈이 꺼져 있으면 그리지 않는다.
+        return boardEnabled ? (
+          <LinkButton key={key} href="/boards/new" onNavigate={() => { navigate('/boards/new'); close(); }} className={inDropdown ? dropdownItemClass(isActiveRoute('/boards/new')) : `flex items-center gap-1 ${getNavButtonClass(isActiveRoute('/boards/new'))}`} data-testid="nav-new" aria-current={isActiveRoute('/boards/new') ? 'page' : undefined}>
+            {autoLabel(item, 'nav.new')}
+          </LinkButton>
+        ) : null;
       case 'popular':
         return boardEnabled ? (
           <LinkButton key={key} href="/boards/popular" onNavigate={() => { navigate('/boards/popular'); close(); }} className={inDropdown ? dropdownItemClass(isActiveRoute('/boards/popular')) : `flex items-center gap-1 ${getNavButtonClass(isActiveRoute('/boards/popular'))}`} data-testid="nav-popular" aria-current={isActiveRoute('/boards/popular') ? 'page' : undefined}>
@@ -723,6 +738,7 @@ const Header: React.FC<HeaderProps> = ({
               name="q"
               resultPath="/search"
               placeholder={t('common.search_placeholder')}
+              popularTerms={popularSearches}
               onSearch={handleSearch}
               className="flex basis-lg min-w-48 max-w-lg mx-8"
               inputClassName="w-full px-4 py-2 pl-10 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"

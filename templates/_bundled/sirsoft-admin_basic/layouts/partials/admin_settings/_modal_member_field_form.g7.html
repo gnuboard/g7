@@ -661,12 +661,13 @@
               <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                 <checkbox data-testid="member-field-form-public_profile" checked="{{_global.member_field_form_modal?.form?.public_profile === true}}" disabled="{{(_global.member_field_form_modal?.readOnly === true || _global.member_field_form_modal?.isSaving === true) || !!_global.member_field_form_modal?.form?.locks?.public_profile}}">
                   <on type="change">
-                    <!-- 공개 프로필 노출. 다른 회원이 보는 프로필에 이 값을 보인다. -->
+                    <!-- 공개 프로필 노출. 다른 회원이 보는 프로필에 이 값을 보인다. 회원이 프로필을 비공개로 하면 보이지 않는다. -->
                     <set-state target="global" member_field_form_modal.form.public_profile="{{$event.target.checked}}" :member_field_form_modal.dirty="true"/>
                   </on>
                 </checkbox>
                 <span>$t:admin.settings.member.fields.form.opt.public_profile</span>
               </label>
+              <p data-testid="member-field-form-public_profile-hint" class="form-hint break-words">$t:admin.settings.member.fields.form.opt.public_profile_hint</p>
               <span data-if="{{(_global.member_field_form_modal?.errors?.errors?.['public_profile']?.[0] ?? '') !== ''}}" class="form-error">{{(_global.member_field_form_modal?.errors?.errors?.['public_profile']?.[0] ?? '')}}</span>
             </div>
             <div>
@@ -695,14 +696,15 @@
             </div>
             <div>
               <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                <checkbox data-testid="member-field-form-constraints-unique" checked="{{_global.member_field_form_modal?.form?.constraints?.unique === true}}" disabled="{{(_global.member_field_form_modal?.readOnly === true || _global.member_field_form_modal?.isSaving === true) || !(_global.member_field_form_modal?.isNew === true || _global.member_field_form_modal?.form?.is_custom === true) || _global.member_field_form_modal?.form?.supports?.unique === false}}">
+                <checkbox data-testid="member-field-form-constraints-unique" checked="{{_global.member_field_form_modal?.form?.constraints?.unique === true}}" disabled="{{(_global.member_field_form_modal?.readOnly === true || _global.member_field_form_modal?.isSaving === true) || !(_global.member_field_form_modal?.isNew === true || _global.member_field_form_modal?.form?.is_custom === true || (_global.member_field_form_modal?.form?.source_type === 'core' &amp;&amp; _global.member_field_form_modal?.form?.key === 'mobile')) || _global.member_field_form_modal?.form?.supports?.unique === false}}">
                   <on type="change">
-                    <!-- 중복 금지. 두 회원이 같은 값을 쓸 수 없게 한다. 운영자가 추가한 항목 가운데 지원하는 유형에서만 켤 수 있다. -->
+                    <!-- 중복 금지. 두 회원이 같은 값을 쓸 수 없게 한다. 운영자가 추가한 항목 가운데 지원하는 유형, 그리고 코어 항목 가운데 휴대폰(7.2.2)에서만 켤 수 있다. -->
                     <set-state target="global" member_field_form_modal.form.constraints.unique="{{$event.target.checked}}" :member_field_form_modal.dirty="true"/>
                   </on>
                 </checkbox>
                 <span>$t:admin.settings.member.fields.form.opt.unique</span>
               </label>
+              <p data-ref="member_field_form_mobile_unique_hint" data-if="{{_global.member_field_form_modal?.form?.source_type === 'core' &amp;&amp; _global.member_field_form_modal?.form?.key === 'mobile'}}" class="text-hint mt-1">$t:admin.settings.member.fields.form.opt.mobile_unique_hint</p>
               <span data-if="{{(_global.member_field_form_modal?.errors?.errors?.['constraints.unique']?.[0] ?? '') !== ''}}" class="form-error">{{(_global.member_field_form_modal?.errors?.errors?.['constraints.unique']?.[0] ?? '')}}</span>
             </div>
             <div>
@@ -800,7 +802,7 @@
                창의 버전을 비운다(다음 저장은 다시 받은 항목 정의의 버전을 싣는다). 그 밖의 실패는 오류 응답을 통째로 담아 상단 상자와 각 칸 아래가 같은 값에서 읽는다. -->
           <sequence>
             <set-state target="global" :member_field_form_modal.isSaving="true" :member_field_form_modal.errors="null"/>
-            <api-call :auth_required="true" target="{{_global.member_field_form_modal?.isNew === true ? '/api/admin/field-sets/core.user/fields' : '/api/admin/field-sets/core.user/fields/' + _global.member_field_form_modal?.form?.id}}" method="{{_global.member_field_form_modal?.isNew === true ? 'POST' : 'PUT'}}" body="{{(function() { const m = _global.member_field_form_modal ?? { }; const f = m.form ?? { }; const custom = m.isNew === true || f.is_custom === true; const scope = f.edit_scope ?? 'self'; const base = { name: f.name ?? { }, description: f.description ?? { }, placeholder: f.placeholder ?? { }, enabled: f.enabled !== false, required: f.required === true, show_on_signup: f.show_on_signup !== false, edit_scope: scope, require_existing_members: scope === 'self' &amp;&amp; f.require_existing_members === true, public_profile: f.public_profile === true, admin_list_column: f.admin_list_column === true, admin_searchable: f.admin_searchable === true, idv_lock: (f.idv_claim ?? '') !== '' &amp;&amp; f.idv_lock === true }; const current = m.fieldsVersion ?? memberFieldDefs?.data?.fields_version ?? null; const version = current ? { fields_version: current } : { }; const hasOptions = ['choice', 'multi_choice'].includes(f.type) || f.supports?.options === true; const owned = custom ? { constraints: Object.fromEntries(Object.entries(f.constraints ?? { }).map(([k, v]) =&gt; [k, v === '' || v === undefined ? null : v])), display_name_usable: f.display_name_usable === true, idv_claim: f.idv_claim || null } : { }; const options = custom &amp;&amp; hasOptions ? { options: (f.options ?? []).filter(o =&gt; o._removed !== true).map(o =&gt; ({ value: o.value, label: o.label ?? { } })) } : { }; const identity = m.isNew === true ? { key: String(f.key ?? '').trim(), type: f.type } : { }; return { ...base, ...version, ...owned, ...options, ...identity }; })()}}">
+            <api-call :auth_required="true" target="{{_global.member_field_form_modal?.isNew === true ? '/api/admin/field-sets/core.user/fields' : '/api/admin/field-sets/core.user/fields/' + _global.member_field_form_modal?.form?.id}}" method="{{_global.member_field_form_modal?.isNew === true ? 'POST' : 'PUT'}}" body="{{(function() { const m = _global.member_field_form_modal ?? { }; const f = m.form ?? { }; const custom = m.isNew === true || f.is_custom === true; const scope = f.edit_scope ?? 'self'; const base = { name: f.name ?? { }, description: f.description ?? { }, placeholder: f.placeholder ?? { }, enabled: f.enabled !== false, required: f.required === true, show_on_signup: f.show_on_signup !== false, edit_scope: scope, require_existing_members: scope === 'self' &amp;&amp; f.require_existing_members === true, public_profile: f.public_profile === true, admin_list_column: f.admin_list_column === true, admin_searchable: f.admin_searchable === true, idv_lock: (f.idv_claim ?? '') !== '' &amp;&amp; f.idv_lock === true }; const current = m.fieldsVersion ?? memberFieldDefs?.data?.fields_version ?? null; const version = current ? { fields_version: current } : { }; const hasOptions = ['choice', 'multi_choice'].includes(f.type) || f.supports?.options === true; const owned = custom ? { constraints: Object.fromEntries(Object.entries(f.constraints ?? { }).map(([k, v]) =&gt; [k, v === '' || v === undefined ? null : v])), display_name_usable: f.display_name_usable === true, idv_claim: f.idv_claim || null } : { }; const options = custom &amp;&amp; hasOptions ? { options: (f.options ?? []).filter(o =&gt; o._removed !== true).map(o =&gt; ({ value: o.value, label: o.label ?? { } })) } : { }; const identity = m.isNew === true ? { key: String(f.key ?? '').trim(), type: f.type } : { }; const mobileUnique = !custom &amp;&amp; f.source_type === 'core' &amp;&amp; f.key === 'mobile' &amp;&amp; f.supports?.unique === true ? { constraints: { unique: f.constraints?.unique === true } } : { }; return { ...base, ...version, ...owned, ...options, ...identity, ...mobileUnique }; })()}}">
               <success>
                 <toast type="success" message="$t:admin.settings.member.fields.form.save_success"/>
                 <close-modal target="member_field_form_modal"/>

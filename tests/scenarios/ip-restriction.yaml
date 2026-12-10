@@ -17,6 +17,8 @@ description: |
        (api/auth/admin/*) · 확장 관리자 API(api/{modules|plugins}/{id}/admin/*).
        관리자 영역이 아니면 인바운드 콜백(결제·웹훅·본인인증)인지 먼저 보고 해당하면 통과.
     3. ip_restriction_rules 에서 사용 중인 첫 매칭 규칙 하나만 대조한다.
+  7.2.2 부터 차단 목록(blocked_ips)이 2 보다 먼저다 — 인바운드 콜백이 아니면 관리자 허용 IP·
+  규칙 IP 에 있어도 막는다. 목록 항목은 IPv4 뒤쪽 옥텟 와일드카드도 받아 CIDR 로 바꿔 판정한다.
 
   배치:
     - 전역 미들웨어를 Laravel 기본 전역 스택 **뒤**(append)에 둔다. 신뢰 프록시는 그 스택의
@@ -37,6 +39,8 @@ axes:
   admin_list: [empty, contains_client, excludes_client]
   rule: [none, allows_client, blocks_client, disabled]
   ip_source: [direct, forwarded_untrusted, forwarded_trusted, ipv4_mapped]
+  blocked_list: [empty, contains_client, excludes_client]
+  entry_format: [ip, cidr, wildcard]
 
 exclusions:
   - { master_toggle: off, admin_list: excludes_client, reason: "토글이 꺼지면 목록은 저장만 되고 판정에 쓰이지 않는다 — 결과가 목록과 무관하다" }
@@ -61,10 +65,13 @@ effects:
   - empty_admin_list_does_not_apply
   - admin_axis_then_rule_axis_decide
   - malformed_lists_raise_for_caller_to_fail_open
+  - wildcard_entries_become_cidr
+  - blocked_list_precedes_allow_lists
   # 요청 파이프라인 (RestrictIpAccess)
   - admin_area_blocks_outside_ip_with_json_403
   - allowed_ip_passes_through
   - web_block_renders_403_page_with_client_ip
+  - blocked_ip_gets_blocked_page_and_json
   - extension_admin_api_is_covered
   - admin_login_api_is_covered
   - non_admin_path_is_not_affected_by_admin_list
@@ -84,6 +91,8 @@ effects:
   - invalid_entries_are_rejected
   - self_lockout_by_admin_list_is_rejected
   - self_lockout_by_rule_is_rejected
+  - self_lockout_by_blocked_list_is_rejected
+  - blocked_list_saves_wildcards_and_rejects_bad_entries
   - disabled_toggle_skips_self_lockout_check
   - self_lockout_uses_post_save_settings
   - saved_restriction_applies_to_next_request
@@ -93,6 +102,7 @@ effects:
   - artisan_disable_is_idempotent
   - artisan_status_and_disable_are_mutually_exclusive
   - artisan_disable_rescues_locked_admin
+  - status_reports_blocked_count_and_disable_lifts_block
   # 설정 화면 (보안 탭 카드 · 규칙 편집 창)
   - settings_card_warns_when_proxy_untrusted
   - settings_card_dims_lists_while_toggle_off

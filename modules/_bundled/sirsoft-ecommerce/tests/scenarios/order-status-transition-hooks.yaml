@@ -1,0 +1,24 @@
+feature: 주문 상태 전이 훅 우회 경로 연결 (1.4.2)
+
+description: |
+  주문 상태를 옮기는 경로 가운데 일부가 `order.after_status_change` 를 내지 않아, 상태 전이를 한 훅으로 받는 구독자가
+  결제 완료(PG·무통장·0원)·결제 실패·전체 취소를 보지 못했다. 또 관리자가 결제완료로 옮기면 `order.after_payment_complete` 가
+  나지 않아 현금영수증 자동 발급 등 그 훅의 구독자가 동작하지 않았다.
+
+    - 결제 완료: 기존 after_payment_complete·after_confirm·after_admin_notify 는 그대로, 뒤에 after_status_change(→ payment_complete)
+      를 4번째 인자 `['notified' => true]` 로 낸다. 상태 알림 매핑 리스너는 notified 를 보고 건너뛴다(이중 알림 없음)
+    - 결제 실패: payment_failed 앞에 after_status_change(→ cancelled)
+    - 전체 취소: after_cancel 뒤에 after_status_change(→ cancelled) — 이미 취소였던 주문은 내지 않음
+    - 관리자 결제완료 전이(단건·일괄): 결제완료로 바뀐 주문마다 after_payment_complete(order, 전이 전 스냅샷)
+
+axes:
+  path: [payment_complete, payment_failed, full_cancel, admin_payment_complete]
+
+effects:
+  - payment_complete_fires_status_change_with_notified_once
+  - payment_failed_fires_status_change_to_cancelled
+  - full_cancel_fires_status_change_to_cancelled
+  - admin_payment_complete_fires_payment_complete_and_cash_receipt_job
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Orders/OrderStatusTransitionHookTest.php

@@ -24,6 +24,12 @@ class BoundedPaginatorTest extends TestCase
 
     /**
      * 상한 이하면 총 건수가 정확하고 표준 paginate 와 값이 같은지 확인
+     *
+     * @scenario total_relation=exact, position=first, cap_source=settings, consumer=list_page, navigation=offset_page_number, query_shape=flat, surface=core_repository
+     *
+     * @effects total_is_exact_under_cap
+     *
+     * @return void 반환값 없음
      */
     public function test_total_is_exact_when_under_cap(): void
     {
@@ -39,6 +45,12 @@ class BoundedPaginatorTest extends TestCase
 
     /**
      * 상한을 넘으면 총 건수가 하한(AtLeast)으로 보고되는지 확인
+     *
+     * @scenario total_relation=at_least, position=first, cap_source=settings, consumer=list_page, navigation=offset_page_number, query_shape=flat, surface=core_repository
+     *
+     * @effects total_reports_at_least_over_cap
+     *
+     * @return void 반환값 없음
      */
     public function test_total_is_at_least_when_over_cap(): void
     {
@@ -53,6 +65,12 @@ class BoundedPaginatorTest extends TestCase
 
     /**
      * 총 건수가 잘려도 마지막 페이지 번호만 사라지고 "다음" 이동은 유지되는지 확인
+     *
+     * @scenario total_relation=at_least, position=first, cap_source=settings, consumer=list_page, navigation=offset_page_number, query_shape=flat, surface=core_repository
+     *
+     * @effects last_page_is_null_when_total_truncated, next_navigation_stays_open_when_total_truncated
+     *
+     * @return void 반환값 없음
      */
     public function test_truncated_hides_last_page_but_keeps_next(): void
     {
@@ -66,6 +84,12 @@ class BoundedPaginatorTest extends TestCase
 
     /**
      * 상한을 넘긴 상태에서도 상한 뒤쪽 페이지까지 실제로 이동되는지 확인
+     *
+     * @scenario total_relation=at_least, position=middle, cap_source=settings, consumer=list_page, navigation=offset_page_number, query_shape=flat, surface=core_repository
+     *
+     * @effects next_navigation_stays_open_when_total_truncated, deep_page_offset_does_not_drift
+     *
+     * @return void 반환값 없음
      */
     public function test_can_navigate_past_the_cap(): void
     {
@@ -80,6 +104,12 @@ class BoundedPaginatorTest extends TestCase
 
     /**
      * 다음 페이지 존재 여부가 per_page + 1 실측으로 정확한지 확인
+     *
+     * @scenario total_relation=exact, position=last, cap_source=settings, consumer=list_page, navigation=offset_page_number, query_shape=flat, surface=core_repository
+     *
+     * @effects has_more_pages_is_probed_from_fetched_rows, last_page_closes_next_navigation
+     *
+     * @return void 반환값 없음
      */
     public function test_has_more_pages_is_probed_exactly(): void
     {
@@ -96,6 +126,12 @@ class BoundedPaginatorTest extends TestCase
 
     /**
      * 마지막 페이지가 정확히 채워졌을 때 다음 페이지가 없다고 판정하는지 확인
+     *
+     * @scenario total_relation=exact, position=last, cap_source=settings, consumer=list_page, navigation=offset_page_number, query_shape=flat, surface=core_repository
+     *
+     * @effects last_page_closes_next_navigation
+     *
+     * @return void 반환값 없음
      */
     public function test_exactly_full_last_page_reports_no_more(): void
     {
@@ -108,7 +144,45 @@ class BoundedPaginatorTest extends TestCase
     }
 
     /**
+     * 끝을 넘긴 페이지를 요청하면 빈 목록과 실제 총 건수·마지막 페이지를 돌려주는지 확인
+     *
+     * 「이 페이지 앞에 (page-1)×per_page 건이 있다」는 보정은 이 페이지에 행이 실제로 있을 때만 성립한다.
+     * 빈 페이지에 그 보정을 걸면 요청한 페이지 번호로 총 건수를 지어내게 된다.
+     *
+     * @scenario total_relation=exact, consumer=list_page, navigation=offset_page_number, position=last, query_shape=flat, cap_source=settings, surface=core_repository
+     *
+     * @effects page_past_the_end_reports_real_total
+     *
+     * @return void 반환값 없음
+     */
+    public function test_page_past_the_end_reports_the_real_total(): void
+    {
+        User::factory()->count(5)->create();
+        $actual = User::query()->count();
+
+        $page = BoundedPaginator::paginate(User::query(), perPage: 2, page: 50, resultCap: 100);
+
+        $this->assertCount(0, $page->items());
+        $this->assertSame($actual, $page->total(), '빈 페이지에서 총 건수를 페이지 번호로 지어내면 안 된다');
+        $this->assertSame(TotalRelation::Exact, $page->totalRelation());
+        $this->assertSame((int) ceil($actual / 2), $page->lastPage());
+        $this->assertFalse($page->hasMorePages());
+
+        // 조건에 맞는 행이 하나도 없으면 어느 페이지를 열어도 0건이다
+        $none = BoundedPaginator::paginate(User::query()->where('id', '<', 0), perPage: 20, page: 4, resultCap: 100);
+
+        $this->assertSame(0, $none->total());
+        $this->assertSame(1, $none->lastPage());
+    }
+
+    /**
      * GROUP BY 쿼리의 총 건수가 그룹 수인지 확인 (행 수가 아님)
+     *
+     * @scenario total_relation=exact, position=first, cap_source=settings, consumer=list_page, navigation=offset_page_number, query_shape=grouped, surface=core_repository
+     *
+     * @effects grouped_query_counts_groups_not_first_group_rows
+     *
+     * @return void 반환값 없음
      */
     public function test_group_by_counts_groups_not_rows(): void
     {
@@ -127,6 +201,12 @@ class BoundedPaginatorTest extends TestCase
 
     /**
      * 상한이 null 이면 정확한 전량 COUNT 로 동작하는지 확인
+     *
+     * @scenario total_relation=exact, position=first, cap_source=unlimited, consumer=list_page, navigation=offset_page_number, query_shape=flat, surface=core_repository
+     *
+     * @effects unlimited_cap_always_counts_exactly
+     *
+     * @return void 반환값 없음
      */
     public function test_null_cap_counts_everything_exactly(): void
     {
@@ -140,6 +220,12 @@ class BoundedPaginatorTest extends TestCase
 
     /**
      * 호출자의 빌더가 페이지 조회로 오염되지 않는지 확인
+     *
+     * @scenario total_relation=exact, position=first, cap_source=settings, consumer=list_page, navigation=offset_page_number, query_shape=flat, surface=core_repository
+     *
+     * @effects caller_builder_is_not_mutated
+     *
+     * @return void 반환값 없음
      */
     public function test_caller_builder_is_not_mutated(): void
     {
@@ -158,6 +244,12 @@ class BoundedPaginatorTest extends TestCase
      * 이 클래스는 "임의의 빌더" 를 받는다고 선언하고 supports() 도 쿼리 빌더를 허용한다.
      * 그런데 집계 경로가 Eloquent 전용 메서드를 무조건 부르면, 모델을 거치지 않는 호출이
      * 예외로 죽는다. 계약이 연 입구는 실제로 통해야 한다.
+     *
+     * @scenario total_relation=exact, position=first, cap_source=settings, consumer=list_page, navigation=offset_page_number, query_shape=flat, surface=core_repository
+     *
+     * @effects query_builder_and_relation_inputs_are_accepted
+     *
+     * @return void 반환값 없음
      */
     public function test_plain_query_builder_is_supported(): void
     {
@@ -183,6 +275,12 @@ class BoundedPaginatorTest extends TestCase
      * Laravel 에서 `$user->notifications()->paginate()` 는 관계가 빌더로 호출을 넘겨 주기
      * 때문에 성립한다. 정적 메서드는 그 전달을 받지 못하므로 관계를 직접 이해해야 한다.
      * 이 입구가 막히면 "회원 1명에 종속된 목록" 이라는 가장 흔한 형태가 통째로 500 이 된다.
+     *
+     * @scenario total_relation=exact, position=first, cap_source=settings, consumer=list_page, navigation=offset_page_number, query_shape=flat, surface=core_repository
+     *
+     * @effects query_builder_and_relation_inputs_are_accepted
+     *
+     * @return void 반환값 없음
      */
     public function test_eloquent_relation_is_supported(): void
     {
@@ -214,6 +312,12 @@ class BoundedPaginatorTest extends TestCase
      * 관계를 받아들이게 넓히면서 "그냥 표준 paginate 로 흘려보내기" 로 고치면 타입 오류는
      * 사라지지만 상한이 함께 사라진다. 오류가 없어졌다는 것만으로는 이 계약이 지켜졌다고
      * 말할 수 없으므로, 관계 경로에서도 잘림이 보고되는지를 따로 못박는다.
+     *
+     * @scenario total_relation=at_least, position=first, cap_source=settings, consumer=list_page, navigation=offset_page_number, query_shape=flat, surface=core_repository
+     *
+     * @effects total_reports_at_least_over_cap, query_builder_and_relation_inputs_are_accepted
+     *
+     * @return void 반환값 없음
      */
     public function test_relation_still_honours_the_cap(): void
     {
@@ -237,6 +341,12 @@ class BoundedPaginatorTest extends TestCase
 
     /**
      * 쿼리 빌더에서도 상한 초과가 "이상" 으로 보고되는지 확인
+     *
+     * @scenario total_relation=at_least, position=first, cap_source=settings, consumer=list_page, navigation=offset_page_number, query_shape=flat, surface=core_repository
+     *
+     * @effects total_reports_at_least_over_cap, query_builder_and_relation_inputs_are_accepted
+     *
+     * @return void 반환값 없음
      */
     public function test_plain_query_builder_reports_at_least_over_cap(): void
     {
@@ -257,6 +367,12 @@ class BoundedPaginatorTest extends TestCase
      *
      * 그래서 "표준에서 되는 형태는 여기서도 된다" 를 형태별로 고정한다. 새 형태를 지원하게
      * 넓힐 때 이 목록에 추가하고, 좁히는 변경은 여기서 걸린다.
+     *
+     * @scenario total_relation=exact, position=first, cap_source=settings, consumer=list_page, navigation=offset_page_number, query_shape=flat, surface=core_repository
+     *
+     * @effects query_builder_and_relation_inputs_are_accepted
+     *
+     * @return void 반환값 없음
      */
     public function test_accepts_every_shape_standard_paginate_accepts(): void
     {
@@ -298,6 +414,12 @@ class BoundedPaginatorTest extends TestCase
 
     /**
      * 정렬이 걸린 빌더도 상한 집계가 성립하는지 확인
+     *
+     * @scenario total_relation=exact, position=first, cap_source=settings, consumer=list_page, navigation=offset_page_number, query_shape=flat, surface=core_repository
+     *
+     * @effects ordered_query_is_countable
+     *
+     * @return void 반환값 없음
      */
     public function test_ordered_query_is_countable(): void
     {
@@ -316,6 +438,12 @@ class BoundedPaginatorTest extends TestCase
 
     /**
      * BoundedPage 가 표준 페이지네이터 인터페이스를 그대로 만족하는지 확인
+     *
+     * @scenario total_relation=exact, position=first, cap_source=settings, consumer=list_page, navigation=offset_page_number, query_shape=flat, surface=core_repository
+     *
+     * @effects bounded_page_is_a_standard_paginator
+     *
+     * @return void 반환값 없음
      */
     public function test_bounded_page_is_a_standard_paginator(): void
     {

@@ -41,6 +41,7 @@ return [
         'package_signature_invalid' => '패키지 서명이 맞지 않아 설치를 멈췄습니다. :reason',
         'package_signer_untrusted' => '신뢰하지 않는 키로 서명된 패키지라 설치를 멈췄습니다. :reason',
         'signature_url_not_public' => '서명 파일 주소는 공개 http·https 주소여야 합니다.',
+        'signature_redirect_not_public' => '서명 파일 주소가 공개되지 않은 주소로 넘기고 있어(리다이렉트) 내려받기를 중단했습니다.',
         'signature_download_failed' => '서명 파일을 내려받지 못했습니다. (HTTP :status)',
         'signature_too_large' => '서명 파일이 너무 큽니다(최대 64KB).',
         'signature_file_not_found' => '서명 파일을 찾을 수 없습니다: :path',

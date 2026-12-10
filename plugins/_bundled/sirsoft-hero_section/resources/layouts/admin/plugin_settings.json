@@ -426,6 +426,89 @@
                                         ]
                                     },
                                     {
+                                        "comment": "클릭 중복 판정 시간 — 같은 사람이 이 시간 안에 같은 배너를 다시 눌러도 한 번으로 센다. 비우면 기본 30분",
+                                        "id": "field_click_dedupe_minutes",
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "responsive": {
+                                            "1024-": {
+                                                "props": {
+                                                    "className": "hs:grid hs:grid-cols-3 hs:gap-4 hs:items-start"
+                                                }
+                                            }
+                                        },
+                                        "props": {
+                                            "className": "hs:grid hs:grid-cols-1 hs:gap-4 hs:items-start"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "responsive": {
+                                                    "desktop": {
+                                                        "props": {
+                                                            "className": "hs:col-span-1"
+                                                        }
+                                                    }
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Label",
+                                                        "props": {
+                                                            "className": "hs-form-label",
+                                                            "htmlFor": "hero_section_click_dedupe_minutes"
+                                                        },
+                                                        "text": "$t:sirsoft-hero_section.settings.fields.click_dedupe_minutes.label"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "P",
+                                                        "props": {
+                                                            "className": "hs-form-hint"
+                                                        },
+                                                        "text": "$t:sirsoft-hero_section.settings.fields.click_dedupe_minutes.hint"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "responsive": {
+                                                    "desktop": {
+                                                        "props": {
+                                                            "className": "hs:col-span-2"
+                                                        }
+                                                    }
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Input",
+                                                        "props": {
+                                                            "type": "number",
+                                                            "id": "hero_section_click_dedupe_minutes",
+                                                            "name": "click_dedupe_minutes",
+                                                            "min": 1,
+                                                            "max": 1440,
+                                                            "className": "hs:focus:border-transparent",
+                                                            "disabled": "{{_computed.isPluginReadOnly}}"
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "P",
+                                                        "if": "{{_local.errors?.click_dedupe_minutes}}",
+                                                        "props": {
+                                                            "className": "hs-form-error"
+                                                        },
+                                                        "text": "{{_local.errors?.click_dedupe_minutes?.[0]}}"
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    {
                                         "id": "field_public_asset_disk",
                                         "type": "basic",
                                         "name": "Div",

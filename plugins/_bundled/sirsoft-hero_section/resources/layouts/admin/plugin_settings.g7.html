@@ -79,6 +79,20 @@
               <p data-if="{{_local.errors?.public_cache_minutes}}" class="hs-form-error">{{_local.errors?.public_cache_minutes?.[0]}}</p>
             </div>
           </div>
+          <!-- 클릭 중복 판정 시간 — 같은 사람이 이 시간 안에 같은 배너를 다시 눌러도 한 번으로 센다. 비우면 기본 30분 -->
+          <div data-ref="field_click_dedupe_minutes" class="hs:grid hs:grid-cols-1 hs:gap-4 hs:items-start">
+            <responsive on="1024-" class="hs:grid hs:grid-cols-3 hs:gap-4 hs:items-start"/>
+            <div>
+              <responsive on="desktop" class="hs:col-span-1"/>
+              <label class="hs-form-label" htmlFor="hero_section_click_dedupe_minutes">$t:sirsoft-hero_section.settings.fields.click_dedupe_minutes.label</label>
+              <p class="hs-form-hint">$t:sirsoft-hero_section.settings.fields.click_dedupe_minutes.hint</p>
+            </div>
+            <div>
+              <responsive on="desktop" class="hs:col-span-2"/>
+              <input type="number" id="hero_section_click_dedupe_minutes" name="click_dedupe_minutes" :min="1" :max="1440" class="hs:focus:border-transparent" disabled="{{_computed.isPluginReadOnly}}"/>
+              <p data-if="{{_local.errors?.click_dedupe_minutes}}" class="hs-form-error">{{_local.errors?.click_dedupe_minutes?.[0]}}</p>
+            </div>
+          </div>
           <div data-ref="field_public_asset_disk" class="hs:grid hs:grid-cols-1 hs:gap-4 hs:items-start">
             <responsive on="1024-" class="hs:grid hs:grid-cols-3 hs:gap-4 hs:items-start"/>
             <div>

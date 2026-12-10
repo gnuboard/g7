@@ -336,7 +336,8 @@ describe('기간 바 — 조회 한도(366일)', () => {
   // @effects period_over_the_limit_is_explained_inline
   it('주소의 기간이 366일을 넘으면 기간 바 아래에 한도를 알리고 「잠시 뒤 다시 시도」 카드는 띄우지 않는다', async () => {
     // 422 가 일반 실패 카드(잠시 뒤 다시 시도하세요)와 사라지는 토스트로만 보였다 — 다시 시도해도 풀리지 않는 오류다(§8 M2-T10).
-    const t = await renderWith({ from: '2025-01-01', to: '2026-09-19' }, true);
+    // 일 단위 한도는 366일이다 — 단위별 한도(주 731·월 3660일)는 analyticsTrendTable.test.tsx 가 잰다.
+    const t = await renderWith({ from: '2025-01-01', to: '2026-09-19', unit: 'day' }, true);
     const ko = loadLang('ko', 'admin');
     const expected = String(langValue(ko, 'admin.analytics.period.range_too_long')).replace('{{days}}', '366');
 
@@ -448,7 +449,8 @@ describe('개요 요청 실패 — 오류 카드', () => {
 
     const card = nodeById(layout, 'overview_load_failed');
     expect(card?.if).toContain('analytics_overview?.unavailable === true');
-    expect(card?.if, '기간 한도 초과는 기간 바가 알린다').toContain('> 366');
+    // 기간 한도 초과는 기간 바가 알린다 — 한도는 단위별(시간·일 366, 주 731, 월 3660, 연 36600일)
+    expect(card?.if, '기간 한도 초과는 기간 바가 알린다').toContain('caps[u] ?? 366');
     const retry = actionsWithHandler(card, 'refetchDataSource');
     expect(retry.map((a) => a.params?.dataSourceId)).toEqual(['analytics_overview']);
 

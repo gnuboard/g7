@@ -215,10 +215,26 @@ class ClaimRefundExecutionTest extends ModuleTestCase
         $this->fakePgRefund($calls);
         [$order, $refund] = $this->approvedDirectRefund(10000);
 
-        $response = $this->actingAs($this->admin)
-            ->postJson($this->base()."/refunds/{$refund->id}/execute");
+        // 환불 실행이 재고를 복구하면 재고 변동 훅은 사유 refund·환불 신청서 기반 멱등 키로 난다(공개 #174)
+        $stockChanges = [];
+        $stockCb = function (array $lines) use (&$stockChanges) {
+            $stockChanges[] = $lines;
+        };
+        HookManager::addAction('sirsoft-ecommerce.stock.after_change', $stockCb);
+
+        try {
+            $response = $this->actingAs($this->admin)
+                ->postJson($this->base()."/refunds/{$refund->id}/execute");
+        } finally {
+            HookManager::removeAction('sirsoft-ecommerce.stock.after_change', $stockCb);
+        }
 
         $response->assertStatus(200);
+
+        $this->assertCount(1, $stockChanges, '환불 실행 1회 = 재고 변동 훅 1회');
+        $this->assertCount(1, $stockChanges[0]);
+        $this->assertSame('refund', $stockChanges[0][0]->reason->value, '환불 신청 실행이 고르는 사유');
+        $this->assertSame('refund:'.$refund->id.':'.$order->options->first()->id, $stockChanges[0][0]->eventKey, '환불 신청서 기반 멱등 키');
 
         $refund->refresh();
         $this->assertSame(RefundStatusEnum::COMPLETED, $refund->refund_status);

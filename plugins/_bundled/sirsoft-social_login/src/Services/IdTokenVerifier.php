@@ -3,6 +3,8 @@
 namespace Plugins\Sirsoft\SocialLogin\Services;
 
 use App\Contracts\Extension\CacheInterface;
+use App\Exceptions\OutboundRedirectBlockedException;
+use App\Support\OutboundRedirectGuard;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use InvalidArgumentException;
@@ -10,6 +12,7 @@ use Plugins\Sirsoft\SocialLogin\Exceptions\ProviderException;
 use Plugins\Sirsoft\SocialLogin\Support\Jwt\JwkToPem;
 use Plugins\Sirsoft\SocialLogin\Support\Jwt\JwtClaims;
 use Plugins\Sirsoft\SocialLogin\Support\Jwt\Rs256Verifier;
+use Plugins\Sirsoft\SocialLogin\Support\OutboundUrl;
 
 /**
  * OIDC id_token 검증.
@@ -91,9 +94,22 @@ class IdTokenVerifier
 
         $keys = $this->cache->get($cacheKey);
         if (! is_array($keys)) {
-            $client = Http::timeout(10)->acceptJson();
+            // 주소가 **제공자 응답의 `jwks_uri`** 에서 오는 경로가 있다 — 저장 검증이 닿지 않으므로
+            // 이 검사가 유일한 방어선이고, 관리자 권한 없이 로그인 흐름만으로 유발된다.
+            // `$verifyTls === false` 는 모의 제공자(이 사이트 자신)뿐이라 그때만 내부 주소를 허용한다.
+            if (! OutboundUrl::isAllowed($jwksUrl, ! $verifyTls)) {
+                throw new ProviderException('jwks_fetch_failed', 'url_not_allowed');
+            }
+
+            $client = Http::timeout(10)->acceptJson()
+                ->withOptions(OutboundRedirectGuard::options(
+                    static fn (string $hop): bool => OutboundUrl::isAllowed($hop, ! $verifyTls),
+                ));
             try {
                 $response = ($verifyTls ? $client : $client->withoutVerifying())->get($jwksUrl);
+            } catch (OutboundRedirectBlockedException $e) {
+                // ConnectionException 보다 앞에서 잡는다 — 뒤에 두면 「연결 실패」로 뭉개진다.
+                throw new ProviderException('jwks_fetch_failed', 'redirect_blocked', null, $e);
             } catch (ConnectionException $e) {
                 // 연결 실패도 제공자 오류로 바꿔 콜백이 시도 기록과 안내 문구로 끝나게 한다.
                 throw new ProviderException('jwks_fetch_failed', 'connection_failed', null, $e);

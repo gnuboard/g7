@@ -826,6 +826,53 @@
                                                                 "text": "{{_local.errors?.public_cache_minutes?.[0] ?? ''}}"
                                                             }
                                                         ]
+                                                    },
+                                                    {
+                                                        "comment": "클릭 중복 판정 시간 — 같은 사람이 이 시간 안에 같은 팝업 링크를 다시 눌러도 한 번으로 센다. 비우면 기본 30분",
+                                                        "id": "field_click_dedupe_minutes",
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Label",
+                                                                "props": {
+                                                                    "className": "g7pp-form-label",
+                                                                    "htmlFor": "popup_click_dedupe_minutes"
+                                                                },
+                                                                "text": "$t:sirsoft-popup.settings.fields.click_dedupe_minutes.label"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Input",
+                                                                "props": {
+                                                                    "type": "number",
+                                                                    "id": "popup_click_dedupe_minutes",
+                                                                    "name": "click_dedupe_minutes",
+                                                                    "min": 1,
+                                                                    "max": 1440,
+                                                                    "className": "g7pp-input gpp:w-32",
+                                                                    "disabled": "{{_computed.isPluginReadOnly}}"
+                                                                }
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "P",
+                                                                "props": {
+                                                                    "className": "g7pp-form-hint"
+                                                                },
+                                                                "text": "$t:sirsoft-popup.settings.fields.click_dedupe_minutes.hint"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "P",
+                                                                "if": "{{_local.errors?.click_dedupe_minutes}}",
+                                                                "props": {
+                                                                    "className": "g7pp-form-error"
+                                                                },
+                                                                "text": "{{_local.errors?.click_dedupe_minutes?.[0] ?? ''}}"
+                                                            }
+                                                        ]
                                                     }
                                                 ]
                                             }

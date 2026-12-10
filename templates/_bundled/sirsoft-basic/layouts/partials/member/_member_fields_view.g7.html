@@ -1,5 +1,5 @@
 <!-- 회원 항목 보기 조각 — 서버가 준 항목 계약을 돌며 라벨과 보기용 값(display_value)을 그린다. 내 정보 보기 화면이 카드마다 부른다.
-     입력 조각(_member_fields)과 같은 방식으로 항목을 받는다: 부르는 화면이 `data-each="memberFieldGroup in …"` 안에 include 하고,
+     입력 조각(_member_fields)과 같은 방식으로 항목을 받는다: 부르는 화면이 `data-each="memberFieldGroup in {{…}}"` 안에 include 하고,
      memberFieldGroup = { key(묶음 이름), fields(항목 계약 배열) }. 값이 없으면 「-」를 보인다.
      여러 줄 글(서명, 자기소개 등)은 라벨 아래에 줄바꿈을 살려 그리고, 파일 항목은 파일 이름 목록(누르면 내려받는다)을 그린다. 그 밖의 항목은 라벨과 값을 한 줄 양 끝에 둔다. -->
 <partial description="회원 항목 보기">

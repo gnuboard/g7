@@ -10,6 +10,7 @@ use App\Exceptions\PackageIntegrityException;
 use App\Extension\Helpers\IntegrationNotices;
 use App\Extension\Layout\LayoutInstallSourceScope;
 use App\Extension\Layout\LayoutSyncSummary;
+use App\Extension\Settings\SettingsSyncSummary;
 use App\Extension\Vendor\VendorMode;
 use App\Helpers\PermissionHelper;
 use App\Http\Controllers\Api\Base\AdminBaseController;
@@ -240,14 +241,17 @@ class ModuleController extends AdminBaseController
 
             // cascade 1단계: 사용자가 선택한 의존 확장 사전 설치 (실패 시 abort)
             // 관리자 창 '고급 설정'의 레이아웃 설치 소스 — 이 요청 동안만 설정을 덮고 끝나면 되돌린다(CLI --layout-source 와 같은 자리).
+            // 의존·연동·본체가 각자 작업 잠금을 잡았다 놓으며 캐시를 다시 구웠다 — 요청 전체에서 캐시마다 한 번만 굽는다.
             $module = LayoutInstallSourceScope::run($request->validated('layout_source'), function () use ($validated, $moduleName, $vendorMode, &$installFailureReason, &$integrationFailures) {
-                $this->installSelectedDependencies($validated['dependencies'] ?? [], $vendorMode, 'module', $moduleName);
+                return $this->withCoalescedCacheRebuilds(function () use ($validated, $moduleName, $vendorMode, &$installFailureReason, &$integrationFailures) {
+                    $this->installSelectedDependencies($validated['dependencies'] ?? [], $vendorMode, 'module', $moduleName);
 
-                // cascade 1.5단계: 고른 선택 연동 확장을 의존 다음·본체 이전에 설치·활성화 (실패해도 본체는 계속, 7.1.4 D9)
-                $integrationFailures = $this->installSelectedIntegrations($validated['integrations'] ?? []);
+                    // cascade 1.5단계: 고른 선택 연동 확장을 의존 다음·본체 이전에 설치·활성화 (실패해도 본체는 계속, 7.1.4 D9)
+                    $integrationFailures = $this->installSelectedIntegrations($validated['integrations'] ?? []);
 
-                // 불완전 설치 복구 재설치(force) — 터미널 install --force 와 같다. 생략하면 false(지금 동작)
-                return $this->moduleService->installModule($moduleName, $vendorMode, (bool) ($validated['force'] ?? false), $installFailureReason);
+                    // 불완전 설치 복구 재설치(force) — 터미널 install --force 와 같다. 생략하면 false(지금 동작)
+                    return $this->moduleService->installModule($moduleName, $vendorMode, (bool) ($validated['force'] ?? false), $installFailureReason);
+                });
             });
 
             if ($module) {
@@ -709,11 +713,16 @@ class ModuleController extends AdminBaseController
             // 레이아웃 처리 결과(D2) — 운영자가 고친 화면이 있으면 성공 문구 뒤에 요약 한 줄, data.layout_sync 에 상세.
             $layoutSync = $result['layout_sync'] ?? null;
             [$messageKey, $messageParams] = LayoutSyncSummary::messageFor($messageKey, $messageParams, $result);
+            // 설정 병합 결과 — 새 판 기본값이 저장된 설정에 반영됐거나 운영자 값과 겹쳤으면 요약 한 줄, data.settings_sync 에 상세.
+            [$messageKey, $messageParams] = SettingsSyncSummary::messageFor($messageKey, $messageParams, $result);
 
             if ($moduleInfo) {
                 $data = (new ModuleResource($moduleInfo))->resolve($request);
                 if ($layoutSync !== null) {
                     $data['layout_sync'] = $layoutSync;
+                }
+                if (is_array($result['settings_sync'] ?? null)) {
+                    $data['settings_sync'] = $result['settings_sync'];
                 }
                 // 7.0 JSON 레이아웃의 깨진 조각 참조를 빈 자리로 등록한 경고
                 $data['layout_warnings'] = $result['layout_warnings'] ?? [];

@@ -65,8 +65,27 @@ trait ReadsBoardLimits
         'view_count_cache_ttl_min' => 60,
         'view_count_cache_ttl_max' => 604800,
 
+        'link_count_min' => 1,
+        'link_count_max' => 5,
+        'link_download_dedupe_minutes_min' => 1,
+        'link_download_dedupe_minutes_max' => 1440,
+
+        'post_template_max' => 20,
+        'comment_lock_count_min' => 0,
+        'comment_lock_count_max' => 1000,
+
         'new_display_hours_min' => 0,
         'new_display_hours_max' => 720,
+        'new_retention_days_min' => 0,
+        'new_retention_days_max' => 3650,
+        'rss_item_count_min' => 1,
+        'rss_item_count_max' => 100,
+        'rss_content_length_min' => 0,
+        'rss_content_length_max' => 5000,
+        'rss_cache_ttl_min' => 0,
+        'rss_cache_ttl_max' => 86400,
+        'rss_feed_limit_total_min' => 1,
+        'rss_feed_limit_total_max' => 200,
 
         'attachment_purge_retention_days_min' => 1,
         'attachment_purge_retention_days_max' => 3650,

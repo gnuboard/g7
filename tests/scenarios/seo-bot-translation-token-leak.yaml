@@ -1,0 +1,76 @@
+feature: 봇 화면 번역 토큰($t:) 누출 — ComponentHtmlMapper 전 방출 지점
+
+description: |
+  봇(SEO) 화면의 컴포넌트 마크업을 만드는 ComponentHtmlMapper 는 값을 내보내기 전에 표현식
+  평가기로 `$t:` 번역 토큰을 해석해야 한다. 평가기를 거치는 지점(노드 text · buildAttributes ·
+  iterate item_content · format 비-dot 치환)과 거치지 않는 지점이 섞여 있어, 같은 레이아웃의
+  같은 종류 값이 어떤 자리에 놓였는지에 따라 봇 화면에만 `$t:키` 원문이 글자로 나갔다
+  (공개 #169 — 12 지점).
+
+  해결 축:
+    - 바인딩 해석 뒤 값 전체에 번역 패스를 1회 돌린다 (React 2단계 패리티)
+    - 설정 패턴의 $t: 는 모드 진입점에서 한 번에 푼다 (사본 정규식 제거)
+    - 면제 3종(raw 바인딩 · JSON 모양 문자열 · 액션 정의 객체)은 유지한다
+
+# axis 의미: 케이스 하나가 한 방출 지점·한 판정을 잠근다. 누출 지점·소스 계약·대조·패리티는 서로
+# 조합이 성립하지 않는 배타 케이스라 축을 곱하지 않고 case 축 하나로 둔다.
+axes:
+  case:
+    # 누출 12건 (수정 전 red)
+    - all_props_scalar_prop
+    - nested_props_recursion
+    - field_pattern_prop_value
+    - field_content_mixed_pattern
+    - iterate_item_attrs_no_evaluator
+    - iterate_string_item
+    - field_iterate_item_content
+    - field_iterate_string_item
+    - switch_case_value
+    - format_mode_dot_notation
+    - defer_prefix_regex_copy
+    - nullable_fields_evaluator_state
+    # 「의심」 재현 판정에서 재현돼 함께 닫은 지점 (S1)
+    - format_mode_seo_vars_fallback
+    # 편집기 저장 실측에서 발견 — 번역 인자의 단일 중괄호 자리표시(`{p0}`) 미치환 (수정 전 red)
+    - single_brace_param_in_node_text
+    - single_brace_param_mixed_forms
+    # 인자 값 안의 자리표시는 다시 치환하지 않는다 (React engine-v1.80.1 패리티 — 수정 전에는 {p0} 자체가 안 채워져 red)
+    - param_value_not_reinterpreted
+    # 전수 소스 계약
+    - text_emission_point_census
+    - defer_prefix_in_every_regex_copy
+    # 정상 대조 (수정 전·후 모두 green)
+    - control_literal_field_content
+    - control_binding_field_content
+    - control_translation_param
+    - control_node_text
+    - control_build_attributes
+    - control_iterate_item_content
+    - control_format_plain_key
+    - control_switch_in_attribute
+    # React 패리티 / 과잉수정 방지
+    - parity_bare_prop_translated
+    - parity_action_params_raw
+    - parity_raw_prefix_exempt
+
+effects:
+  - bot_html_resolves_translation_tokens_in_all_props
+  - bot_html_resolves_translation_tokens_in_nested_props
+  - bot_html_resolves_translation_tokens_in_field_patterns
+  - bot_html_resolves_translation_tokens_in_mixed_field_content
+  - bot_html_resolves_translation_tokens_in_iterate_item_attrs
+  - bot_html_resolves_translation_tokens_in_iterate_string_items
+  - bot_html_resolves_translation_tokens_in_field_iterate_items
+  - bot_html_resolves_translation_tokens_in_switch_values
+  - bot_html_resolves_translation_tokens_in_format_dot_notation
+  - bot_html_resolves_translation_tokens_in_format_seo_vars
+  - bot_html_fills_single_brace_translation_params
+  - bot_html_accepts_defer_prefix_in_every_regex_copy
+  - bot_html_translation_never_depends_on_nullable_state
+  - every_text_emission_point_resolves_translation_tokens
+  - translated_surfaces_keep_previous_behavior
+  - raw_prefix_results_stay_untranslated
+  - action_params_keep_raw_translation_tokens
+
+test_files:
+  - tests/Unit/Seo/ComponentHtmlMapperTranslationLeakTest.php

@@ -27,6 +27,49 @@ _`getSettingsSchema()` 선언이 없습니다._
 동기화)·반응 유형 목록(DB 행)처럼 설정 파일에 두지 않는 항목은 「관리자 화면 전용」으로 거부됩니다.
 `settingsSaveRequestClass()` 를 지우거나 다른 FormRequest 로 바꾸면 터미널 경로의 검증도 함께 바뀝니다.
 
+### 글 링크·첨부 표시 (게시판 설정, 1.3.2)
+
+게시판 수정 › 게시글 탭의 설정 4개입니다(`boards` 컬럼). 새 게시판의 처음 값은 게시판 환경설정 › 게시판 기본 설정
+(`basic_defaults.*`)에서 정하고, 일괄 적용 창으로 여러 게시판에 한 번에 줄 수 있습니다(`use_link`·`link_count` 는 게시글 구역,
+나머지 둘은 첨부 구역). 기존 게시판은 모두 꺼진 채로 업데이트됩니다.
+
+| 키 | 기본값 | 의미 |
+|---|---|---|
+| `use_link` | `false` | 글쓰기에 링크 칸을 둔다. 입력할 수 있는 사람은 권한 「링크 입력」(`posts.write-link`)으로 정한다 |
+| `link_count` | `2` | 글 하나에 넣을 수 있는 링크 수(`limits.link_count_min`~`max` = 1~5) |
+| `show_download_count` | `false` | 글 보기의 첨부 옆에 받은 횟수를 보인다(관리자 글 상세는 늘 보인다) |
+| `use_file_description` | `false` | 첨부마다 한 줄 설명(최대 255자)을 쓸 수 있다 |
+
+- **링크 주소**는 `http`·`https` 절대 주소만 받습니다(최대 2048자). 스킴 없이 적으면 저장 전에 `https://` 를 붙이고, 공백·역슬래시가
+  든 주소는 거부합니다. 표시 이름(최대 100자)이 비면 주소를 보입니다. 표시 이름도 비밀글 게이트를 따릅니다.
+- **링크 개수를 줄여도** 기존 글의 링크는 지우지 않습니다 — 글 보기는 저장된 링크를 모두 보이고, 글 수정 칸 수와 서버 검증 상한은
+  `max(게시판 개수, 그 글에 저장된 개수)` 입니다.
+- **권한 없는 사람이 보낸 링크**는 거부(422)하지 않고 무시해, 운영자가 넣어 둔 링크가 글쓴이의 수정으로 사라지지 않게 합니다.
+  관리자 글쓰기는 게시판 링크가 켜져 있으면 늘 입력할 수 있습니다. 첨부 업로드 권한이 없는 사람은 첨부 설명도 바꿀 수 없습니다.
+- **클릭 수**는 화면의 링크를 누를 때 집계 API 가 셉니다. 링크는 실제 주소의 새 탭 링크(`rel="noopener noreferrer nofollow ugc"`)라
+  마우스를 올리면 주소가 보이고 복사·공유해도 깨지지 않습니다. 휠 클릭·우클릭 「새 탭에서 열기」·주소 복사는 세지 않습니다(알려진 한계).
+- **다운로드 수**는 사용자 화면에서 받을 때만, 응답이 200 또는 304 일 때 셉니다. 관리자 화면 내려받기·본문 이미지 미리보기·썸네일은 세지 않습니다.
+- 클릭·다운로드 모두 봇·검색엔진용 화면 렌더·검수 런타임 요청과 게이트(읽기 권한·삭제·블라인드·비밀글)를 통과하지 못한 요청은 세지 않습니다.
+- 설정을 꺼도 저장된 링크·설명·횟수는 지우지 않습니다. 꺼진 게시판의 응답에는 그 값이 실리지 않습니다(링크 `[]`, 설명 `null`,
+  사용자 응답의 다운로드 수 `null`).
+
+### 링크 클릭·다운로드 중복 방지 시간 (`spam_security.link_download_dedupe_minutes`, 1.3.2)
+
+게시판 환경설정 › 스팸·보안 탭의 값입니다. 기본 30분, 1~1440분. 같은 사람이 같은 링크나 첨부를 이 시간 안에 다시 눌러도 한 번만 셉니다.
+사람은 회원이면 회원 ID, 비회원이면 IP·브라우저 정보·앱 키로 만든 해시로 가리고, 이 값은 캐시에만 두고 저장하지 않습니다.
+조회수 기준(`spam_security.view_count_cache_ttl`, 초)과는 따로입니다.
+
+### 그누보드5 게시판 여분값(bo_1~10)은 어디로 가나
+
+그누보드7 게시판에는 스킨이 읽던 자유 값(`bo_1_subj~bo_10_subj`·`bo_1~bo_10`)을 두지 않습니다. 쓰임에 따라 아래 자리를 씁니다.
+
+| 그누보드5 쓰임 | 그누보드7 자리 | 읽는 법 |
+|---|---|---|
+| 게시판마다 다른 화면 문구·배치(스킨이 읽던 값) | 게시판 설명(`description`, 다국어) 또는 게시판 유형(관리자 › 게시판 유형) + 그 유형의 레이아웃 조각 | `{{post.data.board.description}}`, 유형별 레이아웃 |
+| 사이트 공통 값 | 템플릿 설정 | `{{_global.templateSettings?.섹션?.키}}` ([템플릿 설정](../../../../docs/extension/template-settings.md)) |
+| 개발자 코드가 읽던 값 | `config/custom.php`(업데이트가 덮지 않는 예약 자리) | `config('custom.키')` ([개발자 커스텀 개발](../../../../docs/custom-development.md)) |
+| 글마다 받던 값(`wr_1~10`) | 아직 대체 기능이 없습니다 — 게시판 추가 입력 항목으로 다룰 예정입니다 | - |
+
 ### 개인정보 보유기간 (`privacy_retention`)
 
 모듈 환경설정의 「개인정보 보유기간」 탭(`?tab=privacy_retention`, 저장 `_tab=privacy_retention`)이 저장하는
@@ -93,6 +136,7 @@ _`getSettingsSchema()` 선언이 없습니다._
 | `dashboard` | 게시판 대시보드 | `view` | - |
 | `reports` | 게시판 신고 관리 | `view`, `manage` | - |
 | `scraps` | 게시글 스크랩 관리 | `view`, `manage` | `scrap` |
+| `new` | 새글 모음 관리 | `view`, `manage` | - |
 | `reactions` | 게시글 반응 관리 | `view`, `manage` | `reaction` |
 <!-- @generated:permissions END -->
 
@@ -131,6 +175,11 @@ _`getSettingsSchema()` 선언이 없습니다._
 생성 시 그 게시판의 관리자·스텝 역할이 자동 주입됩니다. 기존 설치본은 1.2.0 업그레이드 스텝이 기존
 게시판의 권한 행과 저장된 기본 권한 설정(`basic_defaults.default_board_permissions`)을 함께 채웁니다
 — 설정이 통째로 저장되는 구조라 기본값 병합만으로는 새 키가 들어가지 않기 때문입니다.
+
+`posts.write-link`(링크 입력, 1.3.2)도 같은 모양의 필드 설정 권한입니다 — 게시판 「링크 사용」이 켜졌을 때 글에 링크를 넣을 수 있는 사람을
+가립니다. 판정은 `ChecksBoardPermission::canWriteLink()`(게시판 관리 권한 또는 이 권한)이고 폼 메타의 `user_abilities.can_write_link` 가
+같은 결과를 내려 줍니다. 기본값은 `admin`·`user` 이고(비회원은 스팸 경로라 운영자가 직접 줄 때만) 게시판 생성 시 그 게시판의 관리자·스텝
+역할이 자동 주입됩니다. 기존 설치본은 1.3.2 업그레이드 스텝이 저장된 기본 권한 설정과 기존 게시판의 권한 행을 함께 채웁니다.
 <!-- @intent END -->
 
 ## 메뉴
@@ -138,7 +187,7 @@ _`getSettingsSchema()` 선언이 없습니다._
 <!-- @generated:menus START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 구분 | slug | 이름 | URL | 하위 |
 |---|---|---|---|---|
-| 관리자 | `sirsoft-board` | 게시판 관리 | - | 5개 |
+| 관리자 | `sirsoft-board` | 게시판 관리 | - | 6개 |
 <!-- @generated:menus END -->
 
 <!-- @intent START -->
@@ -154,6 +203,7 @@ _`getSettingsSchema()` 선언이 없습니다._
 | 종류 | 파일 | URL prefix |
 |---|---|---|
 | `api` | `src/routes/api.php` | `/api/modules/sirsoft-board/...` |
+| `web` | `src/routes/web.php` | `/modules/sirsoft-board/...` |
 
 확장 라우트는 **활성 상태인 확장의 것만** 등록됩니다. 라우트 정의를 바꾸면 라우트 캐시 재생성이 필요합니다.
 <!-- @generated:routes END -->
@@ -190,7 +240,7 @@ board 의 라우트가 20개 안팎으로 한 파일에서 관리 가능한 규�
 | `sirsoft-ecommerce` | 모듈 | `*` |
 | `sirsoft-hero_section` | 플러그인 | `>=1.3.0` |
 | `sirsoft-message_bizppurio` | 플러그인 | `*` |
-| `sirsoft-basic` | 템플릿 | `>=1.2.1` |
+| `sirsoft-basic` | 템플릿 | `>=1.3.2` |
 <!-- @generated:dependencies END -->
 
 <!-- @intent START -->
@@ -209,3 +259,35 @@ board 를 자기 도메인으로 대체할 뿐 board API 계약에 실제로 묶
 모듈을 끄면 범위가 사라져 그 범위의 기록을 서버가 거부하고 엔진은 건너뜁니다. 고친 설정 값은 보존됩니다.
 이 범위를 쓰는 검색창 연결(검색 이동 앞 `<record-search-keyword scope="sirsoft-board.posts" …/>` 또는 `G7Core.useSearchHistory('sirsoft-board.posts')`)은 템플릿 몫입니다.
 형식 규칙: 코어 문서 「플러그인 개발 — 최근 검색어 범위(search_scopes)」.
+
+### 게시판 설정 소항목 (1.3.2)
+
+| 키 | 기본값 | 뜻 |
+| --- | --- | --- |
+| `comment_lock_modify_count` | `0` | 댓글이 이 수에 이르면 글쓴이가 글을 수정하지 못한다(0 = 제한 없음). 첨부 추가·본문 이미지 추가에도 같은 임계값이 걸린다 |
+| `comment_lock_delete_count` | `0` | 댓글이 이 수에 이르면 글쓴이가 글을 삭제하지 못한다(0 = 제한 없음) |
+| `reply_order` | `oldest` | 형제 답변의 정렬 방향. `newest` 면 원글 바로 아래에 최근 답변이 온다 |
+| `use_list_view` | `false` | 글 보기 맨 아래(댓글 뒤)에 같은 게시판 목록을 한 쪽 건수만큼 보인다 |
+| `use_signature` | `false` | 회원 글의 본문 아래에 작성자 서명을 보인다(회원 항목 `signature` 가 상위) |
+| `content_tail` | `null` | 목록 맨 아래(쪽 번호 밑)에 보일 안내 글자(다국어) |
+| `use_ip_view` | `false` | 일반 사용자에게도 작성 IP 일부를 보인다 |
+| `ip_view_mask_octets` | `2` | 가릴 자리 수(1~3 — 코어 `IpAddress::mask()` 의 상한) |
+| `ip_view_targets` | `["post","reply","comment"]` | IP 를 보일 자리 |
+| `use_search` | `true` | 사이트 통합검색에 이 게시판 글을 포함한다 |
+| `allow_post_template_choice` | `false` | 회원이 글을 쓸 때 양식을 골라 부를 수 있다(운영자는 늘 가능) |
+
+세 가지가 범위를 좁힙니다.
+
+- **댓글 수 잠금**은 관리 권한자(`admin.manage`·사용자 `manager`)에게 걸리지 않습니다. 세는 값은 비정규화 컬럼
+  `board_posts.comments_count` 라 추가 쿼리가 없고, 소프트 삭제된 댓글만 빠진 「살아 있는 댓글 전부」(대댓글·블라인드 댓글 포함)와 같습니다.
+  판정은 `PostModifyGate` 한 자리에 있어 수정·삭제·첨부 추가·본문 이미지 추가·첨부 삭제·첨부 순서 변경 여섯 경로가 함께 덮이고,
+  관리자 경로의 「본인 글」 분기도 같은 판정을 씁니다. **관리자 글 목록의 일괄 삭제는 이 잠금을 받지 않습니다** — 일괄 처리 세 라우트가
+  `admin.manage` 를 요구해 도달하는 운영자가 모두 면제 대상이고, 단건으로는 지워지는 글이 일괄에서만 건너뛰면 규칙이 어긋납니다.
+- **IP 표시**는 관리 권한자에게는 늘 원본입니다. 가리는 일은 코어 `IpAddress::mask()` 가 하고, 모듈은 그 결과의 `0` 자리를 `*` 로 바꿔
+  「가려졌다」가 눈에 보이게만 합니다(`203.0.113.45` 는 뒤 두 자리가 0 으로 가려진 뒤 `203.0.*.*` 로 보입니다). 판정은 `BoardIpView` 한 자리를 `PostResource`·`CommentResource` 가 함께
+  씁니다 — 종전에는 글과 댓글에 따로 있어 한쪽만 고치면 다른 쪽이 조용히 어긋났습니다. 처리 이력(`action_logs`)의 IP 는 종전처럼
+  응답에서 빠집니다(마스킹도 넣지 않습니다).
+- **통합검색 제외**는 `BoardService::getActiveBoardsForSearch()`(결과용)와 `getActiveBoardsListForFilter()`(검색 화면의 게시판 드롭다운)
+  **두 메서드**에서 거릅니다. 저장소 `BoardRepository::getActiveBoardsList()` 는 건드리지 않습니다 — 그 메서드는 공개 프로필의 작성글
+  목록과 공유되므로, 거기에 조건을 넣으면 통합검색과 무관한 화면이 조용히 바뀝니다. 게시판 안 검색·최근글·인기글 위젯·사이트맵은
+  이 값과 무관하게 동작합니다.

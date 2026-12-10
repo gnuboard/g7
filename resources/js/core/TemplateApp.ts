@@ -51,6 +51,8 @@ import {
     suffixed,
     withBasePrefix,
 } from './support/assetUrl';
+import { templateSettingsOwnerFromLayout } from './support/templateSettingsLayout';
+import { loadTemplateSettingsLanguage } from './support/templateSettingsLang';
 import { fetchStaticFirst } from './support/fetchStaticFirst';
 import { resolveUsableLocale } from './support/localeTag';
 import {
@@ -1155,7 +1157,7 @@ export class TemplateApp {
             // bundleUrls 부재 시 개별 로딩 폴백 (회귀 안전)
             if (!bundleUrls) {
                 await this.loadExtensionAssetsIndividually();
-                await moduleAssetLoader.loadTemplateSettingsBundles();
+                // 설정 화면 묶음은 부팅 때 싣지 않는다 — 그 화면에 들어갈 때 그 템플릿 것만 싣는다(공개 #167).
                 await moduleAssetLoader.loadExtensionCssOverrides();
                 await moduleAssetLoader.loadCustomAssets();
 
@@ -1166,9 +1168,13 @@ export class TemplateApp {
             await moduleAssetLoader.loadBundle('module', bundleUrls.moduleJs, bundleUrls.moduleCss);
             await moduleAssetLoader.loadBundle('plugin', bundleUrls.pluginJs, bundleUrls.pluginCss);
 
-            // 템플릿이 공급한 설정 화면 부품 묶음 — 관리자 화면만 서버가 목록을 싣는다(engine-v1.94.0)
-            await moduleAssetLoader.loadTemplateSettingsBundles();
-
+            // 템플릿이 공급한 설정 화면 부품 묶음은 **여기서 싣지 않는다** (공개 #167).
+            //
+            // 종전에는 설치된 전 템플릿(꺼진 것 포함)의 묶음을 부팅 때 한꺼번에 실어, 관리자 화면 어디서나
+            // 다른 템플릿의 `settings.css` 가 함께 실렸다. 그 CSS 의 범위 제한 없는 Tailwind 유틸리티가
+            // 활성 관리자 템플릿의 반응형 변형 규칙을 이겼다. 이제는 설정 화면 레이아웃으로 이동할 때
+            // `handleRouteChange()` 가 **그 템플릿 것만** 싣는다.
+            //
             // 템플릿의 확장 CSS 덮기 파일은 확장 번들 뒤에 붙인다 — 같은 특이도의 확장 규칙을
             // 나중에 와서 덮는다(engine-v1.94.0). 운영자 자산보다는 앞이다.
             await moduleAssetLoader.loadExtensionCssOverrides();
@@ -1415,6 +1421,19 @@ export class TemplateApp {
         try {
             logger.log('Route changed:', route, 'requestId:', routeChangeId);
 
+            // 설정 화면 CSS 적용 범위는 **아래 두 throw 보다 먼저** 바꾼다 (공개 #167).
+            //
+            // `LayoutLoader` 미초기화·`route.layout` 부재는 catch 로 떨어져 `showRouteError()` 가 새 오류
+            // 화면을 그린다. 그 길이 토글 뒤에 있으면 앞 화면(설정 화면)의 CSS 가 켜진 채 그 화면에 남는다.
+            // 레이아웃 이름이 없으면 소유자는 어차피 `null` 이라 여기서 불러도 판정이 같다.
+            // (@since engine-v1.99.5)
+            const settingsOwner = templateSettingsOwnerFromLayout(route.layout);
+
+            // 지금 보는 설정 화면의 주인이 아닌 설정 CSS 는 **끈다**. 적재를 지연시켜도 한 번 실은 `<link>` 는
+            // 문서에 남으므로, 가두기가 적용되지 않은 제3자 템플릿의 설정 화면을 한 번 열면 그 뒤 관리자 화면이
+            // 계속 덮인다(실측 2026-12-01). 번들 템플릿은 가둬져 있어 무해하지만 같은 규칙으로 다룬다.
+            getModuleAssetLoader().applyTemplateSettingsCssScope(settingsOwner);
+
             if (!this.layoutLoader) {
                 throw new Error('LayoutLoader is not initialized');
             }
@@ -1428,6 +1447,41 @@ export class TemplateApp {
                 throw new Error('Route layout is not defined');
             }
 
+            // 1-1. 템플릿 설정 화면이면 **그 템플릿** 부품 묶음을 싣는다 (공개 #167).
+            //
+            // 종전에는 설치된 전 템플릿의 묶음을 부팅 때 전부 실어, 다른 템플릿의 `settings.css` 가
+            // 관리자 화면 전체의 반응형 유틸리티를 덮었다. 이제 이 화면에 들어올 때 하나만 싣는다.
+            //
+            // 레이아웃을 받는 동안 **함께** 받고 렌더 전에 기다린다 — 부품 등록이 끝난 뒤 그려야
+            // 설정 화면이 빈 화면으로 한 번 깜빡이지 않는다. 적재 함수는 실패해도 reject 하지 않고
+            // 기존 자산 실패 안내(「다시 시도」)를 띄우므로, 묶음이 없는 템플릿이어도 화면 전환은 끝난다.
+            //
+            // 적재 함수는 스스로 실패를 삼키지만, 여기서도 한 번 더 받아 둔다 — 그 약속이 reject 하면
+            // 이 화면 처리 전체가 오류 화면으로 떨어져 「설정 화면 하나가 관리자 화면을 멈춘다」가 된다.
+            //
+            // 문구도 **같은 시점에** 받는다 — 그 템플릿 설정 문구는 공개 다국어 응답에서 빠졌고(꺼진 템플릿의 존재와
+            // 문구가 무인증으로 나갔다), 이제 관리자 인증 경로로 그 템플릿 것만 받아 `{소유}.{묶음}` 으로 등록한다.
+            const settingsBundleReady = settingsOwner !== null
+                ? Promise.all([
+                    getModuleAssetLoader().loadTemplateSettingsBundle(settingsOwner),
+                    loadTemplateSettingsLanguage(settingsOwner, this.config.templateId, this.config.locale),
+                ]).then(() => {
+                    // 방금 실은 장도 이 화면의 것으로 켠다 — 적재가 끝난 뒤에야 `<link>` 가 생긴다.
+                    //
+                    // **더 새 이동에 밀렸으면 건드리지 않는다.** 밀린 처리가 늦게 끝나면서 적용 범위를 자기
+                    // 주인으로 되돌리면, 이미 새 화면을 그린 뒤에 앞 화면 CSS 가 켜지고 새 화면 CSS 가 꺼진다.
+                    //
+                    // 세대 비교만으로는 모자라다 — 「경로 없음」·「인증 확인 불가」 화면은 세대를 올리지 않아
+                    // (`handleRouteChange` 가 아니다) 뒤로 가기로 없는 주소에 닿는 사이 이 약속이 끝나면
+                    // 비교가 그대로 통과한다. 그래서 적용 범위의 주인이 그대로인지도 로더가 함께 본다.
+                    if (routeChangeId === this.currentRouteChangeId) {
+                        getModuleAssetLoader().reapplyTemplateSettingsCssScope(settingsOwner);
+                    }
+                }).catch((error) => {
+                    logger.warn('Template settings bundle load rejected:', error);
+                })
+                : null;
+
             // 시스템 레이아웃: __preview__ 는 프리뷰 API 엔드포인트로 매핑
             let layoutPath = route.layout;
             const isPreviewMode = layoutPath === '__preview__';
@@ -1439,6 +1493,10 @@ export class TemplateApp {
                 this.config.templateId,
                 layoutPath
             );
+
+            if (settingsBundleReady !== null) {
+                await settingsBundleReady;
+            }
 
             // 새 요청이 들어왔으면 현재 요청 무시
             if (routeChangeId !== this.currentRouteChangeId) {
@@ -2520,6 +2578,18 @@ export class TemplateApp {
             if (routeChangeId === this.currentRouteChangeId) {
                 this.routeChangeInFlight = false;
                 transitionManager.setPending(false);
+
+                // **이 길의 오류 화면도 설정 CSS 를 끈 채 받는다** (공개 #167).
+                //
+                // 위에서 적용 범위를 「들어가려는 화면의 주인」으로 켠 뒤 레이아웃·데이터 단계가 throw 하면,
+                // 지금 그려지는 것은 그 설정 화면이 아니라 오류 화면이다. 끄지 않으면 가두기가 적용되지 않은
+                // 제3자 템플릿의 설정 CSS 가 그 오류 화면의 배치를 덮는다. 또 `showRouteError()` 는 화면 전환
+                // 세대를 올리지 않으므로, 끄지 않은 채로는 늦게 끝난 적재의 재적용(위 `settingsBundleReady`)이
+                // 세대·주인 비교를 모두 통과해 **오류 화면 위에 다시 켠다**.
+                //
+                // 밀린 처리에서는 건드리지 않는다 — 더 새 이동이 이미 자기 주인을 선언했고, 여기서 끄면
+                // 그 새 화면의 설정 CSS 를 대신 꺼 버린다. 그래서 세대 비교 안에 둔다.
+                getModuleAssetLoader().applyTemplateSettingsCssScope(null);
             }
             this.showRouteError(error as Error);
         } finally {
@@ -4151,6 +4221,13 @@ export class TemplateApp {
             this.hideTransitionOverlay();
         }
 
+        // 설정 화면에서 없는 주소로 온 경우 — 그 템플릿 설정 CSS 를 끈다. 라우터는 `routeChange` 와 `routeNotFound` 를
+        // **배타적으로** 발행하므로(`Router.executeNavigation()` 의 `if (!matchResult) { emit('routeNotFound'); return; }`)
+        // 이 길로 온 이동은 `handleRouteChange()` 의 적용 범위 전환을 한 번도 거치지 않는다. 걷지 않으면 가두기가
+        // 적용되지 않은 제3자 템플릿의 설정 CSS 가 켜진 채 오류 화면을 덮는다 — 공개 #167 과 같은 기전이다.
+        // (@since engine-v1.99.5)
+        getModuleAssetLoader().applyTemplateSettingsCssScope(null);
+
         try {
             // ErrorPageHandler를 통해 404 에러 페이지 렌더링 시도
             if (this.errorPageHandler) {
@@ -4220,6 +4297,10 @@ export class TemplateApp {
             this.earlySpinnerVisible = false;
             this.hideTransitionOverlay();
         }
+
+        // 경로 없음과 같다 — 설정 화면에서 이 길로 온 이동도 적용 범위 전환을 거치지 않으므로 그 템플릿 설정 CSS 를 끈다.
+        // (@since engine-v1.99.5)
+        getModuleAssetLoader().applyTemplateSettingsCssScope(null);
 
         this.showRouteError(
             new TemplateEngineError('AUTH_CHECK_UNAVAILABLE', ErrorDisplay.text('core.errors.api_request_failed'), {

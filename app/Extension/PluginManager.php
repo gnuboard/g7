@@ -60,6 +60,8 @@ use App\Extension\Layout\DTO\LayoutSyncEntry;
 use App\Extension\Layout\LayoutRowSynchronizer;
 use App\Extension\Layout\LayoutSyncOptions;
 use App\Extension\Layout\LayoutSyncReport;
+use App\Extension\Settings\ExtensionSettingsDeclaration;
+use App\Extension\Settings\ExtensionSettingsSynchronizer;
 use App\Extension\Support\ComputedSettingKeys;
 use App\Extension\Support\ExtensionRemoteStorageCleanup;
 use App\Extension\Support\LifecycleWarnings;
@@ -87,6 +89,7 @@ use App\Providers\CoreServiceProvider;
 use App\Services\DriverRegistryService;
 use App\Services\Layout\LayoutDeletionService;
 use App\Services\LayoutExtensionService;
+use App\Services\PluginSettingsService;
 use App\Support\AssetUrl;
 use App\Support\ExtensionStoragePath;
 use App\Support\LocalizedValue;
@@ -408,7 +411,7 @@ class PluginManager implements PluginManagerInterface
     {
         $stale = [];
         foreach (array_keys($this->plugins) as $identifier) {
-            $class = "Plugins\\".$this->convertDirectoryToNamespace((string) $identifier)."\\Plugin";
+            $class = 'Plugins\\'.$this->convertDirectoryToNamespace((string) $identifier).'\\Plugin';
             $path = $this->pluginsPath.DIRECTORY_SEPARATOR.$identifier.DIRECTORY_SEPARATOR.'plugin.php';
             if (! $this->usedDeclarationIsCurrent($class, $path)) {
                 $stale[] = (string) $identifier;
@@ -729,6 +732,18 @@ class PluginManager implements PluginManagerInterface
             // Phase 4: 기본 설정 파일 생성
             $onProgress?->__invoke('settings', __('extensions.progress.settings_init'));
             $this->initializePluginSettings($plugin);
+
+            // 이 판의 설정 기본값을 3자 병합 기준으로 남긴다 — 다음 업데이트가 "새 판이 더한 항목" 과 "운영자가 지운 항목" 을
+            // 가른다. 실패해도 설치는 계속한다(다음 업데이트가 백업에서 기준을 뜬다). 설정 서비스를 거치지 않고 설치 중인 인스턴스로
+            // 선언을 바로 읽는다 — 서비스는 매니저 조회로 인스턴스를 다시 찾는데, 기본값 출처는 같은 선언 파일이다.
+            try {
+                $settingsDeclaration = ExtensionSettingsDeclaration::read($plugin);
+                if ($settingsDeclaration !== null) {
+                    app(ExtensionSettingsSynchronizer::class)->snapshotOnInstall('plugins', $plugin->getIdentifier(), $settingsDeclaration['defaults']);
+                }
+            } catch (\Throwable $e) {
+                Log::warning('플러그인 설정 기준 스냅샷 생성 실패', ['plugin' => $plugin->getIdentifier(), 'error' => $e->getMessage()]);
+            }
 
             // Phase 4.5: Composer 의존성 설치 (외부 패키지가 있는 경우에만)
             // 위에서 resolver 가 vendor/ 를 구성했으면 스킵 — 남는 것은 resolver 가 실패했거나
@@ -1435,9 +1450,12 @@ class PluginManager implements PluginManagerInterface
 
                 // 플러그인 설정 디렉토리 삭제 (deleteData 옵션이 true인 경우)
                 if ($deleteData) {
+                    // 플러그인 설정·저장소 폴더 삭제 전후 훅 — 「데이터도 삭제」 제거에서만 난다(설치 실패 롤백은 내지 않는다, 7.2.2)
+                    HookManager::doAction('core.plugin_settings.before_delete_directory', $plugin->getIdentifier());
                     // 원격 디스크의 플러그인 폴더 삭제 — 실패는 수명주기 경고로 남기고 제거를 계속한다
                     ExtensionRemoteStorageCleanup::purge($plugin, 'plugin', $remoteDisks);
                     $this->deletePluginSettingsDirectory($plugin);
+                    HookManager::doAction('core.plugin_settings.after_delete_directory', $plugin->getIdentifier());
                     // Composer vendor 디렉토리 및 composer.lock 삭제
                     $this->deleteVendorDirectory('plugins', $plugin->getIdentifier());
                 }
@@ -1578,7 +1596,7 @@ class PluginManager implements PluginManagerInterface
                     'description' => $this->getLocalizedValue($plugin->getDescription(), $locale),
                     'dependencies' => $this->enrichDependencies($plugin->getDependencies()),
                     'integrations' => $this->enrichIntegrations($plugin->getIntegrationConstraints()),
-                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
                     'public_api' => $plugin->getPublicApi(),
                     'requires_core' => $plugin->getRequiredCoreVersion(),
                     'status' => 'uninstalled',
@@ -1604,7 +1622,7 @@ class PluginManager implements PluginManagerInterface
                     'description' => $this->getLocalizedValue($metadata['description'] ?? '', $locale),
                     'dependencies' => $this->enrichDependencies($metadata['dependencies'] ?? []),
                     'integrations' => $this->enrichIntegrations($metadata['integrations'] ?? []),
-                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
                     'public_api' => PublicApiManifest::normalize($metadata['public_api'] ?? null, 'Plugins\\'.ExtensionManager::directoryToNamespace($identifier)),
                     'requires_core' => $metadata['g7_version'] ?? null,
                     'status' => 'uninstalled',
@@ -1630,7 +1648,7 @@ class PluginManager implements PluginManagerInterface
                     'description' => $this->getLocalizedValue($metadata['description'] ?? '', $locale),
                     'dependencies' => $this->enrichDependencies($metadata['dependencies'] ?? []),
                     'integrations' => $this->enrichIntegrations($metadata['integrations'] ?? []),
-                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
                     'public_api' => PublicApiManifest::normalize($metadata['public_api'] ?? null, 'Plugins\\'.ExtensionManager::directoryToNamespace($identifier)),
                     'requires_core' => $metadata['g7_version'] ?? null,
                     'status' => 'uninstalled',
@@ -1708,7 +1726,7 @@ class PluginManager implements PluginManagerInterface
                     'description' => $this->getLocalizedValue($descriptionJson, $locale),
                     'dependencies' => $this->enrichDependencies($plugin->getDependencies()),
                     'integrations' => $this->enrichIntegrations($plugin->getIntegrationConstraints()),
-                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+                    // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
                     'public_api' => $plugin->getPublicApi(),
                     'requires_core' => $plugin->getRequiredCoreVersion(),
                     'status' => $record->status,
@@ -1810,7 +1828,7 @@ class PluginManager implements PluginManagerInterface
             'requires_core' => $plugin->getRequiredCoreVersion(),
             'dependencies' => $this->enrichDependencies($plugin->getDependencies()),
             'integrations' => $this->enrichIntegrations($plugin->getIntegrationConstraints()),
-            // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+            // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
             'public_api' => $plugin->getPublicApi(),
             // 선언은 {name, description, categories} 계층이지만 상세 창은 분류 배열을 그린다 —
             // 모듈 정보(ModuleManager::getModuleInfo)와 같은 모양으로 categories 만 내보낸다.
@@ -1873,7 +1891,7 @@ class PluginManager implements PluginManagerInterface
                 'requires_core' => $plugin->getRequiredCoreVersion(),
                 'dependencies' => $this->enrichDependencies($plugin->getDependencies()),
                 'integrations' => $this->enrichIntegrations($plugin->getIntegrationConstraints()),
-                // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+                // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
                 'public_api' => $plugin->getPublicApi(),
                 'permissions' => $plugin->getPermissions()['categories'] ?? [],
                 'roles' => $plugin->getRoles(),
@@ -1945,7 +1963,7 @@ class PluginManager implements PluginManagerInterface
             'requires_core' => $metadata['g7_version'] ?? null,
             'dependencies' => $this->enrichDependencies($metadata['dependencies'] ?? []),
             'integrations' => $this->enrichIntegrations($metadata['integrations'] ?? []),
-            // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸 
+            // 다른 확장에 공개하는 PHP 표면 — 확장 상세 「공개 API」 칸
             'public_api' => PublicApiManifest::normalize($metadata['public_api'] ?? null, 'Plugins\\'.ExtensionManager::directoryToNamespace($metadata['identifier'] ?? $pluginName)),
             'permissions' => $metadata['permissions']['categories'] ?? $metadata['permissions'] ?? [],
             'roles' => $metadata['roles'] ?? [],
@@ -4405,7 +4423,7 @@ class PluginManager implements PluginManagerInterface
                 }
 
                 // DB에만 있고 파일에 없는 레이아웃 — 이전 판 파일 목록에 있던 이름만 삭제 후보, 운영자 수정본은 keep 에서 남긴다.
-                $existingLayouts = $this->layoutRepository->getByTemplateIdWithFilter($template->id, 'plugin', $identifier);
+                $existingLayouts = $this->layoutRepository->streamByTemplateIdWithFilter($template->id, 'plugin', $identifier);
 
                 foreach ($existingLayouts as $layout) {
                     if (in_array($layout->name, $typeLayoutNames, true)) {
@@ -4983,7 +5001,7 @@ class PluginManager implements PluginManagerInterface
             throw new \RuntimeException(__('plugins.errors.invalid_github_url', ['plugin' => $plugin->getIdentifier()]));
         }
 
-        if (! preg_match('#github\.com[/:]([^/]+)/([^/\.]+)#', $githubUrl)) {
+        if (! GithubHelper::isGithubRepoUrl($githubUrl)) {
             throw new \RuntimeException(__('plugins.errors.invalid_github_url', ['plugin' => $plugin->getIdentifier()]));
         }
 
@@ -5118,8 +5136,8 @@ class PluginManager implements PluginManagerInterface
     {
         // 레이아웃 + 이 플러그인의 확장 조각 수정본을 한 목록으로 (§5.9 — 종전 API 목록에는 조각이 없었다)
         return $this->buildModifiedLayoutsReport(
-            $this->layoutRepository->getBySourceIdentifier($identifier, LayoutSourceType::Plugin),
-            $this->layoutExtensionRepository->getBySource(LayoutSourceType::Plugin, $identifier)
+            $this->layoutRepository->streamBySourceIdentifier($identifier, LayoutSourceType::Plugin),
+            $this->layoutExtensionRepository->streamBySource(LayoutSourceType::Plugin, $identifier)
         );
     }
 
@@ -5281,7 +5299,7 @@ class PluginManager implements PluginManagerInterface
         // 다운그레이드 차단 — fromVersion > toVersion 인 경우 force=false 면 차단.
         // force=true 는 의도적 다운그레이드 (장애 롤백 등) 허용. lang pack/모듈과 일관.
         if ($fromVersion && version_compare($toVersion, $fromVersion, '<') && ! $force) {
-            // 받아 둔 ZIP 소스 임시 디렉토리 — 이 차단은 바깥 try 앞이라 그 catch 의 정리를 지나지 않는다 
+            // 받아 둔 ZIP 소스 임시 디렉토리 — 이 차단은 바깥 try 앞이라 그 catch 의 정리를 지나지 않는다
             if ($zipTempDir && File::isDirectory($zipTempDir)) {
                 File::deleteDirectory($zipTempDir);
             }
@@ -5303,6 +5321,7 @@ class PluginManager implements PluginManagerInterface
 
         $backupPath = null;
         $layoutSync = null;
+        $settingsSync = null;
         $layoutWarnings = [];
         $recordedColumns = [];
         $filesRestored = false;
@@ -5531,6 +5550,16 @@ class PluginManager implements PluginManagerInterface
                 $this->layoutSynchronizer()->stashBaseForInactiveUpdate($backupPath, 'plugins', $identifier);
             }
 
+            // 9.5. 설정 병합 — 새 판 기본값을 운영자가 저장한 설정에 3자 병합한다(기준은 스냅샷, 없으면 이 백업의 이전 판
+            // 기본값). 업그레이드 스텝이 설정 파일을 옮긴 뒤, 백업을 지우기 전에 돈다. 레이아웃 전략·활성 여부와 무관하고
+            // 실패해도 업데이트는 계속한다.
+            try {
+                $settingsSync = app(PluginSettingsService::class)->refreshAfterPackageChange($identifier, $backupPath);
+            } catch (\Throwable $e) {
+                Log::error('플러그인 업데이트 뒤 설정 병합 실패', ['plugin' => $identifier, 'error' => $e->getMessage()]);
+                LifecycleWarnings::current()->add('settings_refresh', $identifier, $e->getMessage());
+            }
+
             // 10. 백업 삭제 + 캐시 삭제
             $onProgress?->__invoke('cleanup', __('extensions.progress.cleanup'));
             ExtensionBackupHelper::deleteBackup($backupPath);
@@ -5603,6 +5632,7 @@ class PluginManager implements PluginManagerInterface
                 // 이번 실행의 레이아웃 설치 소스 — 활동 로그 리스너가 큐로 돌아도 실행 당시 값을 기록하게 결과에 싣는다.
                 'layout_source' => self::normalizeLayoutInstallSource(config('template.layout_markup.install_source')),
                 'layout_sync' => $layoutSync,
+                'settings_sync' => $settingsSync,
                 'layout_warnings' => $layoutWarnings,
                 'warnings' => LifecycleWarnings::current()->all(),
                 'dependency_warnings' => $dependencyWarnings,

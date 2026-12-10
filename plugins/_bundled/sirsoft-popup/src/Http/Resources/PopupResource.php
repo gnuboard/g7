@@ -56,6 +56,8 @@ class PopupResource extends BaseApiResource
         return [
             ...$this->baseFields(),
             'thumbnail' => $this->image($request, $this->resource->relationLoaded('pcImage') ? $this->pcImage : null),
+            // 목록 성과 — 목록 조회가 붙인 값. 노출 0 이면 ctr null
+            'metrics' => $this->resource->getAttribute('metrics') ?? ['impressions' => 0, 'clicks' => 0, 'ctr' => null],
             ...$this->resourceMeta($request),
         ];
     }

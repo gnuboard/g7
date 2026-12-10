@@ -1,15 +1,15 @@
 {
     "schema_version": "1.0",
-    "generated_at": "2026-11-27T00:00:24+00:00",
+    "generated_at": "2026-12-10T00:43:20+00:00",
     "generator": "g7 vendor-bundle:build",
     "target": "module:sirsoft-ecommerce",
-    "composer_json_sha256": "f61e9611334b1ef98049d622c04c2ea9992647a788e0ead271e4bfb2dab5b233",
-    "composer_lock_sha256": "0f47769e66721ad71227da7508ce44a90ca812b0c5242da537b55e13f0693b7d",
-    "zip_sha256": "82185c9c04804a22d37b0bd38fe808b0cc15cb4f579abe42d51c80639c87c16d",
+    "composer_json_sha256": "85908269f3c23b21738436036f5c88062d2fcc4cf124615cabed0f9f5ed1eeb6",
+    "composer_lock_sha256": "563a4d9f95bc8898f2d966c0afa284a4d4b1acb34474d241ee241f9a600aed9a",
+    "zip_sha256": "7dcf483c676d35e1236a6be4a3ca1a6a5e4d1b5ec10c202b4d9796b233016e3a",
     "zip_size": 435650,
     "package_count": 1,
     "php_requirement": "^8.2",
-    "g7_version": "7.2.1",
+    "g7_version": "7.2.2",
     "packages": [
         {
             "name": "ezyang/htmlpurifier",

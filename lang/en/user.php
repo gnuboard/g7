@@ -132,6 +132,7 @@ return [
 
     // Validation messages
     'validation' => [
+        'email_change_not_allowed' => 'Your email cannot be changed from the profile edit.',
         'page_integer' => 'Page number must be an integer.',
         'page_min' => 'Page number must be at least 1.',
         'per_page_integer' => 'Items per page must be an integer.',
@@ -154,6 +155,7 @@ return [
         'nickname_forbidden_word' => 'The nickname contains a word that is not allowed: :word',
         'nickname_duplicate' => 'This nickname is already in use.',
         'nickname_change_interval' => 'You can change your nickname once every :days days. You can change it again after :date.',
+        'profile_visibility_change_interval' => 'You can change your profile visibility after :date.',
         'email_required' => 'Email is required.',
         'email_invalid' => 'Invalid email format.',
         'email_unique' => 'Email is already in use.',
@@ -183,7 +185,7 @@ return [
         'avatar_required' => 'Please select a profile image.',
         'avatar_image' => 'Profile image must be an image file.',
         'avatar_mimes' => 'Profile image must be JPG, PNG, GIF, or WEBP format.',
-        'avatar_max' => 'Profile image must not exceed 2MB.',
+        'avatar_max' => 'Profile image must not exceed :size.',
         'zipcode_max' => 'Zipcode must not exceed 10 characters.',
         'address_max' => 'Address must not exceed 255 characters.',
         'address_detail_max' => 'Address detail must not exceed 255 characters.',

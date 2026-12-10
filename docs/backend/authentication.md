@@ -31,7 +31,7 @@
 11. [세션 무효화 3단계](#세션-무효화-3단계)
 12. [완전한 로그아웃 구현 예시](#완전한-로그아웃-구현-예시)
 13. [안티 패턴](#안티-패턴)
-14. [운영 설정 (2단계 인증·IP 접근 제한·비밀번호 정책)](#운영-설정-2단계-인증ip-접근-제한비밀번호-정책)
+14. [운영 설정 (2단계 인증·IP 접근 제한·비밀번호 정책)](#운영-설정-2단계-인증ip-접근-제한비밀번호-정책) (회원가입 통제 7.2.2 포함)
 
 ---
 
@@ -158,7 +158,7 @@ Route::post('logout', ...)->middleware('start.api.session');
 | --- | --- | --- |
 | 로그인 인계 | 본인 확인을 마친 회원을 로그인시킨다 | 위 「외부 인증 로그인 · 로그인 인계」(사용자·관리자, 브라우저 묶기) |
 | 비밀번호 인증 정책 `core.auth.password_auth_decision` | 회사 계정 회원의 비밀번호 로그인·재설정·설정을 막는다 | 식별자만으로 1차 판정(계정 잠금 판정·비밀번호 확인 전 — 막힌 시도는 실패 횟수에 들지 않는다), 비밀번호가 맞은 뒤 회원 기준 2차 판정(그 전에 세션을 닫는다). 막히면 로그인 **403**·재설정 **422** `errors.code = auth.password_auth_disabled` + `errors.method_label`·`errors.redirect_url`(같은 내용이 `data` 에도). 재설정 요청이 회원 기준으로 막히면 계정 열거를 막으려고 일반 성공 응답 + 액션 `core.auth.password_reset_blocked`. 허용 판정에 `requireTwoFactor` 를 주면 사이트 설정과 무관하게 2단계 인증을 탄다(수단이 없으면 422 `auth.two_factor_means_required`). 막힌 회원은 비밀번호 만료 요구에서도 빠진다. 비밀번호 설정 판정(`PasswordAuthPolicyService::decideSetPassword()` — 본인 `set_password`, 관리자가 남의 비밀번호를 정하면 `admin_set_password`)은 회원 응답에도 미리 실린다(마이페이지 `can_set_password`·`password_set_blocked_message`, 관리자 회원 상세 `password_status.can_set`·`set_blocked_message`) — 화면이 칸 대신 안내를 보인다 |
-| 외부 자격 증명 검증자 `ExternalCredentialVerifierInterface` | 로그인 폼의 아이디·비밀번호를 사이트 밖(디렉터리 등)에서 검증한다 | 필터 `core.auth.registered_credential_verifiers` 로 등록. `login()` 맨 앞에서 등록 순서대로 `match()` → 잠긴 회원이면 `verify()` 를 부르지 않고 423 → `ExternalCredentialResult::authenticated()` 면 `loginVerifiedUser()` / `rejected($reasonKey, $countsAsFailure)` 면 비밀번호 실패와 같은 401(실패 횟수는 `countsAsFailure` 일 때, 비밀번호 없는 회원도 센다) / `stepRequired($path)` 면 409 `errors.code = auth.external_step_required` + `errors.redirect_url`(동의·연결 확인 화면). 일치하는 검증자가 없으면 비밀번호 경로. 아이디를 받는 검증자가 있으면 로그인 요청의 `email` 칸이 이메일 형식을 강제하지 않고, 화면에는 `appConfig.auth.login_identifier.{user,admin} = email_or_username` 으로 알린다 |
+| 외부 자격 증명 검증자 `ExternalCredentialVerifierInterface` | 로그인 폼의 아이디·비밀번호를 사이트 밖(디렉터리 등)에서 검증한다 | 필터 `core.auth.registered_credential_verifiers` 로 등록(격리되지 않는 훅 — 등록 리스너가 던지면 로그인 수단 조회가 함께 실패한다. 로그인 수단이 조용히 사라지는 것보다 명확한 실패가 낫다, [리스너 실패 계약](../extension/hooks.md#리스너-실패-계약--격리와-비격리)). `login()` 맨 앞에서 등록 순서대로 `match()` → 잠긴 회원이면 `verify()` 를 부르지 않고 423 → `ExternalCredentialResult::authenticated()` 면 `loginVerifiedUser()` / `rejected($reasonKey, $countsAsFailure)` 면 비밀번호 실패와 같은 401(실패 횟수는 `countsAsFailure` 일 때, 비밀번호 없는 회원도 센다) / `stepRequired($path)` 면 409 `errors.code = auth.external_step_required` + `errors.redirect_url`(동의·연결 확인 화면). 일치하는 검증자가 없으면 비밀번호 경로. 아이디를 받는 검증자가 있으면 로그인 요청의 `email` 칸이 이메일 형식을 강제하지 않고, 화면에는 `appConfig.auth.login_identifier.{user,admin} = email_or_username` 으로 알린다 |
 | 진입 판정 `core.auth.login_discovery` | 이메일 칸을 벗어날 때 「이 주소는 회사 계정으로」 안내 | `POST /api/auth/login/discover`·`/api/auth/admin/login/discover` `{identifier}` → `{method: password\|external, label, redirect_url}`. 회원 유무와 상관없이 같은 모양이 나가야 한다(식별자 모양으로만 판정) |
 | 자동 이동 `core.auth.login_auto_redirect` | 로그인 화면에 오면 바로 회사 계정 로그인으로 | `appConfig.auth.auto_redirect.{user,admin}`. 화면은 `?local=1`(비상 계정 진입로)·`login_handoff`·`sso_error`·`sso_pending`·`sso_link` 쿼리가 있으면 이동하지 않는다(오류로 돌아온 화면이 다시 떠나면 무한 왕복) |
 | 로그아웃 이동 `core.auth.logout_redirect_url` | 로그아웃 뒤 IdP 로그아웃 등으로 보낸다 | 두 로그아웃 API 의 `data.redirect_url`(같은 출처 경로만, 토큰 삭제 전에 계산). 엔진은 그 경로로, 없으면 로그인 화면으로 |
@@ -562,11 +562,14 @@ $hashedToken = hash('sha256', $bearerToken); // 잘못됨
 
 ### 관리자 IP 접근 제한
 
-`security.ip_restriction_enabled`(마스터 토글) · `admin_allowed_ips`(관리자 영역 허용 IP·CIDR) · `ip_restriction_rules`(경로별 규칙, 사용 중인 첫 매칭 규칙 하나만 적용).
+`security.ip_restriction_enabled`(마스터 토글) · `admin_allowed_ips`(관리자 영역 허용 IP·CIDR) · `blocked_ips`(접근 차단 IP, 7.2.2) · `ip_restriction_rules`(경로별 규칙, 사용 중인 첫 매칭 규칙 하나만 적용). 목록 항목은 IP·CIDR·IPv4 뒤쪽 와일드카드(`10.1.2.*`, 7.2.2)다.
 
 - 관리자 영역은 관리자 화면·코어 관리자 API·관리자 로그인 API·확장 관리자 API 다. 허용 범위 밖이면 접속 IP 를 보여 주는 403 을 받고 활동 로그에 남는다.
 - 결제 승인·입금 통보·웹훅·본인인증 콜백처럼 외부 서버가 보내는 요청은 경로 규칙에 걸리지 않는다. 확장은 `core.security.ip_restriction_exempt_paths` 필터 훅으로 자기 수신 경로를 더한다. 관리자 영역은 어떤 예외 경로로도 빠지지 않는다.
-- 저장하는 관리자 자신이 막히는 설정은 저장되지 않는다. 그래도 잠겼으면 서버에서 끈다 — 목록·규칙은 남는다.
+- **차단이 허용보다 먼저다(7.2.2).** `blocked_ips` 에 맞으면 관리자 허용 IP·규칙 IP 에 함께 들어 있어도 막는다. 외부 콜백 경로는 차단 목록에서도 빠진다. 막힌 화면은 「접근이 차단되었습니다」, 기록 `security.ip_blocked` 의 축은 `blocked` 다. 차단 목록도 마스터 토글을 따르므로 아래 `--disable` 하나로 함께 풀린다.
+- 차단이 닿지 않는 곳 — 웹소켓 서버(Reverb)에 브라우저가 직접 붙는 연결과 웹서버가 바로 내주는 정적 파일은 Laravel 을 거치지 않아 막을 수 없다. 채널 구독 인증(`/broadcasting/auth`)은 막히므로 개인 채널 구독은 되지 않는다. 설치 화면(`public/install`)도 Laravel 밖이지만 설치가 끝나면 잠긴다.
+- 프록시 뒤에서 신뢰 프록시를 적지 않으면 모든 방문자가 프록시 주소 하나로 보이고, 그 주소를 차단 목록에 넣으면 **전원이 막힌다** — 접근 제한 카드의 프록시 경고를 먼저 해결한다.
+- 저장하는 관리자 자신이 막히는 설정(허용 목록 밖, 설정 화면을 막는 규칙, 현재 IP 가 걸리는 차단 목록)은 저장되지 않는다. 그래도 잠겼으면 서버에서 끈다 — 목록·규칙은 남는다.
 
 ```bash
 php artisan security:ip-restriction            # 상태 보기 (--status 와 같음)
@@ -575,6 +578,16 @@ php artisan security:ip-restriction --disable  # IP 접근 제한 끄기 (관리
 
 - 판정 IP 는 신뢰 프록시 해석 뒤의 값이다 — 리버스 프록시 뒤에서 `TRUSTED_PROXIES` 를 적지 않으면 모든 방문자가 프록시 주소 하나로 보인다([reverse-proxy.md](reverse-proxy.md)).
 - 판정 순서·키 형식: [api/settings.md 「IP 접근 제한」](api/settings.md#ip-접근-제한-security-탭) · 미들웨어 위치: [middleware.md](middleware.md)
+
+### 회원가입 통제 (7.2.2)
+
+환경설정 > 보안 > 회원가입 카드. 설정을 쓰지 않으면(기본값) 종전과 같다.
+
+- **가입 금지 메일 도메인** (`security.registration_blocked_email_domains`) — 적은 도메인과 그 하위 도메인의 메일로는 가입하지 못한다. 판정은 `App\Services\EmailDomainPolicyService` 한 곳이며, 공개 가입·관리자 회원 추가·관리자의 메일 변경은 요청 규칙 `App\Rules\AllowedEmailDomain` 이, 요청을 거치지 않는 가입(소셜 로그인·SSO 자동 생성·사전 등록·SCIM)은 `AuthService::register()` 가 같은 판정으로 막는다. 외부 인증 확장은 자기 거절 사유로 먼저 판정하는 것이 좋다(사용자에게 맞는 안내). 이미 그 도메인으로 가입한 회원은 그대로이고 메일을 바꾸지 않는 수정은 막지 않는다. `.invalid` 로 끝나는 도메인(소셜·SSO 의 자리표시 메일)은 저장할 수 없다.
+- **가입 시 추가로 줄 역할** (`security.registration_extra_role`) — 새 회원은 언제나 `user` 를 받고 고른 역할을 함께 받는다. 후보는 관리자 권한이 하나도 없는 활성 역할이고(`App\Services\RegistrationRoleResolver`), 고른 역할이 후보에서 빠지면 `user` 만 받는다. 관리자가 역할을 고르지 않고 회원을 추가해도 같고, 이 역할은 권한 상한 검사(`PermissionEscalationGuard`)에서 `user` 처럼 면제된다. 게시판 등 확장이 기본 권한을 `user` 역할 식별자에 묶어 두었다면 그 권한은 추가 역할과 무관하게 그대로 적용된다 — 추가 역할은 권한을 **더할** 때 쓴다.
+- **실시간 중복 확인** — 가입·정보 수정 화면이 칸을 벗어날 때 `POST /api/auth/availability` 를 부른다([api/auth.md](api/auth.md#post-apiauthavailability)). 같은 IP 분당 허용 수는 `security.register_check_rate_limit_per_minute`(기본 30).
+- **휴대폰 중복 금지** — 회원 항목 「휴대폰」 편집 창의 「중복 금지」([api/field-sets.md](api/field-sets.md)).
+- **본인 API 메일 변경 불가** — `PUT /api/me`·`PUT /api/user/profile` 은 현재 메일과 다른 메일을 422 로 거부한다. 관리자 API 는 바꿀 수 있다.
 
 ### 비밀번호 정책
 

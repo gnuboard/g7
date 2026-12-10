@@ -5,16 +5,17 @@
 ## 레이아웃
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 61개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 69개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
-| `admin` | 61개 |
+| `admin` | 69개 |
 
 | 레이아웃 | 그룹 | 종류 | extends |
 |---|---|---|---|
 | `admin_board_form` | `admin` | 화면 | `_admin_base` |
 | `admin_board_index` | `admin` | 화면 | `_admin_base` |
+| `admin_board_new_index` | `admin` | 화면 | `_admin_base` |
 | `admin_board_post_detail` | `admin` | 화면 | `_admin_base` |
 | `admin_board_post_form` | `admin` | 화면 | `_admin_base` |
 | `admin_board_posts_index` | `admin` | 화면 | `_admin_base` |
@@ -23,14 +24,21 @@
 | `admin_board_reports_index` | `admin` | 화면 | `_admin_base` |
 | `admin_board_scraps_index` | `admin` | 화면 | `_admin_base` |
 | `admin_board_settings` | `admin` | 화면 | `_admin_base` |
+| `_board_new_rss` | `admin` | partial | - |
 | `_board_type_manage_modal` | `admin` | partial | - |
 | `_content_media_policy` | `admin` | partial | - |
 | `_guest_author_field_add_modal` | `admin` | partial | - |
+| `_modal_board_thumbnail_purge` | `admin` | partial | - |
+| `_post_template_delete_modal` | `admin` | partial | - |
+| `_post_template_modal` | `admin` | partial | - |
 | `_tab_basic` | `admin` | partial | - |
 | `_tab_list` | `admin` | partial | - |
 | `_tab_notification` | `admin` | partial | - |
 | `_tab_permissions` | `admin` | partial | - |
 | `_tab_post` | `admin` | partial | - |
+| `_tab_post_templates` | `admin` | partial | - |
+| `_modal_bulk_delete` | `admin` | partial | - |
+| `_partial_filter` | `admin` | partial | - |
 | `_comment` | `admin` | partial | - |
 | `_comments` | `admin` | partial | - |
 | `_post_card_content` | `admin` | partial | - |
@@ -139,30 +147,46 @@ partial 파일이므로 한쪽만 고치면 다른 화면은 그대로입니다 
 
 화면 폭에 따라 배치가 바뀌는 곳은 Tailwind 반응형 접두(`board:md:…` 등) 대신 엔진 `<responsive on="…">` 구간으로 씁니다. 기본 클래스 일부만 바뀌는 구간은 `class-merge` 로 바뀐 클래스만 적습니다(코어 7.2.1 이상) — 예를 들어 좁은 화면에서 폭만 채우는 칸은 `<responsive on="portable" class-merge="board:w-full"/>` 한 줄입니다. 구간 `class` 는 className 을 통째로 바꾸므로, `class` 를 쓰는 구간에는 그 폭에서 살아 있는 클래스를 모두 적습니다. 기본 클래스를 지우기만 하는 구간, `board:bg-white` 처럼 단계 숫자가 없는 색을 바꾸는 구간, 구성이 기본과 전혀 다른 구간은 `class` 를 씁니다(코어 `docs/frontend/responsive-layout.md` 「바뀐 클래스만 덧붙이기」).
 
+글 링크·첨부 설명·다운로드 수(1.3.2)의 관리자 화면 자리는 다음과 같습니다. 게시판 수정 › 게시글 탭(`_tab_post`)의 「링크 사용」·「링크 개수」와
+파일 업로드 묶음 안의 「다운로드 횟수 표시」·「파일 설명 사용」, 게시판 기본 설정의 같은 항목(`_tab_board_settings_post`·`_tab_board_settings_attachment`),
+스팸·보안 탭(`_tab_spam_security`)의 중복 방지 시간, 일괄 적용 창(`_bulk_apply_modal`)의 구역 표입니다. 관리자 글쓰기(`admin_board_post_form/_form_fields`)는
+링크 칸 수를 `max(게시판 개수, 저장된 개수)` 로 그리고, 첨부(`_attachments`)는 업로더 계약 `ui.description` 과 `enableDescription` 으로 설명 칸을 켭니다.
+저장 본문의 `attachment_descriptions` 는 업로드 신호 결과의 `allFiles[i].description` 으로 만듭니다. 관리자 글 상세(`_post_card_content`)는 링크 목록(클릭 수)과
+첨부 설명·다운로드 수를 보입니다. 회원이 쓴 본문을 그리는 관리자 자리(`_post_card_content`·`_reply_card_content`·글쓰기 `_parent_post`·신고 상세
+`_card_report_info`)의 `HtmlContent` 에는 `:ugcLinks="true"` 를 줍니다 — 작성자가 적은 rel 을 믿지 않고 외부 링크에 `nofollow ugc` 를 답니다.
+방문자 화면(글쓰기 링크 칸, 글 보기 링크 목록 조각 `partials/board/show/_post_links`)은 이 모듈이 아니라 사용자 템플릿에 있습니다.
+
 폭 미디어를 품은 의미 클래스 사본(`board-grid-3col-responsive`·`board-grid-2col-responsive`·`board-page-title`·`board-admin-page-content-responsive`·`board-filter-label`·`board-page-header-fullbleed` 등)과 모듈 CSS 의 폭 규칙 클래스(`board-category-select`)도 쓰지 않습니다. 이 사본들의 정의는 사이트에서 직접 고친 레이아웃의 호환을 위해 폭 부분까지 폐지 예정으로 남아 있고 다음 출시 이후 제거됩니다 — 새 레이아웃은 쓰지 않습니다. 같은 값을 접두 유틸과 `responsive` 구간으로 적습니다 — 예를 들어 넓은 화면에서 3열이 되는 입력 줄은 `class="board:grid board:grid-cols-1 board:gap-4 board:items-start"` 에 `<responsive on="1024-" class="board:grid board:grid-cols-3 board:gap-4 board:items-start"/>` 를 둡니다. 알림 상자 다음 칸 여백처럼 그 클래스에 기대던 형제 규칙은 그 자리에 여백 유틸(`board:mb-4` 등)을 직접 줍니다.
 <!-- @intent END -->
 
 ## 액션 핸들러
 
 <!-- @generated:handlers START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-핸들러 1개 (정의: `resources/js/handlers/index.ts`).
+핸들러 2개 (정의: `resources/js/handlers/index.ts`).
 
 | 핸들러 | 레이아웃에서 부르는 이름 |
 |---|---|
+| `copyToClipboard` | `sirsoft-board.copyToClipboard` |
 | `downloadAttachment` | `sirsoft-board.downloadAttachment` |
 <!-- @generated:handlers END -->
 
 <!-- @intent START -->
-하나뿐입니다 — 관리자 게시글 상세의 게시글·답변 첨부 카드가 부르는 `sirsoft-board.downloadAttachment`.
+둘뿐입니다 — 관리자 게시글 상세의 첨부 카드가 부르는 `sirsoft-board.downloadAttachment` 와,
+게시판 수정 화면의 읽기 전용 「피드 주소」 칸이 부르는 `sirsoft-board.copyToClipboard`.
 나머지 관리자 화면은 코어 빌트인 핸들러(`apiCall`/`navigate`/`setState` 등)만으로 구성됩니다 —
 게시판 CRUD·신고 처리·설정 저장은 결국 REST 호출 + 표준 폼 상태 관리라 전용 핸들러가 필요 없었습니다.
 
-이 핸들러를 모듈이 직접 두는 이유는 둘입니다. 첨부 내려받기 주소는 비회원도 열 수 있는 라우트라
-`<a href>` 로 열면 로그인 토큰이 실리지 않아 요청이 비회원으로 처리되므로(활동 이력의 행위자가 비고
-내려받기 권한도 비회원 기준), 코어 ApiClient 로 blob 을 받아야 합니다. 그런데 코어에는 내려받기
-핸들러가 없고, 같은 이름의 핸들러를 관리자 템플릿(`sirsoft-admin_basic`)이 등록해 두었지만 이 화면은
+둘 다 모듈이 직접 둡니다. 첨부 내려받기 주소는 비회원도 열 수 있는 라우트라 `<a href>` 로 열면
+로그인 토큰이 실리지 않아 요청이 비회원으로 처리되므로(활동 이력의 행위자가 비고 내려받기 권한도
+비회원 기준), 코어 ApiClient 로 blob 을 받아야 합니다. 그런데 코어에는 내려받기 핸들러도 클립보드
+핸들러도 없고, 같은 이름의 핸들러를 관리자 템플릿(`sirsoft-admin_basic`)이 등록해 두었지만 이 화면은
 **어느 관리자 템플릿으로 그려지든** 같게 동작해야 하므로 특정 템플릿의 핸들러에 기대지 않습니다.
-핸들러는 실패하면 예외를 던지고, 안내 문구는 레이아웃의 `onError` 가 띄웁니다.
+
+두 핸들러는 실패를 알리는 방식이 다릅니다. 내려받기는 예외를 던지고 레이아웃의 `onError` 가 받습니다.
+복사는 **false 를 돌려줍니다** — `navigator.clipboard` 는 보안 컨텍스트(HTTPS·localhost)에서만 쓸 수
+있어 사내망 http 로 여는 관리자에서는 화면 밖 textarea + `execCommand('copy')` 폴백으로 내려가고, 그
+폴백마저 막히는 환경이 있기 때문입니다. 레이아웃은 그 반환값으로 성공·실패 안내를 가릅니다 — 늘 성공
+안내를 띄우면 운영자가 빈 클립보드를 붙여넣고 리더에는 아무 피드도 등록되지 않습니다.
 
 새 관리자 화면을 추가할 때도 먼저 빌트인 핸들러 조합으로 가능한지 확인하고, 부족할 때만
 `resources/js/handlers/` 에 더합니다. 핸들러를 더하거나 고치면 셋이 함께 움직입니다 —
@@ -224,3 +248,34 @@ JS 번들 `dist/js/module.iife.js` 는 액션 핸들러만 담은 경량 IIFE �
 화면에서 앱 초기화 때 싣습니다. `dependencies: []` 는 다른 확장의 전역·핸들러에 기대지 않는다는
 뜻이라 순서에 민감하지 않습니다.
 <!-- @intent END -->
+
+### 게시판 설정 소항목 조각 (1.3.2)
+
+관리자(모듈 소유 레이아웃)
+
+- `resources/layouts/admin/partials/admin_board_form/_tab_post_templates.g7.html` — 게시판 수정 「양식」 탭. 표·추가 버튼·회원 고르기 토글.
+  새 게시판 등록 중(`_local.form.slug` 없음)에는 표 대신 「게시판을 먼저 저장하세요」 안내를 그린다 — 양식은 `board_id` 가 있어야 만든다.
+- `resources/layouts/admin/partials/admin_board_form/_post_template_modal.g7.html` — 추가·수정 창 한 벌. `_global.postTemplateEdit.id` 가 있으면 수정(PUT),
+  없으면 추가(POST)다(창을 두 벌로 갈지 않는다).
+- `resources/layouts/admin/partials/admin_board_form/_post_template_delete_modal.g7.html` — 삭제 확인 창. 지울 양식 이름을 보여 준다.
+- 데이터소스 `postTemplates` 는 **수정 모드에서만** 받는다(`if="{{!!route?.slug}}"`) — 새 게시판은 slug 가 없어 주소가 서지 않는다. slug 는 라우트 인자이므로 질의(`$query.board_slug`)에서 읽으면 수정 화면에서도 비어 있다.
+  저장·삭제 뒤에는 `refetch-data-source` 로 표를 다시 읽는다.
+- 새 칸은 「기본」 탭(하단 내용·서명·IP 세 칸·검색), 「글」 탭(답변 순서·댓글 수 잠금 둘), 「목록」 탭(아래 목록)에 나뉘어 있다.
+  IP 표시 토글이 꺼지면 자리 수 셀렉트와 대상 체크박스는 함께 잠긴다 — 꺼진 기능의 세부 값을 고치게 두면 저장해도 화면이 바뀌지 않는다.
+
+사용자(템플릿 `sirsoft-basic`)
+
+- `templates/_bundled/sirsoft-basic/layouts/partials/board/show/_sibling_list.g7.html` — 글 보기 아래 목록. 목록 화면의 유형별 렌더러를 재사용하지 않는다(갤러리·카드 격자가
+  글 아래에 끼면 보기 흐름이 깨진다). 번호·제목·작성자·날짜 네 칸 고정이라 세 유형 모두에서 같은 모양이고, 현재 글은 굵게 +
+  `aria-current="page"` 다. 좁은 화면에서는 작성자를 접어 세 칸으로 줄인다.
+- `templates/_bundled/sirsoft-basic/layouts/partials/board/form/_post_form.g7.html` 안의 확인 줄(`post_template_replace_confirm_row`) — 본문에 쓴 글자가 있는데
+  양식을 바꿀 때만 뜬다. 고른 양식은 `_local.pendingTemplateId` 에 들고 있다가 「바꾸기」에서 쓴다. **별도 조각·창이 아니다** —
+  `<modal src>` 등록부에 올린 창은 화면의 `_local` 을 보지 못해 고른 값도 본문도 읽거나 바꿀 수 없다. 관리자 글쓰기
+  (`resources/layouts/admin/partials/admin_board_post_form/_form_fields.g7.html` 의 `admin_post_template_replace_row`)도 같은 꼴이다.
+- 데이터소스 `siblingPosts`(`templates/_bundled/sirsoft-basic/layouts/board/show.g7.html`)는 `use_list_view` 를 켠 게시판에서만 받고, 질의 인자를 목록 화면과 같게 URL 에서
+  받아 들어왔을 때의 쪽·검색어·분류를 이어받는다. 한 쪽 건수는 글 응답의 게시판 묶음에 실린 `per_page` 를 쓴다.
+  **스스로 부르지 않는다**(`:auto_fetch="false"`) — 데이터소스 `if` 는 마운트 때 한 번 `route`·`query`·`_global` 만 보고
+  평가되므로(`DataSourceManager::filterByCondition`) 다른 데이터소스 값으로는 참이 될 수 없다. 그래서 `post` 의 `<success>`
+  에서 `use_list_view` 를 보고 `refetch-data-source` 로 부른다(선례: 마이페이지 클레임 상세의 `order` 체인).
+- 서명·IP·하단 내용은 **서버가 보일지 말지를 정하고** 화면은 값의 유무만 본다(`data-if="{{!!…}}"`) — 화면이 조건을 다시 판정하면
+  서버와 어긋날 수 있다.

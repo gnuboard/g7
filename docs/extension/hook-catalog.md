@@ -9,7 +9,7 @@
 
 ## 목차
 
-- [코어](#코어) (746)
+- [코어](#코어) (757)
 - [기본 제공 확장](#기본-제공-확장) (19)
 - [사용 중단](#사용-중단)
 - [이름을 조립하는 발화처](#이름을-조립하는-발화처)
@@ -48,10 +48,14 @@
 | `core.analytics.diagnostics_validation_rules` | filter | 2 |  |
 | `core.analytics.exclusion_rules` | filter | 2 |  |
 | `core.analytics.extension_purged` | action | 1 |  |
+| `core.analytics.filter_search_keyword` | filter | 3 |  |
+| `core.analytics.labels_deleted` | action | 1 |  |
 | `core.analytics.ledger_limit_exceeded` | action | 1 |  |
 | `core.analytics.opt_out_changed` | action | 1 |  |
 | `core.analytics.opt_out_validation_rules` | filter | 2 |  |
 | `core.analytics.period_validation_rules` | filter | 2 |  |
+| `core.analytics.ping_validation_rules` | filter | 2 |  |
+| `core.analytics.popular_search_validation_rules` | filter | 2 |  |
 | `core.analytics.privacy_mode_changed` | action | 1 |  |
 | `core.analytics.purge_all` | filter | 1 |  |
 | `core.analytics.purge_validation_rules` | filter | 2 |  |
@@ -61,6 +65,7 @@
 | `core.analytics.registered_dimensions` | filter | 1 |  |
 | `core.analytics.registered_exclusion_reasons` | filter | 1 |  |
 | `core.analytics.registered_goals` | filter | 1 |  |
+| `core.analytics.report_label_delete_validation_rules` | filter | 2 |  |
 | `core.analytics.report_validation_rules` | filter | 2 |  |
 | `core.analytics.resolve_dimensions` | filter | 2 |  |
 | `core.analytics.row_series_validation_rules` | filter | 2 |  |
@@ -104,6 +109,7 @@
 | `core.auth.after_register` | action | 2 |  |
 | `core.auth.after_register_activated` | action | 1 |  |
 | `core.auth.after_reset_password_request` | action | 2 |  |
+| `core.auth.availability_validation_rules` | filter | 2 |  |
 | `core.auth.before_logout` | action | 1 |  |
 | `core.auth.before_register` | action | 2 |  |
 | `core.auth.before_reset_password` | action | 1 |  |
@@ -343,6 +349,7 @@
 | `core.layout_resolver.before_resolve` | action | 2 |  |
 | `core.layout_version.list_validation_rules` | filter | 2 |  |
 | `core.mail.after_send` | action | 1 |  |
+| `core.mail.filter_unsubscribe_url` | filter | 4 |  |
 | `core.mail.send_failed` | action | 1 |  |
 | `core.mail.send_skipped` | action | 1 |  |
 | `core.member_field.info_validation_rules` | filter | 2 |  |
@@ -634,6 +641,7 @@
 | `core.settings.test_outbound_proxy_validation_rules` | filter | 2 |  |
 | `core.settings.test_trusted_proxy_validation_rules` | filter | 2 |  |
 | `core.settings.update_validation_rules` | filter | 2 |  |
+| `core.shell.filter_head_tags` | filter | 2 |  |
 | `core.storage.filter_url` | filter | 2 |  |
 | `core.template.activate_validation_rules` | filter | 2 |  |
 | `core.template.deactivate_validation_rules` | filter | 2 |  |
@@ -694,7 +702,8 @@
 | `core.thumbnail.after_pregenerate` | action | 3 |  |
 | `core.thumbnail.after_purge` | action | 1 |  |
 | `core.thumbnail.before_pregenerate` | action | 3 |  |
-| `core.thumbnail.before_purge` | action | 2 |  |
+| `core.thumbnail.before_purge` | action | 4 |  |
+| `core.thumbnail.estimate_validation_rules` | filter | 2 |  |
 | `core.thumbnail.filter_animated_original` | filter | 4 |  |
 | `core.thumbnail.filter_presets` | filter | 1 |  |
 | `core.thumbnail.filter_processors` | filter | 1 |  |
@@ -703,6 +712,7 @@
 | `core.thumbnail.filter_url_patterns` | filter | 1 |  |
 | `core.thumbnail.pregenerate_validation_rules` | filter | 2 |  |
 | `core.thumbnail.purge_validation_rules` | filter | 2 |  |
+| `core.thumbnail.scopes_validation_rules` | filter | 2 |  |
 | `core.thumbnail.stats_validation_rules` | filter | 2 |  |
 | `core.unique_id.after_generate` | action | 2 |  |
 | `core.unique_id.before_generate` | action | 1 |  |
@@ -751,6 +761,7 @@
 | `core.user.locked_fields` | filter | 3 |  |
 | `core.user.nickname_rejected` | action | 4 |  |
 | `core.user.profile_fields_validation_rules` | filter | 2 |  |
+| `core.user.profile_visibility_changed` | action | 2 |  |
 | `core.user.search_validation_rules` | filter | 2 |  |
 | `core.user.update_language_validation_rules` | filter | 2 |  |
 | `core.user.update_profile_validation_rules` | filter | 2 |  |

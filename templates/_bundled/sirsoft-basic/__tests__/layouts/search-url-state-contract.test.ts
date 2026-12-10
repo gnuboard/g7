@@ -90,10 +90,11 @@ describe('통합검색 — 화면 상태의 SSoT 는 URL 쿼리', () => {
     expect(source, 'searchResults 데이터소스').toBeDefined();
 
     for (const key of ['type', 'board_slug', 'sort', 'page', 'cursor']) {
-      expect(source.endpoint, `${key} 바인딩`).toContain(`query?.${key}`);
+      // 값은 주소 문자열이 아니라 질의 파라미터 선언에 싣는다(엔진이 값마다 인코딩한다)
+      expect(String(source.params?.[key] ?? ''), `${key} 바인딩`).toContain(`query?.${key}`);
     }
 
-    expect(source.endpoint, '엔드포인트에 남은 전역 상태').not.toMatch(/_global\.search/);
+    expect(source.endpoint + JSON.stringify(source.params ?? {}), '요청 선언에 남은 전역 상태').not.toMatch(/_global\.search/);
   });
 
   /**

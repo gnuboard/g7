@@ -1,0 +1,22 @@
+feature: 공개 게시판 정보 응답 모양 — 관리자 설정 키 제외
+
+description: |
+  비로그인으로 열리는 공개 게시판 상세(GET boards/{slug})와 사용자 글쓰기 메타(posts/form-meta 의 board)가 권한 역할 표·관리자 명단·
+  금지어·알림 설정까지 내보냈다. 이제 공개 모양(BoardResource::toPublicArray)만 싣고, 사용자 화면이 읽는 키와 user_abilities 는 남긴다.
+  관리자 form-data 는 전체 모양 그대로다.
+
+# axis 의미: 케이스 하나가 한 경로·한 판정을 잠근다(축을 곱하면 의미 없는 조합이 대부분이라 케이스 축 하나로 둔다).
+axes:
+  case:
+    - public_show_omits_admin_keys
+    - form_meta_board_omits_admin_keys
+    - admin_form_data_keeps_full_shape
+
+effects:
+  - public_board_removed_keys_absent
+  - public_board_kept_keys_present
+  - form_meta_keeps_user_abilities
+  - admin_board_form_data_unchanged
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/User/PublicBoardShowShapeTest.php

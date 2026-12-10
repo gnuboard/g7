@@ -145,6 +145,19 @@ php artisan {module|plugin|template}:update {id} --force
 
 `groups`(사이드바 카테고리 + 소속 컴포넌트 이름) + `entries`(컴포넌트별 친화 라벨 + `defaultNode` 골격). 네임스페이스 병합 시 `groups` 는 concat, `entries` 는 key 병합된다. `defaultNode` 는 컴포넌트 트리 노드와 동일 구조(`type`/`name`/`props`/`text`/`children`)이며 새 노드 삽입 시 골격으로 쓰인다.
 
+`entries.{이름}.defaultDataSources` 는 그 컴포넌트를 팔레트에서 놓을 때 **함께 만들 데이터소스** 선언이다(배열, 각 항목은 레이아웃 데이터소스와 같은 구조 — `id`·`type`·`endpoint`·`params`·`fallback` 등). 데이터를 받아야 비어 있지 않은 컴포넌트는 이것을 선언한다 — 없으면 운영자가 블록을 놓고도 페이지 설정에서 데이터소스를 손으로 만들어 바인딩 식까지 적어야 하고, 그 사이 캔버스는 빈 상자다.
+
+삽입 판정은 셋이다.
+
+- **같은 `id` 가 이미 있으면 그 데이터소스를 덮어쓰지 않는다** — 엔드포인트·파라미터가 달라도 손대지 않는다. 운영자가 고쳐 둔 값을 블록 하나 더 놓는 것으로 되돌리면 안 된다.
+- 그 자리에 **다음 빈 번호를 붙여 새로 만든다**(`latest_posts` → `latest_posts_2` → `latest_posts_3`). 삽입할 노드의 바인딩 식도 그 새 `id` 를 가리키게 함께 고쳐진다 — 두 블록이 같은 데이터소스를 보면 한쪽을 고칠 수 없다. 두 블록이 같은 데이터를 받게 하려면 놓은 뒤 속성 패널에서 같은 `id` 를 고른다.
+- 번호는 **상속받은 데이터소스까지 센다** — 부모 레이아웃이 그 `id` 를 들고 있으면 자식에서도 쓰지 않는다.
+- 상위 레이아웃에서 **상속받은** `id` 와 겹쳐도 같은 규칙으로 번호를 붙인다. 상속 데이터소스는 이 레이아웃이 소유하지 않아 고칠 수 없기 때문이다.
+
+노드와 데이터소스는 **한 번의 Undo 로 함께** 되돌아간다(둘이 갈리면 가리키는 데이터소스가 없는 노드나 쓰는 곳이 없는 데이터소스가 남는다).
+
+꺼진 기능이 404 로 답하는 공개 API 를 읽는 선언이면 `errorHandling` 의 `"404"` 에 `{"handler": "suppress"}` 를 넣는다 — 삼키지 않으면 방문자 화면 콘솔에 오류가 남는다. 선언은 삽입 때 **그대로 복사돼 레이아웃 데이터소스가 되므로** 오류 처리도 레이아웃과 같은 어휘로 적는다. 팔레트만 아는 별 이름을 쓰면 런타임이 읽지 않아 선언은 있는데 억제는 일어나지 않는다.
+
 ### controls — 재사용 스타일 컨트롤
 
 위젯 종류(`widget`)·친화 라벨(`label`)·적용 방식(`apply`)·대상(`target`)·선택지(`options`)를 한 곳에 선언하고 `componentCapabilities.styleControls`(스타일 탭) 또는 `propControls`(속성 탭)가 키로 참조한다. `apply` 타입은 `classToken`(클래스 토큰 교체) / `styleProp`(인라인 스타일 속성) / `cssVar` / `propValue`(임의 `node.props[propKey]` 기입 — 속성 탭의 기본 적용 방식) / `nodeKey`(노드 **최상위** 구조키 `node[nodeKey]` 기입 — `dataKey` 처럼 런타임 엔진이 props 가 아니라 노드 자신에서 읽는 키. `props`·`children`·`type` 등 예약 구조키는 지정해도 무시되고, 디바이스(breakpoint) 축은 무시하며 항상 최상위에 쓴다 — 런타임 responsive 병합은 `props`/`children`/`text`/`if`/`iteration` 5키만 보므로 분기에 쓰면 영원히 읽히지 않는다). 색·크기 등 라이브러리 대응 컨트롤은 프리셋 토큰 + 자유값(tokenTemplate)을 함께 선언한다. 상/우/하/좌 여백처럼 측마다 다른 값이 공존하는 속성은 다값을 1급으로 다룬다(일괄/개별 2모드, 단일 토큰 교체 금지).
@@ -289,6 +302,18 @@ prop 자리에 `{{...}}` 표현식이나 설정 참조가 저장돼 있으면, �
 ### darkMode — 다크 모드 표현 (소형, manifest 인라인 권장)
 
 템플릿이 다크 모드를 어떻게 표현하는지 선언한다. `strategy`: `ancestor-class`(조상 클래스, Tailwind `.dark`) / `media-query` / `none`(다크 미지원 — 편집기 다크 탭 비노출). `previewIsolation`(`rewriteSelector` → `replaceWith`, `flattenLayers`)은 편집기 프리뷰를 admin 호스트의 `html.dark` 조상과 독립적으로 격리하기 위한 셀렉터 치환 규칙이다. `flattenLayers: true` 는 CSS 의 층 이름(Tailwind `theme`·`base`·`utilities` 등)을 프리뷰 층 `g7-preview` 하나로 모은다 — 관리자 화면 CSS 의 같은 층 이름과 순서가 섞이지 않고, 확장 CSS 의미 칸(`g7-extension`)보다는 아래에 놓인다. 코어 CSS 서빙 API 가 이 선언대로 편집기용 CSS 의 다크 셀렉터를 프리뷰 전용 마커로 치환해 서빙한다(사용자 페이지 CSS 는 원본 그대로 — 무영향).
+
+**`@layer` 를 쓰는 사용자 템플릿은 `previewIsolation.flattenLayers` 를 선언한다(7.2.2+).** 템플릿의 화면 CSS
+(템플릿 뿌리의 dist/css/components.css)나 설정 CSS(dist/settings/settings.css)에 `@layer` 가 있는데 이 선언이 없으면,
+편집기 미리보기가 그 CSS 를 층 가공 없이 관리자 화면 문서에 실어 같은 층 이름(`utilities`·`components` 등)끼리
+순서로 겨루게 된다 — 관리자 화면의 반응형 변형 규칙이 「나중에 왔다」는 이유로 밀린다(공개 #167 과 같은 기전).
+그래서 **설치·업데이트 검증이 경고를 낸다**(설치 자체는 성공한다). 경고는 실제로 평탄화가 도는 조건과 같게
+판정한다 — `darkMode.previewIsolation` **안**에 `flattenLayers: true` 와 비어 있지 않은 `rewriteSelector`·
+`replaceWith` 가 모두 있고 `darkMode.strategy` 가 `none` 이 아닐 때만 「선언했다」로 본다. 최상위
+`previewIsolation` 은 스키마가 아니므로 인정하지 않고, `editor-spec.json` 파일을 아예 두지 않은 것도
+미선언으로 본다. `strategy: "none"`(다크 미지원)이면 치환이 돌지 않으므로 그 템플릿은 경고 대상이다 —
+다크를 쓰지 않더라도 층 평탄화가 필요하면 `strategy` 를 `ancestor-class`·`media-query` 로 선언한다.
+명세를 `$include` 로 여러 조각에 나눠도 합본해 읽으므로 `darkMode` 를 조각으로 분리해도 된다.
 
 **화면 폭 조건은 선언하지 않는다.** 다크와 달리 화면 폭은 편집기가 자동으로 격리한다 — 편집기가 떠 있는 동안
 문서의 스타일시트에서 폭 `@media` 와 `vw` 를 프리뷰 영역 폭 기준으로 나눠 두고, 편집기를 벗어나면 원래대로

@@ -88,7 +88,7 @@ return [
             'conflicting_options' => '--status と --disable は同時に指定できません — 状態のみ確認する場合は --status、無効にする場合は --disable のみを指定してください。',
             'already_disabled' => 'IP アクセス制限はすでに無効です。',
             'disabled' => 'IP アクセス制限を無効にしました。',
-            'disabled_hint' => '許可リストとルールは削除していません — 環境設定 > セキュリティ > アクセス制限 でリストを修正してから再度有効にしてください。',
+            'disabled_hint' => '許可・ブロックリストとルールは削除していません — アクセスブロック IP もこのスイッチに従うため、現在は解除されています。環境設定 > セキュリティ > アクセス制限 でリストを修正してから再度有効にしてください。',
             'save_failed' => '設定を保存できませんでした — :error',
             'manual_disable_hint' => 'storage/app/settings/security.json の "ip_restriction_enabled" を false に変更しても同じ効果があります。',
             'save_failed_permission' => '設定を保存できませんでした — storage/app/settings/security.json の書き込み権限を確認してください。',
@@ -112,6 +112,7 @@ return [
             'trusted_proxy_unset' => '未設定 — プロキシの背後では全員がプロキシのアドレス 1 つに見えます (trusted-proxy:status)',
             'config_file_row' => '設定ファイル       : :path',
             'emergency_row' => '緊急解除           : :command',
+            'blocked_ips_row' => 'アクセスブロック IP : :count件(許可リストより先に適用)',
         ],
         'security_audit_dependencies' => [
             'unmeasurable_warning' => '点検不可 :count 件 — 監査ツールが実行されませんでした。「脆弱性なし」とは異なります。',
@@ -637,7 +638,7 @@ return [
             'core_first' => 'コアが変わった場合は、このコマンドの前にこの本番サーバーで php artisan core:update を先に実行してください。',
             'steps_header' => '手順 (失敗した手順で停止):',
             'step' => [
-                'files' => 'ファイルの整合 (extension:reset-files-from-bundled — モジュール・プラグイン・テンプレート・言語パック)',
+                'files' => 'ファイルの整合 (extension:reset-files-from-bundled — モジュール・プラグイン・テンプレート・言語パック、新バージョンの既定設定のマージを含む)',
                 'layouts' => 'レイアウト更新 keep (template・module・plugin:refresh-layout — テンプレート設定画面も再登録)',
                 'cleanup' => '保留中の整理を実行 (extension:apply-deferred-cleanup)',
             ],

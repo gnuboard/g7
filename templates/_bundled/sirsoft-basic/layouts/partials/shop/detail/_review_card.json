@@ -30,6 +30,7 @@
                             "comment": "작성자 표시 이름 — 회원 후기는 회원 이름, 회원 없이 등록된 후기(다른 쇼핑몰에서 이관)는 저장된 이름 그대로.\n             author_name 이 없는 옛 응답(이커머스 1.4.0 미만)은 회원 이름으로",
                             "type": "composite",
                             "name": "Avatar",
+                            "if": "{{_global.settings?.member?.avatar_icon_enabled !== false}}",
                             "props": {
                                 "name": "{{review.author_name ?? review.user?.name ?? '?'}}",
                                 "avatar": "{{review.user?.avatar ?? null}}",
@@ -139,6 +140,7 @@
             "name": "HtmlContent",
             "if": "{{review.content_mode === 'html'}}",
             "props": {
+                "ugcLinks": true,
                 "content": "{{review.content ?? ''}}",
                 "isHtml": true,
                 "className": "text-gray-700 dark:text-gray-300 mb-3 text-sm prose prose-sm dark:prose-invert max-w-none"

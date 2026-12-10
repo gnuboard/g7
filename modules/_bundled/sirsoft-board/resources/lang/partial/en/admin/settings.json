@@ -73,7 +73,8 @@
     "report_permissions": "Report Management Permissions",
     "report_permissions_description": "Assign roles that can view the report list and process reports (approve, reject, or blind). Admin notifications for new reports are sent based on the 'Process Reports Permission' role.",
     "attachment_cleanup": "Attachment Cleanup",
-    "attachment_cleanup_description": "Decide when the files of deleted attachments are destroyed. Temporary attachments uploaded while writing but never saved are cleaned up daily regardless of this setting."
+    "attachment_cleanup_description": "Decide when the files of deleted attachments are destroyed. Temporary attachments uploaded while writing but never saved are cleaned up daily regardless of this setting.",
+    "board_new_rss": "New Posts & RSS Feed"
   },
   "fields": {
     "attachment_purge_enabled": "Purge Deleted Attachments",
@@ -196,9 +197,57 @@
       "max_file_size": "Maximum file size for uploads (in MB, {{min}}–{{max}})",
       "max_file_count": "Maximum number of files per post ({{min}}–{{max}})",
       "allowed_extensions": "Enter at least one allowed file extension",
-      "use_comment_reaction": "Show reaction buttons on comments too. Works only on boards where \"Enable Reactions\" is on."
+      "use_comment_reaction": "Show reaction buttons on comments too. Works only on boards where \"Enable Reactions\" is on.",
+      "use_link": "When ON, new boards show link fields on the post form.",
+      "link_count": "How many links a post can have on new boards ({{min}} to {{max}})",
+      "show_download_count": "When ON, new boards show attachment download counts on the post page.",
+      "use_file_description": "When ON, writers on new boards can describe each attachment.",
+      "new_secret_visibility": "Inherited by new boards. \"Show title\" shows a lock and the title while hiding the content preview. \"Hide from list\" removes the row even for its own author, so the list count is the same for everyone.",
+      "new_retention_days": "How far back the new posts list reaches. 0 keeps rows forever and the prune schedule deletes nothing. This is not per board — the list mixes several boards on one screen, so differing windows would make \"why is yesterday missing?\" unanswerable.",
+      "use_rss": "Inherited by new boards. Boards that guests cannot read do not serve a feed even when this is on.",
+      "rss_include_content": "Inherited by new boards. When off, the feed carries only titles and links.",
+      "rss_item_count": "Inherited by new boards (1-100).",
+      "rss_content_length": "Default inherited by new boards. 0 carries the full text (0–5000).",
+      "rss_cache_ttl": "Cache lifetime sent with the feed response. Readers and intermediate caches reuse the same response for this long. 0 revalidates every time.",
+      "rss_feed_limit_total": "Maximum items in the combined feed. The combined feed grows with the number of boards, so it has its own limit.",
+      "content_tail": "Shown at the bottom of the list, below the pagination. Only line breaks are kept.",
+      "use_signature": "Shows the member's signature below the post body. Hidden where the signature member field is disabled.",
+      "use_ip_view": "When off, the IP stays visible to board managers only, as it is today.",
+      "ip_view_mask_octets": "Regular visitors see something like 203.0.*.*.",
+      "ip_view_targets": "Choose per board whether posts, replies and comments show the IP.",
+      "use_search": "When off, the board drops out of site search results and the board picker. Search inside the board keeps working.",
+      "allow_post_template_choice": "The default template is still prefilled when off. Administrators can always pick one.",
+      "use_list_view": "Shows the board list below the post, as many rows as the per-page count.",
+      "reply_order": "With newest first, the most recent reply appears right under the original post.",
+      "comment_lock_modify_count": "0 means no limit. Board managers are not affected.",
+      "comment_lock_delete_count": "0 means no limit. Board managers are not affected."
     },
-    "use_comment_reaction": "Enable Comment Reactions"
+    "use_comment_reaction": "Enable Comment Reactions",
+    "use_link": "Use Links",
+    "link_count": "Number of Links",
+    "show_download_count": "Show Download Count",
+    "use_file_description": "Use File Descriptions",
+    "link_download_dedupe_minutes": "Link Click and Download Duplicate Window (Minutes)",
+    "link_download_dedupe_minutes_hint": "Repeated clicks or downloads of the same link or attachment by the same person within this window count once. Range in minutes: {{min}}–{{max}} (default: 30). Separate from the view count window.",
+    "new_secret_visibility": "Secret posts in new posts list",
+    "new_retention_days": "New posts retention (days)",
+    "use_rss": "RSS feed",
+    "rss_include_content": "Include content in RSS",
+    "rss_item_count": "RSS item count",
+    "rss_content_length": "RSS content length",
+    "rss_cache_ttl": "RSS cache TTL (seconds)",
+    "rss_feed_limit_total": "Combined RSS item limit",
+    "content_tail": "Board Footer Content",
+    "use_signature": "Show Author Signature",
+    "use_ip_view": "Show Author IP",
+    "ip_view_mask_octets": "Masked IP Octets",
+    "ip_view_targets": "IP Display Targets",
+    "use_search": "Include in Site Search",
+    "allow_post_template_choice": "Allow Members to Pick a Template",
+    "use_list_view": "Show Post List Below Post View",
+    "reply_order": "Reply Order",
+    "comment_lock_modify_count": "Comment Count Edit Lock",
+    "comment_lock_delete_count": "Comment Count Delete Lock"
   },
   "options": {
     "date_display_format": {
@@ -251,6 +300,19 @@
       "post": "Posts only",
       "comment": "Comments only",
       "both": "Posts + Comments"
+    },
+    "new_secret_visibility": {
+      "title": "Show title",
+      "hidden": "Hide from list"
+    },
+    "ip_view_mask_octets": {
+      "1": "Last 1 octet",
+      "2": "Last 2 octets",
+      "3": "Last 3 octets"
+    },
+    "reply_order": {
+      "oldest": "Oldest first",
+      "newest": "Newest first"
     }
   },
   "permissions_table": {
@@ -285,7 +347,8 @@
       "comments.write": "Create/Edit/Delete Comments",
       "attachments.upload": "Upload/Delete Files",
       "attachments.download": "Download Files",
-      "manager": "Manage Board"
+      "manager": "Manage Board",
+      "posts.write-link": "Add Links"
     }
   },
   "notification_channels": {
@@ -344,7 +407,27 @@
       "new_display_hours": "New Post Display Hours",
       "blocked_keywords": "Blocked Keywords",
       "default_board_permissions": "Default Permissions",
-      "manager": "Manage Board"
+      "manager": "Manage Board",
+      "use_link": "Use Links",
+      "link_count": "Number of Links",
+      "show_download_count": "Show Download Count",
+      "use_file_description": "Use File Descriptions",
+      "new_secret_visibility": "Secret posts in new posts list",
+      "use_rss": "RSS feed",
+      "rss_include_content": "Include content in RSS",
+      "rss_item_count": "RSS item count",
+      "rss_content_length": "RSS content length",
+      "content_tail": "Board Footer Content",
+      "use_signature": "Show Author Signature",
+      "use_ip_view": "Show Author IP",
+      "ip_view_mask_octets": "Masked IP Octets",
+      "ip_view_targets": "IP Display Targets",
+      "use_search": "Include in Site Search",
+      "allow_post_template_choice": "Allow Members to Pick a Template",
+      "use_list_view": "Show Post List Below Post View",
+      "reply_order": "Reply Order",
+      "comment_lock_modify_count": "Comment Count Edit Lock",
+      "comment_lock_delete_count": "Comment Count Delete Lock"
     }
   },
   "bulk_apply_modal": {

@@ -15,6 +15,7 @@
 import { createLogger } from '../utils/Logger';
 import { suffixed, extStaticUrl } from '../support/assetUrl';
 import { fetchStaticFirst } from '../support/fetchStaticFirst';
+import { fetchAdminEditorJson } from '../support/adminEditorAsset';
 // 순환 import (DataBindingEngine → TranslationEngine → DataBindingEngine) 이지만
 // 양쪽 모두 모듈 평가 시점이 아니라 메서드 실행 시점에만 서로를 참조하므로
 // live binding 이 채워진 뒤에 사용된다.
@@ -335,12 +336,16 @@ export class TranslationEngine {
    * @param templateId 템플릿 ID
    * @param locale 로케일 (예: 'ko', 'en')
    * @param apiBaseUrl API 베이스 URL (기본값: '/api')
+   * @param bustCache 캐시를 무시하고 다시 받을지
+   * @param options `adminFallback` — 공개 경로가 404 면 편집 권한 가드된 관리자 경로로 다시 묻는다
+   *                (레이아웃 편집기만 켠다. 꺼진 템플릿은 공개 lang 경로가 404 다 — 공개 #167 묶음 D2)
    */
   async loadTranslations(
     templateId: string,
     locale: string,
     apiBaseUrl: string = '/api',
-    bustCache: boolean = false
+    bustCache: boolean = false,
+    options: { adminFallback?: boolean } = {}
   ): Promise<TranslationDictionary> {
     const cacheKey = `${templateId}:${locale}`;
 
@@ -383,18 +388,28 @@ export class TranslationEngine {
         ? await fetchStaticFirst(staticUrl, url, { label: `lang/${locale}.json` }) // base-path:allow `staticUrl` 은 extStaticUrl(), `url` 은 suffixed() 산출물이라 접두사가 이미 붙어 있다.
         : await fetch(url); // base-path:allow `url` 은 suffixed() 산출물이라 접두사가 이미 붙어 있다.
 
+      let result: unknown = null;
+
       if (!response.ok) {
-        throw new TranslationError(
-          `Failed to load translations: ${response.statusText}`,
-          undefined,
-          locale
-        );
+        // 꺼진 템플릿은 공개 lang 경로가 404 다 — 편집기에서는 편집 권한 가드된 관리자 경로로 다시 묻는다
+        // (공개 #167 묶음 D2). 그 통로가 없으면 편집기 캔버스에 원인과 무관한 네트워크 오류가 뜬다.
+        if (options.adminFallback === true && response.status === 404) {
+          result = await fetchAdminEditorJson<Record<string, unknown>>(templateId, `lang/${locale}`);
+        }
+
+        if (result === null) {
+          throw new TranslationError(
+            `Failed to load translations: ${response.statusText}`,
+            undefined,
+            locale
+          );
+        }
+      } else {
+        result = await response.json();
       }
 
-      const result = await response.json();
-
       // API가 번역 데이터를 직접 반환 (result.data가 아님)
-      const dictionary: TranslationDictionary = result;
+      const dictionary: TranslationDictionary = result as TranslationDictionary;
 
       // 캐시 저장
       this.saveToCache(cacheKey, dictionary);
@@ -410,6 +425,46 @@ export class TranslationEngine {
         locale
       );
     }
+  }
+
+  /**
+   * 이미 받아 둔 사전에 **네임스페이스 하나를 덧붙입니다** (공개 #167).
+   *
+   * 템플릿 설정 화면 문구(`{소유 템플릿}.{묶음}`)를 위한 것이다. 종전에는 그 문구가 공개 다국어 응답에 설치된 전
+   * 템플릿분 함께 실려 왔지만, 무인증 경로라 꺼진 템플릿의 존재와 문구가 밖으로 나갔다. 이제 설정 화면이 묶음
+   * 지연 적재와 같은 시점에 관리자 인증 경로로 그 템플릿 문구만 받아 여기로 합친다.
+   *
+   * 최상위 키만 덮어쓴다 — 코어·템플릿·모듈·플러그인 문구가 쓰는 다른 최상위 키는 건드리지 않는다. 사전이 아직
+   * 없으면 만든다(설정 화면 진입이 첫 화면인 경우).
+   *
+   * HTTP 캐시에 남기지 않는다 — 이 문구는 권한 가드된 응답이고, 사전 캐시는 로케일 단위라 섞이면 꺼진 템플릿
+   * 문구가 공개 경로 응답의 캐시에 얹힌다.
+   *
+   * @param templateId 호스트 템플릿 식별자 (사전 키)
+   * @param locale 로케일
+   * @param namespaces 덧붙일 최상위 네임스페이스 묶음 (`{ '{소유}': { settings: {...} } }`)
+   * @returns 없음
+   * @since engine-v1.99.5
+   */
+  mergeNamespaces(
+    templateId: string,
+    locale: string,
+    namespaces: Record<string, unknown>
+  ): void {
+    if (!namespaces || typeof namespaces !== 'object' || Array.isArray(namespaces)) {
+      return;
+    }
+
+    const cacheKey = `${templateId}:${locale}`;
+    const dict = (this.translations.get(cacheKey) ?? {}) as Record<string, unknown>;
+
+    for (const [key, value] of Object.entries(namespaces)) {
+      if (value !== null && typeof value === 'object') {
+        dict[key] = value;
+      }
+    }
+
+    this.translations.set(cacheKey, dict as TranslationDictionary);
   }
 
   /**

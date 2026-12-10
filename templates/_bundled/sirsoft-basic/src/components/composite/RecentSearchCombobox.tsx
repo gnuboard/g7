@@ -38,6 +38,7 @@ import { Span } from '../basic/Span';
 import { Ul } from '../basic/Ul';
 import { Li } from '../basic/Li';
 import type { EditorAttrs } from '../../types';
+import { formatCount, type PopularSearchTerm } from './PopularSearches';
 import { useLocationPath, useLocationSearch } from '../../support/navigationLink';
 
 /** 주소의 경로만(쿼리·해시·끝 / 제외) */
@@ -150,6 +151,21 @@ export interface RecentSearchComboboxProps {
    * 입력칸 클래스를 주면 오른쪽 여백(`pr-11`)을 단추 폭만큼 둔다
    */
   showClear?: boolean;
+  /**
+   * 인기검색어 목록 — 배열을 주면 펼침 목록에 「인기검색어」 탭이 생긴다(빈 배열도 탭을 만든다).
+   * 주지 않으면(undefined) 탭이 없고 지금까지와 같은 최근 검색어 전용 검색창이다.
+   * 조회는 레이아웃 데이터소스(`GET /api/analytics/popular-searches`)가 하고 이 컴포넌트는 받은 목록을 그린다 —
+   * 운영자가 끄면 그 API 가 404 라 소스가 비고, 레이아웃이 아예 넘기지 않으므로 탭도 생기지 않는다
+   */
+  popularTerms?: PopularSearchTerm[] | null;
+  /** 인기검색어 탭 이름 (없으면 코어 문구) */
+  popularTabText?: string;
+  /** 인기검색어가 0건일 때의 문구 (없으면 코어 문구) */
+  popularEmptyText?: string;
+  /** 순위 칸의 화면 낭독용 접두 (없으면 코어 문구) */
+  popularRankLabel?: string;
+  /** 횟수 칸의 화면 낭독용 접두 (없으면 코어 문구) */
+  popularCountLabel?: string;
   /** 검색 — 인자: 다듬은 검색어. 레이아웃은 `<on event="onSearch">` 와 `$args[0]` 으로 받는다 */
   onSearch?: (keyword: string) => void;
   /** 루트 시험 식별자 */
@@ -178,6 +194,11 @@ export const RecentSearchCombobox: React.FC<RecentSearchComboboxProps> = ({
   buttonClassName,
   submitEmpty = false,
   showClear = false,
+  popularTerms,
+  popularTabText,
+  popularEmptyText,
+  popularRankLabel,
+  popularCountLabel,
   onSearch,
   'data-testid': testId = 'recent-search-combobox',
   id,
@@ -188,6 +209,9 @@ export const RecentSearchCombobox: React.FC<RecentSearchComboboxProps> = ({
   const history = useRecentSearches(scope);
 
   const [text, setText] = useState<string>(value ?? '');
+  // 펼침 목록의 탭 — 처음 펼쳤을 때는 늘 「최근 검색어」다(설계 합의 2026-12-04).
+  // 내가 친 말이 먼저고 인기검색어는 한 번 더 눌러 본다.
+  const [tab, setTab] = useState<'recent' | 'popular'>('recent');
   const [focused, setFocused] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -215,8 +239,27 @@ export const RecentSearchCombobox: React.FC<RecentSearchComboboxProps> = ({
   // 레이아웃 편집 모드(편집 대상을 가리지 않게)와 편집기 미리보기 화면(기록하지 않게)에서는 펼침 목록을 열지 않는다
   const inEditor = (editorAttrs !== undefined && editorAttrs !== null) || isLayoutPreview();
   const { items, autoSave, enabled, loading } = history;
-  const open = enabled && !inEditor && focused && !dismissed && text.trim() === '';
-  const itemCount = autoSave ? items.length : 0;
+
+  // 인기검색어 — 레이아웃이 배열을 넘겼을 때만 탭이 생긴다. 검색어가 빈 항목은 누를 곳도 읽을 것도
+  // 없으므로 거른다(서버가 걸러 보내지만 표본 데이터·확장 응답도 받는다).
+  const hasPopularTab = Array.isArray(popularTerms);
+  const popularItems = (Array.isArray(popularTerms) ? popularTerms : []).filter(
+    (term): term is PopularSearchTerm & { keyword: string } =>
+      typeof term?.keyword === 'string' && term.keyword !== '',
+  );
+
+  // 최근 검색어를 쓸 수 없는 사이트(기능 꺼짐·미선언 범위)에서도 인기검색어 탭 하나만으로 펼친다 —
+  // 둘은 서로 다른 기능이고, 하나가 꺼졌다고 다른 하나를 숨기면 운영자가 켠 것이 보이지 않는다.
+  const open = (enabled || hasPopularTab) && !inEditor && focused && !dismissed && text.trim() === '';
+
+  // 최근 검색어 탭만 있는 검색창은 탭 줄을 그리지 않는다(지금까지의 모양 그대로)
+  const tabsShown = open && hasPopularTab && enabled;
+  // 최근 검색어를 쓸 수 없으면 탭이 하나뿐이라 늘 인기검색어를 본다
+  const activeTab: 'recent' | 'popular' = enabled ? tab : 'popular';
+
+  // 키보드 이동과 aria 가 보는 「지금 목록」 — 탭에 따라 갈린다
+  const recentCount = autoSave ? items.length : 0;
+  const itemCount = activeTab === 'popular' ? popularItems.length : recentCount;
   // combobox 의 팝업은 listbox 다 — 펼침 상자가 열려도 목록이 없으면(0건·자동 저장 꺼짐) 접힘으로 알린다(WAI-ARIA combobox 패턴)
   const listShown = open && itemCount > 0;
 
@@ -251,10 +294,23 @@ export const RecentSearchCombobox: React.FC<RecentSearchComboboxProps> = ({
     [history, onSearch, submitEmpty],
   );
 
-  /** 항목을 골라 그 검색어로 검색한다 */
-  const choose = (item: RecentSearchItem) => {
-    setText(item.keyword);
-    submit(item.keyword);
+  /**
+   * 항목을 골라 그 검색어로 검색한다 — 인기검색어 탭의 항목도 같은 길을 탄다.
+   * 즉 인기검색어를 눌러 검색해도 그 말이 내 최근 검색어에 남는다(직접 쳐서 검색한 것과 같다).
+   */
+  const chooseKeyword = (keyword: string) => {
+    setText(keyword);
+    submit(keyword);
+  };
+
+  /** 최근 검색어 항목을 골라 그 검색어로 검색한다 */
+  const choose = (item: RecentSearchItem) => chooseKeyword(item.keyword);
+
+  /** 탭을 바꾼다 — 고른 자리는 탭마다 처음으로 돌리고 초점은 입력칸에 둔다 */
+  const selectTab = (next: 'recent' | 'popular') => {
+    setTab(next);
+    setActiveIndex(-1);
+    inputRef.current?.focus();
   };
 
   /** 항목 하나를 지운다 — 초점은 입력칸에 둔다 */
@@ -309,10 +365,18 @@ export const RecentSearchCombobox: React.FC<RecentSearchComboboxProps> = ({
         event.preventDefault();
         setActiveIndex((current) => (current <= 0 ? itemCount - 1 : current - 1));
         return;
+      case 'ArrowLeft':
+      case 'ArrowRight':
+        // 탭 사이 이동 — 칸이 비었을 때만 펼쳐지므로 글자 사이 커서 이동과 부딪히지 않는다(WAI-ARIA tabs)
+        if (!tabsShown) return;
+        event.preventDefault();
+        selectTab(tab === 'recent' ? 'popular' : 'recent');
+        return;
       case 'Enter':
         if (open && activeIndex >= 0 && activeIndex < itemCount) {
           event.preventDefault();
-          choose(items[activeIndex]);
+          if (activeTab === 'popular') chooseKeyword(popularItems[activeIndex].keyword);
+          else choose(items[activeIndex]);
         }
         // 고른 항목이 없으면 양식 제출(입력한 검색어)로 넘긴다
         return;
@@ -330,6 +394,8 @@ export const RecentSearchCombobox: React.FC<RecentSearchComboboxProps> = ({
         setActiveIndex(-1);
         return;
       case 'Delete':
+        // 지우는 것은 내 기록뿐이다 — 인기검색어는 사이트 전체의 집계라 여기서 지울 수 있는 것이 아니다
+        if (activeTab === 'popular') return;
         if (open && activeIndex >= 0 && activeIndex < itemCount) {
           event.preventDefault();
           removeItem(items[activeIndex]);
@@ -374,6 +440,11 @@ export const RecentSearchCombobox: React.FC<RecentSearchComboboxProps> = ({
   };
 
   const listLabel = t('search.history.title');
+  const popularLabel = popularTabText ?? t('user.popular_searches.title');
+  const tabId = (which: 'recent' | 'popular') => `${id ?? `rsc-${baseId}`}-tab-${which}`;
+  const panelId = (which: 'recent' | 'popular') => `${id ?? `rsc-${baseId}`}-panel-${which}`;
+  // 탭 줄이 없으면 tabpanel 도 없다 — 혼자인 목록에 panel 역할을 씌우면 읽어 줄 탭이 없다
+  const panelRole = tabsShown ? { role: 'tabpanel', id: panelId(activeTab), 'aria-labelledby': tabId(activeTab) } : {};
   const activeId = open && activeIndex >= 0 && activeIndex < itemCount ? optionId(activeIndex) : undefined;
 
   return (
@@ -437,9 +508,88 @@ export const RecentSearchCombobox: React.FC<RecentSearchComboboxProps> = ({
           onMouseDown={keepFocus}
           onKeyDown={handlePanelKeyDown}
         >
-          {autoSave ? (
-            <>
-              <Div className="px-4 pt-3 pb-1 text-xs font-semibold text-muted">{listLabel}</Div>
+          {tabsShown && (
+            // 탭 줄의 이름은 두 탭 이름을 이어 만든다 — 새 번역 키를 만들면 그 키 하나 때문에
+            // 모든 로케일 팩이 다시 빌드돼야 하고, 빌드가 막힌 로케일은 그 자리만 ko 로 떨어진다
+            <Div
+              role="tablist"
+              aria-label={`${listLabel} / ${popularLabel}`}
+              data-testid="search-panel-tabs"
+              className="flex items-stretch gap-1 border-b border-gray-200 px-2 dark:border-gray-700"
+            >
+              {(['recent', 'popular'] as const).map((which) => (
+                <Button
+                  key={which}
+                  type="button"
+                  role="tab"
+                  id={tabId(which)}
+                  aria-selected={activeTab === which}
+                  aria-controls={panelId(which)}
+                  tabIndex={-1}
+                  data-testid={`search-tab-${which}`}
+                  className={`-mb-px min-h-[44px] border-b-2 px-3 text-sm cursor-pointer ${
+                    activeTab === which
+                      ? 'border-blue-600 font-semibold text-gray-900 dark:border-blue-400 dark:text-white'
+                      : 'border-transparent text-muted hover:text-gray-800 dark:hover:text-gray-100'
+                  }`}
+                  onClick={() => selectTab(which)}
+                >
+                  {which === 'recent' ? listLabel : popularLabel}
+                </Button>
+              ))}
+            </Div>
+          )}
+          {activeTab === 'popular' ? (
+            <Div {...(panelRole as Record<string, string>)}>
+              {/* 탭 줄이 없을 때(최근 검색어를 쓸 수 없는 사이트)는 무엇의 목록인지 제목으로 알린다 */}
+              {!tabsShown && <Div className="px-4 pt-3 pb-1 text-xs font-semibold text-muted">{popularLabel}</Div>}
+              {popularItems.length > 0 ? (
+                /* 순서가 뜻을 가지므로 번호를 함께 읽어 준다 — 「3위 그누보드 12회」 */
+                <Ul id={listboxId} role="listbox" aria-label={popularLabel} className="max-h-72 overflow-y-auto py-1">
+                  {popularItems.map((term, index) => (
+                    <Li
+                      key={`${term.keyword}-${index}`}
+                      id={optionId(index)}
+                      role="option"
+                      aria-selected={index === activeIndex}
+                      aria-label={term.keyword}
+                      title={term.keyword}
+                      className={`flex items-center gap-2 min-h-[44px] px-4 cursor-pointer text-sm text-gray-800 dark:text-gray-100 ${
+                        index === activeIndex ? 'bg-gray-100 dark:bg-gray-700' : 'hover:bg-gray-50 dark:hover:bg-gray-700/60'
+                      }`}
+                      onMouseEnter={() => setActiveIndex(index)}
+                      onClick={() => chooseKeyword(term.keyword)}
+                    >
+                      <Span
+                        className="w-5 shrink-0 text-xs font-bold text-blue-600 dark:text-blue-400"
+                        aria-label={`${popularRankLabel ?? t('user.popular_searches.rank')} ${index + 1}`}
+                        data-testid="search-popular-rank"
+                      >
+                        {index + 1}
+                      </Span>
+                      <Span className="flex-1 min-w-0 truncate" data-testid="search-popular-keyword">
+                        {term.keyword}
+                      </Span>
+                      <Span
+                        className="shrink-0 text-xs text-muted"
+                        aria-label={popularCountLabel ?? t('user.popular_searches.count')}
+                        data-testid="search-popular-count"
+                      >
+                        {formatCount(term.count)}
+                      </Span>
+                    </Li>
+                  ))}
+                </Ul>
+              ) : (
+                <Div className="px-4 py-3 text-sm text-muted" role="status" data-testid="search-popular-empty">
+                  {popularEmptyText ?? t('user.popular_searches.empty')}
+                </Div>
+              )}
+            </Div>
+          ) : autoSave ? (
+            <Div {...(panelRole as Record<string, string>)}>
+              {/* 탭 줄이 제목 노릇을 하므로 탭이 있을 때는 같은 말을 두 번 쓰지 않는다 */}
+              {!tabsShown && <Div className="px-4 pt-3 pb-1 text-xs font-semibold text-muted">{listLabel}</Div>}
               {itemCount > 0 ? (
                 <Ul id={listboxId} role="listbox" aria-label={listLabel} className="max-h-72 overflow-y-auto py-1">
                   {items.map((item, index) => (
@@ -497,9 +647,9 @@ export const RecentSearchCombobox: React.FC<RecentSearchComboboxProps> = ({
                   {t('search.history.auto_save_off')}
                 </Button>
               </Div>
-            </>
+            </Div>
           ) : (
-            <Div className="flex items-center justify-between gap-2 pl-4 pr-2 py-1">
+            <Div {...(panelRole as Record<string, string>)} className="flex items-center justify-between gap-2 pl-4 pr-2 py-1">
               <Span className="text-sm text-gray-600 dark:text-gray-300" role="status">
                 {t('search.history.auto_save_off_notice')}
               </Span>

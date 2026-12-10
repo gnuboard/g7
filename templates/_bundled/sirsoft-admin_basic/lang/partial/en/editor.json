@@ -584,6 +584,15 @@
     "fu_primary_sel": {
       "label": "Primary selection"
     },
+    "fu_enable_desc": {
+      "label": "File description field"
+    },
+    "fu_desc_max_length": {
+      "label": "Description max length"
+    },
+    "fu_desc_placeholder": {
+      "label": "Description placeholder"
+    },
     "dg_pagination": {
       "label": "Pagination"
     },
@@ -737,6 +746,9 @@
     },
     "hc_is_html": {
       "label": "Render as HTML"
+    },
+    "hc_ugc_links": {
+      "label": "User-generated link rel"
     },
     "he_multilingual": {
       "label": "Multilingual"
@@ -1548,7 +1560,14 @@
     "uninstall_done": "Uninstall finished",
     "read_normal": "Normal post",
     "attachments_replies_open": "Attachments & replies expanded",
-    "screen_filled": "Screen state filled"
+    "screen_filled": "Screen state filled",
+    "page_placements_with_items": "With placed items",
+    "page_placements_empty": "No placed items",
+    "page_placements_limit_reached": "Limit reached",
+    "page_placements_unregistered": "Unregistered position",
+    "page_placement_add_open": "Add page dialog",
+    "page_placement_settings_open": "Item settings dialog",
+    "page_placement_detach_open": "Remove confirmation dialog"
   },
   "cell_border": {
     "side_all": "All",
@@ -1779,6 +1798,7 @@
     "privacyManualRuns": "Privacy action manual run status",
     "privacyTargets": "Privacy action target list",
     "analytics_row_trend": "Analytics item trend",
+    "analytics_label_count": "Analytics search term delete target count",
     "passwordExpiryPreview": "Password expiry target counts",
     "passwordExpiryManualRuns": "Password expiry manual run status",
     "user_check": "User Create Check",
@@ -1794,6 +1814,8 @@
     "memberFields": "Member Fields",
     "memberNicknameRecompute": "Nickname Duplicate Check Preparation Status",
     "extensionTrustKeys": "Extension trust keys",
-    "identityCheckpoints": "Identity checkpoints"
+    "identityCheckpoints": "Identity checkpoints",
+    "dashboard_user_graph": "Dashboard member join/withdrawal trend",
+    "dashboard_recent_users": "Dashboard recently joined members"
   }
 }

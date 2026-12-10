@@ -7,6 +7,7 @@ namespace App\Thumbnails;
 use App\Contracts\Extension\CacheInterface;
 use App\Extension\HookManager;
 use App\Support\ExecutionEnvironment;
+use App\Support\MemoryLimit;
 use App\Thumbnails\Contracts\ImageProcessorInterface;
 use App\Thumbnails\DTO\ThumbnailResult;
 use App\Thumbnails\DTO\ThumbnailSource;
@@ -436,29 +437,13 @@ class ThumbnailGenerator
      * GD 는 픽셀당 약 4~5바이트를 쓴다(2000×2000 원본에 약 17~31MB, 6000×6000 에 약 150MB 실측). 상한을 설정값으로만
      * 두면 `memory_limit` 이 작은 서버에서 잡을 수 없는 치명 오류가 난다 — 남은 메모리의 절반 안에서만 연다.
      *
+     * 업로드 축소(`ImageResizer`)가 같은 엔진을 부르므로 같은 상한을 쓴다 — 판정 본문은 `MemoryLimit` 하나다.
+     *
      * @return int 픽셀 수 상한
      */
-    private static function maxSourcePixels(): int
+    public static function maxSourcePixels(): int
     {
-        $configured = max(1, (int) config('core.thumbnail.max_source_pixels', 16000000));
-        $limit = ExecutionEnvironment::hasFunction('ini_get') ? trim((string) ini_get('memory_limit')) : '';
-
-        if ($limit === '' || $limit === '-1') {
-            return $configured;
-        }
-
-        $bytes = (int) $limit;
-        $unit = strtolower(substr($limit, -1));
-        $bytes *= match ($unit) {
-            'g' => 1024 ** 3,
-            'm' => 1024 ** 2,
-            'k' => 1024,
-            default => 1,
-        };
-
-        $available = max(0, $bytes - memory_get_usage(true));
-
-        return max(1, min($configured, intdiv($available, 2 * 5)));
+        return MemoryLimit::maxDecodablePixels((int) config('core.thumbnail.max_source_pixels', 16000000));
     }
 
     /**

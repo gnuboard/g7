@@ -250,10 +250,11 @@ class AppServiceProvider extends ServiceProvider
      * - `auth-password-reset`: 비밀번호 찾기
      * - `auth-password-reset-verify`: 재설정·토큰 확인 (찾기와 같은 설정값을 쓰되 따로 센다)
      * - `auth-register`: 회원가입
+     * - `auth-register-check`: 가입·정보 수정 화면의 실시간 중복 확인 (7.2.2, 기본 30)
      *
      * 허용량은 보안 환경설정(`security.password_reset_rate_limit_per_minute`·
-     * `security.register_rate_limit_per_minute`, 분당·1~1000)을 따른다. 설정 조회 실패·범위 밖 값은
-     * 기본값 10 으로 폴백한다 — 부팅 안전성 (마이그레이션 전 진입) 확보.
+     * `security.register_rate_limit_per_minute`·`security.register_check_rate_limit_per_minute`, 분당·1~1000)을 따른다.
+     * 설정 조회 실패·범위 밖 값은 리미터별 기본값(확인 30, 나머지 10)으로 폴백한다 — 부팅 안전성 (마이그레이션 전 진입) 확보.
      *
      * 로그인 리미터(`auth-login`)와 카운터를 공유하지 않는다.
      *
@@ -261,22 +262,24 @@ class AppServiceProvider extends ServiceProvider
      */
     private function configureAccountRateLimiters(): void
     {
+        // 리미터 이름 => [설정 키, 폴백 값]
         $limiters = [
-            'auth-password-reset' => 'security.password_reset_rate_limit_per_minute',
-            'auth-password-reset-verify' => 'security.password_reset_rate_limit_per_minute',
-            'auth-register' => 'security.register_rate_limit_per_minute',
+            'auth-password-reset' => ['security.password_reset_rate_limit_per_minute', 10],
+            'auth-password-reset-verify' => ['security.password_reset_rate_limit_per_minute', 10],
+            'auth-register' => ['security.register_rate_limit_per_minute', 10],
+            'auth-register-check' => ['security.register_check_rate_limit_per_minute', 30],
         ];
 
-        foreach ($limiters as $name => $settingKey) {
-            RateLimiter::for($name, function (Request $request) use ($settingKey) {
+        foreach ($limiters as $name => [$settingKey, $fallback]) {
+            RateLimiter::for($name, function (Request $request) use ($settingKey, $fallback) {
                 try {
-                    $maxPerMinute = (int) g7_core_settings($settingKey, 10);
+                    $maxPerMinute = (int) g7_core_settings($settingKey, $fallback);
                 } catch (\Throwable $e) {
-                    $maxPerMinute = 10;
+                    $maxPerMinute = $fallback;
                 }
 
                 if ($maxPerMinute < 1 || $maxPerMinute > 1000) {
-                    $maxPerMinute = 10;
+                    $maxPerMinute = $fallback;
                 }
 
                 return Limit::perMinute($maxPerMinute)

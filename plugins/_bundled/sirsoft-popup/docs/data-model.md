@@ -9,6 +9,7 @@
 |---|---|---|---|---|
 | `Popup` | `popups` | 18 | images→PopupImage, pcImage→PopupImage, mobileImage→PopupImage | - |
 | `PopupImage` | `popup_images` | 12 | popup→Popup | - |
+| `PopupMetricDaily` | `popup_metrics_daily` | 4 | popup→Popup | - |
 <!-- @generated:models END -->
 
 <!-- @intent START -->
@@ -23,6 +24,7 @@
 | 테이블 | 모델 |
 |---|---|
 | `popup_images` | `PopupImage` |
+| `popup_metrics_daily` | `PopupMetricDaily` |
 | `popups` | `Popup` |
 <!-- @generated:tables END -->
 
@@ -33,13 +35,14 @@
 ## 마이그레이션
 
 <!-- @generated:migrations START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-마이그레이션 3개.
+마이그레이션 4개.
 
 | 파일 | 생성 테이블 | 변경 테이블 | down() |
 |---|---|---|---|
 | `2026_10_27_000001_create_popups_table.php` | `popups` | - | ✅ |
 | `2026_10_27_000002_create_popup_images_table.php` | `popup_images` | - | ✅ |
 | `2026_10_29_000003_add_overlays_to_popups_table.php` | - | `popups` | ✅ |
+| `2026_11_28_000001_create_popup_metrics_daily_table.php` | `popup_metrics_daily` | - | ✅ |
 <!-- @generated:migrations END -->
 
 <!-- @intent START -->
@@ -75,6 +78,8 @@
 |---|---|---|
 | `PopupImageRepository` | 구현 | 팝업 이미지 Repository |
 | `PopupImageRepositoryInterface` | 인터페이스 | 팝업 이미지 Repository 계약. |
+| `PopupMetricRepository` | 구현 | 팝업 일별 성과 저장소 |
+| `PopupMetricRepositoryInterface` | 인터페이스 | 팝업 일별 성과 저장소 |
 | `PopupRepository` | 구현 | 팝업 Repository |
 | `PopupRepositoryInterface` | 인터페이스 | 팝업 Repository 계약 — 팝업 쿼리는 모두 여기를 거친다. |
 <!-- @generated:repositories END -->

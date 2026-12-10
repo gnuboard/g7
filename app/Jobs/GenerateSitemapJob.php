@@ -6,12 +6,15 @@ use App\Enums\SitemapGenerationMode;
 use App\Extension\HookManager;
 use App\Seo\SitemapManager;
 use App\Seo\SitemapProgress;
+use App\Support\FatalSafeLockRegistry;
 use App\Support\RuntimeRole;
 use Illuminate\Bus\Queueable;
+use Illuminate\Bus\UniqueLock;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 
@@ -118,6 +121,34 @@ class GenerateSitemapJob implements ShouldBeUnique, ShouldQueue
      * @return void 반환값 없음
      */
     public function handle(SitemapManager $manager): void
+    {
+        // 큐를 따로 돌리지 않는 사이트(sync)는 생성이 그 요청 안에서 돈다. 거기서 메모리 고갈로 죽으면 재시도도 없이
+        // 중복 방지 잠금만 유지 시간(약 2시간) 내내 남아 관리자 재생성이 409 로 막혔다 — 종료 함수에 맡겨 둔다.
+        // 큐 워커에서 도는 잡은 묶지 않는다: 그 잠금은 재시도 기간 내내 중복 발행을 막는 것이 설계다.
+        $lockKey = UniqueLock::getKey($this);
+        // 잠금과 함께 진행 상태도 끝낸다 — 관리자 재생성은 발행 전에 「대기 중」을 적어 두는데, 그대로 남으면 화면이
+        // [지금 생성] 을 「생성 중…」으로 잠가 잠금이 풀린 뒤에도 진행 상태가 만료될 때까지 다시 시작할 수 없다.
+        $tracksLock = $this->job instanceof SyncJob && FatalSafeLockRegistry::trackUnowned(
+            $lockKey,
+            static fn () => app(SitemapProgress::class)->fail(__('seo.sitemap_regenerate_failed')),
+        );
+
+        try {
+            $this->generate($manager);
+        } finally {
+            if ($tracksLock) {
+                FatalSafeLockRegistry::untrack($lockKey);
+            }
+        }
+    }
+
+    /**
+     * Sitemap 생성 본체 ({@see handle()} 이 잠금 추적으로 감싼다).
+     *
+     * @param  SitemapManager  $manager  Sitemap 매니저 서비스
+     * @return void 반환값 없음
+     */
+    private function generate(SitemapManager $manager): void
     {
         if (RuntimeRole::isStage()) {
             Log::info('[SEO] Sitemap generation skipped (stage runtime role)');

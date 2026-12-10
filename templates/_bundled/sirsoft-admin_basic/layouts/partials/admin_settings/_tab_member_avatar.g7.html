@@ -1,0 +1,62 @@
+<!-- 회원 탭의 **프로필 이미지** 구획. 이름 옆 프로필 이미지 표시, 올릴 수 있는 최대 용량, 최대 가로와 세로를 정한다.
+  가로, 세로가 0 이면 업로드 탭의 전역 이미지 상한을 따른다. 상한을 넘는 이미지는 거부하지 않고 비율을 지켜 자동으로 줄인다(서버가 한다).
+  「이름 옆 표시」를 끄면 다른 회원 이름 옆의 프로필 이미지를 숨긴다. 내 계정의 이미지와 공개 프로필의 큰 이미지는 그대로다.
+  누가 올릴 수 있는지는 이 화면이 아니라 역할 관리의 권한(`core.profile.avatar.upload`)이 정한다. 그래서 안내와 역할 관리 링크만 둔다.
+  닉네임 정책 구획과 같이 **즉시 저장이 아니다.** 값은 설정 폼(`_local.form.member.avatar_*`)에 담고 화면 하단 「저장」이 회원 탭 몫(`member`)을 한 번에 보낸다. -->
+<partial description="환경설정 > 회원 탭 프로필 이미지 — 이름 옆 표시, 최대 용량, 최대 가로와 세로, 업로드 권한 안내. 하단 저장 단추로 저장">
+  <div data-ref="member_avatar_card" class="admin-card">
+    <h3 class="section-title">$t:admin.settings.member.avatar.title</h3>
+    <p class="text-label-subtle mb-4">$t:admin.settings.member.avatar.description</p>
+    <div class="row-stack">
+      <div data-ref="toggle_avatar_icon_enabled" class="flex-between gap-3">
+        <div class="min-w-0">
+          <span class="text-heading">$t:admin.settings.member.avatar.icon_enabled</span>
+          <p class="text-label-subtle break-words">$t:admin.settings.member.avatar.icon_enabled_desc</p>
+          <span data-if="{{_local.errors?.['member.avatar_icon_enabled']}}" class="form-error">{{_local.errors?.['member.avatar_icon_enabled']?.[0] ?? ''}}</span>
+        </div>
+        <toggle data-type="composite" data-testid="member-avatar-icon-enabled" name="member.avatar_icon_enabled" ariaLabel="$t:admin.settings.member.avatar.icon_enabled" size="md" disabled="{{_computed.isReadOnly}}"/>
+      </div>
+      <div data-ref="field_avatar_max_size_kb">
+        <label class="form-label">$t:admin.settings.member.avatar.max_size</label>
+        <div class="flex-center gap-2">
+          <!-- audit:allow layout-input-boundary-hardcoded 이 칸의 한계값은 서버가 내려주지 않는다(`_meta.limits` 에 회원 탭 키가 없다). 저장 규칙이 `min:64`, `max:10240` 고정이라 같은 값을 적는다. 규칙을 바꾸면 여기도 함께 바꾼다. -->
+          <input type="number" data-testid="member-avatar-max-size-kb" name="member.avatar_max_size_kb" aria-label="$t:admin.settings.member.avatar.max_size" placeholder="2048" :min="64" :max="10240" disabled="{{_computed.isReadOnly}}" class="input input-w-md {{_local.errors?.['member.avatar_max_size_kb'] ? 'input-error' : ''}}"/>
+          <span class="text-label-subtle">KB</span>
+        </div>
+        <p class="form-hint">$t:admin.settings.member.avatar.max_size_hint</p>
+        <span data-if="{{_local.errors?.['member.avatar_max_size_kb']}}" class="form-error">{{_local.errors?.['member.avatar_max_size_kb']?.[0] ?? ''}}</span>
+      </div>
+      <div data-ref="field_avatar_max_dimensions" class="grid grid-cols-1 gap-4">
+        <responsive on="768-" class="grid grid-cols-2 gap-4"/>
+        <div data-ref="field_avatar_max_width">
+          <label class="form-label">$t:admin.settings.member.avatar.max_width</label>
+          <div class="flex-center gap-2">
+            <!-- audit:allow layout-input-boundary-hardcoded 이 칸의 한계값은 서버가 내려주지 않는다(`_meta.limits` 에 회원 탭 키가 없다). 저장 규칙이 `min:0`, `max:4000` 고정이라 같은 값을 적는다. 규칙을 바꾸면 여기도 함께 바꾼다. -->
+            <input type="number" data-testid="member-avatar-max-width" name="member.avatar_max_width" aria-label="$t:admin.settings.member.avatar.max_width" placeholder="0" :min="0" :max="4000" disabled="{{_computed.isReadOnly}}" class="input input-w-md {{_local.errors?.['member.avatar_max_width'] ? 'input-error' : ''}}"/>
+            <span class="text-label-subtle">px</span>
+          </div>
+          <span data-if="{{_local.errors?.['member.avatar_max_width']}}" class="form-error">{{_local.errors?.['member.avatar_max_width']?.[0] ?? ''}}</span>
+        </div>
+        <div data-ref="field_avatar_max_height">
+          <label class="form-label">$t:admin.settings.member.avatar.max_height</label>
+          <div class="flex-center gap-2">
+            <!-- audit:allow layout-input-boundary-hardcoded 이 칸의 한계값은 서버가 내려주지 않는다(`_meta.limits` 에 회원 탭 키가 없다). 저장 규칙이 `min:0`, `max:4000` 고정이라 같은 값을 적는다. 규칙을 바꾸면 여기도 함께 바꾼다. -->
+            <input type="number" data-testid="member-avatar-max-height" name="member.avatar_max_height" aria-label="$t:admin.settings.member.avatar.max_height" placeholder="0" :min="0" :max="4000" disabled="{{_computed.isReadOnly}}" class="input input-w-md {{_local.errors?.['member.avatar_max_height'] ? 'input-error' : ''}}"/>
+            <span class="text-label-subtle">px</span>
+          </div>
+          <span data-if="{{_local.errors?.['member.avatar_max_height']}}" class="form-error">{{_local.errors?.['member.avatar_max_height']?.[0] ?? ''}}</span>
+        </div>
+      </div>
+      <p class="form-hint break-words">$t:admin.settings.member.avatar.max_dimensions_hint</p>
+      <div data-ref="member_avatar_permission_note" class="alert-info">
+        <div class="flex gap-3">
+          <icon name="circle-info" class="text-xl text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5"/>
+          <div class="min-w-0 flex-1">
+            <p class="text-info-soft break-words">$t:admin.settings.member.avatar.permission_note</p>
+            <a data-testid="member-avatar-roles-link" href="/admin/roles" target="_blank" class="inline-block mt-1 text-sm font-medium text-blue-600 dark:text-blue-400 underline">$t:admin.settings.member.avatar.roles_link</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</partial>

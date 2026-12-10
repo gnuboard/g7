@@ -7,7 +7,8 @@
             "popup": "Popup detail",
             "settings": "Popup settings",
             "upload_limit": "Upload limit",
-            "sirsoftPopup_public": "Popups on user screens"
+            "sirsoftPopup_public": "Popups on user screens",
+            "popup_metrics": "Popup performance"
         },
         "state": {
             "with_data": "With popups",
@@ -123,7 +124,10 @@
                 "period": "Period",
                 "status": "Status",
                 "order": "Order",
-                "created_at": "Created"
+                "created_at": "Created",
+                "impressions": "Impressions",
+                "clicks": "Clicks",
+                "ctr": "CTR"
             },
             "action": {
                 "edit": "Edit",
@@ -332,6 +336,22 @@
                 "overlays_summary": "PC {{pc}} · mobile {{mobile}}",
                 "overlays_mobile_pc": "PC layout"
             }
+        },
+        "metrics": {
+            "title": "Performance",
+            "period_label": "Performance period",
+            "periods": {
+                "7d": "7 days",
+                "30d": "30 days",
+                "90d": "90 days",
+                "12m": "12 months",
+                "all": "All"
+            },
+            "impressions": "Impressions {{count}}",
+            "clicks": "Clicks {{count}}",
+            "ctr": "CTR {{value}}",
+            "empty": "No records yet.",
+            "partial_note": "* 12 months is shown by month; the first and current months cover only part of the period."
         }
     },
     "settings": {
@@ -394,6 +414,10 @@
             "public_cache_minutes": {
                 "label": "Popup cache time on user screens (minutes)",
                 "hint": "Set 0 to disable caching. Saving, deleting or reordering popups is reflected immediately, and the cache also expires at scheduled start and end times."
+            },
+            "click_dedupe_minutes": {
+                "label": "Click de-duplication window (minutes)",
+                "hint": "Repeated clicks on the same popup link by the same person within this window count once. 1 to 1440 minutes; empty means 30."
             },
             "public_asset_disk": {
                 "label": "Public Asset Disk",

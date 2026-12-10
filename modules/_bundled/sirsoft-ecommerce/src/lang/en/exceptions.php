@@ -146,6 +146,7 @@ return [
     'mileage_refund_failed' => 'The refund was not processed because returning or crediting mileage failed. Please try again shortly.',
     'coupon_restore_failed' => 'Processing was stopped because restoring the coupon failed. Please try again shortly.',
     'stock_restore_failed' => 'Processing was stopped because restoring stock failed. Please try again shortly.',
+    'option_stock_sku_mismatch' => 'The SKU of product option :option_id differs from the expected value (:expected, current :actual). Stock was not changed.',
     'refund_ledger_outside_transaction' => 'prepareLedger must be called inside a transaction — only a rollback can undo the refund totals saved before the PG call.',
     'refund_ledger_commit_failed' => 'The PG refund went through but recording it failed. Press [Refund] again to record it without calling the PG.',
     'claim_refund_method_unavailable' => 'The selected refund method is not available for this order’s payment method.',
@@ -233,11 +234,16 @@ return [
     // Imported review (no member/order) input error
     'imported_review_invalid_field' => 'Invalid imported review input: :field',
 
-    // Public payment contract (Contracts\Payment) errors for payment provider plugins — raised when provider code misuses the contract 
+    // Public payment contract (Contracts\Payment) errors for payment provider plugins — raised when provider code misuses the contract
     'payment_contract' => [
         'order_not_found' => 'Order not found: :order_number',
         'provider_mismatch' => 'Payment belongs to provider [:owner], not [:caller].',
         'transition_denied' => 'Payment transition denied for order :order_number: :reason',
+        'transition_reasons' => [
+            'paid_history' => 'it has a payment completion history',
+            'partial_cancel_history' => 'it has a partial cancellation history',
+            'coupon_unavailable' => 'a coupon used in the order can no longer be used (expired, revoked or used by another order). Please place a new order without the coupon',
+        ],
         'retry_prefix_mismatch' => 'Retry meta prefix [:prefix] must equal provider [:pg].',
         'pg_attribute_not_allowed' => 'Column [:column] is not a payment provider attribute.',
         'failure_status_invalid' => 'Payment failure status must be failed or cancelled.',

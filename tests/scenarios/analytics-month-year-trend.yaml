@@ -1,0 +1,38 @@
+feature: 방문자 통계 월·연 단위 추이
+
+description: |
+  방문자 추이를 월·연 단위로 묶어 표와 그래프로 본다. 월·연 칸은 일 집계 행을 그대로 더하므로
+  월·연 합 = 일 합이 구조적으로 성립한다.
+
+  - 서버: 단위별 기간 상한(시간·일 366, 주 731, 월 3660, 연 36600일, auto 는 실제 단위로), 칸마다 partial,
+    프리셋 12m·all, CSV partial 열. 표를 내는 리포트는 단위가 없으면 366일 그대로
+  - 화면: 칸 라벨 단위별 형식(월 YYYY-MM, 연 YYYY, 부분 칸 「*」) — 개요·행 추이 모달·대시보드 위젯,
+    개요 추이 표(합계 행, 순방문자 주석), 기간 바 프리셋 12m·all, 단위별 기간 한도 안내
+  축은 경우 하나로 둔다 — 서버 경우와 화면 경우가 서로 곱해지는 입력이 아니다.
+
+axes:
+  case: [sum_parity, partial_bucket, range_cap, report_cap, preset, site_timezone, preset_empty, csv, label_month, label_year, label_day_hour, label_row_trend_widget, table_totals, table_null, table_structure, preset_buttons, range_error, timezone_boundary]
+
+effects:
+  - month_year_totals_equal_daily_totals
+  - month_year_buckets_follow_site_timezone
+  - partial_marks_buckets_not_fully_covered
+  - range_cap_follows_effective_unit
+  - report_tables_keep_day_cap
+  - preset_12m_and_all_resolve_ranges
+  - preset_uses_site_timezone_today
+  - preset_all_without_archive_is_today
+  - csv_carries_partial_column
+  - month_label_keeps_year_and_marks_partial
+  - year_label_is_four_digit_year
+  - day_and_hour_labels_unchanged
+  - row_trend_and_dashboard_widget_follow_unit
+  - trend_table_total_row_sums_buckets
+  - trend_table_unknown_new_returning_is_dash
+  - trend_table_scrolls_and_carries_notes
+  - period_bar_offers_12m_and_all
+  - range_error_follows_unit_cap
+
+test_files:
+  - tests/Feature/Analytics/Api/SeriesMonthYearTest.php
+  - templates/_bundled/sirsoft-admin_basic/src/__tests__/layouts/analyticsTrendTable.test.tsx

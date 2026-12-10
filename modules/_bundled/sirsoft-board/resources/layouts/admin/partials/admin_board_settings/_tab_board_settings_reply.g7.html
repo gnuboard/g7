@@ -90,6 +90,28 @@
             <p data-ref="secret_reply_visibility_description_descendants_only" data-if="{{_local.form?.basic_defaults?.secret_reply_visibility === 'descendants_only'}}" class="board-text-field-hint board:mt-1">$t:sirsoft-board.admin.settings.options.secret_reply_visibility_descriptions.descendants_only</p>
             <p data-ref="secret_reply_visibility_description_per_post" data-if="{{_local.form?.basic_defaults?.secret_reply_visibility === 'per_post'}}" class="board-text-field-hint board:mt-1">$t:sirsoft-board.admin.settings.options.secret_reply_visibility_descriptions.per_post</p>
           </div>
+        <div data-ref="field_reply_order">
+          <div class="board-flex-center board:gap-4">
+            <label class="board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer">
+              <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('reply_order')}}" disabled="{{!_computed.canBulkApply}}">
+                <on type="change">
+                  <!-- 「답변 순서」를 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                  <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('reply_order') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'reply_order') : [...(_local.bulkApplyFields ?? []), 'reply_order']}}"/>
+                </on>
+              </input>
+              <div>
+                <span>$t:sirsoft-board.admin.settings.fields.reply_order</span>
+                <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.reply_order</p>
+              </div>
+            </label>
+            <select data-testid="settings-reply-order" aria-label="$t:sirsoft-board.admin.settings.fields.reply_order" name="basic_defaults.reply_order" class="board:w-48 board:flex-shrink-0 board:text-sm" disabled="{{_computed.isReadOnly}}">
+              <options>
+                <option value="oldest">$t:sirsoft-board.admin.settings.options.reply_order.oldest</option>
+                <option value="newest">$t:sirsoft-board.admin.settings.options.reply_order.newest</option>
+              </options>
+            </select>
+          </div>
+        </div>
         </div>
       </section-layout>
     </div>

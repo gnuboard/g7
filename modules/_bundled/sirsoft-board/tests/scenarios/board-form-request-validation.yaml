@@ -21,6 +21,14 @@ effects:
   # 게시판 이름 다국어 필수 문구가 필드 키(name) 대신 화면 이름을 싣는다(2026-10-07 실측 후속)
   - board_name_attribute_named_in_locale_message
   - board_settings_request_rules_enforced
+  # 게시판 링크·첨부 설정 — 링크 개수 1~5(0·6 거부), 링크 사용·다운로드 횟수 표시·파일 설명 사용은 불리언
+  - board_link_count_bounds_enforced
+  - board_link_file_toggles_require_boolean
+  # 새글 모음·RSS 설정 — 비밀글 표시는 열거형, RSS 토글은 불리언, 항목 수 1~100,
+  # 보존 기간 0~3650(0 = 영구 보존)·캐시 수명 0~86400(0 = 매번 확인)·통합 상한 1~200
+  - board_new_secret_visibility_enum_enforced
+  - board_rss_settings_bounds_enforced
+  - board_new_rss_settings_bounds_enforced
 
 test_files:
   - modules/_bundled/sirsoft-board/tests/Feature/BoardRequestTest.php

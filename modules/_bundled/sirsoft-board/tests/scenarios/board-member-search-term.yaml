@@ -1,0 +1,22 @@
+feature: 회원을 서버에서 찾는 태그 칸 — 결과와 함께 그 결과를 부른 검색어를 칸에 넘긴다
+
+description: |
+  게시판 수정 › 권한 설정의 게시판 관리자·스텝 칸과 환경설정의 관리자·스텝 일괄 지정 칸은 입력할 때마다(300ms 쉬고)
+  회원 목록 API 를 불러 결과를 선택지로 넘긴다. 칸은 선택지 배열만 보고는 새 결과가 왔는지 알 수 없어, 응답 전에
+  화면이 다시 그려지면 이전 검색의 사람이 선택지에 다시 보였다(누르면 검색어와 무관한 사람이 골라진다).
+  레이아웃이 응답을 담을 때 요청의 검색어를 함께 담아 `searchResultsFor` 로 넘기고, 사람을 고르면 결과와 함께 비운다.
+  칸 쪽 표시 계약(받는 중·늦은 응답)은 관리자 템플릿의 tag-input-server-search.yaml 이 맡는다.
+
+test_files:
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-member-search-term.test.tsx
+
+axes:
+  field:
+    - managers
+    - steps
+    - bulk_members
+
+effects:
+  - member_search_results_carry_their_term
+  - member_search_term_cleared_on_pick
+  - member_search_term_reaches_the_field_before_first_search

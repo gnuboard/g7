@@ -60,6 +60,12 @@ export interface TagInputProps {
     splitOnPaste?: boolean;
     /** 검색 입력 변경 콜백 (비동기 검색용, 매 키 입력 시 호출) */
     onInputChange?: (event: any) => void;
+    /**
+     * 지금 `options` 의 (고르지 않은) 후보가 어느 검색어의 결과인지 — 서버 검색 칸(`onInputChange`)이 함께 준다.
+     * 주면 입력칸의 검색어와 같은 검색어의 결과만 보이고, 그 결과가 아직 없으면 「받는 중」으로 보인다.
+     * 아직 검색한 적이 없거나 결과를 비웠으면 빈 문자열을 준다. 주지 않으면 종전처럼 선택지가 바뀔 때까지 라벨로 거른다.
+     */
+    searchResultsFor?: string;
     /** 요소 ID (레이아웃 편집기 elemId / DOM id) */
     id?: string;
     /** 레이아웃 편집기 주입 속성 (data-editor-* 등 — 편집 모드 선택용) */

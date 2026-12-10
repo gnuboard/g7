@@ -82,7 +82,9 @@ class ExtensionDeclarativeCleanupPlanner
             if (Schema::hasTable('schedules')) {
                 $schedules = app(ExtensionScheduleSyncHelper::class);
                 $definitions = $schedules->normalizeLegacySchedules($extension->getSchedules(), $owner, $identifier);
-                $definitions = HookManager::applyFilters("seed.{$identifier}.schedules.translations", $definitions);
+                // 번역 필터는 리스너 단위로 격리한다 — 한 리스너가 던져도 다른 리스너의 번역으로 계산을 잇는다(공개 #170).
+                // 바깥 try 는 남긴다: DB·헬퍼 호출의 실패에는 「부분 계획 + 경고」가 맞다.
+                $definitions = HookManager::applyFiltersIsolated("seed.{$identifier}.schedules.translations", $definitions);
                 if (is_array($definitions) && $definitions !== []) {
                     $plan = array_merge($plan, $schedules->planCleanup($owner, $identifier, $definitions));
                 }

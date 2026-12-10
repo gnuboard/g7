@@ -22,12 +22,27 @@
       "roles": "ロール一覧",
       "settings": "掲示板設定",
       "scraps": "スクラップ一覧",
+      "adminNewList": "新着まとめ一覧（管理者）",
       "reactionTypes": "レスポンスタイプ",
       "reactions": "リアクション一覧",
       "boardPrivacyRetentionPreview": "掲示板 個人情報保有期間 対象件数",
       "privacyTargets": "保有期間処理対象リスト (作成IP·非会員)",
       "privacyManualRuns": "個人情報措置職権実行状態",
-      "identityCheckpoints": "本人認証の拡張ポイント"
+      "identityCheckpoints": "本人認証の拡張ポイント",
+      "latest_posts": "最新の投稿",
+      "postTemplates": "投稿テンプレート（掲示板設定「テンプレート」タブ）"
+    },
+    "palette": {
+      "group": "掲示板",
+      "latest_posts": {
+        "label": "最新の投稿"
+      }
+    },
+    "props": {
+      "latest_posts": {
+        "posts": "最新の投稿一覧",
+        "groups": "掲示板ごとのまとまり"
+      }
     }
   },
   "common": {
@@ -64,6 +79,9 @@
     "dashboard": {
       "$partial": "partial/admin/dashboard.json"
     },
+    "new": {
+      "$partial": "partial/admin/new.json"
+    },
     "scraps": {
       "$partial": "partial/admin/scraps.json"
     },
@@ -85,5 +103,11 @@
   },
   "enums": {
     "$partial": "partial/enums.json"
+  },
+  "latest_posts": {
+    "empty": "まだ投稿がありません",
+    "badge_new": "N",
+    "secret": "秘密の投稿",
+    "comments": "コメント数"
   }
 }

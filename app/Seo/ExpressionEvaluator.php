@@ -33,6 +33,15 @@ class ExpressionEvaluator
     private const RAW_PREFIX = 'raw:';
 
     /**
+     * 인라인 `$t:` 번역 토큰 패턴 — 정본 1곳.
+     *
+     * `$t:defer:` 접두사도 받는다. 봇 화면에는 지연 개념이 없어 같은 키로 즉시 해석한다.
+     * 종전에는 이 패턴의 사본이 매퍼에도 있었는데 사본에만 `(?:defer:)?` 가 빠져 `$t:defer`
+     * 까지만 매치되고 `:키` 파편이 출력됐다. 사본을 두지 않고 이 상수를 함께 쓴다.
+     */
+    private const TRANSLATION_TOKEN_PATTERN = '/\$t:(?:defer:)?([\w.\-]+(?:\|[\w.\-]+=[\w.\-{}]+)*)/';
+
+    /**
      * 평가기를 생성합니다.
      *
      * 파이프는 화면 쪽과 같은 이름·같은 순서로 풀어야 하므로 전용 레지스트리를 함께 만든다.
@@ -329,10 +338,8 @@ class ExpressionEvaluator
 
         // 인라인 $t:key 토큰 해석 ({{}} 외부 텍스트 내 $t:key|param=value 패턴)
         // raw: 바인딩 결과는 번역 면제 — React 와 동일하게 토큰을 그대로 둔다.
-        if (! $rawExempt && str_contains($result, '$t:')) {
-            $result = preg_replace_callback('/\$t:(?:defer:)?([\w.\-]+(?:\|[\w.\-]+=[\w.\-{}]+)*)/', function ($matches) use ($context) {
-                return $this->resolveTranslation('$t:'.$matches[1], $context);
-            }, $result);
+        if (! $rawExempt) {
+            $result = $this->translateInlineTokens($result, $context);
         }
 
         // 후처리: 빈 {{}} 치환으로 남은 고립된 연산자/부호 정리 (예: "+{{미지원식()}}" → "")
@@ -412,6 +419,162 @@ class ExpressionEvaluator
     }
 
     /**
+     * 값 전체의 `$t:` 번역 토큰을 풉니다 — 봇 화면의 독립 번역 패스.
+     *
+     * 브라우저 렌더러는 props 를 ①바인딩 → ②번역 패스(`DynamicRenderer.resolveTranslationsDeep`)
+     * 순으로 풀고, ②는 `{{` 포함 여부를 보지 않고 모든 값에 재귀로 돈다. 봇 화면에는 그 ②가
+     * 독립 계층으로 없어서, 값을 `evaluate()` 로 꺼내지 않는 자리마다 `$t:키` 원문이 그대로
+     * 나갔다(공개 #169). 이 메서드가 그 ②의 짝이다 — 바인딩을 해석한 **뒤**, 값을 내보내기
+     * **전**에 한 번 통과시킨다(바인딩 앞에 두면 `{{a ?? '$t:k'}}` 같은 식을 깨뜨리고,
+     * 이스케이프 뒤에 두면 토큰 경계를 잃는다).
+     *
+     * 갈래와 그 순서가 계약이다(뒤집지 않는다).
+     *  1. 문자열 + 번역 면제(`$rawExempt`) → 그대로
+     *  2. 문자열 + `$t:` 없음 → 그대로
+     *  3. 문자열 + JSON 모양 → 그대로 (데이터의 일부다. `$t:` 판정을 먼저 해야 `{name}` 같은
+     *     평범한 필드 패턴이 JSON 모양으로 오판돼 건너뛰어지지 않는다 — React 와 같은 순서)
+     *  4. 문자열 → 인라인 토큰 번역
+     *  5. 배열 + 액션 정의 모양 → 그대로 (액션 안의 `$t:` 는 실행 시점에 응답 문맥으로 번역된다)
+     *  6. 배열 → 키를 보존해 재귀
+     *  7. 정수·실수·참거짓·null·객체 → 그대로 (문자열로 바꾸면 봇 화면에만 `false` 글자가 나온다)
+     *
+     * `$t:defer:` 는 면제가 아니다 — 봇 화면에는 지연 개념이 없어 같은 키로 즉시 해석한다.
+     *
+     * @param  mixed  $value  번역할 값 (문자열·배열·스칼라)
+     * @param  array  $context  데이터 컨텍스트 (번역 인자의 `{{}}` 해석용)
+     * @param  bool  $rawExempt  번역 면제 바인딩(`{{raw:…}}`)의 결과인지 — 호출자가 원문으로 판정해 넘긴다
+     * @return mixed 번역된 값 (구조·타입 보존)
+     */
+    public function resolveTranslationsDeep(mixed $value, array $context = [], bool $rawExempt = false): mixed
+    {
+        if (is_string($value)) {
+            if ($rawExempt || ! str_contains($value, '$t:') || self::isJsonShapedString($value)) {
+                return $value;
+            }
+
+            return $this->translateInlineTokens($value, $context);
+        }
+
+        if (is_array($value)) {
+            if (self::isActionDefinition($value)) {
+                return $value;
+            }
+
+            $result = [];
+            foreach ($value as $key => $item) {
+                $result[$key] = $this->resolveTranslationsDeep($item, $context, $rawExempt);
+            }
+
+            return $result;
+        }
+
+        return $value;
+    }
+
+    /**
+     * prop 원문이 번역 면제 바인딩(`{{raw:…}}`)을 담고 있는지 판정합니다.
+     *
+     * 봇 화면은 접두사를 `evaluate()`·`evaluateRaw()` 가 **소비**하고 깨끗한 값을 돌려주므로
+     * 하류 값에는 표식이 남지 않는다(브라우저처럼 표식 문자를 심으면 raw 결과의 exact-string
+     * 계약이 깨진다). 그래서 호출자가 바인딩 전 **원문**으로 이 판정을 하고 결과를
+     * `resolveTranslationsDeep()` 에 넘긴다. 판정 기준은 `evaluate()` 의 면제 판정과 같다
+     * — 바인딩 하나라도 `raw:` 로 시작하면 면제다(두 경로가 어긋나지 않게).
+     *
+     * @param  mixed  $expression  prop 원문
+     * @return bool 번역 면제 바인딩이면 true
+     */
+    public static function isRawBinding(mixed $expression): bool
+    {
+        if (! is_string($expression) || ! str_contains($expression, '{{')) {
+            return false;
+        }
+
+        preg_match_all('/\{\{(.+?)\}\}/', $expression, $matches);
+        foreach ($matches[1] as $binding) {
+            if (str_starts_with(trim($binding), self::RAW_PREFIX)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * 값이 액션 정의 객체인지 판정합니다 (브라우저 `DataBindingEngine.isActionDefinition` 과 같은 규칙).
+     *
+     * `actionRef`(문자열)가 있거나, `handler`(문자열)와 함께 `params`·`actions`·`target`·
+     * `onSuccess`·`onError`·`conditions`·`cases`·`if` 중 하나가 있으면 액션이다.
+     * 번역 패스는 이 안으로 내려가지 않는다 — 액션 `params` 의 `$t:키|이름={{response…}}` 를
+     * 응답이 오기 전 문맥으로 번역하면 인자가 빈 글자로 굳는다(브라우저가 이미 고친 결함).
+     *
+     * @param  mixed  $value  판정 대상 값
+     * @return bool 액션 정의면 true
+     */
+    public static function isActionDefinition(mixed $value): bool
+    {
+        if (! is_array($value)) {
+            return false;
+        }
+
+        if (isset($value['actionRef']) && is_string($value['actionRef'])) {
+            return true;
+        }
+
+        if (! isset($value['handler']) || ! is_string($value['handler'])) {
+            return false;
+        }
+
+        // 키마다 브라우저 판정식과 같은 모양 조건을 건다 (`params !== undefined` 는 null 도 참, `actions` 는 배열 등)
+        return array_key_exists('params', $value)
+            || (isset($value['actions']) && is_array($value['actions']) && array_is_list($value['actions']))
+            || (isset($value['target']) && is_string($value['target']))
+            || array_key_exists('onSuccess', $value)
+            || array_key_exists('onError', $value)
+            || (isset($value['conditions']) && is_array($value['conditions']) && array_is_list($value['conditions']))
+            || (isset($value['cases']) && is_array($value['cases']))
+            || array_key_exists('if', $value);
+    }
+
+    /**
+     * 문자열의 인라인 `$t:` 토큰을 번역합니다 — 치환 정본.
+     *
+     * `evaluate()` 의 후처리와 `resolveTranslationsDeep()` 가 함께 쓴다. 패턴은
+     * `TRANSLATION_TOKEN_PATTERN` 한 곳에서만 온다.
+     *
+     * @param  string  $text  번역할 문자열
+     * @param  array  $context  데이터 컨텍스트 (번역 인자의 `{{}}` 해석용)
+     * @return string 번역된 문자열
+     */
+    private function translateInlineTokens(string $text, array $context): string
+    {
+        if (! str_contains($text, '$t:')) {
+            return $text;
+        }
+
+        return (string) preg_replace_callback(self::TRANSLATION_TOKEN_PATTERN, function ($matches) use ($context) {
+            return $this->resolveTranslation('$t:'.$matches[1], $context);
+        }, $text);
+    }
+
+    /**
+     * 문자열이 JSON 모양(중괄호 또는 대괄호로 감싸임)인지 봅니다.
+     *
+     * 그런 문자열은 데이터(예: 코드 편집기 값으로 넘긴 레이아웃 JSON)로 보고 번역하지 않는다.
+     * `json_decode` 로 검증하지 않는다 — 브라우저(engine-v1.26.1)와 같은 느슨함을 유지해야
+     * 한쪽만 엄격해지는 격차가 생기지 않는다.
+     *
+     * @param  string  $value  판정 대상 문자열
+     * @return bool JSON 모양이면 true
+     */
+    private static function isJsonShapedString(string $value): bool
+    {
+        $trimmed = trim($value);
+
+        return (str_starts_with($trimmed, '{') && str_ends_with($trimmed, '}'))
+            || (str_starts_with($trimmed, '[') && str_ends_with($trimmed, ']'));
+    }
+
+    /**
      * `{{…}}` 바인딩 식 하나(중괄호·`raw:` 접두사를 뗀 식)를 문자열로 평가합니다 — 파이프 체인 포함.
      *
      * @param  string  $expr  바인딩 식 (예: `post.created_at | date`)
@@ -455,11 +618,16 @@ class ExpressionEvaluator
             $translated = Arr::get($this->translations, $key);
             if ($translated !== null && is_string($translated)) {
                 $translated = $this->pluralVariant($key, $translated, $params);
-                // 파라미터 치환: :param 또는 {{param}} → value
-                // 템플릿 번역은 {{param}} 형식, Laravel 번역은 :param 형식
+                // 파라미터 치환: {{param}} · {param} · :param → value
+                // 템플릿 번역은 {{param}}, 편집기가 만드는 사용자 번역은 {param}(예: `{p0}`), Laravel 번역은 :param 형식.
+                // React `TranslationEngine.replaceParams` 가 {{param}}·{param} 을 모두 채우므로 봇 화면도 같아야 한다 —
+                // {param} 을 빼면 봇 화면에만 `{p0}` 글자가 나간다(공개 #169 편집기 저장 실측).
+                // strtr 은 한 번에 긴 패턴부터 바꾸고 바꾼 값을 다시 훑지 않는다 — {{p}} 가 {p} 보다 먼저 잡히고,
+                // 값에 든 다른 인자의 자리표시는 글자 그대로 남는다(React engine-v1.80.1 과 같은 결과).
                 $replacements = [];
                 foreach ($params as $paramKey => $paramValue) {
                     $replacements['{{'.$paramKey.'}}'] = $paramValue;
+                    $replacements['{'.$paramKey.'}'] = $paramValue;
                     $replacements[':'.$paramKey] = $paramValue;
                 }
 

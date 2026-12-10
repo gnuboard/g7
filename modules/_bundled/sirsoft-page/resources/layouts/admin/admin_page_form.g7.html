@@ -34,7 +34,31 @@
     <params :per_page="1"/>
     <fallback :data="null"/>
   </data-source>
+  <!-- 화면 노출 카드용 자리 목록 — 수정 모드에서만 받는다. 등록된 자리(이름, 상한, 올린 수)와 저장 권한. 받지 못하면 카드가 안내 문구로 바뀐다 -->
+  <data-source id="placementPositions" label_key="$t:sirsoft-page.editor.data_source.placementPositions" type="api" endpoint="/api/modules/sirsoft-page/admin/placements/positions" method="GET" :auto_fetch="true" :auth_required="true" if="{{route?.id}}" loading_strategy="background">
+    <fallback :data="null"/>
+    <!-- 실패는 카드 안 안내가 알리므로 시스템 토스트를 겹쳐 띄우지 않는다 -->
+    <error-handling>
+      <default>
+        <suppress/>
+      </default>
+    </error-handling>
+  </data-source>
+  <!-- 이 페이지가 올라가 있는 자리와 표시 설정 — 수정 모드에서만 받는다. 카드의 스위치와 설정은 이 응답을 그대로 그리고, 바꿀 때마다 저장한 뒤 다시 받는다 -->
+  <data-source id="pagePlacementItems" label_key="$t:sirsoft-page.editor.data_source.pagePlacementItems" type="api" endpoint="/api/modules/sirsoft-page/admin/placements" method="GET" :auto_fetch="true" :auth_required="true" if="{{route?.id}}" loading_strategy="background">
+    <params page_id="{{route?.id}}"/>
+    <fallback :data="null"/>
+    <!-- 실패는 카드 안 안내가 알리므로 시스템 토스트를 겹쳐 띄우지 않는다 -->
+    <error-handling>
+      <default>
+        <suppress/>
+      </default>
+    </error-handling>
+  </data-source>
   <computed name="isReadOnly">{{route?.id ? pageData?.data?.abilities?.can_update !== true : createAbility?.data?.abilities?.can_create !== true}}</computed>
+  <computed name="placementCanWrite">{{!!route?.id &amp;&amp; pageData?.data?.abilities?.can_update === true &amp;&amp; placementPositions?.data?.abilities?.can_update === true}}</computed>
+  <computed name="placementRows">{{(Array.isArray(placementPositions?.data?.positions) ? placementPositions.data.positions : []).filter(p =&gt; p.registered !== false).map(p =&gt; ({key: p.key, name: p.label_key ? $t(p.label_key) : (p.label ?? p.key), limit: Number(p.limit ?? 0), count: Number(p.count ?? 0), item: (pagePlacementItems?.data?.items ?? []).find(i =&gt; i.position === p.key) ?? null})).map(r =&gt; ({...r, locked: !!r.item &amp;&amp; r.item.abilities?.can_update !== true}))}}</computed>
+  <computed name="placementPayload">{{_computed.placementRows.filter(r =&gt; !!r.item).map(r =&gt; ({position: r.key, is_active: r.item.is_active === true, show_title: r.item.show_title === true, show_more_link: r.item.show_more_link === true, max_height: r.item.max_height ?? null, empty_locale: r.item.empty_locale === 'fallback' ? 'fallback' : 'hide'}))}}</computed>
   <permissions>
     <permission>sirsoft-page.pages.read</permission>
   </permissions>
@@ -64,6 +88,34 @@
     <!-- tempKey 생성 (신규/수정 모두 - 취소 시 임시파일 정리 목적) -->
     <set-state target="local" tempKey="{{$uuid()}}"/>
   </init>
+  <!-- 화면 노출 카드 저장 — 카드의 스위치나 설정을 바꿀 때마다 이 페이지의 자리 지정 전체를 보낸다(보내지 않은 등록된 자리에서는 빠지므로 올라가 있는 자리는 늘 함께 싣는다). 바꿀 자리와 값은 직전에 심은 작업본(placementDraft)에서 읽는다. 페이지 본문 저장과는 따로 돌아 본문의 「고친 것 있음」 표시를 건드리지 않는다. 성공하면 다시 받아 서버 값으로 그리고, 상한 초과 같은 검증 오류(422)는 그 자리 줄 아래에 남기며, 권한 없음과 통신 오류는 알림으로 띄운다 -->
+  <action name="savePagePlacements">
+    <api-call :auth_required="true" target="/api/modules/sirsoft-page/admin/pages/{{route?.id}}/placements" method="PUT">
+      <body placements="{{[..._computed.placementPayload.filter(p =&gt; p.position !== _local.placementDraft?.position), Object.assign({position: _local.placementDraft?.position}, _computed.placementPayload.find(p =&gt; p.position === _local.placementDraft?.position) ?? {}, _local.placementDraft?.patch ?? {})]}}"/>
+      <success>
+        <refetch-data-source dataSourceId="pagePlacementItems" :sync="true"/>
+        <refetch-data-source dataSourceId="placementPositions"/>
+        <set-state target="local" :placementSaving="null" :placementDraft="null"/>
+        <toast type="success" message="{{response.message}}"/>
+      </success>
+      <fail>
+        <conditions>
+          <when if="{{error.status === 422}}">
+            <set-state target="local" :placementSaving="null">
+              <field name="placementError">
+                <field name="position" value="{{_local.placementDraft?.position}}"/>
+                <field name="message" value="{{Object.values(error.errors ?? {})[0]?.[0] ?? error.message}}"/>
+              </field>
+            </set-state>
+          </when>
+          <else>
+            <set-state target="local" :placementSaving="null"/>
+            <toast type="error" message="{{error.message ?? $t('sirsoft-page.admin.placement.save_failed')}}"/>
+          </else>
+        </conditions>
+      </fail>
+    </api-call>
+  </action>
   <slot name="content">
     <div data-ref="page_form_content" data-key="form" data-track-changes :data-blur-until-loaded="true" class="page:p-4 page:bg-gray-50 page:dark:bg-gray-900">
       <responsive on="640-1023" class="page:p-6 page:bg-gray-50 page:dark:bg-gray-900"/>
@@ -155,7 +207,7 @@
               <span>$t:sirsoft-page.admin.page.form.fields.title</span>
               <span class="page-text-required">*</span>
             </label>
-            <multilingual-input data-type="composite" data-ref="title_input" name="title" value="{{_local.form?.title ?? {}}}" placeholder="$t:sirsoft-page.admin.page.form.fields.title_placeholder" :required="true" disabled="{{_computed.isReadOnly}}" layout="tabs" error="{{_local.errors?.['title.ko']?.[0] ?? _local.errors?.title?.[0] ?? ''}}">
+            <multilingual-input data-type="composite" data-ref="title_input" name="title" value="{{raw:_local.form?.title ?? {}}}" placeholder="$t:sirsoft-page.admin.page.form.fields.title_placeholder" :required="true" disabled="{{_computed.isReadOnly}}" layout="tabs" error="{{_local.errors?.['title.ko']?.[0] ?? _local.errors?.title?.[0] ?? ''}}">
               <on type="change">
                 <!-- 제목은 로케일별 객체 그대로 담는다(다국어 입력 컴포넌트가 통째로 준다) -->
                 <set-state target="local" form.title="{{$event.target.value}}"/>
@@ -171,7 +223,7 @@
             <extension-point name="html_editor" data-ref="content_editor" mediaUpload="{{contentMediaTarget?.data ? Object.assign({}, contentMediaTarget.data, { fields: Object.assign({}, contentMediaTarget.data.fields ?? {}, { temp_key: _local.tempKey }) }) : null}}" data-if="{{contentMediaTarget !== undefined &amp;&amp; (route?.id ? _local.form?.content !== undefined : createAbility !== undefined)}}" :multilingual="true" value="{{_local.form?.content}}" isHtml="{{_local.form?.content_mode === 'html'}}" disabled="{{_computed.isReadOnly}}" readOnly="{{_computed.isReadOnly}}" :rows="15" placeholder="$t:sirsoft-page.admin.page.form.fields.content">
               <prop name="name">"content"</prop>
               <default>
-                <html-editor data-type="composite" name="content" :multilingual="true" value="{{_local.form?.content}}" isHtml="{{_local.form?.content_mode === 'html'}}" disabled="{{_computed.isReadOnly}}" readOnly="{{_computed.isReadOnly}}" :rows="15" placeholder="$t:sirsoft-page.admin.page.form.fields.content">
+                <html-editor data-type="composite" name="content" :multilingual="true" value="{{raw:_local.form?.content}}" isHtml="{{_local.form?.content_mode === 'html'}}" disabled="{{_computed.isReadOnly}}" readOnly="{{_computed.isReadOnly}}" :rows="15" placeholder="$t:sirsoft-page.admin.page.form.fields.content">
                   <on type="change">
                     <!-- 본문 — 편집기 교체 여부와 무관하게 폼 상태 한 곳으로만 모은다 -->
                     <set-state target="local" form.content="{{$event.target.value}}"/>
@@ -291,7 +343,7 @@
             <label class="page-form-label-muted">
               <span>$t:sirsoft-page.admin.page.form.seo.seo_title</span>
             </label>
-            <input type="text" placeholder="$t:sirsoft-page.admin.page.form.seo.seo_title_placeholder" value="{{_local.form?.seo_meta?.title ?? ''}}" disabled="{{_computed.isReadOnly}}">
+            <input type="text" placeholder="$t:sirsoft-page.admin.page.form.seo.seo_title_placeholder" value="{{raw:_local.form?.seo_meta?.title ?? ''}}" disabled="{{_computed.isReadOnly}}">
               <on type="change">
                 <!-- SEO 제목 — 비워 두면 페이지 제목이 대신 쓰인다 -->
                 <set-state target="local" form.seo_meta.title="{{$event.target.value}}"/>
@@ -302,7 +354,7 @@
             <label class="page-form-label-muted">
               <span>$t:sirsoft-page.admin.page.form.seo.seo_description</span>
             </label>
-            <textarea placeholder="$t:sirsoft-page.admin.page.form.seo.seo_description_placeholder" value="{{_local.form?.seo_meta?.description ?? ''}}" disabled="{{_computed.isReadOnly}}" :rows="3">
+            <textarea placeholder="$t:sirsoft-page.admin.page.form.seo.seo_description_placeholder" value="{{raw:_local.form?.seo_meta?.description ?? ''}}" disabled="{{_computed.isReadOnly}}" :rows="3">
               <on type="change">
                 <!-- SEO 설명 -->
                 <set-state target="local" form.seo_meta.description="{{$event.target.value}}"/>
@@ -313,7 +365,7 @@
             <label class="page-form-label-muted">
               <span>$t:sirsoft-page.admin.page.form.seo.seo_keywords</span>
             </label>
-            <input type="text" placeholder="$t:sirsoft-page.admin.page.form.seo.seo_keywords_placeholder" value="{{_local.form?.seo_meta?.keywords ?? ''}}" disabled="{{_computed.isReadOnly}}">
+            <input type="text" placeholder="$t:sirsoft-page.admin.page.form.seo.seo_keywords_placeholder" value="{{raw:_local.form?.seo_meta?.keywords ?? ''}}" disabled="{{_computed.isReadOnly}}">
               <on type="change">
                 <!-- SEO 키워드 -->
                 <set-state target="local" form.seo_meta.keywords="{{$event.target.value}}"/>
@@ -321,6 +373,119 @@
             </input>
           </div>
         </div>
+      </div>
+      <!-- 화면 노출 카드 — 이 페이지를 사이트 화면의 어느 자리에 내보낼지 정한다. 등록된 자리를 모두 나열하고(확장이 자리를 더하면 줄이 늘어난다) 바꾸는 즉시 저장한다. 순서 변경과 빼기는 「페이지 › 화면 노출」에서 한다. 새 페이지는 아직 저장 전이라 안내 문구만 보인다 -->
+      <div data-ref="section_placements" class="page-admin-card page:flex-col">
+        <div data-ref="placements_header" class="page-flex-center page:gap-2 page:mb-4">
+          <icon name="table-columns" class="page-text-secondary page:text-lg"/>
+          <h3 class="page-section-heading">$t:sirsoft-page.admin.placement.card.title</h3>
+        </div>
+        <p data-ref="placements_create_hint" data-if="{{!route?.id}}" class="page-text-muted page:text-sm">$t:sirsoft-page.admin.placement.card.create_hint</p>
+        <p data-ref="placements_loading" data-if="{{!!route?.id &amp;&amp; (placementPositions === undefined || pagePlacementItems === undefined)}}" role="status" class="page-text-muted page:text-sm">$t:sirsoft-page.admin.placement.loading</p>
+        <p data-ref="placements_failed" data-if="{{!!route?.id &amp;&amp; placementPositions !== undefined &amp;&amp; pagePlacementItems !== undefined &amp;&amp; (!placementPositions?.data || !pagePlacementItems?.data)}}" role="alert" class="page:text-sm page-tone-warning">$t:sirsoft-page.admin.placement.card.load_failed</p>
+        <p data-ref="placements_empty" data-if="{{!!route?.id &amp;&amp; !!placementPositions?.data &amp;&amp; !!pagePlacementItems?.data &amp;&amp; _computed.placementRows.length === 0}}" role="status" class="page-text-muted page:text-sm">$t:sirsoft-page.admin.placement.positions_empty</p>
+        <div data-ref="placements_rows" data-if="{{!!route?.id &amp;&amp; !!placementPositions?.data &amp;&amp; !!pagePlacementItems?.data &amp;&amp; _computed.placementRows.length &gt; 0}}" class="page:divide-y page:divide-gray-200 page:dark:divide-gray-700 page:border page:border-gray-200 page:dark:border-gray-700 page:rounded-lg">
+          <div data-each="pos in {{_computed.placementRows}}" data-ref="placement_row_{{pos.key}}" data-testid="page-form-placement-{{pos.key}}" class="page:flex page:flex-col page:gap-2 page:px-3 page:py-3">
+            <div class="page:flex page:flex-wrap page:items-center page:gap-x-4 page:gap-y-2">
+              <div class="page:flex page:items-center page:gap-3 page:min-w-[180px]">
+                <toggle data-type="composite" id="{{'page_form_placement_' + pos.key}}" checked="{{pos.item?.is_active === true}}" ariaLabel="{{$t('sirsoft-page.admin.placement.card.switch_label', {name: pos.name})}}" size="sm" :awaitConfirmation="true" pending="{{_local.placementSaving === pos.key + ':active'}}" disabled="{{!_computed.placementCanWrite || pos.locked || !!_local.placementSaving || (!pos.item &amp;&amp; pos.count &gt;= pos.limit)}}" class="{{(!pos.item &amp;&amp; pos.count &gt;= pos.limit) ? 'page-placement-disabled' : ''}}">
+                  <on type="change">
+                    <!-- 자리 스위치 — 올라가 있지 않으면 그 자리 맨 뒤에 올리고, 올라가 있으면 켜짐과 꺼짐만 바꾼다(끄면 사이트에서 내려가고 순서와 설정은 남는다). 누른다고 스스로 바뀌지 않고 저장한 뒤 다시 받은 값으로 바뀐다 -->
+                    <sequence if="{{!_local.placementSaving}}">
+                      <set-state target="local" placementSaving="{{pos.key + ':active'}}" :placementError="null">
+                        <field name="placementDraft">
+                          <field name="position" value="{{pos.key}}"/>
+                          <field name="patch" value="{{{is_active: !(pos.item?.is_active === true)}}}"/>
+                        </field>
+                      </set-state>
+                      <action-ref name="savePagePlacements"/>
+                    </sequence>
+                  </on>
+                </toggle>
+                <span class="page:text-sm page:font-medium page:text-gray-900 page:dark:text-white page:break-all">{{pos.name}}</span>
+                <span data-if="{{!!pos.item &amp;&amp; pos.item.is_active !== true}}" class="page-badge page-badge-gray">$t:sirsoft-page.admin.placement.card.placed_off</span>
+              </div>
+              <!-- 표시 설정 — 이 자리에 올라가 있을 때만 보인다 -->
+              <div data-if="{{!!pos.item}}" data-ref="placement_options_{{pos.key}}" class="page:flex page:flex-wrap page:items-center page:gap-x-4 page:gap-y-2">
+                <div class="page:flex page:items-center page:gap-2">
+                  <span class="page:text-sm page-text-secondary">$t:sirsoft-page.admin.placement.card.show_title</span>
+                  <toggle data-type="composite" id="{{'page_form_placement_title_' + pos.key}}" checked="{{pos.item?.show_title === true}}" ariaLabel="{{$t('sirsoft-page.admin.placement.card.show_title_label', {name: pos.name})}}" size="sm" :awaitConfirmation="true" pending="{{_local.placementSaving === pos.key + ':title'}}" disabled="{{!_computed.placementCanWrite || pos.locked || !!_local.placementSaving}}">
+                  <on type="change">
+                    <!-- 제목 보이기 -->
+                    <sequence if="{{!_local.placementSaving}}">
+                      <set-state target="local" placementSaving="{{pos.key + ':title'}}" :placementError="null">
+                        <field name="placementDraft">
+                          <field name="position" value="{{pos.key}}"/>
+                          <field name="patch" value="{{{show_title: !(pos.item?.show_title === true)}}}"/>
+                        </field>
+                      </set-state>
+                      <action-ref name="savePagePlacements"/>
+                    </sequence>
+                  </on>
+                  </toggle>
+                </div>
+                <div class="page:flex page:items-center page:gap-2">
+                  <span class="page:text-sm page-text-secondary">$t:sirsoft-page.admin.placement.card.show_more</span>
+                  <toggle data-type="composite" id="{{'page_form_placement_more_' + pos.key}}" checked="{{pos.item?.show_more_link === true}}" ariaLabel="{{$t('sirsoft-page.admin.placement.card.show_more_label', {name: pos.name})}}" size="sm" :awaitConfirmation="true" pending="{{_local.placementSaving === pos.key + ':more'}}" disabled="{{!_computed.placementCanWrite || pos.locked || !!_local.placementSaving}}">
+                  <on type="change">
+                    <!-- 더 보기 링크 보이기 -->
+                    <sequence if="{{!_local.placementSaving}}">
+                      <set-state target="local" placementSaving="{{pos.key + ':more'}}" :placementError="null">
+                        <field name="placementDraft">
+                          <field name="position" value="{{pos.key}}"/>
+                          <field name="patch" value="{{{show_more_link: !(pos.item?.show_more_link === true)}}}"/>
+                        </field>
+                      </set-state>
+                      <action-ref name="savePagePlacements"/>
+                    </sequence>
+                  </on>
+                  </toggle>
+                </div>
+                <select data-ref="placement_height_{{pos.key}}" :autoBinding="false" aria-label="{{$t('sirsoft-page.admin.placement.card.height_label', {name: pos.name})}}" value="{{pos.item?.max_height == null ? '' : String(pos.item.max_height)}}" options="{{[{value: '', label: $t('sirsoft-page.admin.placement.summary.height_none')}, ...[200, 320, 480, 640, 800, pos.item?.max_height].filter((v, i, a) =&gt; v != null &amp;&amp; a.indexOf(v) === i).sort((a, b) =&gt; a - b).map(v =&gt; ({value: String(v), label: $t('sirsoft-page.admin.placement.summary.height_px', {px: v})}))]}}" disabled="{{!_computed.placementCanWrite || pos.locked || !!_local.placementSaving}}" class="page:w-36 page:px-3 page:py-2 page:bg-white page:dark:bg-gray-700 page:border page:border-gray-300 page:dark:border-gray-600 page:rounded-lg page:text-sm">
+                  <on type="change">
+                    <!-- 접는 높이 — 「제한 없음」이면 null 로 보낸다. 다른 값은 「페이지 › 화면 노출」의 항목 설정에서 직접 적는다 -->
+                    <sequence if="{{!_local.placementSaving}}">
+                      <set-state target="local" placementSaving="{{pos.key + ':height'}}" :placementError="null">
+                        <field name="placementDraft">
+                          <field name="position" value="{{pos.key}}"/>
+                          <field name="patch" value="{{{max_height: $event.target.value === '' ? null : Number($event.target.value)}}}"/>
+                        </field>
+                      </set-state>
+                      <action-ref name="savePagePlacements"/>
+                    </sequence>
+                  </on>
+                </select>
+                <select data-ref="placement_empty_locale_{{pos.key}}" :autoBinding="false" aria-label="{{$t('sirsoft-page.admin.placement.card.empty_locale_label', {name: pos.name})}}" value="{{pos.item?.empty_locale === 'fallback' ? 'fallback' : 'hide'}}" disabled="{{!_computed.placementCanWrite || pos.locked || !!_local.placementSaving}}" class="page:w-44 page:px-3 page:py-2 page:bg-white page:dark:bg-gray-700 page:border page:border-gray-300 page:dark:border-gray-600 page:rounded-lg page:text-sm">
+                  <options>
+                    <option value="hide">$t:sirsoft-page.admin.placement.summary.empty_hide</option>
+                    <option value="fallback">$t:sirsoft-page.admin.placement.summary.empty_fallback</option>
+                  </options>
+                  <on type="change">
+                    <!-- 현재 언어 본문이 비었을 때 — 숨기거나 사이트 기본 언어 본문으로 대신한다 -->
+                    <sequence if="{{!_local.placementSaving}}">
+                      <set-state target="local" placementSaving="{{pos.key + ':empty'}}" :placementError="null">
+                        <field name="placementDraft">
+                          <field name="position" value="{{pos.key}}"/>
+                          <field name="patch" value="{{{empty_locale: $event.target.value === 'fallback' ? 'fallback' : 'hide'}}}"/>
+                        </field>
+                      </set-state>
+                      <action-ref name="savePagePlacements"/>
+                    </sequence>
+                  </on>
+                </select>
+              </div>
+            </div>
+            <span data-if="{{!pos.item &amp;&amp; pos.count &gt;= pos.limit}}" data-testid="page-form-placement-limit-{{pos.key}}" role="status" class="page:text-xs page-tone-warning">{{$t('sirsoft-page.admin.placement.limit_reached', {limit: pos.limit})}}</span>
+            <span data-if="{{_local.placementError?.position === pos.key}}" role="alert" class="page-form-error-xs page:block">{{_local.placementError?.message}}</span>
+          </div>
+        </div>
+        <p data-if="{{!!route?.id}}" class="page-form-hint page:mt-3">$t:sirsoft-page.admin.placement.card.hint</p>
+        <a data-if="{{!!route?.id}}" data-ref="placements_manage_link" href="/admin/pages/placements" class="page:text-sm page:text-blue-600 page:dark:text-blue-400 page:hover:underline page:mt-1">
+          <on type="click">
+            <navigate/>
+          </on>
+          <span>$t:sirsoft-page.admin.placement.card.manage_link</span>
+        </a>
       </div>
       <div data-ref="footer_buttons" class="page-sticky-footer-buttons">
         <a href="{{route?.id ? '/admin/pages/' + route.id : '/admin/pages'}}" :mergeQuery="true" data-ref="footer_cancel_button" class="page-button page-btn page-btn-secondary" data-testid="page-form-cancel">

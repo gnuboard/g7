@@ -1,0 +1,46 @@
+feature: 광고 메일 원클릭 수신거부 (서명, 주소 발급, 공개 API, 트랜잭션)
+
+description: |
+  코어가 광고성 메일(알림 data 의 _marketing)을 보낼 때 필터 core.mail.filter_unsubscribe_url 로 수신거부 주소를 묻고,
+  이 플러그인이 서명된 주소 두 개 {header, page} 로 답한다. 메일 앱의 헤더 원클릭(RFC 8058)과 사용자 화면의 [수신거부] 버튼이
+  POST /api/plugins/sirsoft-marketing/unsubscribe 를 부르면 이메일 수신 채널만 출처 unsubscribe_link 로 철회한다.
+  GET 은 상태를 바꾸지 않고 확인 화면으로 302. 실패 사유는 모두 같은 403. throttle:30,1.
+  동의 상태 갱신과 이력 적재는 한 트랜잭션이고 동의와 철회 훅은 커밋 뒤에 나간다.
+
+axes:
+  case:
+    - deterministic                 # 서명 결정성, 서명 대상, 키 파생
+    - verify                        # 같은 회원, 채널, 앱 키에서만 통과
+    - constant_time                 # hash_equals 비교
+    - shape                         # 필터 응답 {header, page}, 같은 서명 쿼리
+    - user_screen_url               # 본문 링크가 사용자 화면 URL, 화면 주소 필터를 따름
+    - public_link_url               # 헤더 주소가 공개 링크 주소를 따름
+    - channel_disabled              # 이메일 수신 채널이 꺼지면 null
+    - one_click_revokes_email_only  # 원클릭 POST 가 이메일 수신만 철회, 이력 출처
+    - already_unsubscribed          # 반복은 already:true, 이력 +1 만
+    - invalid_same_forbidden        # 변조, 다른 uuid, 탈퇴, 형식, 누락 모두 같은 403
+    - get_redirects                 # GET 302 + 상태 변화 0
+    - throttle                      # 31번째 429
+    - history_failure_rolls_back    # 이력 적재 실패 시 상태 롤백, 훅 0
+    - hooks_after_commit            # 훅은 바깥 트랜잭션 커밋 뒤
+
+effects:
+  - unsubscribe_signature_contract                # 만료 없는 HMAC-SHA256, {uuid}|{channel}, 파생 키, hash_equals
+  - unsubscribe_urls_shape                        # {header: API 절대 주소, page: 화면 절대 주소}
+  - unsubscribe_page_follows_screen_url           # 본문 링크는 사용자 화면 URL 과 core.screen_url.filter_path 를 따른다
+  - unsubscribe_urls_null_when_channel_disabled   # 채널이 꺼지면 답하지 않는다
+  - unsubscribe_revokes_email_subscription_only   # 이메일 수신만 철회, 마케팅 동의 전체 유지, 출처 unsubscribe_link
+  - unsubscribe_is_idempotent                     # 이미 거부한 상태는 already:true, 기록 없음
+  - unsubscribe_invalid_responses_identical       # 실패 응답이 바이트 단위로 같다
+  - unsubscribe_get_redirects_without_change      # GET 은 확인 화면으로 302 만
+  - unsubscribe_throttled_per_ip                  # IP 단위 1분 30회
+  - consent_update_is_transactional               # 상태와 이력이 한 트랜잭션
+  - consent_hooks_fire_after_commit               # 훅은 커밋 뒤
+
+test_files:
+  - plugins/_bundled/sirsoft-marketing/tests/Unit/Support/UnsubscribeSignatureTest.php
+  - plugins/_bundled/sirsoft-marketing/tests/Feature/Listeners/UnsubscribeUrlListenerTest.php
+  - plugins/_bundled/sirsoft-marketing/tests/Feature/UnsubscribeTest.php
+
+validation:
+  audit_rule: test-scenario-coverage

@@ -386,8 +386,9 @@
               <span>$t:sirsoft-ecommerce.admin.product.excel_download</span>
             </button>
             <!-- 내보내기 — 방금 요청한 작업의 진행 표시와 [내보내기] 버튼. 버튼은 목록 응답의 `abilities.can_export`(내보내기 요청 권한 — 목록 API 가 이미 조회 권한을 요구한다)가 참인
-                 운영자에게만 보인다. 창은 상품·주문·마일리지 목록이 함께 쓰는 공용 창이다 -->
-            <div data-ref="ecommerce_export_product_actions" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:justify-end ecommerce:gap-3">
+                 운영자에게만 보인다. 묶음째 같은 조건이다 — 권한이 없을 때 빈 묶음이 도구 줄의 한 칸으로 남으면 칸 간격만큼 오른쪽 끝이 들여 보인다(진행 표시는
+                 이 화면에서 요청한 작업만 보이므로 같은 권한이 전제다). 창은 상품·주문·마일리지 목록이 함께 쓰는 공용 창이다 -->
+            <div data-ref="ecommerce_export_product_actions" data-if="{{products?.data?.abilities?.can_export === true}}" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:justify-end ecommerce:gap-3">
               <include src="partials/admin_ecommerce_export/_partial_tracking_status.g7.html"/>
               <!-- 내보내기 — 상품 목록의 지금 조건으로 파일을 만든다. 창은 별도 컨텍스트라 지금 검색 조건(데이터 소스와 같은 매개변수)·선택 id·보이는 컬럼을 전역에 실어 건넨다. 중복 방지 키는 열 때마다 새로 만든다.
                  조건은 통째로 바꾼다(merge="shallow") — 깊은 병합이면 지운 검색어·다른 목록의 조건이 남아 화면과 다른 파일이 된다 -->

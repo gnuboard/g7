@@ -31,7 +31,8 @@ import {
   type EditorAccessError,
 } from '../types/editorErrors';
 import { reseedPendingIntoEngine } from './pendingCustomTranslations';
-import { suffixed, withBasePrefix } from '../../../support/assetUrl';
+import { withBasePrefix } from '../../../support/assetUrl';
+import { fetchEditorTemplateConfig } from '../../../support/adminEditorAsset';
 import { isAllowedScriptSrc, getTrustedScriptHosts } from '../../../support/scriptSrcPolicy';
 import { has as hasRules, setRules } from '../../../style/RuntimeStyleSheet';
 import { createLogger } from '../../../utils/Logger';
@@ -107,23 +108,17 @@ async function fetchEditorAssets(identifier: string): Promise<EditorAssetsManife
  * 누락된 옛 스냅샷을 받는다. config.json 은 비캐시라 항상 최신 버전을 노출한다 —
  * 그 버전을 엔진에 주입해 신선한 lang 을 받게 한다. 조회 실패 시 0(버전 없음 — 기존 동작).
  *
+ * 꺼진 템플릿은 공개 config 경로가 404 라 `fetchEditorTemplateConfig` 가 관리자 경로로 폴백한다
+ * (공개 #167 — 폴백이 없을 때 꺼진 템플릿 편집기에서 방금 만든 문구 키가 안 보였다).
+ *
  * @param identifier 편집 대상 템플릿 식별자
  * @return 최신 cache_version (실패 시 0)
  */
 async function fetchLatestCacheVersion(identifier: string): Promise<number> {
-  try {
-    if (typeof fetch !== 'function') return 0;
-    const res = await fetch(
-      suffixed(`/api/templates/${encodeURIComponent(identifier)}/config`, 'json'),
-      { credentials: 'same-origin', headers: { Accept: 'application/json' } },
-    );
-    if (!res.ok) return 0;
-    const cfg = await res.json().catch(() => null);
-    const v = cfg?.data?.cache_version ?? cfg?.cache_version;
-    return typeof v === 'number' && v > 0 ? v : 0;
-  } catch {
-    return 0;
-  }
+  const cfg = await fetchEditorTemplateConfig(identifier);
+  const v = cfg?.cache_version;
+
+  return typeof v === 'number' && v > 0 ? v : 0;
 }
 
 /**
@@ -262,8 +257,25 @@ export function useEditorTemplateAssets(
         }
 
         // 4. 격리 ComponentRegistry 인스턴스 + loadComponents
+        //
+        // 서버가 번들 주소를 **아예 내지 않았으면**(꺼 둔 템플릿 — 공개 #167 묶음 D3) 전역
+        // 변수는 설계상 없다. 그 경우까지 `BUNDLE_NOT_LOADED` 로 던지게 두면 캔버스 대신
+        // 「네트워크 연결을 확인해 주세요」 오류 패널이 떠 편집이 통째로 막혔다(실측
+        // 2026-12-03: 꺼진 템플릿 `g7le-access-error` 실재·캔버스 부재 ↔ 켜진 템플릿 캔버스
+        // 835요소). 골격·화면 목록·속성·문구는 관리자 경로로 이미 오므로, 매니페스트만으로
+        // 끝내고 그 템플릿 부품만 비운다 — 「부품의 실제 모양은 켠 뒤에 보인다」가 그 화면의
+        // 계약이다.
+        //
+        // **주소가 왔는데 주입이 실패한 경우에는 켜지 않는다** — 그때는 종전대로 오류를 올려야
+        // 원인이 드러난다. 그래서 판정 근거를 「주입을 시도했는가」로 둔다.
+        // (@since engine-v1.99.5)
+        const bundleAddressed = alreadyLoaded || (manifest.js ?? []).length > 0;
+
         const componentRegistry = ComponentRegistry.createIsolatedInstance();
-        await componentRegistry.loadComponents(templateIdentifier, templateType);
+        await componentRegistry.loadComponents(templateIdentifier, templateType, 0, {
+          adminFallback: true,
+          allowMissingBundle: !bundleAddressed,
+        });
         if (cancelled) return;
 
         // 4-1. 확장이 제공한 컴포넌트를 이 인스턴스에도 반영.
@@ -294,7 +306,7 @@ export function useEditorTemplateAssets(
         if (cancelled) return;
         const translationEngine = new TranslationEngine({ defaultLocale: locale });
         if (cacheVersion > 0) translationEngine.setCacheVersion(cacheVersion);
-        await translationEngine.loadTranslations(templateIdentifier, locale);
+        await translationEngine.loadTranslations(templateIdentifier, locale, '/api', false, { adminFallback: true });
         if (cancelled) return;
         // 콘텐츠 언어 전환으로 사전을 새로 로드하면 저장-지연 버퍼(pending)로 seed 했던 키 값이
         // 서버 스냅샷으로 덮어써진다. 버퍼를 다시 주입해 레이아웃 [저장] 전에도 전 로케일에서
@@ -316,7 +328,7 @@ export function useEditorTemplateAssets(
           if (cacheVersion > hostEngine.getCacheVersion()) {
             hostEngine.setCacheVersion(cacheVersion);
           }
-          await hostEngine.loadTranslations(templateIdentifier, locale);
+          await hostEngine.loadTranslations(templateIdentifier, locale, '/api', false, { adminFallback: true });
           // 호스트 싱글톤(DynamicRenderer 가 $t: 토큰 해석에 사용)에도 pending 재주입 — 격리 엔진과
           // 동일하게 언어 전환 후 저장 전 키 값을 라이브 반영.
           reseedPendingIntoEngine(hostEngine, templateIdentifier);

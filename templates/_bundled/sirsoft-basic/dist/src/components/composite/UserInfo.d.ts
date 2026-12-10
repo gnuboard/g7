@@ -33,6 +33,11 @@ export interface AuthorInfo {
     status?: 'active' | 'inactive' | 'blocked' | 'withdrawn' | 'dormant' | 'pending_verification';
     /** 비회원 여부 */
     is_guest?: boolean;
+    /**
+     * 프로필 공개 여부(게시판 글·댓글 작성자 블록, 커머스 공개 후기 user 블록, 코어 7.2.2+).
+     * false 면 기본 메뉴의 [프로필 보기]·[작성 글] 을 숨긴다. 값이 없으면(옛 서버) 공개로 본다
+     */
+    profile_public?: boolean;
 }
 export interface UserInfoProps {
     /**

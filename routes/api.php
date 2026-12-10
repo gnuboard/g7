@@ -68,12 +68,16 @@ use App\Http\Controllers\Api\Admin\UnplacedBundledNoticeController as AdminUnpla
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\Admin\UserFieldFileController as AdminUserFieldFileController;
 use App\Http\Controllers\Api\Auth\AuthController as UserAuthController;
+use App\Http\Controllers\Api\Auth\AvailabilityController;
 use App\Http\Controllers\Api\Auth\NotificationController as UserNotificationController;
 use App\Http\Controllers\Api\Auth\ProfileController as UserProfileController;
 use App\Http\Controllers\Api\Auth\ProfileFieldFileController as UserProfileFieldFileController;
 use App\Http\Controllers\Api\Auth\SearchHistoryController;
 use App\Http\Controllers\Api\Identity\IdentityVerificationController;
 use App\Http\Controllers\Api\Public\AnalyticsCollectController;
+use App\Http\Controllers\Api\Public\AnalyticsOnlineController;
+use App\Http\Controllers\Api\Public\AnalyticsPingController;
+use App\Http\Controllers\Api\Public\AnalyticsPopularSearchController;
 use App\Http\Controllers\Api\Public\AnalyticsSummaryController;
 use App\Http\Controllers\Api\Public\AssetProbeController;
 use App\Http\Controllers\Api\Public\ConsentController;
@@ -127,6 +131,12 @@ Route::group([], function () use ($publicDataThrottle) {
         ->middleware(['throttle:120,1,analytics_collect', 'optional.sanctum', 'allow.pending_required_fields'])
         ->name('api.public.analytics.collect');
 
+    // 살아 있음 신호 — 탭이 보이는 동안 1분마다. 열린 방문의 「마지막으로 본 시각」만 당긴다(현재 접속자 판정 전용).
+    // 수집 비콘과 같은 방문자로 알아보려고 같은 미들웨어를 둔다. 응답은 언제나 204.
+    Route::post('analytics/ping', [AnalyticsPingController::class, 'store'])
+        ->middleware(['throttle:30,1,analytics_ping', 'optional.sanctum', 'allow.pending_required_fields'])
+        ->name('api.public.analytics.ping');
+
     // 코어 CSP 위반 보고 (공개 #158) — 관리자 환경설정 > 보안의 CSP 모드가 '점검만'·'강제'일 때 정책의
     // `report-uri` 가 이 경로를 가리킨다. 비콘과 같이 잘못된 본문도 204(기록만 생략), 16KB 초과 413.
     Route::post('csp-report', [CspReportController::class, 'store'])
@@ -144,6 +154,17 @@ Route::group([], function () use ($publicDataThrottle) {
     Route::get('analytics/summary', [AnalyticsSummaryController::class, 'index'])
         ->middleware('throttle:60,1,analytics_summary')
         ->name('api.public.analytics.summary');
+
+    // 사용자 화면 방문자 카운터의 「현재」 칸 — 숫자 하나뿐(누가 접속했는지는 싣지 않는다). 운영자가 켜야 열린다(꺼지면 404).
+    Route::get('analytics/online', [AnalyticsOnlineController::class, 'index'])
+        ->middleware('throttle:60,1,analytics_online')
+        ->name('api.public.analytics.online');
+
+    // 사용자 화면 인기검색어 위젯이 읽는 목록 — 검색어와 횟수 두 칸뿐이다(누가 찾았는지는 싣지 않는다).
+    // 운영자가 수집과 표시를 모두 켜야 열린다(꺼지면 404). 노출 금지어를 적용한 뒤 상위 N 을 자른다.
+    Route::get('analytics/popular-searches', [AnalyticsPopularSearchController::class, 'index'])
+        ->middleware('throttle:60,1,analytics_popular_search')
+        ->name('api.public.analytics.popular-searches');
 
     // 템플릿 라우트 정보 조회
     Route::prefix('templates')->group(function () use ($publicDataThrottle) {
@@ -262,7 +283,9 @@ Route::group([], function () use ($publicDataThrottle) {
     // - GET /api/modules/sirsoft-board/users/{userId}/posts
     // - GET /api/modules/sirsoft-board/users/{userId}/posts/stats
     Route::prefix('users')->group(function () {
+        // 보는 사람이 본인이면 비공개 프로필도 전부 보인다(7.2.2) — 토큰이 있으면 읽고 없어도 통과한다.
         Route::get('{user}/profile', [PublicProfileController::class, 'show'])
+            ->middleware('optional.sanctum')
             ->name('api.public.users.profile');
     });
 
@@ -425,6 +448,10 @@ Route::prefix('auth')->group(function () {
         ->middleware('throttle:auth-register')
         ->middleware('start.api.session')
         ->name('api.auth.register');
+    // 가입·정보 수정 화면의 실시간 중복 확인(7.2.2) — 토큰이 있으면 본인 값을 뺀다(선택 인증). 같은 IP 분당 보안 설정값만큼
+    Route::post('availability', [AvailabilityController::class, 'check'])
+        ->middleware(['throttle:auth-register-check', 'optional.sanctum'])
+        ->name('api.auth.availability');
     Route::post('forgot-password', [UserAuthController::class, 'forgotPassword'])
         ->middleware('throttle:auth-password-reset')
         ->name('api.auth.forgot-password');
@@ -555,7 +582,10 @@ Route::prefix('me')->middleware(['auth:sanctum', 'check.user_status', 'throttle:
     // 추가 정보 입력 화면의 저장 — 비어 있던 필수 항목만 받는다. 재확인을 요구하지 않는다
     Route::put('required-fields', [UserProfileController::class, 'completeRequiredFields'])->name('api.me.required-fields.update');
     Route::delete('/', [UserProfileController::class, 'destroy'])->name('api.me.destroy');
-    Route::post('avatar', [UserProfileController::class, 'uploadAvatar'])->name('api.me.avatar.upload');
+    // 프로필 이미지 올리기는 역할 권한으로 막는다(7.2.2). 지우기는 권한 없이 연다 — 권한을 뺀 회원도 자기 이미지는 지운다.
+    Route::post('avatar', [UserProfileController::class, 'uploadAvatar'])
+        ->middleware('permission:user,core.profile.avatar.upload')
+        ->name('api.me.avatar.upload');
     Route::delete('avatar', [UserProfileController::class, 'deleteAvatar'])->name('api.me.avatar.delete');
     Route::post('verify-password', [UserProfileController::class, 'verifyPassword'])->name('api.me.verify-password');
     Route::put('password', [UserProfileController::class, 'changePassword'])->name('api.me.password');
@@ -665,6 +695,11 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'check.user_status', 'admin'
         Route::get('stats', [AdminDashboardController::class, 'stats'])
             ->middleware('permission:admin,core.dashboard.read')
             ->name('api.admin.dashboard.stats');
+        // 회원 현황 그래프 — 회원 수를 다루므로 대시보드 권한에 더해 회원 조회 권한을 요구한다(목록과 같은 스코프).
+        Route::get('user-graph', [AdminDashboardController::class, 'userGraph'])
+            ->middleware('permission:admin,core.dashboard.read')
+            ->middleware('permission:admin,core.users.read')
+            ->name('api.admin.dashboard.user-graph');
         Route::get('resources', [AdminDashboardController::class, 'resources'])
             ->middleware('permission:admin,core.dashboard.resources')
             ->name('api.admin.dashboard.resources');
@@ -1140,6 +1175,9 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'check.user_status', 'admin'
     Route::prefix('thumbnails')->group(function () {
         Route::get('stats', [AdminThumbnailController::class, 'stats'])->middleware('permission:admin,core.settings.read')->name('api.admin.thumbnails.stats');
         Route::post('purge', [AdminThumbnailController::class, 'purge'])->middleware('permission:admin,core.settings.update')->name('api.admin.thumbnails.purge');
+        // 원천별 비우기의 범위 선택칸·확인 모달 예상 개수 — 읽기 권한
+        Route::get('scopes', [AdminThumbnailController::class, 'scopes'])->middleware('permission:admin,core.settings.read')->name('api.admin.thumbnails.scopes');
+        Route::get('estimate', [AdminThumbnailController::class, 'estimate'])->middleware('permission:admin,core.settings.read')->name('api.admin.thumbnails.estimate');
         Route::post('pregenerate', [AdminThumbnailController::class, 'pregenerate'])->middleware('permission:admin,core.settings.update')->name('api.admin.thumbnails.pregenerate');
     });
 
@@ -1194,9 +1232,21 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'check.user_status', 'admin'
         Route::dualSuffix('{identifier}/editor/routes', 'json', [AdminTemplateAssetController::class, 'serveRoutes'])
             ->middleware('permission:admin,core.templates.layouts.edit')
             ->name('api.admin.templates.editor-routes');
+        // template.json — 공개 `templates/{id}/config.json` 은 꺼진 템플릿에 404 라, 편집기가 그 템플릿의
+        // 오류 코드 목록·scroll_restoration 초깃값·최신 cache_version 을 못 읽었다(공개 #167 묶음 D2 잔여).
+        Route::dualSuffix('{identifier}/editor/config', 'json', [AdminTemplateAssetController::class, 'serveConfig'])
+            ->middleware('permission:admin,core.templates.layouts.edit')
+            ->name('api.admin.templates.editor-config');
         Route::dualSuffix('{identifier}/editor/editor-spec', 'json', [AdminTemplateAssetController::class, 'serveEditorSpec'])
             ->middleware('permission:admin,core.templates.layouts.edit')
             ->name('api.admin.templates.editor-spec');
+        // 병합된 레이아웃 문서 — 공개 `layouts/{템플릿}/{이름}` 은 꺼진 템플릿에 404 라, 다른 자원이 모두
+        // 관리자 경로로 복구돼도 캔버스가 「레이아웃을 찾을 수 없습니다」로 끝나 편집이 성립하지 않았다.
+        // `{name}` 은 `auth/login` 처럼 슬래시를 포함한다 — 형제 레이아웃 라우트와 같은 정규식을 쓴다.
+        Route::dualSuffix('{identifier}/editor/layout/{name}', 'json', [AdminTemplateAssetController::class, 'serveLayout'])
+            ->middleware('permission:admin,core.templates.layouts.edit')
+            ->where('name', '[a-zA-Z0-9_/\.\-]+')
+            ->name('api.admin.templates.editor-layout');
         Route::dualSuffix('{identifier}/editor/lang/{locale}', 'json', [AdminTemplateAssetController::class, 'serveLanguage'])
             ->middleware('permission:admin,core.templates.layouts.edit')
             ->name('api.admin.templates.editor-lang');
@@ -1262,6 +1312,13 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'check.user_status', 'admin'
         Route::put('{identifier}/settings', [AdminTemplateSettingsController::class, 'update'])->middleware('permission:admin,core.templates.settings')->name('api.admin.templates.settings.update');
         Route::post('{identifier}/settings/reset', [AdminTemplateSettingsController::class, 'reset'])->middleware('permission:admin,core.templates.settings')->name('api.admin.templates.settings.reset');
         Route::get('{identifier}/settings/layout', [AdminTemplateSettingsController::class, 'layout'])->middleware('permission:admin,core.templates.read')->name('api.admin.templates.settings.layout');
+        // 설정 화면 문구 — 그 템플릿 것만 `{템플릿id}.{묶음}` 으로 감싸 내준다 (공개 #167).
+        // 종전에는 무인증 공개 다국어 응답에 설치된 전 템플릿분이 함께 실려 꺼진 템플릿의 존재와 문구가 밖으로 나갔다.
+        // 로케일 형식은 언어팩 설치 규칙(BCP 47)과 같다 — 공개 다국어 라우트와 같은 패턴을 쓴다.
+        Route::dualSuffix('{identifier}/settings/lang/{locale}', 'json', [AdminTemplateSettingsController::class, 'language'])
+            ->where('locale', LocaleTag::PATTERN_BODY)
+            ->middleware('permission:admin,core.templates.read')
+            ->name('api.admin.templates.settings.lang');
         Route::get('{templateName}/check-modified-layouts', [AdminTemplateController::class, 'checkModifiedLayouts'])->middleware('permission:admin,core.templates.read')->name('api.admin.templates.check-modified-layouts');
         Route::post('{templateName}/update', [AdminTemplateController::class, 'performUpdate'])->middleware('permission:admin,core.templates.install')->middleware('deny.stage')->name('api.admin.templates.update');
         Route::post('{templateName}/update/preview', [AdminTemplateController::class, 'performUpdatePreview'])->middleware('permission:admin,core.templates.install')->middleware('deny.stage')->name('api.admin.templates.update.preview');
@@ -1395,6 +1452,12 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'check.user_status', 'admin'
         // 리포트는 차원 이름을 경로로 받는다 — 고정 경로들보다 뒤에 등록해야 가로채지 않는다.
         Route::get('registered', [AdminAnalyticsReportController::class, 'registered'])
             ->middleware('permission:admin,core.analytics.read')->name('api.admin.analytics.registered');
+        // 삭제 확인 창이 보일 「지워질 집계 행 수」 — 아무것도 지우지 않아 읽기 권한이다.
+        Route::get('reports/{report}/labels/count', [AdminAnalyticsReportController::class, 'countLabels'])
+            ->middleware('permission:admin,core.analytics.read')->name('api.admin.analytics.reports.labels.count');
+        // 검색어 한 건 삭제 — `reports/{report}` 보다 앞에 둬야 `{report}` 가 `labels` 를 먹지 않는다.
+        Route::delete('reports/{report}/labels', [AdminAnalyticsReportController::class, 'destroyLabels'])
+            ->middleware('permission:admin,core.analytics.update')->name('api.admin.analytics.reports.labels.destroy');
         // 한 항목의 날짜별 추이 — `reports/{report}` 보다 앞에 둔다.
         Route::get('reports/{report}/series', [AdminAnalyticsReportController::class, 'rowSeries'])
             ->middleware(['permission:admin,core.analytics.read', 'analytics.archive_on_view'])->name('api.admin.analytics.reports.series');

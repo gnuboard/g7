@@ -793,6 +793,152 @@
                         ]
                     },
                     {
+                        "comment": "부팅 캐시 미생성 경고. 메모리 한도가 작은 호스팅에서 확장을 켜고 끌 때 라우트·설정 캐시를 굽지 못하면\n        서버가 표식을 남기고, 자동 비활성화 배너와 같은 응답(bootstrap_cache)으로 실어 보낸다. 사이트는 정상이지만 느리므로\n        운영자가 명령줄에서 한 번 굽도록 명령을 보여 준다. 다음 굽기가 성공하거나 운영자가 그 명령을 실행하면 표식이 지워져 배너가 사라진다(닫기 단추 없음).",
+                        "id": "bootstrap_cache_banner_wrapper",
+                        "type": "basic",
+                        "name": "Div",
+                        "if": "{{(auto_deactivated_banner?.data?.bootstrap_cache?.unavailable?.length ?? 0) > 0}}",
+                        "props": {
+                            "className": "alert-warning mb-4",
+                            "role": "alert"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Div",
+                                "props": {
+                                    "className": "flex-start gap-3"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "props": {
+                                            "name": "exclamation-triangle",
+                                            "className": "text-amber-600 dark:text-amber-400 mt-0.5 shrink-0"
+                                        }
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "props": {
+                                            "className": "flex-1 min-w-0"
+                                        },
+                                        "children": [
+                                            {
+                                                "id": "bootstrap_cache_banner_title",
+                                                "type": "basic",
+                                                "name": "P",
+                                                "props": {
+                                                    "className": "text-sm font-medium text-warning-soft mb-2 break-words"
+                                                },
+                                                "text": "$t:extensions.bootstrap_cache_banner.title"
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "row-stack"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "iteration": {
+                                                            "source": "{{auto_deactivated_banner?.data?.bootstrap_cache?.unavailable ?? []}}",
+                                                            "item_var": "cache_entry"
+                                                        },
+                                                        "props": {
+                                                            "className": "text-warning-soft break-words"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "P",
+                                                                "props": {
+                                                                    "className": "text-xs font-medium"
+                                                                },
+                                                                "text": "{{cache_entry.cache === 'routes' ? '$t:extensions.bootstrap_cache_banner.cache_routes' : '$t:extensions.bootstrap_cache_banner.cache_config'}}"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "P",
+                                                                "props": {
+                                                                    "className": "text-xs mb-1"
+                                                                },
+                                                                "text": "{{cache_entry.reason === 'insufficient_memory' ? $t('extensions.bootstrap_cache_banner.reason_insufficient_memory', {limit: cache_entry.limit ?? '-'}) : $t('extensions.bootstrap_cache_banner.reason_other')}}"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "P",
+                                                                "props": {
+                                                                    "className": "text-xs"
+                                                                },
+                                                                "text": "$t:extensions.bootstrap_cache_banner.command_label"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Div",
+                                                                "props": {
+                                                                    "className": "flex flex-wrap items-center gap-2 mt-1"
+                                                                },
+                                                                "children": [
+                                                                    {
+                                                                        "id": "bootstrap_cache_banner_command_{{cache_entry.cache}}",
+                                                                        "type": "basic",
+                                                                        "name": "Code",
+                                                                        "responsive": {
+                                                                            "portable": {
+                                                                                "classMerge": "flex-none w-full"
+                                                                            }
+                                                                        },
+                                                                        "props": {
+                                                                            "className": "block flex-1 min-w-0 px-2 py-1 rounded font-mono text-xs overflow-x-auto whitespace-nowrap select-all bg-white text-gray-800 dark:bg-gray-900 dark:text-gray-200"
+                                                                        },
+                                                                        "text": "{{cache_entry.command}}"
+                                                                    },
+                                                                    {
+                                                                        "id": "bootstrap_cache_banner_copy_{{cache_entry.cache}}",
+                                                                        "type": "basic",
+                                                                        "name": "Button",
+                                                                        "actions": [
+                                                                            {
+                                                                                "comment": "안내된 명령을 클립보드에 넣는다. 브라우저가 클립보드를 막으면 거부로 돌아오므로 실패 안내를 띄워\n                           복사된 줄 알고 빈 값을 붙여넣지 않게 한다.",
+                                                                                "type": "click",
+                                                                                "handler": "copyMarkupToClipboard",
+                                                                                "params": {
+                                                                                    "content": "{{cache_entry.command}}",
+                                                                                    "successMessage": "$t:extensions.bootstrap_cache_banner.copied",
+                                                                                    "failureMessage": "$t:extensions.bootstrap_cache_banner.copy_failed"
+                                                                                }
+                                                                            }
+                                                                        ],
+                                                                        "props": {
+                                                                            "type": "button",
+                                                                            "className": "shrink-0 text-xs text-warning-soft hover:underline",
+                                                                            "aria-label": "$t:extensions.bootstrap_cache_banner.copy"
+                                                                        },
+                                                                        "children": [
+                                                                            {
+                                                                                "type": "basic",
+                                                                                "name": "Span",
+                                                                                "text": "$t:extensions.bootstrap_cache_banner.copy"
+                                                                            }
+                                                                        ]
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
                         "id": "search_bar_wrapper",
                         "type": "basic",
                         "name": "Div",
@@ -1701,6 +1847,7 @@
             "partial": "partials/_modal_lifecycle_warnings.json"
         },
         {
+            "comment": "확장 업데이트 결과 창(7.2.1) — 업데이트 창의 성공 갈래가 응답을 _global.extUpdateResult 에 담아 연다. 이전 판 → 새 판과 터미널 명령이 찍는 것과 같은 정보를 보여 준다.",
             "partial": "partials/_shared/_modal_extension_update_result.json"
         }
     ]

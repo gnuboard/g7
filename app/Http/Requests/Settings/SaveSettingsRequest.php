@@ -21,7 +21,9 @@ use App\Rules\MemberDisplayNameSettings;
 use App\Rules\ValidOutboundProxyUrl;
 use App\Search\Engines\DatabaseFulltextEngine;
 use App\Services\DriverRegistryService;
+use App\Services\EmailDomainPolicyService;
 use App\Services\Queue\QueueWorkerRegistry;
+use App\Services\RegistrationRoleResolver;
 use App\Services\SettingsService;
 use App\Support\AllowedExtensions;
 use App\Support\Content\EmbedProviderRegistry;
@@ -121,6 +123,8 @@ class SaveSettingsRequest extends FormRequest
         'login_lockout_time',
         'password_reset_rate_limit_per_minute',
         'register_rate_limit_per_minute',
+        // 실시간 중복 확인 요청 한도(7.2.2)
+        'register_check_rate_limit_per_minute',
         // 기존 키지만 비밀번호 정책 카드의 같은 숫자 칸이다 — 빠지면 이 칸만 문자열 '10' 으로 저장된다.
         'password_min_length',
         'password_repeated_chars_length',
@@ -216,6 +220,8 @@ class SaveSettingsRequest extends FormRequest
         $this->normalizeSiteUrl();
         $this->normalizeNonEmptyExtensionLists();
         $this->normalizeIpRestrictionLists();
+        $this->normalizeBlockedEmailDomains();
+        $this->normalizeStaleRegistrationExtraRole();
         $this->normalizeCspHostList();
         $this->normalizePrivacyIntegerFields();
         $this->normalizeSecurityIntegerFields();
@@ -431,7 +437,75 @@ class SaveSettingsRequest extends FormRequest
     }
 
     /**
-     * IP 접근 제한 목록의 공백·빈 항목·중복을 정리합니다.
+     * 쓸 수 없게 된 예전 추가 역할 값을 「없음」으로 바꿉니다.
+     *
+     * 설정 화면은 불러온 값을 그대로 다시 보낸다. 고른 역할이 뒤에 꺼지거나 지워지거나 관리자 권한을 얻으면 그 값은 후보에서
+     * 빠지는데, 그대로 검증하면 보안 탭의 다른 설정까지 저장되지 않는다. 보낸 값이 **지금 저장된 값과 같고** 후보가 아닐 때만
+     * 빈 값으로 바꾼다 — 새 회원은 이미 user 역할만 받고 있어 동작이 달라지지 않는다. 저장돼 있지 않은 후보 밖 값은
+     * 그대로 두어 규칙이 거부하게 한다.
+     *
+     * @return void 입력을 제자리에서 고친다
+     */
+    private function normalizeStaleRegistrationExtraRole(): void
+    {
+        $value = $this->input('security.registration_extra_role');
+
+        if (! is_string($value) || trim($value) === '') {
+            return;
+        }
+
+        $resolver = app(RegistrationRoleResolver::class);
+        $status = $resolver->status();
+
+        if (trim($value) !== (string) ($status['selected'] ?? '') || ($status['usable'] ?? true)) {
+            return;
+        }
+
+        $this->merge(['security' => array_merge($this->input('security', []), [
+            'registration_extra_role' => '',
+        ])]);
+    }
+
+    /**
+     * 가입 금지 메일 도메인 목록을 저장 형태로 정리합니다.
+     *
+     * 앞뒤 공백·앞 `@`·앞 `*.`·끝 점을 떼고 소문자로 바꾸며, 빈 항목과 중복을 없앤다. 형식 판정은
+     * 항목 규칙이 한다(문자열이 아닌 항목은 그대로 남겨 규칙이 거르게 한다).
+     *
+     * @return void 입력을 제자리에서 고친다
+     */
+    private function normalizeBlockedEmailDomains(): void
+    {
+        $domains = $this->input('security.registration_blocked_email_domains');
+
+        if (! is_array($domains)) {
+            return;
+        }
+
+        $normalized = [];
+
+        foreach ($domains as $domain) {
+            $domain = EmailDomainPolicyService::normalizeEntry($domain);
+
+            if ($domain === '' || $domain === null) {
+                continue;
+            }
+
+            // 중복은 조용히 합친다(대소문자·@ 차이로 같은 항목이 둘 생기지 않게)
+            if (is_string($domain)) {
+                $normalized[$domain] = $domain;
+            } else {
+                $normalized[] = $domain;
+            }
+        }
+
+        $this->merge(['security' => array_merge($this->input('security', []), [
+            'registration_blocked_email_domains' => array_values($normalized),
+        ])]);
+    }
+
+    /**
+     * IP 접근 제한 목록(허용·차단·규칙 IP)의 공백·빈 항목·중복을 정리합니다.
      *
      * 태그 입력은 붙여 넣은 값의 앞뒤 공백을 그대로 보낼 수 있다. 그대로 두면 형식 검사에서
      * 떨어져 운영자는 "올바른 IP 를 넣었는데 저장이 안 된다" 로 겪는다. 문자열이 아닌 항목은
@@ -449,9 +523,11 @@ class SaveSettingsRequest extends FormRequest
 
         $changed = false;
 
-        if (is_array($security['admin_allowed_ips'] ?? null)) {
-            $security['admin_allowed_ips'] = $this->normalizeIpList($security['admin_allowed_ips']);
-            $changed = true;
+        foreach (['admin_allowed_ips', 'blocked_ips'] as $listKey) {
+            if (is_array($security[$listKey] ?? null)) {
+                $security[$listKey] = $this->normalizeIpList($security[$listKey]);
+                $changed = true;
+            }
         }
 
         if (is_array($security['ip_restriction_rules'] ?? null)) {
@@ -750,6 +826,12 @@ class SaveSettingsRequest extends FormRequest
             'member.nickname_banned_words' => ['nullable', 'array', 'max:500'],
             'member.nickname_banned_words.*' => ['string', 'max:50', 'distinct'],
             'member.nickname_change_interval_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
+            'member.profile_visibility_change_interval_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
+            'member.display_name_max_length' => ['nullable', 'integer', 'min:0', 'max:50'],
+            'member.avatar_max_size_kb' => ['nullable', 'integer', 'min:64', 'max:10240'],
+            'member.avatar_max_width' => ['nullable', 'integer', 'min:0', 'max:4000'],
+            'member.avatar_max_height' => ['nullable', 'integer', 'min:0', 'max:4000'],
+            'member.avatar_icon_enabled' => ['nullable', 'boolean'],
             'member.display_name_selectable_kinds' => ['nullable', 'array', 'min:1', 'max:50'],
             'member.display_name_selectable_kinds.*' => ['string', 'max:120', 'distinct', new MemberDisplayNameSettings(MemberDisplayNameSettings::TARGET_KIND)],
             'member.display_name_member_default_kind' => ['nullable', 'string', 'max:120', new MemberDisplayNameSettings(MemberDisplayNameSettings::TARGET_DEFAULT)],
@@ -938,6 +1020,20 @@ class SaveSettingsRequest extends FormRequest
             'security.login_lockout_time' => ['nullable', 'integer', 'min:'.config('core.settings_limits.security_login_lockout_time_min', 0), 'max:'.config('core.settings_limits.security_login_lockout_time_max', 1440)],
             'security.password_reset_rate_limit_per_minute' => $this->securityIntegerRules('password_reset_rate_limit_per_minute'),
             'security.register_rate_limit_per_minute' => $this->securityIntegerRules('register_rate_limit_per_minute'),
+            // 회원가입 카드(7.2.2) — 신규 설정이라 미전송(기존 클라이언트)을 허용한다(미전송 시 기본값 유지)
+            'security.register_check_rate_limit_per_minute' => $this->securityIntegerRules('register_check_rate_limit_per_minute'),
+            // 가입 시 추가로 줄 역할 — 빈 값(없음) 또는 후보(관리자 권한 없는 활성 역할) 식별자. 후보 판정은 RegistrationRoleResolver 단일 소유
+            'security.registration_extra_role' => ['nullable', 'string', 'max:100', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (is_string($value) && trim($value) !== '' && ! in_array(trim($value), app(RegistrationRoleResolver::class)->candidateIdentifiers(), true)) {
+                    $fail(__('validation.settings.registration_extra_role_invalid'));
+                }
+            }],
+            'security.registration_blocked_email_domains' => ['nullable', 'array', 'max:'.EmailDomainPolicyService::MAX_ENTRIES],
+            'security.registration_blocked_email_domains.*' => ['string', 'max:253', 'distinct', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (! EmailDomainPolicyService::isValidEntry($value)) {
+                    $fail(__('validation.settings.blocked_email_domain_invalid', ['value' => is_scalar($value) ? (string) $value : '']));
+                }
+            }],
             // 비밀번호 정책 — 저장 규칙이 없어 whitelist 에서 탈락하던 고아 설정을 배선.
             // 경계값은 config('core.settings_limits') 가 SSoT — 설정 화면도 같은 값을 받아 쓴다.
             'security.password_min_length' => [
@@ -984,6 +1080,10 @@ class SaveSettingsRequest extends FormRequest
             'security.admin_allowed_ips' => ['nullable', 'array', 'max:'.self::IP_LIST_MAX],
             // 항목 규칙은 IpOrCidr 하나 — 문자열 여부·길이도 형식 판정이 함께 거른다.
             'security.admin_allowed_ips.*' => [new IpOrCidr],
+            // 접근 차단 IP(7.2.2) — 마스터 토글을 따르고 허용 목록보다 먼저 적용된다.
+            // 신규 설정이라 미전송(기존 클라이언트)을 허용한다 — 미전송 시 기본값 [] 유지
+            'security.blocked_ips' => ['nullable', 'array', 'max:'.self::IP_LIST_MAX],
+            'security.blocked_ips.*' => [new IpOrCidr],
             'security.ip_restriction_rules' => ['nullable', 'array', 'max:'.self::IP_RULES_MAX],
             'security.ip_restriction_rules.*' => ['array'],
             'security.ip_restriction_rules.*.pattern' => ['required', 'string', 'max:'.self::IP_RULE_TEXT_MAX, 'regex:/^[^\s?#]+$/'],
@@ -1830,7 +1930,7 @@ class SaveSettingsRequest extends FormRequest
 
         // 형식 오류가 있으면 그것부터 고치게 한다 — 깨진 목록으로 잠금을 판정하면 엉뚱한 안내가 된다.
         foreach (array_keys($validator->errors()->messages()) as $field) {
-            if (str_starts_with($field, 'security.admin_allowed_ips') || str_starts_with($field, 'security.ip_restriction')) {
+            if (str_starts_with($field, 'security.admin_allowed_ips') || str_starts_with($field, 'security.blocked_ips') || str_starts_with($field, 'security.ip_restriction')) {
                 return;
             }
         }
@@ -1851,7 +1951,11 @@ class SaveSettingsRequest extends FormRequest
                 continue;
             }
 
-            if ($decision['axis'] === IpAccessMatcher::AXIS_ADMIN) {
+            if ($decision['axis'] === IpAccessMatcher::AXIS_BLOCKED) {
+                $validator->errors()->add('security.blocked_ips', __('validation.settings.ip_blocked_self_lockout', [
+                    'ip' => (string) $ip,
+                ]));
+            } elseif ($decision['axis'] === IpAccessMatcher::AXIS_ADMIN) {
                 $validator->errors()->add('security.admin_allowed_ips', __('validation.settings.ip_restriction_self_lockout', [
                     'ip' => (string) $ip,
                 ]));
@@ -2108,6 +2212,11 @@ class SaveSettingsRequest extends FormRequest
             'security.register_rate_limit_per_minute.integer' => __('validation.settings.rate_limit_per_minute_range'),
             'security.register_rate_limit_per_minute.min' => __('validation.settings.rate_limit_per_minute_range'),
             'security.register_rate_limit_per_minute.max' => __('validation.settings.rate_limit_per_minute_range'),
+            'security.register_check_rate_limit_per_minute.integer' => __('validation.settings.rate_limit_per_minute_range'),
+            'security.register_check_rate_limit_per_minute.min' => __('validation.settings.rate_limit_per_minute_range'),
+            'security.register_check_rate_limit_per_minute.max' => __('validation.settings.rate_limit_per_minute_range'),
+            'security.registration_blocked_email_domains.array' => __('validation.settings.blocked_email_domains_array'),
+            'security.registration_blocked_email_domains.max' => __('validation.settings.blocked_email_domains_max', ['max' => EmailDomainPolicyService::MAX_ENTRIES]),
             'security.password_expiry_batch_size.integer' => __('validation.settings.password_policy_integer'),
             'security.password_expiry_batch_size.min' => __('validation.settings.password_policy_min'),
             'security.password_expiry_batch_size.max' => __('validation.settings.password_policy_max'),
@@ -2118,6 +2227,8 @@ class SaveSettingsRequest extends FormRequest
             'security.ip_restriction_enabled.boolean' => __('validation.settings.ip_restriction_enabled_boolean'),
             'security.admin_allowed_ips.array' => __('validation.settings.admin_allowed_ips_array'),
             'security.admin_allowed_ips.max' => __('validation.settings.admin_allowed_ips_max', ['max' => self::IP_LIST_MAX]),
+            'security.blocked_ips.array' => __('validation.settings.blocked_ips_array'),
+            'security.blocked_ips.max' => __('validation.settings.blocked_ips_max', ['max' => self::IP_LIST_MAX]),
             'security.ip_restriction_rules.array' => __('validation.settings.ip_restriction_rules_array'),
             'security.ip_restriction_rules.max' => __('validation.settings.ip_restriction_rules_max', ['max' => self::IP_RULES_MAX]),
             'security.ip_restriction_rules.*.array' => __('validation.settings.ip_restriction_rules_array'),
@@ -2386,6 +2497,12 @@ class SaveSettingsRequest extends FormRequest
             'member.nickname_banned_words' => __('validation.attributes.member_nickname_banned_words'),
             'member.nickname_banned_words.*' => __('validation.attributes.member_nickname_banned_words'),
             'member.nickname_change_interval_days' => __('validation.attributes.member_nickname_change_interval_days'),
+            'member.profile_visibility_change_interval_days' => __('validation.attributes.member_profile_visibility_change_interval_days'),
+            'member.display_name_max_length' => __('validation.attributes.member_display_name_max_length'),
+            'member.avatar_max_size_kb' => __('validation.attributes.member_avatar_max_size_kb'),
+            'member.avatar_max_width' => __('validation.attributes.member_avatar_max_width'),
+            'member.avatar_max_height' => __('validation.attributes.member_avatar_max_height'),
+            'member.avatar_icon_enabled' => __('validation.attributes.member_avatar_icon_enabled'),
             'member.display_name_selectable_kinds' => __('validation.attributes.member_display_name_selectable_kinds'),
             'member.display_name_selectable_kinds.*' => __('validation.attributes.member_display_name_selectable_kinds'),
             'member.display_name_member_default_kind' => __('validation.attributes.member_display_name_member_default_kind'),
@@ -2411,6 +2528,7 @@ class SaveSettingsRequest extends FormRequest
             'system.cron_visit_fallback' => $this->dottedAttributeLabel('system.cron_visit_fallback'),
             'security.ip_restriction_rules.*' => __('validation.attributes.ip_restriction_rules'),
             'security.admin_allowed_ips.*' => __('validation.attributes.admin_allowed_ips'),
+            'security.blocked_ips.*' => __('validation.attributes.blocked_ips'),
             'security.csp_extra_script_hosts.*' => __('validation.attributes.csp_extra_script_hosts'),
             'security.csp_extra_style_hosts.*' => __('validation.attributes.csp_extra_style_hosts'),
             'security.ip_restriction_rules.*.ips.*' => __('validation.attributes.ip_restriction_rule_ips'),
@@ -2529,6 +2647,10 @@ class SaveSettingsRequest extends FormRequest
             'security.password_expiry_batch_size' => __('validation.attributes.password_expiry_batch_size'),
             'security.password_reset_rate_limit_per_minute' => __('validation.attributes.password_reset_rate_limit_per_minute'),
             'security.register_rate_limit_per_minute' => __('validation.attributes.register_rate_limit_per_minute'),
+            'security.register_check_rate_limit_per_minute' => __('validation.attributes.register_check_rate_limit_per_minute'),
+            'security.registration_blocked_email_domains' => __('validation.attributes.registration_blocked_email_domains'),
+            'security.registration_extra_role' => __('validation.attributes.registration_extra_role'),
+            'security.registration_blocked_email_domains.*' => __('validation.attributes.registration_blocked_email_domains'),
             'security.activity_log_retention_days' => __('validation.attributes.activity_log_retention_days'),
             'security.two_factor_auth' => __('validation.attributes.two_factor_auth'),
             'security.two_factor_scope' => __('validation.attributes.two_factor_scope'),
@@ -2536,6 +2658,7 @@ class SaveSettingsRequest extends FormRequest
             'security.extension_block_unsigned' => __('extension_integrity.attributes.extension_block_unsigned'),
             'security.ip_restriction_enabled' => __('validation.attributes.ip_restriction_enabled'),
             'security.admin_allowed_ips' => __('validation.attributes.admin_allowed_ips'),
+            'security.blocked_ips' => __('validation.attributes.blocked_ips'),
             'security.ip_restriction_rules' => __('validation.attributes.ip_restriction_rules'),
             'security.csp_mode' => __('validation.attributes.csp_mode'),
             'security.csp_extra_script_hosts' => __('validation.attributes.csp_extra_script_hosts'),

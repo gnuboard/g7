@@ -3,6 +3,53 @@
   "moduleId": "sirsoft-page",
   "version": "1.0.0",
   "description": "페이지 모듈 레이아웃 편집기 스펙 — 관리자 화면 프리뷰 샘플과 페이지 화면(/p/:slug, 약관·개인정보) 엔드포인트 샘플. sampleGlobal 은 이 모듈이 _global 키를 두지 않아 선언하지 않는다.",
+  "componentPalette": {
+    "comment": "확장 컴포넌트는 레지스트리 등록 이름(`{모듈식별자}.{이름}`)을 그대로 키로 쓴다. 운영자가 레이아웃 편집기에서 원하는 줄에 놓고 속성에서 페이지 주소 이름(slug)을 적으면 그 페이지를 스스로 받아 그린다 — 데이터 소스를 함께 만들 필요가 없다.",
+    "groups": [
+      {
+        "label": "$t:sirsoft-page.editor.palette.group",
+        "kind": "content",
+        "components": [
+          "sirsoft-page.PageSection"
+        ]
+      }
+    ],
+    "entries": {
+      "sirsoft-page.PageSection": {
+        "label": "$t:sirsoft-page.editor.palette.page_section.label",
+        "requiresDefaultNode": true,
+        "comment": "기본 노드는 slug 를 비워 둔다 — 캔버스에는 「보여 줄 페이지를 고르세요」 자리 표시가 보이고, 속성에서 slug 를 적으면 그 페이지가 그려진다. 본문을 넘기지 않으므로(content, children 없음) 컴포넌트가 공개 조회 API 로 스스로 받는다.",
+        "defaultNode": {
+          "type": "composite",
+          "name": "sirsoft-page.PageSection",
+          "props": {
+            "slug": "",
+            "showTitle": true,
+            "showMore": false,
+            "maxHeight": null
+          }
+        }
+      }
+    }
+  },
+  "componentCapabilities": {
+    "sirsoft-page.PageSection": {
+      "label": "$t:sirsoft-page.editor.palette.page_section.label",
+      "coreProps": [
+        "id"
+      ],
+      "propControls": [
+        "pgSlug",
+        "pgShowTitle",
+        "pgShowMore",
+        "pgMaxHeight"
+      ],
+      "styleControls": [
+        "marginAll",
+        "width"
+      ]
+    }
+  },
   "sampleData": {
     "comment": "페이지 모듈이 도메인 SSoT. 사용자 페이지 상세 + 약관/개인정보 모달 트리거 데이터.",
     "byDataSourceId": {
@@ -423,6 +470,180 @@
           "content_mode": "html",
           "published_at": "2026-05-24 09:32:38"
         }
+      },
+      "pagePlacementsTop": {
+        "data": {
+          "position": "home_content_top",
+          "items": [
+            {
+              "id": 1,
+              "slug": "about",
+              "title": "회사 소개",
+              "content": "<h2>오픈소스로 만드는 콘텐츠 플랫폼</h2><p>시르소프트는 누구나 고쳐 쓸 수 있는 콘텐츠 관리 플랫폼을 만듭니다. 2003년부터 커뮤니티와 함께 자라 왔습니다.</p><ul><li>설치형 오픈소스</li><li>모듈과 플러그인으로 넓히는 구조</li><li>여러 언어 지원</li></ul><p>자세한 연혁과 함께하는 사람들은 회사 소개 페이지에서 볼 수 있습니다.</p>",
+              "content_mode": "html",
+              "show_title": true,
+              "show_more_link": true,
+              "max_height": 320,
+              "url": "/page/about"
+            },
+            {
+              "id": 2,
+              "slug": "guide",
+              "title": "이용 안내",
+              "content": "<p>처음 오셨다면 회원 가입 뒤 게시판과 쇼핑몰을 바로 이용할 수 있습니다.</p><p>문의는 고객센터로 남겨 주세요.</p>",
+              "content_mode": "html",
+              "show_title": false,
+              "show_more_link": false,
+              "max_height": null,
+              "url": "/page/guide"
+            }
+          ]
+        }
+      },
+      "pagePlacementsBottom": {
+        "data": {
+          "position": "home_content_bottom",
+          "items": [
+            {
+              "id": 3,
+              "slug": "notice",
+              "title": "알림",
+              "content": "<p>정기 점검은 매주 화요일 새벽 2시부터 4시까지입니다.</p>",
+              "content_mode": "html",
+              "show_title": true,
+              "show_more_link": false,
+              "max_height": null,
+              "url": "/page/notice"
+            }
+          ]
+        }
+      },
+      "placementPositions": {
+        "data": {
+          "positions": [
+            {
+              "key": "home_content_top",
+              "label_key": "sirsoft-page.admin.placement.position.home_content_top",
+              "label": null,
+              "registered": true,
+              "limit": 5,
+              "count": 3,
+              "active_count": 2,
+              "in_template": true
+            },
+            {
+              "key": "home_content_bottom",
+              "label_key": "sirsoft-page.admin.placement.position.home_content_bottom",
+              "label": null,
+              "registered": true,
+              "limit": 5,
+              "count": 0,
+              "active_count": 0,
+              "in_template": true
+            }
+          ],
+          "abilities": {
+            "can_update": true
+          }
+        }
+      },
+      "placements": {
+        "data": {
+          "position": "home_content_top",
+          "items": [
+            {
+              "id": 1,
+              "position": "home_content_top",
+              "page_id": 3,
+              "page": {
+                "id": 3,
+                "slug": "about",
+                "title": "회사 소개",
+                "published": true,
+                "url": "/page/about"
+              },
+              "sort_order": 1,
+              "is_active": true,
+              "show_title": false,
+              "show_more_link": true,
+              "max_height": 320,
+              "empty_locale": "hide",
+              "abilities": {
+                "can_update": true
+              }
+            },
+            {
+              "id": 2,
+              "position": "home_content_top",
+              "page_id": 5,
+              "page": {
+                "id": 5,
+                "slug": "guide",
+                "title": "이용 안내",
+                "published": true,
+                "url": "/page/guide"
+              },
+              "sort_order": 2,
+              "is_active": true,
+              "show_title": true,
+              "show_more_link": false,
+              "max_height": null,
+              "empty_locale": "fallback",
+              "abilities": {
+                "can_update": true
+              }
+            },
+            {
+              "id": 4,
+              "position": "home_content_top",
+              "page_id": 8,
+              "page": {
+                "id": 8,
+                "slug": "notice",
+                "title": "알림",
+                "published": true,
+                "url": "/page/notice"
+              },
+              "sort_order": 3,
+              "is_active": false,
+              "show_title": false,
+              "show_more_link": false,
+              "max_height": null,
+              "empty_locale": "hide",
+              "abilities": {
+                "can_update": true
+              }
+            }
+          ]
+        }
+      },
+      "pagePlacementItems": {
+        "data": {
+          "page_id": 3,
+          "items": [
+            {
+              "id": 1,
+              "position": "home_content_top",
+              "page_id": 3,
+              "page": {
+                "id": 3,
+                "slug": "about",
+                "title": "회사 소개",
+                "published": true,
+                "url": "/page/about"
+              },
+              "sort_order": 1,
+              "is_active": true,
+              "show_title": false,
+              "show_more_link": true,
+              "max_height": 320,
+              "empty_locale": "hide",
+              "abilities": {
+                "can_update": true
+              }
+            }
+          ]
+        }
       }
     },
     "byEndpointPattern": {
@@ -451,6 +672,35 @@
           "seo": {
             "description": "회사 소개 페이지"
           }
+        }
+      },
+      "/api/modules/sirsoft-page/placements*": {
+        "data": {
+          "position": "home_content_top",
+          "items": [
+            {
+              "id": 1,
+              "slug": "about",
+              "title": "회사 소개",
+              "content": "<h2>오픈소스로 만드는 콘텐츠 플랫폼</h2><p>시르소프트는 누구나 고쳐 쓸 수 있는 콘텐츠 관리 플랫폼을 만듭니다. 2003년부터 커뮤니티와 함께 자라 왔습니다.</p><ul><li>설치형 오픈소스</li><li>모듈과 플러그인으로 넓히는 구조</li><li>여러 언어 지원</li></ul><p>자세한 연혁과 함께하는 사람들은 회사 소개 페이지에서 볼 수 있습니다.</p>",
+              "content_mode": "html",
+              "show_title": true,
+              "show_more_link": true,
+              "max_height": 320,
+              "url": "/page/about"
+            },
+            {
+              "id": 2,
+              "slug": "guide",
+              "title": "이용 안내",
+              "content": "<p>처음 오셨다면 회원 가입 뒤 게시판과 쇼핑몰을 바로 이용할 수 있습니다.</p><p>문의는 고객센터로 남겨 주세요.</p>",
+              "content_mode": "html",
+              "show_title": false,
+              "show_more_link": false,
+              "max_height": null,
+              "url": "/page/guide"
+            }
+          ]
         }
       }
     }
@@ -778,6 +1028,479 @@
                     "keywords": "시르소프트, 회사소개, 오픈소스"
                   }
                 }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "홈 본문 자리 조각 — 운영자가 올린 항목이 있을 때, 하나도 없을 때(아무 노드도 그리지 않음), 올린 항목의 본문이 비었을 때(그 항목만 그리지 않음).",
+        "scope": {
+          "kind": "route",
+          "match": "/"
+        },
+        "items": [
+          {
+            "id": "placements_with_items",
+            "label": "$t:editor.state.page_placements_home_with_items",
+            "default": true
+          },
+          {
+            "id": "placements_empty_items",
+            "label": "$t:editor.state.page_placements_home_empty_items",
+            "sampleDataOverrides": {
+              "byDataSourceId": {
+                "pagePlacementsTop": {
+                  "data": {
+                    "position": "home_content_top",
+                    "items": []
+                  }
+                },
+                "pagePlacementsBottom": {
+                  "data": {
+                    "position": "home_content_bottom",
+                    "items": []
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "placements_empty_content",
+            "label": "$t:editor.state.page_placements_home_empty_content",
+            "sampleDataOverrides": {
+              "byDataSourceId": {
+                "pagePlacementsTop": {
+                  "data": {
+                    "position": "home_content_top",
+                    "items": [
+                      {
+                        "id": 1,
+                        "slug": "about",
+                        "title": "회사 소개",
+                        "content": "",
+                        "content_mode": "html",
+                        "show_title": true,
+                        "show_more_link": false,
+                        "max_height": null,
+                        "url": "/page/about"
+                      }
+                    ]
+                  }
+                },
+                "pagePlacementsBottom": {
+                  "data": {
+                    "position": "home_content_bottom",
+                    "items": []
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "관리자 화면 노출 — 올린 항목이 있을 때, 없을 때, 상한에 닿았을 때(올리기 단추가 잠긴다), 등록되지 않은 위치를 볼 때(확인과 빼기만 된다).",
+        "scope": {
+          "kind": "route",
+          "match": "*/admin/pages/placements"
+        },
+        "items": [
+          {
+            "id": "with_items",
+            "label": "$t:editor.state.page_placements_with_items",
+            "default": true
+          },
+          {
+            "id": "empty",
+            "label": "$t:editor.state.page_placements_empty",
+            "sampleDataOverrides": {
+              "byDataSourceId": {
+                "placementPositions": {
+                  "data": {
+                    "positions": [
+                      {
+                        "key": "home_content_top",
+                        "label_key": "sirsoft-page.admin.placement.position.home_content_top",
+                        "label": null,
+                        "registered": true,
+                        "limit": 5,
+                        "count": 0,
+                        "active_count": 0,
+                        "in_template": true
+                      },
+                      {
+                        "key": "home_content_bottom",
+                        "label_key": "sirsoft-page.admin.placement.position.home_content_bottom",
+                        "label": null,
+                        "registered": true,
+                        "limit": 5,
+                        "count": 0,
+                        "active_count": 0,
+                        "in_template": true
+                      }
+                    ],
+                    "abilities": {
+                      "can_update": true
+                    }
+                  }
+                },
+                "placements": {
+                  "data": {
+                    "position": "home_content_top",
+                    "items": []
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "limit_reached",
+            "label": "$t:editor.state.page_placements_limit_reached",
+            "sampleDataOverrides": {
+              "byDataSourceId": {
+                "placementPositions": {
+                  "data": {
+                    "positions": [
+                      {
+                        "key": "home_content_top",
+                        "label_key": "sirsoft-page.admin.placement.position.home_content_top",
+                        "label": null,
+                        "registered": true,
+                        "limit": 5,
+                        "count": 5,
+                        "active_count": 5,
+                        "in_template": true
+                      },
+                      {
+                        "key": "home_content_bottom",
+                        "label_key": "sirsoft-page.admin.placement.position.home_content_bottom",
+                        "label": null,
+                        "registered": true,
+                        "limit": 5,
+                        "count": 0,
+                        "active_count": 0,
+                        "in_template": true
+                      }
+                    ],
+                    "abilities": {
+                      "can_update": true
+                    }
+                  }
+                },
+                "placements": {
+                  "data": {
+                    "position": "home_content_top",
+                    "items": [
+                      {
+                        "id": 1,
+                        "position": "home_content_top",
+                        "page_id": 11,
+                        "page": {
+                          "id": 11,
+                          "slug": "page-1",
+                          "title": "페이지 1",
+                          "published": true,
+                          "url": "/page/page-1"
+                        },
+                        "sort_order": 1,
+                        "is_active": true,
+                        "show_title": false,
+                        "show_more_link": false,
+                        "max_height": null,
+                        "empty_locale": "hide",
+                        "abilities": {
+                          "can_update": true
+                        }
+                      },
+                      {
+                        "id": 2,
+                        "position": "home_content_top",
+                        "page_id": 12,
+                        "page": {
+                          "id": 12,
+                          "slug": "page-2",
+                          "title": "페이지 2",
+                          "published": true,
+                          "url": "/page/page-2"
+                        },
+                        "sort_order": 2,
+                        "is_active": true,
+                        "show_title": false,
+                        "show_more_link": false,
+                        "max_height": null,
+                        "empty_locale": "hide",
+                        "abilities": {
+                          "can_update": true
+                        }
+                      },
+                      {
+                        "id": 3,
+                        "position": "home_content_top",
+                        "page_id": 13,
+                        "page": {
+                          "id": 13,
+                          "slug": "page-3",
+                          "title": "페이지 3",
+                          "published": true,
+                          "url": "/page/page-3"
+                        },
+                        "sort_order": 3,
+                        "is_active": true,
+                        "show_title": false,
+                        "show_more_link": false,
+                        "max_height": null,
+                        "empty_locale": "hide",
+                        "abilities": {
+                          "can_update": true
+                        }
+                      },
+                      {
+                        "id": 4,
+                        "position": "home_content_top",
+                        "page_id": 14,
+                        "page": {
+                          "id": 14,
+                          "slug": "page-4",
+                          "title": "페이지 4",
+                          "published": true,
+                          "url": "/page/page-4"
+                        },
+                        "sort_order": 4,
+                        "is_active": true,
+                        "show_title": false,
+                        "show_more_link": false,
+                        "max_height": null,
+                        "empty_locale": "hide",
+                        "abilities": {
+                          "can_update": true
+                        }
+                      },
+                      {
+                        "id": 5,
+                        "position": "home_content_top",
+                        "page_id": 15,
+                        "page": {
+                          "id": 15,
+                          "slug": "page-5",
+                          "title": "페이지 5",
+                          "published": true,
+                          "url": "/page/page-5"
+                        },
+                        "sort_order": 5,
+                        "is_active": true,
+                        "show_title": false,
+                        "show_more_link": false,
+                        "max_height": null,
+                        "empty_locale": "hide",
+                        "abilities": {
+                          "can_update": true
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "unregistered",
+            "label": "$t:editor.state.page_placements_unregistered",
+            "initialState": {
+              "query": {
+                "position": "acme_event_content"
+              }
+            },
+            "sampleDataOverrides": {
+              "byDataSourceId": {
+                "placementPositions": {
+                  "data": {
+                    "positions": [
+                      {
+                        "key": "home_content_top",
+                        "label_key": "sirsoft-page.admin.placement.position.home_content_top",
+                        "label": null,
+                        "registered": true,
+                        "limit": 5,
+                        "count": 3,
+                        "active_count": 2,
+                        "in_template": true
+                      },
+                      {
+                        "key": "home_content_bottom",
+                        "label_key": "sirsoft-page.admin.placement.position.home_content_bottom",
+                        "label": null,
+                        "registered": true,
+                        "limit": 5,
+                        "count": 0,
+                        "active_count": 0,
+                        "in_template": true
+                      },
+                      {
+                        "key": "acme_event_content",
+                        "label_key": null,
+                        "label": "acme_event_content",
+                        "registered": false,
+                        "limit": 0,
+                        "count": 2,
+                        "active_count": 0,
+                        "in_template": false
+                      }
+                    ],
+                    "abilities": {
+                      "can_update": true
+                    }
+                  }
+                },
+                "placements": {
+                  "data": {
+                    "position": "acme_event_content",
+                    "items": [
+                      {
+                        "id": 7,
+                        "position": "acme_event_content",
+                        "page_id": 3,
+                        "page": {
+                          "id": 3,
+                          "slug": "about",
+                          "title": "회사 소개",
+                          "published": true,
+                          "url": "/page/about"
+                        },
+                        "sort_order": 1,
+                        "is_active": true,
+                        "show_title": false,
+                        "show_more_link": false,
+                        "max_height": null,
+                        "empty_locale": "hide",
+                        "abilities": {
+                          "can_update": true
+                        }
+                      },
+                      {
+                        "id": 8,
+                        "position": "acme_event_content",
+                        "page_id": 5,
+                        "page": {
+                          "id": 5,
+                          "slug": "guide",
+                          "title": "이용 안내",
+                          "published": true,
+                          "url": "/page/guide"
+                        },
+                        "sort_order": 2,
+                        "is_active": true,
+                        "show_title": false,
+                        "show_more_link": false,
+                        "max_height": null,
+                        "empty_locale": "hide",
+                        "abilities": {
+                          "can_update": true
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "페이지 올리기 창 — [페이지 올리기] 가 후보 목록과 선택을 _global.pagePlacementAdd 에 담는다.",
+        "scope": {
+          "kind": "modal",
+          "match": "page_placement_add_modal"
+        },
+        "items": [
+          {
+            "id": "add_open",
+            "label": "$t:editor.state.page_placement_add_open",
+            "default": true,
+            "initialState": {
+              "global": {
+                "pagePlacementAdd": {
+                  "keyword": "",
+                  "candidates": [
+                    {
+                      "id": 3,
+                      "slug": "about",
+                      "title": "회사 소개",
+                      "published": true
+                    },
+                    {
+                      "id": 9,
+                      "slug": "faq",
+                      "title": "자주 묻는 질문",
+                      "published": true
+                    },
+                    {
+                      "id": 11,
+                      "slug": "draft-notice",
+                      "title": "작성 중인 초안 페이지",
+                      "published": false
+                    }
+                  ],
+                  "loading": false,
+                  "failed": false,
+                  "pageId": 9,
+                  "error": null,
+                  "saving": false
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "항목 설정 창 — 행의 [설정] 이 그 항목의 지금 값을 _global.pagePlacementEdit 에 담는다.",
+        "scope": {
+          "kind": "modal",
+          "match": "page_placement_settings_modal"
+        },
+        "items": [
+          {
+            "id": "settings_open",
+            "label": "$t:editor.state.page_placement_settings_open",
+            "default": true,
+            "initialState": {
+              "global": {
+                "pagePlacementEdit": {
+                  "id": 1,
+                  "title": "회사 소개",
+                  "show_title": false,
+                  "show_more_link": true,
+                  "limited": true,
+                  "max_height": 320,
+                  "empty_locale": "hide"
+                },
+                "pagePlacementEditSaving": false,
+                "pagePlacementEditError": null
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "빼기 확인 창 — 행이나 일괄 변경 줄의 [빼기] 가 대상 id 묶음을 _global.pagePlacementDetach 에 담는다.",
+        "scope": {
+          "kind": "modal",
+          "match": "page_placement_detach_modal"
+        },
+        "items": [
+          {
+            "id": "detach_open",
+            "label": "$t:editor.state.page_placement_detach_open",
+            "default": true,
+            "initialState": {
+              "global": {
+                "pagePlacementDetach": {
+                  "ids": [
+                    1
+                  ],
+                  "title": "회사 소개"
+                },
+                "pagePlacementDetaching": false
               }
             }
           }

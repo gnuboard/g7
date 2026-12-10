@@ -1,0 +1,56 @@
+{
+  "page_title": "新着まとめ",
+  "page_description": "全掲示板の新しい投稿とコメントを一か所で確認し、選んで削除します。",
+  "search": "検索",
+  "reset": "リセット",
+  "refresh": "再読み込み",
+  "selected_count": "{count}件選択",
+  "total_count": "全{count}件",
+  "table_empty": "条件に合う投稿・コメントがありません。",
+  "pagination_info": "全{total}件中 {from}〜{to}",
+  "kind": {
+    "post": "投稿",
+    "comment": "コメント"
+  },
+  "columns": {
+    "kind": "種別",
+    "board": "掲示板",
+    "title": "タイトル",
+    "author": "投稿者",
+    "created_at": "投稿日"
+  },
+  "badges": {
+    "guest": "未登録"
+  },
+  "filters": {
+    "author_placeholder": "投稿者の会員識別子（uuid）で探す",
+    "board_label": "掲示板",
+    "board_all": "すべての掲示板",
+    "view_label": "種別",
+    "view_all": "すべて",
+    "view_posts": "投稿",
+    "view_comments": "コメント",
+    "created_at_label": "投稿日",
+    "date_quick_today": "今日",
+    "date_quick_3days": "3日",
+    "date_quick_week": "1週",
+    "date_quick_month": "1か月",
+    "date_quick_3months": "3か月",
+    "date_quick_all": "すべて"
+  },
+  "actions": {
+    "bulk_delete": "選択削除",
+    "bulk_delete_confirm": "削除"
+  },
+  "modals": {
+    "bulk_delete_title": "選択した投稿・コメントの削除",
+    "bulk_delete_editor_label": "新着まとめ一括削除の確認",
+    "bulk_delete_confirm": "選択した{count}件を削除します。続けますか？",
+    "bulk_delete_notice": "投稿を削除すると、その投稿のコメント・添付・返信も一緒に削除されます。ごみ箱から復元できます。",
+    "bulk_delete_skipped": "スキップ{count}件 — {reasons}"
+  },
+  "cell": {
+    "view_member": "会員情報を見る",
+    "search_member": "この会員で検索"
+  }
+}

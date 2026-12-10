@@ -7,13 +7,16 @@
 <!-- @generated:models START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 모델 | 테이블 | fillable | 관계 | 특성 |
 |---|---|---|---|---|
-| `Attachment` | `board_attachments` | 16 | board→Board, post→Post, creator→User | SoftDeletes |
-| `Board` | `boards` | 46 | creator→User, updater→User, posts→Post, comments→Comment, attachments→Attachment, reports→Report | - |
+| `Attachment` | `board_attachments` | 17 | board→Board, post→Post, creator→User | SoftDeletes |
+| `Board` | `boards` | 66 | creator→User, updater→User, posts→Post, comments→Comment, attachments→Attachment, reports→Report, 외 1개 | - |
+| `BoardNew` | `board_new` | 5 | newable→?, board→Board | - |
 | `BoardStat` | `board_stats` | 3 | - | - |
 | `BoardType` | `board_types` | 3 | - | HasUserOverrides |
 | `Comment` | `board_comments` | 15 | board→Board, post→Post, user→User, parent→self, replies→self | SoftDeletes |
-| `Post` | `board_posts` | 23 | board→Board, user→User, parent→self, replies→self, comments→Comment, attachments→Attachment, 외 2개 | SoftDeletes, 검색 색인 |
+| `Post` | `board_posts` | 23 | board→Board, user→User, parent→self, replies→self, comments→Comment, attachments→Attachment, 외 3개 | SoftDeletes, 검색 색인 |
+| `PostLink` | `board_post_links` | 5 | post→Post | - |
 | `PostScrap` | `board_post_scraps` | 3 | user→User, post→Post, board→Board | - |
+| `PostTemplate` | `board_post_templates` | 9 | board→Board, creator→User, updater→User | - |
 | `Reaction` | `board_reactions` | 5 | user→User, reactionType→ReactionType, board→Board, post→Post, comment→Comment | - |
 | `ReactionType` | `board_reaction_types` | 7 | iconAttachment→Attachment, reactions→Reaction | HasUserOverrides |
 | `Report` | `boards_reports` | 11 | board→Board, author→User, logs→ReportLog, processor→User | SoftDeletes |
@@ -38,7 +41,10 @@
 | `board_attachments` | `Attachment` |
 | `board_comments` | `Comment` |
 | `board_mail_templates` | - |
+| `board_new` | `BoardNew` |
+| `board_post_links` | `PostLink` |
 | `board_post_scraps` | `PostScrap` |
+| `board_post_templates` | `PostTemplate` |
 | `board_posts` | `Post` |
 | `board_reaction_types` | `ReactionType` |
 | `board_reactions` | `Reaction` |
@@ -86,12 +92,52 @@
 
 `boards.content_media_policy`(json, 1.2.3)는 게시판별 본문 미디어 정책 `{image|video|audio: {enabled, max_size_mb, extensions[]}, max_per_document}`
 입니다. null 이면 그 게시판 첨부 정책(파일당 크기·허용 확장자 중 이미지)으로 만든 대체 정책을 씁니다 — 동영상·오디오는 코어 「본문 콘텐츠」 스위치를 따릅니다.
+
+글 링크·첨부 표시 설정(1.3.2)은 `boards` 의 컬럼 4개입니다 — `use_link`(bool, 기본 false)·`link_count`(1~5, 기본 2)·
+`show_download_count`(bool, 기본 false)·`use_file_description`(bool, 기본 false). 기존 게시판은 모두 꺼진 채로 올라옵니다.
+설정을 꺼도 저장된 링크·설명·횟수는 지우지 않고, 다시 켜면 그대로 보입니다.
+
+게시판 설정 소항목(1.3.2)은 `boards` 의 컬럼 11개입니다 — `comment_lock_modify_count`·`comment_lock_delete_count`(unsigned int, 기본 0 = 제한 없음)·
+`reply_order`(string 16, 기본 `oldest`, Enum `ReplyOrder`)·`use_list_view`·`use_signature`(bool, 기본 false)·`content_tail`(mediumText nullable,
+다국어 JSON, `AsUnicodeJson`)·`use_ip_view`(bool, 기본 false)·`ip_view_mask_octets`(unsigned tinyint, 기본 2)·`ip_view_targets`(text, array 캐스트)·
+`use_search`(bool, **기본 true**)·`allow_post_template_choice`(bool, 기본 false).
+
+`use_search` 만 기본 true 인 이유: 지금은 모든 활성 게시판이 통합검색 대상이라, false 기본으로 올리면 업데이트 즉시 전 사이트 검색 결과가
+비어 버립니다. 나머지 토글이 전부 false 인 이유는 그 반대입니다 — 켜짐 기본이면 업데이트만으로 IP·서명 같은 새 노출이 생깁니다.
+
+`ip_view_targets` 가 NULL 이면 `Board::ipViewTargets()` 가 「셋 다 켬」으로 읽습니다 — 표시 토글만 켠 운영자가 아무것도 보이지 않는
+상태에 빠지지 않게 합니다. 컬럼이 nullable 인 것은 게시판 복제가 `$board->toArray()` 로 NULL 을 키와 함께 실어 보내기 때문이기도 합니다
+(검증 규칙에 `nullable` 을 함께 둔 이유 — `sometimes|array` 만으로는 그 명시적 null 이 422 가 됩니다).
+
+이 11개 키는 모듈 환경설정 `basic_defaults` 의 **직속** 키라, 저장 파일(`basic_defaults.json`)이 있는 기존 사이트도 카테고리 1단계
+`array_merge`(`BoardSettingsService::loadSettings()`)로 defaults 에서 채워집니다 — 그래서 백필 업그레이드 스텝이 없습니다. 중첩 배열 안의
+새 키는 그렇지 않습니다(1.3.2 의 기본 권한 백필이 그 경우입니다).
+
+`board_post_templates`(1.3.2, 모델 `PostTemplate`)는 게시판 하나에 여러 행입니다 — `board_id`(cascade FK, 삭제는 `BoardService::deleteBoard`
+가 `PostTemplateService::deleteByBoardId()` 로 명시 수행하고 CASCADE 는 안전망)·`name`(json, 다국어)·`content`(mediumText)·
+`content_mode`(string 8, `text`|`html`)·`is_default`·`is_active`(bool)·`sort_order`·`created_by`·`updated_by`. 소프트 삭제는 없습니다 —
+양식은 글·댓글과 달리 이력을 남길 대상이 아니라 설정의 일부입니다. 복합 인덱스는 `[board_id, is_active, sort_order]` 입니다.
+
+기본 양식은 게시판당 최대 1개이고, DB 유니크 제약이 아니라 `PostTemplateService` 가 한 트랜잭션에서 보장합니다 — 유니크 인덱스로는
+「NULL 다중 허용」 꼴을 만들어야 해 복잡하고, 경합은 같은 게시판 설정을 두 운영자가 같은 순간에 저장할 때뿐이라 마지막 저장이 이깁니다.
+HTML 양식의 본문은 저장 전에 `PostTemplateHtml::sanitize()` 가 코어 「본문 콘텐츠」 저장 규칙으로 거릅니다 — 양식 본문은 그 게시판에
+글을 쓰는 모든 사람의 글쓰기 화면에 깔리기 때문입니다.
+
+`board_post_links`(1.3.2, 모델 `PostLink`)는 글 하나에 여러 행입니다 — `board_id`·`post_id`(둘 다 cascade FK, 삭제 경로는 명시 삭제)·
+`sort_order`·`url`(http/https 절대 주소, 최대 2048자)·`title`(표시 이름, 최대 100자, nullable)·`click_count`. 링크마다 클릭 수를 원자적으로
+올려야 해서 글 표에 `link1`/`link2` 컬럼을 두지 않습니다. 글을 고칠 때 같은 `id` 는 갱신하고(주소가 바뀌면 클릭 수 0), 본문에 없는 기존 행은
+지우고, `id` 없는 항목은 새 행으로 만듭니다. `click_count` 는 일괄 할당 대상이 아니고 증가는 `updated_at` 을 건드리지 않습니다.
+글 영구 삭제·게시판 삭제·문의 샘플 글 정리·비회원 글 보유기간 「삭제」 모드는 이 행을 글보다 먼저 지웁니다.
+링크 주소·이름은 게시판 검색·통합 검색·신고 사본·글 활동 로그·사이트맵·OG 메타에 넣지 않습니다(비밀글 게이트 밖으로 새지 않게).
+
+`board_attachments.description`(1.3.2, string 255, nullable)은 첨부 설명이고 `download_count`(1.3.2, 기본 0)는 사용자 화면 내려받기 횟수입니다.
+관리자 화면 내려받기·본문 이미지 미리보기·썸네일은 세지 않습니다. 증가는 `updated_at` 을 건드리지 않습니다.
 <!-- @intent END -->
 
 ## 마이그레이션
 
 <!-- @generated:migrations START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-마이그레이션 49개.
+마이그레이션 64개.
 
 | 파일 | 생성 테이블 | 변경 테이블 | down() |
 |---|---|---|---|
@@ -144,6 +190,21 @@
 | `2026_11_09_000001_add_guest_owner_hash_to_board_attachments_table.php` | - | `board_attachments` | ✅ |
 | `2026_11_10_000001_add_content_media_policy_to_boards_table.php` | - | `boards` | ✅ |
 | `2026_11_12_000001_add_member_field_settings_to_boards_table.php` | - | `boards` | ✅ |
+| `2026_11_29_000001_add_link_and_file_options_to_boards_table.php` | - | `boards` | ✅ |
+| `2026_11_29_000002_create_board_post_links_table.php` | `board_post_links` | - | ✅ |
+| `2026_11_29_000003_add_description_and_download_count_to_board_attachments_table.php` | - | `board_attachments` | ✅ |
+| `2026_12_01_000001_create_board_new_table.php` | `board_new` | - | ✅ |
+| `2026_12_01_000002_add_new_and_rss_settings_to_boards_table.php` | - | `boards` | ✅ |
+| `2026_12_01_000003_add_rss_content_length_to_boards_table.php` | - | `boards` | ✅ |
+| `2026_12_03_000001_add_comment_lock_counts_to_boards_table.php` | - | `boards` | ✅ |
+| `2026_12_03_000002_create_board_post_templates_table.php` | `board_post_templates` | - | ✅ |
+| `2026_12_03_000003_add_allow_post_template_choice_to_boards_table.php` | - | `boards` | ✅ |
+| `2026_12_03_000004_add_reply_order_to_boards_table.php` | - | `boards` | ✅ |
+| `2026_12_03_000005_add_use_list_view_to_boards_table.php` | - | `boards` | ✅ |
+| `2026_12_03_000006_add_use_signature_to_boards_table.php` | - | `boards` | ✅ |
+| `2026_12_03_000007_add_content_tail_to_boards_table.php` | - | `boards` | ✅ |
+| `2026_12_03_000008_add_ip_view_settings_to_boards_table.php` | - | `boards` | ✅ |
+| `2026_12_03_000009_add_use_search_to_boards_table.php` | - | `boards` | ✅ |
 <!-- @generated:migrations END -->
 
 <!-- @intent START -->
@@ -180,9 +241,12 @@ MySQL 은 DDL 을 롤백하지 않으므로 한 파일이 컬럼 → 인덱스 �
 | Enum | backing | case 수 | case |
 |---|---|---|---|
 | `BoardOrderBy` | `string` | 4 | `created_at`, `view_count`, `title`, `author` |
+| `NewSecretVisibility` | `string` | 2 | `title`, `hidden` |
 | `OrderDirection` | `string` | 2 | `ASC`, `DESC` |
 | `PostStatus` | `string` | 3 | `published`, `blinded`, `deleted` |
+| `PostTemplateContentMode` | `string` | 2 | `text`, `html` |
 | `ReplyDeletePolicy` | `string` | 2 | `block`, `cascade` |
+| `ReplyOrder` | `string` | 2 | `oldest`, `newest` |
 | `ReportReasonType` | `string` | 9 | `abuse`, `hate_speech`, `spam`, `copyright`, `privacy`, `misinformation`, `sexual`, `violence`, `외 1개` |
 | `ReportStatus` | `string` | 5 | `pending`, `review`, `rejected`, `suspended`, `deleted` |
 | `ReportType` | `string` | 2 | `post`, `comment` |
@@ -206,8 +270,11 @@ MySQL 은 DDL 을 롤백하지 않으므로 한 파일이 컬럼 → 인덱스 �
 <!-- @generated:repositories START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 클래스 | 종류 | 설명 |
 |---|---|---|
+| `AppliesCrossBoardReadScope` | 구현 | 여러 게시판을 가로지르는 쿼리에 게시판별 읽기 스코프(본인만·소유역할)를 거는 조건 조립기 |
 | `AttachmentRepository` | 구현 | 게시판 첨부파일 Repository 구현체 |
 | `AttachmentRepositoryInterface` | 인터페이스 | 게시판 첨부파일 Repository 인터페이스 |
+| `BoardNewRepository` | 구현 | 새글 모음 집계 테이블(board_new) 데이터 접근 |
+| `BoardNewRepositoryInterface` | 인터페이스 | 새글 모음 집계 테이블(board_new) 데이터 접근 계약 |
 | `BoardPermissionRepository` | 구현 | 게시판 동적 권한 Repository 구현체 |
 | `BoardPermissionRepositoryInterface` | 인터페이스 | 게시판 동적 권한 Repository 인터페이스 |
 | `BoardRepository` | 구현 | 게시판 Repository |
@@ -218,10 +285,14 @@ MySQL 은 DDL 을 롤백하지 않으므로 한 파일이 컬럼 → 인덱스 �
 | `BoardTypeRepositoryInterface` | 인터페이스 | - |
 | `CommentRepository` | 구현 | 댓글 Repository |
 | `CommentRepositoryInterface` | 인터페이스 | 댓글 Repository 인터페이스 |
+| `PostLinkRepository` | 구현 | 게시글 링크 Repository 구현체 |
+| `PostLinkRepositoryInterface` | 인터페이스 | 게시글 링크 Repository 인터페이스 |
 | `PostRepository` | 구현 | 게시글 Repository |
 | `PostRepositoryInterface` | 인터페이스 | 게시글 Repository 인터페이스 |
 | `PostScrapRepository` | 구현 | 게시글 스크랩 Repository 구현체 |
 | `PostScrapRepositoryInterface` | 인터페이스 | 게시글 스크랩 Repository 인터페이스 |
+| `PostTemplateRepository` | 구현 | 게시판 글쓰기 양식 Repository |
+| `PostTemplateRepositoryInterface` | 인터페이스 | 게시판 글쓰기 양식 Repository 인터페이스 |
 | `ReactionRepository` | 구현 | 반응 이력 Repository |
 | `ReactionRepositoryInterface` | 인터페이스 | 반응 이력 Repository 인터페이스 |
 | `ReactionTypeRepository` | 구현 | 반응 유형 Repository |
@@ -238,6 +309,10 @@ MySQL 은 DDL 을 롤백하지 않으므로 한 파일이 컬럼 → 인덱스 �
 에 섞으면 대시보드 조회 경로와 실시간 CRUD 경로가 같은 클래스 안에서 뒤엉킵니다. 새 Repository
 를 추가할 때는 반드시 인터페이스를 함께 만들고 `CoreServiceProvider`(또는 이 모듈의
 서비스 프로바이더)에서 바인딩합니다 — Service 가 구체 클래스를 직접 타입힌트하면 안 됩니다.
+
+댓글 트리를 `parent_id` 로 펼치는 `CommentRepository` 의 재귀(답글 이어 붙이기)는 **이미 넣은 댓글을 다시 따라가지 않습니다**(방문 기록).
+저장 경로가 순환을 막더라도 DB 를 직접 고치거나 옛 판 데이터가 남으면 서로를 부모로 가리키는 행이 생길 수 있고, 그때 방문 기록이
+없으면 글 보기 화면의 댓글 조회가 끝나지 않습니다(코어 7.2.2 의 권한·메뉴 트리와 같은 규칙). 새 트리 순회를 더할 때도 같은 기록을 둡니다.
 
 `board_stats.date`(대시보드 일 집계)의 「오늘」은 **사이트 표준시의 하루**입니다(`BoardDashboardService::siteToday()` —
 `general.timezone` → `app.default_user_timezone`). 일일 신고 한도의 「오늘」은 **신고하는 사람의 계정 시간대**의

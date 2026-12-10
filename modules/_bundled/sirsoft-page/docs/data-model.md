@@ -9,11 +9,12 @@
 |---|---|---|---|---|
 | `Page` | `pages` | 11 | creator→User, updater→User, versions→PageVersion, attachments→PageAttachment, contentMedia→PageAttachment | 검색 색인 |
 | `PageAttachment` | `page_attachments` | 13 | page→Page, creator→User | - |
+| `PagePlacement` | `page_placements` | 10 | page→Page | - |
 | `PageVersion` | `page_versions` | 8 | page→Page, creator→User | - |
 <!-- @generated:models END -->
 
 <!-- @intent START -->
-세 모델의 관계는 `Page` ─1:N─ `PageVersion` / `PageAttachment` 하나뿐입니다.
+모델의 관계는 `Page` ─1:N─ `PageVersion` / `PageAttachment` / `PagePlacement` 하나뿐입니다.
 
 - **`Page`** — `slug` 가 사실상의 주소이고 `current_version` 이 이력의 현재 위치입니다.
   `title` 과 `content` 는 `AsUnicodeJson` 캐스팅이라 다국어 값을 담습니다(로케일별 문자열
@@ -25,7 +26,13 @@
 - **`PageAttachment`** — 공개 서빙은 순번 ID 가 아니라 **해시**로 합니다. 부모 페이지의 발행
   상태가 곧 첨부의 공개 여부이며, 내려받기와 미리보기 **두 경로가 각자** 그 판정을 합니다.
 
-셋 다 **SoftDeletes 를 쓰지 않습니다.** `Page` 의 소프트 삭제는 마이그레이션
+- **`PagePlacement`**(1.4.0) — 운영자가 페이지를 사이트 화면의 자리에 올린 한 줄입니다. `position` 은 자리 키(사용자
+  템플릿 확장점 이름)이고 **자리 레지스트리에 등록되지 않은 값도 남습니다** — 자리를 더한 확장을 꺼도 올린 목록이
+  사라지지 않게 FK·Enum 으로 묶지 않았습니다. `sort_order` 는 자리 안 순서(작을수록 앞), `is_active` 는 운영자 스위치,
+  `show_title`·`show_more_link`·`max_height`(px, `null` 은 제한 없음)·`empty_locale` 은 항목마다 고르는 표시 설정입니다.
+  한 페이지는 한 자리에 한 번만 올라갑니다(`unique(position, page_id)`).
+
+넷 다 **SoftDeletes 를 쓰지 않습니다.** `Page` 의 소프트 삭제는 마이그레이션
 `2026_06_29_000001` 이, `PageAttachment` 는 `2026_06_29_000002` 가 걷어냈습니다. 삭제된
 페이지가 보이지 않게 남아 있으면 같은 slug 를 다시 쓸 수 없기 때문이며, 되돌리기의 책임은
 버전 이력이 집니다.
@@ -70,12 +77,13 @@
 | 테이블 | 모델 |
 |---|---|
 | `page_attachments` | `PageAttachment` |
+| `page_placements` | `PagePlacement` |
 | `page_versions` | `PageVersion` |
 | `pages` | `Page` |
 <!-- @generated:tables END -->
 
 <!-- @intent START -->
-세 테이블 모두 모델과 1:1 이며 피벗이 없습니다. 접두사가 `page_` 로 짧은 것은 이 모듈이
+네 테이블 모두 모델과 1:1 이며 피벗이 없습니다(`page_placements` 는 자리 키와 페이지를 잇지만 자리는 테이블이 아니라 레지스트리입니다). 접두사가 `page_` 로 짧은 것은 이 모듈이
 코어에 가까운 기본 기능이라는 초기 판단 때문이며, 다른 확장이 같은 이름을 쓰지 않도록
 주의합니다.
 
@@ -86,12 +94,17 @@
 삭제는 **DB CASCADE 에 맡기지 않습니다.** 페이지를 지울 때 `PageService` 가 첨부를 하나씩
 `PageAttachmentService::deleteAttachment()` 로 지웁니다 — 물리 파일 삭제와 훅 발행이 함께
 일어나야 하는데, CASCADE 로 지우면 그 둘이 통째로 건너뛰어지고 아무 오류도 남지 않습니다.
+`page_placements.page_id` 에도 CASCADE 가 걸려 있지만 안전망일 뿐이고, `PageService::deletePage()` 가 버전 이력 다음에
+배치를 명시적으로 지웁니다(`PagePlacementRepository::deleteByPageId`).
+
+`page_placements` 의 인덱스 `(position, is_active, sort_order)` 는 공개 조회(자리 하나의 켜진 항목을 순서대로)가 쓰는
+형태입니다. 자리당 항목이 상한(기본 5, 최대 20)으로 묶여 있어 표가 커지지 않습니다.
 <!-- @intent END -->
 
 ## 마이그레이션
 
 <!-- @generated:migrations START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-마이그레이션 8개.
+마이그레이션 9개.
 
 | 파일 | 생성 테이블 | 변경 테이블 | down() |
 |---|---|---|---|
@@ -103,6 +116,7 @@
 | `2026_06_29_000002_drop_soft_deletes_from_page_attachments_table.php` | - | `page_attachments` | ✅ |
 | `2026_08_02_000001_add_published_sort_index_to_pages_table.php` | - | - | ✅ |
 | `2026_08_22_000001_add_content_thumbnail_url_to_pages_table.php` | - | `pages` | ✅ |
+| `2026_12_06_000001_create_page_placements_table.php` | `page_placements` | `page_placements` | ✅ |
 <!-- @generated:migrations END -->
 
 <!-- @intent START -->
@@ -127,11 +141,16 @@
 ## Enum
 
 <!-- @generated:enums START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-_Enum 이 없습니다._
+| Enum | backing | case 수 | case |
+|---|---|---|---|
+| `PlacementEmptyLocale` | `string` | 2 | `hide`, `fallback` |
 <!-- @generated:enums END -->
 
 <!-- @intent START -->
-없습니다. 이 도메인의 상태는 `published` 불리언 하나뿐이라 분류 어휘가 생기지 않았습니다.
+페이지 자체에는 없습니다. 이 도메인의 상태는 `published` 불리언 하나뿐이라 분류 어휘가 생기지 않았습니다.
+
+`PlacementEmptyLocale`(1.4.0)은 화면 노출 항목의 「현재 언어 본문이 비면」 처리입니다 — `hide`(그 항목을 숨김, 기본)와
+`fallback`(사이트 기본 언어 본문으로 대신, 그것도 비면 숨김). 글자가 없어도 그림·동영상·표가 있으면 빈 본문이 아닙니다.
 
 `content_mode` 는 문자열 컬럼입니다 — 편집기(위지윅/평문)가 무엇을 저장했는지를 나타내며,
 편집기 확보에 실패했을 때의 폴백 계약(`text`)과 짝을 이룹니다. 값의 가짓수가 늘어나
@@ -145,6 +164,8 @@ _Enum 이 없습니다._
 |---|---|---|
 | `PageAttachmentRepository` | 구현 | 페이지 첨부파일 Repository |
 | `PageAttachmentRepositoryInterface` | 인터페이스 | 페이지 첨부파일 Repository 인터페이스 |
+| `PagePlacementRepository` | 구현 | 페이지 화면 노출 배치 Repository |
+| `PagePlacementRepositoryInterface` | 인터페이스 | 페이지 화면 노출 배치 Repository 인터페이스 |
 | `PageRepository` | 구현 | 페이지 Repository |
 | `PageRepositoryInterface` | 인터페이스 | 페이지 Repository 인터페이스 |
 | `PageVersionRepository` | 구현 | 페이지 버전 Repository |
@@ -152,7 +173,7 @@ _Enum 이 없습니다._
 <!-- @generated:repositories END -->
 
 <!-- @intent START -->
-세 Repository 모두 인터페이스와 1:1 이며 서비스는 **인터페이스만 주입**받습니다(구체 클래스
+네 Repository 모두 인터페이스와 1:1 이며 서비스는 **인터페이스만 주입**받습니다(구체 클래스
 타입힌트 금지).
 
 이 모듈에서 특히 걸리는 것 둘:
@@ -164,4 +185,7 @@ _Enum 이 없습니다._
 - **목록 쿼리의 컬럼 프루닝과 정렬 화이트리스트.** 페이지 본문은 큰 컬럼이라 목록에 실으면
   오버플로 페이지 읽기가 발생합니다. 정렬은 `PageService::SEARCH_SORT_MAP` 이 닫힌 집합을
   정하며, 화면 정렬 옵션 ⊆ 검증 게이트 ⊆ 이 선언 순서로 포함 관계가 유지되어야 합니다.
+- **배치 조회는 본문을 읽는 길과 안 읽는 길이 갈립니다.** 관리 화면용(`forPosition`·`forPage`·`findMany`)은 페이지에서
+  `id, slug, title, published, created_by` 만 읽고, 사이트용(`exposedForPosition`)만 본문까지 읽습니다. 관리 목록에 본문을
+  실으면 자리 탭을 열 때마다 큰 컬럼을 읽습니다.
 <!-- @intent END -->

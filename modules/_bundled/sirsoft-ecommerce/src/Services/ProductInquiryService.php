@@ -3,6 +3,7 @@
 namespace Modules\Sirsoft\Ecommerce\Services;
 
 use App\Contracts\Repositories\UserRepositoryInterface;
+use App\DisplayName\DisplayNameResolver;
 use App\Extension\HookManager;
 use App\Helpers\PermissionHelper;
 use App\Support\NameMasker;
@@ -138,10 +139,14 @@ class ProductInquiryService
 
             $userId = $post['user_id'] ?? null;
             // 회원이 쓴 글은 그 회원의 표시 이름이다(영역 설정이 정한 값 그대로 — 여기서 다시 가리지 않는다).
-            // 회원 행이 없는 글(회원이 지워진 뒤 남은 글)은 글에 남은 작성 당시 이름을 종전처럼 가려 보인다.
+            // 회원 행이 없는 글(회원이 지워진 뒤 남은 글)은 글에 남은 작성 당시 이름을 종전처럼 가려 보이고,
+            // 가린 뒤 표시 이름 「최대 글자 수」로 자른다(코어 7.2.2 — 회원 이름과 같은 규칙).
             $authorName = $userId && $authors->has($userId)
                 ? ($authorNames[$userId] ?? null)
-                : NameMasker::maskName($post['author_name'] ?? null);
+                : app(DisplayNameResolver::class)->truncateForArea(
+                    NameMasker::maskName($post['author_name'] ?? null),
+                    MemberDisplayName::AREA_INQUIRY,
+                );
 
             // 비밀글 이중 방어(KVE-2026-1914): 게시판 훅(getByIds)이 이미 요청자 신원으로
             // 원문을 마스킹하지만, 훅이 신원 판정만 하고 특정 필드 null 처리를 누락하는 회귀에
@@ -762,6 +767,45 @@ class ProductInquiryService
     public function paginateForAdmin(array $filters, int $perPage = 20): LengthAwarePaginator
     {
         return $this->repository->paginateForAdmin($filters, $perPage);
+    }
+
+    /**
+     * 관리자 목록의 회원 필터(`user_id` / `user_uuid`)를 회원 ID 로 해석해 전 회원 상품문의 목록을 조회합니다.
+     *
+     * 회원 소유 데이터라 회원 상세에서 `user_uuid` 를 달고 넘어오는 경로가 있다. 해석 규칙은 예전에
+     * 컨트롤러에 있었다(컨트롤러는 저장소를 직접 주입받지 않는다).
+     *
+     * @param  array<string, mixed>  $filters  검증된 필터
+     * @param  int  $perPage  페이지당 개수
+     * @return LengthAwarePaginator 페이지네이션된 목록
+     */
+    public function paginateForAdminWithMemberFilter(array $filters, int $perPage = 20): LengthAwarePaginator
+    {
+        $filters['user_id'] = $this->resolveAdminFilterUserId($filters);
+
+        return $this->paginateForAdmin($filters, $perPage);
+    }
+
+    /**
+     * 회원 필터를 user_id 로 해석합니다.
+     *
+     * user_uuid 가 왔는데 그런 회원이 없으면 -1 을 돌려 빈 결과를 만든다 — 필터를 무시하고
+     * 전체를 보여주면 "이 회원의 데이터" 를 요청한 화면에 남의 데이터가 뜬다.
+     *
+     * @param  array<string, mixed>  $filters  검증된 필터
+     * @return int|null 회원 ID (필터 없으면 null)
+     */
+    private function resolveAdminFilterUserId(array $filters): ?int
+    {
+        if (! empty($filters['user_id'])) {
+            return (int) $filters['user_id'];
+        }
+
+        if (empty($filters['user_uuid'])) {
+            return null;
+        }
+
+        return (int) ($this->userRepository->findByUuid((string) $filters['user_uuid'])?->id ?? -1);
     }
 
     /**

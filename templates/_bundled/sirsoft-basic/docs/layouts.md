@@ -7,17 +7,17 @@
 회원·비회원 주문상세의 클레임 신청 버튼은 상품 목록 바로 아래에서 환불 빨강·반품 주황·교환 파랑으로 표시한다. 공통 클레임 목록의 탭·페이지는 로컬 상태와 `replaceUrl`을 갱신한 뒤 `claims` 데이터소스만 동기 재조회하여 스크롤을 유지한다. 탭 대기 중에는 스피너와 `aria-disabled`·액션 가드를 함께 사용해 포커스와 중복 클릭 방지를 유지한다. 다른 비동기 신청·저장 버튼은 기존 `Icon` 스피너와 `disabled` 패턴을 따른다.
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 215개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 224개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
 | `(root)` | 2개 |
-| `auth` | 6개 |
-| `board` | 5개 |
+| `auth` | 7개 |
+| `board` | 6개 |
 | `errors` | 7개 |
 | `mypage` | 19개 |
 | `page` | 1개 |
-| `partials` | 159개 |
+| `partials` | 166개 |
 | `search` | 1개 |
 | `shop` | 13개 |
 | `users` | 2개 |
@@ -31,9 +31,11 @@
 | `login` | `auth` | 화면 | `_user_base` |
 | `register` | `auth` | 화면 | `_user_base` |
 | `reset_password` | `auth` | 화면 | `_user_base` |
+| `unsubscribe` | `auth` | 화면 | `_user_base` |
 | `boards` | `board` | 화면 | `_user_base` |
 | `form` | `board` | 화면 | `_user_base` |
 | `index` | `board` | 화면 | `_user_base` |
+| `new` | `board` | 화면 | `_user_base` |
 | `popular` | `board` | 화면 | `_user_base` |
 | `show` | `board` | 화면 | `_user_base` |
 | `401` | `errors` | 화면 | `_user_base` |
@@ -67,6 +69,7 @@
 | `_identity_challenge_modal` | `partials` | partial | - |
 | `_modal_notification_delete_all_confirm` | `partials` | partial | - |
 | `_modal_required_info_pending` | `partials` | partial | - |
+| `_popular_searches` | `partials` | partial | - |
 | `_visitor_counter` | `partials` | partial | - |
 | `_login_form` | `partials` | partial | - |
 | `_modal_privacy` | `partials` | partial | - |
@@ -83,8 +86,12 @@
 | `_admin_links` | `partials` | partial | - |
 | `_empty_states` | `partials` | partial | - |
 | `_loading_error` | `partials` | partial | - |
+| `_rss_link` | `partials` | partial | - |
 | `_type_renderer` | `partials` | partial | - |
 | `_write_button` | `partials` | partial | - |
+| `_filter` | `partials` | partial | - |
+| `_list` | `partials` | partial | - |
+| `_modal_bulk_delete` | `partials` | partial | - |
 | `_popular_item` | `partials` | partial | - |
 | `_popular_list` | `partials` | partial | - |
 | `_comment_input` | `partials` | partial | - |
@@ -92,7 +99,9 @@
 | `_comment_section` | `partials` | partial | - |
 | `_navigation` | `partials` | partial | - |
 | `_post_attachments` | `partials` | partial | - |
+| `_post_links` | `partials` | partial | - |
 | `_reply_section` | `partials` | partial | - |
+| `_sibling_list` | `partials` | partial | - |
 | `_type_renderer` | `partials` | partial | - |
 | `_modal_delete` | `partials` | partial | - |
 | `_modal_report` | `partials` | partial | - |
@@ -322,8 +331,10 @@
 | `/reset-password` | `auth/reset_password` | - |
 | `/identity/challenge` | `auth/identity_challenge` | - |
 | `/identity/verify` | `auth/identity_verify` | - |
+| `/unsubscribe` | `auth/unsubscribe` | - |
 | `/boards` | `board/boards` | - |
 | `/boards/popular` | `board/popular` | - |
+| `/boards/new` | `board/new` | - |
 | `/board/:slug` | `board/index` | - |
 | `/board/:slug/write` | `board/form` | - |
 | `/board/:slug/:id` | `board/show` | - |
@@ -474,9 +485,9 @@ API 를 부르지도, 갈 곳 없는 링크를 그리지도 않는다. 판정은
 | 화면(`layouts/` 기준) | 가드한 자리 |
 | --- | --- |
 | `_user_base` | 데이터소스 `boards`(게시판)·`cart`(쇼핑몰) + 404 삼킴 · `current_user` 성공 뒤 통화·배송국가 재해석 액션과 첫 진입 `initCartKey`·통화·배송국가 init(쇼핑몰) · 모바일 장바구니 단추(`mobile_cart_btn`) · 서랍의 주문 내역·위시리스트·비회원 주문 조회·쇼핑 섹션(쇼핑몰), 인기글·게시판 섹션(게시판), 정보·정책 묶음(페이지), 검색칸(셋 중 하나라도) · `Header`·`Footer` 의 모듈 props |
-| `home` | 게시판 데이터소스 4개 + 404 삼킴 · 통계 카드 줄·최근 글·인기 게시판·커뮤니티 안내·게시판 요약(게시판) · 쇼핑 안내 카드와 「인기 상품」「신상품」 섹션(쇼핑몰, 데이터소스는 401·403·404 삼킴) · 환영 카드 「자세히」(페이지) |
+| `home` | 게시판 데이터소스 4개 + 404 삼킴 · 통계 카드 줄·최근 글·인기 게시판·커뮤니티 안내·게시판 요약(게시판) · 쇼핑 안내 카드와 「인기 상품」「신상품」 섹션(쇼핑몰, 데이터소스는 401·403·404 삼킴) · 환영 카드 「자세히」(페이지, 1.5.0 부터 템플릿 설정의 소개 문서 주소와 가용 여부를 함께 본다) |
 | `search/index` + `partials/search/*` | 글·상품·문서 탭과 전체 탭 섹션, 게시판 필터·상품 정렬. 검색 결과 데이터소스는 엔진이 읽는 `if="{{query?.q}}"` 로 검색어 유무를 가른다(종전 `condition` 키는 엔진이 읽지 않았다) |
-| `auth/register` + `partials/auth/_register_form` | 약관·방침 본문 데이터소스와 「보기」 단추(페이지) — 꺼지면 같은 글을 일반 글자로 보이고 동의 체크박스는 그대로 |
+| `auth/register` + `partials/auth/_register_form` | 약관·방침 본문 데이터소스와 「보기」 단추(페이지) — 꺼지면 같은 글을 일반 글자로 보이고 동의 체크박스는 그대로. 1.5.0 부터 가드에 템플릿 설정 「문서」 주소 조건이 이어진다(아래 「문서 링크와 가용 여부」) |
 | `auth/login` | 비회원 결제·비회원 주문 조회 안내(쇼핑몰) |
 | `partials/mypage/_tab_navigation` | 게시글·스크랩(게시판), 주문·클레임·위시리스트·배송지·적립금(쇼핑몰), 문의(둘 다) |
 | `users/show` | 글 통계·최근 글 데이터소스 + 404 삼킴과 그 블록(게시판) |
@@ -511,6 +522,39 @@ API 를 부르지도, 갈 곳 없는 링크를 그리지도 않는다. 판정은
 - 목록 행에 자리를 더 둘 때는 제목 `span`(`truncate`) **밖 뒤**에 둔다 — 안에 두면 배지가 잘린다.
 - props 계약·`context` 의미는 코어 `docs/extension/layout-extensions.md` 「게시판 확장 자리 5종의 props」 와
   `modules/_bundled/sirsoft-board/docs/extension-points.md` 「사용자 화면 자리」 가 원문이다.
+
+### 홈 본문 자리 (1.5.0)
+
+사이트 홈 본문 상자 **안**(카드들과 같은 폭)에서 다른 확장이 콘텐츠를 올리는 확장점이다. 페이지 모듈의 「화면 노출」이 운영자가 고른 페이지 본문을 여기에 붙인다. 붙인 확장이 없거나 올린 항목이 없으면 빈 자리라 화면이 지금과 같다(여백도 생기지 않는다). 이름은 바꾸지 않는다 — 붙는 확장이 이 이름으로 겨냥한다.
+
+| 확장점 | 레이아웃 | 놓인 곳 | 넘기는 속성 |
+| --- | --- | --- | --- |
+| `home_content_top` | `home` | 본문 상자의 맨 앞(환영 카드 줄 위) | 없음 |
+| `home_content_bottom` | `home` | 홈의 섹션들과 인기검색어 뒤, 방문자 카운터 바로 앞 | 없음 |
+
+- 본문 상자 안이라 히어로 자리처럼 본문 폭 클래스(`contentClass` 류)를 넘기지 않는다. 붙는 조각은 폭을 따로 잡지 않고 카드 한 칸으로 그리면 된다.
+- 이 템플릿을 복사해 만든 템플릿에는 자리가 없다 — 본문 상자 맨 앞과 맨 뒤에 `<extension-point name="home_content_top"><default/></extension-point>` 처럼 같은 이름의 빈 확장점을 넣으면 된다. 자리가 없으면 오류 없이 아무것도 보이지 않는다.
+- 회귀 테스트: `__tests__/layouts/home-page-placements.test.ts`.
+
+### 문서 링크와 가용 여부 (1.5.0)
+
+푸터, 모바일 드로어, 홈 환영 카드의 「더 알아보기」, 회원가입 화면의 약관·개인정보처리방침 보기가 가리키는 문서 주소는 템플릿 설정 「문서」(`documents.terms`·`privacy`·`about`·`faq`·`contact`·`refund`, 타입 `link`)가 정한다. 기본값은 종전 고정 주소(`/page/terms` 등)라 저장하지 않은 사이트의 화면은 그대로다.
+
+| 자리 | 읽는 값 | 없는 문서의 처리 |
+| --- | --- | --- |
+| `_user_base` 데이터소스 `pageAvailability` | 여섯 주소 중 `/page/` 로 시작하는 것만 `GET /api/modules/sirsoft-page/placements/availability?paths=…` 로 묻는다. 페이지 모듈 가드, 404 와 그 밖의 실패 삼킴, 기본값(fallback) 없음 | — |
+| 푸터(`Footer`) | `documentLinks`(주소 여섯) + `documentAvailability`(응답 `items`) | 그 줄을 그리지 않는다. 묶음이 비면 제목도 그리지 않는다 |
+| 모바일 드로어(`mobile_drawer_info_section`) | `_user_base` 계산값 `documentLinks`(`info`·`policy` 두 목록) | 목록에서 빠져 줄이 없다. 묶음이 비면 제목째, 둘 다 비면 섹션째 숨긴다 |
+| 홈 환영 카드(`welcome_learn_more`) | `documents.about` + `pageAvailability` | 단추를 그리지 않는다 |
+| 회원가입(`auth/register` 계산값 `documentRefs`) | `documents.terms`·`privacy` + `pageAvailability` | 창 단추 대신 일반 글자와 「등록된 …이 없습니다」 안내 |
+
+- **없다고 보는 조건은 둘뿐이다**: 운영자가 주소를 비웠다, 또는 가용 여부 응답이 그 주소에 `false` 를 돌려줬다(지금 언어로 발행된 페이지가 아니다). 응답을 받기 전, 받지 못했을 때, 가용 여부 API 가 없는 옛 페이지 모듈(1.3.x)에서는 종전처럼 링크를 보인다 — 그래서 `pageAvailability` 에 기본값을 두지 않고 조건을 `!== false` 로 쓴다. 미발행 문서의 링크는 응답이 오기 전 잠깐 보였다가 사라진다.
+- 바깥 주소(`https://…`)와 `/page/` 꼴이 아닌 주소는 페이지 모듈에 묻지 않고 늘 보인다. 드로어와 푸터는 바깥 주소를 새 탭 링크로 그린다.
+- 회원가입 화면의 세 갈래(`documentRefs.{terms,privacy}.mode`): `modal` 은 주소가 `/page/{약어}` 꼴 — 약어를 떼어 `GET /api/modules/sirsoft-page/pages/{약어}` 로 본문을 받아 창을 연다. `link` 는 바깥 주소이거나 `/page/` 꼴이 아닌 주소 — 창 대신 새 창 링크. `none` 은 주소가 비었거나 문서가 없다 — 일반 글자와 안내. 동의 체크박스는 어느 갈래에서도 그대로다.
+- 소셜 가입 창(`extensions/sirsoft-social_login/auth_register_social_modals`)의 약관 줄은 플러그인 원본과 같아야 해서 창 단추 하나뿐이다. 본문 조회는 같은 데이터소스를 쓰므로 `/page/{약어}` 주소는 따라가지만, 주소를 비웠거나 바깥 주소로 둔 사이트에서는 그 창이 「내용이 없습니다」 를 보인다.
+- 봇 화면(`seo-config.json` 의 `footer_nav`)은 `{documentLinks.about}` 처럼 넘겨받은 주소로 링크를 그리고 가용 여부는 보지 않는다. keep 으로 남은 옛 `_user_base` 에는 `documentLinks` 가 없어 봇 화면의 문서 링크 여섯이 빠진다(묶음 제목은 남는다).
+- 개인정보처리방침 주소는 GDPR 플러그인의 「개인정보 방침 주소」와 별개 설정이다. 그 플러그인을 쓰는 사이트는 두 곳을 같은 주소로 맞춘다.
+- 회귀 테스트: `__tests__/layouts/template-settings-bindings.test.ts`(문서 묶음), `__tests__/layouts/register-document-modals.test.tsx`, `src/components/composite/__tests__/NavigationLinks.test.tsx`.
 
 ### 히어로 배너 자리 (1.4.0)
 
@@ -588,7 +632,8 @@ _user_base.g7.html (베이스 레이아웃)
 │       ├── _board_summary.g7.html (게시판 요약)
 │       ├── _community_guide.g7.html (커뮤니티 가이드)
 │       ├── _shop_promo.g7.html (쇼핑 프로모션)
-│       └── _visitor_counter.g7.html (방문자 카운터 — 설정을 켰을 때만, 공개 요약 API)
+│       ├── _visitor_counter.g7.html (방문자 카운터 — 설정을 켰을 때만, 공개 요약 API)
+│       └── _popular_searches.g7.html (인기검색어 — 설정을 켰을 때만, 공개 인기검색어 API. 검색어를 누르면 통합검색 결과로 간다)
 │
 ├── 인증 (auth/)
 │   ├── login.g7.html (로그인)
@@ -597,6 +642,7 @@ _user_base.g7.html (베이스 레이아웃)
 │   ├── reset_password.g7.html (비밀번호 재설정)
 │   ├── identity_challenge.g7.html (2단계 인증 챌린지)
 │   ├── identity_verify.g7.html (본인인증 메일 링크 착지 — 확인만, 결과는 인증을 시작한 화면이 받음)
+│   ├── unsubscribe.g7.html (광고 메일 수신거부 확인 — 여는 것만으로는 철회하지 않고 [수신거부] 버튼이 마케팅 플러그인 API 를 부름. 상태 confirm/done/already/invalid, 429 는 토스트. 마케팅 플러그인이 켜져 있을 때만 라우트가 실림)
 │   └── partials/auth/
 │       ├── _login_form.g7.html (로그인 폼)
 │       ├── _register_form.g7.html (회원가입 폼)
@@ -615,6 +661,7 @@ _user_base.g7.html (베이스 레이아웃)
 │   │       ├── _admin_links.g7.html (관리자 전용 바로가기)
 │   │       ├── _empty_states.g7.html (빈 상태)
 │   │       ├── _loading_error.g7.html (로딩/에러)
+│   │       ├── _rss_link.g7.html (RSS 피드 링크 — 게시판이 RSS 를 켠 때만 뜬다)
 │   │       └── _write_button.g7.html (글쓰기 버튼)
 │   ├── show.g7.html (게시글 상세)
 │   │   └── partials/board/show/
@@ -625,6 +672,8 @@ _user_base.g7.html (베이스 레이아웃)
 │   │       ├── _reply_section.g7.html (답글 섹션)
 │   │       ├── _navigation.g7.html (이전글/다음글)
 │   │       ├── _post_attachments.g7.html (첨부파일)
+│   │       ├── _post_links.g7.html (글 링크 목록·클릭 수)
+│   │       ├── _sibling_list.g7.html (글 보기 아래 목록 — 게시판 설정으로 켠 경우만)
 │   │       └── modals/
 │   │           ├── _modal_delete.g7.html (삭제 확인)
 │   │           ├── _modal_report.g7.html (신고)
@@ -636,6 +685,11 @@ _user_base.g7.html (베이스 레이아웃)
 │   │       ├── _type_renderer.g7.html (타입별 렌더러 분기)
 │   │       └── _password_verify_modal.g7.html (비밀번호 확인)
 │   ├── partials/board/_guest_fields.g7.html (비회원 작성자 항목 반복 조각 — 운영자가 게시판 설정에서 켠 이메일, 추가 항목, 확장이 보탠 항목을 항목 계약대로 그림. 글쓰기 폼, 댓글, 답글 입력칸이 `data-each="boardGuestFieldGroup in …"` 안에서 부름)
+│   ├── new.g7.html (새글 모음 — 전체 게시판의 새 글·댓글을 한자리에)
+│   │   └── partials/board/new/
+│   │       ├── _list.g7.html (새글 목록 — 쪽 나눔 콜백이 기본 이동을 대체한다)
+│   │       ├── _filter.g7.html (게시판·작성자·기간 거르기)
+│   │       └── _modal_bulk_delete.g7.html (선택 삭제 확인)
 │   ├── popular.g7.html (인기글)
 │   │   └── partials/board/popular/
 │   │       ├── _popular_list.g7.html (인기글 리스트)
@@ -721,8 +775,8 @@ _user_base.g7.html (베이스 레이아웃)
 │   ├── profile-edit.g7.html (프로필 수정)
 │   ├── required-info.g7.html (추가 정보 입력 — 기존 회원에게도 입력을 요구한 필수 항목이 비어 있는 회원이 로그인 뒤 거치는 화면, 저장하면 redirect 로, 없으면 홈으로)
 │   │   └── partials/mypage/profile/
-│   │       ├── _view.g7.html (프로필 보기 섹션 — 국가는 응답의 country_name 으로 이름 표시)
-│   │       ├── _edit.g7.html (프로필 수정 섹션 — 국가 선택은 profile-edit 의 countryList define)
+│   │       ├── _view.g7.html (프로필 보기 섹션 — 국가는 응답의 country_name 으로 이름 표시, 프로필 공개 여부 한 줄)
+│   │       ├── _edit.g7.html (프로필 수정 섹션 — 국가 선택은 profile-edit 의 countryList define, 프로필 공개 토글)
 │   │       ├── _password_verify_section.g7.html (비밀번호 확인)
 │   │       ├── _modal_withdraw.g7.html (회원 탈퇴)
 │   │       └── _modal_logout_all_devices.g7.html (모든 기기에서 로그아웃 확인 — 내 정보 보안 카드)
@@ -827,8 +881,8 @@ _user_base.g7.html (베이스 레이아웃)
 │               └── _section.g7.html (페이지 결과 섹션)
 │
 ├── 사용자 (users/)
-│   ├── show.g7.html (사용자 프로필)
-│   └── posts.g7.html (사용자 게시글)
+│   ├── show.g7.html (사용자 프로필 — 비공개 회원이면 이름과 안내 한 줄만, 공개면 공개 회원 항목 목록)
+│   └── posts.g7.html (사용자 게시글 — 비공개 회원의 403 은 알림 없이 넘김)
 │
 ├── 페이지 (page/)
 │   └── show.g7.html (정적 페이지)
@@ -851,6 +905,8 @@ _user_base.g7.html (베이스 레이아웃)
 ```
 
 관리자 화면의 이 템플릿 설정 화면은 레이아웃 트리 밖 `templates/_bundled/sirsoft-basic/settings/template_settings.g7.html` 이다 — 코어가 켜진 관리자 템플릿마다 `sirsoft-basic.template_settings` 로 교차 등록하고, 화면은 설정 묶음 부품 `sirsoft-basic.TemplateSettingsScreen` 이 그린다([components.md](components.md) 「템플릿 설정 화면 부품」).
+
+이 화면의 「기본값으로」는 **지금 보고 있는 탭(섹션)만** 되돌린다(1.5.0) — 초기화 호출 본문에 `{ section: 지금 섹션 }` 을 싣고, 확인 창과 결과 안내가 그 탭 이름을 말한다. 본문 없이 부르면 서버가 모든 섹션을 되돌리므로 본문을 빼지 않는다(회귀 테스트: `__tests__/layouts/template-settings-reset-section.test.ts`). 「문서」 탭의 주소 칸은 페이지 고르기 목록으로 그린다 — 후보는 이 화면의 데이터소스 `document_pages`(페이지 모듈 관리자 목록, 최근 100개)이고 「연결 안 함」, 페이지 후보(미발행 표시 포함), 「주소 직접 입력」 순이다. 페이지 모듈이 꺼져 있거나 페이지 조회 권한이 없으면 후보가 비어 종전의 주소 입력칸으로 그린다.
 
 ---
 
@@ -1218,6 +1274,20 @@ slots.content:
 부르지 않고 전역 선호값(`preferredCurrency`·`preferredShippingCountry`)만 맞춥니다 — 저장이 두 요청으로
 갈라지면 한쪽만 실패한 채 저장 완료가 뜨는 상태가 생깁니다.
 
+**프로필 공개 (1.4.2, 코어 7.2.2)**: `_edit.g7.html` 의 표시 이름 종류 아래 「프로필 공개」 토글(`data-testid="profile-public-toggle"`)은
+폼 상태 `profileEditForm.profile_public` 에 담겨 같은 `PUT /api/me` 로 갑니다. 받은 값(`user.data.profile_public`)과 다를 때만
+본문에 싣습니다 — 재변경 기간 중이면 서버가 바뀐 값만 422(`errors.profile_public`)로 거절하므로 다른 칸만 고친 저장이 막히지 않습니다.
+`profile_public_next_changeable_at` 이 미래면 토글을 잠그고 바꿀 수 있는 날을 보입니다. 보기 화면(`_view.g7.html`)은 「프로필 공개: 공개/비공개」
+한 줄을 보입니다. 받은 값이 없으면(옛 서버) 공개로 봅니다.
+
+**프로필 이미지 (1.4.2)**: 보기, 수정 화면의 `<avatar-uploader>` 는 `maxSizeKb="{{_global.settings?.member?.avatar_max_size_kb ?? 2048}}"`
+로 서버와 같은 용량 상한을 쓰고, 본인 응답 `can_upload_avatar` 가 false 면 올리기 단추 없이 지우기만 보입니다.
+
+**이름 옆 프로필 이미지 (1.4.2)**: 게시판 목록(기본, 카드, 갤러리), 글 상세 작성자, 댓글과 답글 작성자, 인기 글, 신고 창, 상품 후기 카드와
+후기 이미지 창의 남의 `<avatar>` 에는 `if="{{_global.settings?.member?.avatar_icon_enabled !== false}}"` 가 달려, 운영자가
+환경설정 > 회원 > 프로필 이미지의 「이름 옆 프로필 이미지 표시」를 끄면 이름만 보입니다. 공개 프로필 화면의 큰 이미지와 본인 입력칸의
+아바타는 이 설정과 무관합니다.
+
 **저장 국가가 배송 불가로 내려간 경우**: 운영자가 회원이 저장해 둔 배송국가를 배송 가능 목록에서 내리면 헤더·주문서·
 서버는 기본 국가로 계산합니다. 내 정보(`_view.g7.html`)·내 정보 수정(`_edit.g7.html`)의 배송국가 칸은 그때
 「{저장 국가}은(는) 지금 배송할 수 없는 국가라 적용되지 않습니다. 지금 적용 중인 배송국가: {국가}」 를 보입니다
@@ -1281,6 +1351,12 @@ slots.content:
 게시판(회원전용 등)의 글까지 보고, 비로그인 방문자는 토큰 없이 요청해 공개 게시판 기준으로 본다(서버
 `optional.sanctum`). `required` 로 두면 비로그인 방문자에게는 요청을 건너뛰어 공개 프로필이 빈다.
 
+**비공개 프로필 (1.4.2, 코어 7.2.2)**: 프로필 데이터 소스도 `auth_mode="optional"` 이다 — 토큰이 없으면 서버가 본인을 알아보지 못해
+본인에게도 비공개 안내가 보인다. `profile.data.is_private` 이면 아바타 자리에 기본 사람 아이콘, 이름, 「이 회원은 프로필을 공개하지
+않았습니다」만 보이고 통계와 최근 글은 그리지 않는다. 게시판의 글 목록, 통계 API 가 비공개 회원에게 돌려주는 403(`profile_private`)은
+`postStats`, `recentPosts`, 글 목록 데이터 소스의 `on-code code="403"` → `suppress` 로 알림 없이 넘긴다. 공개면 자기소개 아래에
+운영자가 「공개 프로필 노출」로 연 회원 항목(`profile.data.fields`)을 「라벨 : 값」 목록으로 보인다.
+
 ##### 정적 페이지 (page/show.g7.html)
 
 ```text
@@ -1301,8 +1377,9 @@ slots.page_top:
   └── extension-point home_hero (본문 상자 밖 전폭 자리 — 히어로 배너)
 slots.content:
   └── Container
+      ├── extension-point home_content_top (본문 상자 맨 앞 — 다른 확장이 콘텐츠를 올리는 자리, 1.5.0)
       ├── Grid home_top_row (게시판이 꺼지면 쇼핑몰 켜짐: 환영 2칸 + 쇼핑 홍보 1칸 / 둘 다 꺼짐: 1열)
-      │   ├── _welcome_card.g7.html (환영 배너 — 「자세히」는 페이지 가드)
+      │   ├── _welcome_card.g7.html (환영 배너 — 「자세히」는 페이지 가드 + 템플릿 설정의 소개 문서 주소, 없는 문서면 숨김)
       │   ├── home_top_shop_promo → _shop_promo.g7.html (게시판 꺼짐 + 쇼핑몰 켜짐일 때만)
       │   └── home_stat_cards (게시판 가드)
       │       ├── _stat_card_users.g7.html
@@ -1318,6 +1395,7 @@ slots.content:
       ├── home_shop_sections (쇼핑몰 가드, 1.3.0)
       │   ├── partials/shop/list/_popular_products.g7.html (인기 상품 8개)
       │   └── partials/shop/list/_new_products.g7.html (신상품 8개)
+      ├── extension-point home_content_bottom (방문자 카운터 앞 — 맨 위 자리와 같은 계약, 1.5.0)
       └── _visitor_counter.g7.html (방문자 수 — 설정으로 켬)
 ```
 

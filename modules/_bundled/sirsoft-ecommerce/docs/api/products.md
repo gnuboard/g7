@@ -736,6 +736,27 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
+**상품 재고 = 활성 옵션 재고 합 (1.4.2)** — 이 엔드포인트는 상품 재고 칸만 바꾸지 않습니다.
+
+- 활성 옵션이 1개인 상품: 그 옵션 재고를 바꾸고 상품 재고를 다시 셉니다(재고 변동 훅 `stock.after_change` 사유 `admin_bulk`).
+- 옵션 행이 없는 상품: 종전처럼 상품 재고 칸을 바꿉니다.
+- 활성 옵션이 2개 이상이거나 옵션은 있는데 활성 옵션이 없는 상품이 **하나라도** 있으면 아무것도 바꾸지 않고 422 를 돌려줍니다.
+  `errors.ids` 에 상품별 안내 문장, `data.products` 에 거부한 상품(`id`·`name`)이 실립니다. 옵션 재고는
+  `PATCH …/admin/options/bulk-stock` 이나 상품 일괄 수정(`option_bulk_changes.stock_quantity`)으로 바꿉니다.
+
+```json
+{
+    "success": false,
+    "message": "상품 1개는 활성 옵션이 여러 개(또는 없음)라 상품 재고를 직접 바꿀 수 없습니다. 옵션 재고를 바꿔 주세요.",
+    "errors": {
+        "ids": ["'기본 티셔츠' 상품은 활성 옵션이 여러 개라 상품 재고를 직접 바꿀 수 없습니다. 옵션 재고를 바꿔 주세요."]
+    },
+    "data": {
+        "products": [{"id": 12, "name": "기본 티셔츠"}]
+    }
+}
+```
+
 **설명** 선택한 여러 상품의 재고를 일괄 변경합니다. `auth:sanctum` + `sirsoft-ecommerce.products.update` 권한이 필요하며, `ProductService::bulkUpdateStock()`가 `ids` 목록에 대해 `method`(increase/decrease/set)와 정수 `value`를 적용해 재고 수량을 조정합니다. 입고/재고 실사 반영 등 다건 재고 보정에 사용하며, 반영 건수는 `updated_count`로 반환됩니다. 확장은 `sirsoft-ecommerce.product.bulk_stock_validation_rules` 훅으로 검증 규칙을 확장할 수 있습니다.
 
 

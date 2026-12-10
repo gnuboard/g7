@@ -49,7 +49,7 @@
 
 | 상태 | `scimType` | 조건 |
 | --- | --- | --- |
-| 400 | `invalidValue` | 요청 값 검증 실패, Users 생성에 대조 키 값이 없음, Groups 생성에 `displayName` 이 없음 |
+| 400 | `invalidValue` | 요청 값 검증 실패, Users 생성에 대조 키 값이 없음, Groups 생성에 `displayName` 이 없음, Users 생성·메일 변경의 메일이 코어의 가입 금지 메일 도메인(1.0.2 — 이미 그 메일인 회원의 다른 값 갱신은 받는다) |
 | 400 | `invalidSyntax` | PATCH 본문 검증 실패(`Operations` 없음 등), 모르는 `op`, 경로 없는 `add`/`replace` 의 값이 객체가 아님 |
 | 400 | `noTarget` | Users PATCH 의 `remove` 에 `path` 가 없음 |
 | 400 | `invalidPath` | Groups PATCH 의 모르는 경로 |

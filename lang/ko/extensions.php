@@ -100,6 +100,8 @@ return [
         'necessary_storage_invalid_key' => '저장 키 형식이 틀려 버렸습니다(영문·숫자·_ . : @ + - 로 128자 이내, 앞부분 맞춤은 끝에 * 하나): :items',
         'expose_not_array' => 'expose 선언이 배열이 아니라 첫 화면에 템플릿 설정을 싣지 않습니다(키 이름 배열로 적으세요)',
         'expose_missing_engine_keys' => 'template.json 에 있는 :keys 가 expose 선언에 없어 첫 화면에 API 왕복 1회가 남습니다',
+        'settings_css_unscoped' => '설정 화면 CSS 의 규칙 :count개가 화면 뿌리 :scope 밖에 있어 관리자 화면 전체의 반응형 규칙을 덮을 수 있습니다 — 설정 CSS 는 화면 뿌리 클래스 안으로 범위를 좁힙니다: :samples',
+        'preview_isolation_missing' => '이 템플릿 CSS(화면 CSS 또는 설정 CSS)가 @layer 를 쓰는데 editor-spec.json 에 previewIsolation.flattenLayers 선언이 없어, 레이아웃 편집기 미리보기에서 이 템플릿 CSS 가 가공 없이 관리자 화면에 실립니다',
         'declaration_hint' => '확장이 선언한 값이 틀린 것이라 다시 실행해도 바뀌지 않습니다 — 확장 개발자에게 알리세요',
     ],
 
@@ -188,7 +190,7 @@ return [
     ],
 
     'commands' => [
-        // extension:trust-key, extension:keygen, extension:sign 명령 출력 
+        // extension:trust-key, extension:keygen, extension:sign 명령 출력
         'trust_key' => [
             'invalid_action' => '동작은 add·remove·list 중 하나여야 합니다.',
             'public_key_missing' => 'add 에는 공개키(base64) 인자가 필요합니다.',
@@ -633,6 +635,48 @@ return [
     'update_preview' => [
         'success' => '업데이트 미리보기를 만들었습니다.',
         'failed' => '업데이트 미리보기를 만들지 못했습니다: :error',
+    ],
+    'settings_sync' => [
+        'message' => ':message :summary',
+        'summary' => '설정: 새 버전 변경 :applied건 반영, 자동으로 합치지 않은 :conflicts건은 운영자 값 유지.',
+        'summary_applied' => '설정: 새 버전 변경 :applied건 반영.',
+        'summary_conflicts' => '설정: 자동으로 합치지 않은 :conflicts건은 운영자 값 유지.',
+        'no_base' => '(비교 기준이 없는 :count개 설정 묶음은 통째로 유지)',
+        'invalid' => '(병합 결과가 검증을 통과하지 못한 :count개 설정 묶음은 통째로 유지)',
+        'deferred_to_live' => '설정: 검수 서버라 새 버전 기본 설정을 합치지 않았습니다 — 운영 서버의 검수 반영(php artisan stage:apply-to-live) 때 합칩니다.',
+        // 영어 요약이 수마다 단·복수를 고르려고 쓰는 「수+단위」 — 한국어 요약은 숫자 자리표시자를 그대로 쓴다.
+        'counted' => [
+            'items' => ':count건',
+            'places' => ':count건',
+        ],
+        'verdict' => [
+            'took_theirs' => '새 버전 반영(운영자가 고치지 않은 설정)',
+            'merged' => '새 버전 변경 일부 반영',
+            'conflict' => '겹쳐서 운영자 것 유지',
+            'kept' => '운영자 것 유지(새 버전 변경 없음)',
+            'kept_no_base' => '비교 기준 없음 — 통째 유지',
+            'kept_invalid' => '병합 결과 검증 실패 — 통째 유지',
+        ],
+        'reason' => [
+            'shape_changed' => '값의 구조가 바뀌어 자동 병합하지 않았습니다',
+            'no_item_key' => '항목을 구별할 기준이 없어 목록을 통째로 유지했습니다',
+            'both_changed' => '운영자와 새 버전이 같은 값을 서로 다르게 바꿨습니다',
+            'both_added' => '운영자와 새 버전이 같은 자리에 서로 다른 값을 더했습니다',
+            'removed_in_new_version' => '새 버전에서 빠졌지만 운영자가 고친 값이라 남겼습니다',
+            'removed_by_operator' => '운영자가 지운 항목이라 새 버전의 변경을 들이지 않았습니다',
+            'item_limit_exceeded' => '목록이 최대 개수에 닿아 새 항목을 넣지 않았습니다',
+            'too_deep' => '값이 너무 깊게 중첩되어 자동 병합하지 않았습니다',
+            'validation_failed' => '병합한 값이 형식에 맞지 않아 운영자 값을 유지했습니다',
+        ],
+        'errors' => [
+            'invalid_json' => '설정 파일을 읽지 못했습니다(JSON 형식 오류): :file',
+            'unknown_type' => '알 수 없는 확장 유형입니다: :type',
+            'invalid_category' => '설정 묶음 이름이 올바르지 않습니다: :category',
+        ],
+        'cli' => [
+            'header' => '설정 병합 결과',
+            'columns' => ['설정 묶음', '결과', '반영', '겹침'],
+        ],
     ],
     'layout_sync' => [
         'message' => ':message :summary',

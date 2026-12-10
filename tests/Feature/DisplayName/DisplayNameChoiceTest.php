@@ -825,6 +825,7 @@ class DisplayNameChoiceTest extends TestCase
 
         $this->assertArrayNotHasKey('display_name_areas', $member);
         $this->assertArrayNotHasKey('nickname_banned_words', $member);
-        $this->assertSame(['display_name_member_default_kind', 'display_name_selectable_kinds', 'nickname_change_interval_days'], collect(array_keys($member))->sort()->values()->all());
+        // 7.2.2: 프로필 이미지 용량 상한과 이름 옆 프로필 이미지 표시 여부가 더해졌다(업로드 화면 사전 검사, 사용자 화면 표시용)
+        $this->assertSame(['avatar_icon_enabled', 'avatar_max_size_kb', 'display_name_member_default_kind', 'display_name_selectable_kinds', 'nickname_change_interval_days'], collect(array_keys($member))->sort()->values()->all());
     }
 }

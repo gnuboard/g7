@@ -146,7 +146,10 @@
       "error": "Failed to submit report.",
       "report_target": "Report Target: ",
       "comment_by_author": "Comment by {{author}}"
-    }
+    },
+    "download_count": "Downloads {{count}}",
+    "links": "Links ({{count}})",
+    "link_click_count": "Clicks {{count}}"
   },
   "form": {
     "description": "Create or edit a post",
@@ -166,6 +169,13 @@
     "title_placeholder": "Enter post title",
     "content": "Content",
     "content_placeholder": "Enter post content",
+    "post_template": {
+      "label": "Post template",
+      "placeholder": "Choose a template",
+      "hint": "Choosing one fills the body with that template. If you have written something, we ask first.",
+      "replace_message": "What you wrote will be replaced. Continue?",
+      "replace_confirm": "Replace"
+    },
     "show_full_content": "Show Full Content",
     "hide_content": "Hide Content",
     "html_mode": "HTML Mode",
@@ -193,7 +203,13 @@
     "post_content": "Post Content",
     "parent_post_info": "Original Post Information",
     "edit_title": "Edit Post",
-    "create_title": "Create Post"
+    "create_title": "Create Post",
+    "links": "Links",
+    "link_url_label": "Link {{n}} address",
+    "link_title_label": "Link {{n}} name",
+    "link_url_placeholder": "https://",
+    "link_title_placeholder": "Display name (optional)",
+    "attachment_description_placeholder": "File description (optional)"
   },
   "messages": {
     "create_success": "Post has been successfully created",
@@ -228,7 +244,9 @@
     "status_blinded": "Blinded",
     "status_deleted": "Deleted",
     "status_notice": "Notice",
-    "status_secret": "Secret"
+    "status_secret": "Secret",
+    "member_filter_notice": "Showing posts from one member only",
+    "member_filter_clear": "Clear member filter"
   },
   "status": {
     "published": "Published",
@@ -320,5 +338,9 @@
       "description": "The following {{count}} posts were not processed.",
       "description_one": "The following {{count}} post was not processed."
     }
+  },
+  "cell": {
+    "view_member": "View member",
+    "search_member": "Search by this member"
   }
 }

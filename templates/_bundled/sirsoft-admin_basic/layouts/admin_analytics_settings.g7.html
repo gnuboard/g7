@@ -292,6 +292,24 @@
               </div>
               <toggle data-type="composite" name="settings.site_search_enabled" ariaLabel="$t:admin.analytics.settings.collection.site_search" size="md" disabled="{{_computed.isReadOnly}}"/>
             </div>
+            <!-- 내부 검색어 세 칸을 수집 토글 바로 아래 모은다 — 운영자가 「검색어를 모을지·무엇을 가릴지·얼마나 둘지」를
+                 한자리에서 다룬다. 보존일은 「보존」 탭에 두고, 여기서는 그쪽을 가리키는 도움말만 둔다.
+                 금지어·공개 표시는 수집을 끄면 다룰 것이 없으므로 함께 잠근다. -->
+            <div data-ref="field_search_blocked_words">
+              <label class="form-label">$t:admin.analytics.settings.collection.search_blocked_words</label>
+              <tag-input data-type="composite" name="settings.search_blocked_words" :creatable="true" placeholder="$t:admin.analytics.settings.collection.search_blocked_words_placeholder" class="w-full" defaultVariant="red" disabled="{{_computed.isReadOnly || !_local.form?.settings?.site_search_enabled}}"/>
+              <span data-if="{{_local.errors?.search_blocked_words}}" class="form-error">{{_local.errors?.search_blocked_words?.[0] ?? ''}}</span>
+              <span data-if="{{!_local.errors?.search_blocked_words}}" class="form-hint">$t:admin.analytics.settings.collection.search_blocked_words_hint</span>
+            </div>
+            <!-- 사용자 화면 인기검색어(홈 상자·검색창 탭)의 공개 API 를 여닫는 토글. 기본 켜짐 — 운영자가 끄면
+                 닫히고, 검색어 수집을 끈 사이트에서는 이 값과 무관하게 닫혀 있다. -->
+            <div data-ref="field_public_popular_search_enabled" class="flex-between">
+              <div>
+                <span class="form-label-block">$t:admin.analytics.settings.collection.public_popular_search</span>
+                <span class="form-hint">$t:admin.analytics.settings.collection.public_popular_search_hint</span>
+              </div>
+              <toggle data-type="composite" name="settings.public_popular_search_enabled" ariaLabel="$t:admin.analytics.settings.collection.public_popular_search" size="md" disabled="{{_computed.isReadOnly || !_local.form?.settings?.site_search_enabled}}"/>
+            </div>
             <div class="flex-between">
               <div>
                 <span class="form-label-block">$t:admin.analytics.settings.collection.track_downloads</span>
@@ -314,6 +332,14 @@
                 <span class="form-hint">$t:admin.analytics.settings.collection.public_summary_hint</span>
               </div>
               <toggle data-type="composite" name="settings.public_summary_enabled" ariaLabel="$t:admin.analytics.settings.collection.public_summary" size="md" disabled="{{_computed.isReadOnly}}"/>
+            </div>
+            <!-- 사용자 화면 방문자 카운터의 「현재」 칸. 기본 꺼짐 — 운영자가 켜야 공개 API 가 열린다. 창(분)은 실시간 설정을 공유한다. -->
+            <div data-ref="field_public_online_enabled" class="flex-between">
+              <div>
+                <span class="form-label-block">$t:admin.analytics.settings.collection.public_online</span>
+                <span class="form-hint">$t:admin.analytics.settings.collection.public_online_hint|minutes={{_local.form?.settings?.realtime_window_minutes ?? 5}}</span>
+              </div>
+              <toggle data-type="composite" name="settings.public_online_enabled" ariaLabel="$t:admin.analytics.settings.collection.public_online" size="md" disabled="{{_computed.isReadOnly}}"/>
             </div>
           </div>
           <div data-ref="opt_out_card" class="admin-card">
@@ -604,6 +630,17 @@
                 </div>
                 <span data-if="{{_local.errors?.hourly_retention_days}}" class="form-error">{{_local.errors?.hourly_retention_days?.[0] ?? ''}}</span>
               </div>
+              <!-- 검색어 집계 보존일. 0 = 영구(지금까지의 동작)이고, 1 이상이면 정리 배치가 그 기간이 지난
+                   검색어 집계를 지운다 — 집계 표를 지우는 유일한 설정이라 도움말에 그 결과를 적는다. -->
+              <div data-ref="field_search_retention_days">
+                <label class="form-label">$t:admin.analytics.settings.retention.search_retention_days</label>
+                <div class="flex-center gap-2">
+                  <input type="number" name="settings.search_retention_days" min="0" max="3650" class="input flex-1 {{_local.errors?.search_retention_days ? 'input-error' : ''}}" disabled="{{_computed.isReadOnly}}"/>
+                  <span class="text-label-subtle">$t:admin.analytics.settings.units.days</span>
+                </div>
+                <span data-if="{{_local.errors?.search_retention_days}}" class="form-error">{{_local.errors?.search_retention_days?.[0] ?? ''}}</span>
+                <span data-if="{{!_local.errors?.search_retention_days}}" class="form-hint">$t:admin.analytics.settings.retention.search_retention_days_hint</span>
+              </div>
               <div data-ref="field_bot_hits_retention_days">
                 <label class="form-label">$t:admin.analytics.settings.retention.bot_hits_retention_days</label>
                 <input type="number" name="settings.bot_hits_retention_days" min="1" max="365" class="input w-full {{_local.errors?.bot_hits_retention_days ? 'input-error' : ''}}" disabled="{{_computed.isReadOnly}}"/>
@@ -764,7 +801,7 @@
                  서버가 정규화한 값으로 폼을 되맞춘다. -->
             <sequence>
               <set-state target="local" :isSaving="true" :errors="null"/>
-              <api-call :auth_required="true" target="/api/admin/analytics/settings" method="PUT" body="{{(function() { const groups = { collection: ['enabled', 'visit_timeout_minutes', 'max_actions_per_visit', 'excluded_url_patterns', 'site_search_enabled', 'track_downloads', 'track_outlinks', 'download_extensions', 'public_summary_enabled'], privacy: ['privacy_mode', 'respect_dnt', 'ip_mask_octets', 'geo_before_mask', 'anonymize_referrer', 'pseudonymize_user_id', 'visitor_cookie_days'], bots: ['bot_detector_enabled', 'bot_tracking_enabled', 'block_headless', 'exclude_prefetch', 'excluded_ips', 'ip_allowlist', 'excluded_user_agents', 'block_cloud_ip_ranges', 'country_filter_mode', 'country_filter_codes'], retention: ['retention_days', 'hourly_retention_days', 'bot_hits_retention_days', 'failure_log_retention_days', 'ledger_warning_actions', 'ledger_warning_visits', 'archive_chunk_size', 'archive_on_view_enabled', 'archive_on_view_max_visits', 'duration_bucket_bounds', 'pages_bucket_bounds', 'realtime_poll_seconds', 'realtime_window_minutes', 'top_n_overview', 'top_n_dashboard', 'top_n_detail'], reports: ['report_weekly_enabled', 'report_monthly_enabled'] }; const tab = query.tab || 'collection'; const s = _local.form?.settings || {}; const base = analytics_settings?.data?.settings || {}; const all = groups.collection.concat(groups.privacy, groups.bots, groups.retention, groups.reports); const changed = all.filter(k => s[k] !== undefined &amp;&amp; JSON.stringify(s[k] ?? null) !== JSON.stringify(base[k] ?? null)); const keys = changed.length > 0 ? changed : (groups[tab] || []).filter(k => s[k] !== undefined); return Object.fromEntries(keys.map(k => [k, s[k]])); })()}}">
+              <api-call :auth_required="true" target="/api/admin/analytics/settings" method="PUT" body="{{(function() { const groups = { collection: ['enabled', 'visit_timeout_minutes', 'max_actions_per_visit', 'excluded_url_patterns', 'site_search_enabled', 'track_downloads', 'track_outlinks', 'download_extensions', 'public_summary_enabled', 'public_online_enabled', 'search_blocked_words', 'public_popular_search_enabled'], privacy: ['privacy_mode', 'respect_dnt', 'ip_mask_octets', 'geo_before_mask', 'anonymize_referrer', 'pseudonymize_user_id', 'visitor_cookie_days'], bots: ['bot_detector_enabled', 'bot_tracking_enabled', 'block_headless', 'exclude_prefetch', 'excluded_ips', 'ip_allowlist', 'excluded_user_agents', 'block_cloud_ip_ranges', 'country_filter_mode', 'country_filter_codes'], retention: ['retention_days', 'hourly_retention_days', 'search_retention_days', 'bot_hits_retention_days', 'failure_log_retention_days', 'ledger_warning_actions', 'ledger_warning_visits', 'archive_chunk_size', 'archive_on_view_enabled', 'archive_on_view_max_visits', 'duration_bucket_bounds', 'pages_bucket_bounds', 'realtime_poll_seconds', 'realtime_window_minutes', 'top_n_overview', 'top_n_dashboard', 'top_n_detail'], reports: ['report_weekly_enabled', 'report_monthly_enabled'] }; const tab = query.tab || 'collection'; const s = _local.form?.settings || {}; const base = analytics_settings?.data?.settings || {}; const all = groups.collection.concat(groups.privacy, groups.bots, groups.retention, groups.reports); const changed = all.filter(k => s[k] !== undefined &amp;&amp; JSON.stringify(s[k] ?? null) !== JSON.stringify(base[k] ?? null)); const keys = changed.length > 0 ? changed : (groups[tab] || []).filter(k => s[k] !== undefined); return Object.fromEntries(keys.map(k => [k, s[k]])); })()}}">
                 <success>
                   <set-state target="local" :isSaving="false" :hasChanges="false"/>
                   <set-state target="global" analyticsRetro="{{{ visits: (response?.data?.meta?.ledger_rows?.visits ?? 0), actions: (response?.data?.meta?.ledger_rows?.actions ?? 0), maskOctets: Number(_local.form?.settings?.ip_mask_octets ?? 0), hash: (_local.form?.settings?.privacy_mode === 'anonymous') }}}" :analyticsRetroConfirm="false"/>

@@ -34,6 +34,7 @@ use Composer\Semver\Semver;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 
@@ -112,6 +113,18 @@ class LayoutExtensionService
      * @var array<int, true>
      */
     private array $assetMergedExtensionIds = [];
+
+    /**
+     * 지금 조각을 채우고 있는 확장점 이름 (주입한 children 안으로 내려가는 동안만 들어 있다).
+     *
+     * 확장점은 이름으로 조각을 DB 에서 다시 읽어 채우고 그 안으로 다시 내려간다. 조각이 자기 확장점(또는 서로의
+     * 확장점)을 품으면 매번 같은 행을 다시 읽어 끝없이 내려가 공개 화면이 메모리 고갈로 죽는다(형제
+     * `LayoutService::loadAndMergeLayoutInternal` 의 상속 방문 스택과 같은 가드). 같은 이름에 다시 들어오면 주입을
+     * 건너뛰고 그 자리의 기본 내용만 남긴다.
+     *
+     * @var array<string, true>
+     */
+    private array $injectingExtensionPoints = [];
 
     /**
      * 미리보기 확장 content 오버라이드를 설정합니다.
@@ -651,9 +664,20 @@ class LayoutExtensionService
                 continue;
             }
 
-            // Extension Point 발견
-            if (($component['type'] ?? '') === 'extension_point' && isset($component['name'])) {
+            $injectedPoint = null;
+
+            // 이미 채우고 있는 확장점에 다시 들어왔다 — 조각이 자기(또는 서로의) 확장점을 품은 순환이다
+            if (($component['type'] ?? '') === 'extension_point' && isset($component['name'])
+                && isset($this->injectingExtensionPoints[(string) $component['name']])) {
+                Log::warning('조각이 자기 확장점을 다시 품어 주입을 건너뜀 — 따라가면 같은 조각을 끝없이 다시 읽는다', [
+                    'extension_point' => $component['name'],
+                    'template_id' => $templateId,
+                ]);
+                $component['children'] = is_array($component['default'] ?? null) ? $component['default'] : [];
+            } elseif (($component['type'] ?? '') === 'extension_point' && isset($component['name'])) {
+                // Extension Point 발견
                 $extensionPointName = $component['name'];
+                $injectedPoint = (string) $extensionPointName;
 
                 // 실제로 적용될 행만 — 활성 출처 · 호환 오버라이드 우선 · 비호환이면 원본으로 대체 (오버레이·편집기 트리와
                 // 같은 판정 한 벌, {@see resolveApplicableExtensions()}). 종전에는 원본을 먼저 지운 뒤 비호환 오버라이드를
@@ -748,16 +772,26 @@ class LayoutExtensionService
                 $component['children'] = $injectedComponents;
             }
 
-            // 자식 컴포넌트 재귀 처리
+            // 자식 컴포넌트 재귀 처리 — 방금 채운 확장점이면 그 안에 있는 동안 이름을 기록한다(위 순환 가드)
             if (isset($component['children']) && is_array($component['children'])) {
-                $component['children'] = $this->processExtensionPointsRecursive(
-                    $component['children'],
-                    $templateId,
-                    $dataSources,
-                    $scripts,
-                    $modals,
-                    $withSourceMeta
-                );
+                if ($injectedPoint !== null) {
+                    $this->injectingExtensionPoints[$injectedPoint] = true;
+                }
+
+                try {
+                    $component['children'] = $this->processExtensionPointsRecursive(
+                        $component['children'],
+                        $templateId,
+                        $dataSources,
+                        $scripts,
+                        $modals,
+                        $withSourceMeta
+                    );
+                } finally {
+                    if ($injectedPoint !== null) {
+                        unset($this->injectingExtensionPoints[$injectedPoint]);
+                    }
+                }
             }
 
             // 반복 렌더 템플릿(셀·확장 행·하위 행) 안의 확장점 처리
@@ -1851,7 +1885,8 @@ class LayoutExtensionService
         int $candidateTemplateId,
         ?string $fragmentKey = null
     ): bool {
-        $siblings = $this->repository->getAllByAttributesAcrossTemplates(array_filter([
+        // 형제 행의 템플릿 번호만 쓴다 — 전 컬럼 조회는 조각 본문·원본 본문까지 올린다.
+        $siblingTemplateIds = $this->repository->getTemplateIdsByAttributesAcrossTemplates(array_filter([
             'extension_type' => $extensionType,
             'target_name' => $targetName,
             'source_type' => $sourceType,
@@ -1859,12 +1894,12 @@ class LayoutExtensionService
             'fragment_key' => $fragmentKey,
         ], static fn ($value): bool => $value !== null));
 
-        foreach ($siblings as $sibling) {
-            if ($sibling->template_id === $candidateTemplateId) {
+        foreach ($siblingTemplateIds as $siblingTemplateId) {
+            if ($siblingTemplateId === $candidateTemplateId) {
                 continue;
             }
 
-            if ($this->isExtensionApplicableToTemplate($content, $sibling->template_id)) {
+            if ($this->isExtensionApplicableToTemplate($content, $siblingTemplateId)) {
                 return true;
             }
         }
@@ -2242,7 +2277,7 @@ class LayoutExtensionService
         $extension = $this->getExtensionById($extensionId);
 
         // 버전 복원 (트랜잭션으로 처리됨)
-        $newVersion = $this->versionRepository->restoreVersion($extensionId, $versionId);
+        $newVersion = $this->restoreExtensionVersionRows($extensionId, $versionId);
 
         // 캐시 무효화
         $this->invalidateExtensionCache(
@@ -2254,6 +2289,48 @@ class LayoutExtensionService
         HookManager::doAction('core.layout_extension.after_version_restore', $newVersion, $extensionId, $versionId);
 
         return $newVersion;
+    }
+
+    /**
+     * 확장 조각을 버전 하나로 되돌리고 그 결과를 새 버전으로 남깁니다 (한 트랜잭션).
+     *
+     * 순서: ① 복원할 버전 ② 조각 현재 본문(변경 요약 기준) ③ 조각 본문 교체 + lock_version 증가
+     * ④ 복원 결과를 새 버전으로 저장. 조각 행은 조각 저장소가, 버전 행은 버전 저장소가 쓴다.
+     *
+     * @param  int  $extensionId  확장 ID
+     * @param  int  $versionId  복원할 버전 ID
+     * @return TemplateLayoutExtensionVersion 복원 후 생성된 새 버전
+     *
+     * @throws ModelNotFoundException 그 조각의 버전이 아니거나 조각이 없을 때
+     */
+    private function restoreExtensionVersionRows(int $extensionId, int $versionId): TemplateLayoutExtensionVersion
+    {
+        return DB::transaction(function () use ($extensionId, $versionId): TemplateLayoutExtensionVersion {
+            // 1. 복원할 버전 조회 — 다른 조각의 버전 ID 면 없는 것으로 본다
+            $versionToRestore = $this->versionRepository->getVersion($versionId);
+            if ($versionToRestore === null || (int) $versionToRestore->extension_id !== $extensionId) {
+                throw (new ModelNotFoundException)->setModel(TemplateLayoutExtensionVersion::class);
+            }
+
+            // 2. 확장 모델 조회 및 복원 직전 content 보관 (변경 요약 기준)
+            $extension = $this->repository->findById($extensionId);
+            if ($extension === null) {
+                throw (new ModelNotFoundException)->setModel(LayoutExtension::class, [$extensionId]);
+            }
+            // 원문 그대로 읽는다 — 캐스트는 `{}` 를 `[]` 로 만든다
+            $currentContent = LayoutEmptyObjects::rawPreserving($extension);
+            $restoredContent = LayoutEmptyObjects::rawPreserving($versionToRestore);
+
+            // 3. 확장을 복원할 content로 업데이트 — lock_version 도 올린다(레이아웃 본체와 동형).
+            $this->repository->saveModelAttributes($extension, [
+                'content' => $restoredContent,
+                'lock_version' => ((int) ($extension->lock_version ?? 0)) + 1,
+            ]);
+
+            // 4. 복원 결과를 새 버전으로 저장 — content 는 복원된 내용, changes_summary 는 복원
+            //    직전(currentContent) 대비 변경(레이아웃 본체와 동일 — 복원으로 줄면 삭제, 늘면 추가).
+            return $this->versionRepository->saveVersion($extensionId, $restoredContent, $currentContent);
+        });
     }
 
     /**
@@ -2269,7 +2346,8 @@ class LayoutExtensionService
     {
         $modified = [];
 
-        foreach ($this->repository->getByTemplateId($templateId) as $extension) {
+        // 행을 한 번씩만 훑는다 — 본문을 청크로 흘려 읽는다(조각 수 × 본문을 한꺼번에 들지 않는다).
+        foreach ($this->repository->streamByTemplateId($templateId) as $extension) {
             if ($this->layoutSynchronizer->isOperatorModified($extension)) {
                 $modified[] = [
                     'id' => $extension->id,
@@ -2301,7 +2379,8 @@ class LayoutExtensionService
     {
         $modified = [];
 
-        $extensions = $this->repository->getBySource($sourceType, $identifier);
+        // 행을 한 번씩만 훑는다 — 본문을 청크로 흘려 읽는다.
+        $extensions = $this->repository->streamBySource($sourceType, $identifier);
 
         foreach ($extensions as $extension) {
             if ($this->layoutSynchronizer->isOperatorModified($extension)) {
@@ -2376,7 +2455,8 @@ class LayoutExtensionService
         $activeTemplates = [];
         $restored = 0;
 
-        foreach ($this->repository->getTrashedBySource($sourceType, $identifier, $liveKeys) as $extension) {
+        // 지운 행 본문을 청크로 흘려 읽는다 — 기본키를 먼저 고정하므로 앞 청크를 되살려도 뒤 청크가 빠지지 않는다.
+        foreach ($this->repository->streamTrashedBySource($sourceType, $identifier, $liveKeys) as $extension) {
             $templateId = (int) $extension->template_id;
             $activeTemplates[$templateId] ??= $this->templateRepository->findById($templateId)?->status === ExtensionStatus::Active->value;
 
@@ -2596,7 +2676,7 @@ class LayoutExtensionService
             }
         }
 
-        $stats['deleted'] += $this->removeOrphanFragments($sourceType, $identifier, $templateId, $liveKeys, LayoutSyncMode::fromPreserve($preserveModified), $report);
+        $stats['deleted'] += $this->removeOrphanFragments($sourceType, $identifier, $templateId, $liveKeys, LayoutSyncMode::fromPreserve($preserveModified), $report, $this->liveTargetsByKey($definitions));
 
         return $stats;
     }
@@ -2713,15 +2793,25 @@ class LayoutExtensionService
      * @param  array<int, string>  $liveKeys  소스 디렉토리에 실재하는 조각 키 집합
      * @param  LayoutSyncMode  $mode  동기화 모드 — keep 이면 관리자가 고친 조각은 새 버전에서 빠졌어도 남긴다(D4·L10 — 템플릿 레이아웃과 같은 규칙)
      * @param  LayoutSyncReport|null  $report  결과를 모을 보고
+     * @param  array<string, array<int, string>>|null  $liveTargets  조각 키 → 지금 가리키는 `종류|대상` 서명. 주면 키가 살아 있어도 서명이 다른 옛 행(파일 이름 그대로 종류·대상을 바꾼 조각)을 지운다
      * @return int 정리된 행 수
      */
-    public function removeOrphanFragments(LayoutSourceType $sourceType, string $identifier, int $templateId, array $liveKeys, LayoutSyncMode $mode = LayoutSyncMode::Overwrite, ?LayoutSyncReport $report = null): int
+    public function removeOrphanFragments(LayoutSourceType $sourceType, string $identifier, int $templateId, array $liveKeys, LayoutSyncMode $mode = LayoutSyncMode::Overwrite, ?LayoutSyncReport $report = null, ?array $liveTargets = null): int
     {
         $live = array_fill_keys($liveKeys, true);
         $deleted = 0;
 
-        foreach ($this->repository->getBySource($sourceType, $identifier) as $row) {
-            if ((int) $row->template_id !== $templateId || isset($live[(string) $row->fragment_key])) {
+        // 본문을 청크로 흘려 읽는다 — 순회 중 지우는 행은 이미 읽은 청크의 것이다.
+        foreach ($this->repository->streamBySource($sourceType, $identifier) as $row) {
+            if ((int) $row->template_id !== $templateId) {
+                continue;
+            }
+
+            $key = (string) $row->fragment_key;
+            // 키가 살아 있어도 그 조각이 지금 가리키는 (종류, 대상) 이 아니면 옛 행이다 — 파일 이름은 그대로 두고
+            // 확장 지점 조각을 오버레이로 바꾸면(예: 대시보드 확장점 구역 → 오버레이 구역) 새 판은 새 행으로 들어가고
+            // 옛 확장 지점 행이 키만 보고 살아남아 같은 내용이 두 번 주입됐다.
+            if (isset($live[$key]) && ($liveTargets === null || ! isset($liveTargets[$key]) || in_array($this->rowTargetSignature($row), $liveTargets[$key], true))) {
                 continue;
             }
 
@@ -2747,6 +2837,45 @@ class LayoutExtensionService
     }
 
     /**
+     * 조각 정의들에서 조각 키 → 지금 가리키는 (종류, 대상) 서명 목록을 만듭니다.
+     *
+     * @param  array<int, array{key: string, data: array}>  $definitions  조각 정의 목록
+     * @return array<string, array<int, string>> 조각 키 → `종류|대상` 서명 목록
+     */
+    private function liveTargetsByKey(array $definitions): array
+    {
+        $targets = [];
+        foreach ($definitions as $definition) {
+            $key = (string) ($definition['key'] ?? '');
+            $data = $definition['data'] ?? [];
+            if ($key === '' || ! is_array($data)) {
+                continue;
+            }
+            if (isset($data['extension_point'])) {
+                $targets[$key][] = LayoutExtensionType::ExtensionPoint->value.'|'.$data['extension_point'];
+            }
+            if (isset($data['target_layout'])) {
+                $targets[$key][] = LayoutExtensionType::Overlay->value.'|'.$data['target_layout'];
+            }
+        }
+
+        return $targets;
+    }
+
+    /**
+     * 확장 행의 (종류, 대상) 서명을 돌려줍니다 — liveTargetsByKey() 와 같은 꼴.
+     *
+     * @param  object  $row  레이아웃 확장 행
+     * @return string `종류|대상` 서명
+     */
+    private function rowTargetSignature(object $row): string
+    {
+        $type = $row->extension_type instanceof LayoutExtensionType ? $row->extension_type->value : (string) $row->extension_type;
+
+        return $type.'|'.$row->target_name;
+    }
+
+    /**
      * 템플릿 오버라이드 행 가운데 소스에 더는 없는 것을 정리합니다 (soft delete).
      *
      * 템플릿 갱신이 `extensions/{대상}/` 의 조각 키 집합을 대상별로 넘긴다. 키가 그 집합에 없는 행 —
@@ -2767,7 +2896,8 @@ class LayoutExtensionService
         $live = array_map(static fn (array $keys): array => array_fill_keys($keys, true), $liveKeysByTarget);
         $deleted = 0;
 
-        foreach ($this->repository->getBySource(LayoutSourceType::Template, $templateIdentifier) as $row) {
+        // 본문을 청크로 흘려 읽는다.
+        foreach ($this->repository->streamBySource(LayoutSourceType::Template, $templateIdentifier) as $row) {
             // 오버라이드가 아닌 템플릿 출처 행은 이 정리의 대상이 아니다.
             if ((int) $row->template_id !== $templateId || $row->override_target === null) {
                 continue;

@@ -1,8 +1,9 @@
 <?php
 
+// audit:allow api-doc-coverage reason: 요청·응답 계약 불변 — 컨트롤러가 저장소 대신 서비스를 부르도록 계층만 정리(경로·파라미터·응답 모양·상태 코드 무변경, api:docgen --check drift 없음)
+
 namespace Modules\Sirsoft\Ecommerce\Http\Controllers\Admin;
 
-use App\Contracts\Repositories\UserRepositoryInterface;
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Api\Base\AdminBaseController;
 use Illuminate\Http\JsonResponse;
@@ -17,17 +18,16 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
  *
  * 전 회원(과 비회원 세션)의 장바구니 행을 조회하고 개별·일괄 삭제합니다.
  * 회원 소유 데이터라 회원 상세에서 `user_uuid` 를 달고 넘어오는 경로가 있다 —
- * 없는 uuid 는 빈 결과로 답한다(필터를 무시하고 전체를 보여주면 남의 데이터가 뜬다).
+ * 없는 uuid 는 빈 결과로 답한다(필터를 무시하고 전체를 보여주면 남의 데이터가 뜬다). 그 해석은
+ * 서비스(`CartService::paginateForAdminWithMemberFilter()`)가 맡는다.
  */
 class AdminCartController extends AdminBaseController
 {
     /**
      * @param  CartService  $cartService  도메인 서비스
-     * @param  UserRepositoryInterface  $userRepository  코어 사용자 리포지토리 (UUID 변환용)
      */
     public function __construct(
         private CartService $cartService,
-        private UserRepositoryInterface $userRepository,
     ) {
         parent::__construct();
     }
@@ -41,10 +41,9 @@ class AdminCartController extends AdminBaseController
     public function index(AdminCartListRequest $request): JsonResponse
     {
         $filters = $request->validated();
-        $filters['user_id'] = $this->resolveUserId($filters);
         $perPage = (int) ($filters['per_page'] ?? 20);
 
-        $rows = $this->cartService->paginateForAdmin($filters, $perPage);
+        $rows = $this->cartService->paginateForAdminWithMemberFilter($filters, $perPage);
 
         return ResponseHelper::moduleSuccess(
             'sirsoft-ecommerce',
@@ -98,27 +97,5 @@ class AdminCartController extends AdminBaseController
             // 「:count개를 삭제했습니다」 가 그대로 뜬다(2026-09-15 브라우저 실측).
             ['count' => $count]
         );
-    }
-
-    /**
-     * 회원 필터를 user_id 로 해석합니다.
-     *
-     * user_uuid 가 왔는데 그런 회원이 없으면 -1 을 돌려 빈 결과를 만든다 — 필터를 무시하고
-     * 전체를 보여주면 "이 회원의 데이터" 를 요청한 화면에 남의 데이터가 뜬다.
-     *
-     * @param  array<string, mixed>  $filters  검증된 필터
-     * @return int|null 회원 ID (필터 없으면 null)
-     */
-    private function resolveUserId(array $filters): ?int
-    {
-        if (! empty($filters['user_id'])) {
-            return (int) $filters['user_id'];
-        }
-
-        if (empty($filters['user_uuid'])) {
-            return null;
-        }
-
-        return (int) ($this->userRepository->findByUuid((string) $filters['user_uuid'])?->id ?? -1);
     }
 }

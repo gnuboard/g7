@@ -1,6 +1,6 @@
 <!-- 회원 항목 반복 조각 — 서버가 준 항목 계약(사용, 필수, 순서, 유형은 운영자가 환경설정에서 정한다)을 돌며 라벨, 필수 별표, 입력칸, 잠금 안내, 안내, 오류 줄을 그린다.
      가입 화면, 내 정보 수정, 추가 정보 입력이 함께 쓴다. 한 화면이 카드마다 여러 번 부를 수 있게 항목은 반복 변수로 받는다:
-     부르는 화면이 `data-each="memberFieldGroup in …"` 안에 이 조각을 include 하고(include 에는 인자가 없지만 반복 변수는 보인다),
+     부르는 화면이 `data-each="memberFieldGroup in {{…}}"` 안에 이 조각을 include 하고(include 에는 인자가 없지만 반복 변수는 보인다),
      memberFieldGroup = { key(묶음 이름), fields(항목 계약 배열), className(칸을 늘어놓는 클래스, 생략하면 세로 한 줄), portableClassName(좁은 화면용) }.
      묶음과 무관한 문맥은 화면의 computed `memberFieldCtx` 가 준다: { formKey(폼 상태 이름), errors(검증 오류), disabled(제출 중) }.
      약관 묶음(ui.group = agreements)은 묶음이 includeAgreements 를 켰을 때만 그린다 — 가입 화면은 동의 줄 자리에 따로 묶어 부르고, 내 정보는 확장별 카드에서 함께 그린다.
@@ -97,7 +97,25 @@
       <!-- 확장이 제공한 유형 — 그 확장의 조각이 이 자리에 자기 입력칸을 그린다(조각은 루트에서 자기 유형일 때만 그린다). -->
       <extension-point data-if="{{!field.deferred &amp;&amp; field.renderer === 'extension'}}" name="member_field_input" data-ref="member_field_input_slot_{{field.key}}" field="{{field}}" error="{{$computed.memberFieldCtx?.errors?.[field.name]?.[0] ?? ''}}" disabled="{{!!$computed.memberFieldCtx?.disabled}}" formKey="{{$computed.memberFieldCtx?.formKey ?? 'form'}}"/>
       <!-- 그 밖의 유형 — 항목 1개짜리 입력 컴포넌트가 유형과 제한 값을 보고 입력칸을 고른다. 값은 폼 자동 바인딩(name)으로 오간다. 잠긴 항목(field.readonly)은 컴포넌트가 읽기 전용 회색으로 그린다. -->
-      <member-field-input data-type="composite" data-if="{{!field.deferred &amp;&amp; field.renderer !== 'address' &amp;&amp; field.renderer !== 'extension' &amp;&amp; field.renderer !== 'file'}}" field="{{field}}" name="{{field.name}}" disabled="{{!!$computed.memberFieldCtx?.disabled}}" error="{{Object.entries($computed.memberFieldCtx?.errors ?? {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? ''}}" errorId="mf_error_{{field.key}}"/>
+      <member-field-input data-type="composite" data-if="{{!field.deferred &amp;&amp; field.renderer !== 'address' &amp;&amp; field.renderer !== 'extension' &amp;&amp; field.renderer !== 'file'}}" field="{{field}}" name="{{field.name}}" disabled="{{!!$computed.memberFieldCtx?.disabled}}" error="{{Object.entries($computed.memberFieldCtx?.errors ?? {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? ''}}" errorId="mf_error_{{field.key}}">
+        <on event="onBlur">
+          <!-- 실시간 중복 확인(7.2.2) — 액션은 렌더 문맥이 아니라 지금의 지역 상태(_local.memberFieldAvailability)를 읽는다(렌더 문맥은 이벤트를 묶은 때의 값이라 같은 값을 다시 묻게 된다). 닉네임·휴대폰 칸을 벗어날 때, 값이 있고 형식이 맞고 지난 확인과 다를 때만 묻는다. 결과는 참고 안내이고 제출을 막지 않는다(서버가 제출 때 다시 판정한다). 로그인한 화면은 토큰이 실려 본인 값을 뺀다. 실패(429 제외)는 문구 없이 지나간다. -->
+          <sequence if="{{(field.key === 'nickname' || field.key === 'mobile') &amp;&amp; !field.readonly &amp;&amp; String($event.target.value ?? '').trim() !== '' &amp;&amp; (field.key !== 'mobile' || String($event.target.value).split('').every(function(c) { return '0123456789-+() '.indexOf(c) !== -1; })) &amp;&amp; String($event.target.value) !== String(_local.memberFieldAvailability?.[field.key]?.value ?? '')}}">
+            <set-state target="local" memberFieldAvailability="{{Object.assign({}, _local.memberFieldAvailability ?? {}, Object.fromEntries([[field.key, { value: String($event.target.value), available: false, message: '' }]]))}}"/>
+            <api-call target="/api/auth/availability" method="POST" auth_mode="optional">
+              <body field="{{field.key}}" value="{{$event.target.value}}"/>
+              <success>
+                <set-state target="local" memberFieldAvailability="{{Object.assign({}, _local.memberFieldAvailability ?? {}, Object.fromEntries([[field.key, { value: String($event.target.value), available: response.data?.available === true, message: response.data?.message ?? '' }]]))}}"/>
+              </success>
+              <fail>
+                <set-state target="local" memberFieldAvailability="{{Object.assign({}, _local.memberFieldAvailability ?? {}, Object.fromEntries([[field.key, { value: String($event.target.value), available: false, message: error.status === 429 ? (error.message ?? '') : '' }]]))}}"/>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+      </member-field-input>
+      <!-- 실시간 확인 결과 — 지금 칸의 값이 확인한 값과 같고 제출 오류가 없을 때만 보인다(고치면 사라지고, 제출 오류가 우선한다). 문구는 서버가 준 글자로만 그린다. -->
+      <p data-if="{{(field.key === 'nickname' || field.key === 'mobile') &amp;&amp; !!$computed.memberFieldCtx?.availability?.[field.key]?.message &amp;&amp; String($computed.memberFieldCtx?.values?.[field.name] ?? '') === String($computed.memberFieldCtx?.availability?.[field.key]?.value ?? '') &amp;&amp; !Object.keys($computed.memberFieldCtx?.errors ?? {}).some(function(k) { return k === field.name; })}}" data-ref="mf_availability_{{field.key}}" role="status" aria-live="polite" class="{{$computed.memberFieldCtx?.availability?.[field.key]?.available ? 'mt-1 text-xs text-green-700 dark:text-green-400 break-words' : 'mt-1 text-xs text-red-600 dark:text-red-400 break-words'}}">{{$computed.memberFieldCtx?.availability?.[field.key]?.message ?? ''}}</p>
       <!-- 동의 항목(약관 묶음)의 필수 여부와 약관 보기 링크 — 체크박스 옆 문구에는 별표가 없으므로 「(필수)」「(선택)」을 글자로 알린다.
            약관 문서 링크는 그 문서를 서빙하는 모듈이 켜져 있을 때만 그린다(새 창). 하위 동의(ui.parent)는 들여 쓴다. -->
       <p data-if="{{(field.ui?.group ?? '') === 'agreements'}}" data-ref="mf_agreement_meta_{{field.key}}" class="ml-6 text-xs text-muted">

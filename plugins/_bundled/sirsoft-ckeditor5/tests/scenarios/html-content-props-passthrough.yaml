@@ -1,0 +1,17 @@
+feature: 본문 표시 확장(html_content replace) — 확장점이 넘긴 표시 옵션을 HtmlContent 에 그대로 넘긴다
+
+description: |
+  이 플러그인은 코어 확장점 `html_content` 를 replace 로 차지해 CKEditor 본문 CSS(`ck-content`)를 얹은 HtmlContent 로 본문을 그린다.
+  확장점이 넘긴 표시 옵션(본문·HTML 여부·클래스·정화 설정·이미지 크기·회원 작성 링크 rel 정리 `ugcLinks`)을 하나라도 빠뜨리면
+  그 옵션은 이 플러그인을 쓰는 사이트에서만 조용히 꺼진다 — 게시판 글 보기 본문 링크의 작성자 `rel="opener"` 가 남는 형태로 발견됐다.
+
+axes:
+  ugc_links: [true, false]
+
+effects:
+  - ugc_links_passed_through
+  - ugc_links_defaults_off
+  - other_display_options_passed_through
+
+test_files:
+  - plugins/_bundled/sirsoft-ckeditor5/resources/js/__tests__/layouts/html-content-props-passthrough.test.ts

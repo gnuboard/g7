@@ -43,6 +43,8 @@
 | `database/migrations/custom/` | 개발자 테이블 | `php artisan migrate` 가 함께 돈다 |
 | `custom/` | 개발자 전용 Composer(`composer.json`·`vendor`·`vendor-bundle.zip`) | `custom/vendor/autoload.php` 를 코어 다음에 읽는다 |
 
+그누보드5 의 여분필드(`cf_1~10`, `mb_1~10`)를 옮길 자리는 [템플릿 환경설정 — 그누보드5 여분필드는 어디로 가나](extension/template-settings.md#8-1-그누보드5-여분필드는-어디로-가나)를 본다.
+
 **업데이트가 지키는 것**
 
 - 위 자리의 파일은 코어 업데이트(`core:update`, 관리자 화면 업데이트)가 덮지도 지우지도 않는다. 코어는 앞으로도 이 자리에 파일을 내놓지 않는다.
@@ -201,6 +203,7 @@ composer require twig/twig -d custom
 | `auth.reset_password` | `/reset-password` | user |
 | `mypage.change_password` | `/mypage/change-password` | user |
 | `identity.verify` | `/identity/verify?challenge={challenge}&token={token}` | user (관리자 화면에서 시작한 인증은 admin — 사이트 주소의 확인 화면) |
+| `marketing.unsubscribe` | `/unsubscribe?u={u}&c={c}&sig={sig}` | user (광고성 메일의 수신거부 확인 화면, 마케팅 플러그인. 메일 헤더의 원클릭 주소는 화면이 아니라 API 라 이 키를 거치지 않는다) |
 | `board.index` | `/boards` | user |
 | `board.list` | `/board/{slug}` | user |
 | `board.post` | `/board/{slug}/{id}` | user |

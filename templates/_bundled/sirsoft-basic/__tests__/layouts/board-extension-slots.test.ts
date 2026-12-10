@@ -113,8 +113,11 @@ const CASES: FileCase[] = [
   // 인기글 한 줄은 부르는 쪽(_popular_list)의 반복 안에서 include 된다 — 이 파일 단독으로는 반복 밖
   // popular — 잰다: every_post_list_row_has_board_post_row_badges, slot_props_follow_normalized_contract_and_context_values
   { surface: 'popular', file: 'partials/board/popular/_popular_item.json', name: 'board_post_row_badges', count: 1, inIteration: false, props: ROW('post.id', 'post.board_slug', 'popular') },
-  // home_recent — 잰다: every_post_list_row_has_board_post_row_badges, slot_props_follow_normalized_contract_and_context_values
-  { surface: 'home_recent', file: 'partials/home/_recent_posts.json', name: 'board_post_row_badges', count: 1, inIteration: true, props: ROW('post.id', 'post.board_slug', 'home_recent') },
+  // home_recent — 자리가 없다. 홈 최근 글 카드가 손으로 짠 행 대신 게시판 모듈의 최신글 위젯
+  // (`sirsoft-board.LatestPosts`)을 쓰게 바뀌면서(제품 결정 2026-12-04) 이 자리가 사라졌다.
+  // 레이아웃 노드인 `<extension-point>` 를 컴포넌트가 그리는 행 안에 꽂을 길이 없기 때문이다 —
+  // 되살리려면 위젯이 행마다 확장 자리를 받는 계약을 새로 가져야 한다(모듈 컴포넌트 계약 변경).
+  // 이 자리를 쓰는 확장은 홈에서만 배지를 잃고, 게시판 목록·인기글·갤러리의 자리는 그대로다.
   // home_board_summary — 잰다: every_post_list_row_has_board_post_row_badges, slot_props_follow_normalized_contract_and_context_values
   { surface: 'home_board_summary', file: 'partials/home/_board_summary.json', name: 'board_post_row_badges', count: 1, inIteration: true, props: ROW('post.id', 'item.slug', 'home_board_summary') },
   // user_posts — 잰다: every_post_list_row_has_board_post_row_badges, slot_props_follow_normalized_contract_and_context_values
@@ -151,8 +154,11 @@ describe('게시판 확장점 — 파일별 자리 (공개 #149 §6.1)', () => {
    * @scenario surface=board_list_basic, locale=ko, site_name=empty
    * @effects every_post_list_row_has_board_post_row_badges
    */
-  it('계획 표의 자리 수는 19곳이다', () => {
-    expect(CASES.reduce((sum, c) => sum + c.count, 0)).toBe(19);
+  // 19 → 18: 홈 최근 글 카드가 최신글 위젯으로 바뀌며 `home_recent` 자리 1곳이 빠졌다(제품 결정 2026-12-04).
+  // 숫자를 줄이는 것만으로는 「모르는 새 또 하나 빠졌다」를 못 잡으므로, 어느 자리가 남아야 하는지도 함께 적는다.
+  it('계획 표의 자리 수는 18곳이다 — 홈 최근 글은 위젯으로 바뀌며 빠졌다', () => {
+    expect(CASES.reduce((sum, c) => sum + c.count, 0)).toBe(18);
+    expect(CASES.some((c) => c.file === 'partials/home/_recent_posts.json')).toBe(false);
   });
 
   for (const c of CASES) {

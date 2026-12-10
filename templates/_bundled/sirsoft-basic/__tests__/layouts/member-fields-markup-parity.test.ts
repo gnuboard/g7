@@ -41,6 +41,9 @@ interface OverrideCase {
   formKey: string;
 }
 
+/** 실시간 중복 확인 결과를 두는 창 전역 상태(7.2.2) — 공용 조각은 화면 문맥 `memberFieldCtx.availability` 로 읽고 지역 상태에 쓴다 */
+const MODAL_AVAILABILITY = '_global.memberFieldAvailability';
+
 const CASES: OverrideCase[] = [
   { label: '소셜 가입 창', fragment: socialOverride as Node, prefix: 'social_', errors: '_global.socialLoginErrors', busy: '_global.socialLoginBusy', formKey: '_global.socialLoginFieldForm' },
   { label: 'SSO 동의 창', fragment: ssoOverride as Node, prefix: 'sso_', errors: '_global.ssoErrors', busy: '_global.ssoBusy', formKey: '_global.ssoFieldForm' },
@@ -68,10 +71,16 @@ function expectedGroup(testCase: OverrideCase): Node {
   const transformed = mapStrings(prune(withoutComments(sharedGroup())), (text, key) => {
     if (key === 'id') return testCase.prefix + text;
     if (key === 'errorId') return testCase.prefix + text;
+    // 실시간 확인 결과는 창이 페이지 지역 상태의 낡은 값을 보므로 전역에 쓴다
+    if (key === 'target' && text === 'local') return 'global';
     if (key === 'readOnly' && text === PLUGIN_READONLY) return LOCK_ONLY_READONLY;
     return text
       .split("($computed.memberFieldCtx?.formKey ?? 'form')").join(`'${testCase.formKey}'`)
       .split("$computed.memberFieldCtx?.formKey ?? 'form'").join(`'${testCase.formKey}'`)
+      .split('$computed.memberFieldCtx?.availability').join(MODAL_AVAILABILITY)
+      .split('_local.memberFieldAvailability').join(MODAL_AVAILABILITY)
+      .split('(_local.memberFieldAvailability)').join('(' + MODAL_AVAILABILITY + ')')
+      .split('$computed.memberFieldCtx?.values').join(testCase.formKey)
       .split('$computed.memberFieldCtx?.errors').join(testCase.errors)
       .split('$computed.memberFieldCtx?.disabled').join(testCase.busy);
   });

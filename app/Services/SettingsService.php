@@ -1587,6 +1587,20 @@ class SettingsService
      */
     public function setSetting(string $key, mixed $value): bool
     {
+        // 저장 뒤 훅이 다른 키를 이어 저장하면(비밀번호 만료 켜기 → 시작일 기록) 저장마다 config 캐시를 다시 구웠다 —
+        // 굽기마다 일회용 앱이 쌓이므로 한 번의 저장은 끝에 한 번만 굽는다.
+        return ConfigCacheHelper::deferRebuilds(fn (): bool => $this->storeSingleSetting($key, $value));
+    }
+
+    /**
+     * 단일 설정 값을 저장하고 그 키에 해당하는 부수효과를 수행합니다 ({@see setSetting()} 본체).
+     *
+     * @param  string  $key  설정 키 (원본 저장소 키)
+     * @param  mixed  $value  저장할 값
+     * @return bool 저장 성공 여부
+     */
+    private function storeSingleSetting(string $key, mixed $value): bool
+    {
         // Before 훅
         HookManager::doAction('core.settings.before_set', $key, $value);
 
@@ -1800,25 +1814,15 @@ class SettingsService
                 $message->getHeaders()->addTextHeader('X-G7-Extension-Id', 'core');
             });
 
-            HookManager::doAction('core.mail.after_send', [
-                'recipientEmail' => $toEmail,
-                'senderEmail' => $mailSettings['from_address'] ?? config('mail.from.address'),
-                'senderName' => $mailSettings['from_name'] ?? config('mail.from.name'),
-                'subject' => $subject,
-                'body' => $body,
-                'extensionType' => 'core',
-                'extensionIdentifier' => 'core',
-                'source' => 'test_mail',
-            ]);
-
-            return [
+            $sent = [
                 'success' => true,
                 'message' => __('settings.test_mail_sent'),
                 'subject' => $subject,
                 'body' => $body,
             ];
         } catch (\Exception $e) {
-            HookManager::doAction('core.mail.send_failed', [
+            // 실패 훅도 리스너 단위로 격리한다 — 리스너가 던져 진짜 발송 실패 원인이 그 예외로 덮이면 안 된다.
+            HookManager::doActionIsolated('core.mail.send_failed', [[
                 'recipientEmail' => $toEmail,
                 'senderEmail' => $mailSettings['from_address'] ?? config('mail.from.address'),
                 'senderName' => $mailSettings['from_name'] ?? config('mail.from.name'),
@@ -1828,7 +1832,7 @@ class SettingsService
                 'extensionIdentifier' => 'core',
                 'source' => 'test_mail',
                 'errorMessage' => $e->getMessage(),
-            ]);
+            ]]);
 
             return [
                 'success' => false,
@@ -1836,6 +1840,21 @@ class SettingsService
                 'error' => $e->getMessage(),
             ];
         }
+
+        // 발송 완료 훅은 결과를 확정한 뒤 try 밖에서 리스너 단위로 격리해 부른다 — 리스너가 던져도 보낸 시험 메일이
+        // 실패로 보고되지 않는다(공개 #170).
+        HookManager::doActionIsolated('core.mail.after_send', [[
+            'recipientEmail' => $toEmail,
+            'senderEmail' => $mailSettings['from_address'] ?? config('mail.from.address'),
+            'senderName' => $mailSettings['from_name'] ?? config('mail.from.name'),
+            'subject' => $subject,
+            'body' => $body,
+            'extensionType' => 'core',
+            'extensionIdentifier' => 'core',
+            'source' => 'test_mail',
+        ]]);
+
+        return $sent;
     }
 
     /**

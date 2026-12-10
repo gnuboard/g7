@@ -203,6 +203,7 @@ return [
         'components_or_slots_required' => '継承レイアウトは components または slots のいずれかが必要です。',
         'component_must_be_array' => 'components[:index] は配列である必要があります。',
         'max_depth_exceeded' => 'コンポーネントネスト深度が最大許容深度(:max)を超えています。',
+        'max_traversal_depth_exceeded' => 'レイアウトデータの入れ子が深すぎます。最大 :max 段階まで許可されます。',
         'component_required_field_missing' => 'components[:index] に必須フィールド \':field\' がありません。',
         'component_field_must_be_string' => 'components[:index].componentは文字列である必要があります。',
         'component_name_must_be_string' => 'components[:index].nameは文字列である必要があります。',
@@ -488,6 +489,8 @@ return [
     'outbound_url' => [
         'invalid' => '正しい形式の URL ではありません。http または https で始まるアドレスを入力してください。',
         'internal_not_allowed' => '内部ネットワークアドレス（プライベート IP·localhost など）は使用できません。外部からアクセス可能なアドレスを入力してください。',
+        'scheme_not_allowed' => ':schemes のアドレスのみ使用できます。:schemes で始まるアドレスを入力してください。',
+        'redirect_not_allowed' => '入力したアドレスが内部ネットワークアドレスへ転送(リダイレクト)しているため、リクエストを中断しました。転送しないアドレス、または外部からアクセス可能なアドレスへ転送するアドレスを使用してください。',
     ],
     'schedule_command' => [
         'shell_not_allowed' => '許可されていないシェルコマンドです。サーバーに登録された実行ファイルのみ使用でき、パイプ（|）·セミコロン（;）などの特殊文字は使用できません。',
@@ -778,6 +781,7 @@ return [
             'required' => 'メールアドレスは必須です。',
             'email' => '正しいメールアドレス形式ではありません。',
             'unique' => 'すでに使用中のメールアドレスです。',
+            'blocked_domain' => ':domain のメールは会員登録に使用できません。',
         ],
         'password' => [
             'required' => 'パスワードは必須です。',
@@ -805,6 +809,7 @@ return [
         'mobile' => [
             'max' => '携帯電話番号は :max文字を超えることはできません。',
             'regex' => '携帯電話番号は数字と -, +, (), スペースのみ入力できます。',
+            'taken' => 'すでに使用されている携帯電話番号です。',
         ],
         'phone' => [
             'max' => '電話番号は :max文字を超えることはできません。',
@@ -1162,7 +1167,7 @@ return [
         'trusted_proxy_address_invalid' => '信頼できるプロキシアドレスの形式が正しくありません。IPアドレスまたはCIDRで入力してください（例：10.0.0.1、10.0.0.0/24）。',
         'trusted_proxy_address_max' => '信頼できるプロキシアドレスは :max 文字を超えることはできません。',
         'ip_restriction_enabled_boolean' => 'IP アクセス制限の使用は true または false 値である必要があります。',
-        'ip_or_cidr_invalid' => '":value" は IP アドレスまたは CIDR 形式(例: 203.0.113.0/24)ではありません。',
+        'ip_or_cidr_invalid' => '":value" は IP アドレス・CIDR(例: 203.0.113.0/24)・IPv4 ワイルドカード(例: 203.0.113.*)形式ではありません。ワイルドカードは末尾の区切りにのみ使え、IPv6 の範囲は CIDR で記入します。',
         'csp_source_host_invalid' => '":value" は許可されていない形式です。ホスト (例: cdn.example.com, *.example.com, https://cdn.example.com) のみ入力してください — 引用符・セミコロン・空白・unsafe-inline などのキーワード・data:・*・http:// は使用できません。',
         'csp_mode_in' => 'コンテンツセキュリティポリシーのモードは、オフ・検査のみ・強制のいずれかである必要があります。',
         'csp_extra_script_hosts_array' => '追加スクリプト許可ホストはリストである必要があります。',
@@ -1202,6 +1207,15 @@ return [
         'password_expiry_action_in' => '有効期限切れ時の動作は「変更しないとログイン不可」「後で変更を許可」のいずれかである必要があります。',
         'password_expiry_notice_days_lt_expiry_days' => '事前通知日数は有効期間より短い必要があります。同じか長い場合、事前通知なしに有効期限切れと通知が同じ日に行われます。',
         'privacy_consent_provider_unknown' => '選択した同意管理プロバイダーが見つかりません。一覧からもう一度選択してください。',
+        'thumbnail_scope_unsupported' => 'この元の種類は範囲を分けて削除できません。',
+        'thumbnail_source_location_all' => '元の種類ごとの削除は、両方の保存場所（all）でのみ行えます。',
+        'blocked_email_domain_invalid' => '":value" はメールドメインの形式(例: mailinator.com)ではありません。.invalid で終わるドメインは使用できません。',
+        'blocked_email_domains_array' => '登録禁止メールドメインはリストである必要があります。',
+        'registration_extra_role_invalid' => '選択できないロールです。管理者権限のない有効なロールのみ選択できます。',
+        'blocked_email_domains_max' => '登録禁止メールドメインは:max件まで登録できます。',
+        'blocked_ips_array' => 'アクセスブロック IP はリストである必要があります。',
+        'blocked_ips_max' => 'アクセスブロック IP は:max件まで登録できます。',
+        'ip_blocked_self_lockout' => '現在アクセスしている IP(:ip)がブロックリストに含まれているため、保存するとこの画面に再び入れなくなります。ブロックリストから現在の IP に一致する項目を外してから保存してください。',
     ],
     'identity_policy' => [
         'key_required' => 'ポリシーキーを入力してください。',
@@ -1249,7 +1263,6 @@ return [
     'summary_more_error' => '(他 :count 件のエラー)',
     'summary_more_errors' => '(他 :count 件のエラー)',
     'attributes' => [
-        // 회원 활동 기록 기간 조회 (7.2.1)
         'date_from' => '開始日',
         'date_to' => '終了日',
         'system.execution_mode' => '実行方式',
@@ -1539,6 +1552,12 @@ return [
         'member_nickname_unique' => 'ニックネームの重複禁止',
         'member_nickname_banned_words' => 'ニックネームの禁止語',
         'member_nickname_change_interval_days' => 'ニックネームの変更間隔',
+        'member_profile_visibility_change_interval_days' => '公開設定の再変更期間',
+        'member_display_name_max_length' => '表示名の最大文字数',
+        'member_avatar_max_size_kb' => 'プロフィール画像の最大容量',
+        'member_avatar_max_width' => 'プロフィール画像の最大幅',
+        'member_avatar_max_height' => 'プロフィール画像の最大高さ',
+        'member_avatar_icon_enabled' => '名前の横のプロフィール画像表示',
         'member_display_name_selectable_kinds' => '会員が選択できる表示名の種類',
         'member_display_name_member_default_kind' => '会員の既定の表示名の種類',
         'member_display_name_areas' => '領域別の表示名',
@@ -1579,6 +1598,10 @@ return [
         'update_zip_file' => '手動アップロードした ZIP ファイル',
         'update_source' => '更新ソース',
         'update_force' => '強制実行',
+        'register_check_rate_limit_per_minute' => '重複確認の1分あたりの許可回数',
+        'registration_blocked_email_domains' => '登録禁止メールドメイン',
+        'registration_extra_role' => '会員登録時に追加で付与するロール',
+        'blocked_ips' => 'アクセスブロック IP',
     ],
     'layout_version' => [
         'limit' => [
@@ -1620,6 +1643,7 @@ return [
         'dimensions_too_many' => '分類値は最大20個まで送信できます。',
         'range_too_long' => '一度に照会できる期間は:days日までです。',
         'report_unknown' => '不明なリポートです。',
+        'labels_not_deletable' => 'このリポートでは項目を削除できません。',
         'subject_required' => 'IP·会員番号·訪問者キーのいずれかを指定する必要があります。',
         'confirm_required' => '元に戻すことができない操作です。確認チェックボックスを選択して進める必要があります。',
         'anonymize_target_required' => '隠すオクテット数またはハッシュ処理のいずれかを指定する必要があります。',

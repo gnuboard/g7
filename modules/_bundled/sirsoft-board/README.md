@@ -5,9 +5,9 @@
 
 <!-- @generated:badges START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.3.1-0066FF?style=flat-square" alt="version 1.3.1">
+  <img src="https://img.shields.io/badge/version-1.3.2-0066FF?style=flat-square" alt="version 1.3.2">
   <img src="https://img.shields.io/badge/type-%EB%AA%A8%EB%93%88-555555?style=flat-square" alt="type 모듈">
-  <img src="https://img.shields.io/badge/%EA%B7%B8%EB%88%84%EB%B3%B4%EB%93%9C7-%3E%3D7.2.1-1F883D?style=flat-square" alt="그누보드7 &gt;=7.2.1">
+  <img src="https://img.shields.io/badge/%EA%B7%B8%EB%88%84%EB%B3%B4%EB%93%9C7-%3E%3D7.2.2-1F883D?style=flat-square" alt="그누보드7 &gt;=7.2.2">
   <img src="https://img.shields.io/badge/license-MIT-8250DF?style=flat-square" alt="license MIT">
 </p>
 <!-- @generated:badges END -->
@@ -42,6 +42,8 @@
 | 대시보드 | 게시판별 게시글·댓글·신고 현황과 추세, 미처리 신고 요약 |
 | 알림 | 새 댓글/대댓글/답변글/신고 접수/처리 결과를 메일·앱 내 알림으로 발송, 회원별 수신 여부 설정 |
 | 본인인증 연동 | 게시글/댓글 삭제, 신고 작성, 첫 글 작성 등 민감 작업에 코어 IDV 정책 적용(기본은 비활성) |
+| 새글 모음 | 전체 게시판의 새 글·댓글을 한 화면에서 시간순으로 조회(게시판·구분·작성자·기간 필터), 권한자의 선택 삭제. 읽을 수 없는 게시판은 목록과 총 건수에서 함께 빠짐 |
+| RSS 피드 | 게시판별·전체 통합 RSS 2.0 피드(기본 꺼짐). 공개된 글만 싣고 비회원이 읽을 수 없는 게시판은 404, 조건부 요청에 304 |
 <!-- @intent END -->
 
 ## 동작 방식
@@ -69,7 +71,7 @@ flowchart LR
 <!-- @generated:requirements START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 항목 | 값 |
 |---|---|
-| 그누보드7 코어 | `>=7.2.1` |
+| 그누보드7 코어 | `>=7.2.2` |
 | PHP | `^8.2` |
 <!-- @generated:requirements END -->
 
@@ -164,7 +166,7 @@ _별도의 관리자 설정 항목이 없습니다._
 | `sirsoft-ecommerce` | 모듈 | `*` |
 | `sirsoft-hero_section` | 플러그인 | `>=1.3.0` |
 | `sirsoft-message_bizppurio` | 플러그인 | `*` |
-| `sirsoft-basic` | 템플릿 | `>=1.2.1` |
+| `sirsoft-basic` | 템플릿 | `>=1.3.2` |
 <!-- @generated:integrations END -->
 
 ## 문서

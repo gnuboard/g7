@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Privacy\Contracts\PrivacyRetentionHandlerInterface;
 use App\Privacy\Handlers\SearchHistoryRetentionHandler;
 use App\Privacy\Handlers\WithdrawnUserRetentionHandler;
+use App\Support\FatalSafeLockRegistry;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -387,6 +388,11 @@ class PrivacyRetentionManager
                 continue;
             }
 
+            // 치명 종료(메모리 고갈 등)에는 finally 가 돌지 않는다 — 1시간 잠금이 남지 않게 종료 함수에 맡겨 둔다.
+            if ($lock !== null) {
+                FatalSafeLockRegistry::trackLock($lock, self::lockKey($id));
+            }
+
             try {
                 $outcome = $handler->process($dryRun);
                 $result[$id] = [
@@ -409,6 +415,8 @@ class PrivacyRetentionManager
                     'error' => $e->getMessage(),
                 ]);
             } finally {
+                FatalSafeLockRegistry::untrack(self::lockKey($id));
+
                 try {
                     $lock?->release();
                 } catch (Throwable $e) {

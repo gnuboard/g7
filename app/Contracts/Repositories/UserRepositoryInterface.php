@@ -98,6 +98,16 @@ interface UserRepositoryInterface
     public function getStatistics(bool $applyPermissionScope = true): array;
 
     /**
+     * 주어진 기간의 날짜별 가입·탈퇴 회원 수를 셉니다(현재 사용자의 조회 스코프 안).
+     *
+     * @param  string  $startDate  시작일(Y-m-d, $timezone 달력)
+     * @param  string  $endDate  종료일(Y-m-d, $timezone 달력, 포함)
+     * @param  string  $timezone  날짜를 가를 시간대
+     * @return array<string, array{joined: int, withdrawn: int}> 날짜(Y-m-d) => 가입·탈퇴 수, 기간의 모든 날짜를 0 으로 채운다
+     */
+    public function getDailyJoinWithdrawCounts(string $startDate, string $endDate, string $timezone): array;
+
+    /**
      * 키워드로 사용자를 검색합니다. (이름, 닉네임, 이메일)
      *
      * @param  string  $keyword  검색할 키워드
@@ -493,4 +503,46 @@ interface UserRepositoryInterface
      * @since 7.2.0
      */
     public function clearNicknameUniqueKeys(): int;
+
+    /**
+     * 휴대폰 중복 키가 같은 다른 회원이 있는지 판정합니다.
+     *
+     * @param  string  $key  휴대폰 중복 키(숫자만)
+     * @param  int|null  $exceptUserId  제외할 회원 ID
+     * @return bool 있으면 true
+     *
+     * @since 7.2.2
+     */
+    public function mobileUniqueKeyTaken(string $key, ?int $exceptUserId = null): bool;
+
+    /**
+     * 휴대폰이 있는 회원을 ID 순으로 한 묶음 읽습니다.
+     *
+     * @param  int  $afterId  이 ID 다음부터
+     * @param  int  $limit  묶음 크기
+     * @return Collection<int, User> id, mobile 만 담은 회원
+     *
+     * @since 7.2.2
+     */
+    public function mobileRowsAfter(int $afterId, int $limit): Collection;
+
+    /**
+     * 회원 한 명의 휴대폰 중복 키를 고칩니다 (모델 이벤트·활동 로그 없이 — 내부 색인 갱신).
+     *
+     * @param  int  $userId  회원 ID
+     * @param  string|null  $key  키
+     * @return void
+     *
+     * @since 7.2.2
+     */
+    public function updateMobileUniqueKey(int $userId, ?string $key): void;
+
+    /**
+     * 모든 회원의 휴대폰 중복 키를 비웁니다 (중복 금지를 끌 때).
+     *
+     * @return int 비운 행 수
+     *
+     * @since 7.2.2
+     */
+    public function clearMobileUniqueKeys(): int;
 }

@@ -30,6 +30,9 @@ class EcommerceNotificationDefinitionsTest extends ModuleTestCase
         'coupon_expiring_soon',
         'mileage_earned',
         'mileage_deducted',
+        // 마일리지 복원·소멸 (1.4.2)
+        'mileage_restored',
+        'mileage_expired',
         'order_partially_cancelled',
         'review_replied',
         'order_confirmed',

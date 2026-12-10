@@ -7,10 +7,12 @@ use App\Contracts\Repositories\RoleRepositoryInterface;
 use App\Enums\ExtensionOwnerType;
 use App\Enums\PermissionType;
 use App\Exceptions\PermissionEscalationException;
+use App\Extension\HookManager;
 use App\Models\Permission;
 use App\Models\User;
 use App\Support\PermissionEscalationGuard;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardPermissionRepositoryInterface;
@@ -190,15 +192,13 @@ class BoardPermissionService
     /**
      * 권한에 역할을 할당합니다.
      *
-     * @param  Permission  $permission  대상 권한
-     * @param  string  $key  권한 키 (posts.list 등)
-     * @param  Board  $board  게시판
-     *                        역할을 붙이거나 떼는 것은 그 역할의 회원 전원에게 이 권한을 주거나 빼는 것이라, 액터가
-     *                        이 권한을 가진 범위 안에서만 허용한다(권한 부여 상한 — PermissionEscalationGuard). 이
-     *                        검사가 없어 게시판 수정 권한만 가진 위임 관리자가 자기 역할을 admin.manage·비밀글 열람에
-     *                        붙여 스스로 올라가던 전례가 있다(KVE-2026-2367). 게시판을 새로 만들 때 설정 기본값이 정한
-     *                        역할(기본 ACL)은 액터와 무관한 시스템 기준이라 검사하지 않고, 그 위에 요청이 더 얹는
-     *                        역할만 기본 ACL 이 붙은 뒤의 액터 권한으로 판정한다.
+     * 역할을 붙이거나 떼는 것은 그 역할의 회원 전원에게 이 권한을 주거나 빼는 것이라, 액터가
+     * 이 권한을 가진 범위 안에서만 허용한다(권한 부여 상한 — PermissionEscalationGuard). 이
+     * 검사가 없어 게시판 수정 권한만 가진 위임 관리자가 자기 역할을 admin.manage·비밀글 열람에
+     * 붙여 스스로 올라가던 전례가 있다(KVE-2026-2367). 게시판을 새로 만들 때 설정 기본값이 정한
+     * 역할(기본 ACL)은 액터와 무관한 시스템 기준이라 검사하지 않고, 그 위에 요청이 더 얹는
+     * 역할만 기본 ACL 이 붙은 뒤의 액터 권한으로 판정한다.
+     *
      * @param  Permission  $permission  대상 권한
      * @param  string  $key  권한 키 (posts.list 등)
      * @param  Board  $board  게시판
@@ -279,6 +279,15 @@ class BoardPermissionService
 
         if (! empty($toAdd)) {
             $this->attachRoles($permission, $toAdd, $board, $key);
+        }
+
+        // 글 읽기 권한의 역할이 바뀌면 비회원이 이 게시판을 읽을 수 있는지가 달라질 수 있다 — 사이트맵의 글 주소 색인이
+        // 따라가야 한다. 코어 역할 관리는 `core.role.after_sync_permissions` 로 알리지만 이 경로(게시판 수정 화면·일괄 적용)는
+        // 역할-권한 행을 직접 맞추므로 따로 알린다. 저장이 확정된 뒤에 알린다(묶인 트랜잭션이 되돌려지면 알리지 않는다).
+        if ($key === 'posts.read') {
+            DB::afterCommit(static function () use ($board): void {
+                HookManager::doAction('sirsoft-board.permissions.read_roles_changed', $board);
+            });
         }
     }
 

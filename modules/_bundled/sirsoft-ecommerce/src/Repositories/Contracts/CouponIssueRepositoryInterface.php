@@ -188,4 +188,15 @@ interface CouponIssueRepositoryInterface
      * @return int 갱신한 행 수
      */
     public function markExpiryNotified(array $issueIds): int;
+
+    /**
+     * 주문에 딸린 쿠폰 발급 행의 칸을 모델 이벤트·수정 시각 갱신 없이 덮어씁니다. (개인정보 보유기간 처리)
+     *
+     * 파기는 행의 변경이 아니라서 수정 시각을 건드리지 않는다. 무엇을 지울지는 호출한 서비스가 정한다.
+     *
+     * @param  int  $orderId  주문 ID
+     * @param  array<string, mixed>  $values  컬럼 => 값
+     * @return int 갱신된 행 수
+     */
+    public function updateColumnsQuietlyByOrderId(int $orderId, array $values): int;
 }

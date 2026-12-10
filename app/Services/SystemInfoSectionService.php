@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\Log;
  *  - 매 요청 새로 계산한다 — 코어 정보의 1시간 캐시 밖에서 돈다(확장 정보는 캐시 수명과 무관하게 최신이어야 한다).
  *  - 형식이 맞지 않는 섹션은 통째로 버리고 경고 로그를 남긴다. 알 수 없는 키는 지운다. 값은 모두 문자열로 바꾼다.
  *  - 리스너가 던지면 `report()` 로 남기고 그 리스너의 섹션만 뺀다 — 확장 하나가 시스템 정보 화면 전체를 깨지 않는다.
+ *    리스너는 요청마다 정확히 한 번 돈다(리스너 단위 격리, 공개 #170).
  *  - 화면은 모든 값을 텍스트로 그린다(HTML 해석 없음). 응답 권한은 시스템 정보 API 그대로(`core.settings.read`)다.
  */
 class SystemInfoSectionService
@@ -51,19 +52,15 @@ class SystemInfoSectionService
     /**
      * 확장 섹션을 모아 검증한 목록을 돌려줍니다.
      *
-     * 평소에는 필터를 한 번 적용한다. 리스너 하나가 던지면 리스너마다 따로 다시 돌려(던진 리스너만 빼고) 나머지 섹션을 살린다 —
-     * 이 훅의 리스너는 정보를 읽어 섹션을 만들 뿐이어야 하므로 앞선 리스너가 한 번 더 도는 것은 무해하다.
+     * 필터를 리스너 단위로 격리해 한 번 적용한다 — 던진 리스너만 빼고 나머지 섹션을 살리며, 리스너는 요청마다
+     * **정확히 한 번** 돈다(공개 #170). 던진 리스너는 HookManager 가 `report()` 로 남긴다. 리스너 하나가 배열이 아닌
+     * 값을 돌려주면 체인 값 전체가 배열이 아니게 되어 섹션을 모두 버린다(형식 검사는 격리의 일이 아니다).
      *
      * @return array<int, array{id: string, title: string, badge: array{text: string, tone: string}|null, rows: array<int, array{label: string, value: string, mono: bool}>, list: array{title: string, items: array<int, string>, collapsible: bool}|null, notice: array{tone: string, text: string}|null}> 검증된 섹션 목록
      */
     public function collect(): array
     {
-        try {
-            $raw = HookManager::applyFilters(self::HOOK, []);
-        } catch (\Throwable) {
-            // 던진 리스너는 아래 격리 실행에서 리스너 단위로 report() 된다 — 여기서 또 남기면 같은 예외가 두 번 기록된다.
-            $raw = $this->collectIsolated();
-        }
+        $raw = HookManager::applyFiltersIsolated(self::HOOK, []);
 
         if (! is_array($raw)) {
             Log::warning('시스템 정보 확장 섹션 필터가 배열이 아닌 값을 돌려줘 섹션을 모두 버렸습니다', [
@@ -113,44 +110,6 @@ class SystemInfoSectionService
 
             $seen[$section['id']] = true;
             $sections[] = $section;
-        }
-
-        return $sections;
-    }
-
-    /**
-     * 리스너마다 따로 실행해, 던진 리스너의 섹션만 빼고 나머지를 모읍니다.
-     *
-     * @return array<int|string, mixed> 섹션 목록 (검증 전)
-     */
-    private function collectIsolated(): array
-    {
-        $filters = HookManager::getFilters()[self::HOOK] ?? [];
-        ksort($filters);
-
-        $sections = [];
-
-        foreach ($filters as $callbacks) {
-            foreach ($callbacks as $callback) {
-                try {
-                    $result = call_user_func($callback, $sections);
-                } catch (\Throwable $e) {
-                    report($e);
-
-                    continue;
-                }
-
-                if (is_array($result)) {
-                    $sections = $result;
-
-                    continue;
-                }
-
-                Log::warning('시스템 정보 확장 섹션 리스너가 배열이 아닌 값을 돌려줘 그 결과를 버렸습니다', [
-                    'hook' => self::HOOK,
-                    'type' => get_debug_type($result),
-                ]);
-            }
         }
 
         return $sections;

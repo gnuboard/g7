@@ -150,10 +150,16 @@ class BoardListSearchFieldTest extends BoardTestCase
             $sql,
             'title_content 는 복합 FULLTEXT(MATCH … AGAINST) 경로를 타야 한다'
         );
-        $this->assertStringNotContainsString(
-            '`title` like',
-            strtolower($sql),
+        // 비밀글이 아닌 글은 복합 FULLTEXT 로 찾는다. 제목 LIKE 는 비밀글 분기(본문은 작성자 본인만)에만 있다.
+        $this->assertMatchesRegularExpression(
+            '/`is_secret` = \? and match\(`title`, `content`\)/i',
+            $sql,
             'title_content 가 단일 컬럼 LIKE 로 떨어지면 복합 인덱스를 쓰지 못한다'
+        );
+        $this->assertDoesNotMatchRegularExpression(
+            '/where (?:(?!`is_secret`).)*`title` like/i',
+            $sql,
+            '제목 LIKE 가 비밀글 분기 밖으로 나오면 일반 글 검색이 인덱스를 잃는다'
         );
     }
 

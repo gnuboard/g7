@@ -210,7 +210,22 @@
     "asset_url_mode_drift_title": "Asset file serving mode does not match this server",
     "asset_url_mode_drift_description": "With the saved style, some URLs may be intercepted by the server and pages may not load. Visitors are corrected automatically in the browser, but search engine bots are not, so please save the detected style in Settings.",
     "asset_url_mode_drift_action": "Review in Settings > General",
-    "alert_action_no_permission": "You do not have permission to handle this alert. Ask an administrator who has the permission."
+    "alert_action_no_permission": "You do not have permission to handle this alert. Ask an administrator who has the permission.",
+    "members": {
+      "title": "Members",
+      "joined": "Joined",
+      "withdrawn": "Withdrawn",
+      "total_joined": "Joined (last 7 days)",
+      "total_withdrawn": "Withdrawn (last 7 days)",
+      "recent_title": "Recently joined",
+      "view_all": "View all",
+      "empty": "No members have joined yet."
+    },
+    "tabs": {
+      "overview": "Overview",
+      "members": "Members",
+      "analytics": "Visitor analytics"
+    }
   },
   "users": {
     "member_fields": {
@@ -576,6 +591,11 @@
         "count": "{{count}}",
         "empty": "No saved searches."
       },
+      "profile_public": {
+        "label": "Profile Visibility",
+        "public": "Public",
+        "private": "Private"
+      },
       "revoke_sessions": {
         "button": "Sign out of all devices",
         "confirm_title": "Sign out of all devices",
@@ -633,6 +653,15 @@
     "action": {
       "reset": "Reset",
       "edit_search": "Edit filters"
+    },
+    "summary": {
+      "title": "Members",
+      "total": "Total {{count}}",
+      "today": "Joined today {{count}}",
+      "this_week": "Joined this week {{count}}",
+      "this_month": "Joined this month {{count}}",
+      "active_this_week": "Logged in this week {{count}}",
+      "calendar_hint": "This week counts from Monday and this month from the 1st. Click to open the member list for that period."
     }
   },
   "language_packs": {
@@ -2158,7 +2187,7 @@
         },
         "storage": {
           "title": "Storage & Cache",
-          "desc": "Thumbnail files are stored in two places depending on whether the original is public. Storage changes apply when you press Save; purging runs immediately.",
+          "desc": "Thumbnail files are stored in two places depending on whether the original is public. Storage changes apply when you press Save; clearing runs after a confirmation that shows the scope and how many files will be removed.",
           "kinds": {
             "public": "Public image thumbnails",
             "gated": "Access-controlled image thumbnails"
@@ -2182,17 +2211,32 @@
           "purge_success_one": "Deleted {{count}} thumbnail.",
           "purge_failed": "Could not purge thumbnails.",
           "purge_all": "Purge Both",
+          "source_purge": "Clear by source",
+          "source_purge_hint": "Clears thumbnails of one source type only (down to a single board for board attachments).",
+          "source": "Source type",
+          "source_placeholder": "Choose a source type",
+          "scope": "Board",
+          "scope_all": "All boards",
+          "scope_search": "Search boards",
           "pregenerate": "Generate Thumbnails for Existing Images",
           "cdn_purge_notice": "When public thumbnails are stored on a public storage (CDN), CDN cache invalidation on purge or original deletion is handled by a CDN plugin. Without one, copies left on the CDN may be served until they expire.",
           "same_bucket_warning": "The public asset disk on the Drivers tab is also Amazon S3, so access-controlled image thumbnails share its bucket. If the bucket allows public reads, these thumbnails can also be read directly from the bucket URL. Make sure no public policy applies to the thumbnail path (thumbnails/)."
         },
-        "purge_all_modal": {
-          "title": "Purge All Thumbnails",
-          "body": "All thumbnail files in both storage locations below will be deleted.",
-          "disk": "Disk: {{disk}}",
-          "warning": "Original images are kept. Deleted thumbnails are generated again on the next request.",
-          "confirm": "Purge All",
-          "success": "Thumbnails deleted. Public {{public}}, access-controlled {{gated}}"
+        "purge_modal": {
+          "title": "Clear thumbnails",
+          "range": "Scope",
+          "range_location": "Storage location: {{location}}",
+          "range_source": "Source type: {{source}}",
+          "range_scope": "Board: {{scope}}",
+          "range_preset": "Preset: {{preset}}",
+          "both_locations": "Both storage locations",
+          "counting": "Counting the files to clear…",
+          "remote": "Remote storage is not counted.",
+          "count": "Files to clear: {{count}} ({{size}})",
+          "empty": "There are no files to clear.",
+          "count_failed": "Could not count the files. You can still clear them.",
+          "warning": "Originals are not deleted. Thumbnails are rebuilt the next time they are viewed.",
+          "confirm": "Clear"
         },
         "pregenerate_modal": {
           "title": "Generate Thumbnails for Existing Images",
@@ -2396,12 +2440,15 @@
         "desc": "Only allow the admin area from the IP addresses you permit.",
         "proxy_warning": "Forwarding headers such as X-Forwarded-For are arriving while no trusted proxy is configured. Every visitor then appears as the single proxy address and the IP restriction misbehaves — configure trusted proxies first.",
         "enabled": "Enable IP access restriction",
-        "enabled_desc": "When off, the lists and rules below are saved but not applied.",
+        "enabled_desc": "When off, the lists and rules below are saved but not applied. Blocked IPs follow this switch too.",
         "admin_allowed_ips": "Admin area allowed IPs",
         "current_ip": "Your current IP {{ip}}",
         "add_current_ip": "Add current IP",
-        "ip_placeholder": "Type an IP or CIDR and press Enter (e.g. 203.0.113.24, 10.0.0.0/8)",
+        "ip_placeholder": "Type an IP, CIDR or wildcard and press Enter (e.g. 203.0.113.24, 10.0.0.0/8, 10.1.2.*)",
         "admin_allowed_ips_hint": "Applies to the admin screens, admin APIs (including extension admin screens) and admin login. Leave empty to not apply this item. A list that leaves out your current IP cannot be saved.",
+        "blocked_ips": "Blocked IPs",
+        "blocked_ips_precedence": "The block list is applied before the allow lists. An IP on the block list is blocked even if it is also allowed. External callback paths such as payments and webhooks are not blocked. A list that includes your current IP cannot be saved.",
+        "entry_format_hint": "Format: IP, CIDR (203.0.113.0/24), IPv4 wildcard (203.0.113.*). Wildcards are allowed only in trailing positions; write IPv6 ranges as CIDR.",
         "rules": "Route rules",
         "add_rule": "Add rule",
         "rules_empty": "No rules yet.",
@@ -2528,7 +2575,16 @@
       "registration": {
         "title": "Sign-up",
         "enabled": "Allow self sign-up",
-        "enabled_desc": "When off, the sign-up page, public sign-up and new social sign-ups are closed. Existing members can still sign in and link social accounts, and accounts added by administrators or created by external authentication extensions are still created."
+        "enabled_desc": "When off, the sign-up page, public sign-up and new social sign-ups are closed. Existing members can still sign in and link social accounts, and accounts added by administrators or created by external authentication extensions are still created.",
+        "extra_role": "Extra role given on sign-up",
+        "extra_role_none": "None",
+        "extra_role_hint": "New members always get the 'User (user)' role and also get the selected role. Roles with administrator permissions cannot be selected. The same applies when an administrator adds a member without choosing roles.",
+        "extra_role_unusable": "The selected role ({{name}}) cannot be used now, so new members only get the user role. Check whether the role was turned off, deleted or given administrator permissions.",
+        "blocked_email_domains": "Blocked sign-up email domains",
+        "blocked_email_domains_placeholder": "Type a domain and press Enter (e.g. mailinator.com)",
+        "blocked_email_domains_hint": "Subdomains are blocked too. Applies to public, social and company account sign-up, and to members added or email changes made by administrators. Existing members are not affected.",
+        "check_rate_limit": "Availability check limit (per minute, per IP)",
+        "check_rate_limit_hint": "How many email, nickname and mobile availability checks the sign-up and profile screens may send when a field loses focus. 1 to 1000, default 30."
       },
       "csp": {
         "title": "Content Security Policy (CSP)",
@@ -2594,7 +2650,9 @@
     "member": {
       "sub_tabs": {
         "fields": "Signup Fields",
-        "nickname": "Nickname Policy"
+        "nickname": "Nickname Policy",
+        "profile": "Profile Visibility",
+        "avatar": "Profile Image"
       },
       "display_name": {
         "sub_tab": "Display Name",
@@ -2638,6 +2696,11 @@
           "require_existing_hint": "When on, existing members with an empty nickname must enter one first when they log in.",
           "already_required": "Existing members are already asked to enter a nickname."
         },
+        "max_length": "Maximum Length",
+        "max_length_unit": "characters",
+        "max_length_hint": "Names shown to other people are cut to this many characters with … added at the end. Admin screens, notifications and your own name are not cut. 0 means no cut.",
+        "max_length_preview": "Preview:",
+        "max_length_sample": "Alexandria Montgomery",
         "lock_link": "View display name settings",
         "usage": {
           "title": "This field is used as a display name and cannot be deleted.",
@@ -2828,9 +2891,11 @@
             "require_existing_members": "Also require from existing members",
             "require_existing_locked": "With the \"Admin edit only\" or \"Admin view only\" scope, existing members cannot be asked to fill it in.",
             "public_profile": "Show on public profile",
+            "public_profile_hint": "When on, this field's value appears on the public profile. It is hidden when the member makes the profile private.",
             "admin_list_column": "Member list column",
             "admin_searchable": "Member search",
             "unique": "No duplicates",
+            "mobile_unique_hint": "When on, only digits are compared (010-1234-5678 = 01012345678). It cannot be turned on while members already share a number.",
             "display_name_usable": "Usable as display name",
             "display_name_usable_hint": "Only available for the single-line text type.",
             "idv_claim": "Identity Verification Link",
@@ -2869,6 +2934,26 @@
         "change_interval_unit": "days",
         "change_interval_hint": "The number of days before a nickname can be changed again. 0 means no limit.",
         "display_note": "While a display name uses the nickname, the nickname is required."
+      },
+      "profile": {
+        "title": "Profile Visibility",
+        "description": "Members choose on My Page whether their profile is public. It applies after you press \"Save\" below.",
+        "change_interval": "Visibility Change Interval",
+        "change_interval_unit": "days",
+        "change_interval_hint": "The number of days a member must wait after changing the visibility setting before changing it again. 0 means no limit."
+      },
+      "avatar": {
+        "title": "Profile Image",
+        "description": "Set how member profile images are shown and the upload limits. It applies after you press \"Save\" below.",
+        "icon_enabled": "Show Profile Image Next to Names",
+        "icon_enabled_desc": "When off, profile images next to other members' names are hidden. Your own account image and the large image on public profiles stay visible.",
+        "max_size": "Maximum File Size",
+        "max_size_hint": "The maximum size of one profile image a member can upload. You can set 64KB to 10240KB.",
+        "max_width": "Maximum Width",
+        "max_height": "Maximum Height",
+        "max_dimensions_hint": "0 follows the image limit in the upload settings. Larger images are reduced automatically, keeping their proportions.",
+        "permission_note": "Which roles can upload is set with the \"Upload Profile Image\" permission in Role Management.",
+        "roles_link": "Go to Role Management"
       }
     },
     "identity": {
@@ -4928,7 +5013,9 @@
         "90d": "90 days",
         "this_month": "This month",
         "last_month": "Last month",
-        "this_year": "This year"
+        "this_year": "This year",
+        "12m": "Last 12 months",
+        "all": "All time"
       },
       "from": "From",
       "to": "To",
@@ -5177,7 +5264,8 @@
         "bounce": "Bounce",
         "bounce_yes": "Left after one page",
         "bounce_no": "Viewed several pages",
-        "last_action": "Last activity"
+        "last_action": "Last activity",
+        "last_seen": "Last seen on screen"
       },
       "visits_title": "Visit history",
       "referrer_label": "Referrer",
@@ -5420,7 +5508,14 @@
         "track_outlinks": "Track outbound link clicks",
         "download_extensions": "Extensions counted as downloads",
         "public_summary": "Visitor counter on the site",
-        "public_summary_hint": "Enables the public summary API read by the home page counter."
+        "public_summary_hint": "Enables the public summary API read by the home page counter.",
+        "public_online": "Show the online visitor count on the site",
+        "public_online_hint": "Shows only how many visitors viewed the site in the last {{minutes}} minutes. It never shows who they are.",
+        "search_blocked_words": "Blocked words for popular searches",
+        "search_blocked_words_placeholder": "word to hide",
+        "search_blocked_words_hint": "Search terms containing these words are no longer recorded, and terms already collected are hidden from the admin table and the user screen. Search itself is not blocked.",
+        "public_popular_search": "Show popular searches on the user screen",
+        "public_popular_search_hint": "While off, the public popular-search endpoint stays closed and the user-screen widget is empty."
       },
       "opt_out": {
         "title": "Don't count my visits",
@@ -5504,6 +5599,8 @@
         "retention_days": "Ledger retention",
         "retention_days_hint": "When visit/action ledgers are pruned. Daily and monthly aggregates are kept forever.",
         "hourly_retention_days": "Hourly aggregate retention",
+        "search_retention_days": "Search term aggregate retention",
+        "search_retention_days_hint": "Zero keeps them forever. One or more lets the cleanup batch delete search figures older than that period, and the figures before that period also disappear from the admin \"Site search\" screen.",
         "bot_hits_retention_days": "Bot log retention (days)",
         "failure_log_retention_days": "Failure log retention (days)",
         "ledger_warning_actions": "Action row warning",
@@ -5604,6 +5701,12 @@
       "plain_time": "Last archived {{time}}",
       "plain_date": "Last archived {{month}}/{{day}} {{time}}"
     },
+    "trend_table": {
+      "title": "Trend table",
+      "period": "Period",
+      "total": "Total",
+      "partial_note": "* Covers only part of the selected period."
+    },
     "row_trend": {
       "open": "Show the trend of this item",
       "title": "Trend of {{label}}",
@@ -5611,6 +5714,20 @@
       "unit_downgraded": "Per-item stats are daily, so this shows days instead of hours.",
       "empty": "No records in this period.",
       "error": "Could not load the trend. Try opening it again shortly."
+    },
+    "label_delete": {
+      "open": "Delete this search term",
+      "title": "Delete search term",
+      "body": "This deletes the aggregates and the raw search records for this search term, along with the page records of search pages whose address carries it. It cannot be undone.",
+      "scope_all": "All periods — deletes every aggregate and raw search record for this search term",
+      "scope_period": "Viewed period only ({{from}} ~ {{to}})",
+      "rows": "{{rows}} aggregate rows will be deleted",
+      "rows_one": "{{rows}} aggregate row will be deleted",
+      "also_block": "Also add to blocked words — it will not be recorded again",
+      "confirm_label": "I understand this cannot be undone",
+      "button": "Delete",
+      "success": "Deleted {{rows}} aggregate rows.",
+      "success_one": "Deleted {{rows}} aggregate row."
     }
   },
   "modal_label": {
@@ -5664,7 +5781,7 @@
       "core_update_guide_modal": "Core Update Guide",
       "core_update_result_modal": "Core Update Check Result",
       "cron_token_rotate_modal": "Web cron call number reissue modal",
-      "settings_thumbnail_purge_all_modal": "Purge All Thumbnails Confirmation",
+      "settings_thumbnail_purge_modal": "Clear thumbnails confirmation",
       "settings_thumbnail_pregenerate_modal": "Generate Thumbnails for Existing Images",
       "member_field_form_modal": "Add or Edit Member Field",
       "member_field_delete_modal": "Confirm Member Field Deletion",
@@ -5754,7 +5871,8 @@
       "purge_all_modal": "Delete all analytics data confirm",
       "reaggregate_modal": "Re-aggregate range",
       "subject_delete_modal": "Delete data subject records confirm",
-      "row_trend_modal": "Item trend"
+      "row_trend_modal": "Item trend",
+      "label_delete_modal": "Delete search term confirm"
     },
     "lifecycle_warnings_modal": "Extension operation warnings window"
   },
@@ -5814,6 +5932,7 @@
         "language_pack_seed": "Language pack seeding",
         "layout_register": "Layout registration",
         "layout_refresh": "Layout refresh",
+        "settings_refresh": "Settings merge",
         "layout_override_register": "Layout override registration",
         "layout_extension_register": "Layout extension registration",
         "layout_extension_override_register": "Layout extension override registration",

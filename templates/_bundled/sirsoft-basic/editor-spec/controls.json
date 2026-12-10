@@ -1,4 +1,133 @@
 {
+  "pgSlug": {
+    "label": "$t:editor.control.pg_slug.label",
+    "widget": "text",
+    "apply": {
+      "type": "propValue",
+      "propKey": "slug"
+    }
+  },
+  "pgShowTitle": {
+    "label": "$t:editor.control.pg_show_title.label",
+    "widget": "toggle",
+    "apply": {
+      "type": "propValue",
+      "propKey": "showTitle"
+    }
+  },
+  "pgShowMore": {
+    "label": "$t:editor.control.pg_show_more.label",
+    "widget": "toggle",
+    "apply": {
+      "type": "propValue",
+      "propKey": "showMore"
+    }
+  },
+  "pgMaxHeight": {
+    "label": "$t:editor.control.pg_max_height.label",
+    "widget": "number",
+    "min": 80,
+    "max": 4000,
+    "step": 10,
+    "apply": {
+      "type": "propValue",
+      "propKey": "maxHeight"
+    }
+  },
+  "lpShowCommentCount": {
+    "label": "$t:editor.control.lp_show_comment_count.label",
+    "widget": "toggle",
+    "apply": {
+      "type": "propValue",
+      "propKey": "showCommentCount"
+    }
+  },
+  "lpShowDate": {
+    "label": "$t:editor.control.lp_show_date.label",
+    "widget": "toggle",
+    "apply": {
+      "type": "propValue",
+      "propKey": "showDate"
+    }
+  },
+  "lpShowBoardName": {
+    "label": "$t:editor.control.lp_show_board_name.label",
+    "widget": "toggle",
+    "apply": {
+      "type": "propValue",
+      "propKey": "showBoardName"
+    }
+  },
+  "lpTitleLength": {
+    "label": "$t:editor.control.lp_title_length.label",
+    "widget": "number",
+    "apply": {
+      "type": "propValue",
+      "propKey": "titleLength"
+    }
+  },
+  "lpGrouped": {
+    "label": "$t:editor.control.lp_grouped.label",
+    "widget": "toggle",
+    "apply": {
+      "type": "propValue",
+      "propKey": "grouped"
+    }
+  },
+  "lpView": {
+    "label": "$t:editor.control.lp_view.label",
+    "widget": "select",
+    "apply": {
+      "type": "propValue",
+      "propKey": "view"
+    },
+    "options": [
+      {
+        "value": "list",
+        "label": "$t:editor.control.lp_view.list"
+      },
+      {
+        "value": "thumbnail",
+        "label": "$t:editor.control.lp_view.thumbnail"
+      },
+      {
+        "value": "card",
+        "label": "$t:editor.control.lp_view.card"
+      }
+    ]
+  },
+  "psEmptyText": {
+    "label": "$t:editor.control.ps_empty_text.label",
+    "widget": "text",
+    "apply": {
+      "type": "propValue",
+      "propKey": "emptyText"
+    }
+  },
+  "psLinkToSearch": {
+    "label": "$t:editor.control.ps_link_to_search.label",
+    "widget": "toggle",
+    "apply": {
+      "type": "propValue",
+      "propKey": "linkToSearch"
+    }
+  },
+  "psShowCount": {
+    "label": "$t:editor.control.ps_show_count.label",
+    "widget": "toggle",
+    "apply": {
+      "type": "propValue",
+      "propKey": "showCount"
+    }
+  },
+  "psPeriod": {
+    "label": "$t:editor.control.ps_period.label",
+    "widget": "text",
+    "apply": {
+      "type": "propValue",
+      "propKey": "period"
+    }
+  },
   "comment": "sirsoft-basic 은 Tailwind 디자인 시스템 사용. classToken apply 가 그 템플릿의 유틸리티 토큰을 추가/교체한다(group 으로 중복 방지). 색상은 styleProp(인라인) — Tailwind safelist 의존 회피. width/height 는 임의값 클래스(tokenTemplate)로 연속값 지원.",
   "textAlign": {
     "label": "$t:editor.control.text_align.label",
@@ -10934,6 +11063,14 @@
     },
     "label": "$t:editor.control.hc_is_html.label"
   },
+  "hcUgcLinks": {
+    "widget": "toggle",
+    "apply": {
+      "type": "propValue",
+      "propKey": "ugcLinks"
+    },
+    "label": "$t:editor.control.hc_ugc_links.label"
+  },
   "rteName": {
     "widget": "text",
     "apply": {
@@ -11134,7 +11271,7 @@
     "widget": "text",
     "apply": {
       "type": "propValue",
-      "propKey": "maxSize"
+      "propKey": "maxSizeKb"
     },
     "label": "$t:editor.control.au_max_size.label"
   },
@@ -11576,6 +11713,30 @@
     },
     "label": "$t:editor.control.fu_primary_sel.label"
   },
+  "fuEnableDesc": {
+    "widget": "toggle",
+    "apply": {
+      "type": "propValue",
+      "propKey": "enableDescription"
+    },
+    "label": "$t:editor.control.fu_enable_desc.label"
+  },
+  "fuDescMaxLen": {
+    "widget": "text",
+    "apply": {
+      "type": "propValue",
+      "propKey": "descriptionMaxLength"
+    },
+    "label": "$t:editor.control.fu_desc_max_length.label"
+  },
+  "fuDescPlaceholder": {
+    "widget": "i18n-text",
+    "apply": {
+      "type": "propValue",
+      "propKey": "descriptionPlaceholder"
+    },
+    "label": "$t:editor.control.fu_desc_placeholder.label"
+  },
   "hdrSiteName": {
     "widget": "i18n-text",
     "apply": {
@@ -11801,6 +11962,14 @@
       "propKey": "total"
     },
     "label": "$t:editor.control.vc_total.label"
+  },
+  "vcOnline": {
+    "widget": "text",
+    "apply": {
+      "type": "propValue",
+      "propKey": "online"
+    },
+    "label": "$t:editor.control.vc_online.label"
   },
   "vcLayout": {
     "widget": "select",

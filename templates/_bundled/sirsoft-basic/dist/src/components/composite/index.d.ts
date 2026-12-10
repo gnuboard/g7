@@ -44,6 +44,8 @@ export type { RecentSearchComboboxProps, RecentSearchItem } from './RecentSearch
 export { Avatar } from './Avatar';
 export { VisitorCounter } from './VisitorCounter';
 export type { VisitorCounterProps, VisitorCounterLabels } from './VisitorCounter';
+export { PopularSearches } from './PopularSearches';
+export type { PopularSearchesProps, PopularSearchesLabels, PopularSearchTerm } from './PopularSearches';
 export { AvatarUploader } from './AvatarUploader';
 export { UserInfo } from './UserInfo';
 export { Modal } from './Modal';
@@ -96,10 +98,12 @@ export declare const compositeComponents: {
     RecentSearchCombobox: () => Promise<typeof import("./RecentSearchCombobox")>;
     Avatar: () => Promise<typeof import("./Avatar")>;
     VisitorCounter: () => Promise<typeof import("./VisitorCounter")>;
+    PopularSearches: () => Promise<typeof import("./PopularSearches")>;
     AvatarUploader: () => Promise<typeof import("./AvatarUploader")>;
     UserInfo: () => Promise<typeof import("./UserInfo")>;
     Modal: () => Promise<typeof import("./Modal")>;
     TabNavigation: () => Promise<typeof import("./TabNavigation")>;
+    'sirsoft-board.LatestPosts': () => Promise<typeof import("../overrides/sirsoft-board/LatestPosts")>;
 };
 /**
  * 컴포넌트 타입 정의 (TypeScript 자동완성용)

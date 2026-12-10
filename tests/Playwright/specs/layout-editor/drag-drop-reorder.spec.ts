@@ -136,16 +136,25 @@ test.describe('@layout-editor drag-drop reorder', () => {
     expect(handleCount, '하나 이상의 draggable 노드에 드래그 핸들이 렌더되어야 함').toBeGreaterThan(0);
     // 일반 핸들은 실제 [data-editor-path] DOM 노드에 매핑됨. 단 **이터레이션 가상 묶음
     // 핸들**(`data-dnd-iteration-group`)은 의도적으로 DOM 에 없는 iteration 원본 노드를
-    // 가리키므로(펼침 인스턴스만 DOM 존재) 매핑 검사에서 제외한다.
-    const mapped = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('[data-dnd-handle-path]'))
-        .filter((el) => el.getAttribute('data-dnd-iteration-group') !== 'true')
-        .every((el) => {
+    // 가리키므로(펼침 인스턴스만 DOM 존재) 매핑 검사에서 제외한다. **확장 자리 손잡이**
+    // (`data-dnd-extension-point`)도 자기 DOM 이 없는 확장점 노드를 가리킨다 — 대신 그 주입 내용(직접 자식 DOM)이
+    // 1개 이상 있어야 한다(내용이 없으면 손잡이를 만들지 않는다).
+    const mapping = await page.evaluate(() => {
+      const handles = Array.from(document.querySelectorAll('[data-dnd-handle-path]'));
+      const plain = handles.filter(
+        (el) => el.getAttribute('data-dnd-iteration-group') !== 'true' && el.getAttribute('data-dnd-extension-point') !== 'true',
+      );
+      const extensionPoints = handles.filter((el) => el.getAttribute('data-dnd-extension-point') === 'true');
+      return {
+        plainMapped: plain.every((el) => !!document.querySelector(`[data-editor-path="${CSS.escape(el.getAttribute('data-dnd-handle-path') || '')}"]`)),
+        extensionPointsHaveContent: extensionPoints.every((el) => {
           const p = el.getAttribute('data-dnd-handle-path') || '';
-          return !!document.querySelector(`[data-editor-path="${p}"]`);
+          return !document.querySelector(`[data-editor-path="${CSS.escape(p)}"]`) && !!document.querySelector(`[data-editor-path^="${CSS.escape(p)}.children."]`);
         }),
-    );
-    expect(mapped, '모든 일반 드래그 핸들이 실제 editor-path 노드에 매핑되어야 함').toBe(true);
+      };
+    });
+    expect(mapping.plainMapped, '모든 일반 드래그 핸들이 실제 editor-path 노드에 매핑되어야 함').toBe(true);
+    expect(mapping.extensionPointsHaveContent, '확장 자리 손잡이는 DOM 없는 확장점이고 주입 내용이 있어야 함').toBe(true);
   });
 
   /** @effects explicit_drop_slots_render */

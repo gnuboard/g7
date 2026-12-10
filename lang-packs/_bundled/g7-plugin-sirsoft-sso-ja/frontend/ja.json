@@ -28,7 +28,8 @@
     "ticket_required": "ログインした状態でもう一度開始してください。",
     "ticket_invalid": "リクエストの有効期限が切れているか、正しくありません。もう一度お試しください。",
     "admin_target_manual_only": "管理者アカウントは最高管理者が直接連携します。",
-    "directory_unavailable": "社内アカウントサーバーに接続できません。"
+    "directory_unavailable": "社内アカウントサーバーに接続できません。",
+    "email_domain_blocked": "この社内アカウントのメールドメインは、このサイトでの会員登録に使用できません。管理者にお問い合わせください。"
   },
   "consent": {
     "title": "{{idp}} で初めてログインします",
@@ -478,7 +479,8 @@
           "user_not_found": "会員が見つかりません。",
           "already_linked": "すでに連携されています。",
           "email_in_use": "同じメールアドレスの会員がいます。",
-          "email_required": "メールアドレスが必要です。"
+          "email_required": "メールアドレスが必要です。",
+          "email_domain_blocked": "登録禁止のメールドメインです。"
         }
       }
     },

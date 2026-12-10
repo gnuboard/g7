@@ -528,6 +528,7 @@
                                                                     "type": "basic",
                                                                     "name": "Span",
                                                                     "props": {
+                                                                        "title": "{{row.member?.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.member?.real_name }) + ' · ' + (row.member?.email ?? '') : (row.member?.email ?? '')}}",
                                                                         "className": "board-text-heading board:cursor-pointer board:hover:underline"
                                                                     },
                                                                     "text": "{{row.member?.name}}"
@@ -552,29 +553,20 @@
                                                                 "size": "sm"
                                                             },
                                                             "text": "$t:sirsoft-board.admin.scraps.badges.withdrawn"
+                                                        },
+                                                        {
+                                                            "comment": "실명 보조 — 회원 칸은 표시 이름 한 줄이다(2026-12-05 결정). 눈으로는 이름 풍선과\n                  메뉴가 맡고, 이 줄은 화면 낭독기에만 「실명: 홍길동」으로 읽힌다.",
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "if": "{{!!row.member?.real_name}}",
+                                                            "props": {
+                                                                "data-testid": "author-real-name",
+                                                                "className": "board-text-tertiary board:sr-only",
+                                                                "aria-label": "{{$t('sirsoft-board.common.real_name_label', { name: row.member?.real_name })}}"
+                                                            },
+                                                            "text": "{{row.member?.real_name}}"
                                                         }
                                                     ]
-                                                },
-                                                {
-                                                    "comment": "실명 보조 줄 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다",
-                                                    "type": "basic",
-                                                    "name": "Span",
-                                                    "if": "{{!!row.member?.real_name}}",
-                                                    "props": {
-                                                        "data-testid": "author-real-name",
-                                                        "className": "board-text-tertiary",
-                                                        "aria-label": "{{$t('sirsoft-board.common.real_name_label', { name: row.member?.real_name })}}"
-                                                    },
-                                                    "text": "{{row.member?.real_name}}"
-                                                },
-                                                {
-                                                    "type": "basic",
-                                                    "name": "Span",
-                                                    "if": "{{row.member?.email}}",
-                                                    "props": {
-                                                        "className": "board-text-tertiary"
-                                                    },
-                                                    "text": "({{row.member?.email}})"
                                                 }
                                             ]
                                         }

@@ -52,7 +52,7 @@
       </div>
       <div data-ref="dashboard_analytics_chart_wrap" class="bg-white dark:bg-slate-700 rounded-lg p-3">
         <p class="text-label-subtle mb-2">$t:admin.analytics.dashboard_widget.trend</p>
-        <line-chart data-type="composite" data-ref="dashboard_analytics_chart" labels="{{(dashboard_analytics?.data?.series?.points ?? []).map(p => String(p.ts ?? '').slice(5, 10))}}" datasets="{{[{label: $t('admin.analytics.common.visitors'), data: (dashboard_analytics?.data?.series?.points ?? []).map(p => p.visitors ?? 0), color: '#7C3AED', fill: true}]}}" :height="140" :showYAxis="false" :showYGrid="false"/>
+        <line-chart data-type="composite" data-ref="dashboard_analytics_chart" labels="{{(function(pts, unit) { return pts.map(p => { const ts = String(p.ts ?? '').replace('T', ' '); const base = unit === 'hour' ? ts.slice(5, 16) : (unit === 'month' ? ts.slice(0, 7) : (unit === 'year' ? ts.slice(0, 4) : ts.slice(5, 10))); return p.partial ? base + '*' : base; }); })(dashboard_analytics?.data?.series?.points ?? [], dashboard_analytics?.data?.series?.unit ?? 'day')}}" datasets="{{[{label: $t('admin.analytics.common.visitors'), data: (dashboard_analytics?.data?.series?.points ?? []).map(p => p.visitors ?? 0), color: '#7C3AED', fill: true}]}}" :height="140" :showYAxis="false" :showYGrid="false"/>
       </div>
       <div data-ref="dashboard_analytics_realtime" class="flex flex-col items-center justify-center gap-2 bg-white dark:bg-slate-700 rounded-lg p-4 h-full">
         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse"/>

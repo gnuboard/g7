@@ -1,0 +1,16 @@
+feature: 관리자 게시글 관리 목록 — 표 아래 범위 문구
+
+description: |
+  응답 쪽나눔의 `from`·`to` 는 글 번호(최신순이면 큰 번호에서 작은 번호)다. 표 아래 문구가 그 값을 그대로 찍어
+  기본 정렬에서 「전체 20개 중 20-6개 표시」 처럼 거꾸로 읽혔다. 범위 문구는 이 쪽이 목록의 몇 번째부터 몇 번째까지인지
+  (자리)로 그린다 — 응답 계약(`from`·`to` = 글 번호)은 그대로 둔다.
+
+axes:
+  sort: [desc, asc]
+
+effects:
+  - admin_posts_range_info_shows_positions_in_order
+  - admin_posts_range_info_hides_without_rows   # 행이 없는 쪽(끝을 넘긴 쪽·0건)은 범위 문구를 그리지 않는다
+
+test_files:
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-posts-range-info.test.ts

@@ -1940,6 +1940,297 @@ class BoardRequestTest extends ModuleTestCase
         ];
     }
 
+    // ==========================================
+    // 링크·첨부 설정 (use_link·link_count·show_download_count·use_file_description)
+    // ==========================================
+
+    /**
+     * 생성 요청의 링크 개수는 1~5(config/board.php limits) 안만 받는다 — 0·6 거부, 1·5 통과, 숫자 아님 거부.
+     *
+     * 링크 사용을 꺼도 개수 값은 받는다(다시 켤 때 그대로 쓴다).
+     *
+     * @scenario request=store_board
+     *
+     * @effects board_link_count_bounds_enforced
+     *
+     * @return void 반환값 없음
+     */
+    public function test_store_request_link_count_bounds(): void
+    {
+        $request = new StoreBoardRequest;
+        $data = $this->getValidStoreBoardData();
+
+        foreach ([0 => false, 1 => true, 5 => true, 6 => false, 'abc' => false] as $value => $shouldPass) {
+            $validator = Validator::make(array_merge($data, ['use_link' => true, 'link_count' => $value]), $request->rules());
+            $this->assertSame($shouldPass, $validator->passes(), "link_count={$value}");
+            if (! $shouldPass) {
+                $this->assertArrayHasKey('link_count', $validator->errors()->toArray(), "link_count={$value} 오류가 그 칸에 붙어야 한다");
+            }
+        }
+
+        $validator = Validator::make(array_merge($data, ['use_link' => false, 'link_count' => 3]), $request->rules());
+        $this->assertTrue($validator->passes(), '링크를 꺼도 범위 안 개수는 받는다');
+    }
+
+    /**
+     * 수정 요청의 링크 개수도 생성과 같은 1~5 범위다.
+     *
+     * @scenario request=update_board
+     *
+     * @effects board_link_count_bounds_enforced
+     *
+     * @return void 반환값 없음
+     */
+    public function test_update_request_link_count_bounds(): void
+    {
+        $request = $this->makeUpdateRequest();
+
+        foreach ([0 => false, 1 => true, 5 => true, 6 => false] as $value => $shouldPass) {
+            $validator = Validator::make(['link_count' => $value], $request->rules());
+            $this->assertSame($shouldPass, $validator->passes(), "link_count={$value}");
+        }
+    }
+
+    /**
+     * 링크 사용·다운로드 횟수 표시·파일 설명 사용은 불리언만 받는다 (생성·수정 같은 규칙).
+     *
+     * 화면 토글이 보내는 "on"/"off" 문자열은 prepareForValidation() 이 불리언으로 바꾸므로 rules() 는 불리언 아닌 값을 거부한다.
+     *
+     * @scenario request=store_board
+     *
+     * @effects board_link_file_toggles_require_boolean
+     *
+     * @return void 반환값 없음
+     */
+    public function test_link_and_attachment_toggles_require_boolean(): void
+    {
+        $storeRules = (new StoreBoardRequest)->rules();
+        $updateRules = $this->makeUpdateRequest()->rules();
+        $data = $this->getValidStoreBoardData();
+
+        foreach (['use_link', 'show_download_count', 'use_file_description'] as $field) {
+            foreach ([true, false] as $valid) {
+                $this->assertTrue(Validator::make(array_merge($data, [$field => $valid]), $storeRules)->passes(), "store {$field}=".var_export($valid, true));
+                $this->assertTrue(Validator::make([$field => $valid], $updateRules)->passes(), "update {$field}=".var_export($valid, true));
+            }
+
+            $store = Validator::make(array_merge($data, [$field => 'not-a-boolean']), $storeRules);
+            $this->assertFalse($store->passes(), "store {$field} 불리언 아님");
+            $this->assertArrayHasKey($field, $store->errors()->toArray());
+
+            $update = Validator::make([$field => 'not-a-boolean'], $updateRules);
+            $this->assertFalse($update->passes(), "update {$field} 불리언 아님");
+            $this->assertArrayHasKey($field, $update->errors()->toArray());
+        }
+    }
+
+    /**
+     * 환경설정 기본값의 링크·첨부 설정도 같은 규칙이다 — 링크 개수 1~5, 토글 3개는 불리언,
+     * 링크 클릭·다운로드 중복 방지 시간은 1~1440 분.
+     *
+     * @scenario request=board_settings
+     *
+     * @effects board_link_count_bounds_enforced, board_link_file_toggles_require_boolean
+     *
+     * @return void 반환값 없음
+     */
+    public function test_settings_request_link_and_attachment_rules(): void
+    {
+        $rules = (new StoreBoardSettingsRequest)->rules();
+
+        foreach ([0 => false, 1 => true, 5 => true, 6 => false] as $value => $shouldPass) {
+            $validator = Validator::make(['basic_defaults' => ['link_count' => $value]], $rules);
+            $this->assertSame($shouldPass, $validator->passes(), "basic_defaults.link_count={$value}");
+        }
+
+        foreach (['use_link', 'show_download_count', 'use_file_description'] as $field) {
+            $this->assertTrue(Validator::make(['basic_defaults' => [$field => true]], $rules)->passes(), "basic_defaults.{$field}=true");
+            $this->assertFalse(Validator::make(['basic_defaults' => [$field => 'not-a-boolean']], $rules)->passes(), "basic_defaults.{$field} 불리언 아님");
+        }
+
+        foreach ([0 => false, 1 => true, 1440 => true, 1441 => false] as $value => $shouldPass) {
+            $validator = Validator::make(['spam_security' => ['link_download_dedupe_minutes' => $value]], $rules);
+            $this->assertSame($shouldPass, $validator->passes(), "spam_security.link_download_dedupe_minutes={$value}");
+        }
+    }
+
+    /**
+     * 생성 요청 전처리는 토글 문자열을 불리언으로 바꾸고, 보내지 않은 링크 설정은 환경설정 기본값(basic_defaults)으로 채운다.
+     *
+     * 기본값 개수를 출고값(2)과 다른 3 으로 두어, 전처리가 하드코딩 폴백이 아니라 환경설정을 읽는지 가른다.
+     *
+     * @scenario request=store_board
+     *
+     * @effects board_link_file_toggles_require_boolean
+     *
+     * @return void 반환값 없음
+     */
+    public function test_store_request_prepares_link_settings_defaults_and_casts(): void
+    {
+        config([
+            'g7_settings.modules.sirsoft-board.basic_defaults.link_count' => 3,
+            'g7_settings.modules.sirsoft-board.basic_defaults.use_file_description' => false,
+        ]);
+
+        $request = new StoreBoardRequest;
+        $request->merge(['use_link' => 'on', 'show_download_count' => 'off']);
+
+        $prepare = new \ReflectionMethod($request, 'prepareForValidation');
+        $prepare->setAccessible(true);
+        $prepare->invoke($request);
+
+        $this->assertTrue($request->input('use_link'));
+        $this->assertFalse($request->input('show_download_count'));
+        $this->assertFalse($request->input('use_file_description'));
+        $this->assertSame(3, $request->input('link_count'));
+    }
+
+    // ==========================================
+    // 새글 모음·RSS 설정 (new_secret_visibility·use_rss·rss_include_content·rss_item_count)
+    // ==========================================
+
+    /**
+     * 생성·수정 요청의 비밀글 표시 설정은 열거형 값만 받는다 (`title`·`hidden`).
+     *
+     * 모르는 문자열을 그대로 받으면 설정 화면이 그 값을 저장하고, 조회 쪽 판정이 기본 분기로
+     * 떨어지면서 「목록에서 제외」로 둔 게시판의 비밀글이 제목째 노출될 수 있다.
+     *
+     * @scenario request=store_board
+     *
+     * @effects board_new_secret_visibility_enum_enforced
+     *
+     * @return void 반환값 없음
+     */
+    public function test_new_secret_visibility_accepts_only_enum_values(): void
+    {
+        $storeRules = (new StoreBoardRequest)->rules();
+        $updateRules = $this->makeUpdateRequest()->rules();
+        $data = $this->getValidStoreBoardData();
+
+        foreach (['title' => true, 'hidden' => true, 'everything' => false] as $value => $shouldPass) {
+            $store = Validator::make(array_merge($data, ['new_secret_visibility' => $value]), $storeRules);
+            $this->assertSame($shouldPass, $store->passes(), "store new_secret_visibility={$value}");
+
+            $update = Validator::make(['new_secret_visibility' => $value], $updateRules);
+            $this->assertSame($shouldPass, $update->passes(), "update new_secret_visibility={$value}");
+        }
+
+        $this->assertTrue(
+            Validator::make(array_merge($data, ['new_secret_visibility' => null]), $storeRules)->passes(),
+            '비우면 환경설정 기본값을 쓴다 — null 은 통과한다'
+        );
+    }
+
+    /**
+     * RSS 사용·본문 포함은 불리언만, 항목 수는 1~100 만 받는다 (생성·수정 같은 규칙).
+     *
+     * @scenario request=update_board
+     *
+     * @effects board_rss_settings_bounds_enforced
+     *
+     * @return void 반환값 없음
+     */
+    public function test_rss_toggles_and_item_count_bounds(): void
+    {
+        $storeRules = (new StoreBoardRequest)->rules();
+        $updateRules = $this->makeUpdateRequest()->rules();
+        $data = $this->getValidStoreBoardData();
+
+        foreach (['use_rss', 'rss_include_content'] as $field) {
+            $this->assertTrue(Validator::make(array_merge($data, [$field => true]), $storeRules)->passes(), "store {$field}=true");
+            $this->assertFalse(Validator::make(array_merge($data, [$field => 'not-a-boolean']), $storeRules)->passes(), "store {$field} 불리언 아님");
+            $this->assertFalse(Validator::make([$field => 'not-a-boolean'], $updateRules)->passes(), "update {$field} 불리언 아님");
+        }
+
+        foreach ([0 => false, 1 => true, 100 => true, 101 => false, 'abc' => false] as $value => $shouldPass) {
+            $store = Validator::make(array_merge($data, ['rss_item_count' => $value]), $storeRules);
+            $this->assertSame($shouldPass, $store->passes(), "store rss_item_count={$value}");
+
+            $update = Validator::make(['rss_item_count' => $value], $updateRules);
+            $this->assertSame($shouldPass, $update->passes(), "update rss_item_count={$value}");
+        }
+    }
+
+    /**
+     * 환경설정 기본값의 새글 모음·RSS 값도 같은 범위다 — 보존 기간 0~3650(0 = 영구 보존),
+     * 캐시 수명 0~86400, 통합 항목 상한 1~200.
+     *
+     * 보존 기간과 캐시 수명은 **0 을 받는다** — 각각 「영구 보존」과 「매번 확인」을 뜻하는 값이라
+     * 1 이상으로 막으면 그 설정을 표현할 길이 없어진다.
+     *
+     * @scenario request=board_settings
+     *
+     * @effects board_new_rss_settings_bounds_enforced
+     *
+     * @return void 반환값 없음
+     */
+    public function test_settings_request_new_and_rss_rules(): void
+    {
+        $rules = (new StoreBoardSettingsRequest)->rules();
+
+        foreach ([-1 => false, 0 => true, 90 => true, 3650 => true, 3651 => false] as $value => $shouldPass) {
+            $validator = Validator::make(['basic_defaults' => ['new_retention_days' => $value]], $rules);
+            $this->assertSame($shouldPass, $validator->passes(), "basic_defaults.new_retention_days={$value}");
+        }
+
+        foreach ([-1 => false, 0 => true, 600 => true, 86400 => true, 86401 => false] as $value => $shouldPass) {
+            $validator = Validator::make(['basic_defaults' => ['rss_cache_ttl' => $value]], $rules);
+            $this->assertSame($shouldPass, $validator->passes(), "basic_defaults.rss_cache_ttl={$value}");
+        }
+
+        foreach ([0 => false, 1 => true, 50 => true, 200 => true, 201 => false] as $value => $shouldPass) {
+            $validator = Validator::make(['basic_defaults' => ['rss_feed_limit_total' => $value]], $rules);
+            $this->assertSame($shouldPass, $validator->passes(), "basic_defaults.rss_feed_limit_total={$value}");
+        }
+
+        foreach ([0 => false, 1 => true, 100 => true, 101 => false] as $value => $shouldPass) {
+            $validator = Validator::make(['basic_defaults' => ['rss_item_count' => $value]], $rules);
+            $this->assertSame($shouldPass, $validator->passes(), "basic_defaults.rss_item_count={$value}");
+        }
+
+        foreach (['title' => true, 'hidden' => true, 'nope' => false] as $value => $shouldPass) {
+            $validator = Validator::make(['basic_defaults' => ['new_secret_visibility' => $value]], $rules);
+            $this->assertSame($shouldPass, $validator->passes(), "basic_defaults.new_secret_visibility={$value}");
+        }
+
+        foreach (['use_rss', 'rss_include_content'] as $field) {
+            $this->assertTrue(Validator::make(['basic_defaults' => [$field => true]], $rules)->passes(), "basic_defaults.{$field}=true");
+            $this->assertFalse(Validator::make(['basic_defaults' => [$field => 'not-a-boolean']], $rules)->passes(), "basic_defaults.{$field} 불리언 아님");
+        }
+    }
+
+    /**
+     * 생성 요청 전처리는 보내지 않은 새글 모음·RSS 값을 환경설정 기본값으로 채운다.
+     *
+     * 기본값을 출고값과 다르게 두어, 전처리가 하드코딩 폴백이 아니라 환경설정을 읽는지 가른다.
+     *
+     * @scenario request=store_board
+     *
+     * @effects board_new_rss_settings_bounds_enforced
+     *
+     * @return void 반환값 없음
+     */
+    public function test_store_request_prepares_new_and_rss_defaults(): void
+    {
+        config([
+            'g7_settings.modules.sirsoft-board.basic_defaults.new_secret_visibility' => 'hidden',
+            'g7_settings.modules.sirsoft-board.basic_defaults.use_rss' => true,
+            'g7_settings.modules.sirsoft-board.basic_defaults.rss_include_content' => true,
+            'g7_settings.modules.sirsoft-board.basic_defaults.rss_item_count' => 7,
+        ]);
+
+        $request = new StoreBoardRequest;
+
+        $prepare = new \ReflectionMethod($request, 'prepareForValidation');
+        $prepare->setAccessible(true);
+        $prepare->invoke($request);
+
+        $this->assertSame('hidden', $request->input('new_secret_visibility'));
+        $this->assertTrue($request->input('use_rss'));
+        $this->assertTrue($request->input('rss_include_content'));
+        $this->assertSame(7, $request->input('rss_item_count'));
+    }
+
     /**
      * Mockery 기대값을 정리하고 부모 정리를 수행합니다.
      *

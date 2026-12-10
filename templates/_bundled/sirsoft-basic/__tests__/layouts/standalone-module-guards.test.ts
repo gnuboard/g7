@@ -37,7 +37,6 @@ const GUARD_OF: Record<string, string> = {
 };
 
 const guard = (expr: string) => `{{${expr}}}`;
-const negated = (expr: string) => `{{!(${expr})}}`;
 
 /** 레이아웃 JSON 을 읽는다(경로는 layouts/ 기준, 확장자 생략 가능). */
 function load(rel: string): Node {
@@ -151,7 +150,10 @@ describe('상속원(_user_base) — 매 화면 부르는 모듈 데이터소스�
         const menuNodes = nodes(tree).filter((n) => /^mobile_drawer_(popular_link|boards_section)_/.test(String(n.id ?? '')));
         expect(menuNodes.length).toBeGreaterThanOrEqual(4);
         menuNodes.forEach((n) => expect(String(n.if), String(n.id)).toContain(BOARD));
-        expect(byId(tree, 'mobile_drawer_info_section').if).toBe(guard(PAGE));
+        // 정보·정책 묶음은 페이지 가드에 「그릴 문서 링크가 하나라도 있다」를 잇는다(문서 주소는 템플릿 설정, 없는 문서는 줄을 그리지 않는다)
+        expect(byId(tree, 'mobile_drawer_info_section').if).toBe(
+            `{{(${PAGE}) && ((_computed.documentLinks?.info ?? []).length + (_computed.documentLinks?.policy ?? []).length) > 0}}`,
+        );
         // 검색 공급자(게시판·쇼핑몰·페이지)가 모두 꺼졌을 때만 서랍 검색칸을 숨긴다(D12)
         expect(byId(tree, 'mobile_drawer_search').if).toBe(`{{(${BOARD}) || (${SHOP}) || (${PAGE})}}`);
     });
@@ -309,11 +311,18 @@ describe('홈 — 게시판·쇼핑 섹션', () => {
 
     // @scenario surface=home
     // @effects shared_module_link_guarded
-    it('환영 카드 「자세히」(/page/about)는 페이지 가드를 단다', () => {
+    it('환영 카드 「자세히」(템플릿 설정의 소개 문서 주소)는 페이지 가드를 단다', () => {
         const card = load('partials/home/_welcome_card');
-        const links = byHref(card, '/page/about');
+        const about = "(_global.templateSettings?.documents?.about ?? '/page/about')";
+        const links = byHref(card, `{{${about}}}`);
         expect(links).toHaveLength(1);
-        expect(links[0].if).toBe(guard(PAGE));
+        // 페이지 가드 + 주소가 비지 않음 + 가용 여부가 false 가 아님.
+        // 빈 주소는 !! 로, 가용 여부는 「false 인 주소 목록에 없음」으로 쓴다 — 봇 화면의 서버 평가기가 빈 문자열 비교와
+        // 주소로 응답을 색인하는 꼴을 바르게 풀지 못해 없는 문서의 단추가 봇 화면에만 남았다.
+        const unavailable = 'Object.keys(pageAvailability?.data?.items ?? {}).filter(k => pageAvailability?.data?.items?.[k] === false)';
+        // 봇 화면이 가용 여부를 일시 장애로 받지 못했으면(코어가 봇 렌더에만 싣는 목록) 사이트 안 페이지 주소의 단추는 내지 않는다
+        const degraded = "(_global.seoDegradedSources ?? []).includes('pageAvailability')";
+        expect(links[0].if).toBe(`{{(${PAGE}) && !!${about} && !${unavailable}.includes(${about.slice(1, -1)}) && !(${degraded} && String(${about.slice(1, -1)}).indexOf('/page/') === 0)}}`);
     });
 });
 
@@ -367,18 +376,28 @@ describe('가입·로그인 — 약관 보기·비회원 쇼핑 안내', () => {
     // @effects shared_module_source_guarded
     it('가입 약관·방침 본문 데이터소스는 페이지 가드 + 404 삼킴', () => {
         const register = load('auth/register');
-        expectGuardedSource(register, 'termsContent', PAGE);
-        expectGuardedSource(register, 'privacyContent', PAGE);
+        // 본문 데이터소스는 페이지 가드에 「설정 주소가 /page/{약어} 꼴」을 잇는다(약어를 설정 주소에서 뗀다) — 갈래별 동작은 register-document-modals 가 잠근다
+        for (const id of ['termsContent', 'privacyContent']) {
+            const ds = dataSource(register, id);
+            expect(String(ds.if).startsWith(`{{(${PAGE}) && `), `${id}.if`).toBe(true);
+            expect(ds.errorHandling?.['404']?.handler, `${id}.errorHandling.404`).toBe('suppress');
+        }
+        // 상속원의 문서 가용 여부 데이터소스도 같은 가드와 404 삼킴을 단다
+        const availability = dataSource(load('_user_base'), 'pageAvailability');
+        expect(String(availability.if).startsWith(`{{(${PAGE}) && `)).toBe(true);
+        expect(availability.errorHandling?.['404']?.handler).toBe('suppress');
     });
 
     // @scenario surface=register
     // @effects terms_view_hidden_checkbox_kept
     it('약관 「보기」 단추는 페이지 가드, 꺼지면 같은 글을 일반 글자로 보이고 동의 체크박스는 그대로 둔다', () => {
         const form = load('partials/auth/_register_form');
-        expect(byId(form, 'register_terms_view_button').if).toBe(guard(PAGE));
-        expect(byId(form, 'register_privacy_view_button').if).toBe(guard(PAGE));
-        expect(byId(form, 'register_terms_label').if).toBe(negated(PAGE));
-        expect(byId(form, 'register_privacy_label').if).toBe(negated(PAGE));
+        // 창 단추는 페이지 가드 + 「설정 주소가 창으로 볼 문서」, 일반 글자는 그 부정(새 창 링크 갈래 제외) — 갈래별 렌더는 register-document-modals 가 잠근다
+        for (const kind of ['terms', 'privacy']) {
+            const modal = `(${PAGE}) && (_computed.documentRefs?.${kind}?.mode ?? 'modal') === 'modal'`;
+            expect(byId(form, `register_${kind}_view_button`).if).toBe(`{{${modal}}}`);
+            expect(byId(form, `register_${kind}_label`).if).toBe(`{{!(${modal}) && _computed.documentRefs?.${kind}?.mode !== 'link'}}`);
+        }
         const checkboxes = nodes(form).filter((n) => n.name === 'Checkbox').map((n) => n.props?.name);
         expect(checkboxes).toEqual(expect.arrayContaining(['agree_terms', 'agree_privacy']));
         nodes(form)
