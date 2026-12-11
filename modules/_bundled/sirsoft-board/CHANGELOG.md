@@ -4,7 +4,7 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
-## [1.3.2] - 2026-12-10
+## [1.3.2] - 2026-12-11
 
 ### Added
 - 게시판 쪽(게시판 수정·일괄 적용·기본값 적용)에서 글 읽기 권한의 역할이 바뀌면 훅 `sirsoft-board.permissions.read_roles_changed` 가 커밋 뒤에 납니다. 이 훅으로 사이트맵의 글 주소 색인을 다시 맞춥니다 — 비회원 읽기를 빼면 그 게시판의 글 주소가 사이트맵에서 빠지고, 다시 주면 공개 글이 돌아옵니다.
