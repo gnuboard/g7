@@ -5,7 +5,7 @@
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
 
-## [1.0.2] - 2026-12-10
+## [1.0.2] - 2026-12-11
 
 ### Added
 
