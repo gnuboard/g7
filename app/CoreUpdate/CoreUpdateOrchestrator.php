@@ -1297,6 +1297,16 @@ class CoreUpdateOrchestrator
         $result = $this->service->runVendorInstallInPending($pendingPath, VendorMode::Auto);
 
         $this->state->mergeContext(['composer_skipped' => false]);
+
+        // composer 설치가 실패해 번들로 넘어온 경우 — 업데이트는 이어지지만 운영자가 사유를 볼 수 있게 기록·안내에 남긴다
+        if ($result->isFallback()) {
+            $fallbackLine = (string) __('settings.core_update.vendor_fallback_to_bundle', [
+                'reason' => (string) $result->fallbackReason(),
+            ]);
+            $this->state->appendLog($fallbackLine);
+            $this->state->appendNotices([$fallbackLine]);
+        }
+
         $this->state->appendLog((string) __('settings.core_update.web.log_vendor', [
             'strategy' => $result->strategy,
             'packages' => (string) $result->packageCount,

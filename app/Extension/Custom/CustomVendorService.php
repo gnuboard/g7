@@ -138,6 +138,17 @@ class CustomVendorService
                 return 'composer';
             }
 
+            // composer 를 쓸 수 있다고 판정했지만 설치가 실패한 서버 — 방식을 고르지 않은 실행(auto)이고
+            // 묶음이 있으면 묶음으로 넘어간다(코어·확장의 VendorResolver 와 같은 규칙). composer 를 지정한
+            // 실행은 넘어가지 않는다.
+            if ($mode === VendorMode::Auto && is_file($zip)) {
+                Log::warning('[custom] composer 설치 실패 — vendor 묶음으로 전환');
+                $this->bundleInstaller->install($this->dir(), $this->dir());
+                $this->writeMarker();
+
+                return 'bundled';
+            }
+
             return 'failed:composer';
         } catch (\Throwable $e) {
             Log::warning('[custom] 개발자 vendor 설치 실패', ['error' => $e->getMessage()]);

@@ -89,6 +89,7 @@ return [
         'column_target' => 'Target',
         'column_message' => 'Reason',
         'composer_install_failed' => 'Installing Composer dependencies failed — run composer install manually in the extension directory',
+        'composer_bundle_fallback' => 'Installing Composer dependencies failed, so the bundled vendor shipped with the extension was used. Reason: :reason',
         'php_extension_missing' => 'The server is missing PHP extensions required by this extension (:extensions) —related features may not work until they are installed',
         'search_scopes_not_object' => 'The search_scopes declaration is not an object, so all of it was ignored',
         'search_scopes_invalid_name' => 'Dropped scopes with an invalid name (must start with a lowercase letter and use only lowercase letters, digits, _ or -, up to 50 characters): :names',

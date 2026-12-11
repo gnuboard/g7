@@ -523,7 +523,7 @@ class ModuleManager implements ModuleManagerInterface
                             null,
                             $onProgress,
                         );
-                        $resolvedVendorMode = $vendorResult->mode;
+                        $resolvedVendorMode = $vendorResult->modeToRecord();
                         $vendorResolved = true;
                     } catch (VendorInstallException $e) {
                         Log::warning('모듈 _pending Vendor 의존성 설치 실패', [
@@ -590,7 +590,7 @@ class ModuleManager implements ModuleManagerInterface
                         null,
                         $onProgress,
                     );
-                    $resolvedVendorMode = $vendorResult->mode;
+                    $resolvedVendorMode = $vendorResult->modeToRecord();
                     $vendorResolved = true;
                 } catch (VendorInstallException $e) {
                     // 사유를 설치 경고에도 남긴다 — 이 실패는 설치를 멈추지 않으므로, 로그에만
@@ -5434,7 +5434,7 @@ class ModuleManager implements ModuleManagerInterface
                             $previousMode,
                             $onProgress,
                         );
-                        $resolvedVendorMode = $vendorResult->mode;
+                        $resolvedVendorMode = $vendorResult->modeToRecord();
                     }
                 }
 
@@ -5879,7 +5879,18 @@ class ModuleManager implements ModuleManagerInterface
             );
         };
 
-        return $resolver->install($context, $composerExecutor);
+        $result = $resolver->install($context, $composerExecutor);
+
+        // composer 설치가 실패해 번들로 넘어온 경우 — 설치는 끝났지만 운영자가 그 사실과 사유를 알 수 있게 안내로 남긴다
+        if ($result->isFallback()) {
+            LifecycleWarnings::current()->notice(
+                'composer_install',
+                $identifier,
+                __('extensions.warnings.composer_bundle_fallback', ['reason' => (string) $result->fallbackReason()]),
+            );
+        }
+
+        return $result;
     }
 
     /**

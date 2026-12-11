@@ -239,7 +239,7 @@ isComposerUnchanged(stagingPath, activePath)
 | PATH, SystemRoot | `getenv()`으로 시스템에서 복사 | Composer 바이너리 탐색 |
 | TEMP, TMP | 시스템에서 복사, 불가 시 `storage/temp` | 임시 파일 (Windows 특이) |
 | APPDATA, LOCALAPPDATA, USERPROFILE | `getenv()`으로 시스템에서 복사 | Windows 사용자 경로 |
-| COMPOSER_HOME | `storage/composer` | Composer 캐시 디렉토리 |
+| COMPOSER_HOME | `storage/composer` (`EnvironmentDetector::fallbackComposerHome()`) | Composer 캐시 디렉토리 — 코어 업데이트 경로와 같은 자리 |
 | HOME | `storage/composer` | Unix-style 홈 디렉토리 |
 
 ### 삭제 시 vendor 정리

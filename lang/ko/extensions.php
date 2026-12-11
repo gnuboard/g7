@@ -89,6 +89,7 @@ return [
         'column_target' => '대상',
         'column_message' => '사유',
         'composer_install_failed' => 'Composer 의존성 설치에 실패했습니다 — 확장 폴더에서 composer install 을 수동으로 실행하세요',
+        'composer_bundle_fallback' => 'Composer 의존성 설치가 실패해 확장에 든 번들 vendor 로 설치했습니다. 사유: :reason',
         'php_extension_missing' => '서버에 이 확장이 필요로 하는 PHP 확장(:extensions)이 없습니다 —해당 기능이 동작하지 않을 수 있으니 설치하세요',
         'search_scopes_not_object' => 'search_scopes 선언이 객체 모양이 아니라 전부 무시했습니다',
         'search_scopes_invalid_name' => '범위 이름 형식이 틀려 버렸습니다(영문 소문자로 시작, 소문자·숫자·_·- 50자 이내): :names',

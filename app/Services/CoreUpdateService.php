@@ -39,6 +39,7 @@ use App\Extension\Integrity\UnsignedPackagePolicy;
 use App\Extension\Support\LifecycleWarnings;
 use App\Extension\Upgrade\UpgradeStepRunLedger;
 use App\Extension\UpgradeContext;
+use App\Extension\Vendor\ComposerOutput;
 use App\Extension\Vendor\EnvironmentDetector;
 use App\Extension\Vendor\VendorInstallContext;
 use App\Extension\Vendor\VendorInstallResult;
@@ -2733,7 +2734,11 @@ class CoreUpdateService
         ]);
 
         if ($exitCode !== 0) {
-            throw new CoreUpdateOperationException('settings.core_update.composer_failed_with_output', ['output' => "\n".$output]);
+            // 화면·실패 리포트의 메시지에는 사유만 싣는다 — 전문은 위 upgrade 로그에 남는다.
+            // 오래된 composer 는 `Deprecation Notice:` 를 수십 줄 내어 실제 사유를 묻는다.
+            throw new CoreUpdateOperationException('settings.core_update.composer_failed_with_output', [
+                'output' => "\n".ComposerOutput::summarize((string) $output),
+            ]);
         }
     }
 

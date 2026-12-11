@@ -33,6 +33,7 @@ axes:
     - no_custom
     - bundle_install
     - integrity_mismatch
+    - composer_failure_fallback
     - installer_no_custom
     - installer_bundle
 
@@ -61,6 +62,8 @@ effects:
   - in_sync_vendor_skipped
   - integrity_mismatch_not_installed
   - out_of_sync_vendor_reinstalled_from_new_bundle
+  - auto_composer_failure_falls_back_to_bundle
+  - explicit_composer_failure_not_fallback
   - installer_skips_without_custom
   - installer_extracts_custom_bundle
   - installer_skips_in_sync

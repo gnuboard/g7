@@ -81,6 +81,7 @@ return [
         'column_target' => '対象',
         'column_message' => '理由',
         'composer_install_failed' => 'Composer 依存関係のインストールに失敗しました — 拡張フォルダで composer install を手動で実行してください',
+        'composer_bundle_fallback' => 'Composer 依存関係のインストールに失敗したため、拡張に同梱されたバンドル vendor でインストールしました。理由: :reason',
         'php_extension_missing' => 'この拡張に必要な PHP 拡張 :extensions がサーバーにありません — 関連機能が動作しない可能性があるため、インストールしてください',
         'search_scopes_not_object' => 'search_scopes の宣言がオブジェクト形式ではないため、すべて無視しました',
         'search_scopes_invalid_name' => 'スコープ名の形式が正しくないため破棄しました(英小文字で始まり、英小文字・数字・_・- で50文字以内): :names',
