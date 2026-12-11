@@ -509,6 +509,7 @@ return [
         'zip_file_not_found' => '지정된 ZIP 파일을 찾을 수 없습니다: :path',
         'source_vendor_missing' => '소스 디렉토리에 vendor가 없습니다. composer install이 실행되지 않았을 수 있습니다.',
         'composer_failed_with_output' => 'composer install 실행에 실패했습니다.:output',
+        'vendor_fallback_to_bundle' => 'composer install 이 실패해 배포본에 든 번들 vendor 로 의존성을 준비했습니다. 사유: :reason',
         // `core:update` 명령 콘솔 출력
         'console' => [
             'already_running' => '다른 코어 업데이트(core:update)가 진행 중이라 시작하지 않았습니다. 직전 실행이 비정상 종료됐다면 :minutes분 뒤 다시 실행하세요.',

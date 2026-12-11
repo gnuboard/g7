@@ -671,6 +671,15 @@ class CoreUpdateCommand extends Command
 
                 try {
                     $vendorResult = $service->runVendorInstallInPending($pendingPath, $vendorMode, $onProgress);
+                    if ($vendorResult->isFallback()) {
+                        // composer 설치가 실패해 번들로 넘어온 경우 — 업데이트는 이어지지만 사유를 화면과 로그에 남긴다
+                        $fallbackLine = __('settings.core_update.vendor_fallback_to_bundle', [
+                            'reason' => (string) $vendorResult->fallbackReason(),
+                        ]);
+                        $this->newLine();
+                        $this->warn($fallbackLine);
+                        $log($fallbackLine);
+                    }
                     $log(sprintf(
                         '_pending vendor 설치 완료 (strategy: %s, packages: %d)',
                         $vendorResult->strategy,

@@ -509,6 +509,7 @@ return [
         'zip_file_not_found' => 'Specified ZIP file not found: :path',
         'source_vendor_missing' => 'No vendor directory in source. composer install may not have been executed.',
         'composer_failed_with_output' => 'composer install failed.:output',
+        'vendor_fallback_to_bundle' => 'composer install failed, so dependencies were prepared from the bundled vendor shipped with the release. Reason: :reason',
         // `core:update` command console output
         'console' => [
             'already_running' => 'Another core update (core:update) is in progress, so this one was not started. If the previous run ended abnormally, run it again after :minutes minutes.',

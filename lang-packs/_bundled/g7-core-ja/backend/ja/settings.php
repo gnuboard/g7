@@ -375,6 +375,7 @@ return [
         'zip_file_not_found' => '指定された ZIP ファイルが見つかりません: :path',
         'source_vendor_missing' => 'ソースディレクトリに vendor がありません。composer install が実行されていない可能性があります。',
         'composer_failed_with_output' => 'composer install 実行に失敗しました。:output',
+        'vendor_fallback_to_bundle' => 'composer install が失敗したため、配布物に同梱されたバンドル vendor で依存関係を準備しました。理由: :reason',
         'root_index_replaced' => 'ルートエントリーファイル(:path)がコアバージョンではないため、コア shim で置き換えました — 置き換え直前の内容を :copy に複製として残しました。このサイトがプロジェクトルートに独自の index.php を持っていた場合は、そのファイルから内容を復元してください（アップデートバックアップは成功時に削除されます）。',
         'root_index_replaced_not_preserved' => 'ルートエントリーファイル(:path)がコアバージョンではないため、コア shim で置き換えました — 置き換え直前の内容を複製として残すことができませんでした(storage/app/core-update 書き込み失敗)。このサイトがプロジェクトルートに独自の index.php を持っていた場合、その内容は復元できません。',
         'root_index_unreadable' => 'ルートエントリーファイル(:path)を読み込めずコアバージョンであるかを確認できないまま置き換えました — 読み込めなかったため、複製も残しませんでした。そのファイルに独自の内容があった場合は復元できません。',

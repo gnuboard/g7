@@ -3,6 +3,8 @@
 namespace Tests\Feature\Custom;
 
 use App\Extension\Custom\CustomVendorService;
+use App\Extension\ExtensionManager;
+use App\Extension\Vendor\EnvironmentDetector;
 use App\Extension\Vendor\VendorIntegrityChecker;
 use App\Extension\Vendor\VendorMode;
 use Illuminate\Support\Facades\File;
@@ -132,6 +134,58 @@ class CustomVendorServiceTest extends TestCase
         $this->assertStringContainsString('1.1.0', (string) file_get_contents($this->fakeBase.'/custom/vendor/acme/thing/src/Thing.php'));
         $this->assertTrue($service->isInstalledInSync());
         $this->assertSame('skipped:in-sync', $service->ensureInstalled(VendorMode::Bundled));
+    }
+
+    /**
+     * 자동 모드에서 composer 를 쓸 수 있다고 판정했지만 실제 설치가 실패하면 묶음이 있을 때 묶음으로 넘어갑니다.
+     *
+     * @scenario case=composer_failure_fallback
+     *
+     * @effects auto_composer_failure_falls_back_to_bundle
+     *
+     * @return void 반환값 없음
+     */
+    public function test_auto_falls_back_to_bundle_when_composer_install_fails(): void
+    {
+        $this->writeCustomWithBundle();
+        $this->mockComposerAvailableButFailing();
+
+        $this->assertSame('bundled', app(CustomVendorService::class)->ensureInstalled(VendorMode::Auto));
+        $this->assertFileExists($this->fakeBase.'/custom/vendor/autoload.php');
+        $this->assertFileExists($this->fakeBase.'/custom/vendor/'.CustomVendorService::INSTALLED_MARKER);
+    }
+
+    /**
+     * composer 를 지정한 실행은 묶음으로 넘어가지 않고 실패로 알립니다.
+     *
+     * @scenario case=composer_failure_fallback
+     *
+     * @effects explicit_composer_failure_not_fallback
+     *
+     * @return void 반환값 없음
+     */
+    public function test_explicit_composer_mode_does_not_fall_back_to_bundle(): void
+    {
+        $this->writeCustomWithBundle();
+        $this->mockComposerAvailableButFailing();
+
+        $this->assertSame('failed:composer', app(CustomVendorService::class)->ensureInstalled(VendorMode::Composer));
+        $this->assertFileDoesNotExist($this->fakeBase.'/custom/vendor/autoload.php');
+    }
+
+    /**
+     * composer 가 「실행 가능」으로 판정되지만 `composer install` 은 실패하는 서버를 흉내 냅니다.
+     *
+     * @return void 반환값 없음
+     */
+    private function mockComposerAvailableButFailing(): void
+    {
+        $this->mock(EnvironmentDetector::class, function ($mock): void {
+            $mock->shouldReceive('canExecuteComposer')->andReturn(true);
+        });
+        $this->mock(ExtensionManager::class, function ($mock): void {
+            $mock->shouldReceive('runComposerInstallAt')->andReturn(false);
+        });
     }
 
     /**

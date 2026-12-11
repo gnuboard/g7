@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Services;
 
+use App\Exceptions\CoreUpdateOperationException;
 use App\Extension\Vendor\EnvironmentDetector;
 use App\Extension\Vendor\Exceptions\VendorInstallException;
 use App\Extension\Vendor\VendorBundler;
@@ -204,5 +205,72 @@ class CoreUpdateServiceVendorModeTest extends TestCase
 
         $this->assertSame('composer', $result->strategy);
         $this->assertSame(0, $result->packageCount);
+    }
+
+    /**
+     * 방식을 고르지 않은 업데이트(auto)에서 composer install 이 실패하면 배포본의 번들 vendor 로 넘어간다.
+     *
+     * 웹 서버 프로세스에 홈 디렉토리 환경변수가 없는 서버에서 의존성 준비가 「The HOME or COMPOSER_HOME environment
+     * variable must be set」 로 멈춘 실사례의 재현 — 사전 판정(`composer --version`)은 통과하고 설치만 실패한다.
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario mode=auto
+     *
+     * @effects auto_mode_falls_back_to_bundle_when_composer_install_fails
+     */
+    public function test_auto_mode_falls_back_to_bundle_when_composer_install_fails(): void
+    {
+        $this->createPendingWithBundle();
+
+        $this->mock(EnvironmentDetector::class, function ($mock): void {
+            $mock->shouldReceive('canExecuteComposer')->andReturn(true);
+        });
+
+        /** @var CoreUpdateService&MockInterface $service */
+        $service = \Mockery::mock(CoreUpdateService::class)->makePartial();
+        $service->shouldReceive('runComposerInstallInPending')
+            ->once()
+            ->andThrow(new CoreUpdateOperationException('settings.core_update.composer_failed_with_output', [
+                'output' => "\nThe HOME or COMPOSER_HOME environment variable must be set for composer to run correctly",
+            ]));
+
+        $result = $service->runVendorInstallInPending($this->pendingDir, VendorMode::Auto);
+
+        $this->assertSame('bundled', $result->strategy);
+        $this->assertTrue($result->isFallback());
+        $this->assertStringContainsString('COMPOSER_HOME', (string) $result->fallbackReason());
+        $this->assertFileExists($this->pendingDir.'/vendor/autoload.php');
+    }
+
+    /**
+     * composer 를 지정한 업데이트(`--vendor-mode=composer`)는 번들이 있어도 넘어가지 않고 composer 실패를 알린다.
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario mode=composer
+     *
+     * @effects composer_mode_failure_is_not_replaced_by_bundle
+     */
+    public function test_composer_mode_does_not_fall_back_to_bundle(): void
+    {
+        $this->createPendingWithBundle();
+
+        $this->mock(EnvironmentDetector::class, function ($mock): void {
+            $mock->shouldReceive('canExecuteComposer')->andReturn(true);
+        });
+
+        /** @var CoreUpdateService&MockInterface $service */
+        $service = \Mockery::mock(CoreUpdateService::class)->makePartial();
+        $service->shouldReceive('runComposerInstallInPending')
+            ->once()
+            ->andThrow(new CoreUpdateOperationException('settings.core_update.composer_failed'));
+
+        try {
+            $service->runVendorInstallInPending($this->pendingDir, VendorMode::Composer);
+            $this->fail('composer 실패가 그대로 전달돼야 한다');
+        } catch (CoreUpdateOperationException) {
+            $this->assertFileDoesNotExist($this->pendingDir.'/vendor/autoload.php');
+        }
     }
 }

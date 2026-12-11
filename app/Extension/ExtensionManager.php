@@ -18,6 +18,7 @@ use App\Extension\Integrity\PackageVerification;
 use App\Extension\Support\CarriedClassFileLedger;
 use App\Extension\Support\ExtensionFingerprint;
 use App\Extension\Support\LifecycleWarnings;
+use App\Extension\Vendor\EnvironmentDetector;
 use App\Rules\ValidExtensionIdentifier;
 use App\Support\AtomicBootstrapCache;
 use App\Support\CacheSelfHeal;
@@ -2130,11 +2131,8 @@ PHP;
             }
         }
 
-        // Composer 관련 환경변수
-        $composerHome = storage_path('composer');
-        if (! is_dir($composerHome)) {
-            @mkdir($composerHome, 0755, true);
-        }
+        // Composer 관련 환경변수 — 홈 자리는 코어 업데이트 경로(EnvironmentDetector::buildComposerEnv)와 같은 곳에서 정한다
+        $composerHome = EnvironmentDetector::fallbackComposerHome();
         $env['COMPOSER_HOME'] = $composerHome;
         $env['HOME'] = $composerHome;
 

@@ -8,6 +8,7 @@
 
 ### Added
 
+- Composer 설치가 실패해 번들 vendor 로 넘어갔을 때의 안내 문구(`settings.core_update.vendor_fallback_to_bundle`·`extensions.warnings.composer_bundle_fallback`)의 일본어 번역을 추가했습니다.
 - https 주소만 받는 입력에 http 주소를 넣었을 때의 안내(`validation.outbound_url.scheme_not_allowed`) 일본어 번역을 추가했습니다.
 - 서버가 대신 보내는 요청의 리다이렉트 재검증 차단 문구(`validation.outbound_url.redirect_not_allowed`·`schedule.url_redirect_not_public`·`language_packs.errors.download_redirect_not_public`·`extension_integrity.errors.signature_redirect_not_public`)의 일본어 번역을 추가했습니다.
 - 레이아웃 편집기 속성 패널의 데이터 소스 진입 문구(`layout_editor.binding.data_source_*`)의 일본어 번역을 추가했습니다.

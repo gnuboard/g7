@@ -1,0 +1,48 @@
+feature: composer 실행 실패 대처 — 홈 디렉토리 주입과 번들 전환
+
+description: |
+  코어 업데이트와 확장 설치·업데이트는 새 판의 PHP 의존성을 composer install 로 준비한다. 웹 서버 프로세스에는
+  홈 디렉토리 환경변수가 없거나 쓸 수 없는 자리를 가리키는 일이 흔해(Apache mod_php 등), composer 가
+  「The HOME or COMPOSER_HOME environment variable must be set」 로 끝난다. 사전 판정(composer --version)은
+  홈 없이도 통과하므로 그 서버를 가려내지 못하고, 종전에는 실패한 뒤 번들 vendor 가 있어도 쓰지 않아
+  업데이트가 의존성 준비 단계에서 멈췄다.
+
+  이제 쓸 수 있는 홈이 없으면 storage/composer 를 넣고(있으면 그대로 둔다), 방식을 고르지 않은 실행(auto)에서
+  composer 설치가 실패하면 번들로 넘어간다. composer 를 지정한 실행과 번들을 쓸 수 없는 경우는 composer 실패를
+  그대로 알린다. 실패 화면에는 폐기 예고 줄을 걷어낸 사유만 싣는다.
+
+test_files:
+  - tests/Unit/Extension/Vendor/ComposerEnvHomeTest.php
+  - tests/Unit/Extension/Vendor/VendorResolverFallbackTest.php
+  - tests/Unit/Extension/Vendor/ComposerOutputTest.php
+
+axes:
+  case:
+    - home_missing
+    - home_unusable
+    - composer_home_explicit
+    - home_usable
+    - auto_composer_fails_bundle_valid
+    - auto_inherits_composer_fails_bundle_valid
+    - explicit_composer_fails_bundle_valid
+    - auto_composer_fails_bundle_missing
+    - auto_composer_fails_bundle_corrupt
+    - output_with_deprecation_noise
+    - output_long
+    - output_noise_only
+
+effects:
+  - composer_home_injected_when_missing                # 홈 변수가 없으면 storage/composer 를 COMPOSER_HOME·HOME 으로 넣음
+  - composer_home_injected_when_unusable               # 홈이 없는 자리·쓸 수 없는 자리를 가리키면 바꿔 넣음
+  - explicit_composer_home_kept                        # 운영자가 정한 COMPOSER_HOME 은 그대로
+  - usable_user_home_kept                              # 쓸 수 있는 사용자 홈은 그대로 (인증·캐시 유지)
+  - auto_composer_failure_installs_bundle              # auto 에서 composer 실패 + 번들 있음 → 번들로 vendor 구성
+  - partial_vendor_replaced_by_bundle                  # composer 가 남긴 반쪽 vendor 는 번들 내용으로 바뀜
+  - fallback_reason_recorded                           # 결과에 전환 사실과 composer 실패 사유가 실림
+  - inherited_composer_failure_installs_bundle         # 이전 설치 방식(composer)을 이어받은 업데이트도 전환
+  - explicit_composer_failure_rethrown                 # composer 를 지정한 실행은 전환하지 않고 실패를 알림
+  - composer_failure_rethrown_without_bundle           # 번들이 없으면 composer 실패를 그대로 알림
+  - composer_failure_rethrown_when_bundle_corrupt      # 번들 무결성이 맞지 않으면 풀지 않고 composer 실패를 알림
+  - deprecation_noise_dropped_reason_kept              # 폐기 예고 줄을 걷어내고 사유를 남김
+  - long_output_trimmed_to_tail                        # 긴 출력은 끝부분만 남김
+  - noise_only_output_returned_as_is                   # 걷어낼 줄뿐이면 원문 그대로

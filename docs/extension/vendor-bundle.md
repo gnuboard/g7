@@ -103,9 +103,31 @@ G7 코어와 모듈/플러그인은 PHP 의존성 관리에 Composer를 사용�
    a. EnvironmentDetector::canExecuteComposer() == true → Composer
    b. composer 불가 + vendor-bundle.zip 존재 → Bundled
    c. 둘 다 불가 → 예외 (no_vendor_strategy_available)
+5. composer 실행 실패 시 번들 전환 (방식을 고르지 않은 실행만)
+   └─ 요청 모드 auto + 전역 설정 auto + vendor-bundle.zip 존재 → Bundled 로 다시 설치
 ```
 
 **핵심 원칙**: auto 모드에서는 **composer가 우선**입니다 (개발 환경과 프로덕션 동작 일치).
+
+### 2.1.1 composer 실행 실패 시 번들 전환
+
+4-a 의 판정은 `composer --version` 의 종료 코드만 봅니다. 그 명령은 통과하지만 `composer install` 만 실패하는 서버가 있습니다 — 홈 디렉토리 환경변수 없음, 디스크·네트워크·메모리 한도 등. 판정만으로는 그런 서버를 가려낼 수 없으므로 `VendorResolver::install()` 이 실패를 받아 번들로 넘어갑니다.
+
+| 조건 | 동작 |
+|------|------|
+| 요청 모드 `auto`(업데이트가 이전 방식 composer 를 이어받은 경우 포함) + `vendor-bundle.zip` 있음 | 번들 무결성 검사 → 번들로 vendor 구성. composer 가 남긴 반쪽 vendor 는 번들 내용으로 바뀝니다 |
+| 요청 모드 `composer`(`--vendor-mode=composer`) 또는 전역 설정이 `auto` 가 아님 | 전환하지 않고 composer 실패를 그대로 알립니다 — 지정한 방식을 바꾸지 않습니다 |
+| 번들이 없거나 무결성이 맞지 않음 | composer 실패를 그대로 알립니다(번들 쪽 실패는 로그에 남습니다) |
+
+전환 결과는 `VendorInstallResult::isFallback()` 이 `true` 이고 `fallbackReason()` 이 composer 실패 사유를 돌려줍니다. 코어 업데이트는 실행 기록과 안내에, 확장은 설치·업데이트 결과의 안내 항목(`composer_install`)에 남깁니다. 확장 레코드의 `vendor_mode` 에는 `bundled` 가 아니라 `auto` 를 남깁니다(`modeToRecord()`) — 전환은 이번 실행에 한한 대처이므로, 다음 업데이트가 번들 방식을 이어받아 번들이 없는 판에서 멈추지 않게 합니다.
+
+개발자 전용 묶음(`custom/`, §10-1)도 같은 규칙입니다.
+
+### 2.1.2 composer 홈 디렉토리
+
+composer 는 홈 디렉토리(`COMPOSER_HOME`, 없으면 `HOME`·Windows 는 `APPDATA`)가 없으면 「The HOME or COMPOSER_HOME environment variable must be set」 로 끝납니다. 웹 서버 프로세스에는 그 변수가 없거나(Apache 에 PHP 를 모듈로 붙인 구성은 `HOME` 을 지웁니다) 쓸 수 없는 자리를 가리키는 일이 흔합니다.
+
+`EnvironmentDetector::buildComposerEnv()` 는 쓸 수 있는 홈이 없을 때 `storage/composer` 를 `COMPOSER_HOME`·`HOME` 으로 넣습니다. `COMPOSER_HOME` 이 이미 정해져 있거나 사용자 홈이 실제로 있고 쓸 수 있으면(터미널 실행·계정별 PHP-FPM) 그대로 둡니다 — 그 자리의 인증 정보와 캐시를 잃지 않습니다. composer 를 실행하는 새 코드는 환경을 직접 조립하지 말고 이 메서드(확장 경로는 `EnvironmentDetector::fallbackComposerHome()`)를 쓰세요.
 
 ### 2.2 실행 모드와의 연동
 
@@ -338,6 +360,8 @@ CI 통합 예시:
 | `composer_json_sha_mismatch` | composer.json 변경 후 번들 미갱신 | `vendor-bundle:build` 재빌드 |
 | `composer_not_available` | composer 모드 강제했으나 실행 불가 | --vendor-mode=auto 또는 bundled로 변경 |
 | `no_vendor_strategy_available` | composer 불가 + 번들 없음 | vendor-bundle.zip 업로드 또는 호스팅 변경 |
+| `The HOME or COMPOSER_HOME environment variable must be set` | 웹 서버 프로세스에 홈 디렉토리 환경변수가 없음 | 코어 반영됨 — `storage/composer` 를 composer 홈으로 씁니다(§2.1.2). 7.2.1 이하에서 웹 코어 업데이트가 이 문구로 멈추면 터미널에서 `php artisan core:update` 로 올립니다 |
+| 실행 기록에 「composer install 이 실패해 … 번들 vendor 로 의존성을 준비했습니다」 | auto 실행에서 composer 설치가 실패해 번들로 전환됨 (§2.1.1) | 설치는 끝났습니다. 함께 적힌 사유로 서버의 composer 를 고치면 다음부터 composer 로 진행합니다 |
 | `bundle_contains_unsafe_path` | 외부 zip 파일이 zip slip 시도 | 신뢰할 수 있는 소스에서만 다운로드 |
 | `bundle_build_promote_failed` | 빌드 산출물을 최종 경로로 원자적 교체 실패 | 디스크 공간/권한 확인 후 재빌드 (원본 번들은 promoteAtomic 으로 보존됨) |
 | 빌드가 `Generating optimized autoload files` 직후 무한 대기 (Windows) | composer autoload dump 의 async 손자 프로세스가 부모 파이프 핸들을 상속·점유 | 코어 반영됨 — stdout/stderr 를 파이프가 아닌 파일 descriptor 로 실행 (`VendorBundler::composerOutputDescriptors`). 최신 코어에서는 재발하지 않음 |

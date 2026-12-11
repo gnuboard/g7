@@ -256,6 +256,12 @@ class EnvironmentDetector
      * 현재 프로세스의 환경변수(getenv() + $_ENV)에 두 composer 전용 변수를 마지막에
      * 덮어쓰기 — 외부에서 0 으로 설정되어 있어도 강제로 1.
      *
+     * composer 는 홈 디렉토리(`COMPOSER_HOME`, 없으면 `HOME`·Windows 는 `APPDATA`)가 없으면
+     * 「The HOME or COMPOSER_HOME environment variable must be set」 로 끝난다. 웹 서버 프로세스에는
+     * 그 변수가 없거나(Apache mod_php 의 `unset HOME`) 쓸 수 없는 자리(웹 서버 계정의 홈)를
+     * 가리키는 일이 흔하므로, 쓸 수 있는 홈이 없을 때 `storage/composer` 를 넣는다. 쓸 수 있는
+     * 홈이 이미 있으면(터미널 실행·계정별 PHP-FPM) 그대로 둔다 — 그 자리의 인증 정보·캐시를 잃지 않는다.
+     *
      * @return array<string, string>
      */
     public static function buildComposerEnv(): array
@@ -267,10 +273,67 @@ class EnvironmentDetector
             $current = [];
         }
 
-        return array_merge($current, $_ENV, [
+        $env = array_merge($current, $_ENV, [
             'COMPOSER_ALLOW_SUPERUSER' => '1',
             'COMPOSER_NO_INTERACTION' => '1',
         ]);
+
+        if (! self::hasUsableComposerHome($env)) {
+            $home = self::fallbackComposerHome();
+            $env['COMPOSER_HOME'] = $home;
+            $env['HOME'] = $home;
+        }
+
+        return $env;
+    }
+
+    /**
+     * composer 가 쓸 홈 디렉토리가 없을 때 대신 쓰는 자리(`storage/composer`)를 만들어 돌려줍니다.
+     *
+     * 확장 설치 경로(`ExtensionManager::runComposerInstallAt()`)와 코어 경로(`buildComposerEnv()`)가
+     * 같은 자리를 쓰도록 한곳에서 정한다 — 한쪽만 홈을 넣던 차이가 코어 업데이트 실패의 원인이었다.
+     *
+     * @return string composer 홈으로 쓸 디렉토리 절대 경로
+     */
+    public static function fallbackComposerHome(): string
+    {
+        $home = storage_path('composer');
+        if (! is_dir($home)) {
+            @mkdir($home, 0755, true);
+        }
+
+        return $home;
+    }
+
+    /**
+     * 주어진 환경에 composer 가 쓸 수 있는 홈 디렉토리가 있는지 판정합니다.
+     *
+     * `COMPOSER_HOME` 이 정해져 있으면 운영자 설정으로 보고 그대로 믿는다. 없으면 composer 가 찾는
+     * 사용자 홈(Windows 는 `APPDATA`, 그 밖은 `HOME`)이 실제로 있고 쓸 수 있어야 한다.
+     *
+     * @param  array<string, mixed>  $env  composer 에 넘길 환경변수
+     * @return bool 쓸 수 있는 홈이 있으면 true
+     */
+    private static function hasUsableComposerHome(array $env): bool
+    {
+        if (self::nonEmptyString($env['COMPOSER_HOME'] ?? null) !== null) {
+            return true;
+        }
+
+        $userHome = self::nonEmptyString($env[PHP_OS_FAMILY === 'Windows' ? 'APPDATA' : 'HOME'] ?? null);
+
+        return $userHome !== null && @is_dir($userHome) && @is_writable($userHome);
+    }
+
+    /**
+     * 비어 있지 않은 문자열이면 그 값을, 아니면 null 을 돌려줍니다.
+     *
+     * @param  mixed  $value  환경변수 값
+     * @return string|null 비어 있지 않은 문자열 또는 null
+     */
+    private static function nonEmptyString(mixed $value): ?string
+    {
+        return is_string($value) && $value !== '' ? $value : null;
     }
 
     /**
