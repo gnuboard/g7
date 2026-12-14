@@ -8,6 +8,10 @@ use Illuminate\Support\Arr;
 class ExpressionEvaluator
 {
     /**
+     * 진단 경계 안에 들어와 있는 깊이 — 가장 바깥 진입점 하나만 예외를 잡고 진단을 남긴다.
+     */
+    private int $guardDepth = 0;
+    /**
      * 파이프 레지스트리
      */
     private PipeRegistry $pipeRegistry;
@@ -109,48 +113,158 @@ class ExpressionEvaluator
         // 단일 {{expr}} 패턴인 경우 원본 값 반환
         $trimmed = trim($expression);
         if ($this->isSingleBinding($trimmed)) {
-            $expr = trim(substr($trimmed, 2, -2));
-
-            // raw: 접두사 제거 — 남겨 두면 콜론이 식의 일부로 파싱돼 평가가 실패한다.
-            if (str_starts_with($expr, self::RAW_PREFIX)) {
-                $expr = trim(substr($expr, strlen(self::RAW_PREFIX)));
-            }
-
-            // 파이프 표현식: 원본 값을 파이프로 변환 후 반환
-            if (PipeRegistry::hasPipes($expr)) {
-                [$baseExpr, $pipes] = PipeRegistry::splitPipes($expr);
-                $value = $this->resolveToValue($baseExpr, $context);
-
-                foreach ($pipes as $pipeExpr) {
-                    $parsed = PipeRegistry::parsePipeExpression($pipeExpr);
-                    if ($this->pipeRegistry->has($parsed['name'])) {
-                        $value = $this->pipeRegistry->execute($parsed['name'], $value, $parsed['args']);
-                    }
-                }
-
-                return $value;
-            }
-
-            // 비교·논리 연산은 참/거짓 값으로 돌려준다.
-            // `resolveToValue()` 는 경로/리터럴 해석기라 `(a ?? 'text') === 'html'` 같은
-            // 비교식을 null 로 되돌린다. 그 null 이 확장 주입 props 의 기본값으로 흘러들면
-            // (예: `isHtml ?? true`) 레이아웃이 선언한 판정이 통째로 뒤집힌다.
-            if ($this->isBooleanExpression($expr)) {
-                return $this->coerceBooleanString($this->evaluate($trimmed, $context));
-            }
-
-            // 연산자/함수 호출/리터럴이 포함된 표현식은 resolveToValue로 처리
-            if (str_contains($expr, '??') || str_contains($expr, '?') || preg_match('/[\w$]+\s*\(/', $expr)
-                || str_starts_with($expr, '{') || str_contains($expr, '...')
-                || count($this->splitTopLevelPlus($expr)) > 1 || $this->hasTopLevelArithmetic($expr)) {
-                return $this->resolveToValue($expr, $context);
-            }
-
-            return $this->resolvePath($expr, $context);
+            // 식 하나의 계산 오류는 그 값(null)에만 가둔다 — 호출부(30곳 이상)마다 try 를 두지 않는다(7.2.3)
+            return $this->guard($trimmed, fn () => $this->evaluateSingleBindingRaw($trimmed, $context), null);
         }
 
         // 복합 표현식은 문자열로 반환
         return $this->evaluate($expression, $context);
+    }
+
+    /**
+     * 단일 `{{expr}}` 바인딩 하나를 원본 값으로 계산합니다 (`evaluateRaw()` 의 본체).
+     *
+     * @param  string  $trimmed  앞뒤 공백을 뗀 단일 바인딩 (`{{…}}`)
+     * @param  array  $context  데이터 컨텍스트
+     * @return mixed 원본 값
+     *
+     * @since 7.2.3
+     */
+    private function evaluateSingleBindingRaw(string $trimmed, array $context): mixed
+    {
+        $expr = trim(substr($trimmed, 2, -2));
+
+        // raw: 접두사 제거 — 남겨 두면 콜론이 식의 일부로 파싱돼 평가가 실패한다.
+        $rawExempt = false;
+        if (str_starts_with($expr, self::RAW_PREFIX)) {
+            $rawExempt = true;
+            $expr = trim(substr($expr, strlen(self::RAW_PREFIX)));
+        }
+
+        // 파이프 표현식: 원본 값을 파이프로 변환 후 반환
+        if (PipeRegistry::hasPipes($expr)) {
+            [$baseExpr, $pipes] = PipeRegistry::splitPipes($expr);
+            $value = $this->resolveToValue($baseExpr, $context);
+
+            foreach ($pipes as $pipeExpr) {
+                $parsed = PipeRegistry::parsePipeExpression($pipeExpr);
+                if ($this->pipeRegistry->has($parsed['name'])) {
+                    $value = $this->pipeRegistry->execute($parsed['name'], $value, $parsed['args']);
+                }
+            }
+
+            return $value;
+        }
+
+        // 비교·논리 연산은 값 경로의 연산자 처리로 푼다 — 비교는 참/거짓, `||`·`&&` 는 고른 피연산자의 원래 값.
+        // 종전에는 문자열 경로(`evaluate()`)로 돌린 뒤 'true'/'false' 만 bool 로 되돌려 `(목록 ?? []).length || 0` 이
+        // 글자 '3' 이 됐다(브라우저는 수 3, 7.2.3). 글자 결과의 인라인 `$t:` 토큰은 종전처럼 번역한다.
+        if ($this->isBooleanExpression($expr)) {
+            $value = $this->resolveToValue($expr, $context);
+
+            return is_string($value) && ! $rawExempt ? $this->translateInlineTokens($value, $context) : $value;
+        }
+
+        // 연산자/함수 호출/리터럴/묶음 뒤 접근/백틱 문자열이 포함된 표현식은 resolveToValue로 처리
+        if (str_contains($expr, '??') || str_contains($expr, '?') || preg_match('/[\w$]+\s*\(/', $expr)
+            || str_starts_with($expr, '{') || str_starts_with($expr, '(') || str_starts_with($expr, '[')
+            || str_starts_with($expr, '`') || str_contains($expr, '...')
+            || count($this->splitTopLevelPlus($expr)) > 1 || $this->hasTopLevelArithmetic($expr)) {
+            return $this->resolveToValue($expr, $context);
+        }
+
+        return $this->resolvePath($expr, $context);
+    }
+
+    /**
+     * 식 계산 하나를 오류 경계로 감쌉니다 — 오류는 그 값에만 가두고 진단 한 건을 남깁니다.
+     *
+     * 평가기의 공개 진입점(`evaluate()` 의 바인딩 하나, `evaluateRaw()` 의 단일 바인딩, 번역 패스)만 이 경계를 쓴다.
+     * 진입점이 안에서 다른 진입점을 부르면(예: `evaluateRaw()` → `evaluate()`) 가장 바깥 하나만 잡는다.
+     *
+     * @param  string  $expression  진단에 남길 식 원문
+     * @param  callable  $fn  계산
+     * @param  mixed  $fallback  오류일 때 돌려줄 값 (문자열 경로 `''`, 값 경로 null)
+     * @return mixed 계산 결과 또는 대체 값
+     *
+     * @since 7.2.3
+     */
+    private function guard(string $expression, callable $fn, mixed $fallback): mixed
+    {
+        if ($this->guardDepth > 0) {
+            return $fn();
+        }
+
+        $this->guardDepth++;
+        try {
+            return $fn();
+        } catch (\Throwable $e) {
+            // 진단은 평가기 밖 수집기에 남긴다 — 평가기를 모의 객체로 바꾸는 시험과 무관하게 이름표·기록이 동작한다
+            ExpressionDiagnostics::instance()->record($expression, $e);
+
+            return $fallback;
+        } finally {
+            $this->guardDepth--;
+        }
+    }
+
+    /**
+     * 진단 로그에 함께 남길 레이아웃 이름을 겁니다.
+     *
+     * @param  string|null  $name  레이아웃 이름 (없으면 null)
+     * @return void 없음
+     *
+     * @since 7.2.3
+     */
+    public function setDiagnosticLayout(?string $name): void
+    {
+        ExpressionDiagnostics::instance()->setLayout($name);
+    }
+
+    /**
+     * 계산 동안 식의 자리 이름표를 걸고, 끝나면 이전 이름표로 되돌립니다 (중첩 가능).
+     *
+     * 이름표는 편집기 봇 미리보기의 「계산하지 못한 식」 경고에 그대로 나간다 — 예: `computed.total`,
+     * `vars.site_name`, `structured_data.offers.price`, `init.page`, `data_sources.posts.params.page`.
+     *
+     * @param  string  $source  자리 이름표
+     * @param  callable  $fn  계산
+     * @return mixed 계산 결과
+     *
+     * @since 7.2.3
+     */
+    public function withSource(string $source, callable $fn): mixed
+    {
+        return ExpressionDiagnostics::instance()->withSource($source, $fn);
+    }
+
+    /**
+     * 쌓인 진단을 돌려주고 비웁니다.
+     *
+     * @return array<int, array{source: ?string, expression: string, message: string, exception_class: string}> 진단 목록
+     *
+     * @since 7.2.3
+     */
+    public function pullDiagnostics(): array
+    {
+        return ExpressionDiagnostics::instance()->pull();
+    }
+
+    /**
+     * 값을 글자 자리에 그릴 글자로 바꿉니다 — 브라우저 `DataBindingEngine.formatValue` 와 같은 규칙.
+     *
+     * null 은 빈 글자, 배열·객체는 JSON(다국어 객체는 현재 로케일 값), 그 밖은 자바스크립트 `String(값)`.
+     * 평가기 밖에서 식 결과를 글자로 내보내는 자리(매퍼·메타·데이터소스)가 PHP `(string)` 대신 쓴다 —
+     * `(string)` 은 배열에서 예외를 내고 참거짓을 `'1'`/`''` 로 바꾼다.
+     *
+     * @param  mixed  $value  값
+     * @return string 글자
+     *
+     * @since 7.2.3
+     */
+    public function stringify(mixed $value): string
+    {
+        return $this->valueToString($value);
     }
 
     /**
@@ -164,6 +278,8 @@ class ExpressionEvaluator
      */
     private function isBooleanExpression(string $expr): bool
     {
+        // 백틱 문자열 안의 `>`·`?` 를 연산자로 보지 않는다(7.2.3)
+        $expr = ExpressionScanner::mask($expr);
         $normalized = str_replace(['??', '?.'], '', $expr);
 
         if (str_contains($normalized, '=>') || str_contains($normalized, '?')) {
@@ -196,19 +312,6 @@ class ExpressionEvaluator
     }
 
     /**
-     * 평가 결과 문자열의 truthy 여부를 판정합니다.
-     *
-     * 논리 연산자(`||`, `&&`)의 단락 평가 기준입니다.
-     *
-     * @param  string  $value  평가 결과 문자열
-     * @return bool truthy 이면 true
-     */
-    private function isTruthyValue(string $value): bool
-    {
-        return $value !== '' && $value !== 'false' && $value !== '0';
-    }
-
-    /**
      * 표현식이 단일 {{expr}} 바인딩 하나로만 구성되는지 판정합니다.
      *
      * `{{a}} - {{b}}` 처럼 바인딩이 둘 이상이면 false 를 반환해야 합니다.
@@ -222,6 +325,8 @@ class ExpressionEvaluator
      */
     private function isSingleBinding(string $trimmed): bool
     {
+        // 백틱 문자열 안의 `{`·`}` 는 세지 않는다(7.2.3)
+        $trimmed = ExpressionScanner::mask($trimmed);
         $length = strlen($trimmed);
 
         if ($length < 5 || ! str_starts_with($trimmed, '{{') || ! str_ends_with($trimmed, '}}')) {
@@ -307,9 +412,9 @@ class ExpressionEvaluator
      */
     public function evaluate(string $expression, array $context, bool $dropOrphanOperators = true): string
     {
-        // $t: 번역 키 처리 (전체가 $t:로 시작하는 경우)
+        // $t: 번역 키 처리 (전체가 $t:로 시작하는 경우) — 인자 식의 계산 오류는 이 값에만 가둔다(7.2.3)
         if (str_starts_with($expression, '$t:')) {
-            return $this->resolveTranslation($expression, $context);
+            return (string) $this->guard($expression, fn () => $this->resolveTranslation($expression, $context), '');
         }
 
         // raw: 접두사(번역 면제 바인딩)를 벗기고 후처리 대상에서 제외한다.
@@ -319,8 +424,9 @@ class ExpressionEvaluator
         $rawExempt = false;
         $hasEmptyBinding = false;
 
-        // {{binding | pipe}} 패턴 치환 (파이프 표현식 지원)
-        $result = (string) preg_replace_callback('/\{\{(.+?)\}\}/', function ($matches) use ($context, &$rawExempt, &$hasEmptyBinding) {
+        // {{binding | pipe}} 패턴 치환 (파이프 표현식 지원) — 바인딩 하나의 계산 오류는 그 바인딩(빈 글자)에만 가둔다.
+        // 백틱 문자열 안의 `}}` 는 바인딩 끝이 아니다(7.2.3).
+        $result = ExpressionScanner::replaceBindings($expression, function ($matches) use ($context, &$rawExempt, &$hasEmptyBinding) {
             $expr = trim($matches[1]);
 
             if (str_starts_with($expr, self::RAW_PREFIX)) {
@@ -328,18 +434,18 @@ class ExpressionEvaluator
                 $expr = trim(substr($expr, strlen(self::RAW_PREFIX)));
             }
 
-            $value = $this->evaluateBinding($expr, $context);
+            $value = (string) $this->guard($matches[0], fn () => $this->evaluateBinding($expr, $context), '');
             if ($value === '') {
                 $hasEmptyBinding = true;
             }
 
             return $value;
-        }, $expression);
+        });
 
         // 인라인 $t:key 토큰 해석 ({{}} 외부 텍스트 내 $t:key|param=value 패턴)
         // raw: 바인딩 결과는 번역 면제 — React 와 동일하게 토큰을 그대로 둔다.
         if (! $rawExempt) {
-            $result = $this->translateInlineTokens($result, $context);
+            $result = (string) $this->guard($expression, fn () => $this->translateInlineTokens($result, $context), $result);
         }
 
         // 후처리: 빈 {{}} 치환으로 남은 고립된 연산자/부호 정리 (예: "+{{미지원식()}}" → "")
@@ -452,7 +558,8 @@ class ExpressionEvaluator
                 return $value;
             }
 
-            return $this->translateInlineTokens($value, $context);
+            // 번역 인자 식의 계산 오류는 이 값에만 가둔다 — 원문을 그대로 둔다(7.2.3)
+            return $this->guard($value, fn () => $this->translateInlineTokens($value, $context), $value);
         }
 
         if (is_array($value)) {
@@ -639,7 +746,8 @@ class ExpressionEvaluator
         $translated = __($key, $params);
 
         // 번역 키가 그대로 반환되면 빈 문자열 (SEO 페이지에서 raw key 노출 방지)
-        if ($translated === $key) {
+        // 묶음 키(`seo`)처럼 배열이 돌아와도 글자가 아니므로 같은 규칙 — 종전에는 반환형 오류(TypeError)였다(7.2.3)
+        if ($translated === $key || ! is_string($translated)) {
             return '';
         }
 
@@ -740,54 +848,26 @@ class ExpressionEvaluator
             }
         }
 
-        // 0.5. 괄호 하위 표현식 + 후속 프로퍼티 접근: (expr).property
-        // JavaScript의 (array ?? []).length 같은 패턴을 PHP에서 해석
-        // @since engine-v1.17.6
-        if (str_starts_with($expr, '(')) {
-            $depth = 0;
-            $closingPos = null;
-            for ($i = 0; $i < strlen($expr); $i++) {
-                if ($expr[$i] === '(') {
-                    $depth++;
-                } elseif ($expr[$i] === ')') {
-                    $depth--;
-                    if ($depth === 0) {
-                        $closingPos = $i;
-                        break;
-                    }
-                }
+        // 0.4. 백틱 문자열 하나: `글자 ${식} 글자` (7.2.3)
+        [$isTemplate, $templateValue] = $this->resolveTemplateLiteral($expr, $context);
+        if ($isTemplate) {
+            return $this->valueToString($templateValue);
+        }
+
+        // 0.45. 배열 리터럴 하나: [a, b] — 값 경로로 풀어 브라우저처럼 JSON 으로 그린다(7.2.3)
+        if (str_starts_with($expr, '[') && $this->findMatchingBracket($expr, 0) === strlen($expr) - 1) {
+            $literal = $this->resolveToValue($expr, $context);
+            if (is_array($literal)) {
+                return $this->valueToString($literal);
             }
-            if ($closingPos !== null && $closingPos < strlen($expr) - 1) {
-                $trailing = substr($expr, $closingPos + 1);
-                // (subexpr).prop 패턴: 후속 부분이 .으로 시작하고 단순 프로퍼티 경로
-                if (preg_match('/^\.([\w.]+)$/', $trailing, $propMatch)) {
-                    $innerExpr = substr($expr, 1, $closingPos - 1);
-                    $innerValue = $this->resolveToValue($innerExpr, $context);
-                    if ($innerValue !== null) {
-                        $current = $innerValue;
-                        foreach (explode('.', $propMatch[1]) as $seg) {
-                            if ($seg === '') {
-                                continue;
-                            }
-                            $virtual = $this->resolveVirtualProperty($current, $seg);
-                            if ($virtual !== null) {
-                                $current = $virtual;
+        }
 
-                                continue;
-                            }
-                            if (is_array($current) && array_key_exists($seg, $current)) {
-                                $current = $current[$seg];
-
-                                continue;
-                            }
-
-                            return '';
-                        }
-
-                        return $this->valueToString($current);
-                    }
-                }
-            }
+        // 0.5. 묶음 + 접근 사슬: (식).이름 · (식)?.이름 · (식)[n] · [리터럴].length · `…`.length
+        // 값 경로와 같은 메서드 하나로 푼다 — 종전에는 이 자리에만 `.이름.이름` 꼴의 사본이 있어 `[n]`·`?.` 와
+        // 값 경로가 빠졌다(@since engine-v1.17.6, 한 벌로 합침 7.2.3)
+        [$isChain, $chainValue] = $this->resolvePostfixChain($expr, $context);
+        if ($isChain) {
+            return $this->valueToString($chainValue);
         }
 
         // 1. 삼항 연산자: a ? b : c (JS 우선순위에서 ||/&& 보다 낮으므로 최우선 분리)
@@ -832,12 +912,12 @@ class ExpressionEvaluator
         // 2. 논리 OR: a || b
         // JS 시맨틱 — boolean이 아니라 "첫 truthy 피연산자"를 반환한다.
         // ({{query?.q || ''}} 같은 표현식이 값 대신 'true'가 되는 것을 방지)
+        // 참거짓은 글자가 아니라 원래 값으로 판정한다 — 글자 '0'·'false' 는 참이다(브라우저와 같음, 7.2.3)
         if (str_contains($expr, '||')) {
             $parts = $this->splitOutsideBrackets($expr, '||');
             if (count($parts) === 2) {
-                $leftVal = $this->evaluateExpression(trim($parts[0]), $context);
-                if ($this->isTruthyValue($leftVal)) {
-                    return $leftVal;
+                if ($this->isJsTruthy($this->resolveToValue(trim($parts[0]), $context))) {
+                    return $this->evaluateExpression(trim($parts[0]), $context);
                 }
 
                 return $this->evaluateExpression(trim($parts[1]), $context);
@@ -849,9 +929,8 @@ class ExpressionEvaluator
         if (str_contains($expr, '&&')) {
             $parts = $this->splitOutsideBrackets($expr, '&&');
             if (count($parts) === 2) {
-                $leftVal = $this->evaluateExpression(trim($parts[0]), $context);
-                if (! $this->isTruthyValue($leftVal)) {
-                    return $leftVal;
+                if (! $this->isJsTruthy($this->resolveToValue(trim($parts[0]), $context))) {
+                    return $this->evaluateExpression(trim($parts[0]), $context);
                 }
 
                 return $this->evaluateExpression(trim($parts[1]), $context);
@@ -897,12 +976,11 @@ class ExpressionEvaluator
             }
         }
 
-        // 5. 부정 연산자: !path
+        // 5. 부정 연산자: !path — 원래 값의 참거짓을 뒤집는다(글자 '0'·'false' 는 참, 7.2.3)
         if (str_starts_with($expr, '!') && ! str_starts_with($expr, '!=')) {
             $inner = trim(substr($expr, 1));
-            $value = $this->evaluateExpression($inner, $context);
 
-            return (! $value || $value === 'false' || $value === '0') ? 'true' : 'false';
+            return $this->isJsTruthy($this->resolveToValue($inner, $context)) ? 'false' : 'true';
         }
 
         // 6. 메서드/함수 호출 처리 ($t, $localized 등 $ 접두사 함수 포함)
@@ -915,17 +993,19 @@ class ExpressionEvaluator
                 }
             }
 
-            // 7b. 메서드 호출 + 후속 프로퍼티: expr.method(args).prop
+            // 7b. 메서드 호출 + 후속 프로퍼티: expr.method(args).prop · expr.method(args)?.prop
+            // 값 경로와 같은 조건이다 — 종전에는 `.` 으로 시작할 때만 받아 `(목록 ?? []).find(c => …)?.slug` 가
+            // 값 경로(data-if)에서는 값이 있는데 글자 경로(href)에서는 빈 글자였다(7.2.3)
             $lastParen = strrpos($expr, ')');
             if ($lastParen !== false && $lastParen < strlen($expr) - 1) {
                 $methodPart = substr($expr, 0, $lastParen + 1);
                 $propPart = substr($expr, $lastParen + 1);
 
-                if (str_starts_with($propPart, '.')) {
+                if (preg_match('/^\??\./', $propPart) === 1) {
                     $callResult = $this->evaluateCallExpression($methodPart, $context);
                     if ($callResult !== null) {
                         $current = $callResult;
-                        foreach (explode('.', str_replace('?.', '.', ltrim($propPart, '.'))) as $seg) {
+                        foreach (explode('.', str_replace('?.', '.', ltrim($propPart, '?.'))) as $seg) {
                             if ($seg === '') {
                                 continue;
                             }
@@ -991,12 +1071,14 @@ class ExpressionEvaluator
         $depth = 0;
         $quote = null;
         $len = strlen($expr);
+        // 판정은 백틱 안을 가린 사본으로, 피연산자 글자는 원문으로 모은다(7.2.3)
+        $masked = ExpressionScanner::mask($expr);
 
         for ($i = 0; $i < $len; $i++) {
-            $char = $expr[$i];
+            $char = $masked[$i];
 
             if ($quote !== null) {
-                $current .= $char;
+                $current .= $expr[$i];
                 if ($char === '\\' && $i + 1 < $len) {
                     $current .= $expr[++$i];
                 } elseif ($char === $quote) {
@@ -1032,7 +1114,7 @@ class ExpressionEvaluator
                 continue;
             }
 
-            $current .= $char;
+            $current .= $expr[$i];
         }
 
         if ($quote !== null || $depth !== 0 || trim($current) === '') {
@@ -1057,6 +1139,7 @@ class ExpressionEvaluator
     private function addOperands(array $operands, array $context): mixed
     {
         $values = [];
+        $nullValued = [];
         foreach ($operands as $operand) {
             $value = $this->plusOperandValue($operand, $context);
 
@@ -1067,28 +1150,28 @@ class ExpressionEvaluator
             }
 
             $values[] = $value;
+            // 값이 null 로 있는 키는 `'null'`, 없는 키는 `'undefined'` 로 잇는다(브라우저와 같음, 7.2.3)
+            $nullValued[] = $value === null && $this->isNullValued($operand, $context);
         }
 
         $result = array_shift($values);
-        foreach ($values as $value) {
+        $resultIsNull = array_shift($nullValued);
+        foreach ($values as $index => $value) {
             if (is_string($result) || is_string($value) || is_array($result) || is_array($value)) {
-                $result = $this->jsString($result).$this->jsString($value);
+                $result = $this->jsString($result, $resultIsNull).$this->jsString($value, $nullValued[$index]);
+                $resultIsNull = false;
 
                 continue;
             }
 
             // 없는 값(undefined)이 낀 수 더하기는 JS 에서 NaN
-            if ($result === null || $value === null) {
-                $result = NAN;
-
-                continue;
-            }
-
-            $sum = (float) $result + (float) $value;
-            $result = is_nan($sum) || $sum != (int) $sum || abs($sum) >= PHP_INT_MAX ? $sum : (int) $sum;
+            // 수 더하기 — 값이 null 로 있으면 0, 없는 값(undefined)이면 NaN(브라우저와 같음, 7.2.3)
+            $sum = (float) $this->jsNumber($result, ! $resultIsNull) + (float) $this->jsNumber($value, ! $nullValued[$index]);
+            $result = $this->normalizeNumber($sum);
+            $resultIsNull = false;
         }
 
-        return is_float($result) && is_nan($result) ? 'NaN' : $result;
+        return $result;
     }
 
     /**
@@ -1193,6 +1276,8 @@ class ExpressionEvaluator
      */
     private function topLevelIndexOf(string $expr, string $operator): ?int
     {
+        // 백틱 문자열 안의 글자는 연산자로 보지 않는다 — 가린 사본(길이 같음)에서 위치를 찾는다(7.2.3)
+        $expr = ExpressionScanner::mask($expr);
         $depth = 0;
         $quote = null;
         $len = strlen($expr);
@@ -1237,6 +1322,8 @@ class ExpressionEvaluator
      */
     private function hasTopLevelComparison(string $expr): bool
     {
+        // 백틱 문자열 안의 글자는 연산자로 보지 않는다 — 가린 사본(길이 같음)에서 위치를 찾는다(7.2.3)
+        $expr = ExpressionScanner::mask($expr);
         $depth = 0;
         $quote = null;
         $len = strlen($expr);
@@ -1337,6 +1424,8 @@ class ExpressionEvaluator
      */
     private function lastTopLevelArithmeticOperator(string $expr, array $operators): ?int
     {
+        // 백틱 문자열 안의 글자는 연산자로 보지 않는다 — 가린 사본(길이 같음)에서 위치를 찾는다(7.2.3)
+        $expr = ExpressionScanner::mask($expr);
         $depth = 0;
         $quote = null;
         $len = strlen($expr);
@@ -1410,6 +1499,8 @@ class ExpressionEvaluator
      */
     private function hasTopLevelArithmetic(string $expr): bool
     {
+        // 백틱 문자열 안의 글자는 연산자로 보지 않는다 — 가린 사본(길이 같음)에서 위치를 찾는다(7.2.3)
+        $expr = ExpressionScanner::mask($expr);
         $depth = 0;
         $quote = null;
         $len = strlen($expr);
@@ -1456,19 +1547,25 @@ class ExpressionEvaluator
     /**
      * JS 문자열 변환(`String(x)`)과 같은 결과를 돌려줍니다.
      *
+     * null 은 「없는 값」이면 `undefined`, 값이 null 로 있으면(`$isNull`) `null` 이다 — PHP 는 둘을 구분하지 못해
+     * 호출부가 `isNullValued()` 로 판정해 넘긴다. 수는 자바스크립트 표기(`jsNumberToString()`), 배열은 원소를 쉼표로 잇고
+     * (null 원소는 빈 글자) 객체는 `[object Object]`.
+     *
      * @param  mixed  $value  값
+     * @param  bool  $isNull  null 이 「값이 null 로 있음」인지 (7.2.3)
      * @return string 문자열
      */
-    private function jsString(mixed $value): string
+    private function jsString(mixed $value, bool $isNull = false): string
     {
         return match (true) {
-            $value === null => 'undefined',
-            is_float($value) && is_nan($value) => 'NaN',
+            $value === null => $isNull ? 'null' : 'undefined',
+            is_int($value) || is_float($value) => $this->jsNumberToString($value),
             is_bool($value) => $value ? 'true' : 'false',
             is_array($value) => array_is_list($value)
                 ? implode(',', array_map(fn ($item) => $item === null ? '' : $this->jsString($item), $value))
                 : '[object Object]',
-            default => $this->valueToString($value),
+            is_string($value) => $value,
+            default => '',
         };
     }
 
@@ -1663,126 +1760,23 @@ class ExpressionEvaluator
      * `?.` (optional chaining)와 `?` (삼항)을 정확히 구분하며,
      * 중첩 삼항은 우측 결합(right-associative)으로 처리합니다.
      *
+     * 조건은 원래 값의 참거짓으로 판정한다 — 글자 `'0'`·`'false'`·`'null'` 은 참이다(브라우저와 같음).
+     * 종전에는 조건을 글자로 바꿔 이 셋을 거짓으로 봐 `?open=false` 같은 주소 값에서 브라우저와 반대 가지가 나갔다(7.2.3).
+     *
      * @param  string  $expr  표현식
      * @param  array  $context  데이터 컨텍스트
      * @return string|null 평가 결과 (삼항이 아니면 null)
      */
     private function evaluateTernary(string $expr, array $context): ?string
     {
-        $len = strlen($expr);
-        $depth = 0;       // () [] 깊이
-        $inSingle = false; // 작은따옴표 문자열 내부
-        $inDouble = false; // 큰따옴표 문자열 내부
-        $questionPos = -1;
-
-        // 1단계: 최외곽 삼항 `?` 위치 찾기 (?.은 건너뜀)
-        for ($i = 0; $i < $len; $i++) {
-            $char = $expr[$i];
-
-            // 따옴표 추적
-            if ($char === "'" && ! $inDouble) {
-                $inSingle = ! $inSingle;
-
-                continue;
-            }
-            if ($char === '"' && ! $inSingle) {
-                $inDouble = ! $inDouble;
-
-                continue;
-            }
-            if ($inSingle || $inDouble) {
-                continue;
-            }
-
-            // 괄호/브래킷 깊이 추적
-            if ($char === '(' || $char === '[') {
-                $depth++;
-
-                continue;
-            }
-            if ($char === ')' || $char === ']') {
-                $depth--;
-
-                continue;
-            }
-
-            // depth === 0일 때만 삼항 `?` 검사
-            if ($depth === 0 && $char === '?') {
-                // `?.` (optional chaining)이면 건너뛰기
-                if ($i + 1 < $len && $expr[$i + 1] === '.') {
-                    $i++; // `.` 건너뛰기
-
-                    continue;
-                }
-                // `??` (null coalescing)이면 건너뛰기
-                if ($i + 1 < $len && $expr[$i + 1] === '?') {
-                    $i++; // 두 번째 `?` 건너뛰기
-
-                    continue;
-                }
-                $questionPos = $i;
-                break;
-            }
+        $parts = $this->splitTernary($expr);
+        if ($parts === null) {
+            return null;
         }
 
-        if ($questionPos < 0) {
-            return null; // 삼항 아님
-        }
+        [$condition, $trueExpr, $falseExpr] = $parts;
 
-        // 2단계: `?` 이후에서 매칭되는 `:` 찾기
-        $depth = 0;
-        $inSingle = false;
-        $inDouble = false;
-        $colonPos = -1;
-
-        for ($i = $questionPos + 1; $i < $len; $i++) {
-            $char = $expr[$i];
-
-            if ($char === "'" && ! $inDouble) {
-                $inSingle = ! $inSingle;
-
-                continue;
-            }
-            if ($char === '"' && ! $inSingle) {
-                $inDouble = ! $inDouble;
-
-                continue;
-            }
-            if ($inSingle || $inDouble) {
-                continue;
-            }
-
-            if ($char === '(' || $char === '[') {
-                $depth++;
-
-                continue;
-            }
-            if ($char === ')' || $char === ']') {
-                $depth--;
-
-                continue;
-            }
-
-            // depth === 0이고 삼항의 `:` (`::`가 아닌)
-            if ($depth === 0 && $char === ':') {
-                $colonPos = $i;
-                break;
-            }
-        }
-
-        if ($colonPos < 0) {
-            return null; // `:` 없음 → 삼항 아님
-        }
-
-        // 3단계: 조건 / true 분기 / false 분기 분리 후 평가
-        $condition = trim(substr($expr, 0, $questionPos));
-        $trueExpr = trim(substr($expr, $questionPos + 1, $colonPos - $questionPos - 1));
-        $falseExpr = trim(substr($expr, $colonPos + 1)); // 우측 결합: 나머지 전체가 false 분기
-
-        $condResult = $this->evaluateExpression($condition, $context);
-        $isTruthy = $condResult !== '' && $condResult !== 'false' && $condResult !== '0' && $condResult !== 'null';
-
-        return $isTruthy
+        return $this->isJsTruthy($this->resolveToValue($condition, $context))
             ? $this->evaluateExpression($trueExpr, $context)
             : $this->evaluateExpression($falseExpr, $context);
     }
@@ -1791,7 +1785,7 @@ class ExpressionEvaluator
      * 삼항 연산자를 평가하여 원본 값(raw)을 반환합니다.
      *
      * resolveToValue()에서 호출되며, 결과를 [value] 배열로 래핑하여
-     * null 결과와 "삼항이 아님"을 구분합니다.
+     * null 결과와 "삼항이 아님"을 구분합니다. 조건 판정은 `evaluateTernary()` 와 같다.
      *
      * @param  string  $expr  표현식
      * @param  array  $context  데이터 컨텍스트
@@ -1799,14 +1793,39 @@ class ExpressionEvaluator
      */
     private function evaluateTernaryRaw(string $expr, array $context): ?array
     {
-        $len = strlen($expr);
+        $parts = $this->splitTernary($expr);
+        if ($parts === null) {
+            return null;
+        }
+
+        [$condition, $trueExpr, $falseExpr] = $parts;
+
+        return [$this->resolveToValue($this->isJsTruthy($this->resolveToValue($condition, $context)) ? $trueExpr : $falseExpr, $context)];
+    }
+
+    /**
+     * 식을 최상위 삼항(`조건 ? 참 : 거짓`)으로 나눕니다 — 두 삼항 평가기가 함께 쓰는 정본.
+     *
+     * 따옴표·괄호·대괄호·백틱 문자열 안의 `?`·`:` 는 보지 않는다. `?.`·`??` 는 삼항이 아니다. 거짓 가지는 나머지 전부라
+     * 중첩 삼항이 오른쪽으로 묶인다. 종전에는 같은 훑기가 두 메서드에 사본으로 있었다(7.2.3 한 벌로 합침).
+     *
+     * @param  string  $expr  표현식
+     * @return array{0: string, 1: string, 2: string}|null [조건, 참 가지, 거짓 가지] 또는 삼항이 아니면 null
+     *
+     * @since 7.2.3
+     */
+    private function splitTernary(string $expr): ?array
+    {
+        $masked = ExpressionScanner::mask($expr);
+        $len = strlen($masked);
         $depth = 0;
         $inSingle = false;
         $inDouble = false;
         $questionPos = -1;
 
         for ($i = 0; $i < $len; $i++) {
-            $char = $expr[$i];
+            $char = $masked[$i];
+
             if ($char === "'" && ! $inDouble) {
                 $inSingle = ! $inSingle;
 
@@ -1820,6 +1839,7 @@ class ExpressionEvaluator
             if ($inSingle || $inDouble) {
                 continue;
             }
+
             if ($char === '(' || $char === '[') {
                 $depth++;
 
@@ -1830,8 +1850,10 @@ class ExpressionEvaluator
 
                 continue;
             }
+
             if ($depth === 0 && $char === '?') {
-                if ($i + 1 < $len && ($expr[$i + 1] === '.' || $expr[$i + 1] === '?')) {
+                // `?.` (optional chaining)·`??` (null coalescing)은 삼항이 아니다
+                if ($i + 1 < $len && ($masked[$i + 1] === '.' || $masked[$i + 1] === '?')) {
                     $i++;
 
                     continue;
@@ -1851,7 +1873,8 @@ class ExpressionEvaluator
         $colonPos = -1;
 
         for ($i = $questionPos + 1; $i < $len; $i++) {
-            $char = $expr[$i];
+            $char = $masked[$i];
+
             if ($char === "'" && ! $inDouble) {
                 $inSingle = ! $inSingle;
 
@@ -1865,6 +1888,7 @@ class ExpressionEvaluator
             if ($inSingle || $inDouble) {
                 continue;
             }
+
             if ($char === '(' || $char === '[') {
                 $depth++;
 
@@ -1875,6 +1899,7 @@ class ExpressionEvaluator
 
                 continue;
             }
+
             if ($depth === 0 && $char === ':') {
                 $colonPos = $i;
                 break;
@@ -1885,14 +1910,11 @@ class ExpressionEvaluator
             return null;
         }
 
-        $condition = trim(substr($expr, 0, $questionPos));
-        $trueExpr = trim(substr($expr, $questionPos + 1, $colonPos - $questionPos - 1));
-        $falseExpr = trim(substr($expr, $colonPos + 1));
-
-        $condResult = $this->evaluateExpression($condition, $context);
-        $isTruthy = $condResult !== '' && $condResult !== 'false' && $condResult !== '0' && $condResult !== 'null';
-
-        return [$this->resolveToValue($isTruthy ? $trueExpr : $falseExpr, $context)];
+        return [
+            trim(substr($expr, 0, $questionPos)),
+            trim(substr($expr, $questionPos + 1, $colonPos - $questionPos - 1)),
+            trim(substr($expr, $colonPos + 1)),
+        ];
     }
 
     /**
@@ -1906,17 +1928,19 @@ class ExpressionEvaluator
      */
     private function splitOutsideBrackets(string $expr, string $delimiter): array
     {
+        // 백틱 문자열 안의 구분자는 보지 않는다 — 가린 사본에서 위치를 찾고 원문에서 자른다(7.2.3)
+        $masked = ExpressionScanner::mask($expr);
         $depth = 0;
         $len = strlen($expr);
         $delimLen = strlen($delimiter);
 
         for ($i = 0; $i <= $len - $delimLen; $i++) {
-            $char = $expr[$i];
+            $char = $masked[$i];
             if ($char === '[' || $char === '(') {
                 $depth++;
             } elseif ($char === ']' || $char === ')') {
                 $depth--;
-            } elseif ($depth === 0 && substr($expr, $i, $delimLen) === $delimiter) {
+            } elseif ($depth === 0 && substr($masked, $i, $delimLen) === $delimiter) {
                 return [
                     substr($expr, 0, $i),
                     substr($expr, $i + $delimLen),
@@ -1937,7 +1961,8 @@ class ExpressionEvaluator
     private function resolvePath(string $path, array $context): mixed
     {
         // optional chaining (?.) → dot notation으로 변환
-        $normalizedPath = str_replace('?.', '.', $path);
+        // `?.[n]` 을 먼저 `[n]` 으로 바꾼다 — 종전에는 `a?.[0]?.b` 가 `a..0.b` 가 되어 null 이었다(7.2.3)
+        $normalizedPath = str_replace(['?.[', '?.'], ['[', '.'], $path);
 
         // 동적 브래킷 접근자 감지: path.[expr].rest (단순 숫자 인덱스 제외)
         if (preg_match('/\[(?!\d+\])/', $normalizedPath)) {
@@ -2039,7 +2064,8 @@ class ExpressionEvaluator
 
         if (is_string($value)) {
             return match ($property) {
-                'length' => mb_strlen($value),
+                // 자바스크립트처럼 UTF-16 단위로 센다 — 이모지 하나는 2(7.2.3)
+                'length' => $this->utf16Length($value),
                 default => null,
             };
         }
@@ -2167,7 +2193,7 @@ class ExpressionEvaluator
             $parts = array_map('trim', explode('??', $expr, 2));
             $value = $this->resolvePath($parts[0], $context);
             if ($value !== null && $value !== '') {
-                return (string) $value;
+                return $this->jsString($value);
             }
 
             // fallback (따옴표 제거)
@@ -2177,7 +2203,8 @@ class ExpressionEvaluator
         // 경로 참조
         $value = $this->resolvePath($expr, $context);
 
-        return $value !== null ? (string) $value : null;
+        // 키는 자바스크립트 글자 변환 — PHP (string) 은 배열 키에서 예외를 냈다(7.2.3)
+        return $value !== null ? $this->jsString($value) : null;
     }
 
     // ====================================================================
@@ -2208,6 +2235,12 @@ class ExpressionEvaluator
             return isset($m[2]) ? $m[2] : $m[1];
         }
 
+        // 백틱 문자열 하나: `글자 ${식} 글자` (7.2.3)
+        [$isTemplate, $templateValue] = $this->resolveTemplateLiteral($expr, $context);
+        if ($isTemplate) {
+            return $templateValue;
+        }
+
         // 숫자 리터럴
         if (is_numeric($expr)) {
             return $expr + 0;
@@ -2228,7 +2261,8 @@ class ExpressionEvaluator
         }
 
         // 배열 리터럴: ['a','b','c'] 또는 [...arr, item] → PHP 배열
-        if (str_starts_with($expr, '[') && str_ends_with($expr, ']')) {
+        // 여는 `[` 의 짝이 식 끝일 때만 — `[1,2][1]` 은 리터럴 뒤 접근이다(7.2.3)
+        if (str_starts_with($expr, '[') && str_ends_with($expr, ']') && $this->findMatchingBracket($expr, 0) === strlen($expr) - 1) {
             $parsed = $this->parseArrayLiteral($expr, $context);
             if ($parsed !== null) {
                 return $parsed;
@@ -2292,6 +2326,13 @@ class ExpressionEvaluator
             return $operatorResult[0];
         }
 
+        // 묶음 + 접근 사슬: (식).length · (식)?.이름 · (식)[n] · [1,2].length · `…`.length (7.2.3)
+        // 종전에는 이 분기가 없어 `(목록 ?? []).length` 가 null 이 됐다(공개 #168)
+        [$isChain, $chainValue] = $this->resolvePostfixChain($expr, $context);
+        if ($isChain) {
+            return $chainValue;
+        }
+
         // 메서드/함수 호출 ($t, $localized 등 $ 접두사 함수 포함)
         if (preg_match('/[\w$]+\s*\(/', $expr)) {
             if (str_ends_with($expr, ')')) {
@@ -2340,6 +2381,381 @@ class ExpressionEvaluator
 
         // 경로 해석 (raw 값 반환)
         return $this->resolvePath($expr, $context);
+    }
+
+    /**
+     * 「머리 + 접근 사슬」 꼴의 식을 원래 값으로 풉니다 — 값 경로·문자열 경로가 함께 쓰는 정본.
+     *
+     * 머리: `( … )` 괄호 묶음, `[ … ]` 배열 리터럴, `` `…` `` 백틱 문자열. 접근 사슬: `.이름`·`?.이름`·`[식]`·`?.[식]` 이
+     * 하나 이상. 사슬에 메서드 호출(`(`)이 있으면 처리하지 않는다 — 메서드 호출은 `evaluateCallExpression()` 이 맡고, 그쪽이
+     * 객체 식을 `resolveToValue()` 로 풀 때 이 메서드가 다시 불린다.
+     *
+     * 마디마다 현재 값이 null 이면 null 로 끝낸다(`?.` 가 아니어도 — 브라우저는 TypeError 지만 봇 화면은 빈 값으로 둔다).
+     * 이름은 배열 키를 먼저, 없으면 가상 프로퍼티(`length`)를 본다. `[식]` 은 키를 풀어 배열 키 또는 글자의 n번째 글자.
+     *
+     * @param  string  $expr  표현식 (앞뒤 공백 제거됨)
+     * @param  array  $context  데이터 컨텍스트
+     * @return array{0: bool, 1: mixed} [처리함, 값]
+     *
+     * @since 7.2.3
+     */
+    private function resolvePostfixChain(string $expr, array $context): array
+    {
+        $first = $expr[0] ?? '';
+        if ($first !== '(' && $first !== '[' && $first !== '`') {
+            return [false, null];
+        }
+
+        $headEnd = $first === '`'
+            ? ExpressionScanner::templateEnd($expr, 0)
+            : $this->findMatchingBracket($expr, 0);
+        if ($headEnd === null || $headEnd === false || $headEnd >= strlen($expr) - 1) {
+            return [false, null];
+        }
+
+        // 사슬을 마디로 나눈다 — 사슬 밖의 글자(연산자·메서드 호출)가 하나라도 있으면 이 꼴이 아니다
+        $steps = [];
+        $len = strlen($expr);
+        $i = $headEnd + 1;
+        while ($i < $len) {
+            if (ctype_space($expr[$i])) {
+                $i++;
+
+                continue;
+            }
+
+            if (substr($expr, $i, 2) === '?.') {
+                $i += 2;
+            } elseif ($expr[$i] === '.') {
+                $i++;
+            } elseif ($expr[$i] !== '[') {
+                return [false, null];
+            }
+
+            if (($expr[$i] ?? '') === '[') {
+                $close = $this->findMatchingBracket($expr, $i);
+                if ($close === false) {
+                    return [false, null];
+                }
+                $steps[] = ['bracket', trim(substr($expr, $i + 1, $close - $i - 1))];
+                $i = $close + 1;
+
+                continue;
+            }
+
+            if (! preg_match('/\G[A-Za-z_$][\w$]*/', $expr, $m, 0, $i)) {
+                return [false, null];
+            }
+            $i += strlen($m[0]);
+
+            // 이름 바로 뒤가 `(` 면 메서드 호출 — 이 꼴이 아니다
+            $next = ltrim(substr($expr, $i));
+            if (str_starts_with($next, '(')) {
+                return [false, null];
+            }
+
+            $steps[] = ['name', $m[0]];
+        }
+
+        if ($steps === []) {
+            return [false, null];
+        }
+
+        $head = substr($expr, 0, $headEnd + 1);
+        $current = $this->resolveToValue($first === '(' ? substr($head, 1, -1) : $head, $context);
+
+        foreach ($steps as [$kind, $key]) {
+            if ($current === null) {
+                return [true, null];
+            }
+
+            if ($kind === 'bracket') {
+                $key = $this->jsString($this->resolveToValue($key, $context), true);
+            }
+
+            $current = $this->memberOf($current, $key);
+        }
+
+        return [true, $current];
+    }
+
+    /**
+     * 값의 멤버 하나를 읽습니다 — 배열 키, 가상 프로퍼티(`length`), 글자의 n번째 글자.
+     *
+     * @param  mixed  $value  부모 값
+     * @param  string  $key  멤버 이름 또는 키
+     * @return mixed 멤버 값 (없으면 null)
+     *
+     * @since 7.2.3
+     */
+    private function memberOf(mixed $value, string $key): mixed
+    {
+        if (is_array($value)) {
+            if (array_key_exists($key, $value)) {
+                return $value[$key];
+            }
+
+            return $this->resolveVirtualProperty($value, $key);
+        }
+
+        if (is_string($value)) {
+            if (preg_match('/^\d+$/', $key) === 1) {
+                $char = mb_substr($value, (int) $key, 1);
+
+                return $char === '' ? null : $char;
+            }
+
+            return $this->resolveVirtualProperty($value, $key);
+        }
+
+        return null;
+    }
+
+    /**
+     * 식 전체가 백틱 문자열 하나일 때 그 글자를 만듭니다.
+     *
+     * 안을 왼쪽부터 훑어 글자 조각과 `${식}` 을 나눈다. 이스케이프 `` \` ``·`\$`·`\\`·`\n`·`\t` 를 풀고, 식 조각은
+     * 원래 값으로 풀어 자바스크립트 글자 변환으로 잇는다(`${없는값}` 은 `undefined`, `${null}` 은 `null`, 배열은 쉼표로 이음).
+     * 안쪽 식에 다시 백틱 문자열이 와도 된다. 닫히지 않은 백틱은 처리한 것으로 보고 빈 값(null)을 돌려준다(예외 없음).
+     *
+     * @param  string  $expr  표현식 (앞뒤 공백 제거됨)
+     * @param  array  $context  데이터 컨텍스트
+     * @return array{0: bool, 1: string|null} [처리함, 글자]
+     *
+     * @since 7.2.3
+     */
+    private function resolveTemplateLiteral(string $expr, array $context): array
+    {
+        if (($expr[0] ?? '') !== '`') {
+            return [false, null];
+        }
+
+        $end = ExpressionScanner::templateEnd($expr, 0);
+        if ($end === null) {
+            // 닫히지 않은 백틱 — 브라우저는 구문 오류다. 봇 화면은 그 값만 비운다
+            return [true, null];
+        }
+        if ($end !== strlen($expr) - 1) {
+            return [false, null];
+        }
+
+        $out = '';
+        for ($i = 1; $i < $end; $i++) {
+            $char = $expr[$i];
+
+            if ($char === '\\') {
+                $next = $expr[++$i] ?? '';
+                $out .= match ($next) {
+                    'n' => "\n",
+                    't' => "\t",
+                    'r' => "\r",
+                    default => $next,
+                };
+
+                continue;
+            }
+
+            if ($char === '$' && ($expr[$i + 1] ?? '') === '{') {
+                $close = ExpressionScanner::placeholderEnd($expr, $i + 1);
+                if ($close === null || $close > $end) {
+                    return [true, null];
+                }
+                $inner = trim(substr($expr, $i + 2, $close - $i - 2));
+                $out .= $this->jsString($this->resolveToValue($inner, $context), $this->isNullValued($inner, $context));
+                $i = $close;
+
+                continue;
+            }
+
+            $out .= $char;
+        }
+
+        return [true, $out];
+    }
+
+    /**
+     * 식의 값이 「null」(값이 null 로 있음)인지 판정합니다 — 「없음」(undefined)과 가르기 위해서다.
+     *
+     * PHP 는 null 과 undefined 를 구분하지 못한다. 글자 변환(`String`·`+`·백틱)과 수 변환(`Number`)에서만 둘이 다르므로
+     * 그 자리에서 이 판정을 쓴다: `null` 리터럴이거나, 컨텍스트에 키가 있고 값이 null 인 단순 경로면 null 이다.
+     *
+     * @param  string  $expr  식
+     * @param  array  $context  데이터 컨텍스트
+     * @return bool 값이 null 로 있으면 true (없는 값이면 false)
+     *
+     * @since 7.2.3
+     */
+    private function isNullValued(string $expr, array $context): bool
+    {
+        $expr = trim($expr);
+        if ($expr === 'null') {
+            return true;
+        }
+        if ($expr === 'undefined' || ! $this->isPlainPath($expr)) {
+            return false;
+        }
+
+        $normalized = preg_replace('/\[(\d+)\]/', '.$1', str_replace(['?.[', '?.'], ['[', '.'], $expr));
+        $normalized = preg_replace('/\[[\'"]([^\'"]*)[\'"]\]/', '.$1', (string) $normalized);
+
+        $current = $context;
+        foreach (explode('.', (string) $normalized) as $segment) {
+            if (! is_array($current) || ! array_key_exists($segment, $current)) {
+                return false;
+            }
+            $current = $current[$segment];
+        }
+
+        return $current === null;
+    }
+
+    /**
+     * 자바스크립트 수 변환(`Number(x)`)과 같은 값을 돌려줍니다.
+     *
+     * 수는 그대로, 참거짓은 1·0, null 은 0(없는 값이면 NaN), 글자는 앞뒤 공백을 떼고 빈 글자면 0 · 10진·지수·`0x`·`0b`·`0o`·
+     * `Infinity` 를 읽고 그 밖은 NaN, 배열은 글자로 바꾼 뒤 같은 규칙(원소 0개 0 · 1개면 그 원소), 객체는 NaN.
+     *
+     * @param  mixed  $value  값
+     * @param  bool  $missing  null 이 「없는 값」(undefined)인지
+     * @return int|float 수 (NaN·Infinity 는 float)
+     *
+     * @since 7.2.3
+     */
+    private function jsNumber(mixed $value, bool $missing = false): int|float
+    {
+        if (is_int($value) || is_float($value)) {
+            return $value;
+        }
+        if (is_bool($value)) {
+            return $value ? 1 : 0;
+        }
+        if ($value === null) {
+            return $missing ? NAN : 0;
+        }
+        if (is_array($value)) {
+            return array_is_list($value) ? $this->jsNumber($this->jsString($value)) : NAN;
+        }
+        if (! is_string($value)) {
+            return NAN;
+        }
+
+        $text = (string) preg_replace('/^[\s\x{00A0}\x{FEFF}]+|[\s\x{00A0}\x{FEFF}]+$/u', '', $value);
+        if ($text === '') {
+            return 0;
+        }
+        if (preg_match('/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/', $text) === 1) {
+            return $this->normalizeNumber((float) $text);
+        }
+        if (preg_match('/^([+-]?)Infinity$/', $text, $m) === 1) {
+            return $m[1] === '-' ? -INF : INF;
+        }
+        if (preg_match('/^0([xXbBoO])([0-9a-fA-F]+)$/', $text, $m) === 1) {
+            $base = match (strtolower($m[1])) {
+                'x' => 16,
+                'b' => 2,
+                default => 8,
+            };
+            $digits = strtolower($m[2]);
+            if (strspn($digits, substr('0123456789abcdef', 0, $base)) !== strlen($digits)) {
+                return NAN;
+            }
+
+            return $this->normalizeNumber((float) base_convert($digits, $base, 10));
+        }
+
+        return NAN;
+    }
+
+    /**
+     * 정수 값인 float 을 int 로 돌려줍니다 (PHP 정수 범위 안일 때만).
+     *
+     * @param  float  $value  수
+     * @return int|float 정수 값이면 int
+     *
+     * @since 7.2.3
+     */
+    private function normalizeNumber(float $value): int|float
+    {
+        if (is_finite($value) && $value == floor($value) && abs($value) < 9007199254740992) {
+            return (int) $value;
+        }
+
+        return $value;
+    }
+
+    /**
+     * 수를 자바스크립트 `String(수)` 와 같은 글자로 바꿉니다.
+     *
+     * 정수 값은 소수점 없이, 그 밖은 가장 짧은 왕복 표기(`0.1 + 0.2` → `0.30000000000000004`), 지수 표기는 10^21 이상과
+     * 10^-7 미만에서만(`1e+21`·`1.5e-7`). NaN 은 `NaN`, 무한은 `Infinity`. PHP `(string)` 은 정밀도 14 자리로 잘라
+     * `0.3`·`1.0E+21` 이 된다.
+     *
+     * @param  int|float  $value  수
+     * @return string 글자
+     *
+     * @since 7.2.3
+     */
+    private function jsNumberToString(int|float $value): string
+    {
+        if (is_int($value)) {
+            return (string) $value;
+        }
+        if (is_nan($value)) {
+            return 'NaN';
+        }
+        if (is_infinite($value)) {
+            return $value > 0 ? 'Infinity' : '-Infinity';
+        }
+        if ($value == 0.0) {
+            return '0';
+        }
+
+        $sign = $value < 0 ? '-' : '';
+        // 가장 짧은 왕복 표기(serialize_precision=-1)를 자릿수와 10의 지수로 나눈다
+        // 값 = 0.digits × 10^n 꼴로 맞춘다 (digits 는 앞뒤 0 을 뗀 유효 숫자)
+        $repr = strtolower(var_export(abs($value), true));
+        [$mantissa, $exponent] = array_pad(explode('e', $repr), 2, '0');
+        [$intPart, $fracPart] = array_pad(explode('.', $mantissa), 2, '');
+        $significant = ltrim($intPart.$fracPart, '0');
+        $n = strlen($significant) + (int) $exponent - strlen($fracPart);
+        $digits = rtrim($significant, '0');
+        if ($digits === '') {
+            return '0';
+        }
+
+        $k = strlen($digits);
+
+        if ($k <= $n && $n <= 21) {
+            return $sign.$digits.str_repeat('0', $n - $k);
+        }
+        if (0 < $n && $n <= 21) {
+            return $sign.substr($digits, 0, $n).'.'.substr($digits, $n);
+        }
+        if (-6 < $n && $n <= 0) {
+            return $sign.'0.'.str_repeat('0', -$n).$digits;
+        }
+
+        $e = $n - 1;
+        $mant = $k === 1 ? $digits : $digits[0].'.'.substr($digits, 1);
+
+        return $sign.$mant.'e'.($e >= 0 ? '+' : '-').abs($e);
+    }
+
+    /**
+     * 글자의 길이를 자바스크립트처럼 UTF-16 단위로 셉니다 (`'😀'.length` = 2).
+     *
+     * @param  string  $value  글자
+     * @return int 길이
+     *
+     * @since 7.2.3
+     */
+    private function utf16Length(string $value): int
+    {
+        if ($value === '' || preg_match('/[\x{10000}-\x{10FFFF}]/u', $value) !== 1) {
+            return mb_strlen($value);
+        }
+
+        return intdiv(strlen((string) mb_convert_encoding($value, 'UTF-16LE', 'UTF-8')), 2);
     }
 
     /**
@@ -2413,14 +2829,12 @@ class ExpressionEvaluator
                 continue;
             }
 
-            // context 있으면 표현식으로 평가 시도
+            // context 있으면 표현식으로 평가 — 값이 없는 원소(null)도 자리를 지킨다. 브라우저의 [flag, nul, 1] 은
+            // 원소 3개다. 종전에는 null 원소 하나 때문에 리터럴 전체를 버렸다(7.2.3)
             if ($context !== null) {
-                $resolved = $this->resolveToValue($element, $context);
-                if ($resolved !== null) {
-                    $result[] = $resolved;
+                $result[] = $this->resolveToValue($element, $context);
 
-                    continue;
-                }
+                continue;
             }
 
             // 리터럴이 아닌 요소가 있고 context도 없으면 배열 리터럴로 취급하지 않음
@@ -2482,7 +2896,8 @@ class ExpressionEvaluator
                             continue;
                         }
                         $value = $this->resolveObjectPropertyValue($valueExpr, $context);
-                        $result[(string) $key] = $value;
+                        // 계산 키는 자바스크립트 글자 변환(7.2.3)
+                        $result[$this->jsString($key)] = $value;
 
                         continue;
                     }
@@ -2574,6 +2989,8 @@ class ExpressionEvaluator
      */
     private function findColonInEntry(string $entry): int|false
     {
+        // 백틱 문자열 안의 괄호·콜론은 세지 않는다(7.2.3)
+        $entry = ExpressionScanner::mask($entry);
         $depth = 0;
         $inQuote = null;
 
@@ -2618,6 +3035,8 @@ class ExpressionEvaluator
      */
     private function findMatchingBracket(string $str, int $openPos): int|false
     {
+        // 백틱 문자열 안의 괄호·콜론은 세지 않는다(7.2.3)
+        $str = ExpressionScanner::mask($str);
         $open = $str[$openPos];
         $close = match ($open) {
             '[' => ']',
@@ -2704,13 +3123,14 @@ class ExpressionEvaluator
             return null;
         }
 
-        // 매칭되는 ( 찾기
+        // 매칭되는 ( 찾기 — 백틱 문자열 안의 괄호는 세지 않는다(7.2.3)
+        $masked = ExpressionScanner::mask($expr);
         $depth = 0;
         $openPos = -1;
         for ($i = $len - 1; $i >= 0; $i--) {
-            if ($expr[$i] === ')') {
+            if ($masked[$i] === ')') {
                 $depth++;
-            } elseif ($expr[$i] === '(') {
+            } elseif ($masked[$i] === '(') {
                 $depth--;
                 if ($depth === 0) {
                     $openPos = $i;
@@ -2765,12 +3185,14 @@ class ExpressionEvaluator
         $current = '';
         $depth = 0;
         $inQuote = null;
+        // 백틱 문자열 안의 쉼표·괄호는 인자 구분으로 보지 않는다 — 판정은 가린 사본, 글자는 원문(7.2.3)
+        $masked = ExpressionScanner::mask($argsStr);
 
         for ($i = 0; $i < strlen($argsStr); $i++) {
-            $char = $argsStr[$i];
+            $char = $masked[$i];
 
             if ($inQuote !== null) {
-                $current .= $char;
+                $current .= $argsStr[$i];
                 if ($char === $inQuote && ($i === 0 || $argsStr[$i - 1] !== '\\')) {
                     $inQuote = null;
                 }
@@ -2799,7 +3221,7 @@ class ExpressionEvaluator
                 continue;
             }
 
-            $current .= $char;
+            $current .= $argsStr[$i];
         }
 
         if (trim($current) !== '') {
@@ -2840,7 +3262,9 @@ class ExpressionEvaluator
                 'max' => ($numbers = array_values(array_filter($resolvedArgs, 'is_numeric'))) === [] || count($numbers) !== count($resolvedArgs) ? null : (count($numbers) === 1 ? $numbers[0] + 0 : max(...$numbers)),
                 'floor' => is_numeric($resolvedArgs[0] ?? null) ? (int) floor((float) $resolvedArgs[0]) : null,
                 'ceil' => is_numeric($resolvedArgs[0] ?? null) ? (int) ceil((float) $resolvedArgs[0]) : null,
-                'round' => is_numeric($resolvedArgs[0] ?? null) ? round((float) $resolvedArgs[0], (int) ($resolvedArgs[1] ?? 0)) : null,
+                // 자바스크립트 Math.round 는 .5 를 늘 위로(음수도 0 쪽으로) 올리고 인자를 하나만 받는다 — PHP round 는
+                // 음수 .5 를 0 에서 멀어지게 돌려 -2.5 가 -3 이었다(7.2.3)
+                'round' => is_numeric($resolvedArgs[0] ?? null) ? $this->normalizeNumber(floor((float) $resolvedArgs[0] + 0.5)) : null,
                 'abs' => is_numeric($resolvedArgs[0] ?? null) ? abs($resolvedArgs[0]) : null,
                 'random' => mt_rand() / mt_getrandmax(),
                 default => null,
@@ -2855,11 +3279,12 @@ class ExpressionEvaluator
                 'parse' => is_string($resolvedArgs[0] ?? null) ? json_decode($resolvedArgs[0], true) : null,
                 default => null,
             },
+            // Number.isNaN·isFinite 는 형 변환을 하지 않는다 — 수가 아닌 인자는 늘 거짓(전역 isNaN·isFinite 와 다름, 7.2.3)
             'Number' => match ($method) {
-                'isNaN' => ! is_numeric($resolvedArgs[0] ?? null),
-                'isFinite' => is_numeric($resolvedArgs[0] ?? null) && is_finite((float) $resolvedArgs[0]),
-                'parseInt' => is_numeric($resolvedArgs[0] ?? null) ? (int) $resolvedArgs[0] : null,
-                'parseFloat' => is_numeric($resolvedArgs[0] ?? null) ? (float) $resolvedArgs[0] : null,
+                'isNaN' => is_float($resolvedArgs[0] ?? null) && is_nan($resolvedArgs[0]),
+                'isFinite' => is_int($resolvedArgs[0] ?? null) || (is_float($resolvedArgs[0] ?? null) && is_finite($resolvedArgs[0])),
+                'parseInt' => $this->jsParseInt($this->jsString($resolvedArgs[0] ?? null), $resolvedArgs[1] ?? null),
+                'parseFloat' => $this->jsParseFloat($this->jsString($resolvedArgs[0] ?? null)),
                 default => null,
             },
             default => null,
@@ -2895,26 +3320,115 @@ class ExpressionEvaluator
     private function evaluateGlobalFunction(string $function, string $argsStr, array $context): mixed
     {
         $args = $this->splitArgs($argsStr);
-        $value = ! empty($args) ? $this->resolveToValue($args[0], $context) : null;
+        $hasArg = ! empty($args);
+        $value = $hasArg ? $this->resolveToValue($args[0], $context) : null;
+        // 첫 인자가 null 일 때 「값이 null 로 있음」인지 「없음」인지 — 글자·수 변환에서만 결과가 다르다
+        $isNull = $hasArg && $value === null && $this->isNullValued($args[0], $context);
+        $missing = $value === null && ! $isNull;
 
+        // 형 변환은 자바스크립트 규칙 한 벌(jsString·jsNumber·isJsTruthy)만 쓴다 — 종전에는 PHP 관례로
+        // String(배열)이 예외, String(true)가 '1', Number('12px')가 0, Boolean('0')이 거짓이었다(공개 #168, 7.2.3)
         return match ($function) {
-            'Number' => is_numeric($value) ? $value + 0 : (is_bool($value) ? ($value ? 1 : 0) : 0),
-            'String' => $value !== null ? (string) $value : '',
-            'Boolean' => ! empty($value) && $value !== 'false' && $value !== '0',
-            'parseInt' => is_numeric($value) ? (int) $value : null,
-            'parseFloat' => is_numeric($value) ? (float) $value : null,
-            'isNaN' => ! is_numeric($value),
-            'isFinite' => is_numeric($value) && is_finite((float) $value),
+            'Number' => $hasArg ? $this->jsNumber($value, $missing) : 0,
+            'String' => $hasArg ? $this->jsString($value, $isNull) : '',
+            'Boolean' => $this->isJsTruthy($value),
+            'parseInt' => $this->jsParseInt(
+                $this->jsString($value, $isNull),
+                isset($args[1]) ? $this->resolveToValue($args[1], $context) : null
+            ),
+            'parseFloat' => $this->jsParseFloat($this->jsString($value, $isNull)),
+            'isNaN' => is_nan((float) $this->jsNumber($value, $missing)),
+            'isFinite' => is_finite((float) $this->jsNumber($value, $missing)),
             // 자바스크립트 `encodeURIComponent` 는 `!*'()` 를 남기는데 `rawurlencode` 는 인코딩한다 —
             // 같은 식이 봇 화면에서만 다른 주소가 되지 않도록 그 다섯 글자를 되돌린다.
-            'encodeURIComponent' => is_string($value)
-                ? strtr(rawurlencode($value), ['%21' => '!', '%2A' => '*', '%27' => "'", '%28' => '(', '%29' => ')'])
-                : '',
-            'decodeURIComponent' => is_string($value) ? rawurldecode($value) : '',
+            'encodeURIComponent' => strtr(
+                rawurlencode($this->jsString($value, $isNull)),
+                ['%21' => '!', '%2A' => '*', '%27' => "'", '%28' => '(', '%29' => ')']
+            ),
+            // 브라우저 평가기는 이 함수를 노출하지 않는다(호출하면 오류) — 봇 화면은 종전 지원을 유지한다(공용 사례 밖)
+            'decodeURIComponent' => rawurldecode($this->jsString($value, $isNull)),
             '$t' => $this->evaluateTranslationFunction($argsStr, $context),
-            '$localized' => $this->evaluateLocalizedFunction($value, $context),
+            '$localized' => $this->evaluateLocalizedFunction(
+                $value,
+                $context,
+                isset($args[1]) ? $this->resolveToValue($args[1], $context) : null
+            ),
             default => null,
         };
+    }
+
+    /**
+     * 자바스크립트 `parseInt(글자, 진법)` 과 같은 값을 돌려줍니다.
+     *
+     * 앞 공백을 떼고 부호와 그 진법의 숫자 앞부분만 읽는다. 진법이 없거나 0 이면 `0x` 접두는 16, 그 밖은 10.
+     * 숫자가 하나도 없거나 진법이 2~36 밖이면 NaN.
+     *
+     * @param  string  $text  글자 (인자를 자바스크립트 글자 변환한 것)
+     * @param  mixed  $radix  진법 인자 (없으면 null)
+     * @return int|float 수 (NaN 은 float)
+     *
+     * @since 7.2.3
+     */
+    private function jsParseInt(string $text, mixed $radix): int|float
+    {
+        $text = (string) preg_replace('/^[\s\x{00A0}\x{FEFF}]+/u', '', $text);
+        $sign = 1;
+        if ($text !== '' && ($text[0] === '-' || $text[0] === '+')) {
+            $sign = $text[0] === '-' ? -1 : 1;
+            $text = substr($text, 1);
+        }
+
+        // 진법은 정수로 바꾼다 — 없거나 NaN·무한이면 0(자동)
+        $base = 0;
+        if ($radix !== null) {
+            $radixNumber = $this->jsNumber($radix);
+            $base = is_float($radixNumber) && ! is_finite($radixNumber) ? 0 : (int) $radixNumber;
+        }
+        if ($base === 0) {
+            $base = preg_match('/^0[xX]/', $text) === 1 ? 16 : 10;
+        }
+        if ($base < 2 || $base > 36) {
+            return NAN;
+        }
+        if ($base === 16) {
+            $text = (string) preg_replace('/^0[xX]/', '', $text);
+        }
+
+        $alphabet = substr('0123456789abcdefghijklmnopqrstuvwxyz', 0, $base);
+        $digits = '';
+        foreach (str_split(strtolower($text)) as $char) {
+            if (! str_contains($alphabet, $char)) {
+                break;
+            }
+            $digits .= $char;
+        }
+        if ($digits === '') {
+            return NAN;
+        }
+
+        return $this->normalizeNumber($sign * (float) base_convert($digits, $base, 10));
+    }
+
+    /**
+     * 자바스크립트 `parseFloat(글자)` 과 같은 값을 돌려줍니다 (앞부분의 10진 실수·지수·`Infinity` 만 읽는다).
+     *
+     * @param  string  $text  글자 (인자를 자바스크립트 글자 변환한 것)
+     * @return int|float 수 (읽을 것이 없으면 NaN)
+     *
+     * @since 7.2.3
+     */
+    private function jsParseFloat(string $text): int|float
+    {
+        $text = (string) preg_replace('/^[\s\x{00A0}\x{FEFF}]+/u', '', $text);
+
+        if (preg_match('/^([+-]?)Infinity/', $text, $m) === 1) {
+            return $m[1] === '-' ? -INF : INF;
+        }
+        if (preg_match('/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/', $text, $m) === 1) {
+            return $this->normalizeNumber((float) $m[0]);
+        }
+
+        return NAN;
     }
 
     /**
@@ -3020,17 +3534,39 @@ class ExpressionEvaluator
      * 다국어 객체 {ko: "한국어", en: "English"} 에서 현재 로케일에 해당하는 값을 반환합니다.
      * fallback 순서: 현재 로케일 → 사이트 기본 언어 → 'en' → 첫 번째 값 (공개 #148 — 화면 `$localized` 와 같은 SSoT)
      *
+     * 둘째 인자(대체 번역 키)가 있으면 현재 로케일 값이 없을 때 그 키의 번역을 먼저 쓴다 — 브라우저 `$localized(value,
+     * fallbackKey)` 와 같은 순서(현재 로케일 → 대체 키 번역 → 사이트 기본 언어 → en → 첫 값). 종전에는 둘째 인자를
+     * 무시했다(7.2.3).
+     *
      * @param  mixed  $value  다국어 객체 (배열)
      * @param  array  $context  데이터 컨텍스트
+     * @param  mixed  $fallbackKey  대체 번역 키 (없으면 null)
      * @return mixed 현재 로케일의 값
      */
-    private function evaluateLocalizedFunction(mixed $value, array $context): mixed
+    private function evaluateLocalizedFunction(mixed $value, array $context, mixed $fallbackKey = null): mixed
     {
-        if (! is_array($value)) {
+        $hasFallback = is_string($fallbackKey) && $fallbackKey !== '';
+
+        if ($value === null && ! $hasFallback) {
+            return '';
+        }
+        if (! is_array($value) && $value !== null) {
             return $value;
         }
 
-        return LocalizedValue::pick($value) ?? '';
+        $locale = app()->getLocale();
+        if (is_array($value) && LocalizedValue::pick([$locale => $value[$locale] ?? null], $locale, false) !== null) {
+            return $this->valueToString($value[$locale]);
+        }
+
+        if ($hasFallback) {
+            $translated = $this->translateKey($fallbackKey, []);
+            if ($translated !== '') {
+                return $translated;
+            }
+        }
+
+        return is_array($value) ? (LocalizedValue::pick($value) ?? '') : '';
     }
 
     /**
@@ -3054,8 +3590,13 @@ class ExpressionEvaluator
             return $this->callStringMethod($value, $method, $argsStr, $context);
         }
 
-        if (is_numeric($value)) {
+        if (is_int($value) || is_float($value)) {
             return $this->callNumberMethod($value, $method, $argsStr, $context);
+        }
+
+        // 참거짓은 toString 만 — 'true'·'false'(7.2.3)
+        if (is_bool($value)) {
+            return $method === 'toString' ? ($value ? 'true' : 'false') : null;
         }
 
         return null;
@@ -3074,18 +3615,25 @@ class ExpressionEvaluator
     {
         $args = $this->splitArgs($argsStr);
 
+        // 객체(연관 배열)의 toString 은 '[object Object]' — 배열 메서드로 보내 implode 예외가 나던 자리(7.2.3)
+        if ($method === 'toString') {
+            return $this->jsString($value);
+        }
+
         return match ($method) {
+            // 원소는 자바스크립트 글자 변환(null 은 빈 글자, 객체는 '[object Object]'), 구분자도 글자 변환(없으면 쉼표, 7.2.3)
             'join' => implode(
-                ! empty($args) ? $this->resolveToValue($args[0], $context) ?? ',' : ',',
-                array_map(fn ($v) => is_array($v) ? json_encode($v, JSON_UNESCAPED_UNICODE) : (string) ($v ?? ''), $value)
+                isset($args[0]) && ($separator = $this->resolveToValue($args[0], $context)) !== null ? $this->jsString($separator) : ',',
+                array_map(fn ($v) => $v === null ? '' : $this->jsString($v), $value)
             ),
             'slice' => $this->arraySlice(
                 $value,
                 (int) ($this->resolveToValue($args[0] ?? '0', $context) ?? 0),
                 isset($args[1]) ? (int) $this->resolveToValue($args[1], $context) : null
             ),
-            'includes' => in_array($this->resolveToValue($args[0] ?? 'null', $context), $value),
-            'indexOf' => ($idx = array_search($this->resolveToValue($args[0] ?? 'null', $context), $value)) !== false ? $idx : -1,
+            // 엄격 비교 — ['5'].includes(5) 는 거짓(7.2.3). includes 는 NaN 끼리 같다고 본다(SameValueZero)
+            'includes' => $this->arrayIndexOf(array_values($value), $this->resolveToValue($args[0] ?? 'undefined', $context), true) !== -1,
+            'indexOf' => $this->arrayIndexOf(array_values($value), $this->resolveToValue($args[0] ?? 'undefined', $context), false),
             'flat' => $this->arrayFlat($value, isset($args[0]) ? (int) $this->resolveToValue($args[0], $context) : 1),
             'reverse' => array_reverse($value),
             'pop' => ! empty($value) ? end($value) : null,
@@ -3096,7 +3644,6 @@ class ExpressionEvaluator
             )),
             'at' => $this->arrayAt($value, (int) ($this->resolveToValue($args[0] ?? '0', $context) ?? 0)),
             'fill' => array_fill(0, count($value), $this->resolveToValue($args[0] ?? 'null', $context)),
-            'toString' => implode(',', $value),
             // 콜백 메서드
             'map' => $this->callArrayCallbackMethod($value, 'map', $argsStr, $context),
             'filter' => $this->callArrayCallbackMethod($value, 'filter', $argsStr, $context),
@@ -3124,36 +3671,42 @@ class ExpressionEvaluator
     {
         $args = $this->splitArgs($argsStr);
         $resolvedArgs = array_map(fn ($a) => $this->resolveToValue($a, $context), $args);
+        // 인자는 자바스크립트 글자 변환으로 읽는다 — PHP (string) 은 배열 인자에서 예외를 냈다(7.2.3).
+        // 인자가 아예 없으면 메서드별 기본값($default)을 쓴다.
+        $text = fn (int $i, string $default = 'undefined'): string => array_key_exists($i, $resolvedArgs)
+            ? $this->jsString($resolvedArgs[$i], $resolvedArgs[$i] === null && $this->isNullValued($args[$i], $context))
+            : $default;
 
         return match ($method) {
-            'split' => explode((string) ($resolvedArgs[0] ?? ''), $value),
+            // split() 은 원문 하나짜리 배열, split('') 은 글자 배열(코드포인트 단위), 그 밖은 구분자로 나눔(7.2.3)
+            'split' => ! array_key_exists(0, $resolvedArgs) || $resolvedArgs[0] === null
+                ? [$value]
+                : ($text(0) === '' ? mb_str_split($value) : explode($text(0), $value)),
             'join' => $value,  // 문자열에 join은 자기 자신 반환
             'trim' => trim($value),
             'trimStart', 'trimLeft' => ltrim($value),
             'trimEnd', 'trimRight' => rtrim($value),
             'toLowerCase', 'toLocaleLowerCase' => mb_strtolower($value),
             'toUpperCase', 'toLocaleUpperCase' => mb_strtoupper($value),
-            'substring' => mb_substr(
-                $value,
-                (int) ($resolvedArgs[0] ?? 0),
-                isset($resolvedArgs[1]) ? (int) $resolvedArgs[1] - (int) ($resolvedArgs[0] ?? 0) : null
-            ),
+            'substring' => $this->stringSubstring($value, $resolvedArgs[0] ?? null, array_key_exists(1, $resolvedArgs) ? $resolvedArgs[1] : null),
             'substr' => mb_substr($value, (int) ($resolvedArgs[0] ?? 0), isset($resolvedArgs[1]) ? (int) $resolvedArgs[1] : null),
             'slice' => $this->stringSlice($value, (int) ($resolvedArgs[0] ?? 0), $resolvedArgs[1] ?? null),
-            'includes' => str_contains($value, (string) ($resolvedArgs[0] ?? '')),
-            'indexOf' => ($pos = mb_strpos($value, (string) ($resolvedArgs[0] ?? ''))) !== false ? $pos : -1,
-            'lastIndexOf' => ($pos = mb_strrpos($value, (string) ($resolvedArgs[0] ?? ''))) !== false ? $pos : -1,
-            'startsWith' => str_starts_with($value, (string) ($resolvedArgs[0] ?? '')),
-            'endsWith' => str_ends_with($value, (string) ($resolvedArgs[0] ?? '')),
-            'replace' => $this->stringReplace($value, $resolvedArgs),
-            'replaceAll' => str_replace((string) ($resolvedArgs[0] ?? ''), (string) ($resolvedArgs[1] ?? ''), $value),
-            'repeat' => str_repeat($value, max(0, (int) ($resolvedArgs[0] ?? 0))),
-            'padStart' => str_pad($value, (int) ($resolvedArgs[0] ?? 0), (string) ($resolvedArgs[1] ?? ' '), STR_PAD_LEFT),
-            'padEnd' => str_pad($value, (int) ($resolvedArgs[0] ?? 0), (string) ($resolvedArgs[1] ?? ' '), STR_PAD_RIGHT),
+            'includes' => str_contains($value, $text(0)),
+            'indexOf' => ($pos = mb_strpos($value, $text(0))) !== false ? $pos : -1,
+            'lastIndexOf' => ($pos = mb_strrpos($value, $text(0))) !== false ? $pos : -1,
+            'startsWith' => str_starts_with($value, $text(0)),
+            'endsWith' => str_ends_with($value, $text(0)),
+            'replace' => $this->stringReplace($value, [$text(0), $text(1)]),
+            'replaceAll' => str_replace($text(0), $text(1), $value),
+            // 음수·무한 횟수는 브라우저처럼 오류다(RangeError) — 그 바인딩만 빈 값이 된다(7.2.3)
+            'repeat' => $this->stringRepeat($value, $resolvedArgs[0] ?? 0),
+            // 채움 글자가 빈 글자면 원문 그대로, 길이는 글자 단위(7.2.3 — 종전 str_pad 는 빈 채움에서 예외)
+            'padStart' => $this->stringPad($value, $resolvedArgs[0] ?? 0, $text(1, ' '), STR_PAD_LEFT),
+            'padEnd' => $this->stringPad($value, $resolvedArgs[0] ?? 0, $text(1, ' '), STR_PAD_RIGHT),
             'charAt' => mb_substr($value, (int) ($resolvedArgs[0] ?? 0), 1),
-            'charCodeAt' => mb_ord(mb_substr($value, (int) ($resolvedArgs[0] ?? 0), 1)),
+            'charCodeAt' => $this->stringCharCodeAt($value, $resolvedArgs[0] ?? 0),
             'at' => $this->stringAt($value, (int) ($resolvedArgs[0] ?? 0)),
-            'concat' => $value.implode('', array_map(fn ($a) => (string) ($a ?? ''), $resolvedArgs)),
+            'concat' => $value.implode('', array_map(fn ($i) => $text($i), array_keys($resolvedArgs))),
             'toString' => $value,
             'match' => null, // 정규식 — SEO에서 불필요
             'search' => null,
@@ -3179,14 +3732,39 @@ class ExpressionEvaluator
         $resolvedArgs = array_map(fn ($a) => $this->resolveToValue($a, $context), $args);
 
         return match ($method) {
-            'toLocaleString' => number_format($value, is_float($value) && $value != (int) $value ? 2 : 0),
+            // 브라우저 기본(소수 0~3자리, 끝의 0 은 뗌, 천 단위 쉼표) — 종전에는 소수가 있으면 2자리 고정이었다(7.2.3)
+            'toLocaleString' => $this->numberToLocaleString($value),
             'toFixed' => number_format((float) $value, (int) ($resolvedArgs[0] ?? 0), '.', ''),
             'toString' => isset($resolvedArgs[0]) && is_numeric($resolvedArgs[0])
                 ? base_convert((string) (int) $value, 10, (int) $resolvedArgs[0])
-                : (string) $value,
+                : $this->jsNumberToString($value),
             'valueOf' => $value,
             default => null,
         };
+    }
+
+    /**
+     * 수를 브라우저 `Number.prototype.toLocaleString()` 기본값과 같은 글자로 바꿉니다.
+     *
+     * 소수는 최대 3자리(반올림), 끝의 0 은 떼고, 정수부는 천 단위 쉼표 — `1234.5` → `1,234.5`, `1.23456` → `1.235`.
+     *
+     * @param  int|float  $value  수
+     * @return string 글자
+     *
+     * @since 7.2.3
+     */
+    private function numberToLocaleString(int|float $value): string
+    {
+        if (is_float($value) && (is_nan($value) || is_infinite($value))) {
+            return is_nan($value) ? 'NaN' : ($value > 0 ? '∞' : '-∞');
+        }
+
+        $text = number_format((float) $value, 3, '.', ',');
+        if (str_contains($text, '.')) {
+            $text = rtrim(rtrim($text, '0'), '.');
+        }
+
+        return $text === '-0' ? '0' : $text;
     }
 
     /**
@@ -3224,8 +3802,9 @@ class ExpressionEvaluator
      */
     private function stringReplace(string $value, array $args): string
     {
-        $search = (string) ($args[0] ?? '');
-        $replace = (string) ($args[1] ?? '');
+        // 인자는 호출부가 자바스크립트 글자 변환을 마친 글자다(7.2.3)
+        $search = $args[0] ?? '';
+        $replace = $args[1] ?? '';
         $pos = strpos($value, $search);
         if ($pos !== false) {
             return substr_replace($value, $replace, $pos, strlen($search));
@@ -3252,6 +3831,138 @@ class ExpressionEvaluator
         }
 
         return mb_substr($value, $index, 1);
+    }
+
+    /**
+     * JavaScript String.prototype.substring 구현 — 음수·NaN 은 0, 길이를 넘으면 길이, 시작이 끝보다 크면 둘을 바꾼다.
+     *
+     * @param  string  $value  문자열
+     * @param  mixed  $start  시작 인자
+     * @param  mixed  $end  끝 인자 (없으면 null = 끝까지)
+     * @return string 추출된 문자열
+     *
+     * @since 7.2.3
+     */
+    private function stringSubstring(string $value, mixed $start, mixed $end): string
+    {
+        $len = mb_strlen($value);
+        $clamp = function (mixed $index) use ($len): int {
+            $number = (float) $this->jsNumber($index);
+            if (is_nan($number) || $number < 0) {
+                return 0;
+            }
+
+            return (int) min($number, $len);
+        };
+
+        $from = $clamp($start);
+        $to = $end === null ? $len : $clamp($end);
+        if ($from > $to) {
+            [$from, $to] = [$to, $from];
+        }
+
+        return mb_substr($value, $from, $to - $from);
+    }
+
+    /**
+     * JavaScript String.prototype.repeat 구현 — 음수·무한 횟수는 브라우저처럼 오류를 낸다.
+     *
+     * @param  string  $value  문자열
+     * @param  mixed  $count  횟수 인자
+     * @return string 되풀이한 문자열
+     *
+     * @throws \ValueError 횟수가 음수이거나 무한일 때 (브라우저 RangeError 와 같은 자리)
+     *
+     * @since 7.2.3
+     */
+    private function stringRepeat(string $value, mixed $count): string
+    {
+        $number = (float) $this->jsNumber($count);
+        if (is_nan($number)) {
+            $number = 0;
+        }
+        if ($number < 0 || is_infinite($number)) {
+            throw new \ValueError('Invalid count value: '.$this->jsNumberToString($number));
+        }
+
+        return str_repeat($value, (int) $number);
+    }
+
+    /**
+     * JavaScript String.prototype.padStart / padEnd 구현 — 채움 글자가 빈 글자면 원문 그대로.
+     *
+     * @param  string  $value  문자열
+     * @param  mixed  $length  목표 길이 인자
+     * @param  string  $fill  채움 글자
+     * @param  int  $side  STR_PAD_LEFT 또는 STR_PAD_RIGHT
+     * @return string 채운 문자열
+     *
+     * @since 7.2.3
+     */
+    private function stringPad(string $value, mixed $length, string $fill, int $side): string
+    {
+        $target = (float) $this->jsNumber($length);
+        if ($fill === '' || is_nan($target) || $target <= mb_strlen($value)) {
+            return $value;
+        }
+
+        return mb_str_pad($value, (int) min($target, 1_000_000), $fill, $side);
+    }
+
+    /**
+     * JavaScript String.prototype.charCodeAt 구현 — UTF-16 단위의 코드, 범위 밖은 NaN.
+     *
+     * @param  string  $value  문자열
+     * @param  mixed  $index  위치 인자
+     * @return int|float 코드 (범위 밖이면 NaN)
+     *
+     * @since 7.2.3
+     */
+    private function stringCharCodeAt(string $value, mixed $index): int|float
+    {
+        $position = (float) $this->jsNumber($index);
+        $position = is_nan($position) ? 0 : (int) $position;
+        $units = (string) mb_convert_encoding($value, 'UTF-16BE', 'UTF-8');
+        if ($position < 0 || $position * 2 + 1 >= strlen($units)) {
+            return NAN;
+        }
+
+        return unpack('n', substr($units, $position * 2, 2))[1];
+    }
+
+    /**
+     * JavaScript Array.prototype.includes / indexOf 구현 — 엄격 비교.
+     *
+     * 수는 PHP 의 int·float 이 같은 값이면 같다고 본다(자바스크립트에는 수 형이 하나다). includes 는 NaN 끼리 같다(SameValueZero),
+     * indexOf 는 다르다. 종전에는 느슨 비교라 ['5'].includes(5) 가 참이었다.
+     *
+     * @param  array<int, mixed>  $values  배열 (목록)
+     * @param  mixed  $search  찾을 값
+     * @param  bool  $sameValueZero  NaN 끼리 같다고 볼지 (includes)
+     * @return int 처음 자리 (없으면 -1)
+     *
+     * @since 7.2.3
+     */
+    private function arrayIndexOf(array $values, mixed $search, bool $sameValueZero): int
+    {
+        foreach ($values as $index => $item) {
+            $bothNumbers = (is_int($item) || is_float($item)) && (is_int($search) || is_float($search));
+            if ($bothNumbers) {
+                if ($sameValueZero && is_float($item) && is_nan($item) && is_float($search) && is_nan($search)) {
+                    return $index;
+                }
+                if ((float) $item === (float) $search) {
+                    return $index;
+                }
+
+                continue;
+            }
+            if ($item === $search) {
+                return $index;
+            }
+        }
+
+        return -1;
     }
 
     /**
@@ -3342,7 +4053,7 @@ class ExpressionEvaluator
 
         // filter(Boolean) — JS 관용구: 거짓 값(빈 문자열·null·0·false)을 뺀다 (engine-v1.84.0)
         if ($callback === null && $method === 'filter' && trim($callbackStr) === 'Boolean') {
-            return array_values(array_filter($value, fn ($item) => ! ($item === null || $item === false || $item === '' || $item === 0 || $item === 0.0)));
+            return array_values(array_filter($value, fn ($item) => $this->isJsTruthy($item)));
         }
 
         // 콜백 파싱 실패 시
@@ -3367,7 +4078,7 @@ class ExpressionEvaluator
             )),
             'filter' => array_values(array_filter(
                 $values,
-                fn ($item, $idx) => $this->isTruthy($this->evaluateCallbackBody($callback, $item, $idx, $context)),
+                fn ($item, $idx) => $this->isJsTruthy($this->evaluateCallbackBody($callback, $item, $idx, $context)),
                 ARRAY_FILTER_USE_BOTH
             )),
             'find' => $this->arrayFind($values, $callback, $context),
@@ -3439,21 +4150,6 @@ class ExpressionEvaluator
     }
 
     /**
-     * 값의 truthiness를 판단합니다.
-     *
-     * @param  mixed  $value  값
-     * @return bool truthy 여부
-     */
-    private function isTruthy(mixed $value): bool
-    {
-        if ($value === null || $value === '' || $value === false || $value === 0 || $value === '0' || $value === 'false') {
-            return false;
-        }
-
-        return true;
-    }
-
-    /**
      * Array.prototype.find 구현
      *
      * @param  array  $values  대상 배열
@@ -3464,7 +4160,7 @@ class ExpressionEvaluator
     private function arrayFind(array $values, array $callback, array $context): mixed
     {
         foreach ($values as $idx => $item) {
-            if ($this->isTruthy($this->evaluateCallbackBody($callback, $item, $idx, $context))) {
+            if ($this->isJsTruthy($this->evaluateCallbackBody($callback, $item, $idx, $context))) {
                 return $item;
             }
         }
@@ -3483,7 +4179,7 @@ class ExpressionEvaluator
     private function arrayFindIndex(array $values, array $callback, array $context): int
     {
         foreach ($values as $idx => $item) {
-            if ($this->isTruthy($this->evaluateCallbackBody($callback, $item, $idx, $context))) {
+            if ($this->isJsTruthy($this->evaluateCallbackBody($callback, $item, $idx, $context))) {
                 return $idx;
             }
         }
@@ -3502,7 +4198,7 @@ class ExpressionEvaluator
     private function arraySome(array $values, array $callback, array $context): bool
     {
         foreach ($values as $idx => $item) {
-            if ($this->isTruthy($this->evaluateCallbackBody($callback, $item, $idx, $context))) {
+            if ($this->isJsTruthy($this->evaluateCallbackBody($callback, $item, $idx, $context))) {
                 return true;
             }
         }
@@ -3521,7 +4217,7 @@ class ExpressionEvaluator
     private function arrayEvery(array $values, array $callback, array $context): bool
     {
         foreach ($values as $idx => $item) {
-            if (! $this->isTruthy($this->evaluateCallbackBody($callback, $item, $idx, $context))) {
+            if (! $this->isJsTruthy($this->evaluateCallbackBody($callback, $item, $idx, $context))) {
                 return false;
             }
         }
@@ -3598,8 +4294,9 @@ class ExpressionEvaluator
             return $value;
         }
 
-        if (is_numeric($value)) {
-            return (string) $value;
+        // 수는 자바스크립트 표기 — 0.1 + 0.2 는 0.30000000000000004, NaN·Infinity 도 그 글자(7.2.3)
+        if (is_int($value) || is_float($value)) {
+            return $this->jsNumberToString($value);
         }
 
         if (is_bool($value)) {

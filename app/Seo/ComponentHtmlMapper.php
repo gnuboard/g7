@@ -1012,7 +1012,9 @@ class ComponentHtmlMapper
 
                 $badge = '';
                 if ($badgeField && isset($item[$badgeField])) {
-                    $evaluatedBadge = $evaluator->evaluate((string) $item[$badgeField], $context);
+                    // 배지 값이 글자가 아니면(수·배열·참거짓) 식이 아니다 — 브라우저 글자 규칙으로 바꾼다(7.2.3, 종전 (string) 은 배열에서 예외)
+                    $badgeRaw = $item[$badgeField];
+                    $evaluatedBadge = is_string($badgeRaw) ? $evaluator->evaluate($badgeRaw, $context) : $evaluator->stringify($badgeRaw);
                     if ($evaluatedBadge !== '' && $evaluatedBadge !== '0') {
                         $badge = ' <span>('.e($evaluatedBadge).')</span>';
                     }
@@ -1103,7 +1105,8 @@ class ComponentHtmlMapper
             if (str_contains($key, '.')) {
                 [$rootKey, $subPath] = explode('.', $key, 2);
                 if (isset($props[$rootKey])) {
-                    $resolved = $evaluator->evaluateRaw((string) $props[$rootKey], $context);
+                    // 글자가 아닌 prop(객체·배열 리터럴)은 식이 아니라 값 그대로다 — 종전 (string) 은 배열에서 예외(7.2.3)
+                    $resolved = is_string($props[$rootKey]) ? $evaluator->evaluateRaw($props[$rootKey], $context) : $props[$rootKey];
                     if (is_array($resolved)) {
                         // 꺼낸 **그 한 값**만 번역한다 — 스칼라 갈래(`evaluate()`)와 대칭. 면제는 prop 원문으로 판정.
                         $value = $evaluator->resolveTranslationsDeep(
@@ -1121,7 +1124,8 @@ class ComponentHtmlMapper
 
             // 1. 컴포넌트 props (최우선)
             if (isset($props[$key])) {
-                $value = $evaluator->evaluate((string) $props[$key], $context);
+                // 글자가 아닌 prop(목록·객체·수·참거짓)은 식이 아니다 — 브라우저 글자 규칙으로 바꾼다. 종전 (string) 은 배열에서 예외(7.2.3)
+                $value = is_string($props[$key]) ? $evaluator->evaluate($props[$key], $context) : $evaluator->stringify($props[$key]);
                 if ($value !== '') {
                     return e($value);
                 }
@@ -1533,7 +1537,7 @@ class ComponentHtmlMapper
                 $field = trim($field);
                 $value = data_get($data, $field);
                 if ($value !== null && $value !== '') {
-                    return (string) $value;
+                    return $this->fieldText($value);
                 }
             }
             $hasUnresolved = true;
@@ -1658,7 +1662,7 @@ class ComponentHtmlMapper
                 $field = trim($field);
                 $value = data_get($data, $field);
                 if ($value !== null && $value !== '') {
-                    return (string) $value;
+                    return $this->fieldText($value);
                 }
             }
 
@@ -1881,7 +1885,7 @@ class ComponentHtmlMapper
                     $field = trim($field);
                     $value = data_get($item, $field);
                     if ($value !== null && $value !== '') {
-                        return (string) $value;
+                        return $this->fieldText($value);
                     }
                 }
             }
@@ -2881,5 +2885,21 @@ class ComponentHtmlMapper
 
         // div, section, article 등 블록 요소 → <a>로 래핑
         return '<a href="'.$escapedHref.'"'.$targetAttr.'>'.$html.'</a>';
+    }
+
+    /**
+     * 필드 패턴(`{field}`)에서 읽은 값을 글자로 바꿉니다 — 브라우저가 글자 자리에 그리는 규칙과 같다.
+     *
+     * 배열·객체는 JSON(다국어 객체는 현재 로케일 값), 참거짓은 `true`/`false`, 수는 자바스크립트 표기.
+     * 종전 `(string)` 캐스팅은 API 가 배열 필드를 주면 예외를 내 봇 화면 본문이 통째로 비었다(7.2.3, 공개 #168).
+     *
+     * @param  mixed  $value  필드 값
+     * @return string 글자
+     *
+     * @since 7.2.3
+     */
+    private function fieldText(mixed $value): string
+    {
+        return is_string($value) ? $value : app(ExpressionEvaluator::class)->stringify($value);
     }
 }

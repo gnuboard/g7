@@ -24,6 +24,8 @@ class SeoBotPreviewControllerTest extends TestCase
 
     private string $adminToken;
 
+    private User $admin;
+
     /**
      * 레이아웃 편집 권한을 가진 관리자 토큰을 준비합니다.
      *
@@ -50,6 +52,7 @@ class SeoBotPreviewControllerTest extends TestCase
 
         $admin = User::factory()->create();
         $admin->roles()->syncWithoutDetaching([$role->id]);
+        $this->admin = $admin;
         $this->adminToken = $admin->createToken('admin')->plainTextToken;
     }
 
@@ -74,6 +77,8 @@ class SeoBotPreviewControllerTest extends TestCase
 
                 return '<html><title>메모 목록</title></html>';
             });
+        // 계산하지 못한 식 진단 — 이 시험들은 식이 모두 계산되는 화면이다(7.2.3 응답 warnings)
+        $service->shouldReceive('lastDiagnostics')->andReturn([]);
         $this->app->instance(SeoBotPreviewService::class, $service);
     }
 
@@ -219,5 +224,93 @@ class SeoBotPreviewControllerTest extends TestCase
                 ->with('home')
                 ->andReturn(['path' => '/', 'meta' => ['title' => '홈']]);
         });
+    }
+
+    /**
+     * 실제 렌더 서비스로 미리보기를 요청합니다 (공개 #168 — 계산하지 못한 식 경고).
+     *
+     * @param  array<string, mixed>  $seo  meta.seo 선언
+     * @param  string  $locale  요청 언어
+     * @return \Illuminate\Testing\TestResponse 응답
+     */
+    private function postRealPreview(array $seo, string $locale = 'ko')
+    {
+        return $this->withHeaders([
+            'Authorization' => "Bearer {$this->adminToken}",
+            'Accept' => 'application/json',
+            'Accept-Language' => $locale,
+        ])->postJson('/api/admin/templates/sirsoft-basic/editor/seo-bot-preview', [
+            'layout' => ['layout_name' => 'board/boards', 'meta' => ['seo' => array_merge(['enabled' => true, 'title' => '미리보기 제목'], $seo)], 'components' => []],
+            'url' => '/boards',
+            'locale' => $locale,
+            'seed_context' => ['boards' => ['data' => [['name' => 'Free'], ['name' => 'QnA']]]],
+        ]);
+    }
+
+    /**
+     * 계산하지 못한 식이 있어도 미리보기는 200 으로 나가고, 경고 줄이 항목 이름표·식·번역된 문장을 싣습니다.
+     *
+     * 종전에는 같은 식이 HTTP 500(「Server Error」 한 줄)이었다.
+     *
+     * @scenario surface=preview_expression_warnings
+     *
+     * @effects bot_preview_reports_failed_expressions
+     *
+     * @return void 반환값 없음
+     */
+    public function test_failing_expression_returns_preview_with_warning(): void
+    {
+        $response = $this->postRealPreview(['structured_data' => ['@type' => 'WebSite', 'name' => "{{'a'.repeat(-1)}}"]]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.enabled', true)
+            ->assertJsonPath('data.warnings.0.source', 'structured_data.name')
+            ->assertJsonPath('data.warnings.0.expression', "{{'a'.repeat(-1)}}");
+        $this->assertStringContainsString('미리보기 제목', (string) $response->json('data.html'));
+        $this->assertSame(
+            __('seo.preview.expression_failed', ['source' => 'structured_data.name', 'expression' => "{{'a'.repeat(-1)}}"], 'ko'),
+            $response->json('data.warnings.0.message'),
+        );
+        $this->assertCount(1, $response->json('data.warnings'));
+    }
+
+    /**
+     * 경고 문장은 요청 언어(en)로 나갑니다.
+     *
+     * @scenario surface=preview_expression_warnings
+     *
+     * @effects bot_preview_reports_failed_expressions
+     *
+     * @return void 반환값 없음
+     */
+    public function test_warning_message_follows_request_locale(): void
+    {
+        // 관리자 응답 언어는 계정 언어가 먼저다(SetLocale) — 영어 사용자로 요청한다
+        $this->admin->update(['language' => 'en']);
+
+        $response = $this->postRealPreview(['vars' => ['probe' => "{{'a'.repeat(-1)}}"]], 'en');
+
+        $response->assertStatus(200)->assertJsonPath('data.warnings.0.source', 'vars.probe');
+        $this->assertSame(
+            __('seo.preview.expression_failed', ['source' => 'vars.probe', 'expression' => "{{'a'.repeat(-1)}}"], 'en'),
+            $response->json('data.warnings.0.message'),
+        );
+    }
+
+    /**
+     * 계산하지 못한 식이 없으면 warnings 는 빈 배열이고, 종전 500 이던 `String(배열)` 은 쉼표로 이은 값이 됩니다.
+     *
+     * @scenario surface=preview_expression_warnings
+     *
+     * @effects bot_preview_reports_failed_expressions
+     *
+     * @return void 반환값 없음
+     */
+    public function test_string_of_array_previews_without_warnings(): void
+    {
+        $response = $this->postRealPreview(['structured_data' => ['@type' => 'WebSite', 'name' => '{{String(boards.data.map(b => b.name))}}']]);
+
+        $response->assertStatus(200)->assertJsonPath('data.warnings', []);
+        $this->assertStringContainsString('"name": "Free,QnA"', (string) $response->json('data.html'));
     }
 }

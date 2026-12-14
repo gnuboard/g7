@@ -1,0 +1,34 @@
+feature: 레이아웃 편집기 검색 봇 미리보기 — 계산하지 못한 식 경고 줄 (공개 #168)
+
+description: |
+  편집기 「페이지 설정 → 검색엔진」 탭의 봇 미리보기는 식 하나가 계산 중 오류를 내도 미리보기를 그대로 보여 주고, 계산하지
+  못한 식이 있으면 미리보기 아래에 경고 줄을 그린다(코어 7.2.3). 서버 응답 `data.warnings: [{source, expression, message}]`
+  (없으면 빈 배열, 옛 서버는 키 없음)를 그대로 그린다 — 머리 줄은 개수, 줄마다 자리 이름표(앞 조각 `title`·`description`·
+  `keywords`·`og`·`twitter`·`structured_data`·`vars` 는 편집기 문구, 뒤 조각 키 이름은 그대로)와 식(`<code>`). 문장(message)은
+  줄의 title 속성으로 둔다.
+
+  요청이 실패(4xx·5xx·네트워크)하면 기존 빨간 오류 문구만 두고 경고 목록은 그리지 않는다. 새로고침으로 경고가 사라진 응답을
+  받으면 목록을 지운다. 경고 상자는 높이를 넘으면 상자 안에서 스크롤하고, 긴 식은 줄을 바꾼다(가로 넘침 0).
+
+  종전: 같은 식이 있으면 미리보기 요청이 HTTP 500 이라 패널에 「Server Error」 한 줄만 남았다.
+
+axes:
+  case:
+    - warnings_present
+    - warnings_absent
+    - request_failed
+    - warnings_cleared
+
+effects:
+  - preview_warning_list_renders_rows             # 경고 N건 → 머리 줄(개수) + 줄 N개, 앞 조각 번역, 식은 code, message 는 title
+  - preview_warning_list_hidden_without_warnings  # warnings 키 없음·빈 배열 → 목록 미렌더
+  - preview_warning_list_hidden_on_request_failure  # 요청 실패 → 빨간 오류 문구만, 경고 목록 없음
+  - preview_warning_list_follows_latest_response  # 새로고침으로 경고가 사라진 응답 → 목록 제거
+
+test_files:
+  - resources/js/core/template-engine/layout-editor/__tests__/components/page-settings/SeoBotPreviewPanel.warnings.test.tsx
+
+notes: |
+  서버 쪽(응답 warnings 의 모양·요청 언어 문장·200 유지)은 seo-module-layout-name 매니페스트의
+  bot_preview_reports_failed_expressions 효과(SeoBotPreviewControllerTest)가 잠근다. 실제 화면(폭 768·390, en, 다크, 응답 변조 20건)은
+  Chrome MCP 매트릭스(공개 #168 이력 C축)로 측정한다.

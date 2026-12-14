@@ -88,6 +88,29 @@ class SeoBotPreviewController extends AdminBaseController
             // null = meta.seo.enabled=false 또는 미렌더 → 편집기 "검색엔진 미노출" 안내.
             'enabled' => $html !== null,
             'html' => $html,
+            // 계산하지 못한 식 — 미리보기는 그대로 나가고 그 값만 비었다. 편집기가 경고 줄로 보여 준다(7.2.3)
+            'warnings' => $this->warningsFrom($this->previewService->lastDiagnostics()),
         ]);
+    }
+
+    /**
+     * 식 계산 진단을 편집기 경고 줄로 바꿉니다 — `{source, expression, message}`.
+     *
+     * `message` 는 요청 언어의 문장이다. 오류 원문·예외 이름은 응답에 싣지 않는다(서버 로그에만 남는다).
+     *
+     * @param  array<int, array{source: ?string, expression: string, message: string, exception_class: string}>  $diagnostics  진단 목록
+     * @return array<int, array{source: ?string, expression: string, message: string}> 경고 줄
+     *
+     * @since 7.2.3
+     */
+    private function warningsFrom(array $diagnostics): array
+    {
+        return array_map(fn (array $diagnostic): array => [
+            'source' => $diagnostic['source'],
+            'expression' => $diagnostic['expression'],
+            'message' => $diagnostic['source'] !== null
+                ? __('seo.preview.expression_failed', ['source' => $diagnostic['source'], 'expression' => $diagnostic['expression']])
+                : __('seo.preview.expression_failed_unknown', ['expression' => $diagnostic['expression']]),
+        ], $diagnostics);
     }
 }

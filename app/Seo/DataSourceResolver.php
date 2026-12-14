@@ -63,7 +63,9 @@ class DataSourceResolver
 
             if ($condition !== []) {
                 $conditionMapper ??= new ComponentHtmlMapper;
-                if (! $conditionMapper->isRenderable($condition, $evalContext, app(ExpressionEvaluator::class))) {
+                $evaluator = app(ExpressionEvaluator::class);
+                // 식 계산 오류 진단의 자리 이름표 — data_sources.{id}.if (7.2.3)
+                if (! ExpressionDiagnostics::instance()->withSource('data_sources.'.$dsId.'.if', fn () => $conditionMapper->isRenderable($condition, $evalContext, $evaluator))) {
                     continue;
                 }
             }
@@ -74,10 +76,10 @@ class DataSourceResolver
             }
 
             // 엔드포인트 표현식 치환 ({{route.id}}, {{query.q}}, {{_global.xxx}})
-            $endpoint = $this->resolveEndpoint($endpoint, $evalContext);
+            $endpoint = ExpressionDiagnostics::instance()->withSource('data_sources.'.$dsId.'.endpoint', fn () => $this->resolveEndpoint($endpoint, $evalContext));
 
             // params 해석 ({{query.xxx}}, {{route.xxx}} 표현식 치환)
-            $resolvedParams = $this->resolveParams($ds['params'] ?? [], $routeParams, $queryParams, $extraContext);
+            $resolvedParams = $this->resolveParams($ds['params'] ?? [], $routeParams, $queryParams, $extraContext, (string) $dsId);
 
             // API 호출
             $data = $this->callApi($endpoint, $ds, $locale, $resolvedParams);
@@ -131,9 +133,10 @@ class DataSourceResolver
      * @param  array  $routeParams  라우트 파라미터
      * @param  array  $queryParams  쿼리 파라미터
      * @param  array  $extraContext  추가 평가 컨텍스트 (_global 등)
+     * @param  string  $dsId  데이터소스 id — 식 계산 오류 진단의 자리 이름표용 (7.2.3)
      * @return array 해석된 params (키 → 값)
      */
-    private function resolveParams(array $params, array $routeParams, array $queryParams, array $extraContext = []): array
+    private function resolveParams(array $params, array $routeParams, array $queryParams, array $extraContext = [], string $dsId = ''): array
     {
         if (empty($params)) {
             return [];
@@ -154,7 +157,18 @@ class DataSourceResolver
                 continue;
             }
 
-            $resolvedValue = $evaluator->evaluate((string) $value, $evalContext);
+            // 글자가 아닌 값은 식이 아니다 — 종전 (string) 캐스팅은 배열에서 예외를 내 봇 화면 전체를 포기했다(7.2.3).
+            // 배열은 건너뛰고, 참거짓·null 은 종전 결과(참 '1', 거짓·null 은 보내지 않음)를 그대로 둔다(API 호출 인자 불변)
+            if (! is_string($value)) {
+                $text = is_array($value) || is_object($value) ? '' : (string) $value;
+                if ($text !== '') {
+                    $resolved[$key] = $text;
+                }
+
+                continue;
+            }
+
+            $resolvedValue = ExpressionDiagnostics::instance()->withSource('data_sources.'.$dsId.'.params.'.$key, fn () => $evaluator->evaluate($value, $evalContext));
 
             // 빈 문자열은 전달하지 않음 (선택적 파라미터)
             if ($resolvedValue !== '') {

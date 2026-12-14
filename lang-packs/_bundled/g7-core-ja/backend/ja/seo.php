@@ -41,4 +41,10 @@ return [
 
     // 管理画面のブラウザタブタイトル接尾辞 — 画面タイトルの後ろに付く({site_name} はサイト名)
     'admin_title_suffix' => ' - {site_name} 管理画面',
+
+    // エディターのボットプレビュー — 評価できなかった式の警告 (7.2.3)
+    'preview' => [
+        'expression_failed' => ':source の式 :expression を評価できなかったため、ボット画面ではこの値が空になります。',
+        'expression_failed_unknown' => '式 :expression を評価できなかったため、ボット画面ではこの値が空になります。',
+    ],
 ];

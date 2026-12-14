@@ -50,4 +50,10 @@ return [
 
     // Admin browser tab title suffix — appended after the screen title ({site_name} is the site name)
     'admin_title_suffix' => ' - {site_name} Admin',
+
+    // Editor bot preview — expressions that could not be evaluated (7.2.3)
+    'preview' => [
+        'expression_failed' => 'The expression :expression in :source could not be evaluated, so this value is left empty on the bot page.',
+        'expression_failed_unknown' => 'The expression :expression could not be evaluated, so this value is left empty on the bot page.',
+    ],
 ];

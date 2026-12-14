@@ -36,6 +36,7 @@ axes:
     - preview_explicit_wins
     - preview_template_layout
     - preview_route_title
+    - preview_expression_warnings
     - bot_e2e
 
 effects:
@@ -55,6 +56,7 @@ effects:
   - layout_change_skips_non_user_template
   - layout_change_cache_failure_does_not_break_save
   - bot_preview_fills_extension_from_layout_name
+  - bot_preview_reports_failed_expressions   # 계산하지 못한 식이 있어도 200 — data.warnings[{source, expression, message(요청 언어)}], 없으면 [] (공개 #168, 7.2.3)
   - bot_preview_uses_route_meta_title_like_production
   - declaration_collects_only_seo_enabled_public_layouts
   - declaration_empty_without_active_template_or_routes

@@ -30,6 +30,16 @@ class SeoRenderer implements SeoRendererInterface
     use SubstitutesSeoVariables;
 
     /**
+     * `render()` 가 이번 렌더를 위해 번역 사전을 이미 실은 「템플릿|로케일」 — `renderFromResolved()` 가 다시 싣지 않게 한다.
+     *
+     * `render()` 는 초기 상태·`computed` 를 풀기 전에 사전을 싣고 이 값을 남긴다. 편집기 봇 미리보기처럼
+     * `renderFromResolved()` 를 바로 부르는 경로에는 값이 없어 그쪽이 싣는다. 쓰고 나면 비운다.
+     *
+     * @since 7.2.3
+     */
+    private ?string $translationsLoadedFor = null;
+
+    /**
      * SEO 렌더러를 생성합니다.
      *
      * @param  TemplateRouteResolver  $routeResolver  템플릿 라우트 해석기
@@ -92,6 +102,11 @@ class SeoRenderer implements SeoRendererInterface
         // 사이트 첫 화면은 사이트 이름 자체가 제목이다 — 라우트 제목(「홈」)을 붙이지 않는다
         $routeTitle = $url === '/' ? null : ($routeInfo['routeMeta']['title'] ?? null);
 
+        // 식 계산 오류 진단 로그에 남길 레이아웃 이름 (7.2.3). 평가기는 컨테이너 싱글턴이라 큐 워커에서 앞 렌더의
+        // 진단이 남지 않도록 비우고 시작한다(같은 식을 「이미 남김」으로 보고 건너뛰지 않게)
+        ExpressionDiagnostics::instance()->pull();
+        ExpressionDiagnostics::instance()->setLayout($storedLayoutName);
+
         // 2. 병합된 레이아웃 JSON 로드 — 반드시 전체 이름으로 찾는다. 뗀 이름으로 찾으면 모듈 화면은
         //    없고(SPA 폴백), 뗀 이름이 템플릿 레이아웃과 같으면 템플릿 화면을 집는다 (공개#154)
         try {
@@ -126,6 +141,12 @@ class SeoRenderer implements SeoRendererInterface
         if (! $this->toggleEvaluator->isEnabled($moduleIdentifier, $pluginIdentifier, $seoConfig)) {
             return null;
         }
+
+        // 4.5. 템플릿 번역 사전·파이프 로케일 — 초기 상태·데이터소스 인자·computed 를 풀기 **전에** 싣는다(7.2.3).
+        //      종전에는 renderFromResolved() 에서 실어, computed 안 `$t('키')` 가 빈 글자였다(모바일 서랍 문서 링크 글자, 공개 #168 실측)
+        $this->loadTemplateTranslations($templateIdentifier, $locale);
+        $this->evaluator->getPipeRegistry()->setLocale($locale);
+        $this->translationsLoadedFor = $templateIdentifier.'|'.$locale;
 
         // 5. DataSource 호출 (seo.data_sources + initGlobal 데이터소스)
         $seoDataSourceIds = $seoConfig['data_sources'] ?? [];
@@ -298,6 +319,8 @@ class SeoRenderer implements SeoRendererInterface
         ?string $storedLayoutName = null,
     ): ?string {
         $storedLayoutName ??= $layoutName;
+        // 편집기 봇 미리보기는 render() 를 거치지 않고 이 메서드를 바로 부른다 — 진단 레이아웃 이름을 여기서도 건다(7.2.3)
+        ExpressionDiagnostics::instance()->setLayout($storedLayoutName);
         $moduleIdentifier = $moduleId;
         $pluginIdentifier = $pluginId;
         $seoConfig = $mergedLayout['meta']['seo'] ?? [];
@@ -309,8 +332,12 @@ class SeoRenderer implements SeoRendererInterface
         }
 
         // 5.5. 템플릿 번역 데이터 로드 ($t: 키 해석용) + 파이프 로케일 설정
-        $this->loadTemplateTranslations($templateIdentifier, $locale);
-        $this->evaluator->getPipeRegistry()->setLocale($locale);
+        // render() 가 이번 렌더를 위해 이미 실었으면 다시 싣지 않는다(7.2.3 — 초기 상태·computed 앞에서 실음)
+        if ($this->translationsLoadedFor !== $templateIdentifier.'|'.$locale) {
+            $this->loadTemplateTranslations($templateIdentifier, $locale);
+            $this->evaluator->getPipeRegistry()->setLocale($locale);
+        }
+        $this->translationsLoadedFor = null;
 
         // 5.8. 템플릿 SEO 설정 로드 (component_map, render_modes, self_closing)
         $seoTemplateConfig = $this->seoConfigMerger->getMergedConfig($templateIdentifier);
@@ -670,7 +697,12 @@ class SeoRenderer implements SeoRendererInterface
         $resolved = [];
 
         foreach ($varsDecl as $name => $expr) {
-            $expr = (string) $expr;
+            // 글자가 아닌 선언(배열 등)은 식이 아니다 — 종전 (string) 캐스팅은 배열에서 예외를 내 봇 화면 전체를 포기했다(7.2.3)
+            if (! is_string($expr)) {
+                $resolved[$name] = is_scalar($expr) ? $this->evaluator->stringify($expr) : '';
+
+                continue;
+            }
 
             // 설정값이 다국어 JSON 배열일 수 있으므로 resolveLocalizedValue 헬퍼 통과
             if (str_starts_with($expr, '$module_settings:')) {
@@ -679,7 +711,7 @@ class SeoRenderer implements SeoRendererInterface
                 if ($effectiveModuleId) {
                     $resolved[$name] = $this->resolveLocalizedValue(g7_module_settings($effectiveModuleId, $key, ''));
                 } else {
-                    $resolved[$name] = $this->evaluator->evaluate($expr, $context);
+                    $resolved[$name] = ExpressionDiagnostics::instance()->withSource('vars.'.$name, fn () => $this->evaluator->evaluate($expr, $context));
                 }
             } elseif (str_starts_with($expr, '$plugin_settings:')) {
                 $rest = substr($expr, strlen('$plugin_settings:'));
@@ -687,7 +719,7 @@ class SeoRenderer implements SeoRendererInterface
                 if ($effectivePluginId) {
                     $resolved[$name] = $this->resolveLocalizedValue(g7_plugin_settings($effectivePluginId, $key, ''));
                 } else {
-                    $resolved[$name] = $this->evaluator->evaluate($expr, $context);
+                    $resolved[$name] = ExpressionDiagnostics::instance()->withSource('vars.'.$name, fn () => $this->evaluator->evaluate($expr, $context));
                 }
             } elseif (str_starts_with($expr, '$core_settings:')) {
                 $key = substr($expr, strlen('$core_settings:'));
@@ -696,7 +728,7 @@ class SeoRenderer implements SeoRendererInterface
                 $key = substr($expr, strlen('$query:'));
                 $resolved[$name] = $this->resolveLocalizedValue(request()->query($key, ''));
             } else {
-                $resolved[$name] = $this->evaluator->evaluate($expr, $context);
+                $resolved[$name] = ExpressionDiagnostics::instance()->withSource('vars.'.$name, fn () => $this->evaluator->evaluate($expr, $context));
             }
         }
 
@@ -1053,11 +1085,11 @@ class SeoRenderer implements SeoRendererInterface
             try {
                 if (is_array($definition) && isset($definition['$switch'])) {
                     // $switch 형식: 조건부 값 매핑
-                    $result[$key] = $this->resolveComputedSwitch($definition, $context);
+                    $result[$key] = ExpressionDiagnostics::instance()->withSource('computed.'.$key, fn () => $this->resolveComputedSwitch($definition, $context));
                 } elseif (is_string($definition)) {
                     if (str_contains($definition, '{{')) {
-                        // {{expr}} 표현식 → evaluateRaw로 원본 타입 유지
-                        $result[$key] = $this->evaluator->evaluateRaw($definition, $context);
+                        // {{expr}} 표현식 → evaluateRaw로 원본 타입 유지 (식 계산 오류는 평가기가 그 값에 가두고 진단을 남긴다)
+                        $result[$key] = ExpressionDiagnostics::instance()->withSource('computed.'.$key, fn () => $this->evaluator->evaluateRaw($definition, $context));
                     } else {
                         // 일반 문자열은 그대로 사용
                         $result[$key] = $definition;
@@ -1070,9 +1102,13 @@ class SeoRenderer implements SeoRendererInterface
                 $context['_computed'][$key] = $result[$key];
                 $context['$computed'][$key] = $result[$key];
             } catch (\Throwable $e) {
-                Log::debug('[SEO] Computed evaluation failed', [
-                    'key' => $key,
+                // 평가기 밖의 오류만 여기 온다(식 계산 오류는 평가기 경계가 잡는다) — 평가기 진단과 같은 열쇠로 남긴다(7.2.3)
+                Log::warning('[SEO] Expression evaluation failed', [
+                    'layout' => null,
+                    'source' => 'computed.'.$key,
+                    'expression' => is_string($definition) ? $definition : json_encode($definition, JSON_UNESCAPED_UNICODE),
                     'error' => $e->getMessage(),
+                    'exception_class' => $e::class,
                 ]);
                 $result[$key] = null;
             }
@@ -1123,10 +1159,10 @@ class SeoRenderer implements SeoRendererInterface
     }
 
     /**
-     * 레이아웃 최상위 초기 상태 블록(initLocal/state/initGlobal)의 값을 평가합니다.
+     * 레이아웃 최상위 초기 상태 블록(initLocal/state/initGlobal)의 값을 돌려줍니다.
      *
      * 프론트엔드 TemplateApp이 레이아웃 레벨 initLocal/initGlobal을 상태에 적용하는 것과
-     * 동일하게, 각 값의 {{}} 표현식을 해석해 반환합니다.
+     * 동일하게, 값을 식으로 풀지 않고 그대로 쓴다(정적 기본값 — 7.2.3 전에는 봇만 `{{}}` 를 글자로 풀었다).
      *
      * **데이터소스 레벨 `initLocal` 옵션은 의도적으로 처리하지 않는다** (2026-08-25 확정) —
      * 그 옵션을 쓰는 화면(장바구니·주문서·프로필 수정·게시판 작성 폼 등)은 인증·인터랙션
@@ -1143,12 +1179,9 @@ class SeoRenderer implements SeoRendererInterface
             return [];
         }
 
-        $resolved = [];
-        foreach ($block as $key => $value) {
-            $resolved[$key] = $this->resolveInitActionValue($value, $context);
-        }
-
-        return $resolved;
+        // 레이아웃 최상위 초기 상태는 정적 기본값이다 — 브라우저(TemplateApp)는 값을 식으로 풀지 않고 그대로 복사한다.
+        // 종전에는 봇만 `{{…}}` 를 글자로 풀어 두 화면이 갈렸다(7.2.3 에서 브라우저와 같게 맞췄다). 식은 init_actions 의 setState 에 쓴다.
+        return $block;
     }
 
     /**
@@ -1209,7 +1242,7 @@ class SeoRenderer implements SeoRendererInterface
                     continue;
                 }
 
-                $state[$key] = $this->resolveInitActionValue($value, $context);
+                $state[$key] = ExpressionDiagnostics::instance()->withSource('init.'.$key, fn () => $this->resolveInitActionValue($value, $context));
             }
         }
 
@@ -1230,10 +1263,9 @@ class SeoRenderer implements SeoRendererInterface
     private function resolveInitActionValue(mixed $value, array $context): mixed
     {
         if (is_string($value) && str_contains($value, '{{')) {
-            $evaluated = $this->evaluator->evaluate($value, $context);
-
-            // 빈 문자열은 표현식 평가 실패 가능성 → 원본 반환 대신 빈 문자열 유지
-            return $evaluated;
+            // 식 하나로만 된 값은 원래 형(목록·수·참거짓)으로, 글자가 섞인 값은 글자로 — 브라우저 setState 의 params 해석과
+            // 같다. 종전에는 모두 글자로 풀어 목록이 JSON 글자 한 덩어리, false 가 글자 'false' 가 됐다(7.2.3)
+            return $this->evaluator->evaluateRaw($value, $context);
         }
 
         if (is_array($value)) {

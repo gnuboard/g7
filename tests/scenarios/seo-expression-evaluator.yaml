@@ -139,15 +139,24 @@ effects:
   - double_bar_or_not_mistaken_for_pipe
   - unknown_pipe_passes_value_through
   - pipe_applies_inside_embedded_text
+  # 공개 #168 — 브라우저와 같은 결과 (7.2.3)
+  - postfix_chain_resolves_in_value_path      # (식).length · (식)?.이름 · (식)[n] · [리터럴].length · ?.[n] 이 값 경로에서 풀린다
+  - js_coercion_matches_browser               # String·Number·Boolean·parseInt·isNaN·encodeURIComponent 가 자바스크립트 형 변환과 같다(배열에서 예외 없음)
+  - template_literal_is_supported             # 백틱 문자열과 ${} — 백틱 안의 | > ? }} 를 연산자·파이프·바인딩 끝으로 보지 않는다
+  - truthiness_matches_browser                # 글자 '0'·'false'·'null' 은 참(삼항·||·&&·!·콜백)
+  - method_semantics_match_browser            # toLocaleString·Math.round·엄격 includes·substring·split('')·padStart('')·charCodeAt
+  - evaluation_error_is_contained_per_binding # 식 하나의 계산 오류는 그 바인딩만 비운다
 
 test_files:
   - tests/Unit/Seo/ExpressionEvaluatorTest.php
   - tests/Unit/Seo/ExpressionEvaluatorTranslationParamTest.php
+  - tests/Unit/Seo/ExpressionEvaluatorTemplateLiteralTest.php
 
 notes: |
-  테스트 250건 전부가 `@effects` 를 갖고, 평가 호출이 모두 한 칸(같은 진입점·같은 입력 모양)에
-  속하는 249건은 `@scenario` 도 갖는다. 나머지 1건(`test_real_world_discount_price_condition`)은
+  `ExpressionEvaluatorTest` 264건(2026-12-14) 전부가 `@effects` 를 갖고, 평가 호출이 모두 한 칸(같은 진입점·같은 입력 모양)에
+  속하는 263건은 `@scenario` 도 갖는다. 나머지 1건(`test_real_world_discount_price_condition`)은
   단일 바인딩과 문장 속 바인딩(`{{rate}}%`)을 한 테스트에서 함께 평가하므로 칸을 하나로 적지 않는다.
 
   브라우저 평가기 쪽의 같은 식 동작과 샌드박스 차단은 `layout-expression-sandbox` 매니페스트가
   맡는다. 이 매니페스트는 서버 평가기 단독의 해석 결과만 본다(설계 결정 2026-09-26).
+  두 평가기가 같은 식에 같은 값을 내는지는 공용 사례 매니페스트 `seo-expression-parity` 가 잠근다(공개 #168, 7.2.3).

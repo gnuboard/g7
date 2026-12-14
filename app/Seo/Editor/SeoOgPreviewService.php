@@ -70,8 +70,9 @@ class SeoOgPreviewService
         $defaultsAvailable = empty($missing);
 
         // 1. 레이아웃 + 코어 cascade(모듈 declaration 전).
-        $fallbackTitle = (string) ($seoConfig['title'] ?? '');
-        $fallbackDescription = (string) ($seoConfig['description'] ?? '');
+        // 다국어 객체({ko, en})가 와도 예외 없이 현재 언어 값으로 — 종전 (string) 캐스팅은 배열에서 500 이었다(7.2.3)
+        $fallbackTitle = $this->metaResolver->resolveLocalizedValue($seoConfig['title'] ?? '');
+        $fallbackDescription = $this->metaResolver->resolveLocalizedValue($seoConfig['description'] ?? '');
         $layoutOg = $this->metaResolver->resolveOgData($seoConfig, $context, $fallbackTitle, $fallbackDescription);
         $layoutTwitter = $this->metaResolver->resolveTwitterData($seoConfig, $context, $layoutOg);
         $layoutDeclaredOg = $seoConfig['og'] ?? [];

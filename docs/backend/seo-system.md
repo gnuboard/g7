@@ -1103,13 +1103,15 @@ config에 없는 컴포넌트는 `<div>` fallback으로 렌더링됩니다.
 | 부모 타입 | 프로퍼티 | 해석 |
 |-----------|----------|------|
 | array | `length` | `count($array)` |
-| string | `length` | `mb_strlen($string)` |
+| string | `length` | UTF-16 단위 길이 — 이모지 하나는 2 (브라우저와 같음) |
+
+7.2.3 부터 글자 길이를 브라우저처럼 UTF-16 단위로 셉니다. 7.2.2 까지는 코드포인트(`mb_strlen`)로 세어 이모지가 든 글자에서 브라우저와 달랐습니다.
 
 새 프로퍼티 추가 시 `resolveVirtualProperty()` 메서드의 `match` 문에 케이스를 추가합니다.
 
 ### ExpressionEvaluator — JavaScript 메서드 호출 평가
 
-`{{expr.method(args)}}` 형태의 JavaScript 메서드 호출을 PHP로 평가합니다. 메서드 체이닝(`expr.method1().method2()`)과 메서드 결과에 대한 프로퍼티 접근(`expr.method().length`)도 지원합니다.
+`{{expr.method(args)}}` 형태의 JavaScript 메서드 호출을 PHP로 평가합니다. 메서드 체이닝(`expr.method1().method2()`)과 메서드 결과에 대한 프로퍼티 접근(`expr.method().length`·`expr.method()?.name`)도 지원합니다. 7.2.3 부터 글자 경로도 `?.이름` 을 받습니다 — 이전에는 값 경로(`data-if`)만 받아, `(목록 ?? []).find(c => c.is_primary)?.slug` 가 조건에서는 참인데 링크(`href`)에서는 빈 글자였습니다.
 
 #### 정적 메서드
 
@@ -1124,6 +1126,21 @@ config에 없는 컴포넌트는 `<div>` fallback으로 렌더링됩니다.
 #### 전역 함수
 
 `Number()`, `String()`, `Boolean()`, `parseInt()`, `parseFloat()`, `isNaN()`, `isFinite()`, `encodeURIComponent()`, `decodeURIComponent()`
+
+7.2.3 부터 형 변환은 자바스크립트 규칙과 같습니다. 7.2.2 까지는 PHP 관례를 따라 `String(목록)` 이 오류를 내 봇 본문 전체가 비었고, `String(true)` 가 `1`, `Number('12px')` 가 `0`, `Boolean('0')` 이 거짓이었습니다.
+
+| 함수 | 인자 → 결과 |
+|------|-------------|
+| `String(x)` | 목록 `['a','b']` → `a,b` · 객체 → `[object Object]` · 참거짓 → `true`/`false` · 값이 null 인 키 → `null` · 없는 키 → `undefined` · 수 → 자바스크립트 표기(`0.1 + 0.2` → `0.30000000000000004`, `1e21` → `1e+21`) |
+| `Number(x)` | 수 그대로 · 참거짓 1·0 · null 0 · 없는 키 NaN · 글자는 앞뒤 공백을 떼고 빈 글자 0, 10진·지수·`0x`·`0b`·`0o`·`Infinity` 를 읽고 그 밖 NaN · 목록은 원소 0개 0, 1개면 그 원소 · 객체 NaN |
+| `Boolean(x)` | `null`·없는 키·`false`·`0`·NaN·빈 글자만 거짓 — 글자 `'0'`·`'false'`, 빈 목록·빈 객체는 참 |
+| `parseInt(x, 진법?)` | 앞 공백을 떼고 부호와 그 진법 숫자 앞부분만 읽음(`'12px'` → 12, `'1e3'` → 1). 진법이 없으면 `0x` 는 16 · 숫자가 없으면 NaN |
+| `parseFloat(x)` | 앞부분의 10진 실수(지수·`Infinity` 포함)만 읽음(`'3.5kg'` → 3.5) · 없으면 NaN |
+| `isNaN(x)` · `isFinite(x)` | `Number(x)` 로 바꾼 뒤 판정 — `isNaN('')` 은 거짓, `isNaN('abc')` 는 참 |
+| `Number.isNaN(x)` · `Number.isFinite(x)` | 형 변환 없음 — 수가 아닌 인자는 늘 거짓(`Number.isFinite('5')` 는 거짓) |
+| `encodeURIComponent(x)` | 인자를 `String(x)` 규칙으로 바꾼 뒤 인코딩(`!*'()` 는 남김) |
+
+NaN 은 글자로 `NaN`, 무한은 `Infinity` 로 그립니다. `decodeURIComponent()` 는 브라우저 평가기가 노출하지 않는 함수라 같은 결과를 보장하는 대상이 아닙니다(봇 화면은 종전 지원을 유지).
 
 #### 배열 인스턴스 메서드
 
@@ -1149,15 +1166,19 @@ config에 없는 컴포넌트는 `<div>` fallback으로 렌더링됩니다.
 
 콜백 지원 형태: `item => item.prop`, `(item, idx) => body`
 
+7.2.3 에서 브라우저와 같게 맞춘 계산: `includes`·`indexOf` 는 엄격 비교(`['5'].includes(5)` 는 거짓), `join` 은 원소를 자바스크립트 글자로 바꿔 잇고(객체 원소 `[object Object]`, null 원소 빈 글자), 목록·객체의 `toString()` 은 `String(x)` 와 같으며, 콜백의 참거짓(`filter`·`find`·`some`·`every`)은 아래 「참거짓 판정」 규칙을 따릅니다.
+
 #### 문자열 인스턴스 메서드
 
 `split`, `trim`, `trimStart/End`, `toLowerCase`, `toUpperCase`, `substring`, `substr`, `slice`, `includes`, `indexOf`, `lastIndexOf`, `startsWith`, `endsWith`, `replace`, `replaceAll`, `repeat`, `padStart/End`, `charAt`, `charCodeAt`, `at`, `concat`, `toString`
+
+인자는 자바스크립트 글자 변환으로 읽습니다(목록 인자도 예외 없이 `a,b`). 7.2.3 에서 브라우저와 같게 맞춘 계산: `substring` 은 음수·NaN 을 0 으로 보고 시작이 끝보다 크면 둘을 바꿈(`'hello'.substring(3, 1)` → `el`), `split('')` 은 글자 목록·`split()` 은 원문 하나짜리 목록, `padStart`·`padEnd` 의 채움 글자가 빈 글자면 원문 그대로, `charCodeAt` 의 범위 밖은 NaN, `repeat` 의 음수·무한 횟수는 브라우저처럼 오류(그 값만 빈다 — 아래 「식 계산 오류의 격리와 진단」).
 
 #### 숫자 인스턴스 메서드
 
 | 메서드 | 설명 |
 |--------|------|
-| `toLocaleString()` | 천 단위 구분 (예: `64000` → `64,000`) |
+| `toLocaleString()` | 천 단위 구분, 소수 0~3자리(끝의 0 은 뗌) — `64000` → `64,000`, `1234.5` → `1,234.5`, `1.23456` → `1.235` (7.2.3 전에는 소수가 있으면 2자리 고정) |
 | `toFixed(digits)` | 소수점 고정 (예: `3.14159` → `3.14`) |
 | `toString(base)` | 진수 변환 (예: `255.toString(16)` → `ff`) |
 
@@ -1201,7 +1222,7 @@ config에 없는 컴포넌트는 `<div>` fallback으로 렌더링됩니다.
 | `{{a && b}}` | `a` 가 빈 값 | `a` 의 값 |
 | `{{a && b}}` | `a` 가 값 있음 | `b` 의 값 |
 
-- 빈 값 판정: `''`, `'false'`, `'0'`
+- 참거짓은 원래 값으로 판정합니다 — 아래 「참거짓 판정」. 7.2.2 까지는 결과를 글자로 바꿔 `''`·`'false'`·`'0'` 을 거짓으로 봤습니다.
 - 이 규칙은 데이터소스 엔드포인트 보간(`?q={{query?.q \|\| ''}}`)에서도 그대로 적용됩니다. 값 대신 `true` 가 들어가면 봇이 엉뚱한 목록을 받게 됩니다.
 
 ### ExpressionEvaluator — 삼항 연산자
@@ -1218,6 +1239,47 @@ config에 없는 컴포넌트는 `<div>` fallback으로 렌더링됩니다.
 - `?.` (optional chaining)와 `?` (삼항) 자동 구분
 - 중첩 삼항은 우측 결합(right-associative)
 - `evaluateRaw()`에서도 원본 타입 유지 지원
+- 조건은 원래 값의 참거짓으로 판정합니다 — 아래 「참거짓 판정」 (7.2.2 까지는 글자 `'0'`·`'false'`·`'null'` 을 거짓으로 봐 `?open=false` 같은 주소 값에서 브라우저와 반대 가지가 나갔다)
+
+### ExpressionEvaluator — 참거짓 판정
+
+삼항 조건·`||`·`&&`·`!`·배열 콜백·`Boolean()` 이 모두 하나의 규칙을 씁니다(7.2.3). 거짓은 `null`·없는 키·`false`·`0`·NaN·빈 글자뿐이고, 글자 `'0'`·`'false'`·`'null'`, 빈 목록·빈 객체는 참입니다 — 브라우저 자바스크립트와 같습니다.
+
+### ExpressionEvaluator — 묶음 뒤 접근과 백틱 문자열
+
+괄호 묶음·배열 리터럴·백틱 문자열 뒤에 이어지는 접근 사슬(`.이름`·`?.이름`·`[식]`·`?.[식]`)을 값 경로(`evaluateRaw()`)와 문자열 경로(`evaluate()`)가 같은 규칙으로 풉니다(7.2.3).
+
+| 표현식 | 결과 |
+|--------|------|
+| `{{(items ?? []).length}}` | 3 (수) |
+| `{{(boards.data ?? [])[0]?.name}}` | 첫 항목의 이름 — 레이아웃 편집기 「자동 계산 → n번째 항목」이 만드는 식 |
+| `{{(a ?? []).length + (b ?? []).length > 0}}` | 참/거짓 |
+| `{{[1,2].length}}` · `{{[1,2][1]}}` | 2 · 2 |
+| `{{boards?.data?.[0]?.name}}` | 첫 항목의 이름 |
+| ``{{`${items.length}건`}}`` | `3건` |
+
+- 사슬 중간 값이 없으면 `?.` 가 아니어도 빈 값으로 끝냅니다(브라우저는 오류지만 봇 화면은 그 값만 비운다).
+- 7.2.2 까지 값 경로는 「괄호 묶음 + 접근」을 몰라 null 을 돌려줬습니다 — `computed`·`$all_props` props·단독 바인딩 글자 노드처럼 값 경로를 쓰는 자리에서 브라우저에는 숫자가 나오는데 봇 화면은 비었고, 기본 템플릿의 모바일 메뉴 「정보·정책」 묶음 조건이 늘 거짓이었습니다.
+- 백틱 문자열은 `${식}` 을 원래 값으로 풀어 자바스크립트 글자 변환으로 잇습니다(`${목록}` → `a,b`, `${없는키}` → `undefined`). 이스케이프 `\``·`\$`·`\\`·`\n`·`\t` 를 풀고, 안에 또 백틱 문자열이 와도 됩니다. 백틱 안의 `|`·`>`·`?`·`}}` 는 파이프·연산자·바인딩 끝으로 보지 않습니다. 닫히지 않은 백틱은 빈 값입니다.
+
+### ExpressionEvaluator — 식 계산 오류의 격리와 진단
+
+봇 화면의 식 하나가 계산 중 오류를 내도 **그 값만 비고 나머지 화면은 정상으로 나갑니다**(7.2.3). 경계는 평가기의 공개 진입점 한 곳 — `evaluate()` 의 바인딩 하나, `evaluateRaw()` 의 단일 바인딩, 번역 패스 — 에 있어, 호출하는 자리가 늘어도 새지 않습니다. 오류가 나면 문자열 경로는 빈 글자, 값 경로는 null 을 돌려주고 진단 한 건을 남깁니다.
+
+| 구분 | 내용 |
+|------|------|
+| 서버 로그 | `warning` — `[SEO] Expression evaluation failed` `{layout, source, expression, error, exception_class}`. 같은 요청에서 같은 자리·식은 한 번만 |
+| 자리 이름표(`source`) | `computed.{키}` · `vars.{이름}` · `title` · `description` · `keywords` · `og.{키}` · `twitter.{키}` · `structured_data.{점 경로}` · `init.{키}` · `data_sources.{id}.{endpoint\|params.키\|if}`. 본문 부품은 이름표 없이 식만 |
+| 편집기 봇 미리보기 | 응답 `data.warnings: [{source, expression, message}]`(없으면 빈 배열). `message` 는 요청 언어 문장(`seo.preview.expression_failed`). 편집기는 미리보기 아래 경고 줄로 보여 준다 |
+| OG 미리보기 | 같은 경계를 지나므로 오류 식이 있어도 200 (응답 모양 불변) |
+
+7.2.2 까지는 예외가 `computed` 에서만 잡혔습니다. `meta.seo` 의 변수·구조화 데이터에서 나면 편집기 봇 미리보기가 HTTP 500 이었고 실제 봇 요청은 봇 화면 전체를 포기했으며, 본문 부품에서 나면 본문 전체가 비었습니다. 페이지 단위 그물(`SeoMiddleware`)과 본문 렌더 그물은 평가기 밖의 예외를 위해 남아 있습니다.
+
+평가기 밖에서 식 결과를 글자로 내보내는 자리(매퍼의 필드 패턴 값·배지·format 모드의 `{키}` 자리에 온 글자가 아닌 prop, 메타 해석기, 데이터소스 인자, OG 미리보기)도 PHP `(string)` 대신 브라우저 글자 규칙(`ExpressionEvaluator::stringify()` — null 빈 글자, 목록·객체 JSON, 참거짓 `true`/`false`)을 거칩니다. 배열 값에서 예외가 나지 않습니다.
+
+### 브라우저와 같은 결과를 잠그는 공용 사례
+
+`tests/Fixtures/seo/expression-parity-cases.json` 하나를 서버 시험(`ExpressionEvaluatorJsParityTest`)과 브라우저 평가기 시험(`SafeExpressionEvaluator.parity.test.ts`)이 함께 읽습니다. 기대값의 정본은 브라우저 평가기의 실행 결과입니다 — 사례를 더할 때는 브라우저 시험으로 기대값을 먼저 확정하고 서버를 맞춥니다. 한쪽만 고치지 않습니다.
 
 ### ExpressionEvaluator — $t() / $localized() 전역 함수
 
@@ -1262,6 +1324,8 @@ config에 없는 컴포넌트는 `<div>` fallback으로 렌더링됩니다.
 
 레이아웃 JSON의 `computed` 섹션을 평가하여 `_computed` / `$computed`에 저장합니다.
 
+7.2.3 부터 템플릿 번역 사전과 파이프 로케일을 화면 초기 상태·`computed` 를 풀기 **전에** 싣습니다 — 그 안의 `$t('키')` 가 번역 문구로 풀립니다. 이전에는 사전을 나중에 실어 `computed` 안 `$t()` 가 빈 글자였습니다(기본 템플릿 모바일 서랍의 문서 링크 글자).
+
 **문자열 표현식**:
 ```html
 <computed name="totalPrice">{{product.data.price * 2}}</computed>
@@ -1297,7 +1361,7 @@ config에 없는 컴포넌트는 `<div>` fallback으로 렌더링됩니다.
 
 - 순차 평가: 후속 computed에서 `_computed.xxx`로 이전 결과 참조 가능
 - `_computed`와 `$computed`는 동일 (별칭)
-- 평가 실패 시 null 설정 후 렌더링 계속
+- 평가 실패 시 null 설정 후 렌더링 계속 — 식 계산 오류는 평가기가 그 키에 가두고 서버 로그 `warning`(`source: computed.{키}`)을 남깁니다. 평가기 밖의 오류도 같은 열쇠의 `warning` 입니다(7.2.2 까지는 `debug` 라 기본 로그 수준에서 흔적이 없었다)
 
 ### ComponentHtmlMapper — classMap (조건부 CSS)
 
@@ -1422,7 +1486,7 @@ SEO 렌더링은 `renderComponent()` 진입 시점에 이 값을 해석해 데�
 | `props.value` (폼 제어) | 속성 | 속성 | `app/Seo/ComponentHtmlMapper.php::resolveTextContent` | `select`/`option`/`input`/`textarea` 등에서는 글자로 승계하지 않음 — 선택 목록은 `options` 로 항목 라벨을 그림 |
 | `props.purifyConfig` | ✅ | ❌ (의도) | 미처리 | 봇 화면은 기본 정화 규칙만 적용 |
 | `modals` | ✅ | ❌ (무해) | `SeoRenderer` 가 `components` 만 렌더 | 봇 화면은 모달을 렌더하지 않음 |
-| 레이아웃 최상위 `state` / `initLocal` / `initGlobal` | ✅ | ✅ | `app/Seo/SeoRenderer.php::resolveInitStateBlock` / `resolveInitActionState` | `init_actions` 의 상태 설정(로컬/전역)도 반영 |
+| 레이아웃 최상위 `state` / `initLocal` / `initGlobal` | ✅ | ✅ | `app/Seo/SeoRenderer.php::resolveInitStateBlock` / `resolveInitActionState` | `init_actions` 의 상태 설정(로컬/전역)도 반영. 최상위 블록은 식을 풀지 않는 정적 기본값(브라우저와 같음, 7.2.3) |
 | **데이터소스 레벨** `initLocal` 옵션 | ✅ | ❌ (의도) | 미처리 | 봇 화면 미지원 확정 (2026-08-25) — 이 옵션을 쓰는 화면(장바구니·주문서·프로필 수정·게시판 작성 폼 등)은 인증·인터랙션 화면이라 봇 렌더 가치가 없다. 봇 노출이 필요한 상태 시드는 레이아웃 최상위 `initLocal`/`state` 를 사용한다 |
 
 이 표는 `tests/Unit/Seo/SeoNodeKeyParityTest.php` 의 분류 목록과 동기 유지합니다. 표를 바꾸면 그 테스트의 목록도 함께 바꿔야 합니다. 반대로 레이아웃에 새 노드 키가 등장하면 그 테스트가 실패하므로, 봇 화면에서 해석이 필요한지 판단한 뒤 양쪽을 갱신하세요.
@@ -1771,7 +1835,9 @@ SEO 렌더링 시 레이아웃의 `init_actions`에서 `setState` 핸들러를 �
 1. `init_actions` 배열에서 `handler: "setState"` 항목만 추출 — `handler: "sequence"`·`"parallel"` 항목은 `actions`(없으면 `params.actions`) 안으로 내려가 같은 규칙으로 읽는다(깊이 상한 10, 엔진이 `<init>` 의 sequence 를 실행하게 된 engine-v1.80.0 짝)
 2. `target: "global"`인 항목은 스킵 (SEO `_global`은 별도 주입)
 3. `params`의 메타 키(`target`, `handler`, `comment`)를 제외한 나머지를 `_local`에 매핑
-4. `{{expression}}` 값은 현재 컨텍스트(`query`, `route` 등)로 평가
+4. `{{expression}}` 값은 현재 컨텍스트(`query`, `route` 등)로 평가 — 식 하나로만 된 값은 원래 형(목록·수·참거짓)으로, 글자가 섞인 값은 글자로 넣습니다(7.2.3, 브라우저 `setState` 와 같음). 7.2.2 까지는 모두 글자로 풀어 목록이 JSON 글자 한 덩어리, `false` 가 글자 `'false'` 가 됐습니다
+
+레이아웃 최상위 `initLocal`·`state`·`initGlobal` 블록은 **정적 기본값**입니다 — 브라우저처럼 값을 식으로 풀지 않고 그대로 씁니다(7.2.3). 7.2.2 까지 봇 화면만 `{{…}}` 를 글자로 풀어 두 화면이 갈렸습니다. 초기값을 식으로 정하려면 `init_actions` 의 `setState` 를 씁니다.
 
 #### 지원 패턴
 
