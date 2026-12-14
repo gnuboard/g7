@@ -1,0 +1,254 @@
+<!-- 기획전 폼 — 구역 카드(D18). 머리·배너 아래를 운영자가 쌓는 구역 목록이다. 종류는 본문·이미지·상품 묶음·쿠폰이고
+  만든 뒤 바꿀 수 없다(S30). 한도: 구역 40(상품 묶음 30·본문 15·이미지 15·쿠폰 3), 탭 20(S19) — 한도에 닿은 종류는 [구역 추가] 에서 잠긴다.
+  「탭 사용」 을 켜면 탭 줄과 「구역 보기」 줄(공통 | 탭들, 칩마다 그 위치의 구역 수 뱃지)이 나오고, 아래에는 고른 위치의 구역만 보인다. 구역 배열 하나에 모든 위치가
+  섞여 있고 같은 위치끼리의 앞뒤가 순서다 — 끌기·↑↓ 는 보이는 위치 안에서만 자리를 바꾸고 다른 위치의 구역은 건드리지 않는다.
+  새 구역은 지금 위치의 끝에 펼친 채 붙는다(열쇠 new-…). 기존 구역은 접힌 채 시작하고, 접힌 카드는 안쪽 입력을 그리지 않는다.
+  탭 삭제·「탭 사용」 끄기는 확인 창을 거치고, 창이 보낸 사건을 이 조각이 받아 폼을 고친다(창은 폼을 직접 고치지 못한다).
+  공용 상품 찾기 창이 보낸 사건(target=exhibition_section)도 여기서 받아 그 구역 끝에 붙인다.
+  
+  정렬 목록(`sortable`)을 단 노드는 엔진이 자기 상자를 그리지 않고 항목만 그린다 — 그래서 카드 사이 간격·탭 줄 테두리는
+  정렬 노드를 감싼 바깥 상자(`…_box`)에 둔다(정렬 노드에 둔 클래스는 화면에 나타나지 않는다).
+  카드 머리 줄: 꺾쇠 하나(펼침 = 위, 접힘 = 아래로 돌아감)가 요약 글 앞에서 접기/펼치기를 맡고, 순서 바꾸기는 화살표 단추 둘을
+  한 묶음으로, [삭제] 는 위험 색으로 떼어 둔다 — 셋이 같은 꺾쇠 모양이라 구분이 안 되던 것을 고친 것이다. -->
+<partial description="Exhibition Form - Sections">
+  <div data-ref="exhibition_sections_card" class="ecommerce-admin-card">
+    <on listen="sirsoft-ecommerce:product-picker-add">
+      <!-- 상품 찾기 창이 보낸 사건 — 기획전 묶음 몫일 때 그 구역 끝에 붙인다. 이 구역에 이미 담긴 것은 거르고 묶음당 200·전체 1,000 줄까지만 -->
+      <set-state if="{{_eventData?.target === 'exhibition_section'}}" target="local" form.sections="{{(_local.form?.sections ?? []).map(s =&gt; { if (s.key !== _eventData?.targetKey) return s; const cur = s.products ?? []; const room = Math.max(0, Math.min(200 - cur.length, 1000 - (_computed.exhibitionSectionCounts?.links ?? 0))); const add = (_eventData?.items ?? []).filter(i =&gt; !cur.some(p =&gt; p.product_id === i.product_id)).slice(0, room).map(i =&gt; ({ product_id: i.product_id, product_code: i.product_code, name: i.name, thumbnail_url: i.thumbnail_url ?? null, selling_price: i.selling_price ?? null, sales_status: i.sales_status, sales_status_label: i.sales_status_label, display_status: i.display_status, is_listable: i.is_listable !== false })); return { ...s, products: [...cur, ...add] }; })}}" :hasChanges="true"/>
+    </on>
+    <on listen="sirsoft-ecommerce:exhibition-tab-delete">
+      <!-- 탭 삭제 확인 창의 [삭제] — 그 탭과 그 탭에 놓인 구역을 함께 지우고, 그 탭을 보고 있었으면 공통으로 돌아간다 -->
+      <set-state target="local" form.tabs="{{(_local.form?.tabs ?? []).filter(t =&gt; t.key !== _eventData?.key)}}" form.sections="{{(_local.form?.sections ?? []).filter(s =&gt; s.tab_key !== _eventData?.key)}}" ui.activePosition="{{(_local.ui?.activePosition ?? 'common') === _eventData?.key ? 'common' : (_local.ui?.activePosition ?? 'common')}}" :hasChanges="true"/>
+    </on>
+    <on listen="sirsoft-ecommerce:exhibition-tabs-off">
+      <!-- 「탭 사용」 끄기 확인 창의 [확인] — 탭을 지우고 모든 구역을 공통으로 옮긴다. 순서는 공통 구역 먼저, 그 뒤 탭 순서대로 각 탭의 구역 -->
+      <set-state target="local" form.sections="{{(() =&gt; { const all = _local.form?.sections ?? []; const tabs = _local.form?.tabs ?? []; const common = all.filter(s =&gt; s.tab_key == null); const byTab = tabs.flatMap(t =&gt; all.filter(s =&gt; s.tab_key === t.key)); const orphan = all.filter(s =&gt; s.tab_key != null &amp;&amp; !tabs.some(t =&gt; t.key === s.tab_key)); return [...common, ...byTab, ...orphan].map(s =&gt; ({ ...s, tab_key: null })); })()}}" :form.tabs="[]" :form.use_tabs="false" ui.activePosition="common" :hasChanges="true"/>
+    </on>
+    <div data-ref="exhibition_sections_header" class="ecommerce-flex-between ecommerce:flex-wrap ecommerce:gap-3 ecommerce:mb-4">
+      <h2 class="ecommerce-card-title ecommerce:mb-0">$t:sirsoft-ecommerce.admin.exhibition.form.section.sections</h2>
+      <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-3">
+        <div class="ecommerce-flex-center ecommerce:gap-2">
+          <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.exhibition.sections.use_tabs</span>
+          <toggle data-type="composite" data-ref="exhibition_use_tabs_toggle" ariaLabel="$t:sirsoft-ecommerce.admin.exhibition.sections.use_tabs" checked="{{_local.form?.use_tabs === true}}" disabled="{{_computed.isReadOnly}}">
+            <on type="change">
+              <!-- 탭 사용 켬·끔 — 켜면 탭 줄이 나온다. 탭이 있는 채 끄면 바로 끄지 않고 확인 창을 연다(구역을 공통으로 합치므로) -->
+              <conditions>
+                <when if="{{$event.target.checked}}">
+                  <set-state target="local" :form.use_tabs="true" :hasChanges="true"/>
+                </when>
+                <when if="{{(_local.form?.tabs ?? []).length &gt; 0}}">
+                  <open-modal target="exhibition_tabs_off_confirm_modal"/>
+                </when>
+                <else>
+                  <set-state target="local" :form.use_tabs="false" ui.activePosition="common" :hasChanges="true"/>
+                </else>
+              </conditions>
+            </on>
+          </toggle>
+        </div>
+        <div class="ecommerce:relative">
+          <button data-ref="exhibition_add_section_button" type="button" aria-expanded="{{_local.ui?.addMenuOpen === true}}" class="ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm ecommerce-flex-center ecommerce:gap-1.5" disabled="{{_computed.isReadOnly || (_computed.exhibitionSectionCounts?.total ?? 0) &gt;= 40}}">
+            <on type="click">
+              <!-- 구역 추가 메뉴 펼치기/접기 -->
+              <set-state target="local" ui.addMenuOpen="{{_local.ui?.addMenuOpen !== true}}"/>
+            </on>
+            <icon name="plus" class="ecommerce:text-sm"/>
+            <span>$t:sirsoft-ecommerce.admin.exhibition.sections.add</span>
+            <icon name="caret-down" class="ecommerce:text-xs"/>
+          </button>
+          <div data-ref="exhibition_add_section_menu" data-if="{{_local.ui?.addMenuOpen === true}}" class="ecommerce:absolute ecommerce:right-0 ecommerce:z-20 ecommerce:mt-1 ecommerce:w-48 ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:shadow-lg ecommerce:py-1">
+            <button data-each="typ in {{[{ type: 'content', limit: 15 }, { type: 'image', limit: 15 }, { type: 'products', limit: 30 }, { type: 'coupons', limit: 3 }]}}" type="button" class="ecommerce:flex ecommerce:w-full ecommerce:justify-between ecommerce:items-center ecommerce:text-left ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-200 ecommerce:hover:bg-gray-100 ecommerce:dark:hover:bg-gray-700 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{(_computed.exhibitionSectionCounts?.[typ.type] ?? 0) &gt;= typ.limit || (_computed.exhibitionSectionCounts?.total ?? 0) &gt;= 40}}">
+              <on type="click">
+                <!-- 고른 종류의 구역을 지금 보는 위치의 끝에 붙인다(열쇠 new-… 라 펼친 채 보인다) -->
+                <set-state target="local" form.sections="{{[...(_local.form?.sections ?? []), { key: 'new-' + $uuid().slice(0, 8), tab_key: _local.form?.use_tabs === true &amp;&amp; (_local.ui?.activePosition ?? 'common') !== 'common' ? _local.ui.activePosition : null, type: typ.type, title: {}, initial_count: 10, link_url: '', link_new_window: false, products: [], coupons: [], images: {} }]}}" :ui.addMenuOpen="false" :hasChanges="true"/>
+              </on>
+              <span>{{$t('sirsoft-ecommerce.admin.exhibition.section_types.' + typ.type)}}</span>
+              <span class="ecommerce:text-xs ecommerce-text-muted">{{(_computed.exhibitionSectionCounts?.[typ.type] ?? 0) + '/' + typ.limit}}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div data-ref="exhibition_tabs_area" data-if="{{_local.form?.use_tabs === true}}" class="ecommerce:mb-4 ecommerce:space-y-3 ecommerce:rounded-lg ecommerce:bg-gray-50 ecommerce:dark:bg-gray-800/50 ecommerce:p-3">
+      <div class="ecommerce-flex-between ecommerce:flex-wrap ecommerce:gap-2">
+        <span class="ecommerce-text-body ecommerce:font-medium">$t:sirsoft-ecommerce.admin.exhibition.sections.tabs.title|count={{(_local.form?.tabs ?? []).length}}</span>
+        <button data-ref="exhibition_add_tab_button" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce-flex-center ecommerce:gap-1.5" disabled="{{_computed.isReadOnly || (_local.form?.tabs ?? []).length &gt;= 20}}">
+          <on type="click">
+            <!-- 탭 추가 — 빈 이름의 탭을 끝에 붙인다(열쇠 new-… 는 저장 때 서버가 새 탭 id 로 바꾼다) -->
+            <set-state target="local" form.tabs="{{[...(_local.form?.tabs ?? []), { key: 'new-' + $uuid().slice(0, 8), name: {} }]}}" :hasChanges="true"/>
+          </on>
+          <icon name="plus" class="ecommerce:text-sm"/>
+          <span>$t:sirsoft-ecommerce.admin.exhibition.sections.tabs.add</span>
+        </button>
+      </div>
+      <!-- audit:allow layout-inline-semantic-duplicate reason: 탭 줄을 묶는 얇은 목록 상자 — 줄마다 자기 여백을 갖고 칸 사이를 구분선으로 나눠 카드 여백(p-4 mb-6)을 쓰면 회색 탭 영역 안에서 겹쳐 보인다 -->
+      <div data-ref="exhibition_tabs_list_box" data-if="{{(_local.form?.tabs ?? []).length &gt; 0}}" class="ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:divide-y ecommerce:divide-gray-200 ecommerce:dark:divide-gray-700 ecommerce:bg-white ecommerce:dark:bg-gray-800">
+        <!-- 정렬 노드 — 엔진이 항목만 그리므로 테두리·구분선은 바깥 상자가 맡는다 -->
+        <div data-ref="exhibition_tabs_list">
+        <sortable source="{{(_local.form?.tabs ?? []).map((t, i) =&gt; ({...t, _ti: i}))}}" item-var="tab" item-key="key" index-var="tabIdx" strategy="verticalList" handle="[data-drag-handle]"/>
+        <item-template>
+          <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2 ecommerce:px-3 ecommerce:py-2">
+            <div data-if="{{!_computed.isReadOnly}}" :data-drag-handle="true" aria-hidden="true" class="ecommerce:cursor-grab ecommerce:text-gray-400 ecommerce:hover:text-gray-600 ecommerce:dark:text-gray-500 ecommerce:dark:hover:text-gray-300">
+              <icon name="grip-vertical" class="ecommerce:text-sm"/>
+            </div>
+            <span data-ref="exhibition_tab_row_label_{{tab.key}}" class="ecommerce:shrink-0 ecommerce:min-w-[3rem] ecommerce:text-xs ecommerce:font-semibold ecommerce:text-gray-700 ecommerce:dark:text-gray-200">{{$t('sirsoft-ecommerce.admin.exhibition.sections.tabs.row_label', { n: tab._ti + 1 })}}</span>
+            <div class="ecommerce:flex-1 ecommerce:min-w-[12rem]">
+              <multilingual-input data-type="composite" name="exhibition_tab_name_{{tab.key}}" ariaLabel="{{$t('sirsoft-ecommerce.admin.exhibition.sections.tabs.name_row', { n: tab._ti + 1 })}}" value="{{tab.name ?? {}}}" placeholder="$t:sirsoft-ecommerce.admin.exhibition.sections.tabs.name_placeholder" layout="compact" inputType="text" :maxLength="50" :autoBinding="false" disabled="{{_computed.isReadOnly}}">
+                <on type="change">
+                  <!-- 탭 이름 — 이 탭만 바꾼다 -->
+                  <set-state target="local" form.tabs="{{(_local.form?.tabs ?? []).map(t =&gt; t.key === tab.key ? { ...t, name: $event.target.value } : t)}}" :hasChanges="true"/>
+                </on>
+              </multilingual-input>
+            </div>
+            <div role="group" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.sections.tabs.order_group', { n: tab._ti + 1 })}}" class="ecommerce-btn-group ecommerce:shrink-0">
+            <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.sections.tabs.move_up', { n: tab._ti + 1 })}}" title="{{$t('sirsoft-ecommerce.admin.exhibition.sections.tabs.move_up', { n: tab._ti + 1 })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_computed.isReadOnly || tab._ti === 0}}">
+              <on type="click">
+                <!-- 탭 한 칸 앞으로 -->
+                <set-state target="local" form.tabs="{{(_local.form?.tabs ?? []).map((t, i, a) =&gt; i === tab._ti - 1 ? a[tab._ti] : (i === tab._ti ? a[tab._ti - 1] : t))}}" :hasChanges="true"/>
+              </on>
+              <icon name="arrow-up" class="ecommerce:text-xs"/>
+            </button>
+            <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.sections.tabs.move_down', { n: tab._ti + 1 })}}" title="{{$t('sirsoft-ecommerce.admin.exhibition.sections.tabs.move_down', { n: tab._ti + 1 })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_computed.isReadOnly || tab._ti === (_local.form?.tabs ?? []).length - 1}}">
+              <on type="click">
+                <!-- 탭 한 칸 뒤로 -->
+                <set-state target="local" form.tabs="{{(_local.form?.tabs ?? []).map((t, i, a) =&gt; i === tab._ti ? a[tab._ti + 1] : (i === tab._ti + 1 ? a[tab._ti] : t))}}" :hasChanges="true"/>
+              </on>
+              <icon name="arrow-down" class="ecommerce:text-xs"/>
+            </button>
+            </div>
+            <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.sections.tabs.remove', { n: tab._ti + 1 })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:text-red-600 ecommerce:border-red-300 ecommerce:hover:bg-red-50 ecommerce:dark:text-red-400 ecommerce:dark:border-red-800 ecommerce:dark:hover:bg-red-900/30" disabled="{{_computed.isReadOnly}}">
+              <on type="click">
+                <!-- 탭 삭제 — 그 탭의 구역도 함께 지워지므로 확인 창을 연다(창은 별도 컨텍스트라 대상을 전역에 담는다) -->
+                <sequence>
+                  <set-state target="global">
+                    <field name="exhibitionTabDeleteTarget">
+                      <field name="key" value="{{tab.key}}"/>
+                      <field name="name" value="{{$localized(tab.name) || $t('sirsoft-ecommerce.admin.exhibition.sections.tabs.unnamed', { n: tab._ti + 1 })}}"/>
+                      <field name="sectionCount" value="{{(_local.form?.sections ?? []).filter(s =&gt; s.tab_key === tab.key).length}}"/>
+                    </field>
+                  </set-state>
+                  <open-modal target="exhibition_tab_delete_confirm_modal"/>
+                </sequence>
+              </on>
+              $t:sirsoft-ecommerce.admin.exhibition.sections.tabs.remove_short
+            </button>
+          </div>
+        </item-template>
+        <on event="onSortEnd">
+          <!-- 끌어 놓은 탭 순서를 반영한다 -->
+          <set-state target="local" form.tabs="{{$sortedItems.map(t =&gt; { const o = { ...t }; delete o._ti; return o; })}}" :hasChanges="true"/>
+        </on>
+        </div>
+      </div>
+      <div data-ref="exhibition_position_view" class="ecommerce:space-y-2 ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:pt-3">
+        <div data-ref="exhibition_position_selector" role="group" aria-label="$t:sirsoft-ecommerce.admin.exhibition.sections.view_position" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2">
+          <span class="ecommerce-text-label ecommerce:font-semibold">$t:sirsoft-ecommerce.admin.exhibition.sections.view_position</span>
+          <button data-each="posOpt in {{[{ key: 'common', label: $t('sirsoft-ecommerce.admin.exhibition.sections.position_common') }, ...(_local.form?.tabs ?? []).map((t, i) =&gt; ({ key: t.key, label: $localized(t.name) || $t('sirsoft-ecommerce.admin.exhibition.sections.tabs.unnamed', { n: i + 1 }) }))]}}" type="button" aria-pressed="{{(_local.ui?.activePosition ?? 'common') === posOpt.key}}" class="{{(_local.ui?.activePosition ?? 'common') === posOpt.key ? 'ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1.5 ecommerce:px-3 ecommerce:py-1 ecommerce:text-xs ecommerce:rounded-full ecommerce:border ecommerce:border-gray-900 ecommerce:bg-gray-900 ecommerce:text-white ecommerce:dark:border-gray-100 ecommerce:dark:bg-gray-100 ecommerce:dark:text-gray-900' : 'ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1.5 ecommerce:px-3 ecommerce:py-1 ecommerce:text-xs ecommerce:rounded-full ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:hover:bg-gray-100 ecommerce:dark:hover:bg-gray-700'}}">
+            <on type="click">
+              <!-- 구역 보기 — 아래에 그 위치의 구역만 보이고, 이 상태에서 [구역 추가] 하면 그 위치에 들어간다. 다른 위치의 값은 그대로 남는다 -->
+              <set-state target="local" ui.activePosition="{{posOpt.key}}"/>
+            </on>
+            <span data-ref="exhibition_position_chip_name_{{posOpt.key}}">{{posOpt.label}}</span>
+            <span data-ref="exhibition_position_chip_count_{{posOpt.key}}" class="{{(_local.ui?.activePosition ?? 'common') === posOpt.key ? 'ecommerce:rounded-full ecommerce:px-1.5 ecommerce:py-px ecommerce:text-[10px] ecommerce:font-medium ecommerce:bg-white/20 ecommerce:text-white ecommerce:dark:bg-gray-900/15 ecommerce:dark:text-gray-900' : 'ecommerce:rounded-full ecommerce:px-1.5 ecommerce:py-px ecommerce:text-[10px] ecommerce:font-medium ecommerce:bg-gray-100 ecommerce:text-gray-600 ecommerce:dark:bg-gray-700 ecommerce:dark:text-gray-300'}}">{{$t('sirsoft-ecommerce.admin.exhibition.sections.position_count', { count: (_local.form?.sections ?? []).filter(s =&gt; (s.tab_key ?? 'common') === posOpt.key).length })}}</span>
+          </button>
+        </div>
+        <p data-ref="exhibition_position_hint" class="ecommerce-text-tertiary ecommerce:text-xs">$t:sirsoft-ecommerce.admin.exhibition.sections.view_position_hint</p>
+      </div>
+    </div>
+    <div data-ref="exhibition_sections_empty" data-if="{{(_local.form?.sections ?? []).filter(s =&gt; _local.form?.use_tabs !== true || (s.tab_key ?? null) === ((_local.ui?.activePosition ?? 'common') === 'common' ? null : _local.ui.activePosition)).length === 0}}" class="ecommerce:rounded-lg ecommerce:border ecommerce:border-dashed ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:py-6 ecommerce:text-center ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.exhibition.sections.empty</div>
+    <!-- 구역 카드 목록 — 카드 사이 간격은 이 바깥 상자가 맡는다(정렬 노드는 자기 상자를 그리지 않는다) -->
+    <div data-ref="exhibition_sections_list_box" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-4">
+    <div data-ref="exhibition_sections_list">
+      <sortable source="{{(() =&gt; { const all = _local.form?.sections ?? []; const useTabs = _local.form?.use_tabs === true; const posKey = useTabs &amp;&amp; (_local.ui?.activePosition ?? 'common') !== 'common' ? _local.ui.activePosition : null; const vis = all.map((s, fi) =&gt; ({ s: s, fi: fi })).filter(v =&gt; !useTabs || (v.s.tab_key ?? null) === posKey); return vis.map((v, vi) =&gt; ({ ...v.s, _fi: v.fi, _vi: vi, _prev: vi &gt; 0 ? vis[vi - 1].fi : -1, _next: vi &lt; vis.length - 1 ? vis[vi + 1].fi : -1 })); })()}}" item-var="sec" item-key="key" index-var="secIdx" strategy="verticalList" handle="[data-drag-handle]"/>
+      <item-template>
+        <!-- audit:allow layout-inline-semantic-duplicate reason: 구역 카드 — 머리 줄과 펼친 안쪽이 각자 여백을 갖고 사이를 구분선으로 나눈다. 카드 여백(p-4 mb-6)을 쓰면 끌어 놓을 때 간격이 두 겹이 된다. 카드 구분은 한 단계 진한 테두리·옅은 바탕의 머리 줄·펼친 카드의 왼쪽 강조 띠가 맡고, 카드 사이 간격은 바깥 상자(exhibition_sections_list_box)의 gap 이 맡는다 -->
+        <div data-testid="exhibition-section-{{sec.key}}" class="{{(!(_local.ui?.closedKeys ?? []).includes(sec.key) &amp;&amp; (!(Number(sec.key) &gt; 0) || (_local.ui?.openKeys ?? []).includes(sec.key))) ? 'ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-300 ecommerce:border-l-4 ecommerce:border-l-blue-500 ecommerce:dark:border-gray-600 ecommerce:dark:border-l-blue-400 ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:shadow-sm' : 'ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:shadow-sm'}}">
+          <div data-ref="exhibition_section_card_header_{{sec.key}}" class="{{(!(_local.ui?.closedKeys ?? []).includes(sec.key) &amp;&amp; (!(Number(sec.key) &gt; 0) || (_local.ui?.openKeys ?? []).includes(sec.key))) ? 'ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2 ecommerce:px-3 ecommerce:py-2 ecommerce:rounded-tr-lg ecommerce:bg-gray-50 ecommerce:dark:bg-gray-700/50' : 'ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2 ecommerce:px-3 ecommerce:py-2 ecommerce:rounded-lg ecommerce:bg-gray-50 ecommerce:dark:bg-gray-700/50'}}">
+            <div data-if="{{!_computed.isReadOnly}}" :data-drag-handle="true" aria-hidden="true" class="ecommerce:cursor-grab ecommerce:text-gray-400 ecommerce:hover:text-gray-600 ecommerce:dark:text-gray-500 ecommerce:dark:hover:text-gray-300">
+              <icon name="grip-vertical" class="ecommerce:text-sm"/>
+            </div>
+            <!-- 종류 뱃지 — 종류마다 색이 달라 카드 목록을 훑을 때 구분된다(본문 파랑·이미지 보라·상품 묶음 초록·쿠폰 주황) -->
+            <span data-ref="exhibition_section_type_badge_{{sec.key}}" class="{{'ecommerce:shrink-0 ecommerce:rounded ecommerce:px-2 ecommerce:py-0.5 ecommerce:text-xs ecommerce:font-semibold ' + (sec.type === 'content' ? 'ecommerce:bg-blue-100 ecommerce:text-blue-800 ecommerce:dark:bg-blue-900/50 ecommerce:dark:text-blue-200' : (sec.type === 'image' ? 'ecommerce:bg-purple-100 ecommerce:text-purple-800 ecommerce:dark:bg-purple-900/50 ecommerce:dark:text-purple-200' : (sec.type === 'products' ? 'ecommerce:bg-green-100 ecommerce:text-green-800 ecommerce:dark:bg-green-900/50 ecommerce:dark:text-green-200' : 'ecommerce:bg-amber-100 ecommerce:text-amber-800 ecommerce:dark:bg-amber-900/50 ecommerce:dark:text-amber-200')))}}">{{$t('sirsoft-ecommerce.admin.exhibition.section_types.' + sec.type)}}</span>
+            <button data-ref="exhibition_section_toggle_{{sec.key}}" type="button" aria-expanded="{{!(_local.ui?.closedKeys ?? []).includes(sec.key) &amp;&amp; (!(Number(sec.key) &gt; 0) || (_local.ui?.openKeys ?? []).includes(sec.key))}}" title="{{(!(_local.ui?.closedKeys ?? []).includes(sec.key) &amp;&amp; (!(Number(sec.key) &gt; 0) || (_local.ui?.openKeys ?? []).includes(sec.key))) ? $t('sirsoft-ecommerce.admin.exhibition.sections.collapse') : $t('sirsoft-ecommerce.admin.exhibition.sections.expand')}}" class="ecommerce:flex ecommerce:flex-1 ecommerce:min-w-0 ecommerce:justify-start ecommerce:items-center ecommerce:gap-2 ecommerce:text-left ecommerce:text-sm ecommerce-text-primary">
+              <on type="click">
+                <!-- 접기/펼치기 — 새 구역(new-…)은 기본 펼침, 기존 구역은 기본 접힘이다. 접힌 목록·펼친 목록을 함께 고친다 -->
+                <conditions>
+                  <when if="{{!(_local.ui?.closedKeys ?? []).includes(sec.key) &amp;&amp; (!(Number(sec.key) &gt; 0) || (_local.ui?.openKeys ?? []).includes(sec.key))}}">
+                    <set-state target="local" ui.closedKeys="{{[...(_local.ui?.closedKeys ?? []).filter(k =&gt; k !== sec.key), sec.key]}}" ui.openKeys="{{(_local.ui?.openKeys ?? []).filter(k =&gt; k !== sec.key)}}"/>
+                  </when>
+                  <else>
+                    <set-state target="local" ui.openKeys="{{[...(_local.ui?.openKeys ?? []).filter(k =&gt; k !== sec.key), sec.key]}}" ui.closedKeys="{{(_local.ui?.closedKeys ?? []).filter(k =&gt; k !== sec.key)}}"/>
+                  </else>
+                </conditions>
+              </on>
+              <!-- 접기/펼치기 꺾쇠 하나 — 펼침이면 위로 돌아간다(순서 단추는 화살표라 모양이 다르다) -->
+              <icon data-ref="exhibition_section_toggle_icon_{{sec.key}}" name="chevron-down" class="{{(!(_local.ui?.closedKeys ?? []).includes(sec.key) &amp;&amp; (!(Number(sec.key) &gt; 0) || (_local.ui?.openKeys ?? []).includes(sec.key))) ? 'ecommerce:shrink-0 ecommerce:text-xs ecommerce-text-muted ecommerce:rotate-180 ecommerce:transition-transform' : 'ecommerce:shrink-0 ecommerce:text-xs ecommerce-text-muted ecommerce:transition-transform'}}"/>
+              <span class="ecommerce:truncate">{{sec.type === 'content' ? (String(Object.values((_local.form?.section_contents ?? {})[sec.key] ?? {}).find(v =&gt; !!v) ?? '').split('&lt;/style&gt;').map(p =&gt; p.split('&lt;style')[0]).join(' ').split('&lt;').map((p, i) =&gt; i === 0 ? p : p.slice(p.indexOf('&gt;') + 1)).join(' ').split('\n').join(' ').trim().slice(0, 60) || $t('sirsoft-ecommerce.admin.exhibition.sections.summary.content_empty')) : (sec.type === 'image' ? ([sec.images?.section_pc ? $t('sirsoft-ecommerce.admin.exhibition.sections.summary.image_pc') : null, sec.images?.section_mobile ? $t('sirsoft-ecommerce.admin.exhibition.sections.summary.image_mobile') : null, sec.link_url ? $t('sirsoft-ecommerce.admin.exhibition.sections.summary.has_link') : null].filter(Boolean).join(' · ') || $t('sirsoft-ecommerce.admin.exhibition.sections.summary.image_empty')) : (sec.type === 'products' ? [($localized(sec.title) || $t('sirsoft-ecommerce.admin.exhibition.sections.summary.untitled')), $t('sirsoft-ecommerce.admin.exhibition.sections.summary.products_count', { count: (sec.products ?? []).length }), (Number(sec.initial_count ?? 10) === 0 ? $t('sirsoft-ecommerce.admin.exhibition.sections.summary.initial_all') : $t('sirsoft-ecommerce.admin.exhibition.sections.summary.initial_count', { n: sec.initial_count ?? 10 }))].join(' · ') : $t('sirsoft-ecommerce.admin.exhibition.sections.summary.coupons_count', { count: (sec.coupons ?? []).length })))}}</span>
+            </button>
+            <div data-ref="exhibition_section_order_group_{{sec.key}}" role="group" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.sections.order_group', { n: sec._vi + 1 })}}" class="ecommerce-btn-group ecommerce:shrink-0">
+            <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.sections.move_up', { n: sec._vi + 1 })}}" title="{{$t('sirsoft-ecommerce.admin.exhibition.sections.move_up', { n: sec._vi + 1 })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_computed.isReadOnly || sec._prev &lt; 0}}">
+              <on type="click">
+                <!-- 같은 위치 안에서 한 칸 위로 — 바로 앞 같은 위치 구역과 배열 자리를 맞바꾼다(다른 위치의 구역은 그대로) -->
+                <set-state target="local" form.sections="{{(_local.form?.sections ?? []).map((s, i, a) =&gt; i === sec._prev ? a[sec._fi] : (i === sec._fi ? a[sec._prev] : s))}}" :hasChanges="true"/>
+              </on>
+              <icon name="arrow-up" class="ecommerce:text-xs"/>
+            </button>
+            <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.sections.move_down', { n: sec._vi + 1 })}}" title="{{$t('sirsoft-ecommerce.admin.exhibition.sections.move_down', { n: sec._vi + 1 })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_computed.isReadOnly || sec._next &lt; 0}}">
+              <on type="click">
+                <!-- 같은 위치 안에서 한 칸 아래로 -->
+                <set-state target="local" form.sections="{{(_local.form?.sections ?? []).map((s, i, a) =&gt; i === sec._next ? a[sec._fi] : (i === sec._fi ? a[sec._next] : s))}}" :hasChanges="true"/>
+              </on>
+              <icon name="arrow-down" class="ecommerce:text-xs"/>
+            </button>
+            </div>
+            <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.sections.remove', { n: sec._vi + 1 })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:text-red-600 ecommerce:border-red-300 ecommerce:hover:bg-red-50 ecommerce:dark:text-red-400 ecommerce:dark:border-red-800 ecommerce:dark:hover:bg-red-900/30" disabled="{{_computed.isReadOnly}}">
+              <on type="click">
+                <!-- 구역 삭제 — 폼에서만 뺀다(저장해야 반영). 저장하면 서버가 딸린 상품·쿠폰 연결과 이미지까지 지운다 -->
+                <set-state target="local" form.sections="{{(_local.form?.sections ?? []).filter(s =&gt; s.key !== sec.key)}}" :hasChanges="true"/>
+              </on>
+              $t:sirsoft-ecommerce.admin.exhibition.sections.remove_short
+            </button>
+          </div>
+          <div data-if="{{!(_local.ui?.closedKeys ?? []).includes(sec.key) &amp;&amp; (!(Number(sec.key) &gt; 0) || (_local.ui?.openKeys ?? []).includes(sec.key))}}" class="ecommerce:border-t ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-3 ecommerce:py-3 ecommerce:space-y-3">
+            <div data-if="{{_local.form?.use_tabs === true &amp;&amp; (_local.form?.tabs ?? []).length &gt; 0}}" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2">
+              <span class="ecommerce-text-label">$t:sirsoft-ecommerce.admin.exhibition.sections.position</span>
+              <select :autoBinding="false" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.sections.position_row', { n: sec._vi + 1 })}}" class="ecommerce:w-48" value="{{sec.tab_key ?? ''}}" disabled="{{_computed.isReadOnly}}" options="{{[{ value: '', label: $t('sirsoft-ecommerce.admin.exhibition.sections.position_common') }, ...(_local.form?.tabs ?? []).map((t, i) =&gt; ({ value: t.key, label: $localized(t.name) || $t('sirsoft-ecommerce.admin.exhibition.sections.tabs.unnamed', { n: i + 1 }) }))]}}">
+                <on type="change">
+                  <!-- 위치 바꾸기 — 다른 위치로 옮긴 구역은 그 위치의 맨 끝으로 간다(배열 끝으로 옮긴다) -->
+                  <set-state target="local" form.sections="{{[...(_local.form?.sections ?? []).filter(s =&gt; s.key !== sec.key), { ...((_local.form?.sections ?? []).find(s =&gt; s.key === sec.key) ?? {}), tab_key: $event.target.value || null }]}}" :hasChanges="true"/>
+                </on>
+              </select>
+            </div>
+            <div data-if="{{sec.type === 'content'}}">
+              <include src="_section_content.g7.html"/>
+            </div>
+            <div data-if="{{sec.type === 'image'}}">
+              <include src="_section_image.g7.html"/>
+            </div>
+            <div data-if="{{sec.type === 'products'}}">
+              <include src="_section_products.g7.html"/>
+            </div>
+            <div data-if="{{sec.type === 'coupons'}}">
+              <include src="_section_coupons.g7.html"/>
+            </div>
+            <ul data-if="{{Object.keys(_local.errors ?? {}).some(k =&gt; k === 'sections.' + sec._fi || k.startsWith('sections.' + sec._fi + '.'))}}" class="ecommerce:list-disc ecommerce:list-inside ecommerce:space-y-1">
+              <li data-each="secErr in {{Object.entries(_local.errors ?? {}).filter(([k]) =&gt; k === 'sections.' + sec._fi || k.startsWith('sections.' + sec._fi + '.')).flatMap(([, m]) =&gt; Array.isArray(m) ? m : [m])}}" class="ecommerce-form-error-xs">{{secErr}}</li>
+            </ul>
+          </div>
+        </div>
+      </item-template>
+      <on event="onSortEnd">
+        <!-- 끌어 놓은 순서를 반영한다 — 보이는 위치의 구역 자리에만 새 순서를 차례로 채우고 다른 위치의 구역은 그대로 둔다. 화면용 칸(_fi·_vi·_prev·_next)은 뗀다 -->
+        <set-state target="local" form.sections="{{(() =&gt; { const sorted = $sortedItems.map(x =&gt; { const o = { ...x }; delete o._fi; delete o._vi; delete o._prev; delete o._next; return o; }); const all = _local.form?.sections ?? []; const useTabs = _local.form?.use_tabs === true; const posKey = useTabs &amp;&amp; (_local.ui?.activePosition ?? 'common') !== 'common' ? _local.ui.activePosition : null; const pos = all.map((s, i) =&gt; (!useTabs || (s.tab_key ?? null) === posKey) ? i : -1).filter(i =&gt; i &gt;= 0); return all.map((s, i) =&gt; pos.indexOf(i) &gt;= 0 ? sorted[pos.indexOf(i)] : s); })()}}" :hasChanges="true"/>
+      </on>
+    </div>
+    </div>
+    <div data-ref="exhibition_sections_footer" class="ecommerce:mt-4 ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:justify-between ecommerce:gap-2">
+      <span class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.exhibition.sections.limits_hint</span>
+      <a data-ref="exhibition_sections_view_link" data-if="{{!!route.id &amp;&amp; !!exhibition?.data?.site_url}}" href="{{exhibition?.data?.site_url}}" target="_blank" rel="noopener noreferrer" class="ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:text-sm ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline">
+        <span>$t:sirsoft-ecommerce.admin.exhibition.form.view_user_page</span>
+        <icon name="arrow-up-right-from-square" size="xs"/>
+      </a>
+    </div>
+  </div>
+</partial>

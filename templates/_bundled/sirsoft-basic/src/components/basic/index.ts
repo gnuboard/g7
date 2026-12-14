@@ -44,6 +44,10 @@ export { Code, type CodeProps } from './Code';
 // 사이트 헤더/푸터는 composite 컴포넌트가 담당하므로 basic 래퍼 export 를 제거한다
 // (필요 시 Div + role/시맨틱 태그로 대체). 파일 자체는 보존(직접 import 경로는 유지).
 export { Hr, type HrProps } from './Hr';
+// 감싸는 DOM 없이 자식만 그리는 묶음 — 조각 뿌리·반복에서 감싸개 div 를 두지 않을 때
+export { Fragment, type FragmentProps } from './Fragment';
+// 같은 출처 스타일 파일을 문서 머리에 붙였다 떼는 부품 — 기획전 본문 구역의 가둔 스타일
+export { ScopedStylesheet, type ScopedStylesheetProps } from './ScopedStylesheet';
 
 // Icon 타입 정의 (enum 및 타입)
 export { IconName, type IconStyle, type IconSize } from './IconTypes';

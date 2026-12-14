@@ -23,7 +23,7 @@ class ProductSearchIntegrationTest extends ModuleTestCase
     /**
      * 트랜잭션 wrapping 비활성화 (FULLTEXT 인덱싱은 commit 된 데이터 대상).
      *
-     * @return array<string>
+     * @return array<string> 트랜잭션으로 감쌀 연결 이름 (빈 배열 — 감싸지 않음)
      */
     protected function connectionsToTransact(): array
     {
@@ -32,6 +32,8 @@ class ProductSearchIntegrationTest extends ModuleTestCase
 
     /**
      * 수동 정리: transaction rollback 이 없으므로 insert 한 Product 를 직접 제거.
+     *
+     * @return void 반환값 없음
      */
     protected function tearDown(): void
     {
@@ -46,6 +48,8 @@ class ProductSearchIntegrationTest extends ModuleTestCase
      * ModuleManager 는 활성화된 모듈(`getActiveModuleIdentifiers`)만 훅을 등록하는데,
      * 테스트 환경에서는 모듈을 활성화 상태로 시드하지 않으므로 SearchProductsListener 등의
      * core.search.* filter 리스너가 비어있다. 테스트에서 통합 검색을 검증하려면 수동 등록이 필요.
+     *
+     * @return void 반환값 없음
      */
     protected function setUp(): void
     {
@@ -90,6 +94,8 @@ class ProductSearchIntegrationTest extends ModuleTestCase
      * ALTER TABLE ENGINE=InnoDB 로 FULLTEXT 보조 테이블을 재구성하여 cache 를 main index 에
      * flush 한다. (OPTIMIZE TABLE 은 innodb_optimize_fulltext_only GLOBAL 변수 의존적이라
      * 세션 단위로 격리된 테스트에서 사용 불가.)
+     *
+     * @return void 반환값 없음
      */
     protected function flushProductFulltextIndex(): void
     {
@@ -98,6 +104,12 @@ class ProductSearchIntegrationTest extends ModuleTestCase
 
     /**
      * 상품 검색 시 visible 상품만 결과에 포함되는지 확인
+     *
+     * @scenario surface=search
+     *
+     * @effects search_returns_listable_products
+     *
+     * @return void 반환값 없음
      */
     public function test_search_returns_visible_products(): void
     {
@@ -121,6 +133,12 @@ class ProductSearchIntegrationTest extends ModuleTestCase
 
     /**
      * hidden 상품이 검색 결과에서 제외되는지 확인
+     *
+     * @scenario surface=search
+     *
+     * @effects search_returns_listable_products
+     *
+     * @return void 반환값 없음
      */
     public function test_search_excludes_hidden_products(): void
     {
@@ -144,6 +162,12 @@ class ProductSearchIntegrationTest extends ModuleTestCase
      *
      * 주의: MySQL FULLTEXT 는 기본 parser 에서 한글을 tokenize 하지 않으므로(ngram 미사용)
      * 영문 unique 키워드를 product name 의 en 필드에 넣어 검색.
+     *
+     * @scenario surface=search
+     *
+     * @effects search_returns_listable_products
+     *
+     * @return void 반환값 없음
      */
     public function test_search_all_tab_includes_products(): void
     {
@@ -165,6 +189,12 @@ class ProductSearchIntegrationTest extends ModuleTestCase
 
     /**
      * 가격순 정렬 파라미터가 허용되는지 확인
+     *
+     * @scenario surface=search
+     *
+     * @effects search_accepts_filters
+     *
+     * @return void 반환값 없음
      */
     public function test_search_accepts_price_sort_options(): void
     {
@@ -179,6 +209,12 @@ class ProductSearchIntegrationTest extends ModuleTestCase
 
     /**
      * category_id 파라미터가 허용되는지 확인
+     *
+     * @scenario surface=search
+     *
+     * @effects search_accepts_filters
+     *
+     * @return void 반환값 없음
      */
     public function test_search_accepts_category_id_parameter(): void
     {
@@ -190,6 +226,12 @@ class ProductSearchIntegrationTest extends ModuleTestCase
 
     /**
      * products 탭에서 페이지네이션 정보가 반환되는지 확인
+     *
+     * @scenario surface=search
+     *
+     * @effects search_result_shape
+     *
+     * @return void 반환값 없음
      */
     public function test_search_products_tab_returns_pagination(): void
     {
@@ -215,6 +257,12 @@ class ProductSearchIntegrationTest extends ModuleTestCase
 
     /**
      * 상품 검색 결과에 필수 필드가 포함되는지 확인
+     *
+     * @scenario surface=search
+     *
+     * @effects search_result_shape
+     *
+     * @return void 반환값 없음
      */
     public function test_search_product_result_contains_required_fields(): void
     {
@@ -259,6 +307,12 @@ class ProductSearchIntegrationTest extends ModuleTestCase
      *
      * 기본값 리터럴을 내려보내면 상점 주소를 바꾼 사이트의 검색 결과가 전부
      * 존재하지 않는 상품 화면을 가리킨다 — 링크는 만들어졌으므로 오류가 남지 않는다.
+     *
+     * @scenario surface=search
+     *
+     * @effects search_result_shape
+     *
+     * @return void 반환값 없음
      */
     public function test_search_product_url_follows_shop_route_path_setting(): void
     {
@@ -280,11 +334,17 @@ class ProductSearchIntegrationTest extends ModuleTestCase
     }
 
     /**
-     * 품절/판매중단 상품이 검색 결과에 포함되는지 확인
+     * 품절 상품은 검색 결과와 건수에 포함되고, 판매중지 상품은 빠지는지 확인 (1.4.3 — 사용자 목록 전부에서 판매중지 제외)
      *
      * 주의: MySQL FULLTEXT 한글 tokenization 한계로 영문 unique 키워드 사용.
+     *
+     * @scenario surface=search
+     *
+     * @effects listable_excludes_suspended
+     *
+     * @return void 반환값 없음
      */
-    public function test_search_includes_sold_out_and_suspended_products(): void
+    public function test_search_excludes_suspended_but_includes_sold_out(): void
     {
         // Arrange — 영문 unique 키워드 (FULLTEXT min_word_len 4+, 안정 indexable)
         $keyword = 'soldsuspendedkeyword';
@@ -302,17 +362,25 @@ class ProductSearchIntegrationTest extends ModuleTestCase
         // Assert
         $response->assertStatus(200);
         $data = $response->json('data');
-        $this->assertEquals(2, $data['products_count'] ?? 0);
+        // 탭 건수와 결과 수가 같은 기준(판매중지 제외)이어야 한다
+        $this->assertEquals(1, $data['products_count'] ?? 0);
+        $this->assertCount(1, $data['products']);
 
         $statuses = collect($data['products'])->pluck('sales_status')->toArray();
         $this->assertContains('sold_out', $statuses);
-        $this->assertContains('suspended', $statuses);
+        $this->assertNotContains('suspended', $statuses);
     }
 
     /**
      * 통합검색에서 상품코드(product_code)로 상품이 검색되는지 확인
      *
      * FULLTEXT(name/description) 에 없는 상품코드도 보조필드 매칭으로 잡혀야 한다.
+     *
+     * @scenario surface=search
+     *
+     * @effects search_matches_aux_fields
+     *
+     * @return void 반환값 없음
      */
     public function test_search_matches_product_by_product_code(): void
     {
@@ -337,6 +405,12 @@ class ProductSearchIntegrationTest extends ModuleTestCase
 
     /**
      * 통합검색에서 상품 ID(숫자 키워드)로 상품이 검색되는지 확인
+     *
+     * @scenario surface=search
+     *
+     * @effects search_matches_aux_fields
+     *
+     * @return void 반환값 없음
      */
     public function test_search_matches_product_by_id(): void
     {

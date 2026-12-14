@@ -68,6 +68,11 @@ class UpdateProductRequest extends StoreProductRequest
 
         $rules = $this->exemptUnchangedTranslatableNames($rules, $currentProduct);
 
+        // 관련상품에 자기 자신은 넣을 수 없다
+        if ($currentProduct !== null) {
+            $rules['related_products.*.product_id'][] = Rule::notIn([(int) $currentProduct->id]);
+        }
+
         // 훅을 통한 validation rules 확장
         return HookManager::applyFilters('sirsoft-ecommerce.product.update_validation_rules', $rules, $this);
     }

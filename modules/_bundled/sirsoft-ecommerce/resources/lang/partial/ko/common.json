@@ -34,7 +34,8 @@
     "week": "1주일",
     "3months": "3개월",
     "6months": "6개월",
-    "1year": "1년"
+    "1year": "1년",
+    "month": "1개월"
   },
   "error": {
     "general": "오류가 발생했습니다.",

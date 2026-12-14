@@ -9,5 +9,7 @@ return [
         'product_price' => '販売価格',
         'category_image' => 'カテゴリー代表画像',
         'category_name' => 'カテゴリー名',
+        'exhibition_banner' => '特集バナー (PC)',
+        'exhibition_title' => '特集タイトル',
     ],
 ];

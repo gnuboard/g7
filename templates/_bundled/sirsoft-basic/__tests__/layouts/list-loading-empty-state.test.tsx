@@ -80,6 +80,10 @@ const CASES: Case[] = [
   { screen: '마이페이지 · 내 리뷰', file: 'partials/mypage/reviews/_list.json', find: { id: 'review_empty' }, source: 'myReviews', kind: 'node', empty: page([]), rows: page([{ id: 1 }]) },
   { screen: '마이페이지 · 활동 기록', file: 'partials/mypage/activity/_list.json', find: { id: 'activity_empty' }, source: 'myActivity', kind: 'node', empty: { data: { activities: [] } }, rows: { data: { activities: [{ id: 1 }] } } },
   { screen: '쿠폰존', file: 'partials/shop/coupons/_grid.json', find: { id: 'coupon_zone_empty' }, source: 'couponZone', kind: 'node', empty: { data: { data: [] } }, rows: { data: { data: [{ id: 1 }] } } },
+  // 기획전 — 목록 빈 안내, 상세의 「준비 중인 기획전입니다」(보일 구역 0개). 상세 받기 실패는 「준비 중」이 아니다 —
+  // 404·403·422 는 본문 자리를 오류 화면으로 바꾸고, 그 밖의 실패에서 「준비 중」이라고 말하면 거짓 안내다(showOnError: false)
+  { screen: '기획전 목록', file: 'shop/exhibitions.json', find: { id: 'exhibition_list_empty' }, source: 'exhibitions', kind: 'node', empty: { data: { data: [] } }, rows: { data: { data: [{ id: 1 }] } } },
+  { screen: '기획전 상세 · 준비 중', file: 'shop/exhibition.json', find: { id: 'exhibition_preparing' }, source: 'exhibition', kind: 'node', empty: { data: { sections: [], tab_sections: [] } }, rows: { data: { sections: [{ id: 1, type: 'content' }], tab_sections: [] } }, showOnError: false },
   { screen: '장바구니', file: 'partials/shop/_cart_list.json', find: { ifIncludes: 'cartItems.data.items.length === 0' }, source: 'cartItems', kind: 'node', empty: { data: { items: [] } }, rows: { data: { items: [{ id: 1 }] } } },
   { screen: '상품 목록', file: 'partials/shop/list/_product_grid.json', find: { ifIncludes: 'products?.data?.data ?? []).length === 0' }, source: 'products', kind: 'node', empty: page([]), rows: page([{ id: 1 }]) },
   { screen: '상품 상세 · 문의 탭', file: 'partials/shop/detail/_tab_qna.json', find: { ifIncludes: 'qna.data.items.length === 0' }, source: 'qna', kind: 'node', empty: { data: { items: [] } }, rows: { data: { items: [{ id: 1 }] } } },
@@ -356,6 +360,7 @@ describe('사용자 목록 — 전수', () => {
     { file: 'partials/mypage/claims/_detail', match: 'claim.data', reason: 'claim 은 클레임 상세에서 blocking' },
     { file: 'mypage/required-info.json', match: '!!profileFields?.data &&', reason: '빈 안내가 아니라 남은 항목 0개 진입의 이동 방아쇠 — 받은 응답이 있어야 참' },
     { file: 'partials/board/new/_list.json', match: '!!newList?.data &&', reason: '받은 응답이 있어야 참 — 받는 중에는 `newList` 가 undefined 라 안내가 뜨지 않는다(빈 목록·검색 결과 없음 두 갈래 모두 같은 감싸개)' },
+    { file: 'shop/exhibition.json', match: 'exhibition?.data?.nav?.before_index === sectionIdx', reason: '빈 안내가 아니라 탭 없는 기획전의 이동 줄 자리 — `nav.show === true` 가 받은 응답이 있어야 참' },
   ];
 
   /**

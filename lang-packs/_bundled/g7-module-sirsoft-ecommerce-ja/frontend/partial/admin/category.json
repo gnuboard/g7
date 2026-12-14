@@ -90,5 +90,21 @@
     "order_update_failed": "カテゴリの順序変更に失敗しました。",
     "status_changed": "カテゴリのステータスが変更されました。",
     "image_delete_failed": "画像削除に失敗しました。"
+  },
+  "product_order": {
+    "open": "商品の並び順",
+    "title": "「{{name}}」の商品並び順",
+    "description": "このカテゴリ画面の先頭に表示する商品を選択してください。残りは新着順で後ろに表示されます。",
+    "count": "{{count}}/100",
+    "find": "商品検索",
+    "empty": "並び順を指定した商品がありません。カテゴリ画面は新着順で表示されます。",
+    "hidden_from_users": "販売停止·非表示 — ユーザーには表示されません",
+    "move_up": "{{name}}を上へ",
+    "move_down": "{{name}}を下へ",
+    "remove": "{{name}}を外す",
+    "remove_short": "外す",
+    "clear_all": "すべて解除",
+    "saved": "商品の並び順を保存しました。",
+    "editor_label": "カテゴリの商品並び順"
   }
 }

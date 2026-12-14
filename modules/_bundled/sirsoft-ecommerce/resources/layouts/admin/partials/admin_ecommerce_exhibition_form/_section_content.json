@@ -1,0 +1,83 @@
+{
+    "comment": "기획전 구역 카드 안쪽 — 본문 구역(type=content). 다국어 HTML 편집기 하나와 본문 미디어(D13: 기기 구분 없음).\n  HTML 모드에서는 `<style>` 과 class 를 쓸 수 있다(D11) — 서버가 저장 때 스타일을 뽑아 이 구역 안에만 적용되게 가두고,\n  외부 주소·웹폰트·화면 고정은 뺀다. 관리자 화면도 같은 CSP 를 받아 편집기 미리보기에는 스타일이 안 보일 수 있다.\n  글은 `form.section_contents[구역 열쇠]` 에 언어별로 담긴다 — 플러그인 편집기(CKEditor)는 그 경로에 직접 쓰고,\n  기본 편집기는 change 로 같은 자리를 고친다. 카드 반복의 문맥 변수는 `sec`(구역)이다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Exhibition Section - Content"
+    },
+    "type": "basic",
+    "name": "Div",
+    "props": {
+        "className": "ecommerce:space-y-2"
+    },
+    "children": [
+        {
+            "comment": "편집기는 처음 세워질 때의 업로드 계약만 쓴다 — 계약 소스(contentMediaTarget)를 받기(실패 포함) 전에는 세우지 않는다.\n         운영자가 <style> 과 class 를 쓰도록 HTML(소스) 편집이 있는 full 툴바를 쓰고, <style> 은 편집기 금지 목록에서 뺀다(서버가 떼어 구역 안으로 가둔다)",
+            "id": "exhibition_content_editor_{{sec.key}}",
+            "type": "extension_point",
+            "name": "html_editor",
+            "if": "{{contentMediaTarget !== undefined}}",
+            "props": {
+                "mediaUpload": "{{contentMediaTarget?.data ? Object.assign({}, contentMediaTarget.data, { fields: Object.assign({}, contentMediaTarget.data.fields ?? {}, { temp_key: _local.ui?.contentMediaTempKey }) }) : null}}",
+                "multilingual": true,
+                "value": "{{(_local.form?.section_contents ?? {})[sec.key] ?? {}}}",
+                "rows": 12,
+                "placeholder": "$t:sirsoft-ecommerce.admin.exhibition.sections.content.placeholder",
+                "label": "$t:sirsoft-ecommerce.admin.exhibition.sections.content.label",
+                "disabled": "{{_computed.isReadOnly}}",
+                "showHtmlModeToggle": true,
+                "isHtml": true,
+                "toolbar": "full",
+                "allowTags": "{{['style']}}",
+                "writeScope": "local",
+                "writePath": "form.section_contents.{{sec.key}}",
+                "name": "exhibition_section_content_{{sec.key}}"
+            },
+            "default": [
+                {
+                    "type": "composite",
+                    "name": "HtmlEditor",
+                    "actions": [
+                        {
+                            "comment": "본문이 바뀌면 이 구역 열쇠의 칸만 갈아 끼우고 변경 표시를 세운다",
+                            "type": "change",
+                            "event": "onChange",
+                            "handler": "setState",
+                            "params": {
+                                "target": "local",
+                                "form.section_contents": "{{Object.assign({}, _local.form?.section_contents ?? {}, { [sec.key]: $event.target.value })}}",
+                                "hasChanges": true
+                            }
+                        }
+                    ],
+                    "props": {
+                        "name": "exhibition_section_content_{{sec.key}}",
+                        "multilingual": true,
+                        "value": "{{(_local.form?.section_contents ?? {})[sec.key] ?? {}}}",
+                        "rows": 12,
+                        "placeholder": "$t:sirsoft-ecommerce.admin.exhibition.sections.content.placeholder",
+                        "label": "$t:sirsoft-ecommerce.admin.exhibition.sections.content.label",
+                        "disabled": "{{_computed.isReadOnly}}",
+                        "showHtmlModeToggle": false,
+                        "isHtml": true
+                    }
+                }
+            ]
+        },
+        {
+            "type": "basic",
+            "name": "P",
+            "props": {
+                "className": "ecommerce-form-hint"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.exhibition.sections.content.help_style"
+        },
+        {
+            "type": "basic",
+            "name": "P",
+            "props": {
+                "className": "ecommerce-form-hint"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.exhibition.sections.content.help_preview"
+        }
+    ]
+}

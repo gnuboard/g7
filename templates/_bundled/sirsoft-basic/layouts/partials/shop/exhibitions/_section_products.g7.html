@@ -1,0 +1,40 @@
+<!-- 기획전 상품 묶음 구역 — 묶음 제목(비었으면 제목 줄 없음) + 상품 격자(PC 4열·640~1023 3열·모바일 2열). 상품은 운영자가 정한 진열 순서로만 보인다(정렬 줄 없음).
+     처음에는 서버가 「처음 보일 개수」만큼 주고(`products`), 남은 상품이 있으면(`has_more`) 「더보기」로 20개씩 이어 받는다.
+     이어 받은 상품은 묶음별로 `_local.sectionExtra[구역 id]` 에 쌓아 처음 상품 뒤에 붙이고, 더 남았는지는 `_local.sectionMore[구역 id]` 가 정한다.
+     이동 줄의 묶음 단추가 이 구역 요소(id `exhibition_section_{구역 id}` — 다른 종류의 구역은 id 끝에 종류가 붙어 겹치지 않는다)로 스크롤한다. 넣는 자리의 반복 변수 이름은 `section` 이다. -->
+<partial description="기획전 상세 - 상품 묶음 구역">
+  <div data-if="{{section.type === 'products'}}" data-ref="exhibition_section_{{section.id}}" class="min-w-0">
+    <h2 data-if="{{!!section.title}}" data-ref="exhibition_products_title_{{section.id}}" class="mb-4 text-xl font-bold text-center text-gray-900 dark:text-white break-words">{{section.title}}</h2>
+    <div data-ref="exhibition_products_grid_{{section.id}}" class="grid grid-cols-2 gap-4">
+      <responsive on="640-1023" class="grid gap-4 grid-cols-3"/>
+      <responsive on="desktop" class="grid gap-4 grid-cols-4"/>
+      <div data-each="product in {{[...(section.products ?? []), ...((_local.sectionExtra ?? {})[section.id] ?? [])]}}">
+        <product-card data-type="composite" product="{{product}}" shopBase="{{_global.shopBase ?? '/shop'}}"/>
+      </div>
+    </div>
+    <!-- 더보기 — 남은 상품이 있을 때만. 이어 받은 뒤 서버가 더 없다고 하면 단추가 사라진다 -->
+    <div data-if="{{((_local.sectionMore ?? {})[section.id] ?? section.has_more) === true}}" class="mt-6 flex justify-center">
+      <button type="button" data-ref="exhibition_more_{{section.id}}" disabled="{{_local.loadingMoreId === section.id}}" class="inline-flex items-center gap-2 h-11 px-6 text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+        <on type="click">
+          <!-- 이어 받기 — 시작 위치는 지금 보이는 상품 수(처음 상품 + 이어 받은 상품). 받는 동안 단추를 잠그고, 성공하면 받은 상품을 이 묶음 몫에 붙이고 더 남았는지를 적는다.
+               실패하면 잠금만 풀고 알린다(목록은 그대로) -->
+          <sequence>
+            <set-state target="local" loadingMoreId="{{section.id}}"/>
+            <api-call target="/api/modules/sirsoft-ecommerce/exhibitions/{{route.slug}}/sections/{{section.id}}/products?offset={{(section.products ?? []).length + ((_local.sectionExtra ?? {})[section.id] ?? []).length}}&amp;limit=20" method="GET" auth_mode="optional">
+              <success>
+                <set-state target="local" :loadingMoreId="null" sectionExtra="{{({...(_local.sectionExtra ?? {}), [section.id]: [...((_local.sectionExtra ?? {})[section.id] ?? []), ...(response.data?.products ?? [])]})}}" sectionMore="{{({...(_local.sectionMore ?? {}), [section.id]: response.data?.has_more === true})}}"/>
+              </success>
+              <fail>
+                <set-state target="local" :loadingMoreId="null"/>
+                <toast type="error" message="{{error.message ?? '$t:shop.exhibitions.load_more_failed'}}"/>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+        <icon data-if="{{_local.loadingMoreId === section.id}}" name="spinner" size="sm" class="animate-spin"/>
+        <span>$t:shop.exhibitions.load_more</span>
+        <span class="text-muted">{{(section.products ?? []).length + ((_local.sectionExtra ?? {})[section.id] ?? []).length}} / {{section.products_count}}</span>
+      </button>
+    </div>
+  </div>
+</partial>

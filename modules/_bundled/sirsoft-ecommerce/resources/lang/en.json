@@ -71,7 +71,14 @@
             "ecommerceExportCatalog": "Export options (catalog)",
             "exportDownloads": "Export download history",
             "ecommerceExportEstimateSource": "Export estimate",
-            "identityCheckpoints": "Identity checkpoints"
+            "identityCheckpoints": "Identity checkpoints",
+            "exhibitions": "Exhibitions",
+            "exhibition": "Exhibition",
+            "exhibition_abilities": "Exhibition abilities",
+            "exhibitionCategories": "Exhibition categories",
+            "productPickerProducts": "Product finder results",
+            "productPickerCategories": "Product finder categories",
+            "productPickerBrands": "Product finder brands"
         }
     },
     "common": {
@@ -462,6 +469,12 @@
         },
         "claim": {
             "$partial": "partial/en/admin/claim.json"
+        },
+        "exhibition": {
+            "$partial": "partial/en/admin/exhibition.json"
+        },
+        "product_picker": {
+            "$partial": "partial/en/admin/product_picker.json"
         }
     },
     "user": {

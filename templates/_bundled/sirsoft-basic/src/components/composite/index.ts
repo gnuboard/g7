@@ -26,6 +26,9 @@ export type { ProductRailProps } from './ProductRail';
 // 분류 칩 줄 컨테이너 — 자식 칩의 폭을 재서 한 줄·두 줄 배치를 정한다
 export { ChipRows } from './ChipRows';
 export type { ChipRowsProps } from './ChipRows';
+// 기획전 상세의 따라오는 이동 줄 — 탭과 상품 묶음 이동 단추, 사이트 헤더 아래에 붙는다
+export { ExhibitionNav } from './ExhibitionNav';
+export type { ExhibitionNavProps, ExhibitionNavTab, ExhibitionNavItem } from './ExhibitionNav';
 // 좁은 화면 하단 구매바 — 가격과 구매 단추를 화면 아래에 고정한다
 export { MobileBuyBar } from './MobileBuyBar';
 export type { MobileBuyBarProps } from './MobileBuyBar';

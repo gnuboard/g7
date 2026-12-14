@@ -1,0 +1,202 @@
+<!-- 기획전 등록·수정 (운영자) — `route.id` 유무 하나로 등록/수정을 겸한다. 카드 셋(기본 정보·이미지·구역)이
+  `_local.form` 하나를 나눠 쓴다. 기획전 하나는 「머리(제목·부제·기간) + 배너 + 운영자가 쌓는 구역 목록」 이고(D18), 구역은
+  본문·이미지·상품 묶음·쿠폰 네 종류다. 탭을 쓰면 구역마다 위치(공통 또는 탭 하나)가 있다.
+  폼 값: `form.tabs` = [{key, name}], `form.sections` = [{key, tab_key, type, title, initial_count, link_url, link_new_window,
+  products, coupons, images}] (배열 순서 = 같은 위치 안의 순서), 본문 구역의 글은 편집기가 쓰는 자리라 `form.section_contents[열쇠]`
+  에 따로 둔다(배열 칸을 점 경로로 쓰면 배열이 객체로 바뀌기 때문이다). 저장 본문은 [저장] 이 API 모양으로 다시 짠다.
+  새 구역·새 탭의 열쇠는 `new-…` 임시 값이고, 기존 구역의 열쇠는 그 id 문자열이다 — 서버는 열쇠가 기존 id 면 그 줄을 고친다.
+  등록 진입은 같은 레이아웃의 수정 화면에서 넘어와도 직전 값이 남지 않게 `form: null` 로 먼저 비운 뒤 「본문 1 + 상품 묶음 1」
+  로 시작한다(S30). 이미지는 고르는 즉시 올라간다 — 등록에서는 임시 키(`ui.imageTempKey`)에, 수정에서는 기획전 id 에 묶인다. -->
+<layout name="admin_ecommerce_exhibition_form" version="1.0.0" extends="_admin_base">
+  <meta leave_guard="{{_local.hasChanges === true}}" title="{{route.id ? '$t:sirsoft-ecommerce.admin.exhibition.form.title_edit' : '$t:sirsoft-ecommerce.admin.exhibition.form.title_create'}}"/>
+  <!-- 수정 진입일 때만 원본을 받아 폼을 통째로 갈아 끼운다(_merge=replace — 직전 기획전 값이 깊은 병합으로 남지 않게).
+    응답의 탭·구역을 폼 모양으로 옮기고, 본문 구역의 글은 열쇠별 칸으로 떼어 둔다. 수정 권한이 없으면 403 화면 -->
+  <data-source id="exhibition" label_key="$t:sirsoft-ecommerce.editor.data_source.exhibition" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/exhibitions/{{route.id}}" method="GET" if="{{!!route.id}}" :refetchOnMount="true" :auto_fetch="true" :auth_required="true" loading_strategy="blocking">
+    <init-local>
+      <field name="_merge" value="replace"/>
+      <field name="form" value="{{({ slug: data.slug ?? '', exhibition_category_id: data.exhibition_category_id ?? null, title: data.title ?? {}, subtitle: data.subtitle ?? {}, starts_at: data.starts_at ?? '', ends_at: data.ends_at ?? '', after_end: data.after_end ?? 'show_ended', is_visible: data.is_visible !== false, use_tabs: (data.tabs ?? []).length &gt; 0, tabs: (data.tabs ?? []).map(t =&gt; ({ key: String(t.key), name: t.name ?? {} })), sections: (data.sections ?? []).map(s =&gt; ({ key: String(s.key), tab_key: s.tab_key != null ? String(s.tab_key) : null, type: s.type, title: s.title ?? {}, initial_count: s.initial_count ?? 10, link_url: s.link_url ?? '', link_new_window: s.link_new_window === true, products: s.products ?? [], coupons: s.coupons ?? [], images: s.images ?? {} })), section_contents: Object.fromEntries((data.sections ?? []).filter(s =&gt; s.type === 'content').map(s =&gt; [String(s.key), s.content ?? {}])), images: data.images ?? {} })}}"/>
+    </init-local>
+    <error-handling>
+      <on-code code="403">
+        <show-error-page target="content"/>
+      </on-code>
+      <on-code code="404">
+        <show-error-page target="content"/>
+      </on-code>
+      <default>
+        <!-- 받기 실패 — 빈 폼으로 저장되지 않게 본문 오류 화면. 다시 받기 실패는 받아 둔 값을 그대로 두고 알린다 -->
+        <conditions>
+          <when if="{{error.refetch}}">
+            <toast type="error" message="$t:core.errors.refresh_failed"/>
+          </when>
+          <else>
+            <show-error-page errorCode="{{error.status}}" target="content"/>
+          </else>
+        </conditions>
+      </default>
+    </error-handling>
+    <field name="errorCondition">
+      <field name="if" value="{{response?.data?.abilities?.can_update === false}}"/>
+      <field name="errorCode" :value="403"/>
+    </field>
+  </data-source>
+  <!-- 등록 진입 전용 — 등록 권한(can_create)은 목록 응답의 컬렉션 abilities 에만 있어 목록을 한 쪽만 받아 그 키만 본다. 권한이 없으면 403 화면 -->
+  <data-source id="exhibition_abilities" label_key="$t:sirsoft-ecommerce.editor.data_source.exhibition_abilities" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/exhibitions" method="GET" if="{{!route.id}}" :auto_fetch="true" :auth_required="true" loading_strategy="blocking">
+    <params :per_page="1"/>
+    <error-handling>
+      <on-code code="403">
+        <show-error-page target="content"/>
+      </on-code>
+      <default>
+        <!-- 처음 받기 실패만 본문 오류 화면 -->
+        <conditions>
+          <when if="{{error.refetch}}">
+            <toast type="error" message="$t:core.errors.refresh_failed"/>
+          </when>
+          <else>
+            <show-error-page errorCode="{{error.status}}" target="content"/>
+          </else>
+        </conditions>
+      </default>
+    </error-handling>
+    <field name="errorCondition">
+      <field name="if" value="{{response?.data?.abilities?.can_create === false}}"/>
+      <field name="errorCode" :value="403"/>
+    </field>
+    <fallback :data="null"/>
+  </data-source>
+  <!-- 기획전 분류 선택지 — 사용 여부와 무관하게 전부(끈 분류에 둔 기획전도 그 분류가 보여야 한다) -->
+  <data-source id="exhibitionCategories" label_key="$t:sirsoft-ecommerce.editor.data_source.exhibitionCategories" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/exhibition-categories" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
+    <fallback :data="null"/>
+    <error-handling>
+      <default>
+        <!-- 분류를 받지 못해도 폼은 쓴다 — 분류 칸만 「분류 없음」 으로 남는다 -->
+        <suppress/>
+      </default>
+    </error-handling>
+  </data-source>
+  <!-- 본문 구역 편집기의 미디어 업로드 계약(본문 미디어 소유 종류 exhibition) — 없거나 권한이 없으면 null 이라 편집기는 업로드 없이 동작한다 -->
+  <data-source id="contentMediaTarget" label_key="$t:sirsoft-ecommerce.editor.data_source.contentMediaTarget" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/content-media/target" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="background">
+    <params owner_type="exhibition"/>
+    <fallback :data="null"/>
+  </data-source>
+  <computed name="exhibitionSectionCounts">{{(() =&gt; { const s = _local.form?.sections ?? []; const c = t =&gt; s.filter(x =&gt; x.type === t).length; return { total: s.length, content: c('content'), image: c('image'), products: c('products'), coupons: c('coupons'), links: s.reduce((n, x) =&gt; n + (x.type === 'products' ? (x.products ?? []).length : 0), 0) }; })()}}</computed>
+  <computed name="isReadOnly">{{route.id ? exhibition?.data?.abilities?.can_update !== true : exhibition_abilities?.data?.abilities?.can_create !== true}}</computed>
+  <permissions>
+    <permission>sirsoft-ecommerce.exhibitions.read</permission>
+  </permissions>
+  <transition-overlay>
+    <wait-for>exhibitionCategories</wait-for>
+  </transition-overlay>
+  <init>
+    <!-- 등록 진입: 같은 레이아웃의 수정 화면에서 넘어오면 엔진이 _local 을 비우지 않아 직전 기획전 값이 남는다 — form 을 null 로 먼저 지운다 -->
+    <set-state if="{{!route.id}}" target="local" :form="null"/>
+    <!-- 화면 상태 초기화 — 이미지·본문 미디어 임시 키는 진입마다 새로 뽑는다(이전 편집의 임시 파일이 딸려오지 않게) -->
+    <set-state target="local" :isSaving="false" :hasChanges="false" :errors="null">
+      <field name="ui">
+        <field name="imageTempKey" value="{{$uuid()}}"/>
+        <field name="contentMediaTempKey" value="{{$uuid()}}"/>
+        <field name="activePosition" value="common"/>
+        <field name="openKeys" :value="[]"/>
+        <field name="closedKeys" :value="[]"/>
+        <field name="productChecks" :value="{}"/>
+        <field name="couponSearchResults" :value="[]"/>
+        <field name="addMenuOpen" :value="false"/>
+      </field>
+    </set-state>
+    <!-- 등록 진입의 기본값 — 새 기획전은 「본문 1 + 상품 묶음 1」 로 시작한다(S30). 새 구역(열쇠 new-…)은 펼친 채 보인다 -->
+    <set-state if="{{!route.id}}" target="local">
+      <field name="form">
+        <field name="slug" value=""/>
+        <field name="exhibition_category_id" :value="null"/>
+        <field name="title" :value="{}"/>
+        <field name="subtitle" :value="{}"/>
+        <field name="starts_at" value=""/>
+        <field name="ends_at" value=""/>
+        <field name="after_end" value="show_ended"/>
+        <field name="is_visible" :value="true"/>
+        <field name="use_tabs" :value="false"/>
+        <field name="tabs" :value="[]"/>
+        <field name="sections" value="{{[{ key: 'new-' + $uuid().slice(0, 8), tab_key: null, type: 'content', title: {}, initial_count: 10, link_url: '', link_new_window: false, products: [], coupons: [], images: {} }, { key: 'new-' + $uuid().slice(0, 8), tab_key: null, type: 'products', title: {}, initial_count: 10, link_url: '', link_new_window: false, products: [], coupons: [], images: {} }]}}"/>
+        <field name="section_contents" :value="{}"/>
+        <field name="images" :value="{}"/>
+      </field>
+    </set-state>
+  </init>
+  <slot name="content">
+    <div data-ref="exhibition_form_container" class="ecommerce-admin-page-content">
+      <div data-ref="page_header" class="ecommerce:flex ecommerce:flex-col ecommerce:items-start ecommerce:gap-3 ecommerce:mb-6">
+        <responsive on="641-" class-merge="ecommerce:flex-row ecommerce:justify-between"/>
+        <div>
+          <h1 class="ecommerce:text-xl ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white"><responsive on="640-" class-merge="ecommerce:text-2xl"/>{{route.id ? '$t:sirsoft-ecommerce.admin.exhibition.form.title_edit' : '$t:sirsoft-ecommerce.admin.exhibition.form.title_create'}}</h1>
+          <p class="ecommerce-page-description">{{route.id ? '$t:sirsoft-ecommerce.admin.exhibition.form.description_edit' : '$t:sirsoft-ecommerce.admin.exhibition.form.description_create'}}</p>
+        </div>
+        <a data-ref="view_user_page_link" data-if="{{!!route.id &amp;&amp; !!exhibition?.data?.site_url}}" href="{{exhibition?.data?.site_url}}" target="_blank" rel="noopener noreferrer" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:shrink-0 ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-600 ecommerce:dark:text-gray-300 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:rounded-lg ecommerce:hover:bg-gray-200 ecommerce:dark:hover:bg-gray-600 ecommerce:no-underline">
+          <icon name="arrow-up-right-from-square" size="sm"/>
+          <span>$t:sirsoft-ecommerce.admin.exhibition.form.view_user_page</span>
+        </a>
+      </div>
+      <div data-ref="validation_error_banner" data-if="{{_local.errors}}" class="ecommerce-alert-danger ecommerce:mb-4">
+        <icon name="triangle-exclamation" size="sm" class="ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+        <div>
+          <h3 class="ecommerce-tone-error-strong ecommerce:text-sm ecommerce:font-medium">$t:common.validation_error</h3>
+          <ul data-if="{{typeof _local.errors === 'object'}}" data-each="message in Object.entries(_local.errors ?? {}).flatMap(([field, messages]) =&gt; Array.isArray(messages) ? messages : [messages])" class="ecommerce:mt-2 ecommerce:list-disc ecommerce:list-inside ecommerce:space-y-1">
+            <li class="ecommerce-tone-error-soft ecommerce:text-sm">{{message}}</li>
+          </ul>
+        </div>
+      </div>
+      <div data-ref="form_sections" data-key="form" data-track-changes data-debounce="300" class="ecommerce:space-y-6">
+        <include src="partials/admin_ecommerce_exhibition_form/_partial_basic_info.g7.html"/>
+        <include src="partials/admin_ecommerce_exhibition_form/_partial_images.g7.html"/>
+        <include src="partials/admin_ecommerce_exhibition_form/_partial_sections.g7.html"/>
+        <!-- 목록·저장은 화면 아래 고정 줄 — 쿠폰·상품 등록 화면과 같은 자리다 -->
+        <div data-ref="footer_buttons" class="ecommerce-sticky-footer-buttons">
+          <a href="/admin/ecommerce/exhibitions" :mergeQuery="true" data-ref="footer_list_button" class="ecommerce-button ecommerce-btn ecommerce-btn-outline">
+            <on type="click">
+              <!-- 목록으로 — 보던 검색·쪽을 이고 간다. 고친 것이 있으면 이탈 확인이 먼저 묻는다 -->
+              <navigate :mergeQuery="true">
+                <query/>
+              </navigate>
+            </on>
+            $t:sirsoft-ecommerce.admin.exhibition.form.button.list
+          </a>
+          <button data-ref="footer_save_button" type="button" disabled="{{_local.isSaving || _computed.isReadOnly}}" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-primary ecommerce:gap-1.5">
+            <on type="click">
+              <!-- 저장 — 폼 값을 API 모양으로 다시 짠다: 탭을 쓰지 않으면 탭은 비우고 구역 위치는 모두 공통, 구역은 종류에 맞는 칸만
+                싣고 상품·쿠폰은 id 나열로 바꾼다. 등록은 이미지 임시 키를 함께 보내고 저장 뒤 수정 화면으로 옮긴다(새 구역 열쇠가
+                id 로 바뀌므로). 수정은 응답으로 폼을 갈아 끼운다 — 그대로 두면 다음 저장에서 새 구역이 또 만들어진다.
+                스타일이 정책에 따라 빠졌으면(warnings) 성공 안내 뒤 따로 알린다 -->
+              <sequence>
+                <set-state target="local" :isSaving="true" :errors="null"/>
+                <api-call :auth_required="true" target="{{route.id ? '/api/modules/sirsoft-ecommerce/admin/exhibitions/' + route.id : '/api/modules/sirsoft-ecommerce/admin/exhibitions'}}" method="{{route.id ? 'PUT' : 'POST'}}" body="{{(() =&gt; { const f = _local.form ?? {}; const useTabs = f.use_tabs === true &amp;&amp; (f.tabs ?? []).length &gt; 0; return Object.assign({ slug: f.slug ?? '', exhibition_category_id: f.exhibition_category_id ? Number(f.exhibition_category_id) : null, title: f.title ?? {}, subtitle: f.subtitle ?? {}, starts_at: f.starts_at || null, ends_at: f.ends_at || null, after_end: f.after_end ?? 'show_ended', is_visible: f.is_visible !== false, content_media_temp_key: _local.ui?.contentMediaTempKey ?? null, tabs: useTabs ? (f.tabs ?? []).map(t =&gt; ({ key: t.key, name: t.name ?? {} })) : [], sections: (f.sections ?? []).map(s =&gt; ({ key: s.key, tab_key: useTabs ? (s.tab_key ?? null) : null, type: s.type, title: s.type === 'products' ? (s.title ?? {}) : null, content: s.type === 'content' ? ((f.section_contents ?? {})[s.key] ?? {}) : null, initial_count: s.type === 'products' ? Number(s.initial_count ?? 10) : null, product_ids: s.type === 'products' ? (s.products ?? []).map(p =&gt; p.product_id) : [], coupon_ids: s.type === 'coupons' ? (s.coupons ?? []).map(c =&gt; c.coupon_id) : [], link_url: s.type === 'image' ? (s.link_url || null) : null, link_new_window: s.type === 'image' ? s.link_new_window === true : false })) }, route.id ? {} : { image_temp_key: _local.ui?.imageTempKey ?? null }); })()}}">
+                  <success>
+                    <set-state target="local" :isSaving="false" :hasChanges="false" :errors="null"/>
+                    <toast type="success" message="{{response?.message || (route.id ? '$t:sirsoft-ecommerce.admin.exhibition.messages.updated' : '$t:sirsoft-ecommerce.admin.exhibition.messages.created')}}"/>
+                    <toast if="{{!!response?.data?.warnings?.message}}" type="warning" message="{{response?.data?.warnings?.message}}"/>
+                    <set-state if="{{!!route.id}}" target="local" form="{{({ slug: response.data.slug ?? '', exhibition_category_id: response.data.exhibition_category_id ?? null, title: response.data.title ?? {}, subtitle: response.data.subtitle ?? {}, starts_at: response.data.starts_at ?? '', ends_at: response.data.ends_at ?? '', after_end: response.data.after_end ?? 'show_ended', is_visible: response.data.is_visible !== false, use_tabs: (response.data.tabs ?? []).length &gt; 0, tabs: (response.data.tabs ?? []).map(t =&gt; ({ key: String(t.key), name: t.name ?? {} })), sections: (response.data.sections ?? []).map(s =&gt; ({ key: String(s.key), tab_key: s.tab_key != null ? String(s.tab_key) : null, type: s.type, title: s.title ?? {}, initial_count: s.initial_count ?? 10, link_url: s.link_url ?? '', link_new_window: s.link_new_window === true, products: s.products ?? [], coupons: s.coupons ?? [], images: s.images ?? {} })), section_contents: Object.fromEntries((response.data.sections ?? []).filter(s =&gt; s.type === 'content').map(s =&gt; [String(s.key), s.content ?? {}])), images: response.data.images ?? {} })}}" :hasChanges="false"/>
+                    <!-- 신규 저장 뒤에는 수정 화면으로 — 같은 목록 묶음 안의 이동이라 목록 상태를 이고 간다 -->
+                    <navigate :bypassLeaveGuard="true" if="{{!route.id}}" path="{{'/admin/ecommerce/exhibitions/' + response.data.id + '/edit'}}" :mergeQuery="true">
+                      <query/>
+                    </navigate>
+                  </success>
+                  <fail>
+                    <set-state target="local" :isSaving="false" errors="{{error.errors}}"/>
+                    <toast type="error" message="{{error.message || '$t:common.validation_error'}}"/>
+                  </fail>
+                </api-call>
+              </sequence>
+            </on>
+            <icon data-if="{{_local.isSaving}}" name="spinner" class="ecommerce-spinner-sm"/>
+            <span>{{_local.isSaving ? '$t:sirsoft-ecommerce.admin.exhibition.form.button.saving' : '$t:sirsoft-ecommerce.admin.exhibition.form.button.save'}}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </slot>
+  <!-- 공용 상품 찾기 — 상품 묶음 구역의 [상품 찾기] 가 연다(구역마다 따로) -->
+  <modal src="partials/common/_modal_product_picker.g7.html"/>
+  <!-- 탭 삭제 확인 — 그 탭에 놓인 구역도 함께 지워진다 -->
+  <modal src="partials/admin_ecommerce_exhibition_form/_modal_tab_delete_confirm.g7.html"/>
+  <!-- 「탭 사용」 끄기 확인 — 탭을 지우고 모든 구역을 공통으로 옮긴다(공통 구역 뒤에 탭 순서대로) -->
+  <modal src="partials/admin_ecommerce_exhibition_form/_modal_tabs_off_confirm.g7.html"/>
+</layout>

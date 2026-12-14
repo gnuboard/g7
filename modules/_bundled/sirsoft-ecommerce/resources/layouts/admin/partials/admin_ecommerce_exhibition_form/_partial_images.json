@@ -1,0 +1,589 @@
+{
+    "comment": "기획전 폼 — 이미지 카드. 대표 이미지(목록 카드)·배너 PC·배너 모바일 세 자리에 각 1장(D13). 모바일 배너를 비우면\n  사용자 화면은 PC 배너를 쓴다. 파일은 저장을 기다리지 않고 고르는 즉시 올라간다 — 등록에서는 아직 기획전 id 가 없어\n  진입 때 뽑은 임시 키(`ui.imageTempKey`)를 주소에 붙이고, 저장 본문의 `image_temp_key` 로 서버가 기획전에 잇는다.\n  같은 자리에 새로 올리면 서버가 앞 이미지를 갈아 끼운다. 폼에는 `form.images.{자리}` 로 응답 이미지 객체를 담는다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Exhibition Form - Images"
+    },
+    "id": "exhibition_images_card",
+    "type": "basic",
+    "name": "Div",
+    "props": {
+        "className": "ecommerce-admin-card"
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "H2",
+            "props": {
+                "className": "ecommerce-card-title"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.exhibition.form.section.images"
+        },
+        {
+            "type": "basic",
+            "name": "Div",
+            "responsive": {
+                "1024-": {
+                    "props": {
+                        "className": "ecommerce:grid ecommerce:grid-cols-3 ecommerce:gap-4"
+                    }
+                }
+            },
+            "props": {
+                "className": "ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4"
+            },
+            "children": [
+                {
+                    "id": "exhibition_image_thumbnail",
+                    "type": "basic",
+                    "name": "Div",
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce-form-label"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.exhibition.form.field.thumbnail"
+                        },
+                        {
+                            "comment": "첨부 업로더 확장점 — 고르는 즉시 올라가고(자리마다 1장), 등록은 임시 키·수정은 기획전 id 에 묶인다. 정렬 주소는 없다",
+                            "id": "exhibition_image_thumbnail_slot",
+                            "type": "extension_point",
+                            "name": "attachment_uploader",
+                            "props": {
+                                "className": "ecommerce:contents",
+                                "uploader": {
+                                    "version": 1,
+                                    "mode": "upload",
+                                    "endpoints": {
+                                        "upload": "/api/modules/sirsoft-ecommerce/admin/exhibitions/images?collection=thumbnail{{route.id ? '&exhibition_id=' + route.id : '&temp_key=' + (_local.ui?.imageTempKey ?? '')}}",
+                                        "delete": "/api/modules/sirsoft-ecommerce/admin/exhibitions/images/:id",
+                                        "reorder": null
+                                    },
+                                    "fields": {},
+                                    "policy": {
+                                        "accept": ".jpg,.jpeg,.png,.gif,.webp",
+                                        "maxSize": 10,
+                                        "maxFiles": 1,
+                                        "maxConcurrentUploads": 1,
+                                        "imageCompression": null
+                                    },
+                                    "collection": "thumbnail",
+                                    "attachmentable": {
+                                        "type": null,
+                                        "id": null
+                                    },
+                                    "triggerEvent": null,
+                                    "initialFiles": "{{_local.form?.images?.thumbnail ? [_local.form.images.thumbnail] : []}}",
+                                    "disabled": "{{_computed.isReadOnly}}",
+                                    "autoUpload": true,
+                                    "ui": {
+                                        "confirmBeforeRemove": true
+                                    },
+                                    "context": {
+                                        "owner": "sirsoft-ecommerce",
+                                        "purpose": "exhibition_thumbnail"
+                                    }
+                                }
+                            },
+                            "default": [
+                                {
+                                    "id": "exhibition_image_thumbnail_uploader",
+                                    "type": "composite",
+                                    "name": "FileUploader",
+                                    "actions": [
+                                        {
+                                            "comment": "파일을 건드린 것도 폼 변경으로 친다 — 이미지만 바꾸고 나가려 할 때 이탈 경고가 뜨게 한다",
+                                            "type": "change",
+                                            "event": "onFilesChange",
+                                            "handler": "setState",
+                                            "if": "{{!_local.hasChanges}}",
+                                            "params": {
+                                                "target": "local",
+                                                "hasChanges": true
+                                            }
+                                        },
+                                        {
+                                            "comment": "올라간 파일을 이 자리의 이미지로 담는다 — 자리마다 1장이라 마지막 것을 쓴다",
+                                            "type": "change",
+                                            "event": "onUploadComplete",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.images": "{{Object.assign({}, _local.form?.images ?? {}, { thumbnail: ($args[0] ?? [])[($args[0] ?? []).length - 1] ?? null })}}"
+                                            }
+                                        },
+                                        {
+                                            "comment": "업로드 실패 사유를 알린다",
+                                            "type": "change",
+                                            "event": "onUploadError",
+                                            "handler": "toast",
+                                            "params": {
+                                                "type": "error",
+                                                "message": "{{$args[0]}}",
+                                                "icon": "triangle-exclamation"
+                                            }
+                                        },
+                                        {
+                                            "comment": "삭제 실패 — 고정 문구로 알린다",
+                                            "type": "change",
+                                            "event": "onDeleteError",
+                                            "handler": "toast",
+                                            "params": {
+                                                "type": "error",
+                                                "message": "$t:sirsoft-ecommerce.admin.exhibition.messages.image_delete_failed"
+                                            }
+                                        },
+                                        {
+                                            "comment": "지운 이미지를 이 자리에서 비운다. 실제 삭제 요청은 업로더가 자기 삭제 주소로 보낸다",
+                                            "type": "change",
+                                            "event": "onRemove",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.images": "{{Object.assign({}, _local.form?.images ?? {}, { thumbnail: null })}}"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "collection": "thumbnail",
+                                        "maxFiles": 1,
+                                        "maxSize": 10,
+                                        "accept": ".jpg,.jpeg,.png,.gif,.webp",
+                                        "initialFiles": "{{_local.form?.images?.thumbnail ? [_local.form.images.thumbnail] : []}}",
+                                        "autoUpload": true,
+                                        "size": "sm",
+                                        "confirmBeforeRemove": true,
+                                        "disabled": "{{_computed.isReadOnly}}",
+                                        "apiEndpoints": {
+                                            "upload": "/api/modules/sirsoft-ecommerce/admin/exhibitions/images?collection=thumbnail{{route.id ? '&exhibition_id=' + route.id : '&temp_key=' + (_local.ui?.imageTempKey ?? '')}}",
+                                            "delete": "/api/modules/sirsoft-ecommerce/admin/exhibitions/images/:id",
+                                            "reorder": null
+                                        }
+                                    }
+                                }
+                            ],
+                            "callbacks": {
+                                "onFilesChange": {
+                                    "comment": "파일을 건드린 것도 폼 변경으로 친다",
+                                    "handler": "setState",
+                                    "if": "{{!_local.hasChanges}}",
+                                    "params": {
+                                        "target": "local",
+                                        "hasChanges": true
+                                    }
+                                },
+                                "onUploadComplete": {
+                                    "comment": "올라간 파일을 이 자리의 이미지로 담는다(자리마다 1장이라 마지막 것)",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "form.images": "{{Object.assign({}, _local.form?.images ?? {}, { thumbnail: ($event ?? [])[($event ?? []).length - 1] ?? null })}}"
+                                    }
+                                },
+                                "onUploadError": {
+                                    "comment": "업로드 실패 사유를 알린다",
+                                    "handler": "toast",
+                                    "params": {
+                                        "type": "error",
+                                        "message": "{{$event}}",
+                                        "icon": "triangle-exclamation"
+                                    }
+                                },
+                                "onDeleteError": {
+                                    "comment": "삭제 실패를 고정 문구로 알린다",
+                                    "handler": "toast",
+                                    "params": {
+                                        "type": "error",
+                                        "message": "$t:sirsoft-ecommerce.admin.exhibition.messages.image_delete_failed"
+                                    }
+                                },
+                                "onRemove": {
+                                    "comment": "지운 이미지를 이 자리에서 비운다",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "form.images": "{{Object.assign({}, _local.form?.images ?? {}, { thumbnail: null })}}"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "ecommerce-text-tertiary"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.exhibition.form.hint.thumbnail"
+                        }
+                    ]
+                },
+                {
+                    "id": "exhibition_image_banner_pc",
+                    "type": "basic",
+                    "name": "Div",
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce-form-label"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.exhibition.form.field.banner_pc"
+                        },
+                        {
+                            "comment": "첨부 업로더 확장점 — 고르는 즉시 올라가고(자리마다 1장), 등록은 임시 키·수정은 기획전 id 에 묶인다. 정렬 주소는 없다",
+                            "id": "exhibition_image_banner_pc_slot",
+                            "type": "extension_point",
+                            "name": "attachment_uploader",
+                            "props": {
+                                "className": "ecommerce:contents",
+                                "uploader": {
+                                    "version": 1,
+                                    "mode": "upload",
+                                    "endpoints": {
+                                        "upload": "/api/modules/sirsoft-ecommerce/admin/exhibitions/images?collection=banner_pc{{route.id ? '&exhibition_id=' + route.id : '&temp_key=' + (_local.ui?.imageTempKey ?? '')}}",
+                                        "delete": "/api/modules/sirsoft-ecommerce/admin/exhibitions/images/:id",
+                                        "reorder": null
+                                    },
+                                    "fields": {},
+                                    "policy": {
+                                        "accept": ".jpg,.jpeg,.png,.gif,.webp",
+                                        "maxSize": 10,
+                                        "maxFiles": 1,
+                                        "maxConcurrentUploads": 1,
+                                        "imageCompression": null
+                                    },
+                                    "collection": "banner_pc",
+                                    "attachmentable": {
+                                        "type": null,
+                                        "id": null
+                                    },
+                                    "triggerEvent": null,
+                                    "initialFiles": "{{_local.form?.images?.banner_pc ? [_local.form.images.banner_pc] : []}}",
+                                    "disabled": "{{_computed.isReadOnly}}",
+                                    "autoUpload": true,
+                                    "ui": {
+                                        "confirmBeforeRemove": true
+                                    },
+                                    "context": {
+                                        "owner": "sirsoft-ecommerce",
+                                        "purpose": "exhibition_banner_pc"
+                                    }
+                                }
+                            },
+                            "default": [
+                                {
+                                    "id": "exhibition_image_banner_pc_uploader",
+                                    "type": "composite",
+                                    "name": "FileUploader",
+                                    "actions": [
+                                        {
+                                            "comment": "파일을 건드린 것도 폼 변경으로 친다 — 이미지만 바꾸고 나가려 할 때 이탈 경고가 뜨게 한다",
+                                            "type": "change",
+                                            "event": "onFilesChange",
+                                            "handler": "setState",
+                                            "if": "{{!_local.hasChanges}}",
+                                            "params": {
+                                                "target": "local",
+                                                "hasChanges": true
+                                            }
+                                        },
+                                        {
+                                            "comment": "올라간 파일을 이 자리의 이미지로 담는다 — 자리마다 1장이라 마지막 것을 쓴다",
+                                            "type": "change",
+                                            "event": "onUploadComplete",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.images": "{{Object.assign({}, _local.form?.images ?? {}, { banner_pc: ($args[0] ?? [])[($args[0] ?? []).length - 1] ?? null })}}"
+                                            }
+                                        },
+                                        {
+                                            "comment": "업로드 실패 사유를 알린다",
+                                            "type": "change",
+                                            "event": "onUploadError",
+                                            "handler": "toast",
+                                            "params": {
+                                                "type": "error",
+                                                "message": "{{$args[0]}}",
+                                                "icon": "triangle-exclamation"
+                                            }
+                                        },
+                                        {
+                                            "comment": "삭제 실패 — 고정 문구로 알린다",
+                                            "type": "change",
+                                            "event": "onDeleteError",
+                                            "handler": "toast",
+                                            "params": {
+                                                "type": "error",
+                                                "message": "$t:sirsoft-ecommerce.admin.exhibition.messages.image_delete_failed"
+                                            }
+                                        },
+                                        {
+                                            "comment": "지운 이미지를 이 자리에서 비운다. 실제 삭제 요청은 업로더가 자기 삭제 주소로 보낸다",
+                                            "type": "change",
+                                            "event": "onRemove",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.images": "{{Object.assign({}, _local.form?.images ?? {}, { banner_pc: null })}}"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "collection": "banner_pc",
+                                        "maxFiles": 1,
+                                        "maxSize": 10,
+                                        "accept": ".jpg,.jpeg,.png,.gif,.webp",
+                                        "initialFiles": "{{_local.form?.images?.banner_pc ? [_local.form.images.banner_pc] : []}}",
+                                        "autoUpload": true,
+                                        "size": "sm",
+                                        "confirmBeforeRemove": true,
+                                        "disabled": "{{_computed.isReadOnly}}",
+                                        "apiEndpoints": {
+                                            "upload": "/api/modules/sirsoft-ecommerce/admin/exhibitions/images?collection=banner_pc{{route.id ? '&exhibition_id=' + route.id : '&temp_key=' + (_local.ui?.imageTempKey ?? '')}}",
+                                            "delete": "/api/modules/sirsoft-ecommerce/admin/exhibitions/images/:id",
+                                            "reorder": null
+                                        }
+                                    }
+                                }
+                            ],
+                            "callbacks": {
+                                "onFilesChange": {
+                                    "comment": "파일을 건드린 것도 폼 변경으로 친다",
+                                    "handler": "setState",
+                                    "if": "{{!_local.hasChanges}}",
+                                    "params": {
+                                        "target": "local",
+                                        "hasChanges": true
+                                    }
+                                },
+                                "onUploadComplete": {
+                                    "comment": "올라간 파일을 이 자리의 이미지로 담는다(자리마다 1장이라 마지막 것)",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "form.images": "{{Object.assign({}, _local.form?.images ?? {}, { banner_pc: ($event ?? [])[($event ?? []).length - 1] ?? null })}}"
+                                    }
+                                },
+                                "onUploadError": {
+                                    "comment": "업로드 실패 사유를 알린다",
+                                    "handler": "toast",
+                                    "params": {
+                                        "type": "error",
+                                        "message": "{{$event}}",
+                                        "icon": "triangle-exclamation"
+                                    }
+                                },
+                                "onDeleteError": {
+                                    "comment": "삭제 실패를 고정 문구로 알린다",
+                                    "handler": "toast",
+                                    "params": {
+                                        "type": "error",
+                                        "message": "$t:sirsoft-ecommerce.admin.exhibition.messages.image_delete_failed"
+                                    }
+                                },
+                                "onRemove": {
+                                    "comment": "지운 이미지를 이 자리에서 비운다",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "form.images": "{{Object.assign({}, _local.form?.images ?? {}, { banner_pc: null })}}"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "exhibition_image_banner_mobile",
+                    "type": "basic",
+                    "name": "Div",
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce-form-label"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.exhibition.form.field.banner_mobile"
+                        },
+                        {
+                            "comment": "첨부 업로더 확장점 — 고르는 즉시 올라가고(자리마다 1장), 등록은 임시 키·수정은 기획전 id 에 묶인다. 정렬 주소는 없다",
+                            "id": "exhibition_image_banner_mobile_slot",
+                            "type": "extension_point",
+                            "name": "attachment_uploader",
+                            "props": {
+                                "className": "ecommerce:contents",
+                                "uploader": {
+                                    "version": 1,
+                                    "mode": "upload",
+                                    "endpoints": {
+                                        "upload": "/api/modules/sirsoft-ecommerce/admin/exhibitions/images?collection=banner_mobile{{route.id ? '&exhibition_id=' + route.id : '&temp_key=' + (_local.ui?.imageTempKey ?? '')}}",
+                                        "delete": "/api/modules/sirsoft-ecommerce/admin/exhibitions/images/:id",
+                                        "reorder": null
+                                    },
+                                    "fields": {},
+                                    "policy": {
+                                        "accept": ".jpg,.jpeg,.png,.gif,.webp",
+                                        "maxSize": 10,
+                                        "maxFiles": 1,
+                                        "maxConcurrentUploads": 1,
+                                        "imageCompression": null
+                                    },
+                                    "collection": "banner_mobile",
+                                    "attachmentable": {
+                                        "type": null,
+                                        "id": null
+                                    },
+                                    "triggerEvent": null,
+                                    "initialFiles": "{{_local.form?.images?.banner_mobile ? [_local.form.images.banner_mobile] : []}}",
+                                    "disabled": "{{_computed.isReadOnly}}",
+                                    "autoUpload": true,
+                                    "ui": {
+                                        "confirmBeforeRemove": true
+                                    },
+                                    "context": {
+                                        "owner": "sirsoft-ecommerce",
+                                        "purpose": "exhibition_banner_mobile"
+                                    }
+                                }
+                            },
+                            "default": [
+                                {
+                                    "id": "exhibition_image_banner_mobile_uploader",
+                                    "type": "composite",
+                                    "name": "FileUploader",
+                                    "actions": [
+                                        {
+                                            "comment": "파일을 건드린 것도 폼 변경으로 친다 — 이미지만 바꾸고 나가려 할 때 이탈 경고가 뜨게 한다",
+                                            "type": "change",
+                                            "event": "onFilesChange",
+                                            "handler": "setState",
+                                            "if": "{{!_local.hasChanges}}",
+                                            "params": {
+                                                "target": "local",
+                                                "hasChanges": true
+                                            }
+                                        },
+                                        {
+                                            "comment": "올라간 파일을 이 자리의 이미지로 담는다 — 자리마다 1장이라 마지막 것을 쓴다",
+                                            "type": "change",
+                                            "event": "onUploadComplete",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.images": "{{Object.assign({}, _local.form?.images ?? {}, { banner_mobile: ($args[0] ?? [])[($args[0] ?? []).length - 1] ?? null })}}"
+                                            }
+                                        },
+                                        {
+                                            "comment": "업로드 실패 사유를 알린다",
+                                            "type": "change",
+                                            "event": "onUploadError",
+                                            "handler": "toast",
+                                            "params": {
+                                                "type": "error",
+                                                "message": "{{$args[0]}}",
+                                                "icon": "triangle-exclamation"
+                                            }
+                                        },
+                                        {
+                                            "comment": "삭제 실패 — 고정 문구로 알린다",
+                                            "type": "change",
+                                            "event": "onDeleteError",
+                                            "handler": "toast",
+                                            "params": {
+                                                "type": "error",
+                                                "message": "$t:sirsoft-ecommerce.admin.exhibition.messages.image_delete_failed"
+                                            }
+                                        },
+                                        {
+                                            "comment": "지운 이미지를 이 자리에서 비운다. 실제 삭제 요청은 업로더가 자기 삭제 주소로 보낸다",
+                                            "type": "change",
+                                            "event": "onRemove",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.images": "{{Object.assign({}, _local.form?.images ?? {}, { banner_mobile: null })}}"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "collection": "banner_mobile",
+                                        "maxFiles": 1,
+                                        "maxSize": 10,
+                                        "accept": ".jpg,.jpeg,.png,.gif,.webp",
+                                        "initialFiles": "{{_local.form?.images?.banner_mobile ? [_local.form.images.banner_mobile] : []}}",
+                                        "autoUpload": true,
+                                        "size": "sm",
+                                        "confirmBeforeRemove": true,
+                                        "disabled": "{{_computed.isReadOnly}}",
+                                        "apiEndpoints": {
+                                            "upload": "/api/modules/sirsoft-ecommerce/admin/exhibitions/images?collection=banner_mobile{{route.id ? '&exhibition_id=' + route.id : '&temp_key=' + (_local.ui?.imageTempKey ?? '')}}",
+                                            "delete": "/api/modules/sirsoft-ecommerce/admin/exhibitions/images/:id",
+                                            "reorder": null
+                                        }
+                                    }
+                                }
+                            ],
+                            "callbacks": {
+                                "onFilesChange": {
+                                    "comment": "파일을 건드린 것도 폼 변경으로 친다",
+                                    "handler": "setState",
+                                    "if": "{{!_local.hasChanges}}",
+                                    "params": {
+                                        "target": "local",
+                                        "hasChanges": true
+                                    }
+                                },
+                                "onUploadComplete": {
+                                    "comment": "올라간 파일을 이 자리의 이미지로 담는다(자리마다 1장이라 마지막 것)",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "form.images": "{{Object.assign({}, _local.form?.images ?? {}, { banner_mobile: ($event ?? [])[($event ?? []).length - 1] ?? null })}}"
+                                    }
+                                },
+                                "onUploadError": {
+                                    "comment": "업로드 실패 사유를 알린다",
+                                    "handler": "toast",
+                                    "params": {
+                                        "type": "error",
+                                        "message": "{{$event}}",
+                                        "icon": "triangle-exclamation"
+                                    }
+                                },
+                                "onDeleteError": {
+                                    "comment": "삭제 실패를 고정 문구로 알린다",
+                                    "handler": "toast",
+                                    "params": {
+                                        "type": "error",
+                                        "message": "$t:sirsoft-ecommerce.admin.exhibition.messages.image_delete_failed"
+                                    }
+                                },
+                                "onRemove": {
+                                    "comment": "지운 이미지를 이 자리에서 비운다",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "form.images": "{{Object.assign({}, _local.form?.images ?? {}, { banner_mobile: null })}}"
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "ecommerce-text-tertiary"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.exhibition.form.hint.banner_mobile"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

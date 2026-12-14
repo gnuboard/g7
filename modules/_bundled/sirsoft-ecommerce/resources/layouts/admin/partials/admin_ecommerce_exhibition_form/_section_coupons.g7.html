@@ -1,0 +1,76 @@
+<!-- 기획전 구역 카드 안쪽 — 쿠폰 구역(type=coupons). 다운로드 쿠폰(받기 방식 「다운로드」·발급 조건 「수동」)만 담는다(S25) —
+  사용자 화면에는 쿠폰존과 같은 카드와 [받기] 가 나온다(D12). 쿠폰 관리자 목록 API 를 검색해 다중 선택으로 담고(구역당 10개),
+  담긴 순서를 끌기·↑↓ 로 정한다. 검색 결과는 구역 사이에 공유하는 화면 상태(`ui.couponSearchResults`)라 한 번에 한 칸만 쓴다.
+  쿠폰 조회 권한이 없으면 검색 결과가 비어 보일 뿐 담긴 쿠폰은 그대로다. 문맥 변수는 `sec`. -->
+<partial description="Exhibition Section - Coupons">
+  <div class="ecommerce:space-y-3">
+    <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-1">
+      <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.exhibition.sections.coupons.search_label</span>
+      <searchable-dropdown data-type="composite" :multiple="true" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.sections.coupons.search_row', { section: sec._vi + 1 })}}" value="{{(sec.coupons ?? []).map(c =&gt; c.coupon_id)}}" options="{{[...(sec.coupons ?? []).map(c =&gt; ({ value: c.coupon_id, label: c.name, description: c.benefit_formatted ?? '' })), ...(_local.ui?.couponSearchResults ?? []).filter(o =&gt; !(sec.coupons ?? []).some(c =&gt; c.coupon_id === o.value))]}}" triggerLabel="$t:sirsoft-ecommerce.admin.exhibition.sections.coupons.trigger" searchPlaceholder="$t:sirsoft-ecommerce.admin.exhibition.sections.coupons.search_placeholder" noResultsText="$t:common.no_results" initialText="$t:sirsoft-ecommerce.admin.exhibition.sections.coupons.search_initial" selectedCountLabel="$t:sirsoft-ecommerce.admin.exhibition.sections.coupons.selected_count|count={{(sec.coupons ?? []).length}}" disabled="{{_computed.isReadOnly}}" class="ecommerce:w-full">
+        <on event="onSearch">
+          <!-- 다운로드 쿠폰 검색 — 칠 때마다(300ms 로 묶어) 쿠폰 목록 API 를 이름으로 찾는다. 빈 검색어는 부르지 않는다. 실패하면 결과를 비운다 -->
+          <api-call :debounce="300" :auth_required="true" if="{{String($args[0] ?? '').trim() !== ''}}" target="/api/modules/sirsoft-ecommerce/admin/promotion-coupons" method="GET">
+            <query issue_method="download" issue_condition="manual" search_field="name" search_keyword="{{$args[0]}}" :per_page="20"/>
+            <success>
+              <set-state target="local" ui.couponSearchResults="{{(response?.data?.data ?? []).map(c =&gt; ({ value: c.id, label: c.localized_name ?? c.name, description: c.benefit_formatted ?? '', issue_status: c.issue_status_label ?? '' }))}}"/>
+            </success>
+            <fail>
+              <set-state target="local" :ui.couponSearchResults="[]"/>
+            </fail>
+          </api-call>
+        </on>
+        <on type="change" event="onChange">
+          <!-- 고른 쿠폰 반영 — 이미 담긴 쿠폰은 순서를 지키고, 새로 고른 것은 끝에 붙인다. 10개를 넘으면 잘라 담는다 -->
+          <set-state target="local" form.sections="{{(_local.form?.sections ?? []).map(s =&gt; { if (s.key !== sec.key) return s; const ids = ($args[0] ?? []).map(v =&gt; Number(v)); const kept = (s.coupons ?? []).filter(c =&gt; ids.includes(Number(c.coupon_id))); const added = ids.filter(id =&gt; !kept.some(c =&gt; Number(c.coupon_id) === id)).map(id =&gt; { const o = (_local.ui?.couponSearchResults ?? []).find(r =&gt; Number(r.value) === id); return o ? { coupon_id: id, name: o.label, benefit_formatted: o.description, issue_status: o.issue_status ?? '' } : null; }).filter(Boolean); return { ...s, coupons: [...kept, ...added].slice(0, 10) }; })}}" :hasChanges="true"/>
+        </on>
+      </searchable-dropdown>
+    </div>
+    <span class="ecommerce-text-body ecommerce:font-medium">$t:sirsoft-ecommerce.admin.exhibition.sections.coupons.count|count={{(sec.coupons ?? []).length}}</span>
+    <div data-if="{{(sec.coupons ?? []).length === 0}}" class="ecommerce:rounded-lg ecommerce:border ecommerce:border-dashed ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:py-4 ecommerce:text-center ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.exhibition.sections.coupons.empty</div>
+    <div data-if="{{(sec.coupons ?? []).length &gt; 0}}" class="ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:divide-y ecommerce:divide-gray-200 ecommerce:dark:divide-gray-700">
+      <!-- 정렬 노드 — 엔진이 항목만 그리므로 테두리·구분선·높이 제한은 바깥 상자가 맡는다 -->
+      <div data-ref="exhibition_section_coupons_list">
+      <sortable source="{{(sec.coupons ?? []).map((c, i) =&gt; ({...c, _ci: i}))}}" item-var="cpn" item-key="coupon_id" index-var="cpnIdx" strategy="verticalList" handle="[data-drag-handle]"/>
+      <item-template>
+        <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2 ecommerce:px-3 ecommerce:py-2 ecommerce:bg-white ecommerce:dark:bg-gray-800">
+          <div data-if="{{!_computed.isReadOnly}}" :data-drag-handle="true" aria-hidden="true" class="ecommerce:cursor-grab ecommerce:text-gray-400 ecommerce:hover:text-gray-600 ecommerce:dark:text-gray-500 ecommerce:dark:hover:text-gray-300">
+            <icon name="grip-vertical" class="ecommerce:text-sm"/>
+          </div>
+          <icon name="ticket" class="ecommerce-text-muted"/>
+          <div class="ecommerce:flex-1 ecommerce:min-w-0">
+            <span class="ecommerce:block ecommerce:truncate ecommerce-text-primary ecommerce:text-sm">{{cpn.name}}</span>
+            <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted">{{[cpn.benefit_formatted, cpn.issue_status].filter(Boolean).join(' · ')}}</span>
+          </div>
+          <div role="group" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.sections.coupons.order_group', { name: cpn.name })}}" class="ecommerce-btn-group ecommerce:shrink-0">
+          <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.sections.coupons.move_up', { name: cpn.name })}}" title="{{$t('sirsoft-ecommerce.admin.exhibition.sections.coupons.move_up', { name: cpn.name })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_computed.isReadOnly || cpn._ci === 0}}">
+            <on type="click">
+              <!-- 한 칸 위로 -->
+              <set-state target="local" form.sections="{{(_local.form?.sections ?? []).map(s =&gt; s.key === sec.key ? { ...s, coupons: (s.coupons ?? []).map((c, i, a) =&gt; i === cpn._ci - 1 ? a[cpn._ci] : (i === cpn._ci ? a[cpn._ci - 1] : c)) } : s)}}" :hasChanges="true"/>
+            </on>
+            <icon name="arrow-up" class="ecommerce:text-xs"/>
+          </button>
+          <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.sections.coupons.move_down', { name: cpn.name })}}" title="{{$t('sirsoft-ecommerce.admin.exhibition.sections.coupons.move_down', { name: cpn.name })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_computed.isReadOnly || cpn._ci === (sec.coupons ?? []).length - 1}}">
+            <on type="click">
+              <!-- 한 칸 아래로 -->
+              <set-state target="local" form.sections="{{(_local.form?.sections ?? []).map(s =&gt; s.key === sec.key ? { ...s, coupons: (s.coupons ?? []).map((c, i, a) =&gt; i === cpn._ci ? a[cpn._ci + 1] : (i === cpn._ci + 1 ? a[cpn._ci] : c)) } : s)}}" :hasChanges="true"/>
+            </on>
+            <icon name="arrow-down" class="ecommerce:text-xs"/>
+          </button>
+          </div>
+          <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.sections.coupons.remove', { name: cpn.name })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:text-red-600 ecommerce:border-red-300 ecommerce:hover:bg-red-50 ecommerce:dark:text-red-400 ecommerce:dark:border-red-800 ecommerce:dark:hover:bg-red-900/30" disabled="{{_computed.isReadOnly}}">
+            <on type="click">
+              <!-- 빼기 — 이 구역에서만 뺀다(저장해야 반영) -->
+              <set-state target="local" form.sections="{{(_local.form?.sections ?? []).map(s =&gt; s.key === sec.key ? { ...s, coupons: (s.coupons ?? []).filter(c =&gt; c.coupon_id !== cpn.coupon_id) } : s)}}" :hasChanges="true"/>
+            </on>
+            $t:sirsoft-ecommerce.admin.exhibition.sections.coupons.remove_short
+          </button>
+        </div>
+      </item-template>
+      <on event="onSortEnd">
+        <!-- 끌어 놓은 순서를 이 구역의 쿠폰 목록에 반영한다 -->
+        <set-state target="local" form.sections="{{(_local.form?.sections ?? []).map(s =&gt; s.key === sec.key ? { ...s, coupons: $sortedItems.map(c =&gt; { const o = { ...c }; delete o._ci; return o; }) } : s)}}" :hasChanges="true"/>
+      </on>
+      </div>
+    </div>
+  </div>
+</partial>

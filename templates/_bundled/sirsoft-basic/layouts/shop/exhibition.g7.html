@@ -1,0 +1,120 @@
+<!-- 기획전 상세 — 머리 줄(제목·상태·부제·기간·조회수) + 배너 + 운영자가 쌓은 구역(본문·이미지·상품 묶음·쿠폰). 구역은 응답 순서 그대로 그린다.
+     탭이 있으면 공통 구역 아래에 따라오는 이동 줄(탭 + 묶음 이동)을 두고 그 아래에 고른 탭의 구역을 그린다. 탭이 없으면 이동 줄은
+     응답 `nav.before_index` 번째 공통 구역 앞에 놓인다. 탭은 주소 `?tab=` 이라 공유·뒤로 가기가 그 탭을 되살린다.
+     운영자 본문 스타일은 서버가 구역 안으로 가둬 같은 출처의 스타일 파일로 주고(`ScopedStylesheet` 가 문서 머리에 링크로 붙인다),
+     페이지 안에 `<style>` 요소는 만들지 않는다(CSP). 보이지 않는 기획전(숨김·시작 전·종료 후 숨김·없는 주소)은 본문 자리가 404 화면이 된다. -->
+<layout name="shop/exhibition" version="1.0.0" extends="_user_base">
+  <meta>
+    <seo :enabled="true" page_type="exhibition" toggle_setting="$module_settings:sirsoft-ecommerce:seo.seo_exhibition" :priority="0.7" changefreq="daily">
+      <extensions>
+        <item type="module" id="sirsoft-ecommerce"/>
+      </extensions>
+      <data-sources>
+        <item>exhibition</item>
+      </data-sources>
+      <vars exhibition_title="{{exhibition.data.title ?? ''}}" exhibition_subtitle="{{exhibition.data.subtitle ?? ''}}" site_name="$core_settings:general.site_name" shopBase="$module_settings:sirsoft-ecommerce:basic_info.route_path"/>
+      <og type="website" title="{{_seo.exhibition.title ?? exhibition.data.title ?? ''}}" description="{{_seo.exhibition.description ?? exhibition.data.subtitle ?? ''}}"/>
+    </seo>
+  </meta>
+  <!-- 기획전 본체 — 머리 정보·배너·스타일 파일 주소·탭·공통 구역(`sections`)·고른 탭의 구역(`tab_sections`)·이동 줄(`nav`).
+       탭은 주소 `?tab=` 에서 읽어 함께 보낸다(없거나 모르는 탭이면 서버가 첫 탭을 고른다). 탭을 누르면 주소가 바뀌어 이 소스를 다시 받는데,
+       같은 화면이라 받는 동안 앞 값이 그대로 보이고 공통 구역은 같은 값으로 다시 그려진다. 이 조회가 조회수를 올린다 — 같은 방문자는
+       24시간에 한 번만 센다(서버가 거른다). 숫자가 아닌 탭 값은 보내지 않는다(서버가 422 로 거부한다) -->
+  <data-source id="exhibition" label_key="$t:editor.data_source.exhibition" type="api" endpoint="/api/modules/sirsoft-ecommerce/exhibitions/{{route.slug}}" method="GET" auth_mode="optional" :auto_fetch="true" loading_strategy="progressive">
+    <params tab="{{Number(query.tab) > 0 ? query.tab : ''}}"/>
+    <fallback :data="null"/>
+    <error-handling>
+      <on-code code="403">
+        <show-error-page :errorCode="403" target="content"/>
+      </on-code>
+      <on-code code="404">
+        <show-error-page :errorCode="404" target="content"/>
+      </on-code>
+      <on-code code="422">
+        <!-- 주소의 탭 값이 정수가 아니면(예: ?tab=1.5) 서버가 거부한다 — 없는 페이지와 같이 다룬다 -->
+        <show-error-page :errorCode="404" target="content"/>
+      </on-code>
+    </error-handling>
+  </data-source>
+  <permissions/>
+  <init>
+    <!-- 더보기로 이어 받은 상품(`sectionExtra`)·남은 상품 여부(`sectionMore`)는 구역 id 별 맵이다. 빈 객체로 두면 앞 값과 합쳐져
+         지워지지 않으므로 null 로 비운다(읽는 쪽은 `?? {}`) -->
+    <set-state target="local" :downloadedIds="[]" :downloadingId="null" :sectionExtra="null" :sectionMore="null" :loadingMoreId="null"/>
+  </init>
+  <slot name="content">
+    <container data-type="layout" class="py-8">
+      <responsive on="portable" class="py-4"/>
+      <!-- 운영자 본문 스타일 파일 — 가둔 스타일이 하나라도 있을 때만 주소가 온다. 화면을 떠나거나 주소가 바뀌면 링크를 뗀다 -->
+      <scoped-stylesheet data-ref="exhibition_stylesheet" data-if="{{!!exhibition?.data?.stylesheet_url}}" href="{{exhibition?.data?.stylesheet_url}}"/>
+      <!-- 머리 줄 — 목록으로 · 제목 · 상태 뱃지 / 부제 / 기간 · 조회수 -->
+      <div data-ref="exhibition_header" class="mb-6">
+        <blur-until-loaded sources="exhibition"/>
+        <div class="flex items-start gap-2 min-w-0">
+          <a href="{{_global.shopBase}}/exhibitions" :mergeQuery="true" data-ref="exhibition_back_link" aria-label="$t:shop.exhibitions.back_to_list" class="shrink-0 inline-flex items-center justify-center p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+            <icon name="arrow-left" class="text-xl"/>
+          </a>
+          <h1 data-ref="exhibition_title" class="min-w-0 flex-1 text-2xl font-bold text-gray-900 dark:text-white wrap-anywhere">{{exhibition?.data?.title ?? ''}}</h1>
+          <span data-if="{{!!exhibition?.data?.status_label}}" data-ref="exhibition_status_badge" class="shrink-0 max-w-32 truncate mt-1.5 px-2 py-0.5 rounded text-xs font-semibold {{exhibition?.data?.is_ended === true ? 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200' : 'bg-blue-600 text-white dark:bg-blue-500'}}">{{exhibition?.data?.status_label}}</span>
+        </div>
+        <p data-if="{{!!exhibition?.data?.subtitle}}" data-ref="exhibition_subtitle" class="mt-1 text-gray-600 dark:text-gray-400 break-words">{{exhibition?.data?.subtitle}}</p>
+        <p data-if="{{exhibition !== undefined &amp;&amp; !!exhibition?.data}}" data-ref="exhibition_meta" class="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-muted">
+          <span>{{(exhibition?.data?.starts_on || exhibition?.data?.ends_on) ? ((exhibition?.data?.starts_on ?? '') + ' ~ ' + (exhibition?.data?.ends_on ?? '')) : '$t:shop.exhibitions.always_on'}}</span>
+          <span aria-hidden="true">·</span>
+          <span data-ref="exhibition_view_count">$t:shop.exhibitions.view_count|views={{Number(exhibition?.data?.view_count).toLocaleString()}}</span>
+        </p>
+      </div>
+      <!-- 배너 — 폭 768 미만은 모바일 배너(없으면 PC 배너), 그 이상은 PC 배너. 배너가 없으면 자리 자체를 그리지 않는다 -->
+      <div data-if="{{!!(exhibition?.data?.banner_pc_url || exhibition?.data?.banner_mobile_url)}}" data-ref="exhibition_banner" class="mb-6 rounded-xl overflow-hidden">
+        <img data-ref="exhibition_banner_image" src="{{exhibition?.data?.banner_pc_url ?? exhibition?.data?.banner_mobile_url}}" alt="{{exhibition?.data?.title ?? ''}}" class="block w-full h-auto">
+          <responsive on="0-767" src="{{exhibition?.data?.banner_mobile_url ?? exhibition?.data?.banner_pc_url}}"/>
+        </img>
+      </div>
+      <!-- 종료 안내 — 「종료 표시로 남김」 기획전일 때만 -->
+      <div data-if="{{exhibition?.data?.is_ended === true}}" data-ref="exhibition_ended_notice" class="mb-6 flex items-start gap-2 p-4 rounded-lg bg-gray-100 dark:bg-gray-800 text-sm text-gray-700 dark:text-gray-300">
+        <icon name="circle-info" class="mt-0.5 shrink-0 text-muted"/>
+        <span class="min-w-0 break-words">$t:shop.exhibitions.ended_notice</span>
+      </div>
+      <!-- 구역 — 공통 구역, (탭이 있으면) 이동 줄과 고른 탭의 구역. 이동 줄이 이 칸 안에서 헤더 아래에 붙어 따라오도록 구역을 감싸개 없이(Fragment) 나란히 둔다 -->
+      <div data-ref="exhibition_sections" class="space-y-8">
+        <fragment data-each="section, sectionIdx in {{exhibition?.data?.sections ?? []}}">
+          <!-- 탭이 없을 때의 이동 줄 — 제목 있는 첫 상품 묶음(`nav.before_index`) 앞. 묶음이 1개 이하면 서버가 show=false 로 준다 -->
+          <exhibition-nav data-type="composite" data-ref="exhibition_nav_common_{{sectionIdx}}" data-if="{{(exhibition?.data?.tabs ?? []).length === 0 &amp;&amp; exhibition?.data?.nav?.show === true &amp;&amp; exhibition?.data?.nav?.before_index === sectionIdx}}" items="{{exhibition?.data?.nav?.items ?? []}}" :show="true" ariaLabel="$t:shop.exhibitions.nav_label"/>
+          <include src="partials/shop/exhibitions/_section_content.g7.html"/>
+          <include src="partials/shop/exhibitions/_section_image.g7.html"/>
+          <include src="partials/shop/exhibitions/_section_products.g7.html"/>
+          <include src="partials/shop/exhibitions/_section_coupons.g7.html"/>
+        </fragment>
+        <!-- 탭이 있을 때의 이동 줄 — 1단 탭, 2단 고른 탭의 묶음 이동 -->
+        <exhibition-nav data-type="composite" data-ref="exhibition_nav_tabs" data-if="{{(exhibition?.data?.tabs ?? []).length > 0}}" tabs="{{exhibition?.data?.tabs ?? []}}" activeTabId="{{exhibition?.data?.active_tab_id ?? null}}" items="{{exhibition?.data?.nav?.items ?? []}}" show="{{exhibition?.data?.nav?.show !== false}}" ariaLabel="$t:shop.exhibitions.nav_label">
+          <on event="onTabChange">
+            <!-- 탭 이동 — 같은 화면 주소에 `?tab=` 을 바꿔 싣는다. 히스토리에 쌓여 뒤로 가기가 앞 탭을 되살리고, 주소가 바뀌면 상세 소스가 그 탭으로 다시 받아 탭 구역만 바뀐다.
+                 목록에서 이어 온 분류·쪽(`category`·`page`)은 그대로 다시 실어 「목록으로」가 보던 목록으로 돌아가게 한다(빈 값은 주소에서 빠진다) -->
+            <navigate path="{{route.path}}">
+              <query tab="{{$args[0]}}" category="{{query.category ?? ''}}" page="{{query.page ?? ''}}"/>
+            </navigate>
+          </on>
+        </exhibition-nav>
+        <div data-ref="exhibition_tab_sections" data-if="{{(exhibition?.data?.tabs ?? []).length > 0}}">
+          <!-- 탭을 바꿔 다시 받는 동안 탭 구역만 흐린다(공통 구역·이동 줄은 그대로) -->
+          <div class="space-y-8">
+            <blur-until-loaded sources="exhibition"/>
+            <fragment data-each="section, sectionIdx in {{exhibition?.data?.tab_sections ?? []}}">
+              <include src="partials/shop/exhibitions/_section_content.g7.html"/>
+              <include src="partials/shop/exhibitions/_section_image.g7.html"/>
+              <include src="partials/shop/exhibitions/_section_products.g7.html"/>
+              <include src="partials/shop/exhibitions/_section_coupons.g7.html"/>
+            </fragment>
+          </div>
+        </div>
+        <!-- 보일 구역이 하나도 없음 — 받은 뒤에만 -->
+        <div data-ref="exhibition_preparing" data-if="{{exhibition !== undefined &amp;&amp; !!exhibition?.data &amp;&amp; (exhibition?.data?.sections ?? []).length === 0 &amp;&amp; (exhibition?.data?.tab_sections ?? []).length === 0}}" class="card-plain p-8 text-center">
+          <icon name="bullhorn" size="3x" class="mx-auto text-gray-500 dark:text-gray-500 mb-3"/>
+          <p class="text-muted">$t:shop.exhibitions.preparing</p>
+        </div>
+      </div>
+    </container>
+  </slot>
+  <!-- 비회원이 쿠폰 [받기]를 누르면 여는 안내 창 — 쿠폰존·상품 상세와 같은 창이다 -->
+  <modal src="partials/shop/detail/_modal_login_required.g7.html"/>
+</layout>

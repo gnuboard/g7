@@ -6,6 +6,7 @@ use App\Contracts\Extension\HookListenerInterface;
 use Modules\Sirsoft\Ecommerce\Thumbnails\CategoryImageSourceProvider;
 use Modules\Sirsoft\Ecommerce\Thumbnails\ClaimImageSourceProvider;
 use Modules\Sirsoft\Ecommerce\Thumbnails\ContentMediaSourceProvider;
+use Modules\Sirsoft\Ecommerce\Thumbnails\ExhibitionImageSourceProvider;
 use Modules\Sirsoft\Ecommerce\Thumbnails\ProductImageSourceProvider;
 use Modules\Sirsoft\Ecommerce\Thumbnails\ReviewImageSourceProvider;
 
@@ -19,7 +20,7 @@ use Modules\Sirsoft\Ecommerce\Thumbnails\ReviewImageSourceProvider;
  *   직접 URL 접두를 이 패턴에 넣어도 서버가 해시를 역산할 수 없어 무효다. 본문 미디어(상품 설명·공통 정보
  *   본문 이미지) 주소는 코어 본문 미디어 골격이 게이트 뒤에서 썸네일을 낸다 — 서빙 컨트롤러의 서명 검증이 `size`·`w` 를 뺀다.
  * - `core.thumbnail.filter_source_providers`: 등록 시 미리 생성·캐시 관리(분류별 집계·비우기)·기존 이미지 썸네일
- *   만들기가 쓰는 원본 제공자. 상품·카테고리는 공개, 리뷰·클레임·본문 미디어는 게이트다.
+ *   만들기가 쓰는 원본 제공자. 상품·카테고리·기획전은 공개, 리뷰·클레임·본문 미디어는 게이트다.
  *
  * 모듈이 비활성이면 리스너가 등록되지 않아 패턴·제공자도 빠진다 — 그때 이 경로는 404 이므로 맞는 동작이다.
  */
@@ -36,6 +37,7 @@ class ThumbnailSourcesListener implements HookListenerInterface
         '/api/modules/sirsoft-ecommerce/review-image/*',
         '/api/modules/sirsoft-ecommerce/claim-image/*',
         '/api/modules/sirsoft-ecommerce/content-media/*',
+        '/api/modules/sirsoft-ecommerce/exhibition-image/*',
     ];
 
     /**
@@ -49,6 +51,7 @@ class ThumbnailSourcesListener implements HookListenerInterface
         ReviewImageSourceProvider::class,
         ClaimImageSourceProvider::class,
         ContentMediaSourceProvider::class,
+        ExhibitionImageSourceProvider::class,
     ];
 
     /**

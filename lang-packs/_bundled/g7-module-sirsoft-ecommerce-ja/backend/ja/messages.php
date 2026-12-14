@@ -7,7 +7,6 @@ return [
         'target_success' => '本文メディアのアップロード情報を読み込みました。',
         'not_found' => '本文メディアが見つかりません。',
     ],
-
     'copy_suffix' => '（コピー）',
     'vbank_close_reason' => '入金前の注文キャンセル',
     'categories' => [
@@ -22,6 +21,9 @@ return [
         'fetch_failed' => 'カテゴリ一覧の取得に失敗しました。',
         'status_changed' => 'カテゴリの状態が変更されました。',
         'order_updated' => 'カテゴリの順序が変更されました。',
+        'product_order_fetched' => 'カテゴリの商品並び順を取得しました。',
+        'product_order_saved' => 'カテゴリの商品並び順を保存しました。',
+        'product_order_failed' => 'カテゴリの商品並び順を保存できませんでした。',
     ],
     'settings' => [
         'promotion' => [
@@ -56,7 +58,7 @@ return [
         'bulk_stock_updated' => ':count個の商品の在庫が編集されました。',
         'bulk_price_update_failed' => '商品価格の一括変更に失敗しました。',
         'bulk_stock_update_failed' => '商品在庫の一括変更に失敗しました。',
-        'stock_requires_option_edit' => "':name' はアクティブなオプションが複数あるため、商品在庫を直接変更できません。オプション在庫を変更してください。",
+        'stock_requires_option_edit' => '\':name\' はアクティブなオプションが複数あるため、商品在庫を直接変更できません。オプション在庫を変更してください。',
         'stock_requires_option_edit_summary' => '商品 :count件はアクティブなオプションが複数（またはなし）のため、商品在庫を直接変更できません。オプション在庫を変更してください。',
         'stock_mismatch' => '商品在庫（:product_stock）とオプション在庫合計（:option_stock_sum）が一致しません。',
         'bulk_update_success' => '商品 :products_count個、オプション :options_count個が編集されました。',
@@ -67,6 +69,7 @@ return [
         'logs_fetch_failed' => '商品処理履歴の閲覧に失敗しました。',
         'options_fetch_success' => '商品オプションを閲覧しました。',
         'options_fetch_failed' => '商品オプション閲覧に失敗しました。',
+        'saved_mutual_skipped' => '保存しました。相手商品の関連商品がすでに上限に達しているため、「相互リンク」:count件は相手側に追加できませんでした。',
     ],
     'presets' => [
         'created' => '検索プリセットが保存されました。',
@@ -1895,9 +1898,37 @@ return [
         'review_image' => 'レビュー画像',
         'claim_image' => '交換/返品/返金の添付画像',
         'content_media' => '商品説明と共通情報の本文画像',
+        'exhibition_image' => '特集画像',
     ],
-    // 最近の検索語の範囲名 (module.json search_scopes.products.label)
     'search_history' => [
         'scope_products' => '商品検索',
+    ],
+    'exhibitions' => [
+        'fetched' => '特集を取得しました。',
+        'fetch_failed' => '特集を取得できませんでした。',
+        'not_found' => '特集が見つかりません。',
+        'created' => '特集が登録されました。',
+        'updated' => '特集が更新されました。',
+        'deleted' => '特集が削除されました。',
+        'create_failed' => '特集を登録できませんでした。',
+        'update_failed' => '特集を更新できませんでした。',
+        'delete_failed' => '特集を削除できませんでした。',
+        'styles_dropped' => 'スタイル :count件がポリシーにより除外されました。',
+        'image_uploaded' => '画像をアップロードしました。',
+        'image_upload_failed' => '画像をアップロードできませんでした。',
+        'image_deleted' => '画像を削除しました。',
+        'image_not_found' => '画像が見つかりません。',
+        'bulk_visibility_updated' => '特集 :count件の表示設定を変更しました。',
+        'bulk_visibility_failed' => '特集の表示設定を変更できませんでした。',
+        'bulk_deleted' => '特集 :count件を削除しました。',
+        'bulk_delete_failed' => '特集を削除できませんでした。',
+    ],
+    'exhibition_categories' => [
+        'fetched' => '特集カテゴリを取得しました。',
+        'not_found' => '特集カテゴリが見つかりません。',
+        'created' => '特集カテゴリを追加しました。',
+        'updated' => '特集カテゴリを更新しました。',
+        'deleted' => '特集カテゴリを削除しました。',
+        'reordered' => '特集カテゴリの並び順を保存しました。',
     ],
 ];

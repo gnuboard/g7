@@ -406,5 +406,25 @@
   "sirsoft-ecommerce.exports.personal_data": {
     "name": "個人情報 含む エクスポート",
     "description": "連絡先·住所 等 個人情報フィールドを選んでエクスポートしてそのファイルを受け取る (理由入力必須)"
+  },
+  "sirsoft-ecommerce.exhibitions": {
+    "name": "特集管理",
+    "description": "特集管理権限"
+  },
+  "sirsoft-ecommerce.exhibitions.read": {
+    "name": "特集閲覧",
+    "description": "特集一覧および詳細の閲覧"
+  },
+  "sirsoft-ecommerce.exhibitions.create": {
+    "name": "特集登録",
+    "description": "新しい特集を登録"
+  },
+  "sirsoft-ecommerce.exhibitions.update": {
+    "name": "特集編集",
+    "description": "特集の情報·セクション·カテゴリの編集"
+  },
+  "sirsoft-ecommerce.exhibitions.delete": {
+    "name": "特集削除",
+    "description": "特集削除"
   }
 }

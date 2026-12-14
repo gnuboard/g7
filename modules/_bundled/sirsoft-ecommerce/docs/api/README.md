@@ -20,7 +20,7 @@
 | [brands.md](brands.md) | `brands` | 6 |
 | [cart.md](cart.md) | `cart` | 11 |
 | [carts.md](carts.md) | `carts` | 3 |
-| [categories.md](categories.md) | `categories` | 14 |
+| [categories.md](categories.md) | `categories` | 16 |
 | [category-image.md](category-image.md) | `category-image` | 1 |
 | [checkout.md](checkout.md) | `checkout` | 5 |
 | [content-media.md](content-media.md) | `content-media` | 3 |
@@ -30,6 +30,7 @@
 | [claims.md](claims.md) | `claims` | 27 |
 | [coupons.md](coupons.md) | `coupons` | 4 |
 | [currency.md](currency.md) | `currency` | 2 |
+| [exhibitions.md](exhibitions.md) | `exhibitions`·`exhibition-categories`·`exhibition-image` | 18 |
 | [dashboard.md](dashboard.md) | `dashboard` | 4 |
 | [exports.md](exports.md) | `exports` | 12 |
 | [extra-fee-templates.md](extra-fee-templates.md) | `extra-fee-templates` | 10 |

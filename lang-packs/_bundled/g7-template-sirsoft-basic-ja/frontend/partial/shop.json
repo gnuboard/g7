@@ -174,7 +174,8 @@
     "sales": "売上順",
     "reviews": "レビュー順",
     "price_asc": "価格が低い順",
-    "price_desc": "価格が高い順"
+    "price_desc": "価格が高い順",
+    "default": "おすすめ順"
   },
   "product": {
     "new": "NEW",
@@ -678,5 +679,19 @@
     "title": "クーポンゾーン",
     "login_hint": "ログインするとクーポンを受け取れます",
     "count": "受け取れるクーポン {{count}}枚"
+  },
+  "exhibitions": {
+    "title": "特集",
+    "category_all": "すべて",
+    "category_tabs_label": "特集カテゴリ",
+    "empty": "開催中の特集はありません",
+    "always_on": "常時開催",
+    "back_to_list": "特集一覧へ",
+    "view_count": "閲覧数 {{views}}",
+    "ended_notice": "終了した特集です。商品の価格や特典は現在と異なる場合があります。",
+    "preparing": "準備中の特集です",
+    "nav_label": "特集へのクイックリンク",
+    "load_more": "もっと見る",
+    "load_more_failed": "商品をさらに読み込めませんでした。しばらくしてから再度お試しください。"
   }
 }

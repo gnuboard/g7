@@ -170,6 +170,7 @@
     "reset": "초기화"
   },
   "sort": {
+    "default": "기본순",
     "latest": "최신순",
     "sales": "판매순",
     "reviews": "리뷰순",
@@ -678,5 +679,19 @@
     "title": "쿠폰존",
     "login_hint": "로그인하면 쿠폰을 받을 수 있어요",
     "count": "받을 수 있는 쿠폰 {{count}}장"
+  },
+  "exhibitions": {
+    "title": "기획전",
+    "category_all": "전체",
+    "category_tabs_label": "기획전 분류",
+    "empty": "진행 중인 기획전이 없습니다",
+    "always_on": "상시 진행",
+    "back_to_list": "기획전 목록으로",
+    "view_count": "조회수 {{views}}",
+    "ended_notice": "종료된 기획전입니다. 상품 가격과 혜택은 지금과 다를 수 있습니다.",
+    "preparing": "준비 중인 기획전입니다",
+    "nav_label": "기획전 바로가기",
+    "load_more": "더보기",
+    "load_more_failed": "상품을 더 불러오지 못했습니다. 잠시 후 다시 시도해 주세요."
   }
 }

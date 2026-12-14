@@ -1,0 +1,49 @@
+# 시나리오 매니페스트 — 분류 안 상품 수동 정렬
+# 참조: docs/testing-guide.md "기능 단위 시나리오 매트릭스"
+
+feature: category_product_order
+
+description: >-
+  관리자가 분류 관리의 「상품 순서」 창에서 그 분류 화면(하위 분류 포함) 맨 앞에 세울 상품과 순서를 정한다(분류당 최대 100개,
+  전체 교체, 빈 배열이면 해제). 공개 목록의 정렬값 default(기본순, sort 가 없을 때의 기본)는 분류 필터가 있고 그 분류에
+  순서가 있을 때만 지정 상품을 먼저 싣고 나머지를 최신순으로 잇는다. 그 밖에는 latest 와 같은 결과다(수용 기준 ②).
+  상품·분류를 지우면 순서 줄이 정리된다.
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Admin/CategoryProductOrderTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Public/PublicProductDefaultSortTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Listeners/CategoryActivityLogListenerTest.php
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/categoryProductOrderModal.test.tsx
+
+coverage_strategy: pairwise
+
+axes:
+  case:
+    - save_and_clear         # 저장·조회·해제, 하위 분류 상품 허용
+    - validation             # 101개·범위 밖·중복 422
+    - permission             # 권한 없음 403
+    - cleanup                # 상품·분류 삭제 시 정리
+    - default_ordered        # 기본순: 지정 먼저 → 최신순 (category_id·slug)
+    - default_equals_latest  # 순서 없는 분류·분류 없음의 기본순 = 최신순
+    - latest_and_paging      # latest 는 지정 무시, 쪽 이어짐, 판매중지 제외
+    - activity_log           # 분류 활동 로그(상품 순서 저장 포함)
+    - admin_order_modal   # 분류 화면 [상품 순서] 창(불러오기·추가·이동·빼기·저장)
+    - picker_includes_descendants  # 순서 창의 상품 찾기가 하위 분류 상품까지 찾음(include_descendants)
+
+exclusions:
+  - { case: save_and_clear, reason: "제외 없음 — 단일 축" }
+
+effects:
+  - category_product_order_saved              # 표 ecommerce_category_product_orders 의 순서
+  - category_product_order_validated          # 상한·범위·중복·권한
+  - category_product_order_cleaned            # 상품·분류 삭제 시 정리
+  - default_sort_applies_manual_order         # 기본순의 지정 우선 정렬
+  - default_sort_equals_latest_without_order  # 순서 없는 분류는 최신순과 같은 나열
+  - category_activity_logged                  # 분류 활동 로그(생성·수정·삭제·상태·순서·상품 순서)
+  - category_product_order_modal_edited  # 상품 순서 창의 목록 편집과 저장 요청
+
+validation:
+  audit_rule: test-scenario-reverse-mapping
+  note: |
+    관리자 「상품 순서」 창과 사용자 정렬 줄 「기본순」은 레이아웃 시험(categoryProductOrderModal.test.tsx·shop-sort-default.test.ts)과
+    브라우저 실측이 덮는다.

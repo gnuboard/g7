@@ -6398,6 +6398,842 @@
             "signup_layout_modified": false
           }
         }
+      },
+      "exhibitions": {
+        "data": {
+          "data": [
+            {
+              "id": 501,
+              "slug": "winter-sale",
+              "exhibition_category_id": 1,
+              "category_name": "세일",
+              "title": {
+                "ko": "12월 윈터 세일"
+              },
+              "title_localized": "12월 윈터 세일",
+              "subtitle": {
+                "ko": "최대 30% 할인에 쿠폰팩까지"
+              },
+              "subtitle_localized": "최대 30% 할인에 쿠폰팩까지",
+              "starts_at": "2026-12-01T00:00",
+              "ends_at": "2026-12-31T23:59",
+              "starts_at_formatted": "2026-12-01 00:00",
+              "ends_at_formatted": "2026-12-31 23:59",
+              "after_end": "show_ended",
+              "after_end_label": "종료 표시로 남김",
+              "is_visible": true,
+              "status": "ongoing",
+              "status_label": "진행 중",
+              "view_count": 42387,
+              "sections_count": 3,
+              "products_count": 2,
+              "thumbnail_url": null,
+              "images": {
+                "thumbnail": null,
+                "banner_pc": null,
+                "banner_mobile": null
+              },
+              "site_url": "https://example.com/shop/exhibition/winter-sale",
+              "created_at": "2026-11-20 10:00",
+              "abilities": {
+                "can_update": true,
+                "can_delete": true
+              }
+            }
+          ],
+          "abilities": {
+            "can_create": true,
+            "can_update": true,
+            "can_delete": true
+          },
+          "pagination": {
+            "current_page": 1,
+            "last_page": 1,
+            "per_page": 20,
+            "total": 1,
+            "has_more_pages": false
+          }
+        }
+      },
+      "exhibition": {
+        "data": {
+          "id": 501,
+          "slug": "winter-sale",
+          "exhibition_category_id": 1,
+          "category_name": "세일",
+          "title": {
+            "ko": "12월 윈터 세일"
+          },
+          "title_localized": "12월 윈터 세일",
+          "subtitle": {
+            "ko": "최대 30% 할인에 쿠폰팩까지"
+          },
+          "subtitle_localized": "최대 30% 할인에 쿠폰팩까지",
+          "starts_at": "2026-12-01T00:00",
+          "ends_at": "2026-12-31T23:59",
+          "starts_at_formatted": "2026-12-01 00:00",
+          "ends_at_formatted": "2026-12-31 23:59",
+          "after_end": "show_ended",
+          "after_end_label": "종료 표시로 남김",
+          "is_visible": true,
+          "status": "ongoing",
+          "status_label": "진행 중",
+          "view_count": 42387,
+          "sections_count": 3,
+          "products_count": 2,
+          "thumbnail_url": null,
+          "images": {
+            "thumbnail": null,
+            "banner_pc": null,
+            "banner_mobile": null
+          },
+          "site_url": "https://example.com/shop/exhibition/winter-sale",
+          "created_at": "2026-11-20 10:00",
+          "abilities": {
+            "can_update": true,
+            "can_delete": true
+          },
+          "tabs": [],
+          "sections": [
+            {
+              "key": "11",
+              "id": 11,
+              "tab_key": null,
+              "type": "content",
+              "type_label": "본문",
+              "title": null,
+              "content": {
+                "ko": "<p>겨울 코트를 고르는 법</p>"
+              },
+              "initial_count": 10,
+              "link_url": null,
+              "link_new_window": false,
+              "product_ids": [],
+              "products": [],
+              "coupon_ids": [],
+              "coupons": [],
+              "images": {
+                "section_pc": null,
+                "section_mobile": null
+              }
+            },
+            {
+              "key": "12",
+              "id": 12,
+              "tab_key": null,
+              "type": "products",
+              "type_label": "상품 묶음",
+              "title": {
+                "ko": "BEST"
+              },
+              "content": null,
+              "initial_count": 10,
+              "link_url": null,
+              "link_new_window": false,
+              "product_ids": [
+                101,
+                102
+              ],
+              "products": [
+                {
+                  "product_id": 101,
+                  "product_code": "P-10021",
+                  "name": "울 블렌드 롱 코트",
+                  "thumbnail_url": null,
+                  "selling_price": 139000,
+                  "sales_status": "on_sale",
+                  "sales_status_label": "판매중",
+                  "display_status": "visible",
+                  "is_listable": true
+                },
+                {
+                  "product_id": 102,
+                  "product_code": "P-10080",
+                  "name": "스웨이드 첼시 부츠",
+                  "thumbnail_url": null,
+                  "selling_price": 89000,
+                  "sales_status": "suspended",
+                  "sales_status_label": "판매중지",
+                  "display_status": "visible",
+                  "is_listable": false
+                }
+              ],
+              "coupon_ids": [],
+              "coupons": [],
+              "images": {
+                "section_pc": null,
+                "section_mobile": null
+              }
+            },
+            {
+              "key": "13",
+              "id": 13,
+              "tab_key": null,
+              "type": "coupons",
+              "type_label": "쿠폰",
+              "title": null,
+              "content": null,
+              "initial_count": 10,
+              "link_url": null,
+              "link_new_window": false,
+              "product_ids": [],
+              "products": [],
+              "coupon_ids": [
+                3001
+              ],
+              "coupons": [
+                {
+                  "coupon_id": 3001,
+                  "name": "신규회원 10% 할인",
+                  "benefit_formatted": "10% 할인",
+                  "issue_status": "issuing"
+                }
+              ],
+              "images": {
+                "section_pc": null,
+                "section_mobile": null
+              }
+            }
+          ]
+        }
+      },
+      "exhibition_abilities": {
+        "data": {
+          "data": [],
+          "abilities": {
+            "can_create": true,
+            "can_update": true,
+            "can_delete": true
+          }
+        }
+      },
+      "exhibitionCategories": {
+        "data": [
+          {
+            "id": 1,
+            "name": {
+              "ko": "세일"
+            },
+            "name_localized": "세일",
+            "sort_order": 0,
+            "is_active": true,
+            "exhibitions_count": 1
+          },
+          {
+            "id": 2,
+            "name": {
+              "ko": "시즌"
+            },
+            "name_localized": "시즌",
+            "sort_order": 1,
+            "is_active": true,
+            "exhibitions_count": 0
+          }
+        ]
+      },
+      "productPickerProducts": {
+        "data": {
+          "abilities": {
+            "can_create": true,
+            "can_update": true,
+            "can_export": true
+          },
+          "data": [
+            {
+              "id": 101,
+              "name": {
+                "ko": "베이직 오버핏 코튼 티셔츠"
+              },
+              "name_localized": "베이직 오버핏 코튼 티셔츠",
+              "product_code": "TS-1001",
+              "sku": "TS-1001",
+              "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+              "list_price": 29000,
+              "list_price_formatted": "29,000원",
+              "selling_price": 23200,
+              "selling_price_formatted": "23,200원",
+              "discount_rate": 20,
+              "multi_currency_list_price": {
+                "KRW": {
+                  "price": 29000,
+                  "formatted": "29,000원",
+                  "is_default": true,
+                  "editable": true
+                },
+                "USD": {
+                  "price": 22.31,
+                  "formatted": "$22.31",
+                  "is_default": false,
+                  "editable": false,
+                  "exchange_rate": 1300
+                }
+              },
+              "multi_currency_selling_price": {
+                "KRW": {
+                  "price": 23200,
+                  "formatted": "23,200원",
+                  "is_default": true,
+                  "editable": true
+                },
+                "USD": {
+                  "price": 17.85,
+                  "formatted": "$17.85",
+                  "is_default": false,
+                  "editable": false,
+                  "exchange_rate": 1300
+                }
+              },
+              "stock_quantity": 320,
+              "safe_stock_quantity": 10,
+              "is_below_safe_stock": false,
+              "option_stock_sum": 320,
+              "sales_status": "on_sale",
+              "sales_status_label": "판매중",
+              "sales_status_variant": "success",
+              "display_status": "visible",
+              "display_status_label": "노출",
+              "display_status_variant": "success",
+              "categories": [
+                {
+                  "id": 11,
+                  "name": "상의",
+                  "is_primary": true
+                }
+              ],
+              "primary_category": "상의",
+              "categories_with_path": [
+                {
+                  "id": 11,
+                  "path": [
+                    {
+                      "id": 1,
+                      "name": "패션의류"
+                    },
+                    {
+                      "id": 11,
+                      "name": "상의"
+                    }
+                  ],
+                  "path_string": "패션의류 > 상의",
+                  "is_primary": true
+                }
+              ],
+              "brand_name": "코지홈",
+              "shipping_policy_id": 1,
+              "shipping_policy_name": "기본 배송정책",
+              "min_purchase_qty": 1,
+              "max_purchase_qty": 0,
+              "has_options": true,
+              "options_count": 6,
+              "options": [],
+              "labels": [
+                {
+                  "name": "BEST",
+                  "color": "#ef4444"
+                }
+              ],
+              "review_count": 128,
+              "rating_avg": 4.7,
+              "created_at": "2026-05-20 14:30:00",
+              "updated_at": "2026-05-28 09:15:00",
+              "is_owner": false,
+              "abilities": {
+                "can_update": true,
+                "can_delete": true
+              }
+            },
+            {
+              "id": 102,
+              "name": {
+                "ko": "데일리 와이드 슬랙스"
+              },
+              "name_localized": "데일리 와이드 슬랙스",
+              "product_code": "PT-2042",
+              "sku": "PT-2042",
+              "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+              "list_price": 39000,
+              "list_price_formatted": "39,000원",
+              "selling_price": 39000,
+              "selling_price_formatted": "39,000원",
+              "discount_rate": 0,
+              "multi_currency_list_price": {
+                "KRW": {
+                  "price": 39000,
+                  "formatted": "39,000원",
+                  "is_default": true,
+                  "editable": true
+                },
+                "USD": {
+                  "price": 30,
+                  "formatted": "$30.00",
+                  "is_default": false,
+                  "editable": false,
+                  "exchange_rate": 1300
+                }
+              },
+              "multi_currency_selling_price": {
+                "KRW": {
+                  "price": 39000,
+                  "formatted": "39,000원",
+                  "is_default": true,
+                  "editable": true
+                },
+                "USD": {
+                  "price": 30,
+                  "formatted": "$30.00",
+                  "is_default": false,
+                  "editable": false,
+                  "exchange_rate": 1300
+                }
+              },
+              "stock_quantity": 85,
+              "safe_stock_quantity": 10,
+              "is_below_safe_stock": false,
+              "option_stock_sum": 85,
+              "sales_status": "on_sale",
+              "sales_status_label": "판매중",
+              "sales_status_variant": "success",
+              "display_status": "visible",
+              "display_status_label": "노출",
+              "display_status_variant": "success",
+              "categories": [
+                {
+                  "id": 11,
+                  "name": "상의",
+                  "is_primary": true
+                }
+              ],
+              "primary_category": "상의",
+              "categories_with_path": [
+                {
+                  "id": 11,
+                  "path": [
+                    {
+                      "id": 1,
+                      "name": "패션의류"
+                    },
+                    {
+                      "id": 11,
+                      "name": "상의"
+                    }
+                  ],
+                  "path_string": "패션의류 > 상의",
+                  "is_primary": true
+                }
+              ],
+              "brand_name": "어반핏",
+              "shipping_policy_id": 1,
+              "shipping_policy_name": "기본 배송정책",
+              "min_purchase_qty": 1,
+              "max_purchase_qty": 0,
+              "has_options": false,
+              "options_count": 0,
+              "options": [],
+              "labels": [],
+              "review_count": 42,
+              "rating_avg": 4.3,
+              "created_at": "2026-05-20 14:30:00",
+              "updated_at": "2026-05-28 09:15:00",
+              "is_owner": false,
+              "abilities": {
+                "can_update": true,
+                "can_delete": true
+              }
+            },
+            {
+              "id": 103,
+              "name": {
+                "ko": "구스다운 경량 패딩 점퍼"
+              },
+              "name_localized": "구스다운 경량 패딩 점퍼",
+              "product_code": "OW-3310",
+              "sku": "OW-3310",
+              "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+              "list_price": 189000,
+              "list_price_formatted": "189,000원",
+              "selling_price": 132300,
+              "selling_price_formatted": "132,300원",
+              "discount_rate": 30,
+              "multi_currency_list_price": {
+                "KRW": {
+                  "price": 189000,
+                  "formatted": "189,000원",
+                  "is_default": true,
+                  "editable": true
+                },
+                "USD": {
+                  "price": 145.38,
+                  "formatted": "$145.38",
+                  "is_default": false,
+                  "editable": false,
+                  "exchange_rate": 1300
+                }
+              },
+              "multi_currency_selling_price": {
+                "KRW": {
+                  "price": 132300,
+                  "formatted": "132,300원",
+                  "is_default": true,
+                  "editable": true
+                },
+                "USD": {
+                  "price": 101.77,
+                  "formatted": "$101.77",
+                  "is_default": false,
+                  "editable": false,
+                  "exchange_rate": 1300
+                }
+              },
+              "stock_quantity": 0,
+              "safe_stock_quantity": 10,
+              "is_below_safe_stock": true,
+              "option_stock_sum": 0,
+              "sales_status": "sold_out",
+              "sales_status_label": "품절",
+              "sales_status_variant": "danger",
+              "display_status": "hidden",
+              "display_status_label": "미노출",
+              "display_status_variant": "gray",
+              "categories": [
+                {
+                  "id": 11,
+                  "name": "상의",
+                  "is_primary": true
+                }
+              ],
+              "primary_category": "상의",
+              "categories_with_path": [
+                {
+                  "id": 11,
+                  "path": [
+                    {
+                      "id": 1,
+                      "name": "패션의류"
+                    },
+                    {
+                      "id": 11,
+                      "name": "상의"
+                    }
+                  ],
+                  "path_string": "패션의류 > 상의",
+                  "is_primary": true
+                }
+              ],
+              "brand_name": "노스벨리",
+              "shipping_policy_id": 1,
+              "shipping_policy_name": "기본 배송정책",
+              "min_purchase_qty": 1,
+              "max_purchase_qty": 0,
+              "has_options": true,
+              "options_count": 9,
+              "options": [],
+              "labels": [
+                {
+                  "name": "BEST",
+                  "color": "#ef4444"
+                }
+              ],
+              "review_count": 271,
+              "rating_avg": 4.9,
+              "created_at": "2026-05-20 14:30:00",
+              "updated_at": "2026-05-28 09:15:00",
+              "is_owner": false,
+              "abilities": {
+                "can_update": true,
+                "can_delete": true
+              }
+            }
+          ],
+          "pagination": {
+            "current_page": 1,
+            "last_page": 8,
+            "per_page": 10,
+            "total": 73
+          }
+        }
+      },
+      "productPickerCategories": {
+        "data": {
+          "abilities": {
+            "can_create": true,
+            "can_update": true
+          },
+          "data": [
+            {
+              "id": 1,
+              "name": {
+                "ko": "패션의류"
+              },
+              "localized_name": "패션의류",
+              "description": null,
+              "parent_id": null,
+              "path": "1",
+              "depth": 0,
+              "sort_order": 1,
+              "is_active": true,
+              "slug": "fashion",
+              "url": "fashion",
+              "icon": "folder",
+              "meta_title": null,
+              "meta_description": null,
+              "created_at": "2026-04-01 10:00:00",
+              "updated_at": "2026-05-01 10:00:00",
+              "children": [
+                {
+                  "id": 11,
+                  "name": {
+                    "ko": "상의"
+                  },
+                  "localized_name": "상의",
+                  "description": null,
+                  "parent_id": 1,
+                  "path": "1/11",
+                  "depth": 1,
+                  "sort_order": 11,
+                  "is_active": true,
+                  "slug": "tops",
+                  "url": "tops",
+                  "icon": "folder",
+                  "meta_title": null,
+                  "meta_description": null,
+                  "created_at": "2026-04-01 10:00:00",
+                  "updated_at": "2026-05-01 10:00:00",
+                  "children": [
+                    {
+                      "id": 111,
+                      "name": {
+                        "ko": "티셔츠"
+                      },
+                      "localized_name": "티셔츠",
+                      "description": null,
+                      "parent_id": 11,
+                      "path": "11/111",
+                      "depth": 2,
+                      "sort_order": 111,
+                      "is_active": true,
+                      "slug": "tshirts",
+                      "url": "tshirts",
+                      "icon": "folder",
+                      "meta_title": null,
+                      "meta_description": null,
+                      "created_at": "2026-04-01 10:00:00",
+                      "updated_at": "2026-05-01 10:00:00",
+                      "children": []
+                    },
+                    {
+                      "id": 112,
+                      "name": {
+                        "ko": "셔츠/블라우스"
+                      },
+                      "localized_name": "셔츠/블라우스",
+                      "description": null,
+                      "parent_id": 11,
+                      "path": "11/112",
+                      "depth": 2,
+                      "sort_order": 112,
+                      "is_active": true,
+                      "slug": "shirts",
+                      "url": "shirts",
+                      "icon": "folder",
+                      "meta_title": null,
+                      "meta_description": null,
+                      "created_at": "2026-04-01 10:00:00",
+                      "updated_at": "2026-05-01 10:00:00",
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": 12,
+                  "name": {
+                    "ko": "하의"
+                  },
+                  "localized_name": "하의",
+                  "description": null,
+                  "parent_id": 1,
+                  "path": "1/12",
+                  "depth": 1,
+                  "sort_order": 12,
+                  "is_active": true,
+                  "slug": "bottoms",
+                  "url": "bottoms",
+                  "icon": "folder",
+                  "meta_title": null,
+                  "meta_description": null,
+                  "created_at": "2026-04-01 10:00:00",
+                  "updated_at": "2026-05-01 10:00:00",
+                  "children": [
+                    {
+                      "id": 121,
+                      "name": {
+                        "ko": "슬랙스"
+                      },
+                      "localized_name": "슬랙스",
+                      "description": null,
+                      "parent_id": 12,
+                      "path": "12/121",
+                      "depth": 2,
+                      "sort_order": 121,
+                      "is_active": true,
+                      "slug": "slacks",
+                      "url": "slacks",
+                      "icon": "folder",
+                      "meta_title": null,
+                      "meta_description": null,
+                      "created_at": "2026-04-01 10:00:00",
+                      "updated_at": "2026-05-01 10:00:00",
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "name": {
+                "ko": "가방/잡화"
+              },
+              "localized_name": "가방/잡화",
+              "description": null,
+              "parent_id": null,
+              "path": "2",
+              "depth": 0,
+              "sort_order": 2,
+              "is_active": true,
+              "slug": "bags",
+              "url": "bags",
+              "icon": "folder",
+              "meta_title": null,
+              "meta_description": null,
+              "created_at": "2026-04-01 10:00:00",
+              "updated_at": "2026-05-01 10:00:00",
+              "children": [
+                {
+                  "id": 21,
+                  "name": {
+                    "ko": "백팩"
+                  },
+                  "localized_name": "백팩",
+                  "description": null,
+                  "parent_id": 2,
+                  "path": "2/21",
+                  "depth": 1,
+                  "sort_order": 21,
+                  "is_active": true,
+                  "slug": "backpack",
+                  "url": "backpack",
+                  "icon": "folder",
+                  "meta_title": null,
+                  "meta_description": null,
+                  "created_at": "2026-04-01 10:00:00",
+                  "updated_at": "2026-05-01 10:00:00",
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": 3,
+              "name": {
+                "ko": "아우터"
+              },
+              "localized_name": "아우터",
+              "description": null,
+              "parent_id": null,
+              "path": "3",
+              "depth": 0,
+              "sort_order": 3,
+              "is_active": true,
+              "slug": "outer",
+              "url": "outer",
+              "icon": "folder",
+              "meta_title": null,
+              "meta_description": null,
+              "created_at": "2026-04-01 10:00:00",
+              "updated_at": "2026-05-01 10:00:00",
+              "children": []
+            }
+          ]
+        }
+      },
+      "productPickerBrands": {
+        "data": {
+          "abilities": {
+            "can_create": true,
+            "can_update": true
+          },
+          "data": [
+            {
+              "id": 1,
+              "name": {
+                "ko": "코지홈"
+              },
+              "localized_name": "코지홈",
+              "slug": "cozyhome",
+              "url": "cozyhome",
+              "website": "https://cozyhome.example.com",
+              "sort_order": 1,
+              "is_active": true,
+              "icon": "tag",
+              "description": {
+                "ko": "데일리 베이직 의류 브랜드"
+              },
+              "products_count": 42,
+              "created_at": "2026-03-01 10:00:00",
+              "updated_at": "2026-05-01 10:00:00",
+              "is_owner": false,
+              "abilities": {
+                "can_update": true,
+                "can_delete": true
+              }
+            },
+            {
+              "id": 2,
+              "name": {
+                "ko": "어반핏"
+              },
+              "localized_name": "어반핏",
+              "slug": "urbanfit",
+              "url": "urbanfit",
+              "website": null,
+              "sort_order": 2,
+              "is_active": true,
+              "icon": "tag",
+              "description": {
+                "ko": "모던 시티 캐주얼"
+              },
+              "products_count": 18,
+              "created_at": "2026-03-05 10:00:00",
+              "updated_at": "2026-05-02 10:00:00",
+              "is_owner": false,
+              "abilities": {
+                "can_update": true,
+                "can_delete": true
+              }
+            },
+            {
+              "id": 3,
+              "name": {
+                "ko": "노스벨리"
+              },
+              "localized_name": "노스벨리",
+              "slug": "northvalley",
+              "url": "northvalley",
+              "website": "https://northvalley.example.com",
+              "sort_order": 3,
+              "is_active": false,
+              "icon": "tag",
+              "description": null,
+              "products_count": 7,
+              "created_at": "2026-03-10 10:00:00",
+              "updated_at": "2026-05-03 10:00:00",
+              "is_owner": false,
+              "abilities": {
+                "can_update": true,
+                "can_delete": true
+              }
+            }
+          ]
+        }
       }
     },
     "byEndpointPattern": {
@@ -14218,6 +15054,271 @@
                     "has_more_pages": false
                   }
                 }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "기획전 삭제 확인 창이 읽는 대상(exhibitionDeleteTarget) — 목록 행 [삭제] 가 담는 값이라 편집기에서는 이 상태로 채운다.",
+        "scope": {
+          "kind": "modal",
+          "match": "exhibition_delete_modal"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "exhibitionDeleteTarget": {
+                  "id": 501,
+                  "title": "12월 윈터 세일"
+                },
+                "exhibitionDeleting": false
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "탭 삭제 확인 창이 읽는 대상(exhibitionTabDeleteTarget) — 구역 카드의 탭 [삭제] 가 담는 값이다.",
+        "scope": {
+          "kind": "modal",
+          "match": "exhibition_tab_delete_confirm_modal"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "exhibitionTabDeleteTarget": {
+                  "key": "21",
+                  "name": "남성",
+                  "sectionCount": 4
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "분류 관리 창의 작업본(exhibitionCategoryDraft) — 목록 [분류 관리] 가 지금 분류로 채워 연다.",
+        "scope": {
+          "kind": "modal",
+          "match": "exhibition_categories_modal"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "exhibitionCategoryDraft": [
+                  {
+                    "id": 1,
+                    "key": "c1",
+                    "name": {
+                      "ko": "세일"
+                    },
+                    "is_active": true
+                  },
+                  {
+                    "id": 2,
+                    "key": "c2",
+                    "name": {
+                      "ko": "시즌"
+                    },
+                    "is_active": true
+                  }
+                ],
+                "exhibitionCategoryOriginal": [
+                  {
+                    "id": 1,
+                    "name": {
+                      "ko": "세일"
+                    },
+                    "is_active": true
+                  },
+                  {
+                    "id": 2,
+                    "name": {
+                      "ko": "시즌"
+                    },
+                    "is_active": true
+                  }
+                ],
+                "exhibitionCategoryDeletedIds": [],
+                "exhibitionCategorySaving": false,
+                "exhibitionCategoryError": null
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "기획전 노출 일괄 변경 확인 창이 읽는 값(exhibitionSelectedIds·exhibitionBulkVisibility) — 목록에서 체크하고 노출 값을 고른 뒤 [적용] 이 담는 값이라 편집기에서는 이 상태로 채운다.",
+        "scope": {
+          "kind": "modal",
+          "match": "exhibition_bulk_visibility_modal"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "exhibitionSelectedIds": [
+                  501,
+                  502
+                ],
+                "exhibitionBulkVisibility": "0",
+                "exhibitionBulkSubmitting": false
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "기획전 선택 삭제 확인 창이 읽는 값(exhibitionSelectedIds) — 목록에서 체크한 뒤 [선택 삭제] 가 담는 값이라 편집기에서는 이 상태로 채운다.",
+        "scope": {
+          "kind": "modal",
+          "match": "exhibition_bulk_delete_modal"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "exhibitionSelectedIds": [
+                  501,
+                  502
+                ],
+                "exhibitionBulkSubmitting": false
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "분류 상품 순서 창의 작업본(productOrderItems) — 보기 패널 [상품 순서] 가 받은 순서로 채워 연다.",
+        "scope": {
+          "kind": "modal",
+          "match": "category_product_order_modal"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "productOrderCategory": {
+                  "id": 1,
+                  "name": "패션의류"
+                },
+                "productOrderItems": [
+                  {
+                    "product_id": 101,
+                    "product_code": "P-10021",
+                    "name": "울 블렌드 롱 코트",
+                    "thumbnail_url": null,
+                    "sales_status": "on_sale",
+                    "sales_status_label": "판매중",
+                    "display_status": "visible",
+                    "is_listable": true
+                  }
+                ],
+                "productOrderOriginal": [
+                  101
+                ],
+                "productOrderSaving": false,
+                "productOrderError": null
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "공용 상품 찾기 창의 상태(productPicker·productPickerResult) — 여는 단추가 담는 값과 창이 받은 검색 결과다.",
+        "scope": {
+          "kind": "modal",
+          "match": "product_picker_modal"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "productPicker": {
+                  "target": "related_products",
+                  "targetKey": null,
+                  "excludeIds": [
+                    101
+                  ],
+                  "excludeSelfId": null,
+                  "remaining": 19,
+                  "lockedCategoryId": null,
+                  "selected": [],
+                  "page": 1,
+                  "draft": {
+                    "category_id": "",
+                    "brand_id": "",
+                    "sales_status": "",
+                    "search_field": "all",
+                    "search_keyword": ""
+                  },
+                  "applied": {
+                    "category_id": "",
+                    "brand_id": "",
+                    "sales_status": "",
+                    "search_field": "all",
+                    "search_keyword": ""
+                  }
+                },
+                "productPickerResult": {
+                  "data": [
+                    {
+                      "id": 101,
+                      "product_code": "P-10021",
+                      "name_localized": "울 블렌드 롱 코트",
+                      "thumbnail_url": null,
+                      "selling_price": 139000,
+                      "selling_price_formatted": "139,000원",
+                      "sales_status": "on_sale",
+                      "sales_status_label": "판매중",
+                      "display_status": "visible"
+                    },
+                    {
+                      "id": 103,
+                      "product_code": "P-10063",
+                      "name_localized": "더블 브레스티드 코트",
+                      "thumbnail_url": null,
+                      "selling_price": 189000,
+                      "selling_price_formatted": "189,000원",
+                      "sales_status": "on_sale",
+                      "sales_status_label": "판매중",
+                      "display_status": "visible"
+                    }
+                  ],
+                  "pagination": {
+                    "current_page": 1,
+                    "last_page": 1,
+                    "per_page": 10,
+                    "total": 2,
+                    "has_more_pages": false
+                  }
+                },
+                "productPickerError": null
               }
             }
           }

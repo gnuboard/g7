@@ -37,6 +37,12 @@
             "item_content": "{label}",
             "badge_field": "badge"
         },
+        "exhibition_tabs": {
+            "type": "iterate",
+            "source": "$props_source",
+            "item_tag": "span",
+            "item_content": "{name}"
+        },
         "select_options": {
             "type": "iterate",
             "source": "$props_source",
@@ -386,6 +392,15 @@
         },
         "ChipRows": {
             "tag": "nav"
+        },
+        "ExhibitionNav": {
+            "tag": "nav",
+            "render": "exhibition_tabs",
+            "props_source": "tabs"
+        },
+        "ScopedStylesheet": {
+            "tag": "div",
+            "skip": true
         },
         "ThemeToggle": {
             "tag": "div",

@@ -1,0 +1,276 @@
+{
+  "title": "Exhibitions",
+  "description": "Create exhibitions and stack sections (content, image, product group, coupons) shown on the storefront.",
+  "status": {
+    "all": "All",
+    "scheduled": "Scheduled",
+    "ongoing": "Ongoing",
+    "ended": "Ended"
+  },
+  "section_types": {
+    "content": "Content",
+    "image": "Image",
+    "products": "Product group",
+    "coupons": "Coupons"
+  },
+  "actions": {
+    "create": "New exhibition",
+    "manage_categories": "Categories",
+    "copy_url": "Copy URL",
+    "edit": "Edit",
+    "delete": "Delete"
+  },
+  "filter": {
+    "category": "Category",
+    "category_all": "All categories",
+    "search": "Keyword",
+    "search_placeholder": "Enter a keyword",
+    "status": "Status",
+    "visibility": "Visibility",
+    "visibility_all": "All",
+    "visibility_on": "On",
+    "visibility_off": "Off",
+    "reset": "Reset",
+    "search_field_all": "All",
+    "search_field_title": "Title",
+    "search_field_slug": "URL name",
+    "after_end": "After end",
+    "period": "Period",
+    "date_type": "Date basis",
+    "date_type_created_at": "Created",
+    "date_type_starts_at": "Starts",
+    "date_type_ends_at": "Ends",
+    "column_select": "Columns",
+    "detail_search": "Advanced",
+    "edit_search": "Edit filters"
+  },
+  "table": {
+    "total_count": "{{count}} total",
+    "empty": "No exhibitions yet.",
+    "period_always": "Always",
+    "period_open_start": "Now",
+    "period_open_end": "No end",
+    "columns": {
+      "image": "Image",
+      "title": "Title / subtitle · URL",
+      "category": "Category",
+      "period": "Period",
+      "status": "Status",
+      "counts": "Sections/products",
+      "view_count": "Views",
+      "visible": "Visible",
+      "actions": "Actions"
+    },
+    "sort": {
+      "created_at_desc": "Newest first",
+      "starts_at_desc": "Latest start",
+      "ends_at_desc": "Latest end",
+      "view_count_desc": "Most viewed"
+    }
+  },
+  "messages": {
+    "created": "Exhibition created.",
+    "updated": "Exhibition saved.",
+    "deleted": "Exhibition deleted.",
+    "url_copied": "Exhibition URL copied.",
+    "url_copy_failed": "Could not copy the URL. Check the browser clipboard permission.",
+    "image_delete_failed": "Could not delete the image.",
+    "bulk_visibility_updated": "Visibility changed.",
+    "bulk_deleted": "Exhibitions deleted."
+  },
+  "delete_modal": {
+    "title": "Delete exhibition",
+    "message": "Delete the exhibition \"{{title}}\"?",
+    "warning": "Its sections, tabs, product and coupon links, and images are deleted too. This cannot be undone."
+  },
+  "categories_modal": {
+    "title": "Exhibition categories",
+    "description": "Shown as tabs on the storefront exhibition list. Separate from product categories. Exhibitions in a deleted category become uncategorized.",
+    "empty": "No categories. Use [Add category] to create one.",
+    "add": "Add category",
+    "name_placeholder": "Category name",
+    "name_row": "Category {{n}} name",
+    "active_row": "Use category {{n}}",
+    "move_up": "Move category {{n}} up",
+    "move_down": "Move category {{n}} down",
+    "remove_row": "Delete category {{n}}",
+    "saved": "Categories saved.",
+    "save_failed": "Could not save the categories.",
+    "order_group": "Order of category {{n}}"
+  },
+  "tab_delete_modal": {
+    "title": "Delete tab",
+    "message": "Deleting the tab \"{{name}}\" also deletes its {{count}} sections.",
+    "message_one": "Deleting the tab \"{{name}}\" also deletes its {{count}} section.",
+    "hint": "Changes apply when you save."
+  },
+  "tabs_off_modal": {
+    "title": "Turn off tabs",
+    "message": "Tabs are removed and all sections move to Common (after the common sections, in tab order). Continue?"
+  },
+  "form": {
+    "title_create": "New exhibition",
+    "title_edit": "Edit exhibition",
+    "description_create": "Create a new exhibition. It starts with one content section and one product group.",
+    "description_edit": "Edit the exhibition details and sections.",
+    "view_user_page": "View on storefront",
+    "section": {
+      "basic_info": "Basic info",
+      "images": "Images",
+      "sections": "Sections"
+    },
+    "field": {
+      "title": "Title",
+      "subtitle": "Subtitle",
+      "slug": "URL name",
+      "category": "Category",
+      "period": "Period",
+      "starts_at": "Starts at",
+      "ends_at": "Ends at",
+      "after_end": "After it ends",
+      "is_visible": "Visible",
+      "thumbnail": "List image",
+      "banner_pc": "Banner (PC)",
+      "banner_mobile": "Banner (mobile)"
+    },
+    "placeholder": {
+      "title": "Exhibition title",
+      "subtitle": "One line shown on the list card and the detail header"
+    },
+    "hint": {
+      "slug": "Lowercase letters, digits and hyphens only. Used in the storefront URL /shop/exhibition/{URL name}.",
+      "period": "Leave empty to start now and never end.",
+      "is_visible": "When off, the storefront does not show it.",
+      "thumbnail": "Used on the storefront exhibition list card.",
+      "banner_mobile": "Leave empty to use the PC banner."
+    },
+    "option": {
+      "no_category": "No category",
+      "inactive": "inactive",
+      "after_end_show_ended": "Keep with an \"Ended\" mark",
+      "after_end_hide": "Hide"
+    },
+    "button": {
+      "list": "List",
+      "save": "Save",
+      "saving": "Saving..."
+    }
+  },
+  "sections": {
+    "use_tabs": "Use tabs",
+    "add": "Add section",
+    "empty": "No sections in this position. Use [Add section].",
+    "position": "Position",
+    "position_common": "Common",
+    "position_row": "Section {{n}} position",
+    "move_up": "Move section {{n}} up",
+    "move_down": "Move section {{n}} down",
+    "remove": "Delete section {{n}}",
+    "remove_short": "Delete",
+    "limits_hint": "Up to 20 tabs · 40 sections (30 product groups · 15 content · 15 image · 3 coupons)",
+    "tabs": {
+      "title": "Tabs {{count}}/20",
+      "add": "Add tab",
+      "name_placeholder": "Tab name",
+      "name_row": "Tab {{n}} name",
+      "move_up": "Move tab {{n}} forward",
+      "move_down": "Move tab {{n}} back",
+      "remove": "Delete tab {{n}}",
+      "remove_short": "Delete tab",
+      "unnamed": "Unnamed tab {{n}}",
+      "row_label": "Tab {{n}}",
+      "order_group": "Order of tab {{n}}"
+    },
+    "summary": {
+      "content_empty": "(empty content)",
+      "image_pc": "PC",
+      "image_mobile": "Mobile",
+      "has_link": "Linked",
+      "image_empty": "(no image)",
+      "untitled": "(untitled)",
+      "products_count": "{{count}} products",
+      "products_count_one": "{{count}} product",
+      "initial_count": "first {{n}}",
+      "initial_all": "all at once",
+      "coupons_count": "{{count}} coupons",
+      "coupons_count_one": "{{count}} coupon"
+    },
+    "content": {
+      "label": "Content",
+      "placeholder": "Enter the content",
+      "help_style": "In HTML mode you can use <style> and class. Styles apply only inside this section; external URLs, web fonts and fixed positioning are removed. Scripts are not allowed.",
+      "help_preview": "Check the styles on the storefront after saving."
+    },
+    "image": {
+      "pc": "PC image",
+      "mobile": "Mobile image",
+      "mobile_hint": "Leave empty to use the PC image.",
+      "link_url": "Link URL",
+      "link_url_placeholder": "/shop/products/P-10001 or https://…",
+      "link_url_row": "Section {{section}} link URL",
+      "new_window": "Open in a new window",
+      "new_window_row": "Section {{section}} open in a new window"
+    },
+    "products": {
+      "title": "Group title",
+      "title_placeholder": "Leave empty to show without a title",
+      "title_row": "Section {{section}} group title",
+      "initial_count": "Shown first",
+      "initial_count_row": "Section {{section}} shown first",
+      "initial_count_hint": "0 shows all. The rest load with \"More\".",
+      "count": "Products {{count}}/200",
+      "find": "Find products",
+      "remove_selected": "Remove selected",
+      "empty": "No products added.",
+      "check_row": "Select {{name}}",
+      "hidden_from_users": "Suspended or hidden — not shown to customers",
+      "move_up": "Move {{name}} up",
+      "move_down": "Move {{name}} down",
+      "remove": "Remove {{name}}",
+      "remove_short": "Remove",
+      "order_group": "Order of {{name}}"
+    },
+    "coupons": {
+      "search_label": "Download coupons",
+      "search_row": "Section {{section}} download coupon search",
+      "trigger": "Search download coupons",
+      "search_placeholder": "Search by coupon name",
+      "search_initial": "Enter a coupon name",
+      "selected_count": "{{count}} selected",
+      "count": "Coupons {{count}}/10",
+      "empty": "No coupons added.",
+      "move_up": "Move {{name}} up",
+      "move_down": "Move {{name}} down",
+      "remove": "Remove {{name}}",
+      "remove_short": "Remove",
+      "order_group": "Order of {{name}}"
+    },
+    "view_position": "Show sections in",
+    "view_position_hint": "Only sections placed in the chosen position are listed below. [Add section] adds to that position. Common sections appear above every tab.",
+    "position_count": "{{count}} sections",
+    "position_count_one": "{{count}} section",
+    "order_group": "Order of section {{n}}",
+    "expand": "Expand",
+    "collapse": "Collapse"
+  },
+  "bulk": {
+    "selected_count": "{{count}} selected",
+    "visibility_label": "Bulk visibility",
+    "select_visibility": "Change visibility",
+    "visibility_on": "Visible",
+    "visibility_off": "Hidden",
+    "apply": "Apply",
+    "delete": "Delete selected"
+  },
+  "bulk_visibility_modal": {
+    "title": "Bulk visibility",
+    "message": "Set {{count}} selected exhibitions to \"{{state}}\"?",
+    "message_one": "Set {{count}} selected exhibition to \"{{state}}\"?",
+    "hint_off": "Hidden exhibitions do not appear in the storefront list or detail page."
+  },
+  "bulk_delete_modal": {
+    "title": "Delete selected exhibitions",
+    "message": "Delete {{count}} selected exhibitions?",
+    "message_one": "Delete {{count}} selected exhibition?"
+  }
+}

@@ -4,6 +4,12 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.2.3] - 2026-12-13
+
+### Added
+
+- 편집기를 두는 화면이 「허용 태그」(`allowTags`)를 넘기면 그 태그만 본문 규칙의 금지 목록에서 빼고 받습니다. 쇼핑몰 1.4.3 의 기획전 본문 구역이 HTML(소스) 편집에서 `<style>` 을 쓰도록 이 값을 넘기고, 서버가 저장 때 그 스타일을 떼어 구역 안으로 가둡니다. 넘기지 않는 화면은 지금과 같습니다.
+
 ## [1.2.2] - 2026-12-11
 
 ### Changed

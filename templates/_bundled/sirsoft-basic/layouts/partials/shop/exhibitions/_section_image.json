@@ -1,0 +1,65 @@
+{
+    "comment": "기획전 이미지 구역 — 폭 768 미만은 모바일 이미지(없으면 서버가 PC 이미지를 준다), 그 이상은 PC 이미지 한 장.\n     링크 주소가 있을 때만 `<a>` 로 감싸고, 「새 창으로 열기」면 새 탭으로 연다(새 창 rel 은 링크 부품이 붙인다). 넣는 자리의 반복 변수 이름은 `section` 이다.",
+    "meta": {
+        "is_partial": true,
+        "description": "기획전 상세 - 이미지 구역"
+    },
+    "id": "exhibition_section_{{section.id}}_image",
+    "type": "basic",
+    "name": "Div",
+    "if": "{{section.type === 'image'}}",
+    "props": {
+        "className": "min-w-0"
+    },
+    "children": [
+        {
+            "id": "exhibition_image_link_{{section.id}}",
+            "type": "basic",
+            "name": "A",
+            "if": "{{!!section.link_url}}",
+            "props": {
+                "href": "{{section.link_url}}",
+                "target": "{{section.link_new_window === true ? '_blank' : '_self'}}",
+                "className": "block"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Img",
+                    "responsive": {
+                        "0-767": {
+                            "props": {
+                                "src": "{{section.image_mobile_url ?? section.image_pc_url}}"
+                            }
+                        }
+                    },
+                    "props": {
+                        "src": "{{section.image_pc_url}}",
+                        "alt": "{{exhibition?.data?.title ?? ''}}",
+                        "loading": "lazy",
+                        "className": "block w-full h-auto"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "exhibition_image_{{section.id}}",
+            "type": "basic",
+            "name": "Img",
+            "if": "{{!section.link_url}}",
+            "responsive": {
+                "0-767": {
+                    "props": {
+                        "src": "{{section.image_mobile_url ?? section.image_pc_url}}"
+                    }
+                }
+            },
+            "props": {
+                "src": "{{section.image_pc_url}}",
+                "alt": "",
+                "loading": "lazy",
+                "className": "block w-full h-auto"
+            }
+        }
+    ]
+}

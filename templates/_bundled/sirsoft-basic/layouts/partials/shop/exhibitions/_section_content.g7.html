@@ -1,0 +1,12 @@
+<!-- 기획전 본문 구역 — 운영자가 에디터로 쓴 글(정화가 끝난 HTML). 감싸개에 구역 열쇠 클래스(`scope_class`, 예: gxs-ab12cd)를 달아
+     서버가 그 클래스 아래로 가둔 스타일 파일의 규칙이 이 구역 안에만 닿게 한다. 운영자가 쓴 class 는 저장 때 `gx-` 접두가 붙어 와 그대로 남는다.
+     운영자 본문이라 링크 rel 을 다시 정하지 않는다(ugcLinks 끔). 넣는 자리의 반복 변수 이름은 `section` 이다. -->
+<partial description="기획전 상세 - 본문 구역">
+  <div data-if="{{section.type === 'content'}}" data-ref="exhibition_section_{{section.id}}_content" class="{{section.scope_class ?? ''}} min-w-0">
+    <extension-point name="html_content" data-ref="exhibition_content_{{section.id}}" content="{{section.html ?? ''}}" :isHtml="true" class="max-w-none">
+      <default>
+        <html-content data-type="composite" content="{{section.html ?? ''}}" :isHtml="true" class="max-w-none"/>
+      </default>
+    </extension-point>
+  </div>
+</partial>

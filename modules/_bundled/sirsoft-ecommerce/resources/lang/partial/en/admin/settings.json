@@ -597,6 +597,7 @@
       "search_page": "Search Results",
       "product_page": "Product Detail",
       "shop_index_page": "Shop Main",
+      "exhibition_page": "Exhibition Detail",
       "meta_title": "Title",
       "meta_description": "Description",
       "available_variables": "Available Variables",
@@ -604,7 +605,8 @@
       "category_description_placeholder": "Category page description",
       "search_description_placeholder": "Search results page description",
       "product_description_placeholder": "Product detail page description",
-      "shop_index_description_placeholder": "Shop main page description"
+      "shop_index_description_placeholder": "Shop main page description",
+      "exhibition_description_placeholder": "Exhibition detail page description"
     },
     "seo_friendly": {
       "title": "SEO-Friendly Page Settings",
@@ -615,6 +617,7 @@
       "search_result": "Search Results",
       "product_detail": "Product Detail",
       "shop_index": "Shop Main",
+      "exhibition": "Exhibitions (list and detail)",
       "clearing_cache": "Clearing...",
       "clear_cache_confirm_title": "Clear SEO Cache",
       "clear_cache_confirm": "Are you sure you want to clear all SEO cache? Cache will be regenerated on next bot visit.",
@@ -656,7 +659,11 @@
     "order_latest": "Newest",
     "cache_hours_label": "List refresh interval",
     "hours_unit": "hours",
-    "cache_hours_hint": "A chosen list is kept for this many hours (a random list stays the same during this time). 0 picks a new list on every view. Saving clears the lists chosen so far."
+    "cache_hours_hint": "A chosen list is kept for this many hours (a random list stays the same during this time). 0 picks a new list on every view. Saving clears the lists chosen so far.",
+    "fill_mode_label": "Related product fill",
+    "fill_mode_manual_then_auto": "Manual first, fill the rest automatically",
+    "fill_mode_manual_only": "Manual only",
+    "fill_mode_hint": "Manually chosen related products come first; this decides how the remaining slots are filled. With \"Manual only\", products with no manual choice are still filled automatically."
   },
   "notification_definitions": {
     "title": "Notification Settings",

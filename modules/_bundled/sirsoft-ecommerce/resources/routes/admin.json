@@ -200,6 +200,33 @@
       }
     },
     {
+      "path": "*/admin/ecommerce/exhibitions",
+      "layout": "admin_ecommerce_exhibition_list",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.exhibitions.read",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.exhibition.title"
+      }
+    },
+    {
+      "path": "*/admin/ecommerce/exhibition-create",
+      "layout": "admin_ecommerce_exhibition_form",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.exhibitions.create",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.exhibition.form.title_create"
+      }
+    },
+    {
+      "path": "*/admin/ecommerce/exhibitions/:id/edit",
+      "layout": "admin_ecommerce_exhibition_form",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.exhibitions.update",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.exhibition.form.title_edit"
+      }
+    },
+    {
       "path": "*/admin/ecommerce/orders",
       "layout": "admin_ecommerce_order_list",
       "auth_required": true,

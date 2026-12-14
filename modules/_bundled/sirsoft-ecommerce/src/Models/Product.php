@@ -209,10 +209,13 @@ class Product extends Model implements FulltextSearchable
     /**
      * 전시 중인 상품만 남깁니다 (display_status = visible).
      *
-     * 「숨김」은 운영자가 상품을 사용자 표면에서 내린 상태다. 품절·판매중지(sales_status)와
-     * 달리 **목록에 남아 있으면 안 되는** 축이라, 카드 오버레이로 덮는 것이 아니라 결과
-     * 집합에서 빼야 한다. 공개 목록들이 이 조건을 각자 리터럴로 적고 있어 한 곳만 빠뜨리면
-     * 그 경로로 숨긴 상품이 그대로 새어나간다 — 판정을 모델 스코프 한 곳에 둔다.
+     * 「숨김」은 운영자가 상품을 사용자 표면에서 내린 상태다. **목록에 남아 있으면 안 되는**
+     * 축이라 결과 집합에서 빼야 한다. 공개 목록들이 이 조건을 각자 리터럴로 적고 있어 한 곳만
+     * 빠뜨리면 그 경로로 숨긴 상품이 그대로 새어나간다 — 판정을 모델 스코프 한 곳에 둔다.
+     *
+     * 사용자 상품 **목록**(분류·전체·인기·신상품·최근 본·관련·검색·기획전)은 판매중지까지 빼는
+     * {@see self::scopeListable()} 을 쓴다. 이 스코프는 상세·찜·사이트맵처럼 판매중지 상품도
+     * 열려 있어야 하는 경로가 쓴다.
      *
      * @param  Builder  $query  대상 쿼리
      * @return Builder 전시 상품으로 좁혀진 쿼리
@@ -221,6 +224,22 @@ class Product extends Model implements FulltextSearchable
     {
         // 조인이 붙은 쿼리에서도 모호하지 않게 상품 테이블 소속을 밝힌다
         return $query->where($this->qualifyColumn('display_status'), ProductDisplayStatus::VISIBLE->value);
+    }
+
+    /**
+     * 사용자 상품 목록에 실릴 상품만 남깁니다 (전시 중이고 판매중지가 아님).
+     *
+     * 판매중지는 구매만 막는 상태가 아니라 사용자 목록 전부에서 빠지는 상태다(1.4.3). 품절·출시예정은
+     * 목록에 남는다. 상세 주소 직접 진입은 {@see self::scopeVisible()} 기준이라 그대로 열린다.
+     * 목록 경로가 이 조건을 각자 적으면 한 곳만 어긋나도 판매중지 상품이 새므로 판정을 이 한 곳에 둔다.
+     *
+     * @param  Builder  $query  대상 쿼리
+     * @return Builder 목록 대상 상품으로 좁혀진 쿼리
+     */
+    public function scopeListable(Builder $query): Builder
+    {
+        return $query->where($this->qualifyColumn('display_status'), ProductDisplayStatus::VISIBLE->value)
+            ->where($this->qualifyColumn('sales_status'), '!=', ProductSalesStatus::SUSPENDED->value);
     }
 
     /**
@@ -396,6 +415,16 @@ class Product extends Model implements FulltextSearchable
     {
         return $this->hasMany(ProductAdditionalOption::class, 'product_id')
             ->orderBy('sort_order');
+    }
+
+    /**
+     * 관리자가 직접 고른 관련상품 줄 관계
+     *
+     * @return HasMany 관련상품 지정 줄과의 관계
+     */
+    public function manualRelations(): HasMany
+    {
+        return $this->hasMany(ProductRelation::class, 'product_id')->orderBy('sort_order')->orderBy('id');
     }
 
     /**
@@ -659,6 +688,20 @@ class Product extends Model implements FulltextSearchable
     {
         return $this->sales_status === ProductSalesStatus::ON_SALE
             && $this->display_status === ProductDisplayStatus::VISIBLE;
+    }
+
+    /**
+     * 이 상품이 사용자 상품 목록에 실리는 상태인지 반환합니다.
+     *
+     * 이미 읽어 온 상품 묶음(쿠폰 적용 상품 등)을 화면에 이름으로 낼 때 쓴다. 판정은 쿼리 스코프
+     * {@see self::scopeListable()} 과 같다 — 전시 중이고 판매중지가 아니다.
+     *
+     * @return bool 전시 중이고 판매중지가 아니면 true
+     */
+    public function isListable(): bool
+    {
+        return $this->display_status === ProductDisplayStatus::VISIBLE
+            && $this->sales_status !== ProductSalesStatus::SUSPENDED;
     }
 
     /**

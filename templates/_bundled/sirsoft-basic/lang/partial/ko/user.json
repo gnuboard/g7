@@ -33,6 +33,7 @@
     "mypage": "마이페이지",
     "reviews": "리뷰",
     "coupons": "쿠폰존",
+    "exhibitions": "기획전",
     "new": "새글"
   },
   "footer": {
@@ -157,7 +158,9 @@
     "guest_order_form_title": "비회원 주문 조회",
     "guest_order_show_title": "비회원 주문 상세",
     "reviews_title": "리뷰 모아보기",
-    "coupons_title": "쿠폰존"
+    "coupons_title": "쿠폰존",
+    "exhibitions_title": "기획전",
+    "exhibition_title": "기획전 상세"
   },
   "search": {
     "page_title": "검색"

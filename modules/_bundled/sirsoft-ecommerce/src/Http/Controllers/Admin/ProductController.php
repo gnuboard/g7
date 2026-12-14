@@ -158,6 +158,8 @@ class ProductController extends AdminBaseController
             }
 
             $product = $this->productService->getDetail($product->id, includeInactive: true);
+            // 관련상품 직접 지정 목록 (수정 폼의 관련상품 구획)
+            $product = $this->productService->loadManualRelations($product);
 
             return ResponseHelper::moduleSuccess(
                 'sirsoft-ecommerce',
@@ -185,12 +187,14 @@ class ProductController extends AdminBaseController
     {
         try {
             $product = $this->productService->create($request->validated());
+            $skipped = $this->productService->lastMutualRelationSkipped();
 
             return ResponseHelper::moduleSuccess(
                 'sirsoft-ecommerce',
-                'messages.products.created',
-                new ProductResource($product),
-                201
+                $skipped === [] ? 'messages.products.created' : 'messages.products.saved_mutual_skipped',
+                new ProductResource($this->productService->loadManualRelations($product)),
+                201,
+                ['count' => count($skipped)]
             );
         } catch (ValidationException $e) {
             Log::error('상품 등록 검증 실패', ['errors' => $e->errors()]);
@@ -229,11 +233,15 @@ class ProductController extends AdminBaseController
     {
         try {
             $updatedProduct = $this->productService->update($product, $request->validated());
+            $skipped = $this->productService->lastMutualRelationSkipped();
 
+            // 관련상품 「서로 연결」 상대가 이미 상한이라 상대 줄을 못 만든 경우 안내 문구로 알린다
             return ResponseHelper::moduleSuccess(
                 'sirsoft-ecommerce',
-                'messages.products.updated',
-                new ProductResource($updatedProduct)
+                $skipped === [] ? 'messages.products.updated' : 'messages.products.saved_mutual_skipped',
+                new ProductResource($this->productService->loadManualRelations($updatedProduct)),
+                200,
+                ['count' => count($skipped)]
             );
         } catch (ValidationException $e) {
             Log::error('상품 수정 검증 실패', ['product_id' => $product->id, 'errors' => $e->errors()]);
@@ -604,11 +612,15 @@ class ProductController extends AdminBaseController
             }
 
             $updatedProduct = $this->productService->update($product, $request->validated());
+            $skipped = $this->productService->lastMutualRelationSkipped();
 
+            // 관련상품 「서로 연결」 상대가 이미 상한이라 상대 줄을 못 만든 경우 안내 문구로 알린다
             return ResponseHelper::moduleSuccess(
                 'sirsoft-ecommerce',
-                'messages.products.updated',
-                new ProductResource($updatedProduct)
+                $skipped === [] ? 'messages.products.updated' : 'messages.products.saved_mutual_skipped',
+                new ProductResource($this->productService->loadManualRelations($updatedProduct)),
+                200,
+                ['count' => count($skipped)]
             );
         } catch (ValidationException $e) {
             return ResponseHelper::moduleError(

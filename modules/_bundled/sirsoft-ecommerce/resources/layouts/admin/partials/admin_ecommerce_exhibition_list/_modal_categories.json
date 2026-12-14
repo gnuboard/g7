@@ -1,0 +1,492 @@
+{
+    "comment": "기획전 [분류 관리] 창 — 사용자 기획전 목록의 분류 탭(전체·세일·시즌 …)을 고친다. 상품 분류와는 별개다.\n  여는 단추가 지금 분류를 작업본(`_global.exhibitionCategoryDraft`)과 원본(`exhibitionCategoryOriginal`)으로 담고 연다.\n  창 안의 조작(추가·이름·사용 여부·끌기·↑↓·삭제)은 작업본만 바꾸고, [저장] 이 핸들러(`saveExhibitionCategories`)로\n  삭제 → 바뀐 줄 고침 → 새 줄 추가 → 순서 저장을 차례로 보낸다. 분류를 지우면 그 분류의 기획전은 분류 없음이 된다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Exhibition Categories Modal"
+    },
+    "id": "exhibition_categories_modal",
+    "type": "composite",
+    "name": "Modal",
+    "responsive": {
+        "-767": {
+            "props": {
+                "width": "100vw"
+            }
+        }
+    },
+    "actions": [
+        {
+            "comment": "닫기(×·Esc) — 저장하지 않고 작업본을 비운다",
+            "event": "onClose",
+            "handler": "sequence",
+            "actions": [
+                {
+                    "handler": "closeModal"
+                },
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "exhibitionCategoryDraft": null,
+                        "exhibitionCategoryOriginal": null,
+                        "exhibitionCategoryDeletedIds": [],
+                        "exhibitionCategoryError": null
+                    }
+                }
+            ]
+        }
+    ],
+    "props": {
+        "title": "$t:sirsoft-ecommerce.admin.exhibition.categories_modal.title",
+        "size": "lg",
+        "footer": [
+            {
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "comment": "취소 — 저장하지 않고 닫는다",
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "closeModal"
+                            },
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "exhibitionCategoryDraft": null,
+                                    "exhibitionCategoryOriginal": null,
+                                    "exhibitionCategoryDeletedIds": [],
+                                    "exhibitionCategoryError": null
+                                }
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-secondary",
+                    "disabled": "{{_global.exhibitionCategorySaving}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:common.cancel"
+                    }
+                ]
+            },
+            {
+                "id": "exhibition_categories_save_button",
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "comment": "저장 — 핸들러가 삭제·고침·추가·순서를 차례로 보낸다. 성공하면 분류·목록을 다시 받고 닫는다. 실패하면 사유를 창 안에 남긴다",
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "exhibitionCategorySaving": true,
+                                    "exhibitionCategoryError": null
+                                }
+                            },
+                            {
+                                "handler": "sirsoft-ecommerce.saveExhibitionCategories",
+                                "params": {
+                                    "rows": "{{_global.exhibitionCategoryDraft ?? []}}",
+                                    "deletedIds": "{{_global.exhibitionCategoryDeletedIds ?? []}}",
+                                    "original": "{{_global.exhibitionCategoryOriginal ?? []}}"
+                                },
+                                "onSuccess": {
+                                    "handler": "conditions",
+                                    "conditions": [
+                                        {
+                                            "if": "{{result?.ok === true}}",
+                                            "then": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "exhibitionCategorySaving": false
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "toast",
+                                                    "params": {
+                                                        "type": "success",
+                                                        "message": "$t:sirsoft-ecommerce.admin.exhibition.categories_modal.saved"
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "closeModal"
+                                                },
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "exhibitionCategoryDraft": null,
+                                                        "exhibitionCategoryOriginal": null,
+                                                        "exhibitionCategoryDeletedIds": []
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "refetchDataSource",
+                                                    "params": {
+                                                        "dataSourceId": "exhibitionCategories"
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "refetchDataSource",
+                                                    "params": {
+                                                        "dataSourceId": "exhibitions"
+                                                    }
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "then": {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "global",
+                                                    "exhibitionCategorySaving": false,
+                                                    "exhibitionCategoryError": "{{Object.values(result?.errors ?? {}).flat()[0] ?? result?.message ?? $t('sirsoft-ecommerce.admin.exhibition.categories_modal.save_failed')}}"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "lockRepeatClick": true,
+                    "className": "ecommerce-btn ecommerce-btn-primary ecommerce-flex-center ecommerce:gap-2",
+                    "disabled": "{{_global.exhibitionCategorySaving}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Icon",
+                        "if": "{{_global.exhibitionCategorySaving}}",
+                        "props": {
+                            "name": "spinner",
+                            "className": "ecommerce-spinner-sm"
+                        }
+                    },
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:common.save"
+                    }
+                ]
+            }
+        ]
+    },
+    "children": [
+        {
+            "id": "exhibition_categories_content",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-3"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce-text-label"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.exhibition.categories_modal.description"
+                },
+                {
+                    "id": "exhibition_categories_empty",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{(_global.exhibitionCategoryDraft ?? []).length === 0}}",
+                    "props": {
+                        "className": "ecommerce:rounded-lg ecommerce:border ecommerce:border-dashed ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:py-4 ecommerce:text-center ecommerce:text-sm ecommerce-text-muted"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.exhibition.categories_modal.empty"
+                },
+                {
+                    "id": "exhibition_categories_list",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{(_global.exhibitionCategoryDraft ?? []).length > 0}}",
+                    "props": {
+                        "className": "ecommerce:max-h-[60vh] ecommerce:overflow-y-auto ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:divide-y ecommerce:divide-gray-200 ecommerce:dark:divide-gray-700"
+                    },
+                    "children": [
+                        {
+                            "comment": "정렬 노드 — 엔진이 항목만 그리므로 테두리·구분선·높이 제한은 바깥 상자가 맡는다",
+                            "id": "exhibition_categories_sortable",
+                            "type": "basic",
+                            "name": "Div",
+                            "sortable": {
+                                "source": "{{(_global.exhibitionCategoryDraft ?? []).map((c, i) => ({...c, _idx: i}))}}",
+                                "itemVar": "cat",
+                                "itemKey": "key",
+                                "indexVar": "catIdx",
+                                "strategy": "verticalList",
+                                "handle": "[data-drag-handle]"
+                            },
+                            "itemTemplate": {
+                                "type": "basic",
+                                "name": "Div",
+                                "props": {
+                                    "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2 ecommerce:px-3 ecommerce:py-2 ecommerce:bg-white ecommerce:dark:bg-gray-800"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "props": {
+                                            "data-drag-handle": true,
+                                            "aria-hidden": "true",
+                                            "className": "ecommerce:cursor-grab ecommerce:text-gray-400 ecommerce:hover:text-gray-600 ecommerce:dark:text-gray-500 ecommerce:dark:hover:text-gray-300"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Icon",
+                                                "props": {
+                                                    "name": "grip-vertical",
+                                                    "className": "ecommerce:text-sm"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "props": {
+                                            "className": "ecommerce:flex-1 ecommerce:min-w-[12rem]"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "composite",
+                                                "name": "MultilingualInput",
+                                                "actions": [
+                                                    {
+                                                        "comment": "분류 이름 — 이 줄만 바꾼다",
+                                                        "type": "change",
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "global",
+                                                            "exhibitionCategoryDraft": "{{(_global.exhibitionCategoryDraft ?? []).map(c => c.key === cat.key ? { ...c, name: $event.target.value } : c)}}",
+                                                            "exhibitionCategoryError": null
+                                                        }
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "name": "exhibition_category_name_{{cat.key}}",
+                                                    "ariaLabel": "{{$t('sirsoft-ecommerce.admin.exhibition.categories_modal.name_row', { n: cat._idx + 1 })}}",
+                                                    "value": "{{cat.name ?? {}}}",
+                                                    "layout": "compact",
+                                                    "inputType": "text",
+                                                    "maxLength": 50,
+                                                    "autoBinding": false,
+                                                    "placeholder": "$t:sirsoft-ecommerce.admin.exhibition.categories_modal.name_placeholder"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "type": "composite",
+                                        "name": "Toggle",
+                                        "actions": [
+                                            {
+                                                "comment": "사용 여부 — 끄면 사용자 목록의 분류 탭에서 빠진다",
+                                                "type": "change",
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "global",
+                                                    "exhibitionCategoryDraft": "{{(_global.exhibitionCategoryDraft ?? []).map(c => c.key === cat.key ? { ...c, is_active: $event.target.checked } : c)}}"
+                                                }
+                                            }
+                                        ],
+                                        "props": {
+                                            "ariaLabel": "{{$t('sirsoft-ecommerce.admin.exhibition.categories_modal.active_row', { n: cat._idx + 1 })}}",
+                                            "size": "sm",
+                                            "checked": "{{cat.is_active !== false}}"
+                                        }
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "props": {
+                                            "role": "group",
+                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.exhibition.categories_modal.order_group', { n: cat._idx + 1 })}}",
+                                            "className": "ecommerce-btn-group ecommerce:shrink-0"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Button",
+                                                "actions": [
+                                                    {
+                                                        "comment": "한 칸 위로",
+                                                        "type": "click",
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "global",
+                                                            "exhibitionCategoryDraft": "{{(_global.exhibitionCategoryDraft ?? []).map((c, i, a) => i === cat._idx - 1 ? a[cat._idx] : (i === cat._idx ? a[cat._idx - 1] : c))}}"
+                                                        }
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "type": "button",
+                                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.exhibition.categories_modal.move_up', { n: cat._idx + 1 })}}",
+                                                    "title": "{{$t('sirsoft-ecommerce.admin.exhibition.categories_modal.move_up', { n: cat._idx + 1 })}}",
+                                                    "className": "ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed",
+                                                    "disabled": "{{cat._idx === 0}}"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Icon",
+                                                        "props": {
+                                                            "name": "arrow-up",
+                                                            "className": "ecommerce:text-xs"
+                                                        }
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Button",
+                                                "actions": [
+                                                    {
+                                                        "comment": "한 칸 아래로",
+                                                        "type": "click",
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "global",
+                                                            "exhibitionCategoryDraft": "{{(_global.exhibitionCategoryDraft ?? []).map((c, i, a) => i === cat._idx ? a[cat._idx + 1] : (i === cat._idx + 1 ? a[cat._idx] : c))}}"
+                                                        }
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "type": "button",
+                                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.exhibition.categories_modal.move_down', { n: cat._idx + 1 })}}",
+                                                    "title": "{{$t('sirsoft-ecommerce.admin.exhibition.categories_modal.move_down', { n: cat._idx + 1 })}}",
+                                                    "className": "ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed",
+                                                    "disabled": "{{cat._idx === (_global.exhibitionCategoryDraft ?? []).length - 1}}"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Icon",
+                                                        "props": {
+                                                            "name": "arrow-down",
+                                                            "className": "ecommerce:text-xs"
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Button",
+                                        "actions": [
+                                            {
+                                                "comment": "삭제 — 작업본에서 빼고, 이미 저장된 분류면 지울 목록에 넣는다(저장해야 반영)",
+                                                "type": "click",
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "global",
+                                                    "exhibitionCategoryDraft": "{{(_global.exhibitionCategoryDraft ?? []).filter(c => c.key !== cat.key)}}",
+                                                    "exhibitionCategoryDeletedIds": "{{cat.id != null ? [...(_global.exhibitionCategoryDeletedIds ?? []), cat.id] : (_global.exhibitionCategoryDeletedIds ?? [])}}"
+                                                }
+                                            }
+                                        ],
+                                        "props": {
+                                            "type": "button",
+                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.exhibition.categories_modal.remove_row', { n: cat._idx + 1 })}}",
+                                            "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:text-red-600 ecommerce:border-red-300 ecommerce:hover:bg-red-50 ecommerce:dark:text-red-400 ecommerce:dark:border-red-800 ecommerce:dark:hover:bg-red-900/30"
+                                        },
+                                        "text": "$t:common.delete"
+                                    }
+                                ]
+                            },
+                            "actions": [
+                                {
+                                    "comment": "끌어 놓은 순서를 작업본에 반영한다 — 화면용 순번(_idx)은 떼고 담는다",
+                                    "event": "onSortEnd",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "exhibitionCategoryDraft": "{{$sortedItems.map(c => { const o = { ...c }; delete o._idx; return o; })}}"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "children": [
+                        {
+                            "id": "exhibition_category_add_button",
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "comment": "분류 추가 — 빈 이름의 새 줄을 끝에 붙인다(저장하면 만들어진다). 열쇠는 끌기·고침이 줄을 가리킬 임시 값이다",
+                                    "type": "click",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "exhibitionCategoryDraft": "{{[...(_global.exhibitionCategoryDraft ?? []), { id: null, key: 'new-' + $uuid().slice(0, 8), name: {}, is_active: true }]}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce-flex-center ecommerce:gap-1.5",
+                                "disabled": "{{(_global.exhibitionCategoryDraft ?? []).length >= 200}}"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "plus",
+                                        "className": "ecommerce:text-sm"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-ecommerce.admin.exhibition.categories_modal.add"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "exhibition_categories_error",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{!!_global.exhibitionCategoryError}}",
+                    "props": {
+                        "role": "alert",
+                        "className": "ecommerce:rounded-lg ecommerce:border ecommerce:border-red-200 ecommerce:dark:border-red-800 ecommerce:bg-red-50 ecommerce:dark:bg-red-900/20 ecommerce:px-4 ecommerce:py-3 ecommerce:text-sm ecommerce:text-red-700 ecommerce:dark:text-red-300"
+                    },
+                    "text": "{{_global.exhibitionCategoryError}}"
+                }
+            ]
+        }
+    ]
+}

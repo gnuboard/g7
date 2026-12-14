@@ -1,0 +1,1213 @@
+{
+    "comment": "기획전 목록 — 검색 필터 영역. 쿠폰·주문 목록의 같은 영역과 구조가 같다(슬롯 등록 + 편집모드, 프리셋 없음).\n\n  ⓐ 필터 행(분류·상태·노출·종료 후·기간)은 화면 밖 등록 영역에 한 번만 정의하고 `data-slot` 이 기본/상세 중 어디로\n     갈지를 정한다 — 보이고 숨겨도 행이 다시 만들어지지 않으므로 입력값이 유지된다.\n  ⓑ 어떤 필터를 기본에 둘지는 브라우저(localStorage)에 남긴다. 저장은 셸의 필터 표시 선택기가 자기\n     `id`(`admin_ecommerce_exhibition_filters`)와 로그인 사용자로 만든 키에 스스로 한다 — 편집모드 체크박스는 상태만 바꾼다.\n  ⓒ 입력 중인 값은 `_local.filter` 에 모이고 [검색]·검색어 Enter 가 명명 액션 `searchExhibitions` 로 URL 에 옮긴다(1쪽부터).\n\n  상태는 서버가 기간으로 판정한다(예정 = 시작 전, 진행 중, 종료). 기간 필터는 기준 칸(등록일·시작일·종료일) 하나를 골라\n  그 날짜 범위로 좁히고, 빠른 기간 단추는 쿠폰 목록과 같은 날짜 핸들러로 시작·종료일을 채운다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Exhibition List - Filter Section with Slot System"
+    },
+    "id": "exhibition_filter_card",
+    "type": "basic",
+    "name": "Div",
+    "dataKey": "filter",
+    "props": {
+        "className": "ecommerce-admin-card"
+    },
+    "children": [
+        {
+            "id": "exhibition_slot_registration_area",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:hidden ecommerce-hidden ecommerce-filter-grid",
+                "aria-hidden": "true"
+            },
+            "children": [
+                {
+                    "id": "exhibition_category_filter_row",
+                    "type": "basic",
+                    "name": "Div",
+                    "slot": "{{(_local.visibleFilters || []).includes('category') ? 'basic_filters' : 'detail_filters'}}",
+                    "slotOrder": 1,
+                    "responsive": {
+                        "768-": {
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Input",
+                            "actions": [
+                                {
+                                    "comment": "분류 필터 노출 스위치 — 상태만 바꾸고 저장은 셸의 필터 표시 선택기가 브라우저에 남긴다",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "visibleFilters": "{{(_local.visibleFilters || []).includes('category') ? (_local.visibleFilters || []).filter(f => f !== 'category') : [...(_local.visibleFilters || []), 'category']}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "checkbox",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.exhibition.filter.category",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "checked": "{{(_local.visibleFilters || []).includes('category')}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "responsive": {
+                                "768-": {
+                                    "props": {
+                                        "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-28"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-28"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.exhibition.filter.category"
+                        },
+                        {
+                            "id": "exhibition_filter_category",
+                            "type": "basic",
+                            "name": "Select",
+                            "responsive": {
+                                "768-": {
+                                    "props": {
+                                        "className": "ecommerce:w-56"
+                                    }
+                                }
+                            },
+                            "actions": [
+                                {
+                                    "comment": "분류 — 담아 두기만 하고 조회는 [검색] 이 한다",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "filter.categoryId": "{{$event.target.value}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "aria-label": "$t:sirsoft-ecommerce.admin.exhibition.filter.category",
+                                "autoBinding": false,
+                                "className": "ecommerce:w-full",
+                                "value": "{{String(_local.filter?.categoryId ?? '')}}",
+                                "options": "{{[{ value: '', label: $t('sirsoft-ecommerce.admin.exhibition.filter.category_all') }, ...((exhibitionCategories?.data ?? []).map(c => ({ value: String(c.id), label: $localized(c.name) || c.name_localized || String(c.id) })))]}}"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "exhibition_status_filter_row",
+                    "type": "basic",
+                    "name": "Div",
+                    "slot": "{{(_local.visibleFilters || []).includes('status') ? 'basic_filters' : 'detail_filters'}}",
+                    "slotOrder": 2,
+                    "responsive": {
+                        "768-": {
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Input",
+                            "actions": [
+                                {
+                                    "comment": "상태 필터 노출 스위치",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "visibleFilters": "{{(_local.visibleFilters || []).includes('status') ? (_local.visibleFilters || []).filter(f => f !== 'status') : [...(_local.visibleFilters || []), 'status']}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "checkbox",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.exhibition.filter.status",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "checked": "{{(_local.visibleFilters || []).includes('status')}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "responsive": {
+                                "768-": {
+                                    "props": {
+                                        "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-28"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-28"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.exhibition.filter.status"
+                        },
+                        {
+                            "id": "exhibition_filter_status",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "iteration": {
+                                        "source": "{{[{ value: '', key: 'all' }, { value: 'scheduled', key: 'scheduled' }, { value: 'ongoing', key: 'ongoing' }, { value: 'ended', key: 'ended' }]}}",
+                                        "item_var": "opt"
+                                    },
+                                    "props": {
+                                        "className": "ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "상태(예정·진행 중·종료) — 고르기만 한다",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "filter.status": "{{opt.value}}"
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "radio",
+                                                "autoBinding": false,
+                                                "name": "exhibitionFilterStatus",
+                                                "value": "{{opt.value}}",
+                                                "checked": "{{(_local.filter?.status ?? '') === opt.value}}",
+                                                "className": "ecommerce-radio"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-body"
+                                            },
+                                            "text": "{{$t('sirsoft-ecommerce.admin.exhibition.status.' + opt.key)}}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "exhibition_visibility_filter_row",
+                    "type": "basic",
+                    "name": "Div",
+                    "slot": "{{(_local.visibleFilters || []).includes('visibility') ? 'basic_filters' : 'detail_filters'}}",
+                    "slotOrder": 3,
+                    "responsive": {
+                        "768-": {
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Input",
+                            "actions": [
+                                {
+                                    "comment": "노출 필터 노출 스위치",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "visibleFilters": "{{(_local.visibleFilters || []).includes('visibility') ? (_local.visibleFilters || []).filter(f => f !== 'visibility') : [...(_local.visibleFilters || []), 'visibility']}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "checkbox",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.exhibition.filter.visibility",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "checked": "{{(_local.visibleFilters || []).includes('visibility')}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "responsive": {
+                                "768-": {
+                                    "props": {
+                                        "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-28"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-28"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.exhibition.filter.visibility"
+                        },
+                        {
+                            "id": "exhibition_filter_visible",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "iteration": {
+                                        "source": "{{[{ value: '', key: 'all' }, { value: '1', key: 'on' }, { value: '0', key: 'off' }]}}",
+                                        "item_var": "vopt"
+                                    },
+                                    "props": {
+                                        "className": "ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "노출 켬·끔 — 고르기만 한다",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "filter.isVisible": "{{vopt.value}}"
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "radio",
+                                                "autoBinding": false,
+                                                "name": "exhibitionFilterVisible",
+                                                "value": "{{vopt.value}}",
+                                                "checked": "{{String(_local.filter?.isVisible ?? '') === vopt.value}}",
+                                                "className": "ecommerce-radio"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-body"
+                                            },
+                                            "text": "{{$t('sirsoft-ecommerce.admin.exhibition.filter.visibility_' + vopt.key)}}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "exhibition_after_end_filter_row",
+                    "type": "basic",
+                    "name": "Div",
+                    "slot": "{{(_local.visibleFilters || []).includes('afterEnd') ? 'basic_filters' : 'detail_filters'}}",
+                    "slotOrder": 4,
+                    "responsive": {
+                        "768-": {
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Input",
+                            "actions": [
+                                {
+                                    "comment": "종료 후 처리 필터 노출 스위치",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "visibleFilters": "{{(_local.visibleFilters || []).includes('afterEnd') ? (_local.visibleFilters || []).filter(f => f !== 'afterEnd') : [...(_local.visibleFilters || []), 'afterEnd']}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "checkbox",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.exhibition.filter.after_end",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "checked": "{{(_local.visibleFilters || []).includes('afterEnd')}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "responsive": {
+                                "768-": {
+                                    "props": {
+                                        "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-28"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-28"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.exhibition.filter.after_end"
+                        },
+                        {
+                            "id": "exhibition_filter_after_end",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "iteration": {
+                                        "source": "{{[{ value: '', label: $t('sirsoft-ecommerce.admin.exhibition.filter.visibility_all') }, { value: 'show_ended', label: $t('sirsoft-ecommerce.admin.exhibition.form.option.after_end_show_ended') }, { value: 'hide', label: $t('sirsoft-ecommerce.admin.exhibition.form.option.after_end_hide') }]}}",
+                                        "item_var": "aopt"
+                                    },
+                                    "props": {
+                                        "className": "ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "종료 후 처리(「종료」 표시로 남김·숨김) — 고르기만 한다",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "filter.afterEnd": "{{aopt.value}}"
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "radio",
+                                                "autoBinding": false,
+                                                "name": "exhibitionFilterAfterEnd",
+                                                "value": "{{aopt.value}}",
+                                                "checked": "{{(_local.filter?.afterEnd ?? '') === aopt.value}}",
+                                                "className": "ecommerce-radio"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-body"
+                                            },
+                                            "text": "{{aopt.label}}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "exhibition_period_filter_row",
+                    "type": "basic",
+                    "name": "Div",
+                    "slot": "{{(_local.visibleFilters || []).includes('period') ? 'basic_filters' : 'detail_filters'}}",
+                    "slotOrder": 5,
+                    "responsive": {
+                        "768-": {
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Input",
+                            "actions": [
+                                {
+                                    "comment": "기간 필터 노출 스위치 — 빠른 기간 단추가 붙어 자리를 많이 먹는다",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "visibleFilters": "{{(_local.visibleFilters || []).includes('period') ? (_local.visibleFilters || []).filter(f => f !== 'period') : [...(_local.visibleFilters || []), 'period']}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "checkbox",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.exhibition.filter.period",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "checked": "{{(_local.visibleFilters || []).includes('period')}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "responsive": {
+                                "768-": {
+                                    "props": {
+                                        "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-28"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-28"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.exhibition.filter.period"
+                        },
+                        {
+                            "id": "exhibition_filter_period",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2"
+                            },
+                            "children": [
+                                {
+                                    "id": "exhibition_filter_date_type",
+                                    "type": "basic",
+                                    "name": "Select",
+                                    "actions": [
+                                        {
+                                            "comment": "기간 기준 칸 — 아래 날짜 범위가 등록일·시작일·종료일 중 무엇의 범위인지 정한다",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "filter.dateType": "{{$event.target.value}}"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "name": "exhibitionDateType",
+                                        "autoBinding": false,
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.exhibition.filter.date_type",
+                                        "className": "ecommerce:w-28",
+                                        "value": "{{_local.filter?.dateType || 'created_at'}}",
+                                        "options": "{{[{ value: 'created_at', label: $t('sirsoft-ecommerce.admin.exhibition.filter.date_type_created_at') }, { value: 'starts_at', label: $t('sirsoft-ecommerce.admin.exhibition.filter.date_type_starts_at') }, { value: 'ends_at', label: $t('sirsoft-ecommerce.admin.exhibition.filter.date_type_ends_at') }]}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "ecommerce-flex-center ecommerce:gap-2"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "calendar",
+                                                "className": "ecommerce:text-base ecommerce:text-gray-500 ecommerce:dark:text-gray-500"
+                                            }
+                                        },
+                                        {
+                                            "id": "exhibition_filter_start_date",
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "시작일. 직접 고르면 빠른 기간 단추의 선택 표시를 지운다 — 남겨 두면 단추와 실제 범위가 갈린다",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "filter.startDate": "{{$event.target.value}}",
+                                                        "filter.dateQuick": ""
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "aria-label": "$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.exhibition.filter.period')}}",
+                                                "type": "date",
+                                                "name": "exhibitionStartDate",
+                                                "autoBinding": false,
+                                                "value": "{{_local.filter?.startDate || ''}}",
+                                                "className": "ecommerce-input ecommerce:w-36"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-muted"
+                                            },
+                                            "text": "~"
+                                        },
+                                        {
+                                            "id": "exhibition_filter_end_date",
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "종료일. 시작일과 같은 이유로 빠른 기간 표시를 지운다",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "filter.endDate": "{{$event.target.value}}",
+                                                        "filter.dateQuick": ""
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "aria-label": "$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.exhibition.filter.period')}}",
+                                                "type": "date",
+                                                "name": "exhibitionEndDate",
+                                                "autoBinding": false,
+                                                "value": "{{_local.filter?.endDate || ''}}",
+                                                "className": "ecommerce-input ecommerce:w-36"
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "exhibition_filter_date_quick",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-1"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Button",
+                                            "iteration": {
+                                                "source": "{{['today', 'week', 'month', '3months', '6months', '1year']}}",
+                                                "item_var": "qd"
+                                            },
+                                            "actions": [
+                                                {
+                                                    "comment": "빠른 기간(오늘·1주일·1개월·3개월·6개월·1년) — 쿠폰 목록과 같은 날짜 핸들러가 시작·종료일을 계산해 돌려주고 그 결과를 $prev 로 받아 담는다",
+                                                    "type": "click",
+                                                    "handler": "sequence",
+                                                    "actions": [
+                                                        {
+                                                            "handler": "sirsoft-ecommerce.setDateRange",
+                                                            "params": {
+                                                                "preset": "{{qd}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "handler": "setState",
+                                                            "params": {
+                                                                "target": "local",
+                                                                "filter.dateQuick": "{{$prev.preset}}",
+                                                                "filter.startDate": "{{$prev.startDate}}",
+                                                                "filter.endDate": "{{$prev.endDate}}"
+                                                            }
+                                                        }
+                                                    ]
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "button",
+                                                "className": "{{_local.filter?.dateQuick === qd ? 'ecommerce-btn-date ecommerce-active' : 'ecommerce-btn-date ecommerce:cursor-pointer'}}",
+                                                "aria-pressed": "{{_local.filter?.dateQuick === qd}}"
+                                            },
+                                            "text": "{{$t('sirsoft-ecommerce.common.date.' + qd)}}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "exhibition_search_row",
+            "type": "basic",
+            "name": "Div",
+            "responsive": {
+                "portable": {
+                    "props": {
+                        "className": "ecommerce-row-stack ecommerce:mb-4"
+                    }
+                }
+            },
+            "props": {
+                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3 ecommerce:mb-4"
+            },
+            "children": [
+                {
+                    "id": "exhibition_search_row_line1",
+                    "type": "basic",
+                    "name": "Div",
+                    "responsive": {
+                        "portable": {
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:gap-2 ecommerce:w-full"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2 ecommerce:flex-1"
+                    },
+                    "children": [
+                        {
+                            "id": "exhibition_filter_search_field",
+                            "type": "basic",
+                            "name": "Select",
+                            "responsive": {
+                                "portable": {
+                                    "props": {
+                                        "className": "ecommerce:w-28"
+                                    }
+                                }
+                            },
+                            "actions": [
+                                {
+                                    "comment": "검색 대상 — 전체(제목·주소 이름)·제목·주소 이름",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "filter.searchField": "{{$event.target.value}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "name": "exhibitionSearchField",
+                                "autoBinding": false,
+                                "aria-label": "$t:common.search_field",
+                                "className": "ecommerce:w-32",
+                                "value": "{{_local.filter?.searchField || 'all'}}",
+                                "options": "{{[{ value: 'all', label: $t('sirsoft-ecommerce.admin.exhibition.filter.search_field_all') }, { value: 'title', label: $t('sirsoft-ecommerce.admin.exhibition.filter.search_field_title') }, { value: 'slug', label: $t('sirsoft-ecommerce.admin.exhibition.filter.search_field_slug') }]}}"
+                            }
+                        },
+                        {
+                            "id": "exhibition_filter_search",
+                            "type": "basic",
+                            "name": "Input",
+                            "responsive": {
+                                "portable": {
+                                    "props": {
+                                        "className": "ecommerce-input ecommerce:flex-1 ecommerce:min-w-0"
+                                    }
+                                }
+                            },
+                            "actions": [
+                                {
+                                    "comment": "검색어 — 칸을 벗어날 때 담긴다",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "filter.search": "{{$event.target.value}}"
+                                    }
+                                },
+                                {
+                                    "comment": "엔터로 바로 검색 — 방금 친 글자를 먼저 담고 필터를 적용한다",
+                                    "type": "keydown",
+                                    "key": "Enter",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "filter.search": "{{$event.target.value}}"
+                                            }
+                                        },
+                                        {
+                                            "actionRef": "searchExhibitions"
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "type": "text",
+                                "autoBinding": false,
+                                "aria-label": "$t:sirsoft-ecommerce.admin.exhibition.filter.search",
+                                "placeholder": "$t:sirsoft-ecommerce.admin.exhibition.filter.search_placeholder",
+                                "className": "ecommerce-input ecommerce:flex-1 ecommerce:min-w-[200px]",
+                                "value": "{{_local.filter?.search ?? ''}}"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "exhibition_search_row_line2",
+                    "type": "basic",
+                    "name": "Div",
+                    "responsive": {
+                        "portable": {
+                            "props": {
+                                "className": "ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-2 ecommerce:w-full"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:ml-auto"
+                    },
+                    "children": [
+                        {
+                            "id": "exhibition_column_selector",
+                            "type": "composite",
+                            "name": "ColumnSelector",
+                            "responsive": {
+                                "portable": {
+                                    "props": {
+                                        "className": "ecommerce:w-full",
+                                        "triggerClassName": "ecommerce:w-full ecommerce:justify-center",
+                                        "labelClassName": "ecommerce:inline"
+                                    }
+                                }
+                            },
+                            "actions": [
+                                {
+                                    "comment": "표의 열 선택 — 고른 열은 열 선택기가 `id`(admin_exhibition_list_columns)와 로그인 사용자로 키를 만들어 브라우저에 남긴다",
+                                    "type": "change",
+                                    "event": "onColumnVisibilityChange",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "visibleColumns": "{{$args[0]}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "id": "admin_exhibition_list_columns",
+                                "visibleColumns": "{{_local.visibleColumns}}",
+                                "triggerLabel": "$t:sirsoft-ecommerce.admin.exhibition.filter.column_select",
+                                "menuTitle": "$t:common.column_selector_title",
+                                "menuDescription": "$t:common.column_selector_description",
+                                "position": "right",
+                                "columns": [
+                                    {
+                                        "field": "thumbnail_url",
+                                        "header": "$t:sirsoft-ecommerce.admin.exhibition.table.columns.image"
+                                    },
+                                    {
+                                        "field": "title_localized",
+                                        "header": "$t:sirsoft-ecommerce.admin.exhibition.table.columns.title",
+                                        "required": true
+                                    },
+                                    {
+                                        "field": "category_name",
+                                        "header": "$t:sirsoft-ecommerce.admin.exhibition.table.columns.category"
+                                    },
+                                    {
+                                        "field": "period",
+                                        "header": "$t:sirsoft-ecommerce.admin.exhibition.table.columns.period"
+                                    },
+                                    {
+                                        "field": "status_label",
+                                        "header": "$t:sirsoft-ecommerce.admin.exhibition.table.columns.status"
+                                    },
+                                    {
+                                        "field": "sections_count",
+                                        "header": "$t:sirsoft-ecommerce.admin.exhibition.table.columns.counts"
+                                    },
+                                    {
+                                        "field": "view_count",
+                                        "header": "$t:sirsoft-ecommerce.admin.exhibition.table.columns.view_count"
+                                    },
+                                    {
+                                        "field": "is_visible",
+                                        "header": "$t:sirsoft-ecommerce.admin.exhibition.table.columns.visible"
+                                    }
+                                ],
+                                "defaultColumns": [
+                                    "thumbnail_url",
+                                    "title_localized",
+                                    "category_name",
+                                    "period",
+                                    "status_label",
+                                    "sections_count",
+                                    "view_count",
+                                    "is_visible"
+                                ]
+                            }
+                        },
+                        {
+                            "id": "exhibition_detail_search_button",
+                            "type": "basic",
+                            "name": "Button",
+                            "responsive": {
+                                "portable": {
+                                    "classMerge": "ecommerce:justify-center ecommerce:w-full"
+                                }
+                            },
+                            "actions": [
+                                {
+                                    "comment": "상세 필터 펼침/접힘. 검색편집을 켜면 이 값을 강제로 참으로 만든다",
+                                    "type": "click",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "showDetailFilter": "{{!_local.showDetailFilter}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "className": "ecommerce-btn ecommerce-btn-outline ecommerce-flex-center ecommerce:gap-2",
+                                "aria-expanded": "{{_local.showDetailFilter === true}}"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-ecommerce.admin.exhibition.filter.detail_search"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "{{_local.showDetailFilter ? 'chevron-up' : 'chevron-down'}}",
+                                        "className": "ecommerce:text-base"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "exhibition_basic_filters_section",
+            "type": "composite",
+            "name": "SlotContainer",
+            "props": {
+                "slotId": "basic_filters",
+                "className": "ecommerce-filter-grid"
+            }
+        },
+        {
+            "id": "exhibition_detail_filters_section",
+            "type": "composite",
+            "name": "SlotContainer",
+            "if": "{{_local.showDetailFilter}}",
+            "props": {
+                "slotId": "detail_filters",
+                "className": "ecommerce-filter-grid ecommerce:mt-4 ecommerce:pt-4"
+            }
+        },
+        {
+            "id": "exhibition_filter_actions",
+            "type": "basic",
+            "name": "Div",
+            "responsive": {
+                "portable": {
+                    "props": {
+                        "className": "ecommerce-row-stack ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:pt-4 ecommerce:mt-4"
+                    }
+                }
+            },
+            "props": {
+                "className": "ecommerce-flex-center ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:pt-4 ecommerce:mt-4"
+            },
+            "children": [
+                {
+                    "id": "exhibition_filter_actions_row1",
+                    "type": "basic",
+                    "name": "Div",
+                    "responsive": {
+                        "portable": {
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:gap-2 ecommerce:w-full"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:contents"
+                    },
+                    "children": [
+                        {
+                            "id": "exhibition_edit_search_button_wrapper",
+                            "type": "basic",
+                            "name": "Div",
+                            "responsive": {
+                                "portable": {
+                                    "props": {
+                                        "className": "ecommerce:hidden ecommerce-hidden"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce:flex-1"
+                            },
+                            "children": [
+                                {
+                                    "id": "exhibition_edit_search_button_pc",
+                                    "type": "basic",
+                                    "name": "Button",
+                                    "actions": [
+                                        {
+                                            "comment": "검색편집을 켜면 상세 필터를 강제로 펼친다 — 숨겨 둔 필터를 다시 꺼내려면 그것이 보여야 한다. 끌 때는 펼침 상태를 그대로 둔다",
+                                            "type": "click",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "isEditMode": "{{!_local.isEditMode}}",
+                                                "showDetailFilter": "{{!_local.isEditMode ? true : _local.showDetailFilter}}"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "button",
+                                        "aria-pressed": "{{_local.isEditMode === true}}",
+                                        "className": "{{_local.isEditMode ? 'ecommerce-btn ecommerce-btn-primary ecommerce-flex-center ecommerce:gap-2' : 'ecommerce-btn ecommerce-btn-outline ecommerce-flex-center ecommerce:gap-2'}}"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "sliders",
+                                                "className": "ecommerce:text-base"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:sirsoft-ecommerce.admin.exhibition.filter.edit_search"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "responsive": {
+                                "portable": {
+                                    "props": {
+                                        "className": "ecommerce:contents"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce-flex-center ecommerce:justify-center ecommerce:gap-2 ecommerce:flex-1"
+                            },
+                            "children": [
+                                {
+                                    "id": "exhibition_search_button",
+                                    "type": "basic",
+                                    "name": "Button",
+                                    "responsive": {
+                                        "portable": {
+                                            "classMerge": "ecommerce:flex-1"
+                                        }
+                                    },
+                                    "actions": [
+                                        {
+                                            "type": "click",
+                                            "actionRef": "searchExhibitions"
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "button",
+                                        "className": "ecommerce-btn ecommerce-btn-primary"
+                                    },
+                                    "text": "$t:common.search"
+                                },
+                                {
+                                    "comment": "필터 초기화(넓은 화면) — 입력값을 비우고 조건 없는 목록으로",
+                                    "id": "exhibition_reset_button",
+                                    "type": "basic",
+                                    "name": "Button",
+                                    "responsive": {
+                                        "portable": {
+                                            "props": {
+                                                "className": "ecommerce:hidden ecommerce-hidden"
+                                            }
+                                        }
+                                    },
+                                    "actions": [
+                                        {
+                                            "type": "click",
+                                            "handler": "sequence",
+                                            "actions": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "filter": {
+                                                            "searchField": "all",
+                                                            "search": "",
+                                                            "categoryId": "",
+                                                            "status": "",
+                                                            "isVisible": "",
+                                                            "afterEnd": "",
+                                                            "dateType": "created_at",
+                                                            "startDate": "",
+                                                            "endDate": "",
+                                                            "dateQuick": ""
+                                                        }
+                                                    }
+                                                },
+                                                {
+                                                    "comment": "audit:allow layout-list-context-navigate-merge-query 필터 초기화 — 걸려 있던 조건을 전부 비우는 것이 이 버튼의 목적이므로 병합하지 않는다.",
+                                                    "handler": "navigate",
+                                                    "params": {
+                                                        "path": "/admin/ecommerce/exhibitions",
+                                                        "mergeQuery": false,
+                                                        "replace": true
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "button",
+                                        "className": "ecommerce-btn ecommerce-btn-outline"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.exhibition.filter.reset"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "responsive": {
+                                "portable": {
+                                    "props": {
+                                        "className": "ecommerce:hidden ecommerce-hidden"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce:flex-1"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "exhibition_filter_actions_row2_mobile",
+                    "type": "basic",
+                    "name": "Div",
+                    "responsive": {
+                        "portable": {
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:gap-2 ecommerce:w-full"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:hidden ecommerce-hidden"
+                    },
+                    "children": [
+                        {
+                            "id": "exhibition_edit_search_button_mobile",
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "comment": "좁은 화면용 짝 검색편집 단추. 넓은 화면 단추와 같이 상세 필터를 강제로 펼친다",
+                                    "type": "click",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "isEditMode": "{{!_local.isEditMode}}",
+                                        "showDetailFilter": "{{!_local.isEditMode ? true : _local.showDetailFilter}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "aria-pressed": "{{_local.isEditMode === true}}",
+                                "className": "{{_local.isEditMode ? 'ecommerce-btn ecommerce-btn-primary ecommerce:flex ecommerce:items-center ecommerce:justify-center ecommerce:gap-2 ecommerce:flex-1' : 'ecommerce-btn ecommerce-btn-outline ecommerce:flex ecommerce:items-center ecommerce:justify-center ecommerce:gap-2 ecommerce:flex-1'}}"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "sliders",
+                                        "className": "ecommerce:text-base"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-ecommerce.admin.exhibition.filter.edit_search"
+                                }
+                            ]
+                        },
+                        {
+                            "comment": "필터 초기화(좁은 화면). 넓은 화면 단추와 같은 일을 하며, 두 벌을 두는 것은 반응형에서 단추 배치가 달라지기 때문이다",
+                            "id": "exhibition_reset_button_mobile",
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "type": "click",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "filter": {
+                                                    "searchField": "all",
+                                                    "search": "",
+                                                    "categoryId": "",
+                                                    "status": "",
+                                                    "isVisible": "",
+                                                    "afterEnd": "",
+                                                    "dateType": "created_at",
+                                                    "startDate": "",
+                                                    "endDate": "",
+                                                    "dateQuick": ""
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "comment": "audit:allow layout-list-context-navigate-merge-query 필터 초기화 — 걸려 있던 조건을 전부 비우는 것이 이 버튼의 목적이므로 병합하지 않는다.",
+                                            "handler": "navigate",
+                                            "params": {
+                                                "path": "/admin/ecommerce/exhibitions",
+                                                "mergeQuery": false,
+                                                "replace": true
+                                            }
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "className": "ecommerce-btn ecommerce-btn-outline ecommerce:flex-1"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.exhibition.filter.reset"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

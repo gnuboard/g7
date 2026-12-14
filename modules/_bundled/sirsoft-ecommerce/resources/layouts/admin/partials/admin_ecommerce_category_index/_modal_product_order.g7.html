@@ -1,0 +1,153 @@
+<!-- 분류 「상품 순서」 창 — 이 분류 화면 맨 앞에 세울 상품을 고르고 순서를 정한다. 나머지 상품은 지금처럼
+  최신순으로 뒤를 잇는다(D5). 대상은 그 분류 화면에 나오는 상품(하위 분류 포함)이고 최대 100개다(S6).
+  여는 단추(보기 패널 [상품 순서])가 `GET …/product-order` 로 받은 목록을 `_global.productOrderItems` 에, 처음 id 나열을
+  `_global.productOrderOriginal` 에 담고 연다. 창 안의 조작(끌기·↑↓·빼기·[상품 찾기]·[전체 해제])은 작업본만 바꾸고,
+  [저장] 이 `PUT …/product-order` 로 전체를 갈아 끼운다(빈 배열이면 순서 지정 해제). 바뀐 것이 없으면 [저장] 이 잠긴다.
+  [상품 찾기] 는 공용 창을 이 창 위에 띄운다(분류 고정·담을 수 있는 수 = 100 − 지금 수). 그 창이 보낸 사건을 이 창이 받아 끝에 붙인다.
+  제목이 분류 이름을 끼운 식이라 편집기 트리에는 정적 라벨(editor_label)을 쓴다. -->
+<partial description="Category Product Order Modal" editor_label="$t:sirsoft-ecommerce.admin.category.product_order.editor_label">
+  <modal data-type="composite" data-ref="category_product_order_modal" title="{{$t('sirsoft-ecommerce.admin.category.product_order.title', { name: _global.productOrderCategory?.name ?? '' })}}" size="lg">
+    <on event="onClose">
+      <!-- 닫기(×·Esc) — 저장하지 않고 작업본·원본·오류를 비운다 -->
+      <sequence>
+        <close-modal/>
+        <set-state target="global" :productOrderItems="null" :productOrderOriginal="null" :productOrderError="null" :productOrderCategory="null"/>
+      </sequence>
+    </on>
+    <div data-ref="product_order_modal_content" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-3">
+      <on listen="sirsoft-ecommerce:product-picker-add">
+        <!-- 상품 찾기 창이 보낸 사건 — 분류 순서 몫일 때만 받아 작업본 끝에 붙인다. 이미 담긴 것은 거르고 100개까지만 -->
+        <set-state if="{{_eventData?.target === 'category_order'}}" target="global" productOrderItems="{{(() =&gt; { const cur = _global.productOrderItems ?? []; const room = Math.max(0, 100 - cur.length); const add = (_eventData?.items ?? []).filter(i =&gt; !cur.some(r =&gt; r.product_id === i.product_id)).slice(0, room).map(i =&gt; ({ product_id: i.product_id, product_code: i.product_code, name: i.name, thumbnail_url: i.thumbnail_url ?? null, sales_status: i.sales_status, sales_status_label: i.sales_status_label, display_status: i.display_status, is_listable: i.is_listable !== false })); return [...cur, ...add]; })()}}" :productOrderError="null"/>
+      </on>
+      <p class="ecommerce-text-label">$t:sirsoft-ecommerce.admin.category.product_order.description</p>
+      <div data-ref="product_order_toolbar" class="ecommerce-flex-between ecommerce:flex-wrap ecommerce:gap-2">
+        <span data-ref="product_order_count" class="ecommerce-text-body ecommerce:font-medium">$t:sirsoft-ecommerce.admin.category.product_order.count|count={{(_global.productOrderItems ?? []).length}}</span>
+        <button data-ref="product_order_find_button" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce-flex-center ecommerce:gap-1.5" disabled="{{_global.productOrderSaving || (_global.productOrderItems ?? []).length &gt;= 100}}">
+          <on type="click">
+            <!-- 상품 찾기 — 분류 필터를 이 분류로 고정하고, 담긴 상품은 「담김」, 담을 수 있는 수는 100 − 지금 수로 넘긴다. 이 창은 연 채 그 위에 뜬다 -->
+            <sequence>
+              <set-state target="global" :productPicker="null" :productPickerResult="null" :productPickerError="null"/>
+              <set-state target="global">
+                <field name="productPicker">
+                  <field name="target" value="category_order"/>
+                  <field name="targetKey" :value="null"/>
+                  <field name="excludeIds" value="{{(_global.productOrderItems ?? []).map(r =&gt; r.product_id)}}"/>
+                  <field name="excludeSelfId" :value="null"/>
+                  <field name="remaining" value="{{Math.max(0, 100 - (_global.productOrderItems ?? []).length)}}"/>
+                  <field name="lockedCategoryId" value="{{_global.productOrderCategory?.id ?? null}}"/>
+                  <field name="selected" :value="[]"/>
+                  <field name="page" :value="1"/>
+                </field>
+              </set-state>
+              <open-modal target="product_picker_modal"/>
+            </sequence>
+          </on>
+          <icon name="magnifying-glass" class="ecommerce:text-sm"/>
+          <span>$t:sirsoft-ecommerce.admin.category.product_order.find</span>
+        </button>
+      </div>
+      <div data-ref="product_order_empty" data-if="{{(_global.productOrderItems ?? []).length === 0}}" class="ecommerce:rounded-lg ecommerce:border ecommerce:border-dashed ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:py-6 ecommerce:text-center ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.category.product_order.empty</div>
+      <div data-ref="product_order_list_frame" data-if="{{(_global.productOrderItems ?? []).length &gt; 0}}" class="ecommerce:max-h-[60vh] ecommerce:overflow-y-auto ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:divide-y ecommerce:divide-gray-200 ecommerce:dark:divide-gray-700">
+        <!-- 정렬 노드 — 엔진이 항목만 그리므로 구분선은 바깥 틀이 맡는다 -->
+        <div data-ref="product_order_list">
+          <sortable source="{{(_global.productOrderItems ?? []).map((r, i) =&gt; ({...r, _idx: i}))}}" item-var="ord" item-key="product_id" index-var="ordIdx" strategy="verticalList" handle="[data-drag-handle]"/>
+          <item-template>
+            <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:px-3 ecommerce:py-2 ecommerce:bg-white ecommerce:dark:bg-gray-800">
+              <span class="ecommerce:w-6 ecommerce:text-right ecommerce:text-sm ecommerce:tabular-nums ecommerce-text-muted">{{ord._idx + 1}}</span>
+              <div :data-drag-handle="true" aria-hidden="true" class="ecommerce:cursor-grab ecommerce:text-gray-400 ecommerce:hover:text-gray-600 ecommerce:dark:text-gray-500 ecommerce:dark:hover:text-gray-300">
+                <icon name="grip-vertical" class="ecommerce:text-sm"/>
+              </div>
+              <img data-if="{{!!ord.thumbnail_url}}" src="{{ord.thumbnail_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="" class="ecommerce:w-10 ecommerce:h-10 ecommerce:object-cover ecommerce:rounded ecommerce:flex-shrink-0"/>
+              <div data-if="{{!ord.thumbnail_url}}" class="ecommerce-flex-center ecommerce:justify-center ecommerce:w-10 ecommerce:h-10 ecommerce:rounded ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:flex-shrink-0">
+                <icon name="image" class="ecommerce-text-muted"/>
+              </div>
+              <div class="ecommerce:flex-1 ecommerce:min-w-0">
+                <span class="ecommerce:block ecommerce:truncate ecommerce-text-primary ecommerce:text-sm">{{ord.name}}</span>
+                <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted">{{ord.product_code}} · {{ord.sales_status_label}}</span>
+                <span data-if="{{ord.is_listable === false}}" class="ecommerce:block ecommerce:text-xs ecommerce:text-amber-700 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.category.product_order.hidden_from_users</span>
+              </div>
+              <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.category.product_order.move_up', { name: ord.name })}}" class="ecommerce-btn-icon ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_global.productOrderSaving || ord._idx === 0}}">
+                <on type="click">
+                  <!-- 한 칸 위로 — 위 줄과 자리를 맞바꾸고 앞선 저장 오류 안내를 지운다(저장은 [저장]에서) -->
+                  <set-state target="global" productOrderItems="{{(_global.productOrderItems ?? []).map((r, i, a) =&gt; i === ord._idx - 1 ? a[ord._idx] : (i === ord._idx ? a[ord._idx - 1] : r))}}" :productOrderError="null"/>
+                </on>
+                <icon name="chevron-up" class="ecommerce:text-xs"/>
+              </button>
+              <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.category.product_order.move_down', { name: ord.name })}}" class="ecommerce-btn-icon ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_global.productOrderSaving || ord._idx === (_global.productOrderItems ?? []).length - 1}}">
+                <on type="click">
+                  <!-- 한 칸 아래로 — 아래 줄과 자리를 맞바꾼다 -->
+                  <set-state target="global" productOrderItems="{{(_global.productOrderItems ?? []).map((r, i, a) =&gt; i === ord._idx ? a[ord._idx + 1] : (i === ord._idx + 1 ? a[ord._idx] : r))}}" :productOrderError="null"/>
+                </on>
+                <icon name="chevron-down" class="ecommerce:text-xs"/>
+              </button>
+              <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.category.product_order.remove', { name: ord.name })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm" disabled="{{_global.productOrderSaving}}">
+                <on type="click">
+                  <!-- 빼기 — 작업본에서만 뺀다(저장해야 반영) -->
+                  <set-state target="global" productOrderItems="{{(_global.productOrderItems ?? []).filter(r =&gt; r.product_id !== ord.product_id)}}" :productOrderError="null"/>
+                </on>
+                $t:sirsoft-ecommerce.admin.category.product_order.remove_short
+              </button>
+            </div>
+          </item-template>
+          <on event="onSortEnd">
+            <!-- 끌어 놓은 순서를 작업본에 반영한다 — 화면용 순번(_idx)은 떼고 담는다 -->
+            <set-state target="global" productOrderItems="{{$sortedItems.map(r =&gt; { const o = { ...r }; delete o._idx; return o; })}}" :productOrderError="null"/>
+          </on>
+        </div>
+      </div>
+      <div data-ref="product_order_error_box" data-if="{{!!_global.productOrderError}}" role="alert" class="ecommerce:rounded-lg ecommerce:border ecommerce:border-red-200 ecommerce:dark:border-red-800 ecommerce:bg-red-50 ecommerce:dark:bg-red-900/20 ecommerce:px-4 ecommerce:py-3 ecommerce:text-sm ecommerce:text-red-700 ecommerce:dark:text-red-300">{{_global.productOrderError}}</div>
+    </div>
+    <footer>
+      <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2 ecommerce:w-full">
+        <button data-ref="product_order_clear_button" type="button" class="ecommerce-btn ecommerce-btn-outline" disabled="{{_global.productOrderSaving || (_global.productOrderItems ?? []).length === 0}}">
+          <on type="click">
+            <!-- 전체 해제 — 작업본을 비운다. [저장] 해야 이 분류의 순서 지정이 풀린다 -->
+            <set-state target="global" :productOrderItems="[]" :productOrderError="null"/>
+          </on>
+          $t:sirsoft-ecommerce.admin.category.product_order.clear_all
+        </button>
+        <div class="ecommerce:flex-1"/>
+        <button data-ref="product_order_cancel_button" type="button" class="ecommerce-btn ecommerce-btn-secondary" disabled="{{_global.productOrderSaving}}">
+          <on type="click">
+            <!-- 취소 — 저장하지 않고 닫는다 -->
+            <sequence>
+              <close-modal/>
+              <set-state target="global" :productOrderItems="null" :productOrderOriginal="null" :productOrderError="null" :productOrderCategory="null"/>
+            </sequence>
+          </on>
+          $t:common.cancel
+        </button>
+        <button data-ref="product_order_save_button" type="button" :lockRepeatClick="true" class="ecommerce-btn ecommerce-btn-primary ecommerce-flex-center ecommerce:gap-2" disabled="{{_global.productOrderSaving || JSON.stringify((_global.productOrderItems ?? []).map(i =&gt; i.product_id)) === JSON.stringify(_global.productOrderOriginal ?? [])}}">
+          <on type="click">
+            <!-- 저장 — 작업본의 id 나열을 그대로 보내 전체를 갈아 끼운다. 422(다른 분류 상품 등)는 사유를 창 안에 남기고, 성공하면 안내 뒤 닫는다 -->
+            <sequence>
+              <set-state target="global" :productOrderSaving="true" :productOrderError="null"/>
+              <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/categories/{{_global.productOrderCategory?.id}}/product-order" method="PUT">
+                <body product_ids="{{(_global.productOrderItems ?? []).map(i =&gt; i.product_id)}}"/>
+                <success>
+                  <set-state target="global" :productOrderSaving="false"/>
+                  <toast type="success" message="{{response?.message || '$t:sirsoft-ecommerce.admin.category.product_order.saved'}}"/>
+                  <close-modal/>
+                  <set-state target="global" :productOrderItems="null" :productOrderOriginal="null" :productOrderError="null" :productOrderCategory="null"/>
+                </success>
+                <fail>
+                  <conditions>
+                    <when if="{{error.status === 422}}">
+                      <set-state target="global" :productOrderSaving="false" productOrderError="{{Object.values(error.errors ?? {}).flat()[0] ?? error.message}}"/>
+                    </when>
+                    <else>
+                      <set-state target="global" :productOrderSaving="false"/>
+                      <toast type="error" message="{{error.message}}"/>
+                    </else>
+                  </conditions>
+                </fail>
+              </api-call>
+            </sequence>
+          </on>
+          <icon data-if="{{_global.productOrderSaving}}" name="spinner" class="ecommerce-spinner-sm"/>
+          <span>$t:common.save</span>
+        </button>
+      </div>
+    </footer>
+  </modal>
+</partial>

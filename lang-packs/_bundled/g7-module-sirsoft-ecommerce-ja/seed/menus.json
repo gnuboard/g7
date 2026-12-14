@@ -52,5 +52,8 @@
   },
   "sirsoft-ecommerce-exports": {
     "name": "エクスポート管理"
+  },
+  "sirsoft-ecommerce-exhibitions": {
+    "name": "特集管理"
   }
 }

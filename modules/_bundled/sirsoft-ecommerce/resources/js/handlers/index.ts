@@ -24,6 +24,9 @@ import {
 } from './optionSelection';
 import { generateCopyProductCodeHandler } from './generateCopyProductCode';
 import { copyProductHandler } from './copyProduct';
+// 기획전 관리자 화면 — 주소 복사 · 분류 관리 창 저장
+import { copyToClipboardHandler } from './copyToClipboard';
+import { saveExhibitionCategoriesHandler } from './exhibitionCategoryHandlers';
 
 // 목록 확장 행 옵션 지연 로딩
 import {
@@ -660,4 +663,10 @@ export const handlerMap = {
     initBrandFromUrl: initBrandFromUrlHandler,
     initCommonInfoFromUrl: initCommonInfoFromUrlHandler,
     initNoticeFromUrl: initNoticeFromUrlHandler,
+
+    // ===== 기획전 관리자 화면 =====
+    // 목록 [주소 복사] — 복사 성공 여부를 돌려준다(레이아웃이 안내를 가른다)
+    copyToClipboard: copyToClipboardHandler,
+    // [분류 관리] 창 [저장] — 삭제·고침·추가·순서를 차례로 보낸다
+    saveExhibitionCategories: saveExhibitionCategoriesHandler,
 } as const;

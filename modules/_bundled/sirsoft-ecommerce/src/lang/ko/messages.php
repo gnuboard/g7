@@ -19,6 +19,34 @@ return [
     // 입금 전 취소 주문의 가상계좌를 PG 에서 닫을 때 보내는 취소 사유 (P-D1)
     'vbank_close_reason' => '입금 전 주문 취소',
 
+    'exhibitions' => [
+        'fetched' => '기획전을 조회했습니다.',
+        'fetch_failed' => '기획전을 조회하지 못했습니다.',
+        'not_found' => '기획전을 찾을 수 없습니다.',
+        'created' => '기획전이 등록되었습니다.',
+        'updated' => '기획전이 수정되었습니다.',
+        'deleted' => '기획전이 삭제되었습니다.',
+        'create_failed' => '기획전을 등록하지 못했습니다.',
+        'update_failed' => '기획전을 수정하지 못했습니다.',
+        'delete_failed' => '기획전을 삭제하지 못했습니다.',
+        'styles_dropped' => '스타일 :count개가 정책에 따라 빠졌습니다.',
+        'image_uploaded' => '이미지를 올렸습니다.',
+        'image_upload_failed' => '이미지를 올리지 못했습니다.',
+        'image_deleted' => '이미지를 지웠습니다.',
+        'image_not_found' => '이미지를 찾을 수 없습니다.',
+        'bulk_visibility_updated' => '기획전 :count개의 노출 여부를 바꿨습니다.',
+        'bulk_visibility_failed' => '기획전 노출 여부를 바꾸지 못했습니다.',
+        'bulk_deleted' => '기획전 :count개를 삭제했습니다.',
+        'bulk_delete_failed' => '기획전을 삭제하지 못했습니다.',
+    ],
+    'exhibition_categories' => [
+        'fetched' => '기획전 분류를 조회했습니다.',
+        'not_found' => '기획전 분류를 찾을 수 없습니다.',
+        'created' => '기획전 분류를 추가했습니다.',
+        'updated' => '기획전 분류를 수정했습니다.',
+        'deleted' => '기획전 분류를 삭제했습니다.',
+        'reordered' => '기획전 분류 순서를 저장했습니다.',
+    ],
     'categories' => [
         'list_retrieved' => '카테고리 목록을 조회했습니다.',
         'retrieved' => '카테고리 정보를 조회했습니다.',
@@ -31,6 +59,9 @@ return [
         'fetch_failed' => '카테고리 목록 조회에 실패했습니다.',
         'status_changed' => '카테고리 상태가 변경되었습니다.',
         'order_updated' => '카테고리 순서가 변경되었습니다.',
+        'product_order_fetched' => '분류 상품 순서를 조회했습니다.',
+        'product_order_saved' => '분류 상품 순서를 저장했습니다.',
+        'product_order_failed' => '분류 상품 순서를 저장하지 못했습니다.',
     ],
     'settings' => [
         'promotion' => [
@@ -55,6 +86,7 @@ return [
         'not_found' => '상품을 찾을 수 없습니다.',
         'created' => '상품이 등록되었습니다.',
         'updated' => '상품이 수정되었습니다.',
+        'saved_mutual_skipped' => '저장되었습니다. 상대 상품의 관련상품이 이미 가득 차 「서로 연결」 :count건은 상대 쪽에 붙이지 못했습니다.',
         'deleted' => '상품이 삭제되었습니다.',
         'fetch_success' => '상품 정보를 조회했습니다.',
         'fetch_failed' => '상품 정보 조회에 실패했습니다.',
@@ -2030,6 +2062,7 @@ return [
         'review_image' => '리뷰 이미지',
         'claim_image' => '교환/반품/환불 첨부 이미지',
         'content_media' => '상품 설명과 공통정보 본문 이미지',
+        'exhibition_image' => '기획전 이미지',
     ],
     // 최근 검색어 범위 이름 (module.json search_scopes.products.label — 관리자 환경설정 > 개인정보 「최근 검색어」 카드)
     'search_history' => [

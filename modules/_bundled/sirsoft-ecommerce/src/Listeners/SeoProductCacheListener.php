@@ -48,6 +48,12 @@ class SeoProductCacheListener implements HookListenerInterface
                 'priority' => 20,
                 'sync' => true,
             ],
+            // 관리자 목록의 일괄 변경(판매중지·숨김 등)도 사용자 목록에서 상품을 넣고 뺀다 — 봇 화면에 옛 목록이 남지 않게(1.4.3)
+            'sirsoft-ecommerce.product.after_bulk_update' => [
+                'method' => 'onProductBulkUpdate',
+                'priority' => 20,
+                'sync' => true,
+            ],
         ];
     }
 
@@ -107,6 +113,67 @@ class SeoProductCacheListener implements HookListenerInterface
     }
 
     /**
+     * 상품 일괄 변경 시 목록 화면과 대상 상품 상세의 SEO 캐시를 무효화합니다.
+     *
+     * 같은 훅이 두 모양으로 발화한다 — 단일 필드 일괄 변경은 `(ID 목록, 건수, 스냅샷)`, 통합 일괄 변경은
+     * `(결과, 요청 데이터, 스냅샷)`. 대상 ID 는 첫 인자가 정수 목록이면 그것을, 아니면 요청 데이터의 `ids` 를 쓴다.
+     * 사이트맵 색인은 상품 단건 이벤트가 맡으므로 여기서는 사이트맵 캐시만 비운다.
+     *
+     * @param  mixed  ...$args  훅 인자
+     * @return void 반환값 없음
+     */
+    public function onProductBulkUpdate(...$args): void
+    {
+        DB::afterCommit(function () use ($args) {
+            $first = $args[0] ?? null;
+            $ids = is_array($first) && array_is_list($first)
+                ? $first
+                : (is_array($args[1] ?? null) ? (array) ($args[1]['ids'] ?? []) : []);
+            $snapshots = is_array($args[2] ?? null) ? $args[2] : [];
+
+            try {
+                $cache = app(SeoCacheManagerInterface::class);
+
+                foreach (array_values(array_unique(array_map('intval', $ids))) as $id) {
+                    if ($id <= 0) {
+                        continue;
+                    }
+                    $cache->invalidateByUrl("*/products/{$id}");
+                    $code = $this->productCodesToInvalidate((object) ['product_code' => ''], $snapshots[$id] ?? null);
+                    foreach ($code as $productCode) {
+                        $cache->invalidateByUrl("*/products/{$productCode}");
+                    }
+                }
+
+                $this->invalidateListLayouts($cache);
+                app(CacheInterface::class)->forget('seo.sitemap');
+
+                Log::debug('[SEO] Product bulk cache invalidated', ['count' => count($ids)]);
+            } catch (\Throwable $e) {
+                Log::warning('[SEO] Product bulk cache invalidation failed', ['error' => $e->getMessage()]);
+            }
+        });
+    }
+
+    /**
+     * 상품이 실리는 목록 화면의 SEO 캐시를 비웁니다.
+     *
+     * 쇼핑몰 목록·분류·홈(신상품/인기상품)·검색·기획전(목록 카드의 대표 상품, 상세의 상품 묶음)이 대상이다.
+     *
+     * @param  SeoCacheManagerInterface  $cache  SEO 캐시 관리자
+     * @return void 반환값 없음
+     */
+    private function invalidateListLayouts(SeoCacheManagerInterface $cache): void
+    {
+        $cache->invalidateByLayout('shop/index');
+        $cache->invalidateByLayout('shop/category');
+        $cache->invalidateByLayout('home');
+        $cache->invalidateByLayout('search/index');
+        $cache->invalidateByLayout('shop/exhibitions');
+        $cache->invalidateByLayout('shop/exhibition');
+    }
+
+    /**
      * 상품 변경과 관련된 모든 SEO 캐시를 무효화합니다.
      *
      * @param  array  $args  훅 인자 배열
@@ -130,15 +197,8 @@ class SeoProductCacheListener implements HookListenerInterface
                 $cache->invalidateByUrl("*/products/{$productCode}");
             }
 
-            // 쇼핑몰 목록/카테고리 페이지 캐시 무효화
-            $cache->invalidateByLayout('shop/index');
-            $cache->invalidateByLayout('shop/category');
-
-            // 홈 페이지 캐시 무효화 (신상품/인기상품 등이 표시될 수 있음)
-            $cache->invalidateByLayout('home');
-
-            // 검색 결과 페이지 캐시 무효화
-            $cache->invalidateByLayout('search/index');
+            // 쇼핑몰 목록·분류·홈(신상품/인기상품)·검색·기획전 화면 캐시 무효화
+            $this->invalidateListLayouts($cache);
 
             // Sitemap 캐시 무효화
             app(CacheInterface::class)->forget('seo.sitemap');

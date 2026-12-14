@@ -594,7 +594,9 @@
       "category_description_placeholder": "カテゴリーページの説明",
       "search_description_placeholder": "検索結果ページの説明",
       "product_description_placeholder": "商品詳細ページの説明",
-      "shop_index_description_placeholder": "ショップメインページの説明"
+      "shop_index_description_placeholder": "ショップメインページの説明",
+      "exhibition_page": "特集詳細",
+      "exhibition_description_placeholder": "特集詳細ページの説明"
     },
     "seo_friendly": {
       "title": "検索エンジン対応ページ設定",
@@ -616,7 +618,8 @@
       "cache_management": "検索エンジン対応ページキャッシュ管理",
       "cache_description": "検索エンジン対応ページのキャッシュを管理します。",
       "current_cache_size": "現在のキャッシュサイズ：",
-      "clear_cache": "キャッシュ削除"
+      "clear_cache": "キャッシュ削除",
+      "exhibition": "特集(一覧·詳細)"
     }
   },
   "review_settings": {
@@ -646,7 +649,11 @@
     "order_latest": "新着順",
     "cache_hours_label": "リスト保持時間",
     "hours_unit": "時間",
-    "cache_hours_hint": "一度選んだリストをこの時間そのまま表示します（ランダムでもこの間は同じリスト）。0にすると表示のたびに選び直します。保存すると、これまでに選んだリストは消去されます。"
+    "cache_hours_hint": "一度選んだリストをこの時間そのまま表示します（ランダムでもこの間は同じリスト）。0にすると表示のたびに選び直します。保存すると、これまでに選んだリストは消去されます。",
+    "fill_mode_label": "関連商品の補充",
+    "fill_mode_manual_then_auto": "手動指定を優先 + 残りは自動",
+    "fill_mode_manual_only": "手動指定のみ",
+    "fill_mode_hint": "商品フォームで手動指定した関連商品を先に表示し、残りの枠の補充方法を決めます。「手動指定のみ」でも、手動指定した商品が1つもない商品は自動で補充します。"
   },
   "notification_definitions": {
     "title": "通知設定",

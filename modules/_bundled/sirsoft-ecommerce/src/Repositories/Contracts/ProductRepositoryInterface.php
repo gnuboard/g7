@@ -228,14 +228,42 @@ interface ProductRepositoryInterface
     /**
      * 공개 상품 목록 조회 (판매순 정렬 포함)
      *
-     * 전시상태 visible, 판매상태 on_sale/coming_soon 필터를 적용하고
-     * sales 정렬 시 OrderOption 판매량 집계 서브쿼리를 사용합니다.
+     * 전시 중이고 판매중지가 아닌 상품(`Product::scopeListable()`)만 대상으로 하고,
+     * sales 정렬 시 OrderOption 판매량 집계 파생 테이블을 사용합니다. 정렬 `default`(기본순)는
+     * 분류 필터가 있고 그 분류에 수동 순서가 있을 때만 순서를 앞세우고, 그 밖에는 `latest` 와 같습니다.
      *
      * @param  array  $filters  필터 조건
      * @param  int  $perPage  페이지당 개수
      * @return LengthAwarePaginator 페이지네이션된 공개 상품 목록
      */
     public function getPublicList(array $filters, int $perPage = 20): LengthAwarePaginator;
+
+    /**
+     * 기획전 상품 묶음의 목록 대상 상품을 진열 순서로 조회합니다.
+     *
+     * @param  int  $sectionId  상품 묶음 구역 ID
+     * @param  int  $offset  건너뛸 수
+     * @param  int  $limit  최대 개수
+     * @return Collection 상품 컬렉션 (공개 목록과 같은 관계·리뷰 집계)
+     */
+    public function getExhibitionSectionProducts(int $sectionId, int $offset, int $limit): Collection;
+
+    /**
+     * 기획전 상품 묶음별로 보이는(목록 대상) 상품 수를 셉니다.
+     *
+     * @param  array<int, int>  $sectionIds  구역 ID
+     * @return array<int, int> 구역 ID => 상품 수
+     */
+    public function countExhibitionSectionProducts(array $sectionIds): array;
+
+    /**
+     * 구역 순서대로 훑어 보이는 상품 앞 N 개를 고릅니다 — 기획전 목록 카드의 대표 상품.
+     *
+     * @param  array<int, int>  $sectionIds  구역 ID (훑을 순서)
+     * @param  int  $limit  개수
+     * @return Collection 상품 컬렉션 (중복 없음)
+     */
+    public function firstListableInSections(array $sectionIds, int $limit): Collection;
 
     /**
      * 인기 상품 조회 (최근 30일 판매량 기준)
@@ -254,9 +282,10 @@ interface ProductRepositoryInterface
      * @param  Product  $product  기준 상품
      * @param  RelatedProductOrder  $order  단계 안 순서
      * @param  int  $limit  최대 개수
+     * @param  array<int, int>  $excludeIds  고르지 않을 상품 ID (관리자가 직접 지정해 이미 앞에 실린 상품)
      * @return array<int, int> 단계·순서대로 정렬된 상품 ID
      */
-    public function getRelatedProductIds(Product $product, RelatedProductOrder $order, int $limit): array;
+    public function getRelatedProductIds(Product $product, RelatedProductOrder $order, int $limit, array $excludeIds = []): array;
 
     /**
      * 신상품 조회 (최신 등록순)
@@ -312,9 +341,10 @@ interface ProductRepositoryInterface
      * @param  int  $offset  오프셋
      * @param  int  $limit  조회할 최대 항목 수
      * @param  array  $filters  추가 필터 (exclude_sold_out)
+     * @param  bool  $includeSuspended  판매중지 상품도 포함할지 (기본 false — 사용자 목록 기준. 관리자 성격의 대상 고르기만 true)
      * @return BoundedPage 페이지 결과 (총 건수 정확도 포함)
      */
-    public function searchByKeyword(string $keyword, string $orderBy = 'created_at', string $direction = 'desc', ?int $categoryId = null, int $offset = 0, int $limit = 10, array $filters = []): BoundedPage;
+    public function searchByKeyword(string $keyword, string $orderBy = 'created_at', string $direction = 'desc', ?int $categoryId = null, int $offset = 0, int $limit = 10, array $filters = [], bool $includeSuspended = false): BoundedPage;
 
     /**
      * 키워드와 일치하는 공개 상품 수를 조회합니다.
@@ -322,9 +352,10 @@ interface ProductRepositoryInterface
      * @param  string  $keyword  검색 키워드
      * @param  int|null  $categoryId  카테고리 필터 (null이면 전체)
      * @param  array  $filters  추가 필터 (exclude_sold_out)
+     * @param  bool  $includeSuspended  판매중지 상품도 셀지 (기본 false — 검색 결과와 같은 기준)
      * @return BoundedCount 일치하는 상품 수 (정확도 포함)
      */
-    public function countByKeyword(string $keyword, ?int $categoryId = null, array $filters = []): BoundedCount;
+    public function countByKeyword(string $keyword, ?int $categoryId = null, array $filters = [], bool $includeSuspended = false): BoundedCount;
 
     /**
      * 상품 재고를 옵션 재고 합계와 동기화

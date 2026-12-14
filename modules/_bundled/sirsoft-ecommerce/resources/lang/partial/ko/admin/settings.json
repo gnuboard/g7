@@ -597,6 +597,7 @@
       "search_page": "검색 결과",
       "product_page": "상품 상세페이지",
       "shop_index_page": "쇼핑몰 메인",
+      "exhibition_page": "기획전 상세",
       "meta_title": "Title",
       "meta_description": "Description",
       "available_variables": "사용 가능한 변수",
@@ -604,7 +605,8 @@
       "category_description_placeholder": "카테고리 페이지 설명",
       "search_description_placeholder": "검색 결과 페이지 설명",
       "product_description_placeholder": "상품 상세 페이지 설명",
-      "shop_index_description_placeholder": "쇼핑몰 메인 페이지 설명"
+      "shop_index_description_placeholder": "쇼핑몰 메인 페이지 설명",
+      "exhibition_description_placeholder": "기획전 상세 페이지 설명"
     },
     "seo_friendly": {
       "title": "검색엔진 친화적 페이지 설정",
@@ -615,6 +617,7 @@
       "search_result": "검색결과",
       "product_detail": "상품 상세페이지",
       "shop_index": "쇼핑몰 메인",
+      "exhibition": "기획전(목록·상세)",
       "clearing_cache": "삭제 중...",
       "clear_cache_confirm_title": "SEO 캐시 삭제",
       "clear_cache_confirm": "SEO 캐시를 모두 삭제하시겠습니까? 삭제 후 봇 재방문 시 캐시가 재생성됩니다.",
@@ -656,7 +659,11 @@
     "order_latest": "최신 등록 순",
     "cache_hours_label": "목록 유지 시간",
     "hours_unit": "시간",
-    "cache_hours_hint": "한 번 고른 목록을 이 시간 동안 그대로 보여 줍니다(무작위도 이 동안은 같은 목록). 0 이면 볼 때마다 새로 고릅니다. 저장하면 지금 골라 둔 목록은 비웁니다."
+    "cache_hours_hint": "한 번 고른 목록을 이 시간 동안 그대로 보여 줍니다(무작위도 이 동안은 같은 목록). 0 이면 볼 때마다 새로 고릅니다. 저장하면 지금 골라 둔 목록은 비웁니다.",
+    "fill_mode_label": "관련상품 채우기",
+    "fill_mode_manual_then_auto": "직접 고른 것 먼저 + 남은 칸 자동",
+    "fill_mode_manual_only": "직접 고른 것만",
+    "fill_mode_hint": "상품 폼에서 직접 고른 관련상품을 먼저 보이고 남은 칸을 어떻게 채울지 정합니다. 「직접 고른 것만」 이어도 직접 고른 상품이 하나도 없는 상품은 자동으로 채웁니다."
   },
   "notification_definitions": {
     "title": "알림 설정",

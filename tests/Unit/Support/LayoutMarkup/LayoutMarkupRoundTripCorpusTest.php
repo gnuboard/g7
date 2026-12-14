@@ -1112,6 +1112,37 @@ class LayoutMarkupRoundTripCorpusTest extends LayoutMarkupTestCase
         'templates/_bundled/sirsoft-basic/layouts/partials/shop/coupons/_grid.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/shop/coupons/_toolbar.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/shop/coupons.g7.html',
+        // 기획전·관련상품·분류 상품 순서 관리자 화면(이커머스)
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/admin_ecommerce_exhibition_form.g7.html',
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/admin_ecommerce_exhibition_list.g7.html',
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_category_index/_modal_product_order.g7.html',
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_exhibition_form/_modal_tab_delete_confirm.g7.html',
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_exhibition_form/_modal_tabs_off_confirm.g7.html',
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_exhibition_form/_partial_basic_info.g7.html',
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_exhibition_form/_partial_images.g7.html',
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_exhibition_form/_partial_sections.g7.html',
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_exhibition_form/_section_content.g7.html',
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_exhibition_form/_section_coupons.g7.html',
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_exhibition_form/_section_image.g7.html',
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_exhibition_form/_section_products.g7.html',
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_exhibition_list/_modal_categories.g7.html',
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_exhibition_list/_modal_delete_confirm.g7.html',
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_exhibition_list/_partial_datagrid.g7.html',
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_exhibition_list/_partial_filter.g7.html',
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_product_form/_partial_related_products.g7.html',
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/common/_modal_product_picker.g7.html',
+        // 기획전 사용자 화면(목록·상세·구역 조각 4개)과 쿠폰존·기획전이 함께 쓰는 쿠폰 카드 본문 조각(사용자 템플릿)
+        'templates/_bundled/sirsoft-basic/layouts/partials/shop/coupons/_card.g7.html',
+        'templates/_bundled/sirsoft-basic/layouts/partials/shop/exhibitions/_card.g7.html',
+        'templates/_bundled/sirsoft-basic/layouts/partials/shop/exhibitions/_section_content.g7.html',
+        'templates/_bundled/sirsoft-basic/layouts/partials/shop/exhibitions/_section_coupons.g7.html',
+        'templates/_bundled/sirsoft-basic/layouts/partials/shop/exhibitions/_section_image.g7.html',
+        'templates/_bundled/sirsoft-basic/layouts/partials/shop/exhibitions/_section_products.g7.html',
+        'templates/_bundled/sirsoft-basic/layouts/shop/exhibition.g7.html',
+        'templates/_bundled/sirsoft-basic/layouts/shop/exhibitions.g7.html',
+        // 기획전 목록의 일괄 노출·선택 삭제 확인 창(이커머스 관리자)
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_exhibition_list/_modal_bulk_delete_confirm.g7.html',
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_exhibition_list/_modal_bulk_visibility_confirm.g7.html',
     ];
 
     /**

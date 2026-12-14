@@ -401,5 +401,65 @@ class SeoProductCacheListenerTest extends ModuleTestCase
             ->once()->with('home');
         $this->cacheMock->shouldReceive('invalidateByLayout')
             ->once()->with('search/index');
+        // 기획전 목록 카드의 대표 상품·상세의 상품 묶음도 상품 상태를 따른다(1.4.3)
+        $this->cacheMock->shouldReceive('invalidateByLayout')
+            ->once()->with('shop/exhibitions');
+        $this->cacheMock->shouldReceive('invalidateByLayout')
+            ->once()->with('shop/exhibition');
+    }
+
+    // ─── 일괄 변경 (1.4.3) ─────────────────────────────────
+
+    /**
+     * 일괄 변경(판매중지·숨김 등) 뒤에도 목록 화면과 대상 상품 상세의 봇 캐시가 비워진다
+     *
+     * @scenario listener=seo_product, queue=sync
+     *
+     * @effects bulk_update_invalidates_list_layouts
+     *
+     * @return void 반환값 없음
+     */
+    public function test_bulk_update_invalidates_list_layouts(): void
+    {
+        $hooks = SeoProductCacheListener::getSubscribedHooks();
+        $this->assertSame('onProductBulkUpdate', $hooks['sirsoft-ecommerce.product.after_bulk_update']['method'] ?? null);
+        $this->assertTrue($hooks['sirsoft-ecommerce.product.after_bulk_update']['sync'] ?? false);
+
+        foreach (['shop/index', 'shop/category', 'home', 'search/index', 'shop/exhibitions', 'shop/exhibition'] as $layout) {
+            $this->cacheMock->shouldReceive('invalidateByLayout')->once()->with($layout);
+        }
+        $this->cacheMock->shouldReceive('invalidateByUrl')->once()->with('*/products/5');
+        $this->cacheMock->shouldReceive('invalidateByUrl')->once()->with('*/products/6');
+        $this->cacheMock->shouldReceive('invalidateByUrl')->once()->with('*/products/P-5');
+        Log::shouldReceive('debug')->zeroOrMoreTimes();
+
+        // 통합 일괄 변경 모양: (결과, 요청 데이터, 스냅샷)
+        $this->listener->onProductBulkUpdate(
+            ['products_updated' => 2, 'options_updated' => 0],
+            ['ids' => [5, 6], 'bulk_changes' => ['sales_status' => 'suspended']],
+            [5 => ['id' => 5, 'product_code' => 'P-5'], 6 => ['id' => 6]],
+        );
+
+        $this->addToAssertionCount(1);
+    }
+
+    /**
+     * 단일 필드 일괄 변경 모양 (ID 목록, 건수, 스냅샷) 에서도 대상 상세가 비워진다
+     *
+     * @scenario listener=seo_product, queue=sync
+     *
+     * @effects bulk_update_invalidates_list_layouts
+     *
+     * @return void 반환값 없음
+     */
+    public function test_bulk_status_update_shape_invalidates_details(): void
+    {
+        $this->cacheMock->shouldReceive('invalidateByLayout')->times(6);
+        $this->cacheMock->shouldReceive('invalidateByUrl')->once()->with('*/products/9');
+        Log::shouldReceive('debug')->zeroOrMoreTimes();
+
+        $this->listener->onProductBulkUpdate([9], 1, []);
+
+        $this->addToAssertionCount(1);
     }
 }

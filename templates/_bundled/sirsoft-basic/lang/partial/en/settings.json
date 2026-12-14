@@ -78,6 +78,10 @@
           "label": "Coupon Zone",
           "hint": "Coupons members can get (shown only when the shop module is on)"
         },
+        "exhibitions": {
+          "label": "Exhibitions",
+          "hint": "Goes to the list of exhibitions (shown only when the shop module is on). To link a single exhibition, add a link item with that exhibition's address."
+        },
         "new": {
           "label": "New Posts",
           "hint": "Links to the screen that gathers new posts and comments from every board. Hidden when the board module is off."

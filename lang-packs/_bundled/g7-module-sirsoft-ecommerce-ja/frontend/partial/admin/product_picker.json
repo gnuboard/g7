@@ -1,0 +1,40 @@
+{
+  "title": "商品検索",
+  "filter": {
+    "category": "カテゴリ",
+    "category_all": "すべてのカテゴリ",
+    "brand": "ブランド",
+    "brand_all": "すべてのブランド",
+    "sales_status": "販売ステータス",
+    "sales_status_all": "すべての販売ステータス"
+  },
+  "search": {
+    "field_all": "すべて",
+    "field_name": "商品名",
+    "field_product_code": "商品コード",
+    "field_sku": "SKU",
+    "field_barcode": "バーコード",
+    "keyword": "検索キーワード",
+    "keyword_placeholder": "検索キーワードを入力してください",
+    "reset": "初期化"
+  },
+  "result_count": "検索結果 {{count}}件",
+  "select_page": "このページをすべて選択",
+  "select_row": "{{name}}を選択",
+  "columns": {
+    "select": "選択",
+    "product": "商品",
+    "product_code": "商品コード",
+    "price": "販売価格",
+    "sales_status": "販売ステータス"
+  },
+  "already_added": "追加済み",
+  "self_product": "この商品",
+  "hidden_from_users": "ユーザーには表示されません",
+  "empty": "検索結果がありません。",
+  "load_failed": "商品一覧を読み込めませんでした。",
+  "retry": "再試行",
+  "forbidden": "商品を閲覧する権限がありません。",
+  "selected_summary": "選択 {{count}}件 · ページを移動しても選択は保持されます · 追加可能数 {{remaining}}件",
+  "add_selected": "選択を追加"
+}

@@ -1,0 +1,60 @@
+# 시나리오 매니페스트 — 관련상품 직접 지정
+# 참조: docs/testing-guide.md "기능 단위 시나리오 매트릭스"
+
+feature: product_manual_relations
+
+description: >-
+  관리자가 상품 수정 화면에서 관련상품을 직접 고르고(최대 20개, 배열 순서가 진열 순서) 줄마다 「서로 연결」을 고른다.
+  체크하면 상대 상품 끝에도 이 상품이 붙고(상대가 이미 20개면 건너뛰고 안내), 체크를 풀거나 줄을 빼면 그렇게 붙은 상대 줄만
+  지운다. 상품을 지우면 양쪽 줄이 정리된다. 공개 관련상품은 직접 고른 것(목록 대상만)을 먼저 싣고, 환경설정
+  product_display.related_fill_mode 가 manual_only 가 아니면(또는 고른 것이 없으면) 남은 칸을 자동 산정으로 채운다.
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Admin/ProductManualRelationTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Public/PublicProductRelatedManualTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Requests/StoreEcommerceSettingsRequestProductDisplayTest.php
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/ecommerceSettingsProductDisplayFill.test.tsx
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/productFormRelatedProducts.test.tsx
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/productPickerModal.test.tsx
+
+coverage_strategy: pairwise
+
+axes:
+  case:
+    - save_order          # 보낸 순서대로 저장·응답
+    - validation          # 21개·자기 자신·중복 422
+    - mutual              # 서로 연결 생성·해제·줄 빼기
+    - mutual_limit        # 상대 20개면 건너뛰고 안내
+    - key_absent          # 키 없는 수정은 불변
+    - delete              # 상품 삭제 시 양방향 정리
+    - admin_show          # 관리자 상세 응답
+    - manual_then_auto    # 공개: 수동 먼저 + 자동 채움
+    - manual_only         # 공개: 수동만, 없으면 자동
+    - unlisted_manual     # 공개: 판매중지·숨김 수동 제외
+    - cache_key           # 공개: 유지 시간 중에도 지정 변경 즉시 반영
+    - fill_mode_validation
+    - fill_mode_default
+    - fill_mode_setting_ui    # 환경설정 「관련상품 채우기」 select
+    - admin_related_section   # 상품 폼 관련상품 구획(추가·이동·서로 연결·빼기)
+    - product_picker_modal    # 공용 상품 찾기 창(검색·쪽 넘김 선택 유지·한도·추가 사건)
+
+exclusions:
+  - { case: save_order, reason: "제외 없음 — 단일 축" }
+
+effects:
+  - manual_relations_saved_in_order      # 표 ecommerce_product_relations 의 순서와 응답 순서
+  - manual_relations_validated           # 상한·자기 자신·중복 거부
+  - manual_relations_mutual_sync         # 상대 줄 생성·해제
+  - manual_relations_cleaned_on_delete   # 상품 삭제 시 양방향 정리
+  - related_manual_first                 # 공개 관련상품의 수동 우선·중복 없음
+  - related_fill_mode_applied            # manual_only 와 비었을 때 자동
+  - related_fill_mode_validated          # 설정 허용값·기본값
+  - related_fill_mode_setting_rendered  # 설정 화면의 채우기 방식 선택과 저장 값
+  - related_products_section_edited  # 관련상품 구획 편집이 폼 related_products 로 모임
+  - product_picker_selection_added  # 상품 찾기 창 선택이 대상 목록 끝에 붙음
+
+validation:
+  audit_rule: test-scenario-reverse-mapping
+  note: |
+    관리자 화면(상품 폼 관련상품 구획·상품 찾기 창)은 레이아웃 시험(productFormRelatedProducts.test.tsx·productPickerModal.test.tsx)과
+    브라우저 실측이 덮는다.

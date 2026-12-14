@@ -336,9 +336,9 @@ null 아님으로 가정하지 마세요 — 작성자 표시는 `ProductReview:
 <!-- @generated:extension-points-summary START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 확장점 | 수 | 상세 |
 |---|---|---|
-| 발행 훅 | 670개 | [발행 훅](docs/extension-points.md#발행-훅) |
-| 구독 훅 | 248개 | [구독 훅](docs/extension-points.md#구독-훅) |
-| 훅 리스너 | 59개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
+| 발행 훅 | 716개 | [발행 훅](docs/extension-points.md#발행-훅) |
+| 구독 훅 | 260개 | [구독 훅](docs/extension-points.md#구독-훅) |
+| 훅 리스너 | 61개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
 | 레이아웃 확장 | 16개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
 | 미들웨어 | 3개 | [미들웨어](docs/extension-points.md#미들웨어) |
 | 브로드캐스트 채널 | 0개 | [브로드캐스트 채널](docs/extension-points.md#브로드캐스트-채널) |
@@ -481,10 +481,10 @@ CRUD 를 바꾸고 싶으면 이 4종 중 하나를 잡으면 되고, 이 모듈
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 851개 | `modules/_bundled/sirsoft-ecommerce/tests` |
-| Vitest | 329개 | `vitest.config.ts` |
-| Playwright | 87개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 560개 | `tests/scenarios` |
+| PHPUnit | 867개 | `modules/_bundled/sirsoft-ecommerce/tests` |
+| Vitest | 335개 | `vitest.config.ts` |
+| Playwright | 88개 | `tests/Playwright` |
+| 시나리오 매니페스트 | 565개 | `tests/scenarios` |
 
 기저 TestCase: `tests/ModuleTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

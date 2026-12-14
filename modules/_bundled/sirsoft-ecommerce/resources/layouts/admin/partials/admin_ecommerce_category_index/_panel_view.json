@@ -836,6 +836,79 @@
                             "text": "$t:sirsoft-ecommerce.common.edit"
                         },
                         {
+                            "id": "product_order_button",
+                            "type": "basic",
+                            "name": "Button",
+                            "if": "{{_global.selectedCategory?.abilities?.can_update === true}}",
+                            "actions": [
+                                {
+                                    "comment": "상품 순서 창 열기 — 지금 저장된 순서를 받아 작업본과 원본(id 나열)을 함께 담고 연다. 원본은 [저장] 잠금(바뀐 것 없음) 판정에 쓴다",
+                                    "type": "click",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "productOrderLoading": true,
+                                                "productOrderError": null,
+                                                "productOrderCategory": {
+                                                    "id": "{{_global.selectedCategoryId}}",
+                                                    "name": "{{$localized(_global.selectedCategory?.name)}}"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "handler": "apiCall",
+                                            "target": "/api/modules/sirsoft-ecommerce/admin/categories/{{_global.selectedCategoryId}}/product-order",
+                                            "auth_required": true,
+                                            "params": {
+                                                "method": "GET"
+                                            },
+                                            "onSuccess": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "productOrderLoading": false,
+                                                        "productOrderSaving": false,
+                                                        "productOrderItems": "{{(response?.data ?? []).map(p => ({ product_id: p.product_id, product_code: p.product_code, name: p.name, thumbnail_url: p.thumbnail_url ?? null, sales_status: p.sales_status, sales_status_label: p.sales_status_label, display_status: p.display_status, is_listable: p.is_listable !== false }))}}",
+                                                        "productOrderOriginal": "{{(response?.data ?? []).map(p => p.product_id)}}"
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "openModal",
+                                                    "target": "category_product_order_modal"
+                                                }
+                                            ],
+                                            "onError": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "productOrderLoading": false
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "toast",
+                                                    "params": {
+                                                        "type": "error",
+                                                        "message": "{{error.message}}"
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "className": "ecommerce:flex-1 ecommerce:px-4 ecommerce:py-2 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce-text-body ecommerce:rounded-lg ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:transition-colors ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed",
+                                "disabled": "{{_global.productOrderLoading === true}}"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.category.product_order.open"
+                        },
+                        {
                             "type": "basic",
                             "name": "Button",
                             "actions": [

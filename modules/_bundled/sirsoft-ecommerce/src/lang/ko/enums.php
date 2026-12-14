@@ -504,4 +504,23 @@ return [
         'products' => '상품내역',
         'mileage' => '마일리지 내역',
     ],
+    'related_fill_mode' => [
+        'manual_then_auto' => '직접 고른 것 먼저 + 남은 칸 자동',
+        'manual_only' => '직접 고른 것만',
+    ],
+    'exhibition_status' => [
+        'scheduled' => '예정',
+        'ongoing' => '진행 중',
+        'ended' => '종료',
+    ],
+    'exhibition_after_end' => [
+        'show_ended' => '「종료」 표시로 남김',
+        'hide' => '숨김',
+    ],
+    'exhibition_section_type' => [
+        'content' => '본문',
+        'image' => '이미지',
+        'products' => '상품 묶음',
+        'coupons' => '쿠폰',
+    ],
 ];

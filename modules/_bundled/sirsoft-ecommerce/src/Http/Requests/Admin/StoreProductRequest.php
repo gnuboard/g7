@@ -181,6 +181,11 @@ class StoreProductRequest extends FormRequest
             'label_assignments.*.start_date' => ['nullable', 'date'],
             'label_assignments.*.end_date' => ['nullable', 'date', 'after_or_equal:label_assignments.*.start_date'],
 
+            // 관련상품 직접 지정 — 배열 순서가 진열 순서, 상품당 최대 20개
+            'related_products' => ['sometimes', 'array', 'max:20'],
+            'related_products.*.product_id' => ['required', 'integer', 'distinct', Rule::exists(Product::class, 'id')->whereNull('deleted_at')],
+            'related_products.*.is_mutual' => ['nullable', 'boolean'],
+
             // 구매 제한
             'min_purchase_qty' => ['nullable', 'integer', 'min:1'],
             'max_purchase_qty' => ['nullable', 'integer', 'min:0'],
@@ -258,6 +263,11 @@ class StoreProductRequest extends FormRequest
             'label_assignments.*.label_id.required' => __('sirsoft-ecommerce::validation.product.label_assignments.label_id.required'),
             'label_assignments.*.label_id.exists' => __('sirsoft-ecommerce::validation.product.label_assignments.label_id.exists'),
             'label_assignments.*.end_date.after_or_equal' => __('sirsoft-ecommerce::validation.product.label_assignments.end_date.after_or_equal'),
+            'related_products.max' => __('sirsoft-ecommerce::validation.product.related_products.max'),
+            'related_products.*.product_id.required' => __('sirsoft-ecommerce::validation.product.related_products.product_id.required'),
+            'related_products.*.product_id.distinct' => __('sirsoft-ecommerce::validation.product.related_products.product_id.distinct'),
+            'related_products.*.product_id.exists' => __('sirsoft-ecommerce::validation.product.related_products.product_id.exists'),
+            'related_products.*.product_id.not_in' => __('sirsoft-ecommerce::validation.product.related_products.product_id.not_self'),
 
             // 배송정책
             'shipping_policy_id.exists' => __('sirsoft-ecommerce::validation.product.shipping_policy_id.exists'),

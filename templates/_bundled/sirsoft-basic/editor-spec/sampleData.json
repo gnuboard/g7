@@ -452,6 +452,782 @@
         "next_page_url": null
       }
     },
+    "exhibitionCategories": {
+      "data": [
+        {
+          "id": 1,
+          "name": {
+            "ko": "세일",
+            "en": "Sale"
+          },
+          "name_localized": "세일",
+          "sort_order": 1,
+          "is_active": true,
+          "exhibitions_count": 2
+        },
+        {
+          "id": 2,
+          "name": {
+            "ko": "신상",
+            "en": "New"
+          },
+          "name_localized": "신상",
+          "sort_order": 2,
+          "is_active": true,
+          "exhibitions_count": 1
+        }
+      ]
+    },
+    "exhibitions": {
+      "data": {
+        "data": [
+          {
+            "id": 11,
+            "slug": "winter-sale",
+            "title": "12월 윈터 세일",
+            "subtitle": "최대 30% 할인에 쿠폰팩까지",
+            "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+            "starts_at": "2026-12-01T00:00:00+09:00",
+            "ends_at": "2026-12-31T23:59:59+09:00",
+            "starts_on": "2026-12-01",
+            "ends_on": "2026-12-31",
+            "status": "ongoing",
+            "status_label": "진행 중",
+            "is_ended": false,
+            "view_count": 42387,
+            "preview_products": [
+              {
+                "id": 101,
+                "product_code": "TS-1001",
+                "name": "베이직 오버핏 코튼 티셔츠",
+                "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+                "selling_price": 23200,
+                "selling_price_formatted": "23,200원"
+              },
+              {
+                "id": 102,
+                "product_code": "PT-2042",
+                "name": "데일리 와이드 슬랙스",
+                "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+                "selling_price": 39000,
+                "selling_price_formatted": "39,000원"
+              },
+              {
+                "id": 103,
+                "product_code": "OW-3310",
+                "name": "구스다운 경량 패딩 점퍼",
+                "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+                "selling_price": 132300,
+                "selling_price_formatted": "132,300원"
+              }
+            ]
+          },
+          {
+            "id": 12,
+            "slug": "holiday-gift",
+            "title": "홀리데이 선물 모음",
+            "subtitle": "소중한 사람에게 전할 선물",
+            "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+            "starts_at": "2026-12-10T00:00:00+09:00",
+            "ends_at": null,
+            "starts_on": "2026-12-10",
+            "ends_on": null,
+            "status": "ongoing",
+            "status_label": "진행 중",
+            "is_ended": false,
+            "view_count": 1820,
+            "preview_products": [
+              {
+                "id": 101,
+                "product_code": "TS-1001",
+                "name": "베이직 오버핏 코튼 티셔츠",
+                "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+                "selling_price": 23200,
+                "selling_price_formatted": "23,200원"
+              },
+              {
+                "id": 102,
+                "product_code": "PT-2042",
+                "name": "데일리 와이드 슬랙스",
+                "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+                "selling_price": 39000,
+                "selling_price_formatted": "39,000원"
+              }
+            ]
+          },
+          {
+            "id": 9,
+            "slug": "autumn-clearance",
+            "title": "가을 정리 세일",
+            "subtitle": "",
+            "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+            "starts_at": "2026-10-01T00:00:00+09:00",
+            "ends_at": "2026-11-15T23:59:59+09:00",
+            "starts_on": "2026-10-01",
+            "ends_on": "2026-11-15",
+            "status": "ended",
+            "status_label": "종료",
+            "is_ended": true,
+            "view_count": 9031,
+            "preview_products": []
+          }
+        ],
+        "pagination": {
+          "current_page": 1,
+          "last_page": 1,
+          "per_page": 12,
+          "total": 3
+        }
+      }
+    },
+    "exhibition": {
+      "data": {
+        "id": 11,
+        "slug": "winter-sale",
+        "title": "12월 윈터 세일",
+        "subtitle": "최대 30% 할인에 쿠폰팩까지",
+        "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+        "starts_at": "2026-12-01T00:00:00+09:00",
+        "ends_at": "2026-12-31T23:59:59+09:00",
+        "starts_on": "2026-12-01",
+        "ends_on": "2026-12-31",
+        "status": "ongoing",
+        "status_label": "진행 중",
+        "is_ended": false,
+        "view_count": 42387,
+        "banner_pc_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+        "banner_mobile_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+        "stylesheet_url": null,
+        "tabs": [],
+        "active_tab_id": null,
+        "sections": [
+          {
+            "id": 101,
+            "type": "content",
+            "html": "<h2>겨울 코트를 고르는 법</h2><p>따뜻함과 실루엣을 함께 보세요.</p>",
+            "scope_class": "gxs-sample01"
+          },
+          {
+            "id": 102,
+            "type": "coupons",
+            "coupons": [
+              {
+                "id": 41,
+                "coupon_id": 41,
+                "localized_name": "주말 5% 할인",
+                "localized_description": "",
+                "target_type": "product_amount",
+                "target_type_short_label": "상품",
+                "target_scope": "all",
+                "discount_type": "rate",
+                "discount_value": 5,
+                "discount_max_amount": 5000,
+                "min_order_amount": 0,
+                "min_order_amount_formatted": "0원",
+                "benefit_formatted": "5% 할인",
+                "multi_currency_benefit_formatted": {},
+                "multi_currency_discount_value": null,
+                "multi_currency_min_order_amount": null,
+                "multi_currency_discount_max_amount": null,
+                "is_combinable": true,
+                "valid_type": "period",
+                "valid_days": null,
+                "valid_to": "2026-12-31T14:59:59+00:00",
+                "valid_period_formatted": "~ 2026-12-31",
+                "remaining_quantity": 120
+              },
+              {
+                "id": 42,
+                "coupon_id": 42,
+                "localized_name": "배송비 쿠폰",
+                "localized_description": "",
+                "target_type": "shipping_fee",
+                "target_type_short_label": "배송비",
+                "target_scope": "all",
+                "discount_type": "fixed",
+                "discount_value": 3000,
+                "discount_max_amount": null,
+                "min_order_amount": 30000,
+                "min_order_amount_formatted": "30,000원",
+                "benefit_formatted": "3,000원 할인",
+                "multi_currency_benefit_formatted": {},
+                "multi_currency_discount_value": null,
+                "multi_currency_min_order_amount": null,
+                "multi_currency_discount_max_amount": null,
+                "is_combinable": false,
+                "valid_type": "days_from_issue",
+                "valid_days": 14,
+                "valid_to": null,
+                "valid_period_formatted": "발급일로부터 14일",
+                "remaining_quantity": null
+              }
+            ]
+          },
+          {
+            "id": 103,
+            "type": "products",
+            "title": "BEST",
+            "initial_count": 4,
+            "products_count": 6,
+            "has_more": true,
+            "products": [
+              {
+                "id": 101,
+                "name": "베이직 오버핏 코튼 티셔츠",
+                "name_localized": "베이직 오버핏 코튼 티셔츠",
+                "product_code": "TS-1001",
+                "sku": "TS-1001",
+                "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+                "list_price": 29000,
+                "list_price_formatted": "29,000원",
+                "selling_price": 23200,
+                "selling_price_formatted": "23,200원",
+                "discount_rate": 20,
+                "multi_currency_list_price": {
+                  "KRW": {
+                    "price": 29000,
+                    "formatted": "29,000원",
+                    "is_default": true,
+                    "editable": true
+                  },
+                  "USD": {
+                    "price": 22.31,
+                    "formatted": "$22.31",
+                    "is_default": false,
+                    "editable": false,
+                    "exchange_rate": 1300
+                  }
+                },
+                "multi_currency_selling_price": {
+                  "KRW": {
+                    "price": 23200,
+                    "formatted": "23,200원",
+                    "is_default": true,
+                    "editable": true
+                  },
+                  "USD": {
+                    "price": 17.85,
+                    "formatted": "$17.85",
+                    "is_default": false,
+                    "editable": false,
+                    "exchange_rate": 1300
+                  }
+                },
+                "stock_quantity": 320,
+                "safe_stock_quantity": 10,
+                "is_below_safe_stock": false,
+                "option_stock_sum": 320,
+                "sales_status": "on_sale",
+                "sales_status_label": "판매중",
+                "sales_status_variant": "success",
+                "display_status": "visible",
+                "display_status_label": "노출",
+                "display_status_variant": "success",
+                "categories": [
+                  {
+                    "id": 11,
+                    "name": "의류",
+                    "is_primary": true
+                  }
+                ],
+                "primary_category": "의류",
+                "brand_name": "코지홈",
+                "shipping_policy_id": 1,
+                "shipping_policy_name": "기본 배송정책",
+                "min_purchase_qty": 1,
+                "max_purchase_qty": 0,
+                "has_options": true,
+                "options_count": 6,
+                "options": [],
+                "labels": [
+                  {
+                    "name": "BEST",
+                    "color": "#ef4444"
+                  },
+                  {
+                    "name": "한정특가",
+                    "color": "#f59e0b"
+                  }
+                ],
+                "review_count": 128,
+                "rating_avg": 4.7,
+                "created_at": "2026-05-20 14:30:00",
+                "updated_at": "2026-05-28 09:15:00",
+                "is_owner": false,
+                "abilities": {
+                  "can_update": false,
+                  "can_delete": false
+                },
+                "is_wishlisted": false,
+                "has_additional_options": false
+              },
+              {
+                "id": 102,
+                "name": "데일리 와이드 슬랙스",
+                "name_localized": "데일리 와이드 슬랙스",
+                "product_code": "PT-2042",
+                "sku": "PT-2042",
+                "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+                "list_price": 39000,
+                "list_price_formatted": "39,000원",
+                "selling_price": 39000,
+                "selling_price_formatted": "39,000원",
+                "discount_rate": 0,
+                "multi_currency_list_price": {
+                  "KRW": {
+                    "price": 39000,
+                    "formatted": "39,000원",
+                    "is_default": true,
+                    "editable": true
+                  },
+                  "USD": {
+                    "price": 30,
+                    "formatted": "$30.00",
+                    "is_default": false,
+                    "editable": false,
+                    "exchange_rate": 1300
+                  }
+                },
+                "multi_currency_selling_price": {
+                  "KRW": {
+                    "price": 39000,
+                    "formatted": "39,000원",
+                    "is_default": true,
+                    "editable": true
+                  },
+                  "USD": {
+                    "price": 30,
+                    "formatted": "$30.00",
+                    "is_default": false,
+                    "editable": false,
+                    "exchange_rate": 1300
+                  }
+                },
+                "stock_quantity": 85,
+                "safe_stock_quantity": 10,
+                "is_below_safe_stock": false,
+                "option_stock_sum": 85,
+                "sales_status": "on_sale",
+                "sales_status_label": "판매중",
+                "sales_status_variant": "success",
+                "display_status": "visible",
+                "display_status_label": "노출",
+                "display_status_variant": "success",
+                "categories": [
+                  {
+                    "id": 11,
+                    "name": "의류",
+                    "is_primary": true
+                  }
+                ],
+                "primary_category": "의류",
+                "brand_name": "어반핏",
+                "shipping_policy_id": 1,
+                "shipping_policy_name": "기본 배송정책",
+                "min_purchase_qty": 1,
+                "max_purchase_qty": 0,
+                "has_options": false,
+                "options_count": 0,
+                "options": [],
+                "labels": [
+                  {
+                    "name": "NEW",
+                    "color": "#3b82f6"
+                  }
+                ],
+                "review_count": 42,
+                "rating_avg": 4.3,
+                "created_at": "2026-05-20 14:30:00",
+                "updated_at": "2026-05-28 09:15:00",
+                "is_owner": false,
+                "abilities": {
+                  "can_update": false,
+                  "can_delete": false
+                },
+                "is_wishlisted": false,
+                "has_additional_options": false
+              },
+              {
+                "id": 103,
+                "name": "구스다운 경량 패딩 점퍼",
+                "name_localized": "구스다운 경량 패딩 점퍼",
+                "product_code": "OW-3310",
+                "sku": "OW-3310",
+                "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+                "list_price": 189000,
+                "list_price_formatted": "189,000원",
+                "selling_price": 132300,
+                "selling_price_formatted": "132,300원",
+                "discount_rate": 30,
+                "multi_currency_list_price": {
+                  "KRW": {
+                    "price": 189000,
+                    "formatted": "189,000원",
+                    "is_default": true,
+                    "editable": true
+                  },
+                  "USD": {
+                    "price": 145.38,
+                    "formatted": "$145.38",
+                    "is_default": false,
+                    "editable": false,
+                    "exchange_rate": 1300
+                  }
+                },
+                "multi_currency_selling_price": {
+                  "KRW": {
+                    "price": 132300,
+                    "formatted": "132,300원",
+                    "is_default": true,
+                    "editable": true
+                  },
+                  "USD": {
+                    "price": 101.77,
+                    "formatted": "$101.77",
+                    "is_default": false,
+                    "editable": false,
+                    "exchange_rate": 1300
+                  }
+                },
+                "stock_quantity": 0,
+                "safe_stock_quantity": 10,
+                "is_below_safe_stock": true,
+                "option_stock_sum": 0,
+                "sales_status": "sold_out",
+                "sales_status_label": "품절",
+                "sales_status_variant": "danger",
+                "display_status": "visible",
+                "display_status_label": "노출",
+                "display_status_variant": "success",
+                "categories": [
+                  {
+                    "id": 11,
+                    "name": "의류",
+                    "is_primary": true
+                  }
+                ],
+                "primary_category": "의류",
+                "brand_name": "노스벨리",
+                "shipping_policy_id": 1,
+                "shipping_policy_name": "기본 배송정책",
+                "min_purchase_qty": 1,
+                "max_purchase_qty": 0,
+                "has_options": true,
+                "options_count": 9,
+                "options": [],
+                "labels": [
+                  {
+                    "name": "BEST",
+                    "color": "#ef4444"
+                  }
+                ],
+                "review_count": 271,
+                "rating_avg": 4.9,
+                "created_at": "2026-05-20 14:30:00",
+                "updated_at": "2026-05-28 09:15:00",
+                "is_owner": false,
+                "abilities": {
+                  "can_update": false,
+                  "can_delete": false
+                },
+                "is_wishlisted": false,
+                "has_additional_options": false
+              },
+              {
+                "id": 104,
+                "name": "캔버스 백팩 20L",
+                "name_localized": "캔버스 백팩 20L",
+                "product_code": "BG-5521",
+                "sku": "BG-5521",
+                "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+                "list_price": 59000,
+                "list_price_formatted": "59,000원",
+                "selling_price": 53100,
+                "selling_price_formatted": "53,100원",
+                "discount_rate": 10,
+                "multi_currency_list_price": {
+                  "KRW": {
+                    "price": 59000,
+                    "formatted": "59,000원",
+                    "is_default": true,
+                    "editable": true
+                  },
+                  "USD": {
+                    "price": 45.38,
+                    "formatted": "$45.38",
+                    "is_default": false,
+                    "editable": false,
+                    "exchange_rate": 1300
+                  }
+                },
+                "multi_currency_selling_price": {
+                  "KRW": {
+                    "price": 53100,
+                    "formatted": "53,100원",
+                    "is_default": true,
+                    "editable": true
+                  },
+                  "USD": {
+                    "price": 40.85,
+                    "formatted": "$40.85",
+                    "is_default": false,
+                    "editable": false,
+                    "exchange_rate": 1300
+                  }
+                },
+                "stock_quantity": 47,
+                "safe_stock_quantity": 10,
+                "is_below_safe_stock": false,
+                "option_stock_sum": 47,
+                "sales_status": "on_sale",
+                "sales_status_label": "판매중",
+                "sales_status_variant": "success",
+                "display_status": "visible",
+                "display_status_label": "노출",
+                "display_status_variant": "success",
+                "categories": [
+                  {
+                    "id": 11,
+                    "name": "의류",
+                    "is_primary": true
+                  }
+                ],
+                "primary_category": "의류",
+                "brand_name": "트립기어",
+                "shipping_policy_id": 1,
+                "shipping_policy_name": "기본 배송정책",
+                "min_purchase_qty": 1,
+                "max_purchase_qty": 0,
+                "has_options": false,
+                "options_count": 0,
+                "options": [],
+                "labels": [],
+                "review_count": 18,
+                "rating_avg": 4.1,
+                "created_at": "2026-05-20 14:30:00",
+                "updated_at": "2026-05-28 09:15:00",
+                "is_owner": false,
+                "abilities": {
+                  "can_update": false,
+                  "can_delete": false
+                },
+                "is_wishlisted": false,
+                "has_additional_options": false
+              }
+            ]
+          },
+          {
+            "id": 104,
+            "type": "image",
+            "image_pc_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+            "image_mobile_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+            "link_url": null,
+            "link_new_window": false
+          },
+          {
+            "id": 105,
+            "type": "products",
+            "title": "아우터",
+            "initial_count": 10,
+            "products_count": 2,
+            "has_more": false,
+            "products": [
+              {
+                "id": 101,
+                "name": "베이직 오버핏 코튼 티셔츠",
+                "name_localized": "베이직 오버핏 코튼 티셔츠",
+                "product_code": "TS-1001",
+                "sku": "TS-1001",
+                "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+                "list_price": 29000,
+                "list_price_formatted": "29,000원",
+                "selling_price": 23200,
+                "selling_price_formatted": "23,200원",
+                "discount_rate": 20,
+                "multi_currency_list_price": {
+                  "KRW": {
+                    "price": 29000,
+                    "formatted": "29,000원",
+                    "is_default": true,
+                    "editable": true
+                  },
+                  "USD": {
+                    "price": 22.31,
+                    "formatted": "$22.31",
+                    "is_default": false,
+                    "editable": false,
+                    "exchange_rate": 1300
+                  }
+                },
+                "multi_currency_selling_price": {
+                  "KRW": {
+                    "price": 23200,
+                    "formatted": "23,200원",
+                    "is_default": true,
+                    "editable": true
+                  },
+                  "USD": {
+                    "price": 17.85,
+                    "formatted": "$17.85",
+                    "is_default": false,
+                    "editable": false,
+                    "exchange_rate": 1300
+                  }
+                },
+                "stock_quantity": 320,
+                "safe_stock_quantity": 10,
+                "is_below_safe_stock": false,
+                "option_stock_sum": 320,
+                "sales_status": "on_sale",
+                "sales_status_label": "판매중",
+                "sales_status_variant": "success",
+                "display_status": "visible",
+                "display_status_label": "노출",
+                "display_status_variant": "success",
+                "categories": [
+                  {
+                    "id": 11,
+                    "name": "의류",
+                    "is_primary": true
+                  }
+                ],
+                "primary_category": "의류",
+                "brand_name": "코지홈",
+                "shipping_policy_id": 1,
+                "shipping_policy_name": "기본 배송정책",
+                "min_purchase_qty": 1,
+                "max_purchase_qty": 0,
+                "has_options": true,
+                "options_count": 6,
+                "options": [],
+                "labels": [
+                  {
+                    "name": "BEST",
+                    "color": "#ef4444"
+                  },
+                  {
+                    "name": "한정특가",
+                    "color": "#f59e0b"
+                  }
+                ],
+                "review_count": 128,
+                "rating_avg": 4.7,
+                "created_at": "2026-05-20 14:30:00",
+                "updated_at": "2026-05-28 09:15:00",
+                "is_owner": false,
+                "abilities": {
+                  "can_update": false,
+                  "can_delete": false
+                },
+                "is_wishlisted": false,
+                "has_additional_options": false
+              },
+              {
+                "id": 102,
+                "name": "데일리 와이드 슬랙스",
+                "name_localized": "데일리 와이드 슬랙스",
+                "product_code": "PT-2042",
+                "sku": "PT-2042",
+                "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+                "list_price": 39000,
+                "list_price_formatted": "39,000원",
+                "selling_price": 39000,
+                "selling_price_formatted": "39,000원",
+                "discount_rate": 0,
+                "multi_currency_list_price": {
+                  "KRW": {
+                    "price": 39000,
+                    "formatted": "39,000원",
+                    "is_default": true,
+                    "editable": true
+                  },
+                  "USD": {
+                    "price": 30,
+                    "formatted": "$30.00",
+                    "is_default": false,
+                    "editable": false,
+                    "exchange_rate": 1300
+                  }
+                },
+                "multi_currency_selling_price": {
+                  "KRW": {
+                    "price": 39000,
+                    "formatted": "39,000원",
+                    "is_default": true,
+                    "editable": true
+                  },
+                  "USD": {
+                    "price": 30,
+                    "formatted": "$30.00",
+                    "is_default": false,
+                    "editable": false,
+                    "exchange_rate": 1300
+                  }
+                },
+                "stock_quantity": 85,
+                "safe_stock_quantity": 10,
+                "is_below_safe_stock": false,
+                "option_stock_sum": 85,
+                "sales_status": "on_sale",
+                "sales_status_label": "판매중",
+                "sales_status_variant": "success",
+                "display_status": "visible",
+                "display_status_label": "노출",
+                "display_status_variant": "success",
+                "categories": [
+                  {
+                    "id": 11,
+                    "name": "의류",
+                    "is_primary": true
+                  }
+                ],
+                "primary_category": "의류",
+                "brand_name": "어반핏",
+                "shipping_policy_id": 1,
+                "shipping_policy_name": "기본 배송정책",
+                "min_purchase_qty": 1,
+                "max_purchase_qty": 0,
+                "has_options": false,
+                "options_count": 0,
+                "options": [],
+                "labels": [
+                  {
+                    "name": "NEW",
+                    "color": "#3b82f6"
+                  }
+                ],
+                "review_count": 42,
+                "rating_avg": 4.3,
+                "created_at": "2026-05-20 14:30:00",
+                "updated_at": "2026-05-28 09:15:00",
+                "is_owner": false,
+                "abilities": {
+                  "can_update": false,
+                  "can_delete": false
+                },
+                "is_wishlisted": false,
+                "has_additional_options": false
+              }
+            ]
+          }
+        ],
+        "tab_sections": [],
+        "nav": {
+          "show": true,
+          "before_index": 2,
+          "items": [
+            {
+              "section_id": 103,
+              "title": "BEST"
+            },
+            {
+              "section_id": 105,
+              "title": "아우터"
+            }
+          ]
+        }
+      }
+    },
     "user_coupons": {
       "data": {
         "coupons": {

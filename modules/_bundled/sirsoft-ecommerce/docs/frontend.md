@@ -11,11 +11,11 @@
 `gap` 을 쓰는 flex 줄 안에서 자식이 모두 `if` 로 숨을 수 있는 묶음 칸은 자식 조건의 합(OR)을 자기 `if` 로도 건다. 묶음 칸만 남으면 0×0 이어도 `gap` 은 한 번 더 붙는다 — 클레임 상세 일괄 바(`claim_item_bulk_bar`)의 상태 셀렉트·안내 묶음이 처음 화면에서 「선택 0건」 뒤 간격을 12→24px 로 벌렸고, 세로 배치 줄에서는 빈 칸 아래로 같은 만큼 늘어난다. 축 전체가 없는 유형이면(취소 탭의 「추가 조건」 필터 줄처럼) 묶음이 아니라 줄째로 뺀다. 렌더 회귀는 바의 직계 자식 중 내용 없는 칸이 없는지로 잰다(`flex-1` 여백 칸은 의도된 빈 칸이라 뺀다).
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 256개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 276개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
-| `admin` | 256개 |
+| `admin` | 276개 |
 
 | 레이아웃 | 그룹 | 종류 | extends |
 |---|---|---|---|
@@ -26,6 +26,8 @@
 | `admin_ecommerce_claim_list` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_deposit_index` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_excel_download_index` | `admin` | 화면 | `_admin_base` |
+| `admin_ecommerce_exhibition_form` | `admin` | 화면 | `_admin_base` |
+| `admin_ecommerce_exhibition_list` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_export_index` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_inquiry_index` | `admin` | 화면 | `_admin_base` |
 | `admin_ecommerce_mileage_transaction_index` | `admin` | 화면 | `_admin_base` |
@@ -57,6 +59,7 @@
 | `_modal_delete_confirm` | `admin` | partial | - |
 | `_modal_editing_confirm` | `admin` | partial | - |
 | `_modal_image_preview` | `admin` | partial | - |
+| `_modal_product_order` | `admin` | partial | - |
 | `_panel_category_list` | `admin` | partial | - |
 | `_panel_detail` | `admin` | partial | - |
 | `_panel_form` | `admin` | partial | - |
@@ -86,6 +89,21 @@
 | `_modal_manual_match` | `admin` | partial | - |
 | `_modal_process_history` | `admin` | partial | - |
 | `_modal_download_history` | `admin` | partial | - |
+| `_modal_tab_delete_confirm` | `admin` | partial | - |
+| `_modal_tabs_off_confirm` | `admin` | partial | - |
+| `_partial_basic_info` | `admin` | partial | - |
+| `_partial_images` | `admin` | partial | - |
+| `_partial_sections` | `admin` | partial | - |
+| `_section_content` | `admin` | partial | - |
+| `_section_coupons` | `admin` | partial | - |
+| `_section_image` | `admin` | partial | - |
+| `_section_products` | `admin` | partial | - |
+| `_modal_bulk_delete_confirm` | `admin` | partial | - |
+| `_modal_bulk_visibility_confirm` | `admin` | partial | - |
+| `_modal_categories` | `admin` | partial | - |
+| `_modal_delete_confirm` | `admin` | partial | - |
+| `_partial_datagrid` | `admin` | partial | - |
+| `_partial_filter` | `admin` | partial | - |
 | `_modal_export_request` | `admin` | partial | - |
 | `_partial_tracking_status` | `admin` | partial | - |
 | `_modal_bulk_delete` | `admin` | partial | - |
@@ -161,6 +179,7 @@
 | `_partial_other_info` | `admin` | partial | - |
 | `_partial_product_notice` | `admin` | partial | - |
 | `_partial_product_options` | `admin` | partial | - |
+| `_partial_related_products` | `admin` | partial | - |
 | `_partial_sales_info` | `admin` | partial | - |
 | `_partial_seo_settings` | `admin` | partial | - |
 | `_partial_shipping` | `admin` | partial | - |
@@ -275,6 +294,7 @@
 | `_modal_error` | `admin` | partial | - |
 | `_partial_address_datagrid` | `admin` | partial | - |
 | `_partial_filter_section` | `admin` | partial | - |
+| `_modal_product_picker` | `admin` | partial | - |
 <!-- @generated:layouts END -->
 
 정책 창의 범위가 「사용자 지정」이면 대상 칸은 확장 지점 선택 목록입니다. 저장된 대상이 지금 선언되지 않은 지점이면 목록 끝에 「연결된 확장 지점 없음 (키)」(관리자 템플릿 키 `admin.identity.policies.checkpoint_missing`)로 남겨 창에서 현재 대상이 보이게 합니다(7.2.1).
@@ -390,7 +410,7 @@
 ## 액션 핸들러
 
 <!-- @generated:handlers START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-핸들러 230개 (정의: `resources/js/handlers/index.ts`).
+핸들러 232개 (정의: `resources/js/handlers/index.ts`).
 
 | 핸들러 | 레이아웃에서 부르는 이름 |
 |---|---|
@@ -624,6 +644,8 @@
 | `initBrandFromUrl` | `sirsoft-ecommerce.initBrandFromUrl` |
 | `initCommonInfoFromUrl` | `sirsoft-ecommerce.initCommonInfoFromUrl` |
 | `initNoticeFromUrl` | `sirsoft-ecommerce.initNoticeFromUrl` |
+| `copyToClipboard` | `sirsoft-ecommerce.copyToClipboard` |
+| `saveExhibitionCategories` | `sirsoft-ecommerce.saveExhibitionCategories` |
 <!-- @generated:handlers END -->
 
 > **사용 중단 — `claimApplyOrderMissing`**(1.3.1): 클레임 신청 셸의 주문 조회 404 를 작성/수정 진입으로 가르던 핸들러입니다. 코어 7.1.1 부터 데이터소스 오류 처리 안의 `<conditions>` 가 실행되고 그 문맥에서 `route` 를 읽을 수 있어, 번들 사용자 템플릿은 `<when if="{{!!route.claim_number}}"><suppress/></when>` 로 직접 가릅니다. 운영자가 편집기로 저장해 둔 레이아웃이 깨지지 않도록 등록만 유지합니다 — 새 레이아웃에서는 쓰지 않습니다.

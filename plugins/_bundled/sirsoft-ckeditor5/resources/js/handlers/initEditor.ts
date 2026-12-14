@@ -751,6 +751,23 @@ function buildUploadUrl(): string {
  *
  * @return 제약 또는 null
  */
+/**
+ * 화면이 허용한 태그를 금지 목록에서 뺍니다 — 기획전 본문 구역처럼 서버가 그 태그를 따로 처리하는 편집기만 넘긴다
+ * (예: `<style>` 은 저장 때 떼어 구역 안으로 가둔다). 다른 금지 태그는 그대로 둔다.
+ *
+ * @param constraints 코어 규칙(없으면 null)
+ * @param allowTags 화면이 허용한 태그 이름
+ * @return 허용 태그가 빠진 규칙
+ */
+export function withAllowedTags(constraints: any | null, allowTags: string[]): any | null {
+    const allowed = new Set((Array.isArray(allowTags) ? allowTags : []).filter((t) => typeof t === 'string' && /^[a-z0-9-]+$/i.test(t)).map((t) => t.toLowerCase()));
+    if (!constraints || allowed.size === 0 || !Array.isArray(constraints.forbidTags)) {
+        return constraints;
+    }
+
+    return { ...constraints, forbidTags: constraints.forbidTags.filter((t: string) => !allowed.has(String(t).toLowerCase())) };
+}
+
 export function contentEditorConstraints(): any | null {
     try {
         return (window as any)?.G7Core?.contentPolicy?.editorConstraints?.() ?? null;
@@ -925,6 +942,7 @@ async function createEditorInstance(
         toolbar: string;
         containerId: string;
         mediaTarget?: any | null;
+        allowTags?: string[];
     }
 ): Promise<unknown> {
     const CKEDITOR = (window as any).CKEDITOR as CKEditorGlobal;
@@ -935,7 +953,7 @@ async function createEditorInstance(
     const toolbarItems = TOOLBAR_PRESETS[options.toolbar] || TOOLBAR_PRESETS.standard;
 
     // 이미지 업로드 비활성화 시 uploadImage 버튼 제거
-    const constraints = contentEditorConstraints();
+    const constraints = withAllowedTags(contentEditorConstraints(), options.allowTags ?? []);
     const withMediaEmbed = constraints?.allowExternalEmbed === true;
     let baseToolbar = options.imageUpload
         ? toolbarItems
@@ -1446,6 +1464,8 @@ export async function initEditorHandler(
     const placeholder = params.placeholder ?? '';
     const height = params.height !== undefined ? (Number(params.height) || 400) : (Number(pluginSettings.editorHeight) || 400);
     const toolbarType = (params.toolbar !== undefined ? (params.toolbar as string) : (pluginSettings.toolbar as string)) ?? 'standard';
+    // 화면이 허용한 태그(금지 목록에서 뺄 것) — 배열이 아니면(미평가 표현식 등) 무시한다
+    const allowTags = Array.isArray(params.allowTags) ? (params.allowTags as string[]) : [];
     // 기본은 true — 저장 대상이 아닌 편집기만 레이아웃이 명시적으로 끈다.
     // 미평가 표현식(`{{...}}`)이 그대로 들어와도 truthy 문자열이라 기본값 쪽으로 떨어진다.
     const tracksChanges = !(params.trackChanges === false || params.trackChanges === 'false');
@@ -1607,6 +1627,7 @@ export async function initEditorHandler(
         toolbar: toolbarType,
         containerId,
         mediaTarget,
+        allowTags,
     };
 
     if (isMultilingual) {

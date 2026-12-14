@@ -1,0 +1,58 @@
+# 시나리오 매니페스트 — 사용자 상품 목록에서 판매중지 상품 제외
+# 참조: docs/testing-guide.md "기능 단위 시나리오 매트릭스"
+
+feature: listable_scope
+
+description: >-
+  사용자 상품 목록 전부(분류·전체 목록, 인기, 신상품, 최근 본, 관련, 통합검색 결과와 건수, 분류 상품 수, 기획전)는
+  전시 중이고 판매중지가 아닌 상품(Product::scopeListable)만 싣는다. 품절·출시예정은 남는다. 상세 주소 직접 진입·찜·
+  장바구니·사이트맵·다른 확장의 관리자 대상 고르기(EcommerceProductDirectory::search)는 판매중지를 계속 보여 준다.
+  쿠폰함의 적용 상품 이름·개수도 숨김·판매중지를 뺀다(표시만). 관리자 일괄 변경 뒤 목록 화면의 봇 캐시를 비운다.
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Public/PublicProductControllerTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Public/PublicProductListableTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Public/PublicCategoryCountTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Search/ProductSearchIntegrationTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Bridge/EcommerceProductDirectorySearchTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/User/UserCouponIncludedProductsTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Listeners/SeoProductCacheListenerTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Upgrade/Upgrade143Test.php
+
+axes:
+  surface:
+    - index              # 분류·전체 목록
+    - popular            # 인기 상품
+    - new                # 신상품
+    - recent             # 최근 본 상품
+    - related            # 관련 상품
+    - search             # 통합검색 결과·건수
+    - category_count     # 분류 상품 수(트리·상세)
+    - detail             # 상세 주소 직접 진입(그대로 열림)
+    - directory_search   # 다른 확장의 관리자 대상 고르기(그대로)
+    - coupon_box         # 쿠폰함 적용 상품 이름·개수
+    - upgrade            # 1.4.3 업그레이드 캐시 비우기
+
+coverage_strategy: pairwise
+
+exclusions:
+  - { surface: index, reason: "제외 없음 — 단일 축(판매상태 변종은 각 시험 안에서 판매중·품절·판매중지를 함께 만든다)" }
+
+effects:
+  - public_product_list_excludes_suspended   # 목록 응답 ID 에 판매중지 없음, 품절·출시예정 있음
+  - listable_excludes_suspended              # 인기·신상품·최근 본·관련·검색에서 판매중지 제외
+  - listable_category_count                  # 분류 상품 수 = 목록 총수(판매중지·숨김 제외)
+  - suspended_detail_stays_open              # 판매중지 상세 주소는 200
+  - directory_search_keeps_suspended         # 관리자 대상 고르기는 판매중지 포함
+  - coupon_box_names_exclude_unlisted        # 쿠폰함 적용 상품 이름·개수에서 숨김·판매중지 제외
+  - bulk_update_invalidates_list_layouts     # 일괄 변경 뒤 목록 화면·대상 상세 봇 캐시 무효화
+  - search_returns_listable_products         # 통합검색은 목록 대상 상품만(숨김 제외)
+  - search_accepts_filters                   # 통합검색 정렬·분류 파라미터
+  - search_result_shape                      # 통합검색 결과 모양·쪽 나눔·상품 주소
+  - search_matches_aux_fields                # 상품코드·ID 보조 매칭
+  - upgrade_flushes_catalog_caches           # 업그레이드가 관련상품·분류 트리 캐시를 비움
+
+validation:
+  audit_rule: test-scenario-reverse-mapping
+  note: |
+    화면 축(사용자 템플릿 목록·쿠폰함)은 브라우저 실측이 덮는다.

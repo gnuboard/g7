@@ -901,6 +901,9 @@
                             ]
                         }
                     ]
+                },
+                {
+                    "partial": "_partial_related_products.json"
                 }
             ]
         }

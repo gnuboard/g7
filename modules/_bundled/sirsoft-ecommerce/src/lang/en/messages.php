@@ -19,6 +19,34 @@ return [
     // 입금 전 취소 주문의 가상계좌를 PG 에서 닫을 때 보내는 취소 사유 (P-D1)
     'vbank_close_reason' => 'Order cancelled before deposit',
 
+    'exhibitions' => [
+        'fetched' => 'Exhibitions retrieved.',
+        'fetch_failed' => 'Failed to retrieve exhibitions.',
+        'not_found' => 'Exhibition not found.',
+        'created' => 'Exhibition has been created.',
+        'updated' => 'Exhibition has been updated.',
+        'deleted' => 'Exhibition has been deleted.',
+        'create_failed' => 'Failed to create the exhibition.',
+        'update_failed' => 'Failed to update the exhibition.',
+        'delete_failed' => 'Failed to delete the exhibition.',
+        'styles_dropped' => ':count style rule(s) were removed by the content policy.',
+        'image_uploaded' => 'Image uploaded.',
+        'image_upload_failed' => 'Failed to upload the image.',
+        'image_deleted' => 'Image deleted.',
+        'image_not_found' => 'Image not found.',
+        'bulk_visibility_updated' => 'Visibility changed for :count exhibition(s).',
+        'bulk_visibility_failed' => 'Failed to change exhibition visibility.',
+        'bulk_deleted' => ':count exhibition(s) deleted.',
+        'bulk_delete_failed' => 'Failed to delete the exhibitions.',
+    ],
+    'exhibition_categories' => [
+        'fetched' => 'Exhibition categories retrieved.',
+        'not_found' => 'Exhibition category not found.',
+        'created' => 'Exhibition category added.',
+        'updated' => 'Exhibition category updated.',
+        'deleted' => 'Exhibition category deleted.',
+        'reordered' => 'Exhibition category order saved.',
+    ],
     'categories' => [
         'list_retrieved' => 'Category list retrieved successfully.',
         'retrieved' => 'Category information retrieved successfully.',
@@ -31,6 +59,9 @@ return [
         'fetch_failed' => 'Failed to retrieve the category list.',
         'status_changed' => 'Category status has been changed.',
         'order_updated' => 'Category order has been changed.',
+        'product_order_fetched' => 'Category product order retrieved.',
+        'product_order_saved' => 'Category product order saved.',
+        'product_order_failed' => 'Failed to save the category product order.',
     ],
     'settings' => [
         'promotion' => [
@@ -55,6 +86,7 @@ return [
         'not_found' => 'Product not found.',
         'created' => 'Product has been created.',
         'updated' => 'Product has been updated.',
+        'saved_mutual_skipped' => 'Saved. :count mutual link(s) could not be added on the other product because its related products are already full.',
         'deleted' => 'Product has been deleted.',
         'fetch_success' => 'Product information retrieved successfully.',
         'fetch_failed' => 'Failed to retrieve product information.',
@@ -2041,6 +2073,7 @@ return [
         'review_image' => 'Review images',
         'claim_image' => 'Exchange/return/refund attachments',
         'content_media' => 'Product description and common information content images',
+        'exhibition_image' => 'Exhibition images',
     ],
     // Recent search scope name (module.json search_scopes.products.label — admin Settings > Privacy "Recent searches" card)
     'search_history' => [

@@ -1,0 +1,43 @@
+<!-- 기획전 삭제 확인 창. 목록 행의 [삭제] 가 대상(`_global.exhibitionDeleteTarget` = {id, title})을 담고 연다.
+  지우면 그 기획전의 구역·탭·상품·쿠폰 연결과 이미지·본문 미디어까지 서버가 함께 지운다 — 되돌릴 수 없어 한 번 더 묻는다.
+  `exhibitionDeleting` 이 단추 잠금과 글자를 함께 쥐고 있어 성공·실패 양쪽에서 모두 푼다. -->
+<partial description="Exhibition Delete Confirm Modal">
+  <modal data-type="composite" data-ref="exhibition_delete_modal" title="$t:sirsoft-ecommerce.admin.exhibition.delete_modal.title" size="md">
+    <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-3">
+      <p class="ecommerce-text-primary ecommerce:text-base">$t:sirsoft-ecommerce.admin.exhibition.delete_modal.message|title={{_global.exhibitionDeleteTarget?.title ?? ''}}</p>
+      <p class="ecommerce:text-sm ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:font-medium">$t:sirsoft-ecommerce.admin.exhibition.delete_modal.warning</p>
+    </div>
+    <footer>
+      <button type="button" class="ecommerce-btn ecommerce-btn-secondary" disabled="{{_global.exhibitionDeleting}}">
+        <on type="click">
+          <close-modal/>
+        </on>
+        <span>$t:common.cancel</span>
+      </button>
+      <button data-ref="exhibition_delete_confirm_button" type="button" class="ecommerce-btn ecommerce-btn-danger" disabled="{{_global.exhibitionDeleting}}">
+        <on type="click">
+          <!-- 삭제 실행 — 성공하면 목록을 다시 받고 안내 뒤 닫는다 -->
+          <sequence>
+            <set-state target="global" :exhibitionDeleting="true"/>
+            <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/exhibitions/{{_global.exhibitionDeleteTarget?.id}}" method="DELETE">
+              <success>
+                <set-state target="global" :exhibitionDeleting="false"/>
+                <toast type="success" message="{{response?.message || '$t:sirsoft-ecommerce.admin.exhibition.messages.deleted'}}"/>
+                <close-modal/>
+                <set-state target="global" exhibitionSelectedIds="{{(_global.exhibitionSelectedIds ?? []).filter(id =&gt; id !== _global.exhibitionDeleteTarget?.id)}}"/>
+                <set-state target="global" :exhibitionDeleteTarget="null"/>
+                <refetch-data-source dataSourceId="exhibitions"/>
+              </success>
+              <fail>
+                <set-state target="global" :exhibitionDeleting="false"/>
+                <toast type="error" message="{{error.message}}"/>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+        <span data-if="{{!_global.exhibitionDeleting}}">$t:common.delete</span>
+        <span data-if="{{_global.exhibitionDeleting}}">$t:common.loading</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

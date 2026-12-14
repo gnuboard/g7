@@ -1,0 +1,278 @@
+<!-- 기획전 폼 — 이미지 카드. 대표 이미지(목록 카드)·배너 PC·배너 모바일 세 자리에 각 1장(D13). 모바일 배너를 비우면
+  사용자 화면은 PC 배너를 쓴다. 파일은 저장을 기다리지 않고 고르는 즉시 올라간다 — 등록에서는 아직 기획전 id 가 없어
+  진입 때 뽑은 임시 키(`ui.imageTempKey`)를 주소에 붙이고, 저장 본문의 `image_temp_key` 로 서버가 기획전에 잇는다.
+  같은 자리에 새로 올리면 서버가 앞 이미지를 갈아 끼운다. 폼에는 `form.images.{자리}` 로 응답 이미지 객체를 담는다. -->
+<partial description="Exhibition Form - Images">
+  <div data-ref="exhibition_images_card" class="ecommerce-admin-card">
+    <h2 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.exhibition.form.section.images</h2>
+    <div class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4">
+      <responsive on="1024-" class="ecommerce:grid ecommerce:grid-cols-3 ecommerce:gap-4"/>
+      <div data-ref="exhibition_image_thumbnail">
+        <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.exhibition.form.field.thumbnail</span>
+        <!-- 첨부 업로더 확장점 — 고르는 즉시 올라가고(자리마다 1장), 등록은 임시 키·수정은 기획전 id 에 묶인다. 정렬 주소는 없다 -->
+        <extension-point name="attachment_uploader" data-ref="exhibition_image_thumbnail_slot" class="ecommerce:contents">
+          <prop name="uploader">
+            <field name="version" :value="1"/>
+            <field name="mode" value="upload"/>
+            <field name="endpoints">
+              <field name="upload" value="/api/modules/sirsoft-ecommerce/admin/exhibitions/images?collection=thumbnail{{route.id ? '&amp;exhibition_id=' + route.id : '&amp;temp_key=' + (_local.ui?.imageTempKey ?? '')}}"/>
+              <field name="delete" value="/api/modules/sirsoft-ecommerce/admin/exhibitions/images/:id"/>
+              <field name="reorder" :value="null"/>
+            </field>
+            <field name="fields" :value="{}"/>
+            <field name="policy">
+              <field name="accept" value=".jpg,.jpeg,.png,.gif,.webp"/>
+              <field name="maxSize" :value="10"/>
+              <field name="maxFiles" :value="1"/>
+              <field name="maxConcurrentUploads" :value="1"/>
+              <field name="imageCompression" :value="null"/>
+            </field>
+            <field name="collection" value="thumbnail"/>
+            <field name="attachmentable">
+              <field name="type" :value="null"/>
+              <field name="id" :value="null"/>
+            </field>
+            <field name="triggerEvent" :value="null"/>
+            <field name="initialFiles" value="{{_local.form?.images?.thumbnail ? [_local.form.images.thumbnail] : []}}"/>
+            <field name="disabled" value="{{_computed.isReadOnly}}"/>
+            <field name="autoUpload" :value="true"/>
+            <field name="ui">
+              <field name="confirmBeforeRemove" :value="true"/>
+            </field>
+            <field name="context">
+              <field name="owner" value="sirsoft-ecommerce"/>
+              <field name="purpose" value="exhibition_thumbnail"/>
+            </field>
+          </prop>
+          <callback name="onFilesChange">
+            <!-- 파일을 건드린 것도 폼 변경으로 친다 -->
+            <set-state if="{{!_local.hasChanges}}" target="local" :hasChanges="true"/>
+          </callback>
+          <callback name="onUploadComplete">
+            <!-- 올라간 파일을 이 자리의 이미지로 담는다(자리마다 1장이라 마지막 것) -->
+            <set-state target="local" form.images="{{Object.assign({}, _local.form?.images ?? {}, { thumbnail: ($event ?? [])[($event ?? []).length - 1] ?? null })}}"/>
+          </callback>
+          <callback name="onUploadError">
+            <!-- 업로드 실패 사유를 알린다 -->
+            <toast type="error" message="{{$event}}" icon="triangle-exclamation"/>
+          </callback>
+          <callback name="onDeleteError">
+            <!-- 삭제 실패를 고정 문구로 알린다 -->
+            <toast type="error" message="$t:sirsoft-ecommerce.admin.exhibition.messages.image_delete_failed"/>
+          </callback>
+          <callback name="onRemove">
+            <!-- 지운 이미지를 이 자리에서 비운다 -->
+            <set-state target="local" form.images="{{Object.assign({}, _local.form?.images ?? {}, { thumbnail: null })}}"/>
+          </callback>
+          <default>
+            <file-uploader data-type="composite" data-ref="exhibition_image_thumbnail_uploader" collection="thumbnail" :maxFiles="1" :maxSize="10" accept=".jpg,.jpeg,.png,.gif,.webp" initialFiles="{{_local.form?.images?.thumbnail ? [_local.form.images.thumbnail] : []}}" :autoUpload="true" size="sm" :confirmBeforeRemove="true" disabled="{{_computed.isReadOnly}}">
+              <prop name="apiEndpoints">
+                <field name="upload" value="/api/modules/sirsoft-ecommerce/admin/exhibitions/images?collection=thumbnail{{route.id ? '&amp;exhibition_id=' + route.id : '&amp;temp_key=' + (_local.ui?.imageTempKey ?? '')}}"/>
+                <field name="delete" value="/api/modules/sirsoft-ecommerce/admin/exhibitions/images/:id"/>
+                <field name="reorder" :value="null"/>
+              </prop>
+              <on type="change" event="onFilesChange">
+                <!-- 파일을 건드린 것도 폼 변경으로 친다 — 이미지만 바꾸고 나가려 할 때 이탈 경고가 뜨게 한다 -->
+                <set-state if="{{!_local.hasChanges}}" target="local" :hasChanges="true"/>
+              </on>
+              <on type="change" event="onUploadComplete">
+                <!-- 올라간 파일을 이 자리의 이미지로 담는다 — 자리마다 1장이라 마지막 것을 쓴다 -->
+                <set-state target="local" form.images="{{Object.assign({}, _local.form?.images ?? {}, { thumbnail: ($args[0] ?? [])[($args[0] ?? []).length - 1] ?? null })}}"/>
+              </on>
+              <on type="change" event="onUploadError">
+                <!-- 업로드 실패 사유를 알린다 -->
+                <toast type="error" message="{{$args[0]}}" icon="triangle-exclamation"/>
+              </on>
+              <on type="change" event="onDeleteError">
+                <!-- 삭제 실패 — 고정 문구로 알린다 -->
+                <toast type="error" message="$t:sirsoft-ecommerce.admin.exhibition.messages.image_delete_failed"/>
+              </on>
+              <on type="change" event="onRemove">
+                <!-- 지운 이미지를 이 자리에서 비운다. 실제 삭제 요청은 업로더가 자기 삭제 주소로 보낸다 -->
+                <set-state target="local" form.images="{{Object.assign({}, _local.form?.images ?? {}, { thumbnail: null })}}"/>
+              </on>
+            </file-uploader>
+          </default>
+        </extension-point>
+        <p class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.exhibition.form.hint.thumbnail</p>
+      </div>
+      <div data-ref="exhibition_image_banner_pc">
+        <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.exhibition.form.field.banner_pc</span>
+        <!-- 첨부 업로더 확장점 — 고르는 즉시 올라가고(자리마다 1장), 등록은 임시 키·수정은 기획전 id 에 묶인다. 정렬 주소는 없다 -->
+        <extension-point name="attachment_uploader" data-ref="exhibition_image_banner_pc_slot" class="ecommerce:contents">
+          <prop name="uploader">
+            <field name="version" :value="1"/>
+            <field name="mode" value="upload"/>
+            <field name="endpoints">
+              <field name="upload" value="/api/modules/sirsoft-ecommerce/admin/exhibitions/images?collection=banner_pc{{route.id ? '&amp;exhibition_id=' + route.id : '&amp;temp_key=' + (_local.ui?.imageTempKey ?? '')}}"/>
+              <field name="delete" value="/api/modules/sirsoft-ecommerce/admin/exhibitions/images/:id"/>
+              <field name="reorder" :value="null"/>
+            </field>
+            <field name="fields" :value="{}"/>
+            <field name="policy">
+              <field name="accept" value=".jpg,.jpeg,.png,.gif,.webp"/>
+              <field name="maxSize" :value="10"/>
+              <field name="maxFiles" :value="1"/>
+              <field name="maxConcurrentUploads" :value="1"/>
+              <field name="imageCompression" :value="null"/>
+            </field>
+            <field name="collection" value="banner_pc"/>
+            <field name="attachmentable">
+              <field name="type" :value="null"/>
+              <field name="id" :value="null"/>
+            </field>
+            <field name="triggerEvent" :value="null"/>
+            <field name="initialFiles" value="{{_local.form?.images?.banner_pc ? [_local.form.images.banner_pc] : []}}"/>
+            <field name="disabled" value="{{_computed.isReadOnly}}"/>
+            <field name="autoUpload" :value="true"/>
+            <field name="ui">
+              <field name="confirmBeforeRemove" :value="true"/>
+            </field>
+            <field name="context">
+              <field name="owner" value="sirsoft-ecommerce"/>
+              <field name="purpose" value="exhibition_banner_pc"/>
+            </field>
+          </prop>
+          <callback name="onFilesChange">
+            <!-- 파일을 건드린 것도 폼 변경으로 친다 -->
+            <set-state if="{{!_local.hasChanges}}" target="local" :hasChanges="true"/>
+          </callback>
+          <callback name="onUploadComplete">
+            <!-- 올라간 파일을 이 자리의 이미지로 담는다(자리마다 1장이라 마지막 것) -->
+            <set-state target="local" form.images="{{Object.assign({}, _local.form?.images ?? {}, { banner_pc: ($event ?? [])[($event ?? []).length - 1] ?? null })}}"/>
+          </callback>
+          <callback name="onUploadError">
+            <!-- 업로드 실패 사유를 알린다 -->
+            <toast type="error" message="{{$event}}" icon="triangle-exclamation"/>
+          </callback>
+          <callback name="onDeleteError">
+            <!-- 삭제 실패를 고정 문구로 알린다 -->
+            <toast type="error" message="$t:sirsoft-ecommerce.admin.exhibition.messages.image_delete_failed"/>
+          </callback>
+          <callback name="onRemove">
+            <!-- 지운 이미지를 이 자리에서 비운다 -->
+            <set-state target="local" form.images="{{Object.assign({}, _local.form?.images ?? {}, { banner_pc: null })}}"/>
+          </callback>
+          <default>
+            <file-uploader data-type="composite" data-ref="exhibition_image_banner_pc_uploader" collection="banner_pc" :maxFiles="1" :maxSize="10" accept=".jpg,.jpeg,.png,.gif,.webp" initialFiles="{{_local.form?.images?.banner_pc ? [_local.form.images.banner_pc] : []}}" :autoUpload="true" size="sm" :confirmBeforeRemove="true" disabled="{{_computed.isReadOnly}}">
+              <prop name="apiEndpoints">
+                <field name="upload" value="/api/modules/sirsoft-ecommerce/admin/exhibitions/images?collection=banner_pc{{route.id ? '&amp;exhibition_id=' + route.id : '&amp;temp_key=' + (_local.ui?.imageTempKey ?? '')}}"/>
+                <field name="delete" value="/api/modules/sirsoft-ecommerce/admin/exhibitions/images/:id"/>
+                <field name="reorder" :value="null"/>
+              </prop>
+              <on type="change" event="onFilesChange">
+                <!-- 파일을 건드린 것도 폼 변경으로 친다 — 이미지만 바꾸고 나가려 할 때 이탈 경고가 뜨게 한다 -->
+                <set-state if="{{!_local.hasChanges}}" target="local" :hasChanges="true"/>
+              </on>
+              <on type="change" event="onUploadComplete">
+                <!-- 올라간 파일을 이 자리의 이미지로 담는다 — 자리마다 1장이라 마지막 것을 쓴다 -->
+                <set-state target="local" form.images="{{Object.assign({}, _local.form?.images ?? {}, { banner_pc: ($args[0] ?? [])[($args[0] ?? []).length - 1] ?? null })}}"/>
+              </on>
+              <on type="change" event="onUploadError">
+                <!-- 업로드 실패 사유를 알린다 -->
+                <toast type="error" message="{{$args[0]}}" icon="triangle-exclamation"/>
+              </on>
+              <on type="change" event="onDeleteError">
+                <!-- 삭제 실패 — 고정 문구로 알린다 -->
+                <toast type="error" message="$t:sirsoft-ecommerce.admin.exhibition.messages.image_delete_failed"/>
+              </on>
+              <on type="change" event="onRemove">
+                <!-- 지운 이미지를 이 자리에서 비운다. 실제 삭제 요청은 업로더가 자기 삭제 주소로 보낸다 -->
+                <set-state target="local" form.images="{{Object.assign({}, _local.form?.images ?? {}, { banner_pc: null })}}"/>
+              </on>
+            </file-uploader>
+          </default>
+        </extension-point>
+      </div>
+      <div data-ref="exhibition_image_banner_mobile">
+        <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.exhibition.form.field.banner_mobile</span>
+        <!-- 첨부 업로더 확장점 — 고르는 즉시 올라가고(자리마다 1장), 등록은 임시 키·수정은 기획전 id 에 묶인다. 정렬 주소는 없다 -->
+        <extension-point name="attachment_uploader" data-ref="exhibition_image_banner_mobile_slot" class="ecommerce:contents">
+          <prop name="uploader">
+            <field name="version" :value="1"/>
+            <field name="mode" value="upload"/>
+            <field name="endpoints">
+              <field name="upload" value="/api/modules/sirsoft-ecommerce/admin/exhibitions/images?collection=banner_mobile{{route.id ? '&amp;exhibition_id=' + route.id : '&amp;temp_key=' + (_local.ui?.imageTempKey ?? '')}}"/>
+              <field name="delete" value="/api/modules/sirsoft-ecommerce/admin/exhibitions/images/:id"/>
+              <field name="reorder" :value="null"/>
+            </field>
+            <field name="fields" :value="{}"/>
+            <field name="policy">
+              <field name="accept" value=".jpg,.jpeg,.png,.gif,.webp"/>
+              <field name="maxSize" :value="10"/>
+              <field name="maxFiles" :value="1"/>
+              <field name="maxConcurrentUploads" :value="1"/>
+              <field name="imageCompression" :value="null"/>
+            </field>
+            <field name="collection" value="banner_mobile"/>
+            <field name="attachmentable">
+              <field name="type" :value="null"/>
+              <field name="id" :value="null"/>
+            </field>
+            <field name="triggerEvent" :value="null"/>
+            <field name="initialFiles" value="{{_local.form?.images?.banner_mobile ? [_local.form.images.banner_mobile] : []}}"/>
+            <field name="disabled" value="{{_computed.isReadOnly}}"/>
+            <field name="autoUpload" :value="true"/>
+            <field name="ui">
+              <field name="confirmBeforeRemove" :value="true"/>
+            </field>
+            <field name="context">
+              <field name="owner" value="sirsoft-ecommerce"/>
+              <field name="purpose" value="exhibition_banner_mobile"/>
+            </field>
+          </prop>
+          <callback name="onFilesChange">
+            <!-- 파일을 건드린 것도 폼 변경으로 친다 -->
+            <set-state if="{{!_local.hasChanges}}" target="local" :hasChanges="true"/>
+          </callback>
+          <callback name="onUploadComplete">
+            <!-- 올라간 파일을 이 자리의 이미지로 담는다(자리마다 1장이라 마지막 것) -->
+            <set-state target="local" form.images="{{Object.assign({}, _local.form?.images ?? {}, { banner_mobile: ($event ?? [])[($event ?? []).length - 1] ?? null })}}"/>
+          </callback>
+          <callback name="onUploadError">
+            <!-- 업로드 실패 사유를 알린다 -->
+            <toast type="error" message="{{$event}}" icon="triangle-exclamation"/>
+          </callback>
+          <callback name="onDeleteError">
+            <!-- 삭제 실패를 고정 문구로 알린다 -->
+            <toast type="error" message="$t:sirsoft-ecommerce.admin.exhibition.messages.image_delete_failed"/>
+          </callback>
+          <callback name="onRemove">
+            <!-- 지운 이미지를 이 자리에서 비운다 -->
+            <set-state target="local" form.images="{{Object.assign({}, _local.form?.images ?? {}, { banner_mobile: null })}}"/>
+          </callback>
+          <default>
+            <file-uploader data-type="composite" data-ref="exhibition_image_banner_mobile_uploader" collection="banner_mobile" :maxFiles="1" :maxSize="10" accept=".jpg,.jpeg,.png,.gif,.webp" initialFiles="{{_local.form?.images?.banner_mobile ? [_local.form.images.banner_mobile] : []}}" :autoUpload="true" size="sm" :confirmBeforeRemove="true" disabled="{{_computed.isReadOnly}}">
+              <prop name="apiEndpoints">
+                <field name="upload" value="/api/modules/sirsoft-ecommerce/admin/exhibitions/images?collection=banner_mobile{{route.id ? '&amp;exhibition_id=' + route.id : '&amp;temp_key=' + (_local.ui?.imageTempKey ?? '')}}"/>
+                <field name="delete" value="/api/modules/sirsoft-ecommerce/admin/exhibitions/images/:id"/>
+                <field name="reorder" :value="null"/>
+              </prop>
+              <on type="change" event="onFilesChange">
+                <!-- 파일을 건드린 것도 폼 변경으로 친다 — 이미지만 바꾸고 나가려 할 때 이탈 경고가 뜨게 한다 -->
+                <set-state if="{{!_local.hasChanges}}" target="local" :hasChanges="true"/>
+              </on>
+              <on type="change" event="onUploadComplete">
+                <!-- 올라간 파일을 이 자리의 이미지로 담는다 — 자리마다 1장이라 마지막 것을 쓴다 -->
+                <set-state target="local" form.images="{{Object.assign({}, _local.form?.images ?? {}, { banner_mobile: ($args[0] ?? [])[($args[0] ?? []).length - 1] ?? null })}}"/>
+              </on>
+              <on type="change" event="onUploadError">
+                <!-- 업로드 실패 사유를 알린다 -->
+                <toast type="error" message="{{$args[0]}}" icon="triangle-exclamation"/>
+              </on>
+              <on type="change" event="onDeleteError">
+                <!-- 삭제 실패 — 고정 문구로 알린다 -->
+                <toast type="error" message="$t:sirsoft-ecommerce.admin.exhibition.messages.image_delete_failed"/>
+              </on>
+              <on type="change" event="onRemove">
+                <!-- 지운 이미지를 이 자리에서 비운다. 실제 삭제 요청은 업로더가 자기 삭제 주소로 보낸다 -->
+                <set-state target="local" form.images="{{Object.assign({}, _local.form?.images ?? {}, { banner_mobile: null })}}"/>
+              </on>
+            </file-uploader>
+          </default>
+        </extension-point>
+        <p class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.exhibition.form.hint.banner_mobile</p>
+      </div>
+    </div>
+  </div>
+</partial>

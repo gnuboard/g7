@@ -118,6 +118,21 @@ class ProductResource extends BaseApiResource
                 'ended_at' => $assignment->ended_at,
             ])),
 
+            // 관련상품 직접 지정 — 진열 순서대로. 관리자 상세 응답에서만 실린다
+            'related_products' => $this->whenLoaded('manualRelations', fn () => $this->manualRelations
+                ->filter(fn ($row) => $row->relatedProduct !== null)
+                ->map(fn ($row) => [
+                    'product_id' => (int) $row->related_product_id,
+                    'product_code' => $row->relatedProduct->product_code,
+                    'name' => $row->relatedProduct->getLocalizedName(),
+                    'thumbnail_url' => $row->relatedProduct->getThumbnailUrl(),
+                    'sales_status' => $row->relatedProduct->sales_status?->value,
+                    'sales_status_label' => $row->relatedProduct->sales_status?->label(),
+                    'display_status' => $row->relatedProduct->display_status?->value,
+                    'is_listable' => $row->relatedProduct->isListable(),
+                    'is_mutual' => (bool) $row->is_mutual,
+                ])->values()->all()),
+
             // 상품정보제공고시
             'notice_items' => $this->whenLoaded('notice', fn () => collect($this->notice->values ?? [])->map(fn ($item, $index) => array_merge($item, [
                 'key' => $item['key'] ?? 'item_'.($index + 1).'_'.time(),

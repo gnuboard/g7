@@ -40,7 +40,7 @@ class ProductController extends PublicBaseController
     /**
      * 공개 상품 목록을 조회합니다.
      *
-     * 전시상태가 visible이고, 판매상태가 on_sale 또는 coming_soon인 상품만 반환합니다.
+     * 전시 중이고 판매중지가 아닌 상품만 반환합니다(품절·출시예정은 포함).
      * 정렬: latest(최신순), sales(판매순), price_asc(가격낮은순), price_desc(가격높은순)
      *
      * @param  Request  $request  요청 데이터

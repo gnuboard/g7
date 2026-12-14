@@ -44,6 +44,7 @@ use Modules\Sirsoft\Ecommerce\Listeners\EcommerceNotificationDataListener;
 use Modules\Sirsoft\Ecommerce\Listeners\EcommerceScopeLedgerListener;
 use Modules\Sirsoft\Ecommerce\Listeners\EcommerceUserActivityLogListener;
 use Modules\Sirsoft\Ecommerce\Listeners\ExemptRequiredFieldsRoutesListener;
+use Modules\Sirsoft\Ecommerce\Listeners\ExhibitionActivityLogListener;
 use Modules\Sirsoft\Ecommerce\Listeners\ExportActivityLogDescriptionResolver;
 use Modules\Sirsoft\Ecommerce\Listeners\ExportActivityLogListener;
 use Modules\Sirsoft\Ecommerce\Listeners\ExportNotificationDataListener;
@@ -63,6 +64,7 @@ use Modules\Sirsoft\Ecommerce\Listeners\ProvideNecessaryStorageKeysListener;
 use Modules\Sirsoft\Ecommerce\Listeners\PurgeCashReceiptIdentifierListener;
 use Modules\Sirsoft\Ecommerce\Listeners\SearchProductsListener;
 use Modules\Sirsoft\Ecommerce\Listeners\SeoCategoryCacheListener;
+use Modules\Sirsoft\Ecommerce\Listeners\SeoExhibitionCacheListener;
 use Modules\Sirsoft\Ecommerce\Listeners\SeoMemberDisplayNameCacheListener;
 use Modules\Sirsoft\Ecommerce\Listeners\SeoProductCacheListener;
 use Modules\Sirsoft\Ecommerce\Listeners\SeoProductDetailRegenerateListener;
@@ -837,6 +839,46 @@ class Module extends AbstractModule
                                 'ko' => '쿠폰 삭제',
                                 'en' => 'Delete coupon',
                             ],
+                            'roles' => ['admin', 'sirsoft-ecommerce.manager'],
+                        ],
+                    ],
+                ],
+                // 기획전 관리 권한
+                [
+                    'identifier' => 'exhibitions',
+                    'resource_route_key' => 'exhibition',
+                    'owner_key' => 'created_by',
+                    'name' => [
+                        'ko' => '기획전 관리',
+                        'en' => 'Exhibition Management',
+                    ],
+                    'description' => [
+                        'ko' => '기획전 관리 권한',
+                        'en' => 'Exhibition management permissions',
+                    ],
+                    'permissions' => [
+                        [
+                            'action' => 'read',
+                            'name' => ['ko' => '기획전 조회', 'en' => 'Read Exhibitions'],
+                            'description' => ['ko' => '기획전 목록 및 상세 조회', 'en' => 'Read exhibition list and details'],
+                            'roles' => ['admin', 'manager', 'sirsoft-ecommerce.manager'],
+                        ],
+                        [
+                            'action' => 'create',
+                            'name' => ['ko' => '기획전 등록', 'en' => 'Create Exhibition'],
+                            'description' => ['ko' => '새 기획전 등록', 'en' => 'Create new exhibition'],
+                            'roles' => ['admin', 'sirsoft-ecommerce.manager'],
+                        ],
+                        [
+                            'action' => 'update',
+                            'name' => ['ko' => '기획전 수정', 'en' => 'Update Exhibition'],
+                            'description' => ['ko' => '기획전 정보·구역·분류 수정', 'en' => 'Update exhibition details, sections and categories'],
+                            'roles' => ['admin', 'sirsoft-ecommerce.manager'],
+                        ],
+                        [
+                            'action' => 'delete',
+                            'name' => ['ko' => '기획전 삭제', 'en' => 'Delete Exhibition'],
+                            'description' => ['ko' => '기획전 삭제', 'en' => 'Delete exhibition'],
                             'roles' => ['admin', 'sirsoft-ecommerce.manager'],
                         ],
                     ],
@@ -4703,6 +4745,9 @@ class Module extends AbstractModule
             // 상세 재렌더는 큐 — 무효화(SeoProductCacheListener, sync)가 먼저 돌고 커밋 뒤에 다시 그린다
             SeoProductDetailRegenerateListener::class,
             SeoCategoryCacheListener::class,
+            // 기획전 — 목록·상세 봇 캐시 무효화, 활동 로그
+            SeoExhibitionCacheListener::class,
+            ExhibitionActivityLogListener::class,
             CategoryTreeCacheListener::class,
             SeoSettingsCacheListener::class,
             // 회원의 표시 이름이 바뀌면 후기와 문의 작성자가 구워진 상품 상세 SEO 캐시를 비운다
@@ -5173,6 +5218,18 @@ class Module extends AbstractModule
                 ],
             ],
             'shop_index' => [],
+            // 기획전 상세
+            'exhibition' => [
+                'exhibition_title' => [
+                    'description' => '기획전 제목',
+                    'source' => 'data',
+                    'required' => true,
+                ],
+                'exhibition_subtitle' => [
+                    'description' => '기획전 부제',
+                    'source' => 'data',
+                ],
+            ],
         ];
     }
 
@@ -5234,6 +5291,17 @@ class Module extends AbstractModule
                 'image_alt' => $name,
                 'extra' => $extra,
             ], fn ($v) => $v !== null && $v !== '' && $v !== []);
+        }
+
+        if ($pageType === 'exhibition') {
+            $exhibition = data_get($context, 'exhibition.data', []);
+            $imageRaw = $this->resolveLocalizedValue($exhibition['banner_pc_url'] ?? ($exhibition['thumbnail_url'] ?? ''));
+
+            return array_filter([
+                'type' => 'website',
+                'image' => AssetUrl::siteAbsolute($imageRaw),
+                'image_alt' => $this->resolveLocalizedValue($exhibition['title'] ?? ''),
+            ], fn ($v) => $v !== null && $v !== '');
         }
 
         if ($pageType === 'category') {
@@ -5351,6 +5419,13 @@ class Module extends AbstractModule
             return [
                 'image' => ['expr' => '{{category.data.thumbnail_url}}', 'label' => 'sirsoft-ecommerce::seo.auto_value.category_image'],
                 'image_alt' => ['expr' => '{{category.data.name}}', 'label' => 'sirsoft-ecommerce::seo.auto_value.category_name'],
+            ];
+        }
+
+        if ($pageType === 'exhibition') {
+            return [
+                'image' => ['expr' => '{{exhibition.data.banner_pc_url}}', 'label' => 'sirsoft-ecommerce::seo.auto_value.exhibition_banner'],
+                'image_alt' => ['expr' => '{{exhibition.data.title}}', 'label' => 'sirsoft-ecommerce::seo.auto_value.exhibition_title'],
             ];
         }
 
@@ -5587,6 +5662,18 @@ class Module extends AbstractModule
                         // 기존 하위 메뉴(1~16) 뒤 — 앞 메뉴들의 순서를 바꾸지 않는다
                         'order' => 17,
                         'permission' => 'sirsoft-ecommerce.exports.read',
+                    ],
+                    [
+                        // 기획전 관리 — 기존 하위 메뉴(1~17) 뒤
+                        'name' => [
+                            'ko' => '기획전 관리',
+                            'en' => 'Exhibitions',
+                        ],
+                        'slug' => 'sirsoft-ecommerce-exhibitions',
+                        'url' => '/admin/ecommerce/exhibitions',
+                        'icon' => 'fas fa-bullhorn',
+                        'order' => 18,
+                        'permission' => 'sirsoft-ecommerce.exhibitions.read',
                     ],
                 ],
             ],

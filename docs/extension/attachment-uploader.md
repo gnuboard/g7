@@ -208,7 +208,7 @@ function runCallback(callbacks: Record<string, unknown> | undefined, name: strin
 
 ## 확장점이 놓인 자리
 
-21곳입니다. 아래 화면 13개(레이아웃 소스 파일 14개)에 있고, 업로드형 19 · 선택형 2 입니다.
+26곳입니다. 아래 화면 15개(레이아웃 소스 파일 16개)에 있고, 업로드형 24 · 선택형 2 입니다.
 
 | 화면 | 자리 | 소유 | 형식 | 업로드 신호 | 정렬 |
 | --- | --- | --- | --- | --- | --- |
@@ -222,6 +222,8 @@ function runCallback(callbacks: Record<string, unknown> | undefined, name: strin
 | 쇼핑몰 카테고리 관리 | 카테고리 이미지 | 이커머스 | upload(즉시) | 없음 | 없음 |
 | 클레임 상세(관리자) | 운영자 대리 업로드 | 이커머스 | upload(즉시) | 없음 | 없음 |
 | 상품 등록·수정 | 상품 이미지(대표 지정) | 이커머스 | upload | `upload:product_images` | 수정 화면만 |
+| 기획전 등록·수정 > 이미지 | 대표 이미지, 배너 PC·모바일(3곳) | 이커머스 | upload(즉시) | 없음 | 없음 |
+| 기획전 등록·수정 > 이미지 구역 | 구역 이미지 PC·모바일(2곳) | 이커머스 | upload(즉시) | 없음 | 없음 |
 | 페이지 등록·수정 | 첨부 | 페이지 | upload | `upload:page_attachments` | 수정 화면만 |
 | 히어로 배너 등록·수정 | PC·휴대폰 영상, PC·휴대폰 이미지(4곳) | 히어로섹션 | upload(즉시) | 없음 | 없음 |
 | 팝업 등록·수정 | PC·휴대폰 이미지(2곳) | 팝업 | upload(즉시) | 없음 | 없음 |

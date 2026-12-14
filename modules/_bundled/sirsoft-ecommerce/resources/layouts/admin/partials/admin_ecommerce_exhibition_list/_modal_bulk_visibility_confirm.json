@@ -1,0 +1,163 @@
+{
+    "comment": "기획전 일괄 노출 확인 창. 목록 일괄 바의 [적용] 이 바꿀 방향(`_global.exhibitionBulkVisibility` = '1' 켬 / '0' 끔)을 담고 연다.\n  고른 기획전은 `_global.exhibitionSelectedIds` 다. 성공하면 선택과 방향을 비우고 목록을 다시 받는다 — 남겨 두면 표의 체크와\n  서버 상태가 갈린다. `exhibitionBulkSubmitting` 이 단추 잠금과 글자를 함께 쥐고 있어 성공·실패 양쪽에서 모두 푼다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Exhibition Bulk Visibility Confirm Modal"
+    },
+    "id": "exhibition_bulk_visibility_modal",
+    "type": "composite",
+    "name": "Modal",
+    "props": {
+        "title": "$t:sirsoft-ecommerce.admin.exhibition.bulk_visibility_modal.title",
+        "size": "sm",
+        "footer": [
+            {
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "type": "click",
+                        "handler": "closeModal"
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-secondary",
+                    "disabled": "{{_global.exhibitionBulkSubmitting === true}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:common.cancel"
+                    }
+                ]
+            },
+            {
+                "id": "exhibition_bulk_visibility_confirm_button",
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "comment": "일괄 노출 실행 — 성공하면 선택·방향을 비우고 목록을 다시 받은 뒤 서버 문구로 알리고 닫는다",
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "exhibitionBulkSubmitting": true
+                                }
+                            },
+                            {
+                                "handler": "apiCall",
+                                "target": "/api/modules/sirsoft-ecommerce/admin/exhibitions/bulk-visibility",
+                                "auth_required": true,
+                                "params": {
+                                    "method": "PATCH",
+                                    "body": {
+                                        "ids": "{{_global.exhibitionSelectedIds ?? []}}",
+                                        "is_visible": "{{_global.exhibitionBulkVisibility === '1'}}"
+                                    }
+                                },
+                                "onSuccess": [
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "exhibitionBulkSubmitting": false,
+                                            "exhibitionSelectedIds": [],
+                                            "exhibitionBulkVisibility": ""
+                                        }
+                                    },
+                                    {
+                                        "handler": "refetchDataSource",
+                                        "params": {
+                                            "dataSourceId": "exhibitions"
+                                        }
+                                    },
+                                    {
+                                        "handler": "toast",
+                                        "params": {
+                                            "type": "success",
+                                            "message": "{{response?.message || '$t:sirsoft-ecommerce.admin.exhibition.messages.bulk_visibility_updated'}}"
+                                        }
+                                    },
+                                    {
+                                        "handler": "closeModal"
+                                    }
+                                ],
+                                "onError": [
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "exhibitionBulkSubmitting": false
+                                        }
+                                    },
+                                    {
+                                        "handler": "toast",
+                                        "params": {
+                                            "type": "error",
+                                            "message": "{{error.message ?? '$t:sirsoft-ecommerce.common.error.general'}}"
+                                        }
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-flex-center ecommerce-btn ecommerce-btn-primary",
+                    "disabled": "{{_global.exhibitionBulkSubmitting === true}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Icon",
+                        "if": "{{_global.exhibitionBulkSubmitting === true}}",
+                        "props": {
+                            "name": "spinner",
+                            "className": "ecommerce-spinner-sm"
+                        }
+                    },
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "{{_global.exhibitionBulkSubmitting === true ? '$t:sirsoft-ecommerce.common.processing' : '$t:common.confirm'}}"
+                    }
+                ]
+            }
+        ]
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-3"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce-text-primary ecommerce:text-base"
+                    },
+                    "text": "{{$t('sirsoft-ecommerce.admin.exhibition.bulk_visibility_modal.message', { count: (_global.exhibitionSelectedIds ?? []).length, state: _global.exhibitionBulkVisibility === '1' ? $t('sirsoft-ecommerce.admin.exhibition.bulk.visibility_on') : $t('sirsoft-ecommerce.admin.exhibition.bulk.visibility_off') })}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{_global.exhibitionBulkVisibility === '0'}}",
+                    "props": {
+                        "className": "ecommerce-text-secondary ecommerce:text-sm"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.exhibition.bulk_visibility_modal.hint_off"
+                }
+            ]
+        }
+    ]
+}

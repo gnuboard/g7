@@ -71,7 +71,14 @@
             "ecommerceExportCatalog": "내보내기 설정(카탈로그)",
             "exportDownloads": "내보내기 다운로드 이력",
             "ecommerceExportEstimateSource": "내보내기 예상 건수",
-            "identityCheckpoints": "본인인증 확장 지점"
+            "identityCheckpoints": "본인인증 확장 지점",
+            "exhibitions": "기획전 목록",
+            "exhibition": "기획전",
+            "exhibition_abilities": "기획전 권한",
+            "exhibitionCategories": "기획전 분류",
+            "productPickerProducts": "상품 찾기 결과",
+            "productPickerCategories": "상품 찾기 분류",
+            "productPickerBrands": "상품 찾기 브랜드"
         }
     },
     "common": {
@@ -458,6 +465,12 @@
         },
         "claim": {
             "$partial": "partial/ko/admin/claim.json"
+        },
+        "exhibition": {
+            "$partial": "partial/ko/admin/exhibition.json"
+        },
+        "product_picker": {
+            "$partial": "partial/ko/admin/product_picker.json"
         }
     },
     "user": {

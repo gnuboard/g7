@@ -19,6 +19,8 @@ export { ProductRail } from './ProductRail';
 export type { ProductRailProps } from './ProductRail';
 export { ChipRows } from './ChipRows';
 export type { ChipRowsProps } from './ChipRows';
+export { ExhibitionNav } from './ExhibitionNav';
+export type { ExhibitionNavProps, ExhibitionNavTab, ExhibitionNavItem } from './ExhibitionNav';
 export { MobileBuyBar } from './MobileBuyBar';
 export type { MobileBuyBarProps } from './MobileBuyBar';
 export { BottomSheet } from './BottomSheet';

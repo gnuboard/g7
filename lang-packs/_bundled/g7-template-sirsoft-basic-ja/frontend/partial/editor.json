@@ -1315,6 +1315,9 @@
     "boardNewList": "新着まとめ一覧",
     "pageAvailability": "文書リンクの公開状態",
     "popular_searches": "人気検索語",
-    "siblingPosts": "この掲示板の投稿（投稿表示の下の一覧）"
+    "siblingPosts": "この掲示板の投稿（投稿表示の下の一覧）",
+    "exhibition": "特集詳細",
+    "exhibitionCategories": "特集カテゴリ一覧",
+    "exhibitions": "特集一覧"
   }
 }

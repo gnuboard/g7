@@ -58,6 +58,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\BirthdayMemberRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\BrandRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\CartRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\CategoryImageRepository;
+use Modules\Sirsoft\Ecommerce\Repositories\CategoryProductOrderRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\CategoryRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ClaimActivityLogRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ClaimImageRepository;
@@ -68,6 +69,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\BirthdayMemberRepositoryInt
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\BrandRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CartRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CategoryImageRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CategoryProductOrderRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CategoryRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ClaimActivityLogRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ClaimImageRepositoryInterface;
@@ -78,6 +80,10 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponIssueRepositoryInterf
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\EcommerceStatRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\EcommerceUserProfileRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionCategoryRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionImageRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionSectionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExportDownloadRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExportRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExtraFeeTemplateRepositoryInterface;
@@ -106,6 +112,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductInquiryRepositoryInt
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductLabelRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductNoticeTemplateRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductOptionRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRelationRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductReviewImageRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductReviewRepositoryInterface;
@@ -122,6 +129,10 @@ use Modules\Sirsoft\Ecommerce\Repositories\CouponIssueRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\CouponRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\EcommerceStatRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\EcommerceUserProfileRepository;
+use Modules\Sirsoft\Ecommerce\Repositories\ExhibitionCategoryRepository;
+use Modules\Sirsoft\Ecommerce\Repositories\ExhibitionImageRepository;
+use Modules\Sirsoft\Ecommerce\Repositories\ExhibitionRepository;
+use Modules\Sirsoft\Ecommerce\Repositories\ExhibitionSectionRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ExportDownloadRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ExportRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ExtraFeeTemplateRepository;
@@ -150,6 +161,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\ProductInquiryRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ProductLabelRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ProductNoticeTemplateRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ProductOptionRepository;
+use Modules\Sirsoft\Ecommerce\Repositories\ProductRelationRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ProductRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ProductReviewImageRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ProductReviewRepository;
@@ -177,6 +189,7 @@ use Modules\Sirsoft\Ecommerce\Services\ContentMedia\EcommerceContentMediaService
 use Modules\Sirsoft\Ecommerce\Services\ContentMedia\EcommerceContentMediaStore;
 use Modules\Sirsoft\Ecommerce\Services\CurrencyConversionService;
 use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
+use Modules\Sirsoft\Ecommerce\Services\ExhibitionImageService;
 use Modules\Sirsoft\Ecommerce\Services\ExportService;
 use Modules\Sirsoft\Ecommerce\Services\PaymentMethodResolver;
 use Modules\Sirsoft\Ecommerce\Services\ProductImageService;
@@ -219,6 +232,7 @@ class EcommerceServiceProvider extends BaseModuleServiceProvider
      */
     protected array $storageCategoryServices = [
         CategoryImageService::class => 'images',
+        ExhibitionImageService::class => 'images',
         ProductImageService::class => 'images',
         ProductReviewImageService::class => 'images',
         // 아래 셋은 권한 게이트 뒤 서버가 내려주는 비공개 원본이라 공개 자산 디스크(CDN)에 올리지 않는다 — 직접 URL 은
@@ -297,6 +311,12 @@ class EcommerceServiceProvider extends BaseModuleServiceProvider
         ShippingPolicyClaimAddressRepositoryInterface::class => ShippingPolicyClaimAddressRepository::class,
         ShippingTypeRepositoryInterface::class => ShippingTypeRepository::class,
         TempOrderRepositoryInterface::class => TempOrderRepository::class,
+        ProductRelationRepositoryInterface::class => ProductRelationRepository::class,
+        CategoryProductOrderRepositoryInterface::class => CategoryProductOrderRepository::class,
+        ExhibitionRepositoryInterface::class => ExhibitionRepository::class,
+        ExhibitionSectionRepositoryInterface::class => ExhibitionSectionRepository::class,
+        ExhibitionCategoryRepositoryInterface::class => ExhibitionCategoryRepository::class,
+        ExhibitionImageRepositoryInterface::class => ExhibitionImageRepository::class,
         ProductWishlistRepositoryInterface::class => ProductWishlistRepository::class,
         UserAddressRepositoryInterface::class => UserAddressRepository::class,
         EcommerceUserProfileRepositoryInterface::class => EcommerceUserProfileRepository::class,

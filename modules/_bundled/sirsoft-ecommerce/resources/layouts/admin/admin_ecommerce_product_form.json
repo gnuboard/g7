@@ -661,7 +661,8 @@
                     "seo_sync_description": true,
                     "tax_status": "taxable",
                     "sales_status": "on_sale",
-                    "display_status": "visible"
+                    "display_status": "visible",
+                    "related_products": []
                 },
                 "copyOptions": {
                     "images": true,
@@ -1537,6 +1538,10 @@
         {
             "comment": "검색 태그 다국어 입력",
             "partial": "partials/admin_ecommerce_product_form/_modal_multilingual_tag_edit.json"
+        },
+        {
+            "comment": "공용 상품 찾기 — 「기타」 구획의 관련상품 [상품 찾기] 가 연다",
+            "partial": "partials/common/_modal_product_picker.json"
         }
     ]
 }

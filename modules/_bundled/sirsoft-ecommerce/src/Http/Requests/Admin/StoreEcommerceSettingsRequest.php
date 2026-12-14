@@ -19,6 +19,7 @@ use Modules\Sirsoft\Ecommerce\Enums\ClaimReasonFaultTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ClaimReasonTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\PaymentMethodEnum;
+use Modules\Sirsoft\Ecommerce\Enums\RelatedFillMode;
 use Modules\Sirsoft\Ecommerce\Enums\RelatedProductOrder;
 use Modules\Sirsoft\Ecommerce\Enums\ShippingFeeTaxPolicy;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Concerns\ResolvesSiteLocale;
@@ -444,6 +445,10 @@ class StoreEcommerceSettingsRequest extends FormRequest
             'seo.meta_product_description' => ['nullable', 'string', 'max:1000'],
             'seo.meta_shop_index_title' => ['nullable', 'string', 'max:500'],
             'seo.meta_shop_index_description' => ['nullable', 'string', 'max:1000'],
+            // 기획전 상세
+            'seo.meta_exhibition_title' => ['nullable', 'string', 'max:500'],
+            'seo.meta_exhibition_description' => ['nullable', 'string', 'max:1000'],
+            'seo.seo_exhibition' => ['nullable', 'boolean'],
             'seo.seo_category' => ['nullable', 'boolean'],
             'seo.seo_search_result' => ['nullable', 'boolean'],
             'seo.seo_product_detail' => ['nullable', 'boolean'],
@@ -620,6 +625,8 @@ class StoreEcommerceSettingsRequest extends FormRequest
             'product_display' => ['sometimes', 'array'],
             'product_display.related_order' => ['nullable', 'string', Rule::in(RelatedProductOrder::values())],
             'product_display.related_cache_hours' => ['nullable', 'integer', 'min:0', 'max:720'],
+            // 관련상품 채우기 — 직접 고른 것 먼저 + 남은 칸 자동(기본) / 직접 고른 것만
+            'product_display.related_fill_mode' => ['nullable', 'string', Rule::in(RelatedFillMode::values())],
             // 본문 미디어 정책 — 형식은 코어가 정한다. 비우면 상품 이미지 규칙(동영상·오디오는 코어 스위치)
             ...ContentMediaPolicyRules::settingsRules('product_display.content_media'),
 
@@ -748,6 +755,11 @@ class StoreEcommerceSettingsRequest extends FormRequest
         return array_merge(is_array($attributes) ? $attributes : [], [
             // 7.1.6 에 더한 칸 — 키별로 명시해 오류 문구에 필드 키가 노출되지 않게 한다
             'basic_info.hosting_provider' => __('sirsoft-ecommerce::validation.settings_attributes.hosting_provider'),
+            // 1.4.3
+            'product_display.related_fill_mode' => __('sirsoft-ecommerce::validation.settings_attributes.related_fill_mode'),
+            'seo.meta_exhibition_title' => __('sirsoft-ecommerce::validation.settings_attributes.meta_exhibition_title'),
+            'seo.meta_exhibition_description' => __('sirsoft-ecommerce::validation.settings_attributes.meta_exhibition_description'),
+            'seo.seo_exhibition' => __('sirsoft-ecommerce::validation.settings_attributes.seo_exhibition'),
             'basic_info.show_business_footer' => __('sirsoft-ecommerce::validation.settings_attributes.show_business_footer'),
             'review_settings.author_name_masking' => __('sirsoft-ecommerce::validation.settings_attributes.author_name_masking'),
             'mileage.signup_earn_enabled' => __('sirsoft-ecommerce::validation.settings_attributes.signup_earn_enabled'),

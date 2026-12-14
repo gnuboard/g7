@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Exceptions\CategoryOperationException;
 use Modules\Sirsoft\Ecommerce\Models\Category;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CategoryImageRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CategoryProductOrderRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CategoryRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponRepositoryInterface;
 
@@ -40,6 +41,55 @@ class CategoryService
     private function coupons(): CouponRepositoryInterface
     {
         return $this->couponRepository ??= app(CouponRepositoryInterface::class);
+    }
+
+    /**
+     * 분류 안 상품 순서 저장소를 해석합니다.
+     *
+     * @return CategoryProductOrderRepositoryInterface 분류 상품 순서 저장소
+     */
+    private function productOrders(): CategoryProductOrderRepositoryInterface
+    {
+        return app(CategoryProductOrderRepositoryInterface::class);
+    }
+
+    /**
+     * 분류 화면 「기본순」에서 맨 앞에 세울 상품 순서를 조회합니다.
+     *
+     * 지금도 그 분류(하위 포함)에 속한 상품만 돌려준다.
+     *
+     * @param  Category  $category  분류
+     * @return Collection 순서 줄 컬렉션 (상품 요약 관계 포함)
+     */
+    public function getProductOrder(Category $category): Collection
+    {
+        return $this->productOrders()->getForCategory((int) $category->id);
+    }
+
+    /**
+     * 분류 안 상품 순서를 저장합니다 — 보낸 상품 ID 로 전체 교체, 빈 배열이면 순서 지정 해제.
+     *
+     * 검증(상한·존재·분류 범위)은 요청 클래스가 맡는다. before/after_update_product_order 훅을 발화한다.
+     *
+     * @param  Category  $category  분류
+     * @param  array<int, int>  $productIds  상품 ID (배열 순서가 진열 순서)
+     * @return Collection 저장 뒤 순서 줄 컬렉션
+     */
+    public function updateProductOrder(Category $category, array $productIds): Collection
+    {
+        $before = $this->productOrders()->getForCategory((int) $category->id)->pluck('product_id')->map(fn ($id) => (int) $id)->all();
+
+        HookManager::doAction('sirsoft-ecommerce.category.before_update_product_order', $category, $productIds);
+
+        DB::transaction(function () use ($category, $productIds) {
+            $this->productOrders()->replaceForCategory((int) $category->id, $productIds);
+        });
+
+        $after = $this->productOrders()->getForCategory((int) $category->id);
+
+        HookManager::doAction('sirsoft-ecommerce.category.after_update_product_order', $category, $after->pluck('product_id')->map(fn ($id) => (int) $id)->all(), $before);
+
+        return $after;
     }
 
     /**
@@ -298,6 +348,9 @@ class CategoryService
 
             // 쿠폰 적용·제외 카테고리 목록에서 이 카테고리 연결 삭제 (명시적 삭제 - CASCADE 의존 금지)
             $this->coupons()->detachCategoryFromAll($category->id);
+
+            // 이 분류의 상품 수동 순서 삭제
+            $this->productOrders()->deleteByCategoryId((int) $category->id);
 
             // 카테고리 삭제
             $this->repository->delete($category->id);

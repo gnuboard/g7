@@ -423,7 +423,7 @@ class Category extends Model implements FulltextSearchable
      *
      * @param  int|null  $parentId  부모 ID (null이면 루트부터)
      * @param  bool  $onlyActive  활성 카테고리만 조회할지 여부
-     * @param  bool  $visibleProductsOnly  상품 수에 전시 상품만 셀지 여부 (공개 응답용)
+     * @param  bool  $visibleProductsOnly  상품 수에 목록 대상 상품(전시 중·판매중지 아님)만 셀지 여부 (공개 응답용)
      * @return Collection 트리 구조 카테고리 컬렉션
      */
     public static function getTree(?int $parentId = null, bool $onlyActive = false, bool $visibleProductsOnly = false): Collection
@@ -479,7 +479,7 @@ class Category extends Model implements FulltextSearchable
      *
      * @param  int|null  $parentId  부모 ID
      * @param  bool  $onlyActive  활성만 여부
-     * @param  bool  $visibleProductsOnly  전시 상품만 센 트리 여부
+     * @param  bool  $visibleProductsOnly  목록 대상 상품만 센 트리 여부
      * @return string 캐시 키
      */
     private static function treeCacheKey(?int $parentId, bool $onlyActive, bool $visibleProductsOnly = false): string
@@ -488,7 +488,8 @@ class Category extends Model implements FulltextSearchable
             'sirsoft-ecommerce.category.tree.%s.%s%s',
             $parentId === null ? 'root' : $parentId,
             $onlyActive ? 'active' : 'all',
-            $visibleProductsOnly ? '.visible' : ''
+            // 판매중지까지 빼고 센다(1.4.3) — 접미사를 바꿔 배포 직후 옛 기준으로 센 캐시가 남지 않게 한다
+            $visibleProductsOnly ? '.listable' : ''
         );
     }
 
@@ -497,7 +498,7 @@ class Category extends Model implements FulltextSearchable
      *
      * @param  int|null  $parentId  루트로 삼을 부모 ID
      * @param  bool  $onlyActive  활성 카테고리만 포함할지 여부
-     * @param  bool  $visibleProductsOnly  상품 수에 전시 상품만 셀지 여부
+     * @param  bool  $visibleProductsOnly  상품 수에 목록 대상 상품(전시 중·판매중지 아님)만 셀지 여부
      * @return Collection 트리 구조 카테고리 컬렉션
      */
     private static function buildTree(?int $parentId, bool $onlyActive, bool $visibleProductsOnly = false): Collection
@@ -507,7 +508,7 @@ class Category extends Model implements FulltextSearchable
             'parent:id,name,slug', // parent에서 필요한 필드만 선택
         ])
             ->withCount($visibleProductsOnly
-                ? ['products' => fn ($products) => $products->visible()]
+                ? ['products' => fn ($products) => $products->listable()]
                 : 'products')
             ->orderBy('sort_order')
             ->orderBy('id');
