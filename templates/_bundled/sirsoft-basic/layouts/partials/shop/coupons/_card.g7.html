@@ -1,0 +1,22 @@
+<!-- 쿠폰 카드 본문 — 혜택·쿠폰명·적용 대상과 최소 주문·유효기간. 쿠폰존 격자와 기획전 쿠폰 구역이 함께 쓴다(표시식은 쿠폰 받기 창의 카드와 같다 — 선택 통화 환산 → 폴백).
+     넣는 자리의 반복 변수 이름은 `coupon` 이어야 한다. 감싸개 없이(Fragment) 카드 안에 그대로 놓여 카드의 DOM 구조(자식 수·flex 배치)가 바뀌지 않는다.
+     [받기] 단추는 이 조각에 넣지 않는다 — 받은 뒤 할 일이 화면마다 달라서다(쿠폰존은 목록을 다시 받고, 기획전은 상세를 다시 받지 않고 「받음」 표시만 바꾼다). -->
+<partial description="쿠폰 카드 본문 (혜택·이름·대상·유효기간) — 쿠폰존·기획전 공용">
+  <fragment>
+    <!-- 혜택 -->
+    <div class="mb-2">
+      <span data-if="{{coupon.discount_type === 'rate'}}" class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{Number(coupon.discount_value)}}%</span>
+      <span data-if="{{coupon.discount_type === 'fixed' &amp;&amp; coupon.multi_currency_discount_value?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}" class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{coupon.multi_currency_discount_value?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}</span>
+      <span data-if="{{coupon.discount_type === 'fixed' &amp;&amp; !coupon.multi_currency_discount_value?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}" class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{Number(coupon.discount_value).toLocaleString()}}$t:shop.coupon_download.currency_unit</span>
+    </div>
+    <!-- 쿠폰명 -->
+    <p class="text-sm font-semibold text-gray-900 dark:text-white mb-1 line-clamp-2">{{coupon.localized_name ?? ''}}</p>
+    <!-- 적용 대상·최소 주문 -->
+    <p class="text-xs text-muted mb-1">
+      <span>{{coupon.target_type_short_label ?? ''}}</span>
+      <span data-if="{{coupon.min_order_amount > 0}}"> · $t:shop.coupon_download.min_order_amount {{coupon.multi_currency_min_order_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? (Number(coupon.min_order_amount).toLocaleString() + $t('shop.coupon_download.currency_unit'))}}</span>
+    </p>
+    <!-- 유효기간 -->
+    <p class="text-xs text-muted mb-4">{{coupon.valid_to ? '$t:shop.coupon_download.valid_until ' + coupon.valid_to.split('T')[0] : (coupon.valid_period_formatted &amp;&amp; coupon.valid_period_formatted !== '-' ? coupon.valid_period_formatted : '$t:shop.coupon_download.no_expiry')}}</p>
+  </fragment>
+</partial>

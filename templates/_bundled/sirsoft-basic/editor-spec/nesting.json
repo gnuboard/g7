@@ -108,7 +108,10 @@
         "ThemeToggle",
         "RecentSearchCombobox",
         "ProductRail",
-        "ChipRows"
+        "ChipRows",
+        "Fragment",
+        "ExhibitionNav",
+        "ScopedStylesheet"
       ]
     },
     "Nav": {
@@ -190,7 +193,10 @@
         "TabNavigation",
         "ChipRows",
         "MobileBuyBar",
-        "BottomSheet"
+        "BottomSheet",
+        "Fragment",
+        "ExhibitionNav",
+        "ScopedStylesheet"
       ]
     },
     "Flex": {

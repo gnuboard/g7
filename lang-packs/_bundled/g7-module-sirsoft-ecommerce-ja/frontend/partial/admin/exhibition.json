@@ -1,0 +1,270 @@
+{
+  "title": "特集管理",
+  "description": "特集を作成し、セクション(本文·画像·商品グループ·クーポン)を積み重ねてユーザー画面に表示します。",
+  "status": {
+    "all": "すべて",
+    "scheduled": "予定",
+    "ongoing": "開催中",
+    "ended": "終了"
+  },
+  "section_types": {
+    "content": "本文",
+    "image": "画像",
+    "products": "商品グループ",
+    "coupons": "クーポン"
+  },
+  "actions": {
+    "create": "特集登録",
+    "manage_categories": "カテゴリ管理",
+    "copy_url": "URLをコピー",
+    "edit": "編集",
+    "delete": "削除"
+  },
+  "filter": {
+    "category": "カテゴリ",
+    "category_all": "すべてのカテゴリ",
+    "search": "検索語",
+    "search_placeholder": "検索語を入力してください",
+    "status": "ステータス",
+    "visibility": "表示",
+    "visibility_all": "すべて",
+    "visibility_on": "オン",
+    "visibility_off": "オフ",
+    "reset": "初期化",
+    "search_field_all": "すべて",
+    "search_field_title": "タイトル",
+    "search_field_slug": "URL名",
+    "after_end": "終了後",
+    "period": "期間",
+    "date_type": "期間の基準",
+    "date_type_created_at": "登録日",
+    "date_type_starts_at": "開始日",
+    "date_type_ends_at": "終了日",
+    "column_select": "列の選択",
+    "detail_search": "詳細検索",
+    "edit_search": "検索の編集"
+  },
+  "table": {
+    "total_count": "合計 {{count}}件",
+    "empty": "登録された特集がありません。",
+    "period_always": "常時",
+    "period_open_start": "即時",
+    "period_open_end": "終了日なし",
+    "columns": {
+      "image": "写真",
+      "title": "タイトル / サブタイトル · URL",
+      "category": "カテゴリ",
+      "period": "期間",
+      "status": "ステータス",
+      "counts": "セクション/商品",
+      "view_count": "閲覧数",
+      "visible": "表示",
+      "actions": "管理"
+    },
+    "sort": {
+      "created_at_desc": "登録が新しい順",
+      "starts_at_desc": "開始日が新しい順",
+      "ends_at_desc": "終了日が新しい順",
+      "view_count_desc": "閲覧数が多い順"
+    }
+  },
+  "messages": {
+    "created": "特集を登録しました。",
+    "updated": "特集を保存しました。",
+    "deleted": "特集を削除しました。",
+    "url_copied": "特集のURLをコピーしました。",
+    "url_copy_failed": "URLをコピーできませんでした。ブラウザのクリップボード権限を確認してください。",
+    "image_delete_failed": "画像を削除できませんでした。",
+    "bulk_visibility_updated": "表示設定を変更しました。",
+    "bulk_deleted": "特集を削除しました。"
+  },
+  "delete_modal": {
+    "title": "特集削除",
+    "message": "特集「{{title}}」を削除しますか?",
+    "warning": "セクション·タブ·商品とクーポンの紐付け·画像も一緒に削除され、元に戻すことはできません。"
+  },
+  "categories_modal": {
+    "title": "特集カテゴリ管理",
+    "description": "ユーザーの特集一覧のタブとして表示されます。商品カテゴリとは別のものです。カテゴリを削除すると、そのカテゴリの特集はカテゴリなしになります。",
+    "empty": "カテゴリがありません。[カテゴリ追加] で作成してください。",
+    "add": "カテゴリ追加",
+    "name_placeholder": "カテゴリ名",
+    "name_row": "{{n}}番目のカテゴリ名",
+    "active_row": "{{n}}番目のカテゴリを使用",
+    "move_up": "{{n}}番目のカテゴリを上へ",
+    "move_down": "{{n}}番目のカテゴリを下へ",
+    "remove_row": "{{n}}番目のカテゴリを削除",
+    "saved": "カテゴリを保存しました。",
+    "save_failed": "カテゴリを保存できませんでした。",
+    "order_group": "{{n}}番目のカテゴリの順序"
+  },
+  "tab_delete_modal": {
+    "title": "タブ削除",
+    "message": "タブ「{{name}}」を削除すると、このタブに配置されたセクション{{count}}件も一緒に削除されます。",
+    "hint": "保存すると反映されます。"
+  },
+  "tabs_off_modal": {
+    "title": "タブの使用をオフにする",
+    "message": "タブを削除し、すべてのセクションを共通に移動します(共通セクションの後ろにタブの順番どおり)。続行しますか?"
+  },
+  "form": {
+    "title_create": "特集登録",
+    "title_edit": "特集編集",
+    "description_create": "新しい特集を作成します。本文セクション1件と商品グループセクション1件から始まります。",
+    "description_edit": "特集の情報とセクションを編集します。",
+    "view_user_page": "ユーザー画面で表示",
+    "section": {
+      "basic_info": "基本情報",
+      "images": "画像",
+      "sections": "セクション"
+    },
+    "field": {
+      "title": "タイトル",
+      "subtitle": "サブタイトル",
+      "slug": "URL名",
+      "category": "カテゴリ",
+      "period": "期間",
+      "starts_at": "開始日時",
+      "ends_at": "終了日時",
+      "after_end": "終了後",
+      "is_visible": "表示",
+      "thumbnail": "代表画像",
+      "banner_pc": "バナー (PC)",
+      "banner_mobile": "バナー (モバイル)"
+    },
+    "placeholder": {
+      "title": "特集タイトル",
+      "subtitle": "一覧カードと詳細ヘッダーに表示される1行"
+    },
+    "hint": {
+      "slug": "英小文字·数字·ハイフンのみ使用します。ユーザー向けURL /shop/exhibition/{URL名} に使われます。",
+      "period": "空欄にすると即時開始し、終了なしで続きます。",
+      "is_visible": "オフにするとユーザー画面に表示されません。",
+      "thumbnail": "ユーザーの特集一覧カードに使われます。",
+      "banner_mobile": "空欄にするとPCバナーを使用します。"
+    },
+    "option": {
+      "no_category": "カテゴリなし",
+      "inactive": "使用しない",
+      "after_end_show_ended": "「終了」表示で残す",
+      "after_end_hide": "非表示"
+    },
+    "button": {
+      "list": "一覧",
+      "save": "保存",
+      "saving": "保存中..."
+    }
+  },
+  "sections": {
+    "use_tabs": "タブを使用",
+    "add": "セクション追加",
+    "empty": "この位置にセクションがありません。[セクション追加] で追加してください。",
+    "position": "位置",
+    "position_common": "共通",
+    "position_row": "{{n}}番目のセクションの位置",
+    "move_up": "{{n}}番目のセクションを上へ",
+    "move_down": "{{n}}番目のセクションを下へ",
+    "remove": "{{n}}番目のセクションを削除",
+    "remove_short": "削除",
+    "limits_hint": "タブ20 · セクション40(商品グループ30 · 本文15 · 画像15 · クーポン3)まで",
+    "tabs": {
+      "title": "タブ {{count}}/20",
+      "add": "タブ追加",
+      "name_placeholder": "タブ名",
+      "name_row": "{{n}}番目のタブ名",
+      "move_up": "{{n}}番目のタブを前へ",
+      "move_down": "{{n}}番目のタブを後ろへ",
+      "remove": "{{n}}番目のタブを削除",
+      "remove_short": "タブ削除",
+      "unnamed": "名前のないタブ {{n}}",
+      "row_label": "タブ {{n}}",
+      "order_group": "{{n}}番目のタブの順序"
+    },
+    "summary": {
+      "content_empty": "(本文なし)",
+      "image_pc": "PC",
+      "image_mobile": "モバイル",
+      "has_link": "リンクあり",
+      "image_empty": "(画像なし)",
+      "untitled": "(タイトルなし)",
+      "products_count": "商品 {{count}}件",
+      "initial_count": "最初の{{n}}件",
+      "initial_all": "最初からすべて",
+      "coupons_count": "クーポン {{count}}件"
+    },
+    "content": {
+      "label": "本文",
+      "placeholder": "本文を入力してください",
+      "help_style": "HTMLモードでは <style> と class を使用できます。スタイルはこのセクション内にのみ適用され、外部URL·Webフォント·画面固定は除外されます。スクリプトは使用できません。",
+      "help_preview": "スタイルは保存後にユーザー画面で確認してください。"
+    },
+    "image": {
+      "pc": "PC画像",
+      "mobile": "モバイル画像",
+      "mobile_hint": "空欄にするとPC画像を使用します。",
+      "link_url": "リンクURL",
+      "link_url_placeholder": "/shop/products/P-10001 または https://…",
+      "link_url_row": "{{section}}番目のセクションのリンクURL",
+      "new_window": "新しいウィンドウで開く",
+      "new_window_row": "{{section}}番目のセクションを新しいウィンドウで開く"
+    },
+    "products": {
+      "title": "グループタイトル",
+      "title_placeholder": "空欄にするとタイトル行なしで表示されます",
+      "title_row": "{{section}}番目のセクションのグループタイトル",
+      "initial_count": "初期表示件数",
+      "initial_count_row": "{{section}}番目のセクションの初期表示件数",
+      "initial_count_hint": "0にするとすべて表示されます。超えた商品は「もっと見る」で続きます。",
+      "count": "商品 {{count}}/200",
+      "find": "商品検索",
+      "remove_selected": "選択を外す",
+      "empty": "追加された商品がありません。",
+      "check_row": "{{name}}を選択",
+      "hidden_from_users": "販売停止·非表示 — ユーザーには表示されません",
+      "move_up": "{{name}}を上へ",
+      "move_down": "{{name}}を下へ",
+      "remove": "{{name}}を外す",
+      "remove_short": "外す",
+      "order_group": "{{name}} の順序"
+    },
+    "coupons": {
+      "search_label": "ダウンロードクーポン",
+      "search_row": "{{section}}番目のセクションのダウンロードクーポン検索",
+      "trigger": "ダウンロードクーポン検索",
+      "search_placeholder": "クーポン名で検索",
+      "search_initial": "クーポン名を入力してください",
+      "selected_count": "{{count}}件選択済み",
+      "count": "クーポン {{count}}/10",
+      "empty": "追加されたクーポンがありません。",
+      "move_up": "{{name}}を上へ",
+      "move_down": "{{name}}を下へ",
+      "remove": "{{name}}を外す",
+      "remove_short": "外す",
+      "order_group": "{{name}} の順序"
+    },
+    "view_position": "セクションの表示",
+    "view_position_hint": "選択した位置に置かれたセクションだけが下に表示されます。この状態で[セクション追加]を行うと、その位置に追加されます。共通セクションはすべてのタブの上に表示されます。",
+    "position_count": "セクション {{count}}件",
+    "order_group": "{{n}}番目のセクションの順序",
+    "expand": "展開",
+    "collapse": "折りたたむ"
+  },
+  "bulk": {
+    "selected_count": "{{count}}件選択済み",
+    "visibility_label": "表示の一括変更",
+    "select_visibility": "表示変更を選択",
+    "visibility_on": "表示する",
+    "visibility_off": "表示しない",
+    "apply": "適用",
+    "delete": "選択削除"
+  },
+  "bulk_visibility_modal": {
+    "title": "表示の一括変更",
+    "message": "選択した特集 {{count}}件を「{{state}}」に変更しますか?",
+    "hint_off": "表示をオフにすると、ユーザー画面の特集一覧と詳細に表示されなくなります。"
+  },
+  "bulk_delete_modal": {
+    "title": "特集の選択削除",
+    "message": "選択した特集 {{count}}件を削除しますか?"
+  }
+}

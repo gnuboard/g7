@@ -1,0 +1,270 @@
+{
+  "title": "기획전 관리",
+  "description": "기획전을 만들고 구역(본문·이미지·상품 묶음·쿠폰)을 쌓아 사용자 화면에 보입니다.",
+  "status": {
+    "all": "전체",
+    "scheduled": "예정",
+    "ongoing": "진행 중",
+    "ended": "종료"
+  },
+  "section_types": {
+    "content": "본문",
+    "image": "이미지",
+    "products": "상품 묶음",
+    "coupons": "쿠폰"
+  },
+  "actions": {
+    "create": "기획전 등록",
+    "manage_categories": "분류 관리",
+    "copy_url": "주소 복사",
+    "edit": "수정",
+    "delete": "삭제"
+  },
+  "filter": {
+    "category": "분류",
+    "category_all": "분류 전체",
+    "search": "검색어",
+    "search_placeholder": "검색어를 입력하세요",
+    "status": "상태",
+    "visibility": "노출",
+    "visibility_all": "전체",
+    "visibility_on": "켬",
+    "visibility_off": "끔",
+    "reset": "초기화",
+    "search_field_all": "전체",
+    "search_field_title": "제목",
+    "search_field_slug": "주소 이름",
+    "after_end": "종료 후",
+    "period": "기간",
+    "date_type": "기간 기준",
+    "date_type_created_at": "등록일",
+    "date_type_starts_at": "시작일",
+    "date_type_ends_at": "종료일",
+    "column_select": "열 선택",
+    "detail_search": "상세검색",
+    "edit_search": "검색편집"
+  },
+  "table": {
+    "total_count": "총 {{count}}개",
+    "empty": "등록한 기획전이 없습니다.",
+    "period_always": "상시",
+    "period_open_start": "즉시",
+    "period_open_end": "종료일 없음",
+    "columns": {
+      "image": "사진",
+      "title": "제목 / 부제 · 주소",
+      "category": "분류",
+      "period": "기간",
+      "status": "상태",
+      "counts": "구역/상품",
+      "view_count": "조회수",
+      "visible": "노출",
+      "actions": "관리"
+    },
+    "sort": {
+      "created_at_desc": "최근 등록순",
+      "starts_at_desc": "시작일 최근순",
+      "ends_at_desc": "종료일 최근순",
+      "view_count_desc": "조회수 많은순"
+    }
+  },
+  "messages": {
+    "created": "기획전을 등록했습니다.",
+    "updated": "기획전을 저장했습니다.",
+    "deleted": "기획전을 삭제했습니다.",
+    "url_copied": "기획전 주소를 복사했습니다.",
+    "url_copy_failed": "주소를 복사하지 못했습니다. 브라우저의 클립보드 권한을 확인하세요.",
+    "image_delete_failed": "이미지를 삭제하지 못했습니다.",
+    "bulk_visibility_updated": "노출 여부를 바꿨습니다.",
+    "bulk_deleted": "기획전을 삭제했습니다."
+  },
+  "delete_modal": {
+    "title": "기획전 삭제",
+    "message": "「{{title}}」 기획전을 삭제할까요?",
+    "warning": "구역·탭·상품과 쿠폰 연결·이미지가 함께 지워지며 되돌릴 수 없습니다."
+  },
+  "categories_modal": {
+    "title": "기획전 분류 관리",
+    "description": "사용자 기획전 목록의 탭으로 보입니다. 상품 분류와는 별개입니다. 분류를 지우면 그 분류의 기획전은 분류 없음이 됩니다.",
+    "empty": "분류가 없습니다. [분류 추가] 로 만드세요.",
+    "add": "분류 추가",
+    "name_placeholder": "분류 이름",
+    "name_row": "{{n}}번째 분류 이름",
+    "active_row": "{{n}}번째 분류 사용",
+    "move_up": "{{n}}번째 분류를 위로",
+    "move_down": "{{n}}번째 분류를 아래로",
+    "remove_row": "{{n}}번째 분류 삭제",
+    "saved": "분류를 저장했습니다.",
+    "save_failed": "분류를 저장하지 못했습니다.",
+    "order_group": "{{n}}번째 분류 순서"
+  },
+  "tab_delete_modal": {
+    "title": "탭 삭제",
+    "message": "「{{name}}」 탭을 지우면 이 탭에 놓인 구역 {{count}}개도 함께 지워집니다.",
+    "hint": "저장해야 반영됩니다."
+  },
+  "tabs_off_modal": {
+    "title": "탭 사용 끄기",
+    "message": "탭을 지우고 모든 구역을 공통으로 옮깁니다(공통 구역 뒤에 탭 순서대로). 계속할까요?"
+  },
+  "form": {
+    "title_create": "기획전 등록",
+    "title_edit": "기획전 수정",
+    "description_create": "새 기획전을 만듭니다. 본문 구역 1개와 상품 묶음 구역 1개로 시작합니다.",
+    "description_edit": "기획전 정보와 구역을 고칩니다.",
+    "view_user_page": "사용자 화면에서 보기",
+    "section": {
+      "basic_info": "기본 정보",
+      "images": "이미지",
+      "sections": "구역"
+    },
+    "field": {
+      "title": "제목",
+      "subtitle": "부제",
+      "slug": "주소 이름",
+      "category": "분류",
+      "period": "기간",
+      "starts_at": "시작 일시",
+      "ends_at": "종료 일시",
+      "after_end": "종료 후",
+      "is_visible": "노출",
+      "thumbnail": "대표 이미지",
+      "banner_pc": "배너 (PC)",
+      "banner_mobile": "배너 (모바일)"
+    },
+    "placeholder": {
+      "title": "기획전 제목",
+      "subtitle": "목록 카드와 상세 머리 줄에 보이는 한 줄"
+    },
+    "hint": {
+      "slug": "영소문자·숫자·하이픈만 씁니다. 사용자 주소 /shop/exhibition/{주소 이름} 에 쓰입니다.",
+      "period": "비우면 즉시 시작하고 종료 없이 이어집니다.",
+      "is_visible": "끄면 사용자 화면에 보이지 않습니다.",
+      "thumbnail": "사용자 기획전 목록 카드에 쓰입니다.",
+      "banner_mobile": "비우면 PC 배너를 씁니다."
+    },
+    "option": {
+      "no_category": "분류 없음",
+      "inactive": "사용 안 함",
+      "after_end_show_ended": "「종료」 표시로 남김",
+      "after_end_hide": "숨김"
+    },
+    "button": {
+      "list": "목록",
+      "save": "저장",
+      "saving": "저장 중..."
+    }
+  },
+  "sections": {
+    "use_tabs": "탭 사용",
+    "add": "구역 추가",
+    "empty": "이 위치에 구역이 없습니다. [구역 추가] 로 넣으세요.",
+    "position": "위치",
+    "position_common": "공통",
+    "position_row": "{{n}}번째 구역 위치",
+    "move_up": "{{n}}번째 구역을 위로",
+    "move_down": "{{n}}번째 구역을 아래로",
+    "remove": "{{n}}번째 구역 삭제",
+    "remove_short": "삭제",
+    "limits_hint": "탭 20 · 구역 40(상품 묶음 30 · 본문 15 · 이미지 15 · 쿠폰 3)까지",
+    "tabs": {
+      "title": "탭 {{count}}/20",
+      "add": "탭 추가",
+      "name_placeholder": "탭 이름",
+      "name_row": "{{n}}번째 탭 이름",
+      "move_up": "{{n}}번째 탭을 앞으로",
+      "move_down": "{{n}}번째 탭을 뒤로",
+      "remove": "{{n}}번째 탭 삭제",
+      "remove_short": "탭 삭제",
+      "unnamed": "이름 없는 탭 {{n}}",
+      "row_label": "탭 {{n}}",
+      "order_group": "{{n}}번째 탭 순서"
+    },
+    "summary": {
+      "content_empty": "(빈 본문)",
+      "image_pc": "PC",
+      "image_mobile": "모바일",
+      "has_link": "링크 있음",
+      "image_empty": "(이미지 없음)",
+      "untitled": "(제목 없음)",
+      "products_count": "상품 {{count}}개",
+      "initial_count": "처음 {{n}}개",
+      "initial_all": "처음부터 전부",
+      "coupons_count": "쿠폰 {{count}}개"
+    },
+    "content": {
+      "label": "본문",
+      "placeholder": "본문을 입력하세요",
+      "help_style": "HTML 모드에서 <style> 과 class 를 쓸 수 있습니다. 스타일은 이 구역 안에만 적용되고, 외부 주소·웹폰트·화면 고정은 빠집니다. 스크립트는 쓸 수 없습니다.",
+      "help_preview": "스타일은 저장 뒤 사용자 화면에서 확인하세요."
+    },
+    "image": {
+      "pc": "PC 이미지",
+      "mobile": "모바일 이미지",
+      "mobile_hint": "비우면 PC 이미지를 씁니다.",
+      "link_url": "링크 주소",
+      "link_url_placeholder": "/shop/products/P-10001 또는 https://…",
+      "link_url_row": "{{section}}번째 구역 링크 주소",
+      "new_window": "새 창으로 열기",
+      "new_window_row": "{{section}}번째 구역 새 창으로 열기"
+    },
+    "products": {
+      "title": "묶음 제목",
+      "title_placeholder": "비우면 제목 줄 없이 보입니다",
+      "title_row": "{{section}}번째 구역 묶음 제목",
+      "initial_count": "처음 보일 개수",
+      "initial_count_row": "{{section}}번째 구역 처음 보일 개수",
+      "initial_count_hint": "0 이면 전부 보입니다. 넘는 상품은 「더보기」 로 이어집니다.",
+      "count": "상품 {{count}}/200",
+      "find": "상품 찾기",
+      "remove_selected": "선택 빼기",
+      "empty": "담긴 상품이 없습니다.",
+      "check_row": "{{name}} 선택",
+      "hidden_from_users": "판매중지·숨김 — 사용자에게 안 보임",
+      "move_up": "{{name}} 위로",
+      "move_down": "{{name}} 아래로",
+      "remove": "{{name}} 빼기",
+      "remove_short": "빼기",
+      "order_group": "{{name}} 순서"
+    },
+    "coupons": {
+      "search_label": "다운로드 쿠폰",
+      "search_row": "{{section}}번째 구역 다운로드 쿠폰 검색",
+      "trigger": "다운로드 쿠폰 검색",
+      "search_placeholder": "쿠폰 이름으로 검색",
+      "search_initial": "쿠폰 이름을 입력하세요",
+      "selected_count": "{{count}}개 선택됨",
+      "count": "쿠폰 {{count}}/10",
+      "empty": "담긴 쿠폰이 없습니다.",
+      "move_up": "{{name}} 위로",
+      "move_down": "{{name}} 아래로",
+      "remove": "{{name}} 빼기",
+      "remove_short": "빼기",
+      "order_group": "{{name}} 순서"
+    },
+    "view_position": "구역 보기",
+    "view_position_hint": "고른 위치에 놓인 구역만 아래에 보입니다. 이 상태에서 [구역 추가]를 하면 그 위치에 들어갑니다. 공통 구역은 모든 탭 위에 나옵니다.",
+    "position_count": "구역 {{count}}개",
+    "order_group": "{{n}}번째 구역 순서",
+    "expand": "펼치기",
+    "collapse": "접기"
+  },
+  "bulk": {
+    "selected_count": "{{count}}개 선택됨",
+    "visibility_label": "노출 일괄 변경",
+    "select_visibility": "노출 변경 선택",
+    "visibility_on": "노출 켬",
+    "visibility_off": "노출 끔",
+    "apply": "적용",
+    "delete": "선택 삭제"
+  },
+  "bulk_visibility_modal": {
+    "title": "노출 일괄 변경",
+    "message": "선택한 기획전 {{count}}개를 「{{state}}」(으)로 바꿀까요?",
+    "hint_off": "노출을 끄면 사용자 화면의 기획전 목록과 상세에서 보이지 않습니다."
+  },
+  "bulk_delete_modal": {
+    "title": "기획전 선택 삭제",
+    "message": "선택한 기획전 {{count}}개를 삭제할까요?"
+  }
+}

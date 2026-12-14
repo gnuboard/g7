@@ -30,6 +30,7 @@ class CategoryActivityLogListener implements HookListenerInterface
             'sirsoft-ecommerce.category.after_delete' => ['method' => 'handleAfterDelete', 'priority' => 20],
             'sirsoft-ecommerce.category.after_toggle_status' => ['method' => 'handleAfterToggleStatus', 'priority' => 20],
             'sirsoft-ecommerce.category.after_reorder' => ['method' => 'handleAfterReorder', 'priority' => 20],
+            'sirsoft-ecommerce.category.after_update_product_order' => ['method' => 'handleAfterUpdateProductOrder', 'priority' => 20],
         ];
     }
 
@@ -133,6 +134,24 @@ class CategoryActivityLogListener implements HookListenerInterface
 
             'description_key' => 'sirsoft-ecommerce::activity_log.description.category_reorder',
             'properties' => ['count' => count($orders)],
+        ]);
+    }
+
+    /**
+     * 분류 상품 순서 저장 후 로그 기록
+     *
+     * @param  Category  $category  분류
+     * @param  array<int, int>  $productIds  저장 뒤 상품 ID 순서
+     * @param  array<int, int>  $before  저장 전 상품 ID 순서
+     * @return void 반환값 없음
+     */
+    public function handleAfterUpdateProductOrder(Category $category, array $productIds, array $before = []): void
+    {
+        $this->logActivity('category.update_product_order', [
+            'loggable' => $category,
+            'description_key' => 'sirsoft-ecommerce::activity_log.description.category_update_product_order',
+            'description_params' => ['category_id' => $category->id, 'count' => count($productIds)],
+            'properties' => ['before' => $before, 'after' => $productIds],
         ]);
     }
 

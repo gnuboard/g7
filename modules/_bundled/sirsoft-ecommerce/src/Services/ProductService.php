@@ -19,6 +19,7 @@ use Modules\Sirsoft\Ecommerce\Enums\ContentMediaOwnerType;
 use Modules\Sirsoft\Ecommerce\Enums\ProductDisplayStatus;
 use Modules\Sirsoft\Ecommerce\Enums\ProductSalesStatus;
 use Modules\Sirsoft\Ecommerce\Enums\ProductTaxStatus;
+use Modules\Sirsoft\Ecommerce\Enums\RelatedFillMode;
 use Modules\Sirsoft\Ecommerce\Enums\RelatedProductOrder;
 use Modules\Sirsoft\Ecommerce\Enums\SequenceType;
 use Modules\Sirsoft\Ecommerce\Enums\StockChangeReason;
@@ -29,11 +30,14 @@ use Modules\Sirsoft\Ecommerce\Exceptions\ProductStockRequiresOptionEditException
 use Modules\Sirsoft\Ecommerce\Exceptions\StockMismatchException;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Models\ProductAdditionalOption;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CategoryProductOrderRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionSectionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderOptionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductAdditionalOptionValueRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductLabelRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductOptionRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRelationRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductWishlistRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\PurifiesHtml;
@@ -74,6 +78,20 @@ class ProductService
      * @var string
      */
     public const RELATED_CACHE_TAG = 'sirsoft-ecommerce.related_products';
+
+    /**
+     * 상품 하나에 직접 지정할 수 있는 관련상품 수 상한 — 화면 자리는 8칸, 공개 개수 상한은 50.
+     *
+     * @var int
+     */
+    public const MANUAL_RELATION_LIMIT = 20;
+
+    /**
+     * 직전 저장에서 「서로 연결」 상대 줄을 만들지 못한 상품 ID (상한 초과)
+     *
+     * @var array<int, int>
+     */
+    protected array $lastMutualRelationSkipped = [];
 
     /**
      * 시스템 기본통화 코드 조회
@@ -231,10 +249,12 @@ class ProductService
     /**
      * 관련 상품(상품 상세 「이 상품은 어떠세요?」)을 조회합니다.
      *
-     * 대표 분류 → 그 상위 분류 → … 단계로 채우고, 단계 안 순서는 환경설정 `product_display.related_order`
+     * 관리자가 상품 수정 화면에서 직접 고른 관련상품을 먼저 싣고, 환경설정 `product_display.related_fill_mode`
+     * 가 「직접 고른 것만」이 아니면(또는 고른 상품이 없으면) 남은 칸을 자동 산정으로 채운다.
+     * 자동 산정은 대표 분류 → 그 상위 분류 → … 단계로 채우고, 단계 안 순서는 환경설정 `product_display.related_order`
      * (기본 무작위)를 따른다. 고른 ID 는 `product_display.related_cache_hours`(기본 24시간, 0 이면 캐시 안 함) 동안
      * 코어 캐시 드라이버에 둔다 — 무작위여도 그 사이에는 같은 목록이다. 상품 정보는 캐시하지 않고 매번 읽으므로
-     * 그 사이 숨긴 상품은 빠지고 가격·재고는 지금 값이다.
+     * 그 사이 숨기거나 판매중지한 상품은 빠지고 가격·재고는 지금 값이다.
      *
      * @param  Product  $product  기준 상품
      * @param  int  $limit  최대 개수
@@ -244,18 +264,33 @@ class ProductService
     {
         $order = RelatedProductOrder::fromSetting(g7_module_settings('sirsoft-ecommerce', 'product_display.related_order', RelatedProductOrder::RANDOM->value));
         $hours = max(0, (int) g7_module_settings('sirsoft-ecommerce', 'product_display.related_cache_hours', 24));
+        $fillMode = RelatedFillMode::fromSetting(g7_module_settings('sirsoft-ecommerce', 'product_display.related_fill_mode', RelatedFillMode::MANUAL_THEN_AUTO->value));
 
         HookManager::doAction('sirsoft-ecommerce.product.before_related_list', $product);
 
-        $resolve = fn () => $this->repository->getRelatedProductIds($product, $order, $limit);
-        $ids = $hours > 0
-            ? app(CacheInterface::class)->remember(
-                sprintf('related_products.%d.%s.%d', $product->id, $order->value, $limit),
-                $resolve,
-                $hours * 3600,
-                [self::RELATED_CACHE_TAG]
-            )
-            : $resolve();
+        // 1) 관리자가 직접 고른 관련상품(목록 대상만, 진열 순서) — 매번 읽으므로 지정·판매상태 변경이 바로 반영된다
+        $manualIds = array_slice($this->relations()->listableRelatedIds((int) $product->id), 0, max(0, $limit));
+
+        // 2) 「직접 고른 것만」이고 고른 상품이 있으면 거기서 끝. 고른 상품이 없으면 자동으로 채운다(자리가 비지 않게)
+        if ($fillMode === RelatedFillMode::MANUAL_ONLY && $manualIds !== []) {
+            $ids = $manualIds;
+        } else {
+            // 3) 남은 칸을 자동 산정으로 채운다 — 캐시 키에 수동 지정 목록을 넣어 지정이 바뀌면 키가 바뀐다
+            $remaining = $limit - count($manualIds);
+            $resolve = fn () => $remaining > 0
+                ? $this->repository->getRelatedProductIds($product, $order, $remaining, $manualIds)
+                : [];
+            $autoIds = $hours > 0
+                ? app(CacheInterface::class)->remember(
+                    sprintf('related_products.%d.%s.%d.%s', $product->id, $order->value, $limit, md5(implode(',', $manualIds))),
+                    $resolve,
+                    $hours * 3600,
+                    [self::RELATED_CACHE_TAG]
+                )
+                : $resolve();
+
+            $ids = [...$manualIds, ...array_values(array_diff(array_map('intval', (array) $autoIds), $manualIds))];
+        }
 
         $products = $this->repository->findByIds($ids);
 
@@ -410,7 +445,7 @@ class ProductService
         $product = DB::transaction(function () use ($data) {
             $productData = collect($data)->except([
                 'options', 'category_ids', 'images', 'label_assignments',
-                'notice_items', 'additional_options', 'image_temp_key',
+                'notice_items', 'additional_options', 'image_temp_key', 'related_products',
             ])->toArray();
             $product = $this->repository->create($productData);
 
@@ -451,6 +486,9 @@ class ProductService
             // 상품정보제공고시 동기화 (템플릿은 UI용, 저장하지 않음)
             $this->syncNotice($product, $data['notice_items'] ?? null);
 
+            // 관련상품 직접 지정 — 키가 없으면 건드리지 않는다
+            $this->syncManualRelations($product, $data['related_products'] ?? null);
+
             $product = $product->load(['activeOptions', 'categories', 'images', 'additionalOptions']);
 
             // 상품 설명이 참조한 본문 미디어만 잇는다 — 문서당 최대 개수를 넘으면 422 로 저장 전체를 되돌린다
@@ -488,6 +526,11 @@ class ProductService
         // 스냅샷 캡처 (활동 로그 변경 감지용)
         $snapshot = $product->toArray();
 
+        // 관련상품 직접 지정을 보낸 수정이면 수정 전 요약을 함께 남긴다 — 활동 로그 리스너가 바뀐 내용을 기록한다
+        if (array_key_exists('related_products', $data)) {
+            $snapshot['related_products'] = $this->relations()->logSummaryForProduct((int) $product->id);
+        }
+
         // 데이터 가공 훅
         $data = HookManager::applyFilters('sirsoft-ecommerce.product.filter_update_data', $data, $product);
 
@@ -503,7 +546,7 @@ class ProductService
         $product = DB::transaction(function () use ($product, $data, $snapshot) {
             $productData = collect($data)->except([
                 'options', 'category_ids', 'images', 'label_assignments',
-                'notice_items', 'additional_options',
+                'notice_items', 'additional_options', 'related_products',
             ])->toArray();
             $product = $this->repository->update($product, $productData);
 
@@ -535,6 +578,11 @@ class ProductService
             // 상품정보제공고시 동기화 (템플릿은 UI용, 저장하지 않음)
             if (array_key_exists('notice_items', $data)) {
                 $this->syncNotice($product, $data['notice_items'] ?? null);
+            }
+
+            // 관련상품 직접 지정 — 키가 없으면 건드리지 않는다
+            if (array_key_exists('related_products', $data)) {
+                $this->syncManualRelations($product, $data['related_products'] ?? []);
             }
 
             $product = $product->load(['activeOptions', 'categories', 'images', 'additionalOptions']);
@@ -579,6 +627,8 @@ class ProductService
                 'options' => $product->options()->count(),
                 'additionalOptions' => $product->additionalOptions()->count(),
                 'labelAssignments' => $product->labelAssignments()->count(),
+                'manualRelations' => $this->relations()->countForProduct((int) $product->id),
+                'exhibitions' => app(ExhibitionSectionRepositoryInterface::class)->countExhibitionsByProductId((int) $product->id),
             ],
         ];
     }
@@ -648,6 +698,15 @@ class ProductService
             );
             $product->additionalOptions()->delete();
 
+            // 4-1. 관련상품 직접 지정 줄 삭제 — 이 상품이 기준이거나 관련상품인 줄 모두(양방향)
+            $this->relations()->deleteByProductId((int) $product->id);
+
+            // 4-2. 분류 안 상품 수동 순서 줄 삭제
+            app(CategoryProductOrderRepositoryInterface::class)->deleteByProductId((int) $product->id);
+
+            // 4-3. 기획전 상품 묶음에서 이 상품 연결 삭제
+            app(ExhibitionSectionRepositoryInterface::class)->deleteProductLinksByProductId((int) $product->id);
+
             // 5. 라벨 할당 삭제
             $product->labelAssignments()->delete();
 
@@ -669,6 +728,105 @@ class ProductService
 
             return $result;
         });
+    }
+
+    /**
+     * 관련상품 직접 지정 저장소를 해석합니다.
+     *
+     * @return ProductRelationRepositoryInterface 관련상품 지정 저장소
+     */
+    protected function relations(): ProductRelationRepositoryInterface
+    {
+        return app(ProductRelationRepositoryInterface::class);
+    }
+
+    /**
+     * 관리자가 직접 고른 관련상품을 저장합니다.
+     *
+     * 이 상품의 줄을 보낸 순서로 전부 갈아 끼운다. 「서로 연결」을 체크한 줄은 상대 상품의 끝에도 이 상품을 붙이고
+     * (이미 있으면 그대로), 이번 저장으로 빠졌거나 체크가 풀린 상대 줄 중 「서로 연결」로 붙은 것만 지운다.
+     * 상대 상품이 이미 상한(20개)이면 상대 줄은 만들지 않고 건너뛴다. `$rows` 가 null 이면 아무것도 하지 않는다.
+     *
+     * @param  Product  $product  기준 상품
+     * @param  array<int, array{product_id: int|string, is_mutual?: bool|int|string}>|null  $rows  보낸 관련상품 줄 (배열 순서가 진열 순서)
+     * @return array<int, int> 상한 때문에 상대 줄을 만들지 못한 상품 ID
+     */
+    protected function syncManualRelations(Product $product, ?array $rows): array
+    {
+        if ($rows === null) {
+            return [];
+        }
+
+        $productId = (int) $product->id;
+        $repository = $this->relations();
+
+        $previous = $repository->getForProduct($productId)
+            ->mapWithKeys(fn ($row) => [(int) $row->related_product_id => (bool) $row->is_mutual])
+            ->all();
+
+        $next = [];
+        foreach ($rows as $row) {
+            $relatedId = (int) ($row['product_id'] ?? 0);
+            if ($relatedId <= 0 || $relatedId === $productId || isset($next[$relatedId])) {
+                continue;
+            }
+            $next[$relatedId] = filter_var($row['is_mutual'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        }
+
+        $repository->replaceForProduct($productId, array_map(
+            fn (int $id, bool $mutual) => ['product_id' => $id, 'is_mutual' => $mutual],
+            array_keys($next),
+            array_values($next),
+        ));
+
+        // 상대 줄 붙이기 — 체크한 줄마다 (상대 → 이 상품) 줄이 없으면 상대 목록 끝에 넣는다
+        $skipped = [];
+        foreach ($next as $relatedId => $mutual) {
+            if (! $mutual || $repository->findPair($relatedId, $productId) !== null) {
+                continue;
+            }
+            if ($repository->countForProduct($relatedId) >= self::MANUAL_RELATION_LIMIT) {
+                $skipped[] = $relatedId;
+
+                continue;
+            }
+            $repository->appendForProduct($relatedId, $productId, true);
+        }
+
+        // 상대 줄 지우기 — 빠졌거나 체크가 풀린 줄의 상대 줄 중 「서로 연결」로 붙은 것만
+        foreach ($previous as $relatedId => $wasMutual) {
+            if (($next[$relatedId] ?? false) === true) {
+                continue;
+            }
+            $repository->deleteMutualPair($relatedId, $productId);
+        }
+
+        $this->lastMutualRelationSkipped = $skipped;
+
+        return $skipped;
+    }
+
+    /**
+     * 관리자가 직접 고른 관련상품 줄을 상품에 실어 둡니다 (관리자 상세 응답용).
+     *
+     * @param  Product  $product  상품
+     * @return Product 관련상품 줄 관계(manualRelations)가 채워진 상품
+     */
+    public function loadManualRelations(Product $product): Product
+    {
+        return $product->setRelation('manualRelations', $this->relations()->getForProduct((int) $product->id));
+    }
+
+    /**
+     * 직전 저장에서 상한(20개) 때문에 「서로 연결」 상대 줄을 만들지 못한 상품 ID 를 반환합니다.
+     *
+     * 컨트롤러가 저장 응답의 안내 문구를 만들 때 읽는다.
+     *
+     * @return array<int, int> 상대 상품 ID
+     */
+    public function lastMutualRelationSkipped(): array
+    {
+        return $this->lastMutualRelationSkipped;
     }
 
     /**

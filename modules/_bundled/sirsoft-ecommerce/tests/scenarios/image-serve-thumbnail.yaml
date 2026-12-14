@@ -69,6 +69,7 @@ effects:
   - ecommerce_review_thumbnail_stays_on_gated_disk
   - ecommerce_claim_image_without_size_returns_original_unchanged
   - ecommerce_thumbnail_listener_registers_url_patterns_and_providers
+  - ecommerce_exhibition_image_provider_registered
   - ecommerce_signed_image_foreign_param_denied
   - ecommerce_thumbnail_requires_existing_original
   - ecommerce_gated_thumbnail_not_cached_longer_than_original

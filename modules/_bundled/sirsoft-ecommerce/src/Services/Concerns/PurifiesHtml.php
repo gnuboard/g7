@@ -80,6 +80,13 @@ trait PurifiesHtml
     private const PURIFIER_CONTENT_SCHEMA = 4;
 
     /**
+     * 「기획전 본문」 프로필의 판 — `content` 프로필에 모든 허용 요소의 `class` 속성만 더한다. 바꾸면 올린다.
+     *
+     * 1: 최초 (content 프로필 + `*[class]`)
+     */
+    private const PURIFIER_EXHIBITION_SCHEMA = 1;
+
+    /**
      * HTMLPurifier 가 기본 정의로 아는 요소 (지연 계산)
      *
      * @var array<string, true>|null
@@ -115,6 +122,11 @@ trait PurifiesHtml
             return $this->purifyContentHtml($html);
         }
 
+        // 기획전 본문은 운영자가 쓴 class 를 받는다 — 접두사·스타일 가두기는 ExhibitionContentCompiler 가 한다
+        if ($profile === 'exhibition') {
+            return $this->purifyContentHtml($html, withClass: true);
+        }
+
         if ($this->purifier === null) {
             $this->purifier = $this->createPurifier();
         }
@@ -138,22 +150,29 @@ trait PurifiesHtml
      * 나눈다 — 요소 분류를 바꾼 판에서 옛 직렬화 정의를 다시 쓰지 않게.
      *
      * @param  string  $html  정화할 HTML
+     * @param  bool  $withClass  모든 허용 요소의 class 속성을 받을지 (기획전 본문 프로필)
      * @return string 정화된 HTML
      */
-    protected function purifyContentHtml(string $html): string
+    protected function purifyContentHtml(string $html, bool $withClass = false): string
     {
         $policy = ContentHtmlPolicy::forStorage();
         $definition = $policy->htmlPurifierDefinition();
-        $definition['id'] .= '-s'.self::PURIFIER_CONTENT_SCHEMA;
+        $definition['id'] .= '-s'.self::PURIFIER_CONTENT_SCHEMA.($withClass ? '-x'.self::PURIFIER_EXHIBITION_SCHEMA : '');
+        $baseAllowed = self::PURIFIER_CONTENT_ALLOWED.($withClass ? ',*[class]' : '');
 
         if (! isset($this->contentPurifiers[$definition['id']])) {
             $cachePath = $this->resolvePurifierCachePath($failure);
             $this->noticePurifierCacheDisabled($cachePath, $failure);
             $config = $this->buildPurifierConfig($cachePath);
             // 편집기로 쓰는 본문은 서식 속성을 더 받는다 — 후보 요소·추가 태그는 아래에서 이 목록에 덧붙인다
-            $config->set('HTML.Allowed', self::PURIFIER_CONTENT_ALLOWED);
+            $config->set('HTML.Allowed', $baseAllowed);
             $config->set('CSS.AllowedProperties', self::PURIFIER_CONTENT_CSS);
-            $this->extendContentDefinition($config, $definition, $policy->customTags());
+            if ($withClass) {
+                // 정의 캐시가 다른 판과 섞이지 않게 — 후보 요소가 없어 extendContentDefinition 이 ID 를 안 정하는 경우에도 나눈다
+                $config->set('HTML.DefinitionID', $definition['id']);
+                $config->set('HTML.DefinitionRev', $definition['rev']);
+            }
+            $this->extendContentDefinition($config, $definition, $policy->customTags(), $baseAllowed);
             $this->contentPurifiers[$definition['id']] = new \HTMLPurifier($config);
         }
 
@@ -173,10 +192,12 @@ trait PurifiesHtml
      * @param  \HTMLPurifier_Config  $config  기본 설정
      * @param  array{rev: int, id: string, elements: array<string, array<int, string>>}  $definition  규칙 정의
      * @param  array<int, string>  $customTags  운영자 추가 태그
+     * @param  string|null  $baseAllowed  기본 허용 목록 (null 이면 「본문 콘텐츠」 목록)
      * @return void 반환값 없음
      */
-    private function extendContentDefinition(\HTMLPurifier_Config $config, array $definition, array $customTags = []): void
+    private function extendContentDefinition(\HTMLPurifier_Config $config, array $definition, array $customTags = [], ?string $baseAllowed = null): void
     {
+        $baseAllowed ??= self::PURIFIER_CONTENT_ALLOWED;
         // 후보 요소가 이미 정의한 태그는 그쪽 속성 규칙을 따른다
         $customTags = array_values(array_diff($customTags, array_keys($definition['elements'])));
 
@@ -186,9 +207,9 @@ trait PurifiesHtml
 
         // 기본 정의 계산은 추가 태그가 있을 때만 한다(정의 하나를 더 만드는 비용)
         $native = $customTags !== [] ? self::nativePurifierElements() : [];
-        $baseTags = array_map(fn ($entry) => strtok($entry, '['), explode(',', self::PURIFIER_CONTENT_ALLOWED));
+        $baseTags = array_map(fn ($entry) => strtok($entry, '['), explode(',', $baseAllowed));
 
-        $allowed = self::PURIFIER_CONTENT_ALLOWED;
+        $allowed = $baseAllowed;
         foreach ($definition['elements'] as $tag => $attributes) {
             $allowed .= ','.$tag.($attributes !== [] ? '['.implode('|', $attributes).']' : '');
         }

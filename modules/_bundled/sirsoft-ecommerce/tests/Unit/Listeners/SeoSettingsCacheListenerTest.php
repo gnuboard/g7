@@ -247,6 +247,36 @@ class SeoSettingsCacheListenerTest extends ModuleTestCase
         $this->assertContains('shop/index', $invokedLayouts);
     }
 
+    /**
+     * 기획전 메타·토글 변경 시 기획전 화면과 사이트맵을 비운다
+     *
+     * @scenario listener=settings, area=invalidation
+     *
+     * @effects seo_category_toggle_invalidates_shop_layouts_and_sitemap
+     *
+     * @return void 반환값 없음
+     */
+    public function test_seo_exhibition_keys_invalidate_exhibition_layouts(): void
+    {
+        $invokedLayouts = [];
+        $this->cacheMock->shouldReceive('invalidateByLayout')
+            ->andReturnUsing(function (string $layout) use (&$invokedLayouts) {
+                $invokedLayouts[] = $layout;
+
+                return 1;
+            });
+
+        $this->mockSitemapForget();
+        Log::shouldReceive('info')->once();
+
+        $this->listener->onModuleSettingsSave('sirsoft-ecommerce', [
+            'seo' => ['seo_exhibition' => false, 'meta_exhibition_title' => '{exhibition_title}'],
+        ], []);
+
+        $this->assertContains('shop/exhibition', $invokedLayouts);
+        $this->assertContains('shop/exhibitions', $invokedLayouts);
+    }
+
     // ─── SEO 관련 없는 설정 변경 ──────────────────────────
 
     /**

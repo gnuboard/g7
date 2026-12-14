@@ -80,7 +80,7 @@ interface User {
 /**
  * 헤더 메뉴 항목 — 템플릿 설정 `header.menu`. 레이아웃 계산값 `siteMenu` 가 보이기 조건·꺼진 항목을 이미 걸러서 넘긴다.
  *
- * `kind` 가 `link` 면 운영자가 적은 주소, 그 밖(`home`·`popular`·`shop`·`boards`)은 이 컴포넌트가 그 자리에 그리는 자동 항목이다.
+ * `kind` 가 `link` 면 운영자가 적은 주소, 그 밖(`home`·`new`·`popular`·`shop`·`coupons`·`exhibitions`·`boards`)은 이 컴포넌트가 그 자리에 그리는 자동 항목이다.
  */
 export interface HeaderMenuItem {
   id?: string;
@@ -396,6 +396,12 @@ const Header: React.FC<HeaderProps> = ({
     return currentPath.startsWith(`${base}/coupons`);
   };
 
+  // 기획전 목록·상세 화면인지(목록 `/exhibitions`, 상세 `/exhibition/:slug` 둘 다 이 메뉴가 활성)
+  const isExhibitionsActive = (): boolean => {
+    const base = shopBase === '/' ? '' : shopBase;
+    return currentPath.startsWith(`${base}/exhibitions`) || currentPath.startsWith(`${base}/exhibition/`);
+  };
+
   // 네비게이션 버튼 스타일
   const getNavButtonClass = (isActive: boolean): string => {
     const baseClass = 'px-3 py-2 text-sm font-medium whitespace-nowrap cursor-pointer rounded-lg transition-colors';
@@ -451,6 +457,7 @@ const Header: React.FC<HeaderProps> = ({
   const shopProductsPath = `${shopBase === '/' ? '' : shopBase}/products`;
   const shopReviewsPath = `${shopBase === '/' ? '' : shopBase}/reviews`;
   const shopCouponsPath = `${shopBase === '/' ? '' : shopBase}/coupons`;
+  const shopExhibitionsPath = `${shopBase === '/' ? '' : shopBase}/exhibitions`;
   const dropdownItemClass = (active: boolean) =>
     `block w-full text-left px-4 py-2 text-sm cursor-pointer ${active ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'}`;
   const isInternalPath = (url: string) => url.startsWith('/') && !url.startsWith('//');
@@ -483,7 +490,7 @@ const Header: React.FC<HeaderProps> = ({
   };
 
   /**
-   * 자동 항목 하나 — 홈·새글 모음·인기글·쇼핑·쿠폰존·게시판 전체. 해당 모듈이 꺼져 있으면 그리지 않는다.
+   * 자동 항목 하나 — 홈·새글 모음·인기글·쇼핑·쿠폰존·기획전·게시판 전체. 해당 모듈이 꺼져 있으면 그리지 않는다.
    * 게시판 전체는 상위에서는 「게시판 메뉴 개수」만큼 탭으로 펴고 나머지를 더보기로, 펼침 메뉴 안에서는 전부 나열한다.
    */
   const renderAuto = (item: HeaderMenuItem, key: string, inDropdown: boolean): React.ReactNode => {
@@ -524,10 +531,19 @@ const Header: React.FC<HeaderProps> = ({
           </React.Fragment>
         ) : null;
       case 'coupons':
-        // 쿠폰존 — 헤더 메뉴 편집기에서 운영자가 넣을 때만 보인다(기본 메뉴에는 없다). 쇼핑몰 모듈이 꺼져 있으면 숨긴다
+        // 쿠폰존 — 새 설치의 메뉴 설정 기본값(config/settings/defaults.json 의 header.menu)에는 들어 있고, 메뉴 설정이 아예 없을 때 쓰는
+        // 대체 메뉴(DEFAULT_HEADER_MENU)에는 없다. 그 밖에는 운영자가 메뉴 편집기에서 넣어야 보인다. 쇼핑몰 모듈이 꺼져 있으면 숨긴다
         return shopEnabled ? (
           <LinkButton key={key} href={shopCouponsPath} onNavigate={() => { navigate(shopCouponsPath); close(); }} className={inDropdown ? dropdownItemClass(isCouponsActive()) : `flex items-center gap-1 ${getNavButtonClass(isCouponsActive())}`} data-testid="nav-coupons" aria-current={isCouponsActive() ? 'page' : undefined}>
             {autoLabel(item, 'nav.coupons')}
+          </LinkButton>
+        ) : null;
+      case 'exhibitions':
+        // 기획전 — 쿠폰존처럼 새 설치의 메뉴 설정 기본값에는 쿠폰존 바로 뒤에 들어 있고(메뉴를 저장해 둔 사이트는 업데이트의 설정 병합이 같은 자리에 넣는다),
+        // 메뉴 설정이 아예 없을 때 쓰는 대체 메뉴(DEFAULT_HEADER_MENU)에는 없다. 쇼핑몰 모듈이 꺼져 있으면 숨긴다
+        return shopEnabled ? (
+          <LinkButton key={key} href={shopExhibitionsPath} onNavigate={() => { navigate(shopExhibitionsPath); close(); }} className={inDropdown ? dropdownItemClass(isExhibitionsActive()) : `flex items-center gap-1 ${getNavButtonClass(isExhibitionsActive())}`} data-testid="nav-exhibitions" aria-current={isExhibitionsActive() ? 'page' : undefined}>
+            {autoLabel(item, 'nav.exhibitions')}
           </LinkButton>
         ) : null;
       case 'boards': {

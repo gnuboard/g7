@@ -167,6 +167,8 @@ HTTP/1.1 200
 
 **설명** 로그인한 회원이 마이페이지 쿠폰함에서 자신이 발급받은 쿠폰(발급 내역)을 페이지네이션으로 조회합니다. `auth:sanctum` 인증이 필요하며, `status` 필터(available·used·expired)로 사용 가능/사용 완료/만료 쿠폰을 구분합니다. `UserCouponService::getUserCoupons()`가 조회하고 `CouponIssueCollection`으로 직렬화되므로, 여기의 항목은 쿠폰 정의(마스터)가 아니라 회원별 발급 건입니다.
 
+**적용 상품 이름 (1.4.3)**: 쿠폰 블록의 `included_product_names`·`included_product_count` 는 사용자에게 보이는 상품(전시 중·판매중지 아님)만 셉니다. 쿠폰의 실제 적용 범위·할인 계산은 바뀌지 않습니다.
+
 
 ### GET /api/modules/sirsoft-ecommerce/user/coupons/available
 <!-- @generated:start:api.modules.sirsoft-ecommerce.user.coupons.available -->

@@ -123,6 +123,16 @@ interface CouponRepositoryInterface
     public function getDownloadableCoupons(?int $perPage = null): LengthAwarePaginator|Collection;
 
     /**
+     * 지정한 쿠폰 중 지금 받을 수 있는 다운로드 쿠폰만 보낸 순서로 조회합니다.
+     *
+     * 조건은 {@see self::getDownloadableCoupons()} 와 같다.
+     *
+     * @param  array<int, int>  $ids  쿠폰 ID (배열 순서가 진열 순서)
+     * @return Collection 쿠폰 컬렉션
+     */
+    public function getDownloadableCouponsByIds(array $ids): Collection;
+
+    /**
      * 잠금과 함께 쿠폰 조회 (동시성 처리용)
      *
      * @param  int  $id  쿠폰 ID

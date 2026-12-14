@@ -20,6 +20,8 @@ use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\ContentMediaController as A
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CouponController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\DashboardController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\EcommerceSettingsController;
+use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\ExhibitionCategoryController as AdminExhibitionCategoryController;
+use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\ExhibitionController as AdminExhibitionController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\ExportController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\ExtraFeeTemplateController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\IdentityPolicyController as AdminIdentityPolicyController;
@@ -44,6 +46,8 @@ use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\CheckoutController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\ClaimImageDownloadController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\ContentMediaController as PublicContentMediaController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\EcommerceSettingsController as PublicEcommerceSettingsController;
+use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\ExhibitionController as PublicExhibitionController;
+use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\ExhibitionImageController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\GuestClaimController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\OrderController as PublicOrderController;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Public\ProductController as PublicProductController;
@@ -175,6 +179,40 @@ Route::get('product-image/{hash}', [ProductImageController::class, 'download'])
 Route::get('category-image/{hash}', [CategoryImageController::class, 'download'])
     ->where('hash', '[a-zA-Z0-9]{12}')
     ->name('category-image.download');
+
+// 기획전 이미지 서빙 API — 해시 기반 공개 서빙(분류 이미지와 같은 방식)
+// GET /api/modules/sirsoft-ecommerce/exhibition-image/{hash}
+Route::get('exhibition-image/{hash}', [ExhibitionImageController::class, 'download'])
+    ->where('hash', '[a-zA-Z0-9]{12}')
+    ->name('exhibition-image.download');
+
+// 기획전 공개 API — 보이지 않는 기획전(예정·노출 끔·종료 후 숨김)은 404
+// GET /api/modules/sirsoft-ecommerce/exhibition-categories                          - 사용 중인 분류
+// GET /api/modules/sirsoft-ecommerce/exhibitions                                    - 목록
+// GET /api/modules/sirsoft-ecommerce/exhibitions/{slug}?tab=                        - 상세 (조회수 +1)
+// GET /api/modules/sirsoft-ecommerce/exhibitions/{slug}/tabs/{tab}/sections         - 다른 탭 구역
+// GET /api/modules/sirsoft-ecommerce/exhibitions/{slug}/sections/{section}/products - 더보기
+// GET /api/modules/sirsoft-ecommerce/exhibitions/{slug}/style.css?locale=&v=        - 본문 스타일 파일
+Route::middleware(['optional.sanctum', 'permission:user,sirsoft-ecommerce.user-products.read'])->group(function () {
+    Route::get('exhibition-categories', [PublicExhibitionController::class, 'categories'])
+        ->name('exhibition-categories.index');
+    Route::get('exhibitions', [PublicExhibitionController::class, 'index'])
+        ->name('exhibitions.index');
+    Route::dualSuffix('exhibitions/{slug}/style', 'css', [PublicExhibitionController::class, 'stylesheet'])
+        ->where('slug', '[a-z0-9-]+')
+        ->name('exhibitions.stylesheet');
+    Route::get('exhibitions/{slug}/tabs/{tab}/sections', [PublicExhibitionController::class, 'tabSections'])
+        ->where('slug', '[a-z0-9-]+')
+        ->whereNumber('tab')
+        ->name('exhibitions.tab-sections');
+    Route::get('exhibitions/{slug}/sections/{section}/products', [PublicExhibitionController::class, 'sectionProducts'])
+        ->where('slug', '[a-z0-9-]+')
+        ->whereNumber('section')
+        ->name('exhibitions.section-products');
+    Route::get('exhibitions/{slug}', [PublicExhibitionController::class, 'show'])
+        ->where('slug', '[a-z0-9-]+')
+        ->name('exhibitions.show');
+});
 
 // 리뷰 이미지 서빙 API (인증 불필요 - 해시 기반 공개 서빙)
 // GET /api/modules/sirsoft-ecommerce/review-image/{hash} - 리뷰 이미지 다운로드
@@ -1381,6 +1419,19 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function ()
             ->middleware('permission:admin,sirsoft-ecommerce.categories.update')
             ->name('admin.categories.update');
 
+        // 분류 화면 「기본순」 상품 순서
+        // GET /api/modules/sirsoft-ecommerce/admin/categories/{category}/product-order - 조회
+        // PUT /api/modules/sirsoft-ecommerce/admin/categories/{category}/product-order - 저장(전체 교체, 빈 배열이면 해제)
+        Route::get('/{category}/product-order', [CategoryController::class, 'productOrder'])
+            ->whereNumber('category')
+            ->middleware('permission:admin,sirsoft-ecommerce.categories.read')
+            ->name('admin.categories.product-order.show');
+
+        Route::put('/{category}/product-order', [CategoryController::class, 'updateProductOrder'])
+            ->whereNumber('category')
+            ->middleware('permission:admin,sirsoft-ecommerce.categories.update')
+            ->name('admin.categories.product-order.update');
+
         Route::delete('/{category}', [CategoryController::class, 'destroy'])
             ->whereNumber('category')
             ->middleware('permission:admin,sirsoft-ecommerce.categories.delete')
@@ -1941,6 +1992,72 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function ()
     // DELETE /api/modules/sirsoft-ecommerce/admin/promotion-coupons/{id} - 쿠폰 삭제
     // PATCH  /api/modules/sirsoft-ecommerce/admin/promotion-coupons/bulk-status - 일괄 상태 변경
     // GET    /api/modules/sirsoft-ecommerce/admin/promotion-coupons/{id}/issues - 발급 내역 조회
+    // 기획전 관리 API
+    // GET|POST         /api/modules/sirsoft-ecommerce/admin/exhibitions
+    // GET|PUT|DELETE   /api/modules/sirsoft-ecommerce/admin/exhibitions/{exhibition}
+    // POST             /api/modules/sirsoft-ecommerce/admin/exhibitions/images        - 이미지 업로드(자리마다 1장)
+    // DELETE           /api/modules/sirsoft-ecommerce/admin/exhibitions/images/{id}   - 이미지 삭제
+    // PATCH            /api/modules/sirsoft-ecommerce/admin/exhibitions/bulk-visibility - 일괄 노출 켬/끔
+    // POST             /api/modules/sirsoft-ecommerce/admin/exhibitions/bulk-delete     - 일괄 삭제
+    Route::prefix('exhibitions')->group(function () {
+        Route::get('/', [AdminExhibitionController::class, 'index'])
+            ->middleware('permission:admin,sirsoft-ecommerce.exhibitions.read')
+            ->name('admin.exhibitions.index');
+        Route::post('/', [AdminExhibitionController::class, 'store'])
+            ->middleware('permission:admin,sirsoft-ecommerce.exhibitions.create')
+            ->name('admin.exhibitions.store');
+        // 이미지 — 등록 화면도 쓰므로 등록 또는 수정 권한(OR)
+        Route::post('/images', [AdminExhibitionController::class, 'uploadImage'])
+            ->middleware('permission:admin,sirsoft-ecommerce.exhibitions.create|sirsoft-ecommerce.exhibitions.update,false')
+            ->name('admin.exhibitions.images.upload');
+        Route::delete('/images/{id}', [AdminExhibitionController::class, 'deleteImage'])
+            ->whereNumber('id')
+            ->middleware('permission:admin,sirsoft-ecommerce.exhibitions.create|sirsoft-ecommerce.exhibitions.update,false')
+            ->name('admin.exhibitions.images.delete');
+        Route::patch('/bulk-visibility', [AdminExhibitionController::class, 'bulkUpdateVisibility'])
+            ->middleware('permission:admin,sirsoft-ecommerce.exhibitions.update')
+            ->name('admin.exhibitions.bulk-visibility');
+        Route::post('/bulk-delete', [AdminExhibitionController::class, 'bulkDestroy'])
+            ->middleware('permission:admin,sirsoft-ecommerce.exhibitions.delete')
+            ->name('admin.exhibitions.bulk-delete');
+        Route::get('/{exhibition}', [AdminExhibitionController::class, 'show'])
+            ->whereNumber('exhibition')
+            ->middleware('permission:admin,sirsoft-ecommerce.exhibitions.read')
+            ->name('admin.exhibitions.show');
+        Route::put('/{exhibition}', [AdminExhibitionController::class, 'update'])
+            ->whereNumber('exhibition')
+            ->middleware('permission:admin,sirsoft-ecommerce.exhibitions.update')
+            ->name('admin.exhibitions.update');
+        Route::delete('/{exhibition}', [AdminExhibitionController::class, 'destroy'])
+            ->whereNumber('exhibition')
+            ->middleware('permission:admin,sirsoft-ecommerce.exhibitions.delete')
+            ->name('admin.exhibitions.destroy');
+    });
+
+    // 기획전 분류 API — 기획전 목록의 [분류 관리] 창
+    // GET|POST   /api/modules/sirsoft-ecommerce/admin/exhibition-categories
+    // PUT        /api/modules/sirsoft-ecommerce/admin/exhibition-categories/order
+    // PUT|DELETE /api/modules/sirsoft-ecommerce/admin/exhibition-categories/{category}
+    Route::prefix('exhibition-categories')->group(function () {
+        Route::get('/', [AdminExhibitionCategoryController::class, 'index'])
+            ->middleware('permission:admin,sirsoft-ecommerce.exhibitions.read')
+            ->name('admin.exhibition-categories.index');
+        Route::post('/', [AdminExhibitionCategoryController::class, 'store'])
+            ->middleware('permission:admin,sirsoft-ecommerce.exhibitions.update')
+            ->name('admin.exhibition-categories.store');
+        Route::put('/order', [AdminExhibitionCategoryController::class, 'reorder'])
+            ->middleware('permission:admin,sirsoft-ecommerce.exhibitions.update')
+            ->name('admin.exhibition-categories.reorder');
+        Route::put('/{category}', [AdminExhibitionCategoryController::class, 'update'])
+            ->whereNumber('category')
+            ->middleware('permission:admin,sirsoft-ecommerce.exhibitions.update')
+            ->name('admin.exhibition-categories.update');
+        Route::delete('/{category}', [AdminExhibitionCategoryController::class, 'destroy'])
+            ->whereNumber('category')
+            ->middleware('permission:admin,sirsoft-ecommerce.exhibitions.update')
+            ->name('admin.exhibition-categories.destroy');
+    });
+
     Route::prefix('promotion-coupons')->group(function () {
         Route::get('/', [CouponController::class, 'index'])
             ->middleware('permission:admin,sirsoft-ecommerce.promotion-coupon.read')

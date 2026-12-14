@@ -1,0 +1,50 @@
+# 시나리오 매니페스트 — 사용자 기획전
+# 참조: docs/testing-guide.md "기능 단위 시나리오 매트릭스"
+
+feature: exhibition_public
+
+description: >-
+  사용자 기획전 목록(진행 중 먼저, 종료 표시로 남긴 것은 뒤, 분류 필터, 카드의 대표 상품 3개)과 상세(공통 구역 + 고른 탭 구역,
+  보일 것 없는 구역 제외, 이동 줄, 더보기, 지금 받을 수 있는 쿠폰, 같은 출처 스타일 파일). 예정·노출 끔·종료 후 숨김은 404.
+  조회수는 같은 방문자 24시간에 한 번, 봇·탭·더보기·스타일 호출은 세지 않는다. 진행 중 기획전 조회(할인 확장 대비)는
+  노출 켠 진행 중 기획전만 돌려준다.
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Public/PublicExhibitionTest.php
+
+coverage_strategy: pairwise
+
+axes:
+  case:
+    - list             # 목록 노출·순서·분류·대표 상품
+    - detail_404       # 보이지 않는 기획전 404
+    - banner           # 상세 배너 PC·모바일 주소(모바일 없으면 PC 것)
+    - sections         # 구역 모양·제외·이동 줄·더보기
+    - image_section    # 이미지 구역 응답 모양(주소 2개·모바일 대체·링크·새 창)
+    - nav_hidden       # 탭 없고 제목 있는 묶음 1개 이하면 이동 줄 숨김
+    - tabs             # 탭 상세·탭 구역
+    - coupons          # 쿠폰 구역
+    - coupon_order     # 쿠폰 구역의 저장 순서
+    - view_count       # 조회수
+    - view_count_side_calls  # 탭 구역·더보기 호출은 조회수 불변
+    - stylesheet       # 스타일 파일
+    - stylesheet_version  # 스타일 파일 캐시 머리글·style_version 과 주소 v
+    - ongoing_lookup   # 진행 중 기획전 조회
+
+exclusions:
+  - { case: list, reason: "제외 없음 — 단일 축" }
+
+effects:
+  - exhibition_public_list
+  - exhibition_public_visibility
+  - exhibition_public_banner  # 상세 응답의 배너 PC·모바일 주소
+  - exhibition_public_sections
+  - exhibition_public_coupons
+  - exhibition_view_counted
+  - exhibition_stylesheet_served
+  - exhibition_ongoing_lookup
+
+validation:
+  audit_rule: test-scenario-reverse-mapping
+  note: |
+    사용자 화면(목록·상세·이동 줄·스타일 파일 적용)은 템플릿 시험과 브라우저 실측이 덮는다.

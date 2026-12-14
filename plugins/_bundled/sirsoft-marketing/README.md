@@ -171,7 +171,7 @@ php artisan plugin:update sirsoft-marketing --force
 
 | 확장 | 유형 | 요구 버전 |
 |---|---|---|
-| `sirsoft-ecommerce` | 모듈 | `*` |
+| `sirsoft-ecommerce` | 모듈 | `>=1.1.5` |
 | `sirsoft-basic` | 템플릿 | `>=1.1.6` |
 <!-- @generated:integrations END -->
 

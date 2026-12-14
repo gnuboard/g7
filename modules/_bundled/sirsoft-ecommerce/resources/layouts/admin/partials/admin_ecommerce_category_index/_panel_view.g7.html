@@ -174,6 +174,30 @@
           </on>
           $t:sirsoft-ecommerce.common.edit
         </button>
+        <button data-ref="product_order_button" data-if="{{_global.selectedCategory?.abilities?.can_update === true}}" type="button" class="ecommerce:flex-1 ecommerce:px-4 ecommerce:py-2 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce-text-body ecommerce:rounded-lg ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:transition-colors ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed" disabled="{{_global.productOrderLoading === true}}">
+          <on type="click">
+            <!-- 상품 순서 창 열기 — 지금 저장된 순서를 받아 작업본과 원본(id 나열)을 함께 담고 연다. 원본은 [저장] 잠금(바뀐 것 없음) 판정에 쓴다 -->
+            <sequence>
+              <set-state target="global" :productOrderLoading="true" :productOrderError="null">
+                <field name="productOrderCategory">
+                  <field name="id" value="{{_global.selectedCategoryId}}"/>
+                  <field name="name" value="{{$localized(_global.selectedCategory?.name)}}"/>
+                </field>
+              </set-state>
+              <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/categories/{{_global.selectedCategoryId}}/product-order" method="GET">
+                <success>
+                  <set-state target="global" :productOrderLoading="false" :productOrderSaving="false" productOrderItems="{{(response?.data ?? []).map(p =&gt; ({ product_id: p.product_id, product_code: p.product_code, name: p.name, thumbnail_url: p.thumbnail_url ?? null, sales_status: p.sales_status, sales_status_label: p.sales_status_label, display_status: p.display_status, is_listable: p.is_listable !== false }))}}" productOrderOriginal="{{(response?.data ?? []).map(p =&gt; p.product_id)}}"/>
+                  <open-modal target="category_product_order_modal"/>
+                </success>
+                <fail>
+                  <set-state target="global" :productOrderLoading="false"/>
+                  <toast type="error" message="{{error.message}}"/>
+                </fail>
+              </api-call>
+            </sequence>
+          </on>
+          $t:sirsoft-ecommerce.admin.category.product_order.open
+        </button>
         <button type="button" class="ecommerce:flex-1 ecommerce:px-4 ecommerce:py-2 ecommerce:text-red-700 ecommerce:dark:text-red-400 ecommerce:border ecommerce:border-red-300 ecommerce:dark:border-red-600 ecommerce:hover:bg-red-50 ecommerce:dark:hover:bg-red-900/20 ecommerce:rounded-lg ecommerce:transition-colors ecommerce:text-sm ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed" disabled="{{_global.selectedCategory?.abilities?.can_delete !== true}}">
           <on type="click">
             <!-- 삭제 확인 창 열기. 창이 `_global.selectedCategory` 를 직접 보므로 넘길 값이 없다 — 하위·상품 수도 그 안의 `children_count`/`products_count` 로 판단한다. -->

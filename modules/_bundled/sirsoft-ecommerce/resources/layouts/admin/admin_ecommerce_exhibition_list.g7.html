@@ -1,0 +1,182 @@
+<!-- 기획전 목록 (운영자) — 기획전을 찾아 고치고 지우며, 기획전 주소를 복사해 히어로 배너 링크·사이트 메뉴에
+  붙여 넣는 출발점이다(D6). 쿠폰·주문 목록과 같은 틀이다: 검색편집·상세검색·검색 대상·기간(기준 칸 + 빠른 기간)·열 선택·
+  좁은 화면 카드 보기, 체크 뒤 일괄 노출 켬/끔·선택 삭제(확인 창 경유). 조회 조건(검색 대상·검색어·분류·상태·노출·종료 후·
+  기간·정렬·쪽)은 전부 URL 쿼리에 실리고 진입 시 `<init>` 이 그것을 필터 입력값으로 되돌려 담는다. 어떤 필터를 기본에 펼쳐
+  둘지는 운영자 취향이라 브라우저에 남긴다(필터 표시 선택기 id `admin_ecommerce_exhibition_filters`).
+  등록·수정·삭제 가능 여부는 서버가 준 `abilities` 가 정한다.
+  기획전 분류(사용자 목록의 분류 탭)는 상품 분류와 별개이고 [분류 관리] 창에서 고친다(S22). -->
+<layout name="admin_ecommerce_exhibition_list" version="1.0.0" extends="_admin_base">
+  <meta title="$t:sirsoft-ecommerce.admin.exhibition.title"/>
+  <!-- 목록 본체. 조회 조건을 전부 URL 쿼리에서 읽으므로 주소가 바뀌는 것이 곧 재조회다 -->
+  <data-source id="exhibitions" label_key="$t:sirsoft-ecommerce.editor.data_source.exhibitions" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/exhibitions" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
+    <params page="{{query.page || 1}}" per_page="{{query.per_page || 20}}" status="{{query.status}}" is_visible="{{query.is_visible}}" exhibition_category_id="{{query.exhibition_category_id}}" search="{{query.search}}" search_field="{{query.search_field}}" after_end="{{query.after_end}}" date_type="{{query.date_type}}" start_date="{{query.start_date}}" end_date="{{query.end_date}}" sort_by="{{query.sort_by || 'created_at'}}" sort_order="{{query.sort_order || 'desc'}}"/>
+    <error-handling>
+      <on-code code="403">
+        <show-error-page target="content"/>
+      </on-code>
+      <default>
+        <!-- 다시 받기 실패는 받아 둔 목록을 그대로 두고 알린다 — 처음 받기 실패만 본문 오류 화면 -->
+        <conditions>
+          <when if="{{error.refetch}}">
+            <toast type="error" message="$t:core.errors.refresh_failed"/>
+          </when>
+          <else>
+            <show-error-page errorCode="{{error.status}}" target="content"/>
+          </else>
+        </conditions>
+      </default>
+    </error-handling>
+  </data-source>
+  <!-- 기획전 분류 — 분류 필터 선택지와 [분류 관리] 창의 처음 값. 창에서 저장하면 다시 받는다 -->
+  <data-source id="exhibitionCategories" label_key="$t:sirsoft-ecommerce.editor.data_source.exhibitionCategories" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/exhibition-categories" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
+    <fallback :data="null"/>
+    <error-handling>
+      <default>
+        <!-- 분류를 받지 못해도 목록은 쓴다 — 분류 필터만 「전체」 로 남는다 -->
+        <suppress/>
+      </default>
+    </error-handling>
+  </data-source>
+  <init-local>
+    <field name="visibleFilters">
+      <item>category</item>
+      <item>status</item>
+      <item>visibility</item>
+    </field>
+    <field name="showDetailFilter" :value="false"/>
+    <field name="isEditMode" :value="false"/>
+    <field name="filter">
+      <field name="searchField" value="all"/>
+      <field name="search" value=""/>
+      <field name="categoryId" value=""/>
+      <field name="status" value=""/>
+      <field name="isVisible" value=""/>
+      <field name="afterEnd" value=""/>
+      <field name="dateType" value="created_at"/>
+      <field name="startDate" value=""/>
+      <field name="endDate" value=""/>
+      <field name="dateQuick" value=""/>
+    </field>
+    <field name="bulkVisibility" value=""/>
+    <field name="visibleColumns">
+      <item>thumbnail_url</item>
+      <item>title_localized</item>
+      <item>category_name</item>
+      <item>period</item>
+      <item>status_label</item>
+      <item>sections_count</item>
+      <item>view_count</item>
+      <item>is_visible</item>
+    </field>
+  </init-local>
+  <init-global>
+    <field name="exhibitionDeleteTarget" :value="null"/>
+    <field name="exhibitionDeleting" :value="false"/>
+    <field name="exhibitionCategoryDraft" :value="null"/>
+    <field name="exhibitionCategoryOriginal" :value="null"/>
+    <field name="exhibitionCategoryDeletedIds" :value="[]"/>
+    <field name="exhibitionCategorySaving" :value="false"/>
+    <field name="exhibitionCategoryError" :value="null"/>
+    <field name="exhibitionSelectedIds" :value="[]"/>
+    <field name="exhibitionBulkVisibility" value=""/>
+    <field name="exhibitionBulkSubmitting" :value="false"/>
+  </init-global>
+  <permissions>
+    <permission>sirsoft-ecommerce.exhibitions.read</permission>
+  </permissions>
+  <transition-overlay>
+    <wait-for>exhibitions</wait-for>
+  </transition-overlay>
+  <!-- 필터 적용 — [검색]·검색어 엔터가 함께 쓴다. 「전체」 는 조건이 아니므로 빈 값으로 떨어뜨리고 쪽은 1로 되돌린다.
+    기간 기준은 날짜를 하나라도 넣었을 때만 싣는다(날짜 없이 기준만 남으면 주소가 지저분해진다) -->
+  <action name="searchExhibitions">
+    <navigate path="/admin/ecommerce/exhibitions" :mergeQuery="true" :replace="true" transition_overlay_target="exhibition_data_table__body">
+      <query search_field="{{_local.filter.searchField !== 'all' ? (_local.filter.searchField ?? '') : ''}}" search="{{_local.filter.search}}" status="{{_local.filter.status}}" is_visible="{{_local.filter.isVisible}}" exhibition_category_id="{{_local.filter.categoryId}}" after_end="{{_local.filter.afterEnd ?? ''}}" date_type="{{(_local.filter.startDate || _local.filter.endDate) &amp;&amp; _local.filter.dateType !== 'created_at' ? (_local.filter.dateType ?? '') : ''}}" start_date="{{_local.filter.startDate ?? ''}}" end_date="{{_local.filter.endDate ?? ''}}" :page="1"/>
+    </navigate>
+  </action>
+  <init>
+    <!-- 운영자가 기본에 펼쳐 둔 필터 목록을 브라우저에서 읽는다(없으면 분류·상태·노출) -->
+    <action handler="sirsoft-ecommerce.loadVisibleFilters" id="admin_ecommerce_exhibition_filters">
+      <field name="defaultFilters">
+        <item>category</item>
+        <item>status</item>
+        <item>visibility</item>
+      </field>
+      <field name="resultTo">
+        <field name="target" value="_local"/>
+        <field name="key" value="visibleFilters"/>
+      </field>
+    </action>
+    <!-- 주소의 조회 조건을 필터 입력값으로 되돌려 담는다 — 새로고침·뒤로 가기에서 입력칸과 결과가 어긋나지 않게.
+      상세 필터(종료 후·기간)가 걸려 있으면 상세검색을 펼친 채 연다 -->
+    <set-state target="local" showDetailFilter="{{!!(query.after_end || query.start_date || query.end_date)}}">
+      <field name="filter">
+        <field name="searchField" value="{{query.search_field || 'all'}}"/>
+        <field name="search" value="{{query.search || ''}}"/>
+        <field name="categoryId" value="{{query.exhibition_category_id || ''}}"/>
+        <field name="status" value="{{query.status || ''}}"/>
+        <field name="isVisible" value="{{query.is_visible ?? ''}}"/>
+        <field name="afterEnd" value="{{query.after_end || ''}}"/>
+        <field name="dateType" value="{{query.date_type || 'created_at'}}"/>
+        <field name="startDate" value="{{query.start_date || ''}}"/>
+        <field name="endDate" value="{{query.end_date || ''}}"/>
+        <field name="dateQuick" value=""/>
+      </field>
+    </set-state>
+  </init>
+  <slot name="content">
+    <div data-ref="exhibition_list_content" class="ecommerce-admin-page-content">
+      <filter-visibility-selector data-type="composite" data-ref="exhibition_filter_visibility_selector" id="admin_ecommerce_exhibition_filters" visibleFilters="{{_local.visibleFilters}}">
+        <prop name="defaultFilters">
+          <item>category</item>
+          <item>status</item>
+          <item>visibility</item>
+        </prop>
+        <on type="change" event="onFilterVisibilityChange">
+          <!-- 화면에 세울 필터 목록만 바꾼다 — 저장은 컴포넌트가 사용자별로 브라우저에 직접 하므로 여기서 다시 보내지 않는다 -->
+          <set-state target="local" visibleFilters="{{$args[0]}}"/>
+        </on>
+      </filter-visibility-selector>
+      <div data-ref="page_header" class="ecommerce:flex ecommerce:flex-col ecommerce:items-start ecommerce:gap-3 ecommerce:mb-6">
+        <responsive on="768-" class-merge="ecommerce:flex-row ecommerce:justify-between"/>
+        <div>
+          <h1 class="ecommerce:text-xl ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white"><responsive on="640-" class-merge="ecommerce:text-2xl"/>$t:sirsoft-ecommerce.admin.exhibition.title</h1>
+          <p class="ecommerce-text-label-subtle ecommerce:mt-1">$t:sirsoft-ecommerce.admin.exhibition.description</p>
+        </div>
+        <div data-ref="page_header_actions" class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-2">
+          <button data-ref="manage_categories_button" data-if="{{exhibitions?.data?.abilities?.can_update === true}}" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-flex-center ecommerce:gap-1.5 ecommerce:shrink-0 ecommerce:whitespace-nowrap">
+            <on type="click">
+              <!-- 분류 관리 창 열기 — 지금 분류를 작업본과 원본으로 옮겨 담는다(창은 작업본만 고치고, 원본은 저장 때 바뀐 줄을 가린다) -->
+              <sequence>
+                <set-state target="global" exhibitionCategoryDraft="{{(exhibitionCategories?.data ?? []).map(c =&gt; ({ id: c.id, key: 'c' + c.id, name: c.name ?? {}, is_active: c.is_active !== false, exhibitions_count: c.exhibitions_count ?? 0 }))}}" exhibitionCategoryOriginal="{{(exhibitionCategories?.data ?? []).map(c =&gt; ({ id: c.id, name: c.name ?? {}, is_active: c.is_active !== false }))}}" :exhibitionCategoryDeletedIds="[]" :exhibitionCategorySaving="false" :exhibitionCategoryError="null"/>
+                <open-modal target="exhibition_categories_modal"/>
+              </sequence>
+            </on>
+            <icon name="folder-tree" class="ecommerce:text-sm"/>
+            <span>$t:sirsoft-ecommerce.admin.exhibition.actions.manage_categories</span>
+          </button>
+          <a data-ref="create_exhibition_button" href="/admin/ecommerce/exhibition-create" :mergeQuery="true" class="ecommerce-button ecommerce-btn ecommerce-btn-primary ecommerce:shrink-0 ecommerce:whitespace-nowrap ecommerce:aria-disabled:opacity-50 ecommerce:aria-disabled:cursor-not-allowed" disabled="{{exhibitions?.data?.abilities?.can_create !== true}}">
+            <on type="click">
+              <!-- 기획전 등록 폼 진입 — 폼의 [목록]·저장 뒤 이동이 보던 목록으로 돌아오도록 목록 상태를 이고 간다(쿠폰 등록과 같은 묶음, 공개 #75) -->
+              <navigate :mergeQuery="true">
+                <query/>
+              </navigate>
+            </on>
+            <icon name="plus" class="ecommerce:text-base ecommerce:mr-2"/>
+            <span>$t:sirsoft-ecommerce.admin.exhibition.actions.create</span>
+          </a>
+        </div>
+      </div>
+      <include src="partials/admin_ecommerce_exhibition_list/_partial_filter.g7.html"/>
+      <include src="partials/admin_ecommerce_exhibition_list/_partial_datagrid.g7.html"/>
+    </div>
+  </slot>
+  <!-- 분류 관리 — 사용자 기획전 목록의 분류 탭을 추가·이름·순서·사용 여부·삭제한다 -->
+  <modal src="partials/admin_ecommerce_exhibition_list/_modal_categories.g7.html"/>
+  <!-- 기획전 삭제 확인 — 구역·상품·쿠폰 연결과 이미지까지 함께 지워진다 -->
+  <modal src="partials/admin_ecommerce_exhibition_list/_modal_delete_confirm.g7.html"/>
+  <!-- 일괄 노출 확인 — 체크한 기획전의 노출을 한 번에 켜거나 끈다 -->
+  <modal src="partials/admin_ecommerce_exhibition_list/_modal_bulk_visibility_confirm.g7.html"/>
+  <!-- 선택 삭제 확인 — 체크한 기획전을 한 번에 지운다(되돌릴 수 없음) -->
+  <modal src="partials/admin_ecommerce_exhibition_list/_modal_bulk_delete_confirm.g7.html"/>
+</layout>

@@ -171,6 +171,26 @@
       }
     },
     {
+      "_comment": "기획전 목록 — 분류 탭(?category=)과 카드 격자. 비회원도 본다",
+      "path": "/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/exhibitions",
+      "layout": "shop/exhibitions",
+      "requires": {"modules": ["sirsoft-ecommerce"]},
+      "auth_required": false,
+      "meta": {
+        "title": "$t:user.shop.exhibitions_title"
+      }
+    },
+    {
+      "_comment": "기획전 상세 — 머리 줄·배너·운영자가 쌓은 구역. 탭은 ?tab= 으로 같은 화면에서 바뀐다",
+      "path": "/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/exhibition/:slug",
+      "layout": "shop/exhibition",
+      "requires": {"modules": ["sirsoft-ecommerce"]},
+      "auth_required": false,
+      "meta": {
+        "title": "$t:user.shop.exhibition_title"
+      }
+    },
+    {
       "path": "/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/category/:slug",
       "layout": "shop/category",
       "requires": {"modules": ["sirsoft-ecommerce"]},

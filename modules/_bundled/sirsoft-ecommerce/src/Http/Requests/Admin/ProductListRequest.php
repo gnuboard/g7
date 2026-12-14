@@ -29,17 +29,19 @@ class ProductListRequest extends FormRequest
     /**
      * 검증 전 입력을 정규화합니다.
      *
-     * no_category / no_brand 를 boolean 으로 해석 가능한 문자열('true','1','false','0' 등)로
-     * 받아도 실제 boolean 으로 정규화하여 boolean rule 통과 + validated() 가 진짜 boolean 을
-     * 반환하도록 합니다. (레이아웃 외 직접 API 호출/북마크 URL ?no_category=true 도 안전 처리)
+     * no_category / no_brand / with_options / include_descendants 를 boolean 으로 해석 가능한
+     * 문자열('true','1','false','0' 등)로 받아도 실제 boolean 으로 정규화하여 boolean rule 통과 +
+     * validated() 가 진짜 boolean 을 반환하도록 합니다. (레이아웃 외 직접 API 호출/북마크 URL ?no_category=true 도 안전 처리)
      *
      * boolean 으로 해석 불가능한 값(예: 'banana')은 정규화하지 않고 원본을 그대로 두어
      * boolean rule 이 거부(422)하도록 합니다.
+     *
+     * @return void 반환값 없음
      */
     protected function prepareForValidation(): void
     {
         $merge = [];
-        foreach (['no_category', 'no_brand', 'with_options'] as $field) {
+        foreach (['no_category', 'no_brand', 'with_options', 'include_descendants'] as $field) {
             if (! $this->has($field)) {
                 continue;
             }
@@ -76,6 +78,8 @@ class ProductListRequest extends FormRequest
             // 카테고리 (다대다 관계)
             'category_id' => ['nullable', 'integer'],
             'no_category' => ['nullable', 'boolean'],
+            // 분류 필터에 하위 분류 상품까지 넣는다(분류 「상품 순서」 창의 상품 찾기 — 그 순서 규칙이 하위 분류 상품을 받는다)
+            'include_descendants' => ['nullable', 'boolean'],
 
             // 날짜
             'date_type' => ['nullable', Rule::in(ProductDateType::values())],
@@ -135,6 +139,7 @@ class ProductListRequest extends FormRequest
             'search_keyword.max' => __('sirsoft-ecommerce::validation.list.search_keyword.max'),
             'category_id.integer' => __('sirsoft-ecommerce::validation.list.category_id.integer'),
             'no_category.boolean' => __('sirsoft-ecommerce::validation.list.no_category.boolean'),
+            'include_descendants.boolean' => __('sirsoft-ecommerce::validation.list.include_descendants.boolean'),
             'date_type.in' => __('sirsoft-ecommerce::validation.list.date_type.in'),
             'start_date.date' => __('sirsoft-ecommerce::validation.list.start_date.date'),
             'end_date.date' => __('sirsoft-ecommerce::validation.list.end_date.date'),

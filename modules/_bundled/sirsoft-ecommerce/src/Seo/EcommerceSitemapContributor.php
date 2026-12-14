@@ -6,6 +6,7 @@ use App\Enums\SitemapChangeFreq;
 use App\Seo\AbstractSitemapContributor;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CategoryRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Support\EcommerceScreenUrl;
 
@@ -98,6 +99,27 @@ class EcommerceSitemapContributor extends AbstractSitemapContributor
                     'priority' => 0.6,
                     'resource_type' => 'category',
                     'resource_id' => (string) $category->id,
+                ];
+            }
+        }
+
+        // 기획전 목록과 보이는 기획전 상세 — 「기획전」 토글 OFF 시 제외
+        if ((bool) g7_module_settings('sirsoft-ecommerce', 'seo.seo_exhibition', true)) {
+            yield [
+                'url' => EcommerceScreenUrl::exhibitions(),
+                'changefreq' => SitemapChangeFreq::Daily->value,
+                'priority' => 0.6,
+                'resource_type' => 'exhibitions',
+                'resource_id' => null,
+            ];
+            foreach (app(ExhibitionRepositoryInterface::class)->streamPublicForSitemap() as $exhibition) {
+                yield [
+                    'url' => EcommerceScreenUrl::exhibition((string) $exhibition->slug),
+                    'lastmod' => $exhibition->updated_at?->toW3cString(),
+                    'changefreq' => SitemapChangeFreq::Weekly->value,
+                    'priority' => 0.6,
+                    'resource_type' => 'exhibition',
+                    'resource_id' => (string) $exhibition->id,
                 ];
             }
         }

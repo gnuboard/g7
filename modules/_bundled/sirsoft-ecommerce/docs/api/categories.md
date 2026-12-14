@@ -1105,6 +1105,51 @@ HTTP/1.1 200
 **설명** 카테고리 1건의 상세 정보를 조회합니다. `auth:sanctum` + `sirsoft-ecommerce.categories.read` 권한이 필요하며, path의 `id`로 `CategoryService::getCategory()`를 호출해 단건을 `CategoryResource`로 반환합니다. 응답에는 부모(`parent`)·자식(`children`)·이미지(`images`) 관계와 `products_count`·`children_count` 집계, 현재 사용자의 `abilities` 맵이 포함됩니다. 대상 카테고리가 없으면 404를 반환합니다.
 
 
+### GET /api/modules/sirsoft-ecommerce/admin/categories/{category}/product-order
+<!-- @generated:start:api.modules.sirsoft-ecommerce.admin.categories.product-order.show -->
+- **라우트명**: `api.modules.sirsoft-ecommerce.admin.categories.product-order.show`
+- **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CategoryController@productOrder`
+- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.categories.read`
+
+**응답 필드** (`data[]`, 진열 순서)
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| product_id | integer | 상품 ID |
+| sort_order | integer | 순서(0부터) |
+| product_code | string | 상품 코드 |
+| name | string | 상품명(요청 언어) |
+| thumbnail_url | string\|null | 대표 이미지 |
+| sales_status / sales_status_label | string | 판매상태 |
+| display_status | string | 전시상태 |
+| is_listable | boolean | 사용자 목록에 실리는지(전시 중·판매중지 아님) |
+
+**에러 응답** — 401, 403(조회 권한 없음), 404(없는 분류).
+<!-- @generated:end -->
+
+**설명** 분류 화면 「기본순」에서 맨 앞에 세울 상품 순서를 조회합니다(1.4.3). 지금도 그 분류(하위 분류 포함)에 속한 상품만 돌려줍니다 — 분류를 옮긴 상품의 줄은 남아 있어도 빠집니다.
+
+### PUT /api/modules/sirsoft-ecommerce/admin/categories/{category}/product-order
+<!-- @generated:start:api.modules.sirsoft-ecommerce.admin.categories.product-order.update -->
+- **라우트명**: `api.modules.sirsoft-ecommerce.admin.categories.product-order.update`
+- **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\CategoryController@updateProductOrder`
+- **인증/권한**: `auth:sanctum` + `permission:sirsoft-ecommerce.categories.update`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| product_ids | body | array | 예(빈 배열 허용) | 최대 100, 중복 불가, 그 분류 또는 하위 분류에 속한 상품 | 진열 순서(전체 교체, 빈 배열이면 순서 지정 해제) |
+
+> 확장 필터: `sirsoft-ecommerce.category.product_order_validation_rules`. 훅: `sirsoft-ecommerce.category.before_update_product_order` · `after_update_product_order`(분류, 저장 뒤 ID 순서, 저장 전 ID 순서).
+
+**응답** — 조회와 같은 `data[]`.
+
+**에러 응답** — 403, 404, 422(`product_ids` 101개 이상, `product_ids.N` 범위 밖·없는 상품·중복).
+<!-- @generated:end -->
+
+**설명** 저장하면 분류·쇼핑몰 목록 화면의 검색봇 캐시를 비우고 활동 로그(`category.update_product_order`)를 남깁니다. 상품·분류를 지우면 그 줄도 지웁니다.
+
 ### PATCH /api/modules/sirsoft-ecommerce/admin/categories/{id}/toggle-status
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.categories.toggle-status -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.categories.toggle-status`
@@ -1297,7 +1342,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 공개 카테고리 트리를 조회합니다. 인증이 필요 없는 공개 엔드포인트이며, `Public\CategoryController@index`가 `CategoryService::getPublicCategoryTree()`를 호출해 활성 카테고리만 자식을 중첩한 트리로 반환합니다. 각 항목에는 로컬라이즈된 이름(`name_localized`)과 공개 상품 수(`products_count`)가 포함됩니다 — 공개 상품 목록과 같은 기준으로 전시 중(`display_status=visible`)인 상품만 세며, 숨김 상품은 세지 않습니다(관리자 트리는 연결된 상품 전부를 셉니다). 스토어프론트의 카테고리 내비게이션/메뉴를 렌더링하는 데 사용하며, 조회 실패 시 500을 반환합니다.
+**설명** 공개 카테고리 트리를 조회합니다. 인증이 필요 없는 공개 엔드포인트이며, `Public\CategoryController@index`가 `CategoryService::getPublicCategoryTree()`를 호출해 활성 카테고리만 자식을 중첩한 트리로 반환합니다. 각 항목에는 로컬라이즈된 이름(`name_localized`)과 공개 상품 수(`products_count`)가 포함됩니다 — 공개 상품 목록과 같은 기준으로 전시 중(`display_status=visible`)이고 판매중지(`sales_status=suspended`)가 아닌 상품만 세며(1.4.3부터 판매중지 제외), 숨김·판매중지 상품은 세지 않습니다(관리자 트리는 연결된 상품 전부를 셉니다). 스토어프론트의 카테고리 내비게이션/메뉴를 렌더링하는 데 사용하며, 조회 실패 시 500을 반환합니다.
 
 
 ### GET /api/modules/sirsoft-ecommerce/categories/{slug}
@@ -1374,6 +1419,6 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** slug로 단일 공개 카테고리와 직계 자식을 조회합니다. 인증이 필요 없는 공개 엔드포인트이며, `Public\CategoryController@show`가 `CategoryService::getPublicCategoryBySlug()`를 호출해 활성 자식(`activeChildren`)과 이미지를 함께 로드합니다. 조회된 카테고리가 비활성(`is_active=false`)이면 없는 것으로 간주해 404를 반환하며, 응답에는 상위 경로를 나타내는 `breadcrumb` 배열과 `products_count` 집계(자신·자식 모두 전시 중 상품만)가 포함됩니다. 스토어프론트 카테고리 상세/목록 페이지 진입 시 사용합니다. 1.2.0 부터 `thumbnail_url` 필드(로드된 카테고리 이미지 첫 건의 URL, 없으면 `null`)가 추가되어 카테고리 페이지의 공유 미리보기 이미지(og:image)에 사용됩니다. 1.4.0 부터 이 값은 첫 이미지의 `preview_url`(항상 API 서빙 경로)이라 공개 자산 디스크(CDN) 이미지여도 공유 카드에 `?size=og` 썸네일이 붙고, 각 이미지 항목은 원본 `download_url`(직접 주소일 수 있음)과 썸네일 기준 `preview_url` 을 함께 냅니다.
+**설명** slug로 단일 공개 카테고리와 직계 자식을 조회합니다. 인증이 필요 없는 공개 엔드포인트이며, `Public\CategoryController@show`가 `CategoryService::getPublicCategoryBySlug()`를 호출해 활성 자식(`activeChildren`)과 이미지를 함께 로드합니다. 조회된 카테고리가 비활성(`is_active=false`)이면 없는 것으로 간주해 404를 반환하며, 응답에는 상위 경로를 나타내는 `breadcrumb` 배열과 `products_count` 집계(자신·자식 모두 전시 중이고 판매중지가 아닌 상품만 — 1.4.3부터 판매중지 제외)가 포함됩니다. 스토어프론트 카테고리 상세/목록 페이지 진입 시 사용합니다. 1.2.0 부터 `thumbnail_url` 필드(로드된 카테고리 이미지 첫 건의 URL, 없으면 `null`)가 추가되어 카테고리 페이지의 공유 미리보기 이미지(og:image)에 사용됩니다. 1.4.0 부터 이 값은 첫 이미지의 `preview_url`(항상 API 서빙 경로)이라 공개 자산 디스크(CDN) 이미지여도 공유 카드에 `?size=og` 썸네일이 붙고, 각 이미지 항목은 원본 `download_url`(직접 주소일 수 있음)과 썸네일 기준 `preview_url` 을 함께 냅니다.
 
 

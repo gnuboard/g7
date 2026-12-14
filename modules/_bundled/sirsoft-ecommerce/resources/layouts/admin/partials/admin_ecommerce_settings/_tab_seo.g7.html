@@ -72,6 +72,23 @@
         </div>
       </div>
     </section-layout>
+    <section-layout data-type="layout" data-ref="exhibition_page_card" class="ecommerce-admin-card">
+      <h3 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.settings.seo.meta_settings.exhibition_page</h3>
+      <div class="ecommerce-row-stack">
+        <div data-ref="field_exhibition_title" class="ecommerce-form-group">
+          <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.settings.seo.meta_settings.meta_title</label>
+          <input type="text" name="seo.meta_exhibition_title" placeholder="{exhibition_title}" class="{{_local.errors?.['seo.meta_exhibition_title'] ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" disabled="{{_computed.isReadOnly}}"/>
+          <span data-if="{{_local.errors?.['seo.meta_exhibition_title']}}" class="ecommerce-form-error">{{_local.errors?.['seo.meta_exhibition_title']?.[0] ?? ''}}</span>
+          <p class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.settings.seo.meta_settings.available_variables: {commerce_name}, {exhibition_title}, {exhibition_subtitle}</p>
+        </div>
+        <div data-ref="field_exhibition_description" class="ecommerce-form-group">
+          <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.settings.seo.meta_settings.meta_description</label>
+          <textarea name="seo.meta_exhibition_description" placeholder="$t:sirsoft-ecommerce.admin.settings.seo.meta_settings.exhibition_description_placeholder" :rows="3" class="{{_local.errors?.['seo.meta_exhibition_description'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-full ecommerce:resize-none' : 'ecommerce-input ecommerce:w-full ecommerce:resize-none'}}" disabled="{{_computed.isReadOnly}}"/>
+          <span data-if="{{_local.errors?.['seo.meta_exhibition_description']}}" class="ecommerce-form-error">{{_local.errors?.['seo.meta_exhibition_description']?.[0] ?? ''}}</span>
+          <p class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.settings.seo.meta_settings.available_variables: {exhibition_title}, {exhibition_subtitle}</p>
+        </div>
+      </div>
+    </section-layout>
     <div data-ref="seo_friendly_card" class="ecommerce-admin-card">
       <h3 data-ref="seo_friendly_title" class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.settings.seo.seo_friendly.title</h3>
       <div data-ref="seo_friendly_description" class="ecommerce-card-description">$t:sirsoft-ecommerce.admin.settings.seo.seo_friendly.description</div>
@@ -95,6 +112,10 @@
               <label class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer">
                 <input type="checkbox" name="seo.seo_shop_index" class="ecommerce-checkbox" :checked="true" disabled="{{_computed.isReadOnly}}"/>
                 <span class="ecommerce:text-sm ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.settings.seo.seo_friendly.shop_index</span>
+              </label>
+              <label class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer">
+                <input type="checkbox" name="seo.seo_exhibition" class="ecommerce-checkbox" :checked="true" disabled="{{_computed.isReadOnly}}"/>
+                <span class="ecommerce:text-sm ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.settings.seo.seo_friendly.exhibition</span>
               </label>
             </div>
           </div>

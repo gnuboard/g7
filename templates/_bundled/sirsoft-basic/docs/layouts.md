@@ -7,7 +7,7 @@
 회원·비회원 주문상세의 클레임 신청 버튼은 상품 목록 바로 아래에서 환불 빨강·반품 주황·교환 파랑으로 표시한다. 공통 클레임 목록의 탭·페이지는 로컬 상태와 `replaceUrl`을 갱신한 뒤 `claims` 데이터소스만 동기 재조회하여 스크롤을 유지한다. 탭 대기 중에는 스피너와 `aria-disabled`·액션 가드를 함께 사용해 포커스와 중복 클릭 방지를 유지한다. 다른 비동기 신청·저장 버튼은 기존 `Icon` 스피너와 `disabled` 패턴을 따른다.
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 224개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 232개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
@@ -17,9 +17,9 @@
 | `errors` | 7개 |
 | `mypage` | 19개 |
 | `page` | 1개 |
-| `partials` | 166개 |
+| `partials` | 172개 |
 | `search` | 1개 |
-| `shop` | 13개 |
+| `shop` | 15개 |
 | `users` | 2개 |
 
 | 레이아웃 | 그룹 | 종류 | extends |
@@ -206,6 +206,7 @@
 | `_modal_coupon_download` | `partials` | partial | - |
 | `_modal_quick_option` | `partials` | partial | - |
 | `_modal_temp_order_not_found` | `partials` | partial | - |
+| `_card` | `partials` | partial | - |
 | `_grid` | `partials` | partial | - |
 | `_toolbar` | `partials` | partial | - |
 | `_admin_edit_link` | `partials` | partial | - |
@@ -225,6 +226,11 @@
 | `_tab_detail` | `partials` | partial | - |
 | `_tab_qna` | `partials` | partial | - |
 | `_tab_reviews` | `partials` | partial | - |
+| `_card` | `partials` | partial | - |
+| `_section_content` | `partials` | partial | - |
+| `_section_coupons` | `partials` | partial | - |
+| `_section_image` | `partials` | partial | - |
+| `_section_products` | `partials` | partial | - |
 | `_new_products` | `partials` | partial | - |
 | `_popular_products` | `partials` | partial | - |
 | `_product_grid` | `partials` | partial | - |
@@ -237,6 +243,8 @@
 | `category` | `shop` | 화면 | `_user_base` |
 | `checkout` | `shop` | 화면 | `_user_base` |
 | `coupons` | `shop` | 화면 | `_user_base` |
+| `exhibition` | `shop` | 화면 | `_user_base` |
+| `exhibitions` | `shop` | 화면 | `_user_base` |
 | `guest_claim_apply` | `shop` | 화면 | `_user_base` |
 | `guest_claim_show` | `shop` | 화면 | `_user_base` |
 | `guest_order_form` | `shop` | 화면 | `_user_base` |
@@ -342,6 +350,8 @@
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/products` | `shop/index` | - |
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/reviews` | `shop/reviews` | - |
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/coupons` | `shop/coupons` | - |
+| `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/exhibitions` | `shop/exhibitions` | - |
+| `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/exhibition/:slug` | `shop/exhibition` | - |
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/category/:slug` | `shop/category` | - |
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/products/:product_code` | `shop/show` | - |
 | `/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/cart` | `shop/cart` | - |
@@ -719,7 +729,16 @@ _user_base.g7.html (베이스 레이아웃)
 │   ├── coupons.g7.html (쿠폰존 — 받을 수 있는 쿠폰, 비회원도 열람·받기는 로그인)
 │   │   └── partials/shop/coupons/
 │   │       ├── _toolbar.g7.html (혜택 유형 탭·정렬·[모두 받기])
-│   │       └── _grid.g7.html (쿠폰 카드 그리드·[받기])
+│   │       ├── _grid.g7.html (쿠폰 카드 그리드·[받기])
+│   │       └── _card.g7.html (쿠폰 카드 본문 — 쿠폰존 그리드·기획전 쿠폰 구역 공용)
+│   ├── exhibitions.g7.html (기획전 목록 — 진행 중·종료 표시 카드, 쪽나눔)
+│   ├── exhibition.g7.html (기획전 상세 — 배너·탭·이동 줄·구역)
+│   │   └── partials/shop/exhibitions/
+│   │       ├── _card.g7.html (기획전 카드 — 목록 공용)
+│   │       ├── _section_products.g7.html (상품 묶음 구역 — 더보기)
+│   │       ├── _section_content.g7.html (본문 구역 — 가둔 스타일 파일 연결)
+│   │       ├── _section_image.g7.html (이미지 구역 — PC·모바일, 링크)
+│   │       └── _section_coupons.g7.html (쿠폰 구역 — 쿠폰 카드·[받기])
 │   ├── show.g7.html (상품 상세)
 │   │   └── partials/shop/detail/
 │   │       ├── _header.g7.html (상품 헤더)

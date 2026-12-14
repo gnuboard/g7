@@ -78,7 +78,8 @@
 | --- | --- | --- | --- | --- | --- |
 | search_field | query | string | 아니오 | `all`, `name`, `product_code`, `sku`, `barcode` | 검색 대상 필드명 (검색어를 적용할 컬럼) |
 | search_keyword | query | string | 아니오 | max 200 | 검색 키워드 (부분 일치) |
-| category_id | query | integer | 아니오 | — | category 식별자 |
+| category_id | query | integer | 아니오 | — | category 식별자 (기본은 그 카테고리에 직접 속한 상품만) |
+| include_descendants | query | boolean | 아니오 | — | true 면 `category_id` 의 하위 카테고리 상품까지 포함 (카테고리 「상품 순서」 창의 상품 찾기) |
 | no_category | query | boolean | 아니오 | — | 카테고리 미지정 상품만 필터 (true 시 어떤 카테고리에도 속하지 않은 상품 조회) |
 | date_type | query | string | 아니오 | — | 기간 필터 기준 날짜 컬럼 (created_at 등록일 / updated_at 수정일) |
 | start_date | query | date | 아니오 | — | 조회 기간 시작일 (이 날짜 이후 데이터) |
@@ -105,7 +106,7 @@
 **요청 예시**
 
 ```http
-GET /api/modules/sirsoft-ecommerce/admin/products?search_field=all&search_keyword=%EC%98%88%EC%8B%9C%EA%B0%92&category_id=1&no_category=1&date_type=%EC%98%88%EC%8B%9C%EA%B0%92&start_date=2026-01-01&end_date=2026-01-01&sales_status=%EC%98%88%EC%8B%9C%EA%B0%92&display_status=%EC%98%88%EC%8B%9C%EA%B0%92&brand_id=1&no_brand=1&tax_status=%EC%98%88%EC%8B%9C%EA%B0%92&price_type=%EC%98%88%EC%8B%9C%EA%B0%92&min_price=1&max_price=1&min_stock=1&max_stock=1&shipping_policy_id=1&with_options=1&sort_by=created_at&sort_order=asc&per_page=1&page=1 HTTP/1.1
+GET /api/modules/sirsoft-ecommerce/admin/products?search_field=all&search_keyword=%EC%98%88%EC%8B%9C%EA%B0%92&category_id=1&include_descendants=1&no_category=1&date_type=%EC%98%88%EC%8B%9C%EA%B0%92&start_date=2026-01-01&end_date=2026-01-01&sales_status=%EC%98%88%EC%8B%9C%EA%B0%92&display_status=%EC%98%88%EC%8B%9C%EA%B0%92&brand_id=1&no_brand=1&tax_status=%EC%98%88%EC%8B%9C%EA%B0%92&price_type=%EC%98%88%EC%8B%9C%EA%B0%92&min_price=1&max_price=1&min_stock=1&max_stock=1&shipping_policy_id=1&with_options=1&sort_by=created_at&sort_order=asc&per_page=1&page=1 HTTP/1.1
 Host: api.example.com
 Accept: application/json
 Authorization: Bearer {YOUR_TOKEN}
@@ -1637,6 +1638,8 @@ HTTP/1.1 200
 
 **설명** 관리자 화면용 단일 상품 상세를 조회합니다. `auth:sanctum` + `sirsoft-ecommerce.products.read` 권한이 필요하며, `ProductService::findByIdOrCode()`로 숫자 ID 우선, 없으면 상품코드로 상품을 찾은 뒤 `getDetail($id, includeInactive: true)`로 비활성(숨김/판매중지) 상품까지 포함해 상세를 로드하고 `ProductResource`로 반환합니다. 공개 상세와 달리 전시상태에 관계없이 조회되므로 관리자 편집/열람에 사용하며, 대상이 없으면 404를 반환합니다.
 
+**관련상품 직접 지정 (1.4.3)**: 응답 `related_products[]` = `{product_id, product_code, name, thumbnail_url, sales_status, sales_status_label, display_status, is_listable, is_mutual}`(진열 순서). 등록·수정 본문은 `related_products: [{product_id, is_mutual}]`(최대 20, 자기 자신·중복 불가)를 받고, 키가 없으면 지정을 건드리지 않습니다. 「서로 연결」을 체크한 줄은 상대 상품 끝에도 이 상품을 붙이고(상대가 이미 20개면 건너뛰고 메시지 `messages.products.saved_mutual_skipped`), 체크를 풀거나 줄을 빼면 그렇게 붙은 상대 줄만 지웁니다. 삭제 가능 확인의 `relatedData` 에 `manualRelations`·`exhibitions` 수가 실립니다. 상품 복사 진입은 지정을 복사하지 않습니다.
+
 
 ### POST /api/modules/sirsoft-ecommerce/admin/products/{productId}/images
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.products.images.upload -->
@@ -2644,7 +2647,7 @@ HTTP/1.1 200
 | category_slug | query | string | 아니오 | max 100 | 카테고리 slug 필터 (URL 친화 식별자로 카테고리 지정, category_id 대체 가능) |
 | brand_id | query | integer | 아니오 | — | brand 식별자 |
 | search | query | string | 아니오 | max 200 | 검색어 (지정한 검색 대상 필드에서 부분 일치) |
-| sort | query | string | 아니오 | `latest`, `sales`, `reviews`, `price_asc`, `price_desc` | 정렬 기준 (필드명, `-` 접두 시 내림차순) |
+| sort | query | string | 아니오 | `default`, `latest`, `sales`, `reviews`, `price_asc`, `price_desc` | 정렬 기준. 없으면 `default`(기본순 — 분류 필터가 있고 그 분류에 수동 순서가 있으면 지정 상품 먼저 → 지정 순서 → 최신순, 그 밖에는 `latest` 와 같음) |
 | min_price | query | integer | 아니오 | min 0 | 판매가 범위 필터 하한 (판매가가 이 값 이상인 상품) |
 | max_price | query | integer | 아니오 | min 0 | 판매가 범위 필터 상한 (판매가가 이 값 이하인 상품) |
 | per_page | query | integer | 아니오 | min 1, max 100 | 페이지당 항목 수 |
@@ -2768,7 +2771,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 쇼핑몰 프런트용 공개 상품 목록을 조회합니다. `optional.sanctum`(회원/비회원 모두 접근) + `sirsoft-ecommerce.user-products.read` 권한이 적용되며, `ProductService::getPublicList()`가 전시상태 visible이고 판매상태가 on_sale 또는 coming_soon인 상품만 반환합니다. 카테고리/브랜드/검색어/가격 범위 필터와 `sort`(latest/sales/reviews/price_asc/price_desc) 정렬을 지원하고(reviews 는 노출 리뷰 수 내림차순, 같으면 최신 등록순) 결과는 `ProductCollection`으로 페이지네이션됩니다. 확장은 `sirsoft-ecommerce.product.public_list_validation_rules` 훅으로 필터를 추가할 수 있습니다. 목록의 각 상품에는 카드 단추용 값이 실립니다 — `is_wishlisted`(보는 회원의 찜 여부, 비회원은 `false`), `options_count`(활성 옵션 수), `has_additional_options`(추가옵션 그룹 유무). 인기·신상품·최근 본·관련 상품 응답과 통합검색 상품 결과에도 같은 값이 실립니다.
+**설명** 쇼핑몰 프런트용 공개 상품 목록을 조회합니다. `optional.sanctum`(회원/비회원 모두 접근) + `sirsoft-ecommerce.user-products.read` 권한이 적용되며, `ProductService::getPublicList()`가 전시 중이고 판매중지가 아닌 상품만 반환합니다(품절·출시예정은 포함, 판매중지 상품은 상세 주소로만 열립니다). 카테고리/브랜드/검색어/가격 범위 필터와 `sort`(default/latest/sales/reviews/price_asc/price_desc) 정렬을 지원하고(`default` 는 분류 수동 순서 — 1.4.3)(reviews 는 노출 리뷰 수 내림차순, 같으면 최신 등록순) 결과는 `ProductCollection`으로 페이지네이션됩니다. 확장은 `sirsoft-ecommerce.product.public_list_validation_rules` 훅으로 필터를 추가할 수 있습니다. 목록의 각 상품에는 카드 단추용 값이 실립니다 — `is_wishlisted`(보는 회원의 찜 여부, 비회원은 `false`), `options_count`(활성 옵션 수), `has_additional_options`(추가옵션 그룹 유무). 인기·신상품·최근 본·관련 상품 응답과 통합검색 상품 결과에도 같은 값이 실립니다.
 
 
 ### GET /api/modules/sirsoft-ecommerce/products/new
@@ -2915,7 +2918,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 공개 신상품 목록을 조회합니다. `optional.sanctum`(회원/비회원 모두 접근) + `sirsoft-ecommerce.user-products.read` 권한이 적용되며, `ProductService::getNewProducts()`가 최신 등록순으로 상품을 정렬해 `ProductListResource` 컬렉션으로 반환합니다. `limit`(기본 10, 최대 50) 쿼리로 개수를 제한하며, 메인 페이지의 신상품 섹션 등에 사용됩니다. 확장은 `sirsoft-ecommerce.product.public_new_validation_rules` 훅으로 검증 규칙을 확장할 수 있습니다.
+**설명** 공개 신상품 목록을 조회합니다. `optional.sanctum`(회원/비회원 모두 접근) + `sirsoft-ecommerce.user-products.read` 권한이 적용되며, `ProductService::getNewProducts()`가 최신 등록순으로 상품을 정렬해 `ProductListResource` 컬렉션으로 반환합니다. `limit`(기본 10, 최대 50) 쿼리로 개수를 제한하며, 메인 페이지의 신상품 섹션 등에 사용됩니다. 확장은 `sirsoft-ecommerce.product.public_new_validation_rules` 훅으로 검증 규칙을 확장할 수 있습니다. 결과에는 전시 중(`display_status=visible`)이고 판매중지(`sales_status=suspended`)가 아닌 상품만 실립니다(1.4.3부터 판매중지 제외).
 
 
 ### GET /api/modules/sirsoft-ecommerce/products/popular
@@ -3062,7 +3065,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 공개 인기 상품 목록을 조회합니다. `optional.sanctum`(회원/비회원 모두 접근) + `sirsoft-ecommerce.user-products.read` 권한이 적용되며, `ProductService::getPopularProducts()`가 최근 30일 판매량 기준으로 정렬한 상품을 `ProductListResource` 컬렉션으로 반환합니다. `limit`(기본 10, 최대 50) 쿼리로 개수를 제한하며, 베스트/인기 상품 위젯에 사용됩니다. 확장은 `sirsoft-ecommerce.product.public_popular_validation_rules` 훅으로 검증 규칙을 확장할 수 있습니다.
+**설명** 공개 인기 상품 목록을 조회합니다. `optional.sanctum`(회원/비회원 모두 접근) + `sirsoft-ecommerce.user-products.read` 권한이 적용되며, `ProductService::getPopularProducts()`가 최근 30일 판매량 기준으로 정렬한 상품을 `ProductListResource` 컬렉션으로 반환합니다. `limit`(기본 10, 최대 50) 쿼리로 개수를 제한하며, 베스트/인기 상품 위젯에 사용됩니다. 확장은 `sirsoft-ecommerce.product.public_popular_validation_rules` 훅으로 검증 규칙을 확장할 수 있습니다. 결과에는 전시 중(`display_status=visible`)이고 판매중지(`sales_status=suspended`)가 아닌 상품만 실립니다(1.4.3부터 판매중지 제외).
 
 
 ### GET /api/modules/sirsoft-ecommerce/products/{product}/related
@@ -3109,6 +3112,8 @@ Accept: application/json
 <!-- @generated:end -->
 
 **설명** 상품 상세 아래 「이 상품은 어떠세요?」 목록용 관련 상품을 조회합니다. `ProductService::getRelatedProducts()`가 기준 상품의 대표 분류(없으면 첫 분류)와 그 하위 분류 상품을 먼저, 모자라면 상위 분류 → 그 위 분류 순으로 채워 `ProductListResource` 컬렉션으로 반환합니다. 기준 상품·숨긴 상품·앞 단계에서 고른 상품은 다시 고르지 않으며, 분류가 없으면 빈 배열입니다. 단계 안 순서는 환경설정 `product_display.related_order`(`random` 기본, `sales`, `reviews`, `latest`)를 따르고, 고른 상품 ID 는 `product_display.related_cache_hours`(기본 24, 0 이면 캐시 안 함) 동안 코어 캐시 드라이버에 둡니다(태그 `sirsoft-ecommerce.related_products`, 설정 저장 시 비움). 상품 정보 자체는 매번 읽으므로 그 사이 숨긴 상품은 빠집니다. 확장은 `sirsoft-ecommerce.product.related_validation_rules` 로 파라미터를, `before_related_list`·`filter_related_list_result`·`after_related_list` 훅으로 결과를 다룰 수 있습니다. 기준 상품이 숨김·삭제 상태면 `404` 입니다.
+
+**직접 지정 (1.4.3)**: 관리자가 상품 수정 화면에서 고른 관련상품(목록 대상만 — 전시 중·판매중지 아님)을 진열 순서대로 먼저 싣고, 환경설정 `product_display.related_fill_mode` 가 `manual_then_auto`(기본)이거나 고른 상품이 없으면 남은 칸을 자동 산정으로 채웁니다(중복 없음). `manual_only` 면 고른 상품만 냅니다. 자동 산정 목록 캐시 키에 고른 상품 목록이 들어가 지정을 바꾸면 바로 반영됩니다. 판매중지·숨김 상품은 수동·자동 모두 빠집니다.
 
 
 ### GET /api/modules/sirsoft-ecommerce/products/recent
@@ -3205,7 +3210,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 최근 본 상품 목록을 조회합니다. `optional.sanctum`(회원/비회원 모두 접근) + `sirsoft-ecommerce.user-products.read` 권한이 적용되며, 클라이언트가 로컬에 보관한 조회 이력 상품 ID들을 쉼표 구분 문자열(`ids`)로 전달하면 컨트롤러가 정수 배열로 파싱해 `ProductService::getProductsByIds()`로 조회한 뒤 `ProductListResource` 컬렉션을 반환합니다. `ids`가 비어 있으면 빈 배열을 반환하며, 확장은 `sirsoft-ecommerce.product.public_recent_validation_rules` 훅으로 검증 규칙을 확장할 수 있습니다.
+**설명** 최근 본 상품 목록을 조회합니다. `optional.sanctum`(회원/비회원 모두 접근) + `sirsoft-ecommerce.user-products.read` 권한이 적용되며, 클라이언트가 로컬에 보관한 조회 이력 상품 ID들을 쉼표 구분 문자열(`ids`)로 전달하면 컨트롤러가 정수 배열로 파싱해 `ProductService::getProductsByIds()`로 조회한 뒤 `ProductListResource` 컬렉션을 반환합니다. `ids`가 비어 있으면 빈 배열을 반환하며, 확장은 `sirsoft-ecommerce.product.public_recent_validation_rules` 훅으로 검증 규칙을 확장할 수 있습니다. 결과에는 전시 중(`display_status=visible`)이고 판매중지(`sales_status=suspended`)가 아닌 상품만 실립니다(1.4.3부터 판매중지 제외).
 
 
 ### GET /api/modules/sirsoft-ecommerce/products/{product}

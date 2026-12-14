@@ -11,6 +11,7 @@
 | `Cart` | `ecommerce_carts` | 6 | user→User, product→Product, productOption→ProductOption | - |
 | `Category` | `ecommerce_categories` | 10 | parent→self, children→self, descendants→self, images→CategoryImage, products→Product | 검색 색인 |
 | `CategoryImage` | `ecommerce_category_images` | 15 | category→Category, creator→User | SoftDeletes |
+| `CategoryProductOrder` | `ecommerce_category_product_orders` | 3 | category→Category, product→Product | - |
 | `ClaimImage` | `ecommerce_claim_images` | 13 | claimable→?, creator→User | - |
 | `ClaimPayment` | `ecommerce_claim_payments` | 18 | payable→?, order→Order, mileageTransactions→MileageTransaction | - |
 | `ClaimReason` | `ecommerce_claim_reasons` | 10 | creator→User, updater→User | HasUserOverrides |
@@ -20,6 +21,13 @@
 | `EcommerceAttachment` | `ecommerce_attachments` | 14 | - | SoftDeletes |
 | `EcommerceStat` | `ecommerce_stats` | 4 | - | - |
 | `EcommerceUserProfile` | `ecommerce_user_profiles` | 3 | user→User | - |
+| `Exhibition` | `ecommerce_exhibitions` | 11 | category→ExhibitionCategory, tabs→ExhibitionTab, sections→ExhibitionSection, productLinks→ExhibitionProduct, images→ExhibitionImage | - |
+| `ExhibitionCategory` | `ecommerce_exhibition_categories` | 3 | exhibitions→Exhibition | - |
+| `ExhibitionCoupon` | `ecommerce_exhibition_coupons` | 4 | coupon→Coupon | - |
+| `ExhibitionImage` | `ecommerce_exhibition_images` | 17 | exhibition→Exhibition | SoftDeletes |
+| `ExhibitionProduct` | `ecommerce_exhibition_products` | 4 | product→Product, section→ExhibitionSection | - |
+| `ExhibitionSection` | `ecommerce_exhibition_sections` | 12 | exhibition→Exhibition, tab→ExhibitionTab, productLinks→ExhibitionProduct, couponLinks→ExhibitionCoupon, images→ExhibitionImage | - |
+| `ExhibitionTab` | `ecommerce_exhibition_tabs` | 3 | exhibition→Exhibition, sections→ExhibitionSection | - |
 | `Export` | `ecommerce_exports` | 31 | requester→User, downloads→ExportDownload | SoftDeletes |
 | `ExportDownload` | `ecommerce_export_downloads` | 6 | export→Export, user→User | - |
 | `ExtraFeeTemplate` | `ecommerce_shipping_policy_extra_fee_templates` | 7 | creator→User, updater→User | - |
@@ -42,7 +50,7 @@
 | `OrderReturnOption` | `ecommerce_order_return_options` | 19 | orderReturn→OrderReturn, order→Order, orderOption→OrderOption, collectionCarrier→ShippingCarrier, refund→OrderRefund, processedByUser→User | - |
 | `OrderShipping` | `ecommerce_order_shippings` | 28 | order→Order, orderOption→OrderOption, shippingPolicy→ShippingPolicy, carrier→ShippingCarrier | - |
 | `OrderTaxInvoice` | `ecommerce_order_tax_invoices` | 21 | order→Order, payment→OrderPayment | - |
-| `Product` | `ecommerce_products` | 34 | options→ProductOption, images→ProductImage, categories→Category, brand→Brand, commonInfo→ProductCommonInfo, shippingPolicy→ShippingPolicy, 외 6개 | SoftDeletes, 검색 색인 |
+| `Product` | `ecommerce_products` | 34 | options→ProductOption, images→ProductImage, categories→Category, brand→Brand, commonInfo→ProductCommonInfo, shippingPolicy→ShippingPolicy, 외 7개 | SoftDeletes, 검색 색인 |
 | `ProductAdditionalOption` | `ecommerce_product_additional_options` | 4 | product→Product, values→ProductAdditionalOptionValue | - |
 | `ProductAdditionalOptionValue` | `ecommerce_product_additional_option_values` | 8 | additionalOption→ProductAdditionalOption | - |
 | `ProductCommonInfo` | `ecommerce_product_common_infos` | 6 | products→Product | 검색 색인 |
@@ -53,6 +61,7 @@
 | `ProductNotice` | `ecommerce_product_notices` | 2 | product→Product | - |
 | `ProductNoticeTemplate` | `ecommerce_product_notice_templates` | 5 | - | - |
 | `ProductOption` | `ecommerce_product_options` | 19 | product→Product | - |
+| `ProductRelation` | `ecommerce_product_relations` | 4 | product→Product, relatedProduct→Product | - |
 | `ProductReview` | `ecommerce_product_reviews` | 14 | product→Product, orderOption→OrderOption, user→User, replyAdmin→User, images→ProductReviewImage | SoftDeletes |
 | `ProductReviewImage` | `ecommerce_product_review_images` | 15 | review→ProductReview, creator→User | SoftDeletes |
 | `ProductWishlist` | `ecommerce_product_wishlists` | 2 | user→User, product→Product | - |
@@ -222,6 +231,20 @@
 | `ecommerce_promotion_coupon_issues.expiry_notified_at` | 만료 임박 알림을 보낸 시각 — 한 발급 건에 한 번만 알린다 |
 
 자동발급 쿠폰의 `per_user_limit` 은 0 으로 고정합니다(횟수는 위 키가 정한다). 자동발급 쿠폰을 직접발급하면 같은 키로 발급해 한도를 공유합니다 — 이미 자동으로 받은 회원은 사유 `auto_issue_already_issued` 로 건너뜁니다.
+### 관련상품 직접 지정·분류 상품 순서 (1.4.3)
+
+- `ecommerce_product_relations` — 상품(`product_id`)에 관리자가 고른 관련상품(`related_product_id`)·진열 순서(`sort_order`)·「서로 연결」(`is_mutual`). 상품당 최대 20줄. 「서로 연결」로 상대 상품에 자동으로 붙은 줄도 `is_mutual = 1` 이라, 체크를 풀면 그 줄만 지운다. 상품을 지우면 양쪽 줄을 지운다.
+- `ecommerce_category_product_orders` — 분류(`category_id`)마다 「기본순」 맨 앞에 세울 상품과 순서. 상품–분류 연결 표(`ecommerce_product_categories`)는 저장 때마다 떼고 다시 붙여서 순서 칸을 둘 수 없어 별도 표다. 분류를 옮긴 상품의 줄은 남을 수 있으나 조회는 지금 그 분류(하위 포함)에 속한 상품만 돌려준다.
+- 사용자 목록 판정은 `Product::scopeListable()`(전시 중이고 판매중지가 아님) 한 곳이다. `scopeVisible()` 은 상세·찜·사이트맵처럼 판매중지도 열려 있어야 하는 경로가 쓴다.
+
+### 기획전 (1.4.3)
+
+기획전 하나 = `ecommerce_exhibitions`(머리 정보·기간·종료 후 처리·노출·조회수·스타일 판) + 탭(`ecommerce_exhibition_tabs`) + 구역(`ecommerce_exhibition_sections`, 종류 content·image·products·coupons, 위치는 공통 또는 탭 하나) + 구역의 상품 연결(`ecommerce_exhibition_products`)·쿠폰 연결(`ecommerce_exhibition_coupons`) + 이미지(`ecommerce_exhibition_images`, 자리 thumbnail·banner_pc·banner_mobile·section_pc·section_mobile) + 분류(`ecommerce_exhibition_categories`, 목록 탭용 이름표 — 상품 분류와 무관).
+
+- 본문 구역은 정화한 HTML(`content`, class 에 `gx-` 접두사), 구역 감싸개 `.gxs-{scope_key}` 아래로 가둔 스타일(`content_css`), 운영자가 쓴 원래 스타일(`source_css`, 관리자 수정 화면 복원용)을 로케일별로 둔다. 두 스타일 칸은 모델 직렬화에서 숨긴다.
+- 노출 판정은 둘로 나눈다 — 사용자에게 보이는가(`scopePubliclyVisible`: 노출 켬 · 시작함 · 끝나지 않았거나 종료 표시로 남김)와 지금 진행 중인가(`scopeOngoing`·`isOngoingAt`: 시작했고 끝나지 않음).
+- **기획전 할인 대비**: 상품 연결 표는 `id` 를 가진 독립 행이라 나중에 할인 칸을 이 표에 더하거나, 대상(기획전·구역·상품 줄)을 가리키는 별도 할인 표를 만들 수 있다. 계산 쪽에는 이미 빈 골격 `DTO\EventApplication` 과 `AppliedPromotions::addEvent()` 가 있다 — 기획전 할인을 붙일 때 이 자리에 `event_id` = 기획전 ID 로 싣고, 대상 판정은 `ExhibitionService::ongoingFor()`(노출 켠 진행 중 기획전만, 한 상품이 여러 기획전에 속하면 목록)를 쓴다. 종료 표시로 남은 기획전은 사용자에게 보여도 진행 중이 아니므로 할인이 이어지지 않는다. `exhibition.after_update`·`after_delete` 훅은 기획전 ID 와 이전 상태 스냅샷을 넘긴다 — 할인 캐시를 비울 때 이 훅을 구독한다.
+
 <!-- @intent END -->
 
 ## 소유 테이블
@@ -234,9 +257,17 @@
 | `ecommerce_carts` | `Cart` |
 | `ecommerce_categories` | `Category` |
 | `ecommerce_category_images` | `CategoryImage` |
+| `ecommerce_category_product_orders` | `CategoryProductOrder` |
 | `ecommerce_claim_images` | `ClaimImage` |
 | `ecommerce_claim_payments` | `ClaimPayment` |
 | `ecommerce_claim_reasons` | `ClaimReason` |
+| `ecommerce_exhibition_categories` | `ExhibitionCategory` |
+| `ecommerce_exhibition_coupons` | `ExhibitionCoupon` |
+| `ecommerce_exhibition_images` | `ExhibitionImage` |
+| `ecommerce_exhibition_products` | `ExhibitionProduct` |
+| `ecommerce_exhibition_sections` | `ExhibitionSection` |
+| `ecommerce_exhibition_tabs` | `ExhibitionTab` |
+| `ecommerce_exhibitions` | `Exhibition` |
 | `ecommerce_export_downloads` | `ExportDownload` |
 | `ecommerce_exports` | `Export` |
 | `ecommerce_mail_templates` | - |
@@ -270,6 +301,7 @@
 | `ecommerce_product_notice_templates` | `ProductNoticeTemplate` |
 | `ecommerce_product_notices` | `ProductNotice` |
 | `ecommerce_product_options` | `ProductOption` |
+| `ecommerce_product_relations` | `ProductRelation` |
 | `ecommerce_product_review_images` | `ProductReviewImage` |
 | `ecommerce_product_reviews` | `ProductReview` |
 | `ecommerce_product_wishlists` | `ProductWishlist` |
@@ -333,7 +365,7 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 ## 마이그레이션
 
 <!-- @generated:migrations START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-마이그레이션 140개.
+마이그레이션 149개.
 
 | 파일 | 생성 테이블 | 변경 테이블 | down() |
 |---|---|---|---|
@@ -477,6 +509,15 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 | `2026_11_21_000001_add_auto_issue_columns_to_ecommerce_promotion_coupons_table.php` | - | - | ✅ |
 | `2026_11_21_000002_add_auto_issue_columns_to_ecommerce_promotion_coupon_issues_table.php` | - | - | ✅ |
 | `2026_12_07_000001_create_ecommerce_option_stock_adjustments_table.php` | `ecommerce_option_stock_adjustments` | `ecommerce_option_stock_adjustments` | ✅ |
+| `2026_12_12_000001_create_ecommerce_product_relations_table.php` | `ecommerce_product_relations` | `ecommerce_product_relations` | ✅ |
+| `2026_12_12_000002_create_ecommerce_category_product_orders_table.php` | `ecommerce_category_product_orders` | `ecommerce_category_product_orders` | ✅ |
+| `2026_12_12_000003_create_ecommerce_exhibition_categories_table.php` | `ecommerce_exhibition_categories` | `ecommerce_exhibition_categories` | ✅ |
+| `2026_12_12_000004_create_ecommerce_exhibitions_table.php` | `ecommerce_exhibitions` | `ecommerce_exhibitions` | ✅ |
+| `2026_12_12_000005_create_ecommerce_exhibition_tabs_table.php` | `ecommerce_exhibition_tabs` | `ecommerce_exhibition_tabs` | ✅ |
+| `2026_12_12_000006_create_ecommerce_exhibition_sections_table.php` | `ecommerce_exhibition_sections` | `ecommerce_exhibition_sections` | ✅ |
+| `2026_12_12_000007_create_ecommerce_exhibition_products_table.php` | `ecommerce_exhibition_products` | `ecommerce_exhibition_products` | ✅ |
+| `2026_12_12_000008_create_ecommerce_exhibition_coupons_table.php` | `ecommerce_exhibition_coupons` | `ecommerce_exhibition_coupons` | ✅ |
+| `2026_12_12_000009_create_ecommerce_exhibition_images_table.php` | `ecommerce_exhibition_images` | `ecommerce_exhibition_images` | ✅ |
 <!-- @generated:migrations END -->
 
 <!-- @intent START -->
@@ -533,7 +574,7 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 | `ClaimShippingFeeModeEnum` | `string` | 2 | `fixed`, `original_policy` |
 | `ClaimTrackingDirectionEnum` | `string` | 2 | `collection`, `redelivery` |
 | `ClaimTypeEnum` | `string` | 4 | `exchange`, `return`, `refund`, `cancel` |
-| `ContentMediaOwnerType` | `string` | 2 | `product`, `common_info` |
+| `ContentMediaOwnerType` | `string` | 3 | `product`, `common_info`, `exhibition` |
 | `CouponDiscountType` | `string` | 2 | `fixed`, `rate` |
 | `CouponFirstPurchaseTrigger` | `string` | 5 | `payment_complete`, `preparing`, `shipping`, `delivered`, `confirmed` |
 | `CouponIssueCondition` | `string` | 4 | `manual`, `signup`, `first_purchase`, `birthday` |
@@ -547,6 +588,9 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 | `DeviceTypeEnum` | `string` | 6 | `pc`, `mobile`, `app_ios`, `app_android`, `admin`, `api` |
 | `ExchangeModeEnum` | `string` | 2 | `standard`, `advance` |
 | `ExchangeStatusEnum` | `string` | 14 | `requested`, `payment_pending`, `paid`, `approved`, `on_hold`, `rejected`, `collection_ready`, `collecting`, `외 6개` |
+| `ExhibitionAfterEnd` | `string` | 2 | `show_ended`, `hide` |
+| `ExhibitionSectionType` | `string` | 4 | `content`, `image`, `products`, `coupons` |
+| `ExhibitionStatus` | `string` | 3 | `scheduled`, `ongoing`, `ended` |
 | `ExportStatusEnum` | `string` | 5 | `pending`, `processing`, `completed`, `failed`, `expired` |
 | `ExportTypeEnum` | `string` | 3 | `orders`, `products`, `mileage` |
 | `MileageEarnTriggerEnum` | `string` | 2 | `delivered`, `confirmed` |
@@ -566,6 +610,7 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 | `RefundPriorityEnum` | `string` | 2 | `pg_first`, `points_first` |
 | `RefundSourceTypeEnum` | `string` | 5 | `cancel`, `return`, `exchange`, `direct`, `admin` |
 | `RefundStatusEnum` | `string` | 7 | `requested`, `approved`, `processing`, `on_hold`, `completed`, `rejected`, `withdrawn` |
+| `RelatedFillMode` | `string` | 2 | `manual_then_auto`, `manual_only` |
 | `RelatedProductOrder` | `string` | 4 | `random`, `sales`, `reviews`, `latest` |
 | `ReturnStatusEnum` | `string` | 11 | `requested`, `payment_pending`, `paid`, `approved`, `on_hold`, `rejected`, `collection_ready`, `collecting`, `외 3개` |
 | `ReviewStatus` | `string` | 2 | `visible`, `hidden` |
@@ -628,6 +673,8 @@ Enum 49종이 이 도메인의 **어휘 전체**입니다. 상태·분류를 문
 | `CartRepositoryInterface` | 인터페이스 | 장바구니 Repository 인터페이스 |
 | `CategoryImageRepository` | 구현 | 카테고리 이미지 Repository 구현체 |
 | `CategoryImageRepositoryInterface` | 인터페이스 | 카테고리 이미지 Repository 인터페이스 |
+| `CategoryProductOrderRepository` | 구현 | 분류 안 상품 수동 정렬 Repository 구현체 |
+| `CategoryProductOrderRepositoryInterface` | 인터페이스 | 분류 안 상품 수동 정렬 Repository 인터페이스 |
 | `CategoryRepository` | 구현 | 카테고리 Repository 구현체 |
 | `CategoryRepositoryInterface` | 인터페이스 | 카테고리 Repository 인터페이스 |
 | `ClaimActivityLogRepository` | 구현 | 클레임 활동 로그 Repository 구현체 |
@@ -648,6 +695,14 @@ Enum 49종이 이 도메인의 **어휘 전체**입니다. 상태·분류를 문
 | `EcommerceStatRepositoryInterface` | 인터페이스 | 이커머스 일별 판매 집계 Repository 계약 |
 | `EcommerceUserProfileRepository` | 구현 | 이커머스 사용자 프로필 Repository 구현체 (A3) |
 | `EcommerceUserProfileRepositoryInterface` | 인터페이스 | 이커머스 사용자 프로필 Repository 인터페이스 (A3) |
+| `ExhibitionCategoryRepository` | 구현 | 기획전 분류 Repository 구현체 |
+| `ExhibitionCategoryRepositoryInterface` | 인터페이스 | 기획전 분류 Repository 인터페이스 |
+| `ExhibitionImageRepository` | 구현 | 기획전 이미지 Repository 구현체 |
+| `ExhibitionImageRepositoryInterface` | 인터페이스 | 기획전 이미지 Repository 인터페이스 |
+| `ExhibitionRepository` | 구현 | 기획전 Repository 구현체 |
+| `ExhibitionRepositoryInterface` | 인터페이스 | 기획전 Repository 인터페이스 |
+| `ExhibitionSectionRepository` | 구현 | 기획전 구성 Repository 구현체 |
+| `ExhibitionSectionRepositoryInterface` | 인터페이스 | 기획전 구성(탭·구역·구역의 상품·쿠폰 연결) Repository 인터페이스 |
 | `ExportDownloadRepository` | 구현 | 내보내기 다운로드 이력 Repository |
 | `ExportDownloadRepositoryInterface` | 인터페이스 | 내보내기 다운로드 이력 Repository 인터페이스 |
 | `ExportRepository` | 구현 | 내보내기 작업 Repository |
@@ -706,6 +761,8 @@ Enum 49종이 이 도메인의 **어휘 전체**입니다. 상태·분류를 문
 | `ProductNoticeTemplateRepositoryInterface` | 인터페이스 | 상품정보제공고시 템플릿 Repository 인터페이스 |
 | `ProductOptionRepository` | 구현 | 상품 옵션 Repository 구현체 |
 | `ProductOptionRepositoryInterface` | 인터페이스 | 상품 옵션 Repository 인터페이스 |
+| `ProductRelationRepository` | 구현 | 상품 관련상품 수동 지정 Repository 구현체 |
+| `ProductRelationRepositoryInterface` | 인터페이스 | 상품 관련상품 수동 지정 Repository 인터페이스 |
 | `ProductRepository` | 구현 | 상품 Repository 구현체 |
 | `ProductRepositoryInterface` | 인터페이스 | 상품 Repository 인터페이스 |
 | `ProductReviewImageRepository` | 구현 | 상품 리뷰 이미지 Repository 구현체 |

@@ -87,6 +87,15 @@
                     "children": []
                 },
                 {
+                    "id": "exhibitions",
+                    "kind": "exhibitions",
+                    "label": {},
+                    "is_active": true,
+                    "visibility": "all",
+                    "roles": [],
+                    "children": []
+                },
+                {
                     "id": "boards",
                     "kind": "boards",
                     "label": {},
@@ -247,6 +256,10 @@
                     "coupons": {
                         "label": "$t:settings.header.menu.auto.coupons.label",
                         "hint": "$t:settings.header.menu.auto.coupons.hint"
+                    },
+                    "exhibitions": {
+                        "label": "$t:settings.header.menu.auto.exhibitions.label",
+                        "hint": "$t:settings.header.menu.auto.exhibitions.hint"
                     },
                     "boards": {
                         "label": "$t:settings.header.menu.auto.boards.label",

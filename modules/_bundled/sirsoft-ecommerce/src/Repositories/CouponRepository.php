@@ -270,15 +270,7 @@ class CouponRepository implements CouponRepositoryInterface
      */
     public function getDownloadableCoupons(?int $perPage = null): LengthAwarePaginator|Collection
     {
-        $query = $this->model->newQuery()
-            ->where('issue_method', CouponIssueMethod::DOWNLOAD)
-            ->where('issue_condition', CouponIssueCondition::MANUAL)
-            ->where('issue_status', CouponIssueStatus::ISSUING)
-            ->where(fn ($q) => $q->whereNull('issue_from')->orWhere('issue_from', '<=', now()))
-            ->where(fn ($q) => $q->whereNull('issue_to')->orWhere('issue_to', '>=', now()))
-            ->where(fn ($q) => $q->whereNull('total_quantity')->orWhereColumn('issued_count', '<', 'total_quantity'))
-            ->where(fn ($q) => $q->whereNull('valid_to')->orWhere('valid_to', '>=', now()))
-            ->with(['includedProducts', 'excludedProducts', 'includedCategories', 'excludedCategories'])
+        $query = $this->downloadableQuery()
             // 정렬 마지막의 기본키는 전순서 보장용이다 (일괄 등록된 쿠폰의 created_at 동률 대비)
             ->orderBy('created_at', 'desc')
             ->orderBy('id', 'desc');
@@ -290,6 +282,41 @@ class CouponRepository implements CouponRepositoryInterface
         }
 
         return $query->get();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function getDownloadableCouponsByIds(array $ids): Collection
+    {
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        if ($ids === []) {
+            return $this->model->newCollection();
+        }
+
+        $order = array_flip($ids);
+
+        return $this->downloadableQuery()->whereIn('id', $ids)->get()
+            ->sortBy(fn (Coupon $coupon) => $order[$coupon->id] ?? PHP_INT_MAX)
+            ->values();
+    }
+
+    /**
+     * 지금 받을 수 있는 다운로드 쿠폰 쿼리 — 쿠폰존·기획전 쿠폰 구역이 같은 조건을 쓴다.
+     *
+     * @return Builder 쿼리
+     */
+    private function downloadableQuery()
+    {
+        return $this->model->newQuery()
+            ->where('issue_method', CouponIssueMethod::DOWNLOAD)
+            ->where('issue_condition', CouponIssueCondition::MANUAL)
+            ->where('issue_status', CouponIssueStatus::ISSUING)
+            ->where(fn ($q) => $q->whereNull('issue_from')->orWhere('issue_from', '<=', now()))
+            ->where(fn ($q) => $q->whereNull('issue_to')->orWhere('issue_to', '>=', now()))
+            ->where(fn ($q) => $q->whereNull('total_quantity')->orWhereColumn('issued_count', '<', 'total_quantity'))
+            ->where(fn ($q) => $q->whereNull('valid_to')->orWhere('valid_to', '>=', now()))
+            ->with(['includedProducts', 'excludedProducts', 'includedCategories', 'excludedCategories']);
     }
 
     /**

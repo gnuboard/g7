@@ -17,5 +17,7 @@ return [
         'product_price' => 'Selling price',
         'category_image' => 'Category image',
         'category_name' => 'Category name',
+        'exhibition_banner' => 'Exhibition banner (PC)',
+        'exhibition_title' => 'Exhibition title',
     ],
 ];

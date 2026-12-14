@@ -322,6 +322,19 @@ inquiry: {mode, kind} }` 를 함께 싣습니다. 서버는 이 값을 설정 �
 
 1.4.1 에서 화면 없이 저장만 되던 배송 키 `shipping.address_validation_enabled`·`shipping.address_api_provider` 를 기본값·저장 검증에서 뺐고, 업그레이드 단계(`upgrades/Upgrade_1_4_1.php`)가 저장된 값도 지운다.
 
+### 상품 진열 — 관련상품 채우기 (`product_display.related_fill_mode`, 1.4.3)
+
+| 값 | 뜻 |
+| --- | --- |
+| `manual_then_auto` (기본) | 상품 수정 화면에서 직접 고른 관련상품을 먼저, 남은 칸은 자동 산정 |
+| `manual_only` | 직접 고른 상품만 — 고른 상품이 하나도 없는 상품은 자동 산정으로 채운다 |
+
+기설치 사이트는 런타임이 없는 키를 기본값으로 채운다. 저장하면 관련상품 목록 캐시를 비운다.
+
+### SEO — 기획전 (`seo.meta_exhibition_title` · `seo.meta_exhibition_description` · `seo.seo_exhibition`, 1.4.3)
+
+기획전 상세의 제목·설명 형식(변수 `{exhibition_title}`·`{exhibition_subtitle}`·`{commerce_name}`)과 기획전 화면의 검색봇 제공·사이트맵 포함 토글이다. 토글을 끄면 사이트맵에서 기획전 목록·상세 주소가 빠진다.
+
 ## 권한
 
 <!-- @generated:permissions START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
@@ -336,6 +349,7 @@ inquiry: {mode, kind} }` 를 함께 싣습니다. 서버는 이 값을 설정 �
 | `product-common-infos` | 공통정보 관리 | `read`, `create`, `update`, `delete` | - |
 | `settings` | 환경설정 | `read`, `update` | - |
 | `promotion-coupon` | 쿠폰 관리 | `read`, `create`, `update`, `delete` | `coupon` |
+| `exhibitions` | 기획전 관리 | `read`, `create`, `update`, `delete` | `exhibition` |
 | `shipping-policies` | 배송정책 관리 | `read`, `create`, `update`, `delete` | `shippingPolicy` |
 | `product-labels` | 상품 라벨 관리 | `read`, `create`, `update`, `delete` | - |
 | `identity.policies` | 이커머스 본인인증 정책 | `read`, `update` | - |
@@ -396,7 +410,7 @@ inquiry: {mode, kind} }` 를 함께 싣습니다. 서버는 이 값을 설정 �
 <!-- @generated:menus START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 구분 | slug | 이름 | URL | 하위 |
 |---|---|---|---|---|
-| 관리자 | `sirsoft-ecommerce` | 이커머스 | - | 17개 |
+| 관리자 | `sirsoft-ecommerce` | 이커머스 | - | 18개 |
 <!-- @generated:menus END -->
 
 <!-- @intent START -->
@@ -481,7 +495,8 @@ IDV 정책의 라우트명 인덱스가 그 라우트를 찾지 못해, 보호�
 | 확장 | 유형 | 버전 제약 | 번들 |
 |---|---|---|---|
 | `sirsoft-board` | 모듈 | `*` | ✅ |
-| `sirsoft-marketing` | 플러그인 | `*` | ✅ |
+| `sirsoft-ckeditor5` | 플러그인 | `>=1.2.3` | ✅ |
+| `sirsoft-marketing` | 플러그인 | `>=1.1.5` | ✅ |
 
 **이 확장과 연동하는 확장** (이 확장이 있으면 기능을 더합니다 — 이 확장의 화면·훅 이름을 바꿀 때 함께 확인)
 
@@ -490,7 +505,7 @@ IDV 정책의 라우트명 인덱스가 그 라우트를 찾지 못해, 보호�
 | `sirsoft-board` | 모듈 | `*` |
 | `sirsoft-hero_section` | 플러그인 | `>=1.4.0` |
 | `sirsoft-message_bizppurio` | 플러그인 | `*` |
-| `sirsoft-basic` | 템플릿 | `>=1.4.1` |
+| `sirsoft-basic` | 템플릿 | `>=1.4.3` |
 <!-- @generated:dependencies END -->
 
 <!-- @intent START -->

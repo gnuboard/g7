@@ -2,7 +2,7 @@
     "name": "modules/sirsoft-ecommerce",
     "description": "Ecommerce module for Gnuboard7",
     "type": "library",
-    "version": "1.4.2",
+    "version": "1.4.3",
     "license": "MIT",
     "autoload": {
         "psr-4": {
@@ -17,6 +17,7 @@
     },
     "require": {
         "php": "^8.2",
-        "ezyang/htmlpurifier": "^4.19"
+        "ezyang/htmlpurifier": "^4.19",
+        "sabberworm/php-css-parser": "^9.5"
     }
 }

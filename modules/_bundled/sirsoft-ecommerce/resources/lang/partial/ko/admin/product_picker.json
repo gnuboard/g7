@@ -1,0 +1,40 @@
+{
+  "title": "상품 찾기",
+  "filter": {
+    "category": "분류",
+    "category_all": "분류 전체",
+    "brand": "브랜드",
+    "brand_all": "브랜드 전체",
+    "sales_status": "판매상태",
+    "sales_status_all": "판매상태 전체"
+  },
+  "search": {
+    "field_all": "전체",
+    "field_name": "상품명",
+    "field_product_code": "상품코드",
+    "field_sku": "SKU",
+    "field_barcode": "바코드",
+    "keyword": "검색어",
+    "keyword_placeholder": "검색어를 입력하세요",
+    "reset": "초기화"
+  },
+  "result_count": "검색 결과 {{count}}개",
+  "select_page": "이 쪽 전체 선택",
+  "select_row": "{{name}} 선택",
+  "columns": {
+    "select": "선택",
+    "product": "상품",
+    "product_code": "상품코드",
+    "price": "판매가",
+    "sales_status": "판매상태"
+  },
+  "already_added": "담김",
+  "self_product": "이 상품",
+  "hidden_from_users": "사용자에게 안 보임",
+  "empty": "검색 결과가 없습니다.",
+  "load_failed": "상품 목록을 불러오지 못했습니다.",
+  "retry": "다시 시도",
+  "forbidden": "상품을 조회할 권한이 없습니다.",
+  "selected_summary": "선택 {{count}}개 · 쪽을 넘겨도 선택이 유지됩니다 · 담을 수 있는 수 {{remaining}}개",
+  "add_selected": "선택 추가"
+}

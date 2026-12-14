@@ -1239,5 +1239,18 @@
     "shipping_policies": "You do not have permission to view shipping policies, so no policy can be selected. If you save without choosing one, the policy already assigned is kept, or the default shipping policy applies if none is assigned.",
     "product_labels": "You do not have permission to view product labels, so no label can be selected.",
     "roles": "You do not have permission to load the member role list, so no role can be selected."
+  },
+  "related_products": {
+    "title": "Manual related products ({{count}}/20)",
+    "find": "Find products",
+    "empty": "No manually chosen related products. Automatically chosen products are shown.",
+    "mutual": "Link both ways",
+    "mutual_row": "Link {{name}} both ways",
+    "hidden_from_users": "Suspended or hidden — not shown to customers",
+    "move_up": "Move {{name}} up",
+    "move_down": "Move {{name}} down",
+    "remove": "Remove {{name}}",
+    "remove_short": "Remove",
+    "help": "Manually chosen products come first. The remaining slots follow Settings > Product display \"Related product fill\". \"Link both ways\" also adds this product to the other product."
   }
 }

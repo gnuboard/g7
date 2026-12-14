@@ -43,6 +43,7 @@ import cartIndex from '../../../layouts/admin/admin_ecommerce_cart_index.json';
 import inquiryIndex from '../../../layouts/admin/admin_ecommerce_inquiry_index.json';
 import wishlistIndex from '../../../layouts/admin/admin_ecommerce_wishlist_index.json';
 import reviewIndex from '../../../layouts/admin/admin_ecommerce_product_review_index.json';
+import exhibitionGrid from '../../../layouts/admin/partials/admin_ecommerce_exhibition_list/_partial_datagrid.json';
 import couponListLayout from '../../../layouts/admin/admin_ecommerce_promotion_coupon_list.json';
 import settingsLayout from '../../../layouts/admin/admin_ecommerce_settings.json';
 import shippingPolicyFormLayout from '../../../layouts/admin/admin_ecommerce_shipping_policy_form.json';
@@ -89,6 +90,8 @@ const CASES: GridCase[] = [
   { screen: '환경설정 스케줄 탭', layout: schedulesTab, source: 'ecommerceSchedules', emptyKey: 'sirsoft-ecommerce.admin.settings.schedules.empty' },
   // 내보내기 관리 — develop-7.2.0 위 리베이스(2026-10-22)에서 전수 시험이 처음 만난 표
   { screen: '내보내기 관리', layout: exportGrid, source: 'exports', emptyKey: 'sirsoft-ecommerce.admin.export.table.empty' },
+  // 기획전 목록 — 새 관리자 목록 화면
+  { screen: '기획전 목록', layout: exhibitionGrid, source: 'exhibitions', emptyKey: 'sirsoft-ecommerce.admin.exhibition.table.empty' },
 ];
 
 /** 스텁이 쓰는 기본 빈 문구 — 실제 DataGrid 의 `t('common.no_data')` 자리 */

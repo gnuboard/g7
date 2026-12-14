@@ -82,6 +82,7 @@ return [
             'retry' => '再度リクエスト',
         ],
         'signup_earn' => '会員登録積立',
+        'update_product_order' => '商品の並び順を保存',
     ],
     'description' => [
         'coupon_auto_issue' => 'クーポン自動発行(クーポン #:coupon_id → 会員 #:user_id、:source)',
@@ -281,6 +282,16 @@ return [
         'export_expire' => 'エクスポートファイル保管期間満了 (:file_name)',
         'export_retry' => 'エクスポート再度リクエスト (:file_name)',
         'mileage_signup_earn' => '会員登録積立マイレージ付与（:amount）',
+        'category_update_product_order' => 'カテゴリの商品並び順を保存 (ID: :category_id, :count件)',
+        'exhibition_create' => '特集登録 (:slug)',
+        'exhibition_update' => '特集編集 (:slug)',
+        'exhibition_delete' => '特集削除 (:slug)',
+        'exhibition_category_create' => '特集カテゴリ追加 (ID: :category_id)',
+        'exhibition_category_update' => '特集カテゴリ編集 (ID: :category_id)',
+        'exhibition_category_delete' => '特集カテゴリ削除 (ID: :category_id)',
+        'exhibition_category_reorder' => '特集カテゴリの並び順を保存',
+        'exhibition_bulk_visibility' => '特集の一括表示変更 (:slug)',
+        'exhibition_bulk_delete' => '特集の一括削除 (:slug)',
     ],
     'manual_paid' => [
         'items' => [
@@ -384,6 +395,13 @@ return [
         'reason_detail' => '詳細理由',
         'refund_bank' => '返金口座',
         'redelivery_address' => '再発送先',
+        'related_products' => '関連商品の手動指定',
+        'is_visible' => '表示有無',
+        'exhibition_slug' => 'URL名',
+        'exhibition_category_id' => '特集カテゴリ',
+        'exhibition_starts_at' => '開始日時',
+        'exhibition_ends_at' => '終了日時',
+        'exhibition_after_end' => '終了後',
     ],
     'entity_id_fallback' => 'ID: :id',
     'values' => [

@@ -14,6 +14,7 @@ use Modules\Sirsoft\Ecommerce\Models\Coupon;
 use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponIssueRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionSectionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Support\ConcurrencyErrors;
 use Modules\Sirsoft\Ecommerce\Traits\ReappliesPermissionScope;
 
@@ -238,6 +239,9 @@ class CouponService
             // 연결된 상품/카테고리 관계 제거
             $coupon->products()->detach();
             $coupon->categories()->detach();
+
+            // 기획전 쿠폰 구역에서 이 쿠폰 연결 삭제
+            app(ExhibitionSectionRepositoryInterface::class)->deleteCouponLinksByCouponId((int) $coupon->id);
 
             // 쿠폰 삭제 (SoftDelete)
             $this->repository->delete($coupon->id);

@@ -5,12 +5,12 @@
 ## 제공 컴포넌트
 
 <!-- @generated:components START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-컴포넌트 86개 (루트: `src/components`).
+컴포넌트 89개 (루트: `src/components`).
 
 | 분류 | 개수 |
 |---|---|
-| `basic` | 38개 |
-| `composite` | 42개 |
+| `basic` | 40개 |
+| `composite` | 43개 |
 | `layout` | 5개 |
 | `overrides` | 1개 |
 <!-- @generated:components END -->
@@ -181,7 +181,7 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다.
 
 | 컴포넌트 | 설명 | 주요 Props |
 |----------|------|-----------|
-| `Header` | 사이트 헤더 (로고, 네비게이션, 검색, 사용자 메뉴). 탭 줄은 `menu`(템플릿 설정 `header.menu` 를 `_user_base` 계산값 `siteMenu` 로 거른 값) 순서대로 그리고, 하위 메뉴가 있는 링크는 펼침 메뉴(Esc·바깥 누르기로 닫힘), 자동 항목 `home`·`popular`·`shop`·`coupons`(쿠폰존 — 쇼핑 주소 아래 `/coupons`, 쇼핑몰 모듈이 꺼지면 숨김, 1.4.1)·`boards` 는 그 자리에서 편다. `coupons` 는 헤더 메뉴 편집기의 자동 항목에만 있고 기본 메뉴에는 들어 있지 않다 | siteName, menu, boards, maxVisibleBoards, boardEnabled, shopEnabled, searchEnabled, seoMenuLinks(봇 화면 전용) |
+| `Header` | 사이트 헤더 (로고, 네비게이션, 검색, 사용자 메뉴). 탭 줄은 `menu`(템플릿 설정 `header.menu` 를 `_user_base` 계산값 `siteMenu` 로 거른 값) 순서대로 그리고, 하위 메뉴가 있는 링크는 펼침 메뉴(Esc·바깥 누르기로 닫힘), 자동 항목 `home`·`new`·`popular`·`shop`·`coupons`(쿠폰존 — 쇼핑 주소 아래 `/coupons`, 쇼핑몰 모듈이 꺼지면 숨김, 1.4.1)·`exhibitions`(기획전 — 쇼핑 주소 아래 `/exhibitions`, 쇼핑몰 모듈이 꺼지면 숨김, 1.5.1)·`boards` 는 그 자리에서 편다. 기본 메뉴는 `home`·`new`·`popular`·`shop`·`coupons`·`exhibitions`·`boards` 순서다 | siteName, menu, boards, maxVisibleBoards, boardEnabled, shopEnabled, searchEnabled, seoMenuLinks(봇 화면 전용) |
 | `Footer` | 사이트 푸터 (저작권, 링크, 소셜, 사업자 정보) — `businessInfo` 의 값 있는 항목만 「라벨: 값」 줄로, 모두 비거나 `null` 이면 블록째 숨김 | siteName, boardEnabled, pageEnabled, documentLinks, documentAvailability, businessInfo |
 | `MobileNav` | 모바일 네비게이션 드로어 — 번들 레이아웃은 쓰지 않는다(모바일 서랍은 `_user_base` 레이아웃 노드). 상점 링크가 `/shop` 고정이고 모듈 활성 props 가 없다 | - |
 

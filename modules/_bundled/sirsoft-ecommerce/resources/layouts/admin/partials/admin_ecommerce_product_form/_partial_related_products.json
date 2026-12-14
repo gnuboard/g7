@@ -1,0 +1,395 @@
+{
+    "comment": "상품 폼 — 「기타」 구획 끝의 관련상품 직접 지정. 상품 상세 「이 상품은 어떠세요?」 에서 운영자가 고른\n  상품이 먼저 보이고, 남은 자리는 환경설정 > 상품 진열의 「관련상품 채우기」 설정을 따른다(직접 고른 것 먼저 + 자동 / 직접 고른 것만).\n  폼 값은 `_local.form.related_products` = [{product_id, product_code, name, thumbnail_url, sales_status, sales_status_label,\n  display_status, is_listable, is_mutual}] 이고 배열 순서가 진열 순서다. 저장은 폼 전체 PUT 에 그대로 실린다 — 서버는\n  product_id·is_mutual 만 읽는다(최대 20개, 자기 자신 불가). 「서로 연결」 은 줄마다 고르고, 켜면 상대 상품에도 이 상품이 붙는다.\n  고르기는 공용 「상품 찾기」 창이 하고, 창이 보낸 사건(target=related_products)을 이 구획이 받아 목록 끝에 붙인다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Product Form - Manual Related Products"
+    },
+    "id": "field_related_products",
+    "type": "basic",
+    "name": "Div",
+    "onComponentEvent": [
+        {
+            "comment": "상품 찾기 창이 보낸 사건 — 관련상품 몫일 때만 받는다. 이미 담긴 것·자기 자신은 거르고 20개까지만 끝에 붙인다(창도 막지만 한 번 더 막는다)",
+            "event": "sirsoft-ecommerce:product-picker-add",
+            "handler": "setState",
+            "if": "{{_eventData?.target === 'related_products'}}",
+            "params": {
+                "target": "local",
+                "form.related_products": "{{(() => { const cur = _local.form?.related_products ?? []; const room = Math.max(0, 20 - cur.length); const add = (_eventData?.items ?? []).filter(i => !cur.some(r => r.product_id === i.product_id) && i.product_id !== product?.data?.id).slice(0, room).map(i => ({ product_id: i.product_id, product_code: i.product_code, name: i.name, thumbnail_url: i.thumbnail_url ?? null, sales_status: i.sales_status, sales_status_label: i.sales_status_label, display_status: i.display_status, is_listable: i.is_listable !== false, is_mutual: false })); return [...cur, ...add]; })()}}",
+                "hasChanges": true
+            }
+        }
+    ],
+    "props": {
+        "className": "ecommerce:space-y-3"
+    },
+    "children": [
+        {
+            "id": "related_products_header",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce-flex-between ecommerce:flex-wrap ecommerce:gap-2"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "ecommerce-form-label ecommerce:mb-0"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.product.related_products.title|count={{(_local.form?.related_products ?? []).length}}"
+                },
+                {
+                    "id": "related_products_find_button",
+                    "type": "basic",
+                    "name": "Button",
+                    "if": "{{!_computed.isReadOnly}}",
+                    "actions": [
+                        {
+                            "comment": "상품 찾기 창 열기 — 담긴 상품은 「담김」, 이 상품은 고를 수 없게 넘기고, 담을 수 있는 수는 20 에서 지금 수를 뺀 값이다. 앞서 쓰던 창 상태는 먼저 비운다",
+                            "type": "click",
+                            "handler": "sequence",
+                            "actions": [
+                                {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "productPicker": null,
+                                        "productPickerResult": null,
+                                        "productPickerError": null
+                                    }
+                                },
+                                {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "productPicker": {
+                                            "target": "related_products",
+                                            "targetKey": null,
+                                            "excludeIds": "{{(_local.form?.related_products ?? []).map(r => r.product_id)}}",
+                                            "excludeSelfId": "{{product?.data?.id ?? null}}",
+                                            "remaining": "{{Math.max(0, 20 - (_local.form?.related_products ?? []).length)}}",
+                                            "lockedCategoryId": null,
+                                            "selected": [],
+                                            "page": 1
+                                        }
+                                    }
+                                },
+                                {
+                                    "handler": "openModal",
+                                    "target": "product_picker_modal"
+                                }
+                            ]
+                        }
+                    ],
+                    "props": {
+                        "type": "button",
+                        "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce-flex-center ecommerce:gap-1.5",
+                        "disabled": "{{(_local.form?.related_products ?? []).length >= 20}}"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "magnifying-glass",
+                                "className": "ecommerce:text-sm"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:sirsoft-ecommerce.admin.product.related_products.find"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "related_products_empty",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{(_local.form?.related_products ?? []).length === 0}}",
+            "props": {
+                "className": "ecommerce:rounded-lg ecommerce:border ecommerce:border-dashed ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:py-4 ecommerce:text-center ecommerce:text-sm ecommerce-text-muted"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.product.related_products.empty"
+        },
+        {
+            "type": "basic",
+            "name": "Div",
+            "if": "{{(_local.form?.related_products ?? []).length > 0}}",
+            "props": {
+                "className": "ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:divide-y ecommerce:divide-gray-200 ecommerce:dark:divide-gray-700"
+            },
+            "children": [
+                {
+                    "comment": "정렬 노드 — 엔진이 항목만 그리므로 테두리·구분선은 바깥 상자가 맡는다",
+                    "id": "related_products_list",
+                    "type": "basic",
+                    "name": "Div",
+                    "sortable": {
+                        "source": "{{(_local.form?.related_products ?? []).map((r, i) => ({...r, _idx: i}))}}",
+                        "itemVar": "rel",
+                        "itemKey": "product_id",
+                        "indexVar": "relIdx",
+                        "strategy": "verticalList",
+                        "handle": "[data-drag-handle]"
+                    },
+                    "itemTemplate": {
+                        "type": "basic",
+                        "name": "Div",
+                        "props": {
+                            "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2 ecommerce:px-3 ecommerce:py-2 ecommerce:bg-white ecommerce:dark:bg-gray-800"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Div",
+                                "if": "{{!_computed.isReadOnly}}",
+                                "props": {
+                                    "data-drag-handle": true,
+                                    "aria-hidden": "true",
+                                    "className": "ecommerce:cursor-grab ecommerce:text-gray-400 ecommerce:hover:text-gray-600 ecommerce:dark:text-gray-500 ecommerce:dark:hover:text-gray-300"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "props": {
+                                            "name": "grip-vertical",
+                                            "className": "ecommerce:text-sm"
+                                        }
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Img",
+                                "if": "{{!!rel.thumbnail_url}}",
+                                "props": {
+                                    "src": "{{rel.thumbnail_url}}",
+                                    "thumbPreset": "sm",
+                                    "loading": "lazy",
+                                    "decoding": "async",
+                                    "alt": "",
+                                    "className": "ecommerce:w-10 ecommerce:h-10 ecommerce:object-cover ecommerce:rounded ecommerce:flex-shrink-0"
+                                }
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Div",
+                                "if": "{{!rel.thumbnail_url}}",
+                                "props": {
+                                    "className": "ecommerce-flex-center ecommerce:justify-center ecommerce:w-10 ecommerce:h-10 ecommerce:rounded ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:flex-shrink-0"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "props": {
+                                            "name": "image",
+                                            "className": "ecommerce-text-muted"
+                                        }
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Div",
+                                "props": {
+                                    "className": "ecommerce:flex-1 ecommerce:min-w-0"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "props": {
+                                            "className": "ecommerce:block ecommerce:truncate ecommerce-text-primary ecommerce:text-sm"
+                                        },
+                                        "text": "{{rel.name}}"
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "props": {
+                                            "className": "ecommerce:block ecommerce:text-xs ecommerce-text-muted"
+                                        },
+                                        "text": "{{rel.product_code}} · {{rel.sales_status_label}}"
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "if": "{{rel.is_listable === false}}",
+                                        "props": {
+                                            "className": "ecommerce:block ecommerce:text-xs ecommerce:text-amber-700 ecommerce:dark:text-amber-300"
+                                        },
+                                        "text": "$t:sirsoft-ecommerce.admin.product.related_products.hidden_from_users"
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Label",
+                                "props": {
+                                    "className": "ecommerce-flex-center ecommerce:gap-1.5 ecommerce:cursor-pointer ecommerce:text-sm"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Input",
+                                        "actions": [
+                                            {
+                                                "comment": "서로 연결 — 이 줄만 바꾼다. 저장하면 상대 상품에도 이 상품이 붙고, 끄고 저장하면 그렇게 붙은 상대 줄만 지워진다",
+                                                "type": "change",
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "local",
+                                                    "form.related_products": "{{(_local.form?.related_products ?? []).map(r => r.product_id === rel.product_id ? { ...r, is_mutual: $event.target.checked } : r)}}",
+                                                    "hasChanges": true
+                                                }
+                                            }
+                                        ],
+                                        "props": {
+                                            "type": "checkbox",
+                                            "autoBinding": false,
+                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.product.related_products.mutual_row', { name: rel.name })}}",
+                                            "className": "ecommerce-checkbox",
+                                            "checked": "{{rel.is_mutual === true}}",
+                                            "disabled": "{{_computed.isReadOnly}}"
+                                        }
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "props": {
+                                            "className": "ecommerce-text-body"
+                                        },
+                                        "text": "$t:sirsoft-ecommerce.admin.product.related_products.mutual"
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Button",
+                                "actions": [
+                                    {
+                                        "comment": "한 칸 위로 — 위 줄과 자리를 맞바꾼다",
+                                        "type": "click",
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "local",
+                                            "form.related_products": "{{(_local.form?.related_products ?? []).map((r, i, a) => i === rel._idx - 1 ? a[rel._idx] : (i === rel._idx ? a[rel._idx - 1] : r))}}",
+                                            "hasChanges": true
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "type": "button",
+                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.product.related_products.move_up', { name: rel.name })}}",
+                                    "className": "ecommerce-btn-icon ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed",
+                                    "disabled": "{{_computed.isReadOnly || rel._idx === 0}}"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "props": {
+                                            "name": "chevron-up",
+                                            "className": "ecommerce:text-xs"
+                                        }
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Button",
+                                "actions": [
+                                    {
+                                        "comment": "한 칸 아래로 — 아래 줄과 자리를 맞바꾼다",
+                                        "type": "click",
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "local",
+                                            "form.related_products": "{{(_local.form?.related_products ?? []).map((r, i, a) => i === rel._idx ? a[rel._idx + 1] : (i === rel._idx + 1 ? a[rel._idx] : r))}}",
+                                            "hasChanges": true
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "type": "button",
+                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.product.related_products.move_down', { name: rel.name })}}",
+                                    "className": "ecommerce-btn-icon ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed",
+                                    "disabled": "{{_computed.isReadOnly || rel._idx === (_local.form?.related_products ?? []).length - 1}}"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "props": {
+                                            "name": "chevron-down",
+                                            "className": "ecommerce:text-xs"
+                                        }
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Button",
+                                "actions": [
+                                    {
+                                        "comment": "빼기 — 목록에서만 뺀다(저장해야 반영). 「서로 연결」 로 붙은 상대 줄은 저장 때 서버가 지운다",
+                                        "type": "click",
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "local",
+                                            "form.related_products": "{{(_local.form?.related_products ?? []).filter(r => r.product_id !== rel.product_id)}}",
+                                            "hasChanges": true
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "type": "button",
+                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.product.related_products.remove', { name: rel.name })}}",
+                                    "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm",
+                                    "disabled": "{{_computed.isReadOnly}}"
+                                },
+                                "text": "$t:sirsoft-ecommerce.admin.product.related_products.remove_short"
+                            }
+                        ]
+                    },
+                    "actions": [
+                        {
+                            "comment": "끌어 놓은 순서를 폼 값에 반영한다 — 화면용 순번(_idx)은 떼고 담는다",
+                            "event": "onSortEnd",
+                            "handler": "setState",
+                            "params": {
+                                "target": "local",
+                                "form.related_products": "{{$sortedItems.map(r => { const o = { ...r }; delete o._idx; return o; })}}",
+                                "hasChanges": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "basic",
+            "name": "P",
+            "props": {
+                "className": "ecommerce-form-hint"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.product.related_products.help"
+        },
+        {
+            "type": "basic",
+            "name": "Span",
+            "if": "{{_local.errors?.related_products || Object.keys(_local.errors ?? {}).some(k => k.startsWith('related_products.'))}}",
+            "props": {
+                "className": "ecommerce-form-error-xs"
+            },
+            "text": "{{_local.errors?.related_products?.[0] ?? Object.entries(_local.errors ?? {}).find(([k]) => k.startsWith('related_products.'))?.[1]?.[0] ?? ''}}"
+        }
+    ]
+}

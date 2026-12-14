@@ -3,6 +3,7 @@
 namespace Modules\Sirsoft\Ecommerce\Enums;
 
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Modules\Sirsoft\Ecommerce\Models\Exhibition;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Models\ProductCommonInfo;
 
@@ -19,6 +20,9 @@ enum ContentMediaOwnerType: string
 
     /** 상품 공통 정보 */
     case CommonInfo = 'common_info';
+
+    /** 기획전 본문 구역 — 소유 단위는 기획전 하나, 모든 본문 구역의 글을 합쳐 연결을 맞춘다 */
+    case Exhibition = 'exhibition';
 
     /**
      * 값 목록.
@@ -40,6 +44,7 @@ enum ContentMediaOwnerType: string
         return match ($this) {
             self::Product => Product::class,
             self::CommonInfo => ProductCommonInfo::class,
+            self::Exhibition => Exhibition::class,
         };
     }
 

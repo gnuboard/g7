@@ -1,0 +1,121 @@
+{
+    "comment": "기획전 폼 — 탭 삭제 확인 창. 구역 카드의 탭 줄 [삭제] 가 대상(`_global.exhibitionTabDeleteTarget` = {key, name, sectionCount})을\n  담고 연다. 그 탭에 놓인 구역도 함께 지워지므로 한 번 더 묻는다. 창은 폼을 직접 고치지 못해 [삭제] 는 사건\n  (`sirsoft-ecommerce:exhibition-tab-delete`)만 보내고, 구역 조각이 받아 탭과 구역을 지운다(저장해야 반영).",
+    "meta": {
+        "is_partial": true,
+        "description": "Exhibition Tab Delete Confirm Modal"
+    },
+    "id": "exhibition_tab_delete_confirm_modal",
+    "type": "composite",
+    "name": "Modal",
+    "props": {
+        "title": "$t:sirsoft-ecommerce.admin.exhibition.tab_delete_modal.title",
+        "size": "md",
+        "footer": [
+            {
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "comment": "취소 — 아무것도 바꾸지 않고 닫는다",
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "closeModal"
+                            },
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "exhibitionTabDeleteTarget": null
+                                }
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-secondary"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:common.cancel"
+                    }
+                ]
+            },
+            {
+                "id": "exhibition_tab_delete_confirm_button",
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "comment": "삭제 — 대상 탭 열쇠를 사건에 실어 보내고 닫는다. 실제 삭제는 구역 조각이 폼에서 한다",
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "emitEvent",
+                                "params": {
+                                    "event": "sirsoft-ecommerce:exhibition-tab-delete",
+                                    "data": {
+                                        "key": "{{_global.exhibitionTabDeleteTarget?.key}}"
+                                    }
+                                }
+                            },
+                            {
+                                "handler": "closeModal"
+                            },
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "exhibitionTabDeleteTarget": null
+                                }
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-danger"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:common.delete"
+                    }
+                ]
+            }
+        ]
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-2"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce-text-primary"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.exhibition.tab_delete_modal.message|name={{_global.exhibitionTabDeleteTarget?.name ?? ''}}|count={{_global.exhibitionTabDeleteTarget?.sectionCount ?? 0}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce:text-sm ecommerce-text-muted"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.exhibition.tab_delete_modal.hint"
+                }
+            ]
+        }
+    ]
+}

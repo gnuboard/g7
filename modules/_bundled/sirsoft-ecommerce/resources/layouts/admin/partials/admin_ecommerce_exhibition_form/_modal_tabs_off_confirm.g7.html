@@ -1,0 +1,32 @@
+<!-- 기획전 폼 — 「탭 사용」 끄기 확인 창. 탭이 있는 채 스위치를 끄면 바로 끄지 않고 이 창을 연다. [확인] 하면 탭을 지우고
+  모든 구역을 공통으로 옮긴다 — 공통 구역이 먼저, 그 뒤 탭 순서대로 각 탭의 구역이 붙는다. 창은 폼을 직접 고치지 못해
+  사건(`sirsoft-ecommerce:exhibition-tabs-off`)만 보내고 구역 조각이 받아 합친다. [취소] 하면 스위치는 켜진 채 남는다. -->
+<partial description="Exhibition Tabs Off Confirm Modal">
+  <modal data-type="composite" data-ref="exhibition_tabs_off_confirm_modal" title="$t:sirsoft-ecommerce.admin.exhibition.tabs_off_modal.title" size="md">
+    <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
+      <p class="ecommerce-text-primary">$t:sirsoft-ecommerce.admin.exhibition.tabs_off_modal.message</p>
+    </div>
+    <footer>
+      <button type="button" class="ecommerce-btn ecommerce-btn-secondary">
+        <on type="click">
+          <close-modal/>
+        </on>
+        <span>$t:common.cancel</span>
+      </button>
+      <button data-ref="exhibition_tabs_off_confirm_button" type="button" class="ecommerce-btn ecommerce-btn-primary">
+        <on type="click">
+          <!-- 확인 — 사건을 보내 구역 조각이 탭을 지우고 구역을 공통으로 합치게 한 뒤 닫는다 -->
+          <sequence>
+            <emit-event event="sirsoft-ecommerce:exhibition-tabs-off">
+              <field name="data">
+                <field name="confirmed" :value="true"/>
+              </field>
+            </emit-event>
+            <close-modal/>
+          </sequence>
+        </on>
+        <span>$t:common.confirm</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

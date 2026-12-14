@@ -257,7 +257,7 @@
         }
     ],
     "computed": {
-        "siteMenu": "{{(_global.templateSettings?.header?.menu ?? [{id: 'home', kind: 'home'}, {id: 'popular', kind: 'popular'}, {id: 'shop', kind: 'shop'}, {id: 'boards', kind: 'boards'}]).filter(i => i && i.is_active !== false && ((i.kind !== 'shop' && i.kind !== 'coupons') || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)) && ((i.kind !== 'boards' && i.kind !== 'popular' && i.kind !== 'new') || (_global.activeModules?.includes('sirsoft-board') ?? true)) && ((i.visibility ?? 'all') === 'all' || (i.visibility === 'members' && !!_global.currentUser?.uuid) || (i.visibility === 'guests' && !_global.currentUser?.uuid) || (i.visibility === 'roles' && (i.roles ?? []).some(r => (_global.currentUser?.uuid ? (_global.currentUser?.roles ?? []).some(o => o.identifier === r) : r === 'guest'))))).map(i => ({...i, children: (i.children ?? []).filter(c => c && c.is_active !== false && ((c.kind !== 'shop' && c.kind !== 'coupons') || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)) && ((c.kind !== 'boards' && c.kind !== 'popular' && c.kind !== 'new') || (_global.activeModules?.includes('sirsoft-board') ?? true)) && ((c.visibility ?? 'all') === 'all' || (c.visibility === 'members' && !!_global.currentUser?.uuid) || (c.visibility === 'guests' && !_global.currentUser?.uuid) || (c.visibility === 'roles' && (c.roles ?? []).some(r => (_global.currentUser?.uuid ? (_global.currentUser?.roles ?? []).some(o => o.identifier === r) : r === 'guest')))))})).filter(i => i.kind !== 'link' || !!i.url || i.children.length > 0)}}",
+        "siteMenu": "{{(_global.templateSettings?.header?.menu ?? [{id: 'home', kind: 'home'}, {id: 'popular', kind: 'popular'}, {id: 'shop', kind: 'shop'}, {id: 'boards', kind: 'boards'}]).filter(i => i && i.is_active !== false && ((i.kind !== 'shop' && i.kind !== 'coupons' && i.kind !== 'exhibitions') || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)) && ((i.kind !== 'boards' && i.kind !== 'popular' && i.kind !== 'new') || (_global.activeModules?.includes('sirsoft-board') ?? true)) && ((i.visibility ?? 'all') === 'all' || (i.visibility === 'members' && !!_global.currentUser?.uuid) || (i.visibility === 'guests' && !_global.currentUser?.uuid) || (i.visibility === 'roles' && (i.roles ?? []).some(r => (_global.currentUser?.uuid ? (_global.currentUser?.roles ?? []).some(o => o.identifier === r) : r === 'guest'))))).map(i => ({...i, children: (i.children ?? []).filter(c => c && c.is_active !== false && ((c.kind !== 'shop' && c.kind !== 'coupons' && c.kind !== 'exhibitions') || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)) && ((c.kind !== 'boards' && c.kind !== 'popular' && c.kind !== 'new') || (_global.activeModules?.includes('sirsoft-board') ?? true)) && ((c.visibility ?? 'all') === 'all' || (c.visibility === 'members' && !!_global.currentUser?.uuid) || (c.visibility === 'guests' && !_global.currentUser?.uuid) || (c.visibility === 'roles' && (c.roles ?? []).some(r => (_global.currentUser?.uuid ? (_global.currentUser?.roles ?? []).some(o => o.identifier === r) : r === 'guest')))))})).filter(i => i.kind !== 'link' || !!i.url || i.children.length > 0)}}",
         "documentLinks": "{{({ info: [{ key: 'about', label: $t('user.footer.about'), href: String(_global.templateSettings?.documents?.about ?? '/page/about') }, { key: 'faq', label: $t('user.footer.faq'), href: String(_global.templateSettings?.documents?.faq ?? '/page/faq') }, { key: 'contact', label: $t('user.footer.contact'), href: String(_global.templateSettings?.documents?.contact ?? '/page/contact') }].filter(d => d.href !== '' && pageAvailability?.data?.items?.[d.href] !== false), policy: [{ key: 'terms', label: $t('user.footer.terms'), href: String(_global.templateSettings?.documents?.terms ?? '/page/terms') }, { key: 'privacy', label: $t('user.footer.privacy'), href: String(_global.templateSettings?.documents?.privacy ?? '/page/privacy') }, { key: 'refund', label: $t('user.footer.refund'), href: String(_global.templateSettings?.documents?.refund ?? '/page/refund') }].filter(d => d.href !== '' && pageAvailability?.data?.items?.[d.href] !== false) })}}"
     },
     "globalHeaders": [
@@ -1936,6 +1936,53 @@
                                             ]
                                         },
                                         {
+                                            "id": "mobile_drawer_exhibitions_{{itemIndex}}",
+                                            "type": "basic",
+                                            "name": "A",
+                                            "if": "{{item.kind === 'exhibitions' && (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)}}",
+                                            "actions": [
+                                                {
+                                                    "comment": "기획전 목록으로 — 앞머리(shopBase)는 상품 목록과 같다",
+                                                    "type": "click",
+                                                    "handler": "sequence",
+                                                    "actions": [
+                                                        {
+                                                            "handler": "setState",
+                                                            "params": {
+                                                                "target": "global",
+                                                                "mobileMenuOpen": false
+                                                            }
+                                                        },
+                                                        {
+                                                            "handler": "navigate",
+                                                            "params": {
+                                                                "path": "{{_global.shopBase}}/exhibitions"
+                                                            }
+                                                        }
+                                                    ]
+                                                }
+                                            ],
+                                            "props": {
+                                                "href": "{{_global.shopBase}}/exhibitions",
+                                                "className": "w-full flex items-center justify-start gap-3 px-3 py-2.5 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg cursor-pointer"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Icon",
+                                                    "props": {
+                                                        "name": "bullhorn",
+                                                        "size": "md"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "text": "{{$localized(item.label) || $t('user.nav.exhibitions')}}"
+                                                }
+                                            ]
+                                        },
+                                        {
                                             "id": "mobile_drawer_boards_section_{{itemIndex}}",
                                             "type": "basic",
                                             "name": "Div",
@@ -2452,6 +2499,52 @@
                                                                             "type": "basic",
                                                                             "name": "Span",
                                                                             "text": "{{$localized(child.label) || $t('user.nav.coupons')}}"
+                                                                        }
+                                                                    ]
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "A",
+                                                                    "if": "{{child.kind === 'exhibitions' && (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)}}",
+                                                                    "actions": [
+                                                                        {
+                                                                            "comment": "기획전 목록으로",
+                                                                            "type": "click",
+                                                                            "handler": "sequence",
+                                                                            "actions": [
+                                                                                {
+                                                                                    "handler": "setState",
+                                                                                    "params": {
+                                                                                        "target": "global",
+                                                                                        "mobileMenuOpen": false
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "handler": "navigate",
+                                                                                    "params": {
+                                                                                        "path": "{{_global.shopBase}}/exhibitions"
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ],
+                                                                    "props": {
+                                                                        "href": "{{_global.shopBase}}/exhibitions",
+                                                                        "className": "w-full flex items-center justify-between gap-2 pl-9 pr-3 py-2 text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg cursor-pointer"
+                                                                    },
+                                                                    "children": [
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Icon",
+                                                                            "props": {
+                                                                                "name": "bullhorn",
+                                                                                "size": "md"
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "text": "{{$localized(child.label) || $t('user.nav.exhibitions')}}"
                                                                         }
                                                                     ]
                                                                 },
@@ -3189,7 +3282,7 @@
                         "showThemeToggle": "{{_global.templateSettings?.header?.show_theme_toggle ?? true}}",
                         "menu": "{{_computed.siteMenu}}",
                         "seoLegacyNav": "false",
-                        "seoMenuLinks": "{{(_computed.siteMenu ?? []).flatMap(i => [i].concat(i.children ?? [])).flatMap(i => i.kind === 'link' ? (i.url ? [{href: i.url, label: $localized(i.label)}] : []) : i.kind === 'home' ? [{href: '/', label: $t('user.nav.home')}] : i.kind === 'new' ? [{href: '/boards/new', label: $t('user.nav.new')}] : i.kind === 'popular' ? [{href: '/boards/popular', label: $t('user.nav.popular')}] : i.kind === 'shop' ? [{href: (_global.shopBase ?? '/shop') + '/products', label: $t('user.nav.shop')}, {href: (_global.shopBase ?? '/shop') + '/reviews', label: $t('user.nav.reviews')}] : i.kind === 'coupons' ? [{href: (_global.shopBase ?? '/shop') + '/coupons', label: $localized(i.label) || $t('user.nav.coupons')}] : i.kind === 'boards' ? (boards?.data ?? []).map(b => ({href: '/board/' + b.slug, label: b.name})) : [])}}",
+                        "seoMenuLinks": "{{(_computed.siteMenu ?? []).flatMap(i => [i].concat(i.children ?? [])).flatMap(i => i.kind === 'link' ? (i.url ? [{href: i.url, label: $localized(i.label)}] : []) : i.kind === 'home' ? [{href: '/', label: $t('user.nav.home')}] : i.kind === 'new' ? [{href: '/boards/new', label: $t('user.nav.new')}] : i.kind === 'popular' ? [{href: '/boards/popular', label: $t('user.nav.popular')}] : i.kind === 'shop' ? [{href: (_global.shopBase ?? '/shop') + '/products', label: $t('user.nav.shop')}, {href: (_global.shopBase ?? '/shop') + '/reviews', label: $t('user.nav.reviews')}] : i.kind === 'coupons' ? [{href: (_global.shopBase ?? '/shop') + '/coupons', label: $localized(i.label) || $t('user.nav.coupons')}] : i.kind === 'exhibitions' ? [{href: (_global.shopBase ?? '/shop') + '/exhibitions', label: $localized(i.label) || $t('user.nav.exhibitions')}] : i.kind === 'boards' ? (boards?.data ?? []).map(b => ({href: '/board/' + b.slug, label: b.name})) : [])}}",
                         "siteName": "{{_global.settings?.general?.site_name ?? $t('user.base_layout_title')}}",
                         "user": "{{_global.currentUser}}",
                         "userLoading": "{{_global.currentUser === undefined}}",

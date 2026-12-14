@@ -23,6 +23,8 @@ use Illuminate\Support\Facades\DB;
 use Modules\Sirsoft\Ecommerce\Enums\RelatedProductOrder;
 use Modules\Sirsoft\Ecommerce\Enums\ReviewStatus;
 use Modules\Sirsoft\Ecommerce\Models\Category;
+use Modules\Sirsoft\Ecommerce\Models\CategoryProductOrder;
+use Modules\Sirsoft\Ecommerce\Models\ExhibitionProduct;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Models\ProductOption;
@@ -662,7 +664,7 @@ class ProductRepository implements ProductRepositoryInterface
         // 리뷰 건수·평점은 파생 테이블 조인으로 한 번에 얻는다. 목록 경로는 지연 조인을
         // 쓰므로 집계를 outer 에서만 붙인다 (아래 outerUsing).
         $query = $this->model->newQuery()
-            ->visible();
+            ->listable();
 
         // 품절 제외 — 판정 기준은 Product::scopeInStock 한 곳
         if (self::wantsInStockOnly($filters)) {
@@ -672,8 +674,12 @@ class ProductRepository implements ProductRepositoryInterface
         // 지연 조인 outer 전용 관계 (inner 는 id 만 훑으므로 with() 를 걸지 않는다)
         $listRelations = ['images', 'categories', 'brand', 'activeLabelAssignments.label'];
 
+        // 「기본순」의 수동 순서를 볼 분류 — 분류 필터가 있을 때만 정해진다
+        $orderCategoryId = null;
+
         // 카테고리 필터 (ID) — 선택 카테고리 + 모든 하위 카테고리 포함
         if (! empty($filters['category_id'])) {
+            $orderCategoryId = (int) $filters['category_id'];
             $categoryIds = Category::selfAndDescendantIds((int) $filters['category_id']);
             $query->whereHas('categories', function ($q) use ($categoryIds) {
                 $q->whereIn('ecommerce_product_categories.category_id', $categoryIds);
@@ -684,6 +690,7 @@ class ProductRepository implements ProductRepositoryInterface
         if (! empty($filters['category_slug'])) {
             $root = Category::where('slug', $filters['category_slug'])->first(['id']);
             if ($root) {
+                $orderCategoryId ??= (int) $root->id;
                 $categoryIds = Category::selfAndDescendantIds((int) $root->id);
                 $query->whereHas('categories', function ($q) use ($categoryIds) {
                     $q->whereIn('ecommerce_product_categories.category_id', $categoryIds);
@@ -714,8 +721,17 @@ class ProductRepository implements ProductRepositoryInterface
             $query->where('brand_id', $filters['brand_id']);
         }
 
-        // 정렬
-        $sort = $filters['sort'] ?? 'latest';
+        // 정렬 — 주소에 sort 가 없으면 「기본순」(default) 이다
+        $sort = $filters['sort'] ?? 'default';
+
+        // 기본순: 분류 필터가 있고 그 분류에 수동 순서가 있을 때만 「지정 상품 먼저 → 지정 순서 → 최신순」.
+        // 그 밖에는 아래 최신순(latest)과 **같은 쿼리 경로**를 탄다 — 순서를 정하지 않은 분류는 지금 정렬과 같다.
+        if ($sort === 'default') {
+            if ($orderCategoryId !== null && CategoryProductOrder::query()->where('category_id', $orderCategoryId)->exists()) {
+                return $this->paginateManualOrder($query, $orderCategoryId, $listRelations, $perPage);
+            }
+            $sort = 'latest';
+        }
 
         // 판매량 정렬.
         //
@@ -782,6 +798,131 @@ class ProductRepository implements ProductRepositoryInterface
     }
 
     /**
+     * 분류의 수동 순서를 앞세워 공개 목록을 페이지로 조회합니다.
+     *
+     * 순서 표를 (상품, 그 분류) 로 LEFT JOIN 해 「순서 지정 있음 먼저 → 지정 순서 → 등록 최신순 → ID 역순」으로 정렬한다.
+     * 순서를 지정한 분류에서만 이 경로를 탄다(판매량순과 같은 조인 정렬 경로).
+     *
+     * @param  Builder  $query  필터가 적용된 공개 목록 쿼리
+     * @param  int  $categoryId  순서를 정한 분류 ID
+     * @param  array<int, string>  $relations  함께 읽을 관계
+     * @param  int  $perPage  페이지당 개수
+     * @return LengthAwarePaginator 페이지 결과
+     */
+    private function paginateManualOrder($query, int $categoryId, array $relations, int $perPage): LengthAwarePaginator
+    {
+        $productsTable = $this->model->getTable();
+        $ordersTable = (new CategoryProductOrder)->getTable();
+        $alias = 'g7_category_product_order';
+
+        $this->joinReviewAggregate($query);
+
+        $query->leftJoin($ordersTable.' as '.$alias, function ($join) use ($alias, $productsTable, $categoryId) {
+            $join->on($alias.'.product_id', '=', $productsTable.'.id')
+                ->where($alias.'.category_id', '=', $categoryId);
+        });
+
+        // 별칭에도 테이블 접두가 붙으므로 문법기의 wrap 으로 감싼다 (raw 문자열로 조립하면 접두가 빠진다)
+        $wrapped = $query->getQuery()->getGrammar()->wrap($alias.'.sort_order');
+
+        $query->orderByRaw($wrapped.' IS NULL')
+            ->orderBy($alias.'.sort_order')
+            ->orderByDesc($productsTable.'.created_at')
+            ->orderByDesc($productsTable.'.id')
+            ->with($relations);
+
+        // audit:allow repository-paginate-column-pruning reason: 기본순(수동 순서)은 조인한 순서 표 기준이라
+        // 지연 조인 inner(=id 단일 select)로 옮길 수 없다(판매량순과 같음). 순서를 지정한 분류에서만 탄다.
+        return BoundedPaginator::paginate(
+            $query,
+            perPage: $perPage,
+            resultCap: PaginationLimits::resultCap('shop.products'),
+        );
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function getExhibitionSectionProducts(int $sectionId, int $offset, int $limit): Collection
+    {
+        $productsTable = $this->model->getTable();
+        $linksTable = (new ExhibitionProduct)->getTable();
+        $alias = 'g7_exhibition_product';
+
+        $query = $this->model->newQuery()
+            ->with(['images', 'categories', 'activeLabelAssignments.label'])
+            ->listable();
+
+        $this->joinReviewAggregate($query);
+
+        return $query
+            ->join($linksTable.' as '.$alias, $alias.'.product_id', '=', $productsTable.'.id')
+            ->where($alias.'.exhibition_section_id', $sectionId)
+            ->orderBy($alias.'.sort_order')
+            ->orderBy($alias.'.id')
+            ->offset(max(0, $offset))
+            ->limit(max(0, $limit))
+            ->get();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function countExhibitionSectionProducts(array $sectionIds): array
+    {
+        $sectionIds = array_values(array_unique(array_map('intval', $sectionIds)));
+        if ($sectionIds === []) {
+            return [];
+        }
+
+        $linksTable = (new ExhibitionProduct)->getTable();
+        $productsTable = $this->model->getTable();
+        $alias = 'g7_exhibition_product';
+
+        return $this->model->newQuery()
+            ->listable()
+            ->join($linksTable.' as '.$alias, $alias.'.product_id', '=', $productsTable.'.id')
+            ->whereIn($alias.'.exhibition_section_id', $sectionIds)
+            ->groupBy($alias.'.exhibition_section_id')
+            ->selectRaw('COUNT(*) as aggregate')
+            ->addSelect($alias.'.exhibition_section_id')
+            ->toBase()
+            ->get()
+            ->mapWithKeys(fn ($row) => [(int) $row->exhibition_section_id => (int) $row->aggregate])
+            ->all();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function firstListableInSections(array $sectionIds, int $limit): Collection
+    {
+        $sectionIds = array_values(array_unique(array_map('intval', $sectionIds)));
+        if ($sectionIds === [] || $limit <= 0) {
+            return $this->model->newCollection();
+        }
+
+        $linksTable = (new ExhibitionProduct)->getTable();
+        $productsTable = $this->model->getTable();
+        $alias = 'g7_exhibition_product';
+        $wrapped = $this->model->newQuery()->getQuery()->getGrammar()->wrap($alias.'.exhibition_section_id');
+
+        // 구역 순서(공통 → 첫 탭)대로 훑어 묶음 진열 순서의 앞 상품을 고른다 — 같은 상품은 한 번만
+        $rows = $this->model->newQuery()
+            ->select($productsTable.'.*')
+            ->with(['images'])
+            ->listable()
+            ->join($linksTable.' as '.$alias, $alias.'.product_id', '=', $productsTable.'.id')
+            ->whereIn($alias.'.exhibition_section_id', $sectionIds)
+            ->orderByRaw('FIELD('.$wrapped.', '.implode(',', $sectionIds).')')
+            ->orderBy($alias.'.sort_order')
+            ->limit($limit * 4)
+            ->get();
+
+        return $rows->unique('id')->take($limit)->values();
+    }
+
+    /**
      * {@inheritDoc}
      */
     public function getPopularProducts(int $limit = 10): Collection
@@ -792,7 +933,7 @@ class ProductRepository implements ProductRepositoryInterface
         // 두면 LIMIT 이 있어도 전 상품에 대해 집계가 실행된다.
         $query = $this->model->newQuery()
             ->with(['images', 'categories', 'activeLabelAssignments.label'])
-            ->visible();
+            ->listable();
 
         $this->joinReviewAggregate($query);
 
@@ -805,8 +946,9 @@ class ProductRepository implements ProductRepositoryInterface
     /**
      * {@inheritDoc}
      */
-    public function getRelatedProductIds(Product $product, RelatedProductOrder $order, int $limit): array
+    public function getRelatedProductIds(Product $product, RelatedProductOrder $order, int $limit, array $excludeIds = []): array
     {
+        $excludeIds = array_values(array_unique(array_map('intval', $excludeIds)));
         $product->loadMissing('categories');
         $base = $product->categories->firstWhere('pivot.is_primary', true) ?? $product->categories->first();
         if (! $base || $limit <= 0) {
@@ -831,8 +973,8 @@ class ProductRepository implements ProductRepositoryInterface
             // 단계마다 그 분류와 하위 분류 상품(분류 화면과 같은 범위)에서 고른다. 앞 단계에서 고른 상품과 지금 상품은 뺀다.
             $categoryIds = Category::selfAndDescendantIds((int) $tierCategoryId);
             $query = $this->model->newQuery()
-                ->visible()
-                ->whereNotIn($productsTable.'.id', [...$picked, $product->id])
+                ->listable()
+                ->whereNotIn($productsTable.'.id', [...$picked, ...$excludeIds, $product->id])
                 ->whereHas('categories', fn ($q) => $q->whereIn('ecommerce_product_categories.category_id', $categoryIds));
 
             $this->orderRelated($query, $order);
@@ -1021,7 +1163,7 @@ class ProductRepository implements ProductRepositoryInterface
     {
         $query = $this->model->newQuery()
             ->with(['images', 'categories', 'activeLabelAssignments.label'])
-            ->visible();
+            ->listable();
 
         return $this->joinReviewAggregate($query)
             ->orderBy($this->model->getTable().'.created_at', 'desc')
@@ -1040,7 +1182,7 @@ class ProductRepository implements ProductRepositoryInterface
 
         $query = $this->model->newQuery()
             ->with(['images', 'categories', 'activeLabelAssignments.label'])
-            ->visible()
+            ->listable()
             ->whereIn($this->model->getTable().'.id', $ids);
 
         // 다른 목록 경로와 같은 집계를 붙인다. 붙이지 않으면 평점·리뷰 수 별칭이 아예 없어
@@ -1056,14 +1198,15 @@ class ProductRepository implements ProductRepositoryInterface
     /**
      * {@inheritDoc}
      */
-    public function searchByKeyword(string $keyword, string $orderBy = 'created_at', string $direction = 'desc', ?int $categoryId = null, int $offset = 0, int $limit = 10, array $filters = []): BoundedPage
+    public function searchByKeyword(string $keyword, string $orderBy = 'created_at', string $direction = 'desc', ?int $categoryId = null, int $offset = 0, int $limit = 10, array $filters = [], bool $includeSuspended = false): BoundedPage
     {
         $page = (int) floor($offset / max(1, $limit)) + 1;
 
         // FULLTEXT(name/description) 매칭 + 보조필드(product_code/id) 매칭의 합집합.
         // 통합검색도 관리자 검색과 동일하게 상품코드/ID 로 상품을 찾을 수 있어야 한다.
+        // 사용자 통합검색은 판매중지를 뺀다(목록 기준). 다른 확장의 관리자 대상 고르기만 판매중지를 포함한다.
         $query = $this->model->newQuery()
-            ->visible()
+            ->when($includeSuspended, fn ($q) => $q->visible(), fn ($q) => $q->listable())
             ->when(self::wantsInStockOnly($filters), fn ($q) => $q->inStock())
             // audit:allow list-repository-eager-load-vs-resource reason: 통합검색 결과는 Resource 가
             // 아니라 SearchProductsListener 가 직렬화한다 — 그 안에서 primaryCategory 를 행마다
@@ -1101,10 +1244,11 @@ class ProductRepository implements ProductRepositoryInterface
         ?int $categoryId = null,
         int $perPage = 10,
         ?string $cursor = null,
-        array $filters = []
+        array $filters = [],
+        bool $includeSuspended = false
     ): CursorPaginator {
         $query = $this->model->newQuery()
-            ->visible()
+            ->when($includeSuspended, fn ($q) => $q->visible(), fn ($q) => $q->listable())
             ->when(self::wantsInStockOnly($filters), fn ($q) => $q->inStock())
             ->with(['images', 'primaryCategory', 'brand', 'activeLabelAssignments.label'])
             ->when($categoryId !== null, fn ($q) => $q->whereHas('categories', fn ($c) => $c->where('ecommerce_categories.id', $categoryId)));
@@ -1171,11 +1315,11 @@ class ProductRepository implements ProductRepositoryInterface
     /**
      * {@inheritDoc}
      */
-    public function countByKeyword(string $keyword, ?int $categoryId = null, array $filters = []): BoundedCount
+    public function countByKeyword(string $keyword, ?int $categoryId = null, array $filters = [], bool $includeSuspended = false): BoundedCount
     {
-        // searchByKeyword 와 동일한 매칭 조건(FULLTEXT ∪ 보조필드)으로 total 산출.
+        // searchByKeyword 와 동일한 매칭 조건(FULLTEXT ∪ 보조필드)·노출 기준으로 total 산출.
         $query = $this->model->newQuery()
-            ->visible()
+            ->when($includeSuspended, fn ($q) => $q->visible(), fn ($q) => $q->listable())
             ->when(self::wantsInStockOnly($filters), fn ($q) => $q->inStock())
             ->when($categoryId !== null, fn ($q) => $q->whereHas('categories', fn ($c) => $c->where('ecommerce_categories.id', $categoryId)));
 
@@ -1208,11 +1352,13 @@ class ProductRepository implements ProductRepositoryInterface
      */
     private function applyAdminFilters($query, array $filters): void
     {
-        // 카테고리 필터 (다대다 관계)
+        // 카테고리 필터 (다대다 관계) — 기본은 그 분류 직속, include_descendants 면 하위 분류 상품까지(분류 「상품 순서」 창)
         if (! empty($filters['category_id'])) {
-            $categoryId = $filters['category_id'];
-            $query->whereHas('categories', function ($q) use ($categoryId) {
-                $q->where('ecommerce_product_categories.category_id', $categoryId);
+            $categoryIds = ($filters['include_descendants'] ?? false) === true
+                ? Category::selfAndDescendantIds((int) $filters['category_id'])
+                : [(int) $filters['category_id']];
+            $query->whereHas('categories', function ($q) use ($categoryIds) {
+                $q->whereIn('ecommerce_product_categories.category_id', $categoryIds);
             });
         }
 

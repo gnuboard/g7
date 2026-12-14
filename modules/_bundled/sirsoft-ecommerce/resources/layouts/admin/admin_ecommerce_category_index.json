@@ -298,6 +298,14 @@
         {
             "comment": "편집·등록 중 다른 분류를 고를 때, 저장하지 않은 입력을 버리고 그 분류로 갈지 묻는다",
             "partial": "partials/admin_ecommerce_category_index/_modal_editing_confirm.json"
+        },
+        {
+            "comment": "상품 순서 — 보기 패널 [상품 순서] 가 지금 순서를 받아 담고 연다",
+            "partial": "partials/admin_ecommerce_category_index/_modal_product_order.json"
+        },
+        {
+            "comment": "공용 상품 찾기 — 상품 순서 창의 [상품 찾기] 가 그 창 위에 연다(분류 고정)",
+            "partial": "partials/common/_modal_product_picker.json"
         }
     ]
 }

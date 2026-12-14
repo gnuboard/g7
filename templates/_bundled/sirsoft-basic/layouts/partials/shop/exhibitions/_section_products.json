@@ -1,0 +1,161 @@
+{
+    "comment": "기획전 상품 묶음 구역 — 묶음 제목(비었으면 제목 줄 없음) + 상품 격자(PC 4열·640~1023 3열·모바일 2열). 상품은 운영자가 정한 진열 순서로만 보인다(정렬 줄 없음).\n     처음에는 서버가 「처음 보일 개수」만큼 주고(`products`), 남은 상품이 있으면(`has_more`) 「더보기」로 20개씩 이어 받는다.\n     이어 받은 상품은 묶음별로 `_local.sectionExtra[구역 id]` 에 쌓아 처음 상품 뒤에 붙이고, 더 남았는지는 `_local.sectionMore[구역 id]` 가 정한다.\n     이동 줄의 묶음 단추가 이 구역 요소(id `exhibition_section_{구역 id}` — 다른 종류의 구역은 id 끝에 종류가 붙어 겹치지 않는다)로 스크롤한다. 넣는 자리의 반복 변수 이름은 `section` 이다.",
+    "meta": {
+        "is_partial": true,
+        "description": "기획전 상세 - 상품 묶음 구역"
+    },
+    "id": "exhibition_section_{{section.id}}",
+    "type": "basic",
+    "name": "Div",
+    "if": "{{section.type === 'products'}}",
+    "props": {
+        "className": "min-w-0"
+    },
+    "children": [
+        {
+            "id": "exhibition_products_title_{{section.id}}",
+            "type": "basic",
+            "name": "H2",
+            "if": "{{!!section.title}}",
+            "props": {
+                "className": "mb-4 text-xl font-bold text-center text-gray-900 dark:text-white break-words"
+            },
+            "text": "{{section.title}}"
+        },
+        {
+            "id": "exhibition_products_grid_{{section.id}}",
+            "type": "basic",
+            "name": "Div",
+            "responsive": {
+                "640-1023": {
+                    "props": {
+                        "className": "grid gap-4 grid-cols-3"
+                    }
+                },
+                "desktop": {
+                    "props": {
+                        "className": "grid gap-4 grid-cols-4"
+                    }
+                }
+            },
+            "props": {
+                "className": "grid grid-cols-2 gap-4"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "iteration": {
+                        "source": "{{[...(section.products ?? []), ...((_local.sectionExtra ?? {})[section.id] ?? [])]}}",
+                        "item_var": "product"
+                    },
+                    "children": [
+                        {
+                            "type": "composite",
+                            "name": "ProductCard",
+                            "props": {
+                                "product": "{{product}}",
+                                "shopBase": "{{_global.shopBase ?? '/shop'}}"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "comment": "더보기 — 남은 상품이 있을 때만. 이어 받은 뒤 서버가 더 없다고 하면 단추가 사라진다",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{((_local.sectionMore ?? {})[section.id] ?? section.has_more) === true}}",
+            "props": {
+                "className": "mt-6 flex justify-center"
+            },
+            "children": [
+                {
+                    "id": "exhibition_more_{{section.id}}",
+                    "type": "basic",
+                    "name": "Button",
+                    "actions": [
+                        {
+                            "comment": "이어 받기 — 시작 위치는 지금 보이는 상품 수(처음 상품 + 이어 받은 상품). 받는 동안 단추를 잠그고, 성공하면 받은 상품을 이 묶음 몫에 붙이고 더 남았는지를 적는다.\n               실패하면 잠금만 풀고 알린다(목록은 그대로)",
+                            "type": "click",
+                            "handler": "sequence",
+                            "actions": [
+                                {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "loadingMoreId": "{{section.id}}"
+                                    }
+                                },
+                                {
+                                    "handler": "apiCall",
+                                    "target": "/api/modules/sirsoft-ecommerce/exhibitions/{{route.slug}}/sections/{{section.id}}/products?offset={{(section.products ?? []).length + ((_local.sectionExtra ?? {})[section.id] ?? []).length}}&limit=20",
+                                    "auth_mode": "optional",
+                                    "params": {
+                                        "method": "GET"
+                                    },
+                                    "onSuccess": {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "local",
+                                            "loadingMoreId": null,
+                                            "sectionExtra": "{{({...(_local.sectionExtra ?? {}), [section.id]: [...((_local.sectionExtra ?? {})[section.id] ?? []), ...(response.data?.products ?? [])]})}}",
+                                            "sectionMore": "{{({...(_local.sectionMore ?? {}), [section.id]: response.data?.has_more === true})}}"
+                                        }
+                                    },
+                                    "onError": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "loadingMoreId": null
+                                            }
+                                        },
+                                        {
+                                            "handler": "toast",
+                                            "params": {
+                                                "type": "error",
+                                                "message": "{{error.message ?? '$t:shop.exhibitions.load_more_failed'}}"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "props": {
+                        "type": "button",
+                        "disabled": "{{_local.loadingMoreId === section.id}}",
+                        "className": "inline-flex items-center gap-2 h-11 px-6 text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "if": "{{_local.loadingMoreId === section.id}}",
+                            "props": {
+                                "name": "spinner",
+                                "size": "sm",
+                                "className": "animate-spin"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:shop.exhibitions.load_more"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "text-muted"
+                            },
+                            "text": "{{(section.products ?? []).length + ((_local.sectionExtra ?? {})[section.id] ?? []).length}} / {{section.products_count}}"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

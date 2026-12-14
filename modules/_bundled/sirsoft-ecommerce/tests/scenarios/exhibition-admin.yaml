@@ -1,0 +1,94 @@
+# 시나리오 매니페스트 — 관리자 기획전
+# 참조: docs/testing-guide.md "기능 단위 시나리오 매트릭스"
+
+feature: exhibition_admin
+
+description: >-
+  관리자가 기획전(머리 정보·기간·종료 후 처리·노출·대표 이미지·배너)과 구역 목록(본문·이미지·상품 묶음·쿠폰, 위치는 공통 또는
+  탭 하나)을 저장한다. 탭은 임시 열쇠로 가리키고 서버가 새 탭 ID 로 바꾼다. 기존 구역은 열쇠 = ID 로 고치고(종류 변경 불가),
+  빠진 구역은 이미지·연결까지 지운다. 본문 구역의 <style> 은 떼어 구역 안으로 가두고(class 접두사 gx-, 선택자 .gxs-{열쇠}),
+  정책 밖 규칙 수를 warnings 로 알린다. 한도: 탭 20·구역 40(묶음 30·본문 15·이미지 15·쿠폰 3)·묶음당 상품 200·전체 1,000·
+  쿠폰 구역당 10. 기획전 분류는 [분류 관리] 창이 추가·이름·순서·사용·삭제(기획전은 분류 없음)한다.
+  관리자 목록은 검색 대상(전체·제목·주소 이름)·종료 후·기간(등록일/시작일/종료일, 사이트 시간대 하루)으로 좁히고, 체크한
+  기획전을 일괄 노출 켬/끔·일괄 삭제(단건 삭제와 같은 정리, 하나라도 실패하면 모두 되돌림)한다.
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Admin/ExhibitionControllerTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Admin/ExhibitionCategoryControllerTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Admin/ExhibitionCouponSectionTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Services/ExhibitionContentCompilerTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Listeners/ExhibitionActivityLogListenerTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Requests/StoreEcommerceSettingsRequestSeoTest.php
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminExhibitionLayouts.test.tsx
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminExhibitionSections.test.tsx
+  - modules/_bundled/sirsoft-ecommerce/tests/Playwright/specs/admin/exhibition.spec.ts
+
+coverage_strategy: pairwise
+
+axes:
+  case:
+    - crud                       # 등록·상세·수정·삭제와 정리
+    - validation                 # 주소 이름·기간·제목
+    - list_filters               # 상태·노출·분류·검색
+    - list_search_field          # 검색 대상(전체·제목·주소 이름)
+    - list_date_range            # 기간 기준·범위(사이트 하루)·종료 후
+    - bulk_visibility            # 일괄 노출 켬/끔(권한·검증)
+    - bulk_delete                # 일괄 삭제(정리·권한·검증)
+    - permission                 # 권한별 403
+    - tabs                       # 탭·위치·탭 사용 끔
+    - limits                     # 한도·변조
+    - limits_per_type            # 종류별 한도(묶음 31·이미지 16)·전체 상품 연결 1,001
+    - sections_mixed_order       # 구역 4종 섞어 저장·순서 보존
+    - sections_keep_on_update    # 기존 구역 열쇠 = ID 로 갱신(가둠 열쇠·이미지 유지)·새 열쇠는 생성
+    - fields_ignored_by_type     # 종류에 맞지 않는 칸 무시
+    - delete_images              # 삭제 시 배너·구역 이미지 행 정리
+    - image_section              # 이미지 구역 업로드 연결·삭제
+    - style_warning              # 빠진 스타일 수·원문 복원
+    - style_scoped               # 스타일 가두기
+    - style_media                # @media 유지
+    - style_dropped              # 정책 밖 규칙·선언 버림
+    - style_dropped_each         # 버리는 규칙·선언 하나씩(@import·@font-face·@keyframes·id·body·*·fixed·url()·expression()·역슬래시·!important·허용 밖 속성·z-index 9999)
+    - style_too_large            # 스타일 50KB 초과 422
+    - script_removed             # 스크립트·이벤트 속성 제거
+    - format_kept                # 편집기 서식 유지
+    - restore                    # 관리자 원문 복원
+    - content_profile_unchanged  # 기존 content 프로필 불변
+    - categories                 # 분류 관리
+    - categories_permission      # 분류 권한
+    - coupon_section             # 쿠폰 구역
+    - activity_log               # 활동 로그
+    - seo_settings               # SEO 설정 규칙(기획전 키 포함)
+    - admin_screens          # 관리자 목록·분류 관리 창·폼 머리 정보 레이아웃 연결
+    - admin_list_filters     # 목록 필터 슬롯(기본/상세)·검색편집·검색 대상·빠른 기간·초기화
+    - admin_list_bulk        # 목록 일괄 바·확인 창(일괄 노출·선택 삭제)
+    - admin_section_cards    # 폼 구역 카드(추가·이동·위치·탭·본문·이미지·상품·쿠폰)
+    - e2e_create_to_public   # E2E: 등록 → 사용자 목록·상세 노출
+
+exclusions:
+  - { case: crud, reason: "제외 없음 — 단일 축" }
+
+effects:
+  - exhibition_saved
+  - exhibition_images_purged  # 기획전 삭제 때 배너·구역 이미지 행이 함께 지워짐
+  - exhibition_validated
+  - exhibition_list_filtered
+  - exhibition_bulk_visibility_changed  # 고른 기획전의 노출이 한 번에 바뀜
+  - exhibition_bulk_deleted             # 고른 기획전과 딸린 구역·탭·연결이 한 번에 지워짐
+  - exhibition_sections_saved
+  - exhibition_content_style_scoped
+  - exhibition_content_style_dropped
+  - exhibition_content_sanitized
+  - exhibition_content_restored
+  - exhibition_categories_managed
+  - exhibition_coupon_section_saved
+  - exhibition_activity_logged
+  - seo_settings_rules_declared
+  - exhibition_admin_screens_wired  # 목록·분류 창·폼의 데이터 소스·액션·권한 표시
+  - exhibition_section_cards_edited  # 구역 카드 편집이 저장 본문(sections)으로 모임
+  - exhibition_created_visible_to_user  # 등록한 기획전이 사용자 화면에 보임
+
+validation:
+  audit_rule: test-scenario-reverse-mapping
+  note: |
+    관리자 화면(목록·분류 관리 창·폼의 구역 카드)은 레이아웃 시험(adminExhibitionLayouts·adminExhibitionSections)과
+    브라우저 실측이 덮는다.

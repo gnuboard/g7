@@ -576,6 +576,26 @@
             "description": "사용자 정의 클래스"
           }
         }
+      },
+      {
+        "name": "Fragment",
+        "type": "basic",
+        "description": "감싸는 DOM 요소 없이 자식만 그린다 — 조각 뿌리·반복에서 감싸개 div 를 두지 않을 때",
+        "path": "src/components/basic/Fragment.tsx",
+        "props": {}
+      },
+      {
+        "name": "ScopedStylesheet",
+        "type": "basic",
+        "description": "같은 출처의 스타일 파일을 문서 머리에 <link rel=\"stylesheet\"> 로 붙이고 사라지면 뗀다 — 페이지 안 <style> 요소를 만들지 않는다(CSP)",
+        "path": "src/components/basic/ScopedStylesheet.tsx",
+        "props": {
+          "href": {
+            "type": "string",
+            "required": false,
+            "description": "스타일 파일 주소 (같은 출처만 붙인다). 비우면 아무것도 붙이지 않는다"
+          }
+        }
       }
     ],
     "composite": [
@@ -2037,6 +2057,57 @@
             "type": "string",
             "required": false,
             "description": "스크린리더가 읽는 영역 종류"
+          },
+          "className": {
+            "type": "string",
+            "required": false,
+            "description": "사용자 정의 클래스"
+          }
+        }
+      },
+      {
+        "name": "ExhibitionNav",
+        "type": "composite",
+        "description": "기획전 상세의 따라오는 이동 줄 — 1단 탭(있을 때만)·2단 상품 묶음 이동 단추, 사이트 헤더 아래에 붙는다. 편집기 팔레트에는 올리지 않는다",
+        "path": "src/components/composite/ExhibitionNav.tsx",
+        "autoBinding": false,
+        "props": {
+          "tabs": {
+            "type": "array",
+            "required": false,
+            "description": "탭 목록 [{id, name}] — 비면 탭 줄을 그리지 않는다"
+          },
+          "activeTabId": {
+            "type": "number",
+            "required": false,
+            "description": "지금 보이는 탭 id"
+          },
+          "items": {
+            "type": "array",
+            "required": false,
+            "description": "이동 항목 [{section_id, title}] — 제목 있는 상품 묶음"
+          },
+          "show": {
+            "type": "boolean",
+            "required": false,
+            "default": true,
+            "description": "그릴지 (응답 nav.show). 거짓이거나 탭 없이 항목이 1개 이하면 그리지 않는다"
+          },
+          "sectionIdPrefix": {
+            "type": "string",
+            "required": false,
+            "default": "exhibition_section_",
+            "description": "구역 요소 id 의 앞머리 — 레이아웃이 구역마다 data-ref 로 단다"
+          },
+          "ariaLabel": {
+            "type": "string",
+            "required": false,
+            "description": "이동 줄 이름 (스크린리더가 읽는다)"
+          },
+          "onTabChange": {
+            "type": "function",
+            "required": false,
+            "description": "탭을 눌렀을 때 — 인자는 탭 id ($args[0])"
           },
           "className": {
             "type": "string",

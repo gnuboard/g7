@@ -307,6 +307,7 @@
         <field name="tax_status" value="taxable"/>
         <field name="sales_status" value="on_sale"/>
         <field name="display_status" value="visible"/>
+        <field name="related_products" :value="[]"/>
       </field>
       <field name="copyOptions">
         <field name="images" :value="true"/>
@@ -528,4 +529,6 @@
   <modal src="partials/admin_ecommerce_product_form/_modal_notice_template_confirm.g7.html"/>
   <!-- 검색 태그 다국어 입력 -->
   <modal src="partials/admin_ecommerce_product_form/_modal_multilingual_tag_edit.g7.html"/>
+  <!-- 공용 상품 찾기 — 「기타」 구획의 관련상품 [상품 찾기] 가 연다 -->
+  <modal src="partials/common/_modal_product_picker.g7.html"/>
 </layout>

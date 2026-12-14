@@ -135,7 +135,7 @@ _등록하는 메뉴가 없습니다._
 
 | 확장 | 유형 | 요구 버전 |
 |---|---|---|
-| `sirsoft-ecommerce` | 모듈 | `*` |
+| `sirsoft-ecommerce` | 모듈 | `>=1.1.5` |
 | `sirsoft-basic` | 템플릿 | `>=1.1.6` |
 <!-- @generated:dependencies END -->
 

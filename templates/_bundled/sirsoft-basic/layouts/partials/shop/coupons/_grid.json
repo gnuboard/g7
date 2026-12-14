@@ -1,5 +1,5 @@
 {
-    "comment": "쿠폰존 카드 격자 — PC 4열·태블릿 2열·모바일 1열. 카드 표시식은 쿠폰 받기 창의 카드와 같다(선택 통화 환산 → 폴백).\n     [받기]: 비회원은 로그인 안내 창, 회원은 받기 API → 받은 쿠폰을 `_local.downloadedIds` 에 넣고 목록을 다시 받는다.\n     받는 중인 카드는 「받는 중...」, 받은 카드는 회색 「받음」이다.",
+    "comment": "쿠폰존 카드 격자 — PC 4열·태블릿 2열·모바일 1열. 카드 본문(혜택·이름·대상·유효기간)은 기획전 쿠폰 구역과 함께 쓰는 조각(`_card`)이다.\n     [받기]: 비회원은 로그인 안내 창, 회원은 받기 API → 받은 쿠폰을 `_local.downloadedIds` 에 넣고 목록을 다시 받는다.\n     받는 중인 카드는 「받는 중...」, 받은 카드는 회색 「받음」이다.",
     "meta": {
         "is_partial": true,
         "description": "쿠폰존 - 쿠폰 카드 격자·쪽 넘김"
@@ -46,80 +46,7 @@
                     },
                     "children": [
                         {
-                            "comment": "혜택",
-                            "type": "basic",
-                            "name": "Div",
-                            "props": {
-                                "className": "mb-2"
-                            },
-                            "children": [
-                                {
-                                    "type": "basic",
-                                    "name": "Span",
-                                    "if": "{{coupon.discount_type === 'rate'}}",
-                                    "props": {
-                                        "className": "text-2xl font-bold text-blue-600 dark:text-blue-400"
-                                    },
-                                    "text": "{{Number(coupon.discount_value)}}%"
-                                },
-                                {
-                                    "type": "basic",
-                                    "name": "Span",
-                                    "if": "{{coupon.discount_type === 'fixed' && coupon.multi_currency_discount_value?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}",
-                                    "props": {
-                                        "className": "text-2xl font-bold text-blue-600 dark:text-blue-400"
-                                    },
-                                    "text": "{{coupon.multi_currency_discount_value?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}"
-                                },
-                                {
-                                    "type": "basic",
-                                    "name": "Span",
-                                    "if": "{{coupon.discount_type === 'fixed' && !coupon.multi_currency_discount_value?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}",
-                                    "props": {
-                                        "className": "text-2xl font-bold text-blue-600 dark:text-blue-400"
-                                    },
-                                    "text": "{{Number(coupon.discount_value).toLocaleString()}}$t:shop.coupon_download.currency_unit"
-                                }
-                            ]
-                        },
-                        {
-                            "comment": "쿠폰명",
-                            "type": "basic",
-                            "name": "P",
-                            "props": {
-                                "className": "text-sm font-semibold text-gray-900 dark:text-white mb-1 line-clamp-2"
-                            },
-                            "text": "{{coupon.localized_name ?? ''}}"
-                        },
-                        {
-                            "comment": "적용 대상·최소 주문",
-                            "type": "basic",
-                            "name": "P",
-                            "props": {
-                                "className": "text-xs text-muted mb-1"
-                            },
-                            "children": [
-                                {
-                                    "type": "basic",
-                                    "name": "Span",
-                                    "text": "{{coupon.target_type_short_label ?? ''}}"
-                                },
-                                {
-                                    "type": "basic",
-                                    "name": "Span",
-                                    "if": "{{coupon.min_order_amount > 0}}",
-                                    "text": " · $t:shop.coupon_download.min_order_amount {{coupon.multi_currency_min_order_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? (Number(coupon.min_order_amount).toLocaleString() + $t('shop.coupon_download.currency_unit'))}}"
-                                }
-                            ]
-                        },
-                        {
-                            "comment": "유효기간",
-                            "type": "basic",
-                            "name": "P",
-                            "props": {
-                                "className": "text-xs text-muted mb-4"
-                            },
-                            "text": "{{coupon.valid_to ? '$t:shop.coupon_download.valid_until ' + coupon.valid_to.split('T')[0] : (coupon.valid_period_formatted && coupon.valid_period_formatted !== '-' ? coupon.valid_period_formatted : '$t:shop.coupon_download.no_expiry')}}"
+                            "partial": "partials/shop/coupons/_card.json"
                         },
                         {
                             "type": "basic",

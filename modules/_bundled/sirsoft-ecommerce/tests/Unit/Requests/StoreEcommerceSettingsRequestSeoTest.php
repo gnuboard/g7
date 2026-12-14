@@ -9,6 +9,8 @@ use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
  * StoreEcommerceSettingsRequest SEO 필드 검증 테스트
  *
  * 코어로 이관된 SEO 필드가 제거되었는지, 이커머스 고유 SEO 필드가 유지되는지 검증합니다.
+ *
+ * @scenario-manifest tests/scenarios/exhibition-admin.yaml
  */
 class StoreEcommerceSettingsRequestSeoTest extends ModuleTestCase
 {
@@ -16,6 +18,8 @@ class StoreEcommerceSettingsRequestSeoTest extends ModuleTestCase
 
     /**
      * 테스트 환경 설정
+     *
+     * @return void 반환값 없음
      */
     protected function setUp(): void
     {
@@ -28,7 +32,7 @@ class StoreEcommerceSettingsRequestSeoTest extends ModuleTestCase
     /**
      * 요청 인스턴스의 검증 규칙 키 배열을 반환합니다.
      *
-     * @return array<string>
+     * @return array<string> 규칙 키 목록
      */
     private function getRuleKeys(): array
     {
@@ -41,6 +45,12 @@ class StoreEcommerceSettingsRequestSeoTest extends ModuleTestCase
 
     /**
      * seo.meta_main_title 규칙이 제거되었는지 검증
+     *
+     * @scenario case=seo_settings
+     *
+     * @effects seo_settings_rules_declared
+     *
+     * @return void 반환값 없음
      */
     public function test_meta_main_title_has_no_rules(): void
     {
@@ -51,6 +61,12 @@ class StoreEcommerceSettingsRequestSeoTest extends ModuleTestCase
 
     /**
      * seo.meta_main_description 규칙이 제거되었는지 검증
+     *
+     * @scenario case=seo_settings
+     *
+     * @effects seo_settings_rules_declared
+     *
+     * @return void 반환값 없음
      */
     public function test_meta_main_description_has_no_rules(): void
     {
@@ -61,6 +77,12 @@ class StoreEcommerceSettingsRequestSeoTest extends ModuleTestCase
 
     /**
      * seo.seo_site_main 규칙이 제거되었는지 검증
+     *
+     * @scenario case=seo_settings
+     *
+     * @effects seo_settings_rules_declared
+     *
+     * @return void 반환값 없음
      */
     public function test_seo_site_main_has_no_rules(): void
     {
@@ -71,6 +93,12 @@ class StoreEcommerceSettingsRequestSeoTest extends ModuleTestCase
 
     /**
      * seo.seo_user_agents 규칙이 제거되었는지 검증
+     *
+     * @scenario case=seo_settings
+     *
+     * @effects seo_settings_rules_declared
+     *
+     * @return void 반환값 없음
      */
     public function test_seo_user_agents_has_no_rules(): void
     {
@@ -82,6 +110,12 @@ class StoreEcommerceSettingsRequestSeoTest extends ModuleTestCase
 
     /**
      * 코어 이관 대상 4개 필드가 모두 제거되었는지 한번에 검증
+     *
+     * @scenario case=seo_settings
+     *
+     * @effects seo_settings_rules_declared
+     *
+     * @return void 반환값 없음
      */
     public function test_all_removed_fields_have_no_rules(): void
     {
@@ -106,6 +140,12 @@ class StoreEcommerceSettingsRequestSeoTest extends ModuleTestCase
 
     /**
      * seo.meta_category_title 규칙이 유지되는지 검증
+     *
+     * @scenario case=seo_settings
+     *
+     * @effects seo_settings_rules_declared
+     *
+     * @return void 반환값 없음
      */
     public function test_meta_category_title_has_rules(): void
     {
@@ -116,6 +156,12 @@ class StoreEcommerceSettingsRequestSeoTest extends ModuleTestCase
 
     /**
      * seo.meta_category_description 규칙이 유지되는지 검증
+     *
+     * @scenario case=seo_settings
+     *
+     * @effects seo_settings_rules_declared
+     *
+     * @return void 반환값 없음
      */
     public function test_meta_category_description_has_rules(): void
     {
@@ -126,6 +172,12 @@ class StoreEcommerceSettingsRequestSeoTest extends ModuleTestCase
 
     /**
      * seo.meta_product_title 규칙이 유지되는지 검증
+     *
+     * @scenario case=seo_settings
+     *
+     * @effects seo_settings_rules_declared
+     *
+     * @return void 반환값 없음
      */
     public function test_meta_product_title_has_rules(): void
     {
@@ -136,6 +188,12 @@ class StoreEcommerceSettingsRequestSeoTest extends ModuleTestCase
 
     /**
      * seo.meta_product_description 규칙이 유지되는지 검증
+     *
+     * @scenario case=seo_settings
+     *
+     * @effects seo_settings_rules_declared
+     *
+     * @return void 반환값 없음
      */
     public function test_meta_product_description_has_rules(): void
     {
@@ -145,7 +203,31 @@ class StoreEcommerceSettingsRequestSeoTest extends ModuleTestCase
     }
 
     /**
+     * 기획전 SEO 키(제목·설명 형식, 제공 토글) 규칙이 있는지 검증
+     *
+     * @scenario case=seo_settings
+     *
+     * @effects seo_settings_rules_declared
+     *
+     * @return void 반환값 없음
+     */
+    public function test_exhibition_seo_keys_have_rules(): void
+    {
+        $rules = $this->request->rules();
+
+        $this->assertArrayHasKey('seo.meta_exhibition_title', $rules);
+        $this->assertArrayHasKey('seo.meta_exhibition_description', $rules);
+        $this->assertContains('boolean', $rules['seo.seo_exhibition']);
+    }
+
+    /**
      * seo.seo_category 규칙이 유지되는지 검증
+     *
+     * @scenario case=seo_settings
+     *
+     * @effects seo_settings_rules_declared
+     *
+     * @return void 반환값 없음
      */
     public function test_seo_category_has_rules(): void
     {
@@ -156,6 +238,12 @@ class StoreEcommerceSettingsRequestSeoTest extends ModuleTestCase
 
     /**
      * seo.seo_product_detail 규칙이 유지되는지 검증
+     *
+     * @scenario case=seo_settings
+     *
+     * @effects seo_settings_rules_declared
+     *
+     * @return void 반환값 없음
      */
     public function test_seo_product_detail_has_rules(): void
     {
@@ -166,6 +254,12 @@ class StoreEcommerceSettingsRequestSeoTest extends ModuleTestCase
 
     /**
      * seo.seo_search_result 규칙이 유지되는지 검증
+     *
+     * @scenario case=seo_settings
+     *
+     * @effects seo_settings_rules_declared
+     *
+     * @return void 반환값 없음
      */
     public function test_seo_search_result_has_rules(): void
     {
@@ -176,6 +270,12 @@ class StoreEcommerceSettingsRequestSeoTest extends ModuleTestCase
 
     /**
      * seo.meta_search_title 규칙이 유지되는지 검증
+     *
+     * @scenario case=seo_settings
+     *
+     * @effects seo_settings_rules_declared
+     *
+     * @return void 반환값 없음
      */
     public function test_meta_search_title_has_rules(): void
     {
@@ -186,6 +286,12 @@ class StoreEcommerceSettingsRequestSeoTest extends ModuleTestCase
 
     /**
      * seo.meta_search_description 규칙이 유지되는지 검증
+     *
+     * @scenario case=seo_settings
+     *
+     * @effects seo_settings_rules_declared
+     *
+     * @return void 반환값 없음
      */
     public function test_meta_search_description_has_rules(): void
     {

@@ -1,0 +1,1019 @@
+{
+    "comment": "공용 「상품 찾기」 창 — 기획전 상품 묶음·상품 폼 관련상품·분류 상품 순서 세 곳이 같은 창을 연다.\n  여는 쪽이 `_global.productPicker` 에 {target, targetKey, excludeIds, excludeSelfId, remaining, lockedCategoryId} 를\n  담고 `selected: []`·`page: 1` 로 비운 뒤 연다. 창은 고른 것을 어느 목록에 넣을지 모른다 — [선택 추가] 는 고른 상품\n  요약을 체크한 순서대로 사건(`sirsoft-ecommerce:product-picker-add`)에 실어 보내고, 받는 쪽(각 화면)이 자기 목록\n  끝에 붙인다. 창은 별도 컨텍스트라 화면의 `_local` 을 직접 고치지 못하기 때문이다.\n  체크는 `selected` 배열(체크 순서)에 쌓여 쪽을 넘기거나 다시 검색해도 남는다. 담을 수 있는 수(`remaining`)에\n  닿으면 남은 체크 칸과 「이 쪽 전체 선택」이 잠긴다. 이미 담긴 상품(`excludeIds`)과 자기 자신(`excludeSelfId`)은\n  흐리게 「담김」·「이 상품」 으로 보이고 고를 수 없다. 판매중지·숨김 상품은 고를 수 있되 「사용자에게 안 보임」 을 붙인다.\n  조회는 기존 관리자 상품 목록 API 를 그대로 쓴다(새 API 없음) — `per_page` 는 그 API 의 최소값 10 이다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Shared Product Picker Modal"
+    },
+    "data_sources": [
+        {
+            "id": "productPickerProducts",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.productPickerProducts",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/products",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "initGlobal": "productPickerResult",
+            "params": {
+                "page": "{{_global.productPicker?.page ?? 1}}",
+                "per_page": 10,
+                "category_id": "{{_global.productPicker?.lockedCategoryId ?? (_global.productPicker?.applied?.category_id || null)}}",
+                "include_descendants": "{{_global.productPicker?.lockedCategoryId != null ? 1 : null}}",
+                "brand_id": "{{_global.productPicker?.applied?.brand_id || null}}",
+                "sales_status": "{{_global.productPicker?.applied?.sales_status ? [_global.productPicker.applied.sales_status] : null}}",
+                "search_field": "{{_global.productPicker?.applied?.search_field || 'all'}}",
+                "search_keyword": "{{_global.productPicker?.applied?.search_keyword || null}}"
+            },
+            "onSuccess": [
+                {
+                    "comment": "받기에 성공하면 앞선 실패 표시를 내린다",
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "productPickerError": null
+                    }
+                }
+            ],
+            "errorHandling": {
+                "403": {
+                    "comment": "상품 조회 권한이 없다 — 창 안에 권한 안내를 보이고 화면 전체를 오류 화면으로 바꾸지 않는다",
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "productPickerResult": null,
+                        "productPickerError": {
+                            "forbidden": true,
+                            "message": ""
+                        }
+                    }
+                },
+                "default": {
+                    "comment": "그 밖의 실패 — 표 자리에 오류 문구와 [다시 시도] 를 보인다. 고른 것은 그대로 둔다",
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "productPickerResult": null,
+                        "productPickerError": {
+                            "forbidden": false,
+                            "message": "{{error.message ?? ''}}"
+                        }
+                    }
+                }
+            },
+            "comment": "검색 결과 — 창이 열릴 때와 [검색]·[초기화]·쪽 넘김·[다시 시도] 뒤에 받는다. 응답은 `_global.productPickerResult` 에 담겨 표·쪽 번호·건수가 읽는다.\n      분류 상품 순서에서 연 창은 분류가 그 분류로 고정된다(하위 분류 상품 포함 — include_descendants=1)."
+        },
+        {
+            "id": "productPickerCategories",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.productPickerCategories",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/categories/tree",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "initGlobal": "productPickerCategoryTree",
+            "errorHandling": {
+                "default": {
+                    "comment": "선택지를 받지 못해도 창은 쓴다 — 분류 필터만 「전체」 로 남는다",
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "productPickerCategoryTree": null
+                    }
+                }
+            },
+            "comment": "분류 필터 선택지 — 트리를 받아 「상위 › 하위」 경로 이름으로 펼쳐 쓴다. 분류 조회 권한이 없으면 선택지만 빈다"
+        },
+        {
+            "id": "productPickerBrands",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.productPickerBrands",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/brands",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "initGlobal": "productPickerBrandList",
+            "params": {
+                "per_page": 100,
+                "is_active": true
+            },
+            "errorHandling": {
+                "default": {
+                    "comment": "선택지를 받지 못해도 창은 쓴다 — 브랜드 필터만 「전체」 로 남는다",
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "productPickerBrandList": null
+                    }
+                }
+            },
+            "comment": "브랜드 필터 선택지 — 사용 중인 브랜드만. 조회 권한이 없으면 선택지만 빈다"
+        }
+    ],
+    "id": "product_picker_modal",
+    "type": "composite",
+    "name": "Modal",
+    "responsive": {
+        "768-1023": {
+            "props": {
+                "width": "calc(100vw - 48px)"
+            }
+        },
+        "-767": {
+            "props": {
+                "width": "100vw",
+                "className": "ecommerce:max-w-none ecommerce:min-h-screen ecommerce:rounded-none"
+            }
+        }
+    },
+    "actions": [
+        {
+            "comment": "닫기(×·Esc) — [취소] 와 같이 고른 것을 버린다",
+            "event": "onClose",
+            "handler": "sequence",
+            "actions": [
+                {
+                    "handler": "closeModal"
+                },
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "productPicker": null,
+                        "productPickerResult": null,
+                        "productPickerError": null
+                    }
+                }
+            ]
+        }
+    ],
+    "props": {
+        "title": "$t:sirsoft-ecommerce.admin.product_picker.title",
+        "width": "960px",
+        "footer": [
+            {
+                "id": "product_picker_footer",
+                "type": "basic",
+                "name": "Div",
+                "props": {
+                    "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2 ecommerce:w-full"
+                },
+                "children": [
+                    {
+                        "id": "product_picker_selected_summary",
+                        "type": "basic",
+                        "name": "Span",
+                        "props": {
+                            "className": "ecommerce:flex-1 ecommerce:min-w-0 ecommerce-text-label"
+                        },
+                        "text": "$t:sirsoft-ecommerce.admin.product_picker.selected_summary|count={{(_global.productPicker?.selected ?? []).length}}|remaining={{Math.max(0, (_global.productPicker?.remaining ?? 0) - (_global.productPicker?.selected ?? []).length)}}"
+                    },
+                    {
+                        "id": "product_picker_cancel_button",
+                        "type": "basic",
+                        "name": "Button",
+                        "actions": [
+                            {
+                                "comment": "취소 — 고른 것을 버리고 닫는다. 받는 쪽 목록은 그대로다",
+                                "type": "click",
+                                "handler": "sequence",
+                                "actions": [
+                                    {
+                                        "handler": "closeModal"
+                                    },
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "productPicker": null,
+                                            "productPickerResult": null,
+                                            "productPickerError": null
+                                        }
+                                    }
+                                ]
+                            }
+                        ],
+                        "props": {
+                            "type": "button",
+                            "className": "ecommerce-btn ecommerce-btn-secondary"
+                        },
+                        "text": "$t:common.cancel"
+                    },
+                    {
+                        "id": "product_picker_add_button",
+                        "type": "basic",
+                        "name": "Button",
+                        "actions": [
+                            {
+                                "comment": "선택 추가 — 고른 상품 요약을 체크한 순서대로 사건에 실어 보내고 닫는다. 어느 목록에 붙일지는 받는 쪽이 target·targetKey 로 가른다",
+                                "type": "click",
+                                "handler": "sequence",
+                                "actions": [
+                                    {
+                                        "handler": "emitEvent",
+                                        "params": {
+                                            "event": "sirsoft-ecommerce:product-picker-add",
+                                            "data": {
+                                                "target": "{{_global.productPicker?.target}}",
+                                                "targetKey": "{{_global.productPicker?.targetKey ?? null}}",
+                                                "items": "{{(_global.productPicker?.selected ?? []).slice(0, Math.max(0, _global.productPicker?.remaining ?? 0))}}"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "handler": "closeModal"
+                                    },
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "productPicker": null,
+                                            "productPickerResult": null,
+                                            "productPickerError": null
+                                        }
+                                    }
+                                ]
+                            }
+                        ],
+                        "props": {
+                            "type": "button",
+                            "className": "ecommerce-btn ecommerce-btn-primary",
+                            "disabled": "{{(_global.productPicker?.selected ?? []).length === 0}}"
+                        },
+                        "text": "$t:sirsoft-ecommerce.admin.product_picker.add_selected"
+                    }
+                ]
+            }
+        ]
+    },
+    "children": [
+        {
+            "id": "product_picker_body",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-3"
+            },
+            "children": [
+                {
+                    "id": "product_picker_filter_row",
+                    "type": "basic",
+                    "name": "Div",
+                    "responsive": {
+                        "768-": {
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-2"
+                    },
+                    "children": [
+                        {
+                            "id": "product_picker_category_select",
+                            "type": "basic",
+                            "name": "Select",
+                            "responsive": {
+                                "768-": {
+                                    "props": {
+                                        "className": "ecommerce:w-56 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed"
+                                    }
+                                }
+                            },
+                            "actions": [
+                                {
+                                    "comment": "분류 필터 — 담아 두기만 하고 조회는 [검색] 이 한다",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "productPicker.draft.category_id": "{{$event.target.value}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "aria-label": "$t:sirsoft-ecommerce.admin.product_picker.filter.category",
+                                "autoBinding": false,
+                                "className": "ecommerce:w-full ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed",
+                                "value": "{{_global.productPicker?.lockedCategoryId != null ? String(_global.productPicker.lockedCategoryId) : String(_global.productPicker?.draft?.category_id ?? '')}}",
+                                "disabled": "{{_global.productPicker?.lockedCategoryId != null}}",
+                                "options": "{{[{ value: '', label: $t('sirsoft-ecommerce.admin.product_picker.filter.category_all') }, ...(() => { const out = []; const walk = (nodes, path) => (nodes ?? []).forEach(n => { const label = path ? path + ' › ' + ($localized(n.name) || n.localized_name || '') : ($localized(n.name) || n.localized_name || ''); out.push({ value: String(n.id), label }); walk(n.children, label); }); walk(_global.productPickerCategoryTree?.data ?? _global.productPickerCategoryTree ?? [], ''); return out; })()]}}"
+                            }
+                        },
+                        {
+                            "id": "product_picker_brand_select",
+                            "type": "basic",
+                            "name": "Select",
+                            "responsive": {
+                                "768-": {
+                                    "props": {
+                                        "className": "ecommerce:w-48"
+                                    }
+                                }
+                            },
+                            "actions": [
+                                {
+                                    "comment": "브랜드 필터 — 담아 두기만 한다",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "productPicker.draft.brand_id": "{{$event.target.value}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "aria-label": "$t:sirsoft-ecommerce.admin.product_picker.filter.brand",
+                                "autoBinding": false,
+                                "className": "ecommerce:w-full",
+                                "value": "{{String(_global.productPicker?.draft?.brand_id ?? '')}}",
+                                "options": "{{[{ value: '', label: $t('sirsoft-ecommerce.admin.product_picker.filter.brand_all') }, ...((_global.productPickerBrandList?.data ?? []).map(b => ({ value: String(b.id), label: $localized(b.name) || b.name_localized || String(b.id) })))]}}"
+                            }
+                        },
+                        {
+                            "id": "product_picker_sales_status_select",
+                            "type": "basic",
+                            "name": "Select",
+                            "responsive": {
+                                "768-": {
+                                    "props": {
+                                        "className": "ecommerce:w-40"
+                                    }
+                                }
+                            },
+                            "actions": [
+                                {
+                                    "comment": "판매상태 필터 — 담아 두기만 한다. 서버에는 배열(sales_status[])로 나간다",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "productPicker.draft.sales_status": "{{$event.target.value}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "aria-label": "$t:sirsoft-ecommerce.admin.product_picker.filter.sales_status",
+                                "autoBinding": false,
+                                "className": "ecommerce:w-full",
+                                "value": "{{_global.productPicker?.draft?.sales_status ?? ''}}",
+                                "options": [
+                                    {
+                                        "value": "",
+                                        "label": "$t:sirsoft-ecommerce.admin.product_picker.filter.sales_status_all"
+                                    },
+                                    {
+                                        "value": "on_sale",
+                                        "label": "$t:sirsoft-ecommerce.enums.sales_status.on_sale"
+                                    },
+                                    {
+                                        "value": "sold_out",
+                                        "label": "$t:sirsoft-ecommerce.enums.sales_status.sold_out"
+                                    },
+                                    {
+                                        "value": "coming_soon",
+                                        "label": "$t:sirsoft-ecommerce.enums.sales_status.coming_soon"
+                                    },
+                                    {
+                                        "value": "suspended",
+                                        "label": "$t:sirsoft-ecommerce.enums.sales_status.suspended"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "product_picker_search_row",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:gap-2 ecommerce:items-center"
+                    },
+                    "children": [
+                        {
+                            "id": "product_picker_search_field",
+                            "type": "basic",
+                            "name": "Select",
+                            "actions": [
+                                {
+                                    "comment": "검색 대상 칸 — 담아 두기만 한다",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "productPicker.draft.search_field": "{{$event.target.value}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "aria-label": "$t:common.search_field",
+                                "autoBinding": false,
+                                "className": "ecommerce:w-32",
+                                "value": "{{_global.productPicker?.draft?.search_field ?? 'all'}}",
+                                "options": [
+                                    {
+                                        "value": "all",
+                                        "label": "$t:sirsoft-ecommerce.admin.product_picker.search.field_all"
+                                    },
+                                    {
+                                        "value": "name",
+                                        "label": "$t:sirsoft-ecommerce.admin.product_picker.search.field_name"
+                                    },
+                                    {
+                                        "value": "product_code",
+                                        "label": "$t:sirsoft-ecommerce.admin.product_picker.search.field_product_code"
+                                    },
+                                    {
+                                        "value": "sku",
+                                        "label": "$t:sirsoft-ecommerce.admin.product_picker.search.field_sku"
+                                    },
+                                    {
+                                        "value": "barcode",
+                                        "label": "$t:sirsoft-ecommerce.admin.product_picker.search.field_barcode"
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "id": "product_picker_keyword",
+                            "type": "basic",
+                            "name": "Input",
+                            "actions": [
+                                {
+                                    "comment": "검색어 — 칸을 벗어날 때 담긴다",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "productPicker.draft.search_keyword": "{{$event.target.value}}"
+                                    }
+                                },
+                                {
+                                    "comment": "엔터로 바로 검색 — 방금 친 글자를 먼저 담고 1쪽부터 다시 받는다",
+                                    "type": "keydown",
+                                    "key": "Enter",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "productPicker": {
+                                                    "draft": {
+                                                        "search_keyword": "{{$event.target.value}}"
+                                                    },
+                                                    "applied": "{{Object.assign({}, _global.productPicker?.draft ?? {}, { search_keyword: $event.target.value })}}",
+                                                    "page": 1
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "handler": "refetchDataSource",
+                                            "params": {
+                                                "dataSourceId": "productPickerProducts"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "type": "text",
+                                "autoBinding": false,
+                                "aria-label": "$t:sirsoft-ecommerce.admin.product_picker.search.keyword",
+                                "placeholder": "$t:sirsoft-ecommerce.admin.product_picker.search.keyword_placeholder",
+                                "className": "ecommerce-input ecommerce:flex-1 ecommerce:min-w-0",
+                                "value": "{{_global.productPicker?.draft?.search_keyword ?? ''}}"
+                            }
+                        },
+                        {
+                            "id": "product_picker_search_button",
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "comment": "검색 — 담아 둔 필터를 조회 조건으로 옮기고 1쪽부터 다시 받는다. 고른 것은 그대로 남는다",
+                                    "type": "click",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "productPicker": {
+                                                    "applied": "{{Object.assign({}, _global.productPicker?.draft ?? {})}}",
+                                                    "page": 1
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "handler": "refetchDataSource",
+                                            "params": {
+                                                "dataSourceId": "productPickerProducts"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "className": "ecommerce-btn ecommerce-btn-primary"
+                            },
+                            "text": "$t:common.search"
+                        },
+                        {
+                            "id": "product_picker_reset_button",
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "comment": "초기화 — 필터·검색어만 비우고 다시 받는다. 고른 것은 비우지 않는다(쪽을 오가며 고른 것을 잃지 않게)",
+                                    "type": "click",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "productPicker": {
+                                                    "page": 1,
+                                                    "draft": {
+                                                        "category_id": "",
+                                                        "brand_id": "",
+                                                        "sales_status": "",
+                                                        "search_field": "all",
+                                                        "search_keyword": ""
+                                                    },
+                                                    "applied": {
+                                                        "category_id": "",
+                                                        "brand_id": "",
+                                                        "sales_status": "",
+                                                        "search_field": "all",
+                                                        "search_keyword": ""
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "handler": "refetchDataSource",
+                                            "params": {
+                                                "dataSourceId": "productPickerProducts"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "className": "ecommerce-btn ecommerce-btn-outline"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.product_picker.search.reset"
+                        }
+                    ]
+                },
+                {
+                    "comment": "상품 조회 권한이 없을 때 — 표 대신 이 안내만 보인다",
+                    "id": "product_picker_forbidden",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{_global.productPickerError?.forbidden === true}}",
+                    "props": {
+                        "role": "alert",
+                        "className": "ecommerce:rounded-lg ecommerce:border ecommerce:border-amber-200 ecommerce:dark:border-amber-700 ecommerce:bg-amber-50 ecommerce:dark:bg-amber-900/20 ecommerce:px-4 ecommerce:py-3 ecommerce:text-sm ecommerce:text-amber-800 ecommerce:dark:text-amber-200"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.product_picker.forbidden"
+                },
+                {
+                    "comment": "조회 실패 — 오류 문구와 [다시 시도]",
+                    "id": "product_picker_error",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{!!_global.productPickerError && _global.productPickerError.forbidden !== true}}",
+                    "props": {
+                        "role": "alert",
+                        "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-3 ecommerce:rounded-lg ecommerce:border ecommerce:border-red-200 ecommerce:dark:border-red-800 ecommerce:bg-red-50 ecommerce:dark:bg-red-900/20 ecommerce:px-4 ecommerce:py-3 ecommerce:text-sm ecommerce:text-red-700 ecommerce:dark:text-red-300"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce:flex-1"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.product_picker.load_failed"
+                        },
+                        {
+                            "id": "product_picker_retry_button",
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "comment": "다시 시도 — 같은 조건으로 다시 받는다",
+                                    "type": "click",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "productPickerError": null
+                                            }
+                                        },
+                                        {
+                                            "handler": "refetchDataSource",
+                                            "params": {
+                                                "dataSourceId": "productPickerProducts"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.product_picker.retry"
+                        }
+                    ]
+                },
+                {
+                    "id": "product_picker_result_area",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{!_global.productPickerError}}",
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-2"
+                    },
+                    "children": [
+                        {
+                            "id": "product_picker_result_header",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-flex-between ecommerce:flex-wrap ecommerce:gap-2"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-text-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.product_picker.result_count|count={{_global.productPickerResult?.pagination?.total ?? 0}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer"
+                                    },
+                                    "children": [
+                                        {
+                                            "id": "product_picker_page_all",
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "이 쪽 전체 선택 — 켜면 이 쪽에서 고를 수 있는 상품을 담을 수 있는 수까지만 차례로 더하고, 끄면 이 쪽 상품만 뺀다(다른 쪽에서 고른 것은 남는다)",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "productPicker.selected": "{{(() => { const p = _global.productPicker ?? {}; const cur = p.selected ?? []; const rows = (_global.productPickerResult?.data ?? []).filter(r => !(p.excludeIds ?? []).includes(r.id) && r.id !== p.excludeSelfId); if (!$event.target.checked) { return cur.filter(s => !rows.some(r => r.id === s.product_id)); } const room = Math.max(0, (p.remaining ?? 0) - cur.length); const add = rows.filter(r => !cur.some(s => s.product_id === r.id)).slice(0, room).map(r => ({ product_id: r.id, product_code: r.product_code, name: r.name_localized, thumbnail_url: r.thumbnail_url ?? null, selling_price: r.selling_price ?? null, selling_price_formatted: r.selling_price_formatted ?? '', sales_status: r.sales_status, sales_status_label: r.sales_status_label, display_status: r.display_status, is_listable: r.display_status === 'visible' && r.sales_status !== 'suspended' })); return [...cur, ...add]; })()}}"
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "checkbox",
+                                                "autoBinding": false,
+                                                "className": "ecommerce-checkbox",
+                                                "checked": "{{(() => { const p = _global.productPicker ?? {}; const rows = (_global.productPickerResult?.data ?? []).filter(r => !(p.excludeIds ?? []).includes(r.id) && r.id !== p.excludeSelfId); return rows.length > 0 && rows.every(r => (p.selected ?? []).some(s => s.product_id === r.id)); })()}}",
+                                                "disabled": "{{(() => { const p = _global.productPicker ?? {}; const rows = (_global.productPickerResult?.data ?? []).filter(r => !(p.excludeIds ?? []).includes(r.id) && r.id !== p.excludeSelfId); const allOn = rows.length > 0 && rows.every(r => (p.selected ?? []).some(s => s.product_id === r.id)); return rows.length === 0 || (!allOn && (p.selected ?? []).length >= (p.remaining ?? 0)); })()}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-body"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.product_picker.select_page"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "id": "product_picker_table_wrap",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce:overflow-x-auto ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Table",
+                                    "props": {
+                                        "className": "ecommerce:min-w-[720px] ecommerce:w-full ecommerce:text-sm"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Thead",
+                                            "props": {
+                                                "className": "ecommerce:bg-gray-50 ecommerce:dark:bg-gray-800"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Tr",
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Th",
+                                                            "props": {
+                                                                "className": "ecommerce:w-16 ecommerce:px-3 ecommerce:py-2 ecommerce:text-left ecommerce-text-table-header"
+                                                            },
+                                                            "text": "$t:sirsoft-ecommerce.admin.product_picker.columns.select"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Th",
+                                                            "props": {
+                                                                "className": "ecommerce:px-3 ecommerce:py-2 ecommerce:text-left ecommerce-text-table-header"
+                                                            },
+                                                            "text": "$t:sirsoft-ecommerce.admin.product_picker.columns.product"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Th",
+                                                            "props": {
+                                                                "className": "ecommerce:w-32 ecommerce:px-3 ecommerce:py-2 ecommerce:text-left ecommerce-text-table-header"
+                                                            },
+                                                            "text": "$t:sirsoft-ecommerce.admin.product_picker.columns.product_code"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Th",
+                                                            "props": {
+                                                                "className": "ecommerce:w-28 ecommerce:px-3 ecommerce:py-2 ecommerce:text-left ecommerce-text-table-header"
+                                                            },
+                                                            "text": "$t:sirsoft-ecommerce.admin.product_picker.columns.price"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Th",
+                                                            "props": {
+                                                                "className": "ecommerce:w-48 ecommerce:px-3 ecommerce:py-2 ecommerce:text-left ecommerce-text-table-header"
+                                                            },
+                                                            "text": "$t:sirsoft-ecommerce.admin.product_picker.columns.sales_status"
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Tbody",
+                                            "props": {
+                                                "className": "ecommerce:divide-y ecommerce:divide-gray-200 ecommerce:dark:divide-gray-700"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Tr",
+                                                    "iteration": {
+                                                        "source": "{{_global.productPickerResult?.data ?? []}}",
+                                                        "item_var": "row"
+                                                    },
+                                                    "props": {
+                                                        "className": "{{((_global.productPicker?.excludeIds ?? []).includes(row.id) || row.id === _global.productPicker?.excludeSelfId) ? 'ecommerce:opacity-50 ecommerce:bg-white ecommerce:dark:bg-gray-800' : 'ecommerce:bg-white ecommerce:dark:bg-gray-800'}}"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Td",
+                                                            "props": {
+                                                                "className": "ecommerce:px-3 ecommerce:py-2"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "if": "{{(_global.productPicker?.excludeIds ?? []).includes(row.id)}}",
+                                                                    "props": {
+                                                                        "className": "ecommerce:text-xs ecommerce-text-muted"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.product_picker.already_added"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "if": "{{row.id === _global.productPicker?.excludeSelfId}}",
+                                                                    "props": {
+                                                                        "className": "ecommerce:text-xs ecommerce-text-muted"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.product_picker.self_product"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Input",
+                                                                    "if": "{{!(_global.productPicker?.excludeIds ?? []).includes(row.id) && row.id !== _global.productPicker?.excludeSelfId}}",
+                                                                    "actions": [
+                                                                        {
+                                                                            "comment": "한 줄 체크 — 켜면 체크한 순서대로 끝에 붙이고(이 순서가 [선택 추가] 뒤 목록 순서다), 끄면 뺀다",
+                                                                            "type": "change",
+                                                                            "handler": "setState",
+                                                                            "params": {
+                                                                                "target": "global",
+                                                                                "productPicker.selected": "{{$event.target.checked ? [...(_global.productPicker?.selected ?? []).filter(s => s.product_id !== row.id), { product_id: row.id, product_code: row.product_code, name: row.name_localized, thumbnail_url: row.thumbnail_url ?? null, selling_price: row.selling_price ?? null, selling_price_formatted: row.selling_price_formatted ?? '', sales_status: row.sales_status, sales_status_label: row.sales_status_label, display_status: row.display_status, is_listable: row.display_status === 'visible' && row.sales_status !== 'suspended' }] : (_global.productPicker?.selected ?? []).filter(s => s.product_id !== row.id)}}"
+                                                                            }
+                                                                        }
+                                                                    ],
+                                                                    "props": {
+                                                                        "type": "checkbox",
+                                                                        "autoBinding": false,
+                                                                        "className": "ecommerce-checkbox ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed",
+                                                                        "aria-label": "{{$t('sirsoft-ecommerce.admin.product_picker.select_row', { name: row.name_localized ?? row.product_code })}}",
+                                                                        "checked": "{{(_global.productPicker?.selected ?? []).some(s => s.product_id === row.id)}}",
+                                                                        "disabled": "{{!(_global.productPicker?.selected ?? []).some(s => s.product_id === row.id) && (_global.productPicker?.selected ?? []).length >= (_global.productPicker?.remaining ?? 0)}}"
+                                                                    }
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Td",
+                                                            "props": {
+                                                                "className": "ecommerce:px-3 ecommerce:py-2"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Div",
+                                                                    "props": {
+                                                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:min-w-0"
+                                                                    },
+                                                                    "children": [
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Img",
+                                                                            "if": "{{!!row.thumbnail_url}}",
+                                                                            "props": {
+                                                                                "src": "{{row.thumbnail_url}}",
+                                                                                "thumbPreset": "sm",
+                                                                                "loading": "lazy",
+                                                                                "decoding": "async",
+                                                                                "alt": "",
+                                                                                "className": "ecommerce:w-10 ecommerce:h-10 ecommerce:object-cover ecommerce:rounded ecommerce:flex-shrink-0"
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Div",
+                                                                            "if": "{{!row.thumbnail_url}}",
+                                                                            "props": {
+                                                                                "className": "ecommerce-flex-center ecommerce:justify-center ecommerce:w-10 ecommerce:h-10 ecommerce:rounded ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:flex-shrink-0"
+                                                                            },
+                                                                            "children": [
+                                                                                {
+                                                                                    "type": "basic",
+                                                                                    "name": "Icon",
+                                                                                    "props": {
+                                                                                        "name": "image",
+                                                                                        "className": "ecommerce-text-muted"
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        },
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "props": {
+                                                                                "className": "ecommerce-text-primary ecommerce:truncate"
+                                                                            },
+                                                                            "text": "{{row.name_localized}}"
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Td",
+                                                            "props": {
+                                                                "className": "ecommerce:px-3 ecommerce:py-2 ecommerce:font-mono ecommerce-text-secondary"
+                                                            },
+                                                            "text": "{{row.product_code}}"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Td",
+                                                            "props": {
+                                                                "className": "ecommerce:px-3 ecommerce:py-2 ecommerce-text-primary"
+                                                            },
+                                                            "text": "{{row.selling_price_formatted}}"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Td",
+                                                            "props": {
+                                                                "className": "ecommerce:px-3 ecommerce:py-2"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "props": {
+                                                                        "className": "ecommerce-text-body"
+                                                                    },
+                                                                    "text": "{{row.sales_status_label}}"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "if": "{{row.display_status !== 'visible' || row.sales_status === 'suspended'}}",
+                                                                    "props": {
+                                                                        "className": "ecommerce:block ecommerce:text-xs ecommerce:text-amber-700 ecommerce:dark:text-amber-300"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.product_picker.hidden_from_users"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "product_picker_loading",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "if": "{{_global.productPickerResult == null}}",
+                                    "props": {
+                                        "className": "ecommerce:flex ecommerce:justify-center ecommerce:py-6"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "composite",
+                                            "name": "LoadingSpinner",
+                                            "props": {
+                                                "size": "sm"
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "product_picker_empty",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "if": "{{_global.productPickerResult != null && (_global.productPickerResult?.data ?? []).length === 0}}",
+                                    "props": {
+                                        "className": "ecommerce:py-6 ecommerce:text-center ecommerce:text-sm ecommerce-text-muted"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.product_picker.empty"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "product_picker_pagination",
+                            "type": "composite",
+                            "name": "Pagination",
+                            "if": "{{(_global.productPickerResult?.pagination?.last_page ?? 0) > 1 || _global.productPickerResult?.pagination?.has_more_pages === true}}",
+                            "actions": [
+                                {
+                                    "comment": "쪽 넘김 — 조회 조건은 그대로 두고 쪽만 바꿔 다시 받는다. 고른 것은 남는다",
+                                    "event": "onPageChange",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "productPicker.page": "{{$args[0]}}"
+                                            }
+                                        },
+                                        {
+                                            "handler": "refetchDataSource",
+                                            "params": {
+                                                "dataSourceId": "productPickerProducts"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "currentPage": "{{_global.productPickerResult?.pagination?.current_page ?? 1}}",
+                                "totalPages": "{{_global.productPickerResult?.pagination?.last_page ?? null}}",
+                                "hasMorePages": "{{_global.productPickerResult?.pagination?.has_more_pages ?? false}}",
+                                "className": "ecommerce:flex ecommerce:justify-center"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

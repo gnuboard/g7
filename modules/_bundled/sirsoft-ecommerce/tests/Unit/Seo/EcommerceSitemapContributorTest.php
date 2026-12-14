@@ -8,6 +8,7 @@ use App\Seo\AbstractSitemapContributor;
 use App\Seo\Contracts\SitemapContributorInterface;
 use Illuminate\Support\Facades\Config;
 use Modules\Sirsoft\Ecommerce\Models\Category;
+use Modules\Sirsoft\Ecommerce\Models\Exhibition;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Seo\EcommerceSitemapContributor;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
@@ -307,6 +308,38 @@ class EcommerceSitemapContributorTest extends ModuleTestCase
         $urlPaths = array_column($urls, 'url');
 
         $this->assertNotContains("/{$this->routePath}/products/{$product->product_code}", $urlPaths);
+    }
+
+    /**
+     * getUrls: 기획전 목록과 보이는 기획전 상세만 싣고, 「기획전」 토글을 끄면 모두 뺀다
+     *
+     * @scenario case=sitemap
+     *
+     * @effects sitemap_toggles_respected
+     *
+     * @return void 반환값 없음
+     */
+    public function test_get_urls_includes_visible_exhibitions_and_respects_toggle(): void
+    {
+        $visible = Exhibition::factory()->create(['slug' => 'sm-visible']);
+        $endedShown = Exhibition::factory()->ended()->create(['slug' => 'sm-ended']);
+        Exhibition::factory()->scheduled()->create(['slug' => 'sm-scheduled']);
+        Exhibition::factory()->hidden()->create(['slug' => 'sm-hidden']);
+        Exhibition::factory()->hideAfterEnd()->create(['slug' => 'sm-hide-after']);
+
+        $urlPaths = array_column($this->contributor->getUrls(), 'url');
+
+        $this->assertContains("/{$this->routePath}/exhibitions", $urlPaths);
+        $this->assertContains("/{$this->routePath}/exhibition/{$visible->slug}", $urlPaths);
+        $this->assertContains("/{$this->routePath}/exhibition/{$endedShown->slug}", $urlPaths);
+        $this->assertNotContains("/{$this->routePath}/exhibition/sm-scheduled", $urlPaths);
+        $this->assertNotContains("/{$this->routePath}/exhibition/sm-hidden", $urlPaths);
+        $this->assertNotContains("/{$this->routePath}/exhibition/sm-hide-after", $urlPaths);
+
+        Config::set('g7_settings.modules.sirsoft-ecommerce.seo.seo_exhibition', false);
+        $off = array_column($this->contributor->getUrls(), 'url');
+        $this->assertNotContains("/{$this->routePath}/exhibitions", $off);
+        $this->assertNotContains("/{$this->routePath}/exhibition/{$visible->slug}", $off);
     }
 
     /**

@@ -394,4 +394,23 @@ return [
         'products' => '商品履歴',
         'mileage' => 'マイレージ履歴',
     ],
+    'related_fill_mode' => [
+        'manual_then_auto' => '手動指定を優先 + 残りは自動',
+        'manual_only' => '手動指定のみ',
+    ],
+    'exhibition_status' => [
+        'scheduled' => '予定',
+        'ongoing' => '開催中',
+        'ended' => '終了',
+    ],
+    'exhibition_after_end' => [
+        'show_ended' => '「終了」表示で残す',
+        'hide' => '非表示',
+    ],
+    'exhibition_section_type' => [
+        'content' => '本文',
+        'image' => '画像',
+        'products' => '商品グループ',
+        'coupons' => 'クーポン',
+    ],
 ];

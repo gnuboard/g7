@@ -109,6 +109,45 @@ describe('편집기 — 본문 콘텐츠 규칙', () => {
     });
 
     /**
+     * 화면이 허용 태그(allowTags)를 넘기면 그 태그만 금지 목록에서 빠진다 — 기획전 본문 구역은 `<style>` 을 받아
+     * 서버가 구역 안으로 가둔다. `script` 같은 다른 금지 태그는 그대로 막힌다.
+     *
+     * @scenario case=policy_allow_tags
+     * @effects editor_disallows_forbidden_tags
+     */
+    it('allowTags 로 넘긴 태그만 disallow 에서 빠지고 full 툴바에 HTML(소스) 편집이 있다', async () => {
+        (window as any).G7Core.contentPolicy = { editorConstraints: () => ({ providers: [], forbidTags: ['script', 'style', 'iframe'], allowExternalEmbed: false, allowUploadedVideo: false, allowUploadedAudio: false }) };
+        const config = await mount({ toolbar: 'full', allowTags: ['style', '<bad>'] });
+
+        expect(config.toolbar.items).toContain('sourceEditing');
+        expect(config.htmlSupport.disallow[0].name.test('style')).toBe(false);
+        expect(config.htmlSupport.disallow[0].name.test('script')).toBe(true);
+        expect(config.htmlSupport.disallow[0].name.test('iframe')).toBe(true);
+    });
+
+    /**
+     * 편집기 자리를 대체하는 조각이 슬롯을 연 쪽의 툴바(먼저)·허용 태그를 핸들러에 넘긴다 — 넘기지 않으면 플러그인 설정·빈 배열
+     *
+     * @scenario case=policy_allow_tags
+     * @effects editor_disallows_forbidden_tags
+     */
+    it('확장 조각이 extensionPointProps 의 toolbar·allowTags 를 initEditor 에 넘긴다', () => {
+        const fs = require('node:fs');
+        const path = require('node:path');
+        const json = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../extensions/html-editor.json'), 'utf8'));
+        const found: Record<string, any>[] = [];
+        const walk = (n: any) => {
+            if (!n || typeof n !== 'object') return;
+            if (n.handler === 'sirsoft-ckeditor5.initEditor') found.push(n.params ?? {});
+            Object.values(n).forEach(walk);
+        };
+        walk(json);
+        expect(found).toHaveLength(1);
+        expect(found[0].toolbar).toBe("{{extensionPointProps.toolbar ?? _global.plugins['sirsoft-ckeditor5']?.toolbar ?? 'standard'}}");
+        expect(found[0].allowTags).toBe('{{extensionPointProps.allowTags ?? []}}');
+    });
+
+    /**
      * @scenario case=policy_embed_off
      * @effects editor_embed_hidden_when_off
      */

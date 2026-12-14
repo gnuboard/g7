@@ -19,7 +19,7 @@
             "lifecycle": {
                 "onMount": [
                     {
-                        "comment": "편집기 생성 — 슬롯을 연 쪽이 준 값과 플러그인 설정(툴바·높이·이미지 업로드)을 합쳐 넘긴다",
+                        "comment": "편집기 생성 — 슬롯을 연 쪽이 준 값과 플러그인 설정(툴바·높이·이미지 업로드)을 합쳐 넘긴다. 툴바는 슬롯을 연 쪽이 정하면 그 값이 먼저이고, 허용 태그(allowTags)는 슬롯을 연 쪽만 정한다",
                         "handler": "sirsoft-ckeditor5.initEditor",
                         "params": {
                             "name": "{{extensionPointProps.name ?? 'content'}}",
@@ -30,10 +30,11 @@
                             "imageUpload": "{{(_global.plugins['sirsoft-ckeditor5']?.imageUpload ?? false) || extensionPointProps.mediaUpload != null}}",
                             "mediaUpload": "{{extensionPointProps.mediaUpload ?? null}}",
                             "height": "{{_global.plugins['sirsoft-ckeditor5']?.editorHeight ?? 400}}",
-                            "toolbar": "{{_global.plugins['sirsoft-ckeditor5']?.toolbar ?? 'standard'}}",
+                            "toolbar": "{{extensionPointProps.toolbar ?? _global.plugins['sirsoft-ckeditor5']?.toolbar ?? 'standard'}}",
                             "trackChanges": "{{extensionPointProps.trackChanges ?? true}}",
                             "writeScope": "{{extensionPointProps.writeScope ?? 'local'}}",
-                            "writePath": "{{extensionPointProps.writePath ?? ''}}"
+                            "writePath": "{{extensionPointProps.writePath ?? ''}}",
+                            "allowTags": "{{extensionPointProps.allowTags ?? []}}"
                         }
                     }
                 ],

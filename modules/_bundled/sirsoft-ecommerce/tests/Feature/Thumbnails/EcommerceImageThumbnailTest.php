@@ -20,6 +20,8 @@ use Modules\Sirsoft\Ecommerce\Enums\ReviewStatus;
 use Modules\Sirsoft\Ecommerce\Listeners\ThumbnailSourcesListener;
 use Modules\Sirsoft\Ecommerce\Models\CategoryImage;
 use Modules\Sirsoft\Ecommerce\Models\ClaimImage;
+use Modules\Sirsoft\Ecommerce\Models\Exhibition;
+use Modules\Sirsoft\Ecommerce\Models\ExhibitionImage;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Models\ProductImage;
@@ -33,6 +35,7 @@ use Modules\Sirsoft\Ecommerce\Support\AssetStorage;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
 use Modules\Sirsoft\Ecommerce\Thumbnails\CategoryImageSourceProvider;
 use Modules\Sirsoft\Ecommerce\Thumbnails\ClaimImageSourceProvider;
+use Modules\Sirsoft\Ecommerce\Thumbnails\ExhibitionImageSourceProvider;
 use Modules\Sirsoft\Ecommerce\Thumbnails\ProductImageSourceProvider;
 use Modules\Sirsoft\Ecommerce\Thumbnails\ReviewImageSourceProvider;
 
@@ -800,6 +803,40 @@ class EcommerceImageThumbnailTest extends ModuleTestCase
     }
 
     /**
+     * 기획전 이미지도 카테고리 이미지와 같은 공개 제공자로 등록된다 — 서빙 주소가 `?size=` 패턴에 들고,
+     * `exhibition/` 경로를 이 제공자로 가르며, 미리 만들기 대상은 기획전에 연결된 행뿐이다(임시 업로드 제외).
+     *
+     * @scenario surface=registration, thumbnail_query=registration
+     *
+     * @effects ecommerce_exhibition_image_provider_registered
+     *
+     * @return void 반환값 없음
+     */
+    public function test_exhibition_image_provider_is_registered_and_counts_linked_rows_only(): void
+    {
+        $this->registerListener();
+
+        $this->assertTrue(ThumbnailUrl::isThumbnailable(self::API.'exhibition-image/abcdef123456'));
+
+        $exhibition = Exhibition::factory()->create();
+        $linked = $this->makeExhibitionImage($exhibition->id);
+        $this->makeExhibitionImage(null);
+
+        $providers = app(ThumbnailSourceProviders::class);
+        $provider = $providers->all()['sirsoft-ecommerce.exhibition_image'] ?? null;
+        $this->assertInstanceOf(ExhibitionImageSourceProvider::class, $provider);
+        $this->assertFalse($provider->gated());
+        $this->assertInstanceOf(ExhibitionImageSourceProvider::class, $providers->classify('modules', 'sirsoft-ecommerce/images/exhibition/2026/12/14/a.jpg'));
+
+        $this->assertSame(1, $provider->count(), '임시 업로드 행을 미리 만들기 대상으로 셌다');
+        $chunk = $provider->chunk(null, 10);
+        $this->assertNull($chunk['next']);
+        $this->assertCount(1, $chunk['items']);
+        $this->assertSame('sirsoft-ecommerce/images/'.$linked->path, $chunk['items'][0]->path);
+        $this->assertFalse($chunk['items'][0]->gated);
+    }
+
+    /**
      * 제공자 `chunk` 는 id 커서로 이어 읽는다 — 한 장씩 읽어도 빠지거나 겹치는 행이 없고, 끝에서 `next` 가 null 이다.
      *
      * @scenario surface=registration, thumbnail_query=registration
@@ -922,6 +959,35 @@ class EcommerceImageThumbnailTest extends ModuleTestCase
             'height' => 800,
             'collection' => 'main',
             'is_thumbnail' => false,
+            'sort_order' => 0,
+        ]);
+    }
+
+    /**
+     * 기획전 이미지 원본과 행을 만든다.
+     *
+     * @param  int|null  $exhibitionId  연결할 기획전 ID (null 이면 저장 전 임시 업로드)
+     * @return ExhibitionImage 행
+     */
+    private function makeExhibitionImage(?int $exhibitionId): ExhibitionImage
+    {
+        $stored = Str::uuid().'.jpg';
+        $path = "exhibition/2026/12/14/{$stored}";
+        $bytes = $this->jpegBytes();
+        $this->moduleDriver()->put('images', $path, $bytes);
+
+        return ExhibitionImage::create([
+            'exhibition_id' => $exhibitionId,
+            'temp_key' => $exhibitionId === null ? 'thumb-test' : null,
+            'original_filename' => 'thumb.jpg',
+            'stored_filename' => $stored,
+            'disk' => 'modules',
+            'path' => $path,
+            'mime_type' => 'image/jpeg',
+            'file_size' => strlen($bytes),
+            'width' => 1000,
+            'height' => 800,
+            'collection' => 'thumbnail',
             'sort_order' => 0,
         ]);
     }

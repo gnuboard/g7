@@ -502,4 +502,23 @@ return [
         'products' => 'Products',
         'mileage' => 'Mileage history',
     ],
+    'related_fill_mode' => [
+        'manual_then_auto' => 'Picked first, then fill automatically',
+        'manual_only' => 'Picked products only',
+    ],
+    'exhibition_status' => [
+        'scheduled' => 'Scheduled',
+        'ongoing' => 'Ongoing',
+        'ended' => 'Ended',
+    ],
+    'exhibition_after_end' => [
+        'show_ended' => 'Keep with an "Ended" mark',
+        'hide' => 'Hide',
+    ],
+    'exhibition_section_type' => [
+        'content' => 'Content',
+        'image' => 'Image',
+        'products' => 'Product group',
+        'coupons' => 'Coupons',
+    ],
 ];

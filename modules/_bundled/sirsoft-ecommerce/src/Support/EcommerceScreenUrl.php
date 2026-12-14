@@ -53,6 +53,29 @@ final class EcommerceScreenUrl
     }
 
     /**
+     * 기획전 목록 — `{shop}/exhibitions`.
+     *
+     * @param  bool  $absolute  절대 URL 여부
+     * @return string 주소
+     */
+    public static function exhibitions(bool $absolute = false): string
+    {
+        return self::make('ecommerce.exhibitions', ShopPathResolver::path('exhibitions'), [], $absolute);
+    }
+
+    /**
+     * 기획전 상세 — `{shop}/exhibition/{slug}`.
+     *
+     * @param  string  $slug  기획전 주소 식별자
+     * @param  bool  $absolute  절대 URL 여부
+     * @return string 주소
+     */
+    public static function exhibition(string $slug, bool $absolute = false): string
+    {
+        return self::make('ecommerce.exhibition', ShopPathResolver::path('exhibition/{slug}'), ['slug' => $slug], $absolute);
+    }
+
+    /**
      * 주문서 — `{shop}/checkout`.
      *
      * @param  bool  $absolute  절대 URL 여부

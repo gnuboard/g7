@@ -1,0 +1,170 @@
+{
+    "comment": "기획전 쿠폰 구역 — 쿠폰존과 같은 카드(본문은 공용 조각 `coupons/_card`)와 [받기]. PC 4열·태블릿 2열·모바일 1열. 서버는 지금 받을 수 있는 쿠폰만 주고,\n     회원이면 받은 여부(`is_downloaded`)를 함께 준다. [받기]: 비회원은 로그인 안내 창, 회원은 쿠폰존과 같은 받기 API → 그 쿠폰을 `_local.downloadedIds` 에 넣어\n     곧바로 「받음」으로 바꾼다. 쿠폰존과 달리 목록을 다시 받지 않는다 — 다시 받을 것이 기획전 상세 전체라서다(새로고침하면 서버의 받은 여부로 「받음」이다).\n     넣는 자리의 반복 변수 이름은 `section` 이다.",
+    "meta": {
+        "is_partial": true,
+        "description": "기획전 상세 - 쿠폰 구역"
+    },
+    "id": "exhibition_section_{{section.id}}_coupons",
+    "type": "basic",
+    "name": "Div",
+    "if": "{{section.type === 'coupons'}}",
+    "responsive": {
+        "768-1023": {
+            "props": {
+                "className": "grid grid-cols-2 gap-4"
+            }
+        },
+        "0-767": {
+            "props": {
+                "className": "grid grid-cols-1 gap-3"
+            }
+        }
+    },
+    "props": {
+        "className": "grid grid-cols-4 gap-4"
+    },
+    "children": [
+        {
+            "id": "exhibition_coupon_{{section.id}}_{{couponIdx}}",
+            "type": "basic",
+            "name": "Div",
+            "iteration": {
+                "source": "{{section.coupons ?? []}}",
+                "item_var": "coupon",
+                "index_var": "couponIdx"
+            },
+            "props": {
+                "className": "flex flex-col border border-gray-200 dark:border-gray-700 rounded-xl p-4 bg-white dark:bg-gray-800 shadow-sm"
+            },
+            "children": [
+                {
+                    "partial": "partials/shop/coupons/_card.json"
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "mt-auto"
+                    },
+                    "children": [
+                        {
+                            "comment": "받음",
+                            "id": "exhibition_coupon_downloaded_{{section.id}}_{{couponIdx}}",
+                            "type": "basic",
+                            "name": "Button",
+                            "if": "{{coupon.is_downloaded || (_local.downloadedIds ?? []).includes(coupon.coupon_id)}}",
+                            "props": {
+                                "type": "button",
+                                "disabled": true,
+                                "className": "w-full py-2 text-sm font-medium text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-700 rounded-md cursor-not-allowed"
+                            },
+                            "text": "$t:shop.coupon_download.already_downloaded"
+                        },
+                        {
+                            "comment": "받는 중",
+                            "type": "basic",
+                            "name": "Button",
+                            "if": "{{!(coupon.is_downloaded || (_local.downloadedIds ?? []).includes(coupon.coupon_id)) && _local.downloadingId === coupon.coupon_id}}",
+                            "props": {
+                                "type": "button",
+                                "disabled": true,
+                                "className": "w-full py-2 text-sm font-medium text-blue-400 dark:text-blue-500 bg-blue-50 dark:bg-blue-900/20 rounded-md cursor-not-allowed"
+                            },
+                            "text": "$t:shop.coupon_download.downloading"
+                        },
+                        {
+                            "comment": "받기",
+                            "id": "exhibition_coupon_download_{{section.id}}_{{couponIdx}}",
+                            "type": "basic",
+                            "name": "Button",
+                            "if": "{{!(coupon.is_downloaded || (_local.downloadedIds ?? []).includes(coupon.coupon_id)) && _local.downloadingId !== coupon.coupon_id}}",
+                            "actions": [
+                                {
+                                    "type": "click",
+                                    "handler": "conditions",
+                                    "conditions": [
+                                        {
+                                            "if": "{{!_global.currentUser?.uuid}}",
+                                            "then": {
+                                                "handler": "openModal",
+                                                "target": "login_required_modal"
+                                            }
+                                        },
+                                        {
+                                            "then": {
+                                                "handler": "sequence",
+                                                "actions": [
+                                                    {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "local",
+                                                            "downloadingId": "{{coupon.coupon_id}}"
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "apiCall",
+                                                        "target": "/api/modules/sirsoft-ecommerce/user/coupons/{{coupon.coupon_id}}/download",
+                                                        "auth_mode": "required",
+                                                        "params": {
+                                                            "method": "POST"
+                                                        },
+                                                        "onSuccess": [
+                                                            {
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "local",
+                                                                    "downloadingId": null,
+                                                                    "downloadedIds": "{{[...(_local.downloadedIds ?? []), coupon.coupon_id]}}"
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "toast",
+                                                                "params": {
+                                                                    "type": "success",
+                                                                    "message": "$t:shop.coupon_download.download_success"
+                                                                }
+                                                            }
+                                                        ],
+                                                        "onError": [
+                                                            {
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "local",
+                                                                    "downloadingId": null
+                                                                }
+                                                            },
+                                                            {
+                                                                "comment": "추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다",
+                                                                "handler": "openModal",
+                                                                "target": "required_info_pending_modal",
+                                                                "if": "{{error.error_code === 'required_fields_pending'}}"
+                                                            },
+                                                            {
+                                                                "handler": "toast",
+                                                                "if": "{{error.error_code !== 'required_fields_pending'}}",
+                                                                "params": {
+                                                                    "type": "error",
+                                                                    "message": "{{error.message ?? '$t:shop.coupon_download.download_failed'}}"
+                                                                }
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "aria-label": "{{$t('shop.coupon_download.download_btn') + ' ' + (coupon.localized_name ?? '')}}",
+                                "className": "w-full py-2 text-sm font-medium text-white bg-blue-600 dark:bg-blue-500 hover:bg-blue-700 dark:hover:bg-blue-600 rounded-md transition-colors"
+                            },
+                            "text": "$t:shop.coupon_download.download_btn"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

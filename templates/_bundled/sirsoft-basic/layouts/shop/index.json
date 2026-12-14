@@ -64,7 +64,7 @@
                 "page": "{{query.page ?? 1}}",
                 "per_page": 12,
                 "category_id": "{{query.category ?? ''}}",
-                "sort": "{{query.sort ?? 'latest'}}",
+                "sort": "{{query.sort ?? 'default'}}",
                 "search": "{{query.keyword ?? ''}}",
                 "exclude_sold_out": "{{query.exclude_sold_out ?? ''}}"
             },

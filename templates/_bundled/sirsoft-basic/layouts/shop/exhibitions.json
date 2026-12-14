@@ -1,0 +1,285 @@
+{
+    "comment": "기획전 목록 — 진행 중인 기획전이 먼저(시작일 최근순), 그 뒤에 「종료 표시로 남김」 기획전(종료일 최근순)이 온다. 순서는 서버가 정한다.\n     분류 탭(전체 + 운영자가 만든 기획전 분류)과 쪽수는 URL 쿼리(`?category=`·`?page=`)에 살아 있어 뒤로 가기·링크 공유가 같은 목록을 되살린다.\n     카드를 누르면 상세(`exhibition/:slug`)로 간다. 비회원도 본다. 검색봇에게는 SEO 렌더가 이 목록을 서버에서 만들어 준다(기획전 SEO 토글이 상세와 함께 켜고 끈다).",
+    "version": "1.0.0",
+    "layout_name": "shop/exhibitions",
+    "extends": "_user_base",
+    "meta": {
+        "seo": {
+            "enabled": true,
+            "page_type": "exhibitions",
+            "toggle_setting": "$module_settings:sirsoft-ecommerce:seo.seo_exhibition",
+            "priority": 0.6,
+            "changefreq": "daily",
+            "extensions": [
+                {
+                    "type": "module",
+                    "id": "sirsoft-ecommerce"
+                }
+            ],
+            "data_sources": [
+                "exhibitions",
+                "exhibitionCategories"
+            ],
+            "vars": {
+                "site_name": "$core_settings:general.site_name",
+                "shopBase": "$module_settings:sirsoft-ecommerce:basic_info.route_path"
+            },
+            "og": {
+                "type": "website",
+                "title": "$t:user.shop.exhibitions_title"
+            },
+            "structured_data": {
+                "@type": "ItemList",
+                "name": "$t:user.shop.exhibitions_title"
+            }
+        }
+    },
+    "data_sources": [
+        {
+            "id": "exhibitionCategories",
+            "label_key": "$t:editor.data_source.exhibitionCategories",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/exhibition-categories",
+            "method": "GET",
+            "auth_mode": "optional",
+            "auto_fetch": true,
+            "loading_strategy": "progressive",
+            "fallback": {
+                "data": []
+            },
+            "comment": "분류 탭 줄을 채운다 — 사용 중인 기획전 분류만 순서대로 온다(상품 분류와 별개). 한 번 받고 끝, 탭을 눌러도 다시 받지 않고 주소만 바뀐다"
+        },
+        {
+            "id": "exhibitions",
+            "label_key": "$t:editor.data_source.exhibitions",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/exhibitions",
+            "method": "GET",
+            "auth_mode": "optional",
+            "auto_fetch": true,
+            "loading_strategy": "progressive",
+            "params": {
+                "category_id": "{{query.category ?? ''}}",
+                "page": "{{query.page ?? 1}}",
+                "per_page": 12
+            },
+            "fallback": {
+                "data": null
+            },
+            "comment": "기획전 카드 목록(한 쪽 12개). 분류(`?category=` → `category_id`)와 쪽(`?page=`)을 URL 쿼리에서 읽으므로 탭·쪽 이동이 주소만 바꿔도 다시 받는다.\n       카드마다 대표 상품 3개(`preview_products`, 공통 구역 → 첫 탭 구역 순으로 훑은 보이는 상품 앞 3개)가 함께 온다"
+        }
+    ],
+    "permissions": [],
+    "slots": {
+        "content": [
+            {
+                "type": "layout",
+                "name": "Container",
+                "responsive": {
+                    "portable": {
+                        "props": {
+                            "className": "py-4"
+                        }
+                    }
+                },
+                "props": {
+                    "className": "py-8"
+                },
+                "children": [
+                    {
+                        "id": "exhibition_list_title",
+                        "type": "basic",
+                        "name": "H1",
+                        "props": {
+                            "className": "mb-6 text-2xl font-bold text-gray-900 dark:text-white"
+                        },
+                        "text": "$t:shop.exhibitions.title"
+                    },
+                    {
+                        "comment": "분류 탭 (전체 + 기획전 분류). 분류가 하나도 없으면 줄 자체를 그리지 않는다. 한 줄에 다 들어가면 한 줄, 넘치면 두 줄로 나눠 가로로 넘긴다",
+                        "id": "exhibition_category_tabs",
+                        "type": "composite",
+                        "name": "ChipRows",
+                        "if": "{{(exhibitionCategories?.data ?? []).length > 0}}",
+                        "props": {
+                            "ariaLabel": "$t:shop.exhibitions.category_tabs_label",
+                            "className": "mb-6"
+                        },
+                        "children": [
+                            {
+                                "id": "exhibition_category_all",
+                                "type": "basic",
+                                "name": "A",
+                                "actions": [
+                                    {
+                                        "comment": "audit:allow layout-list-context-navigate-merge-query 분류 「전체」 — 분류 필터와 쪽수를 푸는 의도적 리셋이므로 병합하지 않는다",
+                                        "type": "click",
+                                        "handler": "navigate",
+                                        "params": {
+                                            "query": {}
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "href": "{{_global.shopBase}}/exhibitions",
+                                    "className": "inline-flex items-center justify-center shrink-0 max-w-[16rem] {{!query.category ? 'px-[var(--g7-chip-px,0.75rem)] py-1.5 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-full text-[length:var(--g7-chip-fs,0.875rem)] font-medium' : 'px-[var(--g7-chip-px,0.75rem)] py-1.5 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-full text-[length:var(--g7-chip-fs,0.875rem)] hover:bg-gray-100 dark:hover:bg-gray-600'}}"
+                                },
+                                "text": "$t:shop.exhibitions.category_all"
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Div",
+                                "iteration": {
+                                    "source": "{{exhibitionCategories?.data ?? []}}",
+                                    "item_var": "exhibitionCategory"
+                                },
+                                "props": {
+                                    "className": "shrink-0"
+                                },
+                                "children": [
+                                    {
+                                        "id": "exhibition_category_{{exhibitionCategory?.id}}",
+                                        "type": "basic",
+                                        "name": "A",
+                                        "actions": [
+                                            {
+                                                "comment": "audit:allow layout-list-context-navigate-merge-query 분류 전환 — 다른 목록으로의 이동이라 앞 분류의 쪽수를 잇지 않고 1쪽부터 본다",
+                                                "type": "click",
+                                                "handler": "navigate",
+                                                "params": {
+                                                    "query": {
+                                                        "category": "{{exhibitionCategory?.id}}"
+                                                    }
+                                                }
+                                            }
+                                        ],
+                                        "props": {
+                                            "href": "{{_global.shopBase}}/exhibitions?category={{exhibitionCategory?.id}}",
+                                            "className": "inline-flex items-center justify-center shrink-0 max-w-[16rem] {{query.category == exhibitionCategory?.id ? 'px-[var(--g7-chip-px,0.75rem)] py-1.5 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-full text-[length:var(--g7-chip-fs,0.875rem)] font-medium' : 'px-[var(--g7-chip-px,0.75rem)] py-1.5 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-full text-[length:var(--g7-chip-fs,0.875rem)] hover:bg-gray-100 dark:hover:bg-gray-600'}}"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "props": {
+                                                    "className": "min-w-0 truncate"
+                                                },
+                                                "text": "{{exhibitionCategory?.name_localized}}"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "type": "basic",
+                        "name": "Div",
+                        "blur_until_loaded": {
+                            "enabled": true,
+                            "data_sources": "exhibitions"
+                        },
+                        "children": [
+                            {
+                                "comment": "카드 격자 — PC 3열·태블릿 2열·모바일 1열",
+                                "id": "exhibition_list_grid",
+                                "type": "basic",
+                                "name": "Div",
+                                "if": "{{(exhibitions?.data?.data ?? []).length > 0}}",
+                                "responsive": {
+                                    "768-1023": {
+                                        "props": {
+                                            "className": "grid grid-cols-2 gap-4"
+                                        }
+                                    },
+                                    "0-767": {
+                                        "props": {
+                                            "className": "grid grid-cols-1 gap-4"
+                                        }
+                                    }
+                                },
+                                "props": {
+                                    "className": "grid grid-cols-3 gap-6"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "iteration": {
+                                            "source": "{{exhibitions?.data?.data ?? []}}",
+                                            "item_var": "card"
+                                        },
+                                        "props": {
+                                            "className": "min-w-0"
+                                        },
+                                        "children": [
+                                            {
+                                                "partial": "partials/shop/exhibitions/_card.json"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "comment": "빈 상태 — 받은 뒤 카드가 하나도 없을 때만",
+                                "id": "exhibition_list_empty",
+                                "type": "basic",
+                                "name": "Div",
+                                "if": "{{exhibitions !== undefined && (exhibitions?.data?.data ?? []).length === 0}}",
+                                "props": {
+                                    "className": "card-plain p-8 text-center"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "props": {
+                                            "name": "bullhorn",
+                                            "size": "3x",
+                                            "className": "mx-auto text-gray-500 dark:text-gray-500 mb-3"
+                                        }
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "P",
+                                        "props": {
+                                            "className": "text-muted"
+                                        },
+                                        "text": "$t:shop.exhibitions.empty"
+                                    }
+                                ]
+                            },
+                            {
+                                "comment": "쪽 번호 — 분류는 그대로 두고 쪽수만 바꾼다. 쪽이 하나뿐이면 숨기되, 범위 밖 쪽(?page=9)에 들어와도 앞 쪽으로 돌아갈 수 있게 현재 쪽도 본다",
+                                "type": "composite",
+                                "name": "Pagination",
+                                "if": "{{((exhibitions?.data?.pagination?.last_page ?? 0) > 1) || ((exhibitions?.data?.pagination?.current_page ?? 1) > 1)}}",
+                                "actions": [
+                                    {
+                                        "event": "onPageChange",
+                                        "handler": "navigate",
+                                        "params": {
+                                            "path": "{{route.path}}",
+                                            "mergeQuery": true,
+                                            "query": {
+                                                "page": "{{$args[0]}}"
+                                            }
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "pageHref": "{{route.path + '?page={page}'}}",
+                                    "pageHrefMergeQuery": true,
+                                    "currentPage": "{{exhibitions?.data?.pagination?.current_page}}",
+                                    "totalPages": "{{exhibitions?.data?.pagination?.last_page ?? null}}",
+                                    "hasMorePages": "{{(exhibitions?.data?.pagination?.current_page ?? 1) < (exhibitions?.data?.pagination?.last_page ?? 0)}}",
+                                    "className": "mt-8"
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+}

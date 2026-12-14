@@ -33,7 +33,8 @@
     "mypage": "マイページ",
     "reviews": "レビュー",
     "coupons": "クーポン",
-    "new": "新着"
+    "new": "新着",
+    "exhibitions": "特集"
   },
   "footer": {
     "info": "情報",
@@ -142,7 +143,9 @@
     "guest_order_form_title": "非会員注文照会",
     "guest_order_show_title": "非会員注文詳細",
     "reviews_title": "レビュー一覧",
-    "coupons_title": "クーポンゾーン"
+    "coupons_title": "クーポンゾーン",
+    "exhibitions_title": "特集",
+    "exhibition_title": "特集詳細"
   },
   "search": {
     "page_title": "検索"

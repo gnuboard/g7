@@ -1,0 +1,34 @@
+<!-- 기획전 목록 카드 — 대표 이미지·제목과 상태 뱃지·부제(두 줄까지)·기간·대표 상품 3개(사진·이름·가격). 넣는 자리의 반복 변수 이름은 `card` 다.
+     종료된 기획전(「종료 표시로 남김」)은 카드를 흐리게 하고 회색 「종료」 뱃지를 단다. 대표 상품이 없으면 그 줄을 그리지 않는다.
+     카드 전체가 상세로 가는 링크다 — 목록의 분류·쪽 쿼리를 이어 붙여(상세의 「목록으로」가 같은 목록으로 돌아온다) 같은 화면에서 이동한다. -->
+<partial description="기획전 목록 - 카드 (대표 이미지·제목·부제·기간·대표 상품)">
+  <a href="{{_global.shopBase}}/exhibition/{{card.slug}}" :mergeQuery="true" data-ref="exhibition_card_{{card.id}}" class="flex flex-col h-full rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:shadow-md transition-shadow {{card.is_ended === true ? 'opacity-60' : ''}}">
+    <div class="relative aspect-video bg-gray-100 dark:bg-gray-700">
+      <img data-if="{{!!card.thumbnail_url}}" src="{{card.thumbnail_url}}" thumbPreset="md" alt="{{card.title ?? ''}}" loading="lazy" class="w-full h-full object-cover"/>
+      <div data-if="{{!card.thumbnail_url}}" class="w-full h-full flex items-center justify-center">
+        <icon name="image" size="2x" class="text-gray-400 dark:text-gray-500"/>
+      </div>
+    </div>
+    <div class="flex flex-col gap-1 p-4 min-w-0">
+      <div class="flex items-start gap-2 min-w-0">
+        <h2 class="min-w-0 flex-1 text-base font-semibold text-gray-900 dark:text-white wrap-anywhere">{{card.title ?? ''}}</h2>
+        <span data-ref="exhibition_card_status_{{card.id}}" class="shrink-0 max-w-32 truncate px-2 py-0.5 rounded text-xs font-semibold {{card.is_ended === true ? 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200' : 'bg-blue-600 text-white dark:bg-blue-500'}}">{{card.status_label ?? ''}}</span>
+      </div>
+      <p data-if="{{!!card.subtitle}}" data-ref="exhibition_card_subtitle_{{card.id}}" class="text-sm text-gray-600 dark:text-gray-400 line-clamp-2 break-words">{{card.subtitle}}</p>
+      <p class="text-xs text-muted">{{(card.starts_on || card.ends_on) ? ((card.starts_on ?? '') + ' ~ ' + (card.ends_on ?? '')) : '$t:shop.exhibitions.always_on'}}</p>
+      <!-- 대표 상품 3개 — 운영자가 따로 고르지 않는다(서버가 구역을 훑어 앞 3개를 준다). 없으면 줄을 숨긴다 -->
+      <div data-if="{{(card.preview_products ?? []).length > 0}}" data-ref="exhibition_card_preview_{{card.id}}" class="grid grid-cols-3 gap-2 mt-3">
+        <div data-each="previewProduct in {{card.preview_products ?? []}}" class="min-w-0">
+          <div class="aspect-square rounded-md overflow-hidden bg-gray-100 dark:bg-gray-700">
+            <img data-if="{{!!previewProduct.thumbnail_url}}" src="{{previewProduct.thumbnail_url}}" thumbPreset="md" alt="{{previewProduct.name ?? ''}}" loading="lazy" class="w-full h-full object-cover"/>
+            <div data-if="{{!previewProduct.thumbnail_url}}" class="w-full h-full flex items-center justify-center">
+              <icon name="image" class="text-gray-400 dark:text-gray-500"/>
+            </div>
+          </div>
+          <p class="mt-1 text-xs text-gray-700 dark:text-gray-300 truncate">{{previewProduct.name ?? ''}}</p>
+          <p class="text-xs font-semibold text-gray-900 dark:text-white truncate">{{previewProduct.selling_price_formatted ?? ''}}</p>
+        </div>
+      </div>
+    </div>
+  </a>
+</partial>

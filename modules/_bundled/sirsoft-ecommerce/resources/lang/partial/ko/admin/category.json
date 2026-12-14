@@ -90,5 +90,21 @@
     "order_update_failed": "카테고리 순서 변경에 실패했습니다.",
     "status_changed": "카테고리 상태가 변경되었습니다.",
     "image_delete_failed": "이미지 삭제에 실패했습니다."
+  },
+  "product_order": {
+    "open": "상품 순서",
+    "title": "「{{name}}」 상품 순서",
+    "editor_label": "분류 상품 순서",
+    "description": "이 분류 화면 맨 앞에 세울 상품을 고르세요. 나머지는 최신순으로 뒤에 나옵니다.",
+    "count": "{{count}}/100",
+    "find": "상품 찾기",
+    "empty": "순서를 정한 상품이 없습니다. 분류 화면은 최신순으로 보입니다.",
+    "hidden_from_users": "판매중지·숨김 — 사용자에게 안 보임",
+    "move_up": "{{name}} 위로",
+    "move_down": "{{name}} 아래로",
+    "remove": "{{name}} 빼기",
+    "remove_short": "빼기",
+    "clear_all": "전체 해제",
+    "saved": "상품 순서를 저장했습니다."
   }
 }

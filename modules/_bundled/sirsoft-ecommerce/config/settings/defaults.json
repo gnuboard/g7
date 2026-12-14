@@ -535,10 +535,13 @@
             "meta_product_description": "",
             "meta_shop_index_title": "{commerce_name}",
             "meta_shop_index_description": "",
+            "meta_exhibition_title": "{exhibition_title}",
+            "meta_exhibition_description": "{exhibition_subtitle}",
             "seo_category": true,
             "seo_search_result": true,
             "seo_product_detail": true,
-            "seo_shop_index": true
+            "seo_shop_index": true,
+            "seo_exhibition": true
         },
         "review_settings": {
             "write_deadline_days": 90,
@@ -549,6 +552,7 @@
         "product_display": {
             "related_order": "random",
             "related_cache_hours": 24,
+            "related_fill_mode": "manual_then_auto",
             "content_media": null
         },
         "inquiry": {

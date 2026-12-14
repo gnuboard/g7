@@ -177,6 +177,77 @@
                                     "text": "{{_local.errors?.['product_display.related_cache_hours']?.[0] ?? ''}}"
                                 }
                             ]
+                        },
+                        {
+                            "comment": "관련상품 채우기 — 상품 폼에서 직접 고른 관련상품과 자동 산정 목록을 어떻게 섞을지",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-wrap"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-text-body ecommerce:w-48 ecommerce:shrink-0"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.settings.product_display.fill_mode_label"
+                                },
+                                {
+                                    "id": "product_display_fill_mode_select",
+                                    "type": "basic",
+                                    "name": "Select",
+                                    "actions": [
+                                        {
+                                            "comment": "채우기 방식. 저장하면 관련상품 캐시가 비워지므로 다음 상세 열람부터 새 방식이다",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.product_display.related_fill_mode": "{{$event.target.value}}",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "name": "product_display.related_fill_mode",
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.settings.product_display.fill_mode_label",
+                                        "autoBinding": false,
+                                        "className": "ecommerce:w-64",
+                                        "disabled": "{{_computed.isReadOnly}}",
+                                        "value": "{{_local.form?.product_display?.related_fill_mode ?? 'manual_then_auto'}}",
+                                        "error": "{{_local.errors?.['product_display.related_fill_mode']?.[0] ?? ''}}",
+                                        "options": [
+                                            {
+                                                "value": "manual_then_auto",
+                                                "label": "$t:sirsoft-ecommerce.admin.settings.product_display.fill_mode_manual_then_auto"
+                                            },
+                                            {
+                                                "value": "manual_only",
+                                                "label": "$t:sirsoft-ecommerce.admin.settings.product_display.fill_mode_manual_only"
+                                            }
+                                        ]
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "ecommerce:w-full ecommerce-form-hint"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.settings.product_display.fill_mode_hint"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{_local.errors?.['product_display.related_fill_mode']}}",
+                                    "props": {
+                                        "className": "ecommerce:w-full ecommerce-form-error"
+                                    },
+                                    "text": "{{_local.errors?.['product_display.related_fill_mode']?.[0] ?? ''}}"
+                                }
+                            ]
                         }
                     ]
                 }

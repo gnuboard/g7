@@ -173,6 +173,7 @@
     "reset": "Reset"
   },
   "sort": {
+    "default": "Default",
     "latest": "Latest",
     "sales": "Best Selling",
     "reviews": "Most Reviews",
@@ -690,5 +691,19 @@
     "login_hint": "Log in to get coupons",
     "count": "{{count}} coupons available",
     "count_one": "{{count}} coupon available"
+  },
+  "exhibitions": {
+    "title": "Exhibitions",
+    "category_all": "All",
+    "category_tabs_label": "Exhibition categories",
+    "empty": "There are no exhibitions right now",
+    "always_on": "Always on",
+    "back_to_list": "Back to exhibitions",
+    "view_count": "Views {{views}}",
+    "ended_notice": "This exhibition has ended. Product prices and benefits may differ now.",
+    "preparing": "This exhibition is being prepared",
+    "nav_label": "Exhibition navigation",
+    "load_more": "Load more",
+    "load_more_failed": "Couldn't load more products. Please try again shortly."
   }
 }

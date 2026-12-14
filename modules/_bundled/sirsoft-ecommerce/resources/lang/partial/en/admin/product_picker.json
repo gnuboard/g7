@@ -1,0 +1,41 @@
+{
+  "title": "Find products",
+  "filter": {
+    "category": "Category",
+    "category_all": "All categories",
+    "brand": "Brand",
+    "brand_all": "All brands",
+    "sales_status": "Sales status",
+    "sales_status_all": "All statuses"
+  },
+  "search": {
+    "field_all": "All",
+    "field_name": "Name",
+    "field_product_code": "Product code",
+    "field_sku": "SKU",
+    "field_barcode": "Barcode",
+    "keyword": "Keyword",
+    "keyword_placeholder": "Enter a keyword",
+    "reset": "Reset"
+  },
+  "result_count": "{{count}} results",
+  "result_count_one": "{{count}} result",
+  "select_page": "Select all on this page",
+  "select_row": "Select {{name}}",
+  "columns": {
+    "select": "Select",
+    "product": "Product",
+    "product_code": "Product code",
+    "price": "Price",
+    "sales_status": "Sales status"
+  },
+  "already_added": "Added",
+  "self_product": "This product",
+  "hidden_from_users": "Not shown to customers",
+  "empty": "No results.",
+  "load_failed": "Could not load products.",
+  "retry": "Retry",
+  "forbidden": "You do not have permission to view products.",
+  "selected_summary": "{{count}} selected · selections stay across pages · {{remaining}} more can be added",
+  "add_selected": "Add selected"
+}

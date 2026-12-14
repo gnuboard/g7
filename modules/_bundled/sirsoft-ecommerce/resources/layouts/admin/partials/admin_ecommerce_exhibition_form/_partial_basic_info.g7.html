@@ -1,0 +1,67 @@
+<!-- 기획전 폼 — 기본 정보 카드. 제목·부제(다국어)·주소 이름(slug)·분류·기간·종료 후 처리·노출.
+  칸 대부분은 폼(`data-key="form"`) 자동 바인딩으로 `_local.form` 에 담긴다. 분류는 select 값이 글자라 숫자로 바꿔 담는다.
+  기간을 비우면 즉시·상시이고, 종료 후 「종료 표시로 남김」 이면 끝난 뒤에도 사용자 목록에 「종료」 로 남는다(D2). -->
+<partial description="Exhibition Form - Basic Info">
+  <div data-ref="exhibition_basic_info_card" class="ecommerce-admin-card">
+    <h2 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.exhibition.form.section.basic_info</h2>
+    <div class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4">
+      <responsive on="1024-" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"/>
+      <div data-ref="exhibition_field_title">
+        <label class="ecommerce-form-label">
+          <span>$t:sirsoft-ecommerce.admin.exhibition.form.field.title</span>
+          <span class="ecommerce-text-required">*</span>
+        </label>
+        <multilingual-input data-type="composite" name="title" ariaLabel="$t:sirsoft-ecommerce.admin.exhibition.form.field.title" placeholder="$t:sirsoft-ecommerce.admin.exhibition.form.placeholder.title" :maxLength="200" :required="true" layout="tabs" disabled="{{_computed.isReadOnly}}" error="{{_local.errors?.title?.[0] ?? ''}}"/>
+      </div>
+      <div data-ref="exhibition_field_subtitle">
+        <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.exhibition.form.field.subtitle</label>
+        <multilingual-input data-type="composite" name="subtitle" ariaLabel="$t:sirsoft-ecommerce.admin.exhibition.form.field.subtitle" placeholder="$t:sirsoft-ecommerce.admin.exhibition.form.placeholder.subtitle" :maxLength="200" layout="tabs" disabled="{{_computed.isReadOnly}}" error="{{_local.errors?.subtitle?.[0] ?? ''}}"/>
+      </div>
+      <div data-ref="exhibition_field_slug">
+        <label class="ecommerce-form-label">
+          <span>$t:sirsoft-ecommerce.admin.exhibition.form.field.slug</span>
+          <span class="ecommerce-text-required">*</span>
+        </label>
+        <input type="text" name="slug" aria-label="$t:sirsoft-ecommerce.admin.exhibition.form.field.slug" placeholder="winter-sale" :maxLength="100" class="{{_local.errors?.slug ? 'ecommerce-input ecommerce-input-error ecommerce:font-mono' : 'ecommerce-input ecommerce:font-mono'}}" disabled="{{_computed.isReadOnly}}"/>
+        <span data-if="{{_local.errors?.slug}}" class="ecommerce-form-error-xs">{{_local.errors?.slug?.[0] ?? ''}}</span>
+        <span data-if="{{!_local.errors?.slug}}" class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.exhibition.form.hint.slug</span>
+      </div>
+      <div data-ref="exhibition_field_category">
+        <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.exhibition.form.field.category</label>
+        <select data-ref="exhibition_category_select" aria-label="$t:sirsoft-ecommerce.admin.exhibition.form.field.category" :autoBinding="false" class="ecommerce:w-full" value="{{_local.form?.exhibition_category_id != null ? String(_local.form.exhibition_category_id) : ''}}" disabled="{{_computed.isReadOnly}}" options="{{[{ value: '', label: $t('sirsoft-ecommerce.admin.exhibition.form.option.no_category') }, ...((exhibitionCategories?.data ?? []).map(c =&gt; ({ value: String(c.id), label: ($localized(c.name) || c.name_localized || String(c.id)) + (c.is_active === false ? ' (' + $t('sirsoft-ecommerce.admin.exhibition.form.option.inactive') + ')' : '') })))]}}">
+          <on type="change">
+            <!-- 분류 — 글자 값을 숫자로 바꿔 담는다(비우면 분류 없음) -->
+            <set-state target="local" form.exhibition_category_id="{{$event.target.value ? Number($event.target.value) : null}}" :hasChanges="true"/>
+          </on>
+        </select>
+        <span data-if="{{_local.errors?.exhibition_category_id}}" class="ecommerce-form-error-xs">{{_local.errors?.exhibition_category_id?.[0] ?? ''}}</span>
+      </div>
+      <div data-ref="exhibition_field_period">
+        <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.exhibition.form.field.period</label>
+        <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
+          <responsive on="640-" class="ecommerce:flex ecommerce:flex-row ecommerce:items-center ecommerce:gap-2"/>
+          <input type="datetime-local" name="starts_at" aria-label="$t:sirsoft-ecommerce.admin.exhibition.form.field.starts_at" class="ecommerce-input ecommerce:flex-1" disabled="{{_computed.isReadOnly}}"/>
+          <span class="ecommerce-text-muted">~</span>
+          <input type="datetime-local" name="ends_at" aria-label="$t:sirsoft-ecommerce.admin.exhibition.form.field.ends_at" class="{{_local.errors?.ends_at ? 'ecommerce-input ecommerce-input-error ecommerce:flex-1' : 'ecommerce-input ecommerce:flex-1'}}" disabled="{{_computed.isReadOnly}}"/>
+        </div>
+        <span data-if="{{_local.errors?.ends_at || _local.errors?.starts_at}}" class="ecommerce-form-error-xs">{{_local.errors?.ends_at?.[0] ?? _local.errors?.starts_at?.[0] ?? ''}}</span>
+        <span data-if="{{!_local.errors?.ends_at &amp;&amp; !_local.errors?.starts_at}}" class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.exhibition.form.hint.period</span>
+      </div>
+      <div data-ref="exhibition_field_after_end">
+        <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.exhibition.form.field.after_end</span>
+        <!-- 종료 후 처리 — 「종료」 표시로 남김(기본) 또는 숨김 -->
+        <radio-group data-type="composite" name="after_end" :inline="true" disabled="{{_computed.isReadOnly}}">
+          <responsive on="mobile" :inline="false"/>
+          <prop name="options">
+            <item label="$t:sirsoft-ecommerce.admin.exhibition.form.option.after_end_show_ended" value="show_ended"/>
+            <item label="$t:sirsoft-ecommerce.admin.exhibition.form.option.after_end_hide" value="hide"/>
+          </prop>
+        </radio-group>
+      </div>
+      <div data-ref="exhibition_field_visible">
+        <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.exhibition.form.field.is_visible</span>
+        <toggle data-type="composite" name="is_visible" ariaLabel="$t:sirsoft-ecommerce.admin.exhibition.form.field.is_visible" label="$t:sirsoft-ecommerce.admin.exhibition.form.hint.is_visible" disabled="{{_computed.isReadOnly}}"/>
+      </div>
+    </div>
+  </div>
+</partial>

@@ -1,19 +1,24 @@
 {
     "schema_version": "1.0",
-    "generated_at": "2026-12-10T00:43:20+00:00",
+    "generated_at": "2026-12-13T05:24:52+00:00",
     "generator": "g7 vendor-bundle:build",
     "target": "module:sirsoft-ecommerce",
-    "composer_json_sha256": "85908269f3c23b21738436036f5c88062d2fcc4cf124615cabed0f9f5ed1eeb6",
-    "composer_lock_sha256": "563a4d9f95bc8898f2d966c0afa284a4d4b1acb34474d241ee241f9a600aed9a",
-    "zip_sha256": "7dcf483c676d35e1236a6be4a3ca1a6a5e4d1b5ec10c202b4d9796b233016e3a",
-    "zip_size": 435650,
-    "package_count": 1,
+    "composer_json_sha256": "b058b67587f051db55ca21271a72493c33768cf4e917aa5dac84c85e773b3a60",
+    "composer_lock_sha256": "67df3e4108c2eaa795c483738444280d4e9b490e48c1e40bff4c72d2948f3b32",
+    "zip_sha256": "c972fd91dc69d152a2e6160f744c48775554dc4443bc1871c1828e1f7e8f91b0",
+    "zip_size": 521444,
+    "package_count": 2,
     "php_requirement": "^8.2",
     "g7_version": "7.2.2",
     "packages": [
         {
             "name": "ezyang/htmlpurifier",
             "version": "v4.19.1",
+            "type": "library"
+        },
+        {
+            "name": "sabberworm/php-css-parser",
+            "version": "v9.5.0",
             "type": "library"
         }
     ]

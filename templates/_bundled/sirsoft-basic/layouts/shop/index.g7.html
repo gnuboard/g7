@@ -26,7 +26,7 @@
   <!-- 본 목록. 조건을 전부 URL 쿼리에서 읽으므로 `navigate` 로 쿼리만 바꿔도 자동으로 다시 받는다
        (그래서 이 화면에는 목록 refetch 액션이 따로 없다). 비로그인도 볼 수 있어 auth_mode 는 optional -->
   <data-source id="products" label_key="$t:editor.data_source.products" type="api" endpoint="/api/modules/sirsoft-ecommerce/products" method="GET" auth_mode="optional" :auto_fetch="true" loading_strategy="progressive">
-    <params page="{{query.page ?? 1}}" :per_page="12" category_id="{{query.category ?? ''}}" sort="{{query.sort ?? 'latest'}}" search="{{query.keyword ?? ''}}" exclude_sold_out="{{query.exclude_sold_out ?? ''}}"/>
+    <params page="{{query.page ?? 1}}" :per_page="12" category_id="{{query.category ?? ''}}" sort="{{query.sort ?? 'default'}}" search="{{query.keyword ?? ''}}" exclude_sold_out="{{query.exclude_sold_out ?? ''}}"/>
     <fallback>
       <field name="data" :value="[]"/>
       <field name="meta">

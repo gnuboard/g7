@@ -28,7 +28,7 @@
   </data-source>
   <!-- 이 카테고리에 속한 상품. 조건이 URL 에 살아 있어 `navigate` 로 쿼리만 바꾸면 다시 받는다 -->
   <data-source id="products" label_key="$t:editor.data_source.products" type="api" endpoint="/api/modules/sirsoft-ecommerce/products" method="GET" :auto_fetch="true" auth_mode="optional">
-    <params page="{{query.page ?? 1}}" :per_page="12" category_slug="{{route.slug}}" sort="{{query.sort ?? 'latest'}}" search="{{query.keyword ?? ''}}" exclude_sold_out="{{query.exclude_sold_out ?? ''}}"/>
+    <params page="{{query.page ?? 1}}" :per_page="12" category_slug="{{route.slug}}" sort="{{query.sort ?? 'default'}}" search="{{query.keyword ?? ''}}" exclude_sold_out="{{query.exclude_sold_out ?? ''}}"/>
     <fallback>
       <field name="data" :value="[]"/>
       <field name="meta">

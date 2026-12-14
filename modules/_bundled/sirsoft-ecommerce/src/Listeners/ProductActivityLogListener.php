@@ -8,6 +8,7 @@ use App\Contracts\Extension\HookListenerInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Models\Product;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRelationRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRepositoryInterface;
 
 /**
@@ -119,6 +120,20 @@ class ProductActivityLogListener implements HookListenerInterface
     public function handleProductAfterUpdate(Product $product, ?array $snapshot = null): void
     {
         $changes = ChangeDetector::detect($product, $snapshot);
+
+        // 관련상품 직접 지정은 상품 칸이 아니라 별도 표다 — 그 수정에서만 스냅샷에 요약이 실리므로 그때만 비교한다
+        if (is_array($snapshot) && array_key_exists('related_products', $snapshot)) {
+            $after = app(ProductRelationRepositoryInterface::class)->logSummaryForProduct((int) $product->id);
+            if ((string) $snapshot['related_products'] !== $after) {
+                $changes = [...($changes ?? []), [
+                    'field' => 'related_products',
+                    'label_key' => 'sirsoft-ecommerce::activity_log.fields.related_products',
+                    'old' => (string) $snapshot['related_products'],
+                    'new' => $after,
+                    'type' => 'text',
+                ]];
+            }
+        }
 
         $this->logActivity('product.update', [
             'loggable' => $product,

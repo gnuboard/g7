@@ -383,6 +383,12 @@
     },
     "export": {
       "$partial": "partial/admin/export.json"
+    },
+    "exhibition": {
+      "$partial": "partial/admin/exhibition.json"
+    },
+    "product_picker": {
+      "$partial": "partial/admin/product_picker.json"
     }
   },
   "user": {
@@ -473,7 +479,14 @@
       "ecommerceExportCatalog": "エクスポート設定(カタログ)",
       "exportDownloads": "エクスポートダウンロード履歴",
       "ecommerceExportEstimateSource": "エクスポート予想件数",
-      "identityCheckpoints": "本人認証の拡張ポイント"
+      "identityCheckpoints": "本人認証の拡張ポイント",
+      "exhibitions": "特集一覧",
+      "exhibition": "特集",
+      "exhibition_abilities": "特集権限",
+      "exhibitionCategories": "特集カテゴリ",
+      "productPickerProducts": "商品検索結果",
+      "productPickerCategories": "商品検索カテゴリ",
+      "productPickerBrands": "商品検索ブランド"
     },
     "action": {
       "request_pg_payment": {

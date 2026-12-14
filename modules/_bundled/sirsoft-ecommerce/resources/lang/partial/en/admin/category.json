@@ -96,5 +96,21 @@
     "order_update_failed": "Failed to update category order.",
     "status_changed": "Category status changed successfully.",
     "image_delete_failed": "Failed to delete image."
+  },
+  "product_order": {
+    "open": "Product order",
+    "title": "Product order for \"{{name}}\"",
+    "editor_label": "Category product order",
+    "description": "Choose the products to show first on this category page. The rest follow, newest first.",
+    "count": "{{count}}/100",
+    "find": "Find products",
+    "empty": "No ordered products. The category page shows newest first.",
+    "hidden_from_users": "Suspended or hidden — not shown to customers",
+    "move_up": "Move {{name}} up",
+    "move_down": "Move {{name}} down",
+    "remove": "Remove {{name}}",
+    "remove_short": "Remove",
+    "clear_all": "Clear all",
+    "saved": "Product order saved."
   }
 }

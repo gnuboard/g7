@@ -1,0 +1,99 @@
+<!-- 상품 폼 — 「기타」 구획 끝의 관련상품 직접 지정. 상품 상세 「이 상품은 어떠세요?」 에서 운영자가 고른
+  상품이 먼저 보이고, 남은 자리는 환경설정 > 상품 진열의 「관련상품 채우기」 설정을 따른다(직접 고른 것 먼저 + 자동 / 직접 고른 것만).
+  폼 값은 `_local.form.related_products` = [{product_id, product_code, name, thumbnail_url, sales_status, sales_status_label,
+  display_status, is_listable, is_mutual}] 이고 배열 순서가 진열 순서다. 저장은 폼 전체 PUT 에 그대로 실린다 — 서버는
+  product_id·is_mutual 만 읽는다(최대 20개, 자기 자신 불가). 「서로 연결」 은 줄마다 고르고, 켜면 상대 상품에도 이 상품이 붙는다.
+  고르기는 공용 「상품 찾기」 창이 하고, 창이 보낸 사건(target=related_products)을 이 구획이 받아 목록 끝에 붙인다. -->
+<partial description="Product Form - Manual Related Products">
+  <div data-ref="field_related_products" class="ecommerce:space-y-3">
+    <on listen="sirsoft-ecommerce:product-picker-add">
+      <!-- 상품 찾기 창이 보낸 사건 — 관련상품 몫일 때만 받는다. 이미 담긴 것·자기 자신은 거르고 20개까지만 끝에 붙인다(창도 막지만 한 번 더 막는다) -->
+      <set-state if="{{_eventData?.target === 'related_products'}}" target="local" form.related_products="{{(() =&gt; { const cur = _local.form?.related_products ?? []; const room = Math.max(0, 20 - cur.length); const add = (_eventData?.items ?? []).filter(i =&gt; !cur.some(r =&gt; r.product_id === i.product_id) &amp;&amp; i.product_id !== product?.data?.id).slice(0, room).map(i =&gt; ({ product_id: i.product_id, product_code: i.product_code, name: i.name, thumbnail_url: i.thumbnail_url ?? null, sales_status: i.sales_status, sales_status_label: i.sales_status_label, display_status: i.display_status, is_listable: i.is_listable !== false, is_mutual: false })); return [...cur, ...add]; })()}}" :hasChanges="true"/>
+    </on>
+    <div data-ref="related_products_header" class="ecommerce-flex-between ecommerce:flex-wrap ecommerce:gap-2">
+      <span class="ecommerce-form-label ecommerce:mb-0">$t:sirsoft-ecommerce.admin.product.related_products.title|count={{(_local.form?.related_products ?? []).length}}</span>
+      <button data-ref="related_products_find_button" data-if="{{!_computed.isReadOnly}}" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce-flex-center ecommerce:gap-1.5" disabled="{{(_local.form?.related_products ?? []).length &gt;= 20}}">
+        <on type="click">
+          <!-- 상품 찾기 창 열기 — 담긴 상품은 「담김」, 이 상품은 고를 수 없게 넘기고, 담을 수 있는 수는 20 에서 지금 수를 뺀 값이다. 앞서 쓰던 창 상태는 먼저 비운다 -->
+          <sequence>
+            <set-state target="global" :productPicker="null" :productPickerResult="null" :productPickerError="null"/>
+            <set-state target="global">
+              <field name="productPicker">
+                <field name="target" value="related_products"/>
+                <field name="targetKey" :value="null"/>
+                <field name="excludeIds" value="{{(_local.form?.related_products ?? []).map(r =&gt; r.product_id)}}"/>
+                <field name="excludeSelfId" value="{{product?.data?.id ?? null}}"/>
+                <field name="remaining" value="{{Math.max(0, 20 - (_local.form?.related_products ?? []).length)}}"/>
+                <field name="lockedCategoryId" :value="null"/>
+                <field name="selected" :value="[]"/>
+                <field name="page" :value="1"/>
+              </field>
+            </set-state>
+            <open-modal target="product_picker_modal"/>
+          </sequence>
+        </on>
+        <icon name="magnifying-glass" class="ecommerce:text-sm"/>
+        <span>$t:sirsoft-ecommerce.admin.product.related_products.find</span>
+      </button>
+    </div>
+    <div data-ref="related_products_empty" data-if="{{(_local.form?.related_products ?? []).length === 0}}" class="ecommerce:rounded-lg ecommerce:border ecommerce:border-dashed ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:py-4 ecommerce:text-center ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.product.related_products.empty</div>
+    <div data-if="{{(_local.form?.related_products ?? []).length &gt; 0}}" class="ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:divide-y ecommerce:divide-gray-200 ecommerce:dark:divide-gray-700">
+      <!-- 정렬 노드 — 엔진이 항목만 그리므로 테두리·구분선은 바깥 상자가 맡는다 -->
+      <div data-ref="related_products_list">
+      <sortable source="{{(_local.form?.related_products ?? []).map((r, i) =&gt; ({...r, _idx: i}))}}" item-var="rel" item-key="product_id" index-var="relIdx" strategy="verticalList" handle="[data-drag-handle]"/>
+      <item-template>
+        <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2 ecommerce:px-3 ecommerce:py-2 ecommerce:bg-white ecommerce:dark:bg-gray-800">
+          <div data-if="{{!_computed.isReadOnly}}" :data-drag-handle="true" aria-hidden="true" class="ecommerce:cursor-grab ecommerce:text-gray-400 ecommerce:hover:text-gray-600 ecommerce:dark:text-gray-500 ecommerce:dark:hover:text-gray-300">
+            <icon name="grip-vertical" class="ecommerce:text-sm"/>
+          </div>
+          <img data-if="{{!!rel.thumbnail_url}}" src="{{rel.thumbnail_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="" class="ecommerce:w-10 ecommerce:h-10 ecommerce:object-cover ecommerce:rounded ecommerce:flex-shrink-0"/>
+          <div data-if="{{!rel.thumbnail_url}}" class="ecommerce-flex-center ecommerce:justify-center ecommerce:w-10 ecommerce:h-10 ecommerce:rounded ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:flex-shrink-0">
+            <icon name="image" class="ecommerce-text-muted"/>
+          </div>
+          <div class="ecommerce:flex-1 ecommerce:min-w-0">
+            <span class="ecommerce:block ecommerce:truncate ecommerce-text-primary ecommerce:text-sm">{{rel.name}}</span>
+            <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted">{{rel.product_code}} · {{rel.sales_status_label}}</span>
+            <span data-if="{{rel.is_listable === false}}" class="ecommerce:block ecommerce:text-xs ecommerce:text-amber-700 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.product.related_products.hidden_from_users</span>
+          </div>
+          <label class="ecommerce-flex-center ecommerce:gap-1.5 ecommerce:cursor-pointer ecommerce:text-sm">
+            <input type="checkbox" :autoBinding="false" aria-label="{{$t('sirsoft-ecommerce.admin.product.related_products.mutual_row', { name: rel.name })}}" class="ecommerce-checkbox" checked="{{rel.is_mutual === true}}" disabled="{{_computed.isReadOnly}}">
+              <on type="change">
+                <!-- 서로 연결 — 이 줄만 바꾼다. 저장하면 상대 상품에도 이 상품이 붙고, 끄고 저장하면 그렇게 붙은 상대 줄만 지워진다 -->
+                <set-state target="local" form.related_products="{{(_local.form?.related_products ?? []).map(r =&gt; r.product_id === rel.product_id ? { ...r, is_mutual: $event.target.checked } : r)}}" :hasChanges="true"/>
+              </on>
+            </input>
+            <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.product.related_products.mutual</span>
+          </label>
+          <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.product.related_products.move_up', { name: rel.name })}}" class="ecommerce-btn-icon ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_computed.isReadOnly || rel._idx === 0}}">
+            <on type="click">
+              <!-- 한 칸 위로 — 위 줄과 자리를 맞바꾼다 -->
+              <set-state target="local" form.related_products="{{(_local.form?.related_products ?? []).map((r, i, a) =&gt; i === rel._idx - 1 ? a[rel._idx] : (i === rel._idx ? a[rel._idx - 1] : r))}}" :hasChanges="true"/>
+            </on>
+            <icon name="chevron-up" class="ecommerce:text-xs"/>
+          </button>
+          <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.product.related_products.move_down', { name: rel.name })}}" class="ecommerce-btn-icon ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_computed.isReadOnly || rel._idx === (_local.form?.related_products ?? []).length - 1}}">
+            <on type="click">
+              <!-- 한 칸 아래로 — 아래 줄과 자리를 맞바꾼다 -->
+              <set-state target="local" form.related_products="{{(_local.form?.related_products ?? []).map((r, i, a) =&gt; i === rel._idx ? a[rel._idx + 1] : (i === rel._idx + 1 ? a[rel._idx] : r))}}" :hasChanges="true"/>
+            </on>
+            <icon name="chevron-down" class="ecommerce:text-xs"/>
+          </button>
+          <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.product.related_products.remove', { name: rel.name })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm" disabled="{{_computed.isReadOnly}}">
+            <on type="click">
+              <!-- 빼기 — 목록에서만 뺀다(저장해야 반영). 「서로 연결」 로 붙은 상대 줄은 저장 때 서버가 지운다 -->
+              <set-state target="local" form.related_products="{{(_local.form?.related_products ?? []).filter(r =&gt; r.product_id !== rel.product_id)}}" :hasChanges="true"/>
+            </on>
+            $t:sirsoft-ecommerce.admin.product.related_products.remove_short
+          </button>
+        </div>
+      </item-template>
+      <on event="onSortEnd">
+        <!-- 끌어 놓은 순서를 폼 값에 반영한다 — 화면용 순번(_idx)은 떼고 담는다 -->
+        <set-state target="local" form.related_products="{{$sortedItems.map(r =&gt; { const o = { ...r }; delete o._idx; return o; })}}" :hasChanges="true"/>
+      </on>
+      </div>
+    </div>
+    <p class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.product.related_products.help</p>
+    <span data-if="{{_local.errors?.related_products || Object.keys(_local.errors ?? {}).some(k =&gt; k.startsWith('related_products.'))}}" class="ecommerce-form-error-xs">{{_local.errors?.related_products?.[0] ?? Object.entries(_local.errors ?? {}).find(([k]) =&gt; k.startsWith('related_products.'))?.[1]?.[0] ?? ''}}</span>
+  </div>
+</partial>

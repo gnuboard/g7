@@ -8,7 +8,7 @@ description: |
   축 `case` 는 시험 하나하나다(레이아웃 정적 계약이라 조합 축이 없다).
 
 axes:
-  case: [seo_tab_01, seo_tab_02, seo_tab_03, seo_tab_04, seo_tab_05, seo_tab_06, seo_tab_07, seo_tab_08, seo_tab_09, seo_tab_10, seo_tab_11, seo_tab_12, seo_tab_13, seo_tab_14, seo_tab_15, seo_tab_16, seo_tab_17, seo_tab_18, seo_tab_19, seo_tab_20, seo_tab_21, seo_tab_22, seo_tab_23, seo_tab_24, seo_tab_25, seo_tab_26, seo_tab_27, seo_tab_28, seo_tab_29, seo_tab_30, seo_tab_31, seo_tab_32, seo_tab_33, seo_tab_34, seo_tab_35, seo_tab_36, seo_tab_37, seo_tab_38, seo_tab_39, seo_tab_40, seo_tab_41, seo_tab_42, seo_tab_43, seo_tab_44, seo_tab_45]
+  case: [seo_tab_01, seo_tab_02, seo_tab_03, seo_tab_04, seo_tab_05, seo_tab_06, seo_tab_07, seo_tab_08, seo_tab_09, seo_tab_10, seo_tab_11, seo_tab_12, seo_tab_13, seo_tab_14, seo_tab_15, seo_tab_16, seo_tab_17, seo_tab_18, seo_tab_19, seo_tab_20, seo_tab_21, seo_tab_22, seo_tab_23, seo_tab_24, seo_tab_25, seo_tab_26, seo_tab_27, seo_tab_28, seo_tab_29, seo_tab_30, seo_tab_31, seo_tab_32, seo_tab_33, seo_tab_34, seo_tab_35, seo_tab_36, seo_tab_37, seo_tab_38, seo_tab_39, seo_tab_40, seo_tab_41, seo_tab_42, seo_tab_43, seo_tab_44, seo_tab_45, seo_tab_46]
 
 effects:
   - seo_tab_layout_contract_holds             # 탭 구조·바인딩·다국어 키 계약이 유지된다

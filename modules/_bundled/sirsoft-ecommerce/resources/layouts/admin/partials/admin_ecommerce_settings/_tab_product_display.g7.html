@@ -37,6 +37,22 @@
           <p class="ecommerce:w-full ecommerce-form-hint">$t:sirsoft-ecommerce.admin.settings.product_display.cache_hours_hint</p>
           <span data-if="{{_local.errors?.['product_display.related_cache_hours']}}" class="ecommerce:w-full ecommerce-form-error">{{_local.errors?.['product_display.related_cache_hours']?.[0] ?? ''}}</span>
         </div>
+        <!-- 관련상품 채우기 — 상품 폼에서 직접 고른 관련상품과 자동 산정 목록을 어떻게 섞을지 -->
+        <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-wrap">
+          <span class="ecommerce-text-body ecommerce:w-48 ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.settings.product_display.fill_mode_label</span>
+          <select data-ref="product_display_fill_mode_select" name="product_display.related_fill_mode" aria-label="$t:sirsoft-ecommerce.admin.settings.product_display.fill_mode_label" :autoBinding="false" class="ecommerce:w-64" disabled="{{_computed.isReadOnly}}" value="{{_local.form?.product_display?.related_fill_mode ?? 'manual_then_auto'}}" error="{{_local.errors?.['product_display.related_fill_mode']?.[0] ?? ''}}">
+            <options>
+              <option value="manual_then_auto">$t:sirsoft-ecommerce.admin.settings.product_display.fill_mode_manual_then_auto</option>
+              <option value="manual_only">$t:sirsoft-ecommerce.admin.settings.product_display.fill_mode_manual_only</option>
+            </options>
+            <on type="change">
+              <!-- 채우기 방식. 저장하면 관련상품 캐시가 비워지므로 다음 상세 열람부터 새 방식이다 -->
+              <set-state target="local" form.product_display.related_fill_mode="{{$event.target.value}}" :hasChanges="true"/>
+            </on>
+          </select>
+          <p class="ecommerce:w-full ecommerce-form-hint">$t:sirsoft-ecommerce.admin.settings.product_display.fill_mode_hint</p>
+          <span data-if="{{_local.errors?.['product_display.related_fill_mode']}}" class="ecommerce:w-full ecommerce-form-error">{{_local.errors?.['product_display.related_fill_mode']?.[0] ?? ''}}</span>
+        </div>
       </div>
     </div>
     <!-- 본문 미디어 — 상품 설명·공통 정보 편집기 본문에 바로 넣는 이미지·동영상·오디오의 규칙. 비우면 상품 이미지 규칙(동영상·오디오는 코어 「본문 콘텐츠」 스위치) -->
