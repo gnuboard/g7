@@ -13,8 +13,7 @@
  * 직접 요청한다(React 가 실행되면 결함이 가려진다). 봇 경로는 검색엔진 User-Agent 로만
  * 진입한다 — `?_escaped_fragment_=` 쿼리는 더 이상 봇 신호가 아니다(KVE-2026-2333/2334/2335).
  *
- * @scenario ep_site=board_post, injection=extension_active, nesting=direct_child, host_gate=if_true, content_kind=html_mode
- * @effects ep_props_resolved_into_context, subtree_inherits_ep_props
+ * 조합·효과 표식은 그것을 재는 각 test 의 주석에 있다(게시글 본문 시험이 확장 포인트 props 해석과 하위 상속을 잰다).
  */
 import { test, expect, type APIRequestContext } from '@playwright/test';
 
@@ -422,6 +421,61 @@ test.describe('봇 렌더링 본문 노출', () => {
 
     // 목록이 통째로 사라지면 게시판/게시글 링크가 하나도 없다
     expect(body, '작성글 목록에 게시글 링크가 없습니다').toMatch(/href="\/board\/[^"]+\/\d+"/);
+  });
+});
+
+/**
+ * 봇 화면 식 계산이 브라우저와 같은 값을 낸다 (공개 #168, 7.2.3).
+ *
+ * 수정 전 봇 화면은 `(목록 ?? []).length` 같은 묶음 뒤 접근을 풀지 못해 기본 템플릿 모바일 서랍의
+ * 「정보·정책」 묶음을 통째로 빠뜨렸다. 묶음이 나오기 시작하자 그 링크 글자(계산값 안 `$t()`)가 비고,
+ * 메서드 호출 뒤 `?.이름`(상품 분류 링크)이 글자 경로에서 빈 조각이 되는 결함이 함께 드러났다.
+ * 단위 시험이 평가기·렌더러 계약을 잠그고, 이 묶음은 실제 레이아웃·번역·데이터가 만나는 응답으로 잠근다.
+ */
+test.describe('봇 화면 식 계산 = 브라우저 (공개 #168)', () => {
+  /**
+   * @scenario case=bot_e2e
+   * @effects bot_drawer_info_policy_links_rendered, computed_and_init_state_translate_like_browser
+   */
+  test('모바일 서랍의 정보·정책 링크가 글자와 함께 봇 화면에 나온다', async ({ request }) => {
+    const body = bodyOf(await fetchBotHtml(request, `/?pv=e2e168${Date.now()}`));
+    const footerLinks = [...body.matchAll(/<a href="(\/page\/[^"]+)"[^>]*>([^<]*)<\/a>/g)];
+    const drawer = body.match(/<div class="px-4 py-4 border-b[^"]*"><div class="grid grid-cols-2 gap-x-4">([\s\S]*?)<\/div><\/div><\/div><\/div>/);
+
+    test.skip(footerLinks.length === 0, '페이지 모듈 문서 링크가 없는 사이트라 건너뜁니다');
+    expect(drawer, '서랍 「정보·정책」 묶음이 봇 화면에 없습니다').not.toBeNull();
+
+    const drawerLinks = [...(drawer?.[1] ?? '').matchAll(/<a href="([^"]+)"[^>]*>([^<]*)<\/a>/g)];
+    expect(drawerLinks.length, '서랍 묶음에 링크가 없습니다').toBeGreaterThan(0);
+    for (const [, href, label] of drawerLinks) {
+      expect(label.trim(), `서랍 링크 ${href} 의 글자가 비어 있습니다`).not.toBe('');
+    }
+  });
+
+  /**
+   * @scenario case=bot_e2e
+   * @effects bot_links_from_method_chain_and_backtick_not_empty
+   */
+  test('메서드 호출·백틱으로 만든 링크 주소에 빈 조각이 없다', async ({ request }) => {
+    const productsResponse = await request.get('/api/modules/sirsoft-ecommerce/products?per_page=3');
+    const products: Array<{ product_code?: string }> = productsResponse.ok()
+      ? ((await productsResponse.json())?.data?.data ?? [])
+      : [];
+    const paths = ['/boards/new'];
+    for (const product of products) {
+      if (typeof product?.product_code === 'string' && product.product_code !== '') {
+        paths.push(`/shop/products/${product.product_code}`);
+      }
+    }
+
+    for (const path of paths) {
+      const body = bodyOf(await fetchBotHtml(request, path));
+
+      // 분류 링크(`…find(c => c.is_primary)?.slug`)와 게시판 배지(`` `/board/${item.board_slug}` ``)
+      expect(body, `${path}: 슬러그가 빈 분류 링크가 있습니다`).not.toContain('href="/shop/category/"');
+      expect(body, `${path}: 슬러그가 빈 게시판 링크가 있습니다`).not.toMatch(/href="\/board\/(?:undefined|null)?"/);
+      expect(body, `${path}: 주소 없는 게시판 배지가 있습니다`).not.toMatch(/<a data-testid="new-board-link"/);
+    }
   });
 });
 

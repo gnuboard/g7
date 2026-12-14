@@ -5,6 +5,16 @@
 >
 > 형식: [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)
 
+## [engine-v1.100.2] - 2026-12-14
+
+### Added
+
+- (engine-v1.100.2) 레이아웃 편집기 [검색엔진] 탭의 봇 미리보기가 **계산하지 못한 식을 경고 줄로 알려 줍니다**(공개 #168, 코어 7.2.3). 종전에는 `meta.seo` 의 변수·구조화 데이터에 계산 중 오류를 내는 식(예: `String(목록)`)이 있으면 미리보기 요청이 HTTP 500 이라 패널에 「Server Error」 한 줄만 남았습니다. 이제 서버가 그 값만 비우고 미리보기를 그대로 내며 응답 `data.warnings: [{source, expression, message}]` 를 함께 줍니다. 패널은 미리보기 아래에 머리 줄(「계산하지 못한 식 N개」)과 줄마다 자리 이름표(앞 조각 `title`·`description`·`keywords`·`og`·`twitter`·`structured_data`·`vars` 는 편집기 문구, 뒤 조각 키 이름은 그대로)·식(`<code>`)을 그리고, 서버 문장은 줄의 title 속성으로 둡니다. 경고가 없거나(빈 배열·옛 서버의 키 없음) 요청이 실패하면 그리지 않습니다(실패 때는 기존 빨간 문구만). 색은 편집기의 amber 경고 톤이고, 줄이 많으면 상자 안에서 스크롤하며 긴 식은 줄을 바꿉니다. 렌더 런타임(평가기·데이터 바인딩·렌더러)은 바꾸지 않았습니다 — 편집기 패널 1개만(layout-editor `SeoBotPreviewPanel`·`formatWarningSource`, 잠금 `layout-editor/__tests__/components/page-settings/SeoBotPreviewPanel.warnings.test.tsx` 6건).
+
+### Tests
+
+- (engine-v1.100.2) 브라우저 평가기와 봇 화면 평가기가 같은 식에 같은 값을 내는지 잠그는 공용 사례 시험을 더했습니다 — `__tests__/SafeExpressionEvaluator.parity.test.ts` 가 `tests/Fixtures/seo/expression-parity-cases.json`(174건)을 서버 시험 `ExpressionEvaluatorJsParityTest` 와 함께 읽고, 사례 파일의 기대값이 브라우저 결과와 같은지 봅니다(기대값의 정본은 브라우저). 평가기 소스는 바꾸지 않았습니다.
+
 ## [engine-v1.100.1] - 2026-12-06
 
 ### Fixed

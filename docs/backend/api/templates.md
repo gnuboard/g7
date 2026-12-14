@@ -94525,6 +94525,7 @@ _단건 응답: `data` 객체의 필드._
 | identifier | string | `sirsoft-basic` | 미리보기를 요청한 템플릿 식별자 |
 | enabled | boolean | `true` | 이 레이아웃이 봇 HTML 로 렌더되는지 여부 (`meta.seo.enabled=false` 이거나 미렌더 시 false) |
 | html | string\|null | `<!DOCTYPE html>…` | 렌더된 봇 HTML 원문 (SEO 캐시 우회 실시간 렌더). 미노출이면 null |
+| warnings | array | `[]` | 계산하지 못한 식 목록(7.2.3). 식 하나가 계산 중 오류를 내도 미리보기는 그대로 나가고 그 값만 비며, 여기에 `{source, expression, message}` 한 건이 실린다. `source` 는 자리 이름표(`title`·`description`·`keywords`·`og.{키}`·`twitter.{키}`·`structured_data.{점 경로}`·`vars.{이름}`, 없으면 null), `expression` 은 식 원문, `message` 는 요청 언어의 안내 문장(`seo.preview.expression_failed`). 없으면 빈 배열 |
 
 **응답 예시**
 
@@ -94535,7 +94536,14 @@ _단건 응답: `data` 객체의 필드._
     "data": {
         "identifier": "sirsoft-basic",
         "enabled": true,
-        "html": "<!DOCTYPE html>\n<html lang=\"ko\">\n<head>\n<title>상품 목록</title>\n</head>\n<body>...</body>\n</html>"
+        "html": "<!DOCTYPE html>\n<html lang=\"ko\">\n<head>\n<title>상품 목록</title>\n</head>\n<body>...</body>\n</html>",
+        "warnings": [
+            {
+                "source": "structured_data.name",
+                "expression": "{{'a'.repeat(-1)}}",
+                "message": "structured_data.name 의 식 {{'a'.repeat(-1)}} 을 계산하지 못해 봇 화면에서 이 값이 비어 나갑니다."
+            }
+        ]
     }
 }
 ```

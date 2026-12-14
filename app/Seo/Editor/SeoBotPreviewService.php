@@ -3,6 +3,7 @@
 namespace App\Seo\Editor;
 
 use App\Seo\Contracts\SeoRendererInterface;
+use App\Seo\ExpressionDiagnostics;
 
 /**
  * 봇 HTML 미리보기 서비스 — 편집기 [검색엔진] 탭 봇 미리보기.
@@ -23,6 +24,13 @@ use App\Seo\Contracts\SeoRendererInterface;
 class SeoBotPreviewService
 {
     /**
+     * 마지막 렌더에서 계산하지 못한 식의 진단 (7.2.3)
+     *
+     * @var array<int, array{source: ?string, expression: string, message: string, exception_class: string}>
+     */
+    private array $lastDiagnostics = [];
+
+    /**
      * 운영과 같은 렌더 파이프라인을 주입받습니다.
      *
      * @param  SeoRendererInterface  $renderer  SEO 렌더러 (`renderFromResolved` 공통 파이프라인)
@@ -30,6 +38,20 @@ class SeoBotPreviewService
     public function __construct(
         private readonly SeoRendererInterface $renderer,
     ) {}
+
+    /**
+     * 마지막 `render()` 에서 계산하지 못한 식의 진단을 돌려줍니다 — 편집기 봇 미리보기의 경고 줄.
+     *
+     * `render()` 의 반환형은 다른 구현체와의 호환을 위해 바꾸지 않고 진단은 이 메서드로 따로 넘긴다.
+     *
+     * @return array<int, array{source: ?string, expression: string, message: string, exception_class: string}> 진단 목록
+     *
+     * @since 7.2.3
+     */
+    public function lastDiagnostics(): array
+    {
+        return $this->lastDiagnostics;
+    }
 
     /**
      * dirty 레이아웃 + 샘플로 봇 HTML 미리보기를 렌더합니다.
@@ -67,7 +89,10 @@ class SeoBotPreviewService
         // keywords/canonical/hreflang/og/twitter/JSON-LD/소유권 확인 메타)만 담긴 미리보기 HTML.
         // 렌더 파이프라인이 분리해 둔 산출물 부분을 SEO 전용 블레이드로 조립하므로, 완성 HTML 을
         // 태그/속성 휴리스틱으로 후처리하지 않는다(body/CSS/시스템 메타는 SEO 산출물 아님).
-        return $this->renderer->renderFromResolved(
+        // 앞 요청의 진단이 남지 않도록 비우고 렌더한 뒤, 이번 렌더의 진단만 꺼내 둔다(7.2.3)
+        ExpressionDiagnostics::instance()->pull();
+
+        $html = $this->renderer->renderFromResolved(
             $layout,
             $routeParams,
             $url,
@@ -84,6 +109,10 @@ class SeoBotPreviewService
             $routeTitle,
             $storedLayoutName,
         );
+
+        $this->lastDiagnostics = ExpressionDiagnostics::instance()->pull();
+
+        return $html;
     }
 
     /**

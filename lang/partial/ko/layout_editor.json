@@ -1313,7 +1313,17 @@
       "bot_preview_mode_code": "코드",
       "bot_preview_mode_render": "렌더",
       "bot_preview_empty": "표시할 내용이 없습니다.",
-      "bot_preview_sample_note": "샘플 데이터와 저장 전 설정을 기준으로 보여줍니다."
+      "bot_preview_sample_note": "샘플 데이터와 저장 전 설정을 기준으로 보여줍니다.",
+      "bot_preview_warnings_title": "계산하지 못한 식 {count}개 — 이 값은 봇 화면에서 비어 나갑니다",
+      "bot_preview_warning_source": {
+        "title": "검색 제목",
+        "description": "검색 설명",
+        "keywords": "키워드",
+        "og": "Open Graph",
+        "twitter": "Twitter 카드",
+        "structured_data": "구조화 데이터",
+        "vars": "변수"
+      }
     }
   },
   "action_recipe": {

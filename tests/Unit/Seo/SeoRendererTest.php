@@ -2790,9 +2790,9 @@ class SeoRendererTest extends TestCase
             ->once()
             ->andReturn($this->buildMetaResult(title: '에어맥스'));
 
-        // ExpressionEvaluator는 실제 인스턴스를 사용하여 {{query.tab ?? 'info'}} 평가 검증
-        // Mock이므로 evaluate 호출을 캡처
-        $this->evaluator->shouldReceive('evaluate')
+        // setState 값은 값 경로(evaluateRaw)로 풀린다 — 식 하나로만 된 값은 원래 형을 지킨다(브라우저 setState 와 같음, 7.2.3).
+        // Mock이므로 evaluateRaw 호출을 캡처
+        $this->evaluator->shouldReceive('evaluateRaw')
             ->with("{{query.tab ?? 'info'}}", Mockery::on(function ($context) {
                 return isset($context['query']['tab']) && $context['query']['tab'] === 'reviews';
             }))

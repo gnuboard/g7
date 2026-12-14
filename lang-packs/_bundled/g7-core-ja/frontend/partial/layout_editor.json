@@ -1285,7 +1285,17 @@
       "bot_preview_mode_code": "コード",
       "bot_preview_mode_render": "レンダリング",
       "bot_preview_empty": "表示するコンテンツがありません。",
-      "bot_preview_sample_note": "サンプルデータと保存前の設定に基づいて表示されます。"
+      "bot_preview_sample_note": "サンプルデータと保存前の設定に基づいて表示されます。",
+      "bot_preview_warnings_title": "評価できなかった式 {count}件 — これらの値はボット画面で空になります",
+      "bot_preview_warning_source": {
+        "title": "検索タイトル",
+        "description": "検索説明",
+        "keywords": "キーワード",
+        "og": "Open Graph",
+        "twitter": "Twitter カード",
+        "structured_data": "構造化データ",
+        "vars": "変数"
+      }
     }
   },
   "action_recipe": {

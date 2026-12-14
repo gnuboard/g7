@@ -50,4 +50,10 @@ return [
 
     // 관리자 화면 브라우저 탭 제목 접미사 — `{화면 제목}` 뒤에 붙는다({site_name} 은 사이트 이름)
     'admin_title_suffix' => ' - {site_name} 관리자',
+
+    // 편집기 봇 미리보기 — 계산하지 못한 식 경고 (7.2.3)
+    'preview' => [
+        'expression_failed' => ':source 의 식 :expression 을 계산하지 못해 봇 화면에서 이 값이 비어 나갑니다.',
+        'expression_failed_unknown' => '식 :expression 을 계산하지 못해 봇 화면에서 이 값이 비어 나갑니다.',
+    ],
 ];
