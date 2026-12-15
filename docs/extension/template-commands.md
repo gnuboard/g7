@@ -68,7 +68,7 @@ php artisan template:install [vendor-template] [--force] [--layout-source=auto|j
 
 **옵션**:
 - `--force`: 이미 설치된 경우에도 `_bundled`/`_pending` 원본으로 활성 디렉토리를 덮어쓰고 재설치 (불완전 설치 복구)
-- `--layout-source`: 레이아웃 설치 소스 (`auto`·`json`, 생략하면 설정 `LAYOUT_INSTALL_SOURCE` 를 따름)
+- `--layout-source`: 레이아웃 설치 소스 (`auto`·`json`, 생략하면 설정 `LAYOUT_INSTALL_SOURCE` 를 따름) — 이 옵션을 주면(값이 auto 여도) 번들 자동 전환(7.2.3, 여유가 모자랄 때 짝 .json 으로 등록)을 하지 않는다
 - `--with-dependencies` (7.1.4): 템플릿이 요구하는 모듈·플러그인(의존의 의존 포함)을 먼저 설치·활성화한다. 이 옵션 없이 의존이 모자라면 무엇이 왜 모자란지와 이 옵션 안내를 출력하고 종료 코드 1. 템플릿 설치가 실패해도 앞서 설치·활성화한 의존 확장은 되돌리지 않고 그 사실을 알린다
 - `--with-language-packs` (7.1.4): 함께 설치할 번들 언어팩 — `none`(기본) · `all` · 쉼표로 나눈 식별자. 후보는 관리자 설치 창과 같다. `all` 은 지금 설치할 수 없는 언어팩을 사유와 함께 건너뛴다. 후보에 없는 식별자를 주면 설치 전에 실패한다. 고른 언어팩이 하나라도 설치에 실패하면 템플릿 설치는 유지한 채 종료 코드 1
 
@@ -192,7 +192,7 @@ php artisan template:update [identifier] [--layout-strategy=overwrite|keep] [--f
 - `--zip`: 외부 ZIP 파일을 소스로 사용 (GitHub·번들 우회, `--source` 와 함께 쓸 수 없음)
 - `--signature` (7.2.0): `--zip` 의 서명 파일(`.sig.json`) 경로. 생략하면 ZIP 옆 `<zip>.sig.json` 을 자동으로 쓴다
 - `--allow-unsigned` (7.2.0): 미서명(또는 이 서버에서 검증할 수 없는) 패키지를 확인 없이 계속. 답할 수 없는 실행은 이 옵션 없이 미서명이면 종료 코드 1, `--force` 는 대신하지 않음. 상세: [패키지 서명](package-signing.md#artisan-명령)
-- `--layout-source`: 레이아웃 설치 소스 (`auto`·`json`, 생략하면 설정 `LAYOUT_INSTALL_SOURCE` 를 따름 — 문제 해결용)
+- `--layout-source`: 레이아웃 설치 소스 (`auto`·`json`, 생략하면 설정 `LAYOUT_INSTALL_SOURCE` 를 따름 — 문제 해결용) — 이 옵션을 주면(값이 auto 여도) 번들 자동 전환(7.2.3, 여유가 모자랄 때 짝 .json 으로 등록)을 하지 않는다
 - `--dry-run` (7.2.0): 업데이트하지 않고 관리자 [업데이트] 창과 같은 판정만 출력 — 화면별 레이아웃 판정(유지·새 판 반영·충돌 등)과 새 판에서 빠져 지워질 선언 항목(운영자 수정 여부 표시). DB·파일은 바꾸지 않는다. `--json` 을 함께 주면 JSON 한 줄(`dry_run: true`)로 출력
 - `--decisions=<파일>` (7.2.0): 화면별 결정 JSON — `{"<화면 키>": "take-theirs|keep-ours"}`. 화면 키는 `--dry-run` 출력의 키 칸(JSON 은 `entries[].key`). `take-theirs` 는 그 화면만 새 판으로 덮고(덮기 직전 운영자 판은 버전 기록에 남음), `keep-ours` 는 운영자 판을 그대로 둔다. 값 상세: [extension-update-system.md 「화면별 결정 값」](extension-update-system.md#keep--조각-단위-3자-병합)
 
@@ -259,7 +259,7 @@ php artisan template:refresh-layout [identifier?] [--layout-strategy=keep|overwr
 - `--dry-run`: 판정만 출력하고 DB 는 바꾸지 않음 — 식별자 필수. 운영자 수정과 겹친 화면이 있어도 종료 코드 0 (`--json` 이면 `has_conflicts` 로 낸다)
 - `--json`: 결과를 JSON 한 줄로 출력
 - `--decisions=<파일>`: 화면별 결정 JSON (`take-theirs`·`keep-ours`, `template:update` 와 같은 형식)
-- `--layout-source`: 레이아웃 설치 소스 (`auto`·`json`)
+- `--layout-source`: 레이아웃 설치 소스 (`auto`·`json`) — 이 옵션을 주면(값이 auto 여도) 번들 자동 전환(7.2.3, 여유가 모자랄 때 짝 .json 으로 등록)을 하지 않는다
 
 **출력**: 갱신한 템플릿마다 판정별 화면 수와 운영자 수정과 겹친 화면 목록. 식별자 없이 전체를 갱신해도 템플릿마다 같은 꼴로 보이며, 실패한 템플릿이 하나라도 있으면 종료 코드 1.
 

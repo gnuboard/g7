@@ -96,6 +96,8 @@ return [
         'settings_css_unscoped' => '設定画面 CSS の :count 件のルールが画面ルート :scope の外にあり、管理画面全体のレスポンシブ規則を上書きする可能性があります — 設定 CSS は画面ルートのクラス内に範囲を狭めてください: :samples',
         'preview_isolation_missing' => 'このテンプレートの CSS（画面 CSS または設定 CSS）が @layer を使っていますが editor-spec.json に previewIsolation.flattenLayers の宣言がないため、レイアウトエディタのプレビューでこのテンプレート CSS が加工されずに管理画面へ読み込まれます',
         'declaration_hint' => '拡張機能が宣言した値の誤りのため、再実行しても変わりません — 拡張機能の開発者に知らせてください',
+        'layout_source_auto_memory' => 'サーバーのメモリに余裕がないため、このバンドル拡張の画面をソース(.g7.html)をコンパイルせずに同梱の .json で登録しました — 画面は同じです',
+        'layout_source_auto_time' => '残りの実行時間が足りないため、このバンドル拡張の画面をソース(.g7.html)をコンパイルせずに同梱の .json で登録しました — 画面は同じです',
     ],
     'dependency_status' => [
         'label' => ':name(:identifier)',

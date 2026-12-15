@@ -549,7 +549,7 @@ return [
         'content_too_large' => 'A content section can be up to :maxKB.',
         'style_too_large' => 'Styles in a content section can be up to :maxKB.',
         'image_pc_required' => 'An image section needs a PC image.',
-        'link_url_unsafe' => 'The link must be a site path starting with / or an http(s) address.',
+        'link_url_unsafe' => 'The link must be a site path starting with / or an http or https address.',
         'bulk' => [
             'ids_required' => 'Select at least one exhibition.',
             'ids_max' => 'You can select up to :max exhibitions at a time.',

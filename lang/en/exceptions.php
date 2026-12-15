@@ -43,6 +43,8 @@ return [
         'invalid_include_markup' => 'Failed to compile include authoring source (.g7.html): :path (error: :error)',
         'circular_include' => 'Circular include detected: :trace',
         'max_include_depth_exceeded' => 'Maximum include depth exceeded (max: :max)',
+        // Memory headroom check right before layout registration — stops with this message instead of a fatal error (7.2.3)
+        'memory_budget_insufficient' => 'Not enough memory to register the :identifier layouts (memory limit :limit, remaining :headroom, estimated need :needed). On the command line, run with a higher limit such as `php -d memory_limit=512M artisan …`, or raise your hosting PHP memory limit (memory_limit) to 512M or more and try again.',
         'include_outside_directory' => 'Include path outside allowed directory: :path (allowed: :allowed_dir)',
         // A broken partial reference in a 7.0 JSON layout no longer blocks installation — the slot is left empty (warning)
         'include_skipped' => 'Could not load partial :partial in JSON layout :file; it was registered as an empty slot (:reason)',

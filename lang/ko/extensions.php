@@ -104,6 +104,9 @@ return [
         'settings_css_unscoped' => '설정 화면 CSS 의 규칙 :count개가 화면 뿌리 :scope 밖에 있어 관리자 화면 전체의 반응형 규칙을 덮을 수 있습니다 — 설정 CSS 는 화면 뿌리 클래스 안으로 범위를 좁힙니다: :samples',
         'preview_isolation_missing' => '이 템플릿 CSS(화면 CSS 또는 설정 CSS)가 @layer 를 쓰는데 editor-spec.json 에 previewIsolation.flattenLayers 선언이 없어, 레이아웃 편집기 미리보기에서 이 템플릿 CSS 가 가공 없이 관리자 화면에 실립니다',
         'declaration_hint' => '확장이 선언한 값이 틀린 것이라 다시 실행해도 바뀌지 않습니다 — 확장 개발자에게 알리세요',
+        // 번들 확장 설치 소스 자동 전환 (7.2.3) — 사유: memory(메모리 여유 부족) | time(실행 시간 여유 부족)
+        'layout_source_auto_memory' => '서버 메모리 여유가 부족해 이 번들 확장의 화면을 소스(.g7.html) 컴파일 없이 함께 들어 있는 .json 으로 등록했습니다 — 화면은 같습니다',
+        'layout_source_auto_time' => '남은 실행 시간이 부족해 이 번들 확장의 화면을 소스(.g7.html) 컴파일 없이 함께 들어 있는 .json 으로 등록했습니다 — 화면은 같습니다',
     ],
 
     // 필수 의존(dependencies) 미충족 사유 — 복구 실패·연쇄 설치 실패·CLI 가 같은 문장을 쓴다 (7.1.4)

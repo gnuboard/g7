@@ -56,7 +56,9 @@ use App\Extension\Helpers\StuckUpdateRecovery;
 use App\Extension\Integrity\ExtensionIntegrityRecorder;
 use App\Extension\Integrity\PackageIntegrityOptions;
 use App\Extension\Integrity\PackageVerification;
+use App\Extension\Layout\BundledLayoutSourceAutoSwitch;
 use App\Extension\Layout\DTO\LayoutSyncEntry;
+use App\Extension\Layout\LayoutCompileScope;
 use App\Extension\Layout\LayoutRowSynchronizer;
 use App\Extension\Layout\LayoutSyncOptions;
 use App\Extension\Layout\LayoutSyncReport;
@@ -825,7 +827,9 @@ class ModuleManager implements ModuleManagerInterface
         // 돈다(공개 #138). 설치 롤백 try 밖에서 발화해, 리스너 예외가 방금 끝난 설치를 되돌리지 않게 한다.
         app(ExtensionIntegrityRecorder::class)->recordInstallSource('module', $moduleName, $integritySource);
 
-        HookManager::doAction('core.modules.after_install', $moduleName, $this->getModuleInfo($moduleName) ?? []);
+        // 번들 자동 전환(7.2.3)이 있었으면 실제로 쓴 설치 소스와 전환 내역을 함께 싣는다 — 활동 로그가 큐로 돌아도 실행 당시 값을 기록한다.
+        // 잠금을 쥔 동안(작업 범위 안)이라 이 작업의 전환 기록이 남아 있다. 전환이 없으면 두 칸이 비어 있다.
+        HookManager::doAction('core.modules.after_install', $moduleName, ($this->getModuleInfo($moduleName) ?? []) + BundledLayoutSourceAutoSwitch::resultFields(self::normalizeLayoutInstallSource(config('template.layout_markup.install_source'))));
 
         // 기존 레코드 위 재설치(--force) — 판·상태가 manifest 값으로 바뀌어 이 확장을 요구하던 활성 의존자가 깨질 수 있다.
         // 막지 않고 깨지는 의존자를 안내로 남긴다(공개 #152 D6)
@@ -4191,6 +4195,13 @@ class ModuleManager implements ModuleManagerInterface
      */
     public function refreshModuleLayouts(string $moduleName, bool|LayoutSyncMode $preserveModified = LayoutSyncMode::Keep, ?string $backupPath = null, ?LayoutSyncReport $report = null): array
     {
+        // 레이아웃 갱신은 작업 잠금을 잡지 않는다 — 갱신 한 번을 작업 범위로 열어 검증·확장점 등록이 컴파일 산출과 설치 소스 판정을
+        // 나눠 쓰게 하고, 번들 자동 전환(7.2.3)이 있었으면 그 기록을 결과에 싣는다(활동 로그·결과 창). 이미 범위 안(업데이트)이면 그대로 간다.
+        if (! LayoutCompileScope::active()) {
+            return LayoutCompileScope::run(fn (): array => $this->refreshModuleLayouts($moduleName, $preserveModified, $backupPath, $report)
+                + BundledLayoutSourceAutoSwitch::resultFields(self::normalizeLayoutInstallSource(config('template.layout_markup.install_source'))));
+        }
+
         // 업데이트 미리보기는 새 판 디렉토리를 읽는다 — 그 동안 마크업 컴파일의 소유 확장을 이 모듈로 고정한다.
         if (LayoutSyncOptions::current()->sourceRoot !== null && $this->compileContextOverride === null) {
             return $this->withLayoutSourceContext($moduleName, fn () => $this->refreshModuleLayouts($moduleName, $preserveModified, $backupPath, $report));
@@ -5655,7 +5666,8 @@ class ModuleManager implements ModuleManagerInterface
                 'integrity' => $integrityVerification->toArray(),
                 'layout_strategy' => $layoutStrategy,
                 // 이번 실행의 레이아웃 설치 소스 — 활동 로그 리스너가 큐로 돌아도 실행 당시 값을 기록하게 결과에 싣는다.
-                'layout_source' => self::normalizeLayoutInstallSource(config('template.layout_markup.install_source')),
+                // 번들 자동 전환(7.2.3)이 있었으면 실제로 쓴 json 과 전환 내역(layout_source_auto)을 싣는다.
+                ...BundledLayoutSourceAutoSwitch::resultFields(self::normalizeLayoutInstallSource(config('template.layout_markup.install_source'))),
                 'layout_sync' => $layoutSync,
                 'settings_sync' => $settingsSync,
                 'layout_warnings' => $layoutWarnings,

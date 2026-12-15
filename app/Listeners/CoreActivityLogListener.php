@@ -1519,7 +1519,7 @@ class CoreActivityLogListener implements HookListenerInterface
         $this->logActivity('module.install', [
             'description_key' => 'activity_log.description.module_install',
             'description_params' => ['module_name' => $moduleName],
-            'properties' => ['identifier' => $moduleName, 'version' => $moduleInfo['version'] ?? null],
+            'properties' => ['identifier' => $moduleName, 'version' => $moduleInfo['version'] ?? null] + $this->layoutSourceAutoProperties($moduleInfo),
         ]);
     }
 
@@ -1598,6 +1598,7 @@ class CoreActivityLogListener implements HookListenerInterface
         $this->logActivity('module.refresh_layouts', [
             'description_key' => 'activity_log.description.module_refresh_layouts',
             'description_params' => ['module_name' => $moduleName],
+            ...$this->layoutSourceAutoPropertiesEntry($result),
         ]);
     }
 
@@ -1617,7 +1618,7 @@ class CoreActivityLogListener implements HookListenerInterface
         $this->logActivity('plugin.install', [
             'description_key' => 'activity_log.description.plugin_install',
             'description_params' => ['plugin_name' => $pluginName],
-            'properties' => ['identifier' => $pluginName, 'version' => $pluginInfo['version'] ?? null],
+            'properties' => ['identifier' => $pluginName, 'version' => $pluginInfo['version'] ?? null] + $this->layoutSourceAutoProperties($pluginInfo),
         ]);
     }
 
@@ -1700,7 +1701,7 @@ class CoreActivityLogListener implements HookListenerInterface
         $this->logActivity('template.install', [
             'description_key' => 'activity_log.description.template_install',
             'description_params' => ['template_name' => $identifier],
-            'properties' => ['identifier' => $identifier, 'version' => $templateInfo['version'] ?? null],
+            'properties' => ['identifier' => $identifier, 'version' => $templateInfo['version'] ?? null] + $this->layoutSourceAutoProperties($templateInfo),
         ]);
     }
 
@@ -1778,6 +1779,7 @@ class CoreActivityLogListener implements HookListenerInterface
         $this->logActivity('template.refresh_layouts', [
             'description_key' => 'activity_log.description.template_refresh_layouts',
             'description_params' => ['template_name' => $identifier],
+            ...$this->layoutSourceAutoPropertiesEntry($result),
         ]);
     }
 
@@ -2164,6 +2166,42 @@ class CoreActivityLogListener implements HookListenerInterface
     }
 
     /**
+     * 번들 확장 설치 소스 자동 전환(7.2.3)이 있었으면 그 사실을 활동 로그 properties 로 만듭니다.
+     *
+     * 설치(훅 `$info`)·레이아웃 갱신(훅 `$result`)·업데이트(훅 `$result`)가 같은 규칙을 쓴다. 전환이 없으면 빈 배열이다 —
+     * 평소 기록의 모양은 그대로 둔다.
+     *
+     * @param  array<string, mixed>  $result  훅 인자 (`layout_source`·`layout_source_auto`)
+     * @return array{layout_source?: string, layout_source_auto?: list<array{path: string, reason: string}>} 전환 기록 (최대 20 디렉터리)
+     */
+    private function layoutSourceAutoProperties(array $result): array
+    {
+        $auto = $result['layout_source_auto'] ?? null;
+
+        if (! is_array($auto) || $auto === []) {
+            return [];
+        }
+
+        return [
+            'layout_source' => is_string($result['layout_source'] ?? null) ? $result['layout_source'] : 'json',
+            'layout_source_auto' => array_slice($auto, 0, 20),
+        ];
+    }
+
+    /**
+     * {@see layoutSourceAutoProperties()} 를 `logActivity()` 옵션 조각으로 돌려줍니다 — 전환이 없으면 `properties` 칸을 싣지 않습니다.
+     *
+     * @param  array<string, mixed>  $result  훅 인자
+     * @return array{properties?: array<string, mixed>} 옵션 조각
+     */
+    private function layoutSourceAutoPropertiesEntry(array $result): array
+    {
+        $properties = $this->layoutSourceAutoProperties($result);
+
+        return $properties === [] ? [] : ['properties' => $properties];
+    }
+
+    /**
      * 확장 업데이트 결과의 레이아웃 처리 요약을 활동 로그 properties 로 만듭니다.
      *
      * 카운트만 싣고 행 목록은 `changes` 로 보낸다. 겹친 조각 이름은 `layout_sync_conflicts` 에 최대 50건.
@@ -2186,10 +2224,15 @@ class CoreActivityLogListener implements HookListenerInterface
             }
         }
 
+        // 번들 자동 전환(7.2.3) — 여유가 모자라 컴파일 없이 짝 .json 으로 등록한 디렉터리·사유. 없으면 칸을 싣지 않는다(종전 모양 유지).
+        $autoSwitch = array_intersect_key($this->layoutSourceAutoProperties($result), ['layout_source_auto' => true]);
+
         return [
             'layout_strategy' => $result['layout_strategy'] ?? ($sync['strategy'] ?? null),
             // 관리자 창 '고급 설정'·CLI --layout-source 로 고른 설치 소스(auto|json) — 매니저가 실행 당시 값을 결과에 싣는다.
+            // 자동 전환이 있었으면 실제로 쓴 json 이다.
             'layout_source' => $result['layout_source'] ?? null,
+            ...$autoSwitch,
             'layout_sync' => array_intersect_key($sync, array_flip([
                 'applied_count', 'conflict_count', 'kept_no_base_count', 'kept_removed_count',
                 'kept_deleted_by_operator_count', 'kept_name_collision_count', 'kept_invalid_count', 'modified_count',

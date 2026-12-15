@@ -27,6 +27,7 @@ return [
         'invalid_include_json' => 'includeファイルのJSON形式が正しくありません: :path (エラー: :error)',
         'circular_include' => 'include循環参照が検出されました: :trace',
         'max_include_depth_exceeded' => 'include最大深度を超過しました (最大: :max段階)',
+        'memory_budget_insufficient' => ':identifier のレイアウトを登録するメモリが不足しています (メモリ上限 :limit、残りメモリ :headroom、必要見込み :needed)。コマンドラインでは `php -d memory_limit=512M artisan …` のように上限を上げて実行するか、ホスティングの PHP メモリ上限(memory_limit)を 512M 以上に上げてから再度お試しください。',
         'include_outside_directory' => 'includeパスが許可されたディレクトリ外です: :path (許可: :allowed_dir)',
         'invalid_include_markup' => 'includeのソース(.g7.html)のコンパイルに失敗しました: :path (エラー: :error)',
         'include_skipped' => 'JSON レイアウト :file のフラグメント :partial を読み込めなかったため、空のまま登録しました (:reason)',

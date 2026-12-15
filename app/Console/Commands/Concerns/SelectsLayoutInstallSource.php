@@ -47,7 +47,11 @@ trait SelectsLayoutInstallSource
             return false;
         }
 
-        config(['template.layout_markup.install_source' => $normalized]);
+        // 명시한 값이 이긴다 — 번들 자동 전환(7.2.3)이 이 명령의 선택을 바꾸지 않는다.
+        config([
+            'template.layout_markup.install_source' => $normalized,
+            'template.layout_markup.install_source_explicit' => true,
+        ]);
 
         if ($normalized === 'json') {
             $this->warn(__('templates.layout_install_source.json_notice'));
