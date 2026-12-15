@@ -46,6 +46,8 @@ return [
         'include_outside_directory' => 'include 경로가 허용된 디렉토리 외부입니다: :path (허용: :allowed_dir)',
         // 7.0 JSON 레이아웃의 깨진 조각 참조는 설치를 막지 않고 빈 자리로 등록한다 (경고)
         'include_skipped' => 'JSON 레이아웃 :file 에서 조각 :partial 불러오기에 실패해 빈 자리로 등록했습니다 (:reason)',
+        // 레이아웃 등록 직전 메모리 여유 점검 — 한도를 올리지 못했고 남은 메모리가 컴파일 예상치보다 작으면 치명 종료 대신 이 문구로 멈춘다 (7.2.3)
+        'memory_budget_insufficient' => ':identifier 레이아웃을 등록할 메모리가 부족합니다 (메모리 한도 :limit, 남은 메모리 :headroom, 필요 추정 :needed). 명령줄에서는 `php -d memory_limit=512M artisan …` 처럼 한도를 올려 실행하거나, 호스팅의 PHP 메모리 한도(memory_limit)를 512M 이상으로 올린 뒤 다시 시도하세요.',
     ],
 
     // 레이아웃 버전 관련 예외

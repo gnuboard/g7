@@ -118,5 +118,10 @@ return [
         // 옵션을 생략하면 이 값을 따른다. 관리자 설치·업데이트·레이아웃 갱신 창은 요청마다 '고급 설정' 선택값
         // (기본 auto)을 보내 그 요청 동안만 오버라이드한다.
         'install_source' => env('LAYOUT_INSTALL_SOURCE', 'auto'),
+
+        // 운영자가 설치 소스를 **명시했는지** — `.env` 에 `LAYOUT_INSTALL_SOURCE` 를 적었거나(값과 무관) CLI 에 `--layout-source` 를
+        // 줬으면 참. 명시했으면 번들 확장 자동 전환(여유가 모자랄 때 짝 `.json` 으로 등록, 7.2.3)을 하지 않는다 — 명시가 이긴다.
+        // 관리자 창의 「고급 설정」은 기본값 `auto` 를 늘 보내므로 명시로 보지 않는다(`json` 을 고르면 이미 `json` 이다).
+        'install_source_explicit' => env('LAYOUT_INSTALL_SOURCE') !== null,
     ],
 ];

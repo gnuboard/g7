@@ -4,11 +4,17 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
-## [1.2.2] - 2026-12-11
+## [1.2.3] - 2026-12-14
 
 ### Added
 
 - 레이아웃 편집기 검색 봇 미리보기의 「계산하지 못한 식」 경고 문구(`seo.preview.expression_failed`·`expression_failed_unknown`, `layout_editor.page_settings.seo.bot_preview_warnings_title`·`bot_preview_warning_source.*`)의 일본어 번역을 추가했습니다.
+- 레이아웃 등록 전 메모리가 모자라 멈출 때의 안내(`exceptions.layout.memory_budget_insufficient`)와, 여유가 모자라 번들 확장 화면을 짝 .json 으로 등록했을 때의 안내(`extensions.warnings.layout_source_auto_memory`·`layout_source_auto_time`)의 일본어 번역을 추가했습니다.
+
+## [1.2.2] - 2026-12-11
+
+### Added
+
 - Composer 설치가 실패해 번들 vendor 로 넘어갔을 때의 안내 문구(`settings.core_update.vendor_fallback_to_bundle`·`extensions.warnings.composer_bundle_fallback`)의 일본어 번역을 추가했습니다.
 - https 주소만 받는 입력에 http 주소를 넣었을 때의 안내(`validation.outbound_url.scheme_not_allowed`) 일본어 번역을 추가했습니다.
 - 서버가 대신 보내는 요청의 리다이렉트 재검증 차단 문구(`validation.outbound_url.redirect_not_allowed`·`schedule.url_redirect_not_public`·`language_packs.errors.download_redirect_not_public`·`extension_integrity.errors.signature_redirect_not_public`)의 일본어 번역을 추가했습니다.

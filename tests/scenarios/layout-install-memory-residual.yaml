@@ -1,0 +1,55 @@
+feature: 공유호스팅 설치 경로 메모리 잔여 — 레이아웃 등록의 한도 확보·보유 축소·번들 설치 소스 자동 전환·변환 경량화 (7.2.3)
+
+description: |
+  7.2.2 가 캐시 굽기에만 둔 메모리 한도 확보를 그보다 무거운 레이아웃 등록 경로(CLI·관리자 화면·웹 인스톨러 공통 진입점)에도
+  둔다. 검증 결과의 두 벌 보유·조각 컴파일 캐시의 무기한 보유·같은 파일 반복 컴파일을 작업 범위 기억으로 걷어 내고,
+  번들 확장은 여유가 모자랄 때 짝 .json 으로 등록한다(명시값·비번들은 전환하지 않음). 설치 경로 컴파일은 버려지는 lint 를
+  돌리지 않되, lint 를 쓰는 소비자의 경고 출력은 글자 그대로 같다.
+
+# axis 의미: 케이스 하나가 한 가드(또는 한 판정)를 잠근다. 가드끼리 조합이 성립하지 않는 배타 케이스라 case 축 하나로 둔다.
+axes:
+  case:
+    # A — 한도 확보
+    - budget_raised_on_cli_refresh
+    - budget_raised_on_web_refresh
+    - budget_raised_on_installer_inprocess
+    - budget_blocked_and_short_stops_with_clear_error
+    - budget_blocked_with_headroom_proceeds_with_warning
+    - budget_runtime_fragment_read_leaves_limit_alone
+    # B — 보유 축소
+    - validation_retention_within_target
+    - compile_memo_released_after_validation
+    - registration_result_unchanged
+    - strip_shares_unmarked_subtrees
+    - fragment_read_cache_capped
+    # C — 번들 자동 전환
+    - bundled_short_switches_to_json
+    - non_bundled_never_switches
+    - modified_bundled_copy_never_switches
+    - explicit_cli_source_wins
+    - explicit_env_source_wins
+    - switch_recorded_in_result_and_activity_log
+    - no_shortage_keeps_compile
+    # D — 변환 경량화
+    - template_install_compiles_each_file_once
+    - partial_listing_and_include_share_one_compile
+    - changed_file_between_validate_and_register_recompiles
+    - install_compile_skips_lint_same_json
+    - bundled_lint_output_unchanged
+
+effects:
+  - layout_registration_raises_memory_limit_before_compiling
+  - insufficient_memory_stops_before_fatal
+  - layout_validation_holds_one_copy
+  - compile_results_released_per_operation
+  - bundled_layouts_fall_back_to_json_when_short
+  - operator_choice_and_third_party_never_switched
+  - each_layout_file_compiled_once_per_operation
+  - lint_consumers_see_identical_warnings
+
+test_files:
+  - tests/Feature/Extension/LayoutInstallMemoryBudgetTest.php
+  - tests/Feature/Extension/LayoutValidationRetentionTest.php
+  - tests/Feature/Extension/BundledLayoutSourceAutoSwitchTest.php
+  - tests/Feature/Extension/TemplateInstallSingleCompileTest.php
+  - tests/Feature/Layout/BundledLintOutputParityTest.php

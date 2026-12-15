@@ -19,6 +19,14 @@ use App\Extension\Traits\CollectsFragmentSources;
 final class FragmentReadCache
 {
     /**
+     * 기억할 컴파일 결과 수 상한 — 형제 기억(조각 소스 목록 32·언어팩 seed 64)과 같은 규율로 오래된 것부터 놓는다.
+     *
+     * 종전에는 상한이 없어 확장 작업이 끝난 뒤에도 그 작업이 읽은 조각 JSON 전부를 프로세스 내내 쥐었다. 작업이 끝나면
+     * {@see LayoutCompileScope} 가 {@see flushCompiled()} 로 비운다.
+     */
+    public const MAX_COMPILED = 64;
+
+    /**
      * 컴파일에 성공한 조각 JSON (키 → JSON).
      *
      * @var array<string, array<string, mixed>>
@@ -77,7 +85,31 @@ final class FragmentReadCache
      */
     public static function rememberCompiled(string $key, array $json): array
     {
+        if (! isset(self::$compiled[$key]) && count(self::$compiled) >= self::MAX_COMPILED) {
+            array_shift(self::$compiled);
+        }
+
         return self::$compiled[$key] = $json;
+    }
+
+    /**
+     * 기억한 컴파일 결과만 비웁니다 — 실패 원인·안내 기록은 남긴다(같은 실패를 같은 프로세스에 다시 알리지 않는다).
+     *
+     * @return void 반환값 없음
+     */
+    public static function flushCompiled(): void
+    {
+        self::$compiled = [];
+    }
+
+    /**
+     * 기억 중인 컴파일 결과 수 (관측용).
+     *
+     * @return int 개수
+     */
+    public static function compiledCount(): int
+    {
+        return count(self::$compiled);
     }
 
     /**

@@ -23,6 +23,10 @@ final class LayoutPartialOrigin
     /**
      * 값 안의 표식을 재귀로 모두 지웁니다.
      *
+     * 표식이 없는 서브트리는 **복사하지 않고 원래 배열을 그대로 공유한다**. 종전에는 모든 배열 노드에 쓰기를 해서
+     * (`unset`·자식 재대입) 트리 전체가 한 벌 더 만들어졌고, 설치 검증 결과가 표식 판(`original`)과 걷어낸 판(`data`)을
+     * 함께 들고 있어 번들 관리자 템플릿 하나에 약 13MB 가 더 쌓였다(7.2.3 실측). 반환값은 종전과 같다(`===`).
+     *
      * @param  mixed  $value  레이아웃 값
      * @return mixed 표식이 없는 값
      */
@@ -32,15 +36,38 @@ final class LayoutPartialOrigin
             return $value;
         }
 
-        unset($value[self::KEY]);
+        return self::stripChanged($value) ?? $value;
+    }
+
+    /**
+     * 표식을 지운 배열을 돌려주되, 지울 것이 없으면 null 을 돌려줍니다 (호출자가 원래 배열을 그대로 쓴다).
+     *
+     * @param  array<mixed>  $value  레이아웃 배열
+     * @return array<mixed>|null 바뀐 배열, 바뀐 것이 없으면 null
+     */
+    private static function stripChanged(array $value): ?array
+    {
+        $changed = null;
+
+        if (array_key_exists(self::KEY, $value)) {
+            $changed = $value;
+            unset($changed[self::KEY]);
+        }
 
         foreach ($value as $key => $child) {
-            if (is_array($child)) {
-                $value[$key] = self::strip($child);
+            if (! is_array($child)) {
+                continue;
+            }
+
+            $stripped = self::stripChanged($child);
+
+            if ($stripped !== null) {
+                $changed ??= $value;
+                $changed[$key] = $stripped;
             }
         }
 
-        return $value;
+        return $changed;
     }
 
     /**

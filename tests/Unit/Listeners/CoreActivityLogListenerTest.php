@@ -182,7 +182,9 @@ class CoreActivityLogListenerTest extends TestCase
         // 템플릿 환경설정 저장·기본값 되돌리기(core.template_settings.after_save·after_reset) +2 → 93.
         // 회원 추가 항목 값 변경(core.user.fields.after_update) +1 → 94.
         // 확장 신뢰 키 등록·삭제(core.extension_trust_keys.after_create·after_delete) +2 → 96.
-        $this->assertCount(96, $hooks);
+        // 방문자 통계 검색어 삭제(core.analytics.labels_deleted, 7.2.2) +1 → 97 — 구독은 그때 들어갔고 이 수만 늦었다.
+        $this->assertCount(97, $hooks);
+        $this->assertSame(['method' => 'handleAnalyticsHook', 'priority' => 20, 'sync' => true], $hooks['core.analytics.labels_deleted'] ?? null);
         foreach ([
             'core.extension_trust_keys.after_create' => 'handleExtensionTrustKeyAfterCreate',
             'core.extension_trust_keys.after_delete' => 'handleExtensionTrustKeyAfterDelete',

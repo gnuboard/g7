@@ -104,6 +104,9 @@ return [
         'settings_css_unscoped' => ':count rule in the settings screen CSS falls outside the screen root :scope and can override responsive rules across the whole admin screen — narrow the settings CSS to the screen root class: :samples|:count rules in the settings screen CSS fall outside the screen root :scope and can override responsive rules across the whole admin screen — narrow the settings CSS to the screen root class: :samples',
         'preview_isolation_missing' => 'This template CSS (its screen CSS or settings CSS) uses @layer but editor-spec.json declares no previewIsolation.flattenLayers, so this template CSS is injected into the admin screen unprocessed in the layout editor preview',
         'declaration_hint' => 'This is a mistake in the extension\'s own declaration, so running the task again will not change it — let the extension developer know',
+        // Bundled extension layout source auto switch (7.2.3) — reason: memory | time
+        'layout_source_auto_memory' => 'Server memory was short, so the screens of this bundled extension were registered from their bundled .json without compiling the source (.g7.html) — the screens are the same',
+        'layout_source_auto_time' => 'Remaining execution time was short, so the screens of this bundled extension were registered from their bundled .json without compiling the source (.g7.html) — the screens are the same',
     ],
 
     // Unmet required dependency (dependencies) reasons — shared by recovery failure, cascade install failure and CLI (7.1.4)

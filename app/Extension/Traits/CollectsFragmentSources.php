@@ -5,7 +5,10 @@ namespace App\Extension\Traits;
 use App\Extension\ExtensionManager;
 use App\Extension\Helpers\LayoutFragmentSourceHelper;
 use App\Extension\Layout\BackupLayoutReader;
+use App\Extension\Layout\BundledLayoutSourceAutoSwitch;
 use App\Extension\Layout\FragmentReadCache;
+use App\Extension\Layout\LayoutCompileScope;
+use App\Support\LayoutCompileBudget;
 use App\Support\LayoutMarkup\CompileError;
 use App\Support\LayoutMarkup\EmptyMap;
 use App\Support\LayoutMarkup\LayoutMarkupCompiler;
@@ -178,6 +181,36 @@ trait CollectsFragmentSources
      * @return array<int, array{path: string, data: array<string, mixed>, key: string}> 읽기에 성공한 정의만
      */
     protected function loadFragmentDefinitions(string $extensionsPath, array $jsonFiles, array $logContext = [], ?string $templateId = null): array
+    {
+        // 확장 작업(설치·업데이트·활성화·레이아웃 갱신) 안에서 부르면 등록 경로다 — 본 레이아웃 검증과 같이 설치 소스를 정하고
+        // 메모리 한도를 확보한다. 범위 밖(요청마다 자기 확장점 정의를 읽는 런타임 리스너)은 한도를 건드리지 않는다.
+        if (! LayoutCompileScope::active()) {
+            return $this->readFragmentDefinitions($extensionsPath, $jsonFiles, $logContext, $templateId);
+        }
+
+        return LayoutCompileScope::run(function () use ($extensionsPath, $jsonFiles, $logContext, $templateId): array {
+            $decision = BundledLayoutSourceAutoSwitch::settle($extensionsPath);
+            $identifier = (string) ($logContext['module'] ?? $logContext['plugin'] ?? $logContext['source'] ?? $logContext['template'] ?? basename(dirname($extensionsPath)));
+
+            LayoutCompileScope::once('budget', $extensionsPath, static fn () => LayoutCompileBudget::ensure($extensionsPath, $decision['source'], $identifier));
+
+            return BundledLayoutSourceAutoSwitch::apply(
+                $decision,
+                fn (): array => $this->readFragmentDefinitions($extensionsPath, $jsonFiles, $logContext, $templateId)
+            );
+        });
+    }
+
+    /**
+     * {@see loadFragmentDefinitions()} 의 본문 — 소스를 고르고 읽는다.
+     *
+     * @param  string  $extensionsPath  확장 fragment 디렉토리 경로
+     * @param  array<int, string>  $jsonFiles  이미 알고 있는 `.json` 경로
+     * @param  array<string, mixed>  $logContext  실패 로그에 덧붙일 문맥
+     * @param  string|null  $templateId  쓰지 않는다
+     * @return array<int, array{path: string, data: array<string, mixed>, key: string}> 읽기에 성공한 정의만
+     */
+    private function readFragmentDefinitions(string $extensionsPath, array $jsonFiles, array $logContext, ?string $templateId): array
     {
         $definitions = [];
 
@@ -388,12 +421,13 @@ trait CollectsFragmentSources
             ? ($this->compileContextOverride['extension'] ?? null)
             : null;
 
-        $result = (new LayoutMarkupCompiler)->compile(
+        // 정의 읽기는 산출 JSON 만 쓴다 — lint 경고는 버리므로 돌리지 않는다(강검증은 그대로).
+        $json = (new LayoutMarkupCompiler)->compileWithoutLint(
             File::get($markupFile),
             $markupFile,
             (new MarkupCompileContextResolver)->installContextFor($markupFile, $identifierOverride),
         );
 
-        return FragmentReadCache::rememberCompiled($cacheKey, $result->json);
+        return FragmentReadCache::rememberCompiled($cacheKey, $json);
     }
 }

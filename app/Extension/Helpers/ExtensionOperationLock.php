@@ -5,6 +5,7 @@ namespace App\Extension\Helpers;
 use App\CoreUpdate\BundledChildMarker;
 use App\Exceptions\ExtensionOperationInProgressException;
 use App\Exceptions\ExtensionOperationLockUnavailableException;
+use App\Extension\Layout\LayoutCompileScope;
 use App\Support\ConfigCacheHelper;
 use App\Support\ExecutionEnvironment;
 use App\Support\FatalSafeLockRegistry;
@@ -98,6 +99,11 @@ final class ExtensionOperationLock
     private bool $defersCacheRebuilds = false;
 
     /**
+     * 이 핸들이 레이아웃 컴파일 기억 범위를 열었는지 — 해제 때 한 번만 닫는다.
+     */
+    private bool $opensCompileScope = false;
+
+    /**
      * 잡은 잠금을 들고 있는 핸들을 만듭니다 — 이 객체가 사라질 때 잠금이 풀립니다(합류 핸들은 깊이만 줄인다).
      *
      * @param  string|null  $key  잡은 잠금 키 (해제 뒤 null)
@@ -115,6 +121,12 @@ final class ExtensionOperationLock
             ConfigCacheHelper::beginDeferral();
             RouteCacheHelper::beginDeferral();
             $this->defersCacheRebuilds = true;
+
+            // 같은 작업이 같은 레이아웃 파일을 여러 번 컴파일하지 않게 작업 동안만 산출을 기억한다 — 검증과 등록, 레이아웃 목록 스캔과
+            // 조각 해석이 산출을 나눠 쓰고, 잠금을 풀 때 전부 놓는다({@see LayoutCompileScope}). 코어 업데이트는 번들 확장 여럿을 한 잠금
+            // 안에서 갱신하므로 열지 않는다 — 기억이 확장 수만큼 쌓인다. 그 안의 검증은 호출마다 자기 범위를 연다.
+            LayoutCompileScope::enter();
+            $this->opensCompileScope = true;
         }
     }
 
@@ -380,6 +392,9 @@ final class ExtensionOperationLock
         $key = $this->key;
         $this->key = null;
 
+        // 컴파일 기억부터 놓는다 — 굽기(일회용 앱 부팅)가 쓸 메모리를 먼저 돌려준다.
+        $this->closeCompileScope();
+
         // 모아 둔 캐시 재생성은 잠금을 풀기 **전에** 굽는다 — 잠금 보호 안에서 끝나야 다음 작업이 반쯤 바뀐 상태를 굽지 않는다.
         $this->flushDeferredCacheRebuilds();
 
@@ -600,6 +615,21 @@ final class ExtensionOperationLock
     {
         // 남아도 해롭지 않다 — 다음 잠금이 덮어쓰고, 회수는 소유자가 일치할 때만 푼다.
         @unlink(self::heartbeatPath($key));
+    }
+
+    /**
+     * 이 핸들이 연 레이아웃 컴파일 기억 범위를 닫습니다. 여러 번 불러도 한 번만 닫습니다.
+     *
+     * @return void 반환값 없음
+     */
+    private function closeCompileScope(): void
+    {
+        if (! $this->opensCompileScope) {
+            return;
+        }
+        $this->opensCompileScope = false;
+
+        LayoutCompileScope::leave();
     }
 
     /**

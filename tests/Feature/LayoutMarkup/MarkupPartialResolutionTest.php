@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\LayoutMarkup;
 
+use App\Extension\Layout\LayoutCompileScope;
 use App\Extension\Traits\ValidatesLayoutFiles;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
@@ -464,6 +465,10 @@ class MarkupPartialResolutionTest extends TestCase
      * 관측한다 — 키가 `경로|mtime|크기` 이므로, 셋이 같으면 이전 산출을 돌려주고 하나라도 다르면
      * 다시 굽는다. 캐시 조회를 지우면 첫 축이, 키에서 mtime·크기를 빼면 둘째 축이 red 다.
      *
+     * 7.2.3 — 캐시의 수명이 「프로세스」에서 「작업 한 번」({@see LayoutCompileScope})으로 바뀌었다. 종전 정적 캐시는
+     * 작업이 끝나도 모든 조각 산출을 상한 없이 쥐었다(번들 관리자 템플릿 검증 1회 뒤 약 16MB 잔류 — 결함 (다)). 키 계약은
+     * 그대로이므로 같은 작업 범위 안의 두 검증으로 관측한다 — 범위 밖의 별개 검증은 의도대로 다시 컴파일한다.
+     *
      * @scenario compile_unit=install,source_health=valid
      *
      * @effects partial_compile_result_is_cached_per_request_and_invalidated_by_file_change
@@ -478,24 +483,36 @@ class MarkupPartialResolutionTest extends TestCase
         $path = $this->layouts.'/partials/frag.g7.html';
         $stamp = filemtime($path);
 
-        $this->assertSame('cached-v1', $this->inlinedText($this->harness->run($this->layouts)),
-            '첫 컴파일 결과가 인라인되지 않았다');
+        LayoutCompileScope::run(function () use ($path, $stamp): void {
+            $this->assertSame('cached-v1', $this->inlinedText($this->harness->run($this->layouts)),
+                '첫 컴파일 결과가 인라인되지 않았다');
 
-        // ⓐ 경로·mtime·크기가 모두 같으면 캐시가 이긴다 — 같은 길이로 내용만 바꾸고 시각을 되돌린다.
-        $this->writePartialMarkup('frag', 'cached-v2');
-        touch($path, $stamp);
+            // ⓐ 경로·mtime·크기가 모두 같으면 캐시가 이긴다 — 같은 길이로 내용만 바꾸고 시각을 되돌린다.
+            $this->writePartialMarkup('frag', 'cached-v2');
+            touch($path, $stamp);
+            clearstatcache(true, $path);
+
+            $this->assertSame('cached-v1', $this->inlinedText($this->harness->run($this->layouts)),
+                '캐시 키가 같은데 다시 컴파일했다 — 요청 단위 캐시가 동작하지 않으면 조각 하나가 '
+                .'부모 수만큼 반복 컴파일된다');
+
+            // ⓑ 크기가 달라지면 무효화된다 — 캐시가 낡은 산출을 붙들지 않는다.
+            $this->writePartialMarkup('frag', 'cached-v3-longer');
+            clearstatcache(true, $path);
+
+            $this->assertSame('cached-v3-longer', $this->inlinedText($this->harness->run($this->layouts)),
+                '파일이 바뀌었는데 캐시가 낡은 산출을 돌려줬다');
+        });
+
+        // ⓒ 작업이 끝나면 캐시를 놓는다 — 같은 키여도 다음 작업은 다시 컴파일한다(산출을 프로세스 내내 쥐지 않는다).
+        clearstatcache(true, $path);
+        $stampV3 = filemtime($path);
+        $this->writePartialMarkup('frag', 'cached-v4-longer');
+        touch($path, $stampV3);
         clearstatcache(true, $path);
 
-        $this->assertSame('cached-v1', $this->inlinedText($this->harness->run($this->layouts)),
-            '캐시 키가 같은데 다시 컴파일했다 — 요청 단위 캐시가 동작하지 않으면 조각 하나가 '
-            .'부모 수만큼 반복 컴파일된다');
-
-        // ⓑ 크기가 달라지면 무효화된다 — 캐시가 낡은 산출을 붙들지 않는다.
-        $this->writePartialMarkup('frag', 'cached-v3-longer');
-        clearstatcache(true, $path);
-
-        $this->assertSame('cached-v3-longer', $this->inlinedText($this->harness->run($this->layouts)),
-            '파일이 바뀌었는데 캐시가 낡은 산출을 돌려줬다');
+        $this->assertSame('cached-v4-longer', $this->inlinedText($this->harness->run($this->layouts)),
+            '작업이 끝났는데 조각 산출을 쥐고 있다 — 다음 작업이 낡은 산출을 받았다');
     }
 
     /**
