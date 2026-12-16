@@ -1,0 +1,14 @@
+feature: GDPR — 차단된 임베드 자리의 다크 색이 사이트의 다크 상태를 따름
+
+description: |
+  쿠키에 동의하기 전에 막힌 영상·지도 자리는 코어가 `<html>` 에 다는 중립 표식(data-g7-color-scheme)으로만 다크 색을 칠한다.
+  컴퓨터의 다크 설정(prefers-color-scheme)을 직접 보면 라이트로 보는 사이트에서 그 자리만 어둡게 보인다 (공개 #166 전수조사).
+
+axes:
+  case: [site_color_scheme]
+
+effects:
+  - blocked_embed_follows_site_color_scheme
+
+test_files:
+  - plugins/_bundled/sirsoft-gdpr/resources/js/__tests__/blockedEmbedColorScheme.test.ts

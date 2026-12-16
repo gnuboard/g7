@@ -1032,6 +1032,9 @@ class CoreUpdateCommand extends Command
             // 전면 500 차단 (7.0.9→7.0.10 실사례)
             app(CoreUpdateService::class)->normalizeRuntimeOwnershipAfterRootRun();
 
+            // 기본 템플릿을 복사해 만든 템플릿은 코어가 바뀌면 빠진 자리가 생길 수 있다 — 점검 명령을 권한다 (공개 #166)
+            $this->line(__('template_compat.console.update_hint'));
+
             // 번들 확장 일괄 업데이트가 하나라도 실패하면 종료 코드 1 (후처리는 위에서 모두 끝냈다).
             return $this->bundledUpdateExitCode($promptResult, $toVersion);
 

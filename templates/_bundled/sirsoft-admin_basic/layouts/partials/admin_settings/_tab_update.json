@@ -1642,6 +1642,101 @@
                             ]
                         },
                         {
+                            "comment": "템플릿 점검 안내 — 기본 템플릿을 복사해 만든 템플릿은 코어가 바뀌면 빠진 자리가 생긴다(공개 #166). 완료·일부 실패 완료 모두 보인다.",
+                            "id": "core_update_template_compat_hint",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{_computed.coreUpdateRun?.status === 'completed'}}",
+                            "props": {
+                                "className": "flex flex-col gap-2.5 p-3 rounded-md border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 text-sm text-blue-900 dark:text-blue-100"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "flex gap-3"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "shield-halved",
+                                                "className": "flex-shrink-0 mt-0.5",
+                                                "aria-hidden": "true"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "min-w-0 space-y-0.5"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "P",
+                                                    "props": {
+                                                        "className": "font-medium"
+                                                    },
+                                                    "text": "$t:admin.templates.compat.update_hint_title"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "P",
+                                                    "text": "$t:admin.templates.compat.update_hint_core"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "props": {
+                                                        "className": "flex flex-wrap gap-x-1.5 text-xs"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "text": "$t:admin.templates.compat.update_hint_command"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Code",
+                                                            "props": {
+                                                                "className": "font-mono break-all select-all"
+                                                            },
+                                                            "text": "php artisan template:check-compat"
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "id": "core_update_template_compat_link",
+                                    "type": "basic",
+                                    "name": "A",
+                                    "responsive": {
+                                        "640-": {
+                                            "classMerge": "w-auto self-start ml-7"
+                                        }
+                                    },
+                                    "actions": [
+                                        {
+                                            "type": "click",
+                                            "handler": "navigate"
+                                        }
+                                    ],
+                                    "props": {
+                                        "href": "/admin/templates",
+                                        "className": "btn btn-secondary w-full flex items-center justify-center whitespace-nowrap"
+                                    },
+                                    "text": "$t:admin.templates.compat.go_templates"
+                                }
+                            ]
+                        },
+                        {
                             "comment": "실패한 번들 항목 — 종류·식별자·사유·다시 시도 명령(고정폭, 한 번에 골라 복사하기 쉽게). 번들 단계가 끝난 뒤라면 완료·실패 모두 보인다.",
                             "id": "core_update_bundled_failures",
                             "type": "basic",

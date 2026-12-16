@@ -184,9 +184,10 @@ class PostService
     }
 
     /**
-     * 사용자 목록 검색 필터에 비밀글 본문 매칭을 볼 수 있는 사람을 싣습니다.
+     * 사용자 목록 검색 필터에 비밀글·블라인드 글 본문 매칭을 볼 수 있는 사람을 싣습니다.
      *
      * 남의 비밀글은 제목으로만 걸리고 본문까지는 내 비밀글만 걸린다 — 게시판 전체 범위의 비밀글 열람·관리 권한자는 지금처럼.
+     * 블라인드 글도 같다 — 본문까지는 내 글과 게시판 관리자만.
      * 관리자 목록·검색어 없는 목록은 그대로 둔다. 목록과 총 건수가 같은 조건을 써야 페이지 수가 맞는다.
      *
      * @param  array<string, mixed>  $filters  필터
@@ -203,6 +204,7 @@ class PostService
         $filters['secret_content_viewer'] = [
             'user_id' => Auth::id(),
             'board_wide' => app(PostContentGate::class)->canSearchAllSecretBodies($slug),
+            'blinded_wide' => app(PostContentGate::class)->canSearchAllBlindedBodies($slug),
         ];
 
         return $filters;

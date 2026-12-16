@@ -3509,8 +3509,8 @@ export class TemplateApp {
             return;
         }
 
-        // 다크 모드 감지
-        const isDark = document.documentElement.classList.contains('dark');
+        // 다크 모드 감지 — 템플릿이 선언한 방식(클래스·시스템 설정)을 따르는 중립 표식으로 본다 (engine-v1.101.0)
+        const isDark = getColorSchemeSignal().get() === 'dark';
 
         // 스타일별 CSS 생성
         let bgCss: string;
@@ -3646,7 +3646,7 @@ export class TemplateApp {
         // 기존 스켈레톤 오버레이 제거
         this.hideSkeletonOverlay();
 
-        const isDark = document.documentElement.classList.contains('dark');
+        const isDark = getColorSchemeSignal().get() === 'dark';
         const bgColor = isDark ? 'rgb(17,24,39)' : 'rgb(249,250,251)';
 
         // Step 1: 런타임 CSS 규칙으로 즉시 이전 컨텐츠 가림 (동기, 즉시 반영 — <style> 요소 없이, 공개 #163)
@@ -3945,7 +3945,7 @@ export class TemplateApp {
         // 막혀 스피너가 보이지 않는다(공개 #163). 색은 종전대로 CSS 변수 --g7-overlay-bg·--g7-spinner-color 로 바꾼다.
         // 배경 기본값은 다른 덮개와 같은 판정으로 다크 모드면 gray-900 이다 — 수식 클래스 g7-spinner-overlay--dark 의
         // 규칙(g7-core.css)이 준다. --g7-overlay-bg 를 정의하는 곳이 없어 종전에는 다크 모드에서도 밝은 회색이 그려졌다
-        const isDark = document.documentElement.classList.contains('dark');
+        const isDark = getColorSchemeSignal().get() === 'dark';
         const fallbackOverlay = document.createElement('div');
         fallbackOverlay.className = isDark ? 'g7-spinner-overlay g7-spinner-overlay--dark' : 'g7-spinner-overlay';
         const fallbackSpinner = document.createElement('div');
@@ -4366,6 +4366,7 @@ export class TemplateApp {
         indicator.setAttribute('data-g7-auth-check-indicator', '');
         indicator.setAttribute('role', 'status');
         indicator.setAttribute('aria-live', 'polite');
+        // 중립 표식이 아니라 시스템 설정을 본다 — 인증 확인 중에는 템플릿 JS 가 아직 다크 클래스를 달기 전이라 선언을 따를 수 없다
         const isDark = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches;
         indicator.style.cssText = [
             'position:fixed', 'top:16px', 'left:50%', 'transform:translateX(-50%)', 'z-index:2147483646',

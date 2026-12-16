@@ -50,7 +50,7 @@ trait CollectsExtensionCssContract
     }
 
     /**
-     * 활성 템플릿의 다크 방식 선언을 반환합니다(미선언·오류는 none).
+     * 활성 템플릿의 다크 방식 선언을 반환합니다(미선언·수집 오류는 `.dark` 클래스 방식, 형식이 틀린 선언은 none).
      *
      * @param  string|null  $templateIdentifier  템플릿 식별자
      * @return array{strategy: string, selector?: string} 정규화된 선언
@@ -64,7 +64,7 @@ trait CollectsExtensionCssContract
         } catch (\Throwable $e) {
             Log::warning('Failed to collect template color scheme: '.$e->getMessage());
 
-            return ['strategy' => 'none'];
+            return ColorSchemeDeclaration::DEFAULT;
         }
     }
 

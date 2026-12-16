@@ -3977,6 +3977,48 @@
     }
   },
   "templates": {
+    "compat": {
+      "title": "호환성 점검",
+      "description": "지금 설치된 코어·확장과 이 템플릿이 맞는지 확인합니다. 파일은 바꾸지 않습니다.",
+      "run": "점검 실행",
+      "running": "점검 중…",
+      "rerun": "다시 점검",
+      "retry": "다시 시도",
+      "loading": "레이아웃과 켜진 확장의 화면 조각을 읽고 있습니다…",
+      "checked_at": "마지막 점검",
+      "core": "코어 {{version}}",
+      "base_core": "코어 하한 {{version}}",
+      "base_core_unknown": "코어 하한 모름",
+      "levels": {
+        "error": "오류",
+        "warning": "경고",
+        "notice": "알림",
+        "review": "확인 필요"
+      },
+      "hints": {
+        "error": "지금 화면이 깨지거나 동작하지 않는 것",
+        "warning": "켜진 확장의 기능이 이 템플릿에서 빠지는 것",
+        "notice": "코어가 대신 처리하거나 알아 두면 좋은 것",
+        "review": "코어 하한 {{version}} 뒤 바뀐 것 중 자동으로 확인할 수 없는 것",
+        "review_unknown": "자동으로 확인할 수 없는 변경 — 코어 하한을 몰라 전부"
+      },
+      "base_unknown_notice": "이 템플릿의 코어 하한을 알 수 없어(g7_version: \"{{constraint}}\") 확인 필요 항목을 전부 보입니다.",
+      "clean_title": "발견된 문제가 없습니다",
+      "clean_body": "켜진 확장 {{count}}개가 붙을 자리·쓰는 컴포넌트·부르는 주소를 모두 이 템플릿에서 찾았습니다.",
+      "failed_title": "점검하지 못했습니다",
+      "failed_body": "서버 오류가 났습니다. 잠시 뒤 다시 시도해 주세요. 계속되면 서버 로그를 확인하세요.",
+      "missing_title": "설치되지 않은 템플릿입니다",
+      "missing_body": "다른 화면에서 이 템플릿을 지웠을 수 있습니다. 목록을 새로 고친 뒤 다시 열어 주세요.",
+      "show_fix": "고칠 곳 보기",
+      "hide_fix": "고칠 곳 접기",
+      "fix_label": "고칠 곳",
+      "doc": "문서 · {{name}}",
+      "update_hint_title": "직접 고쳐 쓰는 템플릿을 점검하세요",
+      "update_hint_core": "코어가 바뀌면 기본 템플릿을 복사해 만든 템플릿에 빠진 자리가 생길 수 있습니다. 템플릿 관리 › 상세 › 「호환성 점검」에서 확인하세요.",
+      "update_hint_command": "명령줄:",
+      "update_hint_extension": "새 판이 템플릿에 새 자리를 요구할 수 있습니다. 기본 템플릿을 복사해 만든 템플릿을 쓰면 템플릿 관리 › 상세 › 「호환성 점검」을 실행하세요.",
+      "go_templates": "템플릿 관리로"
+    },
     "page_title": "템플릿 관리",
     "page_description": "템플릿과 레이아웃을 관리하여 웹사이트의 디자인을 구성할 수 있습니다.",
     "title": "템플릿 관리",

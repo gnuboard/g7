@@ -437,6 +437,7 @@ php artisan layout:decompile <path> --out=<file>   # 진단용 단일 JSON 덤�
 
 # 설치된(DB) 레이아웃 점검
 php artisan layout:check-installed [--template=<id>] [--json]   # 왕복 대조·조각 등록·routes.json requires 형식 오류 — 오류가 있으면 종료 코드 1 (requires 형식 오류는 경고, --json 의 route_requires_warnings)
+php artisan template:check-compat [identifier] [--json]   # 템플릿에 빠진 자리·컴포넌트·주소 점검 — 생략하면 켜진 템플릿 모두, 오류·경고가 있으면 종료 코드 1 (7.2.3)
 php artisan layout:audit-expressions [--source=db|files|all] [--json] [--limit=50]   # 저장된 레이아웃·조각·버전 이력·미리보기와 레이아웃 파일을 강화된 보안 검사로 훑음 (값은 바꾸지 않음, 위반이 있으면 종료 코드 1, 7.1.0)
 ```
 

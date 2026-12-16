@@ -75,6 +75,7 @@ effects:
   - header_menu_seo_links
   - header_menu_renders_tree
   - settings_bundles_loaded_on_admin
+  - declaration_diagnostics_match_install_warnings  # 사이트 점검의 선언 진단은 설치 경고와 같은 사유, 경고 목록에는 남기지 않는다
   - settings_assets_served_for_inactive_template
   - settings_strings_wrapped_for_admin
   - editor_config_served_for_inactive_template   # 꺼진 템플릿은 공개 config 경로가 404 라 편집기가 관리자 경로로 폴백해 오류 코드 목록·스크롤 복원 초깃값·최신 캐시 버전을 받는다

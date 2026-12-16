@@ -1,0 +1,251 @@
+{
+  "schema": 1,
+  "items": [
+    {
+      "slug": "editor_page_blocks",
+      "since": "7.2.2",
+      "applies_to": "user",
+      "ledger_keys": [
+        "manual:editor-page-blocks"
+      ],
+      "where": "editor-spec",
+      "doc": "docs/upgrade/7.2.x-patches.md#기본-템플릿을-복사해-만든-템플릿을-쓰는-사이트"
+    },
+    {
+      "slug": "bundle_identifier",
+      "since": "7.2.0",
+      "applies_to": "both",
+      "ledger_keys": [
+        "manual:bundle-template-identifier"
+      ],
+      "where": "src/index.ts",
+      "doc": "docs/upgrade/7.1.x-to-7.2.0.md#71x-기본-템플릿을-복사해-만든-템플릿을-쓰는-사이트"
+    },
+    {
+      "slug": "error_layouts_default",
+      "since": "7.2.0",
+      "applies_to": "both",
+      "ledger_keys": [
+        "manifest:error_config.layouts.default"
+      ],
+      "where": "template.json · error_config.layouts",
+      "doc": "docs/upgrade/7.1.x-to-7.2.0.md#71x-기본-템플릿을-복사해-만든-템플릿을-쓰는-사이트"
+    },
+    {
+      "slug": "img_thumb_lazy",
+      "since": "7.2.0",
+      "applies_to": "user",
+      "ledger_keys": [
+        "manual:img-thumbnails"
+      ],
+      "where": "Img",
+      "doc": "docs/upgrade/7.1.x-to-7.2.0.md#71x-기본-템플릿을-복사해-만든-템플릿을-쓰는-사이트"
+    },
+    {
+      "slug": "member_fields_screen",
+      "since": "7.2.0",
+      "applies_to": "user",
+      "ledger_keys": [
+        "manual:fields-version"
+      ],
+      "where": "auth/register · mypage/profile",
+      "doc": "docs/upgrade/7.1.x-to-7.2.0.md#71x-기본-템플릿을-복사해-만든-템플릿을-쓰는-사이트"
+    },
+    {
+      "slug": "pending_required_fields",
+      "since": "7.2.0",
+      "applies_to": "user",
+      "ledger_keys": [
+        "manual:pending-required-fields"
+      ],
+      "where": "auth/login",
+      "doc": "docs/upgrade/7.1.x-to-7.2.0.md#71x-기본-템플릿을-복사해-만든-템플릿을-쓰는-사이트"
+    },
+    {
+      "slug": "required_fields_denied",
+      "since": "7.2.0",
+      "applies_to": "user",
+      "ledger_keys": [
+        "manifest:errorHandling"
+      ],
+      "where": "template.json · errorHandling.403",
+      "doc": "docs/extension/user-template-contract.md#추가-정보-입력-유도"
+    },
+    {
+      "slug": "schedule_extension_delete",
+      "since": "7.2.0",
+      "applies_to": "admin",
+      "ledger_keys": [
+        "request:DELETE /api/admin/schedules/*"
+      ],
+      "where": "admin_schedule_list",
+      "doc": "docs/upgrade/7.1.x-to-7.2.0.md#71x-기본-템플릿을-복사해-만든-템플릿을-쓰는-사이트"
+    },
+    {
+      "slug": "social_signup_modals",
+      "since": "7.2.0",
+      "applies_to": "user",
+      "ledger_keys": [
+        "manual:social-signup-modals"
+      ],
+      "where": "extensions/sirsoft-social_login · extensions/sirsoft-sso",
+      "doc": "docs/upgrade/7.1.x-to-7.2.0.md#71x-기본-템플릿을-복사해-만든-템플릿을-쓰는-사이트"
+    },
+    {
+      "slug": "identity_policy_provider",
+      "since": "7.1.6",
+      "applies_to": "admin",
+      "ledger_keys": [
+        "request:POST /api/admin/identity/policies",
+        "request:PUT /api/admin/identity/policies/*"
+      ],
+      "where": "admin_settings",
+      "doc": "docs/upgrade/7.0.x-to-7.1.0.md#관리자-템플릿-sirsoft-admin_basic-을-복사한-템플릿"
+    },
+    {
+      "slug": "public_settings_api",
+      "since": "7.1.6",
+      "applies_to": "user",
+      "ledger_keys": [
+        "manual:public-settings-api-keys-narrowed"
+      ],
+      "where": "/api/modules/sirsoft-ecommerce/settings/*",
+      "doc": "docs/upgrade/7.0.x-to-7.1.0.md#사용자-템플릿-sirsoft-basic-을-복사한-템플릿"
+    },
+    {
+      "slug": "role_guest_scope",
+      "since": "7.1.1",
+      "applies_to": "admin",
+      "ledger_keys": [
+        "request:PUT /api/admin/roles/*"
+      ],
+      "where": "admin_role_form",
+      "doc": "docs/upgrade/7.0.x-to-7.1.0.md#관리자-템플릿-sirsoft-admin_basic-을-복사한-템플릿"
+    },
+    {
+      "slug": "admin_accessible_names",
+      "since": "7.1.0",
+      "applies_to": "admin",
+      "ledger_keys": [
+        "component:DataGrid.rowLabelField",
+        "component:MultilingualInput.ariaLabel",
+        "component:MultilingualTagInput.aria-label",
+        "component:SearchableDropdown.aria-label",
+        "component:TagInput.aria-label",
+        "component:Toggle.ariaLabel"
+      ],
+      "where": "MultilingualInput · TagInput · SearchableDropdown · Toggle · DataGrid",
+      "doc": "docs/upgrade/7.0.x-to-7.1.0.md#관리자-템플릿-sirsoft-admin_basic-을-복사한-템플릿"
+    },
+    {
+      "slug": "admin_badge_props",
+      "since": "7.1.0",
+      "applies_to": "admin",
+      "ledger_keys": [
+        "component:Badge.customColor",
+        "component:Badge.icon"
+      ],
+      "where": "Badge",
+      "doc": "docs/upgrade/7.0.x-to-7.1.0.md#관리자-템플릿-sirsoft-admin_basic-을-복사한-템플릿"
+    },
+    {
+      "slug": "admin_button_lock",
+      "since": "7.1.0",
+      "applies_to": "admin",
+      "ledger_keys": [
+        "component:Button.lockRepeatClick"
+      ],
+      "where": "Button",
+      "doc": "docs/upgrade/7.0.x-to-7.1.0.md#관리자-템플릿-sirsoft-admin_basic-을-복사한-템플릿"
+    },
+    {
+      "slug": "admin_link_props",
+      "since": "7.1.0",
+      "applies_to": "admin",
+      "ledger_keys": [
+        "component:A.disabled",
+        "component:A.mergeQuery"
+      ],
+      "where": "A",
+      "doc": "docs/upgrade/7.0.x-to-7.1.0.md#관리자-템플릿-sirsoft-admin_basic-을-복사한-템플릿"
+    },
+    {
+      "slug": "admin_list_links",
+      "since": "7.1.0",
+      "applies_to": "admin",
+      "ledger_keys": [
+        "component:CardGrid.pageHref",
+        "component:CardGrid.pageHrefMergeQuery",
+        "component:DataGrid.pageHref",
+        "component:DataGrid.pageHrefMergeQuery",
+        "component:Pagination.pageHref",
+        "component:Pagination.pageHrefMergeQuery",
+        "component:SortableMenuList.itemHref",
+        "component:SortableMenuList.itemHrefMergeQuery"
+      ],
+      "where": "DataGrid · CardGrid · Pagination · SortableMenuList",
+      "doc": "docs/upgrade/7.0.x-to-7.1.0.md#관리자-템플릿-sirsoft-admin_basic-을-복사한-템플릿"
+    },
+    {
+      "slug": "admin_modal_props",
+      "since": "7.1.0",
+      "applies_to": "admin",
+      "ledger_keys": [
+        "component:Modal.footer",
+        "component:Modal.size"
+      ],
+      "where": "Modal",
+      "doc": "docs/upgrade/7.0.x-to-7.1.0.md#관리자-템플릿-sirsoft-admin_basic-을-복사한-템플릿"
+    },
+    {
+      "slug": "admin_selected_count",
+      "since": "7.1.0",
+      "applies_to": "admin",
+      "ledger_keys": [
+        "component:SearchableDropdown.selectedCountLabel"
+      ],
+      "where": "SearchableDropdown",
+      "doc": "docs/upgrade/7.0.x-to-7.1.0.md#관리자-템플릿-sirsoft-admin_basic-을-복사한-템플릿"
+    },
+    {
+      "slug": "board_menu_members",
+      "since": "7.1.0",
+      "applies_to": "user",
+      "ledger_keys": [
+        "manual:board-menu-auth"
+      ],
+      "where": "_user_base",
+      "doc": "docs/upgrade/7.0.x-to-7.1.0.md#사용자-템플릿-sirsoft-basic-을-복사한-템플릿"
+    },
+    {
+      "slug": "engine_behavior_71",
+      "since": "7.1.0",
+      "applies_to": "both",
+      "ledger_keys": [
+        "manual:engine-7.1-behavior"
+      ],
+      "where": "layouts",
+      "doc": "docs/upgrade/7.0.x-to-7.1.0.md#템플릿-엔진-동작-변경"
+    },
+    {
+      "slug": "order_payment_methods",
+      "since": "7.1.0",
+      "applies_to": "user",
+      "ledger_keys": [
+        "request:POST /api/modules/sirsoft-ecommerce/user/orders"
+      ],
+      "where": "shop/checkout",
+      "doc": "docs/upgrade/7.0.x-to-7.1.0.md#사용자-템플릿-sirsoft-basic-을-복사한-템플릿"
+    },
+    {
+      "slug": "product_code_route",
+      "since": "7.0.2",
+      "applies_to": "user",
+      "ledger_keys": [
+        "manual:product-code-route"
+      ],
+      "where": "routes.json · /shop/products/:product_code",
+      "doc": "docs/upgrade/7.1.x-to-7.2.0.md#71x-기본-템플릿을-복사해-만든-템플릿을-쓰는-사이트"
+    }
+  ]
+}

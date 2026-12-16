@@ -12,6 +12,7 @@
 3. 활성화: php artisan template:activate [identifier]
 4. 비활성화: php artisan template:deactivate [identifier]
 5. 빌드: php artisan template:build [identifier]
+6. 호환성 점검: php artisan template:check-compat [identifier] — 오류·경고가 있으면 종료 코드 1 (7.2.3+)
 ```
 
 ---
@@ -285,6 +286,47 @@ php artisan template:cache-clear
   - 활성 템플릿 캐시
   - 레이아웃 JSON 캐시
   - 컴포넌트 레지스트리 캐시
+
+---
+
+### template:check-compat
+
+설치된 템플릿이 지금 코어·확장과 맞는지 점검합니다(코어 7.2.3+). 읽기만 하고 파일·데이터를 바꾸지 않습니다. 관리자 템플릿 관리 › 상세 › 「호환성 점검」과 같은 결과입니다.
+
+```bash
+php artisan template:check-compat [identifier] [--json]
+```
+
+**파라미터**:
+- `identifier`: 점검할 템플릿. 생략하면 켜진 사용자·관리자 템플릿을 모두 점검합니다. 꺼 둔 템플릿도 식별자를 주면 점검합니다
+
+**옵션**:
+- `--json`: 표 대신 JSON 으로 출력합니다(템플릿마다 `summary` 와 `items[]` — `code`·`level`·`location`·`title`·`message`·`fix`·`doc`)
+
+| 종료 코드 | 뜻 |
+| --- | --- |
+| 0 | 오류·경고 없음(알림·확인 필요만 있거나 아무것도 없음) |
+| 1 | 오류 또는 경고가 있음 |
+| 2 | 점검하지 못함 — 설치되지 않은 식별자, 템플릿 파일을 읽지 못함 |
+
+**점검 항목**:
+
+| 수준 | 코드 | 찾는 것 |
+| --- | --- | --- |
+| 오류 | `component.missing` | 템플릿·확장 화면이 쓰는 컴포넌트가 템플릿 `components.json` 에 없음 |
+| 오류 | `api.missing` | 레이아웃이 부르는 주소에 맞는 서버 라우트가 없음 |
+| 오류 | `login.step_unhandled` | 로그인 화면이 2단계 인증·비밀번호 변경 단계를 처리하지 않음 |
+| 경고 | `slot.dropped` | 켜진 확장의 조각이 붙을 확장점·화면·앵커가 없음(코어가 호환 처리로 채우면 알림) |
+| 경고 | `slot.props_missing` | 확장점은 있으나 계약 속성(`mediaUpload`·`ugcLinks` 등)을 넘기지 않음 |
+| 경고 | `route.missing` | 메일·알림이 거는 화면 주소가 템플릿 라우트에 없음 |
+| 경고 | `i18n.missing` | 켜진 확장 조각이 쓰는 템플릿 다국어 키가 없음 |
+| 경고 | `manifest.core_range`·`manifest.declaration`·`manifest.error_handling` | 코어 범위 밖, 설치 때 내는 선언 경고, 추가 정보 입력 처리 누락 |
+| 경고 | `component.lint`·`deprecation.handler`·`deprecation.component` | 등록되지 않은 핸들러, 이름이 바뀌거나 없는 핸들러·컴포넌트 등 |
+| 알림 | `slot.contract_missing` | 지금 켠 확장은 쓰지 않지만 다른 확장이 기대는 자리가 없음 |
+| 알림 | `manifest.color_scheme_default`·`manifest.hard_dependencies`·`override.unconstrained`·`deprecation.responsive_prefix` | 다크 방식 기본값 적용 중, 필수 의존 선언, 버전 범위 없는 조각 대체, 폭 접두 클래스 |
+| 확인 필요 | `catalog.*` | 파일만으로 판별할 수 없는 변경 가운데 템플릿의 코어 하한보다 뒤에 생긴 것 |
+
+`layout:check-installed` 는 저장된 레이아웃의 정합성(왕복 대조·읽기 실패·소실 조각)을 보고, 이 명령은 **템플릿에 빠진 것**을 봅니다. 복사해 만든 템플릿의 빠진 자리는 이 명령으로 찾습니다. 판별 조치는 [7.2.x 패치 판 업그레이드 안내](../upgrade/7.2.x-patches.md)에 있습니다.
 
 ---
 

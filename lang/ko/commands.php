@@ -146,6 +146,7 @@ return [
         'template:activate' => '템플릿을 활성화합니다',
         'template:build' => '템플릿의 프론트엔드 에셋을 빌드합니다 (기본: _bundled 디렉토리)',
         'template:cache-clear' => '템플릿 관련 캐시를 삭제합니다',
+        'template:check-compat' => '사이트 템플릿이 지금 설치된 코어·확장과 맞는지 점검합니다 (읽기 전용)',
         'template:check-updates' => '템플릿 업데이트를 확인하고 결과를 관리자 화면의 업데이트 표시로 저장합니다 (검수 서버는 저장하지 않음)',
         'template:deactivate' => '템플릿을 비활성화합니다',
         'template:install' => '템플릿을 설치합니다',

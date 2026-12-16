@@ -205,7 +205,22 @@ class TemplateRouteResolver
             return true;
         }
 
-        [, $routes] = $loaded;
+        return $this->pathMatchesRoutes($loaded[1], $url);
+    }
+
+    /**
+     * 주어진 라우트 목록에 그 경로가 있는지 판별합니다.
+     *
+     * 활성 템플릿 판정({@see routeExists()})과 같은 규칙(표현식 경로 해석·매개변수 매칭)을 병합 라우트가 없는 대상
+     * (꺼진 템플릿의 `routes.json`)에도 쓰기 위한 것이다. auth_required·guest_only 라우트도 "존재"로 인정한다.
+     *
+     * @param  array<int, array<string, mixed>>  $routes  라우트 항목 목록
+     * @param  string  $url  경로 (선행 '/' 포함)
+     * @return bool 있으면 true
+     */
+    public function pathMatchesRoutes(array $routes, string $url): bool
+    {
+        $url = RequestPath::normalize($url);
 
         foreach ($routes as $route) {
             // auth_required/guest_only 검사 없이 path 만 매칭 (resolve()와 차이 — 핵심).

@@ -9,7 +9,9 @@
  * 선언 형식(서버가 `window.G7Config.colorScheme` 으로 주입):
  * - `{ strategy: 'ancestor-class', selector: '.dark' }` — `<html>`·`<body>` 가 selector 에 맞으면 다크
  * - `{ strategy: 'media-query' }` — `prefers-color-scheme: dark` 를 따른다
- * - `{ strategy: 'none' }` 또는 미선언 — 항상 light
+ * - `{ strategy: 'none' }` — 항상 light
+ * - 미선언(서버 값 없음) — `{ strategy: 'ancestor-class', selector: '.dark' }` 로 본다 (engine-v1.101.0). 선언이 생기기 전
+ *   기본 템플릿을 복사한 템플릿이나 운영자가 고친 옛 셸에서 템플릿은 다크인데 확장 화면만 밝게 남지 않게 한다.
  *
  * 확장 CSS 의 다크 선택자 규격(특이도를 템플릿 `.dark .x` 와 같게 유지):
  * `.ns-x:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"]))`
@@ -32,14 +34,24 @@ export type ColorScheme = 'dark' | 'light';
 /** 표식 속성 이름 (`dataset` 키는 `g7ColorScheme`) */
 export const COLOR_SCHEME_ATTRIBUTE = 'data-g7-color-scheme';
 
+/** 선언이 없을 때 쓰는 방식 — 서버 `ColorSchemeDeclaration::DEFAULT` 와 같은 값 */
+export const DEFAULT_COLOR_SCHEME_DECLARATION: Readonly<ColorSchemeDeclaration> = Object.freeze({
+    strategy: 'ancestor-class',
+    selector: '.dark',
+});
+
 /**
- * 선언 값을 검사해 정규화한다. 알 수 없는 값은 `none` 으로 본다.
+ * 선언 값을 검사해 정규화한다. 값이 없으면(undefined·null) 기본값, 형식이 틀린 값은 `none` 으로 본다.
  *
  * @param raw 서버 주입값
  * @returns 정규화된 선언
  */
 export function normalizeColorSchemeDeclaration(raw: unknown): ColorSchemeDeclaration {
-    const value = (raw ?? {}) as Partial<ColorSchemeDeclaration>;
+    if (raw === undefined || raw === null) {
+        return { ...DEFAULT_COLOR_SCHEME_DECLARATION };
+    }
+
+    const value = raw as Partial<ColorSchemeDeclaration>;
 
     if (value.strategy === 'ancestor-class' && typeof value.selector === 'string' && value.selector.trim() !== '') {
         return { strategy: 'ancestor-class', selector: value.selector.trim() };
@@ -56,7 +68,8 @@ export function normalizeColorSchemeDeclaration(raw: unknown): ColorSchemeDeclar
  * 템플릿 선언을 지켜보며 `<html data-g7-color-scheme>` 를 갱신한다.
  */
 export class ColorSchemeSignal {
-    private declaration: ColorSchemeDeclaration = { strategy: 'none' };
+    /** 관찰을 시작할 때 정한 선언. 시작 전에는 null 이고 그때는 서버 주입값으로 판정한다(부팅 중 자산 실패 안내) */
+    private declaration: ColorSchemeDeclaration | null = null;
 
     private observer: MutationObserver | null = null;
 
@@ -118,9 +131,10 @@ export class ColorSchemeSignal {
             return 'light';
         }
 
-        switch (this.declaration.strategy) {
+        const declaration = this.current();
+        switch (declaration.strategy) {
             case 'ancestor-class': {
-                const selector = this.declaration.selector as string;
+                const selector = declaration.selector as string;
                 try {
                     const dark = document.documentElement.matches(selector) || (document.body?.matches(selector) ?? false);
                     return dark ? 'dark' : 'light';
@@ -146,7 +160,17 @@ export class ColorSchemeSignal {
      * @returns 정규화된 선언
      */
     getDeclaration(): ColorSchemeDeclaration {
-        return { ...this.declaration };
+        return { ...this.current() };
+    }
+
+    /**
+     * 지금 판정에 쓸 선언 — 관찰을 시작했으면 그 선언, 아니면 서버 주입값.
+     *
+     * @returns 정규화된 선언
+     */
+    private current(): ColorSchemeDeclaration {
+        return this.declaration
+            ?? normalizeColorSchemeDeclaration(typeof window !== 'undefined' ? (window as any).G7Config?.colorScheme : undefined);
     }
 
     /**

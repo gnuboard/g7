@@ -354,7 +354,7 @@ CSS 가 아닌 자산은 바이트 그대로 서빙됩니다. 정적 게시본(`
 | [seo.md](seo.md) | `seo` | 6 |
 | [settings.md](settings.md) | `settings` | 30 |
 | [system.md](system.md) | `system` | 5 |
-| [templates.md](templates.md) | `templates` | 83 |
+| [templates.md](templates.md) | `templates` | 88 |
 | [thumbnails.md](thumbnails.md) | `thumbnails` | 5 |
 | [users.md](users.md) | `users` | 19 |
 | [verify-password.md](verify-password.md) | `verify-password` | 1 |

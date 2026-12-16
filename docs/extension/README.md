@@ -112,7 +112,7 @@ G7은 **동적 로딩** 기반의 확장 시스템을 제공합니다:
 | [template-settings.md](template-settings.md) | 템플릿 환경설정(defaults.json·설정 화면)·파비콘 우선순위 |
 | [template-security.md](template-security.md) | API 서빙, 파일 확장자 화이트리스트 |
 | [template-caching.md](template-caching.md) | 캐시 계층, 무효화 전략 |
-| [template-commands.md](template-commands.md) | Artisan 커맨드 (install, activate) |
+| [template-commands.md](template-commands.md) | Artisan 커맨드 (install, activate, 호환성 점검 check-compat) |
 | [template-workflow.md](template-workflow.md) | 템플릿 개발 순서 — 필수 파일, 빌드 설정, 검증 순서, 설치 명령 |
 | [template-idv-bootstrap.md](template-idv-bootstrap.md) | 템플릿 본인인증 launcher 등록(`G7Core.identity.setLauncher`)과 모달 파셜 |
 | [editor-spec.md](editor-spec.md) | 레이아웃 편집기 스펙 `editor-spec.json` — 팔레트·스타일 컨트롤·레시피, 편집기 확장점 |

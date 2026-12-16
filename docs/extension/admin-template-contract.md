@@ -162,7 +162,7 @@
 
 - 대상 확장이 활성이고 버전이 맞을 때만 실리며, 맞지 않으면 빠져 확장 원래 모양으로 돌아온다.
 - 확장 CSS 뒤에 실려 확장의 의미 규칙(`@layer g7-extension`)과 배치 규칙을 덮는다. 대상 확장의 클래스만 쓴다.
-- 다크 모드가 있는 템플릿은 `features.color_scheme` 도 선언한다. 선언하지 않으면 확장 화면은 늘 라이트로 그려진다.
+- 다크 모드가 있는 템플릿은 `features.color_scheme` 도 선언한다. 선언하지 않으면 `.dark` 클래스 방식으로 본다(코어 7.2.3+, 그 전에는 확장 화면이 늘 라이트).
 - 형식·판정·로드 순서: [module-assets.md 「템플릿 확장 CSS 덮기」](module-assets.md#템플릿-확장-css-덮기), 선언 검증: [template-basics.md](template-basics.md#확장-css-덮기-파일-extension_css_overrides)
 
 ### 사이드바 메뉴 데이터 계약
@@ -189,10 +189,12 @@
 
 ## 새 관리자 템플릿 점검 절차
 
+자동 점검: `php artisan template:check-compat {식별자}`(관리자 템플릿 관리 › 상세 › 「호환성 점검」과 같다, 코어 7.2.3+)가 아래 1·3·4번과 없는 주소·핸들러를 먼저 찾아 준다. 나머지는 사람이 본다.
+
 1. 위 [컴포넌트](#컴포넌트-68종) 목록을 템플릿 `components.json` 과 대조해 빠진 이름이 없는지 본다.
 2. `lang/ko.json`·`lang/en.json` 에 `common`·`admin` 묶음이 `sirsoft-admin_basic` 과 같은 키 구조로 있는지 본다.
 3. 조각 앵커 표의 확장점·id 가 같은 화면에 있는지 본다.
-4. 다크 모드가 있으면 `template.json` 에 `features.color_scheme` 을 선언했는지 본다. 확장 화면을 자기 모양으로 바꾸려면 확장 CSS 덮기 파일을 선언한다(선택).
+4. 다크를 `.dark` 클래스가 아닌 방식으로 켜면 `template.json` 에 `features.color_scheme` 을 선언했는지 본다. 확장 화면을 자기 모양으로 바꾸려면 확장 CSS 덮기 파일을 선언한다(선택).
 5. 회원 폼과 상세가 `memberFields` 의 항목 계약을 돌며 그리는지, 「확장 항목」 구획과 확장점 `member_field_input` 이 있는지, 회원 목록이 `member_fields.columns` 와 `member_fields.search_fields` 를 쓰는지 본다([회원 항목 그리기](#회원-항목-그리기)).
 6. 번들 확장을 켠 상태로 템플릿을 활성화하고, 회원 상세·환경설정 알림 탭·대시보드·플러그인 설정 화면을 브라우저로 열어
    빈 자리와 키 문자열이 없는지 확인한다.

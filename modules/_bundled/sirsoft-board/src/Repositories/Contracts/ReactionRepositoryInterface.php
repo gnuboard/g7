@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Modules\Sirsoft\Board\Models\Reaction;
+use Modules\Sirsoft\Board\Support\PostBodySearchScope;
 
 /**
  * 반응 이력 Repository 인터페이스
@@ -142,9 +143,10 @@ interface ReactionRepositoryInterface
      * @param  int  $userId  사용자 ID
      * @param  array<string, mixed>  $filters  필터 (target_type·reaction_type_id·board_slug·search·search_field·sort)
      * @param  int  $perPage  페이지당 건수
+     * @param  PostBodySearchScope|null  $bodyScope  본문으로 걸려도 되는 범위 (null = 열린 글과 내 글만)
      * @return LengthAwarePaginator 반응 목록
      */
-    public function paginateByUser(int $userId, array $filters, int $perPage): LengthAwarePaginator;
+    public function paginateByUser(int $userId, array $filters, int $perPage, ?PostBodySearchScope $bodyScope = null): LengthAwarePaginator;
 
     /**
      * 관리자 반응 관리 목록을 조회합니다 (전 회원).

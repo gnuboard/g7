@@ -9,6 +9,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
     ColorSchemeSignal,
     COLOR_SCHEME_ATTRIBUTE,
+    DEFAULT_COLOR_SCHEME_DECLARATION,
     normalizeColorSchemeDeclaration,
 } from '../ColorSchemeSignal';
 
@@ -38,12 +39,36 @@ describe('ColorSchemeSignal', () => {
     // @scenario case=color_signal_c01
     // @effects html_color_scheme_marker_follows_template
     it('선언을 정규화한다 — 모르는 값과 선택자 없는 ancestor-class 는 none', () => {
-        expect(normalizeColorSchemeDeclaration(undefined)).toEqual({ strategy: 'none' });
         expect(normalizeColorSchemeDeclaration({ strategy: 'weird' })).toEqual({ strategy: 'none' });
         expect(normalizeColorSchemeDeclaration({ strategy: 'ancestor-class' })).toEqual({ strategy: 'none' });
         expect(normalizeColorSchemeDeclaration({ strategy: 'ancestor-class', selector: ' .dark ' }))
             .toEqual({ strategy: 'ancestor-class', selector: '.dark' });
         expect(normalizeColorSchemeDeclaration({ strategy: 'media-query' })).toEqual({ strategy: 'media-query' });
+    });
+
+    // @scenario case=color_signal_c09
+    // @effects color_scheme_undeclared_follows_dark_class
+    it('선언이 없으면(undefined·null) .dark 클래스 방식으로 본다 — 명시한 none 은 그대로', () => {
+        expect(DEFAULT_COLOR_SCHEME_DECLARATION).toEqual({ strategy: 'ancestor-class', selector: '.dark' });
+        expect(normalizeColorSchemeDeclaration(undefined)).toEqual(DEFAULT_COLOR_SCHEME_DECLARATION);
+        expect(normalizeColorSchemeDeclaration(null)).toEqual(DEFAULT_COLOR_SCHEME_DECLARATION);
+        expect(normalizeColorSchemeDeclaration({ strategy: 'none' })).toEqual({ strategy: 'none' });
+        expect(normalizeColorSchemeDeclaration({})).toEqual({ strategy: 'none' });
+    });
+
+    // @scenario case=color_signal_c10
+    // @effects color_scheme_undeclared_follows_dark_class
+    it('G7Config.colorScheme 이 없으면 .dark 토글을 따라간다(3회 연속)', async () => {
+        (window as any).G7Config = {};
+        signal.start();
+        expect(document.documentElement.getAttribute(COLOR_SCHEME_ATTRIBUTE)).toBe('light');
+
+        for (const next of ['dark', 'light', 'dark'] as const) {
+            document.documentElement.classList.toggle('dark', next === 'dark');
+            await flush();
+            expect(document.documentElement.getAttribute(COLOR_SCHEME_ATTRIBUTE)).toBe(next);
+            expect(signal.get()).toBe(next);
+        }
     });
 
     // @scenario case=color_signal_c02

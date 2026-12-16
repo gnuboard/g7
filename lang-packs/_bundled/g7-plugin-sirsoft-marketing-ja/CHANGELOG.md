@@ -4,6 +4,12 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.0.5] - 2026-12-15
+
+### Added
+
+- 광고 메일 수신 거부 단독 화면의 문구(`messages.unsubscribe_page.*`) 일본어 번역을 추가했습니다.
+
 ## [1.0.4] - 2026-12-11
 
 ### Added

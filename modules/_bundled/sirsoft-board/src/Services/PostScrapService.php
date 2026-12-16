@@ -161,6 +161,8 @@ class PostScrapService
     ): LengthAwarePaginator {
         $excludedBoardIds = $this->boardService->getUnreadableActiveBoardIds();
 
+        $bodyScope = $search !== null && trim($search) !== '' ? $this->boardService->myListBodySearchScope() : null;
+
         $hookContext = ReadHookContext::make([
             'subject_user_id' => $userId,
             'search' => $search,
@@ -170,7 +172,7 @@ class PostScrapService
 
         HookManager::doAction('sirsoft-board.scrap.before_user_list', $hookContext);
 
-        $scraps = $this->repository->paginateByUser($userId, $perPage, $search, $searchField, $excludedBoardIds);
+        $scraps = $this->repository->paginateByUser($userId, $perPage, $search, $searchField, $excludedBoardIds, $bodyScope);
 
         $scraps = HookManager::applyFilters('sirsoft-board.scrap.filter_user_list_result', $scraps, $hookContext);
 

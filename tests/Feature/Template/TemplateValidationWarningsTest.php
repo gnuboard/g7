@@ -428,4 +428,45 @@ class TemplateValidationWarningsTest extends TestCase
         $warnings->declaration('search_scopes', 'qa167-advisory', 'x');
         $this->assertTrue(LifecycleWarnings::hasFailures($warnings->since($mark)));
     }
+
+    /**
+     * 사이트 점검이 쓰는 선언 진단은 설치 때의 경고와 같은 사유를 같은 순서로 내고, 생명주기 경고 목록에는 남기지 않는다.
+     *
+     * @scenario case=settings_bundle_load
+     *
+     * @effects declaration_diagnostics_match_install_warnings
+     *
+     * @return void 반환값 없음
+     */
+    public function test_declaration_diagnostics_match_install_warnings(): void
+    {
+        $manifest = $this->makeTemplate(
+            'qa166-diagnostics',
+            '@layer utilities{.grid-cols-2{grid-template-columns:repeat(2,1fr)}}',
+            null,
+            '@layer utilities{.p-4{padding:1rem}}'
+        );
+        $manifest['necessary_storage'] = ['nowhere' => ['a'], 'cookie' => [1]];
+        $manifest['expose'] = 'not an identifier!';
+
+        LifecycleWarnings::current()->clear();
+        TemplateManager::normalizeNecessaryStorage($manifest['necessary_storage'], 'qa166-diagnostics', true);
+        $installed = array_column(LifecycleWarnings::current()->all(), 'message');
+        LifecycleWarnings::current()->clear();
+
+        $diagnostics = TemplateManager::declarationDiagnostics('qa166-diagnostics', $manifest);
+        $byCheck = [];
+        foreach ($diagnostics as $diagnostic) {
+            $byCheck[$diagnostic['check']][] = $diagnostic['reason'];
+        }
+
+        $this->assertSame($installed, [implode(' / ', $byCheck['necessary_storage'])]);
+        $this->assertSame(array_map('strval', TemplateManager::settingsCssScopeWarnings('qa166-diagnostics', $manifest)), $byCheck['settings_css_scope']);
+        $this->assertSame(array_map('strval', TemplateManager::previewIsolationWarnings('qa166-diagnostics', $manifest)), $byCheck['preview_isolation']);
+        $this->assertNotEmpty($byCheck['expose'] ?? []);
+        $this->assertTrue(LifecycleWarnings::current()->isEmpty(), '진단은 경고 목록에 남기지 않는다');
+
+        $clean = $this->makeTemplate('qa166-diagnostics-clean');
+        $this->assertSame([], TemplateManager::declarationDiagnostics('qa166-diagnostics-clean', $clean));
+    }
 }

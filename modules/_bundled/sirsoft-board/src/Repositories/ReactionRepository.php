@@ -19,6 +19,7 @@ use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Models\Reaction;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionRepositoryInterface;
 use Modules\Sirsoft\Board\Services\ReactionService;
+use Modules\Sirsoft\Board\Support\PostBodySearchScope;
 
 /**
  * 반응 이력 Repository
@@ -278,7 +279,7 @@ class ReactionRepository implements ReactionRepositoryInterface
     /**
      * {@inheritDoc}
      */
-    public function paginateByUser(int $userId, array $filters, int $perPage): LengthAwarePaginator
+    public function paginateByUser(int $userId, array $filters, int $perPage, ?PostBodySearchScope $bodyScope = null): LengthAwarePaginator
     {
         $query = Reaction::query()
             ->where('user_id', $userId)
@@ -302,6 +303,8 @@ class ReactionRepository implements ReactionRepositoryInterface
             (string) ($filters['search_field'] ?? 'title_content'),
             $filters['search'] ?? null,
             excludeDeletedTargets: true,
+            // 반응을 남긴 뒤 글이 비밀·블라인드가 되면 본문으로 걸리지 않아야 한다(KVE-2026-3719)
+            bodyScope: $bodyScope ?? new PostBodySearchScope($userId),
         );
 
         $direction = ($filters['sort'] ?? 'latest') === 'oldest' ? 'asc' : 'desc';
@@ -554,9 +557,10 @@ class ReactionRepository implements ReactionRepositoryInterface
      * @param  string  $field  검색 대상 필드
      * @param  string|null  $search  검색어
      * @param  bool  $excludeDeletedTargets  삭제된 대상을 결과에서 뺄지 여부 (마이페이지 true)
+     * @param  PostBodySearchScope|null  $bodyScope  본문으로 걸려도 되는 범위 (null = 좁히지 않음 — 관리자 목록)
      * @return void
      */
-    private function applyTargetSearch(Builder $query, string $field, ?string $search, bool $excludeDeletedTargets): void
+    private function applyTargetSearch(Builder $query, string $field, ?string $search, bool $excludeDeletedTargets, ?PostBodySearchScope $bodyScope = null): void
     {
         if ($search === null || trim($search) === '') {
             return;
@@ -573,9 +577,9 @@ class ReactionRepository implements ReactionRepositoryInterface
         $searchesTitle = in_array($field, ['title', 'title_content', 'all', 'target_title'], true);
         $searchesContent = in_array($field, ['content', 'title_content', 'all', 'target_content'], true);
 
-        $query->where(function (Builder $outer) use ($like, $rawKeyword, $field, $searchesTitle, $searchesContent, $excludeDeletedTargets, $postsTable, $commentsTable, $reactionsTable) {
+        $query->where(function (Builder $outer) use ($like, $rawKeyword, $field, $searchesTitle, $searchesContent, $excludeDeletedTargets, $bodyScope, $postsTable, $commentsTable, $reactionsTable) {
             if ($searchesTitle || $searchesContent) {
-                $outer->orWhereExists(function ($sub) use ($like, $searchesTitle, $searchesContent, $excludeDeletedTargets, $postsTable, $reactionsTable) {
+                $outer->orWhereExists(function ($sub) use ($like, $searchesTitle, $searchesContent, $excludeDeletedTargets, $bodyScope, $postsTable, $reactionsTable) {
                     $sub->select(DB::raw(1))
                         ->from($postsTable)
                         ->whereColumn("{$postsTable}.id", "{$reactionsTable}.target_id")
@@ -585,12 +589,15 @@ class ReactionRepository implements ReactionRepositoryInterface
                         $sub->whereNull("{$postsTable}.deleted_at");
                     }
 
-                    $sub->where(function ($w) use ($like, $searchesTitle, $searchesContent, $postsTable) {
+                    $sub->where(function ($w) use ($like, $searchesTitle, $searchesContent, $bodyScope, $postsTable) {
                         if ($searchesTitle) {
                             $w->orWhere("{$postsTable}.title", 'like', $like);
                         }
                         if ($searchesContent) {
-                            $w->orWhere("{$postsTable}.content", 'like', $like);
+                            $w->orWhere(function ($body) use ($like, $bodyScope, $postsTable) {
+                                $body->where("{$postsTable}.content", 'like', $like);
+                                $bodyScope?->whereReadable($body, "{$postsTable}.");
+                            });
                         }
                     });
                 });
@@ -598,7 +605,7 @@ class ReactionRepository implements ReactionRepositoryInterface
 
             // 댓글은 본문만 있다 — 제목 전용 검색에서는 댓글 분기를 켜지 않는다.
             if ($searchesContent) {
-                $outer->orWhereExists(function ($sub) use ($like, $excludeDeletedTargets, $commentsTable, $reactionsTable) {
+                $outer->orWhereExists(function ($sub) use ($like, $excludeDeletedTargets, $bodyScope, $postsTable, $commentsTable, $reactionsTable) {
                     $sub->select(DB::raw(1))
                         ->from($commentsTable)
                         ->whereColumn("{$commentsTable}.id", "{$reactionsTable}.target_id")
@@ -607,6 +614,17 @@ class ReactionRepository implements ReactionRepositoryInterface
 
                     if ($excludeDeletedTargets) {
                         $sub->whereNull("{$commentsTable}.deleted_at");
+                    }
+
+                    // 댓글 본문은 댓글과 그 글을 모두 볼 수 있을 때만 걸린다
+                    if ($bodyScope !== null && ! $bodyScope->isUnrestricted()) {
+                        $bodyScope->whereReadable($sub, "{$commentsTable}.");
+                        $sub->whereExists(function ($parent) use ($bodyScope, $postsTable, $commentsTable) {
+                            $parent->select(DB::raw(1))
+                                ->from($postsTable)
+                                ->whereColumn("{$postsTable}.id", "{$commentsTable}.post_id");
+                            $bodyScope->whereReadable($parent, "{$postsTable}.");
+                        });
                     }
                 });
             }

@@ -192,6 +192,7 @@ use App\Support\PrivilegedDatabaseAccounts;
 use App\Support\RootOwnedEntryReclaimer;
 use App\Support\RouteCacheHelper;
 use App\Support\RuntimeRole;
+use App\Support\TemplateCompat\ActiveTemplateRoutes;
 use App\Thumbnails\ImageProcessorResolver;
 use App\Thumbnails\ThumbnailPresetRegistry;
 use App\Thumbnails\ThumbnailPurgeBuffer;
@@ -508,6 +509,8 @@ class CoreServiceProvider extends ServiceProvider
         $this->app->scoped(FieldDefinitionRepositoryInterface::class, FieldDefinitionRepository::class);
         $this->app->bind(FieldValueRepositoryInterface::class, FieldValueRepository::class);
         $this->app->scoped(FieldSetRegistry::class);
+        // 활성 템플릿 화면 유무 판정 — 요청(큐 작업) 안에서만 기억한다
+        $this->app->scoped(ActiveTemplateRoutes::class);
         $this->app->scoped(FieldTypeRegistry::class);
         $this->app->scoped(FieldRegistry::class);
         // 본인인증 「사용자 지정」 확장 지점 — 활성 확장 선언을 요청 단위로 한 번만 모은다 (7.2.1)

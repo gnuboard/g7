@@ -208,7 +208,9 @@ class ReactionService
 
         HookManager::doAction('sirsoft-board.reaction.before_user_list', $hookContext);
 
-        $reactions = $this->reactionRepository->paginateByUser($userId, $filters, $perPage);
+        $bodyScope = trim((string) ($filters['search'] ?? '')) !== '' ? app(BoardService::class)->myListBodySearchScope() : null;
+
+        $reactions = $this->reactionRepository->paginateByUser($userId, $filters, $perPage, $bodyScope);
 
         $reactions = HookManager::applyFilters('sirsoft-board.reaction.filter_user_list_result', $reactions, $hookContext);
 

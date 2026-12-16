@@ -1305,6 +1305,8 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'check.user_status', 'admin'
         // 수동 ZIP 대기 폴더 목록 — 업데이트 창 「고급」의 ZIP 선택지(7.2.1 출시 전)
         Route::get('update-sources/manual-zip', [AdminTemplateController::class, 'manualZipSources'])->middleware('permission:admin,core.templates.install')->name('api.admin.templates.update-sources.manual-zip');
         Route::get('{identifier}/changelog', [AdminTemplateController::class, 'changelog'])->middleware('permission:admin,core.templates.read')->name('api.admin.templates.changelog');
+        // 지금 설치된 코어·확장과 맞는지 점검 (읽기 전용, 공개 #166)
+        Route::get('{identifier}/compat-check', [AdminTemplateController::class, 'compatCheck'])->middleware('permission:admin,core.templates.read')->name('api.admin.templates.compat-check');
         Route::get('{identifier}/license', [AdminTemplateController::class, 'license'])->middleware('permission:admin,core.templates.read')->name('api.admin.templates.license');
 
         // 템플릿 환경설정 — 보기는 템플릿 조회 권한, 저장은 별도 권한(core.templates.settings)

@@ -35,6 +35,7 @@ use Modules\Sirsoft\Board\Models\PostScrap;
 use Modules\Sirsoft\Board\Models\Reaction;
 use Modules\Sirsoft\Board\Repositories\Concerns\AppliesCrossBoardReadScope;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
+use Modules\Sirsoft\Board\Support\PostBodySearchScope;
 use Modules\Sirsoft\Board\Support\PostQueryExtensions;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
 use Modules\Sirsoft\Board\Traits\FormatsBoardDate;
@@ -136,7 +137,7 @@ class PostRepository implements PostRepositoryInterface
 
             $replyRootIds = $filters['reply_match_root_ids'] ?? [];
             $authorBoard = $filters['author_board'] ?? null;
-            // 사용자 목록만 서비스가 싣는다 — 비밀글 본문 매칭을 볼 수 있는 사람으로 좁힌다. 관리자 목록은 null
+            // 사용자 목록만 서비스가 싣는다 — 비밀글·블라인드 글 본문 매칭을 볼 수 있는 사람으로 좁힌다. 관리자 목록은 null
             $secretViewer = is_array($filters['secret_content_viewer'] ?? null) ? $filters['secret_content_viewer'] : null;
 
             $query->where(function ($q) use ($rawKeyword, $likeKeyword, $searchField, $searchAuthorEmail, $replyRootIds, $authorBoard, $secretViewer) {
@@ -205,32 +206,37 @@ class PostRepository implements PostRepositoryInterface
      * @param  string  $searchField  검색 대상 (all|title_content|title|content|author|author_name)
      * @param  bool  $searchAuthorEmail  작성자 검색이 회원 이메일까지 찾는지 (관리자 목록만)
      * @param  Board|int|null  $board  게시판 (사용자 화면의 작성자 검색이 이 게시판의 표시 이름 설정을 따른다)
-     * @param  array{user_id: int|null, board_wide: bool}|null  $secretViewer  비밀글 본문 매칭을 볼 수 있는 사람
-     *                                                                         (null = 좁히지 않음 — 관리자 목록·답글 매칭)
+     * @param  array{user_id: int|null, board_wide: bool, blinded_wide?: bool}|null  $secretViewer  비밀글·블라인드 글 본문 매칭을 볼 수 있는 사람
+     *                                                                                              (null = 좁히지 않음 — 관리자 목록·답글 매칭)
      * @return void 반환값 없음
      */
     private function applyKeywordCondition($q, string $rawKeyword, string $likeKeyword, string $searchField, bool $searchAuthorEmail, Board|int|null $board = null, ?array $secretViewer = null): void
     {
         // 비밀글 본문으로 걸리는 것은 볼 수 있는 사람만 — 게시판 전체 범위 열람·관리 권한자가 아니면 「내 비밀글」만 본문으로 걸리고
         // 남의 비밀글은 제목으로만 걸린다(비회원이 본문 검색으로 비밀글 존재와 본문 낱말을 맞혀 볼 수 있었다)
-        $restrictSecret = $secretViewer !== null && empty($secretViewer['board_wide']);
-        $viewerId = $restrictSecret ? ($secretViewer['user_id'] ?? null) : null;
+        // 블라인드 글도 같다 — 목록에 행과 제목은 남지만 본문으로는 내 글과 게시판 관리자만 걸린다(KVE-2026-3719)
+        $scope = new PostBodySearchScope(
+            $secretViewer['user_id'] ?? null,
+            $secretViewer === null || ! empty($secretViewer['board_wide']),
+            $secretViewer === null || ! empty($secretViewer['blinded_wide']),
+        );
+        $viewerId = $scope->viewerId;
 
         // 제목+내용 검색: FULLTEXT 활용 (all, title_content)
         // 코어 헬퍼를 거쳐야 BOOLEAN MODE 연산자(+ - * " 등) 입력이 500 이 되지 않는다.
         if ($searchField === 'all' || $searchField === 'title_content') {
-            if (! $restrictSecret) {
+            if ($scope->isUnrestricted()) {
                 KeywordSearch::apply($q, ['title', 'content'], $rawKeyword, 'or');
             } else {
-                $q->orWhere(function ($w) use ($rawKeyword, $likeKeyword, $viewerId) {
-                    // 비밀글이 아닌 글 — 제목·본문 FULLTEXT 그대로
-                    $w->where(function ($open) use ($rawKeyword) {
-                        $open->where('is_secret', false);
+                $q->orWhere(function ($w) use ($rawKeyword, $likeKeyword, $viewerId, $scope) {
+                    // 열린 글 — 제목·본문 FULLTEXT 그대로
+                    $w->where(function ($open) use ($rawKeyword, $scope) {
+                        $scope->whereOpen($open);
                         KeywordSearch::apply($open, ['title', 'content'], $rawKeyword, 'and');
                     });
-                    // 비밀글 — 제목으로는 걸리고(제목 공개 정책), 본문까지는 내 글만
-                    $w->orWhere(function ($secret) use ($rawKeyword, $likeKeyword, $viewerId) {
-                        $secret->where('is_secret', true)->where(function ($s) use ($rawKeyword, $likeKeyword, $viewerId) {
+                    // 비밀글·블라인드 글 — 제목으로는 걸리고(제목 공개 정책), 본문까지는 내 글만
+                    $w->orWhere(function ($closed) use ($rawKeyword, $likeKeyword, $viewerId, $scope) {
+                        $closed->whereNot(fn ($open) => $scope->whereOpen($open))->where(function ($s) use ($rawKeyword, $likeKeyword, $viewerId) {
                             $s->where('title', 'like', "%{$likeKeyword}%");
                             if ($viewerId !== null) {
                                 $s->orWhere(function ($mine) use ($rawKeyword, $viewerId) {
@@ -252,17 +258,12 @@ class PostRepository implements PostRepositoryInterface
         }
 
         if ($searchField === 'content') {
-            if (! $restrictSecret) {
+            if ($scope->isUnrestricted()) {
                 $q->orWhere('content', 'like', "%{$likeKeyword}%");
             } else {
-                $q->orWhere(function ($w) use ($likeKeyword, $viewerId) {
-                    $w->where('content', 'like', "%{$likeKeyword}%")
-                        ->where(function ($s) use ($viewerId) {
-                            $s->where('is_secret', false);
-                            if ($viewerId !== null) {
-                                $s->orWhere('user_id', $viewerId);
-                            }
-                        });
+                $q->orWhere(function ($w) use ($likeKeyword, $scope) {
+                    $w->where('content', 'like', "%{$likeKeyword}%");
+                    $scope->whereReadable($w);
                 });
             }
         }

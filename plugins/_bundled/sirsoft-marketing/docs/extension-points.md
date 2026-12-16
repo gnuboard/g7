@@ -62,7 +62,7 @@
 | `user.before_delete` | 회원 삭제 시 동의 기록 정리 (**CASCADE 에 맡기지 않는다**) |
 | `plugin_settings.filter_save_data` | 채널 목록 저장 형태 정규화 |
 | `plugin_settings.after_save` | 이 플러그인의 설정이 저장되면 항목 선언을 다시 동기화 — 채널을 더하고 지우고 이름을 바꾸면 회원 항목 표의 행이 따라간다 |
-| `mail.filter_unsubscribe_url` | 코어가 광고성 메일(알림 data 의 `GenericNotification::MARKETING_KEY` = `_marketing` 이 true)을 회원에게 보낼 때 수신거부 주소 두 개 `{header, page}` 를 돌려준다(1.1.6, `UnsubscribeUrlListener`). 이메일 수신 채널(`email_subscription`)이 꺼져 있으면 답하지 않아 코어가 헤더와 안내를 붙이지 않는다 |
+| `mail.filter_unsubscribe_url` | 코어가 광고성 메일(알림 data 의 `GenericNotification::MARKETING_KEY` = `_marketing` 이 true)을 회원에게 보낼 때 수신거부 주소 두 개 `{header, page}` 를 돌려준다(1.1.6, `UnsubscribeUrlListener`). `page` 는 사용자 화면 `/unsubscribe` 이고, 활성 템플릿에 그 화면이 없으면 이 플러그인의 단독 화면이다(1.1.7 — 화면 주소 필터나 「사용자 화면 URL」을 쓰는 사이트는 그 주소 그대로). 이메일 수신 채널(`email_subscription`)이 꺼져 있으면 답하지 않아 코어가 헤더와 안내를 붙이지 않는다 |
 
 회원 생성과 수정의 검증 규칙 필터(`user.{create,update,update_profile}_validation_rules`), 수정 데이터 필터
 (`user.filter_update_data`), 저장 액션(`user.after_create`, `user.after_update`, `auth.after_register`)은
