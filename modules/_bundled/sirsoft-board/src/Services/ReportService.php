@@ -26,6 +26,7 @@ use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\CommentRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReportRepositoryInterface;
+use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Support\ReadHookContext;
 use Modules\Sirsoft\Board\Support\SecretContentGate;
 
@@ -1293,7 +1294,7 @@ class ReportService
      * 신고 대상이 신고 가능한 상태인지 확인합니다.
      *
      * 블라인드 또는 삭제된 대상은 신고할 수 없습니다.
-     * 열람 권한이 없는 비밀글과 그 비밀글에 달린 댓글도 신고할 수 없습니다.
+     * 열람 권한이 없는 비밀글과, 내용을 볼 수 없는 댓글(비밀 댓글, 볼 수 없는 글에 달린 댓글)도 신고할 수 없습니다.
      *
      * @param  int  $boardId  게시판 ID
      * @param  string  $targetType  신고 대상 타입 (post/comment)
@@ -1320,24 +1321,22 @@ class ReportService
             return false;
         }
 
+        // 신고하면 본문 사본이 「내 신고」에 남는다 — 화면에서 가려진 댓글을 신고로 읽어 낼 수 없게 상세와 같은 판정을 쓴다
+        if ($targetType !== 'post') {
+            $post = $this->postRepository->findByBoardId($boardId, (int) $target->post_id)?->loadMissing('board');
+
+            return app(PostContentGate::class)->canReadCommentBody($target, $post, request(), $post?->board?->slug);
+        }
+
         // 비밀글 하위 쓰기 게이트 (KVE-2026-2044)
         // 신고도 대상 게시글에 딸린 생성형 쓰기이므로, 원문을 볼 수 없는 사용자는
-        // 그 게시글(또는 그 게시글의 댓글)을 신고할 수 없다. 판정은 읽기 게이트와
-        // 같은 SecretContentGate(SSoT)를 쓴다.
-        $parentPost = $targetType === 'post'
-            ? $target
-            : $this->postRepository->findByBoardId($boardId, (int) $target->post_id);
-
+        // 그 게시글을 신고할 수 없다. 판정은 읽기 게이트와 같은 SecretContentGate(SSoT)를 쓴다.
         // 비밀글일 때만 board 를 붙인다 — 게이트의 슬러그 해석이 라우트에 없으면 관계로
         // 폴백하고, 미로딩이면 fail-closed 다. 비밀글이 아니면 게이트는 언제나 통과한다.
-        if ($parentPost && $parentPost->is_secret) {
-            if (! $parentPost->relationLoaded('board')) {
-                $parentPost->load('board');
-            }
+        if ($target->is_secret) {
+            $target->loadMissing('board');
 
-            if (! app(SecretContentGate::class)->canWriteChild($parentPost)) {
-                return false;
-            }
+            return app(SecretContentGate::class)->canWriteChild($target);
         }
 
         return true;
@@ -1596,7 +1595,9 @@ class ReportService
 
         HookManager::doAction('sirsoft-board.report.before_user_list', $hookContext);
 
-        $reports = $this->reportRepository->paginateLogsByReporter($reporterId, $filters, $perPage);
+        $bodyScope = trim((string) ($filters['search'] ?? '')) !== '' ? app(BoardService::class)->myListBodySearchScope() : null;
+
+        $reports = $this->reportRepository->paginateLogsByReporter($reporterId, $filters, $perPage, $bodyScope);
 
         $reports = HookManager::applyFilters('sirsoft-board.report.filter_user_list_result', $reports, $hookContext);
 

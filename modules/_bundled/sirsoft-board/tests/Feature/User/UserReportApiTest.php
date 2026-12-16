@@ -356,6 +356,36 @@ class UserReportApiTest extends BoardTestCase
         )->assertStatus(403);
     }
 
+    /**
+     * 내용을 볼 수 없는 댓글(남의 비밀 댓글·블라인드 글의 댓글)은 신고할 수 없고, 볼 수 있는 글 작성자는 신고할 수 있다.
+     *
+     * 신고하면 본문 사본이 「내 신고」에 남아, 화면에서 가려진 비밀 댓글을 신고로 읽어 낼 수 있었다.
+     *
+     * @scenario operation=submit_comment_report, condition=unreadable_target
+     *
+     * @effects cannot_report_unreadable_comment, post_author_can_report_secret_comment
+     *
+     * @return void 반환값 없음
+     */
+    public function test_cannot_report_comment_whose_body_is_unreadable(): void
+    {
+        $author = $this->createUser();
+        $postAuthor = $this->createUser();
+        $reporter = $this->createUser();
+        $comment = ['user_id' => $author->id, 'author_name' => null];
+        $secretId = $this->createTestComment($this->createTestPost(['user_id' => $postAuthor->id]), ['is_secret' => true] + $comment);
+        $onBlindedId = $this->createTestComment($this->createTestPost(['user_id' => $postAuthor->id, 'status' => 'blinded']), $comment);
+        $reason = ['reason_type' => 'abuse', 'reason_detail' => '욕설입니다.'];
+
+        foreach ([$secretId, $onBlindedId] as $id) {
+            $this->actingAs($reporter)->postJson($this->commentReportUrl($id), $reason)->assertStatus(403)
+                ->assertJsonPath('message', __('sirsoft-board::messages.reports.target_not_reportable'));
+            $this->assertDatabaseMissing('boards_reports', ['target_type' => 'comment', 'target_id' => $id]);
+        }
+
+        $this->actingAs($postAuthor)->postJson($this->commentReportUrl($secretId), $reason)->assertStatus(201);
+    }
+
     // ==========================================
     // Helper
     // ==========================================

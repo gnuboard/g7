@@ -358,6 +358,7 @@ return [
         'not_found' => 'スクラップが見つかりません。',
         'scrap_disabled' => 'この掲示板はスクラップ機能が無効化されています。',
         'post_not_found' => '投稿が見つかりません。',
+        'content_locked' => '本文を閲覧できない投稿はスクラップできません。',
         'bulk_removed' => ':count個のスクラップを解除しました。',
         'admin' => [
             'retrieved' => 'スクラップ一覧を閲覧しました。',

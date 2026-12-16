@@ -220,6 +220,7 @@ CRUD 흐름 자체를 **자기 도메인으로 대체**하는 가장 무거운 �
 | 본문 미디어(`collection=content_media`)의 업로드·저장 동기화·영구 삭제를 게시판 코드에서 따로 구현하거나 행·파일을 직접 지우기 | 코어 본문 미디어 골격을 거친다 — `Services\ContentMedia\BoardContentMediaService`(업로드·동기화·`purgeRows`·`pruneStale`)와 어댑터 `BoardContentMediaStore`, 호출자 시그니처는 `PostContentMediaService`. 서빙 라우트 이름을 바꾸면 `BoardContentMediaStore::SERVE_ROUTE` 와 `BoardServiceProvider` 의 출처 등록(`ContentMediaRegistrar::register`)을 함께 맞춘다 | 골격을 건너뛰면 공용 훅 `core.content_media.*`(업로드·영구 삭제)가 발화하지 않아 그 훅을 구독한 플러그인이 게시판 미디어만 놓친다. 출처 등록이 빠지면 코어가 기본 출처 패턴을 두지 않으므로 본문의 동영상·오디오가 화면·봇 정화에서 지워진다 |
 | 새 쿨다운·도배 방지 검사를 `has()` 로 확인하고 저장은 작성 성공 뒤 Service 에서 `put()` | `CooldownRule` 처럼 검증 시점에 같은 키를 `add()` 로 원자적으로 선점하고, 성공하면 Service 가 덮어쓰고 실패한 요청은 응답 뒤 반납한다 | 확인과 저장 사이에 들어온 동시 요청이 모두 검사를 통과해 쿨다운을 켠 게시판에 글이 여러 개 써졌다. 캐시 오류면 통과시킨다 — 도배 방지가 캐시 장애로 글쓰기 전체를 막으면 안 된다 |
 | 블라인드·삭제 글의 열람 판정을 새 조회 경로에서 다시 구현(`is_blinded` 를 직접 보거나 관리 권한을 따로 판정) | `Support\PostContentGate`(`canViewBlinded`·`canViewDeleted`·`canViewBlindedAttachment`) 한 곳을 호출한다. 비밀글은 `SecretContentGate` | 사본이 늘면 한 곳을 고쳤을 때 나머지가 어긋난다 — 댓글 직렬화·첨부 서빙·마이페이지가 각자 사본을 들고 있어 숨긴 댓글이 원문째 노출됐다. 새 경로는 게이트만 쓴다 |
+| 글·댓글 본문을 찾는 검색(`content LIKE`·본문 포함 FULLTEXT)을 열람 조건 없이 추가 | 서비스가 만든 `Support\PostBodySearchScope` 를 저장소에 넘겨 본문 절에만 건다(`whereReadable`·`whereReadableComment`). 게시판 목록은 필터 `body_search_scope`, 여러 게시판 목록은 `BoardService::myListBodySearchScope()`·`adminListBodySearchScope()` | 응답이 본문을 가려도 결과에 글이 나오는지만으로 본문을 한 글자씩 맞혀 볼 수 있다(KVE-2026-3719). 관리자 목록도 목록 조회 권한만으로는 비밀글을 볼 수 없으므로 같다 |
 | 새글 모음 집계 테이블(`board_new`)에 상태(`status`·`deleted_at`·`is_secret`)를 복제하고 그 값으로 거르기 | 원본을 `whereHasMorph` + `EXISTS` 로 판정한다 (`BoardNewRepository::buildListQuery`) | 복제본은 상태 전이를 놓쳐 지운 글이 목록에 남는다. 또 상태 판정이 열람자에 따라 갈리면 같은 주소의 총 건수와 페이지 경계가 사람마다 달라져 쪽 나눔이 깨진다 — 그래서 상태로 빠지는 행은 작성자 본인·관리자에게도 빠진다 |
 | RSS 피드 응답을 열람자 기준으로 만들기(로그인 사용자에게 더 많은 글을 싣기, 회원 전용 게시판 피드를 열어 주기) | `BoardService::guestReadableActiveBoards()` 로 **비회원 관점 고정**, 그 집합 밖은 404 | 피드는 인증 없이 열리는 주소이고 리더·프록시·CDN 이 캐시해 공유한다 — 열람자에 따라 본문이 달라지면 한 사람의 비밀글이 다른 방문자에게 배달된다. `<author>` 도 넣지 않는다(회원 메일 주소가 공개된다) |
 | 편집기 capability 에 스타일 컨트롤(`styleControls` 의 `width` 등)을 선언하고 컴포넌트가 `style` prop 을 받지 않기 | `style?: React.CSSProperties` 를 선언하고 시각적 루트에 `style={style}` 로 내려 준다(`LatestPosts.tsx`). 표본(`editor-spec.json` 의 `sampleData`)에는 그 컴포넌트가 그리는 **모든 모양의 값**을 넣는다 — 썸네일을 쓰는 컴포넌트면 비밀글 아닌 행에 이미지가 실제로 들어 있어야 한다(비밀글 행은 비워 둔다) | `styleProp` 으로 적용되는 컨트롤은 그 prop 으로만 내려온다. 받지 않으면 운영자가 「폭」을 50%·75% 로 바꿔도 아무 일이 일어나지 않고 이유도 화면에 나오지 않는다 — 선언은 있고 동작은 없는 죽은 컨트롤이다. 표본이 전 행 비어 있으면 「형태 = 썸네일·카드」를 골라도 캔버스에 이미지가 한 장도 뜨지 않아 저장 전에 그 모양을 확인할 수 없다. 가드: `resources/js/__tests__/spec/paletteDefaultDataSource.test.ts` |
@@ -232,7 +233,7 @@ CRUD 흐름 자체를 **자기 도메인으로 대체**하는 가장 무거운 �
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 352개 | `modules/_bundled/sirsoft-board/tests` |
+| PHPUnit | 353개 | `modules/_bundled/sirsoft-board/tests` |
 | Vitest | 131개 | `vitest.config.ts` |
 | Playwright | 53개 | `tests/Playwright` |
 | 시나리오 매니페스트 | 274개 | `tests/scenarios` |

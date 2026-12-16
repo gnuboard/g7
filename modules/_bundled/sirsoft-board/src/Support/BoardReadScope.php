@@ -127,16 +127,17 @@ final class BoardReadScope
      *
      * @param  iterable<Board>  $boards  열람자가 읽기 권한을 가진 게시판들
      * @param  User|null  $user  열람자 (null 이면 현재 인증 사용자, 비회원이면 스코프 없음)
+     * @param  string  $action  읽기 권한 액션 (관리자 화면은 `admin.posts.read`)
      * @return array{full: array<int, int>, self: array<int, int>, role: array<int, int>, user_id: int|null, role_ids: array<int, int>} 명세
      */
-    public static function resolve(iterable $boards, ?User $user = null): array
+    public static function resolve(iterable $boards, ?User $user = null, string $action = 'posts.read'): array
     {
         $user ??= Auth::user();
         $spec = ['full' => [], 'self' => [], 'role' => [], 'user_id' => null, 'role_ids' => []];
 
         foreach ($boards as $board) {
             $scope = $user instanceof User
-                ? self::effectiveScope($user, "sirsoft-board.{$board->slug}.posts.read")
+                ? self::effectiveScope($user, "sirsoft-board.{$board->slug}.{$action}")
                 : null;
 
             $spec[$scope ?? 'full'][] = (int) $board->id;

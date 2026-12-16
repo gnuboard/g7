@@ -48,6 +48,8 @@ class AdminReactionTest extends BoardTestCase
         $this->admin = $this->createAdminUser([
             'sirsoft-board.reactions.view',
             'sirsoft-board.reactions.manage',
+            // 실제 관리자 역할처럼 글 읽기 권한을 준다 — 없는 게시판의 글은 본문 검색에 걸리지 않는다
+            "sirsoft-board.{$this->board->slug}.admin.posts.read",
             'core.users.read',
         ]);
 

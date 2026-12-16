@@ -43,6 +43,7 @@ use Modules\Sirsoft\Board\Repositories\Contracts\PostLinkRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Modules\Sirsoft\Board\Services\Concerns\ResolvesRowStorage;
 use Modules\Sirsoft\Board\Services\ContentMedia\BoardContentMediaService;
+use Modules\Sirsoft\Board\Support\BoardPermissionCacheKeys;
 use Modules\Sirsoft\Board\Support\BoardReadScope;
 use Modules\Sirsoft\Board\Support\PostBodySearchScope;
 use Modules\Sirsoft\Board\Support\PostContentGate;
@@ -397,20 +398,57 @@ class BoardService
     /**
      * 여러 게시판을 가로지르는 내 목록(스크랩·반응)에서 검색어가 본문으로 걸려도 되는 범위를 반환합니다.
      *
-     * 게시판 목록 검색과 같은 판정을 게시판마다 묻는다. 비활성 게시판은 목록에 들지 않아 내 글과 열린 글만 걸린다.
+     * 게시판 목록 검색과 같은 판정을 게시판마다 묻는다. 글 읽기 권한이 없는 게시판은 내 글만 걸리고, 비활성 게시판은
+     * 권한과 무관하게 내 글과 열린 글만 걸린다.
      *
      * @return PostBodySearchScope 본문 검색 범위 (호출자 기준)
      */
     public function myListBodySearchScope(): PostBodySearchScope
     {
+        return $this->crossBoardBodySearchScope($this->boardRepository->all(), false);
+    }
+
+    /**
+     * 여러 게시판을 가로지르는 관리자 목록(스크랩·반응)에서 검색어가 본문으로 걸려도 되는 범위를 반환합니다.
+     *
+     * 목록 조회 권한만으로는 읽을 수 없는 게시판의 글과 남의 비밀글·블라인드 글·삭제된 글이 본문으로 걸리지 않는다. 관리자 목록은 비활성 게시판도
+     * 보이므로 모든 게시판을 관리자 글 상세와 같은 권한으로 묻는다.
+     *
+     * @return PostBodySearchScope 본문 검색 범위 (호출자 기준)
+     */
+    public function adminListBodySearchScope(): PostBodySearchScope
+    {
+        return $this->crossBoardBodySearchScope($this->boardRepository->all(), true);
+    }
+
+    /**
+     * 게시판마다 열람 권한을 물어 본문 검색 범위를 만듭니다.
+     *
+     * @param  Collection  $boards  판정할 게시판
+     * @param  bool  $admin  관리자 화면 검색 여부
+     * @return PostBodySearchScope 본문 검색 범위 (호출자 기준)
+     */
+    private function crossBoardBodySearchScope(Collection $boards, bool $admin): PostBodySearchScope
+    {
+        // 권한 판정이 게시판마다 같은 게시판을 다시 조회하지 않도록, 방금 읽은 게시판을 요청 캐시에 실어 둔다
+        $request = request();
+        $request->attributes->set(
+            BoardPermissionCacheKeys::BOARD_MODEL,
+            $request->attributes->get(BoardPermissionCacheKeys::BOARD_MODEL, []) + $boards->keyBy('slug')->all()
+        );
+
         $gate = app(PostContentGate::class);
-        $boards = $this->boardRepository->getActiveBoardsList();
-        $idsWhere = fn (callable $allowed): array => $boards->filter($allowed)->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+        $readAction = $admin ? 'admin.posts.read' : 'posts.read';
+        $readable = $boards->filter(fn ($board) => PermissionHelper::check("sirsoft-board.{$board->slug}.{$readAction}"));
+        // 사용자 화면의 비활성 게시판은 열람 권한으로 넓히지 않는다
+        $privileged = $admin ? $boards : $boards->where('is_active', true);
+        $idsWhere = fn (callable $allowed): array => $privileged->filter($allowed)->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
 
         return new PostBodySearchScope(
             Auth::id(),
-            $idsWhere(fn ($board) => $gate->canSearchAllSecretBodies($board->slug)),
-            $idsWhere(fn ($board) => $gate->canSearchAllBlindedBodies($board->slug)),
+            $idsWhere(fn ($board) => $gate->canSearchAllSecretBodies($board->slug, $admin)),
+            $idsWhere(fn ($board) => $gate->canSearchAllBlindedBodies($board->slug, $admin)),
+            BoardReadScope::resolve($readable, null, $readAction),
         );
     }
 

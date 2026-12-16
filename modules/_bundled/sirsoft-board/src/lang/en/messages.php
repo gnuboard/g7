@@ -385,6 +385,7 @@ return [
         'not_found' => 'Scrap not found.',
         'scrap_disabled' => 'Scrap is disabled for this board.',
         'post_not_found' => 'Post not found.',
+        'content_locked' => "You can't scrap a post whose content you can't view.",
         'bulk_removed' => ':count scrap removed.|:count scraps removed.',
         'admin' => [
             'retrieved' => 'Scrap list retrieved.',

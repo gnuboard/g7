@@ -101,7 +101,7 @@
                             "comment": "더보기 드롭다운 메뉴 (답글/수정/삭제/신고) - 삭제/블라인드 댓글에서 숨김, 가능한 액션이 없으면 숨김",
                             "type": "basic",
                             "name": "Div",
-                            "if": "{{!comment?.deleted_at && comment?.status !== 'blinded' && ((comment?.is_author && post?.data?.abilities?.can_write_comments) || comment?.is_guest_comment || post?.data?.abilities?.can_manage || (_global.currentUser?.uuid && post?.data?.board?.use_report && !comment?.is_author) || (post?.data?.abilities?.can_write_comments && (comment?.depth ?? 0) < (post?.data?.board?.max_comment_depth ?? 10) && post?.data?.status !== 'blinded' && post?.data?.status !== 'deleted' && !post?.data?.deleted_at))}}",
+                            "if": "{{!comment?.deleted_at && comment?.status !== 'blinded' && ((comment?.is_author && post?.data?.abilities?.can_write_comments) || comment?.is_guest_comment || post?.data?.abilities?.can_manage || (_global.currentUser?.uuid && post?.data?.board?.use_report && !comment?.is_author && !(comment?.is_secret && comment?.content === null)) || (post?.data?.abilities?.can_write_comments && (comment?.depth ?? 0) < (post?.data?.board?.max_comment_depth ?? 10) && post?.data?.status !== 'blinded' && post?.data?.status !== 'deleted' && !post?.data?.deleted_at))}}",
                             "props": {
                                 "className": "relative"
                             },
@@ -336,7 +336,7 @@
                                             "comment": "신고 메뉴 아이템 — 미신고 상태 (모달 오픈)",
                                             "type": "basic",
                                             "name": "Button",
-                                            "if": "{{_global.currentUser?.uuid && post?.data?.board?.use_report && !comment?.is_author && !comment?.is_already_reported}}",
+                                            "if": "{{_global.currentUser?.uuid && post?.data?.board?.use_report && !comment?.is_author && !comment?.is_already_reported && !(comment?.is_secret && comment?.content === null)}}",
                                             "actions": [
                                                 {
                                                     "type": "click",

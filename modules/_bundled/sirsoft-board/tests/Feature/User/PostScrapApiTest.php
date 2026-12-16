@@ -5,6 +5,8 @@ namespace Modules\Sirsoft\Board\Tests\Feature\User;
 require_once __DIR__.'/../../ModuleTestCase.php';
 
 use App\Enums\UserStatus;
+use App\Models\Permission;
+use App\Models\Role;
 use Illuminate\Support\Facades\DB;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Tests\BoardTestCase;
@@ -938,6 +940,97 @@ class PostScrapApiTest extends BoardTestCase
         $response = $this->deleteJson('/api/modules/sirsoft-board/me/scraps', ['ids' => [1]]);
 
         $response->assertStatus(401);
+    }
+
+    /**
+     * 본문을 볼 수 없는 글(남의 비밀글·남의 블라인드 글)은 스크랩할 수 없다 — 403, 행과 수치는 그대로.
+     *
+     * @scenario action=toggle_add,actor=other_user
+     *
+     * @effects scrap_rejected_when_body_unreadable
+     *
+     * @return void 반환값 없음
+     */
+    public function test_cannot_scrap_post_whose_body_is_unreadable(): void
+    {
+        $user = $this->createUser();
+        $author = $this->createUser();
+        $posts = [
+            '비밀글' => $this->createTestPost(['user_id' => $author->id, 'is_secret' => true]),
+            '블라인드 글' => $this->createTestPost(['user_id' => $author->id, 'status' => 'blinded']),
+        ];
+
+        foreach ($posts as $label => $postId) {
+            $this->actingAs($user)->postJson($this->toggleUrl($postId))
+                ->assertStatus(403)
+                ->assertJsonPath('message', __('sirsoft-board::messages.scrap.content_locked'));
+
+            $this->assertDatabaseMissing('board_post_scraps', ['user_id' => $user->id, 'post_id' => $postId]);
+            $this->assertSame(0, (int) DB::table('board_posts')->where('id', $postId)->value('scrap_count'), $label);
+        }
+        $this->assertNotSame('sirsoft-board::messages.scrap.content_locked', __('sirsoft-board::messages.scrap.content_locked'));
+    }
+
+    /**
+     * 본문을 볼 수 있는 사람(작성자 본인·비밀글 열람 권한자)은 비밀글·블라인드 글도 스크랩할 수 있다.
+     *
+     * @scenario action=toggle_add,actor=owner
+     *
+     * @effects scrap_allowed_when_body_readable
+     *
+     * @return void 반환값 없음
+     */
+    public function test_can_scrap_secret_post_when_body_is_readable(): void
+    {
+        $author = $this->createUser();
+        $secretId = $this->createTestPost(['user_id' => $author->id, 'is_secret' => true]);
+        $blindedId = $this->createTestPost(['user_id' => $author->id, 'status' => 'blinded']);
+
+        foreach ([$secretId, $blindedId] as $postId) {
+            $this->actingAs($author)->postJson($this->toggleUrl($postId))->assertOk()->assertJsonPath('data.added', true);
+        }
+
+        $reader = $this->createUser();
+        $role = Role::create(['identifier' => 'scrap-secret-reader-'.uniqid(), 'name' => ['ko' => '비밀글 열람', 'en' => 'Secret Reader'], 'is_active' => true]);
+        $permission = Permission::firstOrCreate(
+            ['identifier' => "sirsoft-board.{$this->board->slug}.posts.read-secret"],
+            ['name' => ['ko' => '비밀글 열람', 'en' => 'Read Secret'], 'type' => 'user']
+        );
+        $role->permissions()->attach($permission->id, ['scope_type' => null, 'granted_at' => now()]);
+        $reader->roles()->attach($role->id);
+        $this->resetPermissionMiddlewareCache();
+
+        $this->actingAs($reader)->postJson($this->toggleUrl($secretId))->assertOk()->assertJsonPath('data.added', true);
+        // 블라인드는 비밀글 열람 권한으로 풀리지 않는다 — 상세 화면과 같은 규칙
+        $this->actingAs($reader)->postJson($this->toggleUrl($blindedId))->assertStatus(403);
+    }
+
+    /**
+     * 이미 담아 둔 남의 비밀글은 해제할 수 있고, 해제 전까지 본문 검색으로는 정답·오답 모두 걸리지 않는다.
+     *
+     * @scenario action=toggle_remove,actor=other_user
+     *
+     * @effects locked_scrap_can_be_removed, locked_scrap_body_search_gives_no_oracle
+     *
+     * @return void 반환값 없음
+     */
+    public function test_existing_scrap_of_locked_post_can_be_removed(): void
+    {
+        $user = $this->createUser();
+        $author = $this->createUser();
+        $postId = $this->createTestPost(['user_id' => $author->id, 'is_secret' => true, 'title' => '잠긴 제목', 'content' => '010-1234-5678', 'scrap_count' => 1]);
+        DB::table('board_post_scraps')->insert(['user_id' => $user->id, 'post_id' => $postId, 'board_id' => $this->board->id, 'created_at' => now()]);
+
+        $count = fn (string $search, string $field): int => count($this->actingAs($user)
+            ->getJson('/api/modules/sirsoft-board/me/scraps?'.http_build_query(['search' => $search, 'search_field' => $field]))
+            ->assertOk()
+            ->json('data.data'));
+        $this->assertSame(0, $count('010-1234', 'content'), '정답');
+        $this->assertSame(0, $count('010-9999', 'content'), '오답');
+        $this->assertSame(1, $count('잠긴 제목', 'title'));
+
+        $this->actingAs($user)->postJson($this->toggleUrl($postId))->assertOk()->assertJsonPath('data.added', false);
+        $this->assertDatabaseMissing('board_post_scraps', ['user_id' => $user->id, 'post_id' => $postId]);
     }
 
     /**

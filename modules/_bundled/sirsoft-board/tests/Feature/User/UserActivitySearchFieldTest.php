@@ -6,6 +6,7 @@ require_once __DIR__.'/../../ModuleTestCase.php';
 
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Modules\Sirsoft\Board\Tests\BoardTestCase;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -111,6 +112,42 @@ class UserActivitySearchFieldTest extends BoardTestCase
         $contentHit = $this->createMyPost(['title' => '무관한 제목', 'content' => '알파 본문']);
 
         $this->assertSame([$contentHit], $this->myPostIds('알파', 'content'));
+    }
+
+    /**
+     * 작성글 조회를 남의 관점으로 부르면 비밀글·블라인드 글이 본문으로 걸리지 않고, 본인 관점이면 모두 걸린다 (KVE-2026-3719).
+     *
+     * 공개 프로필 화면은 검색어를 받지 않지만, 저장소 함수는 검색어를 받으므로 같은 규칙을 잠근다.
+     *
+     * @scenario tab=posts,search_field=content
+     *
+     * @effects other_viewer_activity_search_skips_unreadable_body
+     *
+     * @return void 반환값 없음
+     */
+    public function test_authored_activity_body_search_skips_unreadable_body_for_other_viewer(): void
+    {
+        $open = $this->createMyPost(['title' => '공개 제목', 'content' => '알파 본문']);
+        $secret = $this->createMyPost(['title' => '비밀 제목', 'content' => '알파 본문', 'is_secret' => true]);
+        $blinded = $this->createMyPost(['title' => '블라인드 제목', 'content' => '알파 본문', 'status' => 'blinded']);
+
+        $ids = function (?int $viewerId, string $search, string $field): array {
+            $ids = collect(app(PostRepositoryInterface::class)
+                ->getUserActivities($this->member->id, ['search' => $search, 'search_field' => $field, 'viewer_id' => $viewerId])
+                ->items())->pluck('id')->map(fn ($id) => (int) $id)->all();
+            sort($ids);
+
+            return $ids;
+        };
+
+        foreach (['content', 'title_content'] as $field) {
+            foreach ([null, $this->createUser()->id] as $viewerId) {
+                $this->assertSame([$open], $ids($viewerId, '알파', $field), $field);
+            }
+            $this->assertSame([$open, $secret, $blinded], $ids($this->member->id, '알파', $field), "{$field}: 본인");
+        }
+        $this->assertSame([$secret], $ids(null, '비밀 제목', 'title_content'));
+        $this->assertSame([$blinded], $ids(null, '블라인드 제목', 'title'));
     }
 
     /**

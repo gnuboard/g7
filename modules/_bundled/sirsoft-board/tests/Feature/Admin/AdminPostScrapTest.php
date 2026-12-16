@@ -93,6 +93,8 @@ class AdminPostScrapTest extends BoardTestCase
         $this->admin = $this->createAdminUser([
             'sirsoft-board.scraps.view',
             'sirsoft-board.scraps.manage',
+            // 실제 관리자 역할처럼 글 읽기 권한을 준다 — 없는 게시판의 글은 본문 검색에 걸리지 않는다
+            "sirsoft-board.{$this->board->slug}.admin.posts.read",
             // 회원 상세 요약 주입 검증에 필요 (코어 회원 상세 라우트 권한)
             'core.users.read',
         ]);

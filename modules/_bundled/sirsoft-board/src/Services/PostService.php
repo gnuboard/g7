@@ -39,6 +39,7 @@ use Modules\Sirsoft\Board\Repositories\Contracts\PostScrapRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionRepositoryInterface;
 use Modules\Sirsoft\Board\Support\BoardManageScope;
 use Modules\Sirsoft\Board\Support\BoardReadScope;
+use Modules\Sirsoft\Board\Support\PostBodySearchScope;
 use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Support\PostQueryExtensions;
 use Modules\Sirsoft\Board\Support\ReadHookContext;
@@ -184,28 +185,31 @@ class PostService
     }
 
     /**
-     * 사용자 목록 검색 필터에 비밀글·블라인드 글 본문 매칭을 볼 수 있는 사람을 싣습니다.
+     * 목록 검색 필터에 검색어가 본문으로 걸려도 되는 범위를 싣습니다.
      *
-     * 남의 비밀글은 제목으로만 걸리고 본문까지는 내 비밀글만 걸린다 — 게시판 전체 범위의 비밀글 열람·관리 권한자는 지금처럼.
-     * 블라인드 글도 같다 — 본문까지는 내 글과 게시판 관리자만.
-     * 관리자 목록·검색어 없는 목록은 그대로 둔다. 목록과 총 건수가 같은 조건을 써야 페이지 수가 맞는다.
+     * 남의 비밀글·블라인드 글·삭제된 글은 제목으로만 걸리고, 본문으로는 내 글과 상세에서 그 본문을 볼 수 있는 권한자만 걸린다.
+     * 관리자 목록도 같다 — 글 조회 권한만 가진 관리자가 본문 검색으로 비밀글 내용을 맞혀 볼 수 있었다(KVE-2026-3719).
+     * 검색어 없는 목록은 그대로 둔다. 목록과 총 건수가 같은 조건을 써야 페이지 수가 맞는다.
      *
      * @param  array<string, mixed>  $filters  필터
      * @param  string  $slug  게시판 슬러그
      * @param  string  $context  user | admin
      * @return array<string, mixed> 필터
      */
-    private function withSecretSearchViewer(array $filters, string $slug, string $context): array
+    private function withBodySearchScope(array $filters, string $slug, string $context): array
     {
-        if ($context !== 'user' || empty($filters['search'])) {
+        if (empty($filters['search'])) {
             return $filters;
         }
 
-        $filters['secret_content_viewer'] = [
-            'user_id' => Auth::id(),
-            'board_wide' => app(PostContentGate::class)->canSearchAllSecretBodies($slug),
-            'blinded_wide' => app(PostContentGate::class)->canSearchAllBlindedBodies($slug),
-        ];
+        $gate = app(PostContentGate::class);
+        $admin = $context === 'admin';
+
+        $filters['body_search_scope'] = new PostBodySearchScope(
+            Auth::id(),
+            $gate->canSearchAllSecretBodies($slug, $admin),
+            $gate->canSearchAllBlindedBodies($slug, $admin),
+        );
 
         return $filters;
     }
@@ -245,7 +249,7 @@ class PostService
             : "sirsoft-board.{$slug}.posts.read";
         $filters['scope_permission'] = $scopePermission;
 
-        $filters = $this->withSecretSearchViewer($filters, $slug, $context);
+        $filters = $this->withBodySearchScope($filters, $slug, $context);
 
         // 확장이 목록을 좁히는 조건(원글·공지·답글 줄). 건수(getTotalNormalPosts 의 count)와 같은 조건이어야 페이지 수가 맞는다
         $extensions = PostQueryExtensions::collect(['list', 'notice', 'reply'], [
@@ -287,7 +291,7 @@ class PostService
             : "sirsoft-board.{$slug}.posts.read";
         $filters['scope_permission'] = $scopePermission;
         // 목록과 같은 검색 조건이어야 페이지 수가 맞는다
-        $filters = $this->withSecretSearchViewer($filters, $slug, $context);
+        $filters = $this->withBodySearchScope($filters, $slug, $context);
 
         $extensions = PostQueryExtensions::collect(['count', 'reply'], [
             'audience' => $context,

@@ -79,7 +79,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | post_id | integer | `571` | 이동 대상 글 ID (댓글 반응도 부모 글로 갑니다) |
 | comment_id | integer | `717` | 댓글 반응일 때의 댓글 ID |
 | title | string | `비회원 비밀글` | 글 제목 (댓글 반응도 부모 글 제목) |
-| excerpt | string | `비회원 댓글` | 댓글 본문 발췌 80자. 삭제된 댓글이면 null |
+| excerpt | string | `비회원 댓글` | 댓글 본문 발췌 80자. 삭제된 댓글이거나 볼 수 없는 댓글(블라인드·비밀, 1.3.3+)이면 null |
 | board | object | `{"slug":"free","name":"자유게시판","is_active":true,"use_react…` | `{slug,name,is_active,use_reaction,use_comment_reaction}`. 게시판 삭제 시 null |
 | board_slug | string | `free` | 게시판 슬러그 (`board.slug` 와 같은 값). 게시판이 삭제됐으면 null |
 | board_name | string | `자유게시판` | 게시판 이름의 현재 로케일 문자열 (`board.name` 과 같은 값). 게시판이 삭제됐으면 null |
@@ -216,7 +216,7 @@ HTTP/1.1 200
 **설명**
 
 - **인증**: `auth:sanctum` (본인 것만)
-- **본문 검색**: 볼 수 없는 비밀글·블라인드 글은 제목으로만 걸립니다(1.3.3). 댓글은 그 댓글과 원글을 모두 볼 수 있을 때만 내용으로 걸립니다. 내가 쓴 글과, 비밀글 전체 열람·게시판 관리 권한이 있는 게시판은 본문으로도 걸립니다.
+- **본문 검색**: 볼 수 없는 비밀글·블라인드 글은 제목으로만 걸립니다(1.3.3). 댓글은 그 댓글과 원글을 모두 볼 수 있을 때만 내용으로 걸립니다. 글 읽기 권한이 없는 게시판(반응한 뒤 권한을 잃은 경우)의 글과 댓글도 내용으로는 걸리지 않습니다. 내가 쓴 글과, 비밀글 전체 열람·게시판 관리 권한이 있는 게시판은 본문으로도 걸립니다.
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
@@ -241,7 +241,7 @@ HTTP/1.1 200
 | post_id | integer\|null | 이동 대상 글 ID (댓글 반응도 부모 글로 갑니다) |
 | comment_id | integer\|null | 댓글 반응일 때의 댓글 ID |
 | title | string\|null | 글 제목 (댓글 반응도 부모 글 제목) |
-| excerpt | string\|null | 댓글 본문 발췌 80자. 삭제된 댓글이면 null |
+| excerpt | string\|null | 댓글 본문 발췌 80자. 삭제된 댓글이거나 볼 수 없는 댓글(블라인드·비밀, 1.3.3+)이면 null |
 | board | object\|null | `{slug,name,is_active,use_reaction,use_comment_reaction}`. 게시판 삭제 시 null |
 | board_deleted | boolean | 게시판 소실 여부 |
 | reaction_type | object\|null | `{id,code,name,icon_name,icon_url}` |
@@ -442,7 +442,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | member | object | `{"uuid":"41866241-871d-497d-9d18-44a1748f8c98","name":"ad…` | `{uuid,name,email,is_withdrawn}`. 이메일은 관리자 응답에만, 탈퇴 회원 이름은 익명화 |
 | board | object | `{"id":1,"slug":"notice","name":"공지사항","is_active":true,"use_r…` | 게시판 `{id,slug,name,is_active,use_reaction,use_comment_reaction}`. 게시판이 삭제됐으면 null |
 | target_title | string | `관리자 공지 글` | 글 제목 (댓글 반응도 부모 글 제목). 삭제된 대상의 제목도 냅니다 |
-| target_excerpt | string | `댓글 내용` | 댓글 반응일 때 댓글 본문 발췌 (태그 제거, 80자). 게시글 반응이거나 삭제된 댓글이면 null |
+| target_excerpt | string | `댓글 내용` | 댓글 반응일 때 댓글 본문 발췌 (태그 제거, 80자). 게시글 반응이거나, 삭제된 댓글이거나, 그 관리자가 볼 수 없는 댓글(블라인드·비밀, 1.3.3+)이면 null |
 | target_status | string | `published` | 대상 상태 (`published`, `blinded`, `deleted`). 대상이 사라졌으면 `deleted` |
 | target_status_label | string | `게시됨` | `target_status` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | is_target_deleted | boolean | `false` | 대상 소실 여부 |
@@ -573,6 +573,9 @@ HTTP/1.1 200
 | sort_order | query | string | 아니오 | `asc`, `desc`(기본) | 정렬 |
 
 > 관리자 검색은 삭제된 대상도 **포함**합니다 — 정리할 대상을 찾는 화면이기 때문입니다.
+> 다만 본문 검색(`target_content`·`all`)은 그 관리자가 볼 수 있는 본문으로만 걸립니다(1.3.3). 비밀글·비밀 댓글은 그 게시판의
+> `admin.posts.read-secret`(전체 범위) 또는 `admin.manage`, 블라인드·삭제된 글과 댓글은 `admin.manage` 가 있어야 하고, 없으면 글은 제목으로만 걸립니다.
+> 그 게시판의 `admin.posts.read` 가 없으면 공개 글과 댓글도 내용으로 걸리지 않습니다.
 
 **응답 필드** (`data.data[]`) — 회원용과 다른 부분만
 

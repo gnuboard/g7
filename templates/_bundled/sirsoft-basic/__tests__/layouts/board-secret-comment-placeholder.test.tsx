@@ -8,8 +8,6 @@
  *   권한자(content 가 실려 옴)에게는 종전대로 원문 줄이 나온다.
  *
  * 회귀 배경: 비밀 '글'에는 안내 분기가 있었지만 댓글에는 없어, 마스킹된 비밀 댓글이 빈 줄로 보였다.
- *
- * @effects secret_comment_placeholder_rendered
  */
 
 import { describe, it, expect } from 'vitest';
@@ -80,6 +78,23 @@ describe('KVE-2026-2371 — 비밀 댓글 안내 (_comment_item.json)', () => {
         expect(rows.length).toBeGreaterThan(0);
         for (const row of rows) {
             expect(row.if as string).toContain(`!(${MASKED})`);
+        }
+    });
+
+    // @scenario viewer=outsider
+    // @effects report_menu_hidden_for_masked_secret_comment
+    it('신고 메뉴는 마스킹된 비밀 댓글에서 빠지고, 볼 수 있는 댓글에는 남는다 (서버가 신고를 거절)', () => {
+        const [item] = findByComment(commentItem, '신고 메뉴 아이템 — 미신고 상태');
+        const [menu] = findByComment(commentItem, '더보기 드롭다운 메뉴');
+        const visible = (node: Node, comment: Record<string, unknown>): boolean =>
+            Boolean(new Function('comment', 'post', '_global', `return (${String(node.if).replace(/^\{\{|\}\}$/g, '')});`)(
+                comment, { data: { board: { use_report: true }, abilities: {} } }, { currentUser: { uuid: 'u' } },
+            ));
+
+        for (const node of [item, menu]) {
+            expect(visible(node, { is_secret: true, content: null })).toBe(false);
+            expect(visible(node, { is_secret: true, content: '볼 수 있는 비밀 댓글' })).toBe(true);
+            expect(visible(node, { is_secret: false, content: '공개 댓글' })).toBe(true);
         }
     });
 });

@@ -23,6 +23,7 @@ use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Models\Report;
 use Modules\Sirsoft\Board\Models\ReportLog;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReportRepositoryInterface;
+use Modules\Sirsoft\Board\Support\PostBodySearchScope;
 
 /**
  * 신고 Repository
@@ -723,7 +724,7 @@ class ReportRepository implements ReportRepositoryInterface
     /**
      * {@inheritDoc}
      */
-    public function paginateLogsByReporter(int $reporterId, array $filters, int $perPage): LengthAwarePaginator
+    public function paginateLogsByReporter(int $reporterId, array $filters, int $perPage, ?PostBodySearchScope $bodyScope = null): LengthAwarePaginator
     {
         $query = ReportLog::query()
             ->where('reporter_id', $reporterId)
@@ -754,7 +755,7 @@ class ReportRepository implements ReportRepositoryInterface
             });
         }
 
-        $this->applyReporterSearch($query, (string) ($filters['search_field'] ?? 'title_content'), $filters['search'] ?? null);
+        $this->applyReporterSearch($query, (string) ($filters['search_field'] ?? 'title_content'), $filters['search'] ?? null, $bodyScope ?? new PostBodySearchScope($reporterId));
 
         $direction = ($filters['sort'] ?? 'latest') === 'oldest' ? 'asc' : 'desc';
 
@@ -851,7 +852,7 @@ class ReportRepository implements ReportRepositoryInterface
     }
 
     /**
-     * 댓글 대상 신고 로그의 부모 글 ID 를 일괄 프리로드합니다.
+     * 댓글 대상 신고 로그의 댓글과 부모 글 ID 를 일괄 프리로드합니다.
      *
      * 댓글 신고는 대상이 댓글이라 "어느 글의 댓글인지" 를 알아야 이동 링크를 만든다 —
      * 로그마다 조회하면 N+1 이므로 한 번에 맵으로 싣는다.
@@ -872,17 +873,25 @@ class ReportRepository implements ReportRepositoryInterface
             return;
         }
 
-        $postIds = Comment::query()
+        // 비밀 댓글은 지금 볼 수 있는지 판정해야 발췌를 낼 수 있다 — 판정에 쓰는 컬럼만 함께 읽는다
+        $comments = Comment::query()
             ->withTrashed()
             ->whereIn('id', $commentIds)
-            ->pluck('post_id', 'id');
+            ->get(['id', 'board_id', 'post_id', 'parent_id', 'user_id', 'is_secret'])
+            ->keyBy('id');
+        $comments->where('is_secret', true)->load([
+            'post' => fn ($post) => $post->withTrashed()->select(['id', 'board_id', 'parent_id', 'user_id', 'is_secret', 'status', 'deleted_at']),
+            'post.board',
+        ]);
 
         foreach ($logs as $log) {
             if ($log->report?->target_type?->value !== 'comment') {
                 continue;
             }
 
-            $log->parent_post_id_preloaded = $postIds[(int) $log->report->target_id] ?? null;
+            $comment = $comments->get((int) $log->report->target_id);
+            $log->parent_post_id_preloaded = $comment?->post_id;
+            $log->setRelation('reportedComment', $comment);
         }
     }
 
@@ -896,9 +905,10 @@ class ReportRepository implements ReportRepositoryInterface
      * @param  Builder  $query  대상 쿼리
      * @param  string  $field  검색 대상
      * @param  string|null  $search  검색어
+     * @param  PostBodySearchScope  $bodyScope  비밀 댓글 본문까지 걸려도 되는 범위
      * @return void
      */
-    private function applyReporterSearch(Builder $query, string $field, ?string $search): void
+    private function applyReporterSearch(Builder $query, string $field, ?string $search, PostBodySearchScope $bodyScope): void
     {
         if ($search === null || trim($search) === '') {
             return;
@@ -906,13 +916,24 @@ class ReportRepository implements ReportRepositoryInterface
 
         $like = '%'.addcslashes(trim($search), '%_'.chr(92)).'%';
 
-        $query->where(function (Builder $outer) use ($field, $like) {
+        $query->where(function (Builder $outer) use ($field, $like, $bodyScope) {
             if (in_array($field, ['title', 'title_content'], true)) {
                 $outer->orWhereRaw('JSON_UNQUOTE(JSON_EXTRACT(snapshot, "$.title")) LIKE ?', [$like]);
             }
 
             if (in_array($field, ['content', 'title_content'], true)) {
-                $outer->orWhereRaw('JSON_UNQUOTE(JSON_EXTRACT(snapshot, "$.content")) LIKE ?', [$like]);
+                // 지금 볼 수 없는 비밀 댓글은 사본의 본문으로도 걸리지 않는다
+                $outer->orWhere(fn (Builder $body) => $body
+                    ->whereRaw('JSON_UNQUOTE(JSON_EXTRACT(snapshot, "$.content")) LIKE ?', [$like])
+                    ->whereDoesntHave('report', function (Builder $report) use ($bodyScope) {
+                        $commentsTable = (new Comment)->getTable();
+                        $report->withTrashed()->where('target_type', 'comment')->whereExists(function ($comment) use ($bodyScope, $commentsTable) {
+                            $comment->selectRaw('1')
+                                ->from($commentsTable)
+                                ->whereColumn("{$commentsTable}.id", (new Report)->getTable().'.target_id');
+                            $bodyScope->whereHiddenSecretComment($comment, $commentsTable, (new Post)->getTable());
+                        });
+                    }));
             }
 
             if ($field === 'reason') {

@@ -169,6 +169,39 @@ class MyReportsApiTest extends BoardTestCase
     }
 
     /**
+     * 신고한 댓글이 지금 볼 수 없는 비밀 댓글이면 발췌와 본문 검색에 나오지 않고, 행과 제목·다른 신고는 그대로다.
+     *
+     * @scenario case=unreadable_secret_comment_body_hidden
+     *
+     * @effects unreadable_secret_comment_excerpt_hidden_in_my_reports, unreadable_secret_comment_body_not_matched_in_my_reports, readable_report_body_still_matched
+     *
+     * @return void 반환값 없음
+     */
+    public function test_index_hides_body_of_unreadable_secret_comment(): void
+    {
+        $author = $this->createUser();
+        $theirs = ['user_id' => $author->id, 'author_name' => null, 'content' => '숨은낱말 댓글'];
+        $openPost = $this->createTestPost(['user_id' => $author->id]);
+        $myPost = $this->createTestPost(['user_id' => $this->reporter->id]);
+        $body = ['title' => '신고한 글', 'content' => '숨은낱말 댓글'];
+
+        [, $secret] = $this->seedReport($this->createTestComment($openPost, ['is_secret' => true] + $theirs), 'comment', snapshot: $body);
+        [, $open] = $this->seedReport($this->createTestComment($openPost, $theirs), 'comment', snapshot: $body);
+        [, $onMine] = $this->seedReport($this->createTestComment($myPost, ['is_secret' => true] + $theirs), 'comment', snapshot: $body);
+        [, $post] = $this->seedReport($openPost, snapshot: $body);
+
+        $rows = fn (string $qs = ''): array => $this->actingAs($this->reporter, 'sanctum')->getJson(self::ENDPOINT.$qs)->assertOk()->json('data.data');
+        $ids = fn (array $rows): array => collect($rows)->pluck('id')->sort()->values()->all();
+        $readable = [$open->id, $onMine->id, $post->id];
+
+        $this->assertSame([$secret->id, ...$readable], $ids($rows()), '행은 그대로 남는다');
+        $this->assertSame($readable, $ids(array_filter($rows(), fn ($row) => $row['excerpt'] !== null)));
+        $this->assertSame($readable, $ids($rows('?search=숨은낱말&search_field=content')));
+        $this->assertSame($readable, $ids($rows('?search=숨은낱말&search_field=title_content')));
+        $this->assertSame([$secret->id, ...$readable], $ids($rows('?search=신고한&search_field=title')));
+    }
+
+    /**
      * 마지막 신고자가 취소하면 로그와 케이스가 함께 사라진다.
      *
      * @scenario case=cancel_pending_last_reporter_force_deletes_case
