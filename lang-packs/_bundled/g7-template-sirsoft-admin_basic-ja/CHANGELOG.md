@@ -4,6 +4,12 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.2.3] - 2026-12-15
+
+### Added
+
+- 템플릿 상세 창의 「호환성 점검」과 업데이트 뒤 점검 안내 문구(`templates.compat.*`)의 일본어 번역을 추가했습니다.
+
 ## [1.2.2] - 2026-12-11
 
 ### Added

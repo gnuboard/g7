@@ -72,6 +72,20 @@ class PostContentGate
     }
 
     /**
+     * 사용자 목록 검색에서 이 게시판의 **모든** 블라인드 글 본문으로 걸려도 되는 사람인지 판정합니다.
+     *
+     * 사용자 화면의 블라인드 글 열람(canViewBlinded)과 같은 권한 — 게시판 관리자(manager)만 참이다. 비밀글 열람 권한은
+     * 인정하지 않는다(운영 제재). 작성자 본인의 글은 검색 쿼리가 따로 연다.
+     *
+     * @param  string  $slug  게시판 슬러그
+     * @return bool 모든 블라인드 글 본문 매칭 허용 여부
+     */
+    public function canSearchAllBlindedBodies(string $slug): bool
+    {
+        return $this->checkBoardPermission($slug, 'manager', PermissionType::User);
+    }
+
+    /**
      * 비밀글 원문 열람 가능 여부 (SecretContentGate 위임).
      *
      * @param  Post  $post  대상 게시글

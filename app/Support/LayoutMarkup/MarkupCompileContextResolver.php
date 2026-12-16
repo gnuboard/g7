@@ -50,6 +50,20 @@ final class MarkupCompileContextResolver
     }
 
     /**
+     * 컴포넌트 매니페스트 파일에서 검사용 레지스트리를 만듭니다 — 호출자가 템플릿 디렉토리를 이미 정한 경우용.
+     *
+     * @param  string  $manifestPath  `components.json` 절대 경로
+     * @param  array<int, ComponentManifest>  $extensions  함께 실을 설치 확장 매니페스트
+     * @return ComponentRegistry 레지스트리
+     *
+     * @throws CompileError 템플릿 매니페스트를 읽을 수 없으면
+     */
+    public function registryForManifest(string $manifestPath, array $extensions = []): ComponentRegistry
+    {
+        return $this->mergeExtensions(ComponentManifest::fromFile($manifestPath), $extensions);
+    }
+
+    /**
      * 검사 대상 템플릿의 디렉토리를 문서와 **같은 트리**에서 고릅니다.
      *
      * 편집기·관리 서비스(파일 경로 없음)와 설치 디렉토리의 문서는 설치본(`templates/{id}`)만 본다 — 없으면
@@ -80,7 +94,7 @@ final class MarkupCompileContextResolver
      * @param  array<int, string>  $moduleIdentifiers  설치된 모듈 식별자
      * @param  array<int, string>  $pluginIdentifiers  설치된 플러그인 식별자
      * @param  array<int, string>  $templateIdentifiers  설치된 템플릿 식별자 — 템플릿이 공급한 설정 화면 부품 매니페스트
-     *                                                    (`components.settings.json`, 확장 매니페스트 형식)를 읽는다
+     *                                                   (`components.settings.json`, 확장 매니페스트 형식)를 읽는다
      * @return array<int, ComponentManifest> 읽은 확장 매니페스트
      */
     public function extensionManifests(array $moduleIdentifiers, array $pluginIdentifiers, array $templateIdentifiers = []): array
@@ -116,8 +130,9 @@ final class MarkupCompileContextResolver
     /**
      * 템플릿 매니페스트에 확장 매니페스트를 병합해 검사용 레지스트리를 만듭니다.
      *
-     * 확장끼리 이름이 겹치거나 템플릿 오버라이드가 맞지 않아 병합이 거부되면 템플릿만으로 물러선다 —
-     * 검사 목록이 좁아질 뿐(확장 컴포넌트는 경고로 남는다) 편집 자체는 막지 않는다.
+     * 확장끼리 이름이 겹치거나 템플릿 오버라이드가 맞지 않아 병합이 거부되면 하나씩 더하며 **거부된 것만** 뺀다 —
+     * 확장 하나의 결함으로 나머지 확장의 컴포넌트까지 「없는 것」이 되지 않게 한다. 기본 템플릿을 복사한 템플릿이 설정 화면 부품의
+     * 주인 이름을 바꾸지 않으면 원본과 겹쳐 여기에 걸린다(공개 #166). 빠진 것은 경고로 남을 뿐 편집 자체는 막지 않는다.
      *
      * @param  ComponentManifest  $template  대상 템플릿 매니페스트
      * @param  array<int, ComponentManifest>  $extensions  확장 매니페스트
@@ -134,13 +149,38 @@ final class MarkupCompileContextResolver
         try {
             return ComponentRegistry::fromManifests($template, $extensions);
         } catch (CompileError $error) {
-            Log::warning('확장 컴포넌트를 검사 목록에 합치지 못해 템플릿 컴포넌트만으로 검사합니다', [
-                'template' => $template->ownerId,
-                'error' => $error->getMessage(),
-            ]);
-
-            return ComponentRegistry::fromManifests($template);
+            return $this->mergeExtensionsOneByOne($template, $extensions);
         }
+    }
+
+    /**
+     * 확장 매니페스트를 하나씩 더해 병합이 거부되는 것만 빼고 레지스트리를 만듭니다.
+     *
+     * @param  ComponentManifest  $template  대상 템플릿 매니페스트
+     * @param  array<int, ComponentManifest>  $extensions  확장 매니페스트
+     * @return ComponentRegistry 레지스트리
+     *
+     * @throws CompileError 템플릿 매니페스트 자체가 레지스트리를 만들 수 없는 경우
+     */
+    private function mergeExtensionsOneByOne(ComponentManifest $template, array $extensions): ComponentRegistry
+    {
+        $accepted = [];
+        $registry = null;
+
+        foreach ($extensions as $extension) {
+            try {
+                $registry = ComponentRegistry::fromManifests($template, [...$accepted, $extension]);
+                $accepted[] = $extension;
+            } catch (CompileError $error) {
+                Log::warning('확장 컴포넌트를 검사 목록에 합치지 못해 그 확장만 빼고 검사합니다', [
+                    'template' => $template->ownerId,
+                    'extension' => $extension->ownerId,
+                    'error' => $error->getMessage(),
+                ]);
+            }
+        }
+
+        return $registry ?? ComponentRegistry::fromManifests($template);
     }
 
     /**

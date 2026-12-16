@@ -90,16 +90,17 @@ describe('ErrorDisplay', () => {
 
   /**
    * @scenario case=error_screen_no_inline_style
-   * @effects error_screen_dark_mode_by_media_query
+   * @effects error_screen_dark_mode_by_css
    */
-  it('다크 모드는 스크립트 판정이 아니라 CSS 미디어 쿼리가 맡는다', () => {
+  it('다크 모드는 스크립트 판정이 아니라 CSS 가 맡는다 — 사이트 표식, 표식이 없으면 미디어 쿼리', () => {
     const matchMedia = vi.fn();
     vi.stubGlobal('matchMedia', matchMedia);
     ErrorDisplay.render('app', { title: 't', message: 'm', icon: 'fa-x', showStack: false, showReloadButton: false, debug: false });
     vi.unstubAllGlobals();
 
     expect(matchMedia).not.toHaveBeenCalled();
-    expect(CORE_CSS).toMatch(/@media \(prefers-color-scheme: dark\)\{\s*\.g7-error\{/);
+    expect(CORE_CSS).toContain('.g7-error:is([data-g7-color-scheme="dark"] *){');
+    expect(CORE_CSS).toMatch(/@media \(prefers-color-scheme: dark\)\{\s*\.g7-error:not\(\[data-g7-color-scheme\] \*\)\{/);
   });
 });
 

@@ -326,6 +326,27 @@
             <span class="font-mono text-xs text-secondary break-all select-all">{{_computed.coreUpdateRun?.log_file ?? ''}}</span>
           </div>
         </div>
+        <!-- 템플릿 점검 안내 — 기본 템플릿을 복사해 만든 템플릿은 코어가 바뀌면 빠진 자리가 생긴다(공개 #166). 완료·일부 실패 완료 모두 보인다. -->
+        <div data-ref="core_update_template_compat_hint" data-if="{{_computed.coreUpdateRun?.status === 'completed'}}" class="flex flex-col gap-2.5 p-3 rounded-md border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 text-sm text-blue-900 dark:text-blue-100">
+          <div class="flex gap-3">
+            <icon name="shield-halved" class="flex-shrink-0 mt-0.5" aria-hidden="true"/>
+            <div class="min-w-0 space-y-0.5">
+              <p class="font-medium">$t:admin.templates.compat.update_hint_title</p>
+              <p>$t:admin.templates.compat.update_hint_core</p>
+              <div class="flex flex-wrap gap-x-1.5 text-xs">
+                <span>$t:admin.templates.compat.update_hint_command</span>
+                <code class="font-mono break-all select-all">php artisan template:check-compat</code>
+              </div>
+            </div>
+          </div>
+          <a data-ref="core_update_template_compat_link" href="/admin/templates" class="btn btn-secondary w-full flex items-center justify-center whitespace-nowrap">
+            <responsive on="640-" class-merge="w-auto self-start ml-7"/>
+            <on type="click">
+              <navigate/>
+            </on>
+            $t:admin.templates.compat.go_templates
+          </a>
+        </div>
         <!-- 실패한 번들 항목 — 종류·식별자·사유·다시 시도 명령(고정폭, 한 번에 골라 복사하기 쉽게). 번들 단계가 끝난 뒤라면 완료·실패 모두 보인다. -->
         <div data-ref="core_update_bundled_failures" data-if="{{['completed', 'rolled_back', 'rollback_failed'].includes(_computed.coreUpdateRun?.status) &amp;&amp; (_computed.coreUpdateBundledResult?.failed_items ?? []).length > 0}}" class="space-y-2">
           <span class="text-heading text-sm">$t:admin.settings.core_update.result.failures_title</span>

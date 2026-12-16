@@ -146,6 +146,7 @@ return [
         'template:activate' => 'Activate a template',
         'template:build' => 'Build the frontend assets of a template (default: _bundled directory)',
         'template:cache-clear' => 'Delete the template caches',
+        'template:check-compat' => 'Checks whether a site template matches the installed core and extensions (read-only)',
         'template:check-updates' => 'Check for template updates and save the result as the update indicator in the admin screen (not saved on a review server)',
         'template:deactivate' => 'Deactivate a template',
         'template:install' => 'Install a template',

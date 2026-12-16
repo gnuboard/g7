@@ -226,6 +226,11 @@ class ConsoleOutputJaLocaleTest extends TestCase
         $this->artisan('layout:check-installed', ['--template' => 'r1-no-such-template'])
             ->expectsOutputToContain($this->ja('layouts', 'console.check_no_templates'))
             ->assertExitCode(0);
+
+        $this->artisan('template:check-compat', ['identifier' => 'r1-no-such-template'])
+            ->expectsOutputToContain($this->ja('template_compat', 'messages.not_installed', ['identifier' => 'r1-no-such-template']))
+            ->expectsOutputToContain($this->ja('template_compat', 'console.list_hint'))
+            ->assertExitCode(2);
     }
 
     /**

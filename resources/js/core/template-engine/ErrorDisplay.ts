@@ -83,7 +83,7 @@ export interface ErrorDisplayOptions {
  * 주의: 이 컴포넌트는 템플릿 엔진 초기화 실패 시에도 사용되므로 템플릿 CSS(Tailwind 클래스)에 기대지 않는다.
  * 모양은 셸이 항상 싣는 코어 정적 CSS(`public/assets/core/css/g7-core.css`)의 `g7-error*` 클래스로 준다.
  * HTML 문자열의 style 속성은 엄격한 스타일 정책에서 막혀 무스타일 화면이 된다(공개 #163, engine-v1.91.0).
- * 다크 모드는 CSS 미디어 쿼리(`prefers-color-scheme`)가 맡는다.
+ * 다크 모드도 그 CSS 가 맡는다 — `<html data-g7-color-scheme>` 표식을 따르고, 표식이 붙기 전에 난 오류에서만 시스템 설정을 본다.
  */
 export class ErrorDisplay {
     /**

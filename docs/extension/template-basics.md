@@ -413,7 +413,8 @@ CHANGELOG 에 적습니다.
 }
 ```
 
-- 선언하지 않으면 `none` 으로 봅니다. 다크 모드가 있는 템플릿이 선언을 빠뜨리면 확장 화면만 늘 라이트로 그려집니다.
+- 선언하지 않으면 `{ "strategy": "ancestor-class", "selector": ".dark" }` 로 봅니다(코어 7.2.3+). 다크 모드가 없는 템플릿은 `.dark` 를 붙이지 않으므로 늘 `light` 입니다. 7.2.0~7.2.2 는 선언이 없으면 `none` 이라 확장 화면만 늘 라이트였습니다 — 그 판도 지원하려면 선언해 둡니다.
+- 확장 화면을 늘 라이트로 두려면 `none` 을 **명시**합니다.
 - `strategy` 가 세 값 밖이거나 `ancestor-class` 에 `selector` 가 없으면 **템플릿 검증 오류**입니다 — 필수 필드가 빠진 것과 같이 그 템플릿을 불러오지 않고 오류 로그를 남깁니다.
 - 번들 템플릿: `sirsoft-basic`·`sirsoft-admin_basic` 은 `ancestor-class` + `.dark`, 학습용 `gnuboard7-hello_user_template`·`gnuboard7-hello_admin_template` 은 `none`.
 - 템플릿 자기 CSS 는 이 선언과 무관하게 종전 방식(예: Tailwind `dark:`)을 그대로 씁니다. 표식은 확장 CSS 를 위한 것입니다 — [dark-mode.md](../frontend/dark-mode.md#확장은-중립-표식을-쓴다).

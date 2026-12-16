@@ -201,4 +201,30 @@ class ConsoleOutputOperatorLocaleTest extends TestCase
             ->expectsOutputToContain($this->expected($locale, 'analytics', 'console.anonymize.option_required'))
             ->assertExitCode(1);
     }
+
+    /**
+     * 템플릿 호환성 점검 명령의 안내와 점검 표가 사이트 언어로 나온다.
+     *
+     * @scenario surface=operator_commands
+     *
+     * @effects command_output_uses_site_locale
+     *
+     * @param  string  $locale  실행 로케일
+     * @return void 반환값 없음
+     */
+    #[Test]
+    #[DataProvider('locales')]
+    public function test_template_check_compat_prints_site_locale(string $locale): void
+    {
+        $this->useLocale($locale);
+
+        $this->artisan('template:check-compat', ['identifier' => 'qa166-none'])
+            ->expectsOutputToContain($this->expected($locale, 'template_compat', 'messages.not_installed', ['identifier' => 'qa166-none']))
+            ->expectsOutputToContain($this->expected($locale, 'template_compat', 'console.list_hint'))
+            ->assertExitCode(2);
+
+        $this->artisan('template:check-compat')
+            ->expectsOutputToContain($this->expected($locale, 'template_compat', 'console.none_active'))
+            ->assertExitCode(0);
+    }
 }

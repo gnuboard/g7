@@ -7,6 +7,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Modules\Sirsoft\Board\Models\PostScrap;
+use Modules\Sirsoft\Board\Support\PostBodySearchScope;
 
 /**
  * 게시글 스크랩 Repository 인터페이스
@@ -62,6 +63,7 @@ interface PostScrapRepositoryInterface
      * @param  string|null  $search  검색어
      * @param  string  $searchField  검색 대상 (title_content|title|content)
      * @param  array<int, int>  $excludedBoardIds  제외할 게시판 ID (읽기 권한 없는 활성 게시판)
+     * @param  PostBodySearchScope|null  $bodyScope  본문으로 걸려도 되는 범위 (null = 열린 글과 내 글만)
      * @return LengthAwarePaginator 페이지네이션된 스크랩 목록
      */
     public function paginateByUser(
@@ -69,7 +71,8 @@ interface PostScrapRepositoryInterface
         int $perPage = 20,
         ?string $search = null,
         string $searchField = self::SEARCH_FIELD_DEFAULT,
-        array $excludedBoardIds = []
+        array $excludedBoardIds = [],
+        ?PostBodySearchScope $bodyScope = null
     ): LengthAwarePaginator;
 
     /**

@@ -1,0 +1,20 @@
+/*
+ * 광고 메일 수신 거부 단독 화면 — `Support\HtmlPage`
+ *
+ * 사이트 템플릿에 수신 거부 화면이 없을 때만 쓰는 화면이라 템플릿 CSS 를 거치지 않는다. 다크는 기기 설정을 따른다.
+ * 스타일 보안 정책(`style-src 'self'`)에서도 보이도록 같은 출처 정적 파일로 싣는다(빌드 대상 아님 — `dist/` 는 빌드가 지운다).
+ */
+:root { color-scheme: light dark; --bg: #f9fafb; --fg: #111827; --card: #ffffff; --muted: #6b7280; --line: #e5e7eb; --ok: #047857; --bad: #b91c1c; --btn: #2563eb; }
+@media (prefers-color-scheme: dark) { :root { --bg: #111827; --fg: #f9fafb; --card: #1f2937; --muted: #9ca3af; --line: #374151; --ok: #34d399; --bad: #f87171; --btn: #2563eb; } }
+body { margin: 0; padding: 24px 16px; background: var(--bg); color: var(--fg); font: 15px/1.6 system-ui, -apple-system, 'Noto Sans KR', sans-serif; }
+main { max-width: 560px; box-sizing: border-box; margin: 0 auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
+h1 { font-size: 20px; line-height: 28px; margin: 0 0 16px; }
+p { margin: 0 0 16px; overflow-wrap: anywhere; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+dt { color: var(--muted); } dd { margin: 0; overflow-wrap: anywhere; }
+.ok { color: var(--ok); font-weight: 600; margin-bottom: 8px; } .bad { color: var(--bad); font-weight: 600; margin-bottom: 8px; }
+.actions { display: flex; gap: 8px; margin: 20px 0 0; flex-wrap: wrap; }
+button, a.button { padding: 10px 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--fg); font: inherit; text-decoration: none; cursor: pointer; }
+button.primary { background: var(--btn); border-color: var(--btn); color: #fff; }
+button:focus-visible, a.button:focus-visible { outline: 2px solid var(--btn); outline-offset: 2px; }
+p.note { color: var(--muted); font-size: 13px; margin: 16px 0 0; }

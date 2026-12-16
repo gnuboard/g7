@@ -339,10 +339,11 @@ export const Card: React.FC<CardProps> = ({ title, content }) => {
 | --- | --- |
 | `{ "strategy": "ancestor-class", "selector": ".dark" }` | `<html>`·`<body>` 의 클래스 — ThemeToggle 이 `.dark` 를 붙이고 떼면 표식도 바로 바뀐다 |
 | `{ "strategy": "media-query" }` | 시스템 설정(`prefers-color-scheme`)과 그 변경 |
-| `{ "strategy": "none" }` 또는 미선언 | 없음 — 늘 `light` |
+| `{ "strategy": "none" }` | 없음 — 늘 `light` |
+| 미선언 | `ancestor-class` + `.dark` 와 같다(코어 7.2.3+, 그 전에는 늘 `light`) |
 
 - 엔진이 부팅 초반, 확장 자산을 싣기 **전에** 관찰을 시작한다. 확장 CSS 가 실리는 순간 표식은 이미 맞는 값이다.
-- 현재 값은 `G7Core.colorScheme.get()`(`'dark'` 또는 `'light'`), 정규화된 선언은 `G7Core.colorScheme.getDeclaration()` 으로 읽는다. 확장 컴포넌트·핸들러가 다크 여부로 분기해야 하면 `.dark` 클래스를 직접 보지 말고 이 값을 쓴다.
+- 현재 값은 `G7Core.colorScheme.get()`(`'dark'` 또는 `'light'`), 정규화된 선언은 `G7Core.colorScheme.getDeclaration()` 으로 읽는다. 확장 컴포넌트·핸들러가 다크 여부로 분기해야 하면 `.dark` 클래스를 직접 보지 말고 이 값을 쓴다. 엔진이 그리는 화면 전환 덮개·스켈레톤·자산 실패 안내·기본 오류 화면도 이 값을 따른다(engine-v1.101.0). 표식이 붙기 전에 난 오류의 기본 오류 화면만 시스템 설정을 본다.
 - **레이아웃 편집기 프리뷰**: 프리뷰 프레임이 「프리뷰 색상 테마」에 맞춰 `data-g7-color-scheme="dark|light"` 를 함께 단다. 관리자 화면이 다크여도 프리뷰를 라이트로 보면 프리뷰 안 확장 화면은 라이트로, 그 반대도 마찬가지다.
 - **검색엔진용 화면**(SEO 렌더)은 라이트로 그리므로 `<html data-g7-color-scheme="light">` 다.
 - 템플릿 선언 형식과 검증: [template-basics.md](../extension/template-basics.md#다크-모드-방식-featurescolor_scheme)

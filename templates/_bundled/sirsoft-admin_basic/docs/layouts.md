@@ -5,14 +5,14 @@
 ## 레이아웃 목록
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 229개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 230개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
 | `(root)` | 42개 |
 | `auth` | 1개 |
 | `errors` | 7개 |
-| `partials` | 179개 |
+| `partials` | 180개 |
 
 | 레이아웃 | 그룹 | 종류 | extends |
 |---|---|---|---|
@@ -223,6 +223,7 @@
 | `_modal_file_delete_confirm` | `partials` | partial | - |
 | `_modal_file_form` | `partials` | partial | - |
 | `_modal_version_history` | `partials` | partial | - |
+| `_compat_check_section` | `partials` | partial | - |
 | `_drawer_manifest_preview` | `partials` | partial | - |
 | `_modal_activate` | `partials` | partial | - |
 | `_modal_deactivate` | `partials` | partial | - |
@@ -796,6 +797,7 @@ _admin_base.g7.html (베이스 레이아웃)
 │   │       ├── _tab_admin.g7.html (Admin 템플릿 탭)
 │   │       ├── _tab_user.g7.html (User 템플릿 탭)
 │   │       ├── _modal_detail.g7.html
+│   │       ├── _compat_check_section.g7.html (상세 창의 「호환성 점검」 구획)
 │   │       ├── _modal_install.g7.html
 │   │       ├── _modal_manual_install.g7.html
 │   │       ├── _modal_uninstall.g7.html

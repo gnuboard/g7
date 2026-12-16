@@ -4,6 +4,17 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.1.7] - 2026-12-15
+
+### Added
+
+- 광고 메일 수신 거부 단독 화면을 추가했습니다. 지금 쓰는 사용자 템플릿에 `/unsubscribe` 화면이 없으면(예전 기본 템플릿을 복사해 만든 템플릿 등) 메일 본문의 수신거부 링크가 이 플러그인의 화면 `/plugins/sirsoft-marketing/unsubscribe` 로 열립니다. 종전에는 404 로 끝나 본문 링크로는 수신을 거부할 수 없었습니다. 링크를 여는 것만으로는 철회되지 않고, 화면의 [수신 거부] 버튼을 눌러야 이메일 수신 동의가 철회됩니다. (#166 @bigmsg 님께서 제보해주셨습니다.)
+
+### Changed
+
+- 메일 헤더 주소를 브라우저로 열었을 때 보내는 곳도 같은 기준으로 정합니다. 템플릿에 `/unsubscribe` 화면이 있거나, 화면 주소 필터(`core.screen_url.filter_path`)나 환경설정 「사용자 화면 URL」로 다른 화면을 쓰는 사이트는 종전 그대로입니다.
+- 코어 7.2.3 이상이 필요합니다.
+
 ## [1.1.6] - 2026-12-11
 
 ### Added

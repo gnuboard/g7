@@ -31,6 +31,7 @@ import { getSearchHistoryRuntime } from '../searchHistory';
 import { getErrorHandlingResolver } from '../error';
 import type { ErrorHandlerConfig, ErrorContext } from '../types/ErrorHandling';
 import { createLogger } from '../utils/Logger';
+import { handlesLoginStep, LOGIN_STEP_NOTICES, pendingLoginStep } from './helpers/loginStepSupport';
 import type { G7DevToolsInterface } from './G7CoreGlobals';
 import { evaluateConditionBranches } from './helpers/ConditionEvaluator';
 import { addMissingLeafKeys, collectEmptyObjectNullTree, deepMergeState, isEmptyPlainObject } from './helpers/StateMerge';
@@ -3128,6 +3129,7 @@ export class ActionDispatcher {
             resolvedParams,
             context
           );
+          await this.notifyUnsupportedLoginStep(action, result, context);
           break;
 
         case 'loginTwoFactor':
@@ -3136,6 +3138,7 @@ export class ActionDispatcher {
             resolvedParams,
             context
           );
+          await this.notifyUnsupportedLoginStep(action, result, context);
           break;
 
         case 'loginTwoFactorResend':
@@ -3168,6 +3171,7 @@ export class ActionDispatcher {
             resolvedParams,
             context
           );
+          await this.notifyUnsupportedLoginStep(action, result, context);
           break;
 
         case 'logout':
@@ -4842,6 +4846,32 @@ export class ActionDispatcher {
     } catch (error: any) {
       throw this.toLoginActionError(error, 'Login failed');
     }
+  }
+
+  /**
+   * 로그인 화면이 남은 단계(2단계 인증·비밀번호 변경)를 처리하지 않으면 회원에게 안내합니다.
+   *
+   * 그 화면은 단계 응답을 로그인 성공으로 다뤄 회원이 로그인되지 않은 채 홈으로 갑니다(공개 #166). 응답과 후속 동작은
+   * 그대로 두고 안내만 더합니다 — 후속 동작보다 먼저 띄우므로 그 안에서 실패하거나 화면을 옮겨도 안내가 남습니다.
+   *
+   * @param action 로그인 계열 액션 정의
+   * @param response 레이아웃에 넘길 로그인 응답
+   * @param context 액션 컨텍스트
+   * @returns 없음
+   * @since engine-v1.101.0
+   */
+  private async notifyUnsupportedLoginStep(
+    action: ActionDefinition,
+    response: Record<string, any>,
+    context: ActionContext
+  ): Promise<void> {
+    const step = pendingLoginStep(response);
+    if (!step || handlesLoginStep(action, step, this.namedActions)) {
+      return;
+    }
+
+    logger.warn(`[${action.handler}] 로그인 화면이 "${step}" 응답을 처리하지 않습니다 — php artisan template:check-compat 로 확인하세요.`);
+    await this.handleToast({ type: 'warning', message: `$t:${LOGIN_STEP_NOTICES[step]}`, duration: 10000 }, context);
   }
 
   /**

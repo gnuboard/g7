@@ -4,6 +4,12 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.2.3] - 2026-12-15
+
+### Fixed
+
+- 쿠키에 동의하기 전에 막힌 영상·지도 자리가 사이트의 다크 모드를 따릅니다. 지금까지는 컴퓨터의 다크 설정을 직접 봐서, 컴퓨터는 다크인데 사이트를 라이트로 보는 방문자에게 그 자리만 어둡게 보였습니다.
+
 ## [1.2.2] - 2026-12-11
 
 ### Fixed

@@ -132,6 +132,7 @@ return [
         'template:activate' => 'テンプレートを有効化します',
         'template:build' => 'テンプレートのフロントエンドアセットをビルドします（既定: _bundled ディレクトリ）',
         'template:cache-clear' => 'テンプレート関連のキャッシュを削除します',
+        'template:check-compat' => 'サイトテンプレートがインストール済みのコア・拡張に合っているか点検します (読み取り専用)',
         'template:check-updates' => 'テンプレートのアップデートを確認し、結果を管理画面のアップデート表示として保存します (検証サーバーでは保存しません)',
         'template:deactivate' => 'テンプレートを無効化します',
         'template:install' => 'テンプレートをインストールします',

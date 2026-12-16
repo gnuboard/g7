@@ -1,0 +1,26 @@
+feature: 엔진 — 로그인 화면이 2단계 인증·비밀번호 변경 단계를 모를 때의 안내 (engine-v1.101.0, 공개 #166)
+
+description: |
+  2단계 인증·비밀번호 변경 단계가 생기기 전 기본 템플릿을 복사한 로그인 화면은 단계 응답을 로그인 성공으로 다뤄, 회원이 로그인되지
+  않은 채 「로그인되었습니다」를 보고 홈으로 간다. 엔진은 응답과 후속 동작을 그대로 두고, 후속 동작 정의에 단계 표지가 한 번도 나오지
+  않으면 코어 문구(core.compat.login_step_unsupported.*)로 안내 토스트와 콘솔 경고를 먼저 낸다. 명명 액션(actionRef)까지 따라가
+  판정하므로 번들 로그인 화면에서는 나오지 않는다.
+
+axes:
+  case:                                  # {단계}_{화면이 단계를 다루는 방식}_{진입점}
+    - two_factor_legacy_login
+    - password_change_legacy_login
+    - two_factor_legacy_login_handoff
+    - password_change_legacy_login_two_factor
+    - two_factor_handled_login
+    - two_factor_forwards_response_login
+    - authenticated_legacy_login
+
+effects:
+  - unsupported_login_step_toast            # 단계별 안내 토스트(경고)와 콘솔 경고
+  - login_follow_up_actions_unchanged       # 응답·후속 동작은 종전 그대로 실행
+  - handled_login_step_has_no_toast         # 처리하는 화면(인라인·conditions·명명 액션·응답 통째 전달)에는 안내 없음
+  - bundled_login_screens_have_no_toast     # 번들 사용자·관리자 로그인 레이아웃은 처리하는 것으로 판정
+
+test_files:
+  - resources/js/core/template-engine/__tests__/ActionDispatcher.loginStepUnsupported.test.ts

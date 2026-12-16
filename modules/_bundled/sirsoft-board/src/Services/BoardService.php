@@ -44,6 +44,8 @@ use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Modules\Sirsoft\Board\Services\Concerns\ResolvesRowStorage;
 use Modules\Sirsoft\Board\Services\ContentMedia\BoardContentMediaService;
 use Modules\Sirsoft\Board\Support\BoardReadScope;
+use Modules\Sirsoft\Board\Support\PostBodySearchScope;
+use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Support\PostQueryExtensions;
 use Modules\Sirsoft\Board\Support\PostThumbnailUrl;
 use Modules\Sirsoft\Board\Support\ReadHookContext;
@@ -390,6 +392,26 @@ class BoardService
             ->map(fn ($id) => (int) $id)
             ->values()
             ->all();
+    }
+
+    /**
+     * 여러 게시판을 가로지르는 내 목록(스크랩·반응)에서 검색어가 본문으로 걸려도 되는 범위를 반환합니다.
+     *
+     * 게시판 목록 검색과 같은 판정을 게시판마다 묻는다. 비활성 게시판은 목록에 들지 않아 내 글과 열린 글만 걸린다.
+     *
+     * @return PostBodySearchScope 본문 검색 범위 (호출자 기준)
+     */
+    public function myListBodySearchScope(): PostBodySearchScope
+    {
+        $gate = app(PostContentGate::class);
+        $boards = $this->boardRepository->getActiveBoardsList();
+        $idsWhere = fn (callable $allowed): array => $boards->filter($allowed)->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+
+        return new PostBodySearchScope(
+            Auth::id(),
+            $idsWhere(fn ($board) => $gate->canSearchAllSecretBodies($board->slug)),
+            $idsWhere(fn ($board) => $gate->canSearchAllBlindedBodies($board->slug)),
+        );
     }
 
     /**

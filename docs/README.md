@@ -12,7 +12,7 @@
 | [백엔드](backend/) | 50개 | 정상 |
 | [프론트엔드](frontend/) | 51개 | 정상 |
 | [확장 시스템](extension/) | 46개 | 정상 |
-| 공통 | 23개 | 정상 |
+| 공통 | 24개 | 정상 |
 | [절대 금지 패턴](rules/) | 0개 | 정상 |
 | [AI 도구](ai-tools/) | - | 정상 |
 
@@ -38,6 +38,7 @@ G7 이 제공하는 REST API 의 엔드포인트별 요청 파라미터·응답 
 |------|------|
 | [../INSTALL.md](../INSTALL.md) | 설치 가이드 — 웹 서버·로컬·ZIP·공유 호스팅·터미널·CLI 없는 호스팅·문서 루트 고정·FTP 전용 설치, 업그레이드, 프로덕션 설정 |
 | [requirements.md](requirements.md) | 시스템 요구사항 — PHP 확장·웹 서버·데몬·호스팅 제한 |
+| [upgrade/7.2.x-patches.md](upgrade/7.2.x-patches.md) | 7.2.0 이후 패치 판 업그레이드 안내 — 복사해 만든 템플릿의 호환성 점검 |
 | [upgrade/7.1.x-to-7.2.0.md](upgrade/7.1.x-to-7.2.0.md) | 7.1.x → 7.2.0 업그레이드 안내 |
 | [upgrade/7.0.x-to-7.1.0.md](upgrade/7.0.x-to-7.1.0.md) | 7.0.x → 7.1.0 업그레이드 안내 |
 | [cheatsheet.md](cheatsheet.md) | 자주 쓰는 명령어 — 업데이트·복구·운영 명령과 종료 코드 |
@@ -304,7 +305,7 @@ sirsoft-admin_basic 컴포넌트 문서는 확장이 소유합니다 — [templa
 | [user-template-contract.md](extension/user-template-contract.md) | 사용자 템플릿 계약 |
 | [vendor-bundle.md](extension/vendor-bundle.md) | Vendor 번들 시스템 (Vendor Bundle System) |
 
-### 공통 (23개)
+### 공통 (24개)
 
 | 문서 | 제목 |
 |------|------|
@@ -331,6 +332,7 @@ sirsoft-admin_basic 컴포넌트 문서는 확장이 소유합니다 — [templa
 | [e2e-testing.md](testing/e2e-testing.md) | 그누보드7 Playwright E2E 테스트 가이드 |
 | [7.0.x-to-7.1.0.md](upgrade/7.0.x-to-7.1.0.md) | 7.0.x → 7.1.0 업그레이드 안내 |
 | [7.1.x-to-7.2.0.md](upgrade/7.1.x-to-7.2.0.md) | 7.1.x → 7.2.0 업그레이드 안내 |
+| [7.2.x-patches.md](upgrade/7.2.x-patches.md) | 7.2.0 이후 패치 판 업그레이드 안내 |
 
 ### AI 도구
 
@@ -395,7 +397,7 @@ sirsoft-admin_basic 컴포넌트 문서는 확장이 소유합니다 — [templa
 | `sirsoft-gdpr` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-gdpr/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-gdpr/docs/README.md) | 훅 5 · 라우트 19 · 모델 4 · 레이아웃 10 |
 | `sirsoft-hero_section` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-hero_section/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-hero_section/docs/README.md) | 훅 28 · 라우트 23 · 모델 5 · 레이아웃 3 |
 | `sirsoft-koreaexim` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-koreaexim/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-koreaexim/docs/README.md) | 훅 2 · 라우트 4 · 모델 2 · 레이아웃 12 |
-| `sirsoft-marketing` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-marketing/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-marketing/docs/README.md) | 훅 5 · 라우트 4 · 모델 2 · 레이아웃 1 |
+| `sirsoft-marketing` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-marketing/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-marketing/docs/README.md) | 훅 5 · 라우트 6 · 모델 2 · 레이아웃 1 |
 | `sirsoft-message_bizppurio` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-message_bizppurio/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-message_bizppurio/docs/README.md) | 훅 1 · 라우트 21 · 모델 2 · 레이아웃 1 |
 | `sirsoft-pay_kginicis` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-pay_kginicis/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-pay_kginicis/docs/README.md) | 훅 6 · 라우트 37 · 모델 0 · 레이아웃 1 |
 | `sirsoft-pay_nhnkcp` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-pay_nhnkcp/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-pay_nhnkcp/docs/README.md) | 훅 8 · 라우트 16 · 모델 0 · 레이아웃 1 |
@@ -409,7 +411,7 @@ sirsoft-admin_basic 컴포넌트 문서는 확장이 소유합니다 — [templa
 | `sirsoft-verification_nhnkcp` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-verification_nhnkcp/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-verification_nhnkcp/docs/README.md) | 훅 0 · 라우트 2 · 모델 3 · 레이아웃 1 |
 | `gnuboard7-hello_admin_template` | 템플릿 | [AGENTS.md](../templates/_bundled/gnuboard7-hello_admin_template/AGENTS.md) | [docs/](../templates/_bundled/gnuboard7-hello_admin_template/docs/README.md) | 훅 0 · 라우트 1 · 모델 0 · 레이아웃 8 |
 | `gnuboard7-hello_user_template` | 템플릿 | [AGENTS.md](../templates/_bundled/gnuboard7-hello_user_template/AGENTS.md) | [docs/](../templates/_bundled/gnuboard7-hello_user_template/docs/README.md) | 훅 0 · 라우트 1 · 모델 0 · 레이아웃 8 |
-| `sirsoft-admin_basic` | 템플릿 | [AGENTS.md](../templates/_bundled/sirsoft-admin_basic/AGENTS.md) | [docs/](../templates/_bundled/sirsoft-admin_basic/docs/README.md) | 훅 0 · 라우트 45 · 모델 0 · 레이아웃 229 |
+| `sirsoft-admin_basic` | 템플릿 | [AGENTS.md](../templates/_bundled/sirsoft-admin_basic/AGENTS.md) | [docs/](../templates/_bundled/sirsoft-admin_basic/docs/README.md) | 훅 0 · 라우트 45 · 모델 0 · 레이아웃 230 |
 | `sirsoft-basic` | 템플릿 | [AGENTS.md](../templates/_bundled/sirsoft-basic/AGENTS.md) | [docs/](../templates/_bundled/sirsoft-basic/docs/README.md) | 훅 0 · 라우트 59 · 모델 0 · 레이아웃 232 |
 
 

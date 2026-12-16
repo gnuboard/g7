@@ -1,0 +1,16 @@
+feature: 히어로섹션 — 받는 동안의 바탕 밝기가 템플릿 다크 방식을 따름
+
+description: |
+  메뉴 겹치기를 켠 화면 전체 폭 배너는 받는 동안 `<html data-header-overlay>` 로 사이트 메뉴 글자색을 정한다. 템플릿마다 다크를 켜는
+  방식(`.dark` 클래스·다른 클래스·시스템 설정·없음)이 다르므로 코어의 중립 표식 `G7Core.colorScheme.get()` 을 읽고, 표식을 주지 않는
+  옛 코어에서만 `.dark` 클래스를 본다 (공개 #166).
+
+axes:
+  signal: [core_dark, core_light, absent]
+
+effects:
+  - skeleton_tone_follows_declared_scheme
+  - skeleton_tone_falls_back_to_dark_class
+
+test_files:
+  - plugins/_bundled/sirsoft-hero_section/resources/js/__tests__/components/HeroSliderColorScheme.test.tsx

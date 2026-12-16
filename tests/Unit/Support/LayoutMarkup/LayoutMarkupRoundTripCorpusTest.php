@@ -711,6 +711,7 @@ class LayoutMarkupRoundTripCorpusTest extends LayoutMarkupTestCase
         'templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_template_layout_edit/_modal_extension_preview_layout.g7.html',
         'templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_template_layout_edit/_modal_extension_version_history.g7.html',
         'templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_template_layout_edit/_modal_version_history.g7.html',
+        'templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_template_list/_compat_check_section.g7.html',
         'templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_template_list/_drawer_manifest_preview.g7.html',
         'templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_template_list/_modal_activate.g7.html',
         'templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_template_list/_modal_deactivate.g7.html',

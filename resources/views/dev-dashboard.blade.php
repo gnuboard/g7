@@ -726,6 +726,10 @@ if (isset($_GET['ajax_action'])) {
                                     </button>
                                 </div>
                                 <div class="flex flex-wrap gap-2 mt-2 pt-2 border-t border-slate-700/20">
+                                    <button onclick="runCommand('template:check-compat')" class="inline-flex items-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded transition-colors">
+                                        <span>호환성 점검</span>
+                                        <span class="text-[10px] opacity-60">(check-compat)</span>
+                                    </button>
                                     <button onclick="runCommand('template:check-updates')" class="inline-flex items-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded transition-colors">
                                         <span>업데이트 확인</span>
                                         <span class="text-[10px] opacity-60">(check-updates)</span>

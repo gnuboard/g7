@@ -1286,7 +1286,7 @@ sudo php artisan core:update --zip=/tmp/g7-<버전>.zip --signature=/tmp/g7-<버
 
 특정 베타 버전으로의 단계 업그레이드는 `--source=` 또는 `--zip=` 옵션으로 해당 버전 릴리스 ZIP 을 지정하여 진행합니다.
 
-> 버전별로 업데이트 전후에 확인할 것은 업그레이드 안내 문서에 모아 둡니다 — [7.1.x → 7.2.0](docs/upgrade/7.1.x-to-7.2.0.md) · [7.0.x → 7.1.0](docs/upgrade/7.0.x-to-7.1.0.md). 베타 시절 판의 분기는 [CHANGELOG.md](CHANGELOG.md) 의 해당 버전 "Upgrade Notice" 섹션을 참고하세요.
+> 버전별로 업데이트 전후에 확인할 것은 업그레이드 안내 문서에 모아 둡니다 — [7.2.x 패치 판](docs/upgrade/7.2.x-patches.md) · [7.1.x → 7.2.0](docs/upgrade/7.1.x-to-7.2.0.md) · [7.0.x → 7.1.0](docs/upgrade/7.0.x-to-7.1.0.md). 베타 시절 판의 분기는 [CHANGELOG.md](CHANGELOG.md) 의 해당 버전 "Upgrade Notice" 섹션을 참고하세요.
 
 #### 7.2.0 에서 7.2.1 로 올릴 때
 

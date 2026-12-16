@@ -129,4 +129,4 @@ Location: https://example.com/unsubscribe?u=0b9f3c2e-5d1a-4e8b-9c7d-2f6a1e4b8c90
 
 **설명**
 
-상태를 바꾸지 않는다. 헤더 주소를 GET 으로 여는 오래된 메일 앱과 링크를 미리 여는 메일 보안 스캐너용이다. 이동 주소는 화면 주소 키 `marketing.unsubscribe`(기본 경로 `/unsubscribe?u={u}&c={c}&sig={sig}`)로 만들므로 필터 `core.screen_url.filter_path` 로 외부 화면 주소로 바꿀 수 있다. 확인 화면에서 [수신거부] 를 눌러야 위 POST 가 나간다.
+상태를 바꾸지 않는다. 헤더 주소를 GET 으로 여는 오래된 메일 앱과 링크를 미리 여는 메일 보안 스캐너용이다. 이동 주소는 화면 주소 키 `marketing.unsubscribe`(기본 경로 `/unsubscribe?u={u}&c={c}&sig={sig}`)로 만들므로 필터 `core.screen_url.filter_path` 로 외부 화면 주소로 바꿀 수 있다. 기본 경로를 그대로 쓰는데 활성 사용자 템플릿에 `/unsubscribe` 화면이 없으면 이 플러그인의 단독 화면 `/plugins/sirsoft-marketing/unsubscribe`(같은 쿼리)로 보낸다(1.1.7). 확인 화면에서 [수신거부] 를 눌러야 철회된다.

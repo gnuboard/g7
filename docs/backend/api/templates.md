@@ -1458,6 +1458,111 @@ HTTP/1.1 200
 **설명** 특정 템플릿의 변경 내역(CHANGELOG)을 조회합니다. `source`(active/bundled/github)로 출처를, `from_version`/`to_version`으로 버전 범위를 지정할 수 있습니다(TemplateService::getTemplateChangelog). `core.templates.read` 권한이 필요합니다.
 
 
+### GET /api/admin/templates/{identifier}/compat-check
+<!-- @generated:start:api.admin.templates.compat-check -->
+- **라우트명**: `api.admin.templates.compat-check`
+- **컨트롤러**: `App\Http\Controllers\Api\Admin\TemplateController@compatCheck`
+- **인증/권한**: `auth:sanctum` + `permission:core.templates.read`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| identifier | path | string | 예 | — | 대상 리소스의 식별자 |
+
+**요청 예시**
+
+```http
+GET /api/admin/templates/sirsoft-basic/compat-check HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
+
+**응답 필드** (`data` 내부)
+
+_단건 응답: `data` 객체의 필드._
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| template | object | `{"identifier":"sirsoft-basic","type":"user","version":"1.5.1",…}` | 점검한 템플릿 — `identifier`·`type`·`version`·`g7_version`(선언한 코어 범위)·`base_core`(그 범위의 하한, 알 수 없으면 null) |
+| core_version | string | `7.2.3` | 비교한 코어 버전 |
+| checked_at | string | `2026-12-15T03:23:35+00:00` | 점검 시각(ISO 8601, UTC) |
+| checked | object | `{"layouts":61,"extensions":20}` | 읽은 레이아웃 수와 켜진 확장 수 |
+| summary | object | `{"error":0,"warning":0,"notice":1,"review":0}` | 수준별 건수 |
+| items | array | `[{"code":"override.unconstrained",…}]` | 항목 목록 — `code`(항목 코드)·`level`(`error`·`warning`·`notice`·`review`)·`category`·`subject`(대상 식별)·`location`(`layout`·`node`·`label`, 없으면 null)·`title`·`message`(증상)·`fix`(고칠 곳)·`doc`·`doc_label`·`doc_url`. 오류 → 경고 → 알림 → 확인 필요 순 |
+
+**응답 예시**
+
+<!-- @probed -->
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "호환성 점검을 마쳤습니다.",
+    "data": {
+        "template": {
+            "identifier": "sirsoft-basic",
+            "type": "user",
+            "version": "1.5.1",
+            "g7_version": ">=7.2.2",
+            "base_core": "7.2.2"
+        },
+        "core_version": "7.2.3",
+        "checked_at": "2026-12-15T03:23:35+00:00",
+        "checked": {
+            "layouts": 61,
+            "extensions": 20
+        },
+        "summary": {
+            "error": 0,
+            "warning": 0,
+            "notice": 1,
+            "review": 0
+        },
+        "items": [
+            {
+                "code": "override.unconstrained",
+                "level": "notice",
+                "category": "override",
+                "subject": "override:extensions/sirsoft-daum_postcode/user-address-search",
+                "location": {
+                    "layout": null,
+                    "node": null,
+                    "label": "extensions/sirsoft-daum_postcode/user-address-search"
+                },
+                "title": "「Daum 우편번호」 확장의 화면 조각을 버전 범위 없이 대신 그립니다",
+                "message": "그 확장이 업데이트로 바뀌어도 템플릿의 옛 조각이 계속 덮어, 새 기능이 보이지 않을 수 있습니다.",
+                "fix": "조각 머리에 version-constraint 로 맞춘 확장 버전 범위를 적으세요.",
+                "doc": "docs/extension/layout-extensions.md",
+                "doc_label": "레이아웃 확장점",
+                "doc_url": "https://github.com/gnuboard/g7/blob/main/docs/extension/layout-extensions.md"
+            }
+        ]
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 요구 권한(`core.templates.read`)이 없는 경우 |
+| 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
+| 422 | Unprocessable Entity | 템플릿 파일이나 레이아웃을 읽지 못해 점검을 마치지 못한 경우 |
+
+<!-- @generated:end -->
+
+
+
+**설명** 설치된 템플릿이 지금 코어·켜진 확장과 맞는지 점검합니다(코어 7.2.3+). 읽기만 하며 파일·데이터를 바꾸지 않고 결과를 저장하지 않습니다. 명령 `php artisan template:check-compat` 와 같은 서비스입니다(TemplateCompatibilityService::check). 꺼 둔 템플릿도 점검합니다. 항목 코드의 뜻은 [템플릿 명령](../../extension/template-commands.md#templatecheck-compat)에 있습니다. `core.templates.read` 권한이 필요합니다.
+
+
 ### GET /api/admin/templates/{identifier}/editor-assets
 <!-- @generated:start:api.admin.templates.editor-assets -->
 - **라우트명**: `api.admin.templates.editor-assets`

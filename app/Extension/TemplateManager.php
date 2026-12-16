@@ -557,9 +557,33 @@ class TemplateManager implements TemplateManagerInterface
      */
     public static function normalizeNecessaryStorage(mixed $declared, string $identifier, bool $reportWarnings = false): array
     {
+        [$result, $reasons, $invalid] = self::inspectNecessaryStorage($declared);
+
+        if ($reasons !== []) {
+            Log::warning('template.json necessary_storage 의 형식이 틀린 항목을 무시합니다', [
+                'template' => $identifier,
+                'invalid' => $invalid,
+            ]);
+            if ($reportWarnings) {
+                // 템플릿이 template.json 에 잘못 적은 값이라 다시 실행해도 같다 — 템플릿 개발자가 고칠 선언으로 표시한다
+                LifecycleWarnings::current()->declaration('necessary_storage', $identifier, implode(' / ', $reasons));
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * `necessary_storage` 선언을 항목별로 검사합니다.
+     *
+     * @param  mixed  $declared  선언값
+     * @return array{0: array{localStorage: array<int, string>, sessionStorage: array<int, string>, cookie: array<int, string>}, 1: array<int, string>, 2: array<string, mixed>} [맞는 항목, 버린 사유, 버린 항목]
+     */
+    private static function inspectNecessaryStorage(mixed $declared): array
+    {
         $result = array_fill_keys(self::NECESSARY_STORAGE_SCOPES, []);
         if ($declared === null) {
-            return $result;
+            return [$result, [], []];
         }
 
         // 버린 이유별로 모은다 — 경고 문구가 「무엇을 왜 버렸는지」를 이유마다 한 덩어리로 말한다
@@ -597,18 +621,7 @@ class TemplateManager implements TemplateManagerInterface
             $reasons[] = LifecycleWarnings::reason('extensions.warnings.necessary_storage_invalid_key', ['items' => $items], $items);
         }
 
-        if ($reasons !== []) {
-            Log::warning('template.json necessary_storage 의 형식이 틀린 항목을 무시합니다', [
-                'template' => $identifier,
-                'invalid' => $invalid,
-            ]);
-            if ($reportWarnings) {
-                // 템플릿이 template.json 에 잘못 적은 값이라 다시 실행해도 같다 — 템플릿 개발자가 고칠 선언으로 표시한다
-                LifecycleWarnings::current()->declaration('necessary_storage', $identifier, implode(' / ', $reasons));
-            }
-        }
-
-        return $result;
+        return [$result, $reasons, $invalid];
     }
 
     /**
@@ -719,6 +732,39 @@ class TemplateManager implements TemplateManagerInterface
         }
 
         return [$reason];
+    }
+
+    /**
+     * 템플릿 선언 경고(설치·업데이트 때 알리는 것과 같은 검사)를 한 번에 모읍니다 — 사이트 템플릿 점검용.
+     *
+     * 검사를 새로 하지 않고 설치 경로가 부르는 검사를 그대로 부른다. 생명주기 경고 목록에는 남기지 않는다.
+     *
+     * @param  string  $identifier  템플릿 식별자
+     * @param  array<string, mixed>  $manifest  template.json 데이터
+     * @return array<int, array{check: string, reason: string}> 검사 이름과 사유 목록
+     */
+    public static function declarationDiagnostics(string $identifier, array $manifest): array
+    {
+        $owned = TemplateSettingsSchema::warningsFor($identifier);
+        $checks = [
+            'necessary_storage' => self::inspectNecessaryStorage($manifest['necessary_storage'] ?? null)[1],
+            'expose' => self::exposeDeclarationWarnings($manifest, $identifier),
+            'settings_css_scope' => self::settingsCssScopeWarnings($identifier, $manifest),
+            'preview_isolation' => self::previewIsolationWarnings($identifier, $manifest),
+            'template_settings_declaration' => $owned === [] ? [] : [__('templates.settings.warnings.owned_elsewhere', [
+                'template' => $identifier,
+                'fields' => implode(', ', $owned),
+            ])],
+        ];
+
+        $diagnostics = [];
+        foreach ($checks as $check => $reasons) {
+            foreach ($reasons as $reason) {
+                $diagnostics[] = ['check' => $check, 'reason' => (string) $reason];
+            }
+        }
+
+        return $diagnostics;
     }
 
     /**

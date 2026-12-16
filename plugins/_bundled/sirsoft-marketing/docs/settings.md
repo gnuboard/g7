@@ -92,6 +92,7 @@ _등록하는 메뉴가 없습니다._
 | 종류 | 파일 | URL prefix |
 |---|---|---|
 | `api` | `src/routes/api.php` | `/api/plugins/sirsoft-marketing/...` |
+| `web` | `src/routes/web.php` | `/plugins/sirsoft-marketing/...` |
 
 확장 라우트는 **활성 상태인 확장의 것만** 등록됩니다. 라우트 정의를 바꾸면 라우트 캐시 재생성이 필요합니다.
 <!-- @generated:routes END -->
@@ -104,7 +105,14 @@ _등록하는 메뉴가 없습니다._
 | `GET /settings` | 동의 항목 구성(활성 채널, 약관 slug, 사용 여부)의 공개 조회. 번들 화면은 더 이상 읽지 않고(회원 항목 계약을 읽는다) 호환을 위해 남아 있다 |
 | `PUT admin/channels` | 운영자가 채널 목록을 저장 (`permission:admin,core.plugins.update`) |
 | `POST unsubscribe` | 광고 메일 수신거부(1.1.6). 인증 없음, 서명(`u`, `c`, `sig`)이 권한, `throttle:30,1`. 메일 앱의 헤더 원클릭(RFC 8058)과 사용자 화면 `/unsubscribe` 의 [수신거부] 버튼이 부른다. 이메일 수신 채널 하나만 철회한다 |
-| `GET unsubscribe` | 상태를 바꾸지 않고 사용자 화면 `/unsubscribe`(같은 쿼리)로 302. 헤더 주소를 GET 으로 여는 메일 앱과 보안 스캐너용 |
+| `GET unsubscribe` | 상태를 바꾸지 않고 사용자 화면 `/unsubscribe`(같은 쿼리)로 302. 헤더 주소를 GET 으로 여는 메일 앱과 보안 스캐너용. 활성 템플릿에 그 화면이 없으면 아래 단독 화면으로 보낸다(1.1.7) |
+
+웹 라우트는 하나입니다(1.1.7).
+
+| 경로 | 용도 |
+|---|---|
+| `GET /plugins/sirsoft-marketing/unsubscribe` | 수신 거부 단독 화면의 확인 단계. 상태를 바꾸지 않는다. 활성 사용자 템플릿에 `/unsubscribe` 화면이 없을 때 메일 본문 링크가 이 주소다 |
+| `POST /plugins/sirsoft-marketing/unsubscribe` | 단독 화면의 [수신 거부] 버튼(CSRF 토큰). API 와 같은 처리로 이메일 수신만 철회하고 결과 화면을 보인다 |
 
 **동의 값을 읽고 쓰는 일반 엔드포인트가 없습니다**(수신거부는 서명된 철회 한 가지뿐이다). 그 일은 코어 회원 API 를 타고 이루어집니다 —
 쓰기는 회원 항목 선언과 저장소 어댑터로, 읽기는 `core.user.filter_resource_data` 훅으로 그 흐름에

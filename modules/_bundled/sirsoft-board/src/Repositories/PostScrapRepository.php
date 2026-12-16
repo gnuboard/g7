@@ -16,6 +16,7 @@ use Illuminate\Support\Collection;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
 use Modules\Sirsoft\Board\Models\PostScrap;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostScrapRepositoryInterface;
+use Modules\Sirsoft\Board\Support\PostBodySearchScope;
 
 /**
  * 게시글 스크랩 Repository 구현체
@@ -102,7 +103,8 @@ class PostScrapRepository implements PostScrapRepositoryInterface
         int $perPage = 20,
         ?string $search = null,
         string $searchField = self::SEARCH_FIELD_DEFAULT,
-        array $excludedBoardIds = []
+        array $excludedBoardIds = [],
+        ?PostBodySearchScope $bodyScope = null
     ): LengthAwarePaginator {
         $query = $this->model
             ->where('user_id', $userId)
@@ -127,9 +129,16 @@ class PostScrapRepository implements PostScrapRepositoryInterface
             // title 자체가 노출되지 않으므로(PostScrapResource), 검색 대상에서도 자연스럽게 빠진다.
             // board_posts 에는 (title, content) 복합 FULLTEXT 만 있어 단일 컬럼 MATCH 가 불가능하므로
             // LIKE 로 매칭한다 — where(user_id) 로 한 회원의 스크랩까지 이미 좁혀진 집합이라 충분하다.
-            $query->whereHas('post', fn (Builder $p) => $p->where(function (Builder $w) use ($columns, $keyword) {
+            // 스크랩은 글을 읽을 수 없어도 담을 수 있으므로, 본문으로는 볼 수 있는 글만 걸린다(KVE-2026-3719).
+            $bodyScope ??= new PostBodySearchScope($userId);
+            $query->whereHas('post', fn (Builder $p) => $p->where(function (Builder $w) use ($columns, $keyword, $bodyScope) {
                 foreach ($columns as $column) {
-                    $w->orWhere($column, 'like', "%{$keyword}%");
+                    $w->orWhere(function (Builder $c) use ($column, $keyword, $bodyScope) {
+                        $c->where($column, 'like', "%{$keyword}%");
+                        if ($column === 'content') {
+                            $bodyScope->whereReadable($c);
+                        }
+                    });
                 }
             }));
 

@@ -5,6 +5,22 @@
 >
 > 형식: [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)
 
+## [engine-v1.101.0] - 2026-12-15
+
+### Added
+
+- (engine-v1.101.0) `login`·`loginTwoFactor`·`loginHandoff` 뒤에 **로그인 단계를 처리하지 않는 화면이면 안내 토스트**를 냅니다(공개 #166, 코어 7.2.3). 응답이 `two_factor_required` 또는 `password_change_required` 인데 그 동작의 `onSuccess`·`onError`(안쪽 조건·분기와 이름 붙인 동작까지)가 그 이름을 읽지 않고(주소만 바꾸는 `replaceUrl` 의 조건은 세지 않음) 응답을 통째로 넘기지도 않으면, 후속 동작보다 먼저 `core.compat.login_step_unsupported.{two_factor|password_change}` 를 10초 동안 경고 토스트로 보이고 `logger.warn` 을 남깁니다. 종전 로그인 화면(7.0.x 복사본)은 이 응답을 성공으로 보고 「로그인되었습니다」와 함께 홈으로 옮겨, 로그인되지 않았는데도 알 수 없었습니다. 후속 동작의 실행과 응답은 그대로입니다. 판정은 `helpers/loginStepSupport.ts`.
+
+### Changed
+
+- (engine-v1.101.0) **색상 테마 중립 표식의 기본 선언**이 `{ strategy: 'none' }` 에서 `{ strategy: 'ancestor-class', selector: '.dark' }` 로 바뀝니다(`DEFAULT_COLOR_SCHEME_DECLARATION`). `G7Config.colorScheme` 이 없을 때(템플릿 미선언, 운영자가 고친 옛 셸) 적용됩니다. 객체인데 형식이 틀리면 종전대로 `none` 입니다. 관찰을 시작하기 전에 `get()` 을 부르면 `G7Config` 의 선언으로 그 자리에서 판정합니다.
+
+### Fixed
+
+- (engine-v1.101.0) 화면 전환 덮개·스켈레톤·기본 스피너 덮개(`TemplateApp`)와 자산 실패 안내(`AssetFailureNotice`)가 `<html class="dark">` 를 직접 보던 것을 **색상 테마 신호**(`getColorSchemeSignal().get()`)로 바꿨습니다. `media-query` 템플릿과 `.dark` 가 아닌 클래스를 쓰는 템플릿에서 어두운 화면에 밝은 덮개가 번쩍이지 않습니다. 인증 확인 중 표시(`showAuthCheckIndicator`)는 템플릿 스크립트가 다크를 켜기 전이라 시스템 설정을 그대로 봅니다.
+- (engine-v1.101.0) 엔진 기본 오류 화면(`ErrorDisplay`)의 다크 색이 시스템 설정(`prefers-color-scheme`)을 직접 보던 것을 `<html data-g7-color-scheme>` 표식을 따르게 고쳤습니다(코어 정적 CSS `g7-core.css` 의 `g7-error*` 규칙). 표식이 붙기 전에 난 오류에서만 시스템 설정을 봅니다.
+- (engine-v1.101.0) 레이아웃 편집기 프리뷰의 다크 격리(`usePreviewDarkIsolation`)가 `.dark` 만 떼던 것을, 활성 관리자 템플릿이 단일 클래스 선택자를 선언하면 그 클래스를 떼도록 고쳤습니다.
+
 ## [engine-v1.100.2] - 2026-12-14
 
 ### Added
