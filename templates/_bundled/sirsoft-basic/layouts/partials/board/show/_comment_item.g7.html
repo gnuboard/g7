@@ -23,7 +23,7 @@
           <extension-point name="board_comment_row_badges" data-ref="ext_board_comment_row_badges_{{comment.id}}" class="contents" data-extension-point="board_comment_row_badges" commentData="{{comment}}" commentId="{{comment?.id}}" postId="{{post?.data?.id}}" boardSlug="{{route?.slug}}" context="board_show_comment"/>
         </div>
         <!-- 더보기 드롭다운 메뉴 (답글/수정/삭제/신고) - 삭제/블라인드 댓글에서 숨김, 가능한 액션이 없으면 숨김 -->
-        <div data-if="{{!comment?.deleted_at &amp;&amp; comment?.status !== 'blinded' &amp;&amp; ((comment?.is_author &amp;&amp; post?.data?.abilities?.can_write_comments) || comment?.is_guest_comment || post?.data?.abilities?.can_manage || (_global.currentUser?.uuid &amp;&amp; post?.data?.board?.use_report &amp;&amp; !comment?.is_author) || (post?.data?.abilities?.can_write_comments &amp;&amp; (comment?.depth ?? 0) < (post?.data?.board?.max_comment_depth ?? 10) &amp;&amp; post?.data?.status !== 'blinded' &amp;&amp; post?.data?.status !== 'deleted' &amp;&amp; !post?.data?.deleted_at))}}" class="relative">
+        <div data-if="{{!comment?.deleted_at &amp;&amp; comment?.status !== 'blinded' &amp;&amp; ((comment?.is_author &amp;&amp; post?.data?.abilities?.can_write_comments) || comment?.is_guest_comment || post?.data?.abilities?.can_manage || (_global.currentUser?.uuid &amp;&amp; post?.data?.board?.use_report &amp;&amp; !comment?.is_author &amp;&amp; !(comment?.is_secret &amp;&amp; comment?.content === null)) || (post?.data?.abilities?.can_write_comments &amp;&amp; (comment?.depth ?? 0) < (post?.data?.board?.max_comment_depth ?? 10) &amp;&amp; post?.data?.status !== 'blinded' &amp;&amp; post?.data?.status !== 'deleted' &amp;&amp; !post?.data?.deleted_at))}}" class="relative">
           <!-- 더보기 버튼 (⋮) -->
           <button type="button" aria-label="$t:common.more" class="text-sm text-muted hover:text-gray-700 dark:hover:text-gray-200 p-1 cursor-pointer">
             <on type="click">
@@ -93,7 +93,7 @@
               <span>$t:common.delete</span>
             </button>
             <!-- 신고 메뉴 아이템 — 미신고 상태 (모달 오픈) -->
-            <button type="button" data-if="{{_global.currentUser?.uuid &amp;&amp; post?.data?.board?.use_report &amp;&amp; !comment?.is_author &amp;&amp; !comment?.is_already_reported}}" class="justify-start w-full px-4 py-2 text-left text-sm text-orange-700 dark:text-orange-200 hover:bg-gray-100 dark:hover:bg-gray-600 flex items-center gap-2 cursor-pointer">
+            <button type="button" data-if="{{_global.currentUser?.uuid &amp;&amp; post?.data?.board?.use_report &amp;&amp; !comment?.is_author &amp;&amp; !comment?.is_already_reported &amp;&amp; !(comment?.is_secret &amp;&amp; comment?.content === null)}}" class="justify-start w-full px-4 py-2 text-left text-sm text-orange-700 dark:text-orange-200 hover:bg-gray-100 dark:hover:bg-gray-600 flex items-center gap-2 cursor-pointer">
               <on type="click">
                 <set-state target="local" :commentDropdownId="null"/>
                 <set-state target="global">

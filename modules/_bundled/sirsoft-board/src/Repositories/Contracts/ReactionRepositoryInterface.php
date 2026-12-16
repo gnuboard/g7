@@ -153,9 +153,10 @@ interface ReactionRepositoryInterface
      *
      * @param  array<string, mixed>  $filters  필터 (user_id·board_id·reaction_type_id·target_type·기간·검색)
      * @param  int  $perPage  페이지당 건수
+     * @param  PostBodySearchScope|null  $bodyScope  본문으로 걸려도 되는 범위 (null = 열린 글만)
      * @return Paginator 반응 목록
      */
-    public function paginateForAdmin(array $filters, int $perPage = 20): Paginator;
+    public function paginateForAdmin(array $filters, int $perPage = 20, ?PostBodySearchScope $bodyScope = null): Paginator;
 
     /**
      * ID 로 반응 1건을 조회합니다.

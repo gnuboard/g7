@@ -92,9 +92,10 @@ interface PostScrapRepositoryInterface
      *
      * @param  array<string, mixed>  $filters  필터 (search_field, search, board_id, user_id, 기간, 정렬)
      * @param  int  $perPage  페이지당 개수
+     * @param  PostBodySearchScope|null  $bodyScope  본문으로 걸려도 되는 범위 (null = 열린 글만)
      * @return Paginator 페이지네이션된 스크랩 목록
      */
-    public function paginateForAdmin(array $filters, int $perPage = 20): Paginator;
+    public function paginateForAdmin(array $filters, int $perPage = 20, ?PostBodySearchScope $bodyScope = null): Paginator;
 
     /**
      * 스크랩 레코드를 ID 로 조회합니다 (소유자 무관).

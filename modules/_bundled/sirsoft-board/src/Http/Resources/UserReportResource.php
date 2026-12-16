@@ -5,6 +5,7 @@ namespace Modules\Sirsoft\Board\Http\Resources;
 use App\Http\Resources\BaseApiResource;
 use Illuminate\Http\Request;
 use Modules\Sirsoft\Board\Enums\ReportStatus;
+use Modules\Sirsoft\Board\Support\SecretContentGate;
 use Modules\Sirsoft\Board\Traits\FormatsBoardDate;
 
 /**
@@ -12,7 +13,7 @@ use Modules\Sirsoft\Board\Traits\FormatsBoardDate;
  *
  * 신고자 본인에게만 보이는 화면이므로 **다른 신고자·처리자·관리자 메모·신고자 IP/UA 는
  * 싣지 않는다**. 제목·내용은 신고 시점 스냅샷에서 읽어, 원본이 수정되거나
- * 삭제돼도 "내가 무엇을 신고했는지" 가 흔들리지 않게 한다.
+ * 삭제돼도 "내가 무엇을 신고했는지" 가 흔들리지 않게 한다. 다만 지금 볼 수 없는 비밀 댓글의 내용은 내지 않는다.
  */
 class UserReportResource extends BaseApiResource
 {
@@ -64,7 +65,7 @@ class UserReportResource extends BaseApiResource
             'comment_id' => $isComment && $report !== null ? (int) $report->target_id : null,
 
             'title' => $snapshot['title'] ?? null,
-            'excerpt' => $this->buildExcerpt($snapshot['content'] ?? null),
+            'excerpt' => $this->isHiddenSecretComment($request) ? null : $this->buildExcerpt($snapshot['content'] ?? null),
 
             'reason_type' => $this->reason_type?->value,
             'reason_type_label' => $this->reason_type?->label(),
@@ -78,6 +79,21 @@ class UserReportResource extends BaseApiResource
             'can_cancel' => $canCancel,
             'target_deleted' => $report === null || $report->trashed(),
         ];
+    }
+
+    /**
+     * 신고한 대상이 지금 내용을 볼 수 없는 비밀 댓글인지 판정합니다.
+     *
+     * @param  Request  $request  HTTP 요청
+     * @return bool 볼 수 없는 비밀 댓글이면 true
+     */
+    private function isHiddenSecretComment(Request $request): bool
+    {
+        $comment = $this->resource->relationLoaded('reportedComment') ? $this->resource->getRelation('reportedComment') : null;
+
+        return $comment !== null
+            && $comment->is_secret
+            && ! app(SecretContentGate::class)->canViewSecretComment($comment, $comment->post, $request);
     }
 
     /**

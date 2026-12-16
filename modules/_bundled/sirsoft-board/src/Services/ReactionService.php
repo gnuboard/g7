@@ -228,7 +228,9 @@ class ReactionService
      */
     public function paginateForAdmin(array $filters, int $perPage)
     {
-        return $this->reactionRepository->paginateForAdmin($filters, $perPage);
+        $bodyScope = trim((string) ($filters['search'] ?? '')) !== '' ? app(BoardService::class)->adminListBodySearchScope() : null;
+
+        return $this->reactionRepository->paginateForAdmin($filters, $perPage, $bodyScope);
     }
 
     /**

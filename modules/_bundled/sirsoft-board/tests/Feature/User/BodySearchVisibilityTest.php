@@ -181,9 +181,13 @@ class BodySearchVisibilityTest extends BoardTestCase
 
         foreach ([$this->member, $manager] as $user) {
             foreach ([$this->openId, $this->blindedId, $this->secretId] as $id) {
-                $this->actingAs($user)
-                    ->postJson("/api/modules/sirsoft-board/boards/{$this->board->slug}/posts/{$id}/scrap/toggle")
-                    ->assertOk();
+                // 볼 수 없는 글은 이제 담을 수 없으므로, 담은 뒤 비밀·블라인드가 된 행을 직접 만든다
+                DB::table('board_post_scraps')->insert([
+                    'user_id' => $user->id,
+                    'post_id' => $id,
+                    'board_id' => $this->board->id,
+                    'created_at' => now(),
+                ]);
             }
         }
 
@@ -235,6 +239,104 @@ class BodySearchVisibilityTest extends BoardTestCase
         }
         $this->assertSame([$this->secretId], $this->mypageIds($this->member, 'reactions', '비밀 제목', 'title_content', 'post'));
         $this->assertSame([$this->blindedId], $this->mypageIds($this->member, 'reactions', '블라인드 제목', 'title', 'post'));
+    }
+
+    /**
+     * 내 반응 본문 검색에 내 글·내 댓글과, 내 글에 달린 비밀 댓글은 걸린다 (블라인드 댓글은 글 작성자에게도 걸리지 않는다).
+     *
+     * @scenario case=my_reactions_match_own_content
+     *
+     * @effects own_body_matched_in_my_reactions, post_author_matches_secret_comment_in_my_reactions, post_author_does_not_match_blinded_comment
+     *
+     * @return void 반환값 없음
+     */
+    public function test_my_reactions_body_search_matches_own_content(): void
+    {
+        $theirs = ['user_id' => $this->member->id, 'author_name' => null, 'content' => self::WORD.' 댓글'];
+        $secretOnMine = $this->createTestComment($this->openId, ['is_secret' => true] + $theirs);
+        $blindedOnMine = $this->createTestComment($this->openId, ['status' => 'blinded'] + $theirs);
+        $ownBlinded = $this->createTestComment($this->openId, ['user_id' => $this->author->id, 'status' => 'blinded'] + $theirs);
+
+        foreach ([$this->openId, $this->blindedId, $this->secretId] as $id) {
+            $this->react($this->author, 'post', $id);
+        }
+        foreach ([$secretOnMine, $blindedOnMine, $ownBlinded] as $id) {
+            $this->react($this->author, 'comment', $id);
+        }
+
+        $this->assertSame([$this->openId, $this->blindedId, $this->secretId], $this->mypageIds($this->author, 'reactions', self::WORD, 'content', 'post'));
+        $this->assertSame([$secretOnMine, $ownBlinded], $this->mypageIds($this->author, 'reactions', self::WORD, 'content', 'comment'));
+    }
+
+    /**
+     * 반응을 남긴 뒤 글 읽기 권한을 잃은 게시판의 글·댓글은 본문으로 걸리지 않고, 제목과 내 글은 그대로 걸린다.
+     *
+     * @scenario case=my_reactions_hide_body_of_unreadable_board
+     *
+     * @effects unreadable_board_body_not_matched_in_my_reactions, unreadable_board_title_still_matched_in_my_reactions
+     *
+     * @return void 반환값 없음
+     */
+    public function test_my_reactions_body_search_excludes_boards_without_read_permission(): void
+    {
+        $commentId = $this->createTestComment($this->openId, ['user_id' => $this->author->id, 'author_name' => null, 'content' => self::WORD.' 댓글']);
+        foreach ([$this->member, $this->author] as $user) {
+            $this->react($user, 'post', $this->openId);
+            $this->react($user, 'comment', $commentId);
+        }
+        $this->assertSame([$this->openId], $this->mypageIds($this->member, 'reactions', self::WORD, 'content', 'post'));
+        $this->assertSame([$commentId], $this->mypageIds($this->member, 'reactions', self::WORD, 'content', 'comment'));
+
+        foreach ([$this->member, $this->author] as $user) {
+            $user->roles()->detach();
+        }
+        $this->resetPermissionMiddlewareCache();
+        $member = User::findOrFail($this->member->id);
+        $title = (string) DB::table('board_posts')->where('id', $this->openId)->value('title');
+
+        foreach (['content', 'title_content'] as $field) {
+            $this->assertSame([], $this->mypageIds($member, 'reactions', self::WORD, $field, 'post'), $field);
+            $this->assertSame([], $this->mypageIds($member, 'reactions', self::WORD, $field, 'comment'), $field);
+        }
+        $this->assertSame([$this->openId], $this->mypageIds($member, 'reactions', $title, 'title', 'post'));
+        $this->assertSame([$this->openId], $this->mypageIds(User::findOrFail($this->author->id), 'reactions', self::WORD, 'content', 'post'), '내 글');
+    }
+
+    /**
+     * 내 반응 목록은 검색하지 않아도 볼 수 없는 댓글의 발췌를 내지 않고, 게시판 관리자와 댓글 작성자에게는 낸다.
+     *
+     * 반응을 남긴 뒤 댓글이 블라인드가 되면 본문 80자가 목록에 그대로 나오고 있었다(브라우저 실측).
+     *
+     * @scenario case=my_reactions_hide_unreadable_excerpt
+     *
+     * @effects unreadable_comment_excerpt_hidden_in_my_reactions, manager_sees_comment_excerpt_in_my_reactions
+     *
+     * @return void 반환값 없음
+     */
+    public function test_my_reactions_hide_excerpt_of_unreadable_comments(): void
+    {
+        $comment = ['user_id' => $this->author->id, 'author_name' => null, 'content' => self::WORD.' 댓글'];
+        $open = $this->createTestComment($this->openId, $comment);
+        $hidden = [
+            $this->createTestComment($this->openId, ['status' => 'blinded'] + $comment),
+            $this->createTestComment($this->openId, ['is_secret' => true] + $comment),
+            $this->createTestComment($this->secretId, $comment),
+            $this->createTestComment($this->blindedId, $comment),
+        ];
+        $manager = $this->createUser();
+        $this->grantTo($manager, 'manager');
+        foreach ([$this->member, $manager, $this->author] as $user) {
+            foreach ([$open, ...$hidden] as $id) {
+                $this->react($user, 'comment', $id);
+            }
+        }
+
+        $excerpts = fn (User $user): array => collect($this->actingAs($user)->getJson('/api/modules/sirsoft-board/me/reactions')->assertOk()->json('data.data'))
+            ->pluck('excerpt', 'target_id')->filter()->keys()->sort()->values()->all();
+
+        $this->assertSame([$open], $excerpts($this->member));
+        $this->assertSame([$open, ...$hidden], $excerpts($manager));
+        $this->assertSame([$open, ...$hidden], $excerpts($this->author));
     }
 
     // =========================================================================

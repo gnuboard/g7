@@ -29,6 +29,7 @@ axes:
     - re_report_after_cancel_succeeds
     - anonymous_user_unauthorized
     - cancel_records_activity_log
+    - unreadable_secret_comment_body_hidden
     - subtab_lists_reports_with_status_badges
     - subtab_cancel_only_when_pending
 
@@ -44,6 +45,10 @@ effects:
   - re_report_after_cancel_succeeds
   - guest_returns_401
   - cancel_writes_activity_log_with_explicit_loggable
+  # 사본에 남은 비밀 댓글 본문은 지금 볼 수 있는 사람에게만 — 행과 제목은 그대로
+  - unreadable_secret_comment_excerpt_hidden_in_my_reports
+  - unreadable_secret_comment_body_not_matched_in_my_reports
+  - readable_report_body_still_matched
 
   # 화면(레이아웃 계약)
   - mypage_reports_datasource_passes_filters

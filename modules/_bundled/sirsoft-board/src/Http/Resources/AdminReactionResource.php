@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
 use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Services\ReactionService;
+use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
 use Modules\Sirsoft\Board\Traits\FormatsBoardDate;
 use Modules\Sirsoft\Board\Traits\ResolvesScrapAuthorName;
@@ -90,7 +91,7 @@ class AdminReactionResource extends BaseApiResource
 
             // 제목은 언제나 글 제목 (댓글은 "어느 글의 댓글"이 맥락)
             'target_title' => $post?->title,
-            'target_excerpt' => $isComment ? $this->buildExcerpt($comment) : null,
+            'target_excerpt' => $isComment ? $this->buildExcerpt($comment, $post, $board, $request) : null,
             'target_status' => $isDeleted ? PostStatus::Deleted->value : ($status?->value ?? PostStatus::Published->value),
             'target_status_label' => $isDeleted ? PostStatus::Deleted->label() : ($status?->label() ?? PostStatus::Published->label()),
             'is_target_deleted' => $isDeleted,
@@ -163,14 +164,24 @@ class AdminReactionResource extends BaseApiResource
     }
 
     /**
-     * 댓글 본문 발췌를 만듭니다 (삭제된 댓글은 본문을 내지 않는다).
+     * 댓글 본문 발췌를 만듭니다 (삭제된 댓글과 볼 수 없는 댓글은 본문을 내지 않는다).
+     *
+     * 반응을 남긴 뒤 글이나 댓글이 블라인드·비밀이 될 수 있어, 글 상세와 같은 열람 판정을 다시 거친다(KVE-2026-3719).
      *
      * @param  mixed  $comment  댓글
+     * @param  mixed  $post  댓글이 달린 글
+     * @param  mixed  $board  게시판
+     * @param  Request  $request  HTTP 요청
      * @return string|null 발췌
      */
-    private function buildExcerpt($comment): ?string
+    private function buildExcerpt($comment, $post, $board, Request $request): ?string
     {
         if ($comment === null || $comment->deleted_at !== null) {
+            return null;
+        }
+
+        $post?->setRelation('board', $board);
+        if (! app(PostContentGate::class)->canReadCommentBody($comment, $post, $request, $board?->slug)) {
             return null;
         }
 

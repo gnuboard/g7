@@ -137,11 +137,10 @@ class PostRepository implements PostRepositoryInterface
 
             $replyRootIds = $filters['reply_match_root_ids'] ?? [];
             $authorBoard = $filters['author_board'] ?? null;
-            // 사용자 목록만 서비스가 싣는다 — 비밀글·블라인드 글 본문 매칭을 볼 수 있는 사람으로 좁힌다. 관리자 목록은 null
-            $secretViewer = is_array($filters['secret_content_viewer'] ?? null) ? $filters['secret_content_viewer'] : null;
+            $bodyScope = $this->bodySearchScope($filters);
 
-            $query->where(function ($q) use ($rawKeyword, $likeKeyword, $searchField, $searchAuthorEmail, $replyRootIds, $authorBoard, $secretViewer) {
-                $this->applyKeywordCondition($q, $rawKeyword, $likeKeyword, $searchField, $searchAuthorEmail, $authorBoard, $secretViewer);
+            $query->where(function ($q) use ($rawKeyword, $likeKeyword, $searchField, $searchAuthorEmail, $replyRootIds, $authorBoard, $bodyScope) {
+                $this->applyKeywordCondition($q, $rawKeyword, $likeKeyword, $searchField, $searchAuthorEmail, $bodyScope, $authorBoard);
 
                 // 관리자 목록 — 답글이 걸린 원글도 결과로 센다(목록은 원글 아래 답글 줄을 이어 그린다)
                 if ($replyRootIds !== []) {
@@ -198,28 +197,37 @@ class PostRepository implements PostRepositoryInterface
     }
 
     /**
+     * 검색어가 본문으로 걸려도 되는 범위를 필터에서 꺼냅니다.
+     *
+     * 서비스가 화면(사용자·관리자)과 권한에 맞춰 싣는다. 싣지 않은 호출은 비회원과 같은 가장 좁은 범위로 본다.
+     *
+     * @param  array<string, mixed>  $filters  필터 (`body_search_scope`)
+     * @return PostBodySearchScope 본문 검색 범위
+     */
+    private function bodySearchScope(array $filters): PostBodySearchScope
+    {
+        $scope = $filters['body_search_scope'] ?? null;
+
+        return $scope instanceof PostBodySearchScope ? $scope : new PostBodySearchScope(null);
+    }
+
+    /**
      * 검색어 조건을 쿼리에 붙입니다 (원글 목록 검색과 답글 매칭이 함께 쓴다).
+     *
+     * 본문으로 걸리는 것은 그 본문을 볼 수 있는 사람만이다 — 남의 비밀글·블라인드 글은 제목으로만 걸리고 본문까지는 내 글과
+     * 권한자만 걸린다(본문 검색으로 글의 존재와 본문 낱말을 맞혀 볼 수 있었다 — KVE-2026-3719).
      *
      * @param  Builder  $q  where 묶음 쿼리
      * @param  string  $rawKeyword  원 검색어 (FULLTEXT 용)
      * @param  string  $likeKeyword  LIKE 이스케이프한 검색어
      * @param  string  $searchField  검색 대상 (all|title_content|title|content|author|author_name)
      * @param  bool  $searchAuthorEmail  작성자 검색이 회원 이메일까지 찾는지 (관리자 목록만)
+     * @param  PostBodySearchScope  $scope  검색어가 본문으로 걸려도 되는 범위
      * @param  Board|int|null  $board  게시판 (사용자 화면의 작성자 검색이 이 게시판의 표시 이름 설정을 따른다)
-     * @param  array{user_id: int|null, board_wide: bool, blinded_wide?: bool}|null  $secretViewer  비밀글·블라인드 글 본문 매칭을 볼 수 있는 사람
-     *                                                                                              (null = 좁히지 않음 — 관리자 목록·답글 매칭)
      * @return void 반환값 없음
      */
-    private function applyKeywordCondition($q, string $rawKeyword, string $likeKeyword, string $searchField, bool $searchAuthorEmail, Board|int|null $board = null, ?array $secretViewer = null): void
+    private function applyKeywordCondition($q, string $rawKeyword, string $likeKeyword, string $searchField, bool $searchAuthorEmail, PostBodySearchScope $scope, Board|int|null $board = null): void
     {
-        // 비밀글 본문으로 걸리는 것은 볼 수 있는 사람만 — 게시판 전체 범위 열람·관리 권한자가 아니면 「내 비밀글」만 본문으로 걸리고
-        // 남의 비밀글은 제목으로만 걸린다(비회원이 본문 검색으로 비밀글 존재와 본문 낱말을 맞혀 볼 수 있었다)
-        // 블라인드 글도 같다 — 목록에 행과 제목은 남지만 본문으로는 내 글과 게시판 관리자만 걸린다(KVE-2026-3719)
-        $scope = new PostBodySearchScope(
-            $secretViewer['user_id'] ?? null,
-            $secretViewer === null || ! empty($secretViewer['board_wide']),
-            $secretViewer === null || ! empty($secretViewer['blinded_wide']),
-        );
         $viewerId = $scope->viewerId;
 
         // 제목+내용 검색: FULLTEXT 활용 (all, title_content)
@@ -234,7 +242,7 @@ class PostRepository implements PostRepositoryInterface
                         $scope->whereOpen($open);
                         KeywordSearch::apply($open, ['title', 'content'], $rawKeyword, 'and');
                     });
-                    // 비밀글·블라인드 글 — 제목으로는 걸리고(제목 공개 정책), 본문까지는 내 글만
+                    // 비밀글·블라인드 글·삭제된 글 — 제목으로는 걸리고(제목 공개 정책), 본문까지는 내 글만
                     $w->orWhere(function ($closed) use ($rawKeyword, $likeKeyword, $viewerId, $scope) {
                         $closed->whereNot(fn ($open) => $scope->whereOpen($open))->where(function ($s) use ($rawKeyword, $likeKeyword, $viewerId) {
                             $s->where('title', 'like', "%{$likeKeyword}%");
@@ -336,11 +344,11 @@ class PostRepository implements PostRepositoryInterface
      * 관리자 목록은 원글 한 줄 아래 그 답글 줄을 이어 그리고 페이지·총 건수를 원글 단위로 센다. 그래서 답글이
      * 걸리면 답글 자체가 아니라 그 답글이 달린 맨 위 원글을 결과로 세고, 원글 아래 답글 줄은 종전처럼 함께 보인다
      * (7.1.0 실측). 목록 쿼리와 총 건수 쿼리가 같은 ID 를 써야 페이지와 건수가 맞는다.
-     * 답글 매칭에는 권한 범위를 걸지 않는다 — 결과가 되는 원글이 범위 검사를 받고, 범위 안 원글의 답글 줄은
-     * 검색과 무관하게 이미 모두 보인다.
+     * 답글 매칭에는 글 읽기 권한 범위를 걸지 않는다 — 결과가 되는 원글이 범위 검사를 받고, 범위 안 원글의 답글 줄은
+     * 검색과 무관하게 이미 모두 보인다. 다만 답글 **본문**은 목록 검색과 같은 본문 검색 범위로만 걸린다.
      *
      * @param  int|null  $boardId  게시판 ID
-     * @param  array  $filters  필터 (search, search_field, search_author_email)
+     * @param  array  $filters  필터 (search, search_field, search_author_email, body_search_scope)
      * @param  bool  $withTrashed  삭제된 게시글 포함 여부 (목록과 같게)
      * @param  PostQueryExtensions|null  $extensions  목록 쿼리 확장 조건 (구분값 reply — 확장이 숨긴 답글은 원글을 끌어오지 않는다)
      * @return array<int, int> 맨 위 원글 ID
@@ -351,12 +359,13 @@ class PostRepository implements PostRepositoryInterface
         $likeKeyword = $this->escapeLikeKeyword($rawKeyword);
         $searchField = $filters['search_field'] ?? 'all';
         $searchAuthorEmail = ! empty($filters['search_author_email']);
+        $bodyScope = $this->bodySearchScope($filters);
 
         $replyQuery = Post::query()
             ->where('board_id', $boardId)
             ->whereNotNull('parent_id')
-            ->where(function ($q) use ($rawKeyword, $likeKeyword, $searchField, $searchAuthorEmail, $boardId) {
-                $this->applyKeywordCondition($q, $rawKeyword, $likeKeyword, $searchField, $searchAuthorEmail, $boardId);
+            ->where(function ($q) use ($rawKeyword, $likeKeyword, $searchField, $searchAuthorEmail, $bodyScope, $boardId) {
+                $this->applyKeywordCondition($q, $rawKeyword, $likeKeyword, $searchField, $searchAuthorEmail, $bodyScope, $boardId);
             });
 
         if ($withTrashed) {
@@ -1578,9 +1587,16 @@ class PostRepository implements PostRepositoryInterface
                 'content' => ['board_posts.content'],
                 default => ['board_posts.title', 'board_posts.content'],
             };
-            $query->where(function ($q) use ($columns, $keyword) {
+            // 남이 보는 목록은 아래 가공에서 본문을 비우는 글이 본문으로 걸리지도 않아야 한다(KVE-2026-3719)
+            $bodyScope = $isOwnView ? null : new PostBodySearchScope(null);
+            $query->where(function ($q) use ($columns, $keyword, $bodyScope) {
                 foreach ($columns as $column) {
-                    $q->orWhere($column, 'like', "%{$keyword}%");
+                    $q->orWhere(function ($c) use ($column, $keyword, $bodyScope) {
+                        $c->where($column, 'like', "%{$keyword}%");
+                        if ($column === 'board_posts.content') {
+                            $bodyScope?->whereReadable($c, 'board_posts.');
+                        }
+                    });
                 }
             });
         }

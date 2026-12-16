@@ -385,6 +385,7 @@ return [
         'not_found' => '스크랩을 찾을 수 없습니다.',
         'scrap_disabled' => '이 게시판은 스크랩 기능이 비활성화되어 있습니다.',
         'post_not_found' => '게시글을 찾을 수 없습니다.',
+        'content_locked' => '본문을 볼 수 없는 글은 스크랩할 수 없습니다.',
         'bulk_removed' => ':count개의 스크랩을 해제했습니다.',
         'admin' => [
             'retrieved' => '스크랩 목록을 조회했습니다.',

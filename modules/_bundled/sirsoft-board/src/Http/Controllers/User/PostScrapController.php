@@ -7,6 +7,7 @@ use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use Modules\Sirsoft\Board\Exceptions\PostNotFoundException;
+use Modules\Sirsoft\Board\Exceptions\ScrapContentLockedException;
 use Modules\Sirsoft\Board\Http\Requests\User\BulkDestroyPostScrapRequest;
 use Modules\Sirsoft\Board\Http\Requests\User\IndexPostScrapRequest;
 use Modules\Sirsoft\Board\Http\Resources\PostScrapCollection;
@@ -77,6 +78,8 @@ class PostScrapController extends AuthBaseController
             ]);
         } catch (PostNotFoundException $e) {
             return $this->notFound('sirsoft-board::messages.scrap.post_not_found');
+        } catch (ScrapContentLockedException) {
+            return $this->forbidden('sirsoft-board::messages.scrap.content_locked');
         } catch (AccessDeniedHttpException) {
             return $this->error('auth.scope_denied', 403);
         } catch (Exception $e) {

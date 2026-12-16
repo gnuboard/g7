@@ -8,6 +8,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Modules\Sirsoft\Board\Exceptions\DuplicateReportException;
 use Modules\Sirsoft\Board\Models\Report;
 use Modules\Sirsoft\Board\Models\ReportLog;
+use Modules\Sirsoft\Board\Support\PostBodySearchScope;
 
 /**
  * 신고 Repository 인터페이스
@@ -242,9 +243,10 @@ interface ReportRepositoryInterface
      * @param  int  $reporterId  신고자 ID
      * @param  array<string, mixed>  $filters  필터 (status·target_type·board_slug·search·search_field·sort)
      * @param  int  $perPage  페이지당 건수
+     * @param  PostBodySearchScope|null  $bodyScope  비밀 댓글 본문까지 걸려도 되는 범위 (null = 내가 쓴 댓글과 내 글의 댓글만)
      * @return LengthAwarePaginator 신고 로그 목록
      */
-    public function paginateLogsByReporter(int $reporterId, array $filters, int $perPage): LengthAwarePaginator;
+    public function paginateLogsByReporter(int $reporterId, array $filters, int $perPage, ?PostBodySearchScope $bodyScope = null): LengthAwarePaginator;
 
     /**
      * 신고자가 남긴 신고 로그 수를 셉니다 (마이페이지 활동 통계).

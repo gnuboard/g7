@@ -74,6 +74,20 @@ describe('게시글 상세 스크랩 버튼 (show.json)', () => {
         expect(String(btn.if)).toContain('board?.use_scrap');
     });
 
+    // @scenario action=toggle_add,actor=other_user,board_setting=use_scrap_on,post_state=alive,post_scope=same_board
+    // @effects detail_button_hidden_when_body_unreadable
+    it('본문을 볼 수 없는 글(잠긴 비밀글·블라인드)에서는 버튼을 숨기고, 열린 비밀글에는 보인다 (서버 403 과 같은 규칙)', () => {
+        const expression = String(scrapButtons[0].if).replace(/^\{\{|\}\}$/g, '');
+        const visible = (data: Record<string, unknown>): boolean =>
+            Boolean(new Function('post', `return (${expression});`)({ data: { board: { use_scrap: true }, status: 'published', deleted_at: null, ...data } }));
+
+        expect(visible({ is_secret: true, content: null })).toBe(false);
+        expect(visible({ is_secret: true, content: '열린 본문' })).toBe(true);
+        expect(visible({ is_secret: false, content: '공개 본문' })).toBe(true);
+        expect(visible({ is_secret: false, content: null, status: 'blinded' })).toBe(false);
+        expect(visible({ is_secret: false, content: '공개 본문', board: { use_scrap: false } })).toBe(false);
+    });
+
     // @scenario action=toggle_add,actor=owner,board_setting=use_scrap_on,post_state=alive,post_scope=same_board
     // @effects detail_button_reflects_is_scraped
     it('버튼 표시가 is_scraped 상태를 반영한다 (아이콘 스타일 + 텍스트 전환)', () => {

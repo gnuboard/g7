@@ -1546,7 +1546,7 @@
                                     "comment": "스크랩 버튼 — use_scrap 활성 게시판에만 노출. is_scraped 에 따라 아이콘/색/텍스트 전환(aria-pressed 로도 알림 — 반응 버튼과 같은 방식), 재클릭 시 확인 없이 즉시 토글(확정 09). 비회원은 로그인 유도(확정 §10). scrap_count 표시(확정 10).",
                                     "type": "basic",
                                     "name": "Button",
-                                    "if": "{{post?.data?.board?.use_scrap && post?.data?.status !== 'blinded' && !post?.data?.deleted_at}}",
+                                    "if": "{{post?.data?.board?.use_scrap && post?.data?.status !== 'blinded' && !post?.data?.deleted_at && !(post?.data?.is_secret && post?.data?.content === null)}}",
                                     "actions": [
                                         {
                                             "type": "click",

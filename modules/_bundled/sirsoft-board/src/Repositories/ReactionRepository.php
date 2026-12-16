@@ -251,15 +251,16 @@ class ReactionRepository implements ReactionRepositoryInterface
             ->withTrashed()
             ->with('user:'.User::displayColumns())
             ->whereIn('id', $commentIds)
-            ->get(['id', 'board_id', 'post_id', 'user_id', 'content', 'status', 'author_name', 'deleted_at'])
+            ->get(['id', 'board_id', 'post_id', 'parent_id', 'user_id', 'content', 'is_secret', 'status', 'author_name', 'deleted_at'])
             ->keyBy('id');
 
         // 댓글 대상은 부모 글의 제목·삭제 여부가 필요하다 (목록이 "어느 글의 댓글"인지 보여준다).
+        // 작성자·비밀·부모 글은 댓글 발췌를 보여도 되는지 판정할 때 쓴다.
         $parentPostIds = $comments->pluck('post_id')->unique()->all();
         $parentPosts = $parentPostIds === [] ? collect() : Post::query()
             ->withTrashed()
             ->whereIn('id', $parentPostIds)
-            ->get(['id', 'board_id', 'title', 'status', 'deleted_at'])
+            ->get(['id', 'board_id', 'parent_id', 'user_id', 'title', 'is_secret', 'status', 'deleted_at'])
             ->keyBy('id');
 
         foreach ($reactions as $reaction) {
@@ -284,7 +285,7 @@ class ReactionRepository implements ReactionRepositoryInterface
         $query = Reaction::query()
             ->where('user_id', $userId)
             ->with([
-                'board:id,slug,name,is_active,use_reaction,use_comment_reaction',
+                'board:id,slug,name,is_active,use_reaction,use_comment_reaction,secret_reply_visibility',
                 'reactionType.iconAttachment:id,hash,original_filename,mime_type,size',
             ]);
 
@@ -325,7 +326,7 @@ class ReactionRepository implements ReactionRepositoryInterface
     /**
      * {@inheritDoc}
      */
-    public function paginateForAdmin(array $filters, int $perPage = 20): Paginator
+    public function paginateForAdmin(array $filters, int $perPage = 20, ?PostBodySearchScope $bodyScope = null): Paginator
     {
         $table = (new Reaction)->getTable();
         $query = Reaction::query();
@@ -358,6 +359,8 @@ class ReactionRepository implements ReactionRepositoryInterface
             (string) ($filters['search_field'] ?? 'all'),
             $filters['search'] ?? null,
             excludeDeletedTargets: false,
+            // 반응 조회 권한만으로 볼 수 없는 글·댓글이 본문으로 걸리지 않게 한다(KVE-2026-3719)
+            bodyScope: $bodyScope ?? new PostBodySearchScope(null),
         );
 
         // 반응 조회 권한의 스코프(본인만·소유역할)를 목록에 건다 — 라우트에 모델이 없어 미들웨어가 걸러 주지 않는다
@@ -372,7 +375,7 @@ class ReactionRepository implements ReactionRepositoryInterface
             perPage: $perPage,
             relations: [
                 'user:'.User::displayColumns(),
-                'board:id,slug,name,is_active,use_reaction,use_comment_reaction',
+                'board:id,slug,name,is_active,use_reaction,use_comment_reaction,secret_reply_visibility',
                 'reactionType.iconAttachment:id,hash,original_filename,mime_type,size',
             ],
             resultCap: PaginationLimits::resultCap('admin.reactions'),
@@ -557,10 +560,10 @@ class ReactionRepository implements ReactionRepositoryInterface
      * @param  string  $field  검색 대상 필드
      * @param  string|null  $search  검색어
      * @param  bool  $excludeDeletedTargets  삭제된 대상을 결과에서 뺄지 여부 (마이페이지 true)
-     * @param  PostBodySearchScope|null  $bodyScope  본문으로 걸려도 되는 범위 (null = 좁히지 않음 — 관리자 목록)
+     * @param  PostBodySearchScope  $bodyScope  본문으로 걸려도 되는 범위
      * @return void
      */
-    private function applyTargetSearch(Builder $query, string $field, ?string $search, bool $excludeDeletedTargets, ?PostBodySearchScope $bodyScope = null): void
+    private function applyTargetSearch(Builder $query, string $field, ?string $search, bool $excludeDeletedTargets, PostBodySearchScope $bodyScope): void
     {
         if ($search === null || trim($search) === '') {
             return;
@@ -596,7 +599,7 @@ class ReactionRepository implements ReactionRepositoryInterface
                         if ($searchesContent) {
                             $w->orWhere(function ($body) use ($like, $bodyScope, $postsTable) {
                                 $body->where("{$postsTable}.content", 'like', $like);
-                                $bodyScope?->whereReadable($body, "{$postsTable}.");
+                                $bodyScope->whereReadable($body, "{$postsTable}.");
                             });
                         }
                     });
@@ -617,15 +620,7 @@ class ReactionRepository implements ReactionRepositoryInterface
                     }
 
                     // 댓글 본문은 댓글과 그 글을 모두 볼 수 있을 때만 걸린다
-                    if ($bodyScope !== null && ! $bodyScope->isUnrestricted()) {
-                        $bodyScope->whereReadable($sub, "{$commentsTable}.");
-                        $sub->whereExists(function ($parent) use ($bodyScope, $postsTable, $commentsTable) {
-                            $parent->select(DB::raw(1))
-                                ->from($postsTable)
-                                ->whereColumn("{$postsTable}.id", "{$commentsTable}.post_id");
-                            $bodyScope->whereReadable($parent, "{$postsTable}.");
-                        });
-                    }
+                    $bodyScope->whereReadableComment($sub, $commentsTable, $postsTable);
                 });
             }
 
