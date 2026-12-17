@@ -664,7 +664,7 @@ class Upgrade_2_0_0 implements UpgradeStepInterface
 │                                                                   │
 │  5. 업데이트 결과 검증 (테스트 실행)                              │
 │     php artisan test --filter=관련테스트                         │
-│     powershell -Command "npm run test:run -- 관련테스트"         │
+│     npm run test:run -- 관련테스트 (Windows: PowerShell 래퍼)    │
 └─────────────────────────────────────────────────────────────────┘
 ```
 

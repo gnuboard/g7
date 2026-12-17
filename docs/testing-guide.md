@@ -1923,12 +1923,14 @@ testUtils.cleanup();
 | 기존 화면 수정 | 변경된 API 테스트 | 변경된 컴포넌트 테스트 | 레이아웃 렌더링 회귀 테스트 |
 | 데이터 흐름 변경 | Service/Repository 테스트 | 상태 관리 테스트 | 데이터 바인딩 렌더링 테스트 |
 
-### Windows 환경 테스트 규칙
+### OS별 테스트 실행 규칙
 
-```text
-프론트엔드 (npm/Vitest) → PowerShell 래퍼 필수
-백엔드 (PHPUnit/Laravel) → Bash 직접 실행
-```
+| 실행 대상 | Windows | Linux · macOS |
+| --- | --- | --- |
+| 프론트엔드 (npm/Vitest) | PowerShell 래퍼 필수 — `powershell -Command "npm run test:run -- <패턴>"` | 직접 실행 — `npm run test:run -- <패턴>` |
+| 백엔드 (PHPUnit/Laravel) | Bash 직접 실행 | Bash 직접 실행 |
+
+이 문서의 `powershell -Command "…"` 예시는 Windows 기준입니다. Linux·macOS 에서는 따옴표 안의 명령만 그대로 실행합니다.
 
 **프론트엔드 (템플릿 디렉토리에서 실행 권장)**:
 

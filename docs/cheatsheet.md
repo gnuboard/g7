@@ -5,7 +5,7 @@
 ```text
 1. _bundled에서 레이아웃만 수정(`.g7.html`·`.json`) → 확장 업데이트(--force)만 실행 (빌드 불필요)
 2. _bundled에서 TSX/TS 수정 → build 필수 + 확장 업데이트(--force) 필요
-3. 프론트엔드 테스트 → PowerShell 래퍼 필수 (powershell -Command)
+3. 프론트엔드 테스트 → Windows 는 PowerShell 래퍼 필수 (powershell -Command), Linux·macOS 는 npm 직접 실행
 4. 백엔드 테스트 → Bash 직접 실행 (php artisan test)
 5. 코드 스타일 → vendor/bin/pint --dirty
 ```
@@ -80,8 +80,10 @@ php artisan plugin:build sirsoft-payment --active       # 활성에서 빌드
 
 ## 테스트
 
+Linux·macOS 에서는 `powershell -Command "…"` 의 따옴표 안 명령만 그대로 실행합니다([OS별 테스트 실행 규칙](testing-guide.md#os별-테스트-실행-규칙)).
+
 ```powershell
-# 프론트엔드 (PowerShell 래퍼 필수)
+# 프론트엔드 (Windows — PowerShell 래퍼 필수)
 powershell -Command "npm run test:run"
 powershell -Command "npm run test:run -- DataGrid"
 powershell -Command "npm run test:run -- template-engine"
