@@ -1,0 +1,82 @@
+feature: 게시판 관리 화면 — 글 추가 항목의 관리와 관리자 글 화면
+
+description: |
+  게시판 수정 화면의 「추가 항목」 구역에서 운영자가 그 게시판만의 글 추가 항목을 만든다. 조작은 누르자마자 코어 항목 API 로
+  저장되고, 화면 아래 「저장」과 무관하다. 관리자 글 작성·상세·목록이 같은 항목을 그린다.
+
+  조용히 깨지는 지점:
+    - 조작이 옛 정의 버전을 실으면 자기 자신의 앞선 저장 때문에 409 로 거부된다.
+    - 유형을 바꿔 고른 뒤 앞 유형의 제한 값이 남으면 엉뚱한 제한이 저장된다.
+    - 기본 정렬이던 항목을 지운 뒤 폼 값이 남으면 게시판 저장 전체가 거부된다.
+    - 위아래 두 저장 단추의 본문이 갈리면 누른 단추에 따라 값이 빠진다.
+
+axes:
+  case:
+    - tab                  # 탭 위치와 두 구역 순서
+    - new_board            # 저장 전 안내와 복사 안내
+    - data_source          # 집합 주소, 사라진 정렬 기준 되돌림
+    - switches             # 스위치 저장과 잠금 조건
+    - conflict             # 409 처리
+    - order                # 순서 변경
+    - limits               # 개수 상한과 읽기 전용
+    - form_type            # 유형 고르기
+    - form_options         # 선택지 편집
+    - form_body            # 저장 본문
+    - form_close           # 닫기 확인과 하단 단추
+    - delete               # 삭제 확인 창
+    - sort_setting         # 기본 정렬 고르기
+    - i18n                 # 문구 키
+    - admin_post_form      # 관리자 글 작성·수정
+    - admin_post_detail    # 관리자 글 상세
+    - admin_posts_list     # 관리자 글 목록
+
+effects:
+  - tab_after_post_settings
+  - both_sections_in_order
+  - new_board_shows_save_first
+  - copy_shows_copied_count
+  - defs_fetched_for_this_board_set
+  - removed_sort_field_resets_form_order
+  - switch_saves_one_cell_with_version
+  - switch_locked_when_unsupported
+  - required_locked_when_disabled
+  - list_column_locked_when_full
+  - switch_locked_while_saving
+  - conflict_notifies_and_reloads
+  - table_and_cards_reorder_same_endpoint
+  - edge_buttons_disabled
+  - dropped_order_drawn_first
+  - add_button_disabled_at_limit
+  - list_full_at_three
+  - read_only_without_permission
+  - changing_type_clears_constraints_only
+  - picking_same_type_keeps_constraints
+  - pasted_lines_become_options
+  - removed_saved_option_is_marked
+  - removed_option_left_out_of_body
+  - removed_option_can_be_restored
+  - create_sends_key_and_type
+  - update_omits_key_and_type
+  - unsupported_flags_sent_off
+  - unique_never_sent
+  - dirty_close_asks_first
+  - footer_buttons_grouped
+  - form_conflict_keeps_input
+  - delete_warns_value_count
+  - delete_warns_when_used_for_sort
+  - delete_locked_until_count_known
+  - sort_options_only_sortable_enabled
+  - sort_select_writes_two_values
+  - post_field_keys_exist_in_ko_and_en
+  - admin_form_draws_fields_above_editor
+  - admin_form_label_always_shown
+  - admin_form_error_under_field
+  - admin_form_filled_with_stored_values
+  - admin_both_save_buttons_send_fields
+  - admin_detail_table_above_body
+  - admin_list_search_and_sort_options
+  - admin_list_line_under_title
+
+test_files:
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-form-post-fields.test.ts
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-posts-post-fields.test.ts

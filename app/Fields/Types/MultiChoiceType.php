@@ -114,4 +114,18 @@ class MultiChoiceType extends AbstractFieldType
             'constraints.max_select' => ['nullable', 'integer', 'min:1', 'max:50', 'gte:constraints.min_select'],
         ];
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function constraintConflicts(array $constraints, array $options = []): array
+    {
+        $min = (int) ($constraints['min_select'] ?? 0);
+
+        // 선택지가 하나도 없는 것은 선택지 규칙이 따로 알린다.
+        return $this->reversedPair($constraints, 'min_select', 'max_select')
+            ?: ($options !== [] && $min > count($options)
+                ? ['min_select' => __('fields.validation.min_select_over_options', ['count' => count($options)])]
+                : []);
+    }
 }

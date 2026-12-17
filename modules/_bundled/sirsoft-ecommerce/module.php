@@ -5152,6 +5152,7 @@ class Module extends AbstractModule
                     'api.modules.sirsoft-ecommerce.guest.orders.cancel',
                     'api.modules.sirsoft-ecommerce.guest.orders.estimate-refund',
                     'api.modules.sirsoft-ecommerce.guest.orders.update-shipping-address',
+                    'api.modules.sirsoft-ecommerce.guest.orders.update-extra-fields',
                     'api.modules.sirsoft-ecommerce.guest.orders.confirm-option',
                     // 현금영수증 하위 전체(show/issue/향후 추가분). glob 은 이 서브트리의 기본값을
                     // '보호' 로 만들어 실패 방향을 안전한 쪽으로 뒤집는다. `cash-receipt` 가 리터럴

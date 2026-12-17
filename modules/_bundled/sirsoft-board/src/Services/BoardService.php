@@ -12,6 +12,7 @@ use App\Enums\UserStatus;
 use App\Exceptions\PermissionEscalationException;
 use App\Extension\HookManager;
 use App\Extension\Traits\ClearsTemplateCaches;
+use App\Fields\FieldSetRegistry;
 use App\Helpers\PermissionHelper;
 use App\Models\Menu;
 use App\Models\Role;
@@ -32,6 +33,7 @@ use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
 use Modules\Sirsoft\Board\Exceptions\BulkApplyAbortedException;
 use Modules\Sirsoft\Board\Exceptions\MenuAlreadyExistsException;
 use Modules\Sirsoft\Board\Fields\GuestAuthorFields;
+use Modules\Sirsoft\Board\Fields\PostFields;
 use Modules\Sirsoft\Board\Http\Requests\Admin\BulkApplySettingsRequest;
 use Modules\Sirsoft\Board\Http\Resources\BoardResource;
 use Modules\Sirsoft\Board\Models\Board;
@@ -903,11 +905,16 @@ class BoardService
 
                 if ($source) {
                     app(PostTemplateService::class)->copyTo($source, $created);
+                    // 글 추가 항목도 정의만 복제한다 (글과 값은 복사하지 않는다)
+                    app(PostFields::class)->copyDefinitions($source, $created);
                 }
             }
 
             return $created;
         });
+
+        // 새 게시판의 글 추가 항목 집합이 이 요청의 남은 처리에서도 보이게 모아 둔 집합 목록을 버린다
+        app(FieldSetRegistry::class)->flush();
 
         // After 훅 - 후처리, 알림, 캐시 등
         HookManager::doAction('sirsoft-board.board.after_create', $board, $data);
@@ -1149,6 +1156,9 @@ class BoardService
                 $guestFields->purgeMany(GuestAuthorFields::OWNER_POST, $postIds);
             });
 
+            // 글 추가 항목의 정의 — 게시판 ID 로 이름이 붙은 집합이라 게시판과 함께 지운다 (값은 위에서 글과 함께 파기했다)
+            app(PostFields::class)->deleteDefinitions($board);
+
             // 글 링크는 DB CASCADE 에 기대지 않고 글보다 먼저 링크 저장소로 지운다
             $this->postLinkRepository->deleteByBoardId($board->id);
 
@@ -1175,6 +1185,9 @@ class BoardService
             // 6. 게시판 영구 삭제
             $this->boardRepository->forceDelete($board->id);
         });
+
+        // 없어진 게시판의 항목 집합이 남지 않게 모아 둔 집합 목록을 버린다
+        app(FieldSetRegistry::class)->flush();
 
         Log::info('Board deleted', [
             'board_id' => $board->id,
@@ -1210,6 +1223,10 @@ class BoardService
 
         // 원본 게시판 설정 복사 (게시글은 복사하지 않음)
         $copyData = $originalBoard->toArray();
+
+        // 기본 정렬이던 글 추가 항목이 꺼졌거나 없어졌으면 수정 폼과 같이 작성일 최신순을 싣는다 — 원래 값을 그대로 실으면
+        // 고를 수 없는 정렬이라 복사한 게시판이 저장되지 않는다
+        $copyData = array_merge($copyData, (new BoardResource($originalBoard))->orderForResponse());
 
         // 자동 생성 필드 제거 — 표시 순서도 생성 경로가 맨 끝 값을 새로 매긴다
         unset($copyData['id'], $copyData['created_at'], $copyData['updated_at'], $copyData['display_order']);
@@ -1708,6 +1725,9 @@ class BoardService
      * | `display_name_options` | `{kinds: [{value, label, requires_nickname}], inherited: {mode, kind, kind_label}}` |
      * | `guest_author_fields` | `{항목 키: {post: {enabled, required}, comment: {enabled, required}}}` (폼이 그대로 다시 보낸다) |
      * | `guest_author_field_rows` | 표의 행. 고정 항목(이름, 비밀번호)과 잠금, 출처를 포함한다 |
+     * | `post_field_set` | 글 추가 항목 집합의 식별자 (새 게시판과 복사 모드는 null — 저장해야 집합이 생긴다) |
+     * | `post_field_sort_options` | 기본 정렬로 고를 수 있는 글 추가 항목 `[{key, label}]` (복사 모드는 원본 게시판의 항목) |
+     * | `post_field_copy_count` | 복사로 만들 때 함께 복사할 글 추가 항목 수 (복사 모드가 아니면 0) |
      *
      * @param  array<string, mixed>  $data  폼 데이터 (수정 모드는 게시판 응답, 복사 모드는 원본 게시판의 컬럼, 생성 모드는 기본값)
      * @param  Board|null  $board  수정 중인 게시판 (생성, 복사 모드는 null)
@@ -1741,6 +1761,15 @@ class BoardService
         // 항목이 하나도 없으면 빈 객체로 내보낸다(빈 배열이면 폼이 목록으로 읽는다)
         $data['guest_author_fields'] = $values === [] ? new \stdClass : $values;
         $data['guest_author_field_rows'] = $rows;
+
+        $postFields = app(PostFields::class);
+        $copySource = $board === null && is_numeric($data['copy_from_board_id'] ?? null)
+            ? $this->boardRepository->find((int) $data['copy_from_board_id'])
+            : null;
+        $sortSource = $board ?? $copySource;
+        $data['post_field_set'] = $board === null ? null : PostFields::setKey($board);
+        $data['post_field_sort_options'] = $sortSource === null ? [] : $postFields->sortOptions($sortSource);
+        $data['post_field_copy_count'] = $copySource === null ? 0 : $postFields->countDefinitions($copySource);
 
         return $data;
     }

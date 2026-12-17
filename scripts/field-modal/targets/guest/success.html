@@ -1,0 +1,12 @@
+<success>
+  <toast type="success" message="$t:admin.settings.member.fields.form.save_success"/>
+  <emit-event event="sirsoft-board:guest-author-field-saved">
+    <field name="data">
+      <field name="field" value="{{response?.data?.field}}"/>
+    </field>
+  </emit-event>
+  <close-modal target="member_field_form_modal"/>
+  <set-state target="global" :member_field_form_modal="null"/>
+  <update-data-source dataSourceId="memberFieldDefs" data="{{ { ...(memberFieldDefs ?? { }), data: { ...(memberFieldDefs?.data ?? { }), fields_version: response?.data?.fields_version ?? memberFieldDefs?.data?.fields_version ?? null } } }}"/>
+  <refetch-data-source dataSourceId="memberFieldDefs"/>
+</success>

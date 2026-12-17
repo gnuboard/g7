@@ -106,6 +106,98 @@
             </div>
           </div>
         </div>
+        <!-- 글 추가 항목 — 운영자가 이 게시판에 만든 항목을 정한 순서대로 본문 위에 그린다(항목이 없으면 묶음 자체가 없다).
+          입력칸은 회원 항목과 같은 항목 1개짜리 입력 컴포넌트이고, 값은 폼 자동 바인딩으로 `form.post_fields.{키}` 에 담긴다(항목 계약의 name 이 그 경로다).
+          수정 화면에서는 항목의 기본값을 비워 넘긴다 — 값 없이 저장된 글에 기본값이 골라져 있는 것처럼 보이면 저장 결과와 어긋난다. -->
+        <div data-ref="admin_post_fields" data-if="{{(form_meta?.data?.board?.post_fields ?? []).length &gt; 0}}" role="group" aria-label="$t:sirsoft-board.admin.posts.form.post_fields_label" class="board:grid board:grid-cols-1 board:gap-4">
+          <responsive on="768-" class="board:grid board:grid-cols-2 board:gap-4"/>
+          <div data-ref="admin_post_field_{{field.key}}" data-each="field in {{(form_meta?.data?.board?.post_fields ?? []).map(f =&gt; route?.id ? Object.assign({}, f, { default: null }) : f)}}" class="{{(field.type === 'number' || field.type === 'date' || field.type === 'datetime' || field.type === 'phone') ? 'board:min-w-0' : 'board:col-span-full board:min-w-0'}}">
+            <!-- 라벨과 필수 별표 — 관리자 입력 컴포넌트의 예/아니오 스위치는 항목 이름을 곁에 그리지 않으므로 유형과 무관하게 라벨을 둔다 -->
+            <label class="board-text-label-subtle board:block board:font-medium board:mb-1 board:break-words board-break-words">
+              <span>{{field.label}}</span>
+              <span data-if="{{field.required}}" data-ref="admin_post_field_required_{{field.key}}" class="board-text-required board:ml-1">*</span>
+            </label>
+            <!-- 파일·이미지 — 고른 파일은 첨부와 함께 저장 버튼이 쏘는 신호를 받아 올라가고, 글을 저장할 때 임시 키로 이어진다. 어느 항목의 파일인지는 field_key 로 알린다.
+                 제한(확장자, 개수, 크기)은 게시판 첨부 설정이 아니라 항목의 것이다. 올릴 권한이 없으면 서버가 이 항목을 주지 않는다. 묶음 이름을 항목마다 달리하는 까닭은 업로더가 그 이름으로 고른 파일을 기억하기 때문이다.
+                 업로더 플러그인은 확장점 attachment_uploader 로 이 자리도 바꾼다(첨부 업로더와 같은 계약이다, 항목마다 하나씩 선다). -->
+            <extension-point name="attachment_uploader" data-if="{{field.renderer === 'file'}}" data-ref="admin_post_field_uploader_slot_{{field.key}}" class="board:contents">
+              <prop name="uploader">
+                <field name="version" :value="1"/>
+                <field name="mode" value="upload"/>
+                <field name="endpoints">
+                  <field name="upload" value="/api/modules/sirsoft-board/admin/board/{{route?.slug}}/attachments"/>
+                  <field name="delete" value="/api/modules/sirsoft-board/admin/board/{{route?.slug}}/attachments/:id"/>
+                  <field name="reorder" value="/api/modules/sirsoft-board/admin/board/{{route?.slug}}/attachments/reorder"/>
+                </field>
+                <field name="fields">
+                  <field name="temp_key" value="{{_local.tempKey}}"/>
+                  <field name="field_key" value="{{field.key}}"/>
+                </field>
+                <field name="policy">
+                  <field name="accept" value="{{'.' + (field.file_rules?.extensions ?? []).join(',.')}}"/>
+                  <field name="maxSize" value="{{field.file_rules?.max_size_mb ?? 10}}"/>
+                  <field name="maxFiles" value="{{field.file_rules?.max_count ?? 1}}"/>
+                  <field name="maxConcurrentUploads" :value="1"/>
+                  <field name="imageCompression" :value="null"/>
+                </field>
+                <field name="collection" value="post_field_{{field.key}}"/>
+                <field name="attachmentable">
+                  <field name="type" :value="null"/>
+                  <field name="id" :value="null"/>
+                </field>
+                <field name="triggerEvent" value="upload:board_attachments"/>
+                <field name="initialFiles" value="{{form_data?.data?.post_field_values?.[field.key] ?? []}}"/>
+                <field name="disabled" value="{{!!_computed.isReadOnly || !!_local.isSaving}}"/>
+                <field name="autoUpload" :value="false"/>
+                <field name="ui">
+                  <field name="confirmBeforeRemove" :value="true"/>
+                </field>
+                <field name="context">
+                  <field name="owner" value="sirsoft-board"/>
+                  <field name="purpose" value="post_field"/>
+                </field>
+              </prop>
+              <callback name="onFilesChange">
+                <set-state if="{{!_local.hasChanges}}" target="local" :hasChanges="true"/>
+              </callback>
+              <callback name="onUploadError">
+                <sequence>
+                  <set-state target="local" uploadError="{{$event}}" :isSaving="false"/>
+                  <toast type="error" message="{{$event}}" icon="triangle-exclamation"/>
+                </sequence>
+              </callback>
+              <default>
+                <file-uploader data-type="composite" collection="post_field_{{field.key}}" maxFiles="{{field.file_rules?.max_count ?? 1}}" maxSize="{{field.file_rules?.max_size_mb ?? 10}}" accept="{{'.' + (field.file_rules?.extensions ?? []).join(',.')}}" initialFiles="{{form_data?.data?.post_field_values?.[field.key] ?? []}}" :autoUpload="false" uploadTriggerEvent="upload:board_attachments" :confirmBeforeRemove="true" disabled="{{!!_computed.isReadOnly || !!_local.isSaving}}">
+                  <prop name="uploadParams">
+                    <field name="temp_key" value="{{_local.tempKey}}"/>
+                    <field name="field_key" value="{{field.key}}"/>
+                  </prop>
+                  <prop name="apiEndpoints">
+                    <field name="upload" value="/api/modules/sirsoft-board/admin/board/{{route?.slug}}/attachments"/>
+                    <field name="delete" value="/api/modules/sirsoft-board/admin/board/{{route?.slug}}/attachments/:id"/>
+                    <field name="reorder" value="/api/modules/sirsoft-board/admin/board/{{route?.slug}}/attachments/reorder"/>
+                  </prop>
+                  <on type="change" event="onFilesChange">
+                    <!-- 파일을 더하거나 뺀 것도 「변경 있음」으로 친다. 이미 켜져 있으면 다시 쓰지 않는다 -->
+                    <set-state if="{{!_local.hasChanges}}" target="local" :hasChanges="true"/>
+                  </on>
+                  <on type="change" event="onUploadError">
+                    <!-- 올리기 실패 — 저장 잠금을 풀고 사유를 알린다(첨부 업로더와 같다) -->
+                    <sequence>
+                      <set-state target="local" uploadError="{{$args[0]}}" :isSaving="false"/>
+                      <toast type="error" message="{{$args[0]}}" icon="triangle-exclamation"/>
+                    </sequence>
+                  </on>
+                </file-uploader>
+              </default>
+            </extension-point>
+            <member-field-input data-type="composite" data-if="{{field.renderer !== 'file'}}" field="{{field}}" name="{{field.name}}" disabled="{{!!_computed.isReadOnly || !!_local.isSaving}}" error="{{Object.entries((_local.errors &amp;&amp; typeof _local.errors === 'object') ? _local.errors : {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? ''}}" errorId="admin_post_field_error_{{field.key}}"/>
+            <!-- 운영자가 적은 안내 문구 -->
+            <p data-if="{{field.help}}" class="board-form-hint board:break-words board-break-words">{{field.help}}</p>
+            <!-- 이 칸의 검증 오류 — 기간·여러 개 선택은 하위 경로의 오류도 이 줄에 모은다 -->
+            <span data-if="{{Object.keys((_local.errors &amp;&amp; typeof _local.errors === 'object') ? _local.errors : {}).some(function(k) { return k === field.name || k.indexOf(field.name + '.') === 0; })}}" data-ref="admin_post_field_error_{{field.key}}" class="board-form-error-xs board:mt-1 board:break-words board-break-words">{{Object.entries((_local.errors &amp;&amp; typeof _local.errors === 'object') ? _local.errors : {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? ''}}</span>
+          </div>
+        </div>
         <!-- 양식을 고르면 편집기를 다시 세운다 — 편집기는 마운트 때 본문을 한 번만 받으므로 상태만
           바꿔도 본문이 그대로다. 자리를 둘 두고 `data-if` 로 한 번에 하나만 세운다(사용자 조각과 같은 꼴). -->
         <div data-each="contentMount in {{['a', 'b']}}" data-if="{{(_local.contentMountSlot ?? 'a') === contentMount}}">

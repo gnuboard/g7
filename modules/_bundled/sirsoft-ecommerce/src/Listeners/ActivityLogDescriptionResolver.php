@@ -83,6 +83,7 @@ class ActivityLogDescriptionResolver implements HookListenerInterface
             $keySuffix === 'product_review_create' => $this->resolveProductNameFromReview($params, $properties),
             str_starts_with($keySuffix, 'claim_reason_') => $this->resolveClaimReasonType($params),
             $keySuffix === 'order_manual_paid_effects' => $this->resolveManualPaidItems($params, $properties),
+            $keySuffix === 'order_update_extra_fields' => $this->resolveOrderFieldNames($params, $properties),
             $keySuffix === 'coupon_use' => $this->resolveCouponNames($params, $properties),
             $keySuffix === 'coupon_restore' => $this->resolveCouponNamesFromIssues($params, $properties),
             in_array($keySuffix, ['coupon_create', 'coupon_update', 'coupon_delete', 'coupon_show', 'coupon_direct_issue', 'coupon_issue_cancel']) => $this->resolveEntityName($params, $properties, 'coupon_name', Coupon::class, 'coupon_id'),
@@ -113,6 +114,24 @@ class ActivityLogDescriptionResolver implements HookListenerInterface
 
         $params['applied'] = $render((array) ($properties['applied'] ?? []));
         $params['skipped'] = $render((array) ($properties['skipped'] ?? []));
+
+        return $params;
+    }
+
+    /**
+     * 주문서 추가 항목 수정 로그의 항목 이름을 표시 시점 언어로 풉니다.
+     *
+     * @param  array  $params  description_params
+     * @param  array  $properties  활동 로그 properties (field_names: 항목 키 => 언어별 이름)
+     * @return array 해석된 params
+     */
+    private function resolveOrderFieldNames(array $params, array $properties): array
+    {
+        $names = [];
+        foreach ((array) ($properties['field_names'] ?? []) as $key => $name) {
+            $names[] = LocalizedValue::pick(is_array($name) ? $name : [], app()->getLocale()) ?? (string) $key;
+        }
+        $params['fields'] = implode(', ', $names);
 
         return $params;
     }

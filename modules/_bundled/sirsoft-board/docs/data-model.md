@@ -7,8 +7,8 @@
 <!-- @generated:models START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 모델 | 테이블 | fillable | 관계 | 특성 |
 |---|---|---|---|---|
-| `Attachment` | `board_attachments` | 17 | board→Board, post→Post, creator→User | SoftDeletes |
-| `Board` | `boards` | 66 | creator→User, updater→User, posts→Post, comments→Comment, attachments→Attachment, reports→Report, 외 1개 | - |
+| `Attachment` | `board_attachments` | 18 | board→Board, post→Post, creator→User | SoftDeletes |
+| `Board` | `boards` | 67 | creator→User, updater→User, posts→Post, comments→Comment, attachments→Attachment, reports→Report, 외 1개 | - |
 | `BoardNew` | `board_new` | 5 | newable→?, board→Board | - |
 | `BoardStat` | `board_stats` | 3 | - | - |
 | `BoardType` | `board_types` | 3 | - | HasUserOverrides |
@@ -134,10 +134,23 @@ HTML 양식의 본문은 저장 전에 `PostTemplateHtml::sanitize()` 가 코어
 관리자 화면 내려받기·본문 이미지 미리보기·썸네일은 세지 않습니다. 증가는 `updated_at` 을 건드리지 않습니다.
 <!-- @intent END -->
 
+### 글 추가 항목의 저장 자리 (1.3.3)
+
+항목 정의와 값은 코어 항목 엔진의 공용 테이블에 있습니다(게시판 모듈의 테이블이 아닙니다).
+
+| 무엇 | 자리 |
+|---|---|
+| 항목 정의 | `field_definitions`, `field_set = sirsoft-board.post_fields.{게시판 ID}` |
+| 값 | `field_values`, `owner_type = board_post`, `owner_id = 글 ID` |
+| 파일·이미지의 값 | `board_attachments`, `collection = post_field`, `field_key = 항목 키`. 값 테이블에는 행이 없다 |
+| 게시판 기본 정렬의 항목 | `boards.order_by = field` + `boards.order_field_key`(항목 키) |
+
+같은 소유자 종류 `board_post` 에 비회원 작성자 항목의 값도 있습니다. 한쪽만 다루는 질의와 파기는 항목 정의의 집합으로 좁힙니다.
+
 ## 마이그레이션
 
 <!-- @generated:migrations START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-마이그레이션 64개.
+마이그레이션 66개.
 
 | 파일 | 생성 테이블 | 변경 테이블 | down() |
 |---|---|---|---|
@@ -205,6 +218,8 @@ HTML 양식의 본문은 저장 전에 `PostTemplateHtml::sanitize()` 가 코어
 | `2026_12_03_000007_add_content_tail_to_boards_table.php` | - | `boards` | ✅ |
 | `2026_12_03_000008_add_ip_view_settings_to_boards_table.php` | - | `boards` | ✅ |
 | `2026_12_03_000009_add_use_search_to_boards_table.php` | - | `boards` | ✅ |
+| `2026_12_16_000001_add_order_field_key_to_boards_table.php` | - | `boards` | ✅ |
+| `2026_12_16_000002_add_field_key_to_board_attachments_table.php` | - | `board_attachments` | ✅ |
 <!-- @generated:migrations END -->
 
 <!-- @intent START -->
@@ -240,7 +255,7 @@ MySQL 은 DDL 을 롤백하지 않으므로 한 파일이 컬럼 → 인덱스 �
 <!-- @generated:enums START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | Enum | backing | case 수 | case |
 |---|---|---|---|
-| `BoardOrderBy` | `string` | 4 | `created_at`, `view_count`, `title`, `author` |
+| `BoardOrderBy` | `string` | 5 | `created_at`, `view_count`, `title`, `author`, `field` |
 | `NewSecretVisibility` | `string` | 2 | `title`, `hidden` |
 | `OrderDirection` | `string` | 2 | `ASC`, `DESC` |
 | `PostStatus` | `string` | 3 | `published`, `blinded`, `deleted` |

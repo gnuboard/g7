@@ -16,6 +16,7 @@ use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Enums\ReportReasonType;
 use Modules\Sirsoft\Board\Enums\TriggerType;
 use Modules\Sirsoft\Board\Fields\GuestAuthorFields;
+use Modules\Sirsoft\Board\Fields\PostFields;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostScrapRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionRepositoryInterface;
@@ -93,6 +94,8 @@ class PostResource extends BaseApiResource
             'attachments' => $this->getAttachmentsForResponse($request, $slug),
             // 링크 — 게시판 링크 사용이 꺼졌거나 본문을 볼 수 없으면(삭제·블라인드·잠긴 비밀글) 빈 배열(본문과 같은 게이트)
             'links' => $this->getLinksForResponse($request, $slug),
+            // 글 추가 항목 값(행사일, 지역 등) — 본문을 볼 수 없으면 빈 배열(본문과 같은 게이트). 답변글 모음의 값도 여기서 함께 읽어 둔다
+            'extra_fields' => $this->getExtraFieldsForResponse($request, $slug),
             'replies' => $this->relationLoaded('replies') ? static::collection($this->repliesWithBoard()) : null,
 
             // 상세 전용: 본문이 가려진 답변을 스레드 조상(비회원 글) 비밀번호로 열 수 있는지 (1비트만 노출)
@@ -151,6 +154,9 @@ class PostResource extends BaseApiResource
             // 블라인드·비밀글은 목록/검색 미리보기에 원문이 새지 않도록
             // 권한과 무관하게 빈 문자열 반환 (본문 자체는 상세에서 권한자에게만 노출)
             'content_preview' => $this->getMaskedContentPreviewForList(150),
+
+            // 목록 전용: 목록에 보이도록 정한 글 추가 항목 값 (PostCollection 이 쪽 단위로 미리 읽어 둔다)
+            'extra_fields' => $this->getExtraFieldsForList($request, $slug),
         ];
     }
 
@@ -202,6 +208,12 @@ class PostResource extends BaseApiResource
                     : [])
                 : [],
 
+            // 글 추가 항목의 저장값 (항목 키 => 원값) — 본문과 같은 판정. 블라인드·삭제 글은 본문을 볼 수 있는 사람에게만 싣는다
+            'post_field_values' => $canReceiveContent && $this->canReadHiddenPost($request, $slug) ? (object) $this->postFieldFormValues() : new \stdClass,
+
+            // 비회원 작성자 항목의 저장값 — 비밀번호로 본인임을 확인한 비회원에게만. 작성자 개인정보라 본문 공개 여부와 무관하다
+            'guest_field_values' => $this->guestFieldFormValues($slug),
+
             // 원글 정보 (답변글 수정 시)
             'parent' => $this->relationLoaded('parent') ? $this->getParentInfoForForm() : null,
         ];
@@ -233,6 +245,27 @@ class PostResource extends BaseApiResource
 
         return $this->checkBoardPermission($slug, 'admin.manage')
             || $this->checkBoardPermission($slug, 'manager', PermissionType::User);
+    }
+
+    /**
+     * 블라인드·삭제 글이면 이 요청자가 내용을 볼 수 있는지 판정합니다 (그 밖의 글은 늘 참).
+     *
+     * 폼 본문 판정(canReceiveFormContent)은 비밀글만 본다. 사용자 화면은 블라인드·삭제 글의 폼을 열지 않지만, 관리자 화면은
+     * 글쓰기 권한만으로 열리므로 글 추가 항목의 값은 상세와 같은 게이트를 한 번 더 지난다.
+     *
+     * @param  Request  $request  HTTP 요청
+     * @param  string|null  $slug  게시판 슬러그
+     * @return bool 볼 수 있으면 true
+     */
+    private function canReadHiddenPost(Request $request, ?string $slug): bool
+    {
+        if ($this->deleted_at === null && $this->status !== PostStatus::Blinded) {
+            return true;
+        }
+
+        $post = $this->resolvePostModel();
+
+        return $post !== null && app(PostContentGate::class)->canReadBody($post, $request, $slug);
     }
 
     // =========================================================================
@@ -560,6 +593,9 @@ class PostResource extends BaseApiResource
             'max_reply_depth' => $this->board->max_reply_depth ?? g7_module_settings('sirsoft-board', 'basic_defaults.max_reply_depth', 5),
             'max_comment_depth' => $this->board->max_comment_depth ?? g7_module_settings('sirsoft-board', 'basic_defaults.max_comment_depth', 10),
             'report_types' => ReportReasonType::toArray(),
+            // 글 추가 항목 — 글쓰기 칸의 계약, 목록에 보일 항목, 검색 대상 항목 (게시판 응답의 다른 모양과 같은 키)
+            'post_fields' => app(PostFields::class)->formSchema($this->board),
+            ...app(PostFields::class)->boardSummary($this->board),
             // 비회원 댓글 입력칸이 그릴 항목(이름, 비밀번호의 필수 여부와 게시판이 켠 항목). 로그인한 회원에게는 쓰이지 않아 싣지 않는다.
             'guest_fields' => Auth::check() ? null : app(GuestAuthorFields::class)->formPayload($this->board),
         ];
@@ -982,6 +1018,140 @@ class PostResource extends BaseApiResource
         }
 
         return AttachmentResource::collectionFor($this->attachments, $signedPreviewSlug);
+    }
+
+    /**
+     * 글 추가 항목 값을 본문과 같은 게이트를 거쳐 반환합니다 (상세).
+     *
+     * 답변글 모음과 원글도 같은 응답에 값을 싣는다. 글마다 따로 읽지 않게 관계로 실린 글의 값을 여기서 한 번에 읽어 둔다.
+     *
+     * @param  Request  $request  HTTP 요청
+     * @param  string|null  $slug  게시판 슬러그
+     * @return array<int, array{key: string, label: string, type: string, value: mixed, display_value: string|null}> 값이 있는 항목 (볼 수 없으면 빈 배열)
+     */
+    private function getExtraFieldsForResponse(Request $request, ?string $slug): array
+    {
+        $post = $this->resolvePostModel();
+        if ($post === null) {
+            return [];
+        }
+
+        if (! self::hasPreloadedExtraFields($post)) {
+            $related = [$post];
+            if ($post->relationLoaded('replies') && is_iterable($post->replies)) {
+                array_push($related, ...$post->replies);
+            }
+            if ($post->relationLoaded('parent') && $post->parent instanceof Post) {
+                $related[] = $post->parent;
+            }
+            self::preloadExtraFields($related, (int) $post->board_id);
+        }
+
+        return app(PostContentGate::class)->canReadBody($post, $request, $slug)
+            ? app(PostFields::class)->presentFiles($post->getAttributes()['extra_fields_preloaded'], $this->signedFieldPreviewSlug($post, $slug ?? $this->getSlug($request)))
+            : [];
+    }
+
+    /**
+     * 목록에 보일 글 추가 항목 값을 반환합니다.
+     *
+     * 비밀글, 블라인드, 삭제 글은 본문을 볼 수 있는 사람에게만 값이 보인다.
+     *
+     * @param  Request  $request  HTTP 요청
+     * @param  string|null  $slug  게시판 슬러그
+     * @return array<int, array{key: string, label: string, display_value: string|null}> 목록 표시 항목의 값
+     */
+    private function getExtraFieldsForList(Request $request, ?string $slug): array
+    {
+        $post = $this->resolvePostModel();
+        $rows = $post !== null && self::hasPreloadedExtraFields($post) ? $post->getAttributes()['extra_fields_preloaded'] : [];
+
+        // 값이 없으면 비밀글 열람 판정까지 가지 않는다
+        if ($rows === [] || ! app(PostContentGate::class)->canReadBody($post, $request, $slug)) {
+            return [];
+        }
+
+        return array_map(fn (array $row) => ['key' => $row['key'], 'label' => $row['label'], 'display_value' => $row['display_value']], $rows);
+    }
+
+    /**
+     * 글 여럿의 글 추가 항목 값을 한 번에 읽어 글마다 실어 둡니다 (값 조회 쿼리 한 번).
+     *
+     * @param  iterable<int, mixed>  $posts  한 게시판의 글 목록
+     * @param  int  $boardId  게시판 ID
+     * @param  bool  $listOnly  목록 표시 항목만 읽을지 여부
+     * @return void 반환값 없음
+     */
+    public static function preloadExtraFields(iterable $posts, int $boardId, bool $listOnly = false): void
+    {
+        $posts = collect($posts)
+            ->map(fn ($post) => $post instanceof JsonResource ? $post->resource : $post)
+            ->filter(fn ($post) => $post instanceof Post)
+            ->values();
+        $values = app(PostFields::class)->valuesFor($posts, $boardId, $listOnly);
+
+        foreach ($posts as $post) {
+            $post->extra_fields_preloaded = $values[$post->getKey()] ?? [];
+        }
+    }
+
+    /**
+     * 글 추가 항목 값을 이미 읽어 두었는지 반환합니다.
+     *
+     * @param  Post  $post  글
+     * @return bool 읽어 두었으면 true
+     */
+    private static function hasPreloadedExtraFields(Post $post): bool
+    {
+        return is_array($post->getAttributes()['extra_fields_preloaded'] ?? null);
+    }
+
+    /**
+     * 수정 폼이 채울 글 추가 항목의 저장값을 반환합니다.
+     *
+     * @return array<string, mixed> 항목 키 => 원값
+     */
+    private function postFieldFormValues(): array
+    {
+        $post = $this->resolvePostModel();
+
+        return $post === null ? [] : app(PostFields::class)->formValues($post, $this->signedFieldPreviewSlug($post, $post->board?->slug));
+    }
+
+    /**
+     * 항목 이미지의 미리보기 주소에 서명이 필요한 글이면 게시판 슬러그를 반환합니다 (첨부와 같은 기준).
+     *
+     * @param  Post  $post  글
+     * @param  string|null  $slug  게시판 슬러그
+     * @return string|null 서명할 게시판 슬러그 (공개 글이면 null)
+     */
+    private function signedFieldPreviewSlug(Post $post, ?string $slug): ?string
+    {
+        return $post->deleted_at || $post->is_secret || $post->status === PostStatus::Blinded ? $slug : null;
+    }
+
+    /**
+     * 수정 폼이 채울 비회원 작성자 항목의 저장값을 반환합니다.
+     *
+     * 비밀번호(또는 확인 토큰)로 본인임을 확인한 요청에만 싣는다. 게시판 관리 권한자는 남의 작성자 정보를 고치지 않으므로
+     * 싣지 않는다(수정 요청도 관리 권한자의 값은 받지 않는다).
+     *
+     * @param  string|null  $slug  게시판 슬러그
+     * @return object|null 항목 키 => 원값 (고칠 수 없는 사람이면 null)
+     */
+    private function guestFieldFormValues(?string $slug): ?object
+    {
+        $post = $this->resolvePostModel();
+        if ($post === null
+            || $post->user_id !== null
+            || ! ($post->getAttributes()['password_verified'] ?? false)
+            || ! $slug
+            || $this->hasBoardManagePermission($slug)
+            || $post->board === null) {
+            return null;
+        }
+
+        return (object) app(GuestAuthorFields::class)->formValues($post, $post->board, GuestAuthorFields::SURFACE_POST);
     }
 
     /**

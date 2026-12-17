@@ -884,27 +884,99 @@
     "changed_by_other": "他の管理者が項目を変更しました。読み込み直しました。",
     "form": {
       "editor_label": "ショッピングモール注文書項目の追加/編集",
+      "group": "セクション",
       "title": {
         "create": "注文書項目の追加",
         "edit": "注文書項目の編集"
       },
-      "group": "セクション",
+      "readonly_notice": "閲覧権限のみのため、内容を変更できません。",
       "type": "タイプ",
-      "type_placeholder": "タイプを選んでください",
       "type_locked": "タイプは作成後に変更できません。",
+      "change_type": "変更",
+      "type_step": {
+        "description": "受け付ける値のタイプを選んで「次へ」を押してください。保存する前であれば選び直せます。",
+        "unavailable": "拡張オフ"
+      },
       "key": "キー",
       "key_hint": "英小文字で始まり、英小文字、数字、アンダースコアのみ使用できます(2〜50文字)。作成後は変更できません。",
       "name": "名前",
       "description": "案内文",
+      "description_hint": "入力欄の下に表示される説明です。",
+      "placeholder": "プレースホルダー",
+      "placeholder_hint": "空の入力欄に薄く表示される文字です。",
+      "save_success": "項目を保存しました。",
+      "section": {
+        "type_options": "タイプ別オプション",
+        "common": "共通オプション"
+      },
+      "c": {
+        "min_length": "最小文字数",
+        "max_length": "最大文字数",
+        "regex": "形式(正規表現)",
+        "regex_hint": "/^[a-z]+$/ のように区切り文字を含めて入力します。空にすると形式を検査しません。",
+        "regex_message": "形式エラーの文言",
+        "regex_message_hint": "形式に合わないときに注文者に表示する文言です。空にすると既定の文言が表示されます。",
+        "rows": "行数",
+        "rows_hint": "入力欄の高さです(2〜20行)。",
+        "min": "最小値",
+        "max": "最大値",
+        "decimals": "小数桁数",
+        "decimals_hint": "0 の場合は整数のみ受け付けます(0〜6)。",
+        "unit": "単位",
+        "unit_hint": "入力欄の横に付く文字です(例: 円、名)。",
+        "widget": "入力の形",
+        "widget_toggle": "スイッチ",
+        "widget_checkbox": "チェックボックス",
+        "inline_label": "横の文言",
+        "inline_label_hint": "スイッチやチェックボックスの横に表示される文字です。",
+        "default_on": "最初からオンの状態で表示",
+        "date_min": "最も早い日",
+        "date_max": "最も遅い日",
+        "date_hint": "「今日」はサイトのタイムゾーン基準です。",
+        "display": "表示方式",
+        "display_select": "リストから選択",
+        "display_radio": "ラジオボタン",
+        "display_checkbox": "チェックボックス",
+        "display_multi_select": "複数選択リスト",
+        "allow_other": "「その他(直接入力)」を許可",
+        "allow_other_hint": "注文者が「その他」を選ぶと、すぐ下の欄に直接入力できます。",
+        "min_select": "最小選択数",
+        "max_select": "最大選択数",
+        "address_note": "郵便番号、基本住所、詳細住所を受け付けます。郵便番号検索プラグインがオンの場合は検索ボタンも表示されます。"
+      },
+      "date_bound": {
+        "none": "制限なし",
+        "today": "今日",
+        "after_today": "今日より後",
+        "before_today": "今日より前",
+        "date": "日付を指定"
+      },
       "options": {
         "title": "選択肢",
         "add_button": "選択肢を追加",
-        "hint": "選択肢を削除して保存すると、その値で入力された内容も一緒に空になります。",
-        "empty": "選択肢がありません。1個以上追加してください。",
+        "paste_button": "複数行を貼り付け",
+        "paste_label": "1行につき選択肢1個",
+        "paste_placeholder": "東京\n大阪\n福岡",
+        "paste_hint": "値(英字)は自動で作成され、既存の値と重なる場合は番号が付きます。選択肢は50個まで追加できます。",
+        "paste_apply": "選択肢として追加",
+        "empty": "選択肢がありません。",
         "value": "値",
-        "value_placeholder": "英字の値 (例: door)",
+        "value_placeholder": "値(英字)",
         "label": "名前",
-        "label_placeholder": "注文書に表示する名前"
+        "label_placeholder": "注文書に表示する名前",
+        "usage": "使用 {{count}}件",
+        "remove_warning": "この値を選んだ注文 {{count}}件の値が空になります。保存すると適用されます。",
+        "remove_pending": "保存するとこの選択肢が削除されます。",
+        "restore": "元に戻す"
+      },
+      "opt": {
+        "enabled": "使用",
+        "required": "必須"
+      },
+      "close_confirm": {
+        "message": "入力中の内容があります。閉じると失われます。",
+        "keep": "入力を続ける",
+        "discard": "保存せずに閉じる"
       }
     },
     "delete": {
@@ -914,7 +986,8 @@
       "warning": "この項目に入力された値も一緒に削除され、元に戻せません。",
       "success": "削除しました。",
       "failed": "削除できませんでした。"
-    }
+    },
+    "load_failed": "項目情報を読み込めませんでした。"
   },
   "display_name": {
     "title": "投稿者の表示名",

@@ -17,6 +17,7 @@ use Modules\Sirsoft\Ecommerce\Exceptions\OrderProcessingException;
 use Modules\Sirsoft\Ecommerce\Http\Requests\User\CancelOrderRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\User\ConfirmOrderOptionRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\User\EstimateRefundRequest;
+use Modules\Sirsoft\Ecommerce\Http\Requests\User\UpdateOrderExtraFieldsRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\User\UpdateOrderShippingAddressRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\User\UserOrderListRequest;
 use Modules\Sirsoft\Ecommerce\Http\Resources\OrderResource;
@@ -220,6 +221,35 @@ class OrderController extends AuthBaseController
                 'sirsoft-ecommerce::exceptions.order_estimate_refund_failed',
                 500
             );
+        }
+    }
+
+    /**
+     * 주문서 추가 항목 수정 (본인 주문, 배송 전)
+     *
+     * @param  UpdateOrderExtraFieldsRequest  $request  검증된 추가 항목 값
+     * @param  int  $id  주문 ID
+     * @return JsonResponse 수정 후 주문 상세
+     */
+    public function updateExtraFields(UpdateOrderExtraFieldsRequest $request, int $id): JsonResponse
+    {
+        $this->logApiUsage('user.orders.update-extra-fields');
+
+        try {
+            $order = $request->targetOrder();
+            if ($order === null) {
+                return ResponseHelper::moduleError('sirsoft-ecommerce', 'messages.orders.not_found', 404);
+            }
+
+            return ResponseHelper::success('sirsoft-ecommerce::messages.orders.extra_fields_updated', [
+                'order' => new OrderResource($this->orderService->updateExtraFields($order, $request->extraFields())),
+            ]);
+        } catch (OrderModificationException $e) {
+            return ResponseHelper::moduleError('sirsoft-ecommerce', 'messages.orders.cannot_modify_extra_fields', 422);
+        } catch (Exception $e) {
+            Log::error('주문서 추가 항목 수정 실패', ['order_id' => $id, 'error' => $e->getMessage()]);
+
+            return ResponseHelper::moduleError('sirsoft-ecommerce', 'messages.orders.update_failed', 500);
         }
     }
 

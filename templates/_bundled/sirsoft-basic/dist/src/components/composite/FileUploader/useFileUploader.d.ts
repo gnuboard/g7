@@ -47,6 +47,8 @@ export interface UseFileUploaderOptions {
     uploadTriggerEvent?: string;
     confirmBeforeRemove: boolean;
     uploadParams?: Record<string, string>;
+    /** 기존 첨부를 지우는 요청에 함께 보낼 헤더 (값이 빈 헤더는 보내지 않는다) */
+    deleteHeaders?: Record<string, string>;
     /** 항목마다 설명을 받는지 (꺼져 있으면 콜백·결과 모양이 종전 그대로) */
     enableDescription?: boolean;
     /** 설명 글자 수 상한 */

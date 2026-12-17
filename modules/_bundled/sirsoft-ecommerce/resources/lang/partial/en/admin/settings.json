@@ -886,27 +886,100 @@
     "changed_by_other": "Another administrator changed the fields. The list has been reloaded.",
     "form": {
       "editor_label": "Shop checkout field add/edit",
+      "group": "Section",
       "title": {
         "create": "Add checkout field",
         "edit": "Edit checkout field"
       },
-      "group": "Section",
+      "readonly_notice": "You only have view permission, so nothing can be changed.",
       "type": "Type",
-      "type_placeholder": "Choose a type",
       "type_locked": "The type cannot be changed after the field is created.",
+      "change_type": "Change",
+      "type_step": {
+        "description": "Choose the type of value to collect, then press \"Next\". You can choose again before saving.",
+        "unavailable": "Extension off"
+      },
       "key": "Key",
-      "key_hint": "Start with a lowercase letter and use only lowercase letters, numbers and underscores (2 to 50 characters). It cannot be changed after the field is created.",
+      "key_hint": "Start with a lowercase letter and use only lowercase letters, digits and underscores (2-50 characters). It cannot be changed after the field is created.",
       "name": "Name",
-      "description": "Help text",
+      "description": "Help Text",
+      "description_hint": "Shown below the input.",
+      "placeholder": "Placeholder",
+      "placeholder_hint": "Shown faintly in the empty input.",
+      "save_success": "The field was saved.",
+      "section": {
+        "type_options": "Type Options",
+        "common": "Common Options"
+      },
+      "c": {
+        "min_length": "Minimum Length",
+        "max_length": "Maximum Length",
+        "regex": "Format (Regular Expression)",
+        "regex_hint": "Include the delimiters, as in /^[a-z]+$/. Leave empty to skip the format check.",
+        "regex_message": "Format Error Message",
+        "regex_message_hint": "Shown to the customer when the value does not match the format. Leave empty to use the default message.",
+        "rows": "Rows",
+        "rows_hint": "Height of the input (2-20 rows).",
+        "min": "Minimum",
+        "max": "Maximum",
+        "decimals": "Decimal Places",
+        "decimals_hint": "0 accepts whole numbers only (0-6).",
+        "unit": "Unit",
+        "unit_hint": "Shown next to the input (for example: USD, people).",
+        "widget": "Input Style",
+        "widget_toggle": "Switch",
+        "widget_checkbox": "Checkbox",
+        "inline_label": "Side Text",
+        "inline_label_hint": "Shown next to the switch or checkbox.",
+        "default_on": "Show turned on from the start",
+        "date_min": "Earliest Date",
+        "date_max": "Latest Date",
+        "date_hint": "\"Today\" follows the site time zone.",
+        "display": "Display",
+        "display_select": "Dropdown list",
+        "display_radio": "Radio buttons",
+        "display_checkbox": "Checkboxes",
+        "display_multi_select": "Multi-select list",
+        "allow_other": "Allow \"Other (enter directly)\"",
+        "allow_other_hint": "When the customer chooses \"Other\", they can type a value in the input right below.",
+        "min_select": "Minimum Selections",
+        "max_select": "Maximum Selections",
+        "address_note": "Collects the postal code, address and detailed address. If a postal code search plugin is on, a search button is shown as well."
+      },
+      "date_bound": {
+        "none": "No limit",
+        "today": "Today",
+        "after_today": "After today",
+        "before_today": "Before today",
+        "date": "Specific date"
+      },
       "options": {
         "title": "Options",
-        "add_button": "Add option",
-        "hint": "If you remove an option and save, values entered with that option are cleared as well.",
-        "empty": "There are no options. Add at least one.",
+        "add_button": "Add Option",
+        "paste_button": "Paste Multiple Lines",
+        "paste_label": "One option per line",
+        "paste_placeholder": "Seoul\nBusan\nDaegu",
+        "paste_hint": "Values are generated automatically, and a number is added when a value already exists. Up to 50 options are allowed.",
+        "paste_apply": "Add as Options",
+        "empty": "There are no options.",
         "value": "Value",
-        "value_placeholder": "Value in English (e.g. door)",
-        "label": "Label",
-        "label_placeholder": "Label shown on the checkout form"
+        "value_placeholder": "Value",
+        "label": "Name",
+        "label_placeholder": "Label shown on the checkout form",
+        "usage": "Used in {{count}}",
+        "remove_warning": "The value of {{count}} orders that chose this option will be cleared. It applies when you save.",
+        "remove_warning_one": "The value of {{count}} order that chose this option will be cleared. It applies when you save.",
+        "remove_pending": "This option is deleted when you save.",
+        "restore": "Restore"
+      },
+      "opt": {
+        "enabled": "Use",
+        "required": "Required"
+      },
+      "close_confirm": {
+        "message": "You have unsaved input. It is lost if you close.",
+        "keep": "Keep Editing",
+        "discard": "Close Without Saving"
       }
     },
     "delete": {
@@ -916,7 +989,8 @@
       "warning": "Values entered for this field are deleted as well and cannot be restored.",
       "success": "Deleted.",
       "failed": "Could not delete."
-    }
+    },
+    "load_failed": "Could not load the field."
   },
   "display_name": {
     "title": "Author display name",

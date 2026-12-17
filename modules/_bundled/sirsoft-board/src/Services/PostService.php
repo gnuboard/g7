@@ -23,12 +23,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
+use Modules\Sirsoft\Board\Enums\BoardOrderBy;
 use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Enums\ReplyDeletePolicy;
 use Modules\Sirsoft\Board\Enums\TriggerType;
 use Modules\Sirsoft\Board\Exceptions\DeletedContentBlindException;
 use Modules\Sirsoft\Board\Exceptions\PostHasRepliesException;
 use Modules\Sirsoft\Board\Fields\GuestAuthorFields;
+use Modules\Sirsoft\Board\Fields\PostFields;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Repositories\Contracts\AttachmentRepositoryInterface;
@@ -158,7 +160,7 @@ class PostService
      *
      * 각 하위 데이터는 자기 리포지토리가 지우고 순서만 여기서 정한다(글 리포지토리가 다른 모델에 쓰지 않는다, 계층 규정).
      * 첨부 파일 본문과 본문 미디어 행은 호출자가 먼저 AttachmentService::purgeByPostIds·purgeContentMediaByPostIds 로
-     * 정리한다 — 여기서는 남은 첨부 행만 지운다. 반응(글·댓글) → 스크랩 → 링크 → 첨부 행 → 댓글 → 글 순서, 한 트랜잭션.
+     * 정리한다 — 여기서는 남은 첨부 행만 지운다. 반응(글·댓글) → 스크랩 → 링크 → 첨부 행 → 항목 값 → 댓글 → 글 순서, 한 트랜잭션.
      *
      * @param  int  $boardId  게시판 ID (다른 게시판의 같은 ID 는 지우지 않는다)
      * @param  array<int, int>  $postIds  원글과 자손 답글 ID 목록 (PostRepository::collectWithRepliesIds 결과)
@@ -178,6 +180,9 @@ class PostService
             $this->postScrapRepository->deleteByPostIds($postIds);
             $this->postLinkRepository->deleteByPostIds($postIds);
             $this->attachmentRepository->forceDeleteRowsByPostIds($boardId, $postIds);
+            // 글과 댓글에 딸린 항목 값(글 추가 항목, 비회원 작성자 항목) — 값 테이블은 소유자 ID 로만 찾을 수 있어 행을 지우기 전에 파기한다
+            app(PostFields::class)->purgeMany($postIds);
+            app(GuestAuthorFields::class)->purgeMany(GuestAuthorFields::OWNER_COMMENT, $commentIds);
             $this->commentRepository->forceDeleteByPostIds($boardId, $postIds);
 
             return $this->postRepository->forceDeleteRowsByIds($boardId, $postIds);
@@ -189,7 +194,8 @@ class PostService
      *
      * 남의 비밀글·블라인드 글·삭제된 글은 제목으로만 걸리고, 본문으로는 내 글과 상세에서 그 본문을 볼 수 있는 권한자만 걸린다.
      * 관리자 목록도 같다 — 글 조회 권한만 가진 관리자가 본문 검색으로 비밀글 내용을 맞혀 볼 수 있었다(KVE-2026-3719).
-     * 검색어 없는 목록은 그대로 둔다. 목록과 총 건수가 같은 조건을 써야 페이지 수가 맞는다.
+     * 글 추가 항목순 정렬도 같은 범위를 쓴다 — 볼 수 없는 글은 값 없는 글로 놓인다.
+     * 검색어도 항목 정렬도 없는 목록은 그대로 둔다. 목록과 총 건수가 같은 조건을 써야 페이지 수가 맞는다.
      *
      * @param  array<string, mixed>  $filters  필터
      * @param  string  $slug  게시판 슬러그
@@ -198,7 +204,7 @@ class PostService
      */
     private function withBodySearchScope(array $filters, string $slug, string $context): array
     {
-        if (empty($filters['search'])) {
+        if (empty($filters['search']) && empty($filters['order_field'])) {
             return $filters;
         }
 
@@ -418,7 +424,9 @@ class PostService
 
         // 비회원 작성자 항목 값(이메일 등)은 글의 컬럼이 아니다 — 글을 만든 뒤 같은 트랜잭션에서 따로 저장한다
         $guestFields = $data[GuestAuthorFields::BUNDLE] ?? null;
-        unset($data[GuestAuthorFields::BUNDLE]);
+        // 글 추가 항목 값도 같은 자리에서 떼어 낸다
+        $postFields = $data[PostFields::BUNDLE] ?? null;
+        unset($data[GuestAuthorFields::BUNDLE], $data[PostFields::BUNDLE]);
 
         // 실패하면 정리할 것은 이 요청이 이을 수 있던 임시 첨부뿐이다 — 트랜잭션 전에 고른다
         $rollbackIds = $this->attachmentService->filterLinkableAttachmentIds($attachmentIds, $slug, $tempKey);
@@ -450,6 +458,8 @@ class PostService
 
             // 비회원 글이면 게시판이 켠 비회원 작성자 항목 값을 저장한다 (회원 글에는 저장하지 않는다)
             app(GuestAuthorFields::class)->store($post, $board, GuestAuthorFields::SURFACE_POST, $guestFields);
+            // 게시판이 정한 글 추가 항목 값 (회원, 비회원, 관리자 글 모두)
+            app(PostFields::class)->store($post, $board, $postFields, $tempKey);
 
             // 첨부파일 연결 처리
             $this->linkAttachments($slug, $post->id, $attachmentIds, $tempKey, $files, '생성');
@@ -527,6 +537,11 @@ class PostService
         unset($data['temp_key']);
         unset($data['attachment_ids']);
 
+        // 항목 값(비회원 작성자 항목, 글 추가 항목)은 글의 컬럼이 아니다 — 보내지 않은 항목의 저장값은 그대로 둔다
+        $guestFields = $data[GuestAuthorFields::BUNDLE] ?? null;
+        $postFields = $data[PostFields::BUNDLE] ?? null;
+        unset($data[GuestAuthorFields::BUNDLE], $data[PostFields::BUNDLE]);
+
         // 실패하면 정리할 것은 이 요청이 이을 수 있던 임시 첨부뿐이다 — 이미 이 글에 연결된 첨부 번호(수정 화면이 함께
         // 보낸다)까지 지우면 수정 실패 한 번에 기존 첨부가 사라진다
         $rollbackIds = $this->attachmentService->filterLinkableAttachmentIds($attachmentIds, $slug, $tempKey);
@@ -549,6 +564,12 @@ class PostService
 
             // 게시글 수정
             $updatedPost = $this->postRepository->update($slug, $id, $data);
+
+            if ($guestFields !== null || $postFields !== null || $tempKey) {
+                $board = $this->boardService->getBoardBySlug($slug, checkScope: false);
+                app(GuestAuthorFields::class)->store($updatedPost, $board, GuestAuthorFields::SURFACE_POST, $guestFields);
+                app(PostFields::class)->store($updatedPost, $board, $postFields, $tempKey);
+            }
 
             // 첨부파일 연결 처리
             $this->linkAttachments($slug, $updatedPost->id, $attachmentIds, $tempKey, [], '수정');
@@ -1233,15 +1254,23 @@ class PostService
             throw new ModelNotFoundException(__('sirsoft-board::messages.errors.board_not_found'));
         }
 
-        // 게시판 정렬 설정이 filters에 없으면 게시판 기본값 사용
-        if (empty($filters['order_by'])) {
-            $orderByDefault = $board->order_by;
-            $filters['order_by'] = $orderByDefault instanceof \BackedEnum ? $orderByDefault->value : ($orderByDefault ?? 'id');
+        // 게시판 정렬 설정이 filters에 없으면 게시판 기본값 사용. 게시판 설정 값 `field`(글 추가 항목 정렬)는 어느 항목인지까지
+        // 풀어야 하므로 호출부가 설정 값을 그대로 넘긴 경우에도 게시판 기본값으로 다시 구한다
+        $fields = app(PostFields::class);
+        $orderByValue = ($filters['order_by'] ?? null) instanceof \BackedEnum ? $filters['order_by']->value : ($filters['order_by'] ?? null);
+        $boardOrder = $fields->boardOrder($board);
+        if (empty($orderByValue) || $orderByValue === BoardOrderBy::Field->value) {
+            $filters['order_by'] = $boardOrder['order_by'] ?? 'id';
+            if ($orderByValue === BoardOrderBy::Field->value) {
+                $filters['order_direction'] = $boardOrder['order_direction'] ?? 'desc';
+            }
         }
         if (empty($filters['order_direction'])) {
-            $orderDirDefault = $board->order_direction;
-            $filters['order_direction'] = $orderDirDefault instanceof \BackedEnum ? $orderDirDefault->value : ($orderDirDefault ?? 'desc');
+            $filters['order_direction'] = $boardOrder['order_direction'] ?? 'desc';
         }
+        $filters['order_field'] = $fields->sortDefinition($board, $filters['order_by']);
+        // 볼 수 없는 글은 값 없는 글로 놓는다 — 목록과 같은 범위여야 순서가 맞는다
+        $filters = $this->withBodySearchScope($filters, $slug, $context);
 
         // 스코프 기준 권한 — 호출부가 정하지 않으면 사용자 목록과 같은 posts.read
         $filters['scope_permission'] ??= "sirsoft-board.{$slug}.posts.read";
@@ -1266,8 +1295,8 @@ class PostService
         $compute = fn () => $this->postRepository->getAdjacentPosts($slug, $id, $filters, $withTrashed, $board->id, $extensions);
 
         // 작성자순의 이전/다음 글은 캐시하지 않는다. 회원이 이름을 바꾸거나 표시 이름 설정이 바뀌면 순서가 달라지는데,
-        // 이 캐시는 글이 바뀔 때만 비워지기 때문이다.
-        $adjacent = ($orderBy instanceof \BackedEnum ? $orderBy->value : $orderBy) === 'author'
+        // 이 캐시는 글이 바뀔 때만 비워지기 때문이다. 글 추가 항목순도 항목 설정(선택지 삭제 등)만으로 순서가 달라져 같다.
+        $adjacent = ($orderBy instanceof \BackedEnum ? $orderBy->value : $orderBy) === 'author' || $filters['order_field'] !== null
             ? $compute()
             : $this->cache->remember($cacheKey, $compute, $ttl, tags: ['board-posts']);
 
@@ -1596,14 +1625,24 @@ class PostService
             $searchField = $requestParams['search_field'] ?? 'all';
         }
 
+        // 검색 대상이 글 추가 항목(`field:{항목 키}`)이면 그 항목을 찾아 둔다. 이 게시판의 검색 대상 항목이 아니면 기본 검색으로
+        // 바꾼다 — 사용자 목록은 요청 검증이 이미 바꿨고, 관리자 목록은 모르는 값을 오류로 되돌리지 않는 종전 규칙을 따른다
+        $fields = app(PostFields::class);
+        $searchDefinition = $board === null ? null : $fields->searchDefinition($board, $searchField);
+        if ($searchDefinition === null && PostFields::queryKey($searchField) !== null) {
+            $searchField = $context === 'admin' ? 'all' : 'title_content';
+        }
+
         // 공통 필터 구성
         $filters = [
             'search' => $searchValue === '' ? null : $searchValue,
             'search_field' => $searchField,
+            'search_post_field' => $searchDefinition,
             'category' => $requestParams['category'] ?? null,
             'board_categories' => $board ? ($board->categories ?? []) : [],
             'order_by' => $sortParams['order_by'],
             'order_direction' => $sortParams['order_direction'],
+            'order_field' => $board === null ? null : $fields->sortDefinition($board, $sortParams['order_by']),
         ];
 
         // 컨텍스트별 추가 필터
@@ -1695,17 +1734,10 @@ class PostService
      */
     public function extractSortParams(array $requestParams, ?Board $board = null): array
     {
-        // 게시판 설정값 추출 (Enum이면 value 사용)
-        $boardOrderBy = $board?->order_by;
-        $boardOrderDirection = $board?->order_direction;
-
-        // Enum 객체에서 값 추출
-        if ($boardOrderBy instanceof \BackedEnum) {
-            $boardOrderBy = $boardOrderBy->value;
-        }
-        if ($boardOrderDirection instanceof \BackedEnum) {
-            $boardOrderDirection = $boardOrderDirection->value;
-        }
+        // 게시판 설정값 추출 (글 추가 항목 정렬이면 `field:{항목 키}` 로 푼다 — 그 항목을 쓸 수 없으면 작성일 최신순)
+        $boardOrder = $board === null ? null : app(PostFields::class)->boardOrder($board);
+        $boardOrderBy = $boardOrder['order_by'] ?? null;
+        $boardOrderDirection = $boardOrder['order_direction'] ?? null;
 
         return [
             'order_by' => $requestParams['sort_by']

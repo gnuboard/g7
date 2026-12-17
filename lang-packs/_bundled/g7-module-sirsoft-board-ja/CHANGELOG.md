@@ -9,6 +9,13 @@
 ### Added
 
 - 본문을 볼 수 없는 글의 스크랩이 거부될 때의 안내(`messages.scrap.content_locked`) 일본어 번역을 추가했습니다.
+- 게시판별 글 추가 항목 문구의 일본어 번역을 추가했습니다 — 게시판 수정 「추가 항목」 탭의 표·추가와 수정 창·삭제 확인 창(`admin.form.post_fields.*`·`tabs.post_fields`), 관리자 글 목록의 항목 정렬과 글쓰기 구역 이름(`admin.posts.sort.field_asc`·`field_desc`·`form.post_fields_label`), 기본 정렬 열거형(`enums.board_order_by.field`), 검증·활동 로그의 정렬 기준 항목(`order_field_key`)과 개수 상한 안내(`validation.post_fields.*`).
+
+- 비회원 작성자 항목 수정 창의 제목, 파일 항목의 옵션(허용 확장자·개수·크기)과 검증 문구(`validation.post_fields.max_files`·`not_file_field`)의 일본어 번역을 추가했습니다.
+
+### Changed
+
+- 기본 정렬의 검증 안내(`validation.order_by.in`)를 고를 수 있는 값을 나열하지 않는 문장으로 바꿨습니다(글 추가 항목이 더해져 게시판마다 다릅니다).
 
 ## [1.2.2] - 2026-12-11
 

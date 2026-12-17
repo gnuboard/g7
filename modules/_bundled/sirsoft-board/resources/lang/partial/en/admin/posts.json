@@ -155,6 +155,7 @@
     "description": "Create or edit a post",
     "read_only_message": "You have read-only access. Contact an administrator if you need to make changes.",
     "author_info": "Author",
+    "post_fields_label": "Additional fields",
     "author": "Author Name",
     "email": "Email",
     "created_at": "Created At",
@@ -305,7 +306,9 @@
     "latest": "Latest",
     "oldest": "Oldest",
     "view_count_high": "Most Views",
-    "view_count_low": "Least Views"
+    "view_count_low": "Least Views",
+    "field_asc": "{{name}} ascending",
+    "field_desc": "{{name}} descending"
   },
   "per_page": {
     "15": "15 per page",

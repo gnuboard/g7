@@ -1,0 +1,189 @@
+feature: 게시판별 글 추가 항목 — 정의, 입력과 검증, 열람, 검색, 정렬, 복사와 파기
+
+description: |
+  게시판마다 운영자가 만든 글 추가 항목(행사일, 지역처럼 글마다 받는 값)의 서버 동작이다. 항목 정의는 코어 항목 엔진의 집합
+  sirsoft-board.post_fields.{게시판 ID} 에 있고, 값의 소유자는 글(board_post)이다.
+
+  조용히 깨지는 지점:
+    - 값은 본문과 같은 열람 규칙을 따른다. 응답에서 가려도 검색 결과나 정렬 자리로 값을 알 수 있으면 같은 유출이다.
+    - 글을 영구 삭제하는 경로가 값을 지우지 않으면 주인 없는 값이 남는다(값 표는 글 번호로만 찾는다).
+    - 정렬 기준이던 항목이 사라졌는데 설정이 남으면 게시판 설정 저장 전체가 거부된다.
+    - 목록이 글마다 값을 읽으면 쪽 크기만큼 쿼리가 늘어난다.
+
+# 축은 하나(case)로 편다 — 재는 동작이다. 유형·작성자·글 상태는 각 시험 안에서 함께 돈다.
+axes:
+  case:
+    - match_by_type             # 유형별 검색 일치
+    - fallback                  # 검색할 수 없는 항목
+    - hidden_posts              # 볼 수 없는 글의 검색
+    - admin_list                # 관리자 목록의 검색·정렬
+    - boolean                   # 예/아니오 검색
+    - public_post               # 공개 글 응답
+    - replies                   # 상세에 실리는 답글
+    - secret_post               # 비밀글
+    - blinded_and_deleted       # 블라인드·삭제 글
+    - form_data                 # 수정 폼 응답
+    - query_count               # 목록의 값 조회 횟수
+    - author_kinds              # 회원·비회원·답글 저장
+    - admin_write               # 관리자 작성·수정
+    - validation                # 검증 오류
+    - all_types                 # 12개 유형 왕복
+    - partial_update            # 보내지 않은 항목과 비운 항목
+    - disabled_and_empty        # 끈 항목과 항목 없는 게시판
+    - board_copy                # 게시판 복사
+    - board_delete              # 게시판 삭제
+    - post_purge                # 글 영구 삭제
+    - field_and_option_delete   # 항목·선택지 삭제
+    - module_uninstall          # 모듈 제거
+    - set_per_board             # 게시판마다 항목 집합 하나
+    - access                    # 집합 접근 권한
+    - board_scope               # 범위 제한 관리자
+    - limits                    # 개수·유형·중복 금지 제한
+    - type_is_fixed             # 유형은 만든 뒤 고정
+    - order_by_type             # 유형별 순서
+    - pagination                # 쪽 나눔
+    - board_default             # 기본 정렬과 이전/다음 글
+    - hidden_posts_order        # 볼 수 없는 글의 자리
+    - sort_field_removed        # 사라진 정렬 기준
+    - sort_scale                # 글이 아주 많은 게시판의 순서와 걸린 시간
+    - board_setting_validation  # 게시판 설정 검증
+    - module_defaults           # 모듈 기본값
+    - e2e_admin_creates_field    # 관리자가 탭에서 항목을 만드는 흐름
+    - e2e_admin_type_options     # 유형별 제한 칸과 목록 조회 실패
+    - e2e_guest_writes_and_edits # 비회원의 작성·수정·댓글 수정 흐름
+
+effects:
+  - passed_relative_date_does_not_block_update
+  - format_messages_are_readable
+  - choice_matches_label
+  - other_option_matches_text
+  - number_matches_with_and_without_comma
+  - date_matches_part
+  - other_fields_do_not_match
+  - total_reflects_field_search
+  - unsearchable_field_falls_back
+  - unknown_field_falls_back
+  - title_content_search_unchanged
+  - others_secret_post_not_matched
+  - own_secret_post_matched
+  - secret_reader_matches_all
+  - blinded_post_not_matched
+  - admin_filter_matches_field
+  - admin_reply_match_returns_root
+  - admin_unknown_field_falls_back
+  - boolean_matches_label
+  - detail_carries_all_filled_fields
+  - list_carries_only_list_fields
+  - list_rows_have_no_raw_value
+  - form_contract_matches_board
+  - replies_carry_values
+  - locked_reply_has_no_values
+  - secret_values_hidden_from_guest_and_others
+  - secret_values_visible_to_author
+  - secret_values_visible_to_manager
+  - secret_values_visible_after_password
+  - blinded_values_hidden_from_public
+  - blinded_values_visible_to_author
+  - deleted_values_visible_to_manager_only
+  - locked_form_has_no_values
+  - verified_form_has_values
+  - form_values_follow_body_gate_for_every_viewer
+  - form_values_hidden_for_blinded_and_deleted
+  - list_values_loaded_in_one_query
+  - member_post_stores_values
+  - guest_post_stores_values
+  - reply_stores_values
+  - unknown_keys_are_ignored
+  - admin_post_requires_fields
+  - admin_post_stores_values
+  - admin_update_changes_value
+  - admin_form_data_carries_values
+  - required_missing_is_422
+  - message_uses_field_name
+  - number_format_error
+  - date_format_error
+  - option_error
+  - url_scheme_error
+  - operator_regex_message
+  - every_type_round_trips
+  - unsent_field_is_kept
+  - cleared_field_is_removed
+  - stored_required_field_may_be_omitted
+  - newly_required_field_must_be_filled
+  - disabled_field_input_is_ignored
+  - board_without_fields_ignores_bundle
+  - board_without_fields_returns_empty_lists
+  - copied_board_has_same_definitions
+  - copied_board_keeps_field_order
+  - copied_board_has_no_values
+  - copies_are_independent
+  - copy_form_reports_field_count
+  - copy_of_disabled_sort_field_uses_created_at
+  - board_delete_removes_definitions
+  - board_delete_removes_values
+  - other_board_fields_kept
+  - purged_posts_leave_no_values
+  - purged_comments_leave_no_values
+  - other_posts_keep_values
+  - field_delete_reports_removed_values
+  - values_count_matches_rows
+  - removed_option_clears_values
+  - uninstall_cleanup_removes_every_board_field
+  - uninstall_cleanup_keeps_other_sets
+  - board_set_registered_dynamically
+  - core_api_creates_definition
+  - other_board_set_untouched
+  - missing_board_set_is_404
+  - set_requires_board_permission
+  - read_only_admin_cannot_manage
+  - scoped_admin_cannot_reach_other_board_fields
+  - scoped_admin_manages_own_board_fields
+  - unsupported_type_rejected
+  - unique_constraint_prohibited
+  - field_count_limit_enforced
+  - list_column_limit_enforced
+  - type_change_is_ignored
+  - number_sorted_numerically
+  - date_sorted_chronologically
+  - text_sorted
+  - posts_without_value_last
+  - notice_stays_first
+  - pages_do_not_overlap
+  - board_default_order_uses_field
+  - adjacent_posts_match_list_order
+  - value_to_empty_boundary_linked
+  - hidden_post_position_does_not_reveal_value
+  - author_sees_value_order
+  - adjacent_matches_viewer_order
+  - disabled_sort_field_falls_back
+  - deleted_sort_field_resets_board
+  - other_field_deletion_keeps_order
+  - field_sort_is_correct_and_fast_on_large_board
+  - order_field_key_required
+  - unknown_order_field_rejected
+  - unsortable_order_field_rejected
+  - order_field_saved
+  - order_field_cleared_on_other_order
+  - new_board_rejects_field_order
+  - form_data_lists_sort_options
+  - module_default_rejects_field_order
+  - bulk_apply_ignores_field_order
+  - admin_list_sorts_by_field
+  - admin_detail_adjacent_follows_board_order
+  - e2e_field_created_from_tab_saves_immediately
+  - e2e_type_options_reach_request
+  - e2e_list_failure_reload_recovers
+  - e2e_required_field_error_under_input
+  - e2e_values_shown_in_detail_and_list
+  - e2e_edit_entered_by_click_is_prefilled
+  - e2e_comment_edit_is_prefilled_after_password
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/User/PostFieldSearchTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/User/PostFieldVisibilityTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/User/PostFieldWriteTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/PostFieldLifecycleTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/PostFieldSetTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/PostFieldSortTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/PostFieldSortScaleTest.php
+  - modules/_bundled/sirsoft-board/tests/Playwright/specs/user/board-post-fields-flow.spec.ts

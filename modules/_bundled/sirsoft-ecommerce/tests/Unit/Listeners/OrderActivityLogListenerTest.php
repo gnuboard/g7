@@ -42,11 +42,11 @@ class OrderActivityLogListenerTest extends ModuleTestCase
     // ═══════════════════════════════════════════
 
     /**
-     * 훅 구독 수가 26개인지 확인
+     * 훅 구독 수가 27개인지 확인
      *
      * 기존 21 + `order.after_status_sync`(파생 전이 이력) 1 +
      * `order.tax_invoice_stale_after_cancel` · `order_option.after_sync_status` ·
-     * `order_shipping.tracking_updated` 3 + `order.after_deposit_recorded`(입금 기록) 1 = 26.
+     * `order_shipping.tracking_updated` 3 + `order.after_deposit_recorded`(입금 기록) 1 + `order.after_update_extra_fields`(주문서 추가 항목 수정) 1 = 27.
      *
      * 뒤의 3건은 구독이 늘어날 때 이 개수가 함께 갱신되지 않아 이 테스트가 오래 red 였다
      * (통합실측 세션2 에서 발견 — 실제 구독 25 vs 기대 22). 개수만 고치면 같은 일이
@@ -58,12 +58,12 @@ class OrderActivityLogListenerTest extends ModuleTestCase
      *
      * @return void 반환값 없음
      */
-    public function test_get_subscribed_hooks_returns_all_26_hooks(): void
+    public function test_get_subscribed_hooks_returns_all_27_hooks(): void
     {
         $hooks = OrderActivityLogListener::getSubscribedHooks();
 
         // 일괄 상태·송장 전용 after 훅은 구독하지 않는다 — after_bulk_update 가 주문당 한 줄을 남긴다(1.4.2, 중복 방지)
-        $this->assertCount(26, $hooks);
+        $this->assertCount(27, $hooks);
         // 결제사 계약의 재결제 복구 — 28번째 구독
         $this->assertArrayHasKey('sirsoft-ecommerce.order.payment_retry_restored', $hooks);
         // 수동 결제 처리 세 항목·재활성 복원 결과 — 27번째 구독 (Q13·Q26)
@@ -79,6 +79,8 @@ class OrderActivityLogListenerTest extends ModuleTestCase
         $this->assertArrayHasKey('sirsoft-ecommerce.order.after_bulk_update', $hooks);
         $this->assertArrayNotHasKey('sirsoft-ecommerce.order.after_bulk_status_update', $hooks);
         $this->assertArrayNotHasKey('sirsoft-ecommerce.order.after_bulk_shipping_update', $hooks);
+        // 주문서 추가 항목 수정(배송 전까지, 관리자·회원·비회원)
+        $this->assertArrayHasKey('sirsoft-ecommerce.order.after_update_extra_fields', $hooks);
         $this->assertArrayHasKey('sirsoft-ecommerce.order.after_update_shipping_address', $hooks);
         $this->assertArrayHasKey('sirsoft-ecommerce.order.after_send_email', $hooks);
         $this->assertArrayHasKey('sirsoft-ecommerce.order_option.after_status_change', $hooks);

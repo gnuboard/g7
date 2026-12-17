@@ -144,6 +144,10 @@ class LayoutMarkupRoundTripCorpusTest extends LayoutMarkupTestCase
         'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_tab_post.g7.html',
         // 게시판별 썸네일 비우기 확인 창 — 처음부터 마크업으로 저작.
         'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_modal_board_thumbnail_purge.g7.html',
+        // 게시판별 글 추가 항목 — 추가·수정 창, 삭제 확인 창, 「추가 항목」 구역.
+        'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_post_field_delete_modal.g7.html',
+        'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_post_field_form_modal.g7.html',
+        'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_tab_post_fields.g7.html',
         'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_post_template_delete_modal.g7.html',
         'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_post_template_modal.g7.html',
         'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_tab_post_templates.g7.html',
@@ -780,6 +784,9 @@ class LayoutMarkupRoundTripCorpusTest extends LayoutMarkupTestCase
         'templates/_bundled/sirsoft-basic/layouts/partials/auth/_redirect_if_logged_in.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/auth/_register_form.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/board/_guest_fields.g7.html',
+        // 게시판별 글 추가 항목 — 글쓰기 칸과 글 보기 표.
+        'templates/_bundled/sirsoft-basic/layouts/partials/board/_post_fields.g7.html',
+        'templates/_bundled/sirsoft-basic/layouts/partials/board/show/_post_extra_fields.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/board/boards/_board_card.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/board/form/_parent_post.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/board/form/_password_verify_modal.g7.html',
@@ -837,6 +844,7 @@ class LayoutMarkupRoundTripCorpusTest extends LayoutMarkupTestCase
         'templates/_bundled/sirsoft-basic/layouts/partials/mypage/inquiries/_list.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/mypage/mileage/_list.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/mypage/notifications/_list.g7.html',
+        'templates/_bundled/sirsoft-basic/layouts/partials/mypage/orders/_extra_fields_edit.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/mypage/orders/_history.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/mypage/orders/_items.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/mypage/orders/_list.g7.html',
@@ -1096,7 +1104,7 @@ class LayoutMarkupRoundTripCorpusTest extends LayoutMarkupTestCase
         'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_settings/_modal_checkout_field_form.g7.html',
         'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_settings/_modal_checkout_field_delete.g7.html',
         // ── 게시판 설정 글쓰기 탭의 비회원 작성자 항목 추가 창 — 커밋 전 점검(2026-11-13)의 선별 시험이 찾았다.
-        'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_guest_author_field_add_modal.g7.html',
+        'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_guest_author_field_form_modal.g7.html',
         // ── 회원 혜택 — 쿠폰 발급 알림 구획·쇼핑몰 설정 쿠폰 탭, 2단계 인증 회원 카드, 회원 화면(쿠폰존·쿠폰함·
         // 내 리뷰·활동 기록·모든 기기 로그아웃 확인 창) 14건. 짝 `.json` 굽기 최신·escape 0 을 이 게이트가 잰다.
         'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_promotion_coupon_form/_partial_notification_settings.g7.html',

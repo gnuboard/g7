@@ -77,6 +77,11 @@ function screen(guestFields: unknown, _global: Record<string, unknown> = guest, 
   };
 }
 
+/** 비밀번호로 본인임을 확인한 비회원의 수정 화면 — 폼 응답에 작성자 항목의 저장값이 실려 온다 */
+function verifiedEdit(guestFields: unknown, _local: Record<string, unknown>, values: Record<string, unknown>, _global: Record<string, unknown> = guest) {
+  return { ...screen(guestFields, _global, _local, { slug: 'free', id: '12' }), form_data: { data: { id: 12, guest_field_values: values } } };
+}
+
 const fixedBox = byId(formNodes, 'board_guest_fixed_fields');
 const groupHost = formNodes.find((node) => node.iteration?.item_var === 'boardGuestFieldGroup')!;
 const saveCall = findDeep(postForm, (n) => n.handler === 'apiCall' && typeof n.target === 'string' && n.target.includes("'/posts'"));
@@ -257,7 +262,8 @@ describe('게시판 글쓰기 폼 — 비회원 칸', () => {
   });
 
   describe('저장 요청 본문', () => {
-    const body = (ctx: Record<string, unknown>) => evaluate(saveCall.params.body, ctx);
+    // 실제로 나가는 모양으로 본다 — undefined 인 키는 JSON 에 실리지 않는다
+    const body = (ctx: Record<string, unknown>) => JSON.parse(JSON.stringify(evaluate(saveCall.params.body, ctx)));
     const typed = { title: '제목', content: '내용', author_name: '손님', password: 'pw-1234' };
 
     /**
@@ -296,12 +302,24 @@ describe('게시판 글쓰기 폼 — 비회원 칸', () => {
      * @scenario case=request_body
      * @effects body_omits_guest_fields_for_member_and_edit
      */
-    it('로그인한 회원의 글과 수정 요청에는 guest_fields 를 만들어 싣지 않는다', () => {
+    it('로그인한 회원의 글과, 저장값을 받지 못한 수정 요청에는 guest_fields 를 만들어 싣지 않는다', () => {
       const guestFields = { fixed: fixedRequired, post: [emailField, sourceField], comment: [] };
       const asMember = body(screen(guestFields, member, { form: { title: '제목', content: '내용' }, tempKey: 'tk-1' }));
       expect(asMember).toEqual({ title: '제목', content: '내용', temp_key: 'tk-1' });
       const editing = body(screen(guestFields, guest, { form: typed, tempKey: 'tk-1' }, { slug: 'free', id: '12' }));
       expect(Object.keys(editing)).not.toContain('guest_fields');
+    });
+
+    /**
+     * @scenario case=guest_edit
+     * @effects verified_guest_edit_sends_guest_fields, cleared_guest_field_sent_as_null
+     */
+    it('본인 확인을 마친 비회원의 수정 요청은 항목 값을 싣고, 비운 칸은 null 로 싣는다(기본값으로 채우지 않는다)', () => {
+      const guestFields = { fixed: fixedRequired, post: [emailField, sourceField, companyField], comment: [] };
+      const sent = body(verifiedEdit(guestFields, { form: { title: '제목', content: '내용', guest_fields: { email: 'new@example.com', company: '' }, guest_field_values: { email: 'old@example.com' } } }, { email: 'old@example.com' }));
+      expect(sent.guest_fields).toEqual({ email: 'new@example.com', source: null, company: '' });
+      expect(Object.keys(sent)).not.toContain('guest_field_values');
+      expect(Object.keys(sent)).not.toContain('post_field_values');
     });
   });
 
@@ -364,7 +382,7 @@ describe('게시판 글쓰기 폼 — 비회원 칸', () => {
      * @scenario case=member
      * @effects member_and_edit_have_no_guest_fields
      */
-    it('회원에게는 이름과 비밀번호 칸도 항목 묶음도 그리지 않고, 비회원이라도 수정 화면에는 그리지 않는다', () => {
+    it('회원에게는 이름과 비밀번호 칸도 항목 묶음도 그리지 않고, 저장값을 받지 못한 수정 화면에는 그리지 않는다', () => {
       const guestFields = { fixed: fixedRequired, post: [emailField], comment: [] };
       const asMember = screen(guestFields, member);
       expect(!!evaluate(fixedBox.if, asMember)).toBe(false);
@@ -376,6 +394,32 @@ describe('게시판 글쓰기 폼 — 비회원 칸', () => {
       const before = { form_meta: undefined, route: { slug: 'free' }, _global: guest, _local: {} };
       expect(!!evaluate(fixedBox.if, before)).toBe(false);
       expect(evaluate(groupHost.iteration.source, before)).toEqual([]);
+    });
+
+    /**
+     * @scenario case=guest_edit
+     * @effects verified_guest_edit_draws_guest_fields, edit_fields_have_no_default, stored_values_fill_edit_form
+     */
+    it('본인 확인을 마친 비회원의 수정 화면에는 항목 묶음을 저장값으로 채워 그린다(이름과 비밀번호 칸은 없다)', () => {
+      const guestFields = { fixed: fixedRequired, post: [emailField, sourceField], comment: [] };
+      const ctx = verifiedEdit(guestFields, {}, { email: 'old@example.com' });
+      expect(!!evaluate(fixedBox.if, ctx)).toBe(false);
+      const [group] = evaluate(groupHost.iteration.source, ctx);
+      expect(group.fields.map((f: Node) => [f.key, f.default])).toEqual([['email', null], ['source', null]]);
+      // 저장값이 하나도 없는 글이라도(빈 객체) 칸은 나온다
+      expect(evaluate(groupHost.iteration.source, verifiedEdit(guestFields, {}, {}))).toHaveLength(1);
+      // 회원에게는 저장값이 실려 와도 그리지 않는다
+      expect(evaluate(groupHost.iteration.source, verifiedEdit(guestFields, {}, { email: 'a' }, member))).toEqual([]);
+
+      // 저장값은 받을 때 입력칸이 읽는 자리로 옮겨 담는다 — 화면 전환으로 들어와도 남도록 초기화(initLocal)와 성공 액션이 같은 식이다
+      const source = (formLayout as Node).data_sources.find((d: Node) => d.id === 'form_data');
+      expect(source.initLocal._merge).toBe('replace');
+      const data = { id: 12, title: '제목', post_field_values: { fee: 10 }, guest_field_values: { email: 'old@example.com' } };
+      const initial = evaluate(source.initLocal.form, { data });
+      expect([initial.post_fields, initial.guest_fields]).toEqual([{ fee: 10 }, { email: 'old@example.com' }]);
+      const written = findDeep(source.onSuccess, (n) => n.handler === 'setState' && typeof n.params?.form === 'string');
+      expect(evaluate(written.params.form, { response: { data: { data } } })).toEqual(initial);
+      expect(evaluate(source.initLocal.form, { data: { id: null, guest_field_values: null } })).toMatchObject({ post_fields: {}, guest_fields: {} });
     });
   });
 });

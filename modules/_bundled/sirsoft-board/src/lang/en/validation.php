@@ -55,7 +55,19 @@ return [
     // sort settings validation messages
     'order_by' => [
         'required' => 'Sort order is required.',
-        'in' => 'Sort order must be one of: created_at, view_count, title, author.',
+        'in' => 'This value cannot be used as a sort option.',
+    ],
+    'order_field_key' => [
+        'required_if' => 'Choose a field to sort by.',
+        'in' => 'This field cannot be used for sorting. Choose an enabled field.',
+    ],
+
+    // Extra post field management messages
+    'post_fields' => [
+        'max_files' => 'You can upload up to :max file.|You can upload up to :max files.',
+        'not_file_field' => 'This field does not accept files.',
+        'max_fields' => 'Each board can have up to :max extra post fields.',
+        'max_list_fields' => 'Up to :max fields can be shown in the post list.',
     ],
     'order_direction' => [
         'required' => 'Sort direction is required.',
@@ -443,6 +455,7 @@ return [
             'basic_defaults.per_page' => 'Posts Per Page',
             'basic_defaults.per_page_mobile' => 'Posts Per Page (Mobile)',
             'basic_defaults.order_by' => 'Sort By',
+            'basic_defaults.order_field_key' => 'Sort Field',
             'basic_defaults.order_direction' => 'Sort Direction',
             'basic_defaults.secret_mode' => 'Secret Mode',
             'basic_defaults.use_comment' => 'Use Comment',

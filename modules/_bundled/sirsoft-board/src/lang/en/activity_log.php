@@ -103,6 +103,7 @@ return [
         'per_page' => 'Posts Per Page',
         'per_page_mobile' => 'Posts Per Page (Mobile)',
         'order_by' => 'Order By',
+        'order_field_key' => 'Sort Field',
         'order_direction' => 'Order Direction',
         'type' => 'Board Type',
         'show_view_count' => 'Show View Count',

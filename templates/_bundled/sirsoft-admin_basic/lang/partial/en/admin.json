@@ -2857,6 +2857,7 @@
             "none": "No limit",
             "today": "Today",
             "after_today": "After today",
+            "before_today": "Before today",
             "date": "Specific date"
           },
           "options": {

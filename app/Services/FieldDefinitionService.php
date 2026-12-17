@@ -311,6 +311,18 @@ class FieldDefinitionService
      */
     public function valuesCount(FieldDefinition $definition): int
     {
+        // 값을 자기 저장소에 두는 집합(게시판의 글 추가 파일 항목 등)이 실제 수를 알려 줄 수 있는 자리
+        return (int) HookManager::applyFilters('core.field_definition.filter_values_count', $this->countStoredValues($definition), $definition);
+    }
+
+    /**
+     * 값 테이블 또는 회원 첨부에 값이 있는 소유자 수를 셉니다.
+     *
+     * @param  FieldDefinition  $definition  항목
+     * @return int 소유자 수
+     */
+    protected function countStoredValues(FieldDefinition $definition): int
+    {
         if ($definition->storage !== FieldStorageType::Value->value) {
             return 0;
         }

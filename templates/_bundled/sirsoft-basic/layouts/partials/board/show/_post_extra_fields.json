@@ -1,0 +1,199 @@
+{
+    "comment": "게시글 상세의 글 추가 항목 표 — 작성자 줄과 본문 사이에 「이름 : 값」으로 그린다.\n     본문을 볼 수 없는 글(비밀글, 블라인드)은 서버가 값을 싣지 않으므로 화면은 배열의 길이만 본다. 값이 없는 항목도 싣지 않아 빈 행이 생기지 않는다.\n     값은 글자로만 그린다(HTML 로 풀지 않는다). 주소(url) 유형만 새 창 링크이고, 파일과 이미지는 내려받기 단추(이미지는 작은 그림과 함께)이며, 여러 줄 글은 줄바꿈을 살린다. 이메일은 자동 수집을 부추기지 않게 링크로 만들지 않는다.",
+    "meta": {
+        "is_partial": true,
+        "description": "게시글 추가 항목 표"
+    },
+    "id": "post_extra_fields",
+    "type": "basic",
+    "name": "Div",
+    "if": "{{(post?.data?.extra_fields ?? []).length > 0}}",
+    "props": {
+        "className": "mb-6 overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50"
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Table",
+            "props": {
+                "aria-label": "$t:board.post_fields.group_label",
+                "className": "w-full table-fixed text-sm"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Tbody",
+                    "children": [
+                        {
+                            "id": "post_extra_field_{{extraField.key}}",
+                            "type": "basic",
+                            "name": "Tr",
+                            "iteration": {
+                                "source": "{{post?.data?.extra_fields ?? []}}",
+                                "item_var": "extraField"
+                            },
+                            "props": {
+                                "className": "border-b border-gray-200 dark:border-gray-700 last:border-b-0"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Th",
+                                    "responsive": {
+                                        "640-": {
+                                            "props": {
+                                                "className": "w-40 px-4 py-2.5 text-left align-top font-medium text-gray-600 dark:text-gray-400 break-words"
+                                            }
+                                        }
+                                    },
+                                    "props": {
+                                        "scope": "row",
+                                        "className": "w-28 px-3 py-2.5 text-left align-top font-medium text-gray-600 dark:text-gray-400 break-words"
+                                    },
+                                    "text": "{{extraField.label}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Td",
+                                    "props": {
+                                        "className": "px-3 py-2.5 align-top text-gray-900 dark:text-gray-100 wrap-anywhere {{extraField.type === 'textarea' ? 'whitespace-pre-line' : ''}}"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "A",
+                                            "if": "{{extraField.type === 'url'}}",
+                                            "props": {
+                                                "href": "{{extraField.value}}",
+                                                "target": "_blank",
+                                                "rel": "noopener noreferrer nofollow ugc",
+                                                "className": "text-blue-600 dark:text-blue-400 hover:underline"
+                                            },
+                                            "text": "{{extraField.display_value}}"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "if": "{{extraField.type === 'file' || extraField.type === 'image'}}",
+                                            "props": {
+                                                "className": "flex flex-wrap gap-2"
+                                            },
+                                            "children": [
+                                                {
+                                                    "comment": "내려받기 — 로그인 토큰을 실어야 해서 링크가 아니라 단추다. 내려받기 권한이 없으면 첨부와 같은 안내를 보인다",
+                                                    "type": "basic",
+                                                    "name": "Button",
+                                                    "iteration": {
+                                                        "source": "{{extraField.value ?? []}}",
+                                                        "item_var": "file"
+                                                    },
+                                                    "actions": [
+                                                        {
+                                                            "type": "click",
+                                                            "handler": "sequence",
+                                                            "actions": [
+                                                                {
+                                                                    "handler": "downloadAttachment",
+                                                                    "if": "{{post?.data?.abilities?.can_download === true}}",
+                                                                    "params": {
+                                                                        "url": "{{file.download_url}}",
+                                                                        "filename": "{{file.original_filename}}"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "handler": "toast",
+                                                                    "if": "{{post?.data?.abilities?.can_download !== true && !!_global.currentUser?.uuid}}",
+                                                                    "params": {
+                                                                        "type": "warning",
+                                                                        "message": "$t:board.attachments.download_no_permission"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "handler": "toast",
+                                                                    "if": "{{post?.data?.abilities?.can_download !== true && !_global.currentUser?.uuid}}",
+                                                                    "params": {
+                                                                        "type": "info",
+                                                                        "message": "$t:board.login_required"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "handler": "redirectToLoginWithReturn",
+                                                                    "if": "{{post?.data?.abilities?.can_download !== true && !_global.currentUser?.uuid}}"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "props": {
+                                                        "data-testid": "{{'post-extra-field-file-' + file.id}}",
+                                                        "type": "button",
+                                                        "title": "{{file.original_filename}}",
+                                                        "className": "inline-flex max-w-full items-center gap-2 rounded border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-1.5 text-left hover:border-blue-400 dark:hover:border-blue-600 cursor-pointer"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Img",
+                                                            "if": "{{file.is_image}}",
+                                                            "props": {
+                                                                "src": "{{file.preview_url}}",
+                                                                "thumbPreset": "sm",
+                                                                "loading": "lazy",
+                                                                "decoding": "async",
+                                                                "alt": "{{file.original_filename}}",
+                                                                "className": "h-16 w-16 flex-shrink-0 rounded object-cover"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Icon",
+                                                            "if": "{{!file.is_image}}",
+                                                            "props": {
+                                                                "name": "file",
+                                                                "className": "flex-shrink-0 text-muted"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "min-w-0"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "props": {
+                                                                        "className": "block truncate"
+                                                                    },
+                                                                    "text": "{{file.original_filename}}"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "props": {
+                                                                        "className": "block text-xs text-muted"
+                                                                    },
+                                                                    "text": "{{file.size_formatted}}"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{!['url', 'file', 'image'].includes(extraField.type)}}",
+                                            "text": "{{extraField.display_value}}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

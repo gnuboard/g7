@@ -10,6 +10,7 @@ use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ProvidesFallbackRuleMessages;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ResolvesAllowedExtensions;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesAttachmentCount;
+use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesPostFields;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesPostLinks;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesTempKey;
 use Modules\Sirsoft\Board\Models\Post;
@@ -26,6 +27,7 @@ class StorePostRequest extends FormRequest
     use ProvidesFallbackRuleMessages;
     use ResolvesAllowedExtensions;
     use ValidatesAttachmentCount;
+    use ValidatesPostFields;
     use ValidatesPostLinks;
     use ValidatesTempKey;
 
@@ -134,6 +136,9 @@ class StorePostRequest extends FormRequest
         // 링크·첨부 설명 (게시판 링크 사용이 켜졌을 때만 링크 내용을 검증한다)
         $rules += $this->postLinkRules($board);
 
+        // 게시판이 정한 글 추가 항목 (요청 키 `post_fields.{항목 키}`)
+        $rules += $this->postFieldRules($board);
+
         // 훅: 모듈/플러그인이 validation rules를 동적으로 추가할 수 있도록 필터 제공
         return HookManager::applyFilters('sirsoft-board.post.store_validation_rules', $rules, $this);
     }
@@ -158,7 +163,7 @@ class StorePostRequest extends FormRequest
      */
     public function messages(): array
     {
-        return $this->postLinkMessages() + [
+        return $this->postFieldTexts('messages') + $this->postLinkMessages() + [
             'title.required' => __('sirsoft-board::validation.post.title.required'),
             'title.min' => __('sirsoft-board::validation.post.title.min'),
             'title.max' => __('sirsoft-board::validation.post.title.max'),
@@ -186,7 +191,7 @@ class StorePostRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return $this->postLinkAttributes() + [
+        return $this->postFieldTexts('attributes') + $this->postLinkAttributes() + [
             'title' => __('sirsoft-board::validation.attributes.post.title'),
             'content' => __('sirsoft-board::validation.attributes.post.content'),
             'content_mode' => __('sirsoft-board::validation.attributes.post.content_mode'),

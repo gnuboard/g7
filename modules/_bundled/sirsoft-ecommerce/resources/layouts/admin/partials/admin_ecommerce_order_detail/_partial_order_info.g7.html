@@ -485,10 +485,75 @@
           </div>
         </div>
       </div>
-      <!-- 주문서 추가 항목 — 운영자가 주문서에 더한 항목과 다른 확장이 기여한 항목 가운데 값이 있는 것만 서버가 준다(`order.data.extra_fields`). 없으면 구획을 그리지 않는다. 읽기 전용이다. -->
-      <div data-ref="admin_order_extra_fields" data-if="{{(order.data?.extra_fields ?? []).length > 0}}" class="ecommerce:mt-8 ecommerce:pt-8">
-        <h3 class="ecommerce:text-base ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:mb-4">$t:sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.title</h3>
-        <div class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4">
+      <!-- 주문서 추가 항목 — 운영자가 주문서에 더한 항목과 다른 확장이 기여한 항목 가운데 값이 있는 것만 서버가 준다(`order.data.extra_fields`). 없으면 구획을 그리지 않는다. 배송 전 주문이면 수정 권한이 있는 관리자가 [수정]으로 펼쳐 고친다(`extra_fields_form`). 고칠 값은 주문 저장과 섞이지 않게 `_local.extraForm` 에 따로 둔다. -->
+      <div data-ref="admin_order_extra_fields" data-if="{{(order.data?.extra_fields ?? []).length > 0 || order.data?.extra_fields_form?.editable === true}}" class="ecommerce:mt-8 ecommerce:pt-8">
+        <div class="ecommerce:flex ecommerce:items-center ecommerce:justify-between ecommerce:gap-2 ecommerce:mb-4">
+          <h3 class="ecommerce:text-base ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-gray-100">$t:sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.title</h3>
+          <button data-if="{{order.data?.extra_fields_form?.editable === true &amp;&amp; order.data?.abilities?.can_update === true &amp;&amp; !_local.editingExtra}}" type="button" data-testid="admin-order-extra-edit" class="ecommerce-btn ecommerce-btn-secondary">
+            <on type="click">
+              <!-- 저장된 값으로 칸을 채워 연다. 앞서 고치다 만 값을 먼저 비운다 -->
+              <sequence>
+                <set-state target="local" :extraForm="null"/>
+                <set-state target="local" extraForm="{{({ extra_fields: order.data?.extra_fields_form?.values ?? {} })}}" :extraErrors="null" :isSavingExtra="false" :editingExtra="true"/>
+              </sequence>
+            </on>
+            <span>$t:sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.edit</span>
+          </button>
+        </div>
+        <p data-if="{{(order.data?.extra_fields ?? []).length === 0 &amp;&amp; !_local.editingExtra}}" data-ref="admin_order_extra_fields_empty" class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.empty</p>
+        <div data-if="{{_local.editingExtra === true}}" data-ref="admin_order_extra_form" data-key="extraForm" role="group" aria-label="$t:sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.title">
+          <div class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4">
+            <responsive on="768-" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"/>
+            <div data-each="field in {{(order.data?.extra_fields_form?.fields ?? []).map(function(f) { return Object.assign({}, f, { default: null }); })}}" data-ref="admin_order_extra_input_{{field.key}}" class="ecommerce:min-w-0">
+              <label class="ecommerce-text-label-subtle ecommerce:block ecommerce:mb-1 ecommerce:break-words">
+                <span>{{field.label}}</span>
+                <span data-if="{{field.required}}" class="ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:ml-1">*</span>
+              </label>
+              <!-- 주소 — 우편번호, 기본 주소, 상세 주소를 직접 적는다 -->
+              <div data-if="{{field.renderer === 'address'}}" class="ecommerce:space-y-2">
+                <input type="text" name="{{field.parts?.zipcode}}" aria-label="{{field.label + ' ' + $t('sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.zipcode')}}" placeholder="$t:sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.zipcode" class="ecommerce-input ecommerce:w-full ecommerce:disabled:opacity-50" disabled="{{!!_local.isSavingExtra}}"/>
+                <input type="text" name="{{field.parts?.address}}" aria-label="{{field.label + ' ' + $t('sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.address')}}" placeholder="$t:sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.address" class="ecommerce-input ecommerce:w-full ecommerce:disabled:opacity-50" disabled="{{!!_local.isSavingExtra}}"/>
+                <input type="text" name="{{field.parts?.address_detail}}" aria-label="{{field.label + ' ' + $t('sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.address_detail')}}" placeholder="$t:sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.address_detail" class="ecommerce-input ecommerce:w-full ecommerce:disabled:opacity-50" disabled="{{!!_local.isSavingExtra}}"/>
+              </div>
+              <!-- 확장이 제공한 유형 — 회원 항목과 같은 확장점에 그 확장이 자기 입력칸을 그린다 -->
+              <extension-point data-if="{{field.renderer === 'extension'}}" name="member_field_input" data-ref="admin_order_extra_input_slot_{{field.key}}" field="{{field}}" error="{{Object.entries((_local.extraErrors &amp;&amp; typeof _local.extraErrors === 'object') ? _local.extraErrors : {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0 || Object.values(field.parts ?? {}).indexOf(entry[0]) !== -1; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? ''}}" disabled="{{!!_local.isSavingExtra}}" formKey="extraForm"/>
+              <member-field-input data-type="composite" data-if="{{field.renderer !== 'address' &amp;&amp; field.renderer !== 'extension'}}" field="{{field}}" name="{{field.name}}" disabled="{{!!_local.isSavingExtra}}" error="{{Object.entries((_local.extraErrors &amp;&amp; typeof _local.extraErrors === 'object') ? _local.extraErrors : {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0 || Object.values(field.parts ?? {}).indexOf(entry[0]) !== -1; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? ''}}" errorId="admin_order_extra_error_{{field.key}}"/>
+              <p data-if="{{field.help}}" class="ecommerce:mt-1 ecommerce:text-xs ecommerce-text-muted ecommerce:break-words">{{field.help}}</p>
+              <span data-if="{{(Object.entries((_local.extraErrors &amp;&amp; typeof _local.extraErrors === 'object') ? _local.extraErrors : {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0 || Object.values(field.parts ?? {}).indexOf(entry[0]) !== -1; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? '') !== ''}}" data-ref="admin_order_extra_error_{{field.key}}" class="ecommerce-form-error-xs ecommerce:mt-1 ecommerce:block">{{Object.entries((_local.extraErrors &amp;&amp; typeof _local.extraErrors === 'object') ? _local.extraErrors : {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0 || Object.values(field.parts ?? {}).indexOf(entry[0]) !== -1; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? ''}}</span>
+            </div>
+          </div>
+          <div class="ecommerce:flex ecommerce:justify-end ecommerce:gap-2 ecommerce:mt-3">
+            <button type="button" data-testid="admin-order-extra-cancel" class="ecommerce-btn ecommerce-btn-secondary" disabled="{{_local.isSavingExtra === true}}">
+              <on type="click">
+                <set-state target="local" :editingExtra="false" :extraForm="null" :extraErrors="null"/>
+              </on>
+              <span>$t:sirsoft-ecommerce.common.cancel</span>
+            </button>
+            <button type="button" data-testid="admin-order-extra-save" class="ecommerce-btn ecommerce-btn-primary" disabled="{{_local.isSavingExtra === true}}">
+              <on type="click">
+                <!-- 비운 칸은 null 로 보내 값을 지운다(보내지 않으면 저장값이 남는다). 응답의 새 값만 주문에 덮어써, 저장하지 않은 수령인 칸을 되돌리지 않는다 -->
+                <sequence>
+                  <set-state target="local" :isSavingExtra="true" :extraErrors="null"/>
+                  <api-call auth_mode="required" target="/api/modules/sirsoft-ecommerce/admin/orders/{{_local.order_number}}/extra-fields" method="PUT" body="{{({ extra_fields: Object.fromEntries((order.data?.extra_fields_form?.fields ?? []).map(function(f) { return [f.key, (_local.extraForm?.extra_fields ?? {})[f.key] ?? null]; })) })}}">
+                    <success>
+                      <set-state target="local" :isSavingExtra="false" :editingExtra="false" :extraForm="null" :extraErrors="null"/>
+                      <toast type="success" message="$t:sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.save_success"/>
+                      <update-data-source dataSourceId="order" data="{{({ ...order, data: { ...order.data, extra_fields: response?.data?.extra_fields ?? [], extra_fields_form: response?.data?.extra_fields_form ?? null } })}}"/>
+                      <refetch-data-source dataSourceId="order_logs"/>
+                    </success>
+                    <fail>
+                      <set-state target="local" :isSavingExtra="false" extraErrors="{{error.errors ?? null}}"/>
+                      <toast type="error" message="{{error.message ?? '$t:sirsoft-ecommerce.admin.order.detail.order_info.save_error'}}"/>
+                    </fail>
+                  </api-call>
+                </sequence>
+              </on>
+              <icon data-if="{{_local.isSavingExtra === true}}" name="spinner" :spin="true" class="ecommerce:mr-2"/>
+              <span>$t:sirsoft-ecommerce.admin.order.detail.order_info.save</span>
+            </button>
+          </div>
+        </div>
+        <div data-if="{{!_local.editingExtra}}" class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4">
           <responsive on="768-" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"/>
           <div data-each="extraField in {{order.data?.extra_fields ?? []}}" data-ref="admin_order_extra_field_{{extraField.key}}" class="ecommerce:min-w-0">
             <span class="ecommerce-text-label-subtle ecommerce:block ecommerce:mb-1 ecommerce:break-words">{{extraField.label}} ({{$t(extraField.section === 'orderer' ? 'sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.section_orderer' : 'sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.section_shipping')}})</span>

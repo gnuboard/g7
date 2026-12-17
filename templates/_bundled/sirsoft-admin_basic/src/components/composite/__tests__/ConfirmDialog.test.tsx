@@ -141,4 +141,20 @@ describe('ConfirmDialog', () => {
     expect(cancelButton).toHaveClass('btn-secondary');
     expect(cancelButton).not.toHaveClass('bg-white');
   });
+
+  // @scenario component=confirm_dialog
+  // @effects confirm_dialog_buttons_do_not_submit_enclosing_form
+  it('폼 안에서 열려도 취소·확인·닫기 단추가 그 폼을 제출하지 않음', () => {
+    const onSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
+    const { container } = render(
+      <form onSubmit={onSubmit}>
+        <ConfirmDialog {...mockProps} />
+      </form>
+    );
+
+    const buttons = Array.from(container.ownerDocument.querySelectorAll('button'));
+    expect(buttons).toHaveLength(3);
+    buttons.forEach((button) => button.click());
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
 });

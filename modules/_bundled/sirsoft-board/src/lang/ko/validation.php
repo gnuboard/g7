@@ -55,7 +55,19 @@ return [
     // 정렬 설정 검증 메시지
     'order_by' => [
         'required' => '정렬 기준은 필수입니다.',
-        'in' => '정렬 기준은 created_at, view_count, title, author 중 하나여야 합니다.',
+        'in' => '정렬 기준으로 고를 수 없는 값입니다.',
+    ],
+    'order_field_key' => [
+        'required_if' => '글 추가 항목으로 정렬하려면 항목을 골라 주세요.',
+        'in' => '정렬 기준으로 쓸 수 없는 항목입니다. 사용 중인 항목에서 골라 주세요.',
+    ],
+
+    // 글 추가 항목 관리 검증 메시지
+    'post_fields' => [
+        'max_files' => '파일은 :max개까지 올릴 수 있습니다.',
+        'not_file_field' => '파일을 받는 항목이 아닙니다.',
+        'max_fields' => '글 추가 항목은 게시판마다 :max개까지 만들 수 있습니다.',
+        'max_list_fields' => '글 목록에는 항목을 :max개까지 보일 수 있습니다.',
     ],
     'order_direction' => [
         'required' => '정렬 방향은 필수입니다.',
@@ -443,6 +455,7 @@ return [
             'basic_defaults.per_page' => '페이지당 게시글 수',
             'basic_defaults.per_page_mobile' => '모바일 페이지당 게시글 수',
             'basic_defaults.order_by' => '정렬 기준',
+            'basic_defaults.order_field_key' => '정렬 기준 항목',
             'basic_defaults.order_direction' => '정렬 방향',
             'basic_defaults.secret_mode' => '비밀글 모드',
             'basic_defaults.use_comment' => '댓글 사용 여부',

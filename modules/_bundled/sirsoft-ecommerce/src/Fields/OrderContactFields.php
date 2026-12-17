@@ -168,11 +168,12 @@ class OrderContactFields
      * | 추가 항목 | 필수 | `extra_fields.{키}` 에 `required` (화면은 빈 값의 키를 보내지 않는다) |
      *
      * @param  User|null  $actor  주문하는 회원 (비회원은 null)
+     * @param  Order|null  $order  고치는 주문 (새 주문이면 null — 있으면 저장된 값과 견준다)
      * @return array<string, mixed> 요청 속성 경로 => 규칙
      */
-    public function rules(?User $actor): array
+    public function rules(?User $actor, ?Order $order = null): array
     {
-        $context = $this->context($actor);
+        $context = $this->context($actor, $order);
         $definitions = $this->definitions($actor);
         $factoryRules = $definitions->isEmpty() ? [] : $this->ruleFactory->rules(self::SET, $context);
 
@@ -276,6 +277,152 @@ class OrderContactFields
         return $written;
     }
 
+    // ==========================================
+    // 주문 뒤의 수정
+    // ==========================================
+
+    /**
+     * 주문의 추가 항목을 지금 고칠 수 있는지 반환합니다 (배송지 변경과 같은 기준 — 배송 전).
+     *
+     * @param  Order  $order  주문
+     * @return bool 고칠 수 있으면 true
+     */
+    public function isEditable(Order $order): bool
+    {
+        return $order->order_status?->isBeforeShipping() === true;
+    }
+
+    /**
+     * 주문 상세 화면의 수정 칸이 쓰는 값을 반환합니다 (주문 응답의 `extra_fields_form`).
+     *
+     * 주문 한 건의 응답에서만 부른다. 고칠 수 없는 주문이면 항목과 값을 싣지 않는다. 추가 항목이 하나도 없는 사이트에서는 값
+     * 테이블을 읽지 않는다.
+     *
+     * @param  Order  $order  주문
+     * @return array{editable: bool, fields: array<int, array<string, mixed>>, values: object} 수정 가능 여부, 항목 계약, 항목 키 => 원값
+     */
+    public function editForm(Order $order): array
+    {
+        $closed = ['editable' => false, 'fields' => [], 'values' => new \stdClass];
+        if (! $order->exists || ! $this->isEditable($order)) {
+            return $closed;
+        }
+
+        $payload = $this->formPayload($this->ordererOf($order));
+        $fields = [...$payload[self::GROUP_ORDERER], ...$payload[self::GROUP_SHIPPING]];
+        if ($fields === []) {
+            return $closed;
+        }
+
+        $keys = array_column($fields, 'key');
+        $definitions = $this->registry->active(self::SET)
+            ->filter(fn (FieldDefinition $definition) => in_array($definition->key, $keys, true))
+            ->values();
+
+        return [
+            'editable' => true,
+            'fields' => $fields,
+            'values' => (object) array_filter($this->valueService->read($order, self::SET, $definitions), fn ($value) => $value !== null),
+        ];
+    }
+
+    /**
+     * 주문의 추가 항목을 고치는 요청의 규칙을 반환합니다 (주문서와 같은 규칙에서 추가 항목만).
+     *
+     * @param  Order  $order  주문
+     * @return array<string, mixed> 요청 속성 경로 => 규칙
+     */
+    public function editRules(Order $order): array
+    {
+        $rules = array_filter(
+            $this->rules($this->ordererOf($order), $order),
+            fn (string $attribute) => str_starts_with($attribute, self::BUNDLE.'.'),
+            ARRAY_FILTER_USE_KEY,
+        );
+
+        return [self::BUNDLE => ['required', 'array']] + $rules;
+    }
+
+    /**
+     * 주문의 추가 항목 값을 고칩니다 (보내지 않은 항목은 그대로 둔다).
+     *
+     * @param  Order  $order  주문
+     * @param  array<string, mixed>  $input  항목 키 => 값 (null 이면 값을 지운다)
+     * @return array<string, array{old: mixed, new: mixed}> 바뀐 항목 키 => 이전 값과 새 값
+     */
+    public function update(Order $order, array $input): array
+    {
+        return $this->store($order, $input, $this->ordererOf($order));
+    }
+
+    /**
+     * 항목 키를 화면 이름으로 바꿉니다 (언어별).
+     *
+     * @param  array<int, string>  $keys  항목 키 목록
+     * @return array<string, array<string, string>> 항목 키 => 언어별 이름
+     */
+    public function namesOf(array $keys): array
+    {
+        return $this->registry->forSet(self::SET)
+            ->filter(fn (FieldDefinition $definition) => in_array($definition->key, $keys, true))
+            ->mapWithKeys(fn (FieldDefinition $definition) => [$definition->key => is_array($definition->name) ? $definition->name : []])
+            ->all();
+    }
+
+    /**
+     * 항목 규칙과 저장의 기준이 되는 주문자를 반환합니다 (관리자가 고쳐도 주문자 기준이다).
+     *
+     * @param  Order  $order  주문
+     * @return User|null 주문한 회원 (비회원 주문이면 null)
+     */
+    protected function ordererOf(Order $order): ?User
+    {
+        return $order->user instanceof User ? $order->user : null;
+    }
+
+    // ==========================================
+    // 주문 내보내기
+    // ==========================================
+
+    /**
+     * 주문 내보내기의 열이 되는 추가 항목을 반환합니다 (꺼 둔 항목도 지난 주문의 기록이라 넣는다).
+     *
+     * @return Collection<int, FieldDefinition> 추가 항목 (표시 순서)
+     */
+    public function exportDefinitions(): Collection
+    {
+        return $this->registry->forSet(self::SET)
+            ->filter(fn (FieldDefinition $definition) => $definition->storage !== FieldDefinition::STORAGE_COLUMN
+                && $this->registry->isAvailable($definition))
+            ->values();
+    }
+
+    /**
+     * 주문 여럿의 추가 항목 값을 보기용 글자로 한 번에 읽습니다 (값 조회 쿼리 한 번).
+     *
+     * @param  Collection<int, Order>  $orders  주문 목록
+     * @return array<int, array<string, string|null>> 주문 ID => (항목 키 => 보기용 글자. 값이 없는 항목은 싣지 않는다)
+     */
+    public function displayValuesForMany(Collection $orders): array
+    {
+        $definitions = $this->exportDefinitions();
+        if ($definitions->isEmpty() || $orders->isEmpty()) {
+            return [];
+        }
+
+        $result = [];
+        foreach ($this->valueService->preload($orders, self::SET, $definitions) as $orderId => $values) {
+            foreach ($definitions as $definition) {
+                $value = $values[$definition->key] ?? null;
+                if (! $this->valueService->isEmpty($definition, $value)) {
+                    $result[$orderId][$definition->key] = $this->valueService->display($definition, $value);
+                }
+            }
+        }
+
+        return $result;
+    }
+
     /**
      * 주문에 저장된 추가 항목의 이름과 보기용 글자를 주문 행에 스냅숏으로 남깁니다.
      *
@@ -295,12 +442,27 @@ class OrderContactFields
                 'display_value' => $row['display_value'],
             ];
         }
-        if ($snapshot === []) {
+
+        // 주문 뒤의 수정에서도 부른다 — 그 사이 운영자가 지운 항목은 값 행이 없어 스냅숏이 유일한 기록이므로 이어 둔다
+        $meta = is_array($order->order_meta) ? $order->order_meta : [];
+        $previous = is_array($meta[self::SNAPSHOT_META_KEY] ?? null) ? $meta[self::SNAPSHOT_META_KEY] : [];
+        if ($previous !== []) {
+            $declared = $this->registry->forSet(self::SET)->pluck('key')->all();
+            foreach ($previous as $entry) {
+                if (is_array($entry) && ! in_array((string) ($entry['key'] ?? ''), $declared, true)) {
+                    $snapshot[] = $entry;
+                }
+            }
+        }
+        if ($snapshot === [] && $previous === []) {
             return;
         }
 
-        $meta = is_array($order->order_meta) ? $order->order_meta : [];
-        $meta[self::SNAPSHOT_META_KEY] = $snapshot;
+        if ($snapshot === []) {
+            unset($meta[self::SNAPSHOT_META_KEY]);
+        } else {
+            $meta[self::SNAPSHOT_META_KEY] = $snapshot;
+        }
         $this->orders->update($order, ['order_meta' => $meta]);
     }
 

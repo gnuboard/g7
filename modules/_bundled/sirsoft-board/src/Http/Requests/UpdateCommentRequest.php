@@ -6,16 +6,22 @@ use App\Extension\HookManager;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Modules\Sirsoft\Board\Enums\PostStatus;
+use Modules\Sirsoft\Board\Fields\GuestAuthorFields;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ProvidesFallbackRuleMessages;
+use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesGuestFieldUpdates;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\CommentRepositoryInterface;
 use Modules\Sirsoft\Board\Rules\BlockedKeywordsRule;
+use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
 
 /**
  * 댓글 수정 요청 폼 검증
  */
 class UpdateCommentRequest extends FormRequest
 {
+    use ChecksBoardPermission;
     use ProvidesFallbackRuleMessages;
+    use ValidatesGuestFieldUpdates;
 
     /**
      * 사용자가 이 요청을 수행할 권한이 있는지 확인
@@ -67,6 +73,13 @@ class UpdateCommentRequest extends FormRequest
             'verification_token' => ['nullable', 'string', 'max:255'],
         ];
 
+        // 비회원이 자기 댓글을 고치는 요청이면 작성자 항목(이메일 등)도 함께 고친다
+        $commentId = $this->route('commentId') ?? $this->route('id');
+        $comment = is_numeric($commentId) && $this->has(GuestAuthorFields::BUNDLE)
+            ? app(CommentRepositoryInterface::class)->find((string) $slug, (int) $commentId)
+            : null;
+        $rules += $this->guestFieldUpdateRules($board, $comment, GuestAuthorFields::SURFACE_COMMENT);
+
         // 훅: 모듈/플러그인이 validation rules를 동적으로 추가할 수 있도록 필터 제공
         return HookManager::applyFilters('sirsoft-board.comment.update_validation_rules', $rules, $this);
     }
@@ -78,7 +91,7 @@ class UpdateCommentRequest extends FormRequest
      */
     public function messages(): array
     {
-        return [
+        return $this->guestFieldUpdateTexts('messages', app(BoardRepositoryInterface::class)->findBySlug((string) $this->route('slug')), GuestAuthorFields::SURFACE_COMMENT) + [
             'content.required' => __('sirsoft-board::validation.comment.content.required'),
             'content.min' => __('sirsoft-board::validation.comment.content.min'),
             'content.max' => __('sirsoft-board::validation.comment.content.max'),
@@ -96,7 +109,7 @@ class UpdateCommentRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return [
+        return $this->guestFieldUpdateTexts('attributes', app(BoardRepositoryInterface::class)->findBySlug((string) $this->route('slug')), GuestAuthorFields::SURFACE_COMMENT) + [
             'content' => __('sirsoft-board::validation.attributes.comment.content'),
             'is_secret' => __('sirsoft-board::validation.attributes.comment.is_secret'),
             'status' => __('sirsoft-board::validation.attributes.comment.status'),

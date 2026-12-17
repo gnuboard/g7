@@ -329,6 +329,9 @@
                                         "partial": "partials/mypage/orders/_shipping.json"
                                     },
                                     {
+                                        "partial": "partials/mypage/orders/_extra_fields_edit.json"
+                                    },
+                                    {
                                         "partial": "partials/mypage/orders/_payment.json"
                                     },
                                     {

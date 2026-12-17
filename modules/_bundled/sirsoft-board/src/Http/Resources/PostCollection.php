@@ -78,6 +78,12 @@ class PostCollection extends BaseApiCollection
         $displayNames = app(BoardDisplayNames::class);
         $displayNames->preload($this->collection, $displayNames->areaFor($request));
 
+        // 목록에 보일 글 추가 항목 값도 글마다 읽지 않게 한 번에 읽어 둔다 (한 게시판의 목록이라 첫 글의 게시판이 곧 그 게시판이다)
+        $firstPost = $this->collection->first();
+        if ($firstPost !== null) {
+            PostResource::preloadExtraFields($this->collection, (int) $firstPost->board_id, listOnly: true);
+        }
+
         $data = $this->collection->map(function ($post) use ($request, &$currentNumber, $isDescending) {
             $postData = (new PostResource($post))->toListArray($request);
             $postData['row_type'] = $this->getRowType($post);

@@ -688,7 +688,7 @@
                      표식 없는 요청은 서버가 옛 화면(7.1.x)으로 보고 운영자 추가 필수 항목을 건너뛴다. -->
                 <sequence>
                   <set-state target="global" :isSaving="true"/>
-                  <api-call :auth_required="true" target="{{route?.id ? '/api/admin/users/' + route?.id : '/api/admin/users'}}" method="{{route?.id ? 'PUT' : 'POST'}}" body="{{Object.assign({}, _local.form, memberFields?.data?.fields_version ? { fields_version: memberFields.data.fields_version } : {})}}">
+                  <api-call :auth_required="true" target="{{route?.id ? '/api/admin/users/' + route?.id : '/api/admin/users'}}" method="{{route?.id ? 'PUT' : 'POST'}}" body="{{Object.assign({}, Object.assign({}, _local.form, (route?.id ? [] : (memberFields?.data?.fields ?? [])).filter(function(f) { return f.owner === 'custom' &amp;&amp; f.deferred !== true &amp;&amp; f.default !== null &amp;&amp; f.default !== undefined &amp;&amp; typeof f.name === 'string'; }).reduce(function(acc, f) { return f.name.indexOf('custom_fields.') === 0 ? (((acc.custom_fields ?? _local.form?.custom_fields ?? {})[f.key] ?? null) !== null ? acc : Object.assign({}, acc, { custom_fields: Object.assign({}, acc.custom_fields ?? _local.form?.custom_fields ?? {}, Object.fromEntries([[f.key, f.default]])) })) : (f.name.indexOf('.') !== -1 || (_local.form?.[f.name] ?? null) !== null ? acc : Object.assign({}, acc, Object.fromEntries([[f.name, f.default]]))); }, {})), memberFields?.data?.fields_version ? { fields_version: memberFields.data.fields_version } : {})}}">
                     <success>
                       <set-state target="global" :isSaving="false"/>
                       <toast type="success" message="{{route?.id ? '$t:admin.users.form.update_success' : '$t:admin.users.form.create_success'}}"/>
@@ -752,7 +752,7 @@
             <sequence>
               <set-state target="local" :showWithdrawConfirm="false"/>
               <set-state target="global" :isSaving="true"/>
-              <api-call :auth_required="true" target="{{route?.id ? '/api/admin/users/' + route?.id : '/api/admin/users'}}" method="{{route?.id ? 'PUT' : 'POST'}}" body="{{Object.assign({}, _local.form, memberFields?.data?.fields_version ? { fields_version: memberFields.data.fields_version } : {})}}">
+              <api-call :auth_required="true" target="{{route?.id ? '/api/admin/users/' + route?.id : '/api/admin/users'}}" method="{{route?.id ? 'PUT' : 'POST'}}" body="{{Object.assign({}, Object.assign({}, _local.form, (route?.id ? [] : (memberFields?.data?.fields ?? [])).filter(function(f) { return f.owner === 'custom' &amp;&amp; f.deferred !== true &amp;&amp; f.default !== null &amp;&amp; f.default !== undefined &amp;&amp; typeof f.name === 'string'; }).reduce(function(acc, f) { return f.name.indexOf('custom_fields.') === 0 ? (((acc.custom_fields ?? _local.form?.custom_fields ?? {})[f.key] ?? null) !== null ? acc : Object.assign({}, acc, { custom_fields: Object.assign({}, acc.custom_fields ?? _local.form?.custom_fields ?? {}, Object.fromEntries([[f.key, f.default]])) })) : (f.name.indexOf('.') !== -1 || (_local.form?.[f.name] ?? null) !== null ? acc : Object.assign({}, acc, Object.fromEntries([[f.name, f.default]]))); }, {})), memberFields?.data?.fields_version ? { fields_version: memberFields.data.fields_version } : {})}}">
                 <success>
                   <set-state target="global" :isSaving="false"/>
                   <toast type="success" message="{{route?.id ? '$t:admin.users.form.update_success' : '$t:admin.users.form.create_success'}}"/>

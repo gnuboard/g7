@@ -80,7 +80,9 @@ describe('admin_board_post_form.json — 생성·답글 모드 form 잔존 제�
     it('form_data 데이터소스 initLocal 이 replace 맵 형식으로 form 을 채운다(기존 form 과 병합 금지)', () => {
         const ds = dataSource(postForm, 'form_data');
         expect(ds).toBeDefined();
-        expect(ds.initLocal).toEqual({ _merge: 'replace', form: '{{data}}' });
+        expect(ds.initLocal._merge).toBe('replace');
+        // 응답 전체가 폼이 되고, 글 추가 항목의 저장값만 입력칸이 읽는 자리로 옮겨진다
+        expect(ds.initLocal.form).toContain('Object.assign({}, data ?? {}');
         expect(ds.refetchOnMount).toBe(true);
     });
 

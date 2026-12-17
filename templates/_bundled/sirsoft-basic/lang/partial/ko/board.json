@@ -136,6 +136,9 @@
   "guest_password_post_delete_message": "비회원 게시글을 삭제하시려면 비밀번호를 입력해주세요.",
   "guest_password_comment_edit_message": "비회원 댓글을 수정하시려면 비밀번호를 입력해주세요.",
   "guest_password_comment_delete_message": "비회원 댓글을 삭제하시려면 비밀번호를 입력해주세요.",
+  "post_fields": {
+    "group_label": "글 추가 항목"
+  },
   "guest_fields": {
     "group_label": "비회원 작성자 추가 정보"
   },

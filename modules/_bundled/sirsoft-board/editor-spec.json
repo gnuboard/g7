@@ -2536,6 +2536,175 @@
           }
         }
       },
+      "post_field_defs": {
+        "data": {
+          "set": {
+            "key": "sirsoft-board.post_fields.1",
+            "label": "글 추가 항목",
+            "owner_type": "module",
+            "owner": "sirsoft-board",
+            "allows_custom": true,
+            "surfaces": [
+              "post_write"
+            ]
+          },
+          "fields": [
+            {
+              "id": 1,
+              "field_set": "sirsoft-board.post_fields.1",
+              "key": "event_date",
+              "attribute": "post_fields.event_date",
+              "source_type": "custom",
+              "is_custom": true,
+              "available": true,
+              "type": "date",
+              "type_label": "날짜",
+              "label": "행사일",
+              "name": {
+                "ko": "행사일"
+              },
+              "description": {},
+              "placeholder": {},
+              "options": [],
+              "constraints": {},
+              "enabled": true,
+              "required": true,
+              "admin_list_column": true,
+              "admin_searchable": true,
+              "sort_order": 10,
+              "supports": {
+                "list_column": true,
+                "search": true
+              }
+            },
+            {
+              "id": 2,
+              "field_set": "sirsoft-board.post_fields.1",
+              "key": "region",
+              "attribute": "post_fields.region",
+              "source_type": "custom",
+              "is_custom": true,
+              "available": true,
+              "type": "choice",
+              "type_label": "하나 선택",
+              "label": "지역",
+              "name": {
+                "ko": "지역"
+              },
+              "description": {},
+              "placeholder": {},
+              "options": [
+                {
+                  "value": "seoul",
+                  "label": {
+                    "ko": "서울"
+                  }
+                },
+                {
+                  "value": "busan",
+                  "label": {
+                    "ko": "부산"
+                  }
+                }
+              ],
+              "constraints": {},
+              "enabled": true,
+              "required": false,
+              "admin_list_column": true,
+              "admin_searchable": true,
+              "sort_order": 20,
+              "supports": {
+                "list_column": true,
+                "search": true
+              }
+            },
+            {
+              "id": 3,
+              "field_set": "sirsoft-board.post_fields.1",
+              "key": "detail",
+              "attribute": "post_fields.detail",
+              "source_type": "custom",
+              "is_custom": true,
+              "available": true,
+              "type": "textarea",
+              "type_label": "여러 줄 글",
+              "label": "상세 안내",
+              "name": {
+                "ko": "상세 안내"
+              },
+              "description": {},
+              "placeholder": {},
+              "options": [],
+              "constraints": {},
+              "enabled": true,
+              "required": false,
+              "admin_list_column": false,
+              "admin_searchable": false,
+              "sort_order": 30,
+              "supports": {
+                "list_column": false,
+                "search": true
+              }
+            }
+          ],
+          "fields_version": "sample000001",
+          "types": [
+            {
+              "key": "text",
+              "label": "한 줄 글",
+              "description": "이름, 직함처럼 짧은 글을 받습니다.",
+              "available": true,
+              "supports": {
+                "list_column": true,
+                "search": true
+              }
+            },
+            {
+              "key": "textarea",
+              "label": "여러 줄 글",
+              "description": "소개, 메모처럼 긴 글을 받습니다.",
+              "available": true,
+              "supports": {
+                "list_column": false,
+                "search": true
+              }
+            },
+            {
+              "key": "number",
+              "label": "숫자",
+              "description": "나이, 수량 같은 숫자를 받습니다.",
+              "available": true,
+              "supports": {
+                "list_column": true,
+                "search": true
+              }
+            },
+            {
+              "key": "date",
+              "label": "날짜",
+              "description": "생년월일 같은 날짜를 받습니다.",
+              "available": true,
+              "supports": {
+                "list_column": true,
+                "search": true
+              }
+            },
+            {
+              "key": "choice",
+              "label": "하나 선택",
+              "description": "선택지 가운데 하나를 고르게 합니다.",
+              "available": true,
+              "supports": {
+                "list_column": true,
+                "search": true
+              }
+            }
+          ],
+          "abilities": {
+            "can_update": true
+          }
+        }
+      },
       "postTemplates": {
         "data": {
           "items": [
@@ -2573,6 +2742,78 @@
             }
           ],
           "max": 20
+        }
+      },
+      "guest_author_field_defs": {
+        "data": {
+          "set": {
+            "key": "sirsoft-board.guest_author",
+            "label": "비회원 작성자 항목",
+            "owner_type": "module",
+            "owner": "sirsoft-board",
+            "allows_custom": true,
+            "surfaces": [
+              "post_create",
+              "comment_create"
+            ]
+          },
+          "fields": [],
+          "fields_version": "sample000001",
+          "types": [
+            {
+              "key": "text",
+              "label": "한 줄 글",
+              "description": "이름, 직함처럼 짧은 글을 받습니다.",
+              "available": true,
+              "supports": {
+                "list_column": true,
+                "search": true
+              }
+            },
+            {
+              "key": "textarea",
+              "label": "여러 줄 글",
+              "description": "소개, 메모처럼 긴 글을 받습니다.",
+              "available": true,
+              "supports": {
+                "list_column": false,
+                "search": true
+              }
+            },
+            {
+              "key": "number",
+              "label": "숫자",
+              "description": "나이, 수량 같은 숫자를 받습니다.",
+              "available": true,
+              "supports": {
+                "list_column": true,
+                "search": true
+              }
+            },
+            {
+              "key": "date",
+              "label": "날짜",
+              "description": "생년월일 같은 날짜를 받습니다.",
+              "available": true,
+              "supports": {
+                "list_column": true,
+                "search": true
+              }
+            },
+            {
+              "key": "choice",
+              "label": "하나 선택",
+              "description": "선택지 가운데 하나를 고르게 합니다.",
+              "available": true,
+              "supports": {
+                "list_column": true,
+                "search": true
+              }
+            }
+          ],
+          "abilities": {
+            "can_update": true
+          }
         }
       }
     },
@@ -4442,6 +4683,241 @@
                 "postTemplateDelete": {
                   "id": 1,
                   "name": "상품 문의"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "모달이 읽는 전역 상태(post_field_form_modal) — 「추가 항목」 탭의 [항목 추가]와 행의 [수정] 단추 클릭이 담는 값이라, 편집기에서는 이 상태로 담아야 창 제목(추가/수정)과 입력칸, 목록 표시 상한 안내가 빈 채로 열리지 않는다.",
+        "scope": {
+          "kind": "modal",
+          "match": "post_field_form_modal"
+        },
+        "items": [
+          {
+            "id": "create_mode",
+            "label": "$t:editor.state.create_mode",
+            "default": true,
+            "initialState": {
+              "global": {
+                "postFieldForm": {
+                  "step": "form",
+                  "isNew": true,
+                  "readOnly": false,
+                  "loading": false,
+                  "dirty": false,
+                  "confirmClose": false,
+                  "errors": null,
+                  "isSaving": false,
+                  "set": "sirsoft-board.post_fields.1",
+                  "listMax": 3,
+                  "fieldsVersion": "sample000001",
+                  "form": {
+                    "id": null,
+                    "key": "event_date",
+                    "type": "date",
+                    "name": {
+                      "ko": "행사일",
+                      "en": "Event Date"
+                    },
+                    "description": {},
+                    "placeholder": {},
+                    "options": [],
+                    "constraints": null,
+                    "enabled": true,
+                    "required": true,
+                    "admin_list_column": true,
+                    "admin_searchable": false
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "edit_existing",
+            "label": "$t:editor.state.edit_existing",
+            "initialState": {
+              "global": {
+                "postFieldForm": {
+                  "step": "form",
+                  "isNew": false,
+                  "readOnly": false,
+                  "loading": false,
+                  "dirty": false,
+                  "confirmClose": false,
+                  "errors": null,
+                  "isSaving": false,
+                  "set": "sirsoft-board.post_fields.1",
+                  "listMax": 3,
+                  "fieldsVersion": "sample000001",
+                  "form": {
+                    "id": 2,
+                    "field_set": "sirsoft-board.post_fields.1",
+                    "key": "region",
+                    "attribute": "post_fields.region",
+                    "source_type": "custom",
+                    "is_custom": true,
+                    "available": true,
+                    "type": "choice",
+                    "type_label": "하나 선택",
+                    "label": "지역",
+                    "name": {
+                      "ko": "지역"
+                    },
+                    "description": {},
+                    "placeholder": {},
+                    "options": [
+                      {
+                        "value": "seoul",
+                        "label": {
+                          "ko": "서울"
+                        }
+                      },
+                      {
+                        "value": "busan",
+                        "label": {
+                          "ko": "부산"
+                        }
+                      }
+                    ],
+                    "constraints": {},
+                    "enabled": true,
+                    "required": false,
+                    "admin_list_column": true,
+                    "admin_searchable": true,
+                    "sort_order": 20,
+                    "supports": {
+                      "list_column": true,
+                      "search": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "모달이 읽는 전역 상태(post_field_delete_modal) — 표 행의 삭제 단추 클릭이 담는 값이라, 편집기에서는 이 상태로 담아야 확인 문구의 항목 이름과 값이 든 글 수가 자리표시 원문이나 0건으로 그려지지 않는다.",
+        "scope": {
+          "kind": "modal",
+          "match": "post_field_delete_modal"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "postFieldDelete": {
+                  "set": "sirsoft-board.post_fields.1",
+                  "id": 1,
+                  "label": "행사일",
+                  "usedForSort": true,
+                  "loading": false,
+                  "loadFailed": false,
+                  "values_count": 12,
+                  "isDeleting": false,
+                  "fieldsVersion": "sample000001"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "모달이 읽는 전역 상태(guest_author_field_form_modal) — 「비회원 작성자 항목」 표의 [항목 추가]와 행의 [수정] 단추 클릭이 담는 값이라, 편집기에서는 이 상태로 담아야 창 제목과 입력칸, 선택지 사용 수가 빈 채로 열리지 않는다.",
+        "scope": {
+          "kind": "modal",
+          "match": "guest_author_field_form_modal"
+        },
+        "items": [
+          {
+            "id": "create_mode",
+            "label": "$t:editor.state.create_mode",
+            "default": true,
+            "initialState": {
+              "global": {
+                "guestAuthorFieldForm": {
+                  "step": "form",
+                  "isNew": true,
+                  "readOnly": false,
+                  "loading": false,
+                  "dirty": false,
+                  "confirmClose": false,
+                  "errors": null,
+                  "isSaving": false,
+                  "fieldsVersion": "sample000001",
+                  "form": {
+                    "id": null,
+                    "key": "guest_phone",
+                    "type": "phone",
+                    "name": {
+                      "ko": "연락처",
+                      "en": "Phone"
+                    },
+                    "options": [],
+                    "description": {},
+                    "placeholder": {},
+                    "constraints": {},
+                    "enabled": false,
+                    "required": false
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "edit_existing",
+            "label": "$t:editor.state.edit_existing",
+            "initialState": {
+              "global": {
+                "guestAuthorFieldForm": {
+                  "step": "form",
+                  "isNew": false,
+                  "readOnly": false,
+                  "loading": false,
+                  "dirty": false,
+                  "confirmClose": false,
+                  "errors": null,
+                  "isSaving": false,
+                  "fieldsVersion": "sample000001",
+                  "form": {
+                    "id": 7,
+                    "key": "visit_route",
+                    "type": "choice",
+                    "type_label": "하나 선택",
+                    "name": {
+                      "ko": "방문 경로",
+                      "en": "How you found us"
+                    },
+                    "options": [
+                      {
+                        "value": "search",
+                        "label": {
+                          "ko": "검색",
+                          "en": "Search"
+                        },
+                        "usage": 4
+                      },
+                      {
+                        "value": "friend",
+                        "label": {
+                          "ko": "지인 소개",
+                          "en": "Friend"
+                        },
+                        "usage": 1
+                      }
+                    ],
+                    "description": {},
+                    "placeholder": {},
+                    "constraints": {},
+                    "enabled": false,
+                    "required": false
+                  }
                 }
               }
             }

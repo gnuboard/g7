@@ -17,6 +17,9 @@ effects:
   - admin_custom_field_created
   - admin_custom_field_validation
   - admin_field_update_validation
+  - impossible_constraints_rejected
+  - possible_constraints_accepted
+  - partial_update_checks_merged_constraints
   - admin_declared_field_limited_edit
   - admin_scope_change_turns_off_existing_member_requirement
   - admin_locked_attribute_ignored

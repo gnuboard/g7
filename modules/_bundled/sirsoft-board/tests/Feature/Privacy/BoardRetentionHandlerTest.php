@@ -13,6 +13,7 @@ use Modules\Sirsoft\Board\Privacy\BoardGuestRetentionHandler;
 use Modules\Sirsoft\Board\Privacy\BoardIpRetentionHandler;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReportRepositoryInterface;
 use Modules\Sirsoft\Board\Tests\BoardTestCase;
+use Modules\Sirsoft\Board\Tests\Concerns\BuildsPostFields;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 
@@ -27,6 +28,8 @@ use RuntimeException;
  */
 class BoardRetentionHandlerTest extends BoardTestCase
 {
+    use BuildsPostFields;
+
     /** 보존기간 밖으로 밀어 둘 작성 시각(일 전) */
     private const OLD_DAYS = 4000;
 
@@ -282,7 +285,7 @@ class BoardRetentionHandlerTest extends BoardTestCase
      *
      * @scenario axis=guest, toggle=on, guest_mode=anonymize
      *
-     * @effects board_guest_author_is_anonymized, board_report_snapshot_is_scrubbed, board_retention_preview_equals_processed, board_retention_is_idempotent
+     * @effects board_guest_author_is_anonymized, board_guest_anonymize_keeps_post_fields, board_report_snapshot_is_scrubbed, board_retention_preview_equals_processed, board_retention_is_idempotent
      */
     #[Test]
     public function guest_anonymize_masks_only_expired_guest_authors_and_report_snapshots(): void
@@ -298,7 +301,9 @@ class BoardRetentionHandlerTest extends BoardTestCase
         $old = $this->oldTimestamp();
         $member = $this->member();
 
-        $guestPost = $this->createTestPost(['author_name' => '홍길동', 'created_at' => $old, 'updated_at' => $old]);
+        $this->resetPostFields();
+        $this->definePostField('memo', 'text');
+        $guestPost = $this->postWithFields(['memo' => '글 내용인 값'], ['author_name' => '홍길동', 'created_at' => $old, 'updated_at' => $old]);
         $trashedGuestPost = $this->createTestPost(['author_name' => '김철수', 'created_at' => $old, 'deleted_at' => now()]);
         $memberPost = $this->createTestPost(['user_id' => $member->id, 'author_name' => null, 'created_at' => $old]);
         $recentGuestPost = $this->createTestPost(['author_name' => '이영희']);
@@ -319,6 +324,7 @@ class BoardRetentionHandlerTest extends BoardTestCase
         $this->assertSame(BoardGuestRetentionHandler::ANONYMIZED_AUTHOR, $row->author_name);
         $this->assertSame('테스트 내용입니다.', $row->content, '익명화는 본문을 두고 작성자만 가린다');
         $this->assertNull($row->deleted_at, '익명화는 글을 지우지 않는다');
+        $this->assertSame(['memo' => '글 내용인 값'], $this->storedPostFields($guestPost), '글 추가 항목 값은 본문과 같은 글 내용이라 남는다');
         $this->assertSame($old, (string) $row->updated_at, '수정 시각 보존');
         $this->assertSame(BoardGuestRetentionHandler::ANONYMIZED_AUTHOR, DB::table('board_posts')->find($trashedGuestPost)->author_name);
         $this->assertSame(BoardGuestRetentionHandler::ANONYMIZED_AUTHOR, DB::table('board_comments')->find($guestComment)->author_name);
@@ -340,7 +346,7 @@ class BoardRetentionHandlerTest extends BoardTestCase
      *
      * @scenario axis=guest, toggle=on, guest_mode=delete
      *
-     * @effects board_guest_post_is_deleted_and_scrubbed, board_guest_attachments_are_purged, board_guest_post_links_are_purged, board_report_snapshot_is_scrubbed, board_retention_preview_equals_processed, board_retention_is_idempotent
+     * @effects board_guest_post_is_deleted_and_scrubbed, board_guest_delete_removes_post_fields, board_guest_attachments_are_purged, board_guest_post_links_are_purged, board_report_snapshot_is_scrubbed, board_retention_preview_equals_processed, board_retention_is_idempotent
      */
     #[Test]
     public function guest_delete_removes_post_through_service_and_scrubs_remaining_row(): void
@@ -356,14 +362,16 @@ class BoardRetentionHandlerTest extends BoardTestCase
         $old = $this->oldTimestamp();
         $member = $this->member();
 
-        $guestPost = $this->createTestPost([
+        $this->resetPostFields();
+        $this->definePostField('memo', 'text');
+        $guestPost = $this->postWithFields(['memo' => '파기될 값'], [
             'author_name' => '홍길동',
             'password' => bcrypt('secret'),
             'ip_address' => '203.0.113.20',
             'created_at' => $old,
         ]);
         $memberComment = $this->createTestComment($guestPost, ['user_id' => $member->id, 'author_name' => null]);
-        $memberPost = $this->createTestPost(['user_id' => $member->id, 'author_name' => null, 'created_at' => $old]);
+        $memberPost = $this->postWithFields(['memo' => '회원 글의 값'], ['user_id' => $member->id, 'author_name' => null, 'created_at' => $old]);
         $guestCommentOnMemberPost = $this->createTestComment($memberPost, ['author_name' => '박민수', 'created_at' => $old]);
 
         $path = 'free/2026/01/'.uniqid('guest-').'.png';
@@ -410,6 +418,8 @@ class BoardRetentionHandlerTest extends BoardTestCase
         $this->assertNull($row->ip_address);
         $this->assertSame(BoardGuestRetentionHandler::ANONYMIZED_AUTHOR, $row->title, '관리자 목록(휴지통 포함)에서 알아볼 수 있게 제목은 치환값');
         $this->assertSame('', $row->content);
+        $this->assertSame([], $this->storedPostFields($guestPost), '글 추가 항목 값도 글 내용이라 함께 파기한다');
+        $this->assertSame(['memo' => '회원 글의 값'], $this->storedPostFields($memberPost));
 
         $this->assertNotNull(DB::table('board_comments')->find($memberComment)->deleted_at, '비회원 글 아래 댓글은 삭제 경로가 연쇄 삭제한다');
 

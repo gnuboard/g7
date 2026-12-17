@@ -5,7 +5,7 @@
 ## 발행 훅
 
 <!-- @generated:hooks-published START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-발행 훅 716종 / 호출 지점 844곳. 이 중 668종은 `getHooks()` 선언에 없어 소스에서 자동 감지한 것입니다 — 선언에 추가하면 유형과 설명이 함께 실립니다. 훅 이름이 상수·변수로 조립된 호출이 25곳 있어 호출 위치가 표에 다 실리지 않을 수 있습니다.
+발행 훅 719종 / 호출 지점 847곳. 이 중 671종은 `getHooks()` 선언에 없어 소스에서 자동 감지한 것입니다 — 선언에 추가하면 유형과 설명이 함께 실립니다. 훅 이름이 상수·변수로 조립된 호출이 25곳 있어 호출 위치가 표에 다 실리지 않을 수 있습니다.
 
 | 훅 이름 | 유형 | 설명 | 발행 위치 |
 |---|---|---|---|
@@ -318,7 +318,7 @@
 | `sirsoft-ecommerce.export.filter_row` | filter | 파일 한 행의 셀 가공 | `src/Services/ExportService.php:663` |
 | `sirsoft-ecommerce.export.list_validation_rules` | filter | 관리 목록 검증 규칙 | `src/Http/Requests/Admin/ExportListRequest.php:69` |
 | `sirsoft-ecommerce.export.mileage.fields` | filter | 마일리지 내역 내보내기 필드 추가 | `src/Exports/Types/MileageExportType.php:125` |
-| `sirsoft-ecommerce.export.orders.fields` | filter | 주문내역 내보내기 필드 추가 | `src/Exports/Types/OrderExportType.php:170` |
+| `sirsoft-ecommerce.export.orders.fields` | filter | 주문내역 내보내기 필드 추가 | `src/Exports/Types/OrderExportType.php:179` |
 | `sirsoft-ecommerce.export.products.fields` | filter | 상품내역 내보내기 필드 추가 | `src/Exports/Types/ProductExportType.php:158` |
 | `sirsoft-ecommerce.export.registered_formats` | filter | 파일 형식 추가 (예: XLSX 플러그인) | `src/Exports/ExportFormatRegistry.php:38` |
 | `sirsoft-ecommerce.export.registered_types` | filter | 내보내기 유형 추가 | `src/Exports/ExportTypeRegistry.php:44` |
@@ -393,7 +393,7 @@
 | `sirsoft-ecommerce.option.bulk_update_validation_rules` | filter | — | `src/Http/Requests/Admin/BulkUpdateOptionsRequest.php:73` |
 | `sirsoft-ecommerce.option.filter_bulk_update_data` | filter | — | `src/Services/ProductOptionService.php:278` |
 | `sirsoft-ecommerce.order-option.after_confirm` | action | — | `src/Services/OrderOptionService.php:365` 외 1곳 |
-| `sirsoft-ecommerce.order-option.before_confirm` | action | — | `src/Services/OrderService.php:1452` |
+| `sirsoft-ecommerce.order-option.before_confirm` | action | — | `src/Services/OrderService.php:1482` |
 | `sirsoft-ecommerce.order.after_admin_notify` | action | — | `src/Services/OrderProcessingService.php:322` 외 2곳 |
 | `sirsoft-ecommerce.order.after_anonymize` | action | — | `src/Services/OrderPrivacyRetentionService.php:149` |
 | `sirsoft-ecommerce.order.after_bulk_shipping_update` | action | — | `src/Services/OrderService.php:894` 외 1곳 |
@@ -411,11 +411,12 @@
 | `sirsoft-ecommerce.order.after_purchase_confirmed` | action | — | `src/Services/OrderOptionService.php:1413` 외 1곳 |
 | `sirsoft-ecommerce.order.after_reactivation_restored` | action | — | `src/Services/OrderOptionService.php:894` 외 1곳 |
 | `sirsoft-ecommerce.order.after_read` | action | — | `src/Services/OrderService.php:336` 외 1곳 |
-| `sirsoft-ecommerce.order.after_reset_guest_password` | action | — | `src/Services/OrderService.php:1535` |
+| `sirsoft-ecommerce.order.after_reset_guest_password` | action | — | `src/Services/OrderService.php:1565` |
 | `sirsoft-ecommerce.order.after_send_email` | action | — | `src/Services/OrderService.php:1243` |
 | `sirsoft-ecommerce.order.after_status_change` | action | — | `src/Services/OrderCancellationService.php:794` 외 8곳 |
 | `sirsoft-ecommerce.order.after_status_sync` | action | — | `src/Services/OrderOptionService.php:1407` 외 1곳 |
 | `sirsoft-ecommerce.order.after_update` | action | — | `src/Services/OrderService.php:561` |
+| `sirsoft-ecommerce.order.after_update_extra_fields` | action | — | `src/Services/OrderService.php:1441` |
 | `sirsoft-ecommerce.order.after_update_shipping_address` | action | — | `src/Services/OrderService.php:572` 외 1곳 |
 | `sirsoft-ecommerce.order.before_bulk_shipping_update` | action | — | `src/Services/OrderService.php:811` 외 1곳 |
 | `sirsoft-ecommerce.order.before_bulk_status_update` | action | — | `src/Services/OrderService.php:808` 외 1곳 |
@@ -425,13 +426,15 @@
 | `sirsoft-ecommerce.order.before_delete` | action | — | `src/Services/OrderService.php:629` |
 | `sirsoft-ecommerce.order.before_payment_complete` | action | — | `src/Services/OrderProcessingService.php:416` 외 1곳 |
 | `sirsoft-ecommerce.order.before_prune` | action | — | `src/Privacy/OrderRetentionHandler.php:235` |
-| `sirsoft-ecommerce.order.before_reset_guest_password` | action | — | `src/Services/OrderService.php:1529` |
+| `sirsoft-ecommerce.order.before_reset_guest_password` | action | — | `src/Services/OrderService.php:1559` |
 | `sirsoft-ecommerce.order.before_update` | action | — | `src/Services/OrderService.php:377` |
+| `sirsoft-ecommerce.order.before_update_extra_fields` | action | — | `src/Services/OrderService.php:1435` |
 | `sirsoft-ecommerce.order.before_update_shipping_address` | action | — | `src/Services/OrderService.php:1350` |
 | `sirsoft-ecommerce.order.create_validation_rules` | filter | — | `src/Http/Requests/Public/CreateOrderRequest.php:187` |
 | `sirsoft-ecommerce.order.deposit_after_cancel` | action | — | `src/Services/DepositAfterCancelRecorder.php:80` |
+| `sirsoft-ecommerce.order.extra_fields_validation_rules` | filter | — | `src/Http/Requests/Concerns/ValidatesOrderExtraFields.php:44` |
 | `sirsoft-ecommerce.order.filter_create_data` | filter | — | `src/Services/OrderProcessingService.php:757` |
-| `sirsoft-ecommerce.order.filter_export_params` | filter | — | `src/Exports/Types/OrderExportType.php:274` 외 1곳 |
+| `sirsoft-ecommerce.order.filter_export_params` | filter | — | `src/Exports/Types/OrderExportType.php:291` 외 1곳 |
 | `sirsoft-ecommerce.order.filter_list_params` | filter | — | `src/Services/OrderService.php:256` |
 | `sirsoft-ecommerce.order.filter_payment_method_display_label` | filter | 주문 결제수단 표시 라벨 (관리자 주문 목록·주문 상세·마이페이지 주문 상세) | `src/Models/OrderPayment.php:259` |
 | `sirsoft-ecommerce.order.filter_update_data` | filter | — | `src/Services/OrderService.php:383` |
@@ -1130,6 +1133,8 @@ public function getFields(): array
 | 저장 | 주문 저장과 같은 트랜잭션에서 저장합니다. 공용 값 테이블의 소유자 종류는 `ecommerce_order`, 소유자 ID 는 주문 ID 입니다 |
 | 화면 | 주문서 응답의 `order_fields.orderer`, `order_fields.shipping` 에 항목 계약으로 실려 주문서가 그립니다. 값은 주문 응답의 `extra_fields`(`[{ key, label, section, display_value }]`)로 나가 주문 완료, 주문 상세, 관리자 주문 상세가 보입니다 |
 | 지운 항목 | 운영자가 항목을 지우면 값 행도 지워지지만, 주문을 저장할 때 주문 행 `order_meta.extra_fields_snapshot` 에 남긴 이름(언어별)과 보기용 글자로 지난 주문의 `extra_fields` 에 계속 나옵니다 |
+| 주문 뒤의 수정 | 배송 전(`OrderStatusEnum::isBeforeShipping()`)까지 관리자, 주문한 회원, 주문 조회로 확인한 비회원이 `PUT …/extra-fields` 로 고칩니다. 규칙은 주문서와 같고 필터 `sirsoft-ecommerce.order.extra_fields_validation_rules` 로 더할 수 있습니다. 수정 칸의 값은 주문 응답의 `extra_fields_form` 입니다. 앞뒤로 훅 `sirsoft-ecommerce.order.before_update_extra_fields`(주문, 입력)·`after_update_extra_fields`(주문, 바뀐 값)가 납니다 |
+| 주문 내보내기 | 항목마다 열 `extra_fields.{항목 키}` 가 생깁니다. 손님이 적은 값이라 모두 개인정보 열입니다. 이미 지운 항목의 열은 없습니다 |
 | 파기 | 주문 보유기간 처리(익명화, 삭제)와 주문 삭제가 값 테이블의 값과 그 스냅숏을 함께 지웁니다. 핸들러 저장이면 핸들러의 `purge()` 가 불립니다 |
 | 요청 시점 조정 | 필터 `core.field.filter_definitions` 에서 집합 식별자가 이 집합이고 문맥의 `surface` 가 `checkout` 일 때 항목 사본을 더하거나 빼거나 고칠 수 있습니다. 문맥의 `extra.is_guest` 가 비회원 주문인지 알립니다 |
 
@@ -1366,6 +1371,7 @@ public function getFields(): array
 | `sirsoft-ecommerce.order.after_status_change` | action (미선언) | `OrderStatusNotificationListener` | `handleStatusChange` | 10 |
 | `sirsoft-ecommerce.order.after_status_sync` | action (미선언) | `OrderActivityLogListener` | `handleOrderStatusSync` | 20 |
 | `sirsoft-ecommerce.order.after_update` | action (미선언) | `OrderActivityLogListener` | `handleOrderAfterUpdate` | 20 |
+| `sirsoft-ecommerce.order.after_update_extra_fields` | action (미선언) | `OrderActivityLogListener` | `handleOrderAfterUpdateExtraFields` | 20 |
 | `sirsoft-ecommerce.order.after_update_shipping_address` | action (미선언) | `OrderActivityLogListener` | `handleOrderAfterUpdateShippingAddress` | 20 |
 | `sirsoft-ecommerce.order.payment_failed` | action (미선언) | `OrderActivityLogListener` | `handleOrderAfterPaymentFailed` | 20 |
 | `sirsoft-ecommerce.order.payment_retry_restored` | action (미선언) | `OrderActivityLogListener` | `handleOrderPaymentRetryRestored` | 20 |
@@ -1539,7 +1545,7 @@ API 서빙 주소에 `?size=` 를 붙이면 서버가 썸네일을 만들고, �
 | `IssueCashReceiptOnDepositListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/IssueCashReceiptOnDepositListener.php` |
 | `MergeCartOnLoginListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/MergeCartOnLoginListener.php` |
 | `MileageTransactionListener` | 6개 | 명시 등록 | ✅ | `src/Listeners/MileageTransactionListener.php` |
-| `OrderActivityLogListener` | 26개 | 명시 등록 | ✅ | `src/Listeners/OrderActivityLogListener.php` |
+| `OrderActivityLogListener` | 27개 | 명시 등록 | ✅ | `src/Listeners/OrderActivityLogListener.php` |
 | `OrderStatusNotificationListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/OrderStatusNotificationListener.php` |
 | `PrivacyRetentionListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/PrivacyRetentionListener.php` |
 | `ProductActivityLogListener` | 7개 | 명시 등록 | ✅ | `src/Listeners/ProductActivityLogListener.php` |
@@ -1977,7 +1983,7 @@ Repository, 설정 서비스(`EcommerceSettingsService`)는 이 모듈 내부다
 |---|---|---|
 | `DetectDevice` | `everything` | - |
 | `ResolveShippingCountry` | `api.modules.sirsoft-ecommerce.products.*`, `api.modules.sirsoft-ecommerce.cart.*`, `api.modules.sirsoft-ecommerce.checkout.*`, `api.modules.sirsoft-ecommerce.user.orders.store` | - |
-| `VerifyGuestOrderToken` | `api.modules.sirsoft-ecommerce.guest.orders.cancel`, `api.modules.sirsoft-ecommerce.guest.orders.estimate-refund`, `api.modules.sirsoft-ecommerce.guest.orders.update-shipping-address`, `api.modules.sirsoft-ecommerce.guest.orders.confirm-option`, `api.modules.sirsoft-ecommerce.guest.orders.cash-receipt.*`, `api.modules.sirsoft-ecommerce.guest.orders.claimable-options`, `api.modules.sirsoft-ecommerce.guest.orders.claims.*`, `api.modules.sirsoft-ecommerce.guest.orders.exchanges.*`, `api.modules.sirsoft-ecommerce.guest.orders.returns.*`, `api.modules.sirsoft-ecommerce.guest.orders.refund-requests.*`, `api.modules.sirsoft-ecommerce.guest.orders.claim-images.*`, `api.modules.sirsoft-ecommerce.guest.orders.claim-payments.*` | - |
+| `VerifyGuestOrderToken` | `api.modules.sirsoft-ecommerce.guest.orders.cancel`, `api.modules.sirsoft-ecommerce.guest.orders.estimate-refund`, `api.modules.sirsoft-ecommerce.guest.orders.update-shipping-address`, `api.modules.sirsoft-ecommerce.guest.orders.update-extra-fields`, `api.modules.sirsoft-ecommerce.guest.orders.confirm-option`, `api.modules.sirsoft-ecommerce.guest.orders.cash-receipt.*`, `api.modules.sirsoft-ecommerce.guest.orders.claimable-options`, `api.modules.sirsoft-ecommerce.guest.orders.claims.*`, `api.modules.sirsoft-ecommerce.guest.orders.exchanges.*`, `api.modules.sirsoft-ecommerce.guest.orders.returns.*`, `api.modules.sirsoft-ecommerce.guest.orders.refund-requests.*`, `api.modules.sirsoft-ecommerce.guest.orders.claim-images.*`, `api.modules.sirsoft-ecommerce.guest.orders.claim-payments.*` | - |
 <!-- @generated:middleware END -->
 
 <!-- @intent START -->
@@ -2211,7 +2217,7 @@ _등록하는 브로드캐스트 채널이 없습니다._
 
 ## 활동 로그 훅
 
-> 이 확장이 코어 활동 로그(`activity_logs`)에 기록을 남기기 위해 구독하는 훅 **160종**(등록 162건)입니다
+> 이 확장이 코어 활동 로그(`activity_logs`)에 기록을 남기기 위해 구독하는 훅 **161종**(등록 163건)입니다
 > (등록이 2건 많은 것은 `order.after_create` 와 `order-option.after_confirm` 을 관리자 관점과
 > 구매자 관점 두 리스너가 각각 구독하기 때문입니다).
 > 코어 `docs/backend/activity-log-hooks.md` 에 있던 목록을 이 확장 소유로 옮긴 것입니다 —
@@ -2226,13 +2232,13 @@ _등록하는 브로드캐스트 채널이 없습니다._
 ### 이커머스 모듈 훅
 
 **모듈**: `sirsoft-ecommerce`
-**등록 162건 / 훅 160종** (10개 Listener)
+**등록 163건 / 훅 161종** (10개 Listener)
 
-#### OrderActivityLogListener (26훅)
+#### OrderActivityLogListener (27훅)
 
 **파일**: `modules/_bundled/sirsoft-ecommerce/src/Listeners/OrderActivityLogListener.php`
 
-##### OrderService (7훅)
+##### OrderService (8훅)
 
 | 훅 이름 | Listener 메서드 | Action (DB) | LogType | Loggable |
 |---------|----------------|-------------|---------|----------|
@@ -2240,6 +2246,7 @@ _등록하는 브로드캐스트 채널이 없습니다._
 | `sirsoft-ecommerce.order.after_delete` | `handleOrderAfterDelete` | `order.delete` | Admin | Order |
 | `sirsoft-ecommerce.order.after_bulk_update` | `handleOrderAfterBulkUpdate` | `order.bulk_update` | Admin | - |
 | `sirsoft-ecommerce.order.after_update_shipping_address` | `handleOrderAfterUpdateShippingAddress` | `order.update_shipping_address` | Admin | Order |
+| `sirsoft-ecommerce.order.after_update_extra_fields` | `handleOrderAfterUpdateExtraFields` | `order.update_extra_fields` | 요청 주체 | Order |
 | `sirsoft-ecommerce.order.after_send_email` | `handleOrderAfterSendEmail` | `order.send_email` | Admin | - |
 | `sirsoft-ecommerce.order.after_reset_guest_password` | `handleOrderAfterResetGuestPassword` | `order.reset_guest_password` | Admin | Order |
 | `sirsoft-ecommerce.order.after_deposit_recorded` | `handleOrderAfterDepositRecorded` | `order.deposit_record` | 요청 주체 | Order |

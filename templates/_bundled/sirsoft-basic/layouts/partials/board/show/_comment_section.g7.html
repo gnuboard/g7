@@ -1,6 +1,11 @@
 <!-- 댓글 영역 전체 — 목록·안내·입력창을 한 조각에 담는다. 목록은 평평한 배열로 오고 답글은 깊이(depth)로만 구분되므로, 어느 답글이 어느 원댓글에 속하는지는 상세 화면이 미리 계산해 둔 commentRootMap 을 보고 접고 편다. 댓글을 못 읽는 경우는 아예 이 조각을 부르지 않는다(부르는 쪽 조건). -->
 <partial description="댓글 섹션 전체">
-  <div class="bg-white dark:bg-gray-800 rounded-lg shadow">
+  <div data-ref="board_comment_section" class="bg-white dark:bg-gray-800 rounded-lg shadow">
+    <on listen="sirsoft-basic:board-comment-verified">
+      <!-- 비회원이 비밀번호를 맞히고 자기 댓글 수정으로 들어올 때 작성자 항목 칸을 저장값으로 채운다. 값은 확인 창이 알린다(창은 이 화면의 폼 상태를 직접 고치지 못한다).
+        칸이 서는 순간(mount)에 옮기지 않는 이유: 그 액션은 조건으로 가려진 채 화면에 처음 들어올 때 이미 한 번 돌아 값을 받지 못한다. 앞서 고치던 댓글의 값과 오류가 남지 않게 통째로 바꾼다 -->
+      <set-state target="local" merge="shallow" commentEditGuestForm="{{({ guest_fields: _eventData.values ?? {} })}}" :commentEditErrors="null"/>
+    </on>
     <h3 class="text-lg font-semibold text-gray-900 dark:text-white flex items-center justify-between px-6 pt-6 pb-4">
       <div class="flex items-center gap-2">
         <icon name="message-square" size="lg"/>

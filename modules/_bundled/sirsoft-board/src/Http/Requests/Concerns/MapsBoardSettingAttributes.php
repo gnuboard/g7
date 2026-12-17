@@ -18,7 +18,7 @@ trait MapsBoardSettingAttributes
      * @var array<int, string>
      */
     private array $boardSettingAttributeFields = [
-        'per_page', 'per_page_mobile', 'order_by', 'order_direction',
+        'per_page', 'per_page_mobile', 'order_by', 'order_direction', 'order_field_key',
         'secret_mode', 'use_comment', 'use_reply', 'use_report',
         'use_scrap',
         'use_reaction', 'use_comment_reaction', 'active_reaction_types',

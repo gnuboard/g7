@@ -262,6 +262,8 @@
             </div>
           </form>
         </div>
+        <!-- 글 추가 항목 표 — 본문 바로 위. 본문을 볼 수 없으면 서버가 값을 싣지 않아 그려지지 않는다 -->
+        <include src="partials/board/show/_post_extra_fields.g7.html"/>
         <!-- 게시글 내용 (정상) -->
         <extension-point name="html_content" :ugcLinks="true" data-ref="ext_html_content_body" data-if="{{post?.data?.status !== 'blinded' &amp;&amp; post?.data?.content !== null}}" content="{{post?.data?.content ?? ''}}" isHtml="{{(post?.data?.content_mode ?? 'text') === 'html'}}" class="prose dark:prose-invert max-w-none mb-6">
           <default>

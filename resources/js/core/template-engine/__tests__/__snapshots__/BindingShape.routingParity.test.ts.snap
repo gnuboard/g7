@@ -110,14 +110,14 @@ exports[`BindingShape 라우팅 diff 하네스 > 단일 바인딩 판정: greedy
     "canonical": null,
     "greedy": "_global.shopBase}}/reorder/{{order.data.id ?? ''",
     "sites": [
-      "templates/_bundled/sirsoft-basic/layouts/mypage/orders/show.json :: slots.content.0.children.0.children.1.children.10.children.1.props.href",
+      "templates/_bundled/sirsoft-basic/layouts/mypage/orders/show.json :: slots.content.0.children.0.children.1.children.11.children.1.props.href",
     ],
     "value": "{{_global.shopBase}}/reorder/{{order.data.id ?? ''}}",
   },
 ]
 `;
 
-exports[`BindingShape 라우팅 diff 하네스 > 단일 바인딩 판정: 구 정규식과 신 정본이 갈리는 총량 1`] = `1675`;
+exports[`BindingShape 라우팅 diff 하네스 > 단일 바인딩 판정: 구 정규식과 신 정본이 갈리는 총량 1`] = `1771`;
 
 exports[`BindingShape 라우팅 diff 하네스 > 판정이 갈리는 식의 분류별 건수 요약 1`] = `
 {
@@ -378,7 +378,6 @@ exports[`BindingShape 라우팅 diff 하네스 > 표현식/경로 판정: 구 �
     "files": [
       "modules/_bundled/sirsoft-board/resources/layouts/admin/admin_board_reports_index.json",
       "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_promotion_coupon_form/_partial_usage_conditions.json",
-      "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_settings/_modal_checkout_field_form.json",
       "plugins/_bundled/sirsoft-gdpr/resources/layouts/admin/gdpr_consent_log.json",
       "templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_activity_log_list/_partial_filter.json",
       "templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_identity_logs/_partial_filter.json",
@@ -471,6 +470,7 @@ exports[`BindingShape 라우팅 diff 하네스 > 표현식/경로 판정: 구 �
       "modules/_bundled/sirsoft-board/resources/layouts/admin/admin_board_scraps_index.json",
       "modules/_bundled/sirsoft-board/resources/layouts/admin/admin_board_settings.json",
       "modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_post_form/_attachments.json",
+      "modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_post_form/_form_fields.json",
       "modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_reports_detail/_card_report_info.json",
       "modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_settings/_modal_notification_template_edit.json",
       "modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_settings/_tab_notification_definitions.json",
@@ -591,6 +591,7 @@ exports[`BindingShape 라우팅 diff 하네스 > 표현식/경로 판정: 구 �
       "templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_template_list/_tab_user.json",
       "templates/_bundled/sirsoft-admin_basic/layouts/partials/admin_user_list/_partial_filter_section.json",
       "templates/_bundled/sirsoft-basic/layouts/_user_base.json",
+      "templates/_bundled/sirsoft-basic/layouts/partials/board/_post_fields.json",
       "templates/_bundled/sirsoft-basic/layouts/partials/board/form/_post_form.json",
       "templates/_bundled/sirsoft-basic/layouts/partials/board/new/_list.json",
       "templates/_bundled/sirsoft-basic/layouts/partials/board/types/basic/index.json",
@@ -1520,7 +1521,7 @@ exports[`BindingShape 라우팅 diff 하네스 > 표현식/경로 판정: 구 �
     "canonical": true,
     "expr": "row._v[cell.s][cell.p]",
     "files": [
-      "modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_tab_post.json",
+      "modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_tab_post_fields.json",
       "modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_settings/_tab_board_settings_post.json",
     ],
     "old": {

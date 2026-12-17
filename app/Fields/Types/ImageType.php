@@ -42,4 +42,12 @@ class ImageType extends FileType
 
         return $allowed === [] ? self::DEFAULT_EXTENSIONS : $allowed;
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    protected function refusedExtensions(array $extensions): array
+    {
+        return array_values(array_diff($this->normalizedExtensions($extensions), self::DEFAULT_EXTENSIONS));
+    }
 }

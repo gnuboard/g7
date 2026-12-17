@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Board\Enums\ReportType;
 use Modules\Sirsoft\Board\Fields\GuestAuthorFields;
+use Modules\Sirsoft\Board\Fields\PostFields;
 use Modules\Sirsoft\Board\Models\Comment;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Privacy\Concerns\PaginatesBoardTargets;
@@ -289,6 +290,8 @@ class BoardGuestRetentionHandler implements PrivacyRetentionHandlerInterface
                     try {
                         if ($mode === self::MODE_DELETE) {
                             $this->deletePost($post);
+                            // 글 내용을 파기하는 모드라 글 추가 항목 값(행사일, 지역 등)도 함께 지운다. 익명화에서는 글 내용이 남으므로 남긴다
+                            app(PostFields::class)->purgeMany([(int) $post->id]);
                         } else {
                             $this->scrubSnapshots(ReportType::Post, $post->id, $mode);
                             $this->scrubRow(Post::class, $post->id, ['author_name' => self::ANONYMIZED_AUTHOR]);

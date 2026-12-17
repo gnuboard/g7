@@ -81,6 +81,7 @@ return [
         'per_page' => 'ページあたりの投稿数',
         'per_page_mobile' => 'モバイルページあたりの投稿数',
         'order_by' => '並べ替え基準',
+        'order_field_key' => '並べ替え基準の項目',
         'order_direction' => '並べ替え方向',
         'type' => '掲示板タイプ',
         'show_view_count' => '閲覧数表示',

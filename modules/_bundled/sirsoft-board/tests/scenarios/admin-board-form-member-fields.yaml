@@ -1,7 +1,7 @@
 feature: 게시판 설정 폼 — 작성자 표시 이름과 비회원 작성자 항목 표
 
 description: |
-  게시판 생성, 수정 화면의 「글 설정」 탭에 두 구획이 있다.
+  게시판 생성, 수정 화면의 두 구획이다. 작성자 표시 이름은 「게시글 설정」 탭에, 비회원 작성자 항목 표는 「추가 항목」 탭에 있다.
 
   작성자 표시 이름: 방식(사이트 기본값 따름, 특정 종류 고정, 회원이 고른 값)과, 「고정」일 때만 보이는 종류 선택.
   값은 form.display_name_setting = { mode, kind } 한 객체로 저장 본문에 실린다.
@@ -54,6 +54,7 @@ effects:
   - display_name_locked_for_read_only
   - display_name_keys_exist_in_ko_and_en
   - guest_fields_fixed_rows_locked_on
+  - guest_fields_live_in_post_fields_tab
   - guest_fields_toggle_writes_boolean
   - guest_fields_change_marks_form_dirty
   - guest_fields_enabled_off_turns_required_off
@@ -63,6 +64,7 @@ effects:
   - guest_fields_add_button_opens_modal
   - guest_fields_delete_only_custom_rows
   - guest_fields_delete_success_removes_row_and_value
+  - guest_fields_delete_refreshes_version
   - guest_fields_added_field_appended_off
   - guest_fields_add_modal_posts_off_field
   - module_defaults_table_writes_basic_defaults

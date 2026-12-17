@@ -182,6 +182,11 @@
         "track_shipping": "Track shipment"
     },
     "order_detail": {
+        "extra_fields_edit_title": "Additional Order Information",
+        "extra_fields_edit_desc": "You can change this until shipping starts.",
+        "extra_fields_edit": "Edit",
+        "extra_fields_edit_success": "Your additional order information has been updated.",
+        "extra_fields_edit_failed": "Could not update your additional order information.",
         "back": "Order History",
         "order_number": "Order Number",
         "items_title": "Order Items",

@@ -958,6 +958,9 @@ class PostController extends PublicBaseController
                     'attachments' => $postData['attachments'] ?? [],
                     // 링크 — 수정 본문이 id 를 실어 되돌려 보내 같은 링크의 클릭 수를 지킨다(S16)
                     'links' => $postData['links'] ?? [],
+                    // 글 추가 항목의 저장값과, 본인 확인을 마친 비회원의 작성자 항목 저장값(그 밖의 사람이면 null)
+                    'post_field_values' => $postData['post_field_values'],
+                    'guest_field_values' => $postData['guest_field_values'],
                     // 비회원 글 수정 시 verification_token 유지 (PUT 요청에 필요)
                     'verification_token' => $this->verificationTokenFrom($request),
                 ];

@@ -20,6 +20,7 @@ use Modules\Sirsoft\Board\Http\Requests\Concerns\MapsBoardSettingAttributes;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\NamesContentMediaPolicyFields;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ProvidesFallbackRuleMessages;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ReadsBoardLimits;
+use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesBoardOrder;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesLengthRange;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesMemberFieldSettings;
 use Modules\Sirsoft\Board\Models\Board;
@@ -33,6 +34,7 @@ class StoreBoardRequest extends FormRequest
     use NamesContentMediaPolicyFields;
     use ProvidesFallbackRuleMessages;
     use ReadsBoardLimits;
+    use ValidatesBoardOrder;
     use ValidatesLengthRange;
     use ValidatesMemberFieldSettings;
 
@@ -111,6 +113,8 @@ class StoreBoardRequest extends FormRequest
 
         // 요청 데이터와 기본값 병합 (요청 데이터 우선)
         $data = array_merge($defaults, $this->all());
+
+        $data = $this->clearUnusedOrderField($data);
 
         // active_reaction_types 가 명시적 null 로 오면 빈 배열로 정규화한다 (validation 전).
         // boards.active_reaction_types 는 nullable·기본값 없음이라 값을 주지 않고 만든 게시판은
@@ -225,7 +229,8 @@ class StoreBoardRequest extends FormRequest
             // 목록 설정
             'per_page' => ['required', 'integer', "min:{$perPageMin}", "max:{$perPageMax}"],
             'per_page_mobile' => ['required', 'integer', "min:{$perPageMin}", "max:{$perPageMax}"],
-            'order_by' => ['required', 'in:created_at,view_count,title,author'],
+            // 글 추가 항목 기준 정렬(field)은 항목이 있는 원본을 복사할 때만 받는다 — 새 게시판에는 아직 항목이 없다
+            ...$this->boardOrderRules('required', $this->copySourceBoard()),
             'order_direction' => ['required', 'in:ASC,DESC'],
 
             // 분류 설정 (개수 상한은 config 기준, 빈/공백 이름 차단)
@@ -431,6 +436,7 @@ class StoreBoardRequest extends FormRequest
             // 정렬 설정 검증 메시지
             'order_by.required' => __('sirsoft-board::validation.order_by.required'),
             'order_by.in' => __('sirsoft-board::validation.order_by.in'),
+            ...$this->boardOrderMessages(),
             'order_direction.required' => __('sirsoft-board::validation.order_direction.required'),
             'order_direction.in' => __('sirsoft-board::validation.order_direction.in'),
 

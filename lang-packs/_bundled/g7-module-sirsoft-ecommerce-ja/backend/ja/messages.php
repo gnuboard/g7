@@ -194,6 +194,8 @@ return [
         'option_status_change_failed' => 'オプションステータス変更に失敗しました。',
         'shipping_address_updated' => '配送先が変更されました。',
         'cannot_modify_address' => '配送前のステータスでのみ配送先を変更できます。',
+        'extra_fields_updated' => '注文書の追加項目を修正しました。',
+        'cannot_modify_extra_fields' => '配送前のステータスでのみ注文書の追加項目を修正できます。',
         'logs_fetch_success' => '注文処理履歴を照会しました。',
         'logs_fetch_failed' => '注文処理履歴照会に失敗しました。',
         'log_status_changed' => '注文ステータス変更::old → :new',

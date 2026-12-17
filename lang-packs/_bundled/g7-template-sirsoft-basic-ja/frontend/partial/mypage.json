@@ -182,6 +182,11 @@
     "track_shipping": "配送追跡"
   },
   "order_detail": {
+    "extra_fields_edit_title": "注文書の追加情報",
+    "extra_fields_edit_desc": "配送が始まるまで修正できます。",
+    "extra_fields_edit": "修正",
+    "extra_fields_edit_success": "注文書の追加情報を修正しました。",
+    "extra_fields_edit_failed": "注文書の追加情報を修正できませんでした。",
     "back": "注文履歴",
     "order_number": "注文番号",
     "items_title": "注文商品",

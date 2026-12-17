@@ -7,10 +7,12 @@ use App\Models\User;
 use Carbon\CarbonInterface;
 use Generator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\LazyCollection;
 use Locale;
 use Modules\Sirsoft\Ecommerce\Enums\ExportTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\OrderDateTypeEnum;
 use Modules\Sirsoft\Ecommerce\Exports\ExportFieldType;
+use Modules\Sirsoft\Ecommerce\Fields\OrderContactFields;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\OrderListRequest;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderAddress;
@@ -43,12 +45,19 @@ class OrderExportType extends AbstractExportType
     private const CHUNK = 500;
 
     /**
+     * 주문 묶음마다 한 번에 읽어 둔 추가 항목 값을 주문에 싣는 자리 (항목 키 => 보기용 글자)
+     */
+    private const EXTRA_FIELDS_RELATION = 'exportExtraFields';
+
+    /**
      * @param  OrderRepositoryInterface  $orders  주문 저장소 — 내보내기 원천 쿼리(목록과 같은 조건·요청자 범위)
      * @param  PaymentMethodResolver  $paymentMethods  결제수단 해석기 — 결제수단 필터를 목록과 같은 조건으로 푼다(레지스트리와 같은 scoped 수명)
+     * @param  OrderContactFields  $orderFields  주문서 항목 창구 — 추가 항목의 열과 값
      */
     public function __construct(
         private readonly OrderRepositoryInterface $orders,
         private readonly PaymentMethodResolver $paymentMethods,
+        private readonly OrderContactFields $orderFields,
     ) {}
 
     /**
@@ -240,6 +249,14 @@ class OrderExportType extends AbstractExportType
         $fields[] = $this->computed('claim.refund_status', ExportFieldType::ENUM, false,
             static fn (object $row) => $orderOf($row)?->refunds->sortByDesc('id')->first()?->refund_status, 'claim');
 
+        // 주문서 추가 항목 — 운영자가 만든 항목마다 열 하나. 손님이 자유롭게 적는 값이라 모두 개인정보 열이다
+        foreach ($this->orderFields->exportDefinitions() as $definition) {
+            $key = $definition->key;
+            $fields[] = $this->computed('extra_fields.'.$key, ExportFieldType::STRING, true,
+                static fn (object $row) => ($orderOf($row)?->getRelations()[self::EXTRA_FIELDS_RELATION] ?? [])[$key] ?? null,
+                'extra', ['labelKey' => $key, 'names' => is_array($definition->name) ? $definition->name : []]);
+        }
+
         return $fields;
     }
 
@@ -321,7 +338,7 @@ class OrderExportType extends AbstractExportType
         }
 
         // 최신 주문부터 — 목록 기본 정렬(주문일 내림차순)과 같은 방향. ID 기준 청크라 페이지가 밀리지 않는다.
-        foreach ((clone $query)->with($relations)->lazyByIdDesc(self::CHUNK) as $order) {
+        foreach ($this->withExtraFields((clone $query)->with($relations)->lazyByIdDesc(self::CHUNK)) as $order) {
             $currency = $order->currency;
 
             if ($unit === self::UNIT_ORDER_OPTION) {
@@ -336,6 +353,29 @@ class OrderExportType extends AbstractExportType
             }
 
             yield [$order, true, $currency];
+        }
+    }
+
+    /**
+     * 주문 묶음마다 추가 항목 값을 한 번에 읽어 주문에 실어 줍니다 (추가 항목이 없으면 값 테이블을 읽지 않는다).
+     *
+     * @param  LazyCollection<int, Order>  $orders  주문 흐름
+     * @return Generator<int, Order> 값을 실은 주문
+     */
+    private function withExtraFields(LazyCollection $orders): Generator
+    {
+        if ($this->orderFields->exportDefinitions()->isEmpty()) {
+            yield from $orders;
+
+            return;
+        }
+
+        foreach ($orders->chunk(self::CHUNK) as $chunk) {
+            $values = $this->orderFields->displayValuesForMany($chunk->collect()->values());
+            foreach ($chunk as $order) {
+                $order->setRelation(self::EXTRA_FIELDS_RELATION, $values[$order->id] ?? []);
+                yield $order;
+            }
         }
     }
 }

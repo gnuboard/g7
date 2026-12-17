@@ -3,6 +3,7 @@
 namespace App\Fields;
 
 use App\Fields\Contracts\FieldTypeInterface;
+use App\Fields\Types\DateType;
 use App\Fields\Types\FileType;
 use App\Models\FieldDefinition;
 use Illuminate\Support\Collection;
@@ -76,6 +77,9 @@ class FieldFormSchema
         $attribute = $this->registry->attributeFor($definition);
         $deferred = $context->surface === FieldContext::SURFACE_SIGNUP && ! $type->supports(FieldTypeInterface::FEATURE_SIGNUP);
         $constraints = $definition->constraints ?? [];
+        if ($type instanceof DateType) {
+            $constraints = $type->publicConstraints($constraints);
+        }
         $ui = $definition->ui ?? [];
 
         return [
@@ -99,7 +103,7 @@ class FieldFormSchema
             'deferred' => $deferred,
             'options' => $this->options($definition),
             'constraints' => (object) $this->publicConstraints($constraints),
-            'default' => $this->defaultValue($definition),
+            'default' => $this->defaultValue($definition, $context),
             'ui' => (object) ($definition->ui ?? []),
             'parts' => $this->parts($definition, $type, $attribute),
             // 보기용 글자 — 값이 없으면 null. 「아니오」(false)는 필수 판정에서는 빈 값이지만 저장된 답이므로 글자로 보인다.
@@ -199,15 +203,19 @@ class FieldFormSchema
      * 화면은 이 값을 보여 주기만 하고 회원이 바꾸기 전에는 보내지 않는다(언어 칸은 지금 보는 언어가 골라져 보인다).
      *
      * @param  FieldDefinition  $definition  항목 정의
+     * @param  FieldContext  $context  화면 문맥
      * @return mixed 기본값 (없으면 null)
      */
-    protected function defaultValue(FieldDefinition $definition): mixed
+    protected function defaultValue(FieldDefinition $definition, FieldContext $context): mixed
     {
         if ($definition->constraint('options_source') === 'supported_locales') {
             return app()->getLocale();
         }
 
-        return $definition->constraint('default');
+        // 저장된 값을 고치는 화면에는 처음 값을 주지 않는다 — 답하지 않은 항목이 켜진 것처럼 보인다(코어 항목의 선언값은 그대로).
+        $editsStored = in_array($context->surface, [FieldContext::SURFACE_SELF_UPDATE, FieldContext::SURFACE_ADMIN_UPDATE], true);
+
+        return $editsStored && $definition->isCustom() ? null : $definition->constraint('default');
     }
 
     /**

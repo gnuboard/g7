@@ -19,6 +19,7 @@ use Modules\Sirsoft\Ecommerce\Exceptions\OrderCancellationException;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderClaimException;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderEmailChannelUnavailableException;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderMileageDeductionException;
+use Modules\Sirsoft\Ecommerce\Exceptions\OrderModificationException;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderProcessingException;
 use Modules\Sirsoft\Ecommerce\Exceptions\PaymentAmountMismatchException;
 use Modules\Sirsoft\Ecommerce\Exceptions\ReactivationCouponConflictException;
@@ -32,6 +33,7 @@ use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\OrderListRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\OrderLogsRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\ResetGuestLookupPasswordRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\SendOrderEmailRequest;
+use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\UpdateOrderExtraFieldsRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\UpdateOrderRequest;
 use Modules\Sirsoft\Ecommerce\Http\Resources\OrderCollection;
 use Modules\Sirsoft\Ecommerce\Http\Resources\OrderResource;
@@ -169,6 +171,32 @@ class OrderController extends AdminBaseController
                 'messages.orders.update_failed',
                 500
             );
+        }
+    }
+
+    /**
+     * 주문서 추가 항목의 값을 고칩니다 (배송 전 주문만).
+     *
+     * @param  UpdateOrderExtraFieldsRequest  $request  검증된 추가 항목 값
+     * @param  Order  $order  수정할 주문 모델
+     * @return JsonResponse 수정된 주문 정보를 포함한 JSON 응답
+     */
+    public function updateExtraFields(UpdateOrderExtraFieldsRequest $request, Order $order): JsonResponse
+    {
+        try {
+            return ResponseHelper::moduleSuccess(
+                'sirsoft-ecommerce',
+                'messages.orders.extra_fields_updated',
+                new OrderResource($this->orderService->updateExtraFields($order, $request->extraFields()))
+            );
+        } catch (OrderModificationException $e) {
+            return ResponseHelper::moduleError('sirsoft-ecommerce', 'messages.orders.cannot_modify_extra_fields', 422);
+        } catch (AccessDeniedHttpException $e) {
+            return ResponseHelper::forbidden('auth.scope_denied');
+        } catch (Exception $e) {
+            Log::error('관리자 주문서 추가 항목 수정 실패', ['order_id' => $order->id, 'error' => $e->getMessage()]);
+
+            return ResponseHelper::moduleError('sirsoft-ecommerce', 'messages.orders.update_failed', 500);
         }
     }
 

@@ -62,6 +62,8 @@ effects:
   - board_retention_preview_equals_processed
   - board_retention_is_idempotent
   - board_guest_author_is_anonymized
+  - board_guest_anonymize_keeps_post_fields
+  - board_guest_delete_removes_post_fields
   - board_report_snapshot_is_scrubbed
   - board_guest_post_is_deleted_and_scrubbed
   - board_guest_attachments_are_purged

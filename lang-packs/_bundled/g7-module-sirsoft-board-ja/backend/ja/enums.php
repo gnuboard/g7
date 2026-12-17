@@ -42,6 +42,7 @@ return [
         'view_count' => '閲覧数',
         'title' => 'タイトル',
         'author' => '作成者',
+        'field' => '投稿の追加項目',
     ],
     'report_type' => [
         'post' => '投稿',

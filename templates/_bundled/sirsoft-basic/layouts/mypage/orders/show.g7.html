@@ -131,6 +131,7 @@
           <p data-if="{{claimable?.data?.abilities?.can_request === true &amp;&amp; claimable?.data?.abilities?.can_cancel === false &amp;&amp; (_local.selectedItemIds ?? []).some(id => (claimable?.data?.options ?? []).find(o => o.option?.id === id)?.refund_branch === 'auto')}}" class="text-sm text-amber-700 dark:text-amber-400 text-center">$t:claim.apply.no_cancel_permission</p>
           <include src="partials/mypage/orders/_orderer.g7.html"/>
           <include src="partials/mypage/orders/_shipping.g7.html"/>
+          <include src="partials/mypage/orders/_extra_fields_edit.g7.html"/>
           <include src="partials/mypage/orders/_payment.g7.html"/>
           <include src="partials/mypage/orders/_history.g7.html"/>
           <!-- 이 주문의 클레임 — 비회원 주문 상세와 **같은 partial** 을 무수정으로 쓴다. 복제하면 카드 규칙이 두 벌이 되어 한쪽만 낡는다. 서브탭·페이지 왕복 주소는 셸이 준 _local.claimListPath(이 화면 자신)다. -->

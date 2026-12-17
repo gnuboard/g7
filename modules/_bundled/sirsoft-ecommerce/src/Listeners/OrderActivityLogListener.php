@@ -8,6 +8,7 @@ use App\Contracts\Extension\HookListenerInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
+use Modules\Sirsoft\Ecommerce\Fields\OrderContactFields;
 use Modules\Sirsoft\Ecommerce\Listeners\Concerns\BuildsEnumFieldChange;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderAddress;
@@ -53,6 +54,7 @@ class OrderActivityLogListener implements HookListenerInterface
             // after_bulk_status_update·after_bulk_shipping_update 는 구독하지 않는다 — 같은 일괄 변경이 after_bulk_update 로
             // 이미 주문당 한 줄을 남기므로, 둘을 함께 구독하면 주문당 2~3줄이 쌓인다(1.4.2 에서 두 훅이 운영 경로에서 나기 시작).
             'sirsoft-ecommerce.order.after_update_shipping_address' => ['method' => 'handleOrderAfterUpdateShippingAddress', 'priority' => 20],
+            'sirsoft-ecommerce.order.after_update_extra_fields' => ['method' => 'handleOrderAfterUpdateExtraFields', 'priority' => 20],
             'sirsoft-ecommerce.order.after_send_email' => ['method' => 'handleOrderAfterSendEmail', 'priority' => 20],
             'sirsoft-ecommerce.order.after_reset_guest_password' => ['method' => 'handleOrderAfterResetGuestPassword', 'priority' => 20],
 
@@ -318,6 +320,30 @@ class OrderActivityLogListener implements HookListenerInterface
             'description_params' => ['order_number' => $order->order_number],
             'properties' => ['order_id' => $order->id, 'order_number' => $order->order_number],
             'changes' => $changes,
+        ]);
+    }
+
+    /**
+     * 주문서 추가 항목 수정 후 로그 기록
+     *
+     * 값은 손님이 자유롭게 적은 개인정보일 수 있어 남기지 않는다. 바뀐 항목의 이름만 남긴다.
+     *
+     * @param  Order  $order  주문
+     * @param  array<string, array{old: mixed, new: mixed}>  $changes  바뀐 항목 키 => 이전 값과 새 값
+     * @return void 반환값 없음
+     */
+    public function handleOrderAfterUpdateExtraFields(Order $order, array $changes = []): void
+    {
+        $this->logActivity('order.update_extra_fields', [
+            'loggable' => $order,
+            'description_key' => 'sirsoft-ecommerce::activity_log.description.order_update_extra_fields',
+            'description_params' => ['order_number' => $order->order_number],
+            // 이름은 보는 사람의 언어로 풀 수 있게 언어별로 남긴다 (항목을 나중에 지워도 보인다)
+            'properties' => [
+                'order_id' => $order->id,
+                'order_number' => $order->order_number,
+                'field_names' => app(OrderContactFields::class)->namesOf(array_keys($changes)),
+            ],
         ]);
     }
 

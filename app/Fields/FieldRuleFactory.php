@@ -4,6 +4,7 @@ namespace App\Fields;
 
 use App\Extension\HookManager;
 use App\Fields\Contracts\FieldTypeInterface;
+use App\Fields\Types\DateType;
 use App\Models\FieldDefinition;
 use App\Models\User;
 use App\Rules\NicknamePolicy;
@@ -62,7 +63,7 @@ class FieldRuleFactory
             }
 
             $attribute = $this->registry->attributeFor($definition);
-            $typeRules = $type->rules($definition, $attribute);
+            $typeRules = $this->typeRules($definition, $type, $attribute, $set, $context);
             if ($typeRules === []) {
                 continue;
             }
@@ -162,9 +163,11 @@ class FieldRuleFactory
         $messages = [];
         foreach ($this->registry->forSurface($set, $context) as $definition) {
             $message = FieldDefinition::localizeValue($definition->constraint('regex_message'));
+            $attribute = $this->registry->attributeFor($definition);
             if ($message !== null) {
-                $messages[$this->registry->attributeFor($definition).'.regex'] = $message;
+                $messages[$attribute.'.regex'] = $message;
             }
+            $messages += $this->formatMessages($definition, $attribute);
         }
 
         return $messages;
@@ -321,6 +324,58 @@ class FieldRuleFactory
 
         // 하위 경로가 스스로 조건부 존재 규칙(required_with 등)을 가졌으면 그대로 둔다.
         return in_array('nullable', $rules, true) || $path === $attribute ? ['nullable', ...$rest] : $rules;
+    }
+
+    /**
+     * 유형의 값 규칙을 반환합니다.
+     *
+     * 이미 있는 글·회원·주문을 고치는 요청이면, 저장된 날짜를 그대로 다시 보낸 값에는 「오늘」 기준을 걸지 않는다.
+     *
+     * @param  FieldDefinition  $definition  항목 정의
+     * @param  FieldTypeInterface  $type  유형
+     * @param  string  $attribute  검증 속성 이름
+     * @param  string  $set  집합 식별자
+     * @param  FieldContext  $context  문맥
+     * @return array<string, array<int, mixed>> 검증 규칙
+     */
+    protected function typeRules(FieldDefinition $definition, FieldTypeInterface $type, string $attribute, string $set, FieldContext $context): array
+    {
+        $relative = [DateType::RELATIVE_TODAY, DateType::RELATIVE_AFTER_TODAY];
+        if (! $type instanceof DateType
+            || $context->owner === null
+            || ! $context->owner->exists
+            || (! in_array($definition->constraint('min'), $relative, true) && ! in_array($definition->constraint('max'), $relative, true))) {
+            return $type->rules($definition, $attribute);
+        }
+
+        $stored = $this->values->read($context->owner, $set, new Collection([$definition]))[$definition->key] ?? null;
+
+        return $stored === null ? $type->rules($definition, $attribute) : $type->rulesForStored($definition, $attribute, $stored);
+    }
+
+    /**
+     * 형식 규칙(`Y-m-d\TH:i`, 자릿수 정규식)이 내부 표기로 보이지 않게 읽을 수 있는 문구를 반환합니다.
+     *
+     * @param  FieldDefinition  $definition  항목 정의
+     * @param  string  $attribute  검증 속성 이름
+     * @return array<string, string> 규칙 키 => 문구
+     */
+    protected function formatMessages(FieldDefinition $definition, string $attribute): array
+    {
+        $decimals = (int) $definition->constraint('decimals', 0);
+
+        return match ($definition->type) {
+            'date' => [$attribute.'.date_format' => __('fields.validation.date_format')],
+            'datetime' => [$attribute.'.date_format' => __('fields.validation.datetime_format')],
+            'date_range' => [
+                $attribute.'.start.date_format' => __('fields.validation.date_format'),
+                $attribute.'.end.date_format' => __('fields.validation.date_format'),
+            ],
+            'number' => [$attribute.'.regex' => $decimals > 0
+                ? __('fields.validation.number_decimals', ['decimals' => $decimals])
+                : __('fields.validation.number_integer')],
+            default => [],
+        };
     }
 
     /**

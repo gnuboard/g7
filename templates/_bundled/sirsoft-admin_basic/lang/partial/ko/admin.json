@@ -2816,6 +2816,7 @@
             "none": "제한 없음",
             "today": "오늘",
             "after_today": "오늘 이후",
+            "before_today": "오늘 이전",
             "date": "날짜 지정"
           },
           "options": {

@@ -8,14 +8,14 @@
           <label data-ref="order_by_label" class="board-form-label">
             <span>$t:sirsoft-board.admin.form.fields.order_by.label</span>
           </label>
-          <select data-ref="order_by_select" name="order_by" disabled="{{_computed.isReadOnly}}" class="board:w-full">
-            <options>
-              <option value="created_at">$t:sirsoft-board.admin.form.fields.order_by.options.created_at</option>
-              <option value="view_count">$t:sirsoft-board.admin.form.fields.order_by.options.view_count</option>
-              <option value="title">$t:sirsoft-board.admin.form.fields.order_by.options.title</option>
-              <option value="author">$t:sirsoft-board.admin.form.fields.order_by.options.author</option>
-            </options>
+          <!-- 기본 정렬. 글 추가 항목을 고르면 정렬 기준(`order_by = field`)과 어느 항목인지(`order_field_key`)를 함께 담아야 하므로 이름으로 자동 바인딩하지 않고
+               `field:{항목 키}` 한 값으로 고르게 한 뒤 두 값으로 나눠 담는다 -->
+          <select data-ref="order_by_select" aria-label="$t:sirsoft-board.admin.form.fields.order_by.label" value="{{_local.form?.order_by === 'field' ? 'field:' + (_local.form?.order_field_key ?? '') : (_local.form?.order_by ?? 'created_at')}}" options="{{[...['created_at', 'view_count', 'title', 'author'].map(v => ({value: v, label: $t('sirsoft-board.admin.form.fields.order_by.options.' + v)})), ..._computed.postFieldSortOptions.map(f => ({value: 'field:' + f.key, label: f.label}))]}}" disabled="{{_computed.isReadOnly}}" class="board:w-full">
+            <on type="change">
+              <set-state target="local" form.order_by="{{String($event.target.value).startsWith('field:') ? 'field' : $event.target.value}}" form.order_field_key="{{String($event.target.value).startsWith('field:') ? String($event.target.value).slice(6) : null}}" :hasChanges="true"/>
+            </on>
           </select>
+          <span data-ref="order_field_key_error" data-if="{{_local.errors?.order_field_key ?? _local.errors?.order_by}}" class="board-form-error-xs board:mt-1">{{(_local.errors?.order_field_key ?? _local.errors?.order_by)?.[0] ?? ''}}</span>
         </div>
         <div data-ref="order_direction_field">
           <label data-ref="order_direction_label" class="board-form-label">

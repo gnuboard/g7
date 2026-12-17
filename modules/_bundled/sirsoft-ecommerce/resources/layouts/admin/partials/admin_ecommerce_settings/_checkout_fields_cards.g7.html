@@ -82,6 +82,11 @@
               <set-state target="global" :checkout_field_form_modal="null"/>
               <set-state target="global">
                 <field name="checkout_field_form_modal">
+                  <field name="step" value="form"/>
+                  <field name="readOnly" :value="false"/>
+                  <field name="loading" :value="true"/>
+                  <field name="dirty" :value="false"/>
+                  <field name="confirmClose" :value="false"/>
                   <field name="isNew" :value="false"/>
                   <field name="errors" :value="null"/>
                   <field name="isSaving" :value="false"/>
@@ -90,6 +95,17 @@
                 </field>
               </set-state>
               <open-modal target="checkout_field_form_modal"/>
+              <!-- 선택지별 사용 수가 든 상세를 받아 덮는다. 받지 못한 채 저장하면 제한 값이 비워지므로 실패하면 창을 닫는다 -->
+              <api-call :auth_required="true" target="{{'/api/admin/field-sets/sirsoft-ecommerce.order_contact/fields/' + row.id}}" method="GET">
+                <success>
+                  <set-state target="global" checkout_field_form_modal.form="{{({ ...(response?.data?.field ?? {}), group: response?.data?.field?.ui?.group === 'orderer' ? 'orderer' : 'shipping' })}}" checkout_field_form_modal.fieldsVersion="{{response?.data?.fields_version ?? _computed.checkoutFieldsVersion}}" :checkout_field_form_modal.loading="false"/>
+                </success>
+                <fail>
+                  <close-modal target="checkout_field_form_modal"/>
+                  <set-state target="global" :checkout_field_form_modal="null"/>
+                  <toast type="error" message="{{error.message ?? '$t:sirsoft-ecommerce.admin.settings.checkout_fields.load_failed'}}"/>
+                </fail>
+              </api-call>
             </sequence>
           </on>
           <span>$t:common.edit</span>

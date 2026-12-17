@@ -96,6 +96,59 @@
 
 ---
 
+## 글 추가 항목 (1.3.3)
+
+게시판마다 운영자가 만드는 글 입력 항목입니다. 뜻과 제한은 [설정 문서](../settings.md#글-추가-항목-133)에 있습니다.
+
+**항목 관리** — 코어 공용 항목 API 를 그 게시판의 집합 이름 `sirsoft-board.post_fields.{게시판 ID}` 로 부릅니다.
+
+| 요청 | 권한 |
+| --- | --- |
+| `GET /api/admin/field-sets/sirsoft-board.post_fields.{ID}/fields` | `sirsoft-board.boards.read` |
+| `POST …/fields`, `PUT …/fields/{id}`, `PUT …/fields/order`, `DELETE …/fields/{id}` | `sirsoft-board.boards.update` |
+
+- 없는 게시판과, 권한 범위가 제한된 관리자의 범위 밖 게시판은 `404` 입니다.
+- 게시판마다 20개를 넘으면 `422`(`key`), 「목록 표시」가 3개를 넘으면 `422`(`admin_list_column`)입니다. 중복 금지(`constraints.unique`)는 받지 않습니다.
+
+**글쓰기·수정 요청** — `POST·PUT boards/{slug}/posts…`, `POST·PUT admin/board/{slug}/posts…`
+
+| 이름 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| `post_fields` | object | 아니오 | 글 추가 항목 값. `{항목 키: 값}` |
+| `post_fields.{항목 키}` | 항목 유형에 따름 | 항목 설정에 따름 | 사용 중인 항목만 받고 나머지 키는 무시합니다. 오류는 `422`(오류 키 `post_fields.{항목 키}`)입니다. 수정에서 보내지 않은 항목은 저장된 값을 두고, `null` 이나 빈 값을 보내면 지웁니다 |
+
+**파일·이미지 항목** — 값은 저장 본문에 싣지 않습니다. 첨부 업로드 `POST boards/{slug}/attachments`(관리자는 `admin/board/{slug}/attachments`)에 `file`, `temp_key`, `field_key`(항목 키)를 실어 먼저 올리고,
+같은 `temp_key` 로 글을 저장하면 이어집니다. 확장자·크기·개수는 항목의 제한을 따릅니다(`422`, 오류 키 `file`). 파일 항목이 아니면 `422`(`field_key`)입니다. 저장할 때 필수인데 파일이 없거나 개수를 넘으면 오류 키는 `post_fields.{항목 키}` 입니다. 지우기는 첨부 삭제 API 를 씁니다. 비회원 글에 저장된 항목 파일은 `verify-password-for-modify` 가 준 토큰을 `X-Board-Post-Verify-Token` 헤더로 실어야 지울 수 있고, 일반 첨부는 이 토큰으로도 지울 수 없습니다(`403`).
+
+**응답**
+
+| 어디 | 키 | 모양 |
+| --- | --- | --- |
+| 글 상세(사용자·관리자) | `extra_fields` | `[{key, label, type, value, display_value}]`. 값이 있는 항목만, 항목 순서대로. 본문을 볼 수 없으면 빈 배열. 파일·이미지의 `value` 는 첨부 응답과 같은 모양의 목록 |
+| 글 목록(사용자·관리자) | `extra_fields` | `[{key, label, display_value}]`. 「목록 표시」 항목만 |
+| 글쓰기 폼 데이터 `posts/form-data` | `post_field_values` | `{항목 키: 저장값}`. 본문을 볼 수 없으면 빈 객체 |
+| 게시판 정보(글쓰기 폼 메타, 글 상세의 `board`, 공개 게시판 조회) | `post_fields` | 입력 칸의 항목 계약 목록(회원 항목과 같은 모양, `name` 은 `post_fields.{키}`) |
+| 게시판 정보, 목록의 `board.settings` | `post_field_list`, `post_field_search` | 목록에 보일 항목 `[{key, label, type}]`, 검색 대상 항목 `[{key, label}]` |
+| 관리자 목록의 `board.settings` | `post_field_sort` | 정렬 기준으로 고를 수 있는 항목 `[{key, label}]` |
+| 게시판 설정(`admin/boards…`)과 게시판 정보 | `order_field_key` | `order_by` 가 `field` 일 때의 항목 키. 그 밖에는 `null` |
+
+**검색과 정렬**
+
+| 화면 | 검색 | 정렬 |
+| --- | --- | --- |
+| 사용자 목록 | `search_field=field:{항목 키}&search=…` | `sort_by=field:{항목 키}&sort_order=asc\|desc` |
+| 관리자 목록 | `filters[0][field]=field:{항목 키}&filters[0][value]=…` | 같음 |
+
+- 「검색 대상」이 아니거나 없는 항목이면 사용자 목록은 제목+내용 검색, 관리자 목록은 전체 검색으로 처리합니다. 정렬할 수 없는 항목이면 기본 순서입니다.
+- 선택 항목과 예/아니오는 화면에 보이는 이름으로 찾습니다. 숫자는 쉼표를 넣어도 됩니다.
+- 본문을 볼 수 없는 글은 값으로 걸리지 않고, 정렬에서는 값 없는 글과 같은 자리에 놓입니다.
+
+**비회원의 글·댓글 수정** — 비밀번호로 본인임을 확인한 비회원은 수정 요청에 `guest_fields` 를 실어 작성자 항목을 고칠 수 있습니다.
+저장값은 글쓰기 폼 데이터의 `guest_field_values` 와 댓글 비밀번호 확인 응답의 `guest_field_values`(`{항목 키: 값}`)로 나갑니다.
+확인하지 않은 요청, 회원, 게시판 관리자에게는 싣지 않으며(`null`), 그들이 보낸 `guest_fields` 는 무시합니다.
+
+---
+
 ## 목록·검색의 총 건수와 답변·댓글 상한
 
 게시판 목록에 `search` 를 얹으면 내부 검색이 수행됩니다. 매칭이 아주 많을 수 있으므로 총

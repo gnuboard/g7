@@ -634,6 +634,7 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다. 모든 Basic �
 - `Modal` 의 `footer` 단추는 레이아웃 편집기에서 본문 children 과 같게 고르고 고칠 수 있다. 엔진이 `__componentContext.componentPath` 로 Modal 노드 경로를 주면 footer 단추마다 `{경로}.props.footer.{i}` 를 넘기고, 편집기는 이 표기를 `props.footer` 배열 항목으로 읽는다. 경로가 없는 일반 화면에서는 넘기지 않는다. `titlePrefix`·`titleSuffix` 는 편집기 경로 문법에 없어 넘기지 않는다. 회귀 테스트: `src/components/composite/__tests__/Modal.renderEnvironment.test.tsx`.
 - `Modal` 의 `titlePrefix`·`titleSuffix`·`footer` 는 `components.json` 의 `skipBindingKeys` 로 선언한다 — 엔진이 Modal 노드에서 그 안의 `{{…}}` 를 미리 풀지 않고 원문 정의를 넘겨, Modal 이 그리는 렌더러가 본문 children 과 같은 데이터 문맥(`__componentContext.parentDataContext`, 상태 범위 `__componentContext`)과 같은 격리 범위에서 평가한다. 종전에는 Modal 노드 렌더러가 미리 풀어 Modal 자신의 `isolatedState` 처럼 본문만 보는 값이 고정 하단에서 비었다. 회귀 테스트: `__tests__/layouts/modalFooterContextParity.test.tsx`
 - `Modal` 의 Esc 는 **창 안에 펼친 팝업이 있으면 팝업만 닫는다.** 펼친 팝업은 `aria-haspopup` 과 `aria-expanded="true"` 를 함께 단 요소로 판정하므로, 창 안에서 쓰는 드롭다운·메뉴·검색 목록은 이 두 속성을 트리거에 달고 자기 Esc 처리로 닫아야 한다. 자기 onKeyDown 으로 곧바로 닫는 팝업도 키를 누른 순간(캡처 단계)의 펼침 여부로 판정한다. `aria-haspopup` 없는 펼침(아코디언)과 창 밖 팝업은 창 닫기를 막지 않는다. 회귀 테스트: `src/components/composite/__tests__/Modal.popupEscape.test.tsx`.
+- `ConfirmDialog` 의 [취소]·[확인]과 `Modal` 의 닫기 단추는 `type="button"` 이다. 폼 안에서 연 창(첨부 업로더의 삭제 확인)의 단추가 바깥 폼을 제출하지 않는다. 회귀 테스트: `src/components/composite/__tests__/ConfirmDialog.test.tsx`.
 
 #### 관리자 UI
 

@@ -1,4 +1,4 @@
-<!-- 게시판 생성·편집 화면. 한 레이아웃이 세 갈래를 겸한다 — 신규(`route.slug` 없음) · 편집 · 복제(`query.copy_id`). 본문은 기본/권한/목록/글/알림 5탭을 조각으로 나눠 싣고, 저장은 하단 고정 버튼 하나로 모은다 -->
+<!-- 게시판 생성·편집 화면. 한 레이아웃이 세 갈래를 겸한다 — 신규(`route.slug` 없음) · 편집 · 복제(`query.copy_id`). 본문은 기본/권한/목록/글/추가 항목/양식/알림 7탭을 조각으로 나눠 싣고, 저장은 하단 고정 버튼 하나로 모은다(글 추가 항목과 양식만 전용 API 로 바로 저장한다) -->
 <layout name="admin_board_form" version="1.0.0" extends="_admin_base">
   <meta leave_guard="{{_local.hasChanges === true}}" _e2e_allow="e2e:allow F6 정정 — initLocal 과 동일한 죽은 state 키 제거뿐(2026-09-17 저작 트랙 게이트), 화면 동작 변화 없음" title="{{route?.slug ? '$t:sirsoft-board.admin.form.title_edit' : '$t:sirsoft-board.admin.form.title_create'}}" description="$t:sirsoft-board.admin.form.description"/>
   <!-- 폼 한 벌을 통째로 받아 `_local.form` 을 채운다(initLocal) — 신규는 기본값, 편집은 `board_slug`, 복제는 `copy_id` 로 갈린다. 권한 없음(403)·없는 게시판(404)은 화면 자리에 오류 페이지를 세워 빈 폼이 뜨지 않게 한다 -->
@@ -8,6 +8,14 @@
       <field name="_merge" value="replace"/>
       <field name="form" value="{{data}}"/>
     </init-local>
+    <success>
+      <!-- 글 추가 항목의 집합 이름에는 게시판 번호가 들어가 폼 데이터를 받은 뒤에야 주소가 선다. 이름을 담아 두고 그 게시판의 항목을 받는다. 새 게시판과 복사 중에는 집합이 없다 -->
+      <sequence>
+        <set-state target="local" postFieldSet="{{response.data.data?.post_field_set ?? null}}"/>
+        <set-state target="global" :postFieldBusy="null" :postFieldOrder="null"/>
+        <refetch-data-source if="{{!!response.data.data?.post_field_set}}" dataSourceId="post_field_defs"/>
+      </sequence>
+    </success>
     <error-handling>
       <on-code code="403">
         <show-error-page target="content"/>
@@ -54,6 +62,28 @@
     대체 값(fallback)은 두지 않는다 — 두면 조회 실패가 「빈 목록을 받은 성공」 으로 들어와 실패 기록(`_dataSourceErrors`)이
     남지 않고, 「양식」 탭이 받지 못한 목록을 「아직 양식이 없습니다 · 0개」 로 그린다. -->
   <data-source id="postTemplates" label_key="$t:sirsoft-board.editor.data_source.postTemplates" type="api" endpoint="/api/modules/sirsoft-board/admin/boards/{{route.slug}}/post-templates" method="GET" :auto_fetch="true" :auth_required="true" if="{{!!route?.slug}}"/>
+  <!-- 이 게시판의 글 추가 항목 — 표의 행(`fields`), 낡은 표 판정용 정의 버전(`fields_version`), 「항목 추가」에서 고를 유형(`types`), 바꿀 권한(`abilities.can_update`).
+    주소에 집합 이름(`_local.postFieldSet`)이 필요해 스스로 받지 않고 `boards` 가 폼 데이터를 받은 뒤 부른다. 표의 조작은 저장하자마자 이 소스만 다시 받는다.
+    대체 값(fallback)은 두지 않는다 — 두면 조회 실패가 「항목이 없습니다」로 보인다(양식 목록과 같은 이유). -->
+  <data-source id="post_field_defs" label_key="$t:sirsoft-board.editor.data_source.post_field_defs" type="api" endpoint="/api/admin/field-sets/{{_local.postFieldSet}}/fields" method="GET" :auto_fetch="false" :auth_required="true">
+    <success>
+      <!-- 「저장 중」 표식과 끌어 놓은 순서의 임시 값을 지운다 — 요청 쪽이 아니라 여기서 지우는 까닭: 새 정의 버전이 도착하기 전에 다음 조작이 나가면 낡은 버전을 실어 409 로 거부된다.
+           받은 항목은 화면의 표에 알린다. 기본 정렬이던 항목이 사라졌으면 폼의 정렬 값을 되돌려야 하는데, 여기(데이터소스 성공 처리)에는 컴포넌트 문맥이 없어 조건에서 화면의 `_local` 이 비어 보인다 -->
+      <sequence>
+        <set-state target="global" :postFieldBusy="null" :postFieldOrder="null"/>
+        <emit-event event="sirsoft-board:post-fields-loaded">
+          <field name="data">
+            <field name="fields" value="{{response.data.data?.fields ?? []}}"/>
+          </field>
+        </emit-event>
+      </sequence>
+    </success>
+    <fail>
+      <set-state target="global" :postFieldBusy="null" :postFieldOrder="null"/>
+    </fail>
+  </data-source>
+  <!-- 비회원 작성자 항목의 유형 목록과 정의 버전 — 항목 추가·수정 창이 읽는다. 표의 행은 게시판 폼 데이터가 준다 -->
+  <data-source id="guest_author_field_defs" label_key="$t:sirsoft-board.editor.data_source.guest_author_field_defs" type="api" endpoint="/api/admin/field-sets/sirsoft-board.guest_author/fields" method="GET" :auto_fetch="true" :auth_required="true"/>
   <init-local>
     <field name="activeTab" value="section_basic_card"/>
     <field name="isSaving" :value="false"/>
@@ -65,6 +95,13 @@
     <field name="stepSearchResults" :value="[]"/>
   </init-local>
   <computed name="isReadOnly">{{!!boards?.data &amp;&amp; (route?.slug ? boards?.data?.abilities?.can_update !== true : boards?.data?.abilities?.can_create !== true)}}</computed>
+  <computed name="postFields">{{(function() { const f = post_field_defs?.data?.fields ?? []; const o = _global.postFieldOrder; if (!Array.isArray(o)) return f; return [...f].sort((a, b) =&gt; o.indexOf(a.id) - o.indexOf(b.id)); })()}}</computed>
+  <computed name="postFieldsReadOnly">{{post_field_defs?.data?.abilities?.can_update !== true}}</computed>
+  <computed name="postFieldsVersion">{{post_field_defs?.data?.fields_version ?? null}}</computed>
+  <computed name="postFieldsMax">{{Number(_local.form?._meta?.limits?.post_fields_max ?? 20)}}</computed>
+  <computed name="postFieldsListMax">{{Number(_local.form?._meta?.limits?.post_fields_list_max ?? 3)}}</computed>
+  <computed name="postFieldsListFull">{{(post_field_defs?.data?.fields ?? []).filter(f =&gt; f.admin_list_column === true).length &gt;= Number(_local.form?._meta?.limits?.post_fields_list_max ?? 3)}}</computed>
+  <computed name="postFieldSortOptions">{{post_field_defs?.data?.fields ? post_field_defs.data.fields.filter(f =&gt; f.enabled === true &amp;&amp; ['text', 'number', 'date', 'datetime', 'choice', 'boolean', 'phone', 'email'].includes(f.type)).map(f =&gt; ({key: f.key, label: f.label ?? f.key})) : (_local.form?.post_field_sort_options ?? [])}}</computed>
   <permissions>
     <permission>sirsoft-board.boards.read</permission>
   </permissions>
@@ -97,6 +134,7 @@
           <item id="section_permissions_card" label="$t:sirsoft-board.admin.form.tabs.permissions"/>
           <item id="section_list_card" label="$t:sirsoft-board.admin.form.tabs.list"/>
           <item id="section_post_card" label="$t:sirsoft-board.admin.form.tabs.post"/>
+          <item id="section_post_fields_card" label="$t:sirsoft-board.admin.form.tabs.post_fields"/>
           <item id="section_post_templates_card" label="$t:sirsoft-board.admin.form.tabs.post_templates"/>
           <item id="section_notification_card" label="$t:sirsoft-board.admin.form.tabs.notification"/>
         </prop>
@@ -121,6 +159,7 @@
           <include src="partials/admin_board_form/_tab_permissions.g7.html"/>
           <include src="partials/admin_board_form/_tab_list.g7.html"/>
           <include src="partials/admin_board_form/_tab_post.g7.html"/>
+          <include src="partials/admin_board_form/_tab_post_fields.g7.html"/>
           <include src="partials/admin_board_form/_tab_post_templates.g7.html"/>
           <include src="partials/admin_board_form/_tab_notification.g7.html"/>
         </div>
@@ -208,8 +247,12 @@
         </sequence>
       </fail>
     </api-call>
-  </action>  <!-- 비회원 작성자 항목 추가 창 — 「글 설정」 탭의 비회원 작성자 항목 표에서 연다 -->
-  <modal src="partials/admin_board_form/_guest_author_field_add_modal.g7.html"/>
+  </action>  <!-- 비회원 작성자 항목 추가·수정 창 — 「추가 항목」 탭의 비회원 작성자 항목 표에서 연다 -->
+  <modal src="partials/admin_board_form/_guest_author_field_form_modal.g7.html"/>
+  <!-- 글 추가 항목 추가·수정·보기 창 — 「추가 항목」 탭의 「항목 추가」와 행의 「수정」이 상태를 채워 연다 -->
+  <modal src="partials/admin_board_form/_post_field_form_modal.g7.html"/>
+  <!-- 글 추가 항목 삭제 확인 창 — 「추가 항목」 탭 행의 「삭제」가 연다 -->
+  <modal src="partials/admin_board_form/_post_field_delete_modal.g7.html"/>
   <!-- 양식 추가·수정 창 — 「양식」 탭의 「추가」·행의 「수정」이 값을 채워 연다 -->
   <modal src="partials/admin_board_form/_post_template_modal.g7.html"/>
   <!-- 양식 삭제 확인 창 — 「양식」 탭 행의 「삭제」가 지울 양식을 담아 연다 -->

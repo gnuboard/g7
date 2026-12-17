@@ -22,4 +22,7 @@ return [
     'guest_author_fields' => [
         'set_label' => '掲示板の非会員投稿者項目',
     ],
+    'post_fields' => [
+        'set_label' => '投稿の追加項目',
+    ],
 ];
