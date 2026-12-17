@@ -739,6 +739,7 @@ _단건 응답: `data` 객체의 필드._
 | delivery_memo | string | `parcel_box` | 배송 메모 (배송지에서 플래튼, 미입력 시 null) |
 | delivery_memo_label | string | `택배함에 넣어주세요` | `delivery_memo` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | extra_fields[] | array | `[{"key":"company","label":"회사명","section":"orderer","display_value":"시르소프트"}]` | 주문서 추가 항목의 값(운영자가 추가한 항목, 다른 확장이 기여한 항목). 값이 있는 것만 싣고 없으면 빈 배열이다. `section` 은 `orderer`(주문자 구획) 또는 `shipping`(배송지 구획), `display_value` 는 보기용 글자다. 주문 목록 응답에는 없다 |
+| extra_fields_form | object | `{"editable":false,"fields":[],"values":{}}` | 주문서 추가 항목의 수정 칸. `editable` 은 고칠 수 있는지(배송 전이고 항목이 있음), `fields` 는 항목 계약, `values` 는 `{항목 키: 저장값}`. 고칠 수 없으면 비어 있다 |
 | options | array | `[{"id":1263,"option_status":"payment_complete","option_st…` | 주문 옵션(품목) 목록 (OrderOptionResource — 상품·옵션·수량·옵션상태·금액) |
 | options[].tax_status | string | `taxable` | 주문 시점에 확정한 과세 종류 (`taxable`·`tax_free`·`zero_rated` — 옵션 지정 ?? 상품 기본값, 1.3.3). 1.3.3 이전 주문은 업그레이드가 상품 스냅샷 값으로 채운다 |
 | options[].tax_status_label | string | `과세` | `tax_status` 의 현지화 라벨 |
@@ -2113,6 +2114,55 @@ HTTP/1.1 201
 신청서는 판매자 접수(`requested_by_admin`)로 남아 구매자가 철회하거나 수정할 수 없고, 고객에게 판매자가 대신 접수했다는 알림이 갑니다. 「접수와 함께 승인」(`approve`, 기본 켜짐)은 접수가 커밋된 **뒤에** 승인을 시도합니다. 추가결제가 필요한 건은 승인 대신 결제대기로 가고(`payment_requested=true`), 승인 자체가 막히면(재고 부족 등) 접수는 남긴 채 `approval_skipped` 로 사유를 돌려줍니다. 접수까지 되돌리면 상담 내용을 다시 입력해야 하기 때문입니다.
 
 
+### PUT /api/modules/sirsoft-ecommerce/admin/orders/{order}/extra-fields
+<!-- @generated:start:api.modules.sirsoft-ecommerce.admin.orders.update-extra-fields -->
+- **라우트명**: `api.modules.sirsoft-ecommerce.admin.orders.update-extra-fields`
+- **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\OrderController@updateExtraFields`
+- **인증/권한**: `auth:sanctum`, `admin`, `permission:admin,sirsoft-ecommerce.orders.update`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| order | path | string | 예 | — | 주문 ID 또는 주문번호 |
+| extra_fields | body | object | 예 | — | 주문서 추가 항목 값. 키는 항목 키 |
+| extra_fields.{key} | body | 항목 유형에 따름 | 조건부 | 항목의 제한 | 보내지 않은 항목은 그대로 두고, `null` 이나 빈 값이면 값을 지운다(필수 항목은 422) |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.order.extra_fields_validation_rules`).
+
+**요청 예시**
+
+```http
+PUT /api/modules/sirsoft-ecommerce/admin/orders/{order}/extra-fields HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+Content-Type: application/json
+
+{
+    "extra_fields": {
+        "engraving": "생일 축하해요"
+    }
+}
+```
+
+**응답** `200` — `data` 에 고친 주문(관리자 주문 상세와 같은 모양)
+
+**에러 코드**
+
+| 상태 | 의미 | 설명 |
+| --- | --- | --- |
+| 401 | Unauthorized | 로그인하지 않은 요청 |
+| 403 | Forbidden | 주문 수정 권한이 없거나 권한 범위 밖의 주문 |
+| 404 | Not Found | 없는 주문 |
+| 422 | Unprocessable Entity | 항목 검증 실패(`errors` 의 키는 `extra_fields.{항목 키}`) 또는 배송 전 상태가 아닌 주문 (`messages.orders.cannot_modify_extra_fields`) |
+| 500 | Internal Server Error | 서버 내부 오류 |
+
+<!-- @generated:end -->
+
+**설명** 관리자가 주문서 추가 항목 값을 고칩니다. 규칙은 주문서의 추가 항목과 같고, 수정 칸에 채울 항목 계약과 저장값은 주문 응답의 `extra_fields_form` 에 있습니다. 배송지 변경과 같이 배송 전 주문만 고칠 수 있습니다. 활동 기록에는 바뀐 항목의 이름만 남고 값은 남지 않습니다.
+
+
 ### GET /api/modules/sirsoft-ecommerce/admin/orders/{order}/logs
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.orders.logs -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.orders.logs`
@@ -3323,6 +3373,7 @@ _단건 응답: `data` 객체의 필드._
 | delivery_memo | null | `null` | 배송 메모 (배송지에서 플래튼, 미입력 시 null) |
 | delivery_memo_label | null | `null` | `delivery_memo` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | extra_fields[] | array | `[{"key":"company","label":"회사명","section":"orderer","display_value":"시르소프트"}]` | 주문서 추가 항목의 값(운영자가 추가한 항목, 다른 확장이 기여한 항목). 값이 있는 것만 싣고 없으면 빈 배열이다. `section` 은 `orderer`(주문자 구획) 또는 `shipping`(배송지 구획), `display_value` 는 보기용 글자다. 주문 목록 응답에는 없다 |
+| extra_fields_form | object | `{"editable":false,"fields":[],"values":{}}` | 주문서 추가 항목의 수정 칸. `editable` 은 고칠 수 있는지(배송 전이고 항목이 있음), `fields` 는 항목 계약, `values` 는 `{항목 키: 저장값}`. 고칠 수 없으면 비어 있다 |
 | options | array | `[]` | 주문 옵션(품목) 목록 (OrderOptionResource — 상품·옵션·수량·옵션상태·금액) |
 | options[].tax_status | string | `taxable` | 주문 시점에 확정한 과세 종류 (`taxable`·`tax_free`·`zero_rated` — 옵션 지정 ?? 상품 기본값, 1.3.3). 1.3.3 이전 주문은 업그레이드가 상품 스냅샷 값으로 채운다 |
 | options[].tax_status_label | string | `과세` | `tax_status` 의 현지화 라벨 |
@@ -3941,6 +3992,54 @@ HTTP/1.1 200
 **설명** 회원이 과거 주문(`id`)의 옵션들을 현재 장바구니에 다시 담는 재주문 기능입니다. `auth:sanctum` 인증이 필요하며, `User\OrderController@reorder`가 `CartService::reorderFromOrder()`로 처리해 담긴 수량(`added_count`), 담지 못한 항목(`skipped[]`), 현재 장바구니 총 개수(`cart_count`)를 반환합니다. 취소된 주문도 재주문 대상이 되며, 품절·단종·상품별 구매수량 한도 초과 등으로 추가 불가한 항목은 건너뛰어 `skipped` 배열로 안내합니다. 한 항목이 담기지 못해도 나머지 항목은 그대로 담기며, 응답은 200 입니다(항목 하나 때문에 재주문 전체를 실패시키지 않습니다). 마이페이지 주문내역의 "재주문" 버튼에 사용합니다.
 
 
+### PUT /api/modules/sirsoft-ecommerce/user/orders/{id}/extra-fields
+<!-- @generated:start:api.modules.sirsoft-ecommerce.user.orders.update-extra-fields -->
+- **라우트명**: `api.modules.sirsoft-ecommerce.user.orders.update-extra-fields`
+- **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\User\OrderController@updateExtraFields`
+- **인증/권한**: `auth:sanctum`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| id | path | integer | 예 | — | 대상 리소스의 식별자 |
+| extra_fields | body | object | 예 | — | 주문서 추가 항목 값. 키는 항목 키 |
+| extra_fields.{key} | body | 항목 유형에 따름 | 조건부 | 항목의 제한 | 보내지 않은 항목은 그대로 두고, `null` 이나 빈 값이면 값을 지운다(필수 항목은 422) |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.order.extra_fields_validation_rules`).
+
+**요청 예시**
+
+```http
+PUT /api/modules/sirsoft-ecommerce/user/orders/{id}/extra-fields HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+Content-Type: application/json
+
+{
+    "extra_fields": {
+        "engraving": "생일 축하해요"
+    }
+}
+```
+
+**응답** `200` — `data.order` 에 고친 주문(주문 상세와 같은 모양)
+
+**에러 코드**
+
+| 상태 | 의미 | 설명 |
+| --- | --- | --- |
+| 401 | Unauthorized | 로그인하지 않은 요청 |
+| 404 | Not Found | 없는 주문이거나 본인 주문이 아님 |
+| 422 | Unprocessable Entity | 항목 검증 실패(`errors` 의 키는 `extra_fields.{항목 키}`) 또는 배송 전 상태가 아닌 주문 (`messages.orders.cannot_modify_extra_fields`) |
+| 500 | Internal Server Error | 서버 내부 오류 |
+
+<!-- @generated:end -->
+
+**설명** 회원이 자기 주문의 주문서 추가 항목 값을 고칩니다. 규칙은 주문서의 추가 항목과 같고, 수정 칸에 채울 항목 계약과 저장값은 주문 응답의 `extra_fields_form` 에 있습니다. 배송지 변경과 같이 배송 전 주문만 고칠 수 있습니다.
+
+
 ### PUT /api/modules/sirsoft-ecommerce/user/orders/{id}/shipping-address
 <!-- @generated:start:api.modules.sirsoft-ecommerce.user.orders.update-shipping-address -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.user.orders.update-shipping-address`
@@ -4178,6 +4277,7 @@ _단건 응답: `data` 객체의 필드._
 | delivery_memo | null | `null` | 배송 메모 (배송지에서 플래튼, 미입력 시 null) |
 | delivery_memo_label | null | `null` | `delivery_memo` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | extra_fields[] | array | `[{"key":"company","label":"회사명","section":"orderer","display_value":"시르소프트"}]` | 주문서 추가 항목의 값(운영자가 추가한 항목, 다른 확장이 기여한 항목). 값이 있는 것만 싣고 없으면 빈 배열이다. `section` 은 `orderer`(주문자 구획) 또는 `shipping`(배송지 구획), `display_value` 는 보기용 글자다. 주문 목록 응답에는 없다 |
+| extra_fields_form | object | `{"editable":false,"fields":[],"values":{}}` | 주문서 추가 항목의 수정 칸. `editable` 은 고칠 수 있는지(배송 전이고 항목이 있음), `fields` 는 항목 계약, `values` 는 `{항목 키: 저장값}`. 고칠 수 없으면 비어 있다 |
 | options | array | `[]` | 주문 옵션(품목) 목록 (OrderOptionResource — 상품·옵션·수량·옵션상태·금액) |
 | options[].tax_status | string | `taxable` | 주문 시점에 확정한 과세 종류 (`taxable`·`tax_free`·`zero_rated` — 옵션 지정 ?? 상품 기본값, 1.3.3). 1.3.3 이전 주문은 업그레이드가 상품 스냅샷 값으로 채운다 |
 | options[].tax_status_label | string | `과세` | `tax_status` 의 현지화 라벨 |
@@ -4235,6 +4335,7 @@ _단건 응답: `data` 객체의 필드._
 | recipient_zipcode / recipient_address / recipient_detail_address | string | `38022` / `부산광역시 양천구 공항대로 9` / `101동 202호` | 수령인 주소 |
 | delivery_memo / delivery_memo_label | string \| null | `parcel_box` / `택배함에 넣어주세요` | 배송 메모 및 라벨 |
 | extra_fields[] | array | `[{"key":"company","label":"회사명","section":"orderer","display_value":"시르소프트"}]` | 주문서 추가 항목의 값(운영자가 추가한 항목, 다른 확장이 기여한 항목). 값이 있는 것만 싣고 없으면 빈 배열이다. `section` 은 `orderer`(주문자 구획) 또는 `shipping`(배송지 구획), `display_value` 는 보기용 글자다. 주문 목록 응답에는 없다 |
+| extra_fields_form | object | `{"editable":false,"fields":[],"values":{}}` | 주문서 추가 항목의 수정 칸. `editable` 은 고칠 수 있는지(배송 전이고 항목이 있음), `fields` 는 항목 계약, `values` 는 `{항목 키: 저장값}`. 고칠 수 없으면 비어 있다 |
 | options | array | `[{"id":1,"option_status":"payment_complete", …}]` | 주문 옵션 목록 (OrderOptionResource) |
 | shipping_address | object | `{"recipient_name":"심채원", …}` | 배송지 상세 (OrderAddressResource) |
 | payment | object \| null | `{"payment_method":"dbank", …}` | 대표 결제 정보 (OrderPaymentResource) |

@@ -57,32 +57,39 @@
                                     ]
                                 },
                                 {
+                                    "comment": "기본 정렬. 글 추가 항목을 고르면 정렬 기준(`order_by = field`)과 어느 항목인지(`order_field_key`)를 함께 담아야 하므로 이름으로 자동 바인딩하지 않고\n               `field:{항목 키}` 한 값으로 고르게 한 뒤 두 값으로 나눠 담는다",
                                     "id": "order_by_select",
                                     "type": "basic",
                                     "name": "Select",
-                                    "props": {
-                                        "name": "order_by",
-                                        "disabled": "{{_computed.isReadOnly}}",
-                                        "className": "board:w-full",
-                                        "options": [
-                                            {
-                                                "value": "created_at",
-                                                "label": "$t:sirsoft-board.admin.form.fields.order_by.options.created_at"
-                                            },
-                                            {
-                                                "value": "view_count",
-                                                "label": "$t:sirsoft-board.admin.form.fields.order_by.options.view_count"
-                                            },
-                                            {
-                                                "value": "title",
-                                                "label": "$t:sirsoft-board.admin.form.fields.order_by.options.title"
-                                            },
-                                            {
-                                                "value": "author",
-                                                "label": "$t:sirsoft-board.admin.form.fields.order_by.options.author"
+                                    "actions": [
+                                        {
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.order_by": "{{String($event.target.value).startsWith('field:') ? 'field' : $event.target.value}}",
+                                                "form.order_field_key": "{{String($event.target.value).startsWith('field:') ? String($event.target.value).slice(6) : null}}",
+                                                "hasChanges": true
                                             }
-                                        ]
+                                        }
+                                    ],
+                                    "props": {
+                                        "aria-label": "$t:sirsoft-board.admin.form.fields.order_by.label",
+                                        "value": "{{_local.form?.order_by === 'field' ? 'field:' + (_local.form?.order_field_key ?? '') : (_local.form?.order_by ?? 'created_at')}}",
+                                        "options": "{{[...['created_at', 'view_count', 'title', 'author'].map(v => ({value: v, label: $t('sirsoft-board.admin.form.fields.order_by.options.' + v)})), ..._computed.postFieldSortOptions.map(f => ({value: 'field:' + f.key, label: f.label}))]}}",
+                                        "disabled": "{{_computed.isReadOnly}}",
+                                        "className": "board:w-full"
                                     }
+                                },
+                                {
+                                    "id": "order_field_key_error",
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{_local.errors?.order_field_key ?? _local.errors?.order_by}}",
+                                    "props": {
+                                        "className": "board-form-error-xs board:mt-1"
+                                    },
+                                    "text": "{{(_local.errors?.order_field_key ?? _local.errors?.order_by)?.[0] ?? ''}}"
                                 }
                             ]
                         },

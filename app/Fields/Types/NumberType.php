@@ -122,4 +122,24 @@ class NumberType extends AbstractFieldType
             'constraints.unit.*' => ['nullable', 'string', 'max:20'],
         ];
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function constraintConflicts(array $constraints, array $options = []): array
+    {
+        $reversed = $this->reversedPair($constraints, 'min', 'max');
+        $min = $constraints['min'] ?? null;
+        $max = $constraints['max'] ?? null;
+        if ($reversed !== [] || ! is_numeric($min) || ! is_numeric($max)) {
+            return $reversed;
+        }
+
+        // 자릿수에 맞는 수가 범위 안에 하나도 없는 설정 — 정수만 받는데 1.2~1.8 인 경우 등. 소수 곱의 오차는 반올림으로 없앤다.
+        $scale = 10 ** (int) ($constraints['decimals'] ?? 0);
+
+        return ceil(round($min * $scale, 6)) > floor(round($max * $scale, 6))
+            ? ['max' => __('fields.validation.number_range_empty')]
+            : [];
+    }
 }

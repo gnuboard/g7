@@ -212,4 +212,31 @@ class ProfileFieldsApiTest extends TestCase
 
         $this->assertArrayNotHasKey('homepage', $this->fields());
     }
+
+    /**
+     * 답하지 않은 예/아니오를 설정의 처음 값으로 켜진 것처럼 주지 않고, 지난 날짜가 있어도 다른 칸을 고칠 수 있다.
+     *
+     * @scenario case=stored_values
+     *
+     * @effects stored_screens_do_not_show_setting_default, passed_relative_date_does_not_block_update
+     *
+     * @return void 반환값 없음
+     */
+    public function test_unanswered_default_and_passed_date_on_self_update(): void
+    {
+        $this->custom('newsletter', 'boolean', ['constraints' => ['default' => true], 'show_on_signup' => true]);
+        $this->custom('visit_day', 'date', ['constraints' => ['min' => 'today']]);
+        app(FieldValueService::class)->write($this->member, 'core.user', ['visit_day' => '2020-01-01'], FieldContext::for(FieldContext::SURFACE_SELF_UPDATE, $this->member, $this->member));
+
+        $fields = $this->fields();
+        $this->assertNull($fields['newsletter']['default']);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', $fields['visit_day']['constraints']['min'], '상대 기준이 실제 날짜로 풀리지 않았다');
+        $signup = array_column($this->getJson('/api/auth/register/fields')->assertOk()->json('data.fields'), null, 'key');
+        $this->assertTrue($signup['newsletter']['default'], '가입 화면의 처음 값이 사라졌다');
+
+        $this->actingAs($this->member, 'sanctum')
+            ->putJson('/api/me', ['email' => $this->member->email, 'name' => '김새롬', 'nickname' => $this->member->nickname, 'custom_fields' => ['visit_day' => '2020-01-01']])
+            ->assertOk();
+        $this->assertSame('김새롬', $this->member->fresh()->name);
+    }
 }

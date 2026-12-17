@@ -76,7 +76,8 @@ class AttachmentController extends AdminBaseController
                 file: $request->file('file'),
                 postId: $postId,
                 collection: $validated['collection'] ?? 'attachments',
-                tempKey: $tempKey
+                tempKey: $tempKey,
+                fieldKey: $validated['field_key'] ?? null
             );
 
             // FileUploader 컴포넌트가 response.data?.data 형식을 기대하므로

@@ -88,14 +88,8 @@
       </div>
       <div data-ref="search_filter_area" class="board-admin-card">
         <div data-ref="search_row" class="board-flex-center board:flex-row board:gap-3">
-          <select data-ref="search_field_select" aria-label="$t:common.search_field" value="{{_local.searchField || 'all'}}" class="board:h-9 board:w-32">
-            <options>
-              <option value="all">$t:sirsoft-board.admin.posts.search_fields.all</option>
-              <option value="title_content">$t:sirsoft-board.admin.posts.search_fields.title_content</option>
-              <option value="title">$t:sirsoft-board.admin.posts.search_fields.title</option>
-              <option value="content">$t:sirsoft-board.admin.posts.search_fields.content</option>
-              <option value="author">$t:sirsoft-board.admin.posts.search_fields.author</option>
-            </options>
+          <!-- 검색 대상 — 고정 대상 뒤에 이 게시판에서 「검색 대상」을 켠 글 추가 항목이 이름으로 붙는다(값은 `field:{항목 키}`) -->
+          <select data-ref="search_field_select" aria-label="$t:common.search_field" value="{{_local.searchField || 'all'}}" class="board:h-9 board:w-32" options="{{[{ value: 'all', label: $t('sirsoft-board.admin.posts.search_fields.all') }, { value: 'title_content', label: $t('sirsoft-board.admin.posts.search_fields.title_content') }, { value: 'title', label: $t('sirsoft-board.admin.posts.search_fields.title') }, { value: 'content', label: $t('sirsoft-board.admin.posts.search_fields.content') }, { value: 'author', label: $t('sirsoft-board.admin.posts.search_fields.author') }].concat((posts?.data?.board?.settings?.post_field_search ?? []).map(f =&gt; ({ value: 'field:' + f.key, label: f.label })))}}">
             <on type="change">
               <set-state searchField="{{$event.target.value}}"/>
             </on>
@@ -195,13 +189,8 @@
         </div>
       </div>
       <div class="board-flex-center board:justify-end board:gap-3 board:mb-4">
-        <select name="sort_by" aria-label="$t:common.sort_order" class="board:w-40" value="{{(query.sort_by || 'created_at') + '_' + (query.sort_order || 'desc')}}">
-          <options>
-            <option value="created_at_desc">$t:sirsoft-board.admin.posts.sort.latest</option>
-            <option value="created_at_asc">$t:sirsoft-board.admin.posts.sort.oldest</option>
-            <option value="view_count_desc">$t:sirsoft-board.admin.posts.sort.view_count_high</option>
-            <option value="view_count_asc">$t:sirsoft-board.admin.posts.sort.view_count_low</option>
-          </options>
+        <!-- 정렬 — 고정 기준 뒤에 정렬할 수 있는 글 추가 항목이 오름차순·내림차순 두 줄씩 붙는다(기준 이름은 `field:{항목 키}`) -->
+        <select name="sort_by" aria-label="$t:common.sort_order" class="board:w-40" value="{{(query.sort_by || 'created_at') + '_' + (query.sort_order || 'desc')}}" options="{{[{ value: 'created_at_desc', label: $t('sirsoft-board.admin.posts.sort.latest') }, { value: 'created_at_asc', label: $t('sirsoft-board.admin.posts.sort.oldest') }, { value: 'view_count_desc', label: $t('sirsoft-board.admin.posts.sort.view_count_high') }, { value: 'view_count_asc', label: $t('sirsoft-board.admin.posts.sort.view_count_low') }].concat((posts?.data?.board?.settings?.post_field_sort ?? []).flatMap(f =&gt; [{ value: 'field:' + f.key + '_asc', label: $t('sirsoft-board.admin.posts.sort.field_asc', { name: f.label }) }, { value: 'field:' + f.key + '_desc', label: $t('sirsoft-board.admin.posts.sort.field_desc', { name: f.label }) }]))}}">
           <on type="change">
             <!-- 정렬 — 선택값 하나에 기준과 방향이 밑줄로 붙어 있어(`created_at_desc`) 마지막 토막을 방향으로 떼고 나머지를 기준으로 되붙인다. 기준 이름 자체에 밑줄이 있어도(`view_count`) 깨지지 않는 이유가 그 «마지막 하나만» 이다 -->
             <navigate path="/admin/board/{{route.slug}}" :mergeQuery="true" :replace="true" transition_overlay_target="posts_data_grid__body">
@@ -301,6 +290,8 @@
                   <!-- 삭제됨 배지 -->
                   <span data-if="{{row?.status === 'deleted'}}" class="board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-gray-800 board:text-white board:dark:bg-gray-600 board:dark:text-gray-100">$t:sirsoft-board.admin.posts.detail.status_deleted</span>
                 </div>
+                <!-- 글 추가 항목 — 「목록 표시」를 켠 항목의 값을 제목 아래 한 줄에 「이름 값」으로 잇는다(열을 늘리지 않는다). 볼 수 없는 글은 서버가 값을 싣지 않는다 -->
+                <p data-ref="row_extra_fields" data-if="{{(row.extra_fields ?? []).length &gt; 0}}" title="{{(row.extra_fields ?? []).map(f =&gt; f.label + ' ' + f.display_value).join(' · ')}}" class="board:mt-1 board:text-xs board:text-gray-600 board:dark:text-gray-400 board:truncate">{{(row.extra_fields ?? []).map(f =&gt; f.label + ' ' + f.display_value).join(' · ')}}</p>
               </div>
             </div>
           </cell>

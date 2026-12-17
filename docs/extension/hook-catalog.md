@@ -9,7 +9,7 @@
 
 ## 목차
 
-- [코어](#코어) (757)
+- [코어](#코어) (758)
 - [기본 제공 확장](#기본-제공-확장) (19)
 - [사용 중단](#사용-중단)
 - [이름을 조립하는 발화처](#이름을-조립하는-발화처)
@@ -201,6 +201,7 @@
 | `core.field_definition.after_delete` | action | 1 |  |
 | `core.field_definition.after_update` | action | 2 |  |
 | `core.field_definition.filter_usages` | filter | 2 |  |
+| `core.field_definition.filter_values_count` | filter | 2 |  |
 | `core.field_definition.reorder_validation_rules` | filter | 2 |  |
 | `core.field_definition.show_validation_rules` | filter | 2 |  |
 | `core.field_definition.store_validation_rules` | filter | 2 |  |

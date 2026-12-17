@@ -103,6 +103,7 @@ return [
         'per_page' => '페이지당 게시물 수',
         'per_page_mobile' => '모바일 페이지당 게시물 수',
         'order_by' => '정렬 기준',
+        'order_field_key' => '정렬 기준 항목',
         'order_direction' => '정렬 방향',
         'type' => '게시판 유형',
         'show_view_count' => '조회수 표시',

@@ -394,6 +394,11 @@ Route::prefix('guest/orders/{orderNumber}')
             ->middleware('throttle:sirsoft-ecommerce.guest-order-write')
             ->name('guest.orders.update-shipping-address');
 
+        // PUT /guest/orders/{orderNumber}/extra-fields - 주문서 추가 항목 수정 (배송 전 상태)
+        Route::put('/extra-fields', [PublicOrderController::class, 'updateExtraFields'])
+            ->middleware('throttle:sirsoft-ecommerce.guest-order-write')
+            ->name('guest.orders.update-extra-fields');
+
         // POST /guest/orders/{orderNumber}/options/{optionId}/confirm - 구매확정
         // 회원 구매확정 라우트와 같은 「구매확정」 권한(비로그인은 guest 역할)으로 판정한다 — 운영자가 권한을
         // 거두면 버튼(options.*.can_confirm)과 API 가 함께 닫힌다.
@@ -628,6 +633,11 @@ Route::prefix('user')->middleware('auth:sanctum')->group(function () {
         Route::put('/{id}/shipping-address', [UserOrderController::class, 'updateShippingAddress'])
             ->whereNumber('id')
             ->name('user.orders.update-shipping-address');
+
+        // PUT /api/modules/sirsoft-ecommerce/user/orders/{id}/extra-fields - 주문서 추가 항목 수정 (배송 전 상태)
+        Route::put('/{id}/extra-fields', [UserOrderController::class, 'updateExtraFields'])
+            ->whereNumber('id')
+            ->name('user.orders.update-extra-fields');
 
         // POST /api/modules/sirsoft-ecommerce/user/orders/{id}/options/{optionId}/confirm - 구매확정
         Route::post('/{id}/options/{optionId}/confirm', [UserOrderController::class, 'confirmOption'])
@@ -1676,6 +1686,12 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function ()
         Route::patch('/{order}', [OrderController::class, 'update'])
             ->middleware('permission:admin,sirsoft-ecommerce.orders.update')
             ->name('admin.orders.update');
+
+        // 주문서 추가 항목 수정 (배송 전 주문만)
+        // PUT /api/modules/sirsoft-ecommerce/admin/orders/{order}/extra-fields
+        Route::put('/{order}/extra-fields', [OrderController::class, 'updateExtraFields'])
+            ->middleware('permission:admin,sirsoft-ecommerce.orders.update')
+            ->name('admin.orders.update-extra-fields');
 
         Route::delete('/{order}', [OrderController::class, 'destroy'])
             ->middleware('permission:admin,sirsoft-ecommerce.orders.delete')

@@ -21,6 +21,7 @@ use Modules\Sirsoft\Board\Console\Commands\RecountBoardCountsCommand;
 use Modules\Sirsoft\Board\Contracts\BoardDirectory;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
 use Modules\Sirsoft\Board\Fields\GuestAuthorFields;
+use Modules\Sirsoft\Board\Fields\PostFields;
 use Modules\Sirsoft\Board\Repositories\AttachmentRepository;
 use Modules\Sirsoft\Board\Repositories\BoardNewRepository;
 use Modules\Sirsoft\Board\Repositories\BoardPermissionRepository;
@@ -166,6 +167,7 @@ class BoardServiceProvider extends BaseModuleServiceProvider
         // 게시판별 표시 이름 설정과 비회원 작성자 항목 설정을 요청 안에서 한 번만 읽는다(요청 단위).
         $this->app->scoped(BoardDisplayNames::class);
         $this->app->scoped(GuestAuthorFields::class);
+        $this->app->scoped(PostFields::class);
 
         // 다른 확장에 공개하는 조회 계약(module.json public_api) — 구현은 내부 저장소에 위임한다
         $this->app->bind(BoardDirectory::class, BoardDirectoryService::class);

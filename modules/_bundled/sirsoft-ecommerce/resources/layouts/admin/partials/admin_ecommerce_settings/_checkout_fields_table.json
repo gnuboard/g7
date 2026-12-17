@@ -74,11 +74,16 @@
                                     "params": {
                                         "target": "global",
                                         "checkout_field_form_modal": {
+                                            "step": "type",
+                                            "readOnly": false,
+                                            "loading": false,
+                                            "dirty": false,
+                                            "confirmClose": false,
                                             "isNew": true,
                                             "errors": null,
                                             "isSaving": false,
                                             "fieldsVersion": "{{_computed.checkoutFieldsVersion}}",
-                                            "form": "{{({ id: null, key: '', type: '', group: 'shipping', name: {}, description: {}, options: [], enabled: true, required: false })}}"
+                                            "form": "{{({ id: null, key: '', type: '', group: 'shipping', name: {}, description: {}, placeholder: {}, options: [], constraints: null, enabled: true, required: false })}}"
                                         }
                                     }
                                 },
@@ -651,6 +656,11 @@
                                                                             "params": {
                                                                                 "target": "global",
                                                                                 "checkout_field_form_modal": {
+                                                                                    "step": "form",
+                                                                                    "readOnly": false,
+                                                                                    "loading": true,
+                                                                                    "dirty": false,
+                                                                                    "confirmClose": false,
                                                                                     "isNew": false,
                                                                                     "errors": null,
                                                                                     "isSaving": false,
@@ -662,6 +672,44 @@
                                                                         {
                                                                             "handler": "openModal",
                                                                             "target": "checkout_field_form_modal"
+                                                                        },
+                                                                        {
+                                                                            "comment": "선택지별 사용 수가 든 상세를 받아 덮는다. 받지 못한 채 저장하면 제한 값이 비워지므로 실패하면 창을 닫는다",
+                                                                            "handler": "apiCall",
+                                                                            "target": "{{'/api/admin/field-sets/sirsoft-ecommerce.order_contact/fields/' + row.id}}",
+                                                                            "auth_required": true,
+                                                                            "params": {
+                                                                                "method": "GET"
+                                                                            },
+                                                                            "onSuccess": {
+                                                                                "handler": "setState",
+                                                                                "params": {
+                                                                                    "target": "global",
+                                                                                    "checkout_field_form_modal.form": "{{({ ...(response?.data?.field ?? {}), group: response?.data?.field?.ui?.group === 'orderer' ? 'orderer' : 'shipping' })}}",
+                                                                                    "checkout_field_form_modal.fieldsVersion": "{{response?.data?.fields_version ?? _computed.checkoutFieldsVersion}}",
+                                                                                    "checkout_field_form_modal.loading": false
+                                                                                }
+                                                                            },
+                                                                            "onError": [
+                                                                                {
+                                                                                    "handler": "closeModal",
+                                                                                    "target": "checkout_field_form_modal"
+                                                                                },
+                                                                                {
+                                                                                    "handler": "setState",
+                                                                                    "params": {
+                                                                                        "target": "global",
+                                                                                        "checkout_field_form_modal": null
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "handler": "toast",
+                                                                                    "params": {
+                                                                                        "type": "error",
+                                                                                        "message": "{{error.message ?? '$t:sirsoft-ecommerce.admin.settings.checkout_fields.load_failed'}}"
+                                                                                    }
+                                                                                }
+                                                                            ]
                                                                         }
                                                                     ]
                                                                 }

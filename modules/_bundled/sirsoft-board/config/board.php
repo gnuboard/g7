@@ -231,6 +231,10 @@ return [
         // 게시판 양식 개수 상한
         'post_template_max' => 20,
 
+        // 게시판당 글 추가 항목 개수 상한과, 그중 글 목록에 보일 수 있는 개수 상한
+        'post_fields_max' => 20,
+        'post_fields_list_max' => 3,
+
         // 댓글 수 기준 글 수정·삭제 잠금 임계값 (0 = 제한 없음)
         'comment_lock_count_min' => 0,
         'comment_lock_count_max' => 1000,

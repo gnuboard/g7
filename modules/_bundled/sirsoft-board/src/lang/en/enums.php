@@ -57,6 +57,7 @@ return [
         'view_count' => 'View Count',
         'title' => 'Title',
         'author' => 'Author',
+        'field' => 'Extra Post Field',
     ],
 
     // Report Type

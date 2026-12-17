@@ -36,7 +36,19 @@ return [
     ],
     'order_by' => [
         'required' => '並べ替え基準は必須です。',
-        'in' => '並べ替え基準は created_at、view_count、title、author のいずれかである必要があります。',
+        'in' => '並べ替え基準として選択できない値です。',
+    ],
+    'order_field_key' => [
+        'required_if' => '投稿の追加項目で並べ替えるには、項目を選択してください。',
+        'in' => '並べ替え基準に使用できない項目です。使用中の項目から選択してください。',
+    ],
+
+    // 글 추가 항목 관리 검증 메시지
+    'post_fields' => [
+        'max_files' => 'ファイルは:max個までアップロードできます。',
+        'not_file_field' => 'ファイルを受け付ける項目ではありません。',
+        'max_fields' => '投稿の追加項目は掲示板ごとに:max個まで作成できます。',
+        'max_list_fields' => '投稿一覧には項目を:max個まで表示できます。',
     ],
     'order_direction' => [
         'required' => '並べ替え方向は必須です。',
@@ -364,6 +376,7 @@ return [
             'basic_defaults.per_page' => 'ページあたりの投稿数',
             'basic_defaults.per_page_mobile' => 'モバイルページあたりの投稿数',
             'basic_defaults.order_by' => '並べ替え基準',
+            'basic_defaults.order_field_key' => '並べ替え基準の項目',
             'basic_defaults.order_direction' => '並べ替え方向',
             'basic_defaults.secret_mode' => '非公開投稿モード',
             'basic_defaults.use_comment' => 'コメント使用有無',

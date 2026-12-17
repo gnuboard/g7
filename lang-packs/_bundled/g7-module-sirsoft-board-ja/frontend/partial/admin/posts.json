@@ -155,6 +155,7 @@
   "form": {
     "description": "投稿を作成または編集します",
     "read_only_message": "閲覧権限のみです。編集が必要な場合は管理者にお問い合わせください。",
+    "post_fields_label": "追加項目",
     "author_info": "投稿者",
     "author": "投稿者名",
     "email": "メール",
@@ -302,7 +303,9 @@
     "latest": "最新順",
     "oldest": "古い順",
     "view_count_high": "閲覧数が高い順",
-    "view_count_low": "閲覧数が低い順"
+    "view_count_low": "閲覧数が低い順",
+    "field_asc": "{{name}} 昇順",
+    "field_desc": "{{name}} 降順"
   },
   "per_page": {
     "15": "15件ずつ表示",

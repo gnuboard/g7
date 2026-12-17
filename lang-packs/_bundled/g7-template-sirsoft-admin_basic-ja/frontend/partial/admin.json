@@ -2815,7 +2815,8 @@
           "date_bound": {
             "none": "制限なし",
             "today": "今日",
-            "after_today": "今日以降",
+            "after_today": "今日より後",
+            "before_today": "今日より前",
             "date": "日付を指定"
           },
           "options": {

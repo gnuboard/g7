@@ -65,6 +65,7 @@ export const FileUploader = forwardRef<FileUploaderRef, FileUploaderProps>(
       confirmRemoveMessage,
       apiEndpoints,
       uploadParams,
+      deleteHeaders,
       enablePrimarySelection = false,
       primaryFileId,
       onPrimaryChange,
@@ -124,6 +125,7 @@ export const FileUploader = forwardRef<FileUploaderRef, FileUploaderProps>(
       uploadTriggerEvent,
       confirmBeforeRemove,
       uploadParams,
+      deleteHeaders,
       enableDescription,
       descriptionMaxLength,
     });

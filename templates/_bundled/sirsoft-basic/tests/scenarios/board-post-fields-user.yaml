@@ -1,0 +1,51 @@
+feature: 사용자 화면은 게시판이 정한 글 추가 항목을 글쓰기 폼, 글 보기, 목록에 그린다
+
+description: |
+  운영자가 게시판마다 만든 글 추가 항목(행사일, 지역처럼 글마다 받는 값)을 사용자 화면이 서버 응답대로 그린다.
+
+  - 글쓰기·수정 폼: 글쓰기 메타의 board.post_fields 를 제목과 본문 편집기 사이에 그린다. 회원과 비회원, 새 글과 수정이 같다.
+    값은 폼 상태의 post_fields.{키} 에 담기고 저장 본문에 키별로 실린다.
+  - 글 보기: 응답의 extra_fields 를 본문 위 표로 그린다. 값은 글자로만 보이고 주소 유형만 새 창 링크다.
+  - 목록: 일반형 넓은 화면은 항목마다 한 열, 그 밖은 제목 아래 한 줄. 검색 대상 고르기에 「검색 대상」 항목이 붙는다.
+  - 항목이 없는 게시판의 화면과 저장 본문은 종전과 같다.
+
+# 축은 하나(case)로 편다 — 화면의 어느 부분을 재는지다. 부분끼리 교차하지 않는다.
+axes:
+  case: [form_fields, form_body, form_layout, show_table, list_columns, list_line, list_search]
+
+effects:
+  - no_fields_form_unchanged
+  - form_fields_shown_to_member_and_guest
+  - form_fields_between_title_and_editor
+  - form_values_bind_under_post_fields
+  - form_required_mark_and_errors
+  - new_post_body_uses_defaults
+  - edit_body_sends_null_for_empty
+  - only_drawn_fields_sent
+  - short_fields_two_columns_on_wide
+  - table_hidden_without_values
+  - table_above_body
+  - values_rendered_as_text
+  - url_opens_new_tab
+  - textarea_keeps_line_breaks
+  - table_rows_have_header_cells
+  - files_are_download_buttons
+  - file_field_draws_uploader_and_is_not_in_body
+  - no_list_fields_keeps_grid_classes
+  - header_and_row_share_columns
+  - list_columns_follow_field_count
+  - list_cell_finds_value_by_key
+  - hidden_post_cell_empty
+  - compact_list_line_joins_fields
+  - compact_list_line_hidden_without_values
+  - search_targets_include_searchable_fields
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/board-post-fields-form.test.ts
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/board-post-extra-fields-show.test.ts
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/board-list-extra-fields.test.ts
+
+validation:
+  note: |
+    레이아웃의 식을 실제 식 엔진으로 계산해 잰다. 입력 컴포넌트(MemberFieldInput)의 유형별 입력칸은 컴포넌트 테스트가,
+    값의 검증·열람 게이트·검색·정렬은 게시판 모듈의 board-post-fields.yaml 이 맡는다.

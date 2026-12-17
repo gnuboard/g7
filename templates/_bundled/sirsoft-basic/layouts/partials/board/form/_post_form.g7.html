@@ -94,8 +94,9 @@
         <p data-if="{{_local.errors?.password}}" class="mt-1 text-sm text-red-600 dark:text-red-400">{{_local.errors?.password?.[0] ?? _local.errors?.password}}</p>
       </div>
     </div>
-    <!-- 게시판이 켠 비회원 항목(이메일, 추가 항목) — 이름과 비밀번호 아래에 그린다. 값은 폼 상태(_local.form)의 guest_fields.{키} 에 담긴다. 항목이 없으면 묶음 자체를 그리지 않는다(화면이 종전과 같다) -->
-    <div data-each="boardGuestFieldGroup in {{(!!form_meta?.data &amp;&amp; !_global.currentUser?.uuid &amp;&amp; !route.id &amp;&amp; (form_meta?.data?.board?.guest_fields?.post ?? []).length > 0) ? [{ key: 'post', formKey: 'form', fields: form_meta.data.board.guest_fields.post, errors: (_local.errors &amp;&amp; typeof _local.errors === 'object') ? _local.errors : {}, disabled: !!_local.isSaving }] : []}}">
+    <!-- 게시판이 켠 비회원 항목(이메일, 추가 항목) — 이름과 비밀번호 아래에 그린다. 값은 폼 상태(_local.form)의 guest_fields.{키} 에 담긴다. 항목이 없으면 묶음 자체를 그리지 않는다(화면이 종전과 같다).
+      수정에서는 비밀번호로 본인임을 확인한 비회원에게만 저장값(guest_field_values)이 실려 오므로 그때만 그린다(회원과 게시판 관리자에게는 작성자 정보를 싣지 않는다). 저장값이 없는 칸에 항목의 기본값이 골라져 보이지 않게 수정에서는 기본값을 비운다. -->
+    <div data-each="boardGuestFieldGroup in {{(!!form_meta?.data &amp;&amp; !_global.currentUser?.uuid &amp;&amp; (!route.id || !!form_data?.data?.guest_field_values) &amp;&amp; (form_meta?.data?.board?.guest_fields?.post ?? []).length &gt; 0) ? [{ key: 'post', formKey: 'form', fields: form_meta.data.board.guest_fields.post.map(function(f) { return route.id ? Object.assign({}, f, { default: null }) : f; }), errors: (_local.errors &amp;&amp; typeof _local.errors === 'object') ? _local.errors : {}, disabled: !!_local.isSaving }] : []}}">
       <include src="partials/board/_guest_fields.g7.html"/>
     </div>
     <!-- 카테고리 선택 (카테고리가 있는 게시판만) -->
@@ -171,6 +172,10 @@
           </button>
         </div>
       </div>
+    </div>
+    <!-- 글 추가 항목 — 운영자가 이 게시판에 만든 항목을 본문 위에 그린다. 회원·비회원, 새 글·수정·답글이 모두 같다. 값은 폼 상태의 post_fields.{키} 에 담긴다. 항목이 없으면 묶음 자체를 그리지 않는다 -->
+    <div data-each="boardPostFieldGroup in {{(form_data !== undefined &amp;&amp; (form_meta?.data?.board?.post_fields ?? []).length &gt; 0) ? [{ fields: form_meta.data.board.post_fields.map(function(f) { return route.id ? Object.assign({}, f, { default: null }) : f; }), errors: (_local.errors &amp;&amp; typeof _local.errors === 'object') ? _local.errors : {}, disabled: !!_local.isSaving }] : []}}">
+      <include src="partials/board/_post_fields.g7.html"/>
     </div>
     <!-- 내용 에디터 래퍼 (에러 테두리용) — 비회원 비밀글은 비밀번호를 맞힌 뒤 다시 받은 폼 값(검증 토큰이 실려 옴)이 올 때까지 편집기를 띄우지 않는다. 편집기는 처음 세워질 때의 값만 들고 있어, 먼저 뜨면 빈 본문으로 세워지고 입력·저장 시 원문이 지워진다. form_meta 를 받기(실패 포함) 전에도 세우지 않는다.
       `form_data` 도 함께 기다린다 — 새 글의 본문 초기값(게시판 기본 양식)은 `form_data` 가 알려 주므로, `form_meta` 만 기다리면 둘의 도착 순서에 따라 빈 본문으로 세워져 기본 양식이 보이지 않는다(2026-12-03 실측: 같은 화면이 어떤 때는 양식이 깔리고 어떤 때는 비었다). -->
@@ -338,7 +343,7 @@
       </a>
       <button type="button" disabled="{{_local?.isSaving}}" class="flex items-center gap-2 px-4 py-2 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium hover:bg-gray-800 dark:hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed">
         <on type="click">
-          <!-- 저장. 아직 올라가지 않은 첨부를 먼저 올리라고 알린 뒤 글을 보낸다 — 둘을 잇는 것이 임시 키이고, 주소와 방식은 글 번호 유무로 갈린다. 비회원의 새 글이면 게시판이 켠 비회원 항목 값을 guest_fields 에 키별로 싣는다(그려진 항목만, 입력하지 않은 칸은 항목의 기본값, 빈 값은 뺀다) -->
+          <!-- 저장. 아직 올라가지 않은 첨부를 먼저 올리라고 알린 뒤 글을 보낸다 — 둘을 잇는 것이 임시 키이고, 주소와 방식은 글 번호 유무로 갈린다. 비회원이면 게시판이 켠 비회원 항목 값을 guest_fields 에 키별로 싣는다(그려진 항목만, 새 글에서 입력하지 않은 칸은 항목의 기본값이고 빈 값은 뺀다, 수정에서 비운 칸은 null 로 실어 서버가 값을 지우게 한다). 글 추가 항목은 누구에게나 post_fields 에 같은 방식으로 싣는다 -->
           <sequence>
             <set-state target="local" :isSaving="true" :errors="null"/>
             <emit-event event="upload:board_attachments"/>
@@ -346,7 +351,7 @@
             <!-- 업로드가 하나라도 실패하면 저장하지 않는다 — 실패한 파일 없이 저장된 줄 알게 된다. 실패 문구는 업로더가 파일마다 이미 알린다. -->
             <set-state if="{{(_local.uploadFailedCount ?? 0) > 0}}" target="local" :isSaving="false"/>
             <toast if="{{(_local.uploadFailedCount ?? 0) > 0}}" type="error" message="$t:attachment.upload_failed_save_stopped"/>
-            <api-call if="{{(_local.uploadFailedCount ?? 0) === 0}}" target="{{route.id ? '/api/modules/sirsoft-board/boards/' + route.slug + '/posts/' + route.id : '/api/modules/sirsoft-board/boards/' + route.slug + '/posts'}}" :auth_required="true" method="{{route.id ? 'PUT' : 'POST'}}" body="{{Object.assign({}, _local.form, { temp_key: _local?.tempKey }, form_meta?.data?.board?.use_file_description === true ? { attachment_descriptions: Object.fromEntries([].concat(_local._eventResult?.data ?? []).reduce((all, r) => all.concat(r?.allFiles ?? []), []).filter(f => f &amp;&amp; f.id &amp;&amp; f.description !== undefined).map(f => [String(f.id), f.description ?? null])) } : {}, (!_global.currentUser?.uuid &amp;&amp; !route.id &amp;&amp; (form_meta?.data?.board?.guest_fields?.post ?? []).length > 0) ? { guest_fields: Object.fromEntries(form_meta.data.board.guest_fields.post.map(function(f) { return [f.key, (_local.form?.guest_fields ?? {})[f.key] ?? f.default ?? null]; }).filter(function(entry) { return entry[1] !== null &amp;&amp; entry[1] !== ''; })) } : {})}}">
+            <api-call if="{{(_local.uploadFailedCount ?? 0) === 0}}" target="{{route.id ? '/api/modules/sirsoft-board/boards/' + route.slug + '/posts/' + route.id : '/api/modules/sirsoft-board/boards/' + route.slug + '/posts'}}" :auth_required="true" method="{{route.id ? 'PUT' : 'POST'}}" body="{{Object.assign({}, _local.form, { temp_key: _local?.tempKey }, form_meta?.data?.board?.use_file_description === true ? { attachment_descriptions: Object.fromEntries([].concat(_local._eventResult?.data ?? []).reduce((all, r) => all.concat(r?.allFiles ?? []), []).filter(f => f &amp;&amp; f.id &amp;&amp; f.description !== undefined).map(f => [String(f.id), f.description ?? null])) } : {}, (!_global.currentUser?.uuid &amp;&amp; (!route.id || !!form_data?.data?.guest_field_values) &amp;&amp; (form_meta?.data?.board?.guest_fields?.post ?? []).length &gt; 0) ? { guest_fields: Object.fromEntries(form_meta.data.board.guest_fields.post.map(function(f) { return [f.key, (_local.form?.guest_fields ?? {})[f.key] ?? (route.id ? null : (f.default ?? null))]; }).filter(function(entry) { return !!route.id || (entry[1] !== null &amp;&amp; entry[1] !== ''); })) } : { guest_fields: undefined }, { post_fields: (form_meta?.data?.board?.post_fields ?? []).length &gt; 0 ? Object.fromEntries(form_meta.data.board.post_fields.filter(function(f) { return f.renderer !== 'file'; }).map(function(f) { return [f.key, (_local.form?.post_fields ?? {})[f.key] ?? (route.id ? null : (f.default ?? null))]; })) : undefined, post_field_values: undefined, guest_field_values: undefined })}}">
               <success>
                 <set-state target="local" :isSaving="false" :hasChanges="false" :errors="null"/>
                 <toast type="success" message="{{route?.id ? '$t:board.post_updated' : '$t:board.post_created'}}"/>

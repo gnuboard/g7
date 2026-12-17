@@ -1,0 +1,16 @@
+feature: 사용자 확인 대화상자(ConfirmDialog) — 폼 안에서의 단추
+
+description: |
+  첨부 업로더는 글쓰기 폼 안에 삭제 확인 창을 그린다. 단추에 type 이 없으면 브라우저 기본값이 submit 이라, 파일 삭제를 확인하는
+  순간 폼이 제출돼 화면이 새로 열리고 저장하지 않은 글이 사라진다.
+
+# axis 의미:
+#   component — 이 매니페스트가 다루는 컴포넌트 하나(단위 시험이 그 컴포넌트를 직접 그린다).
+axes:
+  component: [confirm_dialog]
+
+effects:
+  - confirm_dialog_buttons_do_not_submit_enclosing_form  # 취소·확인·닫기 어느 단추도 바깥 폼을 제출하지 않는다
+
+test_files:
+  - templates/_bundled/sirsoft-basic/src/components/composite/__tests__/ConfirmDialog.test.tsx

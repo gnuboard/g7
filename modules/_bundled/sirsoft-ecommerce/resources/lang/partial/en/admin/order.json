@@ -105,6 +105,12 @@
         "intl_postal_code_placeholder": "Postal Code"
       },
       "extra_fields": {
+        "edit": "Edit",
+        "empty": "No values were entered.",
+        "save_success": "Order form fields have been updated.",
+        "zipcode": "Postal code",
+        "address": "Address",
+        "address_detail": "Address details",
         "title": "Additional Checkout Fields",
         "section_orderer": "Orderer",
         "section_shipping": "Shipping"

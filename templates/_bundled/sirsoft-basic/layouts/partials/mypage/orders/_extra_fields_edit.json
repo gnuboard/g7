@@ -1,0 +1,262 @@
+{
+    "comment": "주문서 추가 항목 수정 — 회원 주문 상세와 비회원 주문 상세가 함께 쓴다. 서버가 고칠 수 있다고 알려 준 주문(배송 전이고 추가 항목이 있음)에만 보인다.\n     입력칸은 주문서의 추가 항목 조각을 그대로 부른다. 그 조각이 `_local.checkoutForm`(값)·`_local.errors`(오류)·`_local.isSubmittingOrder`(잠금)를 읽으므로 같은 이름으로 세운다.\n     비운 칸은 null 로 보내 값을 지운다. 보내지 않으면 서버가 저장값을 그대로 두기 때문이다. 비회원 요청의 주문 조회 토큰은 공용 화면의 전역 헤더가 `guest/orders/*` 에 붙인다.",
+    "meta": {
+        "is_partial": true,
+        "description": "주문서 추가 항목 수정"
+    },
+    "id": "order_extra_fields_edit",
+    "type": "basic",
+    "name": "Div",
+    "if": "{{order.data?.extra_fields_form?.editable === true}}",
+    "responsive": {
+        "portable": {
+            "props": {
+                "className": "bg-white dark:bg-gray-800 rounded-lg p-4"
+            }
+        }
+    },
+    "props": {
+        "className": "bg-white dark:bg-gray-800 rounded-lg p-6"
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "flex flex-wrap items-center justify-between gap-2"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "min-w-0"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "H3",
+                            "responsive": {
+                                "portable": {
+                                    "props": {
+                                        "className": "text-base font-semibold text-gray-900 dark:text-white"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "text-lg font-semibold text-gray-900 dark:text-white"
+                            },
+                            "text": "$t:mypage.order_detail.extra_fields_edit_title"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "mt-1 text-sm text-muted break-words"
+                            },
+                            "text": "$t:mypage.order_detail.extra_fields_edit_desc"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Button",
+                    "if": "{{!_local.editingOrderExtraFields}}",
+                    "actions": [
+                        {
+                            "comment": "저장된 값으로 칸을 채워 연다. 앞서 고치다 만 값을 먼저 비운다(깊은 병합은 빈 객체로 앞 값을 지우지 못한다).",
+                            "type": "click",
+                            "handler": "sequence",
+                            "actions": [
+                                {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "checkoutForm": null
+                                    }
+                                },
+                                {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "checkoutForm": "{{({ extra_fields: order.data?.extra_fields_form?.values ?? {} })}}",
+                                        "errors": null,
+                                        "isSubmittingOrder": false,
+                                        "editingOrderExtraFields": true
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    "props": {
+                        "type": "button",
+                        "data-testid": "order-extra-fields-edit",
+                        "className": "inline-flex items-center gap-1.5 px-3 py-1.5 text-sm text-gray-600 dark:text-gray-300 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "pen",
+                                "size": "sm"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:mypage.order_detail.extra_fields_edit"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "order_extra_fields_form",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{_local.editingOrderExtraFields === true}}",
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "iteration": {
+                        "source": "{{[{ key: 'edit', label: $t('mypage.order_detail.extra_fields_edit_title'), fields: (order.data?.extra_fields_form?.fields ?? []).map(function(f) { return Object.assign({}, f, { default: null }); }) }]}}",
+                        "item_var": "checkoutFieldGroup"
+                    },
+                    "children": [
+                        {
+                            "partial": "partials/shop/_checkout_extra_fields.json"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "mt-4 flex justify-end gap-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "type": "click",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "editingOrderExtraFields": false,
+                                        "checkoutForm": null,
+                                        "errors": null
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "data-testid": "order-extra-fields-cancel",
+                                "className": "flex btn btn-secondary",
+                                "disabled": "{{_local.isSubmittingOrder === true}}"
+                            },
+                            "text": "$t:common.cancel"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "type": "click",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "isSubmittingOrder": true,
+                                                "errors": null
+                                            }
+                                        },
+                                        {
+                                            "handler": "apiCall",
+                                            "target": "{{_local.isGuest === true ? '/api/modules/sirsoft-ecommerce/guest/orders/' + (route.order_number ?? '') + '/extra-fields' : '/api/modules/sirsoft-ecommerce/user/orders/' + (order.data?.id ?? '') + '/extra-fields'}}",
+                                            "auth_mode": "optional",
+                                            "params": {
+                                                "method": "PUT",
+                                                "body": "{{({ extra_fields: Object.fromEntries((order.data?.extra_fields_form?.fields ?? []).map(function(f) { return [f.key, (_local.checkoutForm?.extra_fields ?? {})[f.key] ?? null]; })) })}}"
+                                            },
+                                            "onSuccess": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "isSubmittingOrder": false,
+                                                        "editingOrderExtraFields": false,
+                                                        "checkoutForm": null,
+                                                        "errors": null
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "toast",
+                                                    "params": {
+                                                        "type": "success",
+                                                        "message": "$t:mypage.order_detail.extra_fields_edit_success"
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "refetchDataSource",
+                                                    "params": {
+                                                        "dataSourceId": "order"
+                                                    }
+                                                }
+                                            ],
+                                            "onError": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "isSubmittingOrder": false,
+                                                        "errors": "{{error.errors ?? null}}"
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "toast",
+                                                    "params": {
+                                                        "type": "error",
+                                                        "message": "{{error.message ?? '$t:mypage.order_detail.extra_fields_edit_failed'}}"
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "data-testid": "order-extra-fields-save",
+                                "className": "flex btn btn-primary gap-2",
+                                "disabled": "{{_local.isSubmittingOrder === true}}"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "if": "{{_local.isSubmittingOrder === true}}",
+                                    "props": {
+                                        "name": "spinner",
+                                        "spin": true,
+                                        "size": "sm"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:common.save"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

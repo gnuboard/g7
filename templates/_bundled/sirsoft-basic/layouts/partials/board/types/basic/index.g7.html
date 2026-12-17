@@ -44,15 +44,9 @@
       <!-- 검색 줄 (오른쪽 정렬) — 검색 대상 셀렉트 + 검색 바. 셀렉트는 담아만 두고(_local.boardSearchField) 제출 시 URL 의 search_field 로 옮긴다. URL 에 값이 있으면 그것이 초기값이라 뒤로가기·링크 공유에서 고른 대상이 그대로 살아난다 -->
       <div class="w-full flex gap-2">
         <responsive on="640-" class="w-auto ml-auto flex gap-2"/>
-        <select data-ref="board_search_field_select" aria-label="$t:common.search_field" value="{{_local.boardSearchField ?? query.search_field ?? 'title_content'}}" class="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
-          <options>
-            <option value="title_content">$t:board.search_fields.title_content</option>
-            <option value="title">$t:board.search_fields.title</option>
-            <option value="content">$t:board.search_fields.content</option>
-            <option value="author">$t:board.search_fields.author</option>
-          </options>
+        <select data-ref="board_search_field_select" aria-label="$t:common.search_field" value="{{_local.boardSearchField ?? query.search_field ?? 'title_content'}}" class="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white" options="{{[{ value: 'title_content', label: $t('board.search_fields.title_content') }, { value: 'title', label: $t('board.search_fields.title') }, { value: 'content', label: $t('board.search_fields.content') }, { value: 'author', label: $t('board.search_fields.author') }].concat((posts?.data?.board?.settings?.post_field_search ?? []).map(function(f) { return { value: 'field:' + f.key, label: f.label }; }))}}">
           <on type="change">
-            <!-- 검색 대상만 담아 둔다 — 조회는 검색창 제출 때 일어난다 -->
+            <!-- 검색 대상만 담아 둔다 — 조회는 검색창 제출 때 일어난다. 고정 대상 뒤에는 운영자가 「검색 대상」을 켠 글 추가 항목이 이름으로 붙는다(값은 field:{항목 키}) -->
             <set-state target="local" boardSearchField="{{$event.target.value}}"/>
           </on>
         </select>
@@ -71,11 +65,15 @@
     <!-- 테이블형 게시글 목록 -->
     <div>
       <div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-x-auto">
-        <!-- 테이블 헤더 (데스크톱) -->
+        <!-- 테이블 헤더 (데스크톱). 「목록 표시」를 켠 글 추가 항목이 있으면 제목과 작성자 사이에 항목마다 한 열을 넣고 칸 폭을 인라인으로 준다 — 항목이 없는 게시판은 아래 클래스의 폭 그대로다 -->
         <div class="hidden {{posts?.data?.board?.settings?.show_view_count !== false ? 'grid-cols-[60px_minmax(300px,1fr)_160px_100px_70px]' : 'grid-cols-[60px_minmax(300px,1fr)_160px_100px]'}} gap-4 px-4 py-3 bg-gray-100 dark:bg-gray-700 border-b-2 border-gray-200 dark:border-gray-600 font-medium text-sm text-gray-700 dark:text-gray-300">
           <responsive on="desktop" class="grid {{posts?.data?.board?.settings?.show_view_count !== false ? 'grid-cols-[60px_minmax(300px,1fr)_160px_100px_70px]' : 'grid-cols-[60px_minmax(300px,1fr)_160px_100px]'}} gap-4 px-4 py-3 bg-gray-100 dark:bg-gray-700 border-b-2 border-gray-200 dark:border-gray-600 font-medium text-sm text-gray-700 dark:text-gray-300"/>
+          <prop name="style">
+            <field name="gridTemplateColumns" value="{{(posts?.data?.board?.settings?.post_field_list ?? []).length &gt; 0 ? '60px minmax(240px, 1fr) repeat(' + posts.data.board.settings.post_field_list.length + ', minmax(80px, 140px)) 160px 100px' + (posts?.data?.board?.settings?.show_view_count !== false ? ' 70px' : '') : undefined}}"/>
+          </prop>
           <span class="text-center">$t:board.no</span>
           <span>$t:board.title</span>
+          <span data-ref="board_list_field_head_{{listField.key}}" data-each="listField in {{posts?.data?.board?.settings?.post_field_list ?? []}}" title="{{listField.label}}" class="min-w-0 truncate">{{listField.label}}</span>
           <span>$t:board.author</span>
           <span class="text-center">$t:board.created_at</span>
           <span data-if="{{posts?.data?.board?.settings?.show_view_count !== false}}" class="text-center">$t:board.views</span>
@@ -95,6 +93,9 @@
             <!-- 데스크톱: 테이블 행 -->
             <div class="hidden {{posts?.data?.board?.settings?.show_view_count !== false ? 'grid-cols-[60px_minmax(300px,1fr)_160px_100px_70px]' : 'grid-cols-[60px_minmax(300px,1fr)_160px_100px]'}} gap-4 px-4 py-3 items-center">
               <responsive on="desktop" class="grid {{posts?.data?.board?.settings?.show_view_count !== false ? 'grid-cols-[60px_minmax(300px,1fr)_160px_100px_70px]' : 'grid-cols-[60px_minmax(300px,1fr)_160px_100px]'}} gap-4 px-4 py-3 items-center"/>
+              <prop name="style">
+                <field name="gridTemplateColumns" value="{{(posts?.data?.board?.settings?.post_field_list ?? []).length &gt; 0 ? '60px minmax(240px, 1fr) repeat(' + posts.data.board.settings.post_field_list.length + ', minmax(80px, 140px)) 160px 100px' + (posts?.data?.board?.settings?.show_view_count !== false ? ' 70px' : '') : undefined}}"/>
+              </prop>
               <!-- 순번 -->
               <div class="flex justify-center">
                 <!-- 공지사항 순번 -->
@@ -130,6 +131,8 @@
                 <span data-if="{{post?.deleted_at}}" class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300 flex-shrink-0">$t:board.post.deleted_badge</span>
                 <span data-if="{{post?.is_new}}" class="px-1.5 py-0.5 text-xs bg-red-600 dark:bg-red-600 text-white rounded flex-shrink-0">N</span>
               </div>
+              <!-- 글 추가 항목 — 헤더와 같은 순서로 이 글의 값을 키로 찾아 그린다. 값이 없거나 볼 수 없는 글은 빈 칸이다 -->
+              <span data-ref="board_list_field_{{post.id}}_{{listField.key}}" data-each="listField in {{posts?.data?.board?.settings?.post_field_list ?? []}}" title="{{(post?.extra_fields ?? []).find(function(f) { return f.key === listField.key; })?.display_value ?? ''}}" class="min-w-0 truncate text-sm text-gray-600 dark:text-gray-400">{{(post?.extra_fields ?? []).find(function(f) { return f.key === listField.key; })?.display_value ?? ''}}</span>
               <!-- 작성자 -->
               <div class="flex items-center gap-2">
                 <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{post?.author}}" size="xs" class="{{(post?.status === 'blinded' || post?.deleted_at) ? 'opacity-40' : ''}}"/>
@@ -181,6 +184,8 @@
                   </div>
                 </div>
               </div>
+              <!-- 글 추가 항목 — 「목록 표시」를 켠 항목의 값을 한 줄로 잇는다. 본문을 볼 수 없는 글은 서버가 값을 싣지 않는다 -->
+              <p data-ref="board_row_fields_{{post.id}}" data-if="{{(post?.extra_fields ?? []).length &gt; 0}}" title="{{(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}" class="text-xs text-muted truncate">{{(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}</p>
               <!-- 하단: 작성자, 작성일, 조회수 -->
               <div class="flex items-center justify-between text-xs {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-600 dark:text-gray-400' : 'text-gray-600 dark:text-gray-400'}}">
                 <div class="flex items-center gap-2">

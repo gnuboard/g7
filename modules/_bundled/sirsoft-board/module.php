@@ -15,15 +15,16 @@ use Modules\Sirsoft\Board\Database\Seeders\BoardReactionTypeSeeder;
 use Modules\Sirsoft\Board\Database\Seeders\BoardTypeSeeder;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
 use Modules\Sirsoft\Board\Fields\GuestAuthorFields;
+use Modules\Sirsoft\Board\Fields\PostFields;
 use Modules\Sirsoft\Board\Fields\UserNotificationFieldHandler;
 use Modules\Sirsoft\Board\Http\Middleware\EnsureBoardExists;
 use Modules\Sirsoft\Board\Listeners\ActivityLogDescriptionResolver;
 use Modules\Sirsoft\Board\Listeners\BoardActivityLogListener;
 use Modules\Sirsoft\Board\Listeners\BoardCommentsCountSyncListener;
+use Modules\Sirsoft\Board\Listeners\BoardFeedHeadLinkListener;
+use Modules\Sirsoft\Board\Listeners\BoardNewSyncListener;
 use Modules\Sirsoft\Board\Listeners\BoardNotificationChannelListener;
 use Modules\Sirsoft\Board\Listeners\BoardNotificationDataListener;
-use Modules\Sirsoft\Board\Listeners\BoardNewSyncListener;
-use Modules\Sirsoft\Board\Listeners\BoardFeedHeadLinkListener;
 use Modules\Sirsoft\Board\Listeners\BoardPostsCountSyncListener;
 use Modules\Sirsoft\Board\Listeners\BoardScopeLedgerListener;
 use Modules\Sirsoft\Board\Listeners\Ckeditor5ReferenceSourcesListener;
@@ -33,6 +34,7 @@ use Modules\Sirsoft\Board\Listeners\ExemptRequiredFieldsRoutesListener;
 use Modules\Sirsoft\Board\Listeners\GuestAuthorFieldDefinitionListener;
 use Modules\Sirsoft\Board\Listeners\PostAttachmentCountSyncListener;
 use Modules\Sirsoft\Board\Listeners\PostCountSyncListener;
+use Modules\Sirsoft\Board\Listeners\PostFieldSetListener;
 use Modules\Sirsoft\Board\Listeners\PostReplySyncListener;
 use Modules\Sirsoft\Board\Listeners\PrivacyRetentionHandlerListener;
 use Modules\Sirsoft\Board\Listeners\ProvideNecessaryStorageKeysListener;
@@ -76,6 +78,12 @@ class Module extends AbstractModule
         // 대상이 아니므로(정리 대상은 source_identifier 가 NULL 인 행뿐) 여기서 지우지
         // 않으면 모듈을 지운 뒤에도 파일과 attachments 행이 남는다.
         app(AttachmentService::class)->deleteBySourceIdentifier('sirsoft-board');
+
+        // 「데이터도 삭제」 제거에서는 이 시점에 게시판 표가 이미 없다. 글 추가 항목 집합은 게시판 ID 로 이름이 붙으므로, 정의를
+        // 남기면 다시 설치한 뒤 같은 ID 를 받은 새 게시판이 옛 게시판의 항목을 물려받는다
+        if (! Schema::hasTable('boards') && Schema::hasTable('field_definitions')) {
+            app(PostFields::class)->deleteAllDefinitions();
+        }
 
         return parent::uninstall();
     }
@@ -817,6 +825,8 @@ class Module extends AbstractModule
             ThumbnailServingListener::class,
             // 비회원 작성자 항목에 게시판별 사용, 필수 설정을 입힌다
             GuestAuthorFieldDefinitionListener::class,
+            // 게시판마다 글 추가 항목 집합을 등록하고 항목 관리 요청에 게시판의 상한을 더한다
+            PostFieldSetListener::class,
             // 추가 정보를 입력하지 않은 회원에게도 비밀번호 확인 라우트를 열어 둔다
             ExemptRequiredFieldsRoutesListener::class,
             // 회원 삭제 직전 게시판 알림 설정·반응·스크랩을 명시적으로 지우고 집계를 다시 맞춘다

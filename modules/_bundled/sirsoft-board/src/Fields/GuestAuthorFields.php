@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 
@@ -116,11 +117,12 @@ class GuestAuthorFields
      *
      * @param  Board  $board  게시판
      * @param  string  $surface  표면
+     * @param  Model|null  $owner  고치는 글·댓글 (새로 쓰면 null — 있으면 저장된 값과 견준다)
      * @return array<string, array<int, mixed>> 요청 속성 경로 => 규칙
      */
-    public function rules(Board $board, string $surface): array
+    public function rules(Board $board, string $surface, ?Model $owner = null): array
     {
-        $rules = $this->ruleFactory->rules(self::SET, $this->context($board, $surface));
+        $rules = $this->ruleFactory->rules(self::SET, $this->context($board, $surface, $owner));
         if ($rules === []) {
             return [];
         }
@@ -196,6 +198,29 @@ class GuestAuthorFields
     }
 
     /**
+     * 수정 폼이 비회원 칸에 채울 저장값을 반환합니다.
+     *
+     * 작성자 개인정보라 비밀번호로 본인임을 확인한 요청에만 싣는다(확인은 부르는 쪽이 한다).
+     *
+     * @param  Model  $owner  비회원 글 또는 댓글
+     * @param  Board  $board  게시판
+     * @param  string  $surface  표면
+     * @return array<string, mixed> 항목 키 => 원값 (회원 글이거나 값이 없으면 빈 배열)
+     */
+    public function formValues(Model $owner, Board $board, string $surface): array
+    {
+        if ($owner->getAttribute('user_id') !== null) {
+            return [];
+        }
+
+        $definitions = $this->registry->forSurface(self::SET, $this->context($board, $surface, $owner));
+
+        return $definitions->isEmpty()
+            ? []
+            : array_filter($this->valueService->read($owner, self::SET, $definitions), fn ($value) => $value !== null);
+    }
+
+    /**
      * 글 또는 댓글에 저장된 비회원 항목 값을 보기용으로 반환합니다 (관리자 화면).
      *
      * @param  Collection<int, Model>  $owners  글 또는 댓글 목록 (같은 종류)
@@ -239,14 +264,32 @@ class GuestAuthorFields
     }
 
     /**
-     * 글 또는 댓글 한 건의 비회원 항목 값을 파기합니다 (보유기간 처리, 영구 삭제).
+     * 글 또는 댓글 한 건의 비회원 항목 값을 파기합니다 (보유기간 처리).
+     *
+     * 이 집합의 항목 값만 지운다. 같은 글에는 글 추가 항목 값(`PostFields`)도 붙어 있는데, 그것은 글 내용이라 작성자 정보를
+     * 익명화할 때 남아야 한다.
      *
      * @param  Model  $owner  글 또는 댓글
      * @return int 지운 값 행 수
      */
     public function purge(Model $owner): int
     {
-        return $this->valueService->purgeOwner($owner, self::SET);
+        $ownerType = $this->valueService->ownerTypeOf($owner);
+        $removed = 0;
+
+        // 정의를 꺼 둔 항목에도 예전에 받은 값이 남아 있을 수 있어 사용 여부를 가리지 않고 지운다
+        foreach ($this->registry->forSet(self::SET) as $definition) {
+            if ($definition->storage === FieldDefinition::STORAGE_HANDLER) {
+                try {
+                    $this->valueService->handlerFor($definition)?->purge($owner, $definition);
+                } catch (\Throwable $e) {
+                    Log::warning('비회원 작성자 항목 값 파기: 핸들러 실패', ['field' => $definition->key, 'error' => $e->getMessage()]);
+                }
+            }
+            $removed += $this->valueRepository->deleteOne((int) $definition->id, $ownerType, (int) $owner->getKey());
+        }
+
+        return $removed;
     }
 
     /**

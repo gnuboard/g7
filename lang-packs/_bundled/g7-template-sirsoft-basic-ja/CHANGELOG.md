@@ -4,6 +4,13 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.4.1] - 2026-12-16
+
+### Added
+
+- 게시판별 글 추가 항목 묶음의 이름(`board.post_fields.group_label`) 일본어 번역을 추가했습니다.
+- 주문 상세의 「주문서 추가 정보」 수정 문구(`mypage.order_detail.extra_fields_edit*`)의 일본어 번역을 추가했습니다.
+
 ## [1.4.0] - 2026-12-11
 
 ### Added

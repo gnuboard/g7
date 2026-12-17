@@ -16,6 +16,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { DataBindingEngine } from '@core/template-engine/DataBindingEngine';
 import { asArray, flattenNodes, findById } from '@core/template-engine/__tests__/utils/layoutShapeUtils';
 
 const boardIndex = require('../../layouts/board/index.json');
@@ -32,7 +33,18 @@ const EXPECTED_FIELDS = ['title_content', 'title', 'content', 'author'];
 
 /** 검색 대상 셀렉트를 조각에서 집는다. */
 function searchSelect(layout: any): any {
-    return flattenNodes(layout).find((n: any) => asArray(n?.props?.options).some((o: any) => o.value === 'title_content'));
+    return flattenNodes(layout).find((n: any) => n?.id === 'board_search_field_select');
+}
+
+/** 셀렉트의 선택지 — 식이면 글 추가 항목이 없는 게시판의 응답으로 계산한다. */
+function searchOptions(select: any): any[] {
+    const options = select.props.options;
+    if (typeof options !== 'string') return asArray(options);
+
+    return new DataBindingEngine().evaluateExpression(options.slice(2, -2), {
+        posts: { data: { board: { settings: {} } } },
+        $t: (key: string) => key,
+    });
 }
 
 /** 검색 제출이 부르는 navigate 액션을 집는다. */
@@ -68,7 +80,7 @@ describe('게시판 목록 검색 구분', () => {
             const select = searchSelect(layout);
 
             expect(select).toBeTruthy();
-            expect(asArray(select.props.options).map((o: any) => o.value)).toEqual(EXPECTED_FIELDS);
+            expect(searchOptions(select).map((o: any) => o.value)).toEqual(EXPECTED_FIELDS);
         });
 
         // @scenario surface=board_list, board_type=card

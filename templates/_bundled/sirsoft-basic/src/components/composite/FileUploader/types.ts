@@ -167,6 +167,12 @@ export interface FileUploaderProps {
     reorder?: string | null;
   };
   /**
+   * 기존 첨부를 지우는 요청에 함께 보낼 헤더. 값이 빈 헤더는 보내지 않는다.
+   *
+   * 비회원 글 수정처럼 본인 확인 토큰을 실어야 지울 수 있는 화면이 쓴다 — 토큰을 주소에 실으면 접근 기록에 남는다.
+   */
+  deleteHeaders?: Record<string, string>;
+  /**
    * 항목마다 한 줄 설명 칸을 둔다 (기본 false — 꺼져 있으면 칸이 없고 콜백·업로드 결과 모양도 종전 그대로).
    *
    * 켜지면 대기 파일은 `PendingFile.description`, 기존 첨부는 `Attachment.description` 에 입력값을 둔다.

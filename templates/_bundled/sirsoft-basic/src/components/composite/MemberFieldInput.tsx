@@ -22,7 +22,7 @@
  * 주소, 파일, 확장 유형은 이 컴포넌트가 그리지 않는다(레이아웃 조각이 `field.renderer` 로 갈라 그린다).
  */
 
-import React, { useCallback, useId } from 'react';
+import React, { useCallback, useId, useRef } from 'react';
 import { Div } from '../basic/Div';
 import { Input } from '../basic/Input';
 import { Textarea } from '../basic/Textarea';
@@ -135,6 +135,12 @@ function readGlobalTimezones(): Array<string | MemberFieldOption> {
   return Array.isArray(list) ? list : [];
 }
 
+/** 「기타」에 직접 적는 글의 최대 길이 — 서버의 판정과 같다 */
+const MEMBER_FIELD_OTHER_MAX = 100;
+
+/** 운영자가 최대 길이를 정하지 않았을 때 서버가 받는 길이 — 다 적은 뒤에 거절되지 않게 입력칸에서 멈춘다 */
+const DEFAULT_MAX_LENGTHS: Record<string, number> = { text: 255, textarea: 5000, phone: 20, email: 255, url: 255 };
+
 /**
  * 날짜 제한 값(날짜 글자 또는 `today`·`after_today`)을 입력칸의 min/max 로 바꾼다.
  *
@@ -168,6 +174,25 @@ export function resolveDateBound(bound: unknown, side: 'min' | 'max', withTime =
 }
 
 /**
+ * 지금 값이 이미 벗어난 날짜 제한은 입력칸에 걸지 않는다.
+ *
+ * 「오늘부터」로 받은 날짜는 시간이 지나면 범위를 벗어난다. 그 칸에 제한을 걸면 브라우저가 폼 전송을 막아 다른 칸만 고친
+ * 수정도 저장되지 않는다. 새로 고른 값의 판정은 서버가 한다.
+ *
+ * @param value 입력칸의 지금 값
+ * @param bound 입력칸에 줄 제한
+ * @param side 가장 이른 날(min)인지 가장 늦은 날(max)인지
+ * @returns 입력칸에 줄 값 (이미 벗어났으면 undefined)
+ */
+function boundUnlessPassed(value: unknown, bound: string | undefined, side: 'min' | 'max'): string | undefined {
+  if (bound === undefined || typeof value !== 'string' || value === '') {
+    return bound;
+  }
+
+  return (side === 'min' ? value < bound : value > bound) ? undefined : bound;
+}
+
+/**
  * 회원 항목 입력칸
  *
  * @example
@@ -178,7 +203,7 @@ export function resolveDateBound(bound: unknown, side: 'min' | 'max', withTime =
 const MemberFieldInput: React.FC<MemberFieldInputProps> = ({
   field,
   name,
-  value,
+  value: boundValue,
   onChange,
   onBlur,
   error,
@@ -205,8 +230,14 @@ const MemberFieldInput: React.FC<MemberFieldInputProps> = ({
   const inputClass = `${baseInputClass}${hasError ? ` ${errorClassName ?? DEFAULT_ERROR_CLASS}` : ''}`;
   const label = field?.label ?? field?.key ?? '';
 
+  // 폼 자동 연결은 아직 값이 없는 칸에도 빈 글자('')를 넘긴다. 손대기 전의 빈 글자는 「값 없음」으로 보아 처음 값을 보인다 —
+  // 그대로 두면 꺼져 보이는 칸이 전송할 때는 처음 값(켬)으로 나간다. 사용자가 직접 비운 값은 비운 그대로 둔다.
+  const touched = useRef(false);
+  const value = boundValue === '' && !touched.current ? undefined : boundValue;
+
   const emit = useCallback(
     (next: unknown) => {
+      touched.current = true;
       if (!onChange) {
         return;
       }
@@ -297,7 +328,7 @@ const MemberFieldInput: React.FC<MemberFieldInputProps> = ({
             className={`${inputClass} mt-2`}
             value={value?.other ?? ''}
             disabled={locked}
-            maxLength={255}
+            maxLength={MEMBER_FIELD_OTHER_MAX}
             aria-label={t('member.fields.other_input', { label })}
             placeholder={t('member.fields.other_placeholder')}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => emit({ value: MEMBER_FIELD_OTHER, other: e.target.value })}
@@ -337,7 +368,7 @@ const MemberFieldInput: React.FC<MemberFieldInputProps> = ({
             className={`${inputClass} mt-2`}
             value={value?.other ?? ''}
             disabled={locked}
-            maxLength={255}
+            maxLength={MEMBER_FIELD_OTHER_MAX}
             aria-label={t('member.fields.other_input', { label })}
             placeholder={t('member.fields.other_placeholder')}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => emit({ value: MEMBER_FIELD_OTHER, other: e.target.value })}
@@ -416,7 +447,7 @@ const MemberFieldInput: React.FC<MemberFieldInputProps> = ({
           className={`${inputClass} min-w-0`}
           value={range.start ?? ''}
           disabled={locked}
-          min={min}
+          min={boundUnlessPassed(range.start, min, 'min')}
           max={range.end || max}
           aria-label={t('member.fields.range_start', { label })}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => emit({ start: e.target.value, end: range.end ?? '' })}
@@ -428,7 +459,7 @@ const MemberFieldInput: React.FC<MemberFieldInputProps> = ({
           value={range.end ?? ''}
           disabled={locked}
           min={range.start || min}
-          max={max}
+          max={boundUnlessPassed(range.end, max, 'max')}
           aria-label={t('member.fields.range_end', { label })}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => emit({ start: range.start ?? '', end: e.target.value })}
         />
@@ -445,7 +476,7 @@ const MemberFieldInput: React.FC<MemberFieldInputProps> = ({
         rows={Number(constraints.rows) > 0 ? Number(constraints.rows) : 4}
         value={value ?? ''}
         placeholder={field.placeholder ?? undefined}
-        maxLength={constraints.max_length ?? undefined}
+        maxLength={constraints.max_length ?? DEFAULT_MAX_LENGTHS.textarea}
         disabled={disabled}
         readOnly={field.readonly === true}
         required={field.required === true}
@@ -466,9 +497,9 @@ const MemberFieldInput: React.FC<MemberFieldInputProps> = ({
       className={field.type === 'number' && constraints.unit ? `${inputClass} min-w-0` : inputClass}
       value={value ?? ''}
       placeholder={field.placeholder ?? undefined}
-      maxLength={isDate || field.type === 'number' ? undefined : constraints.max_length ?? undefined}
-      min={isDate ? resolveDateBound(constraints.min, 'min', field.type === 'datetime') : field.type === 'number' ? constraints.min ?? undefined : undefined}
-      max={isDate ? resolveDateBound(constraints.max, 'max', field.type === 'datetime') : field.type === 'number' ? constraints.max ?? undefined : undefined}
+      maxLength={isDate || field.type === 'number' ? undefined : constraints.max_length ?? DEFAULT_MAX_LENGTHS[field.type]}
+      min={isDate ? boundUnlessPassed(value, resolveDateBound(constraints.min, 'min', field.type === 'datetime'), 'min') : field.type === 'number' ? constraints.min ?? undefined : undefined}
+      max={isDate ? boundUnlessPassed(value, resolveDateBound(constraints.max, 'max', field.type === 'datetime'), 'max') : field.type === 'number' ? constraints.max ?? undefined : undefined}
       step={field.type === 'number' ? (decimals > 0 ? String(1 / 10 ** decimals) : '1') : undefined}
       inputMode={field.type === 'number' ? (decimals > 0 ? 'decimal' : 'numeric') : undefined}
       disabled={disabled}

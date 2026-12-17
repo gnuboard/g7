@@ -1,0 +1,43 @@
+feature: 글 추가 항목의 파일과 이미지
+
+description: |
+  글 추가 항목에 파일과 이미지 유형을 둘 수 있다. 파일은 게시판 첨부 업로드로 먼저 올라가고(field_key 로 항목을 알린다) 글을
+  저장할 때 이어진다.
+
+  - 올리는 권한은 그 게시판의 첨부 업로드 권한이다. 권한이 없는 사람에게는 칸이 보이지 않고 필수로도 요구하지 않는다.
+  - 받는 범위는 본문을 볼 수 있는 사람이다. 비밀글의 미리보기는 서명 주소로만 열린다.
+  - 확장자, 개수, 크기는 항목의 제한을 따르고 게시판 첨부 개수에는 들지 않는다.
+  - 비회원은 비밀번호를 확인한 뒤에만 자기 글의 항목 파일을 지운다. 일반 첨부는 지우지 못한다.
+  - 항목을 지우거나 글을 영구히 지우면 파일도 파기된다. 삭제된 글의 파일도 세고 함께 지운다.
+
+# 축은 하나(case)로 편다 — 작성자가 판정을 바꾸는 곳만 나눈다.
+axes:
+  case:
+    - member_write   # 회원이 올리고 저장
+    - guest_write    # 비회원이 올리고 저장, 남의 임시 키
+    - no_permission  # 첨부 권한이 없는 방문자
+    - limits         # 확장자·개수·크기, 목록·검색·정렬 제외
+    - member_edit    # 회원의 수정
+    - guest_edit     # 비회원의 수정
+    - secret         # 비밀글
+    - deleted_post   # 삭제된 글
+    - purge          # 항목 삭제와 글 영구 삭제
+
+effects:
+  - field_files_linked_to_post
+  - field_files_kept_out_of_attachments
+  - field_files_follow_attachment_permission
+  - field_file_limits_enforced
+  - field_files_replaced_on_edit
+  - field_files_follow_body_gate
+  - field_files_purged
+  - field_files_not_listed_or_sorted
+  - guest_replaces_field_file_after_password
+  - guest_delete_needs_verification
+  - guest_attachment_rule_unchanged
+  - deleted_post_files_shown_to_manager
+  - deleted_posts_counted_before_purge
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/User/PostFieldFileTest.php
+  - templates/_bundled/sirsoft-basic/src/components/composite/__tests__/FileUploaderDeleteHeaders.test.tsx

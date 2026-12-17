@@ -370,6 +370,9 @@ class AttachmentRepository implements AttachmentRepositoryInterface
 
         if ($collection !== null) {
             $query->where('collection', $collection);
+        } else {
+            // 글 추가 항목의 파일은 항목별로 따로 잇는다 (getPostFieldTemps)
+            $query->where('collection', '!=', Attachment::COLLECTION_POST_FIELD);
         }
 
         return $query->get();
@@ -393,6 +396,7 @@ class AttachmentRepository implements AttachmentRepositoryInterface
         return Attachment::query()
             ->where(fn ($scope) => $this->whereBoardTemp($scope, $slug))
             ->where('temp_key', $tempKey)
+            ->where('collection', '!=', Attachment::COLLECTION_POST_FIELD)
             ->update([
                 'board_id' => $board?->id ?? 0,
                 'post_id' => $postId,
@@ -425,6 +429,7 @@ class AttachmentRepository implements AttachmentRepositoryInterface
         return Attachment::query()
             ->where(fn ($scope) => $this->whereBoardTemp($scope, $slug))
             ->whereIn('id', $ids)
+            ->where('collection', '!=', Attachment::COLLECTION_POST_FIELD)
             ->update([
                 'board_id' => $board?->id ?? 0,
                 'post_id' => $postId,
@@ -1007,5 +1012,78 @@ class AttachmentRepository implements AttachmentRepositoryInterface
             ->where('collection', Attachment::COLLECTION_CONTENT_MEDIA)
             ->orderBy('id')
             ->get();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function getPostFieldFiles(array $postIds, array $fieldKeys, bool $withPostDeleted = false): Collection
+    {
+        if ($postIds === [] || $fieldKeys === []) {
+            return new Collection;
+        }
+
+        return Attachment::query()
+            ->when($withPostDeleted, fn ($query) => $this->includePostDeleted($query))
+            ->whereIn('post_id', $postIds)
+            ->where('collection', Attachment::COLLECTION_POST_FIELD)
+            ->whereIn('field_key', $fieldKeys)
+            ->orderBy('order')
+            ->orderBy('id')
+            ->get();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function getPostFieldTemps(string $slug, string $tempKey, string $fieldKey): Collection
+    {
+        return Attachment::query()
+            ->where(fn ($scope) => $this->whereBoardTemp($scope, $slug))
+            ->where('temp_key', $tempKey)
+            ->where('collection', Attachment::COLLECTION_POST_FIELD)
+            ->where('field_key', $fieldKey)
+            ->orderBy('order')
+            ->orderBy('id')
+            ->get();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function countPostsWithFieldFiles(int $boardId, string $fieldKey): int
+    {
+        return Attachment::query()
+            ->tap(fn ($query) => $this->includePostDeleted($query))
+            ->where('board_id', $boardId)
+            ->where('collection', Attachment::COLLECTION_POST_FIELD)
+            ->where('field_key', $fieldKey)
+            ->distinct()
+            ->count('post_id');
+    }
+
+    /**
+     * 글 삭제와 함께 지워진 첨부까지 조회 범위를 넓힙니다 (사용자가 먼저 지운 첨부는 그대로 뺀다).
+     *
+     * @param  Builder  $query  첨부 쿼리
+     * @return void 반환값 없음
+     */
+    private function includePostDeleted(Builder $query): void
+    {
+        $query->withTrashed()->where(fn ($scope) => $scope
+            ->whereNull('deleted_at')
+            ->orWhere('trigger_type', TriggerType::Cascade->value));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function chunkFieldFiles(int $boardId, string $fieldKey, \Closure $handle): void
+    {
+        Attachment::withTrashed()
+            ->where('board_id', $boardId)
+            ->where('collection', Attachment::COLLECTION_POST_FIELD)
+            ->where('field_key', $fieldKey)
+            ->chunkById(200, $handle);
     }
 }

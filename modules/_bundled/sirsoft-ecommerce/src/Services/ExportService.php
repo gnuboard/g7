@@ -164,7 +164,7 @@ class ExportService
             $available = $this->availableFields($type, $unit, $user);
             $fieldsByUnit[$unit] = array_values(array_map(fn (ExportField $f) => [
                 'key' => $f->key,
-                'label' => __($f->labelKey),
+                'label' => $f->label(),
                 'group' => $f->group,
                 'type' => $f->type->value,
                 'personal' => $f->personal,
@@ -839,7 +839,7 @@ class ExportService
         $suffix = __($this->parentLevelKey('parent_level_suffixes', $typeKey) ?? 'sirsoft-ecommerce::export.headers.parent_level_suffix');
         $columns = [];
         foreach ($fields as $field) {
-            $label = __($field->labelKey);
+            $label = $field->label();
             if ($field->parentLevel) {
                 $label .= ' '.$suffix;
             }

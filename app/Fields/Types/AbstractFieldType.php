@@ -151,6 +151,39 @@ abstract class AbstractFieldType implements FieldTypeInterface
     }
 
     /**
+     * 서로 어긋나 어떤 값도 넣을 수 없는 제한 값을 찾습니다.
+     *
+     * 속성 하나씩 보는 {@see constraintRules()} 로는 잡히지 않는 조합(가장 이른 날이 가장 늦은 날보다 뒤 등)을 저장 전에 거른다.
+     * 저장될 전체 제한 값으로 부르므로 일부만 보낸 수정 요청도 같은 기준으로 판정된다.
+     *
+     * @param  array<string, mixed>  $constraints  저장될 제한 값 전체
+     * @param  array<int, mixed>  $options  저장될 선택지 전체
+     * @return array<string, string> 제한 값 이름 => 오류 문구 (어긋난 것이 없으면 빈 배열)
+     */
+    public function constraintConflicts(array $constraints, array $options = []): array
+    {
+        return [];
+    }
+
+    /**
+     * 최소가 최대보다 큰 제한 값 짝을 찾습니다.
+     *
+     * @param  array<string, mixed>  $constraints  저장될 제한 값 전체
+     * @param  string  $min  최소 쪽 이름
+     * @param  string  $max  최대 쪽 이름
+     * @return array<string, string> 제한 값 이름 => 오류 문구
+     */
+    protected function reversedPair(array $constraints, string $min, string $max): array
+    {
+        $low = $constraints[$min] ?? null;
+        $high = $constraints[$max] ?? null;
+
+        return is_numeric($low) && is_numeric($high) && $low + 0 > $high + 0
+            ? [$max => __('validation.gte.numeric', ['attribute' => __('fields.attributes.'.$max), 'value' => $low])]
+            : [];
+    }
+
+    /**
      * 검색·정렬·중복 비교용 색인 문자열을 만듭니다 (NFKC, 소문자, 앞뒤 공백 제거, 길이 제한).
      *
      * @param  string  $text  원문

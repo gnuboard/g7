@@ -256,7 +256,8 @@ FormRequest → `CheckoutDataService`(주문서에 필요한 배송지·쿠폰·
 (운영자가 추가한 항목, 다른 확장이 기여한 항목)의 요청 키는 `extra_fields.{키}` 이고 값은 `OrderProcessingService::createFromTempOrder()`
 의 주문 트랜잭션 안에서 공용 값 테이블(소유자 종류 `ecommerce_order`)에 저장합니다. 주문서 조회와 다시 계산 응답은
 `order_fields`, 주문 한 건의 응답(`OrderResource`, `GuestOrderResource`)은 `extra_fields` 를 싣고, 보유기간 처리와 주문 삭제가
-값을 함께 지웁니다. 설정을 바꾸지 않은 사이트의 주문 생성 규칙은 종전과 글자까지 같아야 합니다(테스트가 잠급니다).
+값을 함께 지웁니다. 주문 뒤의 수정은 `OrderService::updateExtraFields()` 한 곳이고 배송 전에만 됩니다(응답의 `extra_fields_form`, 활동 기록에는 값을 남기지
+않습니다). 추가·수정 창(`_modal_checkout_field_form`)은 `scripts/field-modal` 이 만드는 파일이라 직접 고치지 않습니다. 설정을 바꾸지 않은 사이트의 주문 생성 규칙은 종전과 글자까지 같아야 합니다(테스트가 잠급니다).
 
 **회원 이름과 표시 이름**: 회원 이름을 응답이나 기록에 실을 때 `$user->name` 을 직접 읽지 않고 `Support\MemberDisplayName` 을
 거칩니다(코어 표시 이름 계산기의 얇은 창구). 영역은 `module.php` 의 `getDisplayNameAreas()` 가 선언한 셋입니다.
@@ -336,8 +337,8 @@ null 아님으로 가정하지 마세요 — 작성자 표시는 `ProductReview:
 <!-- @generated:extension-points-summary START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 확장점 | 수 | 상세 |
 |---|---|---|
-| 발행 훅 | 716개 | [발행 훅](docs/extension-points.md#발행-훅) |
-| 구독 훅 | 260개 | [구독 훅](docs/extension-points.md#구독-훅) |
+| 발행 훅 | 719개 | [발행 훅](docs/extension-points.md#발행-훅) |
+| 구독 훅 | 261개 | [구독 훅](docs/extension-points.md#구독-훅) |
 | 훅 리스너 | 61개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
 | 레이아웃 확장 | 16개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
 | 미들웨어 | 3개 | [미들웨어](docs/extension-points.md#미들웨어) |
@@ -481,10 +482,10 @@ CRUD 를 바꾸고 싶으면 이 4종 중 하나를 잡으면 되고, 이 모듈
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 867개 | `modules/_bundled/sirsoft-ecommerce/tests` |
-| Vitest | 335개 | `vitest.config.ts` |
+| PHPUnit | 868개 | `modules/_bundled/sirsoft-ecommerce/tests` |
+| Vitest | 336개 | `vitest.config.ts` |
 | Playwright | 88개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 565개 | `tests/scenarios` |
+| 시나리오 매니페스트 | 566개 | `tests/scenarios` |
 
 기저 TestCase: `tests/ModuleTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

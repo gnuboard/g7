@@ -30,6 +30,8 @@
       "privacyManualRuns": "個人情報措置職権実行状態",
       "identityCheckpoints": "本人認証の拡張ポイント",
       "latest_posts": "最新の投稿",
+      "post_field_defs": "投稿の追加項目の定義（掲示板設定「追加項目」タブ）",
+      "guest_author_field_defs": "非会員投稿者項目",
       "postTemplates": "投稿テンプレート（掲示板設定「テンプレート」タブ）"
     },
     "palette": {

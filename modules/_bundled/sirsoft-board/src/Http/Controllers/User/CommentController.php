@@ -362,6 +362,8 @@ class CommentController extends PublicBaseController
                     'comment_id' => $commentId,
                     'verification_token' => $tokenResult['token'],
                     'expires_at' => $tokenResult['expires_at'],
+                    // 수정 칸을 채울 비회원 작성자 항목의 저장값 — 방금 비밀번호를 맞힌 작성자에게만 싣는다
+                    'guest_field_values' => $this->commentService->guestFieldValuesForEdit($slug, $comment),
                 ]
             );
         } catch (ModelNotFoundException) {

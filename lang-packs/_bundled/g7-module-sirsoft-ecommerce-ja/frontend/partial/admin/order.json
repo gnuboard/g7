@@ -96,6 +96,12 @@
         "intl_postal_code_placeholder": "郵便番号を入力してください"
       },
       "extra_fields": {
+        "edit": "修正",
+        "empty": "入力された値はありません。",
+        "save_success": "注文書の追加項目を修正しました。",
+        "zipcode": "郵便番号",
+        "address": "基本住所",
+        "address_detail": "詳細住所",
         "title": "注文書の追加項目",
         "section_orderer": "注文者",
         "section_shipping": "配送先"

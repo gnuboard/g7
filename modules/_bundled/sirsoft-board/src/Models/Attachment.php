@@ -31,6 +31,7 @@ use Illuminate\Support\Str;
  * @property string $mime_type
  * @property int $size
  * @property string $collection
+ * @property string|null $field_key
  * @property int $order
  * @property array|null $meta
  * @property int|null $created_by
@@ -56,11 +57,16 @@ class Attachment extends Model
     public const COLLECTION_CONTENT_MEDIA = 'content_media';
 
     /**
+     * 글 추가 항목의 파일·이미지 컬렉션 — 어느 항목인지는 `field_key` 에 있다.
+     */
+    public const COLLECTION_POST_FIELD = 'post_field';
+
+    /**
      * 일반 첨부 업로드가 쓸 수 없는 예약 컬렉션 — 첨부 개수 상한 집계에서도 뺀다.
      *
      * @var array<int, string>
      */
-    public const RESERVED_COLLECTIONS = [self::COLLECTION_CONTENT_MEDIA];
+    public const RESERVED_COLLECTIONS = [self::COLLECTION_CONTENT_MEDIA, self::COLLECTION_POST_FIELD];
 
     /**
      * 테이블명
@@ -96,6 +102,8 @@ class Attachment extends Model
         'mime_type',
         'size',
         'collection',
+        // 글 추가 항목의 파일이면 항목 키
+        'field_key',
         'order',
         'meta',
         'created_by',

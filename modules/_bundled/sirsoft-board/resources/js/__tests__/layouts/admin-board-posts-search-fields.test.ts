@@ -11,14 +11,20 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { asArray, flattenNodes } from '@core/template-engine/__tests__/utils/layoutShapeUtils';
+import { DataBindingEngine } from '@core/template-engine/DataBindingEngine';
+import { flattenNodes } from '@core/template-engine/__tests__/utils/layoutShapeUtils';
 
 const layout = require('../../../layouts/admin/admin_board_posts_index.json');
 const koLang = require('../../../lang/partial/ko/admin/posts.json');
 const enLang = require('../../../lang/partial/en/admin/posts.json');
 
-const searchSelects = flattenNodes(layout)
-    .filter((n: any) => asArray(n?.props?.options).some((o: any) => o.value === 'title_content'));
+const searchSelects = flattenNodes(layout).filter((n: any) => n?.id === 'search_field_select');
+
+/** 셀렉트의 선택지 — 글 추가 항목이 없는 게시판의 응답으로 식을 계산한다. */
+const optionsOf = (select: any): any[] => new DataBindingEngine().evaluateExpression(select.props.options.slice(2, -2), {
+    posts: { data: { board: { settings: {} } } },
+    $t: (key: string) => key,
+});
 
 describe('관리자 게시글 목록 — 검색 구분', () => {
     // @scenario surface=admin_post_list, search_field=title_content
@@ -27,7 +33,7 @@ describe('관리자 게시글 목록 — 검색 구분', () => {
         expect(searchSelects.length).toBeGreaterThanOrEqual(1);
 
         for (const select of searchSelects) {
-            expect(asArray(select.props.options).map((o: any) => o.value)).toEqual([
+            expect(optionsOf(select).map((o: any) => o.value)).toEqual([
                 'all', 'title_content', 'title', 'content', 'author',
             ]);
         }
@@ -36,7 +42,7 @@ describe('관리자 게시글 목록 — 검색 구분', () => {
     // @scenario surface=admin_post_list, search_field=title
     // @effects admin_post_search_field_values_match_server_whitelist
     it('셀렉트 값이 서버 화이트리스트와 같은 문자열이다 — 장식 셀렉트 금지', () => {
-        const values = asArray(searchSelects[0].props.options).map((o: any) => o.value);
+        const values = optionsOf(searchSelects[0]).map((o: any) => o.value);
 
         // PostIndexRequest 의 in: 목록과 같아야 한다. 하나라도 다르면 서버가 조용히 무시한다.
         for (const value of ['all', 'title_content', 'title', 'content', 'author']) {

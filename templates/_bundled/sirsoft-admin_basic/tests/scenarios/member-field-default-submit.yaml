@@ -1,0 +1,17 @@
+feature: member_field_default_submit
+
+description: |
+  운영자 추가 항목의 처음 값(예/아니오 「처음에 켜 두기」)은 화면에 켜져 보인다. 손대지 않아도 보이는 값 그대로 전송돼야 한다.
+
+coverage_strategy: full
+
+axes:
+  case: [default_submitted, existing_member]
+
+effects:
+  - shown_default_is_submitted
+  - touched_value_wins_over_default
+  - existing_member_value_is_not_replaced_by_default
+
+test_files:
+  - templates/_bundled/sirsoft-admin_basic/__tests__/layouts/admin-user-form-field-default-submit.test.ts

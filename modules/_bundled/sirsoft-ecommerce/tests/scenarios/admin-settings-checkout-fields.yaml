@@ -65,6 +65,7 @@ effects:
   - add_button_follows_allows_custom
   - add_opens_modal_with_fresh_state
   - add_posts_key_type_group_and_options
+  - edit_load_failure_closes_modal
   - validation_errors_shown_under_fields
   - edit_locks_key_and_type_and_puts_without_them
   - modal_conflict_keeps_modal_and_drops_stale_version

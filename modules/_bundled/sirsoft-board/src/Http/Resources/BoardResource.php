@@ -12,6 +12,9 @@ use App\Support\GuestRoleResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
+use Modules\Sirsoft\Board\Enums\BoardOrderBy;
+use Modules\Sirsoft\Board\Enums\OrderDirection;
+use Modules\Sirsoft\Board\Fields\PostFields;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionTypeRepositoryInterface;
 use Modules\Sirsoft\Board\Services\PostContentMediaService;
@@ -55,8 +58,7 @@ class BoardResource extends BaseApiResource
             // 페이지네이션 설정
             'per_page' => $this->per_page,
             'per_page_mobile' => $this->per_page_mobile,
-            'order_by' => $this->order_by,
-            'order_direction' => $this->order_direction,
+            ...$this->orderForResponse(),
             // 게시판 설정 소항목 — 관리자 폼이 네 탭(기본·글·목록·양식)에서 읽는 값
             'use_list_view' => (bool) $this->use_list_view,
             'reply_order' => $this->reply_order,
@@ -209,8 +211,7 @@ class BoardResource extends BaseApiResource
 
             'per_page' => $this->per_page,
             'per_page_mobile' => $this->per_page_mobile,
-            'order_by' => $this->order_by,
-            'order_direction' => $this->order_direction,
+            ...$this->orderForResponse(),
 
             // 게시판 설정 소항목 — 화면 조건에 쓰이는 값만 (설정 원본은 관리자 폼 응답에 있다)
             'use_list_view' => (bool) $this->use_list_view,
@@ -262,6 +263,10 @@ class BoardResource extends BaseApiResource
             'link_count' => (int) ($this->link_count ?? 2),
 
             'new_display_hours' => $this->new_display_hours ?? 24,
+
+            // 글 추가 항목 — 글쓰기 칸의 계약, 목록에 보일 항목, 검색 대상 항목 (항목이 없으면 빈 배열)
+            'post_fields' => app(PostFields::class)->formSchema($this->resource),
+            ...app(PostFields::class)->boardSummary($this->resource),
 
             'category_post_counts' => isset($this->category_post_counts)
                 ? $this->category_post_counts
@@ -383,8 +388,9 @@ class BoardResource extends BaseApiResource
                 'use_signature' => (bool) $this->use_signature,
                 'allow_post_template_choice' => (bool) $this->allow_post_template_choice,
                 'new_display_hours' => $this->new_display_hours,
-                'order_by' => $this->order_by instanceof \BackedEnum ? $this->order_by->value : ($this->order_by ?? 'created_at'),
-                'order_direction' => $this->order_direction instanceof \BackedEnum ? $this->order_direction->value : ($this->order_direction ?? 'desc'),
+                ...$this->orderForResponse(),
+                // 글 추가 항목 — 목록에 보일 항목과 검색 대상 항목 (항목이 없으면 빈 배열)
+                ...app(PostFields::class)->boardSummary($this->resource),
             ],
         ];
     }
@@ -431,8 +437,11 @@ class BoardResource extends BaseApiResource
                 'comment_lock_delete_count' => (int) ($this->comment_lock_delete_count ?? 0),
                 'use_signature' => (bool) $this->use_signature,
                 'allow_post_template_choice' => (bool) $this->allow_post_template_choice,
-                'order_by' => $this->order_by instanceof \BackedEnum ? $this->order_by->value : ($this->order_by ?? 'created_at'),
-                'order_direction' => $this->order_direction instanceof \BackedEnum ? $this->order_direction->value : ($this->order_direction ?? 'desc'),
+                ...$this->orderForResponse(),
+                // 글 추가 항목 — 목록에 보일 항목과 검색 대상 항목 (항목이 없으면 빈 배열)
+                ...app(PostFields::class)->boardSummary($this->resource),
+                // 관리자 목록의 정렬 고르기에 붙일 항목
+                'post_field_sort' => app(PostFields::class)->sortOptions($this->resource),
             ],
         ];
     }
@@ -440,6 +449,27 @@ class BoardResource extends BaseApiResource
     // =========================================================================
     // 헬퍼 메서드 - 요청 판단
     // =========================================================================
+
+    /**
+     * 기본 정렬 설정을 응답 모양으로 반환합니다.
+     *
+     * 정렬 기준이던 글 추가 항목이 꺼졌거나 없어졌으면 목록이 실제로 쓰는 작성일 최신순을 싣는다 — 관리자 폼이 이 값을
+     * 그대로 다시 보내므로, 쓸 수 없는 항목을 실으면 다른 설정까지 저장되지 않는다.
+     *
+     * @return array{order_by: string, order_direction: string, order_field_key: string|null} 정렬 기준, 방향, 항목 키
+     */
+    public function orderForResponse(): array
+    {
+        $orderBy = $this->order_by instanceof \BackedEnum ? $this->order_by->value : ($this->order_by ?? BoardOrderBy::CreatedAt->value);
+        $direction = $this->order_direction instanceof \BackedEnum ? $this->order_direction->value : ($this->order_direction ?? OrderDirection::Desc->value);
+        $isField = $orderBy === BoardOrderBy::Field->value;
+
+        if ($isField && app(PostFields::class)->sortDefinition($this->resource, PostFields::QUERY_PREFIX.$this->order_field_key) === null) {
+            return ['order_by' => BoardOrderBy::CreatedAt->value, 'order_direction' => OrderDirection::Desc->value, 'order_field_key' => null];
+        }
+
+        return ['order_by' => $orderBy, 'order_direction' => $direction, 'order_field_key' => $isField ? $this->order_field_key : null];
+    }
 
     /**
      * 폼 데이터 요청 여부를 확인합니다.

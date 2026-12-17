@@ -13,10 +13,12 @@ description: |
   - 등록에 성공하면 이름, 비밀번호, 항목 값, 오류를 비운다.
   - 검증 오류(422)는 이름, 비밀번호 칸 아래와 항목 칸 아래에 그린다(알림창은 종전대로 뜬다).
   - 새 댓글과 답글 입력칸은 함께 열릴 수 있어 DOM id 와 상태를 나눈다.
+  - 비회원이 비밀번호로 본인임을 확인하고 자기 댓글을 고칠 때는 항목도 저장값으로 채워 함께 고친다. 값은 확인 응답에만 실려 오고,
+    관리자와 회원의 수정에는 그리지 않는다.
 
 # 축은 하나(case)로 편다 — 화면의 어느 부분을 재는지다. 부분끼리 교차하지 않는다.
 axes:
-  case: [fixed_marks, two_columns, fields_drawn, request_body, reset_after_submit, validation_errors, member, reply]
+  case: [fixed_marks, two_columns, fields_drawn, request_body, reset_after_submit, validation_errors, member, reply, edit]
 
 effects:
   - name_and_password_have_star_label_and_required
@@ -31,6 +33,13 @@ effects:
   - member_has_no_guest_inputs
   - comment_and_reply_each_have_one_submit_request
   - reply_and_comment_inputs_do_not_share_ids_or_state
+  - verified_guest_comment_edit_draws_fields
+  - manager_edit_has_no_guest_fields
+  - stored_values_handed_over_by_event
+  - edit_values_do_not_leak_to_next_comment
+  - comment_edit_body_carries_guest_fields
+  - comment_edit_errors_under_fields
+  - comment_edit_clears_values_after_use
 
 test_files:
   - templates/_bundled/sirsoft-basic/__tests__/layouts/board-comment-input-guest-fields.test.ts

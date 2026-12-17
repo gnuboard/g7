@@ -12,6 +12,7 @@
     "list": "リスト設定",
     "post": "投稿設定",
     "notification": "通知設定",
+    "post_fields": "追加項目",
     "post_templates": "テンプレート"
   },
   "fields": {
@@ -373,27 +374,8 @@
     "add": {
       "button": "項目を追加",
       "title": "非会員投稿者項目の追加",
-      "notice": "項目はすべての掲示板にオフの状態で作成されます。この掲示板で使うには、表で「使用」をオンにして掲示板を保存してください。",
-      "key": "キー",
-      "key_hint": "英小文字で始め、英小文字、数字、アンダースコアのみ使用できます。作成後は変更できません。",
-      "type": "タイプ",
-      "name": "名前",
-      "options": "選択肢",
-      "options_placeholder": "tokyo=東京\nosaka=大阪",
-      "options_hint": "1行に1つずつ「値=名前」の形式で入力してください。値には英小文字、数字、アンダースコア、ハイフンのみ使用できます。",
-      "success": "項目を追加しました。"
-    },
-    "types": {
-      "text": "1行テキスト",
-      "textarea": "複数行テキスト",
-      "number": "数値",
-      "boolean": "はい/いいえ",
-      "date": "日付",
-      "phone": "電話番号",
-      "email": "メール",
-      "url": "URL",
-      "choice": "単一選択",
-      "multi_choice": "複数選択"
+      "title_edit": "非会員投稿者項目の修正",
+      "notice": "項目はすべての掲示板にオフの状態で作成されます。この掲示板で使うには、表で「使用」をオンにして掲示板を保存してください。"
     },
     "delete": "{{label}} 項目を削除",
     "delete_confirm": "「{{label}}」項目を削除すると、すべての掲示板から消え、非会員がこの項目に入力した値も削除されます。削除しますか?",
@@ -470,5 +452,158 @@
     "post": "投稿",
     "reply": "返信",
     "comment": "コメント"
+  },
+  "post_fields": {
+    "title": "投稿の追加項目",
+    "description": "投稿の作成時に、この掲示板だけの入力項目(開催日、地域など)を受け付けます。この表の変更はすぐに保存され、画面下部の「保存」とは関係ありません。",
+    "count": "{{current}} / {{max}}個",
+    "add_button": "項目を追加",
+    "requires_save": "掲示板を保存すると追加できます。",
+    "copy_notice": "コピー元の投稿の追加項目 {{count}}個が一緒にコピーされます。投稿と入力された値はコピーされません。",
+    "empty": "まだ追加した項目がありません。",
+    "list_load_failed": "項目の一覧を読み込めませんでした。",
+    "reload": "再読み込み",
+    "list_limit": "投稿一覧には項目を{{max}}個まで表示できます。",
+    "max_notice": "項目は掲示板ごとに{{max}}個まで作成できます。",
+    "required_notice": "必須に変更しても既存の投稿はそのまま残り、その投稿を編集するときに値を入力しないと保存できません。",
+    "privacy_notice": "投稿を閲覧できるすべての人に表示されます。連絡先などの個人情報は受け付けないでください。",
+    "unsupported": "このタイプでは使用できません。",
+    "col": {
+      "order": "順序",
+      "name": "項目",
+      "type": "タイプ",
+      "enabled": "使用",
+      "required": "必須",
+      "admin_list_column": "一覧に表示",
+      "admin_searchable": "検索対象",
+      "actions": "管理"
+    },
+    "btn": {
+      "view": "表示"
+    },
+    "delete": {
+      "title": "項目の削除",
+      "message": "「{{name}}」項目を削除します。",
+      "values_warning": "投稿 {{count}}件に入力された値も一緒に削除され、元に戻すことはできません。",
+      "no_values_warning": "まだ入力された値はありません。削除した項目は元に戻すことはできません。",
+      "values_unknown": "入力された値の件数を確認できませんでした。削除すると値も一緒に削除され、元に戻すことはできません。",
+      "sort_warning": "この項目は既定の並べ替えに使用されています。削除すると作成日順に変わります。",
+      "success": "項目を削除しました。",
+      "failed": "項目を削除できませんでした。"
+    },
+    "drag_handle": "{{name}} の順序を変更",
+    "drag_hint": "ドラッグして順序を変更します",
+    "move_up": "{{name}} を上へ",
+    "move_down": "{{name}} を下へ",
+    "move_up_short": "上へ",
+    "move_down_short": "下へ",
+    "saved": "保存しました。",
+    "order_saved": "順序を保存しました。",
+    "save_failed": "保存できませんでした。表を読み込み直しました。",
+    "load_failed": "項目情報を読み込めませんでした。",
+    "changed_by_other": "他の管理者が項目を変更しました。読み込み直しました。",
+    "form": {
+      "title": {
+        "create": "項目を追加",
+        "edit": "項目を編集",
+        "view": "項目の表示"
+      },
+      "readonly_notice": "閲覧権限のみのため、内容を変更できません。",
+      "type": "タイプ",
+      "type_locked": "タイプは変更できません。新しい項目を作成してから、この項目を削除してください。",
+      "change_type": "変更",
+      "type_step": {
+        "description": "受け付ける値のタイプを選んで「次へ」を押してください。保存する前であれば選び直せます。",
+        "unavailable": "拡張オフ"
+      },
+      "key": "キー",
+      "key_hint": "英小文字で始まり、英小文字、数字、アンダースコアのみ使用できます(2〜50文字)。作成後は変更できません。",
+      "name": "名前",
+      "description": "案内文",
+      "description_hint": "入力欄の下に表示される説明です。",
+      "placeholder": "プレースホルダー",
+      "placeholder_hint": "空の入力欄に薄く表示される文字です。",
+      "save_success": "項目を保存しました。",
+      "section": {
+        "type_options": "タイプ別オプション",
+        "common": "共通オプション"
+      },
+      "c": {
+        "min_length": "最小文字数",
+        "max_length": "最大文字数",
+        "regex": "形式(正規表現)",
+        "regex_hint": "/^[a-z]+$/ のように区切り文字を含めて入力します。空にすると形式を検査しません。",
+        "regex_message": "形式エラーの文言",
+        "regex_message_hint": "形式に合わないときに投稿者に表示する文言です。空にすると既定の文言が表示されます。",
+        "rows": "行数",
+        "rows_hint": "入力欄の高さです(2〜20行)。",
+        "min": "最小値",
+        "max": "最大値",
+        "decimals": "小数桁数",
+        "decimals_hint": "0 の場合は整数のみ受け付けます(0〜6)。",
+        "unit": "単位",
+        "unit_hint": "入力欄の横に付く文字です(例: 円、名)。",
+        "widget": "入力の形",
+        "widget_toggle": "スイッチ",
+        "widget_checkbox": "チェックボックス",
+        "inline_label": "横の文言",
+        "inline_label_hint": "スイッチやチェックボックスの横に表示される文字です。",
+        "default_on": "最初からオンの状態で表示",
+        "date_min": "最も早い日",
+        "date_max": "最も遅い日",
+        "date_hint": "「今日」はサイトのタイムゾーン基準です。",
+        "display": "表示方式",
+        "display_select": "リストから選択",
+        "display_radio": "ラジオボタン",
+        "display_checkbox": "チェックボックス",
+        "display_multi_select": "複数選択リスト",
+        "allow_other": "「その他(直接入力)」を許可",
+        "allow_other_hint": "投稿者が「その他」を選ぶと、すぐ下の欄に直接入力できます。",
+        "min_select": "最小選択数",
+        "max_select": "最大選択数",
+        "extensions": "許可する拡張子",
+        "extensions_placeholder": "jpg のように入力して Enter",
+        "extensions_hint": "空にするとタイプの既定の拡張子に従います。",
+        "max_count": "最大個数",
+        "max_size_mb": "最大サイズ(MB)"
+      },
+      "date_bound": {
+        "none": "制限なし",
+        "today": "今日",
+        "after_today": "今日より後",
+        "before_today": "今日より前",
+        "date": "日付を指定"
+      },
+      "options": {
+        "title": "選択肢",
+        "add_button": "選択肢を追加",
+        "paste_button": "複数行を貼り付け",
+        "paste_label": "1行につき選択肢1個",
+        "paste_placeholder": "東京\n大阪\n福岡",
+        "paste_hint": "値(英字)は自動で作成され、既存の値と重なる場合は番号が付きます。選択肢は50個まで追加できます。",
+        "paste_apply": "選択肢として追加",
+        "empty": "選択肢がありません。",
+        "value": "値",
+        "value_placeholder": "値(英字)",
+        "label": "名前",
+        "label_placeholder": "投稿者に表示する名前",
+        "usage": "使用 {{count}}件",
+        "remove_warning": "この値を選んだ投稿 {{count}}件の値が空になります。保存すると適用されます。",
+        "remove_pending": "保存するとこの選択肢が削除されます。",
+        "restore": "元に戻す"
+      },
+      "opt": {
+        "enabled": "使用",
+        "required": "必須",
+        "required_hint": "「使用」をオンにした項目だけを必須にできます。",
+        "admin_list_column": "一覧に表示",
+        "admin_searchable": "検索対象"
+      },
+      "close_confirm": {
+        "message": "入力中の内容があります。閉じると失われます。",
+        "keep": "入力を続ける",
+        "discard": "保存せずに閉じる"
+      }
+    }
   }
 }

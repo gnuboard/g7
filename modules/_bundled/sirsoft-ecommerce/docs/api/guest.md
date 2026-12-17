@@ -188,6 +188,7 @@ _단건 응답: `data` 객체의 필드 (`GuestOrderResource` — 취소 후 갱
 | delivery_memo | string\|null | `부재 시 경비실에 맡겨주세요` | 배송 메모 |
 | delivery_memo_label | string\|null | `부재 시 경비실` | 배송 메모 프리셋 라벨 |
 | extra_fields[] | array | `[]` | 주문서 추가 항목의 값. 값이 있는 것만 `{ key, label, section, display_value }` 로 싣는다(`section` 은 `orderer` 또는 `shipping`) |
+| extra_fields_form | object | `{"editable":false,"fields":[],"values":{}}` | 주문서 추가 항목의 수정 칸. `editable` 은 고칠 수 있는지(배송 전이고 항목이 있음), `fields` 는 항목 계약, `values` 는 `{항목 키: 저장값}`. 고칠 수 없으면 비어 있다 |
 | options | array | — | 주문 옵션(품목) 목록 (`OrderOptionResource`, 관계 로드 시에만 포함) |
 | shipping_address | object\|null | — | 배송지 상세 (`OrderAddressResource`) |
 | payment | object\|null | — | 결제 정보 (`OrderPaymentResource`, 관계 로드 시에만 포함) |
@@ -655,6 +656,54 @@ _단건 응답: `data` 객체의 필드 (`GuestOrderResource` — 구매확정 �
 <!-- @generated:end -->
 
 **설명** 비회원이 배송 완료된 주문의 개별 옵션(`optionId`)을 구매확정합니다. 조회 토큰(`X-Guest-Order-Token`)으로 주문 소유권이 검증되며, `OrderController@confirmOption`이 토큰으로 검증된 주문에 실제 속한 옵션인지 다시 확인한 뒤 `OrderService::confirmOption()`을 호출합니다. 주문에 속하지 않은 옵션 ID면 404를 반환합니다. `OrderService::confirmOption()` 은 도메인 예외를 던지지 않으므로 그 밖의 실패는 모두 서버 내부 오류(500)로 구분됩니다. 구매확정 시 적립 포인트 확정 등 후속 처리가 서비스 계층에서 이어집니다.
+
+
+### PUT /api/modules/sirsoft-ecommerce/guest/orders/{orderNumber}/extra-fields
+<!-- @generated:start:api.modules.sirsoft-ecommerce.guest.orders.update-extra-fields -->
+- **라우트명**: `api.modules.sirsoft-ecommerce.guest.orders.update-extra-fields`
+- **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Public\OrderController@updateExtraFields`
+- **인증/권한**: 주문 조회 토큰(`X-Guest-Order-Token`)
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| orderNumber | path | string | 예 | — | 주문번호 |
+| extra_fields | body | object | 예 | — | 주문서 추가 항목 값. 키는 항목 키 |
+| extra_fields.{key} | body | 항목 유형에 따름 | 조건부 | 항목의 제한 | 보내지 않은 항목은 그대로 두고, `null` 이나 빈 값이면 값을 지운다(필수 항목은 422) |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.order.extra_fields_validation_rules`).
+
+**요청 예시**
+
+```http
+PUT /api/modules/sirsoft-ecommerce/guest/orders/{orderNumber}/extra-fields HTTP/1.1
+Host: api.example.com
+Accept: application/json
+X-Guest-Order-Token: {ORDER_TOKEN}
+Content-Type: application/json
+
+{
+    "extra_fields": {
+        "engraving": "생일 축하해요"
+    }
+}
+```
+
+**응답** `200` — `data` 에 고친 주문(비회원 주문 상세와 같은 모양)
+
+**에러 코드**
+
+| 상태 | 의미 | 설명 |
+| --- | --- | --- |
+| 404 | Not Found | 토큰이 없거나 맞지 않는 주문 (주문이 있는지 알리지 않습니다) |
+| 429 | Too Many Requests | 비회원 주문 변경 요청 한도 초과 |
+| 422 | Unprocessable Entity | 항목 검증 실패(`errors` 의 키는 `extra_fields.{항목 키}`) 또는 배송 전 상태가 아닌 주문 (`messages.orders.cannot_modify_extra_fields`) |
+| 500 | Internal Server Error | 서버 내부 오류 |
+
+<!-- @generated:end -->
+
+**설명** 비회원이 주문 조회로 본인을 확인한 주문의 주문서 추가 항목 값을 고칩니다. 규칙은 주문서의 추가 항목과 같고, 수정 칸에 채울 항목 계약과 저장값은 주문 응답의 `extra_fields_form` 에 있습니다. 배송지 변경과 같이 배송 전 주문만 고칠 수 있습니다.
 
 
 ### PUT /api/modules/sirsoft-ecommerce/guest/orders/{orderNumber}/shipping-address

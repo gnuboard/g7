@@ -1118,6 +1118,10 @@
                             ]
                         },
                         {
+                            "comment": "글 추가 항목 표 — 본문 바로 위. 본문을 볼 수 없으면 서버가 값을 싣지 않아 그려지지 않는다",
+                            "partial": "partials/board/show/_post_extra_fields.json"
+                        },
+                        {
                             "comment": "게시글 내용 (정상)",
                             "id": "ext_html_content_body",
                             "type": "extension_point",

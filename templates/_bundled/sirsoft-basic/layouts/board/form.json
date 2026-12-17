@@ -19,8 +19,11 @@
             "auth_mode": "optional",
             "cache": false,
             "refetchOnMount": true,
-            "initLocal": "form",
             "loading_strategy": "blocking",
+            "initLocal": {
+                "_merge": "replace",
+                "form": "{{Object.assign({}, data ?? {}, { post_fields: data?.post_field_values ?? {}, guest_fields: data?.guest_field_values ?? {} })}}"
+            },
             "headers": {
                 "X-Board-Post-Verify-Token": "{{_local.verificationToken ?? ''}}"
             },
@@ -30,12 +33,25 @@
             },
             "onSuccess": [
                 {
-                    "comment": "refetch 후 _local.form을 응답값으로 직접 덮어씌우기 (비밀글 content 반영)",
-                    "handler": "setState",
-                    "params": {
-                        "target": "local",
-                        "form": "{{response.data.data}}"
-                    }
+                    "comment": "refetch 후 _local.form을 응답값으로 직접 덮어씌우기 (비밀글 content 반영). 저장값 옮기기는 위 초기화와 같은 식이다.\n        두 자리를 먼저 비우는 이유: 기본 병합은 깊은 병합이라, 값이 없는 항목에 앞서 담긴 값이 남는다.",
+                    "handler": "sequence",
+                    "actions": [
+                        {
+                            "handler": "setState",
+                            "params": {
+                                "target": "local",
+                                "form.post_fields": "{{({})}}",
+                                "form.guest_fields": "{{({})}}"
+                            }
+                        },
+                        {
+                            "handler": "setState",
+                            "params": {
+                                "target": "local",
+                                "form": "{{Object.assign({}, response.data.data ?? {}, { post_fields: response.data.data?.post_field_values ?? {}, guest_fields: response.data.data?.guest_field_values ?? {} })}}"
+                            }
+                        }
+                    ]
                 }
             ],
             "errorHandling": {
@@ -82,7 +98,7 @@
                     ]
                 }
             },
-            "comment": "폼에 채울 값 — 수정이면 기존 글 내용이, 새 글이면 빈 값이 온다. 비회원 비밀글은 비밀번호를 확인해 받은 표(verificationToken)를 함께 보내야 본문이 실려 오므로, 확인 뒤 다시 받아 폼을 통째로 갈아 끼운다. 이 응답 전에는 폼을 그리지 않는다. 검증 토큰은 자격증명이라 헤더로 보낸다 — 쿼리로 실으면 웹서버 접근 기록과 Referer 에 그대로 남는다. 빈 값은 엔진이 헤더에서 제외한다."
+            "comment": "폼에 채울 값 — 수정이면 기존 글 내용이, 새 글이면 빈 값이 온다. 비회원 비밀글은 비밀번호를 확인해 받은 표(verificationToken)를 함께 보내야 본문이 실려 오므로, 확인 뒤 다시 받아 폼을 통째로 갈아 끼운다. 이 응답 전에는 폼을 그리지 않는다. 글 추가 항목(post_field_values)과 비회원 작성자 항목(guest_field_values)의 저장값은 받을 때 입력칸이 읽고 쓰는 자리(form.post_fields, form.guest_fields)로 옮겨 담는다 — 화면 전환으로 들어오면 성공 액션이 쓴 값보다 이 초기화가 나중에 적용되므로 성공 액션에만 두면 칸이 빈다. 검증 토큰은 자격증명이라 헤더로 보낸다 — 쿼리로 실으면 웹서버 접근 기록과 Referer 에 그대로 남는다. 빈 값은 엔진이 헤더에서 제외한다."
         },
         {
             "id": "form_meta",

@@ -303,6 +303,7 @@
                                 },
                                 "children": [
                                     {
+                                        "comment": "검색 대상 — 고정 대상 뒤에 이 게시판에서 「검색 대상」을 켠 글 추가 항목이 이름으로 붙는다(값은 `field:{항목 키}`)",
                                         "id": "search_field_select",
                                         "type": "basic",
                                         "name": "Select",
@@ -319,28 +320,7 @@
                                             "aria-label": "$t:common.search_field",
                                             "value": "{{_local.searchField || 'all'}}",
                                             "className": "board:h-9 board:w-32",
-                                            "options": [
-                                                {
-                                                    "value": "all",
-                                                    "label": "$t:sirsoft-board.admin.posts.search_fields.all"
-                                                },
-                                                {
-                                                    "value": "title_content",
-                                                    "label": "$t:sirsoft-board.admin.posts.search_fields.title_content"
-                                                },
-                                                {
-                                                    "value": "title",
-                                                    "label": "$t:sirsoft-board.admin.posts.search_fields.title"
-                                                },
-                                                {
-                                                    "value": "content",
-                                                    "label": "$t:sirsoft-board.admin.posts.search_fields.content"
-                                                },
-                                                {
-                                                    "value": "author",
-                                                    "label": "$t:sirsoft-board.admin.posts.search_fields.author"
-                                                }
-                                            ]
+                                            "options": "{{[{ value: 'all', label: $t('sirsoft-board.admin.posts.search_fields.all') }, { value: 'title_content', label: $t('sirsoft-board.admin.posts.search_fields.title_content') }, { value: 'title', label: $t('sirsoft-board.admin.posts.search_fields.title') }, { value: 'content', label: $t('sirsoft-board.admin.posts.search_fields.content') }, { value: 'author', label: $t('sirsoft-board.admin.posts.search_fields.author') }].concat((posts?.data?.board?.settings?.post_field_search ?? []).map(f => ({ value: 'field:' + f.key, label: f.label })))}}"
                                         }
                                     },
                                     {
@@ -736,6 +716,7 @@
                         },
                         "children": [
                             {
+                                "comment": "정렬 — 고정 기준 뒤에 정렬할 수 있는 글 추가 항목이 오름차순·내림차순 두 줄씩 붙는다(기준 이름은 `field:{항목 키}`)",
                                 "type": "basic",
                                 "name": "Select",
                                 "actions": [
@@ -761,24 +742,7 @@
                                     "aria-label": "$t:common.sort_order",
                                     "className": "board:w-40",
                                     "value": "{{(query.sort_by || 'created_at') + '_' + (query.sort_order || 'desc')}}",
-                                    "options": [
-                                        {
-                                            "value": "created_at_desc",
-                                            "label": "$t:sirsoft-board.admin.posts.sort.latest"
-                                        },
-                                        {
-                                            "value": "created_at_asc",
-                                            "label": "$t:sirsoft-board.admin.posts.sort.oldest"
-                                        },
-                                        {
-                                            "value": "view_count_desc",
-                                            "label": "$t:sirsoft-board.admin.posts.sort.view_count_high"
-                                        },
-                                        {
-                                            "value": "view_count_asc",
-                                            "label": "$t:sirsoft-board.admin.posts.sort.view_count_low"
-                                        }
-                                    ]
+                                    "options": "{{[{ value: 'created_at_desc', label: $t('sirsoft-board.admin.posts.sort.latest') }, { value: 'created_at_asc', label: $t('sirsoft-board.admin.posts.sort.oldest') }, { value: 'view_count_desc', label: $t('sirsoft-board.admin.posts.sort.view_count_high') }, { value: 'view_count_asc', label: $t('sirsoft-board.admin.posts.sort.view_count_low') }].concat((posts?.data?.board?.settings?.post_field_sort ?? []).flatMap(f => [{ value: 'field:' + f.key + '_asc', label: $t('sirsoft-board.admin.posts.sort.field_asc', { name: f.label }) }, { value: 'field:' + f.key + '_desc', label: $t('sirsoft-board.admin.posts.sort.field_desc', { name: f.label }) }]))}}"
                                 }
                             },
                             {
@@ -1202,6 +1166,18 @@
                                                                     "text": "$t:sirsoft-board.admin.posts.detail.status_deleted"
                                                                 }
                                                             ]
+                                                        },
+                                                        {
+                                                            "comment": "글 추가 항목 — 「목록 표시」를 켠 항목의 값을 제목 아래 한 줄에 「이름 값」으로 잇는다(열을 늘리지 않는다). 볼 수 없는 글은 서버가 값을 싣지 않는다",
+                                                            "id": "row_extra_fields",
+                                                            "type": "basic",
+                                                            "name": "P",
+                                                            "if": "{{(row.extra_fields ?? []).length > 0}}",
+                                                            "props": {
+                                                                "title": "{{(row.extra_fields ?? []).map(f => f.label + ' ' + f.display_value).join(' · ')}}",
+                                                                "className": "board:mt-1 board:text-xs board:text-gray-600 board:dark:text-gray-400 board:truncate"
+                                                            },
+                                                            "text": "{{(row.extra_fields ?? []).map(f => f.label + ' ' + f.display_value).join(' · ')}}"
                                                         }
                                                     ]
                                                 }

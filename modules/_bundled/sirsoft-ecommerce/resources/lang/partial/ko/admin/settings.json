@@ -884,27 +884,99 @@
     "changed_by_other": "다른 관리자가 항목을 바꿨습니다. 다시 불러왔습니다.",
     "form": {
       "editor_label": "쇼핑몰 주문서 항목 추가/수정",
+      "group": "구획",
       "title": {
         "create": "주문서 항목 추가",
         "edit": "주문서 항목 수정"
       },
-      "group": "구획",
+      "readonly_notice": "조회 권한만 있어 내용을 바꿀 수 없습니다.",
       "type": "유형",
-      "type_placeholder": "유형을 고르세요",
       "type_locked": "유형은 만든 뒤 바꿀 수 없습니다.",
+      "change_type": "바꾸기",
+      "type_step": {
+        "description": "받을 값의 유형을 고르고 「다음」을 누르세요. 저장하기 전에는 다시 고를 수 있습니다.",
+        "unavailable": "확장 꺼짐"
+      },
       "key": "키",
       "key_hint": "영문 소문자로 시작하고 영문 소문자, 숫자, 밑줄만 쓸 수 있습니다(2~50자). 만든 뒤에는 바꿀 수 없습니다.",
       "name": "이름",
-      "description": "안내",
+      "description": "안내 문구",
+      "description_hint": "입력칸 아래에 보이는 설명입니다.",
+      "placeholder": "예시 글",
+      "placeholder_hint": "빈 입력칸에 흐리게 보이는 글입니다.",
+      "save_success": "항목을 저장했습니다.",
+      "section": {
+        "type_options": "유형별 옵션",
+        "common": "공통 옵션"
+      },
+      "c": {
+        "min_length": "최소 길이",
+        "max_length": "최대 길이",
+        "regex": "형식(정규식)",
+        "regex_hint": "/^[a-z]+$/ 처럼 구분자를 포함해 적습니다. 비우면 형식을 검사하지 않습니다.",
+        "regex_message": "형식 오류 문구",
+        "regex_message_hint": "형식에 맞지 않을 때 주문하는 손님에게 보일 글입니다. 비우면 기본 문구가 나옵니다.",
+        "rows": "줄 수",
+        "rows_hint": "입력칸의 높이입니다(2~20줄).",
+        "min": "최솟값",
+        "max": "최댓값",
+        "decimals": "소수 자리",
+        "decimals_hint": "0 이면 정수만 받습니다(0~6).",
+        "unit": "단위",
+        "unit_hint": "입력칸 옆에 붙는 글입니다(예: 원, 명).",
+        "widget": "입력 모양",
+        "widget_toggle": "스위치",
+        "widget_checkbox": "체크박스",
+        "inline_label": "옆 문구",
+        "inline_label_hint": "스위치나 체크박스 옆에 보이는 글입니다.",
+        "default_on": "처음부터 켜진 채로 보이기",
+        "date_min": "가장 이른 날",
+        "date_max": "가장 늦은 날",
+        "date_hint": "「오늘」은 사이트 시간대 기준입니다.",
+        "display": "표시 방식",
+        "display_select": "목록에서 고르기",
+        "display_radio": "라디오 단추",
+        "display_checkbox": "체크박스",
+        "display_multi_select": "여러 개 고르는 목록",
+        "allow_other": "「기타(직접 입력)」 허용",
+        "allow_other_hint": "주문하는 손님이 「기타」를 고르면 바로 아래 칸에 직접 적을 수 있습니다.",
+        "min_select": "최소 선택 개수",
+        "max_select": "최대 선택 개수",
+        "address_note": "우편번호, 기본 주소, 상세 주소를 받습니다. 우편번호 검색 플러그인이 켜져 있으면 검색 단추가 함께 보입니다."
+      },
+      "date_bound": {
+        "none": "제한 없음",
+        "today": "오늘",
+        "after_today": "오늘 이후",
+        "before_today": "오늘 이전",
+        "date": "날짜 지정"
+      },
       "options": {
         "title": "선택지",
         "add_button": "선택지 추가",
-        "hint": "선택지를 지우고 저장하면 그 값으로 입력된 내용이 함께 비워집니다.",
-        "empty": "선택지가 없습니다. 1개 이상 넣어 주세요.",
+        "paste_button": "여러 줄 붙여넣기",
+        "paste_label": "줄마다 선택지 1개",
+        "paste_placeholder": "서울\n부산\n대구",
+        "paste_hint": "값(영문)은 자동으로 만들어지고 이미 있는 값과 겹치면 번호가 붙습니다. 선택지는 50개까지 넣을 수 있습니다.",
+        "paste_apply": "선택지로 추가",
+        "empty": "선택지가 없습니다.",
         "value": "값",
-        "value_placeholder": "영문 값 (예: door)",
+        "value_placeholder": "값(영문)",
         "label": "이름",
-        "label_placeholder": "주문서에 보이는 이름"
+        "label_placeholder": "주문서에 보이는 이름",
+        "usage": "사용 {{count}}건",
+        "remove_warning": "이 값을 고른 주문 {{count}}건의 값이 비워집니다. 저장해야 적용됩니다.",
+        "remove_pending": "저장하면 이 선택지가 삭제됩니다.",
+        "restore": "되돌리기"
+      },
+      "opt": {
+        "enabled": "사용",
+        "required": "필수"
+      },
+      "close_confirm": {
+        "message": "작성 중인 내용이 있습니다. 닫으면 사라집니다.",
+        "keep": "계속 작성",
+        "discard": "저장하지 않고 닫기"
       }
     },
     "delete": {
@@ -914,7 +986,8 @@
       "warning": "이 항목에 입력된 값도 함께 지워지며 되돌릴 수 없습니다.",
       "success": "삭제했습니다.",
       "failed": "삭제하지 못했습니다."
-    }
+    },
+    "load_failed": "항목 정보를 불러오지 못했습니다."
   },
   "display_name": {
     "title": "작성자 표시 이름",

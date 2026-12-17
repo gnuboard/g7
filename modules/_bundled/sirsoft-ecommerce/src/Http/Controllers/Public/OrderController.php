@@ -16,6 +16,7 @@ use Modules\Sirsoft\Ecommerce\Http\Requests\Public\CreateOrderRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Public\GuestCancelOrderRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Public\GuestEstimateRefundRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Public\GuestOrderTokenRequest;
+use Modules\Sirsoft\Ecommerce\Http\Requests\Public\GuestUpdateExtraFieldsRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Public\GuestUpdateShippingAddressRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Public\VerifyGuestOrderRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\User\CancelPaymentRequest;
@@ -430,6 +431,35 @@ class OrderController extends PublicBaseController
                 'sirsoft-ecommerce::exceptions.order_estimate_refund_failed',
                 500
             );
+        }
+    }
+
+    /**
+     * 비회원 주문서 추가 항목 수정 (배송 전 상태)
+     *
+     * 주문 소유권은 VerifyGuestOrderToken 미들웨어가 검증한다.
+     *
+     * @param  GuestUpdateExtraFieldsRequest  $request  검증된 추가 항목 값
+     * @return JsonResponse 수정 후 주문 상세 (GuestOrderResource)
+     */
+    public function updateExtraFields(GuestUpdateExtraFieldsRequest $request): JsonResponse
+    {
+        $order = $request->targetOrder();
+        if ($order === null) {
+            return ResponseHelper::moduleError('sirsoft-ecommerce', 'exceptions.order_not_found', 404);
+        }
+
+        try {
+            return ResponseHelper::success(
+                'sirsoft-ecommerce::messages.orders.extra_fields_updated',
+                new GuestOrderResource($this->orderService->updateExtraFields($order, $request->extraFields()))
+            );
+        } catch (OrderModificationException $e) {
+            return ResponseHelper::moduleError('sirsoft-ecommerce', 'messages.orders.cannot_modify_extra_fields', 422);
+        } catch (Exception $e) {
+            Log::error('비회원 주문서 추가 항목 수정 실패', ['order_number' => $order->order_number, 'error' => $e->getMessage()]);
+
+            return ResponseHelper::moduleError('sirsoft-ecommerce', 'messages.orders.update_failed', 500);
         }
     }
 

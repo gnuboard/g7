@@ -98,7 +98,9 @@ describe('관리자 주문 상세의 주문서 추가 항목', () => {
     expect(title).toBeDefined();
     for (const lang of [ko, en] as Node[]) {
       const texts = lang.detail.order_info.extra_fields;
-      expect(Object.keys(texts).sort()).toEqual(['section_orderer', 'section_shipping', 'title']);
+      expect(Object.keys(texts).sort()).toEqual([
+        'address', 'address_detail', 'edit', 'empty', 'save_success', 'section_orderer', 'section_shipping', 'title', 'zipcode',
+      ]);
       for (const text of Object.values(texts)) {
         expect(typeof text === 'string' && text.length > 0).toBe(true);
       }

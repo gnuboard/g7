@@ -400,6 +400,7 @@ class ColorType extends AbstractFieldType
 | `display(FieldDefinition $definition, mixed $value, ?string $locale = null): ?string` | 보기용 문자열 | 값 그대로 |
 | `uniqueKey(FieldDefinition $definition, mixed $value): ?string` | 중복 비교 키 | 중복 금지를 지원하면 정규화한 색인 문자열 |
 | `constraintRules(): array` | 운영자가 넣는 제한 값의 검증 규칙. `constraints.{키}` => 규칙 | 빈 배열 |
+| `constraintConflicts(array $constraints, array $options = []): array` | 함께 저장하면 어떤 값도 넣을 수 없게 되는 제한 값. 제한 값 이름 => 오류 문구. `AbstractFieldType` 을 상속한 유형만 부른다(7.2.3) | 빈 배열 |
 
 기능 상수는 `FEATURE_UNIQUE`, `FEATURE_SEARCH`, `FEATURE_LIST_COLUMN`, `FEATURE_DISPLAY_NAME`, `FEATURE_SIGNUP`, `FEATURE_OPTIONS` 다. `AbstractFieldType` 의 `$features` 기본값은 `[FEATURE_SIGNUP]` 이다.
 
@@ -710,6 +711,7 @@ class VendorIdentityProvider implements IdentityVerificationInterface, ProvidesV
 | `core.field_definition.after_create` | 액션 | `FieldDefinition $definition` | 운영자가 항목을 만든 뒤 |
 | `core.field_definition.after_update` | 액션 | `FieldDefinition $definition, array $attributes` | 운영자가 항목을 고친 뒤. `$attributes` 는 저장에 쓰인 속성 |
 | `core.field_definition.after_delete` | 액션 | `FieldDefinition $snapshot` | 운영자가 항목을 지운 뒤. 인자는 지우기 전의 사본 |
+| `core.field_definition.filter_values_count` | 필터 | `int $count, FieldDefinition $definition` | 항목에 값이 있는 소유자 수를 바꾼다(삭제 창의 안내). 값을 자기 저장소에 두는 집합이 실제 수를 알린다 |
 | `core.field_definition.filter_usages` | 필터 | `array $usages, FieldDefinition $definition` | 삭제 전 사용처를 모은다. 사용처가 하나라도 있으면 삭제가 409 로 막힌다 |
 | `core.user.fields.after_update` | 액션 | `User $user, array $changes, string $surface` | 회원 수정에서 컬럼이 아닌 항목 값이 바뀐 뒤. `$changes` 는 항목 키 => `{old, new}` |
 | `core.required_fields.filter_exempt_routes` | 필터 | `array $routeNames, Request $request` | 미입력 회원에게도 열어 둘 라우트 이름을 보탠다 |
@@ -746,6 +748,13 @@ $fields[] = [
 ```
 
 네 항목이 한 행을 나눠 쓰므로 `write()` 는 넘어온 칸 하나만 고치고, `purge()` 는 첫 호출이 행을 지운 뒤의 호출에서도 안전하다.
+
+### 게시판: 게시판마다 다른 글 추가 항목
+
+집합은 선언으로만 만드는 것이 아니다. 게시판 모듈은 필터 `core.field.filter_sets` 에서 게시판마다 집합 하나(`sirsoft-board.post_fields.{게시판 ID}`)를 등록해, 운영자가 게시판별로 다른 항목을 만들게 한다. 정의와 값, 검증, 관리 API 는 코어 것을 그대로 쓴다.
+
+- 집합 등록소는 요청 범위라 필터가 부르는 조회(게시판 ID 목록)는 요청마다 한 번이다.
+- 집합이 사라지는 시점(게시판 삭제, 모듈 제거)에 정의와 값을 지우는 일은 집합을 등록한 확장이 맡는다.
 
 ### 이커머스: 결제 통화와 배송 국가
 

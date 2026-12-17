@@ -63,7 +63,7 @@
                 </set-state>
                 <open-modal if="{{comment?.is_guest_comment &amp;&amp; !post?.data?.abilities?.can_manage}}" target="board_guest_password_modal"/>
                 <!-- 회원 댓글이거나, 비회원 댓글이지만 manager인 경우 바로 수정 모드 진입 — 앞서 다른 비회원 댓글을 고치며 받아 둔 비밀번호는 이 수정에 쓰지 않으므로 함께 비운다(7.1.1) -->
-                <set-state if="{{!comment?.is_guest_comment || post?.data?.abilities?.can_manage}}" target="global" :replyToCommentId="null" :replyToCommentDepth="null" :verifiedGuestPassword="null">
+                <set-state if="{{!comment?.is_guest_comment || post?.data?.abilities?.can_manage}}" target="global" :replyToCommentId="null" :replyToCommentDepth="null" :verifiedGuestPassword="null" :commentEditGuestValues="null">
                   <field name="commentEdit">
                     <field name="editingCommentId" value="{{comment?.id}}"/>
                     <field name="editingCommentContent" value="{{comment?.content}}"/>
@@ -229,7 +229,7 @@
           <!-- 저장·취소 없이 수정 폼이 내려가면(다른 글·화면으로 이동) 이 댓글의 수정 모드와 비회원 확인으로 받아 둔 비밀번호를 비운다 — 쓰임새(이 댓글 수정 요청)가
                끝났는데 비밀번호가 전역에 남지 않게(7.1.1). 다른 댓글 수정으로 넘어가며 내려갈 때는 그 댓글의 값이 이미 들어와 있으므로 건드리지 않는다 —
                액션 if 는 렌더 시점 상태라 값 식(평가 시점 최신 _global)에서 「지금 수정 대상 = 이 댓글」 을 견준다. -->
-          <set-state target="global" commentEdit="{{_global.commentEdit?.editingCommentId === comment?.id ? null : (_global.commentEdit ?? null)}}" verifiedGuestPassword="{{_global.commentEdit?.editingCommentId === comment?.id ? null : (_global.verifiedGuestPassword ?? null)}}"/>
+          <set-state target="global" commentEdit="{{_global.commentEdit?.editingCommentId === comment?.id ? null : (_global.commentEdit ?? null)}}" verifiedGuestPassword="{{_global.commentEdit?.editingCommentId === comment?.id ? null : (_global.verifiedGuestPassword ?? null)}}" commentEditGuestValues="{{_global.commentEdit?.editingCommentId === comment?.id ? null : (_global.commentEditGuestValues ?? null)}}"/>
         </on>
         <textarea name="editing_comment_content" aria-label="$t:board.modals.edit_comment_title" value="{{raw:_global?.commentEdit?.editingCommentContent ?? comment?.content}}" :rows="3" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none">
           <on type="input">
@@ -242,11 +242,17 @@
             </set-state>
           </on>
         </textarea>
+        <!-- 게시판이 켠 비회원 항목(이메일, 추가 항목) — 비밀번호로 본인임을 확인한 비회원이 자기 댓글을 고칠 때만 그린다(저장값이 확인 응답에 실려 온 경우). 게시판 관리자는 작성자의 정보를 고치지 않으므로 그리지 않는다. 저장값이 없는 칸에 항목의 기본값이 골라져 보이지 않게 기본값을 비운다 -->
+        <div data-if="{{comment?.is_guest_comment &amp;&amp; !!_global.commentEditGuestValues &amp;&amp; (post?.data?.board?.guest_fields?.comment ?? []).length &gt; 0}}" data-key="commentEditGuestForm" data-ref="board_comment_edit_guest_fields" class="mt-3">
+          <div data-each="boardGuestFieldGroup in {{[{ key: 'comment_edit', formKey: 'commentEditGuestForm', fields: (post?.data?.board?.guest_fields?.comment ?? []).map(function(f) { return Object.assign({}, f, { default: null }); }), errors: (_local.commentEditErrors &amp;&amp; typeof _local.commentEditErrors === 'object') ? _local.commentEditErrors : {}, disabled: _local.editingCommentSubmitting === true, inputClassName: 'w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500' }]}}">
+            <include src="partials/board/_guest_fields.g7.html"/>
+          </div>
+        </div>
         <div class="flex justify-end gap-2 mt-2">
           <button type="button" class="px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer">
             <on type="click">
-              <!-- 수정 취소 — 고치던 내용과 함께 비회원 확인으로 받아 둔 비밀번호도 버린다(그대로 두면 다음 수정이 확인 없이 통과한다). -->
-              <set-state target="global" :commentEdit="null" :verifiedGuestPassword="null">
+              <!-- 수정 취소 — 고치던 내용과 함께 비회원 확인으로 받아 둔 비밀번호와 작성자 항목 값도 버린다(그대로 두면 다음 수정이 확인 없이 통과한다). -->
+              <set-state target="global" :commentEdit="null" :verifiedGuestPassword="null" :commentEditGuestValues="null">
                 <field name="form">
                   <field name="editing_comment_content" value=""/>
                 </field>
@@ -256,24 +262,24 @@
           </button>
           <button type="button" class="px-4 py-2 bg-blue-600 dark:bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-700 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" disabled="{{_local.editingCommentSubmitting === true}}">
             <on type="click">
-              <!-- 수정 저장 — 비회원 댓글이면 앞서 확인받아 둔 비밀번호를 함께 보낸다(회원이면 아예 싣지 않는다). 성공하면 수정 모드와 그 비밀번호를 함께 비우고 글을 다시 받는다. -->
+              <!-- 수정 저장 — 비회원 댓글이면 앞서 확인받아 둔 비밀번호와 작성자 항목 값을 함께 보낸다(회원이면 아예 싣지 않는다, 비운 칸은 null 이라 서버가 값을 지운다). 검증 오류는 칸 아래에 그리도록 담아 둔다. 성공하면 수정 모드와 그 비밀번호를 함께 비우고 글을 다시 받는다. -->
               <sequence if="{{_local.editingCommentSubmitting !== true}}">
-                <set-state target="local" :editingCommentSubmitting="true"/>
+                <set-state target="local" :editingCommentSubmitting="true" :commentEditErrors="null"/>
                 <api-call :auth_required="true" target="/api/modules/sirsoft-board/boards/{{route?.slug}}/posts/{{route?.id}}/comments/{{comment?.id}}" method="PUT">
                   <success>
                     <set-state target="local" :editingCommentId="null" :editingCommentContent="null" :editingCommentSubmitting="false"/>
                     <!-- 댓글 수정 상태 초기화 -->
-                    <set-state target="global" :commentEdit="null" :verifiedGuestPassword="null"/>
+                    <set-state target="global" :commentEdit="null" :verifiedGuestPassword="null" :commentEditGuestValues="null"/>
                     <refetch-data-source dataSourceId="post"/>
                     <toast type="success" message="$t:board.comment_updated"/>
                   </success>
                   <fail>
                     <!-- 추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다 -->
                     <open-modal if="{{error.error_code === 'required_fields_pending'}}" target="required_info_pending_modal"/>
-                    <set-state target="local" :editingCommentSubmitting="false"/>
+                    <set-state target="local" :editingCommentSubmitting="false" commentEditErrors="{{error.errors ?? null}}"/>
                     <toast if="{{error.error_code !== 'required_fields_pending'}}" type="error" message="{{error?.message ?? '$t:board.comment_update_error'}}"/>
                   </fail>
-                  <body content="{{_global.commentEdit?.editingCommentContent}}" password="{{comment?.is_guest_comment ? _global.verifiedGuestPassword : undefined}}"/>
+                  <body content="{{_global.commentEdit?.editingCommentContent}}" password="{{comment?.is_guest_comment ? _global.verifiedGuestPassword : undefined}}" guest_fields="{{(comment?.is_guest_comment &amp;&amp; !!_global.commentEditGuestValues &amp;&amp; (post?.data?.board?.guest_fields?.comment ?? []).length &gt; 0) ? Object.fromEntries(post.data.board.guest_fields.comment.map(function(f) { return [f.key, (_local.commentEditGuestForm?.guest_fields ?? {})[f.key] ?? null]; })) : undefined}}"/>
                 </api-call>
               </sequence>
             </on>

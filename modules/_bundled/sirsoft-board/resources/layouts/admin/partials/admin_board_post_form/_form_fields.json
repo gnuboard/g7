@@ -544,6 +544,239 @@
                             ]
                         },
                         {
+                            "comment": "글 추가 항목 — 운영자가 이 게시판에 만든 항목을 정한 순서대로 본문 위에 그린다(항목이 없으면 묶음 자체가 없다).\n          입력칸은 회원 항목과 같은 항목 1개짜리 입력 컴포넌트이고, 값은 폼 자동 바인딩으로 `form.post_fields.{키}` 에 담긴다(항목 계약의 name 이 그 경로다).\n          수정 화면에서는 항목의 기본값을 비워 넘긴다 — 값 없이 저장된 글에 기본값이 골라져 있는 것처럼 보이면 저장 결과와 어긋난다.",
+                            "id": "admin_post_fields",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{(form_meta?.data?.board?.post_fields ?? []).length > 0}}",
+                            "responsive": {
+                                "768-": {
+                                    "props": {
+                                        "className": "board:grid board:grid-cols-2 board:gap-4"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "role": "group",
+                                "aria-label": "$t:sirsoft-board.admin.posts.form.post_fields_label",
+                                "className": "board:grid board:grid-cols-1 board:gap-4"
+                            },
+                            "children": [
+                                {
+                                    "id": "admin_post_field_{{field.key}}",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "iteration": {
+                                        "source": "{{(form_meta?.data?.board?.post_fields ?? []).map(f => route?.id ? Object.assign({}, f, { default: null }) : f)}}",
+                                        "item_var": "field"
+                                    },
+                                    "props": {
+                                        "className": "{{(field.type === 'number' || field.type === 'date' || field.type === 'datetime' || field.type === 'phone') ? 'board:min-w-0' : 'board:col-span-full board:min-w-0'}}"
+                                    },
+                                    "children": [
+                                        {
+                                            "comment": "라벨과 필수 별표 — 관리자 입력 컴포넌트의 예/아니오 스위치는 항목 이름을 곁에 그리지 않으므로 유형과 무관하게 라벨을 둔다",
+                                            "type": "basic",
+                                            "name": "Label",
+                                            "props": {
+                                                "className": "board-text-label-subtle board:block board:font-medium board:mb-1 board:break-words board-break-words"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "text": "{{field.label}}"
+                                                },
+                                                {
+                                                    "id": "admin_post_field_required_{{field.key}}",
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{field.required}}",
+                                                    "props": {
+                                                        "className": "board-text-required board:ml-1"
+                                                    },
+                                                    "text": "*"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "comment": "파일·이미지 — 고른 파일은 첨부와 함께 저장 버튼이 쏘는 신호를 받아 올라가고, 글을 저장할 때 임시 키로 이어진다. 어느 항목의 파일인지는 field_key 로 알린다.\n                 제한(확장자, 개수, 크기)은 게시판 첨부 설정이 아니라 항목의 것이다. 올릴 권한이 없으면 서버가 이 항목을 주지 않는다. 묶음 이름을 항목마다 달리하는 까닭은 업로더가 그 이름으로 고른 파일을 기억하기 때문이다.\n                 업로더 플러그인은 확장점 attachment_uploader 로 이 자리도 바꾼다(첨부 업로더와 같은 계약이다, 항목마다 하나씩 선다).",
+                                            "id": "admin_post_field_uploader_slot_{{field.key}}",
+                                            "type": "extension_point",
+                                            "name": "attachment_uploader",
+                                            "if": "{{field.renderer === 'file'}}",
+                                            "props": {
+                                                "className": "board:contents",
+                                                "uploader": {
+                                                    "version": 1,
+                                                    "mode": "upload",
+                                                    "endpoints": {
+                                                        "upload": "/api/modules/sirsoft-board/admin/board/{{route?.slug}}/attachments",
+                                                        "delete": "/api/modules/sirsoft-board/admin/board/{{route?.slug}}/attachments/:id",
+                                                        "reorder": "/api/modules/sirsoft-board/admin/board/{{route?.slug}}/attachments/reorder"
+                                                    },
+                                                    "fields": {
+                                                        "temp_key": "{{_local.tempKey}}",
+                                                        "field_key": "{{field.key}}"
+                                                    },
+                                                    "policy": {
+                                                        "accept": "{{'.' + (field.file_rules?.extensions ?? []).join(',.')}}",
+                                                        "maxSize": "{{field.file_rules?.max_size_mb ?? 10}}",
+                                                        "maxFiles": "{{field.file_rules?.max_count ?? 1}}",
+                                                        "maxConcurrentUploads": 1,
+                                                        "imageCompression": null
+                                                    },
+                                                    "collection": "post_field_{{field.key}}",
+                                                    "attachmentable": {
+                                                        "type": null,
+                                                        "id": null
+                                                    },
+                                                    "triggerEvent": "upload:board_attachments",
+                                                    "initialFiles": "{{form_data?.data?.post_field_values?.[field.key] ?? []}}",
+                                                    "disabled": "{{!!_computed.isReadOnly || !!_local.isSaving}}",
+                                                    "autoUpload": false,
+                                                    "ui": {
+                                                        "confirmBeforeRemove": true
+                                                    },
+                                                    "context": {
+                                                        "owner": "sirsoft-board",
+                                                        "purpose": "post_field"
+                                                    }
+                                                }
+                                            },
+                                            "default": [
+                                                {
+                                                    "type": "composite",
+                                                    "name": "FileUploader",
+                                                    "actions": [
+                                                        {
+                                                            "comment": "파일을 더하거나 뺀 것도 「변경 있음」으로 친다. 이미 켜져 있으면 다시 쓰지 않는다",
+                                                            "type": "change",
+                                                            "event": "onFilesChange",
+                                                            "handler": "setState",
+                                                            "if": "{{!_local.hasChanges}}",
+                                                            "params": {
+                                                                "target": "local",
+                                                                "hasChanges": true
+                                                            }
+                                                        },
+                                                        {
+                                                            "comment": "올리기 실패 — 저장 잠금을 풀고 사유를 알린다(첨부 업로더와 같다)",
+                                                            "type": "change",
+                                                            "event": "onUploadError",
+                                                            "handler": "sequence",
+                                                            "actions": [
+                                                                {
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "uploadError": "{{$args[0]}}",
+                                                                        "isSaving": false
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "handler": "toast",
+                                                                    "params": {
+                                                                        "type": "error",
+                                                                        "message": "{{$args[0]}}",
+                                                                        "icon": "triangle-exclamation"
+                                                                    }
+                                                                }
+                                                            ]
+                                                        }
+                                                    ],
+                                                    "props": {
+                                                        "collection": "post_field_{{field.key}}",
+                                                        "maxFiles": "{{field.file_rules?.max_count ?? 1}}",
+                                                        "maxSize": "{{field.file_rules?.max_size_mb ?? 10}}",
+                                                        "accept": "{{'.' + (field.file_rules?.extensions ?? []).join(',.')}}",
+                                                        "initialFiles": "{{form_data?.data?.post_field_values?.[field.key] ?? []}}",
+                                                        "autoUpload": false,
+                                                        "uploadTriggerEvent": "upload:board_attachments",
+                                                        "confirmBeforeRemove": true,
+                                                        "disabled": "{{!!_computed.isReadOnly || !!_local.isSaving}}",
+                                                        "uploadParams": {
+                                                            "temp_key": "{{_local.tempKey}}",
+                                                            "field_key": "{{field.key}}"
+                                                        },
+                                                        "apiEndpoints": {
+                                                            "upload": "/api/modules/sirsoft-board/admin/board/{{route?.slug}}/attachments",
+                                                            "delete": "/api/modules/sirsoft-board/admin/board/{{route?.slug}}/attachments/:id",
+                                                            "reorder": "/api/modules/sirsoft-board/admin/board/{{route?.slug}}/attachments/reorder"
+                                                        }
+                                                    }
+                                                }
+                                            ],
+                                            "callbacks": {
+                                                "onFilesChange": {
+                                                    "handler": "setState",
+                                                    "if": "{{!_local.hasChanges}}",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "hasChanges": true
+                                                    }
+                                                },
+                                                "onUploadError": {
+                                                    "handler": "sequence",
+                                                    "actions": [
+                                                        {
+                                                            "handler": "setState",
+                                                            "params": {
+                                                                "target": "local",
+                                                                "uploadError": "{{$event}}",
+                                                                "isSaving": false
+                                                            }
+                                                        },
+                                                        {
+                                                            "handler": "toast",
+                                                            "params": {
+                                                                "type": "error",
+                                                                "message": "{{$event}}",
+                                                                "icon": "triangle-exclamation"
+                                                            }
+                                                        }
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "type": "composite",
+                                            "name": "MemberFieldInput",
+                                            "if": "{{field.renderer !== 'file'}}",
+                                            "props": {
+                                                "field": "{{field}}",
+                                                "name": "{{field.name}}",
+                                                "disabled": "{{!!_computed.isReadOnly || !!_local.isSaving}}",
+                                                "error": "{{Object.entries((_local.errors && typeof _local.errors === 'object') ? _local.errors : {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? ''}}",
+                                                "errorId": "admin_post_field_error_{{field.key}}"
+                                            }
+                                        },
+                                        {
+                                            "comment": "운영자가 적은 안내 문구",
+                                            "type": "basic",
+                                            "name": "P",
+                                            "if": "{{field.help}}",
+                                            "props": {
+                                                "className": "board-form-hint board:break-words board-break-words"
+                                            },
+                                            "text": "{{field.help}}"
+                                        },
+                                        {
+                                            "comment": "이 칸의 검증 오류 — 기간·여러 개 선택은 하위 경로의 오류도 이 줄에 모은다",
+                                            "id": "admin_post_field_error_{{field.key}}",
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{Object.keys((_local.errors && typeof _local.errors === 'object') ? _local.errors : {}).some(function(k) { return k === field.name || k.indexOf(field.name + '.') === 0; })}}",
+                                            "props": {
+                                                "className": "board-form-error-xs board:mt-1 board:break-words board-break-words"
+                                            },
+                                            "text": "{{Object.entries((_local.errors && typeof _local.errors === 'object') ? _local.errors : {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? ''}}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
                             "comment": "양식을 고르면 편집기를 다시 세운다 — 편집기는 마운트 때 본문을 한 번만 받으므로 상태만\n          바꿔도 본문이 그대로다. 자리를 둘 두고 `data-if` 로 한 번에 하나만 세운다(사용자 조각과 같은 꼴).",
                             "type": "basic",
                             "name": "Div",

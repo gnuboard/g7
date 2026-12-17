@@ -2274,6 +2274,7 @@ class UserNotificationSettingsListener implements HookListenerInterface
 | `core.display_name.filter_areas` | 필터 | `array $areas` | 표시 이름 영역을 더하거나 뺀다. 보통은 확장 게터 `getDisplayNameAreas()` 를 쓴다 |
 | `core.display_name.filter_resolved` | 필터 | `?string $name, ?User $user, string $area, array $context` | 계산된 표시 이름을 바꾼다. 목록에서는 회원마다 불리므로 쿼리를 하지 않는다 |
 | `core.user.display_name_changed` | 액션 | `User $user, array $changed` | 회원의 이름, 닉네임, 이메일, 고른 종류, 표시 이름으로 쓰는 추가 항목 값이 바뀐 뒤. 이름이 구워진 캐시를 무효화할 때 구독한다 |
+| `core.field_definition.filter_values_count` | 필터 | `int $count, FieldDefinition $definition` | 항목에 값이 있는 소유자 수를 알린다. 값을 값 테이블이 아닌 곳에 두는 항목의 삭제 안내에 쓰인다 |
 | `core.field_definition.filter_usages` | 필터 | `array $usages, FieldDefinition $definition` | 항목 삭제 전에 그 항목을 쓰는 곳을 보탠다. 하나라도 있으면 삭제가 409 로 막힌다 |
 
 ### 회원 수정 화면에 확장 필드를 싣는 계약

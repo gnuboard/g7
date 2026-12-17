@@ -15,6 +15,9 @@ effects:
   - field_type_unique_key_normalized
   - field_type_constraint_rules_guard_definition
   - field_type_relative_date_bound_uses_site_timezone
+  - field_type_datetime_bound_covers_whole_day
+  - field_type_public_bounds_are_resolved
+  - field_type_stored_date_survives_relative_bound
   - field_type_choice_other_stored_as_single_bucket
   - field_type_address_flat_parts_keep_legacy_request_keys
   - field_type_file_upload_limits

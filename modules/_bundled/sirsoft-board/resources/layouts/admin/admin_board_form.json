@@ -1,5 +1,5 @@
 {
-    "comment": "게시판 생성·편집 화면. 한 레이아웃이 세 갈래를 겸한다 — 신규(`route.slug` 없음) · 편집 · 복제(`query.copy_id`). 본문은 기본/권한/목록/글/알림 5탭을 조각으로 나눠 싣고, 저장은 하단 고정 버튼 하나로 모은다",
+    "comment": "게시판 생성·편집 화면. 한 레이아웃이 세 갈래를 겸한다 — 신규(`route.slug` 없음) · 편집 · 복제(`query.copy_id`). 본문은 기본/권한/목록/글/추가 항목/양식/알림 7탭을 조각으로 나눠 싣고, 저장은 하단 고정 버튼 하나로 모은다(글 추가 항목과 양식만 전용 API 로 바로 저장한다)",
     "version": "1.0.0",
     "layout_name": "admin_board_form",
     "extends": "_admin_base",
@@ -29,6 +29,36 @@
                 "_merge": "replace",
                 "form": "{{data}}"
             },
+            "onSuccess": [
+                {
+                    "comment": "글 추가 항목의 집합 이름에는 게시판 번호가 들어가 폼 데이터를 받은 뒤에야 주소가 선다. 이름을 담아 두고 그 게시판의 항목을 받는다. 새 게시판과 복사 중에는 집합이 없다",
+                    "handler": "sequence",
+                    "actions": [
+                        {
+                            "handler": "setState",
+                            "params": {
+                                "target": "local",
+                                "postFieldSet": "{{response.data.data?.post_field_set ?? null}}"
+                            }
+                        },
+                        {
+                            "handler": "setState",
+                            "params": {
+                                "target": "global",
+                                "postFieldBusy": null,
+                                "postFieldOrder": null
+                            }
+                        },
+                        {
+                            "handler": "refetchDataSource",
+                            "if": "{{!!response.data.data?.post_field_set}}",
+                            "params": {
+                                "dataSourceId": "post_field_defs"
+                            }
+                        }
+                    ]
+                }
+            ],
             "errorHandling": {
                 "403": {
                     "handler": "showErrorPage",
@@ -120,6 +150,61 @@
             "auth_required": true,
             "if": "{{!!route?.slug}}",
             "comment": "글쓰기 양식 목록 — 수정 모드에서만 받는다(새 게시판은 slug 가 없어 주소가 서지 않는다).\n    양식은 게시판 설정 저장과 분리된 전용 API 라, 설정 폼 본문에 양식 본문이 실리지 않는다.\n    slug 는 **라우트 인자**다(`/admin/boards/{slug}/edit`) — 질의(`$query.board_slug`)에서 읽으면\n    수정 화면에서도 비어 있어 받기 자체가 서지 않는다(실측 2026-12-03: 「양식」 탭이 늘 0행이었다).\n    같은 화면의 `boards` 가 쓰는 `route?.slug` 와 같은 출처를 쓴다.\n    대체 값(fallback)은 두지 않는다 — 두면 조회 실패가 「빈 목록을 받은 성공」 으로 들어와 실패 기록(`_dataSourceErrors`)이\n    남지 않고, 「양식」 탭이 받지 못한 목록을 「아직 양식이 없습니다 · 0개」 로 그린다."
+        },
+        {
+            "id": "post_field_defs",
+            "label_key": "$t:sirsoft-board.editor.data_source.post_field_defs",
+            "type": "api",
+            "endpoint": "/api/admin/field-sets/{{_local.postFieldSet}}/fields",
+            "method": "GET",
+            "auto_fetch": false,
+            "auth_required": true,
+            "onSuccess": [
+                {
+                    "comment": "「저장 중」 표식과 끌어 놓은 순서의 임시 값을 지운다 — 요청 쪽이 아니라 여기서 지우는 까닭: 새 정의 버전이 도착하기 전에 다음 조작이 나가면 낡은 버전을 실어 409 로 거부된다.\n           받은 항목은 화면의 표에 알린다. 기본 정렬이던 항목이 사라졌으면 폼의 정렬 값을 되돌려야 하는데, 여기(데이터소스 성공 처리)에는 컴포넌트 문맥이 없어 조건에서 화면의 `_local` 이 비어 보인다",
+                    "handler": "sequence",
+                    "actions": [
+                        {
+                            "handler": "setState",
+                            "params": {
+                                "target": "global",
+                                "postFieldBusy": null,
+                                "postFieldOrder": null
+                            }
+                        },
+                        {
+                            "handler": "emitEvent",
+                            "params": {
+                                "event": "sirsoft-board:post-fields-loaded",
+                                "data": {
+                                    "fields": "{{response.data.data?.fields ?? []}}"
+                                }
+                            }
+                        }
+                    ]
+                }
+            ],
+            "onError": [
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "postFieldBusy": null,
+                        "postFieldOrder": null
+                    }
+                }
+            ],
+            "comment": "이 게시판의 글 추가 항목 — 표의 행(`fields`), 낡은 표 판정용 정의 버전(`fields_version`), 「항목 추가」에서 고를 유형(`types`), 바꿀 권한(`abilities.can_update`).\n    주소에 집합 이름(`_local.postFieldSet`)이 필요해 스스로 받지 않고 `boards` 가 폼 데이터를 받은 뒤 부른다. 표의 조작은 저장하자마자 이 소스만 다시 받는다.\n    대체 값(fallback)은 두지 않는다 — 두면 조회 실패가 「항목이 없습니다」로 보인다(양식 목록과 같은 이유)."
+        },
+        {
+            "id": "guest_author_field_defs",
+            "label_key": "$t:sirsoft-board.editor.data_source.guest_author_field_defs",
+            "type": "api",
+            "endpoint": "/api/admin/field-sets/sirsoft-board.guest_author/fields",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "comment": "비회원 작성자 항목의 유형 목록과 정의 버전 — 항목 추가·수정 창이 읽는다. 표의 행은 게시판 폼 데이터가 준다"
         }
     ],
     "initLocal": {
@@ -133,7 +218,14 @@
         "stepSearchResults": []
     },
     "computed": {
-        "isReadOnly": "{{!!boards?.data && (route?.slug ? boards?.data?.abilities?.can_update !== true : boards?.data?.abilities?.can_create !== true)}}"
+        "isReadOnly": "{{!!boards?.data && (route?.slug ? boards?.data?.abilities?.can_update !== true : boards?.data?.abilities?.can_create !== true)}}",
+        "postFields": "{{(function() { const f = post_field_defs?.data?.fields ?? []; const o = _global.postFieldOrder; if (!Array.isArray(o)) return f; return [...f].sort((a, b) => o.indexOf(a.id) - o.indexOf(b.id)); })()}}",
+        "postFieldsReadOnly": "{{post_field_defs?.data?.abilities?.can_update !== true}}",
+        "postFieldsVersion": "{{post_field_defs?.data?.fields_version ?? null}}",
+        "postFieldsMax": "{{Number(_local.form?._meta?.limits?.post_fields_max ?? 20)}}",
+        "postFieldsListMax": "{{Number(_local.form?._meta?.limits?.post_fields_list_max ?? 3)}}",
+        "postFieldsListFull": "{{(post_field_defs?.data?.fields ?? []).filter(f => f.admin_list_column === true).length >= Number(_local.form?._meta?.limits?.post_fields_list_max ?? 3)}}",
+        "postFieldSortOptions": "{{post_field_defs?.data?.fields ? post_field_defs.data.fields.filter(f => f.enabled === true && ['text', 'number', 'date', 'datetime', 'choice', 'boolean', 'phone', 'email'].includes(f.type)).map(f => ({key: f.key, label: f.label ?? f.key})) : (_local.form?.post_field_sort_options ?? [])}}"
     },
     "permissions": [
         "sirsoft-board.boards.read"
@@ -375,6 +467,10 @@
                                     "label": "$t:sirsoft-board.admin.form.tabs.post"
                                 },
                                 {
+                                    "id": "section_post_fields_card",
+                                    "label": "$t:sirsoft-board.admin.form.tabs.post_fields"
+                                },
+                                {
                                     "id": "section_post_templates_card",
                                     "label": "$t:sirsoft-board.admin.form.tabs.post_templates"
                                 },
@@ -486,6 +582,9 @@
                                     },
                                     {
                                         "partial": "partials/admin_board_form/_tab_post.json"
+                                    },
+                                    {
+                                        "partial": "partials/admin_board_form/_tab_post_fields.json"
                                     },
                                     {
                                         "partial": "partials/admin_board_form/_tab_post_templates.json"
@@ -674,8 +773,16 @@
     },
     "modals": [
         {
-            "comment": "비회원 작성자 항목 추가 창 — 「글 설정」 탭의 비회원 작성자 항목 표에서 연다",
-            "partial": "partials/admin_board_form/_guest_author_field_add_modal.json"
+            "comment": "비회원 작성자 항목 추가·수정 창 — 「추가 항목」 탭의 비회원 작성자 항목 표에서 연다",
+            "partial": "partials/admin_board_form/_guest_author_field_form_modal.json"
+        },
+        {
+            "comment": "글 추가 항목 추가·수정·보기 창 — 「추가 항목」 탭의 「항목 추가」와 행의 「수정」이 상태를 채워 연다",
+            "partial": "partials/admin_board_form/_post_field_form_modal.json"
+        },
+        {
+            "comment": "글 추가 항목 삭제 확인 창 — 「추가 항목」 탭 행의 「삭제」가 연다",
+            "partial": "partials/admin_board_form/_post_field_delete_modal.json"
         },
         {
             "comment": "양식 추가·수정 창 — 「양식」 탭의 「추가」·행의 「수정」이 값을 채워 연다",

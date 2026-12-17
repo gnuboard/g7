@@ -171,7 +171,7 @@
                             "name": "Select",
                             "actions": [
                                 {
-                                    "comment": "검색 대상만 담아 둔다 — 조회는 검색창 제출 때 일어난다",
+                                    "comment": "검색 대상만 담아 둔다 — 조회는 검색창 제출 때 일어난다. 고정 대상 뒤에는 운영자가 「검색 대상」을 켠 글 추가 항목이 이름으로 붙는다(값은 field:{항목 키})",
                                     "type": "change",
                                     "handler": "setState",
                                     "params": {
@@ -184,24 +184,7 @@
                                 "aria-label": "$t:common.search_field",
                                 "value": "{{_local.boardSearchField ?? query.search_field ?? 'title_content'}}",
                                 "className": "px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white",
-                                "options": [
-                                    {
-                                        "value": "title_content",
-                                        "label": "$t:board.search_fields.title_content"
-                                    },
-                                    {
-                                        "value": "title",
-                                        "label": "$t:board.search_fields.title"
-                                    },
-                                    {
-                                        "value": "content",
-                                        "label": "$t:board.search_fields.content"
-                                    },
-                                    {
-                                        "value": "author",
-                                        "label": "$t:board.search_fields.author"
-                                    }
-                                ]
+                                "options": "{{[{ value: 'title_content', label: $t('board.search_fields.title_content') }, { value: 'title', label: $t('board.search_fields.title') }, { value: 'content', label: $t('board.search_fields.content') }, { value: 'author', label: $t('board.search_fields.author') }].concat((posts?.data?.board?.settings?.post_field_search ?? []).map(function(f) { return { value: 'field:' + f.key, label: f.label }; }))}}"
                             }
                         },
                         {
@@ -542,6 +525,18 @@
                                             "text": "$t:board.post.deleted_badge"
                                         }
                                     ]
+                                },
+                                {
+                                    "comment": "글 추가 항목 — 「목록 표시」를 켠 항목의 값을 한 줄로 잇는다. 본문을 볼 수 없는 글은 서버가 값을 싣지 않는다",
+                                    "id": "board_row_fields_{{post.id}}",
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{(post?.extra_fields ?? []).length > 0}}",
+                                    "props": {
+                                        "title": "{{(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}",
+                                        "className": "mt-1 text-xs text-muted truncate"
+                                    },
+                                    "text": "{{(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}"
                                 },
                                 {
                                     "comment": "본문 요약 (비밀글 미열람/블라인드/삭제됨 제외)",

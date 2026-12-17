@@ -146,8 +146,8 @@
 | 확장점 | 수 | 상세 |
 |---|---|---|
 | 발행 훅 | 177개 | [발행 훅](docs/extension-points.md#발행-훅) |
-| 구독 훅 | 117개 | [구독 훅](docs/extension-points.md#구독-훅) |
-| 훅 리스너 | 28개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
+| 구독 훅 | 122개 | [구독 훅](docs/extension-points.md#구독-훅) |
+| 훅 리스너 | 29개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
 | 레이아웃 확장 | 6개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
 | 미들웨어 | 1개 | [미들웨어](docs/extension-points.md#미들웨어) |
 | 브로드캐스트 채널 | 0개 | [브로드캐스트 채널](docs/extension-points.md#브로드캐스트-채널) |
@@ -185,6 +185,8 @@ CRUD 흐름 자체를 **자기 도메인으로 대체**하는 가장 무거운 �
 - [ ] 검증 문구의 항목 이름 자리에 필드 키(`sort`, `board id`)가 보이지 않게 한다 — 새 요청 칸은 `attributes()` 로 이름을 주거나, 게시판 공용 이름 `validation.fallback_attributes`(ko·en·ja 팩 모두)에 더하고 요청에 `Concerns\ProvidesFallbackRuleMessages` 를 쓴다. 배열 항목(`키.*`)은 부모 칸 이름을 물려받는다. 잠금: `tests/Feature/ValidationAttributeNameTest.php`(게시판 요청 전부를 ko·en 으로 조립해 본다)
 - [ ] 비밀글이 관여하는 새 조회 경로(댓글·첨부·검색 결과 등)를 추가할 때 `SecretContentGate` 재적용 (KVE-2026-1914 — 부모에서 한 번 판정하고 끝나지 않는다)
 - [ ] 글 본문을 보이는 새 값(링크·첨부 설명처럼 작성자가 쓴 것)은 `Support\PostContentGate` 한 곳의 판정(삭제·블라인드·비밀)을 따르고, 게시판 검색·통합 검색·신고 사본·글 활동 로그·사이트맵·OG 메타에는 넣지 않는다 — 넣으면 비밀글 게이트 밖 경로로 샌다
+- [ ] 글 추가 항목 값(`Fields\PostFields`)은 위 규칙의 유일한 예외로 **그 항목을 검색 대상으로 고른 게시판 안 검색**과 항목순 정렬만 허용한다. 둘 다 `Support\PostBodySearchScope` 로 볼 수 없는 글을 빼야 한다 — 응답에서 값을 가려도 검색에 걸리거나 정렬 자리가 값대로면 가린 값을 알아낼 수 있다(선택 항목은 놓인 묶음이 곧 값이다)
+- [ ] 글을 영구 삭제하는 경로를 만들거나 고치면 행을 지우기 전에 `PostFields::purgeMany()` 와 `GuestAuthorFields::purgeMany()` 를 부른다 — 항목 값 테이블은 글 번호로만 찾을 수 있어 행이 먼저 지워지면 주인 없는 값이 남는다
 - [ ] 회원이 쓴 본문(게시판 글·답글·부모 글·검색 결과·카드 미리보기·리뷰)을 그리는 새 `HtmlContent`·본문 확장점(`html_content`) 자리를 만들면 `ugcLinks` 를 켠다 — 켠 자리만 외부 링크에 `nofollow ugc` 가 붙고 작성자 rel 이 무시된다. 운영자 본문(페이지 등)은 끈 채 둔다
 - [ ] `boards`/`board_posts`/`board_comments` 의 count 컬럼(`posts_count`/`comments_count`/`replies_count`/`attachments_count`)은 훅 리스너(`*CountSyncListener`)가 갱신 — Service 에서 직접 증감 금지
 - [ ] 게시판 삭제 시 `getDynamicPermissionIdentifiers()`/`getDynamicRoleIdentifiers()`/`getDynamicMenuSlugs()` 가 최신 상태를 반영하도록 동일 트랜잭션에서 정리 (module.php `uninstall()` 의 `chunkById` 패턴 참고 — OFFSET 순회로 삭제 금지)
@@ -233,10 +235,10 @@ CRUD 흐름 자체를 **자기 도메인으로 대체**하는 가장 무거운 �
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 353개 | `modules/_bundled/sirsoft-board/tests` |
-| Vitest | 131개 | `vitest.config.ts` |
-| Playwright | 53개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 274개 | `tests/scenarios` |
+| PHPUnit | 361개 | `modules/_bundled/sirsoft-board/tests` |
+| Vitest | 133개 | `vitest.config.ts` |
+| Playwright | 54개 | `tests/Playwright` |
+| 시나리오 매니페스트 | 277개 | `tests/scenarios` |
 
 기저 TestCase: `tests/ModuleTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

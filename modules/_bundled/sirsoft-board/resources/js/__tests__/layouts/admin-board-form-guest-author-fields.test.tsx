@@ -1,9 +1,9 @@
 // e2e:allow 게시판 설정 폼의 「비회원 작성자 항목」 표를 실물 조각으로 그려 스위치 잠금, 값 변경, 출처 배지, 사용 불가 행, 저장 본문을 잰다 — 브라우저 축은 화면 실측이 덮는다
 /**
  * @file admin-board-form-guest-author-fields.test.tsx
- * @description 게시판 설정 폼 「글 설정」 탭 — 비회원 작성자 항목 표
+ * @description 게시판 설정 폼 「추가 항목」 구역 — 비회원 작성자 항목 표
  *
- * 실제 조각 JSON(`_tab_post.json`)의 `guest_author_fields_field` 를 엔진 렌더러(createLayoutTest)로 그린다.
+ * 실제 조각 JSON(`_tab_post_fields.json`)의 `guest_author_fields_field` 를 엔진 렌더러(createLayoutTest)로 그린다.
  * - 고정 행(이름, 비밀번호)은 네 칸이 모두 켜진 채 잠겨 있다
  * - 스위치는 `form.guest_author_fields[항목 키].{post|comment}.{enabled|required}` 를 불리언으로 바꾼다
  * - 「사용」을 끄면 같은 표면의 「필수」도 꺼지고 잠긴다
@@ -32,9 +32,10 @@ import {
 import { dataBindingEngine } from '@core/template-engine/DataBindingEngine';
 import { actionsOf } from '@core/template-engine/__tests__/utils/layoutShapeUtils';
 
+import tabPostFields from '../../../layouts/admin/partials/admin_board_form/_tab_post_fields.json';
 import tabPost from '../../../layouts/admin/partials/admin_board_form/_tab_post.json';
 import boardForm from '../../../layouts/admin/admin_board_form.json';
-import addModal from '../../../layouts/admin/partials/admin_board_form/_guest_author_field_add_modal.json';
+import formModal from '../../../layouts/admin/partials/admin_board_form/_guest_author_field_form_modal.json';
 import settingsPost from '../../../layouts/admin/partials/admin_board_settings/_tab_board_settings_post.json';
 import postCard from '../../../layouts/admin/partials/admin_board_post_detail/_post_card_content.json';
 import commentNode from '../../../layouts/admin/partials/admin_board_post_detail/_comment.json';
@@ -92,7 +93,7 @@ function findAll(node: unknown, match: (n: Node) => boolean, acc: Node[] = []): 
     return acc;
 }
 
-const section = findNode(tabPost, 'guest_author_fields_field')!;
+const section = findNode(tabPostFields, 'guest_author_fields_field')!;
 const list = findNode(section, 'guest_author_fields_list')!;
 const gaf = (koForm as any).guest_author_fields;
 
@@ -262,6 +263,13 @@ describe('게시판 설정 폼 — 비회원 작성자 항목 표', () => {
         }
     });
 
+    // @scenario case=guest_fields_fixed_rows
+    // @effects guest_fields_live_in_post_fields_tab
+    it('비회원 작성자 항목 표는 「추가 항목」 구역에만 있고 「게시글 설정」 구역에는 없다', () => {
+        expect(findNode(tabPostFields, 'guest_author_fields_field')).toBeTruthy();
+        expect(JSON.stringify(tabPost)).not.toContain('guest_author_fields');
+    });
+
     // @scenario case=guest_fields_toggle_boolean
     // @effects guest_fields_toggle_writes_boolean, guest_fields_change_marks_form_dirty
     it('스위치를 누르면 그 칸만 불리언으로 바뀌고 「변경됨」 표식이 켜진다', async () => {
@@ -380,13 +388,15 @@ describe('게시판 설정 폼 — 비회원 작성자 항목 표', () => {
         const add = document.getElementById('guest_author_field_add_button');
         expect(add, '항목 추가 단추').toBeTruthy();
         const addActions = JSON.stringify(actionsOf(findNode(section, 'guest_author_field_add_button')!));
-        expect(addActions).toContain('guest_author_field_add_modal');
-        expect(addActions).toContain('guestAuthorFieldAdd');
+        expect(addActions).toContain('guest_author_field_form_modal');
+        expect(addActions).toContain('guestAuthorFieldForm');
 
-        // 지우기 단추는 운영자 항목(memo)에만. 모듈 항목(email), 기여 항목(company), 고정 항목에는 없다
+        // 고치기와 지우기 단추는 운영자 항목(memo)에만. 모듈 항목(email), 기여 항목(company), 고정 항목에는 없다
         expect(document.getElementById('guest_field_delete_memo')).toBeTruthy();
+        expect(document.getElementById('guest_field_edit_memo')).toBeTruthy();
         for (const key of ['author_name', 'password', 'email', 'company', 'tax']) {
             expect(document.getElementById(`guest_field_delete_${key}`), key).toBeNull();
+            expect(document.getElementById(`guest_field_edit_${key}`), key).toBeNull();
         }
         // 지우기는 확인을 받고 코어 항목 API 로 그 항목 ID 를 지운다
         const del = findNode(section, 'guest_field_delete_{{row.key}}')!;
@@ -412,47 +422,71 @@ describe('게시판 설정 폼 — 비회원 작성자 항목 표', () => {
     });
 
     // @scenario case=guest_fields_add_delete
+    // @effects guest_fields_delete_refreshes_version
+    it('지우면 항목 창이 쓸 정의 버전도 바뀌어, 바로 이어 만드는 새 항목이 거절되지 않는다(표와 카드 모두)', () => {
+        for (const id of ['guest_field_delete_{{row.key}}', 'guest_field_card_delete_{{row.key}}']) {
+            const success = JSON.parse(JSON.stringify(actionsOf(findNode(section, id)!)[0])).actions[0].onSuccess as any[];
+            const update = success.find((a) => a.handler === 'updateDataSource');
+            expect(update?.params.dataSourceId, id).toBe('guest_author_field_defs');
+            const next = dataBindingEngine.evaluateExpression(update.params.data.trim().replace(/^\{\{|\}\}$/g, ''), {
+                guest_author_field_defs: { data: { fields_version: 'v1', types: [1] } }, response: { data: { fields_version: 'v2' } },
+            }) as any;
+            expect(next.data, id).toEqual({ fields_version: 'v2', types: [1] });
+            expect(success.some((a) => a.handler === 'refetchDataSource' && a.params.dataSourceId === 'guest_author_field_defs'), id).toBe(true);
+        }
+    });
+
+    // @scenario case=guest_fields_add_delete
     // @effects guest_fields_added_field_appended_off
-    it('추가 창이 알린 새 항목은 네 칸이 꺼진 운영자 행으로 표 끝에 더해진다', () => {
-        const listener = findAll(section, (n) => n.event === 'sirsoft-board:guest-author-field-added' || n.listen === 'sirsoft-board:guest-author-field-added')[0]
-            ?? findAll(section, (n) => JSON.stringify(n).includes('guest-author-field-added') && Array.isArray(n.actions)).map((n) => n.actions.find((a: any) => JSON.stringify(a).includes('guest-author-field-added')))[0];
-        expect(listener, '추가 이벤트 받기').toBeTruthy();
-        const setState = JSON.stringify(listener).includes('"handler":"setState"')
-            ? (listener.handler === 'setState' ? listener : findAll(listener, (n) => n.handler === 'setState')[0])
-            : null;
-        expect(setState).toBeTruthy();
-        const field = { id: 91, key: 'visit_route', label: '방문 경로', name: { ko: '방문 경로' }, type: 'text', source_type: 'custom' };
-        const ctx = { _local: { form: { guest_author_field_rows: ROWS, guest_author_fields: FIELDS } }, _eventData: { field } };
-        const rows = dataBindingEngine.evaluateExpression(setState.params['form.guest_author_field_rows'].replace(/^\{\{|\}\}$/g, ''), ctx) as any[];
-        const values = dataBindingEngine.evaluateExpression(setState.params['form.guest_author_fields'].replace(/^\{\{|\}\}$/g, ''), ctx) as Record<string, any>;
-        const added = rows[rows.length - 1];
-        expect(added).toMatchObject({ id: 91, is_custom: true, key: 'visit_route', label: '방문 경로', fixed: false, available: true, source_type: 'custom' });
-        expect(added.post).toMatchObject({ enabled: false, required: false, enabled_locked: false });
+    it('창이 알린 새 항목은 네 칸이 꺼진 운영자 행으로 표 끝에 더해지고, 고친 항목은 그 행의 이름만 바뀐다', () => {
+        const conditions = findAll(section, (n) => Array.isArray(n.conditions) && JSON.stringify(n).includes('_eventData.field'))[0];
+        expect(conditions, '저장 이벤트 받기').toBeTruthy();
+        const [edited, added] = conditions.conditions;
+        const run = (expression: string, field: Node) =>
+            dataBindingEngine.evaluateExpression(String(expression).replace(/^\{\{|\}\}$/g, ''), { _local: { form: { guest_author_field_rows: ROWS, guest_author_fields: FIELDS } }, _eventData: { field } }) as any;
+        const paramsOf = (branch: Node) => findAll(branch.then, (n) => n.handler === 'setState')[0].params;
+
+        const fresh = { id: 91, key: 'visit_route', label: '방문 경로', name: { ko: '방문 경로' }, type: 'text', source_type: 'custom' };
+        expect(run(edited.if, fresh)).toBe(false);
+        const rows = run(paramsOf(added)['form.guest_author_field_rows'], fresh);
+        const values = run(paramsOf(added)['form.guest_author_fields'], fresh);
+        expect(rows).toHaveLength(ROWS.length + 1);
+        expect(rows[rows.length - 1]).toMatchObject({ id: 91, is_custom: true, key: 'visit_route', label: '방문 경로', fixed: false, available: true, source_type: 'custom' });
+        expect(rows[rows.length - 1].post).toMatchObject({ enabled: false, required: false, enabled_locked: false });
         expect(values.visit_route).toEqual({ post: { enabled: false, required: false }, comment: { enabled: false, required: false } });
         expectAllBoolean(values);
+
+        const memo = { id: 5, key: 'memo', label: '새 이름', type: 'text' };
+        expect(run(edited.if, memo)).toBe(true);
+        const after = run(paramsOf(edited)['form.guest_author_field_rows'], memo);
+        expect(after.map((r: Node) => r.key)).toEqual(ROWS.map((r: Node) => r.key));
+        expect(after.find((r: Node) => r.key === 'memo')).toEqual({ ...ROWS.find((r: Node) => r.key === 'memo'), label: '새 이름' });
+        expect(paramsOf(edited)['form.guest_author_fields']).toBeUndefined();
     });
 
     // @scenario case=guest_fields_add_delete
     // @effects guest_fields_add_modal_posts_off_field
-    it('추가 창은 꺼진 항목을 코어 항목 API 로 만들고, 선택지 줄을 「값=이름」으로 풀어 보낸다', () => {
-        const save = findNode(addModal, 'gaf_add_save')!;
-        const api = findAll(save, (n) => n.handler === 'apiCall')[0];
-        expect(api.target ?? api.params?.target).toBe('/api/admin/field-sets/sirsoft-board.guest_author/fields');
-        const body = api.params?.body ?? api.body;
-        expect(body.enabled).toBe(false);
-        expect(body.required).toBe(false);
-        const ctx = { _global: { appConfig: { siteLocale: 'ko' }, guestAuthorFieldAdd: { key: 'region', type: 'choice', options_text: 'seoul=서울\n\n busan \n' } } };
-        const options = dataBindingEngine.evaluateExpression(String(body.options).replace(/^\{\{|\}\}$/g, ''), ctx);
-        expect(options).toEqual([{ value: 'seoul', label: { ko: '서울' } }, { value: 'busan', label: { ko: 'busan' } }]);
-        const noOptions = dataBindingEngine.evaluateExpression(String(body.options).replace(/^\{\{|\}\}$/g, ''), { _global: { guestAuthorFieldAdd: { type: 'text' } } });
-        expect(noOptions).toBeUndefined();
-        // 성공하면 창을 닫고 표가 있는 화면에 새 항목을 알린다
-        expect(JSON.stringify(api)).toContain('sirsoft-board:guest-author-field-added');
-        // 파일, 이미지 유형은 고를 수 없다
-        const types = findAll(findNode(addModal, 'gaf_add_type_select')!, (n) => n.name === 'Option' || n.type === 'option' || n.value !== undefined)
-            .map((n) => n.props?.value ?? n.value).filter(Boolean);
-        expect(types).not.toContain('file');
-        expect(types).not.toContain('image');
+    it('창은 새 항목을 꺼진 채로 만들고, 고칠 때는 사용과 필수를 보내지 않는다', () => {
+        const api = findAll(formModal, (n) => n.handler === 'apiCall')[0];
+        const run = (expression: string, form: Node, isNew: boolean) =>
+            dataBindingEngine.evaluateExpression(String(expression).replace(/^\{\{|\}\}$/g, ''), { _global: { guestAuthorFieldForm: { isNew, fieldsVersion: 'v1', form } } }) as any;
+        const form = { id: 7, key: 'region', type: 'choice', name: { ko: '지역' }, options: [{ value: 'seoul', label: { ko: '서울' }, _new: true }, { value: 'busan', label: { ko: '부산' }, _removed: true }] };
+
+        expect(run(api.target, form, true)).toBe('/api/admin/field-sets/sirsoft-board.guest_author/fields');
+        expect(run(api.params.method, form, true)).toBe('POST');
+        expect(run(api.params.body, form, true)).toEqual({
+            key: 'region', type: 'choice', name: { ko: '지역' }, description: {}, placeholder: {}, constraints: {},
+            enabled: false, required: false, options: [{ value: 'seoul', label: { ko: '서울' } }], fields_version: 'v1',
+        });
+
+        expect(run(api.target, form, false)).toBe('/api/admin/field-sets/sirsoft-board.guest_author/fields/7');
+        expect(run(api.params.method, form, false)).toBe('PUT');
+        const edit = run(api.params.body, form, false);
+        for (const key of ['enabled', 'required', 'key', 'type']) expect(edit).not.toHaveProperty(key);
+
+        // 성공하면 표가 있는 화면에 알린다. 파일 옵션은 이 창에 없다(비회원 작성자 항목은 파일을 받지 않는다)
+        expect(JSON.stringify(api.onSuccess)).toContain('sirsoft-board:guest-author-field-saved');
+        expect(JSON.stringify(formModal)).not.toContain('max_size_mb');
     });
 
     // @scenario case=guest_fields_read_only
@@ -624,7 +658,7 @@ describe('게시판 설정 폼 — 비회원 작성자 항목 표', () => {
     // @scenario case=guest_fields_i18n
     // @effects guest_fields_keys_exist_in_ko_and_en
     it('구획이 쓰는 문구 키가 ko 와 en 에 모두 있다', () => {
-        const keys = (JSON.stringify([section, addModal]).match(/sirsoft-board\.admin\.form\.guest_author_fields\.[a-z_.]+/g) ?? []).map((k) =>
+        const keys = (JSON.stringify([section, formModal]).match(/sirsoft-board\.admin\.form\.guest_author_fields\.[a-z_.]+/g) ?? []).map((k) =>
             k.replace('sirsoft-board.admin.form.', ''),
         );
         expect(new Set(keys).size).toBeGreaterThanOrEqual(13);

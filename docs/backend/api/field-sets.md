@@ -317,10 +317,19 @@ Authorization: Bearer {YOUR_TOKEN}
 | textarea | `min_length`, `max_length`(1~5000), `rows`(2~20) |
 | number | `min`, `max`, `decimals`(0~6), `unit`(로케일 키 객체) |
 | boolean | `widget`(`toggle`, `checkbox`), `inline_label`(로케일 키 객체), `default` |
-| date, datetime, date_range | `min`, `max` — 날짜(`2026-01-31`) 또는 `today`(오늘 포함), `after_today`(오늘 제외). 「오늘」은 사이트 시간대 기준 |
+| date, datetime, date_range | `min`, `max` — 날짜(`2026-01-31`) 또는 `today`(오늘 포함), `after_today`(오늘 제외 — `min` 이면 내일부터, `max` 면 어제까지). 「오늘」은 사이트 시간대 기준. datetime 은 날짜만 적으면 그날 하루 전체로 본다 |
 | choice | `display`(`select`, `radio`), `allow_other` |
 | multi_choice | `display`(`checkbox`, `select`), `min_select`, `max_select`(1~50) |
 | file, image | `extensions`(확장자 목록), `max_count`(1~10), `max_size_mb`(1~50) |
+
+어떤 값도 넣을 수 없게 되는 조합은 422 로 거절한다. 수정 요청은 보낸 값과 저장된 값을 합친 결과로 판정한다.
+
+| 조합 | 오류가 붙는 키 |
+| --- | --- |
+| 최소가 최대보다 크다(길이, 숫자, 날짜) | `constraints.max_length`, `constraints.max` |
+| 범위 안에 `decimals` 자리에 맞는 수가 없다 | `constraints.max` |
+| `min_select` 가 `max_select` 나 선택지 수보다 크다 | `constraints.max_select`, `constraints.min_select` |
+| 받을 수 없는 확장자를 적었다(실행될 수 있는 확장자, image 는 그림이 아닌 확장자) | `constraints.extensions` |
 
 **요청 예시**
 

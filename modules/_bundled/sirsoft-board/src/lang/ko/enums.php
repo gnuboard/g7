@@ -57,6 +57,7 @@ return [
         'view_count' => '조회수',
         'title' => '제목',
         'author' => '작성자',
+        'field' => '글 추가 항목',
     ],
 
     // 신고 대상 타입

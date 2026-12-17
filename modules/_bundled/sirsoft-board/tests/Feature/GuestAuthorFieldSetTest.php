@@ -24,7 +24,9 @@ use Modules\Sirsoft\Board\Models\Comment;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Module;
 use Modules\Sirsoft\Board\Services\BoardService;
+use Modules\Sirsoft\Board\Services\PostService;
 use Modules\Sirsoft\Board\Tests\BoardTestCase;
+use Modules\Sirsoft\Board\Tests\Concerns\BuildsPostFields;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
@@ -37,6 +39,8 @@ use PHPUnit\Framework\Attributes\Group;
 #[Group('fields')]
 class GuestAuthorFieldSetTest extends BoardTestCase
 {
+    use BuildsPostFields;
+
     /**
      * 이 테스트가 쓰는 게시판 slug 를 돌려줍니다.
      *
@@ -739,6 +743,123 @@ class GuestAuthorFieldSetTest extends BoardTestCase
         $this->app['auth']->forgetGuards();
         $public = $this->getJson("/api/modules/sirsoft-board/boards/{$slug}/posts/{$postId}")->assertOk()->json('data');
         $this->assertNull($public['guest_field_values'] ?? null);
+    }
+
+    // ==========================================
+    // 비회원의 글과 댓글 수정
+    // ==========================================
+
+    /**
+     * 비회원이 비밀번호로 본인임을 확인하고 글을 고치면 작성자 항목도 함께 고칠 수 있다. 확인 전에는 저장값이 응답에 실리지 않고,
+     * 묶음을 보내지 않은 수정은 저장값을 그대로 둔다.
+     *
+     * @scenario case=guest_post_update
+     *
+     * @effects guest_edit_form_carries_values_after_verification, unverified_form_hides_guest_values, guest_update_changes_value, guest_update_without_bundle_keeps_value, guest_update_rechecks_required
+     *
+     * @return void 반환값 없음
+     */
+    public function test_guest_can_edit_author_fields_of_own_post(): void
+    {
+        $this->boardFields(['email' => ['post' => ['enabled' => true, 'required' => true], 'comment' => ['enabled' => false, 'required' => false]]]);
+        $postId = (int) $this->guestPost(['guest_fields' => ['email' => 'wrong@example.com']])->assertStatus(201)->json('data.id');
+        $base = "/api/modules/sirsoft-board/boards/{$this->board->slug}/posts";
+
+        $this->assertNull($this->getJson("{$base}/form-data?post_id={$postId}")->assertOk()->json('data.guest_field_values'), '공개 글이라도 확인 전에는 이메일을 주지 않는다');
+        $token = $this->postJson("{$base}/{$postId}/verify-password-for-modify", ['password' => 'guest-1234'])->assertOk()->json('data.verification_token');
+        $this->assertSame(
+            ['email' => 'wrong@example.com'],
+            $this->getJson("{$base}/form-data?post_id={$postId}", [PostService::VERIFY_TOKEN_HEADER => $token])->assertOk()->json('data.guest_field_values'),
+        );
+
+        $this->putJson("{$base}/{$postId}", ['title' => '고친 글', 'password' => 'guest-1234'])->assertOk();
+        $this->assertSame(['email' => 'wrong@example.com'], $this->storedValues(GuestAuthorFields::OWNER_POST, $postId));
+        $this->putJson("{$base}/{$postId}", ['password' => 'guest-1234', 'guest_fields' => ['email' => '']])->assertStatus(422)->assertJsonValidationErrors(['guest_fields.email']);
+        $this->putJson("{$base}/{$postId}", ['password' => 'guest-1234', 'guest_fields' => ['email' => 'right@example.com']])->assertOk();
+        $this->assertSame(['email' => 'right@example.com'], $this->storedValues(GuestAuthorFields::OWNER_POST, $postId));
+    }
+
+    /**
+     * 남의 비회원 글에는 작성자 항목을 쓸 수 없고, 게시판 관리 권한자가 보낸 작성자 항목은 무시한다.
+     *
+     * @scenario case=guest_post_update_by_others
+     *
+     * @effects member_cannot_change_guest_values, manager_input_is_ignored, manager_form_hides_guest_values
+     *
+     * @return void 반환값 없음
+     */
+    public function test_others_cannot_change_guest_author_fields(): void
+    {
+        $this->boardFields(['email' => ['post' => ['enabled' => true, 'required' => false], 'comment' => ['enabled' => true, 'required' => false]]]);
+        $postId = (int) $this->guestPost(['guest_fields' => ['email' => 'mine@example.com']])->assertStatus(201)->json('data.id');
+        $commentId = (int) $this->guestComment($postId, ['guest_fields' => ['email' => 'mine-c@example.com']])->assertStatus(201)->json('data.id');
+        $slug = $this->board->slug;
+        $base = "/api/modules/sirsoft-board/boards/{$slug}/posts";
+        $body = ['title' => '남이 고친 글', 'content' => '고친 본문입니다.', 'guest_fields' => ['email' => 'hacked@example.com']];
+
+        $this->actingAs($this->createUser())->putJson("{$base}/{$postId}", $body)->assertForbidden();
+
+        $manager = $this->createAdminUser(array_map(fn ($key) => "sirsoft-board.{$slug}.{$key}", ['admin.manage', 'admin.posts.read', 'admin.posts.write', 'admin.comments.read', 'admin.comments.write']));
+        $this->grantUserRolePermissions(['posts.read', 'posts.write', 'comments.read', 'comments.write']);
+        $manager->roles()->syncWithoutDetaching([Role::where('identifier', 'user')->value('id')]);
+        $this->resetPermissionMiddlewareCache();
+        $this->actingAs($manager)->putJson("{$base}/{$postId}", $body)->assertOk();
+        $this->assertNull($this->actingAs($manager)->getJson("{$base}/form-data?post_id={$postId}")->assertOk()->json('data.guest_field_values'));
+        $this->actingAs($manager)->putJson("/api/modules/sirsoft-board/admin/board/{$slug}/posts/{$postId}", $body)->assertOk();
+        $this->actingAs($manager)->putJson("{$base}/{$postId}/comments/{$commentId}", ['content' => '고친 댓글', 'guest_fields' => ['email' => 'hacked@example.com']])->assertOk();
+
+        $this->assertSame(['email' => 'mine@example.com'], $this->storedValues(GuestAuthorFields::OWNER_POST, $postId));
+        $this->assertSame(['email' => 'mine-c@example.com'], $this->storedValues(GuestAuthorFields::OWNER_COMMENT, $commentId));
+    }
+
+    /**
+     * 비회원 댓글도 비밀번호를 확인하면 저장된 작성자 항목을 받고, 수정하면 값이 바뀐다.
+     *
+     * @scenario case=guest_comment_update
+     *
+     * @effects comment_verify_returns_guest_values, guest_comment_update_changes_value, guest_comment_update_validates_format
+     *
+     * @return void 반환값 없음
+     */
+    public function test_guest_can_edit_author_fields_of_own_comment(): void
+    {
+        $this->boardFields(['email' => ['post' => ['enabled' => false, 'required' => false], 'comment' => ['enabled' => true, 'required' => true]]]);
+        $postId = $this->createTestPost();
+        $commentId = (int) $this->guestComment($postId, ['guest_fields' => ['email' => 'wrong@example.com']])->assertStatus(201)->json('data.id');
+        $base = "/api/modules/sirsoft-board/boards/{$this->board->slug}";
+
+        $verified = $this->postJson("{$base}/comments/{$commentId}/verify-password", ['password' => 'guest-1234'])->assertOk();
+        $this->assertSame(['email' => 'wrong@example.com'], $verified->json('data.guest_field_values'));
+
+        $url = "{$base}/posts/{$postId}/comments/{$commentId}";
+        $this->putJson($url, ['content' => '고친 댓글입니다.', 'password' => 'guest-1234', 'guest_fields' => ['email' => '아님']])->assertStatus(422)->assertJsonValidationErrors(['guest_fields.email']);
+        $this->putJson($url, ['content' => '고친 댓글입니다.', 'verification_token' => $verified->json('data.verification_token'), 'guest_fields' => ['email' => 'right@example.com']])->assertOk();
+        $this->assertSame(['email' => 'right@example.com'], $this->storedValues(GuestAuthorFields::OWNER_COMMENT, $commentId));
+        $this->putJson($url, ['content' => '내용만 고침', 'password' => 'guest-1234'])->assertOk();
+        $this->assertSame(['email' => 'right@example.com'], $this->storedValues(GuestAuthorFields::OWNER_COMMENT, $commentId));
+    }
+
+    /**
+     * 비회원 작성자 값만 파기하면 같은 글의 글 추가 항목 값은 남는다 (보유기간 익명화).
+     *
+     * @scenario case=purge_keeps_post_fields
+     *
+     * @effects anonymize_removes_guest_values_only
+     *
+     * @return void 반환값 없음
+     */
+    public function test_purging_guest_values_keeps_extra_post_fields(): void
+    {
+        $this->resetPostFields();
+        $this->definePostField('memo', 'text');
+        $this->boardFields(['email' => ['post' => ['enabled' => true, 'required' => false]]]);
+        $postId = (int) $this->guestPost(['guest_fields' => ['email' => 'guest@example.com'], 'post_fields' => ['memo' => '남을 값']])->assertStatus(201)->json('data.id');
+        $this->assertCount(2, $this->storedValues(GuestAuthorFields::OWNER_POST, $postId));
+
+        $this->assertSame(1, app(GuestAuthorFields::class)->purge(Post::find($postId)));
+
+        $this->assertSame(['memo' => '남을 값'], $this->storedValues(GuestAuthorFields::OWNER_POST, $postId));
+        $this->resetPostFields();
     }
 
     // ==========================================

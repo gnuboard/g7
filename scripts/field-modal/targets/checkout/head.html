@@ -1,0 +1,6 @@
+<!-- 쇼핑몰 설정 — 주문서 항목의 추가·수정 겸용 창. 주문서 항목 표의 「항목 추가」와 운영자 추가 항목의 [수정]이 연다.
+  이 파일은 회원 항목 창에서 만든다(`scripts/field-modal/sync-field-modals.mjs --write`). 공통 부분은 원본에서, 이 창만의 부분은 `scripts/field-modal/targets/checkout/` 에서 고친다.
+  상태는 전역 한 객체(`_global.member_field_form_modal`)에 모은다. 창은 별도 문맥이라 표의 행을 보지 못하므로 여는 쪽이 매번 통째로 만들어 넣고,
+  저장 성공과 닫기에서 통째로 비운다. 이 창에만 있는 칸은 구획(주문자 또는 배송지)이다. -->
+<partial description="쇼핑몰 설정 > 주문 설정 탭 주문서 항목 추가·수정 모달. _global.member_field_form_modal 단일 진실 — 표가 여는 순간 통째 set, 저장 성공과 닫기에서 통째로 비운다" editor_label="$t:sirsoft-ecommerce.admin.settings.checkout_fields.form.editor_label">
+  <modal data-type="composite" data-ref="checkout_field_form_modal" title="{{_global.member_field_form_modal?.readOnly === true ? '$t:sirsoft-ecommerce.admin.settings.checkout_fields.form.title.edit' : (_global.member_field_form_modal?.isNew === true ? '$t:sirsoft-ecommerce.admin.settings.checkout_fields.form.title.create' : '$t:sirsoft-ecommerce.admin.settings.checkout_fields.form.title.edit')}}" size="lg" :closeOnOverlayClick="false" :closeOnEscape="false" :showCloseButton="false">

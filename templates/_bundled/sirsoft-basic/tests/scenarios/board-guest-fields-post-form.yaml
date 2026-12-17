@@ -9,13 +9,15 @@ description: |
   - post 의 항목은 이름과 비밀번호 아래에 회원 항목과 같은 입력 컴포넌트로 그린다(공용 조각 partials/board/_guest_fields).
     값은 폼 자동 바인딩으로 글쓰기 폼 상태 _local.form.guest_fields.{키} 에 담긴다.
   - 저장 요청 본문에는 그려진 항목만 guest_fields 에 키별로 싣는다(입력하지 않은 칸은 항목의 기본값, 빈 값은 뺀다).
-    항목이 없는 게시판, 로그인한 회원, 수정 요청의 본문은 종전과 같다.
+    항목이 없는 게시판과 로그인한 회원의 본문은 종전과 같다.
   - 검증 오류(422)의 키 guest_fields.{키}(묶음 유형은 하위 경로)는 그 칸 아래에 그린다.
-  - 로그인한 회원과 수정 화면에는 비회원 칸을 그리지 않는다.
+  - 로그인한 회원에게는 비회원 칸을 그리지 않는다.
+  - 수정 화면에서는 비밀번호로 본인임을 확인한 비회원에게만 항목을 저장값으로 채워 그린다(폼 응답의 guest_field_values 가
+    실려 온 경우). 종전에는 수정 화면에 칸이 없어 잘못 적은 이메일을 고칠 수 없었다.
 
 # 축은 하나(case)로 편다 — 화면의 어느 부분을 재는지다. 부분끼리 교차하지 않는다.
 axes:
-  case: [no_fields, fixed_required, fields_drawn, request_body, validation_errors, member]
+  case: [no_fields, fixed_required, fields_drawn, request_body, validation_errors, member, guest_edit]
 
 effects:
   - no_fields_draws_only_name_and_password
@@ -33,6 +35,11 @@ effects:
   - field_error_drawn_under_its_field
   - field_error_collects_sub_paths
   - member_and_edit_have_no_guest_fields
+  - verified_guest_edit_draws_guest_fields
+  - edit_fields_have_no_default
+  - stored_values_fill_edit_form
+  - verified_guest_edit_sends_guest_fields
+  - cleared_guest_field_sent_as_null
 
 test_files:
   - templates/_bundled/sirsoft-basic/__tests__/layouts/board-guest-fields-post-form.test.ts

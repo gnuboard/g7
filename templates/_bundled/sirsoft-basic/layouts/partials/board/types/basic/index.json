@@ -171,7 +171,7 @@
                             "name": "Select",
                             "actions": [
                                 {
-                                    "comment": "검색 대상만 담아 둔다 — 조회는 검색창 제출 때 일어난다",
+                                    "comment": "검색 대상만 담아 둔다 — 조회는 검색창 제출 때 일어난다. 고정 대상 뒤에는 운영자가 「검색 대상」을 켠 글 추가 항목이 이름으로 붙는다(값은 field:{항목 키})",
                                     "type": "change",
                                     "handler": "setState",
                                     "params": {
@@ -184,24 +184,7 @@
                                 "aria-label": "$t:common.search_field",
                                 "value": "{{_local.boardSearchField ?? query.search_field ?? 'title_content'}}",
                                 "className": "px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white",
-                                "options": [
-                                    {
-                                        "value": "title_content",
-                                        "label": "$t:board.search_fields.title_content"
-                                    },
-                                    {
-                                        "value": "title",
-                                        "label": "$t:board.search_fields.title"
-                                    },
-                                    {
-                                        "value": "content",
-                                        "label": "$t:board.search_fields.content"
-                                    },
-                                    {
-                                        "value": "author",
-                                        "label": "$t:board.search_fields.author"
-                                    }
-                                ]
+                                "options": "{{[{ value: 'title_content', label: $t('board.search_fields.title_content') }, { value: 'title', label: $t('board.search_fields.title') }, { value: 'content', label: $t('board.search_fields.content') }, { value: 'author', label: $t('board.search_fields.author') }].concat((posts?.data?.board?.settings?.post_field_search ?? []).map(function(f) { return { value: 'field:' + f.key, label: f.label }; }))}}"
                             }
                         },
                         {
@@ -260,7 +243,7 @@
                     },
                     "children": [
                         {
-                            "comment": "테이블 헤더 (데스크톱)",
+                            "comment": "테이블 헤더 (데스크톱). 「목록 표시」를 켠 글 추가 항목이 있으면 제목과 작성자 사이에 항목마다 한 열을 넣고 칸 폭을 인라인으로 준다 — 항목이 없는 게시판은 아래 클래스의 폭 그대로다",
                             "type": "basic",
                             "name": "Div",
                             "responsive": {
@@ -271,7 +254,10 @@
                                 }
                             },
                             "props": {
-                                "className": "hidden {{posts?.data?.board?.settings?.show_view_count !== false ? 'grid-cols-[60px_minmax(300px,1fr)_160px_100px_70px]' : 'grid-cols-[60px_minmax(300px,1fr)_160px_100px]'}} gap-4 px-4 py-3 bg-gray-100 dark:bg-gray-700 border-b-2 border-gray-200 dark:border-gray-600 font-medium text-sm text-gray-700 dark:text-gray-300"
+                                "className": "hidden {{posts?.data?.board?.settings?.show_view_count !== false ? 'grid-cols-[60px_minmax(300px,1fr)_160px_100px_70px]' : 'grid-cols-[60px_minmax(300px,1fr)_160px_100px]'}} gap-4 px-4 py-3 bg-gray-100 dark:bg-gray-700 border-b-2 border-gray-200 dark:border-gray-600 font-medium text-sm text-gray-700 dark:text-gray-300",
+                                "style": {
+                                    "gridTemplateColumns": "{{(posts?.data?.board?.settings?.post_field_list ?? []).length > 0 ? '60px minmax(240px, 1fr) repeat(' + posts.data.board.settings.post_field_list.length + ', minmax(80px, 140px)) 160px 100px' + (posts?.data?.board?.settings?.show_view_count !== false ? ' 70px' : '') : undefined}}"
+                                }
                             },
                             "children": [
                                 {
@@ -286,6 +272,20 @@
                                     "type": "basic",
                                     "name": "Span",
                                     "text": "$t:board.title"
+                                },
+                                {
+                                    "id": "board_list_field_head_{{listField.key}}",
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "iteration": {
+                                        "source": "{{posts?.data?.board?.settings?.post_field_list ?? []}}",
+                                        "item_var": "listField"
+                                    },
+                                    "props": {
+                                        "title": "{{listField.label}}",
+                                        "className": "min-w-0 truncate"
+                                    },
+                                    "text": "{{listField.label}}"
                                 },
                                 {
                                     "type": "basic",
@@ -361,7 +361,10 @@
                                                 }
                                             },
                                             "props": {
-                                                "className": "hidden {{posts?.data?.board?.settings?.show_view_count !== false ? 'grid-cols-[60px_minmax(300px,1fr)_160px_100px_70px]' : 'grid-cols-[60px_minmax(300px,1fr)_160px_100px]'}} gap-4 px-4 py-3 items-center"
+                                                "className": "hidden {{posts?.data?.board?.settings?.show_view_count !== false ? 'grid-cols-[60px_minmax(300px,1fr)_160px_100px_70px]' : 'grid-cols-[60px_minmax(300px,1fr)_160px_100px]'}} gap-4 px-4 py-3 items-center",
+                                                "style": {
+                                                    "gridTemplateColumns": "{{(posts?.data?.board?.settings?.post_field_list ?? []).length > 0 ? '60px minmax(240px, 1fr) repeat(' + posts.data.board.settings.post_field_list.length + ', minmax(80px, 140px)) 160px 100px' + (posts?.data?.board?.settings?.show_view_count !== false ? ' 70px' : '') : undefined}}"
+                                                }
                                             },
                                             "children": [
                                                 {
@@ -549,6 +552,21 @@
                                                             "text": "N"
                                                         }
                                                     ]
+                                                },
+                                                {
+                                                    "comment": "글 추가 항목 — 헤더와 같은 순서로 이 글의 값을 키로 찾아 그린다. 값이 없거나 볼 수 없는 글은 빈 칸이다",
+                                                    "id": "board_list_field_{{post.id}}_{{listField.key}}",
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "iteration": {
+                                                        "source": "{{posts?.data?.board?.settings?.post_field_list ?? []}}",
+                                                        "item_var": "listField"
+                                                    },
+                                                    "props": {
+                                                        "title": "{{(post?.extra_fields ?? []).find(function(f) { return f.key === listField.key; })?.display_value ?? ''}}",
+                                                        "className": "min-w-0 truncate text-sm text-gray-600 dark:text-gray-400"
+                                                    },
+                                                    "text": "{{(post?.extra_fields ?? []).find(function(f) { return f.key === listField.key; })?.display_value ?? ''}}"
                                                 },
                                                 {
                                                     "comment": "작성자",
@@ -810,6 +828,18 @@
                                                             ]
                                                         }
                                                     ]
+                                                },
+                                                {
+                                                    "comment": "글 추가 항목 — 「목록 표시」를 켠 항목의 값을 한 줄로 잇는다. 본문을 볼 수 없는 글은 서버가 값을 싣지 않는다",
+                                                    "id": "board_row_fields_{{post.id}}",
+                                                    "type": "basic",
+                                                    "name": "P",
+                                                    "if": "{{(post?.extra_fields ?? []).length > 0}}",
+                                                    "props": {
+                                                        "title": "{{(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}",
+                                                        "className": "text-xs text-muted truncate"
+                                                    },
+                                                    "text": "{{(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}"
                                                 },
                                                 {
                                                     "comment": "하단: 작성자, 작성일, 조회수",

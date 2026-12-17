@@ -1,0 +1,40 @@
+<div data-ref="member_field_common_options" class="space-y-3">
+  <h4 class="text-primary text-sm font-semibold">$t:admin.settings.member.fields.form.section.common</h4>
+  <div>
+    <label class="form-label">$t:admin.settings.member.fields.form.group</label>
+    <select data-testid="member-field-form-group" aria-label="$t:admin.settings.member.fields.form.group" value="{{_global.member_field_form_modal?.form?.group ?? 'shipping'}}" options="{{[{ value: 'orderer', label: $t('admin.settings.member.fields.group.orderer') }, { value: 'shipping', label: $t('admin.settings.member.fields.group.shipping') }]}}" disabled="{{_global.member_field_form_modal?.readOnly === true || _global.member_field_form_modal?.isSaving === true}}" class="select w-full">
+      <on type="change">
+        <!-- 구획. 주문서의 주문자 묶음에 둘지 배송지 묶음에 둘지 정한다. -->
+        <set-state target="global" member_field_form_modal.form.group="{{$event.target.value}}" :member_field_form_modal.dirty="true"/>
+      </on>
+    </select>
+    <span data-if="{{(_global.member_field_form_modal?.errors?.errors?.['ui.group']?.[0] ?? '') !== ''}}" class="form-error">{{_global.member_field_form_modal?.errors?.errors?.['ui.group']?.[0] ?? ''}}</span>
+  </div>
+  <div class="grid grid-cols-1 gap-2">
+    <responsive on="768-" class="grid grid-cols-2 gap-2"/>
+    <div>
+      <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+        <checkbox data-testid="member-field-form-enabled" checked="{{_global.member_field_form_modal?.form?.enabled !== false}}" disabled="{{(_global.member_field_form_modal?.readOnly === true || _global.member_field_form_modal?.isSaving === true)}}">
+          <on type="change">
+            <!-- 사용. 끄면 글쓰기·글 보기·목록·검색에서 모두 빠진다. 이미 받은 값은 지워지지 않아 다시 켜면 돌아온다. -->
+            <set-state target="global" member_field_form_modal.form.enabled="{{$event.target.checked}}" :member_field_form_modal.dirty="true"/>
+          </on>
+        </checkbox>
+        <span>$t:admin.settings.member.fields.form.opt.enabled</span>
+      </label>
+      <span data-if="{{(_global.member_field_form_modal?.errors?.errors?.['enabled']?.[0] ?? '') !== ''}}" class="form-error">{{(_global.member_field_form_modal?.errors?.errors?.['enabled']?.[0] ?? '')}}</span>
+    </div>
+    <div>
+      <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+        <checkbox data-testid="member-field-form-required" checked="{{_global.member_field_form_modal?.form?.required === true}}" disabled="{{(_global.member_field_form_modal?.readOnly === true || _global.member_field_form_modal?.isSaving === true) || _global.member_field_form_modal?.form?.enabled === false}}">
+          <on type="change">
+            <!-- 필수. 사용이 켜져 있을 때만 켤 수 있다. -->
+            <set-state target="global" member_field_form_modal.form.required="{{$event.target.checked}}" :member_field_form_modal.dirty="true"/>
+          </on>
+        </checkbox>
+        <span>$t:admin.settings.member.fields.form.opt.required</span>
+      </label>
+      <span data-if="{{(_global.member_field_form_modal?.errors?.errors?.['required']?.[0] ?? '') !== ''}}" class="form-error">{{(_global.member_field_form_modal?.errors?.errors?.['required']?.[0] ?? '')}}</span>
+    </div>
+  </div>
+</div>

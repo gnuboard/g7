@@ -125,7 +125,7 @@ abstract class AbstractExportType implements ExportTypeInterface
      * @param  bool  $personal  개인정보 여부
      * @param  Closure  $resolver  행 → 원값
      * @param  string  $group  화면 컬럼 키
-     * @param  array<string, mixed>  $options  summable·units·enumClass·parentLevel·labelKey
+     * @param  array<string, mixed>  $options  summable·units·enumClass·parentLevel·labelKey·names
      * @return ExportField 필드
      */
     protected function computed(string $key, ExportFieldType $type, bool $personal, Closure $resolver, string $group = 'extra', array $options = []): ExportField
@@ -141,6 +141,7 @@ abstract class AbstractExportType implements ExportTypeInterface
             units: $options['units'] ?? [],
             enumClass: $options['enumClass'] ?? null,
             parentLevel: (bool) ($options['parentLevel'] ?? false),
+            names: $options['names'] ?? null,
         );
     }
 

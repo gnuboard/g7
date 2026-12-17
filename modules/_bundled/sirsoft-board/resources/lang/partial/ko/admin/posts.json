@@ -156,6 +156,7 @@
     "description": "게시글을 작성하거나 수정합니다",
     "read_only_message": "보기 권한만 있습니다. 수정이 필요한 경우 관리자에게 문의하세요.",
     "author_info": "작성자",
+    "post_fields_label": "추가 항목",
     "author": "작성자명",
     "email": "이메일",
     "created_at": "작성일",
@@ -302,7 +303,9 @@
     "latest": "최신순",
     "oldest": "오래된순",
     "view_count_high": "조회수 높은순",
-    "view_count_low": "조회수 낮은순"
+    "view_count_low": "조회수 낮은순",
+    "field_asc": "{{name}} 오름차순",
+    "field_desc": "{{name}} 내림차순"
   },
   "per_page": {
     "15": "15개씩 보기",

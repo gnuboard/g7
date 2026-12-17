@@ -1415,6 +1415,36 @@ class OrderService
     }
 
     /**
+     * 주문서 추가 항목의 값을 고칩니다 (배송 전 주문만 — 배송지 변경과 같은 기준).
+     *
+     * @param  Order  $order  주문
+     * @param  array<string, mixed>  $input  항목 키 => 값 (보내지 않은 항목은 그대로 둔다)
+     * @return Order 갱신된 주문
+     *
+     * @throws OrderModificationException 배송 전 상태가 아닌 경우
+     */
+    public function updateExtraFields(Order $order, array $input): Order
+    {
+        $this->assertWithinScope($order, 'sirsoft-ecommerce.orders.update');
+
+        $fields = app(OrderContactFields::class);
+        if (! $fields->isEditable($order)) {
+            throw new OrderModificationException(__('sirsoft-ecommerce::messages.orders.cannot_modify_extra_fields'));
+        }
+
+        HookManager::doAction('sirsoft-ecommerce.order.before_update_extra_fields', $order, $input);
+
+        $changes = DB::transaction(fn () => $fields->update($order, $input));
+
+        // 값은 손님이 적은 개인정보일 수 있어 훅에도 바뀐 항목 키와 앞뒤 값을 그대로 넘기되, 활동 기록은 항목 이름만 남긴다
+        if ($changes !== []) {
+            HookManager::doAction('sirsoft-ecommerce.order.after_update_extra_fields', $order, $changes);
+        }
+
+        return $this->getDetail($order->id);
+    }
+
+    /**
      * 주문 옵션을 구매확정합니다.
      *
      * 모든 비취소 옵션이 확정되면 주문 전체도 확정 상태로 전환합니다.

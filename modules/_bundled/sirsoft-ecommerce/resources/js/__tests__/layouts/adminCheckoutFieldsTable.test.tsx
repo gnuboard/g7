@@ -25,6 +25,7 @@ import {
   settle,
   shownToasts,
   stubFetch,
+  sampleFields,
   stubRefetch,
   translations,
   watch,
@@ -92,6 +93,16 @@ function switchOf(id: string): HTMLElement {
   if (!found) throw new Error(`스위치를 찾지 못했다: #${id}`);
 
   return found;
+}
+
+/** 유형 타일을 누르고 [다음]으로 내용을 적는 단계에 간다. */
+async function pickType(t: ReturnType<typeof createLayoutTest>, type: string) {
+  fireEvent.click(screen.getByTestId(`checkout-field-type-tile-${type}`));
+  await settle();
+  await t.rerender();
+  fireEvent.click(screen.getByTestId('checkout-field-form-next'));
+  await settle();
+  await t.rerender();
 }
 
 /** 행(또는 카드)의 글자를 공백을 줄여 읽는다. */
@@ -470,25 +481,34 @@ describe('주문서 항목 — 운영자 추가 항목의 추가, 수정, 삭제
 
     expect(t.getModalStack()).toEqual(['checkout_field_form_modal']);
     expect(t.getState()._global.checkout_field_form_modal).toEqual({
+      step: 'type',
       isNew: true,
+      readOnly: false,
+      loading: false,
+      dirty: false,
+      confirmClose: false,
       errors: null,
       isSaving: false,
       fieldsVersion: 'v1',
-      form: { id: null, key: '', type: '', group: 'shipping', name: {}, description: {}, options: [], enabled: true, required: false },
+      form: { id: null, key: '', type: '', group: 'shipping', name: {}, description: {}, placeholder: {}, options: [], constraints: null, enabled: true, required: false },
     });
     await t.rerender();
 
-    const typeOptions = Array.from(container.querySelectorAll('#checkout_field_form_type option')).map((o) => [o.getAttribute('value'), o.textContent]);
-    expect(typeOptions).toEqual([
-      ['', '유형을 고르세요'],
-      ['text', '한 줄 글'],
-      ['choice', '하나 선택'],
-      ['multi_choice', '여러 개 선택'],
+    // 첫 단계는 유형 타일이다 — 꺼진 확장의 유형은 보이되 눌리지 않고, 유형을 고르기 전에는 [다음]이 잠긴다
+    const tiles = Array.from(container.querySelectorAll<HTMLButtonElement>('[data-testid^="checkout-field-type-tile-"]'));
+    expect(tiles.map((tile) => [tile.dataset.testid, tile.disabled])).toEqual([
+      ['checkout-field-type-tile-text', false],
+      ['checkout-field-type-tile-choice', false],
+      ['checkout-field-type-tile-multi_choice', false],
+      ['checkout-field-type-tile-acme.tax', true],
     ]);
-    expect(Array.from(container.querySelectorAll('#checkout_field_form_group option')).map((o) => o.textContent)).toEqual(['주문자', '배송지']);
-    expect(container.querySelector('#checkout_field_form_key')).not.toBeDisabled();
+    expect(screen.getByTestId('checkout-field-form-next')).toBeDisabled();
+
+    await pickType(t, 'text');
+    expect(Array.from(screen.getByTestId('checkout-field-form-group').querySelectorAll('option')).map((o) => o.textContent)).toEqual(['주문자', '배송지']);
+    expect(screen.getByTestId('checkout-field-form-key')).not.toBeDisabled();
     // 선택 유형이 아니면 선택지 구획이 없다
-    expect(container.querySelector('#checkout_field_form_options')).toBeNull();
+    expect(container.querySelector('#checkout_field_options_editor')).toBeNull();
     // 회원 전용 옵션은 이 창에 없다
     const body = JSON.stringify(formModal);
     for (const memberOnly of ['show_on_signup', 'edit_scope', 'require_existing_members', 'public_profile', 'admin_list_column', 'display_name_usable', 'idv_claim']) {
@@ -499,24 +519,23 @@ describe('주문서 항목 — 운영자 추가 항목의 추가, 수정, 삭제
   // @scenario case=add_save
   // @effects add_posts_key_type_group_and_options
   it('선택 유형을 골라 적고 저장하면 키, 유형, 구획, 선택지를 POST 로 보내고 창을 닫은 뒤 표를 다시 받는다', async () => {
-    const { t, container, requests, refetched } = await renderSection({ withModals: true });
+    const { t, requests, refetched } = await renderSection({ withModals: true });
 
     fireEvent.click(screen.getByTestId('checkout-field-add'));
     await settle();
     await t.rerender();
 
-    fireEvent.change(container.querySelector('#checkout_field_form_type')!, { target: { value: 'choice' } });
+    await pickType(t, 'choice');
+    fireEvent.change(screen.getByTestId('checkout-field-form-group'), { target: { value: 'orderer' } });
     await settle();
-    fireEvent.change(container.querySelector('#checkout_field_form_group')!, { target: { value: 'orderer' } });
+    fireEvent.change(screen.getByTestId('checkout-field-form-key'), { target: { value: ' Visit_Time ' } });
     await settle();
-    fireEvent.change(container.querySelector('#checkout_field_form_key')!, { target: { value: ' Visit_Time ' } });
-    await settle();
-    fireEvent.change(container.querySelector('#checkout_field_form_name')!, { target: { value: '방문 시간' } });
+    fireEvent.change(screen.getByTestId('checkout-field-form-name'), { target: { value: '방문 시간' } });
     await settle();
     await t.rerender();
-    fireEvent.click(switchOf('checkout_field_form_required'));
+    fireEvent.click(screen.getByTestId('checkout-field-form-required'));
     await settle();
-    fireEvent.click(container.querySelector('#checkout_field_form_option_add')!);
+    fireEvent.click(screen.getByTestId('checkout-field-form-options-add'));
     await settle();
     await t.rerender();
     fireEvent.change(screen.getByTestId('checkout-field-form-option-value-0'), { target: { value: 'AM' } });
@@ -525,7 +544,7 @@ describe('주문서 항목 — 운영자 추가 항목의 추가, 수정, 삭제
     await settle();
     await t.rerender();
 
-    fireEvent.click(container.querySelector('#checkout_field_form_save')!);
+    fireEvent.click(screen.getByTestId('checkout-field-form-save'));
     await settle();
 
     expect(lines(requests)).toEqual([`POST ${FIELDS}`]);
@@ -534,6 +553,8 @@ describe('주문서 항목 — 운영자 추가 항목의 추가, 수정, 삭제
       type: 'choice',
       name: { ko: '방문 시간' },
       description: {},
+      placeholder: {},
+      constraints: {},
       enabled: true,
       required: true,
       ui: { group: 'orderer' },
@@ -558,7 +579,8 @@ describe('주문서 항목 — 운영자 추가 항목의 추가, 수정, 삭제
     fireEvent.click(screen.getByTestId('checkout-field-add'));
     await settle();
     await t.rerender();
-    fireEvent.click(container.querySelector('#checkout_field_form_save')!);
+    await pickType(t, 'text');
+    fireEvent.click(screen.getByTestId('checkout-field-form-save'));
     await settle();
     await t.rerender();
 
@@ -575,16 +597,20 @@ describe('주문서 항목 — 운영자 추가 항목의 추가, 수정, 삭제
   // @scenario case=edit_modal
   // @effects edit_locks_key_and_type_and_puts_without_them
   it('[수정]은 행의 값으로 창을 열고 키와 유형을 잠그며, 저장은 키와 유형 없이 PUT 으로 나간다', async () => {
-    const { t, container, requests, refetched } = await renderSection({ withModals: true });
+    const detail = { ...sampleFields().find((f) => f.id === 18)!, supports: { options: true }, options: [{ value: 'am', label: { ko: '오전' }, usage: 0 }, { value: 'pm', label: { ko: '오후' }, usage: 3 }] };
+    const { t, requests, refetched } = await renderSection({
+      withModals: true,
+      routes: [{ method: 'GET', endsWith: '/fields/18', body: { success: true, data: { field: detail, fields_version: 'v1' } } }],
+    });
 
     fireEvent.click(screen.getByTestId('checkout-field-table-edit-delivery_time'));
     await settle();
     await t.rerender();
 
     expect(t.getState()._global.checkout_field_form_modal.form).toMatchObject({ id: 18, key: 'delivery_time', type: 'choice', group: 'shipping', name: { ko: '희망 배송 시간' }, enabled: true, required: false });
-    expect(container.querySelector('#checkout_field_form_key')).toBeDisabled();
-    expect(container.querySelector('#checkout_field_form_type')).toBeNull();
-    expect(textOf(container.querySelector('#checkout_field_form_type_locked'))).toBe('하나 선택');
+    expect(screen.getByTestId('checkout-field-form-key')).toBeDisabled();
+    expect(screen.queryByTestId('checkout-field-form-change-type')).toBeNull();
+    expect(textOf(screen.getByTestId('checkout-field-form-type-label'))).toBe('하나 선택');
     // 저장된 선택지의 값(영문)은 잠긴다
     expect(screen.getByTestId('checkout-field-form-option-value-0')).toBeDisabled();
     expect((screen.getByTestId('checkout-field-form-option-label-1') as HTMLInputElement).value).toBe('오후');
@@ -592,13 +618,15 @@ describe('주문서 항목 — 운영자 추가 항목의 추가, 수정, 삭제
     fireEvent.click(screen.getByTestId('checkout-field-form-option-remove-1'));
     await settle();
     await t.rerender();
-    fireEvent.click(container.querySelector('#checkout_field_form_save')!);
+    fireEvent.click(screen.getByTestId('checkout-field-form-save'));
     await settle();
 
-    expect(lines(requests)).toEqual([`PUT ${FIELDS}/18`]);
-    expect(requests[0].body).toEqual({
+    expect(lines(requests)).toEqual([`GET ${FIELDS}/18`, `PUT ${FIELDS}/18`]);
+    expect(requests[1].body).toEqual({
       name: { ko: '희망 배송 시간' },
       description: { ko: '가능한 시간대를 골라 주세요.' },
+      placeholder: {},
+      constraints: {},
       enabled: true,
       required: false,
       ui: { group: 'shipping' },
@@ -614,19 +642,35 @@ describe('주문서 항목 — 운영자 추가 항목의 추가, 수정, 삭제
   it('창 저장이 409 로 거부되면 알리고 표를 다시 받되 창과 적은 내용은 그대로 두고, 쥐고 있던 버전을 비운다', async () => {
     const { t, container, refetched } = await renderSection({
       withModals: true,
-      routes: [{ method: 'PUT', endsWith: '/fields/17', status: 409, body: { success: false, message: 'conflict', error_code: 'fields_changed', data: { fields_version: 'v2' } } }],
+      routes: [{ method: 'GET', endsWith: '/fields/17', body: { success: true, data: { field: sampleFields().find((f) => f.id === 17)!, fields_version: 'v1' } } }, { method: 'PUT', endsWith: '/fields/17', status: 409, body: { success: false, message: 'conflict', error_code: 'fields_changed', data: { fields_version: 'v2' } } }],
     });
 
     fireEvent.click(screen.getByTestId('checkout-field-table-edit-door_code'));
     await settle();
     await t.rerender();
-    fireEvent.click(container.querySelector('#checkout_field_form_save')!);
+    fireEvent.click(screen.getByTestId('checkout-field-form-save'));
     await settle();
 
     expect(shownToasts(t.getToasts())).toEqual([{ type: 'error', message: CHANGED }]);
     expect(refetched).toEqual(['checkoutFieldDefs']);
     expect(t.getModalStack()).toEqual(['checkout_field_form_modal']);
     expect(t.getState()._global.checkout_field_form_modal).toMatchObject({ isSaving: false, fieldsVersion: null, form: { key: 'door_code' } });
+  });
+
+  // @scenario case=edit_modal
+  // @effects edit_load_failure_closes_modal
+  it('수정할 항목의 상세를 받지 못하면 창을 닫고 알린다 (빈 값으로 덮어써 저장되지 않게)', async () => {
+    const { t } = await renderSection({
+      withModals: true,
+      routes: [{ method: 'GET', endsWith: '/fields/18', status: 500, body: { success: false, message: '서버 오류' } }],
+    });
+
+    fireEvent.click(screen.getByTestId('checkout-field-table-edit-delivery_time'));
+    await settle();
+
+    expect(t.getModalStack()).toEqual([]);
+    expect(t.getState()._global.checkout_field_form_modal).toBeNull();
+    expect(shownToasts(t.getToasts())).toEqual([{ type: 'error', message: '서버 오류' }]);
   });
 
   // @scenario case=delete_modal

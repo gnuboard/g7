@@ -55,6 +55,11 @@ export interface AttachmentUploaderEndpoints {
   upload: string;
   delete: string;
   reorder: string | null;
+  /**
+   * 삭제 요청에 실을 헤더(선택 키). 로그인하지 않은 작성자가 비밀번호를 확인하고 받은 토큰처럼, 주소만으로는 권한을 알릴 수 없는
+   * 화면이 넘긴다. 이 키를 모르는 업로더에서는 서버가 그 삭제를 거절한다(다른 동작은 그대로다).
+   */
+  deleteHeaders?: Record<string, string>;
 }
 
 /** 파일 고르기 정책 — 기본 업로더에 넘기던 값 그대로다. */

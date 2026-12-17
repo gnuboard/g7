@@ -33,6 +33,7 @@ class Board extends Model
         'per_page' => ['label_key' => 'sirsoft-board::activity_log.fields.per_page', 'type' => 'number'],
         'per_page_mobile' => ['label_key' => 'sirsoft-board::activity_log.fields.per_page_mobile', 'type' => 'number'],
         'order_by' => ['label_key' => 'sirsoft-board::activity_log.fields.order_by', 'type' => 'enum', 'enum' => BoardOrderBy::class],
+        'order_field_key' => ['label_key' => 'sirsoft-board::activity_log.fields.order_field_key', 'type' => 'text'],
         'order_direction' => ['label_key' => 'sirsoft-board::activity_log.fields.order_direction', 'type' => 'enum', 'enum' => OrderDirection::class],
         'type' => ['label_key' => 'sirsoft-board::activity_log.fields.type', 'type' => 'text'],
         'show_view_count' => ['label_key' => 'sirsoft-board::activity_log.fields.show_view_count', 'type' => 'boolean'],
@@ -165,6 +166,8 @@ class Board extends Model
         'per_page_mobile',
         'order_by',
         'order_direction',
+        // 기본 정렬이 글 추가 항목(order_by = field)일 때 그 항목 키
+        'order_field_key',
         // 댓글 수 기준 글 수정·삭제 잠금 (0: 제한 없음). 관리 권한자는 통과한다.
         'comment_lock_modify_count',
         'comment_lock_delete_count',

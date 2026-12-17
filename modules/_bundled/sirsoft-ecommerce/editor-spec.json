@@ -15323,6 +15323,104 @@
             }
           }
         ]
+      },
+      {
+        "comment": "모달이 읽는 전역 상태(checkout_field_form_modal) — 주문서 항목 표의 [항목 추가]와 행의 [수정] 단추 클릭이 담는 값이라, 편집기에서는 이 상태로 담아야 창 제목과 입력칸, 선택지 사용 수가 빈 채로 열리지 않는다.",
+        "scope": {
+          "kind": "modal",
+          "match": "checkout_field_form_modal"
+        },
+        "items": [
+          {
+            "id": "create_mode",
+            "label": "$t:editor.state.create_mode",
+            "default": true,
+            "initialState": {
+              "global": {
+                "checkout_field_form_modal": {
+                  "step": "form",
+                  "isNew": true,
+                  "readOnly": false,
+                  "loading": false,
+                  "dirty": false,
+                  "confirmClose": false,
+                  "errors": null,
+                  "isSaving": false,
+                  "fieldsVersion": "sample000001",
+                  "form": {
+                    "id": null,
+                    "key": "door_code",
+                    "type": "text",
+                    "group": "shipping",
+                    "name": {
+                      "ko": "공동현관 비밀번호",
+                      "en": "Door code"
+                    },
+                    "options": [],
+                    "description": {},
+                    "placeholder": {},
+                    "constraints": {},
+                    "enabled": true,
+                    "required": false
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "edit_existing",
+            "label": "$t:editor.state.edit_existing",
+            "initialState": {
+              "global": {
+                "checkout_field_form_modal": {
+                  "step": "form",
+                  "isNew": false,
+                  "readOnly": false,
+                  "loading": false,
+                  "dirty": false,
+                  "confirmClose": false,
+                  "errors": null,
+                  "isSaving": false,
+                  "fieldsVersion": "sample000001",
+                  "form": {
+                    "id": 18,
+                    "key": "delivery_time",
+                    "type": "choice",
+                    "type_label": "하나 선택",
+                    "group": "shipping",
+                    "name": {
+                      "ko": "희망 배송 시간",
+                      "en": "Preferred time"
+                    },
+                    "options": [
+                      {
+                        "value": "am",
+                        "label": {
+                          "ko": "오전",
+                          "en": "AM"
+                        },
+                        "usage": 4
+                      },
+                      {
+                        "value": "pm",
+                        "label": {
+                          "ko": "오후",
+                          "en": "PM"
+                        },
+                        "usage": 1
+                      }
+                    ],
+                    "description": {},
+                    "placeholder": {},
+                    "constraints": {},
+                    "enabled": true,
+                    "required": false
+                  }
+                }
+              }
+            }
+          }
+        ]
       }
     ]
   }

@@ -13,6 +13,7 @@ effects:
   - confirm_dialog_open_state_controls_render  # isOpen 이 참일 때만 대화상자를 그린다
   - confirm_dialog_buttons_and_message_render  # 확인과 취소 버튼, 바꾼 문구, React 노드 메시지, 버튼 변형 스타일
   - confirm_dialog_buttons_fire_callbacks      # 확인은 onConfirm, 취소는 onCancel 과 onClose 를 부른다
+  - confirm_dialog_buttons_do_not_submit_enclosing_form  # 폼 안에서 열려도 단추가 그 폼을 제출하지 않는다
 
 test_files:
   - templates/_bundled/sirsoft-admin_basic/src/components/composite/__tests__/ConfirmDialog.test.tsx

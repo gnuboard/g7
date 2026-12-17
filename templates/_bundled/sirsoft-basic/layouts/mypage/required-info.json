@@ -272,7 +272,7 @@
                                                         "auth_required": true,
                                                         "params": {
                                                             "method": "PUT",
-                                                            "body": "{{_local?.requiredInfoForm ?? {}}}"
+                                                            "body": "{{Object.assign({}, _local.requiredInfoForm, (profileFields?.data?.fields ?? []).filter(function(f) { return f.owner === 'custom' && f.deferred !== true && f.default !== null && f.default !== undefined && typeof f.name === 'string'; }).reduce(function(acc, f) { return f.name.indexOf('custom_fields.') === 0 ? (((acc.custom_fields ?? _local.requiredInfoForm?.custom_fields ?? {})[f.key] ?? null) !== null ? acc : Object.assign({}, acc, { custom_fields: Object.assign({}, acc.custom_fields ?? _local.requiredInfoForm?.custom_fields ?? {}, Object.fromEntries([[f.key, f.default]])) })) : (f.name.indexOf('.') !== -1 || (_local.requiredInfoForm?.[f.name] ?? null) !== null ? acc : Object.assign({}, acc, Object.fromEntries([[f.name, f.default]]))); }, {}))}}"
                                                         },
                                                         "onSuccess": [
                                                             {

@@ -14,6 +14,7 @@ use Modules\Sirsoft\Board\Exceptions\DeletedContentBlindException;
 use Modules\Sirsoft\Board\Exceptions\PostHasRepliesException;
 use Modules\Sirsoft\Board\Exceptions\PostNotFoundException;
 use Modules\Sirsoft\Board\Fields\GuestAuthorFields;
+use Modules\Sirsoft\Board\Fields\PostFields;
 use Modules\Sirsoft\Board\Http\Requests\Admin\BulkPostActionRequest;
 use Modules\Sirsoft\Board\Http\Requests\Admin\PostFormDataRequest;
 use Modules\Sirsoft\Board\Http\Requests\Admin\PostFormMetaRequest;
@@ -532,7 +533,8 @@ class PostController extends AdminBaseController
 
                 $postResource = new PostResource($post);
                 $postData = $postResource->toArray($request);
-                $formLinks = $postResource->toFormArray($request)['links'] ?? [];
+                $formArray = $postResource->toFormArray($request);
+                $formLinks = $formArray['links'] ?? [];
 
                 // form에 필요한 필드만 추출 (API 전송용)
                 $formData = [
@@ -546,6 +548,8 @@ class PostController extends AdminBaseController
                     'parent_id' => $postData['parent_id'] ?? null,
                     // 링크 — 수정 본문이 id 를 실어 되돌려 보내 같은 링크의 클릭 수를 지킨다(S16)
                     'links' => $formLinks,
+                    // 글 추가 항목의 저장값 (항목 키 => 원값)
+                    'post_field_values' => $formArray['post_field_values'],
                 ];
             }
             // 답변글 모드: parent_id가 있으면 기본값 설정
@@ -641,6 +645,9 @@ class PostController extends AdminBaseController
             $boardData['max_file_size'] = $board->max_file_size
                 ?? g7_module_settings('sirsoft-board', 'basic_defaults.max_file_size')
                 ?? 10;
+
+            // 글 추가 항목의 입력 계약 — 항목이 없으면 빈 배열이라 폼이 칸을 그리지 않는다
+            $boardData['post_fields'] = app(PostFields::class)->formSchema($board);
 
             $metaData = [
                 'board' => $boardData,

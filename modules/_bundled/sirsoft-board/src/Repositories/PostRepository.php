@@ -5,6 +5,8 @@ namespace Modules\Sirsoft\Board\Repositories;
 use App\Enums\PermissionType;
 use App\Helpers\PermissionHelper;
 use App\Helpers\TimezoneHelper;
+use App\Models\FieldDefinition;
+use App\Models\FieldValue;
 use App\Repositories\Concerns\FiltersByDateRange;
 use App\Repositories\Concerns\PaginatesWithDeferredJoin;
 use App\Search\KeywordSearch;
@@ -18,14 +20,18 @@ use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator as SimplePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
 use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Enums\ReplyOrder;
 use Modules\Sirsoft\Board\Enums\TriggerType;
+use Modules\Sirsoft\Board\Fields\GuestAuthorFields;
+use Modules\Sirsoft\Board\Fields\PostFields;
 use Modules\Sirsoft\Board\Models\Attachment;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\Comment;
@@ -138,9 +144,10 @@ class PostRepository implements PostRepositoryInterface
             $replyRootIds = $filters['reply_match_root_ids'] ?? [];
             $authorBoard = $filters['author_board'] ?? null;
             $bodyScope = $this->bodySearchScope($filters);
+            $postField = $filters['search_post_field'] ?? null;
 
-            $query->where(function ($q) use ($rawKeyword, $likeKeyword, $searchField, $searchAuthorEmail, $replyRootIds, $authorBoard, $bodyScope) {
-                $this->applyKeywordCondition($q, $rawKeyword, $likeKeyword, $searchField, $searchAuthorEmail, $bodyScope, $authorBoard);
+            $query->where(function ($q) use ($rawKeyword, $likeKeyword, $searchField, $searchAuthorEmail, $replyRootIds, $authorBoard, $bodyScope, $postField) {
+                $this->applyKeywordCondition($q, $rawKeyword, $likeKeyword, $searchField, $searchAuthorEmail, $bodyScope, $authorBoard, $postField);
 
                 // 관리자 목록 — 답글이 걸린 원글도 결과로 센다(목록은 원글 아래 답글 줄을 이어 그린다)
                 if ($replyRootIds !== []) {
@@ -220,15 +227,23 @@ class PostRepository implements PostRepositoryInterface
      * @param  Builder  $q  where 묶음 쿼리
      * @param  string  $rawKeyword  원 검색어 (FULLTEXT 용)
      * @param  string  $likeKeyword  LIKE 이스케이프한 검색어
-     * @param  string  $searchField  검색 대상 (all|title_content|title|content|author|author_name)
+     * @param  string  $searchField  검색 대상 (all|title_content|title|content|author|author_name|field:{글 추가 항목 키})
      * @param  bool  $searchAuthorEmail  작성자 검색이 회원 이메일까지 찾는지 (관리자 목록만)
      * @param  PostBodySearchScope  $scope  검색어가 본문으로 걸려도 되는 범위
      * @param  Board|int|null  $board  게시판 (사용자 화면의 작성자 검색이 이 게시판의 표시 이름 설정을 따른다)
+     * @param  FieldDefinition|null  $postField  검색 대상이 글 추가 항목일 때 그 항목
      * @return void 반환값 없음
      */
-    private function applyKeywordCondition($q, string $rawKeyword, string $likeKeyword, string $searchField, bool $searchAuthorEmail, PostBodySearchScope $scope, Board|int|null $board = null): void
+    private function applyKeywordCondition($q, string $rawKeyword, string $likeKeyword, string $searchField, bool $searchAuthorEmail, PostBodySearchScope $scope, Board|int|null $board = null, ?FieldDefinition $postField = null): void
     {
         $viewerId = $scope->viewerId;
+
+        // 글 추가 항목 검색 — 고른 항목 하나의 값으로만 찾는다
+        if (PostFields::queryKey($searchField) !== null) {
+            $this->applyPostFieldCondition($q, $rawKeyword, $postField, $scope);
+
+            return;
+        }
 
         // 제목+내용 검색: FULLTEXT 활용 (all, title_content)
         // 코어 헬퍼를 거쳐야 BOOLEAN MODE 연산자(+ - * " 등) 입력이 500 이 되지 않는다.
@@ -297,6 +312,103 @@ class PostRepository implements PostRepositoryInterface
     }
 
     /**
+     * 글 추가 항목 하나의 값으로 글을 찾는 조건을 붙입니다.
+     *
+     * 항목 값은 글 내용이라 본문과 같은 범위로만 걸린다 — 볼 수 없는 비밀글·블라인드 글·삭제된 글은 값으로도 걸리지 않는다
+     * (걸리면 응답에서 값을 가려도 검색 결과만으로 값을 맞혀 볼 수 있다, KVE-2026-3719).
+     *
+     * @param  Builder  $q  where 묶음 쿼리
+     * @param  string  $keyword  원 검색어
+     * @param  FieldDefinition|null  $definition  항목 (없으면 결과 없음)
+     * @param  PostBodySearchScope  $scope  본문으로 걸려도 되는 범위
+     * @return void 반환값 없음
+     */
+    private function applyPostFieldCondition($q, string $keyword, ?FieldDefinition $definition, PostBodySearchScope $scope): void
+    {
+        if ($definition === null) {
+            $q->whereRaw('1 = 0');
+
+            return;
+        }
+
+        $values = (new FieldValue)->getTable();
+        $posts = (new Post)->getTable();
+
+        $q->orWhere(function ($w) use ($keyword, $definition, $scope, $values, $posts) {
+            $w->whereExists(function ($sub) use ($keyword, $definition, $values, $posts) {
+                $sub->selectRaw('1')
+                    ->from($values)
+                    ->whereColumn("{$values}.owner_id", "{$posts}.id")
+                    ->where("{$values}.owner_type", PostFields::OWNER_POST)
+                    ->where("{$values}.field_definition_id", $definition->id)
+                    ->where(function ($match) use ($keyword, $definition, $values) {
+                        if (in_array($definition->type, ['choice', 'boolean'], true)) {
+                            // 값 칸에는 선택지의 영문 값이 있다 — 화면에 보이는 이름으로 찾은 값과 대조한다. 「기타」로 직접 적은 글자는
+                            // 글 값 칸에 있다
+                            $match->whereIn("{$values}.value_index", app(PostFields::class)->optionValuesMatching($definition, $keyword));
+                            if ($definition->type === 'choice') {
+                                $match->orWhere("{$values}.value_text", 'like', '%'.$this->escapeLikeKeyword($keyword).'%');
+                            }
+
+                            return;
+                        }
+
+                        // 숫자는 화면에 천 단위 쉼표가 붙어 보이므로 쉼표를 뺀 검색어로 찾는다
+                        $needle = $definition->type === 'number' ? str_replace(',', '', $keyword) : $keyword;
+                        $match->where("{$values}.value_index", 'like', '%'.$this->escapeLikeKeyword(mb_strtolower($needle)).'%')
+                            ->orWhere("{$values}.value_text", 'like', '%'.$this->escapeLikeKeyword($needle).'%');
+                    });
+            });
+
+            $scope->whereReadable($w);
+        });
+    }
+
+    /**
+     * 글 추가 항목 값으로 정렬하는 식을 반환합니다 (값이 없는 글은 NULL).
+     *
+     * 볼 수 없는 비밀글·블라인드 글·삭제된 글은 값 없는 글로 다룬다 — 값대로 놓으면 응답에서 값을 가려도 앞뒤 글의 값으로
+     * 가린 값을 알 수 있다(선택 항목이면 어느 묶음에 놓였는지가 곧 값이다). 범위는 항목 값 검색과 같다(KVE-2026-3719).
+     *
+     * @param  FieldDefinition  $definition  정렬 기준 항목
+     * @param  PostBodySearchScope  $scope  본문을 볼 수 있는 글의 범위
+     * @return Expression 정렬 식
+     */
+    private function postFieldSortExpression(FieldDefinition $definition, PostBodySearchScope $scope): Expression
+    {
+        $posts = (new Post)->getTable();
+
+        $value = (new FieldValue)->getConnection()->query()
+            ->from((new FieldValue)->getTable(), 'pf_fv')
+            ->select('pf_fv.'.PostFields::SORT_COLUMNS[$definition->type])
+            ->where('pf_fv.field_definition_id', (int) $definition->id)
+            ->where('pf_fv.owner_type', PostFields::OWNER_POST)
+            ->whereColumn('pf_fv.owner_id', "{$posts}.id")
+            ->limit(1);
+        $scope->whereReadable($value, "{$posts}.");
+
+        // 묶이는 값은 항목 번호, 조회자 번호, 코드의 상수뿐이라 값을 넣은 SQL 을 식으로 쓴다
+        return DB::raw('('.$value->toRawSql().')');
+    }
+
+    /**
+     * 필터에서 정렬 기준 항목을 꺼냅니다.
+     *
+     * @param  array<string, mixed>  $filters  필터 (`order_by`, 서비스가 찾아 둔 `order_field`)
+     * @return FieldDefinition|null 정렬 기준 항목 (항목 정렬이 아니면 null)
+     */
+    private function orderFieldOf(array $filters): ?FieldDefinition
+    {
+        $definition = $filters['order_field'] ?? null;
+
+        return $definition instanceof FieldDefinition
+            && isset(PostFields::SORT_COLUMNS[$definition->type])
+            && PostFields::queryKey($filters['order_by'] ?? null) === $definition->key
+                ? $definition
+                : null;
+    }
+
+    /**
      * 작성자순 정렬과 이전 글, 다음 글 조회가 쓰는 표시 이름 영역을 반환합니다.
      *
      * 서비스가 `author_area` 를 주면 그 값, 없으면 관리자 목록 표식(`search_author_email`)으로 가른다.
@@ -360,12 +472,13 @@ class PostRepository implements PostRepositoryInterface
         $searchField = $filters['search_field'] ?? 'all';
         $searchAuthorEmail = ! empty($filters['search_author_email']);
         $bodyScope = $this->bodySearchScope($filters);
+        $postField = $filters['search_post_field'] ?? null;
 
         $replyQuery = Post::query()
             ->where('board_id', $boardId)
             ->whereNotNull('parent_id')
-            ->where(function ($q) use ($rawKeyword, $likeKeyword, $searchField, $searchAuthorEmail, $bodyScope, $boardId) {
-                $this->applyKeywordCondition($q, $rawKeyword, $likeKeyword, $searchField, $searchAuthorEmail, $bodyScope, $boardId);
+            ->where(function ($q) use ($rawKeyword, $likeKeyword, $searchField, $searchAuthorEmail, $bodyScope, $boardId, $postField) {
+                $this->applyKeywordCondition($q, $rawKeyword, $likeKeyword, $searchField, $searchAuthorEmail, $bodyScope, $boardId, $postField);
             });
 
         if ($withTrashed) {
@@ -929,6 +1042,8 @@ class PostRepository implements PostRepositoryInterface
             $orderDirection = $orderDirection->value;
         }
 
+        $orderField = $this->orderFieldOf($filters);
+
         // Enum 값 → 실제 DB 컬럼 매핑 (author → author_name)
         $columnMapping = [
             'author' => 'author_name',
@@ -956,6 +1071,17 @@ class PostRepository implements PostRepositoryInterface
             }
 
             $currentValue = $currentPost->author_sort_value;
+        } elseif ($orderField !== null) {
+            // 글 추가 항목순은 목록과 같은 값 식으로 비교한다
+            $orderBy = $this->postFieldSortExpression($orderField, $this->bodySearchScope($filters));
+            $currentPost = Post::query()->whereKey($id)->toBase()
+                ->selectRaw($orderBy->getValue(Post::query()->getQuery()->getGrammar()).' as field_sort_value')
+                ->first();
+            if ($currentPost === null) {
+                return ['prev' => null, 'next' => null];
+            }
+
+            $currentValue = $currentPost->field_sort_value;
         } else {
             $currentPost = Post::find($id, [$orderBy, 'id']);
             if ($currentPost === null) {
@@ -978,6 +1104,15 @@ class PostRepository implements PostRepositoryInterface
             ->tap(fn ($q) => $extensions?->apply('adjacent', $q))
             ->select(['id', 'title']);
 
+        if ($orderField !== null) {
+            $scope = $this->bodySearchScope($filters);
+
+            return [
+                'prev' => $this->findAdjacentByPostField($baseQuery, $orderField, $scope, $orderDirection, $currentValue, $id, 'prev'),
+                'next' => $this->findAdjacentByPostField($baseQuery, $orderField, $scope, $orderDirection, $currentValue, $id, 'next'),
+            ];
+        }
+
         // 이전/다음 글 조회 (2단계: strict 비교 → tie-breaking)
         // OR 조건은 MySQL 옵티마이저가 인덱스를 사용하지 못하므로
         // strict 비교(< or >)를 먼저 시도하고, 결과가 없으면 동일 값 tie-breaking 쿼리 실행
@@ -990,6 +1125,151 @@ class PostRepository implements PostRepositoryInterface
         );
 
         return ['prev' => $prev, 'next' => $next];
+    }
+
+    /**
+     * 글 추가 항목순 목록에서 이전 또는 다음 게시글을 조회합니다.
+     *
+     * 목록은 값 있는 글을 정렬 방향대로, 값 없는 글을 그 뒤에 글 번호순(같은 방향)으로 둔다. 같은 묶음 안에서 먼저 찾고, 없으면
+     * 값 있는 글의 끝과 값 없는 글의 처음을 잇는다.
+     *
+     * @param  \Closure  $baseQuery  기본 쿼리 팩토리
+     * @param  FieldDefinition  $definition  정렬 기준 항목
+     * @param  PostBodySearchScope  $scope  본문을 볼 수 있는 글의 범위
+     * @param  string  $orderDirection  정렬 방향 (asc/desc)
+     * @param  mixed  $currentValue  현재 게시글의 항목 값 (없으면 null)
+     * @param  int  $id  현재 게시글 ID
+     * @param  string  $direction  조회 방향 (prev/next)
+     * @return Post|null 이전/다음 게시글
+     */
+    private function findAdjacentByPostField(\Closure $baseQuery, FieldDefinition $definition, PostBodySearchScope $scope, string $orderDirection, mixed $currentValue, int $id, string $direction): ?Post
+    {
+        $isNext = $direction === 'next';
+        $forward = $isNext === ($orderDirection === 'asc');
+        $sortDirection = $forward ? 'asc' : 'desc';
+        $operator = $forward ? '>' : '<';
+
+        if ($currentValue !== null) {
+            $column = PostFields::SORT_COLUMNS[$definition->type];
+            $foundId = $this->valuedPostIds($baseQuery(), $definition, $scope, $sortDirection)
+                ->where(fn ($q) => $q->where("pf_fv.{$column}", $operator, $currentValue)
+                    ->orWhere(fn ($same) => $same->where("pf_fv.{$column}", $currentValue)->where('pf_fv.owner_id', $operator, $id)))
+                ->value('pf_fv.owner_id');
+            if ($foundId !== null) {
+                return $baseQuery()->whereKey((int) $foundId)->first();
+            }
+
+            // 값 있는 글의 마지막 다음은 값 없는 글의 첫 번째다
+            return $isNext
+                ? $this->whereNoPostFieldValue($baseQuery(), $definition, $scope)->orderBy('id', $orderDirection)->first()
+                : null;
+        }
+
+        // 값 없는 글끼리는 글 번호순이다
+        $found = $this->whereNoPostFieldValue($baseQuery(), $definition, $scope)
+            ->where('id', $operator, $id)
+            ->orderBy('id', $sortDirection)
+            ->first();
+        if ($found !== null || $isNext) {
+            return $found;
+        }
+
+        // 값 없는 글의 첫 번째 이전은 값 있는 글의 마지막이다
+        $lastId = $this->valuedPostIds($baseQuery(), $definition, $scope, $orderDirection === 'asc' ? 'desc' : 'asc')->value('pf_fv.owner_id');
+
+        return $lastId === null ? null : $baseQuery()->whereKey((int) $lastId)->first();
+    }
+
+    /**
+     * 값 있는 글의 ID 를 값 순서대로 꺼내는 쿼리를 만듭니다.
+     *
+     * 글마다 값을 찾아 전체를 정렬하지 않고 값 표에서 시작한다 — 글이 10만 건인 게시판에서도 첫 화면이 느려지지 않는다.
+     * 볼 수 없는 비밀글·블라인드 글·삭제된 글은 여기에 들지 않고 값 없는 글로 놓인다(KVE-2026-3719).
+     *
+     * @param  Builder  $posts  목록 조건만 건 글 쿼리 (정렬 없음)
+     * @param  FieldDefinition  $definition  정렬 기준 항목
+     * @param  PostBodySearchScope  $scope  본문을 볼 수 있는 글의 범위
+     * @param  string  $direction  정렬 방향 (asc/desc)
+     * @return QueryBuilder 글 ID(`pf_fv.owner_id`) 쿼리
+     */
+    private function valuedPostIds(Builder $posts, FieldDefinition $definition, PostBodySearchScope $scope, string $direction): QueryBuilder
+    {
+        $column = 'pf_fv.'.PostFields::SORT_COLUMNS[$definition->type];
+        $posts = $posts->setEagerLoads([])->select(DB::raw('1'))->whereColumn('board_posts.id', 'pf_fv.owner_id')->limit(1);
+        $scope->whereReadable($posts, 'board_posts.');
+
+        return (new FieldValue)->getConnection()->query()
+            ->from((new FieldValue)->getTable(), 'pf_fv')
+            ->where('pf_fv.field_definition_id', (int) $definition->id)
+            ->where('pf_fv.owner_type', PostFields::OWNER_POST)
+            ->whereNotNull($column)
+            // IN·EXISTS 로 적으면 DB 가 조인으로 바꿔 글 표부터 모두 읽는다. 한 건만 묻는 하위 쿼리로 두어 값 순서대로 읽다가 멈추게 한다
+            ->where($posts->toBase(), '=', 1)
+            ->orderBy($column, $direction)
+            ->orderBy('pf_fv.owner_id', $direction);
+    }
+
+    /**
+     * 정렬 기준 항목의 값이 없는 글(볼 수 없는 글 포함)만 남깁니다.
+     *
+     * @param  Builder  $posts  글 쿼리
+     * @param  FieldDefinition  $definition  정렬 기준 항목
+     * @param  PostBodySearchScope  $scope  본문을 볼 수 있는 글의 범위
+     * @return Builder 좁힌 글 쿼리
+     */
+    private function whereNoPostFieldValue(Builder $posts, FieldDefinition $definition, PostBodySearchScope $scope): Builder
+    {
+        return $posts->whereNotExists(function ($value) use ($definition, $scope) {
+            $value->selectRaw('1')
+                ->from((new FieldValue)->getTable(), 'pf_fv')
+                ->where('pf_fv.field_definition_id', (int) $definition->id)
+                ->where('pf_fv.owner_type', PostFields::OWNER_POST)
+                ->whereNotNull('pf_fv.'.PostFields::SORT_COLUMNS[$definition->type])
+                ->whereColumn('pf_fv.owner_id', 'board_posts.id');
+            $scope->whereReadable($value, 'board_posts.');
+        });
+    }
+
+    /**
+     * 글 추가 항목순 목록의 한 쪽을 읽습니다 (값 있는 글을 값 순서대로, 모자라면 값 없는 글을 이어 붙인다).
+     *
+     * @param  Builder  $query  목록 조건만 건 글 쿼리
+     * @param  FieldDefinition  $definition  정렬 기준 항목
+     * @param  PostBodySearchScope  $scope  본문을 볼 수 있는 글의 범위
+     * @param  string  $direction  정렬 방향 (asc/desc)
+     * @param  array<int, mixed>  $columns  조회할 컬럼
+     * @param  array<int|string, mixed>  $relations  함께 읽을 관계
+     * @param  int  $perPage  쪽당 글 수
+     * @param  int  $page  쪽 번호
+     * @return Paginator 다음 쪽 유무를 아는 페이지네이터
+     */
+    private function paginateByPostField(Builder $query, FieldDefinition $definition, PostBodySearchScope $scope, string $direction, array $columns, array $relations, int $perPage, int $page): Paginator
+    {
+        $offset = (max(1, $page) - 1) * $perPage;
+        $want = $perPage + 1;
+
+        $valued = $this->valuedPostIds(clone $query, $definition, $scope, $direction);
+        $ids = (clone $valued)->offset($offset)->limit($want)->pluck('pf_fv.owner_id')->map(fn ($id) => (int) $id);
+
+        if ($ids->count() < $want) {
+            // 값 있는 글이 이 쪽에서 끝난다 — 값 없는 글을 어디서부터 이어 붙일지는 값 있는 글의 수로 정한다
+            $valuedCount = $ids->isNotEmpty() ? $offset + $ids->count() : $valued->reorder()->count();
+            $ids = $ids->concat($this->whereNoPostFieldValue((clone $query)->setEagerLoads([]), $definition, $scope)
+                ->orderBy('id', $direction)
+                ->offset(max(0, $offset - $valuedCount))
+                ->limit($want - $ids->count())
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id));
+        }
+
+        $pageIds = $ids->take($perPage)->values()->all();
+        $items = $pageIds === []
+            ? collect()
+            : $this->fetchDeferredJoinRows($query, $columns, [], $pageIds, $relations, [], 'id', true);
+
+        // 한 건 더 읽은 것은 다음 쪽이 있는지 알리는 데만 쓴다
+        return (new SimplePaginator($items, $perPage, max(1, $page), ['path' => SimplePaginator::resolveCurrentPath(), 'pageName' => 'page']))
+            ->hasMorePagesWhen($ids->count() > $perPage);
     }
 
     /**
@@ -1257,24 +1537,39 @@ class PostRepository implements PostRepositoryInterface
         // created_at은 초 단위라 실질적 중복이 드물지만, view_count/title/author_name은 중복이 많음
         $sort = [['column' => $orderBy, 'direction' => $orderDirection]];
 
+        // 글 추가 항목순 — 값이 없는 글은 방향과 무관하게 뒤로 보낸다
+        $orderField = $this->orderFieldOf($filters);
+        if ($orderField !== null) {
+            $fieldExpression = $this->postFieldSortExpression($orderField, $this->bodySearchScope($filters));
+            $sort = [
+                ['column' => DB::raw('('.$fieldExpression->getValue($parentQuery->getQuery()->getGrammar()).' IS NULL)'), 'direction' => 'asc'],
+                ['column' => $fieldExpression, 'direction' => $orderDirection],
+            ];
+        }
+
         // 페이지네이션 여부에 따라 분기
         if ($perPage !== null) {
             // 지연 조인 — 이번 페이지의 원글 ID 를 먼저 구하고, 그 ID 에 대해서만 목록 컬럼과
             // 관계를 읽는다. OFFSET 이 건너뛰는 원글의 본문 앞부분(SUBSTRING)까지 읽던 비용이
             // 사라진다. COUNT 는 기존과 같이 수행하지 않는다(total 은 Service 캐시 카운트).
-            $paginator = $this->paginateWithDeferredJoin(
-                query: $parentQuery,
-                columns: $columns,
-                sort: $sort,
-                perPage: $perPage,
-                page: (int) $currentPage,
-                relations: $relations,
-                simple: true,
-            );
+            $paginator = $orderField !== null
+                ? $this->paginateByPostField($parentQuery, $orderField, $this->bodySearchScope($filters), $orderDirection, $columns, $relations, $perPage, (int) $currentPage)
+                : $this->paginateWithDeferredJoin(
+                    query: $parentQuery,
+                    columns: $columns,
+                    sort: $sort,
+                    perPage: $perPage,
+                    page: (int) $currentPage,
+                    relations: $relations,
+                    simple: true,
+                );
             $parents = $paginator->getCollection();
         } else {
             // 전체 조회
-            $parentQuery->orderBy($orderBy, $orderDirection)->orderBy('id', $orderDirection);
+            foreach ($sort as $spec) {
+                $parentQuery->orderBy($spec['column'], $spec['direction']);
+            }
+            $parentQuery->orderBy('id', $orderDirection);
 
             if (! empty($relations)) {
                 $parentQuery->with($relations);
@@ -2194,6 +2489,9 @@ class PostRepository implements PostRepositoryInterface
             PostLink::query()->where('board_id', $boardId)->whereIn('post_id', $allIds)->delete();
             // audit:allow repository-foreign-model-write reason: 1.3.2 deprecated 호환 경로(외부 확장용) — 1.4.0 제거
             Attachment::withTrashed()->where('board_id', $boardId)->whereIn('post_id', $allIds)->forceDelete();
+            // 글과 댓글에 딸린 항목 값 — 값 테이블은 소유자 ID 로만 찾을 수 있어 행을 지우기 전에 파기한다
+            app(PostFields::class)->purgeMany($allIds);
+            app(GuestAuthorFields::class)->purgeMany(GuestAuthorFields::OWNER_COMMENT, $commentIds);
             // audit:allow repository-foreign-model-write reason: 1.3.2 deprecated 호환 경로(외부 확장용) — 1.4.0 제거
             Comment::withTrashed()->where('board_id', $boardId)->whereIn('post_id', $allIds)->forceDelete();
 
@@ -2789,9 +3087,9 @@ class PostRepository implements PostRepositoryInterface
      * 제한한다. 비밀번호는 해시 대신 존재 여부만 싣는다.
      *
      * @param  int  $boardId  게시판 ID
-     * @return \Illuminate\Database\Query\Builder 쿼리 빌더
+     * @return QueryBuilder 쿼리 빌더
      */
-    private function threadNodeQuery(int $boardId): \Illuminate\Database\Query\Builder
+    private function threadNodeQuery(int $boardId): QueryBuilder
     {
         return Post::withTrashed()
             ->where('board_id', $boardId)

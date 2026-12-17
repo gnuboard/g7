@@ -3107,6 +3107,10 @@
             "정보공유",
             "후기"
           ],
+          "post_fields": [
+            { "key": "event_date", "name": "post_fields.event_date", "type": "date", "renderer": "builtin", "label": "행사일", "placeholder": null, "help": null, "required": true, "readonly": false, "options": [], "constraints": {}, "default": null },
+            { "key": "region", "name": "post_fields.region", "type": "choice", "renderer": "builtin", "label": "지역", "placeholder": null, "help": "행사가 열리는 곳입니다.", "required": false, "readonly": false, "options": [ { "value": "seoul", "label": "서울" }, { "value": "busan", "label": "부산" } ], "constraints": {}, "default": null }
+          ],
           "secret_mode": "enabled",
           "min_title_length": 2,
           "max_title_length": 100,
@@ -5980,6 +5984,11 @@
           "status_label": "활성",
           "is_guest": false
         },
+        "extra_fields": [
+          { "key": "event_date", "label": "행사일", "type": "date", "value": "2026-06-20", "display_value": "2026-06-20" },
+          { "key": "region", "label": "지역", "type": "choice", "value": "seoul", "display_value": "서울" },
+          { "key": "site", "label": "안내 페이지", "type": "url", "value": "https://example.com/event", "display_value": "https://example.com/event" }
+        ],
         "is_notice": false,
         "is_secret": false,
         "is_new": true,
@@ -6268,6 +6277,12 @@
             "posts_per_page": 20,
             "posts_per_page_mobile": 10,
             "new_display_hours": 24,
+            "post_field_list": [
+              { "key": "event_date", "label": "행사일", "type": "date" }
+            ],
+            "post_field_search": [
+              { "key": "event_date", "label": "행사일" }
+            ],
             "order_by": "created_at",
             "order_direction": "desc"
           }
@@ -6327,6 +6342,9 @@
               "status_label": "활성",
               "is_guest": false
             },
+            "extra_fields": [
+              { "key": "event_date", "label": "행사일", "display_value": "2026-06-20" }
+            ],
             "is_notice": false,
             "is_secret": false,
             "content_mode": "html",

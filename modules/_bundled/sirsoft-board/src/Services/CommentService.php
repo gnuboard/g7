@@ -471,16 +471,47 @@ class CommentService
 
         $snapshot = $comment->toArray();
 
+        // 비회원 작성자 항목 값은 댓글의 컬럼이 아니다 — 보내지 않았으면 저장된 값을 그대로 둔다
+        $guestFields = $data[GuestAuthorFields::BUNDLE] ?? null;
+        unset($data[GuestAuthorFields::BUNDLE]);
+
         // 훅: filter_update_data
         $data = HookManager::applyFilters('sirsoft-board.comment.filter_update_data', $data, $comment, $slug);
 
-        // 댓글 수정
-        $updatedComment = $this->commentRepository->update($slug, $id, $data);
+        // 댓글 수정 (비회원 댓글이면 작성자 항목 값도 같은 트랜잭션에서)
+        $updatedComment = DB::transaction(function () use ($slug, $id, $data, $guestFields) {
+            $updated = $this->commentRepository->update($slug, $id, $data);
+
+            $board = $guestFields === null ? null : $this->boardRepository->findBySlug($slug);
+            if ($board !== null) {
+                app(GuestAuthorFields::class)->store($updated, $board, GuestAuthorFields::SURFACE_COMMENT, $guestFields);
+            }
+
+            return $updated;
+        });
 
         // 훅: after_update
         HookManager::doAction('sirsoft-board.comment.after_update', $updatedComment, $slug, $snapshot);
 
         return $updatedComment;
+    }
+
+    /**
+     * 비회원 댓글의 수정 칸에 채울 작성자 항목 저장값을 반환합니다.
+     *
+     * 작성자 개인정보라 비밀번호 확인을 마친 요청에서만 부른다.
+     *
+     * @param  string  $slug  게시판 슬러그
+     * @param  Comment  $comment  비회원 댓글
+     * @return object 항목 키 => 원값
+     */
+    public function guestFieldValuesForEdit(string $slug, Comment $comment): object
+    {
+        $board = $this->boardRepository->findBySlug($slug);
+
+        return (object) ($board === null
+            ? []
+            : app(GuestAuthorFields::class)->formValues($comment, $board, GuestAuthorFields::SURFACE_COMMENT));
     }
 
     /**

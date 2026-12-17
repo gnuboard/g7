@@ -246,6 +246,8 @@ return [
         'option_status_change_failed' => '옵션 상태 변경에 실패했습니다.',
         'shipping_address_updated' => '배송지가 변경되었습니다.',
         'cannot_modify_address' => '배송 전 상태에서만 배송지를 변경할 수 있습니다.',
+        'extra_fields_updated' => '주문서 추가 항목을 수정했습니다.',
+        'cannot_modify_extra_fields' => '배송 전 상태에서만 주문서 추가 항목을 수정할 수 있습니다.',
         'logs_fetch_success' => '주문 처리 이력을 조회했습니다.',
         'logs_fetch_failed' => '주문 처리 이력 조회에 실패했습니다.',
         'log_status_changed' => '주문 상태 변경: :old → :new',

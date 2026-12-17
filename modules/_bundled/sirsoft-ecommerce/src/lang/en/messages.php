@@ -242,6 +242,8 @@ return [
         'option_status_change_failed' => 'Failed to change option status.',
         'shipping_address_updated' => 'Shipping address has been updated.',
         'cannot_modify_address' => 'Shipping address can only be changed before shipping.',
+        'extra_fields_updated' => 'Order form fields have been updated.',
+        'cannot_modify_extra_fields' => 'Order form fields can only be changed before shipping.',
         'logs_fetch_success' => 'Order process logs retrieved successfully.',
         'logs_fetch_failed' => 'Failed to retrieve order process logs.',
         'log_status_changed' => 'Order status changed: :old → :new',

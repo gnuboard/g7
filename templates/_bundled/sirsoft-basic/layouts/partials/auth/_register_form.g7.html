@@ -9,7 +9,7 @@
            그 사이 운영자가 가입 항목을 바꿨으면 서버가 409(fields_changed)로 알린다 — 항목을 다시 받고 안내만 띄운다(입력한 값은 그대로 둔다). -->
       <sequence>
         <set-state target="local" :isRegistering="true" :registerError="null" :errors="null"/>
-        <api-call target="/api/auth/register" method="POST" body="{{Object.assign({}, _local.registerForm, query.verification_token ? { verification_token: query.verification_token } : {}, registerFields?.data?.fields_version ? { fields_version: registerFields.data.fields_version } : {})}}">
+        <api-call target="/api/auth/register" method="POST" body="{{Object.assign({}, Object.assign({}, _local.registerForm, (registerFields?.data?.fields ?? []).filter(function(f) { return f.owner === 'custom' &amp;&amp; f.deferred !== true &amp;&amp; f.default !== null &amp;&amp; f.default !== undefined &amp;&amp; typeof f.name === 'string'; }).reduce(function(acc, f) { return f.name.indexOf('custom_fields.') === 0 ? (((acc.custom_fields ?? _local.registerForm?.custom_fields ?? {})[f.key] ?? null) !== null ? acc : Object.assign({}, acc, { custom_fields: Object.assign({}, acc.custom_fields ?? _local.registerForm?.custom_fields ?? {}, Object.fromEntries([[f.key, f.default]])) })) : (f.name.indexOf('.') !== -1 || (_local.registerForm?.[f.name] ?? null) !== null ? acc : Object.assign({}, acc, Object.fromEntries([[f.name, f.default]]))); }, {})), query.verification_token ? { verification_token: query.verification_token } : {}, registerFields?.data?.fields_version ? { fields_version: registerFields.data.fields_version } : {})}}">
           <success>
             <set-state target="local" :isRegistering="false"/>
             <toast type="success" message="$t:auth.register_success"/>

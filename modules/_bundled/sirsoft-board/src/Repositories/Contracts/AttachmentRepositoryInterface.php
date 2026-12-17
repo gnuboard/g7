@@ -345,6 +345,47 @@ interface AttachmentRepositoryInterface
     public function findSoftDeletedOlderThan(Carbon $threshold, int $limit): Collection;
 
     /**
+     * 글 여럿에 이어진 글 추가 항목 파일을 조회합니다.
+     *
+     * @param  array<int, int>  $postIds  글 ID 목록
+     * @param  array<int, string>  $fieldKeys  항목 키 목록
+     * @param  bool  $withPostDeleted  글 삭제와 함께 지워진 파일도 포함할지 (사용자가 먼저 지운 파일은 늘 뺀다)
+     * @return Collection<int, Attachment> 첨부 목록 (항목 안 순서대로)
+     */
+    public function getPostFieldFiles(array $postIds, array $fieldKeys, bool $withPostDeleted = false): Collection;
+
+    /**
+     * 이 게시판에 임시로 올린 글 추가 항목 파일을 조회합니다 (소유 판정은 서비스가 한다).
+     *
+     * @param  string  $slug  게시판 슬러그
+     * @param  string  $tempKey  임시 업로드 키
+     * @param  string  $fieldKey  항목 키
+     * @return Collection<int, Attachment> 임시 첨부 목록
+     */
+    public function getPostFieldTemps(string $slug, string $tempKey, string $fieldKey): Collection;
+
+    /**
+     * 한 항목에 파일이 있는 글 수를 셉니다.
+     *
+     * 삭제된 글(휴지통)도 센다 — 항목을 지우면 그 글의 파일도 함께 파기된다.
+     *
+     * @param  int  $boardId  게시판 ID
+     * @param  string  $fieldKey  항목 키
+     * @return int 글 수
+     */
+    public function countPostsWithFieldFiles(int $boardId, string $fieldKey): int;
+
+    /**
+     * 한 항목의 파일을 삭제 여부와 무관하게 묶음마다 넘겨줍니다 (항목 삭제 때의 파기용).
+     *
+     * @param  int  $boardId  게시판 ID
+     * @param  string  $fieldKey  항목 키
+     * @param  \Closure  $handle  첨부 묶음을 받는 함수
+     * @return void 반환값 없음
+     */
+    public function chunkFieldFiles(int $boardId, string $fieldKey, \Closure $handle): void;
+
+    /**
      * 게시글들에 딸린 첨부를 삭제 여부와 무관하게 조회합니다 (개인정보 보유기간 파기용).
      *
      * @param  array<int, int>  $postIds  게시글 ID 목록

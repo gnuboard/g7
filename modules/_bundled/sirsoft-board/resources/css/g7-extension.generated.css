@@ -1845,6 +1845,26 @@
     color: oklch(87.2% .01 258.338);
   }
 
+  .board-text-warning-soft {
+    font-size: .75rem;
+    line-height: var(--tw-leading,calc(1 / .75));
+    color: oklch(55.4% .135 66.442);
+  }
+
+  .board-text-warning-soft:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
+    color: oklch(90.5% .182 98.111);
+  }
+
+  .board-text-danger-soft {
+    font-size: .75rem;
+    line-height: var(--tw-leading,calc(1 / .75));
+    color: oklch(50.5% .213 27.518);
+  }
+
+  .board-text-danger-soft:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
+    color: oklch(80.8% .114 19.571);
+  }
+
   .board-checkbox-aligned {
     height: calc(.25rem * 4);
     width: calc(.25rem * 4);
@@ -2224,6 +2244,10 @@
     word-break: break-all;
   }
 
+  .board\:\[\&_\.btn\]\:\!w-auto .board-btn {
+    width: auto !important;
+  }
+
   .board\:\[\&_\.btn\]\:w-full .board-btn {
     width: 100%;
   }
@@ -2387,6 +2411,6 @@
 }
 
 /* 아이콘(<icon>)에 단 글자 크기 유틸리티 — 템플릿 아이콘 글꼴 CSS 의 line-height:1 이 이기던 것을 보존한다 */
-i:is(.board\:leading-5, .board\:text-4xl, .board\:text-5xl, .board\:text-base, .board\:text-lg, .board\:text-sm, .board\:text-xl, .board\:text-xs) {
+i:is(.board\:leading-5, .board\:leading-none, .board\:text-4xl, .board\:text-5xl, .board\:text-base, .board\:text-lg, .board\:text-sm, .board\:text-xl, .board\:text-xs) {
   line-height: 1;
 }

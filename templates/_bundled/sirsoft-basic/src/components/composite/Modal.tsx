@@ -349,6 +349,8 @@ export const Modal: React.FC<ModalProps> = ({
             )}
             {showCloseButton && (
               <Button
+                // 폼 안에서 띄운 창(첨부 삭제 확인 등)의 단추가 그 폼을 제출하지 않게 한다
+                type="button"
                 onClick={onClose}
                 // 사용자 템플릿 기반 스타일은 button 에 손가락 커서를 주지 않는다 — 같은 창의 「취소」·확인 버튼처럼
                 // 직접 단다(7.1.0 실측: 닫기만 cursor default).

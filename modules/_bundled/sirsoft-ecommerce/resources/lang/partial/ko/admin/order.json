@@ -105,6 +105,12 @@
         "intl_postal_code_placeholder": "우편번호를 입력하세요"
       },
       "extra_fields": {
+        "edit": "수정",
+        "empty": "입력된 값이 없습니다.",
+        "save_success": "주문서 추가 항목을 수정했습니다.",
+        "zipcode": "우편번호",
+        "address": "기본 주소",
+        "address_detail": "상세 주소",
         "title": "주문서 추가 항목",
         "section_orderer": "주문자",
         "section_shipping": "배송지"

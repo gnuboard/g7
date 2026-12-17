@@ -24,6 +24,9 @@ class FileType extends AbstractFieldType
     protected const DEFAULT_EXTENSIONS = ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'zip', 'doc', 'docx', 'xls', 'xlsx', 'hwp', 'hwpx', 'txt'];
 
     /** 가입 화면에서 받지 않으므로 FEATURE_SIGNUP 이 없다 */
+    /** 운영자가 적어도 받지 않는 확장자 — 서버나 브라우저에서 실행될 수 있다 */
+    protected const BLOCKED_EXTENSIONS = ['php', 'phtml', 'phar', 'php3', 'php4', 'php5', 'php7', 'phps', 'htaccess', 'exe', 'sh', 'bat', 'cmd', 'js', 'html', 'htm', 'svg'];
+
     protected array $features = [];
 
     /**
@@ -150,11 +153,11 @@ class FileType extends AbstractFieldType
     {
         $declared = $definition->constraint('extensions');
         $extensions = is_array($declared) && $declared !== []
-            ? array_values(array_unique(array_map(fn ($ext) => strtolower(ltrim((string) $ext, '.')), $declared)))
+            ? $this->normalizedExtensions($declared)
             : static::DEFAULT_EXTENSIONS;
 
         // 운영자가 적은 값이라도 서버에서 실행될 수 있는 확장자는 받지 않는다.
-        return array_values(array_diff($extensions, ['php', 'phtml', 'phar', 'php3', 'php4', 'php5', 'php7', 'phps', 'htaccess', 'exe', 'sh', 'bat', 'cmd', 'js', 'html', 'htm', 'svg']));
+        return array_values(array_diff($extensions, self::BLOCKED_EXTENSIONS));
     }
 
     /**
@@ -190,5 +193,39 @@ class FileType extends AbstractFieldType
             'constraints.max_count' => ['nullable', 'integer', 'min:1', 'max:'.self::MAX_COUNT_LIMIT],
             'constraints.max_size_mb' => ['nullable', 'integer', 'min:1', 'max:'.self::MAX_SIZE_LIMIT_MB],
         ];
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function constraintConflicts(array $constraints, array $options = []): array
+    {
+        $refused = $this->refusedExtensions((array) ($constraints['extensions'] ?? []));
+
+        return $refused === [] ? [] : [
+            'extensions' => __('fields.validation.extensions_refused', ['extensions' => implode(', ', $refused)]),
+        ];
+    }
+
+    /**
+     * 적어도 받지 않는 확장자를 고릅니다 — 조용히 빠지면 운영자는 허용한 줄 안다.
+     *
+     * @param  array<int, mixed>  $extensions  운영자가 적은 확장자
+     * @return array<int, string> 받지 않는 확장자 (소문자, 점 없음)
+     */
+    protected function refusedExtensions(array $extensions): array
+    {
+        return array_values(array_intersect($this->normalizedExtensions($extensions), self::BLOCKED_EXTENSIONS));
+    }
+
+    /**
+     * 확장자 표기를 소문자, 점 없는 모양으로 맞춥니다.
+     *
+     * @param  array<int, mixed>  $extensions  확장자 목록
+     * @return array<int, string> 맞춘 목록 (겹친 것은 하나로)
+     */
+    protected function normalizedExtensions(array $extensions): array
+    {
+        return array_values(array_unique(array_map(fn ($ext) => strtolower(ltrim((string) $ext, '.')), $extensions)));
     }
 }
