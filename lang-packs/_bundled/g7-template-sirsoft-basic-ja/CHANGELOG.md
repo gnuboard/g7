@@ -12,6 +12,11 @@
 - 주문 상세의 「주문서 추가 정보」 수정 문구(`mypage.order_detail.extra_fields_edit*`)의 일본어 번역을 추가했습니다.
 - 글 목록의 게시물 이동·복사 줄과 창, 글 보기의 이동·복사 기록(`board.relocate.*`) 일본어 번역을 추가했습니다.
 
+- 비회원 구매 안내 창, 주문서의 희망배송일과 개인정보 동의, 전화 문의 상품, 내 리뷰의 승인 상태 문구의 일본어 번역을 추가했습니다.
+- 후기 작성 창의 승인 안내(`mypage.order_detail.review_modal.approval_notice`) 일본어 번역을 추가했습니다.
+- 상품 상세의 제조사·원산지·모델명(`shop.product.manufacturer`·`origin`·`model_name`) 일본어 번역을 추가했습니다.
+- 상품 상세의 조회수(`shop.product.view_count`)와 상품 목록·통합검색의 조회순 정렬(`shop.sort.views`·`search.sort.views`) 일본어 번역을 추가했습니다.
+
 ## [1.4.0] - 2026-12-11
 
 ### Added

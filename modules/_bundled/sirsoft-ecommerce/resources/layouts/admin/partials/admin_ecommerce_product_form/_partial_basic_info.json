@@ -1185,6 +1185,180 @@
                     ]
                 },
                 {
+                    "comment": "제조사·원산지·모델명 — 상품정보제공고시와 달리 구조화된 값이라 상품 상세·검색(제조사·모델명)·검색엔진 구조화 데이터에 쓴다. 비워 두면 어디에도 나오지 않는다",
+                    "id": "field_maker_origin_model",
+                    "type": "basic",
+                    "name": "Div",
+                    "responsive": {
+                        "portable": {
+                            "props": {
+                                "className": "ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:grid ecommerce:grid-cols-3 ecommerce:gap-4"
+                    },
+                    "children": [
+                        {
+                            "id": "field_manufacturer",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-form-group"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.product.fields.manufacturer"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "text",
+                                        "name": "manufacturer",
+                                        "maxLength": 100,
+                                        "className": "{{_local.errors?.manufacturer ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}",
+                                        "placeholder": "$t:sirsoft-ecommerce.admin.product.placeholders.manufacturer",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{_local.errors?.manufacturer}}",
+                                    "props": {
+                                        "className": "ecommerce-form-error-xs ecommerce:mt-1"
+                                    },
+                                    "text": "{{_local.errors?.manufacturer?.[0]}}"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "field_origin",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-form-group"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.product.fields.origin"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "text",
+                                        "name": "origin",
+                                        "maxLength": 100,
+                                        "className": "{{_local.errors?.origin ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}",
+                                        "placeholder": "$t:sirsoft-ecommerce.admin.product.placeholders.origin",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{_local.errors?.origin}}",
+                                    "props": {
+                                        "className": "ecommerce-form-error-xs ecommerce:mt-1"
+                                    },
+                                    "text": "{{_local.errors?.origin?.[0]}}"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "field_model_name",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-form-group"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.product.fields.model_name"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "text",
+                                        "name": "model_name",
+                                        "maxLength": 100,
+                                        "className": "{{_local.errors?.model_name ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}",
+                                        "placeholder": "$t:sirsoft-ecommerce.admin.product.placeholders.model_name",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{_local.errors?.model_name}}",
+                                    "props": {
+                                        "className": "ecommerce-form-error-xs ecommerce:mt-1"
+                                    },
+                                    "text": "{{_local.errors?.model_name?.[0]}}"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "field_maker_origin_model_hint",
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce-form-hint"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.product.fields.maker_origin_model_hint"
+                },
+                {
                     "id": "field_product_code",
                     "type": "basic",
                     "name": "Div",
@@ -1313,6 +1487,43 @@
                                     }
                                 }
                             ]
+                        }
+                    ]
+                },
+                {
+                    "comment": "기본설명 — 상품명 아래와 목록 카드에 한 줄로 나오는 짧은 설명. 비워 두면 그 줄이 나오지 않는다",
+                    "id": "field_short_description",
+                    "type": "basic",
+                    "name": "Div",
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce-text-primary ecommerce:text-sm ecommerce:font-semibold"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.product.fields.short_description"
+                        },
+                        {
+                            "type": "composite",
+                            "name": "MultilingualInput",
+                            "props": {
+                                "name": "short_description",
+                                "ariaLabel": "$t:sirsoft-ecommerce.admin.product.fields.short_description",
+                                "layout": "tabs",
+                                "placeholder": "$t:sirsoft-ecommerce.admin.product.placeholders.short_description",
+                                "maxLength": 255,
+                                "error": "{{_local.errors?.short_description?.[0] ?? _local.errors?.['short_description.ko']?.[0] ?? ''}}",
+                                "disabled": "{{_computed.isReadOnly}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "ecommerce-form-hint ecommerce:mt-1"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.product.fields.short_description_hint"
                         }
                     ]
                 }

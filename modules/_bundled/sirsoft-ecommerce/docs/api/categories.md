@@ -59,6 +59,12 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | sort_order | integer | `0` | 표시 정렬 순서 값 (작을수록 우선) |
 | is_active | boolean | `true` | active 여부 |
 | slug | string | `clothing` | URL 친화 식별자 (slug) |
+| seller_email | string\|null | `seller@example.test` | 판매자 이메일 (관리자 응답만 — 공개 분류 응답에는 없다) |
+| default_stock_quantity | integer\|null | `10` | 새 상품 기본 재고 (관리자 응답만) |
+| extra_fields | object | `{"season":"ss"}` | 분류 추가 항목 값 — 항목 키 → 값. 적은 항목만 있고 없으면 `{}`. 항목은 「환경설정 > 상품 진열」의 분류 추가 항목(상점 전체 한 벌, 집합 `sirsoft-ecommerce.category`)이다 (1.4.3) |
+| extra_field_items | array | `[{"key":"season","label":"계절","value":"ss","display":"봄여름"}]` | 분류 추가 항목의 보기용 줄 — 값을 적은 항목만, 항목 순서대로. `label` 은 보는 사람 언어의 항목 이름, `display` 는 선택지 이름 등으로 바꾼 보기 글 (1.4.3) |
+| manager_uuids | array | `["9f1c…"]` | 담당 회원 UUID 목록 (관리자 응답만, 1.4.3) |
+| managers | array | `[{"uuid":"9f1c…","name":"홍길동","email":"manager@example.test"}]` | 담당 회원 — 「본인만」 범위 관리자가 이 분류와 하위 분류의 상품·그 상품이 든 주문을 보고 고친다 (관리자 응답만, 1.4.3) |
 | url | string | `clothing` | SortableMenuItem 표시용 URL (slug 값을 그대로 사용) |
 | icon | string | `folder` | 아이콘 식별자 (아이콘 클래스/이름) |
 | meta_title | null | `null` | SEO 메타 제목 (검색엔진/소셜 공유 표시 제목, 미설정 시 null) |
@@ -69,6 +75,8 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | products_count | integer | `24` | products 개수 (집계) |
 | children_count | integer | `0` | children 개수 (집계) |
 | abilities | object | `{"can_create":true,"can_update":true,"can_delete":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
+| extra_field_form | object | `{"fields_version":"…","fields":[{"key":"season","name":"extra_fields.season","type":"choice","label":"계절","required":true}]}` | 분류 폼이 그릴 추가 항목 계약 — 상점 전체에 한 벌이라 목록에 한 번 싣는다. 항목이 없으면 `fields` 가 `[]` (1.4.3) |
+| can_assign_managers | boolean | `true` | 담당 회원을 바꿀 수 있는가 (상품 수정 권한 「전체」 범위). 거짓이면 폼이 칸을 잠근다 (1.4.3) |
 
 **응답 예시**
 
@@ -185,6 +193,10 @@ HTTP/1.1 200
 | parent_id | body | string | 아니오 | — | parent 식별자 |
 | slug | body | string | 예 | max 200 | URL 친화 식별자 (slug) |
 | is_active | body | boolean | 아니오 | — | 활성 여부 (true 활성 / false 비활성) |
+| seller_email | body | email | 아니오 | max 255, 메일을 실제로 보낼 수 있는 형식(이름 부분이 한글인 주소 등은 422) | 판매자 이메일. 이 분류를 대표 분류로 하는 상품에 판매자 이메일이 없을 때 쓴다 |
+| default_stock_quantity | body | integer | 아니오 | min 0 | 새 상품 기본 재고. 이 분류를 대표 분류로 새 상품을 등록할 때 만드는 옵션의 재고. 비우면 1 |
+| extra_fields | body | object | 아니오 | 항목마다 그 항목의 유형·필수·제약 규칙(`extra_fields.{키}`) | 분류 추가 항목 값. 보낸 항목만 저장·변경하고, 빈 값은 지운다. 운영자가 만든 항목이 없으면 이 칸은 무시된다 (1.4.3) |
+| manager_uuids | body | array | 아니오 | 회원 UUID, 최대 50, 중복 불가. 목록을 바꾸는 것은 상품 수정 권한을 「전체」 범위로 가진 관리자만(아니면 422) — 지금과 같은 목록은 누구나 되보낼 수 있다 | 담당 회원. 보내지 않으면 그대로, 빈 배열이면 비운다 (1.4.3) |
 | meta_title | body | string | 아니오 | max 200 | SEO 메타 제목 (검색엔진/소셜 공유 표시 제목) |
 | meta_description | body | string | 아니오 | — | SEO 메타 설명 (검색엔진/소셜 공유 표시 요약) |
 | temp_key | body | string | 아니오 | UUID | 저장 전 임시 업로드한 이미지를 이 카테고리에 연결하기 위한 FileUploader temp_key |
@@ -232,6 +244,12 @@ _단건 응답: `data` 객체의 필드 (`CategoryResource`). 생성 직후 `fre
 | sort_order | integer | `0` | 표시 정렬 순서 값 (미지정 시 형제 마지막 순번 자동 부여) |
 | is_active | boolean | `true` | 활성 여부 |
 | slug | string | `clothing` | URL 친화 식별자 (slug) |
+| seller_email | string\|null | `seller@example.test` | 판매자 이메일 (관리자 응답만 — 공개 분류 응답에는 없다) |
+| default_stock_quantity | integer\|null | `10` | 새 상품 기본 재고 (관리자 응답만) |
+| extra_fields | object | `{"season":"ss"}` | 분류 추가 항목 값 — 항목 키 → 값. 적은 항목만 있고 없으면 `{}`. 항목은 「환경설정 > 상품 진열」의 분류 추가 항목(상점 전체 한 벌, 집합 `sirsoft-ecommerce.category`)이다 (1.4.3) |
+| extra_field_items | array | `[{"key":"season","label":"계절","value":"ss","display":"봄여름"}]` | 분류 추가 항목의 보기용 줄 — 값을 적은 항목만, 항목 순서대로. `label` 은 보는 사람 언어의 항목 이름, `display` 는 선택지 이름 등으로 바꾼 보기 글 (1.4.3) |
+| manager_uuids | array | `["9f1c…"]` | 담당 회원 UUID 목록 (관리자 응답만, 1.4.3) |
+| managers | array | `[{"uuid":"9f1c…","name":"홍길동","email":"manager@example.test"}]` | 담당 회원 — 「본인만」 범위 관리자가 이 분류와 하위 분류의 상품·그 상품이 든 주문을 보고 고친다 (관리자 응답만, 1.4.3) |
 | url | string | `clothing` | SortableMenuItem 표시용 URL (slug 값을 그대로 사용) |
 | icon | string | `folder` | SortableMenuList 표시용 아이콘 (리소스에서 고정값 `folder`) |
 | meta_title | string\|null | `null` | SEO 메타 제목 (미설정 시 null) |
@@ -638,6 +656,12 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | sort_order | integer | `0` | 표시 정렬 순서 값 (작을수록 우선) |
 | is_active | boolean | `true` | active 여부 |
 | slug | string | `clothing` | URL 친화 식별자 (slug) |
+| seller_email | string\|null | `seller@example.test` | 판매자 이메일 (관리자 응답만 — 공개 분류 응답에는 없다) |
+| default_stock_quantity | integer\|null | `10` | 새 상품 기본 재고 (관리자 응답만) |
+| extra_fields | object | `{"season":"ss"}` | 분류 추가 항목 값 — 항목 키 → 값. 적은 항목만 있고 없으면 `{}`. 항목은 「환경설정 > 상품 진열」의 분류 추가 항목(상점 전체 한 벌, 집합 `sirsoft-ecommerce.category`)이다 (1.4.3) |
+| extra_field_items | array | `[{"key":"season","label":"계절","value":"ss","display":"봄여름"}]` | 분류 추가 항목의 보기용 줄 — 값을 적은 항목만, 항목 순서대로. `label` 은 보는 사람 언어의 항목 이름, `display` 는 선택지 이름 등으로 바꾼 보기 글 (1.4.3) |
+| manager_uuids | array | `["9f1c…"]` | 담당 회원 UUID 목록 (관리자 응답만, 1.4.3) |
+| managers | array | `[{"uuid":"9f1c…","name":"홍길동","email":"manager@example.test"}]` | 담당 회원 — 「본인만」 범위 관리자가 이 분류와 하위 분류의 상품·그 상품이 든 주문을 보고 고친다 (관리자 응답만, 1.4.3) |
 | url | string | `clothing` | SortableMenuItem 표시용 URL (slug 값을 그대로 사용) |
 | icon | string | `folder` | 아이콘 식별자 (아이콘 클래스/이름) |
 | meta_title | null | `null` | SEO 메타 제목 (검색엔진/소셜 공유 표시 제목, 미설정 시 null) |
@@ -650,6 +674,8 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | products_count | integer | `24` | products 개수 (집계) |
 | children_count | integer | `2` | children 개수 (집계) |
 | abilities | object | `{"can_create":true,"can_update":true,"can_delete":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
+| extra_field_form | object | `{"fields_version":"…","fields":[{"key":"season","name":"extra_fields.season","type":"choice","label":"계절","required":true}]}` | 분류 폼이 그릴 추가 항목 계약 — 상점 전체에 한 벌이라 목록에 한 번 싣는다. 항목이 없으면 `fields` 가 `[]` (1.4.3) |
+| can_assign_managers | boolean | `true` | 담당 회원을 바꿀 수 있는가 (상품 수정 권한 「전체」 범위). 거짓이면 폼이 칸을 잠근다 (1.4.3) |
 
 **응답 예시**
 
@@ -909,6 +935,10 @@ HTTP/1.1 200
 | parent_id | body | string | 아니오 | — | parent 식별자 |
 | slug | body | string | 예 | max 200 | URL 친화 식별자 (slug) |
 | is_active | body | boolean | 아니오 | — | 활성 여부 (true 활성 / false 비활성) |
+| seller_email | body | email | 아니오 | max 255, 메일을 실제로 보낼 수 있는 형식(이름 부분이 한글인 주소 등은 422) | 판매자 이메일. 이 분류를 대표 분류로 하는 상품에 판매자 이메일이 없을 때 쓴다 |
+| default_stock_quantity | body | integer | 아니오 | min 0 | 새 상품 기본 재고. 이 분류를 대표 분류로 새 상품을 등록할 때 만드는 옵션의 재고. 비우면 1 |
+| extra_fields | body | object | 아니오 | 항목마다 그 항목의 유형·필수·제약 규칙(`extra_fields.{키}`) | 분류 추가 항목 값. 보낸 항목만 저장·변경하고, 빈 값은 지운다. 운영자가 만든 항목이 없으면 이 칸은 무시된다 (1.4.3) |
+| manager_uuids | body | array | 아니오 | 회원 UUID, 최대 50, 중복 불가. 목록을 바꾸는 것은 상품 수정 권한을 「전체」 범위로 가진 관리자만(아니면 422) — 지금과 같은 목록은 누구나 되보낼 수 있다 | 담당 회원. 보내지 않으면 그대로, 빈 배열이면 비운다 (1.4.3) |
 | meta_title | body | string | 아니오 | max 200 | SEO 메타 제목 (검색엔진/소셜 공유 표시 제목) |
 | meta_description | body | string | 아니오 | — | SEO 메타 설명 (검색엔진/소셜 공유 표시 요약) |
 | temp_key | body | string | 아니오 | UUID | 저장 전 임시 업로드한 이미지를 이 카테고리에 연결하기 위한 FileUploader temp_key |
@@ -956,6 +986,12 @@ _단건 응답: `data` 객체의 필드 (`CategoryResource`). 수정 직후 `fre
 | sort_order | integer | `0` | 표시 정렬 순서 값 (작을수록 우선) |
 | is_active | boolean | `true` | 활성 여부 |
 | slug | string | `clothing` | URL 친화 식별자 (slug) |
+| seller_email | string\|null | `seller@example.test` | 판매자 이메일 (관리자 응답만 — 공개 분류 응답에는 없다) |
+| default_stock_quantity | integer\|null | `10` | 새 상품 기본 재고 (관리자 응답만) |
+| extra_fields | object | `{"season":"ss"}` | 분류 추가 항목 값 — 항목 키 → 값. 적은 항목만 있고 없으면 `{}`. 항목은 「환경설정 > 상품 진열」의 분류 추가 항목(상점 전체 한 벌, 집합 `sirsoft-ecommerce.category`)이다 (1.4.3) |
+| extra_field_items | array | `[{"key":"season","label":"계절","value":"ss","display":"봄여름"}]` | 분류 추가 항목의 보기용 줄 — 값을 적은 항목만, 항목 순서대로. `label` 은 보는 사람 언어의 항목 이름, `display` 는 선택지 이름 등으로 바꾼 보기 글 (1.4.3) |
+| manager_uuids | array | `["9f1c…"]` | 담당 회원 UUID 목록 (관리자 응답만, 1.4.3) |
+| managers | array | `[{"uuid":"9f1c…","name":"홍길동","email":"manager@example.test"}]` | 담당 회원 — 「본인만」 범위 관리자가 이 분류와 하위 분류의 상품·그 상품이 든 주문을 보고 고친다 (관리자 응답만, 1.4.3) |
 | url | string | `clothing` | SortableMenuItem 표시용 URL (slug 값을 그대로 사용) |
 | icon | string | `folder` | SortableMenuList 표시용 아이콘 (리소스에서 고정값 `folder`) |
 | meta_title | string\|null | `null` | SEO 메타 제목 (미설정 시 null) |
@@ -1261,6 +1297,8 @@ Accept: application/json
 | depth | integer | `0` | 계층 트리에서의 깊이 (0 = 최상위, 하위로 갈수록 증가) |
 | parent_id | null | `null` | parent 식별자 (연관 리소스 참조) |
 | products_count | integer | `24` | products 개수 (집계) |
+| extra_fields | object | `{"season":"ss"}` | 분류 추가 항목 값 — 항목 키 → 값. 적은 항목만 있고 없으면 `{}`. 항목은 「환경설정 > 상품 진열」의 분류 추가 항목(상점 전체 한 벌, 집합 `sirsoft-ecommerce.category`)이다 — 사용자 응답에도 실린다 (1.4.3) |
+| extra_field_items | array | `[{"key":"season","label":"계절","value":"ss","display":"봄여름"}]` | 분류 추가 항목의 보기용 줄 — 값을 적은 항목만, 항목 순서대로. `label` 은 보는 사람 언어의 항목 이름, `display` 는 선택지 이름 등으로 바꾼 보기 글 (1.4.3) |
 | children | array | `[{"id":30,"name":{"ko":"남성","en":"Men"},"name_localized":…` | 하위 항목 배열 (계층 트리 — children 관계 파생) |
 
 **응답 예시**
@@ -1342,7 +1380,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 공개 카테고리 트리를 조회합니다. 인증이 필요 없는 공개 엔드포인트이며, `Public\CategoryController@index`가 `CategoryService::getPublicCategoryTree()`를 호출해 활성 카테고리만 자식을 중첩한 트리로 반환합니다. 각 항목에는 로컬라이즈된 이름(`name_localized`)과 공개 상품 수(`products_count`)가 포함됩니다 — 공개 상품 목록과 같은 기준으로 전시 중(`display_status=visible`)이고 판매중지(`sales_status=suspended`)가 아닌 상품만 세며(1.4.3부터 판매중지 제외), 숨김·판매중지 상품은 세지 않습니다(관리자 트리는 연결된 상품 전부를 셉니다). 스토어프론트의 카테고리 내비게이션/메뉴를 렌더링하는 데 사용하며, 조회 실패 시 500을 반환합니다.
+**설명** 공개 카테고리 트리를 조회합니다. 인증이 필요 없는 공개 엔드포인트이며, `Public\CategoryController@index`가 `CategoryService::getPublicCategoryTree()`를 호출해 활성 카테고리만 자식을 중첩한 트리로 반환합니다. 각 항목에는 로컬라이즈된 이름(`name_localized`)과 공개 상품 수(`products_count`)가 포함됩니다 — 공개 상품 목록과 같은 기준으로 전시 중(`display_status=visible`)이고 판매중지(`sales_status=suspended`)가 아닌 상품만 세며(1.4.3부터 판매중지 제외), 숨김·판매중지 상품은 세지 않습니다(관리자 트리는 연결된 상품 전부를 셉니다). 스토어프론트의 카테고리 내비게이션/메뉴를 렌더링하는 데 사용하며, 조회 실패 시 500을 반환합니다. 1.4.3 부터 각 항목에 분류 추가 항목 값(`extra_fields`)과 보기용 줄(`extra_field_items`)이 실립니다(값은 트리 전체를 한 번에 읽는다).
 
 
 ### GET /api/modules/sirsoft-ecommerce/categories/{slug}
@@ -1419,6 +1457,6 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** slug로 단일 공개 카테고리와 직계 자식을 조회합니다. 인증이 필요 없는 공개 엔드포인트이며, `Public\CategoryController@show`가 `CategoryService::getPublicCategoryBySlug()`를 호출해 활성 자식(`activeChildren`)과 이미지를 함께 로드합니다. 조회된 카테고리가 비활성(`is_active=false`)이면 없는 것으로 간주해 404를 반환하며, 응답에는 상위 경로를 나타내는 `breadcrumb` 배열과 `products_count` 집계(자신·자식 모두 전시 중이고 판매중지가 아닌 상품만 — 1.4.3부터 판매중지 제외)가 포함됩니다. 스토어프론트 카테고리 상세/목록 페이지 진입 시 사용합니다. 1.2.0 부터 `thumbnail_url` 필드(로드된 카테고리 이미지 첫 건의 URL, 없으면 `null`)가 추가되어 카테고리 페이지의 공유 미리보기 이미지(og:image)에 사용됩니다. 1.4.0 부터 이 값은 첫 이미지의 `preview_url`(항상 API 서빙 경로)이라 공개 자산 디스크(CDN) 이미지여도 공유 카드에 `?size=og` 썸네일이 붙고, 각 이미지 항목은 원본 `download_url`(직접 주소일 수 있음)과 썸네일 기준 `preview_url` 을 함께 냅니다.
+**설명** slug로 단일 공개 카테고리와 직계 자식을 조회합니다. 인증이 필요 없는 공개 엔드포인트이며, `Public\CategoryController@show`가 `CategoryService::getPublicCategoryBySlug()`를 호출해 활성 자식(`activeChildren`)과 이미지를 함께 로드합니다. 조회된 카테고리가 비활성(`is_active=false`)이면 없는 것으로 간주해 404를 반환하며, 응답에는 상위 경로를 나타내는 `breadcrumb` 배열과 `products_count` 집계(자신·자식 모두 전시 중이고 판매중지가 아닌 상품만 — 1.4.3부터 판매중지 제외)가 포함됩니다. 스토어프론트 카테고리 상세/목록 페이지 진입 시 사용합니다. 1.2.0 부터 `thumbnail_url` 필드(로드된 카테고리 이미지 첫 건의 URL, 없으면 `null`)가 추가되어 카테고리 페이지의 공유 미리보기 이미지(og:image)에 사용됩니다. 1.4.0 부터 이 값은 첫 이미지의 `preview_url`(항상 API 서빙 경로)이라 공개 자산 디스크(CDN) 이미지여도 공유 카드에 `?size=og` 썸네일이 붙고, 각 이미지 항목은 원본 `download_url`(직접 주소일 수 있음)과 썸네일 기준 `preview_url` 을 함께 냅니다. 1.4.3 부터 분류 추가 항목 값(`extra_fields`)과 보기용 줄(`extra_field_items`)도 실립니다.
 
 

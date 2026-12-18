@@ -76,6 +76,8 @@ return [
         'complete' => 'Completed',
         'refund' => 'Refunded',
         'execute' => 'Executed',
+        'approve' => 'Approved',
+        'reject' => 'Rejected',
         // 내보내기
         'export' => [
             'request' => 'Request Received',
@@ -342,6 +344,9 @@ return [
         'export_delete' => 'Export file deleted (:file_name)',
         'export_expire' => 'Export file retention ended (:file_name)',
         'export_retry' => 'Export requested again (:file_name)',
+        'product_review_approve' => 'Product review approved (Review ID: :review_id)',
+        'product_review_reject' => 'Product review rejected (Review ID: :review_id)',
+        'product_review_status_change' => 'Product review status changed (Review ID: :review_id)',
     ],
 
     // ChangeDetector field labels
@@ -384,6 +389,7 @@ return [
         'total_refunded_amount' => 'Total Refunded Amount',
         'paid_at' => 'Paid At',
         'confirmed_at' => 'Confirmed At',
+        'desired_delivery_date' => 'Preferred delivery date',
 
         // Product
         'sales_status' => 'Sales Status',
@@ -405,8 +411,18 @@ return [
         'brand_id' => 'Brand',
         'shipping_policy_id' => 'Shipping Policy',
         'common_info_id' => 'Common Info',
+        'use_default_common_info' => 'Use Default Product Common Info',
         'min_purchase_qty' => 'Min Purchase Qty',
         'max_purchase_qty' => 'Max Purchase Qty',
+        'is_phone_inquiry' => 'Phone inquiry product',
+        'seller_email' => 'Seller email',
+        'product_admin_memo' => 'Store memo',
+        'short_description' => 'Short description',
+        'manufacturer' => 'Manufacturer',
+        'origin' => 'Origin',
+        'model_name' => 'Model',
+        'default_stock_quantity' => 'Default stock',
+        'category_managers' => 'Managers',
 
         // Brand
         'website' => 'Website',

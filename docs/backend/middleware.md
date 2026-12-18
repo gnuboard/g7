@@ -354,6 +354,23 @@ PermissionHelper::applyPermissionScope($query, 'core.users.read');
 | `PermissionHelper::applyPermissionScope()` | Repository (목록 필터링) | 쿼리에 scope WHERE 조건 추가 |
 | `User::getEffectiveScopeForPermission()` | 모델 | union 정책에 따른 effective scope 반환 |
 
+### 확장이 「본인만」 범위를 넓히는 훅 (7.2.3)
+
+「본인만」(`self`) 범위는 소유 기준(`owner_key = 나`)만 본다. 확장이 그 범위에 행을 더 넣어야 할 때(예: 쇼핑몰 분류 담당 회원 —
+담당 분류의 상품과 그 상품이 든 주문) 두 훅을 **함께** 구독한다. 하나만 걸면 목록에 보이는 행을 열 수 없거나, 목록에 없는 행을
+주소로 열 수 있게 된다. 「전체」·「소유 역할」 범위에서는 발화하지 않는다.
+
+| 훅 | 유형 | 인자 | 용도 |
+|----|------|------|------|
+| `core.permission.filter_self_scope_query` | filter | `Builder $scoped`, `string $permission`, `User $user` | 목록 범위. 받은 빌더를 제자리에서 고치고 그대로 돌려준다(빌더를 고쳐야 해서 큐로 가는 액션이 아니라 필터다). `$scoped` 는 「본인 소유」 조건과 같은 괄호 묶음 안이다 — `orWhere…` 로 더한 조건이 바깥 조건을 풀지 않는다. 권한 식별자와 `$scoped->getModel()` 을 보고 자기 것만 넓힌다 |
+| `core.permission.filter_self_scope_access` | filter | `bool $allowed`(기본 false), `Model $model`, `string $permission`, `User $user` | 행 단위 판정(`checkScopeAccess` — 상세 미들웨어·`abilities` 맵). 소유 기준에서 막힌 행만 들어온다. `true` 를 돌려주면 허용 |
+
+```php
+// 리스너 — 범위 판정식은 한 곳에 두고 두 훅이 같은 식을 쓴다
+'core.permission.filter_self_scope_query' => ['method' => 'extendQuery', 'priority' => 10, 'type' => 'filter'],
+'core.permission.filter_self_scope_access' => ['method' => 'allows', 'priority' => 10, 'type' => 'filter'],
+```
+
 ### resource_route_key/owner_key가 null인 권한
 
 시스템 리소스 (ActivityLog, Module, Plugin, Template, Permission, Settings 등)는 `resource_route_key`와 `owner_key`가 null이므로 scope 체크가 자동 스킵됩니다.

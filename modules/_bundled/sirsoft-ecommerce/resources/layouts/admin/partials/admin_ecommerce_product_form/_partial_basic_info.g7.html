@@ -246,6 +246,38 @@
           <span>$t:sirsoft-ecommerce.admin.product.selector_forbidden.brands</span>
         </div>
       </div>
+      <!-- 제조사·원산지·모델명 — 상품정보제공고시와 달리 구조화된 값이라 상품 상세·검색(제조사·모델명)·검색엔진 구조화 데이터에 쓴다. 비워 두면 어디에도 나오지 않는다 -->
+      <div data-ref="field_maker_origin_model" class="ecommerce:grid ecommerce:grid-cols-3 ecommerce:gap-4">
+        <responsive on="portable" class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4"/>
+        <div data-ref="field_manufacturer" class="ecommerce-form-group">
+          <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.product.fields.manufacturer</label>
+          <input type="text" name="manufacturer" :maxLength="100" class="{{_local.errors?.manufacturer ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" placeholder="$t:sirsoft-ecommerce.admin.product.placeholders.manufacturer" disabled="{{_computed.isReadOnly}}">
+            <on type="change">
+              <set-state target="local" :hasChanges="true"/>
+            </on>
+          </input>
+          <span data-if="{{_local.errors?.manufacturer}}" class="ecommerce-form-error-xs ecommerce:mt-1">{{_local.errors?.manufacturer?.[0]}}</span>
+        </div>
+        <div data-ref="field_origin" class="ecommerce-form-group">
+          <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.product.fields.origin</label>
+          <input type="text" name="origin" :maxLength="100" class="{{_local.errors?.origin ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" placeholder="$t:sirsoft-ecommerce.admin.product.placeholders.origin" disabled="{{_computed.isReadOnly}}">
+            <on type="change">
+              <set-state target="local" :hasChanges="true"/>
+            </on>
+          </input>
+          <span data-if="{{_local.errors?.origin}}" class="ecommerce-form-error-xs ecommerce:mt-1">{{_local.errors?.origin?.[0]}}</span>
+        </div>
+        <div data-ref="field_model_name" class="ecommerce-form-group">
+          <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.product.fields.model_name</label>
+          <input type="text" name="model_name" :maxLength="100" class="{{_local.errors?.model_name ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" placeholder="$t:sirsoft-ecommerce.admin.product.placeholders.model_name" disabled="{{_computed.isReadOnly}}">
+            <on type="change">
+              <set-state target="local" :hasChanges="true"/>
+            </on>
+          </input>
+          <span data-if="{{_local.errors?.model_name}}" class="ecommerce-form-error-xs ecommerce:mt-1">{{_local.errors?.model_name?.[0]}}</span>
+        </div>
+      </div>
+      <p data-ref="field_maker_origin_model_hint" class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.product.fields.maker_origin_model_hint</p>
       <div data-ref="field_product_code">
         <div class="ecommerce-flex-center ecommerce:gap-1">
           <span class="ecommerce-text-primary ecommerce:text-sm ecommerce:font-semibold">$t:sirsoft-ecommerce.admin.product.fields.product_code</span>
@@ -270,6 +302,12 @@
           </div>
           <multilingual-input data-type="composite" name="name" ariaLabel="$t:sirsoft-ecommerce.admin.product.fields.name" layout="tabs" placeholder="$t:sirsoft-ecommerce.admin.product.placeholders.name" :maxLength="200" :required="true" error="{{_local.errors?.name?.[0] ?? _local.errors?.['name.ko']?.[0] ?? ''}}" disabled="{{_computed.isReadOnly}}"/>
         </div>
+      </div>
+      <!-- 기본설명 — 상품명 아래와 목록 카드에 한 줄로 나오는 짧은 설명. 비워 두면 그 줄이 나오지 않는다 -->
+      <div data-ref="field_short_description">
+        <span class="ecommerce-text-primary ecommerce:text-sm ecommerce:font-semibold">$t:sirsoft-ecommerce.admin.product.fields.short_description</span>
+        <multilingual-input data-type="composite" name="short_description" ariaLabel="$t:sirsoft-ecommerce.admin.product.fields.short_description" layout="tabs" placeholder="$t:sirsoft-ecommerce.admin.product.placeholders.short_description" :maxLength="255" error="{{_local.errors?.short_description?.[0] ?? _local.errors?.['short_description.ko']?.[0] ?? ''}}" disabled="{{_computed.isReadOnly}}"/>
+        <p class="ecommerce-form-hint ecommerce:mt-1">$t:sirsoft-ecommerce.admin.product.fields.short_description_hint</p>
       </div>
     </div>
   </div>

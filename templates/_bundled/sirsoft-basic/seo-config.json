@@ -191,6 +191,7 @@
                 {
                     "tag": "p",
                     "children": [
+                        { "tag": "span", "content": "$t:shop.phone_inquiry.label", "if": "{is_phone_inquiry}" },
                         { "tag": "span", "content": "{selling_price_formatted}" },
                         { "tag": "del", "content": "{list_price_formatted}", "if": "{discount_rate}" },
                         { "tag": "span", "content": "{discount_rate}%", "if": "{discount_rate}" }

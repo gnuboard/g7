@@ -151,6 +151,7 @@ effects:
   - augmented_body_reuses_database_plain_text
   - augmented_body_strips_mail_html_when_no_database
   - admin_only_definitions_not_augmented
+  - mail_only_definitions_not_augmented   # mail_only 를 선언한 알림(수신자가 이메일 주소뿐)은 문자·알림톡을 더하지 않음
   - existing_channel_template_not_duplicated
   - definitions_without_recipients_treated_as_member_facing
   # 업로드 진행 상태 배선 (라운드 5 — 이 축이 effect 에 없어 배선 단언만 지우면 룰이 조용했다)

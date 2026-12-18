@@ -39,6 +39,19 @@
         <div data-ref="commerce_section_grid" class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-3">
           <responsive on="tablet" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"/>
           <responsive on="desktop" class="ecommerce:grid ecommerce:grid-cols-4 ecommerce:gap-5"/>
+          <!-- 기본 배송정책 경고 — 사용 중인 기본 정책이 하나도 없으면 정책을 고르지 않은 상품의 배송비가 0원이 된다. 만들 권한이 없으면 링크 없이 알리기만 한다 -->
+          <div data-ref="no_default_shipping_policy_warning" data-if="{{commerce_overview?.data?.warnings?.no_default_shipping_policy === true}}" role="status" class="ecommerce-alert-warning">
+            <responsive on="tablet" class-merge="ecommerce:col-span-2"/>
+            <responsive on="desktop" class-merge="ecommerce:col-span-4"/>
+            <icon name="circle-exclamation" class="ecommerce:text-base ecommerce:shrink-0"/>
+            <span>$t:sirsoft-ecommerce.admin.shipping_policy.no_default_warning</span>
+            <a data-ref="no_default_shipping_policy_link" data-if="{{(current_user?.data?.permissions ?? []).some(p =&gt; (p?.identifier ?? p) === 'sirsoft-ecommerce.shipping-policies.create')}}" href="/admin/ecommerce/shipping-policies/create" class="ecommerce:underline ecommerce:font-medium ecommerce:shrink-0">
+              <on type="click">
+                <navigate/>
+              </on>
+              $t:sirsoft-ecommerce.admin.shipping_policy.no_default_create
+            </a>
+          </div>
           <div data-ref="commerce_today_summary" class="ecommerce:flex ecommerce:items-center ecommerce:flex-wrap ecommerce:gap-2">
             <responsive on="tablet" class-merge="ecommerce:col-span-2"/>
             <responsive on="desktop" class-merge="ecommerce:col-span-4"/>
@@ -132,7 +145,16 @@
             <blur-until-loaded sources="commerce_recent_reviews"/>
             <div data-ref="latest_reviews_header" class="ecommerce-flex-between ecommerce:mb-4">
               <h3 data-ref="latest_reviews_title" class="ecommerce:text-base ecommerce:font-semibold ecommerce:text-slate-900 ecommerce:dark:text-white">$t:sirsoft-ecommerce.admin.dashboard.community.latest_reviews</h3>
-              <a data-ref="latest_reviews_view_all" href="/admin/ecommerce/reviews" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:hover:text-slate-700 ecommerce:dark:text-slate-400 ecommerce:dark:hover:text-slate-300">$t:sirsoft-ecommerce.admin.dashboard.community.go_to_reviews</a>
+              <div data-ref="latest_reviews_links" class="ecommerce:flex ecommerce:items-center ecommerce:gap-3">
+                <!-- 승인을 기다리는 후기 — 0건이면 그리지 않는다. 후기 목록의 승인 대기 필터로 간다 -->
+                <a data-ref="pending_reviews_link" data-if="{{(commerce_overview?.data?.pending_reviews ?? 0) > 0}}" href="/admin/ecommerce/reviews?status=pending" class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-amber-700 ecommerce:hover:text-amber-800 ecommerce:dark:text-amber-300 ecommerce:dark:hover:text-amber-200 ecommerce:whitespace-nowrap">
+                  <on type="click">
+                    <navigate/>
+                  </on>
+                  $t:sirsoft-ecommerce.admin.dashboard.community.pending_reviews|count={{commerce_overview?.data?.pending_reviews ?? 0}}
+                </a>
+                <a data-ref="latest_reviews_view_all" href="/admin/ecommerce/reviews" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:hover:text-slate-700 ecommerce:dark:text-slate-400 ecommerce:dark:hover:text-slate-300">$t:sirsoft-ecommerce.admin.dashboard.community.go_to_reviews</a>
+              </div>
             </div>
             <p data-ref="latest_reviews_empty" data-if="{{commerce_recent_reviews !== undefined &amp;&amp; ((commerce_recent_reviews?.data ?? []).length === 0)}}" class="ecommerce:text-sm ecommerce:text-slate-600 ecommerce:dark:text-slate-400 ecommerce:text-center ecommerce:py-6">$t:sirsoft-ecommerce.admin.dashboard.community.no_reviews</p>
             <div data-ref="latest_reviews_list" data-if="{{(commerce_recent_reviews?.data ?? []).length > 0}}" class="ecommerce:divide-y ecommerce:divide-slate-200 ecommerce:dark:divide-slate-700">

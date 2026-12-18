@@ -67,6 +67,7 @@ final class OrderDeclaration implements ModelDeclaration
             'payment_due_at' => ['type' => 'datetime', 'personal' => false],
             'confirmed_at' => ['type' => 'datetime', 'personal' => false],
             'cancelled_at' => ['type' => 'datetime', 'personal' => false],
+            'desired_delivery_date' => ['type' => 'date', 'personal' => false],
             'admin_memo' => ['type' => 'string', 'personal' => true],
         ];
     }

@@ -13,7 +13,8 @@ description: |
       pg_provider 가 비면 쇼핑몰이 간편결제 주문을 PG 결제가 아닌 주문으로 오인해 결제 실패 주문에
       신규주문 알림이 나가고 임시주문이 지워진다. 설치 직후에는 꺼진 상태이며 재고·마일리지
       차감 시점은 결제 완료다.
-    - 표시명: 관리자 결제수단 화면과 체크아웃이 쓰는 이름·설명이 언어팩 문구와 일치한다.
+    - 표시명: 관리자 결제수단 화면과 체크아웃이 쓰는 이름·설명이 언어팩 문구와 일치한다. 이름은 다른
+      결제대행사 수단처럼 끝에 「(NHN KCP)」를 붙인다.
 
   브랜드 마크와 iOS 전용 노출 플래그는 쇼핑몰의 체크아웃 브랜드 마크 시나리오가 소유한다.
 
@@ -29,6 +30,7 @@ effects:
   - easy_pay_methods_locked_to_own_pg                      # pg_provider=nhnkcp, pg_locked, needs_pg, 환불수단 pg
   - easy_pay_methods_installed_inactive_with_payment_complete_timing # 설치 직후 비활성, 차감 시점 결제 완료
   - easy_pay_labels_match_language_pack                    # 이름·설명이 언어팩 문구와 일치
+  - easy_pay_names_show_pg_provider                        # 이름이 ko·en·ja 모두 「이름 (NHN KCP)」 형식(괄호는 결제대행사 하나)
   - easy_pay_labels_cover_supported_locales              # 이름·설명이 ko·en 고정이 아니라 지원 언어(활성 언어팩) 전부로 채워짐
   - easy_pay_payment_label_snapshots_all_locales       # 결제 meta 에 남기는 간편결제 라벨을 지원 언어 전부로 저장(이후 저장분부터)
   - stored_easy_pay_label_kept_as_is                   # 이미 저장된 ko·en 라벨은 고치지 않고 그대로 표시(현재 언어 → 대체 언어)

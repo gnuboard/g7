@@ -4,6 +4,12 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.0.3] - 2026-12-18
+
+### Fixed
+
+- 개발자 문서가 발행 훅을 2종으로만 안내하던 문제를 수정했습니다. 이제 실제로 발행되는 훅 23종과 각 훅이 발행되는 위치를 안내합니다.
+
 ## [1.0.2] - 2026-12-11
 
 ### Security

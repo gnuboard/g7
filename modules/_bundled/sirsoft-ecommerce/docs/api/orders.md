@@ -74,7 +74,7 @@ Authorization: Bearer {YOUR_TOKEN}
 
 **응답 필드** (`data` 내부)
 
-_목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
+_목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`. 목록 밖에 `data.desired_delivery_enabled`(boolean — 주문서 항목 「희망배송일」을 켰는지. 화면은 이 값으로 희망배송일 열을 열 선택에 올리거나 표에서 거른다)를 함께 싣는다._
 
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
@@ -740,6 +740,8 @@ _단건 응답: `data` 객체의 필드._
 | delivery_memo_label | string | `택배함에 넣어주세요` | `delivery_memo` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | extra_fields[] | array | `[{"key":"company","label":"회사명","section":"orderer","display_value":"시르소프트"}]` | 주문서 추가 항목의 값(운영자가 추가한 항목, 다른 확장이 기여한 항목). 값이 있는 것만 싣고 없으면 빈 배열이다. `section` 은 `orderer`(주문자 구획) 또는 `shipping`(배송지 구획), `display_value` 는 보기용 글자다. 주문 목록 응답에는 없다 |
 | extra_fields_form | object | `{"editable":false,"fields":[],"values":{}}` | 주문서 추가 항목의 수정 칸. `editable` 은 고칠 수 있는지(배송 전이고 항목이 있음), `fields` 는 항목 계약, `values` 는 `{항목 키: 저장값}`. 고칠 수 없으면 비어 있다 |
+| desired_delivery_date | string\|null | `2026-12-25` | 희망배송일 (`Y-m-d`, 고르지 않았으면 `null`) |
+| desired_delivery_date_label | string\|null | `2026-12-25 (금)` | 희망배송일의 표시용 글자 |
 | options | array | `[{"id":1263,"option_status":"payment_complete","option_st…` | 주문 옵션(품목) 목록 (OrderOptionResource — 상품·옵션·수량·옵션상태·금액) |
 | options[].tax_status | string | `taxable` | 주문 시점에 확정한 과세 종류 (`taxable`·`tax_free`·`zero_rated` — 옵션 지정 ?? 상품 기본값, 1.3.3). 1.3.3 이전 주문은 업그레이드가 상품 스냅샷 값으로 채운다 |
 | options[].tax_status_label | string | `과세` | `tax_status` 의 현지화 라벨 |
@@ -826,6 +828,7 @@ HTTP/1.1 200
 | intl_state | body | string | 아니오 | max 100 | 주/도 (국제 주소) |
 | intl_postal_code | body | string | 아니오 | max 20 | 우편번호 (국제 주소) |
 | delivery_memo | body | string | 아니오 | max 500 | 배송 메모 (배송 시 요청사항) |
+| desired_delivery_date | body | date | 아니오 | `Y-m-d` | 희망배송일. 전화로 다시 맞춘 날짜를 적을 수 있게 주문서의 선택 범위와 무관하다. `null` 이면 지운다 |
 | recipient_country_code | body | string | 아니오 | — | 수령인 배송국가 코드 (ISO 3166-1 alpha-2 2자리) |
 | apply_stock_deduction | body | boolean | 아니오 | — | 수동 결제 처리 — 재고 차감 (판매 상태로 가는 전이에만 쓰임, 생략하면 켬 — Q13) |
 | apply_mileage_deduction | body | boolean | 아니오 | — | 수동 결제 처리 — 사용 마일리지 차감 (생략하면 켬. 취소 주문을 되살리면 취소 때 돌려준 마일리지를 다시 뺀다 — Q14) |
@@ -3062,8 +3065,12 @@ HTTP/1.1 200
 | shipping.intl_state | body | string | 아니오 | max 100 | 주/도 (국제 주소) |
 | shipping.intl_postal_code | body | string | 아니오 | max 20 | 우편번호 (국제 주소) |
 | payment_method | body | string | 예 | — | 결제수단. 코어 8종(`card`/`vbank`/`dbank`/`bank`/`phone`/`point`/`deposit`/`free`) 과 PG 플러그인이 등록한 확장 결제수단 ID(예: `nhnkcp_naverpay`, `kginicis_lpay`)를 모두 허용한다. 확장 결제수단도 1급 시민으로 그대로 저장된다. 카탈로그에 없는 값은 422. 결제 통화(회원 선호 통화 → `X-Currency` → 기본 통화)에서 고를 수 없는 수단도 422(`payment_method_not_allowed_for_currency`) — 판정은 필터 훅 `sirsoft-ecommerce.checkout.filter_payment_methods_for_currency` 이고 주문서 응답의 `allowed_payment_methods` 와 같다 |
+| payment_method_id | body | string | 아니오 | max 100 | 고른 결제수단 카탈로그 id 그대로. `payment_method` 가 코어 수단으로 바뀐 값일 때(예: 간편결제 → `card`) 실제로 고른 수단을 가르는 데 쓴다 — 적립 제외 판정이 이 값을 본다. 카탈로그에서 `payment_method` 와 짝이 맞지 않으면 무시한다 |
 | expected_total_amount | body | number | 예 | min 0 | 프론트가 계산한 예상 결제금액 (서버 재계산값과 대조해 금액 위변조 검증) |
 | shipping_memo | body | string | 조건부 | max 500 | 배송 요청사항 메모. 주문서 항목 설정을 따른다 — 기본은 사용과 선택, 필수로 바꾸면 없을 때 422, 사용을 끄면 보내도 저장하지 않는다 |
+| desired_delivery_date | body | date | 조건부 | `Y-m-d`, 주문서 응답의 `min_date`~`max_date` | 희망배송일. 주문서 항목에서 켠 상점만 받는다 — 필수로 정했으면 없을 때 422, 꺼져 있으면 보내도 저장하지 않는다 |
+| guest_privacy_agreed | body | boolean | 조건부 | `true` | 비회원 개인정보 수집·이용 동의. 운영자가 동의 글을 적은 상점의 비회원 주문에만 필수(없거나 거짓이면 422). 동의 시각과 그때 글의 해시를 주문에 남긴다 |
+| guest_privacy_text | body | string | 아니오 | — | 구매자에게 보여 준 동의 글(주문서 응답의 `guest_privacy_consent.text` 그대로). 지금 글과 다르면 `guest_privacy_agreed` 오류로 422 — 주문서를 다시 받아 새 글에 동의를 받는다. 보내지 않으면 견주지 않는다 |
 | depositor_name | body | string | 아니오 | max 50 | depositor 이름 (식별자) |
 | dbank.bank_code | body | string | 아니오 | max 10 | 수동 무통장입금 계좌의 은행코드 (`payment_method=dbank` 이면 필수) |
 | dbank.bank_name | body | string | 아니오 | max 50 | 수동 무통장입금 계좌의 은행명 (표시용) |
@@ -3220,7 +3227,7 @@ HTTP/1.1 201
 | --- | --- | --- |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.user-orders.create`)이 없는 경우 |
 | 404 | Not Found | 임시 주문(주문서)이 없거나 만료된 경우 (`주문서를 찾을 수 없습니다.` 계열 — `exceptions.temp_order_not_found`) |
-| 422 | Unprocessable Entity | 요청 파라미터 검증 실패, 예상 결제금액 불일치(`expected_total_amount` ≠ 서버 재계산값), 결제 통화 미지원(`errors.code = unsupported_payment_currency`), 재고 부족(`errors.insufficient_items`), 구매 불가 상품(`errors.code = cart_unavailable`), 주문 확정 재계산 검증 실패(쿠폰 만료·최소주문금액 미달 등 — `errors.code = order_calculation_validation_failed`). `payment_method` 가 결제수단 카탈로그에 없는 값이면 여기서 차단된다. 필드별 메시지는 `error.errors` 에 담긴다 |
+| 422 | Unprocessable Entity | 요청 파라미터 검증 실패, 예상 결제금액 불일치(`expected_total_amount` ≠ 서버 재계산값), 결제 통화 미지원(`errors.code = unsupported_payment_currency`), 재고 부족(`errors.insufficient_items`), 구매 불가 상품(`errors.code = cart_unavailable` — 주문서를 연 뒤 판매중지·품절·출시예정·숨김으로 바뀐 상품과 판매 중지한 옵션은 사유 `status`, 전화 문의로 바뀐 상품은 `phone_inquiry`, 구매 대상 제한은 `restricted`), 주문 확정 재계산 검증 실패(쿠폰 만료·최소주문금액 미달 등 — `errors.code = order_calculation_validation_failed`). `payment_method` 가 결제수단 카탈로그에 없는 값이면 여기서 차단된다. 필드별 메시지는 `error.errors` 에 담긴다 |
 | 409 | Conflict | 적용한 쿠폰을 다른 주문이 먼저 사용한 경우 (`errors.code = coupon_already_used`, `errors.coupon_issue_id` 에 해당 발급 ID). 주문은 생성되지 않고 쿠폰도 소모되지 않으므로 그대로 재시도할 수 있습니다 |
 | 428 | Identity Verification Required | 결제 진입 본인인증(IDV) 정책이 활성이고 미인증(grace 만료)인 경우. 응답 payload 로 인증 수단·목적이 함께 내려간다 |
 | 429 | Too Many Requests | 체크아웃·주문 생성 요청이 분당 한도(기본 30회, 회원 단위·비회원은 IP 단위)를 넘은 경우 (`Retry-After` 헤더에 남은 초) — [checkout.md](checkout.md) 「요청 제한」 |
@@ -3236,6 +3243,7 @@ HTTP/1.1 201
 
 | 필드 | 타입 | 용도 |
 | --- | --- | --- |
+| 403 | Forbidden | 「비회원 구매 허용」(또는 「비회원 장바구니 허용」)을 끈 상점에 비회원이 요청한 경우 (`errors.code` = `guest_checkout_disabled`) |
 | `escrow_products` | array | 에스크로 결제(가상계좌·계좌이체)에서 필수인 상품 상세 배열. 각 원소는 `{id, name, code, unitPrice, quantity}` 형식이며 `unitPrice`는 개당가(합계 아님), `name`은 현재 로케일로 로컬라이즈됩니다. 에스크로 사용 여부는 PG 프론트에서 결정하므로 항상 조립되어 내려가고, 비에스크로 결제는 이 필드를 무시합니다. |
 
 가상계좌 주문에는 `vbank_due_at`(string, ISO 8601 · 한국 시각 `+09:00`)이 더 실립니다 — 주문이 정한 입금 기한(설정 `order_settings.auto_cancel_days`, 주문서 「입금 기한: N일 이내」와 같은 값)입니다. 결제 플러그인은 이 값을 결제사의 계좌 만료 파라미터(KG이니시스 `acceptmethod` 의 `vbank(YYYYMMDDhhmm)`·모바일 `P_VBANK_DT`/`P_VBANK_TM`, 나이스페이먼츠 `VbankExpDate`, NHN KCP `vcnt_expire_term`/`vcnt_expire_term_time`)로 넘겨, 계좌 기한·주문서 안내·자동취소 시점이 결제사와 무관하게 같게 합니다. 가상계좌가 아니면 키가 없습니다.
@@ -3374,6 +3382,8 @@ _단건 응답: `data` 객체의 필드._
 | delivery_memo_label | null | `null` | `delivery_memo` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | extra_fields[] | array | `[{"key":"company","label":"회사명","section":"orderer","display_value":"시르소프트"}]` | 주문서 추가 항목의 값(운영자가 추가한 항목, 다른 확장이 기여한 항목). 값이 있는 것만 싣고 없으면 빈 배열이다. `section` 은 `orderer`(주문자 구획) 또는 `shipping`(배송지 구획), `display_value` 는 보기용 글자다. 주문 목록 응답에는 없다 |
 | extra_fields_form | object | `{"editable":false,"fields":[],"values":{}}` | 주문서 추가 항목의 수정 칸. `editable` 은 고칠 수 있는지(배송 전이고 항목이 있음), `fields` 는 항목 계약, `values` 는 `{항목 키: 저장값}`. 고칠 수 없으면 비어 있다 |
+| desired_delivery_date | string\|null | `2026-12-25` | 희망배송일 (`Y-m-d`, 고르지 않았으면 `null`) |
+| desired_delivery_date_label | string\|null | `2026-12-25 (금)` | 희망배송일의 표시용 글자 |
 | options | array | `[]` | 주문 옵션(품목) 목록 (OrderOptionResource — 상품·옵션·수량·옵션상태·금액) |
 | options[].tax_status | string | `taxable` | 주문 시점에 확정한 과세 종류 (`taxable`·`tax_free`·`zero_rated` — 옵션 지정 ?? 상품 기본값, 1.3.3). 1.3.3 이전 주문은 업그레이드가 상품 스냅샷 값으로 채운다 |
 | options[].tax_status_label | string | `과세` | `tax_status` 의 현지화 라벨 |
@@ -4278,6 +4288,8 @@ _단건 응답: `data` 객체의 필드._
 | delivery_memo_label | null | `null` | `delivery_memo` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | extra_fields[] | array | `[{"key":"company","label":"회사명","section":"orderer","display_value":"시르소프트"}]` | 주문서 추가 항목의 값(운영자가 추가한 항목, 다른 확장이 기여한 항목). 값이 있는 것만 싣고 없으면 빈 배열이다. `section` 은 `orderer`(주문자 구획) 또는 `shipping`(배송지 구획), `display_value` 는 보기용 글자다. 주문 목록 응답에는 없다 |
 | extra_fields_form | object | `{"editable":false,"fields":[],"values":{}}` | 주문서 추가 항목의 수정 칸. `editable` 은 고칠 수 있는지(배송 전이고 항목이 있음), `fields` 는 항목 계약, `values` 는 `{항목 키: 저장값}`. 고칠 수 없으면 비어 있다 |
+| desired_delivery_date | string\|null | `2026-12-25` | 희망배송일 (`Y-m-d`, 고르지 않았으면 `null`) |
+| desired_delivery_date_label | string\|null | `2026-12-25 (금)` | 희망배송일의 표시용 글자 |
 | options | array | `[]` | 주문 옵션(품목) 목록 (OrderOptionResource — 상품·옵션·수량·옵션상태·금액) |
 | options[].tax_status | string | `taxable` | 주문 시점에 확정한 과세 종류 (`taxable`·`tax_free`·`zero_rated` — 옵션 지정 ?? 상품 기본값, 1.3.3). 1.3.3 이전 주문은 업그레이드가 상품 스냅샷 값으로 채운다 |
 | options[].tax_status_label | string | `과세` | `tax_status` 의 현지화 라벨 |
@@ -4336,6 +4348,8 @@ _단건 응답: `data` 객체의 필드._
 | delivery_memo / delivery_memo_label | string \| null | `parcel_box` / `택배함에 넣어주세요` | 배송 메모 및 라벨 |
 | extra_fields[] | array | `[{"key":"company","label":"회사명","section":"orderer","display_value":"시르소프트"}]` | 주문서 추가 항목의 값(운영자가 추가한 항목, 다른 확장이 기여한 항목). 값이 있는 것만 싣고 없으면 빈 배열이다. `section` 은 `orderer`(주문자 구획) 또는 `shipping`(배송지 구획), `display_value` 는 보기용 글자다. 주문 목록 응답에는 없다 |
 | extra_fields_form | object | `{"editable":false,"fields":[],"values":{}}` | 주문서 추가 항목의 수정 칸. `editable` 은 고칠 수 있는지(배송 전이고 항목이 있음), `fields` 는 항목 계약, `values` 는 `{항목 키: 저장값}`. 고칠 수 없으면 비어 있다 |
+| desired_delivery_date | string\|null | `2026-12-25` | 희망배송일 (`Y-m-d`, 고르지 않았으면 `null`) |
+| desired_delivery_date_label | string\|null | `2026-12-25 (금)` | 희망배송일의 표시용 글자 |
 | options | array | `[{"id":1,"option_status":"payment_complete", …}]` | 주문 옵션 목록 (OrderOptionResource) |
 | shipping_address | object | `{"recipient_name":"심채원", …}` | 배송지 상세 (OrderAddressResource) |
 | payment | object \| null | `{"payment_method":"dbank", …}` | 대표 결제 정보 (OrderPaymentResource) |

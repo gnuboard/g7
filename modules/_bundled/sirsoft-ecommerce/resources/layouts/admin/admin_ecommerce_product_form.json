@@ -551,6 +551,7 @@
         "currencyColumns": "{{(_global.modules?.['sirsoft-ecommerce']?.language_currency?.currencies || []).filter(c => !c.is_default && c.exchange_rate).map(c => ({ field: 'multi_currency_selling_price.' + c.code, header: $localized(c.name) || c.code, currencyCode: c.code }))}}",
         "shippingPolicyOptions": "{{((shipping_policies?.data?.data ?? []).some(p => p.id === product?.data?.shipping_policy_id) || !product?.data?.shipping_policy) ? (shipping_policies?.data?.data ?? []) : [...(shipping_policies?.data?.data ?? []), product.data.shipping_policy]}}",
         "isReadOnly": "{{route.itemCode ? product?.data?.abilities?.can_update !== true : product_abilities?.data?.abilities?.can_create !== true}}",
+        "primaryCategorySellerEmail": "{{Array.from({ length: 10 }).reduce((acc) => ({ found: acc.found ?? acc.level.find(c => Number(c.id) === Number(_local.form?.primary_category_id ?? (_local.form?.category_ids ?? [])[0])), level: acc.level.flatMap(c => c.children ?? []) }), { level: categories?.data?.data ?? [] }).found?.seller_email || ''}}",
         "assignedPolicyInactive": "{{!!product?.data?.shipping_policy && product.data.shipping_policy.is_active === false}}"
     },
     "permissions": [
@@ -662,7 +663,14 @@
                     "tax_status": "taxable",
                     "sales_status": "on_sale",
                     "display_status": "visible",
-                    "related_products": []
+                    "related_products": [],
+                    "short_description": {},
+                    "is_phone_inquiry": false,
+                    "seller_email": "",
+                    "admin_memo": "",
+                    "manufacturer": "",
+                    "origin": "",
+                    "model_name": ""
                 },
                 "copyOptions": {
                     "images": true,

@@ -25,6 +25,8 @@
               <p data-if="{{unavailableItem.reason === 'stock'}}" class="text-xs text-red-600 dark:text-red-400">$t:shop.cart.insufficient_stock_item|name={{unavailableItem.name}}|option={{unavailableItem.option}}|stock={{unavailableItem.stock}}|quantity={{unavailableItem.quantity}}</p>
               <!-- 판매중지 표시 -->
               <p data-if="{{unavailableItem.reason === 'status'}}" class="text-xs text-red-600 dark:text-red-400">$t:shop.cart.not_on_sale</p>
+              <!-- 전화 문의 상품 표시 -->
+              <p data-if="{{unavailableItem.reason === 'phone_inquiry'}}" class="text-xs text-red-600 dark:text-red-400">$t:shop.phone_inquiry.cart_item</p>
               <!-- 최대 구매수량 초과 표시 -->
               <p data-if="{{unavailableItem.reason === 'max_qty'}}" class="text-xs text-red-600 dark:text-red-400">$t:shop.cart.max_qty_item|limit={{unavailableItem.limit}}|requested={{unavailableItem.requested ?? unavailableItem.quantity}}</p>
               <!-- 최소 구매수량 미달 표시 -->

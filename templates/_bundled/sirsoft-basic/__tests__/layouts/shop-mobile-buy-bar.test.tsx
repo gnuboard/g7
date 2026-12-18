@@ -195,7 +195,7 @@ describe('하단 구매바 — 주문 권한', () => {
   // @scenario case=c26
   // @effects bar_buy_locked_without_order_permission
   it('주문 권한이 없으면 바의 바로구매가 본문 단추처럼 잠긴다 — 장바구니 담기는 잠기지 않는다', () => {
-    const scope = (product: any) => ({ product, _local: {} });
+    const scope = (product: any) => ({ product, _local: {}, _computed: {} });
 
     expect(evaluate(bar.props.buyDisabled, scope(multi({ abilities: { can_order: false } })))).toBe(true);
     expect(evaluate(bar.props.buyDisabled, scope(multi({ abilities: undefined })))).toBe(true);
@@ -271,8 +271,11 @@ describe('장바구니 — 하단 구매바', () => {
     expect(actionOf(orderButton, 'type', 'click').actionRef).toBe('cartCheckout');
     expect(actionOf(cartBar, 'event', 'onPrimary').actionRef).toBe('cartCheckout');
 
-    const action = cart.named_actions.cartCheckout;
+    // 앞 갈래는 비회원 구매를 끈 상점의 비회원을 로그인으로 보내고, 나머지는 종전처럼 임시 주문을 만든다
+    const [toLogin, action] = cart.named_actions.cartCheckout.actions;
+    expect(toLogin).toMatchObject({ handler: 'navigate', if: '{{_computed.guestCheckoutBlocked}}', params: { path: '/login' } });
     expect(action.handler).toBe('sequence');
+    expect(action.if).toBe('{{!_computed.guestCheckoutBlocked}}');
     expect(action.actions[0]).toMatchObject({ handler: 'setState', params: { target: 'local', isOrdering: true } });
     expect(action.actions[1]).toMatchObject({ handler: 'apiCall', target: '/api/modules/sirsoft-ecommerce/checkout' });
     expect(JSON.stringify(action)).toContain('cart_unavailable_modal');

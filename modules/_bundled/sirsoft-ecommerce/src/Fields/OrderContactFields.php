@@ -7,13 +7,16 @@ use App\Fields\FieldFormSchema;
 use App\Fields\FieldRegistry;
 use App\Fields\FieldRuleFactory;
 use App\Fields\FieldValueService;
+use App\Helpers\TimezoneHelper;
 use App\Models\FieldDefinition;
 use App\Models\User;
 use App\Support\LocalizedValue;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Rules\DesiredDeliveryDateInRange;
 
 /**
  * 주문서 항목 창구 (항목 집합 `sirsoft-ecommerce.order_contact`).
@@ -23,7 +26,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRepositoryInterface;
  * | 갈래 | 항목 | 규칙 | 저장 |
  * | --- | --- | --- | --- |
  * | 잠긴 항목 | 주문자 이름과 연락처, 수령인 이름과 연락처, 배송 주소 | 주문 요청의 고정 규칙 (운영자도 다른 확장도 사용과 필수를 바꿀 수 없다) | 주문 주소의 컬럼 |
- * | 설정 가능한 기본 항목 | 주문자 이메일, 상세 주소, 배송 메모 | 운영자가 정한 사용과 필수를 항목 엔진에서 받아 기존 요청 키에 건다 | 주문 주소의 컬럼 (종전 코드가 저장) |
+ * | 설정 가능한 기본 항목 | 주문자 이메일, 상세 주소, 배송 메모, 희망배송일 | 운영자가 정한 사용과 필수를 항목 엔진에서 받아 기존 요청 키에 건다 | 주문 주소의 컬럼, 희망배송일은 주문 행의 컬럼 (종전 코드가 저장) |
  * | 추가 항목 | 운영자가 추가한 항목, 다른 확장이 기여한 항목 | 항목 엔진 | 공용 값 테이블 또는 기여 확장의 핸들러 |
  *
  * 항목 엔진은 항목 키를 요청 속성 경로로 쓰지만 기본 항목의 요청 키는 종전 그대로다(`orderer.email` 등).
@@ -75,6 +78,7 @@ class OrderContactFields
         'orderer_email' => 'orderer.email',
         'address_detail' => 'shipping.address_detail',
         'shipping_memo' => 'shipping_memo',
+        'desired_delivery_date' => 'desired_delivery_date',
     ];
 
     /**
@@ -90,6 +94,8 @@ class OrderContactFields
         // 해외 주소 폼에는 상세 주소가 없다. 해외 주소 1행이 없을 때만 필수다.
         'address_detail' => ['enabled' => true, 'required' => true, 'rule' => 'required_without:shipping.address_line_1|nullable|string|max:255'],
         'shipping_memo' => ['enabled' => true, 'required' => false, 'rule' => 'nullable|string|max:500'],
+        // 1.4.3 에 생긴 항목이라 종전 규칙이 없다. 항목 정의가 동기화되고 운영자가 켜기 전에는 받지 않는다.
+        'desired_delivery_date' => ['enabled' => false, 'required' => false, 'rule' => ['nullable', 'date_format:Y-m-d']],
     ];
 
     /**
@@ -125,7 +131,7 @@ class OrderContactFields
     }
 
     /**
-     * 설정 가능한 기본 항목 3개의 사용과 필수를 반환합니다.
+     * 설정 가능한 기본 항목의 사용과 필수를 반환합니다.
      *
      * @param  User|null  $actor  주문하는 회원 (비회원은 null)
      * @return array<string, array{enabled: bool, required: bool}> 항목 키 => 사용과 필수
@@ -165,6 +171,7 @@ class OrderContactFields
      * | 상세 주소 | 필수 | `required_without:shipping.address_line_1` (해외 주소 폼에는 상세 주소가 없다) |
      * | 상세 주소 | 선택 | `nullable` |
      * | 배송 메모 | 필수 | `required` |
+     * | 희망배송일 | 사용 | 필수면 `required`, 날짜 형식, 고를 수 있는 범위({@see DesiredDeliveryDateInRange}) |
      * | 추가 항목 | 필수 | `extra_fields.{키}` 에 `required` (화면은 빈 값의 키를 보내지 않는다) |
      *
      * @param  User|null  $actor  주문하는 회원 (비회원은 null)
@@ -231,7 +238,7 @@ class OrderContactFields
      * 유형을 쓸 수 없는 항목도 뺀다.
      *
      * @param  User|null  $actor  주문하는 회원 (비회원은 null)
-     * @return array{fields_version: string, builtin: array<string, array{enabled: bool, required: bool}>, orderer: array<int, array<string, mixed>>, shipping: array<int, array<string, mixed>>} 정의 버전, 기본 항목의 사용과 필수, 구획별 추가 항목 계약
+     * @return array{fields_version: string, builtin: array<string, array{enabled: bool, required: bool, min_date?: string, max_date?: string}>, orderer: array<int, array<string, mixed>>, shipping: array<int, array<string, mixed>>} 정의 버전, 기본 항목의 사용과 필수(희망배송일을 켰으면 고를 수 있는 첫날과 끝날), 구획별 추가 항목 계약
      */
     public function formPayload(?User $actor): array
     {
@@ -244,11 +251,37 @@ class OrderContactFields
             $groups[$this->sectionOf((array) $field['ui'])][] = $field;
         }
 
+        // 고를 수 있는 날짜는 서버가 정해 준다 — 화면이 계산하면 보는 사람의 시간대에 따라 검증과 갈린다
+        $builtin = $this->builtin($actor);
+        if ($builtin['desired_delivery_date']['enabled']) {
+            $builtin['desired_delivery_date'] += $this->desiredDeliveryRange();
+        }
+
         return [
             'fields_version' => $this->registry->version(self::SET),
-            'builtin' => $this->builtin($actor),
+            'builtin' => $builtin,
             self::GROUP_ORDERER => $groups[self::GROUP_ORDERER],
             self::GROUP_SHIPPING => $groups[self::GROUP_SHIPPING],
+        ];
+    }
+
+    /**
+     * 주문서에서 고를 수 있는 희망배송일의 첫날과 끝날을 반환합니다 (양 끝 포함).
+     *
+     * 첫날은 「오늘 + N일」, 끝날은 거기서 M일째 되는 날이다. 오늘은 사이트 시간대 기준이고 N 과 M 은 주문설정 값이다.
+     *
+     * @return array{min_date: string, max_date: string} 첫날과 끝날 (Y-m-d)
+     */
+    public function desiredDeliveryRange(): array
+    {
+        $minDays = max(0, (int) module_setting('sirsoft-ecommerce', 'order_settings.desired_delivery_min_days', 3));
+        $windowDays = max(1, (int) module_setting('sirsoft-ecommerce', 'order_settings.desired_delivery_window_days', 30));
+
+        $first = Carbon::now(TimezoneHelper::getSiteTimezone())->startOfDay()->addDays($minDays);
+
+        return [
+            'min_date' => $first->toDateString(),
+            'max_date' => $first->copy()->addDays($windowDays - 1)->toDateString(),
         ];
     }
 
@@ -596,7 +629,7 @@ class OrderContactFields
             return ['required', 'email', 'max:255'];
         }
         if (! $definition instanceof FieldDefinition) {
-            return self::DEFAULTS[$key]['rule'];
+            return self::DEFAULTS[$key]['enabled'] ? self::DEFAULTS[$key]['rule'] : null;
         }
         if (! is_array($factoryRule) || $factoryRule === []) {
             return null;
@@ -616,6 +649,11 @@ class OrderContactFields
             default => ['required'],
         };
         $rule = [...$presence, ...$typeRules];
+
+        if ($key === 'desired_delivery_date') {
+            // 형식이 틀린 값은 범위를 견줄 수 없으므로 첫 오류에서 멈춘다
+            return ['bail', ...$rule, new DesiredDeliveryDateInRange(...array_values($this->desiredDeliveryRange()))];
+        }
 
         // 종전 규칙은 문자열이다. 필터가 객체나 클로저 규칙을 더했으면 배열로 둔다.
         return array_filter($rule, fn ($part) => ! is_string($part)) === [] ? implode('|', $rule) : $rule;

@@ -30,7 +30,8 @@
     },
     "image_upload_partial_fail": "일부 이미지 업로드에 실패했습니다.",
     "submit_success": "리뷰가 등록되었습니다.",
-    "submit_failed": "리뷰 등록에 실패했습니다."
+    "submit_failed": "리뷰 등록에 실패했습니다.",
+    "submit_pending": "리뷰가 등록되었습니다. 관리자 확인 후 노출됩니다."
   },
   "claim": {
     "image": {

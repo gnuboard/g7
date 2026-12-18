@@ -212,6 +212,37 @@
       </default>
     </error-handling>
   </data-source>
+  <!-- 상품 진열 탭에서만 — 분류 추가 항목 표가 읽는 항목 정의. 코어 항목 집합 API 를 상점 전체에 한 벌인 분류 집합(`sirsoft-ecommerce.category`)으로 부른다.
+       표의 스위치와 창의 저장은 이 소스만 다시 받는다(설정 전체를 다시 받으면 다른 칸에서 고친 값이 덮인다). 도착하면(성공이든 실패든)
+       표의 저장 중 표식을 내려 다음 조작을 연다. 조회 권한이 없으면(403) 표지를 남겨 빈 표 대신 이유를 보인다 -->
+  <data-source id="categoryFieldDefs" label_key="$t:sirsoft-ecommerce.editor.data_source.categoryFieldDefs" type="api" endpoint="/api/admin/field-sets/sirsoft-ecommerce.category/fields" method="GET" if="{{(query.tab || _global.activeEcommerceSettingsTab || 'basic_info') === 'product_display'}}" :auto_fetch="true" :auth_required="true">
+    <fallback>
+      <field name="data">
+        <field name="set" :value="{}"/>
+        <field name="fields" :value="[]"/>
+        <field name="fields_version" :value="null"/>
+        <field name="types" :value="[]"/>
+        <field name="abilities">
+          <field name="can_update" :value="false"/>
+        </field>
+      </field>
+    </fallback>
+    <success>
+      <set-state target="global" :categoryFieldBusy="null" :categoryFieldsLoadError="null"/>
+    </success>
+    <error-handling>
+      <on-code code="403">
+        <set-state target="global" :categoryFieldBusy="null" categoryFieldsLoadError="forbidden"/>
+      </on-code>
+      <default>
+        <!-- 그 밖의 실패 — 저장 중 표식만 내린다. 다시 받기 실패는 받아 둔 표를 그대로 두고 알린다 -->
+        <sequence>
+          <set-state target="global" :categoryFieldBusy="null"/>
+          <toast if="{{error.refetch}}" type="error" message="$t:core.errors.refresh_failed"/>
+        </sequence>
+      </default>
+    </error-handling>
+  </data-source>
   <init-local>
     <field name="editingDefinition" :value="null"/>
     <field name="editingTemplate" :value="null"/>
@@ -232,6 +263,10 @@
   <computed name="checkoutFieldsReadOnly">{{checkoutFieldDefs?.data?.abilities?.can_update !== true}}</computed>
   <computed name="checkoutFieldsVersion">{{checkoutFieldDefs?.data?.fields_version ?? null}}</computed>
   <computed name="checkoutFieldsNoReadPermission">{{_global.checkoutFieldsLoadError === 'forbidden' &amp;&amp; (checkoutFieldDefs?.data?.fields ?? []).length === 0}}</computed>
+  <computed name="categoryFields">{{categoryFieldDefs?.data?.fields ?? []}}</computed>
+  <computed name="categoryFieldsReadOnly">{{categoryFieldDefs?.data?.abilities?.can_update !== true}}</computed>
+  <computed name="categoryFieldsVersion">{{categoryFieldDefs?.data?.fields_version ?? null}}</computed>
+  <computed name="categoryFieldsNoReadPermission">{{_global.categoryFieldsLoadError === 'forbidden' &amp;&amp; (categoryFieldDefs?.data?.fields ?? []).length === 0}}</computed>
   <permissions>
     <permission>sirsoft-ecommerce.settings.read</permission>
   </permissions>
@@ -269,6 +304,7 @@
     <wait-for>availableChannels</wait-for>
     <wait-for>ecommerceIdentityPolicies</wait-for>
     <wait-for>checkoutFieldDefs</wait-for>
+    <wait-for>categoryFieldDefs</wait-for>
   </transition-overlay>
   <init>
     <set-state target="_local" notificationDefinitionCurrentPage="{{+(query.page || 1)}}"/>
@@ -432,4 +468,8 @@
   <modal src="partials/admin_ecommerce_settings/_modal_checkout_field_form.g7.html"/>
   <!-- 주문서 항목 삭제 확인(주문 설정 탭, 운영자가 추가한 항목) -->
   <modal src="partials/admin_ecommerce_settings/_modal_checkout_field_delete.g7.html"/>
+  <!-- 분류 추가 항목 추가·수정(상품 진열 탭, 상점 전체 한 벌) -->
+  <modal src="partials/admin_ecommerce_settings/_modal_category_field_form.g7.html"/>
+  <!-- 분류 추가 항목 삭제 확인(상품 진열 탭) -->
+  <modal src="partials/admin_ecommerce_settings/_modal_category_field_delete.g7.html"/>
 </layout>

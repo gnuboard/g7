@@ -2340,6 +2340,11 @@ class OrderExchangeService
             throw OrderClaimException::newOptionInvalid();
         }
 
+        // 전화 문의 상품 — 주문을 받지 않는 상품이라 교환으로도 고를 수 없다.
+        if ($product->is_phone_inquiry) {
+            throw OrderClaimException::phoneInquiryNotExchangeable();
+        }
+
         // 구매 대상 제한 — 신청자가 살 수 없는 상품이면 교환도 받을 수 없다.
         // 신청자는 주문의 주인이다(비회원 주문은 null → 비회원 역할로 해석된다).
         $orderer = $option->order?->user;

@@ -24,6 +24,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CartRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductOptionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Support\GuestPurchasePolicy;
 use Modules\Sirsoft\Ecommerce\Support\MemberDisplayName;
 use Modules\Sirsoft\Ecommerce\Traits\ReappliesPermissionScope;
 
@@ -135,6 +136,11 @@ class CartService
         int $usePoints = 0,
         ?array $selectedCartIds = null
     ): CartWithCalculationResult {
+        // 운영자가 비회원 장바구니를 껐으면 끄기 전에 담아 둔 것도 보이지 않는다(로그인하면 회원 장바구니로 합쳐진다)
+        if ($userId === null && ! GuestPurchasePolicy::cartAllowed()) {
+            return new CartWithCalculationResult(items: new Collection, calculation: new OrderCalculationResult);
+        }
+
         // 장바구니 목록 조회
         $items = $this->getCart($userId, $cartKey);
 
@@ -867,7 +873,7 @@ class CartService
     }
 
     /**
-     * 장바구니 아이템 수 조회
+     * 장바구니 아이템 수 조회 (비회원 장바구니를 끈 상점의 비회원은 0)
      *
      * @param  int|null  $userId  회원 ID
      * @param  string|null  $cartKey  비회원 장바구니 키
@@ -875,6 +881,10 @@ class CartService
      */
     public function getItemCount(?int $userId, ?string $cartKey): int
     {
+        if ($userId === null && ! GuestPurchasePolicy::cartAllowed()) {
+            return 0;
+        }
+
         return $this->cartRepository->countItems($userId, $cartKey);
     }
 
@@ -967,7 +977,7 @@ class CartService
     /**
      * 상품 판매 가능 여부를 검증합니다. (담기/수량변경/옵션변경 시)
      *
-     * 판매중지/품절/출시예정/전시중지(hidden) 상품과, 상품은 판매 중이어도 판매 중지(비활성)된 옵션은 담을 수 없습니다.
+     * 판매중지/품절/출시예정/전시중지(hidden) 상품, 전화 문의 상품과, 상품은 판매 중이어도 판매 중지(비활성)된 옵션은 담을 수 없습니다.
      * 재고 검증보다 먼저 호출하여 판매상태 메시지를 우선 노출합니다.
      *
      * @param  int  $productOptionId  상품 옵션 ID
@@ -990,7 +1000,8 @@ class CartService
                 'product_id' => $option->product->id,
                 'product_option_id' => $productOptionId,
                 'name' => $option->product->getLocalizedName(),
-                'reason' => 'status',
+                // 상품은 살 수 있는데 옵션이 판매 중지면 판매 상태 사유다
+                'reason' => $option->product->purchaseBlockReason() ?? 'status',
             ]]);
         }
     }

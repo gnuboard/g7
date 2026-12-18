@@ -1518,5 +1518,65 @@
         "body": "有効期限が過ぎたため、マイレージ{amount}ポイントが失効しました。残高 {balance}ポイント"
       }
     }
+  },
+  "new_order_seller": {
+    "definition": {
+      "name": "新規注文 販売者通知",
+      "description": "販売者メールが設定された商品(または商品分類)が注文されると、その販売者に自分の商品だけを送信"
+    },
+    "templates": {
+      "mail": {
+        "subject": "[{app_name}] 注文を受け付けました (注文番号: {order_number})",
+        "body": "<div style=\"font-family:'Meiryo',sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">新規注文受付</h2><p style=\"color:#555;line-height:1.6\">販売中の商品の注文を受け付けました。以下の内容で発送をご準備ください。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0;white-space:pre-line\"><strong>注文番号:</strong> {order_number}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>注文日時:</strong> {ordered_at}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>商品:</strong> {items_summary}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>商品合計:</strong> {items_total_amount}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>注文者:</strong> {orderer_name}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>注文者連絡先:</strong> {orderer_phone}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>お届け先氏名:</strong> {recipient_name}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>お届け先連絡先:</strong> {recipient_phone}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>お届け先住所:</strong> {shipping_address}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>配送メモ:</strong> {shipping_memo}</p><p style=\"margin:5px 0;white-space:pre-line\"><strong>お届け希望日:</strong> {desired_delivery_date}</p></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。お客様の情報は配送目的以外に使用しないでください。</p></div>"
+      }
+    }
+  },
+  "review_approved": {
+    "definition": {
+      "name": "レビュー承認",
+      "description": "書いたレビューを管理者が承認して表示されると作成者に送信"
+    },
+    "templates": {
+      "mail": {
+        "subject": "[{app_name}] お書きになったレビューが承認されました",
+        "body": "<div style=\"font-family:'Malgun Gothic',Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">レビュー承認</h2><p style=\"color:#555;line-height:1.6\">{name}様、お書きになったレビューが承認され、商品ページに表示されました。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0\"><strong>商品:</strong> {product_name}</p></div><div style=\"text-align:center;margin:25px 0\"><a href=\"{reviews_url}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">マイレビューを見る</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
+      },
+      "database": {
+        "subject": "レビュー承認",
+        "body": "{product_name} のレビューが承認され、表示されました。"
+      },
+      "sms": {
+        "subject": "レビュー承認",
+        "body": "{product_name} のレビューが承認され、表示されました。"
+      },
+      "alimtalk": {
+        "subject": "レビュー承認",
+        "body": "{product_name} のレビューが承認され、表示されました。"
+      }
+    }
+  },
+  "review_rejected": {
+    "definition": {
+      "name": "レビュー却下",
+      "description": "書いたレビューを管理者が却下すると作成者に送信"
+    },
+    "templates": {
+      "mail": {
+        "subject": "[{app_name}] お書きになったレビューが却下されました",
+        "body": "<div style=\"font-family:'Malgun Gothic',Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px\"><h2 style=\"color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px\">レビュー却下</h2><p style=\"color:#555;line-height:1.6\">{name}様、お書きになったレビューは却下され、表示されません。作成期間内であれば、マイレビューで削除した後、もう一度書くことができます。</p><div style=\"background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0\"><p style=\"margin:5px 0\"><strong>商品:</strong> {product_name}</p><p style=\"margin:5px 0\"><strong>理由:</strong> {reject_reason}</p></div><div style=\"text-align:center;margin:25px 0\"><a href=\"{reviews_url}\" style=\"display:inline-block;padding:12px 30px;background-color:#4F46E5;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold\">マイレビューを見る</a></div><hr style=\"border:none;border-top:1px solid #eee;margin:20px 0\"><p style=\"color:#999;font-size:12px\">本メールは {app_name} から送信されました。</p></div>"
+      },
+      "database": {
+        "subject": "レビュー却下",
+        "body": "{product_name} のレビューが却下されました。{reject_reason}"
+      },
+      "sms": {
+        "subject": "レビュー却下",
+        "body": "{product_name} のレビューが却下されました。{reject_reason}"
+      },
+      "alimtalk": {
+        "subject": "レビュー却下",
+        "body": "{product_name} のレビューが却下されました。{reject_reason}"
+      }
+    }
   }
 }

@@ -31,7 +31,16 @@
     "meta_title": "SEOメタタイトル",
     "meta_description": "SEOメタ説明",
     "confirm_remove_image_title": "画像削除",
-    "confirm_remove_image_message": "画像は直ちに削除されます。カテゴリの保存とは無関係に、復元できません。"
+    "confirm_remove_image_message": "画像は直ちに削除されます。カテゴリの保存とは無関係に、復元できません。",
+    "seller_email": "販売者メール",
+    "seller_email_hint": "商品に販売者メールがない場合、このアドレスに注文通知を送ります。",
+    "managers": "担当会員",
+    "managers_hint": "商品・注文権限を「本人のみ」範囲で付与された担当会員は、このカテゴリと下位カテゴリの商品、その商品を含む注文まで閲覧・編集できます。削除権限は広がりません。",
+    "managers_locked": "商品編集権限を「全体」範囲で持つ管理者のみ担当会員を変更できます。",
+    "managers_placeholder": "名前またはメールで会員を検索",
+    "managers_no_results": "該当する会員がいません。",
+    "default_stock_quantity": "新規商品の基本在庫",
+    "default_stock_quantity_hint": "このカテゴリーを代表とする新規商品にオプションを作るときに入る在庫数です。空欄の場合は1です。"
   },
   "info": {
     "title": "カテゴリ情報",
@@ -57,7 +66,9 @@
     "system": "システム情報",
     "statistics": "統計",
     "product_count": "商品数",
-    "subcategory_count": "子カテゴリ数"
+    "subcategory_count": "子カテゴリ数",
+    "sales": "販売設定",
+    "extra_fields": "追加項目"
   },
   "delete_modal": {
     "title": "カテゴリ削除",

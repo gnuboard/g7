@@ -10,6 +10,7 @@ use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Modules\Sirsoft\Ecommerce\Enums\ReviewStatus;
 use Modules\Sirsoft\Ecommerce\Exceptions\ReviewImageUploadLimitException;
 use Modules\Sirsoft\Ecommerce\Http\Requests\User\UploadReviewImageRequest;
 use Modules\Sirsoft\Ecommerce\Http\Resources\ProductReviewImageResource;
@@ -62,7 +63,8 @@ class ReviewImageController extends AuthBaseController
             return ResponseHelper::moduleSuccess(
                 'sirsoft-ecommerce',
                 'messages.reviews.image_uploaded',
-                new ProductReviewImageResource($image),
+                // 승인을 기다리는 리뷰의 사진은 공개 주소로 열리지 않으므로 올린 사람에게 한시 서명 주소를 준다
+                ProductReviewImageResource::collectionFor([$image], signedDownload: $review->fresh()?->status !== ReviewStatus::VISIBLE)[0],
                 201
             );
         } catch (ReviewImageUploadLimitException $e) {

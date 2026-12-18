@@ -8,10 +8,10 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
-use Modules\Sirsoft\Board\Database\Seeders\Sample\Concerns\BoardSampleMarker;
 use Modules\Sirsoft\Board\Database\Seeders\Sample\Concerns\SampleRunRegistry;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Services\BoardService;
+use Modules\Sirsoft\Board\Support\ProductInquiryBoardDefinition;
 
 /**
  * 게시판 샘플 시더
@@ -384,32 +384,8 @@ class BoardSampleSeeder extends Seeder implements TranslatableSeederInterface
         //       비밀글 필수 / 답글 1단(판매자 답변) / 댓글·반응·스크랩·신고 끔 / 비회원 문의 가능
         // 이커머스 샘플 시더는 inquiry.board_slug 가 비어 있을 때만 이 slug 를 설정에 기록한다.
         // =========================================================
-        [
-            'name' => ['ko' => '상품 문의', 'en' => 'Product Q&A'],
-            'slug' => BoardSampleMarker::PRODUCT_INQUIRY_SLUG,
-            'description' => ['ko' => '상품에 대해 궁금한 점을 문의하세요', 'en' => 'Ask questions about products'],
-            'type' => 'basic',
-            'is_active' => true,
-            'secret_mode' => 'always',
-            'use_comment' => false,
-            'use_reply' => true,
-            'max_reply_depth' => 1,
-            'max_comment_depth' => 1,
-            'use_report' => false,
-            'use_scrap' => false,
-            'use_reaction' => false,
-            'use_comment_reaction' => false,
-            'use_file_upload' => false,
-            'show_view_count' => false,
-            'per_page' => 20,
-            'new_display_hours' => 24,
-            'notify_author' => true,
-            'notify_admin_on_post' => true,
-            // 기본값: posts_write = ['admin', 'user'] → guest 추가 (비회원도 상품 문의 가능)
-            'permissions' => [
-                'posts_write' => ['roles' => ['admin', 'user', 'guest']],
-            ],
-        ],
+        // 이커머스가 자동으로 만들 때와 같은 정의를 쓴다.
+        ProductInquiryBoardDefinition::ATTRIBUTES,
     ];
 
     /**

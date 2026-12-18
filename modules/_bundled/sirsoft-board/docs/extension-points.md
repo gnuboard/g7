@@ -12,6 +12,7 @@
 | `core.module_settings.after_save` | action | — | `src/Http/Controllers/Admin/BoardSettingsController.php:190` |
 | `core.module_settings.before_save` | action | — | `src/Http/Controllers/Admin/BoardSettingsController.php:141` |
 | `core.module_settings.filter_save_data` | filter | — | `src/Http/Controllers/Admin/BoardSettingsController.php:142` |
+| `seed.sirsoft-board.sample_boards.translations` | filter | — | `src/Services/ProductInquiryBoardProvisioner.php:67` |
 | `sirsoft-board.attachment.after_delete` | action | — | `src/Services/AttachmentService.php:886` |
 | `sirsoft-board.attachment.after_download` | action | — | `src/Services/AttachmentService.php:1318` |
 | `sirsoft-board.attachment.after_link` | action | — | `src/Services/AttachmentService.php:270` 외 2곳 |
@@ -386,6 +387,12 @@ class LanguageBoardListener implements HookListenerInterface
     }
 }
 ```
+
+### 이커머스 문의 게시판 요청에 답하기 (1.3.3)
+
+이커머스가 필터 훅 `sirsoft-ecommerce.inquiry.ensure_board` 로 상품 문의 게시판을 요청하면 `EcommerceInquiryHookListener::ensureBoard` 가 답합니다.
+주소 이름 `product-inquiry` 게시판이 있으면 그대로 쓰고, 없으면 `ProductInquiryBoardDefinition` 의 정의(비밀글 전용, 답변 1단)로 만듭니다.
+앞선 리스너가 이미 주소 이름을 돌려줬으면 건드리지 않고, 만들지 못하면 예외 대신 `null` 로 답합니다. 샘플 시더도 같은 정의를 씁니다.
 <!-- @intent END -->
 
 ## 구독 훅
@@ -520,6 +527,7 @@ class LanguageBoardListener implements HookListenerInterface
 | `sirsoft-ecommerce.inquiry.create` | filter | `EcommerceInquiryHookListener` | `createAndReturn` | 10 |
 | `sirsoft-ecommerce.inquiry.delete` | filter | `EcommerceInquiryHookListener` | `deletePost` | 10 |
 | `sirsoft-ecommerce.inquiry.delete_reply` | filter | `EcommerceInquiryHookListener` | `deleteReplyPost` | 10 |
+| `sirsoft-ecommerce.inquiry.ensure_board` | filter | `EcommerceInquiryHookListener` | `ensureBoard` | 10 |
 | `sirsoft-ecommerce.inquiry.get_by_ids` | filter | `EcommerceInquiryHookListener` | `getByIds` | 10 |
 | `sirsoft-ecommerce.inquiry.get_settings` | filter | `EcommerceInquiryHookListener` | `getBoardSettings` | 10 |
 | `sirsoft-ecommerce.inquiry.purge_sample_posts` | filter | `EcommerceInquiryHookListener` | `purgeSamplePosts` | 10 |
@@ -695,7 +703,7 @@ public function duplicate(Post $copy, Post $source, string $sourceSlug, string $
 | `BoardScopeLedgerListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/BoardScopeLedgerListener.php` |
 | `Ckeditor5ReferenceSourcesListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/Ckeditor5ReferenceSourcesListener.php` |
 | `CommentReplySyncListener` | 3개 | 명시 등록 | ✅ | `src/Listeners/CommentReplySyncListener.php` |
-| `EcommerceInquiryHookListener` | 10개 | 명시 등록 | ✅ | `src/Listeners/EcommerceInquiryHookListener.php` |
+| `EcommerceInquiryHookListener` | 11개 | 명시 등록 | ✅ | `src/Listeners/EcommerceInquiryHookListener.php` |
 | `ExemptRequiredFieldsRoutesListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/ExemptRequiredFieldsRoutesListener.php` |
 | `GuestAuthorFieldDefinitionListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/GuestAuthorFieldDefinitionListener.php` |
 | `PostAttachmentCountSyncListener` | 3개 | 명시 등록 | ✅ | `src/Listeners/PostAttachmentCountSyncListener.php` |

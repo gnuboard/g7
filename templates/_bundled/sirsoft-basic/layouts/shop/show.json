@@ -222,7 +222,8 @@
     "computed": {
         "optionChoices": "{{(product.data?.option_groups ?? []).map((g, gi) => (g.values_localized ?? []).map(v => { const combos = (product.data?.options ?? []).filter(o => o.option_values_localized?.[g.name_localized] === v && (product.data?.option_groups ?? []).slice(0, gi).every(ug => !_local.currentSelection?.[ug.name_localized] || o.option_values_localized?.[ug.name_localized] === _local.currentSelection[ug.name_localized])); const soldOut = combos.length > 0 && combos.every(o => o.is_sold_out || (o.stock_quantity ?? 0) <= 0 || !o.is_active); return { value: v, label: soldOut ? v + ' ' + $t('shop.product.sold_out_suffix') : v, disabled: soldOut }; }))}}",
         "purchaseNeedsSelection": "{{(product.data?.has_options && (product.data?.options?.length ?? 0) > 1 && (_local.selectedOptionItems ?? []).length === 0) || (_local.selectedOptionItems ?? []).some(item => (product.data?.additional_options ?? []).filter(g => g.is_required).some(g => !item.additionalOptionSelections?.[g.id])) || (_local.selectedOptionItems ?? []).some(item => (product.data?.additional_options ?? []).some(g => { const sel = item.additionalOptionSelections?.[g.id]; const v = (g.values ?? []).find(x => x.id === sel); return g.is_required && v?.allow_custom_text === true && (item.additionalOptionCustomTexts?.[g.id] ?? '').trim() === ''; })) || (!(product.data?.has_options && (product.data?.options?.length ?? 0) > 1) && (product.data?.additional_options ?? []).filter(g => g.is_required).some(g => !_local.noOptionAdditionalSelections?.[g.id])) || (!(product.data?.has_options && (product.data?.options?.length ?? 0) > 1) && (product.data?.additional_options ?? []).some(g => { const sel = _local.noOptionAdditionalSelections?.[g.id]; const v = (g.values ?? []).find(x => x.id === sel); return g.is_required && v?.allow_custom_text === true && (_local.noOptionAdditionalCustomTexts?.[g.id] ?? '').trim() === ''; })) || ((product.data?.additional_options ?? []).length > 0 && !_local.buySheetSeen)}}",
-        "purchaseQuantityOutOfRange": "{{((product.data?.has_options && (product.data?.options?.length ?? 0) > 1) && ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) < (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 && (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))}}"
+        "purchaseQuantityOutOfRange": "{{((product.data?.has_options && (product.data?.options?.length ?? 0) > 1) && ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) < (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 && (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))}}",
+        "isPhoneInquiry": "{{product.data?.is_phone_inquiry === true}}"
     },
     "permissions": [],
     "errorHandling": {
@@ -248,6 +249,14 @@
             "comment": "장바구니 담기 — 본문 구매 카드·바텀시트·하단 구매바가 같이 부른다. 고르지 않은 것이 있으면 안내하고, 다 골랐으면 담는다",
             "handler": "conditions",
             "conditions": [
+                {
+                    "comment": "비회원 장바구니를 끈 상점의 비회원 — 요청을 보내지 않고 로그인 안내 창을 연다",
+                    "if": "{{_computed.guestCartBlocked}}",
+                    "then": {
+                        "handler": "openModal",
+                        "target": "guest_purchase_login_modal"
+                    }
+                },
                 {
                     "comment": "배송 불가 차단 (B8 클라 가드 — 선택 배송국가로 배송 불가, 서버도 422 재검증)",
                     "if": "{{product.data?.is_shippable_to_selected_country === false}}",
@@ -396,6 +405,12 @@
                                         "if": "{{error.error_code === 'required_fields_pending'}}"
                                     },
                                     {
+                                        "comment": "비회원 구매를 방금 끈 상점이 거부한 요청 — 화면 판정을 지나쳤어도 같은 로그인 안내로 받는다",
+                                        "handler": "openModal",
+                                        "target": "guest_purchase_login_modal",
+                                        "if": "{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}"
+                                    },
+                                    {
                                         "handler": "setState",
                                         "params": {
                                             "target": "local",
@@ -404,7 +419,7 @@
                                     },
                                     {
                                         "handler": "toast",
-                                        "if": "{{error.error_code !== 'required_fields_pending'}}",
+                                        "if": "{{error.error_code !== 'required_fields_pending' && !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}",
                                         "params": {
                                             "type": "error",
                                             "message": "{{error.errors?.message ?? error.message}}"
@@ -421,6 +436,14 @@
             "comment": "바로구매 — 장바구니를 거치지 않고 주문서로 간다. 본문 구매 카드·바텀시트·하단 구매바가 같이 부른다",
             "handler": "conditions",
             "conditions": [
+                {
+                    "comment": "비회원 구매를 끈 상점의 비회원 — 요청을 보내지 않고 로그인 안내 창을 연다",
+                    "if": "{{_computed.guestCheckoutBlocked}}",
+                    "then": {
+                        "handler": "openModal",
+                        "target": "guest_purchase_login_modal"
+                    }
+                },
                 {
                     "comment": "배송 불가 차단 (B8 클라 가드 — 선택 배송국가로 배송 불가, 서버도 422 재검증)",
                     "if": "{{product.data?.is_shippable_to_selected_country === false}}",
@@ -549,6 +572,12 @@
                                         "if": "{{error.error_code === 'required_fields_pending'}}"
                                     },
                                     {
+                                        "comment": "비회원 구매를 방금 끈 상점이 거부한 요청 — 화면 판정을 지나쳤어도 같은 로그인 안내로 받는다",
+                                        "handler": "openModal",
+                                        "target": "guest_purchase_login_modal",
+                                        "if": "{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}"
+                                    },
+                                    {
                                         "handler": "setState",
                                         "params": {
                                             "target": "local",
@@ -557,7 +586,7 @@
                                     },
                                     {
                                         "handler": "toast",
-                                        "if": "{{error.error_code !== 'required_fields_pending'}}",
+                                        "if": "{{error.error_code !== 'required_fields_pending' && !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}",
                                         "params": {
                                             "type": "error",
                                             "message": "{{error.errors?.message ?? error.message}}"
@@ -906,6 +935,50 @@
                                         "partial": "partials/shop/detail/_purchase_card.json"
                                     },
                                     {
+                                        "comment": "전화 문의 상품 — 온라인으로 살 수 없으므로 구매 카드 자리에 안내와 상점 전화번호를 둔다. 번호를 정하지 않은 상점이면 안내만",
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "if": "{{product.data?.sales_status === 'on_sale' && _computed.isPhoneInquiry}}",
+                                        "props": {
+                                            "data-testid": "phone-inquiry-box",
+                                            "className": "card-plain p-5"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "P",
+                                                "props": {
+                                                    "className": "font-medium text-gray-900 dark:text-white"
+                                                },
+                                                "text": "$t:shop.phone_inquiry.guide"
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "A",
+                                                "if": "{{!!product.data?.inquiry_phone}}",
+                                                "props": {
+                                                    "href": "tel:{{product.data?.inquiry_phone}}",
+                                                    "className": "mt-2 inline-flex items-center gap-2 text-lg font-bold text-blue-600 dark:text-blue-400 hover:underline"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Icon",
+                                                        "props": {
+                                                            "name": "phone",
+                                                            "size": "sm"
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "text": "{{product.data?.inquiry_phone}}"
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    {
                                         "comment": "판매상태 안내 (품절/판매중지/출시예정)",
                                         "type": "basic",
                                         "name": "Div",
@@ -1025,7 +1098,7 @@
                         "id": "buy_sheet",
                         "type": "composite",
                         "name": "BottomSheet",
-                        "if": "{{product.data?.sales_status === 'on_sale'}}",
+                        "if": "{{product.data?.sales_status === 'on_sale' && !_computed.isPhoneInquiry}}",
                         "actions": [
                             {
                                 "event": "onClose",
@@ -1172,7 +1245,7 @@
                                                     "type": "button",
                                                     "data-testid": "sheet-buy-now",
                                                     "className": "{{_local.buySheetMode === 'buy' ? 'w-full py-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed' : 'w-full py-3 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'}}",
-                                                    "disabled": "{{(_local.isOrdering || (Array.isArray(product.data?.options) && product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || ((product.data?.has_options && (product.data?.options?.length ?? 0) > 1) && ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) < (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 && (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))) || product.data?.abilities?.can_order !== true}}"
+                                                    "disabled": "{{(_local.isOrdering || (Array.isArray(product.data?.options) && product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || ((product.data?.has_options && (product.data?.options?.length ?? 0) > 1) && ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) < (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 && (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))) || (product.data?.abilities?.can_order !== true && !_computed.guestCheckoutBlocked)}}"
                                                 },
                                                 "children": [
                                                     {
@@ -1267,11 +1340,13 @@
                         ],
                         "props": {
                             "variant": "product",
-                            "priceText": "{{(product.data?.has_options && (product.data?.options?.length ?? 0) > 1) ? ((_local.selectedOptionItems ?? []).length === 0 ? (product.data?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.selling_price_formatted ?? '') : (_local.selectedTotalMultiCurrency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? _local.selectedOptionItems[0]?.multiCurrencyTotalPrice?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? _local.selectedOptionItems[0]?.totalPriceFormatted ?? '')) : (_local.noOptionTotalMultiCurrency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.selling_price_formatted ?? '')}}",
+                            "phoneInquiry": "{{_computed.isPhoneInquiry}}",
+                            "phoneNumber": "{{product.data?.inquiry_phone ?? ''}}",
+                            "priceText": "{{_computed.isPhoneInquiry ? $t('shop.phone_inquiry.label') : (product.data?.has_options && (product.data?.options?.length ?? 0) > 1) ? ((_local.selectedOptionItems ?? []).length === 0 ? (product.data?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.selling_price_formatted ?? '') : (_local.selectedTotalMultiCurrency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? _local.selectedOptionItems[0]?.multiCurrencyTotalPrice?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? _local.selectedOptionItems[0]?.totalPriceFormatted ?? '')) : (_local.noOptionTotalMultiCurrency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.selling_price_formatted ?? '')}}",
                             "wished": "{{!!(_local.isWishlisted ?? product.data?.is_wishlisted)}}",
                             "soldOutLabel": "{{product.data?.sales_status !== 'on_sale' ? (product.data?.sales_status_label ?? '') : ''}}",
                             "cartDisabled": "{{!!(_local.isAddingToCart || _local.isOrdering || (Array.isArray(product.data?.options) && product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false)}}",
-                            "buyDisabled": "{{!!(_local.isOrdering || (Array.isArray(product.data?.options) && product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || product.data?.abilities?.can_order !== true)}}",
+                            "buyDisabled": "{{!!(_local.isOrdering || (Array.isArray(product.data?.options) && product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || (product.data?.abilities?.can_order !== true && !_computed.guestCheckoutBlocked))}}",
                             "busy": "{{!!_local.isOrdering}}"
                         }
                     }

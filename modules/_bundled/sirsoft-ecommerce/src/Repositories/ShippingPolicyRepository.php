@@ -289,6 +289,14 @@ class ShippingPolicyRepository implements ShippingPolicyRepositoryInterface
     /**
      * {@inheritDoc}
      */
+    public function hasActiveDefault(): bool
+    {
+        return $this->model->newQuery()->where('is_default', true)->where('is_active', true)->exists();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public function findByIdsKeyed(array $ids): Collection
     {
         if (empty($ids)) {

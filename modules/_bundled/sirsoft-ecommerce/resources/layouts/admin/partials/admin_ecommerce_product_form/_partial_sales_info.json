@@ -392,6 +392,74 @@
                     ]
                 },
                 {
+                    "comment": "전화 문의 상품 — 켜면 쇼핑몰에는 가격 대신 「전화 문의」와 상점 전화번호가 나오고 담을 수 없다. 판매가는 관리자만 본다",
+                    "id": "field_is_phone_inquiry",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce-form-group"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:gap-2 ecommerce:cursor-pointer"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "actions": [
+                                        {
+                                            "comment": "체크 상태를 폼에 담고 저장하지 않은 변경이 있다고 표시한다",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "form.is_phone_inquiry": "{{$event.target.checked}}",
+                                                "hasChanges": true
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "checkbox",
+                                        "name": "is_phone_inquiry",
+                                        "checked": "{{_local.form?.is_phone_inquiry ?? false}}",
+                                        "disabled": "{{_computed.isReadOnly}}",
+                                        "className": "ecommerce:w-4 ecommerce:h-4 ecommerce:rounded ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:text-blue-600 ecommerce:focus:ring-blue-500"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:text-sm ecommerce:font-medium"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.product.fields.is_phone_inquiry"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "ecommerce-form-hint ecommerce:mt-1"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.product.fields.is_phone_inquiry_hint"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.is_phone_inquiry}}",
+                            "props": {
+                                "className": "ecommerce-form-error-xs"
+                            },
+                            "text": "{{_local.errors?.is_phone_inquiry?.[0] ?? ''}}"
+                        }
+                    ]
+                },
+                {
                     "id": "stock_row_desktop",
                     "type": "basic",
                     "name": "Div",

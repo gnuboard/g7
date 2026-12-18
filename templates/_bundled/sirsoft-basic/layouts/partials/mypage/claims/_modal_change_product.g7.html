@@ -10,7 +10,7 @@
       <div data-if="{{_local.changeProductLoading !== true}}" class="space-y-2">
         <label class="flex items-center gap-2 p-2 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700">
           <!-- 동일상품 교환 — 같은 옵션의 새 상품으로 바꿔 받는다. 고른 방식은 모달 안에서만 바뀌고 신청서 줄에는 [적용]을 눌러야 반영된다. -->
-          <input type="radio" name="claimChangeProductMode" value="same" checked="{{_local.changeProductMode !== 'change'}}" class="text-blue-600">
+          <input type="radio" name="claimChangeProductMode" value="same" checked="{{_local.changeProductMode !== 'change'}}" class="text-blue-600" disabled="{{_local.changeProductProduct?.is_phone_inquiry === true}}">
             <on type="change">
               <action handler="sirsoft-ecommerce.setClaimChangeProductMode" mode="same"/>
             </on>
@@ -19,13 +19,15 @@
         </label>
         <label class="flex items-center gap-2 p-2 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700">
           <!-- 옵션 변경 교환 — 같은 상품의 다른 옵션으로 받는다. 이 방식을 고르면 옵션·추가옵션 칸이 열리고, 재고가 있는 조합이 잡혀야 [적용]이 풀린다. -->
-          <input type="radio" name="claimChangeProductMode" value="change" checked="{{_local.changeProductMode === 'change'}}" class="text-blue-600">
+          <input type="radio" name="claimChangeProductMode" value="change" checked="{{_local.changeProductMode === 'change'}}" class="text-blue-600" disabled="{{_local.changeProductProduct?.is_phone_inquiry === true}}">
             <on type="change">
               <action handler="sirsoft-ecommerce.setClaimChangeProductMode" mode="change"/>
             </on>
           </input>
           <span class="text-sm text-gray-700 dark:text-gray-300">$t:claim.change_product.option_change</span>
         </label>
+        <!-- 주문한 뒤 전화 문의로 바뀐 상품은 같은 옵션으로도 교환할 수 없다(서버도 거절한다) -->
+        <p data-if="{{_local.changeProductProduct?.is_phone_inquiry === true}}" class="px-2 text-xs text-muted">$t:shop.phone_inquiry.exchange_blocked</p>
       </div>
       <!-- 옵션 선택 — 같은 상품의 옵션만 고를 수 있다(서버도 같은 규칙으로 거절한다). -->
       <div data-if="{{_local.changeProductLoading !== true &amp;&amp; _local.changeProductMode === 'change' &amp;&amp; (_local.changeProductProduct?.option_groups ?? []).length > 0}}" class="space-y-3 pt-2 border-t border-gray-200 dark:border-gray-700">
@@ -93,7 +95,7 @@
         $t:claim.change_product.cancel
       </button>
       <!-- [적용] — 모달을 연 그 상품 줄에만 교환 방식·옵션·추가옵션을 써 넣고 창을 닫는다. 옵션 차액은 이어서 부르는 미리보기가 신청서 요약에서 확정한다. -->
-      <button type="button" class="flex-1 px-4 py-2.5 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium hover:bg-gray-800 dark:hover:bg-gray-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer" disabled="{{_local.changeProductMode === 'change' &amp;&amp; (!_local.changeProductMatched || (_local.changeProductMatched?.stock_quantity ?? 0) <= 0)}}">
+      <button type="button" class="flex-1 px-4 py-2.5 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium hover:bg-gray-800 dark:hover:bg-gray-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer" disabled="{{_local.changeProductProduct?.is_phone_inquiry === true || _local.changeProductMode === 'change' &amp;&amp; (!_local.changeProductMatched || (_local.changeProductMatched?.stock_quantity ?? 0) <= 0)}}">
         <on type="click">
           <action handler="sirsoft-ecommerce.applyClaimChangeProduct" claimApiBase="{{_local.claimApiBase ?? ''}}" isGuest="{{_local.isGuest === true}}"/>
         </on>

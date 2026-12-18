@@ -20,6 +20,7 @@ use Modules\Sirsoft\Ecommerce\Exceptions\ReviewImageUploadLimitException;
 use Modules\Sirsoft\Ecommerce\Models\ProductReview;
 use Modules\Sirsoft\Ecommerce\Models\ProductReviewImage;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductReviewImageRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductReviewRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\BuildsRowThumbnailSource;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\ResolvesRowStorage;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\ServesImageWithRowValidators;
@@ -42,11 +43,13 @@ class ProductReviewImageService
      * @param  StorageInterface  $storage  모듈 스토리지 드라이버
      * @param  EcommerceSettingsService  $settingsService  이커머스 설정 서비스
      * @param  ProductReviewImageRepositoryInterface  $repository  리뷰 이미지 리포지토리
+     * @param  ProductReviewRepositoryInterface  $reviewRepository  리뷰 리포지토리 (사진 추가 뒤 재승인)
      */
     public function __construct(
         protected StorageInterface $storage,
         protected EcommerceSettingsService $settingsService,
-        protected ProductReviewImageRepositoryInterface $repository
+        protected ProductReviewImageRepositoryInterface $repository,
+        protected ProductReviewRepositoryInterface $reviewRepository
     ) {}
 
     /**
@@ -135,7 +138,41 @@ class ProductReviewImageService
 
         HookManager::doAction('sirsoft-ecommerce.review-image.after_upload', $image);
 
+        $this->requireApprovalAgain($review);
+
         return $image;
+    }
+
+    /**
+     * 이미 노출된 리뷰에 사진이 더해지면 다시 승인 대기로 돌립니다 (「관리자 승인 뒤 노출」을 켠 상점만).
+     *
+     * 승인받은 글에 확인하지 않은 사진이 붙어 바로 보이는 것을 막는다. 사진을 빼는 것은 상태를 바꾸지 않는다.
+     *
+     * 판정은 요청이 처음 읽은 리뷰가 아니라 **지금 DB 의 상태**로 한다(조건부 한 문장). 사진을 올리는 동안 관리자가 승인하면
+     * 처음 읽은 값은 「승인 대기」라 사진이 확인 없이 노출됐고, 사진 두 장을 동시에 올리면 상태 변경 훅이 두 번 났다.
+     *
+     * @param  ProductReview  $review  사진이 더해진 리뷰
+     * @return void 반환값 없음
+     */
+    private function requireApprovalAgain(ProductReview $review): void
+    {
+        if (! (bool) $this->settingsService->getSetting('review_settings.require_approval', false)) {
+            return;
+        }
+
+        $review = $this->reviewRepository->transitionStatus($review->id, ReviewStatus::VISIBLE->value, ReviewStatus::PENDING->value);
+
+        if ($review === null) {
+            return;
+        }
+
+        HookManager::doAction(
+            'sirsoft-ecommerce.review.after_status_change',
+            $review,
+            ReviewStatus::VISIBLE->value,
+            ReviewStatus::PENDING->value,
+            ['source' => 'photo_added']
+        );
     }
 
     /**

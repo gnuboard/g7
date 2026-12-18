@@ -85,4 +85,15 @@ describe('편집기 「상태」 고르개 — 쇼핑몰 환경설정 탭', () =
             }
         }
     });
+
+    /**
+     * @scenario case=c04
+     * @effects settings_sample_covers_mileage_defaults
+     */
+    it('마일리지 탭이 읽는 설정 표본에 기본값의 키가 모두 있다', () => {
+        const defaults: Json = JSON.parse(readFileSync(join(MODULE_ROOT, 'config/settings/defaults.json'), 'utf8')).defaults.mileage;
+        expect(Object.keys(defaults)).toContain('no_earn_payment_methods');
+        const sample = spec.sampleData.byDataSourceId.ecommerce_settings.data.mileage;
+        expect(Object.keys(sample ?? {}).sort()).toEqual(Object.keys(defaults).sort());
+    });
 });

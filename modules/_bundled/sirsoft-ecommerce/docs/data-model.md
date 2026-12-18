@@ -9,7 +9,7 @@
 |---|---|---|---|---|
 | `Brand` | `ecommerce_brands` | 7 | creator→User, updater→User, products→Product | SoftDeletes, 검색 색인 |
 | `Cart` | `ecommerce_carts` | 6 | user→User, product→Product, productOption→ProductOption | - |
-| `Category` | `ecommerce_categories` | 10 | parent→self, children→self, descendants→self, images→CategoryImage, products→Product | 검색 색인 |
+| `Category` | `ecommerce_categories` | 12 | parent→self, children→self, descendants→self, images→CategoryImage, products→Product, managers→User | 검색 색인 |
 | `CategoryImage` | `ecommerce_category_images` | 15 | category→Category, creator→User | SoftDeletes |
 | `CategoryProductOrder` | `ecommerce_category_product_orders` | 3 | category→Category, product→Product | - |
 | `ClaimImage` | `ecommerce_claim_images` | 13 | claimable→?, creator→User | - |
@@ -35,7 +35,7 @@
 | `MileageBalance` | `ecommerce_mileage_balances` | 9 | user→User | - |
 | `MileageTransaction` | `ecommerce_mileage_transactions` | 18 | user→User, order→Order, claimPayment→ClaimPayment, orderOption→OrderOption, grantedByUser→User, sourceTransaction→self | - |
 | `OptionStockAdjustment` | `ecommerce_option_stock_adjustments` | 5 | - | - |
-| `Order` | `ecommerce_orders` | 67 | user→User, options→OrderOption, firstOption→OrderOption, addresses→OrderAddress, shippingAddress→OrderAddress, billingAddress→OrderAddress, 외 11개 | SoftDeletes |
+| `Order` | `ecommerce_orders` | 68 | user→User, options→OrderOption, firstOption→OrderOption, addresses→OrderAddress, shippingAddress→OrderAddress, billingAddress→OrderAddress, 외 11개 | SoftDeletes |
 | `OrderAddress` | `ecommerce_order_addresses` | 23 | order→Order | - |
 | `OrderCancel` | `ecommerce_order_cancels` | 12 | order→Order, cancelOptions→OrderCancelOption, refund→OrderRefund, cancelledByUser→User | - |
 | `OrderCancelOption` | `ecommerce_order_cancel_options` | 11 | orderCancel→OrderCancel, order→Order, orderOption→OrderOption, processedByUser→User | - |
@@ -50,7 +50,7 @@
 | `OrderReturnOption` | `ecommerce_order_return_options` | 19 | orderReturn→OrderReturn, order→Order, orderOption→OrderOption, collectionCarrier→ShippingCarrier, refund→OrderRefund, processedByUser→User | - |
 | `OrderShipping` | `ecommerce_order_shippings` | 28 | order→Order, orderOption→OrderOption, shippingPolicy→ShippingPolicy, carrier→ShippingCarrier | - |
 | `OrderTaxInvoice` | `ecommerce_order_tax_invoices` | 21 | order→Order, payment→OrderPayment | - |
-| `Product` | `ecommerce_products` | 34 | options→ProductOption, images→ProductImage, categories→Category, brand→Brand, commonInfo→ProductCommonInfo, shippingPolicy→ShippingPolicy, 외 7개 | SoftDeletes, 검색 색인 |
+| `Product` | `ecommerce_products` | 42 | options→ProductOption, images→ProductImage, categories→Category, brand→Brand, commonInfo→ProductCommonInfo, shippingPolicy→ShippingPolicy, 외 7개 | SoftDeletes, 검색 색인 |
 | `ProductAdditionalOption` | `ecommerce_product_additional_options` | 4 | product→Product, values→ProductAdditionalOptionValue | - |
 | `ProductAdditionalOptionValue` | `ecommerce_product_additional_option_values` | 8 | additionalOption→ProductAdditionalOption | - |
 | `ProductCommonInfo` | `ecommerce_product_common_infos` | 6 | products→Product | 검색 색인 |
@@ -59,10 +59,10 @@
 | `ProductLabel` | `ecommerce_product_labels` | 4 | assignments→ProductLabelAssignment | - |
 | `ProductLabelAssignment` | `ecommerce_product_label_assignments` | 4 | product→Product, label→ProductLabel | - |
 | `ProductNotice` | `ecommerce_product_notices` | 2 | product→Product | - |
-| `ProductNoticeTemplate` | `ecommerce_product_notice_templates` | 5 | - | - |
+| `ProductNoticeTemplate` | `ecommerce_product_notice_templates` | 6 | - | - |
 | `ProductOption` | `ecommerce_product_options` | 19 | product→Product | - |
 | `ProductRelation` | `ecommerce_product_relations` | 4 | product→Product, relatedProduct→Product | - |
-| `ProductReview` | `ecommerce_product_reviews` | 14 | product→Product, orderOption→OrderOption, user→User, replyAdmin→User, images→ProductReviewImage | SoftDeletes |
+| `ProductReview` | `ecommerce_product_reviews` | 16 | product→Product, orderOption→OrderOption, user→User, replyAdmin→User, images→ProductReviewImage | SoftDeletes |
 | `ProductReviewImage` | `ecommerce_product_review_images` | 15 | review→ProductReview, creator→User | SoftDeletes |
 | `ProductWishlist` | `ecommerce_product_wishlists` | 2 | user→User, product→Product | - |
 | `SearchPreset` | `ecommerce_search_presets` | 6 | user→User | - |
@@ -237,6 +237,27 @@
 - `ecommerce_category_product_orders` — 분류(`category_id`)마다 「기본순」 맨 앞에 세울 상품과 순서. 상품–분류 연결 표(`ecommerce_product_categories`)는 저장 때마다 떼고 다시 붙여서 순서 칸을 둘 수 없어 별도 표다. 분류를 옮긴 상품의 줄은 남을 수 있으나 조회는 지금 그 분류(하위 포함)에 속한 상품만 돌려준다.
 - 사용자 목록 판정은 `Product::scopeListable()`(전시 중이고 판매중지가 아님) 한 곳이다. `scopeVisible()` 은 상세·찜·사이트맵처럼 판매중지도 열려 있어야 하는 경로가 쓴다.
 
+### 운영 소항목 컬럼 (1.4.3)
+
+| 표 | 컬럼 | 뜻 | 그누보드5 대응 |
+|---|---|---|---|
+| `ecommerce_orders` | `desired_delivery_date` | 희망배송일 | `od_hope_date` |
+| `ecommerce_products` | `short_description`(다국어 JSON) | 기본설명 | `it_basic` |
+| `ecommerce_products` | `is_phone_inquiry` | 전화 문의 상품 | `it_tel_inq` |
+| `ecommerce_products` | `seller_email` | 판매자 이메일 | `it_sell_email` |
+| `ecommerce_products` | `admin_memo` | 상점 메모 (사용자용 응답에 싣지 않는다) | `it_shop_memo` |
+| `ecommerce_products` | `manufacturer` · `origin` · `model_name` | 제조사 · 원산지 · 모델명. 상세에 보이고 제조사·모델명은 상품 검색(사용자 목록·통합검색·관리자 「전체」 검색)에 걸리며, 구조화 데이터(`manufacturer`·`countryOfOrigin`·`model`)에 실린다 | `it_maker` · `it_origin` · `it_model` |
+| `ecommerce_products` | `view_count` | 조회수. 상세를 볼 때 센다(검색봇 제외, 같은 회원·IP 는 24시간에 한 번). 수정 시각·활동 로그는 건드리지 않는다. 고객 응답은 `product_display.show_view_count` 를 켰을 때만 싣는다 | `it_hit` |
+| `ecommerce_products` | `use_default_common_info` | 공통정보 「기본값 따라가기」. 켠 상품은 상세가 그때그때의 기본 공통정보를 보이고, `common_info_id` 는 저장 때의 기본값 기록이다 | — |
+| `ecommerce_categories` | `seller_email` · `default_stock_quantity` | 대표 분류의 판매자 이메일 · 새 상품 기본 재고 | `ca_sell_email` · `ca_stock_qty` |
+| 공용 값 테이블 `field_values` (소유자 종류 `ecommerce_category`) | 항목 키별 값 | 분류 추가 항목 — 상점 전체 한 벌(집합 `sirsoft-ecommerce.category`, 「환경설정 > 상품 진열」에서 운영자가 만든다). 새 컬럼 없이 코어 추가 항목 엔진에 저장하고, 분류를 지우면 값도 지운다 | `ca_1_subj`~`ca_10_subj` · `ca_1`~`ca_10` |
+| `ecommerce_category_managers` (새 테이블) | `category_id` · `user_id` | 분류 담당 회원(여러 명). 「본인만」 범위 관리자가 담당 분류와 하위 분류의 상품·그 상품이 든 주문을 보고 고친다. 분류·회원이 지워지면 줄도 지운다 | `ca_mb_id` |
+| `ecommerce_product_reviews` | `status`(기존 — 값 `pending`·`rejected` 추가) · `reject_reason` · `moderated_at` | 노출 상태 · 반려 사유 · 마지막 처리 시각 | `is_confirm` |
+| `ecommerce_product_notice_templates` | `code` | 기본 품목군의 고정 이름. 운영자가 만든 템플릿은 비어 있다 | — |
+
+`desired_delivery_date` 는 모델에서 날짜로 변환하지 않고 `Y-m-d` 문자열로 둔다 — 시각이 없는 값을 날짜 객체로 바꾸면 보는 사람의 시간대에 따라
+하루가 밀릴 수 있다. 기본 품목군은 `database/seeders/data/product_notice_templates.json` 이 원천이고, 업그레이드 스텝은 그 시점의 사본을 따로 들고 있다.
+
 ### 기획전 (1.4.3)
 
 기획전 하나 = `ecommerce_exhibitions`(머리 정보·기간·종료 후 처리·노출·조회수·스타일 판) + 탭(`ecommerce_exhibition_tabs`) + 구역(`ecommerce_exhibition_sections`, 종류 content·image·products·coupons, 위치는 공통 또는 탭 하나) + 구역의 상품 연결(`ecommerce_exhibition_products`)·쿠폰 연결(`ecommerce_exhibition_coupons`) + 이미지(`ecommerce_exhibition_images`, 자리 thumbnail·banner_pc·banner_mobile·section_pc·section_mobile) + 분류(`ecommerce_exhibition_categories`, 목록 탭용 이름표 — 상품 분류와 무관).
@@ -257,6 +278,7 @@
 | `ecommerce_carts` | `Cart` |
 | `ecommerce_categories` | `Category` |
 | `ecommerce_category_images` | `CategoryImage` |
+| `ecommerce_category_managers` | - |
 | `ecommerce_category_product_orders` | `CategoryProductOrder` |
 | `ecommerce_claim_images` | `ClaimImage` |
 | `ecommerce_claim_payments` | `ClaimPayment` |
@@ -365,7 +387,7 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 ## 마이그레이션
 
 <!-- @generated:migrations START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-마이그레이션 149개.
+마이그레이션 159개.
 
 | 파일 | 생성 테이블 | 변경 테이블 | down() |
 |---|---|---|---|
@@ -518,10 +540,20 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 | `2026_12_12_000007_create_ecommerce_exhibition_products_table.php` | `ecommerce_exhibition_products` | `ecommerce_exhibition_products` | ✅ |
 | `2026_12_12_000008_create_ecommerce_exhibition_coupons_table.php` | `ecommerce_exhibition_coupons` | `ecommerce_exhibition_coupons` | ✅ |
 | `2026_12_12_000009_create_ecommerce_exhibition_images_table.php` | `ecommerce_exhibition_images` | `ecommerce_exhibition_images` | ✅ |
+| `2026_12_17_000001_add_desired_delivery_date_to_ecommerce_orders_table.php` | - | `ecommerce_orders` | ✅ |
+| `2026_12_17_000002_add_phone_inquiry_and_seller_fields_to_ecommerce_products_table.php` | - | `ecommerce_products` | ✅ |
+| `2026_12_17_000003_add_seller_email_and_default_stock_to_ecommerce_categories_table.php` | - | `ecommerce_categories` | ✅ |
+| `2026_12_17_000004_add_moderation_columns_to_ecommerce_product_reviews_table.php` | - | `ecommerce_product_reviews` | ✅ |
+| `2026_12_17_000005_add_code_to_ecommerce_product_notice_templates_table.php` | - | `ecommerce_product_notice_templates` | ✅ |
+| `2026_12_18_000001_update_status_comment_on_ecommerce_product_reviews_table.php` | - | `ecommerce_product_reviews` | ✅ |
+| `2026_12_18_000002_add_use_default_common_info_to_ecommerce_products_table.php` | - | `ecommerce_products` | ✅ |
+| `2026_12_18_000003_add_view_count_to_ecommerce_products_table.php` | - | `ecommerce_products` | ✅ |
+| `2026_12_18_000004_add_maker_origin_model_to_ecommerce_products_table.php` | - | `ecommerce_products` | ✅ |
+| `2026_12_18_000005_create_ecommerce_category_managers_table.php` | `ecommerce_category_managers` | - | ✅ |
 <!-- @generated:migrations END -->
 
 <!-- @intent START -->
-102개는 초기 스키마 한 벌이 아니라 **누적된 변경 이력**입니다. 새 컬럼을 추가할 때 초기
+위 마이그레이션 목록은 초기 스키마 한 벌이 아니라 **누적된 변경 이력**입니다. 새 컬럼을 추가할 때 초기
 `create_*` 파일을 고치는 것이 아니라 새 `add_*`/`change_*` 파일을 더합니다 — 이미 설치된
 사이트는 초기 마이그레이션을 다시 실행하지 않기 때문입니다.
 
@@ -613,7 +645,7 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 | `RelatedFillMode` | `string` | 2 | `manual_then_auto`, `manual_only` |
 | `RelatedProductOrder` | `string` | 4 | `random`, `sales`, `reviews`, `latest` |
 | `ReturnStatusEnum` | `string` | 11 | `requested`, `payment_pending`, `paid`, `approved`, `on_hold`, `rejected`, `collection_ready`, `collecting`, `외 3개` |
-| `ReviewStatus` | `string` | 2 | `visible`, `hidden` |
+| `ReviewStatus` | `string` | 4 | `visible`, `hidden`, `pending`, `rejected` |
 | `SearchPresetTargetScreen` | `string` | 4 | `products`, `orders`, `customers`, `claims` |
 | `SequenceAlgorithm` | `string` | 5 | `hybrid`, `sequential`, `daily`, `timestamp`, `nanoid` |
 | `SequenceType` | `string` | 8 | `product`, `order`, `shipping`, `cancel`, `refund`, `exchange`, `order_return`, `claim_payment` |

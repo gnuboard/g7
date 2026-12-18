@@ -226,9 +226,9 @@ class CheckoutController extends PublicBaseController
     }
 
     /**
-     * 임시 주문 업데이트 (쿠폰/마일리지/배송주소 변경 시 재계산)
+     * 임시 주문 업데이트 (쿠폰/마일리지/배송주소/결제수단 변경 시 재계산)
      *
-     * 쿠폰, 마일리지, 배송 주소 변경 시 호출하여 주문 금액을 재계산합니다.
+     * 쿠폰, 마일리지, 배송 주소, 결제수단 변경 시 호출하여 주문 금액을 재계산합니다.
      * 배송 주소에 따라 배송비가 달라질 수 있습니다.
      *
      * @param  UpdateCheckoutRequest  $request  검증된 요청 데이터
@@ -272,14 +272,17 @@ class CheckoutController extends PublicBaseController
                 cartKey: $cartKey,
                 promotions: $promotions,
                 usePoints: $usePoints,
-                shippingAddress: $shippingAddress
+                shippingAddress: $shippingAddress,
+                paymentMethod: $validated['payment_method'] ?? null
             );
 
-            // 응답 데이터 구성 (쿠폰, 마일리지, 상품 정보 포함)
+            // 응답 데이터 구성 (쿠폰, 마일리지, 상품 정보, 구매불가 상품 포함) — 화면이 주문서 데이터를 이 응답으로 통째로 바꾸므로
+            // 조회(show)와 같이 구매불가 상품을 싣는다. 빠뜨리면 쿠폰·적립금을 바꾸는 순간 판매중지·품절 안내가 사라진다.
             $responseData = $this->checkoutDataService->buildResponseData(
                 $tempOrder,
                 $tempOrder->calculation_result,
-                $userId
+                $userId,
+                $this->tempOrderService->findUnavailableItemsForCurrentBuyer($tempOrder)
             );
 
             // 화면이 주문서 데이터를 이 응답으로 통째로 바꾸므로 조회(show)와 같은 [결제하기] 권한 키를 싣는다

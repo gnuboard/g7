@@ -189,6 +189,8 @@ _단건 응답: `data` 객체의 필드 (`GuestOrderResource` — 취소 후 갱
 | delivery_memo_label | string\|null | `부재 시 경비실` | 배송 메모 프리셋 라벨 |
 | extra_fields[] | array | `[]` | 주문서 추가 항목의 값. 값이 있는 것만 `{ key, label, section, display_value }` 로 싣는다(`section` 은 `orderer` 또는 `shipping`) |
 | extra_fields_form | object | `{"editable":false,"fields":[],"values":{}}` | 주문서 추가 항목의 수정 칸. `editable` 은 고칠 수 있는지(배송 전이고 항목이 있음), `fields` 는 항목 계약, `values` 는 `{항목 키: 저장값}`. 고칠 수 없으면 비어 있다 |
+| desired_delivery_date | string\|null | `2026-12-25` | 희망배송일 (`Y-m-d`, 고르지 않았으면 `null`) |
+| desired_delivery_date_label | string\|null | `2026-12-25 (금)` | 희망배송일의 표시용 글자 |
 | options | array | — | 주문 옵션(품목) 목록 (`OrderOptionResource`, 관계 로드 시에만 포함) |
 | shipping_address | object\|null | — | 배송지 상세 (`OrderAddressResource`) |
 | payment | object\|null | — | 결제 정보 (`OrderPaymentResource`, 관계 로드 시에만 포함) |

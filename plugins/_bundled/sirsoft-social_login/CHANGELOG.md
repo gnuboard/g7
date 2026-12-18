@@ -4,6 +4,12 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.0.3] - 2026-12-18
+
+### Fixed
+
+- 개발자 문서의 발행 훅 표에서 일부 훅의 호출 위치가 「호출 위치 미확인」으로 나오던 문제를 수정했습니다. 이제 각 훅이 어디서 발행되는지 표에 실립니다.
+
 ## [1.0.2] - 2026-12-11
 
 ### Security

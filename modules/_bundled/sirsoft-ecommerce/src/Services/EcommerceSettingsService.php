@@ -4,6 +4,7 @@ namespace Modules\Sirsoft\Ecommerce\Services;
 
 use App\Contracts\Extension\CacheInterface;
 use App\Contracts\Extension\ModuleSettingsInterface;
+use App\Extension\Helpers\FilePermissionHelper;
 use App\Extension\HookManager;
 use App\Support\ExtensionStoragePath;
 use App\Support\LocalizedValue;
@@ -430,6 +431,21 @@ class EcommerceSettingsService implements ModuleSettingsInterface
                 $processedSettings['payment_methods'] = $this->snapshotPaymentMethodMetadata(
                     $processedSettings['payment_methods']
                 );
+            }
+
+            // order_settings: 비회원 스위치는 참/거짓으로 저장한다 — 검증(boolean)은 0·"0"·1·"1" 도 받으므로
+            // 그대로 두면 아래 「장바구니를 끄면 구매도 끈다」 비교가 빗나가고 파일에 숫자·문자열이 남는다
+            if ($category === 'order_settings') {
+                foreach (['guest_cart_enabled', 'guest_checkout_enabled'] as $switch) {
+                    if (array_key_exists($switch, $processedSettings) && ! is_bool($processedSettings[$switch])) {
+                        $processedSettings[$switch] = filter_var($processedSettings[$switch], FILTER_VALIDATE_BOOLEAN);
+                    }
+                }
+            }
+
+            // order_settings: 비회원 장바구니를 끄면 비회원 구매도 끈다 — 담을 수 없으면 주문에 이를 수 없다
+            if ($category === 'order_settings' && ($processedSettings['guest_cart_enabled'] ?? true) === false) {
+                $processedSettings['guest_checkout_enabled'] = false;
             }
 
             // language_currency: 관리자가 삭제한 기본 제공 통화를 서버가 도출해 기록 (공개 #91)
@@ -923,12 +939,20 @@ class EcommerceSettingsService implements ModuleSettingsInterface
         // 디렉토리 생성
         if (! File::isDirectory($storagePath)) {
             File::makeDirectory($storagePath, 0755, true);
+            FilePermissionHelper::inheritOwnershipFromParent($storagePath);
         }
 
         $path = $this->getCategoryFilePath($category);
         $content = json_encode($settings, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
 
-        return File::put($path, $content) !== false;
+        if (File::put($path, $content) === false) {
+            return false;
+        }
+
+        // 설치 시더(문의 게시판 연결)가 root 로 처음 쓰면 웹 서버 계정이 환경설정을 저장하지 못한다 → 폴더 소유권 상속
+        FilePermissionHelper::inheritOwnershipFromParent($path);
+
+        return true;
     }
 
     /**
@@ -962,6 +986,31 @@ class EcommerceSettingsService implements ModuleSettingsInterface
     private function getStoragePath(): string
     {
         return ExtensionStoragePath::module(self::MODULE_IDENTIFIER, 'settings');
+    }
+
+    /**
+     * 설정 파일이 하나라도 저장돼 있는지 반환합니다.
+     *
+     * 모듈 설치는 시더를 설정 파일 생성보다 먼저 돌리고, 코어는 설정 폴더에 파일이 하나라도 있으면 기본값 파일을 만들지
+     * 않는다(재설치 덮어쓰기 방지). 그래서 설치 시더가 설정을 쓰려면 먼저 이 값으로 설정이 준비됐는지 본다.
+     *
+     * @return bool 설정 폴더에 `.json` 파일이 있으면 true
+     */
+    public function hasStoredSettings(): bool
+    {
+        // glob() 은 호스팅이 막을 수 있어 디렉터리 목록으로 본다(숨김 파일은 glob 처럼 뺀다)
+        $path = $this->getStoragePath();
+        if (! File::isDirectory($path)) {
+            return false;
+        }
+
+        foreach (File::files($path) as $file) {
+            if ($file->getExtension() === 'json') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

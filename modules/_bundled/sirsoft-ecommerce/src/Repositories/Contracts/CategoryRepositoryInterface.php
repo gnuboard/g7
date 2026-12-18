@@ -157,4 +157,20 @@ interface CategoryRepositoryInterface
      * @return iterable<Category> 활성 카테고리 순회자 (id, slug, updated_at 만 조회)
      */
     public function streamActiveForSitemap(int $chunkSize = 500): iterable;
+
+    /**
+     * 분류의 담당 회원 연결을 모두 지웁니다 (분류 삭제 전에 부른다 — DB CASCADE 에 기대지 않는다).
+     *
+     * @param  int  $categoryId  분류 ID
+     * @return int 지운 연결 수
+     */
+    public function detachManagers(int $categoryId): int;
+
+    /**
+     * 회원이 담당한 모든 분류에서 그 회원을 뺍니다 (회원 삭제 때 부른다).
+     *
+     * @param  int  $userId  회원 ID
+     * @return int 지운 연결 수
+     */
+    public function removeManagerFromAll(int $userId): int;
 }

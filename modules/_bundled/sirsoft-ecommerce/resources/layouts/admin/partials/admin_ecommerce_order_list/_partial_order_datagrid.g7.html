@@ -103,7 +103,7 @@
       </div>
     </div>
     <div data-ref="order_datagrid_card" class="ecommerce:p-0">
-      <data-grid data-type="composite" data-ref="order_datagrid" pageHref="/admin/ecommerce/orders?page={page}" :pageHrefMergeQuery="true" rowLabelField="order_number" data="{{orders?.data?.data || []}}" :selectable="true" selectionScope="page" selectedIds="{{_local.selectedItems || []}}" :showColumnSelector="false" selectedCountText="" visibleColumns="{{_local.visibleColumns}}" :responsiveBreakpoint="768" emptyMessage="{{orders === undefined ? '' : $t('sirsoft-ecommerce.admin.order.message.no_orders')}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{orders?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{orders?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{orders?.data?.pagination?.has_more_pages ?? false}}" :pageSize="20" :alwaysShowPagination="true">
+      <data-grid data-type="composite" data-ref="order_datagrid" pageHref="/admin/ecommerce/orders?page={page}" :pageHrefMergeQuery="true" rowLabelField="order_number" data="{{orders?.data?.data || []}}" :selectable="true" selectionScope="page" selectedIds="{{_local.selectedItems || []}}" :showColumnSelector="false" selectedCountText="" visibleColumns="{{(_local.visibleColumns || []).filter(f => f !== 'desired_delivery_date' || orders?.data?.desired_delivery_enabled)}}" :responsiveBreakpoint="768" emptyMessage="{{orders === undefined ? '' : $t('sirsoft-ecommerce.admin.order.message.no_orders')}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{orders?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{orders?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{orders?.data?.pagination?.has_more_pages ?? false}}" :pageSize="20" :alwaysShowPagination="true">
         <blur-until-loaded sources="orders"/>
         <column field="no" header="NO" width="60px" :sortable="false" :required="false">
           <cell>
@@ -236,6 +236,11 @@
         <column field="delivery_method" header="$t:sirsoft-ecommerce.admin.order.column.delivery_method" width="100px" :sortable="false" :required="false">
           <cell>
             <span>{{row.shipping?.shipping_type_label}}</span>
+          </cell>
+        </column>
+        <column comment="희망배송일 — 주문서 항목 「희망배송일」을 켠 상점에서만 보인다. 열 선택의 동적 열이라 처음 보는 운영자에게 켜지고, 항목을 끄면 위 visibleColumns 가 이 열을 거른다" field="desired_delivery_date" header="$t:sirsoft-ecommerce.admin.order.column.desired_delivery_date" width="110px" :sortable="false" :required="false">
+          <cell>
+            <span class="ecommerce:whitespace-nowrap">{{row.desired_delivery_date || '-'}}</span>
           </cell>
         </column>
         <column field="country" header="$t:sirsoft-ecommerce.admin.order.column.country" width="80px" :sortable="false" :required="false">

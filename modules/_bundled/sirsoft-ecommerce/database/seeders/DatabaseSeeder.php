@@ -26,7 +26,7 @@ use Modules\Sirsoft\Ecommerce\Services\EcommerceDashboardService;
  * 이커머스 모듈 메인 시더
  *
  * 설치 필수 시더는 항상 실행되며, 샘플 시더는 --sample 옵션 시에만 실행됩니다.
- * 설치 시더는 시퀀스 → 배송유형 → 배송사 → 클레임 사유 순서이고 운영 데이터를 지우지 않습니다
+ * 설치 시더는 module.php::getSeeders() 와 같은 목록·순서이고 운영 데이터를 지우지 않습니다
  * (알림 정의는 module.php::getNotificationDefinitions() SSoT — Manager 가 자동 동기화).
  * 샘플 시더는 브랜드 → 카테고리 → 상품 → 쿠폰 → 장바구니 → 주문 → 배송지 → 마일리지 → 클레임 → 리뷰 → 문의
  * 순서로 실행합니다 (의존 관계에 따른 순서). 샘플은 이전 샘플 행을 비우고 다시 만들므로 실행 전에
@@ -47,12 +47,16 @@ class DatabaseSeeder extends Seeder
         $this->command->info('=== '.__('sirsoft-ecommerce::messages.seeders.database.start').' ===');
         $this->command->newLine();
 
-        // 설치 필수 시더 (항상 실행)
+        // 설치 필수 시더 (항상 실행) — 목록·순서는 module.php::getSeeders() 와 같다
         $this->call([
             SequenceSeeder::class,
             ShippingTypeSeeder::class,
             ShippingCarrierSeeder::class,
             ClaimReasonSeeder::class,
+            ManagerNotificationPermissionSeeder::class,
+            ProductNoticeTemplateSeeder::class,
+            ProductCommonInfoSeeder::class,
+            InquiryBoardLinkSeeder::class,
         ]);
 
         // 샘플 시더 (--sample 옵션 시에만 실행)
@@ -152,7 +156,7 @@ class DatabaseSeeder extends Seeder
             __('sirsoft-ecommerce::messages.seeders.database.reset_tables.categories') => Category::query()->count(),
             __('sirsoft-ecommerce::messages.seeders.database.reset_tables.labels') => ProductLabel::query()->count(),
             __('sirsoft-ecommerce::messages.seeders.database.reset_tables.common_infos') => ProductCommonInfo::query()->count(),
-            __('sirsoft-ecommerce::messages.seeders.database.reset_tables.notice_templates') => ProductNoticeTemplate::query()->count(),
+            __('sirsoft-ecommerce::messages.seeders.database.reset_tables.notice_templates') => ProductNoticeTemplate::query()->where('category', 'like', 'test-%')->count(),
             __('sirsoft-ecommerce::messages.seeders.database.reset_tables.extra_fee_templates') => ExtraFeeTemplate::query()->count(),
             __('sirsoft-ecommerce::messages.seeders.database.reset_tables.shipping_policies') => ShippingPolicy::query()->count(),
             __('sirsoft-ecommerce::messages.seeders.database.reset_tables.user_profiles') => EcommerceUserProfile::query()->count(),

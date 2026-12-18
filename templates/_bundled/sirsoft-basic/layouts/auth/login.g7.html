@@ -120,8 +120,8 @@
             $t:auth.register_link
           </a>
         </div>
-        <!-- 비회원 주문 진입 영역 — redirect 가 checkout 일 때만 노출(쇼핑몰 모듈이 꺼져 있으면 숨김). Form 바깥에 두어야 type=button 명시에도 불구하고 폼 submit 으로 가로채지지 않음. 임시주문은 cartKey(localStorage)로 이미 생성됨 → redirect 경로로 그대로 이동 -->
-        <div data-ref="login_guest_checkout" data-if="{{query.redirect &amp;&amp; query.redirect.includes('checkout') &amp;&amp; (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)}}" class="mt-6">
+        <!-- 비회원 주문 진입 영역 — redirect 가 checkout 일 때만 노출(쇼핑몰 모듈이 꺼져 있거나 운영자가 비회원 장바구니·구매를 껐으면 숨김). Form 바깥에 두어야 type=button 명시에도 불구하고 폼 submit 으로 가로채지지 않음. 임시주문은 cartKey(localStorage)로 이미 생성됨 → redirect 경로로 그대로 이동 -->
+        <div data-ref="login_guest_checkout" data-if="{{query.redirect &amp;&amp; query.redirect.includes('checkout') &amp;&amp; (_global.activeModules?.includes('sirsoft-ecommerce') ?? true) &amp;&amp; _global.modules?.['sirsoft-ecommerce']?.order_settings?.guest_cart_enabled !== false &amp;&amp; _global.modules?.['sirsoft-ecommerce']?.order_settings?.guest_checkout_enabled !== false}}" class="mt-6">
           <!-- 구분선 -->
           <div class="relative my-4">
             <div class="absolute inset-0 flex items-center">

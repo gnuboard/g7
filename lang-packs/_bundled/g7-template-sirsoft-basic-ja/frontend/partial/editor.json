@@ -1111,6 +1111,8 @@
     "search_tab_pages": "ページタブ",
     "cart_ordering": "注文処理中",
     "checkout_summary_details": "金額詳細展開",
+    "checkout_guest_optional_fields": "お届け希望日・非会員の同意",
+    "phone_inquiry": "電話お問い合わせ商品",
     "cart_summary_details": "税金詳細展開",
     "checkout_normal": "決済正常",
     "checkout_payment_error": "決済エラー",

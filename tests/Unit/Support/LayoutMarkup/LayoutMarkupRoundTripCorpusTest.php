@@ -889,6 +889,7 @@ class LayoutMarkupRoundTripCorpusTest extends LayoutMarkupTestCase
         'templates/_bundled/sirsoft-basic/layouts/partials/shop/_modal_cart_option_change.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/shop/_modal_cart_unavailable.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/shop/_modal_coupon_download.g7.html',
+        'templates/_bundled/sirsoft-basic/layouts/partials/shop/_modal_guest_purchase_login.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/shop/_modal_temp_order_not_found.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/shop/detail/_admin_edit_link.g7.html',
         'templates/_bundled/sirsoft-basic/layouts/partials/shop/detail/_header.g7.html',
@@ -1106,6 +1107,11 @@ class LayoutMarkupRoundTripCorpusTest extends LayoutMarkupTestCase
         'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_settings/_checkout_fields_cards.g7.html',
         'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_settings/_modal_checkout_field_form.g7.html',
         'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_settings/_modal_checkout_field_delete.g7.html',
+        // ── 쇼핑몰 설정 상품 진열 탭의 분류 추가 항목 표와 카드, 항목 추가·수정 창과 삭제 확인 창 — 커밋 전 점검(2026-12-18)의 선별 시험이 찾았다.
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_settings/_category_fields_table.g7.html',
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_settings/_category_fields_cards.g7.html',
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_settings/_modal_category_field_form.g7.html',
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_settings/_modal_category_field_delete.g7.html',
         // ── 게시판 설정 글쓰기 탭의 비회원 작성자 항목 추가 창 — 커밋 전 점검(2026-11-13)의 선별 시험이 찾았다.
         'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_form/_guest_author_field_form_modal.g7.html',
         'modules/_bundled/sirsoft-board/resources/layouts/admin/partials/admin_board_posts_index/_relocate_modal.g7.html',

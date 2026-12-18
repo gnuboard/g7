@@ -91,6 +91,7 @@ class OrderRepository implements OrderRepositoryInterface
         'total_earned_points_amount',
         'mc_total_amount',
         'mc_total_shipping_amount',
+        'desired_delivery_date',
         'ordered_at',
         'created_at',
         'updated_at',

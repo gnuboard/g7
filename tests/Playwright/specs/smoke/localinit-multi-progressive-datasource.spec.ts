@@ -200,18 +200,18 @@ test('@smoke 폼 편집 후 다른 데이터소스를 refetch 해도 편집값�
     const G7Core = (window as any).G7Core;
     const form = G7Core.state.getLocal().form;
     G7Core.state.setLocal({
-      form: { ...form, shipping: { ...form.shipping, free_shipping_threshold: 999999 } },
+      form: { ...form, shipping: { ...form.shipping, default_country: 'ZZ' } },
     });
   });
   await expect
     .poll(
       () =>
         page.evaluate(
-          () => (window as any).G7Core.state.getLocal()?.form?.shipping?.free_shipping_threshold,
+          () => (window as any).G7Core.state.getLocal()?.form?.shipping?.default_country,
         ),
       { timeout: 10_000, message: '편집값이 _local 에 반영되어야 함' },
     )
-    .toBe(999999);
+    .toBe('ZZ');
 
   // 다른 소스를 refetch — 소비가 끝난 settings payload 가 재적용되면 편집이 되돌아간다.
   // refetch 응답 도착을 명시적으로 기다린 뒤 판정한다 (고정 sleep 은 응답 전 단언 위험).
@@ -234,8 +234,8 @@ test('@smoke 폼 편집 후 다른 데이터소스를 refetch 해도 편집값�
   // 소비를 지나 보낸 뒤에도 편집값이 남아 있으면 규칙이 지켜진 것이다.
   await page.waitForTimeout(1500);
 
-  const threshold = await page.evaluate(
-    () => (window as any).G7Core.state.getLocal()?.form?.shipping?.free_shipping_threshold,
+  const edited = await page.evaluate(
+    () => (window as any).G7Core.state.getLocal()?.form?.shipping?.default_country,
   );
-  expect(threshold).toBe(999999);
+  expect(edited).toBe('ZZ');
 });

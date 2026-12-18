@@ -293,6 +293,29 @@
       "self_issue_help": "Automatically issues receipts for bank transfer orders even when the buyer did not request one (income deduction only).",
       "self_issue_mandatory_help": "Businesses required to issue cash receipts must do so even without a buyer request. Turn this on if that applies to you.",
       "self_issue_mandatory_link": "NTS guide to mandatory-issuance industries"
+    },
+    "guest_order": {
+      "title": "Guest Orders",
+      "description": "Choose whether visitors who are not logged in can use the cart and place orders.",
+      "cart_label": "Allow guest cart",
+      "cart_hint": "When off, visitors must log in to add items to the cart.",
+      "checkout_label": "Allow guest checkout",
+      "checkout_hint": "When off, visitors must log in to place an order.",
+      "checkout_locked_hint": "Turning off the guest cart also turns off guest checkout.",
+      "consent_label": "Privacy consent text for guest orders",
+      "consent_placeholder": "Describe the data collected, the purpose of use, and the retention period.",
+      "consent_hint": "Guests must agree to this text to place an order. Leave it blank to hide the consent box."
+    },
+    "desired_delivery": {
+      "title": "Preferred Delivery Date",
+      "description": "Set the range of dates customers can choose at checkout.",
+      "min_days_label": "Days until the earliest preferred delivery date",
+      "min_days_prefix": "Starting",
+      "min_days_suffix": "days after the order date",
+      "window_days_label": "Selectable period in days",
+      "window_days_prefix": "Selectable for",
+      "window_days_suffix": "days",
+      "field_hint": "Whether it is used and whether it is required are set in the Preferred Delivery Date row of the checkout fields table below."
     }
   },
   "claim": {
@@ -646,7 +669,9 @@
     "author_name_masking_label": "Author name masking",
     "author_name_masking_middle": "Mask the middle (J**n)",
     "author_name_masking_none": "Do not mask",
-    "author_name_masking_hint": "Applies to author names on the product review tab and the all-reviews page. Admin screens and the author's own screens always show the real name."
+    "author_name_masking_hint": "Applies to author names on the product review tab and the all-reviews page. Admin screens and the author's own screens always show the real name.",
+    "require_approval_label": "Show after admin approval",
+    "require_approval_hint": "When on, new reviews wait for approval and appear only after you approve them. Reviews written before stay visible."
   },
   "product_display": {
     "title": "Related products",
@@ -663,7 +688,9 @@
     "fill_mode_label": "Related product fill",
     "fill_mode_manual_then_auto": "Manual first, fill the rest automatically",
     "fill_mode_manual_only": "Manual only",
-    "fill_mode_hint": "Manually chosen related products come first; this decides how the remaining slots are filled. With \"Manual only\", products with no manual choice are still filled automatically."
+    "fill_mode_hint": "Manually chosen related products come first; this decides how the remaining slots are filled. With \"Manual only\", products with no manual choice are still filled automatically.",
+    "show_view_count_label": "Show view count to customers",
+    "show_view_count_hint": "When on, the product page shows its view count. The admin product list always shows it. Views count once per member or IP every 24 hours, and search bots are not counted."
   },
   "notification_definitions": {
     "title": "Notification Settings",
@@ -985,6 +1012,135 @@
     "delete": {
       "editor_label": "Shop checkout field delete confirmation",
       "title": "Delete checkout field",
+      "message": "Delete this field?",
+      "warning": "Values entered for this field are deleted as well and cannot be restored.",
+      "success": "Deleted.",
+      "failed": "Could not delete."
+    },
+    "load_failed": "Could not load the field."
+  },
+  "category_fields": {
+    "title": "Category Extra Fields",
+    "description": "Create extra fields to fill in for each category. All categories share the same fields; enter values on the category management screen. Entered values are also included in the shop's category data.",
+    "instant_save_notice": "Changes in this table are saved immediately.",
+    "no_read_permission": "You do not have permission to view category extra fields.",
+    "add_button": "Add field",
+    "empty": "There are no fields.",
+    "col": {
+      "name": "Field",
+      "source": "Source",
+      "enabled": "Enabled",
+      "required": "Required"
+    },
+    "source": {
+      "custom": "Added",
+      "extension": "Extension"
+    },
+    "unavailable": "Unavailable",
+    "unavailable_desc": "The extension that provides this field type is turned off.",
+    "saved": "Saved.",
+    "save_failed": "Could not save.",
+    "changed_by_other": "Another administrator changed the fields. The list has been reloaded.",
+    "form": {
+      "editor_label": "Shop category extra field add/edit",
+      "title": {
+        "create": "Add Category Extra Field",
+        "edit": "Edit Category Extra Field"
+      },
+      "readonly_notice": "You only have view permission, so nothing can be changed.",
+      "type": "Type",
+      "type_locked": "The type cannot be changed after the field is created.",
+      "change_type": "Change",
+      "type_step": {
+        "description": "Choose the type of value to collect, then press \"Next\". You can choose again before saving.",
+        "unavailable": "Extension off"
+      },
+      "key": "Key",
+      "key_hint": "Start with a lowercase letter and use only lowercase letters, digits and underscores (2-50 characters). It cannot be changed after the field is created.",
+      "name": "Name",
+      "description": "Help Text",
+      "description_hint": "Shown below the input.",
+      "placeholder": "Placeholder",
+      "placeholder_hint": "Shown faintly in the empty input.",
+      "save_success": "The field was saved.",
+      "section": {
+        "type_options": "Type Options",
+        "common": "Common Options"
+      },
+      "c": {
+        "min_length": "Minimum Length",
+        "max_length": "Maximum Length",
+        "regex": "Format (Regular Expression)",
+        "regex_hint": "Include the delimiters, as in /^[a-z]+$/. Leave empty to skip the format check.",
+        "regex_message": "Format Error Message",
+        "regex_message_hint": "Shown to the admin editing a category when the value does not match. Leave blank for the default message.",
+        "rows": "Rows",
+        "rows_hint": "Height of the input (2-20 rows).",
+        "min": "Minimum",
+        "max": "Maximum",
+        "decimals": "Decimal Places",
+        "decimals_hint": "0 accepts whole numbers only (0-6).",
+        "unit": "Unit",
+        "unit_hint": "Shown next to the input (for example: USD, people).",
+        "widget": "Input Style",
+        "widget_toggle": "Switch",
+        "widget_checkbox": "Checkbox",
+        "inline_label": "Side Text",
+        "inline_label_hint": "Shown next to the switch or checkbox.",
+        "default_on": "Show turned on from the start",
+        "date_min": "Earliest Date",
+        "date_max": "Latest Date",
+        "date_hint": "\"Today\" follows the site time zone.",
+        "display": "Display",
+        "display_select": "Dropdown list",
+        "display_radio": "Radio buttons",
+        "display_checkbox": "Checkboxes",
+        "display_multi_select": "Multi-select list",
+        "allow_other": "Allow \"Other (enter directly)\"",
+        "allow_other_hint": "Choosing \"Other\" lets the user type a value right below.",
+        "min_select": "Minimum Selections",
+        "max_select": "Maximum Selections",
+        "address_note": "Collects the postal code, address and detailed address. If a postal code search plugin is on, a search button is shown as well."
+      },
+      "date_bound": {
+        "none": "No limit",
+        "today": "Today",
+        "after_today": "After today",
+        "before_today": "Before today",
+        "date": "Specific date"
+      },
+      "options": {
+        "title": "Options",
+        "add_button": "Add Option",
+        "paste_button": "Paste Multiple Lines",
+        "paste_label": "One option per line",
+        "paste_placeholder": "Seoul\nBusan\nDaegu",
+        "paste_hint": "Values are generated automatically, and a number is added when a value already exists. Up to 50 options are allowed.",
+        "paste_apply": "Add as Options",
+        "empty": "There are no options.",
+        "value": "Value",
+        "value_placeholder": "Value",
+        "label": "Name",
+        "label_placeholder": "Name shown on the category screen",
+        "usage": "Used in {{count}}",
+        "remove_warning": "{{count}} categories that chose this value will have it cleared. Takes effect when saved.",
+        "remove_warning_one": "The value of {{count}} order that chose this option will be cleared. It applies when you save.",
+        "remove_pending": "This option is deleted when you save.",
+        "restore": "Restore"
+      },
+      "opt": {
+        "enabled": "Use",
+        "required": "Required"
+      },
+      "close_confirm": {
+        "message": "You have unsaved input. It is lost if you close.",
+        "keep": "Keep Editing",
+        "discard": "Close Without Saving"
+      }
+    },
+    "delete": {
+      "editor_label": "Shop category extra field delete confirmation",
+      "title": "Delete Category Extra Field",
       "message": "Delete this field?",
       "warning": "Values entered for this field are deleted as well and cannot be restored.",
       "success": "Deleted.",

@@ -3,8 +3,10 @@
 namespace Modules\Sirsoft\Ecommerce\Http\Resources;
 
 use Illuminate\Http\Request;
+use Modules\Sirsoft\Ecommerce\Enums\ProductDisplayStatus;
 use Modules\Sirsoft\Ecommerce\Enums\ProductSalesStatus;
 use Modules\Sirsoft\Ecommerce\Http\Middleware\ResolveShippingCountry;
+use Modules\Sirsoft\Ecommerce\Http\Resources\Concerns\MasksPhoneInquiryPrice;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Models\ProductOption;
 
@@ -15,6 +17,8 @@ use Modules\Sirsoft\Ecommerce\Models\ProductOption;
  */
 class CartItemResource extends BaseOrderItemResource
 {
+    use MasksPhoneInquiryPrice;
+
     /**
      * 리소스를 배열로 변환
      *
@@ -67,14 +71,15 @@ class CartItemResource extends BaseOrderItemResource
             $result['multi_currency_subtotal'] = $subtotalInfo['multi_currency_subtotal'];
         }
 
-        return $result;
+        // 담은 뒤 전화 문의로 바뀐 상품 — 줄은 「구매 불가」로 남고 가격은 싣지 않는다
+        return $this->maskPhoneInquiryPrice($result, $product);
     }
 
     /**
      * 구매 불가 사유를 반환합니다.
      *
      * 판매중이 아니면 판매상태 값(suspended/sold_out/coming_soon), 판매중이지만
-     * 전시중지(hidden)면 전시상태 값(hidden), 구매 가능하면 null 을 반환합니다.
+     * 전시중지(hidden)면 전시상태 값(hidden), 전화 문의 상품이면 `phone_inquiry`, 구매 가능하면 null 을 반환합니다.
      *
      * 상품은 판매 중이지만 담은 옵션이 판매 중지(비활성)면 판매중지(suspended)로 본다.
      *
@@ -90,6 +95,11 @@ class CartItemResource extends BaseOrderItemResource
 
         if ($product->sales_status !== ProductSalesStatus::ON_SALE) {
             return $product->sales_status->value;
+        }
+
+        // 판매중·전시중인데 살 수 없으면 전화 문의 상품이다
+        if ($product->display_status === ProductDisplayStatus::VISIBLE) {
+            return 'phone_inquiry';
         }
 
         return $product->display_status->value;

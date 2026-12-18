@@ -330,6 +330,20 @@ null 아님으로 가정하지 마세요 — 작성자 표시는 `ProductReview:
 보내던 때는 나머지 회원의 적립건이 조용히 빠졌습니다.
 **기본 데이터 시더의 선언 정리(코어 7.2.0)**: 클레임 사유·배송사·배송 유형 시더는 선언에서 빠진 기본 행을 `GenericEntitySyncHelper::cleanupStale(..., ownerIdentifier: 'sirsoft-ecommerce')` 로 지운다 — 운영자가 고친 행(`user_overrides`)이면 지우기 직전 활동 로그 `entity.sync_deleted` 에 남는다.
 
+**전화 문의 상품의 가격은 사용자용 응답에서 뺀다 (1.4.3)**: `is_phone_inquiry` 를 켠 상품은 어느 경로로도 담거나 주문할 수 없고
+(`phone_inquiry` 사유), 상품·옵션의 가격 계열 키는 사용자용 응답에서 모두 `null` 이다. 화면에서 숨기는 것으로는 응답 본문에 값이 남는다.
+사용자용 리소스에 가격 키를 새로 실으면 `Http\Resources\Concerns\MasksPhoneInquiryPrice` 의 목록에 더한다. 검색봇 태그와 구조화 데이터도 같은 판정을 쓴다.
+
+**비회원 장바구니·구매 스위치 (1.4.3)**: 판정은 `Support\GuestPurchasePolicy`, 차단은 미들웨어 `EnsureGuestPurchaseAllowed` 의 라우트 이름 목록 한 곳이다.
+장바구니나 주문서에 쓰는 라우트를 새로 만들면 그 목록에 넣을지 먼저 정한다. 조회·비우기·로그인 뒤 병합은 막지 않는다 — 끄기 전에 담아 둔 상품을
+지우거나 회원 장바구니로 옮길 길이 없어지기 때문이다.
+
+**후기 승인 (1.4.3)**: 후기 상태는 `ReviewStatus` 네 가지이고 공개 화면은 `visible` 만 고른다. 승인 대기(`pending`)는 작성과 사진 추가가 만드는
+상태라 관리자가 고를 수 없다(`adminAssignableValues()`). 상태를 바꾸는 경로를 새로 만들면 `sirsoft-ecommerce.review.after_status_change` 를 낸다 —
+활동 로그·작성자 알림·검색봇 캐시가 이 훅 하나를 따른다.
+
+**판매자 주문 알림 (1.4.3)**: `SellerOrderNotifier` 가 상품(비면 대표 분류)의 판매자 이메일로 주문 상품을 묶어 주소마다 훅
+`sirsoft-ecommerce.order.after_seller_notify` 를 한 번 낸다. 다른 판매자의 상품과 주문 전체 금액은 훅 인수로도 넘기지 않는다.
 <!-- @intent END -->
 
 ## 4. 확장점
@@ -341,10 +355,10 @@ null 아님으로 가정하지 마세요 — 작성자 표시는 `ProductReview:
 | 구독 훅 | 262개 | [구독 훅](docs/extension-points.md#구독-훅) |
 | 훅 리스너 | 61개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
 | 레이아웃 확장 | 16개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
-| 미들웨어 | 3개 | [미들웨어](docs/extension-points.md#미들웨어) |
+| 미들웨어 | 4개 | [미들웨어](docs/extension-points.md#미들웨어) |
 | 브로드캐스트 채널 | 0개 | [브로드캐스트 채널](docs/extension-points.md#브로드캐스트-채널) |
 | 스케줄 | 16개 | [스케줄](docs/extension-points.md#스케줄) |
-| 알림 정의 | 64개 | [알림 정의](docs/extension-points.md#알림-정의) |
+| 알림 정의 | 67개 | [알림 정의](docs/extension-points.md#알림-정의) |
 <!-- @generated:extension-points-summary END -->
 
 <!-- @intent START -->
@@ -393,6 +407,7 @@ CRUD 를 바꾸고 싶으면 이 4종 중 하나를 잡으면 되고, 이 모듈
 - [ ] manifest version 상향 시 `package.json` · `package-lock.json` · `composer.json` 동기화 + CHANGELOG 기재
 - [ ] 스키마 변경 시 마이그레이션(한국어 comment + `down()`) + 기설치본 백필용 업그레이드 스텝
 - [ ] 업그레이드 스텝·데이터 마이그레이션이 설정 파일을 새로 쓰면(`File::put`) 바로 뒤에 `FilePermissionHelper::inheritOwnershipFromParent($path)` — `sudo` 코어 업데이트 안에서 root 로 실행되어 그 파일이 root 소유로 남으면 이후 웹 프로세스의 설정 저장이 영구 실패한다. 번들 확장 `upgrades/**` 전수를 파일시스템에서 파생해 검사하는 패리티 테스트가 누락을 잡는다
+- [ ] 운영에 필요한 기본 데이터를 넣는 설치 시더를 더하면 `module.php` 의 `getSeeders()` 와 `DatabaseSeeder` 의 설치 블록을 함께 고치고, 기설치 사이트용 업그레이드 스텝을 둔다. 설치 시더는 언어팩을 켜거나 갱신할 때마다 다시 도니, 운영자가 지우거나 비운 것을 되살리지 않게 「비어 있고 상품도 없을 때만」 같은 조건을 둔다(상품이 있는데 비어 있으면 운영자가 지운 것이다) (샘플 시더에만 두면 실제 사이트에는 기본값이 없다)
 - [ ] 발행 훅 추가·이름 변경 시 `php artisan ext:docgen` 재실행 (구독하는 확장의 계약이 바뀝니다)
 - [ ] API 표면 변경 시 `php artisan api:docgen --scope=module:sirsoft-ecommerce` 재실행 + `docs/api/**` 갱신
 - [ ] 레이아웃은 `.g7.html` 을 고치고 `php artisan layout:decompile <경로> --sync` 로 짝 `.json` 을 다시 굽는다 (짝을 굽지 않으면 화면에 반영되지 않음) — 클래스를 새로 쓰지 않았으면 빌드 없이 update 만, 새 클래스(`ecommerce:` 유틸리티·`ecommerce-*`)를 쓰면 `module:build` 로 자기 CSS 를 다시 만든다(「화면 클래스 규약」)
@@ -482,10 +497,10 @@ CRUD 를 바꾸고 싶으면 이 4종 중 하나를 잡으면 되고, 이 모듈
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 868개 | `modules/_bundled/sirsoft-ecommerce/tests` |
-| Vitest | 336개 | `vitest.config.ts` |
-| Playwright | 88개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 566개 | `tests/scenarios` |
+| PHPUnit | 889개 | `modules/_bundled/sirsoft-ecommerce/tests` |
+| Vitest | 338개 | `vitest.config.ts` |
+| Playwright | 90개 | `tests/Playwright` |
+| 시나리오 매니페스트 | 580개 | `tests/scenarios` |
 
 기저 TestCase: `tests/ModuleTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

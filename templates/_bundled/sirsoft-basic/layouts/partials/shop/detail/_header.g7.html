@@ -24,6 +24,10 @@
             <span data-each="labelItem in {{product.data?.labels ?? []}}" class="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium" style="background-color: {{String(labelItem.color ?? '').length === 7 &amp;&amp; String(labelItem.color).startsWith('#') ? labelItem.color : '#6B7280'}}; color: {{((h) => ((c) => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) > 0.179 ? '#000000' : '#ffffff')([1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => v &lt;= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))))(String(labelItem.color ?? '').length === 7 &amp;&amp; String(labelItem.color).startsWith('#') ? labelItem.color : '#6B7280')}}">{{labelItem.name}}</span>
           </div>
         </div>
+        <!-- 기본설명 — 운영자가 상품에 적은 한 줄 소개. 없으면 그리지 않는다 -->
+        <p data-if="{{!!product.data?.short_description_localized}}" data-testid="product-short-description" class="mt-1 text-sm text-gray-600 dark:text-gray-400 wrap-anywhere">{{product.data?.short_description_localized}}</p>
+        <!-- 조회수 — 상점이 「고객 화면에 조회수 보이기」를 켰을 때만 서버가 숫자를 싣는다(끄면 null 이라 그리지 않는다) -->
+        <p data-if="{{product.data?.view_count !== null &amp;&amp; product.data?.view_count !== undefined}}" data-testid="product-view-count" class="mt-1 text-xs text-muted">{{$t('shop.product.view_count', { count: Number(product.data?.view_count ?? 0).toLocaleString() })}}</p>
       </div>
       <!-- 우측 액션 그룹 (관리자 수정 링크 + 찜하기) -->
       <div class="flex items-center gap-2 flex-shrink-0">

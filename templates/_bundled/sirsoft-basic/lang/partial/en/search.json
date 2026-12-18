@@ -30,7 +30,8 @@
     "latest": "Latest",
     "popular": "Popular",
     "price_asc": "Price: Low to High",
-    "price_desc": "Price: High to Low"
+    "price_desc": "Price: High to Low",
+    "views": "Most Viewed"
   },
   "empty": {
     "all": "No results found.",

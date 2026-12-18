@@ -260,7 +260,7 @@ _단건 응답: `data` 객체의 필드._
 | product | object\|null | `{"id":201,"name":"티셔츠", …}` | 상품 요약 (`id`, `name`, `product_code`, `thumbnail_url`(대표 이미지 썸네일 기준 — 항상 API 서빙 경로), `sales_status`, `display_status`) |
 | product_option | object\|null | `{"id":1086,"selling_price":19000, …}` | 옵션 요약 (`id`, `option_code`, `option_name`, `option_name_localized`, `option_values`, `option_values_localized`, `list_price`, `list_price_formatted`, `multi_currency_list_price`, `selling_price`, `selling_price_formatted`, `multi_currency_selling_price`, `discount_rate`, `stock_quantity`, `is_active`) |
 | available | boolean | `true` | 현재 구매 가능 여부 (`Product::isPurchasable()` 이고 담은 옵션이 판매 중(`is_active`)일 때 `true`) |
-| unavailable_reason | string\|null | `sold_out` | 구매 불가 사유 (판매상태 `suspended`/`sold_out`/`coming_soon` 또는 전시상태 `hidden`. 상품은 판매 중이지만 담은 옵션이 판매 중지면 `suspended`. 구매 가능 시 `null`) |
+| unavailable_reason | string\|null | `sold_out` | 구매 불가 사유 (판매상태 `suspended`/`sold_out`/`coming_soon` 또는 전시상태 `hidden`, 전화 문의 상품이면 `phone_inquiry`. 상품은 판매 중이지만 담은 옵션이 판매 중지면 `suspended`. 구매 가능 시 `null`) |
 | is_shippable_to_selected_country | boolean | `true` | 선택된 배송 국가로 배송 가능한지 (배송정책 기준) |
 | selected_shipping_country | string | `KR` | 판정에 사용된 배송 국가 코드 |
 | subtotal | integer | `19000` | 표시 소계 = (옵션 판매가 + 추가옵션 단위 합계) × 수량 (옵션이 로드된 경우에만 존재) |
@@ -331,6 +331,7 @@ HTTP/1.1 201
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
+| 403 | Forbidden | 「비회원 장바구니 허용」을 끈 상점에 비회원이 요청한 경우 (`errors.code` = `guest_cart_disabled`). 화면은 이 값으로 로그인 안내를 연다 |
 | 400 | Bad Request | 비회원인데 `X-Cart-Key` 헤더가 없거나 형식(`ck_`+32자 영숫자)이 아닌 경우 |
 | 403 | Forbidden | 타인 소유 장바구니 항목 조작 (`CartOperationException: access_denied`) |
 | 404 | Not Found | 대상 장바구니 항목 없음 (`CartOperationException: item_not_found`) |
@@ -857,6 +858,7 @@ HTTP/1.1 200
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
+| 403 | Forbidden | 「비회원 장바구니 허용」을 끈 상점에 비회원이 요청한 경우 (`errors.code` = `guest_cart_disabled`). 화면은 이 값으로 로그인 안내를 연다 |
 | 403 | Forbidden | 타인 소유 장바구니 항목 조작 (`CartOperationException: access_denied`) |
 | 404 | Not Found | `id` 에 해당하는 장바구니 항목이 없는 경우 (`CartOperationException: item_not_found`) |
 | 422 | Unprocessable Entity | 요청 파라미터 검증 실패(`error.errors`), 옵션 없음/타상품 옵션 지정 (`CartOperationException: option_not_found`/`invalid_option`), 재고 부족·판매 중지·구매 대상 제한·구매 수량 한도 위반 (`CartUnavailableException` — `error.code = cart_unavailable`, `unavailable_items`, `has_stock_issue`, `has_status_issue`, `has_restriction_issue`, `has_min_qty_issue`, `has_max_qty_issue`) |
@@ -1000,6 +1002,7 @@ HTTP/1.1 200
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
+| 403 | Forbidden | 「비회원 장바구니 허용」을 끈 상점에 비회원이 요청한 경우 (`errors.code` = `guest_cart_disabled`). 화면은 이 값으로 로그인 안내를 연다 |
 | 403 | Forbidden | 타인 소유 장바구니 항목 조작 (`CartOperationException: access_denied`) |
 | 404 | Not Found | `id` 에 해당하는 장바구니 항목이 없는 경우 (`CartOperationException: item_not_found`) |
 | 422 | Unprocessable Entity | 요청 파라미터 검증 실패(`quantity` 누락/범위 초과 — `error.errors`) 또는 재고 부족·판매 중지·구매 수량 한도 위반 (`CartUnavailableException` — `error.code = cart_unavailable`, `unavailable_items`, `has_stock_issue`, `has_status_issue`, `has_restriction_issue`, `has_min_qty_issue`, `has_max_qty_issue`) |

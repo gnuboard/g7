@@ -103,7 +103,8 @@
     },
     "initGlobal": {
         "reviewImagePreview": null,
-        "editReviewId": null
+        "editReviewId": null,
+        "reviewRejectReason": ""
     },
     "permissions": [
         "sirsoft-ecommerce.reviews.read"
@@ -1016,6 +1017,72 @@
                                                     "className": "ecommerce-btn ecommerce-btn-sm"
                                                 },
                                                 "text": "$t:sirsoft-ecommerce.admin.product_review.filter.hidden"
+                                            },
+                                            {
+                                                "comment": "아직 승인하지 않은 후기 — 상품 화면에 보이지 않는다",
+                                                "type": "basic",
+                                                "name": "Button",
+                                                "classMap": {
+                                                    "key": "{{(query.status ?? '') === 'pending' ? 'active' : 'inactive'}}",
+                                                    "variants": {
+                                                        "active": "ecommerce:bg-gray-900 ecommerce:text-white ecommerce:dark:bg-white ecommerce:dark:text-gray-900",
+                                                        "inactive": "ecommerce:bg-white ecommerce:border ecommerce:border-gray-300 ecommerce:text-gray-700 ecommerce:dark:bg-gray-800 ecommerce:dark:border-gray-600 ecommerce:dark:text-gray-300"
+                                                    }
+                                                },
+                                                "actions": [
+                                                    {
+                                                        "type": "click",
+                                                        "handler": "navigate",
+                                                        "params": {
+                                                            "path": "/admin/ecommerce/reviews",
+                                                            "mergeQuery": true,
+                                                            "replace": true,
+                                                            "transition_overlay_target": "review_datagrid__body",
+                                                            "query": {
+                                                                "status": "pending",
+                                                                "page": 1
+                                                            }
+                                                        }
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "type": "button",
+                                                    "className": "ecommerce-btn ecommerce-btn-sm"
+                                                },
+                                                "text": "$t:sirsoft-ecommerce.admin.product_review.filter.pending"
+                                            },
+                                            {
+                                                "comment": "반려한 후기 — 작성자는 마이페이지에서 사유를 본다",
+                                                "type": "basic",
+                                                "name": "Button",
+                                                "classMap": {
+                                                    "key": "{{(query.status ?? '') === 'rejected' ? 'active' : 'inactive'}}",
+                                                    "variants": {
+                                                        "active": "ecommerce:bg-gray-900 ecommerce:text-white ecommerce:dark:bg-white ecommerce:dark:text-gray-900",
+                                                        "inactive": "ecommerce:bg-white ecommerce:border ecommerce:border-gray-300 ecommerce:text-gray-700 ecommerce:dark:bg-gray-800 ecommerce:dark:border-gray-600 ecommerce:dark:text-gray-300"
+                                                    }
+                                                },
+                                                "actions": [
+                                                    {
+                                                        "type": "click",
+                                                        "handler": "navigate",
+                                                        "params": {
+                                                            "path": "/admin/ecommerce/reviews",
+                                                            "mergeQuery": true,
+                                                            "replace": true,
+                                                            "transition_overlay_target": "review_datagrid__body",
+                                                            "query": {
+                                                                "status": "rejected",
+                                                                "page": 1
+                                                            }
+                                                        }
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "type": "button",
+                                                    "className": "ecommerce-btn ecommerce-btn-sm"
+                                                },
+                                                "text": "$t:sirsoft-ecommerce.admin.product_review.filter.rejected"
                                             }
                                         ]
                                     }
@@ -1502,11 +1569,15 @@
                                                 },
                                                 {
                                                     "value": "visible",
-                                                    "label": "$t:sirsoft-ecommerce.admin.product_review.filter.visible"
+                                                    "label": "$t:sirsoft-ecommerce.admin.product_review.batch.visible"
                                                 },
                                                 {
                                                     "value": "hidden",
                                                     "label": "$t:sirsoft-ecommerce.admin.product_review.filter.hidden"
+                                                },
+                                                {
+                                                    "value": "rejected",
+                                                    "label": "$t:sirsoft-ecommerce.admin.product_review.filter.rejected"
                                                 }
                                             ]
                                         }
@@ -1527,7 +1598,8 @@
                                                 "params": {
                                                     "target": "global",
                                                     "reviewBatchAction": "{{_local.batchAction}}",
-                                                    "reviewBatchIds": "{{_local.selectedReviews ?? []}}"
+                                                    "reviewBatchIds": "{{_local.selectedReviews ?? []}}",
+                                                    "reviewRejectReason": ""
                                                 }
                                             },
                                             {
@@ -1556,15 +1628,70 @@
                         "children": [
                             {
                                 "type": "basic",
-                                "name": "Span",
-                                "blur_until_loaded": {
-                                    "enabled": true,
-                                    "data_sources": "reviews"
-                                },
+                                "name": "Div",
                                 "props": {
-                                    "className": "ecommerce-text-primary ecommerce:font-bold"
+                                    "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3"
                                 },
-                                "text": "$t:sirsoft-ecommerce.admin.product_review.table.total_count|count={{reviews.data?.meta?.total ?? 0}}"
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "blur_until_loaded": {
+                                            "enabled": true,
+                                            "data_sources": "reviews"
+                                        },
+                                        "props": {
+                                            "className": "ecommerce-text-primary ecommerce:font-bold"
+                                        },
+                                        "text": "$t:sirsoft-ecommerce.admin.product_review.table.total_count|count={{reviews.data?.meta?.total ?? 0}}"
+                                    },
+                                    {
+                                        "comment": "승인 대기 빠른 필터 — 검색 조건과 관계없이 지금 남은 승인 대기 전체 건수다. 다시 누르면 필터를 푼다. 남은 것이 없고 필터도 안 걸렸으면 그리지 않는다",
+                                        "id": "pending_quick_filter",
+                                        "type": "basic",
+                                        "name": "Button",
+                                        "if": "{{(reviews.data?.meta?.pending_count ?? 0) > 0 || query.status === 'pending'}}",
+                                        "classMap": {
+                                            "key": "{{query.status === 'pending' ? 'active' : 'inactive'}}",
+                                            "variants": {
+                                                "active": "ecommerce:bg-amber-600 ecommerce:text-white ecommerce:dark:bg-amber-500 ecommerce:dark:text-gray-900",
+                                                "inactive": "ecommerce:bg-amber-50 ecommerce:border ecommerce:border-amber-300 ecommerce:text-amber-800 ecommerce:dark:bg-amber-900/30 ecommerce:dark:border-amber-700 ecommerce:dark:text-amber-300"
+                                            }
+                                        },
+                                        "actions": [
+                                            {
+                                                "type": "click",
+                                                "handler": "navigate",
+                                                "params": {
+                                                    "path": "/admin/ecommerce/reviews",
+                                                    "mergeQuery": true,
+                                                    "replace": true,
+                                                    "transition_overlay_target": "review_datagrid__body",
+                                                    "query": {
+                                                        "status": "{{query.status === 'pending' ? '' : 'pending'}}",
+                                                        "page": 1
+                                                    }
+                                                }
+                                            }
+                                        ],
+                                        "props": {
+                                            "type": "button",
+                                            "aria-pressed": "{{query.status === 'pending' ? 'true' : 'false'}}",
+                                            "className": "ecommerce-btn ecommerce-btn-sm"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "blur_until_loaded": {
+                                                    "enabled": true,
+                                                    "data_sources": "reviews"
+                                                },
+                                                "text": "$t:sirsoft-ecommerce.admin.product_review.table.pending_count|count={{reviews.data?.meta?.pending_count ?? 0}}"
+                                            }
+                                        ]
+                                    }
+                                ]
                             },
                             {
                                 "type": "basic",
@@ -1994,23 +2121,156 @@
                                         {
                                             "field": "status",
                                             "header": "$t:sirsoft-ecommerce.admin.product_review.table.columns.status",
-                                            "width": "90px",
+                                            "width": "140px",
                                             "sortable": false,
                                             "cellChildren": [
                                                 {
                                                     "type": "basic",
                                                     "name": "Div",
                                                     "props": {
-                                                        "className": "ecommerce:flex ecommerce:justify-center"
+                                                        "className": "ecommerce:flex ecommerce:flex-col ecommerce:items-center ecommerce:gap-1.5"
                                                     },
                                                     "children": [
                                                         {
-                                                            "type": "composite",
-                                                            "name": "Badge",
+                                                            "comment": "반려 줄은 사유를 풍선말로 준다 — 전문은 행을 펼치면 나온다",
+                                                            "type": "basic",
+                                                            "name": "Div",
                                                             "props": {
-                                                                "color": "{{row.status_badge_color}}",
-                                                                "text": "{{row.status_label}}"
-                                                            }
+                                                                "title": "{{row.reject_reason ?? ''}}"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "composite",
+                                                                    "name": "Badge",
+                                                                    "props": {
+                                                                        "color": "{{row.status_badge_color}}",
+                                                                        "text": "{{row.status_label}}"
+                                                                    }
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "comment": "승인 대기 줄의 처리 단추. 승인은 잃는 것이 없어 바로 보내고, 반려는 사유를 받는 확인 창을 거친다",
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "if": "{{row.status === 'pending' && reviews.data?.abilities?.can_update === true}}",
+                                                            "props": {
+                                                                "className": "ecommerce:flex ecommerce:gap-1"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "id": "approve_button_{{row.id}}",
+                                                                    "type": "basic",
+                                                                    "name": "Button",
+                                                                    "actions": [
+                                                                        {
+                                                                            "comment": "[승인] — 처리하는 동안 이 줄의 단추를 잠그고, 성공하면 목록을 다시 읽어 상태와 승인 대기 건수를 맞춘다",
+                                                                            "type": "click",
+                                                                            "handler": "sequence",
+                                                                            "actions": [
+                                                                                {
+                                                                                    "handler": "setState",
+                                                                                    "params": {
+                                                                                        "target": "local",
+                                                                                        "approvingReviewId": "{{row.id}}"
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "handler": "apiCall",
+                                                                                    "target": "/api/modules/sirsoft-ecommerce/admin/reviews/{{row.id}}/status",
+                                                                                    "auth_required": true,
+                                                                                    "params": {
+                                                                                        "method": "PATCH",
+                                                                                        "body": {
+                                                                                            "status": "visible"
+                                                                                        }
+                                                                                    },
+                                                                                    "onSuccess": [
+                                                                                        {
+                                                                                            "handler": "setState",
+                                                                                            "params": {
+                                                                                                "target": "local",
+                                                                                                "approvingReviewId": null
+                                                                                            }
+                                                                                        },
+                                                                                        {
+                                                                                            "handler": "toast",
+                                                                                            "params": {
+                                                                                                "type": "success",
+                                                                                                "message": "$t:sirsoft-ecommerce.admin.product_review.messages.approved"
+                                                                                            }
+                                                                                        },
+                                                                                        {
+                                                                                            "handler": "refetchDataSource",
+                                                                                            "params": {
+                                                                                                "dataSourceId": "reviews"
+                                                                                            }
+                                                                                        }
+                                                                                    ],
+                                                                                    "onError": [
+                                                                                        {
+                                                                                            "handler": "setState",
+                                                                                            "params": {
+                                                                                                "target": "local",
+                                                                                                "approvingReviewId": null
+                                                                                            }
+                                                                                        },
+                                                                                        {
+                                                                                            "handler": "toast",
+                                                                                            "params": {
+                                                                                                "type": "error",
+                                                                                                "message": "{{error.message}}"
+                                                                                            }
+                                                                                        }
+                                                                                    ]
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ],
+                                                                    "props": {
+                                                                        "type": "button",
+                                                                        "aria-label": "$t:defer:common.row_cell|row={{$rowLabel}}|column={{$t('sirsoft-ecommerce.admin.product_review.table.approve')}}",
+                                                                        "className": "ecommerce-btn ecommerce-btn-sm ecommerce-btn-primary ecommerce:whitespace-nowrap",
+                                                                        "disabled": "{{_local.approvingReviewId === row.id}}"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.product_review.table.approve"
+                                                                },
+                                                                {
+                                                                    "id": "reject_button_{{row.id}}",
+                                                                    "type": "basic",
+                                                                    "name": "Button",
+                                                                    "actions": [
+                                                                        {
+                                                                            "comment": "[반려] — 이 후기 하나만 대상으로 담고 사유 칸을 비운 뒤 일괄 처리와 같은 확인 창을 연다",
+                                                                            "type": "click",
+                                                                            "handler": "sequence",
+                                                                            "actions": [
+                                                                                {
+                                                                                    "handler": "setState",
+                                                                                    "params": {
+                                                                                        "target": "global",
+                                                                                        "reviewBatchAction": "rejected",
+                                                                                        "reviewRejectReason": "",
+                                                                                        "reviewBatchIds": [
+                                                                                            "{{row.id}}"
+                                                                                        ]
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "handler": "openModal",
+                                                                                    "target": "modal_status_change"
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ],
+                                                                    "props": {
+                                                                        "type": "button",
+                                                                        "aria-label": "$t:defer:common.row_cell|row={{$rowLabel}}|column={{$t('sirsoft-ecommerce.admin.product_review.table.reject')}}",
+                                                                        "className": "ecommerce-btn ecommerce-btn-sm ecommerce-btn-outline ecommerce:whitespace-nowrap"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.product_review.table.reject"
+                                                                }
+                                                            ]
                                                         }
                                                     ]
                                                 }
@@ -2391,6 +2651,17 @@
                                                                                 "className": "ecommerce:px-4 ecommerce:py-3"
                                                                             },
                                                                             "children": [
+                                                                                {
+                                                                                    "comment": "반려 사유 — 작성자에게도 같은 글이 보인다",
+                                                                                    "id": "reject_reason_{{row.id}}",
+                                                                                    "type": "basic",
+                                                                                    "name": "P",
+                                                                                    "if": "{{row.status === 'rejected' && !!row.reject_reason}}",
+                                                                                    "props": {
+                                                                                        "className": "ecommerce:text-sm ecommerce:mb-3 ecommerce:text-red-700 ecommerce:dark:text-red-300 ecommerce:whitespace-pre-line ecommerce:break-words"
+                                                                                    },
+                                                                                    "text": "$t:defer:sirsoft-ecommerce.admin.product_review.detail.reject_reason|reason={{row.reject_reason}}"
+                                                                                },
                                                                                 {
                                                                                     "type": "basic",
                                                                                     "name": "Div",

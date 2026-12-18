@@ -166,6 +166,10 @@
                         "label": "$t:search.sort.price_desc"
                     },
                     {
+                        "value": "views",
+                        "label": "$t:search.sort.views"
+                    },
+                    {
                         "value": "popular",
                         "label": "$t:search.sort.popular"
                     }

@@ -77,6 +77,8 @@ return [
         'complete' => '완료',
         'refund' => '환급',
         'execute' => '실행',
+        'approve' => '승인',
+        'reject' => '반려',
         // 내보내기
         'export' => [
             'request' => '신청 접수',
@@ -342,6 +344,9 @@ return [
         'export_delete' => '내보내기 파일 삭제 (:file_name)',
         'export_expire' => '내보내기 파일 보관 기간 만료 (:file_name)',
         'export_retry' => '내보내기 다시 요청 (:file_name)',
+        'product_review_approve' => '상품 리뷰 승인 (리뷰 ID: :review_id)',
+        'product_review_reject' => '상품 리뷰 반려 (리뷰 ID: :review_id)',
+        'product_review_status_change' => '상품 리뷰 상태 변경 (리뷰 ID: :review_id)',
     ],
 
     // ChangeDetector 필드 라벨
@@ -384,6 +389,7 @@ return [
         'total_refunded_amount' => '총 환불 금액',
         'paid_at' => '결제일',
         'confirmed_at' => '확정일',
+        'desired_delivery_date' => '희망배송일',
 
         // Product
         'sales_status' => '판매 상태',
@@ -405,8 +411,18 @@ return [
         'brand_id' => '브랜드',
         'shipping_policy_id' => '배송정책',
         'common_info_id' => '공통정보',
+        'use_default_common_info' => '기본 상품 공통 정보 사용',
         'min_purchase_qty' => '최소 구매 수량',
         'max_purchase_qty' => '최대 구매 수량',
+        'is_phone_inquiry' => '전화 문의 상품',
+        'seller_email' => '판매자 이메일',
+        'product_admin_memo' => '상점 메모',
+        'short_description' => '기본설명',
+        'manufacturer' => '제조사',
+        'origin' => '원산지',
+        'model_name' => '모델명',
+        'default_stock_quantity' => '기본 재고',
+        'category_managers' => '담당 회원',
 
         // Brand
         'website' => '웹사이트',

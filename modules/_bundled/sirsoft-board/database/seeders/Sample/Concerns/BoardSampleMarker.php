@@ -2,6 +2,8 @@
 
 namespace Modules\Sirsoft\Board\Database\Seeders\Sample\Concerns;
 
+use Modules\Sirsoft\Board\Support\ProductInquiryBoardDefinition;
+
 /**
  * 게시판 샘플 시더가 자기가 만든 행에 남기는 표식
  *
@@ -36,5 +38,5 @@ final class BoardSampleMarker
      *
      * 이커머스 샘플 시더가 `inquiry.board_slug` 가 비어 있을 때 이 slug 를 설정에 기록한다.
      */
-    public const PRODUCT_INQUIRY_SLUG = 'product-inquiry';
+    public const PRODUCT_INQUIRY_SLUG = ProductInquiryBoardDefinition::SLUG;
 }

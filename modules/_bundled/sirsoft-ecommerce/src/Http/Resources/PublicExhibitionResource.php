@@ -46,8 +46,9 @@ class PublicExhibitionResource extends BaseApiResource
                 'product_code' => $product->product_code,
                 'name' => $product->getLocalizedName(),
                 'thumbnail_url' => $product->getThumbnailUrl(),
-                'selling_price' => $product->selling_price,
-                'selling_price_formatted' => ecommerce_format_price($product->selling_price ?? 0),
+                'is_phone_inquiry' => (bool) $product->is_phone_inquiry,
+                'selling_price' => $product->is_phone_inquiry ? null : $product->selling_price,
+                'selling_price_formatted' => $product->is_phone_inquiry ? null : ecommerce_format_price($product->selling_price ?? 0),
             ])->values()->all()),
         ];
     }

@@ -34,7 +34,7 @@
 | reply_status | query | string | 아니오 | `all`, `replied`, `unreplied` | 답변 상태 필터 (답변완료/미답변) |
 | photo | query | string | 아니오 | `photo`, `normal`, `` | 포토 리뷰 필터 (이미지 첨부 여부, 빈 값은 전체) |
 | has_photo | query | boolean | 아니오 | — | photo 여부 |
-| status | query | string | 아니오 | — | 상태 필터 (해당 상태의 항목만 조회) |
+| status | query | string | 아니오 | — | 상태 필터 (`visible`·`hidden`·`pending`·`rejected`) |
 | start_date | query | date | 아니오 | — | 조회 기간 시작일 (이 날짜 이후 데이터) |
 | end_date | query | date | 아니오 | — | 조회 기간 종료일 (이 날짜 이전 데이터) |
 | sort | query | string | 아니오 | `created_at_desc`, `created_at_asc`, `rating_desc`, `rating_asc` | 정렬 기준 (필드명, `-` 접두 시 내림차순) |
@@ -74,8 +74,10 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | rating | integer | `5` | 별점 (1~5) |
 | content | string | `Molestiae repellendus accusantium omn…` | 리뷰 내용 |
 | content_mode | string | `text` | 콘텐츠 모드: text / html |
-| status | string | `visible` | 리뷰 상태: visible(전시중) / hidden(숨김) |
+| status | string | `visible` | 리뷰 상태: `visible`(노출) / `hidden`(숨김) / `pending`(승인 대기) / `rejected`(반려). 승인 대기는 「관리자 승인 뒤 노출」을 켠 상점의 새 후기와, 승인된 후기에 사진을 더한 때 서버가 정한다 |
 | status_label | string | `전시중` | 상태의 사람이 읽는 라벨 (상태 Enum label() 산물) |
+| reject_reason | string\|null | `상품과 관계없는 내용입니다.` | 반려 사유. 반려 후기에만 실린다 |
+| moderated_at | string\|null | `2026-12-17 10:20:00` | 관리자가 마지막으로 상태를 정한 시각 (관리자 응답만) |
 | status_badge_color | string | `blue` | 상태 뱃지 색상 (visible=blue / hidden=gray) |
 | images | array | `[]` | 첨부 이미지 목록 (이미지 리소스 배열, `images` 관계 로드 시) |
 | image_count | integer | `0` | image 개수 (집계) |
@@ -93,6 +95,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | updated_at | string | `2026-07-07 14:47:31` | 최종 수정 일시 |
 | is_owner | boolean | `false` | 현재 인증 사용자가 이 리소스의 소유자인지 여부 (BaseApiResource 표준 메타) |
 | abilities | object | `{"can_update":true,"can_delete":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
+| meta.pending_count | integer | `3` | 목록 바깥 `data.meta` — 검색 조건과 무관하게 지금 승인을 기다리는 후기 전체 수 |
 
 **응답 예시**
 
@@ -170,7 +173,8 @@ HTTP/1.1 200
 | --- | --- | --- | --- | --- | --- |
 | ids | body | array | 예 | min 1 | 대상 리소스 식별자 배열 (대량 작업 대상) |
 | action | body | string | 예 | `delete`, `change_status` | 일괄 작업 종류 (delete=삭제, change_status=상태 변경) |
-| status | body | string | 아니오 | — | 변경할 리뷰 상태 (visible/hidden, `action=change_status` 시 필수) |
+| status | body | string | 아니오 | — | 변경할 리뷰 상태 (`action=change_status` 시 필수). `visible`(노출 승인)·`hidden`(숨김)·`rejected`(반려). `pending` 은 422 |
+| reject_reason | body | string | 아니오 | max 500 | 반려 사유. `status=rejected` 일 때만 저장하고 작성자에게 보인다. 이미 반려된 후기를 사유 없이 다시 반려하면 앞 사유를 그대로 둔다 |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.review.bulk_validation_rules`, `sirsoft-ecommerce.review.bulk_validation_messages`).
 
@@ -343,8 +347,10 @@ _단건 응답: `data` 객체의 필드._
 | rating | integer | `5` | 별점 (1~5) |
 | content | string | `Molestiae repellendus accusantium omn…` | 리뷰 내용 |
 | content_mode | string | `text` | 콘텐츠 모드: text / html |
-| status | string | `visible` | 리뷰 상태: visible / hidden |
+| status | string | `visible` | 리뷰 상태: `visible`(노출) / `hidden`(숨김) / `pending`(승인 대기) / `rejected`(반려). 승인 대기는 「관리자 승인 뒤 노출」을 켠 상점의 새 후기와, 승인된 후기에 사진을 더한 때 서버가 정한다 |
 | status_label | string | `전시중` | 상태의 사람이 읽는 라벨 (상태 Enum label() 산물) |
+| reject_reason | string\|null | `상품과 관계없는 내용입니다.` | 반려 사유. 반려 후기에만 실린다 |
+| moderated_at | string\|null | `2026-12-17 10:20:00` | 관리자가 마지막으로 상태를 정한 시각 (관리자 응답만) |
 | status_badge_color | string | `blue` | 상태 뱃지 색상 (visible=blue / hidden=gray) |
 | images | array | `[]` | 첨부 이미지 목록 (이미지 리소스 배열, `images` 관계 로드 시) |
 | image_count | integer | `0` | image 개수 (집계) |
@@ -692,7 +698,8 @@ HTTP/1.1 200
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | review | path | integer | 예 | — | 대상 review의 식별자 |
-| status | body | string | 예 | — | 변경할 리뷰 전시 상태 (visible=전시중 / hidden=숨김) |
+| status | body | string | 예 | — | 변경할 리뷰 상태. `visible`(노출 승인)·`hidden`(숨김)·`rejected`(반려). 승인 대기는 시스템이 만드는 상태라 `pending` 을 보내면 422 |
+| reject_reason | body | string | 아니오 | max 500 | 반려 사유. `status=rejected` 일 때만 저장하고 작성자에게 보인다. 이미 반려된 후기를 사유 없이 다시 반려하면 앞 사유를 그대로 둔다 |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.review.update_status_validation_rules`, `sirsoft-ecommerce.review.update_status_validation_messages`).
 
@@ -729,8 +736,10 @@ _단건 응답: `data` 객체의 필드 (상태가 변경된 리뷰 리소스). 
 | rating | integer | `5` | 별점 (1~5) |
 | content | string | `Alias quas iusto dolorem eum eveniet …` | 리뷰 내용 |
 | content_mode | string | `text` | 콘텐츠 모드: text / html |
-| status | string | `hidden` | 변경된 리뷰 상태: `visible`(전시중) / `hidden`(숨김) |
+| status | string | `hidden` | 리뷰 상태: `visible`(노출) / `hidden`(숨김) / `pending`(승인 대기) / `rejected`(반려). 승인 대기는 「관리자 승인 뒤 노출」을 켠 상점의 새 후기와, 승인된 후기에 사진을 더한 때 서버가 정한다 |
 | status_label | string | `숨김` | 상태의 사람이 읽는 라벨 (ReviewStatus::label()) |
+| reject_reason | string\|null | `상품과 관계없는 내용입니다.` | 반려 사유. 반려 후기에만 실린다 |
+| moderated_at | string\|null | `2026-12-17 10:20:00` | 관리자가 마지막으로 상태를 정한 시각 (관리자 응답만) |
 | status_badge_color | string | `gray` | 상태 뱃지 색상 (visible=blue / hidden=gray) |
 | has_reply | boolean | `false` | 판매자 답변 존재 여부 (`reply_content` 유무) |
 | has_reply_label | string | `미답변` | `has_reply` 의 사람이 읽는 라벨 (답변완료 / 미답변) |
@@ -885,7 +894,7 @@ _단건 응답: `data` 객체의 필드 (생성된 리뷰 리소스, HTTP 201). 
 | rating | integer | `5` | 별점 (1~5, 요청값 그대로) |
 | content | string | `예시 내용입니다.` | 리뷰 내용 (10~2000자, 요청값 그대로) |
 | content_mode | string | `text` | 콘텐츠 모드: text / html (미지정 시 text) |
-| status | string | `visible` | 생성 시 상태 — 항상 `visible`(전시중) |
+| status | string | `visible` | 생성 시 상태 — 보통 `visible`(노출). 리뷰 설정 「관리자 승인 뒤 노출」을 켠 상점은 `pending`(승인 대기) |
 | status_label | string | `전시중` | 상태의 사람이 읽는 라벨 (ReviewStatus::label()) |
 | status_badge_color | string | `blue` | 상태 뱃지 색상 (visible=blue / hidden=gray) |
 | has_reply | boolean | `false` | 판매자 답변 존재 여부 (생성 직후는 항상 false) |
@@ -1198,6 +1207,7 @@ HTTP/1.1 201
 <!-- @generated:end -->
 
 **설명** 로그인 회원이 자신의 리뷰에 이미지를 첨부합니다. `sirsoft-ecommerce.user-reviews.write` 권한이 필요하며, 컨트롤러가 `review->user_id` 로 본인 소유를 확인(불일치 시 403)한 뒤 `ProductReviewImageService::upload()` 가 업로드된 이미지(최대 10MB)를 저장하고 201 로 이미지 리소스를 반환합니다. 파일 형식/크기 등 제약 위반 시 서비스가 `RuntimeException` 을 던져 422 로 응답합니다. 포토 리뷰 작성 시 이미지를 추가할 때 사용합니다.
+「관리자 승인 뒤 노출」을 켠 상점에서 이미 승인된 후기에 사진을 더하면 그 후기는 다시 승인 대기(`pending`)가 되고, 응답의 이미지 주소는 한시 서명 주소다.
 
 
 ### DELETE /api/modules/sirsoft-ecommerce/user/reviews/{review}/images/{image}
@@ -1308,4 +1318,4 @@ _목록 응답: `data.reviews.data[]` 배열 항목의 필드. 페이지 정보�
 | reply_content | string\|null | `감사합니다` | 판매자 답글 |
 | created_at | string | `2026-11-01 10:00:00` | 작성 일시(보는 사람 시간대) |
 
-**설명** 전시 중인 모든 상품의 노출 후기를 모아 돌려줍니다(리뷰 모아보기). 숨긴 상품·삭제한 상품의 후기와 비노출 후기는 빠집니다. 정렬·사진 후기만·별점 필터는 상품별 후기 목록과 같은 값을 받습니다. 작성자 이름은 상품별 후기 목록과 같은 가림 규칙을 따르고, 회원 식별자(`user_id`·`user.uuid`)는 싣지 않습니다.
+**설명** 전시 중인 모든 상품의 노출 후기를 모아 돌려줍니다(리뷰 모아보기). 숨긴 상품·삭제한 상품의 후기와 비노출 후기는 빠집니다. 정렬·사진 후기만·별점 필터는 상품별 후기 목록과 같은 값을 받습니다. 작성자 이름은 상품별 후기 목록과 같은 가림 규칙을 따르고, 회원 식별자(`user_id`·`user.uuid`)는 싣지 않습니다. 전화 문의 상품의 후기는 `option_snapshot` 의 정가·판매가·추가금이 `null` 입니다.

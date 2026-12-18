@@ -842,6 +842,17 @@ class OrderCalculationService
             : (bool) $this->settingsService->getSetting('mileage.no_earn_when_points_used', false)
                 && (float) ($pointsUsageResult['actual_points'] ?? array_sum($pointsUsageResult['points_by_option'] ?? [])) > 0;
 
+        // 「적립하지 않을 결제수단」 정책. 같은 이유로 재계산은 주문 스냅샷에 남긴 목록과 그 주문의 결제수단을 본다.
+        $noEarnForThisOrder = $noEarnForThisOrder || ($input?->mileagePolicySnapshot !== null
+            ? UserMileageService::isEarnExcludedMethod(
+                $input->mileagePolicySnapshot['earn_policy']['payment_method'] ?? null,
+                (array) ($input->mileagePolicySnapshot['earn_policy']['no_earn_payment_methods'] ?? [])
+            )
+            : UserMileageService::isEarnExcludedMethod(
+                $input?->paymentMethod,
+                (array) $this->settingsService->getSetting('mileage.no_earn_payment_methods', [])
+            ));
+
         // 같은 상품옵션 라인이 여럿이면(상태·클레임 분할 뒤 재계산) 결과는 키 하나로 합쳐진다. 정액 적립은
         // 키 전체 수량에 곱해야 한다 — 라인 수량을 키에 대입하면 마지막 라인 수량만 남는다(S-Q26-c).
         $keyQuantity = [];
@@ -871,7 +882,7 @@ class OrderCalculationService
                 continue;
             }
 
-            // 적립금을 쓴 주문은 적립하지 않는 정책이면 모든 항목 0
+            // 적립금을 쓴 주문·적립 제외 결제수단이면 모든 항목 0
             if ($noEarnForThisOrder) {
                 $pointsPerItem[$optionId] = 0;
 

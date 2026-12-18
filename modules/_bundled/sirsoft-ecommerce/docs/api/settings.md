@@ -220,8 +220,6 @@ HTTP/1.1 200
                 }
             ],
             "international_shipping_enabled": true,
-            "free_shipping_threshold": 50000,
-            "free_shipping_enabled": true,
             "...": "(8개 키 생략, 총 13개)"
         },
         "seo": {
@@ -587,6 +585,11 @@ HTTP/1.1 200
 | order_settings.stock_restore_on_cancel | body | boolean | 아니오 | — | 주문 취소 시 차감된 재고 자동 복구 여부 (반품/교환에도 적용) |
 | order_settings.cancellable_statuses | body | array | 아니오 | — | 자동 전이 대상 주문옵션(상품) 상태 목록 — `claim.instant_cancel_statuses` 와 같은 값의 별칭. 허용 `pending_order`·`pending_payment`·`payment_complete`·`shipping_hold`·`preparing`·`shipping_ready`·`shipping`·`delivered`·`confirmed` (기본 `pending_order`, `pending_payment`, `payment_complete`). 빈 배열은 자동 전이 비활성화, `null`은 422. 회원·비회원 주문 취소와 클레임 신청 자격이 같은 값을 사용하며, 주문 설정 탭과 클레임 정책 탭 어느 쪽에서 저장해도 두 키가 함께 갱신 |
 | order_settings.confirmable_statuses | body | array | 아니오 | — | 사용자가 구매확정할 수 있는 주문 옵션 상태 목록 (`payment_complete`, `shipping_hold`, `preparing`, `shipping_ready`, `shipping`, `delivered` 중 선택) |
+| order_settings.guest_cart_enabled | body | boolean | 아니오 | — | 비회원 장바구니 허용 (기본 `true`). 끄면 비회원 구매도 함께 꺼진 값으로 저장된다 |
+| order_settings.guest_checkout_enabled | body | boolean | 아니오 | — | 비회원 구매 허용 (기본 `true`) |
+| order_settings.guest_privacy_consent | body | object | 아니오 | 언어마다 max 5000 | 비회원 개인정보 수집·이용 글(다국어). 비우면 동의를 받지 않는다 |
+| order_settings.desired_delivery_min_days | body | integer | 아니오 | min 0, max 30 | 희망배송일로 고를 수 있는 첫날 — 주문일로부터 며칠 뒤 (기본 3) |
+| order_settings.desired_delivery_window_days | body | integer | 아니오 | min 1, max 365 | 그날부터 며칠 동안 고를 수 있는지 (기본 30) |
 | claim | body | array | 아니오 | — | 클레임 설정 섹션 (정책 스칼라 + 사유 카탈로그 3종. 카탈로그는 DB 동기화 대상으로 분리 저장) |
 | claim.exchange_requestable_statuses | body | array | 아니오 | — | 교환을 신청할 수 있는 **주문옵션(상품) 상태** 목록. 허용 `payment_complete`·`preparing`·`shipping_ready`·`shipping`·`delivered`·`confirmed` (기본 `delivered`, `confirmed`). 키를 보내면 값이 있어야 한다(`null` 은 422) |
 | claim.return_requestable_statuses | body | array | 아니오 | — | 반품을 신청할 수 있는 **주문옵션(상품) 상태** 목록. 허용 `payment_complete`·`preparing`·`shipping_ready`·`shipping`·`delivered`·`confirmed` (기본 `delivered`, `confirmed`). 키를 보내면 값이 있어야 한다(`null` 은 422) |
@@ -617,11 +620,13 @@ HTTP/1.1 200
 | product_display | body | array | 아니오 | — | 상품 진열 섹션 (관련 상품 순서·목록 유지 시간). 저장하면 골라 둔 관련 상품 목록 캐시를 비운다 |
 | product_display.related_order | body | string | 아니오 | `random`, `sales`, `reviews`, `latest` | 관련 상품 단계 안 순서 (기본 random) |
 | product_display.related_cache_hours | body | integer | 아니오 | min 0, max 720 | 고른 관련 상품 목록 유지 시간(시간). 0 이면 볼 때마다 새로 고른다 |
+| product_display.show_view_count | body | boolean | 아니오 | — | 고객 화면에 상품 조회수 보이기 (기본 false). 끄면 공개 상품 응답의 `view_count` 가 null 이다. 관리자 상품 목록은 늘 보인다 |
 | review_settings | body | array | 아니오 | — | 리뷰 정책 섹션 (작성 기한일·이미지 최대 개수·이미지 최대 용량 MB) |
 | review_settings.write_deadline_days | body | integer | 아니오 | min 1, max 365 | 구매 확정 후 리뷰를 작성할 수 있는 기간(일) |
 | review_settings.max_images | body | integer | 아니오 | min 0, max 20 | 리뷰 1건당 첨부 가능한 이미지 수 (0 = 이미지 첨부 불가) |
 | review_settings.max_image_size_mb | body | integer | 아니오 | min 1, max 50 | 리뷰 이미지 파일 1개의 최대 용량(MB) |
 | review_settings.author_name_masking | body | string | 아니오 | `middle`, `none` | 공개 후기의 작성자 이름 가림 방식 (`middle`=가운데 가림, `none`=가리지 않음) |
+| review_settings.require_approval | body | boolean | 아니오 | — | 관리자 승인 뒤 노출 (기본 `false`). 켠 뒤에 새로 쓴 후기와 사진을 더한 후기만 승인 대기로 들어간다 |
 | privacy_retention | body | array | 아니오 | — | 종결 주문 개인정보 보유기간 섹션. 「개인정보 보유기간」 탭 저장이 `_tab: privacy_retention` 과 함께 보낸다. 코어 보유기간 커맨드(`privacy:process-retention`)가 핸들러 `sirsoft-ecommerce.order` 를 통해 이 값을 읽어 매일 실행한다 |
 | privacy_retention.enabled | body | boolean | 아니오 | — | 보유기간 처리 사용 여부. **기본 false** — 되돌릴 수 없는 처리라 운영자가 직접 켜야 하며, 핸들러가 실행 시점에 false 폴백으로 다시 읽는다 |
 | privacy_retention.retention_years | body | integer | 예 | min 5, max 20 | 주문 종결(구매확정·취소, 진행 중 환불·교환·반품 없음) 후 보유기간(년, 기본 5). 하한 5년은 전자상거래법 §6 보존기간이라 서버가 강제하고, 판독부도 5년 바닥값을 둔다. 한계값은 `config('sirsoft-ecommerce.limits')` |
@@ -639,14 +644,13 @@ HTTP/1.1 200
 | mileage.signup_earn_enabled | body | boolean | 아니오 | — | 가입 적립금 사용 여부 (스스로 가입한 회원에게 한 번 지급) |
 | mileage.signup_earn_amount | body | integer | 아니오 | min 0, max 1000000000 | 가입 적립금 금액 |
 | mileage.no_earn_when_points_used | body | boolean | 아니오 | — | 적립금을 쓴 주문에는 구매 적립을 하지 않을지 여부 |
+| mileage.no_earn_payment_methods | body | array | 아니오 | — | 구매 적립을 하지 않을 결제수단 id 목록 (원소는 등록된 결제수단 id, 플러그인 수단 포함. 없는 id 는 422) |
 | mileage.min_product_total_for_use_enabled | body | boolean | 아니오 | — | 적립금 사용에 최소 상품 합계 조건을 둘지 여부 |
 | mileage.min_product_total_for_use | body | integer | 아니오 | min 0, max 1000000000 | 적립금을 쓸 수 있는 최소 상품 합계 |
-| shipping | body | array | 아니오 | — | 배송 설정 섹션 (기본 국가·배송 가능 국가·무료배송·배송사(carriers)·배송유형(types) — carriers/types는 DB 동기화 대상으로 분리 저장) |
+| shipping | body | array | 아니오 | — | 배송 설정 섹션 (기본 국가·배송 가능 국가·배송사(carriers)·배송유형(types) — carriers/types는 DB 동기화 대상으로 분리 저장) |
 | shipping.default_country | body | string | 아니오 | max 10 | 기본 배송 국가 코드. 새 배송정책 등록 시 기본으로 추가되며, `available_countries` 에 존재해야 함 |
 | shipping.available_countries | body | array | 아니오 | — | 배송 가능 국가 목록. 항목별 `code`(max 10, 필수)·`name`(다국어 배열, 필수)·`is_active`. 코드 중복 불가 |
 | shipping.international_shipping_enabled | body | boolean | 아니오 | — | 해외배송 기능 사용 여부 |
-| shipping.free_shipping_threshold | body | integer | 아니오 | min 0 | 무료배송 기준 금액 (이 금액 이상 주문 시 무료배송) |
-| shipping.free_shipping_enabled | body | boolean | 아니오 | — | 무료배송 기준금액 적용 여부 |
 | shipping.carriers | body | array | 아니오 | — | 배송사 목록(DB 동기화 대상). 항목별 `id`·`code`(소문자/숫자/하이픈, 필수)·`name`(다국어 배열 — **신규 행**은 현재 로케일 필수, `id` 가 있는 기존 행은 길이·형식만 검사한다: 다른 로케일에서 만든 행 때문에 탭 전체가 막히지 않게 하기 위함)·`type`(`domestic`\|`international`, 필수)·`tracking_url`(`{tracking_number}` 치환)·`is_active`·`sort_order`. 코드 중복 불가. **기존 배송사끼리 코드를 맞바꾸는 저장은 422**(`shipping.carriers.N.code` — `code_swap`): 파일 쓰기 뒤 DB unique 에서 죽어 반쪽 상태가 남는 것을 막는다. 같은 저장에서 지워지는 배송사의 코드를 물려받는 것은 허용 |
 | shipping.types | body | array | 아니오 | — | 배송유형 목록(DB 동기화 대상). 항목별 `id`·`code`(소문자/숫자/하이픈, 필수)·`name`(다국어 배열 — **신규 행**은 현재 로케일 필수, `id` 가 있는 기존 행은 길이·형식만 검사한다: 다른 로케일에서 만든 행 때문에 탭 전체가 막히지 않게 하기 위함)·`category`(`domestic`\|`international`\|`other`, 필수)·`is_active`·`sort_order`. 코드 중복 불가. **기존 배송유형끼리 코드를 맞바꾸는 저장은 422**(`shipping.types.N.code` — `code_swap`): 파일 쓰기 뒤 DB unique 에서 죽어 반쪽 상태가 남는 것을 막는다. 같은 저장에서 지워지는 배송유형의 코드를 물려받는 것은 허용 |
 
@@ -827,8 +831,6 @@ Content-Type: application/json
         "KR"
     ],
     "shipping.international_shipping_enabled": true,
-    "shipping.free_shipping_threshold": 1,
-    "shipping.free_shipping_enabled": true,
     "shipping.carriers": [
         "예시값"
     ],
@@ -1022,8 +1024,6 @@ HTTP/1.1 200
                 }
             ],
             "international_shipping_enabled": true,
-            "free_shipping_threshold": 50000,
-            "free_shipping_enabled": true,
             "...": "(8개 키 생략, 총 13개)"
         },
         "seo": {
@@ -1548,8 +1548,6 @@ HTTP/1.1 200
                 }
             ],
             "international_shipping_enabled": true,
-            "free_shipping_threshold": 50000,
-            "free_shipping_enabled": true,
             "...": "(2개 키 생략, 총 7개)"
         },
         "seo": {
@@ -1923,8 +1921,6 @@ HTTP/1.1 200
                 }
             ],
             "international_shipping_enabled": true,
-            "free_shipping_threshold": 50000,
-            "free_shipping_enabled": true,
             "...": "(2개 키 생략, 총 7개)"
         },
         "order_settings": {
@@ -2225,9 +2221,7 @@ HTTP/1.1 200
                     "is_active": true
                 }
             ],
-            "international_shipping_enabled": true,
-            "free_shipping_threshold": 50000,
-            "free_shipping_enabled": true
+            "international_shipping_enabled": true
         }
     }
 }

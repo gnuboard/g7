@@ -3,12 +3,23 @@
   안내 문구의 상태 이름은 목록의 일괄작업 선택칸이 쓰는 것과 **같은 키**를 쓴다 — 사용자가 고른
   낱말이 확인 문구에 그대로 되울려야 하므로, 여기에 따로 키를 두면 두 자리가 갈릴 수 있다.
   성공하면 고른 항목까지 비운다 — 상태가 바뀐 뒤에도 체크가 남아 있으면 같은 대상에 다시 실행하기 쉽다.
-  실패는 진행 깃발만 풀고 알리지 않는다. -->
+  반려일 때만 사유 칸(`_global.reviewRejectReason`, 선택 입력)이 나온다. 승인 대기 줄의 「반려」도 그 한 건을 담아 이 창을 연다.
+  실패하면 진행 깃발을 풀고 사유를 알린다(창은 그대로 두어 다시 시도할 수 있다). -->
 <partial description="Product Review Status Change Confirm Modal">
   <modal data-type="composite" data-ref="modal_status_change" title="$t:sirsoft-ecommerce.admin.product_review.modal.status_change.title" size="sm">
     <div>
       <div>
-        <p class="ecommerce-text-primary ecommerce:text-base">$t:sirsoft-ecommerce.admin.product_review.modal.status_change.message|count={{(_global.reviewBatchIds ?? []).length}}|status={{_global.reviewBatchAction === 'visible' ? $t('sirsoft-ecommerce.admin.product_review.filter.visible') : $t('sirsoft-ecommerce.admin.product_review.filter.hidden')}}</p>
+        <p class="ecommerce-text-primary ecommerce:text-base">$t:sirsoft-ecommerce.admin.product_review.modal.status_change.message|count={{(_global.reviewBatchIds ?? []).length}}|status={{_global.reviewBatchAction === 'visible' ? $t('sirsoft-ecommerce.admin.product_review.batch.visible') : (_global.reviewBatchAction === 'rejected' ? $t('sirsoft-ecommerce.admin.product_review.filter.rejected') : $t('sirsoft-ecommerce.admin.product_review.filter.hidden'))}}</p>
+      </div>
+      <div data-if="{{_global.reviewBatchAction === 'rejected'}}" data-ref="reject_reason_field" class="ecommerce:mt-4 ecommerce:space-y-2">
+        <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.product_review.modal.status_change.reason_label</span>
+        <textarea aria-label="$t:sirsoft-ecommerce.admin.product_review.modal.status_change.reason_label" :rows="4" :maxLength="500" :autoBinding="false" placeholder="$t:sirsoft-ecommerce.admin.product_review.modal.status_change.reason_placeholder" value="{{_global.reviewRejectReason ?? ''}}" class="ecommerce-input ecommerce:w-full">
+          <on type="change">
+            <!-- 적은 사유를 창 상태에 담는다 — 확인을 누를 때 반려와 함께 보낸다 -->
+            <set-state target="global" reviewRejectReason="{{$event.target.value}}"/>
+          </on>
+        </textarea>
+        <p class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.product_review.modal.status_change.reason_hint</p>
       </div>
     </div>
     <footer>
@@ -35,8 +46,9 @@
               </success>
               <fail>
                 <set-state target="local" :isBatchProcessing="false"/>
+                <toast type="error" message="{{error.message}}"/>
               </fail>
-              <body ids="{{_global.reviewBatchIds ?? []}}" action="change_status" status="{{_global.reviewBatchAction}}"/>
+              <body ids="{{_global.reviewBatchIds ?? []}}" action="change_status" status="{{_global.reviewBatchAction}}" reject_reason="{{_global.reviewBatchAction === 'rejected' ? (_global.reviewRejectReason || null) : null}}"/>
             </api-call>
           </sequence>
         </on>

@@ -1211,20 +1211,22 @@ class EcommerceSettingsOrderSettingsTest extends ModuleTestCase
     }
 
     /**
-     * 프론트엔드 노출 설정에서 주문 설정이 빠지는지 검증합니다.
+     * 화면에 내보내는 주문 설정이 비회원 구매 스위치 2개뿐이고, 계좌 같은 나머지 주문 설정은 나가지 않는지 검증합니다.
      *
      * @scenario settings_source=defaults
      *
-     * @effects frontend_settings_exclude_order_settings
+     * @effects frontend_settings_expose_only_guest_switches
      *
      * @return void 없음
      */
-    public function test_frontend_settings_excludes_order_settings(): void
+    public function test_frontend_settings_expose_only_guest_switches_of_order_settings(): void
     {
         $frontendSettings = $this->service->getFrontendSettings();
 
-        // order_settings는 expose: false → getFrontendSettings()에 미포함
-        $this->assertArrayNotHasKey('order_settings', $frontendSettings);
+        $this->assertEqualsCanonicalizing(
+            ['guest_cart_enabled', 'guest_checkout_enabled'],
+            array_keys($frontendSettings['order_settings'])
+        );
     }
 
     // ──────────────────────────────────────────────

@@ -281,6 +281,13 @@ return [
             'additional_option_value_name' => '추가옵션 선택지명',
             'notice_item_name' => '상품정보제공고시 항목명',
             'notice_item_content' => '상품정보제공고시 내용',
+            'short_description' => '기본설명',
+            'manufacturer' => '제조사',
+            'origin' => '원산지',
+            'model_name' => '모델명',
+            'is_phone_inquiry' => '전화 문의 상품',
+            'seller_email' => '판매자 이메일',
+            'admin_memo' => '상점 메모',
         ],
         'name' => [
             'required' => '상품명을 입력해주세요.',
@@ -403,6 +410,9 @@ return [
             'product_not_found' => '존재하지 않는 상품입니다.',
             'option_not_found' => '존재하지 않는 옵션입니다.',
         ],
+        'seller_email' => [
+            'email' => '판매자 이메일 형식이 올바르지 않습니다.',
+        ],
     ],
 
     // 옵션 검증 메시지
@@ -486,6 +496,8 @@ return [
 
     // 카테고리 검증 메시지
     'category' => [
+        // 담당 회원은 데이터 범위를 넓히므로 상품 수정 「전체」 범위 관리자만 바꾼다
+        'managers_forbidden' => '상품 수정 권한을 「전체」 범위로 가진 관리자만 담당 회원을 지정할 수 있습니다.',
         'name_required' => '카테고리명을 입력해주세요.',
         'slug_required' => '슬러그를 입력해주세요.',
         'slug_unique' => '이미 사용중인 슬러그입니다.',
@@ -1068,6 +1080,11 @@ return [
         'refund_bank_required_with' => '환불 계좌는 은행·계좌번호·예금주를 모두 입력해야 합니다.',
         'refund_bank_required_for_vbank' => '입금이 완료된 가상계좌 주문은 환불 계좌가 필요합니다.',
         'refund_bank_required_for_manual_transfer' => '이 주문의 환불은 계좌로 송금해야 합니다. 환불받을 계좌를 입력해 주세요.',
+        'desired_delivery_date_required' => '희망배송일을 선택해 주세요.',
+        'desired_delivery_date_invalid' => '희망배송일은 날짜(YYYY-MM-DD)로 입력해 주세요.',
+        'desired_delivery_date_out_of_range' => '희망배송일은 :min 부터 :max 까지 고를 수 있습니다.',
+        'guest_privacy_agreed_required' => '개인정보 수집·이용에 동의해 주세요.',
+        'guest_privacy_text_changed' => '개인정보 수집·이용 안내가 바뀌었습니다. 내용을 다시 확인하고 동의해 주세요.',
     ],
 
     // 비회원 주문 조회 인증 검증 메시지
@@ -1406,6 +1423,10 @@ return [
             'required' => '처리 방식을 선택해주세요.',
             'in' => '올바른 처리 방식을 선택해주세요.',
         ],
+        'reject_reason' => [
+            'string' => '반려 사유는 문자열이어야 합니다.',
+            'max' => '반려 사유는 최대 :max자까지 입력할 수 있습니다.',
+        ],
     ],
 
     // 공개 상품 조회 검증 메시지
@@ -1476,6 +1497,7 @@ return [
     // 사용자 쿠폰 조회 검증 메시지
     'settings_attributes' => [
         'related_fill_mode' => '관련상품 채우기',
+        'show_view_count' => '고객 화면 조회수 보이기',
         'meta_exhibition_title' => '기획전 페이지 타이틀',
         'meta_exhibition_description' => '기획전 페이지 설명',
         'seo_exhibition' => '기획전 SEO 제공',
@@ -1488,6 +1510,13 @@ return [
         'min_product_total_for_use_enabled' => '사용 가능 최소 상품 합계 사용',
         'min_product_total_for_use' => '사용 가능 최소 상품 합계',
         'product_total' => '상품 합계',
+        'no_earn_payment_methods' => '적립하지 않을 결제수단',
+        'require_approval' => '관리자 승인 뒤 노출',
+        'guest_cart_enabled' => '비회원 장바구니 허용',
+        'guest_checkout_enabled' => '비회원 구매 허용',
+        'guest_privacy_consent' => '비회원 주문 개인정보 수집·이용 동의 문구',
+        'desired_delivery_min_days' => '희망배송일 선택 시작(주문일로부터 N일 이후)',
+        'desired_delivery_window_days' => '희망배송일 선택 가능 기간(일)',
     ],
     'user_coupon_attributes' => [
         'coupon_ids' => '쿠폰 번호 목록',
@@ -1756,6 +1785,9 @@ return [
         'shipping_policy_name' => '배송정책명',
         'shipping.carriers.*.name' => '배송사명',
         'shipping.types.*.name' => '배송유형명',
+        'category_seller_email' => '판매자 이메일',
+        'category_default_stock_quantity' => '기본 재고',
+        'category_manager_uuids' => '담당 회원',
     ],
 
     // 필드별 커스텀 검증 메시지
@@ -2122,13 +2154,6 @@ return [
                 'integer' => '도서지역 추가배송비는 정수여야 합니다.',
                 'min' => '도서지역 추가배송비는 0원 이상이어야 합니다.',
             ],
-            'free_shipping_threshold' => [
-                'integer' => '무료배송 기준금액은 정수여야 합니다.',
-                'min' => '무료배송 기준금액은 0원 이상이어야 합니다.',
-            ],
-            'free_shipping_enabled' => [
-                'boolean' => '무료배송 사용여부는 참/거짓 값이어야 합니다.',
-            ],
             'types' => [
                 'duplicate_code' => '중복된 배송유형 코드가 있습니다.',
                 'code_swap' => '다른 배송유형이 아직 쓰고 있는 코드입니다. 코드를 서로 맞바꾸려면 한쪽을 먼저 다른 코드로 저장한 뒤 바꿔 주세요.',
@@ -2449,6 +2474,8 @@ return [
         'reason_code' => '사유',
         'reason_detail' => '상세 사유',
         'reject_reason' => '거부 사유',
+        'review_reject_reason' => '반려 사유',
+        'desired_delivery_date' => '희망배송일',
         'withdraw_reason' => '철회 사유',
         'admin_memo' => '관리자 메모',
         'charge_method' => '청구 방식',

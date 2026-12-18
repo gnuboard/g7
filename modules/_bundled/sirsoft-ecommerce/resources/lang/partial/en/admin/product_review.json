@@ -36,12 +36,15 @@
       "month": "1 Month",
       "3months": "3 Months",
       "all": "All"
-    }
+    },
+    "pending": "Pending approval",
+    "rejected": "Rejected"
   },
   "batch": {
     "selected_count": "{{count}} selected",
     "status_change": "Change Review Status",
-    "apply": "Apply"
+    "apply": "Apply",
+    "visible": "Visible (approve)"
   },
   "table": {
     "total_count": "Total {{count}}",
@@ -79,7 +82,10 @@
       "not_replied": "Not Replied"
     },
     "quantity_value": "{{count}}",
-    "imported": "Imported"
+    "imported": "Imported",
+    "pending_count": "{{count}} pending approval",
+    "approve": "Approve",
+    "reject": "Reject"
   },
   "detail": {
     "purchase_info": {
@@ -127,7 +133,8 @@
       "submit": "Submit Reply"
     },
     "expand": "Collapse",
-    "collapse": "Expand"
+    "collapse": "Expand",
+    "reject_reason": "Reason for rejection: {{reason}}"
   },
   "mobile": {
     "select_all": "Select All",
@@ -147,7 +154,10 @@
       "message": "Are you sure you want to change {{count}} reviews to \"{{status}}\"?",
       "message_one": "Are you sure you want to change {{count}} review to \"{{status}}\"?",
       "cancel": "Cancel",
-      "confirm": "Confirm"
+      "confirm": "Confirm",
+      "reason_label": "Reason for rejection (optional)",
+      "reason_placeholder": "Enter the reason shown to the reviewer",
+      "reason_hint": "Up to 500 characters. The reviewer is notified and can see this reason on My Page."
     },
     "reply_delete": {
       "title": "Delete Reply",
@@ -162,5 +172,8 @@
       "cancel": "Cancel",
       "confirm": "Save"
     }
+  },
+  "messages": {
+    "approved": "The review is approved and now visible."
   }
 }

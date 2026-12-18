@@ -64,6 +64,7 @@
   <init-global>
     <field name="reviewImagePreview" :value="null"/>
     <field name="editReviewId" :value="null"/>
+    <field name="reviewRejectReason" value=""/>
   </init-global>
   <permissions>
     <permission>sirsoft-ecommerce.reviews.read</permission>
@@ -377,6 +378,32 @@
               </on>
               $t:sirsoft-ecommerce.admin.product_review.filter.hidden
             </button>
+            <!-- 아직 승인하지 않은 후기 — 상품 화면에 보이지 않는다 -->
+            <button type="button" class="ecommerce-btn ecommerce-btn-sm">
+              <class-map key="{{(query.status ?? '') === 'pending' ? 'active' : 'inactive'}}">
+                <variant when="active">ecommerce:bg-gray-900 ecommerce:text-white ecommerce:dark:bg-white ecommerce:dark:text-gray-900</variant>
+                <variant when="inactive">ecommerce:bg-white ecommerce:border ecommerce:border-gray-300 ecommerce:text-gray-700 ecommerce:dark:bg-gray-800 ecommerce:dark:border-gray-600 ecommerce:dark:text-gray-300</variant>
+              </class-map>
+              <on type="click">
+                <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
+                  <query status="pending" :page="1"/>
+                </navigate>
+              </on>
+              $t:sirsoft-ecommerce.admin.product_review.filter.pending
+            </button>
+            <!-- 반려한 후기 — 작성자는 마이페이지에서 사유를 본다 -->
+            <button type="button" class="ecommerce-btn ecommerce-btn-sm">
+              <class-map key="{{(query.status ?? '') === 'rejected' ? 'active' : 'inactive'}}">
+                <variant when="active">ecommerce:bg-gray-900 ecommerce:text-white ecommerce:dark:bg-white ecommerce:dark:text-gray-900</variant>
+                <variant when="inactive">ecommerce:bg-white ecommerce:border ecommerce:border-gray-300 ecommerce:text-gray-700 ecommerce:dark:bg-gray-800 ecommerce:dark:border-gray-600 ecommerce:dark:text-gray-300</variant>
+              </class-map>
+              <on type="click">
+                <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
+                  <query status="rejected" :page="1"/>
+                </navigate>
+              </on>
+              $t:sirsoft-ecommerce.admin.product_review.filter.rejected
+            </button>
           </div>
         </div>
         <div data-ref="filter_date_row" class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3">
@@ -493,8 +520,9 @@
           <select name="batchAction" aria-label="$t:sirsoft-ecommerce.admin.product_review.batch.status_change" class="ecommerce:w-48" value="{{_local.batchAction ?? ''}}" disabled="{{reviews.data?.abilities?.can_update !== true}}">
             <options>
               <option value="" disabled>$t:sirsoft-ecommerce.admin.product_review.batch.status_change</option>
-              <option value="visible">$t:sirsoft-ecommerce.admin.product_review.filter.visible</option>
+              <option value="visible">$t:sirsoft-ecommerce.admin.product_review.batch.visible</option>
               <option value="hidden">$t:sirsoft-ecommerce.admin.product_review.filter.hidden</option>
+              <option value="rejected">$t:sirsoft-ecommerce.admin.product_review.filter.rejected</option>
             </options>
             <on type="change">
               <!-- 고르기만 하고 보내지 않는다 — 실제 반영은 오른쪽 「적용」이 확인 창을 거쳐 한다 -->
@@ -505,14 +533,29 @@
         <!-- 일괄 적용. 고른 작업과 대상 id 를 전역에 옮겨 담은 뒤 확인 모달을 연다 — 모달은 별도 컨텍스트라 이 화면의 폼 상태를 그대로 읽지 못한다 -->
         <button type="button" class="ecommerce-btn ecommerce-btn-primary" disabled="{{reviews.data?.abilities?.can_update !== true || !_local.batchAction || (_local.selectedReviews ?? []).length === 0}}">
           <on type="click">
-            <set-state target="global" reviewBatchAction="{{_local.batchAction}}" reviewBatchIds="{{_local.selectedReviews ?? []}}"/>
+            <set-state target="global" reviewBatchAction="{{_local.batchAction}}" reviewBatchIds="{{_local.selectedReviews ?? []}}" reviewRejectReason=""/>
             <open-modal target="modal_status_change"/>
           </on>
           $t:sirsoft-ecommerce.admin.product_review.batch.apply
         </button>
       </div>
       <div data-ref="table_header" class="ecommerce-flex-between ecommerce:flex-wrap ecommerce:gap-4 ecommerce:mb-4">
-        <span class="ecommerce-text-primary ecommerce:font-bold"><blur-until-loaded sources="reviews"/>$t:sirsoft-ecommerce.admin.product_review.table.total_count|count={{reviews.data?.meta?.total ?? 0}}</span>
+        <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3">
+          <span class="ecommerce-text-primary ecommerce:font-bold"><blur-until-loaded sources="reviews"/>$t:sirsoft-ecommerce.admin.product_review.table.total_count|count={{reviews.data?.meta?.total ?? 0}}</span>
+          <!-- 승인 대기 빠른 필터 — 검색 조건과 관계없이 지금 남은 승인 대기 전체 건수다. 다시 누르면 필터를 푼다. 남은 것이 없고 필터도 안 걸렸으면 그리지 않는다 -->
+          <button data-ref="pending_quick_filter" data-if="{{(reviews.data?.meta?.pending_count ?? 0) > 0 || query.status === 'pending'}}" type="button" aria-pressed="{{query.status === 'pending' ? 'true' : 'false'}}" class="ecommerce-btn ecommerce-btn-sm">
+            <class-map key="{{query.status === 'pending' ? 'active' : 'inactive'}}">
+              <variant when="active">ecommerce:bg-amber-600 ecommerce:text-white ecommerce:dark:bg-amber-500 ecommerce:dark:text-gray-900</variant>
+              <variant when="inactive">ecommerce:bg-amber-50 ecommerce:border ecommerce:border-amber-300 ecommerce:text-amber-800 ecommerce:dark:bg-amber-900/30 ecommerce:dark:border-amber-700 ecommerce:dark:text-amber-300</variant>
+            </class-map>
+            <on type="click">
+              <navigate path="/admin/ecommerce/reviews" :mergeQuery="true" :replace="true" transition_overlay_target="review_datagrid__body">
+                <query status="{{query.status === 'pending' ? '' : 'pending'}}" :page="1"/>
+              </navigate>
+            </on>
+            <span><blur-until-loaded sources="reviews"/>$t:sirsoft-ecommerce.admin.product_review.table.pending_count|count={{reviews.data?.meta?.pending_count ?? 0}}</span>
+          </button>
+        </div>
         <div class="ecommerce-flex-center ecommerce:gap-3">
           <select name="sortBy" aria-label="$t:common.sort_order" class="ecommerce:w-40 ecommerce:text-sm" value="{{query.sort || 'created_at_desc'}}">
             <options>
@@ -621,10 +664,51 @@
               </div>
             </cell>
           </column>
-          <column field="status" header="$t:sirsoft-ecommerce.admin.product_review.table.columns.status" width="90px" :sortable="false">
+          <column field="status" header="$t:sirsoft-ecommerce.admin.product_review.table.columns.status" width="140px" :sortable="false">
             <cell>
-              <div class="ecommerce:flex ecommerce:justify-center">
-                <badge data-type="composite" color="{{row.status_badge_color}}" text="{{row.status_label}}"/>
+              <div class="ecommerce:flex ecommerce:flex-col ecommerce:items-center ecommerce:gap-1.5">
+                <!-- 반려 줄은 사유를 풍선말로 준다 — 전문은 행을 펼치면 나온다 -->
+                <div title="{{row.reject_reason ?? ''}}">
+                  <badge data-type="composite" color="{{row.status_badge_color}}" text="{{row.status_label}}"/>
+                </div>
+                <!-- 승인 대기 줄의 처리 단추. 승인은 잃는 것이 없어 바로 보내고, 반려는 사유를 받는 확인 창을 거친다 -->
+                <div data-if="{{row.status === 'pending' &amp;&amp; reviews.data?.abilities?.can_update === true}}" class="ecommerce:flex ecommerce:gap-1">
+                  <button data-ref="approve_button_{{row.id}}" type="button" aria-label="$t:defer:common.row_cell|row={{$rowLabel}}|column={{$t('sirsoft-ecommerce.admin.product_review.table.approve')}}" class="ecommerce-btn ecommerce-btn-sm ecommerce-btn-primary ecommerce:whitespace-nowrap" disabled="{{_local.approvingReviewId === row.id}}">
+                    <on type="click">
+                      <!-- [승인] — 처리하는 동안 이 줄의 단추를 잠그고, 성공하면 목록을 다시 읽어 상태와 승인 대기 건수를 맞춘다 -->
+                      <sequence>
+                        <set-state target="local" approvingReviewId="{{row.id}}"/>
+                        <api-call target="/api/modules/sirsoft-ecommerce/admin/reviews/{{row.id}}/status" :auth_required="true" method="PATCH">
+                          <success>
+                            <set-state target="local" :approvingReviewId="null"/>
+                            <toast type="success" message="$t:sirsoft-ecommerce.admin.product_review.messages.approved"/>
+                            <refetch-data-source dataSourceId="reviews"/>
+                          </success>
+                          <fail>
+                            <set-state target="local" :approvingReviewId="null"/>
+                            <toast type="error" message="{{error.message}}"/>
+                          </fail>
+                          <body status="visible"/>
+                        </api-call>
+                      </sequence>
+                    </on>
+                    $t:sirsoft-ecommerce.admin.product_review.table.approve
+                  </button>
+                  <button data-ref="reject_button_{{row.id}}" type="button" aria-label="$t:defer:common.row_cell|row={{$rowLabel}}|column={{$t('sirsoft-ecommerce.admin.product_review.table.reject')}}" class="ecommerce-btn ecommerce-btn-sm ecommerce-btn-outline ecommerce:whitespace-nowrap">
+                    <on type="click">
+                      <!-- [반려] — 이 후기 하나만 대상으로 담고 사유 칸을 비운 뒤 일괄 처리와 같은 확인 창을 연다 -->
+                      <sequence>
+                        <set-state target="global" reviewBatchAction="rejected" reviewRejectReason="">
+                          <field name="reviewBatchIds">
+                            <item>{{row.id}}</item>
+                          </field>
+                        </set-state>
+                        <open-modal target="modal_status_change"/>
+                      </sequence>
+                    </on>
+                    $t:sirsoft-ecommerce.admin.product_review.table.reject
+                  </button>
+                </div>
               </div>
             </cell>
           </column>
@@ -692,6 +776,8 @@
                     </div>
                     <!-- 카드 본문: 리뷰 내용 + 이미지 -->
                     <div class="ecommerce:px-4 ecommerce:py-3">
+                      <!-- 반려 사유 — 작성자에게도 같은 글이 보인다 -->
+                      <p data-if="{{row.status === 'rejected' &amp;&amp; !!row.reject_reason}}" data-ref="reject_reason_{{row.id}}" class="ecommerce:text-sm ecommerce:mb-3 ecommerce:text-red-700 ecommerce:dark:text-red-300 ecommerce:whitespace-pre-line ecommerce:break-words">$t:defer:sirsoft-ecommerce.admin.product_review.detail.reject_reason|reason={{row.reject_reason}}</p>
                       <div data-if="{{row.content_mode !== 'html'}}" class="ecommerce-text-primary ecommerce:mb-4">{{row.content ?? ''}}</div>
                       <!-- HTML 본문(다른 쇼핑몰에서 이관한 후기) — 서버가 저장 때 정화했고 컴포넌트가 한 번 더 정화한다 -->
                       <html-content data-if="{{row.content_mode === 'html'}}" data-type="composite" content="{{row.content ?? ''}}" :isHtml="true" class="ecommerce-text-primary ecommerce:mb-4 ecommerce:prose ecommerce:prose-sm ecommerce:dark:prose-invert ecommerce:max-w-none"/>

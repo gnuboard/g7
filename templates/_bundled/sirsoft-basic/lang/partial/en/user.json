@@ -209,7 +209,8 @@
       "cart_unavailable_modal": "Unavailable Items",
       "coupon_download_modal": "Download Coupon",
       "tempOrderNotFoundModal": "Order Not Found",
-      "quick_option_modal": "Product card option picker"
+      "quick_option_modal": "Product card option picker",
+      "guest_purchase_login_modal": "Guest purchase login notice"
     },
     "mypage_orders": {
       "changeAddressModal": "Change Address",

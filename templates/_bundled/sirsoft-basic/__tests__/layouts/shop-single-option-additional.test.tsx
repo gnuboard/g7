@@ -66,7 +66,7 @@ const actionParts = (name: string) => {
 };
 /** 경고를 띄우는 가드 가운데 처음 참인 것의 문구 키(없으면 null — 요청으로 간다). */
 const firstGuard = (name: string, product: any, _local: Record<string, any>) => {
-  const hit = actionParts(name).guards.find((g: any) => evaluate(g.if, { product, _local }));
+  const hit = actionParts(name).guards.find((g: any) => evaluate(g.if, { product, _local, _computed: {} }));
   if (!hit) return null;
   // 가드가 「눌러 봤음」 표시와 토스트를 묶어 둘 수 있다 — 경고 문구는 그 안의 토스트에서 읽는다
   const toast = hit.then.handler === 'sequence' ? hit.then.actions.find((a: any) => a.handler === 'toast') : hit.then;

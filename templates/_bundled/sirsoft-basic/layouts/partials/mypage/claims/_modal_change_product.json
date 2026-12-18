@@ -73,7 +73,8 @@
                                         "name": "claimChangeProductMode",
                                         "value": "same",
                                         "checked": "{{_local.changeProductMode !== 'change'}}",
-                                        "className": "text-blue-600"
+                                        "className": "text-blue-600",
+                                        "disabled": "{{_local.changeProductProduct?.is_phone_inquiry === true}}"
                                     }
                                 },
                                 {
@@ -111,7 +112,8 @@
                                         "name": "claimChangeProductMode",
                                         "value": "change",
                                         "checked": "{{_local.changeProductMode === 'change'}}",
-                                        "className": "text-blue-600"
+                                        "className": "text-blue-600",
+                                        "disabled": "{{_local.changeProductProduct?.is_phone_inquiry === true}}"
                                     }
                                 },
                                 {
@@ -123,6 +125,16 @@
                                     "text": "$t:claim.change_product.option_change"
                                 }
                             ]
+                        },
+                        {
+                            "comment": "주문한 뒤 전화 문의로 바뀐 상품은 같은 옵션으로도 교환할 수 없다(서버도 거절한다)",
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{_local.changeProductProduct?.is_phone_inquiry === true}}",
+                            "props": {
+                                "className": "px-2 text-xs text-muted"
+                            },
+                            "text": "$t:shop.phone_inquiry.exchange_blocked"
                         }
                     ]
                 },
@@ -433,7 +445,7 @@
                     "props": {
                         "type": "button",
                         "className": "flex-1 px-4 py-2.5 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium hover:bg-gray-800 dark:hover:bg-gray-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer",
-                        "disabled": "{{_local.changeProductMode === 'change' && (!_local.changeProductMatched || (_local.changeProductMatched?.stock_quantity ?? 0) <= 0)}}"
+                        "disabled": "{{_local.changeProductProduct?.is_phone_inquiry === true || _local.changeProductMode === 'change' && (!_local.changeProductMatched || (_local.changeProductMatched?.stock_quantity ?? 0) <= 0)}}"
                     },
                     "text": "$t:claim.change_product.apply"
                 }

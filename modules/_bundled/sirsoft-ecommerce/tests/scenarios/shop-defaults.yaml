@@ -1,0 +1,58 @@
+feature: 설치·업그레이드가 채우는 상점 기본값
+
+description: |
+  새로 설치한 상점과 1.4.3 으로 올린 상점이 같은 기본값을 갖게 한다.
+
+  - 상품정보제공고시 기본 품목군 35개 — 운영자가 만든 템플릿·고친 템플릿은 건드리지 않고, 겹치는 품목군은 건너뛴다.
+  - 기본 공통정보 1개 — 공통정보가 0건일 때만.
+  - 상품 문의 게시판 — 연결이 비어 있을 때만 게시판 모듈에 요청해 연결한다. 관리자 단추로도 할 수 있다.
+  - 배송 설정에 남은 쓰이지 않는 무료배송 키를 지운다.
+  - 사용 중인 기본 배송정책이 없으면 대시보드와 배송정책 목록이 같은 판정으로 알린다.
+
+axes:
+  step: [install, sample, common_info, upgrade, inquiry_board, shipping_warning]
+
+effects:
+  - install_seeds_35_default_groups
+  - install_seeder_idempotent
+  - install_seeder_skips_when_any_template_exists
+  - install_seeder_keeps_cleared_groups_without_products   # 상품이 없어도 설치를 마친 상점은 지운 품목군을 되살리지 않음
+  - install_seeder_keeps_cleared_inquiry_link
+  - reactivation_keeps_cleared_inquiry_link
+  - install_seeder_does_not_preempt_settings_files
+  - install_merges_language_pack_translation
+  - install_seeder_fills_missing_locale_later
+  - default_common_info_fills_missing_locale_later
+  - operator_rows_untouched_by_install_seeder
+  - sample_seeder_touches_only_test_rows
+  - default_common_info_seeded_only_when_empty
+  - install_seeder_lists_match
+  - upgrade_seeds_35_into_empty_table
+  - upgrade_idempotent
+  - upgrade_keeps_operator_templates
+  - upgrade_skips_same_name_and_legacy_samples
+  - upgrade_skips_all_19_legacy_samples
+  - upgrade_adds_35_next_to_operator_templates
+  - upgrade_seeds_common_info_only_when_empty
+  - upgrade_removes_unused_free_shipping_keys_only
+  - upgrade_leaves_broken_settings_files_untouched   # 깨진 설정 파일은 덮어쓰지 않고 건너뜀
+  - checkout_response_has_no_free_shipping_block
+  - upgrade_links_inquiry_board_only_when_empty
+  - inquiry_board_linked_when_empty
+  - settings_written_by_install_seeder_inherit_ownership
+  - inquiry_board_link_not_overwritten
+  - inquiry_board_linked_on_module_activation
+  - ensure_board_button_requires_settings_permission
+  - ensure_board_button_reports_failure
+  - no_default_shipping_policy_warned
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/NoticeTemplate/DefaultNoticeTemplateSeederTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Seeders/DefaultCommonInfoSeederTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Upgrade/Upgrade143DataTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Inquiry/InquiryBoardProvisionerTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Dashboard/ShippingPolicyWarningTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/ShippingCountryNotificationAndFreeShippingTest.php
+
+notes: |
+  E2E: 설치·업그레이드는 화면이 없어 PHPUnit 이 잰다. 경고 띠와 「문의 게시판 만들기」 단추는 레이아웃 렌더링 테스트(Vitest)와 브라우저 실측이 잰다.

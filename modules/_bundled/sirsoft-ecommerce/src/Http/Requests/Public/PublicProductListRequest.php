@@ -35,7 +35,7 @@ class PublicProductListRequest extends FormRequest
             'brand_id' => ['nullable', 'integer'],
             'search' => ['nullable', 'string', 'max:200'],
             // default(기본순): 분류에 수동 순서가 있으면 그 순서 먼저, 없으면 latest 와 같다
-            'sort' => ['nullable', 'string', 'in:default,latest,sales,reviews,price_asc,price_desc'],
+            'sort' => ['nullable', 'string', 'in:default,latest,sales,reviews,price_asc,price_desc,views'],
             'min_price' => ['nullable', 'integer', 'min:0'],
             'max_price' => ['nullable', 'integer', 'min:0'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],

@@ -100,6 +100,28 @@
                                     ]
                                 }
                             ]
+                        },
+                        {
+                            "comment": "기본설명 — 운영자가 상품에 적은 한 줄 소개. 없으면 그리지 않는다",
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{!!product.data?.short_description_localized}}",
+                            "props": {
+                                "data-testid": "product-short-description",
+                                "className": "mt-1 text-sm text-gray-600 dark:text-gray-400 wrap-anywhere"
+                            },
+                            "text": "{{product.data?.short_description_localized}}"
+                        },
+                        {
+                            "comment": "조회수 — 상점이 「고객 화면에 조회수 보이기」를 켰을 때만 서버가 숫자를 싣는다(끄면 null 이라 그리지 않는다)",
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{product.data?.view_count !== null && product.data?.view_count !== undefined}}",
+                            "props": {
+                                "data-testid": "product-view-count",
+                                "className": "mt-1 text-xs text-muted"
+                            },
+                            "text": "{{$t('shop.product.view_count', { count: Number(product.data?.view_count ?? 0).toLocaleString() })}}"
                         }
                     ]
                 },

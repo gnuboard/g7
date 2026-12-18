@@ -27,7 +27,8 @@
     "latest": "최신순",
     "popular": "인기순",
     "price_asc": "낮은 가격순",
-    "price_desc": "높은 가격순"
+    "price_desc": "높은 가격순",
+    "views": "조회 많은순"
   },
   "empty": {
     "all": "검색 결과가 없습니다.",

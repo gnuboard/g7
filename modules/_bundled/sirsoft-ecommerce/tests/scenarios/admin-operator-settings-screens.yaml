@@ -1,0 +1,42 @@
+feature: 쇼핑몰 운영 설정 화면의 소항목
+
+description: |
+  비회원 주문·희망배송일·후기 승인·적립 제외 결제수단의 설정 칸과, 그 설정을 쓰는 관리자 화면(상품 폼·분류·주문·후기·대시보드)의 칸과 요청 본문이다.
+  값의 저장과 검증은 PHPUnit 이 잰다.
+
+axes:
+  screen: [settings, product_form, category, order, review, dashboard, option_stock, review_write]
+
+effects:
+  - guest_checkout_switch_locked_while_cart_off
+  - no_earn_choices_follow_payment_catalog
+  - no_earn_element_errors_shown_under_field   # 원소별 422(…methods.N) 문구도 칸 아래에
+  - consent_locale_errors_shown_under_field   # 동의 문구 칸이 언어별 오류 키도 읽음
+  - desired_delivery_days_and_review_approval_saved
+  - default_shipping_warning_follows_server_flag
+  - product_form_has_operator_fields
+  - product_form_operator_fields_initialized_and_sent
+  - product_form_shows_primary_category_seller_address
+  - category_panel_has_seller_and_stock
+  - order_detail_saves_desired_date
+  - order_list_has_desired_date_column
+  - order_list_desired_date_column_follows_order_field   # 주문서 항목을 켠 상점만 동적 열로 오르고 끄면 표에서 걸러짐
+  - review_pending_row_offers_approve_and_reject
+  - review_reject_sends_reason_only_when_rejected
+  - review_filters_and_batch_include_new_statuses
+  - dashboard_links_to_pending_reviews
+  - view_count_switch_and_admin_list_column   # 고객 조회수 스위치(기본 꺼짐) · 관리자 목록 조회수 열·조회순
+  - product_form_maker_origin_model_fields   # 상품 폼 제조사·원산지·모델명 칸
+  - category_panel_draws_extra_fields_from_shop_set   # 분류 폼·보기 패널의 추가 항목
+  - category_field_admin_uses_shop_category_set   # 상품 진열 탭 분류 추가 항목 관리 표
+  - category_panel_manager_picker_locked_without_full_scope   # 분류 담당 회원 칸 잠금·보기
+  - new_option_stock_follows_primary_category
+  - edit_mode_option_stock_stays_zero
+  - review_write_tells_waiting_for_approval
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminOperatorSettingsScreens.test.ts
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/handlers/operatorSettingsHandlers.test.ts
+
+notes: |
+  E2E: 후기 승인 흐름은 tests/Playwright/specs/admin/review-approval.spec.ts 가 잰다.

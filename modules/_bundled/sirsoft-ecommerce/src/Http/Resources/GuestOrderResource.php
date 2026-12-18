@@ -145,6 +145,9 @@ class GuestOrderResource extends BaseApiResource
             'recipient_detail_address' => $this->shippingAddress?->address_detail,
             'delivery_memo' => $this->shippingAddress?->delivery_memo,
             'delivery_memo_label' => $this->shippingAddress?->delivery_memo_label,
+            // 희망배송일 — 시각이 없는 달력 날짜. 라벨은 요일을 붙인 보기용 글자
+            'desired_delivery_date' => $this->desired_delivery_date,
+            'desired_delivery_date_label' => $this->desiredDeliveryDateLabel(),
 
             // 주문서 추가 항목 값 (운영자가 추가한 항목, 다른 확장이 기여한 항목). 값이 있는 것만 `{key, label, section, display_value}`
             'extra_fields' => app(OrderContactFields::class)->valuesFor($this->resource),

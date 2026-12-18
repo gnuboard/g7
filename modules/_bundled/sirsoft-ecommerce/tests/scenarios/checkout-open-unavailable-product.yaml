@@ -1,0 +1,20 @@
+feature: 열어 둔 주문서의 판매 중지 상품
+
+description: |
+  주문서 화면은 연 순간의 상품으로 그려진다. 그 뒤 운영자가 상품을 판매중지·품절·출시예정·숨김으로 바꾸거나
+  옵션 판매를 멈추면, 주문 생성 직전 다시 확인해 판매 상태 사유(status)로 거절한다. 다시 판매하면 같은 주문서로 주문된다.
+  주문서 조회(GET)와 다시 계산(PUT) 응답은 같은 구매 불가 목록을 싣는다.
+
+axes:
+  case: [block]
+
+effects:
+  - open_checkout_rejects_product_no_longer_on_sale
+  - open_checkout_orders_again_after_resale
+  - checkout_update_carries_unavailable_items
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Checkout/OpenCheckoutUnavailableProductTest.php
+
+notes: |
+  전화 문의로 바뀐 상품은 PhoneInquiryProductTest, 구매 대상 제한은 GuestPurchaseGuardTest 가 잰다.

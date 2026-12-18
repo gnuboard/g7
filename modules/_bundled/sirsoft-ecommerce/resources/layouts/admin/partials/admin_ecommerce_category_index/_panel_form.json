@@ -348,7 +348,7 @@
                                                 "type": "text",
                                                 "name": "slug",
                                                 "placeholder": "$t:sirsoft-ecommerce.admin.category.form.slug_placeholder",
-                                                "readonly": "{{_global.panelMode === 'edit'}}",
+                                                "readOnly": "{{_global.panelMode === 'edit'}}",
                                                 "disabled": "{{_global.panelMode === 'edit' && categories?.data?.abilities?.can_update !== true}}",
                                                 "className": "{{_global.panelMode === 'edit' ? 'ecommerce-input-readonly ecommerce:font-mono' : 'ecommerce:font-mono'}}"
                                             }
@@ -749,6 +749,325 @@
                                             "text": "$t:sirsoft-ecommerce.admin.category.form.parent_category_hint"
                                         }
                                     ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700"
+                    }
+                },
+                {
+                    "comment": "이 분류를 대표 분류로 하는 상품에 쓰이는 값. 상품 자신의 판매자 이메일이 있으면 그쪽이 먼저다. 기본 재고는 새 상품을 등록할 때 옵션을 만드는 순간에만 쓴다",
+                    "id": "form_sales_section",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:space-y-4 ecommerce:pt-6"
+                    },
+                    "children": [
+                        {
+                            "id": "form_sales_title",
+                            "type": "basic",
+                            "name": "H4",
+                            "props": {
+                                "className": "ecommerce-text-table-header"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.category.info.sales"
+                        },
+                        {
+                            "id": "form_seller_email_field",
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "id": "form_seller_email_label",
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.category.form.seller_email"
+                                },
+                                {
+                                    "id": "form_seller_email_input",
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "props": {
+                                        "type": "email",
+                                        "name": "seller_email",
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.category.form.seller_email",
+                                        "maxLength": 255,
+                                        "placeholder": "seller@example.com",
+                                        "disabled": "{{_global.panelMode === 'edit' && categories?.data?.abilities?.can_update !== true}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "ecommerce-form-hint ecommerce:mt-1"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.category.form.seller_email_hint"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{_local.errors?.seller_email}}",
+                                    "props": {
+                                        "className": "ecommerce-form-error"
+                                    },
+                                    "text": "{{_local.errors?.seller_email?.[0] ?? ''}}"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "form_default_stock_field",
+                            "type": "basic",
+                            "name": "Div",
+                            "children": [
+                                {
+                                    "id": "form_default_stock_label",
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.category.form.default_stock_quantity"
+                                },
+                                {
+                                    "id": "form_default_stock_input",
+                                    "type": "basic",
+                                    "name": "Input",
+                                    "props": {
+                                        "type": "number",
+                                        "name": "default_stock_quantity",
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.category.form.default_stock_quantity",
+                                        "min": 0,
+                                        "step": "1",
+                                        "className": "ecommerce:w-32",
+                                        "disabled": "{{_global.panelMode === 'edit' && categories?.data?.abilities?.can_update !== true}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "ecommerce-form-hint ecommerce:mt-1"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.category.form.default_stock_quantity_hint"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{_local.errors?.default_stock_quantity}}",
+                                    "props": {
+                                        "className": "ecommerce-form-error"
+                                    },
+                                    "text": "{{_local.errors?.default_stock_quantity?.[0] ?? ''}}"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "comment": "담당 회원(여러 명) — 상품·주문 권한을 「본인만」 범위로 받은 담당 회원은 이 분류와 하위 분류의 상품, 그 상품이 든 주문까지 보고 고친다.\n           데이터 범위를 넓히는 지정이라 상품 수정 권한을 「전체」 범위로 가진 관리자만 바꾼다(`can_assign_managers`, 아니면 잠그고 이유를 보인다).\n           후보 찾기는 게시판 관리자 칸과 같다 — 300ms 쉬었다 회원 목록 API 를 부르고, 검색어 없는 조회는 보내지 않는다",
+                    "id": "form_managers_section",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:space-y-2 ecommerce:pt-6 ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700"
+                    },
+                    "children": [
+                        {
+                            "id": "form_managers_title",
+                            "type": "basic",
+                            "name": "H4",
+                            "props": {
+                                "className": "ecommerce-text-table-header"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.category.form.managers"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "ecommerce-form-hint"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.category.form.managers_hint"
+                        },
+                        {
+                            "id": "form_managers_locked",
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{categories?.data?.can_assign_managers !== true}}",
+                            "props": {
+                                "className": "ecommerce-form-hint ecommerce-break-words"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.category.form.managers_locked"
+                        },
+                        {
+                            "id": "form_managers_taginput",
+                            "type": "composite",
+                            "name": "TagInput",
+                            "actions": [
+                                {
+                                    "event": "onInputChange",
+                                    "handler": "apiCall",
+                                    "target": "/api/admin/users",
+                                    "if": "{{String($event.target.value ?? '').trim() !== ''}}",
+                                    "auth_required": true,
+                                    "params": {
+                                        "method": "GET",
+                                        "body": {
+                                            "filters[0][field]": "all",
+                                            "filters[0][value]": "{{$event.target.value}}",
+                                            "filters[0][operator]": "like",
+                                            "per_page": 20
+                                        }
+                                    },
+                                    "debounce": 300,
+                                    "onSuccess": {
+                                        "handler": "setState",
+                                        "params": {
+                                            "managerSearchResults": "{{result.data?.data ?? []}}",
+                                            "managerSearchTerm": "{{String($event.target.value ?? '')}}"
+                                        }
+                                    },
+                                    "onError": {
+                                        "handler": "setState",
+                                        "params": {
+                                            "managerSearchResults": [],
+                                            "managerSearchTerm": "{{String($event.target.value ?? '')}}"
+                                        }
+                                    }
+                                },
+                                {
+                                    "comment": "확정 — UUID 목록과 사람 정보 목록을 함께 갱신해야 다음 검색 뒤에도 고른 사람의 이름표가 남는다",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "managerSearchResults": [],
+                                        "managerSearchTerm": "",
+                                        "form": {
+                                            "manager_uuids": "{{$event.target.value ?? []}}",
+                                            "managers": "{{[...(_local.form?.managers ?? []), ...(_local.managerSearchResults ?? [])].filter(u => ($event.target.value ?? []).includes(u.uuid)).filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i)}}"
+                                        }
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "aria-label": "$t:sirsoft-ecommerce.admin.category.form.managers",
+                                "searchResultsFor": "{{_local.managerSearchTerm ?? ''}}",
+                                "value": "{{_local.form?.manager_uuids ?? []}}",
+                                "options": "{{[...(_local.form?.managers ?? []), ...(_local.managerSearchResults ?? [])].filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i).map(u => ({ value: u.uuid, label: (u.email ? u.name + ' (' + u.email + ')' : u.name) }))}}",
+                                "placeholder": "$t:sirsoft-ecommerce.admin.category.form.managers_placeholder",
+                                "noOptionsMessage": "$t:sirsoft-ecommerce.admin.category.form.managers_no_results",
+                                "className": "ecommerce:w-full",
+                                "defaultVariant": "blue",
+                                "isSearchable": true,
+                                "disabled": "{{categories?.data?.can_assign_managers !== true || !!_local.isSaving}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.manager_uuids}}",
+                            "props": {
+                                "className": "ecommerce-form-error"
+                            },
+                            "text": "{{_local.errors?.manager_uuids?.[0] ?? ''}}"
+                        }
+                    ]
+                },
+                {
+                    "comment": "분류 추가 항목 — 상점 전체에 한 벌(환경설정 > 상품 진열 탭에서 만든다). 항목이 없으면 구획째 그리지 않는다.\n           입력칸은 회원 항목과 같은 항목 1개짜리 입력 컴포넌트이고, 값은 폼 자동 바인딩으로 `form.extra_fields.{키}` 에 담긴다(항목 계약의 name 이 그 경로다)",
+                    "id": "form_extra_fields_section",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{(categories?.data?.extra_field_form?.fields ?? []).length > 0}}",
+                    "props": {
+                        "className": "ecommerce:space-y-4 ecommerce:pt-6 ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700"
+                    },
+                    "children": [
+                        {
+                            "id": "form_extra_fields_title",
+                            "type": "basic",
+                            "name": "H4",
+                            "props": {
+                                "className": "ecommerce-text-table-header"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.category.info.extra_fields"
+                        },
+                        {
+                            "id": "form_extra_field_{{field.key}}",
+                            "type": "basic",
+                            "name": "Div",
+                            "iteration": {
+                                "source": "{{categories?.data?.extra_field_form?.fields ?? []}}",
+                                "item_var": "field"
+                            },
+                            "props": {
+                                "className": "ecommerce:min-w-0"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "ecommerce-form-label"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "{{field.label}}"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{field.required}}",
+                                            "props": {
+                                                "className": "ecommerce-text-required ecommerce:ml-1"
+                                            },
+                                            "text": "*"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "composite",
+                                    "name": "MemberFieldInput",
+                                    "props": {
+                                        "field": "{{field}}",
+                                        "name": "{{field.name}}",
+                                        "disabled": "{{(_global.panelMode === 'edit' && categories?.data?.abilities?.can_update !== true) || !!_local.isSaving}}",
+                                        "error": "{{Object.entries((_local.errors && typeof _local.errors === 'object') ? _local.errors : {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? ''}}",
+                                        "errorId": "category_extra_field_error_{{field.key}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{field.help}}",
+                                    "props": {
+                                        "className": "ecommerce-form-hint ecommerce:mt-1 ecommerce-break-words"
+                                    },
+                                    "text": "{{field.help}}"
+                                },
+                                {
+                                    "id": "category_extra_field_error_{{field.key}}",
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{(Object.entries((_local.errors && typeof _local.errors === 'object') ? _local.errors : {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? '') !== ''}}",
+                                    "props": {
+                                        "className": "ecommerce-form-error"
+                                    },
+                                    "text": "{{Object.entries((_local.errors && typeof _local.errors === 'object') ? _local.errors : {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? ''}}"
                                 }
                             ]
                         }

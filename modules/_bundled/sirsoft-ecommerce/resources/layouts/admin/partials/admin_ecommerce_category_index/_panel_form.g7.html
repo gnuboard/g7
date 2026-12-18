@@ -74,7 +74,7 @@
               <span>$t:sirsoft-ecommerce.admin.category.form.slug</span>
               <span class="ecommerce-text-required">*</span>
             </label>
-            <input data-ref="form_slug_input" type="text" name="slug" placeholder="$t:sirsoft-ecommerce.admin.category.form.slug_placeholder" readonly="{{_global.panelMode === 'edit'}}" disabled="{{_global.panelMode === 'edit' &amp;&amp; categories?.data?.abilities?.can_update !== true}}" class="{{_global.panelMode === 'edit' ? 'ecommerce-input-readonly ecommerce:font-mono' : 'ecommerce:font-mono'}}"/>
+            <input data-ref="form_slug_input" type="text" name="slug" placeholder="$t:sirsoft-ecommerce.admin.category.form.slug_placeholder" readOnly="{{_global.panelMode === 'edit'}}" disabled="{{_global.panelMode === 'edit' &amp;&amp; categories?.data?.abilities?.can_update !== true}}" class="{{_global.panelMode === 'edit' ? 'ecommerce-input-readonly ecommerce:font-mono' : 'ecommerce:font-mono'}}"/>
             <span data-if="{{_local.errors?.slug}}" class="ecommerce-form-error-xs">{{_local.errors?.slug?.[0] ?? ''}}</span>
             <span data-ref="form_slug_hint" data-if="{{!_local.errors?.slug}}" class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.category.form.slug_hint</span>
           </div>
@@ -202,6 +202,68 @@
             <span data-if="{{_local.errors?.parent_id}}" class="ecommerce-form-error-xs">{{_local.errors?.parent_id?.[0] ?? ''}}</span>
             <span data-if="{{!_local.errors?.parent_id}}" class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.category.form.parent_category_hint</span>
           </div>
+        </div>
+      </div>
+      <div class="ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700"/>
+      <!-- 이 분류를 대표 분류로 하는 상품에 쓰이는 값. 상품 자신의 판매자 이메일이 있으면 그쪽이 먼저다. 기본 재고는 새 상품을 등록할 때 옵션을 만드는 순간에만 쓴다 -->
+      <div data-ref="form_sales_section" class="ecommerce:space-y-4 ecommerce:pt-6">
+        <h4 data-ref="form_sales_title" class="ecommerce-text-table-header">$t:sirsoft-ecommerce.admin.category.info.sales</h4>
+        <div data-ref="form_seller_email_field">
+          <label data-ref="form_seller_email_label" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.category.form.seller_email</label>
+          <input data-ref="form_seller_email_input" type="email" name="seller_email" aria-label="$t:sirsoft-ecommerce.admin.category.form.seller_email" :maxLength="255" placeholder="seller@example.com" disabled="{{_global.panelMode === 'edit' &amp;&amp; categories?.data?.abilities?.can_update !== true}}"/>
+          <p class="ecommerce-form-hint ecommerce:mt-1">$t:sirsoft-ecommerce.admin.category.form.seller_email_hint</p>
+          <span data-if="{{_local.errors?.seller_email}}" class="ecommerce-form-error">{{_local.errors?.seller_email?.[0] ?? ''}}</span>
+        </div>
+        <div data-ref="form_default_stock_field">
+          <label data-ref="form_default_stock_label" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.category.form.default_stock_quantity</label>
+          <input data-ref="form_default_stock_input" type="number" name="default_stock_quantity" aria-label="$t:sirsoft-ecommerce.admin.category.form.default_stock_quantity" :min="0" step="1" class="ecommerce:w-32" disabled="{{_global.panelMode === 'edit' &amp;&amp; categories?.data?.abilities?.can_update !== true}}"/>
+          <p class="ecommerce-form-hint ecommerce:mt-1">$t:sirsoft-ecommerce.admin.category.form.default_stock_quantity_hint</p>
+          <span data-if="{{_local.errors?.default_stock_quantity}}" class="ecommerce-form-error">{{_local.errors?.default_stock_quantity?.[0] ?? ''}}</span>
+        </div>
+      </div>
+      <!-- 담당 회원(여러 명) — 상품·주문 권한을 「본인만」 범위로 받은 담당 회원은 이 분류와 하위 분류의 상품, 그 상품이 든 주문까지 보고 고친다.
+           데이터 범위를 넓히는 지정이라 상품 수정 권한을 「전체」 범위로 가진 관리자만 바꾼다(`can_assign_managers`, 아니면 잠그고 이유를 보인다).
+           후보 찾기는 게시판 관리자 칸과 같다 — 300ms 쉬었다 회원 목록 API 를 부르고, 검색어 없는 조회는 보내지 않는다 -->
+      <div data-ref="form_managers_section" class="ecommerce:space-y-2 ecommerce:pt-6 ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700">
+        <h4 data-ref="form_managers_title" class="ecommerce-text-table-header">$t:sirsoft-ecommerce.admin.category.form.managers</h4>
+        <p class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.category.form.managers_hint</p>
+        <p data-ref="form_managers_locked" data-if="{{categories?.data?.can_assign_managers !== true}}" class="ecommerce-form-hint ecommerce-break-words">$t:sirsoft-ecommerce.admin.category.form.managers_locked</p>
+        <tag-input data-type="composite" data-ref="form_managers_taginput" aria-label="$t:sirsoft-ecommerce.admin.category.form.managers" searchResultsFor="{{_local.managerSearchTerm ?? ''}}" value="{{_local.form?.manager_uuids ?? []}}" options="{{[...(_local.form?.managers ?? []), ...(_local.managerSearchResults ?? [])].filter((u, i, a) =&gt; a.findIndex(x =&gt; x.uuid === u.uuid) === i).map(u =&gt; ({ value: u.uuid, label: (u.email ? u.name + ' (' + u.email + ')' : u.name) }))}}" placeholder="$t:sirsoft-ecommerce.admin.category.form.managers_placeholder" noOptionsMessage="$t:sirsoft-ecommerce.admin.category.form.managers_no_results" class="ecommerce:w-full" defaultVariant="blue" :isSearchable="true" disabled="{{categories?.data?.can_assign_managers !== true || !!_local.isSaving}}">
+          <on event="onInputChange">
+            <api-call :debounce="300" :auth_required="true" if="{{String($event.target.value ?? '').trim() !== ''}}" target="/api/admin/users" method="GET">
+              <success>
+                <set-state managerSearchResults="{{result.data?.data ?? []}}" managerSearchTerm="{{String($event.target.value ?? '')}}"/>
+              </success>
+              <fail>
+                <set-state :managerSearchResults="[]" managerSearchTerm="{{String($event.target.value ?? '')}}"/>
+              </fail>
+              <body filters[0][field]="all" filters[0][value]="{{$event.target.value}}" filters[0][operator]="like" :per_page="20"/>
+            </api-call>
+          </on>
+          <on type="change">
+            <!-- 확정 — UUID 목록과 사람 정보 목록을 함께 갱신해야 다음 검색 뒤에도 고른 사람의 이름표가 남는다 -->
+            <set-state target="local" :managerSearchResults="[]" :managerSearchTerm='""'>
+              <field name="form">
+                <field name="manager_uuids" value="{{$event.target.value ?? []}}"/>
+                <field name="managers" value="{{[...(_local.form?.managers ?? []), ...(_local.managerSearchResults ?? [])].filter(u =&gt; ($event.target.value ?? []).includes(u.uuid)).filter((u, i, a) =&gt; a.findIndex(x =&gt; x.uuid === u.uuid) === i)}}"/>
+              </field>
+            </set-state>
+          </on>
+        </tag-input>
+        <span data-if="{{_local.errors?.manager_uuids}}" class="ecommerce-form-error">{{_local.errors?.manager_uuids?.[0] ?? ''}}</span>
+      </div>
+      <!-- 분류 추가 항목 — 상점 전체에 한 벌(환경설정 > 상품 진열 탭에서 만든다). 항목이 없으면 구획째 그리지 않는다.
+           입력칸은 회원 항목과 같은 항목 1개짜리 입력 컴포넌트이고, 값은 폼 자동 바인딩으로 `form.extra_fields.{키}` 에 담긴다(항목 계약의 name 이 그 경로다) -->
+      <div data-ref="form_extra_fields_section" data-if="{{(categories?.data?.extra_field_form?.fields ?? []).length &gt; 0}}" class="ecommerce:space-y-4 ecommerce:pt-6 ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700">
+        <h4 data-ref="form_extra_fields_title" class="ecommerce-text-table-header">$t:sirsoft-ecommerce.admin.category.info.extra_fields</h4>
+        <div data-ref="form_extra_field_{{field.key}}" data-each="field in {{categories?.data?.extra_field_form?.fields ?? []}}" class="ecommerce:min-w-0">
+          <label class="ecommerce-form-label">
+            <span>{{field.label}}</span>
+            <span data-if="{{field.required}}" class="ecommerce-text-required ecommerce:ml-1">*</span>
+          </label>
+          <member-field-input data-type="composite" field="{{field}}" name="{{field.name}}" disabled="{{(_global.panelMode === 'edit' &amp;&amp; categories?.data?.abilities?.can_update !== true) || !!_local.isSaving}}" error="{{Object.entries((_local.errors &amp;&amp; typeof _local.errors === 'object') ? _local.errors : {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? ''}}" errorId="category_extra_field_error_{{field.key}}"/>
+          <p data-if="{{field.help}}" class="ecommerce-form-hint ecommerce:mt-1 ecommerce-break-words">{{field.help}}</p>
+          <span data-if="{{(Object.entries((_local.errors &amp;&amp; typeof _local.errors === 'object') ? _local.errors : {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? '') !== ''}}" data-ref="category_extra_field_error_{{field.key}}" class="ecommerce-form-error">{{Object.entries((_local.errors &amp;&amp; typeof _local.errors === 'object') ? _local.errors : {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? ''}}</span>
         </div>
       </div>
       <div class="ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700"/>

@@ -1,12 +1,12 @@
 {
-    "comment": "상품 상세의 구매 카드 — 옵션을 고르면 **바로 담기지 않고** 「선택한 상품」 목록(`_local.selectedOptionItems`)에\n     한 줄로 쌓인다. 그래서 색·사이즈를 바꿔 가며 여러 줄을 담은 뒤 한 번에 장바구니로 보내거나 바로 살 수 있다.\n     금액 계산은 전부 `sirsoft-basic.*` 전용 핸들러가 맡는다 — 옵션 추가금·수량·통화가 얽혀 있어 표현식으로\n     풀면 같은 계산이 여러 자리에 흩어지기 때문이다.\n     옵션 선택 영역은 조각 `_purchase_options` 로, 담기·바로구매 동작은 상세 화면의 이름 붙은 액션\n     (`purchaseAddToCart`·`purchaseBuyNow`)으로 떼어 좁은 화면의 하단 구매바·바텀시트와 같이 쓴다.",
+    "comment": "상품 상세의 구매 카드 — 옵션을 고르면 **바로 담기지 않고** 「선택한 상품」 목록(`_local.selectedOptionItems`)에\n     한 줄로 쌓인다. 그래서 색·사이즈를 바꿔 가며 여러 줄을 담은 뒤 한 번에 장바구니로 보내거나 바로 살 수 있다.\n     금액 계산은 전부 `sirsoft-basic.*` 전용 핸들러가 맡는다 — 옵션 추가금·수량·통화가 얽혀 있어 표현식으로\n     풀면 같은 계산이 여러 자리에 흩어지기 때문이다.\n     옵션 선택 영역은 조각 `_purchase_options` 로, 담기·바로구매 동작은 상세 화면의 이름 붙은 액션\n     (`purchaseAddToCart`·`purchaseBuyNow`)으로 떼어 좁은 화면의 하단 구매바·바텀시트와 같이 쓴다.\n     판매 중이고 전화 문의가 아닌 상품만 그린다 — 전화 문의 상품은 상세 화면이 이 자리에 안내 상자를 둔다.",
     "meta": {
         "is_partial": true,
         "description": "옵션 선택, 선택상품 목록, 구매 버튼 카드"
     },
     "type": "basic",
     "name": "Div",
-    "if": "{{product.data?.sales_status === 'on_sale'}}",
+    "if": "{{product.data?.sales_status === 'on_sale' && !_computed.isPhoneInquiry}}",
     "props": {
         "className": "card-plain p-5"
     },
@@ -153,7 +153,7 @@
                         {
                             "type": "basic",
                             "name": "P",
-                            "if": "{{product.data?.abilities?.can_order === false}}",
+                            "if": "{{product.data?.abilities?.can_order === false && !_computed.guestCheckoutBlocked}}",
                             "props": {
                                 "className": "text-xs text-amber-700 dark:text-amber-400 mb-2"
                             },
@@ -173,7 +173,7 @@
                                 "type": "button",
                                 "data-testid": "buy-now",
                                 "className": "w-full py-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
-                                "disabled": "{{(_local.isOrdering || (Array.isArray(product.data?.options) && product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || ((product.data?.has_options && (product.data?.options?.length ?? 0) > 1) && ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) < (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 && (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))) || product.data?.abilities?.can_order !== true}}"
+                                "disabled": "{{(_local.isOrdering || (Array.isArray(product.data?.options) && product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || ((product.data?.has_options && (product.data?.options?.length ?? 0) > 1) && ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) < (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 && (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))) || (product.data?.abilities?.can_order !== true && !_computed.guestCheckoutBlocked)}}"
                             },
                             "children": [
                                 {

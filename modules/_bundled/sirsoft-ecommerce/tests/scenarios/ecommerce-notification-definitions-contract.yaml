@@ -19,6 +19,10 @@ effects:
   - module_getter_returns_every_declared_definition
   - every_definition_declares_mail_and_database_channels
   - every_definition_has_mail_and_database_templates
+  - seller_definition_hook_matches_notifier   # module.php 의 글자 훅 이름 = 알림 서비스 상수
+  - relation_label_fits_every_definition   # 「작성자」 관계 이름이 문의·후기 알림 모두에 맞음
+  - seller_definition_declares_mail_only   # 판매자 알림은 메일 전용 — 문자·알림톡 템플릿이 붙지 않음
+  - new_definitions_have_channels_variables_recipients
   - database_templates_carry_ko_and_en_subject_and_body
   - sync_creates_active_database_templates_in_db
 

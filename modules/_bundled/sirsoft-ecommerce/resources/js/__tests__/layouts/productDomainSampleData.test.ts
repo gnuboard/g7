@@ -18,6 +18,8 @@
  *  - activity_logs     : ActivityLogResource (changes 있음/없음 분기)
  *  - reviews           : admin 리뷰 그리드 (data.data + meta)
  *  - coupons           : admin 쿠폰 그리드 (data.data + pagination)
+ *
+ * @scenario-manifest tests/scenarios/product-editor-sample-data.yaml
  */
 import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
@@ -65,6 +67,10 @@ describe('상품 도메인 편집기 샘플 — sirsoft-ecommerce admin', () => 
       'reviews',
       'coupons',
     ]) {
+      /**
+       * @scenario sample=admin_source
+       * @effects admin_samples_match_resource_shape
+       */
       it(`${id} 하위에 "샘플" 스텁 leaf 가 없다`, () => {
         expect(byId[id]).toBeTruthy();
         expect(hasStub(byId[id])).toBe(false);
@@ -74,6 +80,10 @@ describe('상품 도메인 편집기 샘플 — sirsoft-ecommerce admin', () => 
 
   describe('product — edit-seed 표시 경로', () => {
     const d = byId.product.data;
+    /**
+     * @scenario sample=admin_source
+     * @effects admin_samples_match_resource_shape
+     */
     it('product_code/sales_product_code/abilities/이미지(3+)/일시를 채운다', () => {
       expect(d.product_code).toBeTruthy();
       expect(d.sales_product_code).toBeTruthy();
@@ -87,6 +97,10 @@ describe('상품 도메인 편집기 샘플 — sirsoft-ecommerce admin', () => 
 
   describe('products — admin 상품 목록 그리드', () => {
     const data = byId.products.data;
+    /**
+     * @scenario sample=admin_source
+     * @effects admin_samples_match_resource_shape
+     */
     it('3건 이상 + pagination + abilities + 분기(할인/정가, 노출/미노출, 판매중/품절)', () => {
       expect(data.data.length).toBeGreaterThanOrEqual(3);
       expect(data.pagination?.last_page).toBeGreaterThan(1);
@@ -106,6 +120,10 @@ describe('상품 도메인 편집기 샘플 — sirsoft-ecommerce admin', () => 
 
   describe('copy_source — 복사 원본 미리보기', () => {
     const d = byId.copy_source.data;
+    /**
+     * @scenario sample=admin_source
+     * @effects admin_samples_match_resource_shape
+     */
     it('name.ko / product_code / selling_price / thumbnail_url / images 채움', () => {
       expect(d.name?.ko).toBeTruthy();
       expect(d.product_code).toBeTruthy();
@@ -117,6 +135,10 @@ describe('상품 도메인 편집기 샘플 — sirsoft-ecommerce admin', () => 
 
   describe('categories — admin 트리', () => {
     const data = byId.categories.data;
+    /**
+     * @scenario sample=admin_source
+     * @effects admin_samples_match_resource_shape
+     */
     it('3+ 루트 + 다단계 children + name 다국어/localized_name', () => {
       expect(data.data.length).toBeGreaterThanOrEqual(3);
       const root = data.data.find((c: any) => (c.children ?? []).length > 0);
@@ -133,6 +155,10 @@ describe('상품 도메인 편집기 샘플 — sirsoft-ecommerce admin', () => 
 
   describe('brands — name 다국어 + description', () => {
     const data = byId.brands.data;
+    /**
+     * @scenario sample=admin_source
+     * @effects admin_samples_match_resource_shape
+     */
     it('3건 + 분기(활성/비활성, description 유무) + name 다국어', () => {
       expect(data.data.length).toBeGreaterThanOrEqual(3);
       expect(data.data.some((b: any) => b.is_active)).toBe(true);
@@ -148,6 +174,10 @@ describe('상품 도메인 편집기 샘플 — sirsoft-ecommerce admin', () => 
 
   describe('product_labels — name 다국어 + color', () => {
     const data = byId.product_labels.data;
+    /**
+     * @scenario sample=admin_source
+     * @effects admin_samples_match_resource_shape
+     */
     it('3건 + 분기(활성/비활성) + color', () => {
       expect(data.data.length).toBeGreaterThanOrEqual(3);
       expect(data.data.some((l: any) => l.is_active)).toBe(true);
@@ -160,6 +190,10 @@ describe('상품 도메인 편집기 샘플 — sirsoft-ecommerce admin', () => 
   });
 
   describe('notice_templates / common_infos — 선택지 복수 + 분기', () => {
+    /**
+     * @scenario sample=admin_source
+     * @effects admin_samples_match_resource_shape
+     */
     it('notice_templates 3건 + 활성/비활성 분기', () => {
       const data = byId.notice_templates.data;
       expect(data.data.length).toBeGreaterThanOrEqual(3);
@@ -167,6 +201,10 @@ describe('상품 도메인 편집기 샘플 — sirsoft-ecommerce admin', () => 
       expect(data.data.some((t: any) => !t.is_active)).toBe(true);
       for (const t of data.data) expect(t.localized_name).toBeTruthy();
     });
+    /**
+     * @scenario sample=admin_source
+     * @effects admin_samples_match_resource_shape
+     */
     it('common_infos 3건 + is_default 분기 + content_mode(html/text) 분기', () => {
       const data = byId.common_infos.data;
       expect(data.data.length).toBeGreaterThanOrEqual(3);
@@ -182,6 +220,10 @@ describe('상품 도메인 편집기 샘플 — sirsoft-ecommerce admin', () => 
 
   describe('shipping_policies — is_default 분기 + country_settings', () => {
     const data = byId.shipping_policies.data;
+    /**
+     * @scenario sample=admin_source
+     * @effects admin_samples_match_resource_shape
+     */
     it('3건 + is_default 단일 + fee_summary + country_settings 채움', () => {
       expect(data.data.length).toBeGreaterThanOrEqual(3);
       expect(data.data.filter((p: any) => p.is_default).length).toBe(1);
@@ -202,6 +244,10 @@ describe('상품 도메인 편집기 샘플 — sirsoft-ecommerce admin', () => 
 
   describe('activity_logs — changes 분기', () => {
     const data = byId.activity_logs.data;
+    /**
+     * @scenario sample=admin_source
+     * @effects admin_samples_match_resource_shape
+     */
     it('3건 + meta + changes 있음/없음 공존 + old_label/new_label', () => {
       expect(data.data.length).toBeGreaterThanOrEqual(3);
       expect(data.meta?.total).toBeTypeOf('number');
@@ -223,6 +269,10 @@ describe('상품 도메인 편집기 샘플 — sirsoft-ecommerce admin', () => 
 
   describe('reviews — admin 그리드 (data.data + meta)', () => {
     const data = byId.reviews.data;
+    /**
+     * @scenario sample=admin_source
+     * @effects admin_samples_match_resource_shape
+     */
     it('3건 + meta + 분기(노출/숨김, 답변/미답변, 사진유무)', () => {
       expect(data.data.length).toBeGreaterThanOrEqual(3);
       expect(data.meta?.current_page).toBeTypeOf('number');
@@ -250,10 +300,14 @@ describe('상품 도메인 편집기 샘플 — sirsoft-ecommerce admin', () => 
     const stateOf = (id: string) =>
       group?.items.find((i: any) => i.id === id)?.sampleDataOverrides?.byEndpointPattern?.[PRODUCT_EP]?.data;
 
-    it('상태 그룹과 재고 5종 + 탭 게이트 2종(reviews/qna)이 존재한다', () => {
+    /**
+     * @scenario sample=state_override
+     * @effects state_override_keeps_base_shape
+     */
+    it('상태 그룹과 재고 5종 + 탭 게이트 2종(reviews/qna) + 전화 문의가 존재한다', () => {
       expect(group).toBeTruthy();
       const ids = group.items.map((i: any) => i.id);
-      // 재고 상태 5종 (Stage A) + 단계 E 탭 게이트 상태 2종(reviews_tab/qna_tab)
+      // 재고 상태 5종 (Stage A) + 단계 E 탭 게이트 상태 2종(reviews_tab/qna_tab) + 전화 문의 상품
       expect(ids).toEqual([
         'in_stock',
         'out_of_stock',
@@ -262,7 +316,20 @@ describe('상품 도메인 편집기 샘플 — sirsoft-ecommerce admin', () => 
         'coming_soon',
         'reviews_tab',
         'qna_tab',
+        'phone_inquiry',
       ]);
+    });
+
+    /**
+     * @scenario sample=state_override
+     * @effects phone_inquiry_sample_shows_phone_instead_of_price
+     */
+    it('전화 문의 상태는 base 와 같은 모양에 가격 대신 전화번호가 있다', () => {
+      const p = stateOf('phone_inquiry');
+      expect(p.name_localized).toBe('베이직 오버핏 코튼 티셔츠');
+      expect(p.is_phone_inquiry).toBe(true);
+      expect(p.inquiry_phone).toBeTruthy();
+      expect(p.selling_price_formatted).toBeNull();
     });
 
     for (const [id, expectStatus] of [
@@ -271,6 +338,10 @@ describe('상품 도메인 편집기 샘플 — sirsoft-ecommerce admin', () => 
       ['suspended', 'suspended'],
       ['coming_soon', 'coming_soon'],
     ] as const) {
+      /**
+       * @scenario sample=state_override
+       * @effects state_override_keeps_base_shape
+       */
       it(`${id} override 가 충실 product shape + sales_status='${expectStatus}'`, () => {
         const p = stateOf(id);
         expect(p).toBeTruthy();
@@ -291,6 +362,10 @@ describe('상품 도메인 편집기 샘플 — sirsoft-ecommerce admin', () => 
       });
     }
 
+    /**
+     * @scenario sample=state_override
+     * @effects state_override_keeps_base_shape
+     */
     it('품절/일시품절 상태는 재고 0 (분기 반영)', () => {
       expect(stateOf('out_of_stock').stock_quantity).toBe(0);
       expect(stateOf('sold_out').stock_quantity).toBe(0);
@@ -299,6 +374,10 @@ describe('상품 도메인 편집기 샘플 — sirsoft-ecommerce admin', () => 
 
   describe('coupons — admin 그리드 (data.data + pagination)', () => {
     const data = byId.coupons.data;
+    /**
+     * @scenario sample=admin_source
+     * @effects admin_samples_match_resource_shape
+     */
     it('3건 + pagination + abilities + 분기(활성/비활성, 주문/배송 target)', () => {
       expect(data.data.length).toBeGreaterThanOrEqual(3);
       expect(data.pagination?.last_page).toBeGreaterThan(1);

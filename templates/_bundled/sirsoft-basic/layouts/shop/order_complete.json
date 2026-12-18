@@ -1074,6 +1074,34 @@
                                                 ]
                                             },
                                             {
+                                                "comment": "희망배송일 (고른 주문만)",
+                                                "id": "order_complete_desired_delivery_date",
+                                                "type": "basic",
+                                                "name": "P",
+                                                "if": "{{!!orderData?.data?.desired_delivery_date_label}}",
+                                                "props": {
+                                                    "className": "mt-2 flex gap-2 text-sm"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "props": {
+                                                            "className": "shrink-0 text-gray-600 dark:text-gray-400"
+                                                        },
+                                                        "text": "{{$t('shop.checkout.desired_delivery_date')}}:"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "props": {
+                                                            "className": "text-gray-900 dark:text-white"
+                                                        },
+                                                        "text": "{{orderData?.data?.desired_delivery_date_label}}"
+                                                    }
+                                                ]
+                                            },
+                                            {
                                                 "comment": "배송 추가 정보 — 운영자가 주문서에 더한 항목 가운데 배송지 구획에서 받은 값",
                                                 "id": "order_complete_extra_fields_shipping",
                                                 "type": "basic",

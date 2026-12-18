@@ -922,6 +922,11 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function ()
         ->middleware('permission:admin,sirsoft-ecommerce.settings.update')
         ->name('admin.settings.store-banks');
 
+    // POST /api/modules/sirsoft-ecommerce/admin/inquiry/ensure-board - 상품 문의 게시판을 만들어 설정에 연결
+    Route::post('inquiry/ensure-board', [EcommerceSettingsController::class, 'ensureInquiryBoard'])
+        ->middleware('permission:admin,sirsoft-ecommerce.settings.update')
+        ->name('admin.inquiry.ensure-board');
+
     Route::get('settings/seo-cache-info', [EcommerceSettingsController::class, 'seoCacheInfo'])
         ->middleware('permission:admin,sirsoft-ecommerce.settings.read')
         ->name('admin.settings.seo-cache-info');

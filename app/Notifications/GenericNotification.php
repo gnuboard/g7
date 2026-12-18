@@ -385,7 +385,8 @@ class GenericNotification extends BaseNotification
             $data['unsubscribe_url'] = $unsubscribe['page'];
         }
 
-        $rendered = $template->replaceVariables($data, $locale);
+        // 메일 본문은 HTML 이라 값을 이스케이프한다 — 고객이 적은 태그가 메일에서 링크·서식이 되지 않게
+        $rendered = $template->replaceVariables($data, $locale, escapeHtml: true);
 
         // 운영자가 본문에 수신거부 자리를 두지 않았으면 끝에 안내 문단을 붙인다 — 광고 메일에는 수신거부 방법이 있어야 한다.
         if ($unsubscribe !== null && ! str_contains($template->getLocalizedBody($locale), '{unsubscribe_url}')) {

@@ -3,6 +3,7 @@
 namespace Modules\Sirsoft\Ecommerce\Http\Resources;
 
 use Illuminate\Http\Request;
+use Modules\Sirsoft\Ecommerce\Http\Resources\Concerns\MasksPhoneInquiryPrice;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Models\ProductOption;
 
@@ -15,6 +16,8 @@ use Modules\Sirsoft\Ecommerce\Models\ProductOption;
  */
 class CheckoutItemResource extends BaseOrderItemResource
 {
+    use MasksPhoneInquiryPrice;
+
     /**
      * 체크아웃 아이템 컬렉션 생성
      *
@@ -168,6 +171,9 @@ class CheckoutItemResource extends BaseOrderItemResource
             'is_shippable_to_selected_country' => $product
                 ? $this->isShippableToSelectedCountry($product)
                 : false,
+
+            // 전화 문의로 바뀐 상품 — 살 수 없고 아래에서 가격 값이 빠진다
+            'is_phone_inquiry' => (bool) $product?->is_phone_inquiry,
         ];
 
         // 계산된 값 (옵션이 있는 경우에만)
@@ -193,7 +199,7 @@ class CheckoutItemResource extends BaseOrderItemResource
         // 이 라인에서 비활성화할 쿠폰 발급ID 목록 (per_user_limit 다른 라인 중복 — U13b/MP06)
         $result['disabled_coupon_ids'] = $this->resource['disabled_coupon_ids'] ?? [];
 
-        return $result;
+        return $this->maskPhoneInquiryPrice($result, $product);
     }
 
     /**

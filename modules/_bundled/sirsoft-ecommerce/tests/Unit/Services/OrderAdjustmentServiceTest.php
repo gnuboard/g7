@@ -9326,7 +9326,9 @@ class OrderAdjustmentServiceTest extends ModuleTestCase
             file_put_contents($path, $json);
         }
 
-        $this->assertSame(file_get_contents($path), $json, "미리보기 출력이 변경 전 픽스처({$name})와 다릅니다.");
+        // 정수 0 과 실수 0.0 은 같은 금액이다 — PHP 의 min()/max() 가 같은 값일 때 어느 쪽 형을 돌려주는지는 버전마다 달라 값으로 견준다
+        $plain = fn (string $text): string => json_encode(json_decode($text, true), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $this->assertSame($plain(file_get_contents($path)), $plain($json), "미리보기 출력이 변경 전 픽스처({$name})와 다릅니다.");
     }
 
     /**

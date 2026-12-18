@@ -209,6 +209,67 @@
       </div>
       <span data-if="{{_local.errors?.['order_settings.stock_restore_on_cancel']}}" class="ecommerce-form-error-xs ecommerce:mt-1">{{_local.errors?.['order_settings.stock_restore_on_cancel']?.[0] ?? ''}}</span>
     </div>
+    <!-- 비회원 주문 — 비회원이 담기·주문을 할 수 있는지와, 비회원 주문서에서 동의를 받을 개인정보 글.
+         장바구니를 끄면 주문할 것을 담을 수 없으므로 구매 스위치도 꺼진 채 잠긴다(저장할 때 서버도 같은 값으로 맞춘다).
+         장바구니를 끄면 구매 스위치 값도 꺼지고, 다시 켜면 잠금만 풀린다 — 비회원 구매는 운영자가 직접 다시 켠다. -->
+    <div data-ref="guest_order_card" class="ecommerce-admin-card">
+      <h3 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.settings.order_settings.guest_order.title</h3>
+      <div class="ecommerce-card-description">$t:sirsoft-ecommerce.admin.settings.order_settings.guest_order.description</div>
+      <div class="ecommerce-row-stack">
+        <div class="ecommerce-flex-between ecommerce:gap-4">
+          <div class="ecommerce:min-w-0">
+            <p class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100">$t:sirsoft-ecommerce.admin.settings.order_settings.guest_order.cart_label</p>
+            <p class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.settings.order_settings.guest_order.cart_hint</p>
+          </div>
+          <toggle data-type="composite" data-ref="guest_cart_toggle" ariaLabel="$t:sirsoft-ecommerce.admin.settings.order_settings.guest_order.cart_label" checked="{{_local.form?.order_settings?.guest_cart_enabled ?? true}}" disabled="{{_computed.isReadOnly}}">
+            <on type="change">
+              <!-- 두 값을 함께 바꾸므로 자동 바인딩(name) 대신 직접 담는다. -->
+              <set-state target="local" form.order_settings.guest_cart_enabled="{{$event.target.checked}}" form.order_settings.guest_checkout_enabled="{{$event.target.checked ? (_local.form?.order_settings?.guest_checkout_enabled ?? true) : false}}" :hasChanges="true"/>
+            </on>
+          </toggle>
+        </div>
+        <span data-if="{{_local.errors?.['order_settings.guest_cart_enabled']}}" class="ecommerce-form-error-xs">{{_local.errors?.['order_settings.guest_cart_enabled']?.[0] ?? ''}}</span>
+        <div data-ref="guest_checkout_row" class="{{(_local.form?.order_settings?.guest_cart_enabled ?? true) ? 'ecommerce-flex-between ecommerce:gap-4' : 'ecommerce-flex-between ecommerce:gap-4 ecommerce:opacity-60'}}">
+          <div class="ecommerce:min-w-0">
+            <p class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100">$t:sirsoft-ecommerce.admin.settings.order_settings.guest_order.checkout_label</p>
+            <p class="ecommerce-form-hint">{{(_local.form?.order_settings?.guest_cart_enabled ?? true) ? $t('sirsoft-ecommerce.admin.settings.order_settings.guest_order.checkout_hint') : $t('sirsoft-ecommerce.admin.settings.order_settings.guest_order.checkout_locked_hint')}}</p>
+          </div>
+          <toggle data-type="composite" data-ref="guest_checkout_toggle" ariaLabel="$t:sirsoft-ecommerce.admin.settings.order_settings.guest_order.checkout_label" checked="{{(_local.form?.order_settings?.guest_cart_enabled ?? true) &amp;&amp; (_local.form?.order_settings?.guest_checkout_enabled ?? true)}}" disabled="{{_computed.isReadOnly || !(_local.form?.order_settings?.guest_cart_enabled ?? true)}}">
+            <on type="change">
+              <!-- 비회원 구매 허용. 보이는 값이 장바구니 스위치에도 달려 있어 자동 바인딩(name) 대신 직접 담는다. -->
+              <set-state target="local" form.order_settings.guest_checkout_enabled="{{$event.target.checked}}" :hasChanges="true"/>
+            </on>
+          </toggle>
+        </div>
+        <span data-if="{{_local.errors?.['order_settings.guest_checkout_enabled']}}" class="ecommerce-form-error-xs">{{_local.errors?.['order_settings.guest_checkout_enabled']?.[0] ?? ''}}</span>
+        <!-- 동의 문구 오류는 언어별 키(…guest_privacy_consent.ko 등)로 온다 — 그 키들도 함께 읽어 칸 아래에 보인다 -->
+        <div data-ref="guest_privacy_consent_field">
+          <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.settings.order_settings.guest_order.consent_label</label>
+          <multilingual-input data-type="composite" name="order_settings.guest_privacy_consent" value="{{_local.form?.order_settings?.guest_privacy_consent ?? {} }}" inputType="textarea" :rows="6" layout="tabs" :maxLength="5000" placeholder="$t:sirsoft-ecommerce.admin.settings.order_settings.guest_order.consent_placeholder" error="{{_local.errors?.['order_settings.guest_privacy_consent']?.[0] ?? Object.entries(_local.errors ?? {}).find(([k]) => k.startsWith('order_settings.guest_privacy_consent.'))?.[1]?.[0] ?? ''}}" disabled="{{_computed.isReadOnly}}"/>
+          <p class="ecommerce-form-hint ecommerce:mt-2">$t:sirsoft-ecommerce.admin.settings.order_settings.guest_order.consent_hint</p>
+        </div>
+      </div>
+    </div>
+    <!-- 희망배송일 — 여기서는 고를 수 있는 날짜 범위만 정한다. 쓸지·필수로 할지는 아래 주문서 항목 표의 희망배송일 줄이 정한다. -->
+    <div data-ref="desired_delivery_card" class="ecommerce-admin-card">
+      <h3 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.settings.order_settings.desired_delivery.title</h3>
+      <div class="ecommerce-card-description">$t:sirsoft-ecommerce.admin.settings.order_settings.desired_delivery.description</div>
+      <div class="ecommerce-row-stack">
+        <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-wrap">
+          <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.settings.order_settings.desired_delivery.min_days_prefix</span>
+          <input type="number" name="order_settings.desired_delivery_min_days" aria-label="$t:sirsoft-ecommerce.admin.settings.order_settings.desired_delivery.min_days_label" value="{{_local.form?.order_settings?.desired_delivery_min_days ?? 3}}" min="{{_local?.form?._meta?.limits?.desired_delivery_min_days_min ?? 0}}" max="{{_local?.form?._meta?.limits?.desired_delivery_min_days_max ?? 30}}" step="1" class="{{_local.errors?.['order_settings.desired_delivery_min_days'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-20' : 'ecommerce-input ecommerce:w-20'}}" disabled="{{_computed.isReadOnly}}"/>
+          <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.settings.order_settings.desired_delivery.min_days_suffix</span>
+          <span data-if="{{_local.errors?.['order_settings.desired_delivery_min_days']}}" class="ecommerce-form-error-xs ecommerce:w-full ecommerce:mt-1">{{_local.errors?.['order_settings.desired_delivery_min_days']?.[0] ?? ''}}</span>
+        </div>
+        <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-wrap">
+          <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.settings.order_settings.desired_delivery.window_days_prefix</span>
+          <input type="number" name="order_settings.desired_delivery_window_days" aria-label="$t:sirsoft-ecommerce.admin.settings.order_settings.desired_delivery.window_days_label" value="{{_local.form?.order_settings?.desired_delivery_window_days ?? 30}}" min="{{_local?.form?._meta?.limits?.desired_delivery_window_days_min ?? 1}}" max="{{_local?.form?._meta?.limits?.desired_delivery_window_days_max ?? 365}}" step="1" class="{{_local.errors?.['order_settings.desired_delivery_window_days'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-20' : 'ecommerce-input ecommerce:w-20'}}" disabled="{{_computed.isReadOnly}}"/>
+          <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.settings.order_settings.desired_delivery.window_days_suffix</span>
+          <span data-if="{{_local.errors?.['order_settings.desired_delivery_window_days']}}" class="ecommerce-form-error-xs ecommerce:w-full ecommerce:mt-1">{{_local.errors?.['order_settings.desired_delivery_window_days']?.[0] ?? ''}}</span>
+        </div>
+        <p class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.settings.order_settings.desired_delivery.field_hint</p>
+      </div>
+    </div>
     <!-- 주문서 항목 — 이 구획만 즉시 저장이다(스위치를 누르면 바로 나간다). 위 카드들과 달리 하단 [저장]을 따르지 않는다. -->
     <include src="_checkout_fields_table.g7.html"/>
   </div>

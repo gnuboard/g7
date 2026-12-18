@@ -66,9 +66,10 @@ class ShippingPolicyCollection extends BaseApiCollection
      * 통계가 포함된 형태의 배열을 반환합니다.
      *
      * @param  array  $statistics  통계 데이터 배열
+     * @param  bool|null  $hasActiveDefault  사용 중인 기본 배송정책이 있는지 (null 이면 싣지 않는다)
      * @return array<string, mixed> 통계 정보가 포함된 배송정책 컬렉션
      */
-    public function withStatistics(array $statistics = []): array
+    public function withStatistics(array $statistics = [], ?bool $hasActiveDefault = null): array
     {
         $result = [
             'data' => $this->mapWithRowNumber(function ($shippingPolicy) {
@@ -77,6 +78,10 @@ class ShippingPolicyCollection extends BaseApiCollection
             'abilities' => $this->resolveAbilitiesFromMap($this->abilityMap(), request()->user()),
             'statistics' => $statistics,
         ];
+
+        if ($hasActiveDefault !== null) {
+            $result['meta'] = ['has_active_default' => $hasActiveDefault];
+        }
 
         if ($this->resource instanceof LengthAwarePaginator) {
             $result['pagination'] = [

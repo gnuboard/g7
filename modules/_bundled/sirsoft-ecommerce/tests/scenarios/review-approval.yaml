@@ -1,0 +1,68 @@
+feature: 사용후기 승인
+
+description: |
+  리뷰 설정의 「관리자 승인 뒤 노출」을 켜면 새 후기가 승인 대기로 시작하고, 관리자가 승인해야 상품 페이지에 보인다.
+
+  - 상태는 노출·숨김·승인 대기·반려 네 가지다. 승인 대기는 작성과 사진 추가가 만드는 상태라 관리자가 고를 수 없다.
+  - 설정은 새 후기에만 적용된다. 켜기 전 후기는 그대로 보이고, 끈 뒤에도 남은 승인 대기는 자동 승인하지 않는다.
+  - 승인된 후기에 사진을 더하면 다시 승인 대기가 된다. 사진을 빼는 것은 상태를 바꾸지 않는다.
+  - 공개 화면은 노출 후기만 고른다. 승인 대기·반려 후기는 관리자와 작성자 본인만 본다.
+  - 상태가 바뀌면 훅 sirsoft-ecommerce.review.after_status_change 가 나고 활동 로그·작성자 알림·검색봇 캐시가 이를 따른다.
+
+# 축은 하나(step)로 편다 — 어느 단계의 계약을 재는지다.
+axes:
+  step: [write, moderate, bulk, public, photo, my_reviews, side_effect]
+
+effects:
+  - review_visible_immediately_by_default
+  - review_pending_when_approval_on
+  - review_approval_off_by_default
+  - public_review_settings_payload
+  - existing_reviews_untouched_by_switch
+  - pending_stays_after_switch_off
+  - create_response_carries_status
+  - imported_review_not_affected
+  - admin_approves_review
+  - reject_reason_kept_only_while_rejected
+  - status_change_hook_fires_once_per_change
+  - admin_cannot_assign_pending
+  - review_status_enum_has_four_states
+  - reject_reason_length_limited
+  - japanese_reject_wording_is_one_word
+  - moderation_requires_review_update_permission
+  - bulk_moderation_updates_all
+  - bulk_hook_fires_per_changed_review
+  - list_meta_carries_pending_count
+  - rerejecting_without_reason_keeps_previous_reason   # 사유 없이 다시 반려하면 앞 사유가 남음
+  - dashboard_pending_count_requires_review_permission
+  - unapproved_reviews_absent_from_public_queries
+  - unapproved_reviews_absent_from_option_filter_wishlist_and_seo
+  - unapproved_reviews_absent_from_product_detail_response
+  - unapproved_review_photo_not_public
+  - admin_gets_signed_photo_url_for_unapproved
+  - photo_added_to_approved_review_requires_approval_again
+  - photo_removed_keeps_status
+  - photo_added_keeps_status_when_off_or_not_visible
+  - photo_reapproval_reads_current_status
+  - my_reviews_show_status_and_reject_reason
+  - rejected_review_can_be_rewritten_after_delete
+  - review_moderation_logged
+  - review_status_hook_reaches_log_and_author_notification   # 실제 승인·반려 요청이 훅으로 활동 로그·작성자 알림에 닿음
+  - author_notified_on_approve_and_reject_only
+  - reject_guide_states_write_deadline
+  - reject_reason_in_notification
+  - no_notification_without_member
+  - product_detail_bot_cache_flushed_when_visibility_changes
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Review/ReviewApprovalTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Review/ReviewApprovalVisibilityTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Review/ReviewImageReapprovalTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Review/ReviewStatusSideEffectsTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Public/ReviewSettingsApiTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Enums/ReviewStatusTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Playwright/specs/admin/review-approval.spec.ts
+
+notes: |
+  E2E: 서버 계약은 PHPUnit 이 잰다. 관리자 목록의 필터·승인·반려 창과 내 리뷰의 배지는 레이아웃 렌더링 테스트(Vitest)가,
+  작성 → 승인 → 상품 상세 노출의 흐름은 Playwright(admin/review-approval)와 브라우저 실측이 잰다.

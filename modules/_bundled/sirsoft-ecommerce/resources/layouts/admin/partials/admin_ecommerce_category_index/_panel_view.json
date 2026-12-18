@@ -534,6 +534,169 @@
                     ]
                 },
                 {
+                    "id": "section_sales",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{!!_global.selectedCategory?.seller_email || (_global.selectedCategory?.default_stock_quantity ?? null) !== null}}",
+                    "props": {
+                        "className": "ecommerce:py-4"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "H4",
+                            "props": {
+                                "className": "ecommerce-text-table-header ecommerce:mb-3"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.category.info.sales"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{!!_global.selectedCategory?.seller_email}}",
+                            "props": {
+                                "className": "ecommerce-flex-start"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:w-24 ecommerce-text-label-subtle ecommerce:shrink-0"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.category.form.seller_email"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-text-primary ecommerce:text-sm ecommerce:break-all"
+                                    },
+                                    "text": "{{_global.selectedCategory?.seller_email}}"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{(_global.selectedCategory?.default_stock_quantity ?? null) !== null}}",
+                            "props": {
+                                "className": "ecommerce-flex-start"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:w-24 ecommerce-text-label-subtle ecommerce:shrink-0"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.category.form.default_stock_quantity"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce-text-primary ecommerce:text-sm"
+                                    },
+                                    "text": "{{_global.selectedCategory?.default_stock_quantity}}"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "comment": "담당 회원 — 지정된 경우만",
+                    "id": "section_managers",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{(_global.selectedCategory?.managers ?? []).length > 0}}",
+                    "props": {
+                        "className": "ecommerce:py-4"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "H4",
+                            "props": {
+                                "className": "ecommerce-text-table-header ecommerce:mb-3"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.category.form.managers"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "iteration": {
+                                "source": "{{_global.selectedCategory?.managers ?? []}}",
+                                "item_var": "manager"
+                            },
+                            "props": {
+                                "className": "ecommerce-flex-start"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "data-testid": "category-manager",
+                                        "className": "ecommerce-text-primary ecommerce:text-sm ecommerce:break-all"
+                                    },
+                                    "text": "{{manager.email ? manager.name + ' (' + manager.email + ')' : manager.name}}"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "comment": "분류 추가 항목 — 값을 적은 항목만 이름과 보기 글로",
+                    "id": "section_extra_fields",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{(_global.selectedCategory?.extra_field_items ?? []).length > 0}}",
+                    "props": {
+                        "className": "ecommerce:py-4"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "H4",
+                            "props": {
+                                "className": "ecommerce-text-table-header ecommerce:mb-3"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.category.info.extra_fields"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "iteration": {
+                                "source": "{{_global.selectedCategory?.extra_field_items ?? []}}",
+                                "item_var": "item"
+                            },
+                            "props": {
+                                "className": "ecommerce-flex-start"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "ecommerce:w-24 ecommerce-text-label-subtle ecommerce:shrink-0 ecommerce-break-words"
+                                    },
+                                    "text": "{{item.label}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "data-testid": "category-extra-field-value",
+                                        "className": "ecommerce-text-primary ecommerce:text-sm ecommerce:break-all"
+                                    },
+                                    "text": "{{item.display ?? item.value}}"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
                     "id": "section_statistics",
                     "type": "basic",
                     "name": "Div",

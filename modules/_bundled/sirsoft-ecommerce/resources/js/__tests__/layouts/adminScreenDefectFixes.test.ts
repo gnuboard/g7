@@ -121,8 +121,9 @@ describe('ⓑ 상품평 상태변경 확인 창 — 상태 이름이 다국어 �
         const text = messageNodes[0].text as string;
 
         expect(text).not.toMatch(/'전시중'|'숨김'/);
-        expect(text).toContain("$t('sirsoft-ecommerce.admin.product_review.filter.visible')");
+        expect(text).toContain("$t('sirsoft-ecommerce.admin.product_review.batch.visible')");
         expect(text).toContain("$t('sirsoft-ecommerce.admin.product_review.filter.hidden')");
+        expect(text).toContain("$t('sirsoft-ecommerce.admin.product_review.filter.rejected')");
     });
 });
 

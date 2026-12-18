@@ -3,6 +3,7 @@
 namespace Modules\Sirsoft\Ecommerce\Repositories;
 
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Modules\Sirsoft\Ecommerce\Models\Category;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CategoryRepositoryInterface;
 
@@ -307,5 +308,21 @@ class CategoryRepository implements CategoryRepositoryInterface
         $query->orderBy('depth')->orderBy('sort_order')->orderBy('id');
 
         return $query->get();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function detachManagers(int $categoryId): int
+    {
+        return DB::table($this->model->managers()->getTable())->where('category_id', $categoryId)->delete();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function removeManagerFromAll(int $userId): int
+    {
+        return DB::table($this->model->managers()->getTable())->where('user_id', $userId)->delete();
     }
 }

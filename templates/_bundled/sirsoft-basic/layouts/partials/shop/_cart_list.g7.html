@@ -46,8 +46,18 @@
       <!-- 장바구니 비어있음 -->
       <div data-if="{{cartItems !== undefined &amp;&amp; (!cartItems.data.items || cartItems.data.items.length === 0)}}" class="text-center py-16">
         <icon name="shopping-cart" class="text-[4rem] mx-auto mb-4 text-gray-500 dark:text-gray-500"/>
-        <p class="text-muted mb-4">$t:shop.cart.empty</p>
-        <a href="{{_global.shopBase}}/products" class="inline-flex items-center gap-2 px-4 py-2 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium cursor-pointer">
+        <p data-if="{{_global.currentUser !== undefined &amp;&amp; !_computed.guestCartBlocked}}" class="text-muted mb-4">$t:shop.cart.empty</p>
+        <!-- 비회원 장바구니를 끈 상점의 비회원 — 비어 있다는 안내 대신 로그인으로 잇는다 -->
+        <div data-if="{{_computed.guestCartBlocked}}" data-testid="cart-login-guide">
+          <p class="text-muted mb-4">$t:shop.guest_purchase.cart_login_message</p>
+          <a href="/login?redirect={{_global.shopBase}}/cart" class="inline-flex items-center gap-2 px-4 py-2 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium cursor-pointer">
+            <on type="click">
+              <navigate/>
+            </on>
+            <span>$t:shop.guest_purchase.go_login</span>
+          </a>
+        </div>
+        <a data-if="{{_global.currentUser !== undefined &amp;&amp; !_computed.guestCartBlocked}}" href="{{_global.shopBase}}/products" class="inline-flex items-center gap-2 px-4 py-2 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium cursor-pointer">
           <on type="click">
             <navigate/>
           </on>

@@ -496,6 +496,19 @@ class OrderClaimException extends Exception
     }
 
     /**
+     * 주문한 뒤 전화 문의 상품으로 바뀌어 교환할 수 없을 때
+     *
+     * 전화 문의 상품은 어느 옵션으로도 주문을 받지 않는다. 「판매 중인 옵션을 고르라」는 안내({@see newOptionInvalid()})로는
+     * 고객이 고칠 길이 없어, 판매자에게 문의하라고 따로 알린다.
+     *
+     * @return self 예외 인스턴스
+     */
+    public static function phoneInquiryNotExchangeable(): self
+    {
+        return new self('sirsoft-ecommerce::exceptions.claim_phone_inquiry_not_exchangeable');
+    }
+
+    /**
      * 교환 대상 신규 상품옵션의 재고가 신청 수량에 못 미칠 때
      *
      * 신청 시점과 승인 시점(재고 차감) 양쪽에서 쓴다. 승인 시점의 부족은 재고 서비스가

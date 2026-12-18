@@ -23,6 +23,10 @@ export interface MobileBuyBarProps {
     busy?: boolean;
     /** 판매 중이 아닐 때의 상태 글자 (상품 바) — 주면 장바구니·바로구매 대신 이 글자를 보인다 */
     soldOutLabel?: string;
+    /** 전화 문의 상품 (상품 바) — 장바구니·바로구매 대신 「전화 걸기」를 보인다 */
+    phoneInquiry?: boolean;
+    /** 전화 걸기로 걸 번호 (상품 바) — 비면 전화 걸기도 그리지 않는다 */
+    phoneNumber?: string;
     /** 찜 단추를 눌렀을 때 */
     onWish?: () => void;
     /** 장바구니 단추를 눌렀을 때 */

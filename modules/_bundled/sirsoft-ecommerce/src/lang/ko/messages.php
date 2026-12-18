@@ -77,6 +77,8 @@ return [
         'update_error' => '설정 수정 중 오류가 발생했습니다.',
         'cache_clear_success' => '설정 캐시가 삭제되었습니다.',
         'cache_clear_error' => '설정 캐시 삭제 중 오류가 발생했습니다.',
+        'inquiry_board_ready' => '문의 게시판을 연결했습니다.',
+        'inquiry_board_failed' => '게시판을 만들지 못했습니다. 게시판 관리 화면에서 직접 만든 뒤 골라 주세요.',
     ],
     'payment' => [
         'provider_not_found' => '결제 수단을 찾을 수 없습니다.',
@@ -1479,7 +1481,9 @@ return [
     ],
     // 알림 수신자 규칙 「관련 사용자」의 관계 이름 — 알림 설정 화면이 관계 키 대신 보인다.
     'notification_relations' => [
-        'author' => '문의 작성자',
+        // 문의·후기 알림이 함께 쓰는 관계 — 「문의 작성자」로 적어 후기 알림의 수신자 칸에도 그렇게 보였다
+        'author' => '작성자 (문의·후기)',
+        'seller' => '판매자',
     ],
     // 알림 템플릿 편집 창 「사용 가능한 변수」 설명 — common 은 변수 키별 기본, by_type 은 그 알림에서만 뜻이 다른 변수. 없는 키는 선언 문자열을 그대로 쓴다.
     'notification_variables' => [
@@ -1543,6 +1547,7 @@ return [
             'unreturned_item_lines' => '아직 회수되지 않은 상품 목록(줄바꿈 구분)',
             'subject' => '관리자가 입력한 제목',
             'message' => '관리자가 입력한 본문 (줄바꿈 유지)',
+            'desired_delivery_date' => '희망배송일 (고르지 않았으면 빈 값)',
         ],
         'by_type' => [
             'coupon_expiring_soon' => [
@@ -1626,6 +1631,25 @@ return [
                 'exports_url' => '내보내기 관리 URL',
                 'exports_path' => '내보내기 관리 경로 (사이트 주소 없이)',
                 'error_message' => '실패 사유',
+            ],
+            'new_order_seller' => [
+                'ordered_at' => '주문일시',
+                'items_summary' => '이 판매자의 주문 상품 목록(줄바꿈 구분)',
+                'items_total_amount' => '이 판매자 상품의 합계 금액',
+                'orderer_name' => '주문자 이름',
+                'orderer_phone' => '주문자 연락처',
+                'recipient_name' => '수취인 이름',
+                'recipient_phone' => '수취인 연락처',
+                'shipping_memo' => '배송 메모',
+            ],
+            'review_approved' => [
+                'reviews_url' => '내 리뷰 URL',
+                'reviews_path' => '내 리뷰 경로 (사이트 주소 없이)',
+            ],
+            'review_rejected' => [
+                'reviews_url' => '내 리뷰 URL',
+                'reviews_path' => '내 리뷰 경로 (사이트 주소 없이)',
+                'reject_reason' => '반려 사유 (적지 않았으면 빈 값)',
             ],
         ],
     ],
@@ -1775,7 +1799,7 @@ return [
                 'categories' => '카테고리',
                 'labels' => '상품 라벨',
                 'common_infos' => '상품 공통정보',
-                'notice_templates' => '상품정보제공고시 템플릿',
+                'notice_templates' => '상품정보제공고시 시험용 템플릿 (category 가 test- 로 시작하는 행만)',
                 'extra_fee_templates' => '추가배송비 템플릿',
                 'shipping_policies' => '배송정책(국가별 설정·클레임 회수지 포함)',
                 'user_profiles' => '회원 쇼핑 프로필(선호 통화·배송국가)',
@@ -1896,6 +1920,7 @@ return [
             'done' => '상품정보제공고시 템플릿 :count건이 성공적으로 생성되었습니다.',
             'purged' => '기존 템플릿 :count건을 삭제했습니다.',
             'created' => '템플릿 생성: :name (:name_en)',
+            'defaults_done' => '상품정보제공고시 기본 품목군 :count건을 추가했습니다.',
         ],
         'claim' => [
             'start' => '클레임 샘플 생성을 시작합니다.',
@@ -2071,5 +2096,8 @@ return [
     // 최근 검색어 범위 이름 (module.json search_scopes.products.label — 관리자 환경설정 > 개인정보 「최근 검색어」 카드)
     'search_history' => [
         'scope_products' => '상품 검색',
+    ],
+    'guest_purchase' => [
+        'login_required' => '로그인 후 이용할 수 있습니다.',
     ],
 ];

@@ -116,7 +116,8 @@
     "price_asc": "가격 낮은순",
     "price_desc": "가격 높은순",
     "stock_asc": "재고 적은순",
-    "stock_desc": "재고 많은순"
+    "stock_desc": "재고 많은순",
+    "views_desc": "조회 많은순"
   },
   "table": {
     "selected_count": "{{count}}개 선택됨",
@@ -152,6 +153,7 @@
       "shipping_policy": "배송비 정책",
       "created_at": "등록일",
       "updated_at": "수정일",
+      "view_count": "조회수",
       "actions": "작업",
       "default": "기본",
       "usd": "USD ($)",
@@ -225,7 +227,9 @@
       "unit": "개",
       "options": "옵션 목록"
     },
-    "no_data": "등록된 상품이 없습니다"
+    "no_data": "등록된 상품이 없습니다",
+    "phone_inquiry": "전화 문의",
+    "memo_mark": "상점 메모: {{memo}}"
   },
   "validation": {
     "selling_price_exceeds_list_price": "판매가는 정가를 초과할 수 없습니다"
@@ -782,8 +786,12 @@
     "barcode": "바코드",
     "hs_code": "HS 코드",
     "description": "상세설명",
-    "short_description": "간략설명",
-    "short_description_hint": "상품 목록 등에 표시되는 짧은 설명입니다",
+    "short_description": "기본설명",
+    "short_description_hint": "상품명 아래와 상품 목록에 한 줄로 보입니다. 비워 두면 나오지 않습니다.",
+    "manufacturer": "제조사",
+    "origin": "원산지",
+    "model_name": "모델명",
+    "maker_origin_model_hint": "제조사·원산지·모델명은 상품 상세에 보이고, 제조사와 모델명으로도 상품을 찾을 수 있습니다. 검색엔진에 보내는 상품 정보에도 들어갑니다. 비워 두면 나오지 않습니다.",
     "summary_description": "요약설명",
     "characteristics": "상품특성",
     "labels": "상품라벨",
@@ -802,9 +810,19 @@
     "meta_keywords": "SEO 키워드",
     "use_main_image_for_og": "대표 이미지를 OG 이미지로 사용",
     "created_at": "등록일",
-    "updated_at": "수정일"
+    "updated_at": "수정일",
+    "is_phone_inquiry": "전화 문의 상품",
+    "is_phone_inquiry_hint": "가격 대신 '전화 문의'로 보이고 장바구니에 담을 수 없습니다. 판매가는 고객에게 보이지 않습니다.",
+    "seller_email": "판매자 이메일",
+    "seller_email_hint": "이 상품이 주문되면 이 주소로 주문 알림을 보냅니다. 비워 두면 대표 카테고리의 판매자 이메일을 씁니다.",
+    "seller_email_hint_with_category": "이 상품이 주문되면 이 주소로 주문 알림을 보냅니다. 비워 두면 대표 카테고리의 주소({{email}})로 보냅니다.",
+    "admin_memo": "상점 메모",
+    "admin_memo_hint": "관리자만 봅니다."
   },
   "placeholders": {
+    "manufacturer": "예: 그누전자",
+    "origin": "예: 국내산, 중국",
+    "model_name": "예: GX-100",
     "name": "상품명을 입력하세요",
     "alternative_name": "영문 상품명을 입력하세요",
     "alternative_name_en": "Enter product name in English",
@@ -817,7 +835,7 @@
     "description_en": "Enter detailed description",
     "description_mobile": "모바일용 상세설명을 입력하세요",
     "description_mobile_en": "Enter mobile description",
-    "short_description": "간략설명을 입력하세요",
+    "short_description": "상품명 아래에 보일 한 줄 설명",
     "summary_description": "요약설명을 입력하세요",
     "common_info": "공통정보를 선택하세요",
     "notice_template": "상품고시 템플릿을 선택하세요",
@@ -825,7 +843,8 @@
     "meta_description": "SEO 설명을 입력하세요",
     "meta_keywords": "SEO 키워드를 입력하세요",
     "select_roles": "허용할 역할을 선택하세요",
-    "search_roles": "역할 검색..."
+    "search_roles": "역할 검색...",
+    "admin_memo": "이 상품에 관해 남겨 둘 내용을 적어 주세요"
   },
   "options": {
     "use_options": "옵션 사용",
@@ -1056,6 +1075,7 @@
   },
   "common_info": {
     "use_default": "기본 상품 공통 정보 사용",
+    "use_default_hint": "켜 두면 공통정보 관리에서 기본값을 바꿀 때 이 상품의 공통정보도 따라 바뀝니다.",
     "badge_default": "기본",
     "none": "사용안함",
     "empty": "공통정보가 없습니다",

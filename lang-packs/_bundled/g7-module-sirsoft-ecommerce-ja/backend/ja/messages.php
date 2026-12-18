@@ -39,6 +39,8 @@ return [
         'update_error' => '設定の更新中にエラーが発生しました。',
         'cache_clear_success' => '設定キャッシュが削除されました。',
         'cache_clear_error' => '設定キャッシュの削除中にエラーが発生しました。',
+        'inquiry_board_ready' => 'お問い合わせ掲示板を接続しました。',
+        'inquiry_board_failed' => '掲示板を作成できませんでした。掲示板管理画面で作成してから選択してください。',
     ],
     'products' => [
         'not_found' => '商品が見つかりません。',
@@ -1321,7 +1323,8 @@ return [
         ],
     ],
     'notification_relations' => [
-        'author' => 'お問い合わせの投稿者',
+        'author' => '投稿者(お問い合わせ・レビュー)',
+        'seller' => '販売者',
     ],
     'notification_variables' => [
         'common' => [
@@ -1363,7 +1366,7 @@ return [
             'outstanding_amount' => '未決済金額',
             'paid_amount' => '決済完了金額',
             'admin_memo' => '保留案内メモ',
-            'reject_reason' => '差し戻し理由',
+            'reject_reason' => '却下理由',
             'tracking_lines' => '送り状ごとの商品行（配送業者・送り状・商品×数量、改行区切り）',
             'advance_exchange_notice' => '先行交換の旧商品返送期限の案内（通常交換の場合は空）',
             'refund_amount' => '返金金額（現金＋マイレージの合計）',
@@ -1384,6 +1387,7 @@ return [
             'unreturned_item_lines' => 'まだ回収されていない商品一覧（改行区切り）',
             'subject' => '管理者が入力した件名',
             'message' => '管理者が入力した本文（改行を保持）',
+            'desired_delivery_date' => 'お届け希望日(未選択の場合は空)',
         ],
         'by_type' => [
             'coupon_expiring_soon' => [
@@ -1466,6 +1470,25 @@ return [
                 'exports_url' => 'エクスポート管理 URL',
                 'exports_path' => 'エクスポート管理パス (サイトアドレスなし)',
                 'error_message' => '失敗理由',
+            ],
+            'new_order_seller' => [
+                'ordered_at' => '注文日時',
+                'items_summary' => 'この販売者の注文商品一覧(改行区切り)',
+                'items_total_amount' => 'この販売者の商品の合計金額',
+                'orderer_name' => '注文者名',
+                'orderer_phone' => '注文者連絡先',
+                'recipient_name' => 'お届け先氏名',
+                'recipient_phone' => 'お届け先連絡先',
+                'shipping_memo' => '配送メモ',
+            ],
+            'review_approved' => [
+                'reviews_url' => 'マイレビューURL',
+                'reviews_path' => 'マイレビューのパス(サイトURLなし)',
+            ],
+            'review_rejected' => [
+                'reviews_url' => 'マイレビューURL',
+                'reviews_path' => 'マイレビューのパス(サイトURLなし)',
+                'reject_reason' => '却下理由(未入力の場合は空)',
             ],
         ],
     ],
@@ -1613,7 +1636,7 @@ return [
                 'categories' => 'カテゴリー',
                 'labels' => '商品ラベル',
                 'common_infos' => '商品共通情報',
-                'notice_templates' => '商品情報提供告示テンプレート',
+                'notice_templates' => 'テスト用の商品情報提供告示テンプレート(category が test- で始まる行のみ)',
                 'extra_fee_templates' => '追加配送料テンプレート',
                 'shipping_policies' => '配送ポリシー(国別設定・クレーム回収先を含む)',
                 'user_profiles' => '会員ショッピングプロフィール(優先通貨・配送国)',
@@ -1734,6 +1757,7 @@ return [
             'done' => '商品情報提供告示テンプレート :count 件が正常に作成されました。',
             'purged' => '既存のテンプレート :count 件を削除しました。',
             'created' => 'テンプレートを作成: :name (:name_en)',
+            'defaults_done' => '商品情報提供告示の基本品目群を:count件追加しました。',
         ],
         'claim' => [
             'start' => 'クレームサンプルの作成を開始します。',
@@ -1933,5 +1957,8 @@ return [
         'updated' => '特集カテゴリを更新しました。',
         'deleted' => '特集カテゴリを削除しました。',
         'reordered' => '特集カテゴリの並び順を保存しました。',
+    ],
+    'guest_purchase' => [
+        'login_required' => 'ログインしてご利用ください。',
     ],
 ];

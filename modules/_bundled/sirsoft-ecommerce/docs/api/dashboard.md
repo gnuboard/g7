@@ -49,6 +49,9 @@ _단건 응답: `data` 객체의 필드._
 | shipping | integer | `0` | 오늘 배송중 주문 수 |
 | cancellations | integer | `0` | 오늘 주문취소 주문 수 (주문 전체가 취소된 주문 — 일부 취소 주문은 진행 단계 칸에 남는다) |
 | returns | integer | `0` | 오늘 반품 완료 신청서가 있는 주문 수 |
+| pending_reviews | integer | `0` | 승인을 기다리는 후기 수 (오늘과 무관한 전체, 지금 관리자의 후기 조회 범위 안) |
+| warnings | object | `{"no_default_shipping_policy":false}` | 운영자가 바로잡아야 할 상태 |
+| warnings.no_default_shipping_policy | boolean | `false` | 사용 중인 기본 배송정책이 하나도 없으면 `true` — 정책을 고르지 않은 상품의 배송비가 0원이 된다 |
 
 **응답 예시**
 
@@ -67,7 +70,11 @@ HTTP/1.1 200
         "shipping_ready": 0,
         "shipping": 0,
         "cancellations": 0,
-        "returns": 0
+        "returns": 0,
+        "pending_reviews": 0,
+        "warnings": {
+            "no_default_shipping_policy": false
+        }
     }
 }
 ```

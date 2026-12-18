@@ -257,6 +257,8 @@
         }
     ],
     "computed": {
+        "guestCartBlocked": "{{_global.currentUser !== undefined && !_global.currentUser?.uuid && _global.modules?.['sirsoft-ecommerce']?.order_settings?.guest_cart_enabled === false}}",
+        "guestCheckoutBlocked": "{{_global.currentUser !== undefined && !_global.currentUser?.uuid && (_global.modules?.['sirsoft-ecommerce']?.order_settings?.guest_cart_enabled === false || _global.modules?.['sirsoft-ecommerce']?.order_settings?.guest_checkout_enabled === false)}}",
         "siteMenu": "{{(_global.templateSettings?.header?.menu ?? [{id: 'home', kind: 'home'}, {id: 'popular', kind: 'popular'}, {id: 'shop', kind: 'shop'}, {id: 'boards', kind: 'boards'}]).filter(i => i && i.is_active !== false && ((i.kind !== 'shop' && i.kind !== 'coupons' && i.kind !== 'exhibitions') || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)) && ((i.kind !== 'boards' && i.kind !== 'popular' && i.kind !== 'new') || (_global.activeModules?.includes('sirsoft-board') ?? true)) && ((i.visibility ?? 'all') === 'all' || (i.visibility === 'members' && !!_global.currentUser?.uuid) || (i.visibility === 'guests' && !_global.currentUser?.uuid) || (i.visibility === 'roles' && (i.roles ?? []).some(r => (_global.currentUser?.uuid ? (_global.currentUser?.roles ?? []).some(o => o.identifier === r) : r === 'guest'))))).map(i => ({...i, children: (i.children ?? []).filter(c => c && c.is_active !== false && ((c.kind !== 'shop' && c.kind !== 'coupons' && c.kind !== 'exhibitions') || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)) && ((c.kind !== 'boards' && c.kind !== 'popular' && c.kind !== 'new') || (_global.activeModules?.includes('sirsoft-board') ?? true)) && ((c.visibility ?? 'all') === 'all' || (c.visibility === 'members' && !!_global.currentUser?.uuid) || (c.visibility === 'guests' && !_global.currentUser?.uuid) || (c.visibility === 'roles' && (c.roles ?? []).some(r => (_global.currentUser?.uuid ? (_global.currentUser?.roles ?? []).some(o => o.identifier === r) : r === 'guest')))))})).filter(i => i.kind !== 'link' || !!i.url || i.children.length > 0)}}",
         "documentLinks": "{{({ info: [{ key: 'about', label: $t('user.footer.about'), href: String(_global.templateSettings?.documents?.about ?? '/page/about') }, { key: 'faq', label: $t('user.footer.faq'), href: String(_global.templateSettings?.documents?.faq ?? '/page/faq') }, { key: 'contact', label: $t('user.footer.contact'), href: String(_global.templateSettings?.documents?.contact ?? '/page/contact') }].filter(d => d.href !== '' && pageAvailability?.data?.items?.[d.href] !== false), policy: [{ key: 'terms', label: $t('user.footer.terms'), href: String(_global.templateSettings?.documents?.terms ?? '/page/terms') }, { key: 'privacy', label: $t('user.footer.privacy'), href: String(_global.templateSettings?.documents?.privacy ?? '/page/privacy') }, { key: 'refund', label: $t('user.footer.refund'), href: String(_global.templateSettings?.documents?.refund ?? '/page/refund') }].filter(d => d.href !== '' && pageAvailability?.data?.items?.[d.href] !== false) })}}"
     },
@@ -3407,6 +3409,10 @@
         {
             "comment": "상품 카드의 옵션 선택 창 — 카드가 목록·검색·가로 상품 줄 등 여러 화면에 나오므로 상속원에 한 번만 둔다(쇼핑몰이 꺼져 있으면 창 본문을 그리지 않는다).",
             "partial": "partials/shop/_modal_quick_option.json"
+        },
+        {
+            "comment": "비회원 장바구니·구매를 끈 상점에서 비회원이 담기·구매를 눌렀을 때의 로그인 안내 창. 상품 카드가 여러 화면에 있어 여기 한 번만 둔다",
+            "partial": "partials/shop/_modal_guest_purchase_login.json"
         }
     ]
 }

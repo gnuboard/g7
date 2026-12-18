@@ -1,0 +1,29 @@
+<!-- 비회원 장바구니·구매를 끈 상점에서 비회원이 담기·바로구매·주문을 눌렀을 때 뜨는 안내 창. 요청을 보내기 전에 화면이 먼저 열고,
+     설정이 방금 바뀌어 요청이 403(`guest_cart_disabled`·`guest_checkout_disabled`)으로 거부된 때에도 같은 창을 연다.
+     로그인하면 지금 보던 주소(조건 포함)로 돌아온다 — 주소는 `redirectToLoginWithReturn` 핸들러가 읽는다. -->
+<partial description="비회원 구매가 꺼진 상점의 로그인 안내 창" editor_label="$t:user.modal_label.shop.guest_purchase_login_modal">
+  <modal data-type="composite" data-ref="guest_purchase_login_modal" data-if="{{_global.activeModules?.includes('sirsoft-ecommerce') ?? true}}" title="$t:shop.guest_purchase.login_title" size="sm">
+    <div class="text-center py-4">
+      <icon name="user" class="text-3xl text-gray-500 dark:text-gray-500 mb-3"/>
+      <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">$t:shop.guest_purchase.login_message</p>
+      <div class="flex justify-center gap-3">
+        <button type="button" class="px-4 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+          <on type="click">
+            <close-modal/>
+          </on>
+          $t:common.cancel
+        </button>
+        <a href="/login" data-testid="guest-purchase-go-login" class="inline-flex items-center justify-center px-4 py-2 text-sm bg-blue-600 dark:bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 dark:hover:bg-blue-700 transition-colors">
+          <on type="click">
+            <!-- 로그인으로 — 지금 주소를 redirect 로 실어 로그인 뒤 제자리로 돌아오게 한다 -->
+            <sequence>
+              <close-modal/>
+              <action handler="redirectToLoginWithReturn"/>
+            </sequence>
+          </on>
+          $t:shop.guest_purchase.go_login
+        </a>
+      </div>
+    </div>
+  </modal>
+</partial>

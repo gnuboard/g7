@@ -303,6 +303,20 @@ class UserMileageService
     }
 
     /**
+     * 이 결제수단으로 낸 주문이 적립에서 빠지는지 반환합니다.
+     *
+     * 결제수단은 코어 수단으로 바꾸지 않은 id 그대로 견준다 — 운영자가 간편결제 하나만 골라 뺄 수 있어야 한다.
+     *
+     * @param  string|null  $paymentMethod  구매자가 고른 결제수단 id
+     * @param  array<int, string>  $excludedMethods  적립하지 않을 결제수단 id 목록
+     * @return bool 적립하지 않으면 true (결제수단을 모르면 false)
+     */
+    public static function isEarnExcludedMethod(?string $paymentMethod, array $excludedMethods): bool
+    {
+        return $paymentMethod !== null && in_array($paymentMethod, $excludedMethods, true);
+    }
+
+    /**
      * 주문 시점 마일리지 사용 정책 스냅샷을 생성합니다.
      *
      * 통화/프로모션/배송정책과 동일하게, 주문을 지배한 정책을 주문 행에 고정합니다.
@@ -313,9 +327,10 @@ class UserMileageService
      * @param  int  $paymentAmount  판정 기준 결제금액 (마일리지 차감 전)
      * @param  int  $usedPoints  실제 사용된 마일리지
      * @param  string|null  $currency  정산 통화 (null 시 기본통화)
+     * @param  string|null  $paymentMethod  구매자가 고른 결제수단 id (적립 제외 판정 근거)
      * @return array 사용 정책 스냅샷
      */
-    public function buildUsagePolicySnapshot(int $paymentAmount, int $usedPoints, ?string $currency = null): array
+    public function buildUsagePolicySnapshot(int $paymentAmount, int $usedPoints, ?string $currency = null, ?string $paymentMethod = null): array
     {
         $currency = $currency ?? $this->defaultCurrency();
         $usable = $this->isMileageUsable();
@@ -343,6 +358,8 @@ class UserMileageService
             // 적립 정책 — 재계산(부분취소 등)은 설정을 다시 읽지 않고 이 값을 따른다
             'earn_policy' => [
                 'no_earn_when_points_used' => (bool) $this->settings->getSetting('mileage.no_earn_when_points_used', false),
+                'no_earn_payment_methods' => array_values((array) $this->settings->getSetting('mileage.no_earn_payment_methods', [])),
+                'payment_method' => $paymentMethod,
             ],
             // 판정 근거 — 이 결제금액에 이 정책을 적용해 아래 상한이 나왔고, 그 안에서 사용됐다.
             'payment_amount_basis' => $paymentAmount,

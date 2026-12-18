@@ -819,7 +819,8 @@
     "device": "구매환경",
     "claim": "클레임",
     "first_order": "첫구매",
-    "action": "작업"
+    "action": "작업",
+    "desired_delivery_date": "희망배송일"
   },
   "device": {
     "mobile": "모바일",

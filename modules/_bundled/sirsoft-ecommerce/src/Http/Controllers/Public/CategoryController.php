@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Base\PublicBaseController;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
+use Modules\Sirsoft\Ecommerce\Fields\CategoryFields;
 use Modules\Sirsoft\Ecommerce\Http\Resources\PublicCategoryDetailResource;
 use Modules\Sirsoft\Ecommerce\Http\Resources\PublicCategoryResource;
 use Modules\Sirsoft\Ecommerce\Services\CategoryService;
@@ -40,6 +41,8 @@ class CategoryController extends PublicBaseController
             $this->logApiUsage('categories.index');
 
             $categories = $this->categoryService->getPublicCategoryTree();
+            // 분류 추가 항목 값은 트리 전체를 한 번에 읽는다
+            app(CategoryFields::class)->preload($categories);
 
             return ResponseHelper::moduleSuccess(
                 'sirsoft-ecommerce',
@@ -66,7 +69,7 @@ class CategoryController extends PublicBaseController
      *
      * slug로 카테고리를 조회하며, 활성 자식 카테고리와 브레드크럼을 포함합니다.
      *
-     * @param string $slug 카테고리 slug
+     * @param  string  $slug  카테고리 slug
      * @return JsonResponse 카테고리 정보를 포함한 JSON 응답
      */
     public function show(string $slug): JsonResponse

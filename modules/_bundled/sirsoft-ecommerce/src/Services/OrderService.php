@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\HtmlString;
 use Modules\Sirsoft\Ecommerce\DTO\ManualPaidEffectsReport;
 use Modules\Sirsoft\Ecommerce\DTO\ManualPaidOptions;
 use Modules\Sirsoft\Ecommerce\DTO\ManualPaidTransition;
@@ -1217,7 +1218,8 @@ class OrderService
             hookPrefix: 'sirsoft-ecommerce',
             data: [
                 'subject' => $subject,
-                'message' => nl2br(e($message)),
+                // 줄바꿈만 <br> 로 바꾼 HTML — 코어가 메일 값을 이스케이프하므로(7.2.3+) HTML 로 표시해 통과시킨다
+                'message' => new HtmlString(nl2br(e($message))),
                 'order_number' => $order->order_number,
                 'customer_name' => (string) ($order->getOrdererName() ?? ''),
                 'app_name' => $appName,

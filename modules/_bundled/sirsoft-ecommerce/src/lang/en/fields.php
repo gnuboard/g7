@@ -22,6 +22,11 @@ return [
     ],
 
     // Name of the checkout field set (sirsoft-ecommerce.order_contact) and the fields this module declares in it
+    // 분류 추가 항목 집합(sirsoft-ecommerce.category)의 이름
+    'category' => [
+        'set_label' => 'Category Extra Fields',
+    ],
+
     'order_contact' => [
         'set_label' => 'Checkout Fields',
         'locked' => 'This field is essential for orders and delivery, so its enabled and required settings cannot be changed.',
@@ -36,5 +41,9 @@ return [
         'address' => ['name' => 'Shipping Address'],
         'address_detail' => ['name' => 'Address Detail'],
         'shipping_memo' => ['name' => 'Delivery Memo'],
+        'desired_delivery_date' => [
+            'name' => 'Preferred Delivery Date',
+            'description' => 'The selectable date range is set in the Preferred Delivery Date card of the order settings.',
+        ],
     ],
 ];

@@ -177,14 +177,56 @@
                         {
                             "type": "basic",
                             "name": "P",
+                            "if": "{{_global.currentUser !== undefined && !_computed.guestCartBlocked}}",
                             "props": {
                                 "className": "text-muted mb-4"
                             },
                             "text": "$t:shop.cart.empty"
                         },
                         {
+                            "comment": "비회원 장바구니를 끈 상점의 비회원 — 비어 있다는 안내 대신 로그인으로 잇는다",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{_computed.guestCartBlocked}}",
+                            "props": {
+                                "data-testid": "cart-login-guide"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "text-muted mb-4"
+                                    },
+                                    "text": "$t:shop.guest_purchase.cart_login_message"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "A",
+                                    "actions": [
+                                        {
+                                            "type": "click",
+                                            "handler": "navigate"
+                                        }
+                                    ],
+                                    "props": {
+                                        "href": "/login?redirect={{_global.shopBase}}/cart",
+                                        "className": "inline-flex items-center gap-2 px-4 py-2 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium cursor-pointer"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:shop.guest_purchase.go_login"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
                             "type": "basic",
                             "name": "A",
+                            "if": "{{_global.currentUser !== undefined && !_computed.guestCartBlocked}}",
                             "actions": [
                                 {
                                     "type": "click",

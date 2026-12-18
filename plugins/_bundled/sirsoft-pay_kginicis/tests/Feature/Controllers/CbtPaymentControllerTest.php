@@ -86,7 +86,7 @@ class CbtPaymentControllerTest extends PluginTestCase
                 'paymethod' => 'CARD',
             ]));
 
-        $response->assertRedirect('http://localhost/shop/orders/JP-ORDER-001/complete');
+        $response->assertRedirect(rtrim((string) config('app.url'), '/').'/shop/orders/JP-ORDER-001/complete');
     }
 
     /**
@@ -138,7 +138,7 @@ class CbtPaymentControllerTest extends PluginTestCase
                 'paymethod' => 'CVS',
             ]));
 
-        $response->assertRedirect('http://localhost/shop/orders/JP-ORDER-CVS-001/complete');
+        $response->assertRedirect(rtrim((string) config('app.url'), '/').'/shop/orders/JP-ORDER-CVS-001/complete');
 
         $payment = OrderPayment::query()->where('order_id', $order->id)->firstOrFail();
         $this->assertEquals(PaymentStatusEnum::WAITING_DEPOSIT, $payment->payment_status);
@@ -822,7 +822,7 @@ class CbtPaymentControllerTest extends PluginTestCase
                 'mid' => KgInicisApiService::JAPAN_TEST_MID,
             ]));
 
-        $response->assertRedirect('http://localhost/shop/checkout?error=cbt_failed&orderId=JP-ORDER-003');
+        $response->assertRedirect(rtrim((string) config('app.url'), '/').'/shop/checkout?error=cbt_failed&orderId=JP-ORDER-003');
     }
 
     /**
@@ -890,7 +890,7 @@ class CbtPaymentControllerTest extends PluginTestCase
                 'mid' => KgInicisApiService::JAPAN_TEST_MID,
             ]));
 
-        $response->assertRedirect('http://localhost/shop/orders/JP-ORDER-CBT-POST-COMMIT/complete');
+        $response->assertRedirect(rtrim((string) config('app.url'), '/').'/shop/orders/JP-ORDER-CBT-POST-COMMIT/complete');
 
         $order->refresh();
         $this->assertEquals(OrderStatusEnum::PAYMENT_COMPLETE, $order->order_status);
@@ -950,7 +950,7 @@ class CbtPaymentControllerTest extends PluginTestCase
                 'mid' => KgInicisApiService::JAPAN_TEST_MID,
             ]));
 
-        $response->assertRedirect('http://localhost/shop/checkout?error=cbt_failed&orderId=JP-ORDER-004');
+        $response->assertRedirect(rtrim((string) config('app.url'), '/').'/shop/checkout?error=cbt_failed&orderId=JP-ORDER-004');
     }
 
     /**
@@ -1008,7 +1008,7 @@ class CbtPaymentControllerTest extends PluginTestCase
                 'selectedPaymentMethod' => 'card',
             ]));
 
-        $response->assertRedirect('http://localhost/shop/checkout?error=cbt_failed&orderId=JP-ORDER-012');
+        $response->assertRedirect(rtrim((string) config('app.url'), '/').'/shop/checkout?error=cbt_failed&orderId=JP-ORDER-012');
     }
 
     /**
@@ -1071,7 +1071,7 @@ class CbtPaymentControllerTest extends PluginTestCase
                 'selectedPaymentMethod' => 'card',
             ]));
 
-        $response->assertRedirect('http://localhost/shop/orders/JP-ORDER-013/complete');
+        $response->assertRedirect(rtrim((string) config('app.url'), '/').'/shop/orders/JP-ORDER-013/complete');
     }
 
     /**
@@ -1143,7 +1143,7 @@ class CbtPaymentControllerTest extends PluginTestCase
                 'selectedPaymentMethod' => 'kginicis_japan_paypay',
             ]));
 
-        $response->assertRedirect('http://localhost/shop/orders/JP-ORDER-PAYPAY-OK/complete');
+        $response->assertRedirect(rtrim((string) config('app.url'), '/').'/shop/orders/JP-ORDER-PAYPAY-OK/complete');
     }
 
     /**
@@ -1506,7 +1506,7 @@ class CbtPaymentControllerTest extends PluginTestCase
                 'buyerEmail' => 'buyer@example.jp',
             ]));
 
-        $response->assertRedirect('http://localhost/shop/orders/JP-ORDER-009/complete');
+        $response->assertRedirect(rtrim((string) config('app.url'), '/').'/shop/orders/JP-ORDER-009/complete');
     }
 
     /**

@@ -63,6 +63,8 @@ class ProductReviewServiceTest extends ModuleTestCase
         $this->orderOptionRepository = Mockery::mock(OrderOptionRepositoryInterface::class);
         $this->storage = Mockery::mock(StorageInterface::class);
         $this->settingsService = Mockery::mock(EcommerceSettingsService::class);
+        // 「관리자 승인 뒤 노출」은 기본값(꺼짐)이다
+        $this->settingsService->shouldReceive('getSetting')->with('review_settings.require_approval', false)->andReturn(false)->byDefault();
         $this->imageRepository = Mockery::mock(ProductReviewImageRepositoryInterface::class);
 
         $this->service = new ProductReviewService(
@@ -410,6 +412,7 @@ class ProductReviewServiceTest extends ModuleTestCase
     {
         $review = new ProductReview;
         $review->id = 1;
+        $review->status = ReviewStatus::VISIBLE;
 
         $updatedReview = new ProductReview;
         $updatedReview->id = 1;
@@ -417,7 +420,9 @@ class ProductReviewServiceTest extends ModuleTestCase
 
         $this->repository
             ->shouldReceive('update')
-            ->with($review, ['status' => 'hidden'])
+            ->with($review, Mockery::on(fn (array $data) => $data['status'] === 'hidden'
+                && $data['reject_reason'] === null
+                && $data['moderated_at'] !== null))
             ->once()
             ->andReturn($updatedReview);
 
@@ -575,7 +580,7 @@ class ProductReviewServiceTest extends ModuleTestCase
 
         $this->repository
             ->shouldReceive('bulkUpdateStatus')
-            ->with([1, 2, 3], 'hidden')
+            ->with([1, 2, 3], Mockery::on(fn (array $data) => $data['status'] === 'hidden' && $data['reject_reason'] === null))
             ->once()
             ->andReturn(3);
 

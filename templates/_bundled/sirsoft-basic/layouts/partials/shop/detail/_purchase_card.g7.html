@@ -3,9 +3,10 @@
      금액 계산은 전부 `sirsoft-basic.*` 전용 핸들러가 맡는다 — 옵션 추가금·수량·통화가 얽혀 있어 표현식으로
      풀면 같은 계산이 여러 자리에 흩어지기 때문이다.
      옵션 선택 영역은 조각 `_purchase_options` 로, 담기·바로구매 동작은 상세 화면의 이름 붙은 액션
-     (`purchaseAddToCart`·`purchaseBuyNow`)으로 떼어 좁은 화면의 하단 구매바·바텀시트와 같이 쓴다. -->
+     (`purchaseAddToCart`·`purchaseBuyNow`)으로 떼어 좁은 화면의 하단 구매바·바텀시트와 같이 쓴다.
+     판매 중이고 전화 문의가 아닌 상품만 그린다 — 전화 문의 상품은 상세 화면이 이 자리에 안내 상자를 둔다. -->
 <partial description="옵션 선택, 선택상품 목록, 구매 버튼 카드">
-  <div data-if="{{product.data?.sales_status === 'on_sale'}}" class="card-plain p-5">
+  <div data-if="{{product.data?.sales_status === 'on_sale' &amp;&amp; !_computed.isPhoneInquiry}}" class="card-plain p-5">
     <!-- === 배송 불가 사전 경고 (B8 — 선택 배송국가로 배송 불가) === -->
     <div data-if="{{product.data?.is_shippable_to_selected_country === false}}" class="flex items-start gap-2 px-3 py-2.5 mb-4 rounded-lg border bg-red-50 border-red-200 dark:bg-red-900/20 dark:border-red-800">
       <icon name="triangle-exclamation" size="sm" class="text-red-500 dark:text-red-400 mt-0.5 shrink-0"/>
@@ -34,9 +35,9 @@
       <!-- === 바로구매 + 장바구니 버튼 (PC 2단, 모바일 1단) === -->
       <div class="grid gap-2">
         <responsive on="768-" class-merge="grid-cols-2"/>
-        <p data-if="{{product.data?.abilities?.can_order === false}}" class="text-xs text-amber-700 dark:text-amber-400 mb-2">$t:shop.order_permission_denied</p>
+        <p data-if="{{product.data?.abilities?.can_order === false &amp;&amp; !_computed.guestCheckoutBlocked}}" class="text-xs text-amber-700 dark:text-amber-400 mb-2">$t:shop.order_permission_denied</p>
         <!-- 바로구매 버튼 — 판매 중인 옵션이 하나도 없는 상품은 잠근다(서버가 422 로 거절하는 상품). 옵션이 둘 이상인 상품은 선택한 옵션 라인 수량의 **합계**로 구매 한도를 판정한다. 라인별 max 만으로는 여러 라인을 합쳐 한도를 넘길 수 있다. 옵션이 없거나 하나뿐인 상품은 옵션 칸 대신 수량 선택기가 서고(위 분기와 같은 기준) 그 min/max 가 이미 막으므로 조건을 걸지 않는다 — option_groups 로 가르면 옵션 하나짜리 상품이 합계 0 으로 영영 잠긴다. -->
-        <button type="button" data-testid="buy-now" class="w-full py-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" disabled="{{(_local.isOrdering || (Array.isArray(product.data?.options) &amp;&amp; product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || ((product.data?.has_options &amp;&amp; (product.data?.options?.length ?? 0) > 1) &amp;&amp; ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) < (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 &amp;&amp; (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))) || product.data?.abilities?.can_order !== true}}">
+        <button type="button" data-testid="buy-now" class="w-full py-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" disabled="{{(_local.isOrdering || (Array.isArray(product.data?.options) &amp;&amp; product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || ((product.data?.has_options &amp;&amp; (product.data?.options?.length ?? 0) > 1) &amp;&amp; ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) < (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 &amp;&amp; (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))) || (product.data?.abilities?.can_order !== true &amp;&amp; !_computed.guestCheckoutBlocked)}}">
           <on type="click">
             <action-ref name="purchaseBuyNow"/>
           </on>

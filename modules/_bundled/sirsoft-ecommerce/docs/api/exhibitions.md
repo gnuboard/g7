@@ -306,7 +306,7 @@
 | page | query | integer | 아니오 | 1 이상 | 쪽 |
 | per_page | query | integer | 아니오 | 1~50 | 쪽당 개수(기본 12) |
 
-응답 `data.data[]` 카드: `{id, slug, title, subtitle, thumbnail_url, starts_at, ends_at(보는 사람 시간대 ISO), starts_on, ends_on(사이트 날짜), status, status_label, is_ended, view_count, preview_products[]}` — `preview_products` 는 공통 구역 → 첫 탭 구역 순으로 훑은 보이는 상품 앞 3개 `{id, product_code, name, thumbnail_url, selling_price, selling_price_formatted}`. `data.pagination`. 순서: 진행 중(시작일 최근순) 먼저, 그 뒤 종료(종료일 최근순).
+응답 `data.data[]` 카드: `{id, slug, title, subtitle, thumbnail_url, starts_at, ends_at(보는 사람 시간대 ISO), starts_on, ends_on(사이트 날짜), status, status_label, is_ended, view_count, preview_products[]}` — `preview_products` 는 공통 구역 → 첫 탭 구역 순으로 훑은 보이는 상품 앞 3개 `{id, product_code, name, thumbnail_url, selling_price, selling_price_formatted, is_phone_inquiry}`(전화 문의 상품은 가격 두 칸이 null). `data.pagination`. 순서: 진행 중(시작일 최근순) 먼저, 그 뒤 종료(종료일 최근순).
 <!-- @generated:end -->
 
 ### GET /api/modules/sirsoft-ecommerce/exhibitions/{slug}

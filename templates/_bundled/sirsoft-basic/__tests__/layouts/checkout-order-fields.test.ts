@@ -115,6 +115,7 @@ describe('주문서 — 운영자 설정을 따르는 항목', () => {
         orderer_email: { enabled: true, required: true },
         address_detail: { enabled: true, required: true },
         shipping_memo: { enabled: true, required: false },
+        desired_delivery_date: { enabled: false, required: false, min_date: '', max_date: '' },
         orderer: [],
         shipping: [],
       });
@@ -125,6 +126,7 @@ describe('주문서 — 운영자 설정을 따르는 항목', () => {
         orderer_email: { enabled: true, required: false },
         address_detail: { enabled: true, required: true },
         shipping_memo: { enabled: true, required: false },
+        desired_delivery_date: { enabled: false, required: false, min_date: '', max_date: '' },
         orderer: [],
         shipping: [],
       });

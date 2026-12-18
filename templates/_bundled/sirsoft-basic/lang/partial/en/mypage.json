@@ -247,7 +247,8 @@
             "image_label": "Attach Images (Max {{count}})",
             "add_image": "Add Image",
             "submit_button": "Submit",
-            "rating_star": "{{count}} out of 5 stars"
+            "rating_star": "{{count}} out of 5 stars",
+            "approval_notice": "Your review will appear on the product page after the store checks it."
         },
         "status": {
             "pending": "Pending Payment",
@@ -601,7 +602,9 @@
             "warning": "Attached photos are deleted too. This cannot be undone.",
             "success": "Review deleted.",
             "failed": "Failed to delete the review."
-        }
+        },
+        "reject_reason": "Reason for rejection: {{reason}}",
+        "rejected_guide": "The seller rejected this review. If you are still within the review period, you can delete it and write a new one."
     },
     "activity": {
         "date_from": "From",

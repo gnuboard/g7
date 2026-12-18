@@ -53,7 +53,11 @@ class ProductReviewController extends AdminBaseController
                 'sirsoft-ecommerce',
                 'messages.reviews.fetch_success',
                 ProductReviewResource::collection($reviews)
-                    ->additional(['abilities' => ProductReviewResource::collectionAbilities($request->user())])
+                    ->additional([
+                        'abilities' => ProductReviewResource::collectionAbilities($request->user()),
+                        // 「승인 대기 N건」 빠른 필터 — 지금 건 필터와 관계없는 전체 건수다
+                        'meta' => ['pending_count' => $this->reviewService->countPending()],
+                    ])
                     ->response()->getData(true)
             );
         } catch (AccessDeniedHttpException $e) {
@@ -104,8 +108,7 @@ class ProductReviewController extends AdminBaseController
     public function updateStatus(UpdateReviewStatusRequest $request, ProductReview $review): JsonResponse
     {
         try {
-            $status = $request->validated('status');
-            $updated = $this->reviewService->updateStatus($review, $status);
+            $updated = $this->reviewService->updateStatus($review, $request->validated('status'), $request->validated('reject_reason'));
 
             return ResponseHelper::moduleSuccess(
                 'sirsoft-ecommerce',
@@ -232,7 +235,7 @@ class ProductReviewController extends AdminBaseController
             }
 
             // change_status
-            $count = $this->reviewService->bulkUpdateStatus($ids, $validated['status']);
+            $count = $this->reviewService->bulkUpdateStatus($ids, $validated['status'], $validated['reject_reason'] ?? null);
 
             return ResponseHelper::moduleSuccess(
                 'sirsoft-ecommerce',

@@ -96,7 +96,7 @@
 | max_stock | query | integer | 아니오 | — | 재고 범위 필터 상한 (재고 수량이 이 값 이하) |
 | shipping_policy_id | query | integer | 아니오 | — | shipping policy 식별자 |
 | with_options | query | boolean | 아니오 | 기본 `false` | 옵션 배열(`options`)을 응답에 포함할지. 기본값에서는 옵션 상세 대신 집계(`options_count`/`options_total_count`/`option_stock_sum`)만 내려갑니다. 화면은 행을 펼칠 때 별도 배치 조회를 씁니다 |
-| sort_by | query | string | 아니오 | `created_at`, `updated_at`, `selling_price`, `stock_quantity`, `name` | 정렬 기준 필드명 |
+| sort_by | query | string | 아니오 | `created_at`, `updated_at`, `selling_price`, `stock_quantity`, `name`, `view_count` | 정렬 기준 필드명 (`view_count` = 조회순) |
 | sort_order | query | string | 아니오 | `asc`, `desc` | 정렬 방향 (asc 오름차순 / desc 내림차순) |
 | per_page | query | integer | 아니오 | min 10, max 100 | 페이지당 항목 수 |
 | page | query | integer | 아니오 | min 1 | 조회할 페이지 번호 (1부터 시작) |
@@ -269,6 +269,10 @@ HTTP/1.1 200
 | tax_rate | body | number | 아니오 | min 0, max 100 | 세율(%) (과세 상품의 부가세 계산 비율) |
 | shipping_policy_id | body | integer | 아니오 | — | shipping policy 식별자 |
 | common_info_id | body | integer | 아니오 | — | common info 식별자 |
+| manufacturer | body | string | 아니오 | max 100 | 제조사 (상세·검색·구조화 데이터) |
+| origin | body | string | 아니오 | max 100 | 원산지 (상세·구조화 데이터) |
+| model_name | body | string | 아니오 | max 100 | 모델명 (상세·검색·구조화 데이터) |
+| use_default_common_info | body | boolean | 아니오 | — | 공통정보 「기본값 따라가기」. 켜면 저장 때 `common_info_id` 를 지금의 기본 공통정보로 맞추고, 상세는 그 뒤 바뀐 기본값을 따라 보인다 |
 | description | body | array | 아니오 | — | 설명 |
 | description_mode | body | string | 아니오 | `text`, `html` | 상세 설명 편집 모드 (text 일반 텍스트 / html HTML 에디터) |
 | thumbnail_hash | body | string | 아니오 | max 64 | 대표 이미지로 지정할 이미지 해시 (업로드된 이미지 중 썸네일 선택) |
@@ -289,6 +293,10 @@ HTTP/1.1 200
 | min_purchase_qty | body | integer | 아니오 | min 1 | 최소 구매 수량 (1회 주문 시 이 수량 이상 구매) |
 | max_purchase_qty | body | integer | 아니오 | min 0 | 최대 구매 수량 (0=무제한) |
 | purchase_restriction | body | string | 아니오 | `none`, `restricted` | 구매 대상 제한 (none 제한 없음 / restricted 특정 역할만 구매 허용) |
+| short_description | body | object | 아니오 | 언어마다 max 255 | 기본설명(다국어). 상품명 아래와 목록 카드에 나오는 한 줄 소개 |
+| is_phone_inquiry | body | boolean | 아니오 | — | 전화 문의 상품. 켜면 쇼핑몰에 가격 대신 「전화 문의」가 나오고 담기·주문을 할 수 없다. 보내지 않으면 종전 값, `null` 은 422 |
+| seller_email | body | email | 아니오 | max 255, 메일을 실제로 보낼 수 있는 형식(이름 부분이 한글인 주소 등은 422) | 판매자 이메일. 이 상품이 주문되면 이 주소로 자기 상품만 담은 알림을 보낸다. 비우면 대표 분류의 값을 쓴다 |
+| admin_memo | body | string | 아니오 | max 5000 | 상점 메모 (관리자 화면에서만 보인다) |
 | allowed_roles | body | array | 아니오 | — | 구매 허용 역할 ID 배열 (purchase_restriction=restricted 시 필수) |
 | barcode | body | string | 아니오 | max 50 | 바코드 |
 | hs_code | body | string | 아니오 | max 20 | HS 코드 (수출입 관세 분류 코드) |
@@ -404,13 +412,22 @@ _단건 응답: `data` 객체의 필드 (`ProductResource`). 성공 시 HTTP 201
 | tax_status_label | string | `과세` | `tax_status` 의 현지화 라벨 |
 | tax_rate | string | `10.00` | 세율(%) |
 | shipping_policy_id | integer | `null` | 배송정책 식별자 |
-| common_info_id | integer | `null` | 공통정보 식별자 |
+| common_info_id | integer | `null` | 공통정보 식별자 (「기본값 따라가기」를 켠 상품은 지금의 기본 공통정보) |
+| use_default_common_info | boolean | `false` | 공통정보 「기본값 따라가기」 |
+| manufacturer | string | `null` | 제조사 |
+| origin | string | `null` | 원산지 |
+| model_name | string | `null` | 모델명 |
+| view_count | integer | `0` | 조회수 (상세를 본 횟수 — 같은 회원·IP 24시간 1회, 검색봇 제외) |
 | description | object | `{"ko":"상품 설명","en":"Description"}` | 상세 설명 (로케일별 값 객체) |
 | description_localized | string | `상품 설명` | `description` 의 현재 로케일 해석 값 |
 | description_mode | string | `text` | 상세 설명 편집 모드 (text / html) |
 | min_purchase_qty | integer | `1` | 최소 구매 수량 |
 | max_purchase_qty | integer | `0` | 최대 구매 수량 (0=무제한) |
 | purchase_restriction | string | `none` | 구매 대상 제한 (none / restricted) |
+| short_description | object\|null | `{"ko":"가벼운 여름 셔츠"}` | 기본설명 (다국어 원본) |
+| is_phone_inquiry | boolean | `false` | 전화 문의 상품 여부 |
+| seller_email | string\|null | `null` | 판매자 이메일 |
+| admin_memo | string\|null | `null` | 상점 메모 |
 | allowed_roles | array | `null` | 구매 허용 역할 ID 배열 |
 | barcode | string | `null` | 바코드 |
 | hs_code | string | `null` | HS 코드 (수출입 관세 분류 코드) |
@@ -961,6 +978,10 @@ HTTP/1.1 200
 | tax_rate | body | number | 아니오 | min 0, max 100 | 세율(%) (과세 상품의 부가세 계산 비율) |
 | shipping_policy_id | body | integer | 아니오 | — | shipping policy 식별자 |
 | common_info_id | body | integer | 아니오 | — | common info 식별자 |
+| manufacturer | body | string | 아니오 | max 100 | 제조사 (상세·검색·구조화 데이터) |
+| origin | body | string | 아니오 | max 100 | 원산지 (상세·구조화 데이터) |
+| model_name | body | string | 아니오 | max 100 | 모델명 (상세·검색·구조화 데이터) |
+| use_default_common_info | body | boolean | 아니오 | — | 공통정보 「기본값 따라가기」. 켜면 저장 때 `common_info_id` 를 지금의 기본 공통정보로 맞추고, 상세는 그 뒤 바뀐 기본값을 따라 보인다 |
 | description | body | array | 아니오 | — | 설명 |
 | description_mode | body | string | 아니오 | `text`, `html` | 상세 설명 편집 모드 (text 일반 텍스트 / html HTML 에디터) |
 | thumbnail_hash | body | string | 아니오 | max 64 | 대표 이미지로 지정할 이미지 해시 (업로드된 이미지 중 썸네일 선택) |
@@ -981,6 +1002,10 @@ HTTP/1.1 200
 | min_purchase_qty | body | integer | 아니오 | min 1 | 최소 구매 수량 (1회 주문 시 이 수량 이상 구매) |
 | max_purchase_qty | body | integer | 아니오 | min 0 | 최대 구매 수량 (0=무제한) |
 | purchase_restriction | body | string | 아니오 | `none`, `restricted` | 구매 대상 제한 (none 제한 없음 / restricted 특정 역할만 구매 허용) |
+| short_description | body | object | 아니오 | 언어마다 max 255 | 기본설명(다국어). 상품명 아래와 목록 카드에 나오는 한 줄 소개 |
+| is_phone_inquiry | body | boolean | 아니오 | — | 전화 문의 상품. 켜면 쇼핑몰에 가격 대신 「전화 문의」가 나오고 담기·주문을 할 수 없다. 보내지 않으면 종전 값, `null` 은 422 |
+| seller_email | body | email | 아니오 | max 255, 메일을 실제로 보낼 수 있는 형식(이름 부분이 한글인 주소 등은 422) | 판매자 이메일. 이 상품이 주문되면 이 주소로 자기 상품만 담은 알림을 보낸다. 비우면 대표 분류의 값을 쓴다 |
+| admin_memo | body | string | 아니오 | max 5000 | 상점 메모 (관리자 화면에서만 보인다) |
 | allowed_roles | body | array | 아니오 | — | 구매 허용 역할 ID 배열 (purchase_restriction=restricted 시 필수) |
 | barcode | body | string | 아니오 | max 50 | 바코드 |
 | hs_code | body | string | 아니오 | max 20 | HS 코드 (수출입 관세 분류 코드) |
@@ -1096,13 +1121,22 @@ _단건 응답: `data` 객체의 필드 (`ProductResource` — 수정 후 상품
 | tax_status_label | string | `과세` | `tax_status` 의 현지화 라벨 |
 | tax_rate | string | `10.00` | 세율(%) |
 | shipping_policy_id | integer | `null` | 배송정책 식별자 |
-| common_info_id | integer | `null` | 공통정보 식별자 |
+| common_info_id | integer | `null` | 공통정보 식별자 (「기본값 따라가기」를 켠 상품은 지금의 기본 공통정보) |
+| use_default_common_info | boolean | `false` | 공통정보 「기본값 따라가기」 |
+| manufacturer | string | `null` | 제조사 |
+| origin | string | `null` | 원산지 |
+| model_name | string | `null` | 모델명 |
+| view_count | integer | `0` | 조회수 (상세를 본 횟수 — 같은 회원·IP 24시간 1회, 검색봇 제외) |
 | description | object | `{"ko":"상품 설명","en":"Description"}` | 상세 설명 (로케일별 값 객체) |
 | description_localized | string | `상품 설명` | `description` 의 현재 로케일 해석 값 |
 | description_mode | string | `text` | 상세 설명 편집 모드 (text / html) |
 | min_purchase_qty | integer | `1` | 최소 구매 수량 |
 | max_purchase_qty | integer | `0` | 최대 구매 수량 (0=무제한) |
 | purchase_restriction | string | `none` | 구매 대상 제한 (none / restricted) |
+| short_description | object\|null | `{"ko":"가벼운 여름 셔츠"}` | 기본설명 (다국어 원본) |
+| is_phone_inquiry | boolean | `false` | 전화 문의 상품 여부 |
+| seller_email | string\|null | `null` | 판매자 이메일 |
+| admin_memo | string\|null | `null` | 상점 메모 |
 | allowed_roles | array | `null` | 구매 허용 역할 ID 배열 |
 | barcode | string | `null` | 바코드 |
 | hs_code | string | `null` | HS 코드 |
@@ -1900,6 +1934,10 @@ HTTP/1.1 200
 | tax_rate | body | number | 아니오 | min 0, max 100 | 세율(%) (과세 상품의 부가세 계산 비율) |
 | shipping_policy_id | body | integer | 아니오 | — | shipping policy 식별자 |
 | common_info_id | body | integer | 아니오 | — | common info 식별자 |
+| manufacturer | body | string | 아니오 | max 100 | 제조사 (상세·검색·구조화 데이터) |
+| origin | body | string | 아니오 | max 100 | 원산지 (상세·구조화 데이터) |
+| model_name | body | string | 아니오 | max 100 | 모델명 (상세·검색·구조화 데이터) |
+| use_default_common_info | body | boolean | 아니오 | — | 공통정보 「기본값 따라가기」. 켜면 저장 때 `common_info_id` 를 지금의 기본 공통정보로 맞추고, 상세는 그 뒤 바뀐 기본값을 따라 보인다 |
 | description | body | array | 아니오 | — | 설명 |
 | description_mode | body | string | 아니오 | `text`, `html` | 상세 설명 편집 모드 (text 일반 텍스트 / html HTML 에디터) |
 | thumbnail_hash | body | string | 아니오 | max 64 | 대표 이미지로 지정할 이미지 해시 (업로드된 이미지 중 썸네일 선택) |
@@ -1920,6 +1958,10 @@ HTTP/1.1 200
 | min_purchase_qty | body | integer | 아니오 | min 1 | 최소 구매 수량 (1회 주문 시 이 수량 이상 구매) |
 | max_purchase_qty | body | integer | 아니오 | min 0 | 최대 구매 수량 (0=무제한) |
 | purchase_restriction | body | string | 아니오 | `none`, `restricted` | 구매 대상 제한 (none 제한 없음 / restricted 특정 역할만 구매 허용) |
+| short_description | body | object | 아니오 | 언어마다 max 255 | 기본설명(다국어). 상품명 아래와 목록 카드에 나오는 한 줄 소개 |
+| is_phone_inquiry | body | boolean | 아니오 | — | 전화 문의 상품. 켜면 쇼핑몰에 가격 대신 「전화 문의」가 나오고 담기·주문을 할 수 없다. 보내지 않으면 종전 값, `null` 은 422 |
+| seller_email | body | email | 아니오 | max 255, 메일을 실제로 보낼 수 있는 형식(이름 부분이 한글인 주소 등은 422) | 판매자 이메일. 이 상품이 주문되면 이 주소로 자기 상품만 담은 알림을 보낸다. 비우면 대표 분류의 값을 쓴다 |
+| admin_memo | body | string | 아니오 | max 5000 | 상점 메모 (관리자 화면에서만 보인다) |
 | allowed_roles | body | array | 아니오 | — | 구매 허용 역할 ID 배열 (purchase_restriction=restricted 시 필수) |
 | barcode | body | string | 아니오 | max 50 | 바코드 |
 | hs_code | body | string | 아니오 | max 20 | HS 코드 (수출입 관세 분류 코드) |
@@ -2035,13 +2077,22 @@ _단건 응답: `data` 객체의 필드 (`ProductResource` — 수정 후 상품
 | tax_status_label | string | `과세` | `tax_status` 의 현지화 라벨 |
 | tax_rate | string | `10.00` | 세율(%) |
 | shipping_policy_id | integer | `null` | 배송정책 식별자 |
-| common_info_id | integer | `null` | 공통정보 식별자 |
+| common_info_id | integer | `null` | 공통정보 식별자 (「기본값 따라가기」를 켠 상품은 지금의 기본 공통정보) |
+| use_default_common_info | boolean | `false` | 공통정보 「기본값 따라가기」 |
+| manufacturer | string | `null` | 제조사 |
+| origin | string | `null` | 원산지 |
+| model_name | string | `null` | 모델명 |
+| view_count | integer | `0` | 조회수 (상세를 본 횟수 — 같은 회원·IP 24시간 1회, 검색봇 제외) |
 | description | object | `{"ko":"상품 설명","en":"Description"}` | 상세 설명 (로케일별 값 객체) |
 | description_localized | string | `상품 설명` | `description` 의 현재 로케일 해석 값 |
 | description_mode | string | `text` | 상세 설명 편집 모드 (text / html) |
 | min_purchase_qty | integer | `1` | 최소 구매 수량 |
 | max_purchase_qty | integer | `0` | 최대 구매 수량 (0=무제한) |
 | purchase_restriction | string | `none` | 구매 대상 제한 (none / restricted) |
+| short_description | object\|null | `{"ko":"가벼운 여름 셔츠"}` | 기본설명 (다국어 원본) |
+| is_phone_inquiry | boolean | `false` | 전화 문의 상품 여부 |
+| seller_email | string\|null | `null` | 판매자 이메일 |
+| admin_memo | string\|null | `null` | 상점 메모 |
 | allowed_roles | array | `null` | 구매 허용 역할 ID 배열 |
 | barcode | string | `null` | 바코드 |
 | hs_code | string | `null` | HS 코드 |
@@ -2280,6 +2331,7 @@ _단건 응답: `data` 객체의 필드._
 | min_purchase_qty | integer | `1` | 최소 구매 수량 |
 | max_purchase_qty | integer | `0` | 최대 구매 수량 (0=무제한) |
 | purchase_restriction | string | `none` | 구매 제한: none(없음), restricted(제한) |
+| short_description · is_phone_inquiry · seller_email · admin_memo | object · boolean · string · string | — | 기본설명, 전화 문의 여부, 판매자 이메일, 상점 메모. 복사 화면에서는 고른 복사 묶음을 따른다 |
 | allowed_roles | array | `[]` | 구매 허용 역할 ID 배열 |
 | meta_title | null | `null` | SEO 제목 (다국어 JSON) |
 | meta_description | null | `null` | SEO 설명 (다국어 JSON) |
@@ -2387,6 +2439,7 @@ _단건 응답: `data` 객체의 필드._
 | min_purchase_qty | integer | `1` | 최소 구매 수량 |
 | max_purchase_qty | integer | `0` | 최대 구매 수량 (0=무제한) |
 | purchase_restriction | string | `none` | 구매 제한: none(없음), restricted(제한) |
+| short_description · is_phone_inquiry · seller_email · admin_memo | object · boolean · string · string | — | 기본설명, 전화 문의 여부, 판매자 이메일, 상점 메모. 복사 화면에서는 고른 복사 묶음을 따른다 |
 | allowed_roles | array | `[]` | 구매 허용 역할 ID 배열 |
 | meta_title | null | `null` | SEO 제목 (다국어 JSON) |
 | meta_description | object | `{"ko":"면 손수건 3매입 #1 의 직접 입력 SEO 설명입니다.","en":"Custom SEO …` | SEO 설명 (다국어 JSON) |
@@ -2647,7 +2700,7 @@ HTTP/1.1 200
 | category_slug | query | string | 아니오 | max 100 | 카테고리 slug 필터 (URL 친화 식별자로 카테고리 지정, category_id 대체 가능) |
 | brand_id | query | integer | 아니오 | — | brand 식별자 |
 | search | query | string | 아니오 | max 200 | 검색어 (지정한 검색 대상 필드에서 부분 일치) |
-| sort | query | string | 아니오 | `default`, `latest`, `sales`, `reviews`, `price_asc`, `price_desc` | 정렬 기준. 없으면 `default`(기본순 — 분류 필터가 있고 그 분류에 수동 순서가 있으면 지정 상품 먼저 → 지정 순서 → 최신순, 그 밖에는 `latest` 와 같음) |
+| sort | query | string | 아니오 | `default`, `latest`, `sales`, `reviews`, `price_asc`, `price_desc`, `views` | 정렬 기준(`views` = 조회 많은순, 같은 조회수는 최신순). 없으면 `default`(기본순 — 분류 필터가 있고 그 분류에 수동 순서가 있으면 지정 상품 먼저 → 지정 순서 → 최신순, 그 밖에는 `latest` 와 같음) |
 | min_price | query | integer | 아니오 | min 0 | 판매가 범위 필터 하한 (판매가가 이 값 이상인 상품) |
 | max_price | query | integer | 아니오 | min 0 | 판매가 범위 필터 상한 (판매가가 이 값 이하인 상품) |
 | per_page | query | integer | 아니오 | min 1, max 100 | 페이지당 항목 수 |
@@ -2702,6 +2755,8 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | max_purchase_qty | integer | `0` | 최대 구매 수량 (0=무제한) |
 | has_options | boolean | `true` | options 여부 |
 | labels | array | `[{"name":"베스트","color":"#F59E0B"}]` | 노출 중인 상품 라벨 목록 (각 항목: 라벨명·색상, 활성 라벨을 sort_order 순으로 정렬) |
+| short_description | string\|null | `가벼운 여름 셔츠` | 기본설명 (현재 언어로 해석한 글자) |
+| is_phone_inquiry | boolean | `false` | 전화 문의 상품 여부. `true` 면 가격 계열 필드(판매가·정가·할인율·다중 통화 가격·표시용 가격)가 모두 `null` 이다 |
 | review_count | integer | `0` | review 개수 (집계) |
 | rating_avg | integer | `0` | 평균 별점 (공개 리뷰 별점 평균, 소수 1자리 반올림) |
 | created_at | string | `2026-07-30 23:36:17` | 생성 일시 |
@@ -2831,6 +2886,8 @@ Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생�
 | max_purchase_qty | integer | `0` | 최대 구매 수량 (0=무제한) |
 | has_options | boolean | `true` | options 여부 |
 | labels | array | `[{"name":"베스트","color":"#F59E0B"}]` | 노출 중인 상품 라벨 목록 (각 항목: 라벨명·색상, 활성 라벨을 sort_order 순으로 정렬) |
+| short_description | string\|null | `가벼운 여름 셔츠` | 기본설명 (현재 언어로 해석한 글자) |
+| is_phone_inquiry | boolean | `false` | 전화 문의 상품 여부. `true` 면 가격 계열 필드(판매가·정가·할인율·다중 통화 가격·표시용 가격)가 모두 `null` 이다 |
 | review_count | integer | `0` | review 개수 (집계) |
 | rating_avg | integer | `0` | 평균 별점 (공개 리뷰 별점 평균, 소수 1자리 반올림) |
 | created_at | string | `2026-07-30 23:36:17` | 생성 일시 |
@@ -2978,6 +3035,8 @@ Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생�
 | max_purchase_qty | integer | `0` | 최대 구매 수량 (0=무제한) |
 | has_options | boolean | `true` | options 여부 |
 | labels | array | `[{"name":"품절임박","color":"#F97316"}]` | 노출 중인 상품 라벨 목록 (각 항목: 라벨명·색상, 활성 라벨을 sort_order 순으로 정렬) |
+| short_description | string\|null | `가벼운 여름 셔츠` | 기본설명 (현재 언어로 해석한 글자) |
+| is_phone_inquiry | boolean | `false` | 전화 문의 상품 여부. `true` 면 가격 계열 필드(판매가·정가·할인율·다중 통화 가격·표시용 가격)가 모두 `null` 이다 |
 | review_count | integer | `0` | review 개수 (집계) |
 | rating_avg | integer | `0` | 평균 별점 (공개 리뷰 별점 평균, 소수 1자리 반올림) |
 | created_at | string | `2026-07-30 23:36:13` | 생성 일시 |
@@ -3180,6 +3239,8 @@ _목록 응답: `data[]` 배열 항목의 필드 (`ProductListResource` — `GET
 | options_count | integer | `1` | 활성 옵션 개수 (options 관계 로드 시) |
 | options | array | `[]` | 활성 옵션(SKU) 목록 (`ProductOptionResource`) |
 | labels | array | `[]` | 노출 중인 상품 라벨 목록 (activeLabelAssignments 관계 로드 시) |
+| short_description | string\|null | `가벼운 여름 셔츠` | 기본설명 (현재 언어로 해석한 글자) |
+| is_phone_inquiry | boolean | `false` | 전화 문의 상품 여부. `true` 면 가격 계열 필드(판매가·정가·할인율·다중 통화 가격·표시용 가격)가 모두 `null` 이다 |
 | review_count | integer | `0` | 리뷰 개수 |
 | rating_avg | number | `0` | 평균 별점 (소수 1자리 반올림) |
 | created_at | string | `2026-07-07 14:47:31` | 생성 일시 |
@@ -3264,6 +3325,8 @@ _단건 응답: `data` 객체의 필드._
 | sales_status_label | string | `판매중` | `sales_status` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | brand_name | string | `유니클로` | 브랜드명 (연관 브랜드의 현지화 이름) |
 | labels | array | `[{"name":"할인","color":"#EF4444"},{"name":"이벤트","color":"#…` | 노출 중인 상품 라벨 목록 (각 항목: 라벨명·색상, 활성 라벨을 sort_order 순으로 정렬) |
+| is_phone_inquiry | boolean | `false` | 전화 문의 상품 여부. `true` 면 상품과 옵션의 가격 계열 필드가 모두 `null` 이다 |
+| inquiry_phone | string\|null | `02-1234-5678` | 전화 문의 상품일 때 걸 번호 — 환경설정 「기본정보」의 전화번호. 정하지 않았거나 전화 문의 상품이 아니면 `null` |
 | additional_options | array | `[]` | 추가옵션 그룹 목록 (각 그룹: 그룹명·필수 여부·선택지 목록, 활성 옵션을 sort_order 순으로 정렬) |
 | shipping_policy_id | integer | `444` | shipping policy 식별자 (연관 리소스 참조) |
 | is_shippable_to_selected_country | boolean | `true` | shippable to selected country 여부 |
@@ -3271,8 +3334,8 @@ _단건 응답: `data` 객체의 필드._
 | free_shipping | boolean | `false` | 무료배송 여부 (적용 배송정책의 청구방식이 무료(FREE)인 경우 true) |
 | shipping_fee_formatted | string | `KR: 무료배송` | `shipping_fee` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | shipping_policy | object | `{"name":"국내 무료배송","charge_policy":null,"charge_policy_lab…` | 적용 배송정책 요약 객체 (정책명·청구방식·기본배송비·무료배송 기준액 등, 상품 정책 없으면 기본 정책으로 폴백) |
-| short_description | null | `null` | 짧은 설명 (상품 목록/카드용 요약 설명, 다국어 필드는 로케일별 값 객체) |
-| short_description_localized | null | `null` | `short description` 의 현재 로케일 해석 값 (다국어 필드를 표시용 문자열로 해석) |
+| short_description | object\|null | `{"ko":"가벼운 여름 셔츠"}` | 기본설명(다국어 원본). 상품명 아래에 나오는 한 줄 소개. 정하지 않았으면 `null` |
+| short_description_localized | string\|null | `가벼운 여름 셔츠` | 기본설명을 지금 언어로 해석한 글자 |
 | description | object | `{"ko":"<p>부드러운 면 100% 손수건 3매 세트입니다.<\/p>","en":"<p>A set …` | 설명 (다국어 필드는 로케일별 값 객체) |
 | description_localized | string | `<p>부드러운 면 100% 손수건 3매 세트입니다.</p>` | `description` 의 현재 로케일 해석 값 (다국어 필드를 표시용 문자열로 해석) |
 | description_mode | string | `text` | 설명 모드: text(텍스트), html(HTML) |
@@ -3285,7 +3348,9 @@ _단건 응답: `data` 객체의 필드._
 | option_groups | array | `[{"name":{"ko":"색상","en":"Color"},"name_localized":"색상","…` | 옵션 그룹 정의: [{name: "색상", values: ["빨강", "파랑"]}] |
 | options | array | `[{"id":948,"option_code":"CJTFHBL8SLRQ8ILM-001","option_v…` | 활성 옵션(SKU) 목록 (각 옵션의 코드·옵션값·가격·재고 등, ProductOptionResource) |
 | notice | object | `{"template_name":null,"values":[{"label":"항목1","value":"상…` | 상품정보제공고시 (템플릿명 + 항목별 라벨/내용 목록, notice 관계 로드 시) |
-| common_info | object | `{"name":"부분 배송 안내","content":"• 적용 조건: 주문 상품의 재고 상황이 다른 경…` | 공통정보 (name·content·content_mode, commonInfo 관계 로드 시 — 여러 상품이 공유하는 공통 안내문) |
+| common_info | object | `{"name":"부분 배송 안내","content":"• 적용 조건: 주문 상품의 재고 상황이 다른 경…` | 공통정보 (name·content·content_mode, commonInfo 관계 로드 시 — 여러 상품이 공유하는 공통 안내문. 「기본값 따라가기」를 켠 상품은 지금의 기본 공통정보) |
+| manufacturer · origin · model_name | string | `null` | 제조사·원산지·모델명 (비어 있으면 null) |
+| view_count | integer | `null` | 조회수 — 「고객 화면에 조회수 보이기」를 켠 상점만, 끄면 null |
 | is_wishlisted | boolean | `true` | wishlisted 여부 |
 | abilities | object | `{"can_update":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
 
@@ -3835,6 +3900,6 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 상품의 공개 리뷰 목록과 별점 통계를 조회합니다. `optional.sanctum`(회원/비회원 모두 접근) + `sirsoft-ecommerce.user-products.read` 권한이 적용되며, `ProductReviewService::getProductReviews()`가 정렬(`sort`)·포토리뷰만(`photo_only`)·별점(`rating`)·옵션(`option_filters`) 필터를 적용해 리뷰를 페이지네이션하고 별점 분포(`rating_stats`)와 선택 가능한 옵션 필터, 총 개수를 함께 반환합니다. `option_filters`는 JSON 문자열로 전달되면 서버에서 배열로 파싱되며, 상품 상세의 리뷰 탭에 사용됩니다. 확장은 `sirsoft-ecommerce.review.public_list_validation_rules` 훅으로 필터를 추가할 수 있습니다. 작성자 이름(`author_name`·`user.name`)은 환경설정 「리뷰 설정 → 작성자 이름 가림」이 「가운데 가림」(기본)이면 가려서 싣고, 회원 식별자(`user_id`·`user.uuid`)는 싣지 않습니다. 상품이 숨김·삭제 상태면 `404` 입니다.
+**설명** 상품의 공개 리뷰 목록과 별점 통계를 조회합니다. `optional.sanctum`(회원/비회원 모두 접근) + `sirsoft-ecommerce.user-products.read` 권한이 적용되며, `ProductReviewService::getProductReviews()`가 정렬(`sort`)·포토리뷰만(`photo_only`)·별점(`rating`)·옵션(`option_filters`) 필터를 적용해 리뷰를 페이지네이션하고 별점 분포(`rating_stats`)와 선택 가능한 옵션 필터, 총 개수를 함께 반환합니다. `option_filters`는 JSON 문자열로 전달되면 서버에서 배열로 파싱되며, 상품 상세의 리뷰 탭에 사용됩니다. 확장은 `sirsoft-ecommerce.review.public_list_validation_rules` 훅으로 필터를 추가할 수 있습니다. 작성자 이름(`author_name`·`user.name`)은 환경설정 「리뷰 설정 → 작성자 이름 가림」이 「가운데 가림」(기본)이면 가려서 싣고, 회원 식별자(`user_id`·`user.uuid`)는 싣지 않습니다. 상품이 숨김·삭제 상태면 `404` 입니다. 전화 문의 상품의 후기는 `option_snapshot` 의 정가·판매가·추가금이 `null` 입니다.
 
 

@@ -336,9 +336,41 @@
                                                 "type": "basic",
                                                 "name": "Div",
                                                 "props": {
-                                                    "className": "ecommerce-text-tertiary"
+                                                    "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-1.5"
                                                 },
-                                                "text": "{{row.product_code}}"
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "props": {
+                                                            "className": "ecommerce-text-tertiary"
+                                                        },
+                                                        "text": "{{row.product_code}}"
+                                                    },
+                                                    {
+                                                        "comment": "상점 메모가 있다는 표시 — 앞부분만 풍선말·낭독기 이름으로 주고 전문은 상품 수정 화면에서 본다",
+                                                        "id": "admin_memo_mark_{{row.id}}",
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "if": "{{!!row.admin_memo}}",
+                                                        "props": {
+                                                            "role": "img",
+                                                            "title": "{{$t('sirsoft-ecommerce.admin.product.table.memo_mark', { memo: String(row.admin_memo ?? '').slice(0, 100) })}}",
+                                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.product.table.memo_mark', { memo: String(row.admin_memo ?? '').slice(0, 100) })}}",
+                                                            "className": "ecommerce:inline-flex"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Icon",
+                                                                "props": {
+                                                                    "name": "file-lines",
+                                                                    "className": "ecommerce:text-xs ecommerce:text-amber-600 ecommerce:dark:text-amber-400"
+                                                                }
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
                                             }
                                         ]
                                     }
@@ -468,6 +500,17 @@
                                             "className": "ecommerce:text-xs ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:mt-1"
                                         },
                                         "text": "$t:sirsoft-ecommerce.admin.product.validation.selling_price_exceeds_list_price"
+                                    },
+                                    {
+                                        "comment": "전화 문의 상품 — 이 가격은 관리자에게만 보이고 쇼핑몰에는 「전화 문의」로 나온다",
+                                        "id": "phone_inquiry_badge_{{row.id}}",
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "if": "{{row.is_phone_inquiry === true}}",
+                                        "props": {
+                                            "className": "ecommerce:self-start ecommerce:mt-1 ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:rounded ecommerce:text-xs ecommerce:whitespace-nowrap ecommerce:bg-amber-100 ecommerce:text-amber-800 ecommerce:dark:bg-amber-900/30 ecommerce:dark:text-amber-300"
+                                        },
+                                        "text": "$t:sirsoft-ecommerce.admin.product.table.phone_inquiry"
                                     },
                                     {
                                         "comment": "다통화 환산값 (읽기전용 — base 판매가 기준 환율 자동 계산, 장바구니 패턴)",
@@ -760,6 +803,24 @@
                                     "className": "ecommerce:text-sm ecommerce-text-muted"
                                 },
                                 "text": "-"
+                            }
+                        ]
+                    },
+                    {
+                        "field": "view_count",
+                        "header": "$t:sirsoft-ecommerce.admin.product.table.column.view_count",
+                        "width": "90px",
+                        "sortable": true,
+                        "cellChildren": [
+                            {
+                                "comment": "조회수 — 상품 상세를 본 횟수(같은 회원·IP 24시간 1회, 검색봇 제외). 열 머리를 누르면 조회순으로 줄 세운다",
+                                "type": "basic",
+                                "name": "Span",
+                                "props": {
+                                    "data-testid": "product-view-count",
+                                    "className": "ecommerce-text-label"
+                                },
+                                "text": "{{(row.view_count ?? 0).toLocaleString()}}"
                             }
                         ]
                     },

@@ -210,6 +210,7 @@
 | `_modal_cart_option_change` | `partials` | partial | - |
 | `_modal_cart_unavailable` | `partials` | partial | - |
 | `_modal_coupon_download` | `partials` | partial | - |
+| `_modal_guest_purchase_login` | `partials` | partial | - |
 | `_modal_quick_option` | `partials` | partial | - |
 | `_modal_temp_order_not_found` | `partials` | partial | - |
 | `_card` | `partials` | partial | - |
@@ -723,6 +724,7 @@ _user_base.g7.html (베이스 레이아웃)
 │           └── index.g7.html (갤러리형 목록)
 │
 ├── 쇼핑몰 (shop/)
+│   ├── partials/shop/_modal_guest_purchase_login.g7.html (비회원 장바구니·구매를 끈 상점의 로그인 안내 창 — `_user_base` 에 하나)
 │   ├── index.g7.html (상품 목록/메인)
 │   │   └── partials/shop/list/
 │   │       ├── _product_grid.g7.html (상품 그리드)

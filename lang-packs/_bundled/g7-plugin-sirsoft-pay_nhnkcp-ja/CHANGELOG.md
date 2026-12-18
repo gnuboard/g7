@@ -4,6 +4,12 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.1.5] - 2026-12-18
+
+### Changed
+
+- NHN KCP 플러그인 1.2.2 에서 간편결제 5종의 결제수단 이름에 결제대행사가 붙은 것에 맞춰 일본어 이름(`payment_methods.*.name`)을 「PAYCO (NHN KCP)」·「ネイバーペイ カード (NHN KCP)」·「ネイバーペイ ポイント (NHN KCP)」·「カカオペイ (NHN KCP)」·「アップルペイ (NHN KCP)」로 바꿨습니다.
+
 ## [1.1.4] - 2026-11-20
 
 ### Added

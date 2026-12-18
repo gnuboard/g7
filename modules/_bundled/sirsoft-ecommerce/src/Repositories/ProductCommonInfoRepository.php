@@ -12,6 +12,9 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductCommonInfoRepository
  */
 class ProductCommonInfoRepository implements ProductCommonInfoRepositoryInterface
 {
+    /**
+     * @param  ProductCommonInfo  $model  공통정보 모델
+     */
     public function __construct(
         protected ProductCommonInfo $model
     ) {}
@@ -195,7 +198,7 @@ class ProductCommonInfoRepository implements ProductCommonInfoRepositoryInterfac
      */
     public function findDefault(): ?ProductCommonInfo
     {
-        return $this->model->where('is_default', true)->first();
+        return $this->model->where('is_default', true)->orderBy('id')->first();
     }
 
     /**

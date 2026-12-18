@@ -434,9 +434,30 @@ class ProductReviewRepository implements ProductReviewRepositoryInterface
     /**
      * {@inheritDoc}
      */
-    public function bulkUpdateStatus(array $ids, string $status): int
+    public function bulkUpdateStatus(array $ids, array $attributes): int
     {
-        return $this->model->whereIn('id', $ids)->update(['status' => $status]);
+        return $this->model->whereIn('id', $ids)->update($attributes);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function transitionStatus(int $id, string $from, string $to): ?ProductReview
+    {
+        $changed = $this->model->newQuery()->whereKey($id)->where('status', $from)->update(['status' => $to]);
+
+        return $changed === 1 ? $this->model->newQuery()->find($id) : null;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function countPending(): int
+    {
+        $query = $this->model->newQuery()->where('status', ReviewStatus::PENDING->value);
+        PermissionHelper::applyPermissionScope($query, 'sirsoft-ecommerce.reviews.read');
+
+        return $query->count();
     }
 
     /**

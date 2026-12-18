@@ -119,6 +119,7 @@
       <item>sales_status</item>
       <item>display_status</item>
       <item>shipping_policy_name</item>
+      <item>view_count</item>
       <item>created_at</item>
     </field>
     <field name="isEditMode" :value="false"/>
@@ -353,6 +354,7 @@
                 <option value="selling_price_desc">$t:sirsoft-ecommerce.admin.product.sort.price_desc</option>
                 <option value="stock_quantity_asc">$t:sirsoft-ecommerce.admin.product.sort.stock_asc</option>
                 <option value="stock_quantity_desc">$t:sirsoft-ecommerce.admin.product.sort.stock_desc</option>
+                <option value="view_count_desc">$t:sirsoft-ecommerce.admin.product.sort.views_desc</option>
               </options>
               <on type="change">
                 <!-- 정렬이 바뀌면 행 구성이 통째로 달라진다 — 펼침 상태를 이어받으면 옵션이 아직 없는 행이 펼쳐진 채로 빈 영역을 보인다. -->

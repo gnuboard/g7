@@ -9,7 +9,7 @@
 
 ## 목차
 
-- [코어](#코어) (758)
+- [코어](#코어) (760)
 - [기본 제공 확장](#기본-제공-확장) (19)
 - [사용 중단](#사용-중단)
 - [이름을 조립하는 발화처](#이름을-조립하는-발화처)
@@ -481,6 +481,8 @@
 | `core.notification_template.update_validation_rules` | filter | 2 |  |
 | `core.pagination.filter_max_page` | filter | 2 |  |
 | `core.pagination.filter_result_cap` | filter | 2 |  |
+| `core.permission.filter_self_scope_access` | filter | 4 |  |
+| `core.permission.filter_self_scope_query` | filter | 3 |  |
 | `core.permission.filter_tree_result` | filter | 1 |  |
 | `core.permission.query_scoped_permissions` | filter | 1 |  |
 | `core.permission.scope_enforcement_ledger` | filter | 1 |  |

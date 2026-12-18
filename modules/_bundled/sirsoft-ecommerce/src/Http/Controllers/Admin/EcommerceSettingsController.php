@@ -27,6 +27,7 @@ use Modules\Sirsoft\Ecommerce\Services\BirthdayFieldResolver;
 use Modules\Sirsoft\Ecommerce\Services\EcommerceDisplayNameSettingsService;
 use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsAdminService;
 use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
+use Modules\Sirsoft\Ecommerce\Services\InquiryBoardProvisioner;
 
 /**
  * 이커머스 모듈 환경설정 컨트롤러
@@ -218,6 +219,26 @@ class EcommerceSettingsController extends AdminBaseController
             null,
             $e->getMessageParams()
         );
+    }
+
+    /**
+     * 상품 문의 게시판을 만들어(있으면 그대로) 설정에 연결합니다.
+     *
+     * @param  InquiryBoardProvisioner  $provisioner  문의 게시판 연결 서비스
+     * @return JsonResponse 연결된 게시판 주소 이름 (만들지 못하면 422)
+     */
+    public function ensureInquiryBoard(InquiryBoardProvisioner $provisioner): JsonResponse
+    {
+        try {
+            $slug = $provisioner->ensure();
+        } catch (Exception $e) {
+            Log::error('상품 문의 게시판 연결 실패', ['error' => $e->getMessage()]);
+            $slug = null;
+        }
+
+        return $slug === null
+            ? ResponseHelper::moduleError('sirsoft-ecommerce', 'messages.settings.inquiry_board_failed', 422)
+            : ResponseHelper::moduleSuccess('sirsoft-ecommerce', 'messages.settings.inquiry_board_ready', ['board_slug' => $slug]);
     }
 
     /**

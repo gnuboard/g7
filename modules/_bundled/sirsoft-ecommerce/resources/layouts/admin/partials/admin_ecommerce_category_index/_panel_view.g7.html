@@ -114,6 +114,32 @@
           </div>
         </div>
       </div>
+      <div data-ref="section_sales" data-if="{{!!_global.selectedCategory?.seller_email || (_global.selectedCategory?.default_stock_quantity ?? null) !== null}}" class="ecommerce:py-4">
+        <h4 class="ecommerce-text-table-header ecommerce:mb-3">$t:sirsoft-ecommerce.admin.category.info.sales</h4>
+        <div data-if="{{!!_global.selectedCategory?.seller_email}}" class="ecommerce-flex-start">
+          <span class="ecommerce:w-24 ecommerce-text-label-subtle ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.category.form.seller_email</span>
+          <span class="ecommerce-text-primary ecommerce:text-sm ecommerce:break-all">{{_global.selectedCategory?.seller_email}}</span>
+        </div>
+        <div data-if="{{(_global.selectedCategory?.default_stock_quantity ?? null) !== null}}" class="ecommerce-flex-start">
+          <span class="ecommerce:w-24 ecommerce-text-label-subtle ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.category.form.default_stock_quantity</span>
+          <span class="ecommerce-text-primary ecommerce:text-sm">{{_global.selectedCategory?.default_stock_quantity}}</span>
+        </div>
+      </div>
+      <!-- 담당 회원 — 지정된 경우만 -->
+      <div data-ref="section_managers" data-if="{{(_global.selectedCategory?.managers ?? []).length &gt; 0}}" class="ecommerce:py-4">
+        <h4 class="ecommerce-text-table-header ecommerce:mb-3">$t:sirsoft-ecommerce.admin.category.form.managers</h4>
+        <div data-each="manager in {{_global.selectedCategory?.managers ?? []}}" class="ecommerce-flex-start">
+          <span data-testid="category-manager" class="ecommerce-text-primary ecommerce:text-sm ecommerce:break-all">{{manager.email ? manager.name + ' (' + manager.email + ')' : manager.name}}</span>
+        </div>
+      </div>
+      <!-- 분류 추가 항목 — 값을 적은 항목만 이름과 보기 글로 -->
+      <div data-ref="section_extra_fields" data-if="{{(_global.selectedCategory?.extra_field_items ?? []).length &gt; 0}}" class="ecommerce:py-4">
+        <h4 class="ecommerce-text-table-header ecommerce:mb-3">$t:sirsoft-ecommerce.admin.category.info.extra_fields</h4>
+        <div data-each="item in {{_global.selectedCategory?.extra_field_items ?? []}}" class="ecommerce-flex-start">
+          <span class="ecommerce:w-24 ecommerce-text-label-subtle ecommerce:shrink-0 ecommerce-break-words">{{item.label}}</span>
+          <span data-testid="category-extra-field-value" class="ecommerce-text-primary ecommerce:text-sm ecommerce:break-all">{{item.display ?? item.value}}</span>
+        </div>
+      </div>
       <div data-ref="section_statistics" class="ecommerce:py-4">
         <h4 class="ecommerce-text-table-header ecommerce:mb-3">$t:sirsoft-ecommerce.admin.category.info.statistics</h4>
         <div class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-3">

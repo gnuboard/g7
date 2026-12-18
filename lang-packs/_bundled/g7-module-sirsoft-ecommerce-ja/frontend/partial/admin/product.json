@@ -116,7 +116,8 @@
     "price_asc": "価格 安い順",
     "price_desc": "価格 高い順",
     "stock_asc": "在庫 少ない順",
-    "stock_desc": "在庫 多い順"
+    "stock_desc": "在庫 多い順",
+    "views_desc": "閲覧 多い順"
   },
   "table": {
     "selected_count": "{{count}}個 選択されました",
@@ -152,6 +153,7 @@
       "shipping_policy": "配送料金ポリシー",
       "created_at": "登録日",
       "updated_at": "修正日",
+      "view_count": "閲覧数",
       "actions": "操作",
       "default": "基本",
       "usd": "USD ($)",
@@ -225,7 +227,9 @@
       "unit": "個",
       "options": "オプションリスト"
     },
-    "no_data": "登録された商品がありません"
+    "no_data": "登録された商品がありません",
+    "phone_inquiry": "電話問い合わせ",
+    "memo_mark": "ショップメモ: {{memo}}"
   },
   "validation": {
     "selling_price_exceeds_list_price": "販売価格は定価を超えることはできません"
@@ -782,8 +786,12 @@
     "barcode": "バーコード",
     "hs_code": "HSコード",
     "description": "詳細説明",
-    "short_description": "簡略説明",
-    "short_description_hint": "商品一覧などに表示される短い説明です",
+    "short_description": "基本説明",
+    "short_description_hint": "商品名の下と商品一覧に一行で表示されます。空欄の場合は表示されません。",
+    "manufacturer": "メーカー",
+    "origin": "原産地",
+    "model_name": "モデル名",
+    "maker_origin_model_hint": "メーカー・原産地・モデル名は商品詳細に表示され、メーカーとモデル名でも商品を検索できます。検索エンジンに送る商品情報にも含まれます。空欄にすると表示されません。",
     "summary_description": "要約説明",
     "characteristics": "商品特性",
     "labels": "商品ラベル",
@@ -802,9 +810,19 @@
     "meta_keywords": "SEOキーワード",
     "use_main_image_for_og": "代表画像をOG画像として使用",
     "created_at": "登録日",
-    "updated_at": "編集日"
+    "updated_at": "編集日",
+    "is_phone_inquiry": "電話問い合わせ商品",
+    "is_phone_inquiry_hint": "価格の代わりに「電話でお問い合わせ」と表示され、カートに入れられません。販売価格はお客様に表示されません。",
+    "seller_email": "販売者メール",
+    "seller_email_hint": "この商品が注文されると、このアドレスに注文通知を送ります。空欄の場合は代表カテゴリーの販売者メールを使います。",
+    "seller_email_hint_with_category": "この商品が注文されると、このアドレスに注文通知を送ります。空欄の場合は代表カテゴリーのアドレス（{{email}}）に送ります。",
+    "admin_memo": "ショップメモ",
+    "admin_memo_hint": "管理者のみ閲覧できます。"
   },
   "placeholders": {
+    "manufacturer": "例: Acme電子",
+    "origin": "例: 国産、中国",
+    "model_name": "例: GX-100",
     "name": "商品名を入力してください",
     "alternative_name": "英文商品名を入力してください",
     "alternative_name_en": "Enter product name in English",
@@ -817,7 +835,7 @@
     "description_en": "Enter detailed description",
     "description_mobile": "モバイル用詳細説明を入力してください",
     "description_mobile_en": "Enter mobile description",
-    "short_description": "簡略説明を入力してください",
+    "short_description": "商品名の下に表示する一行の説明",
     "summary_description": "要約説明を入力してください",
     "common_info": "共通情報を選択してください",
     "notice_template": "商品告示テンプレートを選択してください",
@@ -825,7 +843,8 @@
     "meta_description": "SEO説明を入力してください",
     "meta_keywords": "SEOキーワードを入力してください",
     "select_roles": "許可するロールを選択してください",
-    "search_roles": "ロール検索..."
+    "search_roles": "ロール検索...",
+    "admin_memo": "この商品について残しておく内容を入力してください"
   },
   "options": {
     "use_options": "オプションを使用",
@@ -1056,6 +1075,7 @@
   },
   "common_info": {
     "use_default": "デフォルト商品共通情報を使用",
+    "use_default_hint": "オンにすると、共通情報管理でデフォルトを変更したときにこの商品の共通情報も変わります。",
     "badge_default": "デフォルト",
     "none": "使用なし",
     "empty": "共通情報がありません",

@@ -276,6 +276,7 @@
             "sales_status",
             "display_status",
             "shipping_policy_name",
+            "view_count",
             "created_at"
         ],
         "isEditMode": false,
@@ -937,6 +938,10 @@
                                                         {
                                                             "value": "stock_quantity_desc",
                                                             "label": "$t:sirsoft-ecommerce.admin.product.sort.stock_desc"
+                                                        },
+                                                        {
+                                                            "value": "view_count_desc",
+                                                            "label": "$t:sirsoft-ecommerce.admin.product.sort.views_desc"
                                                         }
                                                     ]
                                                 }

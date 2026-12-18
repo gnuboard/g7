@@ -3686,7 +3686,7 @@
                     },
                     "children": [
                         {
-                            "comment": "F-003. props.id 는 유지한다 — 이 id 가 저장 키(g7_columns_{id}_{uuid})를 만들고, 그것이 없으면 컬럼 선택이 저장되지 않아 새로고침마다 초기화된다(#8b36c8488 이 그 버그를 고치며 도입). 아래 onColumnVisibilityChange 는 사람이 누른 순간 말고도 마운트 복원·동적 컬럼 자동 포함으로 발화한다. 지금은 그 액션이 주소를 쓰지 않고 setState 하나뿐이라 출처를 가릴 이유가 없다",
+                            "comment": "F-003. props.id 는 유지한다 — 이 id 가 저장 키(g7_columns_{id}_{uuid})를 만들고, 그것이 없으면 컬럼 선택이 저장되지 않아 새로고침마다 초기화된다(#8b36c8488 이 그 버그를 고치며 도입). 아래 onColumnVisibilityChange 는 사람이 누른 순간 말고도 마운트 복원·동적 컬럼 자동 포함으로 발화한다. 지금은 그 액션이 주소를 쓰지 않고 setState 하나뿐이라 출처를 가릴 이유가 없다\n             희망배송일 열은 주문서 항목 「희망배송일」을 켠 상점에서만 열 선택에 올린다(동적 열). 동적 열이라 그 열을 처음 보는 운영자에게는 스스로 켜지고, 운영자가 끄면 그 선택이 브라우저에 남아 다시 켜지지 않는다 — 정적 열로 두면 컬럼 선택을 한 번이라도 만진 운영자에게는 끝내 뜨지 않는다",
                             "id": "f_003_column_selector",
                             "type": "composite",
                             "name": "ColumnSelector",
@@ -3705,6 +3705,8 @@
                             "props": {
                                 "id": "admin_order_list_columns",
                                 "visibleColumns": "{{_local.visibleColumns}}",
+                                "dynamicColumns": "{{orders?.data?.desired_delivery_enabled ? [{ field: 'desired_delivery_date', header: $t('sirsoft-ecommerce.admin.order.column.desired_delivery_date') }] : []}}",
+                                "dynamicColumnsInsertAfter": "delivery_method",
                                 "triggerLabel": "$t:sirsoft-ecommerce.admin.order.search.column_select",
                                 "menuTitle": "$t:common.column_selector_title",
                                 "menuDescription": "$t:common.column_selector_description",

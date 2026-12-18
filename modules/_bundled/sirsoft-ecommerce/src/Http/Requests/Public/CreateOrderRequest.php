@@ -6,6 +6,7 @@ use App\Extension\HookManager;
 use App\Models\User;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Modules\Sirsoft\Ecommerce\Enums\CashReceiptIdentifierType;
 use Modules\Sirsoft\Ecommerce\Enums\CashReceiptType;
@@ -14,6 +15,7 @@ use Modules\Sirsoft\Ecommerce\Fields\OrderContactFields;
 use Modules\Sirsoft\Ecommerce\Rules\CashReceiptIdentifier;
 use Modules\Sirsoft\Ecommerce\Services\CheckoutPaymentMethodFilter;
 use Modules\Sirsoft\Ecommerce\Services\PaymentMethodResolver;
+use Modules\Sirsoft\Ecommerce\Support\GuestPurchasePolicy;
 
 /**
  * 주문 생성 (결제하기) 요청
@@ -21,7 +23,7 @@ use Modules\Sirsoft\Ecommerce\Services\PaymentMethodResolver;
  * 임시 주문을 실제 주문으로 변환합니다.
  *
  * 규칙은 「고정 규칙 + 주문서 항목 집합의 규칙」이다. 주문자 이름과 연락처, 수령인, 배송 주소, 결제 정보는 고정 규칙이고
- * 주문자 이메일, 상세 주소, 배송 메모와 추가 항목(`extra_fields.{키}`)은 운영자가 정한 사용과 필수를 따른다
+ * 주문자 이메일, 상세 주소, 배송 메모, 희망배송일과 추가 항목(`extra_fields.{키}`)은 운영자가 정한 사용과 필수를 따른다
  * ({@see OrderContactFields}). 꺼진 항목은 규칙에서 빠지고 요청에 실려 와도 저장하지 않는다.
  */
 class CreateOrderRequest extends FormRequest
@@ -132,6 +134,8 @@ class CreateOrderRequest extends FormRequest
                     }
                 },
             ],
+            // 구매자가 고른 수단 id — 플러그인 수단은 payment_method 에 코어 수단으로 바뀌어 오므로 따로 받는다(적립 제외 판정용)
+            'payment_method_id' => ['nullable', 'string', 'max:100'],
             'expected_total_amount' => 'required|numeric|min:0',
 
             // 무통장입금 (vbank/dbank) 공통
@@ -222,7 +226,7 @@ class CreateOrderRequest extends FormRequest
     }
 
     /**
-     * 비회원 주문 조회 비밀번호 검증 규칙을 반환합니다.
+     * 비회원 주문에만 거는 규칙(조회 비밀번호, 개인정보 수집·이용 동의)을 반환합니다.
      *
      * 로그인 사용자(회원)는 조회 비밀번호가 필요 없으므로 nullable 로 유지하고,
      * 비로그인 사용자(비회원)에게만 8자 이상 + 확인 일치를 강제합니다 (G7 회원가입 정책과 일치).
@@ -250,6 +254,32 @@ class CreateOrderRequest extends FormRequest
                 'confirmed',
             ],
             'guest_lookup_password_confirmation' => ['required', 'string'],
+            ...$this->guestPrivacyRules(),
+        ];
+    }
+
+    /**
+     * 비회원 개인정보 수집·이용 동의 규칙을 반환합니다 (운영자가 동의 문구를 적어 둔 상점만).
+     *
+     * 화면이 보여 준 글(`guest_privacy_text`)이 지금 문구와 다르면 거절한다 — 주문서를 연 뒤 문구가 바뀌면 구매자가 보지 않은 글에
+     * 동의한 것으로 남는다. 글을 보내지 않는 화면은 종전처럼 동의 여부만 본다.
+     *
+     * @return array<string, array<int, mixed>> 검증 규칙 (동의를 받지 않으면 빈 배열)
+     */
+    private function guestPrivacyRules(): array
+    {
+        $text = GuestPurchasePolicy::privacyConsentText();
+        if ($text === null) {
+            return [];
+        }
+
+        return [
+            'guest_privacy_agreed' => ['bail', 'accepted', function (string $attribute, mixed $value, \Closure $fail) use ($text): void {
+                $shown = $this->input('guest_privacy_text');
+                if ($shown !== null && (! is_string($shown) || Str::trim($shown) !== $text)) {
+                    $fail(__('sirsoft-ecommerce::validation.order.guest_privacy_text_changed'));
+                }
+            }],
         ];
     }
 
@@ -300,6 +330,13 @@ class CreateOrderRequest extends FormRequest
             'cash_receipt_identifier_type.in' => __('sirsoft-ecommerce::validation.order.cash_receipt_identifier_type_invalid'),
             'cash_receipt_identifier.required_if' => __('sirsoft-ecommerce::validation.order.cash_receipt_identifier_required'),
 
+            // 희망배송일
+            'desired_delivery_date.required' => __('sirsoft-ecommerce::validation.order.desired_delivery_date_required'),
+            'desired_delivery_date.date_format' => __('sirsoft-ecommerce::validation.order.desired_delivery_date_invalid'),
+
+            // 비회원 개인정보 동의
+            'guest_privacy_agreed.accepted' => __('sirsoft-ecommerce::validation.order.guest_privacy_agreed_required'),
+
             // 비회원 조회 비밀번호
             'guest_lookup_password.required' => __('sirsoft-ecommerce::validation.order.guest_lookup_password_required'),
             'guest_lookup_password.min' => __('sirsoft-ecommerce::validation.order.guest_lookup_password_min'),
@@ -319,6 +356,7 @@ class CreateOrderRequest extends FormRequest
             // 추가 항목의 이름 (오류 문구가 `extra_fields.{키}` 대신 운영자가 적은 이름으로 나온다)
             ...app(OrderContactFields::class)->attributes($this->orderActor()),
             'save_shipping_address_id' => __('sirsoft-ecommerce::validation.request_attributes.save_shipping_address'),
+            'desired_delivery_date' => __('sirsoft-ecommerce::validation.request_attributes.desired_delivery_date'),
         ];
     }
 
@@ -375,6 +413,50 @@ class CreateOrderRequest extends FormRequest
     }
 
     /**
+     * 구매자가 고른 결제수단 id 반환
+     *
+     * @return string 고른 결제수단 id (플러그인 수단이면 그 수단 id, 아니면 payment_method 와 같다)
+     */
+    public function getSelectedPaymentMethodId(): string
+    {
+        return app(PaymentMethodResolver::class)
+            ->resolveSelectedId((string) $this->input('payment_method'), $this->input('payment_method_id'));
+    }
+
+    /**
+     * 희망배송일 반환
+     *
+     * @return string|null 희망배송일 (Y-m-d. 고르지 않았거나 운영자가 항목을 껐으면 요청에 실려 와도 null)
+     */
+    public function getDesiredDeliveryDate(): ?string
+    {
+        if (! $this->orderFieldEnabled('desired_delivery_date')) {
+            return null;
+        }
+
+        $date = $this->input('desired_delivery_date');
+
+        return is_string($date) && $date !== '' ? $date : null;
+    }
+
+    /**
+     * 비회원 개인정보 수집·이용 동의 기록 반환
+     *
+     * 동의한 문구가 나중에 바뀌어도 무엇에 동의했는지 견줄 수 있게 그때 문구의 해시를 함께 남긴다.
+     *
+     * @return array{agreed_at: string, text_hash: string}|null 동의 시각(ISO 8601)과 문구 해시 (동의를 받지 않는 주문이면 null)
+     */
+    public function getGuestPrivacyConsent(): ?array
+    {
+        $text = $this->user() ? null : GuestPurchasePolicy::privacyConsentText();
+
+        return $text === null ? null : [
+            'agreed_at' => now()->toIso8601String(),
+            'text_hash' => hash('sha256', $text),
+        ];
+    }
+
+    /**
      * 추가 항목 값 반환 (운영자가 추가한 항목, 다른 확장이 기여한 항목)
      *
      * 검증을 통과한 값만 돌려준다. 규칙이 없는 키(꺼진 항목, 없는 항목)는 들어 있지 않다.
@@ -401,9 +483,9 @@ class CreateOrderRequest extends FormRequest
     }
 
     /**
-     * 주문서 기본 항목(주문자 이메일, 상세 주소, 배송 메모)이 이 주문에서 쓰이는지 반환합니다.
+     * 주문서 기본 항목(주문자 이메일, 상세 주소, 배송 메모, 희망배송일)이 이 주문에서 쓰이는지 반환합니다.
      *
-     * @param  string  $key  항목 키 (orderer_email | address_detail | shipping_memo)
+     * @param  string  $key  항목 키 (orderer_email | address_detail | shipping_memo | desired_delivery_date)
      * @return bool 쓰이면 true
      */
     private function orderFieldEnabled(string $key): bool

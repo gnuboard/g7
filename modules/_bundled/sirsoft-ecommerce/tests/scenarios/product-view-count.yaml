@@ -1,0 +1,28 @@
+# 시나리오 매니페스트 — 상품 조회수
+# 참조: docs/testing-guide.md "기능 단위 시나리오 매트릭스"
+
+feature: product_view_count
+
+description: >-
+  상품 상세를 볼 때 조회수를 센다 — 검색봇은 세지 않고, 같은 방문자(회원 또는 IP)는 24시간에 한 번, 수정 시각은 그대로.
+  관리자 상품 목록은 늘 조회수 열과 조회순 정렬을 보이고, 고객 응답은 쇼핑몰 환경설정의 「고객 화면에 조회수 보이기」를 켰을 때만 숫자를 싣는다.
+  고객 상품 목록·통합검색에도 조회순 정렬이 있다.
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Product/ProductViewCountTest.php
+
+coverage_strategy: pairwise
+
+axes:
+  case:
+    - detail_counts  # 같은 방문자 1회·다른 회원·봇·수정 시각 불변
+    - visibility     # 고객 응답 스위치 · 관리자 목록 늘
+    - sort           # 관리자·고객 조회순
+
+exclusions:
+  - { case: detail_counts, reason: "제외 없음 — 단일 축" }
+
+effects:
+  - product_view_counted_once_per_visitor
+  - customer_view_count_follows_switch
+  - products_sorted_by_views

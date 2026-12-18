@@ -191,6 +191,15 @@
                     ]
                 },
                 {
+                    "comment": "따라가기는 저장된다(use_default_common_info) — 켠 상품은 기본값을 바꾸면 상세의 공통정보도 바뀐다",
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce-form-hint"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.product.common_info.use_default_hint"
+                },
+                {
                     "id": "common_info_buttons_container",
                     "type": "basic",
                     "name": "Div",

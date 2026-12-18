@@ -36,7 +36,7 @@ class CartUnavailableException extends Exception
      *               'thumbnail' => string|null,
      *               'quantity' => int,
      *               'stock' => int,
-     *               'reason' => 'stock'|'status'|'restricted'|'min_qty'|'max_qty',  // 재고부족, 판매상태, 구매대상제한, 최소수량미달, 최대수량초과
+     *               'reason' => 'stock'|'status'|'phone_inquiry'|'restricted'|'min_qty'|'max_qty',  // 재고부족, 판매상태, 전화 문의 상품, 구매대상제한, 최소수량미달, 최대수량초과
      *               ],
      *               ...
      *               ]
@@ -63,14 +63,14 @@ class CartUnavailableException extends Exception
     }
 
     /**
-     * 판매상태 문제 상품이 있는지 확인
+     * 판매상태 문제 상품이 있는지 확인 (전화 문의 상품 포함 — 파는 방식 때문에 담을 수 없는 상품이다)
      *
      * @return bool 판매상태 문제 상품 존재 여부
      */
     public function hasStatusIssue(): bool
     {
         foreach ($this->unavailableItems as $item) {
-            if (($item['reason'] ?? '') === 'status') {
+            if (in_array($item['reason'] ?? '', ['status', 'phone_inquiry'], true)) {
                 return true;
             }
         }
@@ -175,6 +175,7 @@ class CartUnavailableException extends Exception
                 'requested' => $item['requested'] ?? ($item['quantity'] ?? 0),
             ]),
             'status' => __('sirsoft-ecommerce::exceptions.product_unavailable'),
+            'phone_inquiry' => __('sirsoft-ecommerce::exceptions.phone_inquiry_not_purchasable'),
             'restricted' => __('sirsoft-ecommerce::exceptions.purchase_not_allowed'),
             'country_not_shippable' => __('sirsoft-ecommerce::exceptions.country_not_shippable'),
             'stock' => __('sirsoft-ecommerce::exceptions.stock_exceeded', [
