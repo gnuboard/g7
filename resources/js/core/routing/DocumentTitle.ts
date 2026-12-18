@@ -4,7 +4,7 @@
  *
  * 사람 방문자의 탭 제목을 검색엔진(봇) `<title>` 과 **같은 규칙**으로 정한다. 규칙의 서버 쪽 원본은
  * `app/Seo/SeoTitleRule.php`(+ `SeoMetaResolver`·`SeoRenderer::resolveSeoContext`)이고, 두 구현은
- * `tests/fixtures/seo/title-rule-cases.json` 으로 같은 답을 내는지 잠근다 — 한쪽만 고치지 않는다.
+ * `tests/Fixtures/seo/title-rule-cases.json` 으로 같은 답을 내는지 잠근다 — 한쪽만 고치지 않는다.
  *
  * 제목 후보 순서: 리소스 `meta_title` → 페이지 `seo_meta.title` → 레이아웃 편집기 제목(`meta.seo.title`) → 확장 제목 틀(`_seo.{page_type}.title`) →
  * `meta.seo.og.title` → 라우트 `meta.title`. 사이트 이름만 되풀이하는 후보는 건너뛰고, 사이트 이름은 코어 접미사

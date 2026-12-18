@@ -13,7 +13,7 @@ use App\Support\LocalizedValue;
  * 사이트 첫 화면(`/`)은 사이트 이름만 쓴다.
  *
  * 화면 쪽 짝은 `resources/js/core/routing/DocumentTitle.ts` 의 `resolveDocumentTitle` 이다. 두 구현은
- * `tests/fixtures/seo/title-rule-cases.json` 하나로 같은 답을 내는지 잠근다 — 한쪽만 고치지 않는다.
+ * `tests/Fixtures/seo/title-rule-cases.json` 하나로 같은 답을 내는지 잠근다 — 한쪽만 고치지 않는다.
  *
  * 순수 함수다(설정·요청을 읽지 않는다). 다국어 값 선택만 `LocalizedValue::pick` 을 쓴다.
  */

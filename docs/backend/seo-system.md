@@ -318,7 +318,7 @@ seo-config 의 `fields` 모드 항목은 `"if": "{prop}"` 로 props 값이 거�
 
 검색엔진(봇) `<title>` 과 사람 방문자의 브라우저 탭 제목(`document.title`)은 **한 규칙**으로 정합니다(코어 7.1.5, 템플릿 엔진 engine-v1.86.0).
 서버 원본은 `App\Seo\SeoTitleRule`(순수 함수 — `SeoMetaResolver`·`SeoRenderer` 가 사용), 화면 짝은 `resources/js/core/routing/DocumentTitle.ts`
-이고, 두 구현은 판정 사례 파일 `tests/fixtures/seo/title-rule-cases.json` 하나로 같은 답을 잠급니다(서버 `SeoTitleRuleParityTest` · 엔진
+이고, 두 구현은 판정 사례 파일 `tests/Fixtures/seo/title-rule-cases.json` 하나로 같은 답을 잠급니다(서버 `SeoTitleRuleParityTest` · 엔진
 `DocumentTitle.parity.test.ts`). 한쪽만 고치지 않습니다.
 
 ```
