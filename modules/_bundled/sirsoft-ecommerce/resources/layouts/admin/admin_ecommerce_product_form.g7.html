@@ -276,6 +276,7 @@
   <computed name="currencyColumns">{{(_global.modules?.['sirsoft-ecommerce']?.language_currency?.currencies || []).filter(c => !c.is_default &amp;&amp; c.exchange_rate).map(c => ({ field: 'multi_currency_selling_price.' + c.code, header: $localized(c.name) || c.code, currencyCode: c.code }))}}</computed>
   <computed name="shippingPolicyOptions">{{((shipping_policies?.data?.data ?? []).some(p => p.id === product?.data?.shipping_policy_id) || !product?.data?.shipping_policy) ? (shipping_policies?.data?.data ?? []) : [...(shipping_policies?.data?.data ?? []), product.data.shipping_policy]}}</computed>
   <computed name="isReadOnly">{{route.itemCode ? product?.data?.abilities?.can_update !== true : product_abilities?.data?.abilities?.can_create !== true}}</computed>
+  <computed name="primaryCategorySellerEmail">{{Array.from({ length: 10 }).reduce((acc) => ({ found: acc.found ?? acc.level.find(c => Number(c.id) === Number(_local.form?.primary_category_id ?? (_local.form?.category_ids ?? [])[0])), level: acc.level.flatMap(c => c.children ?? []) }), { level: categories?.data?.data ?? [] }).found?.seller_email || ''}}</computed>
   <computed name="assignedPolicyInactive">{{!!product?.data?.shipping_policy &amp;&amp; product.data.shipping_policy.is_active === false}}</computed>
   <permissions>
     <permission>sirsoft-ecommerce.products.read</permission>
@@ -308,6 +309,13 @@
         <field name="sales_status" value="on_sale"/>
         <field name="display_status" value="visible"/>
         <field name="related_products" :value="[]"/>
+        <field name="short_description" :value="{}"/>
+        <field name="is_phone_inquiry" :value="false"/>
+        <field name="seller_email" value=""/>
+        <field name="admin_memo" value=""/>
+        <field name="manufacturer" value=""/>
+        <field name="origin" value=""/>
+        <field name="model_name" value=""/>
       </field>
       <field name="copyOptions">
         <field name="images" :value="true"/>

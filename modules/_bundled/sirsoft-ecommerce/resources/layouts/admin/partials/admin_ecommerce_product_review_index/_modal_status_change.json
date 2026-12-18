@@ -1,5 +1,5 @@
 {
-    "comment": "고른 리뷰 여러 건의 전시 상태를 한꺼번에 바꾸는 확인 창. 대상 id 묶음과 바꿀 상태는 목록이\n  `_global.reviewBatchIds` · `_global.reviewBatchAction` 에 담아 준다.\n  안내 문구의 상태 이름은 목록의 일괄작업 선택칸이 쓰는 것과 **같은 키**를 쓴다 — 사용자가 고른\n  낱말이 확인 문구에 그대로 되울려야 하므로, 여기에 따로 키를 두면 두 자리가 갈릴 수 있다.\n  성공하면 고른 항목까지 비운다 — 상태가 바뀐 뒤에도 체크가 남아 있으면 같은 대상에 다시 실행하기 쉽다.\n  실패는 진행 깃발만 풀고 알리지 않는다.",
+    "comment": "고른 리뷰 여러 건의 전시 상태를 한꺼번에 바꾸는 확인 창. 대상 id 묶음과 바꿀 상태는 목록이\n  `_global.reviewBatchIds` · `_global.reviewBatchAction` 에 담아 준다.\n  안내 문구의 상태 이름은 목록의 일괄작업 선택칸이 쓰는 것과 **같은 키**를 쓴다 — 사용자가 고른\n  낱말이 확인 문구에 그대로 되울려야 하므로, 여기에 따로 키를 두면 두 자리가 갈릴 수 있다.\n  성공하면 고른 항목까지 비운다 — 상태가 바뀐 뒤에도 체크가 남아 있으면 같은 대상에 다시 실행하기 쉽다.\n  반려일 때만 사유 칸(`_global.reviewRejectReason`, 선택 입력)이 나온다. 승인 대기 줄의 「반려」도 그 한 건을 담아 이 창을 연다.\n  실패하면 진행 깃발을 풀고 사유를 알린다(창은 그대로 두어 다시 시도할 수 있다).",
     "meta": {
         "is_partial": true,
         "description": "Product Review Status Change Confirm Modal"
@@ -65,7 +65,8 @@
                                     "body": {
                                         "ids": "{{_global.reviewBatchIds ?? []}}",
                                         "action": "change_status",
-                                        "status": "{{_global.reviewBatchAction}}"
+                                        "status": "{{_global.reviewBatchAction}}",
+                                        "reject_reason": "{{_global.reviewBatchAction === 'rejected' ? (_global.reviewRejectReason || null) : null}}"
                                     }
                                 },
                                 "onSuccess": [
@@ -89,13 +90,22 @@
                                         "target": "modal_status_change"
                                     }
                                 ],
-                                "onError": {
-                                    "handler": "setState",
-                                    "params": {
-                                        "target": "local",
-                                        "isBatchProcessing": false
+                                "onError": [
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "local",
+                                            "isBatchProcessing": false
+                                        }
+                                    },
+                                    {
+                                        "handler": "toast",
+                                        "params": {
+                                            "type": "error",
+                                            "message": "{{error.message}}"
+                                        }
                                     }
-                                }
+                                ]
                             }
                         ]
                     }
@@ -137,7 +147,58 @@
                             "props": {
                                 "className": "ecommerce-text-primary ecommerce:text-base"
                             },
-                            "text": "$t:sirsoft-ecommerce.admin.product_review.modal.status_change.message|count={{(_global.reviewBatchIds ?? []).length}}|status={{_global.reviewBatchAction === 'visible' ? $t('sirsoft-ecommerce.admin.product_review.filter.visible') : $t('sirsoft-ecommerce.admin.product_review.filter.hidden')}}"
+                            "text": "$t:sirsoft-ecommerce.admin.product_review.modal.status_change.message|count={{(_global.reviewBatchIds ?? []).length}}|status={{_global.reviewBatchAction === 'visible' ? $t('sirsoft-ecommerce.admin.product_review.batch.visible') : (_global.reviewBatchAction === 'rejected' ? $t('sirsoft-ecommerce.admin.product_review.filter.rejected') : $t('sirsoft-ecommerce.admin.product_review.filter.hidden'))}}"
+                        }
+                    ]
+                },
+                {
+                    "id": "reject_reason_field",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{_global.reviewBatchAction === 'rejected'}}",
+                    "props": {
+                        "className": "ecommerce:mt-4 ecommerce:space-y-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce-form-label"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.product_review.modal.status_change.reason_label"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Textarea",
+                            "actions": [
+                                {
+                                    "comment": "적은 사유를 창 상태에 담는다 — 확인을 누를 때 반려와 함께 보낸다",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "reviewRejectReason": "{{$event.target.value}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "aria-label": "$t:sirsoft-ecommerce.admin.product_review.modal.status_change.reason_label",
+                                "rows": 4,
+                                "maxLength": 500,
+                                "autoBinding": false,
+                                "placeholder": "$t:sirsoft-ecommerce.admin.product_review.modal.status_change.reason_placeholder",
+                                "value": "{{_global.reviewRejectReason ?? ''}}",
+                                "className": "ecommerce-input ecommerce:w-full"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "ecommerce-form-hint"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.product_review.modal.status_change.reason_hint"
                         }
                     ]
                 }

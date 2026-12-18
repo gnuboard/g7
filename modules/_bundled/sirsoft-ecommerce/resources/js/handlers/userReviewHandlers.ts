@@ -142,8 +142,11 @@ export async function submitReviewHandler(
         });
         G7Core.modal?.close?.('modal_write_review');
         G7Core.dispatch?.({ handler: 'refetchDataSource', params: { dataSourceId: 'order' } });
+        // 관리자 승인을 거치는 상점이면 바로 보이지 않는다고 알린다
+        const pendingMessage = response.data?.status === 'pending' ? G7Core.t?.('sirsoft-ecommerce.user.review.submit_pending') : undefined;
         G7Core.toast?.success?.(
-            response.message
+            pendingMessage
+            ?? response.message
             ?? G7Core.t?.('sirsoft-ecommerce.user.review.submit_success')
             ?? '리뷰가 등록되었습니다.'
         );

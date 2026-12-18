@@ -20,6 +20,7 @@ use Illuminate\Testing\TestResponse;
 use Modules\Sirsoft\Ecommerce\Enums\PaymentMethodEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ProductDisplayStatus;
 use Modules\Sirsoft\Ecommerce\Enums\ProductSalesStatus;
+use Modules\Sirsoft\Ecommerce\Fields\CategoryFields;
 use Modules\Sirsoft\Ecommerce\Fields\OrderContactFields;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\AdminStoreExchangeRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\UpdateClaimRequestOnBehalfRequest;
@@ -378,6 +379,7 @@ class OrderContactFieldSetTest extends ModuleTestCase
             'dbank.bank_name' => 'nullable|string|max:50',
             'dbank.account_number' => 'required_if:payment_method,dbank|nullable|string|max:50',
             'dbank.account_holder' => 'required_if:payment_method,dbank|nullable|string|max:50',
+            'payment_method_id' => ['nullable', 'string', 'max:100'],
             'save_shipping_address' => 'nullable|boolean',
             'save_shipping_address_id' => 'nullable|integer|min:1',
             'cash_receipt_requested' => 'nullable|boolean',
@@ -395,15 +397,15 @@ class OrderContactFieldSetTest extends ModuleTestCase
     // ==========================================
 
     /**
-     * 집합이 이커머스 설정 권한으로 등록되고, 기본 항목 8개가 컬럼 저장과 구획과 잠금과 함께 동기화된다.
+     * 집합이 이커머스 설정 권한으로 등록되고, 기본 항목 9개가 컬럼 저장과 구획과 잠금과 함께 동기화된다.
      *
      * @scenario case=declaration
      *
-     * @effects order_contact_set_registered_with_settings_permissions, eight_fields_synced_with_groups_and_locks
+     * @effects order_contact_set_registered_with_settings_permissions, nine_fields_synced_with_groups_and_locks
      *
      * @return void 반환값 없음
      */
-    public function test_declares_set_and_eight_fields_with_locks(): void
+    public function test_declares_set_and_nine_fields_with_locks(): void
     {
         $set = app(FieldSetRegistry::class)->get(self::SET);
         $this->assertNotNull($set);
@@ -423,7 +425,7 @@ class OrderContactFieldSetTest extends ModuleTestCase
 
         $rows = FieldDefinition::where('field_set', self::SET)->orderBy('sort_order')->get()->keyBy('key');
         $this->assertSame(
-            ['orderer_name', 'orderer_phone', 'orderer_email', 'recipient_name', 'recipient_phone', 'address', 'address_detail', 'shipping_memo'],
+            ['orderer_name', 'orderer_phone', 'orderer_email', 'recipient_name', 'recipient_phone', 'address', 'address_detail', 'shipping_memo', 'desired_delivery_date'],
             $rows->keys()->all(),
         );
 
@@ -437,13 +439,15 @@ class OrderContactFieldSetTest extends ModuleTestCase
             'address' => ['shipping', true, true],
             'address_detail' => ['shipping', true, false],
             'shipping_memo' => ['shipping', false, false],
+            'desired_delivery_date' => ['shipping', false, false],
         ];
         foreach ($expected as $key => [$group, $required, $locked]) {
             $row = $rows[$key];
             $this->assertSame('module', $row->source_type, $key);
             $this->assertSame('sirsoft-ecommerce', $row->source_identifier, $key);
             $this->assertSame('column', $row->storage, $key);
-            $this->assertTrue((bool) $row->enabled, $key);
+            // 희망배송일만 꺼진 채로 시작한다 — 켜야 주문서에 나온다
+            $this->assertSame($key !== 'desired_delivery_date', (bool) $row->enabled, $key);
             $this->assertSame($required, (bool) $row->required, $key);
             $this->assertSame($group, $row->ui['group'], $key);
             $this->assertSame(
@@ -480,7 +484,7 @@ class OrderContactFieldSetTest extends ModuleTestCase
             ->assertJsonPath('data.set.allows_custom', true)
             ->assertJsonPath('data.abilities.can_update', false);
         $fields = collect($response->json('data.fields'))->keyBy('key');
-        $this->assertCount(8, $fields);
+        $this->assertCount(9, $fields);
         $this->assertSame('주문과 배송에 꼭 필요한 항목이라 사용과 필수를 바꿀 수 없습니다.', $fields['orderer_name']['locks']['enabled']);
         $this->assertSame('orderer', $fields['orderer_email']['ui']['group']);
         $this->assertSame([], (array) $fields['shipping_memo']['locks']);
@@ -590,6 +594,7 @@ class OrderContactFieldSetTest extends ModuleTestCase
             'orderer_email' => ['enabled' => true, 'required' => false],
             'address_detail' => ['enabled' => true, 'required' => true],
             'shipping_memo' => ['enabled' => true, 'required' => false],
+            'desired_delivery_date' => ['enabled' => false, 'required' => false],
         ], app(OrderContactFields::class)->builtin($member));
     }
 
@@ -1101,6 +1106,7 @@ class OrderContactFieldSetTest extends ModuleTestCase
                 'orderer_email' => ['enabled' => false, 'required' => false],
                 'address_detail' => ['enabled' => true, 'required' => false],
                 'shipping_memo' => ['enabled' => true, 'required' => true],
+                'desired_delivery_date' => ['enabled' => false, 'required' => false],
             ], $fields['builtin'], $method);
             $this->assertSame(['company'], array_column($fields['orderer'], 'key'), $method);
             $this->assertSame(['door_code'], array_column($fields['shipping'], 'key'), $method);
@@ -1143,6 +1149,7 @@ class OrderContactFieldSetTest extends ModuleTestCase
             'orderer_email' => ['enabled' => true, 'required' => false],
             'address_detail' => ['enabled' => true, 'required' => true],
             'shipping_memo' => ['enabled' => true, 'required' => false],
+            'desired_delivery_date' => ['enabled' => false, 'required' => false],
         ], $payload['builtin']);
         $this->assertSame([], $payload['orderer']);
         $this->assertSame([], $payload['shipping']);
@@ -1234,7 +1241,9 @@ class OrderContactFieldSetTest extends ModuleTestCase
     }
 
     /**
-     * 모듈 선언이 집합과 항목 8개를 함께 내놓는다 (집합 없이 항목만 선언되어 동기화에서 건너뛰는 일이 없게).
+     * 모듈 선언이 집합과 항목 9개를 함께 내놓는다 (집합 없이 항목만 선언되어 동기화에서 건너뛰는 일이 없게).
+     *
+     * 모듈은 분류 추가 항목 집합도 함께 선언한다 — 주문서 집합이 빠지지 않았는지와, 모듈 이름의 항목마다 제 집합이 함께 선언됐는지를 본다.
      *
      * @scenario case=declaration
      *
@@ -1246,9 +1255,13 @@ class OrderContactFieldSetTest extends ModuleTestCase
     {
         $module = new Module;
 
-        $this->assertSame([self::SET], array_column($module->getFieldSets(), 'key'));
+        $setKeys = array_column($module->getFieldSets(), 'key');
+        $this->assertSame([self::SET, CategoryFields::SET], $setKeys);
+        // 모듈이 제 이름으로 선언한 항목은 제 집합이 함께 선언돼야 한다 (`core.user` 처럼 코어 집합에 더하는 항목은 코어가 집합을 가진다).
+        $ownSets = collect($module->getFields())->pluck('field_set')->unique()->filter(fn ($set) => str_starts_with($set, 'sirsoft-ecommerce.'))->all();
+        $this->assertSame([], array_values(array_diff($ownSets, $setKeys)));
         $declared = collect($module->getFields())->where('field_set', self::SET);
-        $this->assertCount(8, $declared);
+        $this->assertCount(9, $declared);
         $this->assertSame(['column'], $declared->pluck('storage')->unique()->values()->all());
         $this->assertSame([], array_diff($declared->pluck('type')->unique()->all(), OrderContactFields::ALLOWED_TYPES));
     }

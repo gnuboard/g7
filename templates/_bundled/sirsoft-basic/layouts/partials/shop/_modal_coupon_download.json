@@ -161,8 +161,14 @@
                                                                         "if": "{{error.error_code === 'required_fields_pending'}}"
                                                                     },
                                                                     {
+                                                                        "comment": "비회원 장바구니·구매가 주문서를 연 뒤 꺼져 거부된 요청(403, errors.code guest_*_disabled)이면 로그인 안내 창을 연다",
+                                                                        "handler": "openModal",
+                                                                        "target": "guest_purchase_login_modal",
+                                                                        "if": "{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}"
+                                                                    },
+                                                                    {
                                                                         "handler": "toast",
-                                                                        "if": "{{error.error_code !== 'required_fields_pending'}}",
+                                                                        "if": "{{error.error_code !== 'required_fields_pending' && !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}",
                                                                         "params": {
                                                                             "type": "error",
                                                                             "message": "{{error.message}}"
@@ -509,8 +515,14 @@
                                                                                 "if": "{{error.error_code === 'required_fields_pending'}}"
                                                                             },
                                                                             {
+                                                                                "comment": "비회원 장바구니·구매가 주문서를 연 뒤 꺼져 거부된 요청(403, errors.code guest_*_disabled)이면 로그인 안내 창을 연다",
+                                                                                "handler": "openModal",
+                                                                                "target": "guest_purchase_login_modal",
+                                                                                "if": "{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}"
+                                                                            },
+                                                                            {
                                                                                 "handler": "toast",
-                                                                                "if": "{{error.error_code !== 'required_fields_pending'}}",
+                                                                                "if": "{{error.error_code !== 'required_fields_pending' && !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}",
                                                                                 "params": {
                                                                                     "type": "error",
                                                                                     "message": "{{error.message}}"

@@ -612,6 +612,16 @@
                                             }
                                         },
                                         {
+                                            "if": "{{_global.quickOptionModal?.detail?.is_phone_inquiry === true}}",
+                                            "then": {
+                                                "handler": "toast",
+                                                "params": {
+                                                    "type": "warning",
+                                                    "message": "$t:shop.phone_inquiry.not_addable"
+                                                }
+                                            }
+                                        },
+                                        {
                                             "if": "{{(_global.quickOptionModal?.selectedOptionItems ?? []).length === 0}}",
                                             "then": {
                                                 "handler": "toast",
@@ -730,8 +740,22 @@
                                                                 }
                                                             },
                                                             {
+                                                                "comment": "비회원 장바구니를 방금 끈 상점이 거부한 요청 — 이 창을 닫고 로그인 안내 창을 연다",
+                                                                "handler": "sequence",
+                                                                "if": "{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}",
+                                                                "actions": [
+                                                                    {
+                                                                        "handler": "closeModal"
+                                                                    },
+                                                                    {
+                                                                        "handler": "openModal",
+                                                                        "target": "guest_purchase_login_modal"
+                                                                    }
+                                                                ]
+                                                            },
+                                                            {
                                                                 "handler": "toast",
-                                                                "if": "{{error.error_code !== 'required_fields_pending'}}",
+                                                                "if": "{{error.error_code !== 'required_fields_pending' && !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}",
                                                                 "params": {
                                                                     "type": "error",
                                                                     "message": "{{error.errors?.message ?? error.message}}"

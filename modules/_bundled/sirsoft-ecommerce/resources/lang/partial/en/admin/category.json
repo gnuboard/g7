@@ -31,7 +31,16 @@
     "meta_title": "SEO Meta Title",
     "meta_description": "SEO Meta Description",
     "confirm_remove_image_title": "Delete Image",
-    "confirm_remove_image_message": "The image will be deleted immediately. This action cannot be undone regardless of saving the category."
+    "confirm_remove_image_message": "The image will be deleted immediately. This action cannot be undone regardless of saving the category.",
+    "seller_email": "Seller email",
+    "seller_email_hint": "Order notifications go to this address when a product has no seller email of its own.",
+    "managers": "Managers",
+    "managers_hint": "Managers whose product and order permissions are limited to \"Own only\" can view and edit products in this category and its subcategories, and orders containing those products. Delete permission is not extended.",
+    "managers_locked": "Only administrators with the Edit Products permission at the \"All\" scope can change managers.",
+    "managers_placeholder": "Search members by name or email",
+    "managers_no_results": "No members found.",
+    "default_stock_quantity": "Default stock for new products",
+    "default_stock_quantity_hint": "Stock filled in when you create options for a new product whose primary category is this one. Blank means 1."
   },
   "info": {
     "title": "Category Information",
@@ -61,7 +70,9 @@
     "updated_at": "Updated At",
     "statistics": "Statistics",
     "product_count": "Products",
-    "subcategory_count": "Subcategories"
+    "subcategory_count": "Subcategories",
+    "sales": "Sales settings",
+    "extra_fields": "Extra Fields"
   },
   "delete_modal": {
     "title": "Delete Category",

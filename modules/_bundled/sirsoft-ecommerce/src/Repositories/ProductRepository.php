@@ -41,7 +41,7 @@ class ProductRepository implements ProductRepositoryInterface
     use ResolvesSortSpec;
 
     /** 허용 정렬 컬럼 (ProductListRequest 와 동일 집합) */
-    private const ADMIN_SORTABLE_COLUMNS = ['created_at', 'updated_at', 'selling_price', 'stock_quantity', 'name'];
+    private const ADMIN_SORTABLE_COLUMNS = ['created_at', 'updated_at', 'selling_price', 'stock_quantity', 'name', 'view_count'];
 
     /** 상품 통계 캐시 키 */
     private const STATISTICS_CACHE_KEY = 'ecommerce.products.statistics';
@@ -709,6 +709,10 @@ class ProductRepository implements ProductRepositoryInterface
 
         // 가격 범위 필터 (소수 통화 대응 — float 비교)
         // 0 은 유효한 경계값이다(무료 상품만 보기). empty() 로 거르면 필터가 무시된다.
+        // 전화 문의 상품은 가격을 밝히지 않으므로 범위를 건 목록에서 뺀다 — 남기면 범위를 좁혀 가며 가격을 알아낼 수 있다.
+        if ((isset($filters['min_price']) && $filters['min_price'] !== '') || (isset($filters['max_price']) && $filters['max_price'] !== '')) {
+            $query->where('is_phone_inquiry', false);
+        }
         if (isset($filters['min_price']) && $filters['min_price'] !== '') {
             $query->where('selling_price', '>=', (float) $filters['min_price']);
         }
@@ -781,8 +785,11 @@ class ProductRepository implements ProductRepositoryInterface
         }
 
         $sortSpec = match ($sort) {
-            'price_asc' => [['column' => 'selling_price', 'direction' => 'asc']],
-            'price_desc' => [['column' => 'selling_price', 'direction' => 'desc']],
+            // 전화 문의 상품은 가격순에서 맨 뒤다 — 놓인 자리로 가격을 짐작하지 못하게 한다
+            'price_asc' => [['column' => 'is_phone_inquiry', 'direction' => 'asc'], ['column' => 'selling_price', 'direction' => 'asc']],
+            'price_desc' => [['column' => 'is_phone_inquiry', 'direction' => 'asc'], ['column' => 'selling_price', 'direction' => 'desc']],
+            // 조회순 — 같은 조회수는 최신순
+            'views' => [['column' => 'view_count', 'direction' => 'desc'], ['column' => 'created_at', 'direction' => 'desc']],
             default => [['column' => 'created_at', 'direction' => 'desc']], // latest
         };
 
@@ -1218,7 +1225,9 @@ class ProductRepository implements ProductRepositoryInterface
         $this->joinReviewAggregate($query);
 
         $productsTable = $this->model->getTable();
-        $query->orderBy($productsTable.'.'.$orderBy, $direction)
+        // 전화 문의 상품은 가격순에서 맨 뒤다 (목록과 같은 기준)
+        $query->when($orderBy === 'selling_price', fn ($q) => $q->orderBy($productsTable.'.is_phone_inquiry'))
+            ->orderBy($productsTable.'.'.$orderBy, $direction)
             // 전순서 보장 — 정렬 컬럼(등록일/판매량 등)이 비고유라 페이지 경계가 흔들릴 수 있다
             ->orderBy($productsTable.'.id', $direction === 'asc' ? 'asc' : 'desc');
 
@@ -1283,7 +1292,7 @@ class ProductRepository implements ProductRepositoryInterface
      *
      * @param  Builder  $query  대상 쿼리
      * @param  string  $keyword  검색 키워드
-     * @param  bool  $includeAuxFields  상품코드·SKU·바코드·ID 보조 매칭 포함 여부
+     * @param  bool  $includeAuxFields  상품코드·SKU·바코드·제조사·모델명·ID 보조 매칭 포함 여부
      * @param  string|null  $limitContext  키 집합 상한 해석에 쓸 목록 컨텍스트 이름
      * @return void 반환값 없음
      */
@@ -1303,7 +1312,10 @@ class ProductRepository implements ProductRepositoryInterface
 
             $group->orWhere('product_code', 'like', "%{$keyword}%")
                 ->orWhere('sku', 'like', "%{$keyword}%")
-                ->orWhere('barcode', 'like', "%{$keyword}%");
+                ->orWhere('barcode', 'like', "%{$keyword}%")
+                // 제조사·모델명으로도 찾는다 (그누보드5 상품 검색과 같다)
+                ->orWhere('manufacturer', 'like', "%{$keyword}%")
+                ->orWhere('model_name', 'like', "%{$keyword}%");
 
             // 숫자 키워드는 상품 ID 정확 매칭도 포함 (예: "99" → id=99)
             if (ctype_digit($keyword)) {
@@ -1558,5 +1570,14 @@ class ProductRepository implements ProductRepositoryInterface
             perPage: $perPage,
             resultCap: PaginationLimits::resultCap('admin.activity_logs'),
         );
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function incrementViewCount(int $id): void
+    {
+        // increment 는 updated_at 을 함께 바꾼다 — 조회는 상품 수정이 아니므로 칸 하나만 올린다(활동 로그·검색 색인도 건드리지 않는다)
+        $this->model->newQuery()->whereKey($id)->toBase()->increment('view_count');
     }
 }

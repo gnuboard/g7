@@ -29,6 +29,7 @@
     "go_to_inquiries": "전체 보기",
     "no_inquiries": "미답변 문의가 없습니다",
     "updated_at": "최근 갱신: {{time}}",
-    "anonymous": "익명"
+    "anonymous": "익명",
+    "pending_reviews": "승인 대기 {{count}}건"
   }
 }

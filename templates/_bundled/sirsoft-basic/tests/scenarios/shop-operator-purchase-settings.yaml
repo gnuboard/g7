@@ -1,0 +1,54 @@
+feature: 운영자가 정한 구매 조건을 쇼핑몰 화면이 따른다
+
+description: |
+  쇼핑몰 설정과 상품 설정으로 바뀌는 구매 조건을 사용자 화면이 그리는 방식이다. 서버 계약은 이커머스 모듈의 시험이 잰다.
+
+  - 비회원 장바구니·구매를 끈 상점의 비회원은 요청을 보내기 전에 로그인 안내를 받는다. 로그인 여부를 아직 모르면 막지 않는다.
+  - 전화 문의 상품은 가격과 구매 카드 대신 안내와 상점 전화번호를 보인다. 번호가 없으면 안내만 보인다.
+  - 희망배송일 칸과 개인정보 동의 칸은 서버가 켜졌다고 알린 때만 그리고, 그때만 주문 요청에 싣는다.
+  - 적립하지 않는 결제수단을 고르면 적립 예정 줄을 숨긴다.
+  - 내 후기는 승인 대기·반려 상태와 사유를 보인다.
+  - 상품 카드의 기본설명은 상세와 같이 운영자가 적은 글자 그대로 보인다.
+  - 상품 상세의 조회수는 서버가 숫자를 실었을 때(상점이 「고객 화면에 조회수 보이기」를 켰을 때)만 보이고, 목록·검색 정렬에 조회순이 있다.
+  - 상품 상세의 제조사·원산지·모델명은 운영자가 적은 칸만 보인다.
+
+axes:
+  case: [guest_switch, phone_inquiry, desired_date, privacy_consent, no_earn, my_review, short_description, view_count, maker_origin_model]
+
+effects:
+  - guest_block_follows_settings_and_login
+  - guest_blocked_shop_keeps_login_path_without_order_permission
+  - guest_actions_open_login_guide_without_request
+  - guest_cart_checkout_goes_to_login
+  - guest_login_screen_hides_guest_order_button
+  - guest_cart_shows_login_guide
+  - guest_rejection_shows_only_login_guide
+  - guest_rejection_on_cart_and_checkout_change_opens_login_guide   # 장바구니 수량·옵션 변경과 주문서 다시 계산(PUT) 거절도 로그인 안내 창
+  - option_change_modal_names_phone_inquiry_instead_of_blank_price   # 옵션 변경 창의 숨긴 가격 자리에 「전화 문의」
+  - unapplied_mileage_not_sent_with_other_changes   # 적용 전 마일리지 입력은 다른 변경 요청에 실리지 않음
+  - write_modal_tells_review_waits_for_approval   # 승인을 켠 상점의 후기 작성 창은 「확인 뒤 보임」 안내
+  - detail_shows_maker_origin_model_rows   # 상세 요약의 제조사·원산지·모델명은 적힌 칸만
+  - detail_view_count_follows_server_switch   # 서버가 조회수를 실었을 때만 상세에 그린다 · 조회순 정렬
+  - card_add_opens_login_guide_without_request
+  - phone_inquiry_replaces_price_and_buy_card
+  - phone_inquiry_number_optional
+  - open_checkout_shows_no_free_shipping_for_hidden_amount
+  - phone_inquiry_card_has_no_cart_button
+  - exchange_window_locks_phone_inquiry_product
+  - desired_date_field_follows_order_fields
+  - desired_date_sent_only_when_enabled_and_chosen
+  - desired_date_shown_on_complete_and_detail
+  - consent_sent_only_when_asked
+  - consent_refusal_reloads_checkout_and_unchecks
+  - consent_kept_only_for_the_text_agreed
+  - points_earning_hidden_for_excluded_method
+  - checkout_recalculated_on_method_change
+  - my_review_shows_status_and_reason
+  - card_short_description_is_plain_text
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/shop-operator-purchase-settings.test.ts
+  - templates/_bundled/sirsoft-basic/src/components/composite/__tests__/shopOperatorPurchaseSettings.test.tsx
+
+notes: |
+  E2E: 비회원 구매를 끈 상점의 로그인 왕복은 이커머스 모듈의 tests/Playwright/specs/shop/guest-purchase-switch.spec.ts 가 잰다.

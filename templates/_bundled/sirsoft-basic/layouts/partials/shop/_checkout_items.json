@@ -230,10 +230,10 @@
                                             ]
                                         },
                                         {
-                                            "comment": "배송정책 및 배송비",
+                                            "comment": "배송정책 및 배송비 (전화 문의로 바뀐 상품은 서버가 금액을 숨기므로 그리지 않는다)",
                                             "type": "basic",
                                             "name": "Div",
-                                            "if": "{{checkoutData.data.calculation?.items?.find(ci => ci.product_option_id === item.product_option_id)?.applied_shipping_policy}}",
+                                            "if": "{{!item.is_phone_inquiry && checkoutData.data.calculation?.items?.find(ci => ci.product_option_id === item.product_option_id)?.applied_shipping_policy}}",
                                             "responsive": {
                                                 "portable": {
                                                     "props": {
@@ -362,7 +362,7 @@
                                                 {
                                                     "type": "basic",
                                                     "name": "Span",
-                                                    "text": "{{item.product_option?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? item.product_option?.selling_price_formatted ?? ''}} × {{item.quantity}}"
+                                                    "text": "{{(item.is_phone_inquiry ? '' : (item.product_option?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? item.product_option?.selling_price_formatted ?? '') + ' × ') + item.quantity}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -397,7 +397,7 @@
                                             "comment": "상품 상태 표시 영역",
                                             "type": "basic",
                                             "name": "Div",
-                                            "if": "{{item.product.sales_status !== 'on_sale' || item.quantity > (item.product_option?.stock_quantity ?? 0)}}",
+                                            "if": "{{item.is_phone_inquiry === true || item.product.sales_status !== 'on_sale' || item.quantity > (item.product_option?.stock_quantity ?? 0)}}",
                                             "props": {
                                                 "className": "flex items-center gap-2 mt-1"
                                             },
@@ -411,6 +411,16 @@
                                                         "className": "text-sm font-medium text-red-600 dark:text-red-400"
                                                     },
                                                     "text": "$t:shop.cart.not_on_sale"
+                                                },
+                                                {
+                                                    "comment": "주문서를 연 뒤 전화 문의로 바뀐 상품",
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{item.is_phone_inquiry === true && item.product.sales_status === 'on_sale'}}",
+                                                    "props": {
+                                                        "className": "text-sm font-medium text-red-600 dark:text-red-400"
+                                                    },
+                                                    "text": "$t:shop.phone_inquiry.cart_item"
                                                 },
                                                 {
                                                     "comment": "재고부족 표시 (판매중이지만 재고 부족)",
@@ -542,8 +552,14 @@
                                                                             "if": "{{error.error_code === 'required_fields_pending'}}"
                                                                         },
                                                                         {
+                                                                            "comment": "비회원 장바구니·구매가 주문서를 연 뒤 꺼져 거부된 요청(403, errors.code guest_*_disabled)이면 로그인 안내 창을 연다",
+                                                                            "handler": "openModal",
+                                                                            "target": "guest_purchase_login_modal",
+                                                                            "if": "{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}"
+                                                                        },
+                                                                        {
                                                                             "handler": "toast",
-                                                                            "if": "{{error.error_code !== 'required_fields_pending'}}",
+                                                                            "if": "{{error.error_code !== 'required_fields_pending' && !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}",
                                                                             "params": {
                                                                                 "type": "error",
                                                                                 "message": "{{error.message}}"
@@ -624,8 +640,14 @@
                                                                             "if": "{{error.error_code === 'required_fields_pending'}}"
                                                                         },
                                                                         {
+                                                                            "comment": "비회원 장바구니·구매가 주문서를 연 뒤 꺼져 거부된 요청(403, errors.code guest_*_disabled)이면 로그인 안내 창을 연다",
+                                                                            "handler": "openModal",
+                                                                            "target": "guest_purchase_login_modal",
+                                                                            "if": "{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}"
+                                                                        },
+                                                                        {
                                                                             "handler": "toast",
-                                                                            "if": "{{error.error_code !== 'required_fields_pending'}}",
+                                                                            "if": "{{error.error_code !== 'required_fields_pending' && !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}",
                                                                             "params": {
                                                                                 "type": "error",
                                                                                 "message": "{{error.message}}"
@@ -678,7 +700,7 @@
                                             "props": {
                                                 "className": "font-bold text-gray-900 dark:text-white"
                                             },
-                                            "text": "{{item.multi_currency_subtotal?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? item.subtotal_formatted}}"
+                                            "text": "{{item.multi_currency_subtotal?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? item.subtotal_formatted ?? '-'}}"
                                         },
                                         {
                                             "comment": "원 판매금액 (할인 있을 때 취소선) - 주 통화",
@@ -688,7 +710,7 @@
                                             "props": {
                                                 "className": "text-sm text-muted line-through"
                                             },
-                                            "text": "{{item.multi_currency_subtotal?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? item.subtotal_formatted}}"
+                                            "text": "{{item.multi_currency_subtotal?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? item.subtotal_formatted ?? '-'}}"
                                         },
                                         {
                                             "comment": "할인 후 금액 - 주 통화",

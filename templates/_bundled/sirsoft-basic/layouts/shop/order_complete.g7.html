@@ -227,6 +227,11 @@
               <p>{{orderData?.data?.shipping_address?.city}}, {{orderData?.data?.shipping_address?.state}} {{orderData?.data?.shipping_address?.zipcode}}</p>
               <p>{{orderData?.data?.shipping_address?.recipient_country_code}}</p>
             </div>
+            <!-- 희망배송일 (고른 주문만) -->
+            <p data-if="{{!!orderData?.data?.desired_delivery_date_label}}" data-ref="order_complete_desired_delivery_date" class="mt-2 flex gap-2 text-sm">
+              <span class="shrink-0 text-gray-600 dark:text-gray-400">{{$t('shop.checkout.desired_delivery_date')}}:</span>
+              <span class="text-gray-900 dark:text-white">{{orderData?.data?.desired_delivery_date_label}}</span>
+            </p>
             <!-- 배송 추가 정보 — 운영자가 주문서에 더한 항목 가운데 배송지 구획에서 받은 값 -->
             <div data-if="{{(orderData?.data?.extra_fields ?? []).some(function(f) { return f.section === 'shipping'; })}}" data-ref="order_complete_extra_fields_shipping" class="mt-2 space-y-1 text-sm">
               <p data-each="extraField in {{(orderData?.data?.extra_fields ?? []).filter(function(f) { return f.section === 'shipping'; })}}" data-ref="order_complete_extra_field_{{extraField.key}}" class="flex gap-2">

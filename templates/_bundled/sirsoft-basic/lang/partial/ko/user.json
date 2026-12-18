@@ -208,7 +208,8 @@
       "cart_unavailable_modal": "구매불가 상품 안내",
       "coupon_download_modal": "쿠폰 다운로드",
       "tempOrderNotFoundModal": "주문 정보 없음 안내",
-      "quick_option_modal": "상품 카드 옵션 선택"
+      "quick_option_modal": "상품 카드 옵션 선택",
+      "guest_purchase_login_modal": "비회원 구매 로그인 안내"
     },
     "mypage_orders": {
       "changeAddressModal": "배송지 변경",

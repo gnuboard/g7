@@ -21,6 +21,7 @@ class ProductNoticeTemplate extends Model
     protected $table = 'ecommerce_product_notice_templates';
 
     protected $fillable = [
+        'code',
         'name',
         'category',
         'fields',

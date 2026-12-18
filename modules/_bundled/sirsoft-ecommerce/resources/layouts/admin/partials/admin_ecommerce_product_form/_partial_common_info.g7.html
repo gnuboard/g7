@@ -40,6 +40,8 @@
         </toggle>
         <span class="ecommerce-text-label">$t:sirsoft-ecommerce.admin.product.common_info.use_default</span>
       </div>
+      <!-- 따라가기는 저장된다(use_default_common_info) — 켠 상품은 기본값을 바꾸면 상세의 공통정보도 바뀐다 -->
+      <p class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.product.common_info.use_default_hint</p>
       <div data-ref="common_info_buttons_container" data-if="{{(common_infos?.data?.data ?? []).length > 0}}" class="{{_local.errors?.common_info_id ? 'ecommerce:flex ecommerce:flex-wrap ecommerce:gap-2 ecommerce:p-2 ecommerce:border ecommerce:border-red-500 ecommerce:dark:border-red-500 ecommerce:rounded-lg' : 'ecommerce:flex ecommerce:flex-wrap ecommerce:gap-2'}}">
         <button data-ref="common_info_none_button" type="button" class="{{!_local.form.common_info_id ? 'ecommerce:bg-blue-600 ecommerce:text-white ecommerce:border-blue-600' : 'ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700'}} ecommerce:px-4 ecommerce:py-2 ecommerce:border ecommerce:rounded-lg ecommerce:text-sm ecommerce:font-medium ecommerce:transition-colors ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed" disabled="{{_local.form.use_default_common_info || _computed.isReadOnly}}">
           <on type="click">

@@ -89,20 +89,28 @@ trait NotificationContentBehavior
      * 알림 데이터는 발송 시점에 한 번 만들어 모든 수신자에게 쓰므로, 번역 문구는 `LocalizedValue::translateAll()` 묶음으로
      * 넘겨야 수신자 언어로 나간다.
      *
-     * @param  array  $data  key => value 변수 맵 (값은 문자열·숫자 또는 언어별 값)
+     * 메일 본문은 HTML 이므로 `$escapeHtml` 을 켜면 본문에 넣는 값을 이스케이프한다 — 고객이 적은 글의 태그가 메일에서
+     * 링크·서식으로 해석되지 않고 글자로 보인다. 일부러 HTML 을 넣는 변수는 `HtmlString` 으로 감싸 그대로 통과한다
+     * ({@see NotificationVariables}). 제목은 메일 머리글이라 이스케이프하지 않는다.
+     *
+     * @param  array  $data  key => value 변수 맵 (값은 문자열·숫자, 언어별 값 또는 HtmlString)
      * @param  string|null  $locale  로케일 (null이면 현재 앱 로케일)
+     * @param  bool  $escapeHtml  본문을 HTML 로 그리는 채널(메일)인지
      * @return array{subject: string, body: string} 치환된 제목과 본문
      */
-    public function replaceVariables(array $data, ?string $locale = null): array
+    public function replaceVariables(array $data, ?string $locale = null, bool $escapeHtml = false): array
     {
         $subject = $this->getLocalizedSubject($locale);
         $body = $this->getLocalizedBody($locale);
 
-        $replacements = NotificationVariables::replacements($data, $locale);
+        $subjectReplacements = NotificationVariables::replacements($data, $locale);
+        $bodyReplacements = $escapeHtml
+            ? NotificationVariables::replacements($data, $locale, escapeHtml: true)
+            : $subjectReplacements;
 
         return [
-            'subject' => strtr($subject, $replacements),
-            'body' => strtr($this->unwrapBlockPlaceholderParagraphs($body, $replacements), $replacements),
+            'subject' => strtr($subject, $subjectReplacements),
+            'body' => strtr($this->unwrapBlockPlaceholderParagraphs($body, $bodyReplacements), $bodyReplacements),
         ];
     }
 

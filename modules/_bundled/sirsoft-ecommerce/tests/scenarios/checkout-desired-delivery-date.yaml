@@ -1,0 +1,27 @@
+feature: 주문서 희망배송일
+
+description: |
+  운영자가 주문서 항목에서 켜면 구매자가 정해진 범위 안의 날짜를 고른다. 범위는 사이트 시간대의 오늘을 기준으로 센다.
+  끄면 요청에 실려 와도 저장하지 않는다. 관리자는 협의한 날짜면 범위 밖이라도 고칠 수 있다.
+
+axes:
+  case: [off, range, required, admin_edit, admin_list_flag]
+
+effects:
+  - desired_date_ignored_when_off
+  - desired_date_optional_when_not_required
+  - desired_date_range_inclusive
+  - desired_date_uses_site_timezone
+  - checkout_response_carries_range
+  - desired_date_required_when_operator_requires
+  - zero_min_days_allows_today
+  - admin_can_set_date_outside_range
+  - order_response_carries_desired_date
+  - admin_order_list_carries_desired_date
+  - admin_order_list_reports_desired_date_enabled   # 목록 응답이 항목을 켰는지 실어 화면이 열을 올리거나 거름
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Checkout/DesiredDeliveryDateTest.php
+
+notes: |
+  주문서 입력칸의 min·max 와 표시 조건은 레이아웃 렌더링 테스트(Vitest)가 잰다.

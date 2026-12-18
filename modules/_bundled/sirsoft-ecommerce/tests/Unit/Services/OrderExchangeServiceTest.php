@@ -1220,7 +1220,7 @@ class OrderExchangeServiceTest extends ModuleTestCase
     }
 
     /**
-     * 지금 살 수 없는 상품으로는 교환받을 수 없다 — 상품 단위 조건 4종.
+     * 지금 살 수 없는 상품으로는 교환받을 수 없다 — 상품 단위 조건 5종.
      *
      * 옵션의 `is_active` 만 보던 검사가 **상품의 판매·전시·구매제한 상태를 보지 않아**, 품절·판매중지·
      * 출시예정·구매등급제한 상품으로도 교환이 접수됐다(2026-09-22 실측 후속 조사).
@@ -1249,6 +1249,32 @@ class OrderExchangeServiceTest extends ModuleTestCase
                 fn () => $this->service->requestExchange($order, $this->payload($order, newProductOptionId: $sibling->id)),
             );
         }
+    }
+
+    /**
+     * 주문한 뒤 전화 문의로 바뀐 상품은 동일옵션·옵션변경 어느 쪽으로도 교환할 수 없고, 「판매 중인 옵션을 고르라」가 아니라
+     * 판매자에게 문의하라는 안내로 거절한다 — 고객이 옵션을 바꿔도 풀리지 않기 때문이다.
+     *
+     * @return void 반환값 없음
+     *
+     * @effects exchange_rejected_with_phone_inquiry_message
+     *
+     * @scenario price_delta=equal, charge_method=none, additional_options=unchanged
+     */
+    public function test_request_rejects_phone_inquiry_product_with_its_own_message(): void
+    {
+        $order = $this->deliveredOrder();
+        $sibling = $this->siblingOption($order, 0);
+        $sibling->product->forceFill(['is_phone_inquiry' => true])->save();
+
+        $this->assertClaimException(
+            'claim_phone_inquiry_not_exchangeable',
+            fn () => $this->service->requestExchange($order, $this->payload($order, newProductOptionId: $sibling->id)),
+        );
+        $this->assertClaimException(
+            'claim_phone_inquiry_not_exchangeable',
+            fn () => $this->service->requestExchange($order->fresh(), $this->payload($order)),
+        );
     }
 
     /**

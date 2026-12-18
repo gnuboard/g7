@@ -132,6 +132,8 @@ interface ProductCardProps {
     has_additional_options?: boolean;
     /** 최소 구매 수량 */
     min_purchase_qty?: number;
+    /** 전화 문의 상품 — 가격 대신 「전화 문의」를 보이고 담기 단추를 그리지 않는다 */
+    is_phone_inquiry?: boolean;
   };
   /**
    * 카드 위 장바구니·찜 단추 표시 여부 (기본 true).
@@ -230,7 +232,7 @@ interface ProductCardActionsProps {
  *
  * 카드 본체가 링크라 단추를 그 안에 넣을 수 없다(대화형 요소 중첩). 카드의 형제로 이미지 오른쪽 위에 겹쳐 놓는다.
  * - 찜 단추는 찜 여부를 아는 응답에서만 그린다 — 모르는 채 누르면 이미 찜한 상품이 해제될 수 있다.
- * - 담기 단추는 판매 중이고 구매할 수 있는 옵션이 있는 상품에만 그린다.
+ * - 담기 단추는 판매 중이고 구매할 수 있는 옵션이 있는 상품에만 그린다(전화 문의 상품은 그리지 않는다).
  */
 const ProductCardActions: React.FC<ProductCardActionsProps> = ({ product, name, inert }) => {
   const [cartBusy, setCartBusy] = useState(false);
@@ -243,7 +245,7 @@ const ProductCardActions: React.FC<ProductCardActionsProps> = ({ product, name, 
 
   const wishKnown = typeof product.is_wishlisted === 'boolean';
   const wished = override ?? product.is_wishlisted === true;
-  const canAdd = product.sales_status === 'on_sale' && product.options_count !== 0;
+  const canAdd = product.sales_status === 'on_sale' && product.options_count !== 0 && product.is_phone_inquiry !== true;
 
   if (!wishKnown && !canAdd) return null;
 
@@ -362,7 +364,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
   };
 
   const nameHighlighted = product.name_highlighted;
-  const descriptionHtml = product.description_highlighted ?? product.short_description;
+  const descriptionHighlighted = product.description_highlighted;
 
   const base = shopBase === '/' ? '' : shopBase;
   // 상세 페이지는 product_code 기준 라우팅. code 미제공 시 id 로 폴백(하위호환).
@@ -464,13 +466,17 @@ const ProductCard: React.FC<ProductCardProps> = ({
           </H3>
         )}
 
-        {/* 상품 설명 (검색 결과 등에서 표시) */}
-        {descriptionHtml && (
+        {/* 상품 설명 — 검색 결과는 강조 태그를 그리고, 목록의 기본설명은 운영자가 적은 글자 그대로 보인다 */}
+        {descriptionHighlighted ? (
           <Div
             className="mt-1 text-sm text-gray-600 dark:text-gray-400 line-clamp-2 [&_mark]:bg-yellow-200 [&_mark]:dark:bg-yellow-500/40 [&_mark]:px-0.5 [&_mark]:rounded"
-            dangerouslySetInnerHTML={{ __html: sanitizeHighlight(descriptionHtml) }}
+            dangerouslySetInnerHTML={{ __html: sanitizeHighlight(descriptionHighlighted) }}
           />
-        )}
+        ) : product.short_description ? (
+          <Div className="mt-1 text-sm text-gray-600 dark:text-gray-400 line-clamp-2">
+            {product.short_description}
+          </Div>
+        ) : null}
 
         {/* 별점 영역 */}
         <Div className="mt-1.5 flex items-center gap-1">
@@ -495,7 +501,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
         {/* 가격 영역 */}
         <Div className="mt-2 flex items-baseline gap-2">
           <Span className="font-bold text-gray-900 dark:text-white">
-            {sellingPrice}
+            {product.is_phone_inquiry === true ? t('shop.phone_inquiry.label') : sellingPrice}
           </Span>
           {listPrice && hasDiscount && (
             <Span className="text-sm text-muted line-through">

@@ -31,7 +31,16 @@
     "meta_title": "SEO 메타 제목",
     "meta_description": "SEO 메타 설명",
     "confirm_remove_image_title": "이미지 삭제",
-    "confirm_remove_image_message": "이미지가 즉시 삭제됩니다. 카테고리 저장과 관계없이 되돌릴 수 없습니다."
+    "confirm_remove_image_message": "이미지가 즉시 삭제됩니다. 카테고리 저장과 관계없이 되돌릴 수 없습니다.",
+    "seller_email": "판매자 이메일",
+    "seller_email_hint": "상품에 판매자 이메일이 없으면 이 주소로 주문 알림을 보냅니다.",
+    "managers": "담당 회원",
+    "managers_hint": "상품·주문 권한을 「본인만」 범위로 받은 담당 회원은 이 분류와 하위 분류의 상품, 그 상품이 든 주문까지 보고 고칠 수 있습니다. 삭제 권한은 넓어지지 않습니다.",
+    "managers_locked": "상품 수정 권한을 「전체」 범위로 가진 관리자만 담당 회원을 바꿀 수 있습니다.",
+    "managers_placeholder": "이름 또는 이메일로 회원 찾기",
+    "managers_no_results": "찾는 회원이 없습니다.",
+    "default_stock_quantity": "새 상품 기본 재고",
+    "default_stock_quantity_hint": "이 카테고리를 대표로 하는 새 상품에 옵션을 만들 때 채울 재고입니다. 비워 두면 1입니다."
   },
   "info": {
     "title": "카테고리 정보",
@@ -57,7 +66,9 @@
     "system": "시스템 정보",
     "statistics": "통계",
     "product_count": "상품 수",
-    "subcategory_count": "하위 카테고리 수"
+    "subcategory_count": "하위 카테고리 수",
+    "sales": "판매 설정",
+    "extra_fields": "추가 항목"
   },
   "delete_modal": {
     "title": "카테고리 삭제",

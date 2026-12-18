@@ -71,6 +71,7 @@
                 "form.intl_state": "{{data.shipping_address?.intl_state ?? ''}}",
                 "form.intl_postal_code": "{{data.shipping_address?.intl_postal_code ?? ''}}",
                 "form.delivery_memo": "{{data.delivery_memo ?? ''}}",
+                "form.desired_delivery_date": "{{data.desired_delivery_date ?? ''}}",
                 "form.admin_memo": "{{data.admin_memo ?? ''}}",
                 "refundBankCode": "{{data.payment?.refund_bank_code ?? ''}}",
                 "refundBankAccount": "{{data.payment?.refund_bank_account ?? ''}}",
@@ -277,6 +278,7 @@
                     "intl_state": "",
                     "intl_postal_code": "",
                     "delivery_memo": "",
+                    "desired_delivery_date": "",
                     "admin_memo": ""
                 }
             }

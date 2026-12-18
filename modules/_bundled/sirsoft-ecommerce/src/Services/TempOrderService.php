@@ -320,13 +320,16 @@ class TempOrderService
     }
 
     /**
-     * 임시 주문 업데이트 (쿠폰/마일리지/배송주소 변경 시 재계산)
+     * 임시 주문 업데이트 (쿠폰/마일리지/배송주소/결제수단 변경 시 재계산)
+     *
+     * 결제수단은 이번 계산에만 쓰고 저장하지 않는다 — 주문서를 새로 열면 화면이 첫 수단부터 다시 고른다.
      *
      * @param  int|null  $userId  회원 ID
      * @param  string|null  $cartKey  비회원 장바구니 키
      * @param  array  $promotions  프로모션 정보 {item_coupons, order_coupon_issue_id, shipping_coupon_issue_id}
      * @param  int  $usePoints  사용할 마일리지
      * @param  ShippingAddress|null  $shippingAddress  배송 주소 정보
+     * @param  string|null  $paymentMethod  구매자가 고른 결제수단 id (적립 예정 계산용, 모르면 null — 결제 통화에서 고를 수 없는 수단도 null 로 본다)
      * @return TempOrder|null 수정된 임시 주문
      *
      * @throws \Exception
@@ -336,7 +339,8 @@ class TempOrderService
         ?string $cartKey,
         array $promotions = [],
         ?int $usePoints = 0,
-        ?ShippingAddress $shippingAddress = null
+        ?ShippingAddress $shippingAddress = null,
+        ?string $paymentMethod = null
     ): ?TempOrder {
         $tempOrder = $this->getTempOrder($userId, $cartKey);
 
@@ -372,11 +376,17 @@ class TempOrderService
         $validatedOrderCouponId = $this->validateSingleCoupon($userId, $orderCouponIssueId);
         $validatedShippingCouponId = $this->validateSingleCoupon($userId, $shippingCouponIssueId);
 
+        // 기존 아이템 데이터로 재계산
+        $items = $tempOrder->items ?? [];
+
+        // 주문서를 연 뒤 전화 문의로 바뀐 상품이 있으면 마일리지를 쓰지 않는다 — 한도 안내가 숨긴 합계를 알려 주고, 이 주문서로는 살 수도 없다
+        if ($usePoints > 0 && $this->hasPhoneInquiryItem($items)) {
+            $usePoints = 0;
+        }
+
         // 마일리지 사용 검증
         $validatedPoints = $this->validatePointsUsage($userId, $usePoints);
 
-        // 기존 아이템 데이터로 재계산
-        $items = $tempOrder->items ?? [];
         $calculationItems = array_map(
             fn (array $item) => CalculationItem::fromArray($item),
             $items
@@ -390,6 +400,15 @@ class TempOrderService
         // CalculationInput에 전달할 쿠폰 ID 배열 구성
         $couponIssueIds = array_filter([$validatedOrderCouponId, $validatedShippingCouponId]);
 
+        // 결제 통화에서 고를 수 없는 수단은 모르는 것으로 본다 — 통화를 바꾼 뒤 화면은 고를 수 있는 첫 수단을 보이는데,
+        // 앞서 고른 수단이 요청에 남아 그 수단으로 적립 예정을 계산하면 화면의 수단과 어긋난다
+        if ($paymentMethod !== null) {
+            $methodFilter = app(CheckoutPaymentMethodFilter::class);
+            if (! $methodFilter->isAllowed($paymentMethod, $methodFilter->currentCurrency())) {
+                $paymentMethod = null;
+            }
+        }
+
         $calculationInput = new CalculationInput(
             items: $calculationItems,
             couponIssueIds: $couponIssueIds,
@@ -397,6 +416,7 @@ class TempOrderService
             usePoints: $validatedPoints,
             shippingAddress: $shippingAddress,
             userId: $userId,
+            paymentMethod: $paymentMethod,
         );
 
         $calculationResult = $this->orderCalculationService->calculate($calculationInput);
@@ -489,8 +509,7 @@ class TempOrderService
         $calculationResult = $this->orderCalculationService->calculate($calculationInput);
 
         // 재고/판매상태/구매대상제한 검증 (예외 없이 목록 반환)
-        $userRoleIds = $this->purchaseEligibilityService->resolveRoleIds(Auth::user());
-        $unavailableItems = $this->checkTempOrderItemsAvailability($tempOrder, $userRoleIds);
+        $unavailableItems = $this->findUnavailableItemsForCurrentBuyer($tempOrder);
 
         return [
             'temp_order' => $tempOrder,
@@ -728,6 +747,19 @@ class TempOrderService
     }
 
     /**
+     * 주문서에 담긴 상품 중 전화 문의 상품이 있는지 확인합니다.
+     *
+     * @param  array<int, array<string, mixed>>  $items  임시 주문의 상품 줄
+     * @return bool 전화 문의 상품이 하나라도 있으면 true
+     */
+    protected function hasPhoneInquiryItem(array $items): bool
+    {
+        return $this->productOptionRepository
+            ->findByIdsWithProduct(array_column($items, 'product_option_id'))
+            ->contains(fn ($option): bool => (bool) $option->product?->is_phone_inquiry);
+    }
+
+    /**
      * 마일리지 사용 검증
      *
      * 비회원은 마일리지 사용 불가. 보유 잔액(원장 기준)을 초과하는 요청은
@@ -890,7 +922,7 @@ class TempOrderService
                     'thumbnail' => $thumbnailImage?->preview_url,
                     'quantity' => $item->quantity,
                     'stock' => $option->stock_quantity ?? 0,
-                    'reason' => 'status',
+                    'reason' => $product->purchaseBlockReason() ?? 'status',
                 ];
 
                 continue;
@@ -1002,6 +1034,22 @@ class TempOrderService
      * 체크아웃 페이지 새로고침 시 현재 재고 상황을 확인하고
      * 구매 불가능한 상품 목록을 반환합니다.
      *
+     * 지금 로그인한 구매자(비회원은 guest 역할)의 역할로 판정합니다 — 주문서 조회(show)와 재계산(update)이 같은 목록을 싣게 하는 단일 진입점.
+     *
+     * @param  TempOrder  $tempOrder  임시 주문
+     * @return array 구매불가 상품 목록 (없으면 빈 배열)
+     */
+    public function findUnavailableItemsForCurrentBuyer(TempOrder $tempOrder): array
+    {
+        return $this->checkTempOrderItemsAvailability(
+            $tempOrder,
+            $this->purchaseEligibilityService->resolveRoleIds(Auth::user())
+        );
+    }
+
+    /**
+     * 임시 주문 상품의 구매 가능 여부를 검사합니다 (예외 없이 목록 반환).
+     *
      * @param  TempOrder  $tempOrder  임시 주문
      * @param  array<int, int>  $userRoleIds  현재 사용자의 역할 ID 배열 (비회원은 guest 역할 ID)
      * @return array 구매불가 상품 목록 (없으면 빈 배열)
@@ -1079,7 +1127,7 @@ class TempOrderService
                     'thumbnail' => $thumbnailImage?->preview_url,
                     'quantity' => $quantity,
                     'stock' => $stockQuantity,
-                    'reason' => 'status',
+                    'reason' => $product->purchaseBlockReason() ?? 'status',
                 ];
 
                 continue;

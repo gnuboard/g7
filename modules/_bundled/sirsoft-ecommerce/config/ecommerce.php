@@ -109,6 +109,11 @@ return [
         'pending_order_expire_minutes_max' => 20160,
         'cart_expiry_days_min' => 1,
         'cart_expiry_days_max' => 365,
+        // 희망배송일 — 주문일로부터 며칠 뒤부터, 며칠 동안 고를 수 있는지
+        'desired_delivery_min_days_min' => 0,
+        'desired_delivery_min_days_max' => 30,
+        'desired_delivery_window_days_min' => 1,
+        'desired_delivery_window_days_max' => 365,
 
         // 내보내기 파일 보관 기간(일) — 개인정보가 담길 수 있는 파일이 서버에 오래 남지 않도록 상한을 둔다
         'export_retention_days_min' => 1,

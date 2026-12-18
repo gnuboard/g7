@@ -1,0 +1,34 @@
+# 시나리오 매니페스트 — 분류 담당 회원
+# 참조: docs/testing-guide.md "기능 단위 시나리오 매트릭스"
+
+feature: category_managers
+
+description: >-
+  분류마다 담당 회원(여러 명)을 둔다(그누보드5 분류 담당 회원 대응). 상품·주문 권한을 「본인만」 범위로 받은 관리자는 자기 것에 더해
+  담당 분류와 그 하위 분류의 상품, 그 상품이 든 주문까지 목록·상세에서 보고 고친다(코어 훅 core.permission.filter_self_scope_query /
+  core.permission.filter_self_scope_access). 「전체」 범위는 그대로다. 담당 회원은 상품 수정 권한을 「전체」 범위로 가진 관리자만 바꾼다.
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Category/CategoryManagerScopeTest.php
+
+coverage_strategy: pairwise
+
+axes:
+  case:
+    - self_scope_manager   # 「본인만」 범위 담당자
+    - full_scope           # 「전체」 범위
+    - assignment           # 담당 회원 지정 권한
+    - cleanup              # 분류·회원 삭제 때 담당 연결 정리
+
+exclusions:
+  - { case: full_scope, reason: "제외 없음 — 단일 축" }
+
+effects:
+  - manager_sees_assigned_category_products
+  - manager_sees_orders_with_assigned_products
+  - manager_scope_off_without_assignment
+  - full_scope_unchanged
+  - narrow_scope_admin_cannot_assign_managers
+  - full_scope_admin_assigns_managers
+  - category_delete_detaches_managers
+  - user_purge_removes_manager_links

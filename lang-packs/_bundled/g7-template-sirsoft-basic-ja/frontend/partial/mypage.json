@@ -247,7 +247,8 @@
       "image_label": "画像添付(最大{{count}}枚)",
       "add_image": "画像を追加",
       "submit_button": "登録",
-      "rating_star": "5点中{{count}}点"
+      "rating_star": "5点中{{count}}点",
+      "approval_notice": "管理者が確認した後、商品ページに表示されます。"
     },
     "status": {
       "pending": "決済待機中",
@@ -592,7 +593,9 @@
       "warning": "削除すると添付した写真も一緒に削除され、元に戻せません。",
       "success": "レビューを削除しました。",
       "failed": "レビューを削除できませんでした。"
-    }
+    },
+    "reject_reason": "却下理由: {{reason}}",
+    "rejected_guide": "販売者が却下したレビューです。作成期間内であれば、削除してから書き直せます。"
   },
   "activity": {
     "date_from": "開始日",

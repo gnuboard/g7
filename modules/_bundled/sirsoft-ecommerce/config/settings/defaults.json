@@ -427,6 +427,11 @@
             "auto_cancel_days": 3,
             "pending_order_expire_minutes": 1440,
             "cart_expiry_days": 30,
+            "guest_cart_enabled": true,
+            "guest_checkout_enabled": true,
+            "guest_privacy_consent": {},
+            "desired_delivery_min_days": 3,
+            "desired_delivery_window_days": 30,
             "stock_restore_on_cancel": true,
             "cancellable_statuses": [
                 "pending_order",
@@ -522,9 +527,7 @@
                     "is_active": false
                 }
             ],
-            "international_shipping_enabled": false,
-            "free_shipping_threshold": 50000,
-            "free_shipping_enabled": true
+            "international_shipping_enabled": false
         },
         "seo": {
             "meta_category_title": "{category_name}",
@@ -547,12 +550,14 @@
             "write_deadline_days": 90,
             "max_images": 5,
             "max_image_size_mb": 10,
-            "author_name_masking": "middle"
+            "author_name_masking": "middle",
+            "require_approval": false
         },
         "product_display": {
             "related_order": "random",
             "related_cache_hours": 24,
             "related_fill_mode": "manual_then_auto",
+            "show_view_count": false,
             "content_media": null
         },
         "inquiry": {
@@ -597,6 +602,7 @@
             "signup_earn_enabled": false,
             "signup_earn_amount": 0,
             "no_earn_when_points_used": false,
+            "no_earn_payment_methods": [],
             "min_product_total_for_use_enabled": false,
             "min_product_total_for_use": 0
         },
@@ -680,7 +686,8 @@
         "review_settings": [
             "write_deadline_days",
             "max_images",
-            "max_image_size_mb"
+            "max_image_size_mb",
+            "require_approval"
         ]
     },
     "frontend_schema": {
@@ -772,8 +779,16 @@
             }
         },
         "order_settings": {
-            "expose": false,
-            "_comment": "프론트엔드에서 미참조 — 서버 사이드 전용"
+            "expose": true,
+            "_comment": "비회원 스위치 두 개만 노출 (비회원이 담기·주문을 누르기 전에 로그인 안내로 가르는 근거). fields 를 지우면 입금 계좌를 포함한 주문설정 전체가 모든 화면에 실린다",
+            "fields": {
+                "guest_cart_enabled": {
+                    "expose": true
+                },
+                "guest_checkout_enabled": {
+                    "expose": true
+                }
+            }
         },
         "shipping": {
             "expose": true,
@@ -787,12 +802,6 @@
                 },
                 "default_country": {
                     "expose": true
-                },
-                "free_shipping_threshold": {
-                    "expose": false
-                },
-                "free_shipping_enabled": {
-                    "expose": false
                 }
             }
         },
@@ -813,6 +822,9 @@
                     "expose": false
                 },
                 "author_name_masking": {
+                    "expose": false
+                },
+                "require_approval": {
                     "expose": false
                 }
             }

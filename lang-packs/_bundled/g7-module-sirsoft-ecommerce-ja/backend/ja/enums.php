@@ -253,6 +253,8 @@ return [
     'review_status' => [
         'visible' => '表示中',
         'hidden' => '非表示',
+        'pending' => '承認待ち',
+        'rejected' => '却下',
     ],
     'has_reply' => [
         'replied' => '回答済み',

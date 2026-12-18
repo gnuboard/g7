@@ -82,6 +82,9 @@ class OrderListResource extends BaseApiResource
             'ordered_at' => $this->ordered_at?->toIso8601String(), // audit:allow datetime-display-user-timezone reason: paired with *_formatted user-tz field
             'ordered_at_formatted' => $this->formatDateTimeStringForUser($this->ordered_at),
 
+            // 희망배송일 (Y-m-d, 없으면 null)
+            'desired_delivery_date' => $this->desired_delivery_date,
+
             // 구매환경
             'order_device' => $this->order_device?->value,
             'order_device_label' => $this->order_device?->label(),

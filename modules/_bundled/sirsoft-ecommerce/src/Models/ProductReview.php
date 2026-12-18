@@ -39,6 +39,8 @@ class ProductReview extends Model
         'content_mode',
         'option_snapshot',
         'status',
+        'reject_reason',
+        'moderated_at',
         'reply_content',
         'reply_content_mode',
         'reply_admin_id',
@@ -61,6 +63,7 @@ class ProductReview extends Model
     protected $casts = [
         'status' => ReviewStatus::class,
         'rating' => 'integer',
+        'moderated_at' => 'datetime',
         'replied_at' => 'datetime',
         'reply_updated_at' => 'datetime',
         'option_snapshot' => 'array',

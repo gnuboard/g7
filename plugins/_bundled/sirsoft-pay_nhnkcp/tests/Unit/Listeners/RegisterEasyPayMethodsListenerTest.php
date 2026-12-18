@@ -151,8 +151,8 @@ class RegisterEasyPayMethodsListenerTest extends PluginTestCase
         $payco = collect($methods)->firstWhere('id', 'nhnkcp_payco');
         $applepay = collect($methods)->firstWhere('id', 'nhnkcp_applepay');
 
-        $this->assertSame('네이버페이 (카드)', $naverpay['name']['ko'] ?? null);
-        $this->assertSame('PAYCO', $payco['name']['ko'] ?? null);
+        $this->assertSame('네이버페이 카드 (NHN KCP)', $naverpay['name']['ko'] ?? null);
+        $this->assertSame('PAYCO (NHN KCP)', $payco['name']['ko'] ?? null);
         $this->assertSame('Pay by Naver Pay credit card (NHN KCP)', $naverpay['description']['en'] ?? null);
         $this->assertSame(
             '애플페이로 결제 (NHN KCP) · 애플페이는 IOS 기기에 모바일결제만 가능합니다.',
@@ -195,10 +195,56 @@ class RegisterEasyPayMethodsListenerTest extends PluginTestCase
         }
 
         $kakaopay = $methods->firstWhere('id', 'nhnkcp_kakaopay');
-        $this->assertSame('カカオペイ', $kakaopay['name']['ja']);
+        $this->assertSame('カカオペイ (NHN KCP)', $kakaopay['name']['ja']);
         $this->assertSame('カカオペイで決済（NHN KCP）', $kakaopay['description']['ja']);
-        $this->assertSame('카카오페이', $kakaopay['name']['ko']);
+        $this->assertSame('카카오페이 (NHN KCP)', $kakaopay['name']['ko']);
         $this->assertSame($localeBefore, app()->getLocale(), '번역하는 동안 바꾼 앱 언어는 되돌려야 한다');
+    }
+
+    /**
+     * 간편결제 5종의 이름이 ko·en·ja 모두 결제대행사를 「이름 (NHN KCP)」 형식으로 드러내는지 확인합니다.
+     *
+     * 다른 결제대행사(KG이니시스·나이스페이먼츠) 수단은 이름 끝에 결제대행사를 붙인다. NHN KCP 만 빠지면
+     * 결제대행사 칸이 없는 화면(마일리지 적립 제외 결제수단 선택지·주문서)에서 같은 이름의 다른 결제대행사
+     * 수단과 구분되지 않는다. 네이버페이 두 수단은 괄호가 겹치지 않게 「카드」·「포인트」를 이름 안에 둔다.
+     *
+     * @scenario contract=display_labels
+     *
+     * @effects easy_pay_names_show_pg_provider
+     *
+     * @return void 반환값 없음
+     */
+    public function test_easy_pay_method_names_show_pg_provider_in_every_locale(): void
+    {
+        config(['app.supported_locales' => ['ko', 'en', 'ja']]);
+        $this->app['translator']->addLines(
+            Arr::dot(['payment_methods' => require base_path('lang-packs/_bundled/g7-plugin-sirsoft-pay_nhnkcp-ja/backend/ja/payment_methods.php')]),
+            'ja',
+            'sirsoft-pay_nhnkcp',
+        );
+
+        $names = collect((new RegisterEasyPayMethodsListener)->injectEasyPayMethods([
+            ['id' => 'phone'],
+            ['id' => 'point'],
+        ]))
+            ->filter(fn (array $method): bool => str_starts_with((string) $method['id'], 'nhnkcp_'))
+            ->mapWithKeys(fn (array $method): array => [$method['id'] => $method['name']])
+            ->all();
+
+        $this->assertSame([
+            'nhnkcp_payco' => ['ko' => 'PAYCO (NHN KCP)', 'en' => 'PAYCO (NHN KCP)', 'ja' => 'PAYCO (NHN KCP)'],
+            'nhnkcp_naverpay' => ['ko' => '네이버페이 카드 (NHN KCP)', 'en' => 'Naver Pay Card (NHN KCP)', 'ja' => 'ネイバーペイ カード (NHN KCP)'],
+            'nhnkcp_naverpay_point' => ['ko' => '네이버페이 포인트 (NHN KCP)', 'en' => 'Naver Pay Point (NHN KCP)', 'ja' => 'ネイバーペイ ポイント (NHN KCP)'],
+            'nhnkcp_kakaopay' => ['ko' => '카카오페이 (NHN KCP)', 'en' => 'Kakao Pay (NHN KCP)', 'ja' => 'カカオペイ (NHN KCP)'],
+            'nhnkcp_applepay' => ['ko' => '애플페이 (NHN KCP)', 'en' => 'Apple Pay (NHN KCP)', 'ja' => 'アップルペイ (NHN KCP)'],
+        ], $names);
+
+        foreach ($names as $id => $localized) {
+            foreach ($localized as $locale => $name) {
+                $this->assertSame(1, substr_count($name, 'NHN KCP'), "{$id}.{$locale} 이름에 결제대행사가 한 번만 있어야 한다");
+                $this->assertSame(1, substr_count($name, '('), "{$id}.{$locale} 이름의 괄호는 결제대행사 하나뿐이어야 한다");
+            }
+        }
     }
 
     /**

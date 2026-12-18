@@ -135,6 +135,9 @@ class OrderProcessingService
      * @param  array|null  $cashReceiptInfo  현금영수증 신청 정보 (type/identifier_type/identifier, 미신청 시 null)
      * @param  array|null  $refundBankInfo  환불 계좌 정보 (bank_code/account_number/holder, 미입력 시 null)
      * @param  array<string, mixed>  $extraFields  주문서 추가 항목 값 (항목 키 => 값. 운영자가 추가한 항목과 다른 확장이 기여한 항목)
+     * @param  string|null  $desiredDeliveryDate  희망배송일 (Y-m-d, 고르지 않았거나 항목이 꺼졌으면 null)
+     * @param  array{agreed_at: string, text_hash: string}|null  $guestPrivacyConsent  비회원 개인정보 동의 기록 (동의를 받지 않는 주문이면 null)
+     * @param  string|null  $selectedPaymentMethod  구매자가 고른 결제수단 id (적립 제외 판정용. 플러그인 수단은 `$paymentMethod` 가 코어 수단이라 다르다. 생략하면 `$paymentMethod`)
      * @return Order 생성된 주문
      *
      * @throws OrderAmountChangedException 재계산 금액 변동 시
@@ -153,7 +156,10 @@ class OrderProcessingService
         ?string $guestLookupPassword = null,
         ?array $cashReceiptInfo = null,
         ?array $refundBankInfo = null,
-        array $extraFields = []
+        array $extraFields = [],
+        ?string $desiredDeliveryDate = null,
+        ?array $guestPrivacyConsent = null,
+        ?string $selectedPaymentMethod = null
     ): Order {
         // 생성 전 훅
         HookManager::doAction('sirsoft-ecommerce.order.before_create', $tempOrder, $ordererInfo, $shippingInfo, $paymentMethod);
@@ -164,8 +170,11 @@ class OrderProcessingService
         // 배송국가 미지원 최종 차단 (D1 — 혼재 시 전체 차단, 프론트 우회 불가 방어선)
         $this->validateShippingCountrySupported($tempOrder, $shippingInfo['country_code'] ?? null);
 
+        // 적립 제외는 구매자가 고른 수단으로 판정한다 — 아래에서 0원 주문의 수단이 「무료」로 바뀌기 전에 잡아 둔다
+        $selectedPaymentMethod ??= $paymentMethod;
+
         // 저장된 파라미터로 재계산 수행
-        $calculationInput = $this->buildCalculationInputFromTempOrder($tempOrder);
+        $calculationInput = $this->buildCalculationInputFromTempOrder($tempOrder, $selectedPaymentMethod);
         $calculationResult = $this->orderCalculationService->calculate($calculationInput);
 
         // 재계산 검증 오류 확인 (쿠폰 만료, 재고 변동 등)
@@ -193,7 +202,7 @@ class OrderProcessingService
         $alignedTempOrder = $this->alignTempOrderShippingCountry($tempOrder, $shippingInfo);
         if ($alignedTempOrder !== null) {
             $tempOrder = $alignedTempOrder;
-            $calculationInput = $this->buildCalculationInputFromTempOrder($tempOrder);
+            $calculationInput = $this->buildCalculationInputFromTempOrder($tempOrder, $selectedPaymentMethod);
             $calculationResult = $this->orderCalculationService->calculate($calculationInput);
 
             if ($calculationResult->hasValidationErrors()) {
@@ -250,10 +259,13 @@ class OrderProcessingService
             $cashReceiptInfo,
             $refundBankInfo,
             $extraFields,
+            $desiredDeliveryDate,
+            $guestPrivacyConsent,
+            $selectedPaymentMethod,
             &$zeroAmountSnapshot
         ) {
             // 주문 생성
-            $order = $this->createOrder($tempOrder, $calculationResult, $initialStatus, $currencySnapshot, $guestLookupPassword, $shippingInfo, $paymentMethod);
+            $order = $this->createOrder($tempOrder, $calculationResult, $initialStatus, $currencySnapshot, $guestLookupPassword, $shippingInfo, $paymentMethod, $desiredDeliveryDate, $guestPrivacyConsent, $selectedPaymentMethod);
 
             // 주문 옵션 생성 (배송 정보 연결을 위해 옵션 ID 매핑 반환)
             $createdOptions = $this->createOrderOptions($order, $tempOrder, $calculationResult, $currencySnapshot, $paymentMethod);
@@ -657,6 +669,9 @@ class OrderProcessingService
      * @param  string|null  $guestLookupPassword  비회원 조회 비밀번호
      * @param  array  $shippingInfo  배송 정보
      * @param  string|null  $paymentMethod  결제수단 (현금성 금액 산정용)
+     * @param  string|null  $desiredDeliveryDate  희망배송일 (Y-m-d)
+     * @param  array{agreed_at: string, text_hash: string}|null  $guestPrivacyConsent  비회원 개인정보 동의 기록
+     * @param  string|null  $selectedPaymentMethod  구매자가 고른 결제수단 id (적립 제외 판정의 근거. 0원 주문은 `$paymentMethod` 가 「무료」로 바뀌어 다를 수 있다)
      * @return Order 생성된 주문
      */
     protected function createOrder(
@@ -666,7 +681,10 @@ class OrderProcessingService
         array $currencySnapshot,
         ?string $guestLookupPassword = null,
         array $shippingInfo = [],
-        ?string $paymentMethod = null
+        ?string $paymentMethod = null,
+        ?string $desiredDeliveryDate = null,
+        ?array $guestPrivacyConsent = null,
+        ?string $selectedPaymentMethod = null
     ): Order {
         $summary = $calculationResult->summary;
         $cashEquivalent = $this->resolveCashEquivalentAmount($paymentMethod, (int) ($summary->finalAmount ?? 0));
@@ -724,14 +742,18 @@ class OrderProcessingService
             'total_weight' => 0,
             'total_volume' => 0,
             'ordered_at' => Carbon::now(),
+            'desired_delivery_date' => $desiredDeliveryDate,
             'promotions_applied_snapshot' => $this->buildPromotionsAppliedSnapshot($calculationResult),
             'shipping_policy_applied_snapshot' => $this->buildShippingPolicyAppliedSnapshot($calculationResult, $shippingInfo),
             // 주문 시점 마일리지 사용 정책 고정 — 이후 관리자가 한도를 바꿔도 이 주문의 판정 근거는 불변
             'mileage_policy_snapshot' => $this->userMileageService->buildUsagePolicySnapshot(
                 (int) ($summary->paymentAmount ?? 0),
-                (int) ($summary->pointsUsed ?? 0)
+                (int) ($summary->pointsUsed ?? 0),
+                paymentMethod: $selectedPaymentMethod
             ),
-            'order_meta' => $this->buildOrderMeta($tempOrder) + $this->shippingFallbackMeta($calculationResult),
+            'order_meta' => $this->buildOrderMeta($tempOrder)
+                + $this->shippingFallbackMeta($calculationResult)
+                + ($guestPrivacyConsent !== null ? ['guest_privacy_consent' => $guestPrivacyConsent] : []),
             // 다중 통화 필드
             'mc_subtotal_amount' => $mcAmounts['mc_subtotal_amount'],
             'mc_total_discount_amount' => $mcAmounts['mc_total_discount_amount'],
@@ -1472,10 +1494,14 @@ class OrderProcessingService
      * 주문 생성 직전 서버에서 다시 검사합니다. 회원/비회원 공통 적용하며,
      * 비회원은 코어 guest 역할로 판정합니다.
      *
+     * 주문서를 연 뒤 전화 문의로 바뀐 상품도 여기서 막습니다 — 금액 대조보다 먼저라 거절 문구로 숨긴 가격이 나가지 않습니다.
+     * 주문서를 연 뒤 판매중지·품절·출시예정·숨김으로 바뀐 상품과 판매 중지한 옵션도 같은 자리에서 막습니다 — 주문서 화면은
+     * 열린 순간의 상품으로 그려져 있어, 여기서 다시 보지 않으면 지금 팔지 않는 상품이 주문됩니다.
+     *
      * @param  TempOrder  $tempOrder  임시 주문
      * @return void 반환값 없음
      *
-     * @throws CartUnavailableException 구매 권한이 없는 상품이 있는 경우
+     * @throws CartUnavailableException 판매 중이 아닌 상품·옵션, 구매 권한이 없는 상품, 전화 문의 상품이 있는 경우
      */
     protected function validatePurchaseEligibility(TempOrder $tempOrder): void
     {
@@ -1489,23 +1515,35 @@ class OrderProcessingService
         $products = $this->productRepository->findByIdsKeyed($productIds);
         $userRoleIds = $this->purchaseEligibilityService->resolveRoleIds(Auth::user());
 
+        // 판매·전시 상태가 먼저다 — 판매중지된 전화 문의 상품에 「전화로 문의하라」고 안내하지 않는다(Product::purchaseBlockReason 과 같은 순서).
+        $optionIds = array_values(array_unique(array_filter(array_column($items, 'product_option_id'))));
+        $inactiveOptionProductIds = $this->productOptionRepository->findByIdsKeyed($optionIds)
+            ->filter(fn ($option): bool => ! $option->is_active)
+            ->pluck('product_id')
+            ->all();
+        $notOnSale = $products->filter(
+            fn ($product): bool => $product->purchaseBlockReason() === 'status' || in_array($product->id, $inactiveOptionProductIds, false)
+        );
         $restricted = $this->purchaseEligibilityService->filterRestrictedProducts($products, $userRoleIds);
-
-        if (empty($restricted)) {
-            return;
-        }
+        $phoneInquiry = $products->where('is_phone_inquiry', true);
 
         // 차단 상품을 CartUnavailableException 의 unavailable_items 형식으로 구성
         $unavailableItems = [];
-        foreach ($restricted as $product) {
-            $unavailableItems[] = [
-                'product_id' => $product->id,
-                'name' => $product->getLocalizedName(),
-                'reason' => 'restricted',
-            ];
+        foreach (['status' => $notOnSale, 'restricted' => $restricted, 'phone_inquiry' => $phoneInquiry] as $reason => $blocked) {
+            foreach ($blocked as $product) {
+                $unavailableItems[$product->id] ??= [
+                    'product_id' => $product->id,
+                    'name' => $product->getLocalizedName(),
+                    'reason' => $reason,
+                ];
+            }
         }
 
-        throw CartUnavailableException::fromItems($unavailableItems);
+        if ($unavailableItems === []) {
+            return;
+        }
+
+        throw CartUnavailableException::fromItems(array_values($unavailableItems));
     }
 
     /**
@@ -1674,9 +1712,10 @@ class OrderProcessingService
      * TempOrderService::getTempOrderWithCalculation()의 패턴을 따릅니다.
      *
      * @param  TempOrder  $tempOrder  임시 주문
-     * @return CalculationInput 반환값
+     * @param  string|null  $paymentMethod  구매자가 고른 결제수단 id (적립 제외 판정용)
+     * @return CalculationInput 계산 입력
      */
-    protected function buildCalculationInputFromTempOrder(TempOrder $tempOrder): CalculationInput
+    protected function buildCalculationInputFromTempOrder(TempOrder $tempOrder, ?string $paymentMethod = null): CalculationInput
     {
         // 저장된 아이템으로 CalculationItem 배열 생성
         $items = $tempOrder->items ?? [];
@@ -1705,6 +1744,7 @@ class OrderProcessingService
             usePoints: $tempOrder->getUsedPoints(),
             shippingAddress: $shippingAddress,
             userId: $tempOrder->user_id,
+            paymentMethod: $paymentMethod,
         );
     }
 

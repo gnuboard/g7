@@ -1,0 +1,4132 @@
+[
+  {
+    "code": "wear",
+    "name": {
+      "ko": "의류",
+      "en": "Clothing"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "제품소재",
+          "en": "Product Material"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "색상",
+          "en": "Color"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "치수",
+          "en": "Dimensions"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조자",
+          "en": "Manufacturer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "세탁방법 및 취급시 주의사항",
+          "en": "Washing Instructions and Handling Precautions"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조연월",
+          "en": "Year and Month of Manufacture"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "품질보증기준",
+          "en": "Quality Assurance Standards"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "A/S 책임자와 전화번호",
+          "en": "After-Sales Service Contact and Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 1
+  },
+  {
+    "code": "shoes",
+    "name": {
+      "ko": "구두/신발",
+      "en": "Dress Shoes/Footwear"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "제품소재",
+          "en": "Product Material"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "색상",
+          "en": "Color"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "치수-발길이",
+          "en": "Dimensions - Foot Length"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "치수-굽높이",
+          "en": "Dimensions - Heel Height"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조자",
+          "en": "Manufacturer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조국",
+          "en": "Country of Manufacture"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "취급시 주의사항",
+          "en": "Handling Precautions"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "품질보증기준",
+          "en": "Quality Assurance Standards"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "A/S 책임자와 전화번호",
+          "en": "After-Sales Service Contact and Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 2
+  },
+  {
+    "code": "bag",
+    "name": {
+      "ko": "가방",
+      "en": "Bags"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "종류",
+          "en": "Type"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소재",
+          "en": "Material"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "색상",
+          "en": "Color"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "크기",
+          "en": "Size"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조자",
+          "en": "Manufacturer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조국",
+          "en": "Country of Manufacture"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "취급시 주의사항",
+          "en": "Handling Precautions"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "품질보증기준",
+          "en": "Quality Assurance Standards"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "A/S 책임자와 전화번호",
+          "en": "After-Sales Service Contact and Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 3
+  },
+  {
+    "code": "fashion",
+    "name": {
+      "ko": "패션잡화(모자/벨트/액세서리)",
+      "en": "Fashion Accessories (Hats/Belts/Accessories)"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "종류",
+          "en": "Type"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소재",
+          "en": "Material"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "치수",
+          "en": "Dimensions"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조자",
+          "en": "Manufacturer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조국",
+          "en": "Country of Manufacture"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "취급시 주의사항",
+          "en": "Handling Precautions"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "품질보증기준",
+          "en": "Quality Assurance Standards"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "A/S 책임자와 전화번호",
+          "en": "After-Sales Service Contact and Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 4
+  },
+  {
+    "code": "bedding",
+    "name": {
+      "ko": "침구류/커튼",
+      "en": "Bedding/Curtains"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "제품소재",
+          "en": "Product Material"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "색상",
+          "en": "Color"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "치수",
+          "en": "Dimensions"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제품구성",
+          "en": "Product Contents"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조자",
+          "en": "Manufacturer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조국",
+          "en": "Country of Manufacture"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "세탁방법 및 취급시 주의사항",
+          "en": "Washing Instructions and Handling Precautions"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "품질보증기준",
+          "en": "Quality Assurance Standards"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "A/S 책임자와 전화번호",
+          "en": "After-Sales Service Contact and Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 5
+  },
+  {
+    "code": "furniture",
+    "name": {
+      "ko": "가구(침대/소파/싱크대/DIY제품)",
+      "en": "Furniture (Beds/Sofas/Sinks/DIY Products)"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "품명",
+          "en": "Product Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "KC 인증 필 유무",
+          "en": "KC Certification Status"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "색상",
+          "en": "Color"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "구성품",
+          "en": "Components"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "주요소재",
+          "en": "Main Materials"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조자",
+          "en": "Manufacturer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조국",
+          "en": "Country of Manufacture"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "크기",
+          "en": "Size"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "배송·설치비용",
+          "en": "Delivery and Installation Costs"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "품질보증기준",
+          "en": "Quality Assurance Standards"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "A/S 책임자와 전화번호",
+          "en": "After-Sales Service Contact and Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 6
+  },
+  {
+    "code": "image_appliances",
+    "name": {
+      "ko": "영상가전 (TV류)",
+      "en": "Video Appliances (TVs)"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "품명",
+          "en": "Product Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "모델명",
+          "en": "Model Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "전기용품 안전인증 필 유무",
+          "en": "Electrical Appliance Safety Certification Status"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "정격전압",
+          "en": "Rated Voltage"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소비전력",
+          "en": "Power Consumption"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "에너지효율등급",
+          "en": "Energy Efficiency Rating"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "동일모델의 출시년월",
+          "en": "Release Year and Month of the Same Model"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조자",
+          "en": "Manufacturer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조국",
+          "en": "Country of Manufacture"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "크기",
+          "en": "Size"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "화면사양",
+          "en": "Display Specifications"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "품질보증기준",
+          "en": "Quality Assurance Standards"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "A/S 책임자와 전화번호",
+          "en": "After-Sales Service Contact and Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 7
+  },
+  {
+    "code": "home_appliances",
+    "name": {
+      "ko": "가정용전기제품(냉장고/세탁기/식기세척기/전자레인지)",
+      "en": "Home Appliances (Refrigerators/Washing Machines/Dishwashers/Microwaves)"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "품명",
+          "en": "Product Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "모델명",
+          "en": "Model Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "전기용품 안전인증 필 유무",
+          "en": "Electrical Appliance Safety Certification Status"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "정격전압",
+          "en": "Rated Voltage"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소비전력",
+          "en": "Power Consumption"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "에너지효율등급",
+          "en": "Energy Efficiency Rating"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "동일모델의 출시년월",
+          "en": "Release Year and Month of the Same Model"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조자",
+          "en": "Manufacturer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조국",
+          "en": "Country of Manufacture"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "크기",
+          "en": "Size"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "화면사양",
+          "en": "Display Specifications"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "품질보증기준",
+          "en": "Quality Assurance Standards"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "A/S 책임자와 전화번호",
+          "en": "After-Sales Service Contact and Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 8
+  },
+  {
+    "code": "season_appliances",
+    "name": {
+      "ko": "계절가전(에어컨/온풍기)",
+      "en": "Seasonal Appliances (Air Conditioners/Heaters)"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "품명",
+          "en": "Product Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "모델명",
+          "en": "Model Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "전기용품 안전인증 필 유무",
+          "en": "Electrical Appliance Safety Certification Status"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "정격전압",
+          "en": "Rated Voltage"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소비전력",
+          "en": "Power Consumption"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "에너지효율등급",
+          "en": "Energy Efficiency Rating"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "동일모델의 출시년월",
+          "en": "Release Year and Month of the Same Model"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조자",
+          "en": "Manufacturer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조국",
+          "en": "Country of Manufacture"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "크기",
+          "en": "Size"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "냉난방면적",
+          "en": "Heating and Cooling Area"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "추가설치비용",
+          "en": "Additional Installation Costs"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "품질보증기준",
+          "en": "Quality Assurance Standards"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "A/S 책임자와 전화번호",
+          "en": "After-Sales Service Contact and Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 9
+  },
+  {
+    "code": "office_appliances",
+    "name": {
+      "ko": "사무용기기(컴퓨터/노트북/프린터)",
+      "en": "Office Equipment (Computers/Laptops/Printers)"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "품명",
+          "en": "Product Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "모델명",
+          "en": "Model Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "KCC 인증 필 유무",
+          "en": "KCC Certification Status"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "정격전압",
+          "en": "Rated Voltage"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소비전력",
+          "en": "Power Consumption"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "에너지효율등급",
+          "en": "Energy Efficiency Rating"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "동일모델의 출시년월",
+          "en": "Release Year and Month of the Same Model"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조자",
+          "en": "Manufacturer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조국",
+          "en": "Country of Manufacture"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "크기",
+          "en": "Size"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "무게",
+          "en": "Weight"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "주요사양",
+          "en": "Main Specifications"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "품질보증기준",
+          "en": "Quality Assurance Standards"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "A/S 책임자와 전화번호",
+          "en": "After-Sales Service Contact and Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 10
+  },
+  {
+    "code": "optics_appliances",
+    "name": {
+      "ko": "광학기기(디지털카메라/캠코더)",
+      "en": "Optical Devices (Digital Cameras/Camcorders)"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "품명",
+          "en": "Product Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "모델명",
+          "en": "Model Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "KCC 인증 필 유무",
+          "en": "KCC Certification Status"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "동일모델의 출시년월",
+          "en": "Release Year and Month of the Same Model"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조자",
+          "en": "Manufacturer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조국",
+          "en": "Country of Manufacture"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "크기",
+          "en": "Size"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "무게",
+          "en": "Weight"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "주요사양",
+          "en": "Main Specifications"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "품질보증기준",
+          "en": "Quality Assurance Standards"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "A/S 책임자와 전화번호",
+          "en": "After-Sales Service Contact and Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 11
+  },
+  {
+    "code": "microelectronics",
+    "name": {
+      "ko": "소형전자(MP3/전자사전등)",
+      "en": "Small Electronics (MP3 Players/Electronic Dictionaries, etc.)"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "품명",
+          "en": "Product Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "모델명",
+          "en": "Model Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "KCC 인증 필 유무",
+          "en": "KCC Certification Status"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "정격전압",
+          "en": "Rated Voltage"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소비전력",
+          "en": "Power Consumption"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "동일모델의 출시년월",
+          "en": "Release Year and Month of the Same Model"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조자",
+          "en": "Manufacturer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조국",
+          "en": "Country of Manufacture"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "크기",
+          "en": "Size"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "무게",
+          "en": "Weight"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "주요사양",
+          "en": "Main Specifications"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "품질보증기준",
+          "en": "Quality Assurance Standards"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "A/S 책임자와 전화번호",
+          "en": "After-Sales Service Contact and Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 12
+  },
+  {
+    "code": "mobile",
+    "name": {
+      "ko": "휴대폰",
+      "en": "Mobile Phones"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "품명",
+          "en": "Product Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "모델명",
+          "en": "Model Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "KCC 인증 필 유무",
+          "en": "KCC Certification Status"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "동일모델의 출시년월",
+          "en": "Release Year and Month of the Same Model"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조자",
+          "en": "Manufacturer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조국",
+          "en": "Country of Manufacture"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "크기",
+          "en": "Size"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "무게",
+          "en": "Weight"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "이동통신사",
+          "en": "Mobile Carrier"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "가입절차",
+          "en": "Subscription Process"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소비자의 추가적인 부담사항",
+          "en": "Additional Costs to the Consumer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "주요사양",
+          "en": "Main Specifications"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "품질보증기준",
+          "en": "Quality Assurance Standards"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "A/S 책임자와 전화번호",
+          "en": "After-Sales Service Contact and Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 13
+  },
+  {
+    "code": "navigation",
+    "name": {
+      "ko": "네비게이션",
+      "en": "Navigation Devices"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "품명",
+          "en": "Product Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "모델명",
+          "en": "Model Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "KCC 인증 필 유무",
+          "en": "KCC Certification Status"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "정격전압",
+          "en": "Rated Voltage"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소비전력",
+          "en": "Power Consumption"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "동일모델의 출시년월",
+          "en": "Release Year and Month of the Same Model"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조자",
+          "en": "Manufacturer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조국",
+          "en": "Country of Manufacture"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "크기",
+          "en": "Size"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "무게",
+          "en": "Weight"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "주요사양",
+          "en": "Main Specifications"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "맵 업데이트 비용",
+          "en": "Map Update Costs"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "무상기간",
+          "en": "Free-of-Charge Period"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "품질보증기준",
+          "en": "Quality Assurance Standards"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "A/S 책임자와 전화번호",
+          "en": "After-Sales Service Contact and Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 14
+  },
+  {
+    "code": "car",
+    "name": {
+      "ko": "자동차용품(자동차부품/기타자동차용품)",
+      "en": "Automotive Supplies (Car Parts/Other Car Supplies)"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "품명",
+          "en": "Product Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "모델명",
+          "en": "Model Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "동일모델의 출시년월",
+          "en": "Release Year and Month of the Same Model"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "자동차부품 자기인증 유무",
+          "en": "Automotive Parts Self-Certification Status"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조자",
+          "en": "Manufacturer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조국",
+          "en": "Country of Manufacture"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "크기",
+          "en": "Size"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "적용차종",
+          "en": "Compatible Vehicle Models"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "품질보증기준",
+          "en": "Quality Assurance Standards"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "A/S 책임자와 전화번호",
+          "en": "After-Sales Service Contact and Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 15
+  },
+  {
+    "code": "medical",
+    "name": {
+      "ko": "의료기기",
+      "en": "Medical Devices"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "품명",
+          "en": "Product Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "모델명",
+          "en": "Model Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "의료기기법상 허가·신고 번호",
+          "en": "Approval or Notification Number under the Medical Devices Act"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "광고사전심의필 유무",
+          "en": "Advertisement Pre-Review Status"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "전기용품안전관리법상 KC 인증 필 유무",
+          "en": "KC Certification Status under the Electrical Appliances Safety Control Act"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "정격전압",
+          "en": "Rated Voltage"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소비전력",
+          "en": "Power Consumption"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "동일모델의 출시년월",
+          "en": "Release Year and Month of the Same Model"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조자",
+          "en": "Manufacturer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조국",
+          "en": "Country of Manufacture"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제품의 사용목적",
+          "en": "Intended Use of the Product"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제품의 사용목적",
+          "en": "Intended Use of the Product"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "화면사양",
+          "en": "Display Specifications"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "품질보증기준",
+          "en": "Quality Assurance Standards"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "A/S 책임자와 전화번호",
+          "en": "After-Sales Service Contact and Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 16
+  },
+  {
+    "code": "kitchenware",
+    "name": {
+      "ko": "주방용품",
+      "en": "Kitchenware"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "품명",
+          "en": "Product Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "모델명",
+          "en": "Model Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "재질",
+          "en": "Material Quality"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "구성품",
+          "en": "Components"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "크기",
+          "en": "Size"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "동일모델의 출시년월",
+          "en": "Release Year and Month of the Same Model"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조자",
+          "en": "Manufacturer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조국",
+          "en": "Country of Manufacture"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "식품위생법에 따른 수입 신고",
+          "en": "Import Declaration under the Food Sanitation Act"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "품질보증기준",
+          "en": "Quality Assurance Standards"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "A/S 책임자와 전화번호",
+          "en": "After-Sales Service Contact and Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 17
+  },
+  {
+    "code": "cosmetics",
+    "name": {
+      "ko": "화장품",
+      "en": "Cosmetics"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "용량 또는 중량",
+          "en": "Volume or Weight"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제품 주요사양",
+          "en": "Main Product Specifications"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "사용기한 또는 개봉 후 사용기간",
+          "en": "Expiration Date or Period of Use after Opening"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "사용방법",
+          "en": "Directions for Use"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조자",
+          "en": "Manufacturer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조판매업자",
+          "en": "Manufacturer and Distributor"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조국",
+          "en": "Country of Manufacture"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "주요성분",
+          "en": "Main Ingredients"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "식품의약품안전청 심사 필 유무",
+          "en": "Korea Food and Drug Administration Review Status"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "사용할 때 주의사항",
+          "en": "Precautions for Use"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "품질보증기준",
+          "en": "Quality Assurance Standards"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "A/S 책임자와 전화번호",
+          "en": "After-Sales Service Contact and Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 18
+  },
+  {
+    "code": "jewelry",
+    "name": {
+      "ko": "귀금속/보석/시계류",
+      "en": "Precious Metals/Jewelry/Watches"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "소재",
+          "en": "Material"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "순도",
+          "en": "Purity"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "밴드재질",
+          "en": "Band Material"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "중량",
+          "en": "Weight"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조자",
+          "en": "Manufacturer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조국",
+          "en": "Country of Manufacture"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "치수",
+          "en": "Dimensions"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "착용 시 주의사항",
+          "en": "Precautions When Wearing"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "주요사양",
+          "en": "Main Specifications"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "보증서 제공여부",
+          "en": "Warranty Certificate Provided"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "품질보증기준",
+          "en": "Quality Assurance Standards"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "A/S 책임자와 전화번호",
+          "en": "After-Sales Service Contact and Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 19
+  },
+  {
+    "code": "food",
+    "name": {
+      "ko": "식품(농수산물)",
+      "en": "Food (Agricultural and Marine Products)"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "포장단위별 용량(중량)",
+          "en": "Volume (Weight) per Package"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "포장단위별 수량",
+          "en": "Quantity per Package"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "포장단위별 크기",
+          "en": "Size per Package"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "생산자",
+          "en": "Producer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "원산지",
+          "en": "Country of Origin"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조연월일",
+          "en": "Date of Manufacture"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "유통기한 또는 품질유지기한",
+          "en": "Sell-By Date or Best-Before Date"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "관련법상 표시사항",
+          "en": "Labeling Required by Law"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "상품구성",
+          "en": "Product Composition"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "보관방법 또는 취급방법",
+          "en": "Storage or Handling Instructions"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소비자상담 관련 전화번호",
+          "en": "Customer Service Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 20
+  },
+  {
+    "code": "general_food",
+    "name": {
+      "ko": "가공식품",
+      "en": "Processed Food"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "식품의 유형",
+          "en": "Type of Food"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "생산자",
+          "en": "Producer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소재지",
+          "en": "Business Location"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조연월일",
+          "en": "Date of Manufacture"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "유통기한 또는 품질유지기한",
+          "en": "Sell-By Date or Best-Before Date"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "포장단위별 용량(중량)",
+          "en": "Volume (Weight) per Package"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "포장단위별 수량",
+          "en": "Quantity per Package"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "원재료명 및 함량",
+          "en": "Ingredients and Content"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "영양성분",
+          "en": "Nutrition Facts"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "유전자재조합식품에 해당하는 경우의 표시",
+          "en": "Labeling if Genetically Modified Food"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "영유아식 또는 체중조절식품 등에 해당하는 경우 표시광고 사전심의필",
+          "en": "Labeling and Advertising Pre-Review if Infant Food or Weight-Control Food, etc."
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "수입식품에 해당하는 경우 “식품위생법에 따른 수입신고를 필함”의 문구",
+          "en": "Statement \"Import declared under the Food Sanitation Act\" if Imported Food"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소비자상담 관련 전화번호",
+          "en": "Customer Service Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 21
+  },
+  {
+    "code": "diet_food",
+    "name": {
+      "ko": "건강기능식품",
+      "en": "Health Functional Food"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "식품의 유형",
+          "en": "Type of Food"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "생산자",
+          "en": "Producer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소재지",
+          "en": "Business Location"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조연월일",
+          "en": "Date of Manufacture"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "유통기한 또는 품질유지기한",
+          "en": "Sell-By Date or Best-Before Date"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "포장단위별 용량(중량)",
+          "en": "Volume (Weight) per Package"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "포장단위별 수량",
+          "en": "Quantity per Package"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "원재료명 및 함량",
+          "en": "Ingredients and Content"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "영양정보",
+          "en": "Nutrition Information"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "기능정보",
+          "en": "Functional Information"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "섭취량, 섭취방법 및 섭취 시 주의사항",
+          "en": "Intake Amount, Directions and Precautions"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "질병의 예방 및 치료를 위한 의약품이 아니라는 내용의 표현",
+          "en": "Statement that the Product Is Not a Medicine for Preventing or Treating Disease"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "유전자재조합식품에 해당하는 경우의 표시",
+          "en": "Labeling if Genetically Modified Food"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "표시광고 사전심의필",
+          "en": "Labeling and Advertising Pre-Review"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "수입식품에 해당하는 경우 \"건강기능식품에 관한 법률에 따른 수입신고를 필함\"의 문구",
+          "en": "Statement \"Import declared under the Health Functional Foods Act\" if Imported Food"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소비자상담 관련 전화번호",
+          "en": "Customer Service Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 22
+  },
+  {
+    "code": "kids",
+    "name": {
+      "ko": "영유아용품",
+      "en": "Baby and Children's Products"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "품명",
+          "en": "Product Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "모델명",
+          "en": "Model Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "KC 인증 필",
+          "en": "KC Certified"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "크기",
+          "en": "Size"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "중량",
+          "en": "Weight"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "색상",
+          "en": "Color"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "재질",
+          "en": "Material Quality"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "사용연령",
+          "en": "Recommended Age"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "동일모델의 출시년월",
+          "en": "Release Year and Month of the Same Model"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조자",
+          "en": "Manufacturer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조국",
+          "en": "Country of Manufacture"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "취급방법 및 취급시 주의사항, 안전표시 (주의, 경고 등)",
+          "en": "Handling Instructions and Precautions, Safety Labels (Cautions, Warnings, etc.)"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "품질보증기준",
+          "en": "Quality Assurance Standards"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소비자상담 관련 전화번호",
+          "en": "Customer Service Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 23
+  },
+  {
+    "code": "instrument",
+    "name": {
+      "ko": "악기",
+      "en": "Musical Instruments"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "크기",
+          "en": "Size"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "색상",
+          "en": "Color"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "재질",
+          "en": "Material Quality"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제품구성",
+          "en": "Product Contents"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "동일모델의 출시년월",
+          "en": "Release Year and Month of the Same Model"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조자",
+          "en": "Manufacturer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조국",
+          "en": "Country of Manufacture"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "상품별 세부 사양",
+          "en": "Detailed Specifications by Product"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "품질보증기준",
+          "en": "Quality Assurance Standards"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소비자상담 관련 전화번호",
+          "en": "Customer Service Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 24
+  },
+  {
+    "code": "sports",
+    "name": {
+      "ko": "스포츠용품",
+      "en": "Sporting Goods"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "품명",
+          "en": "Product Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "모델명",
+          "en": "Model Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "크기",
+          "en": "Size"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "중량",
+          "en": "Weight"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "색상",
+          "en": "Color"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "재질",
+          "en": "Material Quality"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제품구성",
+          "en": "Product Contents"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "동일모델의 출시년월",
+          "en": "Release Year and Month of the Same Model"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조자",
+          "en": "Manufacturer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조국",
+          "en": "Country of Manufacture"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "상품별 세부 사양",
+          "en": "Detailed Specifications by Product"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "품질보증기준",
+          "en": "Quality Assurance Standards"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소비자상담 관련 전화번호",
+          "en": "Customer Service Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 25
+  },
+  {
+    "code": "books",
+    "name": {
+      "ko": "서적",
+      "en": "Books"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "도서명",
+          "en": "Book Title"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "저자",
+          "en": "Author"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "출판사",
+          "en": "Publisher"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "크기",
+          "en": "Size"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "쪽수",
+          "en": "Number of Pages"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제품구성",
+          "en": "Product Contents"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "출간일",
+          "en": "Publication Date"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "목차 또는 책소개",
+          "en": "Table of Contents or Book Description"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 26
+  },
+  {
+    "code": "reserve",
+    "name": {
+      "ko": "호텔/펜션예약",
+      "en": "Hotel/Guesthouse Reservations"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "국가 또는 지역명",
+          "en": "Country or Region"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "숙소형태",
+          "en": "Accommodation Type"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "등급",
+          "en": "Grade"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "객실타입",
+          "en": "Room Type"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "사용가능인원",
+          "en": "Maximum Occupancy"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "인원 추가시 비용",
+          "en": "Additional Guest Charge"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "부대시설",
+          "en": "Facilities"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제공서비스",
+          "en": "Services Provided"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "취소규정",
+          "en": "Cancellation Policy"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "예약담당 연락처",
+          "en": "Reservation Contact"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 27
+  },
+  {
+    "code": "travel",
+    "name": {
+      "ko": "여행패키지",
+      "en": "Travel Packages"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "여행사",
+          "en": "Travel Agency"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "이용항공편",
+          "en": "Flights"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "여행기간",
+          "en": "Travel Period"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "일정",
+          "en": "Itinerary"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "총예정인원",
+          "en": "Total Planned Number of Travelers"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "출발가능인원",
+          "en": "Minimum Number of Travelers for Departure"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "숙박정보",
+          "en": "Accommodation Information"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "포함내역",
+          "en": "Included Items"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "추가 경비 항목과 금액",
+          "en": "Additional Expense Items and Amounts"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "취소규정",
+          "en": "Cancellation Policy"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "해외여행의 경우 외교통상부가 지정하는 여행경보단계",
+          "en": "Travel Alert Level Designated by the Ministry of Foreign Affairs and Trade for Overseas Travel"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "예약담당 연락처",
+          "en": "Reservation Contact"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 28
+  },
+  {
+    "code": "airline_ticket",
+    "name": {
+      "ko": "항공권",
+      "en": "Airline Tickets"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "요금조건",
+          "en": "Fare Conditions"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "왕복·편도 여부",
+          "en": "Round Trip or One Way"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "유효기간",
+          "en": "Period of Validity"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제한사항",
+          "en": "Restrictions"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "티켓수령방법",
+          "en": "Ticket Delivery Method"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "좌석종류",
+          "en": "Seat Class"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "추가 경비 항목과 금액",
+          "en": "Additional Expense Items and Amounts"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "취소 규정",
+          "en": "Cancellation Policy"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "예약담당 연락처",
+          "en": "Reservation Contact"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 29
+  },
+  {
+    "code": "rent_car",
+    "name": {
+      "ko": "자동차대여서비스(렌터카)",
+      "en": "Car Rental Services"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "차종",
+          "en": "Vehicle Model"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소유권 이전 조건",
+          "en": "Conditions for Transfer of Ownership"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "추가 선택 시 비용",
+          "en": "Cost of Additional Options"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "차량 반환 시 연료대금 정산 방법",
+          "en": "Fuel Cost Settlement Method upon Vehicle Return"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "차량의 고장·훼손 시 소비자 책임",
+          "en": "Consumer Liability for Vehicle Breakdown or Damage"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "예약취소 또는 중도 해약 시 환불 기준",
+          "en": "Refund Policy for Cancellation or Early Termination"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소비자상담 관련 전화번호",
+          "en": "Customer Service Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 30
+  },
+  {
+    "code": "rental_water",
+    "name": {
+      "ko": "물품대여서비스(정수기,비데,공기청정기 등)",
+      "en": "Product Rental Services (Water Purifiers, Bidets, Air Purifiers, etc.)"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "품명",
+          "en": "Product Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "모델명",
+          "en": "Model Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소유권 이전 조건",
+          "en": "Conditions for Transfer of Ownership"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "유지보수 조건",
+          "en": "Maintenance Conditions"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "상품의 고장·분실·훼손 시 소비자 책임",
+          "en": "Consumer Liability for Product Failure, Loss or Damage"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "중도 해약 시 환불 기준",
+          "en": "Refund Policy for Early Termination"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제품 사양",
+          "en": "Product Specifications"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소비자상담 관련 전화번호",
+          "en": "Customer Service Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 31
+  },
+  {
+    "code": "rental_etc",
+    "name": {
+      "ko": "물품대여서비스(서적,유아용품,행사용품 등)",
+      "en": "Product Rental Services (Books, Baby Products, Event Supplies, etc.)"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "품명",
+          "en": "Product Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "모델명",
+          "en": "Model Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소유권 이전 조건",
+          "en": "Conditions for Transfer of Ownership"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "상품의 고장·분실·훼손 시 소비자 책임",
+          "en": "Consumer Liability for Product Failure, Loss or Damage"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "중도 해약 시 환불 기준",
+          "en": "Refund Policy for Early Termination"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소비자상담 관련 전화번호",
+          "en": "Customer Service Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 32
+  },
+  {
+    "code": "digital_contents",
+    "name": {
+      "ko": "디지털콘텐츠(음원,게임,인터넷강의 등)",
+      "en": "Digital Content (Music, Games, Online Courses, etc.)"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "제작자 또는 공급자",
+          "en": "Producer or Supplier"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "이용조건",
+          "en": "Terms of Use"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "이용기간",
+          "en": "Period of Use"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "상품 제공 방식",
+          "en": "Product Delivery Method"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "최소 시스템 사양, 필수 소프트웨어",
+          "en": "Minimum System Requirements and Required Software"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소유권 이전 조건",
+          "en": "Conditions for Transfer of Ownership"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "청약철회 또는 계약의 해제·해지에 따른 효과",
+          "en": "Effects of Order Withdrawal or Contract Cancellation/Termination"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소비자상담 관련 전화번호",
+          "en": "Customer Service Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 33
+  },
+  {
+    "code": "gift_card",
+    "name": {
+      "ko": "상품권/쿠폰",
+      "en": "Gift Certificates/Coupons"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "발행자",
+          "en": "Issuer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "유효기간",
+          "en": "Period of Validity"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "이용조건",
+          "en": "Terms of Use"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "이용 가능 매장",
+          "en": "Participating Stores"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "잔액 환급 조건",
+          "en": "Balance Refund Conditions"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "소비자상담 관련 전화번호",
+          "en": "Customer Service Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 34
+  },
+  {
+    "code": "etc",
+    "name": {
+      "ko": "기타",
+      "en": "Other"
+    },
+    "fields": [
+      {
+        "name": {
+          "ko": "품명",
+          "en": "Product Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "모델명",
+          "en": "Model Name"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "법에 의한 인증·허가 등을 받았음을 확인할 수 있는 경우 그에 대한 사항",
+          "en": "Details of Legal Certification or Approval, if Verifiable"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조국 또는 원산지",
+          "en": "Country of Manufacture or Origin"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "제조자",
+          "en": "Manufacturer"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      },
+      {
+        "name": {
+          "ko": "A/S 책임자와 전화번호 또는 소비자상담 관련 전화번호",
+          "en": "After-Sales Service Contact and Phone Number or Customer Service Phone Number"
+        },
+        "content": {
+          "ko": "상세페이지 참조",
+          "en": "See product details"
+        }
+      }
+    ],
+    "sort_order": 35
+  }
+]

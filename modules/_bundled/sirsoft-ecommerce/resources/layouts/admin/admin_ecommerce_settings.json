@@ -470,6 +470,69 @@
                 }
             },
             "comment": "주문 설정 탭에서만 — 주문서 항목 표가 읽는 항목 정의. 코어 항목 집합 API 를 이 모듈의 집합(`sirsoft-ecommerce.order_contact`)으로 부른다.\n       표의 스위치와 창의 저장은 이 소스만 다시 받는다(설정 전체를 다시 받으면 다른 칸에서 고친 값이 덮인다). 도착하면(성공이든 실패든)\n       표의 저장 중 표식을 내려 다음 조작을 연다. 조회 권한이 없으면(403) 표지를 남겨 빈 표 대신 이유를 보인다"
+        },
+        {
+            "id": "categoryFieldDefs",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.categoryFieldDefs",
+            "type": "api",
+            "endpoint": "/api/admin/field-sets/sirsoft-ecommerce.category/fields",
+            "method": "GET",
+            "if": "{{(query.tab || _global.activeEcommerceSettingsTab || 'basic_info') === 'product_display'}}",
+            "auto_fetch": true,
+            "auth_required": true,
+            "fallback": {
+                "data": {
+                    "set": {},
+                    "fields": [],
+                    "fields_version": null,
+                    "types": [],
+                    "abilities": {
+                        "can_update": false
+                    }
+                }
+            },
+            "onSuccess": [
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "categoryFieldBusy": null,
+                        "categoryFieldsLoadError": null
+                    }
+                }
+            ],
+            "errorHandling": {
+                "403": {
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "categoryFieldBusy": null,
+                        "categoryFieldsLoadError": "forbidden"
+                    }
+                },
+                "default": {
+                    "comment": "그 밖의 실패 — 저장 중 표식만 내린다. 다시 받기 실패는 받아 둔 표를 그대로 두고 알린다",
+                    "handler": "sequence",
+                    "actions": [
+                        {
+                            "handler": "setState",
+                            "params": {
+                                "target": "global",
+                                "categoryFieldBusy": null
+                            }
+                        },
+                        {
+                            "handler": "toast",
+                            "if": "{{error.refetch}}",
+                            "params": {
+                                "type": "error",
+                                "message": "$t:core.errors.refresh_failed"
+                            }
+                        }
+                    ]
+                }
+            },
+            "comment": "상품 진열 탭에서만 — 분류 추가 항목 표가 읽는 항목 정의. 코어 항목 집합 API 를 상점 전체에 한 벌인 분류 집합(`sirsoft-ecommerce.category`)으로 부른다.\n       표의 스위치와 창의 저장은 이 소스만 다시 받는다(설정 전체를 다시 받으면 다른 칸에서 고친 값이 덮인다). 도착하면(성공이든 실패든)\n       표의 저장 중 표식을 내려 다음 조작을 연다. 조회 권한이 없으면(403) 표지를 남겨 빈 표 대신 이유를 보인다"
         }
     ],
     "initLocal": {
@@ -492,7 +555,11 @@
         "checkoutFields": "{{[...(checkoutFieldDefs?.data?.fields ?? []).filter(f => f.ui?.group === 'orderer'), ...(checkoutFieldDefs?.data?.fields ?? []).filter(f => f.ui?.group !== 'orderer')]}}",
         "checkoutFieldsReadOnly": "{{checkoutFieldDefs?.data?.abilities?.can_update !== true}}",
         "checkoutFieldsVersion": "{{checkoutFieldDefs?.data?.fields_version ?? null}}",
-        "checkoutFieldsNoReadPermission": "{{_global.checkoutFieldsLoadError === 'forbidden' && (checkoutFieldDefs?.data?.fields ?? []).length === 0}}"
+        "checkoutFieldsNoReadPermission": "{{_global.checkoutFieldsLoadError === 'forbidden' && (checkoutFieldDefs?.data?.fields ?? []).length === 0}}",
+        "categoryFields": "{{categoryFieldDefs?.data?.fields ?? []}}",
+        "categoryFieldsReadOnly": "{{categoryFieldDefs?.data?.abilities?.can_update !== true}}",
+        "categoryFieldsVersion": "{{categoryFieldDefs?.data?.fields_version ?? null}}",
+        "categoryFieldsNoReadPermission": "{{_global.categoryFieldsLoadError === 'forbidden' && (categoryFieldDefs?.data?.fields ?? []).length === 0}}"
     },
     "permissions": [
         "sirsoft-ecommerce.settings.read"
@@ -533,7 +600,8 @@
             "ecommerceNotificationDefinitions",
             "availableChannels",
             "ecommerceIdentityPolicies",
-            "checkoutFieldDefs"
+            "checkoutFieldDefs",
+            "categoryFieldDefs"
         ]
     },
     "init_actions": [
@@ -1141,6 +1209,14 @@
         {
             "comment": "주문서 항목 삭제 확인(주문 설정 탭, 운영자가 추가한 항목)",
             "partial": "partials/admin_ecommerce_settings/_modal_checkout_field_delete.json"
+        },
+        {
+            "comment": "분류 추가 항목 추가·수정(상품 진열 탭, 상점 전체 한 벌)",
+            "partial": "partials/admin_ecommerce_settings/_modal_category_field_form.json"
+        },
+        {
+            "comment": "분류 추가 항목 삭제 확인(상품 진열 탭)",
+            "partial": "partials/admin_ecommerce_settings/_modal_category_field_delete.json"
         }
     ]
 }

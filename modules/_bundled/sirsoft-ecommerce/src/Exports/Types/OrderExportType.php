@@ -155,6 +155,7 @@ class OrderExportType extends AbstractExportType
             'delivery_method' => ['label_key' => $label('delivery_method'), 'fields' => [
                 'shipping.type_label', 'shipping.carrier_name', 'shipping.tracking_number', 'shipping.shipping_status', 'shipping.shipped_at',
             ]],
+            'desired_delivery_date' => ['label_key' => $label('desired_delivery_date'), 'fields' => ['order.desired_delivery_date']],
             'country' => ['label_key' => $label('country'), 'fields' => ['address.recipient_country_code', 'address.country_name']],
             'device' => ['label_key' => $label('device'), 'fields' => ['order.order_device']],
             'claim' => ['label_key' => $label('claim'), 'fields' => [

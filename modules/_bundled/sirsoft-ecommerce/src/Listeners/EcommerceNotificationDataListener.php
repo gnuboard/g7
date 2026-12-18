@@ -7,16 +7,22 @@ use App\Extension\ModuleManager;
 use App\Helpers\TimezoneHelper;
 use App\Models\User;
 use App\Notifications\GenericNotification;
+use App\Notifications\GuestNotifiable;
 use App\Services\NotificationRecipientCapability;
 use App\Support\LocalizedValue;
 use App\Support\ScreenUrl;
 use App\Support\SiteUrl;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueSource;
+use Modules\Sirsoft\Ecommerce\Enums\DeliveryMemoPresetEnum;
 use Modules\Sirsoft\Ecommerce\Enums\PaymentMethodEnum;
+use Modules\Sirsoft\Ecommerce\Enums\ReviewStatus;
 use Modules\Sirsoft\Ecommerce\Models\Coupon;
 use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderCancel;
+use Modules\Sirsoft\Ecommerce\Models\OrderOption;
 use Modules\Sirsoft\Ecommerce\Models\ProductInquiry;
 use Modules\Sirsoft\Ecommerce\Models\ProductReview;
 use Modules\Sirsoft\Ecommerce\Module;
@@ -181,6 +187,7 @@ class EcommerceNotificationDataListener implements HookListenerInterface
             'order_cancelled' => $this->extractOrderCancelled($args),
             // 결제완료·구매확정 관리자 알림은 신규 주문 관리자 알림과 변수가 같다(module.php 공통 빌더).
             'new_order_admin', 'order_confirmed_admin', 'order_completed_admin' => $this->extractNewOrderAdmin($args),
+            'new_order_seller' => $this->extractNewOrderSeller($args),
             'deposit_after_cancel_admin' => $this->extractDepositAfterCancelAdmin($args),
             'inquiry_received' => $this->extractInquiryReceived($args),
             'inquiry_replied' => $this->extractInquiryReplied($args),
@@ -193,6 +200,8 @@ class EcommerceNotificationDataListener implements HookListenerInterface
             'mileage_expired' => $this->extractMileageExpired($args),
             'order_partially_cancelled' => $this->extractOrderPartiallyCancelled($args),
             'review_replied' => $this->extractReviewReplied($args),
+            'review_approved' => $this->extractReviewModerated($args, ReviewStatus::VISIBLE),
+            'review_rejected' => $this->extractReviewModerated($args, ReviewStatus::REJECTED),
             default => str_starts_with($type, Coupon::NOTIFICATION_TYPE_PREFIX) ? $this->extractCouponIssued($args) : $default,
         };
     }
@@ -419,9 +428,107 @@ class EcommerceNotificationDataListener implements HookListenerInterface
                 // 「주문자」로 바꿔도 고객에게 관리자 주소가 가지 않게 한다.
                 'order_url' => $this->customerOrderUrl($order),
                 'site_url' => $baseUrl,
+                'desired_delivery_date' => $order->desiredDeliveryDateLabel() ?? '',
             ],
             'context' => $this->buildOrderContext($order),
         ];
+    }
+
+    /**
+     * 판매자 주문 알림 데이터를 추출합니다.
+     *
+     * 그 판매자의 상품과 배송에 필요한 값만 싣는다 — 주문 전체 금액, 다른 판매자의 상품, 관리자 화면 주소는 싣지 않는다.
+     *
+     * @param  array  $args  훅 인수 [$order, $sellerEmail, $orderOptionIds]
+     * @return array 추출 결과
+     */
+    private function extractNewOrderSeller(array $args): array
+    {
+        $order = $args[0] ?? null;
+        // 판매자 알림은 주문한 고객의 언어가 아니라 사이트 기본 언어로 보낸다 — 판매자는 고객 화면 언어를 고르지 않았다.
+        $locale = (string) config('app.site_locale', config('app.locale', 'ko'));
+        $seller = GuestNotifiable::fromContext(['email' => $args[1] ?? '', 'locale' => $locale]);
+        $options = $order instanceof Order ? $order->options->whereIn('id', (array) ($args[2] ?? [])) : collect();
+        if ($seller === null || $options->isEmpty()) {
+            return $this->emptyResult();
+        }
+
+        $requestLocale = app()->getLocale();
+        app()->setLocale($locale);
+        try {
+            return $this->buildNewOrderSellerResult($order, $seller, $options, $locale);
+        } finally {
+            app()->setLocale($requestLocale);
+        }
+    }
+
+    /**
+     * 판매자 주문 알림의 값을 판매자 언어(사이트 기본 언어)로 만듭니다.
+     *
+     * @param  Order  $order  주문
+     * @param  GuestNotifiable  $seller  판매자 수신자
+     * @param  Collection<int, OrderOption>  $options  이 판매자의 주문 상품
+     * @param  string  $locale  판매자 언어
+     * @return array 추출 결과
+     */
+    private function buildNewOrderSellerResult(Order $order, GuestNotifiable $seller, $options, string $locale): array
+    {
+        $shipping = $order->shippingAddress;
+        $orderedAt = $order->ordered_at;
+
+        return [
+            'notifiable' => null,
+            'notifiables' => null,
+            'data' => [
+                'app_name' => config('app.name'),
+                'order_number' => $order->order_number,
+                'ordered_at' => $orderedAt ? $orderedAt->copy()->setTimezone(TimezoneHelper::getSiteTimezone())->format('Y-m-d H:i') : '',
+                'items_summary' => $options->map(function (OrderOption $option) use ($order, $locale): string {
+                    $name = LocalizedValue::pick($option->product_name, $locale) ?? '';
+                    $optionName = LocalizedValue::pick($option->option_name, $locale) ?? '';
+
+                    return $name.($optionName !== '' && $optionName !== $name ? ' / '.$optionName : '')
+                        .$this->additionalOptionsLabel($option, $locale)
+                        .' × '.(int) $option->quantity
+                        .' — '.$this->formatOrderChargeAmount($order, (float) $option->subtotal_price);
+                })->implode("\n"),
+                'items_total_amount' => $this->formatOrderChargeAmount($order, (float) $options->sum('subtotal_price')),
+                'orderer_name' => $order->getOrdererName() ?? '',
+                'orderer_phone' => $shipping?->orderer_phone ?? '',
+                'recipient_name' => $shipping?->recipient_name ?? '',
+                'recipient_phone' => $shipping?->recipient_phone ?? '',
+                'shipping_address' => $shipping?->getFullAddressWithZipcode() ?? '',
+                'shipping_memo' => DeliveryMemoPresetEnum::resolveLabel($shipping?->delivery_memo) ?? '',
+                'desired_delivery_date' => $order->desiredDeliveryDateLabel() ?? '',
+                'site_url' => SiteUrl::forOutboundLinks(),
+            ],
+            'context' => [
+                'trigger_user_id' => $order->user_id,
+                'trigger_user' => $order->user,
+                'related_users' => ['seller' => collect([$seller])],
+            ],
+        ];
+    }
+
+    /**
+     * 고객이 고른 추가옵션과 직접 적은 글을 상품 줄에 붙일 글로 만듭니다.
+     *
+     * @param  OrderOption  $option  주문 상품
+     * @param  string  $locale  표시 언어
+     * @return string 「 (각인: HAPPY, 선물 포장)」 모양 (추가옵션이 없으면 빈 문자열)
+     */
+    private function additionalOptionsLabel(OrderOption $option, string $locale): string
+    {
+        $labels = array_map(function (array $entry) use ($locale): string {
+            $name = is_array($entry['name'] ?? null) ? (LocalizedValue::pick($entry['name'], $locale) ?? '') : (string) ($entry['name'] ?? '');
+            // 고객이 적은 글이다 — 상품마다 한 줄인 목록이 깨지지 않게 태그와 줄바꿈을 걷는다
+            $text = Str::squish(strip_tags((string) ($entry['custom_text'] ?? '')));
+
+            return $name.($text !== '' ? ': '.$text : '');
+        }, (array) ($option->additional_options_snapshot ?? []));
+        $labels = array_filter($labels, fn (string $label): bool => $label !== '');
+
+        return $labels === [] ? '' : ' ('.implode(', ', $labels).')';
     }
 
     /**
@@ -591,6 +698,7 @@ class EcommerceNotificationDataListener implements HookListenerInterface
             'shipping_country_code' => $shippingCountryCode,
             'shipping_country_name' => $shippingCountryName,
             'shipping_address' => $shippingFullAddress,
+            'desired_delivery_date' => $order->desiredDeliveryDateLabel() ?? '',
         ];
 
         // 비회원 주문은 수신자 객체에 전화번호가 없다 — 주문자 연락처를 코어 표준 수신 전화번호
@@ -1041,6 +1149,50 @@ class EcommerceNotificationDataListener implements HookListenerInterface
     }
 
     /**
+     * 리뷰 승인·반려 알림 데이터를 추출합니다.
+     *
+     * 승인 알림은 승인 대기에서 노출로 간 때만 보낸다(숨김을 풀 때는 보내지 않는다). 회원과 연결되지 않은 리뷰(이관)는 건너뛴다.
+     *
+     * @param  array  $args  훅 인수 [$review, $oldStatus, $newStatus, $context]
+     * @param  ReviewStatus  $target  이 알림이 다루는 새 상태
+     * @return array 추출 결과
+     */
+    private function extractReviewModerated(array $args, ReviewStatus $target): array
+    {
+        $review = $args[0] ?? null;
+        $oldStatus = $args[1] ?? null;
+        if (! $review instanceof ProductReview
+            || ($args[2] ?? null) !== $target->value
+            || ($target === ReviewStatus::VISIBLE && $oldStatus !== ReviewStatus::PENDING->value)) {
+            return $this->skipResult();
+        }
+
+        $author = $review->user;
+        if (! $author instanceof User) {
+            return $this->skipResult();
+        }
+
+        return [
+            'notifiable' => null,
+            'notifiables' => null,
+            'data' => [
+                'name' => '{recipient_name}',
+                'app_name' => config('app.name'),
+                'product_name' => $review->product?->getLocalizedName() ?? '',
+                'reject_reason' => (string) ($review->reject_reason ?? ''),
+                'reviews_url' => ScreenUrl::toAbsoluteForLinks(EcommerceScreenUrl::mypageReviews()),
+                'reviews_path' => EcommerceScreenUrl::mypageReviews(),
+                'site_url' => ScreenUrl::userLinkBase(),
+            ],
+            'context' => [
+                'trigger_user_id' => $author->id,
+                'trigger_user' => $author,
+                'related_users' => ['author' => $author],
+            ],
+        ];
+    }
+
+    /**
      * 받는 회원의 언어를 반환합니다. 회원 언어가 지원 언어가 아니면 지금 요청 언어입니다.
      *
      * @param  User  $user  회원
@@ -1062,5 +1214,17 @@ class EcommerceNotificationDataListener implements HookListenerInterface
     private function emptyResult(): array
     {
         return ['notifiable' => null, 'notifiables' => null, 'data' => [], 'context' => []];
+    }
+
+    /**
+     * 발송을 멈추라는 추출 결과를 반환합니다 — 한 훅을 여러 알림이 나눠 쓸 때 이 알림 차례가 아닌 경우.
+     *
+     * 빈 결과만 주면 받는 사람을 역할·지정 회원으로 바꾼 상점에는 내용이 빈 알림이 나가고, 기본 상점에는 발송 이력에 「받을 사람 없음」이 쌓인다.
+     *
+     * @return array 중단 신호(context.skip)가 든 추출 결과
+     */
+    private function skipResult(): array
+    {
+        return ['notifiable' => null, 'notifiables' => null, 'data' => [], 'context' => ['skip' => true]];
     }
 }

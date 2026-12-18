@@ -93,6 +93,17 @@
           {{order.data.shipping_address?.delivery_memo_label ?? order.data.shipping_address?.delivery_memo ?? ''}}
         </span>
       </div>
+      <!-- 희망배송일 (고른 주문만) -->
+      <div data-if="{{!!order.data.desired_delivery_date_label}}" data-ref="order_detail_desired_delivery_date" class="flex items-start">
+        <span class="w-28 flex-shrink-0 text-muted">
+          <responsive on="portable" class="w-20 flex-shrink-0 text-muted text-sm"/>
+          $t:shop.checkout.desired_delivery_date
+        </span>
+        <span class="text-gray-900 dark:text-white">
+          <responsive on="portable" class-merge="text-sm"/>
+          {{order.data.desired_delivery_date_label}}
+        </span>
+      </div>
       <!-- 배송 추가 정보 — 운영자가 주문서에 더한 항목 가운데 배송지 구획에서 받은 값(값이 있는 것만 서버가 준다). 없으면 그리지 않는다 -->
       <div data-if="{{(order.data.extra_fields ?? []).some(function(f) { return f.section === 'shipping'; })}}" data-ref="order_detail_extra_fields_shipping" class="space-y-3">
         <div data-each="extraField in {{(order.data.extra_fields ?? []).filter(function(f) { return f.section === 'shipping'; })}}" data-ref="order_detail_extra_field_{{extraField.key}}" class="flex items-start">

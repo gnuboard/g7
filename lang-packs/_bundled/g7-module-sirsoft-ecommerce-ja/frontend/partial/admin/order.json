@@ -819,7 +819,8 @@
     "action": "作業",
     "mileage_used_short": "マイレージ -{{amount}}",
     "points_earned_short": "ポイント +{{amount}}",
-    "claim": "クレーム"
+    "claim": "クレーム",
+    "desired_delivery_date": "お届け希望日"
   },
   "device": {
     "mobile": "モバイル",

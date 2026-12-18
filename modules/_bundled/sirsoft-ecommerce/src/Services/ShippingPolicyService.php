@@ -76,6 +76,16 @@ class ShippingPolicyService
     }
 
     /**
+     * 사용 중인 기본 배송정책이 있는지 확인합니다.
+     *
+     * @return bool 있으면 true
+     */
+    public function hasActiveDefault(): bool
+    {
+        return $this->repository->hasActiveDefault();
+    }
+
+    /**
      * 관리자 조회(상세·클레임 설정)용으로 배송정책을 찾고 `shipping-policies.read` 스코프를 단언합니다.
      *
      * 상세 라우트는 `{id}` 라 권한의 `resource_route_key`(`shippingPolicy`)와 이름이 달라 미들웨어 스코프

@@ -22,6 +22,11 @@ return [
     ],
 
     // 注文書項目セット(sirsoft-ecommerce.order_contact)の名前と、このモジュールが宣言する項目
+    // 분류 추가 항목 집합(sirsoft-ecommerce.category)의 이름
+    'category' => [
+        'set_label' => 'カテゴリ追加項目',
+    ],
+
     'order_contact' => [
         'set_label' => '注文書項目',
         'locked' => '注文と配送に欠かせない項目のため、使用と必須は変更できません。',
@@ -36,5 +41,9 @@ return [
         'address' => ['name' => '配送先住所'],
         'address_detail' => ['name' => '詳細住所'],
         'shipping_memo' => ['name' => '配送メモ'],
+        'desired_delivery_date' => [
+            'name' => 'お届け希望日',
+            'description' => '選択できる日付の範囲は注文設定の「お届け希望日」カードで決めます。',
+        ],
     ],
 ];

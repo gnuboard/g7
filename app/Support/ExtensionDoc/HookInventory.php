@@ -40,6 +40,16 @@ class HookInventory
     private const EMIT_LITERAL = "/HookManager::(doAction|applyFilters|broadcast)\s*\(\s*'([^']+)'/";
 
     /**
+     * 같은 파일의 문자열 상수로 훅 이름을 넘기는 발행 호출(`HookManager::doAction(self::HOOK, …)`)을 찾는 패턴.
+     */
+    private const EMIT_SELF_CONST = '/HookManager::(doAction|applyFilters|broadcast)\s*\(\s*(?:self|static)::([A-Za-z_][A-Za-z0-9_]*)\b/';
+
+    /**
+     * 파일 안의 문자열 리터럴 상수 정의(`const HOOK = 'vendor.hook';`)를 찾는 패턴.
+     */
+    private const CONST_LITERAL = "/\bconst\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*'([^']+)'\s*;/";
+
+    /**
      * 발행 호출 전수(리터럴 여부 무관)를 세는 패턴.
      */
     private const EMIT_ANY = '/HookManager::(doAction|applyFilters|broadcast)\s*\(/';
@@ -102,15 +112,27 @@ class HookInventory
 
             $sites += preg_match_all(self::EMIT_ANY, $content);
 
-            if (! preg_match_all(self::EMIT_LITERAL, $content, $matches, PREG_OFFSET_CAPTURE | PREG_SET_ORDER)) {
-                continue;
+            // [발행 형태, 훅 이름, 호출 위치] — 리터럴 호출과, 같은 파일의 문자열 상수로 이름을 넘기는 호출
+            $emits = [];
+            if (preg_match_all(self::EMIT_LITERAL, $content, $matches, PREG_OFFSET_CAPTURE | PREG_SET_ORDER)) {
+                foreach ($matches as $m) {
+                    $emits[] = [$m[1][0], $m[2][0], (int) $m[0][1]];
+                }
+            }
+            if (preg_match_all(self::EMIT_SELF_CONST, $content, $matches, PREG_OFFSET_CAPTURE | PREG_SET_ORDER)) {
+                preg_match_all(self::CONST_LITERAL, $content, $constants, PREG_SET_ORDER);
+                $constantValues = array_column($constants, 2, 1);
+                foreach ($matches as $m) {
+                    // 다른 파일·조립식 상수는 정적으로 알 수 없다 — 동적 호출로 센다
+                    if (isset($constantValues[$m[2][0]])) {
+                        $emits[] = [$m[1][0], $constantValues[$m[2][0]], (int) $m[0][1]];
+                    }
+                }
             }
 
-            foreach ($matches as $m) {
+            foreach ($emits as [$form, $name, $offset]) {
                 $literalSites++;
-                $form = $m[1][0];
-                $name = $m[2][0];
-                $line = substr_count(substr($content, 0, (int) $m[0][1]), "\n") + 1;
+                $line = substr_count(substr($content, 0, $offset), "\n") + 1;
                 $rel = $this->relative($record, $file);
 
                 if (! isset($byName[$name])) {

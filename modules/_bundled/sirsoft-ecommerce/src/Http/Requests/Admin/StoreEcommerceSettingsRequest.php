@@ -496,6 +496,14 @@ class StoreEcommerceSettingsRequest extends FormRequest
             'order_settings.pending_order_expire_minutes' => ['sometimes', 'required', 'integer', 'min:'.config('sirsoft-ecommerce.limits.pending_order_expire_minutes_min', 0), 'max:'.config('sirsoft-ecommerce.limits.pending_order_expire_minutes_max', 20160)],
             'order_settings.cart_expiry_days' => ['nullable', 'integer', 'min:'.config('sirsoft-ecommerce.limits.cart_expiry_days_min', 1), 'max:'.config('sirsoft-ecommerce.limits.cart_expiry_days_max', 365)],
             'order_settings.stock_restore_on_cancel' => ['nullable', 'boolean'],
+            // 비회원 장바구니·구매. 장바구니를 끄면 구매도 꺼진다(저장할 때 서비스가 맞춘다)
+            'order_settings.guest_cart_enabled' => ['sometimes', 'boolean'],
+            'order_settings.guest_checkout_enabled' => ['sometimes', 'boolean'],
+            'order_settings.guest_privacy_consent' => ['nullable', 'array'],
+            'order_settings.guest_privacy_consent.*' => ['nullable', 'string', 'max:5000'],
+            // 희망배송일 선택 범위 — 비우면 null 이 기본값을 이기므로 키가 왔을 때는 필수다(auto_cancel_days 와 같은 이유)
+            'order_settings.desired_delivery_min_days' => ['sometimes', 'required', 'integer', 'min:'.config('sirsoft-ecommerce.limits.desired_delivery_min_days_min', 0), 'max:'.config('sirsoft-ecommerce.limits.desired_delivery_min_days_max', 30)],
+            'order_settings.desired_delivery_window_days' => ['sometimes', 'required', 'integer', 'min:'.config('sirsoft-ecommerce.limits.desired_delivery_window_days_min', 1), 'max:'.config('sirsoft-ecommerce.limits.desired_delivery_window_days_max', 365)],
 
             // 개인정보 보유기간 — 종결 주문의 개인정보를 보유기간 경과 후 익명화·삭제한다.
             // 되돌릴 수 없는 파기라 하한(전자상거래법 5년)을 서버가 강제한다.
@@ -627,6 +635,8 @@ class StoreEcommerceSettingsRequest extends FormRequest
             'product_display.related_cache_hours' => ['nullable', 'integer', 'min:0', 'max:720'],
             // 관련상품 채우기 — 직접 고른 것 먼저 + 남은 칸 자동(기본) / 직접 고른 것만
             'product_display.related_fill_mode' => ['nullable', 'string', Rule::in(RelatedFillMode::values())],
+            // 고객 화면의 상품 조회수 보이기 (관리자 화면은 늘 보인다)
+            'product_display.show_view_count' => ['nullable', 'boolean'],
             // 본문 미디어 정책 — 형식은 코어가 정한다. 비우면 상품 이미지 규칙(동영상·오디오는 코어 스위치)
             ...ContentMediaPolicyRules::settingsRules('product_display.content_media'),
 
@@ -637,6 +647,7 @@ class StoreEcommerceSettingsRequest extends FormRequest
             'review_settings.max_image_size_mb' => ['nullable', 'integer', 'min:'.config('sirsoft-ecommerce.limits.max_image_size_mb_min', 1), 'max:'.config('sirsoft-ecommerce.limits.max_image_size_mb_max', 50)],
             // 공개 후기 작성자 이름 가림 방식 (가운데 가림 / 가리지 않음)
             'review_settings.author_name_masking' => ['nullable', 'string', 'in:'.AuthorNameMasker::MODE_MIDDLE.','.AuthorNameMasker::MODE_NONE],
+            'review_settings.require_approval' => ['sometimes', 'boolean'],
 
             // promotion 섹션 — 쿠폰 탭: 생일로 쓸 회원 항목·쿠폰 만료 임박 알림
             'promotion' => ['sometimes', 'array'],
@@ -678,6 +689,9 @@ class StoreEcommerceSettingsRequest extends FormRequest
             'mileage.signup_earn_enabled' => ['nullable', 'boolean'],
             'mileage.signup_earn_amount' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
             'mileage.no_earn_when_points_used' => ['nullable', 'boolean'],
+            // 적립하지 않을 결제수단 — 확장이 더한 수단도 고를 수 있게 카탈로그를 화이트리스트로 쓴다
+            'mileage.no_earn_payment_methods' => ['sometimes', 'array'],
+            'mileage.no_earn_payment_methods.*' => ['string', Rule::in(app(PaymentMethodResolver::class)->allValidIds())],
             'mileage.min_product_total_for_use_enabled' => ['nullable', 'boolean'],
             'mileage.min_product_total_for_use' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
             'mileage.expiry_notification_days_before' => ['nullable', 'integer', 'min:'.config('sirsoft-ecommerce.limits.expiry_notification_days_before_min', 1), 'max:'.config('sirsoft-ecommerce.limits.expiry_notification_days_before_max', 365)],
@@ -691,8 +705,6 @@ class StoreEcommerceSettingsRequest extends FormRequest
             'shipping.available_countries.*.name.*' => ['string', 'max:100'],
             'shipping.available_countries.*.is_active' => ['nullable', 'boolean'],
             'shipping.international_shipping_enabled' => ['nullable', 'boolean'],
-            'shipping.free_shipping_threshold' => ['nullable', 'integer', 'min:0'],
-            'shipping.free_shipping_enabled' => ['nullable', 'boolean'],
 
             // shipping.carriers 섹션 (DB 동기화 대상)
             'shipping.carriers' => ['nullable', 'array'],
@@ -757,6 +769,7 @@ class StoreEcommerceSettingsRequest extends FormRequest
             'basic_info.hosting_provider' => __('sirsoft-ecommerce::validation.settings_attributes.hosting_provider'),
             // 1.4.3
             'product_display.related_fill_mode' => __('sirsoft-ecommerce::validation.settings_attributes.related_fill_mode'),
+            'product_display.show_view_count' => __('sirsoft-ecommerce::validation.settings_attributes.show_view_count'),
             'seo.meta_exhibition_title' => __('sirsoft-ecommerce::validation.settings_attributes.meta_exhibition_title'),
             'seo.meta_exhibition_description' => __('sirsoft-ecommerce::validation.settings_attributes.meta_exhibition_description'),
             'seo.seo_exhibition' => __('sirsoft-ecommerce::validation.settings_attributes.seo_exhibition'),
@@ -765,6 +778,15 @@ class StoreEcommerceSettingsRequest extends FormRequest
             'mileage.signup_earn_enabled' => __('sirsoft-ecommerce::validation.settings_attributes.signup_earn_enabled'),
             'mileage.signup_earn_amount' => __('sirsoft-ecommerce::validation.settings_attributes.signup_earn_amount'),
             'mileage.no_earn_when_points_used' => __('sirsoft-ecommerce::validation.settings_attributes.no_earn_when_points_used'),
+            'mileage.no_earn_payment_methods' => __('sirsoft-ecommerce::validation.settings_attributes.no_earn_payment_methods'),
+            'mileage.no_earn_payment_methods.*' => __('sirsoft-ecommerce::validation.settings_attributes.no_earn_payment_methods'),
+            'review_settings.require_approval' => __('sirsoft-ecommerce::validation.settings_attributes.require_approval'),
+            'order_settings.guest_cart_enabled' => __('sirsoft-ecommerce::validation.settings_attributes.guest_cart_enabled'),
+            'order_settings.guest_checkout_enabled' => __('sirsoft-ecommerce::validation.settings_attributes.guest_checkout_enabled'),
+            'order_settings.guest_privacy_consent' => __('sirsoft-ecommerce::validation.settings_attributes.guest_privacy_consent'),
+            'order_settings.guest_privacy_consent.*' => __('sirsoft-ecommerce::validation.settings_attributes.guest_privacy_consent'),
+            'order_settings.desired_delivery_min_days' => __('sirsoft-ecommerce::validation.settings_attributes.desired_delivery_min_days'),
+            'order_settings.desired_delivery_window_days' => __('sirsoft-ecommerce::validation.settings_attributes.desired_delivery_window_days'),
             'mileage.min_product_total_for_use_enabled' => __('sirsoft-ecommerce::validation.settings_attributes.min_product_total_for_use_enabled'),
             'mileage.min_product_total_for_use' => __('sirsoft-ecommerce::validation.settings_attributes.min_product_total_for_use'),
             // 개인정보 보유기간 — 키별로 명시해 오류 문구에 필드 키가 노출되지 않게 한다
@@ -2174,9 +2196,6 @@ class StoreEcommerceSettingsRequest extends FormRequest
             'shipping.available_countries.*.name.*.max' => __('sirsoft-ecommerce::validation.custom.shipping.available_countries.name.max'),
             'shipping.available_countries.*.is_active.boolean' => __('sirsoft-ecommerce::validation.custom.shipping.available_countries.is_active.boolean'),
             'shipping.international_shipping_enabled.boolean' => __('sirsoft-ecommerce::validation.custom.shipping.international_shipping_enabled.boolean'),
-            'shipping.free_shipping_threshold.integer' => __('sirsoft-ecommerce::validation.custom.shipping.free_shipping_threshold.integer'),
-            'shipping.free_shipping_threshold.min' => __('sirsoft-ecommerce::validation.custom.shipping.free_shipping_threshold.min'),
-            'shipping.free_shipping_enabled.boolean' => __('sirsoft-ecommerce::validation.custom.shipping.free_shipping_enabled.boolean'),
 
             // shipping.carriers 섹션
             'shipping.carriers.*.code.required_with' => __('sirsoft-ecommerce::validation.custom.shipping.carriers.code.required_with'),

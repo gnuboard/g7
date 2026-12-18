@@ -5,12 +5,33 @@
 ## 발행 훅
 
 <!-- @generated:hooks-published START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-발행 훅 2종 / 호출 지점 32곳. 이 중 2종은 `getHooks()` 선언에 없어 소스에서 자동 감지한 것입니다 — 선언에 추가하면 유형과 설명이 함께 실립니다. 훅 이름이 상수·변수로 조립된 호출이 30곳 있어 호출 위치가 표에 다 실리지 않을 수 있습니다.
+발행 훅 23종 / 호출 지점 32곳. 이 중 23종은 `getHooks()` 선언에 없어 소스에서 자동 감지한 것입니다 — 선언에 추가하면 유형과 설명이 함께 실립니다. 훅 이름이 상수·변수로 조립된 호출이 8곳 있어 호출 위치가 표에 다 실리지 않을 수 있습니다.
 
 | 훅 이름 | 유형 | 설명 | 발행 위치 |
 |---|---|---|---|
 | `core.auth.login_failed` | action | — | `src/Services/LinkVerificationService.php:168` |
 | `core.auth.register_validation_rules` | filter | — | `src/Http/Requests/ConsentCompleteRequest.php:76` |
+| `sirsoft-sso.account.admin_withdraw_skipped` | action | — | `src/Services/Provisioning/DeprovisionService.php:274` |
+| `sirsoft-sso.account.after_deprovision` | action | — | `src/Services/Provisioning/DeprovisionService.php:126` |
+| `sirsoft-sso.account.after_link` | action | — | `src/Services/AccountResolver.php:478` |
+| `sirsoft-sso.account.after_reactivate` | action | — | `src/Services/AccountResolver.php:317` |
+| `sirsoft-sso.account.after_resolve` | action | — | `src/Services/LoginFlowService.php:293` |
+| `sirsoft-sso.account.after_unlink` | action | — | `src/Listeners/CleanSsoAccountsOnUserLeave.php:105` |
+| `sirsoft-sso.account.before_unlink` | action | — | `src/Listeners/CleanSsoAccountsOnUserLeave.php:99` |
+| `sirsoft-sso.account.email_sync_conflict` | action | — | `src/Services/AttributeSyncService.php:428` |
+| `sirsoft-sso.account.super_admin_deprovisioned` | action | — | `src/Services/Provisioning/DeprovisionService.php:119` |
+| `sirsoft-sso.auth.after_sso_login` | action | — | `src/Services/LoginFlowService.php:305` |
+| `sirsoft-sso.auth.emergency_login` | action | — | `src/Services/Policy/EmergencyAccess.php:76` |
+| `sirsoft-sso.auth.login_failed` | action | — | `src/Services/LoginFlowService.php:654` |
+| `sirsoft-sso.auth.password_reset_redirected` | action | — | `src/Listeners/Policy/PasswordResetBlockedNotifyListener.php:68` |
+| `sirsoft-sso.handoff.filter_context` | filter | — | `src/Services/LoginFlowService.php:321` |
+| `sirsoft-sso.identity.filter_resolved` | filter | — | `src/Services/LoginFlowService.php:195` |
+| `sirsoft-sso.idp.cert_expiring` | action | — | `src/Drivers/Saml/MetadataRefreshCommand.php:92` |
+| `sirsoft-sso.idp.failing` | action | — | `src/Listeners/Admin/IdpFailureMonitorListener.php:91` |
+| `sirsoft-sso.jit.filter_registration_data` | filter | — | `src/Services/AccountResolver.php:420` |
+| `sirsoft-sso.protocol.filter_registered` | filter | — | `src/Services/ProtocolRegistry.php:55` |
+| `sirsoft-sso.roles.after_sync` | action | — | `src/Services/RoleSyncService.php:95` 외 1곳 |
+| `sirsoft-sso.user.filter_attributes` | filter | — | `src/Services/AttributeQuery.php:39` |
 <!-- @generated:hooks-published END -->
 
 <!-- @intent START -->

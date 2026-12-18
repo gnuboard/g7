@@ -252,6 +252,13 @@ return [
             'additional_option_value_name' => '追加オプションの選択肢名',
             'notice_item_name' => '商品情報提供告示の項目名',
             'notice_item_content' => '商品情報提供告示の内容',
+            'short_description' => '基本説明',
+            'manufacturer' => 'メーカー',
+            'origin' => '原産地',
+            'model_name' => 'モデル名',
+            'is_phone_inquiry' => '電話問い合わせ商品',
+            'seller_email' => '販売者メール',
+            'admin_memo' => 'ショップメモ',
         ],
         'name' => [
             'required' => '商品名を入力してください。',
@@ -373,6 +380,9 @@ return [
                 'not_self' => 'この商品自身を関連商品に指定することはできません。',
             ],
         ],
+        'seller_email' => [
+            'email' => '販売者メールの形式が正しくありません。',
+        ],
     ],
     'option' => [
         'bulk' => [
@@ -440,6 +450,8 @@ return [
         'color_invalid' => 'ラベルカラーは#RRGGBB形式である必要があります。',
     ],
     'category' => [
+        // 담당 회원은 데이터 범위를 넓히므로 상품 수정 「전체」 범위 관리자만 바꾼다
+        'managers_forbidden' => '商品編集権限を「全体」範囲で持つ管理者のみ担当会員を指定できます。',
         'name_required' => 'カテゴリ名を入力してください。',
         'slug_required' => 'スラッグを入力してください。',
         'slug_unique' => '既に使用中のスラッグです。',
@@ -903,6 +915,11 @@ return [
         'refund_bank_required_with' => '返金口座は銀行·口座番号·預金者をすべて入力する必要があります。',
         'refund_bank_required_for_vbank' => '入金が完了した仮想口座注文は返金口座が必要です。',
         'refund_bank_required_for_manual_transfer' => 'この注文の返金は口座への送金が必要です。返金先の口座を入力してください。',
+        'desired_delivery_date_required' => 'お届け希望日を選択してください。',
+        'desired_delivery_date_invalid' => 'お届け希望日は日付(YYYY-MM-DD)で入力してください。',
+        'desired_delivery_date_out_of_range' => 'お届け希望日は :min から :max まで選択できます。',
+        'guest_privacy_agreed_required' => '個人情報の収集・利用に同意してください。',
+        'guest_privacy_text_changed' => '個人情報の収集・利用のご案内が変更されました。内容を再度ご確認のうえ、同意してください。',
     ],
     'order_bulk' => [
         'ids_required' => '変更する注文を選択してください。',
@@ -1206,6 +1223,10 @@ return [
             'integer' => 'ページ番号は数値である必要があります。',
             'min' => 'ページ番号は 1 以上である必要があります。',
         ],
+        'reject_reason' => [
+            'string' => '却下理由は文字列で入力してください。',
+            'max' => '却下理由は最大:max文字まで入力できます。',
+        ],
     ],
     'public_product' => [
         'category_id' => [
@@ -1488,6 +1509,9 @@ return [
         'seo.meta_exhibition_title' => '特集ページタイトル',
         'seo.meta_exhibition_description' => '特集ページ説明',
         'seo.seo_exhibition' => '特集のSEO提供',
+        'category_seller_email' => '販売者メール',
+        'category_default_stock_quantity' => '基本在庫',
+        'category_manager_uuids' => '担当会員',
     ],
     'custom' => [
         'basic_info' => [
@@ -1818,13 +1842,6 @@ return [
                 'integer' => '島嶼地域の追加配送料は整数である必要があります。',
                 'min' => '島嶼地域の追加配送料は0円以上である必要があります。',
             ],
-            'free_shipping_threshold' => [
-                'integer' => '送料無料の基準金額は整数である必要があります。',
-                'min' => '送料無料の基準金額は0円以上である必要があります。',
-            ],
-            'free_shipping_enabled' => [
-                'boolean' => '送料無料の使用の可否は真偽値である必要があります。',
-            ],
             'types' => [
                 'duplicate_code' => '重複した配送タイプのコードが存在します。',
                 'code_swap' => '他の配送タイプがまだ使用しているコードです。コードを入れ替えるには、先に一方を別のコードで保存してから変更してください。',
@@ -2021,7 +2038,7 @@ return [
             'in' => 'この種別では指定できないステータスです。',
         ],
         'reject_reason' => [
-            'max' => '差戻し理由は:max文字以内で入力してください。',
+            'max' => '却下理由は:max文字以内で入力してください。',
             'required' => '却下理由を入力してください。購入者画面にそのままご案内されます。',
         ],
         'admin_memo' => [
@@ -2168,6 +2185,8 @@ return [
         'reason_code' => '理由',
         'reason_detail' => '詳細理由',
         'reject_reason' => '拒否理由',
+        'review_reject_reason' => '却下理由',
+        'desired_delivery_date' => 'お届け希望日',
         'withdraw_reason' => '撤回理由',
         'admin_memo' => '管理者メモ',
         'charge_method' => '請求方式',
@@ -2354,9 +2373,17 @@ return [
         'min_product_total_for_use' => '利用可能な最低商品合計',
         'product_total' => '商品合計',
         'related_fill_mode' => '関連商品の補充',
+        'show_view_count' => '顧客画面の閲覧数表示',
         'meta_exhibition_title' => '特集ページタイトル',
         'meta_exhibition_description' => '特集ページ説明',
         'seo_exhibition' => '特集のSEO提供',
+        'no_earn_payment_methods' => '積立対象外の決済手段',
+        'require_approval' => '管理者の承認後に表示',
+        'guest_cart_enabled' => '非会員のカート利用を許可',
+        'guest_checkout_enabled' => '非会員の購入を許可',
+        'guest_privacy_consent' => '非会員注文の個人情報収集・利用同意文',
+        'desired_delivery_min_days' => 'お届け希望日の選択開始(注文日からN日後)',
+        'desired_delivery_window_days' => 'お届け希望日の選択可能期間(日)',
     ],
     'user_coupon_attributes' => [
         'coupon_ids' => 'クーポン番号リスト',

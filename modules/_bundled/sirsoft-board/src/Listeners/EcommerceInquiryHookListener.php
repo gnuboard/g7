@@ -14,6 +14,8 @@ use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Modules\Sirsoft\Board\Services\AttachmentService;
 use Modules\Sirsoft\Board\Services\PostService;
+use Modules\Sirsoft\Board\Services\ProductInquiryBoardProvisioner;
+use Modules\Sirsoft\Board\Support\ProductInquiryBoardDefinition;
 use Modules\Sirsoft\Board\Support\SecretThreadAccess;
 
 /**
@@ -23,6 +25,7 @@ use Modules\Sirsoft\Board\Support\SecretThreadAccess;
  * - sirsoft-ecommerce.inquiry.create       → Post 생성 후 post_id/inquirable_type 반환
  * - sirsoft-ecommerce.inquiry.get_by_ids   → ID 목록으로 Post 배열 반환
  * - sirsoft-ecommerce.inquiry.get_settings → 게시판 slug로 게시판 설정 전체 반환
+ * - sirsoft-ecommerce.inquiry.ensure_board → 상품 문의 게시판을 준비하고(없으면 생성) 주소 이름 반환
  * - sirsoft-ecommerce.inquiry.seed_sample_post / purge_sample_posts → 이커머스 샘플 시더의
  *   문의 글 생성·정리 (이커머스가 게시판 모델을 직접 만지지 않도록 게시판이 대신 답한다)
  *
@@ -102,6 +105,12 @@ class EcommerceInquiryHookListener implements HookListenerInterface
                 'priority' => 10,
                 'type' => 'filter',
             ],
+            // 이커머스 → 게시판: 상품 문의 게시판 준비 — 있으면 그대로, 없으면 생성 (Filter 훅)
+            'sirsoft-ecommerce.inquiry.ensure_board' => [
+                'method' => 'ensureBoard',
+                'priority' => 10,
+                'type' => 'filter',
+            ],
             // 이커머스 샘플 시더 → 게시판: 샘플 문의 글(+답변) 생성 (Filter 훅)
             'sirsoft-ecommerce.inquiry.seed_sample_post' => [
                 'method' => 'seedSamplePost',
@@ -126,6 +135,26 @@ class EcommerceInquiryHookListener implements HookListenerInterface
     public function handle(...$args): void
     {
         // Filter 훅은 getSubscribedHooks에서 지정한 메서드를 직접 호출합니다.
+    }
+
+    /**
+     * 상품 문의 게시판을 준비하고 주소 이름을 돌려줍니다.
+     *
+     * 앞선 응답자가 이미 게시판을 정했으면 그대로 둔다.
+     *
+     * @param  string|null  $carry  앞선 응답자가 정한 주소 이름 (없으면 null)
+     * @param  array  $options  요청 값 (slug: 만들 게시판의 주소 이름)
+     * @return string|null 쓸 수 있는 게시판의 주소 이름 (만들지 못하면 null)
+     */
+    public function ensureBoard(?string $carry, array $options = []): ?string
+    {
+        if ($carry !== null && $carry !== '') {
+            return $carry;
+        }
+
+        $slug = $options['slug'] ?? null;
+
+        return app(ProductInquiryBoardProvisioner::class)->ensure(is_string($slug) && $slug !== '' ? $slug : ProductInquiryBoardDefinition::SLUG);
     }
 
     /**

@@ -178,6 +178,8 @@ NotificationSyncHelper::syncDefinition() — DB upsert
   컨텍스트는 `['extension_type' => 'core'|'module'|'plugin', 'extension_identifier' => 식별자]`.
 - 문자·알림톡처럼 채널을 제공하는 확장은 도메인 이름을 모른 채 이 훅 하나에 답해 회원 대상 정의에 자기 채널 template 을
   더합니다. 도메인별 `seed.{id}.notifications.translations` 는 언어팩 병합 전용이라 채널 확장이 구독하지 않습니다.
+- 수신자가 이메일 주소뿐인 정의(전화번호가 없는 비회원 수신자 — 판매자 주문 알림 등)는 `'mail_only' => true` 를 선언합니다.
+  채널 확장은 이 정의에 문자·알림톡 template 을 더하지 않습니다(비즈뿌리오 1.2.3+).
 - 훅이 더한 template 은 시딩 주체가 자기 선언처럼 저장하므로 `cleanupStaleTemplates` 에서 지워지지 않습니다.
 - 리스너가 빈 목록이나 배열이 아닌 값을 돌려주면 원본으로 시딩합니다(소유자 정의 전량 삭제 방어). 소유자 필드는
   시딩 주체가 다시 채우므로 리스너가 바꿀 수 없습니다.
@@ -406,6 +408,26 @@ HookManager::addFilter('core.notification.filter_member_variable_keys', function
 - 메일·사이트 알림의 제목·본문·`click_url`, 사이트 알림에 저장되는 `data`, 확장 채널 필터(`to_{채널}`)로 넘어가는 `data` 가 모두 같은 값을 씁니다.
 - 키가 로케일 모양(`ko`, `en`, `ja`, `zh-CN` …)이고 값이 문자열·숫자인 배열만 언어별 값으로 봅니다. 그 밖의 배열은 치환하지 않고 `{key}` 를 그대로 둡니다.
 - 문자열·숫자 변수는 종전과 같습니다.
+
+### 메일 본문의 변수 이스케이프 (7.2.3)
+
+메일 본문은 HTML 입니다. 7.2.2 까지는 치환이 값을 그대로 끼워 넣어, 고객이 주문자 이름·주소·문의 내용에 적은 태그(`<a href=…>`·`<img>`·`<div style=…>`)가 메일에서 링크·이미지·서식으로 해석됐습니다. 7.2.3 부터 **메일 본문**에 넣는 변수 값은 `e()` 로 이스케이프합니다 — 메일에는 고객이 친 글자가 그대로 보입니다.
+
+- 이스케이프는 메일 본문 치환(`GenericNotification::toMail`, 발송 기록의 본문)에만 걸립니다. 제목(메일 머리글)·사이트 알림·문자·알림톡·확장 채널로 넘기는 `data` 는 HTML 이 아니라 그대로입니다.
+- **일부러 HTML 을 넣는 변수**(표·링크 문단·`nl2br` 결과)는 값을 `Illuminate\Support\HtmlString` 으로 감쌉니다. 감싼 값은 이스케이프하지 않고 그대로 들어가므로, 그 안의 사용자 글은 감싸는 쪽이 `e()` 로 이스케이프해야 합니다.
+
+```php
+use Illuminate\Support\HtmlString;
+
+'data' => [
+    'customer_name' => $order->getOrdererName(),            // 글자 — 메일에서 이스케이프된다
+    'message' => new HtmlString(nl2br(e($message))),         // HTML — 안의 글은 직접 e()
+],
+```
+
+- `HtmlString` 값은 사이트 알림의 저장 `data`·확장 채널 `data` 로 넘어갈 때 글자(HTML 원문)로 바뀝니다(JSON 으로 저장 가능). 여러 수신자로 나눠 큐로 보낼 때도 표시가 지켜집니다(`HookArgumentSerializer`).
+- 옛 코어(7.2.2 이하)는 `HtmlString` 을 글자로 바꿔 그대로 넣으므로, 확장이 감싸 두면 옛 코어와 새 코어에서 같은 메일이 됩니다. 반대로 이미 `e()` 로 이스케이프한 글자를 감싸지 않고 넘기면 7.2.3 에서 두 번 이스케이프되어 `&amp;lt;` 가 보입니다.
+- 블록 HTML 자리표시자의 문단 걷기(`<p>{notice_sections}</p>`)는 `HtmlString` 값에만 일어납니다 — 이스케이프한 글자에는 블록 태그가 없습니다.
 
 ### 알림 변수의 번역 문구 (7.1.5)
 

@@ -3,16 +3,21 @@
 namespace Modules\Sirsoft\Ecommerce\Http\Resources;
 
 use App\Http\Resources\BaseApiResource;
+use App\Http\Resources\Traits\ExposesMemberContact;
+use Illuminate\Http\Request;
+use Modules\Sirsoft\Ecommerce\Fields\CategoryFields;
 
 /**
  * 카테고리 API 리소스
  */
 class CategoryResource extends BaseApiResource
 {
+    use ExposesMemberContact;
+
     /**
      * Transform the resource into an array.
      *
-     * @param \Illuminate\Http\Request $request
+     * @param  Request  $request
      * @return array
      */
     public function toArray($request): array
@@ -30,6 +35,19 @@ class CategoryResource extends BaseApiResource
             'slug' => $this->slug,
             'url' => $this->slug, // SortableMenuItem에서 slug를 url로 표시
             'icon' => 'folder', // SortableMenuList 컴포넌트용 아이콘
+            // 관리자 전용 — 공개 분류 리소스에는 싣지 않는다
+            'seller_email' => $this->seller_email,
+            'default_stock_quantity' => $this->default_stock_quantity,
+            // 분류 추가 항목 — 폼이 되받는 값(extra_fields)과 보기용 줄(extra_field_items)
+            ...app(CategoryFields::class)->present($this->resource),
+            // 담당 회원 — 「본인만」 범위 관리자가 이 분류(와 하위)의 상품·주문을 보고 고친다. 관리자 응답만
+            'manager_uuids' => $this->managers->pluck('uuid')->values()->all(),
+            'managers' => $this->managers->map(fn ($user): array => [
+                'uuid' => $user->uuid,
+                'name' => $user->name,
+                // 이메일은 관리자 응답(또는 본인)에만 — 이 리소스가 다른 경로에서 쓰여도 주소록이 새지 않게
+                'email' => $this->canExposeMemberEmail($request, (int) $user->id) ? $user->email : null,
+            ])->values()->all(),
             'meta_title' => $this->meta_title,
             'meta_description' => $this->meta_description,
             'created_at' => $this->formatDateTimeStringForUser($this->created_at),
@@ -85,7 +103,7 @@ class CategoryResource extends BaseApiResource
     /**
      * 파일 크기를 읽기 쉬운 형식으로 변환합니다.
      *
-     * @param int|null $bytes 바이트 크기
+     * @param  int|null  $bytes  바이트 크기
      * @return string 포맷된 크기 문자열
      */
     protected function formatFileSize(?int $bytes): string

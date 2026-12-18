@@ -13,22 +13,28 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Modules\Sirsoft\Ecommerce\Benchmark\OrderCreationBenchmark;
 use Modules\Sirsoft\Ecommerce\Database\Seeders\ClaimReasonSeeder;
+use Modules\Sirsoft\Ecommerce\Database\Seeders\InquiryBoardLinkSeeder;
 use Modules\Sirsoft\Ecommerce\Database\Seeders\ManagerNotificationPermissionSeeder;
+use Modules\Sirsoft\Ecommerce\Database\Seeders\ProductCommonInfoSeeder;
+use Modules\Sirsoft\Ecommerce\Database\Seeders\ProductNoticeTemplateSeeder;
 use Modules\Sirsoft\Ecommerce\Database\Seeders\SequenceSeeder;
 use Modules\Sirsoft\Ecommerce\Database\Seeders\ShippingCarrierSeeder;
 use Modules\Sirsoft\Ecommerce\Database\Seeders\ShippingTypeSeeder;
 use Modules\Sirsoft\Ecommerce\Enums\ClaimTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ExportStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
+use Modules\Sirsoft\Ecommerce\Fields\CategoryFields;
 use Modules\Sirsoft\Ecommerce\Fields\OrderContactFields;
 use Modules\Sirsoft\Ecommerce\Fields\UserPreferenceFieldHandler;
 use Modules\Sirsoft\Ecommerce\Http\Middleware\DetectDevice;
+use Modules\Sirsoft\Ecommerce\Http\Middleware\EnsureGuestPurchaseAllowed;
 use Modules\Sirsoft\Ecommerce\Http\Middleware\ResolveShippingCountry;
 use Modules\Sirsoft\Ecommerce\Http\Middleware\VerifyGuestOrderToken;
 use Modules\Sirsoft\Ecommerce\Listeners\ActivityLogDescriptionResolver;
 use Modules\Sirsoft\Ecommerce\Listeners\AssignDefaultCurrencyOnRegisterListener;
 use Modules\Sirsoft\Ecommerce\Listeners\AssignDefaultShippingCountryOnRegisterListener;
 use Modules\Sirsoft\Ecommerce\Listeners\CategoryActivityLogListener;
+use Modules\Sirsoft\Ecommerce\Listeners\CategoryManagerScopeListener;
 use Modules\Sirsoft\Ecommerce\Listeners\CategoryTreeCacheListener;
 use Modules\Sirsoft\Ecommerce\Listeners\Ckeditor5ReferenceSourcesListener;
 use Modules\Sirsoft\Ecommerce\Listeners\ClaimActivityLogListener;
@@ -43,6 +49,7 @@ use Modules\Sirsoft\Ecommerce\Listeners\EcommerceAdminActivityLogListener;
 use Modules\Sirsoft\Ecommerce\Listeners\EcommerceNotificationDataListener;
 use Modules\Sirsoft\Ecommerce\Listeners\EcommerceScopeLedgerListener;
 use Modules\Sirsoft\Ecommerce\Listeners\EcommerceUserActivityLogListener;
+use Modules\Sirsoft\Ecommerce\Listeners\EnsureInquiryBoardOnModuleActivateListener;
 use Modules\Sirsoft\Ecommerce\Listeners\ExemptRequiredFieldsRoutesListener;
 use Modules\Sirsoft\Ecommerce\Listeners\ExhibitionActivityLogListener;
 use Modules\Sirsoft\Ecommerce\Listeners\ExportActivityLogDescriptionResolver;
@@ -55,6 +62,7 @@ use Modules\Sirsoft\Ecommerce\Listeners\InjectAppConfigDeviceListener;
 use Modules\Sirsoft\Ecommerce\Listeners\IssueCashReceiptOnDepositListener;
 use Modules\Sirsoft\Ecommerce\Listeners\MergeCartOnLoginListener;
 use Modules\Sirsoft\Ecommerce\Listeners\MileageTransactionListener;
+use Modules\Sirsoft\Ecommerce\Listeners\NotifySellersOnNewOrderListener;
 use Modules\Sirsoft\Ecommerce\Listeners\OrderActivityLogListener;
 use Modules\Sirsoft\Ecommerce\Listeners\OrderStatusNotificationListener;
 use Modules\Sirsoft\Ecommerce\Listeners\PrivacyRetentionListener;
@@ -1699,6 +1707,10 @@ class Module extends AbstractModule
             ClaimReasonSeeder::class,
             // 기본 역할 「이커머스 관리자」가 이 모듈이 보내는 사이트 알림을 볼 수 있게 코어 알림 조회·읽음 처리 권한을 붙인다
             ManagerNotificationPermissionSeeder::class,
+            // 상품정보제공고시 기본 품목군 35개, 기본 공통정보 1개, 상품 문의 게시판 연결
+            ProductNoticeTemplateSeeder::class,
+            ProductCommonInfoSeeder::class,
+            InquiryBoardLinkSeeder::class,
         ];
     }
 
@@ -1806,6 +1818,7 @@ class Module extends AbstractModule
             $this->orderCompletedDefinition(),
             $this->orderCancelledDefinition(),
             $this->newOrderAdminDefinition(),
+            $this->newOrderSellerDefinition(),
             $this->orderConfirmedAdminDefinition(),
             $this->orderCompletedAdminDefinition(),
             $this->depositAfterCancelAdminDefinition(),
@@ -1820,6 +1833,8 @@ class Module extends AbstractModule
             $this->mileageExpiredDefinition(),
             $this->orderPartiallyCancelledDefinition(),
             $this->reviewRepliedDefinition(),
+            $this->reviewApprovedDefinition(),
+            $this->reviewRejectedDefinition(),
             $this->orderCustomEmailDefinition(),
             $this->checkoutVerificationIdentityDefinition(),
             ...$this->exportNotificationDefinitions(),
@@ -2484,7 +2499,7 @@ class Module extends AbstractModule
             'description' => ['ko' => '유효기간이 지나 마일리지가 소멸된 회원에게 발송 (적립 묶음마다)', 'en' => 'Sent when mileage expires because its validity period has passed (per earned lot)'],
             'channels' => ['mail', 'database'],
             'hooks' => ['sirsoft-ecommerce.mileage.after_expire'],
-            'variables' => $this->mileageNotificationVariables([]),
+            'variables' => $this->mileageNotificationVariables([], '소멸 마일리지'),
             'templates' => [
                 [
                     'channel' => 'mail',
@@ -2524,14 +2539,15 @@ class Module extends AbstractModule
      * 마일리지 알림 공통 변수에 추가 변수를 더해 반환합니다.
      *
      * @param  array<int, array{key: string, description: string}>  $extra  추가 변수
+     * @param  string  $amountLabel  금액 변수의 설명 (언어 파일의 ko 설명과 같아야 한다)
      * @return array<int, array{key: string, description: string}> 변수 목록
      */
-    private function mileageNotificationVariables(array $extra): array
+    private function mileageNotificationVariables(array $extra, string $amountLabel = '마일리지'): array
     {
         return [
             ['key' => 'name', 'description' => '수신자 이름'],
             ['key' => 'app_name', 'description' => '사이트 이름'],
-            ['key' => 'amount', 'description' => '마일리지'],
+            ['key' => 'amount', 'description' => $amountLabel],
             ['key' => 'currency', 'description' => '통화 코드'],
             ['key' => 'balance', 'description' => '현재 사용 가능 잔액'],
             ...$extra,
@@ -2666,6 +2682,111 @@ class Module extends AbstractModule
     }
 
     /**
+     * 리뷰 승인 알림 정의.
+     *
+     * @return array<string, mixed> 알림 정의
+     */
+    private function reviewApprovedDefinition(): array
+    {
+        return [
+            'type' => 'review_approved',
+            'hook_prefix' => 'sirsoft-ecommerce',
+            'audience' => 'customer',
+            'name' => ['ko' => '리뷰 승인', 'en' => 'Review Approved'],
+            'description' => ['ko' => '작성한 리뷰를 관리자가 승인해 노출되면 작성자에게 발송', 'en' => 'Sent to the reviewer when an admin approves their review'],
+            'channels' => ['mail', 'database'],
+            'hooks' => ['sirsoft-ecommerce.review.after_status_change'],
+            'variables' => [
+                ['key' => 'name', 'description' => '수신자 이름'],
+                ['key' => 'app_name', 'description' => '사이트 이름'],
+                ['key' => 'product_name', 'description' => '상품명'],
+                ['key' => 'reviews_url', 'description' => '내 리뷰 URL'],
+                ['key' => 'reviews_path', 'description' => '내 리뷰 경로 (사이트 주소 없이)'],
+                ['key' => 'site_url', 'description' => '사이트 URL'],
+            ],
+            'templates' => [
+                [
+                    'channel' => 'mail',
+                    'is_active' => false,
+                    'recipients' => [['type' => 'related_user', 'relation' => 'author']],
+                    'subject' => [
+                        'ko' => '[{app_name}] 작성하신 리뷰가 승인되었습니다',
+                        'en' => '[{app_name}] Your review has been approved',
+                    ],
+                    'body' => [
+                        'ko' => $this->simpleMailBody('리뷰 승인', '{name}님, 작성하신 리뷰가 승인되어 상품 페이지에 노출되었습니다.', ['상품' => '{product_name}'], '내 리뷰 보기', '{reviews_url}', '본 메일은 {app_name}에서 발송되었습니다.'),
+                        'en' => $this->simpleMailBody('Review Approved', 'Dear {name}, your review has been approved and is now visible on the product page.', ['Product' => '{product_name}'], 'View My Reviews', '{reviews_url}', 'This email was sent from {app_name}.'),
+                    ],
+                ],
+                [
+                    'channel' => 'database',
+                    'is_active' => true,
+                    'recipients' => [['type' => 'related_user', 'relation' => 'author']],
+                    'subject' => ['ko' => '리뷰 승인', 'en' => 'Review Approved'],
+                    'body' => [
+                        'ko' => '{product_name} 리뷰가 승인되어 노출되었습니다.',
+                        'en' => 'Your review of {product_name} has been approved.',
+                    ],
+                    'click_url' => '{reviews_path}',
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * 리뷰 반려 알림 정의.
+     *
+     * @return array<string, mixed> 알림 정의
+     */
+    private function reviewRejectedDefinition(): array
+    {
+        return [
+            'type' => 'review_rejected',
+            'hook_prefix' => 'sirsoft-ecommerce',
+            'audience' => 'customer',
+            'name' => ['ko' => '리뷰 반려', 'en' => 'Review Rejected'],
+            'description' => ['ko' => '작성한 리뷰를 관리자가 반려하면 작성자에게 발송', 'en' => 'Sent to the reviewer when an admin rejects their review'],
+            'channels' => ['mail', 'database'],
+            'hooks' => ['sirsoft-ecommerce.review.after_status_change'],
+            'variables' => [
+                ['key' => 'name', 'description' => '수신자 이름'],
+                ['key' => 'app_name', 'description' => '사이트 이름'],
+                ['key' => 'product_name', 'description' => '상품명'],
+                ['key' => 'reject_reason', 'description' => '반려 사유 (적지 않았으면 빈 값)'],
+                ['key' => 'reviews_url', 'description' => '내 리뷰 URL'],
+                ['key' => 'reviews_path', 'description' => '내 리뷰 경로 (사이트 주소 없이)'],
+                ['key' => 'site_url', 'description' => '사이트 URL'],
+            ],
+            'templates' => [
+                [
+                    'channel' => 'mail',
+                    'is_active' => false,
+                    'recipients' => [['type' => 'related_user', 'relation' => 'author']],
+                    'subject' => [
+                        'ko' => '[{app_name}] 작성하신 리뷰가 반려되었습니다',
+                        'en' => '[{app_name}] Your review was rejected',
+                    ],
+                    'body' => [
+                        'ko' => $this->simpleMailBody('리뷰 반려', '{name}님, 작성하신 리뷰가 반려되어 노출되지 않습니다. 작성 기간 안이면 내 리뷰에서 삭제한 뒤 다시 작성할 수 있습니다.', ['상품' => '{product_name}', '사유' => '{reject_reason}'], '내 리뷰 보기', '{reviews_url}', '본 메일은 {app_name}에서 발송되었습니다.'),
+                        'en' => $this->simpleMailBody('Review Rejected', 'Dear {name}, your review was rejected and will not be shown. If you are still within the review period, you can delete it in My Reviews and write again.', ['Product' => '{product_name}', 'Reason' => '{reject_reason}'], 'View My Reviews', '{reviews_url}', 'This email was sent from {app_name}.'),
+                    ],
+                ],
+                [
+                    'channel' => 'database',
+                    'is_active' => true,
+                    'recipients' => [['type' => 'related_user', 'relation' => 'author']],
+                    'subject' => ['ko' => '리뷰 반려', 'en' => 'Review Rejected'],
+                    'body' => [
+                        'ko' => '{product_name} 리뷰가 반려되었습니다. {reject_reason}',
+                        'en' => 'Your review of {product_name} was rejected. {reject_reason}',
+                    ],
+                    'click_url' => '{reviews_path}',
+                ],
+            ],
+        ];
+    }
+
+    /**
      * 항목 몇 줄과 버튼 하나로 된 알림 메일 본문을 만듭니다. (새 알림 공용)
      *
      * @param  string  $heading  제목
@@ -2790,6 +2911,7 @@ class Module extends AbstractModule
                 ['key' => 'shipping_recipient_name', 'description' => '수취인 이름'],
                 ['key' => 'shipping_country_name', 'description' => '배송국가명'],
                 ['key' => 'shipping_address', 'description' => '배송지 주소'],
+                ['key' => 'desired_delivery_date', 'description' => '희망배송일 (고르지 않았으면 빈 값)'],
             ],
             'templates' => [
                 [
@@ -3314,6 +3436,7 @@ class Module extends AbstractModule
                 ['key' => 'total_amount', 'description' => '결제 금액'],
                 ['key' => 'order_url', 'description' => '주문 관리 URL'],
                 ['key' => 'site_url', 'description' => '사이트 URL'],
+                ['key' => 'desired_delivery_date', 'description' => '희망배송일 (고르지 않았으면 빈 값)'],
             ],
             'templates' => [
                 [
@@ -3361,6 +3484,104 @@ class Module extends AbstractModule
                 ],
             ],
         ];
+    }
+
+    /**
+     * 신규 주문 판매자 알림 정의.
+     *
+     * 판매자는 회원이 아니라 상품(비면 대표 분류)에 적힌 이메일 주소다. 관계 `seller` 하나로만 받는 사람을 정하고, 주문 전체
+     * 금액과 관리자 화면 주소는 변수로도 주지 않는다.
+     *
+     * @return array<string, mixed> 알림 정의
+     */
+    private function newOrderSellerDefinition(): array
+    {
+        return [
+            'type' => 'new_order_seller',
+            'hook_prefix' => 'sirsoft-ecommerce',
+            'audience' => 'staff',
+            'name' => ['ko' => '신규 주문 판매자 알림', 'en' => 'New Order Seller Notification'],
+            'description' => [
+                'ko' => '판매자 이메일이 적힌 상품(또는 상품분류)이 주문되면 그 판매자에게 자기 상품만 담아 발송',
+                'en' => 'Sent to the seller email set on a product (or its category) when ordered, with only that seller\'s items',
+            ],
+            'channels' => ['mail'],
+            // 판매자는 이메일 주소뿐이라 문자·알림톡으로 받을 수 없다 — 문자 채널 플러그인이 템플릿을 붙이지 않게 한다
+            'mail_only' => true,
+            // 글자 그대로 적는다(= SellerOrderNotifier::HOOK) — 업데이트 미리보기는 새 판 module.php 를 옛 판 클래스 위에서 읽어,
+            // 이 판에 새로 생긴 클래스의 상수를 참조하면 「지워질 항목」 판정 전체를 건너뛴다
+            'hooks' => ['sirsoft-ecommerce.order.after_seller_notify'],
+            'relations' => ['seller'],
+            'variables' => [
+                ['key' => 'app_name', 'description' => '사이트 이름'],
+                ['key' => 'order_number', 'description' => '주문번호'],
+                ['key' => 'ordered_at', 'description' => '주문일시'],
+                ['key' => 'items_summary', 'description' => '이 판매자의 주문 상품 목록(줄바꿈 구분)'],
+                ['key' => 'items_total_amount', 'description' => '이 판매자 상품의 합계 금액'],
+                ['key' => 'orderer_name', 'description' => '주문자 이름'],
+                ['key' => 'orderer_phone', 'description' => '주문자 연락처'],
+                ['key' => 'recipient_name', 'description' => '수취인 이름'],
+                ['key' => 'recipient_phone', 'description' => '수취인 연락처'],
+                ['key' => 'shipping_address', 'description' => '배송지 주소'],
+                ['key' => 'shipping_memo', 'description' => '배송 메모'],
+                ['key' => 'desired_delivery_date', 'description' => '희망배송일 (고르지 않았으면 빈 값)'],
+                ['key' => 'site_url', 'description' => '사이트 URL'],
+            ],
+            'templates' => [
+                [
+                    'channel' => 'mail',
+                    'recipients' => [['type' => 'related_user', 'relation' => 'seller']],
+                    'subject' => [
+                        'ko' => '[{app_name}] 주문이 접수되었습니다 (주문번호: {order_number})',
+                        'en' => '[{app_name}] New order for your items (Order #{order_number})',
+                    ],
+                    'body' => [
+                        'ko' => $this->newOrderSellerMailBody('ko'),
+                        'en' => $this->newOrderSellerMailBody('en'),
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * 판매자 주문 알림의 기본 메일 본문을 만듭니다.
+     *
+     * 판매자는 관리자 화면에 들어올 수 없으므로 단추가 없고, 배송에 필요한 값을 본문에 모두 적는다.
+     *
+     * @param  string  $locale  본문 언어 (ko·en)
+     * @return string HTML 본문
+     */
+    private function newOrderSellerMailBody(string $locale): string
+    {
+        $isKo = $locale === 'ko';
+        $rows = [
+            ['ko' => '주문번호', 'en' => 'Order Number', 'var' => 'order_number'],
+            ['ko' => '주문일시', 'en' => 'Ordered At', 'var' => 'ordered_at'],
+            ['ko' => '상품', 'en' => 'Items', 'var' => 'items_summary'],
+            ['ko' => '상품 합계', 'en' => 'Items Total', 'var' => 'items_total_amount'],
+            ['ko' => '주문자', 'en' => 'Customer', 'var' => 'orderer_name'],
+            ['ko' => '주문자 연락처', 'en' => 'Customer Phone', 'var' => 'orderer_phone'],
+            ['ko' => '받는 분', 'en' => 'Recipient', 'var' => 'recipient_name'],
+            ['ko' => '받는 분 연락처', 'en' => 'Recipient Phone', 'var' => 'recipient_phone'],
+            ['ko' => '배송지', 'en' => 'Shipping Address', 'var' => 'shipping_address'],
+            ['ko' => '배송 메모', 'en' => 'Shipping Memo', 'var' => 'shipping_memo'],
+            ['ko' => '희망배송일', 'en' => 'Preferred Delivery Date', 'var' => 'desired_delivery_date'],
+        ];
+
+        $rowsHtml = '';
+        foreach ($rows as $row) {
+            // 상품 목록은 상품마다 한 줄이다 — pre-line 이 없으면 줄바꿈이 공백으로 접힌다
+            $rowsHtml .= '<p style="margin:5px 0;white-space:pre-line"><strong>'.$row[$locale].':</strong> {'.$row['var'].'}</p>';
+        }
+
+        return '<div style="font-family:'.($isKo ? '\'Malgun Gothic\',sans-serif' : 'Arial,sans-serif').';max-width:600px;margin:0 auto;padding:20px">'
+            .'<h2 style="color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px">'.($isKo ? '신규 주문 접수' : 'New Order Received').'</h2>'
+            .'<p style="color:#555;line-height:1.6">'.($isKo ? '판매하시는 상품의 주문이 접수되었습니다. 아래 내용으로 배송을 준비해 주세요.' : 'Your items have been ordered. Please prepare the shipment below.').'</p>'
+            .'<div style="background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0">'.$rowsHtml.'</div>'
+            .'<hr style="border:none;border-top:1px solid #eee;margin:20px 0">'
+            .'<p style="color:#999;font-size:12px">'.($isKo ? '본 메일은 {app_name}에서 발송되었습니다. 배송 목적 외에는 고객 정보를 쓰지 마세요.' : 'This email was sent from {app_name}. Use the customer information for shipping only.').'</p>'
+            .'</div>';
     }
 
     /**
@@ -4516,7 +4737,7 @@ class Module extends AbstractModule
      * - 관리자 회원 추가에서는 받지 않는다(`ui.surfaces` 에 `admin_create` 없음). 추가 직후의 값은
      *   기본값 지정 리스너(`AssignDefault*OnRegisterListener`)가 정한다.
      *
-     * 주문서 항목 집합(`sirsoft-ecommerce.order_contact`)에는 주문서의 기본 항목 8개를 선언한다({@see self::orderContactFields()}).
+     * 주문서 항목 집합(`sirsoft-ecommerce.order_contact`)에는 주문서의 기본 항목 9개를 선언한다({@see self::orderContactFields()}).
      *
      * @return array<int, array<string, mixed>> 항목 선언 목록
      */
@@ -4589,6 +4810,20 @@ class Module extends AbstractModule
                 'manage_permission' => 'sirsoft-ecommerce.settings.update',
                 'bundle_key' => OrderContactFields::BUNDLE,
             ],
+            // 분류 추가 항목 — 상점 전체에 한 벌(그누보드5 분류 여분필드 대응). 운영자는 환경설정 > 상품 진열 탭에서 항목을 만들고,
+            // 값은 분류 등록·수정의 `extra_fields.{항목 키}` 로 받아 공용 값 테이블(소유자 종류 `ecommerce_category`)에 저장한다.
+            [
+                'key' => CategoryFields::SET,
+                'label' => 'sirsoft-ecommerce::fields.category.set_label',
+                'owner_types' => [CategoryFields::OWNER_TYPE],
+                'surfaces' => [CategoryFields::SURFACE],
+                'allowed_types' => CategoryFields::ALLOWED_TYPES,
+                'accepts_contributions' => true,
+                'allows_custom' => true,
+                'read_permission' => 'sirsoft-ecommerce.settings.read',
+                'manage_permission' => 'sirsoft-ecommerce.settings.update',
+                'bundle_key' => CategoryFields::BUNDLE,
+            ],
         ];
     }
 
@@ -4637,7 +4872,7 @@ class Module extends AbstractModule
     }
 
     /**
-     * 주문서 항목 집합에 선언하는 기본 항목 8개를 반환합니다.
+     * 주문서 항목 집합에 선언하는 기본 항목 9개를 반환합니다.
      *
      * | 항목 | 구획 | 기본 | 잠금 |
      * | --- | --- | --- | --- |
@@ -4646,8 +4881,9 @@ class Module extends AbstractModule
      * | 수령인 이름, 수령인 연락처, 배송 주소 | 배송지 | 사용, 필수 | 사용과 필수 |
      * | 상세 주소 | 배송지 | 사용, 필수 | 없음 |
      * | 배송 메모 | 배송지 | 사용, 선택 | 없음 |
+     * | 희망배송일 | 배송지 | 꺼짐 (켜면 선택, 필수로 바꿀 수 있다) | 없음 |
      *
-     * 모두 주문 주소의 컬럼에 저장하는 항목이라 `column` 으로 선언한다(항목 엔진은 이 값을 값 테이블에 쓰지 않고, 저장은 주문 생성 코드가 한다).
+     * 모두 주문 주소(희망배송일은 주문)의 컬럼에 저장하는 항목이라 `column` 으로 선언한다(항목 엔진은 이 값을 값 테이블에 쓰지 않고, 저장은 주문 생성 코드가 한다).
      * 잠긴 항목의 검증 규칙은 주문 요청의 고정 규칙이고, 표에는 잠긴 행으로 보이기만 한다. `locks` 의 값은 사유 문구의 번역 키다.
      *
      * @return array<int, array<string, mixed>> 항목 선언 목록
@@ -4657,7 +4893,7 @@ class Module extends AbstractModule
         $lockReason = 'sirsoft-ecommerce::fields.order_contact.locked';
         $locked = ['enabled' => $lockReason, 'required' => $lockReason];
 
-        // [키, 유형, 컬럼, 구획, 필수, 잠금, 제한]
+        // [키, 유형, 컬럼, 구획, 필수, 잠금, 제한, 처음 사용 여부(생략하면 사용)]
         $rows = [
             ['orderer_name', 'text', 'orderer_name', OrderContactFields::GROUP_ORDERER, true, $locked, ['max_length' => 50]],
             ['orderer_phone', 'phone', 'orderer_phone', OrderContactFields::GROUP_ORDERER, true, $locked, null],
@@ -4667,10 +4903,13 @@ class Module extends AbstractModule
             ['address', 'address', 'zipcode,address', OrderContactFields::GROUP_SHIPPING, true, $locked, null],
             ['address_detail', 'text', 'address_detail', OrderContactFields::GROUP_SHIPPING, true, null, ['max_length' => 255]],
             ['shipping_memo', 'textarea', 'delivery_memo', OrderContactFields::GROUP_SHIPPING, false, null, ['max_length' => 500]],
+            // 운영자가 항목 표에서 켜야 쓴다. 고를 수 있는 날짜 범위는 주문설정(N일 이후·M일 동안)이 정한다
+            ['desired_delivery_date', 'date', 'desired_delivery_date', OrderContactFields::GROUP_SHIPPING, false, null, null, false],
         ];
 
         $fields = [];
-        foreach ($rows as $index => [$key, $type, $column, $group, $required, $locks, $constraints]) {
+        foreach ($rows as $index => $row) {
+            [$key, $type, $column, $group, $required, $locks, $constraints] = $row;
             $fields[] = [
                 'field_set' => OrderContactFields::SET,
                 'key' => $key,
@@ -4680,7 +4919,7 @@ class Module extends AbstractModule
                 'name' => $this->fieldTexts("order_contact.{$key}.name"),
                 'description' => $this->fieldTexts("order_contact.{$key}.description") ?: null,
                 'constraints' => $constraints,
-                'enabled' => true,
+                'enabled' => $row[7] ?? true,
                 'required' => $required,
                 'locks' => $locks,
                 'ui' => ['group' => $group],
@@ -4719,6 +4958,10 @@ class Module extends AbstractModule
             GrantSignupCouponListener::class,
             FirstPurchaseCouponListener::class,
             CouponIssueNotificationListener::class,
+            // 새 주문의 상품·분류에 적힌 판매자 이메일로 알린다
+            NotifySellersOnNewOrderListener::class,
+            // 게시판·이커머스가 켜질 때 상품 문의 게시판을 연결한다
+            EnsureInquiryBoardOnModuleActivateListener::class,
             StripBusinessInfoWhenHiddenListener::class,
             SyncProductFromOptionListener::class,
             SyncOptionGroupsListener::class,
@@ -4781,6 +5024,8 @@ class Module extends AbstractModule
             ProvideNecessaryStorageKeysListener::class,
             // 스코프 강제 지점 원장 (core.permission.scope_enforcement_ledger 필터)
             EcommerceScopeLedgerListener::class,
+            // 분류 담당 회원 — 「본인만」 범위의 상품·주문을 담당 분류로 넓힌다
+            CategoryManagerScopeListener::class,
             // 이미지 썸네일 — 서빙 경로 패턴·원본 제공자 (core.thumbnail.filter_* 필터)
             ThumbnailSourcesListener::class,
         ];
@@ -5116,6 +5361,7 @@ class Module extends AbstractModule
      *   web 그룹 전체에 건다(기존 web 그룹 append 와 동등). URI 패턴 '/' 는 루트 주소만 맞는다. InjectAppConfigDeviceListener 가
      *   appConfig.isIos 로 주입(체크아웃 애플페이 iOS 게이팅).
      * - ResolveShippingCountry: 상품/장바구니/체크아웃/주문생성 라우트에만 부착 (배송국가 해석).
+     * - EnsureGuestPurchaseAllowed: 비회원 담기·주문 라우트에 부착 (운영자가 비회원 장바구니·구매를 껐을 때 403).
      * - VerifyGuestOrderToken: 비회원 주문 후속 액션 라우트에 부착 (취소·환불예상·배송지수정·구매확정
      *   개별 지정 + 현금영수증 하위 전체 glob). `guest.orders.verify` 는 조회 토큰을 **발급**하는
      *   엔드포인트라 호출 시점에 토큰이 없다 — 부착하면 최초 인증 요청이 404 로 막혀 비회원 조회가
@@ -5144,6 +5390,12 @@ class Module extends AbstractModule
                     'api.modules.sirsoft-ecommerce.checkout.*',
                     'api.modules.sirsoft-ecommerce.user.orders.store',
                 ],
+            ],
+            [
+                // 인증 결과가 필요하다 — 기본 실행 시점(after_core)은 선택 인증 뒤, 라우트의 권한 미들웨어 앞이다
+                'class' => EnsureGuestPurchaseAllowed::class,
+                'groups' => ['api'],
+                'targets' => [...EnsureGuestPurchaseAllowed::CART_ROUTES, ...EnsureGuestPurchaseAllowed::CHECKOUT_ROUTES],
             ],
             [
                 'class' => VerifyGuestOrderToken::class,
@@ -5349,7 +5601,9 @@ class Module extends AbstractModule
             'name' => $this->resolveLocalizedValue($product['name'] ?? ''),
         ];
 
-        $description = $this->resolveLocalizedValue($product['short_description'] ?? $product['description'] ?? '');
+        // 기본설명은 비워 두면 빈 배열이나 빈 언어 값으로 온다 — 글자로 푼 뒤에 비었는지 본다
+        $description = $this->resolveLocalizedValue($product['short_description'] ?? '')
+            ?: $this->resolveLocalizedValue($product['description'] ?? '');
         if ($description !== '') {
             $schema['description'] = $description;
         }
@@ -5363,6 +5617,20 @@ class Module extends AbstractModule
 
         if (! empty($product['sku'])) {
             $schema['sku'] = $this->resolveLocalizedValue($product['sku']);
+        }
+
+        // 제조사·모델명·원산지 — 운영자가 상품에 적은 구조화된 값(비어 있으면 넣지 않는다)
+        $manufacturer = trim((string) ($product['manufacturer'] ?? ''));
+        if ($manufacturer !== '') {
+            $schema['manufacturer'] = ['@type' => 'Organization', 'name' => $manufacturer];
+        }
+        $modelName = trim((string) ($product['model_name'] ?? ''));
+        if ($modelName !== '') {
+            $schema['model'] = $modelName;
+        }
+        $origin = trim((string) ($product['origin'] ?? ''));
+        if ($origin !== '') {
+            $schema['countryOfOrigin'] = ['@type' => 'Country', 'name' => $origin];
         }
 
         $price = $product['selling_price'] ?? null;
@@ -5381,7 +5649,8 @@ class Module extends AbstractModule
         }
 
         $rating = data_get($context, 'reviews.data.rating_stats.avg');
-        $reviewCount = data_get($context, 'reviews.data.reviews.total');
+        // 후기 목록 응답은 건수를 meta 에 싣는다
+        $reviewCount = data_get($context, 'reviews.data.reviews.meta.total') ?? data_get($context, 'reviews.data.reviews.total');
         if ($rating !== null && $rating !== '' && $reviewCount !== null && (int) $reviewCount > 0) {
             $schema['aggregateRating'] = [
                 '@type' => 'AggregateRating',

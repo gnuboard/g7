@@ -5,6 +5,7 @@ namespace Modules\Sirsoft\Ecommerce\Http\Resources;
 use App\Http\Resources\BaseApiCollection;
 use App\Http\Resources\Traits\HasAbilityCheck;
 use Illuminate\Http\Request;
+use Modules\Sirsoft\Ecommerce\Http\Resources\Concerns\MasksPhoneInquiryPrice;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasMultiCurrencyPrices;
 use Modules\Sirsoft\Ecommerce\Models\Category;
 
@@ -17,6 +18,7 @@ class ProductCollection extends BaseApiCollection
 {
     use HasAbilityCheck;
     use HasMultiCurrencyPrices;
+    use MasksPhoneInquiryPrice;
 
     /**
      * 컬렉션 레벨 능력(can_*) 매핑을 반환합니다.
@@ -106,7 +108,7 @@ class ProductCollection extends BaseApiCollection
                 'id' => $product->id,
                 'name' => $product->getLocalizedName(),
                 'product_code' => $product->product_code,
-                'selling_price' => $this->roundToBaseCurrency($product->selling_price),
+                'selling_price' => $this->shouldMaskPhoneInquiryPrice($product) ? null : $this->roundToBaseCurrency($product->selling_price),
             ];
         })->toArray();
     }

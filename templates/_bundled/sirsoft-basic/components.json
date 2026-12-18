@@ -2199,6 +2199,17 @@
             "default": false,
             "description": "진행 중 — 모든 단추를 잠근다"
           },
+          "phoneInquiry": {
+            "type": "boolean",
+            "required": false,
+            "default": false,
+            "description": "전화 문의 상품 — 장바구니·바로구매 대신 「전화 걸기」를 보인다 (상품 바)"
+          },
+          "phoneNumber": {
+            "type": "string",
+            "required": false,
+            "description": "전화 걸기로 걸 번호 — 비면 그리지 않는다 (상품 바)"
+          },
           "soldOutLabel": {
             "type": "string",
             "required": false,

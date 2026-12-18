@@ -375,4 +375,12 @@ interface ProductRepositoryInterface
      * @return LengthAwarePaginator 활동 로그 페이지네이터
      */
     public function getActivityLogsForProduct(Product $product, array $filters = []): LengthAwarePaginator;
+
+    /**
+     * 상품 조회수를 하나 올립니다 (수정 시각은 바꾸지 않는다).
+     *
+     * @param  int  $id  상품 ID
+     * @return void 반환값 없음
+     */
+    public function incrementViewCount(int $id): void;
 }

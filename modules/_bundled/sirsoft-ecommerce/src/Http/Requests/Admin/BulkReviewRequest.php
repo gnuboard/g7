@@ -34,7 +34,9 @@ class BulkReviewRequest extends FormRequest
             'ids' => ['required', 'array', 'min:1'],
             'ids.*' => ['integer', Rule::exists(ProductReview::class, 'id')],
             'action' => ['required', 'string', 'in:delete,change_status'],
-            'status' => ['required_if:action,change_status', 'nullable', 'string', Rule::in(ReviewStatus::values())],
+            'status' => ['required_if:action,change_status', 'nullable', 'string', Rule::in(ReviewStatus::adminAssignableValues())],
+            // 반려 사유 — 반려일 때만 저장한다 (선택 입력)
+            'reject_reason' => ['nullable', 'string', 'max:500'],
         ];
 
         return HookManager::applyFilters('sirsoft-ecommerce.review.bulk_validation_rules', $rules, $this);
@@ -57,8 +59,22 @@ class BulkReviewRequest extends FormRequest
             'action.in' => __('sirsoft-ecommerce::validation.reviews.action.in'),
             'status.required_if' => __('sirsoft-ecommerce::validation.reviews.status.required_if'),
             'status.in' => __('sirsoft-ecommerce::validation.reviews.status.in'),
+            'reject_reason.string' => __('sirsoft-ecommerce::validation.reviews.reject_reason.string'),
+            'reject_reason.max' => __('sirsoft-ecommerce::validation.reviews.reject_reason.max'),
         ];
 
         return HookManager::applyFilters('sirsoft-ecommerce.review.bulk_validation_messages', $messages, $this);
+    }
+
+    /**
+     * 검증 속성명
+     *
+     * @return array<string, string> 필드별 이름
+     */
+    public function attributes(): array
+    {
+        return [
+            'reject_reason' => __('sirsoft-ecommerce::validation.request_attributes.review_reject_reason'),
+        ];
     }
 }

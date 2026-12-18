@@ -36,12 +36,15 @@
       "month": "1개월",
       "3months": "3개월",
       "all": "전체"
-    }
+    },
+    "pending": "승인 대기",
+    "rejected": "반려"
   },
   "batch": {
     "selected_count": "{{count}}개 선택됨",
     "status_change": "리뷰 상태 변경",
-    "apply": "적용"
+    "apply": "적용",
+    "visible": "전시중(승인)"
   },
   "table": {
     "total_count": "총 {{count}}개",
@@ -79,7 +82,10 @@
       "not_replied": "미답변"
     },
     "quantity_value": "{{count}} 개",
-    "imported": "이관"
+    "imported": "이관",
+    "pending_count": "승인 대기 {{count}}건",
+    "approve": "승인",
+    "reject": "반려"
   },
   "detail": {
     "purchase_info": {
@@ -125,7 +131,8 @@
       "submit": "답변 등록"
     },
     "expand": "접기",
-    "collapse": "펼치기"
+    "collapse": "펼치기",
+    "reject_reason": "반려 사유: {{reason}}"
   },
   "mobile": {
     "select_all": "전체 선택",
@@ -144,7 +151,10 @@
       "title": "확인",
       "message": "{{count}}개 리뷰를 \"{{status}}\" 처리하시겠습니까?",
       "cancel": "취소",
-      "confirm": "확인"
+      "confirm": "확인",
+      "reason_label": "반려 사유 (선택)",
+      "reason_placeholder": "작성자에게 보일 사유를 적어 주세요",
+      "reason_hint": "500자까지 쓸 수 있습니다. 작성자에게 알림이 가고, 마이페이지에서 이 사유를 볼 수 있습니다."
     },
     "reply_delete": {
       "title": "답변 삭제",
@@ -159,5 +169,8 @@
       "cancel": "취소",
       "confirm": "저장"
     }
+  },
+  "messages": {
+    "approved": "후기를 승인했습니다. 상품 화면에 보입니다."
   }
 }

@@ -15,6 +15,7 @@ use App\Services\NotificationTemplateService;
 use App\Services\PluginSettingsService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Plugins\Sirsoft\Gdpr\Enums\PrivacyNoticeStatus;
 use Plugins\Sirsoft\Gdpr\Plugin;
@@ -253,17 +254,19 @@ class GdprAnnualNoticeService
                 // 받는 사람이 이 회원 본인이다. 코어 자리표시 `{recipient_name}` 을 실으면 코어가 받는 사람과 채널마다 표시 이름으로 푼다.
                 'recipient_name' => '{recipient_name}',
                 'app_name' => config('app.name'),
-                'introduction' => e($snapshot['introduction']),
+                // 메일 본문 값 — 여기서 이스케이프한 HTML 로 표시해 코어가 다시 이스케이프하지 않게 한다(코어 7.2.3+ 는 메일 값을 이스케이프)
+                'introduction' => new HtmlString(e($snapshot['introduction'])),
                 'collection_summary' => __('sirsoft-gdpr::messages.annual_notice.collection_summary', [], $locale),
                 'purpose' => __('sirsoft-gdpr::messages.annual_notice.purpose', [], $locale),
                 'retention' => __('sirsoft-gdpr::messages.annual_notice.retention', [], $locale),
                 'privacy_policy_url' => $snapshot['privacy_policy_url'],
                 // 주소가 비었으면 링크 줄 자체를 뺀다 — 기본 템플릿은 이 변수로 링크 줄을 싣는다.
-                'privacy_policy_link' => PrivacyPolicyUrl::mailLinkLine(
+                'privacy_policy_link' => new HtmlString(PrivacyPolicyUrl::mailLinkLine(
                     (string) $snapshot['privacy_policy_url'],
                     __('sirsoft-gdpr::messages.annual_notice.privacy_policy_link_label', [], $locale),
-                ),
-                'notice_sections' => $sections,
+                )),
+                // 제목·본문은 위에서 이스케이프했다 — 블록 HTML 로 통과시킨다
+                'notice_sections' => new HtmlString($sections),
                 'introduction_text' => (string) $snapshot['introduction'],
                 'notice_sections_text' => implode(' / ', array_filter($sectionLines, fn (string $line) => $line !== '')),
                 'privacy_notice_attempt' => $attempt,

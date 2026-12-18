@@ -95,6 +95,9 @@
     "min_product_total_for_use": "商品合計が基準未満の場合は利用不可",
     "min_product_total_for_use_hint": "オンにすると、商品合計（販売価格 × 数量、クーポン・配送料の適用前）が基準金額未満の注文ではマイレージを使用できません。",
     "min_product_total_for_use_amount": "利用可能な最低商品合計",
-    "min_product_total_for_use_suffix": "以上のご購入で利用可能（基本通貨基準）"
+    "min_product_total_for_use_suffix": "以上のご購入で利用可能（基本通貨基準）",
+    "no_earn_payment_methods": "積立対象外の決済手段",
+    "no_earn_payment_methods_placeholder": "決済手段を選択してください",
+    "no_earn_payment_methods_hint": "選択した決済手段で支払った注文は購入積立の対象になりません。空欄にするとすべての決済手段で積み立てます。"
   }
 }

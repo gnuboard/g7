@@ -90,106 +90,129 @@
             "handler": "sequence",
             "actions": [
                 {
-                    "handler": "setState",
+                    "comment": "비회원 구매를 끈 상점의 비회원 — 임시 주문을 만들지 않고 로그인으로 보낸다. 로그인하면 장바구니로 돌아오고 담은 상품이 회원 장바구니로 합쳐진다",
+                    "handler": "navigate",
+                    "if": "{{_computed.guestCheckoutBlocked}}",
                     "params": {
-                        "target": "local",
-                        "isOrdering": true
+                        "path": "/login",
+                        "query": {
+                            "redirect": "{{_global.shopBase}}/cart"
+                        }
                     }
                 },
                 {
-                    "handler": "apiCall",
-                    "target": "/api/modules/sirsoft-ecommerce/checkout",
-                    "auth_mode": "optional",
-                    "params": {
-                        "method": "POST",
-                        "body": {
-                            "item_ids": "{{_local.selectedItems}}"
+                    "handler": "sequence",
+                    "if": "{{!_computed.guestCheckoutBlocked}}",
+                    "actions": [
+                        {
+                            "handler": "setState",
+                            "params": {
+                                "target": "local",
+                                "isOrdering": true
+                            }
                         },
-                        "headers": {
-                            "X-Cart-Key": "{{_global.cartKey}}"
-                        }
-                    },
-                    "onSuccess": {
-                        "comment": "로그인: 주문서로 직행 / 비로그인: 로그인 페이지(비회원 주문 선택) 경유. 임시주문은 cart_key(localStorage)로 유지되어 복귀 후에도 조회됨",
-                        "handler": "conditions",
-                        "conditions": [
-                            {
-                                "if": "{{_global.currentUser?.uuid}}",
-                                "then": {
-                                    "handler": "navigate",
-                                    "params": {
-                                        "path": "{{_global.shopBase}}/checkout"
-                                    }
+                        {
+                            "handler": "apiCall",
+                            "target": "/api/modules/sirsoft-ecommerce/checkout",
+                            "auth_mode": "optional",
+                            "params": {
+                                "method": "POST",
+                                "body": {
+                                    "item_ids": "{{_local.selectedItems}}"
+                                },
+                                "headers": {
+                                    "X-Cart-Key": "{{_global.cartKey}}"
                                 }
                             },
-                            {
-                                "then": {
-                                    "handler": "navigate",
-                                    "params": {
-                                        "path": "/login",
-                                        "query": {
-                                            "redirect": "{{_global.shopBase}}/checkout"
+                            "onSuccess": {
+                                "comment": "로그인: 주문서로 직행 / 비로그인: 로그인 페이지(비회원 주문 선택) 경유. 임시주문은 cart_key(localStorage)로 유지되어 복귀 후에도 조회됨",
+                                "handler": "conditions",
+                                "conditions": [
+                                    {
+                                        "if": "{{_global.currentUser?.uuid}}",
+                                        "then": {
+                                            "handler": "navigate",
+                                            "params": {
+                                                "path": "{{_global.shopBase}}/checkout"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "then": {
+                                            "handler": "navigate",
+                                            "params": {
+                                                "path": "/login",
+                                                "query": {
+                                                    "redirect": "{{_global.shopBase}}/checkout"
+                                                }
+                                            }
                                         }
                                     }
-                                }
-                            }
-                        ]
-                    },
-                    "onError": [
-                        {
-                            "comment": "추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다",
-                            "handler": "openModal",
-                            "target": "required_info_pending_modal",
-                            "if": "{{error.error_code === 'required_fields_pending'}}"
-                        },
-                        {
-                            "comment": "구매불가 상품 에러 처리",
-                            "handler": "sequence",
-                            "if": "{{error.errors?.code === 'cart_unavailable'}}",
-                            "actions": [
+                                ]
+                            },
+                            "onError": [
                                 {
-                                    "handler": "setState",
-                                    "params": {
-                                        "target": "local",
-                                        "isOrdering": false
-                                    }
-                                },
-                                {
-                                    "handler": "setState",
-                                    "params": {
-                                        "target": "local",
-                                        "unavailableModal": {
-                                            "visible": true,
-                                            "items": "{{error.errors?.unavailable_items ?? []}}",
-                                            "hasStockIssue": "{{error.errors?.has_stock_issue ?? false}}"
-                                        }
-                                    }
-                                },
-                                {
+                                    "comment": "추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다",
                                     "handler": "openModal",
-                                    "target": "cart_unavailable_modal"
-                                }
-                            ]
-                        },
-                        {
-                            "comment": "기타 에러 처리",
-                            "handler": "sequence",
-                            "if": "{{error.errors?.code !== 'cart_unavailable'}}",
-                            "actions": [
-                                {
-                                    "handler": "setState",
-                                    "params": {
-                                        "target": "local",
-                                        "isOrdering": false
-                                    }
+                                    "target": "required_info_pending_modal",
+                                    "if": "{{error.error_code === 'required_fields_pending'}}"
                                 },
                                 {
-                                    "handler": "toast",
-                                    "if": "{{error.error_code !== 'required_fields_pending'}}",
-                                    "params": {
-                                        "type": "error",
-                                        "message": "{{error.errors?.message ?? error.message}}"
-                                    }
+                                    "comment": "구매불가 상품 에러 처리",
+                                    "handler": "sequence",
+                                    "if": "{{error.errors?.code === 'cart_unavailable'}}",
+                                    "actions": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "isOrdering": false
+                                            }
+                                        },
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "unavailableModal": {
+                                                    "visible": true,
+                                                    "items": "{{error.errors?.unavailable_items ?? []}}",
+                                                    "hasStockIssue": "{{error.errors?.has_stock_issue ?? false}}"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "handler": "openModal",
+                                            "target": "cart_unavailable_modal"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "comment": "기타 에러 처리",
+                                    "handler": "sequence",
+                                    "if": "{{error.errors?.code !== 'cart_unavailable'}}",
+                                    "actions": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "isOrdering": false
+                                            }
+                                        },
+                                        {
+                                            "comment": "비회원 구매를 방금 끈 상점이 거부한 요청 — 같은 로그인 안내로 받는다",
+                                            "handler": "openModal",
+                                            "target": "guest_purchase_login_modal",
+                                            "if": "{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}"
+                                        },
+                                        {
+                                            "handler": "toast",
+                                            "if": "{{error.error_code !== 'required_fields_pending' && !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}",
+                                            "params": {
+                                                "type": "error",
+                                                "message": "{{error.errors?.message ?? error.message}}"
+                                            }
+                                        }
+                                    ]
                                 }
                             ]
                         }
@@ -299,7 +322,7 @@
                             "variant": "cart",
                             "priceText": "{{cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? cartItems.data.calculation?.summary?.final_amount_formatted ?? '-'}}",
                             "primaryLabel": "$t:shop.cart.checkout_with_count|count={{(_local.selectedItems ?? []).length}}",
-                            "primaryDisabled": "{{(_local.isOrdering || !cartItems.data.items || cartItems.data.items.length === 0 || !_local.selectedItems || _local.selectedItems.length === 0 || cartItems.data.has_unshippable_items === true) || cartItems.data?.abilities?.can_order !== true}}",
+                            "primaryDisabled": "{{(_local.isOrdering || !cartItems.data.items || cartItems.data.items.length === 0 || !_local.selectedItems || _local.selectedItems.length === 0 || cartItems.data.has_unshippable_items === true) || (cartItems.data?.abilities?.can_order !== true && !_computed.guestCheckoutBlocked)}}",
                             "busy": "{{!!_local.isOrdering}}"
                         }
                     }

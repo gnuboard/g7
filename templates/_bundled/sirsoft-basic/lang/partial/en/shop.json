@@ -178,7 +178,8 @@
     "sales": "Best Selling",
     "reviews": "Most Reviews",
     "price_asc": "Price: Low to High",
-    "price_desc": "Price: High to Low"
+    "price_desc": "Price: High to Low",
+    "views": "Most Viewed"
   },
   "product": {
     "new": "NEW",
@@ -237,6 +238,9 @@
     "free_shipping_threshold": "Free Shipping",
     "free_shipping_over": "Free shipping over {{amount}}",
     "brand": "Brand",
+    "manufacturer": "Manufacturer",
+    "origin": "Origin",
+    "model_name": "Model",
     "notice_title": "Product Information Notice",
     "expand_detail": "Show Full Details",
     "collapse_detail": "Collapse Details",
@@ -260,6 +264,8 @@
     "filter_rating_1": "⭐ 1 star",
     "filter_reset": "Reset Filters",
     "category_path": "Category path",
+    "view_count": "{{count}} views",
+    "view_count_one": "{{count}} view",
     "buy_sheet_title": "Choose options"
   },
   "cart": {
@@ -515,7 +521,11 @@
     "refund_bank_account_placeholder": "Account number (no hyphens)",
     "refund_bank_holder_placeholder": "Account holder",
     "refund_bank_partial_notice": "If you fill in any one of the three fields, the others are required.",
-    "mileage_min_product_total": "Mileage can be used when the product total is {{amount}} or more."
+    "mileage_min_product_total": "Mileage can be used when the product total is {{amount}} or more.",
+    "desired_delivery_date": "Preferred delivery date",
+    "desired_delivery_date_range": "Choose a date between {{min}} and {{max}}.",
+    "guest_privacy_agree": "(Required) I agree to the collection and use of my personal information",
+    "guest_privacy_view": "View details"
   },
   "checkout_fields": {
     "orderer_extra": "Additional orderer information",
@@ -705,5 +715,19 @@
     "nav_label": "Exhibition navigation",
     "load_more": "Load more",
     "load_more_failed": "Couldn't load more products. Please try again shortly."
+  },
+  "guest_purchase": {
+    "login_title": "Login required",
+    "login_message": "Please log in to continue.",
+    "go_login": "Log in",
+    "cart_login_message": "Log in to use your cart."
+  },
+  "phone_inquiry": {
+    "label": "Call for price",
+    "guide": "Please contact us by phone",
+    "call": "Call",
+    "cart_item": "Phone inquiry only",
+    "not_addable": "This product is available by phone inquiry only and cannot be added to the cart.",
+    "exchange_blocked": "This product is now phone inquiry only, so it cannot be exchanged."
   }
 }

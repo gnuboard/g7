@@ -216,6 +216,31 @@
           <span data-if="{{_local.errors?.allowed_roles}}" class="ecommerce-form-error">{{_local.errors?.allowed_roles?.[0] ?? ''}}</span>
         </div>
       </div>
+      <!-- 판매자 이메일 — 이 상품이 주문되면 이 주소로 자기 상품만 담은 주문 알림이 간다. 비우면 대표 분류의 값을 쓴다 -->
+      <div data-ref="field_seller_email" class="ecommerce:space-y-2">
+        <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.product.fields.seller_email</label>
+        <input type="email" name="seller_email" aria-label="$t:sirsoft-ecommerce.admin.product.fields.seller_email" :maxLength="255" placeholder="seller@example.com" class="{{_local.errors?.seller_email ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" disabled="{{_computed.isReadOnly}}">
+          <on type="change">
+            <!-- 주소를 고치면 저장하지 않은 변경이 있다고 표시한다 -->
+            <set-state target="local" :hasChanges="true"/>
+          </on>
+        </input>
+        <p data-if="{{categories !== undefined &amp;&amp; !_computed.primaryCategorySellerEmail}}" class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.product.fields.seller_email_hint</p>
+        <p data-ref="seller_email_category_hint" data-if="{{!!_computed.primaryCategorySellerEmail}}" class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.product.fields.seller_email_hint_with_category|email={{_computed.primaryCategorySellerEmail}}</p>
+        <span data-if="{{_local.errors?.seller_email}}" class="ecommerce-form-error-xs">{{_local.errors?.seller_email?.[0] ?? ''}}</span>
+      </div>
+      <!-- 상점 메모 — 관리자 화면(이 폼과 상품 목록)에서만 보인다. 쇼핑몰 응답에는 실리지 않는다 -->
+      <div data-ref="field_admin_memo" class="ecommerce:space-y-2">
+        <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.product.fields.admin_memo</label>
+        <textarea name="admin_memo" aria-label="$t:sirsoft-ecommerce.admin.product.fields.admin_memo" :rows="3" :maxLength="5000" placeholder="$t:sirsoft-ecommerce.admin.product.placeholders.admin_memo" class="{{_local.errors?.admin_memo ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" disabled="{{_computed.isReadOnly}}">
+          <on type="change">
+            <!-- 메모를 고치면 저장하지 않은 변경이 있다고 표시한다 -->
+            <set-state target="local" :hasChanges="true"/>
+          </on>
+        </textarea>
+        <p class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.product.fields.admin_memo_hint</p>
+        <span data-if="{{_local.errors?.admin_memo}}" class="ecommerce-form-error-xs">{{_local.errors?.admin_memo?.[0] ?? ''}}</span>
+      </div>
       <include src="_partial_related_products.g7.html"/>
     </div>
   </div>

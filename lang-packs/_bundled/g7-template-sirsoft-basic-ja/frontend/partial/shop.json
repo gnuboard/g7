@@ -175,6 +175,7 @@
     "reviews": "レビュー順",
     "price_asc": "価格が低い順",
     "price_desc": "価格が高い順",
+    "views": "閲覧数が多い順",
     "default": "おすすめ順"
   },
   "product": {
@@ -232,6 +233,9 @@
     "free_shipping_threshold": "送料無料",
     "free_shipping_over": "{{amount}}以上で送料無料",
     "brand": "ブランド",
+    "manufacturer": "メーカー",
+    "origin": "原産地",
+    "model_name": "モデル名",
     "notice_title": "商品情報提供告示",
     "expand_detail": "詳細情報を表示",
     "collapse_detail": "詳細情報を非表示",
@@ -255,6 +259,7 @@
     "filter_reset": "フィルターをリセット",
     "no_purchasable_option": "現在、購入可能なオプションがない商品です。",
     "category_path": "カテゴリパス",
+    "view_count": "閲覧 {{count}}",
     "buy_sheet_title": "オプション選択"
   },
   "cart": {
@@ -506,7 +511,11 @@
     "refund_bank_holder_placeholder": "預金者",
     "refund_bank_partial_notice": "3つのいずれかを入力すると、残りも入力する必要があります。",
     "no_payment_methods": "現在選択できる決済方法がありません。ショップにお問い合わせください。",
-    "mileage_min_product_total": "商品合計 {{amount}} 以上のご購入でマイレージをご利用いただけます。"
+    "mileage_min_product_total": "商品合計 {{amount}} 以上のご購入でマイレージをご利用いただけます。",
+    "desired_delivery_date": "お届け希望日",
+    "desired_delivery_date_range": "{{min}}〜{{max}}の間で選択できます。",
+    "guest_privacy_agree": "（必須）個人情報の収集・利用に同意します",
+    "guest_privacy_view": "内容を見る"
   },
   "checkout_fields": {
     "orderer_extra": "注文者の追加情報",
@@ -693,5 +702,19 @@
     "nav_label": "特集へのクイックリンク",
     "load_more": "もっと見る",
     "load_more_failed": "商品をさらに読み込めませんでした。しばらくしてから再度お試しください。"
+  },
+  "guest_purchase": {
+    "login_title": "ログインが必要です",
+    "login_message": "ログイン後にご利用いただけます。",
+    "go_login": "ログイン",
+    "cart_login_message": "ログイン後にカートをご利用いただけます。"
+  },
+  "phone_inquiry": {
+    "label": "電話でお問い合わせ",
+    "guide": "お電話でお問い合わせください",
+    "call": "電話をかける",
+    "cart_item": "電話お問い合わせ商品",
+    "not_addable": "電話お問い合わせ商品はカートに入れられません。",
+    "exchange_blocked": "電話お問い合わせ商品に変わったため、交換できません。"
   }
 }

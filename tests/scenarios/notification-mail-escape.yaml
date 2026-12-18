@@ -1,0 +1,21 @@
+feature: 알림 메일 본문의 변수 값 이스케이프
+
+description: |
+  메일 본문은 HTML 인데 변수 치환이 값을 그대로 끼워 넣어, 고객이 주문자 이름·주소·배송 메모·문의 내용에 적은 태그가
+  메일에서 링크·서식으로 해석됐다(피싱 링크·열람 추적 이미지·가짜 공지). 메일 본문 치환만 값을 이스케이프하고,
+  일부러 HTML 을 넣는 변수(표·링크 문단·nl2br 결과)는 HtmlString 으로 표시해 그대로 통과시킨다.
+  제목(메일 머리글)·사이트 알림·문자·알림톡·확장 채널로 넘기는 data 는 HTML 이 아니라 글자 그대로다.
+
+axes:
+  channel: [mail, database, replacements, queue]
+
+effects:
+  - mail_body_escapes_plain_values
+  - html_marked_values_pass_through
+  - mail_subject_not_escaped
+  - non_mail_channels_keep_plain_text
+  - html_marked_values_stored_as_strings
+  - html_marked_values_survive_queue
+
+test_files:
+  - tests/Unit/Notifications/NotificationMailEscapeTest.php

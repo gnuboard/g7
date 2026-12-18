@@ -35,7 +35,9 @@
           <fail>
             <!-- 추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다 -->
             <open-modal if="{{error.error_code === 'required_fields_pending'}}" target="required_info_pending_modal"/>
-            <toast if="{{error.error_code !== 'required_fields_pending'}}" type="error" message="{{error.message}}"/>
+            <!-- 비회원 장바구니·구매가 주문서를 연 뒤 꺼져 거부된 요청(403, errors.code guest_*_disabled)이면 로그인 안내 창을 연다 -->
+            <open-modal if="{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}" target="guest_purchase_login_modal"/>
+            <toast if="{{error.error_code !== 'required_fields_pending' &amp;&amp; !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}" type="error" message="{{error.message}}"/>
           </fail>
         </api-call>
       </sequence>
@@ -87,7 +89,9 @@
               <fail>
                 <!-- 추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다 -->
                 <open-modal if="{{error.error_code === 'required_fields_pending'}}" target="required_info_pending_modal"/>
-                <toast if="{{error.error_code !== 'required_fields_pending'}}" type="error" message="{{error.message}}"/>
+                <!-- 비회원 장바구니·구매가 주문서를 연 뒤 꺼져 거부된 요청(403, errors.code guest_*_disabled)이면 로그인 안내 창을 연다 -->
+                <open-modal if="{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}" target="guest_purchase_login_modal"/>
+                <toast if="{{error.error_code !== 'required_fields_pending' &amp;&amp; !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}" type="error" message="{{error.message}}"/>
               </fail>
             </api-call>
           </on>
@@ -159,7 +163,9 @@
               <fail>
                 <!-- 추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다 -->
                 <open-modal if="{{error.error_code === 'required_fields_pending'}}" target="required_info_pending_modal"/>
-                <toast if="{{error.error_code !== 'required_fields_pending'}}" type="error" message="{{error.message}}"/>
+                <!-- 비회원 장바구니·구매가 주문서를 연 뒤 꺼져 거부된 요청(403, errors.code guest_*_disabled)이면 로그인 안내 창을 연다 -->
+                <open-modal if="{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}" target="guest_purchase_login_modal"/>
+                <toast if="{{error.error_code !== 'required_fields_pending' &amp;&amp; !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}" type="error" message="{{error.message}}"/>
               </fail>
             </api-call>
           </sequence>
@@ -244,7 +250,9 @@
                   <fail>
                     <!-- 추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다 -->
                     <open-modal if="{{error.error_code === 'required_fields_pending'}}" target="required_info_pending_modal"/>
-                    <toast if="{{error.error_code !== 'required_fields_pending'}}" type="error" message="{{error.message}}"/>
+                    <!-- 비회원 장바구니·구매가 주문서를 연 뒤 꺼져 거부된 요청(403, errors.code guest_*_disabled)이면 로그인 안내 창을 연다 -->
+                    <open-modal if="{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}" target="guest_purchase_login_modal"/>
+                    <toast if="{{error.error_code !== 'required_fields_pending' &amp;&amp; !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}" type="error" message="{{error.message}}"/>
                   </fail>
                 </api-call>
               </sequence>
@@ -385,6 +393,23 @@
           <set-state target="local" shippingMemoCustom="{{$event.target.value}}"/>
         </on>
       </input>
+    </div>
+    <!-- 희망배송일 — 운영자가 켠 상점만 그린다(계산값 checkoutFields.desired_delivery_date, 옛 응답이면 없음). 고를 수 있는 날짜는 서버가 정해 주고 저장 때도 다시 본다 -->
+    <div data-if="{{_computed.checkoutFields?.desired_delivery_date?.enabled === true}}" data-ref="checkout_field_desired_delivery_date" class="mb-4">
+      <responsive on="portable" class="mb-3"/>
+      <label class="form-label" for="desired_delivery_date">
+        <span>$t:shop.checkout.desired_delivery_date</span>
+        <span data-if="{{!!_computed.checkoutFields?.desired_delivery_date?.required}}" class="text-red-600 dark:text-red-400 ml-1">*</span>
+      </label>
+      <input type="date" id="desired_delivery_date" name="desired_delivery_date" value="{{_local.desiredDeliveryDate ?? ''}}" min="{{_computed.checkoutFields?.desired_delivery_date?.min_date}}" max="{{_computed.checkoutFields?.desired_delivery_date?.max_date}}" aria-required="{{!!_computed.checkoutFields?.desired_delivery_date?.required}}" required="{{!!_computed.checkoutFields?.desired_delivery_date?.required}}" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+        <responsive on="portable" class-merge="px-3 text-sm"/>
+        <on type="change">
+          <!-- 고른 날짜만 담아 둔다 — 배송비에 영향이 없어 주문서를 다시 계산하지 않는다 -->
+          <set-state target="local" desiredDeliveryDate="{{$event.target.value}}"/>
+        </on>
+      </input>
+      <p class="mt-1 text-xs text-muted">$t:shop.checkout.desired_delivery_date_range|min={{_computed.checkoutFields?.desired_delivery_date?.min_date}}|max={{_computed.checkoutFields?.desired_delivery_date?.max_date}}</p>
+      <span data-if="{{_local.errors?.desired_delivery_date}}" data-ref="checkout_field_desired_delivery_date_error" class="form-error">{{_local.errors?.desired_delivery_date?.[0] ?? ''}}</span>
     </div>
     <!-- 저장된 배송지를 골라 놓고 «여기서» 고쳤을 때 — 그 배송지를 이 내용으로 갱신할지 묻는다.
          주문서에서 고친 주소가 주소록에 남지 않으면 다음 주문서도 옛 주소로 열려 매번 같은 손질을

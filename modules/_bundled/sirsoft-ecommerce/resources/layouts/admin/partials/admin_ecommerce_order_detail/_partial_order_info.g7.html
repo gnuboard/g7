@@ -483,6 +483,12 @@
             <textarea class="ecommerce-input ecommerce:w-full ecommerce-textarea-sm ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed {{_local.errors?.delivery_memo ? 'ecommerce:border ecommerce:border-red-500 ecommerce:dark:border-red-500' : ''}}" value="{{_local.form.delivery_memo}}" name="delivery_memo" aria-label="$t:sirsoft-ecommerce.admin.order.detail.order_info.receiver_info.delivery_message" disabled="{{order?.data?.abilities?.can_update !== true}}"/>
             <span data-if="{{_local.errors?.delivery_memo}}" class="ecommerce-form-error-xs ecommerce:mt-1 ecommerce:block">{{_local.errors?.delivery_memo?.[0] ?? ''}}</span>
           </div>
+          <!-- 희망배송일 — 구매자가 고른 날짜. 전화로 다시 맞춘 날짜를 적을 수 있게 주문서의 선택 범위와 관계없이 고친다. 비우면 지워진다 -->
+          <div data-ref="desired_delivery_date_field">
+            <span class="ecommerce-text-label-subtle ecommerce:block ecommerce:mb-1">$t:sirsoft-ecommerce.admin.order.column.desired_delivery_date</span>
+            <input type="date" name="desired_delivery_date" aria-label="$t:sirsoft-ecommerce.admin.order.column.desired_delivery_date" value="{{_local.form.desired_delivery_date ?? ''}}" class="ecommerce-input ecommerce:w-44 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed {{_local.errors?.desired_delivery_date ? 'ecommerce:border ecommerce:border-red-500 ecommerce:dark:border-red-500' : ''}}" disabled="{{order?.data?.abilities?.can_update !== true}}"/>
+            <span data-if="{{_local.errors?.desired_delivery_date}}" class="ecommerce-form-error-xs ecommerce:mt-1 ecommerce:block">{{_local.errors?.desired_delivery_date?.[0] ?? ''}}</span>
+          </div>
         </div>
       </div>
       <!-- 주문서 추가 항목 — 운영자가 주문서에 더한 항목과 다른 확장이 기여한 항목 가운데 값이 있는 것만 서버가 준다(`order.data.extra_fields`). 없으면 구획을 그리지 않는다. 배송 전 주문이면 수정 권한이 있는 관리자가 [수정]으로 펼쳐 고친다(`extra_fields_form`). 고칠 값은 주문 저장과 섞이지 않게 `_local.extraForm` 에 따로 둔다. -->
@@ -583,7 +589,7 @@
                     <set-state target="local" :isSaving="false" errors="{{error.errors}}"/>
                     <toast type="error" message="{{error.message ?? '$t:sirsoft-ecommerce.admin.order.detail.order_info.save_error'}}"/>
                   </fail>
-                  <body recipient_name="{{_local.form.recipient_name}}" recipient_phone="{{_local.form.recipient_phone}}" recipient_tel="{{_local.form.recipient_tel}}" recipient_country_code="{{_local.form.recipient_country_code ?? 'KR'}}" recipient_zipcode="{{_local.form.recipient_zipcode}}" recipient_address="{{_local.form.recipient_address}}" recipient_detail_address="{{_local.form.recipient_detail_address}}" address_line_1="{{_local.form.address_line_1}}" address_line_2="{{_local.form.address_line_2}}" intl_city="{{_local.form.intl_city}}" intl_state="{{_local.form.intl_state}}" intl_postal_code="{{_local.form.intl_postal_code}}" delivery_memo="{{_local.form.delivery_memo}}" admin_memo="{{_local.form.admin_memo}}"/>
+                  <body recipient_name="{{_local.form.recipient_name}}" recipient_phone="{{_local.form.recipient_phone}}" recipient_tel="{{_local.form.recipient_tel}}" recipient_country_code="{{_local.form.recipient_country_code ?? 'KR'}}" recipient_zipcode="{{_local.form.recipient_zipcode}}" recipient_address="{{_local.form.recipient_address}}" recipient_detail_address="{{_local.form.recipient_detail_address}}" address_line_1="{{_local.form.address_line_1}}" address_line_2="{{_local.form.address_line_2}}" intl_city="{{_local.form.intl_city}}" intl_state="{{_local.form.intl_state}}" intl_postal_code="{{_local.form.intl_postal_code}}" delivery_memo="{{_local.form.delivery_memo}}" desired_delivery_date="{{_local.form.desired_delivery_date || null}}" admin_memo="{{_local.form.admin_memo}}"/>
                 </api-call>
               </sequence>
             </on>

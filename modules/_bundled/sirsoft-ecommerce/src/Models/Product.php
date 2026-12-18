@@ -47,8 +47,16 @@ class Product extends Model implements FulltextSearchable
         'brand_id' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.brand_id', 'type' => 'number'],
         'shipping_policy_id' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.shipping_policy_id', 'type' => 'number'],
         'common_info_id' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.common_info_id', 'type' => 'number'],
+        'use_default_common_info' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.use_default_common_info', 'type' => 'boolean'],
         'min_purchase_qty' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.min_purchase_qty', 'type' => 'number'],
         'max_purchase_qty' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.max_purchase_qty', 'type' => 'number'],
+        'is_phone_inquiry' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.is_phone_inquiry', 'type' => 'boolean'],
+        'seller_email' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.seller_email', 'type' => 'text'],
+        'admin_memo' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.product_admin_memo', 'type' => 'text'],
+        'short_description' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.short_description', 'type' => 'text'],
+        'manufacturer' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.manufacturer', 'type' => 'text'],
+        'origin' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.origin', 'type' => 'text'],
+        'model_name' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.model_name', 'type' => 'text'],
     ];
 
     /**
@@ -85,6 +93,7 @@ class Product extends Model implements FulltextSearchable
 
     protected $fillable = [
         'name',
+        'short_description',
         'product_code',
         'sales_product_code',
         'sku',
@@ -96,10 +105,14 @@ class Product extends Model implements FulltextSearchable
         'safe_stock_quantity',
         'sales_status',
         'display_status',
+        'is_phone_inquiry',
         'tax_status',
         'tax_rate',
         'shipping_policy_id',
         'common_info_id',
+        'use_default_common_info',
+        'seller_email',
+        'admin_memo',
         'description',
         'description_mode',
         'content_thumbnail_url',
@@ -116,17 +129,23 @@ class Product extends Model implements FulltextSearchable
         'allowed_roles',
         'barcode',
         'hs_code',
+        'manufacturer',
+        'origin',
+        'model_name',
         'created_by',
         'updated_by',
     ];
 
     protected $casts = [
         'name' => AsUnicodeJson::class,
+        'short_description' => AsUnicodeJson::class,
+        'is_phone_inquiry' => 'boolean',
         'description' => AsUnicodeJson::class,
         'meta_title' => AsUnicodeJson::class,
         'meta_description' => AsUnicodeJson::class,
         'meta_keywords' => 'array',
         'seo_sync_title' => 'boolean',
+        'use_default_common_info' => 'boolean',
         'seo_sync_description' => 'boolean',
         'option_groups' => 'array',
         'allowed_roles' => 'array',
@@ -394,6 +413,23 @@ class Product extends Model implements FulltextSearchable
     public function commonInfo(): BelongsTo
     {
         return $this->belongsTo(ProductCommonInfo::class, 'common_info_id');
+    }
+
+    /**
+     * 고객에게 보일 공통정보를 반환합니다.
+     *
+     * 「기본값 따라가기」를 켠 상품은 저장된 번호가 아니라 지금의 기본 공통정보를 보인다 — 기본값을 바꾸면 상품도 따라간다.
+     * 기본 공통정보가 없으면 없다(null).
+     *
+     * @return ProductCommonInfo|null 보일 공통정보
+     */
+    public function effectiveCommonInfo(): ?ProductCommonInfo
+    {
+        if (! $this->use_default_common_info) {
+            return $this->commonInfo;
+        }
+
+        return ProductCommonInfo::query()->default()->orderBy('id')->first();
     }
 
     /**
@@ -680,14 +716,33 @@ class Product extends Model implements FulltextSearchable
      * 상품이 현재 구매 가능한 상태인지 반환합니다.
      *
      * 담기/합계/체크아웃의 판매상태 판정을 한 곳으로 통일하는 단일 기준(SSoT).
-     * 판매중(on_sale) + 전시중(visible) 두 조건을 모두 만족해야 구매 가능합니다.
+     * 판매중(on_sale) + 전시중(visible) + 전화 문의 상품이 아님 — 세 조건을 모두 만족해야 구매 가능합니다.
      *
-     * @return bool 판매중(on_sale) + 전시중(visible) 이면 true
+     * @return bool 판매중(on_sale) + 전시중(visible) 이고 전화 문의 상품이 아니면 true
      */
     public function isPurchasable(): bool
     {
         return $this->sales_status === ProductSalesStatus::ON_SALE
-            && $this->display_status === ProductDisplayStatus::VISIBLE;
+            && $this->display_status === ProductDisplayStatus::VISIBLE
+            && ! $this->is_phone_inquiry;
+    }
+
+    /**
+     * 살 수 없는 이유를 구매 불가 안내(`unavailable_items[].reason`)의 값으로 돌려줍니다.
+     *
+     * 판매·전시 상태가 먼저다 — 판매중지된 전화 문의 상품에 「전화로 문의하라」고 안내하지 않는다.
+     *
+     * @return string|null `status`(판매·전시 상태), `phone_inquiry`(전화 문의 상품), 살 수 있으면 null
+     */
+    public function purchaseBlockReason(): ?string
+    {
+        if ($this->isPurchasable()) {
+            return null;
+        }
+
+        return $this->sales_status === ProductSalesStatus::ON_SALE && $this->display_status === ProductDisplayStatus::VISIBLE
+            ? 'phone_inquiry'
+            : 'status';
     }
 
     /**

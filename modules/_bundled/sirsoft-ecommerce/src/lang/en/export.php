@@ -40,6 +40,7 @@ return [
             'order_status_code' => 'Order status code',
             'member_type' => 'Member type',
             'member_uuid' => 'Member UUID',
+            'desired_delivery_date' => 'Preferred Delivery Date',
         ],
         'order_address' => [
             'orderer_name' => 'Orderer name',
@@ -189,6 +190,10 @@ return [
             'category_paths' => 'Categories',
             'brand_name' => 'Brand',
             'shipping_policy_name' => 'Shipping policy',
+            'short_description' => 'Short Description',
+            'is_phone_inquiry' => 'Phone Inquiry Product',
+            'seller_email' => 'Seller Email',
+            'admin_memo' => 'Store Memo',
         ],
         'product_option' => [
             'id' => 'Option ID',
@@ -239,6 +244,7 @@ return [
             'country' => 'Country',
             'device' => 'Device',
             'claim' => 'Claims',
+            'desired_delivery_date' => 'Preferred Delivery Date',
         ],
         'products' => [
             'thumbnail' => 'Image',

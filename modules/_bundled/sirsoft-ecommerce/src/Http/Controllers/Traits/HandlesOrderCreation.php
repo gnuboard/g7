@@ -101,7 +101,10 @@ trait HandlesOrderCreation
                 guestLookupPassword: $request->getGuestLookupPassword(),
                 cashReceiptInfo: $request->getCashReceiptInfo(),
                 refundBankInfo: $request->getRefundBankInfo(),
-                extraFields: $request->getExtraFields()
+                extraFields: $request->getExtraFields(),
+                desiredDeliveryDate: $request->getDesiredDeliveryDate(),
+                guestPrivacyConsent: $request->getGuestPrivacyConsent(),
+                selectedPaymentMethod: $request->getSelectedPaymentMethodId()
             );
 
             $order->load(['options', 'payment', 'shippingAddress']);

@@ -143,6 +143,10 @@
                             {
                                 "value": "price_desc",
                                 "label": "$t:shop.sort.price_desc"
+                            },
+                            {
+                                "value": "views",
+                                "label": "$t:shop.sort.views"
                             }
                         ]
                     }

@@ -24,6 +24,8 @@
                 <icon data-each="star in {{[1,2,3,4,5]}}" name="star" size="sm" class="{{star <= review.rating ? 'text-yellow-400' : 'text-gray-300 dark:text-gray-600'}}"/>
               </span>
               <span class="text-xs text-muted">{{review.created_at ?? ''}}</span>
+              <!-- 아직 상품 화면에 보이지 않는 후기의 상태 -->
+              <span data-if="{{review.status === 'pending' || review.status === 'rejected'}}" data-testid="my-review-status" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium {{review.status === 'pending' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300' : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'}}">{{review.status_label}}</span>
             </div>
           </div>
           <!-- [삭제] — 지울 리뷰를 창 상태에 담고 삭제 확인 창을 연다(삭제할 수 있는 리뷰만 보인다) -->
@@ -44,6 +46,8 @@
           </button>
         </div>
         <p class="mt-3 text-sm text-gray-700 dark:text-gray-300 whitespace-pre-line break-words">{{review.content_plain ?? ''}}</p>
+        <!-- 반려 사유 — 판매자가 적은 경우만. 지우고 다시 쓸 수 있다 -->
+        <p data-if="{{review.status === 'rejected'}}" data-testid="my-review-reject-reason" class="mt-2 text-sm text-red-700 dark:text-red-400 whitespace-pre-line wrap-anywhere">{{review.reject_reason ? $t('mypage.reviews.reject_reason', { reason: review.reject_reason }) : $t('mypage.reviews.rejected_guide')}}</p>
         <!-- 사진 -->
         <div data-ref="review_images_{{reviewIdx}}" data-if="{{(review.images ?? []).length > 0}}" class="flex flex-wrap gap-2 mt-3">
           <img data-each="image in {{review.images ?? []}}" src="{{image.preview_url ?? image.url ?? image.download_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{image.alt_text ?? ''}}" class="w-16 h-16 object-cover rounded-md border border-gray-200 dark:border-gray-700"/>

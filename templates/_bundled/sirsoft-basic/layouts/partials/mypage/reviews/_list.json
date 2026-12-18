@@ -148,6 +148,17 @@
                                                         "className": "text-xs text-muted"
                                                     },
                                                     "text": "{{review.created_at ?? ''}}"
+                                                },
+                                                {
+                                                    "comment": "아직 상품 화면에 보이지 않는 후기의 상태",
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{review.status === 'pending' || review.status === 'rejected'}}",
+                                                    "props": {
+                                                        "data-testid": "my-review-status",
+                                                        "className": "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium {{review.status === 'pending' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300' : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'}}"
+                                                    },
+                                                    "text": "{{review.status_label}}"
                                                 }
                                             ]
                                         }
@@ -219,6 +230,17 @@
                                 "className": "mt-3 text-sm text-gray-700 dark:text-gray-300 whitespace-pre-line break-words"
                             },
                             "text": "{{review.content_plain ?? ''}}"
+                        },
+                        {
+                            "comment": "반려 사유 — 판매자가 적은 경우만. 지우고 다시 쓸 수 있다",
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{review.status === 'rejected'}}",
+                            "props": {
+                                "data-testid": "my-review-reject-reason",
+                                "className": "mt-2 text-sm text-red-700 dark:text-red-400 whitespace-pre-line wrap-anywhere"
+                            },
+                            "text": "{{review.reject_reason ? $t('mypage.reviews.reject_reason', { reason: review.reject_reason }) : $t('mypage.reviews.rejected_guide')}}"
                         },
                         {
                             "comment": "사진",

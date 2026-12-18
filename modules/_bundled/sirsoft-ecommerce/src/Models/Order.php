@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Modules\Sirsoft\Ecommerce\Database\Factories\OrderFactory;
 use Modules\Sirsoft\Ecommerce\Enums\DeviceTypeEnum;
@@ -31,6 +32,7 @@ class Order extends Model
         'total_shipping_amount' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.total_shipping_amount', 'type' => 'currency'],
         'total_cancelled_amount' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.total_cancelled_amount', 'type' => 'currency'],
         'total_refunded_amount' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.total_refunded_amount', 'type' => 'currency'],
+        'desired_delivery_date' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.desired_delivery_date', 'type' => 'text'],
         'admin_memo' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.admin_memo', 'type' => 'text'],
         'paid_at' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.paid_at', 'type' => 'datetime'],
         'confirmed_at' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.confirmed_at', 'type' => 'datetime'],
@@ -108,6 +110,7 @@ class Order extends Model
         'total_weight',
         'total_volume',
         'ordered_at',
+        'desired_delivery_date',
         'paid_at',
         'payment_due_at',
         'confirmed_at',
@@ -689,5 +692,20 @@ class Order extends Model
             ->reject(fn (OrderOption $option) => in_array($option->option_status, [OrderStatusEnum::CANCELLED, OrderStatusEnum::EXCHANGED], true))
             ->reject(fn (OrderOption $option) => $option->isExchanged() && ! in_array((int) $option->source_option_id, $exchangedSourceIds, true))
             ->values();
+    }
+
+    /**
+     * 희망배송일을 요일과 함께 보기용 글자로 반환합니다 (예: 2026-12-20 (일)).
+     *
+     * 희망배송일 컬럼은 캐스트하지 않는다 — 시각이 없는 달력 날짜라 시간대 변환 대상이 아니고, DB 가 주는 `Y-m-d` 글자
+     * 그대로여야 활동 로그의 변경 비교가 저장할 때마다 「바뀜」으로 나오지 않는다.
+     *
+     * @return string|null 보기용 글자 (희망배송일이 없으면 null)
+     */
+    public function desiredDeliveryDateLabel(): ?string
+    {
+        return $this->desired_delivery_date
+            ? Carbon::parse($this->desired_delivery_date)->locale(app()->getLocale())->isoFormat('YYYY-MM-DD (dd)')
+            : null;
     }
 }

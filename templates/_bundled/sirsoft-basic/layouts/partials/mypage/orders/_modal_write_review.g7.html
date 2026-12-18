@@ -118,6 +118,11 @@
           </default>
         </extension-point>
       </div>
+      <!-- 승인 안내 — 상점이 「관리자 승인 뒤 노출」을 켰으면(공개 리뷰 설정 require_approval) 쓴 후기가 바로 보이지 않는다고 미리 알린다 -->
+      <div data-if="{{reviewSettings?.data?.review_settings?.require_approval === true}}" data-testid="review-approval-notice" class="flex items-center gap-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3">
+        <icon name="circle-info" class="text-blue-600 dark:text-blue-400 flex-shrink-0" size="sm"/>
+        <span class="text-sm text-blue-700 dark:text-blue-300">$t:mypage.order_detail.review_modal.approval_notice</span>
+      </div>
       <!-- 에러 메시지 -->
       <div data-if="{{!!_local.reviewError}}" class="flex items-center gap-2 bg-red-50 dark:bg-red-900/20 rounded-lg p-3">
         <icon name="circle-exclamation" class="text-red-600 dark:text-red-400 flex-shrink-0" size="sm"/>

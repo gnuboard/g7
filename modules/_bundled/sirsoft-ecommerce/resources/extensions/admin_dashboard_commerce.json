@@ -169,6 +169,57 @@
                                     },
                                     "children": [
                                         {
+                                            "comment": "기본 배송정책 경고 — 사용 중인 기본 정책이 하나도 없으면 정책을 고르지 않은 상품의 배송비가 0원이 된다. 만들 권한이 없으면 링크 없이 알리기만 한다",
+                                            "id": "no_default_shipping_policy_warning",
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "if": "{{commerce_overview?.data?.warnings?.no_default_shipping_policy === true}}",
+                                            "responsive": {
+                                                "tablet": {
+                                                    "classMerge": "ecommerce:col-span-2"
+                                                },
+                                                "desktop": {
+                                                    "classMerge": "ecommerce:col-span-4"
+                                                }
+                                            },
+                                            "props": {
+                                                "role": "status",
+                                                "className": "ecommerce-alert-warning"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Icon",
+                                                    "props": {
+                                                        "name": "circle-exclamation",
+                                                        "className": "ecommerce:text-base ecommerce:shrink-0"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "text": "$t:sirsoft-ecommerce.admin.shipping_policy.no_default_warning"
+                                                },
+                                                {
+                                                    "id": "no_default_shipping_policy_link",
+                                                    "type": "basic",
+                                                    "name": "A",
+                                                    "if": "{{(current_user?.data?.permissions ?? []).some(p => (p?.identifier ?? p) === 'sirsoft-ecommerce.shipping-policies.create')}}",
+                                                    "actions": [
+                                                        {
+                                                            "type": "click",
+                                                            "handler": "navigate"
+                                                        }
+                                                    ],
+                                                    "props": {
+                                                        "href": "/admin/ecommerce/shipping-policies/create",
+                                                        "className": "ecommerce:underline ecommerce:font-medium ecommerce:shrink-0"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.shipping_policy.no_default_create"
+                                                }
+                                            ]
+                                        },
+                                        {
                                             "id": "commerce_today_summary",
                                             "type": "basic",
                                             "name": "Div",
@@ -613,14 +664,42 @@
                                                             "text": "$t:sirsoft-ecommerce.admin.dashboard.community.latest_reviews"
                                                         },
                                                         {
-                                                            "id": "latest_reviews_view_all",
+                                                            "id": "latest_reviews_links",
                                                             "type": "basic",
-                                                            "name": "A",
+                                                            "name": "Div",
                                                             "props": {
-                                                                "href": "/admin/ecommerce/reviews",
-                                                                "className": "ecommerce:text-sm ecommerce:text-slate-600 ecommerce:hover:text-slate-700 ecommerce:dark:text-slate-400 ecommerce:dark:hover:text-slate-300"
+                                                                "className": "ecommerce:flex ecommerce:items-center ecommerce:gap-3"
                                                             },
-                                                            "text": "$t:sirsoft-ecommerce.admin.dashboard.community.go_to_reviews"
+                                                            "children": [
+                                                                {
+                                                                    "comment": "승인을 기다리는 후기 — 0건이면 그리지 않는다. 후기 목록의 승인 대기 필터로 간다",
+                                                                    "id": "pending_reviews_link",
+                                                                    "type": "basic",
+                                                                    "name": "A",
+                                                                    "if": "{{(commerce_overview?.data?.pending_reviews ?? 0) > 0}}",
+                                                                    "actions": [
+                                                                        {
+                                                                            "type": "click",
+                                                                            "handler": "navigate"
+                                                                        }
+                                                                    ],
+                                                                    "props": {
+                                                                        "href": "/admin/ecommerce/reviews?status=pending",
+                                                                        "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-amber-700 ecommerce:hover:text-amber-800 ecommerce:dark:text-amber-300 ecommerce:dark:hover:text-amber-200 ecommerce:whitespace-nowrap"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.dashboard.community.pending_reviews|count={{commerce_overview?.data?.pending_reviews ?? 0}}"
+                                                                },
+                                                                {
+                                                                    "id": "latest_reviews_view_all",
+                                                                    "type": "basic",
+                                                                    "name": "A",
+                                                                    "props": {
+                                                                        "href": "/admin/ecommerce/reviews",
+                                                                        "className": "ecommerce:text-sm ecommerce:text-slate-600 ecommerce:hover:text-slate-700 ecommerce:dark:text-slate-400 ecommerce:dark:hover:text-slate-300"
+                                                                    },
+                                                                    "text": "$t:sirsoft-ecommerce.admin.dashboard.community.go_to_reviews"
+                                                                }
+                                                            ]
                                                         }
                                                     ]
                                                 },

@@ -67,6 +67,8 @@ function expectedLegacy(ctx: any): Record<string, any> {
     orderer: _computed?.ordererDefaults,
     shipping: _local?.shipping,
     payment_method: _computed?.selectedCorePaymentMethod,
+    // 1.5.1: 고른 수단 그대로의 id — 같은 코어 수단을 쓰는 간편결제를 서버가 가른다(적립 제외)
+    payment_method_id: _computed?.selectedPaymentMethod,
     shipping_memo:
       _local?.shippingMemo === 'custom' ? _local?.shippingMemoCustom : _local?.shippingMemo,
     depositor_name: _local?.depositorName ?? _computed?.ordererDefaults?.name ?? '',

@@ -175,7 +175,8 @@
     "sales": "판매순",
     "reviews": "리뷰순",
     "price_asc": "가격 낮은순",
-    "price_desc": "가격 높은순"
+    "price_desc": "가격 높은순",
+    "views": "조회 많은순"
   },
   "product": {
     "new": "NEW",
@@ -233,6 +234,9 @@
     "free_shipping_threshold": "무료배송",
     "free_shipping_over": "{{amount}} 이상 무료배송",
     "brand": "브랜드",
+    "manufacturer": "제조사",
+    "origin": "원산지",
+    "model_name": "모델명",
     "notice_title": "상품정보제공고시",
     "expand_detail": "상세정보 펼쳐보기",
     "collapse_detail": "상세정보 접기",
@@ -255,6 +259,7 @@
     "filter_rating_1": "⭐ 1점",
     "filter_reset": "필터 초기화",
     "category_path": "분류 경로",
+    "view_count": "조회 {{count}}",
     "buy_sheet_title": "옵션 선택"
   },
   "cart": {
@@ -506,7 +511,11 @@
     "refund_bank_account_placeholder": "계좌번호 (- 없이 입력)",
     "refund_bank_holder_placeholder": "예금주",
     "refund_bank_partial_notice": "셋 중 하나라도 입력하면 나머지도 입력해야 합니다.",
-    "mileage_min_product_total": "상품 합계 {{amount}} 이상 구매 시 마일리지를 사용할 수 있습니다."
+    "mileage_min_product_total": "상품 합계 {{amount}} 이상 구매 시 마일리지를 사용할 수 있습니다.",
+    "desired_delivery_date": "희망배송일",
+    "desired_delivery_date_range": "{{min}} ~ {{max}} 사이에서 고를 수 있습니다.",
+    "guest_privacy_agree": "(필수) 개인정보 수집·이용에 동의합니다",
+    "guest_privacy_view": "내용 보기"
   },
   "checkout_fields": {
     "orderer_extra": "주문자 추가 정보",
@@ -693,5 +702,19 @@
     "nav_label": "기획전 바로가기",
     "load_more": "더보기",
     "load_more_failed": "상품을 더 불러오지 못했습니다. 잠시 후 다시 시도해 주세요."
+  },
+  "guest_purchase": {
+    "login_title": "로그인 필요",
+    "login_message": "로그인 후 이용할 수 있습니다.",
+    "go_login": "로그인",
+    "cart_login_message": "로그인 후 장바구니를 이용할 수 있습니다."
+  },
+  "phone_inquiry": {
+    "label": "전화 문의",
+    "guide": "전화로 문의해 주세요",
+    "call": "전화 걸기",
+    "cart_item": "전화 문의 상품",
+    "not_addable": "전화 문의 상품은 장바구니에 담을 수 없습니다.",
+    "exchange_blocked": "전화 문의 상품으로 바뀌어 교환할 수 없습니다."
   }
 }

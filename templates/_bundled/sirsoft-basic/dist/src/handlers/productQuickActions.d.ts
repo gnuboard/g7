@@ -25,6 +25,8 @@ export interface QuickActionProduct {
     has_additional_options?: boolean;
     min_purchase_qty?: number;
     is_wishlisted?: boolean;
+    /** 전화 문의 상품 — 온라인으로 담을 수 없다 (옛 응답에는 없다) */
+    is_phone_inquiry?: boolean;
     [key: string]: unknown;
 }
 interface QuickActionDefinition {

@@ -43,7 +43,7 @@ describe('상품 목록 정렬 기본순', () => {
     const sortBar = load('partials/shop/list/_sort_bar.json');
     const select = collect(sortBar, (n) => n.name === 'Select' && n.props?.name === 'sort')[0];
     const options = select.props.options as Array<{ value: string; label: string }>;
-    expect(options.map((o) => o.value)).toEqual(['default', 'latest', 'sales', 'reviews', 'price_asc', 'price_desc']);
+    expect(options.map((o) => o.value)).toEqual(['default', 'latest', 'sales', 'reviews', 'price_asc', 'price_desc', 'views']);
     expect(options[0].label).toBe('$t:shop.sort.default');
     expect(evaluate(select.props.value, { query: {} })).toBe('default');
     expect(evaluate(select.props.value, { query: { sort: 'sales' } })).toBe('sales');

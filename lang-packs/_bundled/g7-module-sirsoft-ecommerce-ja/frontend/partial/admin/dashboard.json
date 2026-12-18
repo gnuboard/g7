@@ -29,6 +29,7 @@
     "go_to_inquiries": "すべて表示",
     "no_inquiries": "未回答のお問い合わせがありません",
     "updated_at": "最終更新: {{time}}",
-    "anonymous": "匿名"
+    "anonymous": "匿名",
+    "pending_reviews": "承認待ち {{count}}件"
   }
 }

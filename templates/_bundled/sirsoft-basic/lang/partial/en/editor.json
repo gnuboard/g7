@@ -1108,6 +1108,8 @@
     "search_tab_pages": "Pages tab",
     "cart_ordering": "Ordering",
     "checkout_summary_details": "Summary details expanded",
+    "checkout_guest_optional_fields": "Preferred delivery date and guest consent",
+    "phone_inquiry": "Phone inquiry product",
     "cart_summary_details": "Tax details expanded",
     "checkout_normal": "Normal checkout",
     "checkout_payment_error": "Payment error",

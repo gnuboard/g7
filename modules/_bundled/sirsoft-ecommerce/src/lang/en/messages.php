@@ -77,6 +77,8 @@ return [
         'update_error' => 'An error occurred while updating settings.',
         'cache_clear_success' => 'Settings cache has been cleared.',
         'cache_clear_error' => 'An error occurred while clearing the settings cache.',
+        'inquiry_board_ready' => 'The inquiry board has been connected.',
+        'inquiry_board_failed' => 'The board could not be created. Please create it in Board Management and then select it.',
     ],
     'payment' => [
         'provider_not_found' => 'Payment method not found.',
@@ -1490,7 +1492,8 @@ return [
     ],
     // Relation names for the "related user" recipient rule — shown on the notification settings screen instead of keys.
     'notification_relations' => [
-        'author' => 'Inquiry author',
+        'author' => 'Author (inquiry/review)',
+        'seller' => 'Seller',
     ],
     // Notification template editor "Available variables" descriptions — common: default per variable key, by_type: variables whose meaning differs for that notification. Missing keys fall back to the declared string.
     'notification_variables' => [
@@ -1554,6 +1557,7 @@ return [
             'unreturned_item_lines' => 'Items not yet collected (one per line)',
             'subject' => 'Subject entered by the administrator',
             'message' => 'Body entered by the administrator (line breaks preserved)',
+            'desired_delivery_date' => 'Preferred delivery date (empty if not chosen)',
         ],
         'by_type' => [
             'coupon_expiring_soon' => [
@@ -1637,6 +1641,25 @@ return [
                 'exports_url' => 'Export management URL',
                 'exports_path' => 'Export management path (without the site address)',
                 'error_message' => 'Failure reason',
+            ],
+            'new_order_seller' => [
+                'ordered_at' => 'Ordered at',
+                'items_summary' => 'This seller\'s ordered items (one per line)',
+                'items_total_amount' => 'Total amount of this seller\'s items',
+                'orderer_name' => 'Customer name',
+                'orderer_phone' => 'Customer phone',
+                'recipient_name' => 'Recipient name',
+                'recipient_phone' => 'Recipient phone',
+                'shipping_memo' => 'Shipping memo',
+            ],
+            'review_approved' => [
+                'reviews_url' => 'My reviews URL',
+                'reviews_path' => 'My reviews path (without the site URL)',
+            ],
+            'review_rejected' => [
+                'reviews_url' => 'My reviews URL',
+                'reviews_path' => 'My reviews path (without the site URL)',
+                'reject_reason' => 'Rejection reason (empty if not entered)',
             ],
         ],
     ],
@@ -1786,7 +1809,7 @@ return [
                 'categories' => 'Categories',
                 'labels' => 'Product labels',
                 'common_infos' => 'Product common information',
-                'notice_templates' => 'Product information notice templates',
+                'notice_templates' => 'Test product information notice templates (only rows whose category starts with test-)',
                 'extra_fee_templates' => 'Extra shipping fee templates',
                 'shipping_policies' => 'Shipping policies (including per-country settings and claim return addresses)',
                 'user_profiles' => 'Member shopping profiles (preferred currency and shipping country)',
@@ -1907,6 +1930,7 @@ return [
             'done' => 'Created :count product information notice templates successfully.',
             'purged' => 'Deleted :count existing templates.',
             'created' => 'Template created: :name (:name_en)',
+            'defaults_done' => 'Added :count default product notice templates.',
         ],
         'claim' => [
             'start' => 'Starting claim sample creation.',
@@ -2082,5 +2106,8 @@ return [
     // Recent search scope name (module.json search_scopes.products.label — admin Settings > Privacy "Recent searches" card)
     'search_history' => [
         'scope_products' => 'Product search',
+    ],
+    'guest_purchase' => [
+        'login_required' => 'Please sign in to continue.',
     ],
 ];

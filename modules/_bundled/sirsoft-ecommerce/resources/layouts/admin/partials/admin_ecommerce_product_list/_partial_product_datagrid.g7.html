@@ -37,7 +37,13 @@
                   <action handler="sirsoft-ecommerce.updateProductField" :debounce="300" productId="{{row.id}}" field="name" value="{{$event.target.value}}"/>
                 </on>
               </multilingual-input>
-              <div class="ecommerce-text-tertiary">{{row.product_code}}</div>
+              <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-1.5">
+                <span class="ecommerce-text-tertiary">{{row.product_code}}</span>
+                <!-- 상점 메모가 있다는 표시 — 앞부분만 풍선말·낭독기 이름으로 주고 전문은 상품 수정 화면에서 본다 -->
+                <span data-if="{{!!row.admin_memo}}" data-ref="admin_memo_mark_{{row.id}}" role="img" title="{{$t('sirsoft-ecommerce.admin.product.table.memo_mark', { memo: String(row.admin_memo ?? '').slice(0, 100) })}}" aria-label="{{$t('sirsoft-ecommerce.admin.product.table.memo_mark', { memo: String(row.admin_memo ?? '').slice(0, 100) })}}" class="ecommerce:inline-flex">
+                  <icon name="file-lines" class="ecommerce:text-xs ecommerce:text-amber-600 ecommerce:dark:text-amber-400"/>
+                </span>
+              </div>
             </div>
           </div>
         </cell>
@@ -70,6 +76,8 @@
               </on>
             </input>
             <span data-if="{{(_local.productFieldErrors || []).some(e => e.productId === String(row.id) &amp;&amp; e.field === 'selling_price')}}" class="ecommerce:text-xs ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:mt-1">$t:sirsoft-ecommerce.admin.product.validation.selling_price_exceeds_list_price</span>
+            <!-- 전화 문의 상품 — 이 가격은 관리자에게만 보이고 쇼핑몰에는 「전화 문의」로 나온다 -->
+            <span data-if="{{row.is_phone_inquiry === true}}" data-ref="phone_inquiry_badge_{{row.id}}" class="ecommerce:self-start ecommerce:mt-1 ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:rounded ecommerce:text-xs ecommerce:whitespace-nowrap ecommerce:bg-amber-100 ecommerce:text-amber-800 ecommerce:dark:bg-amber-900/30 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.product.table.phone_inquiry</span>
             <!-- 다통화 환산값 (읽기전용 — base 판매가 기준 환율 자동 계산, 장바구니 패턴) -->
             <div data-if="{{(_computed.currencyDisplayColumns ?? []).length > 0}}" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-0.5 ecommerce:mt-1">
               <span data-each="currencyCol in {{_computed.currencyDisplayColumns}}" class="ecommerce:text-xs ecommerce-text-muted ecommerce:whitespace-nowrap">{{row.multi_currency_selling_price?.[currencyCol.currencyCode]?.formatted ?? ''}}</span>
@@ -153,6 +161,12 @@
             {{row.shipping_policy_name}}
           </a>
           <span data-if="{{!row.shipping_policy_id}}" class="ecommerce:text-sm ecommerce-text-muted">-</span>
+        </cell>
+      </column>
+      <column field="view_count" header="$t:sirsoft-ecommerce.admin.product.table.column.view_count" width="90px" :sortable="true">
+        <cell>
+          <!-- 조회수 — 상품 상세를 본 횟수(같은 회원·IP 24시간 1회, 검색봇 제외). 열 머리를 누르면 조회순으로 줄 세운다 -->
+          <span data-testid="product-view-count" class="ecommerce-text-label">{{(row.view_count ?? 0).toLocaleString()}}</span>
         </cell>
       </column>
       <column field="created_at" header="$t:sirsoft-ecommerce.admin.product.table.column.created_at" width="100px" :sortable="true" :required="true">

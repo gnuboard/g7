@@ -52,6 +52,8 @@ interface ProductCardProps {
         has_additional_options?: boolean;
         /** 최소 구매 수량 */
         min_purchase_qty?: number;
+        /** 전화 문의 상품 — 가격 대신 「전화 문의」를 보이고 담기 단추를 그리지 않는다 */
+        is_phone_inquiry?: boolean;
     };
     /**
      * 카드 위 장바구니·찜 단추 표시 여부 (기본 true).

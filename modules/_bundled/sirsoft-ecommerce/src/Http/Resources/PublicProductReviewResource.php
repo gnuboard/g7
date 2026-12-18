@@ -6,6 +6,8 @@ use App\DisplayName\DisplayNameResolver;
 use App\Enums\UserStatus;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Modules\Sirsoft\Ecommerce\Http\Resources\Concerns\MasksPhoneInquiryPrice;
+use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Support\AuthorNameMasker;
 use Modules\Sirsoft\Ecommerce\Support\MemberDisplayName;
 
@@ -21,9 +23,13 @@ use Modules\Sirsoft\Ecommerce\Support\MemberDisplayName;
  *
  * 표시 이름 「최대 글자 수」(코어 7.2.2)는 가린 다음에 자른다. 먼저 자르면 잘린 이름 안에서 실명을 찾지 못해
  * 가림이 풀린다. 그래서 여기서는 자르기 전 이름을 다시 계산해 가리고 마지막에 자른다.
+ *
+ * 옵션 스냅샷에는 주문 당시의 정가·판매가·추가금이 들어 있다. 전화 문의 상품이면 그 값을 뺀다.
  */
 class PublicProductReviewResource extends ProductReviewResource
 {
+    use MasksPhoneInquiryPrice;
+
     /**
      * 리소스를 배열로 변환
      *
@@ -35,6 +41,7 @@ class PublicProductReviewResource extends ProductReviewResource
         $data = parent::toArray($request);
 
         unset($data['user_id']);
+        $data['option_snapshot'] = $this->publicOptionSnapshot($request);
 
         $area = MemberDisplayName::areaFor($request, MemberDisplayName::AREA_REVIEW);
         $author = $this->resource->isImported() ? null : $this->resource->user;
@@ -54,6 +61,29 @@ class PublicProductReviewResource extends ProductReviewResource
         }
 
         return $data;
+    }
+
+    /**
+     * 공개 후기에 실을 옵션 스냅샷을 만듭니다 — 전화 문의 상품이면 가격 값을 뺍니다.
+     *
+     * 상품별 목록은 주소의 상품을, 전체 후기 모음은 함께 읽은 상품을 본다. 어느 상품인지 모르면 가격을 뺀다.
+     *
+     * @param  Request  $request  요청
+     * @return array<string, mixed>|null 옵션 스냅샷 (없으면 null)
+     */
+    private function publicOptionSnapshot(Request $request): ?array
+    {
+        $snapshot = $this->resource->option_snapshot;
+        if (! is_array($snapshot)) {
+            return null;
+        }
+
+        $product = $this->resource->relationLoaded('product') ? $this->resource->product : $request->route('product');
+        if ($product instanceof Product && ! $this->shouldMaskPhoneInquiryPrice($product)) {
+            return $snapshot;
+        }
+
+        return $this->withoutPriceValues($snapshot);
     }
 
     /**

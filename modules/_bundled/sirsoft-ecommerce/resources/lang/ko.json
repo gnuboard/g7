@@ -18,6 +18,7 @@
             "brands": "브랜드 목록",
             "carriers": "택배사 목록",
             "checkoutFieldDefs": "주문서 항목 정의",
+            "categoryFieldDefs": "분류 추가 항목 정의",
             "categories": "카테고리 목록",
             "commonInfos": "공통정보 목록",
             "common_infos": "공통정보 목록",

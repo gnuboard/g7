@@ -448,6 +448,8 @@ return [
     'review_status' => [
         'visible' => '전시중',
         'hidden' => '숨김',
+        'pending' => '승인 대기',
+        'rejected' => '반려',
     ],
 
     // 리뷰 답변 여부

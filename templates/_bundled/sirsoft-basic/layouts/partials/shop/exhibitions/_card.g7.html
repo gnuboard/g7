@@ -26,7 +26,7 @@
             </div>
           </div>
           <p class="mt-1 text-xs text-gray-700 dark:text-gray-300 truncate">{{previewProduct.name ?? ''}}</p>
-          <p class="text-xs font-semibold text-gray-900 dark:text-white truncate">{{previewProduct.selling_price_formatted ?? ''}}</p>
+          <p class="text-xs font-semibold text-gray-900 dark:text-white truncate">{{previewProduct.is_phone_inquiry === true ? $t('shop.phone_inquiry.label') : (previewProduct.selling_price_formatted ?? '')}}</p>
         </div>
       </div>
     </div>

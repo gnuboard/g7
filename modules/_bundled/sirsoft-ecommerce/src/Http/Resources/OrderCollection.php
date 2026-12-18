@@ -6,6 +6,7 @@ use App\Http\Resources\BaseApiCollection;
 use App\Http\Resources\Traits\HasAbilityCheck;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Modules\Sirsoft\Ecommerce\Fields\OrderContactFields;
 use Modules\Sirsoft\Ecommerce\Support\MemberDisplayName;
 
 /**
@@ -44,6 +45,18 @@ class OrderCollection extends BaseApiCollection
     }
 
     /**
+     * 주문서 항목 「희망배송일」을 켰는지 반환합니다.
+     *
+     * 목록 화면이 이 값으로 희망배송일 열을 열 선택에 올리고, 그 열을 처음 보는 운영자에게 켠다.
+     *
+     * @return bool 켰으면 true
+     */
+    private function desiredDeliveryEnabled(): bool
+    {
+        return app(OrderContactFields::class)->builtin(null)['desired_delivery_date']['enabled'];
+    }
+
+    /**
      * 주문 컬렉션을 배열로 변환합니다.
      *
      * @param  Request  $request  HTTP 요청 객체
@@ -58,6 +71,8 @@ class OrderCollection extends BaseApiCollection
                 return (new OrderListResource($order))->toArray(request());
             }),
             'abilities' => $this->resolveAbilitiesFromMap($this->abilityMap(), $request->user()),
+            // 주문서 항목 「희망배송일」을 켰는지 — 목록 화면이 이 값으로 희망배송일 열을 열 선택에 올리고, 처음 보는 운영자에게 켠다
+            'desired_delivery_enabled' => $this->desiredDeliveryEnabled(),
         ];
 
         if ($this->resource instanceof LengthAwarePaginator) {
@@ -90,6 +105,7 @@ class OrderCollection extends BaseApiCollection
                 return (new OrderListResource($order))->toArray(request());
             }),
             'abilities' => $this->resolveAbilitiesFromMap($this->abilityMap(), request()->user()),
+            'desired_delivery_enabled' => $this->desiredDeliveryEnabled(),
             'statistics' => $statistics,
         ];
 

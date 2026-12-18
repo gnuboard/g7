@@ -112,10 +112,27 @@ interface ProductReviewRepositoryInterface
      * 리뷰 일괄 상태 변경
      *
      * @param  array  $ids  리뷰 ID 배열
-     * @param  string  $status  변경할 상태값
+     * @param  array<string, mixed>  $attributes  저장할 값 (status, reject_reason, moderated_at)
      * @return int 변경된 건수
      */
-    public function bulkUpdateStatus(array $ids, string $status): int;
+    public function bulkUpdateStatus(array $ids, array $attributes): int;
+
+    /**
+     * 지금 상태가 `$from` 일 때만 `$to` 로 바꿉니다 (조건부 한 문장 — 동시에 온 다른 변경과 겹쳐도 한 번만 바뀐다).
+     *
+     * @param  int  $id  리뷰 ID
+     * @param  string  $from  기대하는 지금 상태 값
+     * @param  string  $to  바꿀 상태 값
+     * @return ProductReview|null 바꿨으면 새로 읽은 리뷰, 지금 상태가 `$from` 이 아니어서 안 바꿨으면 null
+     */
+    public function transitionStatus(int $id, string $from, string $to): ?ProductReview;
+
+    /**
+     * 승인 대기 리뷰 수 조회 (지금 관리자의 리뷰 조회 권한 범위 안)
+     *
+     * @return int 승인 대기 건수
+     */
+    public function countPending(): int;
 
     /**
      * 리뷰 이미지를 포함한 일괄 조회 (일괄 삭제용)

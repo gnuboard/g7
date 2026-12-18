@@ -29,6 +29,7 @@
     "go_to_inquiries": "View All",
     "no_inquiries": "No unanswered inquiries",
     "updated_at": "Updated: {{time}}",
-    "anonymous": "Anonymous"
+    "anonymous": "Anonymous",
+    "pending_reviews": "{{count}} pending approval"
   }
 }

@@ -903,6 +903,137 @@
                     ]
                 },
                 {
+                    "comment": "판매자 이메일 — 이 상품이 주문되면 이 주소로 자기 상품만 담은 주문 알림이 간다. 비우면 대표 분류의 값을 쓴다",
+                    "id": "field_seller_email",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:space-y-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "ecommerce-form-label"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.product.fields.seller_email"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Input",
+                            "actions": [
+                                {
+                                    "comment": "주소를 고치면 저장하지 않은 변경이 있다고 표시한다",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "hasChanges": true
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "email",
+                                "name": "seller_email",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.product.fields.seller_email",
+                                "maxLength": 255,
+                                "placeholder": "seller@example.com",
+                                "className": "{{_local.errors?.seller_email ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}",
+                                "disabled": "{{_computed.isReadOnly}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{categories !== undefined && !_computed.primaryCategorySellerEmail}}",
+                            "props": {
+                                "className": "ecommerce-form-hint"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.product.fields.seller_email_hint"
+                        },
+                        {
+                            "id": "seller_email_category_hint",
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{!!_computed.primaryCategorySellerEmail}}",
+                            "props": {
+                                "className": "ecommerce-form-hint"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.product.fields.seller_email_hint_with_category|email={{_computed.primaryCategorySellerEmail}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.seller_email}}",
+                            "props": {
+                                "className": "ecommerce-form-error-xs"
+                            },
+                            "text": "{{_local.errors?.seller_email?.[0] ?? ''}}"
+                        }
+                    ]
+                },
+                {
+                    "comment": "상점 메모 — 관리자 화면(이 폼과 상품 목록)에서만 보인다. 쇼핑몰 응답에는 실리지 않는다",
+                    "id": "field_admin_memo",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "ecommerce:space-y-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "ecommerce-form-label"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.product.fields.admin_memo"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Textarea",
+                            "actions": [
+                                {
+                                    "comment": "메모를 고치면 저장하지 않은 변경이 있다고 표시한다",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "hasChanges": true
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "name": "admin_memo",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.product.fields.admin_memo",
+                                "rows": 3,
+                                "maxLength": 5000,
+                                "placeholder": "$t:sirsoft-ecommerce.admin.product.placeholders.admin_memo",
+                                "className": "{{_local.errors?.admin_memo ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}",
+                                "disabled": "{{_computed.isReadOnly}}"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "ecommerce-form-hint"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.product.fields.admin_memo_hint"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.admin_memo}}",
+                            "props": {
+                                "className": "ecommerce-form-error-xs"
+                            },
+                            "text": "{{_local.errors?.admin_memo?.[0] ?? ''}}"
+                        }
+                    ]
+                },
+                {
                     "partial": "_partial_related_products.json"
                 }
             ]

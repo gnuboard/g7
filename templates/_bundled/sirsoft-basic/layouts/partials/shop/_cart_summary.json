@@ -649,7 +649,7 @@
         {
             "type": "basic",
             "name": "P",
-            "if": "{{cartItems.data?.abilities?.can_order === false}}",
+            "if": "{{cartItems.data?.abilities?.can_order === false && !_computed.guestCheckoutBlocked}}",
             "props": {
                 "className": "text-xs text-amber-700 dark:text-amber-400 mb-2"
             },
@@ -669,7 +669,7 @@
             "props": {
                 "type": "button",
                 "className": "w-full py-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium text-center disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer",
-                "disabled": "{{(_local.isOrdering || !cartItems.data.items || cartItems.data.items.length === 0 || !_local.selectedItems || _local.selectedItems.length === 0 || cartItems.data.has_unshippable_items === true) || cartItems.data?.abilities?.can_order !== true}}"
+                "disabled": "{{(_local.isOrdering || !cartItems.data.items || cartItems.data.items.length === 0 || !_local.selectedItems || _local.selectedItems.length === 0 || cartItems.data.has_unshippable_items === true) || (cartItems.data?.abilities?.can_order !== true && !_computed.guestCheckoutBlocked)}}"
             },
             "children": [
                 {

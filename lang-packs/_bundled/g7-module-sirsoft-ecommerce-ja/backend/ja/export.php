@@ -36,6 +36,7 @@ return [
             'order_status_code' => '注文ステータスコード',
             'member_type' => '会員区分',
             'member_uuid' => '会員UUID',
+            'desired_delivery_date' => 'お届け希望日',
         ],
         'order_address' => [
             'orderer_name' => '注文者名',
@@ -185,6 +186,10 @@ return [
             'category_paths' => 'カテゴリー',
             'brand_name' => 'ブランド',
             'shipping_policy_name' => '配送ポリシー',
+            'short_description' => '基本説明',
+            'is_phone_inquiry' => '電話問い合わせ商品',
+            'seller_email' => '販売者メール',
+            'admin_memo' => 'ショップメモ',
         ],
         'product_option' => [
             'id' => 'オプションID',
@@ -235,6 +240,7 @@ return [
             'country' => '配送国',
             'device' => '注文デバイス',
             'claim' => 'クレーム',
+            'desired_delivery_date' => 'お届け希望日',
         ],
         'products' => [
             'thumbnail' => '代表画像',

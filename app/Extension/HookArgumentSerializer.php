@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\HtmlString;
 
 /**
  * 훅 리스너 인자를 큐 직렬화에 안전한 형태로 변환합니다.
@@ -44,6 +45,12 @@ class HookArgumentSerializer
      * 공개 DTO 직렬화 마커 키 (`HookPayloadInterface` 구현 객체).
      */
     private const PAYLOAD_MARKER = '__hook_payload__';
+
+    /**
+     * HTML 조각 직렬화 마커 키 (`Illuminate\Support\HtmlString`). 알림 data 의 「이 값은 HTML 이다」 표시를
+     * 큐를 건너서도 지킨다 — 없으면 일반 객체라 null 이 되어 메일 본문에서 그 자리가 비었다.
+     */
+    private const HTML_MARKER = '__hook_html__';
 
     /**
      * 인자 배열을 직렬화 안전한 형태로 변환합니다.
@@ -123,6 +130,11 @@ class HookArgumentSerializer
                 self::PAYLOAD_MARKER => get_class($value),
                 'data' => self::serializeValue($value->toHookPayload()),
             ];
+        }
+
+        // HTML 조각 → 마커 + 원문 (역직렬화 때 다시 HtmlString 으로)
+        if ($value instanceof HtmlString) {
+            return [self::HTML_MARKER => true, 'html' => $value->toHtml()];
         }
 
         // Collection → 배열로 변환 (내부 요소도 재귀 직렬화)
@@ -210,6 +222,10 @@ class HookArgumentSerializer
 
         if (! empty($value[self::COLLECTION_MARKER])) {
             return collect(self::deserialize($value['items']));
+        }
+
+        if (! empty($value[self::HTML_MARKER])) {
+            return new HtmlString((string) ($value['html'] ?? ''));
         }
 
         // Enum 복원

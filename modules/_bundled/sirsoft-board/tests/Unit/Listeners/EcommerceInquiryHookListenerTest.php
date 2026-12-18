@@ -85,7 +85,7 @@ class EcommerceInquiryHookListenerTest extends BoardTestCase
     // ==========================================
 
     /**
-     * 운영 연동 8개와 샘플 시더 2개, 모두 10개 훅이 등록되어 있고 모두 filter 타입이어야 합니다.
+     * 운영 연동 8개, 문의 게시판 준비 1개, 샘플 시더 2개, 모두 11개 훅이 등록되어 있고 모두 filter 타입이어야 합니다.
      *
      * @return void 반환값 없음
      *
@@ -104,6 +104,7 @@ class EcommerceInquiryHookListenerTest extends BoardTestCase
             'sirsoft-ecommerce.inquiry.get_by_ids',
             'sirsoft-ecommerce.inquiry.get_settings',
             'sirsoft-ecommerce.inquiry.count_replies',
+            'sirsoft-ecommerce.inquiry.ensure_board',
             'sirsoft-ecommerce.inquiry.seed_sample_post',
             'sirsoft-ecommerce.inquiry.purge_sample_posts',
         ];
@@ -113,7 +114,7 @@ class EcommerceInquiryHookListenerTest extends BoardTestCase
             $this->assertSame('filter', $hooks[$hookName]['type'], "훅 {$hookName}은 filter 타입이어야 합니다.");
         }
 
-        $this->assertCount(10, $hooks, '총 10개의 훅이 등록되어 있어야 합니다(운영 8 + 샘플 시더 2).');
+        $this->assertCount(11, $hooks, '총 11개의 훅이 등록되어 있어야 합니다(운영 8 + 문의 게시판 준비 1 + 샘플 시더 2).');
     }
 
     // ==========================================

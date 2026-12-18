@@ -11,11 +11,11 @@
 `gap` 을 쓰는 flex 줄 안에서 자식이 모두 `if` 로 숨을 수 있는 묶음 칸은 자식 조건의 합(OR)을 자기 `if` 로도 건다. 묶음 칸만 남으면 0×0 이어도 `gap` 은 한 번 더 붙는다 — 클레임 상세 일괄 바(`claim_item_bulk_bar`)의 상태 셀렉트·안내 묶음이 처음 화면에서 「선택 0건」 뒤 간격을 12→24px 로 벌렸고, 세로 배치 줄에서는 빈 칸 아래로 같은 만큼 늘어난다. 축 전체가 없는 유형이면(취소 탭의 「추가 조건」 필터 줄처럼) 묶음이 아니라 줄째로 뺀다. 렌더 회귀는 바의 직계 자식 중 내용 없는 칸이 없는지로 잰다(`flex-1` 여백 칸은 의도된 빈 칸이라 뺀다).
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 276개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 280개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
-| `admin` | 276개 |
+| `admin` | 280개 |
 
 | 레이아웃 | 그룹 | 종류 | extends |
 |---|---|---|---|
@@ -221,6 +221,8 @@
 | `_bank_accounts_cards` | `admin` | partial | - |
 | `_bank_accounts_table` | `admin` | partial | - |
 | `_bank_management_modal` | `admin` | partial | - |
+| `_category_fields_cards` | `admin` | partial | - |
+| `_category_fields_table` | `admin` | partial | - |
 | `_checkout_fields_cards` | `admin` | partial | - |
 | `_checkout_fields_table` | `admin` | partial | - |
 | `_claim_policy_section` | `admin` | partial | - |
@@ -230,6 +232,8 @@
 | `_disable_international_shipping_modal` | `admin` | partial | - |
 | `_exchange_reason_cards` | `admin` | partial | - |
 | `_exchange_reason_section` | `admin` | partial | - |
+| `_modal_category_field_delete` | `admin` | partial | - |
+| `_modal_category_field_form` | `admin` | partial | - |
 | `_modal_checkout_field_delete` | `admin` | partial | - |
 | `_modal_checkout_field_form` | `admin` | partial | - |
 | `_modal_clear_seo_cache` | `admin` | partial | - |

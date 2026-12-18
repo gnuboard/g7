@@ -2,16 +2,20 @@
 
 namespace Modules\Sirsoft\Ecommerce\Services;
 
+use App\Contracts\Repositories\UserRepositoryInterface;
 use App\Extension\HookManager;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Exceptions\CategoryOperationException;
+use Modules\Sirsoft\Ecommerce\Fields\CategoryFields;
 use Modules\Sirsoft\Ecommerce\Models\Category;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CategoryImageRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CategoryProductOrderRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CategoryRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Support\CategoryManagerScope;
 
 /**
  * 카테고리 서비스
@@ -224,9 +228,15 @@ class CategoryService
                 $data['sort_order'] = $this->repository->getNextSortOrder($data['parent_id'] ?? null);
             }
 
-            // 카테고리 생성
-            $categoryData = collect($data)->except(['temp_key'])->toArray();
+            // 카테고리 생성 (추가 항목 값은 분류 칸이 아니다)
+            $categoryData = collect($data)->except(['temp_key', CategoryFields::BUNDLE, 'manager_uuids'])->toArray();
             $category = $this->repository->create($categoryData);
+
+            // 담당 회원 — 보낸 경우에만 바꾼다
+            $this->syncManagers($category, $data);
+
+            // 분류 추가 항목 값 — 공용 값 테이블에 저장한다
+            app(CategoryFields::class)->store($category, $data[CategoryFields::BUNDLE] ?? null, Auth::user());
 
             // path 업데이트 (ID 포함)
             $this->updatePath($category);
@@ -266,6 +276,8 @@ class CategoryService
 
         // 수정 전 스냅샷 캡처 (after_update 훅에 전달)
         $snapshot = $category->toArray();
+        // 담당 회원은 관계라 toArray 에 없다 — 변경 감지(활동 로그)를 위해 비교용 글을 같이 남긴다
+        $snapshot['managers_label'] = $category->managers_label;
 
         // 필터 훅 - 데이터 변형
         $data = HookManager::applyFilters('sirsoft-ecommerce.category.filter_update_data', $data, $id);
@@ -279,9 +291,15 @@ class CategoryService
                 $data['path'] = $depthAndPath['path'];
             }
 
-            // 카테고리 수정
-            $categoryData = collect($data)->except(['temp_key'])->toArray();
+            // 카테고리 수정 (추가 항목 값은 분류 칸이 아니다)
+            $categoryData = collect($data)->except(['temp_key', CategoryFields::BUNDLE, 'manager_uuids'])->toArray();
             $category = $this->repository->update($category->id, $categoryData);
+
+            // 담당 회원 — 보낸 경우에만 바꾼다
+            $this->syncManagers($category, $data);
+
+            // 분류 추가 항목 값 — 보낸 항목만 바꾼다
+            app(CategoryFields::class)->store($category, $data[CategoryFields::BUNDLE] ?? null, Auth::user());
 
             // path 업데이트 (parent_id 변경 시 — 루트 이동 포함)
             if (array_key_exists('parent_id', $data)) {
@@ -351,6 +369,12 @@ class CategoryService
 
             // 이 분류의 상품 수동 순서 삭제
             $this->productOrders()->deleteByCategoryId((int) $category->id);
+
+            // 이 분류의 추가 항목 값 삭제 (공용 값 테이블 — CASCADE 가 없다)
+            app(CategoryFields::class)->purge($category);
+            // 담당 회원 연결 — DB CASCADE 에 기대지 않고 먼저 지운다
+            $this->repository->detachManagers($category->id);
+            CategoryManagerScope::flush();
 
             // 카테고리 삭제
             $this->repository->delete($category->id);
@@ -514,5 +538,26 @@ class CategoryService
 
         // After 훅
         HookManager::doAction('sirsoft-ecommerce.category.after_reorder', $orders);
+    }
+
+    /**
+     * 분류 담당 회원을 맞춥니다 (`manager_uuids` 를 보낸 경우에만).
+     *
+     * @param  Category  $category  대상 분류
+     * @param  array<string, mixed>  $data  검증된 입력
+     * @return void 반환값 없음
+     */
+    private function syncManagers(Category $category, array $data): void
+    {
+        if (! array_key_exists('manager_uuids', $data) || ! is_array($data['manager_uuids'])) {
+            return;
+        }
+
+        $userIds = app(UserRepositoryInterface::class)->findIdsByUuids($data['manager_uuids']);
+        $category->managers()->sync($userIds);
+        $category->unsetRelation('managers');
+
+        // 같은 요청 안의 범위 판정이 옛 담당 분류를 쓰지 않게
+        CategoryManagerScope::flush();
     }
 }

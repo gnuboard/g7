@@ -36,12 +36,15 @@
       "month": "1ヶ月",
       "3months": "3ヶ月",
       "all": "すべて"
-    }
+    },
+    "pending": "承認待ち",
+    "rejected": "却下"
   },
   "batch": {
     "selected_count": "{{count}}個選択されました",
     "status_change": "レビューステータス変更",
-    "apply": "適用"
+    "apply": "適用",
+    "visible": "表示中（承認）"
   },
   "table": {
     "total_count": "合計{{count}}個",
@@ -79,7 +82,10 @@
       "not_replied": "未返信"
     },
     "quantity_value": "{{count}}個",
-    "imported": "移行"
+    "imported": "移行",
+    "pending_count": "承認待ち {{count}}件",
+    "approve": "承認",
+    "reject": "却下"
   },
   "detail": {
     "purchase_info": {
@@ -125,7 +131,8 @@
       "submit": "回答を登録"
     },
     "expand": "折りたたむ",
-    "collapse": "展開"
+    "collapse": "展開",
+    "reject_reason": "却下理由: {{reason}}"
   },
   "mobile": {
     "select_all": "すべて選択",
@@ -144,7 +151,10 @@
       "title": "確認",
       "message": "{{count}}件のレビューを「{{status}}」に処理しますか?",
       "cancel": "キャンセル",
-      "confirm": "確認"
+      "confirm": "確認",
+      "reason_label": "却下理由（任意）",
+      "reason_placeholder": "投稿者に表示する理由を入力してください",
+      "reason_hint": "500文字まで入力できます。投稿者に通知され、マイページでこの理由を確認できます。"
     },
     "reply_delete": {
       "title": "回答を削除",
@@ -159,5 +169,8 @@
       "cancel": "キャンセル",
       "confirm": "保存"
     }
+  },
+  "messages": {
+    "approved": "レビューを承認しました。商品画面に表示されます。"
   }
 }

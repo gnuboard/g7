@@ -30,7 +30,8 @@
     },
     "image_upload_partial_fail": "一部の画像アップロードに失敗しました",
     "submit_success": "レビューが登録されました",
-    "submit_failed": "レビュー登録に失敗しました"
+    "submit_failed": "レビュー登録に失敗しました",
+    "submit_pending": "レビューを受け付けました。管理者の確認後に表示されます。"
   },
   "claim": {
     "image": {

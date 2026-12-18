@@ -248,8 +248,76 @@
                                     "text": "{{_local.errors?.['product_display.related_fill_mode']?.[0] ?? ''}}"
                                 }
                             ]
+                        },
+                        {
+                            "comment": "고객 화면 조회수 보이기 — 끄면 공개 응답에 조회수를 싣지 않는다(관리자 상품 목록은 늘 보인다)",
+                            "id": "product_display_show_view_count",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-flex-between ecommerce:gap-4"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "ecommerce:min-w-0"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "P",
+                                            "props": {
+                                                "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.settings.product_display.show_view_count_label"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "P",
+                                            "props": {
+                                                "className": "ecommerce-form-hint"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.settings.product_display.show_view_count_hint"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "composite",
+                                    "name": "Toggle",
+                                    "props": {
+                                        "name": "product_display.show_view_count",
+                                        "ariaLabel": "$t:sirsoft-ecommerce.admin.settings.product_display.show_view_count_label",
+                                        "value": "{{_local.form?.product_display?.show_view_count ?? false}}",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.['product_display.show_view_count']}}",
+                            "props": {
+                                "className": "ecommerce-form-error-xs"
+                            },
+                            "text": "{{_local.errors?.['product_display.show_view_count']?.[0] ?? ''}}"
                         }
                     ]
+                }
+            ]
+        },
+        {
+            "comment": "분류 추가 항목 — 상점 전체에 한 벌(그누보드5 분류 여분필드 대응). 표의 조작은 즉시 저장이라 하단 「저장」과 무관하다",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:mt-4"
+            },
+            "children": [
+                {
+                    "partial": "_category_fields_table.json"
                 }
             ]
         },

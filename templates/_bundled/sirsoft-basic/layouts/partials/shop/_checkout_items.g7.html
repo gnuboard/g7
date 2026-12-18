@@ -44,8 +44,8 @@
             <div data-if="{{item.additional_options?.length > 0}}" data-each="addOpt in {{item.additional_options ?? []}}" class="mt-1 space-y-0.5">
               <p data-testid="checkout-item-additional-option" class="text-xs text-muted">{{addOpt.group_name ? addOpt.group_name + ': ' : ''}}{{addOpt.name}}{{(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) > 0 ? ' (' + (addOpt.multi_currency_price_adjustment?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? addOpt.price_adjustment_formatted ?? ('+' + addOpt.price_adjustment.toLocaleString())) + ')' : ''}}</p>
             </div>
-            <!-- 배송정책 및 배송비 -->
-            <div data-if="{{checkoutData.data.calculation?.items?.find(ci => ci.product_option_id === item.product_option_id)?.applied_shipping_policy}}" class="flex items-center gap-2 mt-1">
+            <!-- 배송정책 및 배송비 (전화 문의로 바뀐 상품은 서버가 금액을 숨기므로 그리지 않는다) -->
+            <div data-if="{{!item.is_phone_inquiry &amp;&amp; checkoutData.data.calculation?.items?.find(ci => ci.product_option_id === item.product_option_id)?.applied_shipping_policy}}" class="flex items-center gap-2 mt-1">
               <responsive on="portable" class="flex items-center gap-2 mt-0.5"/>
               <icon name="truck" size="xs" class="text-gray-500 dark:text-gray-500"/>
               <span class="text-xs text-muted">{{checkoutData.data.calculation?.items?.find(ci => ci.product_option_id === item.product_option_id)?.applied_shipping_policy?.policy_name}}</span>
@@ -69,7 +69,7 @@
             <!-- 단가 - 주 통화 -->
             <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">
               <responsive on="portable" class="text-xs text-gray-600 dark:text-gray-400 mt-0.5"/>
-              <span>{{item.product_option?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? item.product_option?.selling_price_formatted ?? ''}} × {{item.quantity}}</span>
+              <span>{{(item.is_phone_inquiry ? '' : (item.product_option?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? item.product_option?.selling_price_formatted ?? '') + ' × ') + item.quantity}}</span>
               <span>$t:shop.count_unit</span>
             </p>
             <!-- 단가 - 보조 통화들 (선택된 통화 제외) -->
@@ -77,9 +77,11 @@
               <span class="text-xs text-muted">{{currency[1]?.formatted}}</span>
             </div>
             <!-- 상품 상태 표시 영역 -->
-            <div data-if="{{item.product.sales_status !== 'on_sale' || item.quantity > (item.product_option?.stock_quantity ?? 0)}}" class="flex items-center gap-2 mt-1">
+            <div data-if="{{item.is_phone_inquiry === true || item.product.sales_status !== 'on_sale' || item.quantity > (item.product_option?.stock_quantity ?? 0)}}" class="flex items-center gap-2 mt-1">
               <!-- 판매중지 표시 -->
               <span data-if="{{item.product.sales_status !== 'on_sale'}}" class="text-sm font-medium text-red-600 dark:text-red-400">$t:shop.cart.not_on_sale</span>
+              <!-- 주문서를 연 뒤 전화 문의로 바뀐 상품 -->
+              <span data-if="{{item.is_phone_inquiry === true &amp;&amp; item.product.sales_status === 'on_sale'}}" class="text-sm font-medium text-red-600 dark:text-red-400">$t:shop.phone_inquiry.cart_item</span>
               <!-- 재고부족 표시 (판매중이지만 재고 부족) -->
               <span data-if="{{item.product.sales_status === 'on_sale' &amp;&amp; item.quantity > (item.product_option?.stock_quantity ?? 0)}}" class="text-sm font-medium text-red-600 dark:text-red-400">$t:shop.cart.insufficient_stock</span>
             </div>
@@ -110,7 +112,9 @@
                     <fail>
                       <!-- 추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다 -->
                       <open-modal if="{{error.error_code === 'required_fields_pending'}}" target="required_info_pending_modal"/>
-                      <toast if="{{error.error_code !== 'required_fields_pending'}}" type="error" message="{{error.message}}"/>
+                      <!-- 비회원 장바구니·구매가 주문서를 연 뒤 꺼져 거부된 요청(403, errors.code guest_*_disabled)이면 로그인 안내 창을 연다 -->
+                      <open-modal if="{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}" target="guest_purchase_login_modal"/>
+                      <toast if="{{error.error_code !== 'required_fields_pending' &amp;&amp; !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}" type="error" message="{{error.message}}"/>
                     </fail>
                   </api-call>
                 </on>
@@ -132,7 +136,9 @@
                     <fail>
                       <!-- 추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다 -->
                       <open-modal if="{{error.error_code === 'required_fields_pending'}}" target="required_info_pending_modal"/>
-                      <toast if="{{error.error_code !== 'required_fields_pending'}}" type="error" message="{{error.message}}"/>
+                      <!-- 비회원 장바구니·구매가 주문서를 연 뒤 꺼져 거부된 요청(403, errors.code guest_*_disabled)이면 로그인 안내 창을 연다 -->
+                      <open-modal if="{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}" target="guest_purchase_login_modal"/>
+                      <toast if="{{error.error_code !== 'required_fields_pending' &amp;&amp; !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}" type="error" message="{{error.message}}"/>
                     </fail>
                   </api-call>
                 </on>
@@ -145,9 +151,9 @@
             <!-- 상품 금액 라벨 -->
             <span class="text-xs text-muted">$t:shop.cart.subtotal</span>
             <!-- 원 판매금액 (할인 없을 때) - 주 통화 -->
-            <div data-if="{{(item.product_coupon_discount_amount ?? 0) === 0}}" class="font-bold text-gray-900 dark:text-white">{{item.multi_currency_subtotal?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? item.subtotal_formatted}}</div>
+            <div data-if="{{(item.product_coupon_discount_amount ?? 0) === 0}}" class="font-bold text-gray-900 dark:text-white">{{item.multi_currency_subtotal?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? item.subtotal_formatted ?? '-'}}</div>
             <!-- 원 판매금액 (할인 있을 때 취소선) - 주 통화 -->
-            <div data-if="{{(item.product_coupon_discount_amount ?? 0) > 0}}" class="text-sm text-muted line-through">{{item.multi_currency_subtotal?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? item.subtotal_formatted}}</div>
+            <div data-if="{{(item.product_coupon_discount_amount ?? 0) > 0}}" class="text-sm text-muted line-through">{{item.multi_currency_subtotal?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? item.subtotal_formatted ?? '-'}}</div>
             <!-- 할인 후 금액 - 주 통화 -->
             <div data-if="{{(item.product_coupon_discount_amount ?? 0) > 0}}" class="font-bold text-red-600 dark:text-red-400">{{item.multi_currency_final_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? item.final_amount_formatted}}</div>
             <!-- 원 판매금액 - 보조 통화들 (할인 없을 때) -->

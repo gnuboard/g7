@@ -131,6 +131,28 @@ class SeedChannelTemplatesListenerTest extends PureTestCase
     }
 
     /**
+     * 메일 전용을 선언한 알림(수신자가 이메일 주소뿐)에는 문자·알림톡을 더하지 않는다. 선언이 없거나 false 면 종전대로 더한다.
+     *
+     * @effects mail_only_definitions_not_augmented
+     *
+     * @return void 반환값 없음
+     */
+    public function test_메일_전용_알림은_증강되지_않는다(): void
+    {
+        $template = ['channel' => 'mail', 'recipients' => [['type' => 'related_user', 'relation' => 'seller']], 'body' => ['ko' => '<p>본 메일은 x</p>']];
+        $def = [
+            'seller' => ['channels' => ['mail'], 'mail_only' => true, 'templates' => [$template]],
+            'member' => ['channels' => ['mail'], 'mail_only' => false, 'templates' => [$template]],
+        ];
+
+        $result = $this->listener()->augment($def);
+
+        $this->assertSame(['mail'], $result['seller']['channels']);
+        $this->assertSame(['mail'], array_column($result['seller']['templates'], 'channel'));
+        $this->assertContains('sms', $result['member']['channels'], 'mail_only 가 false 면 종전대로 증강한다.');
+    }
+
+    /**
      * type 을 담은 순차 배열도 같은 규칙으로 증강하고 기존 필드를 보존한다.
      *
      * @effects member_facing_definitions_gain_sms_and_alimtalk_templates

@@ -15,6 +15,7 @@ use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Models\ProductReview;
 use Modules\Sirsoft\Ecommerce\Models\ProductReviewImage;
 use Modules\Sirsoft\Ecommerce\Repositories\ProductReviewImageRepository;
+use Modules\Sirsoft\Ecommerce\Repositories\ProductReviewRepository;
 use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
 use Modules\Sirsoft\Ecommerce\Services\ProductReviewImageService;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
@@ -51,11 +52,14 @@ class ProductReviewImageServiceTest extends ModuleTestCase
 
         $this->storage = Mockery::mock(StorageInterface::class);
         $this->settingsService = Mockery::mock(EcommerceSettingsService::class);
+        // 「관리자 승인 뒤 노출」은 기본값(꺼짐)이다
+        $this->settingsService->shouldReceive('getSetting')->with('review_settings.require_approval', false)->andReturn(false)->byDefault();
 
         $this->service = new ProductReviewImageService(
             $this->storage,
             $this->settingsService,
-            new ProductReviewImageRepository(new ProductReviewImage)
+            new ProductReviewImageRepository(new ProductReviewImage),
+            new ProductReviewRepository(new ProductReview)
         );
 
         $this->user = $this->createUser();

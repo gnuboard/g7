@@ -68,6 +68,14 @@
       </div>
       <toggle data-type="composite" name="mileage.no_earn_when_points_used" value="{{_local.form?.mileage?.no_earn_when_points_used ?? false}}" disabled="{{_computed.isReadOnly}}"/>
     </div>
+    <!-- 적립하지 않을 결제수단 — 선택지는 주문 설정 탭의 결제수단 목록에서 온다(확장이 더한 수단도 그대로 나온다).
+         서버 허용 목록과 같은 출처라 여기서 고른 값은 모두 저장된다. 공급이 끊긴 항목(_orphaned)만 뺀다. -->
+    <div data-ref="mileage_no_earn_payment_methods" class="ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:mt-4 ecommerce:pt-4">
+      <span class="ecommerce:block ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:mb-2">$t:sirsoft-ecommerce.admin.mileage_settings.policy.no_earn_payment_methods</span>
+      <tag-input data-type="composite" name="mileage.no_earn_payment_methods" aria-label="$t:sirsoft-ecommerce.admin.mileage_settings.policy.no_earn_payment_methods" placeholder="$t:sirsoft-ecommerce.admin.mileage_settings.policy.no_earn_payment_methods_placeholder" options="{{(_local.form?.order_settings?.payment_methods ?? []).filter(m => !m._orphaned).map(m => ({ value: m.id, label: $localized(m._cached_name, 'sirsoft-ecommerce::settings.payment_methods.' + (m.id ?? '') + '.name') || m.id }))}}" value="{{_local.form?.mileage?.no_earn_payment_methods ?? []}}" :isMulti="true" :isClearable="true" :isSearchable="true" disabled="{{_computed.isReadOnly}}"/>
+      <p class="ecommerce:text-xs ecommerce-text-muted ecommerce:mt-1">$t:sirsoft-ecommerce.admin.mileage_settings.policy.no_earn_payment_methods_hint</p>
+      <span data-if="{{Object.keys(_local.errors ?? {}).some(k => k === 'mileage.no_earn_payment_methods' || k.startsWith('mileage.no_earn_payment_methods.'))}}" class="ecommerce-form-error">{{_local.errors?.[Object.keys(_local.errors ?? {}).find(k => k === 'mileage.no_earn_payment_methods' || k.startsWith('mileage.no_earn_payment_methods.'))]?.[0] ?? ''}}</span>
+    </div>
     <!-- 상품 합계가 기준 미만이면 사용 불가 -->
     <div data-ref="mileage_min_product_total_for_use" class="ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:mt-4 ecommerce:pt-4">
       <div class="ecommerce-flex-between">

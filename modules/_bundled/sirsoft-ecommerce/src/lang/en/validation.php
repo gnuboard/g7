@@ -281,6 +281,13 @@ return [
             'additional_option_value_name' => 'additional option choice name',
             'notice_item_name' => 'product notice item name',
             'notice_item_content' => 'product notice content',
+            'short_description' => 'Short Description',
+            'manufacturer' => 'Manufacturer',
+            'origin' => 'Origin',
+            'model_name' => 'Model',
+            'is_phone_inquiry' => 'Phone Inquiry Product',
+            'seller_email' => 'Seller Email',
+            'admin_memo' => 'Store Memo',
         ],
         'name' => [
             'required' => 'Please enter the product name.',
@@ -403,6 +410,9 @@ return [
             'product_not_found' => 'Product not found.',
             'option_not_found' => 'Option not found.',
         ],
+        'seller_email' => [
+            'email' => 'The seller email format is invalid.',
+        ],
     ],
 
     // Option validation messages
@@ -486,6 +496,8 @@ return [
 
     // Category validation messages
     'category' => [
+        // 담당 회원은 데이터 범위를 넓히므로 상품 수정 「전체」 범위 관리자만 바꾼다
+        'managers_forbidden' => 'Only administrators with the Edit Products permission at the "All" scope can assign category managers.',
         'name_required' => 'Please enter the category name.',
         'slug_required' => 'Please enter the slug.',
         'slug_unique' => 'This slug is already in use.',
@@ -1068,6 +1080,11 @@ return [
         'refund_bank_required_with' => 'The refund account requires the bank, account number, and account holder.',
         'refund_bank_required_for_vbank' => 'A refund account is required for a paid virtual account order.',
         'refund_bank_required_for_manual_transfer' => 'This refund must be sent by bank transfer. Enter the account to refund to.',
+        'desired_delivery_date_required' => 'Please choose a preferred delivery date.',
+        'desired_delivery_date_invalid' => 'Please enter the preferred delivery date as YYYY-MM-DD.',
+        'desired_delivery_date_out_of_range' => 'The preferred delivery date must be between :min and :max.',
+        'guest_privacy_agreed_required' => 'Please agree to the collection and use of personal information.',
+        'guest_privacy_text_changed' => 'The personal information notice has changed. Please review it and agree again.',
     ],
 
     // Guest order lookup verification validation messages
@@ -1406,6 +1423,10 @@ return [
             'required' => 'Please select an action.',
             'in' => 'Please select a valid action.',
         ],
+        'reject_reason' => [
+            'string' => 'The rejection reason must be text.',
+            'max' => 'The rejection reason may not exceed :max characters.',
+        ],
     ],
 
     // Public product list validation messages
@@ -1476,6 +1497,7 @@ return [
     // User coupon validation messages
     'settings_attributes' => [
         'related_fill_mode' => 'Related products fill mode',
+        'show_view_count' => 'Show view count to customers',
         'meta_exhibition_title' => 'Exhibition Page Title',
         'meta_exhibition_description' => 'Exhibition Page Description',
         'seo_exhibition' => 'Exhibition SEO',
@@ -1488,6 +1510,13 @@ return [
         'min_product_total_for_use_enabled' => 'Minimum Product Total for Use Enabled',
         'min_product_total_for_use' => 'Minimum Product Total for Use',
         'product_total' => 'Product Total',
+        'no_earn_payment_methods' => 'Payment Methods Without Earning',
+        'require_approval' => 'Show After Admin Approval',
+        'guest_cart_enabled' => 'Allow Guest Cart',
+        'guest_checkout_enabled' => 'Allow Guest Checkout',
+        'guest_privacy_consent' => 'Guest Order Privacy Consent Text',
+        'desired_delivery_min_days' => 'Earliest Preferred Delivery Date (Days After Order)',
+        'desired_delivery_window_days' => 'Preferred Delivery Date Selectable Period (Days)',
     ],
     'user_coupon_attributes' => [
         'coupon_ids' => 'coupon ID list',
@@ -1756,6 +1785,9 @@ return [
         'shipping_policy_name' => 'Shipping Policy Name',
         'shipping.carriers.*.name' => 'Carrier name',
         'shipping.types.*.name' => 'Shipping type name',
+        'category_seller_email' => 'Seller Email',
+        'category_default_stock_quantity' => 'Default Stock',
+        'category_manager_uuids' => 'Managers',
     ],
 
     // Field-specific custom validation messages
@@ -2122,13 +2154,6 @@ return [
                 'integer' => 'Island extra fee must be an integer.',
                 'min' => 'Island extra fee must be at least 0.',
             ],
-            'free_shipping_threshold' => [
-                'integer' => 'Free shipping threshold must be an integer.',
-                'min' => 'Free shipping threshold must be at least 0.',
-            ],
-            'free_shipping_enabled' => [
-                'boolean' => 'Free shipping option must be true or false.',
-            ],
             'types' => [
                 'duplicate_code' => 'Duplicate shipping type code found.',
                 'code_swap' => 'Another shipping type still uses this code. To swap codes, save one of them under a different code first.',
@@ -2449,6 +2474,8 @@ return [
         'reason_code' => 'reason',
         'reason_detail' => 'reason details',
         'reject_reason' => 'rejection reason',
+        'review_reject_reason' => 'rejection reason',
+        'desired_delivery_date' => 'preferred delivery date',
         'withdraw_reason' => 'withdrawal reason',
         'admin_memo' => 'admin memo',
         'charge_method' => 'charge method',

@@ -56,7 +56,7 @@ class ShippingPolicyController extends AdminBaseController
         return ResponseHelper::moduleSuccess(
             'sirsoft-ecommerce',
             'messages.shipping_policy.list_retrieved',
-            $collection->withStatistics($statistics)
+            $collection->withStatistics($statistics, $this->shippingPolicyService->hasActiveDefault())
         );
     }
 

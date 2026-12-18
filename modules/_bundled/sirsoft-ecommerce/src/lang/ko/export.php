@@ -43,6 +43,7 @@ return [
             'order_status_code' => '주문 상태 코드',
             'member_type' => '회원 구분',
             'member_uuid' => '회원 UUID',
+            'desired_delivery_date' => '희망배송일',
         ],
         'order_address' => [
             'orderer_name' => '주문자명',
@@ -192,6 +193,10 @@ return [
             'category_paths' => '카테고리',
             'brand_name' => '브랜드',
             'shipping_policy_name' => '배송정책',
+            'short_description' => '기본설명',
+            'is_phone_inquiry' => '전화 문의 상품',
+            'seller_email' => '판매자 이메일',
+            'admin_memo' => '상점 메모',
         ],
         'product_option' => [
             'id' => '옵션 ID',
@@ -243,6 +248,7 @@ return [
             'country' => '배송국가',
             'device' => '주문기기',
             'claim' => '클레임',
+            'desired_delivery_date' => '희망배송일',
         ],
         'products' => [
             'thumbnail' => '대표 이미지',

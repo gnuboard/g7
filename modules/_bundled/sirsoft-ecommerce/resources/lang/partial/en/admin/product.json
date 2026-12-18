@@ -117,7 +117,8 @@
     "price_asc": "Price Low to High",
     "price_desc": "Price High to Low",
     "stock_asc": "Stock Low to High",
-    "stock_desc": "Stock High to Low"
+    "stock_desc": "Stock High to Low",
+    "views_desc": "Most Viewed"
   },
   "table": {
     "selected_count": "{{count}} selected",
@@ -154,6 +155,7 @@
       "shipping_policy": "Shipping Policy",
       "created_at": "Created At",
       "updated_at": "Updated At",
+      "view_count": "Views",
       "actions": "Actions",
       "default": "Default",
       "usd": "USD ($)",
@@ -227,7 +229,9 @@
       "unit": "units",
       "options": "Options"
     },
-    "no_data": "No products found"
+    "no_data": "No products found",
+    "phone_inquiry": "Phone inquiry",
+    "memo_mark": "Store memo: {{memo}}"
   },
   "validation": {
     "selling_price_exceeds_list_price": "Selling price cannot exceed list price"
@@ -788,8 +792,12 @@
     "barcode": "Barcode",
     "hs_code": "HS Code",
     "description": "Description",
-    "short_description": "Short Description",
-    "short_description_hint": "A brief description shown in product lists",
+    "short_description": "Short description",
+    "short_description_hint": "Shown as one line under the product name and in product lists. Leave it blank to hide it.",
+    "manufacturer": "Manufacturer",
+    "origin": "Origin",
+    "model_name": "Model",
+    "maker_origin_model_hint": "Manufacturer, origin and model appear on the product page, and products can be searched by manufacturer and model. They are also included in the product data sent to search engines. Leave blank to hide.",
     "summary_description": "Summary Description",
     "characteristics": "Characteristics",
     "labels": "Labels",
@@ -808,9 +816,19 @@
     "meta_keywords": "SEO Keywords",
     "use_main_image_for_og": "Use main image for OG image",
     "created_at": "Created At",
-    "updated_at": "Updated At"
+    "updated_at": "Updated At",
+    "is_phone_inquiry": "Phone inquiry product",
+    "is_phone_inquiry_hint": "Shown as 'Call for price' instead of a price, and cannot be added to the cart. Customers do not see the selling price.",
+    "seller_email": "Seller email",
+    "seller_email_hint": "Order notifications for this product are sent to this address. Leave it blank to use the seller email of the primary category.",
+    "seller_email_hint_with_category": "Order notifications for this product are sent to this address. Leave it blank to use the primary category address ({{email}}).",
+    "admin_memo": "Store memo",
+    "admin_memo_hint": "Only administrators can see this."
   },
   "placeholders": {
+    "manufacturer": "e.g. Acme Electronics",
+    "origin": "e.g. Korea, China",
+    "model_name": "e.g. GX-100",
     "name": "Enter product name",
     "alternative_name": "Enter English product name",
     "alternative_name_en": "Enter product name in English",
@@ -823,7 +841,7 @@
     "description_en": "Enter detailed description",
     "description_mobile": "Enter mobile description",
     "description_mobile_en": "Enter mobile description",
-    "short_description": "Enter short description",
+    "short_description": "One-line description shown under the product name",
     "summary_description": "Enter summary description",
     "common_info": "Select common info",
     "notice_template": "Select notice template",
@@ -831,7 +849,8 @@
     "meta_description": "Enter SEO description",
     "meta_keywords": "Enter SEO keywords",
     "select_roles": "Select allowed roles",
-    "search_roles": "Search roles..."
+    "search_roles": "Search roles...",
+    "admin_memo": "Write anything you want to note about this product"
   },
   "options": {
     "use_options": "Use Options",
@@ -1066,6 +1085,7 @@
   },
   "common_info": {
     "use_default": "Use default product common info",
+    "use_default_hint": "When on, this product follows the default common info — changing the default in Common Info also changes it here.",
     "badge_default": "Default",
     "none": "None",
     "empty": "No common info",

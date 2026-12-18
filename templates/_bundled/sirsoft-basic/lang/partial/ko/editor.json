@@ -1108,6 +1108,8 @@
     "search_tab_pages": "페이지 탭",
     "cart_ordering": "주문 처리 중",
     "checkout_summary_details": "금액 상세 펼침",
+    "checkout_guest_optional_fields": "희망배송일·비회원 동의",
+    "phone_inquiry": "전화 문의 상품",
     "cart_summary_details": "세금 상세 펼침",
     "checkout_normal": "정상 결제",
     "checkout_payment_error": "결제 오류",

@@ -831,7 +831,8 @@
     "device": "Device",
     "claim": "Claim",
     "first_order": "First Order",
-    "action": "Actions"
+    "action": "Actions",
+    "desired_delivery_date": "Preferred Delivery Date"
   },
   "device": {
     "mobile": "Mobile",

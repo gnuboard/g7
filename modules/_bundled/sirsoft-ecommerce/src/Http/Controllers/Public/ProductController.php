@@ -41,7 +41,7 @@ class ProductController extends PublicBaseController
      * 공개 상품 목록을 조회합니다.
      *
      * 전시 중이고 판매중지가 아닌 상품만 반환합니다(품절·출시예정은 포함).
-     * 정렬: latest(최신순), sales(판매순), price_asc(가격낮은순), price_desc(가격높은순)
+     * 정렬: latest(최신순), sales(판매순), price_asc(가격낮은순), price_desc(가격높은순), views(조회순)
      *
      * @param  Request  $request  요청 데이터
      * @return JsonResponse 상품 목록을 포함한 JSON 응답
@@ -268,6 +268,9 @@ class ProductController extends PublicBaseController
                     'sirsoft-ecommerce'
                 );
             }
+
+            // 조회수 — 검색봇 제외, 같은 방문자는 24시간에 한 번 (응답의 조회수는 이번 조회를 더한 값)
+            $this->productService->recordView($product, request());
 
             // 공개 상세 페이지용 추가 관계 로드
             $product->loadMissing([

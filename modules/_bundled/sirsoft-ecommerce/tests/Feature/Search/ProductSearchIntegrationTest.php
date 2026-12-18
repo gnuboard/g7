@@ -269,6 +269,8 @@ class ProductSearchIntegrationTest extends ModuleTestCase
         // Arrange
         Product::factory()->create([
             'name' => ['ko' => '필드확인용 상품qwerty', 'en' => 'Field Check qwerty'],
+            'short_description' => ['ko' => '한 줄 소개입니다', 'en' => 'One-line intro'],
+            'description' => ['ko' => '<p>상세 본문의 필드확인용 설명</p>', 'en' => '<p>Detail body</p>'],
             'display_status' => ProductDisplayStatus::VISIBLE,
             'selling_price' => 50000,
             'list_price' => 60000,
@@ -276,7 +278,7 @@ class ProductSearchIntegrationTest extends ModuleTestCase
         $this->flushProductFulltextIndex();
 
         // Act
-        $response = $this->getJson('/api/search?q=필드확인용&type=products');
+        $response = $this->getJson('/api/search?q=필드확인용&type=products', ['Accept-Language' => 'ko']);
 
         // Assert
         $response->assertStatus(200);
@@ -299,6 +301,9 @@ class ProductSearchIntegrationTest extends ModuleTestCase
             $this->assertArrayHasKey('sales_status', $product);
             $this->assertArrayHasKey('sales_status_label', $product);
             $this->assertArrayHasKey('labels', $product);
+            // short_description 은 목록 응답과 같은 기본설명, 상세 발췌는 강조본에만
+            $this->assertSame('한 줄 소개입니다', $product['short_description']);
+            $this->assertStringContainsString('상세 본문', $product['description_highlighted']);
         }
     }
 

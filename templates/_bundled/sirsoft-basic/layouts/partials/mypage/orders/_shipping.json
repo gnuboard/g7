@@ -323,6 +323,46 @@
                     ]
                 },
                 {
+                    "comment": "희망배송일 (고른 주문만)",
+                    "id": "order_detail_desired_delivery_date",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{!!order.data.desired_delivery_date_label}}",
+                    "props": {
+                        "className": "flex items-start"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "responsive": {
+                                "portable": {
+                                    "props": {
+                                        "className": "w-20 flex-shrink-0 text-muted text-sm"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "w-28 flex-shrink-0 text-muted"
+                            },
+                            "text": "$t:shop.checkout.desired_delivery_date"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "responsive": {
+                                "portable": {
+                                    "classMerge": "text-sm"
+                                }
+                            },
+                            "props": {
+                                "className": "text-gray-900 dark:text-white"
+                            },
+                            "text": "{{order.data.desired_delivery_date_label}}"
+                        }
+                    ]
+                },
+                {
                     "comment": "배송 추가 정보 — 운영자가 주문서에 더한 항목 가운데 배송지 구획에서 받은 값(값이 있는 것만 서버가 준다). 없으면 그리지 않는다",
                     "id": "order_detail_extra_fields_shipping",
                     "type": "basic",

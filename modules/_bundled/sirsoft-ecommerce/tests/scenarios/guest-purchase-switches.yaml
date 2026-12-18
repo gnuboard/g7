@@ -1,0 +1,42 @@
+feature: 비회원 장바구니·구매 스위치와 개인정보 동의
+
+description: |
+  비회원 장바구니를 끄면 담기부터, 비회원 구매를 끄면 주문서부터 서버가 막고 이유 코드를 준다. 조회·비우기·로그인 뒤 병합은 막지 않는다.
+  비회원 주문에는 운영자가 적은 개인정보 수집·이용 글에 대한 동의를 받는다. 글이 비어 있으면 묻지 않는다.
+
+axes:
+  case: [blocked, open, permission, settings, no_text, guest, member]
+
+effects:
+  - guest_blocked_by_switch_with_code
+  - member_not_blocked
+  - default_allows_guest
+  - guest_defaults_keep_previous_behavior
+  - existing_guest_order_usable_when_off
+  - login_returns_to_product_after_block
+  - open_checkout_change_after_switch_off_opens_login_guide   # 주문서를 연 뒤 꺼지면 결제수단 변경 때 로그인 안내 창(실브라우저)
+  - guest_cart_reads_empty_when_off
+  - stored_guest_cart_merges_on_login
+  - guest_cart_cleanup_allowed
+  - missing_permission_response_unchanged
+  - cart_off_forces_checkout_off
+  - guest_switches_stored_as_booleans   # 0·"0"·1·"1" 로 보내도 참/거짓으로 저장
+  - consent_text_saved_per_locale
+  - desired_delivery_limits_enforced
+  - unknown_no_earn_method_rejected
+  - only_two_order_settings_are_public
+  - no_consent_when_text_empty
+  - guest_must_agree
+  - consent_recorded_with_text_hash
+  - consent_must_match_shown_text
+  - consent_text_falls_back_to_site_locale
+  - member_not_asked
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Public/GuestPurchaseGuardTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Settings/GuestPurchaseSettingsTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Checkout/GuestPrivacyConsentTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Playwright/specs/shop/guest-purchase-switch.spec.ts
+
+notes: |
+  E2E: tests/Playwright/specs/shop/guest-purchase-switch.spec.ts

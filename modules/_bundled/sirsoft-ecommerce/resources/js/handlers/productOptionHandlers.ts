@@ -49,6 +49,41 @@ export function sumActiveOptionStock(options: Array<{ stock_quantity?: any; is_a
         .reduce((sum, opt) => sum + (parseInt(String(opt.stock_quantity), 10) || 0), 0);
 }
 
+/**
+ * 분류 트리에서 ID 가 같은 분류를 찾습니다.
+ *
+ * @param categories 분류 트리
+ * @param id 찾을 분류 ID
+ * @returns 분류 (없으면 undefined)
+ */
+function findCategoryById(categories: any[], id: number): any | undefined {
+    for (const category of categories) {
+        const found = Number(category?.id) === id ? category : findCategoryById(category?.children ?? [], id);
+        if (found) return found;
+    }
+    return undefined;
+}
+
+/**
+ * 새로 만드는 옵션 행에 채울 기본 재고를 정합니다.
+ *
+ * 등록 모드는 대표 분류(없으면 처음 고른 분류)의 「새 상품 기본 재고」를 쓰고, 그 값이 비어 있으면 1 이다.
+ * 수정 모드는 0 이다 — 이미 파는 상품에 실제로 없는 재고가 생기면 안 된다.
+ *
+ * @param isCreate 신규 등록 여부
+ * @param form 상품 폼 상태
+ * @returns 기본 재고
+ */
+export function resolveDefaultOptionStock(isCreate: boolean, form: any): number {
+    if (!isCreate) return 0;
+
+    const categoryId = Number(form?.primary_category_id ?? form?.category_ids?.[0]);
+    const tree = (window as any).G7Core?.dataSource?.get?.('categories')?.data?.data;
+    const stock = categoryId && Array.isArray(tree) ? findCategoryById(tree, categoryId)?.default_stock_quantity : null;
+
+    return stock === null || stock === undefined || stock === '' ? 1 : Number(stock);
+}
+
 interface ProductOption {
     id?: number | null;
     option_code: string;
@@ -422,6 +457,7 @@ export function updateFormOptionFieldHandler(
  * - 기존 옵션 그룹의 구조를 따름
  * - 첫 번째 옵션이면 기본으로 설정
  * - 신규 등록 모드(params.isCreate === true)에서는 재고 기본값을 1로 채워 입력 수고를 던다.
+ *   대표 분류에 「새 상품 기본 재고」가 있으면 그 값을 쓴다.
  *   수정 모드에서는 기존 동작(0)을 유지한다. 등록/수정 구분은 레이아웃이 route.itemCode 로
  *   판정해 params.isCreate 로 전달한다.
  *
@@ -438,10 +474,10 @@ export function addOptionRowHandler(
         return;
     }
 
-    const isCreate = action.params?.isCreate === true || action.params?.isCreate === 'true';
-    const defaultStockQuantity = isCreate ? 1 : 0;
-
     const state = G7Core.state.getLocal() || {};
+    const isCreate = action.params?.isCreate === true || action.params?.isCreate === 'true';
+    const defaultStockQuantity = resolveDefaultOptionStock(isCreate, state.form);
+
     const options: ProductOption[] = [...(state.form?.options ?? [])];
     const optionGroups: OptionGroup[] = state.form?.option_groups ?? [];
 

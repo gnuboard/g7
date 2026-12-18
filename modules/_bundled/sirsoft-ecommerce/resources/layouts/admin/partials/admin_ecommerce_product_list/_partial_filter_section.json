@@ -2160,6 +2160,10 @@
                                         "header": "$t:sirsoft-ecommerce.admin.product.table.column.shipping_policy"
                                     },
                                     {
+                                        "field": "view_count",
+                                        "header": "$t:sirsoft-ecommerce.admin.product.table.column.view_count"
+                                    },
+                                    {
                                         "field": "created_at",
                                         "header": "$t:sirsoft-ecommerce.admin.product.table.column.created_at"
                                     },
@@ -2177,6 +2181,7 @@
                                     "sales_status",
                                     "display_status",
                                     "shipping_policy_name",
+                                    "view_count",
                                     "created_at"
                                 ]
                             }

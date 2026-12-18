@@ -283,6 +283,29 @@
       "self_issue_help": "購入者が申請していない無通帳入金建も自動で発行します (所得控除用専用)。",
       "self_issue_mandatory_help": "現金領収証の義務発行業種は、購入者が申請しなくても発行義務があります。該当業種であればオンにしてください。",
       "self_issue_mandatory_link": "国税庁の義務発行業種案内"
+    },
+    "guest_order": {
+      "title": "非会員注文",
+      "description": "ログインしていない訪問者がカートと購入を利用できるかを設定します。",
+      "cart_label": "非会員のカート利用を許可",
+      "cart_hint": "オフにすると、カートに入れる際にログインを求めます。",
+      "checkout_label": "非会員の購入を許可",
+      "checkout_hint": "オフにすると、注文する際にログインを求めます。",
+      "checkout_locked_hint": "非会員のカートをオフにすると、非会員の購入もオフになります。",
+      "consent_label": "非会員注文の個人情報の収集・利用に関する同意文",
+      "consent_placeholder": "収集項目、利用目的、保有期間を入力してください。",
+      "consent_hint": "非会員はこの文に同意しないと注文できません。空欄にすると同意欄は表示されません。"
+    },
+    "desired_delivery": {
+      "title": "お届け希望日",
+      "description": "購入者が注文画面で選べる日付の範囲を設定します。",
+      "min_days_label": "最短のお届け希望日までの日数",
+      "min_days_prefix": "注文日から",
+      "min_days_suffix": "日後から",
+      "window_days_label": "選択できる期間（日数）",
+      "window_days_prefix": "選択できる期間",
+      "window_days_suffix": "日",
+      "field_hint": "使用するかどうかと必須かどうかは、下の注文画面項目の表のお届け希望日の行で設定します。"
     }
   },
   "claim": {
@@ -636,7 +659,9 @@
     "author_name_masking_label": "投稿者名のマスク",
     "author_name_masking_middle": "中央をマスク（山*郎）",
     "author_name_masking_none": "マスクしない",
-    "author_name_masking_hint": "商品詳細のレビュータブとレビュー一覧に表示される投稿者名に適用されます。管理画面と投稿者本人の画面には実名が表示されます。"
+    "author_name_masking_hint": "商品詳細のレビュータブとレビュー一覧に表示される投稿者名に適用されます。管理画面と投稿者本人の画面には実名が表示されます。",
+    "require_approval_label": "管理者の承認後に表示",
+    "require_approval_hint": "オンにすると、新しいレビューは承認待ちになり、承認後に表示されます。オンにする前のレビューはそのまま表示されます。"
   },
   "product_display": {
     "title": "関連商品",
@@ -653,7 +678,9 @@
     "fill_mode_label": "関連商品の補充",
     "fill_mode_manual_then_auto": "手動指定を優先 + 残りは自動",
     "fill_mode_manual_only": "手動指定のみ",
-    "fill_mode_hint": "商品フォームで手動指定した関連商品を先に表示し、残りの枠の補充方法を決めます。「手動指定のみ」でも、手動指定した商品が1つもない商品は自動で補充します。"
+    "fill_mode_hint": "商品フォームで手動指定した関連商品を先に表示し、残りの枠の補充方法を決めます。「手動指定のみ」でも、手動指定した商品が1つもない商品は自動で補充します。",
+    "show_view_count_label": "顧客画面に閲覧数を表示",
+    "show_view_count_hint": "オンにすると商品詳細に閲覧数が表示されます。管理者の商品一覧には常に表示されます。閲覧数は同じ会員・IPを24時間に1回だけ数え、検索ボットは数えません。"
   },
   "notification_definitions": {
     "title": "通知設定",
@@ -982,6 +1009,134 @@
     "delete": {
       "editor_label": "ショッピングモール注文書項目の削除確認",
       "title": "注文書項目の削除",
+      "message": "この項目を削除しますか？",
+      "warning": "この項目に入力された値も一緒に削除され、元に戻せません。",
+      "success": "削除しました。",
+      "failed": "削除できませんでした。"
+    },
+    "load_failed": "項目情報を読み込めませんでした。"
+  },
+  "category_fields": {
+    "title": "カテゴリ追加項目",
+    "description": "カテゴリごとに記入する追加項目を作成します。すべてのカテゴリで同じ項目を使い、値はカテゴリ管理画面で入力します。入力した値はショップのカテゴリ情報にも含まれます。",
+    "instant_save_notice": "この表の変更はすぐに保存されます。",
+    "no_read_permission": "カテゴリ追加項目を閲覧する権限がありません。",
+    "add_button": "項目を追加",
+    "empty": "項目がありません。",
+    "col": {
+      "name": "項目",
+      "source": "提供元",
+      "enabled": "使用",
+      "required": "必須"
+    },
+    "source": {
+      "custom": "追加",
+      "extension": "拡張"
+    },
+    "unavailable": "使用不可",
+    "unavailable_desc": "この項目のタイプを提供した拡張がオフになっています。",
+    "saved": "保存しました。",
+    "save_failed": "保存できませんでした。",
+    "changed_by_other": "他の管理者が項目を変更しました。読み込み直しました。",
+    "form": {
+      "editor_label": "ショップ カテゴリ追加項目の追加/編集",
+      "title": {
+        "create": "カテゴリ追加項目の追加",
+        "edit": "カテゴリ追加項目の編集"
+      },
+      "readonly_notice": "閲覧権限のみのため、内容を変更できません。",
+      "type": "タイプ",
+      "type_locked": "タイプは作成後に変更できません。",
+      "change_type": "変更",
+      "type_step": {
+        "description": "受け付ける値のタイプを選んで「次へ」を押してください。保存する前であれば選び直せます。",
+        "unavailable": "拡張オフ"
+      },
+      "key": "キー",
+      "key_hint": "英小文字で始まり、英小文字、数字、アンダースコアのみ使用できます(2〜50文字)。作成後は変更できません。",
+      "name": "名前",
+      "description": "案内文",
+      "description_hint": "入力欄の下に表示される説明です。",
+      "placeholder": "プレースホルダー",
+      "placeholder_hint": "空の入力欄に薄く表示される文字です。",
+      "save_success": "項目を保存しました。",
+      "section": {
+        "type_options": "タイプ別オプション",
+        "common": "共通オプション"
+      },
+      "c": {
+        "min_length": "最小文字数",
+        "max_length": "最大文字数",
+        "regex": "形式(正規表現)",
+        "regex_hint": "/^[a-z]+$/ のように区切り文字を含めて入力します。空にすると形式を検査しません。",
+        "regex_message": "形式エラーの文言",
+        "regex_message_hint": "形式に合わないとき、カテゴリを編集する管理者に表示する文です。空欄にすると既定の文言が表示されます。",
+        "rows": "行数",
+        "rows_hint": "入力欄の高さです(2〜20行)。",
+        "min": "最小値",
+        "max": "最大値",
+        "decimals": "小数桁数",
+        "decimals_hint": "0 の場合は整数のみ受け付けます(0〜6)。",
+        "unit": "単位",
+        "unit_hint": "入力欄の横に付く文字です(例: 円、名)。",
+        "widget": "入力の形",
+        "widget_toggle": "スイッチ",
+        "widget_checkbox": "チェックボックス",
+        "inline_label": "横の文言",
+        "inline_label_hint": "スイッチやチェックボックスの横に表示される文字です。",
+        "default_on": "最初からオンの状態で表示",
+        "date_min": "最も早い日",
+        "date_max": "最も遅い日",
+        "date_hint": "「今日」はサイトのタイムゾーン基準です。",
+        "display": "表示方式",
+        "display_select": "リストから選択",
+        "display_radio": "ラジオボタン",
+        "display_checkbox": "チェックボックス",
+        "display_multi_select": "複数選択リスト",
+        "allow_other": "「その他(直接入力)」を許可",
+        "allow_other_hint": "「その他」を選ぶとすぐ下の欄に直接入力できます。",
+        "min_select": "最小選択数",
+        "max_select": "最大選択数",
+        "address_note": "郵便番号、基本住所、詳細住所を受け付けます。郵便番号検索プラグインがオンの場合は検索ボタンも表示されます。"
+      },
+      "date_bound": {
+        "none": "制限なし",
+        "today": "今日",
+        "after_today": "今日より後",
+        "before_today": "今日より前",
+        "date": "日付を指定"
+      },
+      "options": {
+        "title": "選択肢",
+        "add_button": "選択肢を追加",
+        "paste_button": "複数行を貼り付け",
+        "paste_label": "1行につき選択肢1個",
+        "paste_placeholder": "東京\n大阪\n福岡",
+        "paste_hint": "値(英字)は自動で作成され、既存の値と重なる場合は番号が付きます。選択肢は50個まで追加できます。",
+        "paste_apply": "選択肢として追加",
+        "empty": "選択肢がありません。",
+        "value": "値",
+        "value_placeholder": "値(英字)",
+        "label": "名前",
+        "label_placeholder": "カテゴリ画面に表示される名前",
+        "usage": "使用 {{count}}件",
+        "remove_warning": "この値を選んだカテゴリ{{count}}件の値が空になります。保存すると適用されます。",
+        "remove_pending": "保存するとこの選択肢が削除されます。",
+        "restore": "元に戻す"
+      },
+      "opt": {
+        "enabled": "使用",
+        "required": "必須"
+      },
+      "close_confirm": {
+        "message": "入力中の内容があります。閉じると失われます。",
+        "keep": "入力を続ける",
+        "discard": "保存せずに閉じる"
+      }
+    },
+    "delete": {
+      "editor_label": "ショップ カテゴリ追加項目の削除確認",
+      "title": "カテゴリ追加項目の削除",
       "message": "この項目を削除しますか？",
       "warning": "この項目に入力された値も一緒に削除され、元に戻せません。",
       "success": "削除しました。",

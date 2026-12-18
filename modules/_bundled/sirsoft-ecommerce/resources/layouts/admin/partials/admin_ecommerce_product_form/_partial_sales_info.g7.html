@@ -79,6 +79,20 @@
         </div>
         <p class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.product.price.option_price_hint</p>
       </div>
+      <!-- 전화 문의 상품 — 켜면 쇼핑몰에는 가격 대신 「전화 문의」와 상점 전화번호가 나오고 담을 수 없다. 판매가는 관리자만 본다 -->
+      <div data-ref="field_is_phone_inquiry" class="ecommerce-form-group">
+        <label class="ecommerce:inline-flex ecommerce:items-center ecommerce:gap-2 ecommerce:cursor-pointer">
+          <input type="checkbox" name="is_phone_inquiry" checked="{{_local.form?.is_phone_inquiry ?? false}}" disabled="{{_computed.isReadOnly}}" class="ecommerce:w-4 ecommerce:h-4 ecommerce:rounded ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:text-blue-600 ecommerce:focus:ring-blue-500">
+            <on type="change">
+              <!-- 체크 상태를 폼에 담고 저장하지 않은 변경이 있다고 표시한다 -->
+              <set-state target="local" form.is_phone_inquiry="{{$event.target.checked}}" :hasChanges="true"/>
+            </on>
+          </input>
+          <span class="ecommerce:text-sm ecommerce:font-medium">$t:sirsoft-ecommerce.admin.product.fields.is_phone_inquiry</span>
+        </label>
+        <p class="ecommerce-form-hint ecommerce:mt-1">$t:sirsoft-ecommerce.admin.product.fields.is_phone_inquiry_hint</p>
+        <span data-if="{{_local.errors?.is_phone_inquiry}}" class="ecommerce-form-error-xs">{{_local.errors?.is_phone_inquiry?.[0] ?? ''}}</span>
+      </div>
       <div data-ref="stock_row_desktop" class="ecommerce-flex-center ecommerce-form-group ecommerce:gap-4">
         <responsive on="portable" data-if="{{false}}"/>
         <label class="ecommerce-form-label ecommerce:w-28 ecommerce:shrink-0 ecommerce:mb-0">$t:sirsoft-ecommerce.admin.product.fields.stock</label>

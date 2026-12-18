@@ -118,6 +118,10 @@
               "is_active": true
             }
           ]
+        },
+        "order_settings": {
+          "guest_cart_enabled": true,
+          "guest_checkout_enabled": true
         }
       }
     },
@@ -574,7 +578,8 @@
               "abilities": {
                 "can_update": true,
                 "can_delete": true
-              }
+              },
+              "is_phone_inquiry": false
             },
             {
               "id": 102,
@@ -672,7 +677,8 @@
               "abilities": {
                 "can_update": true,
                 "can_delete": true
-              }
+              },
+              "is_phone_inquiry": false
             },
             {
               "id": 103,
@@ -775,7 +781,8 @@
               "abilities": {
                 "can_update": true,
                 "can_delete": true
-              }
+              },
+              "is_phone_inquiry": false
             }
           ],
           "pagination": {
@@ -854,7 +861,17 @@
             }
           ],
           "created_at": "2026-05-20 14:30:00",
-          "updated_at": "2026-05-28 09:15:00"
+          "updated_at": "2026-05-28 09:15:00",
+          "short_description": {
+            "ko": "매일 입기 좋은 기본 상품",
+            "en": "An everyday essential"
+          },
+          "is_phone_inquiry": false,
+          "seller_email": "seller@example.com",
+          "admin_memo": "",
+          "manufacturer": "그누어패럴",
+          "origin": "국내산",
+          "model_name": "GT-OVR-01"
         }
       },
       "categories": {
@@ -923,7 +940,13 @@
                       "meta_description": null,
                       "created_at": "2026-04-01 10:00:00",
                       "updated_at": "2026-05-01 10:00:00",
-                      "children": []
+                      "children": [],
+                      "seller_email": null,
+                      "default_stock_quantity": null,
+                      "extra_fields": {},
+                      "extra_field_items": [],
+                      "manager_uuids": [],
+                      "managers": []
                     },
                     {
                       "id": 112,
@@ -944,9 +967,21 @@
                       "meta_description": null,
                       "created_at": "2026-04-01 10:00:00",
                       "updated_at": "2026-05-01 10:00:00",
-                      "children": []
+                      "children": [],
+                      "seller_email": null,
+                      "default_stock_quantity": null,
+                      "extra_fields": {},
+                      "extra_field_items": [],
+                      "manager_uuids": [],
+                      "managers": []
                     }
-                  ]
+                  ],
+                  "seller_email": null,
+                  "default_stock_quantity": null,
+                  "extra_fields": {},
+                  "extra_field_items": [],
+                  "manager_uuids": [],
+                  "managers": []
                 },
                 {
                   "id": 12,
@@ -987,11 +1022,29 @@
                       "meta_description": null,
                       "created_at": "2026-04-01 10:00:00",
                       "updated_at": "2026-05-01 10:00:00",
-                      "children": []
+                      "children": [],
+                      "seller_email": null,
+                      "default_stock_quantity": null,
+                      "extra_fields": {},
+                      "extra_field_items": [],
+                      "manager_uuids": [],
+                      "managers": []
                     }
-                  ]
+                  ],
+                  "seller_email": null,
+                  "default_stock_quantity": null,
+                  "extra_fields": {},
+                  "extra_field_items": [],
+                  "manager_uuids": [],
+                  "managers": []
                 }
-              ]
+              ],
+              "seller_email": null,
+              "default_stock_quantity": null,
+              "extra_fields": {},
+              "extra_field_items": [],
+              "manager_uuids": [],
+              "managers": []
             },
             {
               "id": 2,
@@ -1032,9 +1085,21 @@
                   "meta_description": null,
                   "created_at": "2026-04-01 10:00:00",
                   "updated_at": "2026-05-01 10:00:00",
-                  "children": []
+                  "children": [],
+                  "seller_email": null,
+                  "default_stock_quantity": null,
+                  "extra_fields": {},
+                  "extra_field_items": [],
+                  "manager_uuids": [],
+                  "managers": []
                 }
-              ]
+              ],
+              "seller_email": null,
+              "default_stock_quantity": null,
+              "extra_fields": {},
+              "extra_field_items": [],
+              "manager_uuids": [],
+              "managers": []
             },
             {
               "id": 3,
@@ -1055,9 +1120,20 @@
               "meta_description": null,
               "created_at": "2026-04-01 10:00:00",
               "updated_at": "2026-05-01 10:00:00",
-              "children": []
+              "children": [],
+              "seller_email": null,
+              "default_stock_quantity": null,
+              "extra_fields": {},
+              "extra_field_items": [],
+              "manager_uuids": [],
+              "managers": []
             }
-          ]
+          ],
+          "extra_field_form": {
+            "fields_version": null,
+            "fields": []
+          },
+          "can_assign_managers": true
         }
       },
       "orders": {
@@ -1110,7 +1186,8 @@
                 "shipping_method_label": "일반배송",
                 "carrier_name": "CJ대한통운",
                 "tracking_number": null
-              }
+              },
+              "desired_delivery_date": "2026-12-25"
             },
             {
               "id": 5102,
@@ -1159,7 +1236,8 @@
                 "shipping_method_label": "일반배송",
                 "carrier_name": "CJ대한통운",
                 "tracking_number": "6123456789020"
-              }
+              },
+              "desired_delivery_date": null
             },
             {
               "id": 5103,
@@ -1208,7 +1286,8 @@
                 "shipping_method_label": "일반배송",
                 "carrier_name": "CJ대한통운",
                 "tracking_number": null
-              }
+              },
+              "desired_delivery_date": null
             },
             {
               "id": 5104,
@@ -1257,7 +1336,8 @@
                 "shipping_method_label": "일반배송",
                 "carrier_name": "CJ대한통운",
                 "tracking_number": null
-              }
+              },
+              "desired_delivery_date": null
             }
           ],
           "statistics": {
@@ -1681,7 +1761,9 @@
               "country_code": "KR",
               "zipcode": "06234"
             }
-          }
+          },
+          "desired_delivery_date": "2026-12-25",
+          "desired_delivery_date_label": "2026-12-25 (금)"
         }
       },
       "reviews": {
@@ -1742,9 +1824,9 @@
               "rating": 4,
               "content": "색감 예쁘고 좋아요.",
               "content_mode": "text",
-              "status": "visible",
-              "status_label": "노출",
-              "status_badge_color": "green",
+              "status": "pending",
+              "status_label": "승인 대기",
+              "status_badge_color": "yellow",
               "image_count": 0,
               "has_reply": false,
               "has_reply_label": "미답변",
@@ -1798,7 +1880,8 @@
             "current_page": 1,
             "last_page": 2,
             "per_page": 15,
-            "total": 21
+            "total": 21,
+            "pending_count": 1
           }
         }
       },
@@ -3507,7 +3590,44 @@
             "confirmable_statuses": [
               "shipping",
               "delivered"
-            ]
+            ],
+            "desired_delivery_min_days": 3,
+            "desired_delivery_window_days": 30,
+            "guest_cart_enabled": true,
+            "guest_checkout_enabled": true,
+            "guest_privacy_consent": {
+              "ko": "",
+              "en": ""
+            }
+          },
+          "mileage": {
+            "enabled": false,
+            "default_earn_rate": 1,
+            "earn_trigger": "confirmed",
+            "earn_delay_days": 0,
+            "currency_rules": [
+              {
+                "currency_code": "KRW",
+                "point_value": 1,
+                "min_use_amount": 1000,
+                "use_unit": 10,
+                "max_use_type": "fixed",
+                "max_use_percent": 30,
+                "max_use_value": 50000,
+                "earn_rounding_unit": "1",
+                "earn_rounding_method": "floor"
+              }
+            ],
+            "expiry_enabled": true,
+            "expiry_days": 365,
+            "expiry_notification_enabled": true,
+            "expiry_notification_days_before": 7,
+            "signup_earn_enabled": false,
+            "signup_earn_amount": 0,
+            "no_earn_when_points_used": false,
+            "no_earn_payment_methods": [],
+            "min_product_total_for_use_enabled": false,
+            "min_product_total_for_use": 0
           },
           "shipping": {
             "default_country": "KR",
@@ -3604,8 +3724,6 @@
               }
             ],
             "international_shipping_enabled": false,
-            "free_shipping_threshold": 50000,
-            "free_shipping_enabled": true,
             "address_validation_enabled": false,
             "address_api_provider": "kakao",
             "carriers": [
@@ -3918,7 +4036,8 @@
           "review_settings": {
             "write_deadline_days": 90,
             "max_images": 5,
-            "max_image_size_mb": 10
+            "max_image_size_mb": 10,
+            "require_approval": false
           },
           "product_display": {
             "related_order": "random",
@@ -5013,7 +5132,8 @@
           "review_settings": {
             "max_images": 5,
             "max_image_size_mb": 10,
-            "write_deadline_days": 30
+            "write_deadline_days": 30,
+            "require_approval": false
           }
         }
       },
@@ -6740,7 +6860,8 @@
               "abilities": {
                 "can_update": true,
                 "can_delete": true
-              }
+              },
+              "is_phone_inquiry": false
             },
             {
               "id": 102,
@@ -6838,7 +6959,8 @@
               "abilities": {
                 "can_update": true,
                 "can_delete": true
-              }
+              },
+              "is_phone_inquiry": false
             },
             {
               "id": 103,
@@ -6941,7 +7063,8 @@
               "abilities": {
                 "can_update": true,
                 "can_delete": true
-              }
+              },
+              "is_phone_inquiry": false
             }
           ],
           "pagination": {
@@ -7233,6 +7356,98 @@
               }
             }
           ]
+        }
+      },
+      "categoryFieldDefs": {
+        "data": {
+          "set": {
+            "key": "sirsoft-ecommerce.category",
+            "label": "분류 추가 항목",
+            "owner_type": "module",
+            "owner": "sirsoft-ecommerce",
+            "allows_custom": true,
+            "surfaces": [
+              "category_form"
+            ]
+          },
+          "fields": [],
+          "fields_version": "b9dd2042a584",
+          "types": [
+            {
+              "key": "text",
+              "label": "한 줄 글",
+              "category": "text",
+              "renderer": "builtin",
+              "owner_type": "core",
+              "owner": "core",
+              "available": true,
+              "supports": {
+                "signup": true,
+                "unique": true,
+                "search": true,
+                "list_column": true,
+                "display_name": true,
+                "options": false
+              }
+            },
+            {
+              "key": "textarea",
+              "label": "여러 줄 글",
+              "category": "text",
+              "renderer": "builtin",
+              "owner_type": "core",
+              "owner": "core",
+              "available": true,
+              "supports": {
+                "signup": true,
+                "unique": false,
+                "search": true,
+                "list_column": false,
+                "display_name": false,
+                "options": false
+              }
+            },
+            {
+              "key": "choice",
+              "label": "하나 선택",
+              "category": "choice",
+              "renderer": "builtin",
+              "owner_type": "core",
+              "owner": "core",
+              "available": true,
+              "supports": {
+                "signup": true,
+                "unique": false,
+                "search": true,
+                "list_column": true,
+                "display_name": false,
+                "options": true
+              }
+            },
+            {
+              "key": "address",
+              "label": "주소",
+              "category": "address",
+              "renderer": "address",
+              "owner_type": "core",
+              "owner": "core",
+              "available": true,
+              "supports": {
+                "signup": true,
+                "unique": false,
+                "search": true,
+                "list_column": false,
+                "display_name": false,
+                "options": false
+              }
+            }
+          ],
+          "abilities": {
+            "can_update": true
+          },
+          "notices": {
+            "signup_layout_modified": false
+          }
         }
       }
     },
@@ -7551,6 +7766,10 @@
                     },
                     "short_description": "사계절 입기 좋은 오버핏 기본 티셔츠",
                     "short_description_localized": "사계절 입기 좋은 오버핏 기본 티셔츠",
+                    "manufacturer": "그누어패럴",
+                    "origin": "국내산",
+                    "model_name": "GT-OVR-01",
+                    "view_count": null,
                     "description": {
                       "ko": "<p>부드러운 30수 코튼 소재로 제작된 데일리 오버핏 티셔츠입니다.</p>"
                     },
@@ -8079,6 +8298,10 @@
                     },
                     "short_description": "사계절 입기 좋은 오버핏 기본 티셔츠",
                     "short_description_localized": "사계절 입기 좋은 오버핏 기본 티셔츠",
+                    "manufacturer": "그누어패럴",
+                    "origin": "국내산",
+                    "model_name": "GT-OVR-01",
+                    "view_count": null,
                     "description": {
                       "ko": "<p>부드러운 30수 코튼 소재로 제작된 데일리 오버핏 티셔츠입니다.</p>"
                     },
@@ -8607,6 +8830,10 @@
                     },
                     "short_description": "사계절 입기 좋은 오버핏 기본 티셔츠",
                     "short_description_localized": "사계절 입기 좋은 오버핏 기본 티셔츠",
+                    "manufacturer": "그누어패럴",
+                    "origin": "국내산",
+                    "model_name": "GT-OVR-01",
+                    "view_count": null,
                     "description": {
                       "ko": "<p>부드러운 30수 코튼 소재로 제작된 데일리 오버핏 티셔츠입니다.</p>"
                     },
@@ -9135,6 +9362,10 @@
                     },
                     "short_description": "사계절 입기 좋은 오버핏 기본 티셔츠",
                     "short_description_localized": "사계절 입기 좋은 오버핏 기본 티셔츠",
+                    "manufacturer": "그누어패럴",
+                    "origin": "국내산",
+                    "model_name": "GT-OVR-01",
+                    "view_count": null,
                     "description": {
                       "ko": "<p>부드러운 30수 코튼 소재로 제작된 데일리 오버핏 티셔츠입니다.</p>"
                     },
@@ -9812,6 +10043,428 @@
                 }
               }
             }
+          },
+          {
+            "id": "phone_inquiry",
+            "label": "$t:editor.state.phone_inquiry",
+            "sampleDataOverrides": {
+              "byEndpointPattern": {
+                "/api/modules/sirsoft-ecommerce/products/*": {
+                  "data": {
+                    "id": 101,
+                    "name": {
+                      "ko": "베이직 오버핏 코튼 티셔츠",
+                      "en": "Basic Overfit Cotton T-Shirt"
+                    },
+                    "name_localized": "베이직 오버핏 코튼 티셔츠",
+                    "product_code": "TS-1001",
+                    "sku": "TS-1001-BLK",
+                    "categories": [
+                      {
+                        "id": 1,
+                        "name": {
+                          "ko": "패션의류",
+                          "en": "Fashion"
+                        },
+                        "name_localized": "패션의류",
+                        "breadcrumb": "패션의류",
+                        "path": "1",
+                        "is_primary": false
+                      },
+                      {
+                        "id": 11,
+                        "name": {
+                          "ko": "상의",
+                          "en": "Tops"
+                        },
+                        "name_localized": "상의",
+                        "breadcrumb": "패션의류 > 상의",
+                        "path": "1/11",
+                        "is_primary": true
+                      }
+                    ],
+                    "category_name": "상의",
+                    "list_price": null,
+                    "list_price_formatted": null,
+                    "selling_price": null,
+                    "selling_price_formatted": null,
+                    "discount_rate": null,
+                    "multi_currency_list_price": null,
+                    "multi_currency_selling_price": null,
+                    "stock_quantity": 0,
+                    "min_purchase_qty": 1,
+                    "max_purchase_qty": 10,
+                    "sales_status": "on_sale",
+                    "tax_status": "taxable",
+                    "tax_status_label": "과세",
+                    "sales_status_label": "판매중",
+                    "brand_name": "코지홈",
+                    "labels": [
+                      {
+                        "name": "BEST",
+                        "color": "#ef4444"
+                      },
+                      {
+                        "name": "한정특가",
+                        "color": "#f59e0b"
+                      }
+                    ],
+                    "additional_options": [
+                      {
+                        "id": 9001,
+                        "name": "이니셜 자수 추가",
+                        "is_required": false
+                      },
+                      {
+                        "id": 9002,
+                        "name": "선물 포장",
+                        "is_required": false
+                      }
+                    ],
+                    "shipping_policy_id": 1,
+                    "free_shipping": false,
+                    "shipping_fee_formatted": "3,000원 (50,000원 이상 무료)",
+                    "shipping_policy": {
+                      "name": "기본 배송정책",
+                      "charge_policy": "conditional_free",
+                      "charge_policy_label": "조건부 무료",
+                      "base_fee": 3000,
+                      "base_fee_formatted": "3,000원",
+                      "free_threshold": 50000,
+                      "free_threshold_formatted": "50,000원",
+                      "fee_summary": "3,000원 (50,000원 이상 무료배송)"
+                    },
+                    "short_description": "사계절 입기 좋은 오버핏 기본 티셔츠",
+                    "short_description_localized": "실측 후 제작하는 맞춤 상품입니다",
+                    "manufacturer": "그누어패럴",
+                    "origin": "국내산",
+                    "model_name": "GT-OVR-01",
+                    "view_count": null,
+                    "description": {
+                      "ko": "<p>부드러운 30수 코튼 소재로 제작된 데일리 오버핏 티셔츠입니다.</p>"
+                    },
+                    "description_localized": "<h3>제품 특징</h3><p>부드러운 30수 코튼 100% 소재로 제작되어 사계절 내내 편안하게 착용할 수 있습니다. 오버핏 실루엣으로 체형 커버에 탁월하며, 어떤 하의와도 자연스럽게 매치됩니다.</p><ul><li>소재: 코튼 100%</li><li>핏: 오버핏</li><li>제조국: 대한민국</li></ul><p><img src=\"data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E\" alt=\"상세 이미지\" /></p>",
+                    "description_mode": "html",
+                    "images": [
+                      {
+                        "id": 5001,
+                        "hash": "img5001",
+                        "original_filename": "tshirt_main.jpg",
+                        "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+                        "alt_text": "정면",
+                        "alt_text_current": "베이직 오버핏 티셔츠 정면",
+                        "is_thumbnail": true,
+                        "sort_order": 0,
+                        "order": 0,
+                        "width": 1000,
+                        "height": 1000,
+                        "file_size": 184320,
+                        "size": 184320,
+                        "size_formatted": "180 KB",
+                        "mime_type": "image/jpeg",
+                        "is_image": true
+                      },
+                      {
+                        "id": 5002,
+                        "hash": "img5002",
+                        "original_filename": "tshirt_back.jpg",
+                        "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+                        "alt_text": "후면",
+                        "alt_text_current": "베이직 오버핏 티셔츠 후면",
+                        "is_thumbnail": false,
+                        "sort_order": 1,
+                        "order": 1,
+                        "width": 1000,
+                        "height": 1000,
+                        "file_size": 176128,
+                        "size": 176128,
+                        "size_formatted": "172 KB",
+                        "mime_type": "image/jpeg",
+                        "is_image": true
+                      },
+                      {
+                        "id": 5003,
+                        "hash": "img5003",
+                        "original_filename": "tshirt_detail.jpg",
+                        "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+                        "alt_text": "디테일",
+                        "alt_text_current": "소매 디테일 컷",
+                        "is_thumbnail": false,
+                        "sort_order": 2,
+                        "order": 2,
+                        "width": 1000,
+                        "height": 1000,
+                        "file_size": 158720,
+                        "size": 158720,
+                        "size_formatted": "155 KB",
+                        "mime_type": "image/jpeg",
+                        "is_image": true
+                      }
+                    ],
+                    "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
+                    "meta_title": "베이직 오버핏 코튼 티셔츠 | 코지홈",
+                    "meta_description": "사계절 입기 좋은 오버핏 기본 티셔츠",
+                    "meta_keywords": [
+                      "티셔츠",
+                      "오버핏",
+                      "코튼"
+                    ],
+                    "has_options": true,
+                    "option_groups": [
+                      {
+                        "name": {
+                          "ko": "색상",
+                          "en": "Color"
+                        },
+                        "name_localized": "색상",
+                        "values": [
+                          {
+                            "ko": "블랙",
+                            "en": "Black"
+                          },
+                          {
+                            "ko": "화이트",
+                            "en": "White"
+                          },
+                          {
+                            "ko": "네이비",
+                            "en": "Navy"
+                          }
+                        ],
+                        "values_localized": [
+                          "블랙",
+                          "화이트",
+                          "네이비"
+                        ]
+                      },
+                      {
+                        "name": {
+                          "ko": "사이즈",
+                          "en": "Size"
+                        },
+                        "name_localized": "사이즈",
+                        "values": [
+                          {
+                            "ko": "S",
+                            "en": "S"
+                          },
+                          {
+                            "ko": "M",
+                            "en": "M"
+                          },
+                          {
+                            "ko": "L",
+                            "en": "L"
+                          }
+                        ],
+                        "values_localized": [
+                          "S",
+                          "M",
+                          "L"
+                        ]
+                      }
+                    ],
+                    "options": [
+                      {
+                        "id": 7001,
+                        "option_code": "OPT-BLK-S",
+                        "tax_status": null,
+                        "tax_status_label": null,
+                        "option_values": [
+                          {
+                            "key": {
+                              "ko": "색상"
+                            },
+                            "value": {
+                              "ko": "블랙"
+                            }
+                          },
+                          {
+                            "key": {
+                              "ko": "사이즈"
+                            },
+                            "value": {
+                              "ko": "S"
+                            }
+                          }
+                        ],
+                        "option_values_localized": [
+                          "블랙",
+                          "S"
+                        ],
+                        "option_name": {
+                          "ko": "블랙 / S"
+                        },
+                        "option_name_localized": "블랙 / S",
+                        "price_adjustment": 0,
+                        "price_adjustment_formatted": null,
+                        "price_adjustment_type": null,
+                        "list_price": null,
+                        "list_price_formatted": null,
+                        "selling_price": null,
+                        "selling_price_formatted": null,
+                        "final_price": null,
+                        "final_price_formatted": null,
+                        "multi_currency_list_price": null,
+                        "multi_currency_selling_price": null,
+                        "stock_quantity": 0,
+                        "safe_stock_quantity": 10,
+                        "is_below_safe_stock": true,
+                        "is_default": true,
+                        "is_active": true,
+                        "sku": "TS-1001-BLK-S",
+                        "sort_order": 0
+                      },
+                      {
+                        "id": 7002,
+                        "option_code": "OPT-BLK-M",
+                        "tax_status": null,
+                        "tax_status_label": null,
+                        "option_values": [
+                          {
+                            "key": {
+                              "ko": "색상"
+                            },
+                            "value": {
+                              "ko": "블랙"
+                            }
+                          },
+                          {
+                            "key": {
+                              "ko": "사이즈"
+                            },
+                            "value": {
+                              "ko": "M"
+                            }
+                          }
+                        ],
+                        "option_values_localized": [
+                          "블랙",
+                          "M"
+                        ],
+                        "option_name": {
+                          "ko": "블랙 / M"
+                        },
+                        "option_name_localized": "블랙 / M",
+                        "price_adjustment": 0,
+                        "price_adjustment_formatted": null,
+                        "price_adjustment_type": null,
+                        "list_price": null,
+                        "list_price_formatted": null,
+                        "selling_price": null,
+                        "selling_price_formatted": null,
+                        "final_price": null,
+                        "final_price_formatted": null,
+                        "multi_currency_list_price": null,
+                        "multi_currency_selling_price": null,
+                        "stock_quantity": 0,
+                        "safe_stock_quantity": 10,
+                        "is_below_safe_stock": true,
+                        "is_default": false,
+                        "is_active": true,
+                        "sku": "TS-1001-BLK-M",
+                        "sort_order": 1
+                      },
+                      {
+                        "id": 7003,
+                        "option_code": "OPT-WHT-L",
+                        "tax_status": "zero_rated",
+                        "tax_status_label": "영세",
+                        "option_values": [
+                          {
+                            "key": {
+                              "ko": "색상"
+                            },
+                            "value": {
+                              "ko": "화이트"
+                            }
+                          },
+                          {
+                            "key": {
+                              "ko": "사이즈"
+                            },
+                            "value": {
+                              "ko": "L"
+                            }
+                          }
+                        ],
+                        "option_values_localized": [
+                          "화이트",
+                          "L"
+                        ],
+                        "option_name": {
+                          "ko": "화이트 / L"
+                        },
+                        "option_name_localized": "화이트 / L",
+                        "price_adjustment": 2000,
+                        "price_adjustment_formatted": null,
+                        "price_adjustment_type": null,
+                        "list_price": null,
+                        "list_price_formatted": null,
+                        "selling_price": null,
+                        "selling_price_formatted": null,
+                        "final_price": null,
+                        "final_price_formatted": null,
+                        "multi_currency_list_price": null,
+                        "multi_currency_selling_price": null,
+                        "stock_quantity": 0,
+                        "safe_stock_quantity": 10,
+                        "is_below_safe_stock": true,
+                        "is_default": false,
+                        "is_active": true,
+                        "sku": "TS-1001-WHT-L",
+                        "sort_order": 2
+                      }
+                    ],
+                    "notice": {
+                      "template_name": "의류 상품정보제공고시",
+                      "values": [
+                        {
+                          "label": "제품 소재",
+                          "value": "면 100%"
+                        },
+                        {
+                          "label": "색상",
+                          "value": "블랙, 화이트, 네이비"
+                        },
+                        {
+                          "label": "치수",
+                          "value": "S, M, L (상세 사이즈표 참고)"
+                        },
+                        {
+                          "label": "제조자",
+                          "value": "코지홈"
+                        },
+                        {
+                          "label": "제조국",
+                          "value": "대한민국"
+                        },
+                        {
+                          "label": "취급 시 주의사항",
+                          "value": "찬물 단독 손세탁 권장"
+                        },
+                        {
+                          "label": "품질보증기준",
+                          "value": "관련 법 및 소비자분쟁해결기준에 따름"
+                        },
+                        {
+                          "label": "A/S 책임자와 전화번호",
+                          "value": "코지홈 고객센터 1588-0000"
+                        }
+                      ]
+                    },
+                    "common_info": {
+                      "name": "배송/교환/환불 안내",
+                      "content": "<p>주문 후 영업일 기준 1~2일 내 출고됩니다. 단순 변심 교환·반품은 수령 후 7일 이내 가능하며, 왕복 배송비가 부과됩니다.</p>",
+                      "content_mode": "html"
+                    },
+                    "is_wishlisted": false,
+                    "is_phone_inquiry": true,
+                    "inquiry_phone": "02-1234-5678"
+                  }
+                }
+              }
+            }
           }
         ]
       },
@@ -10038,6 +10691,69 @@
               "local": {
                 "showTaxDetails": true,
                 "showDiscountDetails": true
+              }
+            }
+          },
+          {
+            "id": "guest_optional_fields",
+            "label": "$t:editor.state.checkout_guest_optional_fields",
+            "comment": "희망배송일과 비회원 개인정보 동의는 운영자가 켠 상점에서만 응답에 실려 온다. 동의 글 상자는 _local.guestPrivacyOpen 으로 펼친 채 둔다.",
+            "initialState": {
+              "local": {
+                "guestPrivacyOpen": true
+              }
+            },
+            "sampleDataOverrides": {
+              "byEndpointPattern": {
+                "/api/modules/sirsoft-ecommerce/checkout*": {
+                  "data": {
+                    "items": [
+                      {
+                        "product_id": 1,
+                        "name": "샘플 상품 1",
+                        "price": 24000,
+                        "quantity": 2
+                      }
+                    ],
+                    "addresses": [
+                      {
+                        "id": 1,
+                        "recipient": "샘플 수령인",
+                        "address": "서울시 샘플구 샘플로 1",
+                        "is_default": true
+                      }
+                    ],
+                    "payment_methods": [
+                      {
+                        "code": "card",
+                        "name": "신용카드"
+                      },
+                      {
+                        "code": "vbank",
+                        "name": "무통장입금"
+                      }
+                    ],
+                    "coupons": [],
+                    "points": 1250,
+                    "order_fields": {
+                      "fields_version": "sample000001",
+                      "builtin": {
+                        "desired_delivery_date": {
+                          "enabled": true,
+                          "required": false,
+                          "min_date": "2026-06-05",
+                          "max_date": "2026-07-04"
+                        }
+                      },
+                      "orderer": [],
+                      "shipping": []
+                    },
+                    "guest_privacy_consent": {
+                      "required": true,
+                      "text": "수집 항목: 주문자와 받는 분의 이름, 연락처, 주소\n이용 목적: 주문 처리와 배송\n보유 기간: 관계 법령이 정한 기간"
+                    }
+                  }
+                }
               }
             }
           }
@@ -11797,7 +12513,9 @@
                     },
                     "is_partially_cancelled": true,
                     "total_refunded_mileage_credit_amount": 0,
-                    "total_refunded_mileage_credit_amount_formatted": "0원"
+                    "total_refunded_mileage_credit_amount_formatted": "0원",
+                    "desired_delivery_date": "2026-12-25",
+                    "desired_delivery_date_label": "2026-12-25 (금)"
                   }
                 }
               }

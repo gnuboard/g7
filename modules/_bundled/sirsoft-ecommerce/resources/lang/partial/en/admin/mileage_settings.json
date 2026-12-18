@@ -29,7 +29,10 @@
     "min_product_total_for_use": "Block use below a product total",
     "min_product_total_for_use_hint": "When on, mileage cannot be used on orders whose product total (price × quantity, before coupons and shipping) is below the threshold.",
     "min_product_total_for_use_amount": "Minimum product total for use",
-    "min_product_total_for_use_suffix": "or more required to use (base currency)"
+    "min_product_total_for_use_suffix": "or more required to use (base currency)",
+    "no_earn_payment_methods": "Payment methods that do not earn",
+    "no_earn_payment_methods_placeholder": "Select payment methods",
+    "no_earn_payment_methods_hint": "Orders paid with the selected methods do not earn mileage. Leave blank to earn on every method."
   },
   "currency": {
     "title": "Usage Rules by Currency",

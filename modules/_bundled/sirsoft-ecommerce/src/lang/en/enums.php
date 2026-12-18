@@ -446,6 +446,8 @@ return [
     'review_status' => [
         'visible' => 'Visible',
         'hidden' => 'Hidden',
+        'pending' => 'Pending Approval',
+        'rejected' => 'Rejected',
     ],
 
     // Review Reply Status

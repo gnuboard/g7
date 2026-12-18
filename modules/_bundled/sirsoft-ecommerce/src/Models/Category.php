@@ -5,6 +5,7 @@ namespace Modules\Sirsoft\Ecommerce\Models;
 use App\Casts\AsUnicodeJson;
 use App\Contracts\Extension\CacheInterface;
 use App\Extension\HookManager;
+use App\Models\User;
 use App\Search\Contracts\FulltextSearchable;
 use App\Support\LocalizedValue;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,6 +28,10 @@ class Category extends Model implements FulltextSearchable
         'slug' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.slug', 'type' => 'text'],
         'meta_title' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.meta_title', 'type' => 'text'],
         'meta_description' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.meta_description', 'type' => 'text'],
+        'seller_email' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.seller_email', 'type' => 'text'],
+        'default_stock_quantity' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.default_stock_quantity', 'type' => 'number'],
+        // 담당 회원 — 관계에서 만든 비교용 글(이메일을 정렬해 쉼표로 이음). 데이터 범위를 넓히는 변경이라 감사 기록에 남긴다
+        'managers_label' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.category_managers', 'type' => 'text'],
     ];
 
     protected $table = 'ecommerce_categories';
@@ -40,6 +45,8 @@ class Category extends Model implements FulltextSearchable
         'sort_order',
         'is_active',
         'slug',
+        'seller_email',
+        'default_stock_quantity',
         'meta_title',
         'meta_description',
     ];
@@ -51,6 +58,7 @@ class Category extends Model implements FulltextSearchable
         'depth' => 'integer',
         'sort_order' => 'integer',
         'is_active' => 'boolean',
+        'default_stock_quantity' => 'integer',
     ];
 
     /**
@@ -146,6 +154,30 @@ class Category extends Model implements FulltextSearchable
     }
 
     /**
+     * 이 분류의 담당 회원들 (그누보드5 분류 담당 회원 대응, 여러 명)
+     *
+     * 상품·주문 권한을 「본인만」 범위로 받은 담당 회원은 이 분류(와 하위 분류)의 상품과 그 상품이 든 주문을 보고 고친다
+     * — `Support\CategoryManagerScope`.
+     *
+     * @return BelongsToMany 담당 회원 관계
+     */
+    public function managers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'ecommerce_category_managers', 'category_id', 'user_id')
+            ->withTimestamps();
+    }
+
+    /**
+     * 담당 회원의 비교용 글 — 이메일을 정렬해 쉼표로 잇는다(활동 로그 변경 감지용).
+     *
+     * @return string 담당 회원 이메일 목록 (없으면 빈 글자)
+     */
+    public function getManagersLabelAttribute(): string
+    {
+        return $this->managers->pluck('email')->filter()->sort()->values()->implode(', ');
+    }
+
+    /**
      * 현재 로케일의 카테고리명 반환
      *
      * @param  string|null  $locale  로케일 (기본값: 현재 앱 로케일)
@@ -192,6 +224,9 @@ class Category extends Model implements FulltextSearchable
      * 정상 경로의 무효화는 훅이 담당하므로 이 값은 훅이 닿지 않는 변경에 대한 안전망이다.
      */
     private const TREE_CACHE_TTL = 600;
+
+    /** 기본 재고 상한 — 상품 재고 컬럼(부호 있는 정수)이 담을 수 있는 최댓값 */
+    public const DEFAULT_STOCK_MAX = 2147483647;
 
     /**
      * 조상 카테고리들 조회
@@ -628,5 +663,15 @@ class Category extends Model implements FulltextSearchable
             'name' => $this->name,
             'description' => $this->description,
         ];
+    }
+
+    /**
+     * 추가 항목 값의 소유자 종류를 반환합니다 (공용 값 테이블의 `owner_type`).
+     *
+     * @return string 소유자 종류 (`ecommerce_category`)
+     */
+    public function fieldOwnerType(): string
+    {
+        return 'ecommerce_category';
     }
 }

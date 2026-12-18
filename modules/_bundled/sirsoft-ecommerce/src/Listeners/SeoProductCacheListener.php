@@ -11,6 +11,7 @@ use App\Seo\SitemapIndexer;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Enums\ProductDisplayStatus;
+use Modules\Sirsoft\Ecommerce\Enums\ReviewStatus;
 use Modules\Sirsoft\Ecommerce\Support\EcommerceScreenUrl;
 
 /**
@@ -45,6 +46,12 @@ class SeoProductCacheListener implements HookListenerInterface
             ],
             'sirsoft-ecommerce.product.after_delete' => [
                 'method' => 'onProductDelete',
+                'priority' => 20,
+                'sync' => true,
+            ],
+            // 리뷰가 노출되거나 내려가면 상품 상세의 리뷰 목록·평점이 바뀐다(1.4.3)
+            'sirsoft-ecommerce.review.after_status_change' => [
+                'method' => 'onReviewStatusChange',
                 'priority' => 20,
                 'sync' => true,
             ],
@@ -110,6 +117,24 @@ class SeoProductCacheListener implements HookListenerInterface
             $this->invalidateRelatedCaches($args);
             $this->syncSitemapIndex($args, true);
         });
+    }
+
+    /**
+     * 리뷰의 노출 여부가 바뀌면 그 상품의 상세·목록 SEO 캐시를 무효화합니다.
+     *
+     * 숨김 → 반려처럼 어느 쪽도 보이지 않는 전환은 화면이 그대로라 비우지 않는다.
+     *
+     * @param  mixed  ...$args  훅 인자 (리뷰, 이전 상태값, 새 상태값)
+     * @return void 반환값 없음
+     */
+    public function onReviewStatusChange(...$args): void
+    {
+        $visible = ReviewStatus::VISIBLE->value;
+        if (($args[1] ?? null) !== $visible && ($args[2] ?? null) !== $visible) {
+            return;
+        }
+
+        DB::afterCommit(fn () => $this->invalidateRelatedCaches([$args[0]?->product]));
     }
 
     /**

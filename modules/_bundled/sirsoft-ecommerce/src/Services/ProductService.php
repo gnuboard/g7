@@ -6,11 +6,13 @@ use App\Contracts\Extension\CacheInterface;
 use App\Extension\HookManager;
 use App\Helpers\TimezoneHelper;
 use App\Search\SearchPagePolicy;
+use App\Seo\BotDetector;
 use App\Support\LocalizedValue;
 use App\Support\Query\BoundedCount;
 use App\Support\Query\BoundedPage;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\Request;
 use Illuminate\Pagination\AbstractPaginator;
 use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Support\Facades\Auth;
@@ -35,6 +37,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionSectionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderOptionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductAdditionalOptionValueRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductCommonInfoRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductLabelRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductOptionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRelationRepositoryInterface;
@@ -65,12 +68,19 @@ class ProductService
         'oldest' => ['created_at', 'asc'],
         'price_asc' => ['selling_price', 'asc'],
         'price_desc' => ['selling_price', 'desc'],
+        'views' => ['view_count', 'desc'],
     ];
 
     /**
      * 커서(키셋) 경계로 쓸 수 있는 실제 컬럼 선언
+     *
+     * 판매가는 넣지 않는다 — 커서 문자열에 경계 상품의 판매가가 그대로 들어가 전화 문의 상품의 가격이 드러난다.
+     * 가격순 검색은 offset 으로 응답하고 총 건수 상한이 깊은 페이지를 막는다.
      */
-    public const SEARCH_CURSOR_COLUMNS = ['created_at', 'selling_price'];
+    public const SEARCH_CURSOR_COLUMNS = ['created_at'];
+
+    /** 같은 방문자의 상품 조회를 한 번으로 세는 시간(초) — 기획전 조회수와 같다 */
+    private const VIEW_DEDUPE_SECONDS = 86400;
 
     /**
      * 관련 상품 ID 캐시 태그 — 순서·만료 설정을 바꾸면 이 태그로 한꺼번에 비운다.
@@ -435,6 +445,9 @@ class ProductService
         // SEO 동기화 플래그 적용 (서버 SSoT — ON 이면 name/description 으로 meta_* 채움)
         $data = $this->applySeoSync($data);
 
+        // 「기본값 따라가기」면 저장 번호를 지금의 기본 공통정보로 맞춘다 (고객 화면은 늘 그때의 기본값을 읽는다)
+        $data = $this->applyDefaultCommonInfo($data);
+
         // 통화 코드 자동 설정
         $data['currency_code'] = $this->getCurrencyCode();
 
@@ -539,6 +552,9 @@ class ProductService
 
         // SEO 동기화 플래그 적용 (서버 SSoT — 필드 미전송 시 기존 상품값으로 폴백)
         $data = $this->applySeoSync($data, $product);
+
+        // 「기본값 따라가기」면 저장 번호를 지금의 기본 공통정보로 맞춘다 (고객 화면은 늘 그때의 기본값을 읽는다)
+        $data = $this->applyDefaultCommonInfo($data);
 
         // 수정자 정보 추가
         $data['updated_by'] = Auth::id();
@@ -2061,6 +2077,60 @@ class ProductService
     }
 
     /**
+     * 「기본값 따라가기」를 켠 저장 요청의 공통정보 번호를 지금의 기본 공통정보로 맞춥니다.
+     *
+     * 번호는 켠 때의 기본값 기록일 뿐이고 고객 화면은 늘 그때의 기본값을 읽는다({@see Product::effectiveCommonInfo()}).
+     * 기본 공통정보가 없으면 보낸 번호를 그대로 둔다.
+     *
+     * @param  array<string, mixed>  $data  저장할 값
+     * @return array<string, mixed> 맞춘 값
+     */
+    private function applyDefaultCommonInfo(array $data): array
+    {
+        if (! empty($data['use_default_common_info'])) {
+            $default = app(ProductCommonInfoRepositoryInterface::class)->findDefault()?->id;
+            if ($default !== null) {
+                $data['common_info_id'] = $default;
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * 상품 상세를 본 것을 조회수로 셉니다.
+     *
+     * 검색봇은 세지 않고, 같은 방문자(로그인했으면 회원, 아니면 IP)는 24시간에 한 번만 센다 — 기획전 조회수와 같은 규칙이다.
+     * 조회수는 상품 수정이 아니므로 수정 시각·활동 로그·검색 색인을 건드리지 않는다.
+     *
+     * @param  Product  $product  본 상품
+     * @param  Request  $request  HTTP 요청
+     * @return bool 셌으면 true
+     */
+    public function recordView(Product $product, Request $request): bool
+    {
+        if (app(BotDetector::class)->isBot($request)) {
+            return false;
+        }
+
+        $userId = Auth::guard('sanctum')->id() ?? $request->user()?->id;
+        $visitor = $userId !== null ? 'u'.$userId : 'ip'.sha1((string) $request->ip());
+
+        // 같은 방문자 열쇠가 남아 있으면 세지 않는다 — 열쇠는 24시간 뒤 만료된다
+        $cache = app(CacheInterface::class);
+        $dedupeKey = 'product_view.'.$product->id.'.'.$visitor;
+        if ($cache->has($dedupeKey)) {
+            return false;
+        }
+        $cache->put($dedupeKey, 1, self::VIEW_DEDUPE_SECONDS);
+
+        $this->repository->incrementViewCount((int) $product->id);
+        $product->view_count = (int) $product->view_count + 1;
+
+        return true;
+    }
+
+    /**
      * 상품 수정 폼의 초기 데이터를 위한 모든 관계 포함 배열을 반환합니다.
      *
      * `findWithAllRelations` 결과를 폼 모델에 맞게 직렬화한 형태입니다.
@@ -2079,6 +2149,7 @@ class ProductService
         return [
             'id' => $product->id,
             'name' => $product->name,
+            'short_description' => $product->short_description,
             'product_code' => $product->product_code,
             'sales_product_code' => $product->sales_product_code,
             'sku' => $product->sku,
@@ -2098,6 +2169,7 @@ class ProductService
             'tax_rate' => $product->tax_rate,
             'sales_status' => $product->sales_status->value ?? $product->sales_status,
             'display_status' => $product->display_status->value ?? $product->display_status,
+            'is_phone_inquiry' => (bool) $product->is_phone_inquiry,
 
             'options' => $product->options->map(fn ($opt) => [
                 'id' => $opt->id,
@@ -2172,7 +2244,8 @@ class ProductService
                 'fee_summary' => $product->shippingPolicy->getFeeSummary(),
                 'country_settings' => $product->shippingPolicy->country_settings,
             ] : null,
-            'common_info_id' => $product->common_info_id,
+            'common_info_id' => $product->use_default_common_info ? $product->effectiveCommonInfo()?->id : $product->common_info_id,
+            'use_default_common_info' => (bool) $product->use_default_common_info,
 
             'label_assignments' => $product->labelAssignments?->map(fn ($la) => [
                 'label_id' => $la->label_id,
@@ -2196,6 +2269,12 @@ class ProductService
 
             'barcode' => $product->barcode,
             'hs_code' => $product->hs_code,
+            'manufacturer' => $product->manufacturer,
+            'origin' => $product->origin,
+            'model_name' => $product->model_name,
+
+            'seller_email' => $product->seller_email,
+            'admin_memo' => $product->admin_memo,
         ];
     }
 
@@ -2264,6 +2343,7 @@ class ProductService
             $data['tax_rate'] = VatCalculator::DEFAULT_RATE;
             $data['sales_status'] = ProductSalesStatus::ON_SALE->value;
             $data['display_status'] = ProductDisplayStatus::VISIBLE->value;
+            $data['is_phone_inquiry'] = false;
             // 옵션 과세 종류도 판매 정보다 — 지정을 지우고 상품 기본값(과세)을 따르게 한다
             foreach ($data['options'] as &$option) {
                 $option['tax_status'] = null;
@@ -2284,15 +2364,18 @@ class ProductService
         // 공통 정보
         if (! ($copyOptions['common_info'] ?? true)) {
             $data['common_info_id'] = null;
+            $data['use_default_common_info'] = false;
         }
 
-        // 기타 정보 (라벨, 구매제한)
+        // 기타 정보 (라벨, 구매제한, 판매자 이메일, 상점 메모)
         if (! ($copyOptions['other_info'] ?? true)) {
             $data['label_assignments'] = [];
             $data['min_purchase_qty'] = 1;
             $data['max_purchase_qty'] = 0;
             $data['purchase_restriction'] = 'none';
             $data['allowed_roles'] = [];
+            $data['seller_email'] = null;
+            $data['admin_memo'] = null;
         }
 
         // 배송 정책
@@ -2420,6 +2503,7 @@ class ProductService
             'oldest' => ['created_at', 'asc'],
             'price_asc' => ['selling_price', 'asc'],
             'price_desc' => ['selling_price', 'desc'],
+            'views' => ['view_count', 'desc'],
             default => ['created_at', 'desc'],
         };
     }

@@ -1113,6 +1113,9 @@ effects:
   # `responsive-class-merge.yaml` 이 소유한다.
   - markup_class_merge_compiles_and_round_trips
   - linter_warns_breakpoint_variant_in_class_merge
+  # `MarkupCompileContextRegistryTest` 가 게이트에서 돌므로 그 효과를 여기에도 둔다. 조합 축은
+  # `template-compat-check.yaml` 이 소유한다.
+  - registry_keeps_extensions_that_can_be_merged
   # 609 docblock 정리 (g4 서빙 묶음) — `LayoutServingTest` 의 공개 서빙 기본 계약 메서드가 쓰는 효과.
   - public_layout_serving_returns_the_stored_layout_json   # 활성 템플릿 레이아웃이 저장된 구조 그대로 200 JSON 으로 서빙된다
   - public_layout_serving_returns_404_for_missing_or_inactive_sources   # 없는 템플릿, 없는 레이아웃, 비활성 템플릿 요청은 404 다
@@ -1348,3 +1351,6 @@ test_files:
   # 네임스페이스 `Tests\Unit\Support\LayoutMarkup` 이라 게이트에서 돈다. 조합 축(`<responsive class-merge>` 컴파일 ·
   # 빈 값 거부 · 역출력 생략 · 왕복 · 린트 ⑯)은 `responsive-class-merge.yaml` 이 소유한다.
   - tests/Unit/Support/LayoutMarkup/ResponsiveClassMergeMarkupTest.php
+  # 네임스페이스 `Tests\Unit\Support\LayoutMarkup` 이라 게이트에서 돈다. 병합이 거부된 확장만 빼고 나머지 컴포넌트를
+  # 남기는 축(`registry_keeps_extensions_that_can_be_merged`)은 `template-compat-check.yaml` 이 소유한다.
+  - tests/Unit/Support/LayoutMarkup/MarkupCompileContextRegistryTest.php

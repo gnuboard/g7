@@ -116,7 +116,7 @@ class ProductListRequest extends FormRequest
             'with_options' => ['nullable', 'boolean'],
 
             // 정렬 및 페이지네이션
-            'sort_by' => ['nullable', 'in:created_at,updated_at,selling_price,stock_quantity,name'],
+            'sort_by' => ['nullable', 'in:created_at,updated_at,selling_price,stock_quantity,name,view_count'],
             'sort_order' => ['nullable', 'in:asc,desc'],
             'per_page' => ['nullable', 'integer', 'min:10', 'max:100'],
             'page' => ['nullable', 'integer', 'min:1'],

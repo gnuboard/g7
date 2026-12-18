@@ -48,6 +48,8 @@ class UpdateOrderRequest extends FormRequest
             'intl_state' => ['nullable', 'string', 'max:100'],
             'intl_postal_code' => ['required_with:address_line_1', 'nullable', 'string', 'max:20'],
             'delivery_memo' => ['nullable', 'string', 'max:500'],
+            // 관리자는 고객과 통화해 날짜를 바꾸므로 주문서의 선택 범위를 걸지 않고 형식만 본다
+            'desired_delivery_date' => ['nullable', 'date_format:Y-m-d'],
             'recipient_country_code' => ['nullable', 'string', 'size:2'],
             // 수동 결제 처리 확인 창의 세 항목 (Q13) — 보내지 않으면 모두 켬(기존 클라이언트 호환)
             'apply_stock_deduction' => ['sometimes', 'boolean'],
@@ -72,6 +74,7 @@ class UpdateOrderRequest extends FormRequest
             'apply_stock_deduction' => __('sirsoft-ecommerce::validation.attributes.apply_stock_deduction'),
             'apply_mileage_deduction' => __('sirsoft-ecommerce::validation.attributes.apply_mileage_deduction'),
             'record_paid_amount' => __('sirsoft-ecommerce::validation.attributes.record_paid_amount'),
+            'desired_delivery_date' => __('sirsoft-ecommerce::validation.request_attributes.desired_delivery_date'),
         ];
     }
 
@@ -137,6 +140,7 @@ class UpdateOrderRequest extends FormRequest
             'address_line_1.required_without' => __('sirsoft-ecommerce::validation.order.address_line_1_required'),
             'intl_city.required_with' => __('sirsoft-ecommerce::validation.order.intl_city_required'),
             'intl_postal_code.required_with' => __('sirsoft-ecommerce::validation.order.intl_postal_code_required'),
+            'desired_delivery_date.date_format' => __('sirsoft-ecommerce::validation.order.desired_delivery_date_invalid'),
             'delivery_memo.max' => __('sirsoft-ecommerce::validation.orders.delivery_memo.max'),
             'recipient_country_code.size' => __('sirsoft-ecommerce::validation.orders.recipient_country_code.size'),
         ];

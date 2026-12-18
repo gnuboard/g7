@@ -387,5 +387,7 @@
     "changing": "Changing...",
     "yes": "Yes",
     "no": "No"
-  }
+  },
+  "no_default_warning": "There is no active default shipping policy, so products without a policy are charged no shipping fee.",
+  "no_default_create": "Create a shipping policy"
 }

@@ -171,6 +171,8 @@ describe('주문설정 탭 구조 검증 (_tab_order_settings.json)', () => {
                 'confirmable_statuses_card',
                 'cart_expiry_card',
                 'stock_management_card',
+                'guest_order_card',
+                'desired_delivery_card',
                 '_checkout_fields_table.json',
             ]);
         });
@@ -567,19 +569,37 @@ describe('결제수단 Sortable 리스트 구조 검증 (_payment_methods_list.j
          * @scenario partial=payment_methods_list
          * @effects method_row_name_column_does_not_collapse
          */
-        it('이름 줄은 축소 가능해야 하고 이름은 말줄임 처리되어야 한다', () => {
+        it('이름 줄은 축소 가능해야 하고 긴 이름은 잘리지 않고 낱말 단위로 줄바꿈되어야 한다', () => {
             const nameSpan = findFirst(tpl, (n: any) =>
                 typeof n?.text === 'string' && n.text.includes('_cached_name') && n?.name === 'Span',
             );
             expect(nameSpan).not.toBeNull();
-            // truncate 가 없으면 좁은 폭에서 글자 단위 줄바꿈으로 무너진다
-            expect(nameSpan.props.className).toContain('truncate');
+            // 이름 끝의 결제대행사(「네이버페이 포인트 (NHN KCP)」)가 말줄임으로 잘리면 같은 이름의 다른 결제대행사
+            // 수단과 구분되지 않는다. 말줄임 대신 줄바꿈하되, 한국어가 글자 단위로 무너지지 않게 낱말을 지킨다.
+            expect(nameSpan.props.className).not.toContain('truncate');
+            expect(nameSpan.props.className).toContain('break-keep');
+            expect(nameSpan.props.className).toContain('break-words');
 
             const nameRow = findFirst(tpl, (n: any) =>
                 Array.isArray(n?.children) && n.children.includes(nameSpan),
             );
             // flex 항목 기본 min-width:auto 때문에 min-w-0 없이는 축소 자체가 안 된다
             expect(nameRow.props.className).toContain('min-w-0');
+        });
+
+        /**
+         * @scenario partial=payment_methods_list
+         * @effects method_row_name_column_does_not_collapse
+         */
+        it('카드형(좁은 화면) 이름도 말줄임 없이 낱말 단위로 줄바꿈되어야 한다', () => {
+            const cardName = findFirst(paymentMethodsCards as any, (n: any) =>
+                typeof n?.text === 'string' && n.text.includes('_cached_name') && n?.name === 'Span',
+            );
+            expect(cardName).not.toBeNull();
+            expect(cardName.props.className).not.toContain('truncate');
+            expect(cardName.props.className).toContain('break-keep');
+            expect(cardName.props.className).toContain('break-words');
+            expect(cardName.props.className).toContain('min-w-0');
         });
 
         // _orphaned 와 달리 행 편집 컨트롤은 막지 않는다 — 살아있는 PG 로 바꿔 복구해야 하므로

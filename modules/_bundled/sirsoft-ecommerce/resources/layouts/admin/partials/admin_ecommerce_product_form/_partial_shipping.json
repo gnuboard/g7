@@ -67,6 +67,45 @@
             },
             "children": [
                 {
+                    "comment": "사용 중인 기본 배송정책이 하나도 없으면 정책을 고르지 않은 상품의 배송비가 0원이 된다 — 판정은 정책 목록 응답이 준다(대시보드 경고와 같은 값)",
+                    "id": "no_default_shipping_policy_warning",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{shipping_policies?.data?.meta?.has_active_default === false}}",
+                    "props": {
+                        "role": "status",
+                        "className": "ecommerce-alert-warning"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "circle-exclamation",
+                                "className": "ecommerce:text-base ecommerce:shrink-0"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:sirsoft-ecommerce.admin.shipping_policy.no_default_warning"
+                        },
+                        {
+                            "id": "no_default_shipping_policy_link",
+                            "type": "basic",
+                            "name": "A",
+                            "if": "{{shipping_policies?.data?.abilities?.can_create === true}}",
+                            "props": {
+                                "href": "/admin/ecommerce/shipping-policies/create",
+                                "target": "_blank",
+                                "rel": "noopener noreferrer",
+                                "className": "ecommerce:underline ecommerce:font-medium ecommerce:shrink-0"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.shipping_policy.no_default_create"
+                        }
+                    ]
+                },
+                {
                     "id": "shipping_policy_header",
                     "type": "basic",
                     "name": "Div",

@@ -112,11 +112,12 @@ _단건 응답: `data` 객체의 필드 (`CheckoutDataService::buildResponseData
 | validation_errors | array | `[]` | 조건 위반으로 자동 제외된 쿠폰의 사유 목록 (min_amount / per_user_limit / not_combinable 등) |
 | has_unshippable_items | boolean | `false` | 선택된 배송국가로 배송 불가한 상품이 1개라도 있으면 `true` (주문하기 차단 플래그) |
 | selected_shipping_country | string | `KR` | 현재 선택된 배송 국가 코드 |
-| free_shipping | object | `{...}` | 무료배송 기준액 정보 (아래 "free_shipping" 표) |
 | allowed_payment_methods | string[] | `["card","dbank"]` | 결제 통화에서 고를 수 있는 결제수단 id. 결제수단 화이트리스트를 필터 훅 `sirsoft-ecommerce.checkout.filter_payment_methods_for_currency` 로 거른 결과이고, 템플릿이 결제수단 버튼을 이 목록으로 거른다. 주문 생성 검증(`POST /user/orders` 의 `payment_method`)과 같은 판정이다 |
+| no_earn_payment_methods | string[] | `[]` | 고르면 구매 적립을 하지 않는 결제수단 id 목록 (환경설정 「마일리지」). 화면은 결제수단을 바꿀 때마다 `PUT /checkout` 에 `payment_method` 를 실어 다시 계산하고, 이 수단이면 적립 예정을 숨긴다 |
+| guest_privacy_consent | object\|null | `{"required":true,"text":"수집 항목: …"}` | 비회원에게 동의를 받을 개인정보 수집·이용 글. `text` 는 요청 언어로 고른 일반 글자(HTML 아님). 회원이거나 운영자가 글을 적지 않았으면 `null` 이고 동의를 묻지 않는다 |
 | order_fields | object | — | 주문서 항목 설정. 운영자가 주문 설정의 「주문서 항목」 표에서 정한 값으로, 화면이 이 값대로 칸을 그린다. 조회와 다시 계산 응답이 같은 값을 싣는다 |
 | order_fields.fields_version | string | `1f0c9a7be4d2` | 주문서 항목 집합(`sirsoft-ecommerce.order_contact`)의 정의 버전 |
-| order_fields.builtin | object | `{"orderer_email":{"enabled":true,"required":false},"address_detail":{"enabled":true,"required":true},"shipping_memo":{"enabled":true,"required":false}}` | 주문자 이메일, 상세 주소, 배송 메모의 사용과 필수. 비회원이면 `orderer_email` 은 설정과 무관하게 `{enabled: true, required: true}` |
+| order_fields.builtin | object | `{"orderer_email":{"enabled":true,"required":false},"address_detail":{"enabled":true,"required":true},"shipping_memo":{"enabled":true,"required":false},"desired_delivery_date":{"enabled":false,"required":false}}` | 주문자 이메일, 상세 주소, 배송 메모, 희망배송일의 사용과 필수. 희망배송일을 켠 상점은 고를 수 있는 첫날과 마지막 날 `min_date`·`max_date`(사이트 시간대, `Y-m-d`)가 함께 온다. 비회원이면 `orderer_email` 은 설정과 무관하게 `{enabled: true, required: true}` |
 | order_fields.orderer[] | array | `[]` | 주문자 구획에 그릴 추가 항목 계약(운영자가 추가한 항목, 다른 확장이 기여한 항목). 회원 항목과 같은 공용 모양이고 `name` 이 `extra_fields.{키}` 다(입력칸의 폼 경로이자 검증 오류 키). 주요 키: `key`, `name`, `type`, `renderer`, `label`, `placeholder`, `help`, `required`, `options`, `constraints`, `parts`(주소 유형) |
 | order_fields.shipping[] | array | `[]` | 배송지 구획에 그릴 추가 항목 계약(구획을 정하지 않은 항목 포함) |
 | unavailable_items | array | `[]` | 구매 불가 상품 목록 (존재할 때만 포함) |
@@ -136,6 +137,7 @@ _단건 응답: `data` 객체의 필드 (`CheckoutDataService::buildResponseData
 | product | object\|null | `{...}` | 상품 정보 (이름·썸네일 등) |
 | product_option | object\|null | `{...}` | 옵션 정보 (옵션명·판매가 등) |
 | is_shippable_to_selected_country | boolean | `true` | 선택된 배송국가로 이 상품이 배송 가능한지 |
+| is_phone_inquiry | boolean | `false` | 전화 문의 상품인지. `true` 면 이 라인과 합계의 금액 키가 모두 `null` 이고, 쿠폰 오류(`validation_errors`)는 사유만 남으며, 마일리지를 쓸 수 없다. 이 주문서로 주문하면 422(`cart_unavailable`, 사유 `phone_inquiry`)다 |
 | subtotal | integer | `10000` | 표시 소계 = (옵션 판매가 + 추가옵션 단가 합계) × 수량 |
 | subtotal_formatted | string | `10,000원` | 소계 통화 포맷 |
 | multi_currency_subtotal | object | `{"KRW":{...}}` | 소계 다통화 환산 |
@@ -229,16 +231,6 @@ _단건 응답: `data` 객체의 필드 (`CheckoutDataService::buildResponseData
 | by_currency | object | `{}` | 통화별 마일리지 내역 |
 | max_usable | integer | `0` | 이번 주문에서 사용 가능한 최대 마일리지 |
 | usable | boolean | `true` | 마일리지 "사용" 가능 여부 (기본 통화 사용 규칙 미설정 시 `false`) |
-
-`free_shipping` (`CheckoutDataService::buildFreeShippingInfo()`):
-
-| 필드 | 타입 | 실측 예시값 | 용도/설명 |
-| --- | --- | --- | --- |
-| enabled | boolean | `false` | 무료배송 기준액 기능 활성화 여부 |
-| threshold_base | integer | `50000` | 무료배송 기준액 (기본 통화 정수) |
-| threshold_multi_currency | object | `{"KRW":{...}}` | 기준액의 결제통화 환산 (기준액 0 이면 `[]`) |
-| remaining_base | integer | `40000` | 무료배송까지 남은 금액 (기본 통화) |
-| remaining_multi_currency | object | `{"KRW":{...}}` | 남은 금액의 결제통화 환산 (남은 금액 0 이면 `[]`) |
 
 **응답 예시**
 
@@ -337,14 +329,7 @@ _단건 응답: `data` 객체의 필드 (`CheckoutDataService::buildResponseData
         "validation_errors": [],
         "has_unshippable_items": false,
         "selected_shipping_country": "KR",
-        "allowed_payment_methods": ["card", "vbank", "dbank"],
-        "free_shipping": {
-            "enabled": false,
-            "threshold_base": 0,
-            "threshold_multi_currency": [],
-            "remaining_base": 0,
-            "remaining_multi_currency": []
-        }
+        "allowed_payment_methods": ["card", "vbank", "dbank"]
     }
 }
 ```
@@ -353,6 +338,7 @@ _단건 응답: `data` 객체의 필드 (`CheckoutDataService::buildResponseData
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
+| 403 | Forbidden | 「비회원 구매 허용」(또는 「비회원 장바구니 허용」)을 끈 상점에 비회원이 요청한 경우 (`errors.code` = `guest_checkout_disabled`) |
 | 404 | Not Found | 임시 주문이 만료되었거나 존재하지 않음. 메시지: `임시 주문 정보를 찾을 수 없습니다.` |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 조회/재계산 중 예외 발생 |
@@ -449,6 +435,7 @@ _단건 응답: `data` 객체의 필드 (`CheckoutController@store` 가 직접 �
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
+| 403 | Forbidden | 「비회원 구매 허용」(또는 「비회원 장바구니 허용」)을 끈 상점에 비회원이 요청한 경우 (`errors.code` = `guest_checkout_disabled`) |
 | 400 | Bad Request | 장바구니가 비어 있음. 메시지: `장바구니가 비어있습니다.` |
 | 422 | Unprocessable Entity | 보유 잔액을 초과하는 마일리지 사용 요청 (`error.code: mileage_exceeds_balance`). 메시지: `주문서 생성에 실패했습니다.` |
 | 422 | Unprocessable Entity | 바로 구매(`direct_items`) 항목이 지정한 옵션이 그 상품에 없음 (`error.code: option_not_found`), 또는 옵션을 지정하지 않았는데 판매 중인 옵션이 하나도 없는 상품 (`error.code: no_purchasable_option`). 메시지: `지금은 구매할 수 있는 옵션이 없는 상품입니다.` 등 사유별 문구 |
@@ -477,7 +464,7 @@ _단건 응답: `data` 객체의 필드 (`CheckoutController@store` 가 직접 �
 | use_points | body | integer | 아니오 | min 0 | 사용할 마일리지(적립금) 포인트 |
 | zipcode | body | string | 아니오 | max 10 | 우편번호 |
 | country_code | body | string | 아니오 | — | 국가 코드 (ISO 3166-1 alpha-2) |
-| payment_method | body | string | 아니오 | max 50 | 결제 수단 코드 (결제수단별 할인/수수료 계산 확장용) |
+| payment_method | body | string | 아니오 | max 50 | 고른 결제수단 코드. 이 요청의 계산(적립 예정)에만 쓰고 임시 주문에는 저장하지 않는다 |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.checkout.update_validation_rules`).
 
@@ -519,13 +506,17 @@ _단건 응답: `data` 객체의 필드. GET `/api/modules/sirsoft-ecommerce/che
 | available_coupons | array | `[]` | 주문금액/배송비 대상 사용 가능 쿠폰 (비회원은 빈 배열) |
 | mileage | object\|null | `{...}` | 마일리지 잔액 정보 (비회원은 `null`) |
 | validation_errors | array | `[]` | 조건 위반으로 자동 제외된 쿠폰의 사유 목록 |
+| unavailable_items | array | `[]` | 구매 불가 상품 목록 (존재할 때만 포함 — 조회 응답과 같은 판정, 1.4.3+). 화면이 주문서 데이터를 이 응답으로 바꾸므로 쿠폰·적립금을 바꿔도 판매중지·품절 안내가 남는다 |
+| has_stock_issue | boolean | `false` | 구매 불가 사유에 재고 부족이 포함되면 `true` (`unavailable_items` 존재 시에만 포함) |
+| has_status_issue | boolean | `false` | 구매 불가 사유에 판매 상태 문제가 포함되면 `true` (`unavailable_items` 존재 시에만 포함) |
 | has_unshippable_items | boolean | `false` | 선택된 배송국가로 배송 불가한 상품 존재 여부 |
 | selected_shipping_country | string | `KR` | 현재 선택된 배송 국가 코드 |
-| free_shipping | object | `{...}` | 무료배송 기준액 정보 (`enabled` / `threshold_base` / `threshold_multi_currency` / `remaining_base` / `remaining_multi_currency`) |
 | allowed_payment_methods | string[] | `["card","dbank"]` | 결제 통화에서 고를 수 있는 결제수단 id (조회 응답과 같은 판정) |
+| no_earn_payment_methods | string[] | `[]` | 고르면 구매 적립을 하지 않는 결제수단 id 목록 (환경설정 「마일리지」). 화면은 결제수단을 바꿀 때마다 `PUT /checkout` 에 `payment_method` 를 실어 다시 계산하고, 이 수단이면 적립 예정을 숨긴다 |
+| guest_privacy_consent | object\|null | `{"required":true,"text":"수집 항목: …"}` | 비회원에게 동의를 받을 개인정보 수집·이용 글. `text` 는 요청 언어로 고른 일반 글자(HTML 아님). 회원이거나 운영자가 글을 적지 않았으면 `null` 이고 동의를 묻지 않는다 |
 | order_fields | object | — | 주문서 항목 설정. 운영자가 주문 설정의 「주문서 항목」 표에서 정한 값으로, 화면이 이 값대로 칸을 그린다. 조회와 다시 계산 응답이 같은 값을 싣는다 |
 | order_fields.fields_version | string | `1f0c9a7be4d2` | 주문서 항목 집합(`sirsoft-ecommerce.order_contact`)의 정의 버전 |
-| order_fields.builtin | object | `{"orderer_email":{"enabled":true,"required":false},"address_detail":{"enabled":true,"required":true},"shipping_memo":{"enabled":true,"required":false}}` | 주문자 이메일, 상세 주소, 배송 메모의 사용과 필수. 비회원이면 `orderer_email` 은 설정과 무관하게 `{enabled: true, required: true}` |
+| order_fields.builtin | object | `{"orderer_email":{"enabled":true,"required":false},"address_detail":{"enabled":true,"required":true},"shipping_memo":{"enabled":true,"required":false},"desired_delivery_date":{"enabled":false,"required":false}}` | 주문자 이메일, 상세 주소, 배송 메모, 희망배송일의 사용과 필수. 희망배송일을 켠 상점은 고를 수 있는 첫날과 마지막 날 `min_date`·`max_date`(사이트 시간대, `Y-m-d`)가 함께 온다. 비회원이면 `orderer_email` 은 설정과 무관하게 `{enabled: true, required: true}` |
 | order_fields.orderer[] | array | `[]` | 주문자 구획에 그릴 추가 항목 계약(운영자가 추가한 항목, 다른 확장이 기여한 항목). 회원 항목과 같은 공용 모양이고 `name` 이 `extra_fields.{키}` 다(입력칸의 폼 경로이자 검증 오류 키). 주요 키: `key`, `name`, `type`, `renderer`, `label`, `placeholder`, `help`, `required`, `options`, `constraints`, `parts`(주소 유형) |
 | order_fields.shipping[] | array | `[]` | 배송지 구획에 그릴 추가 항목 계약(구획을 정하지 않은 항목 포함) |
 
@@ -580,14 +571,7 @@ _단건 응답: `data` 객체의 필드. GET `/api/modules/sirsoft-ecommerce/che
         "validation_errors": [],
         "has_unshippable_items": false,
         "selected_shipping_country": "KR",
-        "allowed_payment_methods": ["card", "vbank", "dbank"],
-        "free_shipping": {
-            "enabled": false,
-            "threshold_base": 0,
-            "threshold_multi_currency": [],
-            "remaining_base": 0,
-            "remaining_multi_currency": []
-        }
+        "allowed_payment_methods": ["card", "vbank", "dbank"]
     }
 }
 ```
@@ -596,6 +580,7 @@ _단건 응답: `data` 객체의 필드. GET `/api/modules/sirsoft-ecommerce/che
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
+| 403 | Forbidden | 「비회원 구매 허용」(또는 「비회원 장바구니 허용」)을 끈 상점에 비회원이 요청한 경우 (`errors.code` = `guest_checkout_disabled`) |
 | 404 | Not Found | 임시 주문이 만료되었거나 존재하지 않음 (`TempOrderNotFoundException`). 메시지: `임시 주문 정보를 찾을 수 없습니다.` |
 | 422 | Unprocessable Entity | 보유 잔액을 초과하는 마일리지 사용 요청 (`error.code: mileage_exceeds_balance`). 메시지: `주문서 수정에 실패했습니다.` |
 | 500 | Internal Server Error | 재계산 중 예외 발생. 메시지: `주문서 수정에 실패했습니다.` |
