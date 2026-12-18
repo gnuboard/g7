@@ -12,6 +12,7 @@ use App\Services\NotificationRecipientCapability;
 use App\Support\LocalizedValue;
 use App\Support\ScreenUrl;
 use App\Support\SiteUrl;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueSource;
 use Modules\Sirsoft\Ecommerce\Enums\DeliveryMemoPresetEnum;
@@ -466,7 +467,7 @@ class EcommerceNotificationDataListener implements HookListenerInterface
      *
      * @param  Order  $order  주문
      * @param  GuestNotifiable  $seller  판매자 수신자
-     * @param  \Illuminate\Support\Collection<int, OrderOption>  $options  이 판매자의 주문 상품
+     * @param  Collection<int, OrderOption>  $options  이 판매자의 주문 상품
      * @param  string  $locale  판매자 언어
      * @return array 추출 결과
      */

@@ -253,6 +253,7 @@
           <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.product.fields.manufacturer</label>
           <input type="text" name="manufacturer" :maxLength="100" class="{{_local.errors?.manufacturer ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" placeholder="$t:sirsoft-ecommerce.admin.product.placeholders.manufacturer" disabled="{{_computed.isReadOnly}}">
             <on type="change">
+              <!-- 제조사 입력 — 고친 내용이 있다고 표시해 저장하지 않고 떠날 때 확인 창을 띄운다 -->
               <set-state target="local" :hasChanges="true"/>
             </on>
           </input>
@@ -262,6 +263,7 @@
           <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.product.fields.origin</label>
           <input type="text" name="origin" :maxLength="100" class="{{_local.errors?.origin ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" placeholder="$t:sirsoft-ecommerce.admin.product.placeholders.origin" disabled="{{_computed.isReadOnly}}">
             <on type="change">
+              <!-- 원산지 입력 — 고친 내용이 있다고 표시해 저장하지 않고 떠날 때 확인 창을 띄운다 -->
               <set-state target="local" :hasChanges="true"/>
             </on>
           </input>
@@ -271,6 +273,7 @@
           <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.product.fields.model_name</label>
           <input type="text" name="model_name" :maxLength="100" class="{{_local.errors?.model_name ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" placeholder="$t:sirsoft-ecommerce.admin.product.placeholders.model_name" disabled="{{_computed.isReadOnly}}">
             <on type="change">
+              <!-- 모델명 입력 — 고친 내용이 있다고 표시해 저장하지 않고 떠날 때 확인 창을 띄운다 -->
               <set-state target="local" :hasChanges="true"/>
             </on>
           </input>

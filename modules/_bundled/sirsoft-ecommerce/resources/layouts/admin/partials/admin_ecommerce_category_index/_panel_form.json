@@ -916,6 +916,7 @@
                             "name": "TagInput",
                             "actions": [
                                 {
+                                    "comment": "담당 회원 검색 — 글자를 멈추고 0.3초 뒤 회원 목록을 찾는다. 빈 검색어는 부르지 않고, 실패하면 결과를 비운다",
                                     "event": "onInputChange",
                                     "handler": "apiCall",
                                     "target": "/api/admin/users",

@@ -351,9 +351,9 @@ null 아님으로 가정하지 마세요 — 작성자 표시는 `ProductReview:
 <!-- @generated:extension-points-summary START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 확장점 | 수 | 상세 |
 |---|---|---|
-| 발행 훅 | 719개 | [발행 훅](docs/extension-points.md#발행-훅) |
-| 구독 훅 | 262개 | [구독 훅](docs/extension-points.md#구독-훅) |
-| 훅 리스너 | 61개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
+| 발행 훅 | 723개 | [발행 훅](docs/extension-points.md#발행-훅) |
+| 구독 훅 | 268개 | [구독 훅](docs/extension-points.md#구독-훅) |
+| 훅 리스너 | 64개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
 | 레이아웃 확장 | 16개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
 | 미들웨어 | 4개 | [미들웨어](docs/extension-points.md#미들웨어) |
 | 브로드캐스트 채널 | 0개 | [브로드캐스트 채널](docs/extension-points.md#브로드캐스트-채널) |
