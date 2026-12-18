@@ -336,7 +336,7 @@ class PaymentCallbackController
                 $custIp,
                 $expectedAmount,
                 (string) ($validated['tran_cd'] ?? ''),
-                (string) ($order->payment?->paymentMethodId() ?? ''),
+                (string) ($order->payment?->paymentMethod ?? ''),
             );
 
             HookManager::doAction('sirsoft-pay_nhnkcp.payment.after_confirm', $hookOrder, $pgResponse);
@@ -515,7 +515,7 @@ class PaymentCallbackController
 
             // 승인 요청을 보낸 뒤 결과를 알 수 없다 — KCP 에서 승인됐을 수도 있어 취소할 거래번호도 없다.
             // 주문 상태는 바꾸지 않고(대부분은 승인되지 않았다) 운영자가 KCP 상점관리자와 대사할 흔적만 남긴다.
-            if ($e instanceof KcpResultUnknownException && ! $this->hasApproval($approvedTno) && $order instanceof Order) {
+            if ($e instanceof KcpResultUnknownException && ! $this->hasApproval($approvedTno) && $order instanceof OrderRecord) {
                 $this->recordApprovalResultUnknown($order, $ordrIdxx);
             }
 
@@ -789,7 +789,7 @@ class PaymentCallbackController
                     $custIp,
                     $expectedAmount,
                     (string) ($validated['tran_cd'] ?? ''),
-                    (string) ($order->payment?->paymentMethodId() ?? ''),
+                    (string) ($order->payment?->paymentMethod ?? ''),
                 );
             } catch (\Exception $e) {
                 Log::error('KCP: vbank CLI exception — treating as issuance failure', [
@@ -1141,12 +1141,12 @@ class PaymentCallbackController
      * 결제완료는 payment_meta 를 통째로 바꾼다. 결과를 받지 못한 첫 승인 뒤 고객이 다시 결제해 성공하면, 흔적이 없어져
      * 정작 이중 청구를 확인해야 할 주문에서 관리자 안내가 사라진다.
      *
-     * @param  Order  $order  주문
+     * @param  OrderRecord  $order  주문
      * @return array{kcp_approval_result_unknown_at?: string} 흔적이 없으면 빈 배열
      */
-    private function carriedApprovalResultUnknown(Order $order): array
+    private function carriedApprovalResultUnknown(OrderRecord $order): array
     {
-        $at = ($order->payment?->payment_meta ?? [])['kcp_approval_result_unknown_at'] ?? null;
+        $at = ($order->payment?->paymentMeta ?? [])['kcp_approval_result_unknown_at'] ?? null;
 
         return is_string($at) && $at !== '' ? ['kcp_approval_result_unknown_at' => $at] : [];
     }
@@ -1157,14 +1157,13 @@ class PaymentCallbackController
      * 결제창은 면세분(면세 + 영세)이 있는 주문을 복합과세(TG03)로 승인한다. 승인 뒤에는 주문 합계와 환불 기록의
      * 세금 값이 취소·교환으로 바뀌므로, 부분취소의 TG03 판정은 이 값을 근거로 삼는다(PaymentRefundListener).
      *
-     * @param  Order  $order  승인한 주문 (아직 취소분이 없는 상태)
+     * @param  OrderRecord  $order  승인한 주문 (아직 취소분이 없는 상태)
      * @return array{kcp_mixed_tax: bool}
      */
-    private function approvalTaxMeta(Order $order): array
+    private function approvalTaxMeta(OrderRecord $order): array
     {
-        $taxFree = method_exists($order, 'pgTaxFreeAmount')
-            ? $order->pgTaxFreeAmount()
-            : (float) ($order->total_tax_free_amount ?? 0);
+        // 면세 = 면세 + 영세 — 결제창이 TG03 을 고른 것과 같은 값을 이커머스 결제 계약으로 읽는다
+        $taxFree = $this->bridge->pgTaxSplit($order->orderNumber)->taxFree;
 
         return ['kcp_mixed_tax' => (int) round($taxFree) > 0];
     }

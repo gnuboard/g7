@@ -780,15 +780,26 @@
                                         "id": "field_api_mode",
                                         "type": "basic",
                                         "name": "Div",
+                                        "responsive": {
+                                            "1024-": {
+                                                "props": {
+                                                    "className": "paynhnkcp:grid paynhnkcp:grid-cols-3 paynhnkcp:gap-4 paynhnkcp:items-start"
+                                                }
+                                            }
+                                        },
                                         "props": {
-                                            "className": "pay-nhnkcp-grid-3col-responsive"
+                                            "className": "paynhnkcp:grid paynhnkcp:grid-cols-1 paynhnkcp:gap-4 paynhnkcp:items-start"
                                         },
                                         "children": [
                                             {
                                                 "type": "basic",
                                                 "name": "Div",
-                                                "props": {
-                                                    "className": "paynhnkcp:lg:col-span-1"
+                                                "responsive": {
+                                                    "desktop": {
+                                                        "props": {
+                                                            "className": "paynhnkcp:col-span-1"
+                                                        }
+                                                    }
                                                 },
                                                 "children": [
                                                     {
@@ -812,8 +823,12 @@
                                             {
                                                 "type": "basic",
                                                 "name": "Div",
-                                                "props": {
-                                                    "className": "paynhnkcp:lg:col-span-2"
+                                                "responsive": {
+                                                    "desktop": {
+                                                        "props": {
+                                                            "className": "paynhnkcp:col-span-2"
+                                                        }
+                                                    }
                                                 },
                                                 "children": [
                                                     {
@@ -997,15 +1012,26 @@
                                                 "id": "field_live_cert_pem",
                                                 "type": "basic",
                                                 "name": "Div",
+                                                "responsive": {
+                                                    "1024-": {
+                                                        "props": {
+                                                            "className": "paynhnkcp:grid paynhnkcp:grid-cols-3 paynhnkcp:gap-4 paynhnkcp:items-start"
+                                                        }
+                                                    }
+                                                },
                                                 "props": {
-                                                    "className": "pay-nhnkcp-grid-3col-responsive"
+                                                    "className": "paynhnkcp:grid paynhnkcp:grid-cols-1 paynhnkcp:gap-4 paynhnkcp:items-start"
                                                 },
                                                 "children": [
                                                     {
                                                         "type": "basic",
                                                         "name": "Div",
-                                                        "props": {
-                                                            "className": "paynhnkcp:lg:col-span-1"
+                                                        "responsive": {
+                                                            "desktop": {
+                                                                "props": {
+                                                                    "className": "paynhnkcp:col-span-1"
+                                                                }
+                                                            }
                                                         },
                                                         "children": [
                                                             {
@@ -1030,6 +1056,11 @@
                                                         "id": "live_cert_pem_drop",
                                                         "type": "basic",
                                                         "name": "Div",
+                                                        "responsive": {
+                                                            "desktop": {
+                                                                "classMerge": "paynhnkcp:col-span-2"
+                                                            }
+                                                        },
                                                         "actions": [
                                                             {
                                                                 "comment": "기본 동작을 막아야 놓을 수 있다. 칸 전체를 감싸 글자 칸 위에 놓아도 브라우저가 파일을 열지 않는다",
@@ -1040,6 +1071,7 @@
                                                                 }
                                                             },
                                                             {
+                                                                "comment": "놓은 파일을 글자로 읽어 아래 칸에 넣는다. 읽기 전용 화면에서는 받지 않는다",
                                                                 "type": "drop",
                                                                 "handler": "sirsoft-pay_nhnkcp.readPemFile",
                                                                 "params": {
@@ -1049,7 +1081,7 @@
                                                             }
                                                         ],
                                                         "props": {
-                                                            "className": "paynhnkcp:lg:col-span-2 paynhnkcp:rounded paynhnkcp:border-2 paynhnkcp:border-dashed paynhnkcp:border-gray-300 paynhnkcp:dark:border-gray-600 paynhnkcp:p-3"
+                                                            "className": "paynhnkcp:rounded paynhnkcp:border-2 paynhnkcp:border-dashed paynhnkcp:border-gray-300 paynhnkcp:dark:border-gray-600 paynhnkcp:p-3"
                                                         },
                                                         "children": [
                                                             {
@@ -1154,15 +1186,26 @@
                                                 "id": "field_live_private_key_pem",
                                                 "type": "basic",
                                                 "name": "Div",
+                                                "responsive": {
+                                                    "1024-": {
+                                                        "props": {
+                                                            "className": "paynhnkcp:grid paynhnkcp:grid-cols-3 paynhnkcp:gap-4 paynhnkcp:items-start"
+                                                        }
+                                                    }
+                                                },
                                                 "props": {
-                                                    "className": "pay-nhnkcp-grid-3col-responsive"
+                                                    "className": "paynhnkcp:grid paynhnkcp:grid-cols-1 paynhnkcp:gap-4 paynhnkcp:items-start"
                                                 },
                                                 "children": [
                                                     {
                                                         "type": "basic",
                                                         "name": "Div",
-                                                        "props": {
-                                                            "className": "paynhnkcp:lg:col-span-1"
+                                                        "responsive": {
+                                                            "desktop": {
+                                                                "props": {
+                                                                    "className": "paynhnkcp:col-span-1"
+                                                                }
+                                                            }
                                                         },
                                                         "children": [
                                                             {
@@ -1187,6 +1230,11 @@
                                                         "id": "live_private_key_pem_drop",
                                                         "type": "basic",
                                                         "name": "Div",
+                                                        "responsive": {
+                                                            "desktop": {
+                                                                "classMerge": "paynhnkcp:col-span-2"
+                                                            }
+                                                        },
                                                         "actions": [
                                                             {
                                                                 "comment": "기본 동작을 막아야 놓을 수 있다. 칸 전체를 감싸 글자 칸 위에 놓아도 브라우저가 파일을 열지 않는다",
@@ -1197,6 +1245,7 @@
                                                                 }
                                                             },
                                                             {
+                                                                "comment": "놓은 파일을 글자로 읽어 아래 칸에 넣는다. 읽기 전용 화면에서는 받지 않는다",
                                                                 "type": "drop",
                                                                 "handler": "sirsoft-pay_nhnkcp.readPemFile",
                                                                 "params": {
@@ -1206,7 +1255,7 @@
                                                             }
                                                         ],
                                                         "props": {
-                                                            "className": "paynhnkcp:lg:col-span-2 paynhnkcp:rounded paynhnkcp:border-2 paynhnkcp:border-dashed paynhnkcp:border-gray-300 paynhnkcp:dark:border-gray-600 paynhnkcp:p-3"
+                                                            "className": "paynhnkcp:rounded paynhnkcp:border-2 paynhnkcp:border-dashed paynhnkcp:border-gray-300 paynhnkcp:dark:border-gray-600 paynhnkcp:p-3"
                                                         },
                                                         "children": [
                                                             {
@@ -1302,15 +1351,26 @@
                                                 "id": "field_live_private_key_password",
                                                 "type": "basic",
                                                 "name": "Div",
+                                                "responsive": {
+                                                    "1024-": {
+                                                        "props": {
+                                                            "className": "paynhnkcp:grid paynhnkcp:grid-cols-3 paynhnkcp:gap-4 paynhnkcp:items-start"
+                                                        }
+                                                    }
+                                                },
                                                 "props": {
-                                                    "className": "pay-nhnkcp-grid-3col-responsive"
+                                                    "className": "paynhnkcp:grid paynhnkcp:grid-cols-1 paynhnkcp:gap-4 paynhnkcp:items-start"
                                                 },
                                                 "children": [
                                                     {
                                                         "type": "basic",
                                                         "name": "Div",
-                                                        "props": {
-                                                            "className": "paynhnkcp:lg:col-span-1"
+                                                        "responsive": {
+                                                            "desktop": {
+                                                                "props": {
+                                                                    "className": "paynhnkcp:col-span-1"
+                                                                }
+                                                            }
                                                         },
                                                         "children": [
                                                             {
@@ -1326,8 +1386,12 @@
                                                     {
                                                         "type": "basic",
                                                         "name": "Div",
-                                                        "props": {
-                                                            "className": "paynhnkcp:lg:col-span-2"
+                                                        "responsive": {
+                                                            "desktop": {
+                                                                "props": {
+                                                                    "className": "paynhnkcp:col-span-2"
+                                                                }
+                                                            }
                                                         },
                                                         "children": [
                                                             {

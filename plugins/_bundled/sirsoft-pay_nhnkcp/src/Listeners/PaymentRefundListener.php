@@ -8,6 +8,7 @@ use App\Contracts\Extension\HookListenerInterface;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Modules\Sirsoft\Ecommerce\Contracts\Payment\PaymentGatewayBridge;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\PaymentLookup;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderPayment;
@@ -124,11 +125,12 @@ class PaymentRefundListener implements HookListenerInterface
      * 비과세:과세 비율로 나눈다. 세 금액의 합은 취소 금액과 같다.
      *
      * @param  Order  $order  주문
+     * @param  OrderPayment  $payment  대상 결제 정보 (승인 때 남긴 과세 구분을 읽는다)
      * @param  int  $cancelAmt  이번 부분취소 금액
      * @param  OrderRefund|null  $refund  이번 환불 기록
      * @return array<string, string> {tax_flag, mod_tax_mny, mod_vat_mny, mod_free_mny} (복합과세가 아니면 빈 배열)
      */
-    private function buildPartialTaxFields(Order $order, int $cancelAmt, ?OrderRefund $refund = null): array
+    private function buildPartialTaxFields(Order $order, OrderPayment $payment, int $cancelAmt, ?OrderRefund $refund = null): array
     {
         if ($cancelAmt <= 0) {
             return [];
@@ -137,7 +139,7 @@ class PaymentRefundListener implements HookListenerInterface
         $before = $refund?->original_calculation_snapshot;
         $after = $refund?->recalculated_snapshot;
         if (is_array($before) && is_array($after)) {
-            if (! $this->wasApprovedAsMixedTax($order, $before)) {
+            if (! $this->wasApprovedAsMixedTax($order, $payment, $before)) {
                 return [];
             }
 
@@ -200,12 +202,14 @@ class PaymentRefundListener implements HookListenerInterface
      * 기록으로 읽으면 면세분이 0 으로 보여 TG03 승인 건의 부분취소가 과세 분리 없이 나간다.
      *
      * @param  Order  $order  주문
+     * @param  OrderPayment  $payment  대상 결제 정보 (훅이 넘긴 결제 행 — 속성만 읽는다)
      * @param  array<string, mixed>  $before  이번 환불의 취소 전 세금 값
      * @return bool 복합과세 승인이면 true
      */
-    private function wasApprovedAsMixedTax(Order $order, array $before): bool
+    private function wasApprovedAsMixedTax(Order $order, OrderPayment $payment, array $before): bool
     {
-        $recorded = ($order->payment?->payment_meta ?? [])['kcp_mixed_tax'] ?? null;
+        $meta = $payment->payment_meta;
+        $recorded = (is_array($meta) ? $meta : [])['kcp_mixed_tax'] ?? null;
         if (is_bool($recorded)) {
             return $recorded;
         }
@@ -365,7 +369,7 @@ class PaymentRefundListener implements HookListenerInterface
                     $totalAmt,
                     // 입금된 가상계좌는 위에서 돌려보냈다 — 여기 오는 결제는 환불계좌가 필요 없다.
                     null,
-                    $isPartial ? $this->buildPartialTaxFields($order, $cancelAmt, $refund) : [],
+                    $isPartial ? $this->buildPartialTaxFields($order, $payment, $cancelAmt, $refund) : [],
                 );
 
                 Log::info('KCP: refund success', [
@@ -394,7 +398,7 @@ class PaymentRefundListener implements HookListenerInterface
             ]);
 
             if ($e instanceof KcpResultUnknownException) {
-                $this->recordRefundResultUnknown($order, $payment, (int) round($refundAmount), $refund);
+                $this->recordRefundResultUnknown($order, (int) round($refundAmount), $refund);
             }
 
             return [
@@ -420,12 +424,11 @@ class PaymentRefundListener implements HookListenerInterface
      * 취소된 거래 거절로 이중 취소를 막으므로, 남는 위험은 장부가 KCP 와 어긋나는 것이다.
      *
      * @param  Order  $order  주문
-     * @param  OrderPayment  $payment  결제행
      * @param  int  $amount  요청한 취소 금액
      * @param  OrderRefund|null  $refund  이번 환불 기록
      * @return void 반환값 없음
      */
-    private function recordRefundResultUnknown(Order $order, OrderPayment $payment, int $amount, ?OrderRefund $refund): void
+    private function recordRefundResultUnknown(Order $order, int $amount, ?OrderRefund $refund): void
     {
         $record = [
             // audit:allow datetime-display-user-timezone reason: ISO8601(오프셋 포함) 기계값 — 표시는 관리자 조회가 보는 사람 시간대로 바꾼다
@@ -439,16 +442,13 @@ class PaymentRefundListener implements HookListenerInterface
             'order_number' => $order->order_number,
         ] + $record);
 
-        $write = function () use ($payment, $record, $order): void {
+        $orderNumber = (string) $order->order_number;
+        $write = function () use ($orderNumber, $record, $order): void {
             try {
-                $fresh = $payment->fresh();
-                if ($fresh === null) {
-                    return;
-                }
-
-                $meta = $fresh->payment_meta ?? [];
-                $meta['kcp_refund_result_unknown'] = $record;
-                $fresh->update(['payment_meta' => $meta]);
+                // 이커머스 결제 계약이 잠금 아래 최신 결제 meta 에 병합한다(롤백 뒤 남은 값 기준, 다른 meta 키는 그대로)
+                app(PaymentGatewayBridge::class)->mergePaymentMeta($orderNumber, self::PG_PROVIDER_ID, [
+                    'kcp_refund_result_unknown' => $record,
+                ]);
             } catch (\Throwable $markerFailure) {
                 Log::error('KCP: failed to record refund result unknown', [
                     'order_id' => $order->id,

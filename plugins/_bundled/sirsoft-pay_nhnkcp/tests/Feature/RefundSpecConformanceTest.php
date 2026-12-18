@@ -322,7 +322,7 @@ class RefundSpecConformanceTest extends PluginTestCase
     }
 
     /**
-     * 영세 상품만 취소하면 승인 때 분류대로 비과세로 보낸다 (이커머스 1.3.3, #612).
+     * 영세 상품만 취소하면 승인 때 분류대로 비과세로 보낸다 (이커머스 1.3.3).
      *
      * @scenario method=card
      *

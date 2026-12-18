@@ -153,12 +153,15 @@ e2e:allow KCP 연동 방식 구역(표시 조건)과 저장 뒤 시스템 점검
           </div>
         </div>
         <div class="paynhnkcp:p-6 paynhnkcp:space-y-6">
-          <div data-ref="field_api_mode" class="pay-nhnkcp-grid-3col-responsive">
-            <div class="paynhnkcp:lg:col-span-1">
+          <div data-ref="field_api_mode" class="paynhnkcp:grid paynhnkcp:grid-cols-1 paynhnkcp:gap-4 paynhnkcp:items-start">
+            <responsive on="1024-" class="paynhnkcp:grid paynhnkcp:grid-cols-3 paynhnkcp:gap-4 paynhnkcp:items-start"/>
+            <div>
+              <responsive on="desktop" class="paynhnkcp:col-span-1"/>
               <label class="pay-nhnkcp-form-label">$t:sirsoft-pay_nhnkcp.settings.api_mode</label>
               <p class="pay-nhnkcp-form-hint">$t:sirsoft-pay_nhnkcp.settings.api_mode_hint</p>
             </div>
-            <div class="paynhnkcp:lg:col-span-2">
+            <div>
+              <responsive on="desktop" class="paynhnkcp:col-span-2"/>
               <select name="api_mode" aria-label="$t:sirsoft-pay_nhnkcp.settings.api_mode" class="paynhnkcp:dark:focus:ring-blue-400 paynhnkcp:focus:border-transparent" disabled="{{_computed.isPluginReadOnly}}">
                 <option value="rest">$t:sirsoft-pay_nhnkcp.settings.api_mode_rest</option>
                 <option value="legacy">$t:sirsoft-pay_nhnkcp.settings.api_mode_legacy</option>
@@ -188,17 +191,21 @@ e2e:allow KCP 연동 방식 구역(표시 조건)과 저장 뒤 시스템 점검
               <h4 class="pay-nhnkcp-form-label">$t:sirsoft-pay_nhnkcp.settings.rest_live_credentials_title</h4>
               <p class="pay-nhnkcp-form-hint">$t:sirsoft-pay_nhnkcp.settings.rest_live_credentials_hint</p>
             </div>
-            <div data-ref="field_live_cert_pem" class="pay-nhnkcp-grid-3col-responsive">
-              <div class="paynhnkcp:lg:col-span-1">
+            <div data-ref="field_live_cert_pem" class="paynhnkcp:grid paynhnkcp:grid-cols-1 paynhnkcp:gap-4 paynhnkcp:items-start">
+              <responsive on="1024-" class="paynhnkcp:grid paynhnkcp:grid-cols-3 paynhnkcp:gap-4 paynhnkcp:items-start"/>
+              <div>
+                <responsive on="desktop" class="paynhnkcp:col-span-1"/>
                 <label class="pay-nhnkcp-form-label">$t:sirsoft-pay_nhnkcp.settings.cert_pem</label>
                 <p class="pay-nhnkcp-form-hint">$t:sirsoft-pay_nhnkcp.settings.cert_pem_hint</p>
               </div>
-              <div data-ref="live_cert_pem_drop" class="paynhnkcp:lg:col-span-2 paynhnkcp:rounded paynhnkcp:border-2 paynhnkcp:border-dashed paynhnkcp:border-gray-300 paynhnkcp:dark:border-gray-600 paynhnkcp:p-3">
+              <div data-ref="live_cert_pem_drop" class="paynhnkcp:rounded paynhnkcp:border-2 paynhnkcp:border-dashed paynhnkcp:border-gray-300 paynhnkcp:dark:border-gray-600 paynhnkcp:p-3">
+                <responsive on="desktop" class-merge="paynhnkcp:col-span-2"/>
                 <on type="dragover">
                   <!-- 기본 동작을 막아야 놓을 수 있다. 칸 전체를 감싸 글자 칸 위에 놓아도 브라우저가 파일을 열지 않는다 -->
                   <action handler="sirsoft-pay_nhnkcp.readPemFile" field="live_cert_pem"/>
                 </on>
                 <on type="drop">
+                  <!-- 놓은 파일을 글자로 읽어 아래 칸에 넣는다. 읽기 전용 화면에서는 받지 않는다 -->
                   <action handler="sirsoft-pay_nhnkcp.readPemFile" field="live_cert_pem" disabled="{{_computed.isPluginReadOnly}}"/>
                 </on>
                 <p class="paynhnkcp:mb-2 pay-nhnkcp-form-hint">$t:sirsoft-pay_nhnkcp.settings.pem_file_drop_hint</p>
@@ -219,17 +226,21 @@ e2e:allow KCP 연동 방식 구역(표시 조건)과 저장 뒤 시스템 점검
                 <span data-if="{{_local.errors?.live_cert_pem}}" class="pay-nhnkcp-text-error-soft">{{_local.errors?.live_cert_pem?.[0]}}</span>
               </div>
             </div>
-            <div data-ref="field_live_private_key_pem" class="pay-nhnkcp-grid-3col-responsive">
-              <div class="paynhnkcp:lg:col-span-1">
+            <div data-ref="field_live_private_key_pem" class="paynhnkcp:grid paynhnkcp:grid-cols-1 paynhnkcp:gap-4 paynhnkcp:items-start">
+              <responsive on="1024-" class="paynhnkcp:grid paynhnkcp:grid-cols-3 paynhnkcp:gap-4 paynhnkcp:items-start"/>
+              <div>
+                <responsive on="desktop" class="paynhnkcp:col-span-1"/>
                 <label class="pay-nhnkcp-form-label">$t:sirsoft-pay_nhnkcp.settings.private_key_pem</label>
                 <p class="pay-nhnkcp-form-hint">$t:sirsoft-pay_nhnkcp.settings.private_key_pem_hint</p>
               </div>
-              <div data-ref="live_private_key_pem_drop" class="paynhnkcp:lg:col-span-2 paynhnkcp:rounded paynhnkcp:border-2 paynhnkcp:border-dashed paynhnkcp:border-gray-300 paynhnkcp:dark:border-gray-600 paynhnkcp:p-3">
+              <div data-ref="live_private_key_pem_drop" class="paynhnkcp:rounded paynhnkcp:border-2 paynhnkcp:border-dashed paynhnkcp:border-gray-300 paynhnkcp:dark:border-gray-600 paynhnkcp:p-3">
+                <responsive on="desktop" class-merge="paynhnkcp:col-span-2"/>
                 <on type="dragover">
                   <!-- 기본 동작을 막아야 놓을 수 있다. 칸 전체를 감싸 글자 칸 위에 놓아도 브라우저가 파일을 열지 않는다 -->
                   <action handler="sirsoft-pay_nhnkcp.readPemFile" field="live_private_key_pem"/>
                 </on>
                 <on type="drop">
+                  <!-- 놓은 파일을 글자로 읽어 아래 칸에 넣는다. 읽기 전용 화면에서는 받지 않는다 -->
                   <action handler="sirsoft-pay_nhnkcp.readPemFile" field="live_private_key_pem" disabled="{{_computed.isPluginReadOnly}}"/>
                 </on>
                 <p class="paynhnkcp:mb-2 pay-nhnkcp-form-hint">$t:sirsoft-pay_nhnkcp.settings.pem_file_drop_hint</p>
@@ -249,11 +260,14 @@ e2e:allow KCP 연동 방식 구역(표시 조건)과 저장 뒤 시스템 점검
                 <textarea name="live_private_key_pem" :rows="6" aria-label="$t:sirsoft-pay_nhnkcp.settings.private_key_pem" placeholder="-----BEGIN ENCRYPTED PRIVATE KEY-----" class="paynhnkcp:w-full paynhnkcp:font-mono paynhnkcp:text-xs" disabled="{{_computed.isPluginReadOnly}}"/>
               </div>
             </div>
-            <div data-ref="field_live_private_key_password" class="pay-nhnkcp-grid-3col-responsive">
-              <div class="paynhnkcp:lg:col-span-1">
+            <div data-ref="field_live_private_key_password" class="paynhnkcp:grid paynhnkcp:grid-cols-1 paynhnkcp:gap-4 paynhnkcp:items-start">
+              <responsive on="1024-" class="paynhnkcp:grid paynhnkcp:grid-cols-3 paynhnkcp:gap-4 paynhnkcp:items-start"/>
+              <div>
+                <responsive on="desktop" class="paynhnkcp:col-span-1"/>
                 <label class="pay-nhnkcp-form-label">$t:sirsoft-pay_nhnkcp.settings.private_key_password</label>
               </div>
-              <div class="paynhnkcp:lg:col-span-2">
+              <div>
+                <responsive on="desktop" class="paynhnkcp:col-span-2"/>
                 <input type="password" name="live_private_key_password" aria-label="$t:sirsoft-pay_nhnkcp.settings.private_key_password" placeholder="••••••••" class="paynhnkcp:dark:focus:ring-blue-400 paynhnkcp:focus:border-transparent paynhnkcp:font-mono" disabled="{{_computed.isPluginReadOnly}}"/>
               </div>
             </div>

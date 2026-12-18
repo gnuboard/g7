@@ -300,26 +300,26 @@ trait RecordsPaymentWindowClosure
      * 경보 로그와 결제 정보의 `kcp_approval_result_unknown_at` 이 운영자 대사의 근거다 — 관리자 주문 상세의 KCP
      * 거래 정보가 이 값으로 경고를 띄운다. 기록에 실패해도 결제 흐름은 실패 화면으로 그대로 간다.
      *
-     * @param  Order  $order  주문
+     * @param  OrderRecord  $order  주문
      * @param  string  $ordrIdxx  주문번호
      * @return void 반환값 없음
      */
-    protected function recordApprovalResultUnknown(Order $order, string $ordrIdxx): void
+    protected function recordApprovalResultUnknown(OrderRecord $order, string $ordrIdxx): void
     {
         Log::critical('KCP: approval result unknown — reconcile in the KCP admin before the customer retries', [
             'ordr_idxx' => $ordrIdxx,
         ]);
 
-        $payment = $order->payment;
-        if ($payment === null) {
+        if ($order->payment === null) {
             return;
         }
 
         try {
-            $meta = $payment->payment_meta ?? [];
-            // audit:allow datetime-display-user-timezone reason: ISO8601(오프셋 포함) 기계값 — 표시는 관리자 조회가 보는 사람 시간대로 바꾼다
-            $meta['kcp_approval_result_unknown_at'] = now()->toIso8601String();
-            $payment->update(['payment_meta' => $meta]);
+            // 이커머스 결제 계약이 잠금 아래 결제 meta 에 병합한다(다른 meta 키는 그대로)
+            $this->bridge->mergePaymentMeta($order->orderNumber, self::KCP_PROVIDER, [
+                // audit:allow datetime-display-user-timezone reason: ISO8601(오프셋 포함) 기계값 — 표시는 관리자 조회가 보는 사람 시간대로 바꾼다
+                'kcp_approval_result_unknown_at' => now()->toIso8601String(),
+            ]);
         } catch (\Throwable $markerFailure) {
             Log::error('KCP: failed to record approval result unknown', [
                 'ordr_idxx' => $ordrIdxx,
