@@ -145,8 +145,8 @@
 <!-- @generated:extension-points-summary START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 확장점 | 수 | 상세 |
 |---|---|---|
-| 발행 훅 | 177개 | [발행 훅](docs/extension-points.md#발행-훅) |
-| 구독 훅 | 122개 | [구독 훅](docs/extension-points.md#구독-훅) |
+| 발행 훅 | 181개 | [발행 훅](docs/extension-points.md#발행-훅) |
+| 구독 훅 | 134개 | [구독 훅](docs/extension-points.md#구독-훅) |
 | 훅 리스너 | 29개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
 | 레이아웃 확장 | 6개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
 | 미들웨어 | 1개 | [미들웨어](docs/extension-points.md#미들웨어) |
@@ -186,6 +186,7 @@ CRUD 흐름 자체를 **자기 도메인으로 대체**하는 가장 무거운 �
 - [ ] 비밀글이 관여하는 새 조회 경로(댓글·첨부·검색 결과 등)를 추가할 때 `SecretContentGate` 재적용 (KVE-2026-1914 — 부모에서 한 번 판정하고 끝나지 않는다)
 - [ ] 글 본문을 보이는 새 값(링크·첨부 설명처럼 작성자가 쓴 것)은 `Support\PostContentGate` 한 곳의 판정(삭제·블라인드·비밀)을 따르고, 게시판 검색·통합 검색·신고 사본·글 활동 로그·사이트맵·OG 메타에는 넣지 않는다 — 넣으면 비밀글 게이트 밖 경로로 샌다
 - [ ] 글 추가 항목 값(`Fields\PostFields`)은 위 규칙의 유일한 예외로 **그 항목을 검색 대상으로 고른 게시판 안 검색**과 항목순 정렬만 허용한다. 둘 다 `Support\PostBodySearchScope` 로 볼 수 없는 글을 빼야 한다 — 응답에서 값을 가려도 검색에 걸리거나 정렬 자리가 값대로면 가린 값을 알아낼 수 있다(선택 항목은 놓인 묶음이 곧 값이다)
+- [ ] 글이나 댓글에 딸린 테이블을 새로 만들면 영구 삭제(`PostService::purgePostsWithReplies`)·게시판 삭제(`BoardService::deleteBoard`)와 함께 **이동·복사**(`PostRelocationService`)에도 넣는다 — `board_id` 사본이 있으면 이동에서 따라 옮기고, 복사본이 가져가야 할 값이면 복제한다. 빠지면 옮긴 글의 자료가 옛 게시판에 남는다
 - [ ] 글을 영구 삭제하는 경로를 만들거나 고치면 행을 지우기 전에 `PostFields::purgeMany()` 와 `GuestAuthorFields::purgeMany()` 를 부른다 — 항목 값 테이블은 글 번호로만 찾을 수 있어 행이 먼저 지워지면 주인 없는 값이 남는다
 - [ ] 회원이 쓴 본문(게시판 글·답글·부모 글·검색 결과·카드 미리보기·리뷰)을 그리는 새 `HtmlContent`·본문 확장점(`html_content`) 자리를 만들면 `ugcLinks` 를 켠다 — 켠 자리만 외부 링크에 `nofollow ugc` 가 붙고 작성자 rel 이 무시된다. 운영자 본문(페이지 등)은 끈 채 둔다
 - [ ] `boards`/`board_posts`/`board_comments` 의 count 컬럼(`posts_count`/`comments_count`/`replies_count`/`attachments_count`)은 훅 리스너(`*CountSyncListener`)가 갱신 — Service 에서 직접 증감 금지
@@ -235,10 +236,10 @@ CRUD 흐름 자체를 **자기 도메인으로 대체**하는 가장 무거운 �
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 361개 | `modules/_bundled/sirsoft-board/tests` |
-| Vitest | 133개 | `vitest.config.ts` |
-| Playwright | 54개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 277개 | `tests/scenarios` |
+| PHPUnit | 371개 | `modules/_bundled/sirsoft-board/tests` |
+| Vitest | 134개 | `vitest.config.ts` |
+| Playwright | 55개 | `tests/Playwright` |
+| 시나리오 매니페스트 | 281개 | `tests/scenarios` |
 
 기저 TestCase: `tests/ModuleTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

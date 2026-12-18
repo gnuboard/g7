@@ -12,6 +12,7 @@ use App\Fields\FieldSet;
 use App\Fields\FieldSetRegistry;
 use App\Fields\FieldValueService;
 use App\Models\FieldDefinition;
+use App\Models\FieldValue;
 use App\Models\User;
 use App\Services\FieldDefinitionService;
 use Illuminate\Support\Arr;
@@ -184,6 +185,17 @@ class PostFields
     public function countDefinitions(Board|int $board): int
     {
         return $this->registry->forSet(self::setKey($board))->count();
+    }
+
+    /**
+     * 게시판에 만든 항목의 유형을 키별로 반환합니다 (꺼 둔 항목도 싣는다).
+     *
+     * @param  Board|int  $board  게시판 또는 게시판 ID
+     * @return array<string, mixed> 항목 키 => 유형
+     */
+    public function definitionTypes(Board|int $board): array
+    {
+        return $this->registry->forSet(self::setKey($board))->pluck('type', 'key')->all();
     }
 
     /**
@@ -661,6 +673,135 @@ class PostFields
         }
 
         return $definitions->count();
+    }
+
+    // ==========================================
+    // 글 이동과 복사
+    // ==========================================
+
+    /**
+     * 두 게시판에 키와 유형이 모두 같은 항목을 찾습니다 (글을 옮기거나 복사할 때 값이 따라가는 항목).
+     *
+     * @param  Board  $from  원 게시판
+     * @param  Board  $to  대상 게시판
+     * @return array<string, FieldDefinition> 항목 키 => 대상 게시판의 항목 (사용을 끈 항목 포함)
+     */
+    public function sharedDefinitions(Board $from, Board $to): array
+    {
+        $types = $this->definitionTypes($from);
+        $shared = [];
+        foreach ($this->registry->forSet(self::setKey($to)) as $definition) {
+            if (($types[$definition->key] ?? null) === $definition->type) {
+                $shared[$definition->key] = $definition;
+            }
+        }
+
+        return $shared;
+    }
+
+    /**
+     * 옮긴 글들의 항목 값을 대상 게시판의 같은 항목에 잇습니다 (글 이동과 같은 트랜잭션 안에서 부른다).
+     *
+     * 대상 게시판에 키와 유형이 같은 항목이 없는 값은 지우지 않고 원 게시판의 항목에 남겨 둔다. 대상 게시판에서는 보이지 않고,
+     * 글을 되돌려 놓으면 다시 보인다.
+     *
+     * @param  array<int, int>  $postIds  글 ID 목록
+     * @param  Board  $from  원 게시판
+     * @param  Board  $to  대상 게시판
+     * @return int 이은 값 수
+     */
+    public function moveValues(array $postIds, Board $from, Board $to): int
+    {
+        $moved = 0;
+        foreach ($this->sharedRows($postIds, $from, $to) as [$row, $target]) {
+            $this->valueRepository->upsert((int) $target->id, self::OWNER_POST, (int) $row->owner_id, $this->valueColumns($row, (int) $target->id));
+            $this->valueRepository->deleteOne((int) $row->field_definition_id, self::OWNER_POST, (int) $row->owner_id);
+            $moved++;
+        }
+
+        return $moved;
+    }
+
+    /**
+     * 글들의 항목 값을 복사본 글의 값으로 복제합니다 (대상 게시판에 키와 유형이 같은 항목만).
+     *
+     * @param  array<int, int>  $postIdMap  원본 글 ID => 복사본 글 ID
+     * @param  Board  $from  원 게시판
+     * @param  Board  $to  대상 게시판
+     * @return int 복제한 값 수
+     */
+    public function copyValues(array $postIdMap, Board $from, Board $to): int
+    {
+        $copied = 0;
+        foreach ($this->sharedRows(array_keys($postIdMap), $from, $to) as [$row, $target]) {
+            $this->valueRepository->upsert((int) $target->id, self::OWNER_POST, $postIdMap[(int) $row->owner_id], $this->valueColumns($row, (int) $target->id));
+            $copied++;
+        }
+
+        return $copied;
+    }
+
+    /**
+     * 대상 게시판에 같은 항목이 없어 값이 보이지 않게 될 글을 찾습니다 (파일 항목은 부르는 쪽이 첨부로 판정한다).
+     *
+     * @param  array<int, int>  $postIds  글 ID 목록
+     * @param  Board  $from  원 게시판
+     * @param  Board  $to  대상 게시판
+     * @return array<int, int> 글 ID 목록
+     */
+    public function postsWithUnsharedValues(array $postIds, Board $from, Board $to): array
+    {
+        $shared = $this->sharedDefinitions($from, $to);
+        $ids = $this->registry->forSet(self::setKey($from))
+            ->reject(fn (FieldDefinition $definition) => isset($shared[$definition->key]))
+            ->map(fn (FieldDefinition $definition) => (int) $definition->id)->values()->all();
+
+        return $ids === [] || $postIds === []
+            ? []
+            : $this->valueRepository->forOwners(self::OWNER_POST, $postIds, $ids)
+                ->map(fn (FieldValue $row) => (int) $row->owner_id)->unique()->values()->all();
+    }
+
+    /**
+     * 두 게시판이 함께 가진 항목의 값 행을 대상 항목과 짝지어 반환합니다.
+     *
+     * @param  array<int, int>  $postIds  글 ID 목록
+     * @param  Board  $from  원 게시판
+     * @param  Board  $to  대상 게시판
+     * @return array<int, array{0: FieldValue, 1: FieldDefinition}> [값 행, 대상 항목] 목록
+     */
+    protected function sharedRows(array $postIds, Board $from, Board $to): array
+    {
+        $shared = $this->sharedDefinitions($from, $to);
+        $targets = [];
+        foreach ($this->registry->forSet(self::setKey($from)) as $definition) {
+            if (isset($shared[$definition->key])) {
+                $targets[(int) $definition->id] = $shared[$definition->key];
+            }
+        }
+        if ($targets === [] || $postIds === []) {
+            return [];
+        }
+
+        return $this->valueRepository->forOwners(self::OWNER_POST, array_values($postIds), array_keys($targets))
+            ->map(fn (FieldValue $row) => [$row, $targets[(int) $row->field_definition_id]])->values()->all();
+    }
+
+    /**
+     * 값 행에서 저장할 칸을 뽑습니다 (중복을 막는 항목의 값이 대상에 이미 있으면 중복 판정 칸을 비운다).
+     *
+     * @param  FieldValue  $row  값 행
+     * @param  int  $definitionId  대상 항목 ID
+     * @return array<string, mixed> 저장할 칸
+     */
+    protected function valueColumns(FieldValue $row, int $definitionId): array
+    {
+        $unique = $row->unique_key;
+
+        return [
+            ...$row->only(FieldValue::VALUE_COLUMNS),
+            'unique_key' => $unique !== null && $this->valueRepository->uniqueKeyExists($definitionId, $unique) ? null : $unique,
+        ];
     }
 
     // ==========================================

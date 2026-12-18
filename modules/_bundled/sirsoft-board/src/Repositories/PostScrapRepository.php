@@ -463,4 +463,12 @@ class PostScrapRepository implements PostScrapRepositoryInterface
     {
         return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $keyword);
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function moveToBoardByPostIds(array $postIds, int $boardId): int
+    {
+        return $postIds === [] ? 0 : $this->model->newQuery()->whereIn('post_id', $postIds)->toBase()->update(['board_id' => $boardId]);
+    }
 }

@@ -16,6 +16,7 @@ use Modules\Sirsoft\Ecommerce\Services\ProductInquiryService;
  * - sirsoft-board.post.after_delete → 질문 글 삭제 시 피벗 소프트 삭제, 답변 글 삭제 시 답변완료 재계산
  * - sirsoft-board.post.after_restore → 질문 글 복원 시 피벗 복원, 답변 글 복원 시 답변완료 재마킹
  * - sirsoft-board.board.posts.before_force_delete → 게시판 삭제 시 삭제될 글의 피벗 일괄 정리
+ * - sirsoft-board.post.filter_relocate_block_reason → 상품 문의 글을 다른 게시판으로 옮기지 못하게 막음
  * - sirsoft-ecommerce.inquiry.store_validation_rules → 게시판 설정 기반 동적 검증 규칙 주입
  * - sirsoft-ecommerce.inquiry.update_validation_rules → 게시판 설정 기반 동적 검증 규칙 주입
  */
@@ -59,6 +60,12 @@ class ProductInquiryBoardListener implements HookListenerInterface
                 'method' => 'handleBoardPostsForceDeleting',
                 'priority' => 20,
                 'sync' => true,
+            ],
+            // 상품 문의 글의 게시판 이동 차단 (Filter 훅, board 1.3.3+)
+            'sirsoft-board.post.filter_relocate_block_reason' => [
+                'method' => 'blockInquiryRelocation',
+                'priority' => 10,
+                'type' => 'filter',
             ],
             // 문의 작성 폼 검증 규칙에 게시판 설정 기반 동적 규칙 주입 (Filter 훅)
             'sirsoft-ecommerce.inquiry.store_validation_rules' => [
@@ -206,6 +213,31 @@ class ProductInquiryBoardListener implements HookListenerInterface
                 'error' => $e->getMessage(),
             ]);
         }
+    }
+
+    /**
+     * 상품 문의와 연결된 글은 다른 게시판으로 옮기지 못하게 합니다.
+     *
+     * 문의 답변은 설정된 문의 게시판에 만들어지므로, 문의 글만 다른 게시판으로 가면 답변이 게시판을 가로질러 달린다.
+     * 복사는 막지 않는다 — 복사본은 상품과 연결되지 않은 일반 글이다.
+     *
+     * @param  array{code: string, label: string}|null  $reason  앞선 구독자가 정한 사유
+     * @param  object|null  $post  옮길 원글
+     * @param  string  $action  처리 종류 (move | copy)
+     * @param  object|null  $sourceBoard  원 게시판
+     * @param  object|null  $targetBoard  대상 게시판
+     * @return array{code: string, label: string}|null 막는 사유 (막지 않으면 받은 값 그대로)
+     */
+    public function blockInquiryRelocation(?array $reason, ?object $post = null, string $action = '', ?object $sourceBoard = null, ?object $targetBoard = null): ?array
+    {
+        if ($reason !== null || $action !== 'move' || $post === null || ! isset($post->id)) {
+            return $reason;
+        }
+
+        // 글을 휴지통에 넣으면 연결도 함께 휴지통에 간다 — 옮긴 뒤 복원하면 되살아나므로 휴지통의 연결도 막는다
+        return $this->repository->findByInquirable(get_class($post), (int) $post->id, withTrashed: true) === null
+            ? null
+            : ['code' => 'ecommerce_inquiry_linked', 'label' => __('sirsoft-ecommerce::messages.product_inquiry.relocate_blocked')];
     }
 
     /**

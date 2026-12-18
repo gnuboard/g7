@@ -61,6 +61,7 @@ class BoardFactory extends Factory
             'ip_view_targets' => ['post', 'reply', 'comment'],
             // 기본 true — 기존 모든 활성 게시판이 통합검색 대상이던 동작을 유지한다.
             'use_search' => true,
+            'show_relocation_history' => false,
             'allow_post_template_choice' => false,
             'secret_reply_visibility' => 'thread_path',
             'new_secret_visibility' => 'title',

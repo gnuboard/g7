@@ -37,6 +37,7 @@ use Modules\Sirsoft\Board\Repositories\Contracts\BoardStatRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardTypeRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\CommentRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostLinkRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\PostRelocationRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostScrapRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostTemplateRepositoryInterface;
@@ -45,6 +46,7 @@ use Modules\Sirsoft\Board\Repositories\Contracts\ReactionTypeRepositoryInterface
 use Modules\Sirsoft\Board\Repositories\Contracts\ReportRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\UserNotificationSettingRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\PostLinkRepository;
+use Modules\Sirsoft\Board\Repositories\PostRelocationRepository;
 use Modules\Sirsoft\Board\Repositories\PostRepository;
 use Modules\Sirsoft\Board\Repositories\PostScrapRepository;
 use Modules\Sirsoft\Board\Repositories\PostTemplateRepository;
@@ -59,6 +61,7 @@ use Modules\Sirsoft\Board\Services\Bridge\BoardDirectoryService;
 use Modules\Sirsoft\Board\Services\CommentService;
 use Modules\Sirsoft\Board\Services\ContentMedia\BoardContentMediaService;
 use Modules\Sirsoft\Board\Services\ContentMedia\BoardContentMediaStore;
+use Modules\Sirsoft\Board\Services\PostRelocationService;
 use Modules\Sirsoft\Board\Services\PostService;
 use Modules\Sirsoft\Board\Services\ReactionService;
 use Modules\Sirsoft\Board\Services\ReportService;
@@ -96,6 +99,7 @@ class BoardServiceProvider extends BaseModuleServiceProvider
         AttachmentService::class => AbstractModule::PRIVATE_ATTACHMENT_BINDING,
         BoardService::class => AbstractModule::PRIVATE_ATTACHMENT_BINDING,
         BoardContentMediaService::class => AbstractModule::PRIVATE_ATTACHMENT_BINDING,
+        PostRelocationService::class => AbstractModule::PRIVATE_ATTACHMENT_BINDING,
     ];
 
     /**
@@ -129,6 +133,7 @@ class BoardServiceProvider extends BaseModuleServiceProvider
         BoardTypeRepositoryInterface::class => BoardTypeRepository::class,
         CommentRepositoryInterface::class => CommentRepository::class,
         PostLinkRepositoryInterface::class => PostLinkRepository::class,
+        PostRelocationRepositoryInterface::class => PostRelocationRepository::class,
         PostRepositoryInterface::class => PostRepository::class,
         PostScrapRepositoryInterface::class => PostScrapRepository::class,
         PostTemplateRepositoryInterface::class => PostTemplateRepository::class,

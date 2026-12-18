@@ -79,6 +79,7 @@
       <div data-each="level in _global.templateCompat?.status === 'done' ? ['error', 'warning', 'notice', 'review'].filter(name =&gt; (_global.templateCompat?.result?.summary?.[name] ?? 0) &gt; 0) : []" data-ref="compat_group_{{level}}" class="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
         <button type="button" aria-expanded="{{(_global.templateCompat?.openLevels ?? []).includes(level)}}" class="w-full flex items-center justify-start flex-wrap gap-2 px-3 py-2.5 bg-gray-50 dark:bg-gray-800 text-left cursor-pointer">
           <on type="click">
+            <!-- 수준 묶음 펼침·접기 — 펼친 수준 목록(openLevels)에 넣거나 뺀다. 점검 결과와 같은 전역 값에 있어 창을 다시 열면 함께 비워진다 -->
             <set-state target="global" templateCompat="{{({ ..._global.templateCompat, openLevels: (_global.templateCompat?.openLevels ?? []).includes(level) ? _global.templateCompat.openLevels.filter(name =&gt; name !== level) : [...(_global.templateCompat?.openLevels ?? []), level] })}}"/>
           </on>
           <icon name="{{(_global.templateCompat?.openLevels ?? []).includes(level) ? 'chevron-down' : 'chevron-right'}}" class="text-xs text-muted" aria-hidden="true"/>
@@ -100,6 +101,7 @@
             <p class="text-sm text-gray-700 dark:text-gray-300 break-words">{{item.message}}</p>
             <button type="button" aria-expanded="{{(_global.templateCompat?.openItems ?? []).includes(level + '-' + itemIndex)}}" class="self-start inline-flex items-center gap-1 py-1 text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">
               <on type="click">
+                <!-- 항목별 고치는 방법 펼침·접기 — 수준과 순번을 이은 키로 넣거나 뺀다(순번은 수준마다 0부터라 순번만으로는 겹친다) -->
                 <set-state target="global" templateCompat="{{({ ..._global.templateCompat, openItems: (_global.templateCompat?.openItems ?? []).includes(level + '-' + itemIndex) ? _global.templateCompat.openItems.filter(key =&gt; key !== level + '-' + itemIndex) : [...(_global.templateCompat?.openItems ?? []), level + '-' + itemIndex] })}}"/>
               </on>
               <span>{{(_global.templateCompat?.openItems ?? []).includes(level + '-' + itemIndex) ? '$t:admin.templates.compat.hide_fix' : '$t:admin.templates.compat.show_fix'}}</span>

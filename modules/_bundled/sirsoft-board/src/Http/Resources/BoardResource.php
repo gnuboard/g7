@@ -71,6 +71,7 @@ class BoardResource extends BaseApiResource
                 ? $this->resource->ipViewTargets()
                 : ($this->ip_view_targets ?? ['post', 'reply', 'comment']),
             'use_search' => (bool) $this->use_search,
+            'show_relocation_history' => (bool) $this->show_relocation_history,
             'allow_post_template_choice' => (bool) $this->allow_post_template_choice,
 
             // 분류

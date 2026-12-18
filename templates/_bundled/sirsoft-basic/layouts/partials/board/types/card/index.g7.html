@@ -62,6 +62,8 @@
         </recent-search-combobox>
       </div>
     </div>
+    <!-- 관리 줄 (이동·복사) — 게시판 관리 권한자에게만 -->
+    <include src="../../index/_manage_bar.g7.html"/>
     <!-- 카드형 게시글 목록 -->
     <grid data-type="layout" :cols="1" :gap="4" class="grid-cols-1">
       <responsive on="tablet" :cols="2" :gap="4" class="grid-cols-2"/>
@@ -76,6 +78,15 @@
             </navigate>
           </on>
         </a>
+        <!-- 선택 칸 (관리 권한자, 원글만) — 카드 왼쪽 위 모서리 -->
+        <label data-if="{{posts?.data?.abilities?.can_manage === true &amp;&amp; !post?.is_reply}}" class="absolute top-2 left-2 z-30 flex items-center justify-center w-8 h-8 rounded-lg bg-white/90 dark:bg-gray-800/90 border border-gray-300 dark:border-gray-600 cursor-pointer">
+          <checkbox data-testid="board-select-post" checked="{{(_global.boardSelectedPostIds ?? []).includes(post.id)}}" :autoBinding="false" aria-label="{{raw:$t('board.relocate.select_post', { title: post?.title ?? '' })}}">
+            <on type="change">
+              <!-- 이동·복사할 글로 고르거나 뺀다. 칸은 행 전체를 덮은 링크 위(z-20)에 있다 -->
+              <set-state target="global" boardSelectedPostIds="{{(_global.boardSelectedPostIds ?? []).includes(post.id) ? (_global.boardSelectedPostIds ?? []).filter(id =&gt; id !== post.id) : (_global.boardSelectedPostIds ?? []).concat([post.id])}}"/>
+            </on>
+          </checkbox>
+        </label>
         <!-- 썸네일 이미지 영역 -->
         <div class="w-full h-48 bg-gray-100 dark:bg-gray-900 relative overflow-hidden">
           <!-- 썸네일 이미지 (블라인드/삭제 여부와 관계없이 있으면 표시) -->
@@ -92,7 +103,7 @@
             <icon name="lock" size="2x" class="text-white"/>
           </div>
           <!-- 이미지 위 오버레이 배지 (좌상단: 카테고리/공지, 우상단: N 신규) -->
-          <div data-if="{{post?.category || post?.is_notice || post?.is_new}}" class="absolute inset-x-0 top-0 flex items-start justify-between p-2 z-10">
+          <div data-if="{{post?.category || post?.is_notice || post?.is_new}}" class="absolute inset-x-0 top-0 flex items-start justify-between p-2 {{posts?.data?.abilities?.can_manage === true &amp;&amp; !post?.is_reply ? 'pl-12' : ''}} z-10">
             <!-- 좌상단: 카테고리 + 공지 -->
             <div class="flex items-center gap-1 flex-wrap">
               <!-- 공지사항 배지 -->

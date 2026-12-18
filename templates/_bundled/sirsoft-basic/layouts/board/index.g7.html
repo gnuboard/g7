@@ -33,6 +33,12 @@
       <set-state target="global" :hasError="true"/>
     </fail>
   </data-source>
+  <init>
+    <!-- 앞 화면에서 고른 글을 비운다 — 이동·복사가 다른 게시판의 글을 싣지 않게. 고를 수 있는 글(계산값 selectableBoardPostIds)은 이 쪽의 원글이고(답변글은 원글과 함께만 간다), 실제로 싣는 글(selectedBoardPostIds)은 고른 글 가운데 지금 화면에 있는 것이다 -->
+    <set-state target="global" :boardSelectedPostIds="[]"/>
+  </init>
+  <computed name="selectableBoardPostIds">{{(posts?.data?.data ?? []).filter(p => !p.is_reply).map(p => p.id).filter((id, index, all) => all.indexOf(id) === index)}}</computed>
+  <computed name="selectedBoardPostIds">{{(posts?.data?.data ?? []).filter(p => !p.is_reply && (_global.boardSelectedPostIds ?? []).includes(p.id)).map(p => p.id).filter((id, index, all) => all.indexOf(id) === index)}}</computed>
   <permissions/>
   <slot name="page_top">
     <!-- 게시판 목록 상단 히어로 자리 — 게시판마다 다른 배너를 붙일 수 있다. 히어로섹션 플러그인이 화면 주소의 게시판(route.slug)을 대상으로 그 게시판 배너 슬라이더를 붙인다. 붙인 플러그인이 없거나 그 대상에 배너가 없으면 아무것도 그리지 않는다.
@@ -49,4 +55,45 @@
       <include src="partials/board/index/_type_renderer.g7.html"/>
     </container>
   </slot>
+  <!-- 이동·복사 대상으로 고를 수 있는 게시판(관리 권한이 있는 다른 게시판)을 받는다. 실패하면 창 안에서 다시 시도한다 -->
+  <action name="loadRelocateBoards">
+    <sequence>
+      <set-state target="global" :relocateBoards="null" relocateBoardsError=""/>
+      <api-call :auth_required="true" target="/api/modules/sirsoft-board/boards/{{route.slug}}/posts/relocate-targets" method="GET">
+        <success>
+          <set-state target="global" relocateBoards="{{response?.data?.boards ?? []}}"/>
+        </success>
+        <fail>
+          <set-state target="global" relocateBoardsError="{{error.message ?? $t('common.error_occurred')}}"/>
+        </fail>
+      </api-call>
+    </sequence>
+  </action>
+  <!-- 고른 대상마다 무엇이 옮겨지고 무엇이 빠지는지 미리 받는다(아무것도 바꾸지 않는다). 대상이 하나도 없으면 부르지 않는다.
+       앞 단계가 방금 바꾼 전역 값으로 갈라야 하므로 conditions 가 아니라 switch 로 가른다(conditions 는 그 변경을 보지 못한다) -->
+  <action name="runRelocatePreflight">
+    <switch on="{{(_global.relocateTargetIds ?? []).length &gt; 0 ? 'run' : 'none'}}">
+      <case when="run">
+        <set-state target="global" :relocateChecking="true" relocatePreflightError=""/>
+        <api-call :auth_required="true" target="/api/modules/sirsoft-board/boards/{{route.slug}}/posts/relocate-preflight" method="POST">
+          <body action="{{_global.relocateAction}}" ids="{{_global.relocateIds}}" target_board_ids="{{_global.relocateTargetIds}}"/>
+          <success>
+            <!-- 대상을 빠르게 바꾸면 앞선 점검의 응답이 늦게 올 수 있다 — 지금 고른 대상의 응답만 쓴다 -->
+            <switch on="{{(response?.data?.targets ?? []).map(t =&gt; t.board.id).join() === (_global.relocateTargetIds ?? []).join() ? 'current' : 'stale'}}">
+              <case when="current">
+                <set-state target="global" :relocateChecking="false" relocatePreflight="{{response?.data?.targets ?? []}}"/>
+              </case>
+            </switch>
+          </success>
+          <fail>
+            <set-state target="global" :relocateChecking="false" relocatePreflightError="{{error.message ?? $t('common.error_occurred')}}"/>
+          </fail>
+        </api-call>
+      </case>
+    </switch>
+  </action>
+  <!-- 게시물 이동·복사 창 — 관리 권한자에게만 열리는 단추가 연다 -->
+  <modal src="partials/board/index/_relocate_modal.g7.html"/>
+  <!-- 건너뛴 글이 있을 때 이동·복사 뒤에 뜨는 결과 창 -->
+  <modal src="partials/board/index/_relocate_result_modal.g7.html"/>
 </layout>

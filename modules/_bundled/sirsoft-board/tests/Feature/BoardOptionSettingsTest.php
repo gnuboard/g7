@@ -413,6 +413,7 @@ class BoardOptionSettingsTest extends BoardTestCase
             'use_signature' => true,
             'use_ip_view' => true,
             'use_search' => false,
+            'show_relocation_history' => true,
             'allow_post_template_choice' => true,
         ])->assertOk();
 
@@ -422,6 +423,7 @@ class BoardOptionSettingsTest extends BoardTestCase
         $this->assertSame(1, (int) $row->use_signature);
         $this->assertSame(1, (int) $row->use_ip_view);
         $this->assertSame(0, (int) $row->use_search);
+        $this->assertSame(1, (int) $row->show_relocation_history);
         $this->assertSame(1, (int) $row->allow_post_template_choice);
     }
 
@@ -430,7 +432,7 @@ class BoardOptionSettingsTest extends BoardTestCase
     // ==========================================
 
     /**
-     * 기본값 파일에 11개 키가 모두 있다 — 를 단정합니다.
+     * 기본값 파일에 12개 키가 모두 있다 — 를 단정합니다.
      *
      * @return void 반환값 없음
      *
@@ -439,7 +441,7 @@ class BoardOptionSettingsTest extends BoardTestCase
      * @effects option_response_14
      */
     #[Test]
-    public function 기본값_파일에_11개_키가_모두_있다(): void
+    public function 기본값_파일에_12개_키가_모두_있다(): void
     {
         $defaults = json_decode(
             (string) file_get_contents(__DIR__.'/../../config/settings/defaults.json'),
@@ -452,7 +454,7 @@ class BoardOptionSettingsTest extends BoardTestCase
             'comment_lock_modify_count', 'comment_lock_delete_count', 'reply_order',
             'use_list_view', 'use_signature', 'content_tail',
             'use_ip_view', 'ip_view_mask_octets', 'ip_view_targets',
-            'use_search', 'allow_post_template_choice',
+            'use_search', 'show_relocation_history', 'allow_post_template_choice',
         ] as $key) {
             $this->assertArrayHasKey($key, $basic, "기본값 파일에 {$key} 가 없다");
         }
@@ -462,6 +464,7 @@ class BoardOptionSettingsTest extends BoardTestCase
         $this->assertFalse($basic['use_list_view']);
         $this->assertFalse($basic['use_signature']);
         $this->assertFalse($basic['use_ip_view']);
+        $this->assertFalse($basic['show_relocation_history'], '이동·복사 기록 표시는 꺼짐이 기본이다');
         $this->assertFalse($basic['allow_post_template_choice']);
         $this->assertSame('oldest', $basic['reply_order']);
         $this->assertSame(2, $basic['ip_view_mask_octets']);

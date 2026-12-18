@@ -14,10 +14,12 @@ return [
         'bulk_apply_aborted' => 'Bulk Apply Aborted',
         'bulk_update_status' => 'Bulk Status Changed',
         'cancel' => 'Cancelled',
+        'copy' => 'Copy',
         'create' => 'Created',
         'delete' => 'Deleted',
         'delete_content' => 'Content Deleted',
         'download' => 'Downloaded',
+        'move' => 'Move',
         'remove' => 'Reaction Removed',
         'remove_from_menu' => 'Removed from Menu',
         'restore' => 'Restored',
@@ -54,6 +56,8 @@ return [
         'post_delete' => 'Post deleted (Board: :board_name, ID: :post_id)',
         'post_blind' => 'Post blinded (Board: :board_name, ID: :post_id)',
         'post_restore' => 'Post restored (Board: :board_name, ID: :post_id)',
+        'post_move' => 'Post moved (:board_name → :target_board_name, ID: :post_id)',
+        'post_copy' => 'Post copied (:board_name → :target_board_name, ID: :post_id)',
 
         // Comments
         'comment_create' => 'Comment created (Board: :board_name, Post: :post_id)',
@@ -138,6 +142,7 @@ return [
         'use_signature' => 'Show Author Signature',
         'use_ip_view' => 'Show Author IP',
         'ip_view_mask_octets' => 'IP Masked Octets',
+        'show_relocation_history' => 'Show Move/Copy History',
         'use_search' => 'Include in Site Search',
         'allow_post_template_choice' => 'Allow Member Template Choice',
 

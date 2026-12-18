@@ -1738,6 +1738,60 @@
                     ]
                 },
                 {
+                    "comment": "이동·복사 기록 표시 — 켜면 방문자에게도 보인다. 끄면 글 보기에서 게시판 관리 권한자에게만 보인다",
+                    "id": "show_relocation_history_toggle",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "board-flex-start board:justify-between"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "board:flex-1"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "board-text-heading"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.form.fields.show_relocation_history"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "board-form-hint"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.form.descriptions.show_relocation_history"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "data-testid": "board-form-show-relocation-history",
+                                "className": "board:flex-shrink-0 board:ml-4"
+                            },
+                            "children": [
+                                {
+                                    "type": "composite",
+                                    "name": "Toggle",
+                                    "props": {
+                                        "name": "show_relocation_history",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
                     "comment": "본문 미디어 정책 — 「파일 첨부 사용」과 따로 판정하므로 첨부가 꺼져 있어도 보인다",
                     "partial": "_content_media_policy.json"
                 },

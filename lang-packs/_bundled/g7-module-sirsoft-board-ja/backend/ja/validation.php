@@ -296,6 +296,19 @@ return [
                 'max' => '理由は:max文字を超えることができません。',
             ],
         ],
+        'relocate' => [
+            'action' => '移動またはコピーを選択してください。',
+            'targets' => [
+                'required' => '対象掲示板を選択してください。',
+                'move_one' => '移動先は1つの掲示板のみ選択できます。',
+                'copy_max' => '対象掲示板は:max個まで選択できます。',
+                'distinct' => '同じ掲示板を2回選択することはできません。',
+                'same_board' => '現在の掲示板は対象に選択できません。',
+            ],
+            'missing_category' => [
+                'not_in_board' => '対象掲示板にあるカテゴリを選択してください。',
+            ],
+        ],
     ],
 
     // 게시판 표시 순서 저장 (관리자 게시판 목록 「순서 변경」)
@@ -325,6 +338,7 @@ return [
         'use_ip_view' => '投稿者のIPを表示',
         'ip_view_mask_octets' => 'IPを隠す桁数',
         'ip_view_targets' => 'IPを表示する箇所',
+        'show_relocation_history' => '移動・コピー履歴の表示',
         'use_search' => 'サイト統合検索に含める',
         'allow_post_template_choice' => '会員のテンプレート選択を許可',
         'copy_from_board_id' => 'コピー元の掲示板',
@@ -345,6 +359,13 @@ return [
     ],
 
     'attributes' => [
+        // 글 이동·복사 요청
+        'post_relocate' => [
+            'action' => '処理の種類',
+            'ids' => '選択した投稿',
+            'targets' => '対象掲示板',
+            'missing_category' => '存在しない分類の扱い',
+        ],
         'board_new' => [
             'view' => '種別',
             'board' => '掲示板',
@@ -419,6 +440,7 @@ return [
             'basic_defaults.use_ip_view' => '投稿者のIPを表示',
             'basic_defaults.ip_view_mask_octets' => 'IPを隠す桁数',
             'basic_defaults.ip_view_targets' => 'IPを表示する箇所',
+            'basic_defaults.show_relocation_history' => '移動・コピー履歴の表示',
             'basic_defaults.use_search' => 'サイト統合検索に含める',
             'basic_defaults.allow_post_template_choice' => '会員のテンプレート選択を許可',
             'basic_defaults.show_download_count' => 'ダウンロード回数を表示',
@@ -875,6 +897,10 @@ return [
     // 掲示板リクエスト共通の項目名 (Concerns\ProvidesFallbackRuleMessages) — リクエストが attributes() で
     // 名前を付けていない項目に使う。配列の要素(キー.*)は親項目の名前を引き継ぐ。
     'fallback_attributes' => [
+        'action' => '処理の種類',
+        'targets' => '対象掲示板',
+        'target_board_ids' => '対象掲示板',
+        'missing_category' => 'ないカテゴリの処理',
         'ids' => '選択項目',
         'reason' => '理由',
         'limit' => '表示件数',

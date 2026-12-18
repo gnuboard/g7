@@ -62,15 +62,19 @@
         </recent-search-combobox>
       </div>
     </div>
+    <!-- 관리 줄 (이동·복사) — 게시판 관리 권한자에게만 -->
+    <include src="../../index/_manage_bar.g7.html"/>
     <!-- 테이블형 게시글 목록 -->
     <div>
       <div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-x-auto">
-        <!-- 테이블 헤더 (데스크톱). 「목록 표시」를 켠 글 추가 항목이 있으면 제목과 작성자 사이에 항목마다 한 열을 넣고 칸 폭을 인라인으로 준다 — 항목이 없는 게시판은 아래 클래스의 폭 그대로다 -->
+        <!-- 테이블 헤더 (데스크톱). 「목록 표시」를 켠 글 추가 항목이 있으면 제목과 작성자 사이에 항목마다 한 열을 넣고 칸 폭을 인라인으로 준다 — 항목이 없고 관리 권한도 없으면 아래 클래스의 폭 그대로다 -->
         <div class="hidden {{posts?.data?.board?.settings?.show_view_count !== false ? 'grid-cols-[60px_minmax(300px,1fr)_160px_100px_70px]' : 'grid-cols-[60px_minmax(300px,1fr)_160px_100px]'}} gap-4 px-4 py-3 bg-gray-100 dark:bg-gray-700 border-b-2 border-gray-200 dark:border-gray-600 font-medium text-sm text-gray-700 dark:text-gray-300">
           <responsive on="desktop" class="grid {{posts?.data?.board?.settings?.show_view_count !== false ? 'grid-cols-[60px_minmax(300px,1fr)_160px_100px_70px]' : 'grid-cols-[60px_minmax(300px,1fr)_160px_100px]'}} gap-4 px-4 py-3 bg-gray-100 dark:bg-gray-700 border-b-2 border-gray-200 dark:border-gray-600 font-medium text-sm text-gray-700 dark:text-gray-300"/>
           <prop name="style">
-            <field name="gridTemplateColumns" value="{{(posts?.data?.board?.settings?.post_field_list ?? []).length &gt; 0 ? '60px minmax(240px, 1fr) repeat(' + posts.data.board.settings.post_field_list.length + ', minmax(80px, 140px)) 160px 100px' + (posts?.data?.board?.settings?.show_view_count !== false ? ' 70px' : '') : undefined}}"/>
+            <field name="gridTemplateColumns" value="{{(posts?.data?.board?.settings?.post_field_list ?? []).length &gt; 0 || posts?.data?.abilities?.can_manage === true ? (posts?.data?.abilities?.can_manage === true ? '24px ' : '') + '60px ' + ((posts?.data?.board?.settings?.post_field_list ?? []).length &gt; 0 ? 'minmax(240px, 1fr) repeat(' + posts.data.board.settings.post_field_list.length + ', minmax(80px, 140px))' : 'minmax(300px, 1fr)') + ' 160px 100px' + (posts?.data?.board?.settings?.show_view_count !== false ? ' 70px' : '') : undefined}}"/>
           </prop>
+          <!-- 선택 칸 열 — 관리 권한자에게만 있고, 전체 선택은 위 관리 줄이 맡는다 -->
+          <span data-if="{{posts?.data?.abilities?.can_manage === true}}" aria-hidden="true"/>
           <span class="text-center">$t:board.no</span>
           <span>$t:board.title</span>
           <span data-ref="board_list_field_head_{{listField.key}}" data-each="listField in {{posts?.data?.board?.settings?.post_field_list ?? []}}" title="{{listField.label}}" class="min-w-0 truncate">{{listField.label}}</span>
@@ -94,8 +98,19 @@
             <div class="hidden {{posts?.data?.board?.settings?.show_view_count !== false ? 'grid-cols-[60px_minmax(300px,1fr)_160px_100px_70px]' : 'grid-cols-[60px_minmax(300px,1fr)_160px_100px]'}} gap-4 px-4 py-3 items-center">
               <responsive on="desktop" class="grid {{posts?.data?.board?.settings?.show_view_count !== false ? 'grid-cols-[60px_minmax(300px,1fr)_160px_100px_70px]' : 'grid-cols-[60px_minmax(300px,1fr)_160px_100px]'}} gap-4 px-4 py-3 items-center"/>
               <prop name="style">
-                <field name="gridTemplateColumns" value="{{(posts?.data?.board?.settings?.post_field_list ?? []).length &gt; 0 ? '60px minmax(240px, 1fr) repeat(' + posts.data.board.settings.post_field_list.length + ', minmax(80px, 140px)) 160px 100px' + (posts?.data?.board?.settings?.show_view_count !== false ? ' 70px' : '') : undefined}}"/>
+                <field name="gridTemplateColumns" value="{{(posts?.data?.board?.settings?.post_field_list ?? []).length &gt; 0 || posts?.data?.abilities?.can_manage === true ? (posts?.data?.abilities?.can_manage === true ? '24px ' : '') + '60px ' + ((posts?.data?.board?.settings?.post_field_list ?? []).length &gt; 0 ? 'minmax(240px, 1fr) repeat(' + posts.data.board.settings.post_field_list.length + ', minmax(80px, 140px))' : 'minmax(300px, 1fr)') + ' 160px 100px' + (posts?.data?.board?.settings?.show_view_count !== false ? ' 70px' : '') : undefined}}"/>
               </prop>
+              <!-- 선택 칸 — 답변글은 원글과 함께만 가므로 빈 칸을 둔다(열이 밀리지 않게) -->
+              <div data-if="{{posts?.data?.abilities?.can_manage === true}}" class="relative z-20 flex justify-center">
+                <label data-if="{{posts?.data?.abilities?.can_manage === true &amp;&amp; !post?.is_reply}}" class="flex items-center justify-center w-6 h-6 cursor-pointer">
+                  <checkbox data-testid="board-select-post" checked="{{(_global.boardSelectedPostIds ?? []).includes(post.id)}}" :autoBinding="false" aria-label="{{raw:$t('board.relocate.select_post', { title: post?.title ?? '' })}}">
+                    <on type="change">
+                      <!-- 이동·복사할 글로 고르거나 뺀다. 칸은 행 전체를 덮은 링크 위(z-20)에 있다 -->
+                      <set-state target="global" boardSelectedPostIds="{{(_global.boardSelectedPostIds ?? []).includes(post.id) ? (_global.boardSelectedPostIds ?? []).filter(id =&gt; id !== post.id) : (_global.boardSelectedPostIds ?? []).concat([post.id])}}"/>
+                    </on>
+                  </checkbox>
+                </label>
+              </div>
               <!-- 순번 -->
               <div class="flex justify-center">
                 <!-- 공지사항 순번 -->
@@ -148,6 +163,15 @@
               <responsive on="desktop" class-merge="hidden"/>
               <!-- 상단: 순번 + 제목 -->
               <div class="flex items-start gap-2">
+                <!-- 선택 칸 (관리 권한자, 원글만) -->
+                <label data-if="{{posts?.data?.abilities?.can_manage === true &amp;&amp; !post?.is_reply}}" class="relative z-20 flex items-center justify-center w-6 h-6 -mt-0.5 flex-shrink-0 cursor-pointer">
+                  <checkbox data-testid="board-select-post" checked="{{(_global.boardSelectedPostIds ?? []).includes(post.id)}}" :autoBinding="false" aria-label="{{raw:$t('board.relocate.select_post', { title: post?.title ?? '' })}}">
+                    <on type="change">
+                      <!-- 이동·복사할 글로 고르거나 뺀다. 칸은 행 전체를 덮은 링크 위(z-20)에 있다 -->
+                      <set-state target="global" boardSelectedPostIds="{{(_global.boardSelectedPostIds ?? []).includes(post.id) ? (_global.boardSelectedPostIds ?? []).filter(id =&gt; id !== post.id) : (_global.boardSelectedPostIds ?? []).concat([post.id])}}"/>
+                    </on>
+                  </checkbox>
+                </label>
                 <!-- 공지 배지 -->
                 <span data-if="{{post?.row_type === 'notice'}}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold bg-blue-600 text-white dark:bg-blue-600 flex-shrink-0">
                   <span>{{post?.number ?? '-'}}</span>

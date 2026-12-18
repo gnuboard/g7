@@ -300,4 +300,47 @@ interface CommentRepositoryInterface
      * @return int 해당 날짜 작성 댓글 수
      */
     public function countCreatedOnDate(string $date): int;
+
+    /**
+     * 글들의 댓글이 속한 게시판을 바꿉니다 (글 이동, 삭제된 댓글 포함, 수정 시각은 그대로).
+     *
+     * @param  array<int, int>  $postIds  게시글 ID 목록
+     * @param  int  $boardId  대상 게시판 ID
+     * @return int 바뀐 행 수
+     *
+     * @since 1.3.3
+     */
+    public function moveToBoardByPostIds(array $postIds, int $boardId): int;
+
+    /**
+     * 글들의 댓글을 삭제 여부와 무관하게 번호순으로 조회합니다 (글 이동·복사).
+     *
+     * @param  array<int, int>  $postIds  게시글 ID 목록
+     * @return Collection<int, Comment> 댓글 목록
+     *
+     * @since 1.3.3
+     */
+    public function getWithTrashedByPostIds(array $postIds): Collection;
+
+    /**
+     * 댓글 하나를 다른 글의 댓글로 복제합니다 (글 복사 — 작성·수정 시각은 원본 그대로).
+     *
+     * @param  Comment  $source  원본 댓글
+     * @param  array<string, mixed>  $overrides  바꿀 속성
+     * @return Comment 복제한 댓글
+     *
+     * @since 1.3.3
+     */
+    public function duplicate(Comment $source, array $overrides): Comment;
+
+    /**
+     * 댓글 본문만 바꿉니다 (본문 속 주소 교체 — 수정 시각을 바꾸지 않는다).
+     *
+     * @param  int  $id  댓글 ID
+     * @param  array<string, mixed>  $columns  바꿀 칸
+     * @return int 바뀐 행 수
+     *
+     * @since 1.3.3
+     */
+    public function updateColumnsQuietly(int $id, array $columns): int;
 }

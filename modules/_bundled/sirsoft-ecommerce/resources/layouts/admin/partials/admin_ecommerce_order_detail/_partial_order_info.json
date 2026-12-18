@@ -2623,6 +2623,7 @@
                                             "name": "Button",
                                             "actions": [
                                                 {
+                                                    "comment": "취소 — 고치던 값과 오류를 버리고 보기 상태로 돌아간다(서버에는 아무것도 보내지 않는다)",
                                                     "type": "click",
                                                     "handler": "setState",
                                                     "params": {

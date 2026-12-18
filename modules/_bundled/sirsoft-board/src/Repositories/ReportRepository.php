@@ -999,4 +999,22 @@ class ReportRepository implements ReportRepositoryInterface
 
         return $updated;
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function moveTargetsToBoard(string $targetType, array $targetIds, int $boardId): int
+    {
+        return $targetIds === []
+            ? 0
+            : Report::withTrashed()->where('target_type', $targetType)->whereIn('target_id', $targetIds)->toBase()->update(['board_id' => $boardId]);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function countTargets(string $targetType, array $targetIds): int
+    {
+        return $targetIds === [] ? 0 : Report::query()->where('target_type', $targetType)->whereIn('target_id', $targetIds)->count();
+    }
 }

@@ -402,6 +402,7 @@
                             "name": "Button",
                             "actions": [
                                 {
+                                    "comment": "수준 묶음 펼침·접기 — 펼친 수준 목록(openLevels)에 넣거나 뺀다. 점검 결과와 같은 전역 값에 있어 창을 다시 열면 함께 비워진다",
                                     "type": "click",
                                     "handler": "setState",
                                     "params": {
@@ -542,6 +543,7 @@
                                             "name": "Button",
                                             "actions": [
                                                 {
+                                                    "comment": "항목별 고치는 방법 펼침·접기 — 수준과 순번을 이은 키로 넣거나 뺀다(순번은 수준마다 0부터라 순번만으로는 겹친다)",
                                                     "type": "click",
                                                     "handler": "setState",
                                                     "params": {

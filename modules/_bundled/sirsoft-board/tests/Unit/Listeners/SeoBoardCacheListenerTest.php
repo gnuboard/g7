@@ -7,6 +7,8 @@ use App\Jobs\GenerateSitemapJob;
 use App\Seo\Contracts\SeoCacheManagerInterface;
 use App\Seo\SeoCacheRegenerator;
 use App\Seo\SitemapIndexer;
+use Illuminate\Bus\UniqueLock;
+use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
 use Mockery;
@@ -483,6 +485,9 @@ class SeoBoardCacheListenerTest extends ModuleTestCase
         $this->cacheMock->shouldReceive('invalidateByUrl')
             ->once()
             ->with("/board/{$slug}/{$post->id}");
+        $this->cacheMock->shouldReceive('invalidateByUrl')
+            ->once()
+            ->with("/board/{$slug}/{$post->id}?*");
 
         // 해당 게시판 목록 URL만 무효화 (쪽 변종 포함)
         $this->cacheMock->shouldReceive('invalidateByUrl')
@@ -497,5 +502,37 @@ class SeoBoardCacheListenerTest extends ModuleTestCase
             ->once()->with('home');
         $this->cacheMock->shouldReceive('invalidateByLayout')
             ->once()->with('search/index');
+    }
+
+    /**
+     * 일괄 블라인드·복구·삭제는 글마다 색인을 맞추되 사이트맵 파일은 작업이 끝날 때 한 번만 다시 쓴다.
+     *
+     * 큐가 sync 면 사이트맵 재생성이 요청 안에서 돌아 글마다 수 초씩 더해졌다(글 2건 일괄 블라인드 실측).
+     *
+     * @scenario listener=seo_board, queue=sync
+     *
+     * @effects bulk_action_regenerates_sitemap_once
+     *
+     * @return void 반환값 없음
+     */
+    public function test_bulk_action_regenerates_sitemap_once(): void
+    {
+        $this->cacheMock->shouldIgnoreMissing();
+        $hooks = SeoBoardCacheListener::getSubscribedHooks();
+        $this->assertSame('onBulkActionStart', $hooks['sirsoft-board.post.before_bulk_action']['method']);
+        $this->assertSame('onBulkActionEnd', $hooks['sirsoft-board.post.after_bulk_action']['method']);
+
+        $this->listener->onBulkActionStart('notice', 'blind', [1, 2], null);
+        $this->listener->onPostUpdate((object) ['id' => 1], 'notice');
+        $this->listener->onPostUpdate((object) ['id' => 2], 'notice');
+        Bus::assertNotDispatched(GenerateSitemapJob::class);
+
+        $this->listener->onBulkActionEnd('notice', 'blind', [1, 2], []);
+        Bus::assertDispatchedTimes(GenerateSitemapJob::class, 1);
+
+        // 일괄 작업 밖의 단건 수정은 종전대로 바로 다시 쓴다 — 가짜 큐는 작업을 돌리지 않아 중복 방지 잠금이 남으므로 풀고 본다
+        (new UniqueLock(app(Repository::class)))->release(new GenerateSitemapJob);
+        $this->listener->onPostUpdate((object) ['id' => 3], 'notice');
+        Bus::assertDispatchedTimes(GenerateSitemapJob::class, 2);
     }
 }

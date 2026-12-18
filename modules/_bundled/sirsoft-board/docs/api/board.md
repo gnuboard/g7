@@ -1443,6 +1443,255 @@ HTTP/1.1 200
 **설명** 게시판 관리자가 게시글 1건을 소프트 삭제합니다. `auth:sanctum` + admin 인증이 필요하며, 라우트 권한은 `posts.write` 또는 `manage`입니다. 컨트롤러가 대상 게시글을 조회한 뒤 세분화된 권한 분기를 적용합니다: `admin.manage`는 모든 글(비회원 글 포함)을, `admin.posts.write`는 본인 글만 삭제할 수 있으며 이미 삭제된 글의 재처리는 `admin.manage`가 필요합니다. `PostService::deletePost()`가 'admin' 컨텍스트로 소프트 삭제를 수행합니다. 삭제 동작은 게시판의 답글 삭제 정책(`reply_delete_policy`)을 따릅니다 — `cascade`(기본)에서는 원글 삭제 시 살아 있는 답글 트리(및 그 답글들의 댓글·첨부)가 함께 소프트 삭제되고 이후 원글을 복원하면 연쇄 삭제분(`trigger_type='cascade'`)만 선택 복원되며, `block` 에서는 살아 있는 직계 답글이 있으면 `before_delete` 훅 발화 전에 차단되어(부수효과 없음) 422 를 반환합니다.
 
 
+### POST /api/modules/sirsoft-board/admin/board/{slug}/posts/relocate
+<!-- @generated:start:api.modules.sirsoft-board.admin.board.posts.relocate -->
+- **라우트명**: `api.modules.sirsoft-board.admin.board.posts.relocate`
+- **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\Admin\PostRelocationController@store`
+- **인증/권한**: `auth:sanctum` + `permission:sirsoft-board.{slug}.admin.manage`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| slug | path | string | 예 | — | 원 게시판 식별자 (slug) |
+| action | body | string | 예 | `move`, `copy` | 처리 종류 |
+| ids | body | array | 예 | min 1, max 100 | 고른 글 번호 목록 |
+| ids.* | body | integer | 예 | distinct | 글 번호. 없는 번호는 422 가 아니라 `skipped` 의 `not_found` 로 돌아옵니다 |
+| targets | body | array | 예 | 이동 1개, 복사 1~5개 | 대상 게시판 목록 |
+| targets.*.board_id | body | integer | 예 | distinct | 대상 게시판 번호. 원 게시판은 고를 수 없습니다 |
+| targets.*.missing_category | body | string | 아니오 | max 50 | 대상 게시판에 없는 분류 대신 쓸 분류. 대상 게시판에 있는 분류여야 합니다. 비우면 「분류 없음」 |
+
+**요청 예시**
+
+```http
+POST /api/modules/sirsoft-board/admin/board/{slug}/posts/relocate HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+Content-Type: application/json
+
+{
+    "action": "move",
+    "ids": [12, 19],
+    "targets": [{ "board_id": 4, "missing_category": null }]
+}
+```
+
+**응답 필드** (`data` 내부)
+
+_단건 응답: `data` 객체의 필드._
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| targets | array | — | 대상 게시판마다 한 덩어리 |
+| targets[].board | object | `{"id":4,"slug":"notice","name":"공지사항"}` | 대상 게시판 |
+| targets[].affected_count | integer | `1` | 처리한 원글 수(답변글은 세지 않습니다) |
+| targets[].affected_ids | array | `[12]` | 이동은 옮긴 원글 번호, 복사는 새로 생긴 복사본 원글 번호 |
+| targets[].bundled_ids | array | `[]` | 원글과 함께 골라서 묶음으로 처리된 답변글 번호. 건너뛴 것이 아닙니다 |
+| targets[].skipped | array | `[{"id":19,"reason":"reply_only",…}]` | 건너뛴 글. `id`·`reason`·`reason_label`(요청 언어)·`title`(찾지 못했으면 `null`) |
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "1개의 게시글을 옮겼습니다. (건너뜀 1개)",
+    "data": {
+        "targets": [
+            {
+                "board": { "id": 4, "slug": "notice", "name": "공지사항" },
+                "affected_count": 1,
+                "affected_ids": [12],
+                "bundled_ids": [],
+                "skipped": [
+                    {
+                        "id": 19,
+                        "reason": "reply_only",
+                        "reason_label": "답변글만 따로 옮기거나 복사할 수 없음 (원글을 함께 고르세요)",
+                        "title": "문의 답변"
+                    }
+                ]
+            }
+        ]
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 원 게시판이나 대상 게시판 중 하나라도 관리 권한이 없는 경우, 없는 대상 게시판인 경우(둘을 구분해 알리지 않습니다). 아무 글도 처리하지 않습니다 |
+| 404 | Not Found | 슬러그에 해당하는 게시판이 없는 경우 |
+| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘은 경우, 대상 수가 처리 종류의 상한을 넘은 경우, 원 게시판을 대상으로 고른 경우, `missing_category` 가 대상 게시판에 없는 분류인 경우 |
+| 428 | Identity Verification Required | 본인인증 정책(`sirsoft-board.post.relocate`)이 켜져 있고 미충족인 경우. 아무 글도 처리하지 않습니다 |
+
+<!-- @generated:end -->
+
+**설명** 고른 글을 대상 게시판으로 옮기거나 복사합니다. 관리자 화면의 게시물 이동·복사 창이 씁니다. 원글 하나와 답변글 전부가 한 묶음이고 묶음마다 트랜잭션 하나입니다 — 한 묶음이 실패하면 그 묶음의 행과 파일만 되돌리고 `error` 로 건너뜁니다. 건너뛰는 사유는 `not_found`·`reply_only`·`secret_not_allowed`·`deleted`(복사만)·`blocked`(다른 확장이 막음)·`error` 입니다. 이동과 복사가 무엇을 가져가는지는 모듈 README 의 「게시물 이동·복사」 표, 훅은 [확장점 문서](../extension-points.md#게시물-이동복사-133)에 있습니다.
+
+### POST /api/modules/sirsoft-board/admin/board/{slug}/posts/relocate-preflight
+<!-- @generated:start:api.modules.sirsoft-board.admin.board.posts.relocate-preflight -->
+- **라우트명**: `api.modules.sirsoft-board.admin.board.posts.relocate-preflight`
+- **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\Admin\PostRelocationController@preflight`
+- **인증/권한**: `auth:sanctum` + `permission:sirsoft-board.{slug}.admin.manage`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| slug | path | string | 예 | — | 원 게시판 식별자 (slug) |
+| action | body | string | 예 | `move`, `copy` | 처리 종류 |
+| ids | body | array | 예 | min 1, max 100 | 고른 글 번호 목록 |
+| ids.* | body | integer | 예 | distinct | 글 번호 |
+| target_board_ids | body | array | 예 | 이동 1개, 복사 1~5개 | 대상 게시판 번호 목록 |
+| target_board_ids.* | body | integer | 예 | distinct | 대상 게시판 번호. 원 게시판은 고를 수 없습니다 |
+
+**요청 예시**
+
+```http
+POST /api/modules/sirsoft-board/admin/board/{slug}/posts/relocate-preflight HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+Content-Type: application/json
+
+{
+    "action": "move",
+    "ids": [12, 15],
+    "target_board_ids": [4]
+}
+```
+
+**응답 필드** (`data` 내부)
+
+_단건 응답: `data` 객체의 필드._
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| targets | array | — | 대상 게시판마다 한 덩어리 |
+| targets[].board | object | `{"id":4,"slug":"notice","name":"공지사항"}` | 대상 게시판 |
+| targets[].processable_count | integer | `2` | 처리될 원글 수 |
+| targets[].bundle | object | `{"replies":2,"comments":1,"attachments":4}` | 함께 처리될 답변글·댓글·첨부(본문 이미지 포함) 수 |
+| targets[].skipped | array | `[]` | 건너뛸 글과 사유. 모양은 실행 응답과 같습니다 |
+| targets[].warnings | array | `[{"code":"attachment_count_exceeded",…}]` | 대상 게시판 설정과 맞지 않는 점. `code`·`label`·`count`(해당 글 수). 알리기만 하고 그대로 처리합니다 |
+| targets[].missing_categories | array | `["질문"]` | 고른 글이 쓰지만 대상 게시판에 없는 분류 |
+| targets[].target_categories | array | `["잡담"]` | 대상 게시판의 분류(대신 쓸 분류를 고르는 칸) |
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "이동·복사 결과를 미리 점검했습니다.",
+    "data": {
+        "targets": [
+            {
+                "board": { "id": 4, "slug": "notice", "name": "공지사항" },
+                "processable_count": 2,
+                "bundle": { "replies": 2, "comments": 1, "attachments": 4 },
+                "skipped": [],
+                "warnings": [
+                    {
+                        "code": "attachment_count_exceeded",
+                        "label": "첨부 개수 제한(1개)을 넘는 글 — 그대로 처리됩니다",
+                        "count": 1
+                    }
+                ],
+                "missing_categories": ["질문"],
+                "target_categories": ["잡담"]
+            }
+        ]
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 원 게시판이나 대상 게시판 중 하나라도 관리 권한이 없는 경우, 없는 대상 게시판인 경우(둘을 구분해 알리지 않습니다). 아무 글도 처리하지 않습니다 |
+| 404 | Not Found | 슬러그에 해당하는 게시판이 없는 경우 |
+| 422 | Unprocessable Entity | `ids`·`target_board_ids` 의 규칙을 어긴 경우 |
+
+<!-- @generated:end -->
+
+**설명** 이동·복사를 실행하기 전에 결과를 미리 봅니다. 아무것도 바꾸지 않습니다. 관리자 화면의 게시물 이동·복사 창이 씁니다. 실행 사이에 글이나 게시판이 바뀔 수 있으므로 실행 API 가 같은 판정을 다시 합니다.
+
+### GET /api/modules/sirsoft-board/admin/board/{slug}/posts/relocate-targets
+<!-- @generated:start:api.modules.sirsoft-board.admin.board.posts.relocate-targets -->
+- **라우트명**: `api.modules.sirsoft-board.admin.board.posts.relocate-targets`
+- **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\Admin\PostRelocationController@targets`
+- **인증/권한**: `auth:sanctum` + `permission:sirsoft-board.{slug}.admin.manage`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| slug | path | string | 예 | — | 원 게시판 식별자 (slug) |
+
+**요청 예시**
+
+```http
+GET /api/modules/sirsoft-board/admin/board/{slug}/posts/relocate-targets HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
+
+**응답 필드** (`data` 내부)
+
+_단건 응답: `data` 객체의 필드._
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| boards | array | — | 고를 수 있는 대상 게시판. 요청자가 관리 권한을 가진 게시판만 있고 원 게시판은 없습니다 |
+| boards[].id | integer | `4` | 게시판 번호 |
+| boards[].slug | string | `"notice"` | 게시판 식별자 |
+| boards[].name | string | `"공지사항"` | 게시판 이름(요청 언어) |
+| boards[].categories | array | `["잡담"]` | 분류 이름 목록 |
+| boards[].secret_mode | string | `"enabled"` | 비밀글 사용 방식(`disabled`·`enabled`·`always`) |
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "대상 게시판 목록을 조회했습니다.",
+    "data": {
+        "boards": [
+            { "id": 4, "slug": "notice", "name": "공지사항", "categories": ["잡담"], "secret_mode": "disabled" }
+        ]
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 원 게시판의 관리 권한이 없거나 권한의 범위 밖 게시판인 경우 |
+| 404 | Not Found | 슬러그에 해당하는 게시판이 없는 경우 |
+
+<!-- @generated:end -->
+
+**설명** 글을 옮기거나 복사할 수 있는 대상 게시판 목록을 조회합니다. 관리자 화면의 게시물 이동·복사 창이 씁니다.
+
 ### GET /api/modules/sirsoft-board/admin/board/{slug}/posts/{id}
 <!-- @generated:start:api.modules.sirsoft-board.admin.board.posts.show -->
 - **라우트명**: `api.modules.sirsoft-board.admin.board.posts.show`
@@ -1700,6 +1949,8 @@ HTTP/1.1 200
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
 
 <!-- @generated:end -->
+
+**옮겨진 글(1.3.3)** 다른 게시판으로 옮겨진 글의 옛 주소면 404 응답에 `errors.redirect_to`(새 화면 주소, `/` 로 시작)가 실립니다. 여러 번 옮긴 글은 지금 있는 게시판을 가리킵니다. 새 게시판을 읽을 수 없는 요청자에게는 싣지 않아 없는 글과 같은 응답입니다. 글 응답의 `relocation_history`(`[{action, from_board_name, from_board_slug, actor_name, created_at, created_at_formatted}]`)는 게시판이 「이동·복사 기록 표시」를 켰거나 요청자가 게시판 관리 권한자일 때만 값이 있습니다.
 
 **설명** 게시판 관리자가 게시글 상세를 조회합니다. `auth:sanctum` + admin + 게시판별 `posts.read` 권한이 필요하며, 삭제된 게시글은 `admin.manage` 권한이 있어야 열람할 수 있습니다(없으면 403). `PostService::loadPostDetail()`이 조회수 증가·댓글·이전/다음 게시글까지 로드하며, 응답에는 댓글별 신고 여부를 N+1 없이 일괄 사전 로드해 담습니다.
 

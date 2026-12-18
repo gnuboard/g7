@@ -430,6 +430,7 @@ class SeoRendererRenderFromResolvedTest extends TestCase
         ]);
         $this->dataSourceResolver->shouldReceive('resolve')->andReturn(['boards' => ['data' => [['name' => 'Free'], ['name' => 'QnA']]]]);
         $this->dataSourceResolver->shouldReceive('degradedDataSources')->andReturn([]);
+        $this->dataSourceResolver->shouldReceive('missingContent')->andReturn(null);
 
         $html = $this->realRenderer()->render(Request::create('/probe/nth'));
 

@@ -319,4 +319,30 @@ class ProductInquiryBoardListenerTest extends ModuleTestCase
 
         $this->assertNull(ProductInquiry::withTrashed()->find($pivot->id)->deleted_at);
     }
+
+    /**
+     * 상품 문의와 연결된 글은 이동만 막고 복사는 막지 않는다. 다른 확장이 먼저 정한 사유는 그대로 둔다.
+     *
+     * @effects inquiry_post_move_blocked
+     *
+     * @return void 반환값 없음
+     */
+    public function test_linked_inquiry_post_cannot_be_moved_but_can_be_copied(): void
+    {
+        ProductInquiry::factory()->create(['product_id' => $this->product->id, 'inquirable_type' => 'stdClass', 'inquirable_id' => 880001]);
+        $linked = $this->makePostStub(880001);
+
+        $reason = $this->listener->blockInquiryRelocation(null, $linked, 'move');
+        $this->assertSame('ecommerce_inquiry_linked', $reason['code']);
+        $this->assertSame(__('sirsoft-ecommerce::messages.product_inquiry.relocate_blocked'), $reason['label']);
+        $this->assertStringNotContainsString('relocate_blocked', $reason['label']);
+
+        $this->assertNull($this->listener->blockInquiryRelocation(null, $linked, 'copy'));
+        $this->assertNull($this->listener->blockInquiryRelocation(null, $this->makePostStub(880002), 'move'));
+        ProductInquiry::factory()->create(['product_id' => $this->product->id, 'inquirable_type' => 'stdClass', 'inquirable_id' => 880003])->delete();
+        $this->assertSame('ecommerce_inquiry_linked', $this->listener->blockInquiryRelocation(null, $this->makePostStub(880003), 'move')['code'] ?? null, '휴지통의 문의 글도 막는다 — 복원하면 연결이 되살아난다');
+        $other = ['code' => 'other', 'label' => '다른 사유'];
+        $this->assertSame($other, $this->listener->blockInquiryRelocation($other, $linked, 'move'));
+        $this->assertSame('filter', ProductInquiryBoardListener::getSubscribedHooks()['sirsoft-board.post.filter_relocate_block_reason']['type']);
+    }
 }

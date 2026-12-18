@@ -415,6 +415,42 @@ return [
         ],
     ],
 
+    // Post move/copy messages
+    'posts_relocate' => [
+        'targets_success' => 'Target boards retrieved.',
+        'preflight_success' => 'Move/copy check completed.',
+        'move_success' => 'Moved :count post. (:skipped skipped)|Moved :count posts. (:skipped skipped)',
+        'copy_success' => 'Copied :count post. (:skipped skipped)|Copied :count posts. (:skipped skipped)',
+        // Reasons shown per post in the move/copy dialog and the result dialog
+        'skip_reasons' => [
+            'not_found' => 'Not found on this board',
+            'reply_only' => 'A reply cannot be moved or copied on its own (select the original post)',
+            'secret_not_allowed' => 'The target board does not allow secret posts',
+            'deleted' => 'Deleted posts cannot be copied',
+            'blocked' => 'Linked to another feature',
+            'error' => 'Error while processing',
+        ],
+        // Mismatches with the target board settings — reported only, posts are processed as they are
+        'warnings' => [
+            'attachment_count_exceeded' => 'Posts over the attachment limit (:max) — kept as they are',
+            'attachment_size_exceeded' => 'Posts with a file over the size limit (:maxMB) — kept as they are',
+            'attachment_extension_not_allowed' => 'Posts with a file type the target board does not accept — kept as they are',
+            'file_upload_disabled' => 'The target board does not use attachments — existing files stay',
+            'comments_disabled' => 'The target board does not use comments — comments will not be shown',
+            'replies_disabled' => 'The target board does not use replies — existing replies stay',
+            'reply_depth_exceeded' => 'Replies deeper than the target board allows — kept as they are',
+            'links_disabled' => 'The target board does not use links — links will not be shown',
+            'title_length' => 'Posts whose title length does not fit the target board — kept as they are',
+            'content_length' => 'Posts whose content length does not fit the target board — kept as they are',
+            'secret_forced' => 'Every post on the target board is secret — they will become secret posts',
+            'category_missing' => 'Posts using a category the target board does not have',
+            'fields_unavailable' => 'Posts with extra fields the target board does not have — those values will not be shown',
+            'reactions_disabled' => 'The target board does not use reactions — reactions will not be shown',
+            'scraps_disabled' => 'The target board does not use scraps — existing scraps stay',
+            'reports_disabled' => 'The target board does not use reports — report history stays',
+        ],
+    ],
+
     // Board type management messages
     'board_type' => [
         'list' => 'Board types retrieved.',

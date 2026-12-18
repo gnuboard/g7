@@ -1227,6 +1227,18 @@ class Module extends AbstractModule
                 'applies_to' => 'admin',
                 'fail_mode' => 'block',
             ],
+            // 게시글 이동·복사 (관리자 민감 작업) — 요청당 한 번, 아무 글도 건드리기 전에 발화하는 훅이 대상이다.
+            // 사용자 화면의 게시판 관리 권한자(관리자 계정이 아닌 회원)도 쓰므로 both 로 둔다.
+            [
+                'key' => 'sirsoft-board.post.relocate',
+                'scope' => 'hook',
+                'target' => 'sirsoft-board.post.before_relocate',
+                'purpose' => 'sensitive_action',
+                'grace_minutes' => 5,
+                'enabled' => false,
+                'applies_to' => 'both',
+                'fail_mode' => 'block',
+            ],
             // 신고 일괄 처리 (관리자 민감 작업)
             [
                 'key' => 'sirsoft-board.report.bulk_action',

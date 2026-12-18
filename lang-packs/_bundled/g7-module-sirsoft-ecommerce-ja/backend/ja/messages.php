@@ -1300,6 +1300,7 @@ return [
         'admin_bulk_deleted' => ':count個の配送先を削除しました。',
     ],
     'product_inquiry' => [
+        'relocate_blocked' => '商品お問い合わせと連携している投稿は、他の掲示板に移動できません。',
         'admin_list_retrieved' => '商品問い合わせ一覧を閲覧しました。',
         'admin_deleted' => '商品問い合わせを削除しました。',
         'admin_bulk_deleted' => ':count個の商品問い合わせを削除しました。',

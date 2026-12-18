@@ -415,6 +415,42 @@ return [
         ],
     ],
 
+    // 게시글 이동·복사 메시지
+    'posts_relocate' => [
+        'targets_success' => '대상 게시판 목록을 조회했습니다.',
+        'preflight_success' => '이동·복사 결과를 미리 점검했습니다.',
+        'move_success' => ':count개의 게시글을 옮겼습니다. (건너뜀 :skipped개)',
+        'copy_success' => ':count개의 게시글을 복사했습니다. (건너뜀 :skipped개)',
+        // 건너뛴 글의 사유 — 이동·복사 창과 결과 창이 글마다 그대로 보인다
+        'skip_reasons' => [
+            'not_found' => '이 게시판에서 찾을 수 없는 글',
+            'reply_only' => '답변글만 따로 옮기거나 복사할 수 없음 (원글을 함께 고르세요)',
+            'secret_not_allowed' => '대상 게시판이 비밀글을 쓰지 않음',
+            'deleted' => '삭제된 글은 복사할 수 없음',
+            'blocked' => '다른 기능과 연결된 글',
+            'error' => '처리 중 오류',
+        ],
+        // 대상 게시판 설정과 맞지 않는 점 — 알리기만 하고 그대로 처리한다
+        'warnings' => [
+            'attachment_count_exceeded' => '첨부 개수 제한(:max개)을 넘는 글 — 그대로 처리됩니다',
+            'attachment_size_exceeded' => '첨부 크기 제한(:maxMB)을 넘는 파일이 있는 글 — 그대로 처리됩니다',
+            'attachment_extension_not_allowed' => '대상 게시판이 받지 않는 형식의 첨부가 있는 글 — 그대로 처리됩니다',
+            'file_upload_disabled' => '대상 게시판이 첨부를 쓰지 않음 — 기존 첨부는 그대로 남습니다',
+            'comments_disabled' => '대상 게시판이 댓글을 쓰지 않음 — 댓글이 화면에 보이지 않습니다',
+            'replies_disabled' => '대상 게시판이 답변글을 쓰지 않음 — 기존 답변글은 그대로 남습니다',
+            'reply_depth_exceeded' => '대상 게시판의 답변 단계 제한을 넘는 답변글 — 그대로 처리됩니다',
+            'links_disabled' => '대상 게시판이 링크를 쓰지 않음 — 링크가 화면에 보이지 않습니다',
+            'title_length' => '제목 길이가 대상 게시판의 제한과 맞지 않는 글 — 그대로 처리됩니다',
+            'content_length' => '본문 길이가 대상 게시판의 제한과 맞지 않는 글 — 그대로 처리됩니다',
+            'secret_forced' => '대상 게시판은 모든 글이 비밀글임 — 비밀글로 바뀝니다',
+            'category_missing' => '대상 게시판에 없는 분류를 쓰는 글',
+            'fields_unavailable' => '대상 게시판에 같은 추가 항목이 없는 글 — 그 항목의 값이 화면에 보이지 않습니다',
+            'reactions_disabled' => '대상 게시판이 반응을 쓰지 않음 — 반응이 화면에 보이지 않습니다',
+            'scraps_disabled' => '대상 게시판이 스크랩을 쓰지 않음 — 기존 스크랩은 그대로 남습니다',
+            'reports_disabled' => '대상 게시판이 신고를 쓰지 않음 — 신고 이력은 그대로 남습니다',
+        ],
+    ],
+
     // 게시판 유형 작업 메시지
     'board_type' => [
         'list' => '게시판 유형 목록을 조회했습니다.',

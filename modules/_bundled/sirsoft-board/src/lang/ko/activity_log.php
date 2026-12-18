@@ -14,10 +14,12 @@ return [
         'bulk_apply_aborted' => '일괄 적용 중단',
         'bulk_update_status' => '일괄 상태 변경',
         'cancel' => '취소',
+        'copy' => '복사',
         'create' => '생성',
         'delete' => '삭제',
         'delete_content' => '콘텐츠 삭제',
         'download' => '다운로드',
+        'move' => '이동',
         'remove' => '반응 취소',
         'remove_from_menu' => '메뉴 제거',
         'restore' => '복원',
@@ -54,6 +56,8 @@ return [
         'post_delete' => '게시물 삭제 (게시판: :board_name, ID: :post_id)',
         'post_blind' => '게시물 블라인드 (게시판: :board_name, ID: :post_id)',
         'post_restore' => '게시물 복원 (게시판: :board_name, ID: :post_id)',
+        'post_move' => '게시물 이동 (:board_name → :target_board_name, ID: :post_id)',
+        'post_copy' => '게시물 복사 (:board_name → :target_board_name, ID: :post_id)',
 
         // 댓글
         'comment_create' => '댓글 작성 (게시판: :board_name, 게시물: :post_id)',
@@ -138,6 +142,7 @@ return [
         'use_signature' => '글쓴이 서명 표시',
         'use_ip_view' => '글쓴이 IP 표시',
         'ip_view_mask_octets' => 'IP 가릴 자리 수',
+        'show_relocation_history' => '이동·복사 기록 표시',
         'use_search' => '통합검색 포함',
         'allow_post_template_choice' => '회원 양식 선택 허용',
 

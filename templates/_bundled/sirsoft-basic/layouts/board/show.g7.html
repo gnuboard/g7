@@ -36,7 +36,15 @@
         <show-error-page target="content"/>
       </on-code>
       <on-code code="404">
-        <show-error-page target="content"/>
+        <!-- 다른 게시판으로 옮겨진 글이면 서버가 새 주소를 알려 준다 — 이력을 바꿔 치우며 넘어간다(뒤로 가기가 옛 주소에 갇히지 않게). 검색봇은 서버가 301 로 답한다 -->
+        <conditions>
+          <when if="{{!!error?.errors?.redirect_to}}">
+            <action handler="redirect" url="{{error.errors.redirect_to}}" :replace="true"/>
+          </when>
+          <else>
+            <show-error-page target="content"/>
+          </else>
+        </conditions>
       </on-code>
     </error-handling>
   </data-source>

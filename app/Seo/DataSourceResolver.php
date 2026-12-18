@@ -18,6 +18,13 @@ class DataSourceResolver
     private array $degraded = [];
 
     /**
+     * 마지막 resolve() 에서 없는 문서로 판정된 데이터 소스 (404 + 오류 화면 선언).
+     *
+     * @var array{data_source: string, redirect_to: string|null}|null
+     */
+    private ?array $missing = null;
+
+    /**
      * 레이아웃의 data_sources를 서버에서 호출하여 데이터를 로드합니다.
      *
      * @param  array  $dataSources  전체 data_sources 배열
@@ -33,6 +40,7 @@ class DataSourceResolver
         $context = [];
         // 싱글턴이라 앞 렌더의 기록을 비운다
         $this->degraded = [];
+        $this->missing = null;
 
         $evalContext = array_merge($extraContext, [
             'route' => array_merge($extraContext['route'] ?? [], $routeParams),
@@ -101,6 +109,43 @@ class DataSourceResolver
     public function degradedDataSources(): array
     {
         return $this->degraded;
+    }
+
+    /**
+     * 마지막 resolve() 에서 「없는 화면」으로 판정된 데이터 소스를 돌려줍니다 (7.2.3).
+     *
+     * 데이터 API 가 404 이고 그 데이터 소스가 404 에 오류 화면(`showErrorPage`)을 선언했으면, 사람에게는 「페이지를 찾을 수 없습니다」
+     * 가 보이는 주소다. 봇에게도 같은 뜻으로 답하도록(404, 옮겨진 문서면 301) SeoMiddleware 가 이 값을 읽는다.
+     * 응답의 `errors.redirect_to` 는 문서가 옮겨 간 새 주소다.
+     *
+     * @return array{data_source: string, redirect_to: string|null}|null 없는 화면 정보 (모두 받았으면 null)
+     */
+    public function missingContent(): ?array
+    {
+        return $this->missing;
+    }
+
+    /**
+     * 데이터 소스가 404 에 오류 화면을 선언했는지 확인합니다 (조건 분기·여러 동작 안에 든 선언 포함).
+     *
+     * @param  mixed  $handler  `errorHandling` 의 404 항목 또는 그 안의 값
+     * @return bool 오류 화면을 선언했으면 true
+     */
+    private function declaresErrorPage(mixed $handler): bool
+    {
+        if (! is_array($handler)) {
+            return false;
+        }
+        if (($handler['handler'] ?? null) === 'showErrorPage') {
+            return true;
+        }
+        foreach ($handler as $value) {
+            if ($this->declaresErrorPage($value)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -249,6 +294,14 @@ class DataSourceResolver
 
             if ($response->serverError()) {
                 $this->degraded[] = (string) ($ds['id'] ?? $endpoint);
+            }
+
+            if ($response->status() === 404 && $this->missing === null && $this->declaresErrorPage($ds['errorHandling']['404'] ?? null)) {
+                $redirect = $response->json('errors.redirect_to');
+                $this->missing = [
+                    'data_source' => (string) ($ds['id'] ?? $endpoint),
+                    'redirect_to' => is_string($redirect) && $redirect !== '' ? $redirect : null,
+                ];
             }
 
             return $fallback;

@@ -64,6 +64,13 @@
             </span>
           </div>
         </div>
+        <!-- 이동·복사 기록 — 게시판이 표시를 켰거나 보는 사람이 게시판 관리 권한자일 때만 응답에 실린다. 최신순으로 한 줄씩 -->
+        <div data-testid="board-relocation-history" data-if="{{(post?.data?.relocation_history ?? []).length &gt; 0}}" class="mt-3 flex flex-col items-start gap-1">
+          <span data-each="move in {{post?.data?.relocation_history ?? []}}" title="{{move.created_at ?? ''}}" class="inline-flex items-center gap-1.5 max-w-full px-2.5 py-1 rounded-full text-xs bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300">
+            <icon name="{{move.action === 'copy' ? 'copy' : 'arrow-right'}}" size="sm" class="flex-shrink-0"/>
+            <span class="min-w-0 wrap-anywhere">{{raw:$t(move.action === 'copy' ? 'board.relocate.history_copy' : 'board.relocate.history_move', { board: move.from_board_name, date: move.created_at_formatted, name: move.actor_name })}}</span>
+          </span>
+        </div>
       </div>
       <!-- 첨부파일 — 노출 조건은 조각의 루트가 들고 있다 (partial 노드의 형제 키는 설치 시점에 소실된다). -->
       <include src="partials/board/show/_post_attachments.g7.html"/>

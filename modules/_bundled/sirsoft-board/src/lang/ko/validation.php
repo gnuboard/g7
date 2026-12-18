@@ -276,6 +276,19 @@ return [
                 'max' => '사유는 :max자를 초과할 수 없습니다.',
             ],
         ],
+        'relocate' => [
+            'action' => '이동 또는 복사를 골라야 합니다.',
+            'targets' => [
+                'required' => '대상 게시판을 골라야 합니다.',
+                'move_one' => '이동은 게시판 한 곳으로만 할 수 있습니다.',
+                'copy_max' => '대상 게시판은 :max개까지 고를 수 있습니다.',
+                'distinct' => '같은 게시판을 두 번 고를 수 없습니다.',
+                'same_board' => '지금 게시판은 대상으로 고를 수 없습니다.',
+            ],
+            'missing_category' => [
+                'not_in_board' => '대상 게시판에 있는 분류를 골라야 합니다.',
+            ],
+        ],
         'title' => [
             'required' => '제목은 필수입니다.',
             'string' => '제목은 문자열이어야 합니다.',
@@ -373,6 +386,7 @@ return [
         'use_ip_view' => '글쓴이 IP 보이기',
         'ip_view_mask_octets' => 'IP 가릴 자리 수',
         'ip_view_targets' => 'IP 를 보여 줄 자리',
+        'show_relocation_history' => '이동·복사 기록 표시',
         'use_search' => '사이트 통합검색 포함',
         'allow_post_template_choice' => '회원 양식 고르기 허용',
         // 복사 폼이 되돌려 보내는 원본 게시판 번호 (양식 복제용)
@@ -394,6 +408,13 @@ return [
     ],
 
     'attributes' => [
+        // 글 이동·복사 요청
+        'post_relocate' => [
+            'action' => '처리 종류',
+            'ids' => '선택한 글',
+            'targets' => '대상 게시판',
+            'missing_category' => '없는 분류의 처리',
+        ],
         // 새글 모음 목록·골라 지우기 질의 칸
         'board_new' => [
             'view' => '구분',
@@ -508,6 +529,7 @@ return [
             'basic_defaults.use_ip_view' => '글쓴이 IP 보이기',
             'basic_defaults.ip_view_mask_octets' => 'IP 가릴 자리 수',
             'basic_defaults.ip_view_targets' => 'IP 를 보여 줄 자리',
+            'basic_defaults.show_relocation_history' => '이동·복사 기록 표시',
             'basic_defaults.use_search' => '사이트 통합검색 포함',
             'basic_defaults.allow_post_template_choice' => '회원 양식 고르기 허용',
             'basic_defaults.show_download_count' => '다운로드 횟수 표시',
@@ -973,6 +995,10 @@ return [
     // 게시판 요청 공용 칸 이름 (Concerns\ProvidesFallbackRuleMessages) — 요청이 attributes() 로 이름을 주지
     // 않은 칸에 쓴다. 배열 항목(키.*)은 부모 칸 이름을 물려받는다.
     'fallback_attributes' => [
+        'action' => '처리 종류',
+        'targets' => '대상 게시판',
+        'target_board_ids' => '대상 게시판',
+        'missing_category' => '없는 분류의 처리',
         'ids' => '선택 항목',
         'reason' => '사유',
         'limit' => '표시 개수',

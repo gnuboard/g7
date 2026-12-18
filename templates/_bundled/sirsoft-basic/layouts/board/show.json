@@ -85,10 +85,28 @@
                     }
                 },
                 "404": {
-                    "handler": "showErrorPage",
-                    "params": {
-                        "target": "content"
-                    }
+                    "comment": "다른 게시판으로 옮겨진 글이면 서버가 새 주소를 알려 준다 — 이력을 바꿔 치우며 넘어간다(뒤로 가기가 옛 주소에 갇히지 않게). 검색봇은 서버가 301 로 답한다",
+                    "handler": "conditions",
+                    "conditions": [
+                        {
+                            "if": "{{!!error?.errors?.redirect_to}}",
+                            "then": {
+                                "handler": "redirect",
+                                "params": {
+                                    "url": "{{error.errors.redirect_to}}",
+                                    "replace": true
+                                }
+                            }
+                        },
+                        {
+                            "then": {
+                                "handler": "showErrorPage",
+                                "params": {
+                                    "target": "content"
+                                }
+                            }
+                        }
+                    ]
                 }
             },
             "comment": "글 본문과 댓글 — 한 응답에 함께 실려 온다(댓글용 별도 데이터소스가 없는 이유). 삭제된 댓글까지 볼지는 URL 질의(del_cmt)가 정한다. 없는 글·못 보는 글은 404/403 으로 본문 자리에 오류 화면을 세운다."

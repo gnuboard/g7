@@ -12,6 +12,7 @@
 - 관리자 공용 상품 찾기 창(`admin.product_picker.*`), 상품 폼 「관련상품 직접 지정」 구획과 「서로 연결」, 분류 화면 「상품 순서」 창, 환경설정 상품 진열의 「관련상품 채우기」 설정 문구의 일본어 번역을 추가했습니다.
 - 주문 뒤의 주문서 추가 항목 수정 문구의 일본어 번역을 추가했습니다 — 관리자 주문 상세의 수정 칸(`admin.order.detail.order_info.extra_fields.*`), 응답 문구(`messages.orders.extra_fields_updated`·`cannot_modify_extra_fields`), 활동 로그(`activity_log`의 `update_extra_fields`·`order_update_extra_fields`).
 - 주문서 항목 추가·수정 창이 회원 항목과 같은 창이 되면서 생긴 문구(`admin.settings.checkout_fields.form.*`·`load_failed`)의 일본어 번역을 추가했습니다.
+- 상품 문의와 연결된 글을 옮길 수 없다는 안내(`messages.product_inquiry.relocate_blocked`)의 일본어 번역을 추가했습니다.
 
 ### Changed
 

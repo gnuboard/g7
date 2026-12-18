@@ -68,6 +68,7 @@ class SeoRendererTest extends TestCase
         $this->templateService = Mockery::mock(TemplateService::class);
         $this->dataSourceResolver = Mockery::mock(DataSourceResolver::class);
         $this->dataSourceResolver->shouldReceive('degradedDataSources')->andReturn([])->byDefault();
+        $this->dataSourceResolver->shouldReceive('missingContent')->andReturn(null)->byDefault();
         $this->metaResolver = Mockery::mock(SeoMetaResolver::class);
         $this->htmlMapper = Mockery::mock(ComponentHtmlMapper::class);
         $this->evaluator = Mockery::mock(ExpressionEvaluator::class);

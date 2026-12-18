@@ -52,6 +52,7 @@ class SeoRendererInitStateTypeTest extends TestCase
         $dataSourceResolver = Mockery::mock(DataSourceResolver::class);
         $dataSourceResolver->shouldReceive('resolve')->andReturn($dataSourceContext);
         $dataSourceResolver->shouldReceive('degradedDataSources')->andReturn([]);
+        $dataSourceResolver->shouldReceive('missingContent')->andReturn(null);
         $seoConfigMerger = Mockery::mock(SeoConfigMerger::class);
         $seoConfigMerger->shouldReceive('getMergedConfig')->andReturn(
             json_decode((string) file_get_contents(base_path('templates/_bundled/sirsoft-basic/seo-config.json')), true)

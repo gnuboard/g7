@@ -1,0 +1,42 @@
+<!-- 글 목록 관리 줄 — 게시판 관리 권한자에게만 그린다(권한이 없으면 노드 자체가 없다). 목록 세 유형이 같은 줄을 쓴다.
+     고른 글은 전역 boardSelectedPostIds 에 담고, 화면에서는 늘 지금 쪽에 있는 원글과 겹치는 것(_computed.selectedBoardPostIds)만 센다 — 쪽·분류·게시판이 바뀌면 앞에서 고른 글이 저절로 빠진다 -->
+<partial description="글 목록 관리 줄 — 전체 선택, 선택 수, 이동·복사 버튼">
+  <div data-ref="board_manage_bar" data-testid="board-manage-bar" data-if="{{posts?.data?.abilities?.can_manage === true}}" class="flex flex-wrap items-center gap-3 mb-4 px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
+    <label class="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
+      <checkbox data-testid="board-select-all" checked="{{(_computed.selectableBoardPostIds ?? []).length &gt; 0 &amp;&amp; (_computed.selectedBoardPostIds ?? []).length === (_computed.selectableBoardPostIds ?? []).length}}" :autoBinding="false" disabled="{{!(_computed.selectableBoardPostIds ?? []).length}}" aria-label="$t:board.relocate.select_all">
+        <on type="change">
+          <!-- 이 쪽의 원글을 모두 고르거나 모두 푼다(답변글은 원글과 함께만 가므로 칸이 없다) -->
+          <set-state target="global" boardSelectedPostIds="{{$event.target.checked ? (_computed.selectableBoardPostIds ?? []) : []}}"/>
+        </on>
+      </checkbox>
+      <span>$t:board.relocate.select_all</span>
+    </label>
+    <span data-testid="board-selected-count" class="text-sm text-muted">$t:board.relocate.selected_count|count={{(_computed.selectedBoardPostIds ?? []).length}}</span>
+    <div class="flex items-center gap-2 ml-auto">
+      <button type="button" data-testid="board-move-button" disabled="{{!(_computed.selectedBoardPostIds ?? []).length}}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+        <on type="click">
+          <!-- 앞서 고른 대상·점검 결과·분류 처리를 비우고 창을 연 뒤, 대상으로 고를 수 있는 게시판을 받는다 -->
+          <sequence>
+            <set-state target="global" relocateAction="move" relocateIds="{{_computed.selectedBoardPostIds}}" :relocateBoards="null" relocateBoardsError="" :relocateTargetIds="[]" :relocatePreflight="[]" relocatePreflightError="" :relocateCategories="[]" :relocateChecking="false" :relocateSubmitting="false" relocateError=""/>
+            <open-modal target="board_relocate_modal"/>
+            <action-ref name="loadRelocateBoards"/>
+          </sequence>
+        </on>
+        <icon name="arrow-right" size="sm"/>
+        <span>$t:board.relocate.move</span>
+      </button>
+      <button type="button" data-testid="board-copy-button" disabled="{{!(_computed.selectedBoardPostIds ?? []).length}}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+        <on type="click">
+          <!-- 이동과 같은 창을 복사로 연다 — 대상을 다섯 곳까지 고를 수 있다 -->
+          <sequence>
+            <set-state target="global" relocateAction="copy" relocateIds="{{_computed.selectedBoardPostIds}}" :relocateBoards="null" relocateBoardsError="" :relocateTargetIds="[]" :relocatePreflight="[]" relocatePreflightError="" :relocateCategories="[]" :relocateChecking="false" :relocateSubmitting="false" relocateError=""/>
+            <open-modal target="board_relocate_modal"/>
+            <action-ref name="loadRelocateBoards"/>
+          </sequence>
+        </on>
+        <icon name="copy" size="sm"/>
+        <span>$t:board.relocate.copy</span>
+      </button>
+    </div>
+  </div>
+</partial>

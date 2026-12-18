@@ -299,6 +299,7 @@ board 를 자기 도메인으로 대체할 뿐 board API 계약에 실제로 묶
 | `ip_view_targets` | `["post","reply","comment"]` | IP 를 보일 자리 |
 | `use_search` | `true` | 사이트 통합검색에 이 게시판 글을 포함한다 |
 | `allow_post_template_choice` | `false` | 회원이 글을 쓸 때 양식을 골라 부를 수 있다(운영자는 늘 가능) |
+| `show_relocation_history` | `false` | 글 보기에 이동·복사 기록(어디에서·언제·누가)을 방문자에게도 보인다(1.3.3). 게시판 관리 권한자에게는 늘 보인다 |
 
 세 가지가 범위를 좁힙니다.
 

@@ -190,6 +190,7 @@ class SeoRenderer implements SeoRendererInterface
         $context = [];
         $degradedSources = [];
         $request->attributes->set('seo_render_degraded', []);
+        $request->attributes->set('seo_missing_content', null);
         if (! empty($seoDataSourceIds)) {
             $context = $this->dataSourceResolver->resolve(
                 $allDataSources,
@@ -202,6 +203,8 @@ class SeoRenderer implements SeoRendererInterface
             // 일시 장애로 대체값을 쓴 데이터 소스 — 저장 경로(SeoMiddleware·SeoCacheRegenerator)가 이 렌더를 캐시에 넣지 않는다
             $degradedSources = $this->dataSourceResolver->degradedDataSources();
             $request->attributes->set('seo_render_degraded', $degradedSources);
+            // 없는 문서(404) 또는 옮겨진 문서의 옛 주소 — 저장하지 않고 SeoMiddleware 가 404·301 로 답한다 (7.2.3)
+            $request->attributes->set('seo_missing_content', $this->dataSourceResolver->missingContent());
         }
 
         // route/query/_global 을 데이터소스 결과와 합쳐 렌더 컨텍스트를 구성

@@ -161,7 +161,8 @@ describe('게시판 환경설정 일괄 적용 (제품 결정: 환경설정 수�
     // 45 = 40 + 새글 모음·RSS 5개(new_secret_visibility·use_rss·rss_include_content·rss_item_count·rss_content_length)
     // 56 = 45 + 게시판 설정 소항목 11개(기본 7: content_tail·use_signature·use_ip_view·ip_view_mask_octets·ip_view_targets·use_search·allow_post_template_choice,
     //      글 3: reply_order·comment_lock_modify_count·comment_lock_delete_count, 목록 1: use_list_view)
-    expect(boxes.length).toBe(56);
+    // 57 = 56 + 이동·복사 기록 표시(show_relocation_history)
+    expect(boxes.length).toBe(57);
     for (const box of boxes) {
       expect(evaluate(box.props.disabled, { _computed: { canBulkApply: false } })).toBe(true);
       expect(evaluate(box.props.disabled, { _computed: { canBulkApply: true } })).toBe(false);

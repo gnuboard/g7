@@ -321,6 +321,16 @@
           <span class="board:text-xs board-tone-warning">$t:sirsoft-board.admin.form.display_name.requires_nickname_notice</span>
         </div>
       </div>
+      <!-- 이동·복사 기록 표시 — 켜면 방문자에게도 보인다. 끄면 글 보기에서 게시판 관리 권한자에게만 보인다 -->
+      <div data-ref="show_relocation_history_toggle" class="board-flex-start board:justify-between">
+        <div class="board:flex-1">
+          <label class="board-text-heading">$t:sirsoft-board.admin.form.fields.show_relocation_history</label>
+          <p class="board-form-hint">$t:sirsoft-board.admin.form.descriptions.show_relocation_history</p>
+        </div>
+        <div data-testid="board-form-show-relocation-history" class="board:flex-shrink-0 board:ml-4">
+          <toggle data-type="composite" name="show_relocation_history" disabled="{{_computed.isReadOnly}}"/>
+        </div>
+      </div>
       <!-- 본문 미디어 정책 — 「파일 첨부 사용」과 따로 판정하므로 첨부가 꺼져 있어도 보인다 -->
       <include src="_content_media_policy.g7.html"/>
       <!-- 새글 모음·RSS 피드 설정 — 본문 미디어 정책과 같은 자리의 필드 묶음 조각이다.

@@ -85,6 +85,7 @@ class BulkApplySettingsRequest extends FormRequest
         'ip_view_mask_octets',
         'ip_view_targets',
         'use_search',
+        'show_relocation_history',
         'allow_post_template_choice',
     ];
 

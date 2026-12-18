@@ -236,4 +236,26 @@ interface ReactionRepositoryInterface
      * @return array{count: int, post_count: int, comment_count: int, latest_reacted_at: mixed}
      */
     public function summaryByUser(int $userId): array;
+
+    /**
+     * 대상(글·댓글)들에 달린 반응이 가리키는 게시판을 바꿉니다 (글 이동).
+     *
+     * @param  string  $targetType  대상 종류 (post | comment)
+     * @param  array<int, int>  $targetIds  대상 ID 목록
+     * @param  int  $boardId  대상 게시판 ID
+     * @return int 바뀐 행 수
+     *
+     * @since 1.3.3
+     */
+    public function moveTargetsToBoard(string $targetType, array $targetIds, int $boardId): int;
+
+    /**
+     * 게시판의 반응을 모두 지웁니다 (게시판 영구 삭제).
+     *
+     * @param  int  $boardId  게시판 ID
+     * @return int 지운 행 수
+     *
+     * @since 1.3.3
+     */
+    public function deleteByBoardId(int $boardId): int;
 }

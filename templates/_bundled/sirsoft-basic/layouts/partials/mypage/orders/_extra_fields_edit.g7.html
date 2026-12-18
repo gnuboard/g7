@@ -31,12 +31,14 @@
       <div class="mt-4 flex justify-end gap-2">
         <button type="button" data-testid="order-extra-fields-cancel" class="flex btn btn-secondary" disabled="{{_local.isSubmittingOrder === true}}">
           <on type="click">
+            <!-- 취소 — 입력 중인 값과 오류를 버리고 보기 상태로 돌아간다(서버에는 아무것도 보내지 않는다) -->
             <set-state target="local" :editingOrderExtraFields="false" :checkoutForm="null" :errors="null"/>
           </on>
           $t:common.cancel
         </button>
         <button type="button" data-testid="order-extra-fields-save" class="flex btn btn-primary gap-2" disabled="{{_local.isSubmittingOrder === true}}">
           <on type="click">
+            <!-- 저장 — 비회원은 주문번호로, 회원은 주문 ID 로 보낸다. 성공하면 주문을 다시 불러 저장된 값을 보이고, 실패하면 항목별 오류를 입력칸 아래에 그린다 -->
             <sequence>
               <set-state target="local" :isSubmittingOrder="true" :errors="null"/>
               <api-call target="{{_local.isGuest === true ? '/api/modules/sirsoft-ecommerce/guest/orders/' + (route.order_number ?? '') + '/extra-fields' : '/api/modules/sirsoft-ecommerce/user/orders/' + (order.data?.id ?? '') + '/extra-fields'}}" method="PUT" auth_mode="optional" body="{{({ extra_fields: Object.fromEntries((order.data?.extra_fields_form?.fields ?? []).map(function(f) { return [f.key, (_local.checkoutForm?.extra_fields ?? {})[f.key] ?? null]; })) })}}">

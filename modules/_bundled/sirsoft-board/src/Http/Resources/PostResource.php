@@ -18,10 +18,12 @@ use Modules\Sirsoft\Board\Enums\TriggerType;
 use Modules\Sirsoft\Board\Fields\GuestAuthorFields;
 use Modules\Sirsoft\Board\Fields\PostFields;
 use Modules\Sirsoft\Board\Models\Post;
+use Modules\Sirsoft\Board\Models\PostRelocation;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostScrapRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReportRepositoryInterface;
 use Modules\Sirsoft\Board\Services\PostContentMediaService;
+use Modules\Sirsoft\Board\Services\PostRelocationService;
 use Modules\Sirsoft\Board\Support\BoardIpView;
 use Modules\Sirsoft\Board\Support\BoardPermissionCacheKeys;
 use Modules\Sirsoft\Board\Support\PostContentGate;
@@ -77,6 +79,9 @@ class PostResource extends BaseApiResource
 
             // 상세 전용: 블라인드/복원 등 처리 이력 (admin.manage 권한 보유자만, 민감 필드 제외)
             'action_logs' => $this->getActionLogsForResponse($slug),
+
+            // 상세 전용: 이동·복사 기록 — 게시판이 표시를 켰거나 요청자가 게시판 관리 권한자일 때만 (최신순)
+            'relocation_history' => $this->getRelocationHistoryForResponse($request, $slug),
 
             // 상세 전용: 관계 데이터 (조건부 로딩)
             'board' => $this->relationLoaded('board') ? $this->getBoardInfo() : null,
@@ -158,6 +163,41 @@ class PostResource extends BaseApiResource
             // 목록 전용: 목록에 보이도록 정한 글 추가 항목 값 (PostCollection 이 쪽 단위로 미리 읽어 둔다)
             'extra_fields' => $this->getExtraFieldsForList($request, $slug),
         ];
+    }
+
+    /**
+     * 이동·복사 기록을 응답 모양으로 만듭니다 (최신순).
+     *
+     * 화면이 여는 글 하나에만 싣는다 — 함께 실리는 답변글까지 읽으면 답변 수만큼 조회가 늘어난다.
+     *
+     * @param  Request  $request  HTTP 요청
+     * @param  string|null  $slug  게시판 슬러그
+     * @return array<int, array{action: string, from_board_name: string, from_board_slug: string, actor_name: string, created_at: mixed, created_at_formatted: mixed}> 기록 목록 (보일 수 없으면 빈 배열)
+     */
+    private function getRelocationHistoryForResponse(Request $request, ?string $slug): array
+    {
+        if (! $slug || (int) $request->route('id') !== (int) $this->id) {
+            return [];
+        }
+
+        $board = $this->relationLoaded('board') ? $this->board : null;
+        if (! ($board?->show_relocation_history ?? false) && ! $this->hasBoardManagePermission($slug)) {
+            return [];
+        }
+
+        $dateFormat = g7_module_settings('sirsoft-board', 'display.date_display_format', 'standard');
+
+        return app(PostRelocationService::class)->historyOf((int) $this->id)
+            ->map(fn (PostRelocation $row) => [
+                'action' => $row->action->value,
+                'from_board_name' => $row->localizedFromBoardName(),
+                'from_board_slug' => $row->from_board_slug,
+                'actor_name' => $row->actor_name,
+                'created_at' => $this->formatCreatedAt($row->created_at),
+                'created_at_formatted' => $this->formatCreatedAtFormat($row->created_at, $dateFormat),
+            ])
+            ->values()
+            ->all();
     }
 
     /**

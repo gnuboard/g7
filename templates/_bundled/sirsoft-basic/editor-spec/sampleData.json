@@ -5989,6 +5989,9 @@
           { "key": "region", "label": "지역", "type": "choice", "value": "seoul", "display_value": "서울" },
           { "key": "site", "label": "안내 페이지", "type": "url", "value": "https://example.com/event", "display_value": "https://example.com/event" }
         ],
+        "relocation_history": [
+          { "action": "move", "from_board_name": "질문과 답변", "from_board_slug": "qna", "actor_name": "운영자", "created_at": "2026-06-03 15:10:00", "created_at_formatted": "5시간 전" }
+        ],
         "is_notice": false,
         "is_secret": false,
         "is_new": true,

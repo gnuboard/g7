@@ -38,6 +38,8 @@
         <field name="searchQuery" value="{{query['filters[0][value]'] || ''}}"/>
       </field>
     </set-state>
+    <!-- 다른 게시판 목록으로 넘어오면 앞 게시판에서 고른 글이 남아 일괄 처리에 실렸다 — 화면에 들어올 때마다 비운다 -->
+    <set-state target="global" :selectedIds_board_posts="[]"/>
   </init>
   <slot name="content">
     <div data-ref="board_posts_content" class="board-admin-page-content-fluid">
@@ -214,8 +216,8 @@
         </select>
       </div>
       <div data-ref="bulk_actions_area" class="board-bulk-actions-bar">
-        <span data-ref="selected_count" class="board-text-body board:font-medium">$t:sirsoft-board.admin.posts.bulk.selected_count|count={{(_global.selectedIds_board_posts || []).length}}</span>
-        <div data-ref="bulk_buttons" class="board:flex board:gap-2 board:ml-auto">
+        <span data-ref="selected_count" class="board-text-body board:font-medium board:whitespace-nowrap">$t:sirsoft-board.admin.posts.bulk.selected_count|count={{(_global.selectedIds_board_posts || []).length}}</span>
+        <div data-ref="bulk_buttons" class="board:flex board:flex-wrap board:justify-end board:gap-2 board:ml-auto">
           <button type="button" data-ref="bulk_delete" data-testid="admin-post-bulk-delete" class="board:px-3 board:py-1.5 board:bg-red-600 board:text-white board:rounded board:hover:bg-red-700 board:dark:bg-red-600 board:dark:hover:bg-red-700 board:disabled:opacity-50 board:disabled:cursor-not-allowed board:text-sm board:font-medium board:transition-colors" disabled="{{posts?.data?.abilities?.can_manage !== true || !(_global.selectedIds_board_posts || []).length}}">
             <on type="click">
               <!-- 갈래를 정하고 직전 사유를 비운다(남겨 두면 다른 갈래의 문장이 그대로 이력에 실린다) -->
@@ -245,6 +247,34 @@
               <open-modal target="bulk_post_action_modal"/>
             </on>
             <span>$t:sirsoft-board.admin.posts.bulk.restore</span>
+          </button>
+          <!-- 되돌리기 어려운 처리(삭제·블라인드)와 옮기는 처리를 가르는 세로 줄 — 좁은 화면에서는 줄이 바뀌므로 그리지 않는다 -->
+          <div data-ref="bulk_divider" class="board:w-px board:self-stretch board:bg-gray-300 board:dark:bg-gray-600">
+            <responsive on="portable" class-merge="board:hidden"/>
+          </div>
+          <button type="button" data-ref="bulk_move" data-testid="admin-post-bulk-move" class="board-btn board-btn-secondary board-btn-sm board:rounded" disabled="{{posts?.data?.abilities?.can_manage !== true || !(_global.selectedIds_board_posts || []).length}}">
+            <on type="click">
+              <!-- 앞서 고른 대상·점검 결과·분류 처리를 비우고 창을 연 뒤, 대상으로 고를 수 있는 게시판을 받는다 -->
+              <sequence>
+                <set-state target="global" relocateAction="move" :relocateBoards="null" relocateBoardsError="" :relocateTargetIds="[]" :relocatePreflight="[]" relocatePreflightError="" :relocateCategories="[]" :relocateChecking="false" :relocateSubmitting="false"/>
+                <open-modal target="relocate_posts_modal"/>
+                <action-ref name="loadRelocateBoards"/>
+              </sequence>
+            </on>
+            <icon name="arrow-right" size="sm"/>
+            <span>$t:sirsoft-board.admin.posts.relocate.move</span>
+          </button>
+          <button type="button" data-ref="bulk_copy" data-testid="admin-post-bulk-copy" class="board-btn board-btn-secondary board-btn-sm board:rounded" disabled="{{posts?.data?.abilities?.can_manage !== true || !(_global.selectedIds_board_posts || []).length}}">
+            <on type="click">
+              <!-- 앞서 고른 대상·점검 결과·분류 처리를 비우고 창을 연 뒤, 대상으로 고를 수 있는 게시판을 받는다 -->
+              <sequence>
+                <set-state target="global" relocateAction="copy" :relocateBoards="null" relocateBoardsError="" :relocateTargetIds="[]" :relocatePreflight="[]" relocatePreflightError="" :relocateCategories="[]" :relocateChecking="false" :relocateSubmitting="false"/>
+                <open-modal target="relocate_posts_modal"/>
+                <action-ref name="loadRelocateBoards"/>
+              </sequence>
+            </on>
+            <icon name="copy" size="sm"/>
+            <span>$t:sirsoft-board.admin.posts.relocate.copy</span>
           </button>
         </div>
       </div>
@@ -363,6 +393,43 @@
       </div>
     </div>
   </slot>
+  <!-- 이동·복사 대상으로 고를 수 있는 게시판(관리 권한이 있는 다른 게시판)을 받는다. 실패하면 창 안에서 다시 시도한다 -->
+  <action name="loadRelocateBoards">
+    <sequence>
+      <set-state target="global" :relocateBoards="null" relocateBoardsError=""/>
+      <api-call :auth_required="true" target="/api/modules/sirsoft-board/admin/board/{{route.slug}}/posts/relocate-targets" method="GET">
+        <success>
+          <set-state target="global" relocateBoards="{{response?.data?.boards ?? []}}"/>
+        </success>
+        <fail>
+          <set-state target="global" relocateBoardsError="{{error.message ?? $t('common.error_occurred')}}"/>
+        </fail>
+      </api-call>
+    </sequence>
+  </action>
+  <!-- 고른 대상마다 무엇이 옮겨지고 무엇이 빠지는지 미리 받는다(아무것도 바꾸지 않는다). 대상이 하나도 없으면 부르지 않는다.
+       앞 단계가 방금 바꾼 전역 값으로 갈라야 하므로 conditions 가 아니라 switch 로 가른다(conditions 는 그 변경을 보지 못한다) -->
+  <action name="runRelocatePreflight">
+    <switch on="{{(_global.relocateTargetIds ?? []).length &gt; 0 ? 'run' : 'none'}}">
+      <case when="run">
+        <set-state target="global" :relocateChecking="true" relocatePreflightError=""/>
+        <api-call :auth_required="true" target="/api/modules/sirsoft-board/admin/board/{{route.slug}}/posts/relocate-preflight" method="POST">
+          <body action="{{_global.relocateAction}}" ids="{{_global.selectedIds_board_posts}}" target_board_ids="{{_global.relocateTargetIds}}"/>
+          <success>
+            <!-- 대상을 빠르게 바꾸면 앞선 점검의 응답이 늦게 올 수 있다 — 지금 고른 대상의 응답만 쓴다 -->
+            <switch on="{{(response?.data?.targets ?? []).map(t =&gt; t.board.id).join() === (_global.relocateTargetIds ?? []).join() ? 'current' : 'stale'}}">
+              <case when="current">
+                <set-state target="global" :relocateChecking="false" relocatePreflight="{{response?.data?.targets ?? []}}"/>
+              </case>
+            </switch>
+          </success>
+          <fail>
+            <set-state target="global" :relocateChecking="false" relocatePreflightError="{{error.message ?? $t('common.error_occurred')}}"/>
+          </fail>
+        </api-call>
+      </case>
+    </switch>
+  </action>
   <modal>
     <!-- 글 삭제 확인 — 목록에서 고른 행을 `_global.modal_data` 로 받는다(모달은 별도 컨텍스트라 행 변수를 볼 수 없다) -->
     <modal data-type="composite" data-ref="delete_confirm_modal" title="$t:sirsoft-board.admin.posts.modals.delete_title" size="sm">
@@ -502,6 +569,8 @@
       </footer>
     </modal>
   </modal>
+  <!-- 다른 게시판으로 이동·복사 — 일괄 줄의 「이동」「복사」가 함께 쓴다 -->
+  <modal src="partials/admin_board_posts_index/_relocate_modal.g7.html"/>
   <modal>
     <!-- 일괄 처리에서 건너뛴 글 — 서버가 글마다 제목과 번역된 사유(reason_label)를 실어 보낸다.
          이미 지워진 글·답글이 달린 글처럼 처리하지 못한 이유가 개수 뒤에 묻히지 않게 한 줄씩 편다 -->

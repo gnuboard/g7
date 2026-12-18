@@ -175,10 +175,14 @@ class SeoMiddleware
         // 캐시 저장 (레이아웃명 포함 — invalidateByLayout 동작을 위해 필수)
         $layoutName = $request->attributes->get('seo_layout_name', '');
         $degraded = $request->attributes->get('seo_render_degraded', []);
+        $missing = $request->attributes->get('seo_missing_content');
 
         // 데이터 소스가 일시 장애(시간 초과·서버 오류)로 대체값을 쓴 렌더는 이번 봇에게만 보내고 저장하지 않는다 —
         // 저장하면 데이터 없는 화면이 캐시 수명 동안 나간다. 다음 미스가 다시 그린다.
-        if ($degraded === []) {
+        // 없는 문서의 화면도 저장하지 않는다 — 아래에서 404 또는 301 로 답한다.
+        if ($missing !== null) {
+            Log::debug('[SEO] Missing content render not cached', ['url' => $cacheUrl, 'locale' => $locale, 'data_source' => $missing['data_source'] ?? null]);
+        } elseif ($degraded === []) {
             $this->cacheManager->putWithLayout($cacheUrl, $locale, $html, $layoutName);
         } else {
             Log::warning('[SEO] Degraded render not cached', [
@@ -199,10 +203,38 @@ class SeoMiddleware
 
         $request->attributes->set('g7.seo_bot_response', true);
 
-        return response($html, 200, [
+        if ($missing !== null) {
+            $location = $this->movedLocation($missing['redirect_to'] ?? null, $locale, $defaultLocale);
+            if ($location !== null) {
+                return response('', 301, ['Location' => $location]);
+            }
+        }
+
+        return response($html, $missing !== null ? 404 : 200, [
             'Content-Type' => 'text/html; charset=utf-8',
             'X-SEO-Cache' => 'MISS',
         ]);
+    }
+
+    /**
+     * 옮겨진 문서의 새 주소를 영구 이동(301)에 실을 절대 주소로 만듭니다 (7.2.3).
+     *
+     * 데이터 API 가 알려 준 값이라도 사이트 안 경로만 받는다. 기본이 아닌 언어로 온 요청은 새 주소에도 같은 언어를 붙인다.
+     *
+     * @param  mixed  $path  새 주소 (사이트 안 경로)
+     * @param  string  $locale  요청 로케일
+     * @param  string  $defaultLocale  기본 로케일
+     * @return string|null 절대 주소 (사이트 안 경로가 아니면 null)
+     */
+    private function movedLocation(mixed $path, string $locale, string $defaultLocale): ?string
+    {
+        if (! is_string($path) || ! str_starts_with($path, '/') || in_array($path[1] ?? '', ['/', '\\'], true)) {
+            return null;
+        }
+
+        $url = SiteUrl::forPath($path);
+
+        return $locale === $defaultLocale ? $url : $url.(str_contains($url, '?') ? '&' : '?').'locale='.rawurlencode($locale);
     }
 
     /**

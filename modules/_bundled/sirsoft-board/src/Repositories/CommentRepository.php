@@ -1013,4 +1013,42 @@ class CommentRepository implements CommentRepositoryInterface
             ->where('created_at', '<', $end)
             ->count();
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function moveToBoardByPostIds(array $postIds, int $boardId): int
+    {
+        return $postIds === [] ? 0 : Comment::withTrashed()->whereIn('post_id', $postIds)->toBase()->update(['board_id' => $boardId]);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function getWithTrashedByPostIds(array $postIds): Collection
+    {
+        return $postIds === []
+            ? new Collection
+            : Comment::withTrashed()->whereIn('post_id', $postIds)->orderBy('id')->get();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function duplicate(Comment $source, array $overrides): Comment
+    {
+        $copy = $source->replicate();
+        $copy->timestamps = false;
+        $copy->forceFill(['created_at' => $source->created_at, 'updated_at' => $source->updated_at, ...$overrides])->save();
+
+        return $copy;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function updateColumnsQuietly(int $id, array $columns): int
+    {
+        return $columns === [] ? 0 : Comment::withTrashed()->whereKey($id)->toBase()->update($columns);
+    }
 }

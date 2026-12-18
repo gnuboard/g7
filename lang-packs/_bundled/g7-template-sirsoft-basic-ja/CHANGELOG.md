@@ -10,6 +10,7 @@
 
 - 게시판별 글 추가 항목 묶음의 이름(`board.post_fields.group_label`) 일본어 번역을 추가했습니다.
 - 주문 상세의 「주문서 추가 정보」 수정 문구(`mypage.order_detail.extra_fields_edit*`)의 일본어 번역을 추가했습니다.
+- 글 목록의 게시물 이동·복사 줄과 창, 글 보기의 이동·복사 기록(`board.relocate.*`) 일본어 번역을 추가했습니다.
 
 ## [1.4.0] - 2026-12-11
 

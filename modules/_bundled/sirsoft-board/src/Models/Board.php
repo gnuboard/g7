@@ -67,6 +67,7 @@ class Board extends Model
         'use_ip_view' => ['label_key' => 'sirsoft-board::activity_log.fields.use_ip_view', 'type' => 'boolean'],
         'ip_view_mask_octets' => ['label_key' => 'sirsoft-board::activity_log.fields.ip_view_mask_octets', 'type' => 'number'],
         'use_search' => ['label_key' => 'sirsoft-board::activity_log.fields.use_search', 'type' => 'boolean'],
+        'show_relocation_history' => ['label_key' => 'sirsoft-board::activity_log.fields.show_relocation_history', 'type' => 'boolean'],
         'allow_post_template_choice' => ['label_key' => 'sirsoft-board::activity_log.fields.allow_post_template_choice', 'type' => 'boolean'],
     ];
 
@@ -209,6 +210,8 @@ class Board extends Model
 
         // 사이트 통합검색 포함 여부 (기본 true — 끄면 통합검색 결과와 게시판 선택 목록에서 빠진다)
         'use_search',
+        // 이동·복사 기록을 방문자에게도 표시할지 여부 (꺼짐이면 관리 권한자에게만 보인다)
+        'show_relocation_history',
 
         // 회원 글쓰기에서 양식 고르기 허용 여부 (꺼도 기본 양식은 깔린다)
         'allow_post_template_choice',
@@ -328,6 +331,7 @@ class Board extends Model
             // IP 를 보일 자리 목록 (문자열 배열, 예: ["post","reply","comment"])
             'ip_view_targets' => 'array',
             'use_search' => 'boolean',
+            'show_relocation_history' => 'boolean',
             'allow_post_template_choice' => 'boolean',
         ];
     }

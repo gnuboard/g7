@@ -118,7 +118,9 @@ describe('게시판 401 errorHandling — sequence + redirect 방식', () => {
      */
     it('기존 404 핸들러가 유지되어야 한다', () => {
       expect(dsErrorHandling?.['404']).toBeDefined();
-      expect(dsErrorHandling?.['404']?.handler).toBe('showErrorPage');
+      // 옮겨진 글이면 새 주소로 넘기고, 그 밖에는 종전처럼 오류 화면을 연다
+      expect(dsErrorHandling?.['404']?.handler).toBe('conditions');
+      expect(JSON.stringify(dsErrorHandling?.['404'])).toContain('"showErrorPage"');
     });
 
     /**

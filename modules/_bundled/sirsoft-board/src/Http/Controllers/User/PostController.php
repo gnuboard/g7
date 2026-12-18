@@ -40,6 +40,7 @@ use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Services\CommentService;
 use Modules\Sirsoft\Board\Services\PostContentMediaService;
+use Modules\Sirsoft\Board\Services\PostRelocationService;
 use Modules\Sirsoft\Board\Services\PostService;
 use Modules\Sirsoft\Board\Services\PostTemplateService;
 use Modules\Sirsoft\Board\Services\ReactionService;
@@ -198,6 +199,12 @@ class PostController extends PublicBaseController
         } catch (AccessDeniedHttpException $e) {
             return $this->error('auth.scope_denied', 403);
         } catch (ModelNotFoundException $e) {
+            // 다른 게시판으로 옮겨진 글이면 새 주소를 알려 준다 — 화면이 그 주소로 넘어간다
+            $moved = app(PostRelocationService::class)->resolveMovedLocation($slug, $id, PostRelocationService::CONTEXT_USER);
+            if ($moved !== null) {
+                return $this->error('sirsoft-board::messages.posts.error_404', 404, ['redirect_to' => $moved['url']]);
+            }
+
             throw new PostNotFoundException($id);
         } catch (BoardNotFoundException|PostNotFoundException $e) {
             throw $e;

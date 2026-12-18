@@ -581,6 +581,50 @@
                             ]
                         }
                     ]
+                },
+                {
+                    "comment": "이동·복사 기록 — 최신순으로 한 줄씩. 관리 화면에서는 게시판의 표시 설정과 무관하게 보인다",
+                    "id": "relocation_history",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{(post?.data?.relocation_history ?? []).length > 0}}",
+                    "props": {
+                        "data-testid": "admin-post-relocation-history",
+                        "className": "board:mt-2 board:flex board:flex-col board:items-start board:gap-1"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "iteration": {
+                                "source": "{{post?.data?.relocation_history ?? []}}",
+                                "item_var": "move"
+                            },
+                            "props": {
+                                "title": "{{move.created_at ?? ''}}",
+                                "className": "board:inline-flex board:items-center board:gap-1.5 board:max-w-full board:px-2.5 board:py-1 board:rounded-full board:text-xs board:bg-gray-100 board:text-gray-700 board:dark:bg-gray-700 board:dark:text-gray-300"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "{{move.action === 'copy' ? 'copy' : 'arrow-right'}}",
+                                        "size": "sm",
+                                        "className": "board:flex-shrink-0"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "board:min-w-0 board:wrap-anywhere"
+                                    },
+                                    "text": "{{raw:$t(move.action === 'copy' ? 'sirsoft-board.admin.posts.relocate.history_copy' : 'sirsoft-board.admin.posts.relocate.history_move', { board: move.from_board_name, date: move.created_at_formatted, name: move.actor_name })}}"
+                                }
+                            ]
+                        }
+                    ]
                 }
             ]
         },

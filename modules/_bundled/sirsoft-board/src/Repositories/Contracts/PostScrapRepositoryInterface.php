@@ -154,4 +154,15 @@ interface PostScrapRepositoryInterface
      * @return array{count: int, latest_scrapped_at: Carbon|null} 요약
      */
     public function summaryByUser(int $userId): array;
+
+    /**
+     * 글들의 스크랩이 가리키는 게시판을 바꿉니다 (글 이동).
+     *
+     * @param  array<int, int>  $postIds  게시글 ID 목록
+     * @param  int  $boardId  대상 게시판 ID
+     * @return int 바뀐 행 수
+     *
+     * @since 1.3.3
+     */
+    public function moveToBoardByPostIds(array $postIds, int $boardId): int;
 }
