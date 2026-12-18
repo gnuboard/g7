@@ -222,6 +222,13 @@
         <div class="pay-kginicis-flex-start paykginicis:justify-between paykginicis:px-6 paykginicis:py-4">
           <h3 class="pay-kginicis-section-heading-md">$t:sirsoft-pay_kginicis.settings.section_general_options</h3>
         </div>
+        <div data-ref="field_use_inipay_pro" class="pay-kginicis-panel-header-row">
+          <div>
+            <label class="pay-kginicis-form-label">$t:sirsoft-pay_kginicis.settings.use_inipay_pro</label>
+            <p class="pay-kginicis-form-hint">$t:sirsoft-pay_kginicis.settings.use_inipay_pro_hint</p>
+          </div>
+          <toggle data-type="composite" name="use_inipay_pro" disabled="{{_computed.isPluginReadOnly}}"/>
+        </div>
         <div class="pay-kginicis-panel-header-row">
           <div>
             <label class="pay-kginicis-form-label">$t:sirsoft-pay_kginicis.settings.use_credit_point</label>

@@ -5,16 +5,16 @@
 ## 발행 훅
 
 <!-- @generated:hooks-published START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-발행 훅 6종 / 호출 지점 6곳.
+발행 훅 6종 / 호출 지점 8곳.
 
 | 훅 이름 | 유형 | 설명 | 발행 위치 |
 |---|---|---|---|
-| `sirsoft-pay_kginicis.payment.after_authorize` | action | KG 이니시스 서버 승인 완료 후 | `src/Controllers/PaymentCallbackController.php:296` |
-| `sirsoft-pay_kginicis.payment.after_cancel` | action | KG 이니시스 결제 취소 완료 후 | `src/Services/KgInicisApiService.php:875` |
-| `sirsoft-pay_kginicis.payment.after_cbt_refund` | action | KG 이니시스 일본 CBT 결제 취소 완료 후 | `src/Services/KgInicisApiService.php:630` |
-| `sirsoft-pay_kginicis.payment.before_authorize` | action | KG 이니시스 서버 승인 API 호출 전 | `src/Controllers/PaymentCallbackController.php:292` |
-| `sirsoft-pay_kginicis.payment.before_cancel` | action | KG 이니시스 결제 취소 API 호출 전 (본인인증 등 확장 지점) | `src/Services/KgInicisApiService.php:853` |
-| `sirsoft-pay_kginicis.payment.before_cbt_refund` | action | KG 이니시스 일본 CBT 결제 취소 API 호출 전 | `src/Services/KgInicisApiService.php:602` |
+| `sirsoft-pay_kginicis.payment.after_authorize` | action | KG 이니시스 서버 승인 완료 후 | `src/Controllers/MobileCallbackController.php:315` 외 1곳 |
+| `sirsoft-pay_kginicis.payment.after_cancel` | action | KG 이니시스 결제 취소 완료 후 | `src/Services/KgInicisApiService.php:1037` |
+| `sirsoft-pay_kginicis.payment.after_cbt_refund` | action | KG 이니시스 일본 CBT 결제 취소 완료 후 | `src/Services/KgInicisApiService.php:665` |
+| `sirsoft-pay_kginicis.payment.before_authorize` | action | KG 이니시스 서버 승인 API 호출 전 | `src/Controllers/MobileCallbackController.php:308` 외 1곳 |
+| `sirsoft-pay_kginicis.payment.before_cancel` | action | KG 이니시스 결제 취소 API 호출 전 (본인인증 등 확장 지점) | `src/Services/KgInicisApiService.php:1015` |
+| `sirsoft-pay_kginicis.payment.before_cbt_refund` | action | KG 이니시스 일본 CBT 결제 취소 API 호출 전 | `src/Services/KgInicisApiService.php:637` |
 <!-- @generated:hooks-published END -->
 
 <!-- @intent START -->
@@ -23,6 +23,11 @@
 "이게 CBT 인지 일반인지"를 페이로드로 분기해야 합니다. `before_cancel`은 발행 위치 설명에
 "본인인증 등 확장 지점"이라고 명시돼 있습니다 — 고액 취소에 관리자 재인증을 강제하고 싶은
 확장은 이 훅에서 예외를 던져 PG 호출 자체를 막을 수 있습니다.
+
+`before_authorize`/`after_authorize` 는 PC 표준결제와 INIpay PRO 에서 발행합니다. 「INIpay PRO 결제창 사용」을 켜고 해시키가 있는 상점은 PC 카드 결제도 PRO 로
+승인하므로, PRO 의 두 번째 인자에도 PC 키(`authToken`·`resultCode`·`tid`·`payMethod` 등)를 같은 값 체계로 싣고(`resultCode` 성공은
+`0000`, `payMethod` 는 `Card`·`VBank`·`DirectBank`·`HPP`) `P_*` 키를 함께 줍니다. PRO 에 대응 값이 없는 `authUrl`·`netCancelUrl` 은
+없고, 일부 부가 필드는 응답에 있을 때만 실립니다. PRO 가상계좌의 `VACT_BankCode`·`vactBankName` 은 `P_FN_CD1`·`P_FN_NM` 에서 옵니다. 기존 모바일 결제창 경로는 발행하지 않습니다.
 <!-- @intent END -->
 
 ## 구독 훅

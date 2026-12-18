@@ -43,6 +43,7 @@ axes:
 effects:
   - inicis_claim_approval_is_reverted_on_either_path_when_the_response_disagrees  # PC 망취소·모바일 취소·CBT 환불 후 거절 (API 경로 포함)
   - inicis_claim_pc_amount_comes_only_from_the_response                           # 응답 TotPrice 부재 시 콜백 값으로 채우지 않는다
+  - inicis_claim_pc_approval_without_a_result_code_is_net_cancelled              # 결과 코드가 없으면 승인 여부를 모른다
   - inicis_claim_cbt_cvs_is_judged_by_the_response                                # CVS 전용 응답 필드로 판정
   - inicis_claim_callback_lock_timeout_redirects_instead_of_500                   # 락 대기 초과는 정상 리다이렉트
   - inicis_repositories_are_constructor_injected                                  # Repository 생성자 주입

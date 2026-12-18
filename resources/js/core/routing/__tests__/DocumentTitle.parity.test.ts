@@ -1,7 +1,7 @@
 /**
  * 화면 제목 규칙 판정 사례 시험 (엔진 쪽)
  *
- * `tests/fixtures/seo/title-rule-cases.json` 을 서버 시험(`tests/Unit/Seo/SeoTitleRuleParityTest.php`)과 함께 읽는다 —
+ * `tests/Fixtures/seo/title-rule-cases.json` 을 서버 시험(`tests/Unit/Seo/SeoTitleRuleParityTest.php`)과 함께 읽는다 —
  * 사람 브라우저 탭 제목과 검색엔진 `<title>` 이 같은 규칙으로 같은 답을 내는지 잠근다.
  *
  * @scenario-manifest tests/scenarios/browser-tab-title-rule.yaml
@@ -20,7 +20,7 @@ type TitleRuleCase = { name: string } & Record<string, any>;
 const named = (cases: TitleRuleCase[]): Array<[string, TitleRuleCase]> => cases.map((c) => [c.name, c]);
 
 const fixture: { rule: TitleRuleCase[]; substitute: TitleRuleCase[]; required_vars: TitleRuleCase[] } = JSON.parse(
-  readFileSync(resolve(__dirname, '../../../../../tests/fixtures/seo/title-rule-cases.json'), 'utf8'),
+  readFileSync(resolve(__dirname, '../../../../../tests/Fixtures/seo/title-rule-cases.json'), 'utf8'),
 );
 
 afterEach(() => {

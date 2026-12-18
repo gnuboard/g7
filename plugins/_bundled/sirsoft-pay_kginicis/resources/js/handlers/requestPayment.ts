@@ -2,6 +2,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { toApiClientPath } from '../apiPath';
+import { sitePath } from '../apiUrl';
 import {
     KOREAN_PAYMENT_FORM_ID_PREFIX,
     consumeStandardPaySdkReloadFlag,
@@ -12,6 +13,7 @@ import {
 import {
     markStandardPaymentCloseReportContext,
 } from '../paymentCloseMessageListener';
+import { beginProEasyPayPopupAttempt, type ProEasyPayPopupAttempt } from '../proEasyPayPopup';
 
 interface PgPaymentData {
     order_number: string;
@@ -116,13 +118,17 @@ interface ClientConfig {
         mobile_signature: string;
         mobile_callback: string;
         mobile_vbank_notify: string;
+        pro_callback?: string;
+        pro_close?: string;
     };
+    /** 금액위변조 해시키가 있어 INIpay PRO 결제창을 쓸 수 있는 상점이면 true */
+    pro_enabled?: boolean;
+    pro_sdk_url?: string;
     japan_enabled: boolean;
     japan_restrict_jpy_payment_methods?: boolean;
     japan_configured?: boolean;
     standard_configured?: boolean;
     mobile_configured?: boolean;
-    easy_pay_enabled_methods?: string[];
     use_escrow: boolean;
     japan_mid: string;
     cbt_extra_data?: CbtExtraData;
@@ -164,6 +170,8 @@ interface CbtCheckoutTokenResponse {
 declare global {
     interface Window {
         INIStdPay: any;
+        INIPayPro?: any;
+        $?: unknown;
     }
 }
 
@@ -208,7 +216,7 @@ function isMobileUserAgent(): boolean {
  * PG사가 SDK 호스트를 바꾸면 이 상수와 plugin.json 을 **함께** 갱신한다 —
  * 둘이 어긋나면 테스트가 실패한다.
  */
-export const KNOWN_SDK_HOSTS: readonly string[] = ['stgstdpay.inicis.com', 'stdpay.inicis.com'];
+export const KNOWN_SDK_HOSTS: readonly string[] = ['stgstdpay.inicis.com', 'stdpay.inicis.com', 'paypro.inicis.com'];
 
 /**
  * 번역 문자열을 얻습니다.
@@ -231,6 +239,22 @@ function t(key: string, fallback: string): string {
 }
 
 /**
+ * 구매자에게 숨긴 결제 오류를 진단용으로 남긴다.
+ *
+ * Axios 오류 객체에는 구매자 정보가 든 요청 본문이 있어 상태와 메시지만 남긴다.
+ *
+ * @param error 결제 흐름에서 잡힌 오류
+ */
+function logPaymentFailure(error: unknown): void {
+    const status = (error as { response?: { status?: unknown } } | null)?.response?.status;
+
+    console.error('[sirsoft-pay_kginicis] payment failed', {
+        status,
+        message: error instanceof Error ? error.message : String(error),
+    });
+}
+
+/**
  * 사용자에게 그대로 보여도 되는(이미 번역된) 결제 진입 오류입니다.
  *
  * 핸들러 안의 나머지 오류(설정 누락·통화 불일치 같은 내부 영어 문구, 네트워크 오류)는 콘솔에만 남기고 화면에는
@@ -242,7 +266,7 @@ export class InicisUserFacingError extends Error {}
  * 결제 진입 실패를 화면에 보일 문구로 바꿉니다.
  *
  * 이미 번역된 오류(`InicisUserFacingError`)는 그 문구, 서버가 준 응답 문구(`response.data.message`·`error`)는 그 문구,
- * 나머지는 번역된 일반 문구다.
+ * 나머지는 번역된 일반 문구다. 5xx 의 message 는 디버그 환경에서 예외 원문이라 보이지 않고, 숨긴 오류는 진단 로그로만 남긴다.
  *
  * @param error 잡은 오류
  * @returns 화면에 보일 문구
@@ -252,14 +276,17 @@ export function resolvePaymentErrorMessage(error: unknown): string {
         return error.message;
     }
 
-    const data = (error as { response?: { data?: { message?: unknown; error?: unknown } } })?.response?.data;
+    const response = (error as { response?: { status?: number; data?: { message?: unknown; error?: unknown } } })?.response;
+    const data = response?.data;
     const serverMessage = typeof data?.message === 'string' && data.message !== ''
         ? data.message
         : (typeof data?.error === 'string' && data.error !== '' ? data.error : null);
 
-    if (serverMessage !== null) {
+    if (serverMessage !== null && !(typeof response?.status === 'number' && response.status >= 500)) {
         return serverMessage;
     }
+
+    logPaymentFailure(error);
 
     return t('payment.error.request_failed', '결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.');
 }
@@ -344,12 +371,13 @@ export function assertTrustedPgFormAction(url: unknown): void {
  * 즉시 resolve 해서, 전역이 없는 상태로 다음 단계가 진행되고 결제창이 열리지 않았다.
  *
  * @param src SDK URL
+ * @param isLoaded SDK 전역을 확보했는지 판정하는 함수
  * @throws Error 미신뢰 호스트이거나 로드에 실패한 경우
  */
-async function loadScript(src: string): Promise<void> {
+async function loadScript(src: string, isLoaded: () => boolean = () => !!window.INIStdPay): Promise<void> {
     assertTrustedSdkUrl(src);
 
-    if (window.INIStdPay) {
+    if (isLoaded()) {
         return;
     }
 
@@ -359,7 +387,13 @@ async function loadScript(src: string): Promise<void> {
     const loader = (window as any)?.G7Core?.asset?.loadScript;
 
     if (typeof loader === 'function') {
-        await loader(src, {}, { label: 'kginicis SDK' });
+        try {
+            await loader(src, {}, { label: 'kginicis SDK' });
+        } catch (error: unknown) {
+            logPaymentFailure(error);
+
+            throw new InicisUserFacingError(t('payment.error.sdk_unavailable', '결제 모듈을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'));
+        }
 
         return;
     }
@@ -369,7 +403,7 @@ async function loadScript(src: string): Promise<void> {
         script.src = src;
         script.async = true;
         script.onload = () => resolve();
-        script.onerror = () => reject(new Error(`Failed to load script: ${src}`));
+        script.onerror = () => reject(new InicisUserFacingError(t('payment.error.sdk_unavailable', '결제 모듈을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.')));
         document.head.appendChild(script);
     });
 }
@@ -470,6 +504,36 @@ export const MOBILE_EASY_PAY_RESERVED_HINT: Record<string, string> = {
     kginicis_kakaopay:    'd_kakaopay=Y',
 };
 
+/** 결제수단 → INIpay PRO P_PAY_TYPE 매핑 (manual.inicis.com/pay/pro.html) */
+export const PRO_PAY_TYPE_MAP: Record<string, string> = {
+    card:  'CARD',
+    vbank: 'VBANK',
+    bank:  'BANK',
+    phone: 'HPP',
+};
+
+/**
+ * 간편결제 → P_RESERVED 간편결제 코드 매핑. 간편결제는 P_PAY_TYPE=CARD 로 연다.
+ *
+ * PRO 매뉴얼의 「간편결제 코드」 표(P_RESERVED.d_easypay)와 맞춘다.
+ * https://manual.inicis.com/pay/pro.html (코드표: assets/add-option.html#popup_90)
+ * 네이버페이는 N이다. 결제창 진입과 승인은 해당 MID의 계약으로 별도 확인한다.
+ */
+export const PRO_EASY_PAY_CODES: Record<string, string> = {
+    kginicis_samsung_pay: 'B',
+    kginicis_lpay:        'L',
+    kginicis_kakaopay:    'O',
+    kginicis_naverpay:    'N',
+};
+
+/** 소액 결제의 승인 호환성을 확인할 때까지 유지하는 PRO 전환 기준 */
+const PRO_MIN_AMOUNT = 1000;
+
+const PRO_GOODS_MAX_BYTES = 80;
+const PRO_BUYER_NAME_MAX_BYTES = 30;
+const PRO_SDK_WAIT_LIMIT_MS = 5000;
+const PRO_SDK_WAIT_INTERVAL_MS = 100;
+
 const DEFAULT_CBT_PAYMETHODS = ['CARD', 'CVS', 'PAYpay'];
 
 const CBT_PAYMETHODS_BY_PAYMENT_METHOD: Record<string, string[]> = {
@@ -479,12 +543,6 @@ const CBT_PAYMETHODS_BY_PAYMENT_METHOD: Record<string, string[]> = {
 };
 
 const CBT_ALLOWED_PAYMENT_METHODS = new Set(Object.keys(CBT_PAYMETHODS_BY_PAYMENT_METHOD));
-const DOMESTIC_EASY_PAY_METHODS = new Set([
-    'kginicis_samsung_pay',
-    'kginicis_naverpay',
-    'kginicis_lpay',
-    'kginicis_kakaopay',
-]);
 
 /**
  * KG 이니시스 한국 모바일 결제
@@ -606,6 +664,239 @@ async function requestMobileKoreanPayment(
 }
 
 /**
+ * 이 결제를 INIpay PRO 결제창으로 열 수 있는지 판정합니다.
+ *
+ * 소액 승인과 기존 포인트 선택·차감의 호환성을 확인할 때까지 해당 경로는 기존 결제창을 쓴다.
+ * 카드 포인트 설정은 PC 일반 신용카드의 결제창 선택에만 관여한다.
+ *
+ * @param config 클라이언트 설정
+ * @param pgPaymentData 서버 결제 데이터
+ * @param paymentMethod 결제수단 ID
+ * @param isMobile 모바일 기기 여부
+ * @returns PRO 결제창을 쓰면 true
+ */
+export function shouldUseProPayment(
+    config: ClientConfig,
+    pgPaymentData: PgPaymentData,
+    paymentMethod: string,
+    isMobile: boolean,
+): boolean {
+    const isSupportedMethod = paymentMethod in PRO_PAY_TYPE_MAP || paymentMethod in PRO_EASY_PAY_CODES;
+    const needsLegacyPcCardPoint = !isMobile && paymentMethod === 'card' && config.use_credit_point;
+
+    return config.pro_enabled === true
+        && isSupportedMethod
+        && Number(pgPaymentData.amount) >= PRO_MIN_AMOUNT
+        && !needsLegacyPcCardPoint;
+}
+
+/**
+ * UTF-8 길이 제한에 맞춰 문자열을 자릅니다. 글자 중간에서 끊지 않습니다.
+ *
+ * @param value 원본 문자열
+ * @param maxBytes 최대 바이트 수
+ * @returns 잘린 문자열
+ */
+function cutUtf8(value: string, maxBytes: number): string {
+    const encoder = new TextEncoder();
+    let bytes = 0;
+    let result = '';
+
+    for (const char of value) {
+        bytes += encoder.encode(char).length;
+
+        if (bytes > maxBytes) {
+            break;
+        }
+
+        result += char;
+    }
+
+    return result;
+}
+
+/**
+ * INIpay PRO `P_RESERVED` JSON 문자열을 만듭니다.
+ *
+ * SDK 가 이메일(6~64자)·전화번호(10~13자) 형식이 어긋나면 결제창을 열지 않으므로 맞는 값만 싣는다.
+ *
+ * 간편결제는 PC·모바일 모두 `d_easypay`로 선택한 수단을 바로 연다. PC 팝업의 닫힘·차단은
+ * proEasyPayPopup에서 기존 주문서 복구 경로에 연결하고, 모바일은 기존 페이지 이동을 유지한다.
+ *
+ * @param config 클라이언트 설정
+ * @param pgPaymentData 서버 결제 데이터
+ * @param paymentMethod 결제수단 ID
+ * @param isMobile 모바일 기기 여부
+ * @returns JSON 문자열
+ */
+export function buildProReserved(
+    config: ClientConfig,
+    pgPaymentData: PgPaymentData,
+    paymentMethod: string,
+    _isMobile: boolean,
+): string {
+    const reserved: Record<string, string> = {};
+    const email = (pgPaymentData.customer_email ?? '').trim();
+    const phone = (pgPaymentData.customer_phone ?? '').replace(/\D/g, '');
+    const easyPayCode = PRO_EASY_PAY_CODES[paymentMethod];
+
+    if (email.length >= 6 && email.length <= 64 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        reserved.email = email;
+    }
+
+    if (phone.length >= 10 && phone.length <= 13) {
+        reserved.phonenum = phone;
+    }
+
+    if (easyPayCode) {
+        reserved.d_easypay = easyPayCode;
+    } else if (config.use_escrow) {
+        reserved.useescrow = 'Y';
+    }
+
+    // 계좌 만료 시각 = 주문 입금 기한(쇼핑몰 자동취소 기한). 넘기지 않으면 KG 기본 기한으로 열린다.
+    const due = paymentMethod === 'vbank' ? splitVbankDueAt(pgPaymentData.vbank_due_at) : null;
+    if (due) {
+        reserved.vbank_dt = due.date;
+        reserved.vbank_tm = due.hhmm;
+    }
+
+    return JSON.stringify(reserved);
+}
+
+/**
+ * INIpay PRO SDK 를 준비합니다.
+ *
+ * SDK 는 전역 `$` 를 쓰고, 없으면 jQuery 를 비동기로 불러오므로 둘 다 확보될 때까지 기다린다.
+ * 닫힌 결제창의 모달은 SDK 가 지우므로 다시 열 때 초기화 표시만 푼다 — 스크립트를 다시 로드하면 SDK 의
+ * message 리스너가 겹쳐 결제 결과 폼이 두 번 제출된다.
+ *
+ * @param sdkUrl SDK URL
+ * @throws Error 제한 시간 안에 SDK 를 확보하지 못한 경우
+ */
+async function prepareProSdk(sdkUrl: unknown): Promise<void> {
+    const isReady = (): boolean => !!window.INIPayPro && typeof window.$ === 'function';
+
+    if (typeof sdkUrl !== 'string') {
+        throw new InicisUserFacingError(
+            t('payment.error.sdk_url_untrusted', '결제 모듈 주소가 올바르지 않아 결제를 진행할 수 없습니다.')
+        );
+    }
+
+    await loadScript(sdkUrl, () => !!window.INIPayPro);
+
+    for (let waited = 0; !isReady() && waited < PRO_SDK_WAIT_LIMIT_MS; waited += PRO_SDK_WAIT_INTERVAL_MS) {
+        await new Promise<void>((resolve) => setTimeout(resolve, PRO_SDK_WAIT_INTERVAL_MS));
+    }
+
+    if (!isReady()) {
+        throw new InicisUserFacingError(t('payment.error.sdk_unavailable', '결제 모듈을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'));
+    }
+
+    if (consumeStandardPaySdkReloadFlag()) {
+        window.INIPayPro.boolInitDone = false;
+    }
+}
+
+/**
+ * 모바일 결제창 닫기 때 돌아갈 주소를 정합니다.
+ *
+ * @param config 클라이언트 설정
+ * @param pgPaymentData 서버 결제 데이터
+ * @returns 절대 URL
+ */
+function resolveProMobileCloseUrl(config: ClientConfig, pgPaymentData: PgPaymentData): string {
+    const siteCloseUrl = requireSiteAbsoluteUrl(config.callback_urls.pro_close);
+
+    if (pgPaymentData.claim_cancel_return_url) {
+        return new URL(sitePath(pgPaymentData.claim_cancel_return_url), siteCloseUrl).toString();
+    }
+
+    return siteCloseUrl;
+}
+
+/**
+ * KG 이니시스 INIpay PRO 결제 (PC·모바일 공통)
+ *
+ * PC 일반 결제는 iframe 모달, 간편결제는 팝업, 모바일은 페이지를 이동한다. 어느 쪽이든 인증 결과는 P_NEXT_URL 로
+ * 돌아와 서버가 승인한다 (manual.inicis.com/pay/pro.html).
+ */
+async function requestProPayment(
+    G7Core: any,
+    config: ClientConfig,
+    pgPaymentData: PgPaymentData,
+    paymentMethod: string,
+    isMobile: boolean,
+    popupAttempt: ProEasyPayPopupAttempt | null,
+): Promise<void> {
+    const timestamp = String(Math.floor(Date.now()));
+
+    const sigJson: { data: MobileSignatureResponse } = await G7Core.api.post(
+        toApiClientPath(config.callback_urls.mobile_signature),
+        {
+            oid: pgPaymentData.order_number,
+            price: pgPaymentData.amount,
+            timestamp,
+            buyer_email: pgPaymentData.customer_email ?? '',
+            buyer_phone: pgPaymentData.customer_phone ?? '',
+        },
+    );
+
+    await prepareProSdk(config.pro_sdk_url);
+
+    if (popupAttempt && !popupAttempt.attach(window.INIPayPro)) return;
+
+    const payType = PRO_PAY_TYPE_MAP[paymentMethod] ?? 'CARD';
+    const fields: Record<string, string> = {
+        P_MID:         config.mid,
+        P_OID:         pgPaymentData.order_number,
+        P_PAY_TYPE:    payType,
+        P_DEVICE_TYPE: isMobile ? 'MOBILE' : 'WEB',
+        P_IDCCODE:     'Y',
+        P_AMT:         String(pgPaymentData.amount),
+        P_GOODS:       cutUtf8(pgPaymentData.order_name, PRO_GOODS_MAX_BYTES),
+        P_UNAME:       cutUtf8(pgPaymentData.customer_name ?? '', PRO_BUYER_NAME_MAX_BYTES),
+        P_NEXT_URL:    appendSelectedPaymentMethod(requireSiteAbsoluteUrl(config.callback_urls.pro_callback), paymentMethod),
+        P_CHARSET:     'UTF-8',
+        P_TIMESTAMP:   timestamp,
+        P_CHKFAKE:     sigJson.data.chkfake,
+        P_RESERVED:    buildProReserved(config, pgPaymentData, paymentMethod, isMobile),
+    };
+
+    if (payType === 'VBANK') {
+        fields.P_NOTI_URL = requireSiteAbsoluteUrl(config.callback_urls.mobile_vbank_notify);
+    }
+
+    if (payType === 'HPP') {
+        fields.P_HPP_METHOD = '2';
+    }
+
+    const taxAmounts = buildInicisTaxAmounts(pgPaymentData);
+    if (taxAmounts) {
+        fields.P_TAX = String(taxAmounts.tax);
+        fields.P_TAXFREE = String(taxAmounts.taxFree);
+    }
+
+    if (isMobile) {
+        fields.P_CLOSE_URL = resolveProMobileCloseUrl(config, pgPaymentData);
+        markMobilePaymentReturnPending();
+    } else if (config.callback_urls.close_report) {
+        markStandardPaymentCloseReportContext({
+            closeReportUrl: config.callback_urls.close_report,
+            oid: pgPaymentData.order_number,
+            price: Number(pgPaymentData.amount),
+            payment_method: paymentMethod,
+            ...(pgPaymentData.claim_cancel_return_url ? { claimCancelReturnUrl: pgPaymentData.claim_cancel_return_url } : {}),
+        });
+    }
+
+    // 앞선 시도가 남긴 폼이 있으면 SDK 가 「동일한 이름의 form」 오류로 멈춘다.
+    document.querySelectorAll('form[name="INIPayProForm"]').forEach((form) => form.remove());
+
+    window.INIPayPro.requestPayment(fields);
+}
+
+/**
  * KG 이니시스 한국 표준결제 (INIStdPay 팝업, PC 전용)
  */
 async function requestKoreanPayment(
@@ -642,7 +933,7 @@ async function requestKoreanPayment(
     }
 
     if (!window.INIStdPay) {
-        throw new Error('INIStdPay SDK not available');
+        throw new InicisUserFacingError(t('payment.error.sdk_unavailable', '결제 모듈을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'));
     }
 
     const callbackUrl = appendSelectedPaymentMethod(
@@ -856,6 +1147,7 @@ async function requestCbtPayment(
  *
  * 결제 흐름:
  *   - JPY (japan_enabled): CBT 페이지 전환 결제
+ *   - KRW + PRO 사용 가능: INIpay PRO (PC 일반 결제는 모달·간편결제는 팝업, 모바일은 페이지 이동)
  *   - KRW + 모바일 UA: 모바일 결제 (페이지 이동)
  *   - KRW + PC: INIStdPay 팝업 (표준결제)
  */
@@ -872,16 +1164,17 @@ export async function requestPaymentHandler(action: any, _context?: any): Promis
     const paymentMethod = typeof pgPaymentData.payment_method === 'string' ? pgPaymentData.payment_method : '';
 
     const G7Core = (window as any).G7Core;
+    let popupAttempt: ProEasyPayPopupAttempt | null = null;
 
     try {
         if (paymentMethod === '') {
-            throw new Error('KG Inicis payment method is missing from pg_payment_data.');
+            throw new InicisUserFacingError(t('payment.error.method_missing', '결제수단 정보를 확인할 수 없습니다. 주문을 다시 진행해 주세요.'));
         }
 
         const configJson = await G7Core.api.get('/modules/sirsoft-ecommerce/payments/client-config/kginicis');
 
         if (!configJson.data) {
-            throw new Error('Failed to fetch KG Inicis client config');
+            throw new InicisUserFacingError(t('payment.error.config_unavailable', '결제 설정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'));
         }
 
         const config: ClientConfig = configJson.data;
@@ -891,7 +1184,6 @@ export async function requestPaymentHandler(action: any, _context?: any): Promis
         const isJpy = currency === 'JPY';
         const isKrw = currency === 'KRW';
         const isJapanPaymentMethod = paymentMethod.startsWith('kginicis_japan_');
-        const isDomesticEasyPayMethod = DOMESTIC_EASY_PAY_METHODS.has(paymentMethod);
         const isJapanConfigured =
             config.japan_enabled &&
             !!config.japan_mid &&
@@ -899,39 +1191,48 @@ export async function requestPaymentHandler(action: any, _context?: any): Promis
         const shouldRestrictJpyPaymentMethods = config.japan_restrict_jpy_payment_methods === true;
 
         if (isJapanPaymentMethod && !isJpy) {
-            throw new Error('KG Inicis Japan payment methods require a JPY order.');
+            throw new InicisUserFacingError(t('payment.error.japan_method_requires_jpy', '일본 결제수단은 엔화 주문에서만 사용할 수 있습니다.'));
         }
 
-        if (isDomesticEasyPayMethod && Array.isArray(config.easy_pay_enabled_methods)
-            && !config.easy_pay_enabled_methods.includes(paymentMethod)
-        ) {
-            throw new Error('Selected KG Inicis easy pay method is disabled.');
-        }
+        // 간편결제 사용 여부는 주문서 표시(이커머스 주문설정)가 정한다 — 여기서 다시 판정하지 않는다(NHN KCP·나이스페이먼츠와 같음).
+        // 다른 값으로 한 번 더 막으면 두 값이 어긋날 때 주문서에 보이는 수단이 결제하기에서 막힌다.
 
         if (!isJpy && !isKrw) {
-            throw new Error('KG Inicis supports only KRW standard payments or JPY Japan CBT payments.');
+            throw new InicisUserFacingError(t('payment.error.unsupported_currency', '원화 또는 엔화 주문만 결제할 수 있습니다.'));
         }
 
         if (isJpy && !isJapanConfigured) {
-            throw new Error('KG Inicis Japan CBT payment is not configured.');
+            throw new InicisUserFacingError(t('payment.error.japan_not_configured', '일본 결제 설정이 완료되지 않았습니다. 관리자에게 문의해 주세요.'));
         }
 
         if (isJpy && shouldRestrictJpyPaymentMethods && !CBT_ALLOWED_PAYMENT_METHODS.has(paymentMethod)) {
-            throw new Error('JPY orders can only use KG Inicis Japan CBT payment methods.');
+            throw new InicisUserFacingError(t('payment.error.jpy_method_restricted', '엔화 주문은 일본 결제수단으로만 결제할 수 있습니다.'));
         }
 
         const isMobile = isMobileUserAgent();
+        const useProPayment = isKrw && shouldUseProPayment(config, pgPaymentData, paymentMethod, isMobile);
 
-        if (isKrw && config.standard_configured === false) {
-            throw new Error('KG Inicis live standard payment is not configured.');
+        if (isKrw && !useProPayment && config.standard_configured === false) {
+            throw new InicisUserFacingError(t('payment.error.standard_not_configured', '결제 설정이 완료되지 않았습니다. 관리자에게 문의해 주세요.'));
         }
 
-        if (isKrw && isMobile && config.mobile_configured === false) {
-            throw new Error('KG Inicis live mobile payment is not configured.');
+        if (isKrw && !useProPayment && isMobile && config.mobile_configured === false) {
+            throw new InicisUserFacingError(t('payment.error.mobile_not_configured', '모바일 결제 설정이 완료되지 않았습니다. 관리자에게 문의해 주세요.'));
         }
 
         if (isJpy) {
             await requestCbtPayment(G7Core, config, pgPaymentData, paymentMethod);
+        } else if (useProPayment) {
+            if (!isMobile && PRO_EASY_PAY_CODES[paymentMethod]) {
+                popupAttempt = beginProEasyPayPopupAttempt(pgPaymentData.order_number, () => {
+                    showPaymentError(G7Core, new InicisUserFacingError(t(
+                        'payment.error.popup_blocked',
+                        '결제 팝업을 열지 못했습니다. 브라우저에서 이 사이트의 팝업을 허용한 뒤 다시 결제해 주세요.',
+                    )), paymentMethod);
+                });
+                if (!popupAttempt) return;
+            }
+            await requestProPayment(G7Core, config, pgPaymentData, paymentMethod, isMobile, popupAttempt);
         } else if (isMobile) {
             await requestMobileKoreanPayment(G7Core, config, pgPaymentData, paymentMethod);
         } else {
@@ -939,18 +1240,23 @@ export async function requestPaymentHandler(action: any, _context?: any): Promis
         }
 
     } catch (error: unknown) {
-        // 내부 영어 문구는 콘솔에만 남기고 화면에는 번역된 문구를 보인다.
-        console.error('[sirsoft-pay_kginicis] requestPayment error', error);
-        const errorMessage = resolvePaymentErrorMessage(error);
+        popupAttempt?.dispose();
 
+        // 내부 영어 문구는 진단 로그에만 남기고 화면에는 번역된 문구를 보인다.
         // 클레임 추가결제(교환·반품·환불 신청서의 결제)는 신청서 화면에서 열린다 — 그 화면에는 주문서 전용 오류 모달이
         // 없어 모달을 열면 안내 없이 「결제 진행 중…」에 멈췄다. 문구를 담아 던지면 이커머스 신청서 핸들러가 dispatch
         // 결과로 받아 진행 표시를 내리고 문구를 보여 준다. 상태 코드 없는 오류라 템플릿의 상태 코드별 오류 처리는 타지 않는다.
         if (pgPaymentData.claim_cancel_return_url) {
-            throw new Error(errorMessage);
+            throw new Error(resolvePaymentErrorMessage(error));
         }
 
-        G7Core?.state?.setLocal?.({ paymentErrorMessage: errorMessage, isSubmittingOrder: false, paymentMethod });
-        G7Core?.modal?.open?.('kginicis_payment_error_modal');
+        showPaymentError(G7Core, error, paymentMethod);
     }
+}
+
+/** 동기 요청 실패와 SDK 지연 팝업 차단에 같은 구매자 안내를 사용한다. */
+function showPaymentError(G7Core: any, error: unknown, paymentMethod: string): void {
+    const errorMessage = resolvePaymentErrorMessage(error);
+    G7Core?.state?.setLocal?.({ paymentErrorMessage: errorMessage, isSubmittingOrder: false, paymentMethod });
+    G7Core?.modal?.open?.('kginicis_payment_error_modal');
 }

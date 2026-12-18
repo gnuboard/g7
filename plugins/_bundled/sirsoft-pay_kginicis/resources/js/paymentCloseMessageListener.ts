@@ -11,6 +11,9 @@ import { toApiClientPath } from './apiPath';
 const PLUGIN_IDENTIFIER = 'sirsoft-pay_kginicis';
 const CLOSE_MESSAGE_SOURCE = PLUGIN_IDENTIFIER;
 const CLOSE_MESSAGE_TYPE = 'payment-window-closed';
+/** INIpay PRO 결제창(iframe)이 닫기를 알리는 출처 — 운영·IDC·스테이징 호스트 */
+const PRO_WINDOW_ORIGIN = /^https:\/\/(?:fc|ks|stg)?paypro\.inicis\.com$/;
+const PRO_CLOSE_REASON = 'inicis-pro-close';
 const LISTENER_INSTALLED_KEY = '__sirsoftKginicisPaymentCloseListenerInstalled';
 const ACTIVE_STANDARD_PAYMENT_CLOSE_CONTEXT_KEY = '__sirsoftKginicisActiveStandardPaymentCloseContext';
 const RESET_RETRY_LIMIT = 20;
@@ -89,6 +92,25 @@ function isPaymentCloseMessage(data: unknown): data is PaymentCloseMessage {
 
     const message = data as PaymentCloseMessage;
     return message.source === CLOSE_MESSAGE_SOURCE && message.type === CLOSE_MESSAGE_TYPE;
+}
+
+/**
+ * INIpay PRO 결제창이 보낸 닫기 메시지인지 판별합니다.
+ *
+ * PC 결제창은 `P_CLOSE_URL` 을 주면 주문서 전체가 그 주소로 이동하므로 주지 않고, SDK 가 받는 이 메시지로
+ * 닫힘을 안다. SDK 는 출처를 확인하지 않으므로 여기서 이니시스 호스트만 받는다.
+ *
+ * @param event 메시지 이벤트
+ * @returns PRO 결제창 닫기 메시지면 true
+ */
+function isProWindowClosedMessage(event: MessageEvent): boolean {
+    return isProPaymentWindowOrigin(event.origin)
+        && (event.data as { childData?: unknown } | null)?.childData === 'viewOff';
+}
+
+/** @returns KG PRO가 결제창 메시지를 보내는 출처인지 여부 */
+export function isProPaymentWindowOrigin(origin: string): boolean {
+    return PRO_WINDOW_ORIGIN.test(origin);
 }
 
 /**
@@ -302,7 +324,8 @@ export async function reportStandardPaymentWindowClosed(
     } catch (error) {
         logger.warn('failed to report KG payment window close', { reason, error });
     } finally {
-        clearStandardPaymentCloseReportContext();
+        // 닫힘 보고를 기다리는 동안 다음 결제가 시작됐으면 그 컨텍스트는 보존한다.
+        if (getActiveStandardPaymentCloseContext() === context) clearStandardPaymentCloseReportContext();
     }
 }
 
@@ -378,20 +401,14 @@ export function installPaymentCloseMessageListener(): void {
     }
 
     window.addEventListener('message', (event: MessageEvent) => {
-        if (event.origin !== window.location.origin) {
+        const isProClose = isProWindowClosedMessage(event);
+
+        if (!isProClose && (event.origin !== window.location.origin || !isPaymentCloseMessage(event.data))) {
             return;
         }
 
-        if (!isPaymentCloseMessage(event.data)) {
-            return;
-        }
-
-        if (returnToClaimDetailIfClaimPayment()) {
-            return;
-        }
-
-        void reportStandardPaymentWindowClosed(event.data.reason);
-        resetCheckoutSubmittingState(event.data.reason);
+        const reason = isProClose ? PRO_CLOSE_REASON : event.data.reason;
+        handleStandardPaymentWindowClosed(reason);
     });
 
     window.addEventListener('pagehide', () => {
@@ -422,4 +439,14 @@ export function installPaymentCloseMessageListener(): void {
 
     w[LISTENER_INSTALLED_KEY] = true;
     resetAfterMobilePaymentReturn('mobile-payment-listener-installed');
+}
+
+/**
+ * SDK 팝업과 기존 닫힘 메시지가 함께 사용하는 복구 경로입니다.
+ * 클레임은 원래 상세로 돌아가고, 주문은 소유권을 증명하는 보고와 제출 상태 해제를 수행합니다.
+ */
+export function handleStandardPaymentWindowClosed(reason = 'payment-window-closed'): void {
+    if (returnToClaimDetailIfClaimPayment()) return;
+    void reportStandardPaymentWindowClosed(reason);
+    resetCheckoutSubmittingState(reason);
 }

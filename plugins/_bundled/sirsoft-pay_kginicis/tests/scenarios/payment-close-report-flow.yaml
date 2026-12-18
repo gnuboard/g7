@@ -10,9 +10,11 @@ description: |
   상태 계약이 아직 채워지지 않았으면 체크아웃으로 단정하지 않고 다시 본다.
 
 axes:
-  case: [close_message, iframe_only, foreign_origin, non_checkout, mobile_return, shop_base_custom, shop_base_root, shop_base_unknown, failure_return, guest_token_state, guest_token_storage_only, member, no_token]
+  case: [pro_close, claim_close, close_message, iframe_only, foreign_origin, non_checkout, mobile_return, shop_base_custom, shop_base_root, shop_base_unknown, failure_return, guest_token_state, guest_token_storage_only, member, no_token]
 
 effects:
+  - pro_window_close_message_resets_checkout   # PRO 는 닫기 주소 없이 결제창 메시지로 안다 — 이니시스 호스트만 받는다
+  - claim_close_returns_to_the_request_detail   # 클레임 추가결제 창 닫힘은 주문 닫힘 보고 없이 같은 출처의 신청서 상세로만 돌아간다
   - checkout_submit_state_reset_on_close
   - close_reported_to_server
   - no_report_without_close_message

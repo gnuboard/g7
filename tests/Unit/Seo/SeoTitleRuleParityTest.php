@@ -13,7 +13,7 @@ use Tests\TestCase;
 /**
  * 화면 제목 규칙 판정 사례 시험 (서버 쪽)
  *
- * `tests/fixtures/seo/title-rule-cases.json` 을 엔진 시험(`DocumentTitle.parity.test.ts`)과 함께 읽는다 —
+ * `tests/Fixtures/seo/title-rule-cases.json` 을 엔진 시험(`DocumentTitle.parity.test.ts`)과 함께 읽는다 —
  * 검색엔진 `<title>` 과 사람 브라우저 탭 제목이 같은 규칙으로 같은 답을 내는지 잠근다.
  */
 class SeoTitleRuleParityTest extends TestCase
@@ -25,7 +25,7 @@ class SeoTitleRuleParityTest extends TestCase
      */
     private static function cases(): array
     {
-        return json_decode((string) file_get_contents(dirname(__DIR__, 2).'/fixtures/seo/title-rule-cases.json'), true);
+        return json_decode((string) file_get_contents(dirname(__DIR__, 2).'/Fixtures/seo/title-rule-cases.json'), true);
     }
 
     /**

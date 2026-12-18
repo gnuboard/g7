@@ -40,32 +40,94 @@ class RegisterPgProviderListenerTest extends PluginTestCase
     }
 
     /**
-     * 테스트 모드 설정이 갖춰지면 준비 완료로 알리고, 간편결제는 켜 둔 네이버페이와 카카오페이만 싣는지 확인한다.
+     * INIpay PRO 는 운영자가 「INIpay PRO 결제창 사용」을 켜고 해시키가 있을 때만 쓴다.
      *
-     * @scenario mode=test
+     * 끄면 해시키가 있어도 기존 결제창(PC 표준결제창·모바일 결제창)으로 결제하고, 켜도 해시키가 없으면
+     * PRO 결제창을 열 수 없어 기존 결제창에 남는다.
      *
-     * @effects client_config_lists_only_enabled_easy_pay_methods
+     * @scenario mode=live
+     *
+     * @effects pro_follows_the_operator_switch_and_the_hash_key
      *
      * @return void 반환값 없음
      */
-    public function test_client_config_exposes_enabled_easy_pay_methods_only(): void
+    public function test_pro_follows_the_operator_switch_and_the_hash_key(): void
+    {
+        $live = [
+            'is_test_mode' => false,
+            'live_mid' => 'live-mid',
+            'live_sign_key' => 'live-sign-key',
+        ];
+
+        $this->mockSettings($live + ['use_inipay_pro' => true, 'live_mobile_hash_key' => '']);
+        $config = (new RegisterPgProviderListener)->getClientConfig([], 'kginicis');
+        $this->assertFalse($config['pro_enabled'], '해시키가 없으면 켜도 PRO 를 쓰지 않는다');
+        $this->assertTrue($config['standard_configured']);
+
+        $this->mockSettings($live + ['use_inipay_pro' => false, 'live_mobile_hash_key' => 'live-mobile-hash-key']);
+        $config = (new RegisterPgProviderListener)->getClientConfig([], 'kginicis');
+        $this->assertFalse($config['pro_enabled'], '끄면 해시키가 있어도 기존 결제창을 쓴다');
+        $this->assertTrue($config['mobile_configured'], '끈 상점도 모바일 기존 결제창은 그대로 쓸 수 있다');
+
+        $this->mockSettings($live + ['use_inipay_pro' => true, 'live_mobile_hash_key' => 'live-mobile-hash-key']);
+        $config = (new RegisterPgProviderListener)->getClientConfig([], 'kginicis');
+        $this->assertTrue($config['pro_enabled']);
+        $this->assertSame('https://paypro.inicis.com/std/payment/js/INIPayPro_v2.js', $config['pro_sdk_url']);
+    }
+
+    /**
+     * 테스트 모드도 같은 켜기 설정을 따른다 — 기본 테스트 해시키가 있어도 끄면 기존 결제창이다.
+     *
+     * @scenario mode=test
+     *
+     * @effects pro_follows_the_operator_switch_and_the_hash_key
+     *
+     * @return void 반환값 없음
+     */
+    public function test_test_mode_pro_follows_the_operator_switch(): void
+    {
+        $test = [
+            'is_test_mode' => true,
+            'test_mid' => 'INIpayTest',
+            'test_sign_key' => 'test-sign-key',
+            'test_mobile_hash_key' => 'test-mobile-hash-key',
+        ];
+
+        $this->mockSettings($test + ['use_inipay_pro' => false]);
+        $this->assertFalse((new RegisterPgProviderListener)->getClientConfig([], 'kginicis')['pro_enabled']);
+
+        $this->mockSettings($test + ['use_inipay_pro' => true]);
+        $this->assertTrue((new RegisterPgProviderListener)->getClientConfig([], 'kginicis')['pro_enabled']);
+    }
+
+    /**
+     * 간편결제 사용 여부는 주문서 표시(이커머스 주문설정)가 정하고, 결제 시점에 플러그인이 다시 막지 않는다.
+     *
+     * NHN KCP·나이스페이먼츠와 같은 기준이다. 플러그인이 다른 확장의 설정을 직접 읽어 다시 판정하면 두 값이
+     * 어긋날 때 주문서에 보이는 수단이 결제하기에서 막힌다. 그래서 클라이언트 설정에 활성 목록을 싣지 않는다.
+     * [case:backend-kginicis-easy-pay-settings-source]
+     *
+     * @scenario mode=test
+     *
+     * @effects easy_pay_follows_the_checkout_listing_without_a_second_gate
+     *
+     * @return void 반환값 없음
+     */
+    public function test_client_config_does_not_gate_easy_pay_a_second_time(): void
     {
         $this->mockSettings([
             'is_test_mode' => true,
             'test_mid' => 'INIpayTest',
             'test_sign_key' => 'test-sign-key',
             'test_mobile_hash_key' => 'test-mobile-hash-key',
-            'easy_pay_samsung_pay' => false,
-            'easy_pay_naverpay' => true,
-            'easy_pay_lpay' => false,
-            'easy_pay_kakaopay' => true,
+            'easy_pay_kakaopay' => false,
         ]);
 
         $config = (new RegisterPgProviderListener)->getClientConfig([], 'kginicis');
 
         $this->assertTrue($config['standard_configured']);
         $this->assertTrue($config['mobile_configured']);
-        $this->assertSame(['kginicis_naverpay', 'kginicis_kakaopay'], $config['easy_pay_enabled_methods']);
+        $this->assertArrayNotHasKey('easy_pay_enabled_methods', $config);
     }
 
     /**
@@ -106,7 +168,10 @@ class RegisterPgProviderListenerTest extends PluginTestCase
     private function mockSettings(array $settings): void
     {
         $settingsService = $this->createMock(PluginSettingsService::class);
-        $settingsService->method('get')->willReturn($settings);
+        $settingsService->method('get')
+            ->willReturnCallback(fn (string $identifier, ?string $key = null, mixed $default = null): mixed => $key === null
+                ? $settings
+                : ($settings[$key] ?? $default));
 
         $this->app->instance(PluginSettingsService::class, $settingsService);
     }

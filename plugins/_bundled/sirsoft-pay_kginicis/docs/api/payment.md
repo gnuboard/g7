@@ -1388,6 +1388,164 @@ OK
 예시 시나리오: 구매자가 모바일에서 가상계좌를 선택 → 계좌 발급 후 주문은 입금대기 → 구매자가 계좌 이체 → KG 이니시스가 이 주소로 입금통보 → 검증 통과 시 결제완료 전환 후 `OK` 반환.
 
 
+### GET /plugins/sirsoft-pay_kginicis/payment/pro/callback
+<!-- @generated:start:web.plugins.sirsoft-pay_kginicis.payment.pro.callback::get -->
+- **라우트명**: `web.plugins.sirsoft-pay_kginicis.payment.pro.callback`
+- **컨트롤러**: `Plugins\Sirsoft\PayKginicis\Controllers\MobileCallbackController@handle`
+- **인증/권한**: 공개 (인증 불필요)
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| P_STATUS | query | string | 예 | — | 인증 결과 코드 (`00` = 성공). 그 외 값은 실패로 승인을 호출하지 않는다. |
+| P_RMESG | query | string | 아니오 | — | 인증 결과 메시지. |
+| P_AUTH_TID | query | string | 아니오 | — | 인증 거래번호. 이 값이 있으면 INIpay PRO 승인 흐름으로 처리한다. |
+| P_OID | query | string | 아니오 | — | 주문번호 또는 클레임 결제번호. |
+| P_AMT | query | string | 아니오 | — | 결제 금액. 브라우저를 거친 값이라 승인 요청과 판정에 쓰지 않는다 — 승인 요청 금액은 주문에서 계산하고, 승인액은 승인 응답의 `P_AMT` 만 쓴다. |
+| P_IDCNAME | query | string | 아니오 | — | IDC 센터 코드(fc/ks/stg). 승인·망취소 호스트를 이 코드의 화이트리스트로만 만든다. |
+
+**요청 예시**
+
+```http
+GET /plugins/sirsoft-pay_kginicis/payment/pro/callback?P_STATUS=00&P_AUTH_TID=AUTHTID0001&P_OID=20260714-1200001234&P_AMT=10000&P_IDCNAME=fc HTTP/1.1
+Host: api.example.com
+Accept: application/json
+```
+
+**응답 필드** (`data` 내부)
+
+_이 엔드포인트는 JSON `data` 를 반환하지 않습니다. 브라우저 리다이렉트(302)로만 응답하며, 결과는 리다이렉트 URL 과 그 쿼리스트링으로 전달됩니다._
+
+| 리다이렉트 대상 | 조건 | 쿼리 파라미터 |
+| --- | --- | --- |
+| 성공 URL (`redirect_success_url`, 기본 `{shopBase}/orders/{orderId}/complete`) | 승인 또는 발급 결과가 주문에 반영됐을 때, 이미 반영한 인증의 재전송 | 없음 (주문번호는 경로에 치환) |
+| 실패 URL (`redirect_fail_url`, 기본 `{shopBase}/checkout`) | 인증 실패·검증 실패·승인 실패 | `error` (`invalid_params` \| `order_id_missing` \| `missing_fields` \| `req_url_invalid` \| `order_not_found` \| `order_not_payable` \| `invalid_payment_currency` \| `amount_mismatch` \| `approve_failed` 등), `message`, `orderId` |
+
+**응답 예시**
+
+```http
+HTTP/1.1 302 Found
+Location: https://example.com/shop/orders/20260714-1200001234/complete
+```
+
+실패 시:
+
+```http
+HTTP/1.1 302 Found
+Location: https://example.com/shop/checkout?error=amount_mismatch&orderId=20260714-1200001234
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 302 | Found (검증 실패) | 요청 파라미터가 검증 규칙을 위반한 경우 — 422 응답이나 직전 페이지(Referer) 이동 대신 사용자 화면 주소의 실패 URL(`redirect_fail_url`)에 `error=invalid_params` 를 붙여 리다이렉트한다 (`Accept: application/json` 요청도 같다) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+
+<!-- @generated:end -->
+
+
+
+**설명**
+
+INIpay PRO 결제창(PC·모바일 공통, KRW)의 인증 결과를 수신해 서버 승인까지 마무리하는 콜백입니다(GET·POST 동일 처리). 서버가 주문에서 계산한 금액으로 `P_IDCNAME` 호스트의 승인 API 를 호출하고, 승인 응답의 주문번호·금액을 대조한 뒤 주문을 결제완료 처리합니다. 후속 처리는 모바일 결제 콜백과 같습니다.
+
+주문번호 자리(`P_OID`)에 클레임 추가결제 결제번호(`CP` 채번)가 실려 오면 클레임 결제 건을 승인하고 신청서 상세로 리다이렉트합니다.
+
+주의사항: (1) 망취소는 승인 뒤에도 인증 거래번호로 동작합니다. 그래서 이미 반영한 인증(`P_AUTH_TID`)이 다시 오면 승인·망취소 없이 성공 페이지로 복귀하고, 결제할 수 없는 주문은 승인 전에 `error=order_not_payable` 로 끝냅니다. (2) 승인 요청이 실패했거나 승인 뒤 로컬 처리가 실패하면 망취소를 먼저 시도하고, 망취소가 거절되면 승인 거래번호로 취소 API 를 호출합니다. 승인 거래번호 기준 망취소 가능 시간은 1분입니다. (3) PG 가 승인을 거절한 경우에는 되돌릴 거래가 없으므로 망취소를 보내지 않습니다. (4) 승인 결과가 가상계좌면 결제완료 처리를 하지 않고 계좌 정보만 저장해 입금대기로 두며, 입금통보는 모바일 가상계좌 입금통보 주소로 받습니다.
+
+승인 중 주문이 취소되면 `order_not_payable`로 돌아갑니다. 주문에 기록되지 않은 거래는 망취소를 시도하며, 이미 기록된 동일 거래에 망취소를 중복 요청하지 않습니다.
+
+리다이렉트 주소는 요청 Host 가 아니라 사용자 화면 주소 기준 절대 URL 로 만듭니다.
+
+예시 시나리오: 구매자가 PC 결제창에서 카드 인증을 마침 → KG 이니시스가 이 콜백으로 인증 거래번호를 전송 → 서버가 승인 요청 → 성공 시 주문 결제완료 후 완료 페이지로 리다이렉트.
+
+
+### POST /plugins/sirsoft-pay_kginicis/payment/pro/callback
+<!-- @generated:start:web.plugins.sirsoft-pay_kginicis.payment.pro.callback::post -->
+- **라우트명**: `web.plugins.sirsoft-pay_kginicis.payment.pro.callback`
+- **컨트롤러**: `Plugins\Sirsoft\PayKginicis\Controllers\MobileCallbackController@handle`
+- **인증/권한**: 공개 (인증 불필요)
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| P_STATUS | body | string | 예 | — | 인증 결과 코드 (`00` = 성공). 그 외 값은 실패로 승인을 호출하지 않는다. |
+| P_RMESG | body | string | 아니오 | — | 인증 결과 메시지. |
+| P_AUTH_TID | body | string | 아니오 | — | 인증 거래번호. 이 값이 있으면 INIpay PRO 승인 흐름으로 처리한다. |
+| P_OID | body | string | 아니오 | — | 주문번호 또는 클레임 결제번호. |
+| P_AMT | body | string | 아니오 | — | 결제 금액. 브라우저를 거친 값이라 승인 요청과 판정에 쓰지 않는다 — 승인 요청 금액은 주문에서 계산하고, 승인액은 승인 응답의 `P_AMT` 만 쓴다. |
+| P_IDCNAME | body | string | 아니오 | — | IDC 센터 코드(fc/ks/stg). 승인·망취소 호스트를 이 코드의 화이트리스트로만 만든다. |
+
+**요청 예시**
+
+```http
+POST /plugins/sirsoft-pay_kginicis/payment/pro/callback HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Content-Type: application/json
+
+{
+    "P_STATUS": "00",
+    "P_RMESG": "예시값",
+    "P_AUTH_TID": "AUTHTID0001",
+    "P_OID": "20260714-1200001234",
+    "P_AMT": "10000",
+    "P_IDCNAME": "fc"
+}
+```
+
+**응답 필드** (`data` 내부)
+
+_이 엔드포인트는 JSON `data` 를 반환하지 않습니다. 브라우저 리다이렉트(302)로만 응답하며, 결과는 리다이렉트 URL 과 그 쿼리스트링으로 전달됩니다._
+
+| 리다이렉트 대상 | 조건 | 쿼리 파라미터 |
+| --- | --- | --- |
+| 성공 URL (`redirect_success_url`, 기본 `{shopBase}/orders/{orderId}/complete`) | 승인 또는 발급 결과가 주문에 반영됐을 때, 이미 반영한 인증의 재전송 | 없음 (주문번호는 경로에 치환) |
+| 실패 URL (`redirect_fail_url`, 기본 `{shopBase}/checkout`) | 인증 실패·검증 실패·승인 실패 | `error` (`invalid_params` \| `order_id_missing` \| `missing_fields` \| `req_url_invalid` \| `order_not_found` \| `order_not_payable` \| `invalid_payment_currency` \| `amount_mismatch` \| `approve_failed` 등), `message`, `orderId` |
+
+**응답 예시**
+
+```http
+HTTP/1.1 302 Found
+Location: https://example.com/shop/orders/20260714-1200001234/complete
+```
+
+실패 시:
+
+```http
+HTTP/1.1 302 Found
+Location: https://example.com/shop/checkout?error=amount_mismatch&orderId=20260714-1200001234
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 302 | Found (검증 실패) | 요청 파라미터가 검증 규칙을 위반한 경우 — 422 응답이나 직전 페이지(Referer) 이동 대신 사용자 화면 주소의 실패 URL(`redirect_fail_url`)에 `error=invalid_params` 를 붙여 리다이렉트한다 (`Accept: application/json` 요청도 같다) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+
+<!-- @generated:end -->
+
+
+
+**설명**
+
+INIpay PRO 결제창(PC·모바일 공통, KRW)의 인증 결과를 수신해 서버 승인까지 마무리하는 콜백입니다(GET·POST 동일 처리). 서버가 주문에서 계산한 금액으로 `P_IDCNAME` 호스트의 승인 API 를 호출하고, 승인 응답의 주문번호·금액을 대조한 뒤 주문을 결제완료 처리합니다. 후속 처리는 모바일 결제 콜백과 같습니다.
+
+주문번호 자리(`P_OID`)에 클레임 추가결제 결제번호(`CP` 채번)가 실려 오면 클레임 결제 건을 승인하고 신청서 상세로 리다이렉트합니다.
+
+주의사항: (1) 망취소는 승인 뒤에도 인증 거래번호로 동작합니다. 그래서 이미 반영한 인증(`P_AUTH_TID`)이 다시 오면 승인·망취소 없이 성공 페이지로 복귀하고, 결제할 수 없는 주문은 승인 전에 `error=order_not_payable` 로 끝냅니다. (2) 승인 요청이 실패했거나 승인 뒤 로컬 처리가 실패하면 망취소를 먼저 시도하고, 망취소가 거절되면 승인 거래번호로 취소 API 를 호출합니다. 승인 거래번호 기준 망취소 가능 시간은 1분입니다. (3) PG 가 승인을 거절한 경우에는 되돌릴 거래가 없으므로 망취소를 보내지 않습니다. (4) 승인 결과가 가상계좌면 결제완료 처리를 하지 않고 계좌 정보만 저장해 입금대기로 두며, 입금통보는 모바일 가상계좌 입금통보 주소로 받습니다.
+
+승인 중 주문이 취소되면 `order_not_payable`로 돌아갑니다. 주문에 기록되지 않은 거래는 망취소를 시도하며, 이미 기록된 동일 거래에 망취소를 중복 요청하지 않습니다.
+
+리다이렉트 주소는 요청 Host 가 아니라 사용자 화면 주소 기준 절대 URL 로 만듭니다.
+
+예시 시나리오: 구매자가 PC 결제창에서 카드 인증을 마침 → KG 이니시스가 이 콜백으로 인증 거래번호를 전송 → 서버가 승인 요청 → 성공 시 주문 결제완료 후 완료 페이지로 리다이렉트.
+
+
 ### POST /plugins/sirsoft-pay_kginicis/payment/vbank-notify
 <!-- @generated:start:web.plugins.sirsoft-pay_kginicis.payment.vbank-notify -->
 - **라우트명**: `web.plugins.sirsoft-pay_kginicis.payment.vbank-notify`

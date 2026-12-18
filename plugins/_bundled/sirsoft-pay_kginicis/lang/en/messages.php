@@ -13,6 +13,7 @@ return [
         'escrow_in_progress' => 'Another escrow request for this order is being processed. Please try again in a moment.',
         'escrow_delivery_already_registered' => 'Escrow delivery has already been registered. Refresh the page and submit it as a change.',
         'escrow_deny_already_confirmed' => 'The purchase refusal has already been confirmed.',
+        'callback_locked' => 'Your payment is still being processed. Please check the result in your order history shortly.',
     ],
     'cash_receipt' => [
         'provider_name' => 'KG Inicis',

@@ -10,6 +10,7 @@ return [
         'escrow_in_progress' => 'この注文のエスクロー要求は別の場所で処理中です。しばらく後にもう一度お試しください。',
         'escrow_delivery_already_registered' => 'エスクロー配送登録はすでに完了しています。画面を再読み込みしてから変更として登録してください。',
         'escrow_deny_already_confirmed' => '購入拒否確認はすでに完了しています。',
+        'callback_locked' => '決済処理が進行中です。しばらく後に注文内容で決済結果をご確認ください。',
     ],
     'refund' => [
         'missing_tid' => 'トランザクション ID（TID）がないため、返金を進めることができません。',
