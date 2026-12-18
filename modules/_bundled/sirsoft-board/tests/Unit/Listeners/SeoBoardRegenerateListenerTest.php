@@ -70,6 +70,7 @@ class SeoBoardRegenerateListenerTest extends ModuleTestCase
      */
     public function test_post_change_regenerates_detail_url(): void
     {
+        config(['queue.default' => 'database']);
         $this->regenerator->shouldReceive('renderAndCache')->once()->with('/board/free/42')->andReturn(true);
         Log::shouldReceive('debug')->atLeast()->once();
 
@@ -89,6 +90,7 @@ class SeoBoardRegenerateListenerTest extends ModuleTestCase
      */
     public function test_regeneration_failure_is_logged(): void
     {
+        config(['queue.default' => 'database']);
         $this->regenerator->shouldReceive('renderAndCache')->andThrow(new \RuntimeException('Render failed'));
         Log::shouldReceive('warning')->once()->with('[SEO] Board post detail cache regeneration failed', Mockery::type('array'));
 
@@ -113,6 +115,27 @@ class SeoBoardRegenerateListenerTest extends ModuleTestCase
         $listener = new SeoBoardRegenerateListener;
         $listener->onPostChange(null, 'free');
         $listener->onPostChange((object) ['id' => 1], null);
+
+        $this->addToAssertionCount(1);
+    }
+
+    /**
+     * 큐가 sync 면 글을 저장한 요청 안에서 돌므로 미리 그리지 않는다 — 다음 봇 방문이 그린다.
+     *
+     * 글마다 언어 수만큼 화면을 그려 일괄 블라인드 2건이 65초 걸리던 회귀를 막는다.
+     *
+     * @scenario listener=seo_board, queue=sync
+     *
+     * @effects inline_prewarm_skipped_on_sync_queue
+     *
+     * @return void 반환값 없음
+     */
+    public function test_post_change_skips_prewarm_when_queue_is_sync(): void
+    {
+        config(['queue.default' => 'sync']);
+        $this->regenerator->shouldNotReceive('renderAndCache');
+
+        (new SeoBoardRegenerateListener)->onPostChange((object) ['id' => 42], 'free');
 
         $this->addToAssertionCount(1);
     }

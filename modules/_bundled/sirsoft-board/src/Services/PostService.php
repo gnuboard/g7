@@ -36,6 +36,7 @@ use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Repositories\Contracts\AttachmentRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\CommentRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostLinkRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\PostRelocationRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostScrapRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionRepositoryInterface;
@@ -160,7 +161,7 @@ class PostService
      *
      * 각 하위 데이터는 자기 리포지토리가 지우고 순서만 여기서 정한다(글 리포지토리가 다른 모델에 쓰지 않는다, 계층 규정).
      * 첨부 파일 본문과 본문 미디어 행은 호출자가 먼저 AttachmentService::purgeByPostIds·purgeContentMediaByPostIds 로
-     * 정리한다 — 여기서는 남은 첨부 행만 지운다. 반응(글·댓글) → 스크랩 → 링크 → 첨부 행 → 항목 값 → 댓글 → 글 순서, 한 트랜잭션.
+     * 정리한다 — 여기서는 남은 첨부 행만 지운다. 반응(글·댓글) → 스크랩 → 링크 → 첨부 행 → 이동·복사 기록 → 항목 값 → 댓글 → 글 순서, 한 트랜잭션.
      *
      * @param  int  $boardId  게시판 ID (다른 게시판의 같은 ID 는 지우지 않는다)
      * @param  array<int, int>  $postIds  원글과 자손 답글 ID 목록 (PostRepository::collectWithRepliesIds 결과)
@@ -180,6 +181,7 @@ class PostService
             $this->postScrapRepository->deleteByPostIds($postIds);
             $this->postLinkRepository->deleteByPostIds($postIds);
             $this->attachmentRepository->forceDeleteRowsByPostIds($boardId, $postIds);
+            app(PostRelocationRepositoryInterface::class)->deleteByPostIds($postIds);
             // 글과 댓글에 딸린 항목 값(글 추가 항목, 비회원 작성자 항목) — 값 테이블은 소유자 ID 로만 찾을 수 있어 행을 지우기 전에 파기한다
             app(PostFields::class)->purgeMany($postIds);
             app(GuestAuthorFields::class)->purgeMany(GuestAuthorFields::OWNER_COMMENT, $commentIds);
@@ -437,6 +439,10 @@ class PostService
             if (! empty($data['parent_id'])) {
                 $parentPost = $this->postRepository->find($slug, (int) $data['parent_id']);
                 $data['depth'] = $parentPost ? ($parentPost->depth + 1) : 1;
+                // 원글이 옮겨지는 중이면 끝나기를 기다린다 — 옮겨졌으면 옛 게시판에 주인 없는 답변글을 남기지 않는다
+                if ($parentPost && $this->postRepository->lockedBoardId((int) $parentPost->id) !== (int) $board->id) {
+                    throw new ModelNotFoundException(__('sirsoft-board::messages.posts.error_404'));
+                }
             } else {
                 $data['depth'] = 0;
             }
@@ -2268,10 +2274,12 @@ class PostService
      *
      * 게시글 생성/삭제 시 홈페이지 통계 및 최근 게시글 캐시를 무효화합니다.
      *
+     * 글 이동·복사는 원·대상 게시판마다 한 번씩 부른다(PostRelocationService).
+     *
      * @param  string  $slug  게시판 슬러그
      * @return void 반환값 없음
      */
-    private function invalidatePostCaches(string $slug): void
+    public function invalidatePostCaches(string $slug): void
     {
         // 게시판별 게시글 수는 개별 키로 관리 (slug별 독립)
         $this->cache->forget("posts_count_{$slug}");

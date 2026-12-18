@@ -231,6 +231,10 @@
             ]
         },
         {
+            "comment": "관리 줄 (이동·복사) — 게시판 관리 권한자에게만",
+            "partial": "../../index/_manage_bar.json"
+        },
+        {
             "comment": "테이블형 게시글 목록",
             "type": "basic",
             "name": "Div",
@@ -243,7 +247,7 @@
                     },
                     "children": [
                         {
-                            "comment": "테이블 헤더 (데스크톱). 「목록 표시」를 켠 글 추가 항목이 있으면 제목과 작성자 사이에 항목마다 한 열을 넣고 칸 폭을 인라인으로 준다 — 항목이 없는 게시판은 아래 클래스의 폭 그대로다",
+                            "comment": "테이블 헤더 (데스크톱). 「목록 표시」를 켠 글 추가 항목이 있으면 제목과 작성자 사이에 항목마다 한 열을 넣고 칸 폭을 인라인으로 준다 — 항목이 없고 관리 권한도 없으면 아래 클래스의 폭 그대로다",
                             "type": "basic",
                             "name": "Div",
                             "responsive": {
@@ -256,10 +260,19 @@
                             "props": {
                                 "className": "hidden {{posts?.data?.board?.settings?.show_view_count !== false ? 'grid-cols-[60px_minmax(300px,1fr)_160px_100px_70px]' : 'grid-cols-[60px_minmax(300px,1fr)_160px_100px]'}} gap-4 px-4 py-3 bg-gray-100 dark:bg-gray-700 border-b-2 border-gray-200 dark:border-gray-600 font-medium text-sm text-gray-700 dark:text-gray-300",
                                 "style": {
-                                    "gridTemplateColumns": "{{(posts?.data?.board?.settings?.post_field_list ?? []).length > 0 ? '60px minmax(240px, 1fr) repeat(' + posts.data.board.settings.post_field_list.length + ', minmax(80px, 140px)) 160px 100px' + (posts?.data?.board?.settings?.show_view_count !== false ? ' 70px' : '') : undefined}}"
+                                    "gridTemplateColumns": "{{(posts?.data?.board?.settings?.post_field_list ?? []).length > 0 || posts?.data?.abilities?.can_manage === true ? (posts?.data?.abilities?.can_manage === true ? '24px ' : '') + '60px ' + ((posts?.data?.board?.settings?.post_field_list ?? []).length > 0 ? 'minmax(240px, 1fr) repeat(' + posts.data.board.settings.post_field_list.length + ', minmax(80px, 140px))' : 'minmax(300px, 1fr)') + ' 160px 100px' + (posts?.data?.board?.settings?.show_view_count !== false ? ' 70px' : '') : undefined}}"
                                 }
                             },
                             "children": [
+                                {
+                                    "comment": "선택 칸 열 — 관리 권한자에게만 있고, 전체 선택은 위 관리 줄이 맡는다",
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{posts?.data?.abilities?.can_manage === true}}",
+                                    "props": {
+                                        "aria-hidden": "true"
+                                    }
+                                },
                                 {
                                     "type": "basic",
                                     "name": "Span",
@@ -363,10 +376,52 @@
                                             "props": {
                                                 "className": "hidden {{posts?.data?.board?.settings?.show_view_count !== false ? 'grid-cols-[60px_minmax(300px,1fr)_160px_100px_70px]' : 'grid-cols-[60px_minmax(300px,1fr)_160px_100px]'}} gap-4 px-4 py-3 items-center",
                                                 "style": {
-                                                    "gridTemplateColumns": "{{(posts?.data?.board?.settings?.post_field_list ?? []).length > 0 ? '60px minmax(240px, 1fr) repeat(' + posts.data.board.settings.post_field_list.length + ', minmax(80px, 140px)) 160px 100px' + (posts?.data?.board?.settings?.show_view_count !== false ? ' 70px' : '') : undefined}}"
+                                                    "gridTemplateColumns": "{{(posts?.data?.board?.settings?.post_field_list ?? []).length > 0 || posts?.data?.abilities?.can_manage === true ? (posts?.data?.abilities?.can_manage === true ? '24px ' : '') + '60px ' + ((posts?.data?.board?.settings?.post_field_list ?? []).length > 0 ? 'minmax(240px, 1fr) repeat(' + posts.data.board.settings.post_field_list.length + ', minmax(80px, 140px))' : 'minmax(300px, 1fr)') + ' 160px 100px' + (posts?.data?.board?.settings?.show_view_count !== false ? ' 70px' : '') : undefined}}"
                                                 }
                                             },
                                             "children": [
+                                                {
+                                                    "comment": "선택 칸 — 답변글은 원글과 함께만 가므로 빈 칸을 둔다(열이 밀리지 않게)",
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "if": "{{posts?.data?.abilities?.can_manage === true}}",
+                                                    "props": {
+                                                        "className": "relative z-20 flex justify-center"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Label",
+                                                            "if": "{{posts?.data?.abilities?.can_manage === true && !post?.is_reply}}",
+                                                            "props": {
+                                                                "className": "flex items-center justify-center w-6 h-6 cursor-pointer"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Checkbox",
+                                                                    "actions": [
+                                                                        {
+                                                                            "comment": "이동·복사할 글로 고르거나 뺀다. 칸은 행 전체를 덮은 링크 위(z-20)에 있다",
+                                                                            "type": "change",
+                                                                            "handler": "setState",
+                                                                            "params": {
+                                                                                "target": "global",
+                                                                                "boardSelectedPostIds": "{{(_global.boardSelectedPostIds ?? []).includes(post.id) ? (_global.boardSelectedPostIds ?? []).filter(id => id !== post.id) : (_global.boardSelectedPostIds ?? []).concat([post.id])}}"
+                                                                            }
+                                                                        }
+                                                                    ],
+                                                                    "props": {
+                                                                        "data-testid": "board-select-post",
+                                                                        "checked": "{{(_global.boardSelectedPostIds ?? []).includes(post.id)}}",
+                                                                        "autoBinding": false,
+                                                                        "aria-label": "{{raw:$t('board.relocate.select_post', { title: post?.title ?? '' })}}"
+                                                                    }
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
                                                 {
                                                     "comment": "순번",
                                                     "type": "basic",
@@ -641,6 +696,38 @@
                                                         "className": "flex items-start gap-2"
                                                     },
                                                     "children": [
+                                                        {
+                                                            "comment": "선택 칸 (관리 권한자, 원글만)",
+                                                            "type": "basic",
+                                                            "name": "Label",
+                                                            "if": "{{posts?.data?.abilities?.can_manage === true && !post?.is_reply}}",
+                                                            "props": {
+                                                                "className": "relative z-20 flex items-center justify-center w-6 h-6 -mt-0.5 flex-shrink-0 cursor-pointer"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Checkbox",
+                                                                    "actions": [
+                                                                        {
+                                                                            "comment": "이동·복사할 글로 고르거나 뺀다. 칸은 행 전체를 덮은 링크 위(z-20)에 있다",
+                                                                            "type": "change",
+                                                                            "handler": "setState",
+                                                                            "params": {
+                                                                                "target": "global",
+                                                                                "boardSelectedPostIds": "{{(_global.boardSelectedPostIds ?? []).includes(post.id) ? (_global.boardSelectedPostIds ?? []).filter(id => id !== post.id) : (_global.boardSelectedPostIds ?? []).concat([post.id])}}"
+                                                                            }
+                                                                        }
+                                                                    ],
+                                                                    "props": {
+                                                                        "data-testid": "board-select-post",
+                                                                        "checked": "{{(_global.boardSelectedPostIds ?? []).includes(post.id)}}",
+                                                                        "autoBinding": false,
+                                                                        "aria-label": "{{raw:$t('board.relocate.select_post', { title: post?.title ?? '' })}}"
+                                                                    }
+                                                                }
+                                                            ]
+                                                        },
                                                         {
                                                             "comment": "공지 배지",
                                                             "type": "basic",

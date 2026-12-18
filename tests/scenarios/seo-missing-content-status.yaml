@@ -1,0 +1,29 @@
+feature: 검색봇에게 없는 문서는 404, 옮겨진 문서는 301
+
+description: |
+  데이터 API 가 404 여도 봇 화면은 대체값으로 그려 HTTP 200 을 주고 캐시에 저장했다 — 지워진 글이 검색 결과에 계속 남는다.
+  데이터 소스가 404 에 오류 화면(showErrorPage)을 선언했으면 사람에게는 「페이지를 찾을 수 없습니다」가 보이는 주소이므로,
+  봇에게도 404 로 답하고 저장하지 않는다. 응답이 새 주소(errors.redirect_to)를 주면 301 로 답한다.
+  선언이 없는 404, 403·401, 5xx 는 종전과 같다.
+
+axes:
+  case:
+    - declared_404
+    - undeclared_404
+    - moved
+    - offsite_location
+    - found
+    - bundled_screens
+    - bot_request
+    - regenerate
+
+effects:
+  - bot_missing_content_returns_404
+  - bot_moved_content_returns_301
+  - missing_content_not_cached
+
+test_files:
+  - tests/Feature/Seo/SeoMissingContentStatusTest.php
+
+validation:
+  audit_rule: test-scenario-coverage

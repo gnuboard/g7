@@ -42,9 +42,10 @@ interface ProductInquiryRepositoryInterface
      *
      * @param  string  $inquirableType  다형성 타입
      * @param  int  $inquirableId  다형성 ID
+     * @param  bool  $withTrashed  휴지통에 있는 문의 연결도 찾을지 여부
      * @return ProductInquiry|null
      */
-    public function findByInquirable(string $inquirableType, int $inquirableId): ?ProductInquiry;
+    public function findByInquirable(string $inquirableType, int $inquirableId, bool $withTrashed = false): ?ProductInquiry;
 
     /**
      * 사용자 ID로 문의 목록 조회 (마이페이지)

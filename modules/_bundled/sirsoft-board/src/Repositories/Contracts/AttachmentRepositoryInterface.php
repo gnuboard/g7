@@ -502,4 +502,38 @@ interface AttachmentRepositoryInterface
      * @return Collection<int, Attachment> 본문 미디어
      */
     public function findContentMediaWithTrashedByPostIds(array $postIds): Collection;
+
+    /**
+     * 글들의 첨부를 모든 칸으로 조회합니다 (글 이동·복사 — 본문 미디어와 항목 파일, 삭제된 행 포함).
+     *
+     * @param  array<int, int>  $postIds  게시글 ID 목록
+     * @return Collection<int, Attachment> 첨부 목록
+     *
+     * @since 1.3.3
+     */
+    public function getFullWithTrashedByPostIds(array $postIds): Collection;
+
+    /**
+     * 첨부 행의 게시판과 저장 경로를 바꿉니다 (글 이동 — 수정 시각은 그대로).
+     *
+     * @param  int  $id  첨부 ID
+     * @param  int  $boardId  대상 게시판 ID
+     * @param  string  $path  새 저장 경로
+     * @param  array<string, mixed>  $columns  함께 바꿀 칸
+     * @return int 바뀐 행 수
+     *
+     * @since 1.3.3
+     */
+    public function relocate(int $id, int $boardId, string $path, array $columns = []): int;
+
+    /**
+     * 첨부 행 하나를 복제합니다 (글 복사 — 새 해시를 받고 내려받은 횟수는 0 에서 시작).
+     *
+     * @param  Attachment  $source  원본 첨부
+     * @param  array<string, mixed>  $overrides  바꿀 속성 (게시판·글·파일 이름·경로·디스크)
+     * @return Attachment 복제한 첨부
+     *
+     * @since 1.3.3
+     */
+    public function duplicate(Attachment $source, array $overrides): Attachment;
 }

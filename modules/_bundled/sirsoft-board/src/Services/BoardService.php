@@ -42,7 +42,9 @@ use Modules\Sirsoft\Board\Repositories\Contracts\AttachmentRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\CommentRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostLinkRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\PostRelocationRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\ReactionRepositoryInterface;
 use Modules\Sirsoft\Board\Services\Concerns\ResolvesRowStorage;
 use Modules\Sirsoft\Board\Services\ContentMedia\BoardContentMediaService;
 use Modules\Sirsoft\Board\Support\BoardPermissionCacheKeys;
@@ -1154,10 +1156,16 @@ class BoardService
 
                 // 비회원 글에 딸린 작성자 항목 값도 글과 함께 파기한다
                 $guestFields->purgeMany(GuestAuthorFields::OWNER_POST, $postIds);
+
+                // 이 글들의 이동·복사 기록도 지운다. 이 게시판에서 다른 게시판으로 옮겨 간 글의 기록은 남는다(그 글은 살아 있다)
+                app(PostRelocationRepositoryInterface::class)->deleteByPostIds($postIds);
             });
 
             // 글 추가 항목의 정의 — 게시판 ID 로 이름이 붙은 집합이라 게시판과 함께 지운다 (값은 위에서 글과 함께 파기했다)
             app(PostFields::class)->deleteDefinitions($board);
+
+            // 글과 댓글에 달린 반응 — 남겨 두면 지워진 글을 가리키는 주인 없는 행이 된다 (스크랩·신고는 회원의 기록이라 보존한다)
+            app(ReactionRepositoryInterface::class)->deleteByBoardId($board->id);
 
             // 글 링크는 DB CASCADE 에 기대지 않고 글보다 먼저 링크 저장소로 지운다
             $this->postLinkRepository->deleteByBoardId($board->id);

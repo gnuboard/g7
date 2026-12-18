@@ -64,6 +64,9 @@ trait DefinesBoardOptionRules
             // 통합검색 포함 여부
             $prefix.'use_search' => [$presence, 'boolean'],
 
+            // 이동·복사 기록을 방문자에게도 표시할지 여부
+            $prefix.'show_relocation_history' => [$presence, 'boolean'],
+
             // 회원 글쓰기에서 양식 고르기 허용 여부
             $prefix.'allow_post_template_choice' => [$presence, 'boolean'],
         ];
@@ -91,6 +94,7 @@ trait DefinesBoardOptionRules
             $prefix.'ip_view_mask_octets' => __('sirsoft-board::validation.board_option_attributes.ip_view_mask_octets'),
             $prefix.'ip_view_targets' => __('sirsoft-board::validation.board_option_attributes.ip_view_targets'),
             $prefix.'use_search' => __('sirsoft-board::validation.board_option_attributes.use_search'),
+            $prefix.'show_relocation_history' => __('sirsoft-board::validation.board_option_attributes.show_relocation_history'),
             $prefix.'allow_post_template_choice' => __('sirsoft-board::validation.board_option_attributes.allow_post_template_choice'),
             $prefix.'copy_from_board_id' => __('sirsoft-board::validation.board_option_attributes.copy_from_board_id'),
         ];
@@ -105,6 +109,6 @@ trait DefinesBoardOptionRules
      */
     protected function boardOptionBooleanFields(): array
     {
-        return ['use_list_view', 'use_signature', 'use_ip_view', 'use_search', 'allow_post_template_choice'];
+        return ['use_list_view', 'use_signature', 'use_ip_view', 'use_search', 'show_relocation_history', 'allow_post_template_choice'];
     }
 }

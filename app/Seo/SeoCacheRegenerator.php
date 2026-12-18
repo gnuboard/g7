@@ -76,6 +76,13 @@ class SeoCacheRegenerator
                     continue;
                 }
 
+                // 없는 문서의 화면은 데우지 않는다 — 저장하면 봇이 없는 주소를 정상 화면(200)으로 받는다
+                if ($request->attributes->get('seo_missing_content') !== null) {
+                    Log::debug('[SEO] Missing content not cached', ['url' => $url, 'locale' => $locale]);
+
+                    continue;
+                }
+
                 $this->cacheManager->putWithLayout($url, $locale, $html, $layoutName);
                 $success = true;
 

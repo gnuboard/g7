@@ -12,6 +12,7 @@ use Modules\Sirsoft\Board\Http\Controllers\Admin\ContentMediaController as Admin
 use Modules\Sirsoft\Board\Http\Controllers\Admin\DashboardController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\IdentityPolicyController as AdminIdentityPolicyController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\PostController as AdminPostController;
+use Modules\Sirsoft\Board\Http\Controllers\Admin\PostRelocationController as AdminPostRelocationController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\PostScrapController as AdminPostScrapController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\PostTemplateController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\ReactionController as AdminReactionController;
@@ -24,6 +25,7 @@ use Modules\Sirsoft\Board\Http\Controllers\User\CommentController as UserComment
 use Modules\Sirsoft\Board\Http\Controllers\User\ContentMediaController as UserContentMediaController;
 use Modules\Sirsoft\Board\Http\Controllers\User\PostController as UserPostController;
 use Modules\Sirsoft\Board\Http\Controllers\User\PostLinkController as UserPostLinkController;
+use Modules\Sirsoft\Board\Http\Controllers\User\PostRelocationController as UserPostRelocationController;
 use Modules\Sirsoft\Board\Http\Controllers\User\PostScrapController as UserPostScrapController;
 use Modules\Sirsoft\Board\Http\Controllers\User\ReactionController as UserReactionController;
 use Modules\Sirsoft\Board\Http\Controllers\User\ReportController as UserReportController;
@@ -519,6 +521,20 @@ Route::prefix('admin/board/{slug}/posts')->middleware(['auth:sanctum', 'admin', 
         ->middleware('permission:admin,sirsoft-board.{slug}.admin.manage')
         ->name('bulk-restore');
 
+    // 다른 게시판으로 이동·복사 — 원 게시판 권한은 여기서, 대상 게시판 권한과 범위는 서비스가 게시판마다 본다.
+    // 'relocate-targets' 가 id 로 잡히지 않도록 /{id} 보다 먼저 선언한다.
+    Route::get('/relocate-targets', [AdminPostRelocationController::class, 'targets'])
+        ->middleware('permission:admin,sirsoft-board.{slug}.admin.manage')
+        ->name('relocate-targets');
+
+    Route::post('/relocate-preflight', [AdminPostRelocationController::class, 'preflight'])
+        ->middleware('permission:admin,sirsoft-board.{slug}.admin.manage')
+        ->name('relocate-preflight');
+
+    Route::post('/relocate', [AdminPostRelocationController::class, 'store'])
+        ->middleware('permission:admin,sirsoft-board.{slug}.admin.manage')
+        ->name('relocate');
+
     // 게시글 상세 조회
     Route::get('/{id}', [AdminPostController::class, 'show'])
         ->middleware('permission:admin,sirsoft-board.{slug}.admin.posts.read')
@@ -665,6 +681,21 @@ Route::prefix('boards/{slug}/posts')->middleware(['optional.sanctum', 'throttle:
     Route::get('/', [UserPostController::class, 'index'])
         ->middleware('permission:user,sirsoft-board.{slug}.posts.read')
         ->name('index');
+
+    // 다른 게시판으로 이동·복사 (게시판 관리 권한자) — /{id} 보다 먼저 선언한다.
+    // 관리 권한은 종류가 다른 두 권한(사용자 manager · 관리자 admin.manage) 중 하나면 되는데 permission 미들웨어는
+    // 한 종류만 볼 수 있다. 원·대상 게시판의 권한과 범위를 모두 서비스(PostRelocationService)가 판정한다.
+    Route::get('/relocate-targets', [UserPostRelocationController::class, 'targets'])
+        ->middleware('auth:sanctum')
+        ->name('relocate-targets');
+
+    Route::post('/relocate-preflight', [UserPostRelocationController::class, 'preflight'])
+        ->middleware('auth:sanctum')
+        ->name('relocate-preflight');
+
+    Route::post('/relocate', [UserPostRelocationController::class, 'store'])
+        ->middleware('auth:sanctum')
+        ->name('relocate');
 
     // 게시글 상세 조회
     Route::get('/{id}', [UserPostController::class, 'show'])

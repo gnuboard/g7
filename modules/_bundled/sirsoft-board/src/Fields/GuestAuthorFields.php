@@ -9,6 +9,7 @@ use App\Fields\FieldRegistry;
 use App\Fields\FieldRuleFactory;
 use App\Fields\FieldValueService;
 use App\Models\FieldDefinition;
+use App\Models\FieldValue;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
@@ -308,6 +309,58 @@ class GuestAuthorFields
         }
 
         return $this->valueRepository->deleteForOwners($ownerType, array_map('intval', $ownerIds));
+    }
+
+    /**
+     * 비회원 글 또는 댓글의 항목 값을 복사본에 복제합니다 (글 복사).
+     *
+     * 비회원 작성자 항목은 모든 게시판이 함께 쓰는 집합이라 게시판이 달라도 같은 항목에 이어진다. 사용을 꺼 둔 항목의 값도 함께
+     * 복제한다. 중복을 막는 항목은 원본이 값을 쥐고 있으므로 복사본의 중복 판정 칸을 비운다.
+     *
+     * @param  Model  $source  원본 글 또는 댓글
+     * @param  Model  $copy  복사본 글 또는 댓글
+     * @param  Board  $board  대상 게시판
+     * @param  string  $surface  표면 (SURFACE_POST | SURFACE_COMMENT)
+     * @return int 복제한 값 수
+     *
+     * @since 1.3.3
+     */
+    public function copyValues(Model $source, Model $copy, Board $board, string $surface): int
+    {
+        if ($source->getAttribute('user_id') !== null) {
+            return 0;
+        }
+
+        $definitions = $this->registry->forSet(self::SET)->reject(fn (FieldDefinition $definition) => $definition->storage === FieldDefinition::STORAGE_COLUMN);
+        if ($definitions->isEmpty()) {
+            return 0;
+        }
+
+        $copied = 0;
+        $ownerType = $this->valueService->ownerTypeOf($source);
+        $rows = $this->valueRepository->forOwners($ownerType, [(int) $source->getKey()], $definitions->map(fn (FieldDefinition $definition) => (int) $definition->id)->values()->all());
+        foreach ($rows as $row) {
+            $this->valueRepository->upsert((int) $row->field_definition_id, $ownerType, (int) $copy->getKey(), [
+                ...$row->only(FieldValue::VALUE_COLUMNS),
+                'unique_key' => null,
+            ]);
+            $copied++;
+        }
+
+        // 값을 자기 저장소에 두는 항목(다른 확장이 더한 항목)은 그 핸들러로 읽고 쓴다
+        $handled = $definitions->filter(fn (FieldDefinition $definition) => $definition->storage === FieldDefinition::STORAGE_HANDLER && $this->registry->isAvailable($definition))->values();
+        if ($handled->isNotEmpty()) {
+            $context = $this->context($board, $surface, $copy);
+            foreach ($this->valueService->read($source, self::SET, $handled) as $key => $value) {
+                $definition = $handled->first(fn (FieldDefinition $definition) => $definition->key === $key);
+                if ($definition !== null && $value !== null) {
+                    $this->valueService->handlerFor($definition)?->write($copy, $definition, $value, $context);
+                    $copied++;
+                }
+            }
+        }
+
+        return $copied;
     }
 
     /**

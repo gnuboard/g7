@@ -276,13 +276,14 @@ class BoardOptionBulkApplyTest extends BoardTestCase
     public function 일괄_적용이_새_필드를_모든_게시판에_덮어쓴다(): void
     {
         $response = $this->bulkApply(
-            ['use_list_view', 'use_signature', 'reply_order', 'comment_lock_modify_count', 'use_search'],
+            ['use_list_view', 'use_signature', 'reply_order', 'comment_lock_modify_count', 'use_search', 'show_relocation_history'],
             [
                 'use_list_view' => true,
                 'use_signature' => true,
                 'reply_order' => 'newest',
                 'comment_lock_modify_count' => 4,
                 'use_search' => false,
+                'show_relocation_history' => true,
             ]
         );
 
@@ -296,6 +297,7 @@ class BoardOptionBulkApplyTest extends BoardTestCase
             $this->assertSame('newest', $row->reply_order);
             $this->assertSame(4, (int) $row->comment_lock_modify_count);
             $this->assertSame(0, (int) $row->use_search);
+            $this->assertSame(1, (int) $row->show_relocation_history);
         }
     }
 

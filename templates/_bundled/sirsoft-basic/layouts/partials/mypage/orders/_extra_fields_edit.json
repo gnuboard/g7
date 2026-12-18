@@ -142,6 +142,7 @@
                             "name": "Button",
                             "actions": [
                                 {
+                                    "comment": "취소 — 입력 중인 값과 오류를 버리고 보기 상태로 돌아간다(서버에는 아무것도 보내지 않는다)",
                                     "type": "click",
                                     "handler": "setState",
                                     "params": {
@@ -165,6 +166,7 @@
                             "name": "Button",
                             "actions": [
                                 {
+                                    "comment": "저장 — 비회원은 주문번호로, 회원은 주문 ID 로 보낸다. 성공하면 주문을 다시 불러 저장된 값을 보이고, 실패하면 항목별 오류를 입력칸 아래에 그린다",
                                     "type": "click",
                                     "handler": "sequence",
                                     "actions": [

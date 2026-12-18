@@ -1132,6 +1132,8 @@
     "gdpr_cookie_banner_visible": "クッキーバナー表示",
     "identity_challenge_inicis": "本人認証モーダル (イニシス)",
     "modal_filled": "ウィンドウの内容を表示",
+    "relocate_move": "投稿の移動",
+    "relocate_copy": "投稿のコピー",
     "replies_expanded": "返信を展開",
     "validation_failed": "検証失敗",
     "screen_filled": "画面の状態を表示",

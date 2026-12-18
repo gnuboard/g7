@@ -92,6 +92,7 @@
                 "comment"
             ],
             "use_search": true,
+            "show_relocation_history": false,
             "allow_post_template_choice": false,
             "blocked_keywords": [
                 "시발",

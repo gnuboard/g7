@@ -1,0 +1,92 @@
+{
+    "comment": "이동·복사에서 건너뛴 글 — 서버가 글마다 제목과 번역된 사유를 실어 보낸다. 토스트의 「건너뜀 N개」만으로는 무엇이 빠졌는지 알 수 없어 한 줄씩 편다",
+    "meta": {
+        "is_partial": true,
+        "description": "게시물 이동·복사 결과 — 건너뛴 글과 사유",
+        "editor_label": "$t:board.relocate.result_title"
+    },
+    "id": "board_relocate_result_modal",
+    "type": "composite",
+    "name": "Modal",
+    "props": {
+        "id": "board_relocate_result_modal",
+        "width": "420px",
+        "title": "$t:board.relocate.result_title",
+        "footer": [
+            {
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "type": "click",
+                        "handler": "closeModal"
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer"
+                },
+                "text": "$t:common.close"
+            }
+        ]
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "data-testid": "board-relocate-result",
+                "className": "flex flex-col gap-3"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "text-sm text-gray-700 dark:text-gray-300"
+                    },
+                    "text": "$t:board.relocate.skipped|count={{(_global.relocateSkipped ?? []).length}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "Ul",
+                    "props": {
+                        "className": "max-h-80 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Li",
+                            "iteration": {
+                                "source": "{{_global.relocateSkipped ?? []}}",
+                                "item_var": "skip"
+                            },
+                            "props": {
+                                "data-testid": "board-relocate-result-row",
+                                "className": "flex flex-col gap-1 px-3 py-2"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "text-sm text-gray-900 dark:text-white wrap-anywhere"
+                                    },
+                                    "text": "{{raw:skip.title}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "text-xs text-muted"
+                                    },
+                                    "text": "{{skip.reason_label}}"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -41,6 +41,9 @@ class BoardCommentsCountSyncListener implements HookListenerInterface
             // 게시글 삭제·복원 — 딸린 댓글이 함께 사라지고 돌아온다
             'sirsoft-board.post.after_delete' => ['method' => 'syncCommentsCountForPost', 'priority' => 10, 'sync' => true],
             'sirsoft-board.post.after_restore' => ['method' => 'syncCommentsCountForPost', 'priority' => 10, 'sync' => true],
+            // 글 이동은 두 게시판, 복사는 대상 게시판의 수가 바뀐다
+            'sirsoft-board.post.after_move' => ['method' => 'syncOnMove', 'priority' => 10, 'sync' => true],
+            'sirsoft-board.post.after_copy' => ['method' => 'syncOnCopy', 'priority' => 10, 'sync' => true],
         ];
     }
 
@@ -72,5 +75,35 @@ class BoardCommentsCountSyncListener implements HookListenerInterface
     public function syncCommentsCountForPost(Post $post, string $slug, array $options = []): void
     {
         $this->boardRepository->recalculateCommentsCount((int) $post->board_id);
+    }
+
+    /**
+     * 글이 옮겨지면 원·대상 두 게시판의 comments_count 를 다시 셉니다.
+     *
+     * @param  Post  $post  옮겨진 원글
+     * @param  string  $sourceSlug  원 게시판 slug
+     * @param  string  $targetSlug  대상 게시판 slug
+     * @param  array<string, mixed>  $context  이동 문맥 (source_board_id, target_board_id)
+     * @return void 반환값 없음
+     */
+    public function syncOnMove(Post $post, string $sourceSlug, string $targetSlug, array $context = []): void
+    {
+        $this->boardRepository->recalculateCommentsCount((int) $context['source_board_id']);
+        $this->boardRepository->recalculateCommentsCount((int) $context['target_board_id']);
+    }
+
+    /**
+     * 글이 복사되면 대상 게시판의 comments_count 를 다시 셉니다.
+     *
+     * @param  Post  $newPost  복사본 원글
+     * @param  Post  $sourcePost  원본 원글
+     * @param  string  $sourceSlug  원 게시판 slug
+     * @param  string  $targetSlug  대상 게시판 slug
+     * @param  array<string, mixed>  $context  복사 문맥
+     * @return void 반환값 없음
+     */
+    public function syncOnCopy(Post $newPost, Post $sourcePost, string $sourceSlug, string $targetSlug, array $context = []): void
+    {
+        $this->boardRepository->recalculateCommentsCount((int) $newPost->board_id);
     }
 }

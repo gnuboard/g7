@@ -86,7 +86,9 @@ class BoardNewSyncListenerTest extends ModuleTestCase
     }
 
     /**
-     * 동기화 지점은 생성 둘과 게시판 삭제 하나뿐이고, 모두 `sync: true` 다.
+     * 동기화 지점은 생성 둘·글 이동·게시판 삭제 네 곳뿐이고, 모두 `sync: true` 다.
+     *
+     * 글 이동은 행이 가리키는 게시판 번호만 따라 옮긴다(상태 복제가 아니다).
      *
      * @scenario event=create, target=post
      *
@@ -94,13 +96,14 @@ class BoardNewSyncListenerTest extends ModuleTestCase
      *
      * @return void 반환값 없음
      */
-    public function test_subscribed_hooks_are_locked_to_three_points(): void
+    public function test_subscribed_hooks_are_locked_to_four_points(): void
     {
         $hooks = BoardNewSyncListener::getSubscribedHooks();
 
         $this->assertSame([
             'sirsoft-board.post.after_create',
             'sirsoft-board.comment.after_create',
+            'sirsoft-board.post.after_move',
             'sirsoft-board.board.after_delete',
         ], array_keys($hooks), '동기화 지점이 늘었다면 상태 복제가 끼어든 것인지 다시 볼 것.');
 

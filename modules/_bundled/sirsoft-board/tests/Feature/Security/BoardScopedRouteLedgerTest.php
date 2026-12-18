@@ -92,6 +92,29 @@ class BoardScopedRouteLedgerTest extends ModuleTestCase
     }
 
     /**
+     * 글 이동·복사 라우트 6개가 모두 원장에 있다.
+     *
+     * 사용자 라우트는 권한 미들웨어 없이 서비스가 판정하므로 위 전수 검사가 보지 못한다 — 라우트 목록에서 직접 뽑아 대조한다.
+     *
+     * @scenario case=board_relocate_routes_are_ledgered
+     *
+     * @effects board_relocate_routes_are_ledgered
+     *
+     * @return void 반환값 없음
+     */
+    public function test_every_relocate_route_is_ledgered(): void
+    {
+        $names = collect(Route::getRoutes()->getRoutes())->map(fn ($route) => (string) $route->getName())
+            ->filter(fn (string $name) => preg_match('/sirsoft-board\..*posts\.relocate/', $name) === 1)->unique()->values();
+        $this->assertCount(6, $names);
+
+        $ledgered = fn (string $permission): array => ScopedPermissionEnforcement::ledgerEntry("sirsoft-board.{slug}.{$permission}")['routes'] ?? [];
+        foreach ($names as $name) {
+            $this->assertContains($name, $ledgered(str_contains($name, 'admin.board') ? 'admin.manage' : 'manager'));
+        }
+    }
+
+    /**
      * 래칫 — 게시판 관리 권한(manager·admin.manage)을 PermissionHelper::check 로 직접 보는 코드가 없다.
      *
      * @scenario case=board_manage_permission_never_checked_without_board_scope

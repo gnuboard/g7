@@ -333,4 +333,27 @@ interface ReportRepositoryInterface
      * @return ReportLog|null 최근 로그 (없으면 null)
      */
     public function findLatestLogByReport(int $reportId): ?ReportLog;
+
+    /**
+     * 대상(글·댓글)들의 신고가 가리키는 게시판을 바꿉니다 (글 이동 — 신고 처리가 이 값으로 대상을 찾는다).
+     *
+     * @param  string  $targetType  대상 종류 (post | comment)
+     * @param  array<int, int>  $targetIds  대상 ID 목록
+     * @param  int  $boardId  대상 게시판 ID
+     * @return int 바뀐 행 수
+     *
+     * @since 1.3.3
+     */
+    public function moveTargetsToBoard(string $targetType, array $targetIds, int $boardId): int;
+
+    /**
+     * 대상(글·댓글)들 가운데 신고가 있는 것의 수를 셉니다.
+     *
+     * @param  string  $targetType  대상 종류 (post | comment)
+     * @param  array<int, int>  $targetIds  대상 ID 목록
+     * @return int 신고 건수
+     *
+     * @since 1.3.3
+     */
+    public function countTargets(string $targetType, array $targetIds): int;
 }

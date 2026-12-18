@@ -1,0 +1,35 @@
+feature: 사용자 화면 게시물 이동·복사 (게시판 관리 권한자)
+
+description: |
+  사용자 글 목록(일반·카드·갤러리)에서 게시판 관리 권한자가 글을 골라 옮기거나 복사한다. 관리 줄과 선택 칸은 권한이 없으면
+  노드 자체가 없다. 답변글에는 칸이 없다 — 답변글은 원글과 함께만 간다.
+
+  권한은 사용자 권한 manager 와 관리자 권한 admin.manage 중 하나면 되고, 원·대상 게시판 모두 있어야 한다.
+
+# axis 의미: 케이스 하나가 한 경로·한 판정을 잠근다. 이동과 복사, 글 종류, 권한은 처리가 실제로 갈리는 곳만 케이스로 적는다.
+axes:
+  case:
+    - board_manager
+    - admin_manager
+    - board_manager_on_admin_api
+    - member_and_guest
+    - screen_without_permission
+    - screen_page_selection
+    - screen_checkboxes
+    - screen_submit
+
+effects:
+  - user_relocate_allows_board_managers
+  - user_relocate_rejects_others
+  - user_relocate_controls_absent_without_manage
+  - user_relocate_selection_follows_page
+  - user_relocate_row_toggle
+  - user_relocate_select_all
+  - user_relocate_request_body
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/User/UserPostRelocateTest.php
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/board-relocate.test.ts
+
+validation:
+  audit_rule: test-scenario-coverage

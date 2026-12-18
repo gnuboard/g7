@@ -73,6 +73,7 @@ class SeoErrorContainmentRenderTest extends TestCase
             $dataSourceResolver = Mockery::mock(DataSourceResolver::class);
             $dataSourceResolver->shouldReceive('resolve')->andReturn([]);
             $dataSourceResolver->shouldReceive('degradedDataSources')->andReturn([]);
+            $dataSourceResolver->shouldReceive('missingContent')->andReturn(null);
         }
         $seoConfigMerger = Mockery::mock(SeoConfigMerger::class);
         $seoConfigMerger->shouldReceive('getMergedConfig')->andReturn(

@@ -334,4 +334,14 @@ class BoardNewRepository implements BoardNewRepositoryInterface
             default => null,
         };
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function updateBoardIdFor(string $newableType, array $newableIds, int $boardId): int
+    {
+        return $newableIds === []
+            ? 0
+            : BoardNew::query()->where('newable_type', $newableType)->whereIn('newable_id', $newableIds)->update(['board_id' => $boardId]);
+    }
 }

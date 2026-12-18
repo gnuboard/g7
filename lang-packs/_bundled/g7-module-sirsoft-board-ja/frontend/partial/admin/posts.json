@@ -335,6 +335,34 @@
       "description": "以下の{{count}}件の投稿は処理されませんでした。"
     }
   },
+  "relocate": {
+    "move": "移動",
+    "copy": "コピー",
+    "move_title": "投稿の移動",
+    "copy_title": "投稿のコピー",
+    "move_intro": "選択した投稿{{count}}件を別の掲示板に移動します。返信・コメント・添付ファイルも一緒に移動します。",
+    "copy_intro": "選択した投稿{{count}}件を別の掲示板にコピーします。返信・コメント・添付ファイルも一緒にコピーされます。",
+    "target_label": "対象掲示板",
+    "targets_label": "対象掲示板(最大5個)",
+    "target_placeholder": "掲示板を選択してください",
+    "targets_placeholder": "掲示板を選択してください",
+    "loading": "掲示板の一覧を読み込んでいます。",
+    "checking": "結果を事前に確認しています。",
+    "retry": "再試行",
+    "no_boards": "管理権限のある他の掲示板がありません。",
+    "move_summary": "移動される投稿 {{count}}件",
+    "copy_summary": "コピーされる投稿 {{count}}件",
+    "bundle": "一緒に処理: 返信 {{replies}} · コメント {{comments}} · 添付と本文画像 {{attachments}}",
+    "skipped": "スキップされる投稿 {{count}}件",
+    "warnings": "お知らせ",
+    "warning_row": "{{label}} ({{count}}件)",
+    "missing_category": "対象掲示板にないカテゴリ: {{names}}",
+    "missing_category_label": "ないカテゴリの処理方法",
+    "no_category": "カテゴリなし",
+    "copy_notice": "コピーのリアクション・スクラップ・閲覧数は0から始まります。",
+    "history_move": "{{board}}から移動 · {{date}} · {{name}}",
+    "history_copy": "{{board}}からコピー · {{date}} · {{name}}"
+  },
   "cell": {
     "view_member": "会員情報を見る",
     "search_member": "この会員で検索"

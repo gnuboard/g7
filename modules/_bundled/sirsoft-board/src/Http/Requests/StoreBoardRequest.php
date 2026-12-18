@@ -105,6 +105,7 @@ class StoreBoardRequest extends FormRequest
             'ip_view_mask_octets' => $settings['ip_view_mask_octets'] ?? 2,
             'ip_view_targets' => $settings['ip_view_targets'] ?? ['post', 'reply', 'comment'],
             'use_search' => $settings['use_search'] ?? true,
+            'show_relocation_history' => $settings['show_relocation_history'] ?? false,
             'allow_post_template_choice' => $settings['allow_post_template_choice'] ?? false,
             'notify_admin_on_post' => $settings['notify_admin_on_post'] ?? true,
             'notify_author' => $settings['notify_author'] ?? true,

@@ -231,6 +231,10 @@
             ]
         },
         {
+            "comment": "관리 줄 (이동·복사) — 게시판 관리 권한자에게만",
+            "partial": "../../index/_manage_bar.json"
+        },
+        {
             "comment": "카드형 게시글 목록",
             "type": "layout",
             "name": "Grid",
@@ -288,6 +292,38 @@
                                 "aria-label": "{{raw:post?.title ?? ''}}",
                                 "className": "absolute inset-0 z-10 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 dark:focus-visible:ring-blue-400"
                             }
+                        },
+                        {
+                            "comment": "선택 칸 (관리 권한자, 원글만) — 카드 왼쪽 위 모서리",
+                            "type": "basic",
+                            "name": "Label",
+                            "if": "{{posts?.data?.abilities?.can_manage === true && !post?.is_reply}}",
+                            "props": {
+                                "className": "absolute top-2 left-2 z-30 flex items-center justify-center w-8 h-8 rounded-lg bg-white/90 dark:bg-gray-800/90 border border-gray-300 dark:border-gray-600 cursor-pointer"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Checkbox",
+                                    "actions": [
+                                        {
+                                            "comment": "이동·복사할 글로 고르거나 뺀다. 칸은 행 전체를 덮은 링크 위(z-20)에 있다",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "boardSelectedPostIds": "{{(_global.boardSelectedPostIds ?? []).includes(post.id) ? (_global.boardSelectedPostIds ?? []).filter(id => id !== post.id) : (_global.boardSelectedPostIds ?? []).concat([post.id])}}"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "data-testid": "board-select-post",
+                                        "checked": "{{(_global.boardSelectedPostIds ?? []).includes(post.id)}}",
+                                        "autoBinding": false,
+                                        "aria-label": "{{raw:$t('board.relocate.select_post', { title: post?.title ?? '' })}}"
+                                    }
+                                }
+                            ]
                         },
                         {
                             "comment": "썸네일 이미지 영역",
@@ -373,7 +409,7 @@
                                     "name": "Div",
                                     "if": "{{post?.category || post?.is_notice || post?.is_new}}",
                                     "props": {
-                                        "className": "absolute inset-x-0 top-0 flex items-start justify-between p-2 z-10"
+                                        "className": "absolute inset-x-0 top-0 flex items-start justify-between p-2 {{posts?.data?.abilities?.can_manage === true && !post?.is_reply ? 'pl-12' : ''}} z-10"
                                     },
                                     "children": [
                                         {

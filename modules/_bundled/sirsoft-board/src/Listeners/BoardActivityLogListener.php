@@ -15,6 +15,7 @@ use Modules\Sirsoft\Board\Models\Comment;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Models\Report;
 use Modules\Sirsoft\Board\Models\ReportLog;
+use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionTypeRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReportRepositoryInterface;
 use Modules\Sirsoft\Board\Services\ReactionService;
@@ -70,6 +71,8 @@ class BoardActivityLogListener implements HookListenerInterface
             'sirsoft-board.post.after_delete' => ['method' => 'handlePostAfterDelete', 'priority' => 20],
             'sirsoft-board.post.after_blind' => ['method' => 'handlePostAfterBlind', 'priority' => 20],
             'sirsoft-board.post.after_restore' => ['method' => 'handlePostAfterRestore', 'priority' => 20],
+            'sirsoft-board.post.after_move' => ['method' => 'handlePostAfterMove', 'priority' => 20],
+            'sirsoft-board.post.after_copy' => ['method' => 'handlePostAfterCopy', 'priority' => 20],
 
             // ─── Comment ───
             'sirsoft-board.comment.after_create' => ['method' => 'handleCommentAfterCreate', 'priority' => 20],
@@ -459,6 +462,74 @@ class BoardActivityLogListener implements HookListenerInterface
                 'board_name' => $restoredPost->board?->name ?? '',
             ],
             'properties' => ['title' => $restoredPost->title, 'slug' => $slug, 'board_name' => $restoredPost->board?->name ?? ''],
+        ]);
+    }
+
+    /**
+     * 게시글 이동을 원글마다 한 건씩 기록합니다.
+     *
+     * @param  Post  $post  옮겨진 원글
+     * @param  string  $sourceSlug  원 게시판 slug
+     * @param  string  $targetSlug  대상 게시판 slug
+     * @param  array<string, mixed>  $context  이동 문맥
+     * @return void 반환값 없음
+     */
+    public function handlePostAfterMove(Post $post, string $sourceSlug, string $targetSlug, array $context = []): void
+    {
+        $this->logRelocation('move', $post, $sourceSlug, $targetSlug, ['bundle_posts' => count($context['post_ids'] ?? [])]);
+    }
+
+    /**
+     * 게시글 복사를 복사본 원글마다 한 건씩 기록합니다.
+     *
+     * @param  Post  $newPost  복사본 원글
+     * @param  Post  $sourcePost  원본 원글
+     * @param  string  $sourceSlug  원 게시판 slug
+     * @param  string  $targetSlug  대상 게시판 slug
+     * @param  array<string, mixed>  $context  복사 문맥
+     * @return void 반환값 없음
+     */
+    public function handlePostAfterCopy(Post $newPost, Post $sourcePost, string $sourceSlug, string $targetSlug, array $context = []): void
+    {
+        $this->logRelocation('copy', $newPost, $sourceSlug, $targetSlug, [
+            'source_post_id' => $sourcePost->id,
+            'bundle_posts' => count($context['post_id_map'] ?? []),
+        ]);
+    }
+
+    /**
+     * 이동·복사 활동 로그를 남깁니다.
+     *
+     * @param  string  $action  처리 종류 (move | copy)
+     * @param  Post  $post  기록 대상 글
+     * @param  string  $sourceSlug  원 게시판 slug
+     * @param  string  $targetSlug  대상 게시판 slug
+     * @param  array<string, mixed>  $extra  더 남길 속성
+     * @return void 반환값 없음
+     */
+    private function logRelocation(string $action, Post $post, string $sourceSlug, string $targetSlug, array $extra): void
+    {
+        $boards = app(BoardRepositoryInterface::class);
+        $sourceName = $boards->findBySlug($sourceSlug)?->name ?? $sourceSlug;
+        $targetName = $boards->findBySlug($targetSlug)?->name ?? $targetSlug;
+
+        // audit:allow activity-log-listener-i18n-coverage reason: 값은 move·copy 둘뿐이고 두 벌의 문구가 ko/en 에 있다
+        $this->logActivity("post.{$action}", [
+            'loggable' => $post,
+            'description_key' => "sirsoft-board::activity_log.description.post_{$action}",
+            'description_params' => [
+                'post_id' => $post->id,
+                'board_name' => $sourceName,
+                'target_board_name' => $targetName,
+            ],
+            'properties' => [
+                'title' => $post->title,
+                'slug' => $targetSlug,
+                'board_name' => $targetName,
+                'source_slug' => $sourceSlug,
+                'source_board_name' => $sourceName,
+                ...$extra,
+            ],
         ]);
     }
 

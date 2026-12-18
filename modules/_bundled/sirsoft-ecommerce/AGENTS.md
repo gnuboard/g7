@@ -338,7 +338,7 @@ null 아님으로 가정하지 마세요 — 작성자 표시는 `ProductReview:
 | 확장점 | 수 | 상세 |
 |---|---|---|
 | 발행 훅 | 719개 | [발행 훅](docs/extension-points.md#발행-훅) |
-| 구독 훅 | 261개 | [구독 훅](docs/extension-points.md#구독-훅) |
+| 구독 훅 | 262개 | [구독 훅](docs/extension-points.md#구독-훅) |
 | 훅 리스너 | 61개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
 | 레이아웃 확장 | 16개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
 | 미들웨어 | 3개 | [미들웨어](docs/extension-points.md#미들웨어) |

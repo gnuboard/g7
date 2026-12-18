@@ -12,6 +12,7 @@
 - 게시판별 글 추가 항목 문구의 일본어 번역을 추가했습니다 — 게시판 수정 「추가 항목」 탭의 표·추가와 수정 창·삭제 확인 창(`admin.form.post_fields.*`·`tabs.post_fields`), 관리자 글 목록의 항목 정렬과 글쓰기 구역 이름(`admin.posts.sort.field_asc`·`field_desc`·`form.post_fields_label`), 기본 정렬 열거형(`enums.board_order_by.field`), 검증·활동 로그의 정렬 기준 항목(`order_field_key`)과 개수 상한 안내(`validation.post_fields.*`).
 
 - 비회원 작성자 항목 수정 창의 제목, 파일 항목의 옵션(허용 확장자·개수·크기)과 검증 문구(`validation.post_fields.max_files`·`not_file_field`)의 일본어 번역을 추가했습니다.
+- 게시물 이동·복사 문구의 일본어 번역을 추가했습니다 — 글 목록의 이동·복사 창(`admin.posts.relocate.*`), 건너뛴 사유와 알림·응답 문구(`messages.posts_relocate.*`), 검증 문구, 활동 로그, 게시판 설정 「移動・コピー履歴の表示」.
 
 ### Changed
 

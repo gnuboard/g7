@@ -1129,6 +1129,8 @@
     "gdpr_cookie_banner_visible": "Cookie banner visible",
     "identity_challenge_inicis": "Identity verification modal (Inicis)",
     "modal_filled": "Modal content filled",
+    "relocate_move": "Move Posts",
+    "relocate_copy": "Copy Posts",
     "replies_expanded": "Replies expanded",
     "validation_failed": "Validation failed",
     "screen_filled": "Screen state filled",

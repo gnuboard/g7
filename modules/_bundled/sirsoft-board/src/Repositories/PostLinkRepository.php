@@ -120,4 +120,41 @@ class PostLinkRepository implements PostLinkRepositoryInterface
     {
         return PostLink::query()->where('board_id', $boardId)->delete();
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function moveToBoardByPostIds(array $postIds, int $boardId): int
+    {
+        return $postIds === [] ? 0 : PostLink::query()->whereIn('post_id', $postIds)->toBase()->update(['board_id' => $boardId]);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function copyForPost(int $sourcePostId, Post $target): int
+    {
+        $links = $this->getByPost($sourcePostId);
+        foreach ($links as $link) {
+            PostLink::query()->create([
+                'board_id' => (int) $target->board_id,
+                'post_id' => (int) $target->id,
+                'sort_order' => $link->sort_order,
+                'url' => $link->url,
+                'title' => $link->title,
+            ]);
+        }
+
+        return $links->count();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function postIdsHavingLinks(array $postIds): array
+    {
+        return $postIds === []
+            ? []
+            : PostLink::query()->whereIn('post_id', $postIds)->distinct()->pluck('post_id')->map(fn ($id) => (int) $id)->all();
+    }
 }

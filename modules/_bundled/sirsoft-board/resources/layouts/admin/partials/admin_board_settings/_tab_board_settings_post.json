@@ -1445,6 +1445,90 @@
                                     ]
                                 },
                                 {
+                                    "id": "field_show_relocation_history",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "board-flex-center board:gap-4"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Label",
+                                                    "props": {
+                                                        "className": "board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Input",
+                                                            "actions": [
+                                                                {
+                                                                    "comment": "「이동·복사 기록 표시」를 일괄 적용 대상에 넣었다 뺐다 한다",
+                                                                    "type": "change",
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "bulkApplyFields": "{{(_local.bulkApplyFields ?? []).includes('show_relocation_history') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'show_relocation_history') : [...(_local.bulkApplyFields ?? []), 'show_relocation_history']}}"
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "type": "checkbox",
+                                                                "className": "board-checkbox-aligned",
+                                                                "checked": "{{(_local.bulkApplyFields ?? []).includes('show_relocation_history')}}",
+                                                                "disabled": "{{!_computed.canBulkApply}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Div",
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "text": "$t:sirsoft-board.admin.settings.fields.show_relocation_history"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "P",
+                                                                    "props": {
+                                                                        "className": "board-text-field-hint"
+                                                                    },
+                                                                    "text": "$t:sirsoft-board.admin.settings.fields.descriptions.show_relocation_history"
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "props": {
+                                                        "data-testid": "settings-show-relocation-history",
+                                                        "className": "board:flex-shrink-0"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "composite",
+                                                            "name": "Toggle",
+                                                            "props": {
+                                                                "ariaLabel": "$t:sirsoft-board.admin.settings.fields.show_relocation_history",
+                                                                "name": "basic_defaults.show_relocation_history",
+                                                                "disabled": "{{_computed.isReadOnly}}"
+                                                            }
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
                                     "id": "field_use_rss",
                                     "type": "basic",
                                     "name": "Div",

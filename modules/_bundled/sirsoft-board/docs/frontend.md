@@ -5,11 +5,11 @@
 ## 레이아웃
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 72개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 73개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
-| `admin` | 72개 |
+| `admin` | 73개 |
 
 | 레이아웃 | 그룹 | 종류 | extends |
 |---|---|---|---|
@@ -49,6 +49,7 @@
 | `_attachments` | `admin` | partial | - |
 | `_form_fields` | `admin` | partial | - |
 | `_parent_post` | `admin` | partial | - |
+| `_relocate_modal` | `admin` | partial | - |
 | `_partial_filter` | `admin` | partial | - |
 | `_alert_status` | `admin` | partial | - |
 | `_card_history` | `admin` | partial | - |

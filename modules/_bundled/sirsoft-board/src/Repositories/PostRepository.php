@@ -2504,9 +2504,10 @@ class PostRepository implements PostRepositoryInterface
      *
      * @param  int  $boardId  게시판 ID
      * @param  array<int, int>  $ids  원글 ID 목록
+     * @param  bool  $lock  글 행을 잠그며 읽을지 여부 (트랜잭션 안에서만)
      * @return array<int, int> 원글 + 자손 답글 ID
      */
-    public function collectWithRepliesIds(int $boardId, array $ids): array
+    public function collectWithRepliesIds(int $boardId, array $ids, bool $lock = false): array
     {
         $ids = array_values(array_unique(array_filter(array_map('intval', $ids), fn (int $id) => $id > 0)));
 
@@ -2517,6 +2518,7 @@ class PostRepository implements PostRepositoryInterface
         $postIds = Post::withTrashed()
             ->where('board_id', $boardId)
             ->whereIn('id', $ids)
+            ->when($lock, fn ($query) => $query->lockForUpdate())
             ->pluck('id')
             ->map(fn ($id) => (int) $id)
             ->all();
@@ -2528,6 +2530,7 @@ class PostRepository implements PostRepositoryInterface
             $children = Post::withTrashed()
                 ->where('board_id', $boardId)
                 ->whereIn('parent_id', $frontier)
+                ->when($lock, fn ($query) => $query->lockForUpdate())
                 ->pluck('id')
                 ->map(fn ($id) => (int) $id)
                 ->all();
@@ -2536,6 +2539,16 @@ class PostRepository implements PostRepositoryInterface
         }
 
         return $allIds;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function lockedBoardId(int $postId): ?int
+    {
+        $boardId = Post::withTrashed()->whereKey($postId)->lockForUpdate()->value('board_id');
+
+        return $boardId === null ? null : (int) $boardId;
     }
 
     /**
@@ -3114,5 +3127,56 @@ class PostRepository implements PostRepositoryInterface
             'alive' => $row->deleted_at === null,
             'has_password' => (bool) $row->has_password,
         ];
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function moveToBoard(array $ids, int $boardId): int
+    {
+        return $ids === [] ? 0 : Post::withTrashed()->whereKey($ids)->toBase()->update(['board_id' => $boardId]);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function getWithTrashedByIds(int $boardId, array $ids, bool $lock = false): \Illuminate\Database\Eloquent\Collection
+    {
+        return $ids === []
+            ? new \Illuminate\Database\Eloquent\Collection
+            : Post::withTrashed()->where('board_id', $boardId)->whereKey($ids)->orderBy('id')
+                ->when($lock, fn ($query) => $query->lockForUpdate())->get();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function duplicate(Post $source, array $overrides): Post
+    {
+        $copy = $source->replicate();
+        $copy->timestamps = false;
+        $copy->forceFill([
+            'created_at' => $source->created_at,
+            'updated_at' => $source->updated_at,
+            'view_count' => 0,
+            'scrap_count' => 0,
+            'reaction_counts' => null,
+            ...$overrides,
+        ])->save();
+
+        return $copy;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function saveWithoutTouching(Post $post, array $attributes): Post
+    {
+        $timestamps = $post->timestamps;
+        $post->timestamps = false;
+        $post->forceFill($attributes)->save();
+        $post->timestamps = $timestamps;
+
+        return $post;
     }
 }

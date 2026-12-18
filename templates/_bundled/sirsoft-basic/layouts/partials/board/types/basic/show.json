@@ -327,6 +327,49 @@
                                     ]
                                 }
                             ]
+                        },
+                        {
+                            "comment": "이동·복사 기록 — 게시판이 표시를 켰거나 보는 사람이 게시판 관리 권한자일 때만 응답에 실린다. 최신순으로 한 줄씩",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{(post?.data?.relocation_history ?? []).length > 0}}",
+                            "props": {
+                                "data-testid": "board-relocation-history",
+                                "className": "mt-3 flex flex-col items-start gap-1"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "iteration": {
+                                        "source": "{{post?.data?.relocation_history ?? []}}",
+                                        "item_var": "move"
+                                    },
+                                    "props": {
+                                        "title": "{{move.created_at ?? ''}}",
+                                        "className": "inline-flex items-center gap-1.5 max-w-full px-2.5 py-1 rounded-full text-xs bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "{{move.action === 'copy' ? 'copy' : 'arrow-right'}}",
+                                                "size": "sm",
+                                                "className": "flex-shrink-0"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "min-w-0 wrap-anywhere"
+                                            },
+                                            "text": "{{raw:$t(move.action === 'copy' ? 'board.relocate.history_copy' : 'board.relocate.history_move', { board: move.from_board_name, date: move.created_at_formatted, name: move.actor_name })}}"
+                                        }
+                                    ]
+                                }
+                            ]
                         }
                     ]
                 },

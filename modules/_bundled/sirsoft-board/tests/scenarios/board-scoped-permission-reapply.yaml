@@ -56,6 +56,7 @@ axes:
     - board_routes_have_no_unledgered_scope_gap
     - board_ledger_enforcers_exist_and_check_scope
     - board_ledger_listener_registered
+    - board_relocate_routes_are_ledgered
     - board_manage_permission_never_checked_without_board_scope
     - read_secret_hold_only_check_confined_to_allowlist
     - admin_scrap_index_filtered_by_scope
@@ -117,6 +118,7 @@ effects:
   - board_routes_have_no_unledgered_scope_gap
   - board_ledger_enforcers_exist_and_check_scope
   - board_ledger_listener_registered
+  - board_relocate_routes_are_ledgered
   - board_manage_permission_never_checked_without_board_scope
   - read_secret_hold_only_check_confined_to_allowlist
   # 4. 신고 관리 — 범위 없음

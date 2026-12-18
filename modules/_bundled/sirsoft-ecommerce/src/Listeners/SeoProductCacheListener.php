@@ -138,10 +138,10 @@ class SeoProductCacheListener implements HookListenerInterface
                     if ($id <= 0) {
                         continue;
                     }
-                    $cache->invalidateByUrl("*/products/{$id}");
+                    $this->invalidateDetailScreen($cache, (string) $id);
                     $code = $this->productCodesToInvalidate((object) ['product_code' => ''], $snapshots[$id] ?? null);
                     foreach ($code as $productCode) {
-                        $cache->invalidateByUrl("*/products/{$productCode}");
+                        $this->invalidateDetailScreen($cache, $productCode);
                     }
                 }
 
@@ -153,6 +153,21 @@ class SeoProductCacheListener implements HookListenerInterface
                 Log::warning('[SEO] Product bulk cache invalidation failed', ['error' => $e->getMessage()]);
             }
         });
+    }
+
+    /**
+     * 상품 상세 주소 하나의 봇 화면을 비웁니다 — 쿼리가 붙은 주소(`?locale=en`)까지.
+     *
+     * 봇 화면은 쿼리가 다른 주소마다 따로 저장된다. 정확한 주소만 비우면 고치거나 지운 상품의 옛 내용이 그 주소로 계속 나간다.
+     *
+     * @param  SeoCacheManagerInterface  $cache  SEO 캐시 관리자
+     * @param  string  $key  상세 주소의 마지막 칸 (상품 번호 또는 상품 코드)
+     * @return void 반환값 없음
+     */
+    private function invalidateDetailScreen(SeoCacheManagerInterface $cache, string $key): void
+    {
+        $cache->invalidateByUrl("*/products/{$key}");
+        $cache->invalidateByUrl("*/products/{$key}?*");
     }
 
     /**
@@ -192,9 +207,9 @@ class SeoProductCacheListener implements HookListenerInterface
 
             // 상품 상세 페이지 캐시 무효화 — 상세 라우트는 번호와 상품 코드를 모두 받는다(Product::resolveRouteBinding).
             // 화면 주소·사이트맵은 상품 코드 주소를, 이전에 공유·색인된 링크는 번호 주소를 쓰므로 두 주소를 함께 비운다.
-            $cache->invalidateByUrl("*/products/{$product->id}");
+            $this->invalidateDetailScreen($cache, (string) $product->id);
             foreach ($this->productCodesToInvalidate($product, $args[1] ?? null) as $productCode) {
-                $cache->invalidateByUrl("*/products/{$productCode}");
+                $this->invalidateDetailScreen($cache, $productCode);
             }
 
             // 쇼핑몰 목록·분류·홈(신상품/인기상품)·검색·기획전 화면 캐시 무효화

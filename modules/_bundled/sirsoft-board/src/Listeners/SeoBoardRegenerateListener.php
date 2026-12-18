@@ -59,6 +59,9 @@ class SeoBoardRegenerateListener implements HookListenerInterface
                 'method' => 'onPostChange',
                 'priority' => 20,
             ],
+            // 글 이동·복사(after_move·after_copy)는 구독하지 않는다 — 한 요청이 100개까지 다루는데 화면 하나를 언어 수만큼
+            // 그리는 데 십여 초가 걸려, 대기열 없이(sync) 도는 사이트에서 요청이 끊긴다. 옛·새 주소의 캐시는
+            // SeoBoardCacheListener 가 지우고 새 화면은 다음 봇 방문이 그린다
             'sirsoft-board.board.after_update' => [
                 'method' => 'onBoardUpdate',
                 'priority' => 20,
@@ -100,6 +103,13 @@ class SeoBoardRegenerateListener implements HookListenerInterface
         $slug = $args[1] ?? null;
 
         if (! $post || ! isset($post->id) || ! $slug) {
+            return;
+        }
+
+        // 큐가 sync 면 이 메서드는 글을 저장한 요청 안에서 돈다. 화면 하나를 언어 수만큼 그리는 데 글마다
+        // 20초 남짓 걸려(언어 3개 실측) 글쓰기·일괄 블라인드가 그만큼 멈췄다(2건 블라인드 65초). 낡은 캐시는
+        // SeoBoardCacheListener 가 이미 지웠으므로 미리 그리지 않고 다음 봇 방문이 그리게 둔다(글 이동·복사와 같다)
+        if (config('queue.default') === 'sync') {
             return;
         }
 

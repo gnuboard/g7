@@ -1460,6 +1460,8 @@ return [
     ],
 
     'product_inquiry' => [
+        // 게시판의 글 이동 창이 건너뛴 사유로 보인다
+        'relocate_blocked' => 'A post linked to a product inquiry cannot be moved to another board.',
         'admin_list_retrieved' => 'Product inquiries retrieved.',
         'admin_deleted' => 'Product inquiry deleted.',
         'admin_bulk_deleted' => ':count inquiry deleted.|:count inquiries deleted.',

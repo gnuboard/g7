@@ -34,11 +34,14 @@ class BoardPostsCountSyncListener implements HookListenerInterface
             'sirsoft-board.post.after_delete' => ['method' => 'syncPostsCount', 'priority' => 10, 'sync' => true],
             'sirsoft-board.post.after_restore' => ['method' => 'syncPostsCount', 'priority' => 10, 'sync' => true],
             'sirsoft-board.post.after_blind' => ['method' => 'syncPostsCount', 'priority' => 10, 'sync' => true],
+            // 글 이동은 두 게시판, 복사는 대상 게시판의 수가 바뀐다
+            'sirsoft-board.post.after_move' => ['method' => 'syncOnMove', 'priority' => 10, 'sync' => true],
+            'sirsoft-board.post.after_copy' => ['method' => 'syncOnCopy', 'priority' => 10, 'sync' => true],
         ];
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function handle(...$args): void {}
 
@@ -53,5 +56,35 @@ class BoardPostsCountSyncListener implements HookListenerInterface
     public function syncPostsCount(Post $post, string $slug, array $options = []): void
     {
         $this->boardRepository->recalculatePostsCount((int) $post->board_id);
+    }
+
+    /**
+     * 글이 옮겨지면 원·대상 두 게시판의 posts_count 를 다시 셉니다.
+     *
+     * @param  Post  $post  옮겨진 원글
+     * @param  string  $sourceSlug  원 게시판 slug
+     * @param  string  $targetSlug  대상 게시판 slug
+     * @param  array<string, mixed>  $context  이동 문맥 (source_board_id, target_board_id)
+     * @return void 반환값 없음
+     */
+    public function syncOnMove(Post $post, string $sourceSlug, string $targetSlug, array $context = []): void
+    {
+        $this->boardRepository->recalculatePostsCount((int) $context['source_board_id']);
+        $this->boardRepository->recalculatePostsCount((int) $context['target_board_id']);
+    }
+
+    /**
+     * 글이 복사되면 대상 게시판의 posts_count 를 다시 셉니다.
+     *
+     * @param  Post  $newPost  복사본 원글
+     * @param  Post  $sourcePost  원본 원글
+     * @param  string  $sourceSlug  원 게시판 slug
+     * @param  string  $targetSlug  대상 게시판 slug
+     * @param  array<string, mixed>  $context  복사 문맥
+     * @return void 반환값 없음
+     */
+    public function syncOnCopy(Post $newPost, Post $sourcePost, string $sourceSlug, string $targetSlug, array $context = []): void
+    {
+        $this->boardRepository->recalculatePostsCount((int) $newPost->board_id);
     }
 }

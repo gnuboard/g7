@@ -1,0 +1,49 @@
+feature: 옮겨진 글의 옛 주소와 이동·복사 기록
+
+description: |
+  옮겨진 글의 옛 주소로 들어오면 새 주소로 바로 넘어간다. 여러 번 옮긴 글은 지금 있는 게시판으로 한 번에 간다.
+  새 게시판을 읽을 수 없는 사람에게는 새 주소도 게시판 이름도 알리지 않고 종전처럼 없는 글로 답한다.
+
+  글 보기의 「어디서 · 언제 · 누가」는 게시판 설정을 켜야 방문자에게 보이고, 게시판 관리 권한자에게는 늘 보인다.
+  복사 기록은 복사본에만 남는다.
+
+# axis 의미: 케이스 하나가 한 경로·한 판정을 잠근다. 이동과 복사, 글 종류, 권한은 처리가 실제로 갈리는 곳만 케이스로 적는다.
+axes:
+  case:
+    - moved_once
+    - moved_twice
+    - unreadable_board
+    - gone_or_copied
+    - history_visibility
+    - history_of_copy
+    - screen_admin_old_address
+    - screen_admin_history
+    - screen_user_old_address
+    - screen_user_history
+    - screen_user_show_has_no_controls
+    - screen_admin_show_has_no_controls
+    - browser_old_address
+
+effects:
+  - old_address_of_gone_post_stays_404
+  - old_address_points_to_current_board
+  - old_address_hides_unreadable_board
+  - old_address_redirects_without_history_trap
+  - admin_old_address_redirects
+  - relocation_history_follows_board_setting
+  - relocation_history_marks_copies_only
+  - user_shows_relocation_history
+  - admin_shows_relocation_history
+  - board_form_has_history_toggle
+  - post_screen_has_no_relocate_controls
+  - old_address_opens_new_screen
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/Board/PostRelocationRedirectTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Board/PostRelocationHistoryTest.php
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/board-relocate.test.ts
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-posts-relocate.test.ts
+  - modules/_bundled/sirsoft-board/tests/Playwright/specs/admin/board-posts-relocate.spec.ts
+
+validation:
+  audit_rule: test-scenario-coverage

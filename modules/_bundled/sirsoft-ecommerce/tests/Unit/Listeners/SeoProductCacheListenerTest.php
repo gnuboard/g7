@@ -4,6 +4,7 @@ namespace Modules\Sirsoft\Ecommerce\Tests\Unit\Listeners;
 
 use App\Jobs\GenerateSitemapJob;
 use App\Seo\Contracts\SeoCacheManagerInterface;
+use App\Seo\SeoCacheManager;
 use App\Seo\SeoCacheRegenerator;
 use App\Seo\SitemapIndexer;
 use Illuminate\Support\Facades\Bus;
@@ -159,7 +160,7 @@ class SeoProductCacheListenerTest extends ModuleTestCase
         $product = (object) ['id' => 5];
 
         $invokedLayouts = [];
-        $this->cacheMock->shouldReceive('invalidateByUrl')->once();
+        $this->cacheMock->shouldReceive('invalidateByUrl')->twice();
         $this->cacheMock->shouldReceive('invalidateByLayout')
             ->andReturnUsing(function (string $layout) use (&$invokedLayouts) {
                 $invokedLayouts[] = $layout;
@@ -277,7 +278,7 @@ class SeoProductCacheListenerTest extends ModuleTestCase
 
         $this->listener->onProductUpdate($product, $snapshot);
 
-        $this->assertSame(['*/products/4', '*/products/SAMECODE000000001'], $invokedUrls);
+        $this->assertSame(['*/products/4', '*/products/4?*', '*/products/SAMECODE000000001', '*/products/SAMECODE000000001?*'], $invokedUrls);
     }
 
     // ─── onProductDelete ──────────────────────────────────
@@ -392,6 +393,9 @@ class SeoProductCacheListenerTest extends ModuleTestCase
         $this->cacheMock->shouldReceive('invalidateByUrl')
             ->once()
             ->with("*/products/{$product->id}");
+        $this->cacheMock->shouldReceive('invalidateByUrl')
+            ->once()
+            ->with("*/products/{$product->id}?*");
 
         $this->cacheMock->shouldReceive('invalidateByLayout')
             ->once()->with('shop/index');
@@ -429,8 +433,11 @@ class SeoProductCacheListenerTest extends ModuleTestCase
             $this->cacheMock->shouldReceive('invalidateByLayout')->once()->with($layout);
         }
         $this->cacheMock->shouldReceive('invalidateByUrl')->once()->with('*/products/5');
+        $this->cacheMock->shouldReceive('invalidateByUrl')->once()->with('*/products/5?*');
         $this->cacheMock->shouldReceive('invalidateByUrl')->once()->with('*/products/6');
+        $this->cacheMock->shouldReceive('invalidateByUrl')->once()->with('*/products/6?*');
         $this->cacheMock->shouldReceive('invalidateByUrl')->once()->with('*/products/P-5');
+        $this->cacheMock->shouldReceive('invalidateByUrl')->once()->with('*/products/P-5?*');
         Log::shouldReceive('debug')->zeroOrMoreTimes();
 
         // 통합 일괄 변경 모양: (결과, 요청 데이터, 스냅샷)
@@ -456,10 +463,51 @@ class SeoProductCacheListenerTest extends ModuleTestCase
     {
         $this->cacheMock->shouldReceive('invalidateByLayout')->times(6);
         $this->cacheMock->shouldReceive('invalidateByUrl')->once()->with('*/products/9');
+        $this->cacheMock->shouldReceive('invalidateByUrl')->once()->with('*/products/9?*');
         Log::shouldReceive('debug')->zeroOrMoreTimes();
 
         $this->listener->onProductBulkUpdate([9], 1, []);
 
         $this->addToAssertionCount(1);
+    }
+
+    // ─── 쿼리가 붙은 상세 주소 (1.4.3) ─────────────────────
+
+    /**
+     * 상품을 고치거나 지우거나 일괄 변경하면 쿼리가 붙은 상세 주소의 봇 화면도 지워진다
+     *
+     * 봇 화면은 `?locale=en` 처럼 쿼리가 붙은 주소마다 따로 저장된다. 정확한 주소만 지우면 옛 내용이 그 주소로 계속 나간다.
+     *
+     * @scenario listener=seo_product, queue=sync
+     *
+     * @effects product_change_clears_detail_address_variants
+     *
+     * @return void 반환값 없음
+     */
+    public function test_product_change_clears_detail_address_variants(): void
+    {
+        $cache = $this->app->make(SeoCacheManager::class);
+        $this->app->instance(SeoCacheManagerInterface::class, $cache);
+        $product = (object) ['id' => 5, 'product_code' => 'P-5'];
+        $urls = ['/shop/products/5', '/shop/products/5?page=2', '/shop/products/P-5', '/shop/products/P-5?locale=en'];
+        $neighbors = ['/shop/products/55?page=2', '/shop/products/P-55?locale=en'];
+
+        $changes = [
+            '수정' => fn () => $this->listener->onProductUpdate($product),
+            '삭제' => fn () => $this->listener->onProductDelete($product),
+            '일괄 변경' => fn () => $this->listener->onProductBulkUpdate([5], 1, [5 => ['id' => 5, 'product_code' => 'P-5']]),
+        ];
+        foreach ($changes as $name => $change) {
+            foreach ([...$urls, ...$neighbors] as $url) {
+                $cache->putWithLayout($url, 'ko', '<html>옛 화면</html>', 'shop/show');
+            }
+            $change();
+            foreach ($urls as $url) {
+                $this->assertNull($cache->get($url, 'ko'), "{$name}: {$url}");
+            }
+            foreach ($neighbors as $url) {
+                $this->assertNotNull($cache->get($url, 'ko'), "{$name}: 번호·코드의 앞부분만 같은 다른 상품은 그대로 둔다 ({$url})");
+            }
+        }
     }
 }

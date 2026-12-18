@@ -8,13 +8,14 @@
 | 모델 | 테이블 | fillable | 관계 | 특성 |
 |---|---|---|---|---|
 | `Attachment` | `board_attachments` | 18 | board→Board, post→Post, creator→User | SoftDeletes |
-| `Board` | `boards` | 67 | creator→User, updater→User, posts→Post, comments→Comment, attachments→Attachment, reports→Report, 외 1개 | - |
+| `Board` | `boards` | 68 | creator→User, updater→User, posts→Post, comments→Comment, attachments→Attachment, reports→Report, 외 1개 | - |
 | `BoardNew` | `board_new` | 5 | newable→?, board→Board | - |
 | `BoardStat` | `board_stats` | 3 | - | - |
 | `BoardType` | `board_types` | 3 | - | HasUserOverrides |
 | `Comment` | `board_comments` | 15 | board→Board, post→Post, user→User, parent→self, replies→self | SoftDeletes |
 | `Post` | `board_posts` | 23 | board→Board, user→User, parent→self, replies→self, comments→Comment, attachments→Attachment, 외 3개 | SoftDeletes, 검색 색인 |
 | `PostLink` | `board_post_links` | 5 | post→Post | - |
+| `PostRelocation` | `board_post_relocations` | 10 | - | - |
 | `PostScrap` | `board_post_scraps` | 3 | user→User, post→Post, board→Board | - |
 | `PostTemplate` | `board_post_templates` | 9 | board→Board, creator→User, updater→User | - |
 | `Reaction` | `board_reactions` | 5 | user→User, reactionType→ReactionType, board→Board, post→Post, comment→Comment | - |
@@ -43,6 +44,7 @@
 | `board_mail_templates` | - |
 | `board_new` | `BoardNew` |
 | `board_post_links` | `PostLink` |
+| `board_post_relocations` | `PostRelocation` |
 | `board_post_scraps` | `PostScrap` |
 | `board_post_templates` | `PostTemplate` |
 | `board_posts` | `Post` |
@@ -134,6 +136,19 @@ HTML 양식의 본문은 저장 전에 `PostTemplateHtml::sanitize()` 가 코어
 관리자 화면 내려받기·본문 이미지 미리보기·썸네일은 세지 않습니다. 증가는 `updated_at` 을 건드리지 않습니다.
 <!-- @intent END -->
 
+### 이동·복사 기록 (1.3.3)
+
+`board_post_relocations` 는 글마다 한 행을 남깁니다(묶음의 답변글도 각각). 이동이면 그 글, 복사면 복사본의 `post_id` 입니다.
+
+- 원 게시판은 번호·slug·이름을 함께 저장합니다. 게시판이 지워지면 번호만 `NULL` 이 되고 「어디에서」는 계속 보입니다.
+- 처리한 사람의 표시 이름도 처리 시점의 값을 저장합니다.
+- 옛 주소 넘김은 이 테이블에서 「이 글이 그 slug 에 있던 적이 있는가」를 보고, 목적지는 글의 **지금** 게시판에서 읽습니다. 여러 번 옮겨도 한 번에 갑니다.
+- 글을 영구 삭제하거나 게시판을 지우면 그 글들의 기록도 지웁니다(`post_id` 기준).
+- `boards.show_relocation_history`(bool, 기본 false)는 방문자에게 기록을 보일지 정합니다. 게시판 관리 권한자에게는 늘 실립니다.
+
+첨부와 본문 이미지의 저장 경로는 `{게시판 slug}/…` 로 시작하고 게시판 삭제는 그 폴더를 통째로 지웁니다. 그래서 이동은 `board_id` 만 바꾸지 않고
+파일을 실제로 옮기며, 본문 속 `/boards/{slug}/content-media/…`·`/attachment/…` 주소도 그 글이 가진 파일의 것만 고칩니다.
+
 ### 글 추가 항목의 저장 자리 (1.3.3)
 
 항목 정의와 값은 코어 항목 엔진의 공용 테이블에 있습니다(게시판 모듈의 테이블이 아닙니다).
@@ -150,7 +165,7 @@ HTML 양식의 본문은 저장 전에 `PostTemplateHtml::sanitize()` 가 코어
 ## 마이그레이션
 
 <!-- @generated:migrations START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-마이그레이션 66개.
+마이그레이션 68개.
 
 | 파일 | 생성 테이블 | 변경 테이블 | down() |
 |---|---|---|---|
@@ -220,6 +235,8 @@ HTML 양식의 본문은 저장 전에 `PostTemplateHtml::sanitize()` 가 코어
 | `2026_12_03_000009_add_use_search_to_boards_table.php` | - | `boards` | ✅ |
 | `2026_12_16_000001_add_order_field_key_to_boards_table.php` | - | `boards` | ✅ |
 | `2026_12_16_000002_add_field_key_to_board_attachments_table.php` | - | `board_attachments` | ✅ |
+| `2026_12_17_000001_create_board_post_relocations_table.php` | `board_post_relocations` | - | ✅ |
+| `2026_12_17_000002_add_show_relocation_history_to_boards_table.php` | - | `boards` | ✅ |
 <!-- @generated:migrations END -->
 
 <!-- @intent START -->
@@ -260,6 +277,7 @@ MySQL 은 DDL 을 롤백하지 않으므로 한 파일이 컬럼 → 인덱스 �
 | `OrderDirection` | `string` | 2 | `ASC`, `DESC` |
 | `PostStatus` | `string` | 3 | `published`, `blinded`, `deleted` |
 | `PostTemplateContentMode` | `string` | 2 | `text`, `html` |
+| `RelocationAction` | `string` | 2 | `move`, `copy` |
 | `ReplyDeletePolicy` | `string` | 2 | `block`, `cascade` |
 | `ReplyOrder` | `string` | 2 | `oldest`, `newest` |
 | `ReportReasonType` | `string` | 9 | `abuse`, `hate_speech`, `spam`, `copyright`, `privacy`, `misinformation`, `sexual`, `violence`, `외 1개` |
@@ -302,6 +320,8 @@ MySQL 은 DDL 을 롤백하지 않으므로 한 파일이 컬럼 → 인덱스 �
 | `CommentRepositoryInterface` | 인터페이스 | 댓글 Repository 인터페이스 |
 | `PostLinkRepository` | 구현 | 게시글 링크 Repository 구현체 |
 | `PostLinkRepositoryInterface` | 인터페이스 | 게시글 링크 Repository 인터페이스 |
+| `PostRelocationRepository` | 구현 | 게시글 이동·복사 기록 저장소 |
+| `PostRelocationRepositoryInterface` | 인터페이스 | 게시글 이동·복사 기록 저장소 인터페이스 |
 | `PostRepository` | 구현 | 게시글 Repository |
 | `PostRepositoryInterface` | 인터페이스 | 게시글 Repository 인터페이스 |
 | `PostScrapRepository` | 구현 | 게시글 스크랩 Repository 구현체 |

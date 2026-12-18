@@ -519,6 +519,7 @@
                             ]
                         },
                         {
+                            "comment": "템플릿 관리로 가는 링크 — 결과 창을 닫고 옮긴다. 템플릿 호환성 점검은 그 화면의 템플릿 상세 창에서 한다",
                             "id": "ext_result_template_compat_link",
                             "type": "basic",
                             "name": "A",

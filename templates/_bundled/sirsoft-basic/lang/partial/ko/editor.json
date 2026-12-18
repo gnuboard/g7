@@ -1129,6 +1129,8 @@
     "gdpr_cookie_banner_visible": "쿠키 배너 표시",
     "identity_challenge_inicis": "본인인증 모달 (이니시스)",
     "modal_filled": "창 내용 채움",
+    "relocate_move": "게시물 이동",
+    "relocate_copy": "게시물 복사",
     "replies_expanded": "답글 펼침",
     "validation_failed": "검증 실패",
     "screen_filled": "화면 상태 채움",

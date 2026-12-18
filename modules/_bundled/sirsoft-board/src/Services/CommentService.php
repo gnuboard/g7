@@ -434,6 +434,11 @@ class CommentService
 
         // 댓글과 비회원 작성자 항목 값을 한 트랜잭션으로 저장한다 (값 저장이 실패하면 댓글도 남지 않는다)
         $comment = DB::transaction(function () use ($slug, $data, $board, $guestFields) {
+            // 글이 옮겨지는 중이면 끝나기를 기다린다 — 옮겨졌으면 옛 게시판에 주인 없는 댓글을 남기지 않는다
+            if ($this->postRepository->lockedBoardId((int) $data['post_id']) !== (int) $board->id) {
+                throw new ModelNotFoundException(__('sirsoft-board::messages.posts.error_404'));
+            }
+
             $comment = $this->commentRepository->create($slug, $data);
 
             // 비회원 댓글이면 게시판이 켠 비회원 작성자 항목 값을 저장한다 (회원 댓글에는 저장하지 않는다)

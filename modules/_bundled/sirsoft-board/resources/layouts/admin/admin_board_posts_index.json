@@ -75,6 +75,104 @@
             "posts"
         ]
     },
+    "named_actions": {
+        "loadRelocateBoards": {
+            "comment": "이동·복사 대상으로 고를 수 있는 게시판(관리 권한이 있는 다른 게시판)을 받는다. 실패하면 창 안에서 다시 시도한다",
+            "handler": "sequence",
+            "actions": [
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "relocateBoards": null,
+                        "relocateBoardsError": ""
+                    }
+                },
+                {
+                    "handler": "apiCall",
+                    "target": "/api/modules/sirsoft-board/admin/board/{{route.slug}}/posts/relocate-targets",
+                    "auth_required": true,
+                    "params": {
+                        "method": "GET"
+                    },
+                    "onSuccess": {
+                        "handler": "setState",
+                        "params": {
+                            "target": "global",
+                            "relocateBoards": "{{response?.data?.boards ?? []}}"
+                        }
+                    },
+                    "onError": {
+                        "handler": "setState",
+                        "params": {
+                            "target": "global",
+                            "relocateBoardsError": "{{error.message ?? $t('common.error_occurred')}}"
+                        }
+                    }
+                }
+            ]
+        },
+        "runRelocatePreflight": {
+            "comment": "고른 대상마다 무엇이 옮겨지고 무엇이 빠지는지 미리 받는다(아무것도 바꾸지 않는다). 대상이 하나도 없으면 부르지 않는다.\n       앞 단계가 방금 바꾼 전역 값으로 갈라야 하므로 conditions 가 아니라 switch 로 가른다(conditions 는 그 변경을 보지 못한다)",
+            "handler": "switch",
+            "params": {
+                "value": "{{(_global.relocateTargetIds ?? []).length > 0 ? 'run' : 'none'}}"
+            },
+            "cases": {
+                "run": {
+                    "handler": "sequence",
+                    "actions": [
+                        {
+                            "handler": "setState",
+                            "params": {
+                                "target": "global",
+                                "relocateChecking": true,
+                                "relocatePreflightError": ""
+                            }
+                        },
+                        {
+                            "handler": "apiCall",
+                            "target": "/api/modules/sirsoft-board/admin/board/{{route.slug}}/posts/relocate-preflight",
+                            "auth_required": true,
+                            "params": {
+                                "method": "POST",
+                                "body": {
+                                    "action": "{{_global.relocateAction}}",
+                                    "ids": "{{_global.selectedIds_board_posts}}",
+                                    "target_board_ids": "{{_global.relocateTargetIds}}"
+                                }
+                            },
+                            "onSuccess": {
+                                "comment": "대상을 빠르게 바꾸면 앞선 점검의 응답이 늦게 올 수 있다 — 지금 고른 대상의 응답만 쓴다",
+                                "handler": "switch",
+                                "params": {
+                                    "value": "{{(response?.data?.targets ?? []).map(t => t.board.id).join() === (_global.relocateTargetIds ?? []).join() ? 'current' : 'stale'}}"
+                                },
+                                "cases": {
+                                    "current": {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "relocateChecking": false,
+                                            "relocatePreflight": "{{response?.data?.targets ?? []}}"
+                                        }
+                                    }
+                                }
+                            },
+                            "onError": {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "relocateChecking": false,
+                                    "relocatePreflightError": "{{error.message ?? $t('common.error_occurred')}}"
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        }
+    },
     "init_actions": [
         {
             "handler": "setState",
@@ -84,6 +182,14 @@
                     "searchField": "{{query['filters[0][field]'] || 'all'}}",
                     "searchQuery": "{{query['filters[0][value]'] || ''}}"
                 }
+            }
+        },
+        {
+            "comment": "다른 게시판 목록으로 넘어오면 앞 게시판에서 고른 글이 남아 일괄 처리에 실렸다 — 화면에 들어올 때마다 비운다",
+            "handler": "setState",
+            "params": {
+                "target": "global",
+                "selectedIds_board_posts": []
             }
         }
     ],
@@ -805,7 +911,7 @@
                                 "type": "basic",
                                 "name": "Span",
                                 "props": {
-                                    "className": "board-text-body board:font-medium"
+                                    "className": "board-text-body board:font-medium board:whitespace-nowrap"
                                 },
                                 "text": "$t:sirsoft-board.admin.posts.bulk.selected_count|count={{(_global.selectedIds_board_posts || []).length}}"
                             },
@@ -814,7 +920,7 @@
                                 "type": "basic",
                                 "name": "Div",
                                 "props": {
-                                    "className": "board:flex board:gap-2 board:ml-auto"
+                                    "className": "board:flex board:flex-wrap board:justify-end board:gap-2 board:ml-auto"
                                 },
                                 "children": [
                                     {
@@ -922,6 +1028,134 @@
                                                 "type": "basic",
                                                 "name": "Span",
                                                 "text": "$t:sirsoft-board.admin.posts.bulk.restore"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "comment": "되돌리기 어려운 처리(삭제·블라인드)와 옮기는 처리를 가르는 세로 줄 — 좁은 화면에서는 줄이 바뀌므로 그리지 않는다",
+                                        "id": "bulk_divider",
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "responsive": {
+                                            "portable": {
+                                                "classMerge": "board:hidden"
+                                            }
+                                        },
+                                        "props": {
+                                            "className": "board:w-px board:self-stretch board:bg-gray-300 board:dark:bg-gray-600"
+                                        }
+                                    },
+                                    {
+                                        "id": "bulk_move",
+                                        "type": "basic",
+                                        "name": "Button",
+                                        "actions": [
+                                            {
+                                                "comment": "앞서 고른 대상·점검 결과·분류 처리를 비우고 창을 연 뒤, 대상으로 고를 수 있는 게시판을 받는다",
+                                                "type": "click",
+                                                "handler": "sequence",
+                                                "actions": [
+                                                    {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "global",
+                                                            "relocateAction": "move",
+                                                            "relocateBoards": null,
+                                                            "relocateBoardsError": "",
+                                                            "relocateTargetIds": [],
+                                                            "relocatePreflight": [],
+                                                            "relocatePreflightError": "",
+                                                            "relocateCategories": [],
+                                                            "relocateChecking": false,
+                                                            "relocateSubmitting": false
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "openModal",
+                                                        "target": "relocate_posts_modal"
+                                                    },
+                                                    {
+                                                        "actionRef": "loadRelocateBoards"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "props": {
+                                            "type": "button",
+                                            "data-testid": "admin-post-bulk-move",
+                                            "className": "board-btn board-btn-secondary board-btn-sm board:rounded",
+                                            "disabled": "{{posts?.data?.abilities?.can_manage !== true || !(_global.selectedIds_board_posts || []).length}}"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Icon",
+                                                "props": {
+                                                    "name": "arrow-right",
+                                                    "size": "sm"
+                                                }
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "text": "$t:sirsoft-board.admin.posts.relocate.move"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "id": "bulk_copy",
+                                        "type": "basic",
+                                        "name": "Button",
+                                        "actions": [
+                                            {
+                                                "comment": "앞서 고른 대상·점검 결과·분류 처리를 비우고 창을 연 뒤, 대상으로 고를 수 있는 게시판을 받는다",
+                                                "type": "click",
+                                                "handler": "sequence",
+                                                "actions": [
+                                                    {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "global",
+                                                            "relocateAction": "copy",
+                                                            "relocateBoards": null,
+                                                            "relocateBoardsError": "",
+                                                            "relocateTargetIds": [],
+                                                            "relocatePreflight": [],
+                                                            "relocatePreflightError": "",
+                                                            "relocateCategories": [],
+                                                            "relocateChecking": false,
+                                                            "relocateSubmitting": false
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "openModal",
+                                                        "target": "relocate_posts_modal"
+                                                    },
+                                                    {
+                                                        "actionRef": "loadRelocateBoards"
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "props": {
+                                            "type": "button",
+                                            "data-testid": "admin-post-bulk-copy",
+                                            "className": "board-btn board-btn-secondary board-btn-sm board:rounded",
+                                            "disabled": "{{posts?.data?.abilities?.can_manage !== true || !(_global.selectedIds_board_posts || []).length}}"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Icon",
+                                                "props": {
+                                                    "name": "copy",
+                                                    "size": "sm"
+                                                }
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "text": "$t:sirsoft-board.admin.posts.relocate.copy"
                                             }
                                         ]
                                     }
@@ -1847,6 +2081,10 @@
             "meta": {
                 "editor_label": "$t:sirsoft-board.admin.posts.bulk.modal.delete_title"
             }
+        },
+        {
+            "comment": "다른 게시판으로 이동·복사 — 일괄 줄의 「이동」「복사」가 함께 쓴다",
+            "partial": "partials/admin_board_posts_index/_relocate_modal.json"
         },
         {
             "comment": "일괄 처리에서 건너뛴 글 — 서버가 글마다 제목과 번역된 사유(reason_label)를 실어 보낸다.\n         이미 지워진 글·답글이 달린 글처럼 처리하지 못한 이유가 개수 뒤에 묻히지 않게 한 줄씩 편다",

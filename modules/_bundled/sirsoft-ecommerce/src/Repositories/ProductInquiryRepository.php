@@ -76,9 +76,10 @@ class ProductInquiryRepository implements ProductInquiryRepositoryInterface
     /**
      * {@inheritDoc}
      */
-    public function findByInquirable(string $inquirableType, int $inquirableId): ?ProductInquiry
+    public function findByInquirable(string $inquirableType, int $inquirableId, bool $withTrashed = false): ?ProductInquiry
     {
         return $this->model->newQuery()
+            ->when($withTrashed, fn ($query) => $query->withTrashed())
             ->where('inquirable_type', $inquirableType)
             ->where('inquirable_id', $inquirableId)
             ->first();

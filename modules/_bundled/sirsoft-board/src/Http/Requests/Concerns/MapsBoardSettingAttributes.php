@@ -35,7 +35,7 @@ trait MapsBoardSettingAttributes
         'comment_lock_modify_count', 'comment_lock_delete_count', 'reply_order',
         'use_list_view', 'use_signature', 'content_tail',
         'use_ip_view', 'ip_view_mask_octets', 'ip_view_targets',
-        'use_search', 'allow_post_template_choice',
+        'use_search', 'show_relocation_history', 'allow_post_template_choice',
     ];
 
     /**

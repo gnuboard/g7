@@ -525,6 +525,7 @@
           <div class="ecommerce:flex ecommerce:justify-end ecommerce:gap-2 ecommerce:mt-3">
             <button type="button" data-testid="admin-order-extra-cancel" class="ecommerce-btn ecommerce-btn-secondary" disabled="{{_local.isSavingExtra === true}}">
               <on type="click">
+                <!-- 취소 — 고치던 값과 오류를 버리고 보기 상태로 돌아간다(서버에는 아무것도 보내지 않는다) -->
                 <set-state target="local" :editingExtra="false" :extraForm="null" :extraErrors="null"/>
               </on>
               <span>$t:sirsoft-ecommerce.common.cancel</span>

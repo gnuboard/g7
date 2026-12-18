@@ -1086,4 +1086,35 @@ class AttachmentRepository implements AttachmentRepositoryInterface
             ->where('field_key', $fieldKey)
             ->chunkById(200, $handle);
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function getFullWithTrashedByPostIds(array $postIds): Collection
+    {
+        return $postIds === []
+            ? new Collection
+            : Attachment::withTrashed()->whereIn('post_id', $postIds)->orderBy('id')->get();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function relocate(int $id, int $boardId, string $path, array $columns = []): int
+    {
+        return Attachment::withTrashed()->whereKey($id)->toBase()->update(['board_id' => $boardId, 'path' => $path, ...$columns]);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function duplicate(Attachment $source, array $overrides): Attachment
+    {
+        // 해시를 비우면 모델이 새 해시를 만든다
+        $copy = $source->replicate(['hash', 'download_count', 'temp_key', 'guest_owner_hash']);
+        $copy->timestamps = false;
+        $copy->forceFill(['created_at' => $source->created_at, 'updated_at' => $source->updated_at, ...$overrides])->save();
+
+        return $copy;
+    }
 }

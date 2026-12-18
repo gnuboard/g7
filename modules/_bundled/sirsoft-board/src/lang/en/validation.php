@@ -276,6 +276,19 @@ return [
                 'max' => 'Reason cannot exceed :max characters.',
             ],
         ],
+        'relocate' => [
+            'action' => 'Choose move or copy.',
+            'targets' => [
+                'required' => 'Choose a target board.',
+                'move_one' => 'Posts can be moved to one board only.',
+                'copy_max' => 'You can choose up to :max target boards.',
+                'distinct' => 'The same board cannot be chosen twice.',
+                'same_board' => 'The current board cannot be the target.',
+            ],
+            'missing_category' => [
+                'not_in_board' => 'Choose a category that exists on the target board.',
+            ],
+        ],
         'title' => [
             'required' => 'Title is required.',
             'string' => 'Title must be a string.',
@@ -373,6 +386,7 @@ return [
         'use_ip_view' => 'Show Author IP',
         'ip_view_mask_octets' => 'Masked IP Octets',
         'ip_view_targets' => 'IP Display Targets',
+        'show_relocation_history' => 'Show Move/Copy History',
         'use_search' => 'Include in Site Search',
         'allow_post_template_choice' => 'Allow Members to Pick a Template',
         // Source board id echoed back by the copy form (used to clone templates)
@@ -394,6 +408,13 @@ return [
     ],
 
     'attributes' => [
+        // 글 이동·복사 요청
+        'post_relocate' => [
+            'action' => 'action',
+            'ids' => 'selected posts',
+            'targets' => 'target board',
+            'missing_category' => 'category handling',
+        ],
         // New posts list and bulk delete query fields
         'board_new' => [
             'view' => 'Type',
@@ -508,6 +529,7 @@ return [
             'basic_defaults.use_ip_view' => 'Show Author IP',
             'basic_defaults.ip_view_mask_octets' => 'Masked IP Octets',
             'basic_defaults.ip_view_targets' => 'IP Display Targets',
+            'basic_defaults.show_relocation_history' => 'Show Move/Copy History',
             'basic_defaults.use_search' => 'Include in Site Search',
             'basic_defaults.allow_post_template_choice' => 'Allow Members to Pick a Template',
             'basic_defaults.show_download_count' => 'Show Download Count',
@@ -973,6 +995,10 @@ return [
     // Shared field names for board requests (Concerns\ProvidesFallbackRuleMessages) — used for fields the
     // request does not name in attributes(). Array items (key.*) inherit the parent field name.
     'fallback_attributes' => [
+        'action' => 'Action',
+        'targets' => 'Target Boards',
+        'target_board_ids' => 'Target Boards',
+        'missing_category' => 'Missing Category Handling',
         'ids' => 'Selected Items',
         'reason' => 'Reason',
         'limit' => 'Number Of Items',

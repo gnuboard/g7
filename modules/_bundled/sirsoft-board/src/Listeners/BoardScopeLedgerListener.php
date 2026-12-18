@@ -87,6 +87,10 @@ class BoardScopeLedgerListener implements HookListenerInterface
                     "{$r}admin.board.posts.bulk-destroy",
                     "{$r}admin.board.posts.bulk-blind",
                     "{$r}admin.board.posts.bulk-restore",
+                    // 이동·복사 — 원·대상 게시판마다 서비스가 보유와 범위를 함께 본다
+                    "{$r}admin.board.posts.relocate-targets",
+                    "{$r}admin.board.posts.relocate-preflight",
+                    "{$r}admin.board.posts.relocate",
                     "{$r}admin.board.posts.destroy",
                     "{$r}admin.board.posts.blind",
                     "{$r}admin.board.posts.restore",
@@ -98,6 +102,7 @@ class BoardScopeLedgerListener implements HookListenerInterface
                     "{$svc}PostService::blindPost",
                     "{$svc}PostService::restorePost",
                     "{$svc}PostService::bulkAction",
+                    "{$svc}PostRelocationService::canManage",
                     "{$svc}CommentService::blindComment",
                     "{$svc}CommentService::restoreComment",
                     "{$ctl}Admin\\PostController::authorizePostModification",
@@ -112,12 +117,16 @@ class BoardScopeLedgerListener implements HookListenerInterface
                 'routes' => [
                     "{$r}boards.posts.update",
                     "{$r}boards.posts.destroy",
+                    "{$r}boards.posts.relocate-targets",
+                    "{$r}boards.posts.relocate-preflight",
+                    "{$r}boards.posts.relocate",
                     "{$r}boards.posts.comments.update",
                     "{$r}boards.posts.comments.destroy",
                 ],
                 'paths' => [
                     // 글 수정 판정은 첨부 업로드(post_id)와 같은 곳에 둔다 — 컨트롤러 canModifyPost 는 위임만 한다
                     "{$sup}PostModifyGate::allows",
+                    "{$svc}PostRelocationService::canManage",
                     "{$svc}CommentService::canUpdate",
                     "{$svc}CommentService::canDelete",
                     "{$trait}checkBoardPermission",
