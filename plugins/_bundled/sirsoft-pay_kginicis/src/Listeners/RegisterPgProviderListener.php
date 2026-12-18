@@ -22,13 +22,6 @@ class RegisterPgProviderListener implements HookListenerInterface
 
     private const CBT_AUTH_URL_LIVE = 'https://cbt.inicis.com/cbtauth';
 
-    private const DOMESTIC_EASY_PAY_METHODS = [
-        'kginicis_samsung_pay',
-        'kginicis_naverpay',
-        'kginicis_lpay',
-        'kginicis_kakaopay',
-    ];
-
     /**
      * 이 리스너가 구독하는 훅 정의를 반환합니다.
      *
@@ -130,8 +123,9 @@ class RegisterPgProviderListener implements HookListenerInterface
                 'pro_callback' => SiteUrl::absolute('/plugins/sirsoft-pay_kginicis/payment/pro/callback'),
                 'pro_close' => ScreenUrl::toAbsolute(ShopRedirectUrl::resolve($settings['redirect_fail_url'] ?? ShopRedirectUrl::DEFAULT_FAIL_URL)),
             ],
-            // INIpay PRO 는 금액위변조 해시키로 결제를 연다 — 해시키가 없는 상점은 기존 결제 모듈을 계속 쓴다.
-            'pro_enabled' => $this->isMobileConfigured($settings, $isTest),
+            // INIpay PRO 는 운영자가 켜고(「INIpay PRO 결제창 사용」) 금액위변조 해시키가 있을 때만 연다.
+            // 끄면 PC 표준결제창·모바일 결제창을 그대로 쓴다. 해시키는 PRO 와 모바일 결제창이 함께 쓴다.
+            'pro_enabled' => (bool) ($settings['use_inipay_pro'] ?? false) && $this->isMobileConfigured($settings, $isTest),
             'pro_sdk_url' => KgInicisApiService::PRO_JS_URL,
             'japan_enabled' => $settings['japan_enabled'] ?? false,
             'japan_restrict_jpy_payment_methods' => (bool) ($settings['japan_restrict_jpy_payment_methods'] ?? false),
@@ -145,7 +139,6 @@ class RegisterPgProviderListener implements HookListenerInterface
             'cbt_extra_data' => $this->buildCbtExtraData($settings),
             'use_credit_point' => (bool) ($settings['use_credit_point'] ?? false),
             'easy_pay_show_brand_button' => (bool) ($settings['easy_pay_show_brand_button'] ?? false),
-            'easy_pay_enabled_methods' => $this->enabledDomesticEasyPayMethods(),
         ]);
     }
 
@@ -253,25 +246,6 @@ class RegisterPgProviderListener implements HookListenerInterface
 
         return trim((string) ($settings['live_mid'] ?? '')) !== ''
             && trim((string) ($settings['live_mobile_hash_key'] ?? '')) !== '';
-    }
-
-    /**
-     * 국내 간편결제 중 이커머스 주문설정에서 활성화된 수단 ID 목록을 반환합니다.
-     *
-     * 간편결제 토글은 주문설정 결제수단 목록에 있고 주문서도 같은 값을 읽는다. 플러그인 설정의 `easy_pay_*` 는
-     * 주문설정에 저장값이 없을 때의 기본값으로만 카탈로그에 실린다 (RegisterEasyPayMethodsListener).
-     * 이커머스 내부 서비스 대신 코어 모듈 설정 조회(`module_setting`)로 읽는다 — 같은 병합값을 이커머스 설정 서비스에 위임한다.
-     *
-     * @return list<string> 활성 수단 ID 목록
-     */
-    private function enabledDomesticEasyPayMethods(): array
-    {
-        $activeIds = collect(module_setting('sirsoft-ecommerce', 'order_settings.payment_methods', []))
-            ->filter(fn (array $method): bool => (bool) ($method['is_active'] ?? false))
-            ->pluck('id')
-            ->all();
-
-        return array_values(array_intersect(self::DOMESTIC_EASY_PAY_METHODS, $activeIds));
     }
 
     /**

@@ -83,7 +83,7 @@ CBT 인증 URL 로 폼 POST → KG 이니시스가 `sid` 를 콜백으로 전달
 처리가 실패하면 CBT 전용 취소 API 로 자동 취소를 시도하고, 그마저 실패하면 수동 취소가
 필요하다는 오류 로그를 남깁니다.
 
-**INIpay PRO 승인**: 금액위변조 해시키가 있으면 `requestPayment` 가 `INIPayPro_v2.js` 로 결제창을 연다(PC 일반 결제는 모달·간편결제는 팝업, 모바일은 페이지 이동). PC 간편결제는 `proEasyPayPopup`이 닫힘·차단을 기존 복구 처리에 연결하고 결과 제출은 SDK에 맡긴다. 인증결과는 `/payment/pro/callback`(`MobileCallbackController`)로 들어오고, `P_AUTH_TID` 가 있으면 PRO 흐름이다. 서버는 주문에서 계산한 금액으로 `P_IDCNAME` 호스트의 승인 API 를 부르고, 응답을 `ProApprovalResponse` 로 모바일 키에 맞춰 같은 후속 처리를 탄다. 망취소는 승인 뒤에도 인증 거래번호로 동작하므로, 결제 메타 `auth_tid` 로 재전송을 승인 전에 끝낸다. 해시키가 없는 상점, 1,000원 미만 결제, 카드 포인트를 켠 상점의 PC 일반 신용카드는 기존 흐름을 쓴다. 소액 승인과 포인트 선택·차감 호환성을 확인한 뒤 전환 기준을 재검토한다.
+**INIpay PRO 승인**: 설정 「INIpay PRO 결제창 사용」(`use_inipay_pro`, 신규 설치 켜짐·1.4.0 업데이트 기존 상점 꺼짐 — `upgrades/data/1.4.0`)이 켜져 있고 금액위변조 해시키가 있으면(client-config `pro_enabled`) `requestPayment` 가 `INIPayPro_v2.js` 로 결제창을 연다(PC 일반 결제는 모달·간편결제는 팝업, 모바일은 페이지 이동). PC 간편결제는 `proEasyPayPopup`이 닫힘·차단을 기존 복구 처리에 연결하고 결과 제출은 SDK에 맡긴다. 인증결과는 `/payment/pro/callback`(`MobileCallbackController`)로 들어오고, `P_AUTH_TID` 가 있으면 PRO 흐름이다. 서버는 주문에서 계산한 금액으로 `P_IDCNAME` 호스트의 승인 API 를 부르고, 응답을 `ProApprovalResponse` 로 모바일 키에 맞춰 같은 후속 처리를 탄다. 망취소는 승인 뒤에도 인증 거래번호로 동작하므로, 결제 메타 `auth_tid` 로 재전송을 승인 전에 끝낸다. 설정을 끈 상점, 해시키가 없는 상점, 1,000원 미만 결제, 카드 포인트를 켠 상점의 PC 일반 신용카드는 기존 흐름을 쓴다. 이 설정은 결제창 선택(client-config)에만 쓰고 서버 콜백·취소·입금통보 경로는 설정과 무관하게 열려 있다 — 설정을 바꾼 뒤에도 이미 연 결제창의 결과와 이미 결제된 주문의 취소가 처리된다. 간편결제 사용 여부는 주문서 표시(이커머스 주문설정)가 정하고 결제 시점에 다시 판정하지 않는다(NHN KCP·나이스페이먼츠와 같음). 소액 승인과 포인트 선택·차감 호환성을 확인한 뒤 전환 기준을 재검토한다.
 
 **외부로 나가는 주소**: 결제창·구매결정 창에 넘기는 복귀·통보 주소(`returnUrl`·`P_NEXT_URL`·CBT `notiUrl` 등), client-config 의 `callback_urls`, 결제 후 리다이렉트, 관리자 입금통보 URL 안내는 모두 요청 Host 가 아니라 코어 사이트 주소(`App\Support\SiteUrl`, `APP_URL`)로 만든다. 브라우저 콜백 FormRequest(Auth·Mobile·Cbt)의 검증 실패도 Referer 가 아니라 사이트 주소의 실패 URL(`error=invalid_params`)로 보낸다. 에스크로 구매결정 확인창은 열릴 때마다 일회용 증표를 발급해 결과 수신 주소 경로(`escrow-confirm/pc/return/{nonce}`·`mobile/return/{nonce}`)에 싣고, 증표와 거래번호가 맞는 수신만 기록한다(증표 없는 종전 주소는 기록하지 않는다).
 <!-- @intent END -->
@@ -173,10 +173,10 @@ CBT 인증 URL 로 폼 POST → KG 이니시스가 `sid` 를 콜백으로 전달
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 71개 | `plugins/_bundled/sirsoft-pay_kginicis/tests` |
+| PHPUnit | 72개 | `plugins/_bundled/sirsoft-pay_kginicis/tests` |
 | Vitest | 36개 | `vitest.config.ts` |
 | Playwright | 1개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 72개 | `tests/scenarios` |
+| 시나리오 매니페스트 | 73개 | `tests/scenarios` |
 
 기저 TestCase: `tests/PluginTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

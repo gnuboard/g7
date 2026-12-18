@@ -129,7 +129,6 @@ interface ClientConfig {
     japan_configured?: boolean;
     standard_configured?: boolean;
     mobile_configured?: boolean;
-    easy_pay_enabled_methods?: string[];
     use_escrow: boolean;
     japan_mid: string;
     cbt_extra_data?: CbtExtraData;
@@ -544,12 +543,6 @@ const CBT_PAYMETHODS_BY_PAYMENT_METHOD: Record<string, string[]> = {
 };
 
 const CBT_ALLOWED_PAYMENT_METHODS = new Set(Object.keys(CBT_PAYMETHODS_BY_PAYMENT_METHOD));
-const DOMESTIC_EASY_PAY_METHODS = new Set([
-    'kginicis_samsung_pay',
-    'kginicis_naverpay',
-    'kginicis_lpay',
-    'kginicis_kakaopay',
-]);
 
 /**
  * KG 이니시스 한국 모바일 결제
@@ -1191,7 +1184,6 @@ export async function requestPaymentHandler(action: any, _context?: any): Promis
         const isJpy = currency === 'JPY';
         const isKrw = currency === 'KRW';
         const isJapanPaymentMethod = paymentMethod.startsWith('kginicis_japan_');
-        const isDomesticEasyPayMethod = DOMESTIC_EASY_PAY_METHODS.has(paymentMethod);
         const isJapanConfigured =
             config.japan_enabled &&
             !!config.japan_mid &&
@@ -1202,11 +1194,8 @@ export async function requestPaymentHandler(action: any, _context?: any): Promis
             throw new InicisUserFacingError(t('payment.error.japan_method_requires_jpy', '일본 결제수단은 엔화 주문에서만 사용할 수 있습니다.'));
         }
 
-        if (isDomesticEasyPayMethod && Array.isArray(config.easy_pay_enabled_methods)
-            && !config.easy_pay_enabled_methods.includes(paymentMethod)
-        ) {
-            throw new InicisUserFacingError(t('payment.error.easy_pay_disabled', '선택한 간편결제는 현재 사용할 수 없습니다. 다른 결제수단을 선택해 주세요.'));
-        }
+        // 간편결제 사용 여부는 주문서 표시(이커머스 주문설정)가 정한다 — 여기서 다시 판정하지 않는다(NHN KCP·나이스페이먼츠와 같음).
+        // 다른 값으로 한 번 더 막으면 두 값이 어긋날 때 주문서에 보이는 수단이 결제하기에서 막힌다.
 
         if (!isJpy && !isKrw) {
             throw new InicisUserFacingError(t('payment.error.unsupported_currency', '원화 또는 엔화 주문만 결제할 수 있습니다.'));

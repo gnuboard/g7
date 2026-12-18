@@ -1190,6 +1190,46 @@
                                 ]
                             },
                             {
+                                "id": "field_use_inipay_pro",
+                                "type": "basic",
+                                "name": "Div",
+                                "props": {
+                                    "className": "pay-kginicis-panel-header-row"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Label",
+                                                "props": {
+                                                    "className": "pay-kginicis-form-label"
+                                                },
+                                                "text": "$t:sirsoft-pay_kginicis.settings.use_inipay_pro"
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "P",
+                                                "props": {
+                                                    "className": "pay-kginicis-form-hint"
+                                                },
+                                                "text": "$t:sirsoft-pay_kginicis.settings.use_inipay_pro_hint"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "type": "composite",
+                                        "name": "Toggle",
+                                        "props": {
+                                            "name": "use_inipay_pro",
+                                            "disabled": "{{_computed.isPluginReadOnly}}"
+                                        }
+                                    }
+                                ]
+                            },
+                            {
                                 "type": "basic",
                                 "name": "Div",
                                 "props": {

@@ -4,11 +4,8 @@ declare(strict_types=1);
 
 namespace Plugins\Sirsoft\PayKginicis\Tests\Unit\Listeners;
 
-use App\Extension\HookManager;
 use App\Services\PluginSettingsService;
 use App\Support\AssetUrl;
-use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
-use Plugins\Sirsoft\PayKginicis\Listeners\RegisterEasyPayMethodsListener;
 use Plugins\Sirsoft\PayKginicis\Listeners\RegisterPgProviderListener;
 use Plugins\Sirsoft\PayKginicis\Tests\PluginTestCase;
 
@@ -43,105 +40,94 @@ class RegisterPgProviderListenerTest extends PluginTestCase
     }
 
     /**
-     * INIpay PRO 는 운영 해시키가 있는 상점만 쓰고, 없으면 기존 결제 모듈에 남는다.
+     * INIpay PRO 는 운영자가 「INIpay PRO 결제창 사용」을 켜고 해시키가 있을 때만 쓴다.
+     *
+     * 끄면 해시키가 있어도 기존 결제창(PC 표준결제창·모바일 결제창)으로 결제하고, 켜도 해시키가 없으면
+     * PRO 결제창을 열 수 없어 기존 결제창에 남는다.
      *
      * @scenario mode=live
      *
-     * @effects pro_is_enabled_only_with_the_hash_key
+     * @effects pro_follows_the_operator_switch_and_the_hash_key
      *
      * @return void 반환값 없음
      */
-    public function test_pro_is_enabled_only_with_the_hash_key(): void
+    public function test_pro_follows_the_operator_switch_and_the_hash_key(): void
     {
-        $this->mockSettings([
+        $live = [
             'is_test_mode' => false,
             'live_mid' => 'live-mid',
             'live_sign_key' => 'live-sign-key',
-            'live_mobile_hash_key' => '',
-        ]);
+        ];
 
+        $this->mockSettings($live + ['use_inipay_pro' => true, 'live_mobile_hash_key' => '']);
         $config = (new RegisterPgProviderListener)->getClientConfig([], 'kginicis');
-
-        $this->assertFalse($config['pro_enabled']);
+        $this->assertFalse($config['pro_enabled'], '해시키가 없으면 켜도 PRO 를 쓰지 않는다');
         $this->assertTrue($config['standard_configured']);
 
-        $this->mockSettings([
-            'is_test_mode' => false,
-            'live_mid' => 'live-mid',
-            'live_sign_key' => 'live-sign-key',
-            'live_mobile_hash_key' => 'live-mobile-hash-key',
-        ]);
-
+        $this->mockSettings($live + ['use_inipay_pro' => false, 'live_mobile_hash_key' => 'live-mobile-hash-key']);
         $config = (new RegisterPgProviderListener)->getClientConfig([], 'kginicis');
+        $this->assertFalse($config['pro_enabled'], '끄면 해시키가 있어도 기존 결제창을 쓴다');
+        $this->assertTrue($config['mobile_configured'], '끈 상점도 모바일 기존 결제창은 그대로 쓸 수 있다');
 
+        $this->mockSettings($live + ['use_inipay_pro' => true, 'live_mobile_hash_key' => 'live-mobile-hash-key']);
+        $config = (new RegisterPgProviderListener)->getClientConfig([], 'kginicis');
         $this->assertTrue($config['pro_enabled']);
         $this->assertSame('https://paypro.inicis.com/std/payment/js/INIPayPro_v2.js', $config['pro_sdk_url']);
     }
 
     /**
-     * 테스트 모드 설정이 갖춰지면 준비 완료로 알리고, 간편결제는 이커머스 주문설정에서 켠 수단만 싣는지 확인한다.
+     * 테스트 모드도 같은 켜기 설정을 따른다 — 기본 테스트 해시키가 있어도 끄면 기존 결제창이다.
      *
-     * 간편결제 토글은 이커머스 주문설정으로 옮겨 갔고 플러그인 설정 화면의 토글은 숨겨져 있다. 플러그인 값을
-     * 주문설정과 반대로 두어, 주문서에 보이는 수단이 결제 시점에 막히던 회귀를 고정한다.
+     * @scenario mode=test
+     *
+     * @effects pro_follows_the_operator_switch_and_the_hash_key
+     *
+     * @return void 반환값 없음
+     */
+    public function test_test_mode_pro_follows_the_operator_switch(): void
+    {
+        $test = [
+            'is_test_mode' => true,
+            'test_mid' => 'INIpayTest',
+            'test_sign_key' => 'test-sign-key',
+            'test_mobile_hash_key' => 'test-mobile-hash-key',
+        ];
+
+        $this->mockSettings($test + ['use_inipay_pro' => false]);
+        $this->assertFalse((new RegisterPgProviderListener)->getClientConfig([], 'kginicis')['pro_enabled']);
+
+        $this->mockSettings($test + ['use_inipay_pro' => true]);
+        $this->assertTrue((new RegisterPgProviderListener)->getClientConfig([], 'kginicis')['pro_enabled']);
+    }
+
+    /**
+     * 간편결제 사용 여부는 주문서 표시(이커머스 주문설정)가 정하고, 결제 시점에 플러그인이 다시 막지 않는다.
+     *
+     * NHN KCP·나이스페이먼츠와 같은 기준이다. 플러그인이 다른 확장의 설정을 직접 읽어 다시 판정하면 두 값이
+     * 어긋날 때 주문서에 보이는 수단이 결제하기에서 막힌다. 그래서 클라이언트 설정에 활성 목록을 싣지 않는다.
      * [case:backend-kginicis-easy-pay-settings-source]
      *
      * @scenario mode=test
      *
-     * @effects client_config_lists_only_enabled_easy_pay_methods
+     * @effects easy_pay_follows_the_checkout_listing_without_a_second_gate
      *
      * @return void 반환값 없음
      */
-    public function test_client_config_exposes_enabled_easy_pay_methods_only(): void
+    public function test_client_config_does_not_gate_easy_pay_a_second_time(): void
     {
         $this->mockSettings([
             'is_test_mode' => true,
             'test_mid' => 'INIpayTest',
             'test_sign_key' => 'test-sign-key',
             'test_mobile_hash_key' => 'test-mobile-hash-key',
-            'easy_pay_samsung_pay' => true,
-            'easy_pay_naverpay' => false,
-            'easy_pay_lpay' => true,
             'easy_pay_kakaopay' => false,
-        ]);
-        $this->subscribeEasyPayCatalog();
-        $this->saveEasyPayActivation([
-            'kginicis_samsung_pay' => false,
-            'kginicis_naverpay' => true,
-            'kginicis_lpay' => false,
-            'kginicis_kakaopay' => true,
         ]);
 
         $config = (new RegisterPgProviderListener)->getClientConfig([], 'kginicis');
 
         $this->assertTrue($config['standard_configured']);
         $this->assertTrue($config['mobile_configured']);
-        $this->assertSame(['kginicis_naverpay', 'kginicis_kakaopay'], $config['easy_pay_enabled_methods']);
-    }
-
-    /**
-     * 주문설정에 간편결제 저장값이 아직 없으면 플러그인 설정이 카탈로그 기본값으로 쓰이는지 확인한다.
-     *
-     * @scenario mode=test
-     *
-     * @effects client_config_lists_only_enabled_easy_pay_methods
-     *
-     * @return void 반환값 없음
-     */
-    public function test_client_config_uses_plugin_setting_as_default_until_order_settings_are_saved(): void
-    {
-        $this->mockSettings([
-            'is_test_mode' => true,
-            'test_mid' => 'INIpayTest',
-            'test_sign_key' => 'test-sign-key',
-            'test_mobile_hash_key' => 'test-mobile-hash-key',
-            'easy_pay_kakaopay' => true,
-        ]);
-        $this->subscribeEasyPayCatalog();
-        $this->saveEasyPayActivation([]);
-
-        $config = (new RegisterPgProviderListener)->getClientConfig([], 'kginicis');
-
-        $this->assertSame(['kginicis_kakaopay'], $config['easy_pay_enabled_methods']);
+        $this->assertArrayNotHasKey('easy_pay_enabled_methods', $config);
     }
 
     /**
@@ -188,35 +174,5 @@ class RegisterPgProviderListenerTest extends PluginTestCase
                 : ($settings[$key] ?? $default));
 
         $this->app->instance(PluginSettingsService::class, $settingsService);
-    }
-
-    /**
-     * 간편결제 카탈로그 훅을 실제 리스너로 구독합니다.
-     *
-     * @return void 반환값 없음
-     */
-    private function subscribeEasyPayCatalog(): void
-    {
-        $hook = 'sirsoft-ecommerce.settings.filter_available_payment_methods';
-        $inject = [new RegisterEasyPayMethodsListener, 'injectEasyPayMethods'];
-
-        HookManager::addFilter($hook, $inject, 20);
-        $this->beforeApplicationDestroyed(fn () => HookManager::removeFilter($hook, $inject));
-    }
-
-    /**
-     * 이커머스 주문설정에 간편결제 활성 상태를 저장합니다.
-     *
-     * @param  array<string, bool>  $activation  결제수단 ID => 활성 여부
-     * @return void 반환값 없음
-     */
-    private function saveEasyPayActivation(array $activation): void
-    {
-        $methods = [['id' => 'card', 'is_active' => true]];
-        foreach ($activation as $id => $isActive) {
-            $methods[] = ['id' => $id, 'is_active' => $isActive];
-        }
-
-        app(EcommerceSettingsService::class)->setSetting('order_settings.payment_methods', $methods);
     }
 }

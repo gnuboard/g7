@@ -5,7 +5,7 @@ KG 이니시스 표준결제를 sirsoft-ecommerce 에 연결하는 결제 플러
 
 <!-- @generated:badges START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.3.3-0066FF?style=flat-square" alt="version 1.3.3">
+  <img src="https://img.shields.io/badge/version-1.4.0-0066FF?style=flat-square" alt="version 1.4.0">
   <img src="https://img.shields.io/badge/type-%ED%94%8C%EB%9F%AC%EA%B7%B8%EC%9D%B8-555555?style=flat-square" alt="type 플러그인">
   <img src="https://img.shields.io/badge/%EA%B7%B8%EB%88%84%EB%B3%B4%EB%93%9C7-%3E%3D7.2.1-1F883D?style=flat-square" alt="그누보드7 &gt;=7.2.1">
   <img src="https://img.shields.io/badge/license-MIT-8250DF?style=flat-square" alt="license MIT">
@@ -24,8 +24,9 @@ KG 이니시스 표준결제를 sirsoft-ecommerce 에 연결하는 결제 플러
 <!-- @intent START -->
 KG 이니시스 표준결제를 그누보드7 `sirsoft-ecommerce` 모듈에 연결하는 결제 플러그인입니다. PC 결제는
 `INIStdPay.js` 표준결제창을, 모바일 결제는 모바일 표준결제창으로 이동한 뒤 서버 승인 API로
-최종 승인하는 흐름을 씁니다. 금액위변조 해시키를 입력한 상점은 PC·모바일 구분 없이 INIpay PRO
-결제창(`INIPayPro_v2.js`)으로 결제하고, 해시키가 없는 상점은 위 표준결제 흐름을 그대로 씁니다.
+최종 승인하는 흐름을 씁니다. 관리자 설정 「INIpay PRO 결제창 사용」을 켜고 금액위변조 해시키를 입력한 상점은
+PC·모바일 구분 없이 INIpay PRO 결제창(`INIPayPro_v2.js`)으로 결제하고, 끈 상점은 위 표준결제 흐름을 그대로 씁니다.
+새로 설치하면 켜진 상태로 시작하고, 1.4.0 으로 업데이트한 기존 상점은 꺼진 상태로 시작합니다.
 일본 엔(JPY) 결제는 별도의 KG 이니시스 CBT(JPPG) 흐름을 씁니다.
 
 PC INIpay PRO의 삼성페이·L.pay·카카오페이·네이버페이는 주문서에서 선택한 결제 창을 바로 엽니다.
@@ -106,7 +107,7 @@ CBT 결제창으로 진입하며, 설정이 부족하면 한국 표준결제로 
 | 운영 환경 | HTTPS 도메인, 올바른 `APP_URL`, KG 이니시스 가맹점 계약 정보 |
 | PC 결제 | MID, signKey |
 | 모바일 결제 | MID, 모바일 hash key |
-| INIpay PRO 결제 (PC·모바일) | MID, 모바일 hash key (가맹점관리자 ▶ 상점정보 ▶ 계약정보 ▶ KEY 정보 ▶ 모바일 금액위변조 Hash Key) |
+| INIpay PRO 결제 (PC·모바일) | 「INIpay PRO 결제창 사용」 켜기, MID, 모바일 hash key (가맹점관리자 ▶ 상점정보 ▶ 계약정보 ▶ KEY 정보 ▶ 모바일 금액위변조 Hash Key) |
 | 취소/거래조회/현금영수증 | INIAPI key, INIAPI IV |
 | 일본 CBT | 별도 일본 결제 MID, CBT hash key |
 
@@ -173,6 +174,7 @@ php artisan plugin:update sirsoft-pay_kginicis --force
 | `easy_pay_lpay` | KG이니시스 L.pay 사용 | `false` |
 | `easy_pay_kakaopay` | KG이니시스 카카오페이 사용 | `false` |
 | `use_credit_point` | 신용카드 포인트 사용 | `false` |
+| `use_inipay_pro` | INIpay PRO 결제창 사용 | `true` |
 
 개발자용 상세(타입·검증·저장 위치)는 [설정 스키마](docs/settings.md#설정-스키마) 를 보세요.
 <!-- @generated:settings-summary END -->
@@ -297,7 +299,7 @@ IP와 `devcbt.inicis.com` 443 연결 상태를 먼저 확인합니다. 진단 �
 | 결제 승인 후 주문이 실패 상태로 남음 | 로컬 후속 처리 실패 후 자동 취소(망취소/취소 API)까지 실패 | 오류 로그의 안내대로 수동 취소 진행 — PG 승인은 이미 됐을 수 있음 |
 | 일본 결제창이 안 열리고 결제가 중단됨 | 일본 결제 설정(라이브 MID/해시키/가맹점 정보) 미완료 | 설정을 완료하거나, 완료 전까지는 JPY 주문을 받지 않음 — 한국 표준결제로 자동 대체되지 않음 |
 | CBT 테스트가 계속 실패함 | 서버 egress IP 미등록 또는 방화벽으로 443 포트 차단 | 관리자 CBT 연결 진단 실행 후 KG 이니시스에 서버 IP 등록 요청 |
-| 기존 결제창이 열림 | 해시키 미입력, 1,000원 미만 결제 또는 카드 포인트가 켜진 상점의 PC 일반 신용카드 | 해시키를 확인합니다. 소액과 포인트 사용 조건에 해당하면 기존 창에서 결제를 진행합니다 |
+| 기존 결제창이 열림 | 「INIpay PRO 결제창 사용」 꺼짐, 해시키 미입력, 1,000원 미만 결제 또는 카드 포인트가 켜진 상점의 PC 일반 신용카드 | 설정과 해시키를 확인합니다. 소액과 포인트 사용 조건에 해당하면 기존 창에서 결제를 진행합니다 |
 | 결제 성공했는데 간편결제 버튼 클릭 시 오류 | KG 이니시스 계약이 없는 결제수단/간편결제를 활성화 | 계약이 완료된 결제수단만 관리자 설정에서 활성화 |
 <!-- @intent END -->
 

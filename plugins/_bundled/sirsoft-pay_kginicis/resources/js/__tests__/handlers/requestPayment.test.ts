@@ -380,8 +380,10 @@ describe('requestPaymentHandler — PC closeUrl', () => {
     });
 
     // @scenario flow=pc_standard
-    // @effects payment_entry_fails_closed
-    it('비활성화된 KG 이니시스 간편결제 수단은 직접 결제 호출을 중단한다', async () => {
+    // @effects easy_pay_follows_the_checkout_listing
+    it('주문서에서 고른 간편결제는 결제 시점에 플러그인이 다시 막지 않는다', async () => {
+        // 간편결제 사용 여부는 주문서 표시(이커머스 주문설정)가 정한다. 옛 서버가 활성 목록을 실어 보내도
+        // 그 목록으로 다시 판정하지 않는다 — 두 값이 어긋나면 주문서에 보이는 수단이 결제하기에서 막혔다.
         apiGet.mockResolvedValue({
             data: {
                 ...CLIENT_CONFIG.data,
@@ -395,14 +397,12 @@ describe('requestPaymentHandler — PC closeUrl', () => {
             },
         });
 
-        expect(apiPost).not.toHaveBeenCalled();
-        expect(paySpy).not.toHaveBeenCalled();
-        expect((window as any).G7Core.state.setLocal).toHaveBeenCalledWith(
+        expect((window as any).G7Core.state.setLocal).not.toHaveBeenCalledWith(
             expect.objectContaining({
-                isSubmittingOrder: false,
-                paymentErrorMessage: '선택한 간편결제는 현재 사용할 수 없습니다. 다른 결제수단을 선택해 주세요.',
+                paymentErrorMessage: expect.stringContaining('간편결제'),
             }),
         );
+        expect(getLastPaymentFormFields().gopaymethod).toBe('onlynaverpay');
     });
 
     // @scenario flow=pc_standard

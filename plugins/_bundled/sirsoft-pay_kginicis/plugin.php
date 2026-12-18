@@ -259,6 +259,12 @@ class Plugin extends AbstractPlugin
                 'default' => false,
                 'label' => ['ko' => '신용카드 포인트 사용', 'en' => 'Use Credit Card Points'],
             ],
+            // 신규 설치는 켜고, 1.4.0 으로 올리는 기존 상점은 업그레이드 스텝이 끔으로 기록한다(지금 결제창 유지).
+            'use_inipay_pro' => [
+                'type' => 'boolean',
+                'default' => true,
+                'label' => ['ko' => 'INIpay PRO 결제창 사용', 'en' => 'Use INIpay PRO Payment Window'],
+            ],
         ];
     }
 
@@ -299,6 +305,7 @@ class Plugin extends AbstractPlugin
             'easy_pay_lpay' => false,
             'easy_pay_kakaopay' => false,
             'use_credit_point' => false,
+            'use_inipay_pro' => true,
         ];
 
         return array_merge($defaults, $this->getJsonConfigDefaults());

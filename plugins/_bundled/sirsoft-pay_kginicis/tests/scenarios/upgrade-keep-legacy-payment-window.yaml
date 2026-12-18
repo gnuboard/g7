@@ -1,0 +1,16 @@
+feature: 1.4.0 으로 올리는 기존 상점은 INIpay PRO 결제창 사용을 끈 채로 시작
+
+description: |
+  1.4.0 업그레이드 마이그레이션이 기존 상점의 플러그인 설정에 use_inipay_pro=false 를 기록해,
+  업데이트만으로 결제창이 바뀌지 않게 한다. 신규 설치는 업그레이드 스텝을 거치지 않으므로 기본값(켜짐)을 쓴다.
+  운영자가 이미 정한 값은 덮어쓰지 않고, 설정 파일이 없는 기존 설치도 꺼짐으로 시작한다.
+
+axes:
+  case: [existing_store, already_chosen, settings_missing]
+
+effects:
+  - existing_store_keeps_the_legacy_payment_window
+  - operator_choice_preserved
+
+test_files:
+  - plugins/_bundled/sirsoft-pay_kginicis/tests/Unit/Upgrades/KeepLegacyPaymentWindowForExistingStoresTest.php

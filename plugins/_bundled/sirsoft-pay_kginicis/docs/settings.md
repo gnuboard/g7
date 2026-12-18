@@ -41,6 +41,7 @@
 | `easy_pay_lpay` | `boolean` | `false` | KG이니시스 L.pay 사용 |
 | `easy_pay_kakaopay` | `boolean` | `false` | KG이니시스 카카오페이 사용 |
 | `use_credit_point` | `boolean` | `false` | 신용카드 포인트 사용 |
+| `use_inipay_pro` | `boolean` | `true` | INIpay PRO 결제창 사용 |
 
 기본값 파일: `config/settings/defaults.json` · 설정 화면 레이아웃: `resources/layouts/admin/plugin_settings.g7.html`
 <!-- @generated:settings-schema END -->
