@@ -1,0 +1,17 @@
+feature: 관리자 「INIpay PRO 결제창 사용」 설정과 결제창 선택
+
+description: |
+  관리자 KG이니시스 설정의 「INIpay PRO 결제창 사용」 토글을 켜고 끄면 저장값이 새로고침 뒤에도
+  유지되고, 결제 화면이 받는 client-config 의 pro_enabled 가 그 값을 따른다(테스트 모드는 기본
+  해시키로 충족). 끈 상점은 PC 표준결제창·모바일 결제창으로, 켠 상점은 PRO 결제창으로 결제한다.
+  저장 계층(설정 스키마·업그레이드 기본값)은 PHPUnit, 결제창 분기는 Vitest 가 잰다.
+
+axes:
+  state: [on, off]
+
+effects:
+  - operator_switch_persists_after_reload
+  - client_config_follows_the_operator_switch
+
+test_files:
+  - plugins/_bundled/sirsoft-pay_kginicis/tests/Playwright/specs/admin/inipay-pro-switch.spec.ts
