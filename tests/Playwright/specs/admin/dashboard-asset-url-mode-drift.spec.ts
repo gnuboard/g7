@@ -19,8 +19,7 @@
  * `tests/scenarios/docroot-single-folder.yaml` 의 `e2e_asset_url_recovery=admin_drift_notice`
  * 를 소유한다. 종전에는 이 spec 이 어느 매니페스트에도 등록돼 있지 않았다.
  *
- * @scenario asset_url_mode=extension, e2e_asset_url_recovery=admin_drift_notice
- * @effects admin_dashboard_reports_asset_url_mode_drift
+ * 어느 조합·효과를 재는지는 각 test 바로 앞 주석에 적는다.
  */
 import { test, expect, issueToken, authenticatePage } from '../../fixtures/auth';
 

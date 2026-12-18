@@ -34,8 +34,7 @@
  * spec 이 **어느 매니페스트에도 등록돼 있지 않아**, 파일이 통째로 사라져도 게이트가
  * 초록이었다.
  *
- * @scenario asset_url_mode=extension, e2e_asset_url_recovery=browser_self_heal
- * @effects browser_recovers_from_static_extension_404_without_reload, extensionless_form_actually_serves_the_asset
+ * 어느 조합·효과를 재는지는 각 test 바로 앞 주석에 적는다.
  */
 import { test, expect } from '@playwright/test';
 

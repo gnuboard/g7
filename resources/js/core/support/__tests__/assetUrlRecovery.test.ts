@@ -8,7 +8,7 @@
  * TS 빌더의 **규칙 드리프트**를 다룬다. 요청 횟수·리로드·폴백 UI(L2·L3·L4·L8)는
  * 브라우저 계층이므로 Playwright spec 이 담당한다.
  *
- * @effects public_storage_asset_url_conversion_matches_the_route_form
+ * 공개 저장소 자산 URL 변환이 라우트 형태와 맞는지는 「변환 규칙」 describe 의 각 it 이 잰다.
  */
 
 // e2e:allow 불변식의 순수 로직 단위. 브라우저 계층(L2·L3·L4·L8)은 asset-url-mode.spec.ts 가 커버한다.
