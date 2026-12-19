@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Modules\Sirsoft\Ecommerce\DTO\ClaimCompletionOptions;
 use Modules\Sirsoft\Ecommerce\Enums\ClaimChargeMethodEnum;
+use Modules\Sirsoft\Ecommerce\Enums\ClaimTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\MileageTransactionTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\PaymentStatusEnum;
@@ -16,6 +17,8 @@ use Modules\Sirsoft\Ecommerce\Enums\RefundMethodEnum;
 use Modules\Sirsoft\Ecommerce\Enums\RefundSourceTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\RefundStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ReturnStatusEnum;
+use Modules\Sirsoft\Ecommerce\Exceptions\OrderClaimException;
+use Modules\Sirsoft\Ecommerce\Http\Resources\ClaimResource;
 use Modules\Sirsoft\Ecommerce\Models\MileageBalance;
 use Modules\Sirsoft\Ecommerce\Models\MileageTransaction;
 use Modules\Sirsoft\Ecommerce\Models\Order;
@@ -1741,6 +1744,147 @@ class ClaimRefundExecutionTest extends ModuleTestCase
         $this->assertSame(RefundStatusEnum::COMPLETED, $refund->fresh()->refund_status);
         $this->assertSame(10000.0, (float) $order->fresh()->total_refunded_amount);
         $this->assertSame(10000.0, (float) $order->payment()->first()->cancelled_amount);
+    }
+
+    /**
+     * PG 가 결과 불명(`PG_RESULT_UNKNOWN`)으로 답하면 환불은 롤백되지만, 신청서에 결과 불명 표식과 critical 로그를 남긴다.
+     * 표식 신청서는 운영자가 처리(장부만 확정 / 다시 환불)를 고르기 전까지 PG 를 부르지 않고 422 로 막는다(Q3 2026-12-19).
+     *
+     * @scenario case=order_refund_unknown_marker
+     *
+     * @effects pg_result_unknown_leaves_a_marker_and_blocks_blind_retry
+     *
+     * @return void 반환값 없음
+     */
+    public function test_unknown_pg_result_leaves_a_marker_and_blocks_blind_retry(): void
+    {
+        $calls = 0;
+        HookManager::addFilter('sirsoft-ecommerce.payment.refund', function () use (&$calls) {
+            $calls++;
+
+            return ['success' => false, 'handled' => true, 'transaction_id' => null, 'error_code' => 'PG_RESULT_UNKNOWN', 'error_message' => '결과 불명'];
+        });
+        [$order, $refund] = $this->approvedDirectRefund(10000);
+
+        $critical = [];
+        Event::listen(MessageLogged::class, function (MessageLogged $log) use (&$critical) {
+            if ($log->level === 'critical') {
+                $critical[] = $log->context;
+            }
+        });
+
+        $this->actingAs($this->admin)
+            ->postJson($this->base()."/refunds/{$refund->id}/execute")
+            ->assertStatus(422);
+
+        $fresh = $refund->fresh();
+        $this->assertSame(1, $calls);
+        $this->assertSame(RefundStatusEnum::APPROVED, $fresh->refund_status);
+        $this->assertSame('PG_RESULT_UNKNOWN', $fresh->pg_error_code);
+        $this->assertNull($fresh->pg_transaction_id);
+        $this->assertSame($refund->refund_number, $critical[0]['refund_number'] ?? null);
+        $this->assertSame(0.0, (float) $order->fresh()->total_refunded_amount);
+
+        // 처리를 고르지 않은 재실행 — PG 를 부르지 않는다
+        $this->actingAs($this->admin)
+            ->postJson($this->base()."/refunds/{$refund->id}/execute")
+            ->assertStatus(422)
+            ->assertJsonPath('message', __('sirsoft-ecommerce::exceptions.claim_refund_pg_result_unknown'));
+        $this->assertSame(1, $calls);
+
+        // 두 값 밖은 검증이 막는다
+        $this->actingAs($this->admin)
+            ->postJson($this->base()."/refunds/{$refund->id}/execute", ['pg_result_resolution' => 'maybe'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('pg_result_resolution');
+
+        // 상세가 표식을 낸다
+        $detail = app(AdminClaimService::class)->findForDetail(ClaimTypeEnum::REFUND, $refund->id);
+        $this->assertTrue((new ClaimResource($detail))->toArray(request())['pg_result_unknown']);
+    }
+
+    /**
+     * 결과 불명 표식은 고른 처리대로 실행한다 — 「장부만 확정」은 PG 를 부르지 않고 완료하며 수단을 PG 로 고정하고,
+     * 「다시 환불」은 PG 를 한 번 다시 부른다. 완료되면 표식은 지운다.
+     *
+     * @scenario case=order_refund_resolution
+     *
+     * @effects pg_result_unknown_resolution_settles_or_retries
+     *
+     * @return void 반환값 없음
+     */
+    public function test_unknown_pg_result_resolution_settles_or_retries(): void
+    {
+        $service = app(OrderRefundRequestService::class);
+
+        $this->fakePgRefund($calls);
+        [$order, $refund] = $this->approvedDirectRefund(10000);
+        $refund->update(['pg_error_code' => 'PG_RESULT_UNKNOWN']);
+
+        $settled = $service->executeRefund($refund->fresh(), [], $this->admin->id, pgResultResolution: 'settled');
+        $this->assertSame([], $calls);
+        $this->assertSame(RefundStatusEnum::COMPLETED, $settled->refund_status);
+        $this->assertSame(RefundMethodEnum::PG, $settled->refund_method);
+        $this->assertNull($settled->pg_error_code);
+        $this->assertSame(10000.0, (float) $order->fresh()->total_refunded_amount);
+        $this->assertSame(10000.0, (float) $order->payment()->first()->cancelled_amount);
+
+        [$order2, $refund2] = $this->approvedDirectRefund(10000);
+        $refund2->update(['pg_error_code' => 'PG_RESULT_UNKNOWN']);
+
+        $retried = $service->executeRefund($refund2->fresh(), [], $this->admin->id, pgResultResolution: 'not_refunded');
+        $this->assertCount(1, $calls);
+        $this->assertSame(RefundStatusEnum::COMPLETED, $retried->refund_status);
+        $this->assertSame('PGTXN-1', $retried->pg_transaction_id);
+        $this->assertNull($retried->pg_error_code);
+    }
+
+    /**
+     * 저장 수단이 「계좌」(PG 플러그인이 꺼져 있을 때 접수된 카드 주문 — P14)여도 두 표식을 지킨다(B3 · 11-16 3차 결함 1).
+     * 실행 안에서 PG 로 되돌린 뒤(P-D3) 롤백되면 저장 수단은 다시 계좌다 — 예전 판정은 `refund_method === PG` 를 조건으로
+     * 봐 §14-C 표식이 있어도 PG 를 다시 불렀다(이중 환불). 표식만 보고, PG 에서 이미 나간 것으로 정해지면 본문 수단과
+     * 관계없이 PG 로 고정한다.
+     *
+     * @scenario case=stored_bank_markers
+     *
+     * @effects markers_are_honoured_when_the_stored_method_is_bank
+     *
+     * @return void 반환값 없음
+     */
+    public function test_markers_are_honoured_when_the_stored_method_is_bank(): void
+    {
+        $service = app(OrderRefundRequestService::class);
+        $this->fakePgRefund($calls);
+
+        // §14-C 표식 + 저장 수단 계좌, 본문이 계좌를 다시 골라도 PG 로 고정
+        [$order, $refund] = $this->approvedDirectRefund(10000);
+        $refund->update(['refund_method' => RefundMethodEnum::BANK, 'pg_transaction_id' => 'PGTXN-X', 'pg_error_code' => 'LEDGER_COMMIT_FAILED']);
+
+        $executed = $service->executeRefund($refund->fresh(), ['refund_method' => RefundMethodEnum::BANK->value], $this->admin->id);
+        $this->assertSame([], $calls);
+        $this->assertSame(RefundStatusEnum::COMPLETED, $executed->refund_status);
+        $this->assertSame(RefundMethodEnum::PG, $executed->refund_method);
+        $this->assertSame(10000.0, (float) $order->payment()->first()->cancelled_amount);
+
+        // 본문 수단 없이 — 계좌 폴백 재판정(P-D3)이 PG 로 되돌려도 PG 를 다시 부르지 않는다
+        [, $refund1] = $this->approvedDirectRefund(10000);
+        $refund1->update(['refund_method' => RefundMethodEnum::BANK, 'pg_transaction_id' => 'PGTXN-Y', 'pg_error_code' => 'LEDGER_COMMIT_FAILED']);
+
+        $service->executeRefund($refund1->fresh(), [], $this->admin->id);
+        $this->assertSame([], $calls, '§14-C 표식이 있는데 PG 를 다시 불렀다(이중 환불)');
+
+        // 결과 불명 표식 + 저장 수단 계좌 — 처리를 고르지 않으면 PG 를 부르지 않고 막는다
+        [, $refund2] = $this->approvedDirectRefund(10000);
+        $refund2->update(['refund_method' => RefundMethodEnum::BANK, 'pg_error_code' => 'PG_RESULT_UNKNOWN']);
+
+        try {
+            $service->executeRefund($refund2->fresh(), [], $this->admin->id);
+            $this->fail('결과 불명 표식이 무시됐다');
+        } catch (OrderClaimException $e) {
+            $this->assertSame('sirsoft-ecommerce::exceptions.claim_refund_pg_result_unknown', $e->getMessageKey());
+        }
+        $this->assertSame([], $calls);
+        $this->assertSame(RefundStatusEnum::APPROVED, $refund2->fresh()->refund_status);
     }
 
     /**

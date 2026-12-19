@@ -173,6 +173,7 @@ fault_type}` 목록, 판매자 귀책 사유 포함) · `charge_methods`(`{value
 | POST | /api/modules/sirsoft-ecommerce/admin/claims/completion-preview | `api.modules.sirsoft-ecommerce.admin.claims.completion-preview` (교환·반품만) |
 | POST | /api/modules/sirsoft-ecommerce/admin/{claimType}/{id}/refund-request | `api.modules.sirsoft-ecommerce.admin.claims.refund-request` (교환·반품만) |
 | POST | /api/modules/sirsoft-ecommerce/admin/refunds/{id}/execute | `api.modules.sirsoft-ecommerce.admin.claims.refunds.execute` (환불만) |
+| POST | /api/modules/sirsoft-ecommerce/admin/claim-payments/{paymentNumber}/resolve-refund-result | `api.modules.sirsoft-ecommerce.admin.claims.claim-payments.resolve-refund-result` (추가결제 환급 결과 불명 처리, 1.4.3) |
 | GET | /api/modules/sirsoft-ecommerce/admin/orders/{order}/cancellable-amount | `api.modules.sirsoft-ecommerce.admin.claims.cancellable-amount` |
 | GET | /api/modules/sirsoft-ecommerce/admin/orders/{order}/claims | `api.modules.sirsoft-ecommerce.admin.claims.order-claims` |
 
@@ -1184,6 +1185,7 @@ Authorization: Bearer {YOUR_TOKEN}
 | refund_method | string | 아니오 | 환불 수단 (`pg`/`bank`/`points`) |
 | refund_bank | object | 아니오 | 실행하며 적어 넣는 환불 계좌 — `bank_code`(max 10) · `account_number`(max 50) · `holder`(max 50). **세 값이 함께** 와야 하며 일부만 실으면 `validation.claims.refund_bank.incomplete` 로 거절됩니다. 실행과 같은 트랜잭션에서 신청서에 저장되므로 「계좌는 저장됐는데 실행은 실패한」 반쪽 상태가 생기지 않습니다 |
 | force_without_refund_bank | boolean | 아니오 | 계좌 없이 완료로 기록하겠다는 **명시 동의**. 참이면 계좌 게이트를 통과합니다 — 이미 다른 경로로 송금했거나 지급하지 않기로 한 건을 위한 길이며, 송금은 일어나지 않고 신청서만 닫힙니다 |
+| pg_result_resolution | string | 아니오 | PG 환불 결과 불명 표식(`claim.pg_result_unknown`)이 있는 신청서의 처리 — `settled`(PG 관리 화면에서 취소를 확인했다: PG 를 부르지 않고 장부만 확정) / `not_refunded`(취소되지 않았다: PG 를 다시 부름). 표식이 있는데 없으면 `422`(`exceptions.claim_refund_pg_result_unknown`), 두 값 밖은 검증 `422`. 표식 없는 신청서에서는 무시합니다 (1.4.3) |
 
 #### 환불 수단 게이트 — [금액 수정]과 같은 강도
 
@@ -1216,6 +1218,22 @@ PG 취소가 불가능한 상황에서 운영자가 계좌로 돌려주고 장�
 PG 가 승인한 직후 장부 확정이 실패하면 신청서는 `approved` 로 되돌아가되 `pg_transaction_id` 와
 `pg_error_code = LEDGER_COMMIT_FAILED` 표식이 남고(상세 `claim.pg_settled_pending_ledger = true`), 다음
 [환불하기]는 PG 를 다시 부르지 않고 장부만 확정합니다.
+
+#### 결과 불명 표식 (1.4.3)
+
+결제 플러그인이 `payment.refund` 결과의 `error_code` 로 `PG_RESULT_UNKNOWN`(시간 초과·응답 대조 불일치처럼 PG 가
+취소했는지 알 수 없을 때)을 돌려주면 환불은 롤백되고 `422`(`messages.claims.refund_execute_failed`, `errors.detail` 에
+`exceptions.pg_refund_result_unknown`)로 답합니다. 그때 신청서는 `approved` 로 남되 `pg_error_code = PG_RESULT_UNKNOWN`
+표식이 남고(상세 `claim.pg_result_unknown = true`, critical 로그), 다음 실행은 운영자가 PG 관리 화면에서 확인해
+`pg_result_resolution` 을 고를 때까지 PG 를 부르지 않습니다. `settled` 는 장부만 확정하고 환불 수단을 `pg` 로 고정하며
+(계좌 게이트를 묻지 않음), `not_refunded` 는 PG 를 다시 부릅니다. 완료되면 표식은 지워지고, 그 실행이 다시 실패하면
+표식이 그대로 남습니다.
+
+두 표식(`LEDGER_COMMIT_FAILED`·`PG_RESULT_UNKNOWN`)은 저장 수단과 관계없이 지킵니다 — PG 플러그인이 꺼져 있을 때 계좌로
+접수된 카드 신청서는 실행 안에서 PG 로 되돌린 뒤 PG 를 부르므로, 롤백되면 저장 수단이 다시 `bank` 입니다. §14-C 표식이
+있으면 본문 수단이 `bank` 여도 PG 를 다시 부르지 않고 `pg` 로 장부를 닫습니다.
+
+접수와 같은 트랜잭션에서 실행되는 자동 전이는 신청서가 함께 롤백되므로 표식 없이 critical 로그만 남습니다.
 
 #### 환불 계좌 게이트 (T2-D6)
 
@@ -1272,6 +1290,27 @@ PG 가 승인한 직후 장부 확정이 실패하면 신청서는 `approved` �
 | `422` | 환불 계좌 부재(`refund_bank` — 계좌도 동의도 없이 계좌 환불을 실행) / 일부만 실린 계좌(`validation.claims.refund_bank.incomplete`) / 승인 전 상태(`claim_transition_not_allowed`) / D19 상한 초과(`claim_refund_exceeds_cancellable` — 실행 직전 재계산 가드) / 그 주문에서 쓸 수 없는 환불수단(`exceptions.claim_refund_method_unavailable`) / PG 환불 거절(`errors.detail` 에 PG 사유 — 관리자 전용 면의 조치 근거) |
 
 ---
+
+### POST /api/modules/sirsoft-ecommerce/admin/claim-payments/{paymentNumber}/resolve-refund-result
+
+추가결제 건(교환·반품 배송비 등)의 PG 환급 결과 불명 표식을 운영자가 고른 처리로 닫습니다 (1.4.3). 결제 플러그인이
+`claim_payment.refund` 결과 `error_code` 로 `PG_RESULT_UNKNOWN` 을 돌려주면 결제 건에 `pg_error_code = PG_RESULT_UNKNOWN`
+표식과 시도 금액이 남고(바깥 트랜잭션이 롤백돼도 남습니다), 그 뒤 철회·반려·차액 정산·주문 환불의 교환 차액 몫 어느
+경로의 환급도 PG 를 다시 부르지 않고 `422`(`exceptions.claim_payment_refund_result_unknown`)로 막습니다. 운영자는 PG 관리
+화면에서 확인한 뒤 이 API 로 처리를 고릅니다.
+
+- 권한: `sirsoft-ecommerce.claims.execute-refund` (결제 건의 신청서로 스코프 판정)
+
+| 파라미터 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| resolution | string | 예 | `settled` — 취소를 확인했다: 표식에 남은 시도 금액을 PG 없이 환급으로 기록합니다(환급 거래 ID 없음, `payment_refunded` 훅 발화). 주문 환불의 교환 차액 몫이었다면 같은 환불의 재실행은 그 몫을 다시 돌려주지 않습니다. `not_refunded` — 취소되지 않았다: 표식만 지워 다음 환급이 PG 를 부릅니다 |
+
+| 응답 | 설명 |
+| --- | --- |
+| `200` | `messages.claims.claim_payment_refund_result_resolved`, `data.claim_payment` = `ClaimPaymentResource` |
+| `404` | 결제 건 또는 그 신청서가 없음 |
+| `422` | 검증 실패(`resolution`), 표식이 없는 결제 건(`exceptions.claim_payment_refund_result_not_unknown`) |
+| `403` | 권한·스코프 없음 |
 
 ### POST /api/modules/sirsoft-ecommerce/admin/claims/completion-preview
 

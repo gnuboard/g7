@@ -689,17 +689,21 @@ class ClaimPaymentService
      *
      * 부분 환급은 `refunded_amount` 누적으로, 전액 환급은 `payment_status=refunded` 로 기록한다.
      *
+     * PG 가 결과 불명(`RefundExecutionService::PG_RESULT_UNKNOWN`)으로 답한 결제 건은 표식이 남고, 운영자가 처리
+     * (`resolveRefundResultUnknown()`)를 고르기 전까지 어떤 경로의 환급도 PG 를 다시 부르지 않는다(B2-2).
+     *
      * @param  ClaimPayment  $payment  결제 완료 건
      * @param  float|null  $amount  환급액 (null 이면 실수납 잔액 전액)
      * @param  string|null  $reason  환급 사유
+     * @param  int|null  $orderRefundId  주문 환불의 교환 차액 몫이면 그 환불신청서 ID — 같은 환불로 이미 돌려준 몫은 건너뛴다
      * @return ClaimPayment 환급 반영된 결제 건
      *
-     * @throws OrderClaimException 환급 불가 / PG 환급 실패
+     * @throws OrderClaimException 환급 불가 / PG 환급 실패 / 결과 불명 처리 전
      */
-    public function refundPayment(ClaimPayment $payment, ?float $amount = null, ?string $reason = null): ClaimPayment
+    public function refundPayment(ClaimPayment $payment, ?float $amount = null, ?string $reason = null, ?int $orderRefundId = null): ClaimPayment
     {
         // **잔액 판정 → PG·마일리지 환급 → 누적 갱신**을 결제 건 행 잠금 하나 안에서 한다
-        //. 종전에는 잠금이 최신 행을 읽는 데서 끝나, 철회 환급과 차액 정산 같은
+        // . 종전에는 잠금이 최신 행을 읽는 데서 끝나, 철회 환급과 차액 정산 같은
         // 두 요청이 같은 잔액을 읽고 각자 다른 금액을 PG 에 보냈다 — 멱등키가 금액을 재료로
         // 쓰므로 PG 가 둘을 한 번으로 접지 못해 낸 돈보다 더 돌려준다. PG 응답을 기다리는 동안
         // 그 한 행이 잠기는 비용은 이중 환급보다 작다(다른 결제 건·주문은 막지 않는다).
@@ -708,7 +712,7 @@ class ClaimPaymentService
         $pgFailure = null;
 
         try {
-            [$updated, $refundAmount] = DB::transaction(function () use ($payment, $amount, $reason, &$pgFailure) {
+            [$updated, $refundAmount] = DB::transaction(function () use ($payment, $amount, $reason, $orderRefundId, &$pgFailure) {
                 $locked = $this->paymentRepository->findByPaymentNumberForUpdate($payment->payment_number) ?? $payment;
 
                 $net = $locked->netPaidAmount();
@@ -716,6 +720,17 @@ class ClaimPaymentService
 
                 if (! $locked->isPaid() || $refundAmount <= 0) {
                     return [$locked, 0.0];
+                }
+
+                // 같은 주문 환불로 이미 돌려준 몫(결과 불명 「장부만 확정」으로 기록된 것 포함) — 그 환불의 재실행이
+                // 남은 잔액에서 같은 몫을 또 돌려주지 않게 한다.
+                if ($orderRefundId !== null && $this->refundedForOrderRefund($locked, $orderRefundId)) {
+                    return [$locked, 0.0];
+                }
+
+                // PG 가 앞선 환급의 결과를 알려 주지 않았다 — 다시 부르면 이중 환급일 수 있다.
+                if (! $locked->isPointPayment() && $locked->pg_error_code === RefundExecutionService::PG_RESULT_UNKNOWN) {
+                    throw OrderClaimException::claimPaymentRefundResultUnknown();
                 }
 
                 if ($locked->isPointPayment()) {
@@ -739,7 +754,7 @@ class ClaimPaymentService
                     $this->mileageService->restoreForClaimPayment((int) $userId, $refundAmount, $locked->currency_code, $locked);
                     $pgRefundTransactionId = null;
                 } else {
-                    $pgRefundTransactionId = $this->executePgRefund($locked, $refundAmount, $reason, $pgFailure);
+                    $pgRefundTransactionId = $this->executePgRefund($locked, $refundAmount, $reason, $pgFailure, $orderRefundId);
                 }
 
                 $refundedTotal = (float) $locked->refunded_amount + $refundAmount;
@@ -755,11 +770,12 @@ class ClaimPaymentService
                 // 부분 환급이 여러 번이면 차례대로 쌓는다. 버리면 결제사 취소 내역과 대사할 근거가 없다.
                 if (! $locked->isPointPayment()) {
                     $raw = is_array($locked->raw_response) ? $locked->raw_response : [];
-                    $raw['refunds'][] = [
+                    $raw['refunds'][] = array_filter([
                         'transaction_id' => $pgRefundTransactionId,
                         'amount' => $refundAmount,
                         'refunded_at' => Carbon::now()->toIso8601String(),
-                    ];
+                        'order_refund_id' => $orderRefundId,
+                    ], fn ($value, $key) => $key !== 'order_refund_id' || $value !== null, ARRAY_FILTER_USE_BOTH);
                     $columns['raw_response'] = $raw;
                 }
 
@@ -769,10 +785,7 @@ class ClaimPaymentService
             });
         } catch (OrderClaimException $e) {
             if ($pgFailure !== null) {
-                $this->paymentRepository->update(
-                    $this->paymentRepository->findByPaymentNumber($payment->payment_number) ?? $payment,
-                    $pgFailure,
-                );
+                $this->recordPgFailure($payment->payment_number, $pgFailure);
             }
 
             throw $e;
@@ -794,6 +807,150 @@ class ClaimPaymentService
         }
 
         return $updated;
+    }
+
+    /**
+     * PG 환급 결과 불명 표식이 있는 결제 건을 운영자가 고른 처리로 닫습니다. (B2-2)
+     *
+     * `settled` — PG 관리 화면에서 취소를 확인했다: 표식에 남은 시도 금액을 PG 없이 환급으로 기록한다(환급 거래 ID 없음).
+     * `not_refunded` — 취소되지 않았다: 표식만 지워 다음 환급이 PG 를 부르게 한다.
+     *
+     * @param  ClaimPayment  $payment  결제 건
+     * @param  string  $resolution  처리 (`settled` | `not_refunded`)
+     * @param  int|null  $processedBy  처리 관리자 ID
+     * @return ClaimPayment 처리된 결제 건
+     *
+     * @throws OrderClaimException 표식이 없는 결제 건
+     */
+    public function resolveRefundResultUnknown(ClaimPayment $payment, string $resolution, ?int $processedBy = null): ClaimPayment
+    {
+        [$updated, $refundAmount] = DB::transaction(function () use ($payment, $resolution, $processedBy) {
+            $locked = $this->paymentRepository->findByPaymentNumberForUpdate($payment->payment_number) ?? $payment;
+
+            if ($locked->pg_error_code !== RefundExecutionService::PG_RESULT_UNKNOWN) {
+                throw OrderClaimException::claimPaymentRefundResultNotUnknown();
+            }
+
+            $raw = is_array($locked->raw_response) ? $locked->raw_response : [];
+            $pending = is_array($raw['refund_result_unknown'] ?? null) ? $raw['refund_result_unknown'] : [];
+            unset($raw['refund_result_unknown']);
+
+            $columns = ['pg_error_code' => null, 'pg_error_message' => null];
+            $refundAmount = 0.0;
+
+            if ($resolution === OrderRefundRequestService::PG_RESULT_SETTLED) {
+                $refundAmount = min((float) ($pending['amount'] ?? 0), $locked->netPaidAmount());
+
+                if ($refundAmount > 0) {
+                    $refundedTotal = (float) $locked->refunded_amount + $refundAmount;
+                    $raw['refunds'][] = array_filter([
+                        'transaction_id' => null,
+                        'amount' => $refundAmount,
+                        'refunded_at' => Carbon::now()->toIso8601String(),
+                        'order_refund_id' => isset($pending['order_refund_id']) ? (int) $pending['order_refund_id'] : null,
+                        'resolution' => OrderRefundRequestService::PG_RESULT_SETTLED,
+                    ], fn ($value) => $value !== null);
+                    $columns += [
+                        'refunded_amount' => $refundedTotal,
+                        'refunded_at' => Carbon::now(),
+                        'payment_status' => $refundedTotal >= $locked->getTotalAmount() - 0.005
+                            ? ClaimPaymentStatusEnum::REFUNDED
+                            : ClaimPaymentStatusEnum::PAID,
+                    ];
+                }
+            }
+
+            $columns['raw_response'] = $raw;
+
+            Log::warning('[claim.payment] PG 환급 결과 불명 처리', [
+                'payment_number' => $locked->payment_number,
+                'resolution' => $resolution,
+                'amount' => $refundAmount,
+                'processed_by' => $processedBy,
+            ]);
+
+            return [$this->paymentRepository->update($locked, $columns), $refundAmount];
+        });
+
+        $claim = $refundAmount > 0 ? $this->resolveClaim($updated) : null;
+
+        if ($claim !== null) {
+            $this->fireAfterCommit(fn () => HookManager::doAction(
+                'sirsoft-ecommerce.claim.'.$claim->claimType()->value.'.payment_refunded',
+                $claim,
+                $updated,
+                $refundAmount,
+            ));
+        }
+
+        return $updated;
+    }
+
+    /**
+     * 이 결제 건이 그 주문 환불로 이미 환급됐는지 판정합니다. (교환 차액 몫의 재실행 방어)
+     *
+     * @param  ClaimPayment  $payment  결제 건 (잠금 행)
+     * @param  int  $orderRefundId  환불신청서 ID
+     * @return bool 이미 환급했으면 true
+     */
+    protected function refundedForOrderRefund(ClaimPayment $payment, int $orderRefundId): bool
+    {
+        $refunds = is_array($payment->raw_response['refunds'] ?? null) ? $payment->raw_response['refunds'] : [];
+
+        foreach ($refunds as $entry) {
+            if ((int) ($entry['order_refund_id'] ?? 0) === $orderRefundId) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * PG 환급 실패를 결제 건에 기록합니다. (롤백 뒤 — 바깥 트랜잭션이 있어도 남게)
+     *
+     * 환급 트랜잭션은 이미 롤백됐다. 바깥 트랜잭션(주문 환불 실행의 교환 차액 몫 등) 안이면 지금 쓴 값도 그 롤백에
+     * 지워지므로, 가장 바깥 트랜잭션이 끝날 때(커밋이든 롤백이든) 한 번 쓴다. 열린 트랜잭션이 없으면 바로 쓴다.
+     *
+     * @param  string  $paymentNumber  결제 번호
+     * @param  array<string, mixed>  $failure  기록할 값 (`pg_error_code`·`pg_error_message`·결과 불명이면 `refund_result_unknown`)
+     * @return void 반환값 없음
+     */
+    protected function recordPgFailure(string $paymentNumber, array $failure): void
+    {
+        $write = function () use ($paymentNumber, $failure): void {
+            $row = $this->paymentRepository->findByPaymentNumber($paymentNumber);
+
+            if ($row === null) {
+                return;
+            }
+
+            $columns = ['pg_error_code' => $failure['pg_error_code'] ?? null, 'pg_error_message' => $failure['pg_error_message'] ?? null];
+
+            if (isset($failure['refund_result_unknown'])) {
+                $raw = is_array($row->raw_response) ? $row->raw_response : [];
+                $raw['refund_result_unknown'] = $failure['refund_result_unknown'];
+                $columns['raw_response'] = $raw;
+            }
+
+            $this->paymentRepository->update($row, $columns);
+        };
+
+        $done = false;
+        $once = function () use (&$done, $write): void {
+            if (! $done) {
+                $done = true;
+                $write();
+            }
+        };
+        // 롤백 콜백은 그 단계를 내린 뒤 불린다 — 아직 바깥이 열려 있으면 다시 미룬다. 커밋 콜백은 열린 트랜잭션이
+        // 없으면 바로 실행된다.
+        $defer = function () use (&$defer, $once): void {
+            DB::afterRollBack($defer);
+            DB::afterCommit($once);
+        };
+
+        $defer();
     }
 
     /**
@@ -963,6 +1120,17 @@ class ClaimPaymentService
     public function findById(int $id): ?ClaimPayment
     {
         return $this->paymentRepository->findById($id);
+    }
+
+    /**
+     * 결제 번호로 결제 건을 조회합니다.
+     *
+     * @param  string  $paymentNumber  결제 번호
+     * @return ClaimPayment|null 결제 건
+     */
+    public function findByPaymentNumber(string $paymentNumber): ?ClaimPayment
+    {
+        return $this->paymentRepository->findByPaymentNumber($paymentNumber);
     }
 
     /**
@@ -1269,11 +1437,12 @@ class ClaimPaymentService
      * @param  float  $amount  환급액 (기준통화)
      * @param  string|null  $reason  환급 사유
      * @param  array|null  $failure  PG 거절 시 기록할 컬럼 갱신값 (참조)
+     * @param  int|null  $orderRefundId  주문 환불의 교환 차액 몫이면 그 환불신청서 ID (결과 불명 기록용)
      * @return string|null 결제사 환급 거래 ID (플러그인이 주지 않으면 null)
      *
      * @throws OrderClaimException 연동 부재 / 환급 실패
      */
-    protected function executePgRefund(ClaimPayment $payment, float $amount, ?string $reason, ?array &$failure = null): ?string
+    protected function executePgRefund(ClaimPayment $payment, float $amount, ?string $reason, ?array &$failure = null, ?int $orderRefundId = null): ?string
     {
         // PG 실환급액은 결제 통화여야 한다 — 결제 시점 동결 환율(mc_amount)로 비례 환산한다.
         // 환산 조건 판정은 `resolvePaymentCurrencyTotal()` 이 단일 출처다 (플러그인도 같은 값을
@@ -1309,6 +1478,22 @@ class ClaimPaymentService
                 'pg_error_code' => $result['error_code'] ?? null,
                 'pg_error_message' => $result['error_message'] ?? null,
             ];
+
+            // 결과 불명 — 처리(장부만 확정)가 기록할 시도 금액을 함께 남긴다.
+            if (($result['error_code'] ?? null) === RefundExecutionService::PG_RESULT_UNKNOWN) {
+                $failure['refund_result_unknown'] = array_filter([
+                    'amount' => $amount,
+                    'local_amount' => $localAmount,
+                    'at' => Carbon::now()->toIso8601String(),
+                    'order_refund_id' => $orderRefundId,
+                ], fn ($value) => $value !== null);
+
+                Log::critical('[claim.payment] PG 환급 결과 불명 — PG 관리 화면에서 취소 여부 확인 필요', [
+                    'payment_number' => $payment->payment_number,
+                    'amount' => $amount,
+                    'order_refund_id' => $orderRefundId,
+                ]);
+            }
 
             Log::error('[claim.payment] PG 환급 실패', [
                 'payment_number' => $payment->payment_number,

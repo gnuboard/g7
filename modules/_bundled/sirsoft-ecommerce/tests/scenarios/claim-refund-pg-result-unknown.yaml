@@ -1,0 +1,45 @@
+feature: 주문 환불 PG 결과 불명 표식 — 롤백 뒤 신청서 표식, 처리 선택 게이트(장부만 확정 / 다시 환불), 계좌 저장 신청서의 표식 판정
+
+description: |
+  결제 플러그인이 `payment.refund` 결과 `error_code` 로 `RefundExecutionService::PG_RESULT_UNKNOWN` 을 돌려주면(시간 초과·응답
+  대조 불일치처럼 PG 가 취소했는지 알 수 없을 때) 환불은 롤백되지만, 새 트랜잭션으로 승인 신청서에 같은 코드를 표식으로 남기고
+  critical 로그를 쓴다(§14-C `LEDGER_COMMIT_FAILED` 와 같은 방식). 표식 신청서는 운영자가 PG 관리 화면에서 확인해 처리
+  (`pg_result_resolution` — `settled` 장부만 확정 / `not_refunded` 다시 환불)를 고르기 전까지 [환불하기]가 PG 를 부르지 않고
+  422 로 막는다. 화면은 [환불하기] 대신 두 처리 버튼과 안내를 보인다.
+
+  두 표식 판정은 저장 수단을 보지 않는다(11-16 3차 결함 1, PO 결정 B3-1 2026-12-19). PG 플러그인이 꺼져 있을 때 접수된 카드
+  주문(저장 수단 계좌, P14)은 실행 안에서 PG 로 되돌린 뒤(P-D3) PG 를 부르는데, 롤백되면 저장 수단이 다시 계좌라 예전 판정
+  (`refund_method === PG`)은 §14-C 표식을 지나쳐 PG 를 또 불렀다. PG 에서 이미 나간 것으로 정해지면 수단을 PG 로 고정한다.
+
+  추가결제(교환·반품 배송비 등) 환급도 같은 코드면 결제 건에 표식과 시도 금액을 남긴다(B2-2). 바깥 트랜잭션(주문 환불의
+  교환 차액 몫)이 롤백돼도 남도록 가장 바깥 트랜잭션이 끝난 뒤 쓴다. 표식이 있으면 철회·반려·차액 정산·교환 차액 몫
+  어느 경로의 환급도 PG 를 다시 부르지 않고 거절하며, 운영자가 결제 칸에서 `POST admin/claim-payments/{결제번호}/
+  resolve-refund-result` 로 처리를 고른다. 「장부만 확정」으로 기록한 몫은 같은 주문 환불의 재실행이 다시 돌려주지 않는다.
+
+  자동 전이(접수와 같은 트랜잭션에서 실행)는 신청서가 함께 롤백되므로 표식 없이 critical 로그만 남는다(설계상 한계).
+
+# axis 의미 — case: 표식 종류 × 처리 경로를 실제로 갈리는 조합만 나열한다(cross product 가 아닌 사례 축).
+axes:
+  case: [order_refund_unknown_marker, order_refund_resolution, stored_bank_markers, claim_payment_unknown_marker, claim_payment_resolution]
+
+effects:
+  - pg_result_unknown_leaves_a_marker_and_blocks_blind_retry   # 결과 불명이면 롤백 뒤 표식·critical 로그, 처리 없이 다시 실행하면 PG 미호출 422, 두 값 밖은 검증 거절, 상세가 pg_result_unknown
+  - pg_result_unknown_resolution_settles_or_retries            # 장부만 확정은 PG 미호출 완료·수단 PG, 다시 환불은 PG 한 번 다시 호출, 완료되면 표식 지움
+  - markers_are_honoured_when_the_stored_method_is_bank        # 저장 수단이 계좌여도 두 표식을 지킨다 — §14-C 는 PG 다시 부르지 않음(본문 계좌여도 PG 고정), 결과 불명은 처리 없이 막음
+  - pg_result_unknown_shows_resolution_buttons                 # 표식이면 안내와 [장부만 확정]·[다시 환불], [환불하기] 숨김
+  - pg_result_resolution_reaches_the_execute_body              # 고른 처리가 창 문맥·실행 본문으로 가고, 장부만 확정은 계좌를 요구하지 않음, 두 값 밖은 버림
+  - claim_payment_refund_result_unknown_blocks_blind_retry     # 추가결제 환급이 결과 불명이면 바깥 롤백 뒤에도 표식·시도 금액이 남고, 어떤 경로의 환급도 PG 를 다시 부르지 않음(B2-2)
+  - claim_payment_refund_result_unknown_resolution             # 장부만 확정은 시도 금액을 환급으로 기록(같은 주문 환불 재실행은 그 몫 건너뜀), 다시 환불은 표식만 지움, API 검증·권한·없는 건
+  - claim_payment_refund_result_unknown_shows_resolution       # 결과 불명 결제 건에만 안내와 처리 버튼, 확인 줄에서 고른 처리를 보냄
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Admin/ClaimRefundExecutionTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Admin/ClaimPaymentRefundResultResolutionTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Services/ClaimPaymentServiceTest.php
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/handlers/claimRefundExecutePgResultUnknown.test.ts
+
+validation:
+  browser_check: Chrome MCP
+  note: |
+    결과 불명은 실서버로 만들 수 없다 — 표식·게이트는 PHPUnit, 화면 조건은 Vitest. 실브라우저는 시험 데이터 신청서에
+    표식을 넣고 관리자 클레임 상세의 결제 칸(데스크톱·모바일)에서 안내·버튼·확인 창을 본다.

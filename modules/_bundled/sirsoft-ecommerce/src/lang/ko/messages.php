@@ -644,6 +644,7 @@ return [
         'cancellable_retrieved' => '취소 가능 금액을 산정했습니다.',
         'refund_executed' => '환불을 실행했습니다.',
         'refund_execute_failed' => '환불 실행에 실패했습니다.',
+        'claim_payment_refund_result_resolved' => '추가결제 환급 결과를 처리했습니다.',
         'side_effect_failed' => '처리 중 쿠폰·재고·마일리지 복원에 실패해 변경을 되돌렸습니다.',
         'completion_preview_retrieved' => '완료 처리 요약을 계산했습니다.',
         'refund_request_created' => '환불신청서를 접수했습니다.',

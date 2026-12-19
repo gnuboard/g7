@@ -3,6 +3,7 @@
 namespace Modules\Sirsoft\Ecommerce\Tests\Unit\Services;
 
 use App\Extension\HookManager;
+use Illuminate\Support\Facades\DB;
 use Modules\Sirsoft\Ecommerce\Enums\ClaimChargeMethodEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ClaimPaymentStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ExchangeStatusEnum;
@@ -1083,6 +1084,94 @@ class ClaimPaymentServiceTest extends ModuleTestCase
         $this->assertClaimException('claim_payment_refund_failed', fn () => $this->service->refundPaymentsForClaim($return->fresh(), 'rejected'));
         $this->assertSame(ClaimPaymentStatusEnum::PAID, $payment->fresh()->payment_status);
         $this->assertSame('REFUND_DECLINED', $payment->fresh()->pg_error_code);
+    }
+
+    /**
+     * PG 가 환급 결과 불명(`PG_RESULT_UNKNOWN`)으로 답하면 바깥 트랜잭션이 롤백돼도 결제 건에 표식과 시도 금액을 남기고,
+     * 그 뒤 어떤 경로의 환급도 처리를 고르기 전까지 PG 를 다시 부르지 않는다(B2-2 2026-12-19).
+     *
+     * @scenario case=claim_payment_unknown_marker
+     *
+     * @effects claim_payment_refund_result_unknown_blocks_blind_retry
+     *
+     * @return void 반환값 없음
+     */
+    public function test_unknown_pg_refund_result_survives_the_outer_rollback_and_blocks_retry(): void
+    {
+        $this->registerTestPgProvider();
+        $this->fakeClaimPaymentApprove(true);
+        $calls = [];
+        HookManager::addFilter('sirsoft-ecommerce.claim_payment.refund', function (array $default, $payment, float $amount) use (&$calls) {
+            $calls[] = $amount;
+
+            return array_merge($default, ['handled' => true, 'success' => false, 'error_code' => 'PG_RESULT_UNKNOWN', 'error_message' => 'timeout']);
+        });
+        $return = $this->requestedReturn();
+        $payment = $this->service->initiateForRequest($return, PaymentMethodEnum::CARD->value);
+        $this->service->approvePgPayment($payment, []);
+
+        // 주문 환불 ⑨ 처럼 바깥 트랜잭션 안에서 부르고, 바깥이 롤백된다
+        try {
+            DB::transaction(fn () => $this->service->refundPayment($payment->fresh(), 1000.0, 'outer'));
+        } catch (OrderClaimException $e) {
+            $this->assertSame('sirsoft-ecommerce::exceptions.claim_payment_refund_failed', $e->getMessageKey());
+        }
+
+        $fresh = $payment->fresh();
+        $this->assertSame('PG_RESULT_UNKNOWN', $fresh->pg_error_code, '결과 불명 표식이 바깥 롤백에 지워졌다');
+        $this->assertSame(1000.0, (float) ($fresh->raw_response['refund_result_unknown']['amount'] ?? 0));
+        $this->assertSame(ClaimPaymentStatusEnum::PAID, $fresh->payment_status);
+
+        $this->assertClaimException('claim_payment_refund_result_unknown', fn () => $this->service->refundPaymentsForClaim($return->fresh(), 'rejected'));
+        $this->assertCount(1, $calls, '결과 불명 표식이 있는데 PG 를 다시 불렀다');
+    }
+
+    /**
+     * 결과 불명 처리 — 「장부만 확정」은 시도 금액을 PG 없이 환급으로 기록하고, 같은 주문 환불의 재실행(⑨)은 그 몫을
+     * 다시 돌려주지 않는다. 「다시 환불」은 표식만 지워 다음 환급이 PG 를 부른다.
+     *
+     * @scenario case=claim_payment_resolution
+     *
+     * @effects claim_payment_refund_result_unknown_resolution
+     *
+     * @return void 반환값 없음
+     */
+    public function test_unknown_pg_refund_result_resolution_settles_or_clears(): void
+    {
+        $this->registerTestPgProvider();
+        $this->fakeClaimPaymentApprove(true);
+        $return = $this->requestedReturn();
+        $payment = $this->service->initiateForRequest($return, PaymentMethodEnum::CARD->value);
+        $this->service->approvePgPayment($payment, []);
+        $payment->fresh()->forceFill([
+            'pg_error_code' => 'PG_RESULT_UNKNOWN',
+            'raw_response' => ['refund_result_unknown' => ['amount' => 1000.0, 'order_refund_id' => 77, 'at' => now()->toIso8601String()]],
+        ])->save();
+
+        $calls = null;
+        $this->fakeClaimPaymentRefund(true, $calls);
+
+        $settled = $this->service->resolveRefundResultUnknown($payment->fresh(), 'settled');
+        $this->assertNull($settled->pg_error_code);
+        $this->assertSame(1000.0, (float) $settled->refunded_amount);
+        $this->assertArrayNotHasKey('refund_result_unknown', $settled->raw_response);
+        $this->assertSame(77, $settled->raw_response['refunds'][0]['order_refund_id'] ?? null);
+
+        // 같은 주문 환불의 ⑨ 재실행 — 이미 돌려준 몫이라 PG 를 부르지 않는다
+        $this->service->refundPayment($settled, 1000.0, 'retry', orderRefundId: 77);
+        $this->assertSame([], $calls);
+        $this->assertSame(1000.0, (float) $payment->fresh()->refunded_amount);
+
+        // 다시 환불 — 표식만 지우고 다음 환급이 PG 를 부른다
+        $payment->fresh()->forceFill(['pg_error_code' => 'PG_RESULT_UNKNOWN', 'raw_response' => ['refund_result_unknown' => ['amount' => 500.0]]])->save();
+        $cleared = $this->service->resolveRefundResultUnknown($payment->fresh(), 'not_refunded');
+        $this->assertNull($cleared->pg_error_code);
+        $this->assertSame(1000.0, (float) $cleared->refunded_amount);
+        $this->service->refundPayment($cleared, 500.0, 'again');
+        $this->assertCount(1, $calls);
+
+        // 표식 없는 결제 건은 처리할 수 없다
+        $this->assertClaimException('claim_payment_refund_result_not_unknown', fn () => $this->service->resolveRefundResultUnknown($payment->fresh(), 'settled'));
     }
 
     /**

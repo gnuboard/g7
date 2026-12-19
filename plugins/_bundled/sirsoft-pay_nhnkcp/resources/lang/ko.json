@@ -112,7 +112,7 @@
             "epost": "우체국택배"
         },
         "approval_result_unknown_notice": "결제 승인 결과를 받지 못한 결제가 있습니다({at}). KCP 상점관리자에서 이 주문번호의 승인 여부를 확인해 주세요 — 승인됐다면 고객이 다시 결제하기 전에 취소하거나 결제완료로 맞춰야 합니다.",
-        "refund_result_unknown_notice": "KCP 취소 결과를 받지 못한 환불이 있습니다({at}, {amount}). 쇼핑몰은 이 환불을 실패로 되돌렸지만 KCP 에서는 취소됐을 수 있습니다. KCP 상점관리자에서 이 거래의 취소 내역을 확인해 주세요 — 취소됐다면 쇼핑몰 장부가 미환불로 남아 있으니 맞춰야 합니다."
+        "refund_result_unknown_notice": "KCP 취소 결과를 받지 못한 환불 기록: {at}, {amount}."
     },
     "settings": {
         "title": "NHN KCP 설정",

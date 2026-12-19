@@ -533,6 +533,11 @@ class ClaimResource extends BaseApiResource
                 // PG 승인 직후 장부 반영이 롤백돼 표식만 남은 건(§14-C) — 「승인 상태 + PG 거래 ID」 조합은 그
                 // 표식에서만 생긴다. 다음 [환불하기]는 PG 를 다시 부르지 않고 장부만 확정한다.
                 'pg_settled_pending_ledger' => $claim->refund_status === RefundStatusEnum::APPROVED && filled($claim->pg_transaction_id),
+                // PG 가 결과 불명으로 답해 롤백된 승인 신청서 — 운영자가 PG 관리 화면에서 확인해 처리(장부만 확정 /
+                // 다시 환불)를 골라야 [환불하기]가 진행한다.
+                'pg_result_unknown' => $claim->refund_status === RefundStatusEnum::APPROVED
+                    && blank($claim->pg_transaction_id)
+                    && $claim->pg_error_code === RefundExecutionService::PG_RESULT_UNKNOWN,
                 'refund_shipping_amount' => $this->roundToOrderCurrency((float) $claim->refund_shipping_amount, $currency),
                 'refund_shipping_amount_formatted' => $this->formatOrderCurrency((float) $claim->refund_shipping_amount, $currency),
                 // 상세의 배송비 대비 행은 교환·반품에서 `mc_claim_shipping_fee` 를 병기한다. 환불 분기가

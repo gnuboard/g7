@@ -573,6 +573,7 @@
 | `saveClaimAmounts` | `sirsoft-ecommerce.saveClaimAmounts` |
 | `openClaimRefundExecute` | `sirsoft-ecommerce.openClaimRefundExecute` |
 | `executeClaimRefund` | `sirsoft-ecommerce.executeClaimRefund` |
+| `resolveClaimPaymentRefundResult` | `sirsoft-ecommerce.resolveClaimPaymentRefundResult` |
 | `formatRefundInputTotal` | `sirsoft-ecommerce.formatRefundInputTotal` |
 | `initOrderDetailForm` | `sirsoft-ecommerce.initOrderDetailForm` |
 | `toggleProductSelection` | `sirsoft-ecommerce.toggleProductSelection` |

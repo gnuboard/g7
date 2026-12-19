@@ -112,7 +112,7 @@
             "epost": "Korea Post Parcel"
         },
         "approval_result_unknown_notice": "A payment approval result was not received ({at}). Check this order number in the KCP merchant console — if it was approved, cancel it or mark the order as paid before the customer pays again.",
-        "refund_result_unknown_notice": "A refund did not receive a KCP cancel result ({at}, {amount}). The shop rolled it back as failed, but KCP may have cancelled it. Check this transaction's cancel history in the KCP merchant console — if it was cancelled, the shop records still show it as not refunded and must be corrected."
+        "refund_result_unknown_notice": "Refund without a KCP cancel result: {at}, {amount}."
     },
     "settings": {
         "title": "NHN KCP Settings",

@@ -2276,6 +2276,9 @@ return [
         'refund_method' => [
             'in' => 'The selected refund method is not available.',
         ],
+        'pg_result_resolution' => [
+            'in' => 'Choose either "Record only" or "Refund again" for the unknown result.',
+        ],
         // Completion modal preview (D26)
         'preview_claims' => [
             'required' => 'Select the claims to preview.',
@@ -2578,6 +2581,7 @@ return [
         'refund_points_amount' => 'refund mileage',
         'refund_method' => 'refund method',
         'force_without_refund_bank' => 'proceed without refund account',
+        'pg_result_resolution' => 'unknown result handling',
         'claim_shipping_fee' => 'claim shipping fee',
         'exchange_mode' => 'exchange mode',
         'claim_addresses' => 'return and exchange addresses',

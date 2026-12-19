@@ -640,6 +640,7 @@ return [
         'cancellable_retrieved' => 'The cancellable amount has been calculated.',
         'refund_executed' => 'The refund has been executed.',
         'refund_execute_failed' => 'Failed to execute the refund.',
+        'claim_payment_refund_result_resolved' => 'The additional payment refund result has been resolved.',
         'side_effect_failed' => 'The change was rolled back because restoring coupons, stock, or mileage failed.',
         'completion_preview_retrieved' => 'The completion summary has been calculated.',
         'refund_request_created' => 'The refund request has been created.',

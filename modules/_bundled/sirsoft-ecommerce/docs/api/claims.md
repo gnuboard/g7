@@ -249,6 +249,7 @@
 | exchange_difference_refund_total_formatted | string | `5,000원` | `exchange_difference_refund_total` 표기 |
 | exchange_difference_refunds_formatted | string\|null | `5,000원 (신용카드)` | 합계와 낸 수단 표기. 수단이 둘이면 `5,000원 (신용카드 3,000원 · 마일리지 2,000원)`. 상세에서만 채우고 목록·차액 없음은 `null` |
 | pg_settled_pending_ledger | boolean | `false` | PG 승인 뒤 장부 반영이 실패해 표식만 남은 승인 신청서인지 — 참이면 [환불하기]가 PG 를 부르지 않고 장부만 확정한다 |
+| pg_result_unknown | boolean | `false` | PG 가 환불 결과를 알려 주지 않아 롤백된 승인 신청서인지(결과 불명 표식, 1.4.3) — 참이면 실행에 `pg_result_resolution`(`settled`·`not_refunded`)이 있어야 한다 |
 | refund_shipping_amount | number | `0` | 환불 배송비 |
 | refund_shipping_amount_formatted | string | `0원` | 환불 배송비 표기 |
 | refund_total | number | `29000` | PG + 마일리지 환불 합계 |

@@ -293,6 +293,18 @@ class OrderClaimException extends Exception
     }
 
     /**
+     * PG 환불 결과 불명 표식이 있는데 처리(장부만 확정 / 다시 환불)를 고르지 않고 실행할 때
+     *
+     * PG 가 취소했는지 모르는 신청서다 — 다시 부르면 이중 환불일 수 있고 장부만 닫으면 돈이 안 나갔을 수 있다.
+     *
+     * @return self 예외 인스턴스
+     */
+    public static function refundPgResultUnknown(): self
+    {
+        return new self('sirsoft-ecommerce::exceptions.claim_refund_pg_result_unknown');
+    }
+
+    /**
      * 부분 취소·환불로 오히려 **고객이 더 내야 하는** 상황일 때
      *
      * 쿠폰 최소 주문금액처럼 조건이 걸린 할인은 일부 상품이 빠지면 소멸한다. 그러면 남는
@@ -730,6 +742,26 @@ class OrderClaimException extends Exception
         return new self('sirsoft-ecommerce::exceptions.claim_payment_refund_failed', [
             'error' => $error,
         ]);
+    }
+
+    /**
+     * 앞선 PG 환급의 결과를 알 수 없는 결제 건을 다시 환급하려 할 때 (B2-2)
+     *
+     * @return self 예외 인스턴스
+     */
+    public static function claimPaymentRefundResultUnknown(): self
+    {
+        return new self('sirsoft-ecommerce::exceptions.claim_payment_refund_result_unknown');
+    }
+
+    /**
+     * 결과 불명 표식이 없는 결제 건에 결과 불명 처리를 요청했을 때
+     *
+     * @return self 예외 인스턴스
+     */
+    public static function claimPaymentRefundResultNotUnknown(): self
+    {
+        return new self('sirsoft-ecommerce::exceptions.claim_payment_refund_result_not_unknown');
     }
 
     /**

@@ -19,6 +19,7 @@ use Modules\Sirsoft\Ecommerce\Enums\RefundStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ReturnStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\StockChangeReason;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderClaimException;
+use Modules\Sirsoft\Ecommerce\Models\ClaimPayment;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderCancel;
 use Modules\Sirsoft\Ecommerce\Models\OrderExchange;
@@ -1353,18 +1354,43 @@ class AdminClaimService
     }
 
     /**
+     * 추가결제 건의 PG 환급 결과 불명 표식을 운영자가 고른 처리로 닫습니다. (B2-2 — 위임)
+     *
+     * @param  string  $paymentNumber  결제 번호
+     * @param  string  $resolution  처리 (`settled` | `not_refunded`)
+     * @param  int|null  $processedBy  처리 관리자 ID
+     * @return array{payment: ClaimPayment, claim: OrderExchange|OrderReturn|null} 처리된 결제 건과 그 신청서
+     *
+     * @throws OrderClaimException 결제 건 없음 / 표식 없음
+     */
+    public function resolveClaimPaymentRefundResult(string $paymentNumber, string $resolution, ?int $processedBy = null): array
+    {
+        $payment = $this->paymentService->findByPaymentNumber($paymentNumber);
+
+        if ($payment === null) {
+            throw OrderClaimException::claimNotFound();
+        }
+
+        return [
+            'payment' => $this->paymentService->resolveRefundResultUnknown($payment, $resolution, $processedBy),
+            'claim' => $this->paymentService->resolveClaim($payment),
+        ];
+    }
+
+    /**
      * 승인된 환불신청서의 환불을 실행합니다. ('환불하기' — 위임)
      *
      * @param  OrderRefund  $refund  환불신청서
      * @param  array  $overrides  실행 시점 금액 (refund_amount? / refund_points_amount? / refund_method?)
      * @param  int|null  $processedBy  처리 관리자 ID
+     * @param  string|null  $pgResultResolution  결과 불명 표식 처리 (`settled` | `not_refunded`)
      * @return OrderRefund 실행 완료된 환불신청서
      *
-     * @throws OrderClaimException 실행 불가 출처·상태 / D19 상한 초과 / 재실행
+     * @throws OrderClaimException 실행 불가 출처·상태 / D19 상한 초과 / 재실행 / 결과 불명 처리 미선택
      */
-    public function executeRefund(OrderRefund $refund, array $overrides = [], ?int $processedBy = null): OrderRefund
+    public function executeRefund(OrderRefund $refund, array $overrides = [], ?int $processedBy = null, ?string $pgResultResolution = null): OrderRefund
     {
-        return $this->refundRequestService->executeRefund($refund, $overrides, $processedBy);
+        return $this->refundRequestService->executeRefund($refund, $overrides, $processedBy, pgResultResolution: $pgResultResolution);
     }
 
     /**

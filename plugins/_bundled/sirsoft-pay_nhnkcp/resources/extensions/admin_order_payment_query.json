@@ -81,7 +81,7 @@
                     "text": "$t:sirsoft-pay_nhnkcp.admin.approval_result_unknown_notice|at={{kcp_status.data?.approval_result_unknown_at ?? ''}}"
                 },
                 {
-                    "comment": "KCP 취소 결과를 받지 못한 환불 — 쇼핑몰은 실패로 롤백했지만 KCP 에서는 취소됐을 수 있다. 다시 환불하면 KCP 가 남은 금액 대조로 거절하므로 이중 취소보다 장부 불일치가 문제다.",
+                    "comment": "KCP 취소 결과를 받지 못한 환불의 거래 사실(언제·얼마)만 보인다 — 처리 버튼과 조치 문구는 이커머스 클레임 상세의 결과 불명 표식이 정본이다(B1-1). 자동 전이처럼 이커머스 표식이 닿지 않는 경로의 흔적은 이 기록뿐이다.",
                     "id": "kcp_refund_result_unknown_notice",
                     "type": "basic",
                     "name": "Div",

@@ -555,6 +555,28 @@
                     ]
                 },
                 {
+                    "comment": "결과 불명 표식의 「장부만 확정」을 골랐다 — PG 를 부르지 않는다는 사실을 실행 전에 다시 알린다.",
+                    "id": "crm_013_resolution_settled",
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{_global.claimRefundExecuteContext?.pgResultResolution === 'settled'}}",
+                    "props": {
+                        "className": "ecommerce:p-3 ecommerce:rounded-lg ecommerce:bg-amber-50 ecommerce:dark:bg-amber-900/20 ecommerce:text-sm ecommerce:text-amber-800 ecommerce:dark:text-amber-300"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.claim.detail.refund_execute.modal.resolution_settled"
+                },
+                {
+                    "comment": "결과 불명 표식의 「다시 환불」을 골랐다 — PG 를 다시 부른다는 사실을 실행 전에 다시 알린다.",
+                    "id": "crm_014_resolution_not_refunded",
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{_global.claimRefundExecuteContext?.pgResultResolution === 'not_refunded'}}",
+                    "props": {
+                        "className": "ecommerce:p-3 ecommerce:rounded-lg ecommerce:bg-amber-50 ecommerce:dark:bg-amber-900/20 ecommerce:text-sm ecommerce:text-amber-800 ecommerce:dark:text-amber-300"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.claim.detail.refund_execute.modal.resolution_not_refunded"
+                },
+                {
                     "id": "crm_006_irreversible_notice",
                     "type": "basic",
                     "name": "P",
