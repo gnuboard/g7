@@ -2050,6 +2050,7 @@
                                             "if": "{{_computed.coreUpdateRun?.error?.integrity?.can_continue === true}}",
                                             "actions": [
                                                 {
+                                                    "comment": "미서명으로 계속 — 거절된 실행 기록을 먼저 정리해 화면을 대기로 돌린 뒤, 같은 선택지에 미서명 허용만 더해 다시 착수한다",
                                                     "type": "click",
                                                     "handler": "sequence",
                                                     "actions": [
@@ -2098,6 +2099,7 @@
                                             "if": "{{_computed.coreUpdateRun?.error?.integrity?.blocked_by_policy === true}}",
                                             "actions": [
                                                 {
+                                                    "comment": "정책 차단 안내 — 보안 탭을 활성 탭으로 지정하고 그 탭 주소로 이동해 미서명 허용 정책을 바로 볼 수 있게 한다",
                                                     "type": "click",
                                                     "handler": "sequence",
                                                     "actions": [

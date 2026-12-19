@@ -400,6 +400,7 @@
           <div data-ref="core_update_integrity_retry" data-if="{{_computed.coreUpdateRun?.status === 'rolled_back' &amp;&amp; !!_computed.coreUpdateRun?.error?.integrity}}" class="flex flex-wrap items-center gap-2">
             <button data-ref="core_update_restart_unsigned" data-if="{{_computed.coreUpdateRun?.error?.integrity?.can_continue === true}}" type="button" class="btn btn-primary" disabled="{{_global.coreUpdateBusy === true || _global.appConfig?.runtime_role === 'stage'}}">
               <on type="click">
+                <!-- 미서명으로 계속 — 거절된 실행 기록을 먼저 정리해 화면을 대기로 돌린 뒤, 같은 선택지에 미서명 허용만 더해 다시 착수한다 -->
                 <sequence>
                   <action handler="dismissCoreUpdate"/>
                   <action handler="startCoreUpdate" update_bundled_extensions="{{_computed.coreUpdateRun?.options?.update_bundled_extensions !== false}}" rebuild_search_index="{{_computed.coreUpdateRun?.options?.rebuild_search_index === true}}" layout_strategy="{{_computed.coreUpdateRun?.options?.layout_strategy ?? 'overwrite'}}" zip_file="{{_computed.coreUpdateRun?.options?.zip_file ?? ''}}" :allow_unsigned="true"/>
@@ -410,6 +411,7 @@
             </button>
             <a data-ref="core_update_blocked_settings_link" data-if="{{_computed.coreUpdateRun?.error?.integrity?.blocked_by_policy === true}}" href="/admin/settings?tab=security" class="text-link text-sm">
               <on type="click">
+                <!-- 정책 차단 안내 — 보안 탭을 활성 탭으로 지정하고 그 탭 주소로 이동해 미서명 허용 정책을 바로 볼 수 있게 한다 -->
                 <sequence>
                   <set-state target="global" activeSettingsTab="security"/>
                   <!-- audit:allow layout-list-context-navigate-merge-query 탭 전환 — 보안 탭은 업데이트 탭의 목록 상태를 물려받지 않는다. -->
