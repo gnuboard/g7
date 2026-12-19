@@ -259,6 +259,7 @@ partial 안의 partial 은 같은 디렉터리 기준 상대 경로여야 한다
             <div data-ref="cst_007c_refund_result_unknown_{{cpIdx}}" data-if="{{claimPayment.pg_error_code === 'PG_RESULT_UNKNOWN'}}" data-testid="claim-payment-refund-result-unknown" class="ecommerce:w-full ecommerce:p-2 ecommerce:rounded ecommerce:bg-amber-50 ecommerce:dark:bg-amber-900/20 ecommerce:text-xs ecommerce:text-amber-800 ecommerce:dark:text-amber-300 ecommerce:space-y-2">
               <p>$t:sirsoft-ecommerce.admin.claim.detail.settlement.refund_result_unknown</p>
               <div data-if="{{_local.claimPaymentResolution?.paymentNumber !== claimPayment.payment_number}}" class="ecommerce:flex ecommerce:justify-end ecommerce:gap-2">
+              <!-- 「장부만 확정」 — 바로 실행하지 않고 이 결제 건의 확인 줄을 연다(고른 처리와 결제번호를 화면 상태에 둔다). -->
               <button data-ref="cst_007d_resolve_settled_{{cpIdx}}" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm" disabled="{{!(claim?.data?.abilities?.can_execute_refund === true) || _local.isResolvingClaimPayment === true}}">
                 <on type="click">
                   <set-state target="local">
@@ -270,6 +271,7 @@ partial 안의 partial 은 같은 디렉터리 기준 상대 경로여야 한다
                 </on>
                 $t:sirsoft-ecommerce.admin.claim.detail.refund_execute.resolve_settled
               </button>
+              <!-- 「다시 환불」 — 바로 실행하지 않고 이 결제 건의 확인 줄을 연다(고른 처리와 결제번호를 화면 상태에 둔다). -->
               <button data-ref="cst_007e_resolve_not_refunded_{{cpIdx}}" type="button" class="ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm" disabled="{{!(claim?.data?.abilities?.can_execute_refund === true) || _local.isResolvingClaimPayment === true}}">
                 <on type="click">
                   <set-state target="local">
@@ -287,12 +289,14 @@ partial 안의 partial 은 같은 디렉터리 기준 상대 경로여야 한다
                 <p data-if="{{_local.claimPaymentResolution?.resolution === 'settled'}}">$t:sirsoft-ecommerce.admin.claim.detail.refund_execute.modal.resolution_settled</p>
                 <p data-if="{{_local.claimPaymentResolution?.resolution === 'not_refunded'}}">$t:sirsoft-ecommerce.admin.claim.detail.refund_execute.modal.resolution_not_refunded</p>
                 <div class="ecommerce:flex ecommerce:justify-end ecommerce:gap-2">
+                  <!-- 취소 — 고른 처리를 지워 확인 줄을 닫고 두 버튼으로 돌아간다. 서버는 부르지 않는다. -->
                   <button type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm" disabled="{{_local.isResolvingClaimPayment === true}}">
                     <on type="click">
                       <set-state target="local" :claimPaymentResolution="null"/>
                     </on>
                     $t:common.cancel
                   </button>
+                  <!-- 확인 — 고른 처리를 처리 API 로 보낸다. 「장부만 확정」은 PG 를 부르지 않고, 「다시 환불」은 표식을 지워 다음 환급이 PG 를 다시 부르게 한다. -->
                   <button data-ref="cst_007g_resolution_submit_{{cpIdx}}" type="button" class="ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm" disabled="{{!(claim?.data?.abilities?.can_execute_refund === true) || _local.isResolvingClaimPayment === true}}">
                     <on type="click">
                       <action handler="sirsoft-ecommerce.resolveClaimPaymentRefundResult" paymentNumber="{{claimPayment.payment_number}}" resolution="{{_local.claimPaymentResolution?.resolution ?? ''}}"/>

@@ -1460,6 +1460,7 @@
                                                     },
                                                     "children": [
                                                         {
+                                                            "comment": "「장부만 확정」 — 바로 실행하지 않고 이 결제 건의 확인 줄을 연다(고른 처리와 결제번호를 화면 상태에 둔다).",
                                                             "id": "cst_007d_resolve_settled_{{cpIdx}}",
                                                             "type": "basic",
                                                             "name": "Button",
@@ -1484,6 +1485,7 @@
                                                             "text": "$t:sirsoft-ecommerce.admin.claim.detail.refund_execute.resolve_settled"
                                                         },
                                                         {
+                                                            "comment": "「다시 환불」 — 바로 실행하지 않고 이 결제 건의 확인 줄을 연다(고른 처리와 결제번호를 화면 상태에 둔다).",
                                                             "id": "cst_007e_resolve_not_refunded_{{cpIdx}}",
                                                             "type": "basic",
                                                             "name": "Button",
@@ -1539,6 +1541,7 @@
                                                             },
                                                             "children": [
                                                                 {
+                                                                    "comment": "취소 — 고른 처리를 지워 확인 줄을 닫고 두 버튼으로 돌아간다. 서버는 부르지 않는다.",
                                                                     "type": "basic",
                                                                     "name": "Button",
                                                                     "actions": [
@@ -1559,6 +1562,7 @@
                                                                     "text": "$t:common.cancel"
                                                                 },
                                                                 {
+                                                                    "comment": "확인 — 고른 처리를 처리 API 로 보낸다. 「장부만 확정」은 PG 를 부르지 않고, 「다시 환불」은 표식을 지워 다음 환급이 PG 를 다시 부르게 한다.",
                                                                     "id": "cst_007g_resolution_submit_{{cpIdx}}",
                                                                     "type": "basic",
                                                                     "name": "Button",
