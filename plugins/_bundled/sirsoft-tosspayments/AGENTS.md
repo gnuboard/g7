@@ -87,7 +87,10 @@
 `sirsoft-ecommerce.payment.refund` 필터 발화 → `PaymentRefundListener`가 토스 취소 API 호출
 → `before_cancel`/`after_cancel` 훅 발화.
 
-부분취소의 **면세분(`taxFreeAmount`)** 은 주문의 면세·과세 합계로 안분하되,
+부분취소의 **면세분(`taxFreeAmount`)** 은 이번 환불 기록의 취소 전후 세금 값 차이
+(`original_calculation_snapshot` − `recalculated_snapshot` 의 면세 + 영세, 영세를 뺀 과세)로 안분합니다 —
+잔여 주문 합계로 나누면 과세 상품만 취소해도 면세분이 섞여 나가고, 마지막 면세 상품을 취소하면 면세분이 빠집니다.
+세금 값을 담지 않은 기록(교환 차액 환불)은 주문의 면세·과세 합계로 안분합니다. 어느 쪽이든
 「**승인 면세액 − 이미 소진한 면세분**」 으로 계산한 잔여 예산을 상한으로 갖습니다.
 주문의 `total_tax_free_amount` / `total_tax_amount` 는 환불이 완료될 때마다 **잔여로 줄어들기**
 때문에, 비율만으로 보내면 회차별 안분분의 합이 승인분을 넘어 토스가
