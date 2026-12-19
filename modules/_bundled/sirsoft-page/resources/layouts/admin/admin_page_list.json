@@ -335,6 +335,7 @@
                                                                 "name": "Select",
                                                                 "actions": [
                                                                     {
+                                                                        "comment": "모바일 검색 대상도 담기만 한다 — [검색]·Enter 가 한 번에 적용한다",
                                                                         "type": "change",
                                                                         "handler": "setState",
                                                                         "params": {
@@ -369,6 +370,7 @@
                                                                 "name": "Input",
                                                                 "actions": [
                                                                     {
+                                                                        "comment": "모바일 검색어도 담기만 한다 — [검색]·Enter 가 한 번에 적용한다",
                                                                         "type": "change",
                                                                         "handler": "setState",
                                                                         "params": {
@@ -494,6 +496,7 @@
                                         "name": "Select",
                                         "actions": [
                                             {
+                                                "comment": "검색 대상은 담기만 한다 — [검색]·Enter 가 한 번에 적용한다",
                                                 "type": "change",
                                                 "handler": "setState",
                                                 "params": {
@@ -563,6 +566,7 @@
                                         "name": "Input",
                                         "actions": [
                                             {
+                                                "comment": "검색어는 담기만 한다 — [검색]·Enter 가 한 번에 적용한다",
                                                 "type": "change",
                                                 "handler": "setState",
                                                 "params": {

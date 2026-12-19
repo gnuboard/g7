@@ -25,6 +25,7 @@
   },
   "form": {
     "title_create": "ラベル追加",
+    "editor_label": "ラベルの追加・編集",
     "title_edit": "ラベル編集",
     "name": "名前",
     "name_placeholder": "新商品",

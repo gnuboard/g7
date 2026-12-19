@@ -104,6 +104,7 @@
             }
         },
         "resetAttempts": {
+            "comment": "로그인 시도 조건 초기화 — 폼 값은 기본(실패만)으로 되돌리고 주소의 시도 조건만 비운다. 웹훅 조건은 그대로 둔다",
             "handler": "sequence",
             "actions": [
                 {
@@ -146,6 +147,7 @@
             }
         },
         "resetWebhooks": {
+            "comment": "웹훅 기록 조건 초기화 — 폼 값과 주소의 웹훅 조건만 비우고 로그인 시도 조건은 그대로 둔다",
             "handler": "sequence",
             "actions": [
                 {

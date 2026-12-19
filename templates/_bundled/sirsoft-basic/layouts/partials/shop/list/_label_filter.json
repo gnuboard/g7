@@ -19,6 +19,7 @@
             "name": "Button",
             "actions": [
                 {
+                    "comment": "「전체」 칩 — 라벨 조건을 비우고 첫 쪽부터 다시 본다",
                     "type": "click",
                     "handler": "navigate",
                     "params": {

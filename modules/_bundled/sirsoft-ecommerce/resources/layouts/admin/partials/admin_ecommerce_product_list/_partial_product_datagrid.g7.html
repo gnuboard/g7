@@ -51,6 +51,7 @@
                   <badge data-type="composite" size="sm" customColor="{{la.color ?? '#6B7280'}}">{{la.name}}</badge>
                   <span data-if="{{!la.is_active || la.period_status !== 'active'}}" class="ecommerce:text-xs ecommerce-text-muted">{{!la.is_active ? $t('sirsoft-ecommerce.admin.product.labels.inactive') : (la.period_status === 'scheduled' ? $t('sirsoft-ecommerce.admin.product.labels.period_scheduled') : $t('sirsoft-ecommerce.admin.product.labels.period_ended'))}}</span>
                   <on type="click">
+                    <!-- 라벨 뱃지 — 라벨 조건에 이 라벨을 더하거나(이미 있으면 뺀다) 검색 필터 칸도 같은 값으로 맞춘 뒤 첫 쪽부터 다시 조회한다 -->
                     <sequence>
                       <set-state target="_local" filter.labelIds="{{(([].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)).includes(String(la.label_id)) || ([].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)).length >= 10 ? ([].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)) : [...([].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)), String(la.label_id)])}}" showDetailFilter="{{(_local.visibleFilters || []).includes('label') ? _local.showDetailFilter : true}}"/>
                       <action-ref name="resetExpandedOptionState"/>

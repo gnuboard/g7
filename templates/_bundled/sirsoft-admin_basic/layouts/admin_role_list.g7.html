@@ -108,6 +108,7 @@
         <search-bar data-type="composite" data-ref="search_bar" placeholder="$t:admin.roles.search_placeholder" value="{{_local.filter.search || ''}}" :showButton="true" class="w-64">
           <responsive on="portable" class="w-full"/>
           <on type="change">
+            <!-- 검색어는 담기만 한다 — 검색 단추·Enter(submit)가 한 번에 적용한다 -->
             <set-state target="local" filter.search="{{$event.target.value}}"/>
           </on>
           <on type="submit">

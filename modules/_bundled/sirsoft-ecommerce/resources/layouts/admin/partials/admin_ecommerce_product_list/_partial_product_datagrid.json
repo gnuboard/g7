@@ -393,6 +393,7 @@
                                                         },
                                                         "actions": [
                                                             {
+                                                                "comment": "라벨 뱃지 — 라벨 조건에 이 라벨을 더하거나(이미 있으면 뺀다) 검색 필터 칸도 같은 값으로 맞춘 뒤 첫 쪽부터 다시 조회한다",
                                                                 "type": "click",
                                                                 "handler": "sequence",
                                                                 "actions": [

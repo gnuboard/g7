@@ -140,6 +140,7 @@
           </select>
           <input data-ref="search_input" type="text" placeholder="$t:sirsoft-board.admin.posts.search_placeholder" value="{{_local.filter.searchKeyword || ''}}" class="board:flex-1 board:min-w-0 board:px-3 board:py-2 board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:bg-white board:dark:bg-gray-800 board:text-gray-900 board:dark:text-white board:text-sm board:mr-4">
             <on type="change">
+              <!-- 검색어는 담기만 한다 — [검색]·Enter 가 다른 조건과 함께 한 번에 적용한다 -->
               <set-state target="_local" filter.searchKeyword="{{$event.target.value}}"/>
             </on>
             <on type="keypress" key="Enter">

@@ -313,6 +313,7 @@
                                 },
                                 "actions": [
                                     {
+                                        "comment": "검색어는 담기만 한다 — 검색 단추·Enter(submit)가 한 번에 적용한다",
                                         "type": "change",
                                         "handler": "setState",
                                         "params": {

@@ -60,6 +60,7 @@
       <query attempt_provider="{{_local.filter?.attempt_provider || ''}}" attempt_outcome="{{_local.filter?.attempt_outcome || ''}}" attempt_page=""/>
     </navigate>
   </action>
+  <!-- 로그인 시도 조건 초기화 — 폼 값은 기본(실패만)으로 되돌리고 주소의 시도 조건만 비운다. 웹훅 조건은 그대로 둔다 -->
   <action name="resetAttempts">
     <sequence>
       <set-state target="local" filter.attempt_provider="" filter.attempt_outcome="failed"/>
@@ -74,6 +75,7 @@
       <query webhook_provider="{{_local.filter?.webhook_provider || ''}}" webhook_status="{{_local.filter?.webhook_status || ''}}" webhook_page=""/>
     </navigate>
   </action>
+  <!-- 웹훅 기록 조건 초기화 — 폼 값과 주소의 웹훅 조건만 비우고 로그인 시도 조건은 그대로 둔다 -->
   <action name="resetWebhooks">
     <sequence>
       <set-state target="local" filter.webhook_provider="" filter.webhook_status=""/>

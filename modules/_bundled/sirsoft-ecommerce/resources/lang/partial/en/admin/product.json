@@ -691,6 +691,7 @@
     },
     "bulk_label": {
       "title": "Bulk change labels — {{count}} products",
+      "editor_label": "Bulk label change",
       "title_one": "Bulk change labels — {{count}} product",
       "attach": "Attach",
       "detach": "Detach",

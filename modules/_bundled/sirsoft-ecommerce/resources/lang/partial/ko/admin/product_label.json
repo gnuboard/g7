@@ -25,6 +25,7 @@
   },
   "form": {
     "title_create": "라벨 추가",
+    "editor_label": "라벨 추가·수정",
     "title_edit": "라벨 수정",
     "name": "이름",
     "name_placeholder": "신상품",

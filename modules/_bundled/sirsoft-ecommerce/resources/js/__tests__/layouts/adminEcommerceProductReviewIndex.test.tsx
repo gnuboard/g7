@@ -373,8 +373,8 @@ describe('slots.content 구조 검증', () => {
 
         // @scenario area=filter
         // @effects review_admin_list_filter_controls_bind_to_query_params
-        it('노출 상태 선택지는 전체·visible·hidden 이고 고르면 담기만 한다', () => {
-            expect(radioValues('filter_review_status_row', 'status')).toEqual(['', 'visible', 'hidden']);
+        it('노출 상태 선택지는 전체·visible·hidden·승인 대기·반려 이고 고르면 담기만 한다', () => {
+            expect(radioValues('filter_review_status_row', 'status')).toEqual(['', 'visible', 'hidden', 'pending', 'rejected']);
         });
 
         // @scenario area=filter

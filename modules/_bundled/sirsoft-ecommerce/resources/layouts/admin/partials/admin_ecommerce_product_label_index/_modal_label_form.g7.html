@@ -1,7 +1,7 @@
 <!-- 상품 라벨 관리 — 라벨 추가·수정 창. 작업본은 `_global.productLabelForm`(id 가 없으면 추가)이고 여는 단추가 채운다.
   주소 이름을 비우면 서버가 `label-번호` 로 정하므로 미리보기 주소도 그때는 안내만 한다. 저장이 거부되면(422) 칸 아래에
   사유를 보인다. 상품 등록 화면의 라벨 창(이름·색만)과는 별개다. -->
-<partial description="Product Label Form Modal">
+<partial description="Product Label Form Modal" editor_label="$t:sirsoft-ecommerce.admin.product_label.form.editor_label">
   <modal data-type="composite" data-ref="product_label_form_modal" title="{{_global.productLabelForm?.id ? $t('sirsoft-ecommerce.admin.product_label.form.title_edit') : $t('sirsoft-ecommerce.admin.product_label.form.title_create')}}" size="md">
     <responsive on="-767" width="100vw"/>
     <div data-ref="product_label_form_content" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-4">
@@ -59,6 +59,7 @@
         <span class="ecommerce-text-body ecommerce:font-medium">$t:sirsoft-ecommerce.admin.product_label.form.active</span>
         <toggle data-type="composite" ariaLabel="$t:sirsoft-ecommerce.admin.product_label.form.active" checked="{{_global.productLabelForm?.is_active !== false}}">
           <on type="change">
+            <!-- 사용 여부는 창의 폼 값만 바꾼다 — [저장]을 눌러야 보낸다 -->
             <set-state target="global" productLabelForm.is_active="{{$event.target.checked}}"/>
           </on>
         </toggle>

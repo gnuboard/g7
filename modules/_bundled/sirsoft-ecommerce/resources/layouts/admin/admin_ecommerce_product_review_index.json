@@ -2265,7 +2265,7 @@
                                         "text": "$t:sirsoft-ecommerce.admin.product_review.table.total_count|count={{reviews.data?.meta?.total ?? 0}}"
                                     },
                                     {
-                                        "comment": "승인 대기 빠른 필터 — 검색 조건과 관계없이 지금 남은 승인 대기 전체 건수다. 다시 누르면 필터를 푼다. 남은 것이 없고 필터도 안 걸렸으면 그리지 않는다",
+                                        "comment": "승인 대기 빠른 필터 — 검색 조건과 관계없이 지금 남은 승인 대기 전체 건수다. 다시 누르면 필터를 푼다. 남은 것이 없고 필터도 안 걸렸으면 그리지 않는다. audit:allow layout-admin-list-standard reason: 조건을 고르는 칸이 아니라 남은 작업으로 가는 한 번 누름 바로가기이고, 검색 필터의 상태 라디오도 같은 값으로 맞춘다",
                                         "id": "pending_quick_filter",
                                         "type": "basic",
                                         "name": "Button",

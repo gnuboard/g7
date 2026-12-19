@@ -685,6 +685,7 @@
     },
     "bulk_label": {
       "title": "라벨 일괄 변경 — 대상 상품 {{count}}개",
+      "editor_label": "라벨 일괄 변경",
       "attach": "붙이기",
       "detach": "떼기",
       "labels": "라벨 ({{count}}/{{max}})",

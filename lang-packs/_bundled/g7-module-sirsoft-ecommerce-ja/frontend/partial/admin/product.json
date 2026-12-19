@@ -685,6 +685,7 @@
     "multilingual_tag_edit_editor_label": "多言語タグ編集",
     "bulk_label": {
       "title": "ラベル一括変更 — 対象商品 {{count}}件",
+      "editor_label": "ラベル一括変更",
       "attach": "付ける",
       "detach": "外す",
       "labels": "ラベル ({{count}}/{{max}})",

@@ -2,7 +2,8 @@
     "comment": "상품 라벨 관리 — 라벨 추가·수정 창. 작업본은 `_global.productLabelForm`(id 가 없으면 추가)이고 여는 단추가 채운다.\n  주소 이름을 비우면 서버가 `label-번호` 로 정하므로 미리보기 주소도 그때는 안내만 한다. 저장이 거부되면(422) 칸 아래에\n  사유를 보인다. 상품 등록 화면의 라벨 창(이름·색만)과는 별개다.",
     "meta": {
         "is_partial": true,
-        "description": "Product Label Form Modal"
+        "description": "Product Label Form Modal",
+        "editor_label": "$t:sirsoft-ecommerce.admin.product_label.form.editor_label"
     },
     "id": "product_label_form_modal",
     "type": "composite",
@@ -451,6 +452,7 @@
                             "name": "Toggle",
                             "actions": [
                                 {
+                                    "comment": "사용 여부는 창의 폼 값만 바꾼다 — [저장]을 눌러야 보낸다",
                                     "type": "change",
                                     "handler": "setState",
                                     "params": {

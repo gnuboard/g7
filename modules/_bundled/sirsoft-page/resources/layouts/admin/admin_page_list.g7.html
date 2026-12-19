@@ -128,11 +128,13 @@
                     <option value="slug">$t:sirsoft-page.admin.page.search_fields.slug</option>
                   </options>
                   <on type="change">
+                    <!-- 모바일 검색 대상도 담기만 한다 — [검색]·Enter 가 한 번에 적용한다 -->
                     <set-state target="_local" filter.searchField="{{$event.target.value}}"/>
                   </on>
                 </select>
                 <input data-ref="mobile_search_input" type="text" placeholder="$t:sirsoft-page.admin.page.search_placeholder" value="{{_local.filter.searchKeyword || ''}}" class="page-input page:flex-1 page:min-w-[120px]">
                   <on type="change">
+                    <!-- 모바일 검색어도 담기만 한다 — [검색]·Enter 가 한 번에 적용한다 -->
                     <set-state target="_local" filter.searchKeyword="{{$event.target.value}}"/>
                   </on>
                   <on type="keypress" key="Enter">
@@ -174,6 +176,7 @@
               <option value="slug">$t:sirsoft-page.admin.page.search_fields.slug</option>
             </options>
             <on type="change">
+              <!-- 검색 대상은 담기만 한다 — [검색]·Enter 가 한 번에 적용한다 -->
               <set-state target="_local" filter.searchField="{{$event.target.value}}"/>
             </on>
           </select>
@@ -190,6 +193,7 @@
           </select>
           <input data-ref="search_input" type="text" placeholder="$t:sirsoft-page.admin.page.search_placeholder" value="{{_local.filter.searchKeyword || ''}}" class="page-input page:flex-1 page:min-w-[200px]">
             <on type="change">
+              <!-- 검색어는 담기만 한다 — [검색]·Enter 가 한 번에 적용한다 -->
               <set-state target="_local" filter.searchKeyword="{{$event.target.value}}"/>
             </on>
             <on type="keypress" key="Enter">

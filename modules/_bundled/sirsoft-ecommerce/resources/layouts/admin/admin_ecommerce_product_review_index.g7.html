@@ -626,7 +626,7 @@
       <div data-ref="table_header" class="ecommerce-flex-between ecommerce:flex-wrap ecommerce:gap-4 ecommerce:mb-4">
         <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-3">
           <span class="ecommerce-text-primary ecommerce:font-bold"><blur-until-loaded sources="reviews"/>$t:sirsoft-ecommerce.admin.product_review.table.total_count|count={{reviews.data?.meta?.total ?? 0}}</span>
-          <!-- 승인 대기 빠른 필터 — 검색 조건과 관계없이 지금 남은 승인 대기 전체 건수다. 다시 누르면 필터를 푼다. 남은 것이 없고 필터도 안 걸렸으면 그리지 않는다 -->
+          <!-- 승인 대기 빠른 필터 — 검색 조건과 관계없이 지금 남은 승인 대기 전체 건수다. 다시 누르면 필터를 푼다. 남은 것이 없고 필터도 안 걸렸으면 그리지 않는다. audit:allow layout-admin-list-standard reason: 조건을 고르는 칸이 아니라 남은 작업으로 가는 한 번 누름 바로가기이고, 검색 필터의 상태 라디오도 같은 값으로 맞춘다 -->
           <button data-ref="pending_quick_filter" data-if="{{(reviews.data?.meta?.pending_count ?? 0) > 0 || query.status === 'pending'}}" type="button" aria-pressed="{{query.status === 'pending' ? 'true' : 'false'}}" class="ecommerce-btn ecommerce-btn-sm">
             <class-map key="{{query.status === 'pending' ? 'active' : 'inactive'}}">
               <variant when="active">ecommerce:bg-amber-600 ecommerce:text-white ecommerce:dark:bg-amber-500 ecommerce:dark:text-gray-900</variant>

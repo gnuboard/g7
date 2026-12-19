@@ -1,7 +1,7 @@
 <!-- 상품 목록 — 일괄 라벨 창. 판매가·재고 일괄 창과 같이 조건만 담는다 — [변경] 은 아무것도 보내지 않고, 목록의 [일괄 적용] 이
   확인 창을 거쳐 판매 상태·가격·재고와 함께 보낸다(대상은 그때 체크한 상품). 고른 값은 `_global.bulkLabel`, 단추 옆과 확인 창에 보일
   문구는 `_global.bulkLabelCondition` 에 담는다. 붙이기는 고른 라벨에만 기간을 씌우고, 떼기는 고른 라벨만 뗀다 — 고르지 않은 라벨은 그대로 남는다. -->
-<partial description="Product Index - Bulk Label Modal">
+<partial description="Product Index - Bulk Label Modal" editor_label="$t:sirsoft-ecommerce.admin.product.modal.bulk_label.editor_label">
   <modal data-type="composite" data-ref="modal_bulk_label" title="{{$t('sirsoft-ecommerce.admin.product.modal.bulk_label.title', { count: (_global.bulkLabel?.ids ?? []).length })}}" size="md">
     <responsive on="-767" width="100vw"/>
     <div data-ref="bulk_label_form" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-4">

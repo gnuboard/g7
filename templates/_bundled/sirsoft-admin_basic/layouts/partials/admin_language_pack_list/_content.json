@@ -801,11 +801,11 @@
                                     }
                                 },
                                 {
+                                    "comment": "검색 버튼이나 Enter 에서 비로소 주소로 옮긴다. 빈 조건은 아예 빼 주소를 지저분하게 두지 않는다. 확장 상세에서 들어온 화면은 범위가 잠겨 있어 그대로 둔다.",
                                     "type": "submit",
                                     "handler": "sequence",
                                     "actions": [
                                         {
-                                            "comment": "검색 버튼이나 Enter 에서 비로소 주소로 옮긴다. 빈 조건은 아예 빼 주소를 지저분하게 두지 않는다. 확장 상세에서 들어온 화면은 범위가 잠겨 있어 그대로 둔다.",
                                             "handler": "setState",
                                             "params": {
                                                 "target": "local",

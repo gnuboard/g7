@@ -2258,7 +2258,7 @@ _등록하는 브로드캐스트 채널이 없습니다._
 
 ## 활동 로그 훅
 
-> 이 확장이 코어 활동 로그(`activity_logs`)에 기록을 남기기 위해 구독하는 훅 **162종**(등록 164건)입니다
+> 이 확장이 코어 활동 로그(`activity_logs`)에 기록을 남기기 위해 구독하는 훅 **164종**(등록 166건)입니다
 > (등록이 2건 많은 것은 `order.after_create` 와 `order-option.after_confirm` 을 관리자 관점과
 > 구매자 관점 두 리스너가 각각 구독하기 때문입니다).
 > 코어 `docs/backend/activity-log-hooks.md` 에 있던 목록을 이 확장 소유로 옮긴 것입니다 —
@@ -2273,7 +2273,7 @@ _등록하는 브로드캐스트 채널이 없습니다._
 ### 이커머스 모듈 훅
 
 **모듈**: `sirsoft-ecommerce`
-**등록 164건 / 훅 162종** (10개 Listener)
+**등록 166건 / 훅 164종** (10개 Listener)
 
 #### OrderActivityLogListener (27훅)
 
@@ -2347,7 +2347,7 @@ _등록하는 브로드캐스트 채널이 없습니다._
 | `sirsoft-ecommerce.order_shipping.tracking_updated` | `handleOrderShippingTrackingUpdated` | `order_shipping.tracking_update` | Admin | OrderOption |
 | `sirsoft-ecommerce.order.tax_invoice_stale_after_cancel` | `handleTaxInvoiceStaleAfterCancel` | `order.tax_invoice_stale` | Admin | Order |
 
-#### ProductActivityLogListener (7훅)
+#### ProductActivityLogListener (8훅)
 
 **파일**: `modules/_bundled/sirsoft-ecommerce/src/Listeners/ProductActivityLogListener.php`
 
@@ -2366,6 +2366,7 @@ _등록하는 브로드캐스트 채널이 없습니다._
 | `sirsoft-ecommerce.product.after_bulk_price_update` | `handleProductAfterBulkPriceUpdate` | 20 | 일괄 가격 수정 로그 |
 | `sirsoft-ecommerce.product.after_bulk_stock_update` | `handleProductAfterBulkStockUpdate` | 20 | 일괄 재고 수정 로그 |
 | `sirsoft-ecommerce.product.after_stock_sync` | `handleProductAfterStockSync` | 20 | 재고 동기화 로그 |
+| `sirsoft-ecommerce.product.after_bulk_label_update` | `handleProductAfterBulkLabelUpdate` | 20 | 일괄 라벨 붙이기·떼기 로그(상품마다 `product.bulk_label_attach`·`product.bulk_label_detach`) |
 
 #### CouponActivityLogListener (8훅)
 
@@ -2423,7 +2424,7 @@ _등록하는 브로드캐스트 채널이 없습니다._
 | `sirsoft-ecommerce.exhibition_category.after_delete` | `handleCategoryAfterDelete` | `exhibition_category.delete` | Admin | - |
 | `sirsoft-ecommerce.exhibition_category.after_reorder` | `handleCategoryAfterReorder` | `exhibition_category.reorder` | Admin | - |
 
-#### EcommerceAdminActivityLogListener (49훅)
+#### EcommerceAdminActivityLogListener (50훅)
 
 **파일**: `modules/_bundled/sirsoft-ecommerce/src/Listeners/EcommerceAdminActivityLogListener.php`
 
@@ -2436,7 +2437,7 @@ _등록하는 브로드캐스트 채널이 없습니다._
 | `sirsoft-ecommerce.brand.after_delete` | `handleBrandAfterDelete` | `brand.delete` | Admin | Brand |
 | `sirsoft-ecommerce.brand.after_toggle_status` | `handleBrandAfterToggleStatus` | `brand.toggle_status` | Admin | Brand |
 
-##### ProductLabel (4훅)
+##### ProductLabel (5훅)
 
 | 훅 이름 | Listener 메서드 | Action (DB) | LogType | Loggable |
 |---------|----------------|-------------|---------|----------|
@@ -2444,6 +2445,7 @@ _등록하는 브로드캐스트 채널이 없습니다._
 | `sirsoft-ecommerce.label.after_update` | `handleLabelAfterUpdate` | `label.update` | Admin | ProductLabel |
 | `sirsoft-ecommerce.label.after_delete` | `handleLabelAfterDelete` | `label.delete` | Admin | ProductLabel |
 | `sirsoft-ecommerce.label.after_toggle_status` | `handleLabelAfterToggleStatus` | `label.toggle_status` | Admin | ProductLabel |
+| `sirsoft-ecommerce.label.after_reorder` | `handleLabelAfterReorder` | `label.reorder` | Admin | - |
 
 ##### ProductCommonInfo (3훅)
 

@@ -25,6 +25,7 @@
   },
   "form": {
     "title_create": "Add label",
+    "editor_label": "Add or edit label",
     "title_edit": "Edit label",
     "name": "Name",
     "name_placeholder": "New",

@@ -205,10 +205,12 @@
         </on>
         <on type="submit">
           <!-- 검색 버튼이나 Enter 에서 비로소 주소로 옮긴다. 빈 조건은 아예 빼 주소를 지저분하게 두지 않는다. 확장 상세에서 들어온 화면은 범위가 잠겨 있어 그대로 둔다. -->
-          <set-state target="local" filterScope="{{_local.scopeLocked ? _local.filterScope : (_local.draftScope ?? query.scope ?? '')}}" filterStatus="{{_local.draftStatus ?? query.status ?? ''}}"/>
-          <navigate path="{{route.path}}" :mergeQuery="true">
-            <query search="{{_local.filterSearch || undefined}}" scope="{{_local.scopeLocked ? query.scope : ((_local.draftScope ?? query.scope) || undefined)}}" status="{{(_local.draftStatus ?? query.status) || undefined}}" :page="1"/>
-          </navigate>
+          <sequence>
+            <set-state target="local" filterScope="{{_local.scopeLocked ? _local.filterScope : (_local.draftScope ?? query.scope ?? '')}}" filterStatus="{{_local.draftStatus ?? query.status ?? ''}}"/>
+            <navigate path="{{route.path}}" :mergeQuery="true">
+              <query search="{{_local.filterSearch || undefined}}" scope="{{_local.scopeLocked ? query.scope : ((_local.draftScope ?? query.scope) || undefined)}}" status="{{(_local.draftStatus ?? query.status) || undefined}}" :page="1"/>
+            </navigate>
+          </sequence>
         </on>
       </search-bar>
       </div>
