@@ -1,0 +1,14 @@
+feature: 관리자 대시보드 커뮤니티 구역 — 게시판 권한이 없으면 데이터 소스 403 을 오류 알림 없이 넘긴다
+
+description: |
+  제한 역할 관리자(대시보드·주문 읽기만)의 대시보드 진입 때 커뮤니티 구역 데이터 소스 4개가 403 처리가 없어 「해당 권한이 없습니다.」 알림이 떴다
+  (2차 브라우저 실측 2026-12-19 D24 같은 결함군). 이커머스 구역은 원래 403 을 조용히 넘긴다.
+
+axes:
+  source: [community_sources]
+
+effects:
+  - dashboard_community_forbidden_source_403_is_silent
+
+test_files:
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/adminDashboardCommunityForbiddenSilent.test.ts

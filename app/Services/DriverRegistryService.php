@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Extension\HookManager;
 use App\Repositories\JsonConfigRepository;
+use App\Support\EnvPriority;
 use App\Support\PhpExtensionProbe;
 use Illuminate\Support\Facades\Lang;
 use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
@@ -209,19 +210,56 @@ class DriverRegistryService
     }
 
     /**
-     * 모든 카테고리의 사용 가능한 드라이버 목록을 반환합니다.
+     * 모든 카테고리의 사용 가능한 드라이버 목록을 반환합니다(관리자 환경설정 화면의 선택지).
      *
-     * @return array<string, array<array{id: string, label: array<string, string>, provider?: string}>>
+     * `.env` 우선 모드에서 `.env` 가 가져간 카테고리의 적용값이 선택지에 없으면(예: `MAIL_MAILER=log`) 그 값을 끝에 붙인다 —
+     * 잠긴 선택칸이 맞는 선택지를 못 찾아 다른 드라이버(첫 선택지)를 보이지 않게 한다. 붙인 항목은 `env_only: true`,
+     * 이름은 값 그대로다. 잠긴 키는 저장 요청에서 걸러지므로 저장 검증의 허용 목록과는 무관하다.
+     *
+     * @return array<string, array<array{id: string, label: array<string, string>, provider?: string, env_only?: bool}>>
      */
     public function getAllAvailableDrivers(): array
     {
         $result = [];
 
         foreach (array_keys(self::CORE_DRIVER_IDS) as $category) {
-            $result[$category] = $this->getAvailableDrivers($category);
+            $result[$category] = $this->appendEnvLockedEffective($category, $this->getAvailableDrivers($category));
         }
 
         return $result;
+    }
+
+    /**
+     * `.env` 로 잠긴 카테고리의 적용값이 선택지에 없으면 그 값을 선택지 끝에 붙입니다.
+     *
+     * @param  string  $category  드라이버 카테고리
+     * @param  array<array{id: string, label: array<string, string>}>  $drivers  등록 드라이버 선택지
+     * @return array<array{id: string, label: array<string, string>, env_only?: bool}> 보충된 선택지
+     */
+    private function appendEnvLockedEffective(string $category, array $drivers): array
+    {
+        $settingKey = self::SETTINGS_KEYS[$category] ?? null;
+
+        if ($settingKey === null) {
+            return $drivers;
+        }
+
+        $storageKey = $settingKey['category'].'.'.$settingKey['key'];
+
+        if (! isset(EnvPriority::lockedKeys()[$storageKey])) {
+            return $drivers;
+        }
+
+        $effective = EnvPriority::effectiveValue($storageKey);
+
+        if (! is_string($effective) || $effective === '' || in_array($effective, array_column($drivers, 'id'), true)) {
+            return $drivers;
+        }
+
+        $locales = config('app.translatable_locales', ['ko', 'en']);
+        $drivers[] = ['id' => $effective, 'label' => array_fill_keys($locales, $effective), 'env_only' => true];
+
+        return $drivers;
     }
 
     /**
@@ -313,7 +351,8 @@ class DriverRegistryService
         $configRepository = app(JsonConfigRepository::class);
 
         foreach (self::SETTINGS_KEYS as $category => $settingKey) {
-            $settings = $configRepository->getCategory($settingKey['category']);
+            // `.env` 우선 모드에서 `.env` 가 가져간 드라이버 키는 사문화된 저장값이 아니라 유효값으로 본다
+            $settings = EnvPriority::overlayEffective($settingKey['category'], $configRepository->getCategory($settingKey['category']));
             $selectedDriver = $settings[$settingKey['key']] ?? '';
 
             if (empty($selectedDriver)) {

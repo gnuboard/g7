@@ -298,8 +298,9 @@
                 <h3 class="shrink-0 text-sm font-medium text-muted italic">$t:mypage.scrap.deleted_post</h3>
                 <span class="shrink-0 text-xs font-semibold px-2 py-1 rounded text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-900">$t:mypage.scrap.deleted_flag</span>
               </div>
+              <!-- 게시판째 지워진 글은 작성자도 null 로 온다 — 빈 칸이 gap 을 차지하지 않게 있을 때만 그린다 -->
               <div class="flex items-center gap-3 text-xs text-muted">
-                <span>{{item.author_name ?? ''}}</span>
+                <span data-if="{{!!item.author_name}}">{{item.author_name ?? ''}}</span>
                 <span>{{item.scrapped_at ?? ''}}</span>
               </div>
             </div>

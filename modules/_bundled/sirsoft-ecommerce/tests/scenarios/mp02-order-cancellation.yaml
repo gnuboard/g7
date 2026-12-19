@@ -261,6 +261,7 @@ effects:
   - preview_refund_does_not_modify_db
   - full_cancel_restores_all_coupons_status_and_used_at
   - partial_cancel_restores_coupon_when_min_amount_not_met
+  - partial_cancel_rewrites_remaining_option_discount_columns
   - partial_cancel_does_not_restore_coupon_when_still_met
   - cancel_does_not_affect_other_order_coupons
   - cancel_preview_does_not_modify_coupon_or_points

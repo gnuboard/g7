@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\Public\SitemapController;
 use App\Seo\TemplateRouteResolver;
+use App\Services\TemplatePreviewGrantService;
 use App\Support\Custom\CustomRoutes;
 use App\Support\StaticExtensionPattern;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -46,7 +47,8 @@ Route::prefix('admin')
                 return response(view('admin'), 404);
             }
 
-            return view('admin');
+            // 비활성 관리자 템플릿 레이아웃 미리보기 셸이면 그 창의 템플릿 자원 허가 쿠키를 붙인다(Q16)
+            return app(TemplatePreviewGrantService::class)->attachShellCookie($request, response(view('admin')), 'admin');
         })->where('any', StaticExtensionPattern::catchAllExclusion());
     });
 
@@ -97,6 +99,7 @@ Route::middleware(['canonical.host', 'canonical.path', 'template.dependencies:us
                 return response(view('app'), 404);
             }
 
-            return view('app');
+            // 비활성 사용자 템플릿 레이아웃 미리보기 셸이면 그 창의 템플릿 자원 허가 쿠키를 붙인다(Q16)
+            return app(TemplatePreviewGrantService::class)->attachShellCookie($request, response(view('app')), 'user');
         })->where('any', '(?!admin)(?!api)(?!plugins)(?!_boost)(?!modules)'.StaticExtensionPattern::catchAllExclusion());
     });

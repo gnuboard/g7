@@ -1119,16 +1119,26 @@ export class AuthManager {
 
   /**
    * 로그아웃 처리
+   *
+   * 이동 우선순위: 서버가 준 경로(외부 인증의 IdP 로그아웃 등, engine-v1.93.0) > 호출한 쪽 경로(`options.redirectPath`,
+   * engine-v1.102.0) > 로그인 화면(지금 주소를 redirect 로). 두 경로 모두 같은 출처 경로만 따른다.
+   * 호출 경로는 서버가 이미 토큰을 폐기해 로그아웃 API 가 401 인 자리(회원 탈퇴)에서 로그인 화면 대신 보낼 곳을 정한다.
+   *
+   * @param options.redirectPath 로그아웃 뒤 갈 같은 출처 경로(앱 기준). 외부 주소·상대 경로는 무시한다.
+   * @param options.serverLoggedOut 서버가 이미 세션을 끝냈으면 true(회원 탈퇴·모든 기기 로그아웃) — 로그아웃 API 를 부르지 않는다
    */
-  async logout(): Promise<void> {
+  async logout(options: { redirectPath?: unknown; serverLoggedOut?: boolean } = {}): Promise<void> {
     const apiClient = getApiClient();
     const config = this.state.type ? this.config.get(this.state.type) : null;
     // 서버가 정한 로그아웃 뒤 이동 경로(외부 인증의 IdP 로그아웃 등) — 같은 출처 경로만 따른다 (engine-v1.93.0)
     let serverRedirect: string | null = null;
+    // 호출한 쪽이 정한 이동 경로 — 같은 출처 경로만 (engine-v1.102.0)
+    const callerRedirect = sanitizeNavPath(options.redirectPath);
 
     try {
-      // 백엔드 로그아웃 API 호출
-      if (config) {
+      // 백엔드 로그아웃 API 호출 — 서버가 이미 세션을 끝낸 자리(회원 탈퇴·모든 기기 로그아웃)는 부르지 않는다.
+      // 지워진 토큰으로 다시 부르면 반드시 401 이라 아무 일도 못 하고 실패 요청만 남는다 (engine-v1.102.0)
+      if (config && options.serverLoggedOut !== true) {
         const response: any = await apiClient.post(config.logoutEndpoint);
         serverRedirect = sanitizeNavPath(response?.data?.redirect_url);
       }
@@ -1156,6 +1166,9 @@ export class AuthManager {
         // 서버(확장 필터 `core.auth.logout_redirect_url`)가 주는 값은 앱 기준 경로일 수 있다 — 하위 폴더 배치에서
         // 사이트 밖으로 나가지 않게 접두사를 붙인다(이미 붙은 값은 그대로 — 멱등).
         window.location.href = withBasePrefix(serverRedirect);
+      } else if (callerRedirect) {
+        // 호출한 쪽 경로도 앱 기준 경로다 — 서버 경로와 같이 접두사를 붙인다(멱등).
+        window.location.href = withBasePrefix(callerRedirect);
       } else if (config && previousState.type) {
         // base-path:allow 복귀 주소는 브라우저가 그대로 열 값이라 접두사를 품은 원본을 쓴다
         const returnUrl = window.location.pathname + window.location.search;

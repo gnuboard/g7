@@ -211,7 +211,7 @@
                     "type": "basic",
                     "name": "Div",
                     "props": {
-                        "className": "flex-1 flex gap-2"
+                        "className": "flex-1 min-w-0 flex gap-2"
                     },
                     "children": [
                         {

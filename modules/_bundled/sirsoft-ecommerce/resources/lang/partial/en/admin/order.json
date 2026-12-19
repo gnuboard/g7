@@ -389,6 +389,7 @@
       "zero_rated_amount": "Zero-rated Amount",
       "cancelled_vat": "Cancelled VAT",
       "expected_points": "Expected Points",
+      "earned_points": "Points Earned",
       "method": {
         "credit_card": "Credit Card",
         "bank_transfer": "Bank Transfer",
@@ -823,6 +824,7 @@
     "unpaid_short": "Unpaid {{amount}}",
     "mileage_used_short": "Mileage -{{amount}}",
     "points_earned_short": "Earn +{{amount}}",
+    "points_done_short": "Earned {{amount}}",
     "order_status": "Status",
     "orderer": "Orderer",
     "payment_method": "Payment",

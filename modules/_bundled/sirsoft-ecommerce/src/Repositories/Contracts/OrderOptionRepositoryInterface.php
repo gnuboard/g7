@@ -180,6 +180,14 @@ interface OrderOptionRepositoryInterface
     public function getIdsByOrderId(int $orderId): array;
 
     /**
+     * 여러 주문의 주문옵션 행을 한 번에 조회합니다 (주문 목록의 합계 적립 계산용).
+     *
+     * @param  array<int, int>  $orderIds  주문 ID 목록
+     * @return Collection<int, OrderOption> 주문옵션 행 (빈 목록이면 빈 컬렉션)
+     */
+    public function getByOrderIds(array $orderIds): Collection;
+
+    /**
      * 주문에 딸린 주문 옵션 행의 칸을 모델 이벤트·수정 시각 갱신 없이 덮어씁니다. (개인정보 보유기간 처리)
      *
      * 파기는 행의 변경이 아니라서 수정 시각을 건드리지 않는다. 무엇을 지울지는 호출한 서비스가 정한다.

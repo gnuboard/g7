@@ -14,6 +14,7 @@
             "intro": {
                 "title": "Set up your authenticator app",
                 "description": "Link the authenticator app on your phone to this account, and signing in will ask for the app's code in addition to your password.",
+                "description_site_off": "You can link an authenticator app on your phone to this account. However, this site does not currently use two-factor authentication, so you will not be asked for a code when you sign in even after registering. It takes effect once the site turns on two-factor authentication.",
                 "step_install": "Install an authenticator app on your phone (Google Authenticator, Authy, 1Password, and so on).",
                 "step_scan": "Scan the QR code shown here with the app, or enter the key by hand.",
                 "step_confirm": "Enter the 6-digit code shown in the app to finish enrolling.",
@@ -36,6 +37,7 @@
             "enrolled": {
                 "title": "Your authenticator app is enrolled",
                 "description": "Signing in asks for the code from your app. Removing the enrollment or issuing new backup codes requires a current code.",
+                "description_site_off": "An authenticator app is registered, but this site does not currently use two-factor authentication, so you will not be asked for a code when you sign in. It takes effect once the site turns on two-factor authentication. You need a current code to remove the registration or create new backup codes.",
                 "since": "Enrolled on {{at}}",
                 "backup_remaining": "{{count}} backup codes left",
                 "backup_remaining_one": "{{count}} backup code left",

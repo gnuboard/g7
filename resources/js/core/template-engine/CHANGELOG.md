@@ -5,6 +5,19 @@
 >
 > 형식: [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)
 
+## [engine-v1.102.0] - 2026-12-18
+
+### Added
+
+- (engine-v1.102.0) `navigateBack` 에 **`fallbackPath` 인자**를 추가했습니다(`navigate` 의 같은 이름 인자와 같은 뜻)(코어 7.2.3). 앱 안에 돌아갈 화면이 없으면(북마크·메일 링크·새 탭으로 바로 연 화면) `history.back()` 대신 그 경로로 `navigate` 합니다. 종전에는 관리자 폼·상세의 「취소」「뒤로」가 사이트 밖(직전 사이트)이나 빈 탭으로 나갔습니다. `bypassLeaveGuard` 는 대체 이동에도 그대로 적용됩니다. `fallback` 을 주지 않으면 종전과 같습니다. 판정(`routing/historyDepth.ts` `canGoBackInApp`)은 Navigation API 가 있으면 직전 항목이 같은 출처이고 앱 마운트 안인지 보고, 없으면 라우터가 `pushState` 때 히스토리 항목에 적는 앱 안 깊이(`g7Depth`)를 봅니다.
+
+- (engine-v1.102.0) `logout` 에 **`redirectPath` 인자**를 추가했습니다(코어 7.2.3, 회원 탈퇴 뒤 홈 착지). 같은 출처 경로만 받으며(`sanitizeNavPath`, 하위 폴더 접두사 붙임), 이동 우선순위는 서버가 준 경로(`data.redirect_url`, engine-v1.93.0) > `redirectPath` > 로그인 화면(지금 주소를 redirect 로)입니다. 서버가 토큰을 이미 폐기해 로그아웃 API 가 401 인 자리(회원 탈퇴)에서도 토큰·상태 정리 뒤 그 경로로 갑니다. 인자가 없으면 종전과 같습니다. `AuthManager.logout(options?)` 가 `{ redirectPath }` 를 받습니다. 회귀 잠금 `AuthManager.logout.test.ts`(3건 추가)·`ActionDispatcher.logoutRedirectPath.test.ts`.
+- (engine-v1.102.0) `logout` 에 **`serverLoggedOut` 인자**를 추가했습니다(모든 기기 로그아웃 뒤 로그인 화면 안내). `true` 면 서버가 이미 세션을 끝낸 자리(회원 탈퇴·모든 기기 로그아웃)로 보고 로그아웃 API 를 부르지 않고 토큰·상태만 지운 뒤 이동합니다. 종전에는 지워진 토큰으로 다시 불러 반드시 401 이 났고, 아무 일도 못 한 채 콘솔에 실패 요청만 남겼습니다(캠페인 N17). 인자가 없으면 종전과 같습니다. 회귀 잠금 `AuthManager.logout.test.ts`(2건 추가)·`ActionDispatcher.logoutRedirectPath.test.ts`(1건 추가).
+
+### Changed
+
+- (engine-v1.102.0) 라우터가 `pushState` 로 쌓는 히스토리 항목의 state 가 `{}` 에서 `{ g7Depth: n }` 으로 바뀝니다(SPA 이동·이탈 가드 복원 두 곳). 같은 화면 쿼리 갱신(`navigate` + `replace: true`·`replaceUrl`)의 `replaceState` 는 `null` 대신 지금 항목 state 를 넘겨 깊이를 잃지 않습니다(현재 state 를 읽는 코드는 엔진·번들 확장에 이 판정 하나뿐). 깊이가 없는 항목은 0 으로 읽어 대체 경로로 가는 쪽입니다. 회귀 잠금 `ActionDispatcher.navigateBackFallback.test.tsx`·`navigateBackFallback.layouts.test.ts`(번들 레이아웃 7곳 모두 fallbackPath).
+
 ## [engine-v1.101.1] - 2026-12-18
 
 ### Changed

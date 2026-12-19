@@ -1,0 +1,15 @@
+feature: 교환품 줄 적립 표시 — 원 상품이 이미 받은 적립을 기적립으로
+
+description: |
+  구매확정해 적립받은 상품을 교환 → 교환완료 → 교환품 줄. 구매확정 창은 「적립 예정 200P」, 관리자 상품 표는 「적립예정」 배지를 말했지만
+  확정해도 적립은 0 이었다(같은 구매 이중 적립 방지, 2차 브라우저 실측 2026-12-19 D22). 주문상품 응답이 적립 계산과 같은 기준으로
+  is_points_earned(원 행 사슬 기적립 포함)와 remaining_earn_points_amount(지금 확정하면 더 적립될 몫)를 준다.
+
+axes:
+  points_earn: [exchange_chain_earned, exchange_chain_not_earned]
+
+effects:
+  - exchange_successor_reads_as_earned_with_zero_remaining
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Mileage/ExchangeEarnOnceTest.php

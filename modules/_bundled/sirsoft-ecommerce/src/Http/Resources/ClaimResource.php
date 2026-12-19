@@ -323,6 +323,8 @@ class ClaimResource extends BaseApiResource
 
         $status = $claim->{$statusField};
         $items = $this->itemsRelation($claim);
+        // 환불 신청서 상품 줄의 실제 환불 몫(Q8) — 줄 합계 + 배송비 환불 = 요약 「환불」
+        $allocatedRefunds = $claim instanceof OrderRefund ? $this->allocateItemRefunds($claim, $items, $currency) : [];
 
         $data = [
             'id' => $claim->id,
@@ -370,8 +372,12 @@ class ClaimResource extends BaseApiResource
             // 행별 전이 선택지는 **관리자 상세**에서만 실린다 — 목록은 50행 × 200상품마다
             // 전이표를 계산하게 되고, 유저 응답은 그 어휘를 쓰지 않는다.
             'items' => ClaimItemResource::collection($items)->each(
-                function ($r) use ($currency, $snapshot, $claim) {
+                function ($r, $key) use ($currency, $snapshot, $claim, $allocatedRefunds) {
                     $r->withOrderCurrency($currency)->withCurrencySnapshot($snapshot);
+
+                    if (array_key_exists($key, $allocatedRefunds)) {
+                        $r->withAllocatedRefundAmount($allocatedRefunds[$key]);
+                    }
 
                     // 선교환은 전이표·회수 진행 판정이 다르다 — 행이 그 방식을 알아야 선택지가 서버와 맞는다.
                     if ($claim instanceof OrderExchange) {
@@ -471,7 +477,7 @@ class ClaimResource extends BaseApiResource
             // 차감된 적 없는 사용 마일리지는 돌려주지 않는다(Q15) — 이 수정 전에 마일리지 몫으로 접수된 신청서도 화면은
             // 0 과 그 이유를 보인다. 실행이 어차피 0 으로 바꾸므로, 저장값을 그대로 그리면 확인 창이 나가지 않을 돈을 예고한다.
             $pointsNotDeducted = $this->pointsNotDeducted($claim);
-            $refundPoints = $pointsNotDeducted ? 0.0 : (float) $claim->refund_points_amount;
+            $refundPoints = $this->shownRefundPoints($claim);
             $mcRefundPoints = $pointsNotDeducted ? null : $claim->mc_refund_points_amount;
 
             // 상세는 **실행 때 쓰일 수단**을 보인다(S3-D26) — 플러그인이 꺼진 동안 계좌로 폴백된 카드 신청서는
@@ -668,6 +674,60 @@ class ClaimResource extends BaseApiResource
             'is_collection_overdue' => $overdue['is_overdue'],
             'collection_overdue_days' => $overdue['days'],
         ];
+    }
+
+    /**
+     * 화면에 보이는 마일리지 환불 — 차감된 적 없는 사용 마일리지는 돌려주지 않으므로 0 이다(Q15 이전 결정).
+     *
+     * @param  OrderRefund  $claim  환불 신청서
+     * @return float 마일리지 환불
+     */
+    protected function shownRefundPoints(OrderRefund $claim): float
+    {
+        return $this->pointsNotDeducted($claim) ? 0.0 : (float) $claim->refund_points_amount;
+    }
+
+    /**
+     * 환불 신청서의 실제 환불을 상품 줄에 나눕니다.
+     *
+     * 상품 줄 저장값(`refund_options.refund_amount`)은 그 줄의 결제 몫이라, 취소로 빠지는 주문 쿠폰을 회수한 실제 환불과
+     * 맞지 않았다(줄 18,085 · 요약 15,500). 실제 환불 중 상품 몫(현금 + 마일리지 − 배송비 환불)을 저장 몫 비율로 나누고,
+     * 통화 단위로 반올림한 끝수는 마지막 줄이 받는다 — 줄 합계 + 배송비 환불 = 요약 「환불」. 저장값은 바꾸지 않는다(정산 근거).
+     *
+     * @param  OrderRefund  $claim  환불 신청서
+     * @param  iterable  $items  상품 줄(환불 옵션)
+     * @param  string|null  $currency  주문 통화
+     * @return array<int|string, float> 줄 키 → 실제 환불 몫 (줄이 없으면 빈 배열)
+     */
+    protected function allocateItemRefunds(OrderRefund $claim, iterable $items, ?string $currency): array
+    {
+        $weights = [];
+        foreach ($items as $key => $item) {
+            $weights[$key] = max(0.0, (float) ($item->refund_amount ?? 0));
+        }
+
+        if ($weights === []) {
+            return [];
+        }
+
+        $target = max(0.0, (float) $claim->refund_amount + $this->shownRefundPoints($claim) - (float) $claim->refund_shipping_amount);
+        $sum = array_sum($weights);
+        $keys = array_keys($weights);
+        $last = end($keys);
+        $allocated = [];
+        $given = 0.0;
+
+        foreach ($weights as $key => $weight) {
+            if ($key === $last) {
+                $allocated[$key] = (float) $this->roundToOrderCurrency($target - $given, $currency);
+                break;
+            }
+            $share = $sum > 0 ? $target * $weight / $sum : $target / count($weights);
+            $allocated[$key] = (float) $this->roundToOrderCurrency($share, $currency);
+            $given += $allocated[$key];
+        }
+
+        return $allocated;
     }
 
     /**

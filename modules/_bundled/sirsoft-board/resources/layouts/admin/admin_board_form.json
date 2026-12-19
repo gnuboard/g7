@@ -352,6 +352,26 @@
                 "form": null,
                 "hasChanges": false
             }
+        },
+        {
+            "comment": "게시판 생성 완료 안내 — 생성 저장이 전체 이동으로 `/admin/boards/{slug}/edit?created=1` 에 내려 준다(이동 전 토스트는 이동에 지워진다).\n         안내 뒤 주소에서 표식만 지워(빈 값은 병합에서 빠진다, 다른 쿼리는 그대로) 새로고침·공유한 주소에서 다시 뜨지 않게 한다",
+            "handler": "toast",
+            "if": "{{!!route?.slug && query?.created === '1'}}",
+            "params": {
+                "type": "success",
+                "message": "$t:sirsoft-board.admin.board.messages.create_success"
+            }
+        },
+        {
+            "handler": "replaceUrl",
+            "if": "{{!!route?.slug && query?.created === '1'}}",
+            "params": {
+                "path": "{{'/admin/boards/' + route.slug + '/edit'}}",
+                "mergeQuery": true,
+                "query": {
+                    "created": ""
+                }
+            }
         }
     ],
     "slots": {
@@ -704,10 +724,12 @@
                                                                 }
                                                             },
                                                             {
+                                                                "comment": "수정 저장은 그 자리에 머물러 바로 안내한다. 생성 저장은 전체 이동(새 게시판 역할이 권한 탭에 바로 보이도록 화면을 새로 받는다)이라\n                         여기서 띄운 안내는 그려지기 전에 지워진다 — 착지 주소에 생성 표식(created=1)을 싣고 편집 화면 init 이 안내한다",
                                                                 "handler": "toast",
+                                                                "if": "{{!!route?.slug}}",
                                                                 "params": {
                                                                     "type": "success",
-                                                                    "message": "{{route?.slug ? '$t:sirsoft-board.admin.board.messages.update_success' : '$t:sirsoft-board.admin.board.messages.create_success'}}"
+                                                                    "message": "$t:sirsoft-board.admin.board.messages.update_success"
                                                                 }
                                                             },
                                                             {
@@ -715,7 +737,7 @@
                                                                 "if": "{{!route?.slug}}",
                                                                 "params": {
                                                                     "bypassLeaveGuard": true,
-                                                                    "path": "{{'/admin/boards/' + result.data.slug + '/edit'}}",
+                                                                    "path": "{{'/admin/boards/' + result.data.slug + '/edit?created=1'}}",
                                                                     "target": "_self"
                                                                 }
                                                             }

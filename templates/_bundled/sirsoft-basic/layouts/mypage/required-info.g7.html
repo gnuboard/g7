@@ -8,6 +8,15 @@
        requiredInfoOrphanErrors 는 어느 칸에도 속하지 않는 오류 문구 목록, requiredInfoTarget 은 마치고 갈 곳이다 — 주소의 redirect 가 사이트 안 경로(/ 로 시작하고 // 나 /\ 로 시작하지 않으며 이 화면 자신이 아님)일 때만 그 값을 쓰고 아니면 홈이다. -->
   <data-source id="profileFields" label_key="$t:editor.data_source.profileFields" type="api" endpoint="/api/me/fields" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive" :refetchOnMount="true" :cache="false">
     <params context="required"/>
+    <success>
+      <!-- 약관 「보기」 링크의 페이지 가용 여부 — 사이트 안 페이지(/page/…) 주소만, 페이지 모듈이 켜져 있을 때 한 번 묻는다.
+           false 인 주소의 링크는 조각이 그리지 않는다(푸터 링크와 같은 규칙 — 응답 전·실패면 그대로 둔다). -->
+      <api-call if="{{(_global.activeModules?.includes('sirsoft-page') ?? true) &amp;&amp; (response.data?.data?.fields ?? response.data?.fields ?? []).map(function(f) { return f.ui?.link?.url; }).filter(function(u, i, all) { return typeof u === 'string' &amp;&amp; u.indexOf('/page/') === 0 &amp;&amp; all.indexOf(u) === i; }).length &gt; 0}}" target="/api/modules/sirsoft-page/placements/availability?paths={{encodeURIComponent((response.data?.data?.fields ?? response.data?.fields ?? []).map(function(f) { return f.ui?.link?.url; }).filter(function(u, i, all) { return typeof u === 'string' &amp;&amp; u.indexOf('/page/') === 0 &amp;&amp; all.indexOf(u) === i; }).join(','))}}" method="GET" auth_mode="optional">
+        <success>
+          <set-state target="local" memberFieldLinkAvailability="{{Object.assign({}, response.data?.data?.items ?? response.data?.items)}}"/>
+        </success>
+      </api-call>
+    </success>
     <error-handling>
       <default>
         <!-- 처음 받기 실패는 본문 오류 화면, 다시 받기 실패는 받아 둔 항목을 그대로 두고 알린다. -->
@@ -23,7 +32,7 @@
     </error-handling>
   </data-source>
   <computed name="requiredInfoGroups">{{[{ key: 'required', includeAgreements: true, fields: profileFields?.data?.fields ?? [] }]}}</computed>
-  <computed name="memberFieldCtx">{{({ formKey: 'requiredInfoForm', errors: _local.requiredInfoErrors ?? {}, disabled: !!_local.isSavingRequiredInfo, values: _local.requiredInfoForm ?? {}, availability: _local.memberFieldAvailability ?? {} })}}</computed>
+  <computed name="memberFieldCtx">{{({ formKey: 'requiredInfoForm', errors: _local.requiredInfoErrors ?? {}, disabled: !!_local.isSavingRequiredInfo, values: _local.requiredInfoForm ?? {}, availability: _local.memberFieldAvailability ?? {}, linkAvailability: _local.memberFieldLinkAvailability ?? {} })}}</computed>
   <computed name="requiredInfoOrphanErrors">{{Object.entries(_local.requiredInfoErrors ?? {}).filter(function(entry) { return !(profileFields?.data?.fields ?? []).some(function(f) { return entry[0] === f.name || entry[0].indexOf(f.name + '.') === 0 || Object.values(f.parts ?? {}).indexOf(entry[0]) !== -1; }); }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })}}</computed>
   <computed name="requiredInfoTarget">{{(typeof query?.redirect === 'string' &amp;&amp; query.redirect.charAt(0) === '/' &amp;&amp; query.redirect.charAt(1) !== '/' &amp;&amp; query.redirect.charCodeAt(1) !== 92 &amp;&amp; query.redirect.indexOf('/mypage/required-info') !== 0) ? query.redirect : '/'}}</computed>
   <init>

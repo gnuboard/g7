@@ -6070,7 +6070,8 @@ export class TemplateApp {
         // 검색·정렬·페이지 이동(`navigate` + `replace: true`)이 전부 이 경로라 하위 폴더
         // 배치에서 주소창만 마운트 밖으로 교체됐다(새로고침·북마크 시 다른 사이트가
         // 열린다). `withBasePrefix` 는 멱등이라 이미 붙은 값이 와도 안전하다.
-        window.history.replaceState(null, '', withBasePrefix(newPath));
+        // 항목 state(앱 안 깊이 `g7Depth`)는 그대로 둔다 — 지우면 navigateBack fallbackPath 이 바로 연 화면으로 오판한다 (engine-v1.102.0)
+        window.history.replaceState(window.history.state, '', withBasePrefix(newPath));
         // 주소를 읽어 href 를 만드는 `:mergeQuery` 링크가 props 변화 없이도 다시 그려지게 알린다 (engine-v1.82.1)
         notifyLocationReplaced();
         logger.log('URL updated via replaceState');

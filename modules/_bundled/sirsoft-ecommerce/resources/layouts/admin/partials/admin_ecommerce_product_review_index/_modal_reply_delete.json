@@ -70,17 +70,33 @@
                                         }
                                     },
                                     {
+                                        "handler": "toast",
+                                        "params": {
+                                            "type": "success",
+                                            "message": "{{result.message}}"
+                                        }
+                                    },
+                                    {
                                         "handler": "closeModal",
                                         "target": "modal_reply_delete"
                                     }
                                 ],
-                                "onError": {
-                                    "handler": "setState",
-                                    "params": {
-                                        "target": "_local",
-                                        "isDeleting": false
+                                "onError": [
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "_local",
+                                            "isDeleting": false
+                                        }
+                                    },
+                                    {
+                                        "handler": "toast",
+                                        "params": {
+                                            "type": "error",
+                                            "message": "{{error.message}}"
+                                        }
                                     }
-                                }
+                                ]
                             }
                         ]
                     }

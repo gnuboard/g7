@@ -28,6 +28,7 @@
                 "q": "{{query.q}}"
             },
             "fallback": {
+                "unavailable": true,
                 "data": {
                     "data": [],
                     "pagination": {

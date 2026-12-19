@@ -47,8 +47,11 @@ describe('내 정보 보안 카드', () => {
     expect(call.target).toBe('/api/user/auth/logout-all-devices');
     expect(call.params.method).toBe('POST');
     const success = (Array.isArray(call.onSuccess) ? call.onSuccess : [call.onSuccess]).map((a: any) => a.handler);
-    expect(success).toEqual(expect.arrayContaining(['closeModal', 'toast', 'logout']));
+    expect(success).toEqual(expect.arrayContaining(['closeModal', 'logout']));
     expect(success.indexOf('logout')).toBeGreaterThan(success.indexOf('closeModal'));
+    // 완료 안내는 착지한 로그인 화면이 띄운다 — 전체 이동에 지워질 토스트를 창 안에서 띄우지 않는다(
+    // mypage-logout-all-login-notice.test.ts)
+    expect(success).not.toContain('toast');
     // 실패해도 진행 표시를 푼다
     expect(JSON.stringify(call.onError)).toContain('logoutAllDevicesModal');
   });

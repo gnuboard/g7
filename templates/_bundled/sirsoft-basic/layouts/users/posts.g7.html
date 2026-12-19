@@ -17,6 +17,17 @@
       <on-code code="404">
         <show-error-page target="content"/>
       </on-code>
+      <default>
+        <!-- 그 밖의 받기 실패(500·네트워크 끊김) — 처음 받기는 본문 오류 화면, 다시 받기 실패는 받아 둔 화면을 두고 알린다(회원 주문 상세와 같은 처리) -->
+        <conditions>
+          <when if="{{error.refetch}}">
+            <toast type="error" message="$t:core.errors.refresh_failed"/>
+          </when>
+          <else>
+            <show-error-page errorCode="{{error.status}}" target="content"/>
+          </else>
+        </conditions>
+      </default>
     </error-handling>
   </data-source>
   <!-- 그 사람이 쓴 글 — 위 프로필과 달리 비회원도 읽는다(공개 게시판의 글이므로). 로그인했으면 토큰을 실어 보는 사람이 읽을 수 있는 게시판의 글까지 보인다. 페이지 번호는 URL 질의에서 온다. -->

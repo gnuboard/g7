@@ -30,7 +30,10 @@
                             }
                         },
                         {
-                            "handler": "navigateBack"
+                            "handler": "navigateBack",
+                            "params": {
+                                "fallbackPath": "/admin/board/{{route.slug}}"
+                            }
                         }
                     ]
                 },

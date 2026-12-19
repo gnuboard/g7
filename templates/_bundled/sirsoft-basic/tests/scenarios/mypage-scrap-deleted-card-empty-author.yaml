@@ -1,0 +1,14 @@
+feature: 마이페이지 스크랩 — 원글·게시판이 지워진 카드의 빈 작성자 칸 (불변식 재스캔 2026-12-19, D15)
+
+description: |
+  게시판째 지워진 글을 스크랩해 둔 카드는 작성자가 null 로 온다. 빈 span 이 flex gap 을 차지해
+  불변식 재스캔이 768·390 에서 empty-wrapper 를 잡았다. 작성자가 있을 때만 칸을 그린다.
+
+axes:
+  area: [list]
+
+effects:
+  - mypage_scrap_deleted_card_hides_empty_author
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/mypage-scrap-deleted-card-empty-author.test.ts

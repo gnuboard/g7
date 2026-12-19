@@ -1,0 +1,21 @@
+feature: 비활성 템플릿 레이아웃 미리보기가 미리보는 템플릿으로 부팅
+
+description: |
+  레이아웃 편집기에서 비활성 템플릿 레이아웃을 「미리보기」 하면 새 창(`/preview/{token}`·`/admin/preview/{token}`)이 활성 템플릿
+  번들·언어로 부팅해 번역 키가 그대로 보였다. 셸은 토큰이 가리키는 템플릿(같은 종류·설치됨)으로 짜고, 비활성 템플릿이면 셸 응답에
+  `/api/templates` 경로 한정 미리보기 허가 쿠키를 붙인다. 공개 템플릿 자원 API 는 그 쿠키 토큰이 그 템플릿을 가리킬 때만 비활성
+  차단을 풀고, 그 응답은 공개 캐시에 남기지도 읽지도 않으며 `private, no-store` 로 낸다. 쿠키는 코어 필수 저장 키로 선언한다
+  (쿠키 동의 플러그인이 동의 전 방문자 응답에서 지우면 미리보기 창이 깨진다 — 실측).
+
+  조용히 깨지는 지점:
+    - 미리보기로 만든 비활성 템플릿 데이터가 공개 캐시에 남으면 토큰 없는 요청이 캐시로 받는다.
+    - 뷰 컴포저에서 쿠키를 대기열에 넣으면 셸 응답에 실리지 않는 경로가 있다 — 셸 라우트가 응답에 직접 붙인다.
+
+axes:
+  case: [shell_boot, resource_grant, token_rejected, admin_shell, consent_necessary]
+
+effects:
+  - inactive_template_preview_boots_with_previewed_template
+
+test_files:
+  - tests/Feature/Template/InactiveTemplatePreviewBootTest.php

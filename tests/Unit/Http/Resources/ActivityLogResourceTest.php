@@ -304,6 +304,42 @@ class ActivityLogResourceTest extends TestCase
     }
 
     /**
+     * changes 의 datetime 형 값은 보는 사람 시간대의 「Y-m-d H:i:s」 표시 라벨을 함께 싣는다
+     *
+     * 저장값은 모델 직렬화(ISO 8601, UTC `Z`)나 DB 문자열(UTC)이라 그대로 그리면
+     * 관리자 화면에 「2026-12-18T19:27:45.000000Z」처럼 날짜까지 다르게 보인다(주문 결제 완료 기록).
+     *
+     * @scenario actor=system
+     *
+     * @effects resource_formats_datetime_labels_in_changes
+     *
+     * @return void 반환값 없음
+     */
+    public function test_resource_formats_datetime_labels_in_changes(): void
+    {
+        app()->instance('user_timezone', 'Asia/Seoul');
+
+        $log = ActivityLog::create([
+            'log_type' => ActivityLogType::Admin,
+            'action' => 'order.payment_complete',
+            'changes' => [
+                ['field' => 'paid_at', 'label_key' => 'activity_log.fields.paid_at', 'old' => null, 'new' => '2026-12-18T19:27:45.000000Z', 'type' => 'datetime'],
+                ['field' => 'confirmed_at', 'label_key' => 'activity_log.fields.confirmed_at', 'old' => '2026-12-18 10:00:00', 'new' => 'not-a-date', 'type' => 'datetime'],
+            ],
+        ]);
+
+        $resource = (new ActivityLogResource($log))->toArray($this->makeRequest());
+
+        $this->assertNull($resource['changes'][0]['old_label']);
+        $this->assertSame('2026-12-19 04:27:45', $resource['changes'][0]['new_label']);
+        $this->assertSame('2026-12-18 19:00:00', $resource['changes'][1]['old_label']);
+        // 해석할 수 없는 값은 라벨을 만들지 않아 화면이 원값으로 떨어진다
+        $this->assertNull($resource['changes'][1]['new_label']);
+        // 원값은 그대로 둔다(내보내기·대조용)
+        $this->assertSame('2026-12-18T19:27:45.000000Z', $resource['changes'][0]['new']);
+    }
+
+    /**
      * changes에 json 타입 필드(다국어)가 현재 로케일 값으로 변환됨
      *
      * @scenario actor=system

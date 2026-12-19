@@ -274,6 +274,18 @@ class OrderOptionRepository implements OrderOptionRepositoryInterface
     }
 
     /**
+     * {@inheritDoc}
+     */
+    public function getByOrderIds(array $orderIds): Collection
+    {
+        if ($orderIds === []) {
+            return $this->model->newCollection();
+        }
+
+        return $this->model->newQuery()->whereIn('order_id', $orderIds)->get();
+    }
+
+    /**
      * 주문에 딸린 주문 옵션 행의 칸을 모델 이벤트·수정 시각 갱신 없이 덮어씁니다. (개인정보 보유기간 처리)
      *
      * @param  int  $orderId  주문 ID

@@ -26,7 +26,7 @@
         </on>
       </select>
       <!-- 검색 영역 -->
-      <div class="flex-1 flex gap-2">
+      <div class="flex-1 min-w-0 flex gap-2">
         <!-- 검색 대상 — 제목만/내용만을 백엔드가 갈라 준다. 담아만 두고 조회는 검색 버튼이 한다 -->
         <select data-ref="my_posts_search_field_select" aria-label="$t:common.search_field" value="{{_global.myPostsSearchField ?? 'title_content'}}" class="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
           <options>

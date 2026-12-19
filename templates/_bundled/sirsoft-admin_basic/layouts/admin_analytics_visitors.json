@@ -26,6 +26,7 @@
                 "per_page": "{{query.per_page || 25}}"
             },
             "fallback": {
+                "unavailable": true,
                 "data": {
                     "data": [],
                     "pagination": {
@@ -490,6 +491,62 @@
                                 },
                                 "children": [
                                     {
+                                        "comment": "불러오기 실패는 빈 기간이 아니다 — 개요·리포트 표와 같은 실패 카드로 말한다(변종 실측 2026-12-19)",
+                                        "id": "visitors_load_failed",
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "if": "{{analytics_visitors?.unavailable === true}}",
+                                        "props": {
+                                            "className": "alert-danger mb-4"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "flex-center gap-3"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Icon",
+                                                        "props": {
+                                                            "name": "triangle-exclamation",
+                                                            "className": "text-xl text-red-600 dark:text-red-400 flex-shrink-0"
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "P",
+                                                        "props": {
+                                                            "className": "text-error-soft flex-1"
+                                                        },
+                                                        "text": "$t:admin.analytics.alerts.load_failed"
+                                                    },
+                                                    {
+                                                        "id": "visitors_retry_button",
+                                                        "type": "basic",
+                                                        "name": "Button",
+                                                        "actions": [
+                                                            {
+                                                                "type": "click",
+                                                                "handler": "refetchDataSource",
+                                                                "params": {
+                                                                    "dataSourceId": "analytics_visitors"
+                                                                }
+                                                            }
+                                                        ],
+                                                        "props": {
+                                                            "type": "button",
+                                                            "className": "text-sm font-medium underline text-red-800 dark:text-red-200"
+                                                        },
+                                                        "text": "$t:admin.analytics.alerts.load_failed_retry"
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    {
                                         "id": "analytics_visitors_grid",
                                         "type": "composite",
                                         "name": "DataGrid",
@@ -539,7 +596,7 @@
                                             "idField": "visitor_key",
                                             "selectable": false,
                                             "sortable": false,
-                                            "emptyMessage": "{{analytics_visitors === undefined ? '' : $t('admin.analytics.common.empty_title')}}",
+                                            "emptyMessage": "{{analytics_visitors === undefined || analytics_visitors?.unavailable === true ? '' : $t('admin.analytics.common.empty_title')}}",
                                             "actionsColumnHeader": "$t:common.actions",
                                             "rowActions": [
                                                 {

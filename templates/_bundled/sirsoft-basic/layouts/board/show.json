@@ -107,6 +107,31 @@
                             }
                         }
                     ]
+                },
+                "default": {
+                    "comment": "그 밖의 받기 실패(500·네트워크 끊김) — 처음 받기는 본문 오류 화면, 다시 받기 실패는 받아 둔 화면을 두고 알린다(회원 주문 상세와 같은 처리)",
+                    "handler": "conditions",
+                    "conditions": [
+                        {
+                            "if": "{{error.refetch}}",
+                            "then": {
+                                "handler": "toast",
+                                "params": {
+                                    "type": "error",
+                                    "message": "$t:core.errors.refresh_failed"
+                                }
+                            }
+                        },
+                        {
+                            "then": {
+                                "handler": "showErrorPage",
+                                "params": {
+                                    "errorCode": "{{error.status}}",
+                                    "target": "content"
+                                }
+                            }
+                        }
+                    ]
                 }
             },
             "comment": "글 본문과 댓글 — 한 응답에 함께 실려 온다(댓글용 별도 데이터소스가 없는 이유). 삭제된 댓글까지 볼지는 URL 질의(del_cmt)가 정한다. 없는 글·못 보는 글은 404/403 으로 본문 자리에 오류 화면을 세운다."

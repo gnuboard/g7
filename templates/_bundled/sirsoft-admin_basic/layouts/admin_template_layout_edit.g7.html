@@ -308,7 +308,7 @@
              조건부로 물을 수 없으므로, dirty 여부를 아는 쪽이 판단한다. -->
         <button type="button" data-ref="header_cancel_button" class="btn btn-secondary" data-leave-guard="true">
           <on type="click">
-            <navigate-back/>
+            <navigate-back fallbackPath="/admin/templates/{{template_info?.data?.type === 'user' ? 'user' : 'admin'}}"/>
           </on>
           <span>$t:common.cancel</span>
         </button>
@@ -723,7 +723,7 @@
                 <!-- 미저장 확인은 **컴포넌트가** 한다(D5). 엔진의 `confirm` 은 진입점에서 무조건 발화하므로
                      조건부로 물을 수 없고, 저장한 상태에서도 매번 되묻게 된다. dirty 여부를 아는 쪽이
                      묻는 것이 맞다. -->
-                <navigate-back/>
+                <navigate-back fallbackPath="/admin/templates/{{template_info?.data?.type === 'user' ? 'user' : 'admin'}}"/>
               </on>
             </code-workspace>
           </div>

@@ -278,6 +278,9 @@ class EmptyMapResponseShapeTest extends TestCase
      */
     public function test_settings_env_locked_empty_is_object(): void
     {
+        // 잠긴 키가 없는 상태를 만든다 — 시험 환경 `.env.testing` 의 `.env` 우선 스위치(G7_ENV_PRIORITY)에 우연히 기대지 않는다
+        config(['env-priority.enabled' => false]);
+
         $token = $this->createAdminUser(['core.settings.read'])->createToken('settings')->plainTextToken;
 
         $body = $this->withHeaders(['Authorization' => 'Bearer '.$token, 'Accept' => 'application/json'])

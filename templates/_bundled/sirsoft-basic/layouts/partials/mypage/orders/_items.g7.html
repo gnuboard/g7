@@ -126,6 +126,8 @@
                         <field name="thumbnail_url" value="{{item.thumbnail_url ?? ''}}"/>
                         <field name="subtotal_earned_points_amount" value="{{item.subtotal_earned_points_amount ?? 0}}"/>
                         <field name="subtotal_earned_points_amount_formatted" value="{{item.subtotal_earned_points_amount_formatted ?? ''}}"/>
+                        <field name="remaining_earn_points_amount" value="{{item.remaining_earn_points_amount ?? null}}"/>
+                        <field name="remaining_earn_points_amount_formatted" value="{{item.remaining_earn_points_amount_formatted ?? null}}"/>
                       </field>
                     </set-state>
                     <open-modal target="modal_confirm_purchase"/>
@@ -243,6 +245,8 @@
                       <field name="thumbnail_url" value="{{item.thumbnail_url ?? ''}}"/>
                       <field name="subtotal_earned_points_amount" value="{{item.subtotal_earned_points_amount ?? 0}}"/>
                       <field name="subtotal_earned_points_amount_formatted" value="{{item.subtotal_earned_points_amount_formatted ?? ''}}"/>
+                      <field name="remaining_earn_points_amount" value="{{item.remaining_earn_points_amount ?? null}}"/>
+                      <field name="remaining_earn_points_amount_formatted" value="{{item.remaining_earn_points_amount_formatted ?? null}}"/>
                     </field>
                   </set-state>
                   <open-modal target="modal_confirm_purchase"/>

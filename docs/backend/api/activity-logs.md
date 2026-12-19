@@ -71,7 +71,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | localized_description | string | `관리자 로그인` | `description` 의 현재 로케일 해석 값 (다국어 필드를 표시용 문자열로 해석) |
 | description_key | string | `activity_log.description.auth_login` | 다국어 번역 키 (예: activity_log.description.user_create) |
 | properties | object | `{"result_count":82}` | 변경 상세 데이터 (old/new 값) |
-| changes | array | `[{"field":"stock_quantity","label_key":"sirsoft-ecommerce…` | 구조화된 변경 이력 (필드별 label_key, old, new, type) |
+| changes | array | `[{"field":"stock_quantity","label_key":"sirsoft-ecommerce…` | 구조화된 변경 이력 (필드별 label_key, old, new, type). 표시 라벨 `old_label`·`new_label` 은 type 이 enum(번역 라벨)·boolean(예/아니오)·datetime(보는 사람 시간대 `Y-m-d H:i:s`, 해석할 수 없는 값이면 null)일 때 채워지고, old/new 원값은 그대로 둔다 — 화면은 `new_label ?? new` 로 그린다 |
 | bulk_changes | null | `null` | 일괄 수정 로그의 모델별 변경 이력 배열 (원소: model_id + changes[]). 단일 수정 로그이면 null이고 대신 changes 필드가 채워짐 |
 | has_changes | boolean | `false` | changes 여부 |
 | actor_name | string | `최고관리자` | 행위를 수행한 주체의 이름(회원이면 관리자 화면 영역의 표시 이름). 회원이 없으면 "시스템", 그중 Artisan 커맨드·스케줄러(CLI)에서 남은 로그(`properties.via` = `cli`)는 "시스템(CLI)" |

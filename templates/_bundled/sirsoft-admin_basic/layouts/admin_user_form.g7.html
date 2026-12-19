@@ -667,7 +667,7 @@
       <div data-ref="footer_buttons" class="sticky-footer-buttons">
         <button type="button" data-ref="footer_cancel_button" class="btn btn-secondary">
           <on type="click">
-            <navigate-back :bypassLeaveGuard="true"/>
+            <navigate-back fallbackPath="/admin/users" :bypassLeaveGuard="true"/>
           </on>
           <span>$t:common.cancel</span>
         </button>

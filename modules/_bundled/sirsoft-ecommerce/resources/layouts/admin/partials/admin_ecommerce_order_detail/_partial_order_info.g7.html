@@ -258,7 +258,7 @@
               <span data-if="{{order.data?.total_deposit_used_amount > 0}}" class="ecommerce:text-xs ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:block">$t:sirsoft-ecommerce.admin.order.detail.order_info.price_details.deposit: -{{order.data?.total_deposit_used_amount_formatted}}</span>
             </div>
           </footer-cell>
-          <footer-cell field="points" text="{{order.data?.total_earned_points_amount | number}}P" class="ecommerce:text-center ecommerce:text-sm ecommerce:font-medium ecommerce:whitespace-nowrap"/>
+          <footer-cell field="points" text="{{order.data?.earned_points_done_amount !== undefined ? ((order.data?.earned_points_done_amount ?? 0) + (order.data?.earned_points_remaining_amount ?? 0)) : order.data?.total_earned_points_amount | number}}P" class="ecommerce:text-center ecommerce:text-sm ecommerce:font-medium ecommerce:whitespace-nowrap"/>
           <footer-cell field="status"/>
           <footer-cell field="delivery" text="$t:sirsoft-ecommerce.admin.order.detail.order_info.summary.shipping_fee: {{order.data?.total_shipping_amount_formatted ?? ''}}" class="ecommerce:whitespace-nowrap"/>
           <footer-cell field="subtotal">

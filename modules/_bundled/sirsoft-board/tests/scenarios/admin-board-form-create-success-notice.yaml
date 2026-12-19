@@ -1,0 +1,18 @@
+feature: 관리자 게시판 생성 — 저장 직후 편집 화면에서 생성 완료 안내가 보인다
+
+description: |
+  새 게시판 저장은 발급된 slug 의 편집 화면으로 전체 이동한다(새 게시판 관리자·스텝 역할이 권한 탭에 바로 보이도록 화면을 새로 받는 의도).
+  종전에는 이동 직전에 띄운 생성 안내가 그려지기 전에 지워져 한 번도 보이지 않았다(브라우저 실측 캠페인 2026-12-18 D8).
+  착지 주소에 생성 표식(created=1)을 싣고 편집 화면 init 이 안내를 띄운 뒤 주소에서 표식을 지운다. 수정 저장은 종전처럼 그 자리에서 안내한다.
+
+axes:
+  step: [save_redirect, landing_with_flag, landing_without_flag]
+
+effects:
+  - create_redirect_carries_created_flag
+  - create_success_toast_on_edit_landing
+  - created_flag_removed_from_url
+  - no_toast_without_flag
+
+test_files:
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-form-create-success-notice.test.ts

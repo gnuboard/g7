@@ -1,0 +1,19 @@
+feature: 게시판 공용 삭제 창 — 성공 처리가 대상 종류를 읽은 뒤에 창 상태를 비운다
+
+description: |
+  글 삭제와 댓글 삭제가 함께 쓰는 확인 창(`_modal_delete`)은 여는 쪽이 `_global.deleteModal` 에 대상 종류(type)·삭제 주소를 담고,
+  성공 처리가 그 종류로 안내 문구·다시 부르기(댓글)·목록 이동(글)을 고른다. 종전에는 성공 처리 맨 앞에서 창 상태를 비워
+  안내 문구 바인딩이 빈 종류를 읽고 댓글 삭제에도 「게시글이 삭제되었습니다」를 띄웠다(브라우저 실측 캠페인 2026-12-18 D6).
+  비우기를 안내·다시 부르기·이동 뒤(창 닫기 앞)로 옮긴다.
+
+axes:
+  target_type: [comment, post]
+
+effects:
+  - comment_toast_refetch_no_navigate
+  - post_toast_navigate_list
+  - delete_modal_state_cleared_after_success
+  - clear_runs_after_type_readers
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/board-delete-modal-success-order.test.ts

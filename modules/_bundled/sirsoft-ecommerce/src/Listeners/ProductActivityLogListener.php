@@ -32,6 +32,9 @@ class ProductActivityLogListener implements HookListenerInterface
     ) {}
 
     /**
+     * 구독은 모두 동기(`'sync' => true`)다 — 상품 수정 화면이 처리 직후 자기 활동 기록 표를 다시 부르는데,
+     * 큐로 돌면 응답 뒤에 줄이 쓰여 방금 한 일이 표에 없다. 기록 실패는 `logActivity()` 가 삼킨다.
+     *
      * 구독할 훅 목록 반환
      *
      * @return array 훅 매핑 배열
@@ -43,30 +46,36 @@ class ProductActivityLogListener implements HookListenerInterface
             'sirsoft-ecommerce.product.after_create' => [
                 'method' => 'handleProductAfterCreate',
                 'priority' => 20,
+                'sync' => true,
             ],
             // 수정 후 변경사항 로그
             'sirsoft-ecommerce.product.after_update' => [
                 'method' => 'handleProductAfterUpdate',
                 'priority' => 20,
+                'sync' => true,
             ],
             // 삭제 후 로그
             'sirsoft-ecommerce.product.after_delete' => [
                 'method' => 'handleProductAfterDelete',
                 'priority' => 20,
+                'sync' => true,
             ],
 
             // ─── Bulk 로그 기록 ───
             'sirsoft-ecommerce.product.after_bulk_update' => [
                 'method' => 'handleProductAfterBulkUpdate',
                 'priority' => 20,
+                'sync' => true,
             ],
             'sirsoft-ecommerce.product.after_bulk_price_update' => [
                 'method' => 'handleProductAfterBulkPriceUpdate',
                 'priority' => 20,
+                'sync' => true,
             ],
             'sirsoft-ecommerce.product.after_bulk_stock_update' => [
                 'method' => 'handleProductAfterBulkStockUpdate',
                 'priority' => 20,
+                'sync' => true,
             ],
 
             'sirsoft-ecommerce.product.after_bulk_label_update' => [
@@ -78,6 +87,7 @@ class ProductActivityLogListener implements HookListenerInterface
             'sirsoft-ecommerce.product.after_stock_sync' => [
                 'method' => 'handleProductAfterStockSync',
                 'priority' => 20,
+                'sync' => true,
             ],
         ];
     }

@@ -393,8 +393,11 @@ class ProductInquiryService
                 'product_name' => $this->localizeProductName($inquiry->product_name_snapshot),
                 'is_answered' => $inquiry->is_answered,
                 'answered_at' => $inquiry->answered_at?->toIso8601String(),
-                'created_at' => $inquiry->created_at?->toIso8601String(),
-                'updated_at' => $inquiry->updated_at?->toIso8601String(),
+                // 작성·수정 시각은 게시판 원글 기준 — 화면의 「수정됨」 판정 근거다. 피벗 시각은 답변 표시
+                // (markAsAnswered) 때 올라가 회원이 고치지 않은 문의에도 「수정됨」을 붙이고, 회원의 실제
+                // 수정(원글만 바뀜)은 반영하지 못했다. 게시판 미연동 시에만 피벗 시각.
+                'created_at' => $post['created_at'] ?? $inquiry->created_at?->toIso8601String(),
+                'updated_at' => $post['updated_at'] ?? $inquiry->updated_at?->toIso8601String(),
                 // 게시판 Post 데이터 (게시판 미연동 시 null)
                 'title' => $post['title'] ?? null,
                 'category' => $post['category'] ?? null,

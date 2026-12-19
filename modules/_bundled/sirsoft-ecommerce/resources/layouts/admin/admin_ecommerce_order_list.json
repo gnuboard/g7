@@ -571,7 +571,10 @@
                                             {
                                                 "comment": "브라우저 히스토리 뒤로가기 — navigate 는 path 를 주소로 해석하므로 \"back\" 을 주면 /back 으로 이동한다",
                                                 "type": "click",
-                                                "handler": "navigateBack"
+                                                "handler": "navigateBack",
+                                                "params": {
+                                                    "fallbackPath": "/admin/dashboard"
+                                                }
                                             }
                                         ],
                                         "props": {

@@ -537,10 +537,66 @@
             ]
         },
         {
+            "comment": "불러오기 실패 — 빈 표가 아니라 실패다. 「선택 기간에 기록이 없습니다」로 말하면 운영자는 수집이 멈춘 줄 안다\n         (변종 실측 2026-12-19). 개요 화면의 overview_load_failed 와 같은 모양·문구·다시 시도를 쓴다",
+            "id": "report_load_failed",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{analytics_report?.unavailable === true}}",
+            "props": {
+                "className": "alert-danger mb-4"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "flex-center gap-3"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "triangle-exclamation",
+                                "className": "text-xl text-red-600 dark:text-red-400 flex-shrink-0"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "text-error-soft flex-1"
+                            },
+                            "text": "$t:admin.analytics.alerts.load_failed"
+                        },
+                        {
+                            "id": "report_retry_button",
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "type": "click",
+                                    "handler": "refetchDataSource",
+                                    "params": {
+                                        "dataSourceId": "analytics_report"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "className": "text-sm font-medium underline text-red-800 dark:text-red-200"
+                            },
+                            "text": "$t:admin.analytics.alerts.load_failed_retry"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
             "id": "report_empty",
             "type": "composite",
             "name": "EmptyState",
-            "if": "{{analytics_report !== undefined && (analytics_report?.data?.data ?? []).length === 0}}",
+            "if": "{{analytics_report !== undefined && analytics_report?.unavailable !== true && (analytics_report?.data?.data ?? []).length === 0}}",
             "props": {
                 "iconName": "folder-open",
                 "title": "$t:admin.analytics.common.empty_title",
@@ -553,7 +609,7 @@
             "id": "report_empty_actions",
             "type": "basic",
             "name": "Div",
-            "if": "{{analytics_report !== undefined && (analytics_report?.data?.data ?? []).length === 0 && ((current_user?.data?.permissions ?? []).some(p => (p?.identifier ?? p) === 'core.analytics.read'))}}",
+            "if": "{{analytics_report !== undefined && analytics_report?.unavailable !== true && (analytics_report?.data?.data ?? []).length === 0 && ((current_user?.data?.permissions ?? []).some(p => (p?.identifier ?? p) === 'core.analytics.read'))}}",
             "props": {
                 "className": "flex justify-center pb-10"
             },

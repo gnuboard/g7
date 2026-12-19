@@ -17,6 +17,7 @@ use Modules\Sirsoft\Ecommerce\Contracts\Mileage\Data\MileageBalanceChange;
 use Modules\Sirsoft\Ecommerce\DTO\MileageAdminDeductDto;
 use Modules\Sirsoft\Ecommerce\DTO\MileageAdminEarnDto;
 use Modules\Sirsoft\Ecommerce\Enums\MileageTransactionTypeEnum;
+use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\RefundSourceTypeEnum;
 use Modules\Sirsoft\Ecommerce\Exceptions\MileageValidationException;
 use Modules\Sirsoft\Ecommerce\Models\ClaimPayment;
@@ -26,6 +27,7 @@ use Modules\Sirsoft\Ecommerce\Models\OrderOption;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ClaimPaymentRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\MileageBalanceRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\MileageTransactionRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderOptionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Support\MileageRounding;
 use Modules\Sirsoft\Ecommerce\Traits\ReappliesPermissionScope;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -47,6 +49,7 @@ class UserMileageService
      * @param  EcommerceSettingsService  $settings  환경설정 서비스
      * @param  ClaimPaymentRepositoryInterface  $claimPaymentRepository  클레임 추가결제 Repository (차감·환급 멱등 잠금 축)
      * @param  UserRepositoryInterface  $userRepository  회원 Repository (탈퇴 회원 판정 — Q18)
+     * @param  OrderOptionRepositoryInterface  $orderOptionRepository  주문옵션 Repository (주문 목록 합계 적립 계산)
      */
     public function __construct(
         private MileageTransactionRepositoryInterface $ledger,
@@ -54,6 +57,7 @@ class UserMileageService
         private EcommerceSettingsService $settings,
         private ClaimPaymentRepositoryInterface $claimPaymentRepository,
         private UserRepositoryInterface $userRepository,
+        private OrderOptionRepositoryInterface $orderOptionRepository,
     ) {}
 
     /**
@@ -1957,6 +1961,108 @@ class UserMileageService
         $this->notifyRestored($userId, (float) $tx->amount, $currency, 'claim_payment', $tx);
 
         return $tx;
+    }
+
+    /**
+     * 이 주문상품 줄을 지금 확정하면 더 적립될 남은 몫을 반환합니다 (D22 기준 — 주문상품 응답·주문 합계 공용).
+     *
+     * 이미 그 줄에 구매 적립 거래가 있으면 0, 취소·반품완료·교환완료(원 행)는 다시 적립 대상이 되지 않으므로 0,
+     * 교환 후속 행은 원 행 사슬이 이미 받은 적립을 뺀다.
+     *
+     * @param  OrderOption  $option  주문상품 줄
+     * @param  bool  $earnedSelf  그 줄에 구매 적립 거래가 있는지
+     * @return float 남은 적립 몫
+     */
+    public function remainingEarnPoints(OrderOption $option, bool $earnedSelf): float
+    {
+        $earnEnded = in_array($option->option_status, [OrderStatusEnum::CANCELLED, OrderStatusEnum::RETURNED, OrderStatusEnum::EXCHANGED], true);
+
+        if ($earnedSelf || $earnEnded) {
+            return 0.0;
+        }
+
+        return max(0.0, (float) $option->subtotal_earned_points_amount - $this->exchangeChainEarnedPoints($option));
+    }
+
+    /**
+     * 주문 합계 적립을 실제 기준으로 셉니다 (교환품 적립과 같은 기준).
+     *
+     * 저장 목표액(`orders.total_earned_points_amount`)은 줄 목표액 합이라 클레임 뒤에도 반품 줄·교환 원 행·교환품 줄을 모두
+     * 세었다(주문 B: 470P, 실제 335P). 「적립 완료」 는 그 주문의 구매 적립 거래 합, 「남은 적립 예정」 은 줄마다
+     * `remainingEarnPoints()` 의 합이다 — 구매확정이 끝난 주문은 예정이 0 이 된다.
+     *
+     * @param  Order  $order  주문
+     * @return array{done: float, remaining: float} 적립 완료 · 남은 적립 예정
+     */
+    public function orderEarnSummary(Order $order): array
+    {
+        $options = $order->relationLoaded('options') ? $order->options : $order->options()->get();
+        $earnedByOption = $order->id ? $this->ledger->sumPurchaseEarnedByOptionForOrder((int) $order->id) : [];
+
+        return $this->summarizeEarn($options, $earnedByOption);
+    }
+
+    /**
+     * 여러 주문의 합계 적립을 한 번에 셉니다 — 주문 목록이 행마다 원장·상품 줄을 읽지 않게(Q13, 목록 N+1 방지).
+     *
+     * 원장 1회 + 상품 줄 1회로 끝난다. 교환 후속 행만 원 행 사슬을 따라 더 읽는다(교환이 있는 주문에 한함).
+     *
+     * @param  iterable<Order>  $orders  주문들
+     * @return array<int, array{done: float, remaining: float}> 주문 ID → 적립 완료 · 남은 적립 예정
+     */
+    public function orderEarnSummaries(iterable $orders): array
+    {
+        $ids = [];
+        foreach ($orders as $order) {
+            if ($order instanceof Order && $order->id) {
+                $ids[] = (int) $order->id;
+            }
+        }
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $earned = $this->ledger->sumPurchaseEarnedByOptionForOrders($ids);
+        $optionsByOrder = $this->orderOptionRepository->getByOrderIds($ids)->groupBy('order_id');
+
+        $result = [];
+        foreach ($ids as $id) {
+            $result[$id] = $this->summarizeEarn($optionsByOrder->get($id, collect()), $earned[$id] ?? []);
+        }
+
+        return $result;
+    }
+
+    /**
+     * 상품 줄과 줄별 구매 적립으로 합계 적립을 만듭니다.
+     *
+     * @param  iterable<OrderOption>  $options  주문 상품 줄
+     * @param  array<int, float>  $earnedByOption  주문옵션 ID → 구매 적립 총액
+     * @return array{done: float, remaining: float} 적립 완료 · 남은 적립 예정
+     */
+    private function summarizeEarn(iterable $options, array $earnedByOption): array
+    {
+        $remaining = 0.0;
+        foreach ($options as $option) {
+            $remaining += $this->remainingEarnPoints($option, ($earnedByOption[$option->id] ?? 0.0) > 0);
+        }
+
+        return ['done' => (float) array_sum($earnedByOption), 'remaining' => $remaining];
+    }
+
+    /**
+     * 교환 후속 행의 원 행 사슬이 이미 받은 구매 적립 합을 화면용으로 돌려줍니다. (D22)
+     *
+     * 적립 계산(`earnForOrderOption`)과 같은 기준으로 「적립 예정」을 말해야 한다 — 표시만 목표액을 읽으면
+     * 확정해도 적립되지 않는 교환품 줄에 「적립 예정」이 남는다.
+     *
+     * @param  OrderOption  $option  주문상품 행
+     * @return float 원 행 사슬의 기적립 합 (교환 후속 행이 아니면 0)
+     */
+    public function exchangeChainEarnedPoints(OrderOption $option): float
+    {
+        return $option->isExchanged() ? $this->earnedByExchangeSource($option) : 0.0;
     }
 
     /**

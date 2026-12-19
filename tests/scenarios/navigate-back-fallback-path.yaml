@@ -1,0 +1,35 @@
+feature: navigateBack 대체 경로(fallbackPath) — 앱 안 이전 화면이 없으면 목록으로
+
+description: |
+  관리자 폼·상세의 「취소」「뒤로」가 `history.back()` 만 부르면, 북마크·메일 링크·새 탭으로 바로 연 화면에서 사이트 밖(직전 사이트)이나
+  빈 탭으로 나간다(실측 — about:blank 다음에 연 레이아웃 편집의 「취소」 → about:blank). engine-v1.102.0 에서 `navigateBack` 이
+  `fallbackPath` 를 받는다. `navigate` 의 같은 이름 인자와 같은 뜻이다(`fallback` 은 미등록 라우트 핸들러 이름이라 쓰지 않는다).
+
+  - 앱 안 이전 화면 판정(`resources/js/core/routing/historyDepth.ts` `canGoBackInApp`): Navigation API 가 있으면 직전 항목이 같은 출처·앱 마운트 안인지,
+    없으면 라우터가 pushState 때 항목 state 에 적는 앱 안 깊이(`g7Depth`) ≥ 1 인지.
+  - 같은 화면 쿼리 갱신(`replaceUrl`·`navigate replace`)은 항목 state 를 그대로 넘겨 깊이를 잃지 않는다.
+  - fallbackPath 이동은 `navigate` 경로를 그대로 타므로 `bypassLeaveGuard` 와 이탈 가드 판정이 같다.
+  - fallbackPath 가 없으면 종전 그대로 `history.back()`.
+
+  축 entry 는 화면에 들어온 방식(direct = 바로 연 화면, in_app = 앱 안 이동, navigation_api = Navigation API 판정), 축 fallback 은 인자 유무.
+
+axes:
+  entry: [direct, in_app, navigation_api]
+  fallback: [given, none]
+
+exclusions:
+  - { entry: [in_app, navigation_api], fallback: none, reason: "fallbackPath 가 없으면 판정 자체를 하지 않는다 — direct/none 칸이 대표" }
+
+effects:
+  - direct_entry_goes_to_fallback
+  - in_app_entry_goes_back
+  - no_fallback_keeps_history_back
+  - navigation_api_judges_previous_entry
+  - fallback_respects_bypass_leave_guard
+  - router_push_records_depth
+  - same_screen_replace_keeps_depth
+  - bundled_layouts_give_fallback
+
+test_files:
+  - resources/js/core/template-engine/__tests__/ActionDispatcher.navigateBackFallback.test.tsx
+  - resources/js/core/template-engine/__tests__/navigateBackFallback.layouts.test.ts

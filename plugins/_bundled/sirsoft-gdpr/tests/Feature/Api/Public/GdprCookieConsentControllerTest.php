@@ -34,11 +34,12 @@ class GdprCookieConsentControllerTest extends PluginTestCase
     }
 
     /**
-     * 비회원이 동의를 저장하면 켠 항목은 granted, 끈 항목은 revoked 로 이력이 남는다.
+     * 비회원이 처음 동의를 저장하면 켠 항목은 granted, 고르지 않은 항목은 rejected(거부)로 이력이 남는다.
+     * 동의한 적이 없으므로 「철회」가 아니다.
      *
      * @scenario layer=controller, subject=guest
      *
-     * @effects guest_consent_records_granted_and_revoked_history
+     * @effects guest_consent_records_granted_and_revoked_history, first_choice_unselected_is_rejected
      *
      * @return void 반환값 없음
      */
@@ -65,8 +66,12 @@ class GdprCookieConsentControllerTest extends PluginTestCase
 
         $this->assertDatabaseHas('gdpr_user_consent_histories', [
             'consent_key' => 'cookie_marketing',
-            'action' => 'revoked',
+            'action' => 'rejected',
             'source' => 'banner',
+        ]);
+        $this->assertDatabaseMissing('gdpr_user_consent_histories', [
+            'consent_key' => 'cookie_marketing',
+            'action' => 'revoked',
         ]);
     }
 
@@ -737,20 +742,20 @@ class GdprCookieConsentControllerTest extends PluginTestCase
     }
 
     /**
-     * intent 없이 끈 항목은 거부가 아니라 철회(revoked)로 남는다.
+     * intent 없이도 첫 선택에서 고르지 않은 항목은 거부(rejected)로 남는다 — 동의한 적이 없으므로 철회가 아니다.
      *
      * @scenario entry=save_selection, subject=member, category=optional
      *
-     * @effects without_intent_regression_stores_revoked_not_rejected
+     * @effects first_choice_unselected_is_rejected
      *
      * @return void 반환값 없음
      */
-    public function test_without_intent_regression_stores_revoked_not_rejected(): void
+    public function test_without_intent_first_choice_unselected_is_rejected(): void
     {
         $this->mockSettings(['cookie_policy_version' => '1.0']);
         $user = User::factory()->create();
 
-        // intent 미전달 (기존 배너 동작) — 미동의는 revoked 로 기록, is_rejected=false
+        // intent 미전달(선택 동의 저장) — 이 회원의 analytics 기록이 없으므로 첫 결정이다
         $this->actingAs($user)->postJson('/api/plugins/sirsoft-gdpr/consent/cookie', [
             'consents' => [
                 'cookie_necessary' => true,
@@ -763,13 +768,49 @@ class GdprCookieConsentControllerTest extends PluginTestCase
             'user_id' => $user->id,
             'consent_key' => 'cookie_analytics',
             'is_consented' => false,
-            'is_rejected' => false,
+            'is_rejected' => true,
         ]);
         $this->assertDatabaseHas('gdpr_user_consent_histories', [
             'user_id' => $user->id,
             'consent_key' => 'cookie_analytics',
+            'action' => 'rejected',
+        ]);
+        $this->assertDatabaseMissing('gdpr_user_consent_histories', [
+            'user_id' => $user->id,
+            'consent_key' => 'cookie_analytics',
             'action' => 'revoked',
         ]);
+    }
+
+    /**
+     * 회원이 동의했던 항목을 intent 없이 끄면 철회(revoked)다 — 거부 표식도 서지 않는다(Q15).
+     *
+     * @scenario entry=save_selection, subject=member, category=optional
+     *
+     * @effects previously_granted_then_unselected_is_revoked
+     *
+     * @return void 반환값 없음
+     */
+    public function test_member_unselecting_previously_granted_is_revoked(): void
+    {
+        $this->mockSettings(['cookie_policy_version' => '1.0']);
+        $user = User::factory()->create();
+
+        foreach ([true, false] as $analytics) {
+            $this->actingAs($user)->postJson('/api/plugins/sirsoft-gdpr/consent/cookie', [
+                'consents' => ['cookie_necessary' => true, 'cookie_analytics' => $analytics],
+                'source' => 'banner',
+            ])->assertOk();
+        }
+
+        $this->assertDatabaseHas('gdpr_user_consents', [
+            'user_id' => $user->id,
+            'consent_key' => 'cookie_analytics',
+            'is_consented' => false,
+            'is_rejected' => false,
+        ]);
+        $this->assertDatabaseHas('gdpr_user_consent_histories', ['user_id' => $user->id, 'consent_key' => 'cookie_analytics', 'action' => 'revoked']);
+        $this->assertDatabaseMissing('gdpr_user_consent_histories', ['user_id' => $user->id, 'consent_key' => 'cookie_analytics', 'action' => 'rejected']);
     }
 
     /**

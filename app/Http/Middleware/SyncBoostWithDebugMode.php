@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Contracts\Repositories\ConfigRepositoryInterface;
+use App\Support\EnvPriority;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -42,8 +43,10 @@ class SyncBoostWithDebugMode
         /** @var Response $response */
         $response = $next($request);
 
-        // 그누보드7 디버그 모드 설정 조회
-        $debugMode = $this->configRepository->get('debug.mode', false);
+        // 그누보드7 디버그 모드 설정 조회 — `.env` 우선 모드에서 APP_DEBUG 가 가져갔으면 유효값으로
+        $debugMode = EnvPriority::overlayEffective('debug', [
+            'mode' => $this->configRepository->get('debug.mode', false),
+        ])['mode'];
 
         // 디버그 모드가 활성화되어 있으면 스크립트 유지
         if ($debugMode) {

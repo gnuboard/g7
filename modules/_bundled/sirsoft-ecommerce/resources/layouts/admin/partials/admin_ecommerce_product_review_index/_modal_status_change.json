@@ -88,6 +88,13 @@
                                     {
                                         "handler": "closeModal",
                                         "target": "modal_status_change"
+                                    },
+                                    {
+                                        "handler": "toast",
+                                        "params": {
+                                            "type": "success",
+                                            "message": "{{response.message}}"
+                                        }
                                     }
                                 ],
                                 "onError": [

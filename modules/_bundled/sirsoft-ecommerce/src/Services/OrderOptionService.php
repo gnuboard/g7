@@ -618,7 +618,10 @@ class OrderOptionService
                 'shipping_status' => ShippingStatusEnum::SHIPPED->value,
                 'shipped_at' => now(),
             ],
-            OrderStatusEnum::DELIVERED => [
+            // 구매확정은 받은 것을 확인한 것이다(Q9) — 배송중에서 바로 확정해도 「배송 현황」 이 배송중에 남지 않게
+            // 배송완료로 올리고 완료 시각은 확정 시각으로 남긴다. 이미 찍힌 완료 시각은 저장소가 덮지 않는다.
+            // 회원·비회원 구매확정(`OrderService::confirmOption()`)도 이 대응표를 쓴다.
+            OrderStatusEnum::DELIVERED, OrderStatusEnum::CONFIRMED => [
                 'shipping_status' => ShippingStatusEnum::DELIVERED->value,
                 'delivered_at' => now(),
             ],
@@ -942,6 +945,9 @@ class OrderOptionService
         return [
             'subtotal_discount_amount' => $option->subtotal_discount_amount,
             'coupon_discount_amount' => $option->coupon_discount_amount,
+            // 상품·주문 쿠폰 몫 — 나누지 않으면 분할 행이 원래 줄의 몫 전부를 들고 간다
+            'product_coupon_discount_amount' => $option->product_coupon_discount_amount,
+            'order_coupon_discount_amount' => $option->order_coupon_discount_amount,
             'code_discount_amount' => $option->code_discount_amount,
             'subtotal_points_used_amount' => $option->subtotal_points_used_amount,
             'subtotal_deposit_used_amount' => $option->subtotal_deposit_used_amount,
@@ -963,6 +969,20 @@ class OrderOptionService
     }
 
     /**
+     * 1개 값(단가 + 1개당 추가옵션 합계)을 돌려줍니다.
+     *
+     * 주문 생성의 소계(ItemCalculation::subtotal)는 추가옵션을 포함한다. 분할·잔량 행의 소계를 단가만으로 다시 쓰면
+     * 추가옵션이 빠져 다통화 소계·결제액과 어긋난다.
+     *
+     * @param  OrderOption  $option  주문 옵션 행
+     * @return float 1개 값
+     */
+    private function unitPriceWithAdditional(OrderOption $option): float
+    {
+        return (float) $option->unit_price + (float) ($option->additional_options_total ?? 0);
+    }
+
+    /**
      * 분할 레코드에 금액을 적용합니다.
      *
      * 원본 금액 × ratio 방식으로 분할 레코드의 금액을 계산합니다.
@@ -976,9 +996,12 @@ class OrderOptionService
      */
     private function applySplitAmounts(OrderOption $splitOption, array $origAmounts, float $ratio, int $quantity, ?array $earnRounding = null): void
     {
-        $splitOption->subtotal_price = round($splitOption->unit_price * $quantity, 2);
+        // 소계 = (단가 + 1개당 추가옵션) × 수량 — 주문 생성(ItemCalculation::subtotal)과 같은 뜻
+        $splitOption->subtotal_price = round($this->unitPriceWithAdditional($splitOption) * $quantity, 2);
         $splitOption->subtotal_discount_amount = round($origAmounts['subtotal_discount_amount'] * $ratio, 2);
         $splitOption->coupon_discount_amount = round($origAmounts['coupon_discount_amount'] * $ratio, 2);
+        $splitOption->product_coupon_discount_amount = round(($origAmounts['product_coupon_discount_amount'] ?? 0) * $ratio, 2);
+        $splitOption->order_coupon_discount_amount = round(($origAmounts['order_coupon_discount_amount'] ?? 0) * $ratio, 2);
         $splitOption->code_discount_amount = round($origAmounts['code_discount_amount'] * $ratio, 2);
         $splitOption->subtotal_points_used_amount = round($origAmounts['subtotal_points_used_amount'] * $ratio, 2);
         $splitOption->subtotal_deposit_used_amount = round($origAmounts['subtotal_deposit_used_amount'] * $ratio, 2);
@@ -1023,9 +1046,11 @@ class OrderOptionService
     private function applyRemainingAmounts(OrderOption $option, array $origAmounts, OrderOption $splitOption, int $remainingQuantity): void
     {
         $option->quantity = $remainingQuantity;
-        $option->subtotal_price = round($option->unit_price * $remainingQuantity, 2);
+        $option->subtotal_price = round($this->unitPriceWithAdditional($option) * $remainingQuantity, 2);
         $option->subtotal_discount_amount = $origAmounts['subtotal_discount_amount'] - $splitOption->subtotal_discount_amount;
         $option->coupon_discount_amount = $origAmounts['coupon_discount_amount'] - $splitOption->coupon_discount_amount;
+        $option->product_coupon_discount_amount = ($origAmounts['product_coupon_discount_amount'] ?? 0) - $splitOption->product_coupon_discount_amount;
+        $option->order_coupon_discount_amount = ($origAmounts['order_coupon_discount_amount'] ?? 0) - $splitOption->order_coupon_discount_amount;
         $option->code_discount_amount = $origAmounts['code_discount_amount'] - $splitOption->code_discount_amount;
         $option->subtotal_points_used_amount = $origAmounts['subtotal_points_used_amount'] - $splitOption->subtotal_points_used_amount;
         $option->subtotal_deposit_used_amount = $origAmounts['subtotal_deposit_used_amount'] - $splitOption->subtotal_deposit_used_amount;
@@ -1078,6 +1103,8 @@ class OrderOptionService
         // 2. 수량/금액 합산
         $amountFields = [
             'subtotal_price', 'subtotal_discount_amount', 'coupon_discount_amount',
+            // 상품·주문 쿠폰 몫도 합친다 — 분할이 나눈 몫을 병합이 되돌려야 행 할인과 맞는다
+            'product_coupon_discount_amount', 'order_coupon_discount_amount',
             'code_discount_amount', 'subtotal_points_used_amount', 'subtotal_deposit_used_amount',
             'subtotal_tax_amount', 'subtotal_tax_free_amount', 'subtotal_earned_points_amount',
             'subtotal_weight', 'subtotal_volume',

@@ -16,6 +16,7 @@ use App\Http\View\Composers\Traits\CollectsTemplateExternals;
 use App\Http\View\Composers\Traits\CollectsTemplateStylesheets;
 use App\Seo\SeoTitleRuleExporter;
 use App\Services\FrontendConfigService;
+use App\Services\TemplatePreviewGrantService;
 use App\Services\TemplateService;
 use App\Support\StateContracts;
 use App\Support\TrustedScriptHosts;
@@ -60,6 +61,14 @@ class TemplateComposer
             $activeTemplate = $this->templateService->getActiveTemplateIdentifier('admin');
         } catch (TemplateNotFoundException $e) {
             $activeTemplate = null;
+        }
+
+        // 레이아웃 미리보기 셸(`/admin/preview/{token}`)은 미리보는 템플릿으로 부팅한다(Q16) — 활성 템플릿으로 짜면
+        // 비활성 템플릿 레이아웃이 활성 템플릿의 번들·언어로 그려져 번역 키가 그대로 보였다. 비활성 템플릿이면 그 창의 템플릿
+        // 자원 요청에 실릴 미리보기 허가 쿠키도 함께 굽는다(`TemplatePreviewGrantService`).
+        $previewTemplate = app(TemplatePreviewGrantService::class)->shellTemplateFor(request(), 'admin');
+        if ($previewTemplate !== null) {
+            $activeTemplate = $previewTemplate;
         }
 
         // 프론트엔드 공개 설정 — 관리자 공개 설정 API(`GET /api/admin/frontend-config`)와 같은 함수로 조립한다

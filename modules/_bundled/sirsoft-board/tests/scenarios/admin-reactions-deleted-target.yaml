@@ -1,0 +1,14 @@
+feature: 관리자 반응 목록 — 원글 사라진 행에 빈 제목 칸 없음
+
+description: |
+  게시판을 지워 원글이 사라진 반응 행에서 제목(target_title)이 null 인데 줄 그은 제목 span 을 그려, 「게시글」 배지 옆 0×0 빈 칸이 flex gap 을 차지했다
+  (2차 브라우저 실측 2026-12-19 D31 — 스크랩 목록 D15 와 같은 결함군). 스크랩과 같이 제목이 있을 때만 그린다.
+
+axes:
+  check: [span_present, empty_title_guard]
+
+effects:
+  - deleted_target_row_has_no_empty_title_span
+
+test_files:
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/adminReactionsDeletedTargetNoEmptyTitle.test.ts

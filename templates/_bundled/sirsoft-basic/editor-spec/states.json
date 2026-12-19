@@ -1920,7 +1920,9 @@
                 "option_name": "블랙 / L",
                 "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
                 "subtotal_earned_points_amount": 250,
-                "subtotal_earned_points_amount_formatted": "250P"
+                "subtotal_earned_points_amount_formatted": "250P",
+                "remaining_earn_points_amount": 250,
+                "remaining_earn_points_amount_formatted": "250P"
               },
               "isConfirming": false
             }

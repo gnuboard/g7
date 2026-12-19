@@ -5,8 +5,10 @@ namespace Modules\Sirsoft\Ecommerce\Http\Resources;
 use App\Http\Resources\BaseApiCollection;
 use App\Http\Resources\Traits\HasAbilityCheck;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Modules\Sirsoft\Ecommerce\Fields\OrderContactFields;
+use Modules\Sirsoft\Ecommerce\Services\UserMileageService;
 use Modules\Sirsoft\Ecommerce\Support\MemberDisplayName;
 
 /**
@@ -64,11 +66,14 @@ class OrderCollection extends BaseApiCollection
      */
     public function toArray(Request $request): array
     {
+        // 합계 적립(Q13)은 목록 전체를 한 번에 센다 — 행마다 원장·상품 줄을 읽으면 주문 수만큼 질의가 는다
+        $earnSummaries = $this->earnSummaries();
+
         $this->preloadMemberNames($request);
 
         $result = [
-            'data' => $this->mapWithRowNumber(function ($order) {
-                return (new OrderListResource($order))->toArray(request());
+            'data' => $this->mapWithRowNumber(function ($order) use ($earnSummaries) {
+                return (new OrderListResource($order))->withEarnSummary($earnSummaries[$this->orderIdOf($order)] ?? null)->toArray(request());
             }),
             'abilities' => $this->resolveAbilitiesFromMap($this->abilityMap(), $request->user()),
             // 주문서 항목 「희망배송일」을 켰는지 — 목록 화면이 이 값으로 희망배송일 열을 열 선택에 올리고, 처음 보는 운영자에게 켠다
@@ -98,11 +103,14 @@ class OrderCollection extends BaseApiCollection
      */
     public function withStatistics(array $statistics = []): array
     {
+        // 합계 적립(Q13)은 목록 전체를 한 번에 센다 — 행마다 원장·상품 줄을 읽으면 주문 수만큼 질의가 는다
+        $earnSummaries = $this->earnSummaries();
+
         $this->preloadMemberNames(request());
 
         $result = [
-            'data' => $this->mapWithRowNumber(function ($order) {
-                return (new OrderListResource($order))->toArray(request());
+            'data' => $this->mapWithRowNumber(function ($order) use ($earnSummaries) {
+                return (new OrderListResource($order))->withEarnSummary($earnSummaries[$this->orderIdOf($order)] ?? null)->toArray(request());
             }),
             'abilities' => $this->resolveAbilitiesFromMap($this->abilityMap(), request()->user()),
             'desired_delivery_enabled' => $this->desiredDeliveryEnabled(),
@@ -122,5 +130,30 @@ class OrderCollection extends BaseApiCollection
         }
 
         return $result;
+    }
+
+    /**
+     * 목록 주문들의 합계 적립을 한 번에 셉니다 (Q13).
+     *
+     * @return array<int, array{done: float, remaining: float}> 주문 ID → 합계 적립
+     */
+    private function earnSummaries(): array
+    {
+        return app(UserMileageService::class)->orderEarnSummaries(
+            $this->collection->map(fn ($order) => $order instanceof JsonResource ? $order->resource : $order)
+        );
+    }
+
+    /**
+     * 목록 행(리소스로 감싼 주문 포함)의 주문 ID 를 꺼냅니다.
+     *
+     * @param  mixed  $order  목록 행
+     * @return int 주문 ID (없으면 0)
+     */
+    private function orderIdOf(mixed $order): int
+    {
+        $model = $order instanceof JsonResource ? $order->resource : $order;
+
+        return (int) ($model->id ?? 0);
     }
 }

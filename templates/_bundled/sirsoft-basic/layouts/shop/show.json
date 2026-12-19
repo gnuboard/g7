@@ -81,6 +81,31 @@
                         "errorCode": 404,
                         "target": "content"
                     }
+                },
+                "default": {
+                    "comment": "그 밖의 받기 실패(500·네트워크 끊김) — 처음 받기는 본문 오류 화면, 다시 받기 실패는 받아 둔 화면을 두고 알린다(회원 주문 상세와 같은 처리)",
+                    "handler": "conditions",
+                    "conditions": [
+                        {
+                            "if": "{{error.refetch}}",
+                            "then": {
+                                "handler": "toast",
+                                "params": {
+                                    "type": "error",
+                                    "message": "$t:core.errors.refresh_failed"
+                                }
+                            }
+                        },
+                        {
+                            "then": {
+                                "handler": "showErrorPage",
+                                "params": {
+                                    "errorCode": "{{error.status}}",
+                                    "target": "content"
+                                }
+                            }
+                        }
+                    ]
                 }
             },
             "comment": "상품 본체(옵션 조합·재고·가격 포함). 없거나 볼 수 없는 상품이면 토스트가 아니라 본문 자리를\n       통째로 오류 화면으로 바꾼다 — 껍데기만 남은 상세 화면을 보여 주지 않기 위해서다"
@@ -221,6 +246,7 @@
     ],
     "computed": {
         "optionChoices": "{{(product.data?.option_groups ?? []).map((g, gi) => (g.values_localized ?? []).map(v => { const combos = (product.data?.options ?? []).filter(o => o.option_values_localized?.[g.name_localized] === v && (product.data?.option_groups ?? []).slice(0, gi).every(ug => !_local.currentSelection?.[ug.name_localized] || o.option_values_localized?.[ug.name_localized] === _local.currentSelection[ug.name_localized])); const soldOut = combos.length > 0 && combos.every(o => o.is_sold_out || (o.stock_quantity ?? 0) <= 0 || !o.is_active); return { value: v, label: soldOut ? v + ' ' + $t('shop.product.sold_out_suffix') : v, disabled: soldOut }; }))}}",
+        "purchaseSoldOut": "{{(product.data?.options ?? []).length > 0 && (product.data?.options ?? []).every(o => o.is_sold_out === true || (o.stock_quantity != null && o.stock_quantity <= 0) || o.is_active === false)}}",
         "purchaseNeedsSelection": "{{(product.data?.has_options && (product.data?.options?.length ?? 0) > 1 && (_local.selectedOptionItems ?? []).length === 0) || (_local.selectedOptionItems ?? []).some(item => (product.data?.additional_options ?? []).filter(g => g.is_required).some(g => !item.additionalOptionSelections?.[g.id])) || (_local.selectedOptionItems ?? []).some(item => (product.data?.additional_options ?? []).some(g => { const sel = item.additionalOptionSelections?.[g.id]; const v = (g.values ?? []).find(x => x.id === sel); return g.is_required && v?.allow_custom_text === true && (item.additionalOptionCustomTexts?.[g.id] ?? '').trim() === ''; })) || (!(product.data?.has_options && (product.data?.options?.length ?? 0) > 1) && (product.data?.additional_options ?? []).filter(g => g.is_required).some(g => !_local.noOptionAdditionalSelections?.[g.id])) || (!(product.data?.has_options && (product.data?.options?.length ?? 0) > 1) && (product.data?.additional_options ?? []).some(g => { const sel = _local.noOptionAdditionalSelections?.[g.id]; const v = (g.values ?? []).find(x => x.id === sel); return g.is_required && v?.allow_custom_text === true && (_local.noOptionAdditionalCustomTexts?.[g.id] ?? '').trim() === ''; })) || ((product.data?.additional_options ?? []).length > 0 && !_local.buySheetSeen)}}",
         "purchaseQuantityOutOfRange": "{{((product.data?.has_options && (product.data?.options?.length ?? 0) > 1) && ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) < (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 && (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))}}",
         "isPhoneInquiry": "{{product.data?.is_phone_inquiry === true}}"
@@ -982,27 +1008,27 @@
                                         "comment": "판매상태 안내 (품절/판매중지/출시예정)",
                                         "type": "basic",
                                         "name": "Div",
-                                        "if": "{{product.data?.sales_status !== 'on_sale'}}",
+                                        "if": "{{product.data?.sales_status !== 'on_sale' || $computed.purchaseSoldOut}}",
                                         "props": {
-                                            "className": "flex items-center gap-3 px-4 py-3 rounded-lg border {{product.data?.sales_status === 'sold_out' ? 'bg-red-50 border-red-200 dark:bg-red-900/20 dark:border-red-800' : product.data?.sales_status === 'suspended' ? 'bg-gray-100 border-gray-300 dark:bg-gray-700/50 dark:border-gray-600' : 'bg-blue-50 border-blue-200 dark:bg-blue-900/20 dark:border-blue-800'}}"
+                                            "className": "flex items-center gap-3 px-4 py-3 rounded-lg border {{product.data?.sales_status === 'sold_out' || (product.data?.sales_status === 'on_sale' && $computed.purchaseSoldOut) ? 'bg-red-50 border-red-200 dark:bg-red-900/20 dark:border-red-800' : product.data?.sales_status === 'suspended' ? 'bg-gray-100 border-gray-300 dark:bg-gray-700/50 dark:border-gray-600' : 'bg-blue-50 border-blue-200 dark:bg-blue-900/20 dark:border-blue-800'}}"
                                         },
                                         "children": [
                                             {
                                                 "type": "basic",
                                                 "name": "Icon",
                                                 "props": {
-                                                    "name": "{{product.data?.sales_status === 'sold_out' ? 'box-open' : product.data?.sales_status === 'suspended' ? 'ban' : 'clock'}}",
+                                                    "name": "{{product.data?.sales_status === 'sold_out' || (product.data?.sales_status === 'on_sale' && $computed.purchaseSoldOut) ? 'box-open' : product.data?.sales_status === 'suspended' ? 'ban' : 'clock'}}",
                                                     "size": "lg",
-                                                    "className": "{{product.data?.sales_status === 'sold_out' ? 'text-red-500 dark:text-red-400' : product.data?.sales_status === 'suspended' ? 'text-muted' : 'text-blue-500 dark:text-blue-400'}} shrink-0"
+                                                    "className": "{{product.data?.sales_status === 'sold_out' || (product.data?.sales_status === 'on_sale' && $computed.purchaseSoldOut) ? 'text-red-500 dark:text-red-400' : product.data?.sales_status === 'suspended' ? 'text-muted' : 'text-blue-500 dark:text-blue-400'}} shrink-0"
                                                 }
                                             },
                                             {
                                                 "type": "basic",
                                                 "name": "Span",
                                                 "props": {
-                                                    "className": "text-sm font-medium {{product.data?.sales_status === 'sold_out' ? 'text-red-700 dark:text-red-300' : product.data?.sales_status === 'suspended' ? 'text-gray-700 dark:text-gray-300' : 'text-blue-700 dark:text-blue-300'}}"
+                                                    "className": "text-sm font-medium {{product.data?.sales_status === 'sold_out' || (product.data?.sales_status === 'on_sale' && $computed.purchaseSoldOut) ? 'text-red-700 dark:text-red-300' : product.data?.sales_status === 'suspended' ? 'text-gray-700 dark:text-gray-300' : 'text-blue-700 dark:text-blue-300'}}"
                                                 },
-                                                "text": "{{product.data?.sales_status === 'sold_out' ? $t('shop.product.status_message_sold_out') : product.data?.sales_status === 'suspended' ? $t('shop.product.status_message_suspended') : $t('shop.product.status_message_coming_soon')}}"
+                                                "text": "{{product.data?.sales_status === 'sold_out' || (product.data?.sales_status === 'on_sale' && $computed.purchaseSoldOut) ? $t('shop.product.status_message_sold_out') : product.data?.sales_status === 'suspended' ? $t('shop.product.status_message_suspended') : $t('shop.product.status_message_coming_soon')}}"
                                             }
                                         ]
                                     }
@@ -1203,7 +1229,7 @@
                                                     "type": "button",
                                                     "data-testid": "sheet-add-to-cart",
                                                     "className": "{{_local.buySheetMode === 'buy' ? 'w-full py-3 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed' : 'w-full py-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'}}",
-                                                    "disabled": "{{_local.isAddingToCart || _local.isOrdering || (Array.isArray(product.data?.options) && product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || ((product.data?.has_options && (product.data?.options?.length ?? 0) > 1) && ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) < (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 && (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))}}"
+                                                    "disabled": "{{_local.isAddingToCart || _local.isOrdering || $computed.purchaseSoldOut || (Array.isArray(product.data?.options) && product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || ((product.data?.has_options && (product.data?.options?.length ?? 0) > 1) && ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) < (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 && (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))}}"
                                                 },
                                                 "children": [
                                                     {
@@ -1245,7 +1271,7 @@
                                                     "type": "button",
                                                     "data-testid": "sheet-buy-now",
                                                     "className": "{{_local.buySheetMode === 'buy' ? 'w-full py-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed' : 'w-full py-3 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'}}",
-                                                    "disabled": "{{(_local.isOrdering || (Array.isArray(product.data?.options) && product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || ((product.data?.has_options && (product.data?.options?.length ?? 0) > 1) && ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) < (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 && (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))) || (product.data?.abilities?.can_order !== true && !_computed.guestCheckoutBlocked)}}"
+                                                    "disabled": "{{(_local.isOrdering || $computed.purchaseSoldOut || (Array.isArray(product.data?.options) && product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || ((product.data?.has_options && (product.data?.options?.length ?? 0) > 1) && ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) < (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 && (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))) || (product.data?.abilities?.can_order !== true && !_computed.guestCheckoutBlocked)}}"
                                                 },
                                                 "children": [
                                                     {
@@ -1344,9 +1370,9 @@
                             "phoneNumber": "{{product.data?.inquiry_phone ?? ''}}",
                             "priceText": "{{_computed.isPhoneInquiry ? $t('shop.phone_inquiry.label') : (product.data?.has_options && (product.data?.options?.length ?? 0) > 1) ? ((_local.selectedOptionItems ?? []).length === 0 ? (product.data?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.selling_price_formatted ?? '') : (_local.selectedTotalMultiCurrency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? _local.selectedOptionItems[0]?.multiCurrencyTotalPrice?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? _local.selectedOptionItems[0]?.totalPriceFormatted ?? '')) : (_local.noOptionTotalMultiCurrency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.selling_price_formatted ?? '')}}",
                             "wished": "{{!!(_local.isWishlisted ?? product.data?.is_wishlisted)}}",
-                            "soldOutLabel": "{{product.data?.sales_status !== 'on_sale' ? (product.data?.sales_status_label ?? '') : ''}}",
-                            "cartDisabled": "{{!!(_local.isAddingToCart || _local.isOrdering || (Array.isArray(product.data?.options) && product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false)}}",
-                            "buyDisabled": "{{!!(_local.isOrdering || (Array.isArray(product.data?.options) && product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || (product.data?.abilities?.can_order !== true && !_computed.guestCheckoutBlocked))}}",
+                            "soldOutLabel": "{{product.data?.sales_status !== 'on_sale' ? (product.data?.sales_status_label ?? '') : ($computed.purchaseSoldOut ? $t('shop.product.sold_out') : '')}}",
+                            "cartDisabled": "{{!!(_local.isAddingToCart || _local.isOrdering || $computed.purchaseSoldOut || (Array.isArray(product.data?.options) && product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false)}}",
+                            "buyDisabled": "{{!!(_local.isOrdering || $computed.purchaseSoldOut || (Array.isArray(product.data?.options) && product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || (product.data?.abilities?.can_order !== true && !_computed.guestCheckoutBlocked))}}",
                             "busy": "{{!!_local.isOrdering}}"
                         }
                     }

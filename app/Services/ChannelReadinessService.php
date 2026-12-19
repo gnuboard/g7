@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Contracts\Notifications\ChannelReadinessCheckerInterface;
 use App\Contracts\Repositories\ConfigRepositoryInterface;
 use App\Extension\HookManager;
+use App\Support\EnvPriority;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
@@ -119,7 +120,9 @@ class ChannelReadinessService implements ChannelReadinessCheckerInterface
      */
     private function checkMail(): array
     {
-        $mailSettings = $this->configRepository->getCategory('mail');
+        // `.env` 우선 모드에서 `.env` 가 가져간 키는 저장값이 아니라 유효값으로 판정한다 —
+        // 사문화된 저장값(옛 smtp·빈 호스트)으로 판정하면 실제로 보낼 수 있는 메일을 전부 건너뛴다.
+        $mailSettings = EnvPriority::overlayEffective('mail', $this->configRepository->getCategory('mail'));
         $mailer = $mailSettings['mailer'] ?? 'smtp';
 
         // from_address는 모든 mailer에 공통 필수

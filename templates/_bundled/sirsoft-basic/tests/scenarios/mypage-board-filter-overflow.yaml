@@ -1,0 +1,15 @@
+feature: 마이페이지 게시판 활동 탭 — 검색 영역이 좁은 폭에서 가로로 넘치지 않는다
+
+description: |
+  마이페이지 게시판 활동(내 글·내 댓글·내 반응·내 신고) 탭의 필터 줄은 640px 이상에서 한 줄 flex 배치다. 검색 영역이 `min-w-0` 없이
+  자기 내용 폭 아래로 줄지 못해 문서가 가로로 넘쳤다(실측 640px 143 · 768px 15px, 브라우저 실측 캠페인 2026-12-18 D1).
+  검색 영역은 `flex-1 min-w-0` 으로 줄어들 수 있어야 한다. 네 탭 partial 을 한 시험이 같은 단언으로 돈다(축 tab_set).
+
+axes:
+  tab_set: [all_four]
+
+effects:
+  - mypage_activity_filter_row_no_horizontal_overflow
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/mypage-board-filter-overflow.test.tsx

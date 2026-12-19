@@ -509,7 +509,9 @@
                                                                                     "option_name": "{{$localized(item.option_snapshot?.option_name) ?? ''}}",
                                                                                     "thumbnail_url": "{{item.thumbnail_url ?? ''}}",
                                                                                     "subtotal_earned_points_amount": "{{item.subtotal_earned_points_amount ?? 0}}",
-                                                                                    "subtotal_earned_points_amount_formatted": "{{item.subtotal_earned_points_amount_formatted ?? ''}}"
+                                                                                    "subtotal_earned_points_amount_formatted": "{{item.subtotal_earned_points_amount_formatted ?? ''}}",
+                                                                                    "remaining_earn_points_amount": "{{item.remaining_earn_points_amount ?? null}}",
+                                                                                    "remaining_earn_points_amount_formatted": "{{item.remaining_earn_points_amount_formatted ?? null}}"
                                                                                 }
                                                                             }
                                                                         },
@@ -975,7 +977,9 @@
                                                                             "option_name": "{{$localized(item.option_snapshot?.option_name) ?? ''}}",
                                                                             "thumbnail_url": "{{item.thumbnail_url ?? ''}}",
                                                                             "subtotal_earned_points_amount": "{{item.subtotal_earned_points_amount ?? 0}}",
-                                                                            "subtotal_earned_points_amount_formatted": "{{item.subtotal_earned_points_amount_formatted ?? ''}}"
+                                                                            "subtotal_earned_points_amount_formatted": "{{item.subtotal_earned_points_amount_formatted ?? ''}}",
+                                                                            "remaining_earn_points_amount": "{{item.remaining_earn_points_amount ?? null}}",
+                                                                            "remaining_earn_points_amount_formatted": "{{item.remaining_earn_points_amount_formatted ?? null}}"
                                                                         }
                                                                     }
                                                                 },

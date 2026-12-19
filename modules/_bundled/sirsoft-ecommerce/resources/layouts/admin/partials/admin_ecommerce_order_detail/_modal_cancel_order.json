@@ -1504,9 +1504,11 @@
                                     ]
                                 },
                                 {
-                                    "comment": "할인코드 할인",
+                                    "comment": "할인코드 할인. 주문서는 할인코드를 받지 않는다(Q7) — 취소 전·후가 모두 0 이면 「0 → 0」 줄을 그리지 않는다",
+                                    "id": "cancel_code_discount_row",
                                     "type": "basic",
                                     "name": "Div",
+                                    "if": "{{(_local.refundEstimate?.original_snapshot?.total_code_discount_amount ?? 0) > 0 || (_local.refundEstimate?.recalculated_snapshot?.total_code_discount_amount ?? 0) > 0}}",
                                     "props": {
                                         "className": "ecommerce:grid ecommerce:grid-cols-3 ecommerce:gap-2 ecommerce:py-1.5 ecommerce:text-sm"
                                     },

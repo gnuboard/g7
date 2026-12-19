@@ -23,6 +23,7 @@
                 "exclude[]": "{{(query.exclude || '').split(',').filter(Boolean)}}"
             },
             "fallback": {
+                "unavailable": true,
                 "data": {
                     "weekday": [],
                     "hour": [],
@@ -313,9 +314,65 @@
                                         }
                                     },
                                     {
+                                        "comment": "불러오기 실패는 빈 기간이 아니다 — 개요·리포트 표와 같은 실패 카드로 말한다(변종 실측 2026-12-19)",
+                                        "id": "patterns_load_failed",
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "if": "{{analytics_patterns?.unavailable === true}}",
+                                        "props": {
+                                            "className": "alert-danger mb-4"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "flex-center gap-3"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Icon",
+                                                        "props": {
+                                                            "name": "triangle-exclamation",
+                                                            "className": "text-xl text-red-600 dark:text-red-400 flex-shrink-0"
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "P",
+                                                        "props": {
+                                                            "className": "text-error-soft flex-1"
+                                                        },
+                                                        "text": "$t:admin.analytics.alerts.load_failed"
+                                                    },
+                                                    {
+                                                        "id": "patterns_retry_button",
+                                                        "type": "basic",
+                                                        "name": "Button",
+                                                        "actions": [
+                                                            {
+                                                                "type": "click",
+                                                                "handler": "refetchDataSource",
+                                                                "params": {
+                                                                    "dataSourceId": "analytics_patterns"
+                                                                }
+                                                            }
+                                                        ],
+                                                        "props": {
+                                                            "type": "button",
+                                                            "className": "text-sm font-medium underline text-red-800 dark:text-red-200"
+                                                        },
+                                                        "text": "$t:admin.analytics.alerts.load_failed_retry"
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    {
                                         "type": "composite",
                                         "name": "EmptyState",
-                                        "if": "{{analytics_patterns !== undefined && (analytics_patterns?.data?.weekday ?? []).length === 0}}",
+                                        "if": "{{analytics_patterns !== undefined && analytics_patterns?.unavailable !== true && (analytics_patterns?.data?.weekday ?? []).length === 0}}",
                                         "props": {
                                             "iconName": "calendar-week",
                                             "title": "$t:admin.analytics.common.empty_title",
@@ -356,7 +413,7 @@
                                     {
                                         "type": "composite",
                                         "name": "EmptyState",
-                                        "if": "{{analytics_patterns !== undefined && (analytics_patterns?.data?.hour ?? []).length === 0}}",
+                                        "if": "{{analytics_patterns !== undefined && analytics_patterns?.unavailable !== true && (analytics_patterns?.data?.hour ?? []).length === 0}}",
                                         "props": {
                                             "iconName": "clock",
                                             "title": "$t:admin.analytics.common.empty_title",

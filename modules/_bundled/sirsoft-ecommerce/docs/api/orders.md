@@ -103,6 +103,10 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`. 목�
 | total_points_used_amount_formatted | string | `¥0` | `total_points_used_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_earned_points_amount | integer | `1250` | 총 적립 예정 포인트 |
 | total_earned_points_amount_formatted | string | `¥1,250` | `total_earned_points_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| earned_points_done_amount | number | `335` | 실제 적립 완료 포인트 — 이 주문의 구매 적립 거래 합 (Q13, 클레임 뒤 실제 기준) |
+| earned_points_done_amount_formatted | string | `335P` | 위 값의 표기 |
+| earned_points_remaining_amount | number | `0` | 남은 적립 예정 — 줄마다 지금 확정하면 더 적립될 몫의 합(이미 적립·취소·반품완료·교환완료 원 행은 0, 교환품 줄은 원 행 적립을 뺀 몫). 구매확정이 끝난 주문은 0 |
+| earned_points_remaining_amount_formatted | string | `0P` | 위 값의 표기 |
 | ordered_at | string | `2026-07-30T10:36:30+00:00` | ordered 일시 |
 | ordered_at_formatted | string | `2026-07-30 19:36:30` | `ordered_at` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | order_device | string | `pc` | 주문 디바이스 (DeviceTypeEnum 값 — pc/mobile/app) |
@@ -690,6 +694,10 @@ _단건 응답: `data` 객체의 필드._
 | total_deposit_used_amount_formatted | string | `¥0` | `total_deposit_used_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_earned_points_amount | integer | `1760` | 총 적립 예정 포인트 |
 | total_earned_points_amount_formatted | string | `¥1,760` | `total_earned_points_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| earned_points_done_amount | number | `335` | 실제 적립 완료 포인트 — 이 주문의 구매 적립 거래 합 (Q13, 클레임 뒤 실제 기준) |
+| earned_points_done_amount_formatted | string | `335P` | 위 값의 표기 |
+| earned_points_remaining_amount | number | `0` | 남은 적립 예정 — 줄마다 지금 확정하면 더 적립될 몫의 합(이미 적립·취소·반품완료·교환완료 원 행은 0, 교환품 줄은 원 행 적립을 뺀 몫). 구매확정이 끝난 주문은 0 |
+| earned_points_remaining_amount_formatted | string | `0P` | 위 값의 표기 |
 | mc_subtotal_amount | object | `{"KRW":{"amount":179000,"formatted":"179,000원"},"USD":{"a…` | 상품합계 다중 통화 |
 | mc_total_discount_amount | object | `{"KRW":{"amount":3000,"formatted":"3,000원"},"USD":{"amoun…` | 총 할인 다중 통화 |
 | mc_total_shipping_amount | object | `{"KRW":{"amount":0,"formatted":"0원"},"USD":{"amount":0,"f…` | 총 배송비 다중 통화 |
@@ -2969,6 +2977,10 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | total_points_used_amount_formatted | string | `¥0` | `total_points_used_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_earned_points_amount | integer | `300` | 총 적립 예정 포인트 |
 | total_earned_points_amount_formatted | string | `¥300` | `total_earned_points_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| earned_points_done_amount | number | `335` | 실제 적립 완료 포인트 — 이 주문의 구매 적립 거래 합 (Q13, 클레임 뒤 실제 기준) |
+| earned_points_done_amount_formatted | string | `335P` | 위 값의 표기 |
+| earned_points_remaining_amount | number | `0` | 남은 적립 예정 — 줄마다 지금 확정하면 더 적립될 몫의 합(이미 적립·취소·반품완료·교환완료 원 행은 0, 교환품 줄은 원 행 적립을 뺀 몫). 구매확정이 끝난 주문은 0 |
+| earned_points_remaining_amount_formatted | string | `0P` | 위 값의 표기 |
 | items | array | `[{"product_name":"USB 충전 케이블 #7","product_option_name":"2…` | 주문 품목 목록 (상품명·옵션명·썸네일·수량·단가/소계·추가옵션 요약) |
 | statistics | object | `{"pending_payment":0,"payment_complete":20,"preparing":10,…}` | 상태별 주문 건수 (응답 최상위 `data.statistics`). `preparing` 은 상품준비중 + 배송준비완료 합산(`OrderStatusEnum::statisticsFilterGroups`) — `status` 필터로 `preparing` 을 보내면 같은 집합으로 확장된다 |
 | status_summary | array | `[{"key":"pending_payment","label":"결제대기","icon":"status-payment-pending","variant":"warning","count":0}, …]` | 마이페이지 목록 상단 **건수 칸 배열** (응답 최상위 `data.status_summary`). 순서·키·건수는 `statistics` 와 같고(클릭 필터가 같은 키를 보낸다), 상태 Enum 의 아이콘 토큰·색·라벨이 붙는다. 합산 칸(`preparing`)의 라벨은 `enums.order_status_groups.preparing`("상품준비·배송준비") |
@@ -3332,6 +3344,10 @@ _단건 응답: `data` 객체의 필드._
 | total_deposit_used_amount_formatted | string | `0원` | `total_deposit_used_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_earned_points_amount | integer | `3273` | 총 적립 예정 포인트 |
 | total_earned_points_amount_formatted | string | `3,273원` | `total_earned_points_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| earned_points_done_amount | number | `335` | 실제 적립 완료 포인트 — 이 주문의 구매 적립 거래 합 (Q13, 클레임 뒤 실제 기준) |
+| earned_points_done_amount_formatted | string | `335P` | 위 값의 표기 |
+| earned_points_remaining_amount | number | `0` | 남은 적립 예정 — 줄마다 지금 확정하면 더 적립될 몫의 합(이미 적립·취소·반품완료·교환완료 원 행은 0, 교환품 줄은 원 행 적립을 뺀 몫). 구매확정이 끝난 주문은 0 |
+| earned_points_remaining_amount_formatted | string | `0P` | 위 값의 표기 |
 | mc_subtotal_amount | array | `[]` | 상품합계 다중 통화 |
 | mc_total_discount_amount | array | `[]` | 총 할인 다중 통화 |
 | mc_total_shipping_amount | array | `[]` | 총 배송비 다중 통화 |
@@ -4238,6 +4254,10 @@ _단건 응답: `data` 객체의 필드._
 | total_deposit_used_amount_formatted | string | `0원` | `total_deposit_used_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
 | total_earned_points_amount | integer | `3273` | 총 적립 예정 포인트 |
 | total_earned_points_amount_formatted | string | `3,273원` | `total_earned_points_amount` 값의 표시용 포맷 문자열 (통화/용량/일시 등 로케일·단위 포맷) |
+| earned_points_done_amount | number | `335` | 실제 적립 완료 포인트 — 이 주문의 구매 적립 거래 합 (Q13, 클레임 뒤 실제 기준) |
+| earned_points_done_amount_formatted | string | `335P` | 위 값의 표기 |
+| earned_points_remaining_amount | number | `0` | 남은 적립 예정 — 줄마다 지금 확정하면 더 적립될 몫의 합(이미 적립·취소·반품완료·교환완료 원 행은 0, 교환품 줄은 원 행 적립을 뺀 몫). 구매확정이 끝난 주문은 0 |
+| earned_points_remaining_amount_formatted | string | `0P` | 위 값의 표기 |
 | mc_subtotal_amount | array | `[]` | 상품합계 다중 통화 |
 | mc_total_discount_amount | array | `[]` | 총 할인 다중 통화 |
 | mc_total_shipping_amount | array | `[]` | 총 배송비 다중 통화 |

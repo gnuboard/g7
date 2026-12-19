@@ -1395,6 +1395,11 @@ class OrderAdjustmentService
             $amounts = $allocation['amounts'];
             $updates[$rowId] = [
                 'subtotal_paid_amount' => (float) $amounts['finalAmount'],
+                // 할인 몫 컬럼도 주문 생성(OrderProcessingService::createOrderOptions)과 같은 뜻으로 다시 쓴다 — 다통화(mc_) 컬럼만
+                // 고치면 같은 행의 기준 통화 할인이 주문 시점 값으로 남아(빠진 주문 쿠폰 몫 포함) 관리자 줄 금액이 어긋난다
+                'subtotal_discount_amount' => (float) ($amounts['productCouponDiscountAmount'] + $amounts['codeDiscountAmount'] + $amounts['orderCouponDiscountShare']),
+                'product_coupon_discount_amount' => (float) $amounts['productCouponDiscountAmount'],
+                'order_coupon_discount_amount' => (float) $amounts['orderCouponDiscountShare'],
                 'coupon_discount_amount' => (float) $amounts['productCouponDiscountAmount'],
                 'code_discount_amount' => (float) $amounts['codeDiscountAmount'],
                 'subtotal_points_used_amount' => (float) $amounts['pointsUsedShare'],

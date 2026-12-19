@@ -1684,7 +1684,9 @@ describe('접수 시점 주문금액 비교표 — 정산 카드 · 취소 카�
     const table = card?.querySelector('[data-testid="claim-detail-comparison-table"]');
     const rows = Array.from(table?.querySelectorAll('[data-row]') ?? []).map((el) => el.getAttribute('data-row'));
 
-    expect(rows).toHaveLength(15);
+    // 할인코드 할인 줄은 비교 전·후가 모두 0 이면 서지 않는다(Q7 — 주문서가 할인코드를 받지 않는다). 이 픽스처는 0 → 0 이라 한 줄 적다.
+    expect(rows).toHaveLength(14);
+    expect(rows).not.toContain('total_code_discount_amount');
     expect(rows[rows.length - 1]).toBe('substituted');
     expect(table?.textContent).toContain('5,272원');
     expect(table?.textContent).toContain('2,636원');
@@ -1755,7 +1757,8 @@ describe('접수 시점 주문금액 비교표 — 정산 카드 · 취소 카�
     const table = card?.querySelector('[data-testid="claim-detail-comparison-table"]');
 
     expect(table).not.toBeNull();
-    expect(table?.querySelectorAll('[data-row]')).toHaveLength(14);
+    // 할인코드 할인 줄은 비교 전·후가 모두 0 이면 서지 않는다(Q7 — 주문서가 할인코드를 받지 않는다). 이 픽스처는 0 → 0 이라 한 줄 적다.
+    expect(table?.querySelectorAll('[data-row]')).toHaveLength(13);
     expect(table?.textContent).toContain('claim.detail.comparison.col_before_cancel');
     // 환불 금액 행 다음, 취소 일시 행 앞.
     const order = Array.from(card!.querySelectorAll('[id="cc_003_refund_amount"], [data-testid="claim-detail-comparison"], [id="cc_004_cancelled_at"]'))

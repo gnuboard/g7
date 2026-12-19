@@ -20,6 +20,7 @@
                 "minutes": "{{query.minutes}}"
             },
             "fallback": {
+                "unavailable": true,
                 "data": {
                     "count": 0,
                     "window_minutes": 5,
@@ -391,9 +392,65 @@
                                         "text": "$t:admin.analytics.realtime.pages_title"
                                     },
                                     {
+                                        "comment": "불러오기 실패는 빈 기간이 아니다 — 개요·리포트 표와 같은 실패 카드로 말한다(변종 실측 2026-12-19)",
+                                        "id": "realtime_load_failed",
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "if": "{{analytics_realtime?.unavailable === true}}",
+                                        "props": {
+                                            "className": "alert-danger mb-4"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "flex-center gap-3"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Icon",
+                                                        "props": {
+                                                            "name": "triangle-exclamation",
+                                                            "className": "text-xl text-red-600 dark:text-red-400 flex-shrink-0"
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "P",
+                                                        "props": {
+                                                            "className": "text-error-soft flex-1"
+                                                        },
+                                                        "text": "$t:admin.analytics.alerts.load_failed"
+                                                    },
+                                                    {
+                                                        "id": "realtime_retry_button",
+                                                        "type": "basic",
+                                                        "name": "Button",
+                                                        "actions": [
+                                                            {
+                                                                "type": "click",
+                                                                "handler": "refetchDataSource",
+                                                                "params": {
+                                                                    "dataSourceId": "analytics_realtime"
+                                                                }
+                                                            }
+                                                        ],
+                                                        "props": {
+                                                            "type": "button",
+                                                            "className": "text-sm font-medium underline text-red-800 dark:text-red-200"
+                                                        },
+                                                        "text": "$t:admin.analytics.alerts.load_failed_retry"
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    {
                                         "type": "basic",
                                         "name": "P",
-                                        "if": "{{analytics_realtime !== undefined && (analytics_realtime?.data?.visitors ?? []).length === 0}}",
+                                        "if": "{{analytics_realtime !== undefined && analytics_realtime?.unavailable !== true && (analytics_realtime?.data?.visitors ?? []).length === 0}}",
                                         "props": {
                                             "className": "text-label-subtle py-4 text-center"
                                         },
@@ -500,7 +557,7 @@
                                                     "idField": "visitor_key",
                                                     "selectable": false,
                                                     "sortable": false,
-                                                    "emptyMessage": "{{analytics_realtime === undefined ? '' : $t('admin.analytics.realtime.empty')}}",
+                                                    "emptyMessage": "{{analytics_realtime === undefined || analytics_realtime?.unavailable === true ? '' : $t('admin.analytics.realtime.empty')}}",
                                                     "columns": [
                                                         {
                                                             "field": "last_action_at",

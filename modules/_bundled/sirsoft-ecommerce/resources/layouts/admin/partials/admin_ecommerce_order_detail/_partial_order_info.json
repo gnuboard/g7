@@ -1223,7 +1223,7 @@
                                     },
                                     {
                                         "field": "points",
-                                        "text": "{{order.data?.total_earned_points_amount | number}}P",
+                                        "text": "{{order.data?.earned_points_done_amount !== undefined ? ((order.data?.earned_points_done_amount ?? 0) + (order.data?.earned_points_remaining_amount ?? 0)) : order.data?.total_earned_points_amount | number}}P",
                                         "className": "ecommerce:text-center ecommerce:text-sm ecommerce:font-medium ecommerce:whitespace-nowrap"
                                     },
                                     {

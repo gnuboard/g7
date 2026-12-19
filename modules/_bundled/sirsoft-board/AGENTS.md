@@ -229,6 +229,7 @@ CRUD 흐름 자체를 **자기 도메인으로 대체**하는 가장 무거운 �
 | 편집기 capability 에 스타일 컨트롤(`styleControls` 의 `width` 등)을 선언하고 컴포넌트가 `style` prop 을 받지 않기 | `style?: React.CSSProperties` 를 선언하고 시각적 루트에 `style={style}` 로 내려 준다(`LatestPosts.tsx`). 표본(`editor-spec.json` 의 `sampleData`)에는 그 컴포넌트가 그리는 **모든 모양의 값**을 넣는다 — 썸네일을 쓰는 컴포넌트면 비밀글 아닌 행에 이미지가 실제로 들어 있어야 한다(비밀글 행은 비워 둔다) | `styleProp` 으로 적용되는 컨트롤은 그 prop 으로만 내려온다. 받지 않으면 운영자가 「폭」을 50%·75% 로 바꿔도 아무 일이 일어나지 않고 이유도 화면에 나오지 않는다 — 선언은 있고 동작은 없는 죽은 컨트롤이다. 표본이 전 행 비어 있으면 「형태 = 썸네일·카드」를 골라도 캔버스에 이미지가 한 장도 뜨지 않아 저장 전에 그 모양을 확인할 수 없다. 가드: `resources/js/__tests__/spec/paletteDefaultDataSource.test.ts` |
 | 사이트맵 색인 경로를 새로 만들면서 비회원 읽기 판정을 빼기(게시판을 다시 켤 때 글을 통째로 다시 싣는 경로 포함) | `SupportBoardSitemapVisibility::readableByGuest()` 를 거친다 — 전수 재적재, 글 단위 색인, 게시판 단위 색인, 재활성 재색인이 모두 같은 판정을 쓴다 | 사이트맵은 비회원이 읽는다. 한 경로만 판정이 없어도 회원 전용 게시판의 글 주소(글 번호)가 사이트맵에 실린다 |
 | 최신글 블록에서 날짜를 원시 시각(`created_at`)으로 그리기 | `created_at_formatted` 를 먼저 그리고 `created_at` 은 풍선말로 둔다(값이 없을 때만 대신 쓴다) | 원시 시각은 초 단위 절대시각이라 게시판 날짜 표기 설정을 따르지 않는다 |
+| 폼·상세 화면의 「취소」「뒤로」에 인자 없는 `<navigate-back/>` 만 두기 | 돌아갈 목록을 `fallbackPath` 로 준다(`<navigate-back fallbackPath="/admin/users"/>`, 코어 7.2.3 엔진 engine-v1.102.0 — 낮은 코어는 인자를 무시하고 종전처럼 뒤로 간다) | 북마크·메일 링크·새 탭으로 바로 연 화면에는 앱 안 이전 화면이 없어 `history.back()` 이 사이트 밖(직전 사이트)이나 빈 탭으로 나간다(2026-12-18 실측 — 관리자 글 상세 403 → about:blank). 가드: 코어 `navigateBackFallback.layouts.test.ts`(번들 레이아웃의 모든 navigateBack) |
 <!-- @intent END -->
 
 ## 7. 테스트 실행
@@ -237,9 +238,9 @@ CRUD 흐름 자체를 **자기 도메인으로 대체**하는 가장 무거운 �
 | 종류 | 개수 | 위치 |
 |---|---|---|
 | PHPUnit | 372개 | `modules/_bundled/sirsoft-board/tests` |
-| Vitest | 135개 | `vitest.config.ts` |
+| Vitest | 141개 | `vitest.config.ts` |
 | Playwright | 55개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 282개 | `tests/scenarios` |
+| 시나리오 매니페스트 | 287개 | `tests/scenarios` |
 
 기저 TestCase: `tests/ModuleTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

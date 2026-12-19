@@ -18,12 +18,24 @@ class PluginManagerDriverWarningTest extends TestCase
 {
     private DriverRegistryService $driverRegistry;
 
+    /**
+     * 드라이버 레지스트리를 만들고 `.env` 우선 스위치를 끈다.
+     *
+     * @return void 반환값 없음
+     */
     protected function setUp(): void
     {
         parent::setUp();
+        // 시험 환경의 `.env` 우선 스위치·명시 드라이버가 저장값 판정 시험에 섞이지 않게 끈다 — 켠 경로는 시험이 직접 켠다.
+        config()->set('env-priority.enabled', false);
         $this->driverRegistry = new DriverRegistryService();
     }
 
+    /**
+     * 등록한 훅을 비운다.
+     *
+     * @return void 반환값 없음
+     */
     protected function tearDown(): void
     {
         HookManager::resetAll();
@@ -32,6 +44,12 @@ class PluginManagerDriverWarningTest extends TestCase
 
     /**
      * 플러그인이 제공하는 드라이버가 없으면 빈 배열을 반환하는지 검증합니다.
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario switch=off, key_state=unlocked, surface=get_effective_value
+     *
+     * @effects runtime_overlay_noop_when_switch_off
      */
     #[Test]
     public function it_returns_empty_when_plugin_provides_no_drivers(): void
@@ -44,6 +62,12 @@ class PluginManagerDriverWarningTest extends TestCase
 
     /**
      * 플러그인 드라이버가 등록되었지만 현재 선택되지 않은 경우 빈 배열을 반환하는지 검증합니다.
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario switch=off, key_state=unlocked, surface=get_effective_value
+     *
+     * @effects runtime_overlay_noop_when_switch_off
      */
     #[Test]
     public function it_returns_empty_when_plugin_driver_not_selected(): void
@@ -67,6 +91,12 @@ class PluginManagerDriverWarningTest extends TestCase
 
     /**
      * 플러그인 드라이버가 등록되고 현재 선택된 경우 사용 중으로 반환하는지 검증합니다.
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario switch=off, key_state=unlocked, surface=get_effective_value
+     *
+     * @effects runtime_overlay_noop_when_switch_off
      */
     #[Test]
     public function it_detects_plugin_driver_in_use(): void
@@ -104,6 +134,12 @@ class PluginManagerDriverWarningTest extends TestCase
 
     /**
      * 다른 플러그인의 드라이버는 감지하지 않는지 검증합니다.
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario switch=off, key_state=unlocked, surface=get_effective_value
+     *
+     * @effects runtime_overlay_noop_when_switch_off
      */
     #[Test]
     public function it_only_detects_drivers_from_specified_plugin(): void
@@ -143,5 +179,42 @@ class PluginManagerDriverWarningTest extends TestCase
 
         $resultB = $this->driverRegistry->getPluginProvidedDriversInUse('sirsoft-plugin_b');
         $this->assertEmpty($resultB);
+    }
+
+    /**
+     * `.env` 우선 모드에서 메일러가 `.env` 로 잠기면 저장값이 아니라 유효 메일러로 사용 여부를 판정하는지 검증합니다.
+     *
+     * 저장값에 플러그인 메일러가 남아 있어도 실제 메일러가 `.env` 의 `log` 면 그 플러그인 드라이버는 쓰이지 않는다 —
+     * 저장값으로 판정하면 비활성화 때 「사용 중인 드라이버가 기본값으로 전환됩니다」를 잘못 남긴다.
+     *
+     * @scenario switch=on, key_state=locked_plain, surface=get_effective_value
+     *
+     * @effects runtime_overlay_uses_effective_value_for_locked_keys
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function it_uses_env_effective_driver_when_locked(): void
+    {
+        HookManager::addFilter('core.settings.available_mail_drivers', function (array $drivers) {
+            $drivers[] = [
+                'id' => 'custom_api',
+                'label' => ['ko' => '커스텀 API', 'en' => 'Custom API'],
+                'provider' => 'sirsoft-custom_mail',
+            ];
+
+            return $drivers;
+        });
+
+        $mockConfigRepo = $this->createMock(JsonConfigRepository::class);
+        $mockConfigRepo->method('getCategory')
+            ->willReturnCallback(fn (string $category) => $category === 'mail' ? ['mailer' => 'custom_api'] : []);
+        $this->app->instance(JsonConfigRepository::class, $mockConfigRepo);
+
+        config()->set('env-priority.enabled', true);
+        config()->set('env-priority.explicit', ['MAIL_MAILER' => true]);
+        config()->set('mail.default', 'log');
+
+        $this->assertEmpty($this->driverRegistry->getPluginProvidedDriversInUse('sirsoft-custom_mail'));
     }
 }

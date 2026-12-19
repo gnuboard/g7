@@ -159,7 +159,8 @@
                 </on>
                 {{row.post_title}}
               </a>
-              <span data-if="{{row.is_deleted || !row.board}}" class="board:font-medium board:truncate board:line-through board-text-muted">{{row.post_title}}</span>
+              <!-- 원글이 지워져 제목이 null 로 오면 빈 칸이 gap 을 차지하므로 제목이 있을 때만 그린다(배지만 남는다) -->
+              <span data-if="{{(row.is_deleted || !row.board) &amp;&amp; !!row.post_title}}" class="board:font-medium board:truncate board:line-through board-text-muted">{{row.post_title}}</span>
               <badge data-type="composite" data-if="{{row.is_deleted}}" color="red" size="sm">$t:sirsoft-board.admin.scraps.badges.deleted_post</badge>
             </div>
           </cell>

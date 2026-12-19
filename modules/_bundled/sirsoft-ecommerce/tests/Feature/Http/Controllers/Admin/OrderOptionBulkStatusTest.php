@@ -542,6 +542,72 @@ class OrderOptionBulkStatusTest extends ModuleTestCase
     }
 
     /**
+     * 추가옵션이 붙은 줄을 나눠도 두 행의 소계가 (단가 + 추가옵션) × 수량이고, 쿠폰 몫 컬럼도 함께 나뉜다.
+     *
+     * 결함: 분할이 소계를 단가 × 수량으로만 다시 써서 추가옵션(1개당 1,500)이 빠졌다 — 13,500 × 2 = 27,000 줄을
+     * 1개 나누면 두 행이 12,000 씩(합 24,000)이 되고 다통화 소계(13,500)와 어긋났다. 상품·주문 쿠폰 몫 컬럼은
+     * 나누지 않아 분할 행이 원래 줄의 몫 전부를 그대로 들고 갔다.
+     *
+     * @scenario from_status=payment_complete,to_status=preparing,transition_path=option_bulk,classification=forward_adjacent,verify_stage=db_status
+     *
+     * @effects split_row_subtotal_includes_additional_options_and_coupon_shares_are_prorated
+     *
+     * @return void 반환값 없음
+     */
+    public function test_split_keeps_additional_options_in_subtotal_and_prorates_coupon_shares(): void
+    {
+        // Given: 단가 12,000 + 추가옵션 1,500(1개당), 수량 2 → 27,000. 상품쿠폰 2,000 · 주문쿠폰 몫 2,000
+        $order = OrderFactory::new()->create();
+        $option = OrderOptionFactory::new()->forOrder($order)->create([
+            'quantity' => 2,
+            'unit_price' => 12000,
+            'additional_options_total' => 1500,
+            'subtotal_price' => 27000,
+            'subtotal_discount_amount' => 4000,
+            'product_coupon_discount_amount' => 2000,
+            'order_coupon_discount_amount' => 2000,
+            'coupon_discount_amount' => 2000,
+            'code_discount_amount' => 0,
+            'subtotal_points_used_amount' => 0,
+            'subtotal_deposit_used_amount' => 0,
+            'subtotal_paid_amount' => 23000,
+            'option_status' => OrderStatusEnum::PAYMENT_COMPLETE,
+        ]);
+
+        // When: 1개만 상품준비중으로
+        $this->actingAs($this->adminUser)
+            ->patchJson($this->bulkStatusUrl($order->order_number), [
+                'items' => [['option_id' => $option->id, 'quantity' => 1]],
+                'status' => 'preparing',
+            ])->assertOk();
+
+        $split = OrderOption::where('parent_option_id', $option->id)->first();
+        $option->refresh();
+
+        // Then: 두 행 모두 13,500, 합 27,000 · 쿠폰 몫도 반씩 · 결제 11,500 씩
+        $this->assertEquals(13500, (float) $split->subtotal_price);
+        $this->assertEquals(13500, (float) $option->subtotal_price);
+        $this->assertEquals(1000, (float) $split->product_coupon_discount_amount);
+        $this->assertEquals(1000, (float) $split->order_coupon_discount_amount);
+        $this->assertEquals(1000, (float) $option->product_coupon_discount_amount);
+        $this->assertEquals(1000, (float) $option->order_coupon_discount_amount);
+        $this->assertEquals(11500, (float) $split->subtotal_paid_amount);
+        $this->assertEquals(11500, (float) $option->subtotal_paid_amount);
+
+        // 남은 1개도 같은 상태로 → 병합: 소계·쿠폰 몫이 원래대로 합쳐진다
+        $this->actingAs($this->adminUser)
+            ->patchJson($this->bulkStatusUrl($order->order_number), [
+                'items' => [['option_id' => $option->id, 'quantity' => 1]],
+                'status' => 'preparing',
+            ])->assertOk();
+        $survivor = OrderOption::where('order_id', $order->id)->sole();
+        $this->assertEquals(27000, (float) $survivor->subtotal_price);
+        $this->assertEquals(2000, (float) $survivor->product_coupon_discount_amount);
+        $this->assertEquals(2000, (float) $survivor->order_coupon_discount_amount);
+        $this->assertEquals(23000, (float) $survivor->subtotal_paid_amount);
+    }
+
+    /**
      * 분할 후에도 결제액이 소계 − 할인 − 마일리지 − 예치금 항등식을 지킨다
      *
      * @effects split_row_amounts_are_prorated_by_quantity

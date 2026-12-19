@@ -372,6 +372,23 @@
 }
 ```
 
+로그아웃 뒤에는 로그인 화면(지금 주소를 `redirect` 로)으로 전체 이동합니다. 서버 로그아웃 응답이 `data.redirect_url`(같은 출처 경로)을 주면 그 경로가 먼저입니다. 로그인 화면이 아닌 곳으로 보내려면 `redirectPath` 를 적습니다(engine-v1.102.0) — 같은 출처 경로만 받고, 외부 주소·상대 경로는 무시하고 로그인 화면으로 갑니다. 서버가 토큰을 이미 폐기해 로그아웃 요청이 401 이어도 토큰·상태를 지운 뒤 그 경로로 갑니다(회원 탈퇴).
+
+```html
+<!-- 회원 탈퇴 성공 — 홈으로 보내고 홈 init 이 query.withdrawn 을 보고 완료 안내를 띄운다 -->
+<logout redirectPath="/?withdrawn=1" :serverLoggedOut="true"/>
+
+<!-- 모든 기기 로그아웃 성공 — 로그인 화면(돌아갈 주소 유지)으로 보내고 로그인 init 이 reason 을 보고 안내한다 -->
+<logout redirectPath="/login?redirect=%2Fmypage%2Fprofile&amp;reason=logged_out_all" :serverLoggedOut="true"/>
+```
+
+| 인자 | 설명 |
+| --- | --- |
+| `redirectPath` | 로그아웃 뒤 갈 같은 출처 경로(앱 기준, 하위 폴더 접두사는 엔진이 붙임). 우선순위: 서버 `redirect_url` > `redirectPath` > 로그인 화면 |
+| `serverLoggedOut` | `true` 면 서버가 이미 세션을 끝낸 것으로 보고(회원 탈퇴·모든 기기 로그아웃 API 성공 뒤) 로그아웃 API 를 부르지 않는다 — 지워진 토큰으로 부르면 반드시 401 이다. 이때는 서버 `redirect_url` 도 없으므로 `redirectPath` > 로그인 화면 (engine-v1.102.0) |
+
+로그아웃은 전체 이동이라 그 앞의 `toast` 는 보이지 않습니다. 안내는 도착한 화면이 띄웁니다.
+
 ---
 
 ## openModal / closeModal

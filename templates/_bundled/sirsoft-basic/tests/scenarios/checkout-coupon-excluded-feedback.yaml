@@ -1,0 +1,18 @@
+feature: 주문서 주문 쿠폰·배송비 쿠폰 — 서버가 쿠폰을 빼고 계산하면 「적용되었습니다」 대신 제외 안내
+
+description: |
+  주문서에서 중복 사용 불가 쿠폰을 다른 쿠폰과 함께 고르면 서버(OrderCalculationService)가 그 쿠폰을 할인에서 빼고
+  validation_errors 로 돌려준다. 상품 쿠폰 칸은 그때 「일부 쿠폰을 적용할 수 없어 제외되었습니다」 를 띄우는데, 주문 쿠폰·배송비 쿠폰 칸은
+  응답과 상관없이 「쿠폰이 적용되었습니다」 를 띄워 회원이 할인되지 않은 쿠폰을 적용된 줄로 알았다(브라우저 실측 2차 캠페인 2026-12-19 D17).
+  두 칸의 성공 처리가 validation_errors 가 있으면 경고만, 없으면 적용·해제 안내를 띄워야 한다.
+
+axes:
+  check: [excluded, applied, cleared]
+
+effects:
+  - checkout_coupon_excluded_shows_warning_not_applied
+  - checkout_coupon_applied_shows_success
+  - checkout_coupon_cleared_shows_removed
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/checkout-coupon-excluded-feedback.test.ts

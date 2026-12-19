@@ -63,7 +63,7 @@
         </on>
       </select>
       <!-- 검색 영역 -->
-      <div class="flex-1 flex gap-2">
+      <div class="flex-1 min-w-0 flex gap-2">
         <!-- 검색 대상 — 형제 탭(내 글·내 댓글·내 반응)과 같은 자리·같은 모양. 'reason' 은 신고할 때 적은 사유 설명을 찾는다 -->
         <select data-testid="my-reports-search-field" data-ref="my_reports_search_field_select" aria-label="$t:common.search_field" value="{{_global.myReportsSearchField ?? 'title_content'}}" class="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
           <options>

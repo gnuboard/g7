@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\ActivityLog;
 use App\Support\LocalizedValue;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 
@@ -177,8 +178,34 @@ class ActivityLogResource extends BaseApiResource
                 $change['new'] = $this->extractLocaleValue($change['new']);
             }
 
+            // 저장값은 모델 직렬화(ISO 8601 UTC `Z`)나 DB 문자열(UTC)이라 그대로 그리면 날짜까지 다르게
+            // 보인다 — 다른 시각 필드(created_at)처럼 보는 사람 시간대로 바꾼 라벨을 싣고 원값은 둔다.
+            if ($storedType === 'datetime') {
+                $change['old_label'] = $this->formatChangeDateTime($change['old'] ?? null);
+                $change['new_label'] = $this->formatChangeDateTime($change['new'] ?? null);
+            }
+
             return $change;
         }, $changes);
+    }
+
+    /**
+     * 변경 항목의 시각 원값을 보는 사람 시간대의 Y-m-d H:i:s 라벨로 바꿉니다.
+     *
+     * @param  mixed  $value  저장된 원값 (ISO 8601 또는 앱 시간대(UTC) 기준 DB 문자열)
+     * @return string|null 표시 라벨 — 빈 값이거나 해석할 수 없으면 null(화면은 원값으로 떨어진다)
+     */
+    private function formatChangeDateTime(mixed $value): ?string
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        try {
+            return $this->formatDateTimeStringForUser(Carbon::parse($value, config('app.timezone')));
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**

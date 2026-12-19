@@ -13,6 +13,7 @@ use Modules\Sirsoft\Ecommerce\DTO\ManualPaidOptions;
 use Modules\Sirsoft\Ecommerce\DTO\ManualPaidTransition;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\Order;
+use Modules\Sirsoft\Ecommerce\Models\OrderAddress;
 use Modules\Sirsoft\Ecommerce\Models\OrderPayment;
 use Modules\Sirsoft\Ecommerce\Models\OrderShipping;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderOptionRepositoryInterface;
@@ -298,7 +299,8 @@ class OrderServiceTest extends ModuleTestCase
 
         // shippingAddress 모킹 — update($addressData) 호출 내용 캡처
         $captured = null;
-        $shippingAddress = Mockery::mock();
+        // 배송지 수정 활동 기록 리스너가 동기로 돌며 OrderAddress 타입을 받으므로 그 타입의 부분 모의로 만든다
+        $shippingAddress = Mockery::mock(OrderAddress::class)->makePartial();
         $shippingAddress->recipient_country_code = 'KR';
         $shippingAddress->shouldReceive('update')->once()->andReturnUsing(function ($d) use (&$captured) {
             $captured = $d;
@@ -346,7 +348,8 @@ class OrderServiceTest extends ModuleTestCase
         $order = new Order(['id' => 12, 'order_status' => OrderStatusEnum::PAYMENT_COMPLETE->value]);
 
         $captured = null;
-        $shippingAddress = Mockery::mock();
+        // 배송지 수정 활동 기록 리스너가 동기로 돌며 OrderAddress 타입을 받으므로 그 타입의 부분 모의로 만든다
+        $shippingAddress = Mockery::mock(OrderAddress::class)->makePartial();
         $shippingAddress->recipient_country_code = 'US';
         $shippingAddress->shouldReceive('update')->once()->andReturnUsing(function ($d) use (&$captured) {
             $captured = $d;

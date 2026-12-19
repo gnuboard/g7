@@ -1,4 +1,5 @@
 import { AuthManager } from '../auth/AuthManager';
+import { nextHistoryState } from './historyDepth';
 import { createLogger } from '../utils/Logger';
 import { basePrefix, stripBasePrefix, suffixed, withBasePrefix } from '../support/assetUrl';
 import { isCustomRoutePath } from './CustomRouteMatcher';
@@ -181,8 +182,9 @@ export class Router {
    * @param _targetIndex popstate 가 내려앉은 항목 위치 (진단용)
    */
   private restoreBlockedPopState(_targetIndex: number | null): void {
+    // 다시 쌓은 항목도 앱 안 깊이를 이어 적는다 — navigateBack fallbackPath 판정 (engine-v1.102.0)
     // base-path:allow 확정 주소는 브라우저에서 읽은 값이라 접두사를 이미 품고 있다(currentUrl·Navigation API).
-    window.history.pushState({}, '', this.getCommittedUrl());
+    window.history.pushState(nextHistoryState(), '', this.getCommittedUrl());
     this.committedHistoryIndex = currentHistoryEntryIndex();
     // 다시 쌓은 항목이 지금 화면이다 — 스크롤 기억도 그 항목에 이어 쓴다 (engine-v1.85.0)
     syncCommittedScrollEntry();
@@ -616,7 +618,8 @@ export class Router {
       // URL 변경 (브라우저 히스토리에 추가). 히스토리에 실리는 값은 **브라우저가
       // 보는 주소**이므로 접두사를 붙인다 — 붙이지 않으면 하위 폴더 배치에서 주소창이
       // 사이트 밖을 가리키게 되고, 그 상태로 새로고침하면 설치 밖으로 나간다.
-      window.history.pushState({}, '', withBasePrefix(path));
+      // state 에 앱 안 깊이를 적는다 — 바로 연 화면의 「뒤로」가 사이트 밖으로 나가지 않게 navigateBack fallbackPath 이 읽는다 (engine-v1.102.0)
+      window.history.pushState(nextHistoryState(), '', withBasePrefix(path));
       // 새 항목 — 복원하지 않는다(도착 위치는 navigate 액션의 `scroll` 이 정한다) (engine-v1.85.0)
       markScrollNavigation('push');
       // 같은 레이아웃으로 쿼리만 바뀌는 이동에서도 `:mergeQuery` 링크가 새 주소로 다시 그려지게 알린다 (engine-v1.82.1)

@@ -126,11 +126,18 @@ test.describe('@layout-editor 미리보기 렌더 환경 격리 (공개 #141)', 
    */
   test('E3 창 700 · 데스크톱 미리보기에서 손으로 쓴 max-width 규칙이 표를 숨기지 않는다', async ({ page }) => {
     await page.setViewportSize({ width: 700, height: 900 });
-    await openEditor(page, '*/admin/ecommerce/personal-payment/:id');
+    // 종전 대상(개인결제 상세)은 라우트를 숨겼고(Q12) 지금은 `.table-desktop` 을 쓰는 레이아웃이 없다 —
+    // 규칙을 재는 데 필요한 것은 프레임 안의 그 클래스 요소 하나이므로 프레임 안에 탐침을 넣어 잰다.
+    await openEditor(page, '*/admin/dashboard');
     await clickDevice(page, 'desktop');
 
     const result = await page.evaluate(() => {
+      const frame = document.querySelector('.g7le-preview-frame [data-editor-path]')!;
+      const insideProbe = document.createElement('div');
+      insideProbe.className = 'table-desktop';
+      frame.appendChild(insideProbe);
       const inside = [...document.querySelectorAll('.g7le-preview-frame .table-desktop')].map((e) => getComputedStyle(e).display);
+      insideProbe.remove();
       const probe = document.createElement('div');
       probe.className = 'table-desktop';
       document.body.appendChild(probe);

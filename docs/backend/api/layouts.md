@@ -18,6 +18,9 @@
 
 
 ### GET /api/layouts/preview/{token}
+
+> **비활성 템플릿 미리보기 (7.2.3)** — 편집기 「미리보기」 창(`/preview/{token}`·관리자 템플릿은 `/admin/preview/{token}`)은 토큰이 가리키는 템플릿으로 셸을 짠다. 그 템플릿이 비활성이면 셸 응답이 미리보기 허가 쿠키 `g7_template_preview`(값 = 토큰, 경로 `/api/templates`, HttpOnly, 토큰 만료와 같은 수명)를 붙이고, 공개 템플릿 자원 API(라우트·설정·부품 정의·언어·번들 자산)는 그 쿠키 토큰이 **그 템플릿**을 가리킬 때만 비활성 템플릿을 내준다. 그 응답은 `Cache-Control: private, no-store` 이고 공개 캐시에 남지 않는다. 쿠키가 없거나 다른 템플릿·만료 토큰이면 종전처럼 404 다. 쿠키는 코어 필수 저장 키(`App\Support\CoreNecessaryStorage`)로 선언돼 쿠키 동의 확장이 지우지 않는다.
+
 <!-- @generated:start:api.public.layouts.preview.serve.extensionless -->
 - **라우트명**: `api.public.layouts.preview.serve.extensionless`
 - **컨트롤러**: `App\Http\Controllers\Api\Public\LayoutPreviewController@serve`

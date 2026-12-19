@@ -1057,9 +1057,11 @@
                                 <set-state target="local" :isSubmitting="false"/>
                                 <set-state target="local" :editingReviewId="null"/>
                                 <refetch-data-source dataSourceId="reviews"/>
+                                <toast type="success" message="{{result.message}}"/>
                               </success>
                               <fail>
                                 <set-state target="local" :isSubmitting="false"/>
+                                <toast type="error" message="{{error.message}}"/>
                               </fail>
                               <body reply_content="{{_local.editReplyContent ?? ''}}"/>
                             </api-call>
@@ -1095,9 +1097,12 @@
                               <success>
                                 <set-state target="local" :isSubmittingReply="false" replyText=""/>
                                 <refetch-data-source dataSourceId="reviews"/>
+                                <toast type="success" message="{{result.message}}"/>
                               </success>
                               <fail>
+                                <!-- 빈 본문(422)·권한 등 거절 사유를 서버 메시지 그대로 알린다 — 안내가 없으면 눌러도 아무 일 없는 것처럼 보인다 -->
                                 <set-state target="local" :isSubmittingReply="false"/>
+                                <toast type="error" message="{{error.message}}"/>
                               </fail>
                               <body reply_content="{{_local.replyText ?? ''}}"/>
                             </api-call>

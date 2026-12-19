@@ -7,6 +7,7 @@ use App\Support\LocalizedValue;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\MissingValue;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Concerns\LocalizesCountryName;
+use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\ExposesOrderEarnSummary;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasMultiCurrencyPrices;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\SummarizesAdditionalOptions;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\SummarizesClaims;
@@ -20,6 +21,7 @@ use Modules\Sirsoft\Ecommerce\Support\MemberDisplayName;
  */
 class OrderListResource extends BaseApiResource
 {
+    use ExposesOrderEarnSummary;
     use HasMultiCurrencyPrices;
     use LocalizesCountryName;
     use SummarizesAdditionalOptions;
@@ -77,6 +79,8 @@ class OrderListResource extends BaseApiResource
             'total_points_used_amount_formatted' => $this->formatOrderCurrency($this->total_points_used_amount, $orderCurrency),
             'total_earned_points_amount' => $this->roundToOrderCurrency($this->total_earned_points_amount, $orderCurrency),
             'total_earned_points_amount_formatted' => $this->formatEarnedPoints($this->total_earned_points_amount),
+            // 클레임 뒤 실제 기준의 적립 완료·남은 예정(Q13) — 화면은 이 두 값을 그린다. 위 목표액은 호환을 위해 그대로 둔다.
+            ...$this->orderEarnSummaryFields($this->resource),
 
             // 일시 — raw ISO 와 사용자 타임존 변환된 *_formatted 를 함께 제공 (OrderResource 와 동일 패턴)
             'ordered_at' => $this->ordered_at?->toIso8601String(), // audit:allow datetime-display-user-timezone reason: paired with *_formatted user-tz field

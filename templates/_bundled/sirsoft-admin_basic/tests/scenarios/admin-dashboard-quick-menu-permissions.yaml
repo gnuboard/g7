@@ -1,0 +1,19 @@
+feature: 관리자 대시보드 바로가기 읽기 권한 거름
+
+description: |
+  제한 역할 관리자에게 왼쪽 메뉴는 「접근 가능한 메뉴가 없습니다」 인데 대시보드 바로가기(회원·설정·모듈 + 이커머스 상품·주문·
+  리뷰·쿠폰·배송)는 권한과 상관없이 보이고 누르면 403 이었다. 바로가기마다 도착 화면이 요구하는 읽기 권한을 같은 값으로 단다
+  (게시판 확장 바로가기는 이미 같은 방식). 엔진은 권한이 없는 노드를 그리지 않는다.
+
+  조용히 깨지는 지점:
+    - 권한 값을 도착 화면과 다르게 적으면 보이는데 403 이거나, 갈 수 있는데 안 보인다 — 기대값을 도착 레이아웃·라우트에서 읽는다.
+
+axes:
+  shortcut_owner: [core, ecommerce]
+
+effects:
+  - dashboard_quick_menu_gated_by_read_permission
+
+test_files:
+  - templates/_bundled/sirsoft-admin_basic/__tests__/layouts/admin-dashboard-quick-menu-permissions.test.ts
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminDashboardQuickMenuPermissions.test.ts

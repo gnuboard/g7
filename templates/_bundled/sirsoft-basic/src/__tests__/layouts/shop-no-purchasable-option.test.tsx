@@ -41,6 +41,9 @@ function collectNodes(obj: any, predicate: (node: any) => boolean, acc: any[] = 
     return acc;
 }
 
+/** 상세 레이아웃 계산 purchaseSoldOut 과 같은 판정(재고로 품절) — 계산식에 $computed 가 들어가 평가 범위에 넣는다 */
+const soldOutOf = (product: any): boolean => (product?.options ?? []).length > 0 && (product?.options ?? []).every((o: any) => o.is_sold_out === true || (o.stock_quantity != null && o.stock_quantity <= 0) || o.is_active === false);
+
 /**
  * 버튼 disabled 표현식을 주어진 문맥으로 평가한다 (엔진과 같은 `{{ }}` 한 덩어리 표현식).
  *
@@ -52,8 +55,8 @@ function collectNodes(obj: any, predicate: (node: any) => boolean, acc: any[] = 
 function evaluateDisabled(expression: string, product: any, local: any = {}): boolean {
     const body = expression.replace(/^\{\{/, '').replace(/\}\}$/, '');
     // eslint-disable-next-line no-new-func
-    const fn = new Function('product', '_local', `return (${body});`);
-    return Boolean(fn({ data: product }, local));
+    const fn = new Function('product', '_local', '$computed', `return (${body});`);
+    return Boolean(fn({ data: product }, local, { purchaseSoldOut: soldOutOf(product) }));
 }
 
 const NO_OPTION_GUARD = '(Array.isArray(product.data?.options) && product.data.options.length === 0)';

@@ -685,11 +685,20 @@
                                             {
                                                 "type": "basic",
                                                 "name": "Span",
-                                                "if": "{{row.total_earned_points_amount > 0 && row.order_status !== 'cancelled' && !row.is_partially_cancelled}}",
+                                                "if": "{{(row.earned_points_done_amount ?? 0) > 0}}",
                                                 "props": {
                                                     "className": "ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400"
                                                 },
-                                                "text": "$t:defer:sirsoft-ecommerce.admin.order.column.points_earned_short|amount={{row.total_earned_points_amount_formatted}}"
+                                                "text": "$t:defer:sirsoft-ecommerce.admin.order.column.points_done_short|amount={{row.earned_points_done_amount_formatted}}"
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "if": "{{row.earned_points_remaining_amount !== undefined ? (row.earned_points_remaining_amount ?? 0) > 0 : (row.total_earned_points_amount > 0 && row.order_status !== 'cancelled' && !row.is_partially_cancelled)}}",
+                                                "props": {
+                                                    "className": "ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400"
+                                                },
+                                                "text": "$t:defer:sirsoft-ecommerce.admin.order.column.points_earned_short|amount={{row.earned_points_remaining_amount_formatted ?? row.total_earned_points_amount_formatted}}"
                                             }
                                         ]
                                     }

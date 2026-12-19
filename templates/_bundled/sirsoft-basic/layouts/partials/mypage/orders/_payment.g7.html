@@ -197,10 +197,15 @@
           <span data-if="{{order.data.payment?.is_cross_currency}}" class="block text-xs text-muted mt-0.5">$t:mypage.order_detail.charged_in_payment_currency|currency={{order.data.payment?.payment_currency}}|amount={{order.data.payment?.paid_amount_formatted}}</span>
         </div>
       </div>
-      <!-- 적립 예정 마일리지 (있을 때만) -->
-      <div data-if="{{(order.data.total_earned_points_amount ?? 0) > 0 &amp;&amp; order.data.order_status !== 'cancelled' &amp;&amp; !order.data.is_partially_cancelled}}" class="flex items-center justify-between mt-1">
+      <!-- 적립 마일리지 — 클레임 뒤 실제 기준(Q13). 적립된 몫(구매확정 등으로 실제 적립)과 남은 적립 예정을 따로 보인다(있을 때만).
+           확정이 끝난 주문은 「적립 예정」 이 사라진다. 필드가 없는 옛 응답은 종전 목표액을 「적립 예정」 으로 -->
+      <div data-ref="order_payment_points_earned_row" data-if="{{(order.data.earned_points_done_amount ?? 0) > 0}}" class="flex items-center justify-between mt-1">
+        <span class="text-sm text-muted">$t:mypage.order_detail.points_earned</span>
+        <span class="text-sm font-medium text-blue-600 dark:text-blue-400">+{{order.data.earned_points_done_amount_formatted ?? ''}}</span>
+      </div>
+      <div data-ref="order_payment_points_earning_row" data-if="{{order.data.earned_points_remaining_amount !== undefined ? (order.data.earned_points_remaining_amount ?? 0) > 0 : ((order.data.total_earned_points_amount ?? 0) > 0 &amp;&amp; order.data.order_status !== 'cancelled' &amp;&amp; !order.data.is_partially_cancelled)}}" class="flex items-center justify-between mt-1">
         <span class="text-sm text-muted">$t:mypage.order_detail.points_earning</span>
-        <span class="text-sm font-medium text-blue-600 dark:text-blue-400">+{{order.data.total_earned_points_amount_formatted ?? ''}}</span>
+        <span class="text-sm font-medium text-blue-600 dark:text-blue-400">+{{order.data.earned_points_remaining_amount_formatted ?? order.data.total_earned_points_amount_formatted ?? ''}}</span>
       </div>
       <!-- 구분선 -->
       <div class="border-t border-gray-200 dark:border-gray-700 my-3"/>

@@ -26,10 +26,12 @@
               <success>
                 <set-state target="_local" :isDeleting="false"/>
                 <refetch-data-source dataSourceId="reviews"/>
+                <toast type="success" message="{{result.message}}"/>
                 <close-modal target="modal_reply_delete"/>
               </success>
               <fail>
                 <set-state target="_local" :isDeleting="false"/>
+                <toast type="error" message="{{error.message}}"/>
               </fail>
             </api-call>
           </sequence>

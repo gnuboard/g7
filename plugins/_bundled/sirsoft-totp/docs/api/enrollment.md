@@ -108,6 +108,7 @@ Authorization: Bearer {token}
 | `pending` | boolean | `false` | 발급만 하고 첫 코드 확인을 마치지 않은 상태. `enrolled` 와 동시에 참일 수 없다 |
 | `confirmed_at` | string\|null | `2026-09-17T14:05:31+09:00` | 등록 확정 시각 (ISO 8601). 미확정·미등록이면 `null` |
 | `backup_codes_remaining` | integer | `10` | 아직 쓰지 않은 백업 코드 개수. 확정 시 10개가 발급되고 사용할 때마다 줄어든다 |
+| `applies_at_login` | boolean\|null | `false` | 사이트 보안 설정 「2단계 인증」(켜짐·적용 범위)이 이 회원의 로그인에 2단계 인증을 거는지 (1.1.2) — 로그인 판정과 같은 코어 함수(`AuthService::twoFactorAppliesTo()`). `false` 면 등록 카드가 「사이트에서 2단계 인증을 켜야 적용됩니다」 를 보인다. 그 함수가 없는 코어에서는 `null` |
 
 시크릿·백업 코드의 평문은 **이 응답에 실리지 않습니다**. 조회로는 어떤 형태로도 다시
 내려가지 않으며, 저장된 값도 시크릿은 암호화, 백업 코드는 bcrypt 해시라 복원할 수
@@ -125,7 +126,8 @@ Authorization: Bearer {token}
     "enrolled": true,
     "pending": false,
     "confirmed_at": "2026-09-17T14:05:31+09:00",
-    "backup_codes_remaining": 8
+    "backup_codes_remaining": 8,
+    "applies_at_login": true
   }
 }
 ```
@@ -140,7 +142,8 @@ Authorization: Bearer {token}
     "enrolled": false,
     "pending": false,
     "confirmed_at": null,
-    "backup_codes_remaining": 0
+    "backup_codes_remaining": 0,
+    "applies_at_login": false
   }
 }
 ```

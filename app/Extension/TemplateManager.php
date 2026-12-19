@@ -2045,6 +2045,7 @@ class TemplateManager implements TemplateManagerInterface
      * @return void 반환값 없음
      *
      * @throws \Exception 코어 버전이 선언 범위를 벗어날 때
+     * @throws \RuntimeException 의존 모듈·플러그인이 없거나 꺼져 있거나 버전이 맞지 않을 때
      */
     protected function checkDependencies(array $template): void
     {
@@ -2074,7 +2075,9 @@ class TemplateManager implements TemplateManagerInterface
         }
 
         if (! empty($unmetDependencies)) {
-            throw new \Exception(implode("\n", $unmetDependencies));
+            // 사용자가 고칠 수 있는 설치 거절이다 — \RuntimeException 이라야 서비스가 도메인 실패(422)로 승격한다
+            // (2차 브라우저 실측 D28 — 맨 \Exception 은 「수동 설치」 응답을 서버 오류(500)로 만들었다).
+            throw new \RuntimeException(implode("\n", $unmetDependencies));
         }
     }
 

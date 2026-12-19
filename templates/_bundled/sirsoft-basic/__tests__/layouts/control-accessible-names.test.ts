@@ -194,7 +194,7 @@ describe('사용자 템플릿 — 입력칸 접근 가능한 이름', () => {
    * @effects controls_have_accessible_name
    */
   it.each([
-    ['layouts/partials/shop/_checkout_discount.json', { discount_code: 'shop.checkout.discount_code' }],
+    // 주문서 할인코드 칸은 기능 구현 전까지 숨긴다(Q7) — 숨김 잠금은 checkout-discount-code-hidden.test.ts. 키는 구현 때 다시 쓰므로 아래 세 언어 검사에 남긴다.
     ['layouts/partials/shop/_checkout_shipping.json', {
       zipcode: 'shop.checkout.zipcode', address: 'shop.checkout.address', address_line_1: 'shop.checkout.intl_address',
       address_line_2: 'shop.checkout.detail_address', shipping_memo_custom: 'shop.checkout.shipping_memo',

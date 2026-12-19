@@ -478,7 +478,7 @@
                     "text": "{{$computed.memberFieldCtx?.availability?.[field.key]?.message ?? ''}}"
                 },
                 {
-                    "comment": "동의 항목(약관 묶음)의 필수 여부와 약관 보기 링크 — 체크박스 옆 문구에는 별표가 없으므로 「(필수)」「(선택)」을 글자로 알린다.\n           약관 문서 링크는 그 문서를 서빙하는 모듈이 켜져 있을 때만 그린다(새 창). 하위 동의(ui.parent)는 들여 쓴다.",
+                    "comment": "동의 항목(약관 묶음)의 필수 여부와 약관 보기 링크 — 체크박스 옆 문구에는 별표가 없으므로 「(필수)」「(선택)」을 글자로 알린다.\n           약관 문서 링크는 그 문서를 서빙하는 모듈이 켜져 있을 때만 그리고, 부르는 화면이 넘긴 가용 여부(memberFieldCtx.linkAvailability)가 false 인 주소(없는 페이지)는 그리지 않는다(새 창, 푸터 링크와 같은 규칙). 하위 동의(ui.parent)는 들여 쓴다.",
                     "id": "mf_agreement_meta_{{field.key}}",
                     "type": "basic",
                     "name": "P",
@@ -496,7 +496,7 @@
                             "id": "mf_agreement_link_{{field.key}}",
                             "type": "basic",
                             "name": "A",
-                            "if": "{{!!field.ui?.link?.url && (!field.ui?.link?.requires_module || (_global.activeModules?.includes(field.ui?.link?.requires_module) ?? true))}}",
+                            "if": "{{!!field.ui?.link?.url && (!field.ui?.link?.requires_module || (_global.activeModules?.includes(field.ui?.link?.requires_module) ?? true)) && $computed.memberFieldCtx?.linkAvailability?.[field.ui?.link?.url] !== false}}",
                             "props": {
                                 "href": "{{field.ui?.link?.url}}",
                                 "target": "_blank",

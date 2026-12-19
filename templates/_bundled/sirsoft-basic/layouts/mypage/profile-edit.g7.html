@@ -25,6 +25,15 @@
        같은 응답의 display_name 묶음은 표시 이름 종류 선택 칸이 쓴다(고를 권한이 있고 고를 종류가 둘 이상일 때만 can_choose 가 true 다). displayNameSelected 는 지금 적용될 종류의 선택지다 —
        폼에 담긴 종류가 고를 수 있는 종류면 그것, 아니면(고르지 않았거나 전에 고른 종류가 허용에서 빠졌으면) 회원 기본 종류. 표시 이름 종류 칸과 프로필 공개 토글의 오류는 그 칸 아래에 뜨므로 위쪽 상자에서 뺀다. -->
   <data-source id="profileFields" label_key="$t:editor.data_source.profileFields" type="api" endpoint="/api/me/fields" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive" :refetchOnMount="true">
+    <success>
+      <!-- 약관 「보기」 링크의 페이지 가용 여부 — 사이트 안 페이지(/page/…) 주소만, 페이지 모듈이 켜져 있을 때 한 번 묻는다.
+           false 인 주소의 링크는 조각이 그리지 않는다(푸터 링크와 같은 규칙 — 응답 전·실패면 그대로 둔다). -->
+      <api-call if="{{(_global.activeModules?.includes('sirsoft-page') ?? true) &amp;&amp; (response.data?.data?.fields ?? response.data?.fields ?? []).map(function(f) { return f.ui?.link?.url; }).filter(function(u, i, all) { return typeof u === 'string' &amp;&amp; u.indexOf('/page/') === 0 &amp;&amp; all.indexOf(u) === i; }).length &gt; 0}}" target="/api/modules/sirsoft-page/placements/availability?paths={{encodeURIComponent((response.data?.data?.fields ?? response.data?.fields ?? []).map(function(f) { return f.ui?.link?.url; }).filter(function(u, i, all) { return typeof u === 'string' &amp;&amp; u.indexOf('/page/') === 0 &amp;&amp; all.indexOf(u) === i; }).join(','))}}" method="GET" auth_mode="optional">
+        <success>
+          <set-state target="local" memberFieldLinkAvailability="{{Object.assign({}, response.data?.data?.items ?? response.data?.items)}}"/>
+        </success>
+      </api-call>
+    </success>
     <error-handling>
       <default>
         <!-- 처음 받기 실패는 본문 오류 화면, 다시 받기 실패는 받아 둔 항목을 그대로 두고 알린다. -->
@@ -42,7 +51,7 @@
   <computed name="profileFieldGroups">{{['basic', 'contact', 'location', 'profile', 'extra'].map(function(g) { return { key: g, fields: (profileFields?.data?.fields ?? []).filter(function(f) { return g === 'extra' ? (!f.ui?.group &amp;&amp; f.owner === 'custom') : f.ui?.group === g; }) }; }).filter(function(g) { return g.fields.length > 0; })}}</computed>
   <computed name="profileExtensionGroups">{{(profileFields?.data?.fields ?? []).filter(function(f) { return f.owner_type === 'module' || f.owner_type === 'plugin'; }).map(function(f) { return f.owner; }).filter(function(owner, index, owners) { return owners.indexOf(owner) === index; }).map(function(owner) { return { key: 'ext_' + owner, title: ((profileFields?.data?.fields ?? []).filter(function(f) { return f.owner === owner; })[0]?.source_label ?? owner), fields: (profileFields?.data?.fields ?? []).filter(function(f) { return f.owner === owner; }), includeAgreements: true }; })}}</computed>
   <computed name="displayNameSelected">{{(function(dn, chosen) { return (dn?.options ?? []).find(function(o) { return o.value === chosen; }) ?? (dn?.options ?? []).find(function(o) { return o.value === dn?.default_kind; }) ?? null; })(profileFields?.data?.display_name, _local.profileEditForm?.display_name_kind)}}</computed>
-  <computed name="memberFieldCtx">{{({ formKey: 'profileEditForm', errors: _local.profileErrors ?? {}, disabled: !!_local.isSavingProfile, values: _local.profileEditForm ?? {}, availability: _local.memberFieldAvailability ?? {} })}}</computed>
+  <computed name="memberFieldCtx">{{({ formKey: 'profileEditForm', errors: _local.profileErrors ?? {}, disabled: !!_local.isSavingProfile, values: _local.profileEditForm ?? {}, availability: _local.memberFieldAvailability ?? {}, linkAvailability: _local.memberFieldLinkAvailability ?? {} })}}</computed>
   <computed name="profileOrphanErrors">{{Object.entries(_local.profileErrors ?? {}).filter(function(entry) { return entry[0] !== 'display_name_kind' &amp;&amp; entry[0] !== 'profile_public' &amp;&amp; !(profileFields?.data?.fields ?? []).some(function(f) { return (['basic', 'contact', 'location', 'profile'].indexOf(f.ui?.group) !== -1 || (!f.ui?.group &amp;&amp; f.owner === 'custom') || f.owner_type === 'module' || f.owner_type === 'plugin') &amp;&amp; (entry[0] === f.name || entry[0].indexOf(f.name + '.') === 0 || Object.values(f.parts ?? {}).indexOf(entry[0]) !== -1); }); }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })}}</computed>
   <permissions/>
   <defines>

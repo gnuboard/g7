@@ -489,9 +489,10 @@
                             ]
                         },
                         {
-                            "comment": "row_code_discount — total_code_discount_amount",
+                            "comment": "row_code_discount — total_code_discount_amount. 할인코드는 주문서에서 받지 않는다(Q7) — 비교 전·후가 모두 0 이면 「0 → 0」 줄을 그리지 않는다",
                             "type": "basic",
                             "name": "Div",
+                            "if": "{{(_local.claimEstimate?.adjustment?.original_snapshot?.total_code_discount_amount ?? 0) > 0 || (_local.claimEstimate?.adjustment?.recalculated_snapshot?.total_code_discount_amount ?? 0) > 0}}",
                             "props": {
                                 "className": "grid grid-cols-3 gap-x-3 gap-y-1 py-0.5",
                                 "data-row": "total_code_discount_amount"

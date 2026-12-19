@@ -23,7 +23,7 @@ axes:
 
 effects:
   # 저장 API (컨트롤러)
-  - guest_consent_records_granted_and_revoked_history      # 비회원 저장 → 이력에 granted/revoked
+  - guest_consent_records_granted_and_revoked_history      # 비회원 첫 저장 → 이력에 granted/rejected(고르지 않은 항목, Q15)
   - member_consent_creates_status_row                      # 회원 저장 → 상태 행 생성
   - required_category_revoke_rejected_422                  # 필수 항목 끄기 요청은 422
   - unknown_consent_key_rejected_422                       # 모르는 항목 키는 422

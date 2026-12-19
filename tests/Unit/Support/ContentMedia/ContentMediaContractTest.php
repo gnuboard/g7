@@ -199,6 +199,31 @@ class ContentMediaContractTest extends TestCase
     }
 
     /**
+     * 검증을 지난 값에도 「직접 정하기」 표지(use_custom)가 남는다 — 스위치만 켜고 저장해도 정책이 사라지지 않는다.
+     *
+     * 결함: 규칙에 use_custom 이 없어 `validated()` 가 그 키를 버렸다. 스위치만 켠 저장은 빈 정책(null)이 되었고, 값을 함께 보낸
+     * 저장도 표지가 빠져 설정 화면을 다시 열면 「첨부 정책을 따름」 으로 보였다(쇼핑몰 상품 표시·게시판 폼 공통).
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario case=settings_rules
+     *
+     * @effects use_custom_survives_validation
+     */
+    public function test_validated_keeps_use_custom_flag(): void
+    {
+        $rules = ContentMediaPolicyRules::settingsRules('p');
+
+        $onlySwitch = ['p' => ContentMediaPolicyRules::normalizeInput(['use_custom' => true])];
+        $this->assertSame(['use_custom' => true], Validator::make($onlySwitch, $rules)->validated()['p'] ?? null);
+
+        $withValues = ['p' => ContentMediaPolicyRules::normalizeInput(['use_custom' => 'on', 'image' => ['enabled' => true, 'max_size_mb' => 5, 'extensions' => ['png']]])];
+        $validated = Validator::make($withValues, $rules)->validated()['p'] ?? [];
+        $this->assertTrue($validated['use_custom'] ?? false);
+        $this->assertSame(5, $validated['image']['max_size_mb'] ?? null);
+    }
+
+    /**
      * 업로드 계약은 버전·응답 경로·허용 헤더만·JS 정규식(명명 그룹)으로 만든다.
      *
      * @return void 반환값 없음

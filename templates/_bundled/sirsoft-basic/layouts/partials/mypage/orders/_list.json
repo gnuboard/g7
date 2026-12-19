@@ -860,14 +860,23 @@
                                                     "text": "$t:mypage.orders.points_used -{{order.total_points_used_amount_formatted}}"
                                                 },
                                                 {
-                                                    "comment": "적립 예정 마일리지 (있을 때만)",
+                                                    "comment": "적립 마일리지 — 클레임 뒤 실제 기준(Q13): 적립된 몫과 남은 적립 예정을 따로 보인다(있을 때만). 필드가 없는 옛 응답은 종전 목표액",
                                                     "type": "basic",
                                                     "name": "P",
-                                                    "if": "{{(order.total_earned_points_amount ?? 0) > 0 && order.status !== 'cancelled' && !order.is_partially_cancelled}}",
+                                                    "if": "{{(order.earned_points_done_amount ?? 0) > 0}}",
                                                     "props": {
                                                         "className": "text-xs text-blue-600 dark:text-blue-400"
                                                     },
-                                                    "text": "$t:mypage.orders.points_earning +{{order.total_earned_points_amount_formatted}}"
+                                                    "text": "$t:mypage.orders.points_earned +{{order.earned_points_done_amount_formatted}}"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "P",
+                                                    "if": "{{order.earned_points_remaining_amount !== undefined ? (order.earned_points_remaining_amount ?? 0) > 0 : ((order.total_earned_points_amount ?? 0) > 0 && order.status !== 'cancelled' && !order.is_partially_cancelled)}}",
+                                                    "props": {
+                                                        "className": "text-xs text-blue-600 dark:text-blue-400"
+                                                    },
+                                                    "text": "$t:mypage.orders.points_earning +{{order.earned_points_remaining_amount_formatted ?? order.total_earned_points_amount_formatted}}"
                                                 }
                                             ]
                                         },
