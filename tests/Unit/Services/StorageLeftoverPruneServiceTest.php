@@ -13,6 +13,7 @@ use App\Extension\Helpers\RootWebConfigUpdater;
 use App\Extension\Helpers\StorageLinkHelper;
 use App\Services\CoreUpdateService;
 use App\Services\StorageLeftoverPruneService;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
@@ -395,6 +396,37 @@ class StorageLeftoverPruneServiceTest extends TestCase
         $this->assertSame([$agedStaging], $result['staging']);
         $this->assertSame([$agedTemp], $result['temp']);
         $this->assertSame([$legacyLog], $result['legacy_browser_log']);
+    }
+
+    /**
+     * 크기 포함 정리(`pruneWithSizes`) — 묶음별·합계 바이트를 싣고, dry-run 은 지우지 않으며 실제 실행은 같은 대상을 지운다 (7.2.3).
+     *
+     * @scenario leftover_target=update_staging, leftover_mode=dry_run, leftover_guard=aged_out
+     *
+     * @effects dry_run_deletes_nothing
+     *
+     * @return void 반환값 없음
+     */
+    public function test_prune_with_sizes_reports_bytes_per_group_and_total(): void
+    {
+        $agedStaging = $this->makeDir('base/modules/_pending/acme-shop_20260701_010101', 5);
+        $agedTemp = $this->makeDir('storage/app/temp/ext_zip_0123456789abc', 5);
+        file_put_contents($agedTemp.DIRECTORY_SEPARATOR.'big.bin', str_repeat('x', 4000));
+        touch($agedTemp.DIRECTORY_SEPARATOR.'big.bin', time() - 5 * 86400);
+        touch($agedTemp, time() - 5 * 86400); // 파일을 더하면 폴더 시각이 새로워진다
+
+        $dry = $this->service->pruneWithSizes(days: 3, backupDays: 30, dryRun: true);
+
+        $this->assertDirectoryExists($agedTemp);
+        $this->assertSame([$agedStaging], $dry['groups']['staging']);
+        $this->assertSame(strlen('leftover'), $dry['bytes']['staging']);
+        $this->assertSame(strlen('leftover') + 4000, $dry['bytes']['temp']);
+        $this->assertSame(array_sum($dry['bytes']), $dry['total_bytes']);
+
+        $real = $this->service->pruneWithSizes(days: 3, backupDays: 30, dryRun: false);
+        $this->assertSame($dry['total_bytes'], $real['total_bytes']);
+        $this->assertDirectoryDoesNotExist($agedTemp);
+        $this->assertDirectoryDoesNotExist($agedStaging);
     }
 
     /**
@@ -1491,7 +1523,7 @@ class StorageLeftoverPruneServiceTest extends TestCase
         foreach (['ko', 'en'] as $locale) {
             $message = (string) __(
                 'settings.core_update.storage_link_backup_accumulated',
-                ['count' => 3, 'path' => '/tmp'],
+                ['count' => 3, 'path' => '/tmp', 'command' => PhpBinaryResolver::artisanCommand('storage:prune-leftovers')],
                 $locale
             );
 

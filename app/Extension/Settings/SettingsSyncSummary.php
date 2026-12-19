@@ -2,6 +2,8 @@
 
 namespace App\Extension\Settings;
 
+use App\Support\PhpBinaryResolver;
+
 /**
  * 확장 업데이트의 설정 병합 요약 문구 — 업데이트 완료 알림(API 메시지)·CLI 가 같은 문장을 쓰게 한 곳에 둔다.
  *
@@ -22,7 +24,7 @@ final class SettingsSyncSummary
         }
 
         if (($settingsSync['deferred_to_live'] ?? false) === true) {
-            return __('extensions.settings_sync.deferred_to_live');
+            return __('extensions.settings_sync.deferred_to_live', ['command' => PhpBinaryResolver::artisanCommand('stage:apply-to-live')]);
         }
 
         $parts = [];

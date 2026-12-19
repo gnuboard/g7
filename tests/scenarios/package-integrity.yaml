@@ -25,9 +25,10 @@ description: |
   `extension-update-concurrency.yaml` 이 소유한다.
 
 axes:
-  case: [core_cli_signed_builtin, core_cli_unsigned, core_web_fetch_verified, core_web_start_unsigned, install_zip_signed_verified, install_zip_unsigned_confirm, install_zip_block_switch, install_zip_invalid_untrusted, install_github_signature, keygen_sign_roundtrip, trust_key_command_add_list_remove, trust_key_command_rejects, update_github_signed_asset, update_github_unsigned, update_github_missing_or_mismatch, update_zip_signature, update_command_unsigned_noninteractive, language_pack_upload_signature, language_pack_vendor_scope, language_pack_url_signature, language_pack_github_signature, verifier_vendor_key_verified, verifier_tamper_and_mismatch, verifier_trust_scope, verifier_builtin_key_status, verifier_sodium_missing, unsigned_policy, cross_language_vector, trust_key_api_crud, trust_key_api_validation, trust_key_api_passwordless_admin, trust_key_api_forbidden, block_unsigned_setting_saved, github_release_only, github_release_assets, github_private_asset_download, github_signed_asset_new_name, builtin_key_diagnostics, builtin_key_shape_guard, install_legacy_screen_compat, integrity_attribute_labels]
+  case: [core_cli_signed_builtin, core_cli_unsigned, core_web_fetch_verified, core_web_start_unsigned, install_zip_signed_verified, install_zip_unsigned_confirm, install_zip_block_switch, install_zip_invalid_untrusted, install_github_signature, keygen_sign_roundtrip, trust_key_command_add_list_remove, trust_key_command_rejects, update_github_signed_asset, update_github_unsigned, update_github_missing_or_mismatch, update_zip_signature, update_command_unsigned_noninteractive, language_pack_upload_signature, language_pack_vendor_scope, language_pack_url_signature, language_pack_github_signature, verifier_vendor_key_verified, verifier_tamper_and_mismatch, verifier_trust_scope, verifier_builtin_key_status, verifier_sodium_missing, unsigned_policy, cross_language_vector, trust_key_api_crud, trust_key_api_validation, trust_key_api_passwordless_admin, trust_key_api_forbidden, block_unsigned_setting_saved, github_release_only, github_release_assets, github_private_asset_download, github_signed_asset_new_name, builtin_key_diagnostics, builtin_key_shape_guard, install_legacy_screen_compat, integrity_attribute_labels, signature_backend_resolve, console_abort_before_change, language_pack_verify_before_backup, disk_space_guard, core_doctor, core_github_backend_none]
 
 effects:
+  - sign_upload_hint_does_not_advise_the_pair_that_breaks_720         # extension:sign 업로드 안내는 7.2.1+ 이름을 권하고 7.2.0 을 깨는 .zip.sig.json 짝을 올리지 말라고 한다(7.2.3, D30)
   # 코어 업데이트
   - core_update_requires_builtin_key_signature                         # CLI 코어 업데이트는 내장 키 서명만 신뢰한다
   - core_update_unsigned_needs_confirmation                            # CLI 코어 업데이트 미서명은 확인(--allow-unsigned) 없이 진행하지 않는다
@@ -58,6 +59,15 @@ effects:
   - untrusted_key_or_vendor_scope_or_core_rejected                     # 미등록 키·vendor 범위 밖·코어 패키지의 제작자 키는 거부
   - builtin_retired_passes_revoked_rejected                            # 내장 키 retired 는 통과, revoked 는 거부
   - sodium_missing_marks_unverifiable_and_follows_unsigned_policy      # sodium 이 없으면 unverifiable 이고 미서명 정책을 따른다
+  # 7.2.3 — 공유 호스팅 업데이트
+  - signature_backend_falls_back_to_pure_php_for_verification          # sodium 확장이 없으면 순수 PHP(sodium_compat)로 확인 — 두 방식의 판정이 같다
+  - console_failure_before_change_releases_maintenance_without_restore_guidance  # 파일을 바꾸기 전 실패는 받은 배포본·이번 백업을 지우고 점검을 풀며 복원 안내를 하지 않는다
+  - language_pack_update_rejects_before_backup_and_retry_succeeds      # 언어팩 업데이트 서명 거절은 백업·「업데이트 중」 기록 전 — 같은 모델로 재실행 성공
+  - disk_space_shortage_reported_as_space_not_extract_error            # 공간 부족은 예산/디스크로 판정하고 쓰기 실패를 공간 부족으로 알린다
+  - unverifiable_by_setting_points_to_setting_not_sodium               # 확인을 설정으로 끈 서버의 차단 안내는 sodium 이 아니라 G7_SIGNATURE_BACKEND 와 설정 캐시 명령을 가리킨다
+  - console_retry_command_names_the_command_once                       # 명령줄 「다시 실행할 명령」은 명령 이름을 한 번만, 받은 인자와 --allow-unsigned 를 그대로 싣는다
+  - core_doctor_reports_items_without_secrets                          # core:doctor 는 일곱 항목·막힘 시 exit 1, 비밀값을 싣지 않는다
+  - core_github_release_with_backend_none_is_409_before_maintenance   # 확인 방식 none(설정) × 코어 GitHub 서명 릴리스 — 확인 응답이 none 을 알리고 착수는 verification_disabled 409(계속 가능), 실행 상태·점검 모드 없음
   - unsigned_policy_confirm_block_switch_and_hard_reject               # 미서명 409·차단 스위치 409 고정·invalid/untrusted 422 판정
   - php_and_node_signatures_are_byte_identical                         # PHP 와 Node 서명 대상 바이트·서명이 교차 벡터로 같다
   # 신뢰 키·서명 도구
@@ -99,3 +109,16 @@ test_files:
   - tests/Unit/Extension/Integrity/BuiltinTrustKeysShapeTest.php
   - tests/Unit/Extension/Integrity/LegacyScreenIntegrityCompatTest.php
   - tests/Unit/Extension/Integrity/PackageIntegrityAttributeLabelsTest.php
+  - tests/Unit/Extension/Integrity/SignatureBackendTest.php
+  - tests/Unit/Support/DiskSpaceGuardTest.php
+  - tests/Unit/Support/DirectoryCreationSpaceErrorTest.php
+  - tests/Feature/Console/CoreDoctorCommandTest.php
+  - tests/Feature/Console/CoreUpdateBeforeChangeFailureTest.php
+  - tests/Feature/LanguagePack/LanguagePackUpdateIntegrityOrderTest.php
+  - tests/Feature/Extension/Integrity/CoreUpdatePreflightIntegrityTest.php
+  - tests/Unit/CoreUpdate/CoreUpdateIntegrityFailureMessageTest.php
+  - tests/Unit/Console/IntegrityRetryCommandTest.php
+  - tests/Feature/Support/DiskSpaceFailureTest.php
+  - tests/Feature/Support/BundledSourceDiskSpaceTest.php
+  - tests/Feature/Support/ExtensionUpdateDiskSpaceMessageTest.php
+  - tests/Feature/LanguagePack/LanguagePackDiskSpaceResponseTest.php

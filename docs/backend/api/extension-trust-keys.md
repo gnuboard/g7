@@ -8,7 +8,7 @@
 
 ```text
 1. 확장 신뢰 키(환경설정 > 보안 「확장 신뢰 키」, 7.2.0) — 패키지 서명을 확인할 때 믿는 공개키 목록
-2. GET 은 코어 내장 키(읽기 전용)·제작자 키·차단 스위치 상태·sodium 유무를 함께 돌려준다
+2. GET 은 코어 내장 키(읽기 전용)·제작자 키·차단 스위치 상태·sodium 유무·서명 확인 방식(7.2.3)을 함께 돌려준다
 3. POST(추가)·DELETE(삭제)는 탭 일괄 저장과 따로 즉시 반영되고, 같은 요청에 password(또는 verification_token)로 본인을 다시 확인한다
 4. 제작자 키는 vendor 범위 1개 이상 필수, sirsoft vendor·sirsoft 로 시작하는 서명자 이름은 불가
 5. 서명 형식·신뢰 모델: docs/extension/package-signing.md
@@ -45,7 +45,8 @@ _단건 응답: `data` 객체의 필드._
 | builtin | array | `[{"key_id":"sirsoft:…","label":"sirsoft","status":"active","public_key":"…"}]` | 코어 내장 키 목록 (읽기 전용 — 코어와 함께 배포되며 이 API 로 바꿀 수 없다). 각 원소 `key_id`·`label`·`status`(`active`\|`retired`\|`revoked`)·`public_key`(raw 32바이트 표준 base64) |
 | keys | array | `[]` | 운영자가 등록한 제작자 키 목록. 각 원소는 아래 `POST` 응답과 같은 필드(`id`·`key_id`·`label`·`public_key`·`vendor_scope`·`created_at`) |
 | block_unsigned | boolean | `false` | 환경설정 「미서명 패키지 차단」(`security.extension_block_unsigned`) 상태. 바꾸는 것은 `POST /api/admin/settings` 다 |
-| sodium_available | boolean | `true` | 이 서버에 PHP sodium 확장이 있어 Ed25519 서명을 확인할 수 있는지. `false` 면 서명된 패키지도 `unverifiable` 로 다뤄 미서명 정책을 따른다 |
+| sodium_available | boolean | `true` | 이 서버에 PHP sodium 확장이 있는지 — 서명을 **만들 수** 있는지(`extension:keygen`·`extension:sign`). 7.2.2 까지는 확인 가능 여부였으나 7.2.3 부터 확장이 없어도 순수 PHP 로 확인하므로 확인 가능 여부는 `signature_backend` 로 본다 |
+| signature_backend | string | `native` | 이 서버의 서명 확인 방식 (7.2.3) — `native`(sodium 확장)·`compat`(순수 PHP `sodium_compat`)·`none`(확인 불가 — `.env` `G7_SIGNATURE_BACKEND=none`, 또는 `native` 인데 확장 없음). `none` 이면 서명된 패키지도 `unverifiable` 로 다뤄 미서명 정책을 따른다 |
 
 **응답 예시**
 
@@ -73,7 +74,8 @@ _단건 응답: `data` 객체의 필드._
             }
         ],
         "block_unsigned": false,
-        "sodium_available": true
+        "sodium_available": true,
+        "signature_backend": "native"
     }
 }
 ```
@@ -89,7 +91,7 @@ _단건 응답: `data` 객체의 필드._
 <!-- @generated:end -->
 
 **설명** 환경설정 > 보안 「확장 신뢰 키」 화면이 읽는다. 내장 키와 제작자 키를 한 응답에 담아, 화면이 내장 키는 읽기 전용 줄로,
-제작자 키는 삭제 단추가 있는 줄로 그린다. `sodium_available` 이 `false` 면 화면이 「서명을 확인할 수 없음」 경고를 보인다.
+제작자 키는 삭제 단추가 있는 줄로 그린다. `signature_backend` 가 `none` 이면 화면이 「서명을 확인할 수 없음」 경고를 보인다(7.2.3 — 7.2.2 까지는 `sodium_available: false` 가 기준).
 
 
 ### POST /api/admin/extension-trust-keys

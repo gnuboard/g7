@@ -287,6 +287,53 @@
             },
             "children": [
                 {
+                    "comment": "받아 둔 GitHub 새 판의 서명 검증 결과(integrity — status·backend, 7.2.3). 표시만 한다 — 미서명 확인·차단은 실제 업데이트가 다시 판정한다.\n        번들·ZIP 소스는 미리 받지 않아 integrity 가 null 이고 이 줄도 없다.",
+                    "id": "layout_sync_preview_integrity",
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{!!_global.layoutUpdatePreview?.integrity}}",
+                    "props": {
+                        "className": "flex flex-wrap items-center gap-x-1.5 text-xs text-gray-600 dark:text-gray-400 mb-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "font-medium"
+                            },
+                            "text": "$t:admin.extension_update.integrity_label"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_global.layoutUpdatePreview?.integrity?.status === 'verified'}}",
+                            "props": {
+                                "className": "text-green-700 dark:text-green-400"
+                            },
+                            "text": "$t:admin.extension_update.integrity_verified"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_global.layoutUpdatePreview?.integrity?.status === 'unverifiable'}}",
+                            "props": {
+                                "className": "text-amber-700 dark:text-amber-400"
+                            },
+                            "text": "$t:admin.extension_update.integrity_unverifiable"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_global.layoutUpdatePreview?.integrity?.status === 'unsigned'}}",
+                            "props": {
+                                "className": "text-amber-700 dark:text-amber-400"
+                            },
+                            "text": "$t:admin.extension_update.integrity_unsigned"
+                        }
+                    ]
+                },
+                {
                     "comment": "업데이트 미리보기가 화면 판정을 건너뛴 까닭(layouts_skipped) — 꺼 둔 확장(inactive)·활성 디렉토리에 파일이 없는 설치본(files_missing).\n        이때 판정 목록이 비어 오므로 0개 요약·「바뀌는 화면이 없습니다」 대신 이 안내를 보인다. 지워질 선언 항목은 그대로 그린다.",
                     "id": "layout_sync_preview_skipped",
                     "type": "basic",

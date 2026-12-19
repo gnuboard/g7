@@ -2,7 +2,9 @@
 
 namespace App\Extension\Helpers;
 
+use App\Exceptions\InsufficientDiskSpaceException;
 use App\Extension\Exceptions\UnsafeArchiveException;
+use App\Support\DiskSpace\DiskSpaceGuard;
 use Illuminate\Support\Facades\File;
 
 /**
@@ -42,6 +44,7 @@ class ZipInstallHelper
      * @param  string|null  $displayName  경고에 보일 원래 파일 이름 (업로드 임시 파일일 때)
      * @return array{identifier: string, config: array, sourcePath: string}
      *
+     * @throws InsufficientDiskSpaceException 풀 공간이 모자랄 때
      * @throws \RuntimeException 추출 또는 검증 실패 시
      */
     public static function extractAndValidate(
@@ -51,6 +54,10 @@ class ZipInstallHelper
         string $extensionType,
         ?string $displayName = null
     ): array {
+        // 설치도 업데이트와 같은 공간 검사·같은 문구를 거친다(P6, 7.2.3) — 풀기 전에 「필요 약 …, 여유 …」로 멈춘다.
+        // 새로 설치하는 확장이라 덮어쓸 지금 폴더(백업 몫)는 없다.
+        app(DiskSpaceGuard::class)->assertForZip($zipPath, null, $extractPath);
+
         static::extractZip($zipPath, $extractPath, $displayName);
 
         return static::findAndValidateManifest($extractPath, $manifestName, $extensionType);
@@ -147,7 +154,7 @@ class ZipInstallHelper
             File::deleteDirectory($pendingTargetPath);
         }
 
-        File::ensureDirectoryExists($pendingBasePath);
+        DiskSpaceGuard::ensureDirectory($pendingBasePath);
         File::moveDirectory($sourcePath, $pendingTargetPath);
 
         return $pendingTargetPath;

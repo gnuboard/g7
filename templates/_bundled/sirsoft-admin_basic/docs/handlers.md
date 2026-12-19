@@ -290,6 +290,10 @@ ApiClient 경유로 토큰을 자동 첨부해야 다운로드 행위가 관리�
 | `refreshCoreUpdateStatus` | 없음 | 상태만 다시 읽음 |
 | `submitCoreUpdateSelection` | 없음 | 서버가 멈춰 물은 선택(`run.awaiting` — 새로 들어온 미배치 공식 번들 배치·번들 업데이트 항목과 확장별 레이아웃 전략)을 `_global.coreUpdateChoices` 와 기본값으로 채워 보내고 이어서 진행 (7.2.1). 착수 요청은 늘 `ask_bundled_selection: true` 를 싣고, `run.awaiting` 이 있으면 반복 호출을 멈춘다 |
 
+서명 확인으로 멈춘 실패(`run.error.integrity.can_continue === true`)의 「미서명으로 계속해 다시 시작」(`core_update_restart_unsigned`, 7.2.3)은
+새 핸들러가 아니라 액션 체인이다 — `dismissCoreUpdate` 로 실패 기록을 정리한 뒤 `startCoreUpdate` 를 같은 선택 + `allow_unsigned: true` 로 부른다.
+순서가 거꾸로면 남은 실패 기록 때문에 착수가 거절된다.
+
 **여기 없는 것이 규정이다** — `force`·`prune`·`no_backup`·`no_maintenance` 는 웹 동선에
 입력 표면 자체가 없다. 화면이 그 키를 실어도 서버가 받지 않지만, 그 전에 **화면이 만들지
 않는 것**이 계약이다.

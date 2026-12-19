@@ -191,7 +191,7 @@ php artisan template:update [identifier] [--layout-strategy=overwrite|keep] [--f
 - `--yes`(`-y`): 확인 질문만 생략 (`--force` 의 다른 효과 없음, 자동화용)
 - `--source`: 업데이트 소스 강제 (`auto` 기본 = GitHub·`_bundled` 중 높은 버전(같으면 GitHub, URL 없음이면 `_bundled`, GitHub 조회에 실패하면 `_bundled` 기준으로 판정하고 경고 한 줄), `bundled` = `_bundled` 단독(GitHub 안 봄), `github` = GitHub 단독(`_bundled` 폴백 없음 — 조회에 실패하면 「업데이트 없음」 대신 사유를 출력하고 **종료 코드 1**, 7.2.0~))
 - `--zip`: 외부 ZIP 파일을 소스로 사용 (GitHub·번들 우회, `--source` 와 함께 쓸 수 없음)
-- `--signature` (7.2.0): `--zip` 의 서명 파일(`.sig.json`) 경로. 생략하면 ZIP 옆 `<zip>.sig.json` 을 자동으로 쓴다
+- `--signature` (7.2.0): `--zip` 의 서명 파일(`.sig.json`) 경로. 생략하면 ZIP 옆에서 `<ZIP 이름>.sig.json`, 없으면 `<.zip 을 뺀 이름>.sig.json`(릴리스 자산 이름, 7.2.1+) 순으로 찾아 쓰고, 둘 다 없으면 미서명이다. 지정한 파일이 없으면 시작 전에 실패한다
 - `--allow-unsigned` (7.2.0): 미서명(또는 이 서버에서 검증할 수 없는) 패키지를 확인 없이 계속. 답할 수 없는 실행은 이 옵션 없이 미서명이면 종료 코드 1, `--force` 는 대신하지 않음. 상세: [패키지 서명](package-signing.md#artisan-명령)
 - `--layout-source`: 레이아웃 설치 소스 (`auto`·`json`, 생략하면 설정 `LAYOUT_INSTALL_SOURCE` 를 따름 — 문제 해결용) — 이 옵션을 주면(값이 auto 여도) 번들 자동 전환(7.2.3, 여유가 모자랄 때 짝 .json 으로 등록)을 하지 않는다
 - `--dry-run` (7.2.0): 업데이트하지 않고 관리자 [업데이트] 창과 같은 판정만 출력 — 화면별 레이아웃 판정(유지·새 판 반영·충돌 등)과 새 판에서 빠져 지워질 선언 항목(운영자 수정 여부 표시). DB·파일은 바꾸지 않는다. `--json` 을 함께 주면 JSON 한 줄(`dry_run: true`)로 출력

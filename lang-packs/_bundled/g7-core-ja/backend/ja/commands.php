@@ -20,6 +20,7 @@ return [
         'auth:process-password-expiry' => 'パスワードの有効期限が近い会員に事前案内を送り、期限切れの会員に期限切れ通知を送り、設定に応じてログインを解除します。',
         'core:build' => 'Gnuboard7 コアのフロントエンドアセットをビルドします',
         'core:bundled-sources' => 'インストールしていない公式バンドルソースを報告・配置・整理します',
+        'core:doctor' => 'コア更新前にサーバーの状態(PHP・署名確認・容量・書き込み権限)を診断します',
         'core:check-updates' => 'Gnuboard7 コアの最新アップデートを確認します',
         'core:deploy-ledger-seed' => 'deploy/** サーバー設定断片のハッシュ台帳を現在のディスク内容でシードします（既にあれば維持）',
         'core:execute-bundled-updates' => 'バンドル拡張の一括アップデートを実行します（CoreUpdateCommand 内部用 — 新しい PHP プロセスから呼び出し）',

@@ -421,8 +421,8 @@ return [
         ],
         'docs_hint' => '詳しい文書: :doc',
         'none_active' => '有効なテンプレートがありません。',
-        'list_hint' => 'インストール済みテンプレートの一覧: php artisan template:list',
+        'list_hint' => 'インストール済みテンプレートの一覧: :command',
         'failed' => ':identifier テンプレートを点検できませんでした: :error',
-        'update_hint' => '標準テンプレートをコピーして作ったテンプレートを使っている場合は、php artisan template:check-compat で抜けている場所がないか確認してください。',
+        'update_hint' => '標準テンプレートをコピーして作ったテンプレートを使っている場合は、:command で抜けている場所がないか確認してください。',
     ],
 ];

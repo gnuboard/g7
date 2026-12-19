@@ -66,6 +66,6 @@ return [
         'logout_sent' => ':key 의 SLS 로 로그아웃 요청을 보냈습니다 (HTTP :status).',
         'notice' => '개발·검수용 모의 SAML IdP 입니다. 응답 변종을 고르고 승인하세요.',
         'idp_seeded' => '모의 SAML IdP 행(:key)을 맞췄습니다.',
-        'gate_off' => '모의 IdP 가 꺼져 있습니다. 먼저 php artisan sirsoft-sso:mock --enable 을 실행하세요.',
+        'gate_off' => '모의 IdP 가 꺼져 있습니다. 먼저 :command 을 실행하세요.',
     ],
 ];

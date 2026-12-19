@@ -4,6 +4,9 @@
   진행 상태는 서버 기록(`core_update_status`, 진행 중이면 `_global.coreUpdateStatus`)이 소유하고, 화면을 새로 열어도
   진행 중이면 자동으로 이어 받는다. 공용 저장 버튼은 이 탭에서 숨는다(저장할 설정이 없다).
   패키지 무결성: 새 버전 확인 결과에 최신 릴리스의 서명 자산 유무(`signature_available`)를 배지로 보인다(모르면 null 이라 그리지 않는다).
+  서명이 있어도 이 서버가 확인할 수 없으면(`signature_verifiable === false`, sodium 확장·순수 PHP 모두 불가) 노란 「확인 불가」 배지로,
+  순수 PHP 로 확인하면(`signature_backend === 'compat'`) 초록 배지에 작은 글씨를 덧붙인다(7.2.3). 「이 서버의 서명 확인」 한 줄도 같은 값을 쓴다.
+  안내 명령(`php artisan …`)은 상태 응답 `commands` 가 이 서버의 실제 PHP 경로로 만든 값을 쓴다(7.2.3) — 화면에 `php` 를 고정하지 않는다.
   착수가 미서명(409)·서명 불일치(422)로 거절되면 착수 핸들러가 거절 내용을 전역에 싣고 공용 안내 조각이 시작 버튼 위에 그린다.
   정책이 허용하면 시작 버튼이 「미서명으로 계속」이 되어 같은 선택에 `allow_unsigned` 만 더해 다시 착수한다. -->
 <partial description="환경설정 업데이트 탭 콘텐츠 (코어 업데이트 웹 동선 — W6 4상태)">
@@ -23,9 +26,13 @@
         <!-- 최신 릴리스의 서명 자산 유무 — 서명이 없으면 착수 때 미서명 확인을 거친다는 것을 미리 알린다 -->
         <div data-ref="core_update_signature" data-if="{{_local.coreUpdateInfo?.update_available &amp;&amp; (_local.coreUpdateInfo?.signature_available === true || _local.coreUpdateInfo?.signature_available === false)}}" class="flex items-center gap-2">
           <span class="text-label-subtle">$t:admin.package_integrity.core_signature_label</span>
-          <span data-if="{{_local.coreUpdateInfo?.signature_available === true}}" class="badge badge-green">$t:admin.package_integrity.core_signature_available</span>
+          <span data-ref="core_update_signature_verified" data-if="{{_local.coreUpdateInfo?.signature_available === true &amp;&amp; _local.coreUpdateInfo?.signature_verifiable !== false}}" class="badge badge-green">$t:admin.package_integrity.core_signature_available</span>
+          <span data-ref="core_update_signature_compat" data-if="{{_local.coreUpdateInfo?.signature_available === true &amp;&amp; _local.coreUpdateInfo?.signature_verifiable !== false &amp;&amp; _local.coreUpdateInfo?.signature_backend === 'compat'}}" class="text-secondary text-xs">$t:admin.package_integrity.core_signature_compat</span>
+          <span data-ref="core_update_signature_unverifiable" data-if="{{_local.coreUpdateInfo?.signature_available === true &amp;&amp; _local.coreUpdateInfo?.signature_verifiable === false}}" class="badge badge-yellow">$t:admin.package_integrity.core_signature_unverifiable</span>
           <span data-if="{{_local.coreUpdateInfo?.signature_available === false}}" class="badge badge-yellow">$t:admin.package_integrity.core_signature_missing</span>
         </div>
+        <!-- 이 서버의 서명 확인 방식 — 확인 응답이 싣는다(7.2.3). 옛 서버 응답(값 없음)이면 그리지 않는다 -->
+        <span data-ref="core_update_signature_backend" data-if="{{!!_local.coreUpdateInfo?.signature_backend}}" class="text-secondary text-xs">$t:admin.package_integrity.signature_backend_line|backend={{$t('admin.package_integrity.backend_' + (['native', 'compat', 'none'].includes(_local.coreUpdateInfo?.signature_backend) ? _local.coreUpdateInfo?.signature_backend : 'none'))}}</span>
         <span data-ref="core_update_up_to_date" data-if="{{!!_local.coreUpdateInfo &amp;&amp; !_local.coreUpdateInfo?.update_available}}" class="text-secondary text-sm">$t:admin.settings.core_update.up_to_date</span>
       </div>
       <alert data-type="composite" data-ref="core_update_check_error" data-if="{{!_computed.coreUpdateRun &amp;&amp; !!_local.coreUpdateCheckError}}" type="error" message="{{$t('admin.settings.core_update.check_failed_hint') + ' ' + (_local.coreUpdateCheckError ?? '')}}" class="mb-4"/>
@@ -335,8 +342,9 @@
               <p>$t:admin.templates.compat.update_hint_core</p>
               <div class="flex flex-wrap gap-x-1.5 text-xs">
                 <span>$t:admin.templates.compat.update_hint_command</span>
-                <code class="font-mono break-all select-all">php artisan template:check-compat</code>
+                <code class="font-mono break-all select-all">{{_computed.coreUpdateCommands?.check_compat ?? 'php artisan template:check-compat'}}</code>
               </div>
+              <p data-ref="core_update_check_compat_php_note" data-if="{{!!_computed.coreUpdateCommands?.php_note}}" class="text-xs text-secondary">{{_computed.coreUpdateCommands?.php_note ?? ''}}</p>
             </div>
           </div>
           <a data-ref="core_update_template_compat_link" href="/admin/templates" class="btn btn-secondary w-full flex items-center justify-center whitespace-nowrap">
@@ -373,6 +381,7 @@
                 </tr>
               </tbody>
             </table>
+            <p data-ref="core_update_bundled_failed_php_note" data-if="{{!!_computed.coreUpdateCommands?.php_note &amp;&amp; (_computed.coreUpdateBundledResult?.failed_items ?? []).length &gt; 0}}" class="mt-1 text-xs text-secondary">{{_computed.coreUpdateCommands?.php_note ?? ''}}</p>
           </div>
         </div>
         <div data-ref="core_update_failed" data-if="{{_computed.coreUpdateRun?.status === 'rolled_back' || _computed.coreUpdateRun?.status === 'rollback_failed' || _computed.coreUpdateRun?.status === 'rolling_back'}}" class="space-y-3">
@@ -384,11 +393,39 @@
           <p data-ref="core_update_rollback_failed_targets" data-if="{{(_computed.coreUpdateRun?.rollback?.failed_targets ?? []).length > 0}}" class="text-error-soft text-xs">$t:admin.settings.core_update.rollback_failed_targets|targets={{(_computed.coreUpdateRun?.rollback?.failed_targets ?? []).join(', ')}}</p>
           <p data-ref="core_update_report_path" data-if="{{_computed.coreUpdateRun?.error?.report_path}}" class="text-secondary text-xs break-all">{{$t('admin.settings.core_update.report_path') + ': ' + (_computed.coreUpdateRun?.error?.report_path ?? '')}}</p>
           <p data-ref="core_update_backup_path" data-if="{{_computed.coreUpdateRun?.status === 'rollback_failed' &amp;&amp; _computed.coreUpdateRun?.rollback?.backup_path}}" class="text-secondary text-xs break-all">{{$t('admin.settings.core_update.backup_path') + ': ' + (_computed.coreUpdateRun?.rollback?.backup_path ?? '')}}</p>
+          <!-- 파일을 바꾸기 전에 멈춘 실패(7.2.3) — 되돌릴 것이 없으므로 수동 복구 안내 대신 이 한 줄만 보인다 -->
+          <p data-ref="core_update_unchanged_hint" data-if="{{_computed.coreUpdateRun?.status === 'rolled_back' &amp;&amp; _computed.coreUpdateRun?.rollback?.files_were_applied === false}}" class="text-secondary text-xs">$t:admin.settings.core_update.recovery.unchanged_hint</p>
+          <!-- 내려받기 단계 무결성 거절(7.2.3, 착수 전 판정이 놓친 경우의 안전망) — 정책이 허용하면 기록을 정리하고 같은 선택에 allow_unsigned 를 더해 다시 착수한다.
+               기록이 끝난 실행(rolled_back)은 착수를 막지 않지만, 화면 상태를 대기로 되돌리려고 정리(dismiss)를 먼저 한다. -->
+          <div data-ref="core_update_integrity_retry" data-if="{{_computed.coreUpdateRun?.status === 'rolled_back' &amp;&amp; !!_computed.coreUpdateRun?.error?.integrity}}" class="flex flex-wrap items-center gap-2">
+            <button data-ref="core_update_restart_unsigned" data-if="{{_computed.coreUpdateRun?.error?.integrity?.can_continue === true}}" type="button" class="btn btn-primary" disabled="{{_global.coreUpdateBusy === true || _global.appConfig?.runtime_role === 'stage'}}">
+              <on type="click">
+                <sequence>
+                  <action handler="dismissCoreUpdate"/>
+                  <action handler="startCoreUpdate" update_bundled_extensions="{{_computed.coreUpdateRun?.options?.update_bundled_extensions !== false}}" rebuild_search_index="{{_computed.coreUpdateRun?.options?.rebuild_search_index === true}}" layout_strategy="{{_computed.coreUpdateRun?.options?.layout_strategy ?? 'overwrite'}}" zip_file="{{_computed.coreUpdateRun?.options?.zip_file ?? ''}}" :allow_unsigned="true"/>
+                </sequence>
+              </on>
+              <icon data-if="{{_global.coreUpdateBusy === true}}" name="spinner" class="spinner-sm"/>
+              <span>$t:admin.package_integrity.restart_unsigned</span>
+            </button>
+            <a data-ref="core_update_blocked_settings_link" data-if="{{_computed.coreUpdateRun?.error?.integrity?.blocked_by_policy === true}}" href="/admin/settings?tab=security" class="text-link text-sm">
+              <on type="click">
+                <sequence>
+                  <set-state target="global" activeSettingsTab="security"/>
+                  <!-- audit:allow layout-list-context-navigate-merge-query 탭 전환 — 보안 탭은 업데이트 탭의 목록 상태를 물려받지 않는다. -->
+                  <navigate path="/admin/settings">
+                    <query tab="security"/>
+                  </navigate>
+                </sequence>
+              </on>
+              $t:admin.package_integrity.blocked_settings_link
+            </a>
+          </div>
         </div>
         <!-- 복구 안내 — 실패 화면의 「조치 방법 보기」가 펼친다. 되돌리기까지 실패했거나 점검 모드가 남았으면 처음부터 펼친다. 순서는 터미널의 수동 복구 안내와 같다: 백업에서 파일 되돌리기 → Composer 재설치 → 점검 해제. -->
-        <div data-ref="core_update_recovery_guide" data-if="{{(_computed.coreUpdateRun?.status === 'rolled_back' || _computed.coreUpdateRun?.status === 'rollback_failed') &amp;&amp; (_local.coreUpdateRecoveryOpen ?? (_computed.coreUpdateRun?.status === 'rollback_failed' || _computed.coreUpdateRun?.maintenance_left_on === true)) === true}}" class="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4 space-y-3">
+        <div data-ref="core_update_recovery_guide" data-if="{{(_computed.coreUpdateRun?.status === 'rollback_failed' || (_computed.coreUpdateRun?.status === 'rolled_back' &amp;&amp; _computed.coreUpdateRun?.rollback?.files_were_applied !== false)) &amp;&amp; (_local.coreUpdateRecoveryOpen ?? (_computed.coreUpdateRun?.status === 'rollback_failed' || _computed.coreUpdateRun?.maintenance_left_on === true)) === true}}" class="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4 space-y-3">
           <span class="text-heading text-sm">$t:admin.settings.core_update.recovery.title</span>
-          <p data-if="{{_computed.coreUpdateRun?.rollback?.restored === true}}" class="text-secondary text-xs">$t:admin.settings.core_update.recovery.restored_hint</p>
+          <p data-if="{{_computed.coreUpdateRun?.rollback?.restored === true &amp;&amp; _computed.coreUpdateRun?.rollback?.files_were_applied === true}}" class="text-secondary text-xs">$t:admin.settings.core_update.recovery.restored_hint</p>
           <div data-if="{{!!_computed.coreUpdateRun?.error?.report_path}}" class="space-y-1">
             <span class="text-label-subtle text-xs">$t:admin.settings.core_update.report_path</span>
             <span class="block font-mono text-xs text-secondary break-all select-all">{{_computed.coreUpdateRun?.error?.report_path ?? ''}}</span>
@@ -409,7 +446,8 @@
             </li>
             <li>
               <span>$t:admin.settings.core_update.recovery.step_maintenance</span>
-              <span class="block mt-1 rounded bg-gray-900 dark:bg-gray-950 text-gray-100 dark:text-gray-200 font-mono text-xs p-2 whitespace-pre-wrap break-all select-all">php artisan up</span>
+              <span data-ref="core_update_recovery_up_cmd" class="block mt-1 rounded bg-gray-900 dark:bg-gray-950 text-gray-100 dark:text-gray-200 font-mono text-xs p-2 whitespace-pre-wrap break-all select-all">{{_computed.coreUpdateCommands?.up ?? 'php artisan up'}}</span>
+              <span data-if="{{!!_computed.coreUpdateCommands?.php_note}}" class="block mt-1 text-secondary text-xs">{{_computed.coreUpdateCommands?.php_note ?? ''}}</span>
             </li>
           </ol>
         </div>
@@ -442,7 +480,7 @@
             <span>$t:admin.settings.core_update.resume</span>
           </button>
           <!-- 「조치 방법 보기」 — 실패 뒤에는 터미널 업데이트 안내 창이 아니라 이 화면의 복구 안내(백업 위치·리포트 경로·수동 복구 순서)를 펼치고 접는다. 터미널 업데이트 안내 창은 고급 접기의 명령어 안내 버튼이 그대로 연다. -->
-          <button data-ref="core_update_guide_button" data-if="{{_computed.coreUpdateRun?.status === 'rolled_back' || _computed.coreUpdateRun?.status === 'rollback_failed'}}" type="button" class="btn btn-secondary" aria-expanded="{{(_local.coreUpdateRecoveryOpen ?? (_computed.coreUpdateRun?.status === 'rollback_failed' || _computed.coreUpdateRun?.maintenance_left_on === true)) === true}}" aria-controls="core_update_recovery_guide">
+          <button data-ref="core_update_guide_button" data-if="{{_computed.coreUpdateRun?.status === 'rollback_failed' || (_computed.coreUpdateRun?.status === 'rolled_back' &amp;&amp; _computed.coreUpdateRun?.rollback?.files_were_applied !== false)}}" type="button" class="btn btn-secondary" aria-expanded="{{(_local.coreUpdateRecoveryOpen ?? (_computed.coreUpdateRun?.status === 'rollback_failed' || _computed.coreUpdateRun?.maintenance_left_on === true)) === true}}" aria-controls="core_update_recovery_guide">
             <on type="click">
               <set-state target="local" coreUpdateRecoveryOpen="{{!((_local.coreUpdateRecoveryOpen ?? (_computed.coreUpdateRun?.status === 'rollback_failed' || _computed.coreUpdateRun?.maintenance_left_on === true)) === true)}}"/>
             </on>
@@ -502,7 +540,9 @@
         <div data-ref="core_update_cli_guide" class="space-y-2">
           <span class="text-label">$t:admin.settings.core_update.cli_guide_title</span>
           <p class="text-secondary text-xs">$t:admin.settings.info.update_guide_desc</p>
-          <pre class="rounded-lg bg-gray-900 dark:bg-gray-950 text-gray-100 dark:text-gray-200 text-xs p-3 whitespace-pre-wrap">$t:admin.settings.info.update_guide_cmd</pre>
+          <pre data-ref="core_update_cli_guide_cmd" class="rounded-lg bg-gray-900 dark:bg-gray-950 text-gray-100 dark:text-gray-200 text-xs p-3 whitespace-pre-wrap">{{_computed.coreUpdateCommands?.update ? '$ ' + _computed.coreUpdateCommands?.update : $t('admin.settings.info.update_guide_cmd')}}</pre>
+          <p data-if="{{!!_computed.coreUpdateCommands?.php_note}}" class="text-secondary text-xs">{{_computed.coreUpdateCommands?.php_note ?? ''}}</p>
+          <p class="text-secondary text-xs">$t:admin.settings.core_update.owner_hint</p>
           <button data-ref="core_update_cli_guide_button" type="button" class="btn btn-secondary">
             <on type="click">
               <open-modal target="core_update_guide_modal"/>

@@ -1,5 +1,5 @@
 {
-    "comment": "코어를 올리는 방법(터미널 명령)을 적어 둔 안내 창 — 버튼이 아니라 **읽는 창**이다.\n  코어 업데이트는 화면에서 실행하지 않기 때문이다.\n  이 조각은 설정 화면 소유이지만 **모듈·플러그인·템플릿 목록 세 화면이 함께 빌려 쓴다** —\n  자동 비활성 배너의 안내 링크가 여는 것이 이것이다(안내 내용이 확장 종류와 무관하다).",
+    "comment": "코어를 올리는 방법(터미널 명령)을 적어 둔 안내 창 — 버튼이 아니라 **읽는 창**이다.\n  코어 업데이트는 화면에서 실행하지 않기 때문이다.\n  이 조각은 설정 화면 소유이지만 **모듈·플러그인·템플릿 목록 세 화면이 함께 빌려 쓴다** —\n  자동 비활성 배너의 안내 링크가 여는 것이 이것이다(안내 내용이 확장 종류와 무관하다).\n  명령은 설정 화면이 받은 상태 응답 `commands`(이 서버의 실제 PHP 경로, 7.2.3)를 쓰고, 그 값이 없는 화면(확장 목록)에서는\n  언어 문구의 `php artisan …` 예시로 물러선다. `sudo` 는 넣지 않고 소유자 안내 한 줄을 따로 보인다.",
     "meta": {
         "is_partial": true,
         "description": "코어 업데이트 터미널 안내 모달",
@@ -78,14 +78,32 @@
                             "text": "$t:admin.settings.info.update_guide_cmd_comment"
                         },
                         {
+                            "id": "core_update_guide_cmd",
                             "type": "basic",
                             "name": "P",
                             "props": {
                                 "className": "text-sm font-mono text-green-400 dark:text-green-400"
                             },
-                            "text": "$t:admin.settings.info.update_guide_cmd"
+                            "text": "{{_computed.coreUpdateCommands?.update ? '$ ' + _computed.coreUpdateCommands?.update : $t('admin.settings.info.update_guide_cmd')}}"
                         }
                     ]
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{!!_computed.coreUpdateCommands?.php_note}}",
+                    "props": {
+                        "className": "text-tertiary"
+                    },
+                    "text": "{{_computed.coreUpdateCommands?.php_note ?? ''}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "text-tertiary"
+                    },
+                    "text": "$t:admin.settings.core_update.owner_hint"
                 },
                 {
                     "type": "basic",
@@ -184,14 +202,25 @@
                                     "text": "$t:admin.settings.info.manual_update_step2"
                                 },
                                 {
+                                    "id": "core_update_guide_manual_cmd",
                                     "type": "basic",
                                     "name": "P",
                                     "props": {
                                         "className": "text-sm font-mono text-green-400 dark:text-green-400"
                                     },
-                                    "text": "$t:admin.settings.info.manual_update_cmd"
+                                    "text": "{{_computed.coreUpdateCommands?.manual_update ? '$ ' + _computed.coreUpdateCommands?.manual_update : $t('admin.settings.info.manual_update_cmd')}}"
                                 }
                             ]
+                        },
+                        {
+                            "id": "core_update_guide_manual_php_note",
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{!!_computed.coreUpdateCommands?.php_note}}",
+                            "props": {
+                                "className": "text-tertiary mt-2"
+                            },
+                            "text": "{{_computed.coreUpdateCommands?.php_note ?? ''}}"
                         }
                     ]
                 }

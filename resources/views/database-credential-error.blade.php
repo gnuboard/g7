@@ -29,7 +29,7 @@
                     {{ __('database_credential.'.($reason ?? 'blocked').'_reason') }}
                 </p>
 
-                <p class="credential-recovery">{{ __('database_credential.recovery_guide') }}</p>
+                <p class="credential-recovery">{{ __('database_credential.recovery_guide', ['command' => \App\Support\PhpBinaryResolver::artisanCommand('config:clear')]) }}</p>
             </div>
         </div>
     </body>

@@ -10,6 +10,7 @@ use App\Extension\Helpers\RootHtaccessUpdater;
 use App\Extension\Helpers\RootWebConfigUpdater;
 use App\Extension\Helpers\StorageLinkHelper;
 use App\Extension\Support\CarriedClassFileLedger;
+use App\Support\DiskSpace\DiskSpaceGuard;
 use App\Support\ExecutionEnvironment;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
@@ -271,6 +272,62 @@ class StorageLeftoverPruneService
             'legacy_browser_log' => $this->pruneLegacyBrowserLog($dryRun),
             'carried_class_files' => $this->pruneCarriedClassFiles($dryRun),
         ];
+    }
+
+    /**
+     * 잔존물을 정리하고 묶음별 경로와 **바이트 합**을 함께 돌려줍니다 (F27, 7.2.3).
+     *
+     * 크기는 지우기 전에 잰다 — 실제 삭제 실행이면 먼저 같은 기준으로 목록만 모아 크기를 잰 뒤 정리한다. 공간이 모자라 업데이트가
+     * 멈춘 운영자가 「무엇을 지우면 얼마가 생기는지」를 먼저 보게 하려는 것이다. 최신 코어 백업은 지금처럼 남기되 그 경로와 크기를
+     * 함께 알린다(업데이트가 정상이면 운영자가 직접 지워도 된다).
+     *
+     * @param  int  $days  임시 산출물 보존일
+     * @param  int  $backupDays  백업 보존일
+     * @param  bool  $dryRun  true 면 삭제 없이 목록과 크기만
+     * @return array{groups: array<string, list<string>>, bytes: array<string, int>, total_bytes: int, latest_core_backup: array{path: string, bytes: int}|null}
+     */
+    public function pruneWithSizes(int $days = 3, int $backupDays = 30, bool $dryRun = false): array
+    {
+        $planned = $this->prune($days, $backupDays, true);
+
+        $bytes = [];
+        foreach ($planned as $group => $paths) {
+            $bytes[$group] = 0;
+            foreach ($paths as $path) {
+                $bytes[$group] += DiskSpaceGuard::treeSize((string) $path)['bytes'];
+            }
+        }
+
+        $groups = $dryRun ? $planned : $this->prune($days, $backupDays, false);
+
+        return [
+            'groups' => $groups,
+            'bytes' => $bytes,
+            'total_bytes' => array_sum($bytes),
+            'latest_core_backup' => $this->latestCoreBackup(),
+        ];
+    }
+
+    /**
+     * 보존 중인 최신 코어 백업의 경로와 크기를 돌려줍니다.
+     *
+     * @return array{path: string, bytes: int}|null 최신 백업 (없으면 null)
+     */
+    private function latestCoreBackup(): ?array
+    {
+        $backupRoot = $this->storagePath('app'.DIRECTORY_SEPARATOR.'core_backups');
+        if (! File::isDirectory($backupRoot)) {
+            return null;
+        }
+
+        $latest = null;
+        foreach (File::directories($backupRoot) as $dir) {
+            if (preg_match(self::CORE_BACKUP_NAME_PATTERN, basename($dir), $matches) && ($latest === null || strcmp($matches[1], $latest[1]) > 0)) {
+                $latest = [$dir, $matches[1]];
+            }
+        }
+
+        return $latest === null ? null : ['path' => $latest[0], 'bytes' => DiskSpaceGuard::treeSize($latest[0])['bytes']];
     }
 
     /**

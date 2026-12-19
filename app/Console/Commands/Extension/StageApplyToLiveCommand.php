@@ -9,6 +9,7 @@ use App\Contracts\Repositories\ModuleRepositoryInterface;
 use App\Contracts\Repositories\PluginRepositoryInterface;
 use App\Contracts\Repositories\TemplateRepositoryInterface;
 use App\Extension\Settings\SettingsSyncSummary;
+use App\Support\PhpBinaryResolver;
 use App\Support\RuntimeRole;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
@@ -79,7 +80,7 @@ class StageApplyToLiveCommand extends Command
         if (! $json) {
             $this->warn(__('common.console.stage_apply.direction'));
             $this->line(__('common.console.stage_apply.not_copy'));
-            $this->line(__('common.console.stage_apply.core_first'));
+            $this->line(__('common.console.stage_apply.core_first', ['command' => PhpBinaryResolver::artisanCommand('core:update')]));
             $this->line(__('common.console.stage_apply.steps_header'));
             foreach (['files', 'layouts', 'cleanup'] as $i => $step) {
                 $this->line('  '.($i + 1).'. '.__('common.console.stage_apply.step.'.$step));
@@ -97,7 +98,7 @@ class StageApplyToLiveCommand extends Command
 
                 return $this->refuseUnanswerableConfirmation(
                     __('common.console.stage_apply.confirm_unavailable'),
-                    __('common.console.stage_apply.confirm_hint'),
+                    __('common.console.stage_apply.confirm_hint', ['command' => PhpBinaryResolver::artisanCommand('stage:apply-to-live --yes')]),
                 );
             }
             if (! $this->unifiedConfirm(__('common.console.stage_apply.confirm_question'), false)) {
@@ -272,7 +273,7 @@ class StageApplyToLiveCommand extends Command
         } else {
             $this->error(__('common.console.stage_apply.stopped', ['step' => __('common.console.stage_apply.step.'.$failedStep)]));
             if ($failedStep === 'cleanup') {
-                $this->line(__('common.console.stage_apply.cleanup_failed_hint'));
+                $this->line(__('common.console.stage_apply.cleanup_failed_hint', ['command' => PhpBinaryResolver::artisanCommand('extension:apply-deferred-cleanup')]));
             }
         }
 

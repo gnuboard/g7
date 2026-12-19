@@ -182,7 +182,7 @@ export async function reconcileExtensionUpdateHandler(action?: any): Promise<Rec
 }
 
 /**
- * 실패 응답 본문에서 업데이트 실패 결과(outcome·warnings·retry_command·recovered)를 꺼낸다.
+ * 실패 응답 본문에서 업데이트 실패 결과(outcome·warnings·retry_command·php_note·recovered)를 꺼낸다.
  *
  * 서버는 이 값을 오류 응답 본문 최상위 `data` 에 싣는다. 레이아웃 바인딩은 `error.errors` 만 읽게 돼 있어
  * (응답 본문 경로를 레이아웃에 적지 않는다) 여기서 꺼내 전역 상태로 넘긴다. 필드가 없는 옛 응답이면 null 이다.
@@ -205,6 +205,8 @@ export function extractUpdateFailure(error: any): Record<string, unknown> | null
         outcome: candidate.outcome ?? null,
         warnings: Array.isArray(candidate.warnings) ? candidate.warnings : [],
         retry_command: candidate.retry_command ?? null,
+        // 재시도 명령의 `php` 를 서버가 알아내지 못했을 때의 꼬리표(웹, 7.2.3) — 옮기지 않으면 명령 아래 꼬리표가 늘 비었다
+        php_note: typeof candidate.php_note === 'string' && candidate.php_note !== '' ? candidate.php_note : null,
         recovered: Array.isArray(candidate.recovered) ? candidate.recovered : null,
     };
 }

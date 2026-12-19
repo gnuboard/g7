@@ -1521,6 +1521,7 @@ _단건 응답: `data` 객체의 필드._
 | timezone | string | `UTC` | 애플리케이션 기본 타임존 (`config('app.timezone')`) |
 | server_time | string | `2026-08-04 12:53:55` | 서버 현재 시각 (Y-m-d H:i:s) |
 | extra_sections | array | `[]` | 확장이 필터 훅 `core.settings.filter_system_info_sections` 로 더한 정보 카드 목록(7.2.0). 각 원소 `{id, title, badge, rows, list, notice}` — `id`(확장 식별자로 시작하는 문자열)·`title`(문자열)·`rows`(`[{label, value, mono}]`, 값은 문자열)는 늘 있고, `badge`(`{text, tone}`)·`list`(`{title, items, collapsible}`)·`notice`(`{tone, text}`)는 없으면 `null`. `tone` 은 `neutral`·`success`·`warning`·`danger`. 서버가 형식을 검증해 틀린 섹션은 버리고(경고 로그), 리스너가 던지면 그 리스너 섹션만 빠진다(응답은 200). 코어 정보의 1시간 캐시와 무관하게 매 요청 새로 계산한다. 리스너가 없으면 빈 배열 |
+| artisan_commands | object | `{"reverb_start":"php artisan reverb:start","php_note":"(php 는 …)"}` | 화면이 보일 안내 명령 (7.2.3). `reverb_start` 는 이 서버의 PHP 경로(자동 탐지한 CLI 경로 → `.env` `PHP_BINARY` → `php`)로 만든 `<PHP> artisan reverb:start`, `php_note` 는 실행 파일이 `php` 그대로일 때 붙일 꼬리표(실제 경로를 알면 `null`) |
 
 **응답 예시**
 
@@ -1604,7 +1605,11 @@ HTTP/1.1 200
         },
         "timezone": "UTC",
         "server_time": "2026-08-13 05:00:24",
-        "extra_sections": []
+        "extra_sections": [],
+        "artisan_commands": {
+            "reverb_start": "/usr/local/php84/bin/php artisan reverb:start",
+            "php_note": null
+        }
     }
 }
 ```
@@ -1747,6 +1752,7 @@ _단건 응답: `data` 객체의 필드._
 | rows[].long_queue_hint | boolean | `false` | 긴 작업 큐(`long`)를 retry_after 가 짧은 일반 연결에 등록했으면 true — `*-long` 연결로 띄우라는 안내 |
 | long_worker | object | `{"connection":"database-long","queue":"long","status":"registered"}` | 긴 작업 전용 워커 등록 단계 — `registered`(연결·큐 둘 다) · `partial`(연결만) · `not_registered` |
 | commands | array | `[{"connection":"database","queues":"default,notifications","command":"php artisan queue:work database --queue=default,notifications --sleep=3 --tries=3 --max-time=3600"}]` | 등록 연결별 Supervisor 실행 명령. 긴 작업 연결은 `--timeout=3600` 이 붙는다 |
+| php_note | string\|null | `null` | 명령이 `php` 그대로일 때(웹 서버가 실제 PHP 경로를 모를 때) 명령 아래에 보일 안내, 실제 경로를 알면 `null` (7.2.3) |
 | placement | object | `{"timeout_clamped":{"count":0,"last":null},"fallback":{"count":0,"last":null}}` | 리스너 timeout 축소·미등록 연결/큐 폴백의 누적 횟수와 마지막 사례(마지막 발생 뒤 24시간 보관). 관리자 화면은 `fallback.count` 가 1 이상이면 「큐 워커」 구역에 경고 안내와 `fallback.last`(리스너·요청 연결·요청 큐)를 그린다 |
 
 **응답 예시**
@@ -2405,7 +2411,7 @@ _단건 응답: `data` 객체의 필드._
 | --- | --- | --- | --- |
 | execution | object | `{"effective_mode":"subprocess","configured_mode":"auto","…` | 실행 방식 상태 — `effective_mode`/`configured_mode`/`detection` |
 | cron | object | `{"mode":"auto","min_interval_minutes":5,"visit_fallback_e…` | 예약 작업 상태 — 실행 방식·최소 간격·방문 폴백·번호 발급 여부·마지막 실행 요약·미실행 경고 판정 |
-| bootstrap_cache | object | `{"unavailable":[]}` | (7.2.2) 라우트·설정 캐시를 굽지 못하고 지운 채 둔 상태(메모리 여유 부족 `insufficient_memory` · 굽기 실패 `bake_failed`) — `unavailable` 원소마다 `cache`(`routes`·`config`)·`at`·`reason`·`limit`·`command`. 모두 구워져 있으면 빈 배열. 운영자가 `command` 를 실행해 캐시 파일이 표식보다 새로워지면 다음 조회부터 빠진다. `GET /api/admin/extensions/auto-deactivated` 의 같은 필드와 같은 모양 |
+| bootstrap_cache | object | `{"unavailable":[]}` | (7.2.2) 라우트·설정 캐시를 굽지 못하고 지운 채 둔 상태(메모리 여유 부족 `insufficient_memory` · 굽기 실패 `bake_failed`) — `unavailable` 원소마다 `cache`(`routes`·`config`)·`at`·`reason`·`limit`·`command`. 모두 구워져 있으면 빈 배열. 운영자가 `command` 를 실행해 캐시 파일이 표식보다 새로워지면 다음 조회부터 빠진다. `GET /api/admin/extensions/auto-deactivated` 의 같은 필드와 같은 모양 `php_note` 는 명령이 `php` 그대로일 때(웹 서버가 실제 PHP 경로를 모를 때) 명령 아래에 보일 안내, 실제 경로를 알면 `null` — 표식이 없으면 `null` (7.2.3) |
 
 **응답 예시**
 

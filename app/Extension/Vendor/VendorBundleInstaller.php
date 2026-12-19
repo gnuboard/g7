@@ -2,9 +2,11 @@
 
 namespace App\Extension\Vendor;
 
+use App\Exceptions\InsufficientDiskSpaceException;
 use App\Extension\Exceptions\UnsafeArchiveException;
 use App\Extension\Helpers\SafeArchiveExtractor;
 use App\Extension\Vendor\Exceptions\VendorInstallException;
+use App\Support\DiskSpace\DiskSpaceGuard;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 
@@ -70,6 +72,9 @@ class VendorBundleInstaller
         // 4. zip slip 방지 사전 검증
         $this->validateZipContents($zipPath);
 
+        // 4-1. 공간 검사 (P6, 7.2.3) — 옛 vendor 는 이름만 옮겨 두므로(같은 디스크) 필요량은 새 vendor 해제 크기다. 옮기기 전에 본다
+        app(DiskSpaceGuard::class)->assert($targetDir, DiskSpaceGuard::zipUncompressedBytes($zipPath));
+
         // 5. 기존 vendor/ 내부 항목을 vendor/.bundle_backup_{ts}/ 로 이동
         //    (vendor/ 디렉토리 자체는 유지 — targetDir 쓰기 권한 불필요)
         $hasBackup = false;
@@ -77,12 +82,7 @@ class VendorBundleInstaller
             $hasBackup = $this->moveVendorContentsToBackup($vendorDir, $backupDir, $backupDirName);
         } else {
             // vendor/ 없음 — 신규 생성 (targetDir 쓰기 권한 필요, 위에서 이미 검증)
-            if (! @mkdir($vendorDir, 0755, true) && ! is_dir($vendorDir)) {
-                throw new VendorInstallException(
-                    errorKey: 'target_not_writable',
-                    context: ['path' => $vendorDir],
-                );
-            }
+            $this->createVendorDirectory($vendorDir, $targetDir);
         }
 
         // 6. 추출
@@ -96,6 +96,10 @@ class VendorBundleInstaller
                     context: ['path' => $e->entry],
                 );
             } catch (\RuntimeException $e) {
+                // 쿼터·디스크가 차서 쓰기가 실패했으면 그 사실로 알린다(F26) — 「해제 실패」로 뭉개지 않는다
+                if (DiskSpaceGuard::isSpaceError($e)) {
+                    throw app(DiskSpaceGuard::class)->wrapIfSpaceError($e, $targetDir);
+                }
                 throw new VendorInstallException(
                     errorKey: 'extraction_failed',
                     context: ['message' => $e->getMessage()],
@@ -145,6 +149,35 @@ class VendorBundleInstaller
                 previous: $e,
             );
         }
+    }
+
+    /**
+     * 새 vendor/ 디렉토리를 만듭니다.
+     *
+     * 공간 부족(ENOSPC·EDQUOT)으로 못 만들었으면 그 사실로 알린다(F26, 7.2.3 — D39) — 「쓰기 권한 없음」으로 뭉개지 않는다.
+     *
+     * @param  string  $vendorDir  만들 vendor 디렉토리
+     * @param  string  $targetDir  설치 대상 디렉토리 (공간을 잴 자리)
+     * @return void 반환값 없음
+     *
+     * @throws InsufficientDiskSpaceException 공간이 모자라 만들지 못했을 때
+     * @throws VendorInstallException 다른 까닭으로 만들지 못했을 때
+     */
+    private function createVendorDirectory(string $vendorDir, string $targetDir): void
+    {
+        [$made, $mkdirError] = DiskSpaceGuard::captureWriteWarnings(static fn (): bool => mkdir($vendorDir, 0755, true));
+        if ($made || is_dir($vendorDir)) {
+            return;
+        }
+
+        if (DiskSpaceGuard::isSpaceError($mkdirError)) {
+            throw app(DiskSpaceGuard::class)->wrapIfSpaceError(new \RuntimeException((string) $mkdirError, 28), $targetDir);
+        }
+
+        throw new VendorInstallException(
+            errorKey: 'target_not_writable',
+            context: ['path' => $vendorDir],
+        );
     }
 
     /**

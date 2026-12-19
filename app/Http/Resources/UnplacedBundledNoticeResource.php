@@ -19,8 +19,8 @@ class UnplacedBundledNoticeResource extends BaseApiResource
      * 리소스를 배열로 변환합니다.
      *
      * @param  Request  $request  HTTP 요청 객체
-     * @return array{items: array<string, array<int, array<string, string>>>, hash: string|null, core_version: string, command: string, commands: object}
-     *                                                                                                                                                    안내 데이터 (빈 commands 는 JSON 객체로 직렬화)
+     * @return array{items: array<string, array<int, array<string, string>>>, hash: string|null, core_version: string, command: string, commands: object, php_note: string|null}
+     *                                                                                                                                                                           안내 데이터 (빈 commands 는 JSON 객체로 직렬화)
      */
     public function toArray(Request $request): array
     {
@@ -30,6 +30,8 @@ class UnplacedBundledNoticeResource extends BaseApiResource
             'core_version' => $this->resource['core_version'],
             'command' => $this->resource['command'],
             'commands' => (object) $this->resource['commands'],
+            // 명령이 `php` 그대로인 웹 안내의 꼬리표(실제 경로를 알면 null) — 화면이 명령 아래 따로 보인다(7.2.3)
+            'php_note' => $this->resource['php_note'] ?? null,
         ];
     }
 }

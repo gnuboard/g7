@@ -4,6 +4,12 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.0.6] - 2026-12-19
+
+### Changed
+
+- 2단계 인증 1.1.2 의 터미널 비밀번호 재설정 안내(`console.password_reset_notice`)가 `:command` 자리로 이 서버의 실제 PHP 실행 경로를 보이도록 바꿨습니다.
+
 ## [1.0.5] - 2026-11-27
 
 ### Added

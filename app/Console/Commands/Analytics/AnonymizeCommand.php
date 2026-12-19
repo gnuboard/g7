@@ -6,6 +6,7 @@ use App\Console\Commands\Traits\HasUnifiedConfirm;
 use App\Console\Commands\Traits\LocalizesDescription;
 use App\Enums\Analytics\ArchiveRunStatus;
 use App\Services\Analytics\AnonymizeService;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 
 /**
@@ -65,7 +66,7 @@ class AnonymizeCommand extends Command
             if (! $this->canAnswerConfirmation()) {
                 return $this->refuseUnanswerableConfirmation(
                     __('analytics.console.anonymize.confirm_unavailable'),
-                    __('analytics.console.anonymize.confirm_unavailable_hint'),
+                    __('analytics.console.anonymize.confirm_unavailable_hint', ['command' => PhpBinaryResolver::artisanCommand('analytics:anonymize --mask-octets=2 --force')]),
                 );
             }
 

@@ -13,6 +13,18 @@
 - 템플릿 호환성 점검의 명령 출력과 결과 문구(`template_compat.*`, 명령 설명), 로그인 화면이 2단계 인증·비밀번호 변경 단계를 지원하지 않을 때의 안내(`core.compat.login_step_unsupported.*`)의 일본어 번역을 추가했습니다.
 - 템플릿 호환성 점검의 라벨별 상품 목록 화면 안내(`template_compat.routes.label`)의 일본어 번역을 추가했습니다.
 - 입력 항목의 제한 값이 서로 어긋날 때의 안내와 날짜·숫자 형식 오류 문구(`fields.validation.*`)의 일본어 번역을 추가했습니다.
+- 코어 업데이트 서명 확인 방식·검증 불가 차단·업데이트 실패 사유 문구(`extension_integrity.backend.*`·`reasons.verification_disabled`·`errors.package_unverifiable_blocked*`·`errors.package_*_update_failed`·`commands.unverifiable_*`·`commands.retry_command`·`commands.signature_*_line`)의 일본어 번역을 추가했습니다.
+- 공간 부족·파일 쓰기 실패 안내(`common.errors.disk_space_insufficient`·`zip_write_failed`·`file_write_failed`), 잔존물 정리 용량 표시(`common.console.storage_prune_leftovers.*_bytes`·`latest_core_backup`), 서버 진단 명령(`common.console.core_doctor.*`, 명령 설명 `core:doctor`)의 일본어 번역을 추가했습니다.
+- 명령줄 코어 업데이트의 실행 PHP 줄·PHP_BINARY 불일치 경고·「파일을 바꾸기 전에 멈춤」 안내(`settings.core_update.console.running_php`·`php_binary_mismatch`·`aborted_unchanged*`·`aborted_leftovers`·`manual_no_backup`·`disk_*`)와 안내 명령 꼬리표(`common.php_binary_note`)의 일본어 번역을 추가했습니다.
+- 관리자 코어 업데이트 시작 전 점검의 「쓸 수 있는 공간이 남아 있지 않음」 안내와 공간 기준 이름(`settings.core_update.web.preflight_no_space_left`·`disk_source_budget`·`disk_source_disk`)의 일본어 번역을 추가했습니다.
+- 서명 확인을 설정으로 끈 서버의 차단 문장과 명령줄 안내(`extension_integrity.errors.package_unverifiable_disabled_blocked*`·`commands.unverifiable_disabled_blocked_hint`)의 일본어 번역을 추가했습니다.
+
+### Changed
+
+- `php artisan …` 을 고정으로 적던 안내 문구가 `:command` 자리로 이 서버의 실제 PHP 실행 경로를 보이도록 바꿨습니다. 언어팩·모듈·플러그인·템플릿 제거·업데이트의 확인 생략 예시는 한국어·영어와 같은 `--yes` 를 씁니다.
+- 서명 파일 올리기 안내(`extensions.commands.sign.upload_hint`)를 7.2.1 이상이 찾는 이름(`<이름>.sig.json`) 기준으로 바꾸고, 7.2.0 업데이터가 실패하는 `<이름>.zip.sig.json` 짝은 올리지 말라고 안내합니다.
+- `settings.core_update.console.manual_no_backup` 을 한국어와 같은 뜻(새 배포본으로 다시 실행하거나 서버 백업에서 되돌리기)으로, `settings.bundled_sources.place_summary` 의 설치 명령을 `:module`·`:plugin`·`:template` 자리로 바꿨습니다.
+
 
 ## [1.2.2] - 2026-12-11
 

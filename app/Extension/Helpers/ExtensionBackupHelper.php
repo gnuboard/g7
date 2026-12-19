@@ -3,6 +3,7 @@
 namespace App\Extension\Helpers;
 
 use App\Extension\Support\CarriedClassFileLedger;
+use App\Support\DiskSpace\DiskSpaceGuard;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 
@@ -51,7 +52,7 @@ class ExtensionBackupHelper
         // 존재하면 부모 소유권 상속 + g+w 승격으로 정상화한다. 소유자가 아니라 chmod 가
         // 불가한 환경에서는 silent no-op(멱등) — 운영자가 디렉토리 권한을 직접 부여한다.
         foreach ([$backupRoot, $backupTypeDir] as $dir) {
-            File::ensureDirectoryExists($dir, 0775);
+            DiskSpaceGuard::ensureDirectory($dir, 0775);
             FilePermissionHelper::inheritOwnershipFromParent($dir);
         }
 
@@ -95,7 +96,7 @@ class ExtensionBackupHelper
             $ancestors[$real] = true;
         }
 
-        File::ensureDirectoryExists($dest, 0775);
+        DiskSpaceGuard::ensureDirectory($dest, 0775);
         // 백업 디렉토리 트리도 부모 소유권을 상속해 sudo update 후 root 소유 잔존을 차단한다.
         FilePermissionHelper::inheritOwnershipFromParent($dest);
         $items = new \FilesystemIterator($source, \FilesystemIterator::SKIP_DOTS);

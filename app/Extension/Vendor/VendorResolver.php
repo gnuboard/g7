@@ -3,6 +3,7 @@
 namespace App\Extension\Vendor;
 
 use App\Extension\Vendor\Exceptions\VendorInstallException;
+use App\Support\DiskSpace\DiskSpaceGuard;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -150,6 +151,7 @@ class VendorResolver
      *
      * composer 가 남긴 반쪽 vendor 는 번들 설치기가 통째로 치우고 번들 내용으로 바꾼다. 번들도 쓸 수
      * 없으면(무결성 불일치·풀기 실패) 처음의 composer 실패를 다시 던진다 — 운영자가 고쳐야 할 원인은 그쪽이다.
+     * 다만 번들이 공간 부족으로 실패했으면 그 공간 부족 예외를 던진다(composer 를 고쳐도 풀리지 않는다).
      *
      * @param  VendorInstallContext  $ctx  설치 컨텍스트
      * @param  \Throwable  $composerFailure  composer 실행 실패
@@ -175,6 +177,12 @@ class VendorResolver
                 'target' => $ctx->label(),
                 'bundle_error' => $bundleFailure->getMessage(),
             ]);
+
+            // 공간 부족은 composer 를 고쳐도 풀리지 않는다 — 공간 부족 문장(필요·여유·정리 명령)을 그대로 알린다
+            // (계획 P6 「같은 문구」, 7.2.3 계획 대조 3회차). composer 가 없는 공유호스팅은 늘 이 전환을 지난다
+            if (DiskSpaceGuard::isSpaceError($bundleFailure)) {
+                throw app(DiskSpaceGuard::class)->wrapIfSpaceError($bundleFailure, $ctx->targetDir);
+            }
 
             throw $composerFailure;
         }

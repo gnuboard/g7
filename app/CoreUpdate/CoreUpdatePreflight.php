@@ -4,7 +4,8 @@ namespace App\CoreUpdate;
 
 use App\Extension\Helpers\StorageLinkHelper;
 use App\Services\CoreUpdateService;
-use App\Support\ExecutionEnvironment;
+use App\Support\DiskSpace\DiskSpaceGuard;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Support\Facades\File;
 
 /**
@@ -105,7 +106,7 @@ class CoreUpdatePreflight
      *     requirements: array<string, mixed>,
      *     pending: array<string, mixed>,
      *     writable: array{ok: bool, blocked: list<string>, checked: int},
-     *     disk: array{measurable: bool, free_bytes: int|null, required_bytes: int|null, ok: bool},
+     *     disk: array{measurable: bool, free_bytes: int|null, required_bytes: int|null, ok: bool, source: string, estimated: bool},
      *     errors: list<string>,
      * } 진단 결과
      */
@@ -137,15 +138,22 @@ class CoreUpdatePreflight
         if (! $writable['ok']) {
             $errors[] = (string) __('settings.core_update.web.preflight_not_writable', [
                 'paths' => implode(', ', array_slice($writable['blocked'], 0, 10)),
+                'command' => PhpBinaryResolver::artisanCommand('core:update'),
             ]);
         }
 
         $disk = $this->checkDiskSpace($deep);
 
-        if (! $disk['ok']) {
+        if (! $disk['ok'] && $disk['required_bytes'] === null) {
+            // 얕은 검사에서 여유가 0 — 필요량을 재지 않았으므로 「필요 추정 0 B」처럼 보이지 않게 다른 문장을 쓴다(7.2.3)
+            $errors[] = (string) __('settings.core_update.web.preflight_no_space_left', [
+                'source' => (string) __('settings.core_update.web.disk_source_'.(($disk['source'] ?? 'disk') === 'budget' ? 'budget' : 'disk')),
+                'command' => PhpBinaryResolver::artisanCommand('storage:prune-leftovers --dry-run --days=0'),
+            ]);
+        } elseif (! $disk['ok']) {
             $errors[] = (string) __('settings.core_update.web.preflight_low_disk', [
                 'free' => $this->humanBytes($disk['free_bytes'] ?? 0),
-                'required' => $this->humanBytes($disk['required_bytes'] ?? 0),
+                'required' => $this->humanBytes($disk['required_bytes'] ?? 0).(($disk['estimated'] ?? false) ? ' '.__('settings.core_update.web.preflight_estimated') : ''),
             ]);
         }
 
@@ -235,33 +243,46 @@ class CoreUpdatePreflight
      * 업데이트가 영영 시작되지 않는다 (0% 로 표시하지 않는 A-8 규율과 같은 판단).
      *
      * @param  bool  $deep  현재 트리 크기를 훑어 필요 용량까지 잴지 (false 면 여유 공간만 잰다)
-     * @return array{measurable: bool, free_bytes: int|null, required_bytes: int|null, ok: bool} 판정 결과
+     * @return array{measurable: bool, free_bytes: int|null, required_bytes: int|null, ok: bool, source: string, estimated: bool} 판정 결과 (source: budget|disk, estimated: 일부만 센 추정치)
      */
     public function checkDiskSpace(bool $deep = true): array
     {
-        if (! ExecutionEnvironment::hasFunction('disk_free_space')) {
-            return ['measurable' => false, 'free_bytes' => null, 'required_bytes' => null, 'ok' => true];
-        }
-
-        $free = @disk_free_space(storage_path());
-
-        if ($free === false) {
-            return ['measurable' => false, 'free_bytes' => null, 'required_bytes' => null, 'ok' => true];
-        }
+        $guard = app(DiskSpaceGuard::class);
 
         if (! $deep) {
             // 요구량은 현재 트리를 훑어야 나온다 — 얕은 모드에서는 재지 않고 여유 공간만
-            // 알린다. 실제 차단은 착수 1단계가 한다.
-            return ['measurable' => true, 'free_bytes' => (int) $free, 'required_bytes' => null, 'ok' => true];
+            // 알린다. 실제 차단은 착수 API 와 착수 1단계가 깊은 검사로 한다(7.2.3). 다만 여유가 0 이면(예산을 이미 다 씀)
+            // 필요량과 무관하게 모자라므로 화면이 시작 전에 알 수 있게 부족으로 답한다
+            $probe = $guard->check(storage_path(), 0);
+
+            return [
+                'measurable' => $probe->measurable,
+                'free_bytes' => $probe->freeBytes,
+                'required_bytes' => null,
+                'ok' => ! ($probe->measurable && $probe->freeBytes === 0),
+                'source' => $probe->source,
+                'estimated' => false,
+            ];
         }
 
+        // 여유 공간은 공용 검사(DiskSpaceGuard)로 잰다(7.2.3) — 운영자가 사이트 용량 예산(G7_UPDATE_DISK_BUDGET)을 적었으면
+        // 「예산 − 사이트 사용량」, 아니면 디스크 여유 공간. 2.5배 계수는 그대로다
+        $estimatedTruncatedBefore = $this->scanTruncated;
+        $this->scanTruncated = false;
         $required = (int) ceil($this->estimateTreeSize($this->deadlineAt(1.0)) * self::DISK_SAFETY_FACTOR);
+        $estimated = $this->scanTruncated;
+        $this->scanTruncated = $this->scanTruncated || $estimatedTruncatedBefore;
+
+        $result = $guard->check(storage_path(), $required);
 
         return [
-            'measurable' => true,
-            'free_bytes' => (int) $free,
+            'measurable' => $result->measurable,
+            'free_bytes' => $result->freeBytes,
             'required_bytes' => $required,
-            'ok' => $required === 0 || (int) $free >= $required,
+            'ok' => $result->ok,
+            'source' => $result->source,
+            // 항목 수·시간 상한으로 일부만 셌다 — 필요량은 「추정치(일부만 셈)」다 (F24)
+            'estimated' => $estimated,
         ];
     }
 
@@ -344,7 +365,11 @@ class CoreUpdatePreflight
         $total = 0;
         $scanned = 0;
 
-        foreach ($this->writableCandidates() as $relative) {
+        // vendor 를 앞에 센다(F24) — 가장 큰 축이라, 상한에 걸려 멈추더라도 추정치가 실제에 가깝게 한다
+        $candidates = $this->writableCandidates();
+        usort($candidates, static fn (string $a, string $b): int => ($b === 'vendor') <=> ($a === 'vendor'));
+
+        foreach ($candidates as $relative) {
             $path = base_path($relative);
 
             if (StorageLinkHelper::isLinkOrJunction($path)) {
@@ -363,6 +388,9 @@ class CoreUpdatePreflight
 
             foreach ($this->walk($path) as $child) {
                 if (++$scanned > self::SIZE_SCAN_LIMIT) {
+                    // 항목 수 상한 — 종전에는 표시 없이 멈춰 일부만 센 값이 정확한 필요량처럼 쓰였다 (F24)
+                    $this->scanTruncated = true;
+
                     return $total;
                 }
 
@@ -497,16 +525,8 @@ class CoreUpdatePreflight
      */
     private function humanBytes(int $bytes): string
     {
-        $units = ['B', 'KB', 'MB', 'GB', 'TB'];
-        $index = 0;
-        $value = (float) $bytes;
-
-        while ($value >= 1024 && $index < count($units) - 1) {
-            $value /= 1024;
-            $index++;
-        }
-
-        return sprintf('%.1f %s', $value, $units[$index]);
+        // 공간 문장은 한 곳의 형식을 쓴다(7.2.3) — 공간 부족 예외·정리 명령과 숫자 모양이 같아야 한다
+        return DiskSpaceGuard::humanBytes($bytes);
     }
 
     /**

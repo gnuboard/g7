@@ -7,6 +7,7 @@ use App\Contracts\Repositories\PluginRepositoryInterface;
 use App\Enums\ExtensionStatus;
 use App\Extension\ExtensionManager;
 use App\Extension\PluginManager;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -98,7 +99,7 @@ class SeedPluginCommand extends Command
 
         if (! $pluginRecord || $pluginRecord->status !== ExtensionStatus::Active->value) {
             $this->error('❌ '.__('plugins.commands.seed.not_active', ['identifier' => $identifier]));
-            $this->line('   '.__('plugins.commands.seed.activate_hint', ['identifier' => $identifier]));
+            $this->line('   '.__('plugins.commands.seed.activate_hint', ['command' => PhpBinaryResolver::artisanCommand('plugin:activate '.$identifier)]));
 
             return Command::FAILURE;
         }

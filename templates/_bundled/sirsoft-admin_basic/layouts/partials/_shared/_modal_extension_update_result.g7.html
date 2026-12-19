@@ -75,6 +75,7 @@
         <div data-each="recoveredItem in _global.extUpdateResult?.recovered ?? []" class="mt-2">
           <p class="text-xs text-info-soft break-all">• {{recoveredItem?.type ? $t('admin.settings.core_update.selection.types.' + recoveredItem.type) + ' ' : ''}}{{recoveredItem?.identifier ?? ''}} — {{recoveredItem?.unfinished ? $t('admin.extension_update.recovered_unfinished') + ((recoveredItem.unfinished?.from || recoveredItem.unfinished?.to) ? ' (' + (recoveredItem.unfinished?.from ?? '-') + ' → ' + (recoveredItem.unfinished?.to ?? '-') + ')' : '') : $t('admin.extension_update.recovered_status', Object.fromEntries([['status', ['module', 'plugin', 'template'].includes(recoveredItem?.type) ? $t('admin.' + recoveredItem.type + 's.status.' + (recoveredItem?.status ?? '')) : (recoveredItem?.status ?? '')]]))}}</p>
           <pre data-if="{{!!recoveredItem?.activate_command}}" class="mt-1 rounded bg-gray-900 dark:bg-gray-950 text-gray-100 dark:text-gray-200 text-xs p-2 whitespace-pre-wrap break-all">{{recoveredItem.activate_command}}</pre>
+          <p data-if="{{!!recoveredItem?.php_note}}" class="mt-1 text-xs text-secondary">{{recoveredItem.php_note ?? ''}}</p>
         </div>
       </div>
       <!-- 템플릿 점검 안내 — 실제로 새 판이 깔린 모듈·플러그인 업데이트에만(업데이트할 내용이 없거나 적용되지 않았으면 빼고, 템플릿·언어팩 업데이트에도 빼고).

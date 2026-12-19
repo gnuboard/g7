@@ -5,6 +5,7 @@ namespace App\Console\Commands\Traits;
 use App\Search\DTO\SearchIndexHealth;
 use App\Search\DTO\SearchIndexRepairReport;
 use App\Search\SearchIndexMaintenanceManager;
+use App\Support\PhpBinaryResolver;
 
 /**
  * 설치·업데이트 커맨드에 "검색 인덱스 재생성" 선택 옵션을 제공하는 트레이트.
@@ -78,7 +79,7 @@ trait RebuildsSearchIndex
             $this->line('   - '.$health->identifier);
         }
 
-        $this->line('   '.__('search.index.stale_hint'));
+        $this->line('   '.__('search.index.stale_hint', ['command' => PhpBinaryResolver::artisanCommand('search:index --repair')]));
     }
 
     /**

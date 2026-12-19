@@ -214,7 +214,7 @@
             "type": "api",
             "endpoint": "/api/admin/settings/system-info",
             "method": "GET",
-            "if": "{{['info', 'update'].includes(query.tab || _global.activeSettingsTab || 'general')}}",
+            "if": "{{['info', 'update', 'drivers'].includes(query.tab || _global.activeSettingsTab || 'general')}}",
             "auto_fetch": true,
             "auth_required": true,
             "fallback": {
@@ -225,7 +225,7 @@
                     "server_software": "-"
                 }
             },
-            "comment": "서버·프레임워크 정보 — 정보 탭과 업데이트 탭에서 받는다(읽기 전용이라 저장 대상이 아니다. 업데이트 탭은 현재 버전 표시에 쓴다)."
+            "comment": "서버·프레임워크 정보 — 정보·업데이트·드라이버 탭에서 받는다(읽기 전용이라 저장 대상이 아니다. 업데이트 탭은 현재 버전 표시에, 드라이버 탭은 서버가 실제 PHP 경로로 만든 안내 명령 artisan_commands 에 쓴다 — 7.2.3)."
         },
         {
             "id": "staticCacheStatus",
@@ -994,6 +994,7 @@
         "coreUpdateManualSources": "{{(_global.coreUpdateStatus ?? core_update_status?.data)?.manual_sources ?? []}}",
         "coreUpdateModified": "{{(_global.coreUpdateStatus ?? core_update_status?.data)?.modified_layouts ?? null}}",
         "coreUpdatePreflight": "{{(_global.coreUpdateStatus ?? core_update_status?.data)?.preflight ?? null}}",
+        "coreUpdateCommands": "{{(_global.coreUpdateStatus ?? core_update_status?.data)?.commands ?? null}}",
         "coreUpdateBundledResult": "{{(_global.coreUpdateStatus ?? core_update_status?.data)?.run?.bundled_result ?? null}}",
         "coreUpdateDurationSeconds": "{{((_global.coreUpdateStatus ?? core_update_status?.data)?.run?.started_at && (_global.coreUpdateStatus ?? core_update_status?.data)?.run?.updated_at && !isNaN(Date.parse((_global.coreUpdateStatus ?? core_update_status?.data)?.run?.started_at)) && !isNaN(Date.parse((_global.coreUpdateStatus ?? core_update_status?.data)?.run?.updated_at))) ? Math.max(0, Math.round((Date.parse((_global.coreUpdateStatus ?? core_update_status?.data)?.run?.updated_at) - Date.parse((_global.coreUpdateStatus ?? core_update_status?.data)?.run?.started_at)) / 1000)) : null}}",
         "coreUpdateStartedByOther": "{{!!(_global.coreUpdateStatus ?? core_update_status?.data)?.run?.started_by && !!current_user?.data && (((_global.coreUpdateStatus ?? core_update_status?.data)?.run?.started_by?.uuid && current_user?.data?.uuid) ? (_global.coreUpdateStatus ?? core_update_status?.data)?.run?.started_by?.uuid !== current_user?.data?.uuid : (((_global.coreUpdateStatus ?? core_update_status?.data)?.run?.started_by?.id != null && current_user?.data?.id != null) ? Number((_global.coreUpdateStatus ?? core_update_status?.data)?.run?.started_by?.id) !== Number(current_user?.data?.id) : ((_global.coreUpdateStatus ?? core_update_status?.data)?.run?.started_by?.name ?? '') !== (current_user?.data?.name ?? '')))}}",

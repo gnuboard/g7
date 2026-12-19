@@ -69,7 +69,7 @@ class ExtStaticStatusCommandTest extends TestCase
             ->expectsOutputToContain(__('extensions.commands.ext_static_status.title'))
             ->expectsOutputToContain(__('extensions.commands.ext_static_status.labels.version').' 987600000')
             ->expectsOutputToContain(__('extensions.commands.ext_static_status.labels.publish_state').' '.__('extensions.commands.ext_static_status.values.not_published'))
-            ->expectsOutputToContain('php artisan ext-static:publish')
+            ->expectsOutputToContain(PHP_BINARY.' artisan ext-static:publish')
             ->doesntExpectOutputToContain('root 로 실행 중')
             ->doesntExpectOutputToContain('sudo -u')
             ->assertExitCode(1);
@@ -84,11 +84,11 @@ class ExtStaticStatusCommandTest extends TestCase
      */
     public function test_root_status_warns_and_hints_sudo_with_web_account(): void
     {
-        FilePermissionHelper::fakeWebServerAccountForTesting(['mode' => 'root_web_known', 'name' => 'www-data']);
+        FilePermissionHelper::fakeWebServerAccountForTesting(['mode' => 'root_web_known', 'name' => '<web-account>']);
 
         $this->artisan('ext-static:status')
             ->expectsOutputToContain('root 로 실행 중')
-            ->expectsOutputToContain('sudo -u www-data php artisan ext-static:publish')
+            ->expectsOutputToContain('sudo -u <web-account> '.PHP_BINARY.' artisan ext-static:publish')
             ->assertExitCode(1);
     }
 
@@ -105,7 +105,7 @@ class ExtStaticStatusCommandTest extends TestCase
 
         // 한 줄에 두 부분 문자열을 따로 기대하면 Mockery 가 첫 기대만 소비한다 — 한 문자열로 잠근다
         $this->artisan('ext-static:status')
-            ->expectsOutputToContain(__('extensions.commands.ext_static_status.publish_hint_unknown_web', ['command' => 'php artisan ext-static:publish']))
+            ->expectsOutputToContain(__('extensions.commands.ext_static_status.publish_hint_unknown_web', ['command' => PHP_BINARY.' artisan ext-static:publish']))
             ->assertExitCode(1);
     }
 
@@ -135,12 +135,12 @@ class ExtStaticStatusCommandTest extends TestCase
      */
     public function test_publish_warns_root_but_still_publishes(): void
     {
-        FilePermissionHelper::fakeWebServerAccountForTesting(['mode' => 'root_web_known', 'name' => 'www-data']);
+        FilePermissionHelper::fakeWebServerAccountForTesting(['mode' => 'root_web_known', 'name' => '<web-account>']);
         Cache::lock('ext-static.publish.987600000', 300)->forceRelease();
 
         $this->artisan('ext-static:publish')
             ->expectsOutputToContain('root 로 실행 중')
-            ->expectsOutputToContain('sudo -u www-data php artisan ext-static:publish')
+            ->expectsOutputToContain('sudo -u <web-account> '.PHP_BINARY.' artisan ext-static:publish')
             ->expectsOutputToContain('정적 게시가 완료되었습니다')
             ->assertExitCode(0);
 

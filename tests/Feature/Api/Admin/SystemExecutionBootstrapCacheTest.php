@@ -120,7 +120,7 @@ class SystemExecutionBootstrapCacheTest extends TestCase
         $response->assertJsonCount(1, 'data.bootstrap_cache.unavailable');
         $response->assertJsonPath('data.bootstrap_cache.unavailable.0.cache', 'routes');
         $response->assertJsonPath('data.bootstrap_cache.unavailable.0.reason', 'insufficient_memory');
-        $response->assertJsonPath('data.bootstrap_cache.unavailable.0.command', 'php artisan route:cache');
+        $response->assertJsonPath('data.bootstrap_cache.unavailable.0.command', PHP_BINARY.' artisan route:cache');
     }
 
     /**
@@ -167,7 +167,7 @@ class SystemExecutionBootstrapCacheTest extends TestCase
 
         $response->assertOk();
         $response->assertJsonPath('data.bootstrap_cache.unavailable.0.cache', 'config');
-        $response->assertJsonPath('data.bootstrap_cache.unavailable.0.command', 'php artisan config:cache');
+        $response->assertJsonPath('data.bootstrap_cache.unavailable.0.command', PHP_BINARY.' artisan config:cache');
     }
 
     /**

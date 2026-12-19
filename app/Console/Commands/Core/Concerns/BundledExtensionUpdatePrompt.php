@@ -18,6 +18,7 @@ use App\Services\LanguagePackService;
 use App\Support\ConfigCacheHelper;
 use App\Support\ExecutionEnvironment;
 use App\Support\ExtensionDependencyOrder;
+use App\Support\PhpBinaryResolver;
 use App\Support\RouteCacheHelper;
 use App\Support\UpdateChildEnv;
 use Illuminate\Console\Command;
@@ -417,7 +418,7 @@ trait BundledExtensionUpdatePrompt
         File::put($manifestPath, json_encode($manifest, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
 
         try {
-            $phpBinary = config('process.php_binary', PHP_BINARY);
+            $phpBinary = PhpBinaryResolver::resolve();
             $artisan = base_path('artisan');
 
             $command = [

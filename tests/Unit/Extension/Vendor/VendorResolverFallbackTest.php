@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Extension\Vendor;
 
+use App\Exceptions\InsufficientDiskSpaceException;
 use App\Extension\Vendor\EnvironmentDetector;
 use App\Extension\Vendor\VendorBundleInstaller;
 use App\Extension\Vendor\VendorBundler;
@@ -257,5 +258,45 @@ class VendorResolverFallbackTest extends TestCase
         $this->expectExceptionMessage('composer failed, bundle corrupt');
 
         $resolver->install($ctx, fn () => throw new \RuntimeException('composer failed, bundle corrupt'));
+    }
+
+    /**
+     * composer 가 실패해 번들로 넘어갔는데 번들 설치가 공간 부족이면 composer 실패가 아니라 공간 부족 예외를 알린다
+     * (계획 P6 「같은 문구」 — composer 를 고쳐도 풀리지 않는다, 7.2.3 계획 대조 3회차).
+     *
+     * @scenario case=auto_composer_fails_bundle_corrupt
+     *
+     * @effects composer_failure_rethrown_when_bundle_corrupt
+     *
+     * @return void 반환값 없음
+     */
+    public function test_auto_reports_space_shortage_when_bundle_fallback_runs_out_of_space(): void
+    {
+        $this->createValidBundle();
+        $checker = new VendorIntegrityChecker;
+        $installer = new class($checker) extends VendorBundleInstaller
+        {
+            /**
+             * 번들 설치가 공간 부족으로 실패한 것처럼 던진다.
+             *
+             * @param  string  $sourceDir  번들 위치 (쓰지 않음)
+             * @param  string  $targetDir  vendor 대상 (쓰지 않음)
+             * @return VendorInstallResult 돌려주지 않음
+             */
+            public function install(string $sourceDir, string $targetDir): VendorInstallResult
+            {
+                throw new InsufficientDiskSpaceException(100 * 1024 * 1024, 1024, $targetDir);
+            }
+        };
+        $base = $this->makeResolver(canExecuteComposer: true);
+        $env = (new \ReflectionProperty($base, 'environmentDetector'))->getValue($base);
+        $resolver = new VendorResolver(environmentDetector: $env, integrityChecker: $checker, bundleInstaller: $installer);
+
+        try {
+            $resolver->install($this->makeContext(), fn () => throw new \RuntimeException('composer failed'));
+            $this->fail('번들 전환이 공간 부족으로 실패해야 한다');
+        } catch (InsufficientDiskSpaceException $e) {
+            $this->assertStringContainsString('storage:prune-leftovers', $e->getMessage());
+        }
     }
 }

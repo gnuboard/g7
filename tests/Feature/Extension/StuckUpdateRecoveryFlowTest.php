@@ -3,6 +3,7 @@
 namespace Tests\Feature\Extension;
 
 use App\Enums\ExtensionStatus;
+use App\Exceptions\ExtensionOperationInProgressException;
 use App\Extension\ExtensionManager;
 use App\Extension\Helpers\ExtensionOperationLock;
 use App\Extension\Helpers\StuckUpdateRecovery;
@@ -204,7 +205,7 @@ class StuckUpdateRecoveryFlowTest extends TestCase
         try {
             $manager->activatePlugin(self::FIXTURE_PLUGIN);
             $this->fail('다른 프로세스가 작업 중인데 활성화가 진행됐다');
-        } catch (\App\Exceptions\ExtensionOperationInProgressException $e) {
+        } catch (ExtensionOperationInProgressException $e) {
             $this->assertSame('activate', $e->operation);
         } finally {
             $held->release();
@@ -365,7 +366,7 @@ PHP);
 
         // 파일이 없는 식별자라 정리 뒤 단계에서 실패로 끝난다 — 정리 안내와 다음 행동만 본다.
         $this->artisan('module:update', ['identifier' => 'g7test-stuck-ghost-mod', '--force' => true])
-            ->expectsOutputToContain('php artisan module:activate g7test-stuck-ghost-mod');
+            ->expectsOutputToContain(PHP_BINARY.' artisan module:activate g7test-stuck-ghost-mod');
 
         $this->assertSame(ExtensionStatus::Inactive->value, Module::query()->where('identifier', 'g7test-stuck-ghost-mod')->value('status'));
     }

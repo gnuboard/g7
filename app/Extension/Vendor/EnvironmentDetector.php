@@ -3,6 +3,7 @@
 namespace App\Extension\Vendor;
 
 use App\Support\ExecutionEnvironment;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -357,7 +358,7 @@ class EnvironmentDetector
         }
 
         if (str_ends_with(strtolower($binary), '.phar')) {
-            $phpBinary = config('process.php_binary', 'php');
+            $phpBinary = PhpBinaryResolver::resolve();
 
             return escapeshellarg($phpBinary).' '.escapeshellarg($binary).' '.implode(' ', $escaped);
         }

@@ -51,7 +51,7 @@ return [
     'php_version' => 'PHP Version',
     'php_modules' => 'PHP Modules',
     'recommended_extension_missing' => 'A recommended PHP module is missing (installation can continue).',
-    'recommended_sodium_reason' => 'Without sodium, signatures on extension, core update and language pack packages cannot be checked, so even signed packages are treated as "cannot verify signature" and need confirmation on every install.',
+    'recommended_sodium_reason' => 'Without sodium, signatures on extension, core update and language pack packages are checked in pure PHP (slower). Creating package signatures (extension:keygen, extension:sign) needs the sodium extension.',
     'directory_permissions' => 'Directory Permissions',
     'disk_space' => 'Disk Space',
     'https' => 'HTTPS',

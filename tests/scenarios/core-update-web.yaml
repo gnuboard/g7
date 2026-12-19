@@ -195,6 +195,11 @@ effects:
   # 7.2.1 — 브라우저 실측(Playwright, 응답 가로채기) — 단계 안 진행 막대와 전체 기록 따라가기
   - the_step_line_shows_progress_within_the_step                    # 지금 단계 줄 아래 막대(폭 done/total)·「n / m 항목」, total=null 이면 막대 없이 「n개 확인」, 다른 단계의 step_progress 는 그리지 않는다
   - the_full_log_follows_new_lines                                  # 전체 기록을 펼친 뒤 줄이 늘어도 상자가 맨 아래(최신 줄)를 보여 준다
+  # 7.2.3 — 공유 호스팅 업데이트
+  - the_failed_screen_shows_recovery_only_when_files_were_applied   # files_were_applied=false 면 조치 방법·되돌렸다 안내 대신 「바뀐 것 없음」
+  - the_failed_screen_offers_restart_unsigned_or_blocked_settings_link  # 서명 확인으로 멈춘 실패 화면 — 계속 가능이면 다시 시작, 차단이면 보안 설정 링크
+  - guidance_commands_use_server_php_path                           # 화면의 php artisan 안내는 상태 응답 commands(이 서버의 PHP 경로)를 먼저 쓴다
+  - new_update_tab_texts_exist_in_three_locales                     # 7.2.3 업데이트 탭 새 문구 키가 ko·en·ja 에 모두 있다
 
 pending_effects:
   # 아래는 **아직 재는 테스트가 없다**. 무CLI(P0) 프로필에서만 재현되는 축이라 PHPUnit·
@@ -219,6 +224,7 @@ pending_effects:
   #  **아무것도 바꾸지 않은 채 막혔다**(`files_were_applied=false`)까지 단언한다.)
 
 test_files:
+  - tests/Feature/Support/PhpBinaryNotePayloadTest.php
   - tests/Unit/CoreUpdate/CoreUpdateStepContractTest.php
   - tests/Unit/CoreUpdate/CoreUpdateWebBundledAndCustomPreflightTest.php
   - tests/Unit/CoreUpdate/CoreUpdateRunStateTest.php
@@ -229,6 +235,7 @@ test_files:
   - tests/Unit/Services/StorageLeftoverPruneServiceTest.php
   # 화면 배선·권한 게이트·안전 기본값 (W6)
   - templates/_bundled/sirsoft-admin_basic/__tests__/layouts/admin-settings-core-update-tab.test.tsx
+  - tests/Unit/CoreUpdate/CoreUpdateRollbackFilesAppliedTest.php
   - templates/_bundled/sirsoft-admin_basic/src/handlers/__tests__/coreUpdateHandler.liveStatus.test.ts
   - tests/Playwright/specs/admin/settings-core-update-tab.spec.ts
   - tests/Unit/CoreUpdate/CoreUpdateSharedMessageChannelTest.php

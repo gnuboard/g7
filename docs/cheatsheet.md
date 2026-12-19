@@ -150,9 +150,12 @@ php artisan migrate:rollback
 # 코어 업데이트
 php artisan core:check-updates                                    # 코어 업데이트 확인
 php artisan core:update [--yes] [--force] [--no-backup] [--no-maintenance] [--prune] [--vendor-mode=auto|composer|bundled] [--bundled-sources=none|all|id,…] [--rebuild-search-index]
-php artisan core:update --zip=<파일> [--signature=<파일>] [--allow-unsigned]   # 수동 ZIP 업데이트 — 서명 파일 생략 시 ZIP 옆 <zip>.sig.json 또는 {base}.sig.json (7.2.0)
-php artisan core:update --source=<디렉토리>|--local                # 압축 푼 디렉토리·로컬 코드베이스를 소스로 (GitHub 다운로드 생략)
-php artisan core:bundled-sources list|place <id…>|prune [--force] [--include-modified] [--source=|--zip=]   # 공식 번들 소스 보고·배치·정리 (7.1.1+, prune 기본 미리보기)
+php artisan core:update --zip=<파일> [--signature=<파일>] [--allow-unsigned]   # 수동 ZIP 업데이트 — 서명 파일 생략 시 ZIP 옆 <zip>.sig.json (7.2.0) 또는 {base}.sig.json (7.2.1+)
+php artisan core:update --source=<디렉토리>|--local                # 압축 푼 디렉토리·로컬 코드베이스를 소스로 (GitHub 다운로드 생략, 서명 확인 없음 — 믿는 디렉토리만)
+php artisan core:bundled-sources list|place <id…>|prune [--force] [--include-modified] [--source=|--zip=] [--signature=] [--allow-unsigned]   # 공식 번들 소스 보고·배치·정리 (7.1.1+, prune 기본 미리보기). GitHub·--zip 은 core:update 와 같은 서명 확인(7.2.3, list --zip 은 확인 안 함)
+php artisan core:doctor [--json]                                  # 업데이트 전 점검 — PHP·서명 확인 방식·새 버전·공간·쓰기 권한·배치·지난 실패 (막힘이 있으면 종료 코드 1, 비밀값 없음, 7.2.3)
+php artisan storage:prune-leftovers [--dry-run] [--days=N] [--backup-days=N] [--json]   # 임시 산출물·오래된 백업 정리 — 묶음별 용량·합계, 최신 코어 백업은 보존(표시만). 공간 확보 전 --dry-run --days=0 로 먼저 확인 (--json 7.2.3)
+# 공유 호스팅처럼 명령줄 php 가 8.2 미만이면 PHP 전체 경로로 실행하고(예: /usr/local/php84/bin/php artisan core:update) .env 에 PHP_BINARY=<같은 경로> 를 적어 자식 프로세스도 그 PHP 로 돌게 한다 (7.2.3 부터 콘솔은 PHP_BINARY 가 비었거나 php 면 실행 중인 PHP 를 자동으로 쓰고, 안내 명령도 그 경로로 출력)
 php artisan core:execute-upgrade-steps --from=X.Y.Z --to=A.B.C [--yes|--force]   # 업그레이드 스텝 단독 실행 (HANDOFF 안내 또는 수동 복구용 — 단독 호출 시 migration·resync·.env·캐시·번들 확장 일괄 업데이트 자동 수행. CoreUpdateCommand 내부 spawn 은 --skip-* 5개 옵션 자동 전달)
 php artisan core:deploy-ledger-seed                               # deploy/** 서버 설정 조각의 해시 원장을 지금 디스크 내용으로 씨앗 (이미 있는 항목은 유지)
                                                                   # 번들 출하 목록은 씨앗하지 않음 — 설치기만 --fresh-install 로 설치 직후 디스크에서 씨앗
@@ -171,7 +174,7 @@ php artisan module:cache-clear [identifier?]
 php artisan module:seed [identifier] [--sample] [--count=key=value]
 php artisan module:check-updates [identifier?]
 php artisan module:update [identifier] [--yes] [--force] [--vendor-mode=auto|composer|bundled] [--layout-strategy=overwrite|keep] [--source=auto|bundled|github] [--dry-run [--json]] [--decisions=<파일>]
-php artisan module:update [identifier] --zip=<파일> [--signature=<파일>] [--allow-unsigned]   # 외부 ZIP — 서명 파일 생략 시 ZIP 옆 <zip>.sig.json 또는 {base}.sig.json (7.2.0)
+php artisan module:update [identifier] --zip=<파일> [--signature=<파일>] [--allow-unsigned]   # 외부 ZIP — 서명 파일 생략 시 ZIP 옆 <zip>.sig.json (7.2.0) 또는 {base}.sig.json (7.2.1+)
 php artisan module:refresh-layout [identifier?] [--layout-strategy=keep|overwrite] [--dry-run [--json]] [--decisions=<파일>]   # 기본 keep(운영자 수정 유지)
 
 # 플러그인

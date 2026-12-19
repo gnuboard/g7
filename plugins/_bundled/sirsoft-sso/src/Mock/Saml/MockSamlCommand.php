@@ -2,6 +2,7 @@
 
 namespace Plugins\Sirsoft\Sso\Mock\Saml;
 
+use App\Support\PhpBinaryResolver;
 use App\Support\SiteUrl;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
@@ -121,7 +122,7 @@ class MockSamlCommand extends Command
         $idp = $idps->findByKey($key);
         $nameId = (string) $this->option('name-id');
         if ($idp === null || ! $gate->enabled() || $nameId === '') {
-            $this->error(__('sirsoft-sso::saml.mock.gate_off'));
+            $this->error(__('sirsoft-sso::saml.mock.gate_off', ['command' => PhpBinaryResolver::artisanCommand('sirsoft-sso:mock --enable')]));
 
             return self::FAILURE;
         }

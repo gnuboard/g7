@@ -129,7 +129,7 @@
       <div data-ref="language_pack_signature_url_field" class="row-stack">
         <div>
           <label class="form-label">$t:admin.package_integrity.signature_url_label</label>
-          <input type="url" placeholder="https://example.com/language-pack.zip.sig.json" value="{{_global.languagePackSignatureUrl ?? ''}}" class="{{_global.languagePackInstallErrors?.signature_url ? 'input-error' : ''}}">
+          <input type="url" placeholder="https://example.com/language-pack.sig.json" value="{{_global.languagePackSignatureUrl ?? ''}}" class="{{_global.languagePackInstallErrors?.signature_url ? 'input-error' : ''}}">
             <on type="change">
               <!-- 서명 파일 주소(선택) — 같은 요청에 `signature_url` 로 실린다. 고치면 지난 거절을 지운다. -->
               <set-state target="global" languagePackSignatureUrl="{{$event.target.value}}" :languagePackInstallError="null" :languagePackInstallErrors="null" :packageIntegrity="null" :packageIntegrityMessage="null"/>

@@ -297,7 +297,7 @@ const translations = {
         update_guide_title: '업데이트 방법',
         update_guide_warning: '서버 터미널에서 실행하세요.',
         update_guide_desc: '아래 명령어를 실행하여 업데이트합니다.',
-        update_guide_cmd_comment: '# 관리자 권한으로 실행 권장 (Linux/macOS)',
+        update_guide_cmd_comment: '# 앱 루트(artisan 파일이 있는 폴더)에서 실행 (Linux/macOS)',
         update_guide_cmd: '$ sudo php artisan core:update',
         update_guide_note: '업데이트 전 백업을 권장합니다.',
         upgrade_guide_link_desc: '자세한 절차는 업그레이드 가이드를 확인하세요.',
@@ -696,12 +696,13 @@ describe('코어 업데이트 레이아웃 JSON 구조', () => {
 
     // @scenario surface=guide_modal
     // @effects guide_shows_command
-    it('터미널 명령어 표시 영역이 있다', () => {
-      const commandText = findInTree(modal.children, (n: any) =>
-        n.text === '$t:admin.settings.info.update_guide_cmd'
-      );
+    it('터미널 명령어 표시 영역이 있다 — 서버가 이 서버의 PHP 경로로 만든 명령을 먼저 쓰고, 옛 응답은 언어 키로 보인다 (7.2.3)', () => {
+      const commandText = findInTree(modal.children, (n: any) => n.id === 'core_update_guide_cmd');
       expect(commandText).toBeDefined();
       expect(commandText.props.className).toContain('font-mono');
+      expect(commandText.text).toContain('_computed.coreUpdateCommands?.update');
+      expect(commandText.text).toContain("$t('admin.settings.info.update_guide_cmd')");
+      expect(commandText.text).not.toMatch(/sudo/);
     });
 
     // @scenario surface=guide_modal

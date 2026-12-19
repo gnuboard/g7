@@ -24,6 +24,7 @@ use App\Services\LanguagePackService;
 use App\Support\ConfigCacheHelper;
 use App\Support\ExecutionEnvironment;
 use App\Support\ExtensionDependencyOrder;
+use App\Support\PhpBinaryResolver;
 use App\Support\RouteCacheHelper;
 use App\Support\UpdateChildEnv;
 use Illuminate\Console\Command;
@@ -615,12 +616,13 @@ class ExecuteBundledUpdatesCommand extends Command
         $id = (string) ($item['identifier'] ?? '');
         $strategy = (string) ($item['strategy'] ?? '') ?: 'overwrite';
 
-        return match ((string) ($item['type'] ?? '')) {
-            'module' => "php artisan module:update {$id} --source=bundled --force --layout-strategy={$strategy}",
-            'plugin' => "php artisan plugin:update {$id} --source=bundled --force --layout-strategy={$strategy}",
-            'template' => "php artisan template:update {$id} --source=bundled --force --layout-strategy={$strategy}",
-            default => "php artisan language-pack:update {$id} --source=bundled",
-        };
+        // 실행 PHP 는 이 서버의 실제 경로 (7.2.3)
+        return PhpBinaryResolver::artisanCommand(match ((string) ($item['type'] ?? '')) {
+            'module' => "module:update {$id} --source=bundled --force --layout-strategy={$strategy}",
+            'plugin' => "plugin:update {$id} --source=bundled --force --layout-strategy={$strategy}",
+            'template' => "template:update {$id} --source=bundled --force --layout-strategy={$strategy}",
+            default => "language-pack:update {$id} --source=bundled",
+        });
     }
 
     /**
@@ -728,7 +730,7 @@ class ExecuteBundledUpdatesCommand extends Command
                 }
                 $langPacks = [];
             } else {
-                $this->warn(__('extensions.commands.bundled_update.lang_pack_phase_in_process'));
+                $this->warn(__('extensions.commands.bundled_update.lang_pack_phase_in_process', ['command' => PhpBinaryResolver::artisanCommand('language-pack:update')]));
             }
         }
 
@@ -837,7 +839,7 @@ class ExecuteBundledUpdatesCommand extends Command
         File::put($manifestPath, json_encode($manifest, JSON_UNESCAPED_UNICODE));
 
         try {
-            $command = [config('process.php_binary', PHP_BINARY), base_path('artisan'), 'core:execute-bundled-updates', '--manifest='.$manifestPath, ...$extraArgs];
+            $command = [PhpBinaryResolver::resolve(), base_path('artisan'), 'core:execute-bundled-updates', '--manifest='.$manifestPath, ...$extraArgs];
             if ($this->option('force')) {
                 $command[] = '--force';
             }

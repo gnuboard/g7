@@ -370,7 +370,7 @@ class ResetPasswordCommandTest extends TestCase
         $this->artisan('user:reset-password', ['--no-interaction' => true])
             ->expectsOutputToContain(__('user.commands.reset_password.super_admin_unconfirmable'))
             ->expectsOutputToContain('- '.$super->email)
-            ->expectsOutputToContain('php artisan user:reset-password '.$super->email)
+            ->expectsOutputToContain(PHP_BINARY.' artisan user:reset-password '.$super->email)
             ->assertExitCode(1);
         $this->assertTrue(Hash::check('Old-Passw0rd!x', $super->fresh()->password));
 

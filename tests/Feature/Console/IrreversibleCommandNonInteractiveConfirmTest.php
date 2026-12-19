@@ -12,6 +12,7 @@ use App\Enums\ExtensionStatus;
 use App\Services\Analytics\AnonymizeService;
 use App\Services\Analytics\ExtensionPurgeService;
 use App\Services\Analytics\PurgeService;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\QueryException;
@@ -515,6 +516,19 @@ class IrreversibleCommandNonInteractiveConfirmTest extends TestCase
     private function unavailableHint(string $command): string
     {
         [$prefix, $replace] = $this->lang($command);
+
+        // 안내의 예시 명령은 이 서버의 실제 PHP 경로로 만든다(7.2.3) — 각 명령이 실제로 싣는 인자와 같게
+        $commands = [
+            'analytics:anonymize' => ['analytics:anonymize --mask-octets=2 --force'],
+            'analytics:purge' => ['analytics:purge --confirm', 'analytics:purge --confirm --yes'],
+            'analytics:purge-extension' => ['analytics:purge-extension module acme-gone --confirm', 'analytics:purge-extension module acme-gone --confirm --yes'],
+            'hotfix:rollback-stale-files' => ['hotfix:rollback-stale-files --prune', 'hotfix:rollback-stale-files --prune --yes'],
+            'settings:migrate-to-json' => ['settings:migrate-to-json --force'],
+        ][$command];
+        $replace['command'] = PhpBinaryResolver::artisanCommand($commands[0]);
+        if (isset($commands[1])) {
+            $replace['command2'] = PhpBinaryResolver::artisanCommand($commands[1]);
+        }
 
         return __("{$prefix}.confirm_unavailable_hint", $replace);
     }

@@ -2463,7 +2463,7 @@ _단건 응답: `data` 는 업데이트된 플러그인 리소스(PluginResource
 }
 ```
 
-> **실패 응답 `data`** (7.2.1): 업데이트 실패 422(`errors.{type}_name`)에는 `data` 로 `outcome`(실패 뒤 상태 — `restored` 이전 판으로 되돌림 · `restore_failed` 되돌리기 실패, 파일이 섞였을 수 있음 · `kept_new` 마무리 단계 실패, 새 판이 남음 · `unchanged` 바뀐 것 없음 · 시작 전 거절이면 null)·`warnings`(이번 요청의 경고)·`retry_command`(터미널 재실행 명령, `kept_new`·`restore_failed` 면 `--force` 포함, 시작 전 거절이면 null)·`recovered` 가 실린다. 오류 모양(`success`·`message`·`errors`)은 그대로다.
+> **실패 응답 `data`** (7.2.1): 업데이트 실패 422(`errors.{type}_name`)에는 `data` 로 `outcome`(실패 뒤 상태 — `restored` 이전 판으로 되돌림 · `restore_failed` 되돌리기 실패, 파일이 섞였을 수 있음 · `kept_new` 마무리 단계 실패, 새 판이 남음 · `unchanged` 바뀐 것 없음 · 시작 전 거절이면 null)·`warnings`(이번 요청의 경고)·`retry_command`(터미널 재실행 명령, `kept_new`·`restore_failed` 면 `--force` 포함, 시작 전 거절이면 null)·`php_note`(명령이 `php` 그대로일 때(웹 서버가 실제 PHP 경로를 모를 때) 명령 아래에 보일 안내. 재시도 명령이 없거나 실제 경로를 알면 null, 7.2.3)·`recovered`(원소마다 `activate_command` 와 같은 뜻의 `php_note`) 가 실린다. 오류 모양(`success`·`message`·`errors`)은 그대로다.
 
 **에러 응답**
 
@@ -2530,6 +2530,7 @@ Content-Type: application/json
 | layouts | object | — | 레이아웃 판정 — `refresh-layouts/preview` 응답과 같은 모양(새 판 파일 기준, 지금 활성 디렉토리를 병합 기준으로 쓴다) |
 | declarative_deletions | array | `[]` | 이 업데이트로 지워질 선언 항목 — 각 원소 `type`(`notification_definition`·`notification_template`·`menu`·`permission`·`role`·`identity_policy`·`schedule`)·`key`·`has_operator_overrides`(운영자 수정본이면 지우기 직전 활동 로그에 기록된다). `notification_template` 의 key 는 `{알림 type}:{발송 수단}` 이다 |
 | check_error | string\|null | `null` | GitHub 조회 실패 사유 — 조회에 실패하면 `update_available=false` 와 함께 사유가 실린다(「업데이트 없음」과 구분) |
+| integrity | object\|null | `{"status":"verified","backend":"native"}` | GitHub 새 판을 받아 둔 경우의 서명 판정 (7.2.3) — `status`(`verified`·`unsigned`·`unverifiable` 등)·`backend`(`native`·`compat`·`none`). 결과 창 표시용이며 정책(미서명 확인·차단)은 실제 업데이트가 다시 적용한다. 번들 소스·업데이트 없음이면 `null` |
 
 **응답 예시**
 

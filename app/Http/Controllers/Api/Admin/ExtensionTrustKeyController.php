@@ -53,6 +53,8 @@ class ExtensionTrustKeyController extends AdminBaseController
                 'keys' => ExtensionTrustKeyResource::collection($overview['keys'])->resolve($request),
                 'block_unsigned' => $overview['block_unsigned'],
                 'sodium_available' => $overview['sodium_available'],
+                // 이 서버의 서명 확인 방식 (native|compat|none, 7.2.3) — 화면 경고는 none 일 때만
+                'signature_backend' => $overview['signature_backend'],
             ]);
         } catch (\Exception $e) {
             return $this->error('extension_integrity.trust_keys.fetch_failed', 500, $e->getMessage());

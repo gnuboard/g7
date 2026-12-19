@@ -4,6 +4,7 @@ namespace Tests\Feature\Console;
 
 use App\Console\Commands\Core\CoreUpdateCommand;
 use App\Services\CoreUpdateService;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 use Illuminate\Console\OutputStyle;
 use Illuminate\Contracts\Console\Kernel;
@@ -68,6 +69,7 @@ class CoreUpdatePostCommitFailureTest extends TestCase
 
     /**
      * 진행 막대를 만들기 전에 난 오류도 원래 메시지 그대로 알린다.
+     * 7.2.3 부터 파일을 바꾸기 전 실패는 「사이트는 업데이트 전 그대로」 문장(`aborted_unchanged` 계열)에 원래 메시지를 사유로 싣는다.
      *
      * @scenario failure_point=before_progress_bar
      *
@@ -83,7 +85,8 @@ class CoreUpdatePostCommitFailureTest extends TestCase
         $service->shouldNotReceive('restoreFromBackup');
 
         $this->artisan('core:update')
-            ->expectsOutputToContain(__('settings.core_update.console.update_failed', ['error' => 'release metadata unreadable']))
+            // 점검을 켜기 전에 멈췄으므로 「유지보수 모드는 해제했습니다」가 아니라 「이번 실행 전 상태 그대로」다(3회차 C2)
+            ->expectsOutputToContain(__('settings.core_update.console.aborted_unchanged_maintenance_untouched', ['error' => 'release metadata unreadable']))
             ->doesntExpectOutputToContain(__('settings.core_update.console.restored'))
             ->assertExitCode(Command::FAILURE);
     }
@@ -114,7 +117,9 @@ class CoreUpdatePostCommitFailureTest extends TestCase
         $this->assertStringContainsString('7.1.6', $display);
         $this->assertStringContainsString(__('settings.core_update.console.post_commit_stage.bundled_extensions'), $display);
         $this->assertStringContainsString('too many connections', $display);
-        foreach (['php artisan config:cache', 'php artisan route:cache', 'php artisan hooks:cache', 'php artisan module:update', 'php artisan plugin:update', 'php artisan template:update'] as $manual) {
+        // 안내 명령은 이 서버의 PHP 경로로 만든다(7.2.3 — PhpBinaryResolver::artisanCommand)
+        foreach (['config:cache', 'route:cache', 'hooks:cache', 'module:update', 'plugin:update', 'template:update'] as $sub) {
+            $manual = PhpBinaryResolver::artisanCommand($sub);
             $this->assertStringContainsString($manual, $display);
         }
         $this->assertStringNotContainsString(__('settings.core_update.console.restored'), $display);

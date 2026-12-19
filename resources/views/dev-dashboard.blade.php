@@ -1011,6 +1011,10 @@ if (isset($_GET['ajax_action'])) {
                                     <span>업데이트 확인</span>
                                     <span class="text-[10px] opacity-60">(core:check-updates)</span>
                                 </button>
+                                <button onclick="runCommand('core:doctor')" class="inline-flex items-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded transition-colors">
+                                    <span>업데이트 전 진단</span>
+                                    <span class="text-[10px] opacity-60">(core:doctor)</span>
+                                </button>
                                 <button onclick="if(confirm('코어 업데이트는 DB 마이그레이션과 파일 갱신을 수반합니다. 백업 후 진행하셨나요?')) runCommand('core:update --force')" class="inline-flex items-center gap-1.5 px-3 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-medium rounded transition-colors">
                                     <span>코어 업데이트</span>
                                     <span class="text-[10px] opacity-60">(core:update --force) ⚠️</span>

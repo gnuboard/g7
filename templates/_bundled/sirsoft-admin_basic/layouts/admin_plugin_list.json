@@ -748,6 +748,16 @@
                                                             "className": "block mt-1 px-2 py-1 rounded font-mono text-xs break-all select-all bg-white text-gray-800 dark:bg-gray-900 dark:text-gray-200"
                                                         },
                                                         "text": "{{unplaced_bundled_notice?.data?.commands?.plugins ?? ''}}"
+                                                    },
+                                                    {
+                                                        "id": "unplaced_bundled_notice_php_note",
+                                                        "type": "basic",
+                                                        "name": "P",
+                                                        "if": "{{!!unplaced_bundled_notice?.data?.php_note}}",
+                                                        "props": {
+                                                            "className": "text-xs text-info-soft mt-1"
+                                                        },
+                                                        "text": "{{unplaced_bundled_notice?.data?.php_note ?? ''}}"
                                                     }
                                                 ]
                                             }
@@ -939,6 +949,16 @@
                                                                 ]
                                                             }
                                                         ]
+                                                    },
+                                                    {
+                                                        "id": "bootstrap_cache_banner_php_note",
+                                                        "type": "basic",
+                                                        "name": "P",
+                                                        "if": "{{!!auto_deactivated_banner?.data?.bootstrap_cache?.php_note}}",
+                                                        "props": {
+                                                            "className": "text-xs text-warning-soft"
+                                                        },
+                                                        "text": "{{auto_deactivated_banner?.data?.bootstrap_cache?.php_note ?? ''}}"
                                                     }
                                                 ]
                                             }

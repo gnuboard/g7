@@ -4478,6 +4478,17 @@
                                                         "className": "block text-xs bg-gray-100 dark:bg-gray-900/50 text-gray-800 dark:text-gray-200 px-2 py-1 rounded font-mono break-all"
                                                     },
                                                     "text": "{{cmd.command}}"
+                                                },
+                                                {
+                                                    "id": "queue_supervisor_php_note",
+                                                    "type": "basic",
+                                                    "name": "P",
+                                                    "if": "{{!!queueStatus?.data?.php_note}}",
+                                                    "props": {
+                                                        "data-testid": "queue-supervisor-php-note",
+                                                        "className": "text-label-subtle"
+                                                    },
+                                                    "text": "{{queueStatus?.data?.php_note ?? ''}}"
                                                 }
                                             ]
                                         }
@@ -5825,12 +5836,24 @@
                                                             "text": "$t:admin.settings.drivers.websocket.reverb_notice"
                                                         },
                                                         {
+                                                            "id": "drivers_reverb_start_cmd",
                                                             "type": "basic",
                                                             "name": "Code",
                                                             "props": {
                                                                 "className": "block mt-1 text-xs bg-amber-50 dark:bg-amber-900/40 px-2 py-1 rounded font-mono text-warning-soft"
                                                             },
-                                                            "text": "php artisan reverb:start"
+                                                            "text": "{{systemInfo?.data?.artisan_commands?.reverb_start ?? 'php artisan reverb:start'}}"
+                                                        },
+                                                        {
+                                                            "comment": "웹에서 실제 PHP 경로를 못 찾아 명령이 `php` 그대로면 서버가 꼬리표를 싣는다(7.2.3) — 명령 줄은 복사해 그대로 칠 수 있게 따로 둔다",
+                                                            "id": "drivers_reverb_php_note",
+                                                            "type": "basic",
+                                                            "name": "P",
+                                                            "if": "{{!!systemInfo?.data?.artisan_commands?.php_note}}",
+                                                            "props": {
+                                                                "className": "mt-1 text-xs text-warning-soft"
+                                                            },
+                                                            "text": "{{systemInfo?.data?.artisan_commands?.php_note ?? ''}}"
                                                         }
                                                     ]
                                                 }

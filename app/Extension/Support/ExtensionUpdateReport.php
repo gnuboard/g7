@@ -5,6 +5,7 @@ namespace App\Extension\Support;
 use App\Exceptions\ExtensionUpdateFailedException;
 use App\Extension\Helpers\ExtensionUpdateJournal;
 use App\Extension\Helpers\StuckUpdateRecovery;
+use App\Support\PhpBinaryResolver;
 
 /**
  * 웹(관리자 화면) 확장 업데이트의 결과·실패 안내를 터미널과 같은 정보로 만드는 도우미 (7.2.1 출시 전).
@@ -36,7 +37,7 @@ final class ExtensionUpdateReport
     /**
      * 이번 요청에서 정리한 멈춘 업데이트를 꺼냅니다 (터미널 「멈춘 업데이트를 정리했습니다」와 같은 정보).
      *
-     * @return list<array{type: string, identifier: string, status: string, unfinished: array{from: string, to: string}|null, activate_command: string}>|null 정리한 건 (없으면 null)
+     * @return list<array{type: string, identifier: string, status: string, unfinished: array{from: string, to: string}|null, activate_command: string, php_note: string|null}>|null 정리한 건 (없으면 null)
      */
     public static function recovered(): ?array
     {
@@ -49,7 +50,9 @@ final class ExtensionUpdateReport
                 'status' => $item['status'],
                 'unfinished' => $item['unfinished'] ?? null,
                 // 정리는 확장을 비활성으로 되돌린다 — 다시 켜는 명령(터미널 안내와 같다)
-                'activate_command' => "php artisan {$item['type']}:activate {$item['identifier']}",
+                'activate_command' => PhpBinaryResolver::artisanCommand("{$item['type']}:activate {$item['identifier']}"),
+                // 명령이 `php` 그대로인 웹 안내의 꼬리표(실제 경로를 알면 null) — 화면이 명령 아래 따로 보인다(7.2.3)
+                'php_note' => PhpBinaryResolver::artisanCommandNote(),
             ];
         }
 
@@ -63,16 +66,19 @@ final class ExtensionUpdateReport
      * @param  string  $type  확장 종류 (module|plugin|template|lang_pack)
      * @param  string  $identifier  확장 식별자
      * @param  array{source?: string|null, vendor_mode?: string|null}  $options  요청 선택 (재실행 명령에 옮긴다)
-     * @return array{outcome: string|null, warnings: array<int, mixed>, retry_command: string|null, recovered: list<array<string, mixed>>|null} 응답 값
+     * @return array{outcome: string|null, warnings: array<int, mixed>, retry_command: string|null, php_note: string|null, recovered: list<array<string, mixed>>|null} 응답 값
      */
     public static function failureFields(\Throwable $e, string $type, string $identifier, array $options = []): array
     {
         $outcome = $e instanceof ExtensionUpdateFailedException ? $e->outcome : null;
+        $retryCommand = self::retryCommand($type, $identifier, $outcome, $options);
 
         return [
             'outcome' => $outcome,
             'warnings' => LifecycleWarnings::current()->all(),
-            'retry_command' => self::retryCommand($type, $identifier, $outcome, $options),
+            'retry_command' => $retryCommand,
+            // 재시도 명령이 `php` 그대로인 웹 안내의 꼬리표(명령이 없거나 실제 경로를 알면 null, 7.2.3)
+            'php_note' => $retryCommand === null ? null : PhpBinaryResolver::artisanCommandNote(),
             'recovered' => self::recovered(),
         ];
     }
@@ -96,7 +102,7 @@ final class ExtensionUpdateReport
         }
 
         $command = $type === 'lang_pack' ? 'language-pack' : $type;
-        $parts = ["php artisan {$command}:update {$identifier}"];
+        $parts = ["{$command}:update {$identifier}"];
 
         if (in_array($outcome, ['kept_new', 'restore_failed'], true)) {
             $parts[] = '--force';
@@ -112,7 +118,8 @@ final class ExtensionUpdateReport
             $parts[] = "--vendor-mode={$vendorMode}";
         }
 
-        return implode(' ', $parts);
+        // 실행 PHP 는 이 서버의 실제 경로 (7.2.3)
+        return PhpBinaryResolver::artisanCommand(implode(' ', $parts));
     }
 
     /**

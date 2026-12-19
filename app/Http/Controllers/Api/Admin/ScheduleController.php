@@ -28,6 +28,7 @@ use App\Services\Schedule\ScheduleHeartbeat;
 use App\Services\Schedule\ScheduleLookupService;
 use App\Services\Schedule\ScheduleSecurityPolicy;
 use App\Services\ScheduleService;
+use App\Support\PhpBinaryResolver;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
@@ -328,6 +329,12 @@ class ScheduleController extends AdminBaseController
                     'last_tick' => $heartbeat->lastTick(),
                     'queue' => $jobQueueService->summary(),
                     'shell_enabled' => $securityPolicy->shellEnabled(),
+                    // cron 등록 안내 줄 — 이 서버의 실제 PHP 경로(7.2.3). 화면에 `php` 를 고정하지 않는다
+                    'commands' => [
+                        'schedule_run' => '* * * * * '.PhpBinaryResolver::artisanCommand('schedule:run'),
+                        // 명령이 `php` 그대로인 웹 안내의 꼬리표(없으면 null) — 화면이 명령 아래 따로 보인다
+                        'php_note' => PhpBinaryResolver::artisanCommandNote(),
+                    ],
                 ])
             );
         } catch (Exception $e) {

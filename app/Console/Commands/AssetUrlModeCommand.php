@@ -6,6 +6,7 @@ use App\Console\Commands\Traits\LocalizesDescription;
 use App\Seo\Contracts\SeoCacheManagerInterface;
 use App\Services\SettingsService;
 use App\Support\AssetUrl;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 
 /**
@@ -120,7 +121,7 @@ class AssetUrlModeCommand extends Command
         $this->line('');
         $this->line('  '.__('asset_url_mode.diagnose_hint'));
         $this->line('');
-        $this->line('  '.__('asset_url_mode.switch_hint'));
+        $this->line('  '.__('asset_url_mode.switch_hint', ['command' => PhpBinaryResolver::artisanCommand('g7:asset-url-mode extensionless')]));
         $this->line('');
 
         $this->showBasePathStatus();

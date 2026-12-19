@@ -58,9 +58,11 @@ use App\Services\LayoutService;
 use App\Services\TemplateService;
 use App\Services\TemplateSettingsService;
 use App\Support\BootDeferredLog;
+use App\Support\DiskSpace\DiskSpaceGuard;
 use App\Support\ExtensionIntegrations;
 use App\Support\ExtensionStoragePath;
 use App\Support\LocalizedValue;
+use App\Support\PhpBinaryResolver;
 use App\Support\RuntimeRole;
 use App\Support\StateContracts;
 use App\Support\Template\ColorSchemeDeclaration;
@@ -256,7 +258,7 @@ class TemplateManager implements TemplateManagerInterface
                 Log::warning('템플릿 활성 디렉토리가 불완전합니다 (template.json 누락)', [
                     'template' => $templateName,
                     'directory' => $directory,
-                    'hint' => "복구: php artisan template:install {$templateName} --force",
+                    'hint' => __('extensions.incomplete_directory_recovery_hint', ['command' => PhpBinaryResolver::artisanCommand("template:install {$templateName} --force")]),
                 ]);
             }
 
@@ -3593,6 +3595,8 @@ class TemplateManager implements TemplateManagerInterface
         // _bundled에서 찾기
         if (isset($this->bundledTemplates[$templateName]) || ExtensionPendingHelper::isBundled($this->templatesPath, $templateName)) {
             $sourcePath = ExtensionPendingHelper::getBundledPath($this->templatesPath, $templateName);
+            // 번들 설치는 받는 단계가 없어 복사 전에 공간을 잰다 — ZIP 설치와 같은 판정·같은 문장(P6, 7.2.3 계획 대조 3회차)
+            app(DiskSpaceGuard::class)->assertForDirectory($sourcePath, null, $this->templatesPath);
             ExtensionPendingHelper::copyToActive($sourcePath, $targetPath, $onProgress);
             Log::info('템플릿을 _bundled에서 활성 디렉토리로 복사', ['template' => $templateName, 'force' => $force]);
 
@@ -4175,6 +4179,16 @@ class TemplateManager implements TemplateManagerInterface
             $zipTempDir = $acquired['temp_dir'];
             $zipExtractedDir = $acquired['extracted_dir'];
             $integrityVerification = $acquired['verification'];
+        }
+
+        // 번들 소스는 받는 단계가 없다 — 백업(지금 폴더)과 새 파일(번들 폴더) 몫을 상태를 바꾸기 전에 잰다
+        // (P6 「설치와 업데이트에도 코어와 같은 검사」, 7.2.3 계획 대조 3회차). 코어 업데이트 뒤 가장 흔한 경로다
+        if ($updateSource === 'bundled') {
+            app(DiskSpaceGuard::class)->assertForDirectory(
+                ExtensionPendingHelper::getBundledPath($this->templatesPath, $identifier),
+                $this->templatesPath.DIRECTORY_SEPARATOR.$identifier,
+                $this->templatesPath,
+            );
         }
 
         $backupPath = null;

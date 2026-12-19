@@ -3,6 +3,7 @@
 namespace Tests\Feature\Console;
 
 use App\Console\Commands\Core\CoreUpdateCommand;
+use App\Services\CoreUpdateService;
 use Illuminate\Console\OutputStyle;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -157,5 +158,26 @@ class CoreUpdateResumeGuidanceTest extends TestCase
         $this->assertStringContainsString('식별하지 못했습니다', $out);
         // 대표 웹서버 계정 예시를 안내에 포함해 운영자가 직접 확인하도록 유도
         $this->assertStringContainsString('www-data', $out);
+    }
+
+    /**
+     * 재개 명령은 실행 중인 PHP 경로로 만든다 — 공유 호스팅의 PATH `php` 는 옛 판일 수 있다(7.2.3, 계획 §5).
+     *
+     * 서비스가 만드는 재개 명령을 그대로 안내에 흘려, 운영자가 보는 줄에 `PHP_BINARY` 가 실리는지 본다.
+     *
+     * @scenario resume_exec_context=non_root
+     *
+     * @effects resume_command_uses_the_running_php_binary
+     *
+     * @return void 반환값 없음
+     */
+    public function test_resume_command_uses_the_running_php_binary(): void
+    {
+        $resume = CoreUpdateService::resumeCommand('7.2.2', '7.2.3');
+        $out = $this->render('non_root', null, $resume);
+
+        $this->assertStringContainsString(PHP_BINARY, $out, '안내가 실행 중인 PHP 경로를 쓰지 않는다');
+        $this->assertStringContainsString('artisan core:execute-upgrade-steps --from=7.2.2 --to=7.2.3 --force', $out);
+        $this->assertDoesNotMatchRegularExpression('/(^|\s)php artisan /m', $out, 'PATH 의 php 로 안내하면 옛 판 PHP 가 돌 수 있다');
     }
 }

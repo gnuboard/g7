@@ -26,8 +26,8 @@ class NoCliRecoveryGuidanceTest extends TestCase
     /** 실패·복구 성격의 키 — 운영자가 「무언가 잘못된 뒤」 읽는 자리 */
     private const RECOVERY_KEY_PATTERN = '/(_failed|_not_writable|rollback_manual)$/';
 
-    /** SSH 를 가리키는 표현 */
-    private const CLI_PATTERN = '/SSH|php artisan/i';
+    /** SSH 를 가리키는 표현 — 7.2.3 부터 실행할 명령은 백틱으로 감싼 `:command` 자리표시자로 들어간다(실행한 명령을 알리는 맨 `:command` 는 지시가 아니다) */
+    private const CLI_PATTERN = '/SSH|php artisan|`:command`/i';
 
     /** SSH 가 아닌 수단을 함께 제시했다는 표시 (ko·en·ja 공통 리터럴) */
     private const NON_CLI_PATTERN = '/FTP/i';

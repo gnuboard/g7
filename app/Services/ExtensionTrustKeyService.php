@@ -6,6 +6,7 @@ use App\Contracts\Repositories\ExtensionTrustKeyRepositoryInterface;
 use App\Extension\HookManager;
 use App\Extension\Integrity\PackageSignatureFormat;
 use App\Extension\Integrity\PackageSignatureVerifier;
+use App\Extension\Integrity\SignatureBackend;
 use App\Extension\Integrity\UnsignedPackagePolicy;
 use App\Models\ExtensionTrustKey;
 use App\Models\User;
@@ -41,7 +42,10 @@ class ExtensionTrustKeyService
     /**
      * 화면에 보일 신뢰 키 현황을 돌려줍니다.
      *
-     * @return array{builtin: array<int, array{key_id: string, label: string, status: string, public_key: string}>, keys: Collection<int, ExtensionTrustKey>, block_unsigned: bool, sodium_available: bool} 현황
+     * `sodium_available` 은 진짜 sodium 확장 유무(서명 생성 가능 여부), `signature_backend` 는 이 서버의 서명 확인 방식
+     * (native|compat|none — 7.2.3+)이다. 화면 경고는 `signature_backend === 'none'` 일 때만 띄운다.
+     *
+     * @return array{builtin: array<int, array{key_id: string, label: string, status: string, public_key: string}>, keys: Collection<int, ExtensionTrustKey>, block_unsigned: bool, sodium_available: bool, signature_backend: string} 현황
      */
     public function overview(): array
     {
@@ -54,7 +58,8 @@ class ExtensionTrustKeyService
             ], $this->repository->builtin()),
             'keys' => $this->repository->all(),
             'block_unsigned' => $this->policy->blocksUnsigned(),
-            'sodium_available' => $this->verifier->sodiumAvailable(),
+            'sodium_available' => SignatureBackend::nativeAvailable(),
+            'signature_backend' => $this->verifier->backend()->value,
         ];
     }
 

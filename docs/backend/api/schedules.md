@@ -777,6 +777,7 @@ _단건 응답: `data` 객체의 필드._
 | heartbeat.healthy | boolean | `true` | 마지막 실행이 3분 이내면 true. 한 번도 돌지 않았으면(cron 미등록) false |
 | queue | object | `{"driver":"database",…}` | 큐 요약 — 필드는 [queue.md 의 `GET /api/admin/schedules/queue/status`](queue.md) 응답 중 `driver`·`connection`·`measurable`·`pending_count`·`failed_count`·`workers` 와 같습니다 |
 | shell_enabled | boolean | `false` | Shell 유형을 쓸 수 있는지 — `.env` 의 `SCHEDULE_SHELL_ENABLED=true` 이고 `SCHEDULE_SHELL_ALLOWED_BINARIES` 에 실행 파일이 1개 이상일 때만 true. 등록·수정 창이 Shell 선택지를 잠그는 데 씁니다 |
+| commands | object | `{"schedule_run":"* * * * * /usr/local/php84/bin/php artisan schedule:run","php_note":null}` | 화면이 보일 안내 명령 (7.2.3). `schedule_run` 은 cron 에 등록할 한 줄로, 이 서버의 PHP 경로(자동 탐지한 CLI 경로 → `.env` `PHP_BINARY` → `php`)로 만듭니다. `php_note` 는 실행 파일이 `php` 그대로일 때 붙일 꼬리표(실제 경로를 알면 `null`) |
 
 **응답 예시**
 
@@ -808,7 +809,11 @@ HTTP/1.1 200
                 "long_worker": "not_registered"
             }
         },
-        "shell_enabled": false
+        "shell_enabled": false,
+        "commands": {
+            "schedule_run": "* * * * * /usr/local/php84/bin/php artisan schedule:run",
+            "php_note": null
+        }
     }
 }
 ```

@@ -4,6 +4,7 @@ namespace App\Exceptions;
 
 use App\Extension\Integrity\PackageVerification;
 use App\Extension\Integrity\PackageVerificationStatus;
+use App\Support\PhpBinaryResolver;
 
 /**
  * 패키지 무결성 검증이 설치·업데이트를 멈췄을 때의 예외.
@@ -78,11 +79,27 @@ class PackageIntegrityException extends \RuntimeException
     public function getMessageKey(): string
     {
         if ($this->integrityCode === self::CODE_UNSIGNED) {
+            $unverifiable = $this->verification->status === PackageVerificationStatus::Unverifiable;
+
             if ($this->blockedByPolicy) {
+                // 검증 불가는 「서명되지 않은」 패키지가 아니다 — 전용 차단 문장(7.2.3)
+                if ($unverifiable && $this->verification->reason === 'verification_disabled') {
+                    // 확인을 설정으로 끈 서버 — 「sodium 확장을 켜라」는 도움이 되지 않는다. 설정을 되돌리는 길을 알린다(7.2.3 실측 C2)
+                    return $this->console
+                        ? 'extension_integrity.errors.package_unverifiable_disabled_blocked_cli'
+                        : 'extension_integrity.errors.package_unverifiable_disabled_blocked';
+                }
+
+                if ($unverifiable) {
+                    return $this->console
+                        ? 'extension_integrity.errors.package_unverifiable_blocked_cli'
+                        : 'extension_integrity.errors.package_unverifiable_blocked';
+                }
+
                 return 'extension_integrity.errors.package_unsigned_blocked';
             }
 
-            $key = $this->verification->status === PackageVerificationStatus::Unverifiable
+            $key = $unverifiable
                 ? 'extension_integrity.errors.package_unverifiable'
                 : 'extension_integrity.errors.package_unsigned';
 
@@ -99,7 +116,11 @@ class PackageIntegrityException extends \RuntimeException
      */
     public function getMessageParams(): array
     {
-        return ['reason' => (string) ($this->verification->reasonMessage() ?? '')];
+        return [
+            'reason' => (string) ($this->verification->reasonMessage() ?? ''),
+            // 확인을 설정으로 끈 서버의 차단 문장이 설정 캐시 비우기 명령을 싣는다(이 서버의 PHP 경로)
+            'command' => PhpBinaryResolver::artisanCommand('config:clear'),
+        ];
     }
 
     /**
